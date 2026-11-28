@@ -13,3 +13,11 @@
 - [x] Concentrar as variações de cor nas estrelas próximas ao horizonte.
 - [x] Dissolver a cor das bordas externas do terreno no fundo.
 - [x] Reforçar o brilho das estrelas próximas sem aumentar os halos.
+- [x] Acrescentar nebulosas difusas e esparsas que atravessem o céu.
+- [x] Dar mais brilho a algumas estrelas ligadas aos agudos.
+- [x] Prolongar o brilho residual da malha recém-gerada.
+- [x] Ampliar a paleta musical com transições suaves e preservar a cor já registrada.
+- [x] Aumentar e suavizar as nebulosas, com deslocamento em profundidade e brilho reduzido.
+- [x] Concentrar a paleta em tons neon e desacelerar as transições.
+- [x] Dobrar a quantidade de ondas e a turbulência antes da linha geradora.
+- [x] Acelerar as estrelas cadentes raras em picos fortes, com trail curto e desaparecimento rápido.

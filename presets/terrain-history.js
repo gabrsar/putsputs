@@ -16,11 +16,20 @@ const levels=Array.from({length:bandCount},(_,i)=>{
 });
 const loud=levels.length?Math.max(...levels):0;
 // Timbre drives the palette; silence holds its last color instead of cycling.
-let total=0,centroid=0;
-levels.forEach((v,i)=>{total+=v;centroid+=v*i/Math.max(1,levels.length-1);});
-const targetHue=145+190*clamp(((total>.001?centroid/total:.25)-.08)/.52);
+let total=0,centroid=0,secondMoment=0;
+levels.forEach((v,i)=>{
+  const position=i/Math.max(1,levels.length-1),energy=v*v;
+  total+=energy;centroid+=energy*position;secondMoment+=energy*position*position;
+});
+const mean=total>.001?centroid/total:.47;
+const spread=total>.001?Math.sqrt(Math.max(0,secondMoment/total-mean*mean)):.24;
+const palette=[154,183,205,231,258,286,321];
+const colorIndex=clamp((mean-.10)/.76+(spread-.23)*.28)*(palette.length-1);
+const paletteStart=Math.floor(colorIndex),paletteEnd=Math.min(palette.length-1,paletteStart+1);
+const targetHue=palette[paletteStart]+(palette[paletteEnd]-palette[paletteStart])*(colorIndex-paletteStart);
+const hueDelta=(from,to)=>((to-from+540)%360)-180;
 s.hue??=targetHue;
-if(total>.001)s.hue+=(targetHue-s.hue)*(1-Math.exp(-dt/1.4));
+if(total>.001)s.hue=(s.hue+hueDelta(s.hue,targetHue)*(1-Math.exp(-dt/5.2))+360)%360;
 const hue=s.hue;
 const HISTORY=24,RATE=12,COLS=48,WIDTH=Math.max(1500,2*(1180-400)*Math.tan(Math.PI*.20)*(w/h)*1.18),LENGTH=12600,FRONT=400;
 if(!s.g){
@@ -94,6 +103,30 @@ s.stars??=Array.from({length:120},(_,i)=>({
   frequency:1.4+hash(i+91)*4
 }));
 g.noFill();g.blendMode(p.ADD);
+// Broad, faint lobes recede along Z in the same light batch as the stars.
+const nebulaDistance=14500;
+s.nebulas??=Array.from({length:3},(_,i)=>({
+  travel:(.14+i*.37)*nebulaDistance,
+  speed:180+hash(2501+i)*100,
+  x:(i-1)*3900+(hash(2511+i)-.5)*1000,
+  y:-2050-hash(2521+i)*1800,
+  span:1840+hash(2531+i)*850,
+  width:1850+hash(2541+i)*950,
+  hue:218+i*27
+}));
+for(const cloud of s.nebulas){
+  cloud.travel=(cloud.travel+skyDt*cloud.speed)%nebulaDistance;
+  const distance=cloud.travel/nebulaDistance;
+  const alpha=ease(distance/.10)*(1-ease((distance-.42)/.58));
+  const z=-3000-cloud.travel,depth=cameraZ-z;
+  const width=Math.min(.45*rh,cloud.width/(starReach*depth));
+  for(const [dx,dy,extent,thickness,opacity]of [[0,0,1,1,3.4],[-.38,-.22,.67,.82,2.7],[.35,.18,.61,.76,2.5]]){
+    const x=cloud.x+dx*cloud.span,y=cloud.y+dy*cloud.width,span=cloud.span*extent;
+    g.stroke(cloud.hue,57,83,alpha*opacity);
+    g.strokeWeight(width*thickness);
+    g.line(x-span,y-span*.10,z,x+span,y+span*.10,z);
+  }
+}
 for(let i=0;i<s.stars.length;i++){
   const star=s.stars[i];star.travel+=skyDt*star.speed;
   star.bucket??=starBucket(i);
@@ -104,9 +137,10 @@ for(let i=0;i<s.stars.length;i++){
   const depth=star.travel/11500,z=600-star.travel,x=star.x,y=star.y;
   const fade=(1-depth)**.64,sizing=1-depth*.52,signal=starLevels[star.bucket];
   const wave=Math.sin(t*star.frequency+star.phase)*Math.sin(t*star.frequency*.63+star.phase*1.7);
-  const glint=i%9===0?signal*Math.max(0,wave)**4:0;
+  const treble=i%3===0?ease((star.bucket-18)/13):0;
+  const glint=i%9===0||treble>.36?signal*Math.max(0,wave)**4:0;
   const proximity=(1-depth)**2;
-  const alpha=Math.min(255,fade*(62+proximity*110+signal*(138+wave*42)+glint*24));
+  const alpha=Math.min(255,fade*(62+proximity*110+signal*(138+wave*42+treble*78)+glint*24));
   const skyDepth=cameraZ-z;
   const horizon=1-ease(Math.abs(y-cameraY)/(skyDepth*.30));
   const tint=215+(hash(i+101)-.5)*54;
@@ -128,22 +162,22 @@ for(let i=0;i<s.stars.length;i++){
 }
 // Rare bass explosions, gated by attack, loudness and a long real-audio cooldown.
 const audioNow=a.analysisTime??t;
-s.nextMeteor??=audioNow+12;s.boomFloor??=bassEnergy;s.boomPrevious??=bassEnergy;
-const boom=bassEnergy>.68&&loud>.86&&bassEnergy-s.boomPrevious>.16&&
+s.nextMeteor??=audioNow+8;s.boomFloor??=bassEnergy;s.boomPrevious??=bassEnergy;
+const boom=bassEnergy>.62&&loud>.78&&bassEnergy-s.boomPrevious>.14&&
   bassEnergy>s.boomFloor*1.25&&(strongBeat||(a.rhythm?.onset??0)>.3);
 s.meteors??=[];s.meteorCount??=0;
 if(boom&&audioNow>s.nextMeteor){
   const seed=++s.meteorCount,side=hash(seed+401)>.5?1:-1;
-  s.meteors.push({born:t,duration:1.5,seed,x:-side*(2200+hash(seed+411)*1800),
+  s.meteors.push({born:t,duration:.72,seed,x:-side*(2500+hash(seed+411)*1400),
     y:-2500-hash(seed+421)*900,z:-2600-hash(seed+431)*2200,
-    vx:side*(2400+hash(seed+441)*900),vy:700+hash(seed+451)*650});
-  s.nextMeteor=audioNow+35+hash(seed+461)*35;
+    vx:side*(5000+hash(seed+441)*1300),vy:1000+hash(seed+451)*750});
+  s.nextMeteor=audioNow+22+hash(seed+461)*28;
 }
 s.boomPrevious=bassEnergy;s.boomFloor+=(bassEnergy-s.boomFloor)*(1-Math.exp(-dt/2));
 s.meteors=s.meteors.filter(m=>t-m.born<m.duration);
 for(const meteor of s.meteors){
   const age=t-meteor.born,life=age/meteor.duration;
-  const fade=ease(life/.10)*(1-ease((life-.59)/.41)),tail=Math.min(age,.58);
+  const fade=ease(life/.10)*(1-ease((life-.59)/.41)),tail=Math.min(age,.42);
   const headX=meteor.x+meteor.vx*age,headY=meteor.y+meteor.vy*age;
   for(const [width,opacity]of [[13,40],[5,106],[1.6,238]]){
     g.strokeWeight(width*skyScale);g.beginShape();
@@ -157,7 +191,7 @@ for(const meteor of s.meteors){
   g.stroke(191,13,100,fade*243);g.strokeWeight(3.5*skyScale);g.point(headX,headY,meteor.z);
   for(let i=0;i<6;i++){
     const seed=(meteor.seed??0)*19+i,behind=tail*(.18+hash(seed+514)*.78);
-    g.stroke(190+hash(seed+519)*62,50,100,fade*(1-behind/.65)*85);
+    g.stroke(190+hash(seed+519)*62,50,100,fade*(1-behind/.45)*85);
     g.strokeWeight((.8+hash(seed+521)*1.4)*skyScale);
     g.point(headX-meteor.vx*behind,headY-meteor.vy*behind+(hash(seed+527)-.5)*220*behind,meteor.z);
   }
@@ -362,19 +396,20 @@ g.push();
 gl.depthMask(false);
 try{
   g.blendMode(p.ADD);g.noFill();g.strokeJoin(p.ROUND);g.strokeCap(p.ROUND);
-  // A thin band of unresolved possibilities always precedes the source.
-  // It fluctuates only ahead of the birth line, including once history is full.
-  for(const [width,opacity]of [[13,.14],[4,.30]]){
-    g.strokeWeight(width*strokeScale);
-    for(let layer=1;layer<=5;layer++){
-      const spread=layer/5;
+  // Unresolved waves fluctuate ahead of the birth line, even once history is full.
+  const sourcePoints=Array.from({length:COLS+1},(_,i)=>position(0,i,current));
+  const fieldLayers=10;
+  for(let layer=1;layer<=fieldLayers;layer++){
+    const spread=layer/fieldLayers;
+    const wavePoints=sourcePoints.map(([x,y],i)=>{
+      const cloud=(p.noise(i*.12+layer*2.7,t*.38,layer*.7)-.5)*2;
+      const wave=cloud+Math.sin(i*.53+t*.75+layer)*.22;
+      return [x+wave*spread*60,y+spread*(70+wave*104),FRONT+spread*(140+cloud*28)];
+    });
+    for(const [width,opacity]of [[13,.14],[4,.30]]){
+      g.strokeWeight(width*strokeScale);
       g.stroke((hue+spread*28)%360,55,95,65*opacity*(1-spread*.55));g.beginShape();
-      for(let i=0;i<=COLS;i++){
-        const point=position(0,i,current);
-        const cloud=(p.noise(i*.12+layer*2.7,t*.38,layer*.7)-.5)*2;
-        const wave=cloud+Math.sin(i*.53+t*.75+layer)*.22;
-        g.vertex(point[0]+wave*spread*30,point[1]+layer*14+wave*spread*52,FRONT+layer*28+cloud*14*spread);
-      }
+      for(const point of wavePoints)g.vertex(...point);
       g.endShape();
     }
   }
@@ -393,7 +428,7 @@ try{
           const phase=u*Math.PI*14-progress*9+carrier*(.55+u*.28)*spread;
           const raw=packet.raw[i],other=packet.raw[Math.min(RAW_POINTS-1,i+1)];
           const beat=Math.sin(phase)+Math.sin(phase*1.075+carrier*.8*spread);
-          const perturb=(raw*64+beat*(10+packet.energy*15)+(other-raw)*22)*spread;
+          const perturb=(raw*64+beat*(10+packet.energy*15)+(other-raw)*22)*spread*2;
           g.vertex(point[0]+carrier*spread*5,point[1]+spread*42+perturb,
             FRONT+spread*175+carrier*spread*3);
         }
@@ -432,17 +467,22 @@ try{
     }
     g.endShape();
   }
-  // Several recent slices retain a fading radiance behind the collapse front.
-  for(const row of s.rows){
-    const seconds=t-row.born;
-    if(seconds<=1/RATE||seconds>=4.5||Math.round(row.born*RATE)%3!==0)continue;
-    const fade=Math.exp(-seconds/1.5)*(1-smooth((seconds-3.35)/1.15));
-    g.stroke(rowHue(row.hue),gridSaturation,100,90*fade);
-    g.strokeWeight(2.5*strokeScale);g.beginShape();
-    for(let i=0;i<=centerSegments;i++){
-      const point=position(0,i*COLS/centerSegments,row);g.vertex(point[0],point[1]-.7,point[2]);
+  // The newest grid shines continuously, with every third slice lingering farther back.
+  for(let j=rows.length-2;j>=0;j--){
+    const {row}=rows[j],seconds=t-row.born;
+    if(row.empty||seconds>=7.5)break;
+    const linger=Math.round(row.born*RATE)%3===0?1:1-smooth((seconds-1.4)/1.9);
+    if(linger<=0)continue;
+    const fade=linger*Math.exp(-seconds/2.85)*(1-smooth((seconds-5.7)/1.8));
+    const color=rowHue(row.hue),slice=points[j];
+    for(const [width,opacity]of [[4.8,38],[1.4,122]]){
+      g.stroke(color,gridSaturation,100,opacity*fade);
+      g.strokeWeight(width*strokeScale);g.beginShape();
+      for(let i=sideSegments;i<=sideSegments+centerSegments;i++){
+        const [x,y,z]=slice[i];g.vertex(x,y-.7,z);
+      }
+      g.endShape();
     }
-    g.endShape();
   }
 
 }finally{
