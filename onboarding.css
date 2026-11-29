@@ -108,7 +108,7 @@ html[data-intro] .intro-highlight::after,.intro-invited #intro-start::after{cont
 body.chrome-idle #desktop-keys,html[data-intro=welcome] #desktop-keys{visibility:hidden;pointer-events:none}
 
 /* Audio activation remains actionable while the surrounding controls fade. */
-html:not([data-intro]) #unmute-stage{position:fixed;bottom:var(--sound-prompt-bottom,100px);right:max(16px,env(safe-area-inset-right));z-index:20;opacity:1!important;filter:none!important;pointer-events:auto!important;max-width:calc(100vw - 32px);white-space:normal}
+html:not([data-intro]) #unmute-stage{position:fixed;top:50%;left:50%;right:auto;bottom:auto;translate:-50% -50%;z-index:20;opacity:1!important;filter:none!important;pointer-events:auto!important;max-width:calc(100vw - 32px);white-space:normal}
 
 /* Dichroic smoked surfaces: color belongs to the material, never the text. */
 :is(.app-header,.preset-deck,.side-panel,#source-panel,dialog){
@@ -199,7 +199,7 @@ html:not([data-intro]) .preset-deck #shuffle-interval{flex:none;min-width:112px;
 
 /* Fine glass grain behind the controls and their labels. */
 html:not([data-intro]) :is(.app-header,.preset-deck),
-:is(.side-panel,#source-panel,#intro-music-list,#desktop-keys,dialog){
+:is(.side-panel,#source-panel,#intro-music-list,#desktop-keys,#unmute-stage,dialog){
   background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22128%22%20height%3D%22128%22%3E%3Cfilter%20id%3D%22grain%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%22.84%22%20numOctaves%3D%222%22%20stitchTiles%3D%22stitch%22/%3E%3C/filter%3E%3Crect%20width%3D%22100%25%22%20height%3D%22100%25%22%20filter%3D%22url%28%23grain%29%22%20opacity%3D%22.075%22/%3E%3C/svg%3E") !important;
   background-repeat:repeat;
 }
@@ -213,5 +213,39 @@ html:not([data-intro]) :is(.app-header,.preset-deck),
   :is(.app-header,.preset-deck,.side-panel,#source-panel,dialog)::before {
     --cursor-x:50%;
     --cursor-y:50%;
+  }
+}
+
+#unmute-stage {
+  background-color:rgba(12,18,28,.125);
+  backdrop-filter:blur(14px);
+  color:var(--ink);
+  border:1px solid color-mix(in srgb,var(--accent) 65%,var(--edge));
+  border-radius:8px;
+  box-shadow:0 0 12px color-mix(in srgb,var(--accent) 28%,transparent);
+  animation:none;
+}
+#unmute-stage .icon {color:var(--accent)}
+#unmute-stage small {color:var(--dim);opacity:1}
+#unmute-stage:is(:hover,:focus-visible) {
+  color:var(--ink);
+  background-color:rgba(12,18,28,.22);
+  border-color:var(--accent);
+  box-shadow:0 0 16px color-mix(in srgb,var(--accent) 42%,transparent);
+}
+
+html:not([data-intro]) body[data-mode=studio] #unmute-stage {
+  left:22vw;
+  max-width:calc(44vw - 32px);
+}
+@media(max-width:850px) {
+  html:not([data-intro]) body[data-mode=studio] #unmute-stage {
+    left:50%;
+    top:max(calc(var(--header-bottom,90px) + 36px),calc((36dvh + var(--header-bottom,90px)) / 2));
+    max-width:calc(100vw - 32px);
+  }
+  html:fullscreen:not([data-intro]) body[data-mode=studio] #unmute-stage,
+  html:not([data-intro]) body[data-mode=studio]:has(#visual-screen.immersive) #unmute-stage {
+    top:18dvh;
   }
 }

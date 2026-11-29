@@ -7,7 +7,7 @@
  pin.addEventListener('click',()=>{pinned=!pinned;try{localStorage.setItem('putsputs-ui-pinned',pinned?'yes':'no');}catch{}renderPin();wake();});
  document.addEventListener('puts-language-change',renderPin);renderPin();
  const busy=()=>{
-  if(window.PutsOnboarding?.active)return true;
+  if(window.PutsOnboarding?.active||body.dataset.mode==='studio')return true;
   const active=document.activeElement;
   // A copied title or a focused button/slider/select is not ongoing editing.
   return document.querySelector('dialog[open]')||!document.getElementById('source-panel').hidden||(active?.checkVisibility()&&active.matches('input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):focus,textarea:focus,[contenteditable]:not([contenteditable=false]):focus,.ace_text-input:focus'));

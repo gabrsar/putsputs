@@ -177,7 +177,7 @@ body[data-theme=day] .ambient-veil{background:rgba(232,240,244,.4)}
 .side-panel{background:color-mix(in srgb,var(--panel) 78%,transparent);backdrop-filter:blur(24px)}
 .app-header button,.mode-switch,.music-player button,.preset-deck button{background-color:color-mix(in srgb,var(--surface) 65%,transparent)}.music-player #music-play{background:color-mix(in srgb,var(--accent) 90%,transparent)}
 #source-panel,dialog{pointer-events:auto;background:color-mix(in srgb,var(--panel) 90%,transparent);backdrop-filter:blur(24px);-webkit-backdrop-filter:blur(24px)}
-html:fullscreen .app-header,html:fullscreen .music-player,html:fullscreen .viewer-top,html:fullscreen .status-line,html:fullscreen .side-panel,body:has(#visual-screen.immersive) .app-header,body:has(#visual-screen.immersive) .music-player,body:has(#visual-screen.immersive) .viewer-top,body:has(#visual-screen.immersive) .status-line,body:has(#visual-screen.immersive) .side-panel{display:none!important}
+html:fullscreen .app-header,html:fullscreen .music-player,html:fullscreen .viewer-top,html:fullscreen .status-line,html:fullscreen .side-panel:not(#code-panel),body:has(#visual-screen.immersive) .app-header,body:has(#visual-screen.immersive) .music-player,body:has(#visual-screen.immersive) .viewer-top,body:has(#visual-screen.immersive) .status-line,body:has(#visual-screen.immersive) .side-panel:not(#code-panel){display:none!important}
 html:fullscreen .ambient-veil,body:has(#visual-screen.immersive) .ambient-veil{opacity:0}
 html:fullscreen .workspace{padding:0}html:fullscreen #visual-screen{position:fixed;inset:0;border:0;border-radius:0;z-index:3}html:fullscreen #visual-screen .preset-deck{position:absolute;left:18px;right:18px;bottom:18px;z-index:10;border:1px solid #d8f5ff25;border-radius:14px;transition:opacity .55s,transform .55s}
 html:fullscreen #visual-screen.ui-idle .preset-deck{opacity:0;transform:translateY(12px);pointer-events:none}html:fullscreen #visual-screen.ui-idle .unmute-stage{opacity:0;pointer-events:none}
@@ -449,3 +449,97 @@ body[data-mode=studio] #code-panel{top:calc(var(--header-bottom,90px) + 8px)}
 #library-dialog .preset-card{transition:border-color .2s,box-shadow .2s,background-color .2s}
 #library-dialog .preview-pick:hover{transform:none}
 @media(hover:hover){#library-dialog .preset-card:hover{border-color:var(--accent);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 45%,transparent),0 0 22px color-mix(in srgb,var(--accent) 30%,transparent);background:color-mix(in srgb,var(--accent) 9%,var(--well))}#library-dialog .preset-card:hover .preset-card-name{color:var(--accent)}}
+
+/* Keep the editor and its reference inside the usable viewport. */
+body[data-mode=studio] #code-panel {
+  --editor-top:calc(var(--header-bottom,90px) + 8px);
+  position:fixed;
+  z-index:15;
+  top:var(--editor-top);
+  left:auto;
+  right:12px;
+  bottom:12px;
+  width:54vw !important;
+  max-height:none !important;
+  padding-top:12px;
+}
+body[data-mode=studio] #panel-code {min-width:0}
+@media(max-width:850px) {
+  body[data-mode=studio] #code-panel {
+    top:max(36dvh,var(--editor-top));
+    bottom:0;
+    left:0;
+    right:0;
+    width:100% !important;
+  }
+  body[data-mode=studio]>#stage.ambient-stage {height:max(36dvh,var(--header-bottom,90px)) !important}
+  body[data-mode=studio] .preset-deck {display:none}
+  body[data-mode=studio] #ace-editor,body[data-mode=studio] textarea#editor {height:38dvh;min-height:160px}
+}
+
+body[data-mode=studio] #code-panel {
+  --panel-top:var(--editor-top);
+  --panel-bottom:12px;
+  top:var(--panel-top);
+  bottom:auto;
+  height:calc(100dvh - var(--panel-top) - var(--panel-bottom));
+  align-self:auto;
+  overflow-y:auto;
+  overscroll-behavior:contain;
+  scrollbar-width:thin;
+  scrollbar-gutter:stable;
+  padding:clamp(12px,2vw,24px);
+}
+body[data-mode=studio] #code-panel::-webkit-scrollbar {display:initial}
+body[data-mode=studio] #ace-editor,body[data-mode=studio] textarea#editor {
+  height:clamp(150px,calc(100dvh - var(--panel-top) - 250px),48dvh);
+  min-height:150px;
+}
+#code-panel #draft-state {display:block;margin:8px 0 14px}
+#code-panel .editor-toolbar {gap:8px;margin:14px 0 10px}
+#code-panel .panel-heading {gap:12px;margin:10px 0 14px}
+@media(max-width:850px) {
+  body[data-mode=studio] #code-panel {
+    --panel-top:max(36dvh,var(--editor-top));
+    --panel-bottom:0px;
+  }
+}
+
+html:fullscreen body[data-mode=studio] .preset-deck,
+body[data-mode=studio]:has(#visual-screen.immersive) .preset-deck {display:none}
+@media(max-width:1100px) {
+  #code-panel #code-docs[open] {position:static;max-height:20dvh}
+}
+
+/* Put secondary information around the editor rather than above it. */
+#code-panel .panel-heading {margin:0 0 8px}
+#code-panel > #panel-code > .hint {margin:0 0 8px}
+.code-editor-frame {position:relative}
+#code-docs {position:absolute;inset:8px 16px auto auto;z-index:8;border:0;padding:0;margin:0}
+#code-docs summary {
+  display:grid;place-items:center;list-style:none;margin:0 0 0 auto;
+  width:32px;height:32px;border:1px solid var(--edge);border-radius:7px;
+  background:var(--surface);color:var(--ink);font-weight:700;cursor:pointer;
+}
+#code-docs summary::-webkit-details-marker {display:none}
+#code-docs pre {
+  margin:6px 0 0;padding:12px;width:min(320px,calc(100vw - 64px));
+  max-height:30dvh;overflow:auto;overflow-wrap:anywhere;
+  background:var(--panel);border:1px solid var(--edge);border-radius:8px;
+}
+
+#panel-code .save-preset {margin-top:12px}
+#panel-code .preset-fields {
+  display:flex;align-items:end;flex-wrap:wrap;gap:10px 14px;
+}
+#panel-code .preset-fields > .field {flex:1 1 160px;min-width:0}
+#panel-code .preset-fields .field {margin:0;row-gap:5px}
+#panel-code .seed-control {flex:0 0 auto;align-items:end;gap:8px;margin:0}
+#panel-code .seed-control .field {flex:0 0 7ch}
+#panel-code .preset-fields input,
+#panel-code #new-seed {height:36px}
+#panel-code #new-seed {width:36px;padding:6px}
+#panel-code .save-preset .editor-toolbar {gap:8px;margin:12px 0 0}
+#panel-code .save-preset .editor-toolbar button {min-height:34px;padding:6px 10px}
+
+#panel-code .editor-toolbar #local-new {margin-inline-start:auto}
