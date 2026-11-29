@@ -4,6 +4,13 @@
 /* global p, a, s */
 const dt=Math.min(a.dt||1/60,.06),t=a.time,w=p.width,h=p.height;
 const audio=window.avsShaderAudio(a,s);
+// Slow per-frequency tissue envelopes: motion belongs to the fractal,
+// never to a beat-driven camera or full-frame transform.
+if(!s.fractalLife)s.fractalLife=new Float32Array(12);
+for(let i=0;i<12;i++){
+ const target=Math.max(0,Math.min(1,audio.spectrum[i]||0));
+ s.fractalLife[i]+=(target-s.fractalLife[i])*(1-Math.exp(-dt/(target>s.fractalLife[i]?.62:1.35)));
+}
 const low=audio.body[0];
 const high=audio.body[2];
 p.blendMode(p.BLEND);p.colorMode(p.RGB,255);
@@ -18,20 +25,49 @@ if(!s.g){
   `,`
     precision highp float;varying vec2 uv;
     uniform vec3 attacks;uniform vec2 phrase;
-    uniform vec4 events[8],spectralDetail[3],journey;
+    uniform vec4 events[8],spectralDetail[3],lifeDetail[3],journey;
     uniform vec2 resolution,cameraCenter;uniform float cameraZoom;uniform float time,bass,treble,isJulia;
+    // Constant uniform-array indices keep this branch map portable to WebGL 1.
+    // Adjacent frequency regions blend across the angular seam in world space.
+    float tissueBand(float angle){
+      float x=mod((angle+3.14159265)*1.90985932,12.);
+      vec4 a=max(vec4(0.),1.-abs(vec4(0.,1.,2.,3.)-x));
+      vec4 b=max(vec4(0.),1.-abs(vec4(4.,5.,6.,7.)-x));
+      vec4 c=max(vec4(0.),1.-abs(vec4(8.,9.,10.,11.)-x));
+      return dot(lifeDetail[0],a)+dot(lifeDetail[1],b)+dot(lifeDetail[2],c)
+           +lifeDetail[0].x*max(0.,1.-abs(x-12.));
+    }
     vec3 sampleFractal(vec2 tex){
       vec2 q=(tex-.5)*vec2(resolution.x/resolution.y,1.)*2.7/cameraZoom+cameraCenter;
+      float rootAngle=atan(q.y,q.x),rootRadius=length(q);
+      float branch=tissueBand(rootAngle),neighbor=tissueBand(rootAngle+.52);
+      float mantle=smoothstep(.10,.55,rootRadius)*exp(-rootRadius*.38);
+      vec2 tangent=vec2(-sin(rootAngle),cos(rootAngle));
+      // Julia arms have more elastic lateral motion; Mandelbrot receives a
+      // sub-percent domain perturbation, retaining its cardioid and satellites.
+      float amplitude=isJulia>.5?.016:.0045;
+      q+=tangent*(branch-neighbor)*mantle*amplitude;
+      q+=q*branch*mantle*(isJulia>.5?.006:.0018);
       vec2 z=isJulia>.5?q:vec2(0.);
       vec2 c=isJulia>.5?vec2(-.73+sin(time*.025)*.012+bass*.012,.245+treble*.022):q;
-      float n=0.;float trap=10.,crossTrap=10.,petalTrap=10.,stripes=0.;
+      // Each arm gets a bounded complex-parameter offset, filtered over seconds.
+      if(isJulia>.5)c+=vec2(branch-neighbor,branch*.6-neighbor*.35)*.0019*mantle;
+      float n=0.;float trap=10.,crossTrap=10.,petalTrap=10.,stripes=0.,branchGlow=0.;
       for(int i=0;i<100;i++){
         z=vec2(z.x*z.x-z.y*z.y,2.*z.x*z.y)+c;
+        float orbitAngle=atan(z.y,z.x);
+        // Only the early Julia generations deform: tiny local curls propagate
+        // into the existing self-similar structure without noisy late iterations.
+        if(isJulia>.5&&i<5){
+          float localNote=tissueBand(orbitAngle);
+          z+=vec2(-z.y,z.x)*localNote*.00075/(1.+dot(z,z));
+        }
+        branchGlow+=exp(-abs(length(z)-.6)*24.)*branch*exp(-float(i)*.09);
         trap=min(trap,abs(length(z)-.6));
         crossTrap=min(crossTrap,min(abs(z.x-.12),abs(z.y+.08)));
-        float petals=.44+.10*cos(atan(z.y,z.x)*5.+journey.x*.16);
+        float petals=.44+.10*cos(orbitAngle*5.+journey.x*.16);
         petalTrap=min(petalTrap,abs(length(z)-petals));
-        stripes+=sin(atan(z.y,z.x)*3.+journey.x*.12)*exp(-float(i)*.1);
+        stripes+=sin(orbitAngle*3.+journey.x*.12)*exp(-float(i)*.1);
         if(dot(z,z)>128.){n=float(i);break;}
       }
       float smoothN=n>0.?n+1.-log2(max(.01,log2(max(1.01,length(z))))):0.;
@@ -44,8 +80,9 @@ if(!s.g){
       float veins=exp(-crossTrap*65.),petals=exp(-petalTrap*46.);
       float ornament=isJulia>.5?petals:veins;
       float fine=isJulia>.5?veins:petals;
-      pal+=ink*ornament*(.025+spectralDetail[1].y*.11);
-      pal+=ink.bgr*fine*(.012+spectralDetail[2].z*.065);
+      pal+=ink*ornament*(.025+branch*.12);
+      pal+=ink.bgr*branchGlow*.012*(.4+neighbor);
+      pal+=ink.bgr*fine*(.012+neighbor*.075);
       pal+=vec3(.035,.065,.075)*exp(-trap*18.)*(1.+attacks.y*3.+attacks.z);
       // The escape-count equipotentials light up as fine cartographic contours.
       float contour=pow(.5+.5*cos(smoothN*1.1-time*.11),22.);
@@ -79,7 +116,7 @@ if(length>1e-7){const move=Math.min(limit,length*(1-Math.exp(-dt/5)));cam.x+=dx/
 const g=s.g,rw=Math.max(64,Math.floor(w*(a.renderScale??1))),rh=Math.max(64,Math.floor(h*(a.renderScale??1)));
 if(g.width!==rw||g.height!==rh)g.resizeCanvas(rw,rh);
 g.clear();g.resetMatrix();g.shader(s.shader);g.noStroke();
-for(const [name,value]of Object.entries({events:Array.from(audio.events),spectralDetail:Array.from(audio.spectrum),journey:[audio.journey,audio.activity,audio.elapsed,audio.phrase],attacks:audio.attack,phrase:[audio.phrase,audio.center],resolution:[g.width,g.height],time:cam.clock,bass:cam.low,treble:cam.high,isJulia:JULIA?1:0,cameraCenter:[cam.x,cam.y],cameraZoom:Math.exp(cam.logZoom)}))s.shader.setUniform(name,value);
+for(const [name,value]of Object.entries({lifeDetail:Array.from(s.fractalLife),events:Array.from(audio.events),spectralDetail:Array.from(audio.spectrum),journey:[audio.journey,audio.activity,audio.elapsed,audio.phrase],attacks:audio.attack,phrase:[audio.phrase,audio.center],resolution:[g.width,g.height],time:cam.clock,bass:cam.low,treble:cam.high,isJulia:JULIA?1:0,cameraCenter:[cam.x,cam.y],cameraZoom:Math.exp(cam.logZoom)}))s.shader.setUniform(name,value);
 g.rect(0,0,1,1);
 if(a.directWebGL&&a.presentWebGL)a.presentWebGL(g.canvas);
 else{p.background(2,3,10);p.imageMode(p.CORNER);p.image(g,0,0,w,h);}

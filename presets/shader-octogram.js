@@ -9,6 +9,7 @@ uniform vec3 iBands;
 uniform vec3 iAttack;
 uniform vec4 iPhrase; // energy, spectral center, stereo pan, trend
 uniform float iMotion;
+uniform vec4 iRhythm; // estimated BPM, confidence, tempo trend, mean energy
 uniform vec4 iEvents[8]; // age, strength, region, spatial seed
 uniform vec4 iSpectrum[3];
 uniform vec4 iJourney; // accumulated musical evolution, activity, elapsed, energy
@@ -22,6 +23,56 @@ float frameBox(vec3 p,vec3 b){
  vec2 q=abs(p.xy)-b.xy;
  float rim=min(length(vec2(q.x,max(q.y,0.))),length(vec2(max(q.x,0.),q.y)));
  return length(vec2(rim,p.z))-b.z;
+}
+float tileHash(vec2 p){return fract(sin(dot(p,vec2(127.13,311.71)))*43758.5453);}
+float squareBorder(vec2 p,float size){
+ vec2 q=abs(p)-size;
+ return abs(length(max(q,0.))+min(max(q.x,q.y),0.));
+}
+// The same four rotated open frames are reused at every scale: a family of
+// architectural descendants, rather than a different background effect.
+float octogramFrame(vec2 p,float scale,float rotation){
+ float edge=10.;
+ for(int j=0;j<4;j++){
+  float k=float(j);
+  edge=min(edge,squareBorder(turn(rotation+k*.785398)*p,scale*(.73+k*.15)));
+ }
+ return edge;
+}
+vec3 ancestralGallery(vec3 ro,vec3 rd,float chapter){
+ vec3 gallery=vec3(0.);
+ // Sparse rear galleries are analytically projected, avoiding another volume
+ // march. Each has a different scale, parallax, orientation and spectral region.
+ for(int layer=0;layer<3;layer++){
+  float k=float(layer),depth=17.+k*13.;
+  float spacing=3.4+k*.65;
+  vec2 world=ro.xy+rd.xy/max(.15,rd.z)*depth;
+  world+=vec2(sin(chapter*.19+k*2.1),cos(chapter*.13+k*1.7))*.23;
+  vec2 id=floor((world+spacing*.5)/spacing);
+  vec2 local=mod(world+spacing*.5,spacing)-spacing*.5;
+  float identity=tileHash(id+k*31.7);
+  float rotation=chapter*(.025+k*.009)+identity*1.7;
+  local=turn(rotation)*local;
+  float outer=octogramFrame(local,.73+k*.07,identity*.5);
+  // Fold toward four corners, then repeat the parent on the smaller branches.
+  // This brings filigree into focus only as a quiet secondary discovery.
+  vec2 branch=(abs(local)-vec2(.46+k*.035))*2.65;
+  float child=octogramFrame(branch,.34,chapter*.019-identity);
+  float aa=max(.002,fwidth(outer)*.9);
+  float parentInk=1.-smoothstep(.004,.004+aa,outer);
+  float childInk=exp(-child*42.);
+  float childMask=1.-smoothstep(.9,1.3,length(local));
+  float note=spectral(mod(floor(identity*12.)+k*4.,12.));
+  // Slowly changing musical attention lets one gallery become readable while
+  // the others recede. No global flash, rings, zoom or camera displacement.
+  float attention=.30+.70*pow(.5+.5*sin(chapter*.31+identity*6.+k*2.3),2.);
+  vec3 tint=.5+.5*cos(vec3(.4,2.45,4.6)+identity*2.8+chapter*.20+k*.8);
+  float hierarchy=(.040+note*.13)*attention/(1.+k*.65);
+  gallery+=tint*(parentInk*.75+childInk*childMask*.35)*hierarchy;
+  // Thin ghost bevels separate stacked planes without filling their interiors.
+  gallery+=tint*exp(-outer*25.)*hierarchy*.075;
+ }
+ return gallery;
 }
 // Repeated transparent architecture: light is integrated along the camera ray.
 void mainImage(out vec4 color,in vec2 pixel){
@@ -58,8 +109,9 @@ void mainImage(out vec4 color,in vec2 pixel){
   travel+=clamp(abs(d)*.72,.035,.85);
   if(travel>48.||transmission<.08)break;
  }
- // Delayed distant impacts stay behind the architecture, never a full-screen flash.
+ // The primary architecture occludes the quieter array of recursive descendants.
  vec3 farLight=vec3(.001,.002,.006);
+ farLight+=ancestralGallery(ro,rd,chapter);
  // The expensive near volume continues as an analytic sequence of open
  // frames at logarithmically increasing depths, down to subpixel scale.
  vec2 tail=turn(chapter*.11)*uv;

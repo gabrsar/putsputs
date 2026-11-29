@@ -1,0 +1,22 @@
+<!doctype html><meta charset="utf-8"><title>History decay regression</title>
+<pre id="results">Running…</pre><script src="../history-decay.js"></script>
+<script>
+const results=[];
+for(const transparent of [false,true])for(const fps of [30,60,144]){
+ const canvas=document.createElement('canvas');canvas.width=canvas.height=2;
+ const ctx=canvas.getContext('2d');
+ ctx.fillStyle=transparent?'rgba(90,60,45,.12)':'rgb(90,60,45)';ctx.fillRect(0,0,2,2);
+ const surface={canvas,drawingContext:ctx};let brightened=false;
+ for(let i=0;i<fps*12;i++){
+  ctx.fillStyle='rgba(0,0,0,.001)';ctx.fillRect(0,0,2,2);
+  window.avsDecayHistory(surface,1/fps);
+  if(Math.max(...ctx.getImageData(0,0,1,1).data.slice(0,3))>90)brightened=true;
+ }
+ const residual=Array.from(ctx.getImageData(0,0,1,1).data).slice(0,3);
+ ctx.fillStyle='#ff6600';ctx.fillRect(0,0,1,1);
+ const fresh=Array.from(ctx.getImageData(0,0,1,1).data).slice(0,3);
+ results.push({transparent,fps,residual,pass:!brightened&&residual.every(x=>x===0)&&fresh[0]===255&&fresh[1]===102});
+}
+document.getElementById('results').textContent=JSON.stringify(results,null,2);
+document.title=results.every(r=>r.pass)?'PASS: history decay':'FAIL: history decay';
+</script>

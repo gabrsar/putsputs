@@ -1,44 +1,93 @@
-// Sofá · ondas de veludo / Tecido retro de chevrons entrelaçados, fios e cores de estofado. Os graves franzem a trama; clique troca a paleta.
-/* global p, a, s */
-// Standalone AVS-Lab draw body: p = p5, a = audio/inputs, s = persistent state.
-const dt=Math.max(0,Math.min(a.dt??1/60,.05)),w=p.width,h=p.height,TAU=Math.PI*2;
-const clamp=(v,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v));
-const rand=(lo=0,hi=1)=>a.rand?a.rand(lo,hi):lo+Math.random()*(hi-lo);
-const groups=Object.values(a.groups||{}).filter(g=>g.enabled).sort((x,y)=>x.low-y.low);
-const level=g=>clamp(a.visualLevel?a.visualLevel(g.db??-120):((g.db??-120)+80)/55);
-const band=(lo,hi)=>{let sum=0,n=0;for(const g of groups)if(g.low<hi&&g.high>lo){sum+=level(g);n++;}return n?sum/n:0;};
-const music=a.music||{},mouse=a.mouse||{inside:false,nx:.5,ny:.5,clicked:false,pressed:false,vx:0,vy:0};
-const keys=a.keyboard||{pressed:()=>false,down:()=>false};
-s.motion??={time:0,low:0,mid:0,high:0,energy:0,trend:0,pulse:0};
-const m=s.motion;m.time+=dt;
-for(const [key,target]of [['low',band(20,250)],['mid',band(250,4000)],['high',band(4000,22000)],['energy',music.energy??Math.max(0,...groups.map(level))],['trend',music.trend??0]])m[key]+=(target-m[key])*(1-Math.exp(-dt/(key==='trend'?1.5:.24)));
-m.pulse=Math.max(music.pulse??0,m.pulse*Math.exp(-dt/.35));
-const t=m.time,low=m.low,mid=m.mid,high=m.high,energy=m.energy,trend=m.trend;
-const wave=u=>{const v=a.waveform||[];return v.length?v[Math.min(v.length-1,Math.floor(clamp(u)*v.length))]||0:0;};
-const hint=text=>{if(!a.showHUD)return;p.push();p.resetMatrix();p.colorMode(p.RGB,255);p.noStroke();p.fill(12,17,25,150);p.rect(10,h-29,Math.min(w-20,text.length*6+18),20,5);p.fill(220,225,230,180);p.textFont('monospace');p.textSize(10);p.textAlign(p.LEFT,p.CENTER);p.text(text,18,h-19);p.pop();};
-p.blendMode(p.BLEND);p.colorMode(p.RGB,255);p.rectMode(p.CORNER);p.ellipseMode(p.CENTER);
-
-
-s.palette??=0;if(mouse.clicked||keys.pressed('KeyC'))s.palette=(s.palette+1)%3;
-const palettes=[['#332538','#8c526b','#bd8b93','#d9bda5','#6c6f82'],['#302e3b','#82627d','#bc8d83','#dfc5a0','#687b85'],['#382d28','#9b4b32','#c17c3a','#d4b66c','#64725c']];
-const colors=palettes[s.palette],unit=Math.max(68,Math.min(w,h)*.23),stripe=unit/7;
-p.background(colors[0]);p.noStroke();
-// Continuous woven chevrons. Each colored band shares the same warped coordinates.
-const weaveY=(x,row)=>{
- const u=x/unit,triangle=Math.sin(u*Math.PI+t*.04);
- const fold=Math.sin(u*.8+row*.45+t*.11)*low*unit*.065;
- return row*stripe+triangle*unit*.33+fold;
-};
-for(let row=-9;row<h/stripe+10;row++){
- p.fill(colors[((row%colors.length)+colors.length)%colors.length]);p.beginShape();
- for(let x=-unit;x<=w+unit;x+=6)p.vertex(x,weaveY(x,row));
- for(let x=w+unit;x>=-unit;x-=6)p.vertex(x,weaveY(x,row+1));p.endShape(p.CLOSE);
- // A pair of yarn edges gives the bands a tangible warp/weft construction.
- p.noFill();p.stroke(240,217,171,38);p.strokeWeight(.8);p.beginShape();for(let x=0;x<=w;x+=6)p.vertex(x,weaveY(x,row)+1);p.endShape();p.noStroke();
+// @putsputs-direct-webgl
+// @putsputs-blendable
+// Sofá: original seventies weave, shaded as matte directional velvet. Click / C: palette.
+const fragment=`#version 300 es
+precision highp float;
+uniform vec3 iResolution,iBands;
+uniform float iTime;
+uniform vec4 iPhrase;
+uniform vec3 iPalette[5];
+out vec4 outputColor;
+const float PI=3.14159265359;
+float hash(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
+vec3 pigment(float n){return iPalette[int(mod(n,5.))];}
+void mainImage(out vec4 color,in vec2 pixel){
+ vec2 uv=vec2(pixel.x,iResolution.y-pixel.y)/iResolution.xy;
+ vec2 q=(uv-.5)*iResolution.xy/min(iResolution.x,iResolution.y);
+ float t=iTime*.11;
+ // Broad folds and analytic derivatives: no SDF march or normal-map sampling.
+ float drift=q.y*1.45+t*.18;
+ float a=q.x*2.7+.7*sin(drift)+.35,b=q.x*5.3-q.y*1.3-t*.24,c=q.x*4.2+q.y*2.-t*.12;
+ float low=iBands.x;
+ float height=.16*sin(a)+.055*sin(b)+.025*low*sin(c);
+ float dx=.432*cos(a)+.2915*cos(b)+.105*low*cos(c);
+ float dy=.1624*cos(a)*cos(drift)-.0715*cos(b)+.05*low*cos(c);
+ vec3 normal=normalize(vec3(-dx,-dy,1.));
+ // Color and yarn use the same cloth coordinates, so nothing slides over it.
+ vec2 cloth=q+vec2(height*.10,height*.46);
+ float unit=.23,wave=sin(cloth.x/unit*PI+t*.04);
+ float fold=sin(cloth.x/unit*.8+cloth.y*2.+t*.11)*low*.065;
+ float ribbon=(cloth.y/unit-wave*.33-fold)*7.;
+ float row=floor(ribbon),across=fract(ribbon),aa=max(.0001,fwidth(ribbon));
+ vec3 base=pigment(row);
+ base=mix(pigment(row-1.),base,smoothstep(0.,aa,across));
+ base=mix(base,pigment(row+1.),smoothstep(1.-aa,1.,across));
+ float seam=exp(-min(across,1.-across)*48.);base*=1.-seam*.055;
+ // Twill relief alternates warp/weft light; derivative filtering avoids moiré.
+ vec2 phase=cloth*vec2(470.,565.);
+ vec2 resolved=1.-smoothstep(vec2(1.3),vec2(3.2),fwidth(phase));
+ float warp=(.5+.5*cos(phase.x))*resolved.x;
+ float weft=(.5+.5*cos(phase.y+sin(phase.x*.04)*.18))*resolved.y;
+ vec2 yarn=floor(phase/6.2831853);
+ float over=mod(yarn.x+yarn.y*2.,3.),nap=mix(warp,weft,step(1.,over));
+ float grain=hash(yarn)*.06;
+ vec3 key=normalize(vec3(-.90,-.25,.65));
+ float diffuse=max(0.,dot(normal,key)),occlusion=.78+.22*smoothstep(-.18,.18,height);
+ vec3 light=base*(.40+diffuse*.72)*occlusion*(.95+nap*.065+grain);
+ // Wide, colored velvet sheen instead of metallic white reflections.
+ vec3 halfVector=normalize(key+vec3(0.,0.,1.));
+ float spec=max(0.,dot(normal,halfVector)),s2=spec*spec,s4=s2*s2;
+ float soft=s4*s4*s4*s2;
+ float brush=max(0.,1.-abs(normal.y-.12)),b2=brush*brush,b4=b2*b2;
+ float brushing=.45+.55*b4*b2*brush;
+ float sheen=soft*brushing*(.035+iBands.y*.018)*(.7+nap*.3);
+ light+=mix(base,vec3(.65,.47,.31),.22)*sheen;
+ light*=.96+.04*exp(-dot(q,q)*.45);
+ color=vec4(clamp(sqrt(max(light,vec3(0.))),0.,1.),1.);
 }
-// Twill threads: alternating short diagonals, rather than a flat overlaid grid.
-p.strokeWeight(.65);
-for(let y=0;y<h;y+=5){p.stroke(18,17,15,38);p.line(0,y,w,y);}
-for(let x=0;x<w;x+=6){p.stroke(251,228,184,25);p.line(x,0,x,h);}
-for(let y=0;y<h;y+=12)for(let x=0;x<w;x+=12){p.stroke(253,235,200,24);const shift=(Math.floor(y/12)%2)*6;p.line(x+shift,y,x+shift+5,y-4);}
-hint('C / clique: paleta do estofado');
+void main(){mainImage(outputColor,gl_FragCoord.xy);}`;
+const mouse=a.mouse||{},keys=a.keyboard||{pressed:()=>false};
+s.palette??=0;
+if(mouse.clicked||keys.pressed('KeyC'))s.palette=(s.palette+1)%3;
+const palettes=[['#332538','#8c526b','#bd8b93','#d9bda5','#6c6f82'],['#302e3b','#82627d','#bc8d83','#dfc5a0','#687b85'],['#382d28','#9b4b32','#c17c3a','#d4b66c','#64725c']];
+if(!s.surface){
+ const canvas=document.createElement('canvas'),gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false});
+ if(!gl)throw Error('WebGL 2 indisponível.');
+ const program=gl.createProgram();
+ const compile=(type,source)=>{
+  const shader=gl.createShader(type);gl.shaderSource(shader,source);gl.compileShader(shader);
+  if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)){const error=gl.getShaderInfoLog(shader);gl.deleteShader(shader);throw Error(error);}
+  gl.attachShader(program,shader);gl.deleteShader(shader);
+ };
+ try{
+  compile(gl.VERTEX_SHADER,`#version 300 es
+void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(p*2.-1.,0.,1.);}`);
+  compile(gl.FRAGMENT_SHADER,fragment);gl.linkProgram(program);
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+ }catch(error){gl.deleteProgram(program);gl.getExtension('WEBGL_lose_context')?.loseContext();throw error;}
+ const uniform=name=>gl.getUniformLocation(program,name);
+ s.surface={canvas,gl,program,resolution:uniform('iResolution'),time:uniform('iTime'),bands:uniform('iBands'),palette:uniform('iPalette[0]')};
+ s.dispose=()=>{canvas.remove();gl.deleteProgram(program);gl.getExtension('WEBGL_lose_context')?.loseContext();};
+}
+const surface=s.surface,{canvas,gl,program}=surface;
+const scale=Math.min(a.drawFinishedShader?.75:.55,a.renderScale??.75);
+const width=Math.max(1,Math.round(p.width*scale)),height=Math.max(1,Math.round(p.height*scale));
+if(canvas.width!==width)canvas.width=width;if(canvas.height!==height)canvas.height=height;
+gl.viewport(0,0,width,height);gl.useProgram(program);gl.uniform3f(surface.resolution,width,height,1);
+gl.uniform1f(surface.time,a.time||0);window.avsShaderUniforms(a,s,surface);
+if(s.uploadedPalette!==s.palette){
+ const color=palettes[s.palette].flatMap(hex=>[1,3,5].map(i=>(parseInt(hex.slice(i,i+2),16)/255)**2));
+ gl.uniform3fv(surface.palette,color);s.uploadedPalette=s.palette;
+}
+if(a.drawFinishedShader)a.drawFinishedShader(surface,width,height);else gl.drawArrays(gl.TRIANGLES,0,3);
+if(a.directWebGL&&a.presentWebGL)a.presentWebGL(canvas);else p.drawingContext.drawImage(canvas,0,0,p.width,p.height);

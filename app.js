@@ -85,10 +85,15 @@ a.visualLevel=db=>{
 a.energy=(lo,hi)=>{let start=Math.max(0,Math.ceil(lo/a.binHz)),end=Math.min(a.spectrum.length-1,Math.floor(hi/a.binHz)),sum=0;for(let i=start;i<=end;i++)sum+=a.spectrum[i];return sum/Math.max(1,end-start+1)};
 function message(t){$('status').textContent=t}
 function resizeFFT(){const n=+$('fft').value;if(analyser)analyser.fftSize=n;if(wave.length!==n){raw=new Uint8Array(n/2);wave=new Float32Array(n);a.spectrum=new Float32Array(n/2);demoMagnitude=new Float32Array(n/2);a.waveform=wave;}a.binHz=a.sampleRate/n}
-function disconnect(){window.avsPlayer?.onDisconnect();$('example-player').replaceChildren();$('example-player').hidden=true;window.avsMusic?.reset();window.remoteAudio?.detach();generation++;groupEngine.reset();if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;if(source)source.disconnect();source=null;if(media){media.pause();media.removeAttribute('src');media.load();media=null}if(url)URL.revokeObjectURL(url);url=null;mode='silence'}
+function disconnect({preserveRemote=false}={}){window.avsPlayer?.onDisconnect();$('example-player').replaceChildren();$('example-player').hidden=true;window.avsMusic?.reset();window.avsRhythm?.reset();if(!preserveRemote)window.remoteAudio?.detach();generation++;groupEngine.reset();if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;if(source)source.disconnect();source=null;if(media){media.pause();media.removeAttribute('src');media.load();media=null}if(url)URL.revokeObjectURL(url);url=null;mode='silence'}
 async function init(){const AudioEngine=window.AudioContext||window.webkitAudioContext;context ||= new AudioEngine();if(!outputGain){outputGain=context.createGain();outputGain.connect(context.destination);}analyser ||= context.createAnalyser();if(!detailAnalyser){detailAnalyser=context.createAnalyser();detailAnalyser.fftSize=4096;detailAnalyser.smoothingTimeConstant=0.05;detailAnalyser.minDecibels=-110;detailAnalyser.maxDecibels=0;}stereoAnalysis ||= new StereoAnalysis(context);a.sampleRate=context.sampleRate;resizeFFT();await context.resume();}
 let captureRequest=0;
 async function capture(kind){
+ // Keep capture outside the reloadable visualizer during local development.
+ if(['localhost','127.0.0.1','[::1]'].includes(location.hostname)&&window.remoteAudio){
+  window.remoteAudio.open();
+  return;
+ }
  const request=++captureRequest;
  let ticket=generation,captured,nextSource;
  try{
@@ -256,7 +261,7 @@ if(live){
   a.groups=groupEngine.update(a.spectrum,a.binHz,a.dt,a.time,mode==='demo'?demoMagnitude:null);
 }
 a.showHUD=document.body.dataset.mode==='studio';
-a.stereo=live?stereoAnalysis.read(gain):remote?.stereo||{available:false};a.features=groupEngine.features();a.music=window.avsMusic?.update(a);
+a.stereo=live?stereoAnalysis.read(gain):remote?.stereo||{available:false};a.features=groupEngine.features();a.music=window.avsMusic?.update(a);a.rhythm=window.avsRhythm?.update(a);
 // Sample the musical palette at 5 Hz; CSS blends the color between samples.
 if(a.music&&a.time>=(update.nextUIColor||0)){update.nextUIColor=a.time+.2;
 let lightHue=a.music.hue;if(!Number.isFinite(lightHue)){let weight=0,center=0;for(let i=0;i<a.spectrum.length;i++){const v=Number.isFinite(a.spectrum[i])?Math.max(0,a.spectrum[i]):0;weight+=v;center+=v*i;}lightHue=weight>0?160+center/weight/a.spectrum.length*280:180;}
@@ -294,7 +299,9 @@ else new p5(p=>{
   if(window.avsPlayer?.visualPaused)return;
   observeFrameTime(p);setRenderQuality(p);update(p);
   const analysisTime=a.time,analysisDt=a.dt,speed=Number($('visual-speed')?.value)||1;
-  visualTime+=analysisDt*speed;a.time=visualTime;a.dt=analysisDt*speed;
+  a.analysisTime=analysisTime;a.analysisDt=analysisDt;
+  const musicalSpeed=a.rhythm?.speed??1;
+  visualTime+=analysisDt*speed*musicalSpeed;a.time=visualTime;a.dt=analysisDt*speed*musicalSpeed;
   const frameStarted=performance.now(), frameState=state, blending=window.visualTransition.active;
   if(drawCode){try{if(directWebGL&&!blending){a.directWebGL=true;try{drawCode(p,a,state);}finally{a.directWebGL=false;}}else window.visualTransition.render(p,a,()=>{p.push();try{drawCode(p,a,state)}finally{p.pop();}});}catch(e){$('error').textContent=e.stack||e.message;disposeCurrentState();const previous=window.visualTransition.recover();drawCode=previous?.fn||null;state=previous?.state||{};directWebGL=previous?.directWebGL||false;canBlend=previous?.canBlend??true;sharpCanvas=previous?.sharpCanvas??false;}}
   if(drawCode&&!blending&&state===frameState&&measuredState===frameState){

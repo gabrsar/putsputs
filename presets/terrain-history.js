@@ -15,6 +15,8 @@ const levels=Array.from({length:bandCount},(_,i)=>{
   return weight?sum/weight:0;
 });
 const loud=levels.length?Math.max(...levels):0;
+const musicEnergy=Math.sqrt(inputLevels.reduce((sum,v)=>sum+v*v,0)/Math.max(1,inputLevels.length));
+const average=clamp(a.rhythm?.energy??a.music?.energy??musicEnergy);
 // Timbre drives the palette; silence holds its last color instead of cycling.
 let total=0,centroid=0,secondMoment=0;
 levels.forEach((v,i)=>{
@@ -26,8 +28,10 @@ const spread=total>.001?Math.sqrt(Math.max(0,secondMoment/total-mean*mean)):.24;
 const palette=[154,183,205,231,258,286,321];
 const colorIndex=clamp((mean-.10)/.76+(spread-.23)*.28)*(palette.length-1);
 const paletteStart=Math.floor(colorIndex),paletteEnd=Math.min(palette.length-1,paletteStart+1);
-const targetHue=palette[paletteStart]+(palette[paletteEnd]-palette[paletteStart])*(colorIndex-paletteStart);
+const timbreHue=palette[paletteStart]+(palette[paletteEnd]-palette[paletteStart])*(colorIndex-paletteStart);
 const hueDelta=(from,to)=>((to-from+540)%360)-180;
+const warmth=clamp((average-.18)/.55);
+const targetHue=(timbreHue+hueDelta(timbreHue,338)*warmth*.72+360)%360;
 s.hue??=targetHue;
 if(total>.001)s.hue=(s.hue+hueDelta(s.hue,targetHue)*(1-Math.exp(-dt/5.2))+360)%360;
 const hue=s.hue;
@@ -37,28 +41,37 @@ if(!s.g){
   s.rows=[];s.objects=[];s.lastSample=-10;s.lastSpawn=-10;s.nextSpawn=t+6;s.previous=0;
 }
 // Resolução da malha independente das bandas: sem colunas demarcando frequências.
+// A slow circular shift moves every frequency left across the terrain over time.
+s.notePhase=((s.notePhase??0)+Math.max(0,a.analysisDt??dt)*.13)%Math.max(1,levels.length);
 const terrainSample=index=>{
   let sum=0,weight=0;
+  const smoothing=1-.8*clamp((musicEnergy-.22)/.62);
   for(let offset=-2;offset<=2;offset++){
-    const k=Math.max(0,Math.min(levels.length-1,index+offset));
-    const mix=[0,.25,4,.25,0][offset+2];sum+=(levels[k]||0)*mix;weight+=mix;
+    const k=((index+offset)%levels.length+levels.length)%levels.length;
+    const mix=offset===0?4:Math.abs(offset)===1?.25*smoothing:0;
+    sum+=(levels[k]||0)*mix;weight+=mix;
   }
   return sum/weight;
 };
+const bass=levels.slice(0,Math.max(1,Math.ceil(levels.length*.22))).reduce((sum,v)=>sum+v,0)/Math.max(1,Math.ceil(levels.length*.22));
 const values=Array.from({length:COLS+1},(_,i)=>{
-  const pos=i/COLS*Math.max(0,levels.length-1),lo=Math.floor(pos),f=pos-lo;
+  const pos=i/COLS*levels.length+s.notePhase,lo=Math.floor(pos),f=pos-lo;
   // Cubic interpolation preserves slope across frequency samples, avoiding flat steps.
   const v0=terrainSample(lo-1),v1=terrainSample(lo),v2=terrainSample(lo+1),v3=terrainSample(lo+2);
   const interpolated=.5*((2*v1)+(-v0+v2)*f+(2*v0-5*v1+4*v2-v3)*f*f+(-v0+3*v1-3*v2+v3)*f*f*f);
-  return Math.pow(clamp(interpolated),1.1);
+  const mountain=bass*.43*(.65+.35*Math.cos((i/COLS-.5)*Math.PI));
+  const highness=clamp((((pos%levels.length)+levels.length)%levels.length/levels.length-.45)/.35);
+  const note=Math.pow(clamp(interpolated),1.1);
+  return clamp(mountain+note*(1-highness)-note*highness*.32);
 });
-if(t-s.lastSample>=1/RATE){s.rows.push({born:t,values,hue,lift:Math.max(...values)*350-160});s.lastSample=t;}
+const rowLift=musicEnergy*95-150;
+if(t-s.lastSample>=1/RATE){s.rows.push({born:t,values,hue,lift:rowLift});s.lastSample=t;}
 s.rows=s.rows.filter(row=>t-row.born<HISTORY);
 const strongBeat=bands.some((g,i)=>g.enabled&&g.hit&&(inputLevels[i]||0)>.72);
 const abnormal=loud>.88&&s.previous<.70;s.previous=loud;
 if(loud>.10&&t-s.lastSpawn>3&&((strongBeat||abnormal)||t>s.nextSpawn)){
   const col=3+Math.floor(Math.random()*(COLS-6));
-  s.objects.push({born:t,col,hue,ground:30-values[col]*350+Math.max(...values)*350-160,
+  s.objects.push({born:t,col,hue,ground:30-values[col]*350+rowLift,
     kind:Math.floor(Math.random()*6),turn:Math.random()*Math.PI*2,seed:Math.random()});
   s.lastSpawn=t;s.nextSpawn=t+5+Math.random()*10;
 }
@@ -83,9 +96,16 @@ const gl=g.drawingContext;gl.depthMask(true);gl.enable(gl.DEPTH_TEST);gl.disable
 // Individual star speeds are set at birth from the current music, never from BPM.
 const hash=n=>{const v=Math.sin(n*127.1+(a.seed??1337))*43758.5453;return v-Math.floor(v);};
 const ease=v=>{v=clamp(v);return v*v*(3-2*v);};
-const musicEnergy=Math.sqrt(inputLevels.reduce((sum,v)=>sum+v*v,0)/Math.max(1,inputLevels.length));
 const bassLevels=inputLevels.filter((_,i)=>bands[i].low<180);
 const bassEnergy=bassLevels.reduce((sum,v)=>sum+v,0)/Math.max(1,bassLevels.length);
+// The shared rolling musical average steers a slow ground/sky crossfade.
+// Trend anticipates a build-up without letting single peaks flash the entire scene.
+const rising=clamp((a.rhythm?.energyTrend??a.music?.trend??0)*.35,0,.18);
+const targetActivity=clamp((average+rising-.06)/.55);
+s.sceneActivity??=targetActivity;
+s.sceneActivity+=(targetActivity-s.sceneActivity)*(1-Math.exp(-Math.max(0,a.analysisDt??dt)/2.5));
+const groundLight=.32+.68*s.sceneActivity;
+const calmStarBoost=1+.55*(1-s.sceneActivity);
 const skyDt=Math.max(0,Math.min(.2,t-(s.skyTime??t)));s.skyTime=t;
 const skyScale=Math.max(.7,scale),starBuckets=32;
 // Bucket centers stay fixed in Hz when the audio groups change or are muted.
@@ -140,7 +160,7 @@ for(let i=0;i<s.stars.length;i++){
   const treble=i%3===0?ease((star.bucket-18)/13):0;
   const glint=i%9===0||treble>.36?signal*Math.max(0,wave)**4:0;
   const proximity=(1-depth)**2;
-  const alpha=Math.min(255,fade*(62+proximity*110+signal*(138+wave*42+treble*78)+glint*24));
+  const alpha=Math.min(255,fade*(62+proximity*110+signal*(138+wave*42+treble*78)+glint*24)*calmStarBoost);
   const skyDepth=cameraZ-z;
   const horizon=1-ease(Math.abs(y-cameraY)/(skyDepth*.30));
   const tint=215+(hash(i+101)-.5)*54;
@@ -165,7 +185,20 @@ const audioNow=a.analysisTime??t;
 s.nextMeteor??=audioNow+8;s.boomFloor??=bassEnergy;s.boomPrevious??=bassEnergy;
 const boom=bassEnergy>.62&&loud>.78&&bassEnergy-s.boomPrevious>.14&&
   bassEnergy>s.boomFloor*1.25&&(strongBeat||(a.rhythm?.onset??0)>.3);
+const highLevels=inputLevels.filter((_,i)=>bands[i].low>=1200);
+const highPeak=highLevels.length?Math.max(...highLevels):0;
+s.highPrevious??=highPeak;s.highFloor??=highPeak;s.nextFireMeteor??=audioNow+14;
+const extreme=(loud>.94&&musicEnergy>.56&&strongBeat&&bassEnergy-s.boomPrevious>.18)||
+  (highPeak>.95&&highPeak-s.highPrevious>.20&&highPeak>s.highFloor*1.32&&musicEnergy>.45);
 s.meteors??=[];s.meteorCount??=0;
+if(extreme&&audioNow>s.nextFireMeteor){
+  const seed=++s.meteorCount,side=hash(seed+911)>.5?1:-1;
+  s.meteors.push({born:t,duration:.94,seed,fire:true,x:-side*(2800+hash(seed+921)*900),
+    y:-3200-hash(seed+931)*900,z:-3000-hash(seed+941)*1700,
+    vx:side*(6800+hash(seed+951)*1400),vy:1200+hash(seed+961)*600});
+  s.nextFireMeteor=audioNow+55+hash(seed+971)*35;
+  s.nextMeteor=Math.max(s.nextMeteor,audioNow+12);
+}
 if(boom&&audioNow>s.nextMeteor){
   const seed=++s.meteorCount,side=hash(seed+401)>.5?1:-1;
   s.meteors.push({born:t,duration:.72,seed,x:-side*(2500+hash(seed+411)*1400),
@@ -174,25 +207,26 @@ if(boom&&audioNow>s.nextMeteor){
   s.nextMeteor=audioNow+22+hash(seed+461)*28;
 }
 s.boomPrevious=bassEnergy;s.boomFloor+=(bassEnergy-s.boomFloor)*(1-Math.exp(-dt/2));
+s.highPrevious=highPeak;s.highFloor+=(highPeak-s.highFloor)*(1-Math.exp(-dt/2));
 s.meteors=s.meteors.filter(m=>t-m.born<m.duration);
 for(const meteor of s.meteors){
   const age=t-meteor.born,life=age/meteor.duration;
-  const fade=ease(life/.10)*(1-ease((life-.59)/.41)),tail=Math.min(age,.42);
+  const fade=ease(life/.10)*(1-ease((life-.59)/.41)),tail=Math.min(age,meteor.fire?.68:.42);
   const headX=meteor.x+meteor.vx*age,headY=meteor.y+meteor.vy*age;
-  for(const [width,opacity]of [[13,40],[5,106],[1.6,238]]){
+  for(const [width,opacity]of meteor.fire?[[34,34],[16,91],[7,175],[2.5,255]]:[[13,40],[5,106],[1.6,238]]){
     g.strokeWeight(width*skyScale);g.beginShape();
     for(let i=10;i>=0;i--){
       const u=i/10,behind=u*tail;
-      g.stroke(188+62*u,14+55*u,100,opacity*fade*(1-u)**2);
+      g.stroke(meteor.fire?42-34*u:188+62*u,meteor.fire?75-42*u:14+55*u,100,opacity*fade*(1-u)**2);
       g.vertex(headX-meteor.vx*behind,headY-meteor.vy*behind,meteor.z);
     }
     g.endShape();
   }
-  g.stroke(191,13,100,fade*243);g.strokeWeight(3.5*skyScale);g.point(headX,headY,meteor.z);
-  for(let i=0;i<6;i++){
+  g.stroke(meteor.fire?36:191,meteor.fire?38:13,100,fade*243);g.strokeWeight((meteor.fire?8:3.5)*skyScale);g.point(headX,headY,meteor.z);
+  for(let i=0;i<(meteor.fire?12:6);i++){
     const seed=(meteor.seed??0)*19+i,behind=tail*(.18+hash(seed+514)*.78);
-    g.stroke(190+hash(seed+519)*62,50,100,fade*(1-behind/.45)*85);
-    g.strokeWeight((.8+hash(seed+521)*1.4)*skyScale);
+    g.stroke(meteor.fire?12+hash(seed+519)*40:190+hash(seed+519)*62,meteor.fire?85:50,100,fade*(1-behind/.72)*110);
+    g.strokeWeight((.8+hash(seed+521)*(meteor.fire?2.8:1.4))*skyScale);
     g.point(headX-meteor.vx*behind,headY-meteor.vy*behind+(hash(seed+527)-.5)*220*behind,meteor.z);
   }
 }
@@ -210,7 +244,7 @@ if(emptyAnchor){
   }
   ghostRows.reverse();ghostRows.push(emptyAnchor);
 }
-const current={born:t,values,hue,lift:Math.max(...values)*350-160};
+const current={born:t,values,hue,lift:rowLift};
 // Every recorded slice keeps its own color boundary in the surface.
 // Absolute sample ticks determine which crosswise lines fade first at a distance.
 const smooth=v=>{v=clamp(v);return v*v*(3-2*v);};
@@ -275,8 +309,8 @@ g.beginShape(p.TRIANGLE_STRIP);
 for(let j=0;j<rows.length-1;j++){
   const newer=rows[j+1].row,age=(t-newer.born)/HISTORY;
   const fog=fogAt(age),fresh=freshAt(age),from=points[j],to=points[j+1];
-  if(newer.empty)g.fill(rowHue(hue),38,3+fog*2.5,255);
-  else g.fill(rowHue(newer.hue),65,3+fog*(4+fresh*5),255);
+  if(newer.empty)g.fill(rowHue(hue),38,(3+fog*2.5)*groundLight,255);
+  else g.fill(rowHue(newer.hue),65,(3+fog*(4+fresh*5))*groundLight,255);
   // Degenerate connectors batch all strips without visible diagonal bridges.
   if(j>0){g.vertex(...from[lastColumn]);g.vertex(...from[0]);}
   for(let i=0;i<=lastColumn;i++){g.vertex(...from[i]);g.vertex(...to[i]);}
@@ -289,7 +323,7 @@ for(let j=0;j<rows.length-1;j++){
   const {row:newer,edge}=rows[j+1];
   if(newer.empty)continue;
   const age=(t-newer.born)/HISTORY,fresh=freshAt(age),from=points[j],to=points[j+1];
-  const color=rowHue(newer.hue),brightness=(55+fresh*35)*fogAt(age);
+  const color=rowHue(newer.hue),brightness=(55+fresh*35)*fogAt(age)*groundLight;
   g.strokeWeight(gridWeight(age)*gridScale);
   g.stroke(color,gridSaturation,brightness,255);
   for(let i=0;i<=lastColumn;i++){g.vertex(...from[i]);g.vertex(...to[i]);}
@@ -334,8 +368,8 @@ for(const object of s.objects){
   const x=(object.col/COLS-.5)*WIDTH,z=FRONT-age*LENGTH;
   g.push();g.translate(x,object.ground-bend(x),z);g.rotateY(object.turn);
   object.hue??=hue;
-  g.stroke((object.hue+object.kind*18)%360,60,fog*85,255);g.strokeWeight(.8);
-  g.fill(object.hue,40,4+fog*7,255);
+  g.stroke((object.hue+object.kind*18)%360,60,fog*85*groundLight,255);g.strokeWeight(.8);
+  g.fill(object.hue,40,(4+fog*7)*groundLight,255);
   if(object.kind===0){
     g.push();g.translate(0,-14,0);g.cylinder(4,28,5,1);g.pop();
     for(let layer=0;layer<2;layer++){g.push();g.translate(0,-36-layer*18,0);g.cone(24-layer*7,48-layer*10,6,1);g.pop();}
@@ -452,8 +486,8 @@ try{
   // Radiance modulated locally by the mean amplitude in each log band.
   // Color is attached to each vertex so loud frequencies light up their own segment.
   const lineAmplitudes=Array.from({length:centerSegments+1},(_,i)=>{
-    const bin=i/centerSegments*Math.max(0,levels.length-1),lo=Math.floor(bin),f=bin-lo;
-    return clamp((levels[lo]||0)*(1-f)+(levels[Math.min(levels.length-1,lo+1)]||0)*f);
+    const bin=i/centerSegments*levels.length+s.notePhase,lo=Math.floor(bin),f=bin-lo;
+    return clamp(terrainSample(lo)*(1-f)+terrainSample(lo+1)*f);
   });
   const LINE_GAIN=1.25; // Previous gain (10) divided by eight.
   for(const [width,alpha,saturation]of [[42,10,90],[27,18,85],[16,34,75],[8,64,60],[3.5,145,30],[1.3,245,5]]){
@@ -461,7 +495,7 @@ try{
     g.beginShape();
     for(let i=0;i<=centerSegments;i++){
       const localGain=LINE_GAIN*(1+lineAmplitudes[i]*2);
-      const radiance=alpha*(.90+emitter*1.4+pulse*.90+charge*1.4)*localGain;
+      const radiance=alpha*(.90+emitter*1.4+pulse*.90+charge*1.4)*localGain*(.55+.45*s.sceneActivity);
       g.stroke(rowHue(hue),saturation,100,Math.min(255,radiance));
       const point=position(0,i*COLS/centerSegments,current);g.vertex(point[0],point[1]-.7,point[2]);
     }
@@ -476,7 +510,7 @@ try{
     const fade=linger*Math.exp(-seconds/2.85)*(1-smooth((seconds-5.7)/1.8));
     const color=rowHue(row.hue),slice=points[j];
     for(const [width,opacity]of [[4.8,38],[1.4,122]]){
-      g.stroke(color,gridSaturation,100,opacity*fade);
+      g.stroke(color,gridSaturation,100,opacity*fade*groundLight);
       g.strokeWeight(width*strokeScale);g.beginShape();
       for(let i=sideSegments;i<=sideSegments+centerSegments;i++){
         const [x,y,z]=slice[i];g.vertex(x,y-.7,z);
@@ -504,6 +538,9 @@ function createTerrainRenderer(p){
     vec2 p=(gl_FragCoord.xy/uResolution-vec2(.5,.54))*vec2(1.,.94);
     return 1.-.88*smoothstep(.23,.72,length(p));
   }`;
+  const dither=`float dither(vec2 pixel){
+    return (fract(52.9829189*fract(dot(pixel,vec2(.06711056,.00583715))))-.5)*3./255.;
+  }`;
   const edgeFade=`uniform float uTerrainInvWidth;
   float terrainVisibility(float x){return 1.-smoothstep(.86,2.5,abs(x)*uTerrainInvWidth);}`;
   function program(vs,fs){
@@ -522,10 +559,11 @@ function createTerrainRenderer(p){
   void main(){gl_Position=uMatrix*vec4(aPosition,1.);vColor=aColor;vWorldX=aPosition.x;}`,
   `#version 300 es
   precision highp float;uniform vec2 uResolution;uniform vec3 uBackground;
-  in vec4 vColor;in float vWorldX;out vec4 color;${vignette}${edgeFade}
+  in vec4 vColor;in float vWorldX;out vec4 color;${vignette}${edgeFade}${dither}
   void main(){
     vec3 rgb=vColor.a<0.?mix(uBackground,vColor.rgb,terrainVisibility(vWorldX)):vColor.rgb;
-    color=vec4(rgb*vignette(),abs(vColor.a));
+    float alpha=abs(vColor.a);
+    color=vec4(max(rgb+vec3(dither(gl_FragCoord.xy)/max(alpha,.08)),0.)*vignette(),alpha);
   }`);
   const lineProgram=program(`#version 300 es
   precision highp float;
@@ -549,7 +587,7 @@ function createTerrainRenderer(p){
     vColor=mix(aStartColor,aEndColor,end);vWorldX=mix(aStart.x,aEnd.x,end);
   }`, `#version 300 es
   precision highp float;uniform vec2 uResolution;in vec4 vColor;in vec2 vLocal;in float vWorldX;
-  flat in float vLength;flat in float vRadius;out vec4 color;${vignette}${edgeFade}
+  flat in float vLength;flat in float vRadius;out vec4 color;${vignette}${edgeFade}${dither}
   void main(){
     float radius=abs(vRadius),cap=vLocal.x-clamp(vLocal.x,0.,vLength);
     float distance=vRadius<0.?abs(vLocal.y):length(vec2(cap,vLocal.y));
@@ -562,12 +600,18 @@ function createTerrainRenderer(p){
       coverage*=smoothstep(-overlap,overlap,min(vLocal.x,vLength-vLocal.x));
     }
     if(vColor.a<0.)coverage*=terrainVisibility(vWorldX);
-    if(coverage<=0.)discard;color=vec4(vColor.rgb*vignette(),abs(vColor.a)*coverage);}`);
+    if(coverage<=0.)discard;
+    float alpha=abs(vColor.a)*coverage;
+    vec3 rgb=max(vColor.rgb+vec3(dither(gl_FragCoord.xy)/max(alpha,.08)),0.)*vignette();
+    color=vec4(rgb,alpha);}`);
   const backgroundProgram=program(`#version 300 es
   void main(){vec2 q=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(q*2.-1.,1.,1.);}`,
   `#version 300 es
-  precision highp float;uniform vec2 uResolution;uniform vec3 uBackground;out vec4 color;${vignette}
-  void main(){color=vec4(uBackground*vignette(),1.);}`);
+  precision highp float;uniform vec2 uResolution;uniform vec3 uBackground;out vec4 color;${vignette}${dither}
+  void main(){
+    vec3 sky=uBackground*vignette()+vec3(dither(gl_FragCoord.xy));
+    color=vec4(clamp(sky,0.,1.),1.);
+  }`);
   function locations(pr){return {matrix:gl.getUniformLocation(pr,'uMatrix'),resolution:gl.getUniformLocation(pr,'uResolution'),terrain:gl.getUniformLocation(pr,'uTerrainInvWidth')};}
   const tl=locations(triangleProgram),ll=locations(lineProgram),bl=locations(backgroundProgram);
   const bgLoc=gl.getUniformLocation(backgroundProgram,'uBackground'),faceBgLoc=gl.getUniformLocation(triangleProgram,'uBackground');

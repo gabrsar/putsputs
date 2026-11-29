@@ -10,6 +10,10 @@
  out vec4 outputColor;
  float luma(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
  vec3 highlight(vec3 c){return c*smoothstep(.32,.82,max(c.r,max(c.g,c.b)));}
+ float dither(vec2 pixel){
+   float noise=fract(52.9829189*fract(dot(pixel,vec2(.06711056,.00583715))));
+   return (noise-.5)/255.;
+ }
  void main() {
    vec2 pixel=1./vec2(textureSize(scene,0));
    vec2 uv=gl_FragCoord.xy*pixel;
@@ -32,7 +36,9 @@
    }
    vec3 glow=nearGlow+farGlow*.07;
    vec3 graded=pow(max(base,0.),vec3(.94));
-   outputColor=vec4(1.-(1.-graded)*exp(-glow*.55),1.);
+   vec3 finished=1.-(1.-graded)*exp(-glow*.55);
+   finished+=vec3(dither(gl_FragCoord.xy));
+   outputColor=vec4(clamp(finished,0.,1.),1.);
  }`;
 
  function createFinish(gl) {
@@ -62,23 +68,31 @@
   const {gl}=surface;
   if(surface.finish===undefined)surface.finish=createFinish(gl);
   const finish=surface.finish;
-  if(!finish){gl.drawArrays(gl.TRIANGLES,0,3);return;}
+  const drawScene=()=>surface.renderScene?surface.renderScene():gl.drawArrays(gl.TRIANGLES,0,3);
+  if(!finish){drawScene();return;}
   const {program,texture,framebuffer}=finish;
   gl.bindFramebuffer(gl.FRAMEBUFFER,framebuffer);
   if(width!==finish.width||height!==finish.height){
    gl.bindTexture(gl.TEXTURE_2D,texture);
    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,width,height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texture,0);
+   if(surface.needsDepth){
+    finish.depth??=gl.createRenderbuffer();
+    gl.bindRenderbuffer(gl.RENDERBUFFER,finish.depth);
+    gl.renderbufferStorage(gl.RENDERBUFFER,surface.depthFormat??gl.DEPTH_COMPONENT16,width,height);
+    gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,finish.depth);
+   }
    if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE){
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+    if(finish.depth)gl.deleteRenderbuffer(finish.depth);
     gl.deleteFramebuffer(framebuffer);gl.deleteTexture(texture);gl.deleteProgram(program);
     surface.finish=null;
-    gl.drawArrays(gl.TRIANGLES,0,3);
+    drawScene();
     return;
    }
    finish.width=width;finish.height=height;
   }
-  gl.drawArrays(gl.TRIANGLES,0,3);
+  drawScene();
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);
   gl.useProgram(program);
   gl.bindTexture(gl.TEXTURE_2D,texture);

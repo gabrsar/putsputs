@@ -1,6 +1,6 @@
 // @putsputs-direct-webgl
 // @putsputs-blendable
-// Shadertoy-style single Image pass, with audio supplied as iBands (bass, mid, treble).
+// Diffraction holograms: one lead rosette, quiet conjugate orders, slow symmetry mutation.
 const fragment = `#version 300 es
 precision highp float;
 uniform vec3 iResolution;
@@ -9,6 +9,7 @@ uniform vec3 iBands;
 uniform vec3 iAttack;
 uniform vec4 iPhrase; // energy, spectral center, stereo pan, trend
 uniform float iMotion;
+uniform vec4 iRhythm; // estimated BPM, confidence, tempo trend, mean energy
 uniform vec4 iEvents[8]; // age, strength, region, spatial seed
 uniform vec4 iSpectrum[3];
 uniform vec4 iJourney; // accumulated musical evolution, activity, elapsed, energy
@@ -20,41 +21,53 @@ vec3 spectrum(float phase){return .54+.46*cos(vec3(0.,2.12,4.28)+phase);}
 
 void mainImage(out vec4 color,in vec2 pixel){
  vec2 p=(2.*pixel-iResolution.xy)/iResolution.y;
- float era=iJourney.x;vec3 c=vec3(.004,.007,.019);
- float aa=1.5/iResolution.y;
- // Distant, translucent interference screen carries memories of past impacts.
- vec2 back=turn(sin(era*.31)*.28)*p;
- float mesh=pow(.5+.5*cos(back.x*23.+sin(back.y*6.+era)),22.)*pow(.5+.5*cos(back.y*19.-era*.3),10.);
- c+=vec3(.06,.12,.24)*mesh*(.15+iJourney.y*.6);
- // Scanning diffraction orders reveal short rows of dots in the rear screen.
- for(int n=0;n<8;n++){
-  vec4 e=iEvents[n];vec2 scan=turn(e.w*.8)*(p-vec2(e.w*.45,0.));
-  float slit=exp(-pow((scan.y+.55-e.x*.3)/.012,2.))*exp(-scan.x*scan.x*.9);
-  float dots=pow(.5+.5*cos(scan.x*87.+e.z),22.);
-  c+=spectrum(e.z*2.+era*.2)*slit*dots*life(e)*.16;
- }
+ float era=iJourney.x,clock=iMotion*.19;
+ float aa=1.25/iResolution.y;
+ vec3 c=vec3(.003,.005,.013);
+ // A main hologram owns the composition. Rear orders remain small and quiet.
  for(int head=0;head<3;head++){
-  float k=float(head);
-  vec2 center=vec2((k-1.)*(.64+.09*sin(era*.47)),.13*sin(iMotion*.19+k*2.));
-  vec2 q=p-center;
-  float r=length(q)/(1.+iBands[head]*.16),a=atan(q.y,q.x)-iMotion*(.16+k*.09);
-  for(int order=0;order<4;order++){
-   float j=float(order),notes=spectral(k*4.+j);
-   float warped=a+(.04+iBands.y*.12)*sin(r*7.-iMotion*.82+j*2.+k);
-   float spokes=abs(sin(warped*(11.+j*5.)+j*1.4+sin(era*.39)*.6));
-   float rings=abs(sin(r*(34.+j*9.)+sin(warped*5.)*.8-iMotion*(.7+j*.2)));
-   float d=length(vec2(spokes*r/(11.+j*5.),rings/(34.+j*9.)));
-   float core=1.-smoothstep(.0012,.0028+aa,d);
-   float glow=exp(-d*115.);
-   float wave=pow(.5+.5*cos(warped*3.-iMotion*.7+k),12.)*iAttack[head];
-   float gate=smoothstep(.035,.14,r)*exp(-r*(.64+j*.40));
-   c+=spectrum(k*2.1+j*.94+era*.31)*(core*.56+glow*.09)*gate*(.35+notes*.75+wave*.6);
+  float k=float(head),hero=head==0?1.:0.;
+  vec2 center=head==0?vec2(0.):vec2(head==1?-.83:.83,.12*sin(era*.37+k));
+  float scale=head==0?1.:.55;
+  vec2 q=(p-center)/scale;
+  float r=length(q),theta=atan(q.y,q.x);
+  float angle=theta-clock*(.20+k*.045)+k*1.7;
+  float morph=.5+.5*sin(era*.31+k*.67);
+  float breathing=.5+.5*sin(era*.19+k*.9);
+  // Integral angular symmetries blend continuously, avoiding a seam at atan.
+  float petals=mix(cos(angle*5.),cos(angle*8.+sin(era*.21)*.4),morph);
+  float target=.60+petals*(.11+breathing*.06);
+  float silhouette=abs(r-target);
+  float skirt=exp(-silhouette*90.);
+  vec3 tint=spectrum(.6+k*1.7+era*.13);
+  float protagonist=head==0?.95:.16;
+  c+=tint*skirt*protagonist*(.65+iBands.y*.32);
+  for(int order=0;order<2;order++){
+   float j=float(order),note=spectral(k*3.+j*2.);
+   float spin=angle+j*.41+sin(r*3.-era*.16)*.045;
+   float angular=mix(sin(spin*6.+j),sin(spin*9.-j*.6),morph);
+   float radial=sin(r*(15.+j*7.)+petals*.8-clock*(.22+j*.10));
+   float d=length(vec2(angular*r/8.,radial/(15.+j*7.)));
+   float point=1.-smoothstep(.0032,.0048+aa/scale,d);
+   float halo=exp(-d*135.);
+   // Open lobes breathe independently; half the field stays dark for legibility.
+   float lobe=pow(.5+.5*cos(spin*3.-era*.27+j),5.);
+   float opening=smoothstep(.08,.20,r)*(1.-smoothstep(.77,1.02,r));
+   float aperture=.18+.82*lobe;
+   float detailWeight=(head==0?2.45:.24)/(1.+j*.8);
+   c+=spectrum(k*1.7+j*.8+era*.13)*(point+halo*.08)*opening*aperture*detailWeight*(.50+note*.65);
   }
-  // A dim ghost order turns independently, behind the sharply resolved dots.
-  float ghost=exp(-abs(sin((a+r*.4)*7.+era*.23))*35.)*exp(-r*3.1);
-  c+=spectrum(k*2.1+1.)*ghost*(.025+iBands.x*.075);
+  // A transient writes one thin arc of the actual rosette, never a full ring.
+  float ribbon=pow(.5+.5*cos(angle*2.-era*.34+k),18.);
+  float accent=iAttack[head]*ribbon*exp(-silhouette*140.);
+  c+=tint*accent*(head==0?.17:.035);
+  // An almost invisible conjugate order hints at depth and changes slowly.
+  float ghostShape=.38+.08*mix(cos(angle*7.),cos(angle*4.),breathing);
+  float ghost=exp(-abs(r-ghostShape)*105.);
+  c+=spectrum(k*1.7+1.1)*ghost*(head==0?.065:.008)*(.35+spectral(8.+k)*.4);
  }
- color=vec4(1.-exp(-c*1.23),1.);
+ c*=1.-.22*smoothstep(.75,1.8,length(p));
+ color=vec4(1.-exp(-c*1.20),1.);
 }
 
 out vec4 outputColor;

@@ -18,30 +18,7 @@ const layer=key=>{
  return g;
 };
 const fresh=()=>{const g=layer('ink');g.clear();g.resetMatrix();g.blendMode(p.BLEND);g.colorMode(p.RGB,255);return g;};
-const present=(g,ttl=.7,bloom=4)=>{
- const trail=layer('history'),c=trail.drawingContext;
- const decay=1-Math.exp(-dt/ttl);
- c.save();
- try{
-  c.setTransform(trail.pixelDensity(),0,0,trail.pixelDensity(),0,0);
-  c.globalCompositeOperation='destination-out';
-  c.globalAlpha=decay;
-  c.fillStyle='#000';c.fillRect(0,0,w,h);
-  c.globalCompositeOperation='lighter';
-  c.globalAlpha=decay;
-  c.drawImage(g.canvas,0,0,w,h);
- }finally{c.restore();}
- p.blendMode(p.BLEND);p.colorMode(p.RGB,255);p.background(3,6,12);
- const ctx=p.drawingContext;
- ctx.save();
- try{
-  ctx.globalCompositeOperation='lighter';
-  ctx.drawImage(trail.canvas,0,0,w,h);
-  ctx.filter='blur('+bloom+'px)';
-  ctx.globalAlpha=.44;
-  ctx.drawImage(trail.canvas,0,0,w,h);
- }finally{ctx.restore();}
-};
+const present=(g,ttl=.7,bloom=4)=>window.avsCompositeFeedback(p,a,s,g,ttl,bloom,dt);
 
 const g=fresh();g.noStroke();g.blendMode(p.ADD);
 for(let side=0;side<2;side++){

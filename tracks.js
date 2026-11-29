@@ -5,13 +5,8 @@
  const entries=[
   ['cipher','Cipher',231.262,'USUAN1100844'],
   ['local-forecast','Local Forecast',165.224,'USUAN1300010'],
-  ['dream-culture','Dream Culture',214.361,'USUAN1300046'],
-  ['disco-con-tutti','Disco con Tutti',236.352,'USUAN1200091'],
-  ['itty-bitty-8-bit','Itty Bitty 8 Bit',193.824,'USUAN1100764'],
   ['the-descent','The Descent',191.765,'USUAN1200094'],
   ['funkorama','Funkorama',201.456,'USUAN1100474'],
-  ["carefree", "Carefree", 205, "USUAN1400037"],
-  ["electrodoodle", "Electrodoodle", 166, "USUAN1200079"],
   ["night-of-the-owl", "Night of the Owl", 233, "USUAN1100597"]
  ];
  const macLeodTracks=Object.fromEntries(entries.map(([key,name,duration,isrc])=>[key,{
@@ -26,6 +21,27 @@
    duration:500.115,
    license:'Domínio público',
    source:'https://commons.wikimedia.org/wiki/File:Ludwig_van_Beethoven_-_symphony_no._5_in_c_minor,_op._67_-_i._allegro_con_brio.ogg'
+  },
+  'vivaldi-spring':{
+   name:'Vivaldi · As Quatro Estações: Primavera (Allegro)',
+   author:'John Harrison · Wichita State University Chamber Players',
+   duration:215.28,
+   license:'CC BY-SA 4.0 · obra em domínio público',
+   licenseUrl:'https://creativecommons.org/licenses/by-sa/4.0/',
+   source:'https://commons.wikimedia.org/wiki/File:Vivaldi_-_Four_Seasons_1_Spring_mvt_1_Allegro_-_John_Harrison_violin.oga',
+   credit:'Antonio Vivaldi · John Harrison (violino), Wichita State University Chamber Players (CC BY-SA 4.0)',
+   file:'https://upload.wikimedia.org/wikipedia/commons/transcoded/f/ff/Vivaldi_-_Four_Seasons_1_Spring_mvt_1_Allegro_-_John_Harrison_violin.oga/Vivaldi_-_Four_Seasons_1_Spring_mvt_1_Allegro_-_John_Harrison_violin.oga.mp3',
+   preview:false
+  },
+  'chopin-nocturne':{
+   name:'Chopin · Noturno nº 2 em Mi bemol, Op. 9',
+   author:'Frank Levy',
+   duration:271,
+   license:'Domínio público',
+   source:'https://commons.wikimedia.org/wiki/File:Nocturne_in_E_flat_major,_Op._9_no._2.mp3',
+   credit:'Frédéric Chopin · Frank Levy (gravação em domínio público)',
+   file:'https://upload.wikimedia.org/wikipedia/commons/8/82/Nocturne_in_E_flat_major%2C_Op._9_no._2.mp3',
+   preview:false
   },
   ...macLeodTracks
  };

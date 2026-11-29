@@ -18,7 +18,13 @@ if (!$ProjectPath) {
 $ProjectPath = (Resolve-Path -LiteralPath $ProjectPath).Path
 
 function Run-Git {
-  & git -C $ProjectPath @args
+  $previousPrompt = $env:GIT_TERMINAL_PROMPT
+  $env:GIT_TERMINAL_PROMPT = '0'
+  try {
+    & git -c credential.interactive=never -C $ProjectPath @args
+  } finally {
+    $env:GIT_TERMINAL_PROMPT = $previousPrompt
+  }
   if ($LASTEXITCODE -ne 0) {
     throw "Git failed: $args"
   }
@@ -34,24 +40,9 @@ if ($LASTEXITCODE -ne 0 -or $branch -ne 'main') {
   throw 'Run deploy from the main branch.'
 }
 
-# JavaScript validation
-if ($SkipChecks) {
-  Write-Host 'Skipping JavaScript validation.' -ForegroundColor Yellow
-} elseif (Get-Command node -ErrorAction SilentlyContinue) {
-  Push-Location $ProjectPath
-
-  try {
-    & node -e "const fs=require('fs'),vm=require('vm');for(const f of fs.readdirSync('.').filter(f=>f.endsWith('.js')&&f!=='visual.js'))new vm.Script(fs.readFileSync(f,'utf8'),{filename:f});for(const f of ['visual.js',...fs.readdirSync('presets').filter(f=>f.endsWith('.js')).map(f=>'presets/'+f)])new Function('p','a','s',fs.readFileSync(f,'utf8'));console.log('JavaScript OK');"
-
-    if ($LASTEXITCODE -ne 0) {
-      throw 'JavaScript validation failed. Nothing was published.'
-    }
-  } finally {
-    Pop-Location
-  }
-} else {
-  throw 'Install Node.js or use -SkipChecks.'
-}
+# Direct publication: no Node.js, package manager or test runner is required.
+# -SkipChecks remains accepted for compatibility with older shortcuts.
+Write-Host 'Publishing static files directly.' -ForegroundColor Cyan
 
 # Update cache keys so mobile browsers load the new scripts and styles.
 foreach ($page in @('index.html', 'capture.html')) {

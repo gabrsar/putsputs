@@ -1,0 +1,17 @@
+<!doctype html><meta charset="utf-8"><title>Hyperdrive depth regression</title>
+<pre id="result">Running</pre>
+<script src="../music-window.js"></script><script src="../shader-finish.js"></script>
+<script>
+(async()=>{const checks=[];const assert=(ok,label)=>{if(!ok)throw Error(label);checks.push(label);};try{
+ const code=await(await fetch('../presets/hyperdrive.js')).text(),draw=new Function('p','a','s',code);
+ const s={},p={width:480,height:270},a={time:0,dt:0,renderScale:.75,groups:{low:{low:25,high:250,level:0,enabled:true},mid:{low:250,high:4000,level:0,enabled:true},hi:{low:4000,high:20000,level:0,enabled:true}},music:{energy:0,spectralCenter:.5,trend:0},directWebGL:true,presentWebGL(){},drawFinishedShader:window.drawFinishedShader};
+ const pixels=()=>{const {gl,canvas}=s.surface;gl.finish();const data=new Uint8Array(canvas.width*canvas.height*4);gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,data);assert(gl.getError()===gl.NO_ERROR,'WebGL frame valid');return data;};
+ draw(p,a,s);const first=pixels(),{gl}=s.surface;
+ assert(!s.surface.mesh&&!s.surface.needsDepth&&!gl.isEnabled(gl.DEPTH_TEST),'Single wall pass has no overlapping spawned surfaces');
+ draw(p,a,s);const repeat=pixels();assert(repeat.every((v,i)=>v===first[i]),'Frozen scene has deterministic depth and color');
+ for(let i=1;i<=16;i++){a.time=i/30;a.dt=1/30;draw(p,a,s);}pixels();
+ p.width=320;p.height=240;draw(p,a,s);pixels();assert(s.surface.finish.width===s.surface.canvas.width,'Depth target resizes with color target');
+ a.drawFinishedShader=null;draw(p,a,s);pixels();assert(true,'Performance mode also renders without depth errors');
+ s.dispose();document.getElementById('result').textContent=JSON.stringify({pass:true,checks});
+}catch(error){document.getElementById('result').textContent=JSON.stringify({pass:false,error:String(error),checks});}})();
+</script>

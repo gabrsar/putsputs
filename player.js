@@ -155,9 +155,9 @@
     }
   }
 
-  async function startPreview(seek = 0) {
-    if (!initialKey || window.remoteAudio?.waitingForHost) return;
-    disconnect();
+  async function startPreview(seek = 0, preserveRemote = false) {
+    if (!initialKey || mode === 'remote' || window.remoteAudio?.waitingForHost) return;
+    disconnect({preserveRemote});
     const ticket = generation;
     kind = 'preview';
     visualPaused = false;

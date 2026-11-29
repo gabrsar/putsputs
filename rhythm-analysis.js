@@ -1,0 +1,88 @@
+// Causal rhythm analysis: no future audio, network, packages or instrument separation.
+(() => {
+ const clamp=(v,lo=0,hi=1)=>Math.max(lo,Math.min(hi,Number.isFinite(v)?v:0));
+ class RollingRhythm {
+  constructor(){this.reset();}
+  reset(){
+   this.rows=[];this.pendingFlux=0;this.previous=null;this.lastTime=null;this.next=0;this.lastEstimate=-Infinity;this.revision=null;
+   this.targetBpm=0;this.targetConfidence=0;this.tempoHistory=[];
+   this.state={bpm:0,confidence:0,tempoTrend:0,direction:'unknown',energy:0,energyTrend:0,onset:0,activity:0,speed:1,windowSeconds:12,sampleCount:0};
+  }
+  estimate(time){
+   const rows=this.rows.filter(r=>time-r.time<=6.5),n=rows.length;
+   this.targetConfidence=0;
+   if(n<90||rows.filter(r=>r.flux>.025).length<4)return;
+   const values=rows.map(r=>r.flux),mean=values.reduce((a,b)=>a+b,0)/n;
+   const correlations=[];
+   for(let lag=10;lag<=30;lag++){
+    let product=0,left=0,right=0;
+    for(let i=lag;i<n;i++){const a=values[i]-mean,b=values[i-lag]-mean;product+=a*b;left+=a*a;right+=b*b;}
+    correlations.push({lag,score:product/Math.max(1e-8,Math.sqrt(left*right))});
+   }
+   const best=Math.max(...correlations.map(v=>v.score));
+   // Prefer the shortest genuine periodicity over its half-tempo harmonic.
+   const candidate=correlations.find(v=>v.score>=Math.max(.24,best-.035));
+   if(!candidate)return;
+   const index=candidate.lag-10,prev=correlations[index-1]?.score??candidate.score,next=correlations[index+1]?.score??candidate.score;
+   const denominator=prev-2*candidate.score+next;
+   const offset=denominator<-.0001?clamp(.5*(prev-next)/denominator,-.5,.5):0;
+   const bpm=1800/(candidate.lag+offset);
+   this.targetBpm=clamp(bpm,60,180);
+   this.targetConfidence=clamp((candidate.score-.20)/.65)*clamp((n-75)/90);
+   if(this.targetConfidence>.35){
+    this.tempoHistory.push({time,bpm:this.targetBpm});
+    this.tempoHistory=this.tempoHistory.filter(r=>time-r.time<=12).slice(-26);
+   }
+  }
+  update(a){
+   const time=Number(a.time)||0,revision=a.features?.revision;
+   if(this.lastTime!==null&&(time<this.lastTime||time-this.lastTime>1||revision!==this.revision))this.reset();
+   this.revision=revision;
+   const dt=this.lastTime===null?Math.min(.1,Math.max(0,a.dt||0)):clamp(time-this.lastTime,0,.1);
+   if(this.lastTime===time)return this.state;
+   this.lastTime=time;
+   const groups=Object.values(a.groups||{}),vector=[];
+   for(let region=0;region<24;region++){
+    const lo=25*Math.pow(800,region/24),hi=25*Math.pow(800,(region+1)/24);
+    let sum=0,weight=0;
+    if(groups.length){
+     for(const g of groups){const w=Math.max(0,Math.min(hi,g.high)-Math.max(lo,g.low));weight+=w;if(g.enabled)sum+=clamp(g.level??g.energy)*w;}
+    }else{
+     const fft=a.spectrum||[],binHz=a.binHz||23.4375;
+     for(let bin=Math.ceil(lo/binHz);bin<Math.min(fft.length,Math.ceil(hi/binHz));bin++){sum+=clamp(fft[bin]);weight++;}
+    }
+    vector.push(weight?sum/weight:0);
+   }
+   const energy=Math.sqrt(vector.reduce((sum,v)=>sum+v*v,0)/24);
+   let flux=0;if(this.previous)for(let i=0;i<24;i++)flux+=Math.max(0,vector[i]-this.previous[i]);
+   flux=energy>.012?clamp(flux/24*8):0;this.previous=vector;
+   const state=this.state;state.onset=flux;
+   // Peak-pool into fixed 30 Hz buckets; render fps does not set the beat period.
+   this.pendingFlux=Math.max(this.pendingFlux||0,flux);
+   if(!this.rows.length){this.next=time;}
+   while(time+1e-7>=this.next){
+    this.rows.push({time:this.next,flux:this.pendingFlux,energy});this.next+=1/30;this.pendingFlux=0;
+   }
+   this.rows=this.rows.filter(r=>time-r.time<=12).slice(-362);
+   if(time-this.lastEstimate>=.5){this.estimate(time);this.lastEstimate=time;}
+   const recent=this.rows.filter(r=>time-r.time<=2.5),older=this.rows.filter(r=>time-r.time>2.5&&time-r.time<=8);
+   const mean=rows=>rows.reduce((sum,r)=>sum+r.energy,0)/Math.max(1,rows.length);
+   const average=mean(recent),energyTrend=older.length>15?clamp((average-mean(older))*3,-1,1):0;
+   const smooth=(current,target,seconds)=>current+(target-current)*(1-Math.exp(-dt/seconds));
+   state.energy=smooth(state.energy,average,.9);state.energyTrend=smooth(state.energyTrend,energyTrend,1.5);
+   state.activity=smooth(state.activity,flux*3,.8);
+   state.confidence=smooth(state.confidence,this.targetConfidence,1.2);
+   if(this.targetConfidence>.20)state.bpm=state.bpm?smooth(state.bpm,this.targetBpm,1.6):this.targetBpm;
+   const reliable=this.tempoHistory.filter(r=>time-r.time<=9),newer=reliable.filter(r=>time-r.time<=3),past=reliable.filter(r=>time-r.time>3);
+   const tempoMean=rows=>rows.reduce((sum,r)=>sum+r.bpm,0)/Math.max(1,rows.length);
+   const change=newer.length>=3&&past.length>=3&&state.confidence>.4?clamp((tempoMean(newer)-tempoMean(past))/18,-1,1):0;
+   state.tempoTrend=smooth(state.tempoTrend,change,2.);
+   state.direction=state.confidence<.4?'unknown':state.tempoTrend>.10?'accelerating':state.tempoTrend<-.10?'decelerating':'steady';
+   const tempo=state.confidence>.4?clamp((state.bpm-110)/90,-.5,.7)*state.confidence:0;
+   const targetSpeed=clamp(.68+state.energy*.72+state.energyTrend*.13+tempo*.22,.60,1.55);
+   state.speed=smooth(state.speed,targetSpeed,1.4);state.sampleCount=this.rows.length;
+   return state;
+  }
+ }
+ window.RollingRhythm=RollingRhythm;window.avsRhythm=new RollingRhythm();
+})();

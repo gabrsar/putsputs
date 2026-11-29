@@ -114,10 +114,9 @@
   window.PresetLinks.restoreSettings();
   $('visual-speed').oninput();$('visual-brightness').oninput();
  }
- let remembered='file:presets/moire-fluid.js';
- try{const saved=localStorage.getItem('avs-last-preset');if(saved&&window.presetLibrary.entries().some(e=>e.value===saved))remembered=saved;}catch{}
+ let remembered='file:presets/terrain-history.js';
+ // The home page always starts with the main Terreno Musical visual.
  window.presetLibrary.load(sharedPreset||remembered);
- if(!sharedPreset&&initial!=='studio')$('shuffle-presets').click();
  sequence();
 // Cut a clear window in the veil; the real canvas fills the viewport behind the UI.
  let maskFrame;function placeWindow(){cancelAnimationFrame(maskFrame);maskFrame=requestAnimationFrame(()=>{const rect=document.querySelector('.stage-shell').getBoundingClientRect(),style=document.documentElement.style;for(const [key,value]of Object.entries({left:rect.left,top:rect.top,width:rect.width,height:rect.height}))style.setProperty('--window-'+key,value+'px');});}

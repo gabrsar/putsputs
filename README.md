@@ -4,13 +4,22 @@ Browser-local audio visualizer and coding playground. Static files, no build ste
 
 ## Run
 
-From the repository root:
+The canonical repository is `C:/Users/Biel Gato/Documents/projects/putsputs` (`origin`: `https://github.com/gabrsar/putsputs.git`, `CNAME`: `putsputs.com`). Use the existing repository; do not create copies.
 
-```sh
-python -m http.server 8791 --bind 127.0.0.1
+Run `dev.ps1` from its absolute path or from the project root:
+
+```powershell
+.\dev.ps1          # reuse a healthy server or start it
+.\dev.ps1 -Restart
+.\dev.ps1 -Stop
+.\dev.ps1 -Status
+.\dev.ps1 -Open    # start/reuse and open browser
 ```
 
-Open `http://127.0.0.1:8791/avs/`. GitHub Pages serves the same folder at `/avs/`.
+The permanent local URL is **http://localhost:7777/**. No fallback port. The manager serializes invocations, checks HTTP identity and only stops its own server. Port conflicts with other projects are reported, never killed. Logs are in ignored `.dev/`. Requires Windows PowerShell/PowerShell and Python 3; no Node dependency for startup. `test-local.ps1` forwards to this manager. GitHub Pages serves the published folder at `/avs/`.
+
+The **FFT Playground** preset (`?preset=fft-playground`) provides a minimal white FFT line on black with time, resolution and audio uniforms; no decorative animation or finishing pass.
+
 p5.js and Ace load from their CDNs. DM Sans and Space Grotesk are self-hosted
 under their SIL Open Font Licenses in assets/fonts/.
 
@@ -167,3 +176,13 @@ The default sample is the first movement of Beethoven's Symphony No. 5, performe
 Automatic rendering limits pixel density and backs off expensive WebGL resolution after sustained slow frames. The preset library renders only nearby thumbnails and reuses cached images; desktop hover previews are capped at 12 fps. Higher quality can be selected explicitly in Play.
 
 Computer/tab audio requires HTTPS and a browser that exposes screen capture with an audio track. The source must be selected by the user in the native browser picker with Share audio enabled. Firefox/mobile/OS combinations may not offer this; local music files remain available. Capture cancellation keeps the existing audio source. Shared audio is analyzed without connecting it to the speakers again, avoiding echoes.
+
+## Live rhythm infrastructure
+
+`rhythm-analysis.js` exposes `window.RollingRhythm` and the shared `window.avsRhythm`. Analysis runs once per audio update, before the visual speed control, from past/current FFT-region changes only. No track pre-analysis, dependencies or future audio is required.
+
+Every visual receives `a.rhythm`: `bpm` (estimated 60–180), `confidence` (0–1), `tempoTrend` (-1–1), `direction` (`accelerating`, `decelerating`, `steady`, `unknown`), `energy`, `energyTrend`, `onset`, `activity`, `speed`, `windowSeconds` and `sampleCount`. The bounded rolling buffer keeps 12 seconds at 30 Hz; periodicity is estimated twice per second over the latest 6.5 seconds. BPM needs several seconds of periodic attacks, can have half/double-tempo ambiguity, and must be interpreted with confidence. A louder passage alone is not a tempo increase.
+
+The shared visual clock integrates `a.rhythm.speed` smoothly alongside the user's speed slider, so Canvas and WebGL presets already use the analysis. `a.analysisTime` / `a.analysisDt` retain unscaled audio-analysis timing. Low-confidence passages use average intensity for motion instead of inventing a beat. Existing geometries, palettes and immutable visual histories are preserved.
+
+Shaders using `avsShaderUniforms` can declare `uniform vec4 iRhythm;` (BPM, confidence, tempo trend, average intensity). The existing editable preset architecture and minimal FFT Playground remain unchanged. Test with `node --test --test-isolation=none tests/rhythm-analysis.test.cjs`; browser regression pages run on the existing server at port 7777.

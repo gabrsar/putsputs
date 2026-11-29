@@ -11,6 +11,11 @@
   ctx.save();
   try{
    ctx.setTransform(1,0,0,1,0,0);ctx.filter='none';
+   // Blend modes treat transparent destination pixels as uncovered. Establish
+   // the black history substrate first so color-burn never paints gray into
+   // formerly transparent regions of a newly created feedback buffer.
+   ctx.globalCompositeOperation='destination-over';ctx.globalAlpha=1;
+   ctx.fillStyle='#000';ctx.fillRect(0,0,canvas.width,canvas.height);
    // One channel step per 1/60 s, shared across frame rates. Source-over handles
    // bright pixels; color-burn removes the dark floor while leaving zero at zero.
    ctx.globalCompositeOperation='source-over';ctx.globalAlpha=Math.min(1,steps/255);

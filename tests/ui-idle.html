@@ -1,0 +1,30 @@
+<!doctype html><meta charset="utf-8"><title>UI idle regression</title>
+<link rel="stylesheet" href="../studio.css">
+<button id="run">Test normal + immersive</button><button id="root-full">Test root fullscreen</button><button id="stage-full">Test stage fullscreen</button><pre id="results"></pre>
+<header class="app-header"></header><section id="source-panel" hidden></section>
+<section id="visual-screen"><div class="preset-deck"><button id="visual-title">Copy title</button><button id="full">Full</button><button id="source-toggle">Source</button><button id="pin-ui">Pin</button><button id="preset-random">Random</button><input id="slider" type="range"><select id="select"><option>One</option></select></div></section>
+<script>
+// Fake only the controller's timers; CSS still runs in the real browser.
+const nativeTimeout=window.setTimeout;let now=0,serial=0;const timers=new Map();
+window.setTimeout=(fn,ms)=>{timers.set(++serial,{fn,time:now+ms});return serial;};window.clearTimeout=id=>timers.delete(id);
+const storageValue=localStorage.getItem('putsputs-ui-pinned');localStorage.setItem('putsputs-ui-pinned','no');
+function advance(ms){const end=now+ms;while(true){const next=[...timers].filter(([,t])=>t.time<=end).sort((a,b)=>a[1].time-b[1].time)[0];if(!next)break;now=next[1].time;timers.delete(next[0]);next[1].fn();}now=end;}
+</script><script src="../stage-atmosphere.js"></script>
+<script>
+if(storageValue===null)localStorage.removeItem('putsputs-ui-pinned');else localStorage.setItem('putsputs-ui-pinned',storageValue);
+const stage=document.getElementById('visual-screen'),deck=document.querySelector('.preset-deck'),results=document.getElementById('results');
+function assert(ok,msg){if(!ok)throw Error(msg);}
+function finish(){getComputedStyle(deck).opacity;for(const animation of deck.getAnimations())animation.finish();}
+function check(mode){
+ for(const id of ['full','slider','select','visual-title']){
+  const el=document.getElementById(id);el.focus();document.dispatchEvent(new Event('keydown'));finish();
+  assert(getComputedStyle(deck).opacity==='1',mode+' wakes');
+  advance(2999);assert(!document.body.classList.contains('chrome-idle'),'not before 3s');advance(1);
+  const style=getComputedStyle(deck);assert(style.transitionDuration.split(',').every(t=>parseFloat(t)<=3),'fade ends by 6s');finish();
+  assert(getComputedStyle(deck).opacity==='0',mode+' '+id+' opacity');assert(getComputedStyle(deck).pointerEvents==='none',mode+' '+id+' hit testing');assert(document.activeElement===el,'focus retained');
+ }
+ results.textContent+='PASS '+mode+' (button, slider, select, title; timing, opacity, hit testing, focus)\n';
+}
+document.getElementById('run').onclick=()=>{try{check('normal');stage.classList.add('immersive');check('immersive');stage.classList.remove('immersive');}catch(e){results.textContent+='FAIL '+e.message;}};
+for(const [id,target] of [['root-full',document.documentElement],['stage-full',stage]])document.getElementById(id).onclick=async()=>{try{await target.requestFullscreen();await new Promise(r=>nativeTimeout(r,100));check(id);await document.exitFullscreen();}catch(e){results.textContent+='FAIL '+id+' '+e.message;}};
+</script>

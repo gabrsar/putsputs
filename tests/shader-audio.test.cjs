@@ -79,3 +79,10 @@ test('minute-scale evolution remains finite, continuous and depends on musical a
  assert(loud.shaderAudio.activity>0);
  assert(Number.isFinite(loud.shaderAudio.motion));
 });
+test('rolling music rejects startup NaNs and recovers a poisoned envelope',()=>{
+ const music=new context.window.RollingMusic();
+ const a={time:0,dt:1/60,features:{revision:1,db:NaN,shape:[NaN,0,Infinity,0,0,0]},groups:{}};
+ music.update(a);assert(Number.isFinite(music.state.energy));assert(Number.isFinite(music.state.spectralCenter));
+ music.state.energy=NaN;a.time=.2;a.features.db=-30;a.features.shape=[.7,.2,.1,0,0,0];
+ music.update(a);assert(Number.isFinite(music.state.energy));
+});

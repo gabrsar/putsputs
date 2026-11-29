@@ -1,70 +1,90 @@
 // @putsputs-direct-webgl
 // @putsputs-blendable
-// Original áudio-reativo inspirado em Star Nest de Kali, https://www.shadertoy.com/view/XlfGRj.
+// Original cosmic landscape: emission gas, occulting dust, layered stars and spectral ionization.
 const fragment = `#version 300 es
 precision highp float;
-uniform vec3 iResolution;
-uniform float iTime;
-uniform vec3 iBands;
-uniform vec3 iAttack;
-uniform vec4 iPhrase; // energy, spectral center, stereo pan, trend
-uniform float iMotion;
-uniform vec4 iEvents[8]; // age, strength, region, spatial seed
-uniform vec4 iSpectrum[3];
-uniform vec4 iJourney; // accumulated musical evolution, activity, elapsed, energy
-float spectral(float n){int i=int(clamp(n,0.,11.));return iSpectrum[i/4][i%4];}
-mat2 turn(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
-float life(vec4 e){return e.y*smoothstep(0.,.07,e.x)*exp(-e.x*.75);}
-
-float noise21(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-float field(vec3 p){
- vec3 q=abs(fract(p*.63+.5)-.5)*2.1;
- float structure=0.;
- for(int k=0;k<7;k++){
-  float r2=max(.19,dot(q,q));
-  float before=length(q);
-  q=abs(q)/r2-vec3(.66,.52,.71);
-  structure+=abs(length(q)-before);
- }
- return pow(clamp(structure*.18,0.,1.),3.);
+uniform vec3 iResolution,iBands,iAttack;
+uniform float iTime,iMotion;
+uniform vec4 iPhrase,iJourney,iEvents[8],iSpectrum[3];
+out vec4 outputColor;
+float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
+float noise(vec2 p){vec2 id=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(id),hash(id+vec2(1.,0.)),f.x),mix(hash(id+vec2(0.,1.)),hash(id+1.),f.x),f.y);}
+float gas(vec2 p){return noise(p)*.58+noise(p*2.13+7.7)*.29+noise(p*4.67+19.3)*.13;}
+float band(int n){return iSpectrum[n/4][n%4];}
+vec3 stellarTint(float h){return mix(mix(vec3(.40,.62,1.),vec3(.91,.94,1.),smoothstep(.0,.75,h)),vec3(1.,.64,.31),smoothstep(.88,1.,h));}
+vec3 stars(vec2 p,float scale,float threshold,float seed){
+ vec2 grid=p*scale,id=floor(grid),cell=fract(grid);
+ float h=hash(id+seed),h2=hash(id+seed+49.);
+ vec2 center=vec2(hash(id+seed+11.),hash(id+seed+21.))*.64+.18;
+ float d=length(cell-center)/scale;
+ float size=mix(.00048,.0016,pow(h2,8.));
+ float aa=.8/iResolution.y;
+ float core=exp(-pow(d/(size+aa),2.));
+ float halo=exp(-d/(size*3.7+aa))*.075;
+ int region=int(floor(h2*11.999));
+ float music=.70+band(region)*.35;
+ float shimmer=.9+.10*sin(iTime*(.19+h*.11)+h2*21.);
+ return stellarTint(h2)*(core+halo)*step(threshold,h)*shimmer*music;
 }
-float starHash(vec2 p){
- return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);
-}
-
 void mainImage(out vec4 color,in vec2 pixel){
  vec2 uv=(2.*pixel-iResolution.xy)/iResolution.y;
- float era=iJourney.x;
- vec3 direction=normalize(vec3((uv-vec2(iPhrase.z*.08,0.))*(.87-iBands.x*.07),1.));
- float angle=iMotion*.042;direction.xz=turn(angle)*direction.xz;
- vec3 origin=vec3(.19*sin(angle),.18*cos(angle*.7),iMotion*.15);
- vec3 light=vec3(.005,.008,.024);float transmission=1.;
- for(int i=0;i<16;i++){
-  float depth=.42+float(i)*.36;vec3 p=origin+direction*depth;
-  float dust=field(p+vec3(.08*sin(era*.47),.07*cos(era*.31),0.));
-  float filament=pow(dust,2.6);
-  float cloudBand=.5+.5*cos(p.y*3.2+p.x*.74+sin(p.z*.62+era*.11)*1.8);
-  float curtain=smoothstep(.12,.82,cloudBand);
-  vec3 tint=.52+.48*cos(vec3(.4,2.,4.5)+depth*.77+sin(p.y*1.8)*1.1+iPhrase.y*.6);
-  vec2 grid=p.xy*(7.+float(i)*.38)+vec2(float(i)*17.9,float(i)*11.3);
-  vec2 id=floor(grid),offset=fract(grid)-(vec2(starHash(id+1.),starHash(id+2.))*.68+.16);
-  float star=exp(-dot(offset,offset)*235.)*step(.973,starHash(id));
-  float note=spectral(mod(float(i),12.));
-  vec4 event=iEvents[i%8];
-  float ion=life(event)*pow(.5+.5*cos(p.z*2.3-event.x*2.+event.w*4.),12.);
-  light+=transmission*tint*filament*curtain*ion*.13*exp(-depth*.20);
-  light+=transmission*(tint*(dust*.064+filament*.22)*curtain+mix(tint,vec3(.83,.9,1.),.75)*star*.60)*(.75+note*.55)*exp(-depth*.23);
-  transmission*=1.-dust*curtain*.045;
+ // An unrolled camera traverses the sky slowly. Different depths parallax;
+ // neither beats nor stereo roll, zoom or shake the observer.
+ vec2 drift=vec2(iTime*.0008,.025*sin(iTime*.006));
+ vec2 sky=uv+drift;
+ vec3 background=vec3(.0017,.0026,.008);
+ float arm=sky.y-sky.x*.27-.16*sin(sky.x*.72+iJourney.x*.035);
+ float galactic=exp(-pow(arm/.49,2.));
+ background+=vec3(.012,.017,.033)*galactic*(.35+gas(sky*2.2));
+ background+=stars(sky,119.,.992,27.)*.62;
+ background+=stars(sky+vec2(.031,-.013),73.,.985,83.)*.85;
+ // Gas emission and optical depth are integrated in separate sheets. Dark
+ // dust lanes really occult distant stars instead of becoming colored grain.
+ vec3 nebula=vec3(0.);float transmission=1.;
+ for(int layer=0;layer<9;layer++){
+  float k=float(layer),depth=1.+k*.26;
+  vec2 q=uv*depth+drift*(.32+k*.20)+vec2(k*11.71,k*7.39);
+  float broad=gas(q*1.18+vec2(iTime*.0012,-iTime*.0004));
+  float detail=gas(q*3.1+vec2(19.3,7.1));
+  float strand=abs(detail-.49-.045*sin(q.x*1.9));
+  float filament=exp(-strand*52.);
+  float lane=uv.y-uv.x*.27-.17*sin(uv.x*.73+k*.24+iJourney.x*.035);
+  float envelope=exp(-pow((lane+.14*sin(k*1.7))/.65,2.));
+  float empty=1.-smoothstep(.61,.83,noise(q*.67+31.));
+  float density=smoothstep(.28,.64,broad)*envelope*(.28+empty*.72);
+  float coldDust=smoothstep(.48,.76,gas(q*1.83+71.))*density;
+  int region=int(mod(k*1.73+floor(q.x*.4+12.),12.));
+  float note=band(region);
+  vec4 e=iEvents[layer%8];
+  float age=e.x;
+  float ion=e.y*exp(-age*.85)*pow(.5+.5*cos(q.x*1.8+q.y*.7-age*1.3+e.w*5.),14.);
+  // Hydrogen red, oxygen teal and blue reflection nebulae occupy different gas.
+  vec3 hydrogen=vec3(.52,.035,.14),oxygen=vec3(.022,.38,.31),reflection=vec3(.105,.21,.50);
+  float chemistry=.5+.5*sin(q.x*.54+q.y*.41+k*.79);
+  vec3 tint=mix(hydrogen,reflection,smoothstep(.15,.75,chemistry));
+  tint=mix(tint,oxygen,smoothstep(.57,.82,detail)*.65);
+  float emission=density*(.052+note*.070)+filament*density*(.055+ion*.22);
+  nebula+=transmission*tint*emission;
+  transmission*=exp(-density*.14-coldDust*.25);
  }
- // Distant resonances have their own locations, depth and eight-second lifetimes.
- // No screen-space impacts: ionization lives inside the sampled volume.
- // Fine foreground filaments drift across the softer integrated volume.
- float lace=pow(.5+.5*sin(uv.y*38.+sin(uv.x*9.+era)*2.+iMotion*.18),28.);
- light+=vec3(.04,.07,.13)*lace*exp(-abs(uv.y)*2.)*spectral(10.);
- color=vec4(1.-exp(-light*1.2),1.);
+ vec3 light=nebula*2.3+background*transmission;
+ // A few nearer stars sit in front of the dust, with a restrained diffraction
+ // signature. Their individuality, not a shared impact shape, carries attacks.
+ for(int j=0;j<6;j++){
+  float id=float(j),h=hash(vec2(id,17.));
+  vec2 pos=vec2((hash(vec2(id,39.))-.5)*2.6,(hash(vec2(id,47.))-.5)*1.55);
+  vec2 q=uv-pos+drift*(1.1+h*.6);
+  float size=.0018+h*.0024,d=length(q),aa=1./iResolution.y;
+  float core=exp(-pow(d/(size+aa),2.));
+  float glow=exp(-d/(size*5.))* .10;
+  float spike=(exp(-abs(q.x)/(size*.35+aa))*exp(-abs(q.y)/(size*13.))+exp(-abs(q.y)/(size*.35+aa))*exp(-abs(q.x)/(size*13.)))*.045;
+  float note=band(j*2),flare=iAttack[j%3]*smoothstep(.4,.95,h);
+  light+=stellarTint(hash(vec2(id,93.)))*(core+glow+spike)*(.60+note*.45+flare*.22);
+ }
+ light+=stars(uv*1.10+drift*1.8,38.,.976,149.)*.65;
+ light*=1.-.16*smoothstep(.85,2.4,length(uv));
+ color=vec4(pow(1.-exp(-light*1.75),vec3(.94)),1.);
 }
-
-out vec4 outputColor;
 void main(){mainImage(outputColor,gl_FragCoord.xy);}
 `;
 if (!s.surface) {
@@ -109,7 +129,7 @@ void main(){
   };
 }
 const {canvas, gl, program, resolution, time, bands} = s.surface;
-const scale = Math.min(a.drawFinishedShader ? 1.35 : .65, a.renderScale ?? .65);
+const scale = Math.min(a.drawFinishedShader ? .8 : .55, a.renderScale ?? .65);
 const width = Math.max(1, Math.round(p.width * scale));
 const height = Math.max(1, Math.round(p.height * scale));
 if (canvas.width !== width) canvas.width = width;

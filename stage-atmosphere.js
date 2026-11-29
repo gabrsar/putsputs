@@ -7,13 +7,14 @@
  pin.addEventListener('click',()=>{pinned=!pinned;try{localStorage.setItem('putsputs-ui-pinned',pinned?'yes':'no');}catch{}renderPin();wake();});
  document.addEventListener('puts-language-change',renderPin);renderPin();
  const busy=()=>{
-  const name=document.getElementById('visual-title'),selection=window.getSelection();
-  return document.querySelector('dialog[open]')||!document.getElementById('source-panel').hidden||document.activeElement===name||selection?.anchorNode&&name.contains(selection.anchorNode)||document.activeElement?.matches('input,select,textarea,[contenteditable],.ace_text-input,:focus-visible');
+  const active=document.activeElement;
+  // A copied title or a focused button/slider/select is not ongoing editing.
+  return document.querySelector('dialog[open]')||!document.getElementById('source-panel').hidden||(active?.checkVisibility()&&active.matches('input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):focus,textarea:focus,[contenteditable]:not([contenteditable=false]):focus,.ace_text-input:focus'));
  };
- function wake(){body.classList.remove('chrome-idle');stage.classList.remove('ui-idle');clearTimeout(timer);if(!pinned)timer=setTimeout(rest,4000);}
- function rest(){if(pinned)return;if(busy()){timer=setTimeout(rest,1000);return;}body.classList.add('chrome-idle');}
- for(const event of ['pointermove','pointerdown','wheel','touchstart','focusin','keydown','click'])document.addEventListener(event,wake,{passive:true});
- document.addEventListener('selectionchange',wake);
+ function wake(){body.classList.remove('chrome-idle');stage.classList.remove('ui-idle');clearTimeout(timer);if(!pinned)timer=setTimeout(rest,3000);}
+ function rest(){if(pinned)return;if(busy()){timer=setTimeout(rest,1000);return;}body.classList.add('chrome-idle');stage.classList.add('ui-idle');clearLight();}
+ for(const event of ['pointermove','pointerdown','wheel','touchstart','focusin','keydown','click','input','change'])document.addEventListener(event,wake,{passive:true});
+ document.addEventListener('selectionchange',()=>{const selection=window.getSelection();if(selection?.anchorNode&&document.getElementById('visual-title').contains(selection.anchorNode))wake();});
  document.addEventListener('fullscreenchange',wake);
  for(const id of ['source-toggle','full']){
   const button=document.getElementById(id),key='putsputs-hint-used-'+id;

@@ -7,7 +7,7 @@ uniform vec3 iResolution;
 uniform float iTime,iMotion,iSeed,iFlow;
 uniform vec3 iBands,iAttack;
 uniform vec4 iPhrase,iJourney,iEvents[8],iSpectrum[3];
-uniform vec4 iLiquid; // inertial x/y displacement, torsion, ripple amplitude
+uniform vec4 iLiquid; // inertial x/y displacement, torsion, bass spring
 uniform vec3 iLiquidVelocity;
 out vec4 outputColor;
 const float PI=3.14159265;
@@ -63,9 +63,9 @@ void mainImage(out vec4 color,in vec2 pixel){
  float aspect=iResolution.x/iResolution.y,fit=min(1.,aspect/1.5);
  vec2 p=screen/max(.25,fit);
  float era=iJourney.x,phase=iSeed+iFlow*.0025;
- // Geometry follows a calm clock, independent of musical amplitude and stereo.
+ // Keep the slow procession; damped audio motion gives the glass weight.
  float calm=iFlow*.018;
- float procession=iFlow*.12,birth=floor(procession),advance=fract(procession);
+ float procession=iFlow*.055,birth=floor(procession),advance=fract(procession);
  vec3 ro=vec3(0.,0.,3.8);
  vec3 rd=normalize(vec3(p,-2.5));
  vec3 light=vec3(0.),transmission=vec3(1.);
@@ -79,14 +79,15 @@ void mainImage(out vec4 color,in vec2 pixel){
   // Twelve additional near slots retain growing rails until they cover the entire
   // viewport and leave it. Opacity softens but never cuts a visible rail off.
   float visibility=smoothstep(.015,.14,age)*exp(-max(0.,age-.85)*.7);
-  float angle=.12*phase+serial*.035+.025*sin(calm*.29+n*1.8);
-  mat3 basis=frameBasis(angle,.08*sin(calm*.27+n*2.),.10*cos(calm*.23+n*2.3));
-  vec3 center=vec3(.13*sin(phase+n*2.1),.065*cos(phase*.7+n),.40-n*2.88);
+  float response=.65+.35*cos(n*2.4);
+  float angle=.12*phase+serial*.035+.025*sin(calm*.29+n*1.8)+iLiquid.z*response;
+  mat3 basis=frameBasis(angle,.08*sin(calm*.27+n*2.)+iLiquid.y*.35,.10*cos(calm*.23+n*2.3)+iLiquid.x*.3);
+  vec3 center=vec3(.13*sin(phase+n*2.1)+iLiquid.x*response,.065*cos(phase*.7+n)+iLiquid.y*response,.40-n*2.88);
   vec3 normal=basis[2];
   float along=dot(center-ro,normal)/dot(rd,normal);
   if(along<=.05)continue;
   vec3 hit=ro+rd*along,local=transpose(basis)*(hit-center);
-  vec2 b=max(vec2(.0002),vec2(1.75,.95)*pow(max(0.,age),1.65));
+  vec2 b=max(vec2(.0002),vec2(1.75,.95)*pow(max(0.,age),1.65)*(1.+iLiquid.w*.022*response));
   float radius=min(.038+.008*sin(n*PI),min(b.x,b.y)*.18),d=roundedBox(local.xy,b,radius);
   vec2 grad=boxNormal(local.xy,b,radius);
   float pixelWidth=aa*along*.5;
@@ -102,15 +103,13 @@ void mainImage(out vec4 color,in vec2 pixel){
   vec3 reflected=reflect(rd,bevelNormal);
   vec3 specular=environment(reflected,era);
   float fresnel=.045+.955*pow(1.-abs(dot(-rd,bevelNormal)),5.);
-  float perimeter=abs(local.x/b.x)>abs(local.y/b.y)?local.y:local.x;
-  float engraving=pow(.5+.5*cos(perimeter*94.+serial*2.7),14.);
-  float doubleEdge=exp(-abs(abs(d)-.021)*200.);
   vec3 emission=copper*(core*.48+bevel*.11+halo*.032);
   emission+=specular*(bevel*(.20+fresnel*.65)+core*.10);
-  emission+=copper*doubleEdge*(.025+engraving*.045);
-  // Grazing reflections reveal microscopic scratches only on a few outer rails.
-  float brushed=.5+.5*sin(perimeter*290.+sin(perimeter*73.)*.7);
-  emission+=vec3(.35,.15,.045)*bevel*brushed*.015;
+  // Each depth listens to a different frequency; transients light the bevels.
+  float voice=band(j%12);
+  emission*=1.+iBands.x*.40+voice*.85+iAttack.x*.65;
+  // A continuous glass highlight, without inset rails or dotted engravings.
+  emission+=vec3(1.,.57,.22)*bevel*(iAttack.z*.42+iAttack.y*.20)*.5;
   light+=transmission*emission*visibility;
   vec3 absorption=mix(vec3(.010,.026,.036),vec3(.014,.031,.043),n);
   transmission*=exp((-absorption*inside*.36-vec3(bevel*.075))*visibility);
@@ -193,31 +192,26 @@ gl.useProgram(program);
 gl.uniform3f(resolution, width, height, 1);
 gl.uniform1f(time, a.time || 0);
 const audio=window.avsShaderUniforms(a,s,s.surface);
-// Underdamped spring motion: musical force excites the liquid, rather than
-// attaching geometry directly to a fluctuating amplitude. Small integration
-// steps preserve the same motion on slow displays and in library previews.
-if(!s.liquid||a.time<s.liquid.lastTime)s.liquid={x:0,y:0,twist:0,vx:0,vy:0,vt:0,previousAttack:0,lastTime:a.time};
-const fluid=s.liquid,dt=Math.max(.001,Math.min(.1,a.dt||1/60));
-const impulse=Math.max(0,audio.attack[0]-fluid.previousAttack);
-fluid.previousAttack=audio.attack[0];
-const direction=Math.sin(audio.eventCount*2.399963+phase);
-fluid.vx+=impulse*(direction*.28+audio.pan*.15);
-fluid.vy+=impulse*.19;
-fluid.vt+=Math.max(0,audio.attack[1]-.35)*dt*direction*.25;
-const targetX=audio.pan*.10+(audio.body[0]-audio.body[1])*.10;
-const targetY=(audio.body[1]-audio.body[2])*.065;
-const targetTwist=(audio.body[1]-audio.body[0])*.12+(a.music?.trend||0)*.045;
+// Slow, critically damped motion follows sustained phrases without bouncing.
+// Percussive attacks belong to the reflections, not the whole composition.
+if(!s.liquid||a.time<s.liquid.lastTime)s.liquid={x:0,y:0,twist:0,pulse:0,vp:0,vx:0,vy:0,vt:0,lastTime:a.time};
+const fluid=s.liquid,dt=Math.max(.001,Math.min(.1,a.analysisDt||a.dt||1/60));
+const targetX=audio.pan*.025+(audio.body[0]-audio.body[1])*.025;
+const targetY=(audio.body[1]-audio.body[2])*.018;
+const targetTwist=(audio.body[1]-audio.body[0])*.045+(a.rhythm?.energyTrend||0)*.012;
 const steps=Math.ceil(dt/.012),step=dt/steps;
 for(let i=0;i<steps;i++){
- fluid.vx+=((targetX-fluid.x)*10.5-fluid.vx*2.0)*step;
- fluid.vy+=((targetY-fluid.y)*13.0-fluid.vy*2.3)*step;
- fluid.vt+=((targetTwist-fluid.twist)*6.0-fluid.vt*1.65)*step;
+ fluid.vx+=((targetX-fluid.x)*2.25-fluid.vx*3.)*step;
+ fluid.vy+=((targetY-fluid.y)*2.25-fluid.vy*3.)*step;
+ fluid.vt+=((targetTwist-fluid.twist)*1.44-fluid.vt*2.4)*step;
+ fluid.vp+=((audio.body[0]*.65-fluid.pulse)*2.25-fluid.vp*3.)*step;
+ fluid.pulse+=fluid.vp*step;
  fluid.x+=fluid.vx*step;fluid.y+=fluid.vy*step;fluid.twist+=fluid.vt*step;
 }
 fluid.lastTime=a.time;
-s.negroniFlow=(s.negroniFlow||0)+dt;
+s.negroniFlow=(s.negroniFlow||0)+Math.max(.001,Math.min(.1,a.dt||1/60));
 gl.uniform1f(s.surface.flow,s.negroniFlow);
-gl.uniform4f(s.surface.liquid,fluid.x,fluid.y,fluid.twist,Math.hypot(fluid.vx,fluid.vy));
+gl.uniform4f(s.surface.liquid,fluid.x,fluid.y,fluid.twist,Math.max(-.2,Math.min(1.5,fluid.pulse)));
 gl.uniform3f(s.surface.liquidVelocity,fluid.vx,fluid.vy,fluid.vt);
 gl.uniform1f(seed,phase);
 if (a.drawFinishedShader) a.drawFinishedShader(s.surface, width, height);

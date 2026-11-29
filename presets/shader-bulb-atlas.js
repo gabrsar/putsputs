@@ -9,10 +9,16 @@ uniform vec3 iBands;
 uniform vec3 iAttack;
 uniform vec4 iPhrase; // energy, spectral center, stereo pan, trend
 uniform float iMotion;
+uniform vec4 iRhythm; // estimated BPM, confidence, tempo trend, mean energy
 uniform vec4 iEvents[8]; // age, strength, region, spatial seed
 uniform vec4 iSpectrum[3];
+uniform vec4 iLife[3];
 uniform vec4 iJourney; // accumulated musical evolution, activity, elapsed, energy
 float spectral(float n){int i=int(clamp(n,0.,11.));return iSpectrum[i/4][i%4];}
+float tissueBand(float angle){
+ float x=mod((angle+3.14159265)*1.90985932,12.);int i=int(x),j=(i+1)%12;
+ return mix(iLife[i/4][i%4],iLife[j/4][j%4],fract(x));
+}
 mat2 turn(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
 float life(vec4 e){return e.y*smoothstep(0.,.07,e.x)*exp(-e.x*.75);}
 
@@ -23,15 +29,26 @@ void mainImage(out vec4 color,in vec2 pixel){
  vec2 p=(2.*pixel-iResolution.xy)/iResolution.y;
  float era=iJourney.x,theta=iMotion*.037;
  vec2 z=turn(theta)*p*(.98+.12*sin(era*.71));
+ float rootAngle=atan(z.y,z.x),rootRadius=length(z);
+ float branch=tissueBand(rootAngle),neighbor=tissueBand(rootAngle+.52);
+ float mantle=smoothstep(.08,.40,rootRadius)*exp(-rootRadius*.32);
+ // Independent sectors flex the Julia filigree instead of scaling the canvas.
+ z+=vec2(-sin(rootAngle),cos(rootAngle))*(branch-neighbor)*mantle*.018;
+ z+=z*branch*mantle*.005;
  vec2 c=vec2(-.743,.124)+vec2(.018*cos(iMotion*.07),.025*sin(iMotion*.09))+vec2(iPhrase.y-.5,iPhrase.x-.5)*.008;
- float n=0.,trap=10.,crossTrap=10.,petalTrap=10.,lenSq=dot(z,z),stripe=0.;
+ c+=vec2(branch-neighbor,branch*.5-neighbor*.3)*mantle*.0016;
+ float n=0.,trap=10.,crossTrap=10.,petalTrap=10.,lenSq=dot(z,z),stripe=0.,vascular=0.;
  for(int j=0;j<110;j++){
   if(lenSq>64.)break;
-  z=vec2(z.x*z.x-z.y*z.y,2.*z.x*z.y)+c;lenSq=dot(z,z);n+=1.;
+  z=vec2(z.x*z.x-z.y*z.y,2.*z.x*z.y)+c;
+  float orbitAngle=atan(z.y,z.x);
+  if(j<5)z+=vec2(-z.y,z.x)*tissueBand(orbitAngle)*.00055/(1.+dot(z,z));
+  lenSq=dot(z,z);n+=1.;
+  vascular+=exp(-abs(length(z)-.58)*32.)*branch*exp(-float(j)*.11);
   trap=min(trap,abs(length(z-vec2(.25,.12))-.58));
   crossTrap=min(crossTrap,min(abs(z.x),abs(z.y)));
-  petalTrap=min(petalTrap,abs(length(z)-(.45+.10*cos(atan(z.y,z.x)*5.+era*.2))));
-  stripe+=sin(atan(z.y,z.x)*4.+era*.13)*exp(-float(j)*.08);
+  petalTrap=min(petalTrap,abs(length(z)-(.45+.10*cos(orbitAngle*5.+era*.2))));
+  stripe+=sin(orbitAngle*4.+era*.13)*exp(-float(j)*.08);
  }
  float escaped=step(64.,lenSq);
  float smoothN=n+1.-log2(max(1.,log2(max(2.,sqrt(lenSq)))));
@@ -51,8 +68,9 @@ void mainImage(out vec4 color,in vec2 pixel){
  vec3 tint=palette(log(max(1.,smoothN))*1.55+iBands.y*.8+era*.14);
  float filaments=smoothstep(.02,.88,1.-exp(-n*.043))*escaped;
  vec3 matter=tint*(contour*.56+filaments*.36);
- matter+=palette(stripe*.25+era*.19)*veins*(.035+spectral(5.)*.16);
- matter+=palette(2.+stripe*.13)*petals*(.025+spectral(9.)*.12+iAttack.y*.15);
+ matter+=palette(stripe*.25+era*.19)*veins*(.035+branch*.18);
+ matter+=palette(2.+stripe*.13)*petals*(.025+neighbor*.15+iAttack.y*.07);
+ matter+=palette(stripe*.15+2.4)*vascular*.018;
  float veil=mix(.34,.88,smoothstep(3.,85.,n));
  vec3 cOut=sky*(1.-veil*.68)+matter*(.72+iBands.x*.3);
  cOut=mix(cOut,sky*.32+matter*.34,(1.-escaped)*.70);
@@ -114,6 +132,17 @@ gl.useProgram(program);
 gl.uniform3f(resolution, width, height, 1);
 gl.uniform1f(time, a.time || 0);
 const audio=window.avsShaderUniforms(a,s,s.surface);
+const dt=Math.max(.001,Math.min(.1,a.dt||1/60));
+// Slow per-frequency tissue envelopes: motion belongs to the fractal,
+// never to a beat-driven camera or full-frame transform.
+if(!s.fractalLife)s.fractalLife=new Float32Array(12);
+for(let i=0;i<12;i++){
+ const target=Math.max(0,Math.min(1,audio.spectrum[i]||0));
+ s.fractalLife[i]+=(target-s.fractalLife[i])*(1-Math.exp(-dt/(target>s.fractalLife[i]?.62:1.35)));
+}
+
+if(s.surface.life===undefined)s.surface.life=gl.getUniformLocation(program,'iLife[0]');
+gl.uniform4fv(s.surface.life,s.fractalLife);
 if (a.drawFinishedShader) a.drawFinishedShader(s.surface, width, height);
 else gl.drawArrays(gl.TRIANGLES, 0, 3);
 if (a.directWebGL && a.presentWebGL) a.presentWebGL(canvas);

@@ -9,3 +9,10 @@ Thumbs.db
 
 tracks.local.js
 assets/audio/local/
+
+# Local development runtime (never publish)
+.dev/
+__pycache__/
+
+# Local visual benchmarks and browser profiles
+work/perf-terrain/

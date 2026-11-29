@@ -1,6 +1,6 @@
 // @putsputs-direct-webgl
 // @putsputs-blendable
-// Three wind layers driven independently by bass, mids and treble.
+// Sunlit cumulus banks: independent wind layers, optical thickness and silver linings.
 const fragment = `#version 300 es
 precision highp float;
 uniform vec3 iResolution;
@@ -9,6 +9,7 @@ uniform vec3 iBands;
 uniform vec3 iAttack;
 uniform vec4 iPhrase; // energy, spectral center, stereo pan, trend
 uniform float iMotion;
+uniform vec4 iRhythm; // estimated BPM, confidence, tempo trend, mean energy
 uniform vec4 iEvents[8]; // age, strength, region, spatial seed
 uniform vec4 iSpectrum[3];
 uniform vec4 iJourney; // accumulated musical evolution, activity, elapsed, energy
@@ -22,48 +23,72 @@ float noise(vec2 p){
  vec2 a=f*f*f*(f*(6.*f-15.)+10.);
  return mix(mix(hash(i),hash(i+vec2(1.,0.)),a.x),mix(hash(i+vec2(0.,1.)),hash(i+1.),a.x),a.y);
 }
-float cloudNoise(vec2 p){
- float n=0.,amplitude=.54;
- for(int j=0;j<4;j++){n+=noise(p)*amplitude;p=mat2(1.64,1.16,-1.16,1.64)*p;amplitude*=.49;}
- return n;
+vec2 cloudField(vec2 p){
+ float n=0.,macro=0.,amplitude=.54;
+ for(int j=0;j<4;j++){
+  float sampleDensity=noise(p)*amplitude;n+=sampleDensity;
+  if(j<2)macro+=sampleDensity;
+  p=mat2(1.64,1.16,-1.16,1.64)*p;amplitude*=.49;
+ }
+ return vec2(n,macro/ .8046);
 }
 uniform vec3 iDrift;
 
 void mainImage(out vec4 color,in vec2 pixel){
  vec2 uv=pixel/iResolution.xy;float era=iJourney.x;
- float dusk=.5+.5*sin(era*.31-.8);
- vec3 sky=mix(mix(vec3(.62,.73,.84),vec3(.28,.21,.36),dusk*.65),mix(vec3(.10,.31,.58),vec3(.045,.10,.25),dusk*.6),uv.y);
- float sun=exp(-length(uv-vec2(.74+.025*sin(era*.37),.72))*3.6);
- sky+=vec3(.19,.12,.05)*sun;
- // Far cirrus sheets retain fine structure behind the large moving cloud banks.
- float cirrus=pow(cloudNoise(vec2(uv.x*9.-iMotion*.025,uv.y*17.+era*.07)),3.);
- sky+=vec3(.17,.13,.16)*cirrus*smoothstep(.35,.85,uv.y)*(.4+spectral(9.));
- for(int layer=0;layer<4;layer++){
-  float k=float(layer),scale=2.7+k*1.5;
-  vec2 p=vec2(uv.x*iResolution.x/iResolution.y,uv.y*(1.05+k*.34))*scale;
-  float drift=layer<3?iDrift[min(layer,2)]:iDrift[2]*.7;
-  p+=vec2(-drift+iPhrase.z*(.12+k*.09),k*43.+iMotion*(.039+k*.012));
-  float density=cloudNoise(p),note=spectral(1.+k*3.);
-  float height=sin(iMotion*(.09+k*.05)+uv.x*3.2+k)*(.045+note*.09);
-  float envelope=exp(-pow((uv.y-.35-k*.115-height)/(.20+note*.08+iPhrase.x*.05),2.));
-  float opacity=smoothstep(.41,.70,density)*envelope*(.45+k*.12);
-  float rim=smoothstep(.40,.49,density)*(1.-smoothstep(.49,.58,density));
-  vec3 cloud=mix(vec3(.30,.40,.55),vec3(1.,.90,.76),smoothstep(.45,.73,density+uv.y*.11));
-  cloud=mix(cloud,cloud*vec3(.85,.72,.95),dusk*.35);
-  float resonance=0.;
-  for(int j=0;j<8;j++){
-   vec4 e=iEvents[j];float shaft=exp(-pow((uv.x-.5-e.w*.38)/.065,2.));
-   float silver=pow(.5+.5*cos(density*38.+e.w*4.),12.);
-   resonance+=shaft*silver*life(e)/(1.+k*.7);
-  }
-  // Soft internal illumination, partially hidden by each nearer opaque cloud.
-  cloud+=vec3(.16,.20,.30)*resonance*(.25+density*.5);
-  cloud+=vec3(.12,.09,.055)*rim*(.1+note*.3);
-  sky=mix(sky,cloud,clamp(opacity,0.,.92));
+ float aspect=iResolution.x/iResolution.y;
+ float evening=(.5+.5*sin(era*.19-.8))*.32;
+ vec3 horizon=mix(vec3(.65,.77,.87),vec3(.68,.64,.72),evening);
+ vec3 zenith=mix(vec3(.095,.29,.53),vec3(.17,.23,.43),evening);
+ vec3 sky=mix(horizon,zenith,smoothstep(.02,.98,uv.y));
+ vec2 sunPosition=vec2(.75+.018*sin(era*.19),.80);
+ float sunGlow=exp(-dot(uv-sunPosition,uv-sunPosition)*3.9);
+ sky+=vec3(.12,.09,.045)*sunGlow;
+ // High ice fibers sit beyond the cumulus banks. Two samples replace the
+ // former full FBM pass: fine structure without another cloudy veil.
+ vec2 ice=vec2(uv.x*8.-iMotion*.017,uv.y*19.+era*.031);
+ float cirrus=pow(noise(ice)*.68+noise(ice*2.1+17.)*.32,4.);
+ sky+=vec3(.11,.10,.105)*cirrus*smoothstep(.43,.92,uv.y)*(.4+spectral(9.)*.4);
+ // Far-to-near composition. The three wind speeds really describe three
+ // independently lit depths, rather than four copies with uniform opacity.
+ for(int layer=0;layer<3;layer++){
+  float k=float(layer),scale=5.2-k*1.20;
+  vec2 p=vec2(uv.x*aspect,uv.y*(1.12+k*.16))*scale;
+  p+=vec2(-iDrift[layer]+iPhrase.z*(.07+k*.045),k*43.+iMotion*(.029+k*.009));
+  vec2 field=cloudField(p);float density=field.x,note=spectral(k*4.+1.);
+  float center=.69-k*.145;
+  float rolling=.035*sin(uv.x*3.2+iMotion*.055+k*2.3);
+  float envelope=exp(-pow((uv.y-center-rolling)/(.16+k*.035+note*.018),2.));
+  float edgeAA=max(.007,fwidth(density)*.75);
+  float body=smoothstep(.405-edgeAA,.690+edgeAA,density);
+  float thickness=body*envelope;
+  float coverage=1.-exp(-thickness*(2.1+k*.8));
+  // Screen derivatives provide a rounded density normal at no additional
+  // noise lookup cost. Broad lobes keep the shading calm and cloud-like.
+  vec2 slope=vec2(dFdx(field.y)*iResolution.x/(aspect*scale),
+                  dFdy(field.y)*iResolution.y/((1.12+k*.16)*scale));
+  vec3 normal=normalize(vec3(-slope*.55,1.));
+  vec3 lightDirection=normalize(vec3(.52,.64,.72));
+  float diffuse=max(0.,dot(normal,lightDirection));
+  float shade=exp(-body*(1.15+k*.16));
+  float upperLight=smoothstep(center-.12,center+.19,uv.y);
+  float silver=4.*body*(1.-body)*(.30+.70*diffuse);
+  vec3 ambient=mix(vec3(.36,.46,.59),vec3(.42,.48,.59),shade);
+  vec3 warm=vec3(1.,.91,.76)*(diffuse*.39+shade*.25+upperLight*.13);
+  vec3 cloud=ambient*(.70+.18*shade)+warm;
+  // Backscatter is strongest on the sunward shoulders and thin edges, not
+  // across the whole cloud. Dense centers remain blue-gray and opaque.
+  float sunward=exp(-pow((uv.x-sunPosition.x)/(.72+k*.10),2.));
+  cloud+=vec3(.22,.18,.105)*silver*sunward*(.48+note*.12);
+  cloud=mix(cloud,cloud*vec3(.98,.91,.99),evening*.35);
+  // Sustained musical regions gently raise the local light; attacks do not
+  // flash the sky, form circles, or alter the camera.
+  float illuminated=pow(.5+.5*cos(p.x*.63+p.y*.21+era*.15),6.);
+  cloud+=vec3(.035,.045,.055)*illuminated*note*silver;
+  sky=mix(sky,cloud,clamp(coverage,0.,.94));
  }
- // Shafts live in clear gaps and shift slowly as the musical atmosphere changes.
- float shafts=pow(.5+.5*sin((uv.x-.74)/(max(.12,.96-uv.y))*15.+era*.31),18.);
- sky+=vec3(.10,.075,.04)*shafts*sun*(.08+iBands.y*.14);
+ // Clear, hazy horizon gives the nearest banks room to breathe.
+ sky=mix(sky,horizon,exp(-uv.y*14.)*.18);
  color=vec4(clamp(sky,0.,1.),1.);
 }
 
@@ -113,7 +138,7 @@ void main(){
   };
 }
 const {canvas, gl, program, resolution, time, bands, drift, offsets, wind} = s.surface;
-const scale = Math.min(a.drawFinishedShader ? 1.35 : .65, a.renderScale ?? .65);
+const scale = Math.min(a.drawFinishedShader ? .95 : .65, a.renderScale ?? .65);
 const width = Math.max(1, Math.round(p.width * scale));
 const height = Math.max(1, Math.round(p.height * scale));
 if (canvas.width !== width) canvas.width = width;

@@ -9,7 +9,9 @@
   } catch {
     // Browser storage and local communication can be disabled independently.
   }
-  let restoring = active;
+  // Discover the live host even when session storage was lost or a new tab opens.
+  let discovering = Boolean(channel);
+  let restoring = discovering;
   let latest, popup, pending = false, running = false, connected = false;
   let lastRequest = 0, lastReply = 0;
   let state = 'Captura persistente inativa';
@@ -20,6 +22,7 @@
 
   function clear() {
     active = false;
+    discovering = false;
     restoring = false;
     connected = false;
     running = false;
@@ -31,8 +34,9 @@
 
   function restorePreview() {
     if (!restoring) return;
-    clear();
-    if (mode === 'silence') window.avsPlayer?.startPreview();
+    restoring = false;
+    // A slow/background host is not a request to stop its MediaStream.
+    if (mode === 'silence') window.avsPlayer?.startPreview(0, true);
   }
 
   const remote = {
@@ -49,13 +53,15 @@
         message(text('Permita a abertura da janela de captura no navegador.'));
         return;
       }
-      if (mode !== 'remote') disconnect();
+      if (mode !== 'remote') disconnect({preserveRemote:true});
       popup = target;
       active = true;
+      discovering = true;
+      remember(true);
       try { if (popup.location.href === 'about:blank') popup.location.href = 'capture.html'; } catch {}
       popup.focus();
       channel.postMessage({ type: 'hello' });
-      message(text('Na janela de captura, clique em Compartilhar áudio e deixe a janela aberta.'));
+      message('');
     },
     detach() {
       if (active) channel?.postMessage({ type: 'stop' });
@@ -78,7 +84,6 @@
       }
       if (connected && now - lastReply > 3000) {
         connected = false;
-        remember(false);
         state = 'A janela de captura parou de responder. Selecione a fonte para reconectar.';
       }
       return latest && now - latest.received < 750 && latest.wave.length === fft ? latest : null;
@@ -87,11 +92,10 @@
 
   if (channel) {
     channel.onmessage = ({ data }) => {
-      if (!active || !['state', 'data'].includes(data?.type)) return;
-      if (!data.active && restoring) {
-        restorePreview();
-        return;
-      }
+      if ((!active && !discovering) || !['state', 'data'].includes(data?.type)) return;
+      // Idle auxiliary windows must not cancel discovery of the active one.
+      if (!data.active && !connected) return;
+      if (data.active) active = true;
       restoring = false;
       pending = false;
       if (connected !== data.active) remember(data.active);
@@ -102,6 +106,8 @@
         : !running ? 'Captura pausada. Clique em Retomar áudio.'
           : data.muted ? 'A fonte está temporariamente sem áudio.' : 'Captura persistente conectada.';
       if (data.active && mode !== 'remote') {
+        // Cancel any in-flight preview fetch before adopting the live host.
+        disconnect({preserveRemote:true});
         groupEngine.reset();
         mode = 'remote';
       }
@@ -113,7 +119,17 @@
     };
     if (restoring) {
       channel.postMessage({ type: 'hello' });
-      setTimeout(restorePreview, 1000);
+      setTimeout(restorePreview, 1500);
+      // Background tabs may deliver BroadcastChannel replies late.
+      let attempts = 0;
+      const retry = setInterval(() => {
+        if (!discovering || connected || ++attempts >= 20) {clearInterval(retry);return;}
+        channel.postMessage({type:'hello'});
+      }, 500);
+      window.addEventListener('pageshow', () => {if(discovering)channel.postMessage({type:'hello'});});
+      document.addEventListener('visibilitychange', () => {
+        if(discovering && !document.hidden)channel.postMessage({type:'hello'});
+      });
     }
   }
   window.remoteAudio = remote;

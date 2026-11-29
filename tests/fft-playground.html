@@ -1,0 +1,33 @@
+<!doctype html><meta charset="utf-8"><title>FFT Playground regression</title>
+<style>body{background:#111;color:white;font-family:monospace}canvas{border:1px solid #444}</style>
+<pre id="result">Running</pre>
+<script>
+(async()=>{
+ const results=[],assert=(ok,label)=>{if(!ok)throw Error(label);results.push(label);};
+ try{
+  const code=await(await fetch('../presets/fft-playground.js')).text();
+  const draw=new Function('p','a','s',code),state={},p={width:512,height:256};
+  const input={time:0,spectrum:new Float32Array(256),directWebGL:true,presentWebGL(){}};
+  const pixels=()=>{const {gl}=state.surface;gl.finish();const data=new Uint8Array(512*256*4);gl.readPixels(0,0,512,256,gl.RGBA,gl.UNSIGNED_BYTE,data);assert(gl.getError()===gl.NO_ERROR,'WebGL frame is valid');return data;};
+  draw(p,input,state);document.body.append(state.surface.canvas);const silent=pixels();
+  let black=0,white=0;for(let i=0;i<silent.length;i+=4){assertGray(silent,i);if(!silent[i])black++;if(silent[i]>200)white++;}
+  function assertGray(data,i){if(data[i]!==data[i+1]||data[i]!==data[i+2])throw Error('FFT must remain grayscale');}
+  assert(black>512*256*.97,'Silence has a pure black background');assert(white>0,'Silence has a white baseline');
+  input.time=999;draw(p,input,state);const later=pixels();assert(later.every((v,i)=>v===silent[i]),'Time alone never animates the template');
+  input.spectrum=Float32Array.from({length:256},(_,i)=>Math.max(0,1-Math.abs(i-80)/22)*.8);draw(p,input,state);const loud=pixels();
+  assert(loud.some((v,i)=>v!==silent[i]),'FFT amplitude moves the line');
+  for(let i=0;i<loud.length;i+=4)assertGray(loud,i);
+  assert(true,'FFT output remains white on black');
+  const app=document.createElement('iframe');app.src='../?preset=fft-playground';document.body.append(app);
+  let loaded=false;
+  for(let attempt=0;attempt<180;attempt++){
+   await new Promise(resolve=>setTimeout(resolve,100));
+   const doc=app.contentDocument;
+   if(doc?.getElementById('preset')?.value==='file:presets/fft-playground.js'&&doc.querySelector('.direct-webgl-stage')){loaded=true;break;}
+  }
+  assert(loaded,'Real application opens FFT Playground from its shared URL');
+  assert(!app.contentDocument.getElementById('error').textContent,'Real application has no preset runtime error');
+  document.getElementById('result').textContent=JSON.stringify({pass:true,checks:results});
+ }catch(error){document.getElementById('result').textContent=JSON.stringify({pass:false,error:String(error),checks:results});}
+})();
+</script>

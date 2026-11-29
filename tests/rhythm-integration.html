@@ -1,0 +1,20 @@
+<!doctype html><meta charset="utf-8"><title>Shared rhythm integration</title><pre id="result">Running</pre>
+<script>
+(async()=>{const checks=[];const assert=(ok,label)=>{if(!ok)throw Error(label);checks.push(label);};try{
+ const app=document.createElement('iframe');app.style='width:800px;height:500px';app.src='../?preset=hyperdrive';document.body.append(app);
+ const wait=async predicate=>{for(let i=0;i<200;i++){await new Promise(r=>setTimeout(r,100));if(predicate())return;}throw Error('Application load timeout: '+app.contentDocument?.getElementById('error')?.textContent+'; preset='+app.contentDocument?.getElementById('preset')?.value);};
+ await wait(()=>app.contentDocument?.querySelector('.direct-webgl-stage'));
+ const win=app.contentWindow;
+ await wait(()=>win.eval('typeof a!=="undefined"&&a.rhythm?.sampleCount>1'));
+ assert(win.eval('Number.isFinite(a.rhythm.speed)&&a.rhythm.sampleCount<=362'),'Shared live rhythm is available in actual renderer');
+ assert(win.eval('Number.isFinite(a.analysisTime)&&Number.isFinite(a.analysisDt)'),'Unscaled analysis clock is available');
+ assert(win.eval('!state.surface.mesh&&!state.surface.needsDepth'),'Hyperdrive spawns no objects or extra depth geometry');
+ assert(!app.contentDocument.getElementById('error').textContent,'Hyperdrive runtime has no errors');
+ win.presetLibrary.load('file:presets/shader-fire.js');
+ await wait(()=>app.contentDocument.getElementById('preset').value==='file:presets/shader-fire.js');
+ await new Promise(r=>setTimeout(r,350));
+ assert(!app.contentDocument.getElementById('error').textContent,'Another shader uses shared infrastructure without errors');
+ assert(win.eval('a.rhythm.sampleCount>1'),'Rhythm window survives shader selection');
+ document.getElementById('result').textContent=JSON.stringify({pass:true,checks});
+}catch(error){document.getElementById('result').textContent=JSON.stringify({pass:false,error:String(error),checks});}})();
+</script>

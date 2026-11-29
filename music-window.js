@@ -11,12 +11,13 @@ class RollingMusic {
   }
   update(a){
     const f=a.features;if(!f)return this.state;
-    const clamp=(v,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v));
+    const clamp=(v,lo=0,hi=1)=>Math.max(lo,Math.min(hi,Number.isFinite(v)?v:0));
     if(f.revision!==this.revision||a.time-this.last>1.5||a.time<this.last){this.reset();this.revision=f.revision;}
     if(a.time-this.last>=.1){
-      const shape=f.shape||[],sum=shape.reduce((n,v)=>n+v,0);
+      const shape=(f.shape||[]).map(v=>Number.isFinite(v)?Math.max(0,v):0),sum=shape.reduce((n,v)=>n+v,0);
       const center=sum?shape.reduce((n,v,i)=>n+v*i/Math.max(1,shape.length-1),0)/sum:.5;
-      this.samples.push({time:a.time,db:f.db,energy:clamp((f.db+75)/55),brightness:clamp((shape[4]||0)+(shape[5]||0)),center});
+      const db=Number.isFinite(f.db)?f.db:-120;
+      this.samples.push({time:a.time,db,energy:clamp((db+75)/55),brightness:clamp((shape[4]||0)+(shape[5]||0)),center});
       this.samples=this.samples.filter(row=>a.time-row.time<=12).slice(-130);this.last=a.time;
       const recent=this.samples.filter(row=>a.time-row.time<=3.5);
       const phrase=this.samples.filter(row=>a.time-row.time<=8);
@@ -27,7 +28,10 @@ class RollingMusic {
         brightness:latest.brightness,spectralCenter:center,volatility:clamp(deviation*3),dbPerSecond:this.regression(recent,'db')};
     }
     const dt=Math.max(.001,Math.min(.1,a.dt||1/60)),ease=1-Math.exp(-dt/.45);
-    if(this.target)for(const key of ['energy','trend','brightness','spectralCenter','volatility','dbPerSecond'])this.state[key]+=(this.target[key]-this.state[key])*ease;
+    if(this.target)for(const key of ['energy','trend','brightness','spectralCenter','volatility','dbPerSecond']){
+      const target=Number.isFinite(this.target[key])?this.target[key]:0;
+      this.state[key]=Number.isFinite(this.state[key])?this.state[key]+(target-this.state[key])*ease:target;
+    }
     const hit=f.db>-70&&Object.values(a.groups||{}).some(g=>g.enabled&&g.hit);
     this.state.pulse=Math.max(hit?this.state.energy:0,this.state.pulse*Math.exp(-dt/.25));
     this.state.direction=this.state.trend>.12?'rising':this.state.trend<-.12?'falling':'steady';
@@ -116,11 +120,14 @@ window.avsShaderAudio=(a,state)=>{
 };
 window.avsShaderUniforms=(a,state,surface)=>{
  const v=window.avsShaderAudio(a,state),{gl,program}=surface;
- const u=surface.audioUniforms??=Object.fromEntries(['iAttack','iPhrase','iMotion','iEvents[0]','iSpectrum[0]','iJourney'].map(k=>[k,gl.getUniformLocation(program,k)]));
+ v.rhythm=a.rhythm||null;
+ const u=surface.audioUniforms??=Object.fromEntries(['iAttack','iPhrase','iMotion','iEvents[0]','iSpectrum[0]','iJourney','iRhythm'].map(k=>[k,gl.getUniformLocation(program,k)]));
  gl.uniform3fv(surface.bands,v.body);
  gl.uniform3fv(u.iAttack,v.attack);
  gl.uniform4f(u.iPhrase,v.phrase,v.center,v.pan,Math.max(-1,Math.min(1,a.music?.trend||0)));
  gl.uniform1f(u.iMotion,v.motion);
+ const rhythm=a.rhythm;
+ gl.uniform4f(u.iRhythm,rhythm?.bpm||0,rhythm?.confidence||0,rhythm?.tempoTrend||0,rhythm?.energy||0);
  gl.uniform4fv(u['iEvents[0]'],v.events);
  gl.uniform4fv(u['iSpectrum[0]'],v.spectrum);
  gl.uniform4f(u.iJourney,v.journey,v.activity,v.elapsed,v.phrase);

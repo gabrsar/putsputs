@@ -1,4 +1,5 @@
-// Psicodélico · plasma líquido — Rios cromáticos com memória desfocada, dobras Perlin, glow e centelhas que entram em certas frases.
+// @putsputs-sharp-canvas
+// Psicodélico · plasma líquido — Rios cromáticos com dobras Perlin e profundidade luminosa.
 /* global p, a, s */
 const dt=Math.max(0,Math.min(a.dt??1/60,.08)),t=a.time||0,w=p.width,h=p.height,TAU=Math.PI*2;
 const clamp=(v,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v));
@@ -18,18 +19,60 @@ const layer=key=>{
  return g;
 };
 const fresh=()=>{const g=layer('ink');g.clear();g.resetMatrix();g.blendMode(p.BLEND);g.colorMode(p.RGB,255);return g;};
-const present=(g,ttl=.7,bloom=4)=>{
- const trail=layer('history');trail.resetMatrix();trail.blendMode(p.BLEND);trail.colorMode(p.RGB,255);
- const c=trail.drawingContext;c.save();try{c.setTransform(trail.pixelDensity(),0,0,trail.pixelDensity(),0,0);c.globalCompositeOperation='copy';c.filter='blur(.35px)';c.drawImage(trail.canvas,0,0,w,h);}finally{c.restore();}
- trail.background(3,6,12,255*(1-Math.exp(-dt/ttl)));window.avsDecayHistory?.(trail,dt);trail.image(g,0,0,w,h);
- p.blendMode(p.BLEND);p.colorMode(p.RGB,255);p.background(3,6,12);p.imageMode(p.CORNER);
- const ctx=p.drawingContext;ctx.save();try{ctx.filter='blur('+bloom+'px)';ctx.globalAlpha=.45;p.image(trail,0,0,w,h);ctx.filter='none';ctx.globalAlpha=1;p.image(trail,0,0,w,h);}finally{ctx.restore();}
+const present=g=>{
+ const width=p.canvas.width,height=p.canvas.height,ratio=Math.min(.88,Math.sqrt(2000000/(width*height)));
+ const sw=Math.max(1,Math.round(width*ratio)),sh=Math.max(1,Math.round(height*ratio));
+ let memory=s.depthHistory;
+ if(!memory||memory.width!==sw||memory.height!==sh){
+  const canvas=()=>{const c=document.createElement('canvas');c.width=sw;c.height=sh;return c;};
+  memory=s.depthHistory={width:sw,height:sh,front:canvas(),back:canvas()};
+  const dispose=s.dispose;s.dispose=()=>{memory.front.width=memory.back.width=0;dispose?.();};
+ }
+ const previous=memory.front,next=memory.back,c=next.getContext('2d');
+ c.clearRect(0,0,sw,sh);
+ const sink=Math.exp(-dt*.82),fade=Math.exp(-dt/1.05);
+ c.globalAlpha=fade;c.drawImage(previous,(sw-sw*sink)/2,(sh-sh*sink)/2,sw*sink,sh*sink);
+ c.globalAlpha=.085;c.drawImage(g.canvas,0,0,sw,sh);c.globalAlpha=1;
+ memory.front=next;memory.back=previous;
+ const ctx=p.drawingContext;ctx.save();try{ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.fillStyle='#030309';ctx.fillRect(0,0,width,height);ctx.globalAlpha=.30;ctx.drawImage(next,0,0,width,height);ctx.globalAlpha=1;ctx.drawImage(g.canvas,0,0,width,height);}finally{ctx.restore();}
 };
 p.blendMode(p.BLEND);p.colorMode(p.RGB,255);
 
 
-const g=fresh();g.translate(w/2,h/2);g.colorMode(p.HSB,360,100,100,255);g.noFill();const R=Math.hypot(w,h)*.58;
-for(let k=0;k<34;k++){const v=value(Math.floor(k/34*Math.max(1,bands.length))),hue=(225+k*7+t*3)%360;g.stroke(hue,65,60+v*40,35+v*100);g.strokeWeight(.65+v*1.1);g.beginShape();
- for(let j=0;j<=180;j++){const angle=j/180*TAU,noise=(p.noise(Math.cos(angle)*2+k*.1,Math.sin(angle)*2,t*.06)-.5)*(.04+mid*.08);const r=R*(.05+k*.029)*(1+Math.sin(angle*3+t*.17)*(.12+low*.14)+noise);g.vertex(Math.cos(angle+t*.035)*r,Math.sin(angle+t*.035)*r*.85);}g.endShape(p.CLOSE);
- if(weather>.7&&v>.5){const angle=t*.3+k;g.noStroke();g.fill(hue,20,100,120);g.circle(Math.cos(angle)*R*(.1+k*.022),Math.sin(angle)*R*(.1+k*.022)*.85,1+high*3);g.noFill();}
-}present(g,1.3+weather*1.6,5+high*3);
+const g=fresh();g.translate(w/2,h/2);g.colorMode(p.HSB,360,100,100,255);g.noFill();
+const R=Math.hypot(w,h)*.58,scale=Math.max(.8,Math.min(w,h)/900);
+const energy=clamp(a.rhythm?.energy??loud),flow=t*.035;
+const ringCount=33+5*Math.sin(t*.13)+4*energy;
+const smoothPath=(points,closed=true)=>{
+ const path=new Path2D(),n=points.length;
+ if(closed){path.moveTo((points[0][0]+points[n-1][0])/2,(points[0][1]+points[n-1][1])/2);
+  for(let i=0;i<n;i++){const next=points[(i+1)%n];path.quadraticCurveTo(points[i][0],points[i][1],(points[i][0]+next[0])/2,(points[i][1]+next[1])/2);}path.closePath();}
+ else{path.moveTo(...points[0]);for(let i=1;i<n-1;i++)path.quadraticCurveTo(...points[i],(points[i][0]+points[i+1][0])/2,(points[i][1]+points[i+1][1])/2);path.lineTo(...points[n-1]);}
+ return path;
+};
+for(let k=41;k>=0;k--){
+ const visible=clamp(ringCount-k,0,1);if(!visible)continue;
+ const v=value(Math.floor(k/34*Math.max(1,bands.length))),hue=(225+k*7+t*3)%360;
+ const depth=.28+.72*Math.pow(Math.min(1,k/34),.7);
+ const points=[],shadowPoints=[],nearPoints=[];
+ for(let j=0;j<240;j++){
+  const angle=j/240*TAU,ca=Math.cos(angle+t*.035),sa=Math.sin(angle+t*.035);
+  const noise=(p.noise(Math.cos(angle)*2+k*.1,Math.sin(angle)*2,t*.06)-.5)*(.04+mid*.08);
+  const r=R*(.05+k*.029)*(1+Math.sin(angle*3+t*.17)*(.12+low*.14)+noise);
+  const x=ca*r,y=sa*r*.85;
+  points.push([x,y]);shadowPoints.push([x+2.5*scale,y+4*scale]);
+  if(j<=120)nearPoints.push([x,y]);
+ }
+ const path=smoothPath(points),shadow=smoothPath(shadowPoints),near=smoothPath(nearPoints,false);
+ const wallHeight=(3+17*Math.min(1,k/34))*scale,ctx=g.drawingContext;
+ for(let slice=5;slice>=1;slice--){
+  g.stroke(hue,82,42-slice*4,visible*depth*(155-slice*13));g.strokeWeight((2.3+v*.8)*scale);
+  ctx.save();ctx.translate(0,wallHeight*slice/5);ctx.stroke(near);ctx.restore();
+ }
+ g.stroke(hue,90,13,visible*depth*175);g.strokeWeight((3.7+v*1.4)*scale);g.drawingContext.stroke(shadow);
+ g.stroke(hue,78,55+v*25,visible*depth*205);g.strokeWeight((3+v*1.7)*scale);g.drawingContext.stroke(path);
+ g.stroke(hue,65,88+v*12,visible*depth*255);g.strokeWeight((.9+v*.8)*scale);g.drawingContext.stroke(path);
+ g.stroke((hue+8)%360,32,100,visible*depth*(75+v*45));g.strokeWeight((1.5+v*.7)*scale);g.drawingContext.stroke(near);
+ if(weather>.7&&v>.5){const angle=t*.3+k;g.noStroke();g.fill(hue,20,100,visible*depth*120);g.circle(Math.cos(angle)*R*(.1+k*.022),Math.sin(angle)*R*(.1+k*.022)*.85,(1+high*3)*scale);g.noFill();}
+}
+present(g);
