@@ -389,9 +389,9 @@ button.action-feedback{animation:control-feedback .46s ease-out!important}
 /* The preset name and library are one adjacent selection group. */
 .preset-heading{flex:0 1 auto;max-width:36vw;margin-inline:4px 0}
 .preset-heading h1{min-width:0;overflow:hidden}
-.preset-heading .preset-title-button{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:7px 8px;margin:0;border:1px solid transparent;border-radius:7px;background:transparent;box-shadow:none;font:inherit;line-height:1.4;color:inherit;text-align:start;cursor:pointer}
+.preset-heading .preset-title-text{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:7px 8px;margin:0;border:1px solid transparent;border-radius:7px;background:transparent;box-shadow:none;font:inherit;line-height:1.4;color:inherit;text-align:start;cursor:pointer}
 .preset-deck .visual-controls>#library-toggle{flex:none;margin-inline-end:auto}
-@media(max-width:700px){.preset-heading{flex:1;max-width:none;min-width:0}.preset-deck .visual-controls{flex-wrap:wrap}.preset-deck .visual-controls>#library-toggle{flex:none;margin:0}.preset-deck .visual-tools{justify-content:flex-end}.preset-heading .preset-title-button{font-size:13px}}
+@media(max-width:700px){.preset-heading{flex:1;max-width:none;min-width:0}.preset-deck .visual-controls{flex-wrap:wrap}.preset-deck .visual-controls>#library-toggle{flex:none;margin:0}.preset-deck .visual-tools{justify-content:flex-end}.preset-heading .preset-title-text{font-size:13px}}
 @media(max-width:390px){.preset-heading{flex-basis:calc(100% - 100px)}.preset-deck .visual-controls>#library-toggle{margin-inline-end:auto}}
 
 .preset-deck .visual-controls>#library-toggle{margin-inline-end:0}
@@ -402,7 +402,42 @@ button.action-feedback{animation:control-feedback .46s ease-out!important}
 /* The stage keeps keyboard focus without the browser's canvas focus ring. */
 #stage>canvas:focus{outline:none}
 /* Shader names remain selectable; the library has its own explicit control. */
-.preset-heading .preset-title-button{user-select:text!important;-webkit-user-select:text;cursor:text}
+.preset-heading .preset-title-text{user-select:text!important;-webkit-user-select:text;cursor:text}
 /* Longer disappearance, quick recovery; reduced-motion keeps its short fade. */
 body.chrome-idle #visual-screen .preset-deck,body.chrome-idle :is(.app-header,.preset-deck,.side-panel,.status-line,.unmute-stage,.ambient-veil){transition-duration:3s;transition-timing-function:cubic-bezier(.22,.61,.36,1)}
 @media(prefers-reduced-motion:reduce){body.chrome-idle #visual-screen .preset-deck,body.chrome-idle :is(.app-header,.preset-deck,.side-panel,.status-line,.unmute-stage,.ambient-veil){transition-duration:.1s}}
+
+.preset-heading .preset-title-text{border:0;border-radius:0;padding:7px 8px;background:none;cursor:default;color:var(--ink);-webkit-text-stroke:.3px #0009;paint-order:stroke fill;text-shadow:0 1px 2px #000,0 2px 8px #000a}
+
+/* Library: previews first; session editing is an explicit secondary action. */
+#library-dialog{width:min(1000px,calc(100vw - 32px));padding:24px}
+#library-dialog .dialog-header{margin-bottom:18px}
+#panel-explore>.panel-heading,#panel-explore>.preset-navigation,#panel-explore>.shuffle-card{display:none}
+#library-dialog .library-filters{margin-bottom:16px}
+.library-session{margin:0 0 16px;border:0;padding:0;font-size:12px;color:var(--dim)}
+.library-session summary{cursor:pointer;width:fit-content}
+#library-dialog .preset-cards{gap:16px}
+#library-dialog .preset-card{position:relative;display:block;border:1px solid var(--edge);border-radius:12px;overflow:hidden;background:var(--well)}
+#library-dialog .preview-pick{display:block;width:100%;padding:0;border:0;border-radius:0;box-shadow:none;background:none;white-space:normal;text-align:start}
+#library-dialog .preset-card-name{display:block;padding:12px 44px 13px 12px;font-size:13px;line-height:1.4}
+#library-dialog .preset-card-tag{display:none}
+#library-dialog .preset-favorite{position:absolute;right:7px;bottom:7px;width:32px;height:32px;padding:7px;border:0;background:transparent;box-shadow:none}
+#library-dialog .preset-enable{display:none;position:absolute;top:8px;left:8px;margin:0;padding:6px;border:0;border-radius:7px;background:#101825aa;backdrop-filter:blur(8px)}
+#library-dialog:has(.library-session[open]) .preset-enable{display:flex}
+#library-dialog .preset-card[data-active=true]{border-color:var(--accent);box-shadow:0 0 12px color-mix(in srgb,var(--accent) 20%,transparent)}
+#library-dialog .preset-card[data-enabled=false]{opacity:1}
+#library-dialog:has(.library-session[open]) .preset-card[data-enabled=false] .preset-art{opacity:.45}
+@media(max-width:600px){#library-dialog{padding:14px;width:calc(100vw - 16px)}#library-dialog .preset-cards{gap:10px}#library-dialog .preset-card-name{font-size:12px;padding:10px 36px 10px 10px}}
+
+.app-header,.preset-deck,.dialog-header,.editor-toolbar,button,summary,label{user-select:none;-webkit-user-select:none}
+#ace-editor,#ace-editor *,textarea,input,pre{user-select:text;-webkit-user-select:text}
+body[data-mode=studio] #code-panel{position:fixed;top:90px;bottom:12px;right:12px;width:54vw;max-width:none;overflow:auto;margin:0;z-index:15;animation:editor-arrive .25s ease-out}
+body[data-mode=studio] #ace-editor,body[data-mode=studio] textarea#editor{height:55dvh;min-height:300px}
+body[data-mode=studio]>#stage.ambient-stage{width:44vw!important}
+body[data-mode=studio] .preset-deck{max-width:44vw;flex-wrap:wrap}
+@keyframes editor-arrive{from{opacity:0;transform:translateX(12px)}to{opacity:1;transform:none}}
+@media(max-width:800px){body[data-mode=studio] #code-panel{top:40dvh;bottom:0;left:0;right:0;width:100%}body[data-mode=studio]>#stage.ambient-stage{width:100vw!important;height:40dvh!important}body[data-mode=studio] #ace-editor{height:45dvh}body[data-mode=studio] .preset-deck{display:none}}
+@media(prefers-reduced-motion:reduce){body[data-mode=studio] #code-panel{animation:none}}
+
+body[data-mode=studio] #code-panel{top:calc(var(--header-bottom,90px) + 8px)}
+@media(max-width:800px){body[data-mode=studio] #code-panel{top:max(40dvh,calc(var(--header-bottom,90px) + 8px))}}

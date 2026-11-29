@@ -606,6 +606,40 @@ NONE|NONE|无音频|ऑडियो नहीं|SIN AUDIO|لا يوجد صوت
     return source;
   }
 
+  // First-visit experience and the live labels inside the introductory shader.
+  for (const row of `
+Graves|Bass|低音|बास|Graves|جهير
+Médios|Mids|中音|मध्य स्वर|Medios|متوسط
+Agudos|Treble|高音|ऊँचे स्वर|Agudos|حاد
+Graves à esquerda, médios no centro, agudos à direita. A altura acompanha a intensidade do som.|Bass on the left, mids in the center, treble on the right. Height follows sound intensity.|左侧是低音，中间是中音，右侧是高音。高度随声音强度变化。|बाईं ओर बास, बीच में मध्य स्वर और दाईं ओर ऊँचे स्वर। ऊँचाई ध्वनि की तीव्रता दिखाती है।|Graves a la izquierda, medios en el centro y agudos a la derecha. La altura sigue la intensidad del sonido.|الجهير يسارًا والمتوسط في الوسط والحاد يمينًا. يتبع الارتفاع شدة الصوت.
+Veja o som · primeira escuta|See the sound · first listen|看见声音 · 初次聆听|ध्वनि देखें · पहली बार सुनें|Mira el sonido · primera escucha|شاهد الصوت · الاستماع الأول
+Uma linha de luz revela a música: graves à esquerda, agudos à direita; a altura acompanha a intensidade. Experimente com a faixa Primeira luz.|A line of light reveals the music: bass on the left, treble on the right; height follows intensity. Try the demo track.|一条光线展现音乐：左侧低音，右侧高音；高度随强度变化。试试演示音乐。|रोशनी की एक रेखा संगीत दिखाती है: बाईं ओर बास, दाईं ओर ऊँचे स्वर; ऊँचाई तीव्रता दिखाती है। डेमो संगीत आज़माएँ।|Una línea de luz revela la música: graves a la izquierda, agudos a la derecha; la altura sigue la intensidad. Prueba la pista de demostración.|يكشف خط من الضوء الموسيقى: الجهير يسارًا والحاد يمينًا، والارتفاع يتبع الشدة. جرّب المقطع التجريبي.
+Primeira luz · uma descoberta musical|First light · a musical discovery|初光 · 一场音乐探索|पहली किरण · एक संगीत खोज|Primera luz · un descubrimiento musical|الضوء الأول · اكتشاف موسيقي
+Composição original · síntese digital|Original composition · digital synthesis|原创作品 · 数字合成|मौलिक रचना · डिजिटल संश्लेषण|Composición original · síntesis digital|تأليف أصلي · توليف رقمي
+Conheça o putsputs|Discover putsputs|认识 putsputs|putsputs को जानें|Descubre putsputs|اكتشف putsputs
+Como isso soa?|What does this sound like?|这听起来是什么样？|यह सुनने में कैसा लगता है?|¿Cómo suena esto?|كيف يبدو هذا الصوت؟
+Toque para ouvir|Tap to listen|轻触聆听|सुनने के लिए टैप करें|Toca para escuchar|اضغط للاستماع
+Veja sua música ganhar forma.|Watch your music take shape.|看音乐化为形状。|अपने संगीत को आकार लेते देखें।|Mira cómo tu música toma forma.|شاهد موسيقاك تتخذ شكلًا.
+A posição revela a frequência. A altura acompanha a intensidade.|Position reveals frequency. Height follows intensity.|位置展现频率，高度跟随强度。|स्थान आवृत्ति दिखाता है। ऊँचाई तीव्रता दिखाती है।|La posición revela la frecuencia. La altura sigue la intensidad.|يكشف الموضع التردد. ويتبع الارتفاع الشدة.
+Troque a música|Change the music|更换音乐|संगीत बदलें|Cambia la música|غيّر الموسيقى
+Experimente outra música de exemplo. O desenho acompanha o que você ouve.|Try another sample track. The shapes follow what you hear.|尝试另一首示例音乐，画面会跟随你听到的声音。|दूसरा उदाहरण संगीत आज़माएँ। आकृतियाँ आपके सुने हुए संगीत का साथ देती हैं।|Prueba otra canción de ejemplo. El dibujo sigue lo que escuchas.|جرّب مقطعًا تجريبيًا آخر. تتبع الأشكال ما تسمعه.
+Troque o visual|Change the visual|更换视觉效果|दृश्य बदलें|Cambia el visual|غيّر العرض البصري
+A mesma música pode ganhar muitas formas. Explore os visuais.|The same music can take many shapes. Explore the visuals.|同一首音乐可以呈现多种形态。探索不同的视觉效果。|एक ही संगीत कई रूप ले सकता है। दृश्यों को एक्सप्लोर करें।|La misma música puede tomar muchas formas. Explora los visuales.|يمكن للموسيقى نفسها أن تتخذ أشكالًا كثيرة. استكشف العروض البصرية.
+Agora, o seu som|Now, your sound|现在，试试你的声音|अब, आपका संगीत|Ahora, tu sonido|والآن، صوتك
+Abra uma música sua ou compartilhe o áudio de uma aba ou do computador.|Open your own music or share audio from a tab or your computer.|打开自己的音乐，或共享标签页或电脑的音频。|अपना संगीत खोलें या किसी टैब या कंप्यूटर का ऑडियो साझा करें।|Abre tu música o comparte el audio de una pestaña o de tu ordenador.|افتح موسيقاك أو شارك صوت علامة تبويب أو الكمبيوتر.
+Só você e a música|Just you and the music|只有你与音乐|बस आप और संगीत|Solo tú y la música|أنت والموسيقى فقط
+Entre em tela cheia para deixar o visual ocupar tudo.|Go fullscreen and let the visual fill your screen.|进入全屏，让视觉效果占满屏幕。|पूरी स्क्रीन खोलें और दृश्य को पूरे पर्दे पर फैलने दें।|Entra en pantalla completa y deja que el visual lo ocupe todo.|انتقل إلى ملء الشاشة ودع العرض يملأها.
+Curta, brinque, crie|Enjoy, play, create|欣赏、玩转、创作|आनंद लें, प्रयोग करें, बनाएँ|Disfruta, juega, crea|استمتع وجرّب وابتكر
+Curtir para assistir. Brincar para ajustar. Criar para fazer seu próprio visual.|Enjoy to watch. Play to adjust. Create to make your own visual.|选择欣赏来观看，玩转来调整，创作来制作自己的视觉效果。|देखने के लिए आनंद लें। बदलने के लिए प्रयोग करें। अपना दृश्य बनाने के लिए बनाएँ।|Disfrutar para mirar. Jugar para ajustar. Crear para hacer tu propio visual.|استمتع للمشاهدة. جرّب للتعديل. ابتكر لصنع عرضك الخاص.
+Continuar|Continue|继续|जारी रखें|Continuar|متابعة
+Pronto, vou explorar|Ready to explore|开始探索|एक्सप्लोर करने के लिए तैयार|Listo para explorar|جاهز للاستكشاف
+Pular apresentação|Skip introduction|跳过介绍|परिचय छोड़ें|Saltar presentación|تخطي المقدمة
+Rever apresentação|Replay introduction|重看介绍|परिचय फिर देखें|Volver a ver la presentación|إعادة المقدمة
+O som não começou. Tente novamente ou pule a apresentação.|Sound did not start. Try again or skip the introduction.|声音未开始播放。请重试或跳过介绍。|आवाज़ शुरू नहीं हुई। फिर कोशिश करें या परिचय छोड़ें।|El sonido no empezó. Inténtalo de nuevo o salta la presentación.|لم يبدأ الصوت. حاول مجددًا أو تخطَّ المقدمة.
+`.trim().split('\n')) {
+    const [source,...translations]=row.split('|');messages.set(source,translations);
+  }
+
   const textState = new WeakMap();
   const attributeState = new WeakMap();
   const observedAttributes = ['aria-label', 'placeholder', 'title', 'label', 'content'];

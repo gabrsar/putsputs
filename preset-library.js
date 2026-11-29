@@ -2,6 +2,8 @@
   const select=document.getElementById('preset');
   const description=document.getElementById('preset-description');
   const library=[
+    {name:'Meu primeiro shader',path:'presets/create-starter.js',text:'Template comentado: uma linha que acompanha o áudio.'},
+    {name:'Veja o som · primeira escuta',path:'presets/see-sound.js',text:'Uma linha de luz revela a música: graves à esquerda, agudos à direita; a altura acompanha a intensidade. Experimente com a faixa Primeira luz.'},
     {name:'FFT Playground',path:'presets/fft-playground.js',text:'Template mínimo: espectro FFT branco sobre preto, com uniforms de tempo, resolução e áudio. Sem efeitos ou pós-processamento.'},
     {name:'Ruby · visuais para cães',path:'presets/dog-friendly.js',text:'Três cenas suaves alternam: bola atrás de um anteparo, pássaro em voo e cão caminhando. Formas grandes em azul e amarelo, movimento previsível e sem flashes.'},
     {name:'★ Histórico 3D · visual.js',path:'visual.js',text:'Seu visual principal: 48 bandas, histórico e câmera manual.'},

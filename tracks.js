@@ -15,6 +15,13 @@
   credit:`${name} — ${author} (incompetech.com) · ${license}`
  }]));
  window.PutsTracks={
+  'see-sound':{
+   name:'Twinkle Twinkle Little Star',translate:true,
+   author:'Alan Sim · transcrição',duration:23.928163,preview:false,
+   file:'./assets/audio/twinkle-little-star.ogg',
+   license:'CC BY-SA 3.0',licenseUrl:'https://creativecommons.org/licenses/by-sa/3.0/',
+   source:'./assets/audio/twinkle-little-star.txt'
+  },
   'beethoven-five':{
    name:'Beethoven · 5ª Sinfonia (Allegro con brio)',
    author:'Skidmore College Orchestra',
@@ -30,7 +37,7 @@
    licenseUrl:'https://creativecommons.org/licenses/by-sa/4.0/',
    source:'https://commons.wikimedia.org/wiki/File:Vivaldi_-_Four_Seasons_1_Spring_mvt_1_Allegro_-_John_Harrison_violin.oga',
    credit:'Antonio Vivaldi · John Harrison (violino), Wichita State University Chamber Players (CC BY-SA 4.0)',
-   file:'https://upload.wikimedia.org/wikipedia/commons/transcoded/f/ff/Vivaldi_-_Four_Seasons_1_Spring_mvt_1_Allegro_-_John_Harrison_violin.oga/Vivaldi_-_Four_Seasons_1_Spring_mvt_1_Allegro_-_John_Harrison_violin.oga.mp3',
+   file:'./assets/audio/vivaldi-spring.mp3',
    preview:false
   },
   'chopin-nocturne':{

@@ -43,9 +43,9 @@
  }
  function status(text){
   if($('share-status'))$('share-status').textContent=text;
-  $('share-visual').textContent=text||'Compartilhar';
+  if($('share-visual'))$('share-visual').textContent=text||'Compartilhar';
   clearTimeout(resetTimer);
-  if(text)resetTimer=setTimeout(()=>{if($('share-status'))$('share-status').textContent='';$('share-visual').textContent='Compartilhar';},2500);
+  if(text)resetTimer=setTimeout(()=>{if($('share-status'))$('share-status').textContent='';if($('share-visual'))$('share-visual').textContent='Compartilhar';},2500);
  }
  async function share(){
   if(!byValue.has(current))return;

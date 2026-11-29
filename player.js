@@ -1,7 +1,11 @@
 (() => {
   const tracks = window.PutsTracks || {};
   const trackKeys = Object.keys(tracks);
-  const initialKey = tracks['beethoven-five'] ? 'beethoven-five' : trackKeys[0];
+  const params = new URLSearchParams(location.search);
+  const requestedTrack = window.PutsOnboarding?.active ? 'see-sound'
+    : params.get('track') || (params.get('preset') === 'see-sound' ? 'see-sound' : null);
+  const initialKey = Object.hasOwn(tracks, requestedTrack) ? requestedTrack
+    : tracks['beethoven-five'] ? 'beethoven-five' : trackKeys[0];
   const picker = $('example-track');
   const stageMute = $('unmute-stage');
   const mute = $('music-mute');
@@ -37,6 +41,7 @@
 
   function time() {
     if (kind === 'preview') {
+      if (tracks[trackKey]?.preview === false) return 0;
       if(!preview)return 0;
       return Math.min(duration(), position + (paused ? 0 : (performance.now() - clock) / 1000));
     }
@@ -71,8 +76,8 @@
       : stream ? (a.captureKind === 'system' ? text('Áudio do computador') : text('Microfone'))
         : mode === 'demo' ? text('Sinal sintético') : text('Sem áudio');
     $('track-title').toggleAttribute('data-i18n-ignore', Boolean(track || fileName));
-    setText('track-title', track?.name || fileName || sourceTitle);
-    setText('track-credit', track ? `${track.author} · ${track.license}`
+    setText('track-title', (track?.translate ? text(track.name) : track?.name) || fileName || sourceTitle);
+    setText('track-credit', track ? `${track.author} · ${text(track.license)}`
       : external ? text('O som continua na fonte original')
         : kind === 'file' ? text('Arquivo do seu computador') : '');
     setText('source-label', sample ? text('♫ Música de exemplo')
@@ -120,6 +125,7 @@
       const engineReady = init();
       engineReady.catch(() => {});
       const element = new Audio();
+      element.muted = keepMuted;
       element.preload = 'auto';
       element.loop = true;
       media = element;
@@ -145,7 +151,7 @@
       };
     } catch {
       if (ticket !== generation) return;
-      if (key === initialKey) {
+      if (key === initialKey && tracks[key].preview !== false) {
         startPreview(seek);
       } else {
         disconnect();
@@ -168,7 +174,7 @@
     picker.value = initialKey;
     muted = true;
     mode = 'demo';
-    if(tracks[initialKey].preview === false){updateUI();return;}
+    if(tracks[initialKey].preview === false){mode='silence';updateUI();return;}
     previewLoad = new AbortController();
     updateUI();
     try {
@@ -192,6 +198,7 @@
   }
 
   async function unmute() {
+    if (window.PutsOnboarding?.active && document.documentElement.dataset.intro === 'welcome') return;
     if (starting || !hasLocalMusic() || !isMuted()) return;
     const fromStage = document.activeElement === stageMute;
     if (volume === 0) {
@@ -202,6 +209,7 @@
       await liveExample(trackKey, time());
     } else if (media) {
       const ticket = generation;
+      media.muted = false;
       muted = false;
       gain();
       try {
@@ -288,6 +296,8 @@
     onDisconnect, toggle, unmute, startPreview,
     selectExample: liveExample,
     get currentTrack() { return tracks[trackKey]; },
+    get playbackTime() { return time(); },
+    get isPlaying() { return hasLocalMusic() && !pausedNow() && !isMuted() && context?.state === 'running' && mode === 'live'; },
     get visualPaused() { return visualPaused; },
     get isPaused() { return pausedNow(); },
     fileStarted(name) {

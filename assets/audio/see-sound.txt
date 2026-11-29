@@ -1,0 +1,31 @@
+Twinkle Twinkle Little Star — putsputs
+
+Melodia tradicional em domínio público, também conhecida como
+« Ah! vous dirai-je, maman ». Arranjo e síntese digital criados para o putsputs.
+88 segundos, 96 BPM, Dó maior. Sem voz, samples ou gravações de terceiros.
+
+0–10 s: piano macio toca as duas frases iniciais reconhecíveis. Notas repetidas
+com intensidades diferentes e a mudança de altura musical tornam a relação
+entre som e imagem perceptível desde o começo.
+10–30 s: o tema continua e ganha cordas graves, baixo e percussão discreta.
+30–40 s: a melodia reaparece uma oitava abaixo, com timbre de metal suave e
+acompanhamento reduzido.
+40–60 s: o piano retoma o tema, com mudanças de harmonia e de densidade.
+60–80 s: coda com as frases iniciais, crescimento breve e redução gradual.
+80–88 s: resolução em Dó maior e cauda até o silêncio.
+
+O timbre evita pratos, chimbais brilhantes e notas estridentes. Piano, cordas,
+metais e tambores são sintetizados, não uma gravação orquestral. A instrumentação
+e o registro variam para evitar a repetição de uma única batida durante a demo.
+
+Fonte reproduzível: scripts/generate-see-sound.py (Python, biblioteca padrão).
+WAV estéreo PCM 16-bit, 44.100 Hz. Master com headroom e bordas em silêncio.
+O arquivo toca no player normal, pela mesma análise das músicas do usuário.
+O visual presets/see-sound.js usa o analisador compartilhado, sem eventos
+pré-programados para imitar a faixa.
+
+Traditional public-domain melody, also known as « Ah! vous dirai-je, maman ».
+Original arrangement and digital synthesis for putsputs. 88 seconds at 96 BPM,
+in C major. The familiar opening starts immediately on soft piano, followed by
+low strings, bass, a lower-register variation, restrained percussion and a
+quiet resolution. No vocals, samples or third-party recordings.

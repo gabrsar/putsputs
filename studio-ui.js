@@ -7,6 +7,7 @@
  try{favorites=new Set(JSON.parse(localStorage.getItem('avs-favorites-v1')||'[]'));}catch{}
  const icon=name=>'<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-'+name+'"/></svg>';
  function category(entry){if(entry.value.startsWith('local:'))return 'local';if(/avs-/i.test(entry.value))return 'classic';if(/fractal|lorenz|lissajous/i.test(entry.value))return 'science';if(/wine|negroni|waiting-room/i.test(entry.value))return 'lounge';if(/hyperdrive|terrain|matrix|doom|visual.js/i.test(entry.value))return 'worlds';if(/aurora|mycelium|psychedelic|polar|permanent/i.test(entry.value))return 'organic';return 'geometry';}
+ const header=document.querySelector('.app-header');new ResizeObserver(()=>body.style.setProperty('--header-bottom',header.getBoundingClientRect().bottom+'px')).observe(header);
  const title=name=>name.replace(/^★\s*/,'').replace(/ · visual\.js$/,'');
  function setMode(value){
   const next=['discover','play','studio'].includes(value)?value:'discover';
@@ -15,7 +16,16 @@
   if(next==='studio'){window.presetLibrary.hold();$('watch-script').checked=false;}
   try{localStorage.setItem('avs-palco-mode',next);}catch{}window.dispatchEvent(new Event('resize'));
  }
- document.querySelectorAll('[data-mode-switch]').forEach(b=>b.onclick=()=>setMode(b.dataset.modeSwitch));
+ let creationStarted=false;
+ document.querySelectorAll('[data-mode-switch]').forEach(b=>b.onclick=async()=>{
+  setMode(b.dataset.modeSwitch);
+  if(b.dataset.modeSwitch==='studio'&&!creationStarted){
+   creationStarted=true;
+   let draft;try{draft=JSON.parse(localStorage.getItem('avs-draft-v1')||'null');}catch{}
+   if(draft?.code){$('recover-draft').click();}
+   else {const ready=event=>{if(event.detail.value!=='file:presets/create-starter.js')return;document.removeEventListener('avs-preset-loaded',ready);document.dispatchEvent(new Event('avs-preset-draft'));};document.addEventListener('avs-preset-loaded',ready);window.presetLibrary.load('file:presets/create-starter.js');}
+  }
+ });
  document.querySelectorAll('[data-close-panel]').forEach(b=>b.onclick=()=>{setMode('discover');document.querySelector('[data-mode-switch=discover]').focus();});
  let sourceAnchor=$('track-picker');
  function placeSource(){const panel=$('source-panel');if(panel.hidden)return;const r=sourceAnchor.getBoundingClientRect(),gap=8,edge=8;const w=Math.min(470,innerWidth-edge*2);panel.style.width=w+'px';panel.style.left=Math.max(edge,Math.min(r.left,innerWidth-w-edge))+'px';panel.style.right='auto';const below=innerHeight-r.bottom-gap-edge,above=r.top-gap-edge;const down=below>=Math.min(panel.scrollHeight,260)||below>=above;panel.style.maxHeight=Math.max(100,down?below:above)+'px';panel.style.top=(down?r.bottom+gap:Math.max(edge,r.top-gap-panel.offsetHeight))+'px';}
@@ -29,32 +39,18 @@
  document.addEventListener('pointerdown',e=>{if(!$('source-panel').hidden&&!e.target.closest('#source-panel,#source-toggle,#track-picker'))sourcePanel(false);});
  $('examples-tab').onclick=()=>$('example-track').focus();
  $('library-toggle').onclick=()=>{$('library-dialog').showModal();};
- const visualName=$('visual-title');
- visualName.removeAttribute('aria-haspopup');visualName.removeAttribute('aria-controls');
- visualName.title='Selecionar e copiar nome do visual';
- visualName.onclick=async()=>{
-  visualName.focus();
-  const range=document.createRange();range.selectNodeContents(visualName);
-  const selection=window.getSelection();selection.removeAllRanges();selection.addRange(range);
-  try{await navigator.clipboard.writeText(visualName.textContent);$('name-copy-status').textContent='Nome copiado';}
-  catch{$('name-copy-status').textContent='Nome selecionado para copiar';}
- };
- document.addEventListener('pointerdown',event=>{
-  if(event.target.closest('#visual-title'))return;
-  if(document.activeElement===visualName)visualName.blur();
-  const selection=window.getSelection();
-  if(selection?.anchorNode&&visualName.contains(selection.anchorNode))selection.removeAllRanges();
-  $('name-copy-status').textContent='';
- },true);
  $('library-close').onclick=()=>$('library-dialog').close();
  $('library-dialog').addEventListener('click',event=>{if(event.target===$('library-dialog')){const r=event.target.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)event.target.close();}});
- $('deck-prev').onclick=()=>$('preset-prev').click();$('deck-next').onclick=()=>$('preset-next').click();
+ $('deck-prev').onclick=()=>{if(!window.PutsOnboarding?.stepVisual?.(-1))$('preset-prev').click();};$('deck-next').onclick=()=>{if(!window.PutsOnboarding?.stepVisual?.(1))$('preset-next').click();};
  $('preset-hold').onclick=()=>{if(window.presetLibrary.shuffling)window.presetLibrary.hold();else $('shuffle-presets').click();};
  function sequence(){const running=window.presetLibrary.shuffling;const label=running?'Pausar troca de visuais':'Retomar troca de visuais';$('preset-hold-icon').setAttribute('href',running?'#i-cycle':'#i-cycle-off');$('preset-hold').setAttribute('aria-label',label);$('preset-hold').title=label;$('preset-hold').setAttribute('aria-pressed',String(!running));$('sequence-state').textContent=running?'Troca automática':'Visual fixado';}
  document.addEventListener('avs-sequence-changed',sequence);
  // Capture before preset-specific listeners: app shortcuts never reach the camera or scripts.
  document.addEventListener('keydown',event=>{
-  if(event.repeat||event.ctrlKey||event.altKey||event.metaKey||event.shiftKey||event.target.closest('button,a,summary,input,textarea,select,[contenteditable],.ace_editor')||$('library-dialog').open||$('capture-guide').open||$('about-dialog').open)return;
+  if(event.repeat||event.ctrlKey||event.altKey||event.metaKey||event.shiftKey||event.target.closest('input,textarea,select,[contenteditable],.ace_editor')||$('library-dialog').open||$('capture-guide').open||$('about-dialog').open)return;
+  // Left/right navigate visuals even while a button keeps keyboard focus.
+  // Space still activates the focused control instead of toggling the sequence.
+  if(event.code==='Space'&&event.target.closest('button,a,summary'))return;
   const target={ArrowLeft:'deck-prev',ArrowRight:'deck-next',KeyF:'full',Space:'preset-hold'}[event.code];
   if(target){event.preventDefault();event.stopImmediatePropagation();$(target).click();}
  },true);
@@ -75,7 +71,7 @@
    const name=document.createElement('span');name.className='preset-card-name';if(entry.value.startsWith('local:'))name.setAttribute('data-i18n-skip','');name.textContent=title(entry.name);
    const tag=document.createElement('span');tag.className='preset-card-tag';tag.textContent=categories[family];pick.append(art,name,tag);
    pick.onclick=()=>{window.presetLibrary.load(entry.value);$('library-dialog').close();};
-   const label=document.createElement('label');label.className='preset-enable';const check=document.createElement('input');check.type='checkbox';check.checked=entry.enabled;check.setAttribute('aria-label','Incluir '+entry.name+' na sessão');check.onchange=()=>window.presetLibrary.setEnabled(entry.value,check.checked);label.append(check,document.createTextNode('Na sessão'));
+   const label=document.createElement('label');label.className='preset-enable';const check=document.createElement('input');check.type='checkbox';check.checked=entry.enabled;check.setAttribute('aria-label','Incluir '+entry.name+' na sessão');check.onchange=()=>window.presetLibrary.setEnabled(entry.value,check.checked);label.title='Incluir '+entry.name+' na sessão';label.append(check);
    const heart=document.createElement('button');heart.className='preset-favorite';heart.innerHTML=icon('heart');heart.setAttribute('aria-label','Favoritar '+entry.name);heart.setAttribute('aria-pressed',String(favorites.has(entry.value)));heart.onclick=()=>favorite(entry.value);
    card.append(pick,label,heart);fragment.append(card);cards.set(entry.value,card);count++;
   }
@@ -116,7 +112,7 @@
  }
  let remembered='file:presets/terrain-history.js';
  // The home page always starts with the main Terreno Musical visual.
- window.presetLibrary.load(sharedPreset||remembered);
+ window.presetLibrary.load(window.PutsOnboarding?.active?'file:presets/see-sound.js':sharedPreset||remembered);
  sequence();
 // Cut a clear window in the veil; the real canvas fills the viewport behind the UI.
  let maskFrame;function placeWindow(){cancelAnimationFrame(maskFrame);maskFrame=requestAnimationFrame(()=>{const rect=document.querySelector('.stage-shell').getBoundingClientRect(),style=document.documentElement.style;for(const [key,value]of Object.entries({left:rect.left,top:rect.top,width:rect.width,height:rect.height}))style.setProperty('--window-'+key,value+'px');});}
