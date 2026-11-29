@@ -196,3 +196,32 @@ html:not([data-intro]) .preset-deck #shuffle-interval{flex:none;min-width:112px;
  html:not([data-intro]) .preset-deck .icon-button{width:36px;min-width:36px;height:40px}
  html:not([data-intro]) .preset-deck #shuffle-interval{width:92px;min-width:92px;padding-inline:4px}
 }
+
+/* Shared control states and popup surfaces. */
+:is(.app-header,.preset-deck,.side-panel,#source-panel,#intro-music-list,dialog) button:not(.preview-pick,.preset-favorite),
+.preset-deck select, #intro-panel #intro-start, #unmute-stage {
+  background:var(--control-fill,var(--surface)) !important;
+  color:var(--ink);
+  border:1px solid var(--edge) !important;
+  border-radius:var(--control-radius,8px) !important;
+  box-shadow:none !important;
+}
+:is(.app-header,.preset-deck,.side-panel,#source-panel,#intro-music-list,dialog) button:not(.preview-pick,.preset-favorite):is(:hover,:focus-visible),
+.preset-deck select:is(:hover,:focus-visible) {
+  border-color:var(--accent) !important;
+}
+.app-header .mode-switch button[aria-pressed=true],
+:is(.preset-deck,.side-panel,dialog) button[aria-pressed=true]:not(.preset-favorite),
+:is(#source-toggle,#library-toggle,#full,#unmute-stage), #intro-panel #intro-start,
+:is(.side-panel,dialog,#source-panel) button.primary {
+  background:var(--accent) !important;
+  color:var(--accent-ink) !important;
+  border-color:var(--accent) !important;
+}
+#desktop-keys,#intro-music-list,#source-panel,dialog {
+  background:var(--panel);
+  color:var(--ink);
+  border:1px solid var(--edge);
+  border-radius:var(--panel-radius,12px);
+}
+#desktop-keys kbd,#unmute-stage small,#intro-panel #intro-start small {color:inherit}
