@@ -8,7 +8,7 @@ const $=id=>document.getElementById(id);
 const sequence=['see-sound','vfd-pixel-matrix','spectral-weave','visual','terrain-history','kaleido-petals','polar-rose','avs-roto-feedback','psychedelic-liquid'];
 let position=0,stage=0,musicGlow,vizTimer,visited=0;
 const musicList=document.createElement('div');musicList.id='intro-music-list';musicList.hidden=true;document.body.append(musicList);
-for(const [key,track] of Object.entries(window.PutsTracks)){if(track.file?.startsWith('https:'))continue;const button=document.createElement('button');button.textContent=track.name;button.onclick=async()=>{await avsPlayer.selectExample(key,0);if(avsPlayer.isPlaying){musicList.hidden=true;clearTimeout(musicGlow);stage=2;render();clearTimeout(vizTimer);vizTimer=setTimeout(revealLibrary,10000);}};musicList.append(button);}
+for(const [key,track] of Object.entries(window.PutsTracks)){if(track.file?.startsWith('https:'))continue;const button=document.createElement('button');button.textContent=track.name;button.onclick=async()=>{await avsPlayer.selectExample(key,0);if(avsPlayer.isPlaying){musicList.hidden=true;clearTimeout(musicGlow);scheduleVisuals();}};musicList.append(button);}
 $('track-picker').addEventListener('click',event=>{if(!api.active)return;event.stopImmediatePropagation();clearTimeout(musicGlow);$('track-picker').classList.remove('intro-highlight');musicList.hidden=!musicList.hidden;},true);
 document.addEventListener('pointerdown',event=>{if(!event.target.closest('#intro-music-list,#track-picker'))musicList.hidden=true;});
 const panel=document.createElement('section');panel.id='intro-panel';panel.innerHTML='<button id="intro-start"><strong>Como isso soa?</strong><small>Toque para ouvir</small></button>';
@@ -33,9 +33,10 @@ window.dispatchEvent(new Event('resize'));
 function finish(){clearTimeout(musicGlow);clearTimeout(vizTimer);musicList.hidden=true;api.active=false;const u=new URL(location.href);u.searchParams.delete('intro');history.replaceState(null,'',u);delete root.dataset.intro;panel.hidden=skip.hidden=true;for(const el of hidden){el.classList.remove('intro-pending');el.inert=false;}document.cookie=cookie+'=done; Max-Age=31536000; Path=/; SameSite=Lax';document.dispatchEvent(new Event('puts-intro-finished'));}
 skip.onclick=finish;
 $('intro-start').onclick=async()=>{const button=$('intro-start');button.disabled=true;try{await avsPlayer.selectExample('see-sound',0);if(avsPlayer.isPlaying){stage=1;render();musicGlow=setTimeout(()=>{if(stage===1)$('track-picker').classList.add('intro-highlight');},3000);}}finally{button.disabled=false;}};
-$('example-track').addEventListener('change',()=>{if(api.active&&stage===1){$('source-close').click();stage=2;render();clearTimeout(vizTimer);vizTimer=setTimeout(revealLibrary,10000);}});
+$('example-track').addEventListener('change',()=>{if(api.active&&stage===1){$('source-close').click();scheduleVisuals();}});
+function scheduleVisuals(){clearTimeout(vizTimer);vizTimer=setTimeout(()=>{if(api.active&&stage===1){stage=2;render();}},3000);}
 function revealLibrary(){if(!api.active||stage<2)return;stage=3;render();$('library-toggle').classList.add('intro-sprout');}
-api.stepVisual=direction=>{if(!api.active||stage<2)return false;position=Math.max(0,Math.min(8,position+direction));const key=sequence[position];presetLibrary.load(key==='visual'?'file:visual.js':'file:presets/'+key+'.js');visited++;if(visited>=3)revealLibrary();return true;};
+api.stepVisual=direction=>{if(!api.active||stage<2)return false;position=Math.max(0,Math.min(8,position+direction));const key=sequence[position];presetLibrary.load(key==='visual'?'file:visual.js':'file:presets/'+key+'.js');visited++;if(visited>=2)revealLibrary();return true;};
 $('library-toggle').addEventListener('click',()=>{if(api.active&&stage===3)finish();});
 if(api.active){presetLibrary.hold();document.querySelector('[data-mode-switch="discover"]').click();render();setTimeout(()=>panel.classList.add('intro-invited'),1500);}else panel.hidden=skip.hidden=true;
 PutsI18n.apply(panel);PutsI18n.apply(skip);PutsI18n.apply(replay);

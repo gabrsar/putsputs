@@ -441,3 +441,11 @@ body[data-mode=studio] .preset-deck{max-width:44vw;flex-wrap:wrap}
 
 body[data-mode=studio] #code-panel{top:calc(var(--header-bottom,90px) + 8px)}
 @media(max-width:800px){body[data-mode=studio] #code-panel{top:max(40dvh,calc(var(--header-bottom,90px) + 8px))}}
+
+#library-dialog .preset-art{position:relative;isolation:isolate;overflow:hidden}
+#library-dialog .preset-art>img,#library-dialog .preset-art>canvas{position:absolute!important;inset:0;display:block!important;width:100%!important;height:100%!important;max-width:none!important;object-fit:cover}
+#library-dialog .preset-art>img{z-index:0}
+#library-dialog .preset-art>canvas{z-index:1}
+#library-dialog .preset-card{transition:border-color .2s,box-shadow .2s,background-color .2s}
+#library-dialog .preview-pick:hover{transform:none}
+@media(hover:hover){#library-dialog .preset-card:hover{border-color:var(--accent);box-shadow:0 0 0 1px color-mix(in srgb,var(--accent) 45%,transparent),0 0 22px color-mix(in srgb,var(--accent) 30%,transparent);background:color-mix(in srgb,var(--accent) 9%,var(--well))}#library-dialog .preset-card:hover .preset-card-name{color:var(--accent)}}

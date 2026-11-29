@@ -133,6 +133,7 @@
  window.AvsPreviews={
   register(el,entry){
    const target={el,entry,revision:0,failed:false};
+   if(entry.value.startsWith('file:')){const url='./assets/previews/'+entry.value.slice(5).replaceAll('/','_').replace(/\.js$/,'')+'.webp';cache.set(entry.value,url);}
    targets.set(el,target);observer.observe(el);
    if(cache.has(entry.value))queueMicrotask(()=>{const url=cache.get(entry.value);if(url)attachImage(target,url);});
    el.addEventListener('pointerenter',event=>{
@@ -148,6 +149,12 @@
   refresh(){
    for(const [el,target] of targets)if(!el.isConnected){observer.unobserve(el);targets.delete(el);visible.delete(target);}
    pump();
+  },
+  async exportSnapshots(){
+   hover=null;while(running)await waitForFrame();
+   running=true;
+   try{const p=await renderer();for(const target of targets.values()){if(!target.entry.value.startsWith('file:'))continue;visible.add(target);cache.delete(target.entry.value);await render(p,target,false);}return Object.fromEntries(cache);}
+   finally{running=false;}
   },
   get rendered(){return cache.size;}
  };

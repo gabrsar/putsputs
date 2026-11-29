@@ -40,9 +40,12 @@ if ($LASTEXITCODE -ne 0 -or $branch -ne 'main') {
   throw 'Run deploy from the main branch.'
 }
 
-# Direct publication: no Node.js, package manager or test runner is required.
-# -SkipChecks remains accepted for compatibility with older shortcuts.
-Write-Host 'Publishing static files directly.' -ForegroundColor Cyan
+# Pre-render before staging anything; failures stop publication.
+# -SkipChecks does not skip required production assets.
+Write-Host 'Generating preset thumbnails.' -ForegroundColor Cyan
+& (Join-Path $ProjectPath 'dev.ps1')
+& node (Join-Path $ProjectPath 'scripts/render-previews.cjs')
+if ($LASTEXITCODE -ne 0) { throw 'Preview generation failed. Publication stopped.' }
 
 # Update cache keys so mobile browsers load the new scripts and styles.
 foreach ($page in @('index.html', 'capture.html')) {

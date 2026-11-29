@@ -186,3 +186,15 @@ Every visual receives `a.rhythm`: `bpm` (estimated 60–180), `confidence` (0–
 The shared visual clock integrates `a.rhythm.speed` smoothly alongside the user's speed slider, so Canvas and WebGL presets already use the analysis. `a.analysisTime` / `a.analysisDt` retain unscaled audio-analysis timing. Low-confidence passages use average intensity for motion instead of inventing a beat. Existing geometries, palettes and immutable visual histories are preserved.
 
 Shaders using `avsShaderUniforms` can declare `uniform vec4 iRhythm;` (BPM, confidence, tempo trend, average intensity). The existing editable preset architecture and minimal FFT Playground remain unchanged. Test with `node --test --test-isolation=none tests/rhythm-analysis.test.cjs`; browser regression pages run on the existing server at port 7777.
+
+
+## Preset thumbnail generation
+
+`deploy.ps1` reuses/starts the canonical localhost:7777 server, then runs
+`node scripts/render-previews.cjs` before staging or publishing. Node with built-in
+WebSocket support and Chrome or Edge must be installed; no npm dependencies.
+`PUTSPUTS_BROWSER` can point to another installed Chromium executable.
+The generator renders every bundled preset to `assets/previews/*.webp` and
+stops deployment if any image is missing. Run it manually with the same Node
+command while the canonical server is running. The library loads these static
+images; only mouse hover starts the shared live renderer.
