@@ -62,14 +62,19 @@
    const r=panel.getBoundingClientRect();
    const near=r.width&&r.height&&!panel.hidden&&x>=r.left-200&&x<=r.right+200&&y>=r.top-200&&y<=r.bottom+200;
    panel.classList.toggle('cursor-lit',Boolean(near));
-   if(near){panel.style.setProperty('--cursor-x',(x-r.left)+'px');panel.style.setProperty('--cursor-y',(y-r.top)+'px');}
+   if(near){
+    const relativeX=Math.max(0,Math.min(1,(x-r.left)/r.width));
+    const relativeY=Math.max(0,Math.min(1,(y-r.top)/r.height));
+    panel.style.setProperty('--cursor-x',(34+relativeX*32)+'%');
+    panel.style.setProperty('--cursor-y',(38+relativeY*24)+'%');
+   }
   }
   const next=new Set();
   for(const element of document.querySelectorAll('button:not(:disabled),.language-control,select:not(:disabled),input:not([type=hidden]):not(:disabled)')){
    const r=element.getBoundingClientRect();if(!r.width||!r.height||!element.checkVisibility())continue;
    const distance=Math.hypot(Math.max(r.left-x,0,x-r.right),Math.max(r.top-y,0,y-r.bottom));
    if(distance>=220)continue;
-   const strength=(1-distance/220)**1.6;
+   const strength=.28*(1-distance/220)**1.6;
    element.style.setProperty('--proximity',strength.toFixed(3));element.style.setProperty('--edge-light-x',((x-(r.left+r.width/2))/Math.max(r.width,1)*2).toFixed(2)+'px');element.style.setProperty('--edge-light-y',((y-(r.top+r.height/2))/Math.max(r.height,1)*2).toFixed(2)+'px');element.classList.add('cursor-near');next.add(element);
   }
   for(const element of lit)if(!next.has(element)){element.style.removeProperty('--proximity');element.classList.remove('cursor-near');}

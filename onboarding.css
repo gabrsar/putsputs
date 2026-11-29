@@ -89,7 +89,7 @@ html[data-intro=music] #track-picker.intro-highlight,
 @media(max-width:700px){.app-header .header-about{gap:4px}.app-header #intro-replay{flex-basis:30px;width:30px;min-width:30px;height:30px;padding:5px}}
 
 .app-header,.preset-deck{background:color-mix(in srgb,var(--panel) 22.5%,transparent)!important;backdrop-filter:blur(14px)}
-.app-header button,.preset-deck button{background:color-mix(in srgb,var(--surface) 22.5%,transparent)!important}
+.app-header button,.preset-deck button{background:color-mix(in srgb,var(--surface) 72%,transparent)!important}
 #desktop-keys{display:flex;align-items:center;gap:26px;flex-wrap:wrap;justify-content:center}
 #desktop-keys span{display:inline-flex;gap:8px;align-items:center;white-space:nowrap}
 #desktop-keys kbd{font-size:12px;opacity:1;color:#fff}
@@ -117,7 +117,7 @@ html:not([data-intro]) #unmute-stage{position:fixed;bottom:var(--sound-prompt-bo
 }
 :is(.app-header,.preset-deck,.side-panel,#source-panel,dialog)::before{
  opacity:.7;
- background:radial-gradient(ellipse at var(--cursor-x,15%) var(--cursor-y,0%),color-mix(in srgb,var(--film-cyan) 24%,transparent),transparent 58%),linear-gradient(125deg,transparent 20%,color-mix(in srgb,var(--film-violet) 18%,transparent) 65%,transparent);
+ background:radial-gradient(ellipse at var(--cursor-x,15%) var(--cursor-y,0%),color-mix(in srgb,var(--film-cyan) 9%,transparent),transparent 58%),linear-gradient(125deg,transparent 20%,color-mix(in srgb,var(--film-violet) 11%,transparent) 65%,transparent);
  mix-blend-mode:soft-light;
 }
 :is(.app-header,.preset-deck,.side-panel,#source-panel,dialog)::after{
@@ -129,11 +129,11 @@ html:not([data-intro]) #unmute-stage{position:fixed;bottom:var(--sound-prompt-bo
 }
 :is(.app-header,.preset-deck,.side-panel,#source-panel,dialog):hover::after{opacity:1}
 .app-header button,.preset-deck button{
- background:linear-gradient(125deg,#68e4ff0c,transparent 40%,#ae80ff14),color-mix(in srgb,var(--surface) 22.5%,transparent)!important;
+ background:linear-gradient(125deg,#68e4ff0c,transparent 40%,#ae80ff14),color-mix(in srgb,var(--surface) 72%,transparent)!important;
 }
 .app-header button:is(:hover,:focus-visible),.preset-deck button:is(:hover,:focus-visible){
- background:linear-gradient(125deg,#68e4ff22,transparent 45%,#ae80ff28),color-mix(in srgb,var(--surface) 22.5%,transparent)!important;
- box-shadow:inset 0 1px #a9f4ff65,inset 0 -1px #c8a3ff55,0 0 12px #8f9cff20!important;
+ background:linear-gradient(125deg,#68e4ff22,transparent 45%,#ae80ff28),color-mix(in srgb,var(--surface) 72%,transparent)!important;
+ box-shadow:inset 0 1px #a9f4ff38,inset 0 -1px #c8a3ff30!important;
 }
 html[data-intro] :is(.app-header,.preset-deck)::before,
 html[data-intro] :is(.app-header,.preset-deck)::after{content:none}
@@ -197,31 +197,21 @@ html:not([data-intro]) .preset-deck #shuffle-interval{flex:none;min-width:112px;
  html:not([data-intro]) .preset-deck #shuffle-interval{width:92px;min-width:92px;padding-inline:4px}
 }
 
-/* Shared control states and popup surfaces. */
-:is(.app-header,.preset-deck,.side-panel,#source-panel,#intro-music-list,dialog) button:not(.preview-pick,.preset-favorite),
-.preset-deck select, #intro-panel #intro-start, #unmute-stage {
-  background:var(--control-fill,var(--surface)) !important;
-  color:var(--ink);
-  border:1px solid var(--edge) !important;
-  border-radius:var(--control-radius,8px) !important;
-  box-shadow:none !important;
+/* Fine glass grain behind the controls and their labels. */
+html:not([data-intro]) :is(.app-header,.preset-deck),
+:is(.side-panel,#source-panel,#intro-music-list,#desktop-keys,dialog){
+  background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22128%22%20height%3D%22128%22%3E%3Cfilter%20id%3D%22grain%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%22.84%22%20numOctaves%3D%222%22%20stitchTiles%3D%22stitch%22/%3E%3C/filter%3E%3Crect%20width%3D%22100%25%22%20height%3D%22100%25%22%20filter%3D%22url%28%23grain%29%22%20opacity%3D%22.075%22/%3E%3C/svg%3E") !important;
+  background-repeat:repeat;
 }
-:is(.app-header,.preset-deck,.side-panel,#source-panel,#intro-music-list,dialog) button:not(.preview-pick,.preset-favorite):is(:hover,:focus-visible),
-.preset-deck select:is(:hover,:focus-visible) {
-  border-color:var(--accent) !important;
+
+@property --cursor-x {syntax:"<percentage>";inherits:true;initial-value:50%}
+@property --cursor-y {syntax:"<percentage>";inherits:true;initial-value:50%}
+:is(.app-header,.preset-deck,.side-panel,#source-panel,dialog) {
+  transition:--cursor-x .48s ease-out,--cursor-y .48s ease-out,opacity 1.5s,filter 1.5s;
 }
-.app-header .mode-switch button[aria-pressed=true],
-:is(.preset-deck,.side-panel,dialog) button[aria-pressed=true]:not(.preset-favorite),
-:is(#source-toggle,#library-toggle,#full,#unmute-stage), #intro-panel #intro-start,
-:is(.side-panel,dialog,#source-panel) button.primary {
-  background:var(--accent) !important;
-  color:var(--accent-ink) !important;
-  border-color:var(--accent) !important;
+@media(prefers-reduced-motion:reduce){
+  :is(.app-header,.preset-deck,.side-panel,#source-panel,dialog)::before {
+    --cursor-x:50%;
+    --cursor-y:50%;
+  }
 }
-#desktop-keys,#intro-music-list,#source-panel,dialog {
-  background:var(--panel);
-  color:var(--ink);
-  border:1px solid var(--edge);
-  border-radius:var(--panel-radius,12px);
-}
-#desktop-keys kbd,#unmute-stage small,#intro-panel #intro-start small {color:inherit}
