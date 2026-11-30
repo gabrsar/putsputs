@@ -2,62 +2,82 @@
 // @putsputs-blendable
 // Based on the shader supplied by the user: Jan Mróz (jaszunio15).
 // Original and adaptation: CC BY 3.0, https://creativecommons.org/licenses/by/3.0/
-// Changes: periodic-column optimization, twelve audio regions, stable camera, spatial echoes.
+// Changes: periodic columns, twelve audio regions, and tempo-driven bends and light trails.
 const fragment = `#version 300 es
 precision highp float;
-uniform vec3 iResolution,iBands,iAttack;
-uniform float iTime,iMotion,iTravel;
-uniform vec4 iPhrase,iJourney,iEvents[8],iSpectrum[3];
+precision highp int;
+uniform vec3 iResolution;
+uniform float iTravel;
+uniform vec2 iResponse; // Audio presence and tempo drive.
+uniform vec4 iPhrase,iSpectrum[3];
 out vec4 outputColor;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float band(int n){return iSpectrum[n/4][n%4];}
-vec2 path(float z){return -vec2(sin(z*.035)*2.8,cos(z*.029)*2.2);}
+// Assign each beam a fixed band, independent of the camera and its neighbors.
+int beamBand(ivec3 beam){
+ uvec3 key=uvec3(beam);
+ uint seed=(key.x*73856093u)^(key.y*19349663u)^(key.z*83492791u);
+ seed=(seed^(seed>>16u))*0x7feb352du;
+ return int((seed^(seed>>15u))%12u);
+}
+vec2 path(float z){
+ float bend=.22+.42*iResponse.x+2.45*iResponse.y;
+ return -vec2(sin(z*.052)*2.8,cos(z*.043)*2.2)*bend;
+}
 float boxSDF(vec3 p,vec3 b){vec3 q=abs(p)-b;return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.);}
 // Adapted from the supplied Jan Mróz repeated-box corridor. Column-stable
 // lengths let the axial repetition be evaluated analytically: nine neighbors
 // instead of twenty-seven SDF calls per march step.
-vec4 objectSDF(vec3 world){
+vec4 objectSDF(vec3 world,float wakeFraction){
  vec3 p=world-vec3(path(world.z),0.);float spacing=.64;
- vec2 cell=floor(p.xy/spacing);float closest=1e4;vec3 tint=vec3(0.);
+ vec2 cell=floor(p.xy/spacing);
+ ivec3 closestBeam=ivec3(0);
+ float closest=1e4,columnSeed=0.,wakeFade=1.;
  for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++){
   vec2 id=cell+vec2(float(x),float(y));
   float h=hash(id),h2=hash(id+57.7);
   vec2 center=(id+.5+(vec2(h,h2)-.5)*.65)*spacing;
   float lengthZ=4.+h2*5.;
-  vec3 q=vec3(p.xy-center,mod(p.z+h*lengthZ+lengthZ*.5,lengthZ)-lengthZ*.5);
-  float d=boxSDF(q,vec3(.027+h*.026,.027+h*.026,lengthZ*(.31+.16*h)));
+  float halfBar=lengthZ*(.31+.16*h);
+  float wake=(lengthZ-2.*halfBar)*wakeFraction;
+  // Shift the repeat center so the bars extend only away from the camera.
+  float repeat=(p.z+h*lengthZ+wake*.5)/lengthZ+.5;
+  float qz=(fract(repeat)-.5)*lengthZ;
+  vec3 q=vec3(p.xy-center,qz);
+  float d=boxSDF(q,vec3(.027+h*.026,.027+h*.026,halfBar+wake*.5));
   if(d<closest){
    closest=d;
-   int region=int(mod(floor((atan(center.y,center.x)+3.141593)*1.90986),12.));
-   float note=band(region);
-   tint=mix(vec3(.035,.32,1.),vec3(1.,.09,.34),step(.52,h));
-   tint=mix(tint,vec3(.10,.85,.75),.15*iPhrase.y);
-   tint*=.17+note*.75;
+   closestBeam=ivec3(ivec2(id),int(floor(repeat)));
+   columnSeed=h;
+   float behindBar=max(0.,-qz-halfBar+wake*.5);
+   wakeFade=1.-smoothstep(0.,max(.001,wake),behindBar);
   }
  }
+ float note=band(beamBand(closestBeam));
+ vec3 tint=mix(vec3(.035,.32,1.),vec3(1.,.09,.34),step(.52,columnSeed));
+ tint=mix(tint,vec3(.10,.85,.75),.15*iPhrase.y);
+ tint*=.018+iResponse.x*(.035+pow(note,.85)*.66);
  float r=length(p.xy);
- return vec4(tint,max(closest,max(r-5.6,1.65-r)));
+ return vec4(tint*wakeFade,max(closest,max(r-5.6,1.65-r)));
 }
+
 void mainImage(out vec4 color,in vec2 pixel){
  vec2 uv=(2.*pixel-iResolution.xy)/iResolution.y;
  float z=-iTravel*.9;
  vec3 ro=vec3(path(z),z),ahead=vec3(path(z-2.),z-2.);
  vec3 forward=normalize(ahead-ro),right=normalize(cross(forward,vec3(0.,1.,0.))),up=cross(right,forward);
  vec3 rd=normalize(forward*1.65+right*uv.x+up*uv.y);
- float distance=0.,transmission=1.;vec3 light=vec3(.002,.004,.012);
+ float distance=0.,transmission=1.;
+ vec3 light=vec3(.001,.002,.005);
+ float wakeFraction=iResponse.x*mix(.12,.93,iResponse.y);
  for(int i=0;i<64;i++){
   vec3 world=ro+rd*distance;
-  vec4 sampleField=objectSDF(world);
-  vec4 event=iEvents[i%8];
-  vec2 column=world.xy-path(world.z);
-  float lane=pow(.5+.5*cos(atan(column.y,column.x)-event.w*3.14),16.);
-  float packet=event.y*exp(-event.x*.8)*exp(-pow((distance-4.-event.x*10.)/1.4,2.))*lane;
-  sampleField.rgb*=1.+packet*2.2;
+  vec4 sampleField=objectSDF(world,wakeFraction);
   float d=abs(sampleField.a),stepSize=clamp(d*.68,.035,1.5);
   float density=exp(-d*17.);
   float core=exp(-d*82.);
   float fog=exp(-distance*.027);
-  light+=transmission*sampleField.rgb*(density*.055+core*.16)*fog;
+  light+=transmission*sampleField.rgb*(density*(.055+.07*iResponse.y)+core*.16)*fog;
   transmission*=1.-density*.038;
   distance+=stepSize;
   if(distance>86.||transmission<.08)break;
@@ -66,8 +86,7 @@ void mainImage(out vec4 color,in vec2 pixel){
  float r=length(uv),a=atan(uv.y,uv.x);
  float line=pow(.5+.5*cos(a*104.+sin(a*13.)*.6),25.);
  float far=exp(-r*7.)*(1.-smoothstep(.001,.018,r))*.12;
- light+=vec3(.08,.20,.55)*(line*.025+far)*transmission;
- // Musical packets are attached to the bars in world space above.
+ light+=vec3(.08,.20,.55)*(line*.025+far)*transmission*(.16+.84*iResponse.x);
  light*=1.-.18*smoothstep(.8,2.2,r);
  color=vec4(1.-exp(-light*1.6),1.);
 }
@@ -105,17 +124,16 @@ void main(){
     throw error;
   }
   const resolution = gl.getUniformLocation(program, 'iResolution');
-  const time = gl.getUniformLocation(program, 'iTime');
-  const bands = gl.getUniformLocation(program, 'iBands');
-  const travel=gl.getUniformLocation(program,'iTravel');
-  s.surface = {canvas, gl, program, resolution, time, bands, travel};
+  const travel = gl.getUniformLocation(program, 'iTravel');
+  const response = gl.getUniformLocation(program, 'iResponse');
+  s.surface = {canvas, gl, program, resolution, travel, response, bands: null};
   s.dispose = () => {
     canvas.remove();
     gl.deleteProgram(program);
     gl.getExtension('WEBGL_lose_context')?.loseContext();
   };
 }
-const {canvas, gl, program, resolution, time, bands} = s.surface;
+const {canvas, gl, program, resolution, travel, response} = s.surface;
 const scale = Math.min(a.drawFinishedShader ? .70 : .65, a.renderScale ?? .65);
 const width = Math.max(1, Math.round(p.width * scale));
 const height = Math.max(1, Math.round(p.height * scale));
@@ -124,10 +142,26 @@ if (canvas.height !== height) canvas.height = height;
 gl.viewport(0, 0, width, height);
 gl.useProgram(program);
 gl.uniform3f(resolution, width, height, 1);
-gl.uniform1f(time, a.time || 0);
-window.avsShaderUniforms(a,s,s.surface);
-s.travelClock=(s.travelClock||0)+Math.max(.001,Math.min(.1,a.dt||1/60));
-gl.uniform1f(s.surface.travel,s.travelClock);
+const audio = window.avsShaderUniforms(a, s, s.surface);
+const clamp = value => Math.max(0, Math.min(1, value || 0));
+const visualDt = Math.max(0, Math.min(.15, a.dt ?? 1/60));
+const analysisDt = Math.max(0, Math.min(.1, a.analysisDt ?? visualDt));
+const rhythm = a.rhythm;
+const attack = Math.max(...audio.attack);
+const signal = Math.max(...audio.body, attack * .65);
+const presence = clamp((signal - .027) / .37);
+const confidence = clamp(((rhythm?.confidence ?? 0) - .26) / .42);
+const tempo = confidence * clamp(((rhythm?.bpm ?? 0) - 75) / 85);
+const acceleration = confidence * clamp(rhythm?.tempoTrend);
+const activity = clamp(rhythm?.activity ?? attack * .55);
+const drive = presence * clamp(.08 + .22 * activity + .68 * tempo + .32 * acceleration);
+const ease = (previous, target, seconds) => target + (previous - target) * Math.exp(-analysisDt / seconds);
+s.presence = ease(s.presence ?? 0, presence, presence > (s.presence ?? 0) ? .10 : .32);
+s.drive = ease(s.drive ?? 0, drive, .55);
+const speed = .60 + s.presence * (2.75 + 1.05 * attack) + 4.75 * s.drive;
+s.travelClock = (s.travelClock ?? 0) + visualDt * speed;
+gl.uniform1f(travel, s.travelClock);
+gl.uniform2f(response, s.presence, s.drive);
 if (a.drawFinishedShader) a.drawFinishedShader(s.surface, width, height);
 else gl.drawArrays(gl.TRIANGLES, 0, 3);
 if (a.directWebGL && a.presentWebGL) a.presentWebGL(canvas);
