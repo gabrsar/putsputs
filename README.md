@@ -2,21 +2,35 @@
 
 Browser-local audio visualizer and coding playground. Static files, no build step.
 
-## Run
+## Workflow on macOS and Windows
 
-The canonical repository is `C:/Users/Biel Gato/Documents/projects/putsputs` (`origin`: `https://github.com/gabrsar/putsputs.git`, `CNAME`: `putsputs.com`). Use the existing repository; do not create copies.
+Run these commands from the root of the Git checkout.
 
-Run `dev.ps1` from its absolute path or from the project root:
+| Command | What it does |
+| --- | --- |
+| `make dev` | Starts or reuses the server at [localhost:7777](http://localhost:7777/). |
+| `make test` | Runs the Node regression tests. |
+| `make build` | Regenerates preset thumbnails and updates the JS/CSS cache keys in the static site. |
+| `make commit MSG="Describe your change"` | Stages all changes, including new files, and creates a local commit. |
+| `make deploy` | On a clean `main`, runs the tests and pushes to `origin/main`. GitHub Pages publishes from the push. |
 
-```powershell
-.\dev.ps1          # reuse a healthy server or start it
-.\dev.ps1 -Restart
-.\dev.ps1 -Stop
-.\dev.ps1 -Status
-.\dev.ps1 -Open    # start/reuse and open browser
-```
+Use GNU Make, Git, Node.js 22+, Python 3, and Chrome or Edge. No npm
+installation is needed. On macOS, Apple Command Line Tools provide `make`
+and Python must be available as `python3`. On Windows, use PowerShell and
+install GNU Make (for example, `choco install make` from an administrator
+terminal with Chocolatey). Open a new terminal and check that `make`,
+`git`, `node`, and `python` are on PATH.
 
-The permanent local URL is **http://localhost:7777/**. No fallback port. The manager serializes invocations, checks HTTP identity and only stops its own server. Port conflicts with other projects are reported, never killed. Logs are in ignored `.dev/`. Requires Windows PowerShell/PowerShell and Python 3; no Node dependency for startup. `test-local.ps1` forwards to this manager. GitHub Pages serves the published folder at `/avs/`.
+Start with `make dev` while editing. When the change is ready, run
+`make build`, `make test`, check `git status --short`, run `make commit`
+with a message, then run `make deploy`. If Git rejects a push because the
+remote advanced, run `git pull --no-rebase origin main`, resolve any
+conflicts, and rerun build and tests before trying deploy again.
+
+For server status or shutdown, run `bash dev.sh --status` or
+`bash dev.sh --stop` on macOS, and `.\dev.ps1 -Status` or
+`.\dev.ps1 -Stop` on Windows. The managers use port 7777 and keep runtime
+files under the ignored `.dev/` directory.
 
 The **FFT Playground** preset (`?preset=fft-playground`) provides a minimal white FFT line on black with time, resolution and audio uniforms; no decorative animation or finishing pass.
 
@@ -126,17 +140,7 @@ twelve audio regions and spatial musical echoes. Attribution also appears in
 the editable preset and its library description. `shader-warp-stars.js` is an
 original cinematic warp starfield, with no Star Trek artwork or source assets.
 
-Run the shader signal regression checks with:
-
-```sh
-node --test --test-isolation=none tests/shader-audio.test.cjs
-```
-
-```sh
-node --test tests/avs-lab.test.mjs tests/factor-math.test.mjs tests/trig-math.test.mjs
-```
-
-Use `--test-isolation=none` when the environment blocks test subprocesses.
+Run the automated regression suite with `make test`.
 Tests cover band boundaries, fixed dB scaling, rolling trends, every bundled preset with
 regrouping and resize, bounded fractal camera motion, atomic local saves and asset wiring.
 GPU appearance, browser audio permissions and actual frame rates require browser checks.
@@ -190,11 +194,11 @@ Shaders using `avsShaderUniforms` can declare `uniform vec4 iRhythm;` (BPM, conf
 
 ## Preset thumbnail generation
 
-`deploy.ps1` reuses/starts the canonical localhost:7777 server, then runs
-`node scripts/render-previews.cjs` before staging or publishing. Node with built-in
-WebSocket support and Chrome or Edge must be installed; no npm dependencies.
-`PUTSPUTS_BROWSER` can point to another installed Chromium executable.
-The generator renders every bundled preset to `assets/previews/*.webp` and
-stops deployment if any image is missing. Run it manually with the same Node
-command while the canonical server is running. The library loads these static
-images; only mouse hover starts the shared live renderer.
+`make build` reuses the local server and renders the bundled presets to
+`assets/previews/*.webp`. Set the `PUTSPUTS_BROWSER` environment variable
+to the absolute path to a Chromium executable if Chrome or Edge is installed
+in a custom location. The library loads these static images and starts the
+shared live renderer on hover.
+
+The existing `deploy.sh` and `deploy.ps1` launchers still support the
+combined workflow of building, committing, testing, and pushing.

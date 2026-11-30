@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm');
 function boot(pinned=false){
  let now=0,serial=0;const timers=new Map(),nodes=new Map(),events={};
- function element(id){if(nodes.has(id))return nodes.get(id);const classes=new Set(),listeners={};const el={hidden:id==='source-panel',editing:false,visible:true,classList:{add:x=>classes.add(x),remove:x=>classes.delete(x),contains:x=>classes.has(x)},setAttribute(){},addEventListener:(k,f)=>listeners[k]=f,fire:k=>listeners[k]?.(),contains:n=>n===el,matches:()=>el.editing,checkVisibility:()=>el.visible};nodes.set(id,el);return el;}
+ function element(id){if(nodes.has(id))return nodes.get(id);const classes=new Set(),listeners={};const el={dataset:{},hidden:id==='source-panel',editing:false,visible:true,classList:{add:x=>classes.add(x),remove:x=>classes.delete(x),contains:x=>classes.has(x)},setAttribute(){},addEventListener:(k,f)=>listeners[k]=f,fire:k=>listeners[k]?.(),contains:n=>n===el,matches:()=>el.editing,checkVisibility:()=>el.visible};nodes.set(id,el);return el;}
  const document={body:element('body'),documentElement:element('html'),activeElement:null,dialog:null,getElementById:element,querySelector:()=>document.dialog,querySelectorAll:()=>[],addEventListener:(k,f)=>(events[k]??=[]).push(f)};
  const context={document,window:{addEventListener(){},getSelection:()=>({anchorNode:document.activeElement})},localStorage:{getItem:k=>k==='putsputs-ui-pinned'&&pinned?'yes':null,setItem(){}},matchMedia:()=>({matches:false,addEventListener(){}}),setTimeout:(f,ms)=>{timers.set(++serial,{f,time:now+ms});return serial;},clearTimeout:id=>timers.delete(id)};
  vm.runInNewContext(fs.readFileSync(require.resolve('../stage-atmosphere.js'),'utf8'),context);

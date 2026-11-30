@@ -2,7 +2,17 @@ const {spawn}=require('node:child_process');
 const fs=require('node:fs');
 const path=require('node:path');
 const root=path.resolve(__dirname,'..');
-const browser=[process.env.PUTSPUTS_BROWSER,'C:/Program Files/Google/Chrome/Application/chrome.exe','C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe'].find(p=>p&&fs.existsSync(p));
+const browser = [
+  process.env.PUTSPUTS_BROWSER,
+  '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
+  '/Applications/Microsoft Edge.app/Contents/MacOS/Microsoft Edge',
+  ...[process.env.ProgramFiles, process.env['ProgramFiles(x86)'], process.env.LOCALAPPDATA]
+    .filter(Boolean)
+    .flatMap(dir => [
+      path.join(dir, 'Google', 'Chrome', 'Application', 'chrome.exe'),
+      path.join(dir, 'Microsoft', 'Edge', 'Application', 'msedge.exe'),
+    ]),
+].find(candidate => candidate && fs.existsSync(candidate));
 if(!browser)throw Error('Chrome/Edge required, or set PUTSPUTS_BROWSER.');
 const runtime=path.join(root,'.dev');fs.mkdirSync(runtime,{recursive:true});
 const profile=fs.mkdtempSync(path.join(runtime,'render-browser-'));
