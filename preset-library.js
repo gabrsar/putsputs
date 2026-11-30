@@ -35,7 +35,7 @@
     {name:"Shader · Ruínas em trânsito",path:"presets/shader-ruin-flight.js",text:"Cidade em trânsito com janelas individuais, tráfego musical em hyperlapse e semáforos que organizam as filas."},
     {name:"Shader · Laser na fumaça",path:"presets/shader-club-fog.js",text:"Projetores com abertura e mira independentes, varreduras, shutters, oclusões e reflexos coerentes na névoa."},
     {name:'Shader · Corredor de luz',path:'presets/shader-luminous-corridor.js',text:'Barras luminosas em um corredor curvo profundo; doze regiões do espectro e ecos musicais. Base: Jan Mróz (jaszunio15), CC BY 3.0; adaptação putsputs.'},
-    {name:'Shader · Dobra estelar',path:'presets/shader-warp-stars.js',text:'Estrelas e rastros em velocidade de dobra; câmera estável, brilhos por frequência e ondas discretas no espaço.'},
+    {name:'Shader · Dobra estelar',path:'presets/shader-warp-stars.js',text:'Salto de dobra com rastros longos, três camadas de estrelas e franjas de difração.'},
     {name:'Laser · estrelas de pista',path:'presets/club-lasers.js',text:'Estrelas e feixes giratórios respondem às bandas do áudio.'},
     {name:'Sismógrafo 3D · órbita',path:'presets/seismograph-orbit.js',text:'Doze pontas de grafite virtual desenham curvas em paralelo, unidas em um volume visto em perspectiva.'},
     {name:'Caleidoscópio · seda',path:'presets/kaleido-silk.js',text:'Seda espelhada com rotação lenta e rastros luminosos.'},
