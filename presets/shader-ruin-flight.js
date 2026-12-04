@@ -265,7 +265,7 @@ vec4 vehicles(vec3 eye,vec3 ray,float limit,out vec3 emission){
   float bed=style==3?vehicleBox(localEye,invRay,vec3(0.,.051,-.050),
                                vec3(halfWidth,.009,.057),distance):FAR;
   float wheel=FAR;vec3 wheelCenter=vec3(0.);
-  for(int k=0;k<4;k++){
+  for(int k=0;k<4&&iQuality>=1;k++){
    vec3 center=vec3((k%2==0?-1.:1.)*(halfWidth-.001),radius,
                     (k<2?-1.:1.)*halfLength*.65);
    float t=wheelHit(localEye,localRay,center,radius,.009);
@@ -465,6 +465,7 @@ vec2 traceBlocks(vec3 eye,vec3 ray,float limit,out vec3 normal){
     Building b=building(block*2.+lot);
     vec2 site=origin+(lot-.5)*.85;
     for(int tier=0;tier<2;tier++){
+     if(tier>0&&iQuality==0&&travel>8.)break;
      Tier part=facadeTier(b,tier);
      vec2 center=site+part.offset;
      gridBox(eye,invRay,vec3(center.x,(part.top+part.bottom)*.5,center.y),
@@ -508,10 +509,11 @@ vec3 renderCity(vec3 eye,vec3 ray,out vec3 lights,out float depth){
  vec3 lamps;
  vec4 car=vehicles(eye,ray,travel,lamps);
  depth=min(travel,car.w);
- lights=max(lamps*exp(-car.w*.047),headlightSweep(eye,ray,depth));
+ lights=lamps*exp(-car.w*.047);
+ if(iQuality>=1)lights=max(lights,headlightSweep(eye,ray,depth));
  vec3 beams=iQuality>=1?skyCannons(eye,ray,depth):vec3(0.);
  if(car.w<travel){
-  float streetGlow=streetLightPool(eye+ray*car.w);
+  float streetGlow=(iQuality==0?.12:streetLightPool(eye+ray*car.w));
   return mix(vec3(.086,.083,.112),car.rgb*(1.+streetGlow*.85),exp(-car.w*.047));
  }
  if(!found&&ground>=FAR)return sky+beams;
@@ -547,7 +549,15 @@ vec3 renderCity(vec3 eye,vec3 ray,out vec3 lights,out float depth){
   wall*=.47+.53*moonlight;
   stone=wall*(.89+.11*noise(p.xz*89.+p.y*41.));
   if(abs(n.y)<.15){
-   stone=windows(stone,p,n,seed,lotCenter,section,b.style,tier,iTraffic.z,travel);
+   if(iQuality==0&&travel>3.6){
+    float horizontal=abs(n.x)>.5?p.z-lotCenter.y:p.x-lotCenter.x;
+    vec2 uv=vec2(horizontal*8.,(p.y-section.bottom)*17.);
+    vec2 pane=abs(fract(uv)-.5);
+    float mask=1.-smoothstep(.22,.37,max(pane.x,pane.y));
+    float occupancy=hash(floor(uv)+seed*13.);
+    float note=iSpectrum[1].x;
+    stone+=WARM*mask*smoothstep(.30,.78,occupancy)*(.18+.16*note);
+   }else stone=windows(stone,p,n,seed,lotCenter,section,b.style,tier,iTraffic.z,travel);
   }
  }else if(hit.y>=8.){
   bool zAxis=hit.y<8.5;
