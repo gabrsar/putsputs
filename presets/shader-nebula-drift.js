@@ -1,24 +1,85 @@
 // @putsputs-direct-webgl
 // @putsputs-blendable
 // Original cosmic landscape: emission gas, occulting dust, layered stars and spectral ionization.
+const travelSpeed = .183;
+
+function nebulaPath(z) {
+  return [
+    .56 * Math.sin(z * .63) + .19 * Math.sin(z * 1.29),
+    .36 * Math.sin(z * .85 + .4) + .12 * Math.sin(z * 1.38)
+  ];
+}
+
+function makeStar(region, birth, flight, aspect, far, id, seed) {
+  // Fresh world positions are deterministic for a preset seed.
+  let state = ((Number(seed) || 0) + Math.imul(id + 1, 0x9e3779b9)) >>> 0;
+  const random = () => {
+    state = (Math.imul(state, 1664525) + 1013904223) >>> 0;
+    return state / 4294967296;
+  };
+  const desiredDepth = far ? 2.76 + random() * .57 : 1.35 + random() * .94;
+  const sheet = Math.round((flight + desiredDepth - .72) / .27);
+  const z = .72 + sheet * .27;
+  const depth = z - flight;
+  const here = nebulaPath(flight);
+  const ahead = nebulaPath(flight + 1.42);
+  const x = (random() - .5) * 1.46 * aspect;
+  const y = x * .29 + (random() - .5) * .69;
+  const position = [
+    here[0] + (x + (ahead[0] - here[0]) * .42) * depth,
+    here[1] + (y + (ahead[1] - here[1]) * .42) * depth,
+    z
+  ];
+  return {region, id, position, birth, passSide: x < 0 ? 1 : -1, boostAt: -Infinity};
+}
+
+function addStarHeat(parcels, star, deposit, hardness, variance) {
+  const [x, y, z] = star.position;
+  const parcel = parcels.find(p => p.starId === star.id && Math.hypot(p.x - x, p.y - y) < .24);
+  if (parcel) {
+    parcel.hardness = (parcel.hardness * parcel.energy + hardness * deposit) /
+      (parcel.energy + deposit);
+    parcel.energy = Math.min(3.25, parcel.energy + deposit);
+    return;
+  }
+  if (parcels.length >= 16) {
+    let coolest = 0;
+    for (let i = 1; i < parcels.length; i++) {
+      if (parcels[i].energy < parcels[coolest].energy) coolest = i;
+    }
+    parcels.splice(coolest, 1);
+  }
+  parcels.push({starId: star.id, x, y, z, energy: deposit, radiance: 0, hardness, variance});
+}
+
 const fragment = `#version 300 es
 precision highp float;
 uniform vec3 iResolution,iBands,iAttack;
 uniform float iTime,iMotion;
 uniform vec4 iPhrase,iJourney,iEvents[8],iSpectrum[3];
+uniform vec4 iLocalStars[24],iSteering;
+uniform float iStarBoost[24];
+uniform vec4 iHeat[16];
+uniform vec2 iHeatShape[16];
+uniform int iHeatCount;
 out vec4 outputColor;
+const float flightSpeed=${travelSpeed};
+const float sheetSpacing=.27;
+const float firstSheet=.72;
+const float firstStar=.76;
+const float starSpacing=3.12;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 id=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(id),hash(id+vec2(1.,0.)),f.x),mix(hash(id+vec2(0.,1.)),hash(id+1.),f.x),f.y);}
 float gas(vec2 p){return noise(p)*.58+noise(p*2.13+7.7)*.29+noise(p*4.67+19.3)*.13;}
 float band(int n){return iSpectrum[n/4][n%4];}
 vec3 stellarTint(float h){return mix(mix(vec3(.40,.62,1.),vec3(.91,.94,1.),smoothstep(.0,.75,h)),vec3(1.,.64,.31),smoothstep(.88,1.,h));}
-vec3 stars(vec2 p,float scale,float threshold,float seed){
+vec3 stars(vec2 p,float scale,float threshold,float seed,float pixelWidth){
  vec2 grid=p*scale,id=floor(grid),cell=fract(grid);
  float h=hash(id+seed),h2=hash(id+seed+49.);
  vec2 center=vec2(hash(id+seed+11.),hash(id+seed+21.))*.64+.18;
  float d=length(cell-center)/scale;
  float size=mix(.00048,.0016,pow(h2,8.));
- float aa=.8/iResolution.y;
+ float aa=.8*pixelWidth;
  float core=exp(-pow(d/(size+aa),2.));
  float halo=exp(-d/(size*3.7+aa))*.075;
  int region=int(floor(h2*11.999));
@@ -26,64 +87,264 @@ vec3 stars(vec2 p,float scale,float threshold,float seed){
  float shimmer=.9+.10*sin(iTime*(.19+h*.11)+h2*21.);
  return stellarTint(h2)*(core+halo)*step(threshold,h)*shimmer*music;
 }
+vec2 skyRotate(vec2 p,float angle){
+ float c=cos(angle),s=sin(angle);
+ return vec2(c*p.x-s*p.y,s*p.x+c*p.y);
+}
+vec3 galacticDisk(vec2 p,float size,float inclination,float tilt,float epoch,float signature){
+ vec2 disk=skyRotate(p,-tilt)/vec2(size,size*inclination);
+ float radius=length(disk);
+ if(radius>=1.84)return vec3(0.);
+ float envelope=1.-smoothstep(.89,1.84,radius);
+ float speed=mix(.87,.38,smoothstep(.09,1.35,radius));
+ float angle=atan(disk.y,disk.x+.000001)-epoch*speed+signature;
+ vec2 material=vec2(cos(angle),sin(angle))*radius;
+ float mottling=noise(material*7.8+vec2(signature,9.3));
+ float knots=noise(material*19.3+vec2(13.0,signature));
+ float phase=2.*angle+2.53*log(radius+.08)+(mottling-.5)*.90;
+ float arms=smoothstep(.21,.96,.5+.5*cos(phase));
+ float winding=smoothstep(.09,.36,radius)*exp(-radius*1.14);
+ float uneven=.50+.5*smoothstep(-.63,.77,sin(angle-.32)+mottling*.32);
+ float lanes=smoothstep(.58,.94,.5+.5*cos(phase-.83))*smoothstep(.19,.81,mottling);
+ float wisps=arms*winding*uneven*(.56+knots*.44)*(1.-lanes*.48);
+ float haze=.016*exp(-radius*2.6);
+ float bulge=.192*exp(-radius*7.3)+.056*exp(-radius*3.4);
+ vec3 young=vec3(.49,.64,.88)*(.249*wisps+haze);
+ vec3 old=vec3(1.,.78,.58)*bulge;
+ vec3 clusters=vec3(.68,.79,1.)*pow(knots,8.)*arms*winding*.19;
+ return envelope*(young+old+clusters);
+}
+vec3 distantSky(vec2 sky,float pixelWidth){
+ // The large structures use a quiet clock independent of musical shocks.
+ float epoch=iTime*.028;
+ float halfWidth=clamp(iResolution.x/iResolution.y,.55,1.90);
+ vec2 primary=vec2(-halfWidth*.59,.48)+vec2(.09*sin(epoch*.22),.032*sin(epoch*.31));
+ vec2 companionGroup=vec2(halfWidth*.67,-.66)+vec2(.041*sin(epoch*.24),.056*sin(epoch*.20));
+ float bearing=3.17+epoch*.15;
+ vec2 direction=vec2(cos(bearing),sin(bearing));
+ float distanceToCompanion=.22+.63*(1.-exp(-(epoch+.42)*.47));
+ vec2 satellite=companionGroup+direction*distanceToCompanion;
+ vec3 light=galacticDisk(sky-primary,.60,.65,-.32,epoch,.35)*1.22;
+ light+=galacticDisk(sky-companionGroup,.46,.51,.38,-epoch*.83,2.9)*1.03;
+ light+=galacticDisk(sky-satellite,.18,.54,.15,epoch*1.22,5.3)*.63;
+
+ // A diffuse tidal tail shears between the two smaller galaxies.
+ vec2 p=sky-companionGroup;
+ float along=dot(p,direction)/distanceToCompanion;
+ vec2 tangent=vec2(-direction.y,direction.x);
+ float across=dot(p,tangent)-.14*sin(along*3.14159);
+ if(along>0.&&along<1.&&abs(across)<.21){
+  float falloff=across/(.037+sin(along*3.14159)*.047);
+  float taper=smoothstep(.02,.29,along)*(1.-smoothstep(.69,1.,along));
+  float texture=noise(vec2(along*7.-epoch*.18,across*19.+2.4));
+  light+=vec3(.18,.29,.56)*exp(-falloff*falloff)*taper*(.025+texture*.064);
+ }
+
+ // The star fields retain their sky coordinates as the camera pans.
+ light+=stars(sky,119.,.992,27.,pixelWidth)*.62;
+ light+=stars(sky+vec2(.031,-.013),73.,.985,83.,pixelWidth)*.85;
+ return light;
+}
+vec2 flightPath(float z){
+ return vec2(.56*sin(z*.63)+.19*sin(z*1.29),
+             .36*sin(z*.85+.4)+.12*sin(z*1.38));
+}
+struct SliceImpact {
+ vec2 push;
+ vec3 wind;
+ vec2 ion;
+ vec3 stars;
+ vec3 solarMatter;
+};
+void accumulateWind(inout SliceImpact slice,vec2 push,vec3 wind){
+ slice.push+=push;
+ slice.wind+=(1.-slice.wind)*wind;
+}
+void sceneImpacts(vec2 ray,vec3 camera,float nextSheet,out SliceImpact slices[12],out vec3 foregroundStars){
+ foregroundStars=vec3(0.);
+ for(int j=0;j<12;j++)slices[j]=SliceImpact(vec2(0.),vec3(0.),vec2(0.),vec3(0.),vec3(0.));
+ vec2 axis=vec2(.8,.6),side=vec2(-.6,.8);
+
+ for(int j=0;j<24;j++){
+  vec4 star=iLocalStars[j];
+  if(star.w<0.)continue;
+  vec2 delta=ray-star.xy;
+  float d2=dot(delta,delta);
+  float depth=firstSheet+star.z*sheetSpacing-camera.z;
+  if(d2*depth*depth>1.6)continue;
+  int layer=int(star.z-nextSheet);
+  bool hosted=layer>=0&&layer<12;
+  float region=floor(star.w);
+  float alpha=fract(star.w)*2.;
+  float audioLevel=smoothstep(.027,.69,band(int(region)));
+  float boost=iStarBoost[j];
+  float level=min(1.,audioLevel+boost*.83);
+  vec3 tint=mix(vec3(1.,.76,.53),vec3(.56,.78,1.),region/11.);
+  if(d2<.008){
+   float apparent=mix(1.61,.88,smoothstep(.22,2.4,depth));
+   float core=(.0058+.0015*fract(region*.618))*apparent*(1.+.44*level+.5*boost);
+   float d=sqrt(d2);
+   float light=1.-smoothstep(core*.24,core+1./iResolution.y,d);
+   light+=(.21+.20*level)*exp(-d/(core*2.45));
+   vec3 starlight=tint*light*alpha*(.56+.82*audioLevel+1.74*boost);
+   float front=hosted?1.-smoothstep(.74,1.04,depth):1.;
+   foregroundStars+=starlight*front;
+   if(hosted)slices[layer].stars+=starlight*(1.-front);
+  }
+
+  // The star injects emitting wind along the same path that displaces the gas.
+  if(hosted&&level>.002){
+   vec2 fromStar=delta*depth;
+   float along=dot(fromStar,axis);
+   float reach=mix(.20,.79,level)*mix(1.,.68,region/11.)*(1.+boost*.18);
+   float width=mix(.09,.27,level)*mix(1.,.68,region/11.);
+   float crosswind=dot(fromStar,side)-.26*along*along;
+   vec2 plume=vec2((along-reach*.39)/reach,crosswind/width);
+   float envelope=1.-smoothstep(.065,1.,dot(plume,plume));
+   float gust=level*envelope*alpha*.47;
+   if(gust>.001){
+    float filament=noise(vec2(along*11.-iTime*(.70+.47*region/11.),crosswind*24.+float(j)));
+    float strand=exp(-plume.y*plume.y*2.8)*mix(.34,1.,filament);
+    vec3 plasmaTint=mix(tint,vec3(.42,.76,.95),.32);
+    slices[layer].solarMatter+=plasmaTint*gust*(.15+.43*strand);
+    accumulateWind(slices[layer],axis*gust*.35,vec3(gust,gust*.28,0.));
+   }
+  }
+ }
+
+ // Advected heat parcels belong to a single cloud sheet, beyond the visible flash.
+ for(int j=0;j<16;j++){
+  if(j>=iHeatCount)break;
+  vec4 parcel=iHeat[j];
+  int layer=int(round((parcel.z-firstSheet)/sheetSpacing-nextSheet));
+  if(layer<0||layer>=12)continue;
+  float depth=parcel.z-camera.z;
+  vec2 delta=camera.xy+ray*depth-parcel.xy;
+  vec2 shape=iHeatShape[j]; // variance and spectral hardness
+  float distanceSquared=dot(delta,delta);
+  if(distanceSquared>shape.x*5.)continue;
+  float turbulence=.78+.34*noise(delta*9.+parcel.xy*6.);
+  float spread=exp(-distanceSquared/shape.x*turbulence);
+  vec2 emission=vec2(spread,spread*spread*(.36+.64*shape.y));
+  float thermalPressure=spread*(1.-exp(-parcel.w));
+  slices[layer].push+=vec2(.032,.043)*thermalPressure;
+  slices[layer].ion+=emission*parcel.w;
+ }
+
+
+}
 void mainImage(out vec4 color,in vec2 pixel){
  vec2 uv=(2.*pixel-iResolution.xy)/iResolution.y;
- // An unrolled camera traverses the sky slowly. Different depths parallax;
- // neither beats nor stereo roll, zoom or shake the observer.
- vec2 drift=vec2(iTime*.0008,.025*sin(iTime*.006));
- vec2 sky=uv+drift;
+ // Look ahead along the curved route and project each depth along the same ray.
+ float flight=max(0.,iTime)*flightSpeed;
+ vec3 camera=vec3(flightPath(flight)+iSteering.xy,flight);
+ // Aim along the route without a rolling horizon.
+ vec2 look=(flightPath(flight+1.42)-flightPath(flight))*.42+iSteering.zw;
+ vec2 ray=uv+look;
+ vec2 sky=ray;
  vec3 background=vec3(.0017,.0026,.008);
  float arm=sky.y-sky.x*.27-.16*sin(sky.x*.72+iJourney.x*.035);
- float galactic=exp(-pow(arm/.49,2.));
+ float skyHeight=arm/.55;
+ float galactic=exp(-skyHeight*skyHeight);
  background+=vec3(.012,.017,.033)*galactic*(.35+gas(sky*2.2));
- background+=stars(sky,119.,.992,27.)*.62;
- background+=stars(sky+vec2(.031,-.013),73.,.985,83.)*.85;
- // Gas emission and optical depth are integrated in separate sheets. Dark
- // dust lanes really occult distant stars instead of becoming colored grain.
- vec3 nebula=vec3(0.);float transmission=1.;
- for(int layer=0;layer<9;layer++){
-  float k=float(layer),depth=1.+k*.26;
-  vec2 q=uv*depth+drift*(.32+k*.20)+vec2(k*11.71,k*7.39);
-  float broad=gas(q*1.18+vec2(iTime*.0012,-iTime*.0004));
-  float detail=gas(q*3.1+vec2(19.3,7.1));
-  float strand=abs(detail-.49-.045*sin(q.x*1.9));
-  float filament=exp(-strand*52.);
-  float lane=uv.y-uv.x*.27-.17*sin(uv.x*.73+k*.24+iJourney.x*.035);
-  float envelope=exp(-pow((lane+.14*sin(k*1.7))/.65,2.));
-  float empty=1.-smoothstep(.61,.83,noise(q*.67+31.));
-  float density=smoothstep(.28,.64,broad)*envelope*(.28+empty*.72);
-  float coldDust=smoothstep(.48,.76,gas(q*1.83+71.))*density;
+ float pixelWidth=1./iResolution.y;
+ vec3 deepSky=distantSky(sky,pixelWidth);
+
+ // Gather projected impulses in their world sheets before compositing depth.
+ float nextSheet=floor(flight/sheetSpacing)+1.;
+ SliceImpact impacts[12];
+ vec3 foregroundStars;
+ sceneImpacts(ray,camera,nextSheet,impacts,foregroundStars);
+ vec3 nebula=vec3(0.),embeddedStars=vec3(0.);
+ float transmission=1.;
+ float lastSheet=firstSheet+12.*sheetSpacing;
+ // Brief transitions separate long stretches with different visible materials.
+ float chapter=iTime/24.;
+ float palette=floor(chapter)+smoothstep(.74,1.,fract(chapter));
+ vec3 winds=smoothstep(vec3(.28),vec3(.96),.5+.5*cos(palette*2.094395+vec3(0.,2.094395,4.188790)));
+ for(int layer=0;layer<12;layer++){
+  float sheet=nextSheet+float(layer);
+  float depth=firstSheet+sheet*sheetSpacing-flight;
+  // Ease both ends of the volume so replenishing its slices stays continuous.
+  float visibility=smoothstep(firstSheet,firstSheet+.28,depth)*
+                   (1.-smoothstep(lastSheet-.48,lastSheet,depth));
+  float nearLayer=1.-clamp((depth-firstSheet)/(lastSheet-firstSheet),0.,1.);
+  float k=mod(sheet-1.,512.);
+  vec2 point=camera.xy+ray*depth;
+  vec2 q=point+vec2(k*11.71,k*7.39);
+  vec2 flowSpace=vec2(q.x*.91,q.y*1.42-q.x*.38);
+  float flow=noise(flowSpace*.84+vec2(13.7,-9.2));
+  SliceImpact impact=impacts[layer];
+  vec2 warped=flowSpace+vec2(.55,-.77)*(flow-.5)-impact.push*mix(.7,1.18,nearLayer);
+  float billow=noise(warped*1.3);
+  vec2 rotated=vec2(.80*warped.x-.60*warped.y,.60*warped.x+.80*warped.y);
+  float middle=noise(rotated*2.74+vec2(8.1,13.6));
+  float grain=noise(rotated*6.37+vec2(19.3,7.1));
+  float body=.59*billow+.27*middle+.14*grain;
+  // Curled small-scale wisps ride on the larger flow and stay fixed in world space.
+  float curl=noise(rotated*11.2+vec2(grain*.64,flow*.51));
+  body+=.070*(curl-.5)*smoothstep(.32,.68,middle);
+  float center=.34*sin(point.x*.78+k*.47+iJourney.x*.035)+(flow-.5)*.86;
+  float height=(point.y-point.x*.27-center)/(mix(.97,.76,nearLayer)*sqrt(depth));
+  float envelope=exp(-height*height)*visibility;
+  // The gust removes both emissive gas and opaque dust along its path.
+  float wisps=smoothstep(.49,.72,middle)*smoothstep(.46,.68,grain);
+  float opening=clamp(impact.wind.x*mix(.98,1.17,flow),0.,1.);
+  opening*=1.-wisps*.46*4.*opening*(1.-opening);
+  float uncutDensity=smoothstep(.30,.73,body)*envelope;
+  float density=uncutDensity*(1.-opening*.985);
+  float core=density*smoothstep(.47,.78,body);
+
+  // Compression and the traveling front light existing gas across each sheet.
   int region=int(mod(k*1.73+floor(q.x*.4+12.),12.));
   float note=band(region);
-  vec4 e=iEvents[layer%8];
-  float age=e.x;
-  float ion=e.y*exp(-age*.85)*pow(.5+.5*cos(q.x*1.8+q.y*.7-age*1.3+e.w*5.),14.);
-  // Hydrogen red, oxygen teal and blue reflection nebulae occupy different gas.
-  vec3 hydrogen=vec3(.52,.035,.14),oxygen=vec3(.022,.38,.31),reflection=vec3(.105,.21,.50);
-  float chemistry=.5+.5*sin(q.x*.54+q.y*.41+k*.79);
-  vec3 tint=mix(hydrogen,reflection,smoothstep(.15,.75,chemistry));
-  tint=mix(tint,oxygen,smoothstep(.57,.82,detail)*.65);
-  float emission=density*(.052+note*.070)+filament*density*(.055+ion*.22);
-  nebula+=transmission*tint*emission;
-  transmission*=exp(-density*.14-coldDust*.25);
+  float rimTexture=.31*flow+.46*middle+.23*grain;
+  float compression=impact.wind.y*smoothstep(.29,.65,rimTexture);
+  float shock=impact.wind.z;
+  vec3 hydrogen=vec3(.67,.054,.19),oxygen=vec3(.022,.42,.32);
+  vec3 reflection=vec3(.095,.20,.69),warmCore=vec3(.76,.29,.12);
+  float chemistry=flow*.67+middle*.33;
+  vec3 tint=mix(reflection*.89,hydrogen*.77,smoothstep(.31,.73,chemistry));
+  // Each viewing band reveals its own density field, instead of tinting the whole sky.
+  float redGas=smoothstep(.34,.71,flow*.61+billow*.39);
+  float coldGas=smoothstep(.44,.69,(1.-flow)*.47+middle*.53);
+  float reflectedDust=smoothstep(.41,.68,grain*.48+curl*.52);
+  vec3 materials=hydrogen*redGas*winds.x*.91+
+                 oxygen*coldGas*winds.y*1.28+
+                 mix(reflection,warmCore,.25)*reflectedDust*winds.z*1.02;
+  tint+=materials*.57;
+  float rim=uncutDensity*(.27+.47*smoothstep(.42,.73,body))*compression*(1.-opening);
+  float emission=density*(.031+note*.054)+core*(.16+shock*.22)+rim;
+  // Excitation follows the gas that remains in this sheet.
+  float ionAmount=density*(.50+.65*middle);
+  vec2 ionization=1.-exp(-impact.ion);
+  vec3 ionLight=ionization.x*vec3(.64,.075,.041);
+  ionLight+=ionization.y*vec3(.057,.70,.59);
+  nebula+=transmission*(tint*emission+ionLight*ionAmount+impact.solarMatter*visibility*.74);
+
+  // Separate patchy dust from the luminous cloud so it can hide farther layers.
+  float dustTexture=noise(warped*1.7+vec2(42.1,26.3));
+  float dust=smoothstep(.35,.75,dustTexture*.78+middle*.22)*envelope;
+  float opticalDepth=density*.075+dust*(1.-opening*.99)*mix(.13,.32,nearLayer)
+                    +dot(impact.solarMatter,vec3(.06))*visibility;
+  embeddedStars+=impact.stars*transmission*sqrt(visibility)*exp(-opticalDepth*.5);
+  transmission*=exp(-opticalDepth);
+  if(mod(sheet,4.)==2.){
+   vec3 cluster=stars(point,26.,.988,61.+mod(sheet,128.)*17.,pixelWidth*depth);
+   embeddedStars+=cluster*transmission*visibility*.37;
+  }
  }
- vec3 light=nebula*2.3+background*transmission;
- // A few nearer stars sit in front of the dust, with a restrained diffraction
- // signature. Their individuality, not a shared impact shape, carries attacks.
- for(int j=0;j<6;j++){
-  float id=float(j),h=hash(vec2(id,17.));
-  vec2 pos=vec2((hash(vec2(id,39.))-.5)*2.6,(hash(vec2(id,47.))-.5)*1.55);
-  vec2 q=uv-pos+drift*(1.1+h*.6);
-  float size=.0018+h*.0024,d=length(q),aa=1./iResolution.y;
-  float core=exp(-pow(d/(size+aa),2.));
-  float glow=exp(-d/(size*5.))* .10;
-  float spike=(exp(-abs(q.x)/(size*.35+aa))*exp(-abs(q.y)/(size*13.))+exp(-abs(q.y)/(size*.35+aa))*exp(-abs(q.x)/(size*13.)))*.045;
-  float note=band(j*2),flare=iAttack[j%3]*smoothstep(.4,.95,h);
-  light+=stellarTint(hash(vec2(id,93.)))*(core+glow+spike)*(.60+note*.45+flare*.22);
- }
- light+=stars(uv*1.10+drift*1.8,38.,.976,149.)*.65;
+ // The high clouds veil the deep sky while leaving its large structures legible.
+ float skyTransmission=mix(transmission,sqrt(transmission),.52);
+ vec3 light=nebula*2.02+embeddedStars+foregroundStars+background*transmission+deepSky*skyTransmission;
  light*=1.-.16*smoothstep(.85,2.4,length(uv));
- color=vec4(pow(1.-exp(-light*1.75),vec3(.94)),1.);
+ // Roll off by peak channel to keep bright gas from bleaching. Let only
+ // the hottest star cores move toward white.
+ float peak=max(light.r,max(light.g,light.b));
+ float mapped=1.-exp(-peak*1.85);
+ vec3 graded=light*(mapped/max(peak,.0001));
+ graded=mix(graded,vec3(mapped),.36*smoothstep(.45,1.1,peak));
+ color=vec4(pow(graded,vec3(.94)),1.);
 }
 void main(){mainImage(outputColor,gl_FragCoord.xy);}
 `;
@@ -121,7 +382,14 @@ void main(){
   const resolution = gl.getUniformLocation(program, 'iResolution');
   const time = gl.getUniformLocation(program, 'iTime');
   const bands = gl.getUniformLocation(program, 'iBands');
-  s.surface = {canvas, gl, program, resolution, time, bands};
+  const localStars = gl.getUniformLocation(program, 'iLocalStars[0]');
+  const steering = gl.getUniformLocation(program, 'iSteering');
+  const starBoost = gl.getUniformLocation(program, 'iStarBoost[0]');
+  const heat = gl.getUniformLocation(program, 'iHeat[0]');
+  const heatShape = gl.getUniformLocation(program, 'iHeatShape[0]');
+  const heatCount = gl.getUniformLocation(program, 'iHeatCount');
+  s.surface = {canvas, gl, program, resolution, time, bands, localStars, steering,
+    starBoost, heat, heatShape, heatCount};
   s.dispose = () => {
     canvas.remove();
     gl.deleteProgram(program);
@@ -129,7 +397,8 @@ void main(){
   };
 }
 const {canvas, gl, program, resolution, time, bands} = s.surface;
-const scale = Math.min(a.drawFinishedShader ? .8 : .55, a.renderScale ?? .65);
+const finishedScale = Math.min(.8, Math.sqrt(4500000 / Math.max(1, p.width * p.height)));
+const scale = Math.min(a.drawFinishedShader ? finishedScale : .55, a.renderScale ?? .65);
 const width = Math.max(1, Math.round(p.width * scale));
 const height = Math.max(1, Math.round(p.height * scale));
 if (canvas.width !== width) canvas.width = width;
@@ -138,7 +407,180 @@ gl.viewport(0, 0, width, height);
 gl.useProgram(program);
 gl.uniform3f(resolution, width, height, 1);
 gl.uniform1f(time, a.time || 0);
-const audio=window.avsShaderUniforms(a,s,s.surface);
+const audio = window.avsShaderUniforms(a, s, s.surface);
+const timeNow = Math.max(0, a.time || 0);
+const flight = timeNow * travelSpeed;
+const viewportAspect = p.width / Math.max(1, p.height);
+const aspect = Math.min(1.45, viewportAspect);
+const frequencyEdges = [0, 4, 9, 12];
+if (s.starAudio !== audio) {
+  s.starAudio = audio;
+  s.nextStarId = 0;
+  s.localStars = [];
+  s.shipSteering = [0, 0];
+  s.starUniforms = new Float32Array(96);
+  s.starBoosts = new Float32Array(24);
+  s.flybyOffset = [0, 0];
+  s.heatParcels = [];
+  s.heatTime = timeNow;
+  s.heatUniforms = new Float32Array(64);
+  s.heatShapes = new Float32Array(32);
+  s.processedPulses = 0;
+}
+if (!s.localStars.length) {
+  for (let region = 0; region < 12; region++) {
+    s.localStars.push(makeStar(region, timeNow - 1, flight, aspect, false, s.nextStarId++, a.seed));
+    s.localStars.push(makeStar(region, timeNow - 1, flight, aspect, true, s.nextStarId++, a.seed));
+  }
+}
+for (let i = 0; i < s.localStars.length; i++) {
+  const star = s.localStars[i];
+  if (star.position[2] <= flight) {
+    s.localStars[i] = makeStar(star.region, timeNow, flight, aspect, true, s.nextStarId++, a.seed);
+  }
+}
+
+// Integrate a sparse, world-fixed heat field separately from the live event ring.
+const heatDt = Math.min(.25, Math.max(0, timeNow - s.heatTime));
+s.heatTime = timeNow;
+for (let i = s.heatParcels.length - 1; i >= 0; i--) {
+  const parcel = s.heatParcels[i];
+  if (heatDt > 0) {
+    const angle = 2.2 * Math.sin(parcel.y * 2.4 + parcel.z) + .48 * parcel.x;
+    parcel.x += heatDt * (.042 + .027 * Math.cos(angle));
+    parcel.y += heatDt * (.018 + .031 * Math.sin(angle));
+    parcel.variance += .013 * heatDt;
+    parcel.energy *= Math.exp(-heatDt / 19);
+    parcel.radiance += (parcel.energy - parcel.radiance) * (1 - Math.exp(-heatDt / .63));
+  }
+  if (parcel.z - flight < .72 || parcel.energy < .032) s.heatParcels.splice(i, 1);
+}
+
+const route = nebulaPath(flight);
+const ahead = nebulaPath(flight + 1.42);
+const mouse = a.mouse;
+const pointing = (mouse?.inside || mouse?.clicked) &&
+  Number.isFinite(mouse.nx) && Number.isFinite(mouse.ny);
+const targetX = pointing ? Math.max(-1, Math.min(1, mouse.nx * 2 - 1)) : 0;
+const targetY = pointing ? Math.max(-1, Math.min(1, 1 - mouse.ny * 2)) : 0;
+const inputDt = Math.max(0, Math.min(.1, a.analysisDt ?? a.dt ?? 1 / 60));
+const ease = 1 - Math.exp(-inputDt / (pointing ? .48 : .86));
+s.shipSteering[0] += (targetX - s.shipSteering[0]) * ease;
+s.shipSteering[1] += (targetY - s.shipSteering[1]) * ease;
+// Give nearby stars a stable passing side. The offset opens on approach
+// and eases out once the camera has gone by.
+let flybyX = 0;
+let flybyY = 0;
+let flybyWeight = 0;
+for (const star of s.localStars) {
+  const [x, y, z] = star.position;
+  const depth = z - flight;
+  if (depth > 2.05 || depth <= 0) continue;
+  const dx = x - route[0] - s.shipSteering[0] * .22;
+  const dy = y - route[1] - s.shipSteering[1] * .15;
+  const proximity = Math.max(0, 1 - Math.hypot(dx, dy) / .66);
+  const approach = Math.max(0, Math.min(1, (2.05 - depth) / 1.25));
+  const weight = proximity * proximity * approach * approach * Math.min(1, depth / .26);
+  const directionY = -.38 * Math.tanh(dy * 6);
+  flybyX += star.passSide * weight;
+  flybyY += directionY * weight;
+  flybyWeight += weight;
+}
+const flybyEase = 1 - Math.exp(-inputDt / .72);
+const flybyGain = .72 / Math.max(.67, flybyWeight);
+s.flybyOffset[0] += (flybyX * flybyGain - s.flybyOffset[0]) * flybyEase;
+s.flybyOffset[1] += (flybyY * flybyGain - s.flybyOffset[1]) * flybyEase;
+const offsetX = s.shipSteering[0] * .22 + s.flybyOffset[0];
+const offsetY = s.shipSteering[1] * .15 + s.flybyOffset[1];
+const yawX = s.shipSteering[0] * .25 - s.flybyOffset[0] * .14;
+const yawY = s.shipSteering[1] * .20 - s.flybyOffset[1] * .14;
+const here = [route[0] + offsetX, route[1] + offsetY];
+const look = [(ahead[0] - route[0]) * .42 + yawX, (ahead[1] - route[1]) * .42 + yawY];
+gl.uniform4f(s.surface.steering, offsetX, offsetY, yawX, yawY);
+
+if (pointing && mouse.clicked) {
+  let nearest = null;
+  let distance = Infinity;
+  for (const star of s.localStars) {
+    const depth = star.position[2] - flight;
+    if (depth <= .075 || depth > 3.65) continue;
+    const x = (star.position[0] - here[0]) / depth - look[0];
+    const y = (star.position[1] - here[1]) / depth - look[1];
+    if (Math.abs(x) > viewportAspect || Math.abs(y) > 1) continue;
+    const score = Math.hypot(x - targetX * viewportAspect, y - targetY);
+    if (score < distance) {
+      distance = score;
+      nearest = star;
+    }
+  }
+  if (nearest) {
+    nearest.boostAt = timeNow;
+    addStarHeat(s.heatParcels, nearest, .78, .60, .14);
+  }
+}
+
+for (let count = Math.max(s.processedPulses, audio.eventCount - 8);
+     count < audio.eventCount; count++) {
+  const slot = count % 8;
+  const event = slot * 4;
+  const group = audio.events[event + 2];
+  const strength = audio.events[event + 1];
+  const end = frequencyEdges[group + 1];
+  let region = frequencyEdges[group];
+  for (let i = region + 1; i < end; i++) {
+    if (audio.spectrum[i] > audio.spectrum[region]) region = i;
+  }
+  const aim = audio.events[event + 3] * aspect;
+  let selected = -1;
+  let best = Infinity;
+  for (let i = region * 2; i < region * 2 + 2; i++) {
+    const star = s.localStars[i];
+    const depth = star.position[2] - flight;
+    const x = (star.position[0] - here[0]) / depth - look[0];
+    const y = (star.position[1] - here[1]) / depth - look[1];
+    if (depth < 1 || depth > 3.65 || Math.abs(x) > aspect * .92 || Math.abs(y) > .75) continue;
+    const score = Math.abs(x - aim) + Math.abs(y) * .3;
+    if (score < best) {
+      selected = i;
+      best = score;
+    }
+  }
+  if (selected < 0) continue;
+  addStarHeat(s.heatParcels, s.localStars[selected], strength * .34, group * .5, .09);
+}
+s.processedPulses = audio.eventCount;
+
+const nextSheet = Math.floor(flight / .27) + 1;
+for (let i = 0; i < s.localStars.length; i++) {
+  const star = s.localStars[i];
+  const depth = star.position[2] - flight;
+  const sheet = Math.round((star.position[2] - .72) / .27);
+  const layer = sheet - nextSheet;
+  const visible = layer < 12 && depth > .075;
+  if (!visible) {
+    s.starUniforms[i * 4 + 3] = -1;
+    continue;
+  }
+  const appear = Math.min(1, Math.max(0, (timeNow - star.birth) / .95));
+  const age = timeNow - star.boostAt;
+  s.starBoosts[i] = age < 8 ? (1 - Math.exp(-age / .10)) * Math.exp(-age / 1.65) : 0;
+  s.starUniforms[i * 4] = (star.position[0] - here[0]) / depth;
+  s.starUniforms[i * 4 + 1] = (star.position[1] - here[1]) / depth;
+  s.starUniforms[i * 4 + 2] = sheet;
+  s.starUniforms[i * 4 + 3] = star.region + appear * .5;
+}
+gl.uniform4fv(s.surface.localStars, s.starUniforms);
+gl.uniform1fv(s.surface.starBoost, s.starBoosts);
+for (let i = 0; i < s.heatParcels.length; i++) {
+  const parcel = s.heatParcels[i];
+  // Diffusion enlarges the glowing region and lowers its peak brightness.
+  s.heatUniforms.set([parcel.x, parcel.y, parcel.z,
+    parcel.radiance * Math.min(1, .11 / parcel.variance)], i * 4);
+  s.heatShapes.set([parcel.variance, parcel.hardness], i * 2);
+}
+gl.uniform1i(s.surface.heatCount, s.heatParcels.length);
+gl.uniform4fv(s.surface.heat, s.heatUniforms);
+gl.uniform2fv(s.surface.heatShape, s.heatShapes);
 if (a.drawFinishedShader) a.drawFinishedShader(s.surface, width, height);
 else gl.drawArrays(gl.TRIANGLES, 0, 3);
 if (a.directWebGL && a.presentWebGL) a.presentWebGL(canvas);
