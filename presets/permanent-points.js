@@ -29,6 +29,8 @@ const desiredY=h*(.08+p.noise(s.phase*.09,71)*.84);
 s.center.x+=(desiredX-s.center.x)*(1-Math.exp(-dt/2));s.center.y+=(desiredY-s.center.y)*(1-Math.exp(-dt/2));
 s.carry+=dt*(140+music.energy*1100+music.pulse*400);
 const count=Math.min(120,Math.floor(s.carry));s.carry-=count;
+const peak=bands.reduce((power,band,i)=>band.hit?Math.max(power,strengths[i]):power,0);
+s.spray=Math.max((s.spray||0)*Math.exp(-dt/.14),peak>.55?peak:0);
 g.colorMode(p.HSB,360,100,100,255);g.noStroke();
 if(loud>.01)for(let i=0;i<count;i++){
   const u=random(0,1),theta=s.phase+u*Math.PI*2;
@@ -41,7 +43,23 @@ if(loud>.01)for(let i=0;i<count;i++){
   const brightness=40+value*35+music.brightness*15+music.pulse*10;
   const size=1+value*value*10+music.pulse*4;
   g.fill(hue,55+music.energy*30,Math.min(100,brightness),25+value*65+music.energy*35);
-  g.circle(x,y,size);
+  if(s.spray>.30&&i%3===0){
+    const direction=theta+.65+s.phase*.2,reach=(8+52*s.spray)*(.35+value);
+    const dx=Math.cos(direction)*reach,dy=Math.sin(direction)*reach;
+    g.stroke(hue,70,Math.min(100,brightness+20),35+s.spray*130);
+    g.strokeWeight(.8+value*3);
+    g.line(x,y,x+dx,y+dy);
+    g.noStroke();
+    for(let drop=0;drop<5;drop++){
+      const drift=random(.45,1.6),scatter=random(-.24,.24);
+      g.circle(x+dx*drift-dy*scatter,y+dy*drift+dx*scatter,random(.6,2.8));
+    }
+  }else{
+    g.fill(hue,68,brightness,8+value*18);
+    g.circle(x,y,size*2.8);
+    g.fill(hue,55+music.energy*30,Math.min(100,brightness),25+value*65+music.energy*35);
+    g.circle(x,y,size);
+  }
 }
 // Nunca apaga a camada durante a execução deste preset.
 p.blendMode(p.BLEND);p.imageMode(p.CORNER);p.image(g,0,0,w,h);

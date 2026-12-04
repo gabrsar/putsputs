@@ -1,4 +1,4 @@
-// Both renderers keep advancing with independent feedback images.
+// Preserve independent feedback images while presets crossfade.
 (() => {
  let active=null;
  const dispose=record=>{if(!record)return;try{const fn=record.state.dispose;record.state.dispose=null;fn?.();}catch(error){console.warn('Transition cleanup:',error.message);}};
@@ -114,11 +114,11 @@
   };
  }
  let mixer;
- function composite(t,x){
+ function composite(t,x,cheap){
   if(x>=1){paint(t.canvas,t.next);return;}
   const weight=ease(x);
-  if(mixer===undefined)mixer=createMixer();
-  const frame=mixer?.(t,weight);
+  if(!cheap&&mixer===undefined)mixer=createMixer();
+  const frame=cheap?null:mixer?.(t,weight);
   if(frame){paint(t.canvas,frame);return;}
   paint(t.canvas,t.old);
   paint(t.canvas,t.next,weight,false);
@@ -138,14 +138,21 @@
   render(p,a,drawCurrent){
    const t=active;if(!t){drawCurrent();return;}
    // A resize is harmless: the independent buffers scale on copy, then follow the new canvas.
-   paint(t.canvas,t.old);
-   if(!t.oldFailed){p.push();try{t.previous.fn(p,a,t.previous.state);}catch(error){t.oldFailed=true;console.warn('Previous preset:',error.message);}finally{p.pop();}}
-   if(t.old.width!==t.canvas.width||t.old.height!==t.canvas.height){t.old.width=t.canvas.width;t.old.height=t.canvas.height;t.next.width=t.canvas.width;t.next.height=t.canvas.height;}
-   paint(t.old,t.canvas);paint(t.canvas,t.next);
+   const freezeOutgoing=a.renderTransitionCheap||t.previous.nativeShader;
+   if(!freezeOutgoing||!t.oldPainted){
+    paint(t.canvas,t.old);
+    if(!t.oldFailed){p.push();try{t.previous.fn(p,a,t.previous.state);}catch(error){t.oldFailed=true;console.warn('Previous preset:',error.message);}finally{p.pop();}}
+   }
+   if(t.next.width!==t.canvas.width||t.next.height!==t.canvas.height){
+    if(!freezeOutgoing){t.old.width=t.canvas.width;t.old.height=t.canvas.height;}
+    t.next.width=t.canvas.width;t.next.height=t.canvas.height;
+   }
+   if(!freezeOutgoing||!t.oldPainted){paint(t.old,t.canvas);t.oldPainted=true;}
+   paint(t.canvas,t.next);
    drawCurrent();paint(t.next,t.canvas);
    t.elapsed+=Math.min(.1,Math.max(0,p.deltaTime/1000));
    const x=clamp(t.elapsed/t.duration);
-   composite(t,x);
+   composite(t,x,a.renderTransitionCheap||t.previous.nativeShader);
    if(x===1)finish();
   },
   recover(){if(!active)return null;const t=active,previous=t.previous;paint(t.canvas,t.old);t.previous=null;finish();return previous;},

@@ -31,7 +31,7 @@
   const spectrum=new Float32Array(audible?input.spectrum.length:1024);
   const waveform=new Float32Array(audible?input.waveform.length:2048);
   const frame={...input,dt:1/previewFps,fps:previewFps,seed:1337,rand:random,groups,waveform,spectrum,
-   binHz:input.binHz||48000/2048,renderScale:1,pixelDensity:1,showHUD:false,
+   binHz:input.binHz||48000/2048,renderScale:1,pixelDensity:1,shaderScale:1,shaderTier:3,drawFinishedShader:window.drawFinishedShader,showHUD:false,
    mouse:{inside:false,nx:.5,ny:.5,clicked:false,pressed:false,vx:0,vy:0},keyboard:{down:()=>false,pressed:()=>false},
    clock:input.clock||{hour:12,minute:30,second:0},music:input.music||{energy:.6,trend:0,pulse:.2,hue:190,brightness:.4,volatility:.2,flow:{x:0,y:0}}};
   return (index,live)=>{

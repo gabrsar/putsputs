@@ -10,7 +10,6 @@ const region=(lo,hi)=>{let sum=0,n=0;bands.forEach((g,i)=>{if(g.low<hi&&g.high>l
 const low=region(25,250),mid=region(250,4000),high=region(4000,22000),loud=Math.max(0,...strengths);
 const music=a.music||{},trend=music.trend||0,mouse=a.mouse||{},hit=bands.some(g=>g.enabled&&g.hit);
 const wave=u=>{const v=a.waveform||[];return v.length?v[Math.min(v.length-1,Math.floor(clamp(u)*v.length))]||0:0;};
-const weather=Math.max(0,Math.sin(t*.11+(a.seed||1337)*.001));
 const layer=key=>{
  s.layers??={};let g=s.layers[key];
  if(!g){g=s.layers[key]=p.createGraphics(w,h);g.pixelDensity(a.pixelDensity??1);g.clear();s.dispose=()=>{for(const v of Object.values(s.layers))v.remove();};}
@@ -18,7 +17,6 @@ const layer=key=>{
  return g;
 };
 const fresh=()=>{const g=layer('ink');g.clear();g.resetMatrix();g.blendMode(p.BLEND);g.colorMode(p.RGB,255);return g;};
-const present=(g,ttl=.7,bloom=4)=>window.avsCompositeFeedback(p,a,s,g,ttl,bloom,dt);
 p.blendMode(p.BLEND);p.colorMode(p.RGB,255);
 
 if(!s.roots||s.rootCount!==bands.length){s.roots=bands.map((b,i)=>({band:i,x:rand(.1,.9),y:rand(.15,.85),angle:rand(0,TAU),seed:rand(0,500),cooldown:0,age:0,generation:0}));s.rootCount=bands.length;}
@@ -39,4 +37,5 @@ for(const branch of s.roots){
  }
 }
 s.roots.push(...children);s.roots=s.roots.filter(b=>b.generation===0||b.age<16);
-present(g,9+weather*8,2.5);
+// O traço perde luz aos poucos, inclusive nos tons mais escuros.
+window.avsCompositeFeedback(p,a,s,g,150,2.5,dt,1/32);

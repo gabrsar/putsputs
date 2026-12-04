@@ -10,6 +10,7 @@ vec2 cameraShift(float z){return vec2(.064*cos(z*.43),.075);}
 `;
 const fragment = `#version 300 es
 precision highp float;
+uniform int iQuality;
 const bool TRAFFIC_SIGNALS=false;
 const int CAR_COUNT=${carCount};
 const ivec2 TILES=ivec2(${tileColumns},${tileRows});
@@ -584,13 +585,74 @@ float rainStreaks(vec2 screen,float depth,float time){
  return rain;
 }
 
+
+// Walk the same city grid, intersecting visible solids once per block.
+void gridBox(vec3 eye,vec3 invRay,vec3 center,vec3 halfSize,float material,
+             float minDepth,inout vec2 hit,inout vec3 normal){
+ vec3 a=(center-halfSize-eye)*invRay,b=(center+halfSize-eye)*invRay;
+ vec3 lo=min(a,b),hi=max(a,b);
+ float near=max(lo.x,max(lo.y,lo.z));
+ if(near<minDepth-.002||near>=hit.x||near>min(hi.x,min(hi.y,hi.z)))return;
+ hit=vec2(near,material);
+ normal=-sign(invRay)*vec3(lo.x>=max(lo.y,lo.z),lo.y>lo.x&&lo.y>=lo.z,lo.z>max(lo.x,lo.y));
+}
+vec2 traceBlocks(vec3 eye,vec3 ray,float limit,out vec3 normal){
+ vec3 invRay=mix(vec3(-1.),vec3(1.),greaterThanEqual(ray,vec3(0.)))/max(abs(ray),vec3(.00001));
+ float travel=0.;
+ vec2 hit=vec2(limit,0.);
+ normal=vec3(0.,1.,0.);
+ for(int i=0;i<16;i++){
+  vec2 block=floor((eye.xz+ray.xz*(travel+.001))/BLOCK);
+  vec2 origin=(block+.5)*BLOCK;
+  vec2 edge=(origin+sign(invRay.xz)*BLOCK*.5-eye.xz)*invRay.xz;
+  float exitDepth=min(edge.x,edge.y);
+  float range=min(limit,exitDepth+.002);
+  hit=vec2(range,0.);
+  gridBox(eye,invRay,vec3(origin.x,.027,origin.y),vec3(.817,.018,.817),4.,travel,hit,normal);
+
+  if(warehouseBlock(block)){
+   float top=warehouseHeight(block)+.07;
+   gridBox(eye,invRay,vec3(origin.x,top*.5,origin.y),vec3(.765,top*.5,.714),38.,travel,hit,normal);
+  }else{
+   for(int k=0;k<4;k++){
+    vec2 lot=vec2(float(k%2),float(k/2));
+    if(!hasBuilding(block,lot))continue;
+    Building b=buildingAt(block,lot);
+    vec2 site=origin+lotOffset(block,lot);
+    for(int tier=0;tier<2;tier++){
+     Tier part=facadeTier(b,tier);
+     vec2 center=site+part.offset;
+     gridBox(eye,invRay,vec3(center.x,(part.top+part.bottom)*.5,center.y),
+       vec3(part.width.x,(part.top-part.bottom)*.5,part.width.y),10.+float(k*3+tier),travel,hit,normal);
+    }
+   }
+  }
+  if(railCorridor(block)){
+   gridBox(eye,invRay,vec3(origin.x,.337,origin.y),vec3(1.2,.022,.107),32.,travel,hit,normal);
+   for(int car=0;car<3;car++){
+    float x=trainCarCenter(block.y,car);
+    gridBox(eye,invRay,vec3(x,.437,origin.y),vec3(.24,.070,.055),35.+float(car),travel,hit,normal);
+   }
+  }
+  if(hit.y>0.)return hit;
+  if(exitDepth>=limit)break;
+  travel=exitDepth;
+ }
+ return vec2(limit,0.);
+}
 vec3 renderCity(vec3 eye,vec3 ray,out vec3 lights,out float depth){
  vec3 sky=skyColor(ray,iTraffic.z);
  float ground=ray.y<-.0001?-eye.y/ray.y:FAR;
  float limit=min(ground,FAR),travel=.0;
  vec2 hit=vec2(1.,0.);
  bool found=false;
- for(int i=0;i<184;i++){
+ vec3 blockNormal;
+ if(iQuality<=1){
+  hit=traceBlocks(eye,ray,limit,blockNormal);
+  travel=hit.x;
+  found=hit.y>0.;
+ }else for(int i=0;i<184;i++){
+  if(i>=76+36*iQuality)break;
   if(travel>=limit)break;
   hit=scene(eye+ray*travel);
   if(hit.x<.0017){found=true;break;}
@@ -602,7 +664,7 @@ vec3 renderCity(vec3 eye,vec3 ray,out vec3 lights,out float depth){
  vec4 car=vehicles(eye,ray,travel,lamps);
  depth=min(travel,car.w);
  lights=max(lamps*exp(-car.w*.047),headlightSweep(eye,ray,depth));
- vec3 beams=skyCannons(eye,ray,depth);
+ vec3 beams=iQuality>=1?skyCannons(eye,ray,depth):vec3(0.);
  if(car.w<travel){
   float streetGlow=streetLightPool(eye+ray*car.w)*.65;
   return mix(vec3(.052,.018,.092),car.rgb*(.69+streetGlow*.43)+CYAN*streetGlow*.037,exp(-car.w*.047));
@@ -610,9 +672,9 @@ vec3 renderCity(vec3 eye,vec3 ray,out vec3 lights,out float depth){
  if(!found&&ground>=FAR)return sky+beams;
  vec3 p=eye+ray*travel;
  vec2 e=vec2(.003,0.);
- vec3 n=found?normalize(vec3(scene(p+e.xyy).x-scene(p-e.xyy).x,
+ vec3 n=found?(iQuality<=1?blockNormal:normalize(vec3(scene(p+e.xyy).x-scene(p-e.xyy).x,
                             scene(p+e.yxy).x-scene(p-e.yxy).x,
-                            scene(p+e.yyx).x-scene(p-e.yyx).x)):vec3(0.,1.,0.);
+                            scene(p+e.yyx).x-scene(p-e.yyx).x))):vec3(0.,1.,0.);
  vec2 intersection=floor(p.xz/BLOCK+.5),at=p.xz-intersection*BLOCK;
  float moonlight=max(0.,dot(n,normalize(vec3(-.48,.77,-.41))));
  vec3 stone;
@@ -738,8 +800,8 @@ void main(){
  vec3 lights;
  float depth;
  vec3 city=renderCity(cameraEye(z),ray,lights,depth);
- float rain=rainStreaks(uv,depth,iTraffic.z/6.8);
- city+=vec3(.47,.62,.78)*rain;
+ float rain=iQuality>=2?rainStreaks(uv,depth,iTraffic.z/6.8):0.;
+ city+=vec3(.47,.62,.78)*rain*(.8+.2*sin(iTraffic.z*.028));
  outputLights=vec4(1.-exp(-lights*1.4),1.);
  float encodedDepth=log2(1.+16.*depth)/log2(1.+16.*FAR);
  outputColor=vec4(pow(1.-exp(-city*1.30),vec3(.83)),encodedDepth);
@@ -784,6 +846,7 @@ void main(){
 precision highp float;
 uniform sampler2D first,second;
 uniform float persistence,cameraZ,shutterTravel;
+uniform int quality;
 out vec4 color;
 ${source}`,pass);
     gl.linkProgram(pass);
@@ -792,7 +855,7 @@ ${source}`,pass);
       second:gl.getUniformLocation(pass,'second'),
       persistence:gl.getUniformLocation(pass,'persistence'),
       cameraZ:gl.getUniformLocation(pass,'cameraZ'),
-      shutterTravel:gl.getUniformLocation(pass,'shutterTravel')};
+      shutterTravel:gl.getUniformLocation(pass,'shutterTravel'),quality:gl.getUniformLocation(pass,'quality')};
   };
   const exposure=screenPass(`
 void main(){
@@ -812,6 +875,11 @@ void main(){
  vec2 size=vec2(textureSize(first,0));
  vec2 uv=gl_FragCoord.xy/size;
  vec4 center=texture(first,uv);
+ if(quality<=1){
+  vec3 lamps=texture(second,uv).rgb;
+  color=vec4(1.-(1.-center.rgb)*(1.-lamps),1.);
+  return;
+ }
  float depth=(exp2(center.a*log2(385.))-1.)/16.;
  vec2 screen=(2.*gl_FragCoord.xy-size)/size.y;
  vec3 ray=normalize(vec3(screen+cameraShift(cameraZ),1.46));
@@ -823,8 +891,9 @@ void main(){
  vec2 smear=velocity/size;
  vec3 scene=center.rgb*1.7;
  float total=1.7;
- for(int tap=0;tap<8;tap++){
-  float t=(float(tap)+.5)/8.-.5;
+ int taps=quality>=3?8:4;
+ for(int tap=0;tap<taps;tap++){
+  float t=(float(tap)+.5)/float(taps)-.5;
   vec2 sampleUV=clamp(uv+smear*t,vec2(.5)/size,1.-vec2(.5)/size);
   vec4 sampleColor=texture(first,sampleUV);
   float depthWeight=mix(.24,1.,exp(-abs(center.a-sampleColor.a)*15.));
@@ -833,7 +902,7 @@ void main(){
   total+=weight;
  }
  vec3 glare=vec3(0.);
- for(int tap=0;tap<8;tap++){
+ for(int tap=0;tap<8&&quality>=3;tap++){
   float angle=float(tap)*.785398;
   vec2 direction=vec2(cos(angle),sin(angle))*size.y/size;
   glare+=hotWindow(uv+direction*.010)*.24;
@@ -882,7 +951,7 @@ void main(){
     gl.activeTexture(gl.TEXTURE0);
   };
   let front=0,lastWidth=0,lastHeight=0;
-  const updateExposure=(width,height,dt)=>{
+  const updateExposure=(width,height,dt,quality)=>{
     if(lastWidth!==width||lastHeight!==height){
       resize(width,height);
       lastWidth=width;
@@ -891,6 +960,7 @@ void main(){
     gl.bindFramebuffer(gl.FRAMEBUFFER,scene.framebuffer);
     gl.useProgram(program);
     gl.drawArrays(gl.TRIANGLES,0,3);
+    if(quality===0){gl.bindFramebuffer(gl.FRAMEBUFFER,null);return;}
     const next=1-front;
     gl.bindFramebuffer(gl.FRAMEBUFFER,history[next].framebuffer);
     gl.useProgram(exposure.program);
@@ -899,11 +969,12 @@ void main(){
     front=next;
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);
   };
-  const renderScene=(cameraZ,shutterTravel)=>{
+  const renderScene=(cameraZ,shutterTravel,quality)=>{
     gl.useProgram(composite.program);
     gl.uniform1f(composite.cameraZ,cameraZ);
     gl.uniform1f(composite.shutterTravel,shutterTravel);
-    drawPass(composite,scene.textures[0],history[front].textures[0]);
+    gl.uniform1i(composite.quality,quality);
+    drawPass(composite,scene.textures[0],quality===0?scene.textures[1]:history[front].textures[0]);
   };
   const resolution = gl.getUniformLocation(program, 'iResolution');
   const traffic=gl.getUniformLocation(program,'iTraffic');
@@ -949,7 +1020,11 @@ void main(){
   };
 }
 const {canvas, gl, program, resolution, drawComposite} = s.surface;
-const scale = Math.min(a.drawFinishedShader ? .90 : .60, a.renderScale ?? .65);
+const scale=a.shaderScale??1;
+const effectProgram=s.surface.program;
+gl.useProgram(effectProgram);
+s.effectQuality??=gl.getUniformLocation(effectProgram,'iQuality');
+gl.uniform1i(s.effectQuality,a.shaderTier??3);
 const width = Math.max(1, Math.round(p.width * scale));
 const height = Math.max(1, Math.round(p.height * scale));
 if (canvas.width !== width) canvas.width = width;
@@ -1145,10 +1220,11 @@ for(let i=0;i<carCount;i++){
 gl.uniform4f(s.surface.traffic,0,city.cameraZ,city.ambient,0);
 s.surface.uploadCars(city.data,tiles);
 
-s.surface.updateExposure(width,height,dt);
+const quality=a.shaderTier??3;
+s.surface.updateExposure(width,height,dt,quality);
 const shutterTravel=cameraSpeed*.145;
-s.surface.renderScene=()=>drawComposite(city.cameraZ,shutterTravel);
-if (a.drawFinishedShader) a.drawFinishedShader(s.surface,width,height);
+s.surface.renderScene=()=>drawComposite(city.cameraZ,shutterTravel,quality);
+if (a.drawFinishedShader) a.drawFinishedShader(s.surface,width,height,a,'shader-neon-district');
 else s.surface.renderScene();
 if (a.directWebGL && a.presentWebGL) a.presentWebGL(canvas);
 else p.drawingContext.drawImage(canvas, 0, 0, p.width, p.height);

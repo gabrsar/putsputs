@@ -76,10 +76,8 @@ if(loud>.10&&t-s.lastSpawn>3&&((strongBeat||abnormal)||t>s.nextSpawn)){
   s.lastSpawn=t;s.nextSpawn=t+5+Math.random()*10;
 }
 s.objects=s.objects.filter(o=>t-o.born<HISTORY).slice(-12);
-// Keep thin neon edges readable in Auto; retain explicit performance settings.
-const requested=a.renderScale??1,quality=document.getElementById('render-quality')?.value;
-const scale=quality==='auto'?Math.max(Math.min(requested,1),Math.min(.9,Math.sqrt(1400000/Math.max(1,w*h)))):requested;
-const g=s.g,rw=Math.max(64,Math.floor(w*scale)),rh=Math.max(64,Math.floor(h*scale));
+const scale=a.shaderScale??1;
+const g=s.g,rw=Math.max(1,Math.round(w*scale)),rh=Math.max(1,Math.round(h*scale));
 if(g.width!==rw||g.height!==rh)g.resizeCanvas(rw,rh);
 g.terrainWidth=WIDTH;
 g.clear();g.resetMatrix();g.colorMode(p.HSB,360,100,100,255);g.background(225,60,4);
@@ -149,6 +147,7 @@ for(const cloud of s.nebulas){
 }
 for(let i=0;i<s.stars.length;i++){
   const star=s.stars[i];star.travel+=skyDt*star.speed;
+  if((a.shaderTier??3)<2&&i%2!==0)continue;
   star.bucket??=starBucket(i);
   if(star.travel>=11500){
     star.travel%=11500;star.cycle++;

@@ -2,13 +2,12 @@
 /* global p, a, s */
 const dt=Math.max(0,Math.min(a.dt??1/60,.08)),t=a.time||0,w=p.width,h=p.height,TAU=Math.PI*2;
 const clamp=(v,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v));
-const rand=(lo=0,hi=1)=>a.rand?a.rand(lo,hi):lo+Math.random()*(hi-lo);
 const bands=Object.values(a.groups||{}).sort((x,y)=>x.low-y.low);
 const strengths=bands.map(g=>g.enabled?clamp(a.visualLevel?a.visualLevel(g.db??-120):((g.db??-120)+80)/55):0);
 const value=i=>strengths.length?strengths[((i%strengths.length)+strengths.length)%strengths.length]:0;
 const region=(lo,hi)=>{let sum=0,n=0;bands.forEach((g,i)=>{if(g.low<hi&&g.high>lo){sum+=strengths[i];n++;}});return sum/Math.max(1,n);};
 const low=region(25,250),mid=region(250,4000),high=region(4000,22000),loud=Math.max(0,...strengths);
-const music=a.music||{},trend=music.trend||0,mouse=a.mouse||{},hit=bands.some(g=>g.enabled&&g.hit);
+const music=a.music||{},trend=music.trend||0,hit=bands.some(g=>g.enabled&&g.hit);
 const wave=u=>{const v=a.waveform||[];return v.length?v[Math.min(v.length-1,Math.floor(clamp(u)*v.length))]||0:0;};
 const weather=Math.max(0,Math.sin(t*.11+(a.seed||1337)*.001));
 const layer=key=>{
@@ -22,9 +21,36 @@ const present=(g,ttl=.7,bloom=4)=>window.avsCompositeFeedback(p,a,s,g,ttl,bloom,
 p.blendMode(p.BLEND);p.colorMode(p.RGB,255);
 
 
-s.rotation??=0;s.rotation+=dt*(.15+low*2.7+trend*.15);
-const g=fresh();g.translate(w/2,h/2);g.colorMode(p.HSB,360,100,100,255);const R=Math.min(w,h)*.46;
-for(let k=0;k<4;k++){
- const v=k?mid:low;g.push();g.rotate(s.rotation*(k%2?-1:1)+k*.4);
- for(let blade=0;blade<6;blade++){g.push();g.rotate(blade/6*TAU);const length=R*(.28+v*.72)*(1-k*.14);g.fill((175+k*48+t)%360,75,70,v*24);g.stroke((175+k*48+t)%360,60,100,60+v*150);g.strokeWeight(1+v);g.triangle(8,0,length,-length*(.08+high*.18),length*.76,length*.17);g.pop();}g.pop();
-}present(g,1.1+weather*1.5,7);
+s.rotation=(s.rotation||0)+dt*(.23+low*3.1+trend*.15);
+s.impact=Math.max(hit?loud:0,(s.impact||0)*Math.exp(-dt/.20));
+const g=fresh(),R=Math.min(w,h)*.49;
+g.translate(w/2,h/2);
+g.colorMode(p.HSB,360,100,100,255);
+for(let layer=0;layer<4;layer++){
+ const hue=(178+layer*43+t*2)%360;
+ const energy=layer===0?low:layer===3?high:mid;
+ g.push();
+ g.rotate(s.rotation*(layer%2?-1:1)*(1+layer*.12)+layer*.4);
+ for(let blade=0;blade<6;blade++){
+  const note=value(blade+layer*4),tip=R*(.39+energy*.43+note*.32+s.impact*.20)*(1-layer*.13);
+  const split=tip*(.11+note*.16+high*.13);
+  g.push();
+  g.rotate(blade/6*TAU);
+  g.fill(hue,80,52,20+energy*56);
+  g.stroke(hue,67,100,65+energy*166);
+  g.strokeWeight(1+note*1.7);
+  g.quad(tip*.16,0,tip*.63,-split,tip,split*.08,tip*.68,split*.65);
+  g.stroke((hue+22)%360,42,100,40+energy*140);
+  g.line(tip*.33,0,tip*.89,split*.08);
+  for(let notch=0;notch<5;notch++){
+   const x=tip*(.43+notch*.085);
+   g.line(x,-split*.24,x,split*(.17+wave((blade+notch/5)/6)*.43));
+  }
+  g.pop();
+ }
+ g.noFill();
+ g.stroke(hue,66,78,22+energy*65);
+ g.circle(0,0,R*(.37+layer*.14));
+ g.pop();
+}
+present(g,.62+weather*.55,11);

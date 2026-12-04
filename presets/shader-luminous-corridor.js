@@ -5,6 +5,7 @@
 // Changes: periodic columns, twelve audio regions, and tempo-driven bends and light trails.
 const fragment = `#version 300 es
 precision highp float;
+uniform int iQuality;
 precision highp int;
 uniform vec3 iResolution;
 uniform float iTravel;
@@ -33,7 +34,9 @@ vec4 objectSDF(vec3 world,float wakeFraction){
  vec2 cell=floor(p.xy/spacing);
  ivec3 closestBeam=ivec3(0);
  float closest=1e4,columnSeed=0.,wakeFade=1.;
+ vec2 nearestSide=sign(fract(p.xy/spacing)-.5);
  for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++){
+  if(iQuality<=1&&(float(x)*nearestSide.x<0.||float(y)*nearestSide.y<0.))continue;
   vec2 id=cell+vec2(float(x),float(y));
   float h=hash(id),h2=hash(id+57.7);
   vec2 center=(id+.5+(vec2(h,h2)-.5)*.65)*spacing;
@@ -56,7 +59,8 @@ vec4 objectSDF(vec3 world,float wakeFraction){
  float note=band(beamBand(closestBeam));
  vec3 tint=mix(vec3(.035,.32,1.),vec3(1.,.09,.34),step(.52,columnSeed));
  tint=mix(tint,vec3(.10,.85,.75),.15*iPhrase.y);
- tint*=.018+iResponse.x*(.035+pow(note,.85)*.66);
+ float presence=smoothstep(.04,.78,iResponse.x);
+ tint*=.0018+presence*(.012+pow(note,.85)*.70);
  float r=length(p.xy);
  return vec4(tint*wakeFade,max(closest,max(r-5.6,1.65-r)));
 }
@@ -68,16 +72,17 @@ void mainImage(out vec4 color,in vec2 pixel){
  vec3 forward=normalize(ahead-ro),right=normalize(cross(forward,vec3(0.,1.,0.))),up=cross(right,forward);
  vec3 rd=normalize(forward*1.65+right*uv.x+up*uv.y);
  float distance=0.,transmission=1.;
- vec3 light=vec3(.001,.002,.005);
- float wakeFraction=iResponse.x*mix(.12,.93,iResponse.y);
+ vec3 light=vec3(.0005,.0008,.0018);
+ float wakeFraction=iResponse.x*mix(.12,.93,iResponse.y)*(.94+.06*sin(iTravel*.034));
  for(int i=0;i<64;i++){
+  if(i>=(iQuality==0?8:28+12*iQuality))break;
   vec3 world=ro+rd*distance;
   vec4 sampleField=objectSDF(world,wakeFraction);
-  float d=abs(sampleField.a),stepSize=clamp(d*.68,.035,1.5);
+  float d=abs(sampleField.a),stepSize=clamp(d*(iQuality==0?.92:.68),iQuality==0?.075:.035,1.5);
   float density=exp(-d*17.);
   float core=exp(-d*82.);
   float fog=exp(-distance*.027);
-  light+=transmission*sampleField.rgb*(density*(.055+.07*iResponse.y)+core*.16)*fog;
+  light+=transmission*sampleField.rgb*(density*(.055+.07*iResponse.y)+core*.16)*fog*(iQuality==0?1.28:1.);
   transmission*=1.-density*.038;
   distance+=stepSize;
   if(distance>86.||transmission<.08)break;
@@ -86,7 +91,8 @@ void mainImage(out vec4 color,in vec2 pixel){
  float r=length(uv),a=atan(uv.y,uv.x);
  float line=pow(.5+.5*cos(a*104.+sin(a*13.)*.6),25.);
  float far=exp(-r*7.)*(1.-smoothstep(.001,.018,r))*.12;
- light+=vec3(.08,.20,.55)*(line*.025+far)*transmission*(.16+.84*iResponse.x);
+ if(iQuality==0)line*=1.3+.5*sin(r*9.+iTravel*.04);
+ light+=vec3(.08,.20,.55)*(line*.025+far)*transmission*(.018+.982*smoothstep(.08,.85,iResponse.x));
  light*=1.-.18*smoothstep(.8,2.2,r);
  color=vec4(1.-exp(-light*1.6),1.);
 }
@@ -134,7 +140,11 @@ void main(){
   };
 }
 const {canvas, gl, program, resolution, travel, response} = s.surface;
-const scale = Math.min(a.drawFinishedShader ? .70 : .65, a.renderScale ?? .65);
+const scale=a.shaderScale??1;
+const effectProgram=s.surface.program;
+gl.useProgram(effectProgram);
+s.effectQuality??=gl.getUniformLocation(effectProgram,'iQuality');
+gl.uniform1i(s.effectQuality,a.shaderTier??3);
 const width = Math.max(1, Math.round(p.width * scale));
 const height = Math.max(1, Math.round(p.height * scale));
 if (canvas.width !== width) canvas.width = width;
@@ -162,7 +172,7 @@ const speed = .60 + s.presence * (2.75 + 1.05 * attack) + 4.75 * s.drive;
 s.travelClock = (s.travelClock ?? 0) + visualDt * speed;
 gl.uniform1f(travel, s.travelClock);
 gl.uniform2f(response, s.presence, s.drive);
-if (a.drawFinishedShader) a.drawFinishedShader(s.surface, width, height);
+if (a.drawFinishedShader) a.drawFinishedShader(s.surface,width,height,a,'shader-luminous-corridor');
 else gl.drawArrays(gl.TRIANGLES, 0, 3);
 if (a.directWebGL && a.presentWebGL) a.presentWebGL(canvas);
 else p.drawingContext.drawImage(canvas, 0, 0, p.width, p.height);

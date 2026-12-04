@@ -3,6 +3,7 @@
 // Volumetric combustion: broad coal bed, ten advected depth slices, smoke absorption.
 const fragment = `#version 300 es
 precision highp float;
+uniform int iQuality;
 uniform vec3 iResolution;
 uniform float iTime;
 uniform vec3 iBands;
@@ -41,13 +42,14 @@ void mainImage(out vec4 color,in vec2 pixel){
  float release=0.;
  for(int j=0;j<8;j++){
   vec4 e=iEvents[j];
-  float x=e.w*.68+.055*sin(p.y*6.-e.x*1.7+e.w*4.);
+  float x=e.w*.68+(.052+.019*sin(era*.26))*sin(p.y*6.-e.x*1.7+e.w*4.);
   float y=.08+e.x*.115;
   release+=exp(-pow((p.x-x)/.075,2.)-pow((p.y-y)/.19,2.))*life(e)*.12;
  }
  vec3 light=vec3(.006,.005,.009),transmission=vec3(1.);
  float totalFlame=0.;
  for(int layer=0;layer<10;layer++){
+  if(layer>=4+2*iQuality)break;
   float z=-.78+float(layer)*.1733;
   vec2 q=vec2(p.x*(.91+z*.12)+z*.09,p.y+z*.024);
   float up=time*(.77+z*.065);
@@ -81,6 +83,7 @@ void mainImage(out vec4 color,in vec2 pixel){
  light+=vec3(.47,.075,.011)*coalBed*(.45+iBands.x*.35);
  // Back ash and foreground sparks follow different velocities and focus planes.
  for(int layer=0;layer<3;layer++){
+  if(layer>=1+iQuality)break;
   float k=float(layer),scale=31.+k*15.;
   vec2 grid=vec2((p.x+sin(p.y*5.+era*.4+k)*.032)*scale,(p.y-time*(.13+k*.065))*scale*.66);
   vec2 id=floor(grid),v=fract(grid)-vec2(hash(id+k),hash(id+2.+k));
@@ -138,7 +141,11 @@ void main(){
   };
 }
 const {canvas, gl, program, resolution, time, bands} = s.surface;
-const scale = Math.min(a.drawFinishedShader ? .75 : .55, a.renderScale ?? .65);
+const scale=a.shaderScale??1;
+const effectProgram=s.surface.program;
+gl.useProgram(effectProgram);
+s.effectQuality??=gl.getUniformLocation(effectProgram,'iQuality');
+gl.uniform1i(s.effectQuality,a.shaderTier??3);
 const width = Math.max(1, Math.round(p.width * scale));
 const height = Math.max(1, Math.round(p.height * scale));
 if (canvas.width !== width) canvas.width = width;
@@ -148,7 +155,7 @@ gl.useProgram(program);
 gl.uniform3f(resolution, width, height, 1);
 gl.uniform1f(time, a.time || 0);
 const audio=window.avsShaderUniforms(a,s,s.surface);
-if (a.drawFinishedShader) a.drawFinishedShader(s.surface, width, height);
+if (a.drawFinishedShader) a.drawFinishedShader(s.surface,width,height,a,'shader-fire');
 else gl.drawArrays(gl.TRIANGLES, 0, 3);
 if (a.directWebGL && a.presentWebGL) a.presentWebGL(canvas);
 else p.drawingContext.drawImage(canvas, 0, 0, p.width, p.height);

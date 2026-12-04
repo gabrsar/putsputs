@@ -3,6 +3,7 @@
 // Sunlit cumulus banks: independent wind layers, optical thickness and silver linings.
 const fragment = `#version 300 es
 precision highp float;
+uniform int iQuality;
 uniform vec3 iResolution;
 uniform float iTime;
 uniform vec3 iBands;
@@ -52,6 +53,7 @@ void mainImage(out vec4 color,in vec2 pixel){
  // Far-to-near composition. The three wind speeds really describe three
  // independently lit depths, rather than four copies with uniform opacity.
  for(int layer=0;layer<3;layer++){
+  if(layer>=1+iQuality)break;
   float k=float(layer),scale=5.2-k*1.20;
   vec2 p=vec2(uv.x*aspect,uv.y*(1.12+k*.16))*scale;
   p+=vec2(-iDrift[layer]+iPhrase.z*(.07+k*.045),k*43.+iMotion*(.029+k*.009));
@@ -138,7 +140,11 @@ void main(){
   };
 }
 const {canvas, gl, program, resolution, time, bands, drift, offsets, wind} = s.surface;
-const scale = Math.min(a.drawFinishedShader ? .95 : .65, a.renderScale ?? .65);
+const scale=a.shaderScale??1;
+const effectProgram=s.surface.program;
+gl.useProgram(effectProgram);
+s.effectQuality??=gl.getUniformLocation(effectProgram,'iQuality');
+gl.uniform1i(s.effectQuality,a.shaderTier??3);
 const width = Math.max(1, Math.round(p.width * scale));
 const height = Math.max(1, Math.round(p.height * scale));
 if (canvas.width !== width) canvas.width = width;
@@ -152,11 +158,11 @@ const audio=window.avsShaderUniforms(a,s,s.surface);
 const energy=audio.body;
 for(let i=0;i<3;i++){
  wind[i]+=(energy[i]-wind[i])*(1-Math.exp(-dt/.7));
- offsets[i]+=dt*(.075+i*.041+wind[i]*.58);
+ offsets[i]+=dt*(.075+i*.041+wind[i]*.58+.024*Math.sin((a.time??0)*.19+i*1.7));
 }
 gl.uniform3fv(bands,wind);
 gl.uniform3fv(drift,offsets);
-if (a.drawFinishedShader) a.drawFinishedShader(s.surface, width, height);
+if (a.drawFinishedShader) a.drawFinishedShader(s.surface,width,height,a,'cloud-creatures');
 else gl.drawArrays(gl.TRIANGLES, 0, 3);
 if (a.directWebGL && a.presentWebGL) a.presentWebGL(canvas);
 else p.drawingContext.drawImage(canvas, 0, 0, p.width, p.height);

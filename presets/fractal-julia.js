@@ -24,6 +24,7 @@ if(!s.g){
     void main(){uv=aTexCoord;gl_Position=vec4(aPosition.xy*2.0-1.0,0.,1.);}
   `,`
     precision highp float;varying vec2 uv;
+    uniform float quality, pigment;
     uniform vec3 attacks;uniform vec2 phrase;
     uniform vec4 events[8],spectralDetail[3],lifeDetail[3],journey;
     uniform vec2 resolution,cameraCenter;uniform float cameraZoom;uniform float time,bass,treble,isJulia;
@@ -54,6 +55,7 @@ if(!s.g){
       if(isJulia>.5)c+=vec2(branch-neighbor,branch*.6-neighbor*.35)*.0019*mantle;
       float n=0.;float trap=10.,crossTrap=10.,petalTrap=10.,stripes=0.,branchGlow=0.;
       for(int i=0;i<100;i++){
+        if(float(i)>=64.+12.*quality)break;
         z=vec2(z.x*z.x-z.y*z.y,2.*z.x*z.y)+c;
         float orbitAngle=atan(z.y,z.x);
         // Only the early Julia generations deform: tiny local curls propagate
@@ -91,8 +93,10 @@ if(!s.g){
     }
     void main(){
       vec2 d=.30/resolution;
-      vec3 color=sampleFractal(uv+vec2(-d.x,-d.y))+sampleFractal(uv+vec2(d.x,-d.y))+sampleFractal(uv+vec2(-d.x,d.y))+sampleFractal(uv+d);
-      color*=.25;
+      vec3 color=sampleFractal(uv);
+      if(quality>=3.)color=.25*(color+sampleFractal(uv+vec2(-d.x,-d.y))+sampleFractal(uv+vec2(d.x,-d.y))+sampleFractal(uv+vec2(0.,d.y)));
+      else if(quality>=2.)color=.5*(sampleFractal(uv-d)+sampleFractal(uv+d));
+      color*=vec3(1.+pigment,1.,1.-pigment);
       // All accents belong to the orbit geometry, not a screen-space overlay.
       gl_FragColor=vec4(1.-exp(-color*1.12),1.);
     }
@@ -113,10 +117,12 @@ cam.logZoom+=Math.max(-dt*.045,Math.min(dt*.045,(desiredLog-cam.logZoom)*(1-Math
 const dx=target[0]-cam.x,dy=target[1]-cam.y,length=Math.hypot(dx,dy);
 const limit=dt*.035/zoom;
 if(length>1e-7){const move=Math.min(limit,length*(1-Math.exp(-dt/5)));cam.x+=dx/length*move;cam.y+=dy/length*move;}
-const g=s.g,rw=Math.max(64,Math.floor(w*(a.renderScale??1))),rh=Math.max(64,Math.floor(h*(a.renderScale??1)));
+const g=s.g,rw=Math.max(1,Math.round(w*(a.shaderScale??1))),rh=Math.max(1,Math.round(h*(a.shaderScale??1)));
 if(g.width!==rw||g.height!==rh)g.resizeCanvas(rw,rh);
 g.clear();g.resetMatrix();g.shader(s.shader);g.noStroke();
 for(const [name,value]of Object.entries({lifeDetail:Array.from(s.fractalLife),events:Array.from(audio.events),spectralDetail:Array.from(audio.spectrum),journey:[audio.journey,audio.activity,audio.elapsed,audio.phrase],attacks:audio.attack,phrase:[audio.phrase,audio.center],resolution:[g.width,g.height],time:cam.clock,bass:cam.low,treble:cam.high,isJulia:JULIA?1:0,cameraCenter:[cam.x,cam.y],cameraZoom:Math.exp(cam.logZoom)}))s.shader.setUniform(name,value);
+s.shader.setUniform('quality',a.shaderTier??3);
+s.shader.setUniform('pigment',.055*Math.sin(cam.clock*.19)+.035*(audio.center-.5));
 g.rect(0,0,1,1);
 if(a.directWebGL&&a.presentWebGL)a.presentWebGL(g.canvas);
 else{p.background(2,3,10);p.imageMode(p.CORNER);p.image(g,0,0,w,h);}

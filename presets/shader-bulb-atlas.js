@@ -3,6 +3,7 @@
 // Original áudio-reativo inspirado em https://www.shadertoy.com/view/MdXSWn.
 const fragment = `#version 300 es
 precision highp float;
+uniform int iQuality;
 uniform vec3 iResolution;
 uniform float iTime;
 uniform vec3 iBands;
@@ -39,6 +40,7 @@ void mainImage(out vec4 color,in vec2 pixel){
  c+=vec2(branch-neighbor,branch*.5-neighbor*.3)*mantle*.0016;
  float n=0.,trap=10.,crossTrap=10.,petalTrap=10.,lenSq=dot(z,z),stripe=0.,vascular=0.;
  for(int j=0;j<110;j++){
+  if(j>=56+18*iQuality)break;
   if(lenSq>64.)break;
   z=vec2(z.x*z.x-z.y*z.y,2.*z.x*z.y)+c;
   float orbitAngle=atan(z.y,z.x);
@@ -55,6 +57,7 @@ void mainImage(out vec4 color,in vec2 pixel){
  vec3 sky=vec3(.009,.012,.035);
  // Three parallax star sheets and translucent nebular folds under the fractal.
  for(int layer=0;layer<3;layer++){
+  if(layer>=1+iQuality)break;
   float k=float(layer);vec2 grid=(p+vec2(sin(era*.3+k),cos(era*.23+k))*.08)*(31.+k*19.);
   vec2 id=floor(grid),local=fract(grid)-.5;
   float star=exp(-dot(local,local)*(170.+k*60.))*step(.985,hash(id+k*27.));
@@ -63,7 +66,7 @@ void mainImage(out vec4 color,in vec2 pixel){
  float nebula=pow(.5+.5*sin(p.x*4.+p.y*3.+sin(p.y*7.+era*.2)),3.)*exp(-abs(p.y)*.94);
  sky+=vec3(.10,.045,.19)*nebula;
  // Musical detail is carried by the iterated veins and petal traps below.
- float contour=exp(-trap*(24.+iBands.z*10.));
+ float contour=exp(-trap*(24.+iBands.z*10.+3.5*sin(era*.35)));
  float veins=exp(-crossTrap*80.),petals=exp(-petalTrap*44.);
  vec3 tint=palette(log(max(1.,smoothN))*1.55+iBands.y*.8+era*.14);
  float filaments=smoothstep(.02,.88,1.-exp(-n*.043))*escaped;
@@ -122,7 +125,11 @@ void main(){
   };
 }
 const {canvas, gl, program, resolution, time, bands} = s.surface;
-const scale = Math.min(a.drawFinishedShader ? 1.35 : .65, a.renderScale ?? .65);
+const scale=a.shaderScale??1;
+const effectProgram=s.surface.program;
+gl.useProgram(effectProgram);
+s.effectQuality??=gl.getUniformLocation(effectProgram,'iQuality');
+gl.uniform1i(s.effectQuality,a.shaderTier??3);
 const width = Math.max(1, Math.round(p.width * scale));
 const height = Math.max(1, Math.round(p.height * scale));
 if (canvas.width !== width) canvas.width = width;
@@ -143,7 +150,7 @@ for(let i=0;i<12;i++){
 
 if(s.surface.life===undefined)s.surface.life=gl.getUniformLocation(program,'iLife[0]');
 gl.uniform4fv(s.surface.life,s.fractalLife);
-if (a.drawFinishedShader) a.drawFinishedShader(s.surface, width, height);
+if (a.drawFinishedShader) a.drawFinishedShader(s.surface,width,height,a,'shader-bulb-atlas');
 else gl.drawArrays(gl.TRIANGLES, 0, 3);
 if (a.directWebGL && a.presentWebGL) a.presentWebGL(canvas);
 else p.drawingContext.drawImage(canvas, 0, 0, p.width, p.height);

@@ -5,7 +5,7 @@
   const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
   return {canvas,drawingContext:canvas.getContext('2d')};
  };
- window.avsCompositeFeedback=(p,a,state,ink,ttl=.7,bloom=4,dt=a.dt||1/60)=>{
+ window.avsCompositeFeedback=(p,a,state,ink,ttl=.7,bloom=4,dt=a.dt||1/60,decayRate=1)=>{
   const width=p.canvas.width,height=p.canvas.height;
   const scale=Math.min(.70,Math.sqrt(240000/Math.max(1,width*height)));
   const w=Math.max(1,Math.round(width*scale)),h=Math.max(1,Math.round(height*scale));
@@ -26,7 +26,7 @@
   const trail=history.trail,c=trail.drawingContext;
   c.globalCompositeOperation='source-over';c.globalAlpha=1-Math.exp(-Math.max(0,Math.min(.1,dt))/Math.max(.02,ttl));
   c.fillStyle='#000';c.fillRect(0,0,w,h);c.globalAlpha=1;
-  window.avsDecayHistory(trail,dt);
+  window.avsDecayHistory(trail,dt*decayRate);
   c.drawImage(ink.canvas,0,0,w,h);
   const glow=history.glow,g=glow.drawingContext,gw=glow.canvas.width,gh=glow.canvas.height;
   g.clearRect(0,0,gw,gh);g.filter=`blur(${Math.max(.35,bloom*scale*.55).toFixed(2)}px)`;

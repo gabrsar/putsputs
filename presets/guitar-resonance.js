@@ -63,18 +63,27 @@ if(!s.guitarStatic||s.guitarStatic.w!==w||s.guitarStatic.h!==h||s.guitarStatic.s
 }
 const out=p.drawingContext;out.save();try{out.setTransform(1,0,0,1,0,0);out.globalCompositeOperation='source-over';out.globalAlpha=1;out.filter='none';out.drawImage(s.guitarStatic.canvas,0,0,p.canvas.width,p.canvas.height);}finally{out.restore();}
 p.blendMode(p.BLEND);p.colorMode(p.RGB,255);p.translate(cx,cy);p.scale(scale);p.rotate(Math.PI/2);p.noFill();
-if(!s.strings)s.strings=Array.from({length:6},(_,i)=>({energy:0,phase:i*.7}));
+if(!s.strings)s.strings=Array.from({length:6},(_,i)=>({energy:0,attack:0,wasHit:false,phase:i*.7}));
 let plucked=-1;
 for(let i=0;i<6;i++){
- const string=s.strings[i],strength=groups.length?level(groups[Math.floor(i/6*groups.length)]):clamp(a.music?.energy);
+ const string=s.strings[i],band=groups[Math.floor(i/6*groups.length)];
+ const strength=band?level(band):clamp(a.music?.energy);
  const screenY=cy+(i-2.5)*.034*scale;
  const overString=mouse.pressed&&mouse.inside&&mouse.nx*w>cx-.38*scale&&mouse.nx*w<cx+1.86*scale&&Math.abs(mouse.ny*h-screenY)<scale*.022;
- if(overString){plucked=i;if(s.lastPlucked!==i)string.energy=1;}
- string.energy=Math.max(strength*.58,string.energy*Math.exp(-dt/(1.65-i*.13)));string.phase+=dt*(20+i*4.3);
- const amplitude=.0006+string.energy*.0135,x=(i-2.5)*.034,points=[];
+ const picked=overString&&s.lastPlucked!==i;
+ if(overString)plucked=i;
+ const hit=band?Boolean(band.hit):clamp(a.music?.pulse)>.35;
+ const attack=picked?1:hit&&!string.wasHit?strength:0;
+ string.wasHit=hit;
+ string.attack=Math.max(attack,string.attack*Math.exp(-dt/(.33-i*.022)));
+ string.energy=Math.max(picked?1:0,strength*.78,string.energy*Math.exp(-dt/(1.65-i*.13)));
+ string.phase+=dt*(20+i*4.3+string.attack*5);
+ // Let each attack ring out around the steady vibration. Both ends stay pinned.
+ const amplitude=.00025+Math.min(.034,(string.energy*.028+string.attack*.017)*(1-i*.037));
+ const x=(i-2.5)*.034,points=[];
  for(let j=0;j<=64;j++){
   const u=j/64,envelope=Math.sin(u*Math.PI),sample=a.waveform?.length?(a.waveform[Math.floor(u*(a.waveform.length-1))]||0):0;
-  const vibration=envelope*(Math.sin(string.phase)*Math.sin(u*Math.PI)+.30*Math.sin(string.phase*2.003)*Math.sin(u*TAU)+.10*Math.sin(string.phase*3.007)*Math.sin(u*TAU*1.5))*amplitude+sample*envelope*.005*strength;
+  const vibration=envelope*(Math.sin(string.phase)*Math.sin(u*Math.PI)+.30*Math.sin(string.phase*2.003)*Math.sin(u*TAU)+.10*Math.sin(string.phase*3.007)*Math.sin(u*TAU*1.5))*amplitude+sample*envelope*.009*strength;
   points.push([x+vibration,-1.71+u*2.046]);
  }
  p.stroke(14,9,7,95);p.strokeWeight(.0036+(5-i)*.00018);p.beginShape();for(const [xx,yy]of points)p.vertex(xx+.002,yy+.002);p.endShape();

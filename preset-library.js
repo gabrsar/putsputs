@@ -2,7 +2,7 @@
   const select=document.getElementById('preset');
   const description=document.getElementById('preset-description');
   const library=[
-    {name:'Meu primeiro shader',path:'presets/create-starter.js',text:'Template comentado: uma linha que acompanha o áudio.'},
+    {name:'Meu primeiro shader',path:'presets/create-starter.js',text:'Exemplo comentado: um aro que muda de raio, cor e brilho com o espectro.'},
     {name:'Veja o som · primeira escuta',path:'presets/see-sound.js',text:'Uma linha de luz revela a música: graves à esquerda, agudos à direita; a altura acompanha a intensidade. Experimente com a faixa Primeira luz.'},
     {name:'FFT Playground',path:'presets/fft-playground.js',text:'Template mínimo: espectro FFT branco sobre preto, com uniforms de tempo, resolução e áudio. Sem efeitos ou pós-processamento.'},
     {name:'Ruby · visuais para cães',path:'presets/dog-friendly.js',text:'Três cenas suaves alternam: bola atrás de um anteparo, pássaro em voo e cão caminhando. Formas grandes em azul e amarelo, movimento previsível e sem flashes.'},
@@ -27,11 +27,11 @@
     {"name": "Lissajous · néon XY", "path": "presets/lissajous.js", "text": "Quatro famílias XY ocupam o palco, com fases independentes, waveform estéreo e persistência de fósforo."},
     {name:'Moiré · interferência',path:'presets/moire.js',text:'Duas tramas de linhas revelam padrões de interferência ligados às bandas.'},
     {name:'Moiré Fluido · zoom e metamorfose',path:'presets/moire-fluid.js',text:'Moiré com espessura, cores, ângulos, zoom e proporções seguindo alvos aleatórios independentes e suaves.'},
+    {name:'Shader · Túnel de íris',path:'presets/shader-aperture-run.js',text:'Nave em piloto automático por um túnel procedural. O HUD projeta a rota e destrava portas. Use as setas para escolher saídas dos discos e F ou clique no palco para disparar.'},
     {name:'Túnel prismático · AVS',path:'presets/prism-tunnel.js',text:'Corredor prismático em WebGL: cada segmento grava para sempre sua forma, cor e energia de nascimento, depois se afasta.'},
-    {"name": "Shader · túnel sólido", "path": "presets/shader-tunnel.js", "text": "Corredor de esmalte e metal com memória musical imutável, azulejos, incrustações e trilhas que recuam em profundidade."},
+    {"name": "Shader · túnel sólido", "path": "presets/shader-tunnel.js", "text": "Encruzilhadas com duas ou três entradas independentes e anteparos reforçados. Use as setas para escolher as entradas laterais ou verticais e Enter para seguir pelo meio quando houver uma terceira entrada."},
     {"name": "Shader · fogo turbulento", "path": "presets/shader-fire.js", "text": "Fogo volumétrico sobre um leito amplo de brasas, fumaça oclusiva e plumas térmicas geradas pelos ataques."},
     {"name": "Shader · difração de pista", "path": "presets/shader-laser.js", "text": "Uma roseta de difração protagonista, ordens secundárias discretas e simetrias que sofrem mutações lentas."},
-    {name:"Shader · laser WebGL direto",path:"presets/shader-laser-direct.js",text:"A mesma difração com ordens discretas e mutações, em WebGL direto com medição de GPU."},
     {name:"Shader · Octogramas orbitais",path:"presets/shader-octogram.js",text:"Arquitetura transparente com galerias e cópias recursivas do octograma; a música alterna os planos em destaque."},
     {name:"Shader · Jardim fractal",path:"presets/shader-bulb-atlas.js",text:"Jardim fractal com filamentos e braços perturbados suavemente por doze regiões do espectro."},
     {name:"Shader · Deriva estelar",path:"presets/shader-nebula-drift.js",text:"Universo em camadas de estrelas, gigantes, gás emissivo e poeira oclusiva; frequências ionizam regiões diferentes."},
@@ -40,8 +40,7 @@
     {name:"Shader · Laser na fumaça",path:"presets/shader-club-fog.js",text:"Projetores com abertura e mira independentes, varreduras, shutters, oclusões e reflexos coerentes na névoa."},
     {name:'Shader · Corredor de luz',path:'presets/shader-luminous-corridor.js',text:'Barras luminosas em um corredor curvo profundo; doze regiões do espectro e ecos musicais. Base: Jan Mróz (jaszunio15), CC BY 3.0; adaptação putsputs.'},
     {name:'Shader · Dobra estelar',path:'presets/shader-warp-stars.js',text:'Dobra suave. A música aproxima estrelas e os picos fortes acendem um brilho.'},
-    {name:'Laser · estrelas de pista',path:'presets/club-lasers.js',text:'Estrelas e feixes giratórios respondem às bandas do áudio.'},
-    {name:'Sismógrafo 3D · órbita',path:'presets/seismograph-orbit.js',text:'Doze pontas de grafite virtual desenham curvas em paralelo, unidas em um volume visto em perspectiva.'},
+    {name:'Sismógrafo 3D · órbita',path:'presets/seismograph-orbit.js',text:'Vinte e quatro bandas desenham rastros sobre uma grade em perspectiva.'},
     {name:'Caleidoscópio · seda',path:'presets/kaleido-silk.js',text:'Seda espelhada com rotação lenta e rastros luminosos.'},
     {name:'Caleidoscópio · vitral',path:'presets/kaleido-glass.js',text:'Peças de vidro colorido com histórico, bordas suavizadas e bloom.'},
     {"name": "Braseiro · fogo vivo", "path": "presets/doom-fire.js", "text": "Fogo em resolução reduzida com advecção longa, combustível por frequência, rajadas Perlin e brasas que sobem."},

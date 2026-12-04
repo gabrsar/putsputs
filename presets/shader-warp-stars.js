@@ -27,7 +27,7 @@ void main(){
   float radial=dot(p,p);
   float haze=exp(-radial*1.05);
   vec3 light=vec3(.002,.003,.008)+vec3(.012,.023,.052)*haze;
-  outputColor=vec4(light*(.9+.15*iEnergy),1.);
+  outputColor=vec4(light*(.9+.15*iEnergy+.065*sin(iTravel*.032)),1.);
 }
 `;
 
@@ -245,7 +245,7 @@ if (!s.surface) {
     gl.useProgram(program);
     gl.enable(gl.BLEND);
     gl.blendFuncSeparate(gl.ONE, gl.ONE, gl.ZERO, gl.ONE);
-    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, farStars + middleStars + nearStars + eventStars);
+    gl.drawArraysInstanced(gl.TRIANGLE_STRIP, 0, 4, farStars + middleStars + nearStars + (s.quality>=1?eventStars:0));
     gl.disable(gl.BLEND);
   }};
   s.dispose = () => {
@@ -257,7 +257,8 @@ if (!s.surface) {
 }
 
 const {canvas, gl, program, resolution, travel, renderScene} = s.surface;
-const scale = Math.min(a.drawFinishedShader ? 1 : .65, a.renderScale ?? .65);
+const scale=a.shaderScale??1;
+s.quality=a.shaderTier??3;
 const width = Math.max(1, Math.round(p.width * scale));
 const height = Math.max(1, Math.round(p.height * scale));
 if (canvas.width !== width) canvas.width = width;
@@ -268,7 +269,7 @@ gl.uniform3f(resolution, width, height, 1);
 window.avsShaderUniforms(a, s, s.surface);
 s.travelClock = (s.travelClock || 0) + Math.max(.001, Math.min(.1, a.dt || 1/60));
 gl.uniform1f(travel, s.travelClock);
-if (a.drawFinishedShader) a.drawFinishedShader(s.surface, width, height);
+if (a.drawFinishedShader) a.drawFinishedShader(s.surface,width,height,a,'shader-warp-stars');
 else renderScene();
 if (a.directWebGL && a.presentWebGL) a.presentWebGL(canvas);
 else p.drawingContext.drawImage(canvas, 0, 0, p.width, p.height);

@@ -29,7 +29,8 @@ void main() {
   vec2 p=(2.*gl_FragCoord.xy-resolution)/min(resolution.x,resolution.y);
   p.y=-p.y;
   float r=length(p);
-  vec3 trace=mix(mirror(p,r,axes),mirror(p,r,nextAxes),symmetryMix);
+  vec3 trace=mirror(p,r,axes);
+  if(symmetryMix>0.&&axes!=nextAxes)trace=mix(trace,mirror(p,r,nextAxes),symmetryMix);
   vec3 color=mix(vec3(.026,.022,.055),vec3(.105,.060,.158),exp(-r*r*1.15));
   float dotGrid=1.-smoothstep(.025,.10,length(fract(p*22.+.5)-.5));
   color+=dotGrid*.045;
@@ -119,7 +120,7 @@ if(state.ink>.002||energy>.01){
       const bend=angle+wedge*(.16+.14*Math.sin(state.time*3));
       pen.quadraticCurveTo(Math.cos(bend)*(r+24),Math.sin(bend)*(r+24),Math.cos(angle)*(r+52),Math.sin(angle)*(r+52));pen.stroke();
     }else{
-      for(let i=0;i<3;i++){
+      for(let i=0;i<((a.shaderTier??3)<2?1:3);i++){
         const a=angle+(random()-.5)*wedge*.65,d=r+(random()-.5)*54;
         pen.beginPath();pen.arc(Math.cos(a)*d,Math.sin(a)*d,.5+random()*level*3.5,0,Math.PI*2);pen.fill();
       }
@@ -128,7 +129,7 @@ if(state.ink>.002||energy>.01){
   pen.restore();
 }
 
-const w=Math.max(1,Math.round(p.width)),h=Math.max(1,Math.round(p.height));
+const w=Math.max(1,Math.round(p.width*(a.shaderScale??1))),h=Math.max(1,Math.round(p.height*(a.shaderScale??1)));
 if(canvas.width!==w)canvas.width=w;
 if(canvas.height!==h)canvas.height=h;
 if(state.dirty){

@@ -3,6 +3,7 @@
 // Original áudio-reativo inspirado em https://www.shadertoy.com/view/tlVGDt.
 const fragment = `#version 300 es
 precision highp float;
+uniform int iQuality;
 uniform vec3 iResolution;
 uniform float iTime;
 uniform vec3 iBands;
@@ -44,6 +45,7 @@ vec3 ancestralGallery(vec3 ro,vec3 rd,float chapter){
  // Sparse rear galleries are analytically projected, avoiding another volume
  // march. Each has a different scale, parallax, orientation and spectral region.
  for(int layer=0;layer<3;layer++){
+  if(layer>=1+iQuality)break;
   float k=float(layer),depth=17.+k*13.;
   float spacing=3.4+k*.65;
   vec2 world=ro.xy+rd.xy/max(.15,rd.z)*depth;
@@ -57,7 +59,7 @@ vec3 ancestralGallery(vec3 ro,vec3 rd,float chapter){
   // Fold toward four corners, then repeat the parent on the smaller branches.
   // This brings filigree into focus only as a quiet secondary discovery.
   vec2 branch=(abs(local)-vec2(.46+k*.035))*2.65;
-  float child=octogramFrame(branch,.34,chapter*.019-identity);
+  float child=iQuality>=1?octogramFrame(branch,.34,chapter*.019-identity):1.;
   float aa=max(.002,fwidth(outer)*.9);
   float parentInk=1.-smoothstep(.004,.004+aa,outer);
   float childInk=exp(-child*42.);
@@ -85,11 +87,12 @@ void mainImage(out vec4 color,in vec2 pixel){
  float travel=.1,transmission=1.;
  vec3 light=vec3(.004,.007,.022);
  for(int i=0;i<64;i++){
+  if(i>=(iQuality==0?18:28+12*iQuality))break;
   vec3 world=ro+rd*travel;
   float cell=floor((world.z+2.)/4.);
   vec3 q=vec3(world.xy,mod(world.z+2.,4.)-2.);
   q.xy=turn(world.z*.09+chapter*.23)*q.xy;
-  float breath=.27*sin(cell*.83+chapter*.67)+iBands.x*.11;
+  float breath=.27*sin(cell*.83+chapter*.67+sin(chapter*.21)*.48)+iBands.x*.11;
   float d=8.;
   for(int j=0;j<4;j++){
    vec3 b=q;b.xy=turn(float(j)*.785398+sin(chapter*.39+cell*.4)*.22)*b.xy;
@@ -98,11 +101,11 @@ void mainImage(out vec4 color,in vec2 pixel){
    d=min(d,frame);
   }
   float ink=exp(-abs(d)*37.);
-  float etch=.5+.5*cos(atan(q.y,q.x)*32.+q.z*9.+chapter);
+  float etch=iQuality>=2?.5+.5*cos(atan(q.y,q.x)*32.+q.z*9.+chapter):.5;
   float band=spectral(mod(abs(cell),12.));
   vec3 tint=.5+.5*cos(vec3(.3,2.45,4.65)+cell*.59+chapter*.42);
   vec4 event=iEvents[i%8];
-  float gilding=life(event)*pow(.5+.5*cos(atan(q.y,q.x)*4.+event.w*3.+event.x*2.),18.);
+  float gilding=iQuality>=1?life(event)*pow(.5+.5*cos(atan(q.y,q.x)*4.+event.w*3.+event.x*2.),18.):0.;
   float density=ink*(.036+band*.058)*(1.+etch*.3+gilding*.65);
   light+=transmission*tint*density*exp(-travel*.015);
   transmission*=1.-clamp(density*.46,0.,.3);
@@ -172,7 +175,11 @@ void main(){
   };
 }
 const {canvas, gl, program, resolution, time, bands} = s.surface;
-const scale = Math.min(a.drawFinishedShader ? .85 : .65, a.renderScale ?? .65);
+const scale=a.shaderScale??1;
+const effectProgram=s.surface.program;
+gl.useProgram(effectProgram);
+s.effectQuality??=gl.getUniformLocation(effectProgram,'iQuality');
+gl.uniform1i(s.effectQuality,a.shaderTier??3);
 const width = Math.max(1, Math.round(p.width * scale));
 const height = Math.max(1, Math.round(p.height * scale));
 if (canvas.width !== width) canvas.width = width;
@@ -182,7 +189,7 @@ gl.useProgram(program);
 gl.uniform3f(resolution, width, height, 1);
 gl.uniform1f(time, a.time || 0);
 const audio=window.avsShaderUniforms(a,s,s.surface);
-if (a.drawFinishedShader) a.drawFinishedShader(s.surface, width, height);
+if (a.drawFinishedShader) a.drawFinishedShader(s.surface,width,height,a,'shader-octogram');
 else gl.drawArrays(gl.TRIANGLES, 0, 3);
 if (a.directWebGL && a.presentWebGL) a.presentWebGL(canvas);
 else p.drawingContext.drawImage(canvas, 0, 0, p.width, p.height);

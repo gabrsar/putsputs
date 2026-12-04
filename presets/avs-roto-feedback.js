@@ -16,7 +16,7 @@ const front=s.buffers[s.front],back=s.buffers[1-s.front];
 const angleAt=time=>.20*Math.sin(time*.095)+.055*Math.sin(time*.173);
 const angle=angleAt(t),turn=angle-angleAt(t-dt);
 back.resetMatrix();back.colorMode(p.RGB,255);back.blendMode(p.BLEND);back.background(0);
-back.drawingContext.filter='blur(.22px)';back.push();back.translate(w/2,h/2);back.rotate(turn);
+back.drawingContext.filter='blur(.45px)';back.push();back.translate(w/2,h/2);back.rotate(turn);
 // Stretch echoes away from the live core, especially across the bar's thickness.
 back.scale(Math.exp(dt*(.055+low*.025)),Math.exp(dt*(.24+low*.10)));
 back.tint(255,255*Math.exp(-dt/3.8));back.imageMode(p.CENTER);back.image(front,0,0,w,h);back.noTint();back.pop();back.drawingContext.filter='none';
@@ -27,11 +27,13 @@ const drawRibbons=(g,core)=>{
   const value=valueAt(ribbon*7);if(value<.01)continue;
   const hue=(185+ribbon*29+24*Math.sin(t*.055))%360;
   // Only dim, saturated color enters history. The bright live core never feeds back.
-  const alpha=core?100+value*145:255*(1-Math.exp(-dt*(2+value*5)));
-  g.stroke(hue,core?48-high*8:88,core?100:65,alpha);g.beginShape();
+  const alpha=core?75+value*160:255*(1-Math.exp(-dt*(3+value*6)));
+  const start=.035+(ribbon/6)*.18+.05*(1+Math.sin(t*.47+ribbon*.92));
+  const end=.965-(ribbon/6)*.12-.08*(1+Math.sin(t*.36-ribbon*.81));
+  g.stroke(hue,core?61-high*8:73,core?100:68,alpha);g.beginShape();
   for(let j=0;j<=128;j++){
-   const u=j/128,x=w*(u-.5)*.92,wave=waveform[Math.floor(u*(waveform.length-1))]||0;
-   const y=Math.sin(u*Math.PI*2+t*.23+ribbon*.4)*value*h*.13+wave*h*.1+(ribbon-2.5)*7;
+   const u=start+(end-start)*j/128,x=w*(u-.5)*.96,wave=waveform[Math.floor(u*(waveform.length-1))]||0;
+   const y=Math.sin(u*Math.PI*2+t*.23+ribbon*.4)*value*h*.13+wave*h*.1+(ribbon-2.5)*(8+14*Math.sin(u*Math.PI))+Math.sin(u*9+t*.61+ribbon)*value*18;
    g.vertex(x,y);
   }
   g.endShape();
@@ -41,4 +43,10 @@ const drawRibbons=(g,core)=>{
 drawRibbons(back,false);
 s.front=1-s.front;p.background(0);p.imageMode(p.CORNER);
 const ctx=p.drawingContext;ctx.save();try{ctx.filter='blur(5px)';ctx.globalAlpha=.4;p.image(back,0,0,w,h);ctx.filter='none';ctx.globalAlpha=1;p.image(back,0,0,w,h);}finally{ctx.restore();}
+ctx.save();
+ctx.globalCompositeOperation='screen';
+const glow=ctx.createRadialGradient(w*.5,h*.5,0,w*.5,h*.5,Math.min(w,h)*.69);
+glow.addColorStop(0,'#17213d');glow.addColorStop(.6,'#100b26');glow.addColorStop(1,'#02030a');
+ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
+ctx.restore();
 drawRibbons(p,true);

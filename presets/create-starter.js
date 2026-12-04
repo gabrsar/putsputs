@@ -3,32 +3,39 @@
 // SEU PRIMEIRO SHADER — edite e pressione Ctrl+Enter para aplicar.
 // O rascunho é salvo neste navegador, neste computador.
 // Use Salvar local para guardar um preset e Exportar para fazer backup.
-// Experimente trocar vec3(line) por vec3(line * .3, line, line * .8).
+// Experimente trocar as duas cores da fita ou o número de ondas no seno.
 // iResolution: tamanho da tela. iAudio: intensidade por frequência.
-// uv.x vai dos graves aos agudos; y determina a altura da linha.
+// Cada ângulo lê uma frequência. O espectro empurra e alarga o aro.
 // O restante prepara a tela WebGL e envia o áudio para o shader.
 const fragment = `#version 300 es
 precision highp float;
-uniform float iTime;       // seconds, available for your own experiments
+uniform float iTime;       // segundos
 uniform vec3 iResolution;  // framebuffer width, height, pixel ratio
 uniform sampler2D iAudio;  // red channel: linear FFT bins, amplitudes 0..1
 out vec4 fragColor;
 void main() {
-  vec2 uv = gl_FragCoord.xy / iResolution.xy;
-  float bin = uv.x * float(textureSize(iAudio, 0).x - 1);
+  vec2 point = (gl_FragCoord.xy - .5 * iResolution.xy) / iResolution.y;
+  float angle = atan(point.y, point.x);
+  // Espelha a leitura para juntar as pontas do espectro sem emenda.
+  float band = abs(angle) / 3.14159265;
+  float bin = band * float(textureSize(iAudio, 0).x - 1);
   int left = int(floor(bin)), right = min(left + 1, textureSize(iAudio, 0).x - 1);
   float amplitude = mix(texelFetch(iAudio, ivec2(left, 0), 0).r,
                         texelFetch(iAudio, ivec2(right, 0), 0).r, fract(bin));
-  float y = .08 + .84 * amplitude;
-  // One white line with a one-pixel antialiased edge. Everything else is pure black.
-  float distance = abs(uv.y - y) * iResolution.y;
-  float line = 1.0 - smoothstep(.65, 1.65, distance);
-  fragColor = vec4(vec3(line), 1.0);
+  // Três ondas percorrem o aro; a música abre o raio e engrossa a fita.
+  float radius = .24 + .027 * sin(angle * 3.0 - iTime * 1.3) + .14 * amplitude;
+  float distance = abs(length(point) - radius);
+  float width = .005 + .039 * amplitude;
+  width *= 1. + .11 * sin(iTime * .19 + point.x * 2.);
+  float ribbon = 1.0 - smoothstep(width, width + 2.0 / iResolution.y, distance);
+  float glow = exp(-distance * 25.0) * (.13 + .29 * amplitude);
+  vec3 color = mix(vec3(.1, .85, 1.), vec3(1., .24, .57), .5 + .5 * cos(angle - iTime * .3));
+  fragColor = vec4(vec3(.01, .015, .04) + color * (ribbon * .68 + glow), 1.0);
 }`;
 if (!s.surface) {
   const canvas = document.createElement('canvas');
   const gl = canvas.getContext('webgl2', {alpha:false, antialias:false});
-  if (!gl) throw Error('FFT Playground requires WebGL 2.');
+  if (!gl) throw Error('Meu primeiro shader precisa de WebGL 2.');
   const program = gl.createProgram();
   for (const [type, source] of [
     [gl.VERTEX_SHADER, `#version 300 es
@@ -54,8 +61,10 @@ void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Posit
   };
 }
 const {canvas, gl, program, texture, time, resolution, audio} = s.surface;
-if (canvas.width !== p.width) canvas.width = Math.max(1, Math.round(p.width));
-if (canvas.height !== p.height) canvas.height = Math.max(1, Math.round(p.height));
+const nativeWidth=Math.max(1,Math.round(p.width*(a.shaderScale??1)));
+if(canvas.width!==nativeWidth)canvas.width=nativeWidth;
+const nativeHeight=Math.max(1,Math.round(p.height*(a.shaderScale??1)));
+if(canvas.height!==nativeHeight)canvas.height=nativeHeight;
 gl.viewport(0, 0, canvas.width, canvas.height); gl.useProgram(program);
 gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texture);
 const fft = a.spectrum?.length ? a.spectrum : new Float32Array(1);

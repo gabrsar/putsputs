@@ -71,6 +71,7 @@ function addStarHeat(parcels, star, deposit, hardness, variance) {
 
 const fragment = `#version 300 es
 precision highp float;
+uniform int iQuality;
 uniform vec3 iResolution,iBands,iAttack;
 uniform float iTime,iMotion;
 uniform vec4 iPhrase,iJourney,iEvents[8],iSpectrum[3];
@@ -143,7 +144,7 @@ vec3 distantSky(vec2 sky,float pixelWidth){
  vec2 satellite=companionGroup+direction*distanceToCompanion;
  vec3 light=galacticDisk(sky-primary,.60,.65,-.32,epoch,.35)*1.22;
  light+=galacticDisk(sky-companionGroup,.46,.51,.38,-epoch*.83,2.9)*1.03;
- light+=galacticDisk(sky-satellite,.18,.54,.15,epoch*1.22,5.3)*.63;
+ if(iQuality>=1)light+=galacticDisk(sky-satellite,.18,.54,.15,epoch*1.22,5.3)*.63;
 
  // A diffuse tidal tail shears between the two smaller galaxies.
  vec2 p=sky-companionGroup;
@@ -184,6 +185,7 @@ void sceneImpacts(vec2 ray,vec3 camera,float nextSheet,out SliceImpact slices[12
  for(int j=0;j<24;j++){
   vec4 star=iLocalStars[j];
   if(star.w<0.)continue;
+  if(iQuality<=1&&dot(ray-star.xy,ray-star.xy)>.055)continue;
   vec2 delta=ray-star.xy;
   float d2=dot(delta,delta);
   float depth=firstSheet+star.z*sheetSpacing-camera.z;
@@ -239,7 +241,7 @@ void sceneImpacts(vec2 ray,vec3 camera,float nextSheet,out SliceImpact slices[12
 
  // Advected heat parcels belong to a single cloud sheet, beyond the visible flash.
  for(int j=0;j<16;j++){
-  if(j>=iHeatCount)break;
+  if(j>=iHeatCount||j>=8+4*iQuality)break;
   vec4 parcel=iHeat[j];
   int layer=int(round((parcel.z-firstSheet)/sheetSpacing-nextSheet));
   if(layer<0||layer>=12)continue;
@@ -261,6 +263,51 @@ void sceneImpacts(vec2 ray,vec3 camera,float nextSheet,out SliceImpact slices[12
 
 
 }
+vec3 compactNebula(vec2 ray,vec2 sky,vec3 camera,float nextSheet,float flight){
+ float pixelWidth=1./iResolution.y;
+ vec3 light=vec3(.002,.004,.012);
+ float transmission=1.;
+ float chapter=iTime*.036;
+ float season=iTime/24.;
+ season=floor(season)+smoothstep(.74,1.,fract(season));
+ vec3 winds=.5+.5*cos(season*2.094395+vec3(0.,2.094395,4.188790));
+ vec3 red=vec3(.65,.055,.18),blue=vec3(.075,.21,.68),green=vec3(.042,.48,.34);
+ for(int i=0;i<3;i++){
+  float sheet=nextSheet+float(i),depth=firstSheet+sheet*sheetSpacing-flight;
+  vec2 p=camera.xy+ray*depth, q=p+vec2(11.71,7.39)*mod(sheet,512.);
+  float flow=noise(q*vec2(.84,1.18));
+  float billow=noise(q*1.9+vec2(flow,-flow)*.81);
+  float bank=noise(vec2(p.x+.48*p.y,p.y)*vec2(1.12,.56)+sheet*.11);
+  float center=.34*sin(p.x*.78+sheet*.47+chapter)+(flow-.5)*.86;
+  float h=(p.y-p.x*.27-center)/(.88*sqrt(depth));
+  float weight=smoothstep(firstSheet,firstSheet+.28,depth);
+  if(i==2)weight*=1.-smoothstep(0.,sheetSpacing,depth-firstSheet-2.*sheetSpacing);
+  float body=smoothstep(.35,.74,flow*.33+billow*.67)*exp(-h*h)*weight;
+  float core=smoothstep(.44,.79,billow);
+  float chemistry=.5+.5*sin(chapter+flow*3.3);
+  vec3 gas=mix(blue*(.7+.5*winds.z),red*(.7+.5*winds.x),chemistry);
+  gas=mix(gas,green,smoothstep(.35,.85,flow)*winds.y*.76);
+  float note=band(int(mod(sheet*1.73+floor(q.x*.4+12.),12.)));
+  float dust=smoothstep(.57,.78,bank)*body;
+  light+=transmission*gas*body*(.15+core*.28+note*.14)*(1.-.48*dust);
+  transmission*=1.-min(.62,body*.25+dust*.39);
+ }
+ light+=distantSky(sky,pixelWidth)*mix(transmission,1.,.24);
+ for(int j=0;j<24;j++){
+  vec4 star=iLocalStars[j];
+  vec2 delta=ray-star.xy;
+  float distanceSquared=dot(delta,delta);
+  if(star.w<0.||distanceSquared>.012)continue;
+  vec3 properties=iStarLight[j];
+  float note=band(int(floor(star.w)));
+  float radius=.008*properties.y*(1.+.44*note+.45*properties.x);
+  float d=sqrt(distanceSquared);
+  float core=1.-smoothstep(radius*.24,radius+pixelWidth,d);
+  vec3 tint=mix(vec3(1.,.44,.25),vec3(.58,.76,1.),smoothstep(3500.,17000.,properties.z));
+  light+=tint*(core+.22*exp(-d/max(.001,radius*2.5)))*fract(star.w)*2.*(.7+note+properties.x);
+ }
+ return light;
+}
 void mainImage(out vec4 color,in vec2 pixel){
  vec2 uv=(2.*pixel-iResolution.xy)/iResolution.y;
  // Look ahead along the curved route and project each depth along the same ray.
@@ -275,22 +322,29 @@ void mainImage(out vec4 color,in vec2 pixel){
  float skyHeight=arm/.55;
  float galactic=exp(-skyHeight*skyHeight);
  background+=vec3(.012,.017,.033)*galactic*(.35+gas(sky*2.2));
+ float nextSheet=floor(flight/sheetSpacing)+1.;
+ if(iQuality==0){
+  vec3 light=compactNebula(ray,sky,camera,nextSheet,flight);
+  color=vec4(1.-exp(-light*1.5),1.);
+  return;
+ }
  float pixelWidth=1./iResolution.y;
  vec3 deepSky=distantSky(sky,pixelWidth);
 
  // Gather projected impulses in their world sheets before compositing depth.
- float nextSheet=floor(flight/sheetSpacing)+1.;
  SliceImpact impacts[12];
  vec3 foregroundStars;
  sceneImpacts(ray,camera,nextSheet,impacts,foregroundStars);
  vec3 nebula=vec3(0.),embeddedStars=vec3(0.);
  float transmission=1.,deepDust=0.;
- float lastSheet=firstSheet+12.*sheetSpacing;
+ int layers=6+2*iQuality;
+ float lastSheet=firstSheet+float(layers)*sheetSpacing;
  // Brief transitions separate long stretches with different visible materials.
  float chapter=iTime/24.;
  float palette=floor(chapter)+smoothstep(.74,1.,fract(chapter));
  vec3 winds=smoothstep(vec3(.28),vec3(.96),.5+.5*cos(palette*2.094395+vec3(0.,2.094395,4.188790)));
  for(int layer=0;layer<12;layer++){
+  if(layer>=layers)break;
   float sheet=nextSheet+float(layer);
   float depth=firstSheet+sheet*sheetSpacing-flight;
   // Ease both ends of the volume so replenishing its slices stays continuous.
@@ -310,7 +364,7 @@ void mainImage(out vec4 color,in vec2 pixel){
   float grain=noise(rotated*6.37+vec2(19.3,7.1));
   float body=.59*billow+.27*middle+.14*grain;
   // Curled small-scale wisps ride on the larger flow and stay fixed in world space.
-  float curl=noise(rotated*11.2+vec2(grain*.64,flow*.51));
+  float curl=iQuality>=2?noise(rotated*11.2+vec2(grain*.64,flow*.51)):.5;
   body+=.070*(curl-.5)*smoothstep(.32,.68,middle);
   float center=.34*sin(point.x*.78+k*.47+iJourney.x*.035)+(flow-.5)*.86;
   float height=(point.y-point.x*.27-center)/(mix(.97,.76,nearLayer)*sqrt(depth));
@@ -365,14 +419,14 @@ void mainImage(out vec4 color,in vec2 pixel){
                        impact.solarMatter*visibility*.74+evaporation);
 
   // Separate patchy dust from the luminous cloud so it can hide farther layers.
-  float dustTexture=noise(warped*1.7+vec2(42.1,26.3));
+  float dustTexture=iQuality>=2?noise(warped*1.7+vec2(42.1,26.3)):billow;
   float dust=smoothstep(.35,.75,dustTexture*.78+middle*.22)*envelope;
   float opticalDepth=density*.075+dust*(1.-opening*.99)*mix(.13,.32,nearLayer)
                     +dot(impact.solarMatter,vec3(.06))*visibility+molecular;
   deepDust+=molecular;
   embeddedStars+=impact.stars*transmission*sqrt(visibility)*exp(-opticalDepth*.5);
   transmission*=exp(-opticalDepth);
-  if(mod(sheet,4.)==2.){
+  if(iQuality>=2&&mod(sheet,4.)==2.){
    vec3 cluster=stars(point,26.,.988,61.+mod(sheet,128.)*17.,pixelWidth*depth);
    embeddedStars+=cluster*transmission*visibility*.37;
   }
@@ -441,8 +495,11 @@ void main(){
   };
 }
 const {canvas, gl, program, resolution, time, bands} = s.surface;
-const finishedScale = Math.min(.8, Math.sqrt(4500000 / Math.max(1, p.width * p.height)));
-const scale = Math.min(a.drawFinishedShader ? finishedScale : .55, a.renderScale ?? .65);
+const scale=a.shaderScale??1;
+const effectProgram=s.surface.program;
+gl.useProgram(effectProgram);
+s.effectQuality??=gl.getUniformLocation(effectProgram,'iQuality');
+gl.uniform1i(s.effectQuality,a.shaderTier??3);
 const width = Math.max(1, Math.round(p.width * scale));
 const height = Math.max(1, Math.round(p.height * scale));
 if (canvas.width !== width) canvas.width = width;
@@ -631,7 +688,7 @@ for (let i = 0; i < s.heatParcels.length; i++) {
 gl.uniform1i(s.surface.heatCount, s.heatParcels.length);
 gl.uniform4fv(s.surface.heat, s.heatUniforms);
 gl.uniform3fv(s.surface.heatShape, s.heatShapes);
-if (a.drawFinishedShader) a.drawFinishedShader(s.surface, width, height);
+if (a.drawFinishedShader) a.drawFinishedShader(s.surface,width,height,a,'shader-nebula-drift');
 else gl.drawArrays(gl.TRIANGLES, 0, 3);
 if (a.directWebGL && a.presentWebGL) a.presentWebGL(canvas);
 else p.drawingContext.drawImage(canvas, 0, 0, p.width, p.height);

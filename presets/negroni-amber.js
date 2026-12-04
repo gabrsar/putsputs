@@ -3,6 +3,7 @@
 // Negroni: original amber rectangles, now layered refractive glass and copper.
 const fragment = `#version 300 es
 precision highp float;
+uniform int iQuality;
 uniform vec3 iResolution;
 uniform float iTime,iMotion,iSeed,iFlow;
 uniform vec3 iBands,iAttack;
@@ -46,6 +47,7 @@ vec3 backdrop(vec2 p,float era){
  // Music animates refracted liquid caustics in the distant velvet.
  // Liquid caustics stretch and shear through velvet, never an outlined pulse.
  for(int j=0;j<8;j++){
+  if(j>=2+2*iQuality)break;
   vec4 e=iEvents[j];float fade=e.y*smoothstep(0.,.12,e.x)*exp(-e.x*.8);
   vec2 v=rot(.35+e.w*.3)*(q-vec2(e.w*.42,0.));
   float bend=.06*sin(v.y*5.+e.x*.8)+.025*sin(v.y*13.-era*.3);
@@ -73,6 +75,7 @@ void mainImage(out vec4 color,in vec2 pixel){
  // Front-to-back glass intersections refract the ray seen by later frames.
  // The composition retains the original eighteen slowly fanning rectangles.
  for(int j=0;j<30;j++){
+  if(iQuality==0&&j%2!=0)continue;
   // On wrap a frame changes loop slot, but keeps its serial/material identity.
   // New rails are born below pixel scale; the outermost ones dissolve gradually.
   float k=float(j)-12.,n=(k-advance)/18.,age=1.-n,serial=birth+k;
@@ -89,9 +92,13 @@ void mainImage(out vec4 color,in vec2 pixel){
   vec3 hit=ro+rd*along,local=transpose(basis)*(hit-center);
   vec2 b=max(vec2(.0002),vec2(1.75,.95)*pow(max(0.,age),1.65)*(1.+iLiquid.w*.022*response));
   float radius=min(.038+.008*sin(n*PI),min(b.x,b.y)*.18),d=roundedBox(local.xy,b,radius);
-  vec2 grad=boxNormal(local.xy,b,radius);
   float pixelWidth=aa*along*.5;
   float width=min(.010+.008*(1.-n),min(b.x,b.y)*.18);
+  if(iQuality<=1&&abs(d)>max(.22,width+pixelWidth)){
+   if(d<0.)transmission*=exp(-mix(vec3(.010,.026,.036),vec3(.014,.031,.043),n)*.36*visibility);
+   continue;
+  }
+  vec2 grad=boxNormal(local.xy,b,radius);
   float core=1.-smoothstep(width,width+pixelWidth,abs(d));
   float bevel=exp(-pow(d/(.018+.006*(1.-n)),2.));
   float halo=exp(-abs(d)*25.);
@@ -114,7 +121,7 @@ void mainImage(out vec4 color,in vec2 pixel){
   vec3 absorption=mix(vec3(.010,.026,.036),vec3(.014,.031,.043),n);
   transmission*=exp((-absorption*inside*.36-vec3(bevel*.075))*visibility);
   // Local edge refraction, bounded and independent of absolute clock speed.
-  rd=normalize(rd+basis*vec3(grad*bevel*.0016*visibility,0.));
+  if(iQuality>=2)rd=normalize(rd+basis*vec3(grad*bevel*.0016*visibility,0.));
  }
  vec3 background=backdrop(p,era);
  // Dust is sparse, behind the glass, at three parallax depths.
@@ -182,7 +189,11 @@ void main(){
   };
 }
 const {canvas, gl, program, resolution, time, bands, seed, phase} = s.surface;
-const scale = Math.min(a.drawFinishedShader ? .85 : .65, a.renderScale ?? .65);
+const scale=a.shaderScale??1;
+const effectProgram=s.surface.program;
+gl.useProgram(effectProgram);
+s.effectQuality??=gl.getUniformLocation(effectProgram,'iQuality');
+gl.uniform1i(s.effectQuality,a.shaderTier??3);
 const width = Math.max(1, Math.round(p.width * scale));
 const height = Math.max(1, Math.round(p.height * scale));
 if (canvas.width !== width) canvas.width = width;
@@ -197,7 +208,7 @@ const audio=window.avsShaderUniforms(a,s,s.surface);
 if(!s.liquid||a.time<s.liquid.lastTime)s.liquid={x:0,y:0,twist:0,pulse:0,vp:0,vx:0,vy:0,vt:0,lastTime:a.time};
 const fluid=s.liquid,dt=Math.max(.001,Math.min(.1,a.analysisDt||a.dt||1/60));
 const targetX=audio.pan*.025+(audio.body[0]-audio.body[1])*.025;
-const targetY=(audio.body[1]-audio.body[2])*.018;
+const targetY=(audio.body[1]-audio.body[2])*.018+.005*Math.sin((a.time??0)*.26);
 const targetTwist=(audio.body[1]-audio.body[0])*.045+(a.rhythm?.energyTrend||0)*.012;
 const steps=Math.ceil(dt/.012),step=dt/steps;
 for(let i=0;i<steps;i++){
@@ -214,7 +225,7 @@ gl.uniform1f(s.surface.flow,s.negroniFlow);
 gl.uniform4f(s.surface.liquid,fluid.x,fluid.y,fluid.twist,Math.max(-.2,Math.min(1.5,fluid.pulse)));
 gl.uniform3f(s.surface.liquidVelocity,fluid.vx,fluid.vy,fluid.vt);
 gl.uniform1f(seed,phase);
-if (a.drawFinishedShader) a.drawFinishedShader(s.surface, width, height);
+if (a.drawFinishedShader) a.drawFinishedShader(s.surface,width,height,a,'negroni-amber');
 else gl.drawArrays(gl.TRIANGLES, 0, 3);
 if (a.directWebGL && a.presentWebGL) a.presentWebGL(canvas);
 else p.drawingContext.drawImage(canvas, 0, 0, p.width, p.height);

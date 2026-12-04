@@ -3,6 +3,7 @@
 // Mirrored spectral tunnel with outward-growing musical terrain and sparse integrated landmarks.
 const fragment=`#version 300 es
 precision highp float;
+uniform int iQuality;
 uniform vec3 iResolution;
 uniform sampler2D iWall,iShapes;
 uniform float iPhase,iLamp,iClock;
@@ -61,6 +62,7 @@ void renderImage(out vec4 color,in vec2 pixel){
  float radial=max(.00008,length(ray.xy)),wallT=2./radial;
  float theta=0.,born=0.;
  for(int i=0;i<4;i++){
+  if(i>=2+iQuality)break;
   float z=wallT*ray.z;vec2 center=bend(z);
   born=iClock-ageAt(z);vec2 q=ray.xy*wallT-center;
   theta=atan(q.y,q.x)-twist(born);
@@ -151,7 +153,11 @@ void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Posit
  s.dispose=()=>{canvas.remove();gl.deleteTexture(wall);gl.deleteTexture(shapes);gl.deleteProgram(program);gl.getExtension('WEBGL_lose_context')?.loseContext();};
 }
 const surface=s.surface,{canvas,gl,program}=surface;
-const scale=Math.min(.95,Math.max(.65,(a.renderScale??.75)*1.25));
+const scale=a.shaderScale??1;
+const effectProgram=s.surface.program;
+gl.useProgram(effectProgram);
+s.effectQuality??=gl.getUniformLocation(effectProgram,'iQuality');
+gl.uniform1i(s.effectQuality,a.shaderTier??3);
 const width=Math.max(1,Math.round(p.width*scale)),height=Math.max(1,Math.round(p.height*scale));
 if(canvas.width!==width)canvas.width=width;if(canvas.height!==height)canvas.height=height;
 gl.useProgram(program);gl.viewport(0,0,width,height);
@@ -203,5 +209,5 @@ for(let i=0;i<12;i++)surface.lightTints[i]+=(targetTints[i]-surface.lightTints[i
 surface.lightsReady=true;
 gl.uniform4fv(surface.lights,surface.lightData);gl.uniform3fv(surface.lightColors,surface.lightTints);
 
-if(a.drawFinishedShader)a.drawFinishedShader(surface,width,height);else gl.drawArrays(gl.TRIANGLES,0,3);
+if(a.drawFinishedShader)a.drawFinishedShader(surface,width,height,a,'hyperdrive');else gl.drawArrays(gl.TRIANGLES,0,3);
 if(a.directWebGL&&a.presentWebGL)a.presentWebGL(canvas);else p.drawingContext.drawImage(canvas,0,0,p.width,p.height);

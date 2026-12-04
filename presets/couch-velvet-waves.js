@@ -5,6 +5,7 @@ const fragment=`#version 300 es
 precision highp float;
 uniform vec3 iResolution,iBands;
 uniform float iTime;
+uniform int iQuality;
 uniform vec4 iPhrase;
 uniform vec3 iPalette[5];
 out vec4 outputColor;
@@ -19,9 +20,10 @@ void mainImage(out vec4 color,in vec2 pixel){
  float drift=q.y*1.45+t*.18;
  float a=q.x*2.7+.7*sin(drift)+.35,b=q.x*5.3-q.y*1.3-t*.24,c=q.x*4.2+q.y*2.-t*.12;
  float low=iBands.x;
- float height=.16*sin(a)+.055*sin(b)+.025*low*sin(c);
- float dx=.432*cos(a)+.2915*cos(b)+.105*low*cos(c);
- float dy=.1624*cos(a)*cos(drift)-.0715*cos(b)+.05*low*cos(c);
+ float drape=1.+.16*sin(t*.87);
+ float height=.16*sin(a)+.055*drape*sin(b)+.025*low*sin(c);
+ float dx=.432*cos(a)+.2915*drape*cos(b)+.105*low*cos(c);
+ float dy=.1624*cos(a)*cos(drift)-.0715*drape*cos(b)+.05*low*cos(c);
  vec3 normal=normalize(vec3(-dx,-dy,1.));
  // Color and yarn use the same cloth coordinates, so nothing slides over it.
  vec2 cloth=q+vec2(height*.10,height*.46);
@@ -36,8 +38,8 @@ void mainImage(out vec4 color,in vec2 pixel){
  // Twill relief alternates warp/weft light; derivative filtering avoids moiré.
  vec2 phase=cloth*vec2(470.,565.);
  vec2 resolved=1.-smoothstep(vec2(1.3),vec2(3.2),fwidth(phase));
- float warp=(.5+.5*cos(phase.x))*resolved.x;
- float weft=(.5+.5*cos(phase.y+sin(phase.x*.04)*.18))*resolved.y;
+ float warp=iQuality>0?(.5+.5*cos(phase.x))*resolved.x:0.;
+ float weft=iQuality>0?(.5+.5*cos(phase.y+sin(phase.x*.04)*.18))*resolved.y:0.;
  vec2 yarn=floor(phase/6.2831853);
  float over=mod(yarn.x+yarn.y*2.,3.),nap=mix(warp,weft,step(1.,over));
  float grain=hash(yarn)*.06;
@@ -76,18 +78,19 @@ void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Posit
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
  }catch(error){gl.deleteProgram(program);gl.getExtension('WEBGL_lose_context')?.loseContext();throw error;}
  const uniform=name=>gl.getUniformLocation(program,name);
- s.surface={canvas,gl,program,resolution:uniform('iResolution'),time:uniform('iTime'),bands:uniform('iBands'),palette:uniform('iPalette[0]')};
+ s.surface={canvas,gl,program,resolution:uniform('iResolution'),quality:uniform('iQuality'),time:uniform('iTime'),bands:uniform('iBands'),palette:uniform('iPalette[0]')};
  s.dispose=()=>{canvas.remove();gl.deleteProgram(program);gl.getExtension('WEBGL_lose_context')?.loseContext();};
 }
 const surface=s.surface,{canvas,gl,program}=surface;
-const scale=Math.min(a.drawFinishedShader?.75:.55,a.renderScale??.75);
+const scale=a.shaderScale??1;
 const width=Math.max(1,Math.round(p.width*scale)),height=Math.max(1,Math.round(p.height*scale));
 if(canvas.width!==width)canvas.width=width;if(canvas.height!==height)canvas.height=height;
 gl.viewport(0,0,width,height);gl.useProgram(program);gl.uniform3f(surface.resolution,width,height,1);
+gl.uniform1i(surface.quality,a.shaderTier??3);
 gl.uniform1f(surface.time,a.time||0);window.avsShaderUniforms(a,s,surface);
 if(s.uploadedPalette!==s.palette){
  const color=palettes[s.palette].flatMap(hex=>[1,3,5].map(i=>(parseInt(hex.slice(i,i+2),16)/255)**2));
  gl.uniform3fv(surface.palette,color);s.uploadedPalette=s.palette;
 }
-if(a.drawFinishedShader)a.drawFinishedShader(surface,width,height);else gl.drawArrays(gl.TRIANGLES,0,3);
+if(a.drawFinishedShader)a.drawFinishedShader(surface,width,height,a,'couch-velvet-waves');else gl.drawArrays(gl.TRIANGLES,0,3);
 if(a.directWebGL&&a.presentWebGL)a.presentWebGL(canvas);else p.drawingContext.drawImage(canvas,0,0,p.width,p.height);

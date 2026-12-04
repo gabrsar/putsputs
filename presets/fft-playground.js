@@ -48,8 +48,10 @@ void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Posit
   };
 }
 const {canvas, gl, program, texture, time, resolution, audio} = s.surface;
-if (canvas.width !== p.width) canvas.width = Math.max(1, Math.round(p.width));
-if (canvas.height !== p.height) canvas.height = Math.max(1, Math.round(p.height));
+const nativeWidth=Math.max(1,Math.round(p.width*(a.shaderScale??1)));
+if(canvas.width!==nativeWidth)canvas.width=nativeWidth;
+const nativeHeight=Math.max(1,Math.round(p.height*(a.shaderScale??1)));
+if(canvas.height!==nativeHeight)canvas.height=nativeHeight;
 gl.viewport(0, 0, canvas.width, canvas.height); gl.useProgram(program);
 gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texture);
 const fft = a.spectrum?.length ? a.spectrum : new Float32Array(1);

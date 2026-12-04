@@ -3,6 +3,7 @@
 // Diffraction holograms: one lead rosette, quiet conjugate orders, slow symmetry mutation.
 const fragment = `#version 300 es
 precision highp float;
+uniform int iQuality;
 uniform vec3 iResolution;
 uniform float iTime;
 uniform vec3 iBands;
@@ -26,23 +27,27 @@ void mainImage(out vec4 color,in vec2 pixel){
  vec3 c=vec3(.003,.005,.013);
  // A main hologram owns the composition. Rear orders remain small and quiet.
  for(int head=0;head<3;head++){
-  float k=float(head),hero=head==0?1.:0.;
+  float k=float(head);
   vec2 center=head==0?vec2(0.):vec2(head==1?-.83:.83,.12*sin(era*.37+k));
   float scale=head==0?1.:.55;
   vec2 q=(p-center)/scale;
-  float r=length(q),theta=atan(q.y,q.x);
+  float theta=atan(q.y,q.x), sector=(theta+3.14159265)*1.90985932;
+  float noteHere=mix(spectral(mod(floor(sector),12.)),spectral(mod(floor(sector)+1.,12.)),fract(sector));
+  float kick=smoothstep(.025,.58,iBands.x*.78+iAttack.x*.75);
+  float r=length(q)/(1.+kick*.24+noteHere*.18);
   float angle=theta-clock*(.20+k*.045)+k*1.7;
   float morph=.5+.5*sin(era*.31+k*.67);
-  float breathing=.5+.5*sin(era*.19+k*.9);
+  float breathing=.5+.5*sin(era*.19+k*.9+sin(era*.081+k)*.8);
   // Integral angular symmetries blend continuously, avoiding a seam at atan.
   float petals=mix(cos(angle*5.),cos(angle*8.+sin(era*.21)*.4),morph);
-  float target=.60+petals*(.11+breathing*.06);
+  float target=.60+petals*(.09+breathing*.06+noteHere*.21);
   float silhouette=abs(r-target);
   float skirt=exp(-silhouette*90.);
-  vec3 tint=spectrum(.6+k*1.7+era*.13);
+  vec3 tint=spectrum(.6+k*1.7+era*.13+noteHere*1.5);
   float protagonist=head==0?.95:.16;
-  c+=tint*skirt*protagonist*(.65+iBands.y*.32);
+  c+=tint*skirt*protagonist*(.36+iBands.y*.72+kick*.55+noteHere*.65);
   for(int order=0;order<2;order++){
+  if(order>0&&iQuality==0)break;
    float j=float(order),note=spectral(k*3.+j*2.);
    float spin=angle+j*.41+sin(r*3.-era*.16)*.045;
    float angular=mix(sin(spin*6.+j),sin(spin*9.-j*.6),morph);
@@ -55,12 +60,12 @@ void mainImage(out vec4 color,in vec2 pixel){
    float opening=smoothstep(.08,.20,r)*(1.-smoothstep(.77,1.02,r));
    float aperture=.18+.82*lobe;
    float detailWeight=(head==0?2.45:.24)/(1.+j*.8);
-   c+=spectrum(k*1.7+j*.8+era*.13)*(point+halo*.08)*opening*aperture*detailWeight*(.50+note*.65);
+   c+=spectrum(k*1.7+j*.8+era*.13)*(point+halo*.08)*opening*aperture*detailWeight*(.36+note*.8+noteHere*1.4);
   }
   // A transient writes one thin arc of the actual rosette, never a full ring.
   float ribbon=pow(.5+.5*cos(angle*2.-era*.34+k),18.);
-  float accent=iAttack[head]*ribbon*exp(-silhouette*140.);
-  c+=tint*accent*(head==0?.17:.035);
+  float accent=(iAttack[head]+kick*.3)*ribbon*exp(-silhouette*140.);
+  c+=tint*accent*(head==0?.72:.12);
   // An almost invisible conjugate order hints at depth and changes slowly.
   float ghostShape=.38+.08*mix(cos(angle*7.),cos(angle*4.),breathing);
   float ghost=exp(-abs(r-ghostShape)*105.);
@@ -127,7 +132,11 @@ while (queries.length && gl.getQueryParameter(queries[0], gl.QUERY_RESULT_AVAILA
   if (gpuSamples.length > 120) gpuSamples.shift();
   s.gpuFrameMs = gpuSamples.reduce((sum, ms) => sum + ms, 0) / gpuSamples.length;
 }
-const scale = Math.min(a.drawFinishedShader ? 1.35 : .65, a.renderScale ?? .65);
+const scale=a.shaderScale??1;
+const effectProgram=s.surface.program;
+gl.useProgram(effectProgram);
+s.effectQuality??=gl.getUniformLocation(effectProgram,'iQuality');
+gl.uniform1i(s.effectQuality,a.shaderTier??3);
 const width = Math.max(1, Math.round(p.width * scale));
 const height = Math.max(1, Math.round(p.height * scale));
 if (canvas.width !== width) canvas.width = width;
@@ -136,10 +145,10 @@ gl.viewport(0, 0, width, height);
 gl.useProgram(program);
 gl.uniform3f(resolution, width, height, 1);
 gl.uniform1f(time, a.time || 0);
-const audio=window.avsShaderUniforms(a,s,s.surface);
+window.avsShaderUniforms(a,s,s.surface);
 const query = timer && queries.length < 8 ? gl.createQuery() : null;
 if (query) gl.beginQuery(timer.TIME_ELAPSED_EXT, query);
-if (a.drawFinishedShader) a.drawFinishedShader(s.surface, width, height);
+if (a.drawFinishedShader) a.drawFinishedShader(s.surface,width,height,a,'shader-laser');
 else gl.drawArrays(gl.TRIANGLES, 0, 3);
 if (query) {
   gl.endQuery(timer.TIME_ELAPSED_EXT);

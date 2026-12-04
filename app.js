@@ -169,14 +169,16 @@ a.presentWebGL=(canvas,overlay=false)=>{
 };
 const qualityControl=$('render-quality'),libraryDialog=$('library-dialog');
 const touchScreen=matchMedia('(pointer: coarse)');
-let autoScale=1,slowFrameTime=0;
-function resetAutoQuality(){autoScale=1;slowFrameTime=0;}
+let autoScale=1,slowFrameTime=0,shaderTier=3,fastFrameTime=0,qualityWarmup=650,recoveryWait=7500,lastUpgrade=0,shaderFrameMs=1000/60;
+let nativeShader=false;
+function resetAutoQuality(){autoScale=1;slowFrameTime=fastFrameTime=0;shaderTier=shaderQualityLimit();qualityWarmup=650;recoveryWait=7500;lastUpgrade=0;shaderFrameMs=1000/60;}
+function shaderQualityLimit(){return ({performance:0,balanced:2})[qualityControl?.value]??3;}
 function setRenderQuality(p){
  const quality=qualityControl?.value||'auto';
  const screenDensity=Math.min(2,Math.max(1,window.devicePixelRatio||1));
  const area=Math.max(1,p.width*p.height);
  const sharpDensity=Math.max(1,Math.min(Math.max(1.5,screenDensity),Math.sqrt(3200000/area)));
- const density=quality==='ultra'?2:quality==='detail'?screenDensity:
+ const density=nativeShader?Math.max(1,window.devicePixelRatio||1):quality==='ultra'?2:quality==='detail'?screenDensity:
   sharpCanvas&&quality!=='performance'?sharpDensity:1;
  if(p.pixelDensity()!==density)p.pixelDensity(density);
  a.pixelDensity=density;
@@ -184,14 +186,32 @@ function setRenderQuality(p){
  const nativeScale=Math.min(1,Math.sqrt(budget/area));
  a.renderScale=quality==='auto'?Math.max(.4,nativeScale*autoScale):
   ({performance:.55,balanced:.85,detail:screenDensity,ultra:2})[quality]||1;
- a.drawFinishedShader=quality==='performance'?null:window.drawFinishedShader;
+ a.shaderScale=Math.max(1,window.devicePixelRatio||1);
+ a.shaderTier=shaderTier;
+ a.drawFinishedShader=window.drawFinishedShader;
+ a.renderTransitionCheap=nativeShader;
  const ctx=p.drawingContext;
  ctx.imageSmoothingEnabled=true;
  ctx.imageSmoothingQuality=quality==='performance'||a.renderScale<.85?'low':'high';
 }
 function observeFrameTime(p){
  // Ignore time spent in a modal, switching presets, or resuming a background tab.
- if(qualityControl?.value!=='auto'||libraryDialog?.open||window.visualTransition?.active||p.deltaTime>250)return;
+ if(document.hidden||libraryDialog?.open||window.visualTransition?.active)return;
+ if(nativeShader){
+  const ms=Math.min(p.deltaTime,100);
+  if(qualityWarmup>0){qualityWarmup-=ms;return;}
+  shaderFrameMs+=(ms-shaderFrameMs)*(1-Math.exp(-ms/240));
+  slowFrameTime=shaderFrameMs>18.5?slowFrameTime+ms:0;
+  fastFrameTime=shaderFrameMs<17.5?fastFrameTime+ms:0;
+  if(slowFrameTime>=340&&shaderTier>0){
+   if(performance.now()-lastUpgrade<2500)recoveryWait=Math.min(60000,recoveryWait*2);
+   shaderTier--;slowFrameTime=fastFrameTime=0;qualityWarmup=280;
+  }else if(fastFrameTime>=recoveryWait&&shaderTier<shaderQualityLimit()){
+   shaderTier++;lastUpgrade=performance.now();slowFrameTime=fastFrameTime=0;qualityWarmup=450;
+  }
+  return;
+ }
+ if(qualityControl?.value!=='auto'||p.deltaTime>250)return;
  if(p.deltaTime<=23){slowFrameTime=0;return;}
  slowFrameTime+=p.deltaTime;
  if(slowFrameTime>=900){autoScale=Math.max(.55,autoScale*.8);slowFrameTime=0;}
@@ -205,16 +225,17 @@ const frameRenderSamples = [];
 let measuredState;
 function apply(){try{const code=codeEditor.getValue(),fn=new Function('p','a','s',code);const renderer=new URLSearchParams(location.search).get('renderer');
  const direct=renderer==='webgl'&&code.startsWith('// @putsputs-canvas-webgl')||renderer!=='canvas'&&code.startsWith('// @putsputs-direct-webgl');
+ const shaderSource=/a\.shaderScale\b/.test(code);
  const blendable=!direct||/^\/\/ @putsputs-(?:direct|canvas)-webgl\r?\n\/\/ @putsputs-blendable/.test(code);
  if(blendable&&canBlend&&sketch?.canvas&&drawCode&&window.visualTransition){
   // During a transition, the compositor draws both presets into its 2D layers.
   if(directWebGL)$('stage').querySelector('.direct-webgl-stage')?.remove();
-  window.visualTransition.begin(sketch.canvas,{fn:drawCode,state,canBlend,directWebGL,sharpCanvas});
+  window.visualTransition.begin(sketch.canvas,{fn:drawCode,state,canBlend,directWebGL,sharpCanvas,nativeShader});
  }else{
   window.visualTransition?.cancel();
   disposeCurrentState();
  }
- directWebGL=direct;canBlend=blendable;sharpCanvas=code.startsWith('// @putsputs-sharp-canvas');drawCode=fn;state={};frameRenderSamples.length=0;a.renderFrameMs=a.gpuFrameMs=undefined;resetAutoQuality();window.avsInputs?.reset(sketch?.canvas?sketch:null);if(sketch?.canvas){sketch.canvas.setAttribute('aria-label','Animação que reage ao áudio. Clique para usar mouse e teclado.');sketch.background(0);}$('error').textContent='';try{localStorage.setItem('avs-code',codeEditor.getValue())}catch{}return true}catch(e){$('error').textContent=e.message;return false}}
+ directWebGL=direct;nativeShader=shaderSource;canBlend=blendable;sharpCanvas=code.startsWith('// @putsputs-sharp-canvas');drawCode=fn;state={};frameRenderSamples.length=0;a.renderFrameMs=a.gpuFrameMs=undefined;resetAutoQuality();window.avsInputs?.reset(sketch?.canvas?sketch:null);if(sketch?.canvas){sketch.canvas.setAttribute('aria-label','Animação que reage ao áudio. Clique para usar mouse e teclado.');sketch.background(0);}$('error').textContent='';try{localStorage.setItem('avs-code',codeEditor.getValue())}catch{}return true}catch(e){$('error').textContent=e.message;return false}}
 for(const name of Object.keys(presets))$('preset').add(new Option(name,name));
 $('preset').onchange=()=>{codeEditor.setValue(presets[$('preset').value]);apply()};
 try{codeEditor.setValue(localStorage.getItem('avs-code')||Object.values(presets)[0])}catch{codeEditor.setValue(Object.values(presets)[0])}
@@ -326,14 +347,14 @@ else new p5(p=>{
  p.draw=()=>{
   const desiredFps=libraryDialog?.open?24:1000;
   if(desiredFps!==targetFps){targetFps=desiredFps;p.frameRate(targetFps);slowFrameTime=0;}
-  if(window.avsPlayer?.visualPaused)return;
+  if(window.avsPlayer?.visualPaused){qualityWarmup=650;return;}
   observeFrameTime(p);setRenderQuality(p);update(p);
   const analysisTime=a.time,analysisDt=a.dt,speed=Number($('visual-speed')?.value)||1;
   a.analysisTime=analysisTime;a.analysisDt=analysisDt;
   const musicalSpeed=a.rhythm?.speed??1;
   visualTime+=analysisDt*speed*musicalSpeed;a.time=visualTime;a.dt=analysisDt*speed*musicalSpeed;
   const frameStarted=performance.now(), frameState=state, blending=window.visualTransition.active;
-  if(drawCode){try{if(directWebGL&&!blending){a.directWebGL=true;try{drawCode(p,a,state);}finally{a.directWebGL=false;}}else window.visualTransition.render(p,a,()=>{p.push();try{drawCode(p,a,state)}finally{p.pop();}});}catch(e){$('error').textContent=e.stack||e.message;disposeCurrentState();const previous=window.visualTransition.recover();drawCode=previous?.fn||null;state=previous?.state||{};directWebGL=previous?.directWebGL||false;canBlend=previous?.canBlend??true;sharpCanvas=previous?.sharpCanvas??false;}}
+  if(drawCode){try{if(directWebGL&&!blending){a.directWebGL=true;try{drawCode(p,a,state);}finally{a.directWebGL=false;}}else window.visualTransition.render(p,a,()=>{p.push();try{drawCode(p,a,state)}finally{p.pop();}});}catch(e){$('error').textContent=e.stack||e.message;disposeCurrentState();const previous=window.visualTransition.recover();drawCode=previous?.fn||null;state=previous?.state||{};directWebGL=previous?.directWebGL||false;canBlend=previous?.canBlend??true;sharpCanvas=previous?.sharpCanvas??false;nativeShader=previous?.nativeShader??false;}}
   if(drawCode&&!blending&&state===frameState&&measuredState===frameState){
    frameRenderSamples.push(performance.now()-frameStarted);
    if(frameRenderSamples.length>120)frameRenderSamples.shift();

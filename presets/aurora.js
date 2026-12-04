@@ -3,6 +3,7 @@
 // Aurora: atmospheric curtains, silver hems and spectral ray fibers.
 const fragment = `#version 300 es
 precision highp float;
+uniform int iQuality;
 uniform vec3 iResolution,iBands,iAttack;
 uniform float iTime,iMotion;
 uniform vec4 iPhrase,iJourney,iEvents[8],iSpectrum[3];
@@ -26,12 +27,13 @@ vec3 curtains(vec2 p){
  float era=iJourney.x,wind=iMotion*.025;vec3 glow=vec3(0.);float transmission=1.;
  // Samples span depth; overlapping membranes absorb the more distant light.
  for(int i=0;i<20;i++){
+  if(i>=8+4*iQuality)break;
   float n=float(i),depth=2.2+n*.42,x=p.x*depth*.62,y=(p.y+.66)*depth*.54;
   float wave=sin(x*.56+depth*.69+sin(x*.29-era*.14)*1.5+wind);
   float fold=.5+.5*sin(x*.83+depth*.97+wave*1.65),sheet=pow(fold,18.);
   float note=spectral(mod(x*.46+depth*.65+12.,11.));
   float lower=.13+depth*.085+.13*sin(x*.46+depth*.4+era*.17),altitude=y-lower;
-  float height=.72+iPhrase.x*.80+note*.50;
+  float height=(.72+iPhrase.x*.80+note*.50)*(1.+.13*sin(era*.26+x*.22));
   float vertical=smoothstep(-.025,.075,altitude)*exp(-max(0.,altitude)/(height*.58));
   float crown=1.-smoothstep(height*.72,height*1.65,altitude);
   float rayPhase=x*53.+wave*2.6+sin(x*7.-wind)*.55;
@@ -105,7 +107,11 @@ void main(){
   };
 }
 const {canvas, gl, program, resolution, time, bands} = s.surface;
-const scale = Math.min(a.drawFinishedShader ? .80 : .65, a.renderScale ?? .65);
+const scale=a.shaderScale??1;
+const effectProgram=s.surface.program;
+gl.useProgram(effectProgram);
+s.effectQuality??=gl.getUniformLocation(effectProgram,'iQuality');
+gl.uniform1i(s.effectQuality,a.shaderTier??3);
 const width = Math.max(1, Math.round(p.width * scale));
 const height = Math.max(1, Math.round(p.height * scale));
 if (canvas.width !== width) canvas.width = width;
@@ -115,7 +121,7 @@ gl.useProgram(program);
 gl.uniform3f(resolution, width, height, 1);
 gl.uniform1f(time, a.time || 0);
 const audio=window.avsShaderUniforms(a,s,s.surface);
-if (a.drawFinishedShader) a.drawFinishedShader(s.surface, width, height);
+if (a.drawFinishedShader) a.drawFinishedShader(s.surface,width,height,a,'aurora');
 else gl.drawArrays(gl.TRIANGLES, 0, 3);
 if (a.directWebGL && a.presentWebGL) a.presentWebGL(canvas);
 else p.drawingContext.drawImage(canvas, 0, 0, p.width, p.height);
