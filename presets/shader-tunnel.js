@@ -1,56 +1,76 @@
 // @putsputs-direct-webgl
 // @putsputs-blendable
-// Enamel corridor: a segment's musical material and shape are fixed at birth.
+// Spectrum corridor: each panel preserves the audio that formed it.
 const fragment = `#version 300 es
 precision highp float;
 uniform vec3 iResolution;
 uniform float iAdvance;
-uniform vec4 iGeometry[64];
-uniform vec4 iMaterial[64];
+uniform vec4 iLighting; // energy, bass attack, curvature, shadow distance
 uniform vec4 iFeatures[64];
 out vec4 outputColor;
-float coordinate(float depth){return max(0.,(depth-3.)/3.8-iAdvance);}
-int segment(float at){return int(clamp(floor(at),0.,63.));}
-vec4 geometry(float depth){float at=clamp(coordinate(depth),0.,62.999);int index=int(at);return mix(iGeometry[index],iGeometry[index+1],fract(at));}
-float hash(float x){return fract(sin(x*127.13+91.7)*43758.5453);}
 void mainImage(out vec4 color,in vec2 pixel){
- vec2 p=(2.*pixel-iResolution.xy)/iResolution.y;
- float depth=3./max(.00025,length(p));vec4 path=geometry(depth);
- vec2 q=p-path.xy*.20;
- depth=3./max(.00025,length(q));path=geometry(depth);q=p-path.xy*.20;
- float a=atan(q.y,q.x)-path.z;
- float oct=max(abs(q.x),abs(q.y))*.65+(abs(q.x)+abs(q.y))*.25;
- float z=2.7/max(.00025,oct),at=coordinate(z);
- int index=segment(at);
- vec4 shape=iGeometry[index],surface=iMaterial[index],features=iFeatures[index];
- float local=fract(at),serial=shape.w;
- // The texture is attached to a persistent segment serial, never a frame index.
- float angle=a+3.14159265,side=fract(angle/6.2831853*8.),edge=min(side,1.-side);
- float lod=1.-smoothstep(.14,.85,fwidth(at));
- float rib=exp(-abs(local-.08)*52.)*lod,seam=exp(-edge*110.);
- float tileLine=exp(-min(fract(local*3.),1.-fract(local*3.))*90.)*lod;
- float joint=exp(-min(fract(side*6.),1.-fract(side*6.))*85.);
- float grain=.5+.5*sin(side*135.+sin(local*47.+serial)*1.2);
- float panel=.76+.16*sin(side*3.14159)+.08*grain;
- vec3 enamel=surface.rgb*panel*(.15+.12*(1.-surface.w));
- vec3 titanium=vec3(.045,.065,.085)*(1.+features.z*.3);
- float metalBand=exp(-abs(local-.085)*22.)*lod;
- vec3 wall=mix(enamel,titanium,metalBand*.8);
- wall+=surface.rgb*rib*(.12+features.x*.16);
- wall*=1.-min(.65,seam*.45+tileLine*.35+joint*.20);
- float fastener=exp(-pow((side-.5)/.045,2.))*exp(-pow((local-.14)/.020,2.))*lod;
- wall+=vec3(.50,.26,.085)*fastener*(.16+features.y*.25);
- float lane=floor(angle/6.2831853*8.);
- float note=lane<2.?features.x:lane<5.?features.y:features.z;
- float circuit=exp(-abs(side-.20)*170.)+exp(-abs(side-.80)*170.);
- float bars=pow(.5+.5*cos(local*62.8+serial*.9),14.)*lod;
- float selected=step(.38,hash(serial+lane*7.));
- vec3 inlay=mix(vec3(.08,.30,.52),surface.rgb,features.y*.5);
- wall+=inlay*circuit*(.04+note*.28+features.w*selected*.12)*(.35+bars*.65);
- float bevel=exp(-abs(local-.11)*80.)*lod;
- wall+=vec3(.25,.32,.38)*bevel*pow(.5+.5*cos(a-1.1),8.)*.10;
- float fog=exp(-max(0.,z-3.)*.014);
- color=vec4(1.-exp(-mix(vec3(.0006,.0011,.0025),wall,fog)*1.45),1.);
+ // The side walls follow x = curvature * z² ± halfWidth.
+ vec2 ray=(2.*pixel-iResolution.xy)/iResolution.y-vec2(.10,-.07);
+ vec2 bounds=vec2(1.30,.79);
+ vec2 direction=ray/1.48;
+ float z=bounds.y/max(.0001,abs(direction.y));
+ bool sideWall=false;
+ for(int side=0;side<2;side++){
+  float wallSign=float(side)*2.-1.;
+  float velocity=direction.x*wallSign;
+  float curve=iLighting.z*wallSign;
+  float discriminant=velocity*velocity-4.*curve*bounds.x;
+  float denominator=velocity+sqrt(max(0.,discriminant));
+  if(discriminant>=0. && denominator>.0001){
+   float hitDepth=2.*bounds.x/denominator;
+   if(hitDepth<z){z=hitDepth;sideWall=true;}
+  }
+ }
+ vec2 hit=direction*z-vec2(iLighting.z*z*z,0.);
+ float u=.5+.5*(sideWall?hit.y/bounds.y:hit.x/bounds.x);
+ float depth=(z-1.)/2.55+1.-iAdvance;
+ float local=fract(depth);
+ int index=int(clamp(floor(depth),0.,63.));
+ vec4 features=iFeatures[index];
+ float aa=min(.15,fwidth(depth)),across=min(.10,fwidth(u));
+ float detail=1.-smoothstep(.18,.65,fwidth(depth));
+ float shadow=smoothstep(iLighting.w-.65,iLighting.w+2.8,z);
+ float visible=mix(.025,1.,shadow)*exp(-z*.054);
+ float border=min(u,1.-u);
+ float joint=min(local,1.-local);
+ float frame=1.-smoothstep(.025,.025+aa+.002,joint);
+ float edge=1.-smoothstep(.025,.025+across+.002,border);
+ float top=step(0.,ray.y);
+ vec3 steel=mix(vec3(.027,.036,.044),vec3(.095,.112,.125),sideWall?.48:top*.8);
+ float panel=smoothstep(.055,.12,border)*smoothstep(.06,.15,joint);
+ vec3 wall=mix(steel,steel*.62,panel);
+ wall+=vec3(.078,.087,.094)*frame*detail*(1.-edge*.85);
+ wall*=1.-edge*.82;
+
+ // Three frequency bands per side. Each meter fills along its module's depth.
+ float column=u*3.;
+ float channel=floor(column);
+ float level=channel<1.?features.x:channel<2.?features.y:features.z;
+ vec3 ink=vec3(1.,.49+channel*.12,.15+channel*.17);
+ float width=1.-smoothstep(.30,.30+across*3.+.003,abs(fract(column)-.5));
+ float meter=(local-.19)/.61;
+ float recess=smoothstep(-.01,.01,meter)*(1.-smoothstep(.98,1.,meter))*width;
+ float ticks=1.-smoothstep(.76,.89,fract(meter*7.));
+ ticks=mix(ticks,.8,smoothstep(.018,.08,aa));
+ float fill=1.-smoothstep(level*.82+.09,level*.82+.09+aa/.61+.012,meter);
+ float power=(.08+level*.47+features.w*.16)*(.20+iLighting.x*.80);
+ wall=mix(wall,steel*.24,recess*detail*(sideWall?.95:.32));
+ wall+=ink*recess*ticks*fill*power*detail*(sideWall?1.:.04);
+
+ // A floor guide and unlit far end establish direction even in silence.
+ float guide=1.-smoothstep(.013,.013+across+.005,abs(abs(u-.5)-.065));
+ if(!sideWall && top<.5)wall+=vec3(1.,.59,.19)*guide*(.14+features.x*.27)*detail;
+ float lamp=(1.-smoothstep(.085,.115+across,abs(u-.5)))*frame*detail;
+ float lampPower=.035+iLighting.x*1.30+iLighting.y*1.35+features.x*.32;
+ vec3 amber=vec3(1.,.66,.33);
+ wall+=amber*lampPower*exp(-joint*9.)*detail*(sideWall?.07:.12);
+ if(!sideWall && top>.5)wall+=amber*lamp*lampPower;
+ color=vec4(1.-exp(-wall*visible*1.65),1.);
 }
 void main(){mainImage(outputColor,gl_FragCoord.xy);}
 `;
@@ -70,7 +90,7 @@ void main(){vec2 corner=vec2(float((gl_VertexID << 1) & 2),float(gl_VertexID & 2
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
  }catch(error){gl.deleteProgram(program);gl.getExtension('WEBGL_lose_context')?.loseContext();throw error;}
  const uniform=name=>gl.getUniformLocation(program,name);
- s.surface={canvas,gl,program,resolution:uniform('iResolution'),advance:uniform('iAdvance'),geometry:uniform('iGeometry[0]'),material:uniform('iMaterial[0]'),features:uniform('iFeatures[0]')};
+ s.surface={canvas,gl,program,resolution:uniform('iResolution'),advance:uniform('iAdvance'),lighting:uniform('iLighting'),features:uniform('iFeatures[0]')};
  s.dispose=()=>{canvas.remove();gl.deleteProgram(program);gl.getExtension('WEBGL_lose_context')?.loseContext();};
 }
 const audio=window.avsShaderAudio(a,s),dt=Math.max(0,Math.min(.1,a.dt??1/60));
@@ -78,6 +98,18 @@ const STEP=.22,COUNT=64;
 const signal=[...audio.body,Math.max(...audio.attack),audio.center];
 if(!s.tunnel)s.tunnel={clock:0,next:STEP,serial:0,records:[],previous:signal.slice(),seed:Number(a.seed)||1337,geometry:new Float32Array(COUNT*4),material:new Float32Array(COUNT*4),features:new Float32Array(COUNT*4)};
 const tunnel=s.tunnel;
+const musicDt=Math.min(.1,Math.max(0,a.analysisDt??dt));
+const energy=Math.max(0,Math.min(1,a.music?.energy??a.rhythm?.energy??0));
+const bassAttack=audio.attack[0];
+const intensity=Math.min(1,energy*.78+bassAttack*.42);
+tunnel.light??=0;
+tunnel.shadow??=5;
+tunnel.bend??=0;
+tunnel.light+=(intensity-tunnel.light)*(1-Math.exp(-musicDt*(intensity>tunnel.light?20:5)));
+const shadowTarget=8.2-7.2*tunnel.light;
+tunnel.shadow+=(shadowTarget-tunnel.shadow)*(1-Math.exp(-musicDt*(shadowTarget>tunnel.shadow?1.7:8)));
+const bendTarget=.016*Math.sin((a.time??0)*.42)+.012*(audio.body[0]-audio.body[2]);
+tunnel.bend+=(bendTarget-tunnel.bend)*(1-Math.exp(-musicDt*1.8));
 const fract=x=>x-Math.floor(x);
 const snapshot=(born,serial,values)=>{
  const [low,mid,high,attack,center]=values;
@@ -98,14 +130,15 @@ while(tunnel.clock+1e-8>=tunnel.next){
 }
 tunnel.previous=signal.slice();
 for(let i=0;i<COUNT;i++){
- const record=tunnel.records[i];tunnel.geometry.set(record.geometry,i*4);tunnel.material.set(record.material,i*4);tunnel.features.set(record.features,i*4);
+ tunnel.features.set(tunnel.records[i].features,i*4);
 }
-const {canvas,gl,program,resolution,advance,geometry,material,features}=s.surface;
+const {canvas,gl,program,resolution,advance,lighting,features}=s.surface;
 const scale=Math.min(a.drawFinishedShader?1.15:.65,a.renderScale??.65);
 const width=Math.max(1,Math.round(p.width*scale)),height=Math.max(1,Math.round(p.height*scale));
 if(canvas.width!==width)canvas.width=width;if(canvas.height!==height)canvas.height=height;
 gl.viewport(0,0,width,height);gl.useProgram(program);gl.uniform3f(resolution,width,height,1);
 gl.uniform1f(advance,(tunnel.clock-(tunnel.next-STEP))/STEP);
-gl.uniform4fv(geometry,tunnel.geometry);gl.uniform4fv(material,tunnel.material);gl.uniform4fv(features,tunnel.features);
+gl.uniform4f(lighting,tunnel.light,bassAttack,tunnel.bend,tunnel.shadow);
+gl.uniform4fv(features,tunnel.features);
 if(a.drawFinishedShader)a.drawFinishedShader(s.surface,width,height);else gl.drawArrays(gl.TRIANGLES,0,3);
 if(a.directWebGL&&a.presentWebGL)a.presentWebGL(canvas);else p.drawingContext.drawImage(canvas,0,0,p.width,p.height);

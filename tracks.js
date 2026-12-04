@@ -3,14 +3,19 @@
  const license='CC BY 4.0';
  const licenseUrl='https://creativecommons.org/licenses/by/4.0/';
  const entries=[
-  ['cipher','Cipher',231.262,'USUAN1100844'],
+  ['cipher','Cipher',231.262,'USUAN1100844','Eletrônica'],
+  ['heroic-age','Heroic Age',97,'USUAN1100848','Épica · aventura',false],
+  ['cool-rock','Cool Rock',209,'USUAN1100279','Rock',false],
+  ['bossa-antigua','Bossa Antigua',283,'USUAN1700069','Bossa nova',false],
+  ['itty-bitty-8-bit','Itty Bitty 8 Bit',194,'USUAN1100764','8-bit · keygen',false],
+  ['easy-jam','Easy Jam',0,'USUAN1100245','Reggae suave',false],
   ['local-forecast','Local Forecast',165.224,'USUAN1300010'],
   ['the-descent','The Descent',191.765,'USUAN1200094'],
   ['funkorama','Funkorama',201.456,'USUAN1100474'],
   ["night-of-the-owl", "Night of the Owl", 233, "USUAN1100597"]
  ];
- const macLeodTracks=Object.fromEntries(entries.map(([key,name,duration,isrc])=>[key,{
-  name,duration,author,license,licenseUrl,
+ const macLeodTracks=Object.fromEntries(entries.map(([key,name,duration,isrc,genre,preview])=>[key,{
+  name,duration,author,license,licenseUrl,genre,preview,
   source:`https://incompetech.com/music/royalty-free/index.html?isrc=${isrc}`,
   credit:`${name} — ${author} (incompetech.com) · ${license}`
  }]));

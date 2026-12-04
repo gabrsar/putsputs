@@ -34,7 +34,7 @@
  setTimeout(()=>{if(!keysDismissed){placeKeys();keys.classList.add('keys-ready');}},10000);
  }
 
- for(const id of ['source-toggle','full']){
+ for(const id of ['full']){
   const button=document.getElementById(id),key='putsputs-hint-used-'+id;
   let used=false;try{used=localStorage.getItem(key)==='yes';}catch{}
   if(!used)button.classList.add('discovery-glow');

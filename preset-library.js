@@ -39,7 +39,7 @@
     {name:"Shader · Distrito Neon",path:"presets/shader-neon-district.js",text:"Cidade cyberpunk noturna com letreiros musicais, asfalto molhado, tráfego e canhões de luz na névoa."},
     {name:"Shader · Laser na fumaça",path:"presets/shader-club-fog.js",text:"Projetores com abertura e mira independentes, varreduras, shutters, oclusões e reflexos coerentes na névoa."},
     {name:'Shader · Corredor de luz',path:'presets/shader-luminous-corridor.js',text:'Barras luminosas em um corredor curvo profundo; doze regiões do espectro e ecos musicais. Base: Jan Mróz (jaszunio15), CC BY 3.0; adaptação putsputs.'},
-    {name:'Shader · Dobra estelar',path:'presets/shader-warp-stars.js',text:'Salto de dobra com rastros longos, três camadas de estrelas e franjas de difração.'},
+    {name:'Shader · Dobra estelar',path:'presets/shader-warp-stars.js',text:'Dobra suave. A música aproxima estrelas e os picos fortes acendem um brilho.'},
     {name:'Laser · estrelas de pista',path:'presets/club-lasers.js',text:'Estrelas e feixes giratórios respondem às bandas do áudio.'},
     {name:'Sismógrafo 3D · órbita',path:'presets/seismograph-orbit.js',text:'Doze pontas de grafite virtual desenham curvas em paralelo, unidas em um volume visto em perspectiva.'},
     {name:'Caleidoscópio · seda',path:'presets/kaleido-silk.js',text:'Seda espelhada com rotação lenta e rastros luminosos.'},

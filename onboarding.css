@@ -7,7 +7,7 @@ html[data-intro] body{cursor:auto!important}
 html[data-intro] .app-header{display:flex!important;align-items:center;justify-content:center;flex-wrap:wrap;min-height:70px;gap:14px}
 html[data-intro] body:has(#visual-screen.immersive) .app-header,html[data-intro] body:has(#visual-screen.immersive) .music-player{display:flex!important}
 html[data-intro] body:has(#visual-screen.immersive) .app-header{position:relative;z-index:26}
-html[data-intro] .app-header .music-player{margin:0;flex:0 1 auto;max-width:100%;display:flex!important;flex-wrap:wrap;justify-content:center}
+html[data-intro] .app-header .music-player{margin:0;flex:0 1 auto;max-width:100%;display:flex!important;flex-wrap:nowrap;align-items:center;justify-content:center;min-width:0}
 html[data-intro] .preset-deck{opacity:1!important;transform:none!important;justify-content:center}
 html[data-intro] .preset-deck .visual-controls{flex:0 1 auto}
 html[data-intro] .preset-deck .visual-tools{width:auto}
@@ -90,12 +90,56 @@ html[data-intro=music] #track-picker.intro-highlight,
 #desktop-keys{display:flex;align-items:center;gap:26px;flex-wrap:wrap;justify-content:center}
 #desktop-keys span{display:inline-flex;gap:8px;align-items:center;white-space:nowrap}
 #desktop-keys kbd{font-size:12px;opacity:1;color:#fff}
-html[data-intro] .intro-highlight,#intro-panel #intro-start{box-shadow:none!important;filter:none!important}
-html[data-intro] .intro-highlight,.intro-invited #intro-start{position:relative;isolation:isolate}
-html[data-intro] .intro-highlight::after,.intro-invited #intro-start::after{content:'';position:absolute;inset:-3px;border:1px solid #b8e8ff;border-radius:inherit;pointer-events:none;box-shadow:0 0 7px #8ecfff80;animation:cta-edge 1.4s ease-in-out infinite}
-@keyframes cta-edge{0%,100%{opacity:.2}50%{opacity:1;box-shadow:0 0 11px #8ecfffaa}}
-@keyframes cta-beacon{0%,100%{filter:none}50%{filter:none}}
-@media(prefers-reduced-motion:reduce){html[data-intro] .intro-highlight::after,.intro-invited #intro-start::after{animation:none;opacity:.8}}
+/* A dock-like bounce invites interaction on one control at a time. */
+html[data-intro] .intro-highlight,
+html[data-intro=music] #track-picker.intro-highlight,
+html[data-intro] .intro-invited #intro-start {
+ position:relative;isolation:isolate;overflow:visible;z-index:2;
+ border-color:#c9f3ff!important;
+ box-shadow:inset 0 0 18px #8ecfff55,0 0 16px #8ecfffb0,0 0 38px #69bfff70!important;
+ filter:none!important;
+ transform-origin:50% 100%;
+ animation:intro-arrive 1800ms ease-out both,intro-hop 5600ms ease-in-out 1800ms infinite;
+}
+#intro-start{transition:none}
+html[data-intro] .intro-highlight::after,
+html[data-intro] .intro-invited #intro-start::after {
+ content:'';position:absolute;inset:-3px;border:1px solid #d4f5ff;border-radius:inherit;
+ pointer-events:none;box-shadow:0 0 12px #8ecfffc0,0 0 28px #8ecfff70;
+ animation:intro-breathe 4800ms ease-in-out 1800ms infinite both;
+}
+html[data-intro] .intro-highlight::before,
+html[data-intro] .intro-invited #intro-start::before {
+ content:'';position:absolute;inset:-4px;border:2px solid #c8f3ff;border-radius:inherit;
+ pointer-events:none;box-shadow:0 0 18px #8ecfffa0;
+ animation:intro-impact 2200ms ease-out 640ms both;
+}
+@keyframes intro-arrive {
+ 0%{opacity:0;transform:translateY(10px) scale(.8,.7)}
+ 20%{opacity:1;transform:translateY(-18px) scale(.96,1.08)}
+ 43%{transform:translateY(0) scale(1.1,.88)}
+ 65%{transform:translateY(-9px) scale(.98,1.04)}
+ 83%{transform:translateY(0) scale(1.04,.96)}
+ 100%{opacity:1;transform:none}
+}
+@keyframes intro-hop {
+ 0%,12%,48%,100%{transform:none}
+ 19%{transform:translateY(0) scale(1.08,.9)}
+ 28%{transform:translateY(-13px) scale(.97,1.05)}
+ 38%{transform:translateY(0) scale(1.06,.93)}
+}
+@keyframes intro-impact {
+ 0%{opacity:0;transform:scale(.94)}
+ 18%{opacity:.95}
+ 100%{opacity:0;transform:scale(1.55)}
+}
+@keyframes intro-breathe {0%,100%{opacity:.45}50%{opacity:1}}
+@media(prefers-reduced-motion:reduce){
+ html[data-intro] .intro-highlight,html[data-intro=music] #track-picker.intro-highlight,
+ html[data-intro] .intro-invited #intro-start{animation:none;opacity:1;transform:none}
+ html[data-intro] .intro-highlight::after,html[data-intro] .intro-invited #intro-start::after{animation:none;opacity:.85}
+ html[data-intro] .intro-highlight::before,html[data-intro] .intro-invited #intro-start::before{display:none}
+}
 #library-dialog .preview-pick:hover{box-shadow:inset 0 0 0 1px var(--accent),0 0 18px #8ecfff55}
 
 /* Shortcut groups remain distinct and the whole hint can be dismissed. */
@@ -242,3 +286,36 @@ html:not([data-intro]) body[data-mode=studio] #unmute-stage {
     top:18dvh;
   }
 }
+
+/* Keep the music title and its sound control together at every width. */
+.app-header .music-player{flex-wrap:nowrap;align-items:center;min-width:0}
+html[data-intro] .app-header .track-picker{flex:0 1 220px;min-width:0;width:auto}
+html[data-intro] .app-header .track-info{min-width:0;width:100%}
+.app-header .music-player #music-mute{flex:0 0 34px}
+
+/* Sound is suggested by paired light pulses radiating from the welcome CTA. */
+#intro-start{align-items:center}
+html[data-intro] .intro-invited #intro-start::before,
+html[data-intro] .intro-invited #intro-start::after{
+ inset:-3px;border:1px solid #c8f3ff80;
+ box-shadow:0 0 14px #8ecfff90,inset 0 0 10px #8ecfff45;
+ animation:intro-sound-pulse 4800ms ease-out infinite both;
+}
+html[data-intro] .intro-invited #intro-start::after{animation-delay:650ms}
+@keyframes intro-sound-pulse{
+ 0%{opacity:0;transform:scale(1);filter:blur(0)}
+ 12%{opacity:.85;filter:blur(1px)}
+ 64%,100%{opacity:0;transform:scale(1.65,1.95);filter:blur(5px)}
+}
+@media(prefers-reduced-motion:reduce){
+ html[data-intro] .intro-invited #intro-start::before{display:none}
+ html[data-intro] .intro-invited #intro-start::after{animation:none;transform:none;filter:none;opacity:.65}
+}
+
+/* Size the music picker to its label instead of filling the header. */
+.app-header .music-player #track-picker{
+ flex:0 1 auto;width:max-content;max-width:220px;min-width:0;
+ height:36px;padding:0 10px;gap:8px;
+}
+.app-header #track-picker .track-info{flex:0 1 auto;width:auto;min-width:0;max-width:100%}
+.app-header #track-picker::after{flex:none;margin-inline-start:0}
