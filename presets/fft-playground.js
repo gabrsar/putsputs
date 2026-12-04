@@ -1,4 +1,5 @@
 // @putsputs-direct-webgl
+// @putsputs-blendable
 // FFT Playground: minimal editable WebGL 2 template. No finishing pass or history.
 const fragment = `#version 300 es
 precision highp float;

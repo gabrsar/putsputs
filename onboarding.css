@@ -1,5 +1,5 @@
 /* Before scripts finish: no flash of the full interface on a first visit. */
-html[data-intro=welcome] :is(.app-header,.preset-deck,.viewer-top,.side-panel,.status-line,.skip-link,.unmute-stage,.ambient-veil){visibility:hidden!important;pointer-events:none!important}
+html[data-intro=welcome] :is(.app-header,.preset-deck,.viewer-top,.side-panel,.status-line,.skip-link,.unmute-stage,.ambient-veil,#visual-title){visibility:hidden!important;pointer-events:none!important}
 html[data-intro] .intro-pending{display:none!important}
 html[data-intro] :is(.unmute-stage,.ambient-veil){display:none!important}
 html[data-intro] :is(.app-header,.preset-deck){background:transparent!important;border-color:transparent!important;box-shadow:none!important;backdrop-filter:none!important;opacity:1!important;filter:none!important;pointer-events:auto!important}
@@ -31,7 +31,7 @@ html[data-intro=welcome] .intro-frequencies{visibility:hidden}
 #intro-error{font-size:13px;color:#ffc5b8;background:#151b29;padding:12px;border-radius:10px}
 /* Let the actual menus take the stage while someone tries a control. */
 body:has(#source-panel:not([hidden])) #intro-panel,body:has(dialog[open]) #intro-panel{visibility:hidden;pointer-events:none}
-@media(max-width:700px){#intro-panel{top:135px;width:calc(100% - 32px);max-width:380px}#intro-guide{padding:14px 16px}#intro-copy{font-size:13px;margin-bottom:12px}html[data-intro] .app-header{padding:14px 12px;gap:12px}html[data-intro] .preset-deck{padding-bottom:18px;gap:10px}html[data-intro] .preset-heading{max-width:45vw}html[data-intro] .preset-heading .preset-title-text{font-size:11px}}
+@media(max-width:700px){#intro-panel{top:135px;width:calc(100% - 32px);max-width:380px}#intro-guide{padding:14px 16px}#intro-copy{font-size:13px;margin-bottom:12px}html[data-intro] .app-header{padding:14px 12px;gap:12px}html[data-intro] .preset-deck{padding-bottom:18px;gap:10px}}
 @media(max-height:550px) and (min-width:701px){#intro-panel{top:80px;left:auto;right:20px;transform:none;width:310px}#intro-guide{padding:10px 14px}#intro-copy{margin:6px 0;font-size:12px}html[data-intro=welcome] #intro-panel{left:50%;right:auto;transform:translateX(-50%)}}
 @media(prefers-reduced-motion:reduce){html[data-intro] *{scroll-behavior:auto}#intro-start{transition:none;transform:none}}
 
@@ -51,7 +51,6 @@ html[data-intro] .preset-deck .intro-pending{display:initial!important;visibilit
 html[data-intro] .preset-deck{justify-content:space-between}
 html[data-intro] .preset-deck .visual-controls{flex:1;min-width:0}
 html[data-intro] .preset-deck .visual-tools{flex:none}
-html[data-intro] .preset-heading{min-width:0;flex:1;max-width:none}
 #intro-music-list{position:fixed;z-index:80;top:76px;left:50%;transform:translateX(-50%);width:min(460px,calc(100% - 24px));max-height:65dvh;overflow:auto;background:var(--panel);border:1px solid var(--edge);padding:8px;border-radius:12px;box-shadow:0 15px 50px #0008}
 #intro-music-list button{display:block;width:100%;text-align:start;white-space:normal;margin:3px 0}
 .app-header button,.preset-deck button{border:1px solid var(--edge)!important;border-radius:8px!important;background:var(--surface)!important;box-shadow:none!important}
@@ -66,9 +65,7 @@ html[data-intro=music] #desktop-keys,body:has(dialog[open]) #desktop-keys,body:h
 html[data-intro] .preset-deck .visual-controls{display:grid;grid-template-columns:40px 40px auto minmax(0,1fr);width:100%;gap:8px}
 html[data-intro] .preset-deck .visual-controls>:is(#preset-hold,#shuffle-interval,.sr-only){display:none!important}
 html[data-intro] .preset-deck .visual-tools{display:none}
-html[data-intro] .preset-heading{margin:0;min-width:0;max-width:none}
-html[data-intro] .preset-heading h1,html[data-intro] .preset-title-text{white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere}
-@media(max-width:480px){html[data-intro] .preset-deck .visual-controls{grid-template-columns:34px 34px auto minmax(0,1fr);gap:6px}html[data-intro] .preset-heading .preset-title-text{padding:4px;font-size:12px}}
+@media(max-width:480px){html[data-intro] .preset-deck .visual-controls{grid-template-columns:34px 34px minmax(0,1fr);gap:6px}}
 
 html[data-intro=music] #track-picker.intro-highlight{animation:music-invite 2s ease-in-out infinite}
 @keyframes music-invite{50%{box-shadow:inset 0 0 12px #8ecfff35,0 0 18px #8ecfff80}}
@@ -157,10 +154,8 @@ html:not([data-intro]) .preset-deck .visual-controls{min-width:0}
 html:not([data-intro]) .preset-deck .visual-tools{flex-shrink:0}
 html:not([data-intro]) .preset-deck #shuffle-interval{flex:none;min-width:112px;width:112px}
 @media(max-width:1100px){
- html:not([data-intro]) .preset-deck{display:grid;grid-template-columns:40px 40px auto minmax(0,1fr) 40px 112px;gap:10px;padding:12px}
+ html:not([data-intro]) .preset-deck{display:grid;grid-template-columns:40px 40px minmax(0,1fr) 40px 112px;gap:10px;padding:12px}
  html:not([data-intro]) .preset-deck .visual-controls{display:contents}
- html:not([data-intro]) .preset-heading{max-width:none;min-width:0;margin:0}
- html:not([data-intro]) .preset-heading .preset-title-text{white-space:normal;overflow:visible;overflow-wrap:anywhere;line-height:1.3}
  html:not([data-intro]) .preset-deck .visual-tools{grid-column:1/-1;width:auto;justify-content:flex-end;flex-wrap:wrap;gap:10px}
  html:not([data-intro]) .preset-deck .icon-button{width:40px;height:40px;min-width:40px}
  html:not([data-intro]) .app-header{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;gap:12px;padding:12px 16px}
@@ -185,8 +180,6 @@ html:not([data-intro]) .preset-deck #shuffle-interval{flex:none;min-width:112px;
  html:not([data-intro]) .app-header #source-toggle .source-toggle-label::after{content:'♪';font-size:18px}
  html:not([data-intro]) .app-header #source-toggle>.icon{display:none}
  html:not([data-intro]) .preset-deck{grid-template-columns:40px 40px minmax(0,1fr) 40px 112px;gap:8px;padding:10px}
- html:not([data-intro]) .preset-heading{grid-column:1/-1;grid-row:1}
- html:not([data-intro]) .preset-heading .preset-title-text{padding:0 0 4px;font-size:13px}
  html:not([data-intro]) .preset-deck #library-toggle{max-width:none;min-width:0;padding-inline:6px}
  html:not([data-intro]) .preset-deck .visual-tools{justify-content:space-between;gap:8px}
  #desktop-keys{left:16px;transform:none}

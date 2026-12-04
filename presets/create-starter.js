@@ -1,4 +1,5 @@
 // @putsputs-direct-webgl
+// @putsputs-blendable
 // SEU PRIMEIRO SHADER — edite e pressione Ctrl+Enter para aplicar.
 // O rascunho é salvo neste navegador, neste computador.
 // Use Salvar local para guardar um preset e Exportar para fazer backup.

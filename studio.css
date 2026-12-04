@@ -297,7 +297,7 @@ body[data-theme=day]{--glass-base:color-mix(in srgb,var(--panel) 50%,transparent
 .side-panel{margin-top:0}
 .preset-deck{display:flex;align-items:center;gap:16px;padding:10px 12px}
 .preset-deck .visual-controls{display:flex;align-items:center;gap:8px;flex:1;min-width:0}
-.preset-heading{flex:1;min-width:0;margin:0 16px 0 4px}.preset-heading .eyebrow{display:none}.preset-heading h1{font:600 15px/1.4 Space,sans-serif;margin:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
 .preset-deck .visual-tools{display:flex;align-items:center;gap:8px;margin:0}
 .preset-deck :is(.icon-button,#preset-hold){display:inline-flex;align-items:center;justify-content:center;width:38px;min-width:38px;height:38px;min-height:38px;padding:8px;margin:0}
 .preset-deck #shuffle-interval{height:38px;margin:0;padding:0 7px}
@@ -320,11 +320,11 @@ body[data-theme=day]{--glass-base:color-mix(in srgb,var(--panel) 50%,transparent
  .app-header .music-player .track-picker{flex:1;max-width:none}
  .preset-deck{flex-wrap:wrap;gap:10px;padding:10px}
  .preset-deck .visual-controls{flex-basis:100%;gap:6px}
- .preset-heading{margin-inline:4px 8px}.preset-heading h1{font-size:13px}
+
  .preset-deck .visual-tools{width:100%;gap:8px;justify-content:flex-end}
  .preset-deck #library-toggle{flex:1}#library-toggle>.icon{display:inline-block}
 }
-@media(max-width:390px){.app-header .music-player #source-toggle{padding:0 8px}.app-header .music-player #source-toggle .source-toggle-label{font-size:10px}.preset-deck .visual-controls{flex-wrap:wrap}.preset-heading{flex-basis:calc(100% - 100px)}.preset-deck #preset-hold{margin-inline-start:auto}}
+@media(max-width:390px){.app-header .music-player #source-toggle{padding:0 8px}.app-header .music-player #source-toggle .source-toggle-label{font-size:10px}.preset-deck .visual-controls{flex-wrap:wrap}.preset-deck #preset-hold{margin-inline-start:auto}}
 @media(max-height:500px) and (min-width:701px){.app-header{padding-block:8px;row-gap:8px;min-height:54px}.preset-deck{padding-block:6px}}
 @media(prefers-reduced-transparency:reduce){.app-header,.preset-deck,.side-panel{background:var(--panel);backdrop-filter:none}}
 
@@ -332,7 +332,24 @@ body[data-theme=day]{--glass-base:color-mix(in srgb,var(--panel) 50%,transparent
 .workspace{padding:0!important;margin:0;width:100%;max-width:none}
 .stage-layout{gap:0}
 .visual-screen{border:0!important;border-radius:0!important;box-shadow:none!important;outline:0}
-.stage-shell{border:0;border-radius:0;box-shadow:none}
+.stage-shell{position:relative;border:0;border-radius:0;box-shadow:none}
+#visual-title{
+ position:absolute;
+ inset-block-start:clamp(12px,2.2vw,24px);
+ inset-inline-start:clamp(12px,2.2vw,24px);
+ z-index:1;
+ max-width:calc(100% - 48px);
+ margin:0;
+ overflow:hidden;
+ text-overflow:ellipsis;
+ white-space:nowrap;
+ font:600 clamp(12px,1.25vw,15px)/1.4 Space,sans-serif;
+ color:#f5f7fa;
+ text-shadow:0 1px 3px #000,0 2px 9px #000c;
+ pointer-events:auto;
+ user-select:text;
+ -webkit-user-select:text;
+}
 .preset-deck{border-inline:0;border-bottom:0;border-radius:0;margin:0}
 .app-header{margin:0;border-radius:0;flex-shrink:0}
 .visual-pane{margin:0;padding:0}
@@ -345,16 +362,16 @@ body[data-theme=day]{--glass-base:color-mix(in srgb,var(--panel) 50%,transparent
 @media(max-width:700px){.app-header .language-control{grid-column:3;grid-row:1}}
 .app-header .music-player #source-toggle.discovery-glow,.preset-deck #full.discovery-glow{animation:discovery-pulse 2.8s ease-in-out infinite;border-color:var(--accent);color:var(--accent)}
 @keyframes discovery-pulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 0%,transparent);filter:brightness(1)}50%{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 13%,transparent),0 0 22px color-mix(in srgb,var(--accent) 36%,transparent);filter:brightness(1.16)}}
-.app-header,.preset-deck,.side-panel,.status-line,.unmute-stage,.ambient-veil{transition:opacity 1.4s ease}
-body.chrome-idle :is(.app-header,.preset-deck,.side-panel,.status-line,.unmute-stage,.ambient-veil){opacity:0;pointer-events:none}
+.app-header,.preset-deck,.side-panel,.status-line,#visual-title,.unmute-stage,.ambient-veil{transition:opacity 1.4s ease}
+body.chrome-idle :is(.app-header,.preset-deck,.side-panel,.status-line,#visual-title,.unmute-stage,.ambient-veil){opacity:0;pointer-events:none}
 body.chrome-idle{cursor:none}
-@media(prefers-reduced-motion:reduce){.app-header .music-player #source-toggle.discovery-glow,.preset-deck #full.discovery-glow{animation:none;box-shadow:0 0 12px color-mix(in srgb,var(--accent) 28%,transparent)}.app-header,.preset-deck,.side-panel,.status-line,.unmute-stage,.ambient-veil{transition-duration:.1s}}
+@media(prefers-reduced-motion:reduce){.app-header .music-player #source-toggle.discovery-glow,.preset-deck #full.discovery-glow{animation:none;box-shadow:0 0 12px color-mix(in srgb,var(--accent) 28%,transparent)}.app-header,.preset-deck,.side-panel,.status-line,#visual-title,.unmute-stage,.ambient-veil{transition-duration:.1s}}
 
 /* Dissolve the controls into the visual, then resolve them on interaction. */
-:is(.app-header,.preset-deck,.side-panel,.status-line,.unmute-stage){filter:blur(0);transition:opacity 1.5s cubic-bezier(.4,0,.2,1),filter 1.5s cubic-bezier(.4,0,.2,1)}
-body.chrome-idle :is(.app-header,.preset-deck,.side-panel,.status-line,.unmute-stage){filter:blur(12px);opacity:0;pointer-events:none}
+:is(.app-header,.preset-deck,.side-panel,.status-line,#visual-title,.unmute-stage){filter:blur(0);transition:opacity 1.5s cubic-bezier(.4,0,.2,1),filter 1.5s cubic-bezier(.4,0,.2,1)}
+body.chrome-idle :is(.app-header,.preset-deck,.side-panel,.status-line,#visual-title,.unmute-stage){filter:blur(12px);opacity:0;pointer-events:none}
 #pin-ui[aria-pressed=true]{color:var(--accent);border-color:var(--accent);background:color-mix(in srgb,var(--accent) 15%,transparent)}
-@media(prefers-reduced-motion:reduce){:is(.app-header,.preset-deck,.side-panel,.status-line,.unmute-stage){transition-duration:.1s}body.chrome-idle :is(.app-header,.preset-deck,.side-panel,.status-line,.unmute-stage){filter:none}}
+@media(prefers-reduced-motion:reduce){:is(.app-header,.preset-deck,.side-panel,.status-line,#visual-title,.unmute-stage){transition-duration:.1s}body.chrome-idle :is(.app-header,.preset-deck,.side-panel,.status-line,#visual-title,.unmute-stage){filter:none}}
 
 /* Shared tactile feedback for pointer, keyboard and shortcut activation. */
 button{transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease,color .18s ease,transform .18s ease}
@@ -386,28 +403,20 @@ button.action-feedback{animation:control-feedback .46s ease-out!important}
  }
 }
 
-/* The preset name and library are one adjacent selection group. */
-.preset-heading{flex:0 1 auto;max-width:36vw;margin-inline:4px 0}
-.preset-heading h1{min-width:0;overflow:hidden}
-.preset-heading .preset-title-text{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;padding:7px 8px;margin:0;border:1px solid transparent;border-radius:7px;background:transparent;box-shadow:none;font:inherit;line-height:1.4;color:inherit;text-align:start;cursor:pointer}
 .preset-deck .visual-controls>#library-toggle{flex:none;margin-inline-end:auto}
-@media(max-width:700px){.preset-heading{flex:1;max-width:none;min-width:0}.preset-deck .visual-controls{flex-wrap:wrap}.preset-deck .visual-controls>#library-toggle{flex:none;margin:0}.preset-deck .visual-tools{justify-content:flex-end}.preset-heading .preset-title-text{font-size:13px}}
-@media(max-width:390px){.preset-heading{flex-basis:calc(100% - 100px)}.preset-deck .visual-controls>#library-toggle{margin-inline-end:auto}}
+@media(max-width:700px){.preset-deck .visual-controls{flex-wrap:wrap}.preset-deck .visual-controls>#library-toggle{flex:none;margin:0}.preset-deck .visual-tools{justify-content:flex-end}}
+@media(max-width:390px){.preset-deck .visual-controls>#library-toggle{margin-inline-end:auto}}
 
 .preset-deck .visual-controls>#library-toggle{margin-inline-end:0}
-.preset-heading{margin-inline:0 auto}
-@media(max-width:700px){.preset-heading{flex:1;flex-basis:auto;min-width:0;margin-inline:0 auto}.preset-deck .visual-controls>#library-toggle{margin:0;padding-inline:10px}}
-@media(max-width:390px){.preset-deck .visual-controls>#library-toggle{margin:0}.preset-heading{flex-basis:calc(100% - 210px)}}
+@media(max-width:700px){.preset-deck .visual-controls>#library-toggle{margin:0;padding-inline:10px}}
+@media(max-width:390px){.preset-deck .visual-controls>#library-toggle{margin:0}}
 
 /* The stage keeps keyboard focus without the browser's canvas focus ring. */
 #stage>canvas:focus{outline:none}
-/* Shader names remain selectable; the library has its own explicit control. */
-.preset-heading .preset-title-text{user-select:text!important;-webkit-user-select:text;cursor:text}
 /* Longer disappearance, quick recovery; reduced-motion keeps its short fade. */
-body.chrome-idle #visual-screen .preset-deck,body.chrome-idle :is(.app-header,.preset-deck,.side-panel,.status-line,.unmute-stage,.ambient-veil){transition-duration:3s;transition-timing-function:cubic-bezier(.22,.61,.36,1)}
-@media(prefers-reduced-motion:reduce){body.chrome-idle #visual-screen .preset-deck,body.chrome-idle :is(.app-header,.preset-deck,.side-panel,.status-line,.unmute-stage,.ambient-veil){transition-duration:.1s}}
+body.chrome-idle #visual-screen .preset-deck,body.chrome-idle :is(.app-header,.preset-deck,.side-panel,.status-line,#visual-title,.unmute-stage,.ambient-veil){transition-duration:3s;transition-timing-function:cubic-bezier(.22,.61,.36,1)}
+@media(prefers-reduced-motion:reduce){body.chrome-idle #visual-screen .preset-deck,body.chrome-idle :is(.app-header,.preset-deck,.side-panel,.status-line,#visual-title,.unmute-stage,.ambient-veil){transition-duration:.1s}}
 
-.preset-heading .preset-title-text{border:0;border-radius:0;padding:7px 8px;background:none;cursor:default;color:var(--ink);-webkit-text-stroke:.3px #0009;paint-order:stroke fill;text-shadow:0 1px 2px #000,0 2px 8px #000a}
 
 /* Library: previews first; session editing is an explicit secondary action. */
 #library-dialog{width:min(1000px,calc(100vw - 32px));padding:24px}

@@ -21,8 +21,8 @@ function render(){
 root.dataset.intro=['welcome','music','visual','library'][stage];panel.hidden=stage>0;
 for(const el of document.querySelectorAll('.intro-highlight'))el.classList.remove('intro-highlight');
 for(const el of hidden){el.classList.remove('intro-pending');el.inert=false;}hidden.clear();
-const allowed=stage===0?[]:stage===1?['#track-picker','#music-mute']:stage===2?['#track-picker','#music-mute','#deck-prev','#deck-next','.preset-heading']:['#track-picker','#music-mute','#deck-prev','#deck-next','.preset-heading','#library-toggle'];
-for(const el of document.querySelectorAll('.app-header > *,.music-player > *,.visual-controls > *,.visual-tools > *,.viewer-top,.side-panel,.status-line,.skip-link')){
+const allowed=stage===0?[]:stage===1?['#track-picker','#music-mute']:stage===2?['#track-picker','#music-mute','#deck-prev','#deck-next','#visual-title']:['#track-picker','#music-mute','#deck-prev','#deck-next','#visual-title','#library-toggle'];
+for(const el of document.querySelectorAll('.app-header > *,.music-player > *,.visual-controls > *,.visual-tools > *,.viewer-top,.side-panel,.status-line,.skip-link,#visual-title')){
 if(el.matches('.music-player'))continue;
 if(!allowed.some(selector=>el.matches(selector))){el.classList.add('intro-pending');el.inert=true;hidden.add(el);}
 }

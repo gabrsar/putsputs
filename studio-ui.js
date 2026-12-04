@@ -80,7 +80,7 @@
  function updateSelected(){
   const selected=window.presetLibrary.entries().find(e=>e.value===$('preset').value);$('favorite-preset').disabled=!selected;
   $('favorite-preset').setAttribute('aria-pressed',String(favorites.has($('preset').value)));
-  if(!selected)return;$('visual-title').toggleAttribute('data-i18n-skip',selected.value.startsWith('local:'));$('visual-title').textContent=title(selected.name);$('visual-family').textContent=categories[category(selected)].toUpperCase();
+  if(!selected)return;$('visual-title').toggleAttribute('data-i18n-skip',selected.value.startsWith('local:'));$('visual-title').textContent=title(selected.name);
   for(const [value,card]of cards)card.dataset.active=String(value===selected.value);
  }
  $('preset-search').oninput=renderLibrary;$('preset-category').onchange=renderLibrary;
@@ -88,7 +88,7 @@
  document.addEventListener('avs-library-changed',renderLibrary);
  document.addEventListener('puts-language-change',()=>{renderLibrary();updateSelected();});
  document.addEventListener('avs-preset-loaded',event=>{dirty=false;clearTimeout(draftTimer);updateSelected();try{localStorage.setItem('avs-last-preset',event.detail.value);}catch{}if(body.dataset.mode==='studio')$('watch-script').checked=false;});
- document.addEventListener('avs-preset-draft',()=>{$('visual-title').textContent='Novo preset';$('visual-family').textContent='SEU EXPERIMENTO';$('favorite-preset').disabled=true;stashDraft();});
+ document.addEventListener('avs-preset-draft',()=>{$('visual-title').removeAttribute('data-i18n-skip');$('visual-title').textContent='Novo preset';$('favorite-preset').disabled=true;stashDraft();});
  $('open-create').onclick=()=>{$('library-dialog').close();setMode('studio');$('local-new').click();};
  $('vary-visual').onclick=()=>$('new-seed').click();
  $('visual-speed').oninput=()=>$('motion-value').textContent=Number($('visual-speed').value).toFixed(2)+'×';

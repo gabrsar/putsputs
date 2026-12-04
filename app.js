@@ -177,7 +177,7 @@ function apply(){try{const code=codeEditor.getValue(),fn=new Function('p','a','s
  const direct=renderer==='webgl'&&code.startsWith('// @putsputs-canvas-webgl')||renderer!=='canvas'&&code.startsWith('// @putsputs-direct-webgl');
  const blendable=!direct||/^\/\/ @putsputs-(?:direct|canvas)-webgl\r?\n\/\/ @putsputs-blendable/.test(code);
  if(blendable&&canBlend&&sketch?.canvas&&drawCode&&window.visualTransition){
-  // During the dissolve, the existing compositor draws both presets into its 2D layers.
+  // During a transition, the compositor draws both presets into its 2D layers.
   if(directWebGL)$('stage').querySelector('.direct-webgl-stage')?.remove();
   window.visualTransition.begin(sketch.canvas,{fn:drawCode,state,canBlend,directWebGL,sharpCanvas});
  }else{

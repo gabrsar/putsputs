@@ -577,11 +577,6 @@ NONE|NONE|无音频|ऑडियो नहीं|SIN AUDIO|لا يوجد صوت
     if (messages.has(source)) return t(source);
     if (attribute) return source;
 
-    if (id === 'visual-family') {
-      const lowerCase = source.toLocaleLowerCase('pt-BR');
-      const titleCase = lowerCase.charAt(0).toLocaleUpperCase('pt-BR') + lowerCase.slice(1);
-      return t(titleCase).toLocaleUpperCase(activeLanguage);
-    }
     if (id === 'capture-health') return translateDiagnostic(source);
     if (id === 'state' && source.startsWith('Captura conectada · motor ')) {
       return translateDiagnostic(source.replace('Captura conectada · ', ''));
