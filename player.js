@@ -127,6 +127,7 @@
       const element = new Audio();
       element.muted = keepMuted;
       element.preload = 'auto';
+      element.crossOrigin = 'anonymous';
       element.loop = true;
       media = element;
       source = context.createMediaElementSource(element);

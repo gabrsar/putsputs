@@ -28,16 +28,23 @@
  });
  document.querySelectorAll('[data-close-panel]').forEach(b=>b.onclick=()=>{setMode('discover');document.querySelector('[data-mode-switch=discover]').focus();});
  let sourceAnchor=$('track-picker');
- function placeSource(){const panel=$('source-panel');if(panel.hidden)return;const r=sourceAnchor.getBoundingClientRect(),gap=8,edge=8;const w=Math.min(470,innerWidth-edge*2);panel.style.width=w+'px';panel.style.left=Math.max(edge,Math.min(r.left,innerWidth-w-edge))+'px';panel.style.right='auto';const below=innerHeight-r.bottom-gap-edge,above=r.top-gap-edge;const down=below>=Math.min(panel.scrollHeight,260)||below>=above;panel.style.maxHeight=Math.max(100,down?below:above)+'px';panel.style.top=(down?r.bottom+gap:Math.max(edge,r.top-gap-panel.offsetHeight))+'px';}
- function sourcePanel(open,anchor){if(anchor)sourceAnchor=anchor;if(!open&&$('source-panel').contains(document.activeElement))sourceAnchor.focus();$('source-panel').hidden=!open;$('source-toggle').setAttribute('aria-expanded',String(open));$('track-picker').setAttribute('aria-expanded',String(open));if(open)placeSource();}
- for(const id of ['source-toggle','track-picker'])$(id).onclick=()=>sourcePanel($('source-panel').hidden||sourceAnchor!==$(id),$(id));$('source-close').onclick=()=>sourcePanel(false);
+ function placeSource(){const panel=$('source-panel');if(panel.hidden)return;const r=sourceAnchor.getBoundingClientRect(),gap=8,edge=8;const w=Math.min(470,innerWidth-edge*2);panel.style.width=w+'px';panel.style.left=Math.max(edge,Math.min(r.left,innerWidth-w-edge))+'px';panel.style.right='auto';const bottom=Math.max(r.bottom,header.getBoundingClientRect().bottom);const below=innerHeight-bottom-gap-edge,above=r.top-gap-edge;const down=below>=Math.min(panel.scrollHeight,260)||below>=above;panel.style.maxHeight=Math.max(100,down?below:above)+'px';panel.style.top=(down?bottom+gap:Math.max(edge,r.top-gap-panel.offsetHeight))+'px';}
+ function panelReset(){$('source-panel').scrollTop=0;}
+ function sourcePanel(open,anchor){if(anchor)sourceAnchor=anchor;if(!open&&$('source-panel').contains(document.activeElement))sourceAnchor.focus();$('source-panel').hidden=!open;$('track-picker').setAttribute('aria-expanded',String(open));if(open){panelReset();placeSource();}}
+ for(const id of ['track-picker'])$(id).onclick=()=>sourcePanel($('source-panel').hidden||sourceAnchor!==$(id),$(id));$('source-close').onclick=()=>sourcePanel(false);
  window.addEventListener('resize',placeSource);document.addEventListener('puts-language-change',()=>requestAnimationFrame(placeSource));
  $('about-toggle').onclick=()=>{sourcePanel(false);$('about-dialog').showModal();};$('about-close').onclick=()=>$('about-dialog').close();
  $('about-dialog').addEventListener('click',e=>{if(e.target!==$('about-dialog'))return;const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close();});
  document.querySelectorAll('[data-about-tab]').forEach(button=>button.onclick=()=>{document.querySelectorAll('[data-about-tab]').forEach(tab=>tab.setAttribute('aria-pressed',String(tab===button)));document.querySelectorAll('[data-about-panel]').forEach(panel=>panel.hidden=panel.dataset.aboutPanel!==button.dataset.aboutTab);});
  document.addEventListener('keydown',e=>{if(e.key==='Escape')sourcePanel(false);});
- document.addEventListener('pointerdown',e=>{if(!$('source-panel').hidden&&!e.target.closest('#source-panel,#source-toggle,#track-picker'))sourcePanel(false);});
- $('examples-tab').onclick=()=>$('example-track').focus();
+ document.addEventListener('pointerdown',e=>{if(!$('source-panel').hidden&&!e.target.closest('#source-panel,#track-picker'))sourcePanel(false);});
+ $('local-files-toggle').onclick=()=>{const options=$('local-file-options');options.hidden=!options.hidden;$('local-files-toggle').setAttribute('aria-expanded',String(!options.hidden));placeSource();};
+ for(const [key,track] of Object.entries(window.PutsTracks||{}).sort(([a],[b])=>(a==='beethoven-five'?-1:b==='beethoven-five'?1:0))){
+  const button=document.createElement('button');button.className='audio-choice audio-sample';
+  const name=document.createElement('strong'),detail=document.createElement('small');name.textContent=track.name;detail.textContent=[track.genre,track.author,track.license].filter(Boolean).join(' · ');button.append(name,detail);
+  button.onclick=async()=>{button.disabled=true;try{await avsPlayer.selectExample(key,0);if(avsPlayer.isPlaying){sourcePanel(false);document.dispatchEvent(new Event('puts-audio-selected'));}}finally{button.disabled=false;}};
+  $('sample-track-list').append(button);
+ }
  $('library-toggle').onclick=()=>{$('library-dialog').showModal();};
  $('library-close').onclick=()=>$('library-dialog').close();
  $('library-dialog').addEventListener('click',event=>{if(event.target===$('library-dialog')){const r=event.target.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)event.target.close();}});
@@ -47,7 +54,7 @@
  document.addEventListener('avs-sequence-changed',sequence);
  // Capture before preset-specific listeners: app shortcuts never reach the camera or scripts.
  document.addEventListener('keydown',event=>{
-  if(event.repeat||event.ctrlKey||event.altKey||event.metaKey||event.shiftKey||event.target.closest('input,textarea,select,[contenteditable],.ace_editor')||$('library-dialog').open||$('capture-guide').open||$('about-dialog').open)return;
+  if(event.repeat||event.ctrlKey||event.altKey||event.metaKey||event.shiftKey||event.target.closest('input,textarea,select,[contenteditable],.ace_editor')||$('library-dialog').open||$('capture-guide').open||$('about-dialog').open||!$('source-panel').hidden)return;
   // Left/right navigate visuals even while a button keeps keyboard focus.
   // Space still activates the focused control instead of toggling the sequence.
   if(event.code==='Space'&&event.target.closest('button,a,summary'))return;

@@ -117,6 +117,7 @@ async function capture(kind){
   stream=captured;captured=null;a.captureKind=kind;source=nextSource;nextSource=null;mode='live';
   const ended=()=>{if(ticket===generation){disconnect();message('Captura encerrada.');}};
   tracks.forEach(track=>track.addEventListener('ended',ended,{once:true}));
+  $('source-close').click();document.dispatchEvent(new Event('puts-audio-selected'));
   window.avsPlayer?.refresh();message(kind==='system'?'Áudio compartilhado conectado nesta página.':'Microfone conectado.');
  }catch(error){
   if(ticket===generation&&request===captureRequest)message(window.captureGuide?.describeError(error,kind)||'Captura não iniciada: '+error.message);
@@ -126,7 +127,36 @@ async function capture(kind){
 }
 $('system').onclick=()=>capture('system');$('mic').onclick=()=>capture('mic');
 $('stop').onclick=()=>{disconnect();message('Áudio parado.')};$('demo').onclick=()=>{disconnect();mode='demo';message('Demo sintética visual · sem áudio real.')};
-$('file').onclick=()=>$('upload').click();$('upload').onchange=async e=>{const f=e.target.files[0];if(!f)return;disconnect();const ticket=generation;try{await init();if(ticket!==generation)return;url=URL.createObjectURL(f);media=new Audio(url);media.loop=false;media.onended=()=>{if(ticket===generation)message('Música encerrada. Abra outro arquivo para continuar.')};source=context.createMediaElementSource(media);source.connect(analyser);source.connect(detailAnalyser);stereoAnalysis.connect(source);source.connect(outputGain);await media.play();if(ticket===generation){mode='live';window.avsPlayer?.fileStarted(f.name);message('')}}catch(err){if(ticket===generation){disconnect();message(err.message)}}e.target.value=''};
+// Keep File objects in memory; create a URL only for the currently playing track.
+let localMusic=[];
+const isAudioFile=f=>f.type.startsWith('audio/')||/\.(mp3|wav|ogg|oga|m4a|aac|flac|opus|weba|aiff?|wma)$/i.test(f.name);
+async function playLocalFile(index){
+ const f=localMusic[index];if(!f)return;
+ disconnect();const ticket=generation;
+ try{
+  await init();if(ticket!==generation)return;
+  url=URL.createObjectURL(f);media=new Audio(url);media.loop=false;
+  media.onended=()=>{if(ticket!==generation)return;if(index+1<localMusic.length)playLocalFile(index+1);else message('Sua lista chegou ao fim.');};
+  media.onerror=()=>{if(ticket===generation){message('Não foi possível tocar este arquivo. Escolha outro formato ou outra música.');$('audio-list-status').textContent='Não foi possível tocar: '+f.name;}};
+  source=context.createMediaElementSource(media);source.connect(analyser);source.connect(detailAnalyser);stereoAnalysis.connect(source);source.connect(outputGain);
+  await media.play();if(ticket!==generation)return;
+  mode='live';window.avsPlayer?.fileStarted(f.name);message('');
+  $('source-close').click();document.dispatchEvent(new Event('puts-audio-selected'));
+ }catch(err){if(ticket===generation){disconnect();message('Não foi possível tocar: '+f.name);$('audio-list-status').textContent='Não foi possível tocar: '+f.name;}}
+}
+function importLocalFiles(files){
+ const selected=Array.from(files).filter(isAudioFile).sort((a,b)=>(a.webkitRelativePath||a.name).localeCompare(b.webkitRelativePath||b.name,undefined,{numeric:true}));
+ if(!selected.length){$('audio-list-status').textContent='Nenhum arquivo de áudio encontrado.';return;}
+ localMusic=selected;
+ $('local-track-list').replaceChildren(...selected.map((f,index)=>{
+  const button=document.createElement('button');button.className='audio-choice audio-files';
+  const name=document.createElement('strong'),path=document.createElement('small');name.textContent=f.name;path.textContent=f.webkitRelativePath||'Arquivo local';button.append(name,path);button.onclick=()=>playLocalFile(index);return button;
+ }));
+ $('audio-list-status').textContent=selected.length+' músicas · reprodução em sequência';
+ playLocalFile(0);
+}
+$('file').onclick=()=>$('upload').click();$('folder').onclick=()=>$('upload-folder').click();
+for(const id of ['upload','upload-folder'])$(id).onchange=e=>{importLocalFiles(e.target.files);e.target.value='';};
 $('fft').onchange=resizeFFT;
 let drawCode,state={},sketch;
 let directWebGL=false, canBlend=true, sharpCanvas=false;

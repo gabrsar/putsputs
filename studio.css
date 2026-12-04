@@ -543,3 +543,19 @@ body[data-mode=studio]:has(#visual-screen.immersive) .preset-deck {display:none}
 #panel-code .save-preset .editor-toolbar button {min-height:34px;padding:6px 10px}
 
 #panel-code .editor-toolbar #local-new {margin-inline-start:auto}
+
+/* One audio chooser, shared by onboarding and every workspace mode. */
+#source-panel{padding:10px;border-radius:14px;z-index:80}
+#source-panel .source-panel-heading{padding:4px 6px 6px;margin:0}
+#source-panel .source-panel-heading h2{font-size:15px}
+.audio-list{display:grid;gap:4px}
+#source-panel .audio-choice{display:block;width:100%;text-align:left;white-space:normal;margin:3px 0;padding:11px 13px;border:1px solid color-mix(in srgb,var(--choice-color) 24%,var(--edge));border-left:3px solid var(--choice-color);background:color-mix(in srgb,var(--choice-color) 8%,var(--panel));box-shadow:none;border-radius:8px}
+.audio-choice strong{display:block;font-size:13px;font-weight:500;color:var(--ink)}
+.audio-choice small{display:block;font-size:10px;line-height:1.5;color:var(--dim);margin-top:3px;overflow-wrap:anywhere}
+.audio-system{--choice-color:#59bec9}.audio-mic{--choice-color:#d497c8}.audio-files{--choice-color:#dfb15c}.audio-sample{--choice-color:#8db6a1}
+#source-panel .audio-choice:hover,#source-panel .audio-choice:focus-visible{background:color-mix(in srgb,var(--choice-color) 18%,var(--panel));border-color:var(--choice-color)}
+.audio-list hr{width:100%;border:0;border-top:1px solid var(--edge);margin:10px 0 0}
+.audio-list-label{font:10px Space,monospace;letter-spacing:1.4px;color:var(--dim);margin:9px 12px 4px}
+#local-file-options{padding:8px 12px}#local-file-options button{font-size:12px;margin:3px}
+#audio-list-status{font-size:11px;color:var(--dim);margin:3px 12px}#audio-list-status:empty{display:none}
+#source-panel #stop{font-size:11px;margin-top:8px}
