@@ -2,7 +2,8 @@
 // @putsputs-blendable
 // Kaleidoscopic variation of Nebulosa / halo fractal.
 // Based on the original cloud and inversion-fractal shader provided as a reference.
-// Original author, source URL and license are pending verification.
+// Original source: https://www.shadertoy.com/view/fcBcR3
+// Original author and license are pending verification.
 // Bass morphs the mirrored symmetry from four to twelve petals.
 // Self-contained so the complete preset remains editable in the playground.
 // AUDIO MAP (normalized 0..1, using the shared analyzer):

@@ -2,7 +2,8 @@
 // @putsputs-blendable
 // Nebulosa / halo fractal, adapted from the shader supplied by the user.
 // Based on the original cloud and inversion-fractal shader provided as a reference.
-// Original author, source URL and license are pending verification.
+// Original source: https://www.shadertoy.com/view/fcBcR3
+// Original author and license are pending verification.
 // AUDIO MAP (normalized 0..1, using the shared analyzer):
 // Bass: cloud emission and forward travel.
 // Mids: blend in the finest turbulence octave.
