@@ -34,8 +34,9 @@
     {"name": "Shader · difração de pista", "path": "presets/shader-laser.js", "text": "Uma roseta de difração protagonista, ordens secundárias discretas e simetrias que sofrem mutações lentas."},
     {name:"Shader · Octogramas orbitais",path:"presets/shader-octogram.js",text:"Arquitetura transparente com galerias e cópias recursivas do octograma; a música alterna os planos em destaque."},
     {name:"Shader · Jardim fractal",path:"presets/shader-bulb-atlas.js",text:"Jardim fractal com filamentos e braços perturbados suavemente por doze regiões do espectro."},
-    {name:"Mandala · nebulosa fractal",path:"presets/shader-nebula-mandala.js",text:"Nuvens cromáticas em 4 a 12 pétalas espelhadas. Graves mudam a simetria, médios deformam as dobras e agudos iluminam o fractal."},
-    {name:"Nebulosa · halo fractal",path:"presets/shader-fractal-halo.js",text:"Nuvens cromáticas e um halo de dobras fractais. Graves iluminam o núcleo, médios acendem o gás e agudos realçam o halo."},
+    {name:"Mandala · nebulosa fractal",path:"presets/shader-nebula-mandala.js",text:"Nuvens cromáticas em 4 a 12 pétalas espelhadas. Graves mudam a simetria, médios deformam as dobras e agudos iluminam o fractal.",credit:true},
+    {name:"Nebular Afterglow · versão musical",path:"presets/shader-nebular-afterglow.js",text:"Adaptação próxima do original de Geckoo1337. Graves impulsionam a viagem, médios acendem as nuvens e agudos iluminam o halo.",credit:true},
+    {name:"Nebulosa · halo fractal",path:"presets/shader-fractal-halo.js",text:"Nuvens cromáticas e um halo de dobras fractais. Graves iluminam o núcleo, médios acendem o gás e agudos realçam o halo.",credit:true},
     {name:"Shader · Deriva estelar",path:"presets/shader-nebula-drift.js",text:"Universo em camadas de estrelas, gigantes, gás emissivo e poeira oclusiva; frequências ionizam regiões diferentes."},
     {name:"Shader · Ruínas em trânsito",path:"presets/shader-ruin-flight.js",text:"Cidade em trânsito com janelas individuais, tráfego musical em hyperlapse e semáforos que organizam as filas."},
     {name:"Shader · Distrito Neon",path:"presets/shader-neon-district.js",text:"Cidade cyberpunk noturna com letreiros musicais, asfalto molhado, tráfego e canhões de luz na névoa."},
@@ -161,6 +162,13 @@
     syncClock(now);updateProgress(now);
   },100);
   document.addEventListener('visibilitychange',()=>syncClock(performance.now()));
+  const credit=document.getElementById('visual-credit');
+  document.addEventListener('avs-preset-loaded',event=>{
+    credit.hidden=!library.find(entry=>entryValue(entry)===event.detail.value)?.credit;
+  });
+  for(const event of ['avs-preset-draft','avs-editor-user-edit']){
+    document.addEventListener(event,()=>{credit.hidden=true;});
+  }
   const invalidate=()=>{revision++;loading=false};
   document.addEventListener('avs-editor-user-edit',()=>{stopShuffle();invalidate();});
   for(const [id,event]of [['run','click'],['codefile','change'],['reload-script','click'],['watch-script','change']]){

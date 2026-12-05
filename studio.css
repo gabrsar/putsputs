@@ -333,7 +333,10 @@ body[data-theme=day]{--glass-base:color-mix(in srgb,var(--panel) 50%,transparent
 .stage-layout{gap:0}
 .visual-screen{border:0!important;border-radius:0!important;box-shadow:none!important;outline:0}
 .stage-shell{position:relative;border:0;border-radius:0;box-shadow:none}
-#visual-title{
+.visual-heading{
+ display:flex;
+ align-items:center;
+ gap:8px;
  position:absolute;
  inset-block-start:clamp(12px,2.2vw,24px);
  inset-inline-start:clamp(12px,2.2vw,24px);
@@ -350,6 +353,10 @@ body[data-theme=day]{--glass-base:color-mix(in srgb,var(--panel) 50%,transparent
  user-select:text;
  -webkit-user-select:text;
 }
+.visual-heading h1{font:inherit;margin:0;overflow:hidden;text-overflow:ellipsis}
+#visual-credit{display:grid;place-items:center;flex:none;width:1.55em;height:1.55em;border:1px solid #fff8;border-radius:50%;background:#141823b8;color:inherit;text-decoration:none;font-size:.85em}
+#visual-credit:hover,#visual-credit:focus-visible{background:#333b4a}
+html[data-intro=welcome] .visual-heading{visibility:hidden;pointer-events:none}
 .preset-deck{border-inline:0;border-bottom:0;border-radius:0;margin:0}
 .app-header{margin:0;border-radius:0;flex-shrink:0}
 .visual-pane{margin:0;padding:0}
@@ -362,16 +369,16 @@ body[data-theme=day]{--glass-base:color-mix(in srgb,var(--panel) 50%,transparent
 @media(max-width:700px){.app-header .language-control{grid-column:3;grid-row:1}}
 .app-header .music-player #source-toggle.discovery-glow,.preset-deck #full.discovery-glow{animation:discovery-pulse 2.8s ease-in-out infinite;border-color:var(--accent);color:var(--accent)}
 @keyframes discovery-pulse{0%,100%{box-shadow:0 0 0 0 color-mix(in srgb,var(--accent) 0%,transparent);filter:brightness(1)}50%{box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 13%,transparent),0 0 22px color-mix(in srgb,var(--accent) 36%,transparent);filter:brightness(1.16)}}
-.app-header,.preset-deck,.side-panel,.status-line,#visual-title,.unmute-stage,.ambient-veil{transition:opacity 1.4s ease}
-body.chrome-idle :is(.app-header,.preset-deck,.side-panel,.status-line,#visual-title,.unmute-stage,.ambient-veil){opacity:0;pointer-events:none}
+.app-header,.preset-deck,.side-panel,.status-line,.visual-heading,.unmute-stage,.ambient-veil{transition:opacity 1.4s ease}
+body.chrome-idle :is(.app-header,.preset-deck,.side-panel,.status-line,.visual-heading,.unmute-stage,.ambient-veil){opacity:0;pointer-events:none}
 body.chrome-idle{cursor:none}
-@media(prefers-reduced-motion:reduce){.app-header .music-player #source-toggle.discovery-glow,.preset-deck #full.discovery-glow{animation:none;box-shadow:0 0 12px color-mix(in srgb,var(--accent) 28%,transparent)}.app-header,.preset-deck,.side-panel,.status-line,#visual-title,.unmute-stage,.ambient-veil{transition-duration:.1s}}
+@media(prefers-reduced-motion:reduce){.app-header .music-player #source-toggle.discovery-glow,.preset-deck #full.discovery-glow{animation:none;box-shadow:0 0 12px color-mix(in srgb,var(--accent) 28%,transparent)}.app-header,.preset-deck,.side-panel,.status-line,.visual-heading,.unmute-stage,.ambient-veil{transition-duration:.1s}}
 
 /* Dissolve the controls into the visual, then resolve them on interaction. */
-:is(.app-header,.preset-deck,.side-panel,.status-line,#visual-title,.unmute-stage){filter:blur(0);transition:opacity 1.5s cubic-bezier(.4,0,.2,1),filter 1.5s cubic-bezier(.4,0,.2,1)}
-body.chrome-idle :is(.app-header,.preset-deck,.side-panel,.status-line,#visual-title,.unmute-stage){filter:blur(12px);opacity:0;pointer-events:none}
+:is(.app-header,.preset-deck,.side-panel,.status-line,.visual-heading,.unmute-stage){filter:blur(0);transition:opacity 1.5s cubic-bezier(.4,0,.2,1),filter 1.5s cubic-bezier(.4,0,.2,1)}
+body.chrome-idle :is(.app-header,.preset-deck,.side-panel,.status-line,.visual-heading,.unmute-stage){filter:blur(12px);opacity:0;pointer-events:none}
 #pin-ui[aria-pressed=true]{color:var(--accent);border-color:var(--accent);background:color-mix(in srgb,var(--accent) 15%,transparent)}
-@media(prefers-reduced-motion:reduce){:is(.app-header,.preset-deck,.side-panel,.status-line,#visual-title,.unmute-stage){transition-duration:.1s}body.chrome-idle :is(.app-header,.preset-deck,.side-panel,.status-line,#visual-title,.unmute-stage){filter:none}}
+@media(prefers-reduced-motion:reduce){:is(.app-header,.preset-deck,.side-panel,.status-line,.visual-heading,.unmute-stage){transition-duration:.1s}body.chrome-idle :is(.app-header,.preset-deck,.side-panel,.status-line,.visual-heading,.unmute-stage){filter:none}}
 
 /* Shared tactile feedback for pointer, keyboard and shortcut activation. */
 button{transition:background-color .18s ease,border-color .18s ease,box-shadow .18s ease,color .18s ease,transform .18s ease}
@@ -414,8 +421,8 @@ button.action-feedback{animation:control-feedback .46s ease-out!important}
 /* The stage keeps keyboard focus without the browser's canvas focus ring. */
 #stage>canvas:focus{outline:none}
 /* Longer disappearance, quick recovery; reduced-motion keeps its short fade. */
-body.chrome-idle #visual-screen .preset-deck,body.chrome-idle :is(.app-header,.preset-deck,.side-panel,.status-line,#visual-title,.unmute-stage,.ambient-veil){transition-duration:3s;transition-timing-function:cubic-bezier(.22,.61,.36,1)}
-@media(prefers-reduced-motion:reduce){body.chrome-idle #visual-screen .preset-deck,body.chrome-idle :is(.app-header,.preset-deck,.side-panel,.status-line,#visual-title,.unmute-stage,.ambient-veil){transition-duration:.1s}}
+body.chrome-idle #visual-screen .preset-deck,body.chrome-idle :is(.app-header,.preset-deck,.side-panel,.status-line,.visual-heading,.unmute-stage,.ambient-veil){transition-duration:3s;transition-timing-function:cubic-bezier(.22,.61,.36,1)}
+@media(prefers-reduced-motion:reduce){body.chrome-idle #visual-screen .preset-deck,body.chrome-idle :is(.app-header,.preset-deck,.side-panel,.status-line,.visual-heading,.unmute-stage,.ambient-veil){transition-duration:.1s}}
 
 
 /* Library: previews first; session editing is an explicit secondary action. */
