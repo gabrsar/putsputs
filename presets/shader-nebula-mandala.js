@@ -3,7 +3,10 @@
 // Kaleidoscopic variation of Nebulosa / halo fractal.
 // Based on the original cloud and inversion-fractal shader provided as a reference.
 // Original source: https://www.shadertoy.com/view/fcBcR3
-// Original author and license are pending verification.
+// Nebular Afterglow by Geckoo1337.
+// Original and this adaptation: CC BY-NC-SA 4.0.
+// https://creativecommons.org/licenses/by-nc-sa/4.0/
+// PutsPuts changes: audio-reactive mirrored symmetry, cloud deformation, and color and exposure changes.
 // Bass morphs the mirrored symmetry from four to twelve petals.
 // Self-contained so the complete preset remains editable in the playground.
 // AUDIO MAP (normalized 0..1, using the shared analyzer):

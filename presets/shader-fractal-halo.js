@@ -3,7 +3,10 @@
 // Nebulosa / halo fractal, adapted from the shader supplied by the user.
 // Based on the original cloud and inversion-fractal shader provided as a reference.
 // Original source: https://www.shadertoy.com/view/fcBcR3
-// Original author and license are pending verification.
+// Nebular Afterglow by Geckoo1337.
+// Original and this adaptation: CC BY-NC-SA 4.0.
+// https://creativecommons.org/licenses/by-nc-sa/4.0/
+// PutsPuts changes: audio-reactive travel, cloud obstacles, halo and exposure changes, and motion blur.
 // AUDIO MAP (normalized 0..1, using the shared analyzer):
 // Bass: cloud emission and forward travel.
 // Mids: blend in the finest turbulence octave.
