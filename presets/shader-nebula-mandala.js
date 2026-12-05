@@ -1,0 +1,255 @@
+// @putsputs-direct-webgl
+// @putsputs-blendable
+// Kaleidoscopic variation of Nebulosa / halo fractal.
+// Based on the original cloud and inversion-fractal shader provided as a reference.
+// Original author, source URL and license are pending verification.
+// Bass morphs the mirrored symmetry from four to twelve petals.
+// Self-contained so the complete preset remains editable in the playground.
+// AUDIO MAP (normalized 0..1, using the shared analyzer):
+// Bass: cloud emission and broad turbulence amplitude.
+// Mids: 4..6 turbulence octaves and spatial frequency.
+// Treble: 6..8 fractal folds and halo emission.
+// Fractional loop limits crossfade the final iteration, avoiding integer pops.
+// Edit the ranges in musicalParameters() and the exposure constants below.
+const fragment = `#version 300 es
+precision highp float;
+uniform vec3 iResolution;
+uniform vec3 iBands;     // Fast shared envelopes: bass, mids, treble.
+uniform vec3 iControls;  // Slower envelopes for geometry.
+uniform float iTime;    // Already scaled by the shared rhythm clock.
+uniform int iQuality;
+out vec4 outputColor;
+
+const int MAX_SAMPLES = 90;
+const int MAX_OCTAVES = 6;
+const int MAX_FOLDS = 8;
+const float CLOUD_NORMALIZATION = 19000.;
+const float HIGHLIGHT_CEILING = .92;
+const float MANDALA_EXPOSURE = 1.25; // Lift colors before highlight compression.
+
+struct Parameters {
+  float warpAmplitude;
+  float warpFrequency;
+  float warpOctaves;
+  float fractalFolds;
+  float cloudEmission;
+  float haloEmission;
+};
+
+Parameters musicalParameters() {
+  vec3 shape = clamp(iControls, 0., 1.);
+  vec3 energy = clamp(iBands, 0., 1.);
+  return Parameters(
+    mix(.58, .80, shape.x),
+    mix(4.6, 5.5, shape.y),
+    mix(4., 6., shape.y),
+    mix(6., 8., shape.z),
+    mix(.78, 1.12, energy.x * .6 + energy.y * .4),
+    mix(.65, .90, energy.z)
+  );
+}
+
+// A smoothly enabled last octave keeps each integer transition continuous.
+vec3 warpCloud(vec3 position, float time, Parameters params) {
+  float frequency = params.warpFrequency;
+  for (int octave = 0; octave < MAX_OCTAVES; ++octave) {
+    float weight = smoothstep(0., 1., params.warpOctaves - float(octave));
+    if (weight <= 0.) break;
+    position += weight * params.warpAmplitude
+      * sin(frequency * position.yzx - .2 * time) / frequency;
+    frequency *= 2.;
+  }
+  return position;
+}
+
+// Blend radiance, not coordinates: inversion coordinates can be far apart.
+float fractalGlow(vec3 position, float folds) {
+  float glow = exp(-2.5 * length(position.xy));
+  for (int fold = 0; fold < MAX_FOLDS; ++fold) {
+    float weight = smoothstep(0., 1., folds - float(fold));
+    if (weight <= 0.) break;
+    position = abs(position) / max(dot(position, position), .001) - .659;
+    glow = mix(glow, exp(-2.5 * length(position.xy)), weight);
+  }
+  return glow;
+}
+
+vec3 cloudSample(vec3 position, float density, float stepSize, float time) {
+  vec3 palette = 1.4 + cos(position.x + density / .07
+    + .35 * time - vec3(.2, 1.8, 3.8));
+  return palette * exp(10. * density) / stepSize;
+}
+
+vec3 integrateNebula(vec2 uv, float time, Parameters params) {
+  float radius = length(uv);
+  float angle = .16 * time + .24 / (radius + .07);
+  mat2 rotation = mat2(cos(angle), sin(angle), -sin(angle), cos(angle));
+  vec3 cloudRay = normalize(vec3(uv, -.5));
+  vec3 haloRay = normalize(vec3(uv, .04));
+  vec3 clouds = vec3(0.), halo = vec3(0.);
+  float depth = 0.;
+  float haloMask = 1. - smoothstep(.06, .68, radius);
+  int samples = iQuality >= 2 ? MAX_SAMPLES : (iQuality == 1 ? 64 : 48);
+  float stride = float(MAX_SAMPLES) / float(samples);
+
+  for (int sampleIndex = 0; sampleIndex < MAX_SAMPLES; ++sampleIndex) {
+    if (sampleIndex >= samples) break;
+    vec3 position = warpCloud(depth * cloudRay - vec3(0., 0., time), time, params);
+    float density = .3 - abs(position.x * position.y);
+    float stepSize = .0075 + .25 * max(density, -.2 * density);
+    depth += stepSize * stride;
+    clouds += stride * cloudSample(position, density, stepSize, time);
+
+    if (haloMask > 0.) {
+      float z = .035 * float(sampleIndex) * stride;
+      vec3 folded = z * haloRay;
+      folded.xz *= rotation;
+      folded += vec3(.22, .30, z - 1.5 - .1 * sin(.13 * time));
+      vec3 palette = .55 + .45 * cos(12. * radius - 2. * z
+        - .24 * time + vec3(0., 1.5, 3.6));
+      halo += stride * .012 * fractalGlow(folded, params.fractalFolds) * palette;
+    }
+  }
+
+  vec3 cloudLight = pow(clouds / CLOUD_NORMALIZATION, vec3(2.));
+  // Retain the luminous convergence, with only gentle central attenuation.
+  float coreMask = mix(.85, 1., smoothstep(.035, .25, radius));
+  return cloudLight * params.cloudEmission * coreMask
+    + halo * haloMask * params.haloEmission;
+}
+
+vec3 finishLight(vec3 light, vec2 screen, float radius) {
+  // Screen-relative falloff also covers the corners of ultrawide viewports.
+  float edge = smoothstep(.85, 1.42, length(screen));
+  light *= MANDALA_EXPOSURE * mix(1., .88, edge);
+  // Compress the TOTAL light once, preserving RGB ratios. Adding the halo
+  // after tone mapping used to clip channels at the center and bright edges.
+  float peak = max(light.r, max(light.g, light.b));
+  // Leave shadows and midtones intact; roll off only bright highlights.
+  const float shoulder = .48;
+  float headroom = HIGHLIGHT_CEILING - shoulder;
+  float mappedPeak = peak <= shoulder ? peak
+    : shoulder + headroom * (1. - exp(-(peak - shoulder) / headroom));
+  // Saturate the colors while keeping the mapped highlight peak fixed.
+  vec3 hue = light / max(peak, .00001);
+  vec3 petalColor = pow(hue, vec3(1.28));
+  // A pale core fades into saturated petals at a fixed screen-space radius.
+  float coreHaze = .45 * (1. - smoothstep(.02, .23, radius));
+  return mappedPeak * mix(petalColor, vec3(1.), coreHaze);
+}
+
+// Fold the viewing plane into mirrored sectors before evaluating the nebula.
+const float MIN_PETALS = 4.;
+const float MAX_PETALS = 12.;
+const float TAU = 6.28318530718;
+float mirrorAngle(float azimuth, float petals) {
+  float sector = TAU / petals;
+  return abs(mod(azimuth + sector * .5, sector) - sector * .5);
+}
+
+vec2 mandalaCoordinates(vec2 uv, float time) {
+  float radius = length(uv);
+  float azimuth = radius > .00001 ? atan(uv.y, uv.x) : 0.;
+  azimuth -= time * .08;
+  float bass = clamp(iControls.x, 0., 1.);
+  float petals = mix(MIN_PETALS, MAX_PETALS, smoothstep(.05, .65, bass));
+  float lower = floor(petals);
+  float blend = smoothstep(0., 1., fract(petals));
+  // Blend two seamless folds before sampling the clouds, with one render pass.
+  float mirrored = mix(mirrorAngle(azimuth, lower),
+    mirrorAngle(azimuth, min(lower + 1., MAX_PETALS)), blend);
+  // Bass opens the petals; mids bend the radial flow, using slow envelopes.
+  float breath = 1. - .12 * bass;
+  float radialFlow = radius * breath
+    + .022 * sin(radius * 13. - time * .5) * smoothstep(0., .2, radius);
+  float orientation = .65 + .18 * sin(time * .13)
+    + .16 * clamp(iControls.y, 0., 1.);
+  vec2 folded = radialFlow * vec2(cos(mirrored + orientation), sin(mirrored + orientation));
+  // Drift through different cloud regions without moving the symmetry center.
+  folded += vec2(.14 * sin(time * .17), .12 * cos(time * .11));
+  return folded;
+}
+
+void mainImage(out vec4 color, vec2 pixel) {
+  vec2 uv = (pixel - .5 * iResolution.xy) / iResolution.y;
+  vec2 screen = pixel / iResolution.xy * 2. - 1.;
+  Parameters params = musicalParameters();
+  vec2 folded = mandalaCoordinates(uv, iTime * .15);
+  vec3 light = integrateNebula(folded, iTime * .15, params);
+  color = vec4(finishLight(light, screen, length(uv)), 1.);
+}
+void main() { mainImage(outputColor, gl_FragCoord.xy); }
+`;
+
+// WebGL lifecycle: one program per preset instance, released on disposal.
+if (!s.surface) {
+  const canvas = document.createElement('canvas');
+  const gl = canvas.getContext('webgl2');
+  if (!gl) throw new Error('WebGL 2 indisponível.');
+  const program = gl.createProgram();
+  const compile = (kind, code) => {
+    const shader = gl.createShader(kind);
+    gl.shaderSource(shader, code);
+    gl.compileShader(shader);
+    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+      const error = gl.getShaderInfoLog(shader);
+      gl.deleteShader(shader);
+      throw new Error(error);
+    }
+    gl.attachShader(program, shader);
+    gl.deleteShader(shader);
+  };
+  try {
+    compile(gl.VERTEX_SHADER, `#version 300 es
+void main(){
+  vec2 corner=vec2(float((gl_VertexID << 1) & 2),float(gl_VertexID & 2));
+  gl_Position=vec4(corner*2.0-1.0,0.0,1.0);
+}`);
+    compile(gl.FRAGMENT_SHADER, fragment);
+    gl.linkProgram(program);
+    if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
+  } catch (error) {
+    gl.deleteProgram(program);
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    throw error;
+  }
+  const resolution = gl.getUniformLocation(program, 'iResolution');
+  const time = gl.getUniformLocation(program, 'iTime');
+  const bands = gl.getUniformLocation(program, 'iBands');
+  const controls = gl.getUniformLocation(program, 'iControls');
+  const quality = gl.getUniformLocation(program, 'iQuality');
+  s.surface = {canvas, gl, program, resolution, time, bands, controls, quality};
+  s.dispose = () => {
+    canvas.remove();
+    gl.deleteProgram(program);
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+  };
+}
+// Presentation and audio plumbing. Keep musical timing in the common clock.
+const {canvas, gl, program, resolution, time, controls, quality} = s.surface;
+const scale = a.shaderScale ?? 1;
+const width = Math.max(1, Math.round(p.width * scale));
+const height = Math.max(1, Math.round(p.height * scale));
+if (canvas.width !== width) canvas.width = width;
+if (canvas.height !== height) canvas.height = height;
+
+gl.viewport(0, 0, width, height);
+gl.useProgram(program);
+gl.uniform3f(resolution, width, height, 1);
+gl.uniform1f(time, a.time || 0);
+gl.uniform1i(quality, a.shaderTier ?? 3);
+
+const audio = window.avsShaderUniforms(a, s, s.surface);
+// Slower geometry envelopes prevent rapid spectral changes from snapping folds.
+// Brightness still uses the faster envelopes supplied by avsShaderUniforms.
+const dt = Math.max(0, Math.min(.1, a.analysisDt ?? a.dt ?? 1 / 60));
+if (!s.shapeBands || (a.time || 0) < s.shapeTime) s.shapeBands = [0, 0, 0];
+const response = 1 - Math.exp(-dt / .85);
+for (let band = 0; band < 3; band++) {
+  s.shapeBands[band] += (audio.body[band] - s.shapeBands[band]) * response;
+}
+s.shapeTime = a.time || 0;
+gl.uniform3fv(controls, s.shapeBands);
+gl.drawArrays(gl.TRIANGLES, 0, 3);
+if (a.directWebGL && a.presentWebGL) a.presentWebGL(canvas);
+else p.drawingContext.drawImage(canvas, 0, 0, p.width, p.height);
