@@ -21,21 +21,26 @@ const sample=(array,u)=>{
 
 if(s.bandCount!==bands.length){s.rows=[];s.bandCount=bands.length;}
 s.rows ||= [];s.sample ??= -10;
-if(t-s.sample>=1/8){s.rows.push({born:t,values:[...strengths]});s.sample=t;}
-s.rows=s.rows.filter(row=>t-row.born<24);
-p.background(2,4,13,255*(1-Math.exp(-dt/.085)));window.avsDecayHistory?.(p,dt);
-p.translate(w*(.5+Math.sin(t*.27)*low*.055),h*(.5+Math.cos(t*.21)*high*.045));p.rotate(t*.035+Math.sin(t*.17)*low*.12);
+s.smoothed??=[];
+ for(let i=0;i<strengths.length;i++){
+  const previous=s.smoothed[i]??strengths[i];
+  s.smoothed[i]=previous+(strengths[i]-previous)*(1-Math.exp(-dt/.22));
+ }
+ if(t-s.sample>=1/10){s.rows.push({born:t,values:s.smoothed.slice(0,strengths.length)});s.sample=t;}
+s.rows=s.rows.filter(row=>t-row.born<8);
+p.background(2,4,13);
+p.translate(w*.5,h*.5);p.rotate(t*.043);
 p.colorMode(p.HSB,360,100,100,255);p.noStroke();
 const R=Math.hypot(w,h)*.58,TAU=Math.PI*2,segments=96;
 // Perspectiva elíptica e torção por idade dão profundidade sem círculos pulsantes.
 for(const row of s.rows){
-  const age=(t-row.born)/24,fade=Math.pow(1-age,.65);
-  const radius=R*(.10+age*.88),radialStep=R*.88/(24*8)*.83;
+  const age=(t-row.born)/8,fade=Math.pow(1-age,.65);
+  const radius=R*(.055+age*1.24),radialStep=R*1.24/(8*10)*.84;
   const twist=age*.75;
   for(let j=0;j<segments;j++){
     const u=j/segments,v=sample(row.values,u);if(v<.012)continue;
     const angle=u*TAU+twist,span=TAU/segments*.85;
-    const raised=v*R*.027,r1=radius+raised,r2=r1+radialStep*(.4+v*.9);
+    const raised=v*R*.010,r1=radius+raised,r2=r1+radialStep*(.4+v*.9);
     const hue=(190+reflected(u)*150+age*35+t*.7)%360;
     const point=(r,a)=>[Math.cos(a)*r,Math.sin(a)*r*.78-age*R*.08];
     p.fill(hue,72,45+v*55,v*fade*170);

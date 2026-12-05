@@ -1,3 +1,4 @@
+// @putsputs-sharp-canvas
 // Polar · rosas luminosas — Rosas harmônicas com nervuras, bloom, centelhas e respiração musical. Detalhes surgem e somem com as frases.
 /* global p, a, s */
 const dt=Math.max(0,Math.min(a.dt??1/60,.08)),t=a.time||0,w=p.width,h=p.height,TAU=Math.PI*2;
@@ -23,10 +24,33 @@ p.blendMode(p.BLEND);p.colorMode(p.RGB,255);
 
 
 const g=fresh();g.translate(w/2,h/2);g.rotate(t*.035+Math.sin(t*.13)*mid*.15);g.colorMode(p.HSB,360,100,100,255);g.noFill();
-const R=Math.min(w,h)*.52;
+const R=Math.hypot(w,h)*.62;
+s.rings??=[];
+if(t-(s.lastRing??-1)>.16){
+ s.lastRing=t;
+ const profile=Array.from({length:96},(_,i)=>{
+  const u=i/96,angle=u*TAU;
+  return 1+Math.cos(angle*5+t*.22)*(.12+low*.16)+Math.sin(angle*9-t*.13)*high*.09
+      +value(Math.floor(u*bands.length))*.12+wave(u)*.045;
+ });
+ s.rings.push({born:t,profile,hue:(180+t*11)%360,power:loud});
+}
+while(s.rings.length&&t-s.rings[0].born>8)s.rings.shift();
+for(const ring of s.rings){
+ const age=(t-ring.born)/8,radius=R*(.05+age*1.31);
+ const fade=Math.sin(Math.PI*Math.min(1,age)*.80)*(1-age);
+ const twist=age*.53;
+ g.stroke(ring.hue,79,86,fade*(63+ring.power*120));g.strokeWeight(.65+fade);
+ g.beginShape();
+ for(let i=0;i<ring.profile.length;i++){
+  const angle=i/ring.profile.length*TAU+twist,r=radius*ring.profile[i];
+  g.vertex(Math.cos(angle)*r,Math.sin(angle)*r*.89+age*h*.075);
+ }
+ g.endShape(p.CLOSE);
+}
 for(let layerIndex=0;layerIndex<18;layerIndex++){
- const v=value(layerIndex*3),radius=R*(.12+layerIndex*.048),hue=(175+layerIndex*10+t*.7)%360;
- g.stroke(hue,55,65+v*35,35+v*140);g.strokeWeight(layerIndex%4===0?1.5:.6);g.beginShape();
+ const v=value(layerIndex*3),radius=R*(.035+layerIndex*.056),hue=(175+layerIndex*10+t*.7)%360;
+ g.stroke(hue,55,65+v*35,44+v*140);g.strokeWeight(layerIndex%4===0?1.5:.6);g.beginShape();
  for(let j=0;j<=260;j++){const u=j/260,angle=u*TAU,frequency=value(Math.floor(u*Math.max(1,bands.length)));const r=radius*(1+Math.cos(angle*5+t*.20)*(.12+low*.20)+Math.sin(angle*9-t*.12)*high*.10+frequency*.18)+wave(u)*R*.06;g.vertex(Math.cos(angle)*r,Math.sin(angle)*r*.86);}g.endShape(p.CLOSE);
 }
 s.sparks??=[];if(hit&&s.sparks.length<100)for(let i=0;i<8;i++){const angle=rand(0,TAU);s.sparks.push({angle,r:R*rand(.2,.8),speed:rand(10,60),age:0,hue:rand(170,320)});}

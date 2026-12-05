@@ -27,9 +27,9 @@ for(let sector=0;sector<sectors;sector++){
       g.stroke((strand*23+t*5)%360,80,100,value*50*Math.min(1,dt*60));g.strokeWeight(.45+(.5+.5*Math.sin(t*.28+strand*.9))*(.7+value*.8));
       g.beginShape();
       for(let j=0;j<=56;j++){
-        const u=j/56,r=R*(.08+u*.86);
+        const u=j/56,r=R*u*.94;
         const angle=wedge*.25*(1+Math.sin(u*9+t*.3+strand*.35)*value);
-        const ripple=(a.waveform[Math.floor(u*(a.waveform.length-1))]||0)*R*.08;
+        const ripple=(a.waveform[Math.floor(u*(a.waveform.length-1))]||0)*R*.08*Math.min(1,u*9);
         g.vertex(Math.cos(angle)*(r+ripple),Math.sin(angle)*(r+ripple));
       }
       g.endShape();

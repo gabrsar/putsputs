@@ -1,3 +1,4 @@
+// @putsputs-sharp-canvas
 // AVS OSCILLOSCOPE STAR / releitura de superscope com simetria.
 /* global p, a, s */
 const dt=Math.min(a.dt||1/60,.06),t=a.time,w=p.width,h=p.height;
@@ -21,29 +22,28 @@ if(g.width!==w||g.height!==h)g.resizeCanvas(w,h);
 g.clear();g.resetMatrix();
 g.translate(w/2,h/2);g.rotate(Math.sin(t*.29)*.17);
 g.noFill();g.colorMode(p.HSB,360,100,100,255);
-const R=Math.min(w,h)*.68,waveform=a.waveform||[],n=waveform.length;
-for(let strand=0;strand<4;strand++){
- const energy=region(25,4000);if(energy<.01)continue;
- g.stroke((190+strand*38+t*2)%360,strand?75:39,100,energy*(strand?110:235));g.strokeWeight(strand?.95:1.65);g.beginShape();
- for(let j=0;j<=360;j++){
-  const theta=j/360*Math.PI*2,u=j/360,v=u<=.5?u*2:2-u*2;
+const R=Math.hypot(w,h)*.41,waveform=a.waveform||[],n=waveform.length;
+const energy=region(25,4000);
+const shapes=[5,7,4,9,6,8],palettes=[192,306,31,263,157];
+const chapter=t*.16,step=Math.floor(chapter),fraction=chapter-step;
+const blend=clamp((fraction-.52)/.48);
+const morph=blend*blend*(3-2*blend);
+const petals=shapes[step%shapes.length],nextPetals=shapes[(step+1)%shapes.length];
+const hue=(palettes[step%palettes.length]+(palettes[(step+1)%palettes.length]-palettes[step%palettes.length])*morph+360)%360;
+const pitch=.15+.14*Math.sin(t*.27),yaw=t*.22;
+for(let strand=5;strand>=0;strand--){
+ const alpha=(.20+energy*.80)*(strand===0?240:105-strand*8);
+ g.stroke((hue+strand*18)%360,strand?84:38,strand?81:100,alpha);
+ g.strokeWeight(strand===0?1.9:1.02);g.beginShape();
+ for(let j=0;j<=400;j++){
+  const theta=j/400*Math.PI*2,u=j/400,v=u<=.5?u*2:2-u*2;
   const wave=waveform[Math.min(n-1,Math.floor(v*(n-1)))]||0;
-  const radius=R*(.42+.16*Math.cos(theta*6+t*.06)+wave*(.6+high*.3)+strand*.045);
-  g.vertex(Math.cos(theta)*radius,Math.sin(theta)*radius);
+  const lobe=(1-morph)*Math.cos(theta*petals+yaw)+morph*Math.cos(theta*nextPetals+yaw);
+  const radius=R*(.49+lobe*(.16+energy*.12)+wave*(.29+high*.23)+strand*.041);
+  const x=Math.cos(theta)*radius,y=Math.sin(theta)*radius;
+  const perspective=1/(1+y/R*pitch+strand*.055);
+  g.vertex(x*perspective,y*perspective*.84+strand*R*.021);
  }
  g.endShape(p.CLOSE);
 }
-p.colorMode(p.RGB,255);
-window.avsCompositeFeedback(p,a,s,g,.70,9,dt,.35);
-const ctx=p.drawingContext;
-ctx.save();
-ctx.globalCompositeOperation='screen';
-const radius=Math.min(w,h)*.72;
-const backdrop=ctx.createRadialGradient(w*.5,h*.52,0,w*.5,h*.52,radius);
-backdrop.addColorStop(0,'#161536');backdrop.addColorStop(.46,'#0d1c34');backdrop.addColorStop(1,'#02030a');
-ctx.fillStyle=backdrop;ctx.fillRect(0,0,w,h);
-ctx.strokeStyle='#4a699817';ctx.lineWidth=1;
-for(const fraction of [.22,.39,.57]){
- ctx.beginPath();ctx.arc(w*.5,h*.52,radius*fraction,0,Math.PI*2);ctx.stroke();
-}
-ctx.restore();
+window.avsCompositeFeedback(p,a,s,g,1.65,9,dt,.62,{rotation:.14+low*.30,x:.25+low*.14,y:.12+high*.16});

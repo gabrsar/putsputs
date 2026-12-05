@@ -29,7 +29,7 @@ if(paintDt>0){
  s.mid??=mid;
  s.bass+=(low-s.bass)*ease;
  s.mid+=(mid-s.mid)*ease;
- s.phase+=paintDt*(.045+s.bass*.045);
+ s.phase+=paintDt*(.19+s.bass*.09);
  s.energy??=Array(11).fill(0);
 
  g.blendMode(p.BLEND);g.colorMode(p.RGB,255);
@@ -40,16 +40,28 @@ if(paintDt>0){
   const energy=s.energy[layer]+=(target-s.energy[layer])*ease;
   const depth=layer/10,glow=.5+.5*Math.sin(s.phase*.55+layer*.53);
   const red=122+layer*7+glow*12,green=14+layer*3+glow*4,blue=32+layer*3+glow*4;
-  g.stroke(red,green,blue,ink(45+energy*48));
-  g.strokeWeight(1.05+energy*.85);g.beginShape();
+  const ribbon=g.drawingContext;
+  const shine=.5+.43*Math.sin(s.phase*.66-layer*.21);
+  const reflection=ribbon.createLinearGradient(0,0,w,0);
+  reflection.addColorStop(0,`rgba(${red},${green},${blue},.32)`);
+  reflection.addColorStop(Math.max(0,shine-.24),`rgba(${red},${green},${blue},.38)`);
+  reflection.addColorStop(shine,`rgba(255,${95+layer*6},${104+layer*4},${(ink(138+energy*90)/255).toFixed(3)})`);
+  reflection.addColorStop(Math.min(1,shine+.24),'rgba(124,23,63,.38)');
+  reflection.addColorStop(1,'rgba(124,23,63,.32)');
+  ribbon.save();
+  ribbon.strokeStyle=reflection;
+  ribbon.lineWidth=1.3+energy*.85;
+  ribbon.beginPath();
   for(let j=0;j<=100;j++){
    const u=j/100,x=u*w;
    const sweep=Math.sin(u*5+s.phase+layer*.18);
    const fold=Math.sin(u*11-s.phase*.72+layer*.37)*Math.sin(Math.PI*u);
-   const y=h*(.25+layer*.045)+sweep*h*(.05+energy*.04)+fold*h*(.006+energy*.008)*(.4+depth*.6);
-   g.vertex(x,y);
+   const y=h*(.25+layer*.045)+sweep*h*(.073+energy*.04)+fold*h*(.017+energy*.012)*(.4+depth*.6);
+   if(j===0)ribbon.moveTo(x,y);
+   else ribbon.lineTo(x,y);
   }
-  g.endShape();
+  ribbon.stroke();
+  ribbon.restore();
   // A faint satin edge gives each ribbon a little volume without changing its path.
   g.stroke(192+layer*4,48+layer*3,59+layer*2,ink((7+energy*12)*(.65+glow*.35)));
   g.strokeWeight(.65);g.beginShape();
@@ -57,12 +69,12 @@ if(paintDt>0){
    const u=j/100,x=u*w;
    const sweep=Math.sin(u*5+s.phase+layer*.18);
    const fold=Math.sin(u*11-s.phase*.72+layer*.37)*Math.sin(Math.PI*u);
-   const y=h*(.25+layer*.045)+sweep*h*(.05+energy*.04)+fold*h*(.006+energy*.008)*(.4+depth*.6);
+   const y=h*(.25+layer*.045)+sweep*h*(.073+energy*.04)+fold*h*(.017+energy*.012)*(.4+depth*.6);
    g.vertex(x,y-h*(.003+energy*.002));
   }
   g.endShape();
  }
- g.stroke(198,151,98,ink(13+s.mid*19));g.strokeWeight(.7);g.beginShape();
+ g.stroke(198,151,98,ink(40+s.mid*60));g.strokeWeight(.7);g.beginShape();
  for(let j=0;j<=100;j++){const u=j/100;g.vertex(u*w,h*.6+Math.sin(u*5+s.phase*.8)*h*.1+Math.sin(u*10-s.phase*.43)*h*.007*Math.sin(Math.PI*u));}
  g.endShape();
 }
@@ -87,9 +99,9 @@ try{
  wash.addColorStop(0,'#090405');wash.addColorStop(.42,'#160608');wash.addColorStop(.73,'#120507');wash.addColorStop(1,'#070304');
  ctx.fillStyle=wash;ctx.fillRect(0,0,w,h);
  const light=(x,y,r,color)=>{const halo=ctx.createRadialGradient(x,y,0,x,y,r);halo.addColorStop(0,color);halo.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=halo;ctx.fillRect(x-r,y-r,r*2,r*2);};
- light(w*(.25+.018*Math.sin(s.phase*.34)),h*.48,w*.52,'rgba(116,12,35,.075)');
- light(w*(.77+.014*Math.sin(s.phase*.27)),h*.38,w*.45,'rgba(109,21,32,.045)');
- light(w*.53,h*.78,w*.39,'rgba(157,83,34,.035)');
+ light(w*(.25+.018*Math.sin(s.phase*.34)),h*.48,w*.52,'rgba(155,18,49,.17)');
+ light(w*(.77+.014*Math.sin(s.phase*.27)),h*.38,w*.45,'rgba(119,23,60,.12)');
+ light(w*.53,h*.78,w*.39,'rgba(157,83,34,.08)');
  // Broad translucent folds make the background read as velvet.
  ctx.lineCap='round';
  for(let i=0;i<7;i++){
@@ -120,7 +132,7 @@ try{
   const x=w*((i*.61803398875+.17)%1)+Math.sin(s.phase*.43+i)*w*.006;
   const y=h*((i*.38196601125+.31)%1)+Math.cos(s.phase*.37+i*1.7)*h*.008;
   const flicker=.7+.3*Math.sin(s.phase*.55+i*2.1);
-  light(x,y,w*(i%5===0?.009:.004),`rgba(214,154,96,${.035*flicker})`);
+  light(x,y,w*(i%5===0?.009:.004),`rgba(214,154,96,${(.13+(s.mid??mid)*.25)*flicker})`);
  }
  ctx.imageSmoothingEnabled=true;
  ctx.imageSmoothingQuality='high';

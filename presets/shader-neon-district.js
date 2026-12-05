@@ -1,7 +1,7 @@
 // @putsputs-direct-webgl
 // @putsputs-blendable
 // Variante independente de Ruínas em trânsito, com neon e asfalto molhado.
-const carCount=260, tileColumns=40, tileRows=16;
+const carCount=322, tileColumns=40, tileRows=16;
 const cameraGLSL = `
 vec3 cameraEye(float z){
  return vec3(.011+.033*sin(z*.54),.167+.005*sin(z*5.),z);
@@ -11,7 +11,7 @@ vec2 cameraShift(float z){return vec2(.064*cos(z*.43),.075);}
 const fragment = `#version 300 es
 precision highp float;
 uniform int iQuality;
-const bool TRAFFIC_SIGNALS=false;
+const bool TRAFFIC_SIGNALS=true;
 const int CAR_COUNT=${carCount};
 const ivec2 TILES=ivec2(${tileColumns},${tileRows});
 uniform vec3 iResolution;
@@ -565,25 +565,7 @@ vec3 wetAsphalt(vec3 p,vec3 ray,float travel,float time){
  return reflection*wetness*.16*exp(-travel*.043);
 }
 
-float rainStreaks(vec2 screen,float depth,float time){
- float rain=0.;
- for(int layer=0;layer<3;layer++){
-  float number=float(layer);
-  float distance=1.+number*2.45;
-  if(distance>depth+.13)continue;
-  vec2 scale=vec2(37.,13.)*(1.+number*.50);
-  vec2 uv=screen*scale+vec2(number*44.7,time*(14.-number*2.2)+number*23.1);
-  uv.x+=uv.y*.115;
-  vec2 cell=floor(uv),f=fract(uv);
-  float seed=hash(cell+number*57.);
-  float x=.15+.70*hash(cell+9.);
-  float tail=.25+.48*hash(cell+23.);
-  float line=1.-smoothstep(.017,.056,abs(f.x-x));
-  float lengthMask=smoothstep(.08,.22,f.y)*(1.-smoothstep(tail,tail+.13,f.y));
-  rain+=line*lengthMask*step(.89,seed)*(.19-number*.038);
- }
- return rain;
-}
+
 
 
 // Walk the same city grid, intersecting visible solids once per block.
@@ -633,6 +615,16 @@ vec2 traceBlocks(vec3 eye,vec3 ray,float limit,out vec3 normal){
    for(int car=0;car<3;car++){
     float x=trainCarCenter(block.y,car);
     gridBox(eye,invRay,vec3(x,.437,origin.y),vec3(.24,.070,.055),35.+float(car),travel,hit,normal);
+   }
+  }
+  // The simplified traversal retains the nearby signal hardware.
+  if(TRAFFIC_SIGNALS&&travel<10.){
+   for(int k=0;k<4;k++){
+    vec2 corner=vec2(float(k%2),float(k/2))*2.-1.;
+    vec2 post=origin+corner*(BLOCK*.5-vec2(.354,.355));
+    gridBox(eye,invRay,vec3(post.x,.1725,post.y),vec3(.008,.1725,.008),7.,travel,hit,normal);
+    gridBox(eye,invRay,vec3(post.x+corner.x*.093,.295,post.y),vec3(.023,.056,.016),8.,travel,hit,normal);
+    gridBox(eye,invRay,vec3(post.x,.295,post.y+corner.y*.093),vec3(.016,.056,.023),9.,travel,hit,normal);
    }
   }
   if(hit.y>0.)return hit;
@@ -802,6 +794,68 @@ vec3 renderCity(vec3 eye,vec3 ray,out vec3 lights,out float depth){
  return mix(streetHaze,stone,exp(-travel*.067))+beams;
 }
 
+// Sidewalk silhouettes live in world space and are occluded by the nearest solid.
+vec3 pedestrians(vec3 eye,vec3 ray,float depth,float time,vec3 city){
+ if(abs(ray.x)<.001)return city;
+ float nearest=depth;
+ float street=round(eye.x/BLOCK)*BLOCK;
+ float nextStreet=street+sign(ray.x)*BLOCK;
+ for(int i=0;i<4;i++){
+  float road=i<2?street:nextStreet;
+  float sidewalk=road+(i%2==0?-.405:.405);
+  float distance=(sidewalk-eye.x)/ray.x;
+  if(distance<.21||distance>=nearest||distance>13.)continue;
+  vec3 point=eye+ray*distance;
+  float row=floor(point.z/BLOCK);
+  for(int j=0;j<2;j++){
+   vec2 id=vec2(row*2.+float(j),float(i)+road);
+   float seed=hash(id+57.);
+   float walk=fract(time*(.064+seed*.025)+seed);
+   if(j==1)walk=1.-walk;
+   float z=(row+.5)*BLOCK+(walk-.5)*1.48+(float(j)-.5)*.25;
+   float side=point.z-z;
+   float aa=min(.013,distance*1.4/iResolution.y);
+   float gait=sin(time*8.5+seed*50.)*.032;
+   float head=length(vec2(side,point.y-.158))-.021;
+   float body=max(abs(side)-.029,max(.075-point.y,point.y-.139));
+   float legs=max(min(abs(side-.014-gait),abs(side+.014+gait))-.009,max(.04-point.y,point.y-.078));
+   float arms=max(min(abs(side-.032+gait*.42),abs(side+.032-gait*.42))-.007,max(.079-point.y,point.y-.128));
+   float figure=min(min(head,body),min(legs,arms));
+   float alpha=1.-smoothstep(-aa,aa,figure);
+   alpha*=smoothstep(0.,.09,walk)*(1.-smoothstep(.91,1.,walk));
+   if(alpha<=.001)continue;
+   vec3 coat=mix(vec3(.12,.18,.28),vec3(.42,.20,.14),seed);
+   vec3 pigment=point.y>.137?vec3(.37,.26,.20):point.y<.075?vec3(.043,.05,.065):coat;
+   city=mix(city,pigment*(.55+.24*seed),alpha*exp(-distance*.05));
+   nearest=distance;
+  }
+ }
+ return city;
+}
+// Intersect fixed world-depth curtains. Drop positions remain anchored to each curtain.
+float worldRain(vec3 eye,vec3 ray,float depth,float time){
+ if(ray.z<=.01)return 0.;
+ float rain=0.;
+ for(int layer=0;layer<6;layer++){
+  float sheet=floor(eye.z*1.6)+float(layer+1);
+  float distance=(sheet/1.6-eye.z)/ray.z;
+  if(distance<.30||distance>=depth)continue;
+  vec3 world=eye+ray*distance;
+  if(world.y<.035||world.y>3.4)continue;
+  float lane=world.x*19.-world.y*1.05;
+  float column=floor(lane);
+  float seed=hash(vec2(column,sheet));
+  if(seed<.67)continue;
+  float falling=world.y*5.3+time*(8.2+seed*4.7)+hash(vec2(column+41.,sheet))*19.;
+  float span=fract(falling);
+  float aa=min(.18,fwidth(lane)*.62);
+  float core=1.-smoothstep(.021,.029+aa,abs(fract(lane)-.5));
+  float streak=smoothstep(.06,.25,span)*(1.-smoothstep(.44,.66,span));
+  rain+=core*streak*smoothstep(.30,.68,distance)*exp(-distance*.41)*.11;
+ }
+ return rain;
+}
+
 ${cameraGLSL}
 void main(){
  vec2 uv=(2.*gl_FragCoord.xy-iResolution.xy)/iResolution.y;
@@ -809,9 +863,10 @@ void main(){
  vec3 ray=normalize(vec3(uv+cameraShift(z),1.46));
  vec3 lights;
  float depth;
- vec3 city=renderCity(cameraEye(z),ray,lights,depth);
- float rain=iQuality>=2?rainStreaks(uv,depth,iTraffic.z/6.8):0.;
- city+=vec3(.47,.62,.78)*rain*(.8+.2*sin(iTraffic.z*.028));
+ vec3 eye=cameraEye(z);
+ vec3 city=renderCity(eye,ray,lights,depth);
+ city=pedestrians(eye,ray,depth,iTraffic.x,city);
+ city+=vec3(.47,.62,.78)*worldRain(eye,ray,depth,iTraffic.x);
  outputLights=vec4(1.-exp(-lights*1.4),1.);
  float encodedDepth=log2(1.+16.*depth)/log2(1.+16.*FAR);
  outputColor=vec4(pow(1.-exp(-city*1.30),vec3(.83)),encodedDepth);
@@ -1066,13 +1121,13 @@ const moveToLane=(car,axis,dir,road)=>{
 };
 if(!city.cars.length){
  for(let i=0;i<carCount;i++){
-  const longitudinal=i<140,dir=i%2===0?1:-1;
-  const row=longitudinal?Math.floor(i/20):Math.floor((i-140)/10);
+  const longitudinal=i<168,dir=i%2===0?1:-1;
+  const row=longitudinal?Math.floor(i/24):Math.floor((i-168)/14);
   const road=longitudinal?row-3:row-2;
-  const slot=longitudinal?i%20:(i-140)%10;
+  const slot=longitudinal?i%24:(i-168)%14;
   const car={id:i,
-   x:longitudinal?road*2.4-dir*.105:-12+slot*2.65+(row%3)*.65,
-   z:longitudinal?-4+slot*1.34+(row%3)*.55:road*2.4+dir*.105,
+   x:longitudinal?road*2.4-dir*.105:-12+slot*1.85+(row%3)*.38,
+   z:longitudinal?-4+slot*1.12+(row%3)*.37:road*2.4+dir*.105,
    speed:0,turn:null,turns:0};
   moveToLane(car,longitudinal?0:1,dir,road);
   city.cars.push(car);
@@ -1084,12 +1139,11 @@ for(const car of city.cars){
  car.previousZ=car.z;
  car.previousHeading=carHeading(car);
 }
-const tempo=a.rhythm?.confidence>=.4&&a.rhythm.bpm>0?a.rhythm.bpm:110;
-const targetFlow=.76*Math.max(.50,Math.min(1.70,tempo/110));
+const targetFlow=.66;
 city.flow+=(targetFlow-city.flow)*(1-Math.exp(-dt/2.5));
-const cameraSpeed=.54;
+const cameraSpeed=.29;
 const ambientRate=6.8;
-const cityDt=dt*ambientRate*.5;
+const cityDt=dt;
 const steps=Math.ceil(cityDt/.085),step=cityDt/steps;
 const inertia=1-Math.exp(-step*4.);
 city.cameraZ+=dt*cameraSpeed;
@@ -1152,6 +1206,18 @@ for(let sub=0;sub<steps;sub++){
    if(other===car)continue;
    const gap=((car.axis===0?other.z:other.x)-position)*car.dir;
    if(gap>0){limit=Math.min(limit,Math.max(0,gap-.24));target=Math.min(target,Math.max(0,(gap-.24)*3.));}
+  }
+  const ix=car.axis===0?car.road:cross,iz=car.axis===0?cross:car.road;
+  const variation=((ix*13+iz*19)%11+11)%11-5;
+  const period=12+variation*.085;
+  const offset=ix*.61+iz*.83+variation*.16;
+  const phase=(((city.ambient/ambientRate+offset)%period+period)%period)*12/period;
+  const greenStart=car.axis===0?0:6;
+  const approach=(cross*2.4-position)*car.dir;
+  if(approach>=curveLength&&!(phase>=greenStart&&phase<greenStart+4.8)){
+   const stop=Math.max(0,approach-curveLength-.012);
+   limit=Math.min(limit,stop);
+   target=Math.min(target,stop*3);
   }
   car.speed+=(target-car.speed)*inertia;
   const distance=Math.min(car.speed*step,limit);
@@ -1227,12 +1293,12 @@ for(let i=0;i<carCount;i++){
   tiles[start+index]=i;
  }
 }
-gl.uniform4f(s.surface.traffic,0,city.cameraZ,city.ambient,0);
+gl.uniform4f(s.surface.traffic,city.ambient/ambientRate,city.cameraZ,city.ambient,0);
 s.surface.uploadCars(city.data,tiles);
 
 const quality=a.shaderTier??3;
 s.surface.updateExposure(width,height,dt,quality);
-const shutterTravel=cameraSpeed*.145;
+const shutterTravel=cameraSpeed*.016;
 s.surface.renderScene=()=>drawComposite(city.cameraZ,shutterTravel,quality);
 if (a.drawFinishedShader) a.drawFinishedShader(s.surface,width,height,a,'shader-neon-district');
 else s.surface.renderScene();

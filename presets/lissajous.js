@@ -54,8 +54,8 @@ for(let family=0;family<4;family++){
  f.body+=(selected-f.body)*(1-Math.exp(-dt/.42));
  f.x+=dt*(.055+family*.017+low*(.035+family*.012));
  f.y-=dt*(.041+family*.023+mid*(.027+(3-family)*.011));
- const broad=family<2?1:.86;
- const ampX=w*.47*broad,ampY=h*.46*(family===2?.88:1);
+ const broad=family<3?1:.91;
+ const ampX=w*.56*broad,ampY=h*.56*(family===2?.88:1);
  const alpha=(family<2?74:29)+f.body*(family<2?70:36);
  for(let ink=0;ink<2;ink++){
   g.stroke((hues[family]+high*9)%360,ink?45:79,100,ink?alpha*.78:alpha*.26);

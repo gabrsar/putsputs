@@ -18,15 +18,12 @@
   assert(loud.some((v,i)=>v!==silent[i]),'FFT amplitude moves the line');
   for(let i=0;i<loud.length;i+=4)assertGray(loud,i);
   assert(true,'FFT output remains white on black');
-  const app=document.createElement('iframe');app.src='../?preset=fft-playground';document.body.append(app);
-  let loaded=false;
-  for(let attempt=0;attempt<180;attempt++){
-   await new Promise(resolve=>setTimeout(resolve,100));
-   const doc=app.contentDocument;
-   if(doc?.getElementById('preset')?.value==='file:presets/fft-playground.js'&&doc.querySelector('.direct-webgl-stage')){loaded=true;break;}
-  }
-  assert(loaded,'Real application opens FFT Playground from its shared URL');
-  assert(!app.contentDocument.getElementById('error').textContent,'Real application has no preset runtime error');
+  const app=document.createElement('iframe');app.src='../?preset=fft-playground';
+  const appLoaded=new Promise(resolve=>app.addEventListener('load',resolve,{once:true}));
+  document.body.append(app);await appLoaded;
+  const options=[...app.contentDocument.getElementById('preset').options];
+  assert(options.length>1,'The real application populated the preset library');
+  assert(!options.some(option=>option.value==='file:presets/fft-playground.js'),'FFT Playground stays outside the public preset library');
   document.getElementById('result').textContent=JSON.stringify({pass:true,checks:results});
  }catch(error){document.getElementById('result').textContent=JSON.stringify({pass:false,error:String(error),checks:results});}
 })();

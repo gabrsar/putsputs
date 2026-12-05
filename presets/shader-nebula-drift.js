@@ -2,19 +2,8 @@
 // @putsputs-blendable
 // Original cosmic landscape: emission gas, occulting dust, layered stars and spectral ionization.
 function voyageAt(time) {
-  const duration = 44;
-  const cycle = Math.floor(time / duration);
-  const phase = time - cycle * duration;
-  const ease = (start, length) => {
-    const x = Math.max(0, Math.min(1, (phase - start) / length));
-    return x * x * x * (x * (6 * x - 15) + 10);
-  };
-  // Observe, approach a fixed waypoint, observe it, then creep onward.
-  const target = cycle * 1.65 + 1.28;
-  const approach = ease(9, 14);
-  const patrol = ease(31, 13);
-  const depth = target - 1.28 * (1 - approach) + .37 * patrol;
-  return {depth, sight: depth + 1.08 + .42 * Math.sin(Math.PI * approach)};
+  const depth=time*.049;
+  return {depth,sight:depth+1.30};
 }
 
 function nebulaPath(z) {
@@ -133,31 +122,17 @@ vec3 galacticDisk(vec2 p,float size,float inclination,float tilt,float epoch,flo
  return envelope*(young+old+clusters);
 }
 vec3 distantSky(vec2 sky,float pixelWidth){
- // The large structures use a quiet clock independent of musical shocks.
- float epoch=iTime*.028;
- float halfWidth=clamp(iResolution.x/iResolution.y,.55,1.90);
- vec2 primary=vec2(-halfWidth*.59,.48)+vec2(.09*sin(epoch*.22),.032*sin(epoch*.31));
- vec2 companionGroup=vec2(halfWidth*.67,-.66)+vec2(.041*sin(epoch*.24),.056*sin(epoch*.20));
- float bearing=3.17+epoch*.15;
- vec2 direction=vec2(cos(bearing),sin(bearing));
- float distanceToCompanion=.22+.63*(1.-exp(-(epoch+.42)*.47));
- vec2 satellite=companionGroup+direction*distanceToCompanion;
- vec3 light=galacticDisk(sky-primary,.60,.65,-.32,epoch,.35)*1.22;
- light+=galacticDisk(sky-companionGroup,.46,.51,.38,-epoch*.83,2.9)*1.03;
- if(iQuality>=1)light+=galacticDisk(sky-satellite,.18,.54,.15,epoch*1.22,5.3)*.63;
-
- // A diffuse tidal tail shears between the two smaller galaxies.
- vec2 p=sky-companionGroup;
- float along=dot(p,direction)/distanceToCompanion;
- vec2 tangent=vec2(-direction.y,direction.x);
- float across=dot(p,tangent)-.14*sin(along*3.14159);
- if(along>0.&&along<1.&&abs(across)<.21){
-  float falloff=across/(.037+sin(along*3.14159)*.047);
-  float taper=smoothstep(.02,.29,along)*(1.-smoothstep(.69,1.,along));
-  float texture=noise(vec2(along*7.-epoch*.18,across*19.+2.4));
-  light+=vec3(.18,.29,.56)*exp(-falloff*falloff)*taper*(.025+texture*.064);
+ float epoch=iTime*.018;
+ vec2 cells=sky*6.;
+ vec2 id=floor(cells);
+ vec3 light=vec3(0.);
+ for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++){
+  vec2 cell=id+vec2(float(x),float(y));
+  float seed=hash(cell+38.);
+  if(seed<.84)continue;
+  vec2 position=(cell+vec2(hash(cell+17.),hash(cell+41.)))/6.;
+  light+=galacticDisk(sky-position,mix(.010,.028,seed),.78,seed*6.28,epoch,seed*12.)*.16;
  }
-
  // The star fields retain their sky coordinates as the camera pans.
  light+=stars(sky,119.,.992,27.,pixelWidth)*.62;
  light+=stars(sky+vec2(.031,-.013),73.,.985,83.,pixelWidth)*.85;
@@ -211,7 +186,7 @@ void sceneImpacts(vec2 ray,vec3 camera,float nextSheet,out SliceImpact slices[12
    float halo=exp(-d/(core*2.45))*(1.-smoothstep(core*10.,haloLimit,d));
    light+=(.21+.20*level)*halo;
    light*=smoothstep(.075,.20,depth);
-   vec3 starlight=tint*light*alpha*(.56+.82*audioLevel+1.74*boost);
+   vec3 starlight=tint*light*alpha*(.48+.64*audioLevel+1.24*boost);
    float front=hosted?1.-smoothstep(.74,1.04,depth):1.;
    foregroundStars+=starlight*front;
    if(hosted)slices[layer].stars+=starlight*(1.-front);
@@ -227,7 +202,10 @@ void sceneImpacts(vec2 ray,vec3 camera,float nextSheet,out SliceImpact slices[12
    float width=mix(.09,.27,level)*mix(1.,.68,region/11.);
    float crosswind=dot(fromStar,side)-.26*along*along;
    vec2 plume=vec2((along-reach*.39)/reach,crosswind/width);
-   float envelope=1.-smoothstep(.065,1.,dot(plume,plume));
+   float circularRadius=mix(.14,.32,level);
+   float pulseRadius=dot(fromStar,fromStar)/(circularRadius*circularRadius);
+   float circularPulse=exp(-pulseRadius*2.6)*(1.-smoothstep(.65,1.3,pulseRadius));
+   float envelope=(1.-smoothstep(.065,1.,dot(plume,plume)))*.24;
    float gust=level*envelope*alpha*.47;
    if(gust>.001){
     float filament=noise(vec2(along*11.-iTime*(.70+.47*region/11.),crosswind*24.+float(j)));
@@ -236,6 +214,7 @@ void sceneImpacts(vec2 ray,vec3 camera,float nextSheet,out SliceImpact slices[12
     slices[layer].solarMatter+=plasmaTint*gust*(.15+.43*strand);
     accumulateWind(slices[layer],axis*gust*.35,vec3(gust,gust*.28,0.));
    }
+   slices[layer].solarMatter+=tint*circularPulse*level*alpha*(.12+boost*.38);
   }
  }
 
@@ -249,7 +228,7 @@ void sceneImpacts(vec2 ray,vec3 camera,float nextSheet,out SliceImpact slices[12
   vec2 delta=camera.xy+ray*depth-parcel.xy;
   vec3 shape=iHeatShape[j]; // variance, spectral hardness and accumulated erosion
   float distanceSquared=dot(delta,delta);
-  float distanceInParcel=distanceSquared/shape.x;
+  float distanceInParcel=distanceSquared/max(.008,shape.x*.62);
   if(distanceInParcel>=7.5)continue;
   float turbulence=.78+.34*noise(delta*9.+parcel.xy*6.);
   float spread=exp(-distanceInParcel*turbulence)*(1.-smoothstep(3.8,7.5,distanceInParcel));

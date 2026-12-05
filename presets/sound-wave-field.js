@@ -1,3 +1,4 @@
+// @putsputs-sharp-canvas
 // Sound Waves · matéria em interferência — Campo de ondas de duas fontes; waveform real move a malha; clique posiciona uma fonte; W alterna linhas e pontos.
 /* global p, a, s */
 // Standalone AVS-Lab draw body: p = p5, a = audio/inputs, s = persistent state.
@@ -25,6 +26,7 @@ if(!s.ink){
  s.dispose=()=>s.ink.remove();
 }
 const ink=s.ink;
+if(ink.pixelDensity()!==(a.pixelDensity??1))ink.pixelDensity(a.pixelDensity??1);
 if(ink.width!==w||ink.height!==h)ink.resizeCanvas(w,h);
 ink.clear();ink.noFill();ink.colorMode(p.HSB,360,100,100,255);
 const drift=t*.14+trend*.45;
@@ -90,7 +92,7 @@ for(let row=2;row<rows;row+=5){
  }
 }
 // The shared compositor keeps the fresh mesh sharp over a softer echo.
-window.avsCompositeFeedback(p,a,s,ink,.24+energy*.24,7+high*5,dt,.75);
+window.avsCompositeFeedback(p,a,s,ink,.24+energy*.24,4+high*3,dt,.9);
 const ctx=p.drawingContext,cw=p.canvas.width,ch=p.canvas.height;
 ctx.save();try{
  ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.filter='none';
@@ -102,8 +104,8 @@ ctx.save();try{
  ctx.fillStyle=wash;ctx.fillRect(0,0,cw,ch);
  ctx.globalCompositeOperation='source-over';
  if(!s.vignette||s.vignette.width!==cw||s.vignette.height!==ch){
-  const gradient=ctx.createRadialGradient(cw*.5,ch*.5,Math.min(cw,ch)*.16,cw*.5,ch*.5,Math.hypot(cw,ch)*.60);
-  gradient.addColorStop(0,'rgba(0,3,10,0)');gradient.addColorStop(.55,'rgba(0,3,10,.12)');gradient.addColorStop(1,'rgba(0,3,10,.94)');
+  const gradient=ctx.createRadialGradient(cw*.5,ch*.5,Math.min(cw,ch)*.28,cw*.5,ch*.5,Math.hypot(cw,ch)*.60);
+  gradient.addColorStop(0,'rgba(0,3,10,0)');gradient.addColorStop(.66,'rgba(0,3,10,.08)');gradient.addColorStop(1,'rgba(0,3,10,.94)');
   s.vignette={width:cw,height:ch,gradient};
  }
  ctx.fillStyle=s.vignette.gradient;ctx.fillRect(0,0,cw,ch);

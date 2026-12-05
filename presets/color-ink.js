@@ -1,4 +1,4 @@
-// COLOR MIX / tinta CMY com MULTIPLY sobre papel, frequência por fita.
+// COLOR MIX / tintas CMY luminosas sobre fundo escuro, frequência por fita.
 /* global p, a, s */
 const dt=Math.min(a.dt||1/60,.06),t=a.time,w=p.width,h=p.height;
 const bands=Object.values(a.groups||{}).sort((x,y)=>x.low-y.low);
@@ -11,13 +11,13 @@ const high=region(4000,22000);
 const valueAt=i=>strengths[((i%strengths.length)+strengths.length)%strengths.length]||0;
 p.blendMode(p.BLEND);p.colorMode(p.RGB,255);
 
-p.background(240,234,222);p.blendMode(p.MULTIPLY);p.noStroke();
-const inks=[[20,210,235],[240,45,155],[250,205,35]];
+p.background(7,5,13);p.blendMode(p.SCREEN);p.noStroke();
+const inks=[[13,110,144],[149,15,80],[169,85,16]];
 for(let ink=0;ink<3;ink++){
   p.push();p.translate(w/2,h/2);p.rotate(Math.sin(t*.07+ink*1.8)*.38);
   for(let ribbon=0;ribbon<12;ribbon++){
     const value=valueAt(ribbon*4+ink);if(value<.01)continue;
-    p.fill(...inks[ink],value*112);p.beginShape();
+    p.fill(...inks[ink],value*132);p.beginShape();
     const baseline=(ribbon/12-.5)*h*1.3;
     for(let j=0;j<=48;j++){
       const x=(j/48-.5)*w*1.6;

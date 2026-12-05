@@ -5,7 +5,7 @@
   const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
   return {canvas,drawingContext:canvas.getContext('2d')};
  };
- window.avsCompositeFeedback=(p,a,state,ink,ttl=.7,bloom=4,dt=a.dt||1/60,decayRate=1)=>{
+ window.avsCompositeFeedback=(p,a,state,ink,ttl=.7,bloom=4,dt=a.dt||1/60,decayRate=1,warp=null)=>{
   const width=p.canvas.width,height=p.canvas.height;
   const scale=Math.min(.70,Math.sqrt(240000/Math.max(1,width*height)));
   const w=Math.max(1,Math.round(width*scale)),h=Math.max(1,Math.round(height*scale));
@@ -24,6 +24,11 @@
    history.glow.canvas.width=Math.max(1,Math.round(w*.55));history.glow.canvas.height=Math.max(1,Math.round(h*.55));
   }
   const trail=history.trail,c=trail.drawingContext;
+  if(warp&&dt>0){
+   c.save();c.translate(w*.5,h*.5);c.rotate(warp.rotation*dt);
+   c.scale(Math.exp(warp.x*dt),Math.exp(warp.y*dt));
+   c.globalCompositeOperation='copy';c.drawImage(trail.canvas,-w*.5,-h*.5);c.restore();
+  }
   c.globalCompositeOperation='source-over';c.globalAlpha=1-Math.exp(-Math.max(0,Math.min(.1,dt))/Math.max(.02,ttl));
   c.fillStyle='#000';c.fillRect(0,0,w,h);c.globalAlpha=1;
   window.avsDecayHistory(trail,dt*decayRate);

@@ -1,12 +1,12 @@
 // @putsputs-direct-webgl
 // @putsputs-blendable
-// WebGL geometry pass for the tunnel, the ship and its projected flight instruments.
+// WebGL geometry pass for the tunnel and first-person flight instruments.
 if(!s.iris){
   const canvas=document.createElement('canvas');
-  const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false});
+  const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:true});
   if(!gl)throw Error('WebGL 2 indisponível.');
   const vertex=`#version 300 es
-layout(location=0) in vec2 position;
+layout(location=0) in vec3 position;
 layout(location=1) in vec4 rgba;
 layout(location=2) in vec2 local;
 layout(location=3) in vec4 material;
@@ -15,7 +15,9 @@ out vec4 color;
 out vec2 uv;
 flat out vec4 style;
 void main(){
-  gl_Position=vec4(position/resolution*vec2(2.,-2.)+vec2(-1.,1.),0.,1.);
+  float depth=position.z;
+  vec2 screen=position.xy/resolution*vec2(2.,-2.)+vec2(-1.,1.);
+  gl_Position=vec4(screen*depth,depth-.42,depth);
   color=rgba;
   uv=local;
   style=material;
@@ -43,6 +45,27 @@ void main(){
   }else if(style.x==4.){
     alpha*=smoothstep(.36,1.04,length(uv));
   }
+  if(style.x==5.){
+    vec2 q=uv;
+    float radius=length(q);
+    float hole;
+    if(style.y<.5){
+      hole=max(abs(q.x)-1.52,abs(q.y)-.76);
+    }else if(style.y<1.5){
+      hole=min(length(q-vec2(0.,1.46)),
+             min(length(q-vec2(-1.28,-.77)),length(q-vec2(1.28,-.77))))-.71;
+    }else if(style.y<2.5){
+      hole=max(max(1.06-radius,radius-2.54),abs(q.x)-q.y*.88);
+    }else{
+      float slot=max(max(.56-radius,radius-2.40),abs(q.x)+q.y*.77);
+      hole=min(radius-.79,slot);
+    }
+    float edge=max(radius-3.02,-hole);
+    float aa=max(.002,fwidth(edge)*.8);
+    alpha*=1.-smoothstep(-aa,aa,edge);
+    light*=.84+.22*cos(radius*4.8)+.31*exp(-abs(hole)*14.);
+  }
+  if(alpha<.004)discard;
   outputColor=vec4(light,alpha);
 }`;
   const program=gl.createProgram();
@@ -63,10 +86,10 @@ void main(){
     gl.getExtension('WEBGL_lose_context')?.loseContext();
     throw error;
   }
-  const buffer=gl.createBuffer(), vao=gl.createVertexArray(), stride=12;
+  const buffer=gl.createBuffer(), vao=gl.createVertexArray(), stride=13;
   gl.bindVertexArray(vao);
   gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
-  for(const [location,size,offset] of [[0,2,0],[1,4,2],[2,2,6],[3,4,8]]){
+  for(const [location,size,offset] of [[0,3,0],[1,4,3],[2,2,7],[3,4,9]]){
     gl.enableVertexAttribArray(location);
     gl.vertexAttribPointer(location,size,gl.FLOAT,false,stride*4,offset*4);
   }
@@ -98,8 +121,8 @@ void main(){
       larger.set(vertices);vertices=larger;
     }
     for(const [point,uv] of [[a,uvA],[b,uvB],[c,uvC]]){
-      vertices.set(point,used);vertices.set(color,used+2);
-      vertices.set(uv,used+6);vertices.set(style,used+8);
+      vertices.set([point[0],point[1],point[2]??.211],used);vertices.set(color,used+3);
+      vertices.set(uv,used+7);vertices.set(style,used+9);
       used+=stride;
     }
   }
@@ -111,23 +134,25 @@ void main(){
   function segment(a,b,color,width){
     const dx=b[0]-a[0],dy=b[1]-a[1],d=Math.hypot(dx,dy)||1;
     const x=-dy/d*width*.5,y=dx/d*width*.5;
-    shape([[a[0]+x,a[1]+y],[b[0]+x,b[1]+y],[b[0]-x,b[1]-y],[a[0]-x,a[1]-y]],color);
+    shape([[a[0]+x,a[1]+y,a[2]],[b[0]+x,b[1]+y,b[2]],[b[0]-x,b[1]-y,b[2]],[a[0]-x,a[1]-y,a[2]]],color);
   }
   const square=[[-1,-1],[1,-1],[1,1],[-1,1]];
-  function halo([x,y],radius,color){
-    shape(square.map(([u,v])=>[x+u*radius,y+v*radius]),rgba(color),[1,0,0,0],square);
+  function halo([x,y,depth],radius,color){
+    shape(square.map(([u,v])=>[x+u*radius,y+v*radius,depth]),rgba(color),[1,0,0,0],square);
   }
   const speed = 18, interval = 4.2, first = 3.5;
   const clamp = (v,a=0,b=1) => Math.max(a,Math.min(b,v));
   const mix = (a,b,t) => a+(b-a)*t;
   const smooth = (x) => { x=clamp(x); return x*x*(3-2*x); };
   const mod = (x,n) => ((x%n)+n)%n;
-  const sequence=['door','press','laser','disk','gun','vertical','arc','solo','swing'];
+  const sequence=['door','rect','press','laser','disk','triple','gun','sector','vertical','keyhole','arc','solo','swing'];
   const routeChoice=new Map(), damage=new Map(), shots=[];
   const ramps=[-1.9,-1.1,-.4,.4,1.1,1.9];
   const kindOf=i=>sequence[i%sequence.length];
   const eventTime=i=>first+i*interval;
   const diskKind=kind=>kind==='disk'||kind==='solo';
+  const apertures=['rect','triple','sector','keyhole'];
+  const apertureTarget=kind=>kind==='triple'?[0,1.46]:kind==='sector'?[0,1.80]:[0,0];
   const chooseDefault=i=>Math.floor(i/sequence.length)%2===0?1:-1;
   const isVertical=i=>Math.floor(i/sequence.length)%2===1;
   const sides=i=>kindOf(i)==='solo'?[1]:[-1,1];
@@ -184,7 +209,11 @@ void main(){
   function flight(t) {
     const index = Math.max(0,Math.floor((t-first+2.75)/interval)), u = t-first-index*interval;
     const kind=kindOf(index);
-    let track=tracks[sequence.indexOf(kind)===4?3:kind==='vertical'?4:sequence.indexOf(kind)];
+    let track=tracks[kind==='gun'?3:kind==='vertical'?4:0];
+    if(apertures.includes(kind)){
+      const [x,y]=apertureTarget(kind);
+      track=[[-1.95,0,0,0],[-.48,x,y,0],[.24,x,y,0]];
+    }
     if(['press','laser','arc','swing'].includes(kind)){
       const {x,y}=solution(index)[0];
       const roll=kind==='laser'?Math.PI*2:.68;
@@ -258,25 +287,36 @@ void main(){
     sectionCache.set(z,dimensions);
     return dimensions;
   }
-  let t=0, energy=0, attack=0, quality=3, w,h,f,cx,cy,camX,camY,camZ,lookX,lookY;
+  let t=0, energy=0, attack=0, quality=3, w,h,f,cx,cy,camX,camY,camZ,lookX,lookY,camRoll;
   function project([x,y,z]) {
     const offset=center(z), d=Math.max(.2,z-camZ);
     const right=x+offset[0]-camX-d*lookX;
     const up=y+offset[1]-camY-d*lookY;
-    return [cx+right*f/d,cy-up*f/d];
+    const cs=Math.cos(camRoll),sn=Math.sin(camRoll);
+    return [cx+(right*cs+up*sn)*f/d,cy-(up*cs-right*sn)*f/d,d];
   }
   function polygon(points,fill,stroke) {
-    if(points.some(p=>p[2]<=camZ+.15)) return;
-    const screen=points.map(project);
+    const near=camZ+.211,clipped=[];
+    for(let i=0;i<points.length;i++){
+      const a=points[i],b=points[(i+1)%points.length];
+      const aVisible=a[2]>=near,bVisible=b[2]>=near;
+      if(aVisible)clipped.push(a);
+      if(aVisible!==bVisible){
+        const u=(near-a[2])/(b[2]-a[2]);
+        clipped.push([mix(a[0],b[0],u),mix(a[1],b[1],u),near]);
+      }
+    }
+    if(clipped.length<3)return;
+    const screen=clipped.map(project);
     if(fill)shape(screen,rgba(fill));
     if(stroke)for(let i=0;i<screen.length;i++)segment(screen[i],screen[(i+1)%screen.length],rgba(stroke),.8);
   }
   function beam(a,b,color,width=1,glow=0) {
-    if(Math.max(a[2],b[2])<=camZ+.2)return;
-    if(a[2]<=camZ+.2||b[2]<=camZ+.2){
+    if(Math.max(a[2],b[2])<=camZ+.211)return;
+    if(a[2]<camZ+.211||b[2]<camZ+.211){
       if(b[2]<a[2])[a,b]=[b,a];
-      const u=(camZ+.21-a[2])/(b[2]-a[2]);
-      a=[mix(a[0],b[0],u),mix(a[1],b[1],u),camZ+.21];
+      const u=(camZ+.211-a[2])/(b[2]-a[2]);
+      a=[mix(a[0],b[0],u),mix(a[1],b[1],u),camZ+.211];
     }
     const from=project(a),to=project(b), base=rgba(color);
     if(glow){
@@ -339,6 +379,16 @@ void main(){
           polygon([wallPoint(edge,0,a),wallPoint(edge,1,a),wallPoint(edge,1,b,inset),wallPoint(edge,0,b,inset)],
             color(shade+(rib?18:0)),color(shade+(rib?26:4)));
           if(rib) polygon([wallPoint(edge,0,b,inset),wallPoint(edge,1,b,inset),wallPoint(edge,1,b),wallPoint(edge,0,b)],color(shade+9));
+          if(!rib&&(edge===3||edge===7)&&slice===1){
+            const panelStart=a+(b-a)*.14,panelEnd=b-(b-a)*.14;
+            for(let pane=0;pane<3;pane++){
+              const lane=.26+pane*.17;
+              const glow=clamp(.18+attack*(.65+pane*.14)+energy*.36);
+              const color=`rgb(${22+glow*80},${44+glow*135},${62+glow*153})`;
+              polygon([wallPoint(edge,lane,panelStart,.025),wallPoint(edge,lane+.105,panelStart,.025),
+                wallPoint(edge,lane+.105,panelEnd,.025),wallPoint(edge,lane,panelEnd,.025)],color,'#587487');
+            }
+          }
           if(!rib&&(edge===0||edge===2||edge===4||edge===6)){
             const x=Math.max(a,z+span*.19),y=Math.min(b,far-span*.2);
             if(y>x&&quality>=1) for(const lane of [.14,.86]) beam(wallPoint(edge,lane,x),wallPoint(edge,lane,y),
@@ -362,6 +412,14 @@ void main(){
       if(kind!=='gun')return;
     }
     if(diskKind(kind))drawDisk(i,z,u);
+    if(apertures.includes(kind)){
+      const [width,height]=section(z);
+      const frame=rim.map(([x,y])=>[x*width,y*height]);
+      shape(frame.map(([x,y])=>project([x,y,z+.03])),rgba('#222d38'),[3,0,0,0],frame);
+      const plate=square.map(([x,y])=>[x*3.02,y*3.02]);
+      shape(plate.map(([x,y])=>project([x,y,z])),rgba('#566777'),[5,apertures.indexOf(kind),0,0],plate);
+      polygon(ring(0,0,z-.035,3.01,54),null,'#d1ad77');
+    }
     if(kind==='arc'){
       const x=arcX(u);
       for(const y of [-2.73,2.73])box(x,y,z,.83,.48,.95,violet);
@@ -517,46 +575,6 @@ void main(){
       beam(end,[mix(x,end[0],.83),mix(y,end[1],.83),mix(z,end[2],.83)],`rgba(255,164,78,${alpha})`,1.7,8);
     }
   }
-  function ship(pos,z) {
-    const [x,y,roll]=pos, previous=flight(t-.045);
-    const yaw=clamp((x-previous[0])*2.8,-.52,.52), pitch=clamp((y-previous[1])*2.8,-.5,.5);
-    const world=(a,b,d)=>{
-      const side=.66*(a*Math.cos(roll)-b*Math.sin(roll)), up=.74*(a*Math.sin(roll)+b*Math.cos(roll));
-      return [x+side+d*yaw,y+up+d*pitch,z+d];
-    };
-    for(const side of [-1,1]){
-      for(let j=22;j>0;j--){
-        const past=flight(Math.max(0,t-j*.012)), older=flight(Math.max(0,t-(j+1)*.012));
-        const plume=(p,d)=>[p[0]+side*.31*Math.cos(p[2]),p[1]+side*.34*Math.sin(p[2]),z-1.03-d*.17];
-        beam(plume(past,j),plume(older,j+1),`rgba(65,200,255,${.49*(1-j/24)})`,5-j*.19,8);
-      }
-    }
-    const faces=[];
-    function panel(points,color){
-      const verts=points.map(point=>world(...point));
-      faces.push({verts,color,d:verts.reduce((a,p)=>a+p[2],0)/verts.length});
-    }
-    const nose=[0,.04,1.35], keel=[0,-.32,-.78], spine=[0,.37,-.58], rear=[0,.02,-.95];
-    for(const side of [-1,1]){
-      const shoulder=[side*.46,.04,.38], root=[side*.45,-.05,-.66], wing=[side*1.23,-.08,-.38];
-      const edge=[side*1.03,-.13,-.95], inlet=[side*.56,.19,-.84], lower=[side*.56,-.16,-.84];
-      panel([nose,shoulder,spine],side===1?'#d8d9c6':'#a4b9bf');
-      panel([nose,keel,shoulder],'#485d6a');
-      panel([spine,shoulder,root,rear],'#84959d');
-      panel([shoulder,wing,edge,root],side===1?'#cb8247':'#9c593b');
-      panel([root,wing,edge,keel],'#403743');
-      panel([inlet,shoulder,root,lower],'#67798a');
-      panel([inlet,lower,rear],'#304350');
-      panel([[side*.29,.29,.1],[0,.2,.85],spine],'#32b7c9');
-      panel([[side*.78,-.02,-.64],[side*.99,-.06,-.49],[side*.96,-.09,-.72]],'#ffe2a6');
-    }
-    faces.sort((a,b)=>b.d-a.d);
-    for(const face of faces)polygon(face.verts,face.color,'#17232c');
-    for(const side of [-1,1]){
-      beam(world(side*.46,.03,-1.29),world(side*.46,.03,-.87),'#59daff',6,18);
-      beam(world(side*.46,.03,-1.12),world(side*.46,.03,-.89),'#e6fbff',2.5,7);
-    }
-  }
   function marker(point,r,color,rotation=0){
     if(point[2]<=camZ+.2)return;
     const [x,y]=project(point);
@@ -662,7 +680,7 @@ void main(){
     }
   }
 
-  const surface={canvas,gl,program,renderScene(){
+  const surface={canvas,gl,program,needsDepth:true,depthFormat:gl.DEPTH_COMPONENT24,renderScene(){
     gl.useProgram(program);
     gl.bindVertexArray(vao);
     gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
@@ -673,11 +691,14 @@ void main(){
     }
     gl.bufferSubData(gl.ARRAY_BUFFER,0,vertices,0,used);
     gl.clearColor(.031,.047,.074,1);
-    gl.clear(gl.COLOR_BUFFER_BIT);
+    gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+    gl.enable(gl.DEPTH_TEST);
+    gl.depthFunc(gl.LEQUAL);
     gl.enable(gl.BLEND);
     gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
     gl.drawArrays(gl.TRIANGLES,0,used/stride);
     gl.disable(gl.BLEND);
+    gl.disable(gl.DEPTH_TEST);
     gl.bindVertexArray(null);
   }};
   function update(input,width,height,audio){
@@ -695,10 +716,11 @@ void main(){
     if(colors.size>1200)colors.clear();
     const pos=flight(t), z=t*speed;
     bendCache.clear();sectionCache.clear();
-    cx=w*.5;cy=h*.46;f=h*.86;camZ=z-7.8;
+    cx=w*.5;cy=h*.5;f=h*.80;camZ=z;
     const camera=center(camZ), ahead=center(z+16);
-    camX=camera[0]+pos[0]*.52;camY=camera[1]+.9+pos[1]*.44;
-    lookX=(ahead[0]-camera[0])/23.8;lookY=(ahead[1]-camera[1])/23.8;
+    camX=camera[0]+pos[0];camY=camera[1]+pos[1];
+    camRoll=.13*Math.sin(pos[2]);
+    lookX=(ahead[0]-camera[0])/16;lookY=(ahead[1]-camera[1])/16;
     tunnel();
     const focus=Math.max(0,Math.floor((t-first-.63)/interval)+1);
     for(let i=Math.max(0,focus-1);i<=focus+1;i++)drawBranches(i);
@@ -706,7 +728,6 @@ void main(){
       if(eventTime(i)*speed>=z)obstacle(i);
     drawHud(focus,pos);
     drawFire();
-    ship(pos,z);
     for(let i=focus;i>=Math.max(0,focus-1);i--)
       if(eventTime(i)*speed<z)obstacle(i);
     shape([[0,0],[w,0],[w,h],[0,h]],rgba('#05091091'),[4,0,0,0],square);

@@ -36,8 +36,8 @@ for(let k=0;k<sectors;k++){
   for(let ribbon=0;ribbon<16;ribbon++){
    const v=value(ribbon*3+k),hue=(185+ribbon*14+k*7+t*3)%360;
    g.stroke(hue,65,65+v*35,45+v*100);g.strokeWeight(.65+v*1.2);g.beginShape();
-   for(let j=0;j<=64;j++){const u=j/64,r=R*(u*.95+.03),angle=.20*Math.sin(u*(MODE?16:8)-t*.5+ribbon*.3)+ribbon*.014;
-    const noise=(p.noise(u*3,ribbon*.2,t*.09)-.5)*R*(.025+mid*.06);g.vertex(Math.cos(angle)*r,Math.sin(angle)*r+noise+wave(u)*R*high*.045);}
+   for(let j=0;j<=64;j++){const u=j/64,r=R*u*.98,angle=.20*Math.sin(u*(MODE?16:8)-t*.5+ribbon*.3)+ribbon*.014;
+    const noise=(p.noise(u*3,ribbon*.2,t*.09)-.5)*R*(.025+mid*.06);g.vertex(Math.cos(angle)*r,Math.sin(angle)*r+(noise+wave(u)*R*high*.045)*Math.min(1,u*9));}
    g.endShape();
   }g.pop();
  }g.pop();

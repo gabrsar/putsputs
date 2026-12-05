@@ -19,7 +19,7 @@ const hint=text=>{if(!a.showHUD)return;p.push();p.resetMatrix();p.colorMode(p.RG
 p.blendMode(p.BLEND);p.colorMode(p.RGB,255);p.rectMode(p.CORNER);p.ellipseMode(p.CENTER);
 
 
-if(!s.stitches||mouse.clicked||keys.pressed('KeyN')){s.stitches=[];s.needleX=.08;s.row=0;s.accumulator=0;s.serial=0;s.needleY=.22;s.last=null;}
+if(!s.stitches||mouse.clicked||keys.pressed('KeyN')){s.stitches=[];s.needleX=.08;s.row=0;s.accumulator=0;s.serial=0;s.needleY=.22;s.last=null;s.thread=null;}
 p.background(222,214,193);
 p.strokeWeight(.5);p.stroke(90,75,50,16);for(let x=0;x<w;x+=6)p.line(x,0,x,h);for(let y=0;y<h;y+=6)p.line(0,y,w,y);
 const waveform=a.waveform||[];
@@ -49,7 +49,43 @@ for(const v of s.stitches){
  if(v.serial%3===0){const dx=x1-x0,dy=y1-y0,len=Math.max(1,Math.hypot(dx,dy));p.stroke(v.hue,50,42,fade*160);p.strokeWeight(.65);p.line(x1-dy/len*2,y1+dx/len*2,x1+dy/len*2,y1-dx/len*2);}
 }
 const nx=s.needleX*w,ny=s.needleY*h;
-p.noFill();p.stroke((30+high*170)%360,45,55,190);p.strokeWeight(1);p.bezier(nx,ny,nx+30,ny-55-energy*35,nx+60,ny+40,nx+90,ny+70);
-p.stroke(0,0,30,110);p.strokeWeight(3);p.line(nx+1,ny+1,nx+16,ny-18);
-p.stroke(0,0,85,240);p.strokeWeight(1.2);p.line(nx,ny,nx+15,ny-19);p.noStroke();p.fill(35,40,20,130);p.circle(nx,ny,2.5);
+const eyeX=nx+12+Math.sin(t*5)*3,eyeY=ny-16-Math.pow(.5+.5*Math.sin(t*14),2)*(10+energy*13);
+const link=clamp(w*.009,6,13);
+if(!s.thread||Math.abs(s.thread[0].x-nx)>w*.2){
+ s.thread=Array.from({length:14},(_,i)=>{
+  const x=nx+i*link*.77,y=ny+i*link*.15;return {x,y,px:x,py:y};
+ });
+}
+const rope=s.thread,threadSteps=Math.ceil(dt*120);
+for(let k=0;k<threadSteps;k++){
+ const step=dt/threadSteps;
+ rope[0].x=nx;rope[0].y=ny;
+ for(let i=1;i<rope.length;i++){
+  const node=rope[i],vx=(node.x-node.px)*.95,vy=(node.y-node.py)*.95;
+  node.px=node.x;node.py=node.y;
+  node.x+=vx+Math.sin(t*3-i*.31)*step*step*(35+energy*150);
+  node.y+=vy+(390+energy*80)*step*step;
+ }
+ for(let pass=0;pass<5;pass++){
+  // The eye guides the thread while the loose end swings freely.
+  rope[4].x+=(eyeX-rope[4].x)*.57;rope[4].y+=(eyeY-rope[4].y)*.57;
+  for(let i=1;i<rope.length;i++){
+   const prev=rope[i-1],node=rope[i],dx=node.x-prev.x,dy=node.y-prev.y;
+   const d=Math.hypot(dx,dy)||1,ratio=(d-link)/d*(i===1?1:.5);
+   if(i>1){prev.x+=dx*ratio;prev.y+=dy*ratio;}
+   node.x-=dx*ratio;node.y-=dy*ratio;
+  }
+ }
+}
+p.noFill();p.stroke((30+high*170)%360,57,48,205);p.strokeWeight(1.4);
+const thread=p.drawingContext;
+thread.beginPath();thread.moveTo(rope[0].x,rope[0].y);
+for(let i=1;i<rope.length-1;i++){
+ const node=rope[i],next=rope[i+1];
+ thread.quadraticCurveTo(node.x,node.y,(node.x+next.x)*.5,(node.y+next.y)*.5);
+}
+thread.lineTo(rope.at(-1).x,rope.at(-1).y);thread.stroke();
+const eye=rope[4];
+p.stroke(0,0,30,110);p.strokeWeight(3);p.line(nx+1,ny+1,eye.x+1,eye.y+1);
+p.stroke(0,0,85,240);p.strokeWeight(1.2);p.line(nx,ny,eye.x,eye.y);p.noStroke();p.fill(35,40,20,130);p.circle(nx,ny,2.5);
 hint('N / clique: outro pano · os picos viram pontos e tensão no fio');

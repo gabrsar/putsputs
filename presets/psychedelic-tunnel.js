@@ -74,14 +74,19 @@ for(let k=41;k>=0;k--){
  const hue=(color+Math.sin(flow*2+ring*9)*11+360)%360;
  const depth=.25+.75*Math.pow(Math.min(1,k/34),.75);
  const brightness=clamp(.38+v*.38+pulse*.22);
- const wallHeight=(3+17*Math.min(1,k/34))*scale,ctx=g.drawingContext;
+ const surge=(hit?loud:0)*(k%4===0?1:.28);
+ const shimmer=Math.pow(.5+.5*Math.cos(k*.68-t*(1.1+low*.63)),5);
+ const flare=clamp(v*.45+shimmer*(.13+loud*.65)+surge*.46);
+ const wallHeight=(4+23*Math.min(1,k/34)+flare*8)*scale,ctx=g.drawingContext;
  for(let slice=5;slice>=1;slice--){
-  g.stroke(hue,82,42-slice*4,visible*depth*(155-slice*13));g.strokeWeight((2.3+v*.8)*scale);
+  g.stroke(hue,86,49-slice*6,visible*depth*(172-slice*17));g.strokeWeight((3.5+v*1.25+flare*1.4)*scale);
   ctx.save();ctx.translate(0,wallHeight*slice/5);ctx.stroke(near);ctx.restore();
  }
  g.stroke(hue,90,45+brightness*48,visible*depth*(45+v*25));g.strokeWeight((7+v*5)*scale);g.drawingContext.stroke(path);
  g.stroke(hue,82,57+brightness*42,visible*depth*(130+v*50));g.strokeWeight((2.2+v*1.6)*scale);g.drawingContext.stroke(path);
  g.stroke((hue+15)%360,28,100,visible*depth*(210+v*45));g.strokeWeight((.8+v*.8)*scale);g.drawingContext.stroke(path);
+ g.stroke((hue+23)%360,52,100,visible*depth*flare*178);
+ g.strokeWeight((1.2+flare*4.3)*scale);ctx.stroke(near);
 }
 // Small glints follow the same folds; they appear in phrases, not on every frame.
 if(weather>.52){

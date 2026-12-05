@@ -64,15 +64,20 @@ for(let k=41;k>=0;k--){
   if(j<=120)nearPoints.push([x,y]);
  }
  const path=smoothPath(points),shadow=smoothPath(shadowPoints),near=smoothPath(nearPoints,false);
- const wallHeight=(3+17*Math.min(1,k/34))*scale,ctx=g.drawingContext;
+ const surge=(hit?loud:0)*(k%4===0?1:.28);
+ const shimmer=Math.pow(.5+.5*Math.cos(k*.68-t*(1.1+low*.63)),5);
+ const flare=clamp(v*.45+shimmer*(.13+loud*.65)+surge*.46);
+ const wallHeight=(4+23*Math.min(1,k/34)+flare*8)*scale,ctx=g.drawingContext;
  for(let slice=5;slice>=1;slice--){
-  g.stroke(hue,82,42-slice*4,visible*depth*(155-slice*13));g.strokeWeight((2.3+v*.8)*scale);
+  g.stroke(hue,86,49-slice*6,visible*depth*(172-slice*17));g.strokeWeight((3.5+v*1.25+flare*1.4)*scale);
   ctx.save();ctx.translate(0,wallHeight*slice/5);ctx.stroke(near);ctx.restore();
  }
  g.stroke(hue,90,13,visible*depth*175);g.strokeWeight((3.7+v*1.4)*scale);g.drawingContext.stroke(shadow);
  g.stroke(hue,78,55+v*25,visible*depth*205);g.strokeWeight((3+v*1.7)*scale);g.drawingContext.stroke(path);
  g.stroke(hue,65,88+v*12,visible*depth*255);g.strokeWeight((.9+v*.8)*scale);g.drawingContext.stroke(path);
  g.stroke((hue+8)%360,32,100,visible*depth*(75+v*45));g.strokeWeight((1.5+v*.7)*scale);g.drawingContext.stroke(near);
+ g.stroke((hue+23)%360,48,100,visible*depth*flare*180);
+ g.strokeWeight((1.2+flare*4.6)*scale);ctx.stroke(near);
  if(weather>.7&&v>.5){const angle=t*.3+k;g.noStroke();g.fill(hue,20,100,visible*depth*120);g.circle(Math.cos(angle)*R*(.1+k*.022),Math.sin(angle)*R*(.1+k*.022)*.85,(1+high*3)*scale);g.noFill();}
 }
 present(g);

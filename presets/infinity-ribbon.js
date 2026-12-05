@@ -31,9 +31,9 @@ for(let i=0;i<s.pens.length;i++){
  const rx=w*(.26+v*.12+(p.noise(pen.seed+10,t*.08)-.5)*.11),ry=h*(.20+v*.10);
  const x=cx+direction*rx*Math.cos(pen.phase),y=cy+direction*ry*Math.sin(pen.phase*2);
  const hue=(185+i/Math.max(1,bands.length)*220+trend*15)%360;
- g.stroke(hue,50+v*35,55+v*45,45+v*145);g.strokeWeight(.6+v*1.3);
+ g.stroke(hue,66+v*30,78+v*22,85+v*155);g.strokeWeight(.85+v*1.45);
  if(pen.x!==null&&Math.hypot(x-pen.x,y-pen.y)<Math.hypot(w,h)*.3)g.line(pen.x,pen.y,x,y);
  pen.x=x;pen.y=y;
  if(hit&&v>.65){g.noStroke();g.fill(hue,35,100,160);g.circle(x,y,2+v*3);}
 }
-present(g,7+weather*7,4.2);
+present(g,17+weather*8,3.4);

@@ -5,11 +5,10 @@ const fragment = `#version 300 es
 precision highp float;
 uniform int iQuality;
 uniform vec3 iResolution;
-uniform float iTime,iMotion,iSeed,iFlow;
-uniform vec3 iBands,iAttack;
-uniform vec4 iPhrase,iJourney,iEvents[8],iSpectrum[3];
+uniform float iSeed,iFlow;
+uniform vec4 iEvents[8],iSpectrum[3];
 uniform vec4 iLiquid; // inertial x/y displacement, torsion, bass spring
-uniform vec3 iLiquidVelocity;
+uniform vec3 iMusicResponse; // sustained energy, bass accent, upper-band accent
 out vec4 outputColor;
 const float PI=3.14159265;
 mat2 rot(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
@@ -33,64 +32,70 @@ mat3 frameBasis(float z,float x,float y){
 }
 // Broad studio lights make the bevels readable; the dark environment preserves
 // transparent interiors. No texture downloads or random frame-to-frame flicker.
-vec3 environment(vec3 r,float era){
+vec3 environment(vec3 r){
  float key=pow(max(0.,dot(r,normalize(vec3(-.65,.85,1.3)))),40.);
  float strip=exp(-pow((r.x+.33*r.y-.20)/.055,2.))*smoothstep(-.5,.5,r.y);
  float ruby=pow(max(0.,dot(r,normalize(vec3(.9,-.3,.8)))),17.);
  return vec3(.08,.018,.008)+vec3(3.8,1.65,.55)*key+vec3(1.4,.7,.28)*strip+vec3(.75,.035,.022)*ruby;
 }
-vec3 backdrop(vec2 p,float era){
- vec2 q=rot(-.18+sin(era*.21)*.07+iLiquid.z*.18)*(p+iLiquid.xy*.25);
- float smoke=noise(q*2.1+vec2(era*.045,0.))*.6+noise(q*4.7-vec2(0.,era*.029))*.3;
- vec3 c=mix(vec3(.016,.004,.008),vec3(.052,.012,.008),smoke);
- c+=vec3(.065,.016,.004)*exp(-length(q-vec2(-.55,.2))*1.9)*(.65+iBands.x*.7);
+vec3 backdrop(vec2 p){
+ float drift=iFlow*.16;
+ vec2 q=rot(-.18+sin(drift*.45)*.10+iLiquid.z*.35)*(p+iLiquid.xy*.85);
+ float smoke=noise(q*2.1+vec2(drift*.38,-drift*.19))*.65+noise(q*4.7-vec2(drift*.14,drift*.27))*.35;
+ vec3 c=mix(vec3(.018,.005,.012),vec3(.11,.027,.015),smoke);
+ vec2 glow=vec2(-.45+.24*sin(drift),.20+.25*cos(drift*.81));
+ c+=vec3(.20,.052,.012)*exp(-dot(q-glow,q-glow)*2.8)*(.35+iMusicResponse.x*.8+iMusicResponse.y*.65);
  // Music animates refracted liquid caustics in the distant velvet.
  // Liquid caustics stretch and shear through velvet, never an outlined pulse.
  for(int j=0;j<8;j++){
   if(j>=2+2*iQuality)break;
   vec4 e=iEvents[j];float fade=e.y*smoothstep(0.,.12,e.x)*exp(-e.x*.8);
   vec2 v=rot(.35+e.w*.3)*(q-vec2(e.w*.42,0.));
-  float bend=.06*sin(v.y*5.+e.x*.8)+.025*sin(v.y*13.-era*.3);
-  float caustic=exp(-abs(v.x+bend)*100.)*exp(-v.y*v.y*1.6);
-  c+=vec3(.17,.065,.012)*caustic*fade*.25;
+  float bend=.06*sin(v.y*5.+e.x*.8)+.025*sin(v.y*13.-drift);
+  float caustic=exp(-abs(v.x+bend)*38.)*exp(-v.y*v.y*1.6);
+  c+=vec3(.22,.085,.025)*caustic*fade*.45;
  }
  // Fine caustic embroidery is hidden in the shadows between the larger frames.
- float lattice=abs(sin(q.x*8.+sin(q.y*6.+era*.17)))*abs(sin(q.y*11.-q.x*3.));
+ float lattice=abs(sin(q.x*8.+sin(q.y*6.+drift)*1.4+drift*.75))*abs(sin(q.y*11.-q.x*3.-drift*.6));
  float caustic=pow(max(0.,1.-lattice),22.);
- c+=vec3(.05,.013,.004)*caustic*exp(-dot(p,p)*.6)*(.2+iJourney.y*.5);
+ c+=vec3(.085,.028,.012)*caustic*exp(-dot(p,p)*.6)*(.30+iMusicResponse.z*.85);
  return c;
 }
 void mainImage(out vec4 color,in vec2 pixel){
  vec2 screen=(2.*pixel-iResolution.xy)/iResolution.y;
  float aspect=iResolution.x/iResolution.y,fit=min(1.,aspect/1.5);
  vec2 p=screen/max(.25,fit);
- float era=iJourney.x,phase=iSeed+iFlow*.0025;
+ float phase=iSeed+iFlow*.0025;
  // Keep the slow procession; damped audio motion gives the glass weight.
  float calm=iFlow*.018;
- float procession=iFlow*.055,birth=floor(procession),advance=fract(procession);
+ float procession=iFlow*.050,birth=floor(procession),advance=fract(procession);
  vec3 ro=vec3(0.,0.,3.8);
- vec3 rd=normalize(vec3(p,-2.5));
+ // A slow lens drift leans into the continuous outward movement of the rails.
+ float dive=.5-.5*cos(iFlow*.064);
+ vec3 rd=normalize(vec3(p,-(mix(2.5,2.85,dive)+iMusicResponse.y*.36)));
  vec3 light=vec3(0.),transmission=vec3(1.);
  float aa=2./(iResolution.y*max(.25,fit));
  // Front-to-back glass intersections refract the ray seen by later frames.
  // The composition retains the original eighteen slowly fanning rectangles.
  for(int j=0;j<30;j++){
-  if(iQuality==0&&j%2!=0)continue;
   // On wrap a frame changes loop slot, but keeps its serial/material identity.
   // New rails are born below pixel scale; the outermost ones dissolve gradually.
   float k=float(j)-12.,n=(k-advance)/18.,age=1.-n,serial=birth+k;
   // Twelve additional near slots retain growing rails until they cover the entire
   // viewport and leave it. Opacity softens but never cuts a visible rail off.
+  if(iQuality==0&&mod(serial,2.)>=1.)continue;
   float visibility=smoothstep(.015,.14,age)*exp(-max(0.,age-.85)*.7);
   float response=.65+.35*cos(n*2.4);
-  float angle=.12*phase+serial*.035+.025*sin(calm*.29+n*1.8)+iLiquid.z*response;
+  // Each rail keeps the twist it was born with. It eases toward level as it grows.
+  float birthTwist=.33*sin(serial*.24+iSeed);
+  float angle=.12*iSeed+birthTwist*(1.-smoothstep(.12,1.12,age))+iLiquid.z*.30*response;
   mat3 basis=frameBasis(angle,.08*sin(calm*.27+n*2.)+iLiquid.y*.35,.10*cos(calm*.23+n*2.3)+iLiquid.x*.3);
   vec3 center=vec3(.13*sin(phase+n*2.1)+iLiquid.x*response,.065*cos(phase*.7+n)+iLiquid.y*response,.40-n*2.88);
   vec3 normal=basis[2];
   float along=dot(center-ro,normal)/dot(rd,normal);
   if(along<=.05)continue;
   vec3 hit=ro+rd*along,local=transpose(basis)*(hit-center);
-  vec2 b=max(vec2(.0002),vec2(1.75,.95)*pow(max(0.,age),1.65)*(1.+iLiquid.w*.022*response));
+  vec2 b=max(vec2(.0002),vec2(1.75,.95)*pow(max(0.,age),1.65)*(1.+iLiquid.w*.065*response));
   float radius=min(.038+.008*sin(n*PI),min(b.x,b.y)*.18),d=roundedBox(local.xy,b,radius);
   float pixelWidth=aa*along*.5;
   float width=min(.010+.008*(1.-n),min(b.x,b.y)*.18);
@@ -108,28 +113,26 @@ void mainImage(out vec4 color,in vec2 pixel){
   float shoulder=clamp(abs(d)/(width*2.),0.,1.);
   vec3 bevelNormal=normalize(basis*vec3(grad*(.30+shoulder*.8),1.-shoulder*.50));
   vec3 reflected=reflect(rd,bevelNormal);
-  vec3 specular=environment(reflected,era);
+  vec3 specular=environment(reflected);
   float fresnel=.045+.955*pow(1.-abs(dot(-rd,bevelNormal)),5.);
   vec3 emission=copper*(core*.48+bevel*.11+halo*.032);
   emission+=specular*(bevel*(.20+fresnel*.65)+core*.10);
-  // Each depth listens to a different frequency; transients light the bevels.
-  float voice=band(j%12);
-  emission*=1.+iBands.x*.40+voice*.85+iAttack.x*.65;
-  // A continuous glass highlight, without inset rails or dotted engravings.
-  emission+=vec3(1.,.57,.22)*bevel*(iAttack.z*.42+iAttack.y*.20)*.5;
+  // Each depth picks up a small, sustained highlight from a different band.
+  float voice=band(int(mod(serial,12.)));
+  emission*=1.+iMusicResponse.x*.18+voice*.16;
   light+=transmission*emission*visibility;
   vec3 absorption=mix(vec3(.010,.026,.036),vec3(.014,.031,.043),n);
   transmission*=exp((-absorption*inside*.36-vec3(bevel*.075))*visibility);
   // Local edge refraction, bounded and independent of absolute clock speed.
   if(iQuality>=2)rd=normalize(rd+basis*vec3(grad*bevel*.0016*visibility,0.));
  }
- vec3 background=backdrop(p,era);
+ vec3 background=backdrop(p);
  // Dust is sparse, behind the glass, at three parallax depths.
  for(int j=0;j<3;j++){
-  float k=float(j);vec2 grid=p*(28.+k*19.)+vec2(iMotion*.025*(k+1.),era*.3);
+  float k=float(j);vec2 grid=p*(28.+k*19.)+vec2(iFlow*.09*(k+1.),-iFlow*.18*(k+1.));
   vec2 id=floor(grid),v=fract(grid)-vec2(hash(id+k),hash(id+3.+k));
   float dust=exp(-dot(v,v)*(180.+k*60.))*step(.992,hash(id+17.+k));
-  background+=vec3(.4,.19,.065)*dust*(.06+band(7+j)*.20);
+  background+=vec3(.4,.19,.065)*dust*(.12+iMusicResponse.z*.50);
  }
  light+=transmission*background;
  float vignette=1.-.25*smoothstep(.5,2.1,length(screen));
@@ -174,21 +177,20 @@ void main(){
     throw error;
   }
   const resolution = gl.getUniformLocation(program, 'iResolution');
-  const time = gl.getUniformLocation(program, 'iTime');
   const bands = gl.getUniformLocation(program, 'iBands');
   const liquid=gl.getUniformLocation(program,'iLiquid');
-  const liquidVelocity=gl.getUniformLocation(program,'iLiquidVelocity');
+  const musicResponse=gl.getUniformLocation(program,'iMusicResponse');
   const flow=gl.getUniformLocation(program,'iFlow');
   const seed=gl.getUniformLocation(program,'iSeed');
   const phase=a.rand?a.rand(0,6.283185):(Number(a.seed)||1337)*.001;
-  s.surface = {canvas, gl, program, resolution, time, bands, seed, phase, liquid, liquidVelocity, flow};
+  s.surface = {canvas, gl, program, resolution, bands, seed, phase, liquid, musicResponse, flow};
   s.dispose = () => {
     canvas.remove();
     gl.deleteProgram(program);
     gl.getExtension('WEBGL_lose_context')?.loseContext();
   };
 }
-const {canvas, gl, program, resolution, time, bands, seed, phase} = s.surface;
+const {canvas, gl, program, resolution, seed, phase} = s.surface;
 const scale=a.shaderScale??1;
 const effectProgram=s.surface.program;
 gl.useProgram(effectProgram);
@@ -201,21 +203,24 @@ if (canvas.height !== height) canvas.height = height;
 gl.viewport(0, 0, width, height);
 gl.useProgram(program);
 gl.uniform3f(resolution, width, height, 1);
-gl.uniform1f(time, a.time || 0);
 const audio=window.avsShaderUniforms(a,s,s.surface);
-// Slow, critically damped motion follows sustained phrases without bouncing.
-// Percussive attacks belong to the reflections, not the whole composition.
-if(!s.liquid||a.time<s.liquid.lastTime)s.liquid={x:0,y:0,twist:0,pulse:0,vp:0,vx:0,vy:0,vt:0,lastTime:a.time};
+// Smooth accents in analysis time so the glass reads clearly at any visual speed.
+if(!s.liquid||a.time<s.liquid.lastTime)s.liquid={x:0,y:0,twist:0,pulse:0,vp:0,vx:0,vy:0,vt:0,energy:0,bass:0,upper:0,lastTime:a.time};
 const fluid=s.liquid,dt=Math.max(.001,Math.min(.1,a.analysisDt||a.dt||1/60));
-const targetX=audio.pan*.025+(audio.body[0]-audio.body[1])*.025;
-const targetY=(audio.body[1]-audio.body[2])*.018+.005*Math.sin((a.time??0)*.26);
-const targetTwist=(audio.body[1]-audio.body[0])*.045+(a.rhythm?.energyTrend||0)*.012;
+const [bass,mid,treble]=audio.body;
+const ease=(value,target,rise,fall)=>value+(target-value)*(1-Math.exp(-dt/(target>value?rise:fall)));
+fluid.energy=ease(fluid.energy,Math.min(1,1.7*(.50*bass+.35*mid+.15*treble)),.28,.75);
+fluid.bass=ease(fluid.bass,Math.min(1,1.55*bass+1.15*audio.attack[0]),.085,.32);
+fluid.upper=ease(fluid.upper,Math.min(1,1.4*mid+1.5*treble+audio.attack[2]),.14,.48);
+const targetX=audio.pan*.05+(bass-mid)*.12;
+const targetY=(mid-treble)*.10+.005*Math.sin((a.time??0)*.26);
+const targetTwist=(mid-bass)*.18+(a.rhythm?.energyTrend||0)*.04;
 const steps=Math.ceil(dt/.012),step=dt/steps;
 for(let i=0;i<steps;i++){
- fluid.vx+=((targetX-fluid.x)*2.25-fluid.vx*3.)*step;
- fluid.vy+=((targetY-fluid.y)*2.25-fluid.vy*3.)*step;
- fluid.vt+=((targetTwist-fluid.twist)*1.44-fluid.vt*2.4)*step;
- fluid.vp+=((audio.body[0]*.65-fluid.pulse)*2.25-fluid.vp*3.)*step;
+ fluid.vx+=((targetX-fluid.x)*16.-fluid.vx*8.)*step;
+ fluid.vy+=((targetY-fluid.y)*16.-fluid.vy*8.)*step;
+ fluid.vt+=((targetTwist-fluid.twist)*9.-fluid.vt*6.)*step;
+ fluid.vp+=((fluid.bass-fluid.pulse)*25.-fluid.vp*10.)*step;
  fluid.pulse+=fluid.vp*step;
  fluid.x+=fluid.vx*step;fluid.y+=fluid.vy*step;fluid.twist+=fluid.vt*step;
 }
@@ -223,7 +228,7 @@ fluid.lastTime=a.time;
 s.negroniFlow=(s.negroniFlow||0)+Math.max(.001,Math.min(.1,a.dt||1/60));
 gl.uniform1f(s.surface.flow,s.negroniFlow);
 gl.uniform4f(s.surface.liquid,fluid.x,fluid.y,fluid.twist,Math.max(-.2,Math.min(1.5,fluid.pulse)));
-gl.uniform3f(s.surface.liquidVelocity,fluid.vx,fluid.vy,fluid.vt);
+gl.uniform3f(s.surface.musicResponse,fluid.energy,fluid.bass,fluid.upper);
 gl.uniform1f(seed,phase);
 if (a.drawFinishedShader) a.drawFinishedShader(s.surface,width,height,a,'negroni-amber');
 else gl.drawArrays(gl.TRIANGLES, 0, 3);

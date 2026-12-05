@@ -7,6 +7,7 @@
   const initialKey = Object.hasOwn(tracks, requestedTrack) ? requestedTrack
     : tracks['beethoven-five'] ? 'beethoven-five' : trackKeys[0];
   const picker = $('example-track');
+  const trackPicker = $('track-picker');
   const stageMute = $('unmute-stage');
   const mute = $('music-mute');
   const previous = $('music-prev');
@@ -15,6 +16,43 @@
   let preview, previewLoad, clock = performance.now(), position = 0;
   let paused = false, muted = true, visualPaused = false, starting = false;
   let volume = .4, lastVolume = volume, kind = 'none', trackKey, fileName = '';
+  const localPlayer = $('local-player');
+  const localPlay = $('local-play');
+  const localProgress = $('local-progress');
+  let sampleSession=null;
+  function stopSample() {
+    const session=sampleSession;sampleSession=null;
+    if(!session)return;
+    delete trackPicker.dataset.samplePlaying;
+    if (session.button) delete session.button.dataset.samplePlaying;
+    clearTimeout(session.timer);
+    session.gain.gain.setTargetAtTime(0,context.currentTime,.04);
+    setTimeout(()=>{session.audio.pause();session.audio.removeAttribute('src');session.audio.load();session.source.disconnect();session.gain.disconnect();},250);
+    gain();
+  }
+  async function previewSample(key, button) {
+    stopSample();
+    if(!tracks[key]||key===trackKey||!context||context.state!=='running'||isMuted()||stream||mode==='remote')return;
+    const audio=new Audio();audio.crossOrigin='anonymous';audio.preload='auto';
+    const node=context.createMediaElementSource(audio),level=context.createGain();
+    level.gain.value=0;node.connect(level);level.connect(context.destination);
+    const session=sampleSession={audio,source:node,gain:level,button};
+    audio.src=tracks[key].file||'./assets/audio/'+key+'.mp3';
+    try {
+      await audio.play();
+      if(sampleSession!==session)return;
+      gain();level.gain.setTargetAtTime(volume,context.currentTime,.08);
+      trackPicker.dataset.samplePlaying = 'true';
+      if (button) button.dataset.samplePlaying = 'true';
+      audio.addEventListener('ended', () => {
+        if (sampleSession === session) stopSample();
+      }, { once: true });
+      session.timer=setTimeout(stopSample,10000);
+    } catch {if(sampleSession===session)stopSample();}
+  }
+  document.addEventListener('puts-source-panel',event=>{if(!event.detail.open)stopSample();});
+  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopSample();});
+  window.addEventListener('blur',stopSample);
 
   if (initialKey) {
     picker.replaceChildren(...trackKeys.map(key => new Option(tracks[key].name, key)));
@@ -54,7 +92,7 @@
 
   function gain(immediate = false) {
     if (!outputGain) return;
-    const target = isMuted() ? 0 : volume;
+    const target = isMuted() || sampleSession ? 0 : volume;
     const now = context.currentTime;
     outputGain.gain.cancelScheduledValues(now);
     if (immediate) outputGain.gain.setValueAtTime(target, now);
@@ -68,6 +106,18 @@
     const canUnmute = !external && hasLocalMusic() && isMuted() && !starting;
     const isPaused = pausedNow();
 
+    localPlayer.hidden = kind !== 'file' || !media;
+    if (!localPlayer.hidden) {
+      const at = time();
+      const total = duration();
+      localProgress.max = total;
+      localProgress.disabled = total <= 0;
+      localProgress.value = at;
+      setText('local-time', formatTime(at) + ' / ' + formatTime(total));
+      const label = isPaused ? text('Reproduzir') : text('Pausar');
+      setButton(localPlay, isPaused ? 'play' : 'pause', label);
+      localPlay.title = label;
+    }
     document.body.dataset.externalAudio = String(external);
     document.body.dataset.audioMuted = String(canUnmute);
     document.body.dataset.visualPaused = String(visualPaused);
@@ -97,7 +147,14 @@
             : hasLocalMusic() ? text('Tocando') : text('Sem áudio'));
   }
 
+  function formatTime(seconds) {
+    const whole = Math.floor(seconds);
+    return Math.floor(whole / 60) + ':' + String(whole % 60).padStart(2, '0');
+  }
+
   function onDisconnect() {
+    localPlayer.hidden = true;
+    stopSample();
     previewLoad?.abort();
     previewLoad = null;
     kind = 'none';
@@ -128,7 +185,7 @@
       element.muted = keepMuted;
       element.preload = 'auto';
       element.crossOrigin = 'anonymous';
-      element.loop = true;
+      element.loop = false;
       media = element;
       source = context.createMediaElementSource(element);
       source.connect(analyser);
@@ -266,11 +323,20 @@
     return playback;
   }
 
+  localPlay.onclick = toggle;
+  $('local-stop').onclick = () => stopLocalPlayback(text('Áudio parado.'));
+  localProgress.oninput = () => {
+    if (kind !== 'file' || !media || localProgress.disabled) return;
+    media.currentTime = Number(localProgress.value);
+    updateUI();
+  };
+
   picker.onchange = () => liveExample(picker.value);
   if (previous) previous.onclick = () => step(-1);
   if (next) next.onclick = () => step(1);
 
   mute.onclick = () => {
+    stopSample();
     if (isMuted()) {
       unmute();
     } else {
@@ -294,14 +360,21 @@
   });
   stage.addEventListener('pointercancel', () => { pointer = null; });
   window.avsPlayer = {
-    onDisconnect, toggle, unmute, startPreview,
+    onDisconnect, toggle, unmute, startPreview, previewSample, stopSample,
     selectExample: liveExample,
     get currentTrack() { return tracks[trackKey]; },
     get playbackTime() { return time(); },
     get isPlaying() { return hasLocalMusic() && !pausedNow() && !isMuted() && context?.state === 'running' && mode === 'live'; },
     get visualPaused() { return visualPaused; },
     get isPaused() { return pausedNow(); },
-    fileStarted(name) {
+    fileStarted(name, index, count) {
+      const previousFile = $('local-prev'), nextFile = $('local-next');
+      previousFile.disabled = index <= 0;
+      nextFile.disabled = index >= count - 1;
+      previousFile.onclick = () => playLocalFile(index - 1);
+      nextFile.onclick = () => playLocalFile(index + 1);
+      setText('local-now-playing', name);
+      $('local-now-playing').title = name;
       kind = 'file';
       fileName = name;
       muted = false;

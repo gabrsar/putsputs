@@ -24,7 +24,7 @@ for(let sector=0;sector<sectors;sector++){
     g.push();g.scale(1,mirror);
     for(let cell=0;cell<16;cell++){
       const value=valueAt(cell*3);if(value<.01)continue;
-      const inner=R*(.04+cell/18),outer=inner+R/20*(.4+value);
+      const inner=R*(cell/18),outer=inner+R/20*(.4+value);
       const angle=step*(.12+.10*Math.sin(t*.22+cell*.5));
       const a1=angle,a2=step*.47;
       g.fill((cell*21+t*4)%360,70+value*25,45+value*55,value*112*Math.min(1,dt*60));

@@ -82,7 +82,7 @@ void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Posit
  s.dispose=()=>{canvas.remove();gl.deleteProgram(program);gl.getExtension('WEBGL_lose_context')?.loseContext();};
 }
 const surface=s.surface,{canvas,gl,program}=surface;
-const scale=a.shaderScale??1;
+const scale=Math.max(a.shaderScale??1,Math.min(1.5,Math.sqrt(3200000/(p.width*p.height))));
 const width=Math.max(1,Math.round(p.width*scale)),height=Math.max(1,Math.round(p.height*scale));
 if(canvas.width!==width)canvas.width=width;if(canvas.height!==height)canvas.height=height;
 gl.viewport(0,0,width,height);gl.useProgram(program);gl.uniform3f(surface.resolution,width,height,1);

@@ -27,7 +27,10 @@ void main(){
   float radial=dot(p,p);
   float haze=exp(-radial*1.05);
   vec3 light=vec3(.002,.003,.008)+vec3(.012,.023,.052)*haze;
-  outputColor=vec4(light*(.9+.15*iEnergy+.065*sin(iTravel*.032)),1.);
+  // Spatially stable dither before the 8-bit framebuffer quantizes the haze.
+  vec2 pixel=floor(gl_FragCoord.xy);
+  float dither=fract(52.9829189*fract(dot(pixel,vec2(.06711056,.00583715))))-.5;
+  outputColor=vec4(light*(.9+.15*iEnergy+.065*sin(iTravel*.032))+dither/255.,1.);
 }
 `;
 

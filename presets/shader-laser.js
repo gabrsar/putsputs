@@ -22,7 +22,7 @@ vec3 spectrum(float phase){return .54+.46*cos(vec3(0.,2.12,4.28)+phase);}
 
 void mainImage(out vec4 color,in vec2 pixel){
  vec2 p=(2.*pixel-iResolution.xy)/iResolution.y;
- float era=iJourney.x,clock=iMotion*.19;
+ float era=iJourney.x,clock=iTime*.84;
  float aa=1.25/iResolution.y;
  vec3 c=vec3(.003,.005,.013);
  // A main hologram owns the composition. Rear orders remain small and quiet.
@@ -34,24 +34,24 @@ void mainImage(out vec4 color,in vec2 pixel){
   float theta=atan(q.y,q.x), sector=(theta+3.14159265)*1.90985932;
   float noteHere=mix(spectral(mod(floor(sector),12.)),spectral(mod(floor(sector)+1.,12.)),fract(sector));
   float kick=smoothstep(.025,.58,iBands.x*.78+iAttack.x*.75);
-  float r=length(q)/(1.+kick*.24+noteHere*.18);
+  float r=length(q)/(1.+kick*.24+noteHere*.24);
   float angle=theta-clock*(.20+k*.045)+k*1.7;
-  float morph=.5+.5*sin(era*.31+k*.67);
-  float breathing=.5+.5*sin(era*.19+k*.9+sin(era*.081+k)*.8);
+  float morph=.5+.5*sin(clock*.39+k*.67);
+  float breathing=.5+.5*sin(clock*.54+k*.9+sin(era*.081+k)*.8);
   // Integral angular symmetries blend continuously, avoiding a seam at atan.
   float petals=mix(cos(angle*5.),cos(angle*8.+sin(era*.21)*.4),morph);
-  float target=.60+petals*(.09+breathing*.06+noteHere*.21);
+  float target=.60+petals*(.12+breathing*.09+noteHere*.27);
   float silhouette=abs(r-target);
   float skirt=exp(-silhouette*90.);
-  vec3 tint=spectrum(.6+k*1.7+era*.13+noteHere*1.5);
+  vec3 tint=spectrum(.6+k*1.7+clock*.24+noteHere*1.5);
   float protagonist=head==0?.95:.16;
-  c+=tint*skirt*protagonist*(.36+iBands.y*.72+kick*.55+noteHere*.65);
+  c+=tint*skirt*protagonist*(.36+iBands.y*.72+kick*.86+noteHere*.65);
   for(int order=0;order<2;order++){
   if(order>0&&iQuality==0)break;
    float j=float(order),note=spectral(k*3.+j*2.);
    float spin=angle+j*.41+sin(r*3.-era*.16)*.045;
    float angular=mix(sin(spin*6.+j),sin(spin*9.-j*.6),morph);
-   float radial=sin(r*(15.+j*7.)+petals*.8-clock*(.22+j*.10));
+   float radial=sin(r*(15.+j*7.)+petals*.8-clock*(1.15+j*.44));
    float d=length(vec2(angular*r/8.,radial/(15.+j*7.)));
    float point=1.-smoothstep(.0032,.0048+aa/scale,d);
    float halo=exp(-d*135.);
@@ -60,7 +60,7 @@ void mainImage(out vec4 color,in vec2 pixel){
    float opening=smoothstep(.08,.20,r)*(1.-smoothstep(.77,1.02,r));
    float aperture=.18+.82*lobe;
    float detailWeight=(head==0?2.45:.24)/(1.+j*.8);
-   c+=spectrum(k*1.7+j*.8+era*.13)*(point+halo*.08)*opening*aperture*detailWeight*(.36+note*.8+noteHere*1.4);
+   c+=spectrum(k*1.7+j*.8+clock*.24)*(point+halo*.08)*opening*aperture*detailWeight*(.36+note*.8+noteHere*1.4);
   }
   // A transient writes one thin arc of the actual rosette, never a full ring.
   float ribbon=pow(.5+.5*cos(angle*2.-era*.34+k),18.);

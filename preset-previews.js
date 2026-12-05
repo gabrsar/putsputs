@@ -2,7 +2,7 @@
 (() => {
  const dialog=document.getElementById('library-dialog');
  const cache=new Map(),sourceCache=new Map(),targets=new Map(),visible=new Set();
- const thumbWidth=192,thumbHeight=108,warmFrames=8,previewFps=12;
+ const thumbWidth=192,thumbHeight=108,thumbDensity=2,warmFrames=8,previewFps=12;
  const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
  let ready,engine,running=false,hover=null,hoverTimer;
  const available=()=>dialog.open&&!document.hidden;
@@ -11,14 +11,21 @@
  function attachImage(target,url){
   if(!target.el.isConnected)return;
   let img=target.el.querySelector('img');
-  if(!img){img=document.createElement('img');img.alt='';img.decoding='async';target.el.prepend(img);}
+  if(!img){
+   img=document.createElement('img');img.alt='';img.decoding='async';target.el.prepend(img);
+   img.addEventListener('error',()=>{
+    if(!img.getAttribute('src')?.startsWith('./assets/previews/'))return;
+    if(cache.get(target.entry.value)===img.getAttribute('src'))cache.delete(target.entry.value);
+    img.remove();target.el.classList.remove('has-preview');pump();
+   });
+  }
   img.src=url;target.el.classList.add('has-preview');
  }
  function renderer(){
   if(!ready){
    engine=document.createElement('div');engine.setAttribute('aria-hidden','true');
    engine.style.cssText='position:fixed;left:-10000px;top:0;pointer-events:none';document.body.append(engine);
-   ready=new Promise(resolve=>{new p5(p=>{p.setup=()=>{p.pixelDensity(1);p.createCanvas(thumbWidth,thumbHeight);p.noLoop();resolve(p);};},engine);});
+   ready=new Promise(resolve=>{new p5(p=>{p.setup=()=>{p.pixelDensity(thumbDensity);p.createCanvas(thumbWidth,thumbHeight);p.noLoop();resolve(p);};},engine);});
   }
   return ready;
  }
@@ -31,7 +38,7 @@
   const spectrum=new Float32Array(audible?input.spectrum.length:1024);
   const waveform=new Float32Array(audible?input.waveform.length:2048);
   const frame={...input,dt:1/previewFps,fps:previewFps,seed:1337,rand:random,groups,waveform,spectrum,
-   binHz:input.binHz||48000/2048,renderScale:1,pixelDensity:1,shaderScale:1,shaderTier:3,drawFinishedShader:window.drawFinishedShader,showHUD:false,
+   binHz:input.binHz||48000/2048,renderScale:1,pixelDensity:thumbDensity,shaderScale:1,shaderTier:3,drawFinishedShader:window.drawFinishedShader,showHUD:false,
    mouse:{inside:false,nx:.5,ny:.5,clicked:false,pressed:false,vx:0,vy:0},keyboard:{down:()=>false,pressed:()=>false},
    clock:input.clock||{hour:12,minute:30,second:0},music:input.music||{energy:.6,trend:0,pulse:.2,hue:190,brightness:.4,volatility:.2,flow:{x:0,y:0}}};
   return (index,live)=>{
@@ -131,17 +138,17 @@
   pump();
  },{root:dialog,rootMargin:'80px'});
  window.AvsPreviews={
-  register(el,entry){
+  register(el,entry,card=el){
    const target={el,entry,revision:0,failed:false};
-   if(entry.value.startsWith('file:')){const url='./assets/previews/'+entry.value.slice(5).replaceAll('/','_').replace(/\.js$/,'')+'.webp';cache.set(entry.value,url);}
+   if(entry.value.startsWith('file:')&&!cache.has(entry.value)){const url='./assets/previews/'+entry.value.slice(5).replaceAll('/','_').replace(/\.js$/,'')+'.webp';cache.set(entry.value,url);}
    targets.set(el,target);observer.observe(el);
    if(cache.has(entry.value))queueMicrotask(()=>{const url=cache.get(entry.value);if(url)attachImage(target,url);});
-   el.addEventListener('pointerenter',event=>{
+   card.addEventListener('pointerenter',event=>{
     if(event.pointerType!=='mouse'||reducedMotion.matches)return;
     clearTimeout(hoverTimer);
     hoverTimer=setTimeout(()=>{if(eligible(target)){hover=target;pump();}},140);
    });
-   el.addEventListener('pointerleave',()=>{
+   card.addEventListener('pointerleave',()=>{
     clearTimeout(hoverTimer);
     if(hover===target){hover=null;pump();}
    });

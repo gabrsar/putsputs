@@ -71,27 +71,41 @@ if(!pen.paused){
 }
 
 p.blendMode(p.BLEND);p.colorMode(p.RGB,255);p.rectMode(p.CORNER);
-p.background(218,220,220);
-const margin=Math.max(8,Math.min(26,w*.025,h*.04));
-const pw=Math.max(1,Math.min(w-margin*2,(h-margin*2)*Math.SQRT2)),ph=pw/Math.SQRT2,px=(w-pw)/2,py=(h-ph)/2;
+p.background(162,144,118);
+const pw=w,ph=h,px=0,py=0;
 const c=p.drawingContext;
 c.save();
 try{
- // Plain white unruled A4 paper, with a restrained edge shadow.
- c.shadowColor='rgba(25,30,34,.13)';c.shadowBlur=12;c.shadowOffsetY=3;
- c.fillStyle='#fdfdfb';c.fillRect(px,py,pw,ph);
- c.shadowBlur=0;c.shadowOffsetY=0;
- c.beginPath();c.rect(px+pw*.035,py+ph*.04,pw*.93,ph*.92);c.clip();
- c.lineWidth=1.05+Math.min(.35,pw/3000);c.lineJoin='round';c.lineCap='round';
+ if(!s.fibers){
+  const tile=document.createElement('canvas');tile.width=tile.height=128;
+  const brush=tile.getContext('2d'),grain=brush.createImageData(128,128);
+  let seed=0x2e81417;
+  for(let i=0;i<grain.data.length;i+=4){
+   seed=Math.imul(seed,1664525)+1013904223|0;
+   const tone=seed>>>31?242:47;
+   grain.data.set([tone,tone,tone,9+(seed>>>25&31)],i);
+  }
+  brush.putImageData(grain,0,0);s.fibers=c.createPattern(tile,'repeat');
+ }
+ const wash=c.createRadialGradient(w*.46,h*.42,h*.05,w*.46,h*.42,Math.hypot(w,h)*.7);
+ wash.addColorStop(0,'#c4af90');wash.addColorStop(1,'#887259');
+ c.fillStyle=wash;c.fillRect(0,0,w,h);
+ c.fillStyle=s.fibers;c.fillRect(0,0,w,h);
+ c.lineJoin='round';c.lineCap='round';
  // Batch adjoining samples by age: stationary history with a smooth graphite fade.
  for(let first=0;first<pen.points.length;first+=24){
   const end=Math.min(pen.points.length,first+24),age=pen.time-pen.points[first].time;
   const alpha=.88*Math.pow(clamp(1-age/HISTORY),1.5);
-  c.strokeStyle='rgba(49,48,46,'+alpha.toFixed(4)+')';c.beginPath();
+  c.lineWidth=1.7;
+  c.strokeStyle='rgba(57,43,33,'+(.62*alpha).toFixed(4)+')';c.beginPath();
   for(let i=Math.max(0,first-1);i<end;i++){
    const point=pen.points[i],x=px+point.x*pw,y=py+point.y*ph;
    if(i===Math.max(0,first-1))c.moveTo(x,y);else c.lineTo(x,y);
-  }c.stroke();
+  }
+  c.stroke();
+  c.strokeStyle='rgba(35,24,18,'+(.69*alpha).toFixed(4)+')';
+  c.lineWidth=.72;c.setLineDash([.7,1.45]);c.lineDashOffset=first*.37;c.stroke();
+  c.setLineDash([]);
  }
  const last=pen.points.at(-1);
  if(last){c.fillStyle='rgba(40,39,37,.9)';c.beginPath();c.arc(px+last.x*pw,py+last.y*ph,1.3,0,Math.PI*2);c.fill();}

@@ -57,8 +57,14 @@ vec4 objectSDF(vec3 world,float wakeFraction){
   }
  }
  float note=band(beamBand(closestBeam));
- vec3 tint=mix(vec3(.035,.32,1.),vec3(1.,.09,.34),step(.52,columnSeed));
- tint=mix(tint,vec3(.10,.85,.75),.15*iPhrase.y);
+ float chapter=iTravel*.022;
+ float blend=smoothstep(.68,1.,fract(chapter));
+ float family=mod(floor(chapter),3.);
+ float offset=family<.5?.72:family<1.5?2.75:4.70;
+ float next=family<.5?2.75:family<1.5?4.70:.72;
+ float beamTone=columnSeed*2.10+iPhrase.y*.24;
+ vec3 channels=vec3(0.,2.0944,4.1888);
+ vec3 tint=mix(.52+.48*cos(channels+offset+beamTone),.52+.48*cos(channels+next+beamTone),blend);
  float presence=smoothstep(.04,.78,iResponse.x);
  tint*=.0018+presence*(.012+pow(note,.85)*.70);
  float r=length(p.xy);

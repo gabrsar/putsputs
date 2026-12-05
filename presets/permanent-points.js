@@ -21,6 +21,15 @@ if(!s.paper){
 }
 const g=s.paper;
 if(g.width!==w||g.height!==h){const copy=g.get();g.resizeCanvas(w,h);g.background(3,4,12);g.image(copy,0,0,w,h);}
+const history=g.drawingContext,zoom=Math.exp(dt*(.078+music.energy*.045));
+history.save();
+history.setTransform(g.pixelDensity(),0,0,g.pixelDensity(),0,0);
+history.translate(w*.5,h*.5);history.scale(zoom,Math.pow(zoom,.78));
+history.globalCompositeOperation='copy';history.drawImage(g.canvas,-w*.5,-h*.5,w,h);
+history.restore();
+g.colorMode(p.RGB,255);g.blendMode(p.BLEND);
+g.background(3,4,12,255*(1-Math.exp(-dt/.95)));
+window.avsDecayHistory?.(g,dt);
 s.phase+=dt*(.10+music.energy*.8+music.volatility*.3);
 s.breath+=dt*(.09+music.energy*.12);
 // A frase crescente abre e sobe o desenho; a decrescente recolhe e desce.

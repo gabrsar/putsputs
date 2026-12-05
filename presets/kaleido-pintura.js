@@ -6,16 +6,16 @@ if (!s.paint) {
   const canvas = document.createElement('canvas');
   const gl = canvas.getContext('webgl', {alpha:false, antialias:false});
   const paper = document.createElement('canvas');
-  paper.width = paper.height = 512;
+  paper.width = paper.height = 768;
   const pen = paper.getContext('2d');
-  pen.scale(.5,.5);
+  pen.scale(.75,.75);
   pen.fillStyle='#000'; pen.fillRect(0,0,1024,1024);
   const vertex = `
 attribute vec2 point;
 void main() { gl_Position=vec4(point,0.,1.); }
 `;
   const fragment = `
-precision mediump float;
+precision highp float;
 uniform sampler2D ink;
 uniform vec2 resolution;
 uniform float axes, nextAxes, symmetryMix, rotation;
@@ -23,18 +23,20 @@ vec3 mirror(vec2 p, float radius, float count) {
   float sector=6.2831853/count;
   float angle=abs(mod(atan(p.y,p.x+1e-7)-rotation+sector*.5,sector)-sector*.5);
   angle *= count / 4.;
-  return texture2D(ink,.5+radius*vec2(cos(angle),sin(angle))/3.2).rgb;
+  return texture2D(ink,.5+radius*vec2(cos(angle),sin(angle))*.365).rgb;
 }
 void main() {
-  vec2 p=(2.*gl_FragCoord.xy-resolution)/min(resolution.x,resolution.y);
+  vec2 p=(2.*gl_FragCoord.xy-resolution)/length(resolution);
   p.y=-p.y;
   float r=length(p);
   vec3 trace=mirror(p,r,axes);
   if(symmetryMix>0.&&axes!=nextAxes)trace=mix(trace,mirror(p,r,nextAxes),symmetryMix);
-  vec3 color=mix(vec3(.026,.022,.055),vec3(.105,.060,.158),exp(-r*r*1.15));
-  float dotGrid=1.-smoothstep(.025,.10,length(fract(p*22.+.5)-.5));
-  color+=dotGrid*.045;
-  color+=trace;
+  float peak=max(trace.r,max(trace.g,trace.b));
+  float coverage=smoothstep(.075,.19,peak);
+  vec3 pigment=trace/max(peak,.001);
+  pigment=pow(pigment,vec3(1.26))*pow(peak,.74);
+  vec3 paper=mix(vec3(.008,.004,.022),vec3(.024,.010,.045),exp(-r*r*3.));
+  vec3 color=mix(paper,pigment,coverage);
   gl_FragColor=vec4(color,1.);
 }`;
   if (!gl) throw Error("O caleidoscópio requer WebGL.");
@@ -94,22 +96,44 @@ if(a.keyboard?.pressed('KeyN')){
   pen.fillStyle='#000';pen.fillRect(0,0,1024,1024);
   state.ink=0;state.dirty=true;
 }
-if(state.ink>.002||energy>.01){
-  state.ink=Math.max(energy,state.ink*Math.exp(-dt*1.5));
-  pen.fillStyle='rgba(0,0,0,'+(1-Math.exp(-dt*1.6))+')';
+if(state.ink>0&&state.ink<=.002&&energy<=.01){
+  pen.fillStyle='#000';pen.fillRect(0,0,1024,1024);
+  state.ink=0;state.dirty=true;
+}
+state.paintDt=Math.min(.05,(state.paintDt??0)+dt);
+if(state.paintDt>=1/60&&(state.ink>.002||energy>.01)){
+  const paintDt=state.paintDt;
+  state.paintDt=0;
+  state.ink=Math.max(energy,state.ink*Math.exp(-paintDt*1.5));
+  pen.fillStyle='rgba(0,0,0,'+(1-Math.exp(-paintDt*1.68))+')';
   pen.fillRect(0,0,1024,1024);
   state.dirty=true;
   const wedge=Math.PI/4;
   pen.save();pen.translate(512,512);
-  pen.globalCompositeOperation='lighter';
+  pen.globalCompositeOperation='source-over';
   for(let index=0;index<bands.length;index++){
     const level=state.levels[index],color=bands[index][2];
     if(level<.022)continue;
     const angle=wedge*(.50+.35*Math.sin(state.time*(1.15+index*.12)+index));
-    const r=27+index*46+level*35+18*Math.sin(state.time*2.3+index);
+    const radius=11+index*66+level*21+(9+index*5)*Math.sin(state.time*(1.3+index*.12)+index);
+    const r=Math.max(3,radius);
     const x=Math.cos(angle)*r,y=Math.sin(angle)*r;
     pen.fillStyle=pen.strokeStyle=color;
-    pen.globalAlpha=Math.min(.82,level*dt*39);
+    pen.globalAlpha=Math.min(.82,level*paintDt*48);
+    // Fine veins follow the earlier brushwork with an independent phase.
+    for(let strand=0;strand<3;strand++){
+      const phase=state.time*(.71+index*.19)+strand*.88+index;
+      const offset=(strand-1)*wedge*.14;
+      const from=angle+offset+.075*Math.sin(phase);
+      const to=angle-offset*.42+.13*Math.sin(phase+.84);
+      const start=Math.max(2,r-11-strand*7),end=r+31+strand*14;
+      pen.lineWidth=.65+level*(strand===1?2.1:.85);
+      pen.globalAlpha=Math.min(.72,level*paintDt*(strand===1?39:21));
+      pen.beginPath();pen.moveTo(Math.cos(from)*start,Math.sin(from)*start);
+      pen.quadraticCurveTo(Math.cos(angle)*r,Math.sin(angle)*r,Math.cos(to)*end,Math.sin(to)*end);
+      pen.stroke();
+    }
+    pen.globalAlpha=Math.min(.82,level*paintDt*48);
     if(index<2){
       const halo=pen.createRadialGradient(x,y,0,x,y,8+level*29);
       halo.addColorStop(0,color+'ae');halo.addColorStop(1,color+'00');

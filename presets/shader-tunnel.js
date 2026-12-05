@@ -18,7 +18,6 @@ uniform ivec2 iSections[${SECTION_COUNT}]; // opening count and bulkhead flag
 uniform vec2 iLining[${SECTION_COUNT}];
 uniform float iStyleSeed;
 uniform vec3 iLive;
-uniform float iBoost;
 uniform vec4 iChase; // elapsed time, wave phase, speed, heat pressure
 uniform vec4 iFeatures[64];
 out vec4 outputColor;
@@ -207,22 +206,8 @@ void mainImage(out vec4 color,in vec2 pixel){
   wall=mix(wall,vec3(.13,.30,.27),portalEdge);
   emitted=(vec3(.83,.31,.045)*band*stripes*.32+vec3(.12,.91,.57)*portalEdge*.20)*exp(-z*.036);
  }
- // The fire stays astern. Its turbulent orange light reaches nearby surfaces
- // and the edges of the cockpit as the distance to the heat front shrinks.
- float heatWave=.53+.27*sin(world*1.8-iChase.x*7.+sin(ray.x*5.9-iChase.x*3.))
-                    +.20*sin(world*.52-iChase.x*3.+ray.y*7.);
- float hot=iChase.w*max(0.,heatWave);
- emitted+=vec3(1.,.20,.025)*hot*exp(-z*.48)*(.12+.20*smoothstep(.30,1.45,length(ray)));
- // Out-of-focus reflected fire reaches the low corners of the glass, plus a
- // pair of original instrument housings at the edge of the forward view.
  vec2 glass=(2.*pixel-iResolution.xy)/iResolution.y;
  glass.x*=iResolution.y/iResolution.x;
- float corner=smoothstep(.55,1.05,abs(glass.x))*smoothstep(.34,1.,-glass.y);
- float closeFire=smoothstep(.68,.94,iChase.w);
- float flameEdge=.78+.08*sin(glass.y*18.+iChase.x*13.)+.07*sin(glass.y*32.-iChase.x*19.);
- float flame=smoothstep(flameEdge,1.,abs(glass.x))*(.35+.65*max(0.,-glass.y));
- emitted+=vec3(.80,.115,.016)*corner*hot*.28;
- emitted+=vec3(1.,.21,.028)*closeFire*flame*(.48+.56*heatWave);
  float cowl=-.97+.19*smoothstep(.46,1.,abs(glass.x));
  float mask=1.-smoothstep(cowl,cowl+.014,glass.y);
  float dash=(1.-smoothstep(.01,.030+.003*sin(iChase.x*.46),abs(glass.y-cowl+.03)))*smoothstep(.47,.84,abs(glass.x));
@@ -232,13 +217,7 @@ void mainImage(out vec4 color,in vec2 pixel){
 void main(){
  vec2 pixel=gl_FragCoord.xy;
  mainImage(outputColor,pixel);
- if(iBoost>.02&&iQuality>=2){
-  vec2 streak=(pixel-iResolution.xy*vec2(.53,.45))*iBoost*.035;
-  vec4 innerSample,outerSample;
-  mainImage(innerSample,pixel-streak);
-  mainImage(outerSample,pixel+streak*1.6);
-  outputColor=outputColor*.48+innerSample*.32+outerSample*.20;
- }
+
 }
 `;
 if(!s.surface){
@@ -293,7 +272,7 @@ void main(){
  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,4,gl.FLOAT,false,0,0);
  gl.bindVertexArray(null);
  const uniform=name=>gl.getUniformLocation(program,name);
- const surface=s.surface={canvas,gl,program,resolution:uniform('iResolution'),advance:uniform('iAdvance'),lighting:uniform('iLighting'),camera:uniform('iCamera'),aim:uniform('iAim'),openings:uniform('iOpenings[0]'),openingEnds:uniform('iOpeningEnds[0]'),sections:uniform('iSections[0]'),lining:uniform('iLining[0]'),styleSeed:uniform('iStyleSeed'),live:uniform('iLive'),chase:uniform('iChase'),boost:uniform('iBoost'),features:uniform('iFeatures[0]'),scanView:gl.getUniformLocation(scanProgram,'view'),scanPulse:gl.getUniformLocation(scanProgram,'pulse'),scanCount:0};
+ const surface=s.surface={canvas,gl,program,resolution:uniform('iResolution'),advance:uniform('iAdvance'),lighting:uniform('iLighting'),camera:uniform('iCamera'),aim:uniform('iAim'),openings:uniform('iOpenings[0]'),openingEnds:uniform('iOpeningEnds[0]'),sections:uniform('iSections[0]'),lining:uniform('iLining[0]'),styleSeed:uniform('iStyleSeed'),live:uniform('iLive'),chase:uniform('iChase'),features:uniform('iFeatures[0]'),scanView:gl.getUniformLocation(scanProgram,'view'),scanPulse:gl.getUniformLocation(scanProgram,'pulse'),scanCount:0};
  surface.renderScene=()=>{
   gl.drawArrays(gl.TRIANGLES,0,3);
   if(!surface.scanCount)return;
@@ -339,41 +318,14 @@ const clamp=value=>Math.max(0,Math.min(1,value));
 const confidence=clamp(((rhythm?.confidence??0)-.24)/.55);
 const tempo=clamp(((rhythm?.bpm??0)-65)/110);
 const drive=confidence*tempo+(1-confidence)*energy*.48;
-const speedTarget=.68+drive*1.02+energy*.30+bassAttack*.19;
-tunnel.speed??=.82;tunnel.elapsed??=0;tunnel.wave??=0;tunnel.fireGap??=4.8;
+const speedTarget=.36+drive*.14+energy*.05;
+tunnel.speed??=.36;tunnel.elapsed??=0;tunnel.wave??=0;
 tunnel.speed+=(speedTarget-tunnel.speed)*(1-Math.exp(-dt*(speedTarget>tunnel.speed?2.1:1.1)));
 tunnel.elapsed+=dt;
 tunnel.wave+=dt*(.64+tempo*confidence*1.18+energy*.34);
-// A musical surge gives the fire a temporary advantage. Once close
-// enough, the ship burns through one boost and opens the gap again.
-const tempoSurge=confidence*clamp((rhythm?.tempoTrend??0)/.46);
-const energySurge=clamp(Math.max(rhythm?.energyTrend??0,a.music?.trend??0))*energy;
-const surge=Math.max(tempoSurge,energySurge);
-tunnel.chaseState??={phase:'cruise',age:0,cooldown:0,armed:true};
-const pursuit=tunnel.chaseState;
-pursuit.cooldown=Math.max(0,pursuit.cooldown-musicDt);
-if(surge<.32)pursuit.armed=true;
-if(pursuit.phase==='cruise'&&pursuit.armed&&pursuit.cooldown===0&&surge>.63){
- pursuit.phase='pursuit';pursuit.age=0;pursuit.armed=false;
-}
-pursuit.age+=musicDt;
-let boostPower=0;
-if(pursuit.phase==='pursuit'){
- const closingRate=(1-Math.exp(-pursuit.age*2.8))*3.6;
- tunnel.fireGap=Math.max(1.15,tunnel.fireGap-musicDt*closingRate);
- if(tunnel.fireGap<=1.4){pursuit.phase='boost';pursuit.age=0;}
-}
-if(pursuit.phase==='boost'){
- boostPower=clamp(pursuit.age/.12)*clamp((1.28-pursuit.age)/.48);
- tunnel.fireGap=Math.min(9,tunnel.fireGap+musicDt*boostPower*7.2);
- if(pursuit.age>=1.28){pursuit.phase='cruise';pursuit.cooldown=9;}
-}else if(pursuit.phase==='cruise'){
- tunnel.fireGap+=(5.8-tunnel.fireGap)*(1-Math.exp(-musicDt*.34));
-}
-const speedWithBoost=tunnel.speed+1.55*boostPower;
-const heat=clamp((8.4-tunnel.fireGap)/7.15)*(.92+bassAttack*.08);
+const cruiseSpeed=tunnel.speed;
 const previousClock=tunnel.clock;
-const travelStep=dt*speedWithBoost;
+const travelStep=dt*cruiseSpeed;
 tunnel.clock+=travelStep;
 while(tunnel.clock+1e-8>=tunnel.next){
  const mix=travelStep?clamp((tunnel.next-previousClock)/travelStep):1;
@@ -385,7 +337,7 @@ tunnel.previous=signal.slice();
 for(let i=0;i<COUNT;i++){
  tunnel.features.set(tunnel.records[i].features,i*4);
 }
-const {canvas,gl,program,resolution,advance,lighting,camera,aim,openings,openingEnds,sections,lining,styleSeed,live,chase,boost,features}=s.surface;
+const {canvas,gl,program,resolution,advance,lighting,camera,aim,openings,openingEnds,sections,lining,styleSeed,live,chase,features}=s.surface;
 const scale=a.shaderScale??1;
 const effectProgram=s.surface.program;
 gl.useProgram(effectProgram);
@@ -580,9 +532,8 @@ const cameraAt=z=>{
  return position;
 };
 const center=cameraAt(distance),look=cameraAt(distance+9);
-const shakeTime=pursuit.age;
-const aimX=(look[0]-center[0])*.083+boostPower*(.010*Math.sin(shakeTime*57)+.005*Math.sin(shakeTime*91));
-const aimY=(look[1]-center[1])*.088+boostPower*(.009*Math.sin(shakeTime*73)+.004*Math.sin(shakeTime*109));
+const aimX=(look[0]-center[0])*.083;
+const aimY=(look[1]-center[1])*.088;
 gl.uniform2f(lighting,tunnel.light,bassAttack);
 gl.uniform4f(camera,distance,...center,first-distance);
 gl.uniform2f(aim,aimX,aimY);
@@ -664,8 +615,7 @@ if(scanAge<1){
  surface.scanAge=scanAge;
 }
 gl.uniform3f(live,...audio.body);
-gl.uniform4f(chase,tunnel.elapsed,tunnel.wave,clamp(speedWithBoost/2.2),heat);
-gl.uniform1f(boost,boostPower);
+gl.uniform4f(chase,tunnel.elapsed,tunnel.wave,clamp(cruiseSpeed),0);
 gl.uniform4fv(features,tunnel.features);
 if(a.drawFinishedShader)a.drawFinishedShader(s.surface,width,height,a,'shader-tunnel');else surface.renderScene();
 if(a.directWebGL&&a.presentWebGL)a.presentWebGL(canvas);else p.drawingContext.drawImage(canvas,0,0,p.width,p.height);

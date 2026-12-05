@@ -14,14 +14,14 @@ html[data-intro] .preset-deck .visual-tools{width:auto}
 html[data-intro] .intro-highlight{outline:none!important;box-shadow:inset 0 0 14px #8ecfff50,0 0 15px #8ecfffa0,0 0 30px #8ecfff55!important}
 html[data-intro] .intro-highlight:focus-visible{outline:2px solid #a5dfff!important;outline-offset:-3px}
 #intro-panel{position:fixed;z-index:25;top:max(110px,16dvh);left:50%;transform:translateX(-50%);width:min(440px,calc(100% - 40px));text-align:center;color:#eef4ff;direction:inherit}
-#intro-panel #intro-start{padding:15px 24px;border:1px solid #b0dfff60;border-radius:999px;background:#111c2cbd;color:#e1f5ff;box-shadow:0 0 38px #8acfff15;font-size:16px;white-space:normal}
+#intro-panel #intro-start{padding:15px 24px;border-radius:var(--control-radius);background:var(--surface);color:var(--ink);font-size:16px;white-space:normal}
 html[data-intro=welcome] #intro-panel{top:35dvh}
 html[data-intro=welcome] .intro-frequencies{visibility:hidden}
 #intro-start{opacity:0;transform:translateY(6px);transition:opacity 1s ease,transform 1s ease}
 .intro-invited #intro-start{opacity:1;transform:none}
 #intro-start strong{display:block;font-weight:500}
 #intro-start small{display:block;margin-top:3px;font-size:11px;color:#9db7ca;letter-spacing:.03em}
-#intro-guide{padding:18px 22px;border:1px solid #c2ddff1c;border-radius:18px;background:#080e1dd9;backdrop-filter:blur(12px);box-shadow:0 10px 40px #0002}
+#intro-guide{padding:18px 22px;border:1px solid var(--edge);border-radius:var(--panel-radius);background:var(--panel);backdrop-filter:blur(12px);box-shadow:0 10px 40px #0002}
 #intro-count{margin:0 0 7px;font-size:11px;letter-spacing:.15em;color:#95abc6}
 #intro-title{margin:0;font-size:clamp(18px,2vw,23px);font-weight:500;line-height:1.3}
 #intro-copy{margin:10px 0 18px;font-size:14px;line-height:1.55;color:#aebed5}
@@ -53,7 +53,6 @@ html[data-intro] .preset-deck .visual-controls{flex:1;min-width:0}
 html[data-intro] .preset-deck .visual-tools{flex:none}
 #intro-music-list{position:fixed;z-index:80;top:76px;left:50%;transform:translateX(-50%);width:min(460px,calc(100% - 24px));max-height:65dvh;overflow:auto;background:var(--panel);border:1px solid var(--edge);padding:8px;border-radius:12px;box-shadow:0 15px 50px #0008}
 #intro-music-list button{display:block;width:100%;text-align:start;white-space:normal;margin:3px 0}
-.app-header button,.preset-deck button{border:1px solid var(--edge)!important;border-radius:8px!important;background:var(--surface)!important;box-shadow:none!important}
 .app-header #source-toggle,.preset-deck #library-toggle,.preset-deck #full{background:color-mix(in srgb,var(--accent) 15%,var(--surface))!important;border-color:var(--accent)!important}
 #desktop-keys{position:fixed;bottom:65px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 32px);padding:9px 14px;border:0;border-radius:12px;background:rgba(12,18,28,.25);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:none;font-size:11px;color:#d1dbe8;pointer-events:none;z-index:12;opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}
 #desktop-keys.keys-ready{opacity:1;visibility:visible}
@@ -83,10 +82,9 @@ html[data-intro=music] #track-picker.intro-highlight,
 
 .app-header .header-about{gap:6px;flex-wrap:nowrap}
 .app-header #intro-replay{display:inline-flex;flex:0 0 38px;width:38px;height:38px;min-width:38px;padding:8px;margin:0}
-@media(max-width:700px){.app-header .header-about{gap:4px}.app-header #intro-replay{flex-basis:30px;width:30px;min-width:30px;height:30px;padding:5px}}
+@media(max-width:700px){.app-header .header-about{gap:4px}}
 
 .app-header,.preset-deck{background:color-mix(in srgb,var(--panel) 22.5%,transparent)!important;backdrop-filter:blur(14px)}
-.app-header button,.preset-deck button{background:color-mix(in srgb,var(--surface) 72%,transparent)!important}
 #desktop-keys{display:flex;align-items:center;gap:26px;flex-wrap:wrap;justify-content:center}
 #desktop-keys span{display:inline-flex;gap:8px;align-items:center;white-space:nowrap}
 #desktop-keys kbd{font-size:12px;opacity:1;color:#fff}
@@ -140,8 +138,6 @@ html[data-intro] .intro-invited #intro-start::before {
  html[data-intro] .intro-highlight::after,html[data-intro] .intro-invited #intro-start::after{animation:none;opacity:.85}
  html[data-intro] .intro-highlight::before,html[data-intro] .intro-invited #intro-start::before{display:none}
 }
-#library-dialog .preview-pick:hover{box-shadow:inset 0 0 0 1px var(--accent),0 0 18px #8ecfff55}
-
 /* Shortcut groups remain distinct and the whole hint can be dismissed. */
 #desktop-keys{flex-direction:column;align-items:flex-start;gap:16px;padding:16px 20px;text-align:left;pointer-events:auto;cursor:pointer;background:rgba(12,18,28,.125)}
 #desktop-keys kbd{display:inline-block;min-width:38px;text-align:center}
@@ -150,48 +146,6 @@ body.chrome-idle #desktop-keys,html[data-intro=welcome] #desktop-keys{visibility
 
 /* Audio activation remains actionable while the surrounding controls fade. */
 html:not([data-intro]) #unmute-stage{position:fixed;top:50%;left:50%;right:auto;bottom:auto;translate:-50% -50%;z-index:20;opacity:1!important;filter:none!important;pointer-events:auto!important;max-width:calc(100vw - 32px);white-space:normal}
-
-/* Dichroic smoked surfaces: color belongs to the material, never the text. */
-:is(.app-header,.preset-deck,.side-panel,#source-panel,dialog){
- --film-cyan:color-mix(in srgb,#61e7ff 75%,var(--music-light));
- --film-violet:color-mix(in srgb,#ad79ff 80%,var(--music-light-secondary));
-}
-:is(.app-header,.preset-deck,.side-panel,#source-panel,dialog)::before{
- opacity:.7;
- background:radial-gradient(ellipse at var(--cursor-x,15%) var(--cursor-y,0%),color-mix(in srgb,var(--film-cyan) 9%,transparent),transparent 58%),linear-gradient(125deg,transparent 20%,color-mix(in srgb,var(--film-violet) 11%,transparent) 65%,transparent);
- mix-blend-mode:soft-light;
-}
-:is(.app-header,.preset-deck,.side-panel,#source-panel,dialog)::after{
- content:"";position:absolute;inset:0;border-radius:inherit;padding:1px;pointer-events:none;
- background:linear-gradient(115deg,#72eaff90,transparent 32%,#b78aff75 70%,#72eaff35);
- mask:linear-gradient(#fff 0 0) content-box,linear-gradient(#fff 0 0);
- mask-composite:exclude;
- mix-blend-mode:screen;opacity:.55;transition:opacity .3s;
-}
-:is(.app-header,.preset-deck,.side-panel,#source-panel,dialog):hover::after{opacity:1}
-.app-header button,.preset-deck button{
- background:linear-gradient(125deg,#68e4ff0c,transparent 40%,#ae80ff14),color-mix(in srgb,var(--surface) 72%,transparent)!important;
-}
-.app-header button:is(:hover,:focus-visible),.preset-deck button:is(:hover,:focus-visible){
- background:linear-gradient(125deg,#68e4ff22,transparent 45%,#ae80ff28),color-mix(in srgb,var(--surface) 72%,transparent)!important;
- box-shadow:inset 0 1px #a9f4ff38,inset 0 -1px #c8a3ff30!important;
-}
-html[data-intro] :is(.app-header,.preset-deck)::before,
-html[data-intro] :is(.app-header,.preset-deck)::after{content:none}
-body[data-theme=day] :is(.app-header,.preset-deck,.side-panel,#source-panel,dialog)::after{mix-blend-mode:multiply}
-@media(prefers-reduced-motion:reduce){
- :is(.app-header,.preset-deck,.side-panel,#source-panel,dialog)::after{transition:none}
-}
-
-/* Selection must remain distinct from hover and the translucent button material. */
-.app-header .mode-switch button[aria-pressed=true]{
- background:linear-gradient(120deg,#b7f3f5,#c9bcf5)!important;
- color:#142333!important;border-color:#dcffff!important;
- box-shadow:inset 0 1px #ffffffa0,0 0 12px #8ce4ef30!important;
- text-shadow:none;font-weight:700;
-}
-.app-header .mode-switch button[aria-pressed=false]{color:var(--dim);border-color:transparent!important}
-.app-header .mode-switch button[aria-pressed=false]:hover{color:var(--ink);border-color:var(--edge)!important}
 
 /* Reflow complete control groups before their labels start competing for space. */
 html:not([data-intro]) .preset-deck .visual-controls{min-width:0}
@@ -202,27 +156,8 @@ html:not([data-intro]) .preset-deck #shuffle-interval{flex:none;min-width:112px;
  html:not([data-intro]) .preset-deck .visual-controls{display:contents}
  html:not([data-intro]) .preset-deck .visual-tools{grid-column:1/-1;width:auto;justify-content:flex-end;flex-wrap:wrap;gap:10px}
  html:not([data-intro]) .preset-deck .icon-button{width:40px;height:40px;min-width:40px}
- html:not([data-intro]) .app-header{display:grid;grid-template-columns:auto minmax(0,1fr) auto auto auto;gap:12px;padding:12px 16px}
- html:not([data-intro]) .app-header .brand{grid-column:1;grid-row:1;margin:0}
- html:not([data-intro]) .app-header .mode-switch{grid-column:2;grid-row:1;justify-self:start}
- html:not([data-intro]) .app-header .header-about{grid-column:3;grid-row:1;margin:0}
- html:not([data-intro]) .app-header .language-select{grid-column:4;grid-row:1}
- html:not([data-intro]) .app-header #theme-toggle{grid-column:5;grid-row:1}
- html:not([data-intro]) .app-header .music-player{grid-column:1/-1;grid-row:2;width:100%;max-width:none;margin:0;padding:0;min-width:0;gap:10px}
- html:not([data-intro]) .app-header .track-picker{flex:1;min-width:0;max-width:none}
 }
 @media(max-width:620px){
- html:not([data-intro]) .app-header{grid-template-columns:minmax(0,1fr) auto auto auto;gap:10px;padding:10px}
- html:not([data-intro]) .app-header .header-about{grid-column:2}
- html:not([data-intro]) .app-header .language-select{grid-column:3}
- html:not([data-intro]) .app-header #theme-toggle{grid-column:4}
- html:not([data-intro]) .app-header .mode-switch{grid-column:1/-1;grid-row:2;justify-self:stretch}
- html:not([data-intro]) .app-header .mode-switch button{flex:1;min-width:0;padding:8px}
- html:not([data-intro]) .app-header .music-player{grid-row:3;flex-wrap:nowrap}
- html:not([data-intro]) .app-header #source-toggle{width:40px;min-width:40px;padding:8px}
- html:not([data-intro]) .app-header #source-toggle .source-toggle-label{font-size:0}
- html:not([data-intro]) .app-header #source-toggle .source-toggle-label::after{content:'♪';font-size:18px}
- html:not([data-intro]) .app-header #source-toggle>.icon{display:none}
  html:not([data-intro]) .preset-deck{grid-template-columns:40px 40px minmax(0,1fr) 40px 112px;gap:8px;padding:10px}
  html:not([data-intro]) .preset-deck #library-toggle{max-width:none;min-width:0;padding-inline:6px}
  html:not([data-intro]) .preset-deck .visual-tools{justify-content:space-between;gap:8px}
@@ -232,13 +167,6 @@ html:not([data-intro]) .preset-deck #shuffle-interval{flex:none;min-width:112px;
  html:not([data-intro]) .preset-deck{grid-template-columns:36px 36px minmax(0,1fr) 36px 92px;gap:6px;padding:8px}
  html:not([data-intro]) .preset-deck .icon-button{width:36px;min-width:36px;height:40px}
  html:not([data-intro]) .preset-deck #shuffle-interval{width:92px;min-width:92px;padding-inline:4px}
-}
-
-/* Fine glass grain behind the controls and their labels. */
-html:not([data-intro]) :is(.app-header,.preset-deck),
-:is(.side-panel,#source-panel,#intro-music-list,#desktop-keys,#unmute-stage,dialog){
-  background-image:url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%20width%3D%22128%22%20height%3D%22128%22%3E%3Cfilter%20id%3D%22grain%22%3E%3CfeTurbulence%20type%3D%22fractalNoise%22%20baseFrequency%3D%22.84%22%20numOctaves%3D%222%22%20stitchTiles%3D%22stitch%22/%3E%3C/filter%3E%3Crect%20width%3D%22100%25%22%20height%3D%22100%25%22%20filter%3D%22url%28%23grain%29%22%20opacity%3D%22.075%22/%3E%3C/svg%3E") !important;
-  background-repeat:repeat;
 }
 
 @property --cursor-x {syntax:"<percentage>";inherits:true;initial-value:50%}
@@ -254,21 +182,24 @@ html:not([data-intro]) :is(.app-header,.preset-deck),
 }
 
 #unmute-stage {
-  background-color:rgba(12,18,28,.125);
-  backdrop-filter:blur(14px);
+  background:color-mix(in srgb,var(--surface) 48%,transparent);
+  backdrop-filter:blur(18px) saturate(1.2);
   color:var(--ink);
-  border:1px solid color-mix(in srgb,var(--accent) 65%,var(--edge));
-  border-radius:8px;
-  box-shadow:0 0 12px color-mix(in srgb,var(--accent) 28%,transparent);
+  border:1px solid color-mix(in srgb,var(--accent) 26%,transparent);
+  border-radius:var(--control-radius);
+  box-shadow:var(--panel-shadow),0 0 18px color-mix(in srgb,var(--accent) 13%,transparent);
   animation:none;
 }
 #unmute-stage .icon {color:var(--accent)}
 #unmute-stage small {color:var(--dim);opacity:1}
 #unmute-stage:is(:hover,:focus-visible) {
   color:var(--ink);
-  background-color:rgba(12,18,28,.22);
-  border-color:var(--accent);
-  box-shadow:0 0 16px color-mix(in srgb,var(--accent) 42%,transparent);
+  background-color:color-mix(in srgb,var(--control-hover) 60%,transparent);
+  border-color:color-mix(in srgb,var(--accent) 48%,transparent);
+}
+@media(prefers-reduced-transparency:reduce){
+  #unmute-stage {background-color:var(--surface);backdrop-filter:none}
+  #unmute-stage:is(:hover,:focus-visible) {background-color:var(--control-hover)}
 }
 
 html:not([data-intro]) body[data-mode=studio] #unmute-stage {
@@ -315,7 +246,19 @@ html[data-intro] .intro-invited #intro-start::after{animation-delay:650ms}
 /* Size the music picker to its label instead of filling the header. */
 .app-header .music-player #track-picker{
  flex:0 1 auto;width:max-content;max-width:220px;min-width:0;
- height:36px;padding:0 10px;gap:8px;
+ height:40px;padding:0 12px;gap:9px;
 }
 .app-header #track-picker .track-info{flex:0 1 auto;width:auto;min-width:0;max-width:100%}
 .app-header #track-picker::after{flex:none;margin-inline-start:0}
+.app-header :is(.mode-switch button,#intro-replay,#about-toggle,#language-select,#music-mute),
+.app-header .music-player #track-picker:not([data-sample-playing]){
+ border-color:color-mix(in srgb,var(--ink) 18%,transparent);
+}
+.app-header :is(#intro-replay,#about-toggle,#language-select,#music-mute){
+ background-color:color-mix(in srgb,var(--surface) 65%,transparent);
+}
+@media(max-width:360px){
+ .app-header .brand{font-size:18px}
+ .app-header .mode-switch button{width:30px}
+ .app-header :is(#intro-replay,#about-toggle){width:32px;min-width:32px;height:34px;min-height:34px;flex-basis:32px;padding:5px}
+}

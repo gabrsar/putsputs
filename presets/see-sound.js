@@ -101,7 +101,7 @@ for(let i=0;i<256;i++){
     const distance=(x-center)/width;
     power+=g.magnitude*g.magnitude*Math.exp(-.5*distance*distance);
   }
-  const target=Math.min(1,Math.pow(Math.sqrt(power)*4,.72));
+  const target=Math.min(1,Math.pow(Math.sqrt(power)*7,.72));
   s.curve[i]+=(target-s.curve[i])*(1-Math.exp(-dt/(target>s.curve[i]?.018:.065)));
 }
 const fft = s.curve;

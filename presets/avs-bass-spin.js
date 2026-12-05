@@ -1,3 +1,4 @@
+// @putsputs-sharp-canvas
 // AVS · Bass Spin néon — Lâminas guiadas pelos graves, memória de rotação, bloom e pequenos ecos nas viradas.
 /* global p, a, s */
 const dt=Math.max(0,Math.min(a.dt??1/60,.08)),t=a.time||0,w=p.width,h=p.height,TAU=Math.PI*2;
@@ -17,13 +18,13 @@ const layer=key=>{
  return g;
 };
 const fresh=()=>{const g=layer('ink');g.clear();g.resetMatrix();g.blendMode(p.BLEND);g.colorMode(p.RGB,255);return g;};
-const present=(g,ttl=.7,bloom=4)=>window.avsCompositeFeedback(p,a,s,g,ttl,bloom,dt);
+const present=(g,ttl=.7,bloom=4)=>window.avsCompositeFeedback(p,a,s,g,ttl,bloom,dt,.65,{rotation:.16+low*.21,x:.20+low*.14,y:.10+high*.12});
 p.blendMode(p.BLEND);p.colorMode(p.RGB,255);
 
 
 s.rotation=(s.rotation||0)+dt*(.23+low*3.1+trend*.15);
 s.impact=Math.max(hit?loud:0,(s.impact||0)*Math.exp(-dt/.20));
-const g=fresh(),R=Math.min(w,h)*.49;
+const g=fresh(),R=Math.hypot(w,h)*.66;
 g.translate(w/2,h/2);
 g.colorMode(p.HSB,360,100,100,255);
 for(let layer=0;layer<4;layer++){
@@ -32,8 +33,8 @@ for(let layer=0;layer<4;layer++){
  g.push();
  g.rotate(s.rotation*(layer%2?-1:1)*(1+layer*.12)+layer*.4);
  for(let blade=0;blade<6;blade++){
-  const note=value(blade+layer*4),tip=R*(.39+energy*.43+note*.32+s.impact*.20)*(1-layer*.13);
-  const split=tip*(.11+note*.16+high*.13);
+  const note=value(blade+layer*4),tip=R*(.80+energy*.21+note*.16+s.impact*.14)*(1-layer*.13);
+  const split=tip*(.055+note*.082+high*.061);
   g.push();
   g.rotate(blade/6*TAU);
   g.fill(hue,80,52,20+energy*56);
@@ -46,11 +47,11 @@ for(let layer=0;layer<4;layer++){
    const x=tip*(.43+notch*.085);
    g.line(x,-split*.24,x,split*(.17+wave((blade+notch/5)/6)*.43));
   }
+  g.stroke(hue,76,92,22+energy*75);
+  g.noFill();g.strokeWeight(.7);
+  g.bezier(tip*.56,0,tip*.75,-split,tip*.90,split*1.5,tip*1.22,split*.24);
   g.pop();
  }
- g.noFill();
- g.stroke(hue,66,78,22+energy*65);
- g.circle(0,0,R*(.37+layer*.14));
  g.pop();
 }
-present(g,.62+weather*.55,11);
+present(g,1.55+weather*1.1,15);

@@ -32,7 +32,7 @@ For server status or shutdown, run `bash dev.sh --status` or
 `.\dev.ps1 -Stop` on Windows. The managers use port 7777 and keep runtime
 files under the ignored `.dev/` directory.
 
-The **FFT Playground** preset (`?preset=fft-playground`) provides a minimal white FFT line on black with time, resolution and audio uniforms; no decorative animation or finishing pass.
+The **FFT Playground** reference script (`presets/fft-playground.js`) provides a minimal white FFT line on black with time, resolution and audio uniforms; no decorative animation or finishing pass.
 
 p5.js and Ace load from their CDNs. DM Sans and Space Grotesk are self-hosted
 under their SIL Open Font Licenses in assets/fonts/.

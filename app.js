@@ -126,7 +126,7 @@ async function capture(kind){
  }
 }
 $('system').onclick=()=>capture('system');$('mic').onclick=()=>capture('mic');
-$('stop').onclick=()=>{disconnect();message('Áudio parado.')};$('demo').onclick=()=>{disconnect();mode='demo';message('Demo sintética visual · sem áudio real.')};
+$('demo').onclick=()=>{disconnect();mode='demo';message('Demo sintética visual · sem áudio real.')};
 // Keep File objects in memory; create a URL only for the currently playing track.
 let localMusic=[];
 const isAudioFile=f=>f.type.startsWith('audio/')||/\.(mp3|wav|ogg|oga|m4a|aac|flac|opus|weba|aiff?|wma)$/i.test(f.name);
@@ -136,13 +136,18 @@ async function playLocalFile(index){
  try{
   await init();if(ticket!==generation)return;
   url=URL.createObjectURL(f);media=new Audio(url);media.loop=false;
-  media.onended=()=>{if(ticket!==generation)return;if(index+1<localMusic.length)playLocalFile(index+1);else message('Sua lista chegou ao fim.');};
-  media.onerror=()=>{if(ticket===generation){message('Não foi possível tocar este arquivo. Escolha outro formato ou outra música.');$('audio-list-status').textContent='Não foi possível tocar: '+f.name;}};
+  media.onended=()=>{if(ticket!==generation)return;if(index+1<localMusic.length)playLocalFile(index+1);else stopLocalPlayback('Sua lista chegou ao fim.');};
+  media.onerror=()=>{if(ticket===generation){stopLocalPlayback('Não foi possível tocar este arquivo. Escolha outro formato ou outra música.');$('audio-list-status').textContent='Não foi possível tocar: '+f.name;}};
   source=context.createMediaElementSource(media);source.connect(analyser);source.connect(detailAnalyser);stereoAnalysis.connect(source);source.connect(outputGain);
   await media.play();if(ticket!==generation)return;
-  mode='live';window.avsPlayer?.fileStarted(f.name);message('');
+  mode='live';window.avsPlayer?.fileStarted(f.name,index,localMusic.length);message('');
   $('source-close').click();document.dispatchEvent(new Event('puts-audio-selected'));
  }catch(err){if(ticket===generation){disconnect();message('Não foi possível tocar: '+f.name);$('audio-list-status').textContent='Não foi possível tocar: '+f.name;}}
+}
+function stopLocalPlayback(status){
+ disconnect();
+ window.avsPlayer?.refresh();
+ message(status);
 }
 function importLocalFiles(files){
  const selected=Array.from(files).filter(isAudioFile).sort((a,b)=>(a.webkitRelativePath||a.name).localeCompare(b.webkitRelativePath||b.name,undefined,{numeric:true}));
@@ -328,7 +333,8 @@ g.clearRect(0,0,w,h);g.fillStyle='#a9ff64';for(let i=0;i<100;i++){const hz=20*Ma
 apply();
 if(typeof p5==='undefined')message('Não foi possível carregar p5.js. Confira sua conexão e recarregue.');
 else new p5(p=>{
- const stage=$('stage');let targetFps=1000;
+ const stage=$('stage'), trackPicker=$('track-picker'), preset=$('preset');
+ let targetFps=1000,lastExternalSignal=-Infinity;
  sketch=p;window.avsP5=p;
  p.setup=()=>{
   p.frameRate(targetFps);p.pixelDensity(1);p.createCanvas(Math.max(1,stage.clientWidth),Math.max(1,stage.clientHeight));
@@ -347,8 +353,15 @@ else new p5(p=>{
  p.draw=()=>{
   const desiredFps=libraryDialog?.open?24:1000;
   if(desiredFps!==targetFps){targetFps=desiredFps;p.frameRate(targetFps);slowFrameTime=0;}
-  if(window.avsPlayer?.visualPaused){qualityWarmup=650;return;}
-  observeFrameTime(p);setRenderQuality(p);update(p);
+  const player=window.avsPlayer, visualPaused=player?.visualPaused;
+  if(!visualPaused){observeFrameTime(p);setRenderQuality(p);update(p);}
+  const external=mode==='remote'||(mode==='live'&&!!stream);
+  const now=p.millis();
+  if(!visualPaused&&external&&a.level>.0001)lastExternalSignal=now;
+  const audioPlaying=player?.isPlaying||trackPicker.dataset.samplePlaying||(external&&now-lastExternalSignal<650);
+  const blurStage=!audioPlaying&&preset.value!=='file:presets/fft-playground.js';
+  if(stage.hasAttribute('data-audio-idle')!==blurStage)stage.toggleAttribute('data-audio-idle',blurStage);
+  if(visualPaused){qualityWarmup=650;return;}
   const analysisTime=a.time,analysisDt=a.dt,speed=Number($('visual-speed')?.value)||1;
   a.analysisTime=analysisTime;a.analysisDt=analysisDt;
   const musicalSpeed=a.rhythm?.speed??1;

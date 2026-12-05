@@ -24,16 +24,16 @@ vec3 sky(vec2 p){
  }return c;
 }
 vec3 curtains(vec2 p){
- float era=iJourney.x,wind=iMotion*.025;vec3 glow=vec3(0.);float transmission=1.;
+ float era=iJourney.x,wind=iTime*.32+iPhrase.z*.26;vec3 glow=vec3(0.);float transmission=1.;
  // Samples span depth; overlapping membranes absorb the more distant light.
  for(int i=0;i<20;i++){
   if(i>=8+4*iQuality)break;
   float n=float(i),depth=2.2+n*.42,x=p.x*depth*.62,y=(p.y+.66)*depth*.54;
-  float wave=sin(x*.56+depth*.69+sin(x*.29-era*.14)*1.5+wind);
+  float wave=sin(x*.56+depth*.69+sin(x*.29-iTime*.20)*1.5+wind);
   float fold=.5+.5*sin(x*.83+depth*.97+wave*1.65),sheet=pow(fold,18.);
   float note=spectral(mod(x*.46+depth*.65+12.,11.));
-  float lower=.13+depth*.085+.13*sin(x*.46+depth*.4+era*.17),altitude=y-lower;
-  float height=(.72+iPhrase.x*.80+note*.50)*(1.+.13*sin(era*.26+x*.22));
+  float lower=.13+depth*.085+.13*sin(x*.46+depth*.4+iTime*.26),altitude=y-lower;
+  float height=(.72+iPhrase.x*.80+note*.74)*(1.+.13*sin(era*.26+x*.22));
   float vertical=smoothstep(-.025,.075,altitude)*exp(-max(0.,altitude)/(height*.58));
   float crown=1.-smoothstep(height*.72,height*1.65,altitude);
   float rayPhase=x*53.+wave*2.6+sin(x*7.-wind)*.55;
@@ -42,12 +42,12 @@ vec3 curtains(vec2 p){
   vec4 event=iEvents[i%8];
   float charge=event.y*exp(-event.x*.8)*pow(.5+.5*cos(x*1.4-event.x*2.1+event.w*4.),12.);
   // Attacks illuminate thread-like folds, not separate impact geometry.
-  float silver=exp(-abs(altitude)*34.)*(.4+note*.6+charge*.30);
+  float silver=exp(-abs(altitude)*34.)*(.4+note*.6+charge*.72);
   float highColor=smoothstep(.20,height*.85,max(0.,altitude));
   vec3 tint=mix(vec3(.025,.64,.36),vec3(.30,.095,.48),highColor);
   tint=mix(tint,vec3(.12,.40,.60),iPhrase.y*.22);
   float density=sheet*vertical*crown*fibers,depthFade=exp(-depth*.085);
-  glow+=transmission*(tint*density*(.045+note*.085)+vec3(.16,.63,.48)*sheet*silver*.095)*depthFade;
+  glow+=transmission*(tint*density*(.056+note*.14+charge*.11)+vec3(.16,.63,.48)*sheet*silver*.095)*depthFade;
   transmission*=1.-density*.045;
  }return glow;
 }

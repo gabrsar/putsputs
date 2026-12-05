@@ -34,6 +34,7 @@ vec2 cloudField(vec2 p){
  return vec2(n,macro/ .8046);
 }
 uniform vec3 iDrift;
+uniform float iSunset;
 
 void mainImage(out vec4 color,in vec2 pixel){
  vec2 uv=pixel/iResolution.xy;float era=iJourney.x;
@@ -41,10 +42,14 @@ void mainImage(out vec4 color,in vec2 pixel){
  float evening=(.5+.5*sin(era*.19-.8))*.32;
  vec3 horizon=mix(vec3(.65,.77,.87),vec3(.68,.64,.72),evening);
  vec3 zenith=mix(vec3(.095,.29,.53),vec3(.17,.23,.43),evening);
+ horizon=mix(horizon,vec3(.83,.24,.072),iSunset);
+ zenith=mix(zenith,vec3(.075,.039,.145),iSunset);
  vec3 sky=mix(horizon,zenith,smoothstep(.02,.98,uv.y));
- vec2 sunPosition=vec2(.75+.018*sin(era*.19),.80);
+ vec2 sunPosition=vec2(.75+.018*sin(era*.19),mix(.80,.29,iSunset));
  float sunGlow=exp(-dot(uv-sunPosition,uv-sunPosition)*3.9);
- sky+=vec3(.12,.09,.045)*sunGlow;
+ sky+=mix(vec3(.12,.09,.045),vec3(.27,.059,.008),iSunset)*sunGlow;
+ float sunRadius=length((uv-sunPosition)*vec2(aspect,1.));
+ sky+=vec3(.76,.27,.044)*iSunset*(1.-smoothstep(.046,.049,sunRadius));
  // High ice fibers sit beyond the cumulus banks. Two samples replace the
  // former full FBM pass: fine structure without another cloudy veil.
  vec2 ice=vec2(uv.x*8.-iMotion*.017,uv.y*19.+era*.031);
@@ -56,10 +61,10 @@ void mainImage(out vec4 color,in vec2 pixel){
   if(layer>=1+iQuality)break;
   float k=float(layer),scale=5.2-k*1.20;
   vec2 p=vec2(uv.x*aspect,uv.y*(1.12+k*.16))*scale;
-  p+=vec2(-iDrift[layer]+iPhrase.z*(.07+k*.045),k*43.+iMotion*(.029+k*.009));
+  p+=vec2(-iDrift[layer]+iPhrase.z*(.07+k*.045),k*43.+iTime*(.007+k*.003));
   vec2 field=cloudField(p);float density=field.x,note=spectral(k*4.+1.);
   float center=.69-k*.145;
-  float rolling=.035*sin(uv.x*3.2+iMotion*.055+k*2.3);
+  float rolling=.035*sin(uv.x*3.2+iTime*.025+k*2.3);
   float envelope=exp(-pow((uv.y-center-rolling)/(.16+k*.035+note*.018),2.));
   float edgeAA=max(.007,fwidth(density)*.75);
   float body=smoothstep(.405-edgeAA,.690+edgeAA,density);
@@ -83,6 +88,8 @@ void mainImage(out vec4 color,in vec2 pixel){
   float sunward=exp(-pow((uv.x-sunPosition.x)/(.72+k*.10),2.));
   cloud+=vec3(.22,.18,.105)*silver*sunward*(.48+note*.12);
   cloud=mix(cloud,cloud*vec3(.98,.91,.99),evening*.35);
+  vec3 sunsetCloud=mix(vec3(.067,.038,.115),vec3(.69,.14,.044),silver*sunward);
+  cloud=mix(cloud,sunsetCloud,iSunset);
   // Sustained musical regions gently raise the local light; attacks do not
   // flash the sky, form circles, or alter the camera.
   float illuminated=pow(.5+.5*cos(p.x*.63+p.y*.21+era*.15),6.);
@@ -132,7 +139,7 @@ void main(){
   const time = gl.getUniformLocation(program, 'iTime');
   const bands = gl.getUniformLocation(program, 'iBands');
   const drift=gl.getUniformLocation(program,'iDrift');
-  s.surface = {canvas, gl, program, resolution, time, bands, drift, offsets:[0,0,0], wind:[0,0,0]};
+  s.surface = {canvas, gl, program, resolution, time, bands, drift, sunset:gl.getUniformLocation(program,'iSunset'),offsets:[0,0,0], wind:[0,0,0]};
   s.dispose = () => {
     canvas.remove();
     gl.deleteProgram(program);
@@ -153,12 +160,17 @@ gl.viewport(0, 0, width, height);
 gl.useProgram(program);
 gl.uniform3f(resolution, width, height, 1);
 gl.uniform1f(time, a.time || 0);
+s.sunsetMode??=new URLSearchParams(location.search).get('cloud-light')==='sunset';
+if(a.keyboard?.pressed('KeyN'))s.sunsetMode=!s.sunsetMode;
+s.sunsetMix??=s.sunsetMode?1:0;
+s.sunsetMix+=((s.sunsetMode?1:0)-s.sunsetMix)*(1-Math.exp(-Math.max(0,a.dt??0)*1.4));
+gl.uniform1f(s.surface.sunset,s.sunsetMix);
 const dt=Math.min(.06,a.dt??1/60);
 const audio=window.avsShaderUniforms(a,s,s.surface);
 const energy=audio.body;
 for(let i=0;i<3;i++){
  wind[i]+=(energy[i]-wind[i])*(1-Math.exp(-dt/.7));
- offsets[i]+=dt*(.075+i*.041+wind[i]*.58+.024*Math.sin((a.time??0)*.19+i*1.7));
+ offsets[i]+=dt*(.024+i*.014+wind[i]*.10+.006*Math.sin((a.time??0)*.12+i*1.7));
 }
 gl.uniform3fv(bands,wind);
 gl.uniform3fv(drift,offsets);

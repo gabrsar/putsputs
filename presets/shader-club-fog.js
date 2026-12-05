@@ -26,8 +26,11 @@ vec3 projector(vec2 p,vec2 source,float id){
  // opening into a sheet, close to a pencil, or scan only one active tooth.
  float aperture=mix(.034,.50,smoothstep(.12,.88,breath*.65+note*.35));
  aperture*=.64+chapter*.45;
- float base=id<.5?.60:id<1.5?2.54:-1.57;
+ float base=id<.5?.60:id<1.5?2.54:id<2.5?-1.22:-1.98;
  float aim=base+sin(clock*(.48+id*.11)+id)*(.18+chapter*.30)+.12*sin(clock*1.7+id)*attack;
+ float event=mod(clock+13.+id*13.,53.+id*4.);
+ float glance=smoothstep(0.,.38,event)*(1.-smoothstep(.52,1.15,event));
+ aim=mix(aim,atan(-source.y,-source.x),glance*.94);
  vec2 axis=vec2(cos(aim),sin(aim)),perp=vec2(-axis.y,axis.x),q=p-source;
  float along=dot(q,axis),side=dot(q,perp),depth=max(.025,along);
  float teeth=2.+floor(5.*smoothstep(.10,.85,breath*.56+note*.44));
@@ -72,6 +75,8 @@ vec3 projector(vec2 p,vec2 source,float id){
  vec3 beam=tint*(core*.96+bloom*.48+exp(-distance/(.037+depth*.031))*.22)*apertureMask*activeTeeth*nearMask*range*medium*obstruction*power;
  // Tiny source optics have a limited halo, never a floating impact shape.
  beam+=tint*exp(-length(q)*92.)*.28*power;
+ vec2 lensPivot=source*.19;
+ beam+=mix(tint,vec3(.67,.75,.86),.65)*exp(-dot(p-lensPivot,p-lensPivot)*2.1)*glance*(.24+attack*.12);
  return beam;
 }
 void mainImage(out vec4 color,in vec2 pixel){
@@ -80,14 +85,11 @@ void mainImage(out vec4 color,in vec2 pixel){
  vec3 light=vec3(.003,.004,.010);
  float fogBody=exp(-pow((p.y-.01)/.72,2.))*haze(p,0.);
  light+=vec3(.032,.043,.074)*fogBody;
- vec2 left=vec2(-aspect*.82,horizon),right=vec2(aspect*.82,horizon),overhead=vec2(0.,.89);
- vec3 live=projector(p,left,0.)+projector(p,right,1.)+projector(p,overhead,2.)*.64;
- float floorMask=1.-smoothstep(horizon-.025,horizon+.025,p.y);
- light+=live*(1.-floorMask*.82);
- vec2 mirror=vec2(p.x,2.*horizon-p.y);
- mirror.x+=sin(p.y*58.+iShow*.42)*.002;
- vec3 reflected=projector(mirror,left,0.)+projector(mirror,right,1.)+projector(mirror,overhead,2.)*.64;
- light+=reflected*floorMask*exp((p.y-horizon)*5.5)*.21;
+ vec2 left=vec2(-aspect*.84,horizon),right=vec2(aspect*.84,horizon);
+ vec2 upperLeft=vec2(-aspect*.52,.84),upperRight=vec2(aspect*.48,.91);
+ vec3 live=projector(p,left,0.)+projector(p,right,1.)
+          +projector(p,upperLeft,2.)*.72+projector(p,upperRight,3.)*.58;
+ light+=live;
  // Haze catches subpixel dust only where the real beams are present.
  vec2 grid=p*vec2(59.,43.)+vec2(iShow*.06,iShow*.10),cell=floor(grid),local=fract(grid)-.5;
  float dust=exp(-dot(local,local)*230.)*step(.994,hash(cell));

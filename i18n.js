@@ -2,7 +2,7 @@
   'use strict';
 
   const languages = new Map([
-    ['pt-BR', 'Português (Brasil)'],
+    ['pt-BR', 'Português'],
     ['en', 'English'],
     ['zh-CN', '简体中文'],
     ['hi', 'हिन्दी'],
@@ -82,7 +82,7 @@ Tocar|Play|播放|चलाएँ|Reproducir|تشغيل
 Você escolhe o que compartilhar. O áudio é analisado aqui, sem gravação.|You choose what to share. Audio is analyzed here without recording.|你可以选择共享内容。音频在此分析，不会被录制。|आप चुनते हैं कि क्या साझा करना है। ऑडियो का विश्लेषण यहीं होता है और उसे रिकॉर्ड नहीं किया जाता।|Tú eliges qué compartir. El audio se analiza aquí sin grabarse.|أنت تختار ما تشاركه. يُحلَّل الصوت هنا من دون تسجيل.
 Visualizador|Visualizer|可视化工具|विज़ुअलाइज़र|Visualizador|عارض المؤثرات
 Palco|Stage|舞台|मंच|Escenario|المسرح
-Este visual encontrou um problema. Escolha outro ou abra Criar.|This visual ran into a problem. Choose another one or open Create.|此视觉效果遇到问题。请选择其他效果或打开创作。|इस दृश्य में समस्या आई। कोई दूसरा दृश्य चुनें या बनाएँ टैब खोलें।|Hubo un problema con este visual. Elige otro o abre Crear.|حدثت مشكلة في هذا العرض. اختر عرضًا آخر أو افتح قسم الابتكار.
+Este visual encontrou um problema. Escolha outro.|This visual ran into a problem. Choose another one.|此视觉效果遇到问题。请选择其他效果。|इस दृश्य में समस्या आई। कोई दूसरा दृश्य चुनें।|Hubo un problema con este visual. Elige otro.|حدثت مشكلة في هذا العرض. اختر عرضًا آخر.
 Visual anterior · ←|Previous visual · ←|上一个视觉效果 · ←|पिछला दृश्य · ←|Visual anterior · ←|العرض السابق · ←
 Próximo visual · →|Next visual · →|下一个视觉效果 · →|अगला दृश्य · →|Siguiente visual · →|العرض التالي · →
 Visual anterior|Previous visual|上一个视觉效果|पिछला दृश्य|Visual anterior|العرض السابق
@@ -96,6 +96,7 @@ Pausar troca de visuais|Pause visual cycling|暂停切换视觉效果|दृश�
 Retomar troca de visuais|Resume visual cycling|继续切换视觉效果|दृश्य बदलना जारी रखें|Reanudar cambio de visuales|استئناف تبديل العروض
 Visual aleatório|Random visual|随机视觉效果|कोई भी दृश्य|Visual aleatorio|عرض عشوائي
 Um visual aleatório|Pick a random visual|选择随机视觉效果|कोई भी दृश्य चुनें|Elegir un visual al azar|اختر عرضًا عشوائيًا
+Escolha seu visual|Choose your visual|选择你的视觉效果|अपना दृश्य चुनें|Elige tu visual|اختر عرضك البصري
 Visuais|Visuals|视觉效果|दृश्य|Visuales|العروض البصرية
 VISUAIS|VISUALS|视觉效果|दृश्य|VISUALES|العروض البصرية
 Favoritar visual|Favorite visual|收藏视觉效果|दृश्य पसंदीदा में जोड़ें|Marcar visual como favorito|إضافة العرض إلى المفضلة
@@ -310,8 +311,16 @@ Sobre|About|关于|परिचय|Acerca de|حول
 Atalhos|Shortcuts|快捷键|शॉर्टकट|Atajos|الاختصارات
 Créditos|Credits|鸣谢|श्रेय|Créditos|الاعتمادات
 Informações|Information|信息|जानकारी|Información|معلومات
+Como começo?|How do I get started?|如何开始？|कैसे शुरू करूँ?|¿Cómo empiezo?|كيف أبدأ؟
+Clique no nome da faixa para escolher uma música de exemplo, abrir arquivos ou uma pasta, usar o microfone ou compartilhar o áudio do computador.|Click the track name to pick a sample, open files or a folder, use your mic, or share computer audio.|点击曲目名称，即可选择示例音乐、打开文件或文件夹、使用麦克风或共享电脑音频。|उदाहरण चुनने, फ़ाइलें या फ़ोल्डर खोलने, माइक्रोफ़ोन इस्तेमाल करने या कंप्यूटर का ऑडियो साझा करने के लिए गीत के नाम पर क्लिक करें।|Haz clic en el nombre de la pista para elegir un ejemplo, abrir archivos o una carpeta, usar el micrófono o compartir el audio del ordenador.|انقر على اسم المقطع لاختيار مثال أو فتح ملفات أو مجلد أو استخدام الميكروفون أو مشاركة صوت الكمبيوتر.
+Dá para usar Spotify ou YouTube?|Can I use Spotify or YouTube?|能用 Spotify 或 YouTube 吗？|क्या मैं Spotify या YouTube चला सकता हूँ?|¿Puedo usar Spotify o YouTube?|هل يمكنني استخدام Spotify أو YouTube؟
+Sim. Em Áudio do computador, escolha a aba que está tocando e marque “Compartilhar áudio” no seletor do navegador. Para um app separado, escolha a janela ou a tela inteira se o seletor oferecer áudio para essa opção.|Yes. Choose Computer audio, select the tab playing music, and turn on “Share audio” in the browser picker. For a separate app, choose its window or entire screen if the picker offers audio for that option.|可以。选择电脑音频，在浏览器选择器中选中播放音乐的标签页并勾选“共享音频”。对于独立应用，如果选择器提供音频选项，可选择应用窗口或整个屏幕。|हाँ। कंप्यूटर ऑडियो चुनें, चल रहे टैब को चुनें और ब्राउज़र में “ऑडियो साझा करें” चालू करें। अलग ऐप के लिए उसकी विंडो या पूरी स्क्रीन चुनें, अगर उसमें ऑडियो का विकल्प हो।|Sí. En Audio del ordenador, elige la pestaña que reproduce música y activa «Compartir audio». Para una aplicación aparte, elige su ventana o toda la pantalla si el selector ofrece audio para esa opción.|نعم. اختر صوت الكمبيوتر وحدد علامة التبويب التي تشغّل الموسيقى وفعّل «مشاركة الصوت». للتطبيقات المنفصلة، اختر نافذتها أو الشاشة كاملة إذا كان خيار الصوت متاحًا.
+Por que o compartilhamento veio sem som?|Why is the shared audio silent?|为什么共享后没有声音？|साझा करने पर आवाज़ क्यों नहीं आ रही?|¿Por qué no llega el audio compartido?|لماذا لا يصل الصوت عند المشاركة؟
+Confira se a fonte está tocando e se você marcou a opção de áudio. Se ela não aparecer, tente compartilhar uma aba no Chrome ou Edge de computador. Arquivos locais e microfone também funcionam como fontes.|Check that your source is playing and that you enabled audio sharing. If the option is missing, try sharing a tab in desktop Chrome or Edge. Local files and the microphone also work as sources.|确认音源正在播放且已启用音频共享。如果没有此选项，请在桌面版 Chrome 或 Edge 中尝试共享标签页。也可以使用本地文件和麦克风。|देखें कि स्रोत चल रहा है और ऑडियो साझा करने का विकल्प चालू है। विकल्प न दिखे तो डेस्कटॉप Chrome या Edge में टैब साझा करें। स्थानीय फ़ाइलें और माइक्रोफ़ोन भी इस्तेमाल कर सकते हैं।|Comprueba que la fuente esté reproduciendo y que hayas activado compartir audio. Si no aparece la opción, prueba con una pestaña en Chrome o Edge de escritorio. También puedes usar archivos locales o el micrófono.|تحقق من تشغيل المصدر وتفعيل مشاركة الصوت. إذا غاب الخيار، جرّب مشاركة علامة تبويب في Chrome أو Edge على الكمبيوتر. يمكنك أيضًا استخدام الملفات المحلية أو الميكروفون.
+Como os visuais reagem à música?|How do visuals react to music?|视觉效果如何响应音乐？|दृश्य संगीत पर कैसे प्रतिक्रिया देते हैं?|¿Cómo reaccionan los visuales a la música?|كيف تتفاعل العروض مع الموسيقى؟
+O PutsPuts analisa o som em tempo real. Cada visual usa sinais como graves, volume e ritmo do seu jeito, então vale experimentar a mesma faixa com visuais diferentes.|PutsPuts analyzes sound in real time. Each visual uses signals such as bass, volume, and rhythm in its own way, so try the same track with different visuals.|PutsPuts 实时分析声音。每种视觉效果以不同方式利用低音、音量和节奏等信号，可以用同一首歌尝试不同效果。|PutsPuts रियल टाइम में ध्वनि का विश्लेषण करता है। हर दृश्य बास, वॉल्यूम और लय का अलग तरह से इस्तेमाल करता है। एक ही गीत पर अलग दृश्य आज़माएँ।|PutsPuts analiza el sonido en tiempo real. Cada visual usa señales como los graves, el volumen y el ritmo a su manera. Prueba la misma pista con distintos visuales.|يحلّل PutsPuts الصوت لحظيًا. يستخدم كل عرض إشارات مثل الجهير ومستوى الصوت والإيقاع بطريقته. جرّب المقطع نفسه مع عروض مختلفة.
 Seu som, seu visual.|Your sound, your visual.|你的声音，你的视觉。|आपकी ध्वनि, आपका दृश्य।|Tu sonido, tu visual.|صوتك، وعرضك البصري.
-Escolha uma música para começar. Troque os visuais, ajuste o movimento e o brilho ou crie seu próprio preset.|Choose a track to begin. Switch visuals, adjust motion and brightness, or create your own preset.|选择一首音乐开始。切换视觉效果、调整运动与亮度，或创建自己的预设。|शुरू करने के लिए एक गीत चुनें। दृश्य बदलें, गति और चमक समायोजित करें या अपना प्रीसेट बनाएँ।|Elige una canción para empezar. Cambia los visuales, ajusta el movimiento y el brillo o crea tu propio preset.|اختر مقطعًا للبدء. بدّل العروض واضبط الحركة والسطوع أو أنشئ إعدادك الخاص.
+Escolha uma música para começar. Troque os visuais e ajuste o movimento e o brilho.|Choose a track to begin. Switch visuals and adjust motion and brightness.|选择一首音乐开始。切换视觉效果并调整运动与亮度。|शुरू करने के लिए एक गीत चुनें। दृश्य बदलें और गति व चमक समायोजित करें।|Elige una canción para empezar. Cambia los visuales y ajusta el movimiento y el brillo.|اختر مقطعًا للبدء. بدّل العروض واضبط الحركة والسطوع.
 Seu áudio fica aqui.|Your audio stays here.|你的音频留在这里。|आपका ऑडियो यहीं रहता है।|Tu audio se queda aquí.|يبقى صوتك هنا.
 A análise acontece no navegador, sem gravar ou enviar seu áudio. Seus presets e preferências ficam neste dispositivo.|Analysis runs in your browser without recording or uploading audio. Your presets and preferences stay on this device.|分析在浏览器中进行，不录制或上传音频。预设和偏好保存在本设备上。|विश्लेषण ब्राउज़र में होता है, बिना ऑडियो रिकॉर्ड या अपलोड किए। आपके प्रीसेट और पसंद इसी डिवाइस पर रहते हैं।|El análisis ocurre en tu navegador sin grabar ni subir audio. Tus presets y preferencias se guardan en este dispositivo.|يتم التحليل في متصفحك دون تسجيل الصوت أو رفعه. تبقى إعداداتك وتفضيلاتك على هذا الجهاز.
 Para capturar o computador, use HTTPS e marque “Compartilhar áudio” no seletor do navegador. A disponibilidade depende do navegador e do sistema.|To capture computer audio, use HTTPS and enable “Share audio” in the browser picker. Availability depends on your browser and system.|要捕获电脑音频，请使用 HTTPS，并在浏览器选择器中勾选“分享音频”。可用性取决于浏览器和系统。|कंप्यूटर ऑडियो के लिए HTTPS इस्तेमाल करें और ब्राउज़र के चयन में “ऑडियो साझा करें” चालू करें। उपलब्धता ब्राउज़र और सिस्टम पर निर्भर है।|Para capturar el audio del ordenador, usa HTTPS y activa “Compartir audio” en el selector. La disponibilidad depende del navegador y del sistema.|لالتقاط صوت الكمبيوتر، استخدم HTTPS وفعّل «مشاركة الصوت» في منتقي المتصفح. يعتمد التوفر على المتصفح والنظام.
@@ -320,7 +329,7 @@ Trocar visual|Change visual|切换视觉效果|दृश्य बदलें|C
 Pausar ou retomar a troca de visuais|Pause or resume visual cycling|暂停或继续自动切换|दृश्य बदलना रोकें या जारी रखें|Pausar o reanudar el cambio de visuales|إيقاف تبديل العروض مؤقتًا أو استئنافه
 Fechar painéis ou sair da tela cheia|Close panels or exit fullscreen|关闭面板或退出全屏|पैनल बंद करें या पूरी स्क्रीन से बाहर आएँ|Cerrar paneles o salir de pantalla completa|إغلاق اللوحات أو مغادرة ملء الشاشة
 Aplicar código no editor|Apply code in the editor|应用编辑器代码|संपादक में कोड लागू करें|Aplicar código en el editor|تطبيق الكود في المحرر
-Nos visuais 3D, arraste para mover a câmera. Os atalhos não interrompem a digitação no editor.|Drag to move the camera in 3D visuals. Shortcuts do not interrupt typing in the editor.|在 3D 视觉效果中拖动可移动相机。快捷键不会干扰编辑器中的输入。|3D दृश्यों में कैमरा घुमाने के लिए खींचें। शॉर्टकट संपादक में टाइपिंग को बाधित नहीं करते।|Arrastra para mover la cámara en los visuales 3D. Los atajos no interrumpen la escritura en el editor.|اسحب لتحريك الكاميرا في العروض ثلاثية الأبعاد. لا تتداخل الاختصارات مع الكتابة في المحرر.
+Nos visuais 3D, arraste para mover a câmera.|Drag to move the camera in 3D visuals.|在 3D 视觉效果中拖动可移动相机。|3D दृश्यों में कैमरा घुमाने के लिए खींचें।|Arrastra para mover la cámara en los visuales 3D.|اسحب لتحريك الكاميرا في العروض ثلاثية الأبعاد.
 Música de gente de verdade.|Music made by real people.|真人创作的音乐。|असली लोगों का बनाया संगीत।|Música creada por personas.|موسيقى يصنعها أشخاص حقيقيون.
 Faixas de Kevin MacLeod (|Tracks by Kevin MacLeod (|Kevin MacLeod 的音乐（|Kevin MacLeod के गीत (|Canciones de Kevin MacLeod (|مقاطع من Kevin MacLeod (
 ), sob|), under|），采用|), लाइसेंस|), bajo|)، بترخيص
@@ -702,14 +711,32 @@ O som não começou. Tente novamente ou pule a apresentação.|Sound did not sta
     for (let text = walker.nextNode(); text; text = walker.nextNode()) updateText(text);
   }
 
-  let languageSelect;
+  const flagArt = {
+    'pt-BR': '<path fill="#009c3b" d="M0 0h30v20H0z"/><path fill="#ffdf00" d="m15 2 12 8-12 8-12-8z"/><circle fill="#002776" cx="15" cy="10" r="4.6"/><path fill="none" stroke="#fff" d="M11 8.5q5-.4 8 3"/>',
+    en: '<path fill="#163573" d="M0 0h30v20H0z"/><path stroke="#fff" stroke-width="5" d="m0 0 30 20M30 0 0 20"/><path stroke="#c8102e" stroke-width="2" d="m0 0 30 20M30 0 0 20"/><path stroke="#fff" stroke-width="7" d="M15 0v20M0 10h30"/><path stroke="#c8102e" stroke-width="4" d="M15 0v20M0 10h30"/>' +
+      '<g style="clip-path:polygon(0 0,100% 0,0 100%)"><path fill="#fff" d="M0 0h30v20H0z"/><path stroke="#b31942" stroke-width="1.54" d="M0 .77h30M0 3.85h30M0 6.92h30M0 10h30M0 13.08h30M0 16.15h30M0 19.23h30"/><path fill="#0a3161" d="M0 0h12v10.77H0z"/><path stroke="#fff" stroke-width="1.2" stroke-linecap="round" d="M2 2h.01M6 2h.01M10 2h.01M4 5.4h.01M8 5.4h.01M2 8.8h.01M6 8.8h.01M10 8.8h.01"/></g>',
+    'zh-CN': '<path fill="#de2910" d="M0 0h30v20H0z"/><path fill="#ffdf00" d="m6 2 1 3h3L7.6 7l.9 3L6 8.2 3.5 10l.9-3L2 5h3z"/><path stroke="#ffdf00" stroke-width="1.5" stroke-linecap="round" d="M11 2h.1M13 4h.1M13 7h.1M11 9h.1"/>',
+    hi: '<path fill="#fff" d="M0 0h30v20H0z"/><path fill="#ff9933" d="M0 0h30v6.7H0z"/><path fill="#138808" d="M0 13.3h30V20H0z"/><circle cx="15" cy="10" r="2.6" fill="none" stroke="#000080" stroke-width=".7"/><path stroke="#000080" stroke-width=".4" d="M15 7.5v5M12.5 10h5m-4.3-1.8 3.6 3.6m0-3.6-3.6 3.6"/>',
+    es: '<path fill="#aa151b" d="M0 0h30v20H0z"/><path fill="#f1bf00" d="M0 5h30v10H0z"/><path fill="#aa151b" d="M7 8h4v3l-2 2-2-2z"/>',
+    ar: '<path fill="#fff" d="M0 0h30v20H0z"/><path fill="#00732f" d="M0 0h30v6.7H0z"/><path fill="#171717" d="M0 13.3h30V20H0z"/><path fill="#ff0000" d="M0 0h7v20H0z"/>',
+    auto: '<g fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="15" cy="10" r="8"/><ellipse cx="15" cy="10" rx="3.5" ry="8"/><path d="M7 10h16"/></g>'
+  };
+  const flag = code => `<svg class="language-flag" viewBox="0 0 30 20" aria-hidden="true">${flagArt[code]}</svg>`;
+
+  let languageSelect, languageMenu;
+  const languageOptions = new Map();
+
   function updateSelector() {
     if (!languageSelect) return;
     const label = t('Idioma');
     languageSelect.title = label;
-    languageSelect.setAttribute('aria-label', label);
-    languageSelect.options[0].textContent = t('Automático');
-    languageSelect.value = preference;
+    languageSelect.setAttribute('aria-label', label + ' · ' + languages.get(activeLanguage));
+    languageSelect.querySelector('.language-flag').outerHTML = flag(activeLanguage);
+    languageMenu.setAttribute('aria-label', label);
+    languageOptions.get('auto').querySelector('span').textContent = t('Automático');
+    for (const [code, option] of languageOptions) {
+      option.setAttribute('aria-pressed', String(code === preference));
+    }
   }
 
   function setLanguage(value, persist = true) {
@@ -729,22 +756,35 @@ O som não começou. Tente novamente ou pule a apresentação.|Sound did not sta
   function mountLanguageSelect() {
     const header = document.querySelector('.app-header');
     if (languageSelect || !header) return languageSelect;
-    languageSelect = document.createElement('select');
-    languageSelect.id = 'language-select';
-    languageSelect.className = 'language-select';
-    languageSelect.setAttribute('data-i18n-ignore', '');
-    languageSelect.add(new Option('', 'auto'));
-    for (const [code, label] of languages) {
-      const option = new Option(label, code);
-      option.lang = code;
-      languageSelect.add(option);
-    }
-    languageSelect.addEventListener('change', () => setLanguage(languageSelect.value));
-    const languageControl = document.createElement('label');
+    const languageControl = document.createElement('div');
     languageControl.className = 'language-control';
-    languageControl.innerHTML = '<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><ellipse cx="12" cy="12" rx="4" ry="9"/><path d="M3 12h18M5 6h14M5 18h14"/></svg>';
-    languageControl.append(languageSelect);
-    header.insertBefore(languageControl, header.querySelector('#theme-toggle'));
+    languageControl.setAttribute('data-i18n-ignore', '');
+    languageSelect = document.createElement('button');
+    languageSelect.type = 'button';
+    languageSelect.id = 'language-select';
+    languageSelect.setAttribute('popovertarget', 'language-options');
+    languageSelect.innerHTML = flag('auto') + '<svg class="language-chevron" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg>';
+
+    languageMenu = document.createElement('div');
+    languageMenu.id = 'language-options';
+    languageMenu.setAttribute('popover', 'auto');
+    languageMenu.setAttribute('role', 'group');
+    for (const [code, label] of [['auto', ''], ...languages]) {
+      const option = document.createElement('button');
+      option.type = 'button';
+      option.innerHTML = flag(code) + '<span></span>';
+      if (code !== 'auto') option.lang = code;
+      option.querySelector('span').textContent = label;
+      option.addEventListener('click', () => {
+        setLanguage(code);
+        languageMenu.hidePopover();
+        languageSelect.focus();
+      });
+      languageOptions.set(code, option);
+      languageMenu.append(option);
+    }
+    languageControl.append(languageSelect, languageMenu);
+    header.append(languageControl);
     updateSelector();
     return languageSelect;
   }
