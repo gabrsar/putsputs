@@ -62,7 +62,7 @@ html[data-intro=music] #desktop-keys,body:has(dialog[open]) #desktop-keys,body:h
 
 /* Keep navigation anchored while reserving the remaining row for the title. */
 html[data-intro] .preset-deck .visual-controls{display:grid;grid-template-columns:40px 40px auto minmax(0,1fr);width:100%;gap:8px}
-html[data-intro] .preset-deck .visual-controls>:is(#preset-hold,#shuffle-interval,.sr-only){display:none!important}
+html[data-intro] .preset-deck .visual-controls>:is(#shuffle-interval,.sr-only){display:none!important}
 html[data-intro] .preset-deck .visual-tools{display:none}
 @media(max-width:480px){html[data-intro] .preset-deck .visual-controls{grid-template-columns:34px 34px minmax(0,1fr);gap:6px}}
 
@@ -148,7 +148,7 @@ html:not([data-intro]) #unmute-stage{position:fixed;top:50%;left:50%;right:auto;
 /* Reflow complete control groups before their labels start competing for space. */
 html:not([data-intro]) .preset-deck .visual-controls{min-width:0}
 html:not([data-intro]) .preset-deck .visual-tools{flex-shrink:0}
-html:not([data-intro]) .preset-deck #shuffle-interval{flex:none;min-width:112px;width:112px}
+html:not([data-intro]) .preset-deck #shuffle-interval{flex:none;min-width:134px;width:134px}
 @media(max-width:1100px){
  html:not([data-intro]) .preset-deck{display:flex;flex-wrap:wrap;gap:6px;padding:8px}
  html:not([data-intro]) .preset-deck .visual-controls,
@@ -156,7 +156,7 @@ html:not([data-intro]) .preset-deck #shuffle-interval{flex:none;min-width:112px;
  html:not([data-intro]) .preset-deck .icon-button{width:34px;height:36px;min-width:34px}
 }
 @media(max-width:620px){
- html:not([data-intro]) .preset-deck #shuffle-interval{width:80px;min-width:80px;padding-inline:4px}
+ html:not([data-intro]) .preset-deck #shuffle-interval{width:114px;min-width:114px;padding-inline:4px}
  #desktop-keys{left:16px;transform:none}
 }
 
@@ -179,9 +179,8 @@ html:not([data-intro]) .preset-deck #shuffle-interval{flex:none;min-width:112px;
   border:1px solid color-mix(in srgb,var(--accent) 26%,transparent);
   border-radius:var(--control-radius);
   box-shadow:var(--panel-shadow),0 0 18px color-mix(in srgb,var(--accent) 13%,transparent);
-  animation:none;
 }
-#unmute-stage .icon {color:var(--accent)}
+#unmute-stage :is(.icon,.mute-bars) {color:var(--accent)}
 #unmute-stage small {color:var(--dim);opacity:1}
 #unmute-stage:is(:hover,:focus-visible) {
   color:var(--ink);

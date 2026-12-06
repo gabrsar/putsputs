@@ -101,8 +101,7 @@
  $('library-close').onclick=()=>$('library-dialog').close();
  $('library-dialog').addEventListener('click',event=>{if(event.target===$('library-dialog')){const r=event.target.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)event.target.close();}});
  $('deck-prev').onclick=()=>{if(!window.PutsOnboarding?.stepVisual?.(-1))$('preset-prev').click();};$('deck-next').onclick=()=>{if(!window.PutsOnboarding?.stepVisual?.(1))$('preset-next').click();};
- $('preset-hold').onclick=()=>{if(window.presetLibrary.shuffling)window.presetLibrary.hold();else $('shuffle-presets').click();};
- function sequence(){const running=window.presetLibrary.shuffling;const label=running?'Pausar troca de visuais':'Retomar troca de visuais';$('preset-hold-icon').setAttribute('href',running?'#i-cycle':'#i-cycle-off');$('preset-hold').setAttribute('aria-label',label);$('preset-hold').title=label;$('preset-hold').setAttribute('aria-pressed',String(!running));$('sequence-state').textContent=running?'Troca automática':'Visual fixado';}
+ function sequence(){const running=window.presetLibrary.shuffling;$('sequence-icon')?.setAttribute('href',running?'#i-cycle':'#i-cycle-off');$('sequence-state').textContent=running?'Troca automática':'Visual fixado';}
  document.addEventListener('avs-sequence-changed',sequence);
  // Capture before preset-specific listeners: app shortcuts never reach the camera or scripts.
  document.addEventListener('keydown',event=>{
@@ -110,8 +109,11 @@
   // Left/right navigate visuals even while a button keeps keyboard focus.
   // Space still activates the focused control instead of toggling the sequence.
   if(event.code==='Space'&&event.target.closest('button,a,summary'))return;
-  const target={ArrowLeft:'deck-prev',ArrowRight:'deck-next',KeyF:'full',Space:'preset-hold'}[event.code];
-  if(target){event.preventDefault();event.stopImmediatePropagation();$(target).click();}
+  const target={ArrowLeft:'deck-prev',ArrowRight:'deck-next',KeyF:'full'}[event.code];
+  if(target||event.code==='Space'){
+   event.preventDefault();event.stopImmediatePropagation();
+   if(target)$(target).click();else window.presetLibrary.toggleSequence();
+  }
  },true);
  function favorite(value){if(!value)return;if(favorites.has(value))favorites.delete(value);else favorites.add(value);try{localStorage.setItem('avs-favorites-v1',JSON.stringify([...favorites]));}catch{}renderLibrary();updateSelected();}
  $('favorite-preset').onclick=()=>favorite($('preset').value);

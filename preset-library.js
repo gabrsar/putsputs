@@ -82,13 +82,12 @@
     bag=[];announceLibrary();
   }
   let revision=0,loading=false,shuffle=false,nextAt=0,bag=[],lastSwitch=0,pausedAt=null,detector=null,changeFrames=0;
-  const shuffleButton=document.getElementById('shuffle-presets');
   const interval=document.getElementById('shuffle-interval');
-  const progress=document.getElementById('sequence-progress');
+  let lastInterval='60';
   const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
   function updateProgress(now){
     const fraction=shuffle&&!reducedMotion.matches?Math.min(1,Math.max(0,((pausedAt??now)-lastSwitch)/(nextAt-lastSwitch))):0;
-    progress.setAttribute('stroke-dashoffset',String(1-fraction));
+    interval.style.setProperty('--interval-progress',`${fraction*100}%`);
   }
   function syncClock(now){
     if(!shuffle)return;
@@ -100,6 +99,7 @@
     }
   }
   const schedule=()=>{
+    if(!shuffle)return;
     lastSwitch=performance.now();
     pausedAt=null;
     const duration=interval.value==='dynamic'?45000+Math.random()*75000:Math.max(5000,Number(interval.value)*1000);
@@ -133,13 +133,28 @@
     layout.dispatchEvent(new Event('change',{bubbles:true}));detector=null;changeFrames=0;
   }
   function announceSequence(){document.dispatchEvent(new CustomEvent('avs-sequence-changed',{detail:{shuffle}}));}
-  function stopShuffle(){shuffle=false;pausedAt=null;updateProgress(performance.now());shuffleButton.textContent='Troca automática: desligada';shuffleButton.setAttribute('aria-pressed','false');announceSequence();}
-  shuffleButton.onclick=()=>{
-    if(!shuffle&&library.filter(entry=>!disabled.has(entryValue(entry))).length<2){description.textContent='Ative pelo menos dois presets para usar o shuffle.';return;}
-    shuffle=!shuffle;shuffleButton.textContent='Troca automática: '+(shuffle?'ligada':'desligada');
-    shuffleButton.setAttribute('aria-pressed',String(shuffle));bag=[];schedule();announceSequence();
-  };
-  interval.onchange=schedule;
+  function stopShuffle(){
+    shuffle=false;
+    pausedAt=null;
+    interval.value='hold';
+    updateProgress(performance.now());
+    announceSequence();
+  }
+  function startShuffle(duration){
+    if(!shuffle){
+      if(library.filter(entry=>!disabled.has(entryValue(entry))).length<2){
+        description.textContent='Ative pelo menos dois presets para usar o shuffle.';
+        stopShuffle();
+        return;
+      }
+      bag=[];
+    }
+    shuffle=true;
+    interval.value=lastInterval=duration;
+    schedule();
+    announceSequence();
+  }
+  interval.onchange=()=>interval.value==='hold'?stopShuffle():startShuffle(interval.value);
   for(const [id,event]of [['run','click'],['codefile','change'],['reload-script','click'],['watch-script','change']]){
     document.getElementById(id).addEventListener(event,stopShuffle,true);
   }
@@ -232,6 +247,7 @@
       this.load(entryValue(eligible[Math.floor(Math.random()*eligible.length)]));schedule();
     },
     get shuffling(){return shuffle;},
+    toggleSequence(){if(shuffle)stopShuffle();else startShuffle(lastInterval);},
     hold(){stopShuffle();},
     pause(){stopShuffle();invalidate();}
   };

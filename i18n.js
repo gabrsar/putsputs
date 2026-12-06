@@ -56,6 +56,17 @@ Arquivo de áudio|Audio file|音频文件|ऑडियो फ़ाइल|Archiv
 Do computador|From your computer|从设备选择|कंप्यूटर से|Del ordenador|من جهازك
 Um ou vários arquivos|One or more files|一个或多个文件|एक या कई फ़ाइलें|Uno o varios archivos|ملف واحد أو أكثر
 Pasta inteira|Entire folder|整个文件夹|पूरा फ़ोल्डर|Carpeta completa|مجلد كامل
+Guardar neste navegador|Keep in this browser|保存在此浏览器中|इस ब्राउज़र में रखें|Guardar en este navegador|احفظ في هذا المتصفح
+Até 10 músicas e 100 MB no total.|Up to 10 tracks and 100 MB total.|最多 10 首曲目，总计 100 MB。|अधिकतम 10 गाने और कुल 100 MB।|Hasta 10 canciones y 100 MB en total.|حتى 10 مقاطع و100 ميغابايت إجمالًا.
+Músicas salvas|Saved music|已保存的音乐|सहेजे गए गाने|Música guardada|الموسيقى المحفوظة
+Remover|Remove|移除|हटाएँ|Eliminar|إزالة
+Salvando músicas…|Saving music…|正在保存音乐…|गाने सहेजे जा रहे हैं…|Guardando música…|جارٍ حفظ الموسيقى…
+Músicas salvas neste navegador.|Music saved in this browser.|音乐已保存在此浏览器中。|गाने इस ब्राउज़र में सहेजे गए।|Música guardada en este navegador.|حُفظت الموسيقى في هذا المتصفح.
+Música removida do navegador.|Track removed from this browser.|曲目已从此浏览器移除。|गाना इस ब्राउज़र से हटा दिया गया।|Canción eliminada de este navegador.|أُزيل المقطع من هذا المتصفح.
+Não foi possível remover a música salva.|Could not remove the saved track.|无法移除已保存的曲目。|सहेजा गया गाना हटाया नहीं जा सका।|No se pudo eliminar la canción guardada.|تعذّرت إزالة المقطع المحفوظ.
+Não foi possível guardar as músicas neste navegador.|Could not save the music in this browser.|无法在此浏览器中保存音乐。|इस ब्राउज़र में गाने सहेजे नहीं जा सके।|No se pudo guardar la música en este navegador.|تعذّر حفظ الموسيقى في هذا المتصفح.
+O armazenamento de músicas está indisponível neste navegador.|Music storage is unavailable in this browser.|此浏览器无法存储音乐。|इस ब्राउज़र में गानों का भंडारण उपलब्ध नहीं है।|El almacenamiento de música no está disponible en este navegador.|تخزين الموسيقى غير متاح في هذا المتصفح.
+Limite de músicas salvas atingido. Os arquivos desta seleção ficam disponíveis só nesta sessão.|Saved music limit reached. These files are available for this session only.|已达到保存上限。本次选择的文件仅在当前会话中可用。|सहेजे गए गानों की सीमा पूरी हो गई। ये फ़ाइलें सिर्फ़ इस सत्र में उपलब्ध हैं।|Se alcanzó el límite de música guardada. Estos archivos solo estarán disponibles durante esta sesión.|بلغت الحد الأقصى للموسيقى المحفوظة. هذه الملفات متاحة خلال هذه الجلسة فقط.
 Sem áudio|No audio|无音频|ऑडियो नहीं|Sin audio|لا يوجد صوت
 Sem som|Muted|已静音|आवाज़ बंद है|Sin sonido|الصوت مكتوم
 Ao vivo|Live|实时|लाइव|En directo|مباشر

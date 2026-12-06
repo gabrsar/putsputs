@@ -127,41 +127,121 @@ async function capture(kind){
 }
 $('system').onclick=()=>capture('system');$('mic').onclick=()=>capture('mic');
 $('demo').onclick=()=>{disconnect();mode='demo';message('Demo sintética visual · sem áudio real.')};
-// Keep File objects in memory; create a URL only for the currently playing track.
+// Saved tracks are listed by metadata. Read the audio and create a URL only for playback.
 let localMusic=[];
+let temporaryMusic=[];
+let localPlayback;
+const savedMusic=window.PutsLocalMusic;
+const storageStatus=$('local-storage-status');
 const isAudioFile=f=>f.type.startsWith('audio/')||/\.(mp3|wav|ogg|oga|m4a|aac|flac|opus|weba|aiff?|wma)$/i.test(f.name);
+function updateLocalNavigation(track){
+ const index=localMusic.indexOf(track);
+ $('local-prev').disabled=index<=0;
+ $('local-next').disabled=index>=localMusic.length-1;
+ $('local-prev').onclick=()=>playLocalFile(index-1);
+ $('local-next').onclick=()=>playLocalFile(index+1);
+}
 async function playLocalFile(index){
- const f=localMusic[index];if(!f)return;
+ const track=localMusic[index];if(!track)return;
  disconnect();const ticket=generation;
+ localPlayback={track,ticket};
  try{
   await init();if(ticket!==generation)return;
-  url=URL.createObjectURL(f);media=new Audio(url);media.loop=false;
-  media.onended=()=>{if(ticket!==generation)return;if(index+1<localMusic.length)playLocalFile(index+1);else stopLocalPlayback('Sua lista chegou ao fim.');};
-  media.onerror=()=>{if(ticket===generation){stopLocalPlayback('Não foi possível tocar este arquivo. Escolha outro formato ou outra música.');$('audio-list-status').textContent='Não foi possível tocar: '+f.name;}};
+  const audio=track.file??await savedMusic.audio(track.id);
+  if(ticket!==generation)return;
+  url=URL.createObjectURL(audio);media=new Audio(url);media.loop=false;
+  media.onended=()=>{
+   if(ticket!==generation)return;
+   const next=localMusic.indexOf(track)+1;
+   if(next<localMusic.length)playLocalFile(next);
+   else stopLocalPlayback('Sua lista chegou ao fim.');
+  };
+  media.onerror=()=>{if(ticket===generation){stopLocalPlayback('Não foi possível tocar este arquivo. Escolha outro formato ou outra música.');$('audio-list-status').textContent='Não foi possível tocar: '+track.name;}};
   source=context.createMediaElementSource(media);source.connect(analyser);source.connect(detailAnalyser);stereoAnalysis.connect(source);source.connect(outputGain);
   await media.play();if(ticket!==generation)return;
-  mode='live';window.avsPlayer?.fileStarted(f.name,index,localMusic.length);message('');
+  updateLocalNavigation(track);
+  mode='live';window.avsPlayer?.fileStarted(track.name);message('');
   $('source-close').click();document.dispatchEvent(new Event('puts-audio-selected'));
- }catch(err){if(ticket===generation){disconnect();message('Não foi possível tocar: '+f.name);$('audio-list-status').textContent='Não foi possível tocar: '+f.name;}}
+ }catch(err){if(ticket===generation){disconnect();message('Não foi possível tocar: '+track.name);$('audio-list-status').textContent='Não foi possível tocar: '+track.name;}}
 }
 function stopLocalPlayback(status){
  disconnect();
  window.avsPlayer?.refresh();
  message(status);
 }
-function importLocalFiles(files){
+function renderLocalMusic(container,tracks,{saved=false}={}){
+ const fragment=document.createDocumentFragment();
+ for(const [index,track] of tracks.entries()){
+  const play=document.createElement('button');play.type='button';play.className='audio-choice local-track';
+  const name=document.createElement('strong');name.textContent=track.name;name.dataset.i18nIgnore='';
+  play.append(name);
+  if(track.path){
+   const path=document.createElement('small');path.textContent=track.path;path.dataset.i18nIgnore='';
+   play.append(path);
+  }
+  play.onclick=()=>{localMusic=tracks;playLocalFile(index);};
+  if(!saved){fragment.append(play);continue;}
+  const row=document.createElement('div');row.className='saved-track-row';
+  const remove=document.createElement('button');remove.type='button';remove.className='saved-track-remove';
+  remove.textContent='Remover';remove.setAttribute('aria-describedby','saved-track-'+track.id);
+  name.id='saved-track-'+track.id;
+  remove.onclick=async()=>{
+   remove.disabled=true;
+   try{
+    await savedMusic.remove(track.id);
+    localMusic=localMusic.filter(queued=>queued.id!==track.id);
+    if(localPlayback?.ticket===generation){
+     if(localPlayback.track.id===track.id)stopLocalPlayback('Áudio parado.');
+     else updateLocalNavigation(localPlayback.track);
+    }
+    const focus=container.contains(document.activeElement)||document.activeElement===document.body;
+    await restoreSavedMusic();
+    if(focus&&!$('source-panel').hidden)(container.querySelector('.local-track')||$('local-files-toggle')).focus();
+    storageStatus.textContent='Música removida do navegador.';
+   }catch{
+    remove.disabled=false;
+    storageStatus.textContent='Não foi possível remover a música salva.';
+   }
+  };
+  row.append(play,remove);fragment.append(row);
+ }
+ container.replaceChildren(fragment);
+}
+async function restoreSavedMusic(){
+ const tracks=await savedMusic.list();
+ renderLocalMusic($('saved-track-list'),tracks,{saved:true});
+ $('saved-music').hidden=!tracks.length;
+}
+async function saveLocalFiles(files,tracks){
+ storageStatus.textContent='Salvando músicas…';
+ try{
+  if(!await savedMusic.add(files)){
+   storageStatus.textContent='Limite de músicas salvas atingido. Os arquivos desta seleção ficam disponíveis só nesta sessão.';
+   return;
+  }
+  await restoreSavedMusic();
+  if(temporaryMusic===tracks){
+   temporaryMusic=[];
+   $('local-track-list').replaceChildren();
+  }
+  storageStatus.textContent='Músicas salvas neste navegador.';
+ }catch{
+  storageStatus.textContent='Não foi possível guardar as músicas neste navegador.';
+ }
+}
+function importLocalFiles(files,save){
  const selected=Array.from(files).filter(isAudioFile).sort((a,b)=>(a.webkitRelativePath||a.name).localeCompare(b.webkitRelativePath||b.name,undefined,{numeric:true}));
  if(!selected.length){$('audio-list-status').textContent='Nenhum arquivo de áudio encontrado.';return;}
- localMusic=selected;
- $('local-track-list').replaceChildren(...selected.map((f,index)=>{
-  const button=document.createElement('button');button.className='audio-choice audio-files';
-  const name=document.createElement('strong'),path=document.createElement('small');name.textContent=f.name;path.textContent=f.webkitRelativePath||'Arquivo local';button.append(name,path);button.onclick=()=>playLocalFile(index);return button;
- }));
+ const tracks=selected.map(file=>({file,name:file.name,path:file.webkitRelativePath}));
+ localMusic=temporaryMusic=tracks;
+ renderLocalMusic($('local-track-list'),tracks);
  $('audio-list-status').textContent=selected.length+' músicas · reprodução em sequência';
  playLocalFile(0);
+ if(save)saveLocalFiles(selected,tracks);
 }
 $('file').onclick=()=>$('upload').click();$('folder').onclick=()=>$('upload-folder').click();
-for(const id of ['upload','upload-folder'])$(id).onchange=e=>{importLocalFiles(e.target.files);e.target.value='';};
+for(const id of ['upload','upload-folder'])$(id).onchange=e=>{importLocalFiles(e.target.files,$('save-local-music').checked);e.target.value='';};
+restoreSavedMusic().catch(()=>{storageStatus.textContent='O armazenamento de músicas está indisponível neste navegador.';});
 $('fft').onchange=resizeFFT;
 let drawCode,state={},sketch;
 let directWebGL=false, canBlend=true, sharpCanvas=false;

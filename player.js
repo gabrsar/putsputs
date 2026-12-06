@@ -390,12 +390,7 @@
     get isPlaying() { return hasLocalMusic() && !pausedNow() && !isMuted() && context?.state === 'running' && mode === 'live'; },
     get visualPaused() { return visualPaused; },
     get isPaused() { return pausedNow(); },
-    fileStarted(name, index, count) {
-      const previousFile = $('local-prev'), nextFile = $('local-next');
-      previousFile.disabled = index <= 0;
-      nextFile.disabled = index >= count - 1;
-      previousFile.onclick = () => playLocalFile(index - 1);
-      nextFile.onclick = () => playLocalFile(index + 1);
+    fileStarted(name) {
       kind = 'file';
       fileName = name;
       muted = false;
