@@ -1,11 +1,41 @@
 // VELUDO / lounge vinho: bordô profundo, luz de vela e ouro envelhecido.
 /* global p, a, s */
 const dt=Math.max(0,Math.min(a.dt??1/60,.06)),w=p.width,h=p.height;
+const analysisDt=Math.max(0,Math.min(a.analysisDt??dt,.1));
+const response=.1;
+const original=1-response;
+const clamp=v=>Math.max(0,Math.min(1,v));
 const bands=Object.values(a.groups||{}).sort((x,y)=>x.low-y.low);
-const value=g=>g.enabled?(a.visualLevel?a.visualLevel(g.db??-120):Math.max(0,Math.min(1,((g.db??-120)+80)/55))):0;
-const strengths=bands.map(value);
-const region=(lo,hi)=>{const list=strengths.filter((_,i)=>bands[i].low<hi&&bands[i].high>lo);return list.reduce((n,x)=>n+x,0)/Math.max(1,list.length);};
-const low=region(25,250),mid=region(250,4000);
+const strengths=bands.map(g=>g.enabled?(a.visualLevel?.(g.db??-120)??clamp(((g.db??-120)+80)/55)):0);
+const average=(lo,hi)=>{
+ let sum=0,count=0;
+ for(let i=0;i<bands.length;i++){
+  if(bands[i].low>=hi||bands[i].high<=lo)continue;
+  sum+=strengths[i];count++;
+ }
+ return sum/Math.max(1,count);
+};
+const region=(lo,hi)=>{
+ let body=0,accent=0;
+ for(let i=0;i<bands.length;i++){
+  const g=bands[i];
+  if(!g.enabled||g.low>=hi||g.high<=lo)continue;
+  const level=clamp(g.level??g.energy??0);
+  body=Math.max(body,(level+strengths[i])*.5);
+  const attack=clamp(((g.attack??0)-.24)/.76);
+  accent=Math.max(accent,(g.hit?Math.max(.68,attack):attack*.66)*Math.min(1,3*level));
+ }
+ return {body,accent};
+};
+const lows=region(25,220),mids=region(220,3500),highs=region(3500,12000);
+const envelope=(current,target,attack,release)=>current+(target-current)*-Math.expm1(-analysisDt/(target>current?attack:release));
+const onset=clamp((a.rhythm?.onset??0)*3);
+s.kick=Math.max(lows.accent,s.kick??0)*Math.exp(-analysisDt/.17);
+s.accent=Math.max(mids.accent,highs.accent*.75,onset,s.accent??0)*Math.exp(-analysisDt/.095);
+s.bass=envelope(s.bass??0,lows.body,.035,.23);
+s.mid=envelope(s.mid??0,mids.body,.055,.25);
+s.treble=envelope(s.treble??0,highs.body,.025,.16);
+const kick=s.kick*response,accent=s.accent*response,treble=s.treble*response;
 const rand=(lo=0,hi=1)=>a.rand?a.rand(lo,hi):lo+Math.random()*(hi-lo);
 s.phase??=rand(0,5);
 // Desenha os fios em mais pixels e reduz a imagem com filtragem no palco.
@@ -25,57 +55,57 @@ if(paintDt>0){
  s.paintTime=Math.max(0,s.paintTime-paintDt);
  const ink=alpha=>255*(1-Math.pow(1-alpha/255,paintDt*60));
  const ease=1-Math.exp(-paintDt/.24);
- s.bass??=low;
- s.mid??=mid;
- s.bass+=(low-s.bass)*ease;
- s.mid+=(mid-s.mid)*ease;
- s.phase+=paintDt*(.19+s.bass*.09);
+ const low=average(25,250),mid=average(250,4000);
+ s.baseBass??=low;
+ s.baseMid??=mid;
+ s.baseBass+=(low-s.baseBass)*ease;
+ s.baseMid+=(mid-s.baseMid)*ease;
  s.energy??=Array(11).fill(0);
+ s.phase+=paintDt*(.19+original*s.baseBass*.09+response*(s.bass*.58+s.mid*.33)+kick*1.7);
 
  g.blendMode(p.BLEND);g.colorMode(p.RGB,255);
- g.background(13,3,5,255*(1-Math.exp(-paintDt/.20)));window.avsDecayHistory?.(g,paintDt);
+ g.background(13,3,5,255*(1-Math.exp(-paintDt/(.20-kick*.12))));window.avsDecayHistory?.(g,paintDt);
  g.resetMatrix();g.scale(rw/w,rh/h);g.noFill();
+ const ribbon=g.drawingContext,ripplePhase=s.phase*2.2;
  for(let layer=0;layer<11;layer++){
-  const target=strengths[Math.floor(layer/11*strengths.length)]||0;
-  const energy=s.energy[layer]+=(target-s.energy[layer])*ease;
   const depth=layer/10,glow=.5+.5*Math.sin(s.phase*.55+layer*.53);
+  const target=strengths[Math.floor(layer/11*strengths.length)]??0;
+  const baseEnergy=(s.energy[layer]+=(target-s.energy[layer])*ease)*original;
+  const energy=(s.mid*(1-depth)+s.bass*depth)*response;
   const red=122+layer*7+glow*12,green=14+layer*3+glow*4,blue=32+layer*3+glow*4;
-  const ribbon=g.drawingContext;
-  const shine=.5+.43*Math.sin(s.phase*.66-layer*.21);
+  const shine=.5+.43*Math.sin(s.phase*.66-layer*.21+accent*.8);
   const reflection=ribbon.createLinearGradient(0,0,w,0);
   reflection.addColorStop(0,`rgba(${red},${green},${blue},.32)`);
   reflection.addColorStop(Math.max(0,shine-.24),`rgba(${red},${green},${blue},.38)`);
-  reflection.addColorStop(shine,`rgba(255,${95+layer*6},${104+layer*4},${(ink(138+energy*90)/255).toFixed(3)})`);
+  reflection.addColorStop(shine,`rgba(255,${95+layer*6+accent*52},${104+layer*4+accent*24},${ink(Math.min(255,138+baseEnergy*90+energy*78+kick*55+accent*45))/255})`);
   reflection.addColorStop(Math.min(1,shine+.24),'rgba(124,23,63,.38)');
   reflection.addColorStop(1,'rgba(124,23,63,.32)');
+  const sweepSize=.073+baseEnergy*.04+energy*.056+kick*.095;
+  const foldSize=(.017+baseEnergy*.012+response*s.mid*.044+accent*.030)*(.4+depth*.6);
+  const rippleSize=kick*(.026+depth*.034);
+  const path=new Path2D();
+  for(let j=0;j<=100;j++){
+   const u=j/100,x=u*w,center=Math.sin(Math.PI*u);
+   const sweep=Math.sin(u*5+s.phase+layer*.18);
+   const fold=Math.sin(u*11-s.phase*.72+layer*.37)*center;
+   const ripple=Math.sin(u*13-ripplePhase-layer*.36)*center;
+   const y=h*(.25+layer*.045+sweep*sweepSize+fold*foldSize+ripple*rippleSize);
+   if(j===0)path.moveTo(x,y);
+   else path.lineTo(x,y);
+  }
   ribbon.save();
   ribbon.strokeStyle=reflection;
-  ribbon.lineWidth=1.3+energy*.85;
-  ribbon.beginPath();
-  for(let j=0;j<=100;j++){
-   const u=j/100,x=u*w;
-   const sweep=Math.sin(u*5+s.phase+layer*.18);
-   const fold=Math.sin(u*11-s.phase*.72+layer*.37)*Math.sin(Math.PI*u);
-   const y=h*(.25+layer*.045)+sweep*h*(.073+energy*.04)+fold*h*(.017+energy*.012)*(.4+depth*.6);
-   if(j===0)ribbon.moveTo(x,y);
-   else ribbon.lineTo(x,y);
-  }
-  ribbon.stroke();
+  ribbon.lineWidth=1.3+baseEnergy*.85+energy*1.4+kick*1.3;
+  ribbon.stroke(path);
+  ribbon.translate(0,-h*(.003+baseEnergy*.002+energy*.003));
+  const edge=(7*original+baseEnergy*12)*(.65+glow*.35)+7*response+energy*17+treble*36+accent*44;
+  ribbon.strokeStyle=`rgba(${192+layer*4},${48+layer*3+accent*39},${59+layer*2},${ink(edge)/255})`;
+  ribbon.lineWidth=.65+accent*.75;
+  ribbon.stroke(path);
   ribbon.restore();
-  // A faint satin edge gives each ribbon a little volume without changing its path.
-  g.stroke(192+layer*4,48+layer*3,59+layer*2,ink((7+energy*12)*(.65+glow*.35)));
-  g.strokeWeight(.65);g.beginShape();
-  for(let j=0;j<=100;j++){
-   const u=j/100,x=u*w;
-   const sweep=Math.sin(u*5+s.phase+layer*.18);
-   const fold=Math.sin(u*11-s.phase*.72+layer*.37)*Math.sin(Math.PI*u);
-   const y=h*(.25+layer*.045)+sweep*h*(.073+energy*.04)+fold*h*(.017+energy*.012)*(.4+depth*.6);
-   g.vertex(x,y-h*(.003+energy*.002));
-  }
-  g.endShape();
  }
- g.stroke(198,151,98,ink(40+s.mid*60));g.strokeWeight(.7);g.beginShape();
- for(let j=0;j<=100;j++){const u=j/100;g.vertex(u*w,h*.6+Math.sin(u*5+s.phase*.8)*h*.1+Math.sin(u*10-s.phase*.43)*h*.007*Math.sin(Math.PI*u));}
+ g.stroke(198+response*15,151+response*10,98+response*6,ink(40+original*s.baseMid*60+response*s.mid*84+treble*48+accent*75));g.strokeWeight(.7+accent*1.4);g.beginShape();
+ for(let j=0;j<=100;j++){const u=j/100;g.vertex(u*w,h*(.6+Math.sin(u*5+s.phase*.8)*(.1+kick*.068)+Math.sin(u*10-s.phase*.43)*(.007+response*s.mid*.033)*Math.sin(Math.PI*u)));}
  g.endShape();
 }
 
@@ -99,7 +129,7 @@ try{
  wash.addColorStop(0,'#090405');wash.addColorStop(.42,'#160608');wash.addColorStop(.73,'#120507');wash.addColorStop(1,'#070304');
  ctx.fillStyle=wash;ctx.fillRect(0,0,w,h);
  const light=(x,y,r,color)=>{const halo=ctx.createRadialGradient(x,y,0,x,y,r);halo.addColorStop(0,color);halo.addColorStop(1,'rgba(0,0,0,0)');ctx.fillStyle=halo;ctx.fillRect(x-r,y-r,r*2,r*2);};
- light(w*(.25+.018*Math.sin(s.phase*.34)),h*.48,w*.52,'rgba(155,18,49,.17)');
+ light(w*(.25+.018*Math.sin(s.phase*.34)),h*.48,w*.52,`rgba(155,18,49,${.17+kick*.17})`);
  light(w*(.77+.014*Math.sin(s.phase*.27)),h*.38,w*.45,'rgba(119,23,60,.12)');
  light(w*.53,h*.78,w*.39,'rgba(157,83,34,.08)');
  // Broad translucent folds make the background read as velvet.
@@ -132,7 +162,7 @@ try{
   const x=w*((i*.61803398875+.17)%1)+Math.sin(s.phase*.43+i)*w*.006;
   const y=h*((i*.38196601125+.31)%1)+Math.cos(s.phase*.37+i*1.7)*h*.008;
   const flicker=.7+.3*Math.sin(s.phase*.55+i*2.1);
-  light(x,y,w*(i%5===0?.009:.004),`rgba(214,154,96,${(.13+(s.mid??mid)*.25)*flicker})`);
+  light(x,y,w*(i%5===0?.009:.004)*(1+accent*.7),`rgba(214,154,96,${(.13+original*(s.baseMid??0)*.25+treble*.28+accent*.37)*flicker})`);
  }
  ctx.imageSmoothingEnabled=true;
  ctx.imageSmoothingQuality='high';
