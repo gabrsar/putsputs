@@ -1,5 +1,6 @@
 // @putsputs-direct-webgl
 // @putsputs-blendable
+// @putsputs-native-host-v1
 // Kaleidoscopic variation of Nebulosa / halo fractal.
 // Based on the original cloud and inversion-fractal shader provided as a reference.
 // Original source: https://www.shadertoy.com/view/fcBcR3

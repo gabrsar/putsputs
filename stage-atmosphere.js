@@ -10,7 +10,7 @@
   if(window.PutsOnboarding?.active||body.dataset.mode==='studio')return true;
   const active=document.activeElement;
   // A copied title or a focused button/slider/select is not ongoing editing.
-  return document.querySelector('dialog[open],#language-options:popover-open')||!document.getElementById('source-panel').hidden||(active?.checkVisibility()&&active.matches('input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):focus,textarea:focus,[contenteditable]:not([contenteditable=false]):focus,.ace_text-input:focus'));
+  return document.querySelector('dialog[open]')||!document.getElementById('source-panel').hidden||(active?.checkVisibility()&&active.matches('input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):focus,textarea:focus,[contenteditable]:not([contenteditable=false]):focus,.ace_text-input:focus'));
  };
  function wake(){body.classList.remove('chrome-idle');stage.classList.remove('ui-idle');clearTimeout(timer);if(!pinned)timer=setTimeout(rest,(window.PutsOnboarding?.firstVisit||matchMedia("(pointer:coarse)").matches)?10000:3000);}
  function rest(){if(pinned)return;if(busy()){timer=setTimeout(rest,1000);return;}body.classList.add('chrome-idle');stage.classList.add('ui-idle');clearLight();}
@@ -19,10 +19,10 @@
  document.addEventListener('fullscreenchange',wake);
  document.addEventListener('puts-intro-finished',wake);
  if(document.createElement){
- const hideButton=document.createElement('button');hideButton.id='hide-ui';hideButton.className='icon-button';hideButton.textContent='◡';hideButton.title='Esconder controles · H';hideButton.setAttribute('aria-label','Esconder controles');document.querySelector('.visual-tools').append(hideButton);
+ const hideButton=document.createElement('button');hideButton.id='hide-ui';hideButton.className='icon-button';hideButton.textContent='◡';hideButton.title='Esconder controles · H';hideButton.setAttribute('aria-label','Esconder controles');document.getElementById('full').before(hideButton);
  const hideNow=()=>{clearTimeout(timer);body.classList.add('chrome-idle');stage.classList.add('ui-idle');};
  hideButton.addEventListener('click',event=>{event.stopPropagation();hideNow();});
- document.addEventListener('keydown',event=>{if(event.code==='KeyH'&&!document.querySelector('#language-options:popover-open')&&!event.target.closest('input,textarea,select,[contenteditable],.ace_editor'))setTimeout(hideNow,0);});
+ document.addEventListener('keydown',event=>{if(event.code==='KeyH'&&!event.target.closest('input,textarea,select,[contenteditable],.ace_editor'))setTimeout(hideNow,0);});
  const keys=document.createElement('button');keys.type='button';keys.id='desktop-keys';keys.innerHTML='<span><kbd>← →</kbd> Mudar visual</span><span><kbd>F</kbd> Tela cheia</span><span><kbd>H</kbd> Esconder controles</span>';body.append(keys);
  const placeKeys=()=>{const deck=document.querySelector('.preset-deck');if(deck){const bottom=Math.max(16,innerHeight-deck.getBoundingClientRect().top+12)+'px';keys.style.bottom=bottom;document.documentElement.style.setProperty('--sound-prompt-bottom',bottom);}};
  placeKeys();window.addEventListener('resize',placeKeys);document.addEventListener('fullscreenchange',placeKeys);
@@ -70,7 +70,7 @@
    }
   }
   const next=new Set();
-  for(const element of document.querySelectorAll('button:not(:disabled),.language-control,select:not(:disabled),input:not([type=hidden]):not(:disabled)')){
+  for(const element of document.querySelectorAll('button:not(:disabled),select:not(:disabled),input:not([type=hidden]):not(:disabled)')){
    const r=element.getBoundingClientRect();if(!r.width||!r.height||!element.checkVisibility())continue;
    const distance=Math.hypot(Math.max(r.left-x,0,x-r.right),Math.max(r.top-y,0,y-r.bottom));
    if(distance>=220)continue;

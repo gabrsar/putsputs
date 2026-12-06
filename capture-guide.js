@@ -71,7 +71,7 @@
     }
   };
   document.getElementById('capture-guide-close').onclick = () => guide.close();
-  start.onclick = () => {
+  function startCapture() {
     if (blockedReason()) return;
     guide.close();
     if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) && window.remoteAudio) {
@@ -79,11 +79,19 @@
     } else {
       capture('system');
     }
-  };
+  }
+  start.onclick = startCapture;
   document.getElementById('capture-guide-file').onclick = () => {
     guide.close();
     document.getElementById('file').click();
   };
-  document.getElementById('system').onclick = () => window.captureGuide.open();
+  document.getElementById('system').onclick = () => {
+    if (blockedReason() || firefox) {
+      window.captureGuide.open();
+      return;
+    }
+    document.getElementById('source-close').click();
+    startCapture();
+  };
   document.addEventListener('puts-language-change', updateNote);
 })();

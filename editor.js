@@ -20,7 +20,7 @@
     tabSize: 2, useSoftTabs: true, showPrintMargin: false,
     enableBasicAutocompletion: true, enableLiveAutocompletion: true,
     enableSnippets: true, wrap: true,
-    textInputAriaLabel: 'Editor de código p5.js'
+    textInputAriaLabel: 'Editor de código do preset'
   });
   const audio = {
     amplitude: 'amplitude(valor) · compressão visual 0…1 (linear, raiz ou log)',
@@ -95,7 +95,11 @@
   fallback.hidden = true;
   window.codeEditor = {
     getValue: () => editor.getValue(),
-    setValue: value => editor.setValue(value, -1)
+    setValue: value => {
+      const mode=/^\s*#version\s+300\s+es\b/.test(value)?'glsl':'javascript';
+      if(editor.session.getMode().$id!=='ace/mode/'+mode)editor.session.setMode('ace/mode/'+mode);
+      editor.setValue(value,-1);
+    }
   };
   new ResizeObserver(() => editor.resize()).observe(host);
 })();

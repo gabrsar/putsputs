@@ -1,0 +1,35 @@
+<!doctype html><meta charset="utf-8"><title>Fire pilot backend parity</title>
+<pre id="result">Running</pre>
+<script src="../fire-pilot.js"></script>
+<script>
+(async()=>{
+  const gl=createFirePilot(false),gpu=createFirePilot(true);
+  const sample=document.createElement('canvas');
+  sample.width=240;sample.height=144;
+  const ctx=sample.getContext('2d',{willReadFrequently:true});
+  const host={width:240,height:144};
+  let target;
+  const audio={shaderScale:1,dt:0,bass:0,directWebGL:true,presentWebGL(canvas){target=canvas;}};
+  try{
+    const start=performance.now();
+    do{
+      await new Promise(requestAnimationFrame);
+      gpu.draw(host,audio);
+      if(performance.now()-start>5000)throw Error('WebGPU indisponível');
+    }while(target.dataset.backend!=='WebGPU');
+    function replay(renderer){
+      audio.dt=1/30;
+      for(let i=0;i<160;i++){audio.bass=Math.sin(i*.11)*.45+.5;renderer.draw(host,audio);}
+      ctx.drawImage(target,0,0);
+      return ctx.getImageData(0,0,240,144).data;
+    }
+    const expected=replay(gl),actual=replay(gpu);
+    if(!expected.some((v,i)=>i%4===0&&v>0))throw Error('Campo de calor vazio');
+    let max=0;
+    for(let i=0;i<actual.length;i++)max=Math.max(max,Math.abs(expected[i]-actual[i]));
+    if(max>1)throw Error('Diferença máxima entre imagens: '+max);
+    result.textContent=JSON.stringify({pass:true,steps:160,maxChannelDifference:max});
+  }catch(error){result.textContent=JSON.stringify({pass:false,error:error.message});}
+  finally{gl.dispose();gpu.dispose();}
+})();
+</script>

@@ -1,5 +1,6 @@
 // @putsputs-direct-webgl
 // @putsputs-blendable
+// @putsputs-native-host-v1
 // Spectrum corridor: each panel preserves the audio that formed it.
 const PATH_STEP=4,PATH_POINTS=20,EVENT_SPACING=144,FIRST_FORK=88;
 const RADIUS=1.30,HEIGHT=.79,MAX_PORTALS=3,SECTION_COUNT=PATH_POINTS-1;

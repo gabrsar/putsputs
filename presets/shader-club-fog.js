@@ -1,5 +1,6 @@
 // @putsputs-direct-webgl
 // @putsputs-blendable
+// @putsputs-native-host-v1
 // Three independent galvanometer projectors: aperture, scan, shutters and cone shadows.
 const fragment = `#version 300 es
 precision highp float;

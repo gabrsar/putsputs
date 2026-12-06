@@ -1,0 +1,103 @@
+// Editable GLSL ES 3.00 presets. The annotation is also the portable saved value.
+const ShaderStudio = (() => {
+  const template = `#version 300 es
+precision highp float;
+uniform vec3 iResolution;
+uniform float iTime;
+uniform sampler2D iAudio;
+// @slider mínimo máximo passo valor
+uniform float ondas; // @slider 1 24 1 8
+uniform float brilho; // @slider 0.1 2 0.05 1
+out vec4 cor;
+
+void main() {
+  vec2 uv = gl_FragCoord.xy / iResolution.xy;
+  float audio = texture(iAudio, vec2(uv.x, 0.5)).r;
+  float fase = uv.x * ondas + iTime;
+  float y = 0.35 + audio * 0.4 + sin(fase) * 0.12;
+  float luz = exp(-abs(uv.y - y) * 65.0) * brilho;
+  cor = vec4(luz * (0.55 + 0.45 * cos(fase + vec3(0, 2, 4))), 1);
+}`;
+  const isShader = source => /^\s*#version\s+300\s+es\b/.test(source);
+  const annotation = /^(\s*uniform\s+float\s+(\w+)\s*;\s*\/\/\s*@slider\s+)(\S+)\s+(\S+)\s+(\S+)\s+(\S+)[ \t]*$/gm;
+  function parameters(source) {
+    const declarations=source.split(/\r?\n/).filter(line=>/^\s*uniform\b.*\/\/\s*@slider\b/.test(line));
+    return declarations.map(line => {
+      const match=[...line.matchAll(annotation)][0];
+      if(!match)throw Error('Use uniform float nome; // @slider mínimo máximo passo valor');
+      const [min,max,step,value] = match.slice(3).map(Number);
+      if (![min,max,step,value].every(Number.isFinite) || min>=max || step<=0 || value<min || value>max)
+        throw Error('Intervalo inválido em ' + match[2]);
+      return {name:match[2],min,max,step,value};
+    });
+  }
+  function compile(source) {
+    const sliders = parameters(source);
+    const canvas = document.createElement('canvas');
+    const gl = canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false});
+    if (!gl) throw Error('WebGL 2 indisponível.');
+    const dispose = () => {canvas.remove();gl.getExtension('WEBGL_lose_context')?.loseContext();};
+    try {
+      const program = gl.createProgram();
+      const vertex = '#version 300 es\nvoid main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0.,1.);}';
+      for (const [type,code] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,source.trimStart()]]) {
+        const shader = gl.createShader(type);
+        gl.shaderSource(shader,code);gl.compileShader(shader);
+        if (!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader));
+        gl.attachShader(program,shader);gl.deleteShader(shader);
+      }
+      gl.linkProgram(program);
+      if (!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
+      gl.useProgram(program);
+      const location = name => gl.getUniformLocation(program,name);
+      const resolution=location('iResolution'), time=location('iTime'), audio=location('iAudio');
+      for (const slider of sliders) {
+        slider.location=location(slider.name);gl.uniform1f(slider.location,slider.value);
+      }
+      gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+      for (const key of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D,key,gl.NEAREST);
+      gl.uniform1i(audio,0);
+      const uniformSetters=new Map();
+      const methods=new Map([[gl.FLOAT,'uniform1fv'],[gl.FLOAT_VEC2,'uniform2fv'],[gl.FLOAT_VEC3,'uniform3fv'],[gl.FLOAT_VEC4,'uniform4fv']]);
+      for(let i=0;i<gl.getProgramParameter(program,gl.ACTIVE_UNIFORMS);i++){
+        const info=gl.getActiveUniform(program,i),key=info.name.replace(/\[0\]$/,'');
+        const method=methods.get(info.type),loc=location(info.name);
+        if(method)uniformSetters.set(key,v=>typeof v==='number'?gl.uniform1f(loc,v):gl[method](loc,v));
+      }
+      let bins=0;
+      return {source,sliders,dispose,setUniform(name,value){uniformSetters.get(name)?.(value);},set(slider,value){gl.uniform1f(slider.location,value);},draw(p,a){
+        const w=Math.max(1,Math.round(p.width*a.shaderScale)),h=Math.max(1,Math.round(p.height*a.shaderScale));
+        if(canvas.width!==w)canvas.width=w;
+        if(canvas.height!==h)canvas.height=h;
+        gl.viewport(0,0,w,h);gl.uniform3f(resolution,w,h,a.shaderScale);gl.uniform1f(time,a.time);
+        if(audio && a.spectrum.length){
+          if(bins!==a.spectrum.length){
+            bins=a.spectrum.length;gl.texImage2D(gl.TEXTURE_2D,0,gl.R32F,bins,1,0,gl.RED,gl.FLOAT,null);
+          }
+          gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,bins,1,gl.RED,gl.FLOAT,a.spectrum);
+        }
+        gl.drawArrays(gl.TRIANGLES,0,3);
+        if(a.directWebGL)a.presentWebGL(canvas);
+        else p.drawingContext.drawImage(canvas,0,0,p.width,p.height);
+      }};
+    } catch(error){dispose();throw error;}
+  }
+  function controls(shader){
+    const panel=document.getElementById('shader-controls');
+    panel.replaceChildren();panel.hidden=!shader?.sliders.length;
+    for(const slider of shader?.sliders??[]){
+      const label=document.createElement('label'),input=document.createElement('input'),output=document.createElement('output');
+      label.className='field';label.append(slider.name,input,output);panel.append(label);
+      Object.assign(input,{type:'range',min:slider.min,max:slider.max,step:slider.step,value:slider.value});
+      output.value=input.value;
+      input.oninput=()=>{
+        const source=codeEditor.getValue();
+        if(source!==shader.source){input.value=slider.value;document.getElementById('error').textContent='Aplique as alterações no código antes de ajustar os controles.';return;}
+        slider.value=input.valueAsNumber;output.value=input.value;shader.set(slider,slider.value);
+        shader.source=source.replace(annotation,(line,prefix,name,min,max,step)=>name===slider.name?prefix+[min,max,step,input.value].join(' '):line);
+        codeEditor.setValue(shader.source);document.dispatchEvent(new Event('avs-editor-user-edit'));
+      };
+    }
+  }
+  return {template,isShader,compile,parameters,controls};
+})();

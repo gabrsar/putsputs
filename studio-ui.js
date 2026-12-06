@@ -12,37 +12,75 @@
  function setMode(value){
   const next=['discover','play'].includes(value)?value:'discover';
   body.dataset.mode=next;$('play-panel').hidden=next!=='play';
-  document.querySelectorAll('[data-mode-switch]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.modeSwitch===next)));
+  $('settings-toggle').setAttribute('aria-expanded',String(next==='play'));
   try{localStorage.setItem('avs-palco-mode',next);}catch{}window.dispatchEvent(new Event('resize'));
  }
- document.querySelectorAll('[data-mode-switch]').forEach(b=>b.onclick=()=>setMode(b.dataset.modeSwitch));
- document.querySelectorAll('[data-close-panel]').forEach(b=>b.onclick=()=>{setMode('discover');document.querySelector('[data-mode-switch=discover]').focus();});
- let sourceAnchor=$('track-picker');
- function placeSource(){const panel=$('source-panel');if(panel.hidden)return;const r=sourceAnchor.getBoundingClientRect(),gap=8,edge=8;const w=Math.min(380,innerWidth-edge*2);panel.style.width=w+'px';panel.style.left=Math.max(edge,Math.min(r.left,innerWidth-w-edge))+'px';panel.style.right='auto';const bottom=Math.max(r.bottom,header.getBoundingClientRect().bottom);const below=innerHeight-bottom-gap-edge,above=r.top-gap-edge;const down=below>=Math.min(panel.scrollHeight,260)||below>=above;panel.style.maxHeight=Math.max(100,down?below:above)+'px';panel.style.top=(down?bottom+gap:Math.max(edge,r.top-gap-panel.offsetHeight))+'px';}
+ $('settings-toggle').onclick=()=>setMode($('play-panel').hidden?'play':'discover');
+ document.querySelectorAll('[data-close-panel]').forEach(b=>b.onclick=()=>{setMode('discover');$('settings-toggle').focus();});
+ const trackPicker=$('track-picker'),fullscreenTrackPicker=$('fullscreen-track-picker');
+ const sourceTriggers=[trackPicker,fullscreenTrackPicker];
+ let sourceAnchor=trackPicker;
+ function placeSource(){
+  const panel=$('source-panel');
+  if(panel.hidden)return;
+  if(!sourceAnchor.getClientRects().length){sourcePanel(false);return;}
+  const r=sourceAnchor.getBoundingClientRect(),gap=8,edge=8;
+  const width=Math.min(380,innerWidth-edge*2);
+  const alignRight=sourceAnchor===fullscreenTrackPicker&&getComputedStyle(sourceAnchor).direction==='ltr';
+  const left=alignRight?r.right-width:r.left;
+  panel.style.width=width+'px';
+  panel.style.left=Math.max(edge,Math.min(left,innerWidth-width-edge))+'px';
+  panel.style.right='auto';
+  const bottom=sourceAnchor===fullscreenTrackPicker
+   ? $('fullscreen-audio').getBoundingClientRect().bottom
+   : Math.max(r.bottom,header.getBoundingClientRect().bottom);
+  const below=innerHeight-bottom-gap-edge,above=r.top-gap-edge;
+  const down=below>=Math.min(panel.scrollHeight,260)||below>=above;
+  panel.style.maxHeight=Math.max(100,down?below:above)+'px';
+  panel.style.top=(down?bottom+gap:Math.max(edge,r.top-gap-panel.offsetHeight))+'px';
+ }
  function panelReset(){$('source-panel').scrollTop=0;}
- function sourcePanel(open,anchor){if(anchor)sourceAnchor=anchor;if(!open&&$('source-panel').contains(document.activeElement))sourceAnchor.focus();$('source-panel').hidden=!open;$('track-picker').setAttribute('aria-expanded',String(open));if(open){panelReset();placeSource();}document.dispatchEvent(new CustomEvent('puts-source-panel',{detail:{open}}));}
- for(const id of ['track-picker'])$(id).onclick=()=>sourcePanel($('source-panel').hidden||sourceAnchor!==$(id),$(id));$('source-close').onclick=()=>sourcePanel(false);
- window.addEventListener('resize',placeSource);document.addEventListener('puts-language-change',()=>requestAnimationFrame(placeSource));
+ function sourcePanel(open,anchor){
+  if(anchor)sourceAnchor=anchor;
+  const panel=$('source-panel');
+  if(!open&&panel.contains(document.activeElement)){
+   sourceTriggers.find(trigger=>trigger.getClientRects().length)?.focus();
+  }
+  panel.hidden=!open;
+  for(const trigger of sourceTriggers)trigger.setAttribute('aria-expanded',String(open&&trigger===sourceAnchor));
+  if(open){panelReset();placeSource();}
+  document.dispatchEvent(new CustomEvent('puts-source-panel',{detail:{open}}));
+ }
+ for(const trigger of sourceTriggers)trigger.onclick=()=>{
+  const open=$('source-panel').hidden||sourceAnchor!==trigger;
+  sourcePanel(open,trigger);
+  if(open&&trigger===fullscreenTrackPicker)$('source-close').focus({preventScroll:true});
+ };
+ $('source-close').onclick=()=>sourcePanel(false);
+ window.addEventListener('resize',placeSource);
+ document.addEventListener('fullscreenchange',placeSource);
+ document.addEventListener('puts-language-change',()=>requestAnimationFrame(placeSource));
  $('about-toggle').onclick=()=>{sourcePanel(false);$('about-dialog').showModal();};$('about-close').onclick=()=>$('about-dialog').close();
  $('about-dialog').addEventListener('click',e=>{if(e.target!==$('about-dialog'))return;const r=e.target.getBoundingClientRect();if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)e.target.close();});
  document.querySelectorAll('[data-about-tab]').forEach(button=>button.onclick=()=>{document.querySelectorAll('[data-about-tab]').forEach(tab=>tab.setAttribute('aria-pressed',String(tab===button)));document.querySelectorAll('[data-about-panel]').forEach(panel=>panel.hidden=panel.dataset.aboutPanel!==button.dataset.aboutTab);});
  document.addEventListener('keydown',e=>{if(e.key==='Escape')sourcePanel(false);});
- document.addEventListener('pointerdown',e=>{if(!$('source-panel').hidden&&!e.target.closest('#source-panel,#track-picker'))sourcePanel(false);});
+ document.addEventListener('pointerdown',e=>{if(!$('source-panel').hidden&&!e.target.closest('#source-panel,#track-picker,#fullscreen-track-picker'))sourcePanel(false);});
  $('local-files-toggle').onclick=()=>{const options=$('local-file-options');options.hidden=!options.hidden;$('local-files-toggle').setAttribute('aria-expanded',String(!options.hidden));placeSource();};
+ const sampleRows=[];
+ const spectrumEdges=Array.from({length:21},(_,i)=>35*Math.pow(14000/35,i/20));
  for(const [key,track] of Object.entries(window.PutsTracks||{}).sort(([a],[b])=>(a==='beethoven-five'?-1:b==='beethoven-five'?1:0))){
   const button=document.createElement('button');button.className='audio-choice audio-sample';
+  button.dataset.sampleKey=key;
   const name=document.createElement('strong'),detail=document.createElement('small');name.textContent=track.name;detail.textContent=[track.genre,track.author,track.license].filter(Boolean).join(' · ');button.append(name,detail);
   const spectrum=document.createElement('span');
   spectrum.className='sample-spectrum';
   spectrum.setAttribute('aria-hidden','true');
   for(let bin=0;bin<20;bin++){
    const bar=document.createElement('span');
-   const height=14+82*Math.exp(-bin/14)*(.65+.35*Math.cos(bin*.72));
-   bar.style.setProperty('--bin-height',`${height}%`);
-   bar.style.setProperty('--bin-phase',`${-(bin*.19)%1.5}s`);
    spectrum.append(bar);
   }
   button.append(spectrum);
+  sampleRows.push({key,track,button,bars:[...spectrum.children]});
   button.addEventListener('pointerenter',event=>{if(event.pointerType==='mouse')avsPlayer.previewSample(key,button);});
   button.addEventListener('pointerleave',()=>avsPlayer.stopSample());
   button.addEventListener('focus',()=>avsPlayer.previewSample(key,button));
@@ -50,6 +88,15 @@
   button.onclick=async()=>{avsPlayer.stopSample();button.disabled=true;try{await avsPlayer.selectExample(key,0);if(avsPlayer.isPlaying){sourcePanel(false);document.dispatchEvent(new Event('puts-audio-selected'));}}finally{button.disabled=false;}};
   $('sample-track-list').append(button);
  }
+ setInterval(()=>{
+  if($('source-panel').hidden||document.hidden)return;
+  avsPlayer.refreshSampleSpectrum();
+  for(const {key,track,button,bars} of sampleRows){
+   const active=Boolean(button.dataset.samplePlaying)||track===avsPlayer.currentTrack;
+   button.toggleAttribute('data-spectrum-visible',active);
+   if(active)bars.forEach((bar,i)=>bar.style.setProperty('--bin-level',avsPlayer.sampleEnergy(key,spectrumEdges[i],spectrumEdges[i+1])));
+  }
+ },50);
  $('library-toggle').onclick=()=>{$('library-dialog').showModal();};
  $('library-close').onclick=()=>$('library-dialog').close();
  $('library-dialog').addEventListener('click',event=>{if(event.target===$('library-dialog')){const r=event.target.getBoundingClientRect();if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)event.target.close();}});
@@ -59,7 +106,7 @@
  document.addEventListener('avs-sequence-changed',sequence);
  // Capture before preset-specific listeners: app shortcuts never reach the camera or scripts.
  document.addEventListener('keydown',event=>{
-  if(event.repeat||event.ctrlKey||event.altKey||event.metaKey||event.shiftKey||event.target.closest('input,textarea,select,[contenteditable],.ace_editor')||document.querySelector('#language-options:popover-open')||$('library-dialog').open||$('capture-guide').open||$('about-dialog').open||!$('source-panel').hidden)return;
+  if(event.repeat||event.ctrlKey||event.altKey||event.metaKey||event.shiftKey||event.target.closest('input,textarea,select,[contenteditable],.ace_editor')||$('library-dialog').open||$('capture-guide').open||$('about-dialog').open||!$('source-panel').hidden)return;
   // Left/right navigate visuals even while a button keeps keyboard focus.
   // Space still activates the focused control instead of toggling the sequence.
   if(event.code==='Space'&&event.target.closest('button,a,summary'))return;

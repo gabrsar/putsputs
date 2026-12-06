@@ -39,6 +39,7 @@
     {name:'Shader · Dobra estelar',path:'presets/shader-warp-stars.js',text:'Dobra suave. A música aproxima estrelas e os picos fortes acendem um brilho.'},
     {name:'Caleidoscópio · seda',path:'presets/kaleido-silk.js',text:'Seda espelhada com rotação lenta e rastros luminosos.'},
     {name:'Caleidoscópio · vitral',path:'presets/kaleido-glass.js',text:'Peças de vidro colorido com histórico, bordas suavizadas e bloom.'},
+    {name:"Braseiro experimental",path:"presets/fire-pilot.js",text:"Simula calor em WebGL 2. Use ?fire=gpu para testar WebGPU."},
     {"name": "Braseiro · fogo vivo", "path": "presets/doom-fire.js", "text": "Fogo em resolução reduzida com advecção longa, combustível por frequência, rajadas Perlin e brasas que sobem."},
     {name:'Polar · tear espectral',path:'presets/polar-loom.js',text:'Observatório polar facetado, amostragem espelhada e oito segundos de memória.'},
     {"name": "Polar · rosas luminosas", "path": "presets/polar-rose.js", "text": "Rosas harmônicas com nervuras, bloom, centelhas e respiração musical. Detalhes surgem e somem com as frases."},
@@ -56,6 +57,8 @@
     {name:'AVS · Scope Star',path:'presets/avs-scope-star.js',text:'Roseta em perspectiva, pétalas e cores em transição, com ecos que se abrem e se dissipam.'},
     {name:'AVS · Roto Feedback',path:'presets/avs-roto-feedback.js',text:'Fitas espectrais com rotação, distorção e rastros luminosos em expansão.'},
     {name:'Retrô · Spectrum 98',path:'presets/retro-spectrum.js',text:'Barras de fósforo segmentadas, picos em queda e frequências dos graves aos agudos.'},
+    {name:'Osciloscópio · bancada analógica',path:'presets/scope-bench.js',text:'Tubo verde com retícula gravada e persistência curta. O disparo na subida estabiliza a forma de onda do áudio.'},
+    {name:'Osciloscópio · monitor de fase',path:'presets/scope-phase.js',text:'Um feixe âmbar desenha a relação entre os canais. Em mono, compara a onda com uma cópia atrasada.'},
     {name:'Retrô · Osciloscópio CRT',path:'presets/retro-scope.js',text:'A onda real do áudio varre uma grade azul com rastros de fósforo.'},
     {name:'Retrô · Aurora XP',path:'presets/retro-aurora.js',text:'Fitas translúcidas em azul elétrico, violeta e verde reagem a diferentes frequências.'},
     {name:'Retrô · Vórtice de fósforo',path:'presets/retro-vortex.js',text:'Laços puxados pelo grave deixam espirais de cor com realimentação.'},
@@ -186,7 +189,7 @@
       let code=entry.code;
       if(typeof code!=='string'){const response=await fetch('./'+entry.path,{cache:'no-store'});if(!response.ok)throw Error('HTTP '+response.status);code=await response.text();}
       if(ticket!==revision)return;
-      new Function('p','a','s',code);
+      if(!ShaderStudio.isShader(code))new Function('p','a','s',code);
       if(entry.seed!==undefined)document.getElementById('preset-seed').value=String(entry.seed);
       codeEditor.setValue(code);
       if(apply()){

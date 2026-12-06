@@ -1,5 +1,6 @@
 // @putsputs-direct-webgl
 // @putsputs-blendable
+// @putsputs-native-host-v1
 // Aurora: atmospheric curtains, silver hems and spectral ray fibers.
 const fragment = `#version 300 es
 precision highp float;

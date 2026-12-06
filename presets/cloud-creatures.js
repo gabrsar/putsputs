@@ -1,5 +1,6 @@
 // @putsputs-direct-webgl
 // @putsputs-blendable
+// @putsputs-native-host-v1
 // Sunlit cumulus banks: independent wind layers, optical thickness and silver linings.
 const fragment = `#version 300 es
 precision highp float;

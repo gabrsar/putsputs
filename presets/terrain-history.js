@@ -1,5 +1,6 @@
 // @putsputs-direct-webgl
 // @putsputs-blendable
+// @putsputs-native-host-v1
 // TERRENO MUSICAL / faces opacas, arestas e objetos low poly esparsos.
 /* global p, a, s */
 const dt=Math.min(a.dt||1/60,.06),t=a.time,w=p.width,h=p.height;
@@ -37,7 +38,8 @@ if(total>.001)s.hue=(s.hue+hueDelta(s.hue,targetHue)*(1-Math.exp(-dt/5.2))+360)%
 const hue=s.hue;
 const HISTORY=24,RATE=12,COLS=48,WIDTH=Math.max(1500,2*(1180-400)*Math.tan(Math.PI*.20)*(w/h)*1.18),LENGTH=12600,FRONT=400;
 if(!s.g){
-  s.g=createTerrainRenderer(p);s.dispose=()=>{s.g.canvas.remove();s.g.remove();};
+  s.noise=createTerrainNoise(a.seed??1337);
+  s.g=createTerrainRenderer();s.dispose=()=>{s.g.canvas.remove();s.g.remove();};
   s.rows=[];s.objects=[];s.lastSample=-10;s.lastSpawn=-10;s.nextSpawn=t+6;s.previous=0;
 }
 // Resolução da malha independente das bandas: sem colunas demarcando frequências.
@@ -80,7 +82,7 @@ const scale=a.shaderScale??1;
 const g=s.g,rw=Math.max(1,Math.round(w*scale)),rh=Math.max(1,Math.round(h*scale));
 if(g.width!==rw||g.height!==rh)g.resizeCanvas(rw,rh);
 g.terrainWidth=WIDTH;
-g.clear();g.resetMatrix();g.colorMode(p.HSB,360,100,100,255);g.background(225,60,4);
+g.clear();g.resetMatrix();g.colorMode('hsb',360,100,100,255);g.background(225,60,4);
 // A slow real-time altitude cycle changes apparent ground speed, never playback speed.
 s.cameraClock=(s.cameraClock??0)+Math.max(0,Math.min(.1,a.analysisDt??a.dt??1/60));
 const fov=Math.PI*.40,cameraZ=1180;
@@ -120,7 +122,7 @@ s.stars??=Array.from({length:120},(_,i)=>({
   size:1.2+hash(i+71)*1.4,phase:hash(i+81)*Math.PI*2,
   frequency:1.4+hash(i+91)*4
 }));
-g.noFill();g.blendMode(p.ADD);
+g.noFill();g.blendMode('add');
 // Broad, faint lobes recede along Z in the same light batch as the stars.
 const nebulaDistance=14500;
 s.nebulas??=Array.from({length:3},(_,i)=>({
@@ -229,7 +231,7 @@ for(const meteor of s.meteors){
     g.point(headX-meteor.vx*behind,headY-meteor.vy*behind+(hash(seed+527)-.5)*220*behind,meteor.z);
   }
 }
-g.blendMode(p.BLEND);
+g.blendMode('blend');
 const far={born:t-HISTORY,values:new Array(COLS+1).fill(0),hue,empty:true,lift:-160};
 // A sparse, dim scaffold occupies only the part that has no musical history yet.
 const first=s.rows[0];
@@ -274,7 +276,7 @@ const uncertainty=(row,x)=>{
   const z=FRONT-(t-row.born)/HISTORY*LENGTH;
   const join=first?smooth((first.born-row.born)/.8):1;
   const drift=Math.sin(t*.17)*130;
-  const cloud=(p.noise(50+(x+drift)*.003,40+z*.0015+t*.11,t*.13)-.5)*2;
+  const cloud=(s.noise(50+(x+drift)*.003,40+z*.0015+t*.11,t*.13)-.5)*2;
   const ripple=Math.sin(x*.014-z*.004+t*.9+cloud*4)*.25;
   return (cloud+ripple)*(36+musicEnergy*20)*join;
 };
@@ -304,7 +306,7 @@ const points=rows.map(({row})=>columns.map(([tile,i])=>position(tile,i,row)));
 // Opaque faces hide the triangulation: only rectangular mesh edges are drawn.
 g.fadeTerrainEdges(true);
 gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,1);g.noStroke();
-g.beginShape(p.TRIANGLE_STRIP);
+g.beginShape('triangle_strip');
 for(let j=0;j<rows.length-1;j++){
   const newer=rows[j+1].row,age=(t-newer.born)/HISTORY;
   const fog=fogAt(age),fresh=freshAt(age),from=points[j],to=points[j+1];
@@ -317,7 +319,7 @@ for(let j=0;j<rows.length-1;j++){
 g.endShape();
 gl.disable(gl.POLYGON_OFFSET_FILL);g.noFill();
 const gridScale=Math.max(1,scale);
-g.beginShape(p.LINES);
+g.beginShape('lines');
 for(let j=0;j<rows.length-1;j++){
   const {row:newer,edge}=rows[j+1];
   if(newer.empty)continue;
@@ -335,9 +337,9 @@ g.endShape();
 // Defocused probability contours replace the rigid ghost grid with soft wisps.
 // Two sparse glow layers avoid a full-screen blur or feedback buffer.
 if(ghostRows.length){
-  g.push();gl.depthMask(false);g.blendMode(p.ADD);g.noFill();
+  g.push();gl.depthMask(false);g.blendMode('add');g.noFill();
   for(const [width,opacity]of [[11,.12],[4,.24]]){
-    g.strokeWeight(width*strokeScaleForField());g.beginShape(p.LINES);
+    g.strokeWeight(width*strokeScaleForField());g.beginShape('lines');
     for(let j=0;j<ghostRows.length;j++){
       const row=ghostRows[j],age=(t-row.born)/HISTORY;
       const join=first?smooth((first.born-row.born)/1.2):1;
@@ -357,7 +359,7 @@ if(ghostRows.length){
     }
     g.endShape();
   }
-  g.blendMode(p.BLEND);gl.depthMask(true);g.pop();
+  g.blendMode('blend');gl.depthMask(true);g.pop();
 }
 g.fadeTerrainEdges(false);
 function strokeScaleForField(){return Math.max(.8,rw/Math.max(1,w));}
@@ -428,14 +430,14 @@ const emitter=s.emitterEnergy,pulse=s.emitterPulse,charge=s.collapseCharge,strok
 g.push();
 gl.depthMask(false);
 try{
-  g.blendMode(p.ADD);g.noFill();g.strokeJoin(p.ROUND);g.strokeCap(p.ROUND);
+  g.blendMode('add');g.noFill();g.strokeJoin('round');g.strokeCap('round');
   // Unresolved waves fluctuate ahead of the birth line, even once history is full.
   const sourcePoints=Array.from({length:COLS+1},(_,i)=>position(0,i,current));
   const fieldLayers=10;
   for(let layer=1;layer<=fieldLayers;layer++){
     const spread=layer/fieldLayers;
     const wavePoints=sourcePoints.map(([x,y],i)=>{
-      const cloud=(p.noise(i*.12+layer*2.7,t*.38,layer*.7)-.5)*2;
+      const cloud=(s.noise(i*.12+layer*2.7,t*.38,layer*.7)-.5)*2;
       const wave=cloud+Math.sin(i*.53+t*.75+layer)*.22;
       return [x+wave*spread*60,y+spread*(70+wave*104),FRONT+spread*(140+cloud*28)];
     });
@@ -474,7 +476,7 @@ try{
     const speed=.13+hash(particle+1501)*.23;
     const phase=1-((t*speed+hash(particle+1601))%1);
     const i=hash(particle+1701)*COLS,point=position(0,i,current);
-    const drift=(p.noise(particle*.7,t*.3)-.5)*2;
+    const drift=(s.noise(particle*.7,t*.3)-.5)*2;
     const x=point[0]+drift*phase*70,y=point[1]+phase*74+drift*phase*40;
     const z=FRONT+phase*170,alpha=Math.sin(phase*Math.PI)*(.6+emitter)*85;
     g.stroke((hue+hash(particle+1801)*55)%360,55,100,alpha*.22);
@@ -519,16 +521,20 @@ try{
   }
 
 }finally{
-  gl.depthMask(true);g.blendMode(p.BLEND);g.pop();
+  gl.depthMask(true);g.blendMode('blend');g.pop();
 }
 g.flush();s.renderStats=g.stats;s.gpuFrameMs=g.gpuMs;
-p.blendMode(p.BLEND);p.colorMode(p.RGB,255);if(a.directWebGL&&a.presentWebGL){p.clear();a.presentWebGL(g.canvas,true);}
-else{p.background(2,3,10);p.imageMode(p.CORNER);p.image(g,0,0,w,h);}
-p.noStroke();p.fill(130,185,180,170);p.textSize(10);p.textAlign(p.LEFT,p.TOP);
-if(a.showHUD)p.text('MUNDO MUSICAL',12,12);
+const overlay=p.drawingContext;
+overlay.clearRect(0,0,w,h);
+if(a.directWebGL && a.presentWebGL)a.presentWebGL(g.canvas,true);
+else overlay.drawImage(g.canvas,0,0,w,h);
+if(a.showHUD){
+  overlay.save();overlay.font='10px sans-serif';overlay.textBaseline='top';
+  overlay.fillStyle='rgba(130,185,180,.667)';overlay.fillText('MUNDO MUSICAL',12,12);overlay.restore();
+}
 
 // Native WebGL2 backend. All storage/programs are created once per preset lifecycle.
-function createTerrainRenderer(p){
+function createTerrainRenderer(){
   const canvas=document.createElement('canvas');
   const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:true,stencil:false,premultipliedAlpha:false,preserveDrawingBuffer:false,powerPreference:'high-performance'});
   if(!gl)throw new Error('Terreno musical requer WebGL 2.');
@@ -683,7 +689,7 @@ function createTerrainRenderer(p){
   const g={canvas,drawingContext:gl,width:64,height:64,gpuMs:undefined,stats:{},
     pixelDensity(){},setAttributes(){},colorMode(){},noFill(){fillOn=false;},noStroke(){strokeOn=false;},
     fill(...c){fillOn=true;hsb(fill,...c);},stroke(...c){strokeOn=true;hsb(stroke,...c);},strokeWeight(v){weight=v;},strokeJoin(){},strokeCap(){},
-    blendMode(mode){additive=mode===p.ADD;queue=additive?lightLines:normalLines;},
+    blendMode(mode){additive=mode==='add';queue=additive?lightLines:normalLines;},
     clear(){faces.count=normalLines.count=lightLines.count=0;depth=0;additive=false;queue=normalLines;shapeCount=0;edgeSign=1;},
     fadeTerrainEdges(enabled){edgeSign=enabled?-1:1;},
     background(...c){hsb(background,...c);},resetMatrix(){identity(model);transform=false;},
@@ -701,7 +707,7 @@ function createTerrainRenderer(p){
     translate(x,y,z=0){for(let r=0;r<4;r++)model[12+r]+=model[r]*x+model[4+r]*y+model[8+r]*z;transform=true;},
     rotateX(a){rotate(0,a);},rotateY(a){rotate(1,-a);},rotateZ(a){rotate(2,a);},
     beginShape(type){kind=type;shapeCount=0;},
-    vertex(x,y,z){const slot=shapeCount%3,at=slot*11;writeVertex(ring,at,x,y,z);if(kind===p.TRIANGLE_STRIP){if(shapeCount>=2&&fillOn)triangle(ring,((shapeCount-2)%3)*11,((shapeCount-1)%3)*11,at);}else if(kind===p.LINES){if(shapeCount%2)segment(ring,((shapeCount-1)%3)*11,at);}else if(shapeCount)segment(ring,((shapeCount-1)%3)*11,at,true);shapeCount++;},
+    vertex(x,y,z){const slot=shapeCount%3,at=slot*11;writeVertex(ring,at,x,y,z);if(kind==='triangle_strip'){if(shapeCount>=2&&fillOn)triangle(ring,((shapeCount-2)%3)*11,((shapeCount-1)%3)*11,at);}else if(kind==='lines'){if(shapeCount%2)segment(ring,((shapeCount-1)%3)*11,at);}else if(shapeCount)segment(ring,((shapeCount-1)%3)*11,at,true);shapeCount++;},
     endShape(){kind=null;shapeCount=0;},
     line(x,y,z,xx,yy,zz){writeVertex(direct,0,x,y,z);writeVertex(direct,11,xx,yy,zz);segment(direct,0,11);},
     point(x,y,z){writeVertex(direct,0,x,y,z);segment(direct,0,0);},
@@ -736,4 +742,28 @@ function createTerrainRenderer(p){
     remove(){for(const q of resources.queries)gl.deleteQuery(q);for(const vao of resources.vaos)gl.deleteVertexArray(vao);for(const buffer of resources.buffers)gl.deleteBuffer(buffer);for(const pr of resources.programs)gl.deleteProgram(pr);canvas.remove();gl.getExtension('WEBGL_lose_context')?.loseContext();}
   };
   canvas.width=canvas.height=64;return g;
+}
+
+// Seeded cosine-interpolated value noise with the original four octave weights.
+function createTerrainNoise(seed){
+  const table=new Float64Array(4096);
+  for(let i=0;i<table.length;i++){
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    table[i]=seed/4294967296;
+  }
+  const smooth=x=>.5*(1-Math.cos(Math.PI*x));
+  const mix=(a,b,v)=>a+v*(b-a);
+  return (x,y=0,z=0)=>{
+    x=Math.abs(x);y=Math.abs(y);z=Math.abs(z);
+    let sum=0,weight=.5;
+    for(let octave=0;octave<4;octave++){
+      const ix=Math.floor(x),iy=Math.floor(y),iz=Math.floor(z);
+      const offset=ix+iy*16+iz*256,fx=smooth(x-ix),fy=smooth(y-iy);
+      const row=k=>mix(table[k&4095],table[(k+1)&4095],fx);
+      const plane=k=>mix(row(k),row(k+16),fy);
+      sum+=weight*mix(plane(offset),plane(offset+256),smooth(z-iz));
+      weight*=.5;x*=2;y*=2;z*=2;
+    }
+    return sum;
+  };
 }

@@ -1,5 +1,6 @@
 // @putsputs-direct-webgl
 // @putsputs-blendable
+// @putsputs-native-host-v1
 // Mirrored spectral tunnel with outward-growing musical terrain and sparse integrated landmarks.
 const fragment=`#version 300 es
 precision highp float;

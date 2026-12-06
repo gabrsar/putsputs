@@ -1,5 +1,6 @@
 // @putsputs-direct-webgl
 // @putsputs-blendable
+// @putsputs-native-host-v1
 // Original cinematic warp starfield. No third-party artwork or source assets.
 const farStars = 340, middleStars = 85, nearStars = 18, eventStars = 8;
 

@@ -1,5 +1,6 @@
 // @putsputs-direct-webgl
 // @putsputs-blendable
+// @putsputs-native-host-v1
 // Based on the shader supplied by the user: Jan Mróz (jaszunio15).
 // Original and adaptation: CC BY 3.0, https://creativecommons.org/licenses/by/3.0/
 // Changes: periodic columns, twelve audio regions, and tempo-driven bends and light trails.

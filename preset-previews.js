@@ -23,9 +23,11 @@
  }
  function renderer(){
   if(!ready){
-   engine=document.createElement('div');engine.setAttribute('aria-hidden','true');
-   engine.style.cssText='position:fixed;left:-10000px;top:0;pointer-events:none';document.body.append(engine);
-   ready=new Promise(resolve=>{new p5(p=>{p.setup=()=>{p.pixelDensity(thumbDensity);p.createCanvas(thumbWidth,thumbHeight);p.noLoop();resolve(p);};},engine);});
+   ready=loadP5().then(P5=>new Promise(resolve=>{
+    engine=document.createElement('div');engine.setAttribute('aria-hidden','true');
+    engine.style.cssText='position:fixed;left:-10000px;top:0;pointer-events:none';document.body.append(engine);
+    new P5(p=>{p.setup=()=>{p.pixelDensity(thumbDensity);p.createCanvas(thumbWidth,thumbHeight);p.noLoop();resolve(p);};},engine);
+   })).catch(error=>{ready=null;throw error;});
   }
   return ready;
  }
@@ -116,7 +118,7 @@
   }
  }
  async function pump(){
-  if(running||!available()||typeof p5==='undefined')return;
+  if(running||!available())return;
   running=true;
   try{
    let target;
@@ -127,7 +129,8 @@
     const p=await renderer();
     await render(p,target,hover===target);
    }
-  }finally{running=false;}
+  }catch(error){console.warn('Preset previews:',error.message);}
+  finally{running=false;}
  }
  const observer=new IntersectionObserver(entries=>{
   for(const entry of entries){

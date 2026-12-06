@@ -1,5 +1,6 @@
 // @putsputs-direct-webgl
 // @putsputs-blendable
+// @putsputs-native-host-v1
 // A música pinta em seis camadas. S muda a simetria; N limpa a tinta.
 /* global p, a, s */
 if (!s.paint) {

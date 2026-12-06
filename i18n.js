@@ -1,15 +1,6 @@
 (() => {
   'use strict';
 
-  const languages = new Map([
-    ['pt-BR', 'Português'],
-    ['en', 'English'],
-    ['zh-CN', '简体中文'],
-    ['hi', 'हिन्दी'],
-    ['es', 'Español'],
-    ['ar', 'العربية']
-  ]);
-  const storageKey = 'avs-language-v1';
   const languageColumns = ['en', 'zh-CN', 'hi', 'es', 'ar'];
 
   // Each row gives the original Portuguese, then English, Chinese, Hindi, Spanish, and Arabic.
@@ -21,6 +12,7 @@ Uma música, infinitos visuais. Entre, curta, brinque e crie — no seu navegado
 Pular para o visual|Skip to the visual|跳到视觉效果|दृश्य पर जाएँ|Ir a la visualización|انتقل إلى العرض البصري
 putsputs · início|putsputs · home|putsputs · 主页|putsputs · मुखपृष्ठ|putsputs · inicio|putsputs · الرئيسية
 Como você quer explorar?|How would you like to explore?|你想如何探索？|आप कैसे एक्सप्लोर करना चाहते हैं?|¿Cómo quieres explorar?|كيف تريد الاستكشاف؟
+Configurações|Settings|设置|सेटिंग्स|Configuración|الإعدادات
 Curtir|Enjoy|欣赏|आनंद लें|Disfrutar|استمتع
 Brincar|Play|玩转|प्रयोग करें|Jugar|جرّب
 Criar|Create|创作|बनाएँ|Crear|ابتكر
@@ -58,6 +50,12 @@ Volume|Volume|音量|वॉल्यूम|Volumen|مستوى الصوت
 Carregando exemplo…|Loading sample…|正在加载示例…|उदाहरण लोड हो रहा है…|Cargando ejemplo…|جارٍ تحميل الموسيقى التجريبية…
 Carregando…|Loading…|正在加载…|लोड हो रहा है…|Cargando…|جارٍ التحميل…
 Pausado|Paused|已暂停|रुका हुआ|En pausa|متوقف مؤقتًا
+Nenhum áudio conectado|No audio connected|未连接音频|कोई ऑडियो कनेक्ट नहीं है|Sin audio conectado|لا يوجد صوت متصل
+Fonte de áudio|Audio source|音频来源|ऑडियो स्रोत|Fuente de audio|مصدر الصوت
+Arquivo de áudio|Audio file|音频文件|ऑडियो फ़ाइल|Archivo de audio|ملف صوتي
+Do computador|From your computer|从设备选择|कंप्यूटर से|Del ordenador|من جهازك
+Um ou vários arquivos|One or more files|一个或多个文件|एक या कई फ़ाइलें|Uno o varios archivos|ملف واحد أو أكثر
+Pasta inteira|Entire folder|整个文件夹|पूरा फ़ोल्डर|Carpeta completa|مجلد كامل
 Sem áudio|No audio|无音频|ऑडियो नहीं|Sin audio|لا يوجد صوت
 Sem som|Muted|已静音|आवाज़ बंद है|Sin sonido|الصوت مكتوم
 Ao vivo|Live|实时|लाइव|En directo|مباشر
@@ -102,7 +100,8 @@ VISUAIS|VISUALS|视觉效果|दृश्य|VISUALES|العروض البصري�
 Favoritar visual|Favorite visual|收藏视觉效果|दृश्य पसंदीदा में जोड़ें|Marcar visual como favorito|إضافة العرض إلى المفضلة
 Tela cheia · F|Fullscreen · F|全屏 · F|पूरी स्क्रीन · F|Pantalla completa · F|ملء الشاشة · F
 Tela cheia|Fullscreen|全屏|पूरी स्क्रीन|Pantalla completa|ملء الشاشة
-Sair · Esc|Exit · Esc|退出 · Esc|बाहर निकलें · Esc|Salir · Esc|خروج · Esc
+Sair da tela cheia|Exit fullscreen|退出全屏|पूरी स्क्रीन से बाहर निकलें|Salir de pantalla completa|الخروج من ملء الشاشة
+Sair da tela cheia · Esc|Exit fullscreen · Esc|退出全屏 · Esc|पूरी स्क्रीन से बाहर निकलें · Esc|Salir de pantalla completa · Esc|الخروج من ملء الشاشة · Esc
 Retomar áudio|Resume audio|恢复音频|ऑडियो फिर चलाएँ|Reanudar audio|استئناف الصوت
 Fechar ajustes|Close settings|关闭设置|सेटिंग बंद करें|Cerrar ajustes|إغلاق الإعدادات
 Concluir ×|Done ×|完成 ×|हो गया ×|Listo ×|تم ×
@@ -509,11 +508,7 @@ NONE|NONE|无音频|ऑडियो नहीं|SIN AUDIO|لا يوجد صوت
     const primary = value.toLowerCase().split(/[-_]/, 1)[0];
     if (primary === 'pt') return 'pt-BR';
     if (primary === 'zh') return 'zh-CN';
-    return languages.has(primary) ? primary : undefined;
-  }
-
-  function preferenceFor(value) {
-    return resolveLanguage(value) ?? 'auto';
+    return languageColumns.includes(primary) ? primary : undefined;
   }
 
   function detectLanguage() {
@@ -521,11 +516,7 @@ NONE|NONE|无音频|ऑडियो नहीं|SIN AUDIO|لا يوجد صوت
     return browserLanguages.map(resolveLanguage).find(Boolean) ?? 'en';
   }
 
-  let preference = 'auto';
-  try {
-    preference = preferenceFor(localStorage.getItem(storageKey));
-  } catch {}
-  let activeLanguage = preference === 'auto' ? detectLanguage() : preference;
+  let activeLanguage=detectLanguage();
 
   function t(source, values = {}) {
     if (typeof source !== 'string') return source;
@@ -711,95 +702,16 @@ O som não começou. Tente novamente ou pule a apresentação.|Sound did not sta
     for (let text = walker.nextNode(); text; text = walker.nextNode()) updateText(text);
   }
 
-  const flagArt = {
-    'pt-BR': '<path fill="#009c3b" d="M0 0h30v20H0z"/><path fill="#ffdf00" d="m15 2 12 8-12 8-12-8z"/><circle fill="#002776" cx="15" cy="10" r="4.6"/><path fill="none" stroke="#fff" d="M11 8.5q5-.4 8 3"/>',
-    en: '<path fill="#163573" d="M0 0h30v20H0z"/><path stroke="#fff" stroke-width="5" d="m0 0 30 20M30 0 0 20"/><path stroke="#c8102e" stroke-width="2" d="m0 0 30 20M30 0 0 20"/><path stroke="#fff" stroke-width="7" d="M15 0v20M0 10h30"/><path stroke="#c8102e" stroke-width="4" d="M15 0v20M0 10h30"/>' +
-      '<g style="clip-path:polygon(0 0,100% 0,0 100%)"><path fill="#fff" d="M0 0h30v20H0z"/><path stroke="#b31942" stroke-width="1.54" d="M0 .77h30M0 3.85h30M0 6.92h30M0 10h30M0 13.08h30M0 16.15h30M0 19.23h30"/><path fill="#0a3161" d="M0 0h12v10.77H0z"/><path stroke="#fff" stroke-width="1.2" stroke-linecap="round" d="M2 2h.01M6 2h.01M10 2h.01M4 5.4h.01M8 5.4h.01M2 8.8h.01M6 8.8h.01M10 8.8h.01"/></g>',
-    'zh-CN': '<path fill="#de2910" d="M0 0h30v20H0z"/><path fill="#ffdf00" d="m6 2 1 3h3L7.6 7l.9 3L6 8.2 3.5 10l.9-3L2 5h3z"/><path stroke="#ffdf00" stroke-width="1.5" stroke-linecap="round" d="M11 2h.1M13 4h.1M13 7h.1M11 9h.1"/>',
-    hi: '<path fill="#fff" d="M0 0h30v20H0z"/><path fill="#ff9933" d="M0 0h30v6.7H0z"/><path fill="#138808" d="M0 13.3h30V20H0z"/><circle cx="15" cy="10" r="2.6" fill="none" stroke="#000080" stroke-width=".7"/><path stroke="#000080" stroke-width=".4" d="M15 7.5v5M12.5 10h5m-4.3-1.8 3.6 3.6m0-3.6-3.6 3.6"/>',
-    es: '<path fill="#aa151b" d="M0 0h30v20H0z"/><path fill="#f1bf00" d="M0 5h30v10H0z"/><path fill="#aa151b" d="M7 8h4v3l-2 2-2-2z"/>',
-    ar: '<path fill="#fff" d="M0 0h30v20H0z"/><path fill="#00732f" d="M0 0h30v6.7H0z"/><path fill="#171717" d="M0 13.3h30V20H0z"/><path fill="#ff0000" d="M0 0h7v20H0z"/>',
-    auto: '<g fill="none" stroke="currentColor" stroke-width="1.4"><circle cx="15" cy="10" r="8"/><ellipse cx="15" cy="10" rx="3.5" ry="8"/><path d="M7 10h16"/></g>'
-  };
-  const flag = code => `<svg class="language-flag" viewBox="0 0 30 20" aria-hidden="true">${flagArt[code]}</svg>`;
-
-  let languageSelect, languageMenu;
-  const languageOptions = new Map();
-
-  function updateSelector() {
-    if (!languageSelect) return;
-    const label = t('Idioma');
-    languageSelect.title = label;
-    languageSelect.setAttribute('aria-label', label + ' · ' + languages.get(activeLanguage));
-    languageSelect.querySelector('.language-flag').outerHTML = flag(activeLanguage);
-    languageMenu.setAttribute('aria-label', label);
-    languageOptions.get('auto').querySelector('span').textContent = t('Automático');
-    for (const [code, option] of languageOptions) {
-      option.setAttribute('aria-pressed', String(code === preference));
-    }
-  }
-
-  function setLanguage(value, persist = true) {
-    preference = preferenceFor(value);
-    activeLanguage = preference === 'auto' ? detectLanguage() : preference;
-    document.documentElement.lang = activeLanguage;
-    document.documentElement.dir = activeLanguage === 'ar' ? 'rtl' : 'ltr';
-    if (persist) {
-      try { localStorage.setItem(storageKey, preference); } catch {}
-    }
-    updateSelector();
+  function refreshLanguage() {
+    activeLanguage=detectLanguage();
+    document.documentElement.lang=activeLanguage;
+    document.documentElement.dir=activeLanguage==='ar'?'rtl':'ltr';
     apply();
-    document.dispatchEvent(new CustomEvent('puts-language-change', { detail: { language: activeLanguage, preference } }));
-    return activeLanguage;
+    document.dispatchEvent(new CustomEvent('puts-language-change', {detail:{language:activeLanguage}}));
   }
 
-  function mountLanguageSelect() {
-    const header = document.querySelector('.app-header');
-    if (languageSelect || !header) return languageSelect;
-    const languageControl = document.createElement('div');
-    languageControl.className = 'language-control';
-    languageControl.setAttribute('data-i18n-ignore', '');
-    languageSelect = document.createElement('button');
-    languageSelect.type = 'button';
-    languageSelect.id = 'language-select';
-    languageSelect.setAttribute('popovertarget', 'language-options');
-    languageSelect.innerHTML = flag('auto') + '<svg class="language-chevron" viewBox="0 0 12 12" aria-hidden="true"><path d="m3 4.5 3 3 3-3"/></svg>';
-
-    languageMenu = document.createElement('div');
-    languageMenu.id = 'language-options';
-    languageMenu.setAttribute('popover', 'auto');
-    languageMenu.setAttribute('role', 'group');
-    for (const [code, label] of [['auto', ''], ...languages]) {
-      const option = document.createElement('button');
-      option.type = 'button';
-      option.innerHTML = flag(code) + '<span></span>';
-      if (code !== 'auto') option.lang = code;
-      option.querySelector('span').textContent = label;
-      option.addEventListener('click', () => {
-        setLanguage(code);
-        languageMenu.hidePopover();
-        languageSelect.focus();
-      });
-      languageOptions.set(code, option);
-      languageMenu.append(option);
-    }
-    languageControl.append(languageSelect, languageMenu);
-    header.append(languageControl);
-    updateSelector();
-    return languageSelect;
-  }
-
-  window.PutsI18n = {
-    t,
-    apply,
-    setLanguage,
-    mountLanguageSelect,
-    get language() { return activeLanguage; },
-    get preference() { return preference; }
-  };
-
-  mountLanguageSelect();
-  setLanguage(preference, false);
+  window.PutsI18n={t,apply,get language(){return activeLanguage;}};
+  refreshLanguage();
   const observer = new MutationObserver(records => {
     const changedNodes = new Set();
     const changedAttributes = new Map();
@@ -826,10 +738,5 @@ O som não começou. Tente novamente ou pule a apresentação.|Sound did not sta
     attributes: true,
     attributeFilter: observedAttributes
   });
-  window.addEventListener('languagechange', () => {
-    if (preference === 'auto') setLanguage('auto', false);
-  });
-  window.addEventListener('storage', event => {
-    if (event.key === storageKey || event.key === null) setLanguage(event.newValue, false);
-  });
+  window.addEventListener('languagechange', refreshLanguage);
 })();

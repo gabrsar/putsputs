@@ -1,5 +1,6 @@
 // @putsputs-direct-webgl
 // @putsputs-blendable
+// @putsputs-native-host-v1
 // Prism corridor: immutable material/shape snapshots recede from the viewer.
 const SAMPLE=.25,COUNT=96;
 const WAVE_TRANSIT=1.2,WAVE_INTERVAL=.1,WAVE_ROWS=12,WAVE_POINTS=97;

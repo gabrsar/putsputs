@@ -1,5 +1,6 @@
 // @putsputs-direct-webgl
 // @putsputs-blendable
+// @putsputs-native-host-v1
 // Veja o som: fixed frequency positions, physical band magnitudes, no decorative clock.
 const fragment = `#version 300 es
 precision highp float;

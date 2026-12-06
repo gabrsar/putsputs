@@ -1,5 +1,6 @@
 // @putsputs-direct-webgl
 // @putsputs-blendable
+// @putsputs-native-host-v1
 // Original áudio-reativo inspirado em https://www.shadertoy.com/view/4sjSW1.
 const carCount=322, tileColumns=40, tileRows=16;
 const cameraGLSL = `

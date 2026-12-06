@@ -228,10 +228,41 @@ function disposeCurrentState(){
 
 const frameRenderSamples = [];
 let measuredState;
-function apply(){try{const code=codeEditor.getValue(),fn=new Function('p','a','s',code);const renderer=new URLSearchParams(location.search).get('renderer');
- const direct=renderer==='webgl'&&code.startsWith('// @putsputs-canvas-webgl')||renderer!=='canvas'&&code.startsWith('// @putsputs-direct-webgl');
- const shaderSource=/a\.shaderScale\b/.test(code);
- const blendable=!direct||/^\/\/ @putsputs-(?:direct|canvas)-webgl\r?\n\/\/ @putsputs-blendable/.test(code);
+let shaderHost,legacyHost,legacyLoading,p5Loading,applyRevision=0;
+function loadP5(){
+ if(typeof p5!=='undefined')return Promise.resolve(p5);
+ if(!p5Loading)p5Loading=new Promise((resolve,reject)=>{
+   const script=document.createElement('script');script.src='https://cdn.jsdelivr.net/npm/p5@1.11.11/lib/p5.min.js';
+   script.onerror=()=>{p5Loading=null;script.remove();reject(Error('Falha ao carregar p5.js. Tente novamente.'));};
+   script.onload=()=>resolve(p5);
+   document.head.append(script);
+ });
+ return p5Loading;
+}
+function loadLegacyHost(){
+ if(!legacyLoading)legacyLoading=loadP5().then(P5=>new Promise(resolve=>{
+   new P5(p=>{
+     configureHost(p);
+     const setup=p.setup;
+     p.setup=()=>{setup();p.noLoop();p.canvas.hidden=true;legacyHost=p;window.avsP5=p;resolve(p);};
+   },$('stage'));
+ })).catch(error=>{legacyLoading=null;throw error;});
+ return legacyLoading;
+}
+function apply(){const revision=++applyRevision;try{const code=codeEditor.getValue(),shader=ShaderStudio.isShader(code)?ShaderStudio.compile(code):null,fn=shader?.draw??new Function('p','a','s',code);const renderer=new URLSearchParams(location.search).get('renderer');
+ const nextHost=shader||code.includes('// @putsputs-native-host-v1')?shaderHost:legacyHost;
+ if(!nextHost){
+   loadLegacyHost().then(()=>{if(revision===applyRevision&&code===codeEditor.getValue())apply();}).catch(error=>{if(revision===applyRevision)$('error').textContent=error.message;});
+   return true;
+ }
+ if(sketch!==nextHost){
+   window.visualTransition?.cancel();disposeCurrentState();drawCode=null;
+   if(sketch){sketch.noLoop();sketch.canvas.hidden=true;}
+   sketch=nextHost;sketch.canvas.hidden=false;sketch.loop();
+ }
+ const direct=shader?renderer!=='canvas':renderer==='webgl'&&code.startsWith('// @putsputs-canvas-webgl')||renderer!=='canvas'&&code.startsWith('// @putsputs-direct-webgl');
+ const shaderSource=!!shader||/a\.shaderScale\b/.test(code);
+ const blendable=!!shader||!direct||/^\/\/ @putsputs-(?:direct|canvas)-webgl\r?\n\/\/ @putsputs-blendable/.test(code);
  if(blendable&&canBlend&&sketch?.canvas&&drawCode&&window.visualTransition){
   // During a transition, the compositor draws both presets into its 2D layers.
   if(directWebGL)$('stage').querySelector('.direct-webgl-stage')?.remove();
@@ -240,37 +271,58 @@ function apply(){try{const code=codeEditor.getValue(),fn=new Function('p','a','s
   window.visualTransition?.cancel();
   disposeCurrentState();
  }
- directWebGL=direct;nativeShader=shaderSource;canBlend=blendable;sharpCanvas=code.startsWith('// @putsputs-sharp-canvas');drawCode=fn;state={};frameRenderSamples.length=0;a.renderFrameMs=a.gpuFrameMs=undefined;resetAutoQuality();window.avsInputs?.reset(sketch?.canvas?sketch:null);if(sketch?.canvas){sketch.canvas.setAttribute('aria-label','Animação que reage ao áudio. Clique para usar mouse e teclado.');sketch.background(0);}$('error').textContent='';try{localStorage.setItem('avs-code',codeEditor.getValue())}catch{}return true}catch(e){$('error').textContent=e.message;return false}}
+ ShaderStudio.controls(shader);directWebGL=direct;nativeShader=shaderSource;canBlend=blendable;sharpCanvas=code.startsWith('// @putsputs-sharp-canvas');drawCode=fn;state=shader?{dispose:shader.dispose}:{};frameRenderSamples.length=0;a.renderFrameMs=a.gpuFrameMs=undefined;resetAutoQuality();window.avsInputs?.reset(sketch?.canvas?sketch:null);if(sketch?.canvas){sketch.canvas.setAttribute('aria-label','Animação que reage ao áudio. Clique para usar mouse e teclado.');sketch.background(0);}$('error').textContent='';try{localStorage.setItem('avs-code',codeEditor.getValue())}catch{}return true}catch(e){$('error').textContent=e.message;return false}}
 for(const name of Object.keys(presets))$('preset').add(new Option(name,name));
 $('preset').onchange=()=>{codeEditor.setValue(presets[$('preset').value]);apply()};
 try{codeEditor.setValue(localStorage.getItem('avs-code')||Object.values(presets)[0])}catch{codeEditor.setValue(Object.values(presets)[0])}
 $('run').onclick=apply;$('editor').onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();apply()}if(e.key==='Tab'){e.preventDefault();const t=e.target,start=t.selectionStart;t.setRangeText('  ',start,t.selectionEnd,'end')}};
-$('save').onclick=()=>{const u=URL.createObjectURL(new Blob([codeEditor.getValue()],{type:'text/javascript'}));const link=document.createElement('a');link.href=u;link.download=(($('local-preset-name')?.value||'visual').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9_-]+/g,'-').slice(0,64)||'visual')+'.js';link.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
+$('save').onclick=()=>{const u=URL.createObjectURL(new Blob([codeEditor.getValue()],{type:'text/javascript'}));const link=document.createElement('a');link.href=u;link.download=(($('local-preset-name')?.value||'visual').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9_-]+/g,'-').slice(0,64)||'visual')+(ShaderStudio.isShader(codeEditor.getValue())?'.frag':'.js');link.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
 $('import').onclick=()=>$('codefile').click();$('codefile').onchange=async e=>{if(e.target.files[0]){codeEditor.setValue(await e.target.files[0].text());apply()}e.target.value=''};
+function syncFullscreen(){
+  const active=Boolean(document.fullscreenElement)||$('visual-screen').classList.contains('immersive');
+  const audioControls=$('local-player');
+  const destination=$(active?'fullscreen-audio':'header-controls');
+  if(audioControls.parentElement!==destination)destination.append(audioControls);
+  const button=$('full');
+  button.setAttribute('aria-pressed',String(active));
+  button.setAttribute('aria-label',active?'Sair da tela cheia':'Tela cheia');
+  button.title=active?'Sair da tela cheia · Esc':'Tela cheia · F';
+  $('full-icon').setAttribute('href',active?'#i-full-exit':'#i-full');
+}
 async function enterFullscreen(target){
   try{
     if(document.fullscreenElement===target)return;
     if(document.fullscreenElement)await document.exitFullscreen();
     await target.requestFullscreen();
-  }catch(e){if(target===$('visual-screen')||target===document.documentElement){$('visual-screen').classList.add('immersive');$('full').setAttribute('aria-pressed','true');$('exit-full').hidden=false;window.dispatchEvent(new Event('resize'));}else message('Não foi possível abrir tela cheia: '+e.message)}
+  }catch(e){
+    if(target===$('visual-screen')||target===document.documentElement){
+      $('visual-screen').classList.add('immersive');
+      syncFullscreen();
+      window.dispatchEvent(new Event('resize'));
+    }else message('Não foi possível abrir tela cheia: '+e.message);
+  }
 }
-$('full').onclick=async()=>{if($('visual-screen').classList.contains('immersive')){$('visual-screen').classList.remove('immersive');$('full').setAttribute('aria-pressed','false');$('exit-full').hidden=true;window.dispatchEvent(new Event('resize'));return;}if(document.fullscreenElement)await document.exitFullscreen();else await enterFullscreen(document.documentElement);};
-$('full-lab').onclick=()=>enterFullscreen(document.documentElement);
-$('exit-full').onclick=async()=>{
-  try{if($('visual-screen').classList.contains('immersive'))$('full').click();else if(document.fullscreenElement)await document.exitFullscreen()}
-  catch(e){message(e.message)}
+$('full').onclick=async()=>{
+  const screen=$('visual-screen');
+  try{
+    if(screen.classList.contains('immersive')){
+      screen.classList.remove('immersive');
+      syncFullscreen();
+      window.dispatchEvent(new Event('resize'));
+    }else if(document.fullscreenElement)await document.exitFullscreen();
+    else await enterFullscreen(document.documentElement);
+  }catch(e){message(e.message);}
 };
-document.addEventListener('keydown',event=>{if(event.code==='Escape'&&$('visual-screen').classList.contains('immersive')&&!$('library-dialog').open)$('full').click();});
-document.addEventListener('fullscreenchange',()=>{
-  $('exit-full').hidden=!document.fullscreenElement;$('full').setAttribute('aria-pressed',String(!!document.fullscreenElement));
-});
+$('full-lab').onclick=()=>enterFullscreen(document.documentElement);
+document.addEventListener('keydown',event=>{if(event.code==='Escape'&&$('visual-screen').classList.contains('immersive')&&!$('library-dialog').open&&$('source-panel').hidden)$('full').click();});
+document.addEventListener('fullscreenchange',syncFullscreen);
 function audioAvailable(){
   if(!context || context.state!=='running')return false;
   if(stream){const track=stream.getAudioTracks()[0];return !!track && track.readyState==='live' && !track.muted;}
   return !!media && !media.paused && !media.ended;
 }
 let lastAnalysisTime,lastScopePaint=-Infinity,lastMeterLabel=-Infinity,visualTime=0;
-function update(p){a.time=p.millis()/1000;a.dt=Math.min(.1,p.deltaTime/1000);if(lastAnalysisTime!==undefined && a.time-lastAnalysisTime>.5)groupEngine.reset();lastAnalysisTime=a.time;const gain=+$('gain').value,live=mode==='live'&&audioAvailable(),remote=mode==='remote'?window.remoteAudio.read():null;let silent=false;
+function update(p){a.time=performance.now()/1000;a.dt=Math.min(.1,p.deltaTime/1000);if(lastAnalysisTime!==undefined && a.time-lastAnalysisTime>.5)groupEngine.reset();lastAnalysisTime=a.time;const gain=+$('gain').value,live=mode==='live'&&audioAvailable(),remote=mode==='remote'?window.remoteAudio.read():null;let silent=false;
 if(mode==='preview'){
  const packet=window.avsPlayer?.read();
  if(packet){
@@ -330,12 +382,10 @@ if(!w)return;
 if(c.width!==w||c.height!==h){c.width=w;c.height=h;}
 g.clearRect(0,0,w,h);g.fillStyle='#a9ff64';for(let i=0;i<100;i++){const hz=20*Math.pow(1000,i/99),v=a.spectrum[Math.min(raw.length-1,Math.floor(hz/a.binHz))];g.fillRect(i*w/100,h,Math.max(1,w/100-2),-v*h)}g.strokeStyle='#57baff';g.beginPath();for(let i=0;i<wave.length;i+=8){const x=i/wave.length*w,y=h/2+wave[i]*h*.4;if(!i)g.moveTo(x,y);else g.lineTo(x,y)}g.stroke();if(a.time-lastMeterLabel>=.2){lastMeterLabel=a.time;$('meters').textContent=`${mode.toUpperCase()} · GRAVE ${a.bass.toFixed(2)} · MÉDIO ${a.mid.toFixed(2)} · AGUDO ${a.treble.toFixed(2)} · RMS ${a.level.toFixed(2)} · ${Math.round(p.frameRate())} FPS`;}
 }
-apply();
-if(typeof p5==='undefined')message('Não foi possível carregar p5.js. Confira sua conexão e recarregue.');
-else new p5(p=>{
+function configureHost(p){
  const stage=$('stage'), trackPicker=$('track-picker'), preset=$('preset');
  let targetFps=1000,lastExternalSignal=-Infinity;
- sketch=p;window.avsP5=p;
+
  p.setup=()=>{
   p.frameRate(targetFps);p.pixelDensity(1);p.createCanvas(Math.max(1,stage.clientWidth),Math.max(1,stage.clientHeight));
   setRenderQuality(p);p.smooth();p.background(0);
@@ -351,6 +401,7 @@ else new p5(p=>{
   }).observe(stage);
  };
  p.draw=()=>{
+  if(sketch!==p)return;
   const desiredFps=libraryDialog?.open?24:1000;
   if(desiredFps!==targetFps){targetFps=desiredFps;p.frameRate(targetFps);slowFrameTime=0;}
   const player=window.avsPlayer, visualPaused=player?.visualPaused;
@@ -377,7 +428,10 @@ else new p5(p=>{
   measuredState=state;
   a.time=analysisTime;a.dt=analysisDt;
  };
-},$('stage'));
+}
+shaderHost=createShaderHost($('stage'));configureHost(shaderHost);shaderHost.setup();
+sketch=shaderHost;shaderHost.loop();
+// The library selects the initial preset after loading its saved selection.
 
 // Quality changes rebuild only the current visual, retaining the audio connection.
 $('render-quality')?.addEventListener('change',()=>apply());

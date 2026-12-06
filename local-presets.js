@@ -5,7 +5,8 @@
   function validate(record){
     if(!record||typeof record.name!=='string'||!record.name.trim()||typeof record.code!=='string')throw Error('Preset inválido: faltam nome ou código.');
     if(record.code.length>1000000)throw Error('Código muito grande (limite: 1 MB por preset).');
-    new Function('p','a','s',record.code);
+    if(ShaderStudio.isShader(record.code))ShaderStudio.parameters(record.code);
+    else new Function('p','a','s',record.code);
     return {name:record.name.trim().slice(0,100),code:record.code,seed:String(record.seed??'1337').slice(0,80)};
   }
   try{
@@ -33,6 +34,11 @@
   }
   window.presetLibrary.setLocals(records);
   $('local-save').onclick=()=>save(false);$('local-copy').onclick=()=>save(true);
+  $('new-shader').onclick=()=>{
+    pause();$('local-preset-name').value=unique('Meu shader');$('preset').value='';
+    codeEditor.setValue(ShaderStudio.template);apply();document.dispatchEvent(new Event('avs-preset-draft'));
+    status.textContent='Ajuste os controles e salve o shader na sua biblioteca.';
+  };
   $('local-new').onclick=()=>{
     pause();$('local-preset-name').value=unique('Meu preset');$('preset').value='';
     codeEditor.setValue(`// Novo preset: p = p5.js, a = áudio + interação, s = estado.

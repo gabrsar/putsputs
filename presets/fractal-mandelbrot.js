@@ -1,5 +1,6 @@
-// @putsputs-canvas-webgl
+// @putsputs-direct-webgl
 // @putsputs-blendable
+// @putsputs-native-host-v1
 // FRACTAL / Mandelbrot, deriva suave e paleta espectral.
 /* global p, a, s */
 const dt=Math.min(a.dt||1/60,.06),w=p.width,h=p.height;
@@ -11,16 +12,12 @@ for(let i=0;i<12;i++){
  const target=Math.max(0,Math.min(1,audio.spectrum[i]||0));
  s.fractalLife[i]+=(target-s.fractalLife[i])*(1-Math.exp(-dt/(target>s.fractalLife[i]?.62:1.35)));
 }
-p.blendMode(p.BLEND);p.colorMode(p.RGB,255);
 
-if(!s.g){
-  s.g=p.createGraphics(64,64,p.WEBGL);s.g.pixelDensity(1);s.g.setAttributes('antialias',true);s.dispose=()=>{s.g.canvas.remove();s.g.remove();};
-  s.shader=s.g.createShader(`
+
+if(!s.shader){
+  s.shader=ShaderStudio.compile(`#version 300 es
     precision highp float;
-    attribute vec3 aPosition;attribute vec2 aTexCoord;varying vec2 uv;
-    void main(){uv=aTexCoord;gl_Position=vec4(aPosition.xy*2.0-1.0,0.,1.);}
-  `,`
-    precision highp float;varying vec2 uv;
+    out vec4 fragColor;
     uniform float quality, pigment;
     uniform vec4 lifeDetail[3];
     uniform vec2 resolution,cameraCenter;
@@ -60,14 +57,16 @@ if(!s.g){
       return mix(color,ink,smoothstep(49.,87.,smoothN));
     }
     void main(){
+      vec2 uv=gl_FragCoord.xy/resolution;
       vec2 d=.44/resolution;
       vec3 color=sampleFractal(uv);
       if(quality>=3.)color=.25*(color+sampleFractal(uv+vec2(-d.x,-d.y))+sampleFractal(uv+vec2(d.x,-d.y))+sampleFractal(uv+vec2(0.,d.y)));
       else if(quality>=2.)color=.5*(sampleFractal(uv-d)+sampleFractal(uv+d));
       color*=vec3(1.+pigment,1.,1.-pigment);
-      gl_FragColor=vec4(1.-exp(-color*1.12),1.);
+      fragColor=vec4(1.-exp(-color*1.12),1.);
     }
   `);
+  s.dispose=s.shader.dispose;
 }
 // Passeio em coordenadas complexas: deslocamento e zoom têm limites de velocidade.
 if(!s.travel)s.travel={x:-.55,y:.02,logZoom:Math.log(1.05),clock:0,waypoint:0,next:18};
@@ -82,15 +81,11 @@ cam.logZoom+=Math.max(-dt*.045,Math.min(dt*.045,(desiredLog-cam.logZoom)*(1-Math
 const dx=target[0]-cam.x,dy=target[1]-cam.y,length=Math.hypot(dx,dy);
 const limit=dt*.035/zoom;
 if(length>1e-7){const move=Math.min(limit,length*(1-Math.exp(-dt/5)));cam.x+=dx/length*move;cam.y+=dy/length*move;}
-const g=s.g,rw=Math.max(1,Math.round(w*(a.shaderScale??1))),rh=Math.max(1,Math.round(h*(a.shaderScale??1)));
-if(g.width!==rw||g.height!==rh)g.resizeCanvas(rw,rh);
-g.clear();g.resetMatrix();g.shader(s.shader);g.noStroke();
-s.shader.setUniform('lifeDetail',Array.from(s.fractalLife));
-s.shader.setUniform('resolution',[g.width,g.height]);
+const rw=Math.max(1,Math.round(w*a.shaderScale)),rh=Math.max(1,Math.round(h*a.shaderScale));
+s.shader.setUniform('lifeDetail',s.fractalLife);
+s.shader.setUniform('resolution',[rw,rh]);
 s.shader.setUniform('cameraCenter',[cam.x,cam.y]);
 s.shader.setUniform('cameraZoom',Math.exp(cam.logZoom));
 s.shader.setUniform('quality',a.shaderTier??3);
 s.shader.setUniform('pigment',.055*Math.sin(cam.clock*.19)+.035*(audio.center-.5));
-g.rect(0,0,1,1);
-if(a.directWebGL&&a.presentWebGL)a.presentWebGL(g.canvas);
-else{p.background(2,3,10);p.imageMode(p.CORNER);p.image(g,0,0,w,h);}
+s.shader.draw(p,a);

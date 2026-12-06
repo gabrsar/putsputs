@@ -1,22 +1,65 @@
 'use strict';
 let channel;
 try{channel=new BroadcastChannel('avs-audio-v1');}catch{}
-let context,stream,source,fft,detail,wave,bins,details,request=0,stereo;
+let context,stream,source,fft,detail,wave,bins,details,request=0,stereo,sourceType;
 const stateLabel=document.getElementById('state');
+const errorLabel=document.getElementById('capture-error');
+const sourceLine=document.getElementById('capture-source');
+const sourceIcon=document.getElementById('capture-source-icon');
+const sourceMenu=document.getElementById('capture-source-menu');
+const sourceTrigger=sourceMenu.querySelector('summary');
+sourceMenu.addEventListener('pointerenter',event=>{if(event.pointerType==='mouse')sourceMenu.open=true;});
+sourceMenu.addEventListener('pointerleave',event=>{
+  if(event.pointerType==='mouse'&&!sourceMenu.contains(document.activeElement))sourceMenu.open=false;
+});
+sourceMenu.addEventListener('focusout',event=>{if(!sourceMenu.contains(event.relatedTarget)&&!sourceMenu.matches(':hover'))sourceMenu.open=false;});
+sourceMenu.addEventListener('keydown',event=>{
+  if(event.key==='Escape'){sourceTrigger.focus();sourceMenu.open=false;}
+});
+const route=document.querySelector('.capture-route');
+const sourceDetails={mic:['Microfone','mic'],browser:['Áudio da aba','tab'],window:['Áudio da janela','window'],monitor:['Áudio da tela','monitor'],shared:['Áudio compartilhado','audio']};
+const browserAgent=navigator.userAgent;
+const browserBrand=/Edg\//.test(browserAgent)?['Edge','edge']:/Chrome\//.test(browserAgent)?['Chrome','chrome']:null;
+if(browserBrand){
+  document.getElementById('capture-browser').textContent=browserBrand[0];
+  document.getElementById('capture-browser-icon').setAttribute('href','#capture-icon-'+browserBrand[1]);
+}
+const level=document.getElementById('capture-level');
+const resumeButton=document.getElementById('resume');
+const stopButton=document.getElementById('stop');
+function showError(message=''){
+  errorLabel.textContent=message;
+  errorLabel.hidden=!message;
+}
 function status(){
   const track=stream?.getAudioTracks()[0];
   const active=!!track && track.readyState==='live';
   return {type:'state',active,running:context?.state==='running',muted:!!track?.muted};
 }
-function announce(){const state=status();channel?.postMessage(state);stateLabel.textContent=state.active?'Captura conectada · motor '+context.state+(state.muted?' · fonte sem áudio':''):'Captura inativa';}
+function announce(){
+  const state=status();
+  channel?.postMessage(state);
+  const receiving=state.active&&state.running&&!state.muted;
+  stateLabel.dataset.live=String(receiving);
+  stateLabel.textContent=!state.active?'Nenhum áudio conectado':!state.running?'Captura pausada':state.muted?'Fonte sem áudio':'Captura ativa';
+  const [label,icon]=state.active?sourceDetails[sourceType]:['Fonte de áudio','audio'];
+  sourceLine.textContent=label;
+  sourceIcon.setAttribute('href','#capture-icon-'+icon);
+  route.dataset.live=String(receiving);
+  route.dataset.connected=String(state.active);
+  level.hidden=stopButton.hidden=!state.active;
+  resumeButton.hidden=!state.active||state.running;
+  if(!receiving){level.value=0;route.style.setProperty('--signal',0);}
+}
 function release(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;source?.disconnect();source=null;}
-function stop(){request++;release();announce();}
+function stop(){request++;release();showError();announce();}
 async function start(mic){
-  if(!window.isSecureContext){stateLabel.textContent='Abra o site por HTTPS para compartilhar áudio.';return;}
-  if(!channel){stateLabel.textContent='A conexão com a janela está indisponível. Compartilhe áudio na página principal.';return;}
+  showError();
+  if(!window.isSecureContext){showError('Abra o site por HTTPS para compartilhar áudio.');return;}
+  if(!channel){showError('Conexão indisponível. Compartilhe áudio na página principal.');return;}
   const devices=navigator.mediaDevices;
   if(!(mic?devices?.getUserMedia:devices?.getDisplayMedia)){
-    stateLabel.textContent=mic?'Este navegador não oferece acesso ao microfone.':'Use Chrome ou Edge no computador ou abra um arquivo de música.';
+    showError(mic?'Microfone indisponível neste navegador.':'Compartilhamento indisponível neste navegador.');
     return;
   }
   const id=++request;
@@ -38,12 +81,14 @@ async function start(mic){
     stereo ||= new StereoAnalysis(context);stereo.connect(nextSource);
     release();
     stream=captured;source=nextSource;
+    const surface=captured.getVideoTracks()[0]?.getSettings().displaySurface;
+    sourceType=mic?'mic':Object.hasOwn(sourceDetails,surface)?surface:'shared';
     const current=stream;
     for(const track of current.getTracks()){track.onended=()=>{if(stream===current)stop()};track.onmute=announce;track.onunmute=announce;}
     announce();
   }catch(error){
     if(id===request){
-      stateLabel.textContent=error.name==='NotAllowedError'?'Compartilhamento cancelado ou bloqueado. Abra o seletor para tentar novamente.':error.message;
+      showError(error.name==='NotAllowedError'?'Compartilhamento cancelado ou bloqueado.':error.message);
     }
   }finally{
     if(captured && stream!==captured){captured.getTracks().forEach(track=>track.stop());nextSource?.disconnect();}
@@ -66,9 +111,19 @@ if(channel)channel.onmessage=({data})=>{
   if(!state.running||state.muted){bins.fill(0);wave.fill(0);details.fill(0);}
   channel.postMessage({...state,type:'data',sampleRate:context.sampleRate,minDb:detail.minDecibels,maxDb:detail.maxDecibels,bins,wave,details,stereo:state.running&&!state.muted?stereo.read():{available:false}});
 };
-document.getElementById('share').onclick=()=>start(false);
-document.getElementById('mic').onclick=()=>start(true);
-document.getElementById('stop').onclick=stop;
-document.getElementById('resume').onclick=()=>context?.resume().catch(error=>{stateLabel.textContent=error.message});
+const monitorWave=new Float32Array(512);
+setInterval(()=>{
+  if(stateLabel.dataset.live!=='true')return;
+  fft.getFloatTimeDomainData(monitorWave);
+  let power=0;
+  for(const value of monitorWave)power+=value*value;
+  level.value=Math.min(1,Math.sqrt(power/monitorWave.length)*4);
+  route.style.setProperty('--signal',level.value);
+},50);
+function selectSource(mic){sourceMenu.open=false;sourceTrigger.focus();start(mic);}
+document.getElementById('share').onclick=()=>selectSource(false);
+document.getElementById('mic').onclick=()=>selectSource(true);
+stopButton.onclick=stop;
+resumeButton.onclick=()=>{showError();context?.resume().catch(error=>showError(error.message));};
 window.addEventListener('pagehide',stop);
 announce();

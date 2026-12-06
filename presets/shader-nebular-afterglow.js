@@ -1,5 +1,6 @@
 // @putsputs-direct-webgl
 // @putsputs-blendable
+// @putsputs-native-host-v1
 // Nebular Afterglow by Geckoo1337.
 // Original: https://www.shadertoy.com/view/fcBcR3
 // Original and adaptation: CC BY-NC-SA 4.0.

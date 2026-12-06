@@ -1,5 +1,6 @@
 // @putsputs-direct-webgl
 // @putsputs-blendable
+// @putsputs-native-host-v1
 // Volumetric combustion: broad coal bed, ten advected depth slices, smoke absorption.
 const fragment = `#version 300 es
 precision highp float;

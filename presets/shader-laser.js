@@ -1,5 +1,6 @@
 // @putsputs-direct-webgl
 // @putsputs-blendable
+// @putsputs-native-host-v1
 // Diffraction holograms: one lead rosette, quiet conjugate orders, slow symmetry mutation.
 const fragment = `#version 300 es
 precision highp float;

@@ -27,7 +27,7 @@
       if (!force && code === previous) return;
       previous = code;
       // Validate before replacing the editor or the running function.
-      new Function('p', 'a', 's', code);
+      if(!ShaderStudio.isShader(code))new Function('p', 'a', 's', code);
       codeEditor.setValue(code);
       if (apply()) {
         const preset=document.getElementById('preset');

@@ -27,7 +27,7 @@
     if (session.button) delete session.button.dataset.samplePlaying;
     clearTimeout(session.timer);
     session.gain.gain.setTargetAtTime(0,context.currentTime,.04);
-    setTimeout(()=>{session.audio.pause();session.audio.removeAttribute('src');session.audio.load();session.source.disconnect();session.gain.disconnect();},250);
+    setTimeout(()=>{session.audio.pause();session.audio.removeAttribute('src');session.audio.load();session.source.disconnect();session.analyser?.disconnect();session.gain.disconnect();},250);
     gain();
   }
   async function previewSample(key, button) {
@@ -37,6 +37,12 @@
     const node=context.createMediaElementSource(audio),level=context.createGain();
     level.gain.value=0;node.connect(level);level.connect(context.destination);
     const session=sampleSession={audio,source:node,gain:level,button};
+    if(button?.querySelector?.('.sample-spectrum')){
+      session.analyser=context.createAnalyser();
+      session.analyser.fftSize=4096;
+      session.bins=new Uint8Array(session.analyser.frequencyBinCount);
+      node.connect(session.analyser);
+    }
     audio.src=tracks[key].file||'./assets/audio/'+key+'.mp3';
     try {
       await audio.play();
@@ -124,9 +130,13 @@
     stageMute.hidden = !canUnmute;
     const sourceTitle = mode === 'remote' ? text('Áudio compartilhado')
       : stream ? (a.captureKind === 'system' ? text('Áudio do computador') : text('Microfone'))
-        : mode === 'demo' ? text('Sinal sintético') : text('Sem áudio');
+        : mode === 'demo' ? text('Sinal sintético') : text('Nenhum áudio conectado');
     $('track-title').toggleAttribute('data-i18n-ignore', Boolean(track || fileName));
-    setText('track-title', (track?.translate ? text(track.name) : track?.name) || fileName || sourceTitle);
+    const title = (track?.translate ? text(track.name) : track?.name) || fileName || sourceTitle;
+    setText('track-title', title);
+    setText('fullscreen-source-title', title);
+    setText('fullscreen-source-kind', sample ? text('♫ Música de exemplo')
+      : kind === 'file' ? text('♫ Seu arquivo') : text('Fonte de áudio'));
     setText('track-credit', track ? `${track.author} · ${text(track.license)}`
       : external ? text('O som continua na fonte original')
         : kind === 'file' ? text('Arquivo do seu computador') : '');
@@ -144,7 +154,7 @@
       : isPaused ? text('Pausado')
         : external ? text('Ao vivo')
           : isMuted() && hasLocalMusic() ? text('Sem som')
-            : hasLocalMusic() ? text('Tocando') : text('Sem áudio'));
+            : hasLocalMusic() ? text('Tocando') : text('Nenhum áudio conectado'));
   }
 
   function formatTime(seconds) {
@@ -363,6 +373,19 @@
     onDisconnect, toggle, unmute, startPreview, previewSample, stopSample,
     selectExample: liveExample,
     get currentTrack() { return tracks[trackKey]; },
+    sampleEnergy(key, lo, hi) {
+      const session=sampleSession;
+      if(session?.button?.dataset.samplePlaying && session.button.dataset.sampleKey===key && session.analyser){
+        const hz=context.sampleRate/session.analyser.fftSize;
+        let peak=0;
+        for(let i=Math.max(1,Math.floor(lo/hz));i<Math.min(session.bins.length,Math.ceil(hi/hz));i++)peak=Math.max(peak,session.bins[i]);
+        return peak/255;
+      }
+      return !session&&key===trackKey&&!pausedNow()?a.energy(lo,hi):0;
+    },
+    refreshSampleSpectrum() {
+      sampleSession?.analyser?.getByteFrequencyData(sampleSession.bins);
+    },
     get playbackTime() { return time(); },
     get isPlaying() { return hasLocalMusic() && !pausedNow() && !isMuted() && context?.state === 'running' && mode === 'live'; },
     get visualPaused() { return visualPaused; },
@@ -373,8 +396,6 @@
       nextFile.disabled = index >= count - 1;
       previousFile.onclick = () => playLocalFile(index - 1);
       nextFile.onclick = () => playLocalFile(index + 1);
-      setText('local-now-playing', name);
-      $('local-now-playing').title = name;
       kind = 'file';
       fileName = name;
       muted = false;

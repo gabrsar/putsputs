@@ -1,5 +1,6 @@
 // @putsputs-direct-webgl
 // @putsputs-blendable
+// @putsputs-native-host-v1
 // Original cosmic landscape: emission gas, occulting dust, layered stars and spectral ionization.
 function voyageAt(time) {
   const depth=time*.049;

@@ -1,5 +1,6 @@
 // @putsputs-direct-webgl
 // @putsputs-blendable
+// @putsputs-native-host-v1
 // Sofá: original seventies weave, shaded as matte directional velvet. Click / C: palette.
 const fragment=`#version 300 es
 precision highp float;

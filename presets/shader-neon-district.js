@@ -1,5 +1,6 @@
 // @putsputs-direct-webgl
 // @putsputs-blendable
+// @putsputs-native-host-v1
 // Variante independente de Ruínas em trânsito, com neon e asfalto molhado.
 const carCount=322, tileColumns=40, tileRows=16;
 const cameraGLSL = `

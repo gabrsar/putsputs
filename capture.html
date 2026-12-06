@@ -1,1 +1,61 @@
-<!doctype html><html lang="pt-BR"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>putsputs · conexão de áudio</title><link rel="stylesheet" href="studio.css?v=38ea845e7591"></head><body class="capture-body"><main class="capture-card"><span class="eyebrow">putsputs / CONEXÃO DE ÁUDIO</span><h1>Uma janela.<br>Uma conexão contínua.</h1><p>Compartilhe o áudio de uma aba ou tela. Depois, deixe esta janela aberta enquanto explora o laboratório.</p><div class="capture-actions"><button id="share" class="primary">Compartilhar áudio</button><button id="mic">Microfone</button><button id="resume">Retomar</button><button id="stop" class="quiet">Parar</button></div><p id="state" role="status">Aguardando compartilhamento.</p><p class="hint">No seletor do Chrome, confira se “Compartilhar áudio” está marcado antes de confirmar. Sem essa opção, o visual fica sem som. Recarregar a aba da animação preserva esta conexão; recarregar ou fechar esta janela encerra a captura.</p><p class="hint">O áudio é analisado neste navegador. Não é gravado nem enviado para servidores.</p></main><script src="stereo-analysis.js?v=210ff26d600b"></script><script src="capture-host.js?v=045ba4a2751b"></script></body></html>
+<!doctype html>
+<html lang="pt-BR">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width,initial-scale=1">
+  <title>putsputs · conexão de áudio</title>
+  <link rel="stylesheet" href="studio.css?v=33c03d2b1233">
+</head>
+<body class="capture-body">
+  <main class="capture-card">
+    <h1>Conexão de áudio</h1>
+    <section class="capture-monitor" aria-label="Estado da captura">
+      <p id="state" role="status">Nenhum áudio conectado</p>
+      <div class="capture-route">
+        <div class="capture-node">
+          <span class="capture-node-icon capture-brand" aria-hidden="true">p<span class="capture-brand-meter"><i></i><i></i><i></i></span></span>
+          <span>PutsPuts</span>
+        </div>
+        <span class="capture-link capture-app-link" aria-hidden="true"><i></i><i></i><i></i></span>
+        <div class="capture-node">
+          <span class="capture-node-icon" aria-hidden="true">
+            <svg class="icon" viewBox="0 0 24 24"><use id="capture-browser-icon" href="#capture-icon-tab"/></svg>
+          </span>
+          <span id="capture-browser">Navegador</span>
+        </div>
+        <span class="capture-link capture-source-link" aria-hidden="true">
+          <i></i><i></i><i></i>
+          <svg class="icon capture-unplugged" viewBox="0 0 32 24"><path d="M2 12h5m0-4h6v8H7zm6 4h5m-2 0v-2m6-2v8m0-4h8"/></svg>
+        </span>
+        <details id="capture-source-menu">
+          <summary class="capture-node">
+            <span class="capture-node-icon" aria-hidden="true"><svg class="icon" viewBox="0 0 24 24"><use id="capture-source-icon" href="#capture-icon-audio"/></svg></span>
+            <span id="capture-source">Fonte de áudio</span>
+          </summary>
+          <div class="capture-source-options">
+            <button id="share" class="primary">Compartilhar áudio</button>
+            <button id="mic">Microfone</button>
+          </div>
+        </details>
+      </div>
+      <meter class="sr-only" id="capture-level" aria-label="Nível de áudio" min="0" max="1" value="0" hidden></meter>
+    </section>
+    <div class="capture-actions">
+      <button id="resume" hidden>Retomar</button>
+      <button id="stop" hidden>Parar</button>
+    </div>
+    <p id="capture-error" role="alert" hidden></p>
+  </main>
+  <svg class="sprite" aria-hidden="true"><defs>
+    <symbol id="capture-icon-tab" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18M7 6.5h.01m3 0h.01"/></symbol>
+    <symbol id="capture-icon-window" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M3 9h18m-6-3h3"/></symbol>
+    <symbol id="capture-icon-monitor" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v4m-4 0h8"/></symbol>
+    <symbol id="capture-icon-mic" viewBox="0 0 24 24"><rect x="9" y="3" width="6" height="12" rx="3"/><path d="M5 11a7 7 0 0 0 14 0m-7 7v3m-3 0h6"/></symbol>
+    <symbol id="capture-icon-audio" viewBox="0 0 24 24"><path d="M3 12h3l2-5 4 10 3-12 3 7h3"/></symbol>
+    <symbol id="capture-icon-chrome" viewBox="0 0 24 24"><g stroke="none"><circle cx="12" cy="12" r="10" fill="#e8b743"/><path fill="#e15c51" d="M3.4 6.9a10 10 0 0 1 17.3.2H12a5 5 0 0 0-4.4 7.4z"/><path fill="#50a86d" d="M3.4 6.9l4.2 7.6a5 5 0 0 0 8.8 0L12 22A10 10 0 0 1 3.4 6.9z"/><circle cx="12" cy="12" r="4.4" fill="#478bdf" stroke="#eaf4ff" stroke-width="1"/></g></symbol>
+    <symbol id="capture-icon-edge" viewBox="0 0 24 24"><path stroke="none" fill="#2684db" d="M22 14c-2 5-6 8-11 8a9 9 0 0 1-9-9c0-5 4-10 10-10 5 0 9 3 10 8-3-2-7-2-10 0-2 1-2 4 0 5 3 2 7 1 10-2z"/><path stroke="none" fill="#41c69a" d="M2 14C1 8 6 2 12 2c6 0 10 4 10 9-3-2-7-3-11-2-4 0-7 2-9 5z"/></symbol>
+  </defs></svg>
+  <script src="stereo-analysis.js?v=210ff26d600b"></script>
+  <script src="capture-host.js?v=57bb7b686297"></script>
+</body>
+</html>

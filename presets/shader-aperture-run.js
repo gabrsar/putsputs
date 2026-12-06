@@ -1,5 +1,6 @@
 // @putsputs-direct-webgl
 // @putsputs-blendable
+// @putsputs-native-host-v1
 // WebGL geometry pass for the tunnel and first-person flight instruments.
 if(!s.iris){
   const canvas=document.createElement('canvas');

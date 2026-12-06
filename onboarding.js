@@ -38,7 +38,7 @@ for(const id of ['system','mic','file','folder']){
 document.addEventListener('puts-audio-selected',()=>{if(!api.active)return;if(stage===2)scheduleVisuals();else if(stage===6)invite($('track-picker'));});
 const panel=document.createElement('section');panel.id='intro-panel';panel.innerHTML='<button id="intro-start"><strong>Como isso soa?</strong><small>Toque para ouvir</small></button>';
 const skip=document.createElement('button');skip.id='intro-skip';skip.textContent='Pular apresentação';
-const replay=document.createElement('button');replay.id='intro-replay';replay.className='icon-button';replay.innerHTML='<svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M20 10a8 8 0 1 0 .1 4M20 4v6h-6" fill="none" stroke="currentColor" stroke-width="1.7"/></svg>';replay.title='Rever apresentação';replay.setAttribute('aria-label','Rever apresentação');document.querySelector('.header-about').prepend(replay);
+const replay=document.getElementById('intro-replay');
 replay.onclick=()=>{const u=new URL(location.href);u.searchParams.set('intro','1');u.searchParams.set('preset','see-sound');history.replaceState(null,'',u);location.reload();};
 document.body.append(panel,skip);
 const hidden=new Set();
@@ -72,7 +72,7 @@ $('library-dialog').addEventListener('close',()=>{
  if(api.active&&stage===5){invite(null);revealAfter(6,3000);}
 });
 $('library-toggle').addEventListener('click',()=>{if(api.active&&stage===5){clearTimeout(revealTimer);invite(null);}});
-if(api.active){presetLibrary.hold();document.querySelector('[data-mode-switch="discover"]').click();render();setTimeout(()=>panel.classList.add('intro-invited'),1500);}else panel.hidden=skip.hidden=true;
+if(api.active){presetLibrary.hold();document.querySelector('#settings-toggle[aria-expanded="true"]')?.click();render();setTimeout(()=>panel.classList.add('intro-invited'),1500);}else panel.hidden=skip.hidden=true;
 PutsI18n.apply(panel);PutsI18n.apply(skip);PutsI18n.apply(replay);
 });
 })();

@@ -1,5 +1,6 @@
 // @putsputs-direct-webgl
 // @putsputs-blendable
+// @putsputs-native-host-v1
 // Original áudio-reativo inspirado em https://www.shadertoy.com/view/tlVGDt.
 const fragment = `#version 300 es
 precision highp float;

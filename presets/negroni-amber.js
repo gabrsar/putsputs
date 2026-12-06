@@ -1,5 +1,6 @@
 // @putsputs-direct-webgl
 // @putsputs-blendable
+// @putsputs-native-host-v1
 // Negroni: original amber rectangles, now layered refractive glass and copper.
 const fragment = `#version 300 es
 precision highp float;

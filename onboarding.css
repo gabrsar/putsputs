@@ -80,11 +80,9 @@ html[data-intro=music] #track-picker.intro-highlight,
 @keyframes cta-beacon{0%,100%{filter:brightness(1) drop-shadow(0 0 3px #8ecfff30)}50%{filter:brightness(1.45) drop-shadow(0 0 12px #8ecfffaa)}}
 @media(prefers-reduced-motion:reduce){html[data-intro] .intro-highlight,html[data-intro=music] #track-picker.intro-highlight,.intro-invited #intro-start,.app-header .music-player #source-toggle.discovery-glow,.preset-deck #full.discovery-glow{animation:none;filter:brightness(1.15)}}
 
-.app-header .header-about{gap:6px;flex-wrap:nowrap}
 .app-header #intro-replay{display:inline-flex;flex:0 0 38px;width:38px;height:38px;min-width:38px;padding:8px;margin:0}
-@media(max-width:700px){.app-header .header-about{gap:4px}}
 
-.app-header,.preset-deck{background:color-mix(in srgb,var(--panel) 22.5%,transparent)!important;backdrop-filter:blur(14px)}
+.preset-deck{background:color-mix(in srgb,var(--panel) 22.5%,transparent)!important;backdrop-filter:blur(14px)}
 #desktop-keys{display:flex;align-items:center;gap:26px;flex-wrap:wrap;justify-content:center}
 #desktop-keys span{display:inline-flex;gap:8px;align-items:center;white-space:nowrap}
 #desktop-keys kbd{font-size:12px;opacity:1;color:#fff}
@@ -152,21 +150,14 @@ html:not([data-intro]) .preset-deck .visual-controls{min-width:0}
 html:not([data-intro]) .preset-deck .visual-tools{flex-shrink:0}
 html:not([data-intro]) .preset-deck #shuffle-interval{flex:none;min-width:112px;width:112px}
 @media(max-width:1100px){
- html:not([data-intro]) .preset-deck{display:grid;grid-template-columns:40px 40px minmax(0,1fr) 40px 112px;gap:10px;padding:12px}
- html:not([data-intro]) .preset-deck .visual-controls{display:contents}
- html:not([data-intro]) .preset-deck .visual-tools{grid-column:1/-1;width:auto;justify-content:flex-end;flex-wrap:wrap;gap:10px}
- html:not([data-intro]) .preset-deck .icon-button{width:40px;height:40px;min-width:40px}
+ html:not([data-intro]) .preset-deck{display:flex;flex-wrap:wrap;gap:6px;padding:8px}
+ html:not([data-intro]) .preset-deck .visual-controls,
+ html:not([data-intro]) .preset-deck .visual-tools{gap:5px}
+ html:not([data-intro]) .preset-deck .icon-button{width:34px;height:36px;min-width:34px}
 }
 @media(max-width:620px){
- html:not([data-intro]) .preset-deck{grid-template-columns:40px 40px minmax(0,1fr) 40px 112px;gap:8px;padding:10px}
- html:not([data-intro]) .preset-deck #library-toggle{max-width:none;min-width:0;padding-inline:6px}
- html:not([data-intro]) .preset-deck .visual-tools{justify-content:space-between;gap:8px}
+ html:not([data-intro]) .preset-deck #shuffle-interval{width:80px;min-width:80px;padding-inline:4px}
  #desktop-keys{left:16px;transform:none}
-}
-@media(max-width:370px){
- html:not([data-intro]) .preset-deck{grid-template-columns:36px 36px minmax(0,1fr) 36px 92px;gap:6px;padding:8px}
- html:not([data-intro]) .preset-deck .icon-button{width:36px;min-width:36px;height:40px}
- html:not([data-intro]) .preset-deck #shuffle-interval{width:92px;min-width:92px;padding-inline:4px}
 }
 
 @property --cursor-x {syntax:"<percentage>";inherits:true;initial-value:50%}
@@ -250,15 +241,15 @@ html[data-intro] .intro-invited #intro-start::after{animation-delay:650ms}
 }
 .app-header #track-picker .track-info{flex:0 1 auto;width:auto;min-width:0;max-width:100%}
 .app-header #track-picker::after{flex:none;margin-inline-start:0}
-.app-header :is(.mode-switch button,#intro-replay,#about-toggle,#language-select,#music-mute),
+.app-header :is(.mode-switch button,#intro-replay,#language-select,#music-mute),
 .app-header .music-player #track-picker:not([data-sample-playing]){
  border-color:color-mix(in srgb,var(--ink) 18%,transparent);
 }
-.app-header :is(#intro-replay,#about-toggle,#language-select,#music-mute){
+.app-header :is(#intro-replay,#language-select,#music-mute){
  background-color:color-mix(in srgb,var(--surface) 65%,transparent);
 }
 @media(max-width:360px){
  .app-header .brand{font-size:18px}
  .app-header .mode-switch button{width:30px}
- .app-header :is(#intro-replay,#about-toggle){width:32px;min-width:32px;height:34px;min-height:34px;flex-basis:32px;padding:5px}
+ .app-header #intro-replay{width:32px;min-width:32px;height:34px;min-height:34px;flex-basis:32px;padding:5px}
 }

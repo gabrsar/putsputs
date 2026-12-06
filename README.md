@@ -34,7 +34,7 @@ files under the ignored `.dev/` directory.
 
 The **FFT Playground** reference script (`presets/fft-playground.js`) provides a minimal white FFT line on black with time, resolution and audio uniforms; no decorative animation or finishing pass.
 
-p5.js and Ace load from their CDNs. DM Sans and Space Grotesk are self-hosted
+Ace loads from its CDN. Legacy sketches load p5.js on demand. DM Sans and Space Grotesk are self-hosted
 under their SIL Open Font Licenses in assets/fonts/.
 
 ## Three ways to explore
@@ -78,7 +78,7 @@ preserves existing saved presets. Starting to edit pauses shuffle and file watch
 
 Each `.js` in `presets/` is the body of `draw(p,a,s)`:
 
-- `p`: p5 instance, `s`: state until the next apply.
+- In legacy sketches, `p` is the p5 instance. `s`: state until the next apply.
 - `a.time`, `a.elapsed`, `a.dt`, `a.frame`, `a.fps`.
 - `a.seed`, `a.rand(min,max)`; seed also resets p5 random/noise generators.
 - `a.mouse`: position, normalized position, velocity, acceleration, click/press/release.
@@ -202,3 +202,32 @@ shared live renderer on hover.
 
 The existing `deploy.sh` and `deploy.ps1` launchers still support the
 combined workflow of building, committing, testing, and pushing.
+
+### Shaders GLSL editáveis
+
+Em **Criar → Novo shader**, o editor abre um fragment shader GLSL ES 3.00.
+O host WebGL 2 fornece `iTime` (segundos do relógio visual), `iResolution`
+(largura, altura e escala do framebuffer) e `iAudio` (textura de uma linha com
+os bins do FFT normalizados). O preset pode declarar apenas os uniforms que usar.
+
+Um comentário depois de um `uniform float` cria um controle deslizante.
+Os quatro números são mínimo, máximo, passo e valor inicial:
+
+```glsl
+uniform float brilho; // @slider 0.1 2 0.05 1
+```
+
+Aplicar compila o programa. Mover o controle atualiza o uniform e o valor no
+código. Salvar cria uma entrada na biblioteca deste navegador e Exportar código
+gera um arquivo `.frag`. O JSON da biblioteca também preserva os ajustes.
+
+O loop nativo executa GLSL e presets JS que declaram
+`// @putsputs-native-host-v1`. Para esses scripts, `p` fornece as dimensões e
+o contexto 2D do palco, e `a` e `s` seguem o contrato de áudio e estado.
+Scripts p5 usam o runtime legado carregado sob demanda. Recursos criados pelo
+preset devem ser liberados em `s.dispose`.
+
+O Braseiro experimental permite comparar a mesma simulação inteira de calor
+(240 × 144, 30 passos por segundo visual) em WebGL 2 e WebGPU. Abra
+`/?preset=fire-pilot` ou `/?preset=fire-pilot&fire=gpu`. O segundo caminho
+usa WebGL 2 enquanto inicializa o dispositivo ou se WebGPU estiver indisponível.
