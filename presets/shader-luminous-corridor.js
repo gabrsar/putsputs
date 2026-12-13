@@ -26,7 +26,6 @@ vec2 path(float z){
  float bend=.19+.30*iResponse.x+.73*iResponse.y;
  return -vec2(sin(z*.052)*2.8,cos(z*.043)*2.2)*bend;
 }
-float boxSDF(vec3 p,vec3 b){vec3 q=abs(p)-b;return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.);}
 // Adapted from the supplied Jan Mróz repeated-box corridor. Column-stable
 // lengths let the axial repetition be evaluated analytically: nine neighbors
 // instead of twenty-seven SDF calls per march step.
@@ -37,27 +36,31 @@ vec4 objectSDF(vec3 world,float wakeFraction){
  if(wall>.42)return vec4(0.,0.,0.,wall);
  vec2 cell=floor(p.xy/spacing);
  ivec3 closestBeam=ivec3(0);
- float closest=1e4,columnSeed=0.,wakeFade=1.;
+ float closest=1e4,columnSeed=0.,closestWake=0.,closestBehind=0.;
  vec2 nearestSide=sign(fract(p.xy/spacing)-.5);
  for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++){
   if(iQuality<=1&&(float(x)*nearestSide.x<0.||float(y)*nearestSide.y<0.))continue;
   vec2 id=cell+vec2(float(x),float(y));
   float h=hash(id),h2=hash(id+57.7);
   vec2 center=(id+.5+(vec2(h,h2)-.5)*.65)*spacing;
+  vec2 lateral=abs(p.xy-center)-(.027+h*.026);
+  float lateralBound=max(lateral.x,lateral.y);
+  // The signed distance to the box cannot be smaller than its distance in XY.
+  if(lateralBound>=closest)continue;
   float lengthZ=4.+h2*5.;
   float halfBar=lengthZ*(.31+.16*h);
   float wake=(lengthZ-2.*halfBar)*wakeFraction;
   // Shift the repeat center so the bars extend only away from the camera.
   float repeat=(p.z+h*lengthZ+wake*.5)/lengthZ+.5;
   float qz=(fract(repeat)-.5)*lengthZ;
-  vec3 q=vec3(p.xy-center,qz);
-  float d=boxSDF(q,vec3(.027+h*.026,.027+h*.026,halfBar+wake*.5));
+  vec3 delta=vec3(lateral,abs(qz)-halfBar-wake*.5);
+  float d=length(max(delta,0.))+min(max(lateralBound,delta.z),0.);
   if(d<closest){
    closest=d;
    closestBeam=ivec3(ivec2(id),int(floor(repeat)));
    columnSeed=h;
-   float behindBar=max(0.,-qz-halfBar+wake*.5);
-   wakeFade=1.-smoothstep(0.,max(.001,wake),behindBar);
+   closestBehind=max(0.,-qz-halfBar+wake*.5);
+   closestWake=wake;
   }
  }
  float distanceField=max(closest,wall);
@@ -73,6 +76,7 @@ vec4 objectSDF(vec3 world,float wakeFraction){
  vec3 tint=mix(.52+.48*cos(channels+offset+beamTone),.52+.48*cos(channels+next+beamTone),blend);
  float presence=smoothstep(.04,.78,iResponse.x);
  tint*=.0018+presence*(.012+pow(note,.85)*.70);
+ float wakeFade=1.-smoothstep(0.,max(.001,closestWake),closestBehind);
  return vec4(tint*wakeFade,distanceField);
 }
 
@@ -91,9 +95,11 @@ void mainImage(out vec4 color,in vec2 pixel){
   vec4 sampleField=objectSDF(world,wakeFraction);
   float d=abs(sampleField.a),stepSize=clamp(d*(iQuality==0?.92:.68),iQuality==0?.075:.035,1.5);
   float density=exp(-d*17.);
-  float core=exp(-d*82.);
-  float fog=exp(-distance*.027);
-  light+=transmission*sampleField.rgb*(density*(.055+.07*iResponse.y)+core*.16)*fog*(iQuality==0?1.28:1.);
+  if(sampleField.a<=.42){
+   float core=exp(-d*82.);
+   float fog=exp(-distance*.027);
+   light+=transmission*sampleField.rgb*(density*(.055+.07*iResponse.y)+core*.16)*fog*(iQuality==0?1.28:1.);
+  }
   transmission*=1.-density*.038;
   distance+=stepSize;
   if(distance>86.||transmission<.08)break;
