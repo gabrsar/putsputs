@@ -18,7 +18,7 @@
    return (bits>>>0)/4294967296;
   };
   const cornerX=rw*(rand()<.5?.18:.82),cornerY=rh*(rand()<.5?.24:.77);
-  const axis=(rand()-.5)*1.57,reach=size*(.009+rand()*.008)*scale;
+  const axis=(rand()-.5)*1.57,reach=size*(.011+rand()*.008)*scale;
   const tight=Math.max(.35,size*.0038*scale),wide=Math.max(.85,size*.0105*scale);
   const tint=warm?'224,185,142':'146,201,222';
   const event=(seconds,kind)=>{
@@ -68,7 +68,7 @@
     drawBlur(blur,ink,tight);
     const smear=directional.ctx;
     smear.clearRect(0,0,rw,rh);
-    const span=reach*(.55+astigmatism.amount*.87);
+    const span=reach*(.62+astigmatism.amount*.92);
     const angle=axis+(astigmatism.angle-axis)*astigmatism.amount;
     const dx=Math.cos(angle)*span,dy=Math.sin(angle)*span;
     // Overlapping samples of already blurred light make a continuous streak.
@@ -81,7 +81,7 @@
     detail.ctx.globalCompositeOperation='source-over';
     ctx.save();ctx.globalCompositeOperation='screen';
     ctx.globalAlpha=.57;ctx.drawImage(blur.canvas,0,0,w,h);
-    ctx.globalAlpha=.067+astigmatism.amount*.135;ctx.drawImage(directional.canvas,0,0,w,h);
+    ctx.globalAlpha=.085+astigmatism.amount*.158;ctx.drawImage(directional.canvas,0,0,w,h);
     ctx.globalAlpha=.20+cloud.amount*.18;ctx.drawImage(detail.canvas,0,0,w,h);
     if(fringe.amount>.002){
      const displacement=(.7+size*.0028)*fringe.amount;

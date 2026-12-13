@@ -22,6 +22,7 @@
   let paused = false, muted = true, visualPaused = false, starting = false;
   let volume = .4, lastVolume = volume, kind = 'none', trackKey, fileName = '';
   let station, displayedStation = null, radioUnavailable = false;
+  let radioRequest, radioNotice = '';
   const localPlayer = $('local-player');
   const localPlay = $('local-play');
   const localProgress = $('local-progress');
@@ -36,9 +37,18 @@
     setTimeout(()=>{session.audio.pause();session.audio.removeAttribute('src');session.audio.load();session.source.disconnect();session.analyser?.disconnect();session.gain.disconnect();},250);
     gain();
   }
-  async function previewSample(key, button) {
+  function previewSample(key, button) {
+    const track = tracks[key];
+    if (!track || key === trackKey) return stopSample();
+    return previewAudio(track.file || './assets/audio/' + key + '.mp3', button);
+  }
+  function previewRadio(selected, button) {
+    if (selected === station || radioRequest) return stopSample();
+    return previewAudio(selected.url, button);
+  }
+  async function previewAudio(url, button) {
     stopSample();
-    if(!tracks[key]||key===trackKey||!context||context.state!=='running'||isMuted()||stream||mode==='remote')return;
+    if(!context||context.state!=='running'||isMuted()||stream||mode==='remote')return;
     const audio=new Audio();audio.crossOrigin='anonymous';audio.preload='auto';
     const node=context.createMediaElementSource(audio),level=context.createGain();
     level.gain.value=0;node.connect(level);level.connect(context.destination);
@@ -49,10 +59,13 @@
       session.bins=new Uint8Array(session.analyser.frequencyBinCount);
       node.connect(session.analyser);
     }
-    audio.src=tracks[key].file||'./assets/audio/'+key+'.mp3';
+    audio.src=url;
+    session.timer=setTimeout(stopSample,6000);
     try {
       await audio.play();
       if(sampleSession!==session)return;
+      clearTimeout(session.timer);
+      session.playing = true;
       gain();level.gain.setTargetAtTime(volume,context.currentTime,.08);
       trackPicker.dataset.samplePlaying = 'true';
       if (button) button.dataset.samplePlaying = 'true';
@@ -104,7 +117,7 @@
 
   function gain(immediate = false) {
     if (!outputGain) return;
-    const target = isMuted() || sampleSession ? 0 : volume;
+    const target = isMuted() || sampleSession?.playing ? 0 : volume;
     const now = context.currentTime;
     outputGain.gain.cancelScheduledValues(now);
     if (immediate) outputGain.gain.setValueAtTime(target, now);
@@ -191,8 +204,7 @@
           : externalSource || station ? text('Ao vivo')
             : hasPlayerAudio() ? text('Tocando')
               : radioUnavailable ? text('Rádio indisponível') : text('Nenhum áudio conectado'));
-    setText('radio-status', station && starting ? text('Sintonizando…')
-      : radioUnavailable ? text('Esta rádio está indisponível. Tente outra estação.') : '');
+    setText('radio-status', text(radioNotice));
     const liveStation = mode === 'live' && station ? station : null;
     if (displayedStation !== liveStation) {
       displayedStation = liveStation;
@@ -208,6 +220,9 @@
   function onDisconnect() {
     localPlayer.hidden = true;
     stopSample();
+    radioRequest?.abort();
+    radioRequest = null;
+    radioNotice = '';
     previewLoad?.abort();
     previewLoad = null;
     kind = 'none';
@@ -232,46 +247,93 @@
     gain(true);
   }
 
-  async function liveRadio(selectedStation) {
-    disconnect();
-    const ticket = generation;
-    station = selectedStation;
-    kind = 'radio';
-    muted = false;
-    starting = true;
+  async function prepareRadio(candidate, signal, wait) {
+    if (signal.aborted) return null;
+    const element = new Audio();
+    element.crossOrigin = 'anonymous';
+    element.muted = true;
+    element.src = candidate.url;
+    let timer, cancel;
+    const interrupted = new Promise((_, reject) => {
+      cancel = () => reject(Error('Radio connection interrupted'));
+      signal.addEventListener('abort', cancel, {once:true});
+      timer = setTimeout(cancel, wait);
+    });
+    try {
+      await Promise.race([element.play(), interrupted]);
+      return element;
+    } catch {
+      element.pause();
+      element.removeAttribute('src');
+      element.load();
+      return null;
+    } finally {
+      clearTimeout(timer);
+      signal.removeEventListener('abort', cancel);
+    }
+  }
+
+  async function liveRadio(selection) {
+    radioRequest?.abort();
+    stopSample();
+    const request = radioRequest = new AbortController();
+    const discovering = typeof selection === 'function';
+    radioNotice = discovering ? '' : 'Sintonizando…';
     updateUI();
 
+    let selected, element;
+    try {
+      const engineReady = init();
+      engineReady.catch(() => {});
+      const candidates = discovering ? await selection(request.signal) : [selection];
+      await engineReady;
+      for (const candidate of candidates) {
+        element = await prepareRadio(candidate, request.signal, discovering ? 2600 : 12000);
+        if (element || request.signal.aborted) {
+          selected = candidate;
+          break;
+        }
+      }
+    } catch {
+      // The current source keeps playing if the catalogue or a candidate is unavailable.
+    }
+    if (radioRequest !== request) {
+      element?.pause();
+      element?.removeAttribute('src');
+      element?.load();
+      return false;
+    }
+    radioRequest = null;
+    if (!element) {
+      radioNotice = discovering ? 'Nenhuma rádio do sorteio respondeu. Tente de novo.'
+        : 'Esta rádio está indisponível. Tente outra estação.';
+      updateUI();
+      return false;
+    }
+
+    disconnect();
+    const ticket = generation;
     function unavailable() {
       if (ticket !== generation) return;
       disconnect();
       radioUnavailable = true;
+      radioNotice = 'Esta rádio está indisponível. Tente outra estação.';
       updateUI();
     }
-
-    let timeout;
     try {
-      const engineReady = init();
-      engineReady.catch(() => {});
-      const element = new Audio();
-      element.crossOrigin = 'anonymous';
+      kind = 'radio';
+      station = selected;
+      muted = false;
       connectMedia(element);
-      element.src = station.url;
-      const limit = new Promise((_, reject) => {
-        timeout = setTimeout(() => reject(Error('Radio connection timed out')), 12000);
-      });
-      await Promise.race([Promise.all([engineReady, element.play()]), limit]);
-      if (ticket !== generation) return false;
       element.onerror = element.onended = unavailable;
+      element.muted = false;
       mode = 'live';
-      starting = false;
       message('');
       updateUI();
-      return true;
+      return selected;
     } catch {
       unavailable();
       return false;
-    } finally {
-      clearTimeout(timeout);
     }
   }
 
@@ -517,7 +579,7 @@
   });
   stage.addEventListener('pointercancel', () => { pointer = null; });
   window.avsPlayer = {
-    onDisconnect, toggle, unmute, startPreview, previewSample, stopSample,
+    onDisconnect, toggle, unmute, startPreview, previewSample, previewRadio, stopSample,
     selectExample: liveExample,
     selectRadio: liveRadio,
     get currentStation() { return station; },

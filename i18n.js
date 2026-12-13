@@ -35,8 +35,12 @@ Reprodução|Playback|播放|प्लेबैक|Reproducción|التشغيل
 ♫ Música de exemplo|♫ Sample music|♫ 示例音乐|♫ उदाहरण संगीत|♫ Música de ejemplo|♫ موسيقى تجريبية
 Música de exemplo|Sample music|示例音乐|उदाहरण संगीत|Música de ejemplo|موسيقى تجريبية
 Rádios do mundo|World radio|世界电台|दुनिया के रेडियो|Radios del mundo|إذاعات من العالم
+Seu áudio|Your audio|你的音频|आपका ऑडियो|Tu audio|صوتك
+Músicas de exemplo|Sample music|示例音乐|उदाहरण संगीत|Música de ejemplo|موسيقى تجريبية
 Rádio ao vivo|Live radio|电台直播|लाइव रेडियो|Radio en directo|إذاعة مباشرة
-Transmissões ao vivo direto das emissoras.|Live streams directly from the stations.|直播音频由各电台直接提供。|लाइव स्ट्रीम सीधे रेडियो स्टेशनों से आती हैं।|Emisiones en directo desde las propias emisoras.|البث المباشر من الإذاعات نفسها.
+Descobertas via|Discoveries via|电台发现来自|स्टेशन खोज का स्रोत|Descubrimientos vía|اكتشاف المحطات عبر
+
+Nenhuma rádio do sorteio respondeu. Tente de novo.|No random station responded. Try again.|未能连接到随机电台。请重试。|कोई भी चुना गया स्टेशन नहीं खुला। फिर कोशिश करें।|Ninguna emisora del sorteo respondió. Inténtalo de nuevo.|لم تستجب أي محطة عشوائية. حاول مجددًا.
 Me leva pra algum lugar|Take me somewhere|带我去个地方|मुझे कहीं ले चलो|Llévame a algún lugar|خذني إلى مكان ما
 Sintonizando…|Tuning in…|正在调频…|ट्यून हो रहा है…|Sintonizando…|جارٍ ضبط المحطة…
 Rádio indisponível|Station unavailable|电台暂不可用|स्टेशन उपलब्ध नहीं है|Emisora no disponible|المحطة غير متاحة
@@ -45,6 +49,8 @@ Estados Unidos|United States|美国|संयुक्त राज्य अम
 França|France|法国|फ़्रांस|Francia|فرنسا
 Reino Unido|United Kingdom|英国|यूनाइटेड किंगडम|Reino Unido|المملكة المتحدة
 Londres|London|伦敦|लंदन|Londres|لندن
+Alemanha|Germany|德国|जर्मनी|Alemania|ألمانيا
+Portugal|Portugal|葡萄牙|पुर्तगाल|Portugal|البرتغال
 ♫ Seu arquivo|♫ Your file|♫ 你的文件|♫ आपकी फ़ाइल|♫ Tu archivo|♫ ملفك
 ♫ Áudio de aba ou do computador|♫ Tab or computer audio|♫ 标签页或电脑音频|♫ टैब या कंप्यूटर का ऑडियो|♫ Audio de pestaña o del ordenador|♫ صوت علامة تبويب أو الكمبيوتر
 ♫ Escolher áudio|♫ Choose audio|♫ 选择音频|♫ ऑडियो चुनें|♫ Elegir audio|♫ اختر الصوت
