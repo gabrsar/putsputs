@@ -4,6 +4,7 @@
   const canvas=document.createElement('canvas');
   return {canvas,ctx:canvas.getContext('2d')};
  };
+ const streakSamples=[[-.78,.16],[-.43,.30],[-.08,.45],[.27,.36],[.64,.24],[1,.12]];
  window.avsVfdGlass=({width:w,height:h},seed,warm)=>{
   const blur=surface(),veil=surface(),directional=surface(),detail=surface();
   const size=Math.min(w,h),scale=Math.min(.58,Math.sqrt(150000/Math.max(1,w*h)));
@@ -62,6 +63,7 @@
    out.drawImage(ink,0,0,rw,rh);
    out.filter='none';
   };
+  let coating;
   return {
    halo(ctx,ink,seconds){
     const astigmatism=event(seconds,1),cloud=event(seconds,2),fringe=event(seconds,3);
@@ -72,7 +74,7 @@
     const angle=axis+(astigmatism.angle-axis)*astigmatism.amount;
     const dx=Math.cos(angle)*span,dy=Math.sin(angle)*span;
     // Overlapping samples of already blurred light make a continuous streak.
-    for(const [offset,weight] of [[-.78,.16],[-.43,.30],[-.08,.45],[.27,.36],[.64,.24],[1,.12]]){
+    for(const [offset,weight] of streakSamples){
      smear.globalAlpha=weight;smear.drawImage(blur.canvas,dx*offset,dy*offset);
     }
     smear.globalAlpha=1;
@@ -87,19 +89,28 @@
      const displacement=(.7+size*.0028)*fringe.amount;
      const x=Math.cos(fringe.angle)*displacement,y=Math.sin(fringe.angle)*displacement;
      ctx.globalAlpha=fringe.amount*.08;
-     ctx.filter='hue-rotate(21deg)';ctx.drawImage(blur.canvas,x,y,w,h);
-     ctx.filter='hue-rotate(-25deg)';ctx.drawImage(blur.canvas,-x,-y,w,h);
+     // The directional layer has already been drawn. Reuse it to color
+     // the fringes at the same small resolution as the phosphor halo.
+     smear.clearRect(0,0,rw,rh);
+     smear.filter='hue-rotate(21deg)';smear.drawImage(blur.canvas,0,0);
+     ctx.drawImage(directional.canvas,x,y,w,h);
+     smear.clearRect(0,0,rw,rh);
+     smear.filter='hue-rotate(-25deg)';smear.drawImage(blur.canvas,0,0);
+     ctx.drawImage(directional.canvas,-x,-y,w,h);
+     smear.filter='none';
     }
     ctx.restore();
    },
    surface(ctx,pad){
     ctx.save();
     ctx.beginPath();ctx.roundRect(pad*.67,pad*.60,w-pad*1.34,h-pad*1.2,Math.max(2,pad*.19));ctx.clip();
-    const x=cornerX/rw*w,y=cornerY/rh*h;
-    const coating=ctx.createRadialGradient(x,y,0,x,y,Math.hypot(w,h)*.55);
-    coating.addColorStop(0,'rgba('+tint+',.025)');
-    coating.addColorStop(.49,'rgba('+tint+',.009)');
-    coating.addColorStop(1,'rgba('+tint+',0)');
+    if(!coating){
+     const x=cornerX/rw*w,y=cornerY/rh*h;
+     coating=ctx.createRadialGradient(x,y,0,x,y,Math.hypot(w,h)*.55);
+     coating.addColorStop(0,'rgba('+tint+',.025)');
+     coating.addColorStop(.49,'rgba('+tint+',.009)');
+     coating.addColorStop(1,'rgba('+tint+',0)');
+    }
     ctx.fillStyle=coating;ctx.fillRect(0,0,w,h);
     for(const line of lines){
      trace(ctx,w,h,line);
