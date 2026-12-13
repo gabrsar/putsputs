@@ -8,7 +8,7 @@
   const typing=e=>!!e.target?.closest?.('textarea,input,select,[contenteditable="true"],.ace_editor');
   function clearKeys(){for(const key of held)released.add(key);held.clear();mouse.pressed=false;}
   window.addEventListener('keydown',e=>{
-    if(e.defaultPrevented||typing(e)||(!hover&&document.activeElement!==canvas))return;
+    if(!canvas||canvas.closest('[inert]')||e.defaultPrevented||typing(e)||(!hover&&document.activeElement!==canvas))return;
     if(document.activeElement===canvas&&['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
     for(const key of [normalize(e.key),normalize(e.code)]){if(!held.has(key))pressed.add(key);held.add(key);}
   });

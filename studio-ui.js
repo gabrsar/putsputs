@@ -14,17 +14,37 @@
  };
  const chromeObserver=new ResizeObserver(measureChrome);
  for(const element of [header,fullscreenAudio])chromeObserver.observe(element);
+ const settingsPanel=$('play-panel'),settingsClose=settingsPanel.querySelector('[data-close-panel]');
+ const compactSettings=matchMedia('(max-width: 759px)');
+ const settingsBackground=[header,$('studio-main'),$('stage')];
+ function updateSettingsAccessibility(){
+  const modal=compactSettings.matches&&!settingsPanel.hidden&&!document.documentElement.hasAttribute('data-intro');
+  for(const element of settingsBackground)element.inert=modal;
+  if(!document.documentElement.hasAttribute('data-intro'))document.querySelector('.skip-link').inert=modal;
+  if(modal){
+   settingsPanel.setAttribute('role','dialog');
+   settingsPanel.setAttribute('aria-modal','true');
+   if(!settingsPanel.contains(document.activeElement))settingsClose.focus({preventScroll:true});
+  }else{
+   settingsPanel.removeAttribute('role');
+   settingsPanel.removeAttribute('aria-modal');
+  }
+ }
+ compactSettings.addEventListener('change',updateSettingsAccessibility);
+ document.addEventListener('puts-intro-finished',updateSettingsAccessibility);
  const title=name=>name.replace(/^★\s*/,'').replace(/ · visual\.js$/,'');
  function setMode(value){
   const next=['discover','play'].includes(value)?value:'discover';
-  body.dataset.mode=next;$('play-panel').hidden=next!=='play';
+  body.dataset.mode=next;settingsPanel.hidden=next!=='play';
+  updateSettingsAccessibility();
   $('settings-toggle').setAttribute('aria-expanded',String(next==='play'));
   try{localStorage.setItem('avs-palco-mode',next);}catch{}window.dispatchEvent(new Event('resize'));
  }
  $('settings-toggle').onclick=()=>{
-  const opening=$('play-panel').hidden;
+  const opening=settingsPanel.hidden;
+  if(opening)sourcePanel(false);
   setMode(opening?'play':'discover');
-  if(opening)$('play-panel').querySelector('[data-close-panel]').focus({preventScroll:true});
+  if(opening)settingsClose.focus({preventScroll:true});
  };
  document.querySelectorAll('[data-close-panel]').forEach(b=>b.onclick=()=>{setMode('discover');$('settings-toggle').focus();});
  const trackPicker=$('track-picker'),fullscreenTrackPicker=$('fullscreen-track-picker');
@@ -61,10 +81,10 @@
   if(open){panelReset();placeSource();}
   document.dispatchEvent(new CustomEvent('puts-source-panel',{detail:{open}}));
  }
- for(const trigger of sourceTriggers)trigger.onclick=()=>{
+ for(const trigger of sourceTriggers)trigger.onclick=event=>{
   const open=$('source-panel').hidden||sourceAnchor!==trigger;
   sourcePanel(open,trigger);
-  if(open&&trigger===fullscreenTrackPicker)$('source-close').focus({preventScroll:true});
+  if(open&&(event.detail===0||trigger===fullscreenTrackPicker))$('source-close').focus({preventScroll:true});
  };
  $('source-panel').querySelector('.audio-privacy').addEventListener('toggle',placeSource);
  $('source-close').onclick=()=>sourcePanel(false);
@@ -274,13 +294,20 @@
  $('preset-random').onclick=()=>window.presetLibrary.random();
  function sequence(){const running=window.presetLibrary.shuffling;$('shuffle-mode').setAttribute('aria-pressed',String(running));$('sequence-icon')?.setAttribute('href',running?'#i-cycle':'#i-cycle-off');$('sequence-state').textContent=running?'Troca automática':'Visual fixado';}
  document.addEventListener('avs-sequence-changed',sequence);
- // Capture before preset-specific listeners: app shortcuts never reach the camera or scripts.
+ // Reserve navigation shortcuts for the app unless a focused interactive preset uses them.
  document.addEventListener('keydown',event=>{
   if(event.ctrlKey||event.altKey||event.metaKey||event.shiftKey||event.target.closest('input,textarea,select,[contenteditable],.ace_editor')||$('library-dialog').open||$('capture-guide').open||$('about-dialog').open||!$('source-panel').hidden)return;
   // Left/right navigate visuals even while a button keeps keyboard focus.
   // Space still activates the focused control instead of toggling the sequence.
   if(event.code==='Space'&&event.target.closest('button,a,summary'))return;
   const step={ArrowLeft:-1,ArrowRight:1}[event.code];
+  if(settingsPanel.getAttribute('aria-modal')==='true')return;
+  if(event.target.matches('#stage canvas')){
+   const visual=$('preset').value;
+   const aperture=visual==='file:presets/shader-aperture-run.js';
+   const tunnel=visual==='file:presets/shader-tunnel.js';
+   if((step&&(aperture||tunnel))||(aperture&&event.code==='KeyF'))return;
+  }
   if(step||event.code==='Space'||event.code==='KeyF'){
    event.preventDefault();event.stopImmediatePropagation();
    if(event.repeat)return;
