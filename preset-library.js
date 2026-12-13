@@ -58,6 +58,7 @@
     {"name": "Micélio · raízes por frequência", "path": "presets/organic-mycelium.js", "text": "Raízes partem de pontos espalhados pelo palco. A amplitude dita a velocidade, e os picos fortes bifurcam os caminhos."},
     {name:'Lounge · veludo e vinho',path:'presets/wine-velvet.js',text:'Fitas de veludo ondulam com a música, entre reflexos rubi e dourados.'},
     {name:'Lounge · âmbar e negroni',path:'presets/negroni-amber.js',text:'Mergulho lento entre molduras de vidro âmbar, com torção suave e reflexos musicais.'},
+    {name:'Prismas · memória espectral',path:'presets/spectral-prisms.js',text:'Doze faixas do grave ao agudo moldam prismas. Cada fileira que se afasta guarda um instante da música.'},
     {name:'Tapeçaria · espectrograma',path:'presets/spectral-weave.js',text:'Doze segundos em células de cor: frequência × tempo, com ataques destacados.'}
   ];
   const group=document.createElement('optgroup');group.label='Biblioteca · editáveis no WebStorm';
