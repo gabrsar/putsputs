@@ -393,11 +393,23 @@
  function stashDraft(){try{localStorage.setItem('avs-draft-v1',JSON.stringify({code:codeEditor.getValue(),name:$('local-preset-name').value,seed:$('preset-seed').value}));$('draft-state').textContent='Rascunho guardado neste navegador';}catch{$('draft-state').textContent='Sem espaço para guardar rascunho. Exporte seu código.';}}
  document.addEventListener('avs-editor-user-edit',()=>{dirty=true;clearTimeout(draftTimer);draftTimer=setTimeout(stashDraft,350);});
  window.addEventListener('pagehide',()=>{if(dirty)stashDraft();});
- let fps=60;setInterval(()=>{fps+=(Math.max(0,a.fps||0)-fps)*.25;$('fps-pill').textContent=Math.round(fps)+' FPS'+(Number.isFinite(a.renderFrameMs)?' · CPU '+a.renderFrameMs.toFixed(2)+' ms':'')+(Number.isFinite(a.gpuFrameMs)?' · GPU '+a.gpuFrameMs.toFixed(2)+' ms':'');$('visual-error').hidden=!$('error').textContent.trim();},400);
+ let fps;
+ const diagnostics=$('settings-diagnostics'),fpsReadout=$('fps-pill');
+ setInterval(()=>{
+  if(!settingsPanel.hidden&&diagnostics.open&&Number.isFinite(a.fps)){
+   const current=Math.max(0,a.fps);
+   fps??=current;
+   fps+=(current-fps)*.25;
+   const readings=[Math.round(fps)+' FPS'];
+   if(Number.isFinite(a.renderFrameMs))readings.push('CPU '+a.renderFrameMs.toFixed(2)+' ms');
+   if(Number.isFinite(a.gpuFrameMs))readings.push('GPU '+a.gpuFrameMs.toFixed(2)+' ms');
+   fpsReadout.textContent=readings.join(' · ');
+  }else fps=undefined;
+  $('visual-error').hidden=!$('error').textContent.trim();
+ },400);
  let initial='discover';try{initial=localStorage.getItem('avs-palco-mode')||'discover';}catch{}
  setMode(initial);renderLibrary();updateSelected();
  const sharedPreset=window.PresetLinks.initialPreset;
- if(sharedPreset?.startsWith('file:presets/shader-'))$('fps-pill').classList.remove('studio-only');
  if(sharedPreset){
   window.PresetLinks.restoreSettings();
   $('visual-speed').oninput();$('visual-brightness').oninput();
