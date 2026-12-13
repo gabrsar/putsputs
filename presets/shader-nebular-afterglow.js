@@ -64,16 +64,23 @@ vec3 warpCloud(vec3 position, float time, Parameters params) {
   return position;
 }
 
-// Blend radiance, not coordinates: inversion coordinates can be far apart.
+vec3 foldPoint(vec3 position) {
+  return abs(position) / max(dot(position, position), .001) - .659;
+}
+
+// Full folds replace the previous radiance. Only the last partial fold blends.
 float fractalGlow(vec3 position, float folds) {
-  float glow = exp(-2.5 * length(position.xy));
+  float whole = floor(folds);
+  int complete = int(whole);
   for (int fold = 0; fold < MAX_FOLDS; ++fold) {
-    float weight = smoothstep(0., 1., folds - float(fold));
-    if (weight <= 0.) break;
-    position = abs(position) / max(dot(position, position), .001) - .659;
-    glow = mix(glow, exp(-2.5 * length(position.xy)), weight);
+    if (fold >= complete) break;
+    position = foldPoint(position);
   }
-  return glow;
+  float glow = exp(-2.5 * length(position.xy));
+  float amount = smoothstep(0., 1., folds - whole);
+  if (amount <= 0.) return glow;
+  vec3 folded = foldPoint(position);
+  return mix(glow, exp(-2.5 * length(folded.xy)), amount);
 }
 
 vec3 cloudSample(vec3 position, float density, float stepSize, float time) {
