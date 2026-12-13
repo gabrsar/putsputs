@@ -6,12 +6,17 @@ const dt=Math.max(0,Math.min(a.dt??1/60,.05)),w=p.width,h=p.height,TAU=Math.PI*2
 const clamp=(v,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v));
 const groups=Object.values(a.groups||{}).filter(g=>g.enabled).sort((x,y)=>x.low-y.low);
 const level=g=>clamp(a.visualLevel?a.visualLevel(g.db??-120):((g.db??-120)+80)/55);
-const band=(lo,hi)=>{let sum=0,n=0;for(const g of groups)if(g.low<hi&&g.high>lo){sum+=level(g);n++;}return n?sum/n:0;};
+const levels=groups.map(level);
+const band=(lo,hi)=>{
+ let sum=0,n=0;
+ for(let i=0;i<groups.length;i++)if(groups[i].low<hi&&groups[i].high>lo){sum+=levels[i];n++;}
+ return n?sum/n:0;
+};
 const music=a.music||{},mouse=a.mouse||{inside:false,nx:.5,ny:.5,clicked:false,pressed:false,vx:0,vy:0};
 const keys=a.keyboard||{pressed:()=>false,down:()=>false};
 s.motion??={time:0,phase:0,low:0,mid:0,high:0,energy:0,trend:0,pulse:0};
 const m=s.motion;m.time+=dt;
-for(const [key,target]of [['low',band(20,250)],['mid',band(250,4000)],['high',band(4000,22000)],['energy',music.energy??Math.max(0,...groups.map(level))],['trend',music.trend??0]])m[key]+=(target-m[key])*(1-Math.exp(-dt/(key==='trend'?1.5:.24)));
+for(const [key,target]of [['low',band(20,250)],['mid',band(250,4000)],['high',band(4000,22000)],['energy',music.energy??Math.max(0,...levels)],['trend',music.trend??0]])m[key]+=(target-m[key])*(1-Math.exp(-dt/(key==='trend'?1.5:.24)));
 m.pulse=Math.max(music.pulse??0,m.pulse*Math.exp(-dt/.35));
 const t=m.time,low=m.low,mid=m.mid,high=m.high,energy=m.energy,trend=m.trend;
 const wave=u=>{const v=a.waveform||[];return v.length?v[Math.min(v.length-1,Math.floor(clamp(u)*v.length))]||0:0;};
@@ -36,42 +41,64 @@ if(mouse.clicked)s.source={x:((mouse.nx??.5)-.5)*w/unit,y:((mouse.ny??.5)-.5)*h/
 const source=s.source||{x:.65,y:.12};
 const cols=Math.max(180,Math.min(480,Math.ceil(w/5))),rows=Math.max(96,Math.min(170,Math.ceil(h/7)));
 const extentX=w/unit*1.20,extentY=h/(unit*tilt)*1.22;
-if(!s.field||s.field.length!==cols*rows*3)s.field=new Float32Array(cols*rows*3);
+if(!s.mesh||s.mesh.w!==w||s.mesh.h!==h){
+ const x=Array.from({length:cols},(_,col)=>(col/(cols-1)-.5)*extentX);
+ const y=Array.from({length:rows},(_,row)=>(row/(rows-1)-.5)*extentY);
+ const fixedDistance=new Float64Array(cols*rows),crossPhase=new Float64Array(cols*rows);
+ for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
+  const i=row*cols+col;
+  fixedDistance[i]=Math.hypot(x[col]+.65,y[row]);
+  crossPhase[i]=x[col]*12.5-y[row]*8.2;
+ }
+ s.mesh={w,h,x,y,screenX:x.map(X=>w/2+X*unit),fixedDistance,crossPhase,
+  movingDistance:new Float64Array(cols*rows),source:null,
+  waveform:new Float32Array(cols),field:new Float32Array(cols*rows*3)};
+}
+const {x:meshX,y:meshY,screenX,fixedDistance,movingDistance,crossPhase,field,waveform}=s.mesh;
+if(s.mesh.source?.x!==source.x||s.mesh.source?.y!==source.y){
+ for(let row=0;row<rows;row++)for(let col=0;col<cols;col++){
+  movingDistance[row*cols+col]=Math.hypot(meshX[col]-source.x,meshY[row]-source.y);
+ }
+ s.mesh.source=source;
+}
 m.phase+=dt*(1.18+mid*.28);
-const field=s.field,phase=m.phase;
-const waveform=new Float32Array(cols);
+const phase=m.phase,primaryRate=8.5+low*2.2;
+const secondaryPhase=-phase*.87+.28*Math.sin(t*.11);
+const meshContext=ink.drawingContext;
 for(let col=0;col<cols;col++){
  const u=col/(cols-1),du=1/(cols-1);
  waveform[col]=(wave(u-du*2)+2*wave(u-du)+3*wave(u)+2*wave(u+du)+wave(u+du*2))/9;
 }
 for(let row=0;row<rows;row++){
- const v=row/(rows-1),Y=(v-.5)*extentY;
- const rowEnergy=groups.length?level(groups[Math.min(groups.length-1,Math.floor(v*groups.length))]):energy;
+ const v=row/(rows-1),Y=meshY[row];
+ const rowEnergy=levels.length?levels[Math.min(levels.length-1,Math.floor(v*levels.length))]:energy;
+ const secondaryRate=10.2+rowEnergy*1.8;
+ const waveWeight=(.009+rowEnergy*.018)*Math.sin(Y*1.52+phase*.43);
  const hue=palette(v,0);
  const accent=row%6===0;
  if(!s.style){
   ink.stroke(hue,accent?57:72,accent?82+rowEnergy*18:42+rowEnergy*36,accent?98+energy*100:42+energy*77);
   ink.strokeWeight(accent?1.04+rowEnergy*.57:.50+rowEnergy*.34);
-  ink.beginShape();
+  meshContext.beginPath();
  }
  for(let col=0;col<cols;col++){
-  const u=col/(cols-1),X=(u-.5)*extentX;
-  const d1=Math.hypot(X+.65,Y),d2=Math.hypot(X-source.x,Y-source.y);
+  const vertex=row*cols+col;
   // Two source families remain independent. A third fine cross-current listens
   // to high frequencies, while the actual waveform bends the whole sheet.
-  const primary=Math.sin(d1*(8.5+low*2.2)-phase);
-  const secondary=Math.sin(d2*(10.2+rowEnergy*1.8)-phase*.87+.28*Math.sin(t*.11));
-  const detail=Math.sin(X*12.5-Y*8.2-phase*.39)*high*.026;
-  const z=(primary+secondary)*(.034+energy*.080)+waveform[col]*(.009+rowEnergy*.018)*Math.sin(Y*1.52+phase*.43)+detail;
-  const x=w/2+X*unit,y=h/2+(Y*tilt+z)*unit,color=clamp(.5+z*2.8);
-  const index=(row*cols+col)*3;field[index]=x;field[index+1]=y;field[index+2]=color;
+  const primary=Math.sin(fixedDistance[vertex]*primaryRate-phase);
+  const secondary=Math.sin(movingDistance[vertex]*secondaryRate+secondaryPhase);
+  const detail=Math.sin(crossPhase[vertex]-phase*.39)*high*.026;
+  const z=(primary+secondary)*(.034+energy*.080)+waveform[col]*waveWeight+detail;
+  const x=screenX[col],y=h/2+(Y*tilt+z)*unit,color=clamp(.5+z*2.8);
+  const index=vertex*3;field[index]=x;field[index+1]=y;field[index+2]=color;
   if(s.style){
    ink.stroke(palette(v,color),64-color*24,30+color*66,45+color*72+rowEnergy*60);
    ink.strokeWeight(.55+color*color*1.25);
    ink.point(x,y);
-  }else ink.vertex(x,y);
+  }else if(col===0)meshContext.moveTo(x,y);
+  else meshContext.lineTo(x,y);
  }
- if(!s.style)ink.endShape();
+ if(!s.style)meshContext.stroke();
 }
 // Small bright ridges appear only where both waves rise together.
 for(let row=2;row<rows;row+=5){
