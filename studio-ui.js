@@ -387,7 +387,14 @@
  $('vary-visual').onclick=()=>$('new-seed').click();
  $('visual-speed').oninput=()=>$('motion-value').textContent=Number($('visual-speed').value).toFixed(2)+'×';
  $('visual-brightness').oninput=()=>{const value=+$('visual-brightness').value;body.style.setProperty('--visual-brightness',value);$('brightness-value').textContent=Math.round(value*100)+'%';};
- $('reset-look').onclick=()=>{$('visual-speed').value='1';$('visual-brightness').value='1';$('visual-speed').oninput();$('visual-brightness').oninput();};
+ $('reset-look').onclick=()=>{
+  for(const id of ['visual-speed','visual-brightness']){
+   const control=$(id);
+   control.value=control.defaultValue;
+   control.dispatchEvent(new Event('input',{bubbles:true}));
+   control.dispatchEvent(new Event('change',{bubbles:true}));
+  }
+ };
  $('gain').addEventListener('input',()=>$('gain-value').textContent=Number($('gain').value).toFixed(1)+'×');$('smooth').addEventListener('input',()=>$('smooth-value').textContent=Math.round(+$('smooth').value*100)+'%');
  const updateLog=()=>$('log-control').hidden=$('amplitude-scale').value!=='log';$('amplitude-scale').addEventListener('change',updateLog);updateLog();
  function stashDraft(){try{localStorage.setItem('avs-draft-v1',JSON.stringify({code:codeEditor.getValue(),name:$('local-preset-name').value,seed:$('preset-seed').value}));$('draft-state').textContent='Rascunho guardado neste navegador';}catch{$('draft-state').textContent='Sem espaço para guardar rascunho. Exporte seu código.';}}
