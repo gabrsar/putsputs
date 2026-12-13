@@ -65,6 +65,7 @@ m.phase+=dt*(1.18+mid*.28);
 const phase=m.phase,primaryRate=8.5+low*2.2;
 const secondaryPhase=-phase*.87+.28*Math.sin(t*.11);
 const meshContext=ink.drawingContext;
+if(s.style)s.pointBands??=Array.from({length:24},()=>[]);
 for(let col=0;col<cols;col++){
  const u=col/(cols-1),du=1/(cols-1);
  waveform[col]=(wave(u-du*2)+2*wave(u-du)+3*wave(u)+2*wave(u+du)+wave(u+du*2))/9;
@@ -92,13 +93,32 @@ for(let row=0;row<rows;row++){
   const x=screenX[col],y=h/2+(Y*tilt+z)*unit,color=clamp(.5+z*2.8);
   const index=vertex*3;field[index]=x;field[index+1]=y;field[index+2]=color;
   if(s.style){
-   ink.stroke(palette(v,color),64-color*24,30+color*66,45+color*72+rowEnergy*60);
-   ink.strokeWeight(.55+color*color*1.25);
-   ink.point(x,y);
+   if(x>=-2&&x<=w+2&&y>=-2&&y<=h+2){
+    s.pointBands[Math.round(color*(s.pointBands.length-1))].push(index);
+   }
   }else if(col===0)meshContext.moveTo(x,y);
   else meshContext.lineTo(x,y);
  }
- if(!s.style)meshContext.stroke();
+ if(s.style){
+  // Points in each row have space between them, so one fill can paint a shade
+  // at a time while retaining the radius and position of every point.
+  for(let shade=0;shade<s.pointBands.length;shade++){
+   const points=s.pointBands[shade];
+   if(!points.length)continue;
+   const intensity=shade/(s.pointBands.length-1);
+   ink.stroke(palette(v,intensity),64-intensity*24,30+intensity*66,45+intensity*72+rowEnergy*60);
+   meshContext.fillStyle=meshContext.strokeStyle;
+   meshContext.beginPath();
+   for(const i of points){
+    const x=field[i],y=field[i+1],color=field[i+2];
+    const radius=(.55+color*color*1.25)*.5;
+    meshContext.moveTo(x+radius,y);
+    meshContext.arc(x,y,radius,0,TAU);
+   }
+   meshContext.fill();
+   points.length=0;
+  }
+ }else meshContext.stroke();
 }
 // Small bright ridges appear only where both waves rise together.
 for(let row=2;row<rows;row+=5){
