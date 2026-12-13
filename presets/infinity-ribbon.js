@@ -38,6 +38,10 @@ ctx.drawImage(front.canvas,-hw*.5,-hh*.5,hw,hh);
 ctx.restore();
 if(!s.pens||s.pens.length!==bands.length)s.pens=bands.map((g,i)=>({phase:i*.03,x:null,y:null,seed:rand(0,1000)}));
 const strokes=[];
+const maxJumpSquared=(w*w+h*h)*.09;
+p.push();
+p.colorMode(p.HSB,360,100,100,255);
+const color=(hue,saturation,brightness)=>p.color(hue,saturation,brightness).toString('#rrggbb');
 for(let i=0;i<s.pens.length;i++){
  const pen=s.pens[i],v=strengths[i];if(!bands[i].enabled||v<.018){pen.x=null;continue;}
  const rate=.7+v*2.4+i/Math.max(1,bands.length)*.5;
@@ -50,24 +54,37 @@ for(let i=0;i<s.pens.length;i++){
  const cy=h*.5+(2*p.noise(pen.seed+40,t*.07)-1)*travelY;
  const x=cx+direction*rx*Math.cos(pen.phase),y=cy+direction*ry*Math.sin(pen.phase*2);
  const hue=(185+i/Math.max(1,bands.length)*220+trend*15)%360;
- const connected=pen.x!==null&&Math.hypot(x-pen.x,y-pen.y)<Math.hypot(w,h)*.3;
+ const dx=x-pen.x,dy=y-pen.y;
+ const connected=pen.x!==null&&dx*dx+dy*dy<maxJumpSquared;
  const hit=bands[i].hit&&v>.65;
- if(connected||hit)strokes.push({x,y,fromX:pen.x,fromY:pen.y,hue,v,connected,hit});
+ if(connected){
+  const path=new Path2D();
+  path.moveTo(pen.x,pen.y);path.lineTo(x,y);
+  strokes.push({path,width:.85+v*1.45,
+   live:color(hue,66+v*30,78+v*22),liveAlpha:(95+v*140)/255,
+   trail:color(hue,66+v*30,72),trailAlpha:(36+v*90)/255});
+ }
+ if(hit){
+  const path=new Path2D();
+  path.arc(x,y,1+v*1.5,0,TAU);
+  strokes.push({path,live:color(hue,35,100),liveAlpha:160/255,
+   trail:color(hue,72,72),trailAlpha:74/255});
+ }
  pen.x=x;pen.y=y;
 }
-const drawStrokes=(target,segments,live,opacity)=>{
- target.colorMode(p.HSB,360,100,100,255);
- for(const {x,y,fromX,fromY,hue,v,connected,hit} of segments){
-  if(connected){
-   target.stroke(hue,66+v*30,live?78+v*22:72,opacity*(live?95+v*140:36+v*90));
-   target.strokeWeight(.85+v*1.45);target.line(fromX,fromY,x,y);
-  }
-  if(hit){
-   target.noStroke();target.fill(hue,live?35:72,live?100:72,opacity*(live?160:74));
-   target.circle(x,y,2+v*3);
+p.pop();
+// Paths and styles are created once. Redrawing the live trail only changes its opacity.
+function drawStrokes(context,segments,live,opacity){
+ for(const {path,width,live:liveColor,liveAlpha,trail,trailAlpha} of segments){
+  const paint=live?liveColor:trail;
+  context.globalAlpha=opacity*(live?liveAlpha:trailAlpha);
+  if(width){
+   context.lineWidth=width;context.strokeStyle=paint;context.stroke(path);
+  }else{
+   context.fillStyle=paint;context.fill(path);
   }
  }
-};
+}
 // Keep the recent path in place as it fades into the slower moving history.
 const liveDuration=.75;
 s.historyTime=(s.historyTime??0)+historyDt;
@@ -75,11 +92,18 @@ if(strokes.length&&historyDt>0)s.live.push({time:s.historyTime,segments:strokes}
 while(s.live.length&&s.historyTime-s.live[0].time>=liveDuration)s.live.shift();
 p.push();p.blendMode(p.BLEND);p.background(0);p.imageMode(p.CORNER);
 p.noTint();
-p.drawingContext.globalAlpha=.42;p.image(back,0,0,w,h);p.drawingContext.globalAlpha=1;
+const out=p.drawingContext;
+out.save();
+out.globalAlpha=.42;p.image(back,0,0,w,h);
+out.lineCap='round';
 for(const {time,segments} of s.live){
  const fade=1-(s.historyTime-time)/liveDuration;
- drawStrokes(p,segments,true,fade);
+ drawStrokes(out,segments,true,fade);
 }
+out.restore();
 p.pop();
-back.push();back.scale(hw/w,hh/h);drawStrokes(back,strokes,false,1);back.pop();
+ctx.save();
+ctx.scale(hw/w,hh/h);ctx.lineCap='round';
+drawStrokes(ctx,strokes,false,1);
+ctx.restore();
 s.front=1-s.front;
