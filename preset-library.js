@@ -59,6 +59,7 @@
     {name:'Lounge · veludo e vinho',path:'presets/wine-velvet.js',text:'Fitas de veludo ondulam com a música, entre reflexos rubi e dourados.'},
     {name:'Lounge · âmbar e negroni',path:'presets/negroni-amber.js',text:'Mergulho lento entre molduras de vidro âmbar, com torção suave e reflexos musicais.'},
     {name:'Prismas · memória espectral',path:'presets/spectral-prisms.js',text:'Doze faixas do grave ao agudo moldam prismas. Cada fileira que se afasta guarda um instante da música.'},
+    {name:'Díptico · frequências estéreo',path:'presets/stereo-diptych.js',text:'Duas folhas geométricas se abrem com os canais esquerdo e direito. Cada altura representa uma faixa de frequência. Fontes mono iluminam os dois lados por igual.'},
     {name:'Tapeçaria · espectrograma',path:'presets/spectral-weave.js',text:'Doze segundos em células de cor: frequência × tempo, com ataques destacados.'}
   ];
   const group=document.createElement('optgroup');group.label='Biblioteca · editáveis no WebStorm';
