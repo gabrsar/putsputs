@@ -2,6 +2,7 @@
 // AVS ROTO BLITTER / releitura de rotação, escala e realimentação.
 /* global p, a, s */
 const dt=Math.max(0,Math.min(a.dt??1/60,.06)),t=a.time||0,w=p.width,h=p.height;
+const historyDt=Math.max(0,Math.min(a.analysisDt??dt,.06));
 const bands=Object.values(a.groups||{}).sort((x,y)=>x.low-y.low);
 const clamp=v=>Math.max(0,Math.min(1,v));
 const strengths=bands.map(g=>g.enabled?clamp(a.visualLevel?a.visualLevel(g.db??-120):((g.db??-120)+80)/55):0);
@@ -10,17 +11,42 @@ const low=region(25,250),high=region(4000,22000);
 const valueAt=i=>strengths.length?strengths[((i%strengths.length)+strengths.length)%strengths.length]:0;
 const waveform=a.waveform||[];
 p.blendMode(p.BLEND);p.colorMode(p.RGB,255);
-if(!s.buffers){s.buffers=[p.createGraphics(w,h),p.createGraphics(w,h)];for(const g of s.buffers){g.pixelDensity(a.pixelDensity??1);g.background(0);}s.front=0;s.dispose=()=>s.buffers.forEach(g=>g.remove());}
-for(const g of s.buffers)if(g.width!==w||g.height!==h){g.resizeCanvas(w,h);g.background(0);}
+const ctx=p.drawingContext;
+if(!s.buffers){
+ s.buffers=[p.createGraphics(w,h),p.createGraphics(w,h)];
+ for(const buffer of s.buffers){buffer.pixelDensity(a.pixelDensity??1);buffer.background(0);}
+ const glow=document.createElement('canvas');
+ s.glow=glow;s.glowContext=glow.getContext('2d');
+ s.front=0;
+ s.dispose=()=>{
+  s.buffers.forEach(buffer=>buffer.remove());
+  glow.width=glow.height=0;
+ };
+}
 const front=s.buffers[s.front],back=s.buffers[1-s.front];
+if(back.width!==w||back.height!==h)back.resizeCanvas(w,h);
+if(s.width!==w||s.height!==h){
+ s.width=w;s.height=h;
+ const scale=Math.min(.5,Math.sqrt(140000/(w*h)));
+ s.glow.width=Math.max(1,Math.round(w*scale));s.glow.height=Math.max(1,Math.round(h*scale));
+ s.glowFilter=`blur(${Math.max(.6,5*scale).toFixed(2)}px)`;
+ const backdrop=ctx.createRadialGradient(w*.5,h*.5,0,w*.5,h*.5,Math.min(w,h)*.69);
+ backdrop.addColorStop(0,'#17213d');backdrop.addColorStop(.6,'#100b26');backdrop.addColorStop(1,'#02030a');
+ s.backdrop=backdrop;
+}
 // Bounded rocking for the source and its echoes, without accumulated full turns.
 const angleAt=time=>.32*Math.sin(time*.22)+.10*Math.sin(time*.49);
 const angle=angleAt(t),turn=angle-angleAt(t-dt);
 back.resetMatrix();back.colorMode(p.RGB,255);back.blendMode(p.BLEND);back.background(0);
-back.drawingContext.filter='blur(.45px)';back.push();back.translate(w/2,h/2);back.rotate(turn+dt*(.19+low*.62));
+const trail=back.drawingContext;
+trail.save();trail.filter='blur(.45px)';
+trail.translate(w/2,h/2);trail.rotate(turn+dt*(.19+low*.62));
 // Stretch echoes away from the live core, especially across the bar's thickness.
-back.scale(Math.exp(dt*(.27+low*.10)),Math.exp(dt*(.43+low*.18)));
-back.tint(255,255*Math.exp(-dt/2.2));back.imageMode(p.CENTER);back.image(front,0,0,w,h);back.noTint();back.pop();back.drawingContext.filter='none';
+trail.scale(Math.exp(dt*(.27+low*.10)),Math.exp(dt*(.43+low*.18)));
+trail.globalAlpha=Math.exp(-historyDt/2.2);
+trail.drawImage(front.canvas,-w/2,-h/2,w,h);
+trail.restore();
+window.avsDecayHistory?.(back,historyDt*.25);
 const drawRibbons=(g,core)=>{
  g.push();g.blendMode(p.BLEND);g.colorMode(p.HSB,360,100,100,255);g.noFill();g.translate(w/2,h/2);g.rotate(angle);
  g.strokeWeight(core?2.7:4.4);
@@ -44,12 +70,16 @@ const drawRibbons=(g,core)=>{
  g.pop();
 };
 drawRibbons(back,false);
-s.front=1-s.front;p.background(0);p.imageMode(p.CORNER);
-const ctx=p.drawingContext;ctx.save();try{ctx.filter='blur(5px)';ctx.globalAlpha=.4;p.image(back,0,0,w,h);ctx.filter='none';ctx.globalAlpha=1;p.image(back,0,0,w,h);}finally{ctx.restore();}
+s.front=1-s.front;
+const {glow,glowContext}=s;
+glowContext.clearRect(0,0,glow.width,glow.height);
+glowContext.filter=s.glowFilter;
+glowContext.drawImage(back.canvas,0,0,glow.width,glow.height);
+glowContext.filter='none';
 ctx.save();
+ctx.drawImage(back.canvas,0,0,w,h);
 ctx.globalCompositeOperation='screen';
-const glow=ctx.createRadialGradient(w*.5,h*.5,0,w*.5,h*.5,Math.min(w,h)*.69);
-glow.addColorStop(0,'#17213d');glow.addColorStop(.6,'#100b26');glow.addColorStop(1,'#02030a');
-ctx.fillStyle=glow;ctx.fillRect(0,0,w,h);
+ctx.fillStyle=s.backdrop;ctx.fillRect(0,0,w,h);
+ctx.globalAlpha=.22;ctx.drawImage(glow,0,0,w,h);
 ctx.restore();
 drawRibbons(p,true);
