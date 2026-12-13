@@ -1023,6 +1023,18 @@ html[data-intro] .header-controls{display:contents}
  }
 }
 
+@supports (appearance:base-select) and selector(::picker(select)){
+ @media (min-width:390px) and (max-width:520px){
+  #visual-screen .visual-overlays .preset-deck{--deck-gutter:5px;gap:4px;justify-content:space-between}
+  #visual-screen .preset-deck :is(.visual-controls,.visual-tools){gap:2px}
+  #visual-screen .preset-deck .icon-button{width:34px;min-width:34px}
+  #visual-screen .preset-deck #shuffle-interval{width:36px}
+ }
+ @media (min-width:425px) and (max-width:520px){
+  #visual-screen .preset-deck .icon-button{width:38px;min-width:38px}
+ }
+}
+
 .capture-body{min-height:100dvh;padding:clamp(10px,4vw,20px);place-items:safe center}
 .capture-card{width:min(100%,420px);min-width:0;padding:clamp(12px,4vw,20px)}
 .capture-card h1{margin:0 0 12px;font-size:20px}
