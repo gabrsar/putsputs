@@ -1,4 +1,4 @@
-// @putsputs-sharp-canvas
+// @putsputs-full-resolution
 // AVS OSCILLOSCOPE STAR / releitura de superscope com simetria.
 /* global p, a, s */
 const dt=Math.min(a.dt||1/60,.06),t=a.time,w=p.width,h=p.height;
@@ -24,6 +24,9 @@ g.translate(w/2,h/2);g.rotate(Math.sin(t*.29)*.17);
 g.noFill();g.colorMode(p.HSB,360,100,100,255);
 const R=Math.hypot(w,h)*.41,waveform=a.waveform||[],n=waveform.length;
 const energy=region(25,4000);
+s.spacing??=.50;
+const target=clamp(.53+high*.66-low*.63+(a.music?.trend??0)*.24);
+s.spacing+=(target-s.spacing)*(1-Math.exp(-dt/.68));
 const shapes=[5,7,4,9,6,8],palettes=[192,306,31,263,157];
 const chapter=t*.16,step=Math.floor(chapter),fraction=chapter-step;
 const blend=clamp((fraction-.52)/.48);
@@ -35,15 +38,18 @@ for(let strand=5;strand>=0;strand--){
  const alpha=(.20+energy*.80)*(strand===0?240:105-strand*8);
  g.stroke((hue+strand*18)%360,strand?84:38,strand?81:100,alpha);
  g.strokeWeight(strand===0?1.9:1.02);g.beginShape();
- for(let j=0;j<=400;j++){
-  const theta=j/400*Math.PI*2,u=j/400,v=u<=.5?u*2:2-u*2;
-  const wave=waveform[Math.min(n-1,Math.floor(v*(n-1)))]||0;
+ for(let j=0;j<=720;j++){
+  const theta=j/720*Math.PI*2,u=j/720,v=u<=.5?u*2:2-u*2;
+  const at=v*Math.max(0,n-1),i=Math.floor(at);
+  const wave=(waveform[i]||0)*(1-at+i)+(waveform[i+1]||0)*(at-i);
+  const position=v*Math.max(0,strengths.length-1),bin=Math.floor(position),f=position-bin;
+  const note=valueAt(bin)*(1-f)+valueAt(bin+1)*f;
   const lobe=(1-morph)*Math.cos(theta*petals+yaw)+morph*Math.cos(theta*nextPetals+yaw);
-  const radius=R*(.49+lobe*(.16+energy*.12)+wave*(.29+high*.23)+strand*.041);
+  const radius=R*(.49+lobe*(.16+energy*.12)+wave*(.29+high*.23)+note*.12+strand*(.008+s.spacing*.030));
   const x=Math.cos(theta)*radius,y=Math.sin(theta)*radius;
-  const perspective=1/(1+y/R*pitch+strand*.055);
-  g.vertex(x*perspective,y*perspective*.84+strand*R*.021);
+  const perspective=1/(1+y/R*pitch+strand*(.015+s.spacing*.036));
+  g.vertex(x*perspective,y*perspective*.84+strand*R*s.spacing*.018);
  }
  g.endShape(p.CLOSE);
 }
-window.avsCompositeFeedback(p,a,s,g,1.65,9,dt,.62,{rotation:.14+low*.30,x:.25+low*.14,y:.12+high*.16});
+window.avsCompositeFeedback(p,a,s,g,1.65,9,dt,.62,{rotation:.14+low*.30,x:.25+low*.14,y:.12+high*.16},true);

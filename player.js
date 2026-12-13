@@ -9,13 +9,19 @@
   const picker = $('example-track');
   const trackPicker = $('track-picker');
   const stageMute = $('unmute-stage');
+  const silentVisual = () => $('preset').value === 'file:presets/dog-friendly.js';
   const mute = $('music-mute');
+  const volumeControl = $('music-volume-control');
+  const volumePopover = $('music-volume-popover');
+  const volumeSlider = $('music-volume');
+  const volumeValue = $('music-volume-value');
   const previous = $('music-prev');
   const next = $('music-next');
   const text = (source) => window.PutsI18n?.t(source) ?? source;
   let preview, previewLoad, clock = performance.now(), position = 0;
   let paused = false, muted = true, visualPaused = false, starting = false;
   let volume = .4, lastVolume = volume, kind = 'none', trackKey, fileName = '';
+  let station, displayedStation = null, radioUnavailable = false;
   const localPlayer = $('local-player');
   const localPlay = $('local-play');
   const localProgress = $('local-progress');
@@ -94,7 +100,7 @@
 
   const pausedNow = () => kind === 'preview' ? paused : media ? media.paused : visualPaused;
   const isMuted = () => muted || volume === 0;
-  const hasLocalMusic = () => kind === 'preview' || kind === 'example' || kind === 'file';
+  const hasPlayerAudio = () => kind !== 'none';
 
   function gain(immediate = false) {
     if (!outputGain) return;
@@ -105,11 +111,25 @@
     else outputGain.gain.setTargetAtTime(target, now, .05);
   }
 
+  function syncVolume() {
+    const percent = String(Math.round(volume * 100));
+    if (volumeSlider.value !== percent) volumeSlider.value = percent;
+    if (volumeValue.textContent !== percent + '%') volumeValue.textContent = percent + '%';
+  }
+
+  function setVolume(percent) {
+    volume = Math.round(Math.max(0, Math.min(100, percent))) / 100;
+    if (volume > 0) lastVolume = volume;
+    gain();
+    sampleSession?.gain.gain.setTargetAtTime(isMuted() ? 0 : volume, context.currentTime, .05);
+    updateUI();
+  }
+
   function updateUI() {
     const external = mode === 'remote' || Boolean(stream);
     const sample = Boolean(trackKey);
     const track = tracks[trackKey];
-    const canUnmute = !external && hasLocalMusic() && isMuted() && !starting;
+    const canUnmute = !external && hasPlayerAudio() && isMuted() && !starting;
     const isPaused = pausedNow();
 
     localPlayer.hidden = kind !== 'file' || !media;
@@ -127,34 +147,57 @@
     document.body.dataset.externalAudio = String(external);
     document.body.dataset.audioMuted = String(canUnmute);
     document.body.dataset.visualPaused = String(visualPaused);
-    stageMute.hidden = !canUnmute;
-    const sourceTitle = mode === 'remote' ? text('Áudio compartilhado')
-      : stream ? (a.captureKind === 'system' ? text('Áudio do computador') : text('Microfone'))
+    stageMute.hidden = !canUnmute || silentVisual();
+    const externalSource = mode === 'remote' ? window.remoteAudio?.connected : Boolean(stream);
+    const mic = mode === 'remote' ? window.remoteAudio?.sourceType === 'mic'
+      : Boolean(stream) && a.captureKind === 'mic';
+    const sourceIcon = sample ? 'i-audio-music' : station ? 'i-audio-radio'
+      : kind === 'file' ? 'i-audio-file' : mic ? 'i-audio-mic' : externalSource ? 'i-audio-computer'
+        : mode === 'demo' ? 'i-audio-signal' : 'i-mute';
+    for (const id of ['track-source-icon', 'fullscreen-source-icon']) {
+      const icon = $(id);
+      if (icon.getAttribute('href') !== '#' + sourceIcon) icon.setAttribute('href', '#' + sourceIcon);
+    }
+    const sourceTitle = mic ? text('Microfone') : mode === 'remote' && externalSource ? text('Áudio compartilhado')
+      : stream ? text('Áudio do computador')
         : mode === 'demo' ? text('Sinal sintético') : text('Nenhum áudio conectado');
-    $('track-title').toggleAttribute('data-i18n-ignore', Boolean(track || fileName));
-    const title = (track?.translate ? text(track.name) : track?.name) || fileName || sourceTitle;
+    $('track-title').toggleAttribute('data-i18n-ignore', Boolean(track || fileName || station));
+    $('fullscreen-source-title').toggleAttribute('data-i18n-ignore', Boolean(track || fileName || station));
+    const title = (track?.translate ? text(track.name) : track?.name) || station?.name || fileName || sourceTitle;
     setText('track-title', title);
     setText('fullscreen-source-title', title);
-    setText('fullscreen-source-kind', sample ? text('♫ Música de exemplo')
-      : kind === 'file' ? text('♫ Seu arquivo') : text('Fonte de áudio'));
+    const playerLabel = sample ? text('Música de exemplo')
+      : kind === 'file' ? text('Arquivo do seu computador') : station ? text('Rádio ao vivo')
+        : externalSource && !mic ? text('Áudio do computador') : sourceTitle;
+    setText('fullscreen-source-kind', playerLabel);
     setText('track-credit', track ? `${track.author} · ${text(track.license)}`
-      : external ? text('O som continua na fonte original')
+      : station ? text(station.country)
+        : external ? text('O som continua na fonte original')
         : kind === 'file' ? text('Arquivo do seu computador') : '');
-    setText('source-label', sample ? text('♫ Música de exemplo')
-      : kind === 'file' ? text('♫ Seu arquivo')
-        : external ? text('♫ Áudio de aba ou do computador') : text('♫ Escolher áudio'));
+    setText('source-label', playerLabel);
 
-    mute.disabled = external || !hasLocalMusic() || starting;
+    mute.disabled = external || !hasPlayerAudio() || starting;
+    volumeSlider.disabled = mute.disabled;
+    if (mute.disabled) volumePopover.hidden = true;
+    syncVolume();
 
 
-    if (previous) previous.disabled = external || kind === 'file' || trackKeys.length < 2;
-    if (next) next.disabled = external || kind === 'file' || trackKeys.length < 2;
+    if (previous) previous.disabled = external || kind === 'file' || Boolean(station) || trackKeys.length < 2;
+    if (next) next.disabled = external || kind === 'file' || Boolean(station) || trackKeys.length < 2;
     setButton(mute, isMuted() ? 'mute' : 'sound', isMuted() ? text('Ligar som') : text('Silenciar'));
     setText('playback-status', starting || previewLoad ? text('Carregando…')
       : isPaused ? text('Pausado')
-        : external ? text('Ao vivo')
-          : isMuted() && hasLocalMusic() ? text('Sem som')
-            : hasLocalMusic() ? text('Tocando') : text('Nenhum áudio conectado'));
+        : isMuted() && hasPlayerAudio() ? text('Sem som')
+          : externalSource || station ? text('Ao vivo')
+            : hasPlayerAudio() ? text('Tocando')
+              : radioUnavailable ? text('Rádio indisponível') : text('Nenhum áudio conectado'));
+    setText('radio-status', station && starting ? text('Sintonizando…')
+      : radioUnavailable ? text('Esta rádio está indisponível. Tente outra estação.') : '');
+    const liveStation = mode === 'live' && station ? station : null;
+    if (displayedStation !== liveStation) {
+      displayedStation = liveStation;
+      document.dispatchEvent(new CustomEvent('puts-radio-station', {detail:liveStation}));
+    }
   }
 
   function formatTime(seconds) {
@@ -170,6 +213,8 @@
     kind = 'none';
     trackKey = null;
     fileName = '';
+    station = null;
+    radioUnavailable = false;
     preview = null;
     position = 0;
     paused = false;
@@ -177,7 +222,60 @@
     starting = false;
   }
 
-  async function liveExample(key, seek = 0, keepMuted = false) {
+  function connectMedia(element) {
+    media = element;
+    source = context.createMediaElementSource(element);
+    source.connect(analyser);
+    source.connect(detailAnalyser);
+    stereoAnalysis.connect(source);
+    source.connect(outputGain);
+    gain(true);
+  }
+
+  async function liveRadio(selectedStation) {
+    disconnect();
+    const ticket = generation;
+    station = selectedStation;
+    kind = 'radio';
+    muted = false;
+    starting = true;
+    updateUI();
+
+    function unavailable() {
+      if (ticket !== generation) return;
+      disconnect();
+      radioUnavailable = true;
+      updateUI();
+    }
+
+    let timeout;
+    try {
+      const engineReady = init();
+      engineReady.catch(() => {});
+      const element = new Audio();
+      element.crossOrigin = 'anonymous';
+      connectMedia(element);
+      element.src = station.url;
+      const limit = new Promise((_, reject) => {
+        timeout = setTimeout(() => reject(Error('Radio connection timed out')), 12000);
+      });
+      await Promise.race([Promise.all([engineReady, element.play()]), limit]);
+      if (ticket !== generation) return false;
+      element.onerror = element.onended = unavailable;
+      mode = 'live';
+      starting = false;
+      message('');
+      updateUI();
+      return true;
+    } catch {
+      unavailable();
+      return false;
+    } finally {
+      clearTimeout(timeout);
+    }
+  }
+
+  async function liveExample(key, seek = 0, keepMuted = false, attempts = 1) {
     if (!Object.hasOwn(tracks, key)) return;
     disconnect();
     const ticket = generation;
@@ -196,13 +294,11 @@
       element.preload = 'auto';
       element.crossOrigin = 'anonymous';
       element.loop = false;
-      media = element;
-      source = context.createMediaElementSource(element);
-      source.connect(analyser);
-      source.connect(detailAnalyser);
-      stereoAnalysis.connect(source);
-      source.connect(outputGain);
-      gain(true);
+      element.onended = () => {
+        if (ticket !== generation) return;
+        return liveExample(adjacentExample(1), 0, isMuted(), trackKeys.length);
+      };
+      connectMedia(element);
       element.src = tracks[key].file || './assets/audio/' + key + '.mp3';
       if (seek > 0) element.currentTime = Math.min(seek, tracks[key].duration - .1);
       await Promise.all([engineReady, element.play()]);
@@ -219,6 +315,7 @@
       };
     } catch {
       if (ticket !== generation) return;
+      if (attempts > 1) return liveExample(adjacentExample(1), 0, keepMuted, attempts - 1);
       if (key === initialKey && tracks[key].preview !== false) {
         startPreview(seek);
       } else {
@@ -267,12 +364,9 @@
 
   async function unmute() {
     if (window.PutsOnboarding?.active && document.documentElement.dataset.intro === 'welcome') return;
-    if (starting || !hasLocalMusic() || !isMuted()) return;
+    if (starting || !hasPlayerAudio() || !isMuted()) return;
     const fromStage = document.activeElement === stageMute;
-    if (volume === 0) {
-      volume = lastVolume || .4;
-
-    }
+    if (volume === 0) volume = lastVolume;
     if (kind === 'preview') {
       await liveExample(trackKey, time());
     } else if (media) {
@@ -325,10 +419,13 @@
     updateUI();
   }
 
-  function step(by) {
+  function adjacentExample(by) {
     const current = trackKeys.indexOf(trackKey || initialKey);
-    const selected = trackKeys[(current + by + trackKeys.length) % trackKeys.length];
-    const playback = liveExample(selected, 0, isMuted());
+    return trackKeys[(current + by + trackKeys.length) % trackKeys.length];
+  }
+
+  function step(by) {
+    const playback = liveExample(adjacentExample(by), 0, isMuted());
     $('source-close')?.click();
     return playback;
   }
@@ -345,7 +442,56 @@
   if (previous) previous.onclick = () => step(-1);
   if (next) next.onclick = () => step(1);
 
-  mute.onclick = () => {
+  let volumeDrag;
+  let draggedVolume = false;
+  mute.addEventListener('pointerdown', event => {
+    draggedVolume = false;
+    if (mute.disabled || !event.isPrimary || event.pointerType === 'mouse') return;
+    volumeDrag = { id: event.pointerId, x: event.clientX, y: event.clientY, start: volume * 100 };
+    mute.setPointerCapture(event.pointerId);
+  });
+  mute.addEventListener('pointermove', event => {
+    if (mute.disabled || volumeDrag?.id !== event.pointerId) return;
+    const x = event.clientX - volumeDrag.x;
+    const y = volumeDrag.y - event.clientY;
+    if (!draggedVolume) {
+      if (Math.hypot(x, y) < 6) return;
+      draggedVolume = true;
+      volumeDrag.horizontal = Math.abs(x) >= Math.abs(y);
+    }
+    volumePopover.hidden = false;
+    setVolume(volumeDrag.start + (volumeDrag.horizontal ? x : y) / 1.4);
+  });
+  mute.addEventListener('lostpointercapture', () => { volumeDrag = null; });
+  volumeControl.addEventListener('wheel', event => {
+    if (mute.disabled || event.ctrlKey || !event.deltaY) return;
+    event.preventDefault();
+    volumePopover.hidden = false;
+    const units = event.deltaMode === 0 ? .05 : 2;
+    const change = Math.min(10, Math.max(1, Math.round(Math.abs(event.deltaY) * units)));
+    setVolume(volume * 100 - Math.sign(event.deltaY) * change);
+  }, { passive: false });
+  volumeSlider.oninput = () => setVolume(Number(volumeSlider.value));
+  volumeControl.addEventListener('keydown', event => {
+    if (event.target === mute && ['ArrowUp', 'ArrowDown'].includes(event.key)) {
+      event.preventDefault();
+      volumePopover.hidden = false;
+      volumeSlider.focus();
+    } else if (event.key === 'Escape' && !volumePopover.hidden) {
+      event.stopPropagation();
+      volumePopover.hidden = true;
+      mute.focus();
+    }
+  });
+  document.addEventListener('pointerdown', event => {
+    if (!volumePopover.hidden && !volumeControl.contains(event.target)) volumePopover.hidden = true;
+  });
+  volumeControl.addEventListener('focusout', event => {
+    if (event.relatedTarget && !volumeControl.contains(event.relatedTarget)) volumePopover.hidden = true;
+  });
+
+  mute.onclick = event => {
+    if (draggedVolume && event?.detail) return;
     stopSample();
     if (isMuted()) {
       unmute();
@@ -356,6 +502,7 @@
     }
   };
   stageMute.onclick = unmute;
+  document.addEventListener('avs-preset-loaded', updateUI);
 
   let pointer;
   const stage = $('stage');
@@ -366,12 +513,14 @@
     if (pointer?.pointerId !== event.pointerId) return;
     const tapped = Math.hypot(event.clientX - pointer.clientX, event.clientY - pointer.clientY) < 6;
     pointer = null;
-    if (tapped) unmute();
+    if (tapped && !silentVisual()) unmute();
   });
   stage.addEventListener('pointercancel', () => { pointer = null; });
   window.avsPlayer = {
     onDisconnect, toggle, unmute, startPreview, previewSample, stopSample,
     selectExample: liveExample,
+    selectRadio: liveRadio,
+    get currentStation() { return station; },
     get currentTrack() { return tracks[trackKey]; },
     sampleEnergy(key, lo, hi) {
       const session=sampleSession;
@@ -387,7 +536,7 @@
       sampleSession?.analyser?.getByteFrequencyData(sampleSession.bins);
     },
     get playbackTime() { return time(); },
-    get isPlaying() { return hasLocalMusic() && !pausedNow() && !isMuted() && context?.state === 'running' && mode === 'live'; },
+    get isPlaying() { return hasPlayerAudio() && !pausedNow() && !isMuted() && context?.state === 'running' && mode === 'live'; },
     get visualPaused() { return visualPaused; },
     get isPaused() { return pausedNow(); },
     fileStarted(name) {

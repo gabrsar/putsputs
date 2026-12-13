@@ -1,4 +1,4 @@
-// @putsputs-sharp-canvas
+// @putsputs-full-resolution
 // Sound Waves · matéria em interferência — Campo de ondas de duas fontes; waveform real move a malha; clique posiciona uma fonte; W alterna linhas e pontos.
 /* global p, a, s */
 // Standalone AVS-Lab draw body: p = p5, a = audio/inputs, s = persistent state.
@@ -34,13 +34,16 @@ const palette=(position,height)=> (360+203+95*Math.sin(drift+position*2.8+height
 const unit=Math.max(1,Math.min(w,h)*.22),tilt=.70;
 if(mouse.clicked)s.source={x:((mouse.nx??.5)-.5)*w/unit,y:((mouse.ny??.5)-.5)*h/(unit*tilt)};
 const source=s.source||{x:.65,y:.12};
-const cols=Math.max(96,Math.min(220,Math.ceil(w/8))),rows=Math.max(96,Math.min(160,Math.ceil(h/7)));
+const cols=Math.max(180,Math.min(480,Math.ceil(w/5))),rows=Math.max(96,Math.min(170,Math.ceil(h/7)));
 const extentX=w/unit*1.20,extentY=h/(unit*tilt)*1.22;
 if(!s.field||s.field.length!==cols*rows*3)s.field=new Float32Array(cols*rows*3);
 m.phase+=dt*(1.18+mid*.28);
 const field=s.field,phase=m.phase;
 const waveform=new Float32Array(cols);
-for(let col=0;col<cols;col++)waveform[col]=wave(col/(cols-1));
+for(let col=0;col<cols;col++){
+ const u=col/(cols-1),du=1/(cols-1);
+ waveform[col]=(wave(u-du*2)+2*wave(u-du)+3*wave(u)+2*wave(u+du)+wave(u+du*2))/9;
+}
 for(let row=0;row<rows;row++){
  const v=row/(rows-1),Y=(v-.5)*extentY;
  const rowEnergy=groups.length?level(groups[Math.min(groups.length-1,Math.floor(v*groups.length))]):energy;
@@ -59,7 +62,7 @@ for(let row=0;row<rows;row++){
   const primary=Math.sin(d1*(8.5+low*2.2)-phase);
   const secondary=Math.sin(d2*(10.2+rowEnergy*1.8)-phase*.87+.28*Math.sin(t*.11));
   const detail=Math.sin(X*12.5-Y*8.2-phase*.39)*high*.026;
-  const z=(primary+secondary)*(.034+energy*.080)+waveform[col]*(.035+rowEnergy*.045)+detail;
+  const z=(primary+secondary)*(.034+energy*.080)+waveform[col]*(.009+rowEnergy*.018)*Math.sin(Y*1.52+phase*.43)+detail;
   const x=w/2+X*unit,y=h/2+(Y*tilt+z)*unit,color=clamp(.5+z*2.8);
   const index=(row*cols+col)*3;field[index]=x;field[index+1]=y;field[index+2]=color;
   if(s.style){
@@ -69,16 +72,6 @@ for(let row=0;row<rows;row++){
   }else ink.vertex(x,y);
  }
  if(!s.style)ink.endShape();
-}
-// Sparse transverse threads reveal depth without turning the field into a cage.
-if(!s.style){
- ink.strokeWeight(.5);
- for(let col=0;col<cols;col+=11){
-  ink.stroke(palette(col/cols,.65),48,69,16+high*35);
-  ink.beginShape();
-  for(let row=0;row<rows;row++){const i=(row*cols+col)*3;ink.vertex(field[i],field[i+1]);}
-  ink.endShape();
- }
 }
 // Small bright ridges appear only where both waves rise together.
 for(let row=2;row<rows;row+=5){
@@ -92,7 +85,7 @@ for(let row=2;row<rows;row+=5){
  }
 }
 // The shared compositor keeps the fresh mesh sharp over a softer echo.
-window.avsCompositeFeedback(p,a,s,ink,.24+energy*.24,4+high*3,dt,.9);
+window.avsCompositeFeedback(p,a,s,ink,.15+energy*.16,3+high*2,dt,.9,null,true);
 const ctx=p.drawingContext,cw=p.canvas.width,ch=p.canvas.height;
 ctx.save();try{
  ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.filter='none';

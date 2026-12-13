@@ -255,7 +255,7 @@ a.presentWebGL=(canvas,overlay=false)=>{
 const qualityControl=$('render-quality'),libraryDialog=$('library-dialog');
 const touchScreen=matchMedia('(pointer: coarse)');
 let autoScale=1,slowFrameTime=0,shaderTier=3,fastFrameTime=0,qualityWarmup=650,recoveryWait=7500,lastUpgrade=0,shaderFrameMs=1000/60;
-let nativeShader=false;
+let nativeShader=false, fullResolutionCanvas=false;
 function resetAutoQuality(){autoScale=1;slowFrameTime=fastFrameTime=0;shaderTier=shaderQualityLimit();qualityWarmup=650;recoveryWait=7500;lastUpgrade=0;shaderFrameMs=1000/60;}
 function shaderQualityLimit(){return ({performance:0,balanced:2})[qualityControl?.value]??3;}
 function setRenderQuality(p){
@@ -263,7 +263,7 @@ function setRenderQuality(p){
  const screenDensity=Math.min(2,Math.max(1,window.devicePixelRatio||1));
  const area=Math.max(1,p.width*p.height);
  const sharpDensity=Math.max(1,Math.min(Math.max(1.5,screenDensity),Math.sqrt(3200000/area)));
- const density=nativeShader?Math.max(1,window.devicePixelRatio||1):quality==='ultra'?2:quality==='detail'?screenDensity:
+ const density=nativeShader||fullResolutionCanvas?Math.max(1,window.devicePixelRatio||1):quality==='ultra'?2:quality==='detail'?screenDensity:
   sharpCanvas&&quality!=='performance'?sharpDensity:1;
  if(p.pixelDensity()!==density)p.pixelDensity(density);
  a.pixelDensity=density;
@@ -346,12 +346,12 @@ function apply(){const revision=++applyRevision;try{const code=codeEditor.getVal
  if(blendable&&canBlend&&sketch?.canvas&&drawCode&&window.visualTransition){
   // During a transition, the compositor draws both presets into its 2D layers.
   if(directWebGL)$('stage').querySelector('.direct-webgl-stage')?.remove();
-  window.visualTransition.begin(sketch.canvas,{fn:drawCode,state,canBlend,directWebGL,sharpCanvas,nativeShader});
+  window.visualTransition.begin(sketch.canvas,{fn:drawCode,state,canBlend,directWebGL,sharpCanvas,nativeShader,fullResolutionCanvas});
  }else{
   window.visualTransition?.cancel();
   disposeCurrentState();
  }
- ShaderStudio.controls(shader);directWebGL=direct;nativeShader=shaderSource;canBlend=blendable;sharpCanvas=code.startsWith('// @putsputs-sharp-canvas');drawCode=fn;state=shader?{dispose:shader.dispose}:{};frameRenderSamples.length=0;a.renderFrameMs=a.gpuFrameMs=undefined;resetAutoQuality();window.avsInputs?.reset(sketch?.canvas?sketch:null);if(sketch?.canvas){sketch.canvas.setAttribute('aria-label','Animação que reage ao áudio. Clique para usar mouse e teclado.');sketch.background(0);}$('error').textContent='';try{localStorage.setItem('avs-code',codeEditor.getValue())}catch{}return true}catch(e){$('error').textContent=e.message;return false}}
+ ShaderStudio.controls(shader);directWebGL=direct;nativeShader=shaderSource;canBlend=blendable;sharpCanvas=code.startsWith('// @putsputs-sharp-canvas');fullResolutionCanvas=code.startsWith('// @putsputs-full-resolution');drawCode=fn;state=shader?{dispose:shader.dispose}:{};frameRenderSamples.length=0;a.renderFrameMs=a.gpuFrameMs=undefined;resetAutoQuality();window.avsInputs?.reset(sketch?.canvas?sketch:null);if(sketch?.canvas){sketch.canvas.setAttribute('aria-label','Animação que reage ao áudio. Clique para usar mouse e teclado.');sketch.background(0);}$('error').textContent='';try{localStorage.setItem('avs-code',codeEditor.getValue())}catch{}return true}catch(e){$('error').textContent=e.message;return false}}
 for(const name of Object.keys(presets))$('preset').add(new Option(name,name));
 $('preset').onchange=()=>{codeEditor.setValue(presets[$('preset').value]);apply()};
 try{codeEditor.setValue(localStorage.getItem('avs-code')||Object.values(presets)[0])}catch{codeEditor.setValue(Object.values(presets)[0])}
@@ -363,6 +363,12 @@ function syncFullscreen(){
   const audioControls=$('local-player');
   const destination=$(active?'fullscreen-audio':'header-controls');
   if(audioControls.parentElement!==destination)destination.append(audioControls);
+  const volumeControl=$('music-volume-control');
+  const playbackStatus=$('playback-status');
+  const volumeDestination=active?destination:playbackStatus.parentElement;
+  if(volumeControl.parentElement!==volumeDestination){
+    volumeDestination.insertBefore(volumeControl,active?audioControls:playbackStatus);
+  }
   const button=$('full');
   button.setAttribute('aria-pressed',String(active));
   button.setAttribute('aria-label',active?'Sair da tela cheia':'Tela cheia');
@@ -449,13 +455,12 @@ if(live){
   a.groups=groupEngine.update(a.spectrum,a.binHz,a.dt,a.time,mode==='demo'?demoMagnitude:null);
 }
 a.showHUD=document.body.dataset.mode==='studio';
+a.detailMagnitude=(live||mode==='remote'||mode==='preview')?detailMagnitude:mode==='demo'?demoMagnitude:null;
+a.detailBinHz=a.detailMagnitude===detailMagnitude?a.sampleRate/4096:a.binHz;
 a.stereo=live?stereoAnalysis.read(gain):remote?.stereo||{available:false};a.features=groupEngine.features();a.music=window.avsMusic?.update(a);a.rhythm=window.avsRhythm?.update(a);
-// Sample the musical palette at 5 Hz; CSS blends the color between samples.
-if(a.music&&a.time>=(update.nextUIColor||0)){update.nextUIColor=a.time+.2;
-let lightHue=a.music.hue;if(!Number.isFinite(lightHue)){let weight=0,center=0;for(let i=0;i<a.spectrum.length;i++){const v=Number.isFinite(a.spectrum[i])?Math.max(0,a.spectrum[i]):0;weight+=v;center+=v*i;}lightHue=weight>0?160+center/weight/a.spectrum.length*280:180;}
-document.documentElement.style.setProperty('--music-light',`hsl(${lightHue.toFixed(1)} 78% 72%)`);document.documentElement.style.setProperty('--music-light-secondary',`hsl(${((lightHue+65)%360).toFixed(1)} 70% 68%)`);}
 window.avsInputs?.update(p,a);
-if(!a.showHUD||libraryDialog?.open||a.time-lastScopePaint<1/30)return;lastScopePaint=a.time;
+if(!$('settings-diagnostics').open||$('play-panel').hidden||libraryDialog?.open||a.time-lastScopePaint<1/30)return;
+lastScopePaint=a.time;
 const c=$('scope'),g=c.getContext('2d'),ratio=Math.min(2,window.devicePixelRatio||1);
 const w=Math.round(c.clientWidth*ratio),h=Math.round(120*ratio);
 if(!w)return;
@@ -490,7 +495,7 @@ function configureHost(p){
   const now=p.millis();
   if(!visualPaused&&external&&a.level>.0001)lastExternalSignal=now;
   const audioPlaying=player?.isPlaying||trackPicker.dataset.samplePlaying||(external&&now-lastExternalSignal<650);
-  const blurStage=!audioPlaying&&preset.value!=='file:presets/fft-playground.js';
+  const blurStage=!audioPlaying&&mode!=='demo'&&preset.value!=='file:presets/fft-playground.js'&&preset.value!=='file:presets/dog-friendly.js';
   if(stage.hasAttribute('data-audio-idle')!==blurStage)stage.toggleAttribute('data-audio-idle',blurStage);
   if(visualPaused){qualityWarmup=650;return;}
   const analysisTime=a.time,analysisDt=a.dt,speed=Number($('visual-speed')?.value)||1;
@@ -498,7 +503,7 @@ function configureHost(p){
   const musicalSpeed=a.rhythm?.speed??1;
   visualTime+=analysisDt*speed*musicalSpeed;a.time=visualTime;a.dt=analysisDt*speed*musicalSpeed;
   const frameStarted=performance.now(), frameState=state, blending=window.visualTransition.active;
-  if(drawCode){try{if(directWebGL&&!blending){a.directWebGL=true;try{drawCode(p,a,state);}finally{a.directWebGL=false;}}else window.visualTransition.render(p,a,()=>{p.push();try{drawCode(p,a,state)}finally{p.pop();}});}catch(e){$('error').textContent=e.stack||e.message;disposeCurrentState();const previous=window.visualTransition.recover();drawCode=previous?.fn||null;state=previous?.state||{};directWebGL=previous?.directWebGL||false;canBlend=previous?.canBlend??true;sharpCanvas=previous?.sharpCanvas??false;nativeShader=previous?.nativeShader??false;}}
+  if(drawCode){try{if(directWebGL&&!blending){a.directWebGL=true;try{drawCode(p,a,state);}finally{a.directWebGL=false;}}else window.visualTransition.render(p,a,()=>{p.push();try{drawCode(p,a,state)}finally{p.pop();}});}catch(e){$('error').textContent=e.stack||e.message;disposeCurrentState();const previous=window.visualTransition.recover();drawCode=previous?.fn||null;state=previous?.state||{};directWebGL=previous?.directWebGL||false;canBlend=previous?.canBlend??true;sharpCanvas=previous?.sharpCanvas??false;nativeShader=previous?.nativeShader??false;fullResolutionCanvas=previous?.fullResolutionCanvas??false;}}
   if(drawCode&&!blending&&state===frameState&&measuredState===frameState){
    frameRenderSamples.push(performance.now()-frameStarted);
    if(frameRenderSamples.length>120)frameRenderSamples.shift();

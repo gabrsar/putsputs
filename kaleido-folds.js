@@ -1,0 +1,88 @@
+// Draw smaller reflections at points on the parent curve, in its local frame.
+(() => {
+ const TAU=Math.PI*2;
+ const wrap=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
+ window.avsNestedKaleido=(g,p,{count,radius,time,value,mids,highs,wave,silk,petals,frameAlpha})=>{
+  const ctx=g.drawingContext,wedge=TAU/count;
+  const ribbons=silk?8:10,noise=p.noise(time*.09,17);
+  const bend=petals?12.6:silk?8.1:9.8;
+  ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
+  for(let stripe=0;stripe<ribbons;stripe++){
+   const strength=value(stripe*(silk?4:3));
+   const hue=(silk?196+stripe*26:147+stripe*25)+time*(silk?5:3.5);
+   const main=new Path2D(),children=new Path2D(),tips=new Path2D();
+   const drift=time*.107;
+   const radial=.48+.24*Math.sin(time*.22+stripe*1.89+noise*.82);
+   const curlWidth=.23+p.noise(drift+.6,stripe*.69+3)*.19;
+   const cluster=p.noise(drift*.79,stripe*.81+48);
+   const activity=wrap((cluster-.34)*2.9,0,1);
+   const curve=(u,level)=>{
+    const fan=Math.sin(u*Math.PI),phase=u*bend-time*(level%2?.62:.46)+stripe*.38;
+    const curlCenter=level? .37+.24*Math.sin(time*.19+stripe*1.29+level*1.16):radial;
+    const distance=(u-curlCenter)/curlWidth;
+    const curl=Math.sin(distance*3.95+level*.71)*Math.exp(-distance*distance*.87);
+    const ribbonWave=Math.sin(phase)*(.56+.44*Math.exp(-distance*distance));
+    const r=Math.pow(u,level?1.28:1.10)*(1+.105*fan*curl*(.30+strength));
+    const angle=(.02+stripe/ribbons*.29)*fan+ribbonWave*fan*(.28+strength*.29)+curl*fan*(.15+mids*.28);
+    return [r,angle+fan*wave(u)*highs*.25];
+   };
+   const build=(level,span,spread)=>{
+    const coords=[],samples=level===0?54:level===1?21:13;
+    for(let j=0;j<=samples;j++){
+     const [r,curveAngle]=curve(j/samples,level),angle=curveAngle*spread;
+     coords.push(span*Math.cos(angle)*r,span*Math.sin(angle)*r);
+    }
+    return coords;
+   };
+   const trunk=build(0,radius,wedge*.91);
+   const branch=build(1,radius*(.221+noise*.070),wedge*1.32);
+   const twig=build(2,radius*(.084+noise*.037),wedge*1.70);
+   const draw=(path,points,x,y,angle,mirror)=>{
+    const cos=Math.cos(angle),sin=Math.sin(angle);
+    path.moveTo(x,y);
+    for(let i=2;i<points.length;i+=2){
+     const u=points[i],v=points[i+1]*mirror;
+     path.lineTo(x+u*cos-v*sin,y+u*sin+v*cos);
+    }
+   };
+   const at=(points,u)=>{
+    const index=u*(points.length/2-1),i=Math.min(points.length/2-2,Math.floor(index))*2,f=index-i/2;
+    return [points[i]+(points[i+2]-points[i])*f,points[i+1]+(points[i+3]-points[i+1])*f];
+   };
+   const anchor=(points,u)=>{
+    const [x,y]=at(points,u),[x0,y0]=at(points,u-.023),[x1,y1]=at(points,u+.023);
+    return [x,y,Math.atan2(y1-y0,x1-x0)];
+   };
+   // The attachment slides along the line, between vertices, so a fold never jumps a step.
+   const [tx,ty,tangent]=anchor(trunk,radial);
+   const [tipX,tipY,tipAngle]=anchor(branch,.46+.24*Math.sin(time*.27+stripe*1.83));
+   const twist=(.20+.21*noise)*wedge;
+   for(let sector=0;sector<count;sector++){
+    const base=sector*wedge,cos=Math.cos(base),sin=Math.sin(base);
+    for(const flip of [-1,1]){
+     draw(main,trunk,0,0,base,flip);
+     if(stripe%2||activity<.015)continue;
+     const x=tx*cos-ty*flip*sin,y=tx*sin+ty*flip*cos;
+     for(const arm of [-1,1]){
+      const angle=base+flip*tangent+arm*(wedge*.61+twist);
+      draw(children,branch,x,y,angle,arm);
+      if(stripe%3!==0)continue;
+      const bx=tipX,by=tipY*arm,bc=Math.cos(angle),bs=Math.sin(angle);
+      const px=x+bx*bc-by*bs,py=y+bx*bs+by*bc;
+      const aim=angle+arm*tipAngle;
+      for(const prong of [-1,1])draw(tips,twig,px,py,aim+prong*wedge*.70,prong);
+     }
+    }
+   }
+   const ink=(path,h,b,opacity,width)=>{
+    ctx.strokeStyle='hsla('+(h%360)+',75%,'+b+'%,'+wrap(opacity*frameAlpha,0,1)+')';
+    ctx.lineWidth=width;ctx.stroke(path);
+   };
+   const visibility=silk?.027+strength*.22:.145+strength*.61;
+   ink(main,hue,45+strength*24,visibility,.57+strength*1.03);
+   ink(children,hue+14,52+strength*19,visibility*activity*(silk?.58:.74),.54+strength*.76);
+   ink(tips,hue+31,61+strength*22,visibility*activity*(silk?.49:.64),.55+strength*.72);
+  }
+  ctx.restore();
+ };
+})();

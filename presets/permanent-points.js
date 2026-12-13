@@ -16,20 +16,15 @@ p.blendMode(p.BLEND);p.colorMode(p.RGB,255);
 const music=a.music||{energy:loud,trend:0,brightness:high,volatility:0,pulse:0,hue:190,flow:{x:0,y:0}};
 const random=(lo,hi)=>a.rand?a.rand(lo,hi):lo+Math.random()*(hi-lo);
 if(!s.paper){
-  s.paper=p.createGraphics(w,h);s.paper.pixelDensity(a.pixelDensity??1);s.paper.background(3,4,12);s.dispose=()=>s.paper.remove();
+  s.paper=p.createGraphics(w,h);s.paper.pixelDensity(a.pixelDensity??1);s.paper.clear();s.dispose=()=>s.paper.remove();
   s.phase=0;s.carry=180;s.center={x:w/2,y:h/2};s.breath=random(0,6);
 }
 const g=s.paper;
-if(g.width!==w||g.height!==h){const copy=g.get();g.resizeCanvas(w,h);g.background(3,4,12);g.image(copy,0,0,w,h);}
-const history=g.drawingContext,zoom=Math.exp(dt*(.078+music.energy*.045));
-history.save();
-history.setTransform(g.pixelDensity(),0,0,g.pixelDensity(),0,0);
-history.translate(w*.5,h*.5);history.scale(zoom,Math.pow(zoom,.78));
-history.globalCompositeOperation='copy';history.drawImage(g.canvas,-w*.5,-h*.5,w,h);
-history.restore();
-g.colorMode(p.RGB,255);g.blendMode(p.BLEND);
-g.background(3,4,12,255*(1-Math.exp(-dt/.95)));
-window.avsDecayHistory?.(g,dt);
+if(g.width!==w||g.height!==h){
+ const oldWidth=g.width,oldHeight=g.height,copy=g.get();
+ g.resizeCanvas(w,h);g.clear();g.image(copy,0,0,w,h);
+ s.center.x*=w/oldWidth;s.center.y*=h/oldHeight;
+}
 s.phase+=dt*(.10+music.energy*.8+music.volatility*.3);
 s.breath+=dt*(.09+music.energy*.12);
 // A frase crescente abre e sobe o desenho; a decrescente recolhe e desce.
@@ -71,4 +66,22 @@ if(loud>.01)for(let i=0;i<count;i++){
   }
 }
 // Nunca apaga a camada durante a execução deste preset.
-p.blendMode(p.BLEND);p.imageMode(p.CORNER);p.image(g,0,0,w,h);
+p.blendMode(p.BLEND);p.background(3,4,12);p.imageMode(p.CORNER);
+const ctx=p.drawingContext,density=a.pixelDensity??1;
+const driftX=Math.sin(t*.074)*w*.018,driftY=Math.sin(t*.063+.8)*h*.018;
+const spread=.019+.024*(.5+.5*Math.sin(t*.067));
+ctx.save();
+try{
+ ctx.globalCompositeOperation='screen';
+ ctx.globalAlpha=.56;
+ ctx.filter='blur('+(3.2*density)+'px)';
+ ctx.drawImage(g.canvas,driftX-w*spread,driftY-h*spread,w*(1+spread*2),h*(1+spread*2));
+ ctx.globalAlpha=.32;
+ ctx.filter='sepia(1) saturate(4) hue-rotate(306deg) blur('+density+'px)';
+ ctx.drawImage(g.canvas,2+driftX*.16,-2,w,h);
+ ctx.filter='sepia(1) saturate(3) hue-rotate(164deg) blur('+density+'px)';
+ ctx.drawImage(g.canvas,-2,2+driftY*.16,w,h);
+ ctx.filter='none';
+ ctx.globalAlpha=.86;
+ ctx.drawImage(g.canvas,0,0,w,h);
+}finally{ctx.restore();}

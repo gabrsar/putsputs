@@ -23,7 +23,7 @@ int beamBand(ivec3 beam){
  return int((seed^(seed>>15u))%12u);
 }
 vec2 path(float z){
- float bend=.22+.42*iResponse.x+2.45*iResponse.y;
+ float bend=.19+.30*iResponse.x+.73*iResponse.y;
  return -vec2(sin(z*.052)*2.8,cos(z*.043)*2.2)*bend;
 }
 float boxSDF(vec3 p,vec3 b){vec3 q=abs(p)-b;return length(max(q,0.))+min(max(q.x,max(q.y,q.z)),0.);}
@@ -32,6 +32,9 @@ float boxSDF(vec3 p,vec3 b){vec3 q=abs(p)-b;return length(max(q,0.))+min(max(q.x
 // instead of twenty-seven SDF calls per march step.
 vec4 objectSDF(vec3 world,float wakeFraction){
  vec3 p=world-vec3(path(world.z),0.);float spacing=.64;
+ float r=length(p.xy),wall=max(r-5.6,1.65-r);
+ // Leave empty space without hashing nearby columns or evaluating their color.
+ if(wall>.42)return vec4(0.,0.,0.,wall);
  vec2 cell=floor(p.xy/spacing);
  ivec3 closestBeam=ivec3(0);
  float closest=1e4,columnSeed=0.,wakeFade=1.;
@@ -57,6 +60,8 @@ vec4 objectSDF(vec3 world,float wakeFraction){
    wakeFade=1.-smoothstep(0.,max(.001,wake),behindBar);
   }
  }
+ float distanceField=max(closest,wall);
+ if(distanceField>.42)return vec4(0.,0.,0.,distanceField);
  float note=band(beamBand(closestBeam));
  float chapter=iTravel*.022;
  float blend=smoothstep(.68,1.,fract(chapter));
@@ -68,8 +73,7 @@ vec4 objectSDF(vec3 world,float wakeFraction){
  vec3 tint=mix(.52+.48*cos(channels+offset+beamTone),.52+.48*cos(channels+next+beamTone),blend);
  float presence=smoothstep(.04,.78,iResponse.x);
  tint*=.0018+presence*(.012+pow(note,.85)*.70);
- float r=length(p.xy);
- return vec4(tint*wakeFade,max(closest,max(r-5.6,1.65-r)));
+ return vec4(tint*wakeFade,distanceField);
 }
 
 void mainImage(out vec4 color,in vec2 pixel){
@@ -80,7 +84,7 @@ void mainImage(out vec4 color,in vec2 pixel){
  vec3 rd=normalize(forward*1.65+right*uv.x+up*uv.y);
  float distance=0.,transmission=1.;
  vec3 light=vec3(.0005,.0008,.0018);
- float wakeFraction=iResponse.x*mix(.12,.93,iResponse.y)*(.94+.06*sin(iTravel*.034));
+ float wakeFraction=iResponse.x*mix(.12,.49,iResponse.y)*(.94+.06*sin(iTravel*.034));
  for(int i=0;i<64;i++){
   if(i>=(iQuality==0?8:28+12*iQuality))break;
   vec3 world=ro+rd*distance;
@@ -175,7 +179,7 @@ const drive = presence * clamp(.08 + .22 * activity + .68 * tempo + .32 * accele
 const ease = (previous, target, seconds) => target + (previous - target) * Math.exp(-analysisDt / seconds);
 s.presence = ease(s.presence ?? 0, presence, presence > (s.presence ?? 0) ? .10 : .32);
 s.drive = ease(s.drive ?? 0, drive, .55);
-const speed = .60 + s.presence * (2.75 + 1.05 * attack) + 4.75 * s.drive;
+const speed = .46 + s.presence * (1.24 + .24 * attack) + 1.55 * s.drive;
 s.travelClock = (s.travelClock ?? 0) + visualDt * speed;
 gl.uniform1f(travel, s.travelClock);
 gl.uniform2f(response, s.presence, s.drive);

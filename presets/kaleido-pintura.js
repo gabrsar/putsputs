@@ -33,7 +33,7 @@ void main() {
   vec3 trace=mirror(p,r,axes);
   if(symmetryMix>0.&&axes!=nextAxes)trace=mix(trace,mirror(p,r,nextAxes),symmetryMix);
   float peak=max(trace.r,max(trace.g,trace.b));
-  float coverage=smoothstep(.075,.19,peak);
+  float coverage=smoothstep(.040,.16,peak);
   vec3 pigment=trace/max(peak,.001);
   pigment=pow(pigment,vec3(1.26))*pow(peak,.74);
   vec3 paper=mix(vec3(.008,.004,.022),vec3(.024,.010,.045),exp(-r*r*3.));
@@ -78,12 +78,31 @@ void main() {
   };
 }
 const state=s.paint, {canvas,gl,pen,paper,uniforms}=state;
+const fade=x=>x*x*x*(x*(x*6-15)+10);
+const gradient=(ix,iy,x,y)=>{
+ let seed=Math.imul(ix+67,374761393)^Math.imul(iy+19,668265263);
+ seed=Math.imul(seed^(seed>>>13),1274126177);
+ const angle=(seed>>>0)/4294967296*Math.PI*2;
+ return Math.cos(angle)*x+Math.sin(angle)*y;
+};
+const perlin=(x,y)=>{
+ const ix=Math.floor(x),iy=Math.floor(y),u=x-ix,v=y-iy,f=fade(u),g=fade(v);
+ const n0=gradient(ix,iy,u,v)*(1-f)+gradient(ix+1,iy,u-1,v)*f;
+ const n1=gradient(ix,iy+1,u,v-1)*(1-f)+gradient(ix+1,iy+1,u-1,v-1)*f;
+ return n0*(1-g)+n1*g;
+};
 const {bands,readBands}=window.avsSpectralDraw;
 const dt=Math.max(0,Math.min(.05,a.analysisDt??a.dt??0));
 const random=a.random||Math.random;
 readBands(a,state.levels,dt);
 const energy=Math.max(...state.levels);
 state.time+=dt;
+state.timbreClock=(state.timbreClock??0)+dt*(.074+energy*.33);
+const low=state.levels[0]*.68+state.levels[1]*.32;
+const upper=state.levels[4]*.45+state.levels[5]*.55;
+const colorShift=perlin(state.timbreClock*.63,3.7+upper*.31)*185;
+const fiber=perlin(state.timbreClock*.71,9.3+low*.47);
+const dye=perlin(state.timbreClock*.44,20.1+energy*.50);
 state.rotation=(state.rotation+dt*(.08+energy*.3))%(Math.PI*2);
 state.dwell+=dt;
 if(state.mix===1&&(a.keyboard?.pressed('KeyS')||(state.dwell>10&&energy>.13))){
@@ -113,10 +132,16 @@ if(state.paintDt>=1/60&&(state.ink>.002||energy>.01)){
   pen.save();pen.translate(512,512);
   pen.globalCompositeOperation='source-over';
   for(let index=0;index<bands.length;index++){
-    const level=state.levels[index],color=bands[index][2];
+    const level=state.levels[index];
+    const hue=(360+18+index*58+colorShift+perlin(state.timbreClock*.71,index*.83+42)*68)%360;
+    const color='hsl('+hue+','+(67+upper*22)+'%,'+(61+dye*15+level*13)+'%)';
+    const shape=perlin(state.timbreClock+index*.36,12.7+upper*.43);
+    const localCurl=perlin(state.timbreClock*.88,index*.61+31.4+low*.39);
+    const curlTravel=Math.sin(state.timbreClock*(.91+index*.076)+index*1.43);
+    const anchor=index*.19+state.timbreClock*.38;
     if(level<.022)continue;
-    const angle=wedge*(.50+.35*Math.sin(state.time*(1.15+index*.12)+index));
-    const radius=11+index*66+level*21+(9+index*5)*Math.sin(state.time*(1.3+index*.12)+index);
+    const angle=wedge*(.49+.27*Math.sin(state.time*(.83+index*.074)+index)+shape*.27);
+    const radius=8+index*63+level*23+(10+index*9)*(curlTravel*.8+perlin(anchor,62.1)*.68);
     const r=Math.max(3,radius);
     const x=Math.cos(angle)*r,y=Math.sin(angle)*r;
     pen.fillStyle=pen.strokeStyle=color;
@@ -124,25 +149,28 @@ if(state.paintDt>=1/60&&(state.ink>.002||energy>.01)){
     // Fine veins follow the earlier brushwork with an independent phase.
     for(let strand=0;strand<3;strand++){
       const phase=state.time*(.71+index*.19)+strand*.88+index;
-      const offset=(strand-1)*wedge*.14;
+      const offset=(strand-1)*wedge*(.115+fiber*.11);
       const from=angle+offset+.075*Math.sin(phase);
       const to=angle-offset*.42+.13*Math.sin(phase+.84);
       const start=Math.max(2,r-11-strand*7),end=r+31+strand*14;
-      pen.lineWidth=.65+level*(strand===1?2.1:.85);
+      pen.lineWidth=.51+level*(strand===1?3.2:1.3)+Math.max(0,shape)*(2.3+low*8);
       pen.globalAlpha=Math.min(.72,level*paintDt*(strand===1?39:21));
       pen.beginPath();pen.moveTo(Math.cos(from)*start,Math.sin(from)*start);
-      pen.quadraticCurveTo(Math.cos(angle)*r,Math.sin(angle)*r,Math.cos(to)*end,Math.sin(to)*end);
+      const curl=angle+localCurl*(.24+level*.16);
+      const bendR=start+(end-start)*(.46+curlTravel*.28);
+      const returnR=start+(end-start)*(.78+curlTravel*.13);
+      pen.bezierCurveTo(Math.cos(curl)*bendR,Math.sin(curl)*bendR,Math.cos(angle-shape*.28)*returnR,Math.sin(angle-shape*.28)*returnR,Math.cos(to)*end,Math.sin(to)*end);
       pen.stroke();
     }
     pen.globalAlpha=Math.min(.82,level*paintDt*48);
-    if(index<2){
-      const halo=pen.createRadialGradient(x,y,0,x,y,8+level*29);
-      halo.addColorStop(0,color+'ae');halo.addColorStop(1,color+'00');
+    if(index<2||shape>.27){
+      const halo=pen.createRadialGradient(x,y,0,x,y,8+level*29+Math.max(0,shape)*30);
+      halo.addColorStop(0,'hsla('+hue+',82%,67%,.66)');halo.addColorStop(1,'hsla('+hue+',82%,67%,0)');
       pen.fillStyle=halo;pen.fillRect(x-38,y-38,76,76);
-    }else if(index<4){
+    }else if(index<4||fiber<-.21){
       pen.lineWidth=1+level*4;pen.lineCap='round';
       pen.beginPath();pen.moveTo(x,y);
-      const bend=angle+wedge*(.16+.14*Math.sin(state.time*3));
+      const bend=angle+wedge*(.15+shape*.42+localCurl*.41);
       pen.quadraticCurveTo(Math.cos(bend)*(r+24),Math.sin(bend)*(r+24),Math.cos(angle)*(r+52),Math.sin(angle)*(r+52));pen.stroke();
     }else{
       for(let i=0;i<((a.shaderTier??3)<2?1:3);i++){

@@ -1,91 +1,219 @@
-// Bordado · picos de linha / A agulha costura os picos da música em fileiras de tecido, com cor por frequência, tensão e fio solto. Clique começa outro pano.
+// Bordado · picos de linha / A agulha varre o pano em fileiras próximas. Os picos da música viram pontos e puxam o fio colorido. Clique começa outro pano.
 /* global p, a, s */
 // Standalone AVS-Lab draw body: p = p5, a = audio/inputs, s = persistent state.
-const dt=Math.max(0,Math.min(a.dt??1/60,.05)),w=p.width,h=p.height,TAU=Math.PI*2;
-const clamp=(v,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v));
-const rand=(lo=0,hi=1)=>a.rand?a.rand(lo,hi):lo+Math.random()*(hi-lo);
-const groups=Object.values(a.groups||{}).filter(g=>g.enabled).sort((x,y)=>x.low-y.low);
-const level=g=>clamp(a.visualLevel?a.visualLevel(g.db??-120):((g.db??-120)+80)/55);
-const band=(lo,hi)=>{let sum=0,n=0;for(const g of groups)if(g.low<hi&&g.high>lo){sum+=level(g);n++;}return n?sum/n:0;};
-const music=a.music||{},mouse=a.mouse||{inside:false,nx:.5,ny:.5,clicked:false,pressed:false,vx:0,vy:0};
-const keys=a.keyboard||{pressed:()=>false,down:()=>false};
-s.motion??={time:0,low:0,mid:0,high:0,energy:0,trend:0,pulse:0};
-const m=s.motion;m.time+=dt;
-for(const [key,target]of [['low',band(20,250)],['mid',band(250,4000)],['high',band(4000,22000)],['energy',music.energy??Math.max(0,...groups.map(level))],['trend',music.trend??0]])m[key]+=(target-m[key])*(1-Math.exp(-dt/(key==='trend'?1.5:.24)));
-m.pulse=Math.max(music.pulse??0,m.pulse*Math.exp(-dt/.35));
-const t=m.time,low=m.low,mid=m.mid,high=m.high,energy=m.energy,trend=m.trend;
-const wave=u=>{const v=a.waveform||[];return v.length?v[Math.min(v.length-1,Math.floor(clamp(u)*v.length))]||0:0;};
-const hint=text=>{if(!a.showHUD)return;p.push();p.resetMatrix();p.colorMode(p.RGB,255);p.noStroke();p.fill(12,17,25,150);p.rect(10,h-29,Math.min(w-20,text.length*6+18),20,5);p.fill(220,225,230,180);p.textFont('monospace');p.textSize(10);p.textAlign(p.LEFT,p.CENTER);p.text(text,18,h-19);p.pop();};
-p.blendMode(p.BLEND);p.colorMode(p.RGB,255);p.rectMode(p.CORNER);p.ellipseMode(p.CENTER);
+const dt = Math.max(0, Math.min(a.dt ?? 1 / 60, .05));
+const w = p.width;
+const h = p.height;
+const size = Math.max(1, Math.min(w, h));
+const clamp = value => Math.max(0, Math.min(1, value));
 
+const left = .10;
+const right = .90;
+const top = .18;
+const rowCount = 19;
+const rowPitch = .60 / (rowCount - 1);
+const sweep = right - left;
+const turn = .06;
+const spoolLength = 4.6;
+const stepTime = 1 / 40;
+const stitchLife = 59;
 
-if(!s.stitches||mouse.clicked||keys.pressed('KeyN')){s.stitches=[];s.needleX=.08;s.row=0;s.accumulator=0;s.serial=0;s.needleY=.22;s.last=null;s.thread=null;}
-p.background(222,214,193);
-p.strokeWeight(.5);p.stroke(90,75,50,16);for(let x=0;x<w;x+=6)p.line(x,0,x,h);for(let y=0;y<h;y+=6)p.line(0,y,w,y);
-const waveform=a.waveform||[];
-let squareSum=0,packetPeak=0;for(let i=0;i<waveform.length;i+=4){const v=waveform[i];squareSum+=v*v;packetPeak=Math.max(packetPeak,Math.abs(v));}
-const packetRms=Math.sqrt(squareSum/Math.max(1,Math.ceil(waveform.length/4)));
-s.accumulator+=dt;let steps=0;
-while(s.accumulator>=1/28&&steps++<4){
- s.accumulator-=1/28;
- const x=s.needleX,base=.22+s.row*.19;
- let dominant=0,maximum=0;groups.forEach((g,i)=>{const v=g.magnitude??Math.pow(10,(g.db??-120)/20);if(v>maximum){maximum=v;dominant=i;}});
- const envelope=waveform.length?clamp(packetRms*2.4+packetPeak*.22):energy;
- // Alternate the cloth baseline and an audio peak: a running embroidered waveform.
- const y=base-(s.serial%2?envelope*.11:0);
- s.spool??=0;s.nextSpool??=t+7;if(t>s.nextSpool){s.spool=(s.spool+47+rand(0,60))%360;s.nextSpool=t+6+rand(0,6);}
- const hue=(s.spool+12+dominant/Math.max(1,groups.length-1)*255+trend*15+360)%360;
- if(s.last)s.stitches.push({x0:s.last.x,y0:s.last.y,x1:x,y1:y,hue,born:t,peak:envelope,serial:s.serial});
- s.last={x,y};s.needleX+=.0024+energy*.0008;s.needleY=y;s.serial++;
- if(s.needleX>.92){s.needleX=.08;s.row=(s.row+1)%4;s.last=null;}
+if (!s.raster || a.mouse?.clicked || a.keyboard?.pressed('KeyN')) {
+  s.raster = {
+    time: 0, accumulator: 0, row: 0, across: 1, down: 1, distance: 0,
+    x: left, y: top, serial: 0, used: 0, energy: 0, color: 0, stitches: [],
+  };
 }
-s.stitches=s.stitches.filter(v=>t-v.born<65).slice(-1800);
-p.colorMode(p.HSB,360,100,100,255);
-for(const v of s.stitches){
- const fade=clamp((65-(t-v.born))/12),x0=v.x0*w,y0=v.y0*h,x1=v.x1*w,y1=v.y1*h;
- p.strokeWeight(2.4);p.stroke(30,35,20,fade*75);p.line(x0+1,y0+1.5,x1+1,y1+1.5);
- p.stroke(v.hue,65,47+v.peak*20,fade*240);p.strokeWeight(1.7+v.peak*.6);p.line(x0,y0,x1,y1);
- p.stroke(v.hue,25,94,fade*150);p.strokeWeight(.45);p.line(x0,y0-.5,x1,y1-.5);
- if(v.serial%3===0){const dx=x1-x0,dy=y1-y0,len=Math.max(1,Math.hypot(dx,dy));p.stroke(v.hue,50,42,fade*160);p.strokeWeight(.65);p.line(x1-dy/len*2,y1+dx/len*2,x1+dy/len*2,y1-dx/len*2);}
-}
-const nx=s.needleX*w,ny=s.needleY*h;
-const eyeX=nx+12+Math.sin(t*5)*3,eyeY=ny-16-Math.pow(.5+.5*Math.sin(t*14),2)*(10+energy*13);
-const link=clamp(w*.009,6,13);
-if(!s.thread||Math.abs(s.thread[0].x-nx)>w*.2){
- s.thread=Array.from({length:14},(_,i)=>{
-  const x=nx+i*link*.77,y=ny+i*link*.15;return {x,y,px:x,py:y};
- });
-}
-const rope=s.thread,threadSteps=Math.ceil(dt*120);
-for(let k=0;k<threadSteps;k++){
- const step=dt/threadSteps;
- rope[0].x=nx;rope[0].y=ny;
- for(let i=1;i<rope.length;i++){
-  const node=rope[i],vx=(node.x-node.px)*.95,vy=(node.y-node.py)*.95;
-  node.px=node.x;node.py=node.y;
-  node.x+=vx+Math.sin(t*3-i*.31)*step*step*(35+energy*150);
-  node.y+=vy+(390+energy*80)*step*step;
- }
- for(let pass=0;pass<5;pass++){
-  // The eye guides the thread while the loose end swings freely.
-  rope[4].x+=(eyeX-rope[4].x)*.57;rope[4].y+=(eyeY-rope[4].y)*.57;
-  for(let i=1;i<rope.length;i++){
-   const prev=rope[i-1],node=rope[i],dx=node.x-prev.x,dy=node.y-prev.y;
-   const d=Math.hypot(dx,dy)||1,ratio=(d-link)/d*(i===1?1:.5);
-   if(i>1){prev.x+=dx*ratio;prev.y+=dy*ratio;}
-   node.x-=dx*ratio;node.y-=dy*ratio;
+const raster = s.raster;
+raster.time += dt;
+
+const groups = Object.values(a.groups || {}).filter(group => group.enabled).sort((a, b) => a.low - b.low);
+let strongest = 0;
+let frequency = 0;
+let fallbackEnergy = 0;
+for (const [index, group] of groups.entries()) {
+  const db = group.db ?? -120;
+  const magnitude = group.magnitude ?? Math.pow(10, db / 20);
+  if (magnitude > strongest) {
+    strongest = magnitude;
+    frequency = index / Math.max(1, groups.length - 1);
   }
- }
+  fallbackEnergy = Math.max(fallbackEnergy, a.visualLevel ? a.visualLevel(db) : clamp((db + 80) / 55));
 }
-p.noFill();p.stroke((30+high*170)%360,57,48,205);p.strokeWeight(1.4);
-const thread=p.drawingContext;
-thread.beginPath();thread.moveTo(rope[0].x,rope[0].y);
-for(let i=1;i<rope.length-1;i++){
- const node=rope[i],next=rope[i+1];
- thread.quadraticCurveTo(node.x,node.y,(node.x+next.x)*.5,(node.y+next.y)*.5);
+const music = a.music || {};
+const response = 1 - Math.exp(-dt / .24);
+raster.energy += (clamp(music.energy ?? fallbackEnergy) - raster.energy) * response;
+raster.color += (frequency * 124 + (music.trend ?? 0) * 15 - raster.color) * response;
+const threadHue = length => (390 + raster.color + length * 132 + Math.sin(length * 7) * 20) % 360;
+
+const waveform = a.waveform || [];
+let squares = 0;
+let peak = 0;
+for (let i = 0; i < waveform.length; i += 4) {
+  const value = waveform[i];
+  squares += value * value;
+  peak = Math.max(peak, Math.abs(value));
 }
-thread.lineTo(rope.at(-1).x,rope.at(-1).y);thread.stroke();
-const eye=rope[4];
-p.stroke(0,0,30,110);p.strokeWeight(3);p.line(nx+1,ny+1,eye.x+1,eye.y+1);
-p.stroke(0,0,85,240);p.strokeWeight(1.2);p.line(nx,ny,eye.x,eye.y);p.noStroke();p.fill(35,40,20,130);p.circle(nx,ny,2.5);
-hint('N / clique: outro pano · os picos viram pontos e tensão no fio');
+const rms = Math.sqrt(squares / Math.max(1, Math.ceil(waveform.length / 4)));
+const envelope = waveform.length ? clamp(Math.sqrt(rms) * 1.52 + peak * .36) : raster.energy;
+
+raster.accumulator += dt;
+while (raster.accumulator >= stepTime) {
+  raster.accumulator -= stepTime;
+  raster.distance += .0037 + raster.energy * .0015;
+  if (raster.distance >= sweep + turn) {
+    raster.distance -= sweep + turn;
+    raster.row += raster.down;
+    raster.across *= -1;
+    if (raster.row === 0 || raster.row === rowCount - 1) raster.down *= -1;
+  }
+
+  const rowY = top + raster.row * rowPitch;
+  let x;
+  let y;
+  if (raster.distance < sweep) {
+    const start = raster.across > 0 ? left : right;
+    const edge = clamp(Math.min(raster.distance, sweep - raster.distance) / .045);
+    x = start + raster.across * raster.distance;
+    y = rowY - (raster.serial % 2) * envelope * rowPitch * .93 * edge;
+  } else {
+    // The scan turns in a small semicircle and enters the adjacent row at the same edge.
+    const angle = Math.PI * (raster.distance - sweep) / turn;
+    const end = raster.across > 0 ? right : left;
+    const radius = Math.min(.043, rowPitch * h / (2 * Math.max(1, w)));
+    x = end + raster.across * radius * Math.sin(angle);
+    y = rowY + raster.down * rowPitch * (1 - Math.cos(angle)) / 2;
+  }
+
+  const length = Math.hypot((x - raster.x) * w, (y - raster.y) * h) / size;
+  raster.stitches.push({
+    x0: raster.x, y0: raster.y, x1: x, y1: y,
+    hue: threadHue(raster.used + length / 2),
+    born: raster.time, peak: envelope, serial: raster.serial,
+  });
+  raster.used += length;
+  raster.x = x;
+  raster.y = y;
+  raster.serial++;
+}
+while (raster.stitches.length && raster.time - raster.stitches[0].born >= stitchLife) {
+  raster.stitches.shift();
+}
+
+p.blendMode(p.BLEND);
+p.colorMode(p.RGB, 255);
+p.ellipseMode(p.CENTER);
+p.background(222, 214, 193);
+p.strokeWeight(.5);
+p.stroke(90, 75, 50, 15);
+for (let x = 0; x < w; x += 6) p.line(x, 0, x, h);
+p.stroke(90, 75, 50, 23);
+for (let y = 0; y < h; y += 6) p.line(0, y, w, y);
+
+p.colorMode(p.HSB, 360, 100, 100, 255);
+for (const stitch of raster.stitches) {
+  const fade = clamp((stitchLife - (raster.time - stitch.born)) / 11);
+  const x0 = stitch.x0 * w;
+  const y0 = stitch.y0 * h;
+  const x1 = stitch.x1 * w;
+  const y1 = stitch.y1 * h;
+  p.strokeWeight(2.5);
+  p.stroke(30, 35, 20, fade * 72);
+  p.line(x0 + 1, y0 + 1.4, x1 + 1, y1 + 1.4);
+  p.strokeWeight(1.9 + stitch.peak * .6);
+  p.stroke(stitch.hue, 73, 55 + stitch.peak * 23, fade * 245);
+  p.line(x0, y0, x1, y1);
+  p.strokeWeight(.65);
+  p.stroke(stitch.hue, 35, 99, fade * 185);
+  p.line(x0, y0 - .5, x1, y1 - .5);
+}
+
+const nx = raster.x * w;
+const ny = raster.y * h;
+const needleLength = Math.min(36, Math.max(28, size * .052));
+const handleX = nx + needleLength * .62;
+const handleY = ny - needleLength * .78;
+const eyeX = nx + needleLength * .55;
+const eyeY = ny - needleLength * .69;
+
+const remaining = spoolLength - raster.used % spoolLength;
+const maxTail = Math.min(size * .54, 560);
+const tailLength = maxTail * (.14 + .86 * remaining / spoolLength) * (.66 + envelope * .48);
+const across = clamp((raster.x - .23) / .54);
+const heading = Math.PI * (across - clamp((raster.y - .33) / .38) * Math.sin(Math.PI * across));
+const segments = 54;
+const strand = [];
+let tailX = eyeX;
+let tailY = eyeY;
+for (let i = 0; i < segments; i++) {
+  const u = (i + .5) / segments;
+  const angle = heading + Math.sin(u * 8 - raster.time * 3.2) * (.24 + (.28 + envelope * .30) * u)
+    + Math.sin(u * 4.8) * .65 * u;
+  const nextX = tailX + Math.cos(angle) * tailLength / segments;
+  const nextY = tailY + Math.sin(angle) * tailLength / segments;
+  strand.push({ x0: tailX, y0: tailY, x1: nextX, y1: nextY, hue: threadHue(raster.used + u * remaining) });
+  tailX = nextX;
+  tailY = nextY;
+}
+
+const fabric = p.drawingContext;
+const blurPasses = [0, .65, 1.3, 2.4, 4.1, 7.2, 11];
+fabric.save();
+for (let pass = 0; pass < blurPasses.length; pass++) {
+  const begin = Math.floor(pass * segments / blurPasses.length);
+  const end = Math.floor((pass + 1) * segments / blurPasses.length);
+  const blur = blurPasses[pass] * (a.pixelDensity ?? 1);
+  fabric.filter = blur ? "blur(" + blur + "px)" : "none";
+  p.strokeWeight(3.6);
+  p.stroke(28, 42, 26, 90);
+  const shadow = fabric.strokeStyle;
+  fabric.beginPath();
+  fabric.moveTo(strand[begin].x0 + .8, strand[begin].y0 + 1.6);
+  for (let i = begin; i < end; i++) fabric.lineTo(strand[i].x1 + .8, strand[i].y1 + 1.6);
+  fabric.strokeStyle = shadow;
+  fabric.stroke();
+  const thread = fabric.createLinearGradient(strand[begin].x0, strand[begin].y0, strand[end-1].x1, strand[end-1].y1);
+  thread.addColorStop(0, "hsl(" + strand[begin].hue + ", 76%, 43%)");
+  thread.addColorStop(1, "hsl(" + strand[end-1].hue + ", 79%, 51%)");
+  fabric.beginPath();
+  fabric.moveTo(strand[begin].x0, strand[begin].y0);
+  for (let i = begin; i < end; i++) fabric.lineTo(strand[i].x1, strand[i].y1);
+  fabric.strokeStyle = thread;
+  fabric.lineWidth = 2.7;
+  fabric.stroke();
+}
+fabric.restore();
+
+p.stroke(0, 0, 23, 125);
+p.strokeWeight(4);
+p.line(nx + 1, ny + 1.3, handleX + 1, handleY + 1.3);
+p.stroke(45, 5, 44, 250);
+p.strokeWeight(2.8);
+p.line(nx, ny, handleX, handleY);
+p.stroke(45, 7, 95, 250);
+p.strokeWeight(1.25);
+p.line(nx - .35, ny - .35, handleX - .35, handleY - .35);
+p.noStroke();
+p.fill(32, 34, 28, 230);
+p.ellipse(eyeX, eyeY, 3.9, 3.9);
+p.fill(threadHue(raster.used), 71, 95, 255);
+p.ellipse(eyeX, eyeY, 2.1, 2.1);
+p.fill(35, 40, 20, 145);
+p.ellipse(nx, ny, 2.6, 2.6);
+
+if (a.showHUD) {
+  const hint = 'N / clique: outro pano · a agulha puxa o fio a cada ponto';
+  p.push();
+  p.resetMatrix();
+  p.colorMode(p.RGB, 255);
+  p.rectMode(p.CORNER);
+  p.noStroke();
+  p.fill(12, 17, 25, 150);
+  p.rect(10, h - 29, Math.min(w - 20, hint.length * 6 + 18), 20, 5);
+  p.fill(220, 225, 230, 180);
+  p.textFont('monospace');
+  p.textSize(10);
+  p.textAlign(p.LEFT, p.CENTER);
+  p.text(hint, 18, h - 19);
+  p.pop();
+}

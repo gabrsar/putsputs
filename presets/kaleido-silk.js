@@ -17,27 +17,22 @@ g.resetMatrix();g.blendMode(p.BLEND);g.colorMode(p.RGB,255);g.background(3,3,12,
 p.background(3,3,12);
 g.translate(w/2,h/2);g.rotate(t*.035+Math.sin(t*.045)*.12);
 g.colorMode(p.HSB,360,100,100,255);g.blendMode(p.ADD);g.noFill();
-const sectors=12,wedge=Math.PI*2/sectors,R=Math.hypot(w,h)*.66;
-for(let sector=0;sector<sectors;sector++){
-  g.push();g.rotate(sector*wedge);
-  for(const mirror of [-1,1]){
-    g.push();g.scale(1,mirror);
-    for(let strand=0;strand<10;strand++){
-      const value=valueAt(strand*4);if(value<.01)continue;
-      g.stroke((strand*23+t*5)%360,80,100,value*50*Math.min(1,dt*60));g.strokeWeight(.45+(.5+.5*Math.sin(t*.28+strand*.9))*(.7+value*.8));
-      g.beginShape();
-      for(let j=0;j<=56;j++){
-        const u=j/56,r=R*u*.94;
-        const angle=wedge*.25*(1+Math.sin(u*9+t*.3+strand*.35)*value);
-        const ripple=(a.waveform[Math.floor(u*(a.waveform.length-1))]||0)*R*.08*Math.min(1,u*9);
-        g.vertex(Math.cos(angle)*(r+ripple),Math.sin(angle)*(r+ripple));
-      }
-      g.endShape();
-    }
-    g.pop();
-  }
-  g.pop();
+const active=bands.reduce((count,band,i)=>count+(band.enabled&&strengths[i]>.14?1:0),0);
+s.activeAverage??=active;
+s.activeAverage+=(active-s.activeAverage)*(1-Math.exp(-(a.analysisDt??dt)/2.5));
+const desired=4+8*s.activeAverage/Math.max(1,bands.filter(band=>band.enabled).length);
+s.sectors??=Math.round(desired);
+s.symmetryHold=Math.max(0,(s.symmetryHold??0)-dt);
+if(s.symmetryHold===0&&Math.abs(desired-s.sectors)>.69){
+ s.sectors=Math.round(desired);
+ s.symmetryHold=1.6;
 }
+const waveform=a.waveform??[];
+window.avsNestedKaleido(g,p,{
+ count:s.sectors,radius:Math.hypot(w,h)*.66,time:t,value:valueAt,
+ mids:region(250,4000),highs:high,silk:true,petals:false,frameAlpha:Math.min(1,dt*60),
+ wave:u=>waveform[Math.floor(u*Math.max(0,waveform.length-1))]||0,
+});
 g.blendMode(p.BLEND);g.colorMode(p.RGB,255);
 
 p.blendMode(p.BLEND);p.colorMode(p.RGB,255);p.imageMode(p.CORNER);

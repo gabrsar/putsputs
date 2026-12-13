@@ -13,6 +13,7 @@
   let discovering = Boolean(channel);
   let restoring = discovering;
   let latest, popup, pending = false, running = false, connected = false;
+  let sourceType = null;
   let lastRequest = 0, lastReply = 0;
   let state = 'Captura persistente inativa';
 
@@ -28,6 +29,7 @@
     running = false;
     pending = false;
     latest = null;
+    sourceType = null;
     state = 'Captura persistente inativa';
     remember(false);
   }
@@ -43,6 +45,8 @@
     get state() { return text(state); },
     get needsResume() { return connected && !running; },
     get waitingForHost() { return restoring; },
+    get connected() { return connected; },
+    get sourceType() { return connected ? sourceType : null; },
     open() {
       if (!channel) {
         message(text('A conexão com a janela de captura está indisponível. Compartilhe áudio diretamente nesta página.'));
@@ -100,6 +104,7 @@
       pending = false;
       if (connected !== data.active) remember(data.active);
       connected = data.active;
+      sourceType = connected ? data.sourceType ?? sourceType : null;
       running = data.running;
       lastReply = performance.now();
       state = !connected ? 'Compartilhamento encerrado. Abra a janela de captura para reconectar.'

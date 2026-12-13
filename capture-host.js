@@ -34,7 +34,7 @@ function showError(message=''){
 function status(){
   const track=stream?.getAudioTracks()[0];
   const active=!!track && track.readyState==='live';
-  return {type:'state',active,running:context?.state==='running',muted:!!track?.muted};
+  return {type:'state',active,running:context?.state==='running',muted:!!track?.muted,sourceType:active?sourceType:null};
 }
 function announce(){
   const state=status();

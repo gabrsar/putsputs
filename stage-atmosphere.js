@@ -10,18 +10,24 @@
  const busy=()=>{
   if(window.PutsOnboarding?.active||body.dataset.mode==='studio')return true;
   if(intervalPicker&&intervalPicker.matches(':open'))return true;
+  if(document.querySelector('#play-panel:not([hidden])'))return true;
   const active=document.activeElement;
   // A copied title or a focused button/slider/select is not ongoing editing.
   return document.querySelector('dialog[open]')||!document.getElementById('source-panel').hidden||(active?.checkVisibility()&&active.matches('input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):focus,textarea:focus,[contenteditable]:not([contenteditable=false]):focus,.ace_text-input:focus'));
  };
  function wake(){body.classList.remove('chrome-idle');stage.classList.remove('ui-idle');clearTimeout(timer);if(!pinned)timer=setTimeout(rest,(window.PutsOnboarding?.firstVisit||matchMedia("(pointer:coarse)").matches)?10000:3000);}
  function rest(){if(pinned)return;if(busy()){timer=setTimeout(rest,1000);return;}body.classList.add('chrome-idle');stage.classList.add('ui-idle');clearLight();}
- for(const event of ['pointermove','pointerdown','wheel','touchstart','focusin','keydown','click','input','change'])document.addEventListener(event,wake,{passive:true});
+ function activity(event){
+  // Preset changes dispatch a synthetic change on the hidden library selector.
+  if(event.type==='change'&&event.target.id==='preset'&&!event.isTrusted)return;
+  wake();
+ }
+ for(const event of ['pointermove','pointerdown','wheel','touchstart','focusin','keydown','click','input','change'])document.addEventListener(event,activity,{passive:true});
  document.addEventListener('selectionchange',()=>{const selection=window.getSelection();if(selection?.anchorNode&&document.getElementById('visual-title').contains(selection.anchorNode))wake();});
  document.addEventListener('fullscreenchange',wake);
  document.addEventListener('puts-intro-finished',wake);
  if(document.createElement){
- const hideButton=document.createElement('button');hideButton.id='hide-ui';hideButton.className='icon-button';hideButton.textContent='◡';hideButton.title='Esconder controles · H';hideButton.setAttribute('aria-label','Esconder controles');document.getElementById('full').before(hideButton);
+ const hideButton=document.createElement('button');hideButton.id='hide-ui';hideButton.className='icon-button';hideButton.innerHTML='<svg class="icon" aria-hidden="true"><use href="#i-eye-off"/></svg>';hideButton.title='Esconder controles · H';hideButton.setAttribute('aria-label','Esconder controles');document.getElementById('full').before(hideButton);
  const hideNow=()=>{clearTimeout(timer);body.classList.add('chrome-idle');stage.classList.add('ui-idle');};
  hideButton.addEventListener('click',event=>{event.stopPropagation();hideNow();});
  document.addEventListener('keydown',event=>{if(event.code==='KeyH'&&!event.target.closest('input,textarea,select,[contenteditable],.ace_editor'))setTimeout(hideNow,0);});
@@ -86,6 +92,5 @@
  document.documentElement.addEventListener('pointerleave',()=>{pointerPosition=null;if(lightFrame)cancelAnimationFrame(lightFrame);lightFrame=0;clearLight();});
  window.addEventListener('blur',clearLight);
  hoverPointer.addEventListener('change',clearLight);
- document.getElementById('preset-random').onclick=()=>window.presetLibrary?.random();
  wake();
 })();

@@ -23,16 +23,27 @@ const present=(g,ttl=.7,bloom=4)=>window.avsCompositeFeedback(p,a,s,g,ttl,bloom,
 const g=fresh();g.noStroke();g.blendMode(p.ADD);
 for(let side=0;side<2;side++){
  const phase=t*(2.1+low*.8)+side*Math.PI,flash=.26+.74*Math.pow(Math.max(0,Math.sin(phase)),3),v=side?high:low;
- const x=w*(side?.76:.24)+Math.sin(t*.24+side)*w*.11,y=h*(.48+Math.sin(t*.31+side)*.17);
- const c=g.drawingContext,rad=Math.hypot(w,h)*(.40+v*.25),gradient=c.createRadialGradient(x,y,0,x,y,rad);
+ const x=w*(side?.70:.30)+Math.sin(t*.24+side)*w*.13,y=h*(.48+Math.sin(t*.31+side)*.17);
+ const c=g.drawingContext,rad=Math.hypot(w,h)*(.44+v*.26),gradient=c.createRadialGradient(x,y,0,x,y,rad);
  gradient.addColorStop(0,side?'rgba(72,132,255,'+(flash*.8)+')':'rgba(255,40,65,'+(flash*.8)+')');gradient.addColorStop(.18,side?'rgba(25,65,245,'+(flash*.40)+')':'rgba(220,12,30,'+(flash*.40)+')');gradient.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=gradient;c.fillRect(0,0,w,h);
- for(let k=0;k<5;k++){g.fill(side?50:255,side?115:35,side?255:65,flash*(12+v*22));g.ellipse(x+Math.sin(k*9)*w*.12,y+Math.cos(k*7)*h*.20,w*(.18+k*.09),h*.08);}
+ // As manchas do desenho original viram reflexos que chegam a zero antes das bordas.
+ for(let k=0;k<5;k++){
+  const px=x+Math.sin(k*9)*w*.12,py=y+Math.cos(k*7)*h*.20;
+  const tint=side?'50,115,255':'255,35,65',alpha=flash*(.11+v*.17);
+  c.save();c.translate(px,py);c.scale(w*(.13+k*.053),h*(.063+k*.008));
+  const reflection=c.createRadialGradient(0,0,0,0,0,1);
+  reflection.addColorStop(0,'rgba('+tint+','+alpha+')');
+  reflection.addColorStop(.30,'rgba('+tint+','+alpha*.77+')');
+  reflection.addColorStop(.68,'rgba('+tint+','+alpha*.19+')');
+  reflection.addColorStop(1,'rgba('+tint+',0)');
+  c.fillStyle=reflection;c.fillRect(-1,-1,2,2);c.restore();
+ }
 }
 const c=g.drawingContext;
 for(let pair=0;pair<3;pair++){
  const gate=Math.pow(Math.max(0,Math.sin(t*(.13+pair*.043)+pair*2.7)),3)*(.15+mid*.34);
  if(gate<.015)continue;
- const spacing=.19+.14*Math.sin(t*.38+pair*2);
+ const spacing=.15+.16*Math.sin(t*.38+pair*2);
  for(let side=0;side<2;side++){
   const x=w*(.5+(side?1:-1)*spacing)+w*.1*Math.sin(t*.28+pair);
   const y=h*(.28+pair*.22+.09*Math.cos(t*.31+side));

@@ -28,17 +28,9 @@ const present=(g,ttl=.7,bloom=4)=>{
 p.blendMode(p.BLEND);p.colorMode(p.RGB,255);
 
 const MODE=0,g=fresh();g.translate(w/2,h/2);g.rotate(t*.08+trend*.2);g.colorMode(p.HSB,360,100,100,255);g.noFill();
-const sectors=MODE?12:8,R=Math.hypot(w,h)*.64;
-for(let k=0;k<sectors;k++){
- g.push();g.rotate(k/sectors*TAU);
- for(const mirror of [-1,1]){
-  g.push();g.scale(1,mirror);
-  for(let ribbon=0;ribbon<16;ribbon++){
-   const v=value(ribbon*3+k),hue=(185+ribbon*14+k*7+t*3)%360;
-   g.stroke(hue,65,65+v*35,45+v*100);g.strokeWeight(.65+v*1.2);g.beginShape();
-   for(let j=0;j<=64;j++){const u=j/64,r=R*u*.98,angle=.20*Math.sin(u*(MODE?16:8)-t*.5+ribbon*.3)+ribbon*.014;
-    const noise=(p.noise(u*3,ribbon*.2,t*.09)-.5)*R*(.025+mid*.06);g.vertex(Math.cos(angle)*r,Math.sin(angle)*r+(noise+wave(u)*R*high*.045)*Math.min(1,u*9));}
-   g.endShape();
-  }g.pop();
- }g.pop();
-}present(g,1.4+weather*2.2,5+high*3);
+const primary=MODE?12:8,R=Math.hypot(w,h)*.64;
+window.avsNestedKaleido(g,p,{
+ count:primary,radius:R,time:t,value,mids:mid,highs:high,wave,
+ silk:false,petals:MODE===1,frameAlpha:1,
+});
+present(g,1.4+weather*2.2,5+high*3);

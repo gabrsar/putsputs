@@ -1,3 +1,4 @@
+// @putsputs-sharp-canvas
 // Perlin · correntes musicais — Bundled silk filaments carried by a cached flow field.
 /* global p, a, s */
 const dt=Math.max(0,Math.min(a.dt??1/60,.08)),w=p.width,h=p.height,TAU=Math.PI*2;
@@ -11,13 +12,14 @@ if(!s.ink){
  s.ink=p.createGraphics(w,h);s.ink.pixelDensity(a.pixelDensity??1);s.ink.background(0);
  s.dispose=()=>s.ink.remove();
  s.currents=Array.from({length:40},(_,i)=>({x:(i%8+rand(.1,.9))/8*w,y:(Math.floor(i/8)+rand(.1,.9))/5*h,
-  band:i%Math.max(1,bands.length),depth:(i%4)/3,seed:rand(0,TAU),vx:0,vy:0,charge:0}));
- s.clock=0;s.fadeClock=0;s.oldWidth=w;s.oldHeight=h;
+  lane:i,depth:(i%4)/3,seed:rand(0,TAU),vx:0,vy:0,charge:0,veer:0,cooldown:0,age:0}));
+ s.clock=0;s.inkAge={};s.oldWidth=w;s.oldHeight=h;
 }
-if(s.oldWidth!==w||s.oldHeight!==h){
+if(s.oldWidth!==w||s.oldHeight!==h||s.ink.pixelDensity()!==(a.pixelDensity??1)){
  for(const d of s.currents){d.x*=w/s.oldWidth;d.y*=h/s.oldHeight;}
  const history=s.ink.get();
- s.ink.resizeCanvas(w,h);s.ink.image(history,0,0,w,h);
+ if(s.ink.pixelDensity()!==(a.pixelDensity??1))s.ink.pixelDensity(a.pixelDensity??1);
+ s.ink.resizeCanvas(w,h);s.ink.background(0);s.ink.image(history,0,0,w,h);
  s.oldWidth=w;s.oldHeight=h;s.field=null;
 }
 s.clock+=dt;const t=s.clock;
@@ -42,40 +44,58 @@ const vector=(x,y)=>{
  return [0,1].map(k=>(f[at+k]*(1-u)+f[at+2+k]*u)*(1-v)+(f[at+stride+k]*(1-u)+f[at+stride+2+k]*u)*v);
 };
 const g=s.ink;
-// Um véu de preto a cada dois segundos. Traços bem iluminados
-// levam cerca de três minutos para perder metade do brilho.
-s.fadeClock+=dt;
-if(s.fadeClock>=2){
- s.fadeClock-=2;
- const ctx=g.drawingContext;
- ctx.save();
- ctx.fillStyle='rgba(0,0,0,0.008)';
- ctx.fillRect(0,0,g.canvas.width,g.canvas.height);
- ctx.restore();
-}
+// A tinta antiga se espalha um pouco antes de perder contraste.
+window.avsAgeInk(g,s.inkAge,a.analysisDt??dt,{
+ interval:2.2,halfLife:128,blur:.34*(a.pixelDensity??1),saturation:.997,
+});
 g.colorMode(p.HSB,360,100,100,255);
-const velocityEase=1-Math.exp(-dt/.24);
+const velocityEase=1-Math.exp(-dt/.24),shortSide=Math.min(w,h);
+const margin=Math.min(shortSide*.45,Math.max(12,shortSide*.17));
+const edgeBias=(coordinate,span)=>{
+ const strength=clamp(1-Math.min(coordinate,span-coordinate)/margin);
+ return (coordinate<span*.5?1:-1)*strength*strength*(3-2*strength);
+};
+const forks=[];
 for(const d of s.currents){
- const energy=level(d.band),source=bands[d.band%Math.max(1,bands.length)];
- if(source?.enabled&&source.hit)d.charge=Math.max(d.charge,energy);
- d.charge*=Math.exp(-dt/.45);
- const v=vector(d.x,d.y),turn=.12*Math.sin(d.seed+t*.16)*(energy-.25);
+ const edgeX=edgeBias(d.x,w),edgeY=edgeBias(d.y,h);
+ const band=d.lane%Math.max(1,bands.length),energy=level(band),source=bands[band];
+ d.cooldown-=dt;d.age+=dt;
+ const attack=source?.attack??0;
+ const intense=source?.enabled&&energy>.48&&((source.hit&&attack>.15)||energy-(d.previous??energy)>.16);
+ if(intense&&d.cooldown<=0){
+  const direction=Math.sin(d.seed+t*.83)>0?1:-1;
+  d.veer=direction*(.85+energy*1.05);d.cooldown=1.45;
+  d.charge=Math.max(d.charge,energy);
+  if(!d.branch&&Math.max(Math.abs(edgeX),Math.abs(edgeY))<.79&&s.currents.length+forks.length<76&&Math.cos(d.seed+t*.32)>.06){
+   forks.push({...d,branch:true,seed:d.seed+2.39,age:0,depth:d.depth*.83,veer:-d.veer*1.08});
+  }
+ }
+ d.previous=energy;
+ d.charge*=Math.exp(-dt/.45);d.veer*=Math.exp(-dt/1.8);
+ const v=vector(d.x,d.y),turn=.12*Math.sin(d.seed+t*.16)*(energy-.25)+d.veer;
  const speed=(24+energy*78+d.charge*24)*(.72+d.depth*.36),cos=Math.cos(turn),sin=Math.sin(turn);
- d.vx+=((v[0]*cos-v[1]*sin)*speed-d.vx)*velocityEase;
- d.vy+=((v[0]*sin+v[1]*cos)*speed-d.vy)*velocityEase;
+ const targetX=(v[0]*cos-v[1]*sin)*(1-Math.abs(edgeX))+edgeX*.97;
+ const targetY=(v[0]*sin+v[1]*cos)*(1-Math.abs(edgeY))+edgeY*.97;
+ d.vx+=(targetX*speed-d.vx)*velocityEase;
+ d.vy+=(targetY*speed-d.vy)*velocityEase;
  const x=d.x,y=d.y;d.x+=d.vx*dt;d.y+=d.vy*dt;
- if(d.x< -24||d.x>w+24||d.y< -24||d.y>h+24){
-  if(d.x< -24)d.x=w+12;else if(d.x>w+24)d.x=-12;
-  if(d.y< -24)d.y=h+12;else if(d.y>h+24)d.y=-12;
+ const overshoot=Math.max(3,shortSide*.026);
+ if(d.x<-overshoot||d.x>w+overshoot||d.y<-overshoot||d.y>h+overshoot){
+  // Ramos podem se perder na borda. A corrente principal volta pelo mesmo lado.
+  if(d.branch){d.dead=true;continue;}
+  if(d.x<0||d.x>w){d.x=Math.max(margin*.16,Math.min(w-margin*.16,d.x));d.vx=edgeX*speed;}
+  if(d.y<0||d.y>h){d.y=Math.max(margin*.16,Math.min(h-margin*.16,d.y));d.vy=edgeY*speed;}
   continue;
  }
  const length=Math.max(.001,Math.hypot(d.vx,d.vy)),nx=-d.vy/length,ny=d.vx/length;
  const width=.65+d.depth*.85+energy*.45;
- const hue=d.band%11===0?30:186+(d.band/Math.max(1,bands.length))*68,opacity=(.50+d.depth*.50)*(55+energy*115);
+ const hue=band%11===0?30:186+(band/Math.max(1,bands.length))*68;
+ const opacity=(.50+d.depth*.50)*(15+energy*116)*Math.min(1,d.branch?Math.max(0,1-d.age/9)*1.6:1);
  // Só o deslocamento novo recebe tinta, em três fios paralelos.
  const drawThread=offset=>g.line(x+nx*offset,y+ny*offset,d.x+nx*offset,d.y+ny*offset);
  g.stroke(hue,58,57+energy*27,opacity*.55);g.strokeWeight(width*3.2);drawThread(0);
  g.stroke(hue+8,47,74+energy*24,opacity);g.strokeWeight(.75+energy*.30);drawThread(width*.7);
  g.stroke(hue-8,21,95,opacity*.9);g.strokeWeight(.55+d.depth*.35);drawThread(-width*.25);
 }
+s.currents=s.currents.filter(d=>!d.dead&&(!d.branch||d.age<9)).concat(forks);
 p.blendMode(p.BLEND);p.imageMode(p.CORNER);p.image(g,0,0,w,h);

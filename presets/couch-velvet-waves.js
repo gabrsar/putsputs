@@ -7,7 +7,6 @@ precision highp float;
 uniform vec3 iResolution,iBands;
 uniform float iTime;
 uniform int iQuality;
-uniform vec4 iPhrase;
 uniform vec3 iPalette[5];
 out vec4 outputColor;
 const float PI=3.14159265359;
@@ -19,22 +18,24 @@ void mainImage(out vec4 color,in vec2 pixel){
  float t=iTime*.11;
  // Broad folds and analytic derivatives: no SDF march or normal-map sampling.
  float drift=q.y*1.45+t*.18;
- float a=q.x*2.7+.7*sin(drift)+.35,b=q.x*5.3-q.y*1.3-t*.24,c=q.x*4.2+q.y*2.-t*.12;
+ float a=q.x*2.7+.7*sin(drift)+.35,b=q.x*5.3-q.y*2.1-t*.24,c=q.x*4.2+q.y*3.-t*.12;
  float low=iBands.x;
- float drape=1.+.16*sin(t*.87);
- float height=.16*sin(a)+.055*drape*sin(b)+.025*low*sin(c);
- float dx=.432*cos(a)+.2915*drape*cos(b)+.105*low*cos(c);
- float dy=.1624*cos(a)*cos(drift)-.0715*drape*cos(b)+.05*low*cos(c);
+ float drape=1.+.16*sin(t*.87)+iBands.y*.68;
+ float localLow=low*(.55+.45*sin(q.y*5.7+q.x*1.4+t*.3));
+ float height=.16*sin(a)+.055*drape*sin(b)+.045*localLow*sin(c);
+ float dx=.432*cos(a)+.2915*drape*cos(b)+.189*localLow*cos(c)+.02835*low*cos(q.y*5.7+q.x*1.4+t*.3)*sin(c);
+ float dy=.1624*cos(a)*cos(drift)-.1155*drape*cos(b)+.135*localLow*cos(c)+.115425*low*cos(q.y*5.7+q.x*1.4+t*.3)*sin(c);
  vec3 normal=normalize(vec3(-dx,-dy,1.));
  // Color and yarn use the same cloth coordinates, so nothing slides over it.
  vec2 cloth=q+vec2(height*.10,height*.46);
- float unit=.23,wave=sin(cloth.x/unit*PI+t*.04);
- float fold=sin(cloth.x/unit*.8+cloth.y*2.+t*.11)*low*.065;
- float ribbon=(cloth.y/unit-wave*.33-fold)*7.;
- float row=floor(ribbon),across=fract(ribbon),aa=max(.0001,fwidth(ribbon));
+ float unit=.34,wave=sin(cloth.x/unit*PI+t*.04+cloth.y*1.8);
+ float fold=sin(cloth.x/unit*.8+cloth.y*6.+t*.11)*low*.18
+           +cos(cloth.x*4.-cloth.y*3.5+t*.51)*iBands.y*.14;
+ float ribbon=(cloth.y/unit-wave*.26-fold)*4.;
+ float row=floor(ribbon),across=fract(ribbon),aa=clamp(fwidth(ribbon)*1.20,.0001,.4);
  vec3 base=pigment(row);
- base=mix(pigment(row-1.),base,smoothstep(0.,aa,across));
- base=mix(base,pigment(row+1.),smoothstep(1.-aa,1.,across));
+ base=mix(pigment(row-1.),base,smoothstep(-aa,aa,across));
+ base=mix(base,pigment(row+1.),smoothstep(1.-aa,1.+aa,across));
  float seam=exp(-min(across,1.-across)*48.);base*=1.-seam*.055;
  // Twill relief alternates warp/weft light; derivative filtering avoids moiré.
  vec2 phase=cloth*vec2(470.,565.);
@@ -43,7 +44,7 @@ void mainImage(out vec4 color,in vec2 pixel){
  float weft=iQuality>0?(.5+.5*cos(phase.y+sin(phase.x*.04)*.18))*resolved.y:0.;
  vec2 yarn=floor(phase/6.2831853);
  float over=mod(yarn.x+yarn.y*2.,3.),nap=mix(warp,weft,step(1.,over));
- float grain=hash(yarn)*.06;
+ float grain=mix(.03,hash(yarn)*.06,resolved.x*resolved.y);
  vec3 key=normalize(vec3(-.90,-.25,.65));
  float diffuse=max(0.,dot(normal,key)),occlusion=.78+.22*smoothstep(-.18,.18,height);
  vec3 light=base*(.40+diffuse*.72)*occlusion*(.95+nap*.065+grain);
@@ -62,7 +63,7 @@ void main(){mainImage(outputColor,gl_FragCoord.xy);}`;
 const mouse=a.mouse||{},keys=a.keyboard||{pressed:()=>false};
 s.palette??=0;
 if(mouse.clicked||keys.pressed('KeyC'))s.palette=(s.palette+1)%3;
-const palettes=[['#332538','#8c526b','#bd8b93','#d9bda5','#6c6f82'],['#302e3b','#82627d','#bc8d83','#dfc5a0','#687b85'],['#382d28','#9b4b32','#c17c3a','#d4b66c','#64725c']];
+const palettes=[['#472923','#6d3e2c','#995a3b','#bd8356','#79503a'],['#38241f','#56342a','#73463b','#a16953','#875344'],['#453122','#705033','#9e6f3c','#b98b52','#846141']];
 if(!s.surface){
  const canvas=document.createElement('canvas'),gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false});
  if(!gl)throw Error('WebGL 2 indisponível.');

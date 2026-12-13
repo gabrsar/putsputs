@@ -23,7 +23,9 @@ for(let sector=0;sector<sectors;sector++){
   for(const mirror of [-1,1]){
     g.push();g.scale(1,mirror);
     for(let cell=0;cell<16;cell++){
-      const value=valueAt(cell*3);if(value<.01)continue;
+      // Mantém os gomos centrais conectados quando a primeira faixa está baixa.
+      const value=cell===0?Math.max(valueAt(0),loud*.52):valueAt(cell*3);
+      if(value<.01)continue;
       const inner=R*(cell/18),outer=inner+R/20*(.4+value);
       const angle=step*(.12+.10*Math.sin(t*.22+cell*.5));
       const a1=angle,a2=step*.47;

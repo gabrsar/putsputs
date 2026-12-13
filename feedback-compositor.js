@@ -5,13 +5,50 @@
   const canvas=document.createElement('canvas');canvas.width=width;canvas.height=height;
   return {canvas,drawingContext:canvas.getContext('2d')};
  };
- window.avsCompositeFeedback=(p,a,state,ink,ttl=.7,bloom=4,dt=a.dt||1/60,decayRate=1,warp=null)=>{
+ // Atenua a tinta antiga em intervalos, deixando a tinta nova intacta.
+ window.avsAgeInk=(surface,state,dt,{interval,halfLife,blur=0,saturation=1,stretchX=0,stretchY=0})=>{
+  state.elapsed=(state.elapsed??0)+Math.max(0,Math.min(.2,dt));
+  if(state.elapsed<interval)return;
+  const seconds=state.elapsed;
+  state.elapsed=0;
+  const {canvas,drawingContext:c}=surface,{width:w,height:h}=canvas;
+  c.save();
+  try{
+   c.setTransform(1,0,0,1,0,0);
+   if(blur||saturation!==1||stretchX||stretchY){
+    c.save();
+    c.translate(w*.5,h*.5);
+    c.scale(Math.exp(stretchX*seconds),Math.exp(stretchY*seconds));
+    c.globalCompositeOperation='copy';
+    c.filter='blur('+blur+'px) saturate('+Math.pow(saturation,seconds)+')';
+    c.drawImage(canvas,-w*.5,-h*.5);
+    c.restore();
+   }
+   c.globalCompositeOperation='source-over';
+   c.filter='none';
+   c.globalAlpha=1-Math.pow(.5,seconds/halfLife);
+   c.fillStyle='#000';
+   c.fillRect(0,0,w,h);
+   // A redução discreta dissolve a tinta residual abaixo da precisão do alfa.
+   state.shadowAge=(state.shadowAge??0)+seconds;
+   if(state.shadowAge>=8){
+    state.shadowAge%=8;
+    c.globalAlpha=1;
+    c.globalCompositeOperation='color-burn';
+    c.fillStyle='#fefefe';
+    c.fillRect(0,0,w,h);
+   }
+  }finally{c.restore();}
+ };
+ window.avsCompositeFeedback=(p,a,state,ink,ttl=.7,bloom=4,dt=a.dt||1/60,decayRate=1,warp=null,fullResolution=false)=>{
   const width=p.canvas.width,height=p.canvas.height;
   const scale=Math.min(.70,Math.sqrt(240000/Math.max(1,width*height)));
-  const w=Math.max(1,Math.round(width*scale)),h=Math.max(1,Math.round(height*scale));
+  const w=fullResolution?width:Math.max(1,Math.round(width*scale));
+  const h=fullResolution?height:Math.max(1,Math.round(height*scale));
+  const glowWidth=Math.max(1,Math.round(width*scale*.55)),glowHeight=Math.max(1,Math.round(height*scale*.55));
   let history=state.feedbackComposite;
   if(!history){
-   history=state.feedbackComposite={trail:surface(w,h),glow:surface(Math.max(1,Math.round(w*.55)),Math.max(1,Math.round(h*.55)))};
+   history=state.feedbackComposite={trail:surface(w,h),glow:surface(glowWidth,glowHeight)};
    const previous=state.dispose;
    state.dispose=()=>{
     for(const layer of [history.trail,history.glow])layer.canvas.width=layer.canvas.height=0;
@@ -21,7 +58,7 @@
   if(history.trail.canvas.width!==w||history.trail.canvas.height!==h){
    const next=surface(w,h);next.drawingContext.drawImage(history.trail.canvas,0,0,w,h);
    history.trail.canvas.width=history.trail.canvas.height=0;history.trail=next;
-   history.glow.canvas.width=Math.max(1,Math.round(w*.55));history.glow.canvas.height=Math.max(1,Math.round(h*.55));
+   history.glow.canvas.width=glowWidth;history.glow.canvas.height=glowHeight;
   }
   const trail=history.trail,c=trail.drawingContext;
   if(warp&&dt>0){

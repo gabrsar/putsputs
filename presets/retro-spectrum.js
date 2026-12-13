@@ -12,15 +12,24 @@ s.frameElapsed = 0;
 s.width = p.canvas.width;
 s.height = p.canvas.height;
 const columns = 40, rows = 28;
-const stepX = w * .86 / columns, stepY = h * .67 / rows;
-const bottom = h * .83, left = w * .07;
+const stepX = w * .93 / columns, stepY = h * .83 / rows;
+const bottom = h * .92, left = w * .035;
 s.levels ??= new Float32Array(columns);
 s.afterglow ??= new Float32Array(columns);
 s.peaks ??= new Float32Array(columns);
 s.holds ??= new Float32Array(columns);
 
-ctx.fillStyle = '#060b09';
+p.background(3,6,4);
+ctx.save();
+ctx.beginPath();ctx.roundRect(w*.011,h*.014,w*.978,h*.972,Math.min(w,h)*.072);ctx.clip();
+ctx.fillStyle = '#08130d';
 ctx.fillRect(0, 0, w, h);
+const shape=(x,y,width,height)=>{
+ const curve=Math.pow(Math.abs(y/h-.5)*2,2);
+ const bend=(.5-x/w)*w*curve*.074;
+ const yShift=(h*.5-y)*Math.pow(Math.abs(2*x/w-1),2)*.062;
+ ctx.fillRect(x+bend,y+yShift,width*(1-curve*.07),height);
+};
 const color = ctx.createLinearGradient(0, bottom, 0, bottom - rows * stepY);
 color.addColorStop(0, '#36f171');
 color.addColorStop(.57, '#aafa47');
@@ -50,12 +59,15 @@ for (let column = 0; column < columns; column++) {
     const opacity = Math.max(live, trail * trail * .48);
     if (opacity < 1) {
       ctx.fillStyle = '#111e18';
-      ctx.fillRect(x, y, stepX * .84, stepY * .69);
+      shape(x, y, stepX * .84, stepY * .74);
     }
     if (opacity > 0) {
       ctx.globalAlpha = opacity;
       ctx.fillStyle = color;
-      ctx.fillRect(x, y, stepX * .84, stepY * .69);
+      ctx.shadowColor = row>rows*.76?'#ed7830':'#53f960';
+      ctx.shadowBlur = Math.min(w,h)*.006*(a.pixelDensity??1);
+      shape(x, y, stepX * .84, stepY * .74);
+      ctx.shadowBlur = 0;
       ctx.globalAlpha = 1;
     }
   }
@@ -64,7 +76,23 @@ for (let column = 0; column < columns; column++) {
     const peakY = bottom - s.peaks[column] * rows * stepY;
     const hold = Math.max(0, s.holds[column]) / .46;
     ctx.globalAlpha = Math.min(1, s.peaks[column] * 5) * (.45 + .55 * hold);
-    ctx.fillRect(x, peakY, stepX * .84, stepY * (.18 + .18 * hold));
+    shape(x, peakY, stepX * .84, stepY * (.18 + .18 * hold));
     ctx.globalAlpha = 1;
   }
 }
+
+const step=Math.max(2.6,h/390);
+ctx.fillStyle='rgba(0,12,4,.22)';
+for(let y=0;y<h;y+=step)ctx.fillRect(0,y,w,step*.31);
+ctx.save();
+ctx.translate(w*.5,h*.53);ctx.scale(w*.57,h*.59);
+const vignette=ctx.createRadialGradient(0,0,.40,0,0,1.35);
+vignette.addColorStop(0,'rgba(0,0,0,0)');
+vignette.addColorStop(.72,'rgba(0,4,2,.20)');
+vignette.addColorStop(1,'rgba(0,2,1,.87)');
+ctx.fillStyle=vignette;ctx.fillRect(-1,-1,2,2);
+ctx.restore();
+const glass=ctx.createLinearGradient(0,0,w*.45,h*.58);
+glass.addColorStop(0,'rgba(165,233,196,.070)');glass.addColorStop(.66,'rgba(165,233,196,0)');
+ctx.fillStyle=glass;ctx.fillRect(0,0,w,h);
+ctx.restore();

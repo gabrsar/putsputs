@@ -47,7 +47,7 @@ root.dataset.intro=['welcome','listening','music','visual','visual','library','s
 for(const el of document.querySelectorAll('.intro-highlight'))el.classList.remove('intro-highlight');
 for(const el of hidden){el.classList.remove('intro-pending');el.inert=false;}hidden.clear();
 const allowed=[];
-if(stage>=1)allowed.push('#music-mute');
+if(stage>=1)allowed.push('#music-volume-control');
 if(stage>=2)allowed.push('#track-picker');
 if(stage>=3)allowed.push('#deck-next','#visual-title');
 if(stage>=4)allowed.push('#deck-prev');

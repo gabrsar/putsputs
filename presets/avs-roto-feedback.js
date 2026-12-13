@@ -23,7 +23,7 @@ back.scale(Math.exp(dt*(.27+low*.10)),Math.exp(dt*(.43+low*.18)));
 back.tint(255,255*Math.exp(-dt/2.2));back.imageMode(p.CENTER);back.image(front,0,0,w,h);back.noTint();back.pop();back.drawingContext.filter='none';
 const drawRibbons=(g,core)=>{
  g.push();g.blendMode(p.BLEND);g.colorMode(p.HSB,360,100,100,255);g.noFill();g.translate(w/2,h/2);g.rotate(angle);
- g.strokeWeight(core?1.35:2.2);
+ g.strokeWeight(core?2.7:4.4);
  for(let ribbon=0;ribbon<9;ribbon++){
   const value=valueAt(ribbon*7);
   const hue=(185+ribbon*32+t*8+40*Math.sin(t*.12))%360;

@@ -3,7 +3,7 @@
  let active=null;
  const dispose=record=>{if(!record)return;try{const fn=record.state.dispose;record.state.dispose=null;fn?.();}catch(error){console.warn('Transition cleanup:',error.message);}};
  const surface=canvas=>{const layer=document.createElement('canvas');layer.width=canvas.width;layer.height=canvas.height;return layer;};
- function paint(target,source,alpha=1,clear=true){const c=target.getContext('2d');c.save();c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.globalAlpha=1;if(clear)c.clearRect(0,0,target.width,target.height);c.globalAlpha=alpha;c.drawImage(source,0,0,target.width,target.height);c.restore();}
+ function paint(target,source,alpha=1,clear=true){const c=target.getContext('2d');c.save();c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.globalAlpha=1;c.filter='none';if(clear){c.fillStyle='#000';c.fillRect(0,0,target.width,target.height);}c.globalAlpha=alpha;c.drawImage(source,0,0,target.width,target.height);c.restore();}
  const clamp=x=>Math.max(0,Math.min(1,x));
  const ease=x=>x*x*(3-2*x);
  const vertex=`#version 300 es
@@ -129,16 +129,17 @@
   begin(canvas,previous){
    if(!canvas?.width||!canvas.height){finish();dispose(previous);return;}
    const old=surface(canvas),next=surface(canvas);
-   paint(old,active?.canvas===canvas?active.next:canvas);
+   const interrupted=active?.canvas===canvas;
+   paint(old,canvas);
    finish();
    const ctx=next.getContext('2d');ctx.fillStyle='#000';ctx.fillRect(0,0,next.width,next.height);
    const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
-   active={canvas,old,next,previous,elapsed:0,duration:reducedMotion ? .35 : .82,oldFailed:false};
+   active={canvas,old,next,previous,elapsed:0,duration:reducedMotion ? .35 : .82,oldFailed:false,interrupted,oldPainted:interrupted};
   },
   render(p,a,drawCurrent){
    const t=active;if(!t){drawCurrent();return;}
    // A resize is harmless: the independent buffers scale on copy, then follow the new canvas.
-   const freezeOutgoing=a.renderTransitionCheap||t.previous.nativeShader;
+   const freezeOutgoing=t.interrupted||a.renderTransitionCheap||t.previous.nativeShader;
    if(!freezeOutgoing||!t.oldPainted){
     paint(t.canvas,t.old);
     if(!t.oldFailed){p.push();try{t.previous.fn(p,a,t.previous.state);}catch(error){t.oldFailed=true;console.warn('Previous preset:',error.message);}finally{p.pop();}}

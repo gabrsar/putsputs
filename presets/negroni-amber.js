@@ -69,11 +69,11 @@ void mainImage(out vec4 color,in vec2 pixel){
  float phase=iSeed+iFlow*.0025;
  // Keep the slow procession; damped audio motion gives the glass weight.
  float calm=iFlow*.018;
- float procession=iFlow*.050,birth=floor(procession),advance=fract(procession);
+ float procession=iFlow*(.050*1.30),birth=floor(procession),advance=fract(procession);
  vec3 ro=vec3(0.,0.,3.8);
  // A slow lens drift leans into the continuous outward movement of the rails.
- float dive=.5-.5*cos(iFlow*.064);
- vec3 rd=normalize(vec3(p,-(mix(2.5,2.85,dive)+iMusicResponse.y*.36)));
+ float dive=.5-.5*cos(iFlow*(.064*1.30));
+ vec3 rd=normalize(vec3(p,-(mix(2.5,2.85,dive)+iMusicResponse.y*.64)));
  vec3 light=vec3(0.),transmission=vec3(1.);
  float aa=2./(iResolution.y*max(.25,fit));
  // Front-to-back glass intersections refract the ray seen by later frames.
@@ -100,14 +100,18 @@ void mainImage(out vec4 color,in vec2 pixel){
   float radius=min(.038+.008*sin(n*PI),min(b.x,b.y)*.18),d=roundedBox(local.xy,b,radius);
   float pixelWidth=aa*along*.5;
   float width=min(.010+.008*(1.-n),min(b.x,b.y)*.18);
-  if(iQuality<=1&&abs(d)>max(.22,width+pixelWidth)){
+  if(iQuality<=1&&abs(d)>max(.22,width+pixelWidth+.18*smoothstep(.78,1.63,age))){
    if(d<0.)transmission*=exp(-mix(vec3(.010,.026,.036),vec3(.014,.031,.043),n)*.36*visibility);
    continue;
   }
   vec2 grad=boxNormal(local.xy,b,radius);
-  float core=1.-smoothstep(width,width+pixelWidth,abs(d));
-  float bevel=exp(-pow(d/(.018+.006*(1.-n)),2.));
-  float halo=exp(-abs(d)*25.);
+  float defocus=smoothstep(.78,1.63,age);
+  float blur=.16*defocus*defocus;
+  float profile=exp(-pow(d/max(.0001,width+pixelWidth+blur),2.));
+  float core=mix(1.-smoothstep(width,width+pixelWidth,abs(d)),profile*width/(width+blur),defocus);
+  float bevelWidth=.018+.006*(1.-n);
+  float bevel=exp(-pow(d/(bevelWidth+blur),2.))*bevelWidth/(bevelWidth+blur);
+  float halo=exp(-abs(d)/(.04+blur))*.04/(.04+blur);
   float inside=1.-smoothstep(-pixelWidth,pixelWidth,d);
   // Copper, ruby and orange stay in different layers, with champagne highlights.
   vec3 copper=mix(vec3(.78,.21,.045),vec3(.48,.022,.035),.5+.5*sin(serial*.42+calm*.14));
@@ -120,7 +124,7 @@ void mainImage(out vec4 color,in vec2 pixel){
   emission+=specular*(bevel*(.20+fresnel*.65)+core*.10);
   // Each depth picks up a small, sustained highlight from a different band.
   float voice=band(int(mod(serial,12.)));
-  emission*=1.+iMusicResponse.x*.18+voice*.16;
+  emission*=1.+iMusicResponse.x*.50+voice*.72+iMusicResponse.z*.20;
   light+=transmission*emission*visibility;
   vec3 absorption=mix(vec3(.010,.026,.036),vec3(.014,.031,.043),n);
   transmission*=exp((-absorption*inside*.36-vec3(bevel*.075))*visibility);
@@ -136,7 +140,7 @@ void mainImage(out vec4 color,in vec2 pixel){
   background+=vec3(.4,.19,.065)*dust*(.12+iMusicResponse.z*.50);
  }
  light+=transmission*background;
- float vignette=1.-.25*smoothstep(.5,2.1,length(screen));
+ float vignette=1.-.64*smoothstep(.44,1.36,length(screen/vec2(aspect,1.)));
  light*=vignette;
  // Smooth filmic shoulder keeps hot reflections colored instead of clipping.
  vec3 film=1.-exp(-light*1.28);
@@ -213,9 +217,9 @@ const ease=(value,target,rise,fall)=>value+(target-value)*(1-Math.exp(-dt/(targe
 fluid.energy=ease(fluid.energy,Math.min(1,1.7*(.50*bass+.35*mid+.15*treble)),.28,.75);
 fluid.bass=ease(fluid.bass,Math.min(1,1.55*bass+1.15*audio.attack[0]),.085,.32);
 fluid.upper=ease(fluid.upper,Math.min(1,1.4*mid+1.5*treble+audio.attack[2]),.14,.48);
-const targetX=audio.pan*.05+(bass-mid)*.12;
-const targetY=(mid-treble)*.10+.005*Math.sin((a.time??0)*.26);
-const targetTwist=(mid-bass)*.18+(a.rhythm?.energyTrend||0)*.04;
+const targetX=audio.pan*.08+(bass-mid)*.24;
+const targetY=(mid-treble)*.18+.005*Math.sin((a.time??0)*.26);
+const targetTwist=(mid-bass)*.32+(a.rhythm?.energyTrend||0)*.04;
 const steps=Math.ceil(dt/.012),step=dt/steps;
 for(let i=0;i<steps;i++){
  fluid.vx+=((targetX-fluid.x)*16.-fluid.vx*8.)*step;

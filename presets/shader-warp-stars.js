@@ -26,12 +26,21 @@ ${flight}
 void main(){
   vec2 p=(2.*gl_FragCoord.xy-iResolution.xy)/iResolution.y-heading(iTravel);
   float radial=dot(p,p);
+  vec2 screen=abs(2.*gl_FragCoord.xy/iResolution.xy-1.);
+  float vignette=1.-.62*smoothstep(.48,1.28,length(screen));
   float haze=exp(-radial*1.05);
   vec3 light=vec3(.002,.003,.008)+vec3(.012,.023,.052)*haze;
   // Spatially stable dither before the 8-bit framebuffer quantizes the haze.
   vec2 pixel=floor(gl_FragCoord.xy);
   float dither=fract(52.9829189*fract(dot(pixel,vec2(.06711056,.00583715))))-.5;
-  outputColor=vec4(light*(.9+.15*iEnergy+.065*sin(iTravel*.032))+dither/255.,1.);
+  outputColor=vec4(light*vignette*(.9+.15*iEnergy+.065*sin(iTravel*.032))+dither/255.,1.);
+}
+`;
+
+const edgeVignette = `
+float vignette(vec2 pixel,vec2 resolution){
+ vec2 screen=abs(2.*pixel/resolution-1.);
+ return 1.-.62*smoothstep(.48,1.28,length(screen));
 }
 `;
 
@@ -76,16 +85,16 @@ void main(){
   flash=0.;
   // The distant field stays fine. Foreground stars cross the same axis more rapidly.
   float layer=id<${farStars}?0.:id<${farStars + middleStars}?1.:2.;
-  vec4 range=layer==0.?vec4(3.3,6.1,.075,.075):
-             layer==1.?vec4(1.3,5.3,.095,.15):vec4(.44,4.1,.19,.23);
+  vec4 range=layer==0.?vec4(.018,9.39,.060,.075):
+             layer==1.?vec4(.018,6.59,.085,.15):vec4(.018,4.53,.16,.23);
   float angle=hash(seed+1u)*6.2831853;
-  float radius=(.034+2.06*pow(hash(seed+2u),.62))*(range.x+range.y)*.66;
+  float radius=(.15+1.94*pow(hash(seed+2u),.69))*(range.x+range.y)*.66;
   float aspect=iResolution.x/iResolution.y;
   vec2 star=vec2(cos(angle)*max(1.,aspect*.73),sin(angle))*radius;
   float speed=range.z*mix(.86,1.15,hash(seed+3u));
   float phase=fract(hash(seed+4u)-iTravel*speed);
   float depth=range.x+range.y*phase;
-  float fade=smoothstep(0.,.038,phase)*(1.-smoothstep(.89,1.,phase));
+  float fade=1.-smoothstep(.88,1.,phase);
   int frequency=id%12;
   float note=iSpectrum[frequency/4][frequency%4];
   float exposure=range.w*(.97+.22*iBands.x+.13*iPhrase.x);
@@ -95,9 +104,9 @@ void main(){
     // Each frequency region has a lane. The event keeps its birth location.
     float angle=(event.z-1.)*1.8+1.7*event.w+float(eventIndex%2)*3.14159;
     star=vec2(cos(angle)*max(1.,aspect*.60),sin(angle))*(1.52+.45*abs(event.w));
-    depth=max(.47,2.8-event.x*.88);
+    depth=max(.018,2.8*exp(-event.x*.74));
     trailDepth=.13+.12*event.y;
-    fade=smoothstep(.015,.19,event.x)*(1.-smoothstep(1.65,2.55,event.x))*smoothstep(.23,.53,event.y);
+    fade=smoothstep(.015,.19,event.x)*(1.-smoothstep(3.25,4.,event.x))*smoothstep(.23,.53,event.y);
     flash=1.8*smoothstep(.67,.91,event.y)*smoothstep(.01,.11,event.x)*
           (1.-smoothstep(.17,.56,event.x));
     for(int other=0;other<8;other++){
@@ -129,7 +138,7 @@ void main(){
   if(layer>1.5&&!eventStar){
     // Sustained notes bring individual foreground stars in gradually.
     float threshold=mix(.14,.61,hash(seed+9u));
-    gain*=smoothstep(threshold,threshold+.14,.76*note+.24*iPhrase.x);
+    gain*=mix(.52,1.,smoothstep(threshold,threshold+.14,.76*note+.24*iPhrase.x));
   }
   if(eventStar)gain+=flash*.46;
   appearance=vec4(size,gain,trailLength,layer>1.5?1.:0.);
@@ -150,6 +159,7 @@ flat in vec4 appearance;
 flat in float flash;
 out vec4 outputColor;
 // Two thin diffraction axes through a point in the wake.
+${edgeVignette}
 float diffractionRay(vec2 p,vec2 direction,float extent,float width,float aa){
   float axial=abs(dot(p,direction));
   float lateral=abs(p.x*direction.y-p.y*direction.x);
@@ -192,7 +202,7 @@ void main(){
   float flareRadius=size*(3.6+flash*5.);
   float flare=(1.-smoothstep(0.,flareRadius,length(delta)));
   light+=photosphere*flash*(flare*flare*.52+headGlint);
-  outputColor=vec4(1.-exp(-light*appearance.y*1.64),0.);
+  outputColor=vec4((1.-exp(-light*appearance.y*1.64))*vignette(gl_FragCoord.xy,iResolution.xy),0.);
 }
 `;
 

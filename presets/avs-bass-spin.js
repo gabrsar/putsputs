@@ -1,4 +1,4 @@
-// @putsputs-sharp-canvas
+// @putsputs-full-resolution
 // AVS · Bass Spin néon — Lâminas guiadas pelos graves, memória de rotação, bloom e pequenos ecos nas viradas.
 /* global p, a, s */
 const dt=Math.max(0,Math.min(a.dt??1/60,.08)),t=a.time||0,w=p.width,h=p.height,TAU=Math.PI*2;
@@ -18,29 +18,34 @@ const layer=key=>{
  return g;
 };
 const fresh=()=>{const g=layer('ink');g.clear();g.resetMatrix();g.blendMode(p.BLEND);g.colorMode(p.RGB,255);return g;};
-const present=(g,ttl=.7,bloom=4)=>window.avsCompositeFeedback(p,a,s,g,ttl,bloom,dt,.65,{rotation:.16+low*.21,x:.20+low*.14,y:.10+high*.12});
+const present=(g,ttl=.7,bloom=4)=>window.avsCompositeFeedback(p,a,s,g,ttl,bloom,dt,.65,{rotation:.08+low*.17,x:.12+low*.21,y:.08+high*.14},true);
 p.blendMode(p.BLEND);p.colorMode(p.RGB,255);
 
 
-s.rotation=(s.rotation||0)+dt*(.23+low*3.1+trend*.15);
+s.rotation=(s.rotation||0)+dt*(.22+low*1.8+trend*.38);
+s.unfold??=0;
+s.unfold+=(clamp(.24+mid*.6+high*.43-low*.2)-s.unfold)*(1-Math.exp(-dt/.63));
 s.impact=Math.max(hit?loud:0,(s.impact||0)*Math.exp(-dt/.20));
 const g=fresh(),R=Math.hypot(w,h)*.66;
 g.translate(w/2,h/2);
 g.colorMode(p.HSB,360,100,100,255);
 for(let layer=0;layer<4;layer++){
- const hue=(178+layer*43+t*2)%360;
+ const hue=(360+208+layer*31+67*Math.sin(t*.11+mid*1.6)+high*45)%360;
  const energy=layer===0?low:layer===3?high:mid;
  g.push();
  g.rotate(s.rotation*(layer%2?-1:1)*(1+layer*.12)+layer*.4);
  for(let blade=0;blade<6;blade++){
   const note=value(blade+layer*4),tip=R*(.80+energy*.21+note*.16+s.impact*.14)*(1-layer*.13);
-  const split=tip*(.055+note*.082+high*.061);
+  const split=tip*(.043+note*.094+high*.093+s.unfold*.027);
+  const root=tip*(.035+s.unfold*.13),sweep=split*(Math.sin(t*.35+layer+blade*.7)*s.unfold);
   g.push();
   g.rotate(blade/6*TAU);
   g.fill(hue,80,52,20+energy*56);
   g.stroke(hue,67,100,65+energy*166);
   g.strokeWeight(1+note*1.7);
-  g.quad(tip*.16,0,tip*.63,-split,tip,split*.08,tip*.68,split*.65);
+  g.beginShape();g.vertex(root,0);
+  g.bezierVertex(tip*.24,sweep,tip*.65,-split,tip,split*.08);
+  g.bezierVertex(tip*.66,split*.74,tip*.23,-sweep,root,0);g.endShape(p.CLOSE);
   g.stroke((hue+22)%360,42,100,40+energy*140);
   g.line(tip*.33,0,tip*.89,split*.08);
   for(let notch=0;notch<5;notch++){
@@ -54,4 +59,17 @@ for(let layer=0;layer<4;layer++){
  }
  g.pop();
 }
-present(g,1.55+weather*1.1,15);
+g.noFill();
+for(let ring=0;ring<3;ring++){
+ g.stroke((185+ring*37+mid*120+t*3)%360,47,95,40+mid*122+s.impact*68);
+ g.strokeWeight(1.0+ring*.38+low);
+ const radius=Math.min(w,h)*(.03+ring*.024+s.impact*.034);
+ g.beginShape();
+ for(let pt=0;pt<=96;pt++){
+  const theta=pt/96*TAU;
+  const r=radius*(1+.34*Math.sin(theta*6+s.rotation*(ring+1))*(.35+mid)+wave(pt/96)*.42);
+  g.vertex(Math.cos(theta)*r,Math.sin(theta)*r);
+ }
+ g.endShape(p.CLOSE);
+}
+present(g,.74+weather*.64+mid*.3,9+high*4);

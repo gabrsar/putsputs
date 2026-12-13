@@ -33,6 +33,18 @@ Ativar modo dia|Switch to day mode|切换到日间模式|दिन का मो
 Ativar modo noite|Switch to night mode|切换到夜间模式|रात का मोड चालू करें|Activar modo de noche|تفعيل الوضع الليلي
 Reprodução|Playback|播放|प्लेबैक|Reproducción|التشغيل
 ♫ Música de exemplo|♫ Sample music|♫ 示例音乐|♫ उदाहरण संगीत|♫ Música de ejemplo|♫ موسيقى تجريبية
+Música de exemplo|Sample music|示例音乐|उदाहरण संगीत|Música de ejemplo|موسيقى تجريبية
+Rádios do mundo|World radio|世界电台|दुनिया के रेडियो|Radios del mundo|إذاعات من العالم
+Rádio ao vivo|Live radio|电台直播|लाइव रेडियो|Radio en directo|إذاعة مباشرة
+Transmissões ao vivo direto das emissoras.|Live streams directly from the stations.|直播音频由各电台直接提供。|लाइव स्ट्रीम सीधे रेडियो स्टेशनों से आती हैं।|Emisiones en directo desde las propias emisoras.|البث المباشر من الإذاعات نفسها.
+Me leva pra algum lugar|Take me somewhere|带我去个地方|मुझे कहीं ले चलो|Llévame a algún lugar|خذني إلى مكان ما
+Sintonizando…|Tuning in…|正在调频…|ट्यून हो रहा है…|Sintonizando…|جارٍ ضبط المحطة…
+Rádio indisponível|Station unavailable|电台暂不可用|स्टेशन उपलब्ध नहीं है|Emisora no disponible|المحطة غير متاحة
+Esta rádio está indisponível. Tente outra estação.|This station is unavailable. Try another one.|此电台暂不可用。请试试其他电台。|यह स्टेशन उपलब्ध नहीं है। कोई दूसरा स्टेशन आज़माएँ।|Esta emisora no está disponible. Prueba otra.|هذه المحطة غير متاحة. جرّب محطة أخرى.
+Estados Unidos|United States|美国|संयुक्त राज्य अमेरिका|Estados Unidos|الولايات المتحدة
+França|France|法国|फ़्रांस|Francia|فرنسا
+Reino Unido|United Kingdom|英国|यूनाइटेड किंगडम|Reino Unido|المملكة المتحدة
+Londres|London|伦敦|लंदन|Londres|لندن
 ♫ Seu arquivo|♫ Your file|♫ 你的文件|♫ आपकी फ़ाइल|♫ Tu archivo|♫ ملفك
 ♫ Áudio de aba ou do computador|♫ Tab or computer audio|♫ 标签页或电脑音频|♫ टैब या कंप्यूटर का ऑडियो|♫ Audio de pestaña o del ordenador|♫ صوت علامة تبويب أو الكمبيوتر
 ♫ Escolher áudio|♫ Choose audio|♫ 选择音频|♫ ऑडियो चुनें|♫ Elegir audio|♫ اختر الصوت
@@ -103,6 +115,13 @@ Troca automática|Automatic cycling|自动切换|अपने आप दृश�
 ▶ Retomar troca|▶ Resume cycling|▶ 继续切换|▶ बदलाव जारी रखें|▶ Reanudar cambio|▶ استئناف التبديل
 Pausar troca de visuais|Pause visual cycling|暂停切换视觉效果|दृश्य बदलना रोकें|Pausar cambio de visuales|إيقاف تبديل العروض مؤقتًا
 Retomar troca de visuais|Resume visual cycling|继续切换视觉效果|दृश्य बदलना जारी रखें|Reanudar cambio de visuales|استئناف تبديل العروض
+Próximo visual aleatório|Next random visual|下一个随机视觉效果|अगला यादृच्छिक दृश्य|Siguiente visual al azar|العرض العشوائي التالي
+Modo aleatório|Shuffle mode|随机播放模式|शफ़ल मोड|Modo aleatorio|وضع التبديل العشوائي
+Carregar música|Load music|加载音乐|संगीत लोड करें|Cargar música|تحميل الموسيقى
+Seu áudio nunca sai do seu computador|Your audio never leaves your computer|音频不会离开你的电脑|आपका ऑडियो आपके कंप्यूटर पर ही रहता है|Tu audio nunca sale de tu ordenador|لا يغادر الصوت جهاز الكمبيوتر
+O áudio fica no seu computador. O PutsPuts não grava nem envia suas músicas.|Audio stays on your computer. PutsPuts does not record or send your music.|音频保留在你的电脑上。PutsPuts 不会录制或发送你的音乐。|ऑडियो आपके कंप्यूटर पर रहता है। PutsPuts आपका संगीत रिकॉर्ड या भेजता नहीं है।|El audio se queda en tu ordenador. PutsPuts no graba ni envía tu música.|يبقى الصوت على جهازك. لا يسجّل PutsPuts موسيقاك ولا يرسلها.
+Esconder controles|Hide controls|隐藏控件|कंट्रोल छिपाएँ|Ocultar controles|إخفاء عناصر التحكم
+Esconder controles · H|Hide controls · H|隐藏控件 · H|कंट्रोल छिपाएँ · H|Ocultar controles · H|إخفاء عناصر التحكم · H
 Visual aleatório|Random visual|随机视觉效果|कोई भी दृश्य|Visual aleatorio|عرض عشوائي
 Um visual aleatório|Pick a random visual|选择随机视觉效果|कोई भी दृश्य चुनें|Elegir un visual al azar|اختر عرضًا عشوائيًا
 Escolha seu visual|Choose your visual|选择你的视觉效果|अपना दृश्य चुनें|Elige tu visual|اختر عرضك البصري

@@ -1,0 +1,115 @@
+// Both fluorescent displays use the same pane. The color comes from the phosphor itself.
+(() => {
+ const surface=()=>{
+  const canvas=document.createElement('canvas');
+  return {canvas,ctx:canvas.getContext('2d')};
+ };
+ window.avsVfdGlass=({width:w,height:h},seed,warm)=>{
+  const blur=surface(),veil=surface(),directional=surface(),detail=surface();
+  const size=Math.min(w,h),scale=Math.min(.58,Math.sqrt(150000/Math.max(1,w*h)));
+  const rw=Math.max(1,Math.round(w*scale)),rh=Math.max(1,Math.round(h*scale));
+  for(const {canvas} of [blur,veil,directional,detail]){
+   canvas.width=rw;canvas.height=rh;
+  }
+  const paneSeed=(Number(seed)||1337)^(warm?0xa1b97:0x7c451);
+  let bits=paneSeed;
+  const rand=()=>{
+   bits=(Math.imul(bits,1664525)+1013904223)|0;
+   return (bits>>>0)/4294967296;
+  };
+  const cornerX=rw*(rand()<.5?.18:.82),cornerY=rh*(rand()<.5?.24:.77);
+  const axis=(rand()-.5)*1.57,reach=size*(.009+rand()*.008)*scale;
+  const tight=Math.max(.35,size*.0038*scale),wide=Math.max(.85,size*.0105*scale);
+  const tint=warm?'224,185,142':'146,201,222';
+  const event=(seconds,kind)=>{
+   const interval=8.2+kind*1.73;
+   const time=seconds/interval+kind*.21,epoch=Math.floor(time),u=time-epoch;
+   const sample=salt=>{
+    const word=Math.imul((paneSeed^salt^(epoch*0x73c5))|0,0x5bd1e995);
+    return ((word^(word>>>17))>>>0)/4294967296;
+   };
+   const on=sample(kind*443+2)>.35;
+   const envelope=Math.pow(Math.sin(Math.PI*u),.82);
+   return {
+    amount:on?envelope*(.21+sample(kind*937+41)*.79):0,
+    angle:axis+(sample(kind*257+73)-.5)*1.45,
+   };
+  };
+  const c=veil.ctx;
+  const mist=c.createRadialGradient(cornerX,cornerY,0,cornerX,cornerY,Math.max(1,Math.hypot(rw,rh)*.44));
+  mist.addColorStop(0,'rgba(255,255,255,.66)');
+  mist.addColorStop(.52,'rgba(255,255,255,.23)');
+  mist.addColorStop(1,'rgba(255,255,255,0)');
+  c.fillStyle=mist;c.fillRect(0,0,rw,rh);
+
+  // A few stable hairlines and uneven transmission, seeded per pane.
+  const lines=Array.from({length:3+Math.floor(rand()*3)},()=>({
+   x:.18+rand()*.64,y:.13+rand()*.74,length:.025+rand()*.069,
+   tilt:(rand()-.5)*.044,bend:(rand()-.5)*.013,
+  }));
+  const trace=(ctx,width,height,line)=>{
+   const x=line.x*width,y=line.y*height,len=line.length*width;
+   ctx.beginPath();ctx.moveTo(x,y);
+   ctx.quadraticCurveTo(x+len*.51,y+line.bend*height,x+len,y+line.tilt*height);
+  };
+  for(const line of lines){
+   trace(c,rw,rh,line);c.strokeStyle='rgba(255,255,255,.21)';c.lineWidth=Math.max(.55,scale*1.75);c.stroke();
+  }
+  const drawBlur=(layer,ink,radius)=>{
+   const out=layer.ctx;
+   out.clearRect(0,0,rw,rh);
+   out.filter='blur('+radius.toFixed(2)+'px)';
+   out.drawImage(ink,0,0,rw,rh);
+   out.filter='none';
+  };
+  return {
+   halo(ctx,ink,seconds){
+    const astigmatism=event(seconds,1),cloud=event(seconds,2),fringe=event(seconds,3);
+    drawBlur(blur,ink,tight);
+    const smear=directional.ctx;
+    smear.clearRect(0,0,rw,rh);
+    const span=reach*(.55+astigmatism.amount*.87);
+    const angle=axis+(astigmatism.angle-axis)*astigmatism.amount;
+    const dx=Math.cos(angle)*span,dy=Math.sin(angle)*span;
+    // Overlapping samples of already blurred light make a continuous streak.
+    for(const [offset,weight] of [[-.78,.16],[-.43,.30],[-.08,.45],[.27,.36],[.64,.24],[1,.12]]){
+     smear.globalAlpha=weight;smear.drawImage(blur.canvas,dx*offset,dy*offset);
+    }
+    smear.globalAlpha=1;
+    drawBlur(detail,ink,wide);
+    detail.ctx.globalCompositeOperation='destination-in';detail.ctx.drawImage(veil.canvas,0,0);
+    detail.ctx.globalCompositeOperation='source-over';
+    ctx.save();ctx.globalCompositeOperation='screen';
+    ctx.globalAlpha=.57;ctx.drawImage(blur.canvas,0,0,w,h);
+    ctx.globalAlpha=.067+astigmatism.amount*.135;ctx.drawImage(directional.canvas,0,0,w,h);
+    ctx.globalAlpha=.20+cloud.amount*.18;ctx.drawImage(detail.canvas,0,0,w,h);
+    if(fringe.amount>.002){
+     const displacement=(.7+size*.0028)*fringe.amount;
+     const x=Math.cos(fringe.angle)*displacement,y=Math.sin(fringe.angle)*displacement;
+     ctx.globalAlpha=fringe.amount*.08;
+     ctx.filter='hue-rotate(21deg)';ctx.drawImage(blur.canvas,x,y,w,h);
+     ctx.filter='hue-rotate(-25deg)';ctx.drawImage(blur.canvas,-x,-y,w,h);
+    }
+    ctx.restore();
+   },
+   surface(ctx,pad){
+    ctx.save();
+    ctx.beginPath();ctx.roundRect(pad*.67,pad*.60,w-pad*1.34,h-pad*1.2,Math.max(2,pad*.19));ctx.clip();
+    const x=cornerX/rw*w,y=cornerY/rh*h;
+    const coating=ctx.createRadialGradient(x,y,0,x,y,Math.hypot(w,h)*.55);
+    coating.addColorStop(0,'rgba('+tint+',.025)');
+    coating.addColorStop(.49,'rgba('+tint+',.009)');
+    coating.addColorStop(1,'rgba('+tint+',0)');
+    ctx.fillStyle=coating;ctx.fillRect(0,0,w,h);
+    for(const line of lines){
+     trace(ctx,w,h,line);
+     ctx.strokeStyle='rgba('+tint+',.026)';ctx.lineWidth=.53;ctx.stroke();
+    }
+    ctx.restore();
+   },
+   dispose(){
+    for(const layer of [blur,veil,directional,detail])layer.canvas.width=layer.canvas.height=0;
+   },
+  };
+ };
+})();
