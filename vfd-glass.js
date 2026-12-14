@@ -201,6 +201,29 @@ window.avsScopeTrace=(p,a,s,path,peak,color,core,mode,travel=0)=>{
  c.restore();
 };
 const vfdGlyphs=Object.freeze({'0':'6999996','1':'4622227','2':'E11048F','3':'F11611E','4':'26AFA22','5':'F88E11E','6':'688E99E','7':'F112444','8':'6996996','9':'E997116','A':'699F999','B':'E99E99E','C':'7888887','D':'E99999E','E':'F88E88F','F':'F88E888','G':'788B997','H':'999F999','I':'7222227','J':'1111996','K':'9AC8CA9','L':'888888F','M':'9FF9999','N':'9DDBB99','O':'6999996','P':'E99E888','Q':'6999BA5','R':'E99ECA9','S':'788611E','T':'F222222','U':'9999996','V':'9999966','W':'9999FF9','X':'9996999','Y':'9996222','Z':'F11248F','/':'1122448','-':'000F000','.':'0000002',':':'0020020','?':'6912202'});
+const vfdSymbols={
+ '*':[0,21,14,31,14,21,0],'+':[0,4,4,31,4,4,0],
+ '/':[1,2,2,4,8,8,16],'-':[0,0,0,31,0,0,0],
+ '.':[0,0,0,0,0,0,4],':':[0,0,4,0,4,0,0],
+ '(':[2,4,8,8,8,4,2],')':[8,4,2,2,2,4,8]
+};
+const vfdPixelColor='#ffba52';
+window.avsVfdPixel=(c,character,x,y,cell,clock=false)=>{
+ const symbol=vfdSymbols[character];
+ const glyph=vfdGlyphs[character]??vfdGlyphs['?'];
+ c.fillStyle=vfdPixelColor;
+ for(let row=0;row<7;row++){
+  const mask=symbol?symbol[row]:parseInt(glyph[row],16)<<1;
+  for(let column=0;column<5;column++){
+   const on=mask&(16>>column);
+   if(!on&&!clock)continue;
+   c.globalAlpha=on?1:.055;
+   c.fillRect(x+column*cell,y+row*cell,cell*.70,cell*.70);
+  }
+ }
+ c.globalAlpha=1;
+};
+
 // Letters use the closest shapes available on a seven-segment tube.
 const vfdMasks={A:119,B:124,C:57,D:94,E:121,F:113,G:61,H:118,I:6,J:30,
  K:118,L:56,M:55,N:84,O:63,P:115,Q:103,R:80,S:109,T:120,U:62,V:28,
@@ -228,7 +251,7 @@ function drawVfdSegments(c,mask,x,y,height){
 window.avsVfdDigit=(g,digit,x,y,height)=>drawVfdSegments(g.drawingContext,vfdDigits[digit],x,y,height);
 window.avsMarquee=(g,a,s,x,y,width,height,warm)=>{
  const c=g.drawingContext,cell=height/7,segmentWidth=height*.52;
- const advance=warm?cell*5:segmentWidth*1.45;
+ const advance=warm?cell*7:segmentWidth*1.45;
  const name=a.sourceName||'UNKNOWN';
  const label=(a.sourceKind&&a.sourceKind.toUpperCase()!==name.toUpperCase()?a.sourceKind+' / ':'')+name;
  if(s.caption!==label){
@@ -254,22 +277,16 @@ window.avsMarquee=(g,a,s,x,y,width,height,warm)=>{
     drawVfdSegments(c,mask,start,y-height/2,height);
     continue;
    }
-   const rows=vfdGlyphs[character]??vfdGlyphs['?'];
-   for(let row=0;row<7;row++){
-    const mask=parseInt(rows[row],16);
-    for(let column=0;column<4;column++){
-     if(mask&(8>>column))c.fillRect(start+column*cell,y-height/2+row*cell,cell*.70,cell*.70);
-    }
-   }
+   window.avsVfdPixel(c,character,start,y-height/2,cell);
   }
  }
  c.save();c.fillStyle=warm?'#ffb861':'#89ffe4';
  if(showFps)draw(fps,x+width-fpsWidth+(warm?cell:0));
  const slots=Math.floor(room/advance);
- c.beginPath();c.rect(x,y-height/2,warm?room:slots*advance,height);c.clip();
+ c.beginPath();c.rect(x,y-height/2,slots*advance,height);c.clip();
  const span=s.captionGlyphs.length*advance,period=span+4*advance;
  s.travel=(s.travel+(a.analysisDt??a.dt??1/60)*height*1.35)%period;
- const offset=span>room?(warm?s.travel:Math.floor(s.travel/advance)*advance):0;
+ const offset=span>room?(Math.floor(s.travel/advance)*advance):0;
  draw(s.captionGlyphs,x-offset);
  if(offset)draw(s.captionGlyphs,x-offset+period);
  c.restore();

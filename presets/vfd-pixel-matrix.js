@@ -90,16 +90,18 @@ if(!PIXEL){
  for(const row of [.32,.66])clockContext.fillRect(left+2.77*dw,h*.11+row*dh,dh*.09,dh*.09);
  clockContext.restore();
 }else{
- const font=['01110100011001110101110011000101110','00100011000010000100001000010001110','01110100010000100010001000100011111','11110000010000101110000010000111110','00010001100101010010111110001000010','11111100001000011110000010000111110','01110100001000011110100011000101110','11111000010001000100010000100001000','01110100011000101110100011000101110','01110100011000101111000010000101110'];
- const cell=Math.max(2,Math.min(6,h*.013));
- for(let d=0;d<4;d++)for(let y=0;y<7;y++)for(let x=0;x<5;x++){g.fill(255,161,63,font[+clock[d]][y*5+x]==='1'?210:14);g.rect(left+(d*7+x)*cell+(d>1?cell:0),h*.11+y*cell,cell*.70,cell*.70,.5);}
- g.fill(255,186,82,colonOn?210:14);
- for(const row of [2,4])g.rect(left+13.2*cell,h*.11+row*cell,cell*.70,cell*.70,.5);
+ const cell=Math.max(2,Math.min(6,h*.013)),clockContext=g.drawingContext;
+ clockContext.save();
+ for(let d=0;d<4;d++){
+  window.avsVfdPixel(clockContext,clock[d],left+(d*7+(d>1?3:0))*cell,h*.11,cell,true);
+ }
+ if(colonOn)window.avsVfdPixel(clockContext,':',left+12.5*cell,h*.11,cell);
+ clockContext.restore();
 }
 const cell=Math.max(2,Math.min(6,h*.013));
 const clockHeight=PIXEL?7*cell:Math.min(58,h*.095);
-const clockWidth=PIXEL?27*cell:clockHeight*.52*5.57;
-const captionStart=left+clockWidth+Math.max(14,clockHeight*.78)+(PIXEL?5*cell:clockHeight*.52*1.45);
+const clockWidth=PIXEL?29*cell:clockHeight*.52*5.57;
+const captionStart=left+clockWidth+Math.max(14,clockHeight*.78)+(PIXEL?7*cell:clockHeight*.52*1.45);
 const room=w-left-captionStart;
 if(room>=clockHeight*.85)window.avsMarquee(g,a,s,captionStart,h*.11+clockHeight/2,room,clockHeight,PIXEL);
 // All optical light comes from the same phosphor image, under the sharp segments.
