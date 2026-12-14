@@ -39,16 +39,18 @@ for (let i=1; i<samples.length-span; i++) {
     break;
   }
 }
-let peak=0;
+let peak=0,travel=0,lastY=0;
 const trace = new Path2D();
 for (let i=0; i<span; i++) {
   const pos=start+i, j=Math.floor(pos);
   const v=samples[j]+(pos-j)*(samples[j+1]-samples[j]);
   peak=Math.max(peak,Math.abs(v));
   const xx=x+width*i/(span-1), yy=mid-v*height*.48*bend(xx);
+  if(i>0)travel+=Math.abs(yy-lastY);
+  lastY=yy;
   if (i===0) trace.moveTo(xx,yy);
   else trace.lineTo(xx,yy);
 }
 
-window.avsScopeTrace(p,a,s,trace,peak,'#26efac','#e5fff7','bench');
+window.avsScopeTrace(p,a,s,trace,peak,'#26efac','#e5fff7','bench',travel/h);
 c.restore();

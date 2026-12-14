@@ -21,7 +21,7 @@ for (let i = 0; i <= 8; i++) {
 }
 ctx.stroke();
 const span=Math.floor(wave.length*.72);
-let offset=0,peak=0;
+let offset=0,peak=0,travel=0,lastY=0;
 for(let j=1;j<wave.length-span;j++){
  if(wave[j-1]<0&&wave[j]>=0){offset=j;break;}
 }
@@ -30,6 +30,8 @@ for(let j=0;j<span;j++){
  const t=j/(span-1),value=wave[offset+j];
  peak=Math.max(peak,Math.abs(value));
  const x=margin+t*width,y=h*(.5-value*.43*(1-.08*(2*t-1)**2));
+ if(j>0)travel+=Math.abs(y-lastY);
+ lastY=y;
  if(j===0)path.moveTo(x,y);else path.lineTo(x,y);
 }
-window.avsScopeTrace(p,a,s,path,peak,'#0dd4f4','#e1ffff','crt');
+window.avsScopeTrace(p,a,s,path,peak,'#0dd4f4','#e1ffff','crt',travel/h);

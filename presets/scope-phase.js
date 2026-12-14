@@ -36,14 +36,18 @@ c.fillText(stereo ? 'M' : 'Σ',cx,cy-r*1.045);
 c.fillText(stereo ? 'S' : 'Δ',cx+r*1.08,cy+size*.006);
 // Rotate the stereo axes: identical channels rise vertically, opposite channels horizontally.
 const path=new Path2D();
-let peak=0;
+let peak=0,travel=0,lastX=0,lastY=0;
 for (let i=delay;i<Math.min(l.length,rr.length);i++) {
   const lv=l[i], rv=rr[i-delay];
   const gain=r*.88/Math.sqrt(1+.32*(lv*lv+rv*rv));
   const xx=cx+(rv-lv)*gain, yy=cy-(rv+lv)*gain;
   peak=Math.max(peak,Math.abs(lv),Math.abs(rv));
   if (i===delay) path.moveTo(xx,yy);
-  else path.lineTo(xx,yy);
+  else {
+    travel+=Math.hypot(xx-lastX,yy-lastY);
+    path.lineTo(xx,yy);
+  }
+  lastX=xx;lastY=yy;
 }
-window.avsScopeTrace(p,a,s,path,peak,'#ff992c','#fff2cf',stereo?'stereo':'mono');
+window.avsScopeTrace(p,a,s,path,peak,'#ff992c','#fff2cf',stereo?'stereo':'mono',travel/size);
 c.restore();

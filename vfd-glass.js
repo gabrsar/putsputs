@@ -141,14 +141,19 @@ function scopeBloom(width,height,unit){
   return {beam,glow,opacity,spread};
  });
 }
-window.avsScopeTrace=(p,a,s,path,peak,color,core,mode)=>{
+window.avsScopeTrace=(p,a,s,path,peak,color,core,mode,travel=0)=>{
  const {drawingContext:c,width:w,height:h}=p;
  const dt=Math.max(0,a.analysisDt??a.dt??1/60),unit=Math.min(w,h);
  const key=[w,h,mode].join('/');
  if(s.traceKey!==key){
-  s.traceKey=key;s.traces=[];s.sampleAge=1;
+  s.traceKey=key;s.traces=[];s.sampleAge=1;s.activity=0;
   s.bloom=scopeBloom(w,h,unit);
  }
+ // Measure beam travel in screen heights per sweep, independent of pixel density.
+ const target=Math.min(1,Math.max(0,(travel-2)/7));
+ const response=target > s.activity ? .055 : .32;
+ s.activity+=(target-s.activity)*(1-Math.exp(-dt/response));
+ const thickness=1-.5*s.activity;
  const power=Math.min(1,Math.sqrt(peak*5));
  s.silentFor=power>.005?0:(s.silentFor??0)+dt;
  c.save();
@@ -170,26 +175,26 @@ window.avsScopeTrace=(p,a,s,path,peak,color,core,mode)=>{
   glow.restore();
   glow.globalAlpha=power*(1-Math.exp(-dt/.020));
   glow.drawImage(beam.canvas,0,0);
-  c.globalAlpha=opacity;
+  c.globalAlpha=opacity*(1-.24*s.activity);
   c.drawImage(glow.canvas,unit*spread*.19,unit*spread*.08,w,h);
  }
  for(const trace of s.traces)trace.age+=dt;
  s.traces=s.traces.filter(trace=>trace.age<1.15);
  c.strokeStyle=color;
- c.lineWidth=Math.max(1.2,unit*.003);
  for(const trace of s.traces){
+  c.lineWidth=Math.max(1.2,unit*.003)*trace.thickness;
   c.globalAlpha=trace.power*(.34*Math.exp(-trace.age/.092)+.12*Math.exp(-trace.age/.34));
   c.stroke(trace.path);
  }
  s.sampleAge+=dt;
  if(s.sampleAge>=1/36){
-  if(power>.02)s.traces.push({path,power,age:0});
+  if(power>.02)s.traces.push({path,power,thickness,age:0});
   s.sampleAge=0;
  }
  // Keep the hot filament at the native pixel density.
  for(const [width,alpha] of [[.014,.12],[.008,.26],[.005,.60],[.0032,1]]){
   c.globalAlpha=alpha*(.045+.955*power);
-  c.lineWidth=Math.max(1,unit*width);
+  c.lineWidth=Math.max(1,unit*width)*thickness;
   c.strokeStyle=alpha===1?core:color;
   c.stroke(path);
  }
