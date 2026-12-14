@@ -8,9 +8,9 @@ const mid = h/2;
 c.save();
 
 const glass = c.createRadialGradient(w*.44, h*.38, 0, w*.5, mid, Math.hypot(w,h)*.53);
-glass.addColorStop(0, '#06110c');
-glass.addColorStop(.74, '#040b08');
-glass.addColorStop(1, '#010403');
+glass.addColorStop(0, '#030906');
+glass.addColorStop(.74, '#020503');
+glass.addColorStop(1, '#000201');
 c.fillStyle=glass;c.fillRect(0,0,w,h);
 const bend=x=>1-.09*(2*x/w-1)**2;
 c.beginPath();
@@ -26,7 +26,7 @@ for (let i=0; i<=40; i++) {
    c.quadraticCurveTo(w/2,mid+(yy-mid)*(2-bend(x)),w-x,mid+(yy-mid)*bend(x));
   }else{c.moveTo(w/2-unit*.005,yy);c.lineTo(w/2+unit*.005,yy);}
 }
-c.strokeStyle = '#183127';
+c.strokeStyle = '#11221b';
 c.lineWidth = Math.max(.7, unit*.0011);
 c.stroke();
 
@@ -49,8 +49,6 @@ for (let i=0; i<span; i++) {
   if (i===0) trace.moveTo(xx,yy);
   else trace.lineTo(xx,yy);
 }
-c.beginPath();
-c.rect(x,y,width,height);
-c.clip();
-window.avsScopeTrace(p,a,s,trace,peak,'#49f58a','#c6ffce','bench');
+
+window.avsScopeTrace(p,a,s,trace,peak,'#26efac','#e5fff7','bench');
 c.restore();

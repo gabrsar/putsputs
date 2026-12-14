@@ -11,9 +11,9 @@ c.save();
 c.fillStyle='#171817';
 c.fillRect(0,0,w,h);
 const lens=c.createRadialGradient(cx-r*.22,cy-r*.32,0,cx,cy,Math.hypot(w,h)*.57);
-lens.addColorStop(0,'#120d05');
-lens.addColorStop(.84,'#0a0703');
-lens.addColorStop(1,'#030201');
+lens.addColorStop(0,'#090602');
+lens.addColorStop(.84,'#050301');
+lens.addColorStop(1,'#010100');
 c.fillStyle=lens;c.fillRect(0,0,w,h);
 c.beginPath();
 for (let i=1;i<=4;i++) {
@@ -27,7 +27,7 @@ for (let i=0;i<72;i++) {
   c.lineTo(cx+dx*r,cy+dy*r);
 }
 c.lineWidth=Math.max(.7,size*.001);
-c.strokeStyle='#382911';
+c.strokeStyle='#261c0d';
 c.stroke();
 c.textAlign='center';
 c.font=Math.max(9,size*.018)+'px monospace';
@@ -45,5 +45,5 @@ for (let i=delay;i<Math.min(l.length,rr.length);i++) {
   if (i===delay) path.moveTo(xx,yy);
   else path.lineTo(xx,yy);
 }
-window.avsScopeTrace(p,a,s,path,peak,'#ff992c','#ffe2a0',stereo?'stereo':'mono');
+window.avsScopeTrace(p,a,s,path,peak,'#ff992c','#fff2cf',stereo?'stereo':'mono');
 c.restore();

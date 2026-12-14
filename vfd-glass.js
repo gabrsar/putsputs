@@ -125,34 +125,73 @@
  };
 })();
 
-// Only the beam charges the phosphor. The graticule stays on the glass.
+// Scatter only the live beam. Unequal optical axes stretch the faint outer halo.
+function scopeBloom(width,height,unit){
+ const layers=[[.010,1.3,.64],[.042,1.65,.36],[.085,2.5,.115]];
+ return layers.map(([spread,stretch,opacity])=>{
+  const scale=Math.min(1,3/(unit*spread));
+  const source=document.createElement('canvas'),blur=document.createElement('canvas');
+  source.width=blur.width=Math.max(1,Math.ceil(width*scale/stretch));
+  source.height=blur.height=Math.max(1,Math.ceil(height*scale));
+  const beam=source.getContext('2d'),glow=blur.getContext('2d');
+  beam.setTransform(source.width/width,0,0,source.height/height,0,0);
+  beam.lineCap=beam.lineJoin='round';
+  beam.lineWidth=Math.max(2,unit*spread*1.38);
+  glow.filter='blur('+Math.max(.8,unit*spread*scale)+'px)';
+  return {beam,glow,opacity,spread};
+ });
+}
 window.avsScopeTrace=(p,a,s,path,peak,color,core,mode)=>{
  const {drawingContext:c,width:w,height:h}=p;
- const dt=Math.max(0,a.analysisDt??a.dt??1/60);
+ const dt=Math.max(0,a.analysisDt??a.dt??1/60),unit=Math.min(w,h);
  const key=[w,h,mode].join('/');
- if(s.traceKey!==key){s.traceKey=key;s.traces=[];s.sampleAge=1;}
- for(const trace of s.traces)trace.age+=dt;
- s.traces=s.traces.filter(trace=>trace.age<.95);
- const unit=Math.min(w,h);
+ if(s.traceKey!==key){
+  s.traceKey=key;s.traces=[];s.sampleAge=1;
+  s.bloom=scopeBloom(w,h,unit);
+ }
+ const power=Math.min(1,Math.sqrt(peak*5));
+ s.silentFor=power>.005?0:(s.silentFor??0)+dt;
  c.save();
  c.lineJoin=c.lineCap='round';
+ c.globalCompositeOperation='screen';
+ c.imageSmoothingEnabled=true;
+ for(const {beam,glow,opacity,spread} of s.bloom){
+  const {width,height}=glow.canvas;
+  if(s.silentFor>1.15){glow.clearRect(0,0,width,height);continue;}
+  beam.clearRect(0,0,w,h);
+  beam.strokeStyle=color;
+  beam.stroke(path);
+  // Excitation is immediate. Scattered light lingers briefly after deflection.
+  glow.save();
+  glow.filter='none';
+  glow.globalCompositeOperation='destination-out';
+  glow.globalAlpha=1-Math.exp(-dt/(.030+spread*.85));
+  glow.fillRect(0,0,width,height);
+  glow.restore();
+  glow.globalAlpha=power*(1-Math.exp(-dt/.020));
+  glow.drawImage(beam.canvas,0,0);
+  c.globalAlpha=opacity;
+  c.drawImage(glow.canvas,unit*spread*.19,unit*spread*.08,w,h);
+ }
+ for(const trace of s.traces)trace.age+=dt;
+ s.traces=s.traces.filter(trace=>trace.age<1.15);
  c.strokeStyle=color;
- c.lineWidth=Math.max(1.4,unit*.0026);
+ c.lineWidth=Math.max(1.2,unit*.003);
  for(const trace of s.traces){
-  c.globalAlpha=trace.power*(.38*Math.exp(-trace.age/.080)+.17*Math.exp(-trace.age/.31));
+  c.globalAlpha=trace.power*(.34*Math.exp(-trace.age/.092)+.12*Math.exp(-trace.age/.34));
   c.stroke(trace.path);
  }
- const power=Math.min(1,Math.sqrt(peak*4));
  s.sampleAge+=dt;
  if(s.sampleAge>=1/36){
   if(power>.02)s.traces.push({path,power,age:0});
   s.sampleAge=0;
  }
- const strength=.12+.88*power;
- for(const [width,alpha] of [[.018,.045],[.009,.10],[.004,.32],[.0016,.95]]){
-  c.globalAlpha=alpha*strength;
-  c.lineWidth=Math.max(.9,unit*width);
-  c.strokeStyle=alpha>.9?core:color;c.stroke(path);
+ // Keep the hot filament at the native pixel density.
+ for(const [width,alpha] of [[.014,.12],[.008,.26],[.005,.60],[.0032,1]]){
+  c.globalAlpha=alpha*(.045+.955*power);
+  c.lineWidth=Math.max(1,unit*width);
+  c.strokeStyle=alpha===1?core:color;
+  c.stroke(path);
  }
  c.restore();
 };

@@ -46,8 +46,8 @@ function advance(q){
   if(at!==cell&&Number.isFinite(s.grid[at]))break;
  }
  q.gain=Math.min(1,Math.max(.01,q.gain+(random()-.5)*.10));
- const extent=reach*Math.sin(Math.sin(q.gain));
- if(extent>.6){
+ const extent=reach*Math.sin(Math.sin(q.gain))/20;
+ if(extent>.03){
   const wash=ink.createLinearGradient(x,y,x+extent*q.v,y-extent*q.u);
   wash.addColorStop(0,q.pigment+'54');wash.addColorStop(.3,q.pigment+'24');wash.addColorStop(1,q.pigment+'00');
   ink.strokeStyle=wash;ink.globalAlpha=.48+.22*energy;ink.lineWidth=.84;

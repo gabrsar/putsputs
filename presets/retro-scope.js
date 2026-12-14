@@ -3,11 +3,11 @@
 const ctx = p.drawingContext;
 const {width: w, height: h} = p;
 const wave = a.waveform;
-ctx.fillStyle = '#020611';
+ctx.fillStyle = '#010308';
 ctx.fillRect(0, 0, w, h);
 const margin = w * .035, width = w - 2 * margin;
 ctx.lineWidth = 1;
-ctx.strokeStyle = '#102239';
+ctx.strokeStyle = '#0a1726';
 ctx.beginPath();
 for (let i = 0; i <= 12; i++) {
   const x = margin + i * width / 12;
@@ -32,4 +32,4 @@ for(let j=0;j<span;j++){
  const x=margin+t*width,y=h*(.5-value*.43*(1-.08*(2*t-1)**2));
  if(j===0)path.moveTo(x,y);else path.lineTo(x,y);
 }
-window.avsScopeTrace(p,a,s,path,peak,'#28abff','#bafaff','crt');
+window.avsScopeTrace(p,a,s,path,peak,'#0dd4f4','#e1ffff','crt');
