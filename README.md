@@ -231,3 +231,26 @@ O Braseiro experimental permite comparar a mesma simulação inteira de calor
 (240 × 144, 30 passos por segundo visual) em WebGL 2 e WebGPU. Abra
 `/?preset=fire-pilot` ou `/?preset=fire-pilot&fire=gpu`. O segundo caminho
 usa WebGL 2 enquanto inicializa o dispositivo ou se WebGPU estiver indisponível.
+
+### Presets MilkDrop
+
+Abra **Criar → Importar código** e escolha um arquivo `.milk`. A conversão
+acontece no navegador e abre um sketch editável que pode ser salvo na biblioteca
+ou exportado como `.js`. Para experimentar, selecione **MilkDrop · Vórtice de
+vidro** na biblioteca. Ele usa o áudio já disponível no PutsPuts.
+
+Em **Visuais → Presets MilkDrop → Adicionar arquivos .milk**, selecione vários
+arquivos para criar cards no filtro **MilkDrop**. As prévias são geradas quando
+os cards entram na área visível. Os presets importados ficam neste navegador.
+
+
+A reprodução usa [Butterchurn 2.6.7](https://github.com/jberg/butterchurn) e
+a importação usa o
+[milkdrop-preset-converter 0.1.2](https://www.npmjs.com/package/milkdrop-preset-converter).
+O conversor aceita equações e shaders MilkDrop 2 compatíveis com Butterchurn.
+Presets que dependem de texturas externas podem ter aparência diferente.
+
+O botão **Explorar acervo do projectM** carrega a árvore do commit definido em
+`milkdrop.js` pela API do GitHub. Os arquivos `.milk` vêm desse mesmo commit,
+sob demanda, para as prévias e a reprodução. Em localhost, se a árvore remota
+estiver indisponível, o servidor pode oferecer a cópia em `.dev/milkdrop`.

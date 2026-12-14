@@ -4,6 +4,7 @@ from pathlib import Path
 from urllib.parse import unquote, urlsplit
 import json
 import os
+import re
 import sys
 
 ROOT = Path(__file__).resolve().parent
@@ -23,6 +24,19 @@ class Handler(SimpleHTTPRequestHandler):
             data = json.dumps({"project": "putsputs", "root": str(ROOT), "pid": os.getpid(), "port": PORT}).encode()
             self.send_response(200)
             self.send_header("Content-Type", "application/json")
+            self.send_header("Content-Length", str(len(data)))
+            self.end_headers()
+            self.wfile.write(data)
+            return
+        archive = re.fullmatch(r"/__milkdrop__/(catalog\.json|[1-9][0-9]*\.milk)", path)
+        if archive:
+            file = ROOT / ".dev" / "milkdrop" / archive.group(1)
+            if not file.is_file():
+                self.send_error(404)
+                return
+            data = file.read_bytes()
+            self.send_response(200)
+            self.send_header("Content-Type", "application/json" if file.suffix == ".json" else "application/octet-stream")
             self.send_header("Content-Length", str(len(data)))
             self.end_headers()
             self.wfile.write(data)

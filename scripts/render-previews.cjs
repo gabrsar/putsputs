@@ -48,6 +48,6 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
  const snapshots=await evaluate('AvsPreviews.exportSnapshots()');
  for(const key of expected)if(!snapshots[key]?.startsWith('data:image/webp;base64,'))throw Error('Missing render: '+key);
  if(!expected.length)throw Error('No presets found');fs.mkdirSync(path.join(root,'assets/previews'),{recursive:true});
- for(const [key,data] of Object.entries(snapshots)){if(!key.startsWith('file:')||!data.startsWith('data:'))continue;const name=key.slice(5).replaceAll('/','_').replace(/\.js$/,'')+'.webp';fs.writeFileSync(path.join(root,'assets/previews',name),Buffer.from(data.split(',')[1],'base64'));}console.log('SNAPSHOTS',Object.keys(snapshots).length);
+ for(const [key,data] of Object.entries(snapshots)){if(!key.startsWith('file:')||!data.startsWith('data:'))continue;const name=key.slice(5).replaceAll('/','_').replace(/\.(?:js|frag)$/,'')+'.webp';fs.writeFileSync(path.join(root,'assets/previews',name),Buffer.from(data.split(',')[1],'base64'));}console.log('SNAPSHOTS',Object.keys(snapshots).length);
  await call('Browser.close');ws.close();clearTimeout(watchdog);
 })().catch(e=>{console.error(e);clearTimeout(watchdog);chrome.kill();process.exitCode=1;});

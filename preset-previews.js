@@ -94,17 +94,21 @@
   target.el.dataset.loading=String(!cache.has(key));
   try{
    const code=await source(key);
+   const frames=target.entry.milkdrop?24:warmFrames;
+   if(target.entry.milkdrop)await MilkDrop.preload();
    if(!current())return;
-   const draw=new Function('p','a','s',code),sample=makeSampler(random);
+   const shader=ShaderStudio.isShader(code)?ShaderStudio.compile(code):null;
+   if(shader)state.dispose=shader.dispose;
+   const draw=shader?.draw??new Function('p','a','s',code),sample=makeSampler(random);
    p.resetMatrix();p.colorMode(p.RGB,255);p.background(3,6,12);
    if(live)target.el.append(p.canvas);
-   while(current()&&(count<warmFrames||live)){
+   while(current()&&(count<frames||live)){
     p.push();try{p.resetMatrix();draw(p,sample(count,live),state);}finally{p.pop();}
-    if(++count===warmFrames&&!cache.has(key)){
+    if(++count===frames&&!cache.has(key)){
      savePreview(p,target);target.el.dataset.loading='false';
     }
     // Yield after each static frame and limit animated hover to twelve frames per second.
-    if(count<warmFrames||live)await (live?waitForFrame():nextPaint());
+    if(count<frames||live)await (live?waitForFrame():nextPaint());
    }
   }catch(error){
    if(revision!==target.revision)return;
@@ -144,7 +148,7 @@
  window.AvsPreviews={
   register(el,entry,card=el){
    const target={el,entry,revision:0,failed:false};
-   if(entry.value.startsWith('file:')&&!cache.has(entry.value)){const url='./assets/previews/'+entry.value.slice(5).replaceAll('/','_').replace(/\.js$/,'')+'.webp';cache.set(entry.value,url);}
+   if(entry.value.startsWith('file:')&&!cache.has(entry.value)){const url='./assets/previews/'+entry.value.slice(5).replaceAll('/','_').replace(/\.(?:js|frag)$/,'')+'.webp';cache.set(entry.value,url);}
    targets.set(el,target);observer.observe(el);
    if(cache.has(entry.value))queueMicrotask(()=>{const url=cache.get(entry.value);if(url)attachImage(target,url);});
    card.addEventListener('pointerenter',event=>{
@@ -158,7 +162,14 @@
    });
   },
   refresh(){
-   for(const [el,target] of targets)if(!el.isConnected){observer.unobserve(el);targets.delete(el);visible.delete(target);}
+   const activeArchive=new Set();
+   for(const [el,target] of targets){
+    if(!el.isConnected){observer.unobserve(el);targets.delete(el);visible.delete(target);}
+    else if(target.entry.archive)activeArchive.add(target.entry.value);
+   }
+   for(const key of sourceCache.keys())if(key.startsWith('milkdrop:')&&!activeArchive.has(key)){
+    sourceCache.delete(key);cache.delete(key);
+   }
    pump();
   },
   async exportSnapshots(){

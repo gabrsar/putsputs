@@ -22,6 +22,10 @@
     {"name": "VFD · matriz de pixels", "path": "presets/vfd-pixel-matrix.js", "text": "Matriz fluorescente âmbar de 104 × 36 pontos, relógio e halos locais sobre a grade escura."},
     {"name": "Sound Waves · matéria em interferência", "path": "presets/sound-wave-field.js", "text": "Campo amplo de interferência com duas fontes, waveform no relevo e vinheta suave; clique move a fonte e W alterna linhas/pontos."},
     {name:'Moiré Fluido · zoom e metamorfose',path:'presets/moire-fluid.js',text:'Moiré com espessura, cores, ângulos, zoom e proporções seguindo alvos aleatórios independentes e suaves.'},
+    {name:'Shader · Corrente de fósforo',path:'presets/shader-phosphor-current.frag',text:'Pontos de fósforo percorrem anéis deformados. Graves alargam as células e agudos acendem os pontos.'},
+    {name:'Shader · Estuário elétrico',path:'presets/shader-electric-estuary.frag',text:'Duas margens de malha triangular seguem um horizonte sinuoso. Graves levantam a malha e agudos iluminam seus nós.'},
+    {name:'Shader · Maré cromática',path:'presets/shader-chromatic-tide.frag',text:'Pigmentos quentes e frios se dobram como tinta. Médios curvam as faixas e agudos revelam centelhas no grão.'},
+    {name:'MilkDrop · Vórtice de vidro',path:'presets/milkdrop-glass-eddy.js',text:'Um pentágono de vidro e a onda do áudio deixam espirais que se torcem a cada quadro. Importe seus próprios arquivos .milk pelo editor.'},
     {name:'Shader · Túnel de íris',path:'presets/shader-aperture-run.js',text:'Voo em primeira pessoa por túneis com janelas musicais, armadilhas e portas recortadas. O HUD projeta a rota e destrava portas. Use as setas para escolher saídas dos discos e F ou clique no palco para disparar.'},
     {"name": "Shader · túnel sólido", "path": "presets/shader-tunnel.js", "text": "Encruzilhadas com duas ou três entradas independentes e anteparos reforçados. Use as setas para escolher as entradas laterais ou verticais e Enter para seguir pelo meio quando houver uma terceira entrada."},
     {"name": "Shader · fogo turbulento", "path": "presets/shader-fire.js", "text": "Fogo volumétrico sobre um leito amplo de brasas, fumaça oclusiva e plumas térmicas geradas pelos ataques."},
@@ -188,14 +192,25 @@
   for(const [id,event]of [['run','click'],['codefile','change'],['reload-script','click'],['watch-script','change']]){
     document.getElementById(id).addEventListener(event,invalidate,true);
   }
+  let selectedArchive,archiveOption;
+  const findEntry=value=>selectedArchive?.value===value?selectedArchive:library.find(entry=>entryValue(entry)===value);
+  async function getCode(value){
+    if(value.startsWith('milkdrop:'))return MilkDrop.archivePreset(value);
+    const entry=findEntry(value);
+    if(!entry)throw Error('Visual indisponível');
+    if(typeof entry.code==='string')return entry.code;
+    const response=await fetch('./'+entry.path,{cache:'no-store'});
+    if(!response.ok)throw Error('HTTP '+response.status);
+    return response.text();
+  }
   select.onchange=async()=>{
     const ticket=++revision;loading=true;schedule();
-    const entry=library.find(item=>(item.value||'file:'+item.path)===select.value);
+    const entry=findEntry(select.value);
     if(!entry){loading=false;description.textContent='Preset clássico · código editável';legacyChange();return;}
     description.textContent='Carregando '+entry.name+'…';
     try{
-      let code=entry.code;
-      if(typeof code!=='string'){const response=await fetch('./'+entry.path,{cache:'no-store'});if(!response.ok)throw Error('HTTP '+response.status);code=await response.text();}
+      const code=await getCode(entryValue(entry));
+      if(MilkDrop.isPreset(code))await MilkDrop.preload();
       if(ticket!==revision)return;
       if(!ShaderStudio.isShader(code))new Function('p','a','s',code);
       if(entry.seed!==undefined)document.getElementById('preset-seed').value=String(entry.seed);
@@ -204,10 +219,13 @@
         if(entry.path)window.followScript(entry.path,code);
         else document.getElementById('watch-script').checked=false;
         description.textContent=entry.text;
-        document.getElementById('script-status').textContent=entry.path?'Preset: '+entry.path+' · acompanhando alterações no WebStorm':'Preset local · salvo neste navegador';
+        document.getElementById('script-status').textContent=entry.path?'Preset: '+entry.path+' · acompanhando alterações no WebStorm':entry===selectedArchive?'MilkDrop · acervo do projectM':'Preset local · salvo neste navegador';
         document.dispatchEvent(new CustomEvent('avs-preset-loaded',{detail:{value:select.value,name:entry.name}}));
       }else description.textContent='Erro ao aplicar · consulte o editor';
-    }catch(error){if(ticket===revision)description.textContent='Não foi possível carregar: '+error.message;}
+    }catch(error){if(ticket===revision){
+      description.textContent='Não foi possível carregar: '+error.message;
+      if(entry===selectedArchive)document.getElementById('error').textContent=description.textContent;
+    }}
     finally{if(ticket===revision)loading=false;}
   };
   function load(value){
@@ -235,8 +253,20 @@
       }
       select.append(localGroup);bag=[];announceLibrary();
     },
-    async getCode(value){const entry=library.find(e=>entryValue(e)===value);if(!entry)throw Error('Visual indisponível');if(typeof entry.code==='string')return entry.code;const response=await fetch('./'+entry.path,{cache:'no-store'});if(!response.ok)throw Error('HTTP '+response.status);return response.text();},
-    entries(){return library.map(entry=>({value:entryValue(entry),name:entry.name,text:entry.text,enabled:!disabled.has(entryValue(entry))}));},
+    getCode,
+    entries(){
+      const bundled=library.map(entry=>({value:entryValue(entry),name:entry.name,text:entry.text,
+        milkdrop:entry.path?.startsWith('presets/milkdrop-')||typeof entry.code==='string'&&MilkDrop.isPreset(entry.code),enabled:!disabled.has(entryValue(entry))}));
+      return selectedArchive&&select.value===selectedArchive.value?[...bundled,selectedArchive]:bundled;
+    },
+    loadArchive(entry){
+      stopShuffle();
+      archiveOption?.remove();
+      selectedArchive=entry;
+      archiveOption=new Option(entry.name,entry.value);
+      select.add(archiveOption);
+      load(entry.value);
+    },
     setEnabled(value,enabled){if(enabled)disabled.delete(value);else disabled.add(value);persistEnabled();if(library.filter(entry=>!disabled.has(entryValue(entry))).length<2)stopShuffle();},
     setAllEnabled(enabled){disabled=new Set(enabled?[]:library.map(entryValue));persistEnabled();if(!enabled)stopShuffle();},
     load,step,

@@ -120,6 +120,10 @@ Visual anterior|Previous visual|上一个视觉效果|पिछला दृश�
 Próximo visual|Next visual|下一个视觉效果|अगला दृश्य|Siguiente visual|العرض التالي
 Fixar visual|Hold visual|固定视觉效果|दृश्य स्थिर रखें|Fijar visual|تثبيت العرض
 Visual fixado|Visual held|视觉效果已固定|दृश्य स्थिर है|Visual fijado|العرض مثبت
+Presets MilkDrop|MilkDrop presets|MilkDrop 预设|MilkDrop प्रीसेट|Presets de MilkDrop|إعدادات MilkDrop
+Ver coleção completa no projectM|Browse the full collection on projectM|在 projectM 查看完整合集|projectM पर पूरा संग्रह देखें|Ver la colección completa en projectM|عرض المجموعة الكاملة على projectM
+Adicionar arquivos .milk|Add .milk files|添加 .milk 文件|.milk फ़ाइलें जोड़ें|Añadir archivos .milk|إضافة ملفات ‎.milk
+Entrar em contato|Get in touch|联系|संपर्क करें|Contactar|تواصل معنا
 Troca automática|Automatic cycling|自动切换|अपने आप दृश्य बदलें|Cambio automático|التبديل التلقائي
 Ⅱ Pausar troca|Ⅱ Pause cycling|Ⅱ 暂停切换|Ⅱ बदलाव रोकें|Ⅱ Pausar cambio|Ⅱ إيقاف التبديل مؤقتًا
 ▶ Retomar troca|▶ Resume cycling|▶ 继续切换|▶ बदलाव जारी रखें|▶ Reanudar cambio|▶ استئناف التبديل

@@ -4,7 +4,7 @@
  const byKey=new Map(),byValue=new Map();
  for(const entry of window.presetLibrary.entries()){
   if(!entry.value.startsWith('file:'))continue;
-  const key=entry.value==='file:visual.js'?'visual':entry.value.replace(/^file:presets\//,'').replace(/\.js$/,'');
+  const key=entry.value==='file:visual.js'?'visual':entry.value.replace(/^file:presets\//,'').replace(/\.(?:js|frag)$/,'');
   byKey.set(key,entry.value);byValue.set(entry.value,key);
  }
  byKey.set('shader-laser-direct',byKey.get('shader-laser'));

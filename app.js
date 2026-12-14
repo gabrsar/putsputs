@@ -337,7 +337,14 @@ function loadLegacyHost(){
  })).catch(error=>{legacyLoading=null;throw error;});
  return legacyLoading;
 }
-function apply(){const revision=++applyRevision;try{const code=codeEditor.getValue(),shader=ShaderStudio.isShader(code)?ShaderStudio.compile(code):null,fn=shader?.draw??new Function('p','a','s',code);const renderer=new URLSearchParams(location.search).get('renderer');
+function apply(){const revision=++applyRevision;try{const code=codeEditor.getValue();
+ if(MilkDrop.isPreset(code)&&!MilkDrop.ready()){
+   MilkDrop.preload().then(()=>{
+    if(revision===applyRevision&&code===codeEditor.getValue())apply();
+   }).catch(error=>{if(revision===applyRevision)$('error').textContent=error.message;});
+   return true;
+ }
+ const shader=ShaderStudio.isShader(code)?ShaderStudio.compile(code):null,fn=shader?.draw??new Function('p','a','s',code);const renderer=new URLSearchParams(location.search).get('renderer');
  const nextHost=shader||code.includes('// @putsputs-native-host-v1')?shaderHost:legacyHost;
  if(!nextHost){
    loadLegacyHost().then(()=>{if(revision===applyRevision&&code===codeEditor.getValue())apply();}).catch(error=>{if(revision===applyRevision)$('error').textContent=error.message;});
@@ -349,7 +356,7 @@ function apply(){const revision=++applyRevision;try{const code=codeEditor.getVal
    sketch=nextHost;sketch.canvas.hidden=false;sketch.loop();
  }
  const direct=shader?renderer!=='canvas':renderer==='webgl'&&code.startsWith('// @putsputs-canvas-webgl')||renderer!=='canvas'&&code.startsWith('// @putsputs-direct-webgl');
- const shaderSource=!!shader||/a\.shaderScale\b/.test(code);
+ const shaderSource=!!shader||MilkDrop.isPreset(code)||/a\.shaderScale\b/.test(code);
  const blendable=!!shader||!direct||/^\/\/ @putsputs-(?:direct|canvas)-webgl\r?\n\/\/ @putsputs-blendable/.test(code);
  if(blendable&&canBlend&&sketch?.canvas&&drawCode&&window.visualTransition){
   // During a transition, the compositor draws both presets into its 2D layers.
@@ -365,7 +372,20 @@ $('preset').onchange=()=>{codeEditor.setValue(presets[$('preset').value]);apply(
 try{codeEditor.setValue(localStorage.getItem('avs-code')||Object.values(presets)[0])}catch{codeEditor.setValue(Object.values(presets)[0])}
 $('run').onclick=apply;$('editor').onkeydown=e=>{if((e.ctrlKey||e.metaKey)&&e.key==='Enter'){e.preventDefault();apply()}if(e.key==='Tab'){e.preventDefault();const t=e.target,start=t.selectionStart;t.setRangeText('  ',start,t.selectionEnd,'end')}};
 $('save').onclick=()=>{const u=URL.createObjectURL(new Blob([codeEditor.getValue()],{type:'text/javascript'}));const link=document.createElement('a');link.href=u;link.download=(($('local-preset-name')?.value||'visual').normalize('NFD').replace(/[\u0300-\u036f]/g,'').replace(/[^a-zA-Z0-9_-]+/g,'-').slice(0,64)||'visual')+(ShaderStudio.isShader(codeEditor.getValue())?'.frag':'.js');link.click();setTimeout(()=>URL.revokeObjectURL(u),1000)};
-$('import').onclick=()=>$('codefile').click();$('codefile').onchange=async e=>{if(e.target.files[0]){codeEditor.setValue(await e.target.files[0].text());apply()}e.target.value=''};
+$('import').onclick=()=>$('codefile').click();
+async function importPreset(e){
+ const file=e.target.files[0];e.target.value='';
+ if(!file)return;
+ const revision=++applyRevision;
+ const previous=codeEditor.getValue();
+ try{
+  const code=/\.milk$/i.test(file.name)?await MilkDrop.importFile(file):await file.text();
+  if(revision!==applyRevision||previous!==codeEditor.getValue())return;
+  codeEditor.setValue(code);
+  apply();
+ }catch(error){if(revision===applyRevision)$('error').textContent=error.message;}
+}
+$('codefile').onchange=importPreset;
 function syncFullscreen(){
   const active=Boolean(document.fullscreenElement)||$('visual-screen').classList.contains('immersive');
   const audioControls=$('local-player');

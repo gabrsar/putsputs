@@ -81,6 +81,39 @@ if(a.keyboard.pressed('Space'))s.phase=0;
     }catch(error){status.textContent='Importação cancelada: '+error.message;}
     event.target.value='';
   };
+  const milkdropInput=$('milkdrop-file'), milkdropStatus=$('milkdrop-status');
+  const milkdropButton=$('milkdrop-import');
+  milkdropButton.onclick=()=>milkdropInput.click();
+  milkdropInput.onchange=async()=>{
+    const files=Array.from(milkdropInput.files);milkdropInput.value='';
+    if(!files.length)return;
+    milkdropButton.disabled=true;
+    milkdropStatus.hidden=false;milkdropStatus.textContent='Importando presets MilkDrop…';
+    const incoming=[],failed=[];
+    try{
+      for(const file of files){
+        try{
+          const code=await MilkDrop.importFile(file);
+          incoming.push(validate({name:file.name.replace(/\.milk$/i,''),code,seed:$('preset-seed').value}));
+        }catch(error){failed.push(file.name+' — '+error.message);}
+      }
+      if(incoming.length){
+        const next=[...records],names=new Set(next.map(record=>record.name));
+        const now=new Date().toISOString();
+        for(const item of incoming){
+          let name=item.name,suffix=2;
+          while(names.has(name))name=item.name+' ('+(suffix++)+')';
+          names.add(name);
+          next.push({...item,name,id:id(),createdAt:now,updatedAt:now});
+        }
+        const category=$('preset-category');
+        category.value='milkdrop';$('preset-search').value='';
+        persist(next);
+      }
+      milkdropStatus.textContent=[incoming.length+' / '+files.length+'',...failed].join(' · ');
+    }catch(error){milkdropStatus.textContent='Importação cancelada: '+error.message;}
+    finally{milkdropButton.disabled=false;}
+  };
   $('local-export').onclick=()=>{
     const blob=new Blob([JSON.stringify({format:'avs-lab-presets',version:1,presets:records},null,2)],{type:'application/json'});
     const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='meus-presets-avs.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);

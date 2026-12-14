@@ -22,7 +22,8 @@
   let paused = false, muted = true, visualPaused = false, starting = false;
   let volume = .4, lastVolume = volume, kind = 'none', trackKey, fileName = '';
   let station, displayedStation = null, radioUnavailable = false;
-  let radioRequest, radioNotice = '';
+  let radioRequest, pendingStation = null, radioNotice = '';
+  let displayedPendingStation = null, displayedRadioLabel = '';
   const localPlayer = $('local-player');
   const localPlay = $('local-play');
   const localProgress = $('local-progress');
@@ -174,19 +175,21 @@
     const sourceTitle = mic ? text('Microfone') : mode === 'remote' && externalSource ? text('Áudio compartilhado')
       : stream ? text('Áudio do computador')
         : mode === 'demo' ? text('Sinal sintético') : text('Nenhum áudio conectado');
-    $('track-title').toggleAttribute('data-i18n-ignore', Boolean(track || fileName || station));
-    $('fullscreen-source-title').toggleAttribute('data-i18n-ignore', Boolean(track || fileName || station));
+    $('track-title').toggleAttribute('data-i18n-ignore', Boolean(track || fileName || station || pendingStation));
+    $('fullscreen-source-title').toggleAttribute('data-i18n-ignore', Boolean(track || fileName || station || pendingStation));
     const title = (track?.translate ? text(track.name) : track?.name) || station?.name || fileName || sourceTitle;
-    setText('track-title', title);
-    setText('fullscreen-source-title', title);
+    setText('track-title', pendingStation?.name || title);
+    setText('fullscreen-source-title', pendingStation?.name || title);
     const playerLabel = sample ? text('Música de exemplo')
       : kind === 'file' ? text('Arquivo do seu computador') : station ? text('Rádio ao vivo')
         : externalSource && !mic ? text('Áudio do computador') : sourceTitle;
-    setText('fullscreen-source-kind', playerLabel);
-    setText('track-credit', track ? `${track.author} · ${text(track.license)}`
-      : station ? text(station.country)
-        : external ? text('O som continua na fonte original')
-        : kind === 'file' ? text('Arquivo do seu computador') : '');
+    const radioLabel = station ? text(isPaused ? 'Pausado' : 'Tocando agora') : '';
+    const radioStatus = radioRequest ? text('Sintonizando…') : radioLabel;
+    $('track-credit').toggleAttribute('data-radio-status', Boolean(radioStatus));
+    setText('fullscreen-source-kind', radioStatus || playerLabel);
+    setText('track-credit', radioStatus || (track ? `${track.author} · ${text(track.license)}`
+      : external ? text('O som continua na fonte original')
+        : kind === 'file' ? text('Arquivo do seu computador') : ''));
     setText('source-label', playerLabel);
     a.sourceName=sourceIcon==='i-mute'?'UNKNOWN':title;
     a.sourceKind=sourceIcon==='i-mute'?'':playerLabel;
@@ -208,8 +211,11 @@
               : radioUnavailable ? text('Rádio indisponível') : text('Nenhum áudio conectado'));
     setText('radio-status', text(radioNotice));
     const liveStation = mode === 'live' && station ? station : null;
-    if (displayedStation !== liveStation) {
+    if (displayedStation !== liveStation || displayedPendingStation !== pendingStation ||
+        displayedRadioLabel !== radioLabel) {
       displayedStation = liveStation;
+      displayedPendingStation = pendingStation;
+      displayedRadioLabel = radioLabel;
       document.dispatchEvent(new CustomEvent('puts-radio-station', {detail:liveStation}));
     }
   }
@@ -224,6 +230,7 @@
     stopSample();
     radioRequest?.abort();
     radioRequest = null;
+    pendingStation = null;
     radioNotice = '';
     previewLoad?.abort();
     previewLoad = null;
@@ -280,7 +287,8 @@
     stopSample();
     const request = radioRequest = new AbortController();
     const discovering = typeof selection === 'function';
-    radioNotice = discovering ? '' : 'Sintonizando…';
+    pendingStation = discovering ? null : selection;
+    radioNotice = 'Sintonizando…';
     updateUI();
 
     let selected, element;
@@ -306,6 +314,7 @@
       return false;
     }
     radioRequest = null;
+    pendingStation = null;
     if (!element) {
       radioNotice = discovering ? 'Nenhuma rádio do sorteio respondeu. Tente de novo.'
         : 'Esta rádio está indisponível. Tente outra estação.';
@@ -585,6 +594,7 @@
     selectExample: liveExample,
     selectRadio: liveRadio,
     get currentStation() { return station; },
+    get pendingStation() { return pendingStation; },
     get currentTrack() { return tracks[trackKey]; },
     sampleEnergy(key, lo, hi) {
       const session=sampleSession;
