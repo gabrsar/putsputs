@@ -83,9 +83,11 @@ s.glassTime+=dt;
 // Seven-segment phosphor lives above the electrode grid; the pixel version uses a dot font.
 const now=a.clock||{},clock=String(now.hour??0).padStart(2,'0')+String(now.minute??0).padStart(2,'0');
 if(!PIXEL){
- const masks=[63,6,91,79,102,109,125,7,127,111],dh=Math.min(58,h*.095),dw=dh*.52;
- const segments=[[.1,0,.8,.1],[.87,.06,.1,.4],[.87,.54,.1,.4],[.1,.9,.8,.1],[.03,.54,.1,.4],[.03,.06,.1,.4],[.1,.45,.8,.1]];
- for(let d=0;d<4;d++)for(let j=0;j<7;j++){const q=segments[j],on=masks[+clock[d]]&(1<<j);g.fill(255,161,63,on?215:17);g.rect(left+d*dw*1.45+(d>1?dw*.25:0)+q[0]*dw,h*.11+q[1]*dh,q[2]*dw,q[3]*dh,1);}
+ const dh=Math.min(58,h*.095),dw=dh*.52,clockContext=g.drawingContext;
+ clockContext.save();
+ clockContext.fillStyle='#ffa13f';
+ for(let d=0;d<4;d++)window.avsVfdDigit(g,+clock[d],left+(d*1.45+(d>1?.25:0))*dw,h*.11,dh);
+ clockContext.restore();
 }else{
  const font=['01110100011001110101110011000101110','00100011000010000100001000010001110','01110100010000100010001000100011111','11110000010000101110000010000111110','00010001100101010010111110001000010','11111100001000011110000010000111110','01110100001000011110100011000101110','11111000010001000100010000100001000','01110100011000101110100011000101110','01110100011000101111000010000101110'];
  const cell=Math.max(2,Math.min(6,h*.013));
@@ -94,9 +96,9 @@ if(!PIXEL){
 const cell=Math.max(2,Math.min(6,h*.013));
 const clockHeight=PIXEL?7*cell:Math.min(58,h*.095);
 const clockWidth=PIXEL?27*cell:clockHeight*.52*5.57;
-const captionStart=left+clockWidth+Math.max(8,clockHeight*.32);
+const captionStart=left+clockWidth+Math.max(14,clockHeight*.78);
 const room=w-left-captionStart;
-if(room>28)window.avsMarquee(g,a,s,captionStart,h*.11+clockHeight/2,room,Math.min(clockHeight*.52,room/6,30),PIXEL);
+if(room>=clockHeight*.85)window.avsMarquee(g,a,s,captionStart,h*.11+clockHeight/2,room,clockHeight,PIXEL);
 // All optical light comes from the same phosphor image, under the sharp segments.
 ctx.save();
 ctx.beginPath();ctx.roundRect(pad*.62,pad*.56,w-pad*1.24,h-pad*1.12,Math.max(2,pad*.19));ctx.clip();

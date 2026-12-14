@@ -201,8 +201,34 @@ window.avsScopeTrace=(p,a,s,path,peak,color,core,mode,travel=0)=>{
  c.restore();
 };
 const vfdGlyphs=Object.freeze({'0':'6999996','1':'4622227','2':'E11048F','3':'F11611E','4':'26AFA22','5':'F88E11E','6':'688E99E','7':'F112444','8':'6996996','9':'E997116','A':'699F999','B':'E99E99E','C':'7888887','D':'E99999E','E':'F88E88F','F':'F88E888','G':'788B997','H':'999F999','I':'7222227','J':'1111996','K':'9AC8CA9','L':'888888F','M':'9FF9999','N':'9DDBB99','O':'6999996','P':'E99E888','Q':'6999BA5','R':'E99ECA9','S':'788611E','T':'F222222','U':'9999996','V':'9999966','W':'9999FF9','X':'9996999','Y':'9996222','Z':'F11248F','/':'1122448','-':'000F000','.':'0000002',':':'0020020','?':'6912202'});
+// Letters use the closest shapes available on a seven-segment tube.
+const vfdMasks={A:119,B:124,C:57,D:94,E:121,F:113,G:61,H:118,I:6,J:30,
+ K:118,L:56,M:55,N:84,O:63,P:115,Q:103,R:80,S:109,T:120,U:62,V:28,
+ W:42,X:118,Y:110,Z:91,'-':64,'/':82,'.':8,':':72,'?':83};
+const vfdDigits=[63,6,91,79,102,109,125,7,127,111];
+const vfdSegments=[[.1,0,.8,.1],[.87,.06,.1,.4],[.87,.54,.1,.4],[.1,.9,.8,.1],
+ [.03,.54,.1,.4],[.03,.06,.1,.4],[.1,.45,.8,.1]];
+function drawVfdSegments(c,mask,x,y,height){
+ const width=height*.52;
+ for(const [index,[sx,sy,sw,sh]] of vfdSegments.entries()){
+  const left=x+sx*width,top=y+sy*height,w=sw*width,h=sh*height;
+  const bevel=Math.min(w,h)*.46;
+  c.globalAlpha=(mask&(1<<index)) ? .92 : .055;
+  c.beginPath();
+  if(w>h){
+   c.moveTo(left,top+h/2);c.lineTo(left+bevel,top);c.lineTo(left+w-bevel,top);
+   c.lineTo(left+w,top+h/2);c.lineTo(left+w-bevel,top+h);c.lineTo(left+bevel,top+h);
+  }else{
+   c.moveTo(left+w/2,top);c.lineTo(left+w,top+bevel);c.lineTo(left+w,top+h-bevel);
+   c.lineTo(left+w/2,top+h);c.lineTo(left,top+h-bevel);c.lineTo(left,top+bevel);
+  }
+  c.closePath();c.fill();
+ }
+}
+window.avsVfdDigit=(g,digit,x,y,height)=>drawVfdSegments(g.drawingContext,vfdDigits[digit],x,y,height);
 window.avsMarquee=(g,a,s,x,y,width,height,warm)=>{
- const c=g.drawingContext,cell=height/7,advance=cell*5;
+ const c=g.drawingContext,cell=height/7,segmentWidth=height*.52;
+ const advance=warm?cell*5:segmentWidth*1.45;
  const name=a.sourceName||'UNKNOWN';
  const label=(a.sourceKind&&a.sourceKind.toUpperCase()!==name.toUpperCase()?a.sourceKind+' / ':'')+name;
  if(s.caption!==label){
@@ -211,18 +237,23 @@ window.avsMarquee=(g,a,s,x,y,width,height,warm)=>{
  }
  const fps=Array.from(Math.round(a.fps||0)+' FPS');
  const fpsWidth=fps.length*advance;
- const showFps=width>=fpsWidth+14*advance;
+ const showFps=width>=fpsWidth+7*advance;
  const room=width-(showFps?fpsWidth+2*advance:0);
  function draw(glyphs,left){
   for(const [index,character] of glyphs.entries()){
    if(character===' ')continue;
    const start=left+index*advance;
    if(start+advance<x||start>=x+width)continue;
+   if(!warm){
+    const mask=vfdDigits[character]??vfdMasks[character]??vfdMasks['?'];
+    drawVfdSegments(c,mask,start,y-height/2,height);
+    continue;
+   }
    const rows=vfdGlyphs[character]??vfdGlyphs['?'];
    for(let row=0;row<7;row++){
     const mask=parseInt(rows[row],16);
     for(let column=0;column<4;column++){
-     if(mask&(8>>column))c.fillRect(start+column*cell,y-height/2+row*cell,cell*.76,cell*.76);
+     if(mask&(8>>column))c.fillRect(start+column*cell,y-height/2+row*cell,cell*.70,cell*.70);
     }
    }
   }
