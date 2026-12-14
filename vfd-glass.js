@@ -259,11 +259,12 @@ window.avsMarquee=(g,a,s,x,y,width,height,warm)=>{
   }
  }
  c.save();c.fillStyle=warm?'#ffb861':'#89ffe4';
- if(showFps)draw(fps,x+width-fpsWidth+cell);
- c.beginPath();c.rect(x,y-height/2,room,height);c.clip();
+ if(showFps)draw(fps,x+width-fpsWidth+(warm?cell:0));
+ const slots=Math.floor(room/advance);
+ c.beginPath();c.rect(x,y-height/2,warm?room:slots*advance,height);c.clip();
  const span=s.captionGlyphs.length*advance,period=span+4*advance;
  s.travel=(s.travel+(a.analysisDt??a.dt??1/60)*height*1.35)%period;
- const offset=span>room?s.travel:0;
+ const offset=span>room?(warm?s.travel:Math.floor(s.travel/advance)*advance):0;
  draw(s.captionGlyphs,x-offset);
  if(offset)draw(s.captionGlyphs,x-offset+period);
  c.restore();
