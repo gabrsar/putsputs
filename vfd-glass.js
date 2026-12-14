@@ -255,14 +255,28 @@ window.avsMarquee=(g,a,s,x,y,width,height,warm)=>{
  const name=a.sourceName||'UNKNOWN';
  const label=(a.sourceKind&&a.sourceKind.toUpperCase()!==name.toUpperCase()?a.sourceKind+' / ':'')+name;
  if(s.caption!==label){
-  s.caption=label;s.travel=0;
+  s.caption=label;s.captionCell=0;
   s.captionGlyphs=Array.from(label.normalize('NFD').replace(/\p{M}/gu,'').toUpperCase());
  }
  const now=performance.now();
- if(s.fpsUpdatedAt===undefined||now-s.fpsUpdatedAt>=1000){
-  s.fpsUpdatedAt=now;
-  s.fpsGlyphs=Array.from(Math.round(a.fps||0)+' FPS');
+ // Count rendered frames over the last six one-second samples.
+ if(!s.fpsSamples||now-s.lastVfdFrame>2000){
+  s.fpsSamples=[];s.fpsStartedAt=now;s.fpsFrames=0;
+  s.fpsGlyphs=Array.from((a.fps>0?Math.round(a.fps):'--')+' FPS');
+ }else{
+  s.fpsFrames++;
+  const elapsed=now-s.fpsStartedAt;
+  if(elapsed>=1000){
+   s.fpsSamples.push({frames:s.fpsFrames,elapsed});
+   if(s.fpsSamples.length>6)s.fpsSamples.shift();
+   const frames=s.fpsSamples.reduce((total,sample)=>total+sample.frames,0);
+   const duration=s.fpsSamples.reduce((total,sample)=>total+sample.elapsed,0);
+   s.fpsGlyphs=Array.from(Math.round(1000*frames/duration)+' FPS');
+   s.fpsStartedAt=now;s.fpsFrames=0;
+   s.captionCell=(s.captionCell+1)%(s.captionGlyphs.length+4);
+  }
  }
+ s.lastVfdFrame=now;
  const fps=s.fpsGlyphs;
  const fpsWidth=fps.length*advance;
  const showFps=width>=fpsWidth+6*advance;
@@ -285,8 +299,7 @@ window.avsMarquee=(g,a,s,x,y,width,height,warm)=>{
  const slots=Math.floor(room/advance);
  c.beginPath();c.rect(x,y-height/2,slots*advance,height);c.clip();
  const span=s.captionGlyphs.length*advance,period=span+4*advance;
- s.travel=(s.travel+(a.analysisDt??a.dt??1/60)*height*1.35)%period;
- const offset=span>room?(Math.floor(s.travel/advance)*advance):0;
+ const offset=span>slots*advance?s.captionCell*advance:0;
  draw(s.captionGlyphs,x-offset);
  if(offset)draw(s.captionGlyphs,x-offset+period);
  c.restore();
