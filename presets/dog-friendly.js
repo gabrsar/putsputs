@@ -36,12 +36,27 @@ s.glow??=0;
 s.glow+=(clamp(a.level??0,0,1)-s.glow)*(1-Math.exp(-dt*1.35));
 
 function launch(direction){
-  const scene=scenes[s.index];
-  s.index=(s.index+1)%scenes.length;
+  const random=()=>a.rand?a.rand(0,1):Math.random();
+  s.index=(s.index+1+Math.floor(random()*(scenes.length-1)))%scenes.length;
+  const scene={...scenes[s.index]};
+  const roll=random();
+  if(scene.kind==='bird'){
+    scene.lift=.12+.19*random();scene.depth=.16+.38*random();
+    scene.flap=3.4+3*random();scene.speed=.33+.28*random();
+    scene.route=roll<.33?'dive':roll<.66?'skip':'glide';
+  }else{
+    scene.up*=.8+.42*random();scene.speed*=.88+.26*random();
+    if(roll<.4){
+      scene.route='run';scene.depth=.13+.28*random();scene.speed=.43+.26*random();scene.drag=0;
+    }else if(scene.route==='hole'){
+      scene.x=random()*.44-.14;scene.depth=.32+random()*.42;
+    }
+  }
   s.direction=-direction;
-  const startX=-direction*(scene.kind==='bird'?1.21:.62);
+  const startX=-direction*(scene.kind==='bird'?1.42:.62);
   const startZ=scene.kind==='bird'?scene.depth:.045;
-  const endX=scene.kind==='bird'?-startX:direction*(scene.x??0);
+  const endX=scene.route==='dive'?direction*(random()*.5-.2):
+    scene.route==='run'?direction*1.35:scene.kind==='bird'?-startX:direction*(scene.x??0);
   const endZ=scene.kind==='bird'?scene.depth+.18:(scene.depth??1.24);
   s.body={
     ...scene,direction,startX,startZ,dx:endX-startX,dz:endZ-startZ,
@@ -49,7 +64,7 @@ function launch(direction){
     angle:0,spin:direction*(scene.kind==='plush'?1.8:5),compression:0,
     radius:scene.kind==='plush'?.084:.070,age:0,rest:0,falling:false
   };
-  Object.assign(shutter,{openness:0,opening:scene.route==='hole',x:endX,z:endZ});
+  Object.assign(shutter,{openness:0,opening:scene.route==='hole'||scene.route==='dive',x:endX,z:endZ});
 }
 
 function position(body,progress=body.progress){
@@ -87,12 +102,19 @@ function advance(){
   }
   const body=s.body;
   body.age+=step;
-  if(body.kind==='bird'){
+  if(body.age>12){finish(.35);return;}
+  if(body.kind==='bird'&&!body.falling){
     body.progress+=body.speed*step;
     const u=clamp(body.progress,0,1);
     body.y=.31-body.lift*Math.sin(Math.PI*u)+.16*u;
     body.angle=body.direction*(-body.lift*Math.PI*Math.cos(Math.PI*u)+.16)*.42;
-    if(body.progress>=1)finish(.44);
+    if(body.route==='dive'){
+      body.y=.34*(1-u*u)+.07*Math.sin(2*Math.PI*u);
+      if(u===1){body.progress=1;body.falling=true;body.vy=-.32;body.speed=0;}
+    }else{
+      if(body.route==='skip')body.y=.025+.26*Math.abs(Math.cos(3*Math.PI*u));
+      if(u===1)finish(.22+body.depth*.9);
+    }
     return;
   }
 
@@ -109,6 +131,13 @@ function advance(){
   }
 
   body.progress=next;
+  if(body.route==='run'){
+    if(next>=1){finish(.32);return;}
+    if(!body.y&&!body.vy){
+      body.speed=Math.min(1.12,body.speed+step*.85);
+      if(body.kind==='plush')body.vy=.39;
+    }
+  }
   body.compression*=Math.exp(-step*29);
   if(body.y>0 || body.vy>0){
     body.angle+=body.spin*step;

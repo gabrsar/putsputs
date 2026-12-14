@@ -64,6 +64,44 @@ if(!s.guitarStatic||s.guitarStatic.w!==w||s.guitarStatic.h!==h||s.guitarStatic.s
 const out=p.drawingContext;out.save();try{out.setTransform(1,0,0,1,0,0);out.globalCompositeOperation='source-over';out.globalAlpha=1;out.filter='none';out.drawImage(s.guitarStatic.canvas,0,0,p.canvas.width,p.canvas.height);}finally{out.restore();}
 p.blendMode(p.BLEND);p.colorMode(p.RGB,255);p.translate(cx,cy);p.scale(scale);p.rotate(Math.PI/2);p.noFill();
 if(!s.strings)s.strings=Array.from({length:6},(_,i)=>({energy:0,attack:0,wasHit:false,phase:i*.7}));
+// Standard tuning E2 A2 D3 G3 B3 E4. Interpolate local FFT maxima,
+ // suppress strong overtones and prefer a compact playable fingering.
+const tuning=[40,45,50,55,59,64],fft=a.detailMagnitude??a.spectrum;
+const hz=a.detailMagnitude?a.detailBinHz:a.binHz;
+s.notes??=[];s.until=(s.until??0)-dt;
+if(s.until<=0&&fft&&hz>0){
+ s.until=.055;
+ const peaks=[];
+ for(let j=Math.max(1,Math.floor(80/hz));j<Math.min(fft.length-1,1030/hz);j++){
+  const l=fft[j-1],v=fft[j],r=fft[j+1];
+  if(v<(a.detailMagnitude?.00065:.16)||v<=l||v<r)continue;
+  const freq=hz*(j+.5*(l-r)/(l-2*v+r));
+  const pitch=69+12*Math.log2(freq/440),note=Math.round(pitch);
+  if(note<40||note>83||Math.abs(pitch-note)>.42)continue;
+  peaks.push({freq,note,v});
+ }
+ peaks.sort((x,y)=>y.v-x.v);
+ const occupied=new Set(),played=[];
+ for(const peak of peaks){
+  if(played.length===3||peak.v<peaks[0].v*.37)break;
+  if(played.some(q=>Math.abs(peak.freq/q.freq-Math.round(peak.freq/q.freq))<.032))continue;
+  let choice=-1,best=Infinity;
+  for(let i=0;i<6;i++){
+   const fret=peak.note-tuning[i];
+   if(fret<0||fret>19||occupied.has(i))continue;
+   const cost=Math.abs(fret-4)+fret*.12;
+   if(cost<best){best=cost;choice=i;}
+  }
+  if(choice<0)continue;
+  occupied.add(choice);played.push(peak);
+  const fret=peak.note-tuning[choice],string=s.strings[choice];
+  if(string.note!==peak.note||peak.v>1.6*string.last||!s.notes.some(n=>n.i===choice&&n.age<.47)){
+   s.notes.push({i:choice,age:0,y:-1.65+2.01*(1-2**(-fret/12))});
+   string.attack=1;
+  }
+  string.note=peak.note;string.last=peak.v;
+ }
+}
 let plucked=-1;
 for(let i=0;i<6;i++){
  const string=s.strings[i],band=groups[Math.floor(i/6*groups.length)];
@@ -90,4 +128,16 @@ for(let i=0;i<6;i++){
  p.stroke(i<3?226:211,i<3?185:213,i<3?112:203,205+string.energy*40);p.strokeWeight(.0010+(5-i)*.00023);p.beginShape();for(const [xx,yy]of points)p.vertex(xx,yy);p.endShape();
 }
 s.lastPlucked=plucked;
+out.save();out.globalCompositeOperation='lighter';
+s.notes=s.notes.filter(note=>(note.age+=dt)<.84);
+for(const note of s.notes){
+ const x=(note.i-2.5)*.034,u=note.age/.84;
+ out.globalAlpha=(1-u)**2;
+ const glow=out.createRadialGradient(x,note.y,0,x,note.y,.07);
+ glow.addColorStop(0,'#fff6ac');glow.addColorStop(1,'#ff701000');
+ out.fillStyle=glow;out.fillRect(x-.07,note.y-.07,.14,.14);
+ out.lineWidth=.0026;out.strokeStyle=note.i<3?'#ffbc63':'#93efff';
+ out.beginPath();out.arc(x,note.y,.009+u*.13,0,TAU);out.stroke();
+}
+out.restore();
 if(a.showHUD){p.push();p.resetMatrix();p.noStroke();p.fill(210,192,157,180);p.textSize(10);p.textAlign(p.LEFT,p.BOTTOM);p.text('mouse pressionado: dedilhar · seis faixas excitam seis cordas',14,h-13);p.pop();}

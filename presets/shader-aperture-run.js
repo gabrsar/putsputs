@@ -585,6 +585,35 @@ void main(){
     });
     for(let i=0;i<4;i++)segment(corners[i],corners[(i+1)%4],rgba(color),1.4);
   }
+  // Screen-space beveled flight instruments use the scene batch.
+  function cockpit(i,audio){
+    const unit=Math.min(w*.49,h*.79);
+    for(const side of [-1,1]){
+      const xy=(x,y)=>[side<0?x*unit:w-x*unit,h-y*unit,.2101];
+      const panel=(points,tint)=>shape(points.map(([x,y])=>xy(x,y)),rgba(tint));
+      const wire=(x,y,u,v,color,width)=>segment(xy(x,y),xy(u,v),rgba(color),width*unit);
+      panel([[0,0],[.63,0],[.49,.145],[.105,.192],[0,.32]],'#070d19');
+      panel([[0,0],[.59,0],[.48,.13],[.092,.177],[0,.29]],'#354457');
+      panel([[0,.29],[.092,.177],[.105,.03],[0,0]],'#182437');
+      wire(0,.302,.10,.186,'#7991a5',.008);
+      wire(.10,.186,.49,.14,'#8ba8b9',.006);
+      wire(.49,.14,.615,.002,'#56667b',.008);
+      panel([[.096,.024],[.49,.024],[.45,.114],[.112,.15]],'#050f1c');
+      const tint=side<0?'#50fcdf':'#ffb752';
+      for(let j=0;j<18;j++){
+        const x=.131+j*.016;
+        const v=side<0?audio.spectrum[j%12]:audio.spectrum[11-j%12];
+        const top=.047+(.08-j*.0018)*clamp(v*1.35+.09);
+        wire(x,.045,x,.13-j*.0018,'#1e3545',.011);
+        wire(x,.045,x,top,tint,.01);
+      }
+      for(let j=0;j<4;j++)wire(.022,.04+j*.024,.068,.056+j*.024,j===i%4?tint:'#455771',.011);
+      for(let j=0;j<6;j++)wire(.484+j*.012,.017,.467+j*.012,.039,'#0e1727',.006);
+      const x=w*.5+side*unit*.042;
+      segment([x,h*.5],[x+side*unit*.032,h*.5],rgba('#b3ffe3ba'),unit*.0025);
+      segment([x,h*.5-unit*.008],[x,h*.5+unit*.008],rgba('#b3ffe3ba'),unit*.0025);
+    }
+  }
   function drawHud(i,pos){
     const crossing=eventTime(i), z=crossing*speed, eta=crossing-t, kind=kindOf(i);
     if(eta<0||eta>3.35)return;
@@ -732,6 +761,7 @@ void main(){
     for(let i=focus;i>=Math.max(0,focus-1);i--)
       if(eventTime(i)*speed<z)obstacle(i);
     shape([[0,0],[w,0],[w,h],[0,h]],rgba('#05091091'),[4,0,0,0],square);
+    cockpit(focus,audio);
     if(focus>3&&Math.floor((t-(input.dt??0)-first-.63)/interval)+1<focus){
       for(const history of [routeChoice,damage,scanCache]){
         for(const index of history.keys())if(index<focus-2)history.delete(index);

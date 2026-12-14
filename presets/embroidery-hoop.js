@@ -58,7 +58,7 @@ if(!s.cloth||a.mouse?.clicked||a.keyboard?.pressed('KeyN')){
  nextCloth();
  s.dispose=()=>{s.cloth.canvas.width=s.cloth.canvas.height=0;};
 }
-if(s.cloth.hold&&s.cloth.clock-s.cloth.hold>16)nextCloth();
+if(s.cloth.hold&&s.cloth.clock-s.cloth.hold>4)nextCloth();
 const cloth=s.cloth;
 cloth.clock+=dt;
 const pointOn=(thread,u)=>{

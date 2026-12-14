@@ -4,9 +4,9 @@ const MAX_HISTORY=30, MIN_RENDER_TAIL=6, SAMPLE_RATE=12, TRAIL=.07;
 const TAIL_FADE_SECONDS=4; // dissolve só a ponta antiga, sem mover o histórico
 const TARGET_FPS=60;
 const FOV_DEGREES=85;
-const END_WIDTH=.12;     // passado converge a 12% da largura no horizonte
+const END_WIDTH=.30;     // passado converge a 30% da largura no horizonte
 const OPACITY_START_DB=-90, OPACITY_END_DB=-60;
-const WIDTH_END_DB=-40, THICKNESS_END_DB=-20, GLOW_END_DB=0;
+const WIDTH_END_DB=-55, THICKNESS_END_DB=-19, GLOW_END_DB=0;
 const ramp=(lo,hi,v)=>{const x=Math.max(0,Math.min(1,(v-lo)/(hi-lo)));return x*x*(3-2*x);};
 const t=a.time,dt=Math.min(a.dt||1/60,.06);
 if(!a.groups){p.background(2,3,10);return;}
@@ -15,7 +15,7 @@ if(s.g && s.keySignature!==keys.join(',')){s.dispose();s.g=null;}
 if(!s.g){
   s.g=p.createGraphics(64,64,p.WEBGL);s.g.pixelDensity(1);s.g.setAttributes('antialias',true);
   const canvas=p.canvas;
-  const initial=()=>({yaw:0,pitch:.95,zoom:1,panX:0,panY:0});
+  const initial=()=>({yaw:-.21,pitch:.84,zoom:.98,panX:0,panY:0});
   s.camera=initial();s.drag=null;
   const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
   const onDown=e=>{
@@ -89,8 +89,8 @@ if(t-s.budgetAt>=1 && t-s.started>1.5){
 s.tailCut+=Math.max(-dt*.8,Math.min(dt*.35,s.targetTail-s.tailCut));
 const MEMORY=MAX_HISTORY;
 // Vista baixa: o presente fica na frente e o passado vai ao horizonte.
-const worldW=p.width-2*Math.min(30,p.width*.04),worldH=p.height*.70;
-const laneW=worldW/keys.length,centerY=-p.height*.05;
+const worldW=p.width-2*Math.min(30,p.width*.04),worldH=p.height*.88;
+const laneW=worldW/keys.length,centerY=-p.height*.12;
 const aspect=g.width/g.height,fov=FOV_DEGREES*Math.PI/180;
 const distance=Math.max(worldW/aspect,worldH)*.5/Math.tan(fov/2)*1.45*s.camera.zoom;
 const c=s.camera,look=[c.panX,c.panY,8];
@@ -101,6 +101,10 @@ g.camera(...eye,...look,0,1,0);
 g.colorMode(p.RGB,255);g.blendMode(p.BLEND);
 // Trilhos discretos marcam as bandas mesmo em silêncio.
 g.noFill();g.strokeWeight(.7);
+for(let sec=0;sec<MEMORY;sec+=2){
+ const age=sec/MEMORY,half=.5*worldW*(1-age*(1-END_WIDTH)),y=(.5-age)*worldH+centerY;
+ g.stroke(94,182,235,42*(1-age));g.line(-half,y,0,half,y,0);
+}
 for(let k=0;k<keys.length;k++){
   if(!a.groups[keys[k]].enabled)continue;
   const x=((k+.5)/keys.length-.5)*worldW;
@@ -120,7 +124,7 @@ g.line(-worldW/2,worldH/2+centerY,1,worldW/2,worldH/2+centerY,1);
 const cells=[];
 for(const row of rows){
   const age=(t-row.born)/MEMORY;
-  const fade=Math.pow(1-age,1.8)*tailOpacity(t-row.born);
+  const fade=Math.pow(1-age,1.15)*tailOpacity(t-row.born);
   for(let k=0;k<keys.length;k++){
     const db=row.db[k];
     if(!a.groups[keys[k]].enabled||db<=OPACITY_START_DB)continue;
@@ -131,16 +135,17 @@ for(const row of rows){
     const x=((k+.5)/keys.length-.5)*worldW*perspective,y=(.5-age)*worldH+centerY;
     const width=laneW*(.10+wide*.72)*perspective,height=(row.isNow?3.4:.8)+thick*2.6;
     // Profundidade real: as barras mais fortes se erguem para fora do plano.
-    const volume=1+thick*38,z=volume/2;
+    const volume=1+(wide*.16+thick)*Math.min(74,worldH*.22),z=volume/2;
     const glow=ramp(THICKNESS_END_DB,GLOW_END_DB,db)*Math.exp(-(t-row.born)/.35)*fade;
     const depth=(x-eye[0])*(look[0]-eye[0])+(y-eye[1])*(look[1]-eye[1])+(z-eye[2])*(look[2]-eye[2]);
-    cells.push({x,y,z,width,height,volume,glow,alpha:fade*opacity*(row.isNow?255:145),isNow:!!row.isNow,k,depth});
+    cells.push({x,y,z,width,height,volume,glow,alpha:fade*opacity*(row.isNow?255:178),isNow:!!row.isNow,k,depth});
   }
 }
 // Transparências ordenadas conforme o ponto de vista atual.
 cells.sort((a,b)=>b.depth-a.depth);
 const gl=g.drawingContext;gl.depthMask(false);
 g.noStroke();
+g.noLights();g.ambientLight(102,110,129);g.directionalLight(128,140,152,-.38,.52,-1);
 for(const cell of cells){
   const original=s.colors[cell.k];
   // Presente mais saturado: remove o cinza sem esbranquiçar a cor.
@@ -171,7 +176,7 @@ if(a.showHUD)p.text('AGORA: FILEIRA CLARA · ARRASTE: ÓRBITA · SCROLL: ZOOM ·
 const hz=v=>v>=1000?(v/1000).toFixed(v%1000?1:0)+'k':String(v);
 p.textAlign(p.CENTER,p.TOP);p.textSize(9);
 const labelEvery=Math.max(1,Math.ceil(keys.length*32/p.width));
-for(let k=0;k<keys.length;k++){
+if(p.height>240)for(let k=0;k<keys.length;k++){
   const group=a.groups[keys[k]],x=(k+.5)/keys.length*p.width;
   p.fill(...s.colors[k],group.enabled?190:40);
   p.rectMode(p.CENTER);p.rect(x,p.height-17,Math.max(2,p.width/keys.length*.7),3);

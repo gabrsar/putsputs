@@ -20,7 +20,8 @@ for(let side=0;side<2;side++){
    const lo=Math.max(1,Math.round(38*420**(i/cols)/hz)),hi=Math.ceil(38*420**((i+1)/cols)/hz);
    let v=0;
    for(let j=lo;j<Math.max(lo+1,hi);j++)v=Math.max(v,fft[j]||0);
-   g.fillStyle='hsl('+(side?302-i*.86:165+i*.96)+' 92% '+Math.min(95,110*v**1.45)+'%)';
+   if(fft instanceof Uint8Array)v/=255;
+   g.fillStyle='hsl('+(side?302-i*.86:165+i*.96)+' 92% '+Math.min(81,82*v**1.55)+'%)';
    g.fillRect(i*4,row,3,1.65);
   }
  }

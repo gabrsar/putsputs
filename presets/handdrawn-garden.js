@@ -46,6 +46,8 @@ if(binHz>0&&spectrum.length){
  if(bestGroup&&(bestGroup.db??-120)>-85){targetHz=Math.sqrt(Math.max(25,bestGroup.low)*bestGroup.high);targetAmplitude=level(bestGroup);}
 }
 
+const mid=a.mid||0,high=a.treble||0,low=a.bass||0;
+const hue=192+86*Math.log2(Math.max(40,targetHz)/80)+97*high-90*low;
 const RATE=180,STEP=1/RATE,FEED=.024,HISTORY=38,LENGTH=.25;
 if(!pen.paused){
  pen.peakBin=bestBin;pen.dominantHz=targetAmplitude>.008?targetHz:0;
@@ -57,14 +59,14 @@ if(!pen.paused){
  let samples=0;
  while(pen.accumulator>=STEP&&samples++<20){
   pen.accumulator-=STEP;pen.time+=STEP;pen.phase=(pen.phase+Math.PI*2*visibleHz*STEP)%(Math.PI*2);
-  const targetAngle=Math.sin(pen.phase)*pen.amplitude*.65;
+  const targetAngle=Math.sin(pen.phase)*pen.amplitude*.74+mid*.21*Math.sin(pen.phase*3.1)+high*.15*Math.sin(pen.time*62);
   pen.angle+=(targetAngle-pen.angle)*(1-Math.exp(-STEP/.009));
   // Imperfections belong to the recorded sample; old ink never jitters.
   const n=pen.serial++,tremor=(Math.sin(n*.731)+Math.sin(n*.173)*.45)*.00036*pen.amplitude;
   pen.travel+=pen.direction*FEED*STEP;
   if(pen.travel>=.79){pen.travel=1.58-pen.travel;pen.direction=-1;}
   if(pen.travel<=.09){pen.travel=.18-pen.travel;pen.direction=1;}
-  pen.points.push({time:pen.time,x:pen.travel+LENGTH*(1-Math.cos(pen.angle))+tremor,y:.50+LENGTH*Math.SQRT2*Math.sin(pen.angle)+tremor*.65});
+  pen.points.push({hue,time:pen.time,x:pen.travel+LENGTH*(1-Math.cos(pen.angle))+tremor,y:.50+LENGTH*Math.SQRT2*Math.sin(pen.angle)+tremor*.65});
  }
  const cutoff=pen.time-HISTORY;let first=0;while(first<pen.points.length&&pen.points[first].time<cutoff)first++;
  if(first)pen.points.splice(0,first);
@@ -85,10 +87,16 @@ try{
    const tone=seed>>>31?242:47;
    grain.data.set([tone,tone,tone,9+(seed>>>25&31)],i);
   }
-  brush.putImageData(grain,0,0);s.fibers=c.createPattern(tile,'repeat');
+  brush.putImageData(grain,0,0);
+  brush.strokeStyle='#82674025';brush.lineWidth=.45;brush.beginPath();
+  for(let j=0;j<310;j++){
+   const x=(j*71.13)%128,y=(j*31.37)%128;
+   brush.moveTo(x,y);brush.lineTo(x+3+3*Math.sin(j),y+2*Math.cos(j));
+  }
+  brush.stroke();s.fibers=c.createPattern(tile,'repeat');
  }
  const wash=c.createRadialGradient(w*.46,h*.42,h*.05,w*.46,h*.42,Math.hypot(w,h)*.7);
- wash.addColorStop(0,'#c4af90');wash.addColorStop(1,'#887259');
+ wash.addColorStop(0,'#fff4d9');wash.addColorStop(1,'#c5b299');
  c.fillStyle=wash;c.fillRect(0,0,w,h);
  c.fillStyle=s.fibers;c.fillRect(0,0,w,h);
  c.lineJoin='round';c.lineCap='round';
@@ -96,15 +104,16 @@ try{
  for(let first=0;first<pen.points.length;first+=24){
   const end=Math.min(pen.points.length,first+24),age=pen.time-pen.points[first].time;
   const alpha=.88*Math.pow(clamp(1-age/HISTORY),1.5);
-  c.lineWidth=1.7;
-  c.strokeStyle='rgba(57,43,33,'+(.62*alpha).toFixed(4)+')';c.beginPath();
+  c.globalCompositeOperation='multiply';
+  c.lineWidth=Math.max(1.1,Math.min(4.5,h*.005));
+  c.strokeStyle='hsla('+pen.points[first].hue+',68%,39%,'+(.84*alpha)+')';c.beginPath();
   for(let i=Math.max(0,first-1);i<end;i++){
    const point=pen.points[i],x=px+point.x*pw,y=py+point.y*ph;
    if(i===Math.max(0,first-1))c.moveTo(x,y);else c.lineTo(x,y);
   }
   c.stroke();
   c.strokeStyle='rgba(35,24,18,'+(.69*alpha).toFixed(4)+')';
-  c.lineWidth=.72;c.setLineDash([.7,1.45]);c.lineDashOffset=first*.37;c.stroke();
+  c.lineWidth=Math.max(.45,Math.min(1.36,h*.002));c.setLineDash([.7,1.45]);c.lineDashOffset=first*.37;c.stroke();
   c.setLineDash([]);
  }
  const last=pen.points.at(-1);
