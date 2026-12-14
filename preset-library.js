@@ -8,7 +8,7 @@
     {"name": "Caleidoscópio · pétalas em transe", "path": "presets/kaleido-petals.js", "text": "Doze espelhos, ondas musicais, filamentos e rastros que alternam de densidade ao longo da frase."},
     {"name": "Caleidoscópio · mandala líquida", "path": "presets/kaleido-liquid.js", "text": "Espelhos de Perlin, filamentos cromáticos e memória com bloom; a música faz a mandala abrir e fechar."},
     {"name": "Sofá · ondas de veludo", "path": "presets/couch-velvet-waves.js", "text": "Ondas largas em tons de couro, com dobras locais que respondem a faixas diferentes da música."},
-    {name:'Fraturas · tinta mineral',path:'presets/perlin-current.js',text:'Três fissuras iniciam a aquarela. A música modula a tinta. Clique para recomeçar. Inspirado em Substrate, de Jared Tarbell.'},
+    {name:'Fraturas · tinta mineral',path:'presets/perlin-current.js',text:'Doze fissuras iniciam a aquarela. Cada uma segue uma faixa de frequência e novas ramificações surgem aos poucos. Clique para recomeçar. Inspirado em Substrate, de Jared Tarbell.'},
     {name:'Mandala · tinta e luz',path:'presets/ink-mandala.js',text:'Anéis de tinta branca se abrem e fecham em simetrias harmônicas sobre fundo preto.'},
     {name:'Tapeçaria · emissão estéreo',path:'presets/spectral-stereo.js',text:'O canal esquerdo sobe e o direito desce a partir do centro. Em mono, os canais se espelham.'},
     {"name": "Violão · madeira e ressonância", "path": "presets/guitar-resonance.js", "text": "Violão deitado, seis cordas excitadas pelo áudio. Passe o mouse pressionado sobre as cordas para dedilhar."},
