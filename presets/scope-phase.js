@@ -11,9 +11,9 @@ c.save();
 c.fillStyle='#171817';
 c.fillRect(0,0,w,h);
 const lens=c.createRadialGradient(cx-r*.22,cy-r*.32,0,cx,cy,Math.hypot(w,h)*.57);
-lens.addColorStop(0,'#302719');
-lens.addColorStop(.84,'#211c13');
-lens.addColorStop(1,'#0d0d0a');
+lens.addColorStop(0,'#120d05');
+lens.addColorStop(.84,'#0a0703');
+lens.addColorStop(1,'#030201');
 c.fillStyle=lens;c.fillRect(0,0,w,h);
 c.beginPath();
 for (let i=1;i<=4;i++) {
@@ -27,11 +27,11 @@ for (let i=0;i<72;i++) {
   c.lineTo(cx+dx*r,cy+dy*r);
 }
 c.lineWidth=Math.max(.7,size*.001);
-c.strokeStyle='#685239';
+c.strokeStyle='#382911';
 c.stroke();
 c.textAlign='center';
 c.font=Math.max(9,size*.018)+'px monospace';
-c.fillStyle='#ad9068';
+c.fillStyle='#79613e';
 c.fillText(stereo ? 'M' : 'Σ',cx,cy-r*1.045);
 c.fillText(stereo ? 'S' : 'Δ',cx+r*1.08,cy+size*.006);
 // Rotate the stereo axes: identical channels rise vertically, opposite channels horizontally.
@@ -45,31 +45,5 @@ for (let i=delay;i<Math.min(l.length,rr.length);i++) {
   if (i===delay) path.moveTo(xx,yy);
   else path.lineTo(xx,yy);
 }
-if (s.w!==w || s.h!==h || s.stereo!==stereo) {
-  s.last=null;
-  s.w=w;
-  s.h=h;
-  s.stereo=stereo;
-}
-c.lineJoin='round';
-c.lineCap='round';
-if (s.last) {
-  c.strokeStyle='rgba(241,155,58,'+(.24*Math.exp(-(a.analysisDt ?? 1/60)/.042))+')';
-  c.lineWidth=Math.max(1,size*.0025);
-  c.stroke(s.last);
-}
-s.last=path;
-c.lineWidth=Math.max(2,size*.007);
-c.strokeStyle='rgba(255,168,59,.17)';
-c.stroke(path);
-c.lineWidth=Math.max(.8,size*.0015);
-c.strokeStyle='#ffd48b';
-c.stroke(path);
-if (peak<.0001) {
-  c.fillStyle='#ffd48b';
-  c.beginPath();
-  c.arc(cx,cy,Math.max(.85,size*.0015),0,2*Math.PI);
-  c.fill();
-}
+window.avsScopeTrace(p,a,s,path,peak,'#ff992c','#ffe2a0',stereo?'stereo':'mono');
 c.restore();
-window.avsPhosphor(p,a,s,true);

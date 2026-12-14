@@ -80,5 +80,3 @@ ctx.beginPath();ctx.moveTo(0,h-21);ctx.lineTo(w,h-21);ctx.stroke();
 ctx.fillStyle='rgba(170,190,210,.47)';ctx.font='9px sans-serif';ctx.textAlign='left';ctx.textBaseline='top';
 ctx.fillText('AGORA',5,h-16);
 ctx.restore();
-
-window.avsPhosphor(p,a,s,false);

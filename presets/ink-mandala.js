@@ -5,7 +5,7 @@ const smooth=(key,value)=>s[key]=(s[key]??0)+((value||0)-(s[key]??0))*(1-Math.ex
 const bass=smooth('b',a.bass),mid=smooth('m',a.mid),treble=smooth('h',a.treble);
 const n=t*.085+3,k=3+Math.floor(n)%8,next=k===10?3:k+1;
 const f=(1-Math.cos(2*Math.PI*(n%1)*.5))*.5;
-c.fillStyle='#fff';c.fillRect(0,0,w,h);
+c.fillStyle='#000';c.fillRect(0,0,w,h);
 c.save();c.translate(w/2,h/2);c.rotate(.065*t);
 const path=new Path2D();
 for(let layer=0;layer<6;layer++){
@@ -20,7 +20,7 @@ for(let layer=0;layer<6;layer++){
  }
  path.closePath();
 }
-c.fillStyle='#070707';c.fill(path,'evenodd');
-c.strokeStyle='#08080849';c.lineWidth=unit*.014;c.stroke(path);
-c.strokeStyle='#0808081f';c.lineWidth=unit*.035;c.stroke(path);
+c.fillStyle='#fff';c.fill(path,'evenodd');
+c.strokeStyle='#ffffff49';c.lineWidth=unit*.014;c.stroke(path);
+c.strokeStyle='#ffffff1f';c.lineWidth=unit*.035;c.stroke(path);
 c.restore();

@@ -125,26 +125,36 @@
  };
 })();
 
-// Share the optical transfer of the VFD, without a bezel or a second full-size copy.
-window.avsPhosphor=(p,a,s,warm=false)=>{
- const {width:w,height:h,drawingContext:c}=p;
- const key=[w,h,a.seed,warm].join('/');
- if(s.tubeKey!==key){
-  if(!s.tube){
-   const release=s.dispose;
-   s.dispose=()=>{s.tube.dispose();release?.();};
-  }
-  s.tube?.dispose();s.tube=window.avsVfdGlass(p,a.seed,warm);s.tubeKey=key;
-  const mask=document.createElement('canvas');mask.width=3;mask.height=4;
-  const m=mask.getContext('2d');m.fillStyle='#0004';m.fillRect(0,3,3,1);
-  m.fillStyle='#0001';m.fillRect(2,0,1,3);
-  s.raster=c.createPattern(mask,'repeat');
+// Only the beam charges the phosphor. The graticule stays on the glass.
+window.avsScopeTrace=(p,a,s,path,peak,color,core,mode)=>{
+ const {drawingContext:c,width:w,height:h}=p;
+ const dt=Math.max(0,a.analysisDt??a.dt??1/60);
+ const key=[w,h,mode].join('/');
+ if(s.traceKey!==key){s.traceKey=key;s.traces=[];s.sampleAge=1;}
+ for(const trace of s.traces)trace.age+=dt;
+ s.traces=s.traces.filter(trace=>trace.age<.95);
+ const unit=Math.min(w,h);
+ c.save();
+ c.lineJoin=c.lineCap='round';
+ c.strokeStyle=color;
+ c.lineWidth=Math.max(1.4,unit*.0026);
+ for(const trace of s.traces){
+  c.globalAlpha=trace.power*(.38*Math.exp(-trace.age/.080)+.17*Math.exp(-trace.age/.31));
+  c.stroke(trace.path);
  }
- s.tube.halo(c,c.canvas,a.time);s.tube.surface(c,0);
- c.save();c.fillStyle=s.raster;c.fillRect(0,0,w,h);
- const shade=c.createRadialGradient(w*.46,h*.42,0,w/2,h/2,Math.hypot(w,h)*.52);
- shade.addColorStop(0,'#a5edff09');shade.addColorStop(.65,'#0000');shade.addColorStop(1,'#0009');
- c.fillStyle=shade;c.fillRect(0,0,w,h);c.restore();
+ const power=Math.min(1,Math.sqrt(peak*4));
+ s.sampleAge+=dt;
+ if(s.sampleAge>=1/36){
+  if(power>.02)s.traces.push({path,power,age:0});
+  s.sampleAge=0;
+ }
+ const strength=.12+.88*power;
+ for(const [width,alpha] of [[.018,.045],[.009,.10],[.004,.32],[.0016,.95]]){
+  c.globalAlpha=alpha*strength;
+  c.lineWidth=Math.max(.9,unit*width);
+  c.strokeStyle=alpha>.9?core:color;c.stroke(path);
+ }
+ c.restore();
 };
 window.avsMarquee=(g,a,s,x,y,width,height,warm)=>{
  const c=g.drawingContext;
