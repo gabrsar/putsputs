@@ -42,7 +42,6 @@ if(!s.plate||s.plate.width!==w||s.plate.height!==h||s.plate.pixelDensity()!==(a.
  }
  for(let k=0;k<5;k++){const y=top+displayH*(k+.5)/5;b.stroke(170,104,66,30);b.strokeWeight(.6);b.line(left-15,y,w-left+15,y);}
  b.stroke(81,124,116,65);b.strokeWeight(1);for(let k=0;k<28;k++){const x=left+k/27*displayW;b.line(x,h-pad*.6,x,h-pad*.25);}
- b.noStroke();b.fill(126,178,155,95);b.textFont('monospace');b.textSize(Math.max(8,Math.min(11,w*.012)));b.textAlign(p.LEFT,p.TOP);b.text(PIXEL?'DOT MATRIX / 104 × 36':'FLUORESCENT ANALYZER / GRID DRIVE',left,h*.065);
 }
 p.background(2,1,1);p.image(s.plate,0,0,w,h);
 const g=s.screen;g.clear();g.noStroke();
@@ -92,9 +91,12 @@ if(!PIXEL){
  const cell=Math.max(2,Math.min(6,h*.013));
  for(let d=0;d<4;d++)for(let y=0;y<7;y++)for(let x=0;x<5;x++){g.fill(255,161,63,font[+clock[d]][y*5+x]==='1'?210:14);g.rect(left+(d*7+x)*cell+(d>1?cell:0),h*.11+y*cell,cell*.70,cell*.70,.5);}
 }
-const clockEnd=left+(PIXEL?30*Math.max(2,Math.min(6,h*.013)):3.1*Math.min(58,h*.095));
-const room=w-left-clockEnd;
-if(room>28)window.avsMarquee(g,a,s,clockEnd,h*.158,room,Math.min(h*.042,room/10,31),PIXEL);
+const cell=Math.max(2,Math.min(6,h*.013));
+const clockHeight=PIXEL?7*cell:Math.min(58,h*.095);
+const clockWidth=PIXEL?27*cell:clockHeight*.52*5.57;
+const captionStart=left+clockWidth+Math.max(8,clockHeight*.32);
+const room=w-left-captionStart;
+if(room>28)window.avsMarquee(g,a,s,captionStart,h*.11+clockHeight/2,room,Math.min(clockHeight*.52,room/6,30),PIXEL);
 // All optical light comes from the same phosphor image, under the sharp segments.
 ctx.save();
 ctx.beginPath();ctx.roundRect(pad*.62,pad*.56,w-pad*1.24,h-pad*1.12,Math.max(2,pad*.19));ctx.clip();

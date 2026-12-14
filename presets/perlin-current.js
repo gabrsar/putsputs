@@ -5,31 +5,33 @@ const {width:w,height:h,drawingContext:c}=p;
 const random=()=>a.rand?a.rand(0,1):Math.random();
 const scale=Math.max(1,Math.min(w,h)/500);
 const cols=Math.ceil(w/scale),rows=Math.ceil(h/scale);
-const palette=['#234457','#9f402c','#397f76','#bc843c','#384048','#647c88'];
-const initialBranches=12,maxBranches=18;
+const palette=['#004966','#a12336','#006653','#b34d0b','#593373','#193b84'];
+const bandCount=18;
 function branch(band,cell=s.occupied[Math.floor(random()*s.occupied.length)]){
 
  const angle=s.grid[cell]+(random()<.5?-1:1)*Math.PI/2+(random()-.5)*.07;
  const u=Math.cos(angle),v=Math.sin(angle);
- return {band,credit:0,x:cell%cols+.5+.61*u,y:Math.floor(cell/cols)+.5+.61*v,u,v,angle,
-  pigment:palette[Math.floor(random()*palette.length)],gain:.03+random()*.07};
+ return {band,credit:0,cell,x:cell%cols+.5+.78*u,y:Math.floor(cell/cols)+.5+.78*v,u,v,angle,
+  pigment:palette[band%palette.length],gain:.03+random()*.07};
 }
 if(!s.layer||s.w!==w||s.h!==h||a.mouse?.clicked){
- s.w=w;s.h=h;s.forkWait=14;
+ s.w=w;s.h=h;s.forkWait=0;s.segments=0;
  s.layer??=document.createElement('canvas');
  s.layer.width=c.canvas.width;s.layer.height=c.canvas.height;
  s.ink=s.layer.getContext('2d');
  s.ink.setTransform(s.layer.width/w*scale,0,0,s.layer.height/h*scale,0,0);
  s.grid=new Float32Array(cols*rows).fill(NaN);
  s.occupied=[];
- for(let i=0;i<initialBranches;i++){
+ for(let i=0;i<16;i++){
   const x=Math.floor((i%4+.15+.70*random())*cols/4);
-  const y=Math.floor((Math.floor(i/4)+.15+.70*random())*rows/3);
+  const y=Math.floor((Math.floor(i/4)+.15+.70*random())*rows/4);
   const cell=y*cols+x;
   s.grid[cell]=random()*Math.PI*2;s.occupied.push(cell);
  }
- s.levels=new Float32Array(maxBranches);
- s.cracks=s.occupied.map((cell,i)=>branch(i,cell));
+ s.levels=new Float32Array(bandCount);
+ s.baseline=new Float32Array(bandCount);
+ s.peaking=new Uint8Array(bandCount);
+ s.cracks=[2,8,14].map(band=>branch(band));
  s.dispose=()=>{s.layer.width=0;};
 }
 const ink=s.ink;
@@ -37,10 +39,8 @@ const dt=Math.min(.1,a.dt??1/60);
 const detail=a.detailMagnitude?.length?a.detailMagnitude:null;
 const fft=detail??a.spectrum??[];
 const hz=(detail?a.detailBinHz:a.binHz)||23.4375;
-// Interleave the six later voices between the original logarithmic bands.
 function bandLevel(band){
- const index=band<initialBranches?band:2*(band-initialBranches)+.5;
- const center=55*Math.pow(240,index/11);
+ const center=55*Math.pow(240,band/(bandCount-1));
  const first=Math.max(1,Math.round(center*.89/hz));
  const end=Math.min(fft.length,Math.max(first+1,Math.ceil(center*1.12/hz)));
  let peak=0;
@@ -49,7 +49,9 @@ function bandLevel(band){
  const target=Math.min(1,Math.max(0,value));
  const response=target>s.levels[band] ? .18 : .85;
  s.levels[band]+=(target-s.levels[band])*(1-Math.exp(-(a.analysisDt??dt)/response));
- return s.levels[band];
+ const baseline=s.baseline[band];
+ s.baseline[band]+=(target-baseline)*(1-Math.exp(-(a.analysisDt??dt)/.9));
+ return target>.34 && target-baseline>.18;
 }
 function advance(q,energy){
  const x=q.x+.42*q.u,y=q.y+.42*q.v;
@@ -69,33 +71,46 @@ function advance(q,energy){
  q.gain=Math.min(1,Math.max(.01,q.gain+(random()-.5)*.10));
  const extent=reach*Math.sin(Math.sin(q.gain))/20;
  if(extent>.03){
-  const wash=ink.createLinearGradient(x,y,x+extent*q.v,y-extent*q.u);
-  wash.addColorStop(0,q.pigment+'54');wash.addColorStop(.3,q.pigment+'24');wash.addColorStop(1,q.pigment+'00');
-  ink.strokeStyle=wash;ink.globalAlpha=.48+.22*energy;ink.lineWidth=.84;
-  ink.beginPath();ink.moveTo(x,y);ink.lineTo(x+extent*q.v,y-extent*q.u);ink.stroke();
+  // Tarbell's SandPainter distributes translucent grains along the open region.
+  ink.fillStyle=q.pigment;
+  for(let grain=0;grain<24;grain++){
+   const f=grain/23;
+   const distance=reach*Math.sin(Math.sin(f*q.gain))/20;
+   ink.globalAlpha=(.14+.19*energy)*(1-f);
+   ink.fillRect(x+distance*q.v,y-distance*q.u,.48,.48);
+  }
  }
- ink.globalAlpha=.78;ink.strokeStyle='#242427';ink.lineWidth=.7;ink.lineCap='round';
- ink.beginPath();ink.moveTo(q.x,q.y);ink.lineTo(x,y);ink.stroke();
+ ink.globalAlpha=.72;ink.fillStyle='#292026';
+ ink.fillRect(x+(random()-.5)*.28,y+(random()-.5)*.28,.43,.43);
+ q.cell=cell;s.segments++;
  q.x=x;q.y=y;
  return true;
 }
-// A collision renews its own voice. Only occasional collisions add a new one.
-s.forkWait-=dt;
+// Only a new spectral peak can add a voice. The drawn network gradually slows the pen.
+s.forkWait-=a.analysisDt??dt;
+let newBand=-1;
+for(let band=0;band<bandCount;band++){
+ const peak=bandLevel(band);
+ if(peak&&!s.peaking[band]&&!s.cracks.some(q=>q.band===band)
+    &&(newBand<0||s.levels[band]>s.levels[newBand]))newBand=band;
+ s.peaking[band]=peak;
+}
+if(newBand>=0&&s.forkWait<=0){
+ const parent=s.cracks.reduce((best,q)=>Math.abs(q.band-newBand)<Math.abs(best.band-newBand)?q:best);
+ s.cracks.push(branch(newBand,parent.cell));
+ s.forkWait=.42;
+}
+const slowdown=1+Math.sqrt(s.segments/1800);
 if(s.occupied.length<s.grid.length*.145){
- const count=s.cracks.length;
- for(let j=0;j<count;j++){
-  const q=s.cracks[j],energy=bandLevel(q.band);
-  q.credit+=dt*(12+17*energy);
+ for(let j=0;j<s.cracks.length;j++){
+  const q=s.cracks[j],energy=s.levels[q.band];
+  q.credit+=dt*(30+24*energy)/slowdown;
   while(q.credit>=1){
    q.credit--;
    if(advance(q,energy))continue;
    s.cracks[j]=branch(q.band);
-   if(s.forkWait<=0&&s.cracks.length<maxBranches){
-    s.cracks.push(branch(s.cracks.length));
-    s.forkWait=14+random()*8;
-   }
    break;
   }
  }
 }
-c.fillStyle='#aa9f89';c.fillRect(0,0,w,h);c.drawImage(s.layer,0,0,w,h);
+c.fillStyle='#b0a48d';c.fillRect(0,0,w,h);c.drawImage(s.layer,0,0,w,h);
