@@ -23,26 +23,26 @@ if (s.elapsed >= 1/45) {
 }
 ctx.fillStyle = '#030a1a';
 ctx.fillRect(0, 0, w, h);
-const margin = w * .08, width = w - 2 * margin;
+const margin = w * .035, width = w - 2 * margin;
 ctx.lineWidth = 1;
 ctx.strokeStyle = '#173753';
 ctx.beginPath();
 for (let i = 0; i <= 12; i++) {
   const x = margin + i * width / 12;
-  ctx.moveTo(x, h * .15);
-  ctx.lineTo(x, h * .85);
+  ctx.moveTo(x, h * .06);
+  ctx.lineTo(x, h * .94);
 }
 for (let i = 0; i <= 8; i++) {
-  const y = h * (.15 + .7 * i / 8);
+  const y = h * (.06 + .88 * i / 8);
   ctx.moveTo(margin, y);
-  ctx.lineTo(w - margin, y);
+  ctx.quadraticCurveTo(w/2,y+.16*(y-h/2),w-margin,y);
 }
 ctx.stroke();
 for (let i = s.traces.length - 1; i >= 0; i--) {
   ctx.beginPath();
   for (let j = 0; j < points; j++) {
     const x = margin + j * width / (points - 1);
-    const y = h * (.5 - s.traces[i][j] * .32);
+    const y = h * (.5 - s.traces[i][j] * .43*(1-.08*(2*j/(points-1)-1)**2));
     if (j === 0) ctx.moveTo(x, y);
     else ctx.lineTo(x, y);
   }
@@ -50,3 +50,5 @@ for (let i = s.traces.length - 1; i >= 0; i--) {
   ctx.lineWidth = Math.max(1, h / (i === 0 ? 440 : 210));
   ctx.stroke();
 }
+
+window.avsPhosphor(p,a,s,false);

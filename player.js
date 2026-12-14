@@ -188,6 +188,8 @@
         : external ? text('O som continua na fonte original')
         : kind === 'file' ? text('Arquivo do seu computador') : '');
     setText('source-label', playerLabel);
+    a.sourceName=sourceIcon==='i-mute'?'UNKNOWN':title;
+    a.sourceKind=sourceIcon==='i-mute'?'':playerLabel;
 
     mute.disabled = external || !hasPlayerAudio() || starting;
     volumeSlider.disabled = mute.disabled;

@@ -2,7 +2,7 @@
 // @putsputs-native-host-v1
 /* global p, a, s */
 const c=p.drawingContext, w=p.width, h=p.height;
-const size=Math.min(w,h), r=size*.385, cx=w/2, cy=h*.49;
+const size=Math.min(w,h), r=size*.445, cx=w/2, cy=h*.5;
 const left=a.stereo?.left?.waveform, right=a.stereo?.right?.waveform;
 const stereo=Boolean(a.stereo?.available && left?.length && right?.length);
 const l=stereo ? left : a.waveform, rr=stereo ? right : l;
@@ -10,18 +10,11 @@ const delay=stereo ? 0 : Math.min(16,Math.floor(l.length/8));
 c.save();
 c.fillStyle='#171817';
 c.fillRect(0,0,w,h);
-const lens=c.createRadialGradient(cx-r*.22,cy-r*.32,0,cx,cy,r*1.18);
+const lens=c.createRadialGradient(cx-r*.22,cy-r*.32,0,cx,cy,Math.hypot(w,h)*.57);
 lens.addColorStop(0,'#302719');
 lens.addColorStop(.84,'#211c13');
 lens.addColorStop(1,'#0d0d0a');
-c.beginPath();
-c.arc(cx,cy,r*1.17,0,Math.PI*2);
-c.fillStyle=lens;
-c.fill();
-c.lineWidth=size*.009;
-c.strokeStyle='#383732';
-c.stroke();
-c.clip();
+c.fillStyle=lens;c.fillRect(0,0,w,h);
 c.beginPath();
 for (let i=1;i<=4;i++) {
   c.moveTo(cx+r*i/4,cy);
@@ -46,7 +39,8 @@ const path=new Path2D();
 let peak=0;
 for (let i=delay;i<Math.min(l.length,rr.length);i++) {
   const lv=l[i], rv=rr[i-delay];
-  const xx=cx+(rv-lv)*r*.85, yy=cy-(rv+lv)*r*.85;
+  const gain=r*.88/Math.sqrt(1+.32*(lv*lv+rv*rv));
+  const xx=cx+(rv-lv)*gain, yy=cy-(rv+lv)*gain;
   peak=Math.max(peak,Math.abs(lv),Math.abs(rv));
   if (i===delay) path.moveTo(xx,yy);
   else path.lineTo(xx,yy);
@@ -78,9 +72,4 @@ if (peak<.0001) {
   c.fill();
 }
 c.restore();
-c.save();
-c.textAlign='center';
-c.font=Math.max(9,size*.015)+'px monospace';
-c.fillStyle='#bcb8ab';
-c.fillText(stereo ? 'FASE   /   L · R' : 'MONO   /   ATRASO '+delay+' AMOSTRAS',cx,h*.975);
-c.restore();
+window.avsPhosphor(p,a,s,true);

@@ -8,7 +8,9 @@
     {"name": "Caleidoscópio · pétalas em transe", "path": "presets/kaleido-petals.js", "text": "Doze espelhos, ondas musicais, filamentos e rastros que alternam de densidade ao longo da frase."},
     {"name": "Caleidoscópio · mandala líquida", "path": "presets/kaleido-liquid.js", "text": "Espelhos de Perlin, filamentos cromáticos e memória com bloom; a música faz a mandala abrir e fechar."},
     {"name": "Sofá · ondas de veludo", "path": "presets/couch-velvet-waves.js", "text": "Ondas largas em tons de couro, com dobras locais que respondem a faixas diferentes da música."},
-    {"name": "Perlin · correntes musicais", "path": "presets/perlin-current.js", "text": "Fios por frequência em um campo Perlin. Picos intensos desviam ou bifurcam os fios, e o histórico se dissolve devagar."},
+    {name:'Fraturas · tinta mineral',path:'presets/perlin-current.js',text:'Fissuras nascem em ângulo reto. A energia musical alimenta os veios de pigmento.'},
+    {name:'Mandala · tinta e luz',path:'presets/ink-mandala.js',text:'Anéis de tinta preta se abrem e fecham em simetrias harmônicas sobre fundo branco.'},
+    {name:'Tapeçaria · emissão estéreo',path:'presets/spectral-stereo.js',text:'O canal esquerdo sobe e o direito desce a partir do centro. Em mono, os canais se espelham.'},
     {"name": "Violão · madeira e ressonância", "path": "presets/guitar-resonance.js", "text": "Violão deitado, seis cordas excitadas pelo áudio. Passe o mouse pressionado sobre as cordas para dedilhar."},
     {"name": "Handdrawing · sismógrafo à mão", "path": "presets/handdrawn-garden.js", "text": "A caneta vai e volta sobre a textura de papel que cobre o palco; o histórico fica imóvel e apaga devagar. Frequência e amplitude desenham os arcos. P pausa o traço; N limpa."},
     {"name": "Infinity · desenho por frequência", "path": "presets/infinity-ribbon.js", "text": "Uma linha por faixa, com centro e tamanho em Perlin. O rastro gira e se expande aos poucos enquanto desaparece atrás do traço novo."},
@@ -58,8 +60,6 @@
     {"name": "Micélio · raízes por frequência", "path": "presets/organic-mycelium.js", "text": "Raízes partem de pontos espalhados pelo palco. A amplitude dita a velocidade, e os picos fortes bifurcam os caminhos."},
     {name:'Lounge · veludo e vinho',path:'presets/wine-velvet.js',text:'Fitas de veludo ondulam com a música, entre reflexos rubi e dourados.'},
     {name:'Lounge · âmbar e negroni',path:'presets/negroni-amber.js',text:'Mergulho lento entre molduras de vidro âmbar, com torção suave e reflexos musicais.'},
-    {name:'Prismas · memória espectral',path:'presets/spectral-prisms.js',text:'Doze faixas do grave ao agudo moldam prismas. Cada fileira que se afasta guarda um instante da música.'},
-    {name:'Díptico · frequências estéreo',path:'presets/stereo-diptych.js',text:'Duas folhas geométricas se abrem com os canais esquerdo e direito. Cada altura representa uma faixa de frequência. Fontes mono iluminam os dois lados por igual.'},
     {name:'Tapeçaria · espectrograma',path:'presets/spectral-weave.js',text:'Doze segundos em células de cor: frequência × tempo, com ataques destacados.'}
   ];
   const group=document.createElement('optgroup');group.label='Biblioteca · editáveis no WebStorm';

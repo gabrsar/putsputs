@@ -27,7 +27,15 @@ void main() {
   float fill=step(uv.y,y)*smoothstep(.39,y+.001,uv.y)*h*.07;
   vec3 color=vec3(.006,.009,.020)+edge*(tint*(halo+fill)+mix(tint,vec3(.85,.94,1.),.65)*core);
   color+=edge*tint*exp(-d/16.)*invitation*.22;
-  fragColor=vec4(color,1.);
+  // Two oblique focal axes and wavelength-dependent displacement.
+  vec3 scatter=vec3(0.);
+  for(int i=-4;i<=4;i++){
+    float u=float(i)*.004;
+    float dy=uv.y-.40-.34*heightAt(uv.x+u);
+    vec3 offset=vec3(.0022,0.,-.0026);
+    scatter+=exp(-abs(dy+u*.64+offset)*280.)+.36*exp(-abs(dy-u*1.55-offset)*170.);
+  }
+  fragColor=vec4(color+edge*scatter*(.052+.095*h)*mix(tint,vec3(1.),.36),1.);
 }`;
 if (!s.surface) {
   const canvas = document.createElement('canvas');

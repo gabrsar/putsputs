@@ -65,10 +65,10 @@ const pointOn=(thread,u)=>{
  const step=u*thread.curves.length,segment=Math.min(thread.curves.length-1,Math.floor(step));
  return bezier(...thread.curves[segment],step-segment);
 };
-const needleRate=thread=>1.07+thread.power*.48;
+const needleRate=thread=>5+thread.power*22;
 for(const thread of cloth.threads){
  const {band}=thread;
- thread.power+=(energy[band]-thread.power)*(1-Math.exp(-dt/.46));
+ thread.power+=(energy[band]-thread.power)*(1-Math.exp(-dt/.14));
  if(thread.index>=thread.steps||cloth.threads[0].index/cloth.threads[0].steps<thread.delay)continue;
  thread.timer+=dt*needleRate(thread);
  while(thread.timer>=1&&thread.index<thread.steps){

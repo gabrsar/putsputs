@@ -46,7 +46,7 @@
    clock:input.clock||{hour:12,minute:30,second:0},music:input.music||{energy:.6,trend:0,pulse:.2,hue:190,brightness:.4,volatility:.2,flow:{x:0,y:0}}};
   return (index,live)=>{
    const time=index/previewFps;
-   frame.time=frame.elapsed=time;frame.frame=index;
+   frame.analysisTime=frame.time=frame.elapsed=time;frame.analysisDt=frame.dt;frame.frame=index;
    if(audible){
     if(index===0||live){
      spectrum.set(input.spectrum.subarray(0,spectrum.length));waveform.set(input.waveform.subarray(0,waveform.length));

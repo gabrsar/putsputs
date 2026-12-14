@@ -124,3 +124,43 @@
   };
  };
 })();
+
+// Share the optical transfer of the VFD, without a bezel or a second full-size copy.
+window.avsPhosphor=(p,a,s,warm=false)=>{
+ const {width:w,height:h,drawingContext:c}=p;
+ const key=[w,h,a.seed,warm].join('/');
+ if(s.tubeKey!==key){
+  if(!s.tube){
+   const release=s.dispose;
+   s.dispose=()=>{s.tube.dispose();release?.();};
+  }
+  s.tube?.dispose();s.tube=window.avsVfdGlass(p,a.seed,warm);s.tubeKey=key;
+  const mask=document.createElement('canvas');mask.width=3;mask.height=4;
+  const m=mask.getContext('2d');m.fillStyle='#0004';m.fillRect(0,3,3,1);
+  m.fillStyle='#0001';m.fillRect(2,0,1,3);
+  s.raster=c.createPattern(mask,'repeat');
+ }
+ s.tube.halo(c,c.canvas,a.time);s.tube.surface(c,0);
+ c.save();c.fillStyle=s.raster;c.fillRect(0,0,w,h);
+ const shade=c.createRadialGradient(w*.46,h*.42,0,w/2,h/2,Math.hypot(w,h)*.52);
+ shade.addColorStop(0,'#a5edff09');shade.addColorStop(.65,'#0000');shade.addColorStop(1,'#0009');
+ c.fillStyle=shade;c.fillRect(0,0,w,h);c.restore();
+};
+window.avsMarquee=(g,a,s,x,y,width,height,warm)=>{
+ const c=g.drawingContext;
+ const name=a.sourceName||'UNKNOWN',label=(a.sourceKind&&a.sourceKind!==name?a.sourceKind+'  /  ':'')+name;
+ if(s.caption!==label){s.caption=label;s.travel=0;}
+ s.travel+=(a.analysisDt??a.dt)*height*1.65;
+ s.refresh=(s.refresh??0)-a.dt;
+ if(s.refresh<=0){s.rate=Math.round(a.fps||0);s.refresh=.6;}
+ c.save();c.fillStyle=warm?'#ffb861':'#89ffe4';c.textBaseline='middle';c.textAlign='left';
+ c.font='bold '+height+'px monospace';
+ const fps=s.rate+' FPS',end=x+width-c.measureText(fps).width;
+ if(width>height*17)c.fillText(fps,end,y);
+ const room=width>height*17?end-x-height:width;
+ c.beginPath();c.rect(x,y-height,room,height*2);c.clip();
+ const text=label.toUpperCase(),span=c.measureText(text).width;
+ const period=span+height*4,offset=span>room?s.travel%period:0;
+ c.fillText(text,x-offset,y);if(offset)c.fillText(text,x-offset+period,y);
+ c.restore();
+};

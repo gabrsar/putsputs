@@ -393,6 +393,9 @@ Caleidoscópio · pétalas em transe|Kaleidoscope · petals in a trance|万花�
 Caleidoscópio · mandala líquida|Kaleidoscope · liquid mandala|万花筒 · 流体曼陀罗|कैलिडोस्कोप · तरल मंडल|Caleidoscopio · mandala líquida|المشكال · ماندالا سائلة
 Sofá · trama pulsante|Couch · pulsing weave|沙发 · 脉动织纹|सोफ़ा · धड़कती बुनावट|Sofá · trama pulsante|الأريكة · نسيج نابض
 Sofá · ondas de veludo|Couch · velvet waves|沙发 · 丝绒波浪|सोफ़ा · मखमली लहरें|Sofá · ondas de terciopelo|الأريكة · أمواج مخملية
+Fraturas · tinta mineral|Fractures · mineral ink|裂纹 · 矿物墨水|दरारें · खनिज स्याही|Fracturas · tinta mineral|تشققات · حبر معدني
+Mandala · tinta e luz|Mandala · ink and light|曼陀罗 · 墨与光|मंडल · स्याही और प्रकाश|Mandala · tinta y luz|ماندالا · حبر وضوء
+Tapeçaria · emissão estéreo|Tapestry · stereo emission|织锦 · 立体声|टेपेस्ट्री · स्टीरियो|Tapiz · emisión estéreo|نسيج · انبعاث ستيريو
 Perlin · correntes musicais|Perlin · musical currents|Perlin · 音乐流|Perlin · संगीत की धाराएँ|Perlin · corrientes musicales|Perlin · تيارات موسيقية
 Shader · Jardim fractal|Shader · fractal garden|着色器 · 分形花园|शेडर · फ्रैक्टल उद्यान|Shader · jardín fractal|مظلّل · حديقة كسورية
 Nuvens · camadas de vento|Clouds · layers of wind|云海 · 分层风场|बादल · हवा की परतें|Nubes · capas de viento|السحب · طبقات الرياح

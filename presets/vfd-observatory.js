@@ -92,7 +92,9 @@ if(!PIXEL){
  const cell=Math.max(2,Math.min(6,h*.013));
  for(let d=0;d<4;d++)for(let y=0;y<7;y++)for(let x=0;x<5;x++){g.fill(111,255,208,font[+clock[d]][y*5+x]==='1'?210:14);g.rect(left+(d*7+x)*cell+(d>1?cell:0),h*.11+y*cell,cell*.70,cell*.70,.5);}
 }
-g.fill(100,227,191,160);g.textFont('monospace');g.textSize(Math.max(9,Math.min(14,w*.016)));g.textAlign(p.RIGHT,p.TOP);g.text('FFT / SPECTRUM',w-left,h*.125);
+const clockEnd=left+(PIXEL?30*Math.max(2,Math.min(6,h*.013)):3.1*Math.min(58,h*.095));
+const room=w-left-clockEnd;
+if(room>28)window.avsMarquee(g,a,s,clockEnd,h*.158,room,Math.min(h*.042,room/10,31),PIXEL);
 // All optical light comes from the same phosphor image, under the sharp segments.
 ctx.save();
 ctx.beginPath();ctx.roundRect(pad*.62,pad*.56,w-pad*1.24,h-pad*1.12,Math.max(2,pad*.19));ctx.clip();
