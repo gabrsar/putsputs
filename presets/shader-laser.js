@@ -36,6 +36,8 @@ void mainImage(out vec4 color,in vec2 pixel){
   float noteHere=mix(spectral(mod(floor(sector),12.)),spectral(mod(floor(sector)+1.,12.)),fract(sector));
   float kick=smoothstep(.025,.58,iBands.x*.78+iAttack.x*.75);
   float r=length(q)/(1.+kick*.24+noteHere*.24);
+  // Outside the aperture even the widest skirt is below one 8-bit step.
+  if(r>1.18)continue;
   float angle=theta-clock*(.20+k*.045)+k*1.7;
   float morph=.5+.5*sin(clock*.39+k*.67);
   float breathing=.5+.5*sin(clock*.54+k*.9+sin(era*.081+k)*.8);
@@ -47,7 +49,7 @@ void mainImage(out vec4 color,in vec2 pixel){
   vec3 tint=spectrum(.6+k*1.7+clock*.24+noteHere*1.5);
   float protagonist=head==0?.95:.16;
   c+=tint*skirt*protagonist*(.36+iBands.y*.72+kick*.86+noteHere*.65);
-  for(int order=0;order<2;order++){
+  if(r<1.02&&r>.08)for(int order=0;order<2;order++){
   if(order>0&&iQuality==0)break;
    float j=float(order),note=spectral(k*3.+j*2.);
    float spin=angle+j*.41+sin(r*3.-era*.16)*.045;
@@ -81,7 +83,7 @@ void main(){mainImage(outputColor,gl_FragCoord.xy);}
 `;
 if (!s.surface) {
   const canvas = document.createElement('canvas');
-  const gl = canvas.getContext('webgl2');
+  const gl = canvas.getContext('webgl2',{antialias:false,depth:false});
   if (!gl) throw new Error('WebGL 2 indisponível.');
   const program = gl.createProgram();
   const compile = (kind, code) => {

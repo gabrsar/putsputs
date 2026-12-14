@@ -41,6 +41,10 @@ Rádio ao vivo|Live radio|电台直播|लाइव रेडियो|Radio en 
 Descobertas via|Discoveries via|电台发现来自|स्टेशन खोज का स्रोत|Descubrimientos vía|اكتشاف المحطات عبر
 
 Nenhuma rádio do sorteio respondeu. Tente de novo.|No random station responded. Try again.|未能连接到随机电台。请重试。|कोई भी चुना गया स्टेशन नहीं खुला। फिर कोशिश करें।|Ninguna emisora del sorteo respondió. Inténtalo de nuevo.|لم تستجب أي محطة عشوائية. حاول مجددًا.
+Tocando agora|Now playing|正在播放|अभी चल रहा है|Sonando ahora|قيد التشغيل الآن
+Favoritar rádio|Favorite station|收藏电台|रेडियो पसंदीदा में जोड़ें|Marcar radio como favorita|إضافة المحطة للمفضلة
+Remover dos favoritos|Remove from favorites|取消收藏|पसंदीदा से हटाएं|Eliminar de favoritos|إزالة من المفضلة
+Não foi possível salvar os favoritos.|Could not save favorites.|无法保存收藏。|पसंदीदा सेव नहीं हुए।|No se pudieron guardar los favoritos.|تعذر حفظ المفضلة.
 Me leva pra algum lugar|Take me somewhere|带我去个地方|मुझे कहीं ले चलो|Llévame a algún lugar|خذني إلى مكان ما
 Sintonizando…|Tuning in…|正在调频…|ट्यून हो रहा है…|Sintonizando…|جارٍ ضبط المحطة…
 Rádio indisponível|Station unavailable|电台暂不可用|स्टेशन उपलब्ध नहीं है|Emisora no disponible|المحطة غير متاحة

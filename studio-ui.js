@@ -55,7 +55,7 @@
   if(panel.hidden)return;
   if(!sourceAnchor.getClientRects().length){sourcePanel(false);return;}
   const r=sourceAnchor.getBoundingClientRect(),gap=12,edge=12;
-  const width=Math.min(380,innerWidth-edge*2);
+  const width=Math.min(440,innerWidth-edge*2);
   const anchorGroup=sourceAnchor.closest('.header-controls,.fullscreen-audio');
   const groupRect=anchorGroup?.getBoundingClientRect()??r;
   const left=getComputedStyle(sourceAnchor).direction==='rtl'?groupRect.left:groupRect.right-width;
@@ -162,7 +162,8 @@
   }
   const choices=[];
   while(pool.length&&choices.length<7)choices.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
-  return choices;
+  if(choices.length)return choices;
+  return stations.filter(item=>item!==current).sort(()=>Math.random()-.5);
  }
  function radioCountry(station){
   if(/^[A-Z]{2}$/.test(station.countryCode||'')&&Intl.DisplayNames){
@@ -172,24 +173,52 @@
  }
 
  new MutationObserver(placeSource).observe($('radio-status'),{childList:true,characterData:true,subtree:true});
- function showRadioCredit(station){
-  const action=window.PutsI18n?.t('Me leva pra algum lugar')??'Me leva pra algum lugar';
-  const location=station?.id?(radioCountry(station)||station.name):'';
-  $('radio-random-label').textContent=location||action;
-  $('radio-random').setAttribute('aria-label',location?action+' · '+location:action);
-  if(station?.id&&!stationButtons.has(station)){
-   discoveries.push(station);
-   addStationPill(station);
-   if(discoveries.length>2){
-    const oldest=discoveries.shift();
-    stationButtons.get(oldest).remove();
-    stationButtons.delete(oldest);
-   }
+ const favoriteKey='putsputs-radio-favorites-v1';
+ const favorites=new Map();
+ try{
+  for(const entry of JSON.parse(localStorage.getItem(favoriteKey)||'[]')){
+   if(!webAddress(entry?.url)||typeof entry.name!=='string'||!entry.name.trim())continue;
+   const station=stations.find(item=>item.url===entry.url)??{...entry,site:webAddress(entry.site)?.href};
+   favorites.set(station.url,station);
   }
-  for(const [entry,button] of stationButtons){
+ }catch{}
+ const star=$('radio-star');
+ star.onclick=()=>{
+  const station=avsPlayer.currentStation;
+  if(!station)return;
+  if(favorites.has(station.url))favorites.delete(station.url);
+  else favorites.set(station.url,station);
+  showRadioCredit(station);
+  try{localStorage.setItem(favoriteKey,JSON.stringify([...favorites.values()]));}
+  catch{$('radio-status').textContent=PutsI18n.t('Não foi possível salvar os favoritos.');}
+ };
+ function showRadioCredit(station){
+  $('radio-random-label').textContent=PutsI18n.t('Me leva pra algum lugar');
+  if(station&&!stationButtons.has(station))addStationPill(station);
+  if(station&&!stations.includes(station)&&!favorites.has(station.url)&&!discoveries.includes(station))discoveries.push(station);
+  for(let i=discoveries.length-1;i>=0;i--){
+   if(favorites.has(discoveries[i].url))discoveries.splice(i,1);
+  }
+  while(discoveries.length>2){
+   const oldest=discoveries.shift();
+   stationButtons.get(oldest).remove();
+   stationButtons.delete(oldest);
+  }
+  let previous=$('radio-random');
+  for(const entry of new Set([...favorites.values(),...stations,...discoveries])){
+   const button=stationButtons.get(entry);
+   if(!button)continue;
+   if(previous.nextElementSibling!==button)previous.after(button);
+   previous=button;
+   button.classList.toggle('pinned',favorites.has(entry.url));
    if(entry===station)button.setAttribute('aria-current','true');
    else button.removeAttribute('aria-current');
   }
+  const saved=favorites.has(station?.url);
+  star.textContent=saved?'★':'☆';
+  star.setAttribute('aria-pressed',String(saved));
+  star.title=PutsI18n.t(saved?'Remover dos favoritos':'Favoritar rádio');
+  star.setAttribute('aria-label',star.title);
   $('radio-now').hidden=!station;
   if(station){
    if(station.site)$('radio-site').href=station.site;
@@ -232,25 +261,21 @@
   button.addEventListener('blur',()=>avsPlayer.stopSample());
   button.onclick=()=>tune(station);
   stationButtons.set(station,button);
-  $('radio-random').before(button);
+  $('radio-stations').append(button);
  }
  async function loadRadios(){
   const section=$('radio-options');
-  try{
-   radioCatalogue=await loadRadioCatalogue();
-   stations.forEach(addStationPill);
-   $('radio-random').onclick=tuneRandom;
-   $('radio-choices').hidden=false;
-   showRadioCredit(avsPlayer.currentStation);
-  }catch{
-   section.hidden=true;
-  }finally{
-   $('radio-skeleton').hidden=true;
-   section.removeAttribute('aria-busy');
-   placeSource();
-  }
+  new Set([...stations,...favorites.values()]).forEach(addStationPill);
+  const random=$('radio-random');
+  random.onclick=tuneRandom;
+  $('radio-choices').hidden=false;
+  $('radio-skeleton').hidden=true;
+  showRadioCredit(avsPlayer.currentStation);
+  radioCatalogue=await loadRadioCatalogue().catch(()=>[]);
+  section.removeAttribute('aria-busy');
+  placeSource();
  }
- void loadRadios();
+ document.addEventListener('DOMContentLoaded',loadRadios,{once:true});
  const sampleRows=[];
  const spectrumEdges=Array.from({length:21},(_,i)=>35*Math.pow(14000/35,i/20));
  for(const [key,track] of Object.entries(window.PutsTracks||{}).sort(([a],[b])=>(a==='beethoven-five'?-1:b==='beethoven-five'?1:0))){

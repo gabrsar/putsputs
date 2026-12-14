@@ -39,12 +39,16 @@ class Handler(SimpleHTTPRequestHandler):
             return
         super().do_GET()
 
+class DevServer(ThreadingHTTPServer):
+    # A reload requests the scripts and gallery previews in one burst.
+    request_queue_size = 128
+
 if __name__ == "__main__":
     logs = ROOT / ".dev"
     logs.mkdir(exist_ok=True)
     sys.stdout = (logs / "server.log").open("a", encoding="utf-8", buffering=1)
     sys.stderr = (logs / "server-error.log").open("a", encoding="utf-8", buffering=1)
     # Binding is the final atomic duplicate guard. Never choose another port.
-    with ThreadingHTTPServer(("127.0.0.1", PORT), Handler) as server:
+    with DevServer(("127.0.0.1", PORT), Handler) as server:
         print(f"PutsPuts: http://localhost:{PORT}/ | PID {os.getpid()} | {ROOT}", flush=True)
         server.serve_forever()

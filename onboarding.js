@@ -35,11 +35,11 @@ document.addEventListener('puts-source-panel',({detail:{open}})=>{
 for(const id of ['system','mic','file','folder']){
  $(id).addEventListener('click',()=>{if(api.active&&stage===6)finish(false);});
 }
-document.addEventListener('puts-audio-selected',()=>{if(!api.active)return;if(stage===2)scheduleVisuals();else if(stage===6)invite($('track-picker'));});
-const panel=document.createElement('section');panel.id='intro-panel';panel.innerHTML='<button id="intro-start"><strong>Como isso soa?</strong><small>Toque para ouvir</small></button>';
+document.addEventListener('puts-audio-selected',()=>{if(!api.active)return;if(stage===2){$('source-close').click();scheduleVisuals();}else if(stage===6)invite($('track-picker'));});
+const panel=document.createElement('section');panel.id='intro-panel';panel.innerHTML='<button id="intro-start"><strong>Como isso soa?</strong><small>Toque para ouvir</small></button><p id="intro-error" role="alert" hidden>O som não começou. Tente novamente ou pule a apresentação.</p>';
 const skip=document.createElement('button');skip.id='intro-skip';skip.textContent='Pular apresentação';
 const replay=document.getElementById('intro-replay');
-replay.onclick=()=>{const u=new URL(location.href);u.searchParams.set('intro','1');u.searchParams.set('preset','see-sound');history.replaceState(null,'',u);location.reload();};
+$('brand-replay').onclick=replay.onclick=()=>{const u=new URL(location.href);u.searchParams.set('intro','1');u.searchParams.set('preset','see-sound');history.replaceState(null,'',u);location.reload();};
 document.body.append(panel,skip);
 const hidden=new Set();
 function render(){
@@ -53,7 +53,7 @@ if(stage>=3)allowed.push('#deck-next','#visual-title');
 if(stage>=4)allowed.push('#deck-prev');
 if(stage>=5)allowed.push('#library-toggle');
 for(const el of document.querySelectorAll('.app-header > *,.music-player > *,.visual-controls > *,.visual-tools > *,.viewer-top,.side-panel,.status-line,.skip-link,#visual-title')){
-if(el.matches('.music-player'))continue;
+if(el.matches('.music-player,.header-controls')||allowed.some(selector=>el.querySelector(selector)))continue;
 if(!allowed.some(selector=>el.matches(selector))){el.classList.add('intro-pending');el.inert=true;hidden.add(el);}
 }
 if(stage<6){
@@ -65,7 +65,17 @@ window.dispatchEvent(new Event('resize'));
 }
 function finish(closeSource=true){api.active=false;invite(null);clearTimeout(revealTimer);if(closeSource)$('source-close').click();const u=new URL(location.href);u.searchParams.delete('intro');history.replaceState(null,'',u);delete root.dataset.intro;panel.hidden=skip.hidden=true;for(const el of hidden){el.classList.remove('intro-pending');el.inert=false;}document.cookie=cookie+'=done; Max-Age=31536000; Path=/; SameSite=Lax';document.dispatchEvent(new Event('puts-intro-finished'));}
 skip.onclick=()=>finish();
-$('intro-start').onclick=async()=>{const button=$('intro-start');button.disabled=true;try{await avsPlayer.selectExample('see-sound',0);if(api.active&&avsPlayer.isPlaying){stage=1;render();revealAfter(2,5000);}}finally{button.disabled=false;}};
+$('intro-start').onclick=async()=>{
+ const button=$('intro-start'),error=$('intro-error');
+ button.disabled=true;error.hidden=true;
+ try{
+  await avsPlayer.selectExample('see-sound',0);
+  if(!api.active)return;
+  if(!avsPlayer.isPlaying){error.hidden=false;return;}
+  stage=1;render();revealAfter(2,5000);
+ }catch{error.hidden=false;}
+ finally{button.disabled=false;}
+};
 function scheduleVisuals(){if(api.active&&stage===2)revealAfter(3,3000);}
 api.stepVisual=direction=>{if(!api.active||stage<3)return false;position=Math.max(0,Math.min(8,position+direction));const key=sequence[position];presetLibrary.load(key==='visual'?'file:visual.js':'file:presets/'+key+'.js');acknowledge($(direction>0?'deck-next':'deck-prev'));if($(direction>0?'deck-next':'deck-prev').classList.contains('intro-highlight'))invite(null);if(stage===3&&direction>0)revealAfter(4,1000);else if(stage===4&&direction<0)revealAfter(5,3000);return true;};
 $('library-dialog').addEventListener('close',()=>{

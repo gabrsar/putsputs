@@ -263,7 +263,13 @@ function setRenderQuality(p){
  const screenDensity=Math.min(2,Math.max(1,window.devicePixelRatio||1));
  const area=Math.max(1,p.width*p.height);
  const sharpDensity=Math.max(1,Math.min(Math.max(1.5,screenDensity),Math.sqrt(3200000/area)));
- const density=nativeShader||fullResolutionCanvas?Math.max(1,window.devicePixelRatio||1):quality==='ultra'?2:quality==='detail'?screenDensity:
+ // Budget the WebGL surface itself. The 2D host only presents transitions
+ // in direct mode, so it does not need a second full Retina backing store.
+ const nativeDensity=Math.max(1,window.devicePixelRatio||1);
+ const shaderPixels=quality==='performance'?1280*720:quality==='balanced'?1600*900:
+  quality==='auto'?[1440*810,1600*900,1920*1080,1920*1080][shaderTier]:Infinity;
+ const shaderDensity=quality==='ultra'?Math.max(2,nativeDensity):Math.min(nativeDensity,Math.sqrt(shaderPixels/area));
+ const density=nativeShader?(directWebGL?Math.min(1,shaderDensity):shaderDensity):fullResolutionCanvas?nativeDensity:quality==='ultra'?2:quality==='detail'?screenDensity:
   sharpCanvas&&quality!=='performance'?sharpDensity:1;
  if(p.pixelDensity()!==density)p.pixelDensity(density);
  a.pixelDensity=density;
@@ -271,7 +277,7 @@ function setRenderQuality(p){
  const nativeScale=Math.min(1,Math.sqrt(budget/area));
  a.renderScale=quality==='auto'?Math.max(.4,nativeScale*autoScale):
   ({performance:.55,balanced:.85,detail:screenDensity,ultra:2})[quality]||1;
- a.shaderScale=Math.max(1,window.devicePixelRatio||1);
+ a.shaderScale=shaderDensity;
  a.shaderTier=shaderTier;
  a.drawFinishedShader=window.drawFinishedShader;
  a.renderTransitionCheap=nativeShader;
@@ -487,7 +493,8 @@ function configureHost(p){
  };
  p.draw=()=>{
   if(sketch!==p)return;
-  const desiredFps=libraryDialog?.open?24:1000;
+  const limitShader=p===shaderHost&&['auto','balanced','performance'].includes(qualityControl?.value);
+  const desiredFps=libraryDialog?.open?24:limitShader?60:1000;
   if(desiredFps!==targetFps){targetFps=desiredFps;p.frameRate(targetFps);slowFrameTime=0;}
   const player=window.avsPlayer, visualPaused=player?.visualPaused;
   if(!visualPaused){observeFrameTime(p);setRenderQuality(p);update(p);}

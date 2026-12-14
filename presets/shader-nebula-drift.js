@@ -83,7 +83,9 @@ float band(int n){return iSpectrum[n/4][n%4];}
 vec3 stellarTint(float h){return mix(mix(vec3(.40,.62,1.),vec3(.91,.94,1.),smoothstep(.0,.75,h)),vec3(1.,.64,.31),smoothstep(.88,1.,h));}
 vec3 stars(vec2 p,float scale,float threshold,float seed,float pixelWidth){
  vec2 grid=p*scale,id=floor(grid),cell=fract(grid);
- float h=hash(id+seed),h2=hash(id+seed+49.);
+ float h=hash(id+seed);
+ if(h<threshold)return vec3(0.);
+ float h2=hash(id+seed+49.);
  vec2 center=vec2(hash(id+seed+11.),hash(id+seed+21.))*.64+.18;
  float d=length(cell-center)/scale;
  float size=mix(.00048,.0016,pow(h2,8.));
@@ -93,7 +95,7 @@ vec3 stars(vec2 p,float scale,float threshold,float seed,float pixelWidth){
  int region=int(floor(h2*11.999));
  float music=.70+band(region)*.35;
  float shimmer=.9+.10*sin(iTime*(.19+h*.11)+h2*21.);
- return stellarTint(h2)*(core+halo)*step(threshold,h)*shimmer*music;
+ return stellarTint(h2)*(core+halo)*shimmer*music;
 }
 vec2 skyRotate(vec2 p,float angle){
  float c=cos(angle),s=sin(angle);
@@ -125,9 +127,11 @@ vec3 galacticDisk(vec2 p,float size,float inclination,float tilt,float epoch,flo
 vec3 distantSky(vec2 sky,float pixelWidth){
  float epoch=iTime*.018;
  vec2 cells=sky*6.;
- vec2 id=floor(cells);
+ // A disk spans at most 1.84 * .028 * 6 = .31 cells from its center.
+ // Only the nearest two cells on each axis can contribute.
+ vec2 id=floor(cells-.5);
  vec3 light=vec3(0.);
- for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++){
+ for(int x=0;x<=1;x++)for(int y=0;y<=1;y++){
   vec2 cell=id+vec2(float(x),float(y));
   float seed=hash(cell+38.);
   if(seed<.84)continue;
@@ -297,17 +301,17 @@ void mainImage(out vec4 color,in vec2 pixel){
  vec2 look=(flightPath(iVoyage.y)-flightPath(flight))*.42+iSteering.zw;
  vec2 ray=uv+look;
  vec2 sky=ray;
- vec3 background=vec3(.0017,.0026,.008);
- float arm=sky.y-sky.x*.27-.16*sin(sky.x*.72+iJourney.x*.035);
- float skyHeight=arm/.55;
- float galactic=exp(-skyHeight*skyHeight);
- background+=vec3(.012,.017,.033)*galactic*(.35+gas(sky*2.2));
  float nextSheet=floor(flight/sheetSpacing)+1.;
  if(iQuality==0){
   vec3 light=compactNebula(ray,sky,camera,nextSheet,flight);
   color=vec4(1.-exp(-light*1.5),1.);
   return;
  }
+ vec3 background=vec3(.0017,.0026,.008);
+ float arm=sky.y-sky.x*.27-.16*sin(sky.x*.72+iJourney.x*.035);
+ float skyHeight=arm/.55;
+ float galactic=exp(-skyHeight*skyHeight);
+ background+=vec3(.012,.017,.033)*galactic*(.35+gas(sky*2.2));
  float pixelWidth=1./iResolution.y;
  vec3 deepSky=distantSky(sky,pixelWidth);
 
@@ -427,7 +431,7 @@ void main(){mainImage(outputColor,gl_FragCoord.xy);}
 `;
 if (!s.surface) {
   const canvas = document.createElement('canvas');
-  const gl = canvas.getContext('webgl2');
+  const gl = canvas.getContext('webgl2',{antialias:false,depth:false});
   if (!gl) throw new Error('WebGL 2 indisponível.');
   const program = gl.createProgram();
   const compile = (kind, code) => {
