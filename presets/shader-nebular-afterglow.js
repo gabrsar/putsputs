@@ -53,14 +53,18 @@ Parameters musicalParameters() {
 
 // A smoothly enabled last octave keeps each integer transition continuous.
 vec3 warpCloud(vec3 position, float time, Parameters params) {
+  float whole = floor(params.warpOctaves);
   float frequency = params.warpFrequency;
+  float amplitude = params.warpAmplitude / frequency;
+  float phase = -.2 * time;
   for (int octave = 0; octave < MAX_OCTAVES; ++octave) {
-    float weight = smoothstep(0., 1., params.warpOctaves - float(octave));
-    if (weight <= 0.) break;
-    position += weight * params.warpAmplitude
-      * sin(frequency * position.yzx - .2 * time) / frequency;
+    if (octave >= int(whole)) break;
+    position += amplitude * sin(frequency * position.yzx + phase);
     frequency *= 2.;
+    amplitude *= .5;
   }
+  float amount = smoothstep(0., 1., params.warpOctaves - whole);
+  if (amount > 0.) position += amount * amplitude * sin(frequency * position.yzx + phase);
   return position;
 }
 
@@ -100,6 +104,10 @@ vec3 integrateNebula(vec2 uv, float time, Parameters params) {
   float haloMask = 1. - smoothstep(.06, .68, radius);
   int samples = iQuality >= 2 ? MAX_SAMPLES : (iQuality == 1 ? 64 : 48);
   float stride = float(MAX_SAMPLES) / float(samples);
+  // Consecutive halo samples advance by a fixed angle in every channel.
+  vec3 phase = 12. * radius - .24 * time + vec3(0., 1.5, 3.6);
+  vec3 phaseCos = cos(phase), phaseSin = sin(phase);
+  float stepCos = cos(.07 * stride), stepSin = sin(.07 * stride);
 
   for (int sampleIndex = 0; sampleIndex < MAX_SAMPLES; ++sampleIndex) {
     if (sampleIndex >= samples) break;
@@ -114,9 +122,11 @@ vec3 integrateNebula(vec2 uv, float time, Parameters params) {
       vec3 folded = z * haloRay;
       folded.xz *= rotation;
       folded += vec3(.22, .30, z - 1.5 - .1 * sin(.13 * time));
-      vec3 palette = .55 + .45 * cos(12. * radius - 2. * z
-        - .24 * time + vec3(0., 1.5, 3.6));
+      vec3 palette = .55 + .45 * phaseCos;
       halo += stride * .012 * fractalGlow(folded, params.fractalFolds) * palette;
+      vec3 nextCos = phaseCos * stepCos + phaseSin * stepSin;
+      phaseSin = phaseSin * stepCos - phaseCos * stepSin;
+      phaseCos = nextCos;
     }
   }
 

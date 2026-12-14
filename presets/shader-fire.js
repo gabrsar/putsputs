@@ -43,6 +43,7 @@ void mainImage(out vec4 color,in vec2 pixel){
  float release=0.;
  for(int j=0;j<8;j++){
   vec4 e=iEvents[j];
+  if(e.y<=0.||e.x<=0.)continue;
   float x=e.w*.68+(.052+.019*sin(era*.26))*sin(p.y*6.-e.x*1.7+e.w*4.);
   float y=.08+e.x*.115;
   release+=exp(-pow((p.x-x)/.075,2.)-pow((p.y-y)/.19,2.))*life(e)*.12;
@@ -56,20 +57,23 @@ void mainImage(out vec4 color,in vec2 pixel){
   float up=time*(.77+z*.065);
   float large=fbm(vec2(q.x*3.7+z*.8,q.y*3.1-up));
   float curl=noise(vec2(q.x*12.+large*2.2+z*.7,q.y*9.2-up*1.38));
-  float filament=noise(vec2(q.x*22.+curl*1.5,q.y*15.-up*1.8+z*4.));
   // No central Gaussian fuel column: a wide coal bed feeds many unequal tongues.
   float bed=.70+.075*sin(q.x*8.+z*4.2+era*.17)+.06*sin(q.x*19.-z*6.);
   float sides=exp(-pow(abs(q.x)/max(.65,aspect*.67),6.));
   float fuel=bed*sides+.09*iBands.x+.045*note+release;
   float structure=fuel-q.y*(1.30-.07*iBands.y)+(large-.50)*.83+(curl-.5)*.40;
   float flame=smoothstep(.035,.34,structure)*smoothstep(-.025,.035,q.y);
-  flame*=.32+.68*smoothstep(.23,.78,curl*.68+filament*.32);
-  float heat=clamp(structure*.92+.08*filament,0.,1.);
-  heat*=.55+.60*smoothstep(.28,.8,curl);
-  float fineRim=pow(max(0.,1.-abs(structure-.11)*5.),3.);
-  vec3 fireColor=vec3(1.55,.10+.96*pow(heat,1.55),.012+.33*pow(heat,3.8));
-  fireColor*=.27+heat*.9;
-  fireColor+=vec3(.31,.055,.007)*fineRim*filament;
+  vec3 fireColor=vec3(0.);
+  if(flame>0.){
+   float filament=noise(vec2(q.x*22.+curl*1.5,q.y*15.-up*1.8+z*4.));
+   flame*=.32+.68*smoothstep(.23,.78,curl*.68+filament*.32);
+   float heat=clamp(structure*.92+.08*filament,0.,1.);
+   heat*=.55+.60*smoothstep(.28,.8,curl);
+   float fineRim=pow(max(0.,1.-abs(structure-.11)*5.),3.);
+   fireColor=vec3(1.55,.10+.96*pow(heat,1.55),.012+.33*pow(heat,3.8));
+   fireColor*=.27+heat*.9;
+   fireColor+=vec3(.31,.055,.007)*fineRim*filament;
+  }
   // Cool opaque folds cross in front of brighter layers, providing actual depth.
   float smoke=smoothstep(.45,.73,large)*smoothstep(.24,.68,q.y)*(1.-flame*.82);
   float opacity=1.-exp(-(flame*.20+smoke*.067));

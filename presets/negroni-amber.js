@@ -6,7 +6,8 @@ const fragment = `#version 300 es
 precision highp float;
 uniform int iQuality;
 uniform vec3 iResolution;
-uniform float iSeed,iFlow;
+uniform float iFlow;
+uniform vec4 iRails[150];
 uniform vec4 iEvents[8],iSpectrum[3];
 uniform vec4 iLiquid; // inertial x/y displacement, torsion, bass spring
 uniform vec3 iMusicResponse; // sustained energy, bass accent, upper-band accent
@@ -24,12 +25,6 @@ vec2 boxNormal(vec2 p,vec2 b,float r){
  vec2 q=abs(p)-b+r;
  vec2 n=length(max(q,0.))>.0001?normalize(max(q,0.)):(q.x>q.y?vec2(1.,0.):vec2(0.,1.));
  return n*sign(p);
-}
-mat3 frameBasis(float z,float x,float y){
- mat3 rz=mat3(cos(z),sin(z),0.,-sin(z),cos(z),0.,0.,0.,1.);
- mat3 rx=mat3(1.,0.,0.,0.,cos(x),sin(x),0.,-sin(x),cos(x));
- mat3 ry=mat3(cos(y),0.,-sin(y),0.,1.,0.,sin(y),0.,cos(y));
- return rz*rx*ry;
 }
 // Broad studio lights make the bevels readable; the dark environment preserves
 // transparent interiors. No texture downloads or random frame-to-frame flicker.
@@ -50,7 +45,9 @@ vec3 backdrop(vec2 p){
  // Liquid caustics stretch and shear through velvet, never an outlined pulse.
  for(int j=0;j<8;j++){
   if(j>=2+2*iQuality)break;
-  vec4 e=iEvents[j];float fade=e.y*smoothstep(0.,.12,e.x)*exp(-e.x*.8);
+  vec4 e=iEvents[j];
+  if(e.y<=0.||e.x<=0.)continue;
+  float fade=e.y*smoothstep(0.,.12,e.x)*exp(-e.x*.8);
   vec2 v=rot(.35+e.w*.3)*(q-vec2(e.w*.42,0.));
   float bend=.06*sin(v.y*5.+e.x*.8)+.025*sin(v.y*13.-drift);
   float caustic=exp(-abs(v.x+bend)*38.)*exp(-v.y*v.y*1.6);
@@ -66,11 +63,7 @@ void mainImage(out vec4 color,in vec2 pixel){
  vec2 screen=(2.*pixel-iResolution.xy)/iResolution.y;
  float aspect=iResolution.x/iResolution.y,fit=min(1.,aspect/1.5);
  vec2 p=screen/max(.25,fit);
- float phase=iSeed+iFlow*.0025;
- // Keep the slow procession; damped audio motion gives the glass weight.
  float calm=iFlow*.018;
- float procession=iFlow*(.050*1.30),birth=floor(procession),advance=fract(procession);
- vec3 ro=vec3(0.,0.,3.8);
  // A slow lens drift leans into the continuous outward movement of the rails.
  float dive=.5-.5*cos(iFlow*(.064*1.30));
  vec3 rd=normalize(vec3(p,-(mix(2.5,2.85,dive)+iMusicResponse.y*.64)));
@@ -79,37 +72,37 @@ void mainImage(out vec4 color,in vec2 pixel){
  // Front-to-back glass intersections refract the ray seen by later frames.
  // The composition retains the original eighteen slowly fanning rectangles.
  for(int j=0;j<30;j++){
-  // On wrap a frame changes loop slot, but keeps its serial/material identity.
-  // New rails are born below pixel scale; the outermost ones dissolve gradually.
-  float k=float(j)-12.,n=(k-advance)/18.,age=1.-n,serial=birth+k;
-  // Twelve additional near slots retain growing rails until they cover the entire
-  // viewport and leave it. Opacity softens but never cuts a visible rail off.
+  int rail=j*5;
+  vec4 material=iRails[rail+4];
+  float defocus=material.x,visibility=material.y,serial=material.z,n=material.w;
   if(iQuality==0&&mod(serial,2.)>=1.)continue;
-  float visibility=smoothstep(.015,.14,age)*exp(-max(0.,age-.85)*.7);
-  float response=.65+.35*cos(n*2.4);
-  // Each rail keeps the twist it was born with. It eases toward level as it grows.
-  float birthTwist=.33*sin(serial*.24+iSeed);
-  float angle=.12*iSeed+birthTwist*(1.-smoothstep(.12,1.12,age))+iLiquid.z*.30*response;
-  mat3 basis=frameBasis(angle,.08*sin(calm*.27+n*2.)+iLiquid.y*.35,.10*cos(calm*.23+n*2.3)+iLiquid.x*.3);
-  vec3 center=vec3(.13*sin(phase+n*2.1)+iLiquid.x*response,.065*cos(phase*.7+n)+iLiquid.y*response,.40-n*2.88);
-  vec3 normal=basis[2];
-  float along=dot(center-ro,normal)/dot(rd,normal);
+  vec4 x=iRails[rail],y=iRails[rail+1],z=iRails[rail+2];
+  mat3 basis=mat3(x.xyz,y.xyz,z.xyz);
+  vec3 localDirection=transpose(basis)*rd;
+  float along=-z.w/localDirection.z;
   if(along<=.05)continue;
-  vec3 hit=ro+rd*along,local=transpose(basis)*(hit-center);
-  vec2 b=max(vec2(.0002),vec2(1.75,.95)*pow(max(0.,age),1.65)*(1.+iLiquid.w*.065*response));
-  float radius=min(.038+.008*sin(n*PI),min(b.x,b.y)*.18),d=roundedBox(local.xy,b,radius);
-  float pixelWidth=aa*along*.5;
-  float width=min(.010+.008*(1.-n),min(b.x,b.y)*.18);
-  if(iQuality<=1&&abs(d)>max(.22,width+pixelWidth+.18*smoothstep(.78,1.63,age))){
+  vec2 local=vec2(x.w,y.w)+localDirection.xy*along;
+  vec4 shape=iRails[rail+3];
+  vec2 b=shape.xy;
+  float radius=shape.z,width=shape.w;
+  float d=roundedBox(local,b,radius),pixelWidth=aa*along*.5;
+  if(iQuality<=1&&abs(d)>max(.22,width+pixelWidth+.18*defocus)){
    if(d<0.)transmission*=exp(-mix(vec3(.010,.026,.036),vec3(.014,.031,.043),n)*.36*visibility);
    continue;
   }
-  vec2 grad=boxNormal(local.xy,b,radius);
-  float defocus=smoothstep(.78,1.63,age);
+  vec2 grad=boxNormal(local,b,radius);
   float blur=.16*defocus*defocus;
+  vec3 absorption=mix(vec3(.010,.026,.036),vec3(.014,.031,.043),n);
+  float bevelWidth=.018+.006*(1.-n);
+  // Beyond these bounds the Gaussian shoulders and exponential halo are
+  // below display precision. Interior absorption still applies.
+  float edgeSupport=max(8.*(.04+blur),4.*max(width+pixelWidth+blur,bevelWidth+blur));
+  if(abs(d)>edgeSupport){
+   if(d<0.)transmission*=exp(-absorption*.36*visibility);
+   continue;
+  }
   float profile=exp(-pow(d/max(.0001,width+pixelWidth+blur),2.));
   float core=mix(1.-smoothstep(width,width+pixelWidth,abs(d)),profile*width/(width+blur),defocus);
-  float bevelWidth=.018+.006*(1.-n);
   float bevel=exp(-pow(d/(bevelWidth+blur),2.))*bevelWidth/(bevelWidth+blur);
   float halo=exp(-abs(d)/(.04+blur))*.04/(.04+blur);
   float inside=1.-smoothstep(-pixelWidth,pixelWidth,d);
@@ -126,7 +119,6 @@ void mainImage(out vec4 color,in vec2 pixel){
   float voice=band(int(mod(serial,12.)));
   emission*=1.+iMusicResponse.x*.50+voice*.72+iMusicResponse.z*.20;
   light+=transmission*emission*visibility;
-  vec3 absorption=mix(vec3(.010,.026,.036),vec3(.014,.031,.043),n);
   transmission*=exp((-absorption*inside*.36-vec3(bevel*.075))*visibility);
   // Local edge refraction, bounded and independent of absolute clock speed.
   if(iQuality>=2)rd=normalize(rd+basis*vec3(grad*bevel*.0016*visibility,0.));
@@ -186,16 +178,17 @@ void main(){
   const liquid=gl.getUniformLocation(program,'iLiquid');
   const musicResponse=gl.getUniformLocation(program,'iMusicResponse');
   const flow=gl.getUniformLocation(program,'iFlow');
-  const seed=gl.getUniformLocation(program,'iSeed');
+  const rails=gl.getUniformLocation(program,'iRails[0]');
+  const railData=new Float32Array(30*20);
   const phase=a.rand?a.rand(0,6.283185):(Number(a.seed)||1337)*.001;
-  s.surface = {canvas, gl, program, resolution, bands, seed, phase, liquid, musicResponse, flow};
+  s.surface = {canvas, gl, program, resolution, bands, rails, railData, phase, liquid, musicResponse, flow};
   s.dispose = () => {
     canvas.remove();
     gl.deleteProgram(program);
     gl.getExtension('WEBGL_lose_context')?.loseContext();
   };
 }
-const {canvas, gl, program, resolution, seed, phase} = s.surface;
+const {canvas, gl, program, resolution, rails, railData, phase} = s.surface;
 const scale=a.shaderScale??1;
 const effectProgram=s.surface.program;
 gl.useProgram(effectProgram);
@@ -231,10 +224,42 @@ for(let i=0;i<steps;i++){
 }
 fluid.lastTime=a.time;
 s.negroniFlow=(s.negroniFlow||0)+Math.max(.001,Math.min(.1,a.dt||1/60));
-gl.uniform1f(s.surface.flow,s.negroniFlow);
-gl.uniform4f(s.surface.liquid,fluid.x,fluid.y,fluid.twist,Math.max(-.2,Math.min(1.5,fluid.pulse)));
+const procession=Math.fround(Math.fround(s.negroniFlow)*Math.fround(.050*1.30));
+const birth=Math.floor(procession),advance=procession-birth;
+const flow=Math.fround(s.negroniFlow),seedAngle=Math.fround(phase);
+const calm=flow*.018,phaseAngle=seedAngle+flow*.0025;
+const pulse=Math.max(-.2,Math.min(1.5,fluid.pulse));
+const smoothstep=(low,high,value)=>{
+ const x=Math.max(0,Math.min(1,(value-low)/(high-low)));
+ return x*x*(3-2*x);
+};
+// The 30 rails share their transforms and dimensions across every pixel.
+for(let j=0;j<30;j++){
+ const k=j-12,n=(k-advance)/18,age=1-n,serial=birth+k;
+ const visibility=smoothstep(.015,.14,age)*Math.exp(-Math.max(0,age-.85)*.7);
+ const response=.65+.35*Math.cos(n*2.4);
+ const angle=.12*seedAngle+.33*Math.sin(serial*.24+seedAngle)*(1-smoothstep(.12,1.12,age))+fluid.twist*.30*response;
+ const tilt=.08*Math.sin(calm*.27+n*2)+fluid.y*.35;
+ const yaw=.10*Math.cos(calm*.23+n*2.3)+fluid.x*.3;
+ const ca=Math.cos(angle),sa=Math.sin(angle),ct=Math.cos(tilt),st=Math.sin(tilt),cy=Math.cos(yaw),sy=Math.sin(yaw);
+ const xx=ca*cy-sa*st*sy,xy=sa*cy+ca*st*sy,xz=-ct*sy;
+ const yx=-sa*ct,yy=ca*ct,yz=st;
+ const zx=ca*sy+sa*st*cy,zy=sa*sy-ca*st*cy,zz=ct*cy;
+ const dx=-.13*Math.sin(phaseAngle+n*2.1)-fluid.x*response;
+ const dy=-.065*Math.cos(phaseAngle*.7+n)-fluid.y*response;
+ const dz=3.8-(.40-n*2.88);
+ const growth=Math.pow(Math.max(0,age),1.65)*(1+pulse*.065*response);
+ const bw=Math.max(.0002,1.75*growth),bh=Math.max(.0002,.95*growth);
+ const rim=Math.min(bw,bh)*.18;
+ const radius=Math.min(.038+.008*Math.sin(n*Math.PI),rim);
+ const width=Math.min(.010+.008*(1-n),rim);
+ railData.set([xx,xy,xz,xx*dx+xy*dy+xz*dz,yx,yy,yz,yx*dx+yy*dy+yz*dz,
+   zx,zy,zz,zx*dx+zy*dy+zz*dz,bw,bh,radius,width,smoothstep(.78,1.63,age),visibility,serial,n],j*20);
+}
+gl.uniform4fv(rails,railData);
+gl.uniform1f(s.surface.flow,flow);
+gl.uniform4f(s.surface.liquid,fluid.x,fluid.y,fluid.twist,pulse);
 gl.uniform3f(s.surface.musicResponse,fluid.energy,fluid.bass,fluid.upper);
-gl.uniform1f(seed,phase);
 if (a.drawFinishedShader) a.drawFinishedShader(s.surface,width,height,a,'negroni-amber');
 else gl.drawArrays(gl.TRIANGLES, 0, 3);
 if (a.directWebGL && a.presentWebGL) a.presentWebGL(canvas);

@@ -39,8 +39,16 @@ if(!s.shader){
       vec2 z=vec2(0.);
       vec2 c=q;
       float n=100.;float trap=10.;
+      // The main cardioid and period-two bulb cannot escape. Keep the
+      // first eight orbit samples for the ink and a margin near the boundary.
+      vec2 shifted=c-vec2(.25,0.);
+      float q2=dot(shifted,shifted);
+      vec2 bulb=c+vec2(1.,0.);
+      bool interior=q2*(q2+shifted.x)<.25*c.y*c.y-.000002
+        ||dot(bulb,bulb)<.0625-.000002;
+      int steps=interior?8:int(ceil(64.+12.*quality));
       for(int i=0;i<100;i++){
-        if(float(i)>=64.+12.*quality)break;
+        if(i>=steps)break;
         z=vec2(z.x*z.x-z.y*z.y,2.*z.x*z.y)+c;
         // Only the first few orbits color the ink. Late chaotic orbits can flicker.
         if(i<8)trap=min(trap,abs(length(z)-.54)+float(i)*.013);

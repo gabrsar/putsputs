@@ -18,7 +18,20 @@ float haze(vec2 p,float depth){
 }
 float spectral(int n){return iSpectrum[n/4][n%4];}
 float softPulse(float phase){float p=fract(phase);return smoothstep(.035,.19,p)*(1.-smoothstep(.64,.93,p));}
-vec3 projector(vec2 p,vec2 source,float id){
+float fogMedium(vec2 p){
+ float medium=0.,transmission=1.;
+ for(int plane=0;plane<4;plane++){
+  if(plane>=1+iQuality)break;
+  float layer=float(plane);
+  vec2 drifting=p*(.75+layer*.24)+vec2(layer*.21,layer*.079);
+  float density=haze(drifting,layer);
+  density*=.4+.6*smoothstep(.05,.75,.5+.5*sin(drifting.y*5.+drifting.x*1.8-iShow*.43+layer));
+  medium+=transmission*density*(.47-layer*.065);
+  transmission*=1.-density*.15;
+ }
+ return medium;
+}
+vec3 projector(vec2 p,vec2 source,float id,float medium){
  float clock=iShow,chapter=.5+.5*sin(clock*.34+id*1.71);
  float note=id<.5?iBands.x:id<1.5?iBands.y:iBands.z;
  float attack=id<.5?iAttack.x:id<1.5?iAttack.y:iAttack.z;
@@ -60,16 +73,6 @@ vec3 projector(vec2 p,vec2 source,float id){
  float shadow=(1.-smoothstep(blockWidth,blockWidth+.016,abs(angular-blocker)))*smoothstep(.58,.80,along);
  float obstruction=1.-shadow*(.88+.09*sin(clock*.17+id));
  float nearMask=smoothstep(0.,.075,along),range=exp(-max(0.,along)*.20);
- float medium=0.,transmission=1.;
- for(int plane=0;plane<4;plane++){
-  if(plane>=1+iQuality)break;
-  float layer=float(plane);
-  vec2 drifting=p*(.75+layer*.24)+vec2(layer*.21,layer*.079);
-  float density=haze(drifting,layer);
-  density*=.4+.6*smoothstep(.05,.75,.5+.5*sin(drifting.y*5.+drifting.x*1.8-iShow*.43+layer));
-  medium+=transmission*density*(.47-layer*.065);
-  transmission*=1.-density*.15;
- }
  float noteLane=spectral(int(mod(tooth+4.+id*3.,12.)));
  float power=(.48+note*.40+noteLane*.20)*shutter;
  vec3 tint=id<.5?vec3(.025,.92,.43):id<1.5?vec3(.30,.24,.96):vec3(.95,.055,.15);
@@ -88,8 +91,9 @@ void mainImage(out vec4 color,in vec2 pixel){
  light+=vec3(.032,.043,.074)*fogBody;
  vec2 left=vec2(-aspect*.84,horizon),right=vec2(aspect*.84,horizon);
  vec2 upperLeft=vec2(-aspect*.52,.84),upperRight=vec2(aspect*.48,.91);
- vec3 live=projector(p,left,0.)+projector(p,right,1.)
-          +projector(p,upperLeft,2.)*.72+projector(p,upperRight,3.)*.58;
+ float medium=fogMedium(p);
+ vec3 live=projector(p,left,0.,medium)+projector(p,right,1.,medium)
+          +projector(p,upperLeft,2.,medium)*.72+projector(p,upperRight,3.,medium)*.58;
  light+=live;
  // Haze catches subpixel dust only where the real beams are present.
  vec2 grid=p*vec2(59.,43.)+vec2(iShow*.06,iShow*.10),cell=floor(grid),local=fract(grid)-.5;

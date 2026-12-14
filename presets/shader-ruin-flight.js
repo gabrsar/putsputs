@@ -105,6 +105,9 @@ vec2 scene(vec3 p){
   vec2 seed=block*2.+lot;
   vec2 site=(lot-.5)*.85;
   vec2 local=q-site;
+  // The largest facade and the offset tree crown both fit inside this bound.
+  vec2 lotBound=abs(local)-.40;
+  if(max(lotBound.x,lotBound.y)>hit.x)continue;
   if(park){
    vec2 tree=local-(vec2(hash(seed+6.),hash(seed+8.))-.5)*.29;
    float height=.23+hash(seed+13.)*.12;
@@ -135,6 +138,10 @@ vec2 scene(vec3 p){
  if(!TRAFFIC_SIGNALS)return hit;
  vec2 intersection=floor(p.xz/BLOCK+.5);
  vec2 at=p.xz-intersection*BLOCK;
+ // All signal arms and lenses fit in this envelope around the post.
+ vec2 signalBound=abs(abs(at)-vec2(.354,.355))-.119;
+ float heightBound=max(-p.y,p.y-.351);
+ if(max(max(signalBound.x,signalBound.y),heightBound)>hit.x)return hit;
  vec2 corner=sign(at),post=(abs(at)-vec2(.354,.355))*corner;
  float pole=solid(post,p.y,vec2(.007),.0,.345);
  float armX=solid(post+vec2(corner.x*.046,0.),p.y,vec2(.053,.007),.334,.348);

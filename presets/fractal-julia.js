@@ -51,23 +51,33 @@ if(!s.shader){
       // Each arm gets a bounded complex-parameter offset, filtered over seconds.
       if(isJulia>.5)c+=vec2(branch-neighbor,branch*.6-neighbor*.35)*.0019*mantle;
       float n=0.;float trap=10.,crossTrap=10.,petalTrap=10.,stripes=0.,branchGlow=0.;
+      vec2 petalPhase=vec2(cos(journey.x*.16),sin(journey.x*.16));
+      vec2 stripePhase=vec2(cos(journey.x*.12),sin(journey.x*.12));
       for(int i=0;i<100;i++){
         if(float(i)>=64.+12.*quality)break;
         z=vec2(z.x*z.x-z.y*z.y,2.*z.x*z.y)+c;
-        float orbitAngle=atan(z.y,z.x);
+        float orbitSquare=dot(z,z);
+        vec2 unit=orbitSquare>1e-30?z*inversesqrt(orbitSquare):vec2(1.,0.);
         // Only the early Julia generations deform: tiny local curls propagate
         // into the existing self-similar structure without noisy late iterations.
         if(isJulia>.5&&i<5){
-          float localNote=tissueBand(orbitAngle);
+          float localNote=tissueBand(atan(z.y,z.x));
           z+=vec2(-z.y,z.x)*localNote*.00075/(1.+dot(z,z));
         }
-        branchGlow+=exp(-abs(length(z)-.6)*24.)*branch*exp(-float(i)*.09);
-        trap=min(trap,abs(length(z)-.6));
+        float radiusSquared=i<5?dot(z,z):orbitSquare;
+        float radius=sqrt(radiusSquared);
+        float orbitTrap=abs(radius-.6);
+        branchGlow+=exp(-orbitTrap*24.)*branch*exp(-float(i)*.09);
+        trap=min(trap,orbitTrap);
         crossTrap=min(crossTrap,min(abs(z.x-.12),abs(z.y+.08)));
-        float petals=.44+.10*cos(orbitAngle*5.+journey.x*.16);
-        petalTrap=min(petalTrap,abs(length(z)-petals));
-        stripes+=sin(orbitAngle*3.+journey.x*.12)*exp(-float(i)*.1);
-        if(dot(z,z)>128.){n=float(i);break;}
+        // Complex powers give the same angular harmonics without atan/sin/cos in the orbit loop.
+        vec2 second=vec2(unit.x*unit.x-unit.y*unit.y,2.*unit.x*unit.y);
+        vec2 third=vec2(second.x*unit.x-second.y*unit.y,second.x*unit.y+second.y*unit.x);
+        vec2 fifth=vec2(third.x*second.x-third.y*second.y,third.x*second.y+third.y*second.x);
+        float petals=.44+.10*dot(fifth,vec2(petalPhase.x,-petalPhase.y));
+        petalTrap=min(petalTrap,abs(radius-petals));
+        stripes+=dot(third,stripePhase.yx)*exp(-float(i)*.1);
+        if(radiusSquared>128.){n=float(i);break;}
       }
       float smoothN=n>0.?n+1.-log2(max(.01,log2(max(1.01,length(z))))):0.;
       float tone=clamp(smoothN/55.,0.,1.);

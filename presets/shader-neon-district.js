@@ -165,7 +165,9 @@ vec2 scene(vec3 p){
   for(int k=0;k<4;k++){
    vec2 lot=vec2(float(k%2),float(k/2));
    vec2 site=lotOffset(block,lot);
-   if(!hasBuilding(block,lot))continue;
+   // All facade tiers are within .40 of their lot center in XZ.
+   vec2 lotBound=abs(q-site)-.40;
+   if(max(lotBound.x,lotBound.y)>hit.x||!hasBuilding(block,lot))continue;
    Building b=buildingAt(block,lot);
    int count=b.style>=.34&&b.style<.68?3:2;
    for(int tier=0;tier<count;tier++){
@@ -192,6 +194,10 @@ vec2 scene(vec3 p){
  if(!TRAFFIC_SIGNALS)return hit;
  vec2 intersection=floor(p.xz/BLOCK+.5);
  vec2 at=p.xz-intersection*BLOCK;
+ // All signal arms and lenses fit in this envelope around the post.
+ vec2 signalBound=abs(abs(at)-vec2(.354,.355))-.119;
+ float heightBound=max(-p.y,p.y-.351);
+ if(max(max(signalBound.x,signalBound.y),heightBound)>hit.x)return hit;
  vec2 corner=sign(at),post=(abs(at)-vec2(.354,.355))*corner;
  float pole=solid(post,p.y,vec2(.007),.0,.345);
  float armX=solid(post+vec2(corner.x*.046,0.),p.y,vec2(.053,.007),.334,.348);

@@ -21,7 +21,9 @@ uniform vec3 iBands;     // Fast shared envelopes: bass, mids, treble.
 uniform vec3 iControls;  // Slower envelopes for geometry.
 uniform float iTime;    // Already scaled by the shared rhythm clock.
 uniform vec4 iTravel; // Depth, bass boost, unscaled clock, forward speed.
-uniform int iQuality;
+uniform int iQuality, iPass;
+uniform float iPadding;
+uniform highp sampler2D iCloud;
 out vec4 outputColor;
 
 const int MAX_SAMPLES = 90;
@@ -55,27 +57,38 @@ Parameters musicalParameters() {
 
 // A smoothly enabled last octave keeps each integer transition continuous.
 vec3 warpCloud(vec3 position, float time, Parameters params) {
+  float whole = floor(params.warpOctaves);
   float frequency = params.warpFrequency;
+  float amplitude = params.warpAmplitude / frequency;
+  float phase = -.2 * time;
   for (int octave = 0; octave < MAX_OCTAVES; ++octave) {
-    float weight = smoothstep(0., 1., params.warpOctaves - float(octave));
-    if (weight <= 0.) break;
-    position += weight * params.warpAmplitude
-      * sin(frequency * position.yzx - .2 * time) / frequency;
+    if (octave >= int(whole)) break;
+    position += amplitude * sin(frequency * position.yzx + phase);
     frequency *= 2.;
+    amplitude *= .5;
   }
+  float amount = smoothstep(0., 1., params.warpOctaves - whole);
+  if (amount > 0.) position += amount * amplitude * sin(frequency * position.yzx + phase);
   return position;
 }
 
-// Blend radiance, not coordinates: inversion coordinates can be far apart.
+vec3 foldPoint(vec3 position) {
+  return abs(position) / max(dot(position, position), .001) - .659;
+}
+
+// Full folds replace the previous radiance. Only the last partial fold blends.
 float fractalGlow(vec3 position, float folds) {
-  float glow = exp(-2.5 * length(position.xy));
+  float whole = floor(folds);
+  int complete = int(whole);
   for (int fold = 0; fold < MAX_FOLDS; ++fold) {
-    float weight = smoothstep(0., 1., folds - float(fold));
-    if (weight <= 0.) break;
-    position = abs(position) / max(dot(position, position), .001) - .659;
-    glow = mix(glow, exp(-2.5 * length(position.xy)), weight);
+    if (fold >= complete) break;
+    position = foldPoint(position);
   }
-  return glow;
+  float glow = exp(-2.5 * length(position.xy));
+  float amount = smoothstep(0., 1., folds - whole);
+  if (amount <= 0.) return glow;
+  vec3 folded = foldPoint(position);
+  return mix(glow, exp(-2.5 * length(folded.xy)), amount);
 }
 
 vec3 cloudSample(vec3 position, float density, float stepSize, float time) {
@@ -101,20 +114,11 @@ float bendAroundPocket(inout vec3 point) {
   return influence * exp(-radius2 * 7.);
 }
 
-vec3 integrateNebula(vec2 uv, vec2 haloUV, float time, Parameters params, float drift) {
-  float radius = length(haloUV);
-  float angle = .16 * time + .24 / (radius + .07);
-  mat2 rotation = mat2(cos(angle), sin(angle), -sin(angle), cos(angle));
-  // Brief drifts tilt the cloud field away from the halo, then ease back.
-
+vec3 integrateCloud(vec2 uv, float time, Parameters params, float drift, int samples, float stride) {
   vec2 offset = drift * vec2(.10 * cos(time * .83), .075 * sin(time * 1.21 + .8));
   vec3 cloudRay = normalize(vec3(uv + offset, -.5));
-  vec3 haloRay = normalize(vec3(haloUV, .085));
-  vec3 clouds = vec3(0.), halo = vec3(0.);
+  vec3 clouds = vec3(0.);
   float depth = 0.;
-  float haloMask = 1. - smoothstep(.035, .39, radius);
-  int samples = iQuality >= 2 ? MAX_SAMPLES : (iQuality == 1 ? 64 : 48);
-  float stride = float(MAX_SAMPLES) / float(samples);
 
   for (int sampleIndex = 0; sampleIndex < MAX_SAMPLES; ++sampleIndex) {
     if (sampleIndex >= samples) break;
@@ -140,24 +144,39 @@ vec3 integrateNebula(vec2 uv, vec2 haloUV, float time, Parameters params, float 
     vec3 scattered = vec3(.55, .72, 1.) * (24. + 48. * exp(2. * density));
     clouds += stride * mix(emission, scattered, .40 * pocket);
 
-    if (haloMask > 0.) {
-      float z = .035 * float(sampleIndex) * stride;
-      vec3 folded = z * haloRay;
-      folded.xz *= rotation;
-      folded += vec3(.06, .08, z - 1.5 - .1 * sin(.13 * time));
-      vec3 palette = .55 + .45 * cos(12. * radius - 2. * z
-        - .24 * time + vec3(0., 1.5, 3.6));
-      halo += stride * .012 * fractalGlow(folded, params.fractalFolds) * palette;
-    }
   }
 
   vec3 normalized = clouds / CLOUD_NORMALIZATION;
   vec3 cloudLight = normalized * normalized
     + .023 * normalized / (1. + normalized);
-  // Retain the luminous convergence, with only gentle central attenuation.
-  float coreMask = mix(.85, 1., smoothstep(.035, .25, radius));
-  return cloudLight * params.cloudEmission * coreMask
-    + halo * haloMask * params.haloEmission;
+  return cloudLight * params.cloudEmission;
+}
+
+vec3 integrateHalo(vec2 uv, float time, Parameters params, int samples, float stride) {
+  float radius = length(uv);
+  float mask = 1. - smoothstep(.035, .39, radius);
+  if (mask <= 0.) return vec3(0.);
+  float angle = .16 * time + .24 / (radius + .07);
+  mat2 rotation = mat2(cos(angle), sin(angle), -sin(angle), cos(angle));
+  vec3 haloRay = normalize(vec3(uv, .085));
+  vec3 halo = vec3(0.);
+  // Consecutive halo samples advance by a fixed angle in every channel.
+  vec3 phase = 12. * radius - .24 * time + vec3(0., 1.5, 3.6);
+  vec3 phaseCos = cos(phase), phaseSin = sin(phase);
+  float stepCos = cos(.07 * stride), stepSin = sin(.07 * stride);
+  for (int sampleIndex = 0; sampleIndex < MAX_SAMPLES; ++sampleIndex) {
+    if (sampleIndex >= samples) break;
+    float z = .035 * float(sampleIndex) * stride;
+    vec3 folded = z * haloRay;
+    folded.xz *= rotation;
+    folded += vec3(.06, .08, z - 1.5 - .1 * sin(.13 * time));
+    vec3 palette = .55 + .45 * phaseCos;
+    halo += stride * .012 * fractalGlow(folded, params.fractalFolds) * palette;
+    vec3 nextCos = phaseCos * stepCos + phaseSin * stepSin;
+    phaseSin = phaseSin * stepCos - phaseCos * stepSin;
+    phaseCos = nextCos;
+  }
+  return halo * mask * params.haloEmission;
 }
 
 vec3 finishLight(vec3 light, vec2 screen, float radius) {
@@ -186,28 +205,44 @@ vec3 finishLight(vec3 light, vec2 screen, float radius) {
 
 void mainImage(out vec4 color, vec2 pixel) {
   vec2 uv = (pixel - .5 * iResolution.xy) / iResolution.y;
-  vec2 screen = pixel / iResolution.xy * 2. - 1.;
   Parameters params = musicalParameters();
   float time = iTime * .15;
   float drift = smoothstep(.55, .95, sin(time * 1.7));
-  // Keep scene time moving forward. Shake only the screen coordinates.
   float idleShake = mix(.0008, .0022, 1. - iTravel.y);
   vec2 shake = (idleShake + .008 * drift)
     * sin(iTravel.z * vec2(12.45, 16.95) + vec2(0., 1.4));
-  vec2 view = uv + shake;
-  vec3 light = integrateNebula(view, uv, time, params, drift);
+  int samples = iQuality >= 2 ? MAX_SAMPLES : (iQuality == 1 ? 64 : 48);
+  float stride = float(MAX_SAMPLES) / float(samples);
+  if (iPass == 1) {
+    // Each visible or overscan pixel marches its cloud ray once. The halo
+    // stays in the composite because its sharp folds never enter the blur.
+    color = vec4(integrateCloud(uv - iPadding / iResolution.y + shake, time, params, drift, samples, stride), 1.);
+    return;
+  }
   float fastTravel = smoothstep(.28, .60, iTravel.w);
   float blur = max(drift, .65 * fastTravel);
-  if (blur > 0.) {
-    // Follow the sideways drift and add a subtle outward streak at high speed.
-    vec2 spread = drift * .012 * vec2(cos(time * .83), sin(time * .83))
-      + .016 * fastTravel * uv;
-    vec3 blurred = .5 * light + .25 * (
-      integrateNebula(view - spread, uv, time, params, drift) +
-      integrateNebula(view + spread, uv, time, params, drift));
-    light = mix(light, blurred, blur);
+  vec2 spread = drift * .012 * vec2(cos(time * .83), sin(time * .83))
+    + .016 * fastTravel * uv;
+  vec3 light;
+  if (iPass == 2) {
+    vec2 targetSize = vec2(textureSize(iCloud, 0));
+    vec2 at = (pixel + iPadding) / targetSize;
+    vec2 offset = spread * iResolution.y / targetSize;
+    light = texture(iCloud, at).rgb;
+    vec3 streak = .5 * light + .25 * (texture(iCloud, at - offset).rgb + texture(iCloud, at + offset).rgb);
+    light = mix(light, streak, blur);
+  } else {
+    vec2 view = uv + shake;
+    light = integrateCloud(view, time, params, drift, samples, stride);
+    if (blur > 0.) {
+      vec3 trailing = integrateCloud(view - spread, time, params, drift, samples, stride);
+      vec3 leading = integrateCloud(view + spread, time, params, drift, samples, stride);
+      light = mix(light, .5 * light + .25 * (trailing + leading), blur);
+    }
   }
-  color = vec4(finishLight(light, screen, length(uv)), 1.);
+  light *= mix(.85, 1., smoothstep(.035, .25, length(uv)));
+  vec2 screen = pixel / iResolution.xy * 2. - 1.;
+  color = vec4(finishLight(light + integrateHalo(uv, time, params, samples, stride), screen, length(uv)), 1.);
 }
 void main() { mainImage(outputColor, gl_FragCoord.xy); }
 `;
@@ -250,15 +285,34 @@ void main(){
   const bands = gl.getUniformLocation(program, 'iBands');
   const controls = gl.getUniformLocation(program, 'iControls');
   const quality = gl.getUniformLocation(program, 'iQuality');
-  s.surface = {canvas, gl, program, resolution, time, travel, bands, controls, quality};
+  const floatTarget = gl.getExtension('EXT_color_buffer_float');
+  const cloud = floatTarget ? {
+    texture:gl.createTexture(), framebuffer:gl.createFramebuffer(),
+    maxSize:gl.getParameter(gl.MAX_TEXTURE_SIZE), width:0, height:0, ready:false,
+  } : null;
+  if (cloud) {
+    gl.bindTexture(gl.TEXTURE_2D, cloud.texture);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MIN_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_MAG_FILTER, gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_S, gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D, gl.TEXTURE_WRAP_T, gl.CLAMP_TO_EDGE);
+    gl.bindTexture(gl.TEXTURE_2D, null);
+  }
+  const pass = gl.getUniformLocation(program, 'iPass');
+  const padding = gl.getUniformLocation(program, 'iPadding');
+  s.surface = {canvas, gl, program, resolution, time, travel, bands, controls, quality, cloud, pass, padding};
   s.dispose = () => {
     canvas.remove();
+    if (cloud) {
+      gl.deleteTexture(cloud.texture);
+      gl.deleteFramebuffer(cloud.framebuffer);
+    }
     gl.deleteProgram(program);
     gl.getExtension('WEBGL_lose_context')?.loseContext();
   };
 }
 // Presentation and audio plumbing. Keep musical timing in the common clock.
-const {canvas, gl, program, resolution, time, travel, controls, quality} = s.surface;
+const {canvas, gl, program, resolution, time, travel, controls, quality, cloud, pass, padding} = s.surface;
 const scale = a.shaderScale ?? 1;
 const width = Math.max(1, Math.round(p.width * scale));
 const height = Math.max(1, Math.round(p.height * scale));
@@ -300,6 +354,33 @@ if (dt > 0) {
 s.shapeTime = visualTime;
 gl.uniform4f(travel, s.cloudDepth, bassBoost, a.analysisTime ?? visualTime, s.cloudSpeed ?? 0);
 gl.uniform3fv(controls, s.shapeBands);
+const driftActive = Math.sin(visualTime * .15 * 1.7) > .55;
+// Pad the full-resolution target by the largest projected blur offset.
+const pad = Math.ceil(Math.max(width,height)*.008+height*.012)+2;
+const targetWidth = width + 2*pad, targetHeight = height + 2*pad;
+if (cloud && Math.max(targetWidth,targetHeight)<=cloud.maxSize && (driftActive || s.cloudSpeed > .28)) {
+  gl.bindFramebuffer(gl.FRAMEBUFFER, cloud.framebuffer);
+  if (targetWidth !== cloud.width || targetHeight !== cloud.height) {
+    cloud.width = targetWidth;
+    cloud.height = targetHeight;
+    gl.bindTexture(gl.TEXTURE_2D, cloud.texture);
+    gl.texImage2D(gl.TEXTURE_2D, 0, gl.RGBA16F, targetWidth, targetHeight, 0, gl.RGBA, gl.HALF_FLOAT, null);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER, gl.COLOR_ATTACHMENT0, gl.TEXTURE_2D, cloud.texture, 0);
+    cloud.ready = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+  }
+  gl.bindTexture(gl.TEXTURE_2D, null);
+  if (cloud.ready) {
+    gl.viewport(0, 0, targetWidth, targetHeight);
+    gl.uniform1f(padding, pad);
+    gl.uniform1i(pass, 1);
+    gl.drawArrays(gl.TRIANGLES, 0, 3);
+  }
+  gl.bindFramebuffer(gl.FRAMEBUFFER, null);
+  gl.viewport(0, 0, width, height);
+  gl.uniform1i(pass, cloud.ready ? 2 : 0);
+  if (cloud.ready) gl.bindTexture(gl.TEXTURE_2D, cloud.texture);
+} else gl.uniform1i(pass, 0);
 gl.drawArrays(gl.TRIANGLES, 0, 3);
+gl.bindTexture(gl.TEXTURE_2D, null);
 if (a.directWebGL && a.presentWebGL) a.presentWebGL(canvas);
 else p.drawingContext.drawImage(canvas, 0, 0, p.width, p.height);

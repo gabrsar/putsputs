@@ -121,11 +121,18 @@ void main(){
       const larger=new Float32Array(vertices.length*2);
       larger.set(vertices);vertices=larger;
     }
-    for(const [point,uv] of [[a,uvA],[b,uvB],[c,uvC]]){
-      vertices.set([point[0],point[1],point[2]??.211],used);vertices.set(color,used+3);
-      vertices.set(uv,used+7);vertices.set(style,used+9);
-      used+=stride;
-    }
+    writeVertex(a,uvA,color,style);
+    writeVertex(b,uvB,color,style);
+    writeVertex(c,uvC,color,style);
+  }
+  function writeVertex(point,uv,color,style){
+    vertices[used]=point[0];
+    vertices[used+1]=point[1];
+    vertices[used+2]=point[2]??.211;
+    vertices.set(color,used+3);
+    vertices.set(uv,used+7);
+    vertices.set(style,used+9);
+    used+=stride;
   }
   function shape(points,color,style=solid,uv){
     for(let k=1;k<points.length-1;k++){

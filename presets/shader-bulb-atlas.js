@@ -40,18 +40,25 @@ void mainImage(out vec4 color,in vec2 pixel){
  vec2 c=vec2(-.743,.124)+vec2(.018*cos(iMotion*.07),.025*sin(iMotion*.09))+vec2(iPhrase.y-.5,iPhrase.x-.5)*.008;
  c+=vec2(branch-neighbor,branch*.5-neighbor*.3)*mantle*.0016;
  float n=0.,trap=10.,crossTrap=10.,petalTrap=10.,lenSq=dot(z,z),stripe=0.,vascular=0.;
+ vec2 petalsPhase=vec2(cos(era*.2),-sin(era*.2));
+ vec2 stripePhase=vec2(sin(era*.13),cos(era*.13));
  for(int j=0;j<110;j++){
   if(j>=56+18*iQuality)break;
   if(lenSq>64.)break;
   z=vec2(z.x*z.x-z.y*z.y,2.*z.x*z.y)+c;
-  float orbitAngle=atan(z.y,z.x);
-  if(j<5)z+=vec2(-z.y,z.x)*tissueBand(orbitAngle)*.00055/(1.+dot(z,z));
-  lenSq=dot(z,z);n+=1.;
-  vascular+=exp(-abs(length(z)-.58)*32.)*branch*exp(-float(j)*.11);
+  float orbitSq=dot(z,z);
+  vec2 unit=orbitSq>1e-30?z*inversesqrt(orbitSq):vec2(1.,0.);
+  if(j<5)z+=vec2(-z.y,z.x)*tissueBand(atan(z.y,z.x))*.00055/(1.+orbitSq);
+  lenSq=j<5?dot(z,z):orbitSq;n+=1.;
+  float radius=sqrt(lenSq);
+  vascular+=exp(-abs(radius-.58)*32.)*branch*exp(-float(j)*.11);
   trap=min(trap,abs(length(z-vec2(.25,.12))-.58));
   crossTrap=min(crossTrap,min(abs(z.x),abs(z.y)));
-  petalTrap=min(petalTrap,abs(length(z)-(.45+.10*cos(orbitAngle*5.+era*.2))));
-  stripe+=sin(orbitAngle*4.+era*.13)*exp(-float(j)*.08);
+  vec2 second=vec2(unit.x*unit.x-unit.y*unit.y,2.*unit.x*unit.y);
+  vec2 fourth=vec2(second.x*second.x-second.y*second.y,2.*second.x*second.y);
+  vec2 fifth=vec2(fourth.x*unit.x-fourth.y*unit.y,fourth.x*unit.y+fourth.y*unit.x);
+  petalTrap=min(petalTrap,abs(radius-(.45+.10*dot(fifth,petalsPhase))));
+  stripe+=dot(fourth,stripePhase)*exp(-float(j)*.08);
  }
  float escaped=step(64.,lenSq);
  float smoothN=n+1.-log2(max(1.,log2(max(2.,sqrt(lenSq)))));

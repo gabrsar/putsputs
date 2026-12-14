@@ -515,7 +515,7 @@ function configureHost(p){
  };
  p.draw=()=>{
   if(sketch!==p)return;
-  const limitShader=p===shaderHost&&['auto','balanced','performance'].includes(qualityControl?.value);
+  const limitShader=p===shaderHost&&['balanced','performance'].includes(qualityControl?.value);
   const desiredFps=libraryDialog?.open?24:limitShader?60:1000;
   if(desiredFps!==targetFps){targetFps=desiredFps;p.frameRate(targetFps);slowFrameTime=0;}
   const player=window.avsPlayer, visualPaused=player?.visualPaused;

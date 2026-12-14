@@ -38,9 +38,17 @@ vec4 objectSDF(vec3 world,float wakeFraction){
  ivec3 closestBeam=ivec3(0);
  float closest=1e4,columnSeed=0.,closestWake=0.,closestBehind=0.;
  vec2 nearestSide=sign(fract(p.xy/spacing)-.5);
- for(int x=-1;x<=1;x++)for(int y=-1;y<=1;y++){
-  if(iQuality<=1&&(float(x)*nearestSide.x<0.||float(y)*nearestSide.y<0.))continue;
-  vec2 id=cell+vec2(float(x),float(y));
+ for(int x=0;x<3;x++)for(int y=0;y<3;y++){
+  // Seed the distance with the home column, then visit the near side
+  // of the pixel before spending a hash on the farther candidates.
+  vec2 order=vec2(x==0?0.:x==1?1.:-1.,y==0?0.:y==1?1.:-1.);
+  vec2 direction=mix(vec2(-1.),vec2(1.),greaterThanEqual(nearestSide,vec2(0.)));
+  vec2 neighbor=order*direction;
+  if(iQuality<=1&&any(lessThan(neighbor*nearestSide,vec2(0.))))continue;
+  vec2 id=cell+neighbor;
+  // A column cannot reach outside its maximum jitter and beam width.
+  vec2 bound=abs(p.xy-(id+.5)*spacing)-(.325*spacing+.0531);
+  if(max(bound.x,bound.y)>closest)continue;
   float h=hash(id),h2=hash(id+57.7);
   vec2 center=(id+.5+(vec2(h,h2)-.5)*.65)*spacing;
   vec2 lateral=abs(p.xy-center)-(.027+h*.026);
@@ -65,6 +73,8 @@ vec4 objectSDF(vec3 world,float wakeFraction){
  }
  float distanceField=max(closest,wall);
  if(distanceField>.42)return vec4(0.,0.,0.,distanceField);
+ float wakeFade=1.-smoothstep(0.,max(.001,closestWake),closestBehind);
+ if(wakeFade<=0.)return vec4(0.,0.,0.,distanceField);
  float note=band(beamBand(closestBeam));
  float chapter=iTravel*.022;
  float blend=smoothstep(.68,1.,fract(chapter));
@@ -73,10 +83,10 @@ vec4 objectSDF(vec3 world,float wakeFraction){
  float next=family<.5?2.75:family<1.5?4.70:.72;
  float beamTone=columnSeed*2.10+iPhrase.y*.24;
  vec3 channels=vec3(0.,2.0944,4.1888);
- vec3 tint=mix(.52+.48*cos(channels+offset+beamTone),.52+.48*cos(channels+next+beamTone),blend);
+ vec3 tint=.52+.48*cos(channels+offset+beamTone);
+ if(blend>0.)tint=mix(tint,.52+.48*cos(channels+next+beamTone),blend);
  float presence=smoothstep(.04,.78,iResponse.x);
  tint*=.0018+presence*(.012+pow(note,.85)*.70);
- float wakeFade=1.-smoothstep(0.,max(.001,closestWake),closestBehind);
  return vec4(tint*wakeFade,distanceField);
 }
 

@@ -95,22 +95,33 @@ void mainImage(out vec4 color,in vec2 pixel){
   q.xy=turn(world.z*.09+chapter*.23)*q.xy;
   float breath=.27*sin(cell*.83+chapter*.67+sin(chapter*.21)*.48)+iBands.x*.11;
   float d=8.;
+  vec3 b=q;
+  b.xy=turn(sin(chapter*.39+cell*.4)*.22)*b.xy;
   for(int j=0;j<4;j++){
-   vec3 b=q;b.xy=turn(float(j)*.785398+sin(chapter*.39+cell*.4)*.22)*b.xy;
    float size=.83+float(j)*.23+breath;
    float frame=abs(frameBox(b,vec3(size,size,.055+float(j)*.023)))-.014;
    d=min(d,frame);
+   // The four frames differ by a fixed 45-degree rotation.
+   b.xy=vec2(b.x-b.y,b.x+b.y)*.70710678;
+  }
+  float stepSize=clamp(abs(d)*.72,.035,.85);
+  // Beyond this distance even 64 of these samples stay below a display code.
+  if(abs(d)>.42){
+   travel+=stepSize;
+   if(travel>48.)break;
+   continue;
   }
   float ink=exp(-abs(d)*37.);
-  float etch=iQuality>=2?.5+.5*cos(atan(q.y,q.x)*32.+q.z*9.+chapter):.5;
+  float angle=atan(q.y,q.x);
+  float etch=iQuality>=2?.5+.5*cos(angle*32.+q.z*9.+chapter):.5;
   float band=spectral(mod(abs(cell),12.));
   vec3 tint=.5+.5*cos(vec3(.3,2.45,4.65)+cell*.59+chapter*.42);
   vec4 event=iEvents[i%8];
-  float gilding=iQuality>=1?life(event)*pow(.5+.5*cos(atan(q.y,q.x)*4.+event.w*3.+event.x*2.),18.):0.;
+  float gilding=iQuality>=1?life(event)*pow(.5+.5*cos(angle*4.+event.w*3.+event.x*2.),18.):0.;
   float density=ink*(.036+band*.058)*(1.+etch*.3+gilding*.65);
   light+=transmission*tint*density*exp(-travel*.015);
   transmission*=1.-clamp(density*.46,0.,.3);
-  travel+=clamp(abs(d)*.72,.035,.85);
+  travel+=stepSize;
   if(travel>48.||transmission<.08)break;
  }
  // The primary architecture occludes the quieter array of recursive descendants.
