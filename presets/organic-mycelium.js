@@ -18,19 +18,16 @@ if(!s.gl){
  for(const [type,source] of [[gl.VERTEX_SHADER,`#version 300 es
  layout(location=0) in vec4 point;
  layout(location=1) in vec2 tint;
- uniform vec4 view;
+ uniform vec3 view;
  uniform bool tip;
  out vec4 light;
  void main(){
-  float angle=.47*sin(view.x*.09),yaw=sin(angle),co=cos(angle);
-  vec3 v=vec3((point.x-.5)*view.y,.5-point.y,point.z);
-  v.xz=mat2(co,yaw,-yaw,co)*v.xz;
-  float zoom=1.55/(1.8+v.z);
-  gl_Position=vec4(2.*zoom*v.x/view.y,2.*zoom*v.y,0.,1.);
-  gl_PointSize=clamp(view.z*zoom*(.034+.042*tint.y),4.,80.);
+  // XY is projected once at birth. Z controls apparent size and attenuation.
+  gl_Position=vec4(point.xy,0.,1.);
+  gl_PointSize=clamp(view.z*point.z*(.012+.015*tint.y),3.,42.);
   vec3 rgb=.56+.44*cos(tint.x+vec3(0.,4.19,2.09));
-  float fade=clamp(1.-(view.x-point.w)/view.w,0.,1.);
-  light=vec4(rgb,tip?.68+tint.y*.55:fade*fade*(.37+.88*tint.y)*zoom);
+  float fade=clamp(1.-(view.x-point.w)/view.y,0.,1.);
+  light=vec4(rgb,(tip ? .26+.24*tint.y : fade*fade*(.21+.36*tint.y))*point.z);
  }`],[gl.FRAGMENT_SHADER,`#version 300 es
  precision highp float;
  in vec4 light;
@@ -40,7 +37,7 @@ if(!s.gl){
   vec3 rgb=light.rgb;
   if(tip){
    float d=length(gl_PointCoord-.5);
-   rgb=rgb*exp(-d*7.)+vec3(1.)*(1.-smoothstep(.022,.085,d));
+   rgb=rgb*exp(-d*9.)+vec3(.18)*(1.-smoothstep(.02,.08,d));
   }
   color=vec4(rgb*light.a,1.);
  }`]]){
@@ -55,12 +52,13 @@ if(!s.gl){
  gl.bufferData(gl.ARRAY_BUFFER,(capacity*2+64)*24,gl.DYNAMIC_DRAW);
  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,4,gl.FLOAT,false,24,0);
  gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,2,gl.FLOAT,false,24,16);
- gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
+ gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_COLOR);
+ s.births=new Float64Array(capacity);
  s.count=s.head=0;s.segments=new Float32Array(64*12);s.tips=new Float32Array(64*6);
  s.dispose=()=>{canvas.remove();gl.getExtension('WEBGL_lose_context')?.loseContext();};
  s.bands=Array.from({length:bandCount},(_,i)=>({lo:28*Math.pow(620,i/bandCount),hi:28*Math.pow(620,(i+1)/bandCount),level:0,slow:0,hit:false}));
  s.roots=s.bands.map((_,band)=>({
-  band,x:rand(.15,.85),y:rand(.14,.86),angle:rand(0,tau),seed:rand(0,500),cooldown:0,age:0,child:false,heading:0,
+  band,z:rand(-.21,.21),pitch:0,x:rand(.15,.85),y:rand(.14,.86),angle:rand(0,tau),seed:rand(0,500),cooldown:0,age:0,child:false,heading:0,
  }));
 }
 const gl=s.gl,canvas=gl.canvas;
@@ -104,7 +102,7 @@ for(const root of s.roots){
  const band=s.bands[root.band],v=band.level;
  root.age+=dt;root.cooldown-=dt;
  if(mouse.clicked&&!root.child){
-  root.anchor=null;root.x=clamp((mouse.nx??.5)+rand(-.13,.13));root.y=clamp((mouse.ny??.5)+rand(-.13,.13));
+  root.anchor=null;root.z=0;root.pitch=0;root.x=clamp((mouse.nx??.5)+rand(-.13,.13));root.y=clamp((mouse.ny??.5)+rand(-.13,.13));
  }
  if(root.child){
   root.weak=v<.16?(root.weak??0)+dt:Math.max(0,(root.weak??0)-dt*2);
@@ -126,7 +124,12 @@ for(const root of s.roots){
   if(Math.abs(turn)>Math.PI-.035)turn=(yaw<0?-1:1)*Math.PI;
   root.angle+=turn*(1-Math.exp(-dt*pressure*6.8));
  }
- const speed=v*(36+rank*32)*dt;
+ // A continuous inclination lets forks inherit depth without jumping at birth.
+ const incline=.88*Math.sin(root.seed+root.heading*.53)-root.z*2.8;
+ root.pitch+=(incline-root.pitch)*(1-Math.exp(-dt*1.6));
+ const distance=v*(36+rank*32)*dt;
+ root.z=clamp(root.z+Math.sin(root.pitch)*distance/size,-.34,.34);
+ const speed=distance*Math.cos(root.pitch);
  root.x+=Math.cos(root.angle)*speed/w;root.y+=Math.sin(root.angle)*speed/h;
  const overshoot=Math.max(3,size*.022);
  if(root.x*w<-overshoot||root.x*w>w+overshoot||root.y*h<-overshoot||root.y*h>h+overshoot){
@@ -136,8 +139,8 @@ for(const root of s.roots){
   root.angle=Math.atan2(edgeY,edgeX);
   continue;
  }
- root.z=.29*Math.sin(root.heading*.67+rank*13)+.055*Math.sin(root.heading*2.2+root.seed);
- const point=[root.x,root.y,root.z,t,2.46+rank*4.65,v];
+ const zoom=1.55/(1.8+root.z);
+ const point=[(root.x*2-1)*zoom,(1-root.y*2)*zoom,zoom,t,2.46+rank*4.65,v];
  s.tips.set(point,tips++*6);
  if(capture){
   if(root.anchor){
@@ -154,15 +157,22 @@ for(const root of s.roots){
 }
 s.roots=s.roots.filter(root=>!root.dead).concat(children);
 // Circular GPU history. Upload only new branches, never the old network.
+while(s.count&&t-s.births[(s.head-s.count+capacity)%capacity]>=lifetime)s.count--;
 if(lines){
  const first=Math.min(capacity-s.head,lines);
+ s.births.fill(t,s.head,s.head+first);
+ if(first<lines)s.births.fill(t,0,lines-first);
  gl.bufferSubData(gl.ARRAY_BUFFER,s.head*48,s.segments,0,first*12);
  if(first<lines)gl.bufferSubData(gl.ARRAY_BUFFER,0,s.segments,first*12,(lines-first)*12);
  s.head=(s.head+lines)%capacity;s.count=Math.min(capacity,s.count+lines);
 }
 gl.clearColor(.006,.012,.032,1);gl.clear(gl.COLOR_BUFFER_BIT);
-gl.uniform4f(s.view,t,w/h,Math.min(W,H),lifetime);
-gl.uniform1i(s.tip,0);gl.drawArrays(gl.LINES,0,s.count*2);
+gl.uniform3f(s.view,t,lifetime,Math.min(W,H));
+gl.uniform1i(s.tip,0);
+const oldest=(s.head-s.count+capacity)%capacity;
+const contiguous=Math.min(s.count,capacity-oldest);
+if(contiguous)gl.drawArrays(gl.LINES,oldest*2,contiguous*2);
+if(contiguous<s.count)gl.drawArrays(gl.LINES,0,(s.count-contiguous)*2);
 if(tips){
  gl.bufferSubData(gl.ARRAY_BUFFER,capacity*48,s.tips,0,tips*6);
  gl.uniform1i(s.tip,1);gl.drawArrays(gl.POINTS,capacity*2,tips);
