@@ -308,6 +308,8 @@ function observeFrameTime(p){
  if(slowFrameTime>=900){autoScale=Math.max(.55,autoScale*.8);slowFrameTime=0;}
 }
 function disposeCurrentState(){
+ // Some presets release the GL context but leave its opaque canvas on stage.
+ if(directWebGL)$('stage').querySelectorAll('.direct-webgl-stage').forEach(canvas=>canvas.remove());
  const dispose=state.dispose;state.dispose=null;
  if(typeof dispose==='function')try{dispose()}catch(error){console.warn('Preset cleanup:',error.message)}
 }

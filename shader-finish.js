@@ -12,7 +12,11 @@
  uniform float bloom, contrast;
  out vec4 outputColor;
  float luma(vec3 c){return dot(c,vec3(.2126,.7152,.0722));}
- vec3 highlight(vec3 c){return c*smoothstep(.43,.91,max(c.r,max(c.g,c.b)));}
+ // Keep the existing bloom below the knee. Boost only near-saturated emitters.
+ vec3 highlight(vec3 c){
+   float peak=max(c.r,max(c.g,c.b));
+   return c*(smoothstep(.43,.91,peak)+1.15*smoothstep(.76,1.,peak));
+ }
  float dither(vec2 pixel){
    float noise=fract(52.9829189*fract(dot(pixel,vec2(.06711056,.00583715))));
    return (noise-.5)/255.;
@@ -31,7 +35,8 @@
      float vertical=abs(luma(up)-luma(down));
      vec3 across=horizontal>vertical?(left+right)*.5:(up+down)*.5;
      base=mix(center,across,.18*smoothstep(.05,.34,max(horizontal,vertical)));
-     glow=(highlight(left)+highlight(right)+highlight(up)+highlight(down))*.11;
+     glow=highlight(center)*(.16*smoothstep(.76,1.,max(center.r,max(center.g,center.b))));
+     glow+=(highlight(left)+highlight(right)+highlight(up)+highlight(down))*.11;
      if(quality>=3){
        vec2 radius=max(vec2(1.),min(1./pixel.x,1./pixel.y)*.004)*pixel;
        glow+=(highlight(texture(scene,uv+radius).rgb)+highlight(texture(scene,uv-radius).rgb)

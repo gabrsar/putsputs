@@ -99,6 +99,15 @@
      ctx.drawImage(directional.canvas,-x,-y,w,h);
      smear.filter='none';
     }
+    // Reuse the low-resolution streak buffer after the fringe pass.
+    // Flatten alpha onto black before isolating the brightest phosphor.
+    smear.save();smear.fillStyle='#000';smear.fillRect(0,0,rw,rh);
+    smear.drawImage(ink,0,0,rw,rh);smear.restore();
+    detail.ctx.clearRect(0,0,rw,rh);
+    detail.ctx.filter='brightness(75%) contrast(5) blur('+Math.max(1,tight*1.9).toFixed(2)+'px)';
+    detail.ctx.drawImage(directional.canvas,0,0);
+    detail.ctx.filter='none';
+    ctx.globalAlpha=.48;ctx.drawImage(detail.canvas,0,0,w,h);
     ctx.restore();
    },
    surface(ctx,pad){
@@ -175,7 +184,9 @@ window.avsScopeTrace=(p,a,s,path,peak,color,core,mode,travel=0)=>{
   glow.restore();
   glow.globalAlpha=power*(1-Math.exp(-dt/.020));
   glow.drawImage(beam.canvas,0,0);
-  c.globalAlpha=opacity*(1-.24*s.activity);
+  // Concentrate the extra light near the beam, leaving the long tail soft.
+  const boost=1+.48*power**4/(1+spread*40);
+  c.globalAlpha=opacity*boost*(1-.24*s.activity);
   c.drawImage(glow.canvas,unit*spread*.19,unit*spread*.08,w,h);
  }
  for(const trace of s.traces)trace.age+=dt;
