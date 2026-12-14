@@ -24,10 +24,11 @@ if(!s.gl){
  void main(){
   // XY is projected once at birth. Z controls apparent size and attenuation.
   gl_Position=vec4(point.xy,0.,1.);
-  gl_PointSize=clamp(view.z*point.z*(.012+.015*tint.y),3.,42.);
-  vec3 rgb=.56+.44*cos(tint.x+vec3(0.,4.19,2.09));
+  gl_PointSize=clamp(view.z*point.z*(.010+.013*tint.y),4.,34.);
+  vec3 rgb=.52+.48*cos(tint.x+vec3(0.,4.19,2.09));
   float fade=clamp(1.-(view.x-point.w)/view.y,0.,1.);
-  light=vec4(rgb,(tip ? .26+.24*tint.y : fade*fade*(.21+.36*tint.y))*point.z);
+  float strength=tip ? .42+.46*tint.y : fade*fade*(.46+.47*sqrt(tint.y));
+  light=vec4(rgb,strength*point.z);
  }`],[gl.FRAGMENT_SHADER,`#version 300 es
  precision highp float;
  in vec4 light;
@@ -37,7 +38,9 @@ if(!s.gl){
   vec3 rgb=light.rgb;
   if(tip){
    float d=length(gl_PointCoord-.5);
-   rgb=rgb*exp(-d*9.)+vec3(.18)*(1.-smoothstep(.02,.08,d));
+   float halo=.64*(1.-smoothstep(.06,.47,d));
+   float core=1.-smoothstep(.065,.23,d);
+   rgb=rgb*halo+mix(rgb,vec3(1.),.32)*core*.65;
   }
   color=vec4(rgb*light.a,1.);
  }`]]){
@@ -127,7 +130,7 @@ for(const root of s.roots){
  // A continuous inclination lets forks inherit depth without jumping at birth.
  const incline=.88*Math.sin(root.seed+root.heading*.53)-root.z*2.8;
  root.pitch+=(incline-root.pitch)*(1-Math.exp(-dt*1.6));
- const distance=v*(36+rank*32)*dt;
+ const distance=(.52*v+.94*Math.sqrt(v))*(36+rank*32)*dt;
  root.z=clamp(root.z+Math.sin(root.pitch)*distance/size,-.34,.34);
  const speed=distance*Math.cos(root.pitch);
  root.x+=Math.cos(root.angle)*speed/w;root.y+=Math.sin(root.angle)*speed/h;
@@ -140,8 +143,11 @@ for(const root of s.roots){
   continue;
  }
  const zoom=1.55/(1.8+root.z);
- const point=[(root.x*2-1)*zoom,(1-root.y*2)*zoom,zoom,t,2.46+rank*4.65,v];
- s.tips.set(point,tips++*6);
+ const point=[(root.x*2-1)*zoom,(1-root.y*2)*zoom,zoom,t,.63+rank*5.3,v];
+ const tipOffset=tips++*6;
+ s.tips.set(point,tipOffset);
+ const accent=Math.max(0,v-band.slow);
+ s.tips[tipOffset+5]=clamp(Math.sqrt(v)+accent*.65);
  if(capture){
   if(root.anchor){
    s.segments.set(root.anchor,lines*12);s.segments.set(point,lines*12+6);lines++;

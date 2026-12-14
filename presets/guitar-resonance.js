@@ -63,12 +63,12 @@ if(!s.guitarStatic||s.guitarStatic.w!==w||s.guitarStatic.h!==h||s.guitarStatic.s
 }
 const out=p.drawingContext;out.save();try{out.setTransform(1,0,0,1,0,0);out.globalCompositeOperation='source-over';out.globalAlpha=1;out.filter='none';out.drawImage(s.guitarStatic.canvas,0,0,p.canvas.width,p.canvas.height);}finally{out.restore();}
 p.blendMode(p.BLEND);p.colorMode(p.RGB,255);p.translate(cx,cy);p.scale(scale);p.rotate(Math.PI/2);p.noFill();
-if(!s.strings)s.strings=Array.from({length:6},(_,i)=>({energy:0,attack:0,wasHit:false,phase:i*.7}));
+if(!s.strings)s.strings=Array.from({length:6},(_,i)=>({energy:0,attack:0,pitchActive:false,wasHit:false,phase:i*.7}));
 // Standard tuning E2 A2 D3 G3 B3 E4. Interpolate local FFT maxima,
- // suppress strong overtones and prefer a compact playable fingering.
+// suppress strong overtones and prefer a compact playable fingering.
 const tuning=[40,45,50,55,59,64],fft=a.detailMagnitude??a.spectrum;
 const hz=a.detailMagnitude?a.detailBinHz:a.binHz;
-s.notes??=[];s.until=(s.until??0)-dt;
+s.until=(s.until??0)-dt;
 if(s.until<=0&&fft&&hz>0){
  s.until=.055;
  const peaks=[];
@@ -82,6 +82,7 @@ if(s.until<=0&&fft&&hz>0){
  }
  peaks.sort((x,y)=>y.v-x.v);
  const occupied=new Set(),played=[];
+ for(const string of s.strings)string.pitchActive=false;
  for(const peak of peaks){
   if(played.length===3||peak.v<peaks[0].v*.37)break;
   if(played.some(q=>Math.abs(peak.freq/q.freq-Math.round(peak.freq/q.freq))<.032))continue;
@@ -94,12 +95,7 @@ if(s.until<=0&&fft&&hz>0){
   }
   if(choice<0)continue;
   occupied.add(choice);played.push(peak);
-  const fret=peak.note-tuning[choice],string=s.strings[choice];
-  if(string.note!==peak.note||peak.v>1.6*string.last||!s.notes.some(n=>n.i===choice&&n.age<.47)){
-   s.notes.push({i:choice,age:0,y:-1.65+2.01*(1-2**(-fret/12))});
-   string.attack=1;
-  }
-  string.note=peak.note;string.last=peak.v;
+  s.strings[choice].pitchActive=true;
  }
 }
 let plucked=-1;
@@ -114,30 +110,20 @@ for(let i=0;i<6;i++){
  const attack=picked?1:hit&&!string.wasHit?strength:0;
  string.wasHit=hit;
  string.attack=Math.max(attack,string.attack*Math.exp(-dt/(.33-i*.022)));
- string.energy=Math.max(picked?1:0,strength*.78,string.energy*Math.exp(-dt/(1.65-i*.13)));
+ const target=Math.max(strength*.66,string.pitchActive ? .32 : 0);
+ const response=target>string.energy ? .09 : .48;
+ string.energy+=(target-string.energy)*(1-Math.exp(-dt/response));
  string.phase+=dt*(20+i*4.3+string.attack*5);
  // Let each attack ring out around the steady vibration. Both ends stay pinned.
- const amplitude=.00025+Math.min(.034,(string.energy*.028+string.attack*.017)*(1-i*.037));
+ const amplitude=.00025+(string.energy*.009+string.attack*.008)*(1-i*.037);
  const x=(i-2.5)*.034,points=[];
  for(let j=0;j<=64;j++){
-  const u=j/64,envelope=Math.sin(u*Math.PI),sample=a.waveform?.length?(a.waveform[Math.floor(u*(a.waveform.length-1))]||0):0;
-  const vibration=envelope*(Math.sin(string.phase)*Math.sin(u*Math.PI)+.30*Math.sin(string.phase*2.003)*Math.sin(u*TAU)+.10*Math.sin(string.phase*3.007)*Math.sin(u*TAU*1.5))*amplitude+sample*envelope*.009*strength;
+  const u=j/64,envelope=Math.sin(u*Math.PI);
+  const vibration=envelope*(Math.sin(string.phase)*Math.sin(u*Math.PI)+.30*Math.sin(string.phase*2.003)*Math.sin(u*TAU)+.10*Math.sin(string.phase*3.007)*Math.sin(u*TAU*1.5))*amplitude;
   points.push([x+vibration,-1.71+u*2.046]);
  }
  p.stroke(14,9,7,95);p.strokeWeight(.0036+(5-i)*.00018);p.beginShape();for(const [xx,yy]of points)p.vertex(xx+.002,yy+.002);p.endShape();
- p.stroke(i<3?226:211,i<3?185:213,i<3?112:203,205+string.energy*40);p.strokeWeight(.0010+(5-i)*.00023);p.beginShape();for(const [xx,yy]of points)p.vertex(xx,yy);p.endShape();
+ p.stroke(i<3?226:211,i<3?185:213,i<3?112:203,220);p.strokeWeight(.0010+(5-i)*.00023);p.beginShape();for(const [xx,yy]of points)p.vertex(xx,yy);p.endShape();
 }
 s.lastPlucked=plucked;
-out.save();out.globalCompositeOperation='lighter';
-s.notes=s.notes.filter(note=>(note.age+=dt)<.84);
-for(const note of s.notes){
- const x=(note.i-2.5)*.034,u=note.age/.84;
- out.globalAlpha=(1-u)**2;
- const glow=out.createRadialGradient(x,note.y,0,x,note.y,.07);
- glow.addColorStop(0,'#fff6ac');glow.addColorStop(1,'#ff701000');
- out.fillStyle=glow;out.fillRect(x-.07,note.y-.07,.14,.14);
- out.lineWidth=.0026;out.strokeStyle=note.i<3?'#ffbc63':'#93efff';
- out.beginPath();out.arc(x,note.y,.009+u*.13,0,TAU);out.stroke();
-}
-out.restore();
 if(a.showHUD){p.push();p.resetMatrix();p.noStroke();p.fill(210,192,157,180);p.textSize(10);p.textAlign(p.LEFT,p.BOTTOM);p.text('mouse pressionado: dedilhar · seis faixas excitam seis cordas',14,h-13);p.pop();}

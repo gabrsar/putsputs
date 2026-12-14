@@ -3,7 +3,9 @@
 const {width:w,height:h}=p;
 const ctx=p.drawingContext, size=Math.min(w,h), tau=Math.PI*2;
 const dt=Math.max(0,Math.min(.1,a.analysisDt??1/60));
-const step=1/120, gravity=2.65, backDepth=1.09;
+const step=1/120, gravity=2.65;
+const random=()=>a.rand?a.rand(0,1):Math.random();
+const calm=(t)=>t*t*(3-2*t);
 const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 const project=(x,z,height=0)=>{
   const scale=1/(1+1.63*z);
@@ -17,14 +19,12 @@ const palettes=s.palettes??={
 };
 // Each throw has its own material, launch speed and route across the floor.
 const scenes=s.scenes??=[
-  {kind:'ball',color:'yellow',route:'back',up:1.22,speed:.72,bounce:.61,drag:.32},
-  {kind:'ball',color:'blue',route:'back',up:.78,speed:.72,bounce:.77,drag:.27},
+  {kind:'ball',color:'yellow',route:'run',up:1.22,speed:.72,bounce:.61,drag:.32},
+  {kind:'ball',color:'blue',route:'run',up:.78,speed:.72,bounce:.77,drag:.27},
   {kind:'ball',color:'yellow',route:'hole',depth:.56,x:.13,up:.74,speed:.97,bounce:.46,drag:.28},
-  {kind:'bird',color:'cream',depth:.29,speed:.48,lift:.20,flap:4.6},
-  {kind:'plush',color:'cream',route:'back',up:.46,speed:.94,bounce:.12,drag:.36},
+  {kind:'plush',color:'cream',route:'run',up:.46,speed:.94,bounce:.12,drag:.36},
   {kind:'ball',color:'blue',route:'rest',depth:.37,x:.18,up:.88,speed:.69,bounce:.51,drag:.54},
   {kind:'ball',color:'cream',route:'hole',depth:.69,x:.19,up:.92,speed:.94,bounce:.33,drag:.26},
-  {kind:'bird',color:'aqua',depth:.44,speed:.59,lift:.27,flap:5.4},
   {kind:'plush',color:'aqua',route:'hole',depth:.52,x:.19,up:.58,speed:1.03,bounce:.11,drag:.43}
 ];
 const shutter=s.shutter??={openness:0,opening:false,x:0,z:0};
@@ -36,35 +36,29 @@ s.glow??=0;
 s.glow+=(clamp(a.level??0,0,1)-s.glow)*(1-Math.exp(-dt*1.35));
 
 function launch(direction){
-  const random=()=>a.rand?a.rand(0,1):Math.random();
   s.index=(s.index+1+Math.floor(random()*(scenes.length-1)))%scenes.length;
   const scene={...scenes[s.index]};
-  const roll=random();
-  if(scene.kind==='bird'){
-    scene.lift=.12+.19*random();scene.depth=.16+.38*random();
-    scene.flap=3.4+3*random();scene.speed=.33+.28*random();
-    scene.route=roll<.33?'dive':roll<.66?'skip':'glide';
+  scene.up*=.8+.26*random();
+  scene.speed*=.88+.18*random();
+  if(scene.kind==='ball' && random()<.30){
+    Object.assign(scene,{route:'rest',depth:.42,x:.28,up:.62,speed:.59,drag:.42});
+  }else if(scene.route==='hole'){
+    scene.x=random()*.44-.14;
+    scene.depth=.32+random()*.42;
   }else{
-    scene.up*=.8+.42*random();scene.speed*=.88+.26*random();
-    if(roll<.4){
-      scene.route='run';scene.depth=.13+.28*random();scene.speed=.43+.26*random();scene.drag=0;
-    }else if(scene.route==='hole'){
-      scene.x=random()*.44-.14;scene.depth=.32+random()*.42;
-    }
+    Object.assign(scene,{route:'run',depth:.22+random()*.14,speed:.41,drag:0});
   }
   s.direction=-direction;
-  const startX=-direction*(scene.kind==='bird'?1.42:.62);
-  const startZ=scene.kind==='bird'?scene.depth:.045;
-  const endX=scene.route==='dive'?direction*(random()*.5-.2):
-    scene.route==='run'?direction*1.35:scene.kind==='bird'?-startX:direction*(scene.x??0);
-  const endZ=scene.kind==='bird'?scene.depth+.18:(scene.depth??1.24);
+  const startX=-direction*(.62+.10*size/w), startZ=.045;
+  const endX=direction*(scene.route==='run'?1.04:scene.x);
+  const endZ=scene.depth;
   s.body={
     ...scene,direction,startX,startZ,dx:endX-startX,dz:endZ-startZ,
-    progress:0,y:scene.kind==='bird'?.31:.035,vy:scene.up??0,
+    progress:0,y:.035,vy:scene.up,
     angle:0,spin:direction*(scene.kind==='plush'?1.8:5),compression:0,
     radius:scene.kind==='plush'?.084:.070,age:0,rest:0,falling:false
   };
-  Object.assign(shutter,{openness:0,opening:scene.route==='hole'||scene.route==='dive',x:endX,z:endZ});
+  Object.assign(shutter,{openness:0,opening:scene.route==='hole',x:endX,z:endZ});
 }
 
 function position(body,progress=body.progress){
@@ -101,20 +95,9 @@ function advance(){
     return;
   }
   const body=s.body;
-  body.age+=step;
-  if(body.age>12){finish(.35);return;}
-  if(body.kind==='bird'&&!body.falling){
-    body.progress+=body.speed*step;
-    const u=clamp(body.progress,0,1);
-    body.y=.31-body.lift*Math.sin(Math.PI*u)+.16*u;
-    body.angle=body.direction*(-body.lift*Math.PI*Math.cos(Math.PI*u)+.16)*.42;
-    if(body.route==='dive'){
-      body.y=.34*(1-u*u)+.07*Math.sin(2*Math.PI*u);
-      if(u===1){body.progress=1;body.falling=true;body.vy=-.32;body.speed=0;}
-    }else{
-      if(body.route==='skip')body.y=.025+.26*Math.abs(Math.cos(3*Math.PI*u));
-      if(u===1)finish(.22+body.depth*.9);
-    }
+  if(body.pickup){
+    body.pickup.time+=step;
+    if(body.pickup.time>=body.pickup.approach+body.pickup.depart)finish(2.6);
     return;
   }
 
@@ -126,18 +109,12 @@ function advance(){
     body.vy-=gravity*step;
     body.y+=body.vy*step;
     body.angle+=body.spin*step;
-    if(body.y<-body.radius*2.6)finish(.70);
+    if(body.y<-body.radius*2.6)finish(1.6);
     return;
   }
 
   body.progress=next;
-  if(body.route==='run'){
-    if(next>=1){finish(.32);return;}
-    if(!body.y&&!body.vy){
-      body.speed=Math.min(1.12,body.speed+step*.85);
-      if(body.kind==='plush')body.vy=.39;
-    }
-  }
+  if(body.route==='run' && next>=1){finish(1.8);return;}
   body.compression*=Math.exp(-step*29);
   if(body.y>0 || body.vy>0){
     body.angle+=body.spin*step;
@@ -165,19 +142,29 @@ function advance(){
     body.angle+=body.spin*step;
   }
 
-  if(body.route==='back' && body.progress>=1)finish(.32);
   if(body.speed===0 && body.y===0 && body.vy===0){
     body.rest+=step;
-    if(body.rest>=.85 && !body.restHatch){
-      body.restHatch=true;
+    if(body.rest<1.25)return;
+    const point=position(body);
+    if(body.route==='rest'){
+      // Approach the ball from the opposite edge, then carry it across the scene.
+      const from=-body.direction*(.66+.815*point.z);
+      const to=-from;
+      body.pickup={
+        time:0,point,from,to,
+        approach:Math.abs(point.x-from)/.17,
+        depart:Math.abs(to-point.x)/.15
+      };
+    }else{
+      // A toy that misses the hatch rolls all the way offstage.
       shutter.opening=false;
-    }
-    if(body.restHatch && shutter.openness===0){
-      Object.assign(shutter,position(body),{opening:true});
+      Object.assign(body,{route:'run',startX:point.x,startZ:point.z,progress:0,
+        dx:body.direction*(.72+.815*point.z)-point.x,dz:0,speed:.26,drag:0});
     }
   }
 }
 
+s.ambientTime=(s.ambientTime??0)+dt;
 if(a.mouse?.clicked)launch((a.mouse.nx??.5)>.5?-1:1);
 s.carry+=dt;
 while(s.carry>=step){advance();s.carry-=step;}
@@ -262,19 +249,82 @@ function drawBody(body){
   const y=foot.y-body.y*size*foot.scale-r*squish;
   ctx.translate(foot.x,y);ctx.scale(1/Math.sqrt(squish),squish);
   drawToy(body,r);
+  if(body.payload){
+    ctx.translate(r*1.03,body.payload.radius*size*foot.scale+r*.03);
+    drawToy(body.payload,body.payload.radius*size*foot.scale);
+  }
   ctx.restore();
 }
 
-function drawScreen(){
-  const back=project(0,backDepth),base=size*back.scale;
-  const width=base*.34,height=base*.55,x=back.x-width/2;
-  ellipse(back.x,back.y+base*.014,width*.60,base*.044,'rgba(9,20,55,.38)');
-  const cloth=ctx.createLinearGradient(x,0,x+width,0);
-  cloth.addColorStop(0,'#244a8f');cloth.addColorStop(.16,'#446bb0');
-  cloth.addColorStop(.32,'#263e78');cloth.addColorStop(.68,'#344e91');
-  cloth.addColorStop(.87,'#486fb4');cloth.addColorStop(1,'#233f81');
-  ctx.beginPath();ctx.roundRect(x,back.y-height,width,height,base*.028);
-  ctx.fillStyle=cloth;ctx.fill();ctx.strokeStyle='#6d93ce';ctx.lineWidth=Math.max(1,base*.007);ctx.stroke();
+function drawPickup(body){
+  const {time,point,from,to,approach,depart}=body.pickup;
+  const carrying=time>=approach;
+  const u=clamp(carrying?(time-approach)/depart:time/approach,0,1);
+  const ease=carrying?u*u*(2-u):u+u*u*(1-u);
+  const x=carrying?point.x+(to-point.x)*ease:from+(point.x-from)*ease;
+  const radius=.082;
+  const lift=carrying?.66*calm(Math.min(1,u*1.55)):.59*(1-calm(u));
+  const direction=body.direction;
+  // Align the beak with the top of the ball at contact.
+  const beakOffset=radius*1.03;
+  drawBody({
+    kind:'bird',color:'cream',direction,
+    startX:x-direction*beakOffset*size/w,startZ:point.z,dx:0,dz:0,progress:0,
+    y:lift+2*body.radius-radius*1.03,radius,age:time,flap:1.15,angle:0,compression:0,
+    payload:carrying?{...body,angle:0}:null
+  });
+  if(!carrying)drawBody(body);
+}
+
+function drawDistantBirds(time){
+  ctx.save();
+  ctx.globalAlpha=.59;
+  for(const [offset,period,direction,depth,color,radius] of [
+    [8,59,1,1.62,'aqua',.047],[31,79,-1,2.15,'cream',.040]
+  ]){
+    const progress=((time+offset)%period)/period;
+    const edge=.65+.815*depth;
+    const z=depth+.18*Math.sin(Math.PI*progress);
+    drawBody({
+      kind:'bird',color,direction,startX:-direction*edge,startZ:z,
+      dx:2*direction*edge,dz:0,progress,
+      y:.82+.09*Math.sin(tau*progress),radius,age:time,flap:.78,
+      angle:.04*Math.cos(tau*progress),compression:0
+    });
+  }
+  ctx.restore();
+}
+
+function drawAnts(time){
+  const cycle=time%74;
+  for(let index=0;index<5;index++){
+    const x=-.85+(cycle-index*1.9)*.027;
+    const z=.16+.045*Math.sin(x*5);
+    const point=project(x,z);
+    const r=.0058*size*point.scale;
+    if(point.x<-r*6 || point.x>w+r*6)continue;
+    const ahead=project(x+.01,.16+.045*Math.sin((x+.01)*5));
+    ctx.save();
+    ctx.translate(point.x,point.y);
+    ctx.rotate(Math.atan2(ahead.y-point.y,ahead.x-point.x));
+    ctx.strokeStyle='#7285a5';
+    ctx.lineWidth=r*.28;
+    ctx.lineCap='round';
+    ctx.beginPath();
+    for(let leg=-1;leg<=1;leg++){
+      const stride=.48*Math.sin(time*9+leg*Math.PI+index);
+      ctx.moveTo(r*(leg+stride-.35),-r*1.52);
+      ctx.lineTo(r*leg,0);
+      ctx.lineTo(r*(leg-stride-.35),r*1.52);
+    }
+    ctx.moveTo(r,r*.2);ctx.lineTo(r*2.7,r*.9);
+    ctx.moveTo(r,-r*.2);ctx.lineTo(r*2.7,-r*.9);
+    ctx.stroke();
+    ellipse(-r*1.32,0,r*.92,r*.68,'#8999b4');
+    ellipse(0,0,r*.57,r*.46,'#8394b0');
+    ellipse(r*1.05,0,r*.54,r*.48,'#a2adc1');
+    ctx.restore();
+  }
 }
 
 ctx.save();
@@ -294,8 +344,8 @@ if(shutter.openness>0){
   ellipse(x,y+ry*.19,rx*.90,ry*.70,'#070e27');
 }
 
-const behindScreen=s.body && position(s.body).z>backDepth;
-if(behindScreen)drawBody(s.body);
-drawScreen();
-if(s.body && !behindScreen)drawBody(s.body);
+drawDistantBirds(s.ambientTime);
+drawAnts(s.ambientTime);
+if(s.body?.pickup)drawPickup(s.body);
+else if(s.body)drawBody(s.body);
 ctx.restore();

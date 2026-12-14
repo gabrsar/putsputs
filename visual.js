@@ -1,9 +1,10 @@
-// MEMÓRIA / câmera manual e fileira do presente destacada.
+// MEMÓRIA / órbita no eixo Z e fileira do presente destacada.
 /* global p, a, s */
 const MAX_HISTORY=30, MIN_RENDER_TAIL=6, SAMPLE_RATE=12, TRAIL=.07;
 const TAIL_FADE_SECONDS=4; // dissolve só a ponta antiga, sem mover o histórico
 const TARGET_FPS=60;
 const FOV_DEGREES=85;
+const ORBIT_SWEEP=Math.PI/3, ORBIT_PERIOD=26;
 const END_WIDTH=.30;     // passado converge a 30% da largura no horizonte
 const OPACITY_START_DB=-90, OPACITY_END_DB=-60;
 const WIDTH_END_DB=-55, THICKNESS_END_DB=-19, GLOW_END_DB=0;
@@ -11,12 +12,14 @@ const ramp=(lo,hi,v)=>{const x=Math.max(0,Math.min(1,(v-lo)/(hi-lo)));return x*x
 const t=a.time,dt=Math.min(a.dt||1/60,.06);
 if(!a.groups){p.background(2,3,10);return;}
 const keys=Object.keys(a.groups).sort((x,y)=>a.groups[x].low-a.groups[y].low);
-if(s.g && s.keySignature!==keys.join(',')){s.dispose();s.g=null;}
+const signature=keys.join(',');
+if(s.g && s.keySignature!==signature){s.dispose();s.g=null;}
 if(!s.g){
   s.g=p.createGraphics(64,64,p.WEBGL);s.g.pixelDensity(1);s.g.setAttributes('antialias',true);
   const canvas=p.canvas;
   const initial=()=>({yaw:-.21,pitch:.84,zoom:.98,panX:0,panY:0});
-  s.camera=initial();s.drag=null;
+  s.camera=initial();s.drag=null;s.orbitTime=0;
+  s.reducedMotion=window.matchMedia('(prefers-reduced-motion: reduce)');
   const clamp=(v,lo,hi)=>Math.max(lo,Math.min(hi,v));
   const onDown=e=>{
     if(e.button!==0&&e.button!==2)return;
@@ -36,7 +39,7 @@ if(!s.g){
   const onKey=e=>{
     if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','+','=','-','_','r','R'].includes(e.key))return;
     e.preventDefault();
-    if(e.key==='r'||e.key==='R'){s.camera=initial();return;}
+    if(e.key==='r'||e.key==='R'){s.camera=initial();s.orbitTime=0;return;}
     if(e.key==='+'||e.key==='=')s.camera.zoom=clamp(s.camera.zoom*.92,.4,2.8);
     if(e.key==='-'||e.key==='_')s.camera.zoom=clamp(s.camera.zoom/ .92,.4,2.8);
     if(e.shiftKey){
@@ -60,15 +63,23 @@ if(!s.g){
   s.dispose=()=>{for(const [event,handler]of listeners)canvas.removeEventListener(event,handler);s.g.remove();};
   s.rows=[];s.sample=-10;s.started=t;
   s.tailCut=MAX_HISTORY;s.targetTail=MAX_HISTORY;s.frameMs=1000/TARGET_FPS;
-  s.budgetAt=t;s.goodTime=0;s.keySignature=keys.join(',');
-  s.colors=keys.map(k=>[0,2,4].map(i=>parseInt(a.groups[k].color.slice(1+i,3+i),16)));
+  s.budgetAt=t;s.goodTime=0;s.keySignature=signature;
+  // Cada faixa reúne duas bandas de origem e mantém o espectro completo.
+  s.lanes=keys.filter((_,i)=>i%2===0).map((_,i)=>keys.slice(i*2,i*2+2));
+  s.colors=s.lanes.map(([k])=>[0,2,4].map(i=>parseInt(a.groups[k].color.slice(1+i,3+i),16)));
   p.background(2,3,10);
 }
+const lanes=s.lanes.map(keys=>keys.map(key=>a.groups[key]));
+const enabled=lanes.map(groups=>groups.some(group=>group.enabled));
+const dbByLane=lanes.map(groups=>{
+  const power=groups.reduce((sum,group)=>sum+(group.enabled?10**((group.db??-120)/10):0),0);
+  return 10*Math.log10(Math.max(1e-12,power));
+});
 const g=s.g;
 const rw=Math.max(64,Math.round(p.width*(a.renderScale??1))),rh=Math.max(64,Math.round(p.height*(a.renderScale??1)));
 if(g.width!==rw||g.height!==rh)g.resizeCanvas(rw,rh);
 if(t-s.sample>=1/SAMPLE_RATE){
-  s.rows.push({born:t,db:keys.map(k=>a.groups[k].db??-120)});s.sample=t;
+  s.rows.push({born:t,db:dbByLane});s.sample=t;
 }
 s.rows=s.rows.filter(row=>t-row.born<MAX_HISTORY);
 // Tempo, espaçamento e amostragem ficam FIXOS. Só o final antigo é ocultado.
@@ -90,12 +101,20 @@ s.tailCut+=Math.max(-dt*.8,Math.min(dt*.35,s.targetTail-s.tailCut));
 const MEMORY=MAX_HISTORY;
 // Vista baixa: o presente fica na frente e o passado vai ao horizonte.
 const worldW=p.width-2*Math.min(30,p.width*.04),worldH=p.height*.88;
-const laneW=worldW/keys.length,centerY=-p.height*.12;
+const laneW=worldW/lanes.length,centerY=-p.height*.12;
 const aspect=g.width/g.height,fov=FOV_DEGREES*Math.PI/180;
-const distance=Math.max(worldW/aspect,worldH)*.5/Math.tan(fov/2)*1.45*s.camera.zoom;
+// Dá margem para os cantos do histórico nas vistas laterais.
+const distance=Math.max(worldW/aspect,worldH)*.5/Math.tan(fov/2)*1.7*s.camera.zoom;
 const c=s.camera,look=[c.panX,c.panY,8];
-const eye=[look[0]+Math.sin(c.yaw)*Math.cos(c.pitch)*distance,
-  look[1]+Math.sin(c.pitch)*distance,look[2]+Math.cos(c.yaw)*Math.cos(c.pitch)*distance];
+if(!s.drag&&!s.reducedMotion.matches){
+  s.orbitTime=(s.orbitTime+Math.min(a.analysisDt??dt,.06))%ORBIT_PERIOD;
+}
+const azimuth=ORBIT_SWEEP*Math.sin(2*Math.PI*s.orbitTime/ORBIT_PERIOD);
+const offsetX=Math.sin(c.yaw)*Math.cos(c.pitch)*distance;
+const offsetY=Math.sin(c.pitch)*distance;
+const cosZ=Math.cos(azimuth),sinZ=Math.sin(azimuth);
+const eye=[look[0]+offsetX*cosZ-offsetY*sinZ,
+  look[1]+offsetX*sinZ+offsetY*cosZ,look[2]+Math.cos(c.yaw)*Math.cos(c.pitch)*distance];
 g.clear();g.perspective(fov,aspect,1,Math.max(10000,distance*8));
 g.camera(...eye,...look,0,1,0);
 g.colorMode(p.RGB,255);g.blendMode(p.BLEND);
@@ -105,13 +124,13 @@ for(let sec=0;sec<MEMORY;sec+=2){
  const age=sec/MEMORY,half=.5*worldW*(1-age*(1-END_WIDTH)),y=(.5-age)*worldH+centerY;
  g.stroke(94,182,235,42*(1-age));g.line(-half,y,0,half,y,0);
 }
-for(let k=0;k<keys.length;k++){
-  if(!a.groups[keys[k]].enabled)continue;
-  const x=((k+.5)/keys.length-.5)*worldW;
+for(let k=0;k<lanes.length;k++){
+  if(!enabled[k])continue;
+  const x=((k+.5)/lanes.length-.5)*worldW;
   g.stroke(...s.colors[k],17);g.line(x*END_WIDTH,-worldH/2+centerY,0,x,worldH/2+centerY,0);
 }
 // Fileira de agora atualizada a cada frame, independente da amostragem do histórico.
-const present={born:t,db:keys.map(k=>a.groups[k].db??-120),isNow:true};
+const present={born:t,db:dbByLane,isNow:true};
 // Culling só depois do fade; não remove fileiras do meio nem muda a geometria.
 const tailOpacity=seconds=>1-ramp(Math.max(0,s.tailCut-TAIL_FADE_SECONDS),s.tailCut,seconds);
 const rows=[...s.rows.filter(row=>{
@@ -125,14 +144,14 @@ const cells=[];
 for(const row of rows){
   const age=(t-row.born)/MEMORY;
   const fade=Math.pow(1-age,1.15)*tailOpacity(t-row.born);
-  for(let k=0;k<keys.length;k++){
+  for(let k=0;k<lanes.length;k++){
     const db=row.db[k];
-    if(!a.groups[keys[k]].enabled||db<=OPACITY_START_DB)continue;
+    if(!enabled[k]||db<=OPACITY_START_DB)continue;
     const opacity=ramp(OPACITY_START_DB,OPACITY_END_DB,db);
     const wide=ramp(OPACITY_END_DB,WIDTH_END_DB,db);
     const thick=ramp(WIDTH_END_DB,THICKNESS_END_DB,db);
     const perspective=1-age*(1-END_WIDTH);
-    const x=((k+.5)/keys.length-.5)*worldW*perspective,y=(.5-age)*worldH+centerY;
+    const x=((k+.5)/lanes.length-.5)*worldW*perspective,y=(.5-age)*worldH+centerY;
     const width=laneW*(.10+wide*.72)*perspective,height=(row.isNow?3.4:.8)+thick*2.6;
     // Profundidade real: as barras mais fortes se erguem para fora do plano.
     const volume=1+(wide*.16+thick)*Math.min(74,worldH*.22),z=volume/2;
@@ -172,15 +191,15 @@ p.blendMode(p.BLEND);p.colorMode(p.RGB,255);
 p.background(2,3,10,255*(1-Math.exp(-dt/TRAIL)));window.avsDecayHistory?.(p,dt);
 p.imageMode(p.CORNER);p.image(g,0,0,p.width,p.height);
 p.noStroke();p.textAlign(p.LEFT,p.TOP);p.textSize(10);p.fill(150,170,195,200);
-if(a.showHUD)p.text('AGORA: FILEIRA CLARA · ARRASTE: ÓRBITA · SCROLL: ZOOM · SETAS: DIREÇÃO · SHIFT: PAN · R: RESET',12,10);
+if(a.showHUD)p.text('AGORA: FILEIRA CLARA · ÓRBITA Z · ARRASTE: DIREÇÃO · SCROLL: ZOOM · SETAS: DIREÇÃO · SHIFT: PAN · R: RESET',12,10);
 const hz=v=>v>=1000?(v/1000).toFixed(v%1000?1:0)+'k':String(v);
 p.textAlign(p.CENTER,p.TOP);p.textSize(9);
-const labelEvery=Math.max(1,Math.ceil(keys.length*32/p.width));
-if(p.height>240)for(let k=0;k<keys.length;k++){
-  const group=a.groups[keys[k]],x=(k+.5)/keys.length*p.width;
-  p.fill(...s.colors[k],group.enabled?190:40);
-  p.rectMode(p.CENTER);p.rect(x,p.height-17,Math.max(2,p.width/keys.length*.7),3);
-  if(k%labelEvery===0)p.text(hz(group.low),x,p.height-34);
+const labelEvery=Math.max(1,Math.ceil(lanes.length*32/p.width));
+if(p.height>240)for(let k=0;k<lanes.length;k++){
+  const [firstGroup]=lanes[k],x=(k+.5)/lanes.length*p.width;
+  p.fill(...s.colors[k],enabled[k]?190:40);
+  p.rectMode(p.CENTER);p.rect(x,p.height-17,Math.max(2,p.width/lanes.length*.7),3);
+  if(k%labelEvery===0)p.text(hz(firstGroup.low),x,p.height-34);
 }
 
-p.textAlign(p.LEFT,p.TOP);p.fill(150,170,195,180);if(a.showHUD)p.text(keys.length+' BANDAS · '+MAX_HISTORY+'s FIXOS · '+Math.round(1000/s.frameMs)+' FPS · FOV '+FOV_DEGREES+'°',12,p.height-55);
+p.textAlign(p.LEFT,p.TOP);p.fill(150,170,195,180);if(a.showHUD)p.text(lanes.length+' BANDAS · '+MAX_HISTORY+'s FIXOS · '+Math.round(1000/s.frameMs)+' FPS · FOV '+FOV_DEGREES+'°',12,p.height-55);

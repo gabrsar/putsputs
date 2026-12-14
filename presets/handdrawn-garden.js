@@ -1,6 +1,6 @@
 // @putsputs-sharp-canvas
 // HANDDRAWING / sismógrafo à mão em uma folha de sulfite.
-// Uma única linha: a caneta percorre a folha nos dois sentidos; a tinta fica no lugar e desvanece.
+// Uma única linha: a caneta percorre a folha nos dois sentidos; a tinta fica no lugar, desfoca e depois desaparece.
 // A portadora representa o pico espectral dominante em câmera lenta (não é pitch detection).
 /* global p, a, s */
 const w=p.width,h=p.height,dt=Math.max(0,Math.min(a.dt??1/60,.1));
@@ -46,9 +46,8 @@ if(binHz>0&&spectrum.length){
  if(bestGroup&&(bestGroup.db??-120)>-85){targetHz=Math.sqrt(Math.max(25,bestGroup.low)*bestGroup.high);targetAmplitude=level(bestGroup);}
 }
 
-const mid=a.mid||0,high=a.treble||0,low=a.bass||0;
-const hue=192+86*Math.log2(Math.max(40,targetHz)/80)+97*high-90*low;
-const RATE=180,STEP=1/RATE,FEED=.024,HISTORY=38,LENGTH=.25;
+const mid=a.mid||0,high=a.treble||0;
+const RATE=180,STEP=1/RATE,FEED=.012,HISTORY=38,LENGTH=.25;
 if(!pen.paused){
  pen.peakBin=bestBin;pen.dominantHz=targetAmplitude>.008?targetHz:0;
  pen.hz=Math.exp(Math.log(pen.hz)+(Math.log(Math.max(25,targetHz))-Math.log(pen.hz))*(1-Math.exp(-dt/.18)));
@@ -66,9 +65,9 @@ if(!pen.paused){
   pen.travel+=pen.direction*FEED*STEP;
   if(pen.travel>=.79){pen.travel=1.58-pen.travel;pen.direction=-1;}
   if(pen.travel<=.09){pen.travel=.18-pen.travel;pen.direction=1;}
-  pen.points.push({hue,time:pen.time,x:pen.travel+LENGTH*(1-Math.cos(pen.angle))+tremor,y:.50+LENGTH*Math.SQRT2*Math.sin(pen.angle)+tremor*.65});
+  pen.points.push({direction:pen.direction,time:pen.time,x:pen.travel+LENGTH*(1-Math.cos(pen.angle))+tremor,y:.50+LENGTH*Math.SQRT2*Math.sin(pen.angle)+tremor*.65});
  }
- const cutoff=pen.time-HISTORY;let first=0;while(first<pen.points.length&&pen.points[first].time<cutoff)first++;
+ const cutoff=pen.time-HISTORY-1;let first=0;while(first<pen.points.length&&pen.points[first].time<cutoff)first++;
  if(first)pen.points.splice(0,first);
 }
 
@@ -100,23 +99,43 @@ try{
  c.fillStyle=wash;c.fillRect(0,0,w,h);
  c.fillStyle=s.fibers;c.fillRect(0,0,w,h);
  c.lineJoin='round';c.lineCap='round';
- // Batch adjoining samples by age: stationary history with a smooth graphite fade.
- for(let first=0;first<pen.points.length;first+=24){
-  const end=Math.min(pen.points.length,first+24),age=pen.time-pen.points[first].time;
-  const alpha=.88*Math.pow(clamp(1-age/HISTORY),1.5);
-  c.globalCompositeOperation='multiply';
-  c.lineWidth=Math.max(1.1,Math.min(4.5,h*.005));
-  c.strokeStyle='hsla('+pen.points[first].hue+',68%,39%,'+(.84*alpha)+')';c.beginPath();
-  for(let i=Math.max(0,first-1);i<end;i++){
-   const point=pen.points[i],x=px+point.x*pw,y=py+point.y*ph;
-   if(i===Math.max(0,first-1))c.moveTo(x,y);else c.lineTo(x,y);
+ // Crossfade fixed blur radii so the browser never has to round an animated filter radius.
+ const batch=2*RATE, pixelRatio=c.getTransform().a;
+ const blurSteps=6;
+ const maxBlur=clamp(h*.016,5,16)*pixelRatio;
+ const firstSerial=pen.serial-pen.points.length;
+ c.globalCompositeOperation='multiply';
+ c.lineWidth=Math.max(1.1,Math.min(4.5,h*.005))*.5;
+ for(let first=0;first<pen.points.length;){
+  const direction=pen.points[first].direction;
+  const batchEnd=Math.min(pen.points.length,first+batch-(firstSerial+first)%batch);
+  let end=first+1;
+  while(end<batchEnd&&pen.points[end].direction===direction)end++;
+  // Use the fixed sample block's midpoint even while it is growing or being trimmed.
+  const serial=firstSerial+first;
+  const midpoint=(serial-serial%batch+batch*.5)*STEP;
+  const age=pen.time-midpoint;
+  const blur=blurSteps*Math.pow(clamp(age/HISTORY),1.3);
+  const blurIndex=Math.floor(blur), mix=blur-blurIndex;
+  const fade=clamp((age/HISTORY-2/3)*3);
+  const opacity=1-fade*fade;
+  c.strokeStyle=direction===-1?'hsla(20,58%,33%,.74)':'hsla(192,68%,39%,.74)';
+  c.beginPath();
+  const previous=Math.max(0,first-1);
+  c.moveTo(px+pen.points[previous].x*pw,py+pen.points[previous].y*ph);
+  for(let i=previous+1;i<end;i++){
+   const point=pen.points[i];
+   c.lineTo(px+point.x*pw,py+point.y*ph);
   }
-  c.stroke();
-  c.strokeStyle='rgba(35,24,18,'+(.69*alpha).toFixed(4)+')';
-  c.lineWidth=Math.max(.45,Math.min(1.36,h*.002));c.setLineDash([.7,1.45]);c.lineDashOffset=first*.37;c.stroke();
-  c.setLineDash([]);
+  for(let layer=0;layer<2;layer++){
+   const weight=layer?mix:1-mix;
+   if(weight===0||opacity===0)continue;
+   const radius=(blurIndex+layer)*maxBlur/blurSteps;
+   c.filter=radius===0?'none':'blur('+radius.toFixed(2)+'px)';
+   c.globalAlpha=opacity*weight;
+   c.stroke();
+  }
+  first=end;
  }
- const last=pen.points.at(-1);
- if(last){c.fillStyle='rgba(40,39,37,.9)';c.beginPath();c.arc(px+last.x*pw,py+last.y*ph,1.3,0,Math.PI*2);c.fill();}
 }finally{c.restore();}
 // P pausa a folha e a caneta. N ou clique começa uma folha nova.

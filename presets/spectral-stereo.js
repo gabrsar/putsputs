@@ -2,6 +2,7 @@
 // Each new thread travels away from the center, retaining its channel's dynamics.
 const {width:w,height:h,drawingContext:c}=p;
 const size=96, duration=4.8;
+const sliceHeight=h*.92;
 const now=a.analysisTime??a.time;
 const stereo=Boolean(a.stereo?.available&&a.stereo.left?.spectrum&&a.stereo.right?.spectrum);
 if(!s.sides||s.stereo!==stereo||now<s.last){
@@ -37,8 +38,10 @@ for(let side=0;side<2;side++){
   if(gain>.005&&sum>.01)threads.push({born:now,values,gain});
  }
  while(threads.length&&now-threads[0].born>=duration)threads.shift();
- c.save();c.translate(0,h/2);c.scale(1,side?1:-1);
- const dye=c.createLinearGradient(0,0,w,0);
+ c.save();
+ // Map frequency down the screen and the history outward on each side.
+ c.transform(0,1,side?1:-1,0,w/2,(h-sliceHeight)/2);
+ const dye=c.createLinearGradient(0,0,sliceHeight,0);
  dye.addColorStop(0,side?'#fe6648':'#25dca3');
  dye.addColorStop(.48,side?'#ff438a':'#21cbff');
  dye.addColorStop(1,side?'#9854ff':'#5368ff');
@@ -46,20 +49,21 @@ for(let side=0;side<2;side++){
  for(const thread of threads){
   const age=(now-thread.born)/duration;
   const {values,gain}=thread;
-  const y=h*.48*age;
+  const distance=w*.48*age;
   const strength=gain*(1-age)**1.35;
-  const height=i=>y+h*.105*values[i]*strength;
-  c.beginPath();c.moveTo(0,height(0));
-  const dx=w/(size-1);
+  const offset=i=>distance+w*.105*values[i]*strength;
+  c.beginPath();c.moveTo(0,offset(0));
+  const dx=sliceHeight/(size-1);
   for(let i=1;i<size-1;i++){
-   c.quadraticCurveTo(i*dx,height(i),(i+.5)*dx,(height(i)+height(i+1))*.5);
+   c.quadraticCurveTo(i*dx,offset(i),(i+.5)*dx,(offset(i)+offset(i+1))*.5);
   }
-  c.lineTo(w,height(size-1));
-  c.globalAlpha=strength*(.24+.62*Math.exp(-age*34));
-  c.lineWidth=Math.max(.75,h*.0016);
+  c.lineTo(sliceHeight,offset(size-1));
+  const brightness=Math.sqrt(gain)*(1-age)*(.52+.48*Math.exp(-age*24));
+  c.globalAlpha=brightness;
+  c.lineWidth=Math.max(1.1,h*.0022);
   c.stroke();
   if(age<.045){
-   c.globalAlpha=strength*.075;c.lineWidth=h*.009;c.stroke();
+   c.globalAlpha=brightness*.24;c.lineWidth=h*.009;c.stroke();
   }
  }
  c.restore();

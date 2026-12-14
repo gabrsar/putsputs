@@ -399,7 +399,7 @@
    const art=document.createElement('div');art.className='preset-art';art.style.setProperty('--art-color',palette[family]);art.setAttribute('aria-hidden','true');window.AvsPreviews?.register(art,entry,card);
    const name=document.createElement('span');name.className='preset-card-name';if(entry.archive||entry.value.startsWith('local:'))name.setAttribute('data-i18n-skip','');name.textContent=title(entry.name);
    const tag=document.createElement('span');tag.className='preset-card-tag';tag.textContent=categories[family];pick.append(art,name,tag);
-   pick.onclick=()=>{if(entry.archive)window.presetLibrary.loadArchive(entry);else window.presetLibrary.load(entry.value);$('library-dialog').close();};
+   pick.onclick=()=>{if(entry.archive)window.presetLibrary.loadArchive(entry);else window.presetLibrary.load(entry.value);$('library-dialog').close('selected');};
    const label=document.createElement('label');label.className='preset-enable';const check=document.createElement('input');check.type='checkbox';check.checked=entry.enabled;check.setAttribute('aria-label','Incluir '+entry.name+' na sessão');check.onchange=()=>window.presetLibrary.setEnabled(entry.value,check.checked);label.title='Incluir '+entry.name+' na sessão';label.append(check);
    card.append(pick);if(!entry.archive)card.append(label);fragment.append(card);cards.set(entry.value,card);count++;
   }
