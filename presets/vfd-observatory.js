@@ -63,12 +63,10 @@ for(let x=0;x<cols;x++){
  const target=signal>floor?clamp(Math.log(signal/floor)/Math.log(a.detailMagnitude?.length?380:9)):0;
  const value=s.bars[x]+(target-s.bars[x])*(1-Math.exp(-dt/(target>s.bars[x]?.028:.15)));
  s.bars[x]=value<.012?0:value;
- const height=s.bars[x]*rows;
- for(let row=0;row<Math.ceil(height);row++){
-  const brightness=clamp(height-row)*(.46+.54*Math.pow(value,.65));
-  if(brightness<.035)continue;
+ const height=Math.round(s.bars[x]*rows);
+ for(let row=0;row<height;row++){
   const xx=left+x*cw,yy=top+(rows-1-row)*ch;
-  g.fill(PIXEL?255:95,PIXEL?125+brightness*92:255,PIXEL?28+brightness*100:177+brightness*72,brightness*254);
+  g.fill(PIXEL?255:95,PIXEL?209:255,PIXEL?119:249,254);
   g.rect(xx+cw*.14,yy+ch*.17,cw*.72,ch*(PIXEL?.66:.53),Math.min(1.5,cw*.1));
  }
 }
@@ -82,21 +80,26 @@ if(!s.glass||s.glassWidth!==w||s.glassHeight!==h||s.glassSeed!==seed){
 s.glassTime+=dt;
 // Seven-segment phosphor lives above the electrode grid; the pixel version uses a dot font.
 const now=a.clock||{},clock=String(now.hour??0).padStart(2,'0')+String(now.minute??0).padStart(2,'0');
+const colonOn=(now.second??new Date().getSeconds())%2===0;
 if(!PIXEL){
  const dh=Math.min(58,h*.095),dw=dh*.52,clockContext=g.drawingContext;
  clockContext.save();
  clockContext.fillStyle='#75ffd0';
  for(let d=0;d<4;d++)window.avsVfdDigit(g,+clock[d],left+(d*1.45+(d>1?.25:0))*dw,h*.11,dh);
+ clockContext.globalAlpha=colonOn ? .92 : .055;
+ for(const row of [.32,.66])clockContext.fillRect(left+2.77*dw,h*.11+row*dh,dh*.09,dh*.09);
  clockContext.restore();
 }else{
  const font=['01110100011001110101110011000101110','00100011000010000100001000010001110','01110100010000100010001000100011111','11110000010000101110000010000111110','00010001100101010010111110001000010','11111100001000011110000010000111110','01110100001000011110100011000101110','11111000010001000100010000100001000','01110100011000101110100011000101110','01110100011000101111000010000101110'];
  const cell=Math.max(2,Math.min(6,h*.013));
  for(let d=0;d<4;d++)for(let y=0;y<7;y++)for(let x=0;x<5;x++){g.fill(111,255,208,font[+clock[d]][y*5+x]==='1'?210:14);g.rect(left+(d*7+x)*cell+(d>1?cell:0),h*.11+y*cell,cell*.70,cell*.70,.5);}
+ g.fill(255,186,82,colonOn?210:14);
+ for(const row of [2,4])g.rect(left+13.2*cell,h*.11+row*cell,cell*.70,cell*.70,.5);
 }
 const cell=Math.max(2,Math.min(6,h*.013));
 const clockHeight=PIXEL?7*cell:Math.min(58,h*.095);
 const clockWidth=PIXEL?27*cell:clockHeight*.52*5.57;
-const captionStart=left+clockWidth+Math.max(14,clockHeight*.78);
+const captionStart=left+clockWidth+Math.max(14,clockHeight*.78)+(PIXEL?5*cell:clockHeight*.52*1.45);
 const room=w-left-captionStart;
 if(room>=clockHeight*.85)window.avsMarquee(g,a,s,captionStart,h*.11+clockHeight/2,room,clockHeight,PIXEL);
 // All optical light comes from the same phosphor image, under the sharp segments.

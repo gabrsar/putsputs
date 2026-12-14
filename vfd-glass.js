@@ -235,9 +235,14 @@ window.avsMarquee=(g,a,s,x,y,width,height,warm)=>{
   s.caption=label;s.travel=0;
   s.captionGlyphs=Array.from(label.normalize('NFD').replace(/\p{M}/gu,'').toUpperCase());
  }
- const fps=Array.from(Math.round(a.fps||0)+' FPS');
+ const now=performance.now();
+ if(s.fpsUpdatedAt===undefined||now-s.fpsUpdatedAt>=1000){
+  s.fpsUpdatedAt=now;
+  s.fpsGlyphs=Array.from(Math.round(a.fps||0)+' FPS');
+ }
+ const fps=s.fpsGlyphs;
  const fpsWidth=fps.length*advance;
- const showFps=width>=fpsWidth+7*advance;
+ const showFps=width>=fpsWidth+6*advance;
  const room=width-(showFps?fpsWidth+2*advance:0);
  function draw(glyphs,left){
   for(const [index,character] of glyphs.entries()){
