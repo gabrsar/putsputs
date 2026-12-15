@@ -19,6 +19,7 @@ void main() { gl_Position=vec4(point,0.,1.); }
 precision highp float;
 uniform sampler2D ink;
 uniform vec2 resolution;
+uniform float pixelScale, inkVisible;
 uniform float axes, nextAxes, symmetryMix, rotation;
 uniform float opticsTime, bass, treble;
 uniform vec3 opticalEffects;
@@ -26,26 +27,28 @@ const float TAU = 6.2831853;
 vec3 paintAt(vec2 uv) {
   return texture2D(ink,uv).rgb;
 }
-vec3 mirror(float angle, float radius, float count) {
-  // A periodic angular warp opens and closes neighboring facets continuously.
-  float phase = angle-rotation;
-  float bend = (.13+.19*bass)*sin(2.*phase-opticsTime*.63);
-  bend += .085*sin(3.*phase+opticsTime*.36);
-  float cell = (phase+bend*opticalEffects.x)*count/TAU+.5;
+vec3 mirror(float phase, float radius, float count) {
+  float cell = phase*count/TAU+.5;
   float fold = abs(fract(cell)*2.-1.);
+  float reflectedAngle = fold*TAU/8.;
+  vec2 ray = vec2(cos(reflectedAngle),sin(reflectedAngle));
+  float distance = radius*.365;
+  vec2 uv = .5+distance*ray;
+  if (max(opticalEffects.x,max(opticalEffects.y,opticalEffects.z))<=0.) {
+    return paintAt(uv);
+  }
+
   float facet = floor(cell)*TAU/count;
   float interior = smoothstep(0.,.2,min(fold,1.-fold));
   float pulse = sin(facet*3.+opticsTime*.73);
-  float stretch = 1.+opticalEffects.x*interior*(.10+.18*bass)*pulse;
-  float reflectedAngle = fold*TAU/8.;
-  vec2 ray = vec2(cos(reflectedAngle),sin(reflectedAngle));
-  vec2 across = vec2(-ray.y,ray.x);
-  vec2 uv = .5+radius*stretch*ray*.365;
+  float stretch = 1.+opticalEffects.x*interior*(.10+.15*bass)*pulse;
+  uv = .5+distance*stretch*ray;
   vec3 direct = paintAt(uv);
 
   // The elongated lobe and the softer transverse lobe mimic astigmatic glare.
   if(opticalEffects.y>0.) {
     float tilt = .44*sin(opticsTime*.49)+interior*.55*pulse;
+    vec2 across = vec2(-ray.y,ray.x);
     vec2 axis = ray*cos(tilt)+across*sin(tilt);
     vec2 crossAxis = vec2(-axis.y,axis.x);
     float spread = .004+radius*.006+treble*.012;
@@ -53,33 +56,41 @@ vec3 mirror(float angle, float radius, float count) {
     vec3 farGlow = paintAt(uv+axis*spread*2.35)+paintAt(uv-axis*spread*2.35);
     vec3 crossGlow = paintAt(uv+crossAxis*spread*.63)+paintAt(uv-crossAxis*spread*.63);
     vec3 halo = .31*nearGlow+.18*farGlow+.13*crossGlow;
-
-    direct += halo*opticalEffects.y*.62;
+    direct += halo*opticalEffects.y*.58;
   }
 
   // A dim return image reflects across the facet and lands farther out.
   if(opticalEffects.z>0.) {
-    float returnAngle = (1.-fold)*TAU/8.;
-    vec2 returnRay = vec2(cos(returnAngle),sin(returnAngle));
+    vec2 returnRay = vec2(ray.x+ray.y,ray.x-ray.y)*.70710678;
     float returnScale = .79+.09*sin(facet*2.-opticsTime*.94);
-    vec3 reflected = paintAt(.5+returnRay*radius*returnScale*.365);
+    vec3 reflected = paintAt(.5+returnRay*distance*returnScale);
     float reflectance = interior*smoothstep(.10,.30,radius)
-      *(1.-smoothstep(.84,1.05,radius))*(.10+.17*treble+.055*pulse);
+      *(1.-smoothstep(.84,1.05,radius))*(.10+.15*treble+.055*pulse);
     direct += opticalEffects.z*reflectance*reflected*vec3(.75,.91,1.);
   }
   return direct;
 }
 void main() {
-  vec2 p=(2.*gl_FragCoord.xy-resolution)/length(resolution);
+  vec2 p=(2.*gl_FragCoord.xy-resolution)*pixelScale;
   p.y=-p.y;
-  float r=length(p);
-  float angle=atan(p.y,p.x+1e-7);
-  vec3 trace=mirror(angle,r,axes);
-  if(axes!=nextAxes&&symmetryMix>0.) {
-    if(symmetryMix>=1.) trace=mirror(angle,r,nextAxes);
-    else trace=mix(trace,mirror(angle,r,nextAxes),symmetryMix);
+  float radiusSquared=dot(p,p);
+  vec3 paper=mix(vec3(.008,.004,.022),vec3(.024,.010,.045),exp(-radiusSquared*3.));
+  if(inkVisible<=0.) {
+    gl_FragColor=vec4(paper,1.);
+    return;
   }
-  vec3 paper=mix(vec3(.008,.004,.022),vec3(.024,.010,.045),exp(-r*r*3.));
+
+  float r=sqrt(radiusSquared);
+  float phase=atan(p.y,p.x+1e-7)-rotation;
+  if(opticalEffects.x>0.) {
+    float bend=(.13+.16*bass)*sin(2.*phase-opticsTime*.63);
+    bend+=.085*sin(3.*phase+opticsTime*.36);
+    phase+=bend*opticalEffects.x;
+  }
+  vec3 trace=mirror(phase,r,axes);
+  if(axes!=nextAxes&&symmetryMix>0.) {
+    trace=mix(trace,mirror(phase,r,nextAxes),symmetryMix);
+  }
   vec3 light=pow(max(trace-.006,0.),vec3(.86));
   vec3 color=paper+(1.-paper)*(1.-exp(-light*(1.48+.38*treble)));
   gl_FragColor=vec4(color,1.);
@@ -109,13 +120,15 @@ void main() {
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-  const uniforms = Object.fromEntries(['ink','resolution','axes','nextAxes','symmetryMix','rotation','opticsTime','bass','treble','opticalEffects'].map(name=>[name,gl.getUniformLocation(program,name)]));
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,paper.width,paper.height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  const uniforms = Object.fromEntries(['ink','resolution','pixelScale','inkVisible','axes','nextAxes','symmetryMix','rotation','opticsTime','bass','treble','opticalEffects'].map(name=>[name,gl.getUniformLocation(program,name)]));
   gl.uniform1i(uniforms.ink,0);
 
   s.paint = {canvas, gl, pen, paper, program, buffer, uniforms,
     levels:window.avsSpectralDraw.bands.map(()=>0),
+    pigment:window.avsSpectralDraw.bands.map(()=>0),
     axes:8, nextAxes:8, mix:1, time:0, rotation:0,
-    effectClock:0, phrase:-1, effect:-1, hasPaint:false, dirty:true};
+    effectClock:0, phrase:-1, effect:-1, hasPaint:false};
   s.dispose = () => {
     gl.deleteTexture(texture);
     gl.deleteBuffer(buffer); gl.deleteProgram(program);
@@ -140,24 +153,32 @@ const {bands,readBands}=window.avsSpectralDraw;
 const dt=Math.max(0,Math.min(.05,a.analysisDt??a.dt??0));
 const random=a.random||Math.random;
 readBands(a,state.levels,dt);
-const energy=Math.max(...state.levels);
-state.time+=dt;
-state.timbreClock=(state.timbreClock??0)+dt*(.074+energy*.33);
-const low=state.levels[0]*.68+state.levels[1]*.32;
-const upper=state.levels[4]*.45+state.levels[5]*.55;
+const visualDt=Math.max(0,Math.min(.075,a.dt??dt));
+const attack=1-Math.exp(-dt*15);
+const release=1-Math.exp(-dt*5);
+for(let index=0;index<bands.length;index++){
+  const level=state.levels[index];
+  const pigment=state.pigment[index];
+  state.pigment[index]+=(level-pigment)*(level>pigment?attack:release);
+}
+const energy=Math.max(...state.pigment);
+state.time+=visualDt;
+state.timbreClock=(state.timbreClock??0)+visualDt*(.074+energy*.28);
+const low=state.pigment[0]*.68+state.pigment[1]*.32;
+const upper=state.pigment[4]*.45+state.pigment[5]*.55;
 state.optics ??= {time:0,bass:0,treble:0};
 const optics=state.optics;
 const opticalResponse=1-Math.exp(-dt*5);
 optics.bass+=(low-optics.bass)*opticalResponse;
 optics.treble+=(upper-optics.treble)*opticalResponse;
-optics.time+=dt*(.48+optics.bass*.68);
+optics.time+=visualDt*(.48+optics.bass*.58);
 const colorShift=perlin(state.timbreClock*.63,3.7+upper*.31)*185;
 const fiber=perlin(state.timbreClock*.71,9.3+low*.47);
 const dye=perlin(state.timbreClock*.44,20.1+energy*.50);
-state.rotation=(state.rotation+dt*(.08+energy*.3))%(Math.PI*2);
+state.rotation=(state.rotation+visualDt*(.08+energy*.23))%(Math.PI*2);
 // The rounded envelope leaves a clean passage between effects. Music sets
 // the pace through the noise field and how strongly the accent comes through.
-state.effectClock+=dt*Math.max(0,energy-.04)*.42;
+state.effectClock+=visualDt*Math.max(0,energy-.04)*.42;
 const phrase=Math.floor(state.effectClock);
 const position=state.effectClock-phrase;
 const turnSymmetry=()=>{
@@ -184,23 +205,22 @@ if(state.mix===1){
     state.shifted=true;
   }
 }
-state.mix=Math.min(1,state.mix+dt*.65);
+state.mix=Math.min(1,state.mix+dt*.56);
 if(state.mix===1)state.axes=state.nextAxes;
 
 const clear=a.keyboard?.pressed('KeyN');
-if(clear) state.levels.fill(0);
-const paint=!clear&&energy>=.022;
-if(paint||state.hasPaint){
-  // Start from clean paper on every frame. The texture only contains fresh pigment.
-  pen.fillStyle='#000';pen.fillRect(0,0,1024,1024);
-  state.dirty=true;
+if(clear){
+  state.levels.fill(0);
+  state.pigment.fill(0);
 }
-state.hasPaint=paint;
-if(paint){
+state.hasPaint=!clear&&energy>=.022;
+if(state.hasPaint){
+  // The pigment envelopes soften each stroke independently.
+  pen.fillStyle='#000';pen.fillRect(0,0,1024,1024);
   const wedge=Math.PI/4;
   pen.save();pen.translate(512,512);
   for(let index=0;index<bands.length;index++){
-    const level=state.levels[index];
+    const level=state.pigment[index];
     if(level<.022)continue;
     const hue=(360+18+index*58+colorShift+perlin(state.timbreClock*.71,index*.83+42)*68)%360;
     const color='hsl('+hue+','+(67+upper*22)+'%,'+(61+dye*15+level*13)+'%)';
@@ -265,12 +285,13 @@ if(paint){
 const w=Math.max(1,Math.round(p.width*(a.shaderScale??1))),h=Math.max(1,Math.round(p.height*(a.shaderScale??1)));
 if(canvas.width!==w)canvas.width=w;
 if(canvas.height!==h)canvas.height=h;
-if(state.dirty){
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,paper);
-  state.dirty=false;
+if(state.hasPaint){
+  gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,paper);
 }
 gl.viewport(0,0,w,h);
 gl.uniform2f(uniforms.resolution,w,h);
+gl.uniform1f(uniforms.pixelScale,1/Math.hypot(w,h));
+gl.uniform1f(uniforms.inkVisible,state.hasPaint?1:0);
 gl.uniform1f(uniforms.axes,state.axes);
 gl.uniform1f(uniforms.nextAxes,state.nextAxes);
 gl.uniform1f(uniforms.symmetryMix,state.mix*state.mix*(3-2*state.mix));
@@ -278,7 +299,7 @@ gl.uniform1f(uniforms.rotation,state.rotation);
 gl.uniform1f(uniforms.opticsTime,optics.time);
 gl.uniform1f(uniforms.bass,optics.bass);
 gl.uniform1f(uniforms.treble,optics.treble);
-const opticalStrength=state.mix===1?strength:0;
+const opticalStrength=state.hasPaint&&state.mix===1?strength:0;
 gl.uniform3f(uniforms.opticalEffects,
   state.effect===4?opticalStrength:0,
   state.effect===5?opticalStrength:0,

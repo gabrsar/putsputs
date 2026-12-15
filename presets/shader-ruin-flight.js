@@ -3,11 +3,12 @@
 // @putsputs-native-host-v1
 // Original áudio-reativo inspirado em https://www.shadertoy.com/view/4sjSW1.
 const carCount=322, tileColumns=40, tileRows=16;
+const cameraSway=.024,cameraLift=.003,cameraYaw=.045;
 const cameraGLSL = `
 vec3 cameraEye(float z){
- return vec3(.011+.033*sin(z*.54),.167+.005*sin(z*5.),z);
+ return vec3(.011+${cameraSway}*sin(z*.54),.167+${cameraLift}*sin(z*5.),z);
 }
-vec2 cameraShift(float z){return vec2(.064*cos(z*.43),.075);}
+vec2 cameraShift(float z){return vec2(${cameraYaw}*cos(z*.43),.075);}
 `;
 const fragment = `#version 300 es
 precision highp float;
@@ -352,7 +353,7 @@ vec3 skyCannons(vec3 eye,vec3 ray,float depth){
   int bin=int(mod(block.y*3.+float(i%2)*5.,12.));
   float music=smoothstep(.025,.64,iSpectrum[bin/4][bin%4]);
   float accent=clamp(iAttack[bin%3],0.,1.);
-  float spin=variation*6.283+iTraffic.z*(.066+variation*.072)+iMotion*.25;
+  float spin=variation*6.283+iTraffic.z*(.055+variation*.056)+iMotion*.18;
   float lean=.30+.32*(.5+.5*sin(spin*.72+variation*7.))+music*.20;
   vec3 direction=normalize(vec3(cos(spin)*lean,.83,sin(spin)*lean));
   vec3 eyeOffset=eye-origin;
@@ -370,7 +371,7 @@ vec3 skyCannons(vec3 eye,vec3 ray,float depth){
   float visibility=smoothstep(1.9,3.3,reach)*(1.-smoothstep(15.,20.,reach));
   float shaft=(exp(-1.7*radial*radial)*.77+exp(-.26*radial*radial)*.24);
   vec3 tint=variation<.39?vec3(.29,.64,1.):variation<.72?vec3(.65,.49,1.):vec3(1.,.73,.40);
-  light+=tint*shaft*taper*visibility*(.18+music*.96+accent*.48);
+  light+=tint*shaft*taper*visibility*(.18+music*.76+accent*.23);
  }
  return light;
 }
@@ -418,28 +419,34 @@ vec3 windows(vec3 stone,vec3 p,vec3 n,vec2 seed,vec2 lotCenter,
  if(style>=.34&&style<.68)paneMask*=mix(.37,1.,smoothstep(.014,.045,q.x));
  float resident=hash(key),cycle=hash(key+16.);
  float occupied=smoothstep(.32,.46,resident+.14*sin(time*.065+cycle*23.));
- float group=floor(hash(key+31.)*12.);
- int bin=int(group);
- float audio=iSpectrum[bin/4][bin%4];
  // Pick a single apartment on each of two facades, on the main tier.
- // Receding floors and the other faces retain their ordinary lamps.
- vec2 activeFaces=step(vec2(.5),vec2(hash(seed+54.),hash(seed+76.)))*2.-1.;
- bool activeFace=xFace?face.x==activeFaces.x:face.y==activeFaces.y;
- vec2 chosen=floor(vec2(hash(faceSeed+51.),hash(faceSeed+92.))*vec2(columns,floors));
- float varied=tier==0&&activeFace&&all(equal(pane,chosen))?1.:0.;
- float flicker=noise(vec2(time*(.27+group*.073),resident*31.));
- float television=varied*smoothstep(.28,.82,flicker+audio*.24);
- float experiment=varied*smoothstep(.065,.41,audio)*(.80+.20*flicker);
+ float television=0.,experiment=0.;
+ if(tier==0&&occupied>0.){
+  float activeSide=step(.5,hash(seed+(xFace?54.:76.)))*2.-1.;
+  if((xFace?face.x:face.y)==activeSide){
+   vec2 chosen=floor(vec2(hash(faceSeed+51.),hash(faceSeed+92.))*vec2(columns,floors));
+   if(all(equal(pane,chosen))){
+    int bin=int(hash(key+31.)*12.);
+    float audio=iSpectrum[bin/4][bin%4];
+    float flicker=noise(vec2(time*(.27+float(bin)*.073),resident*31.));
+    television=smoothstep(.28,.82,flicker+audio*.24);
+    experiment=smoothstep(.065,.46,audio)*(.80+.20*flicker);
+   }
+  }
+ }
  vec3 lamp=mix(WARM,vec3(1.,.87,.69),smoothstep(.53,.88,cycle));
  lamp=mix(lamp,COOL,television*.79);
  float curtain=mix(.61,1.,smoothstep(.02,.19,abs(fract(coords.x)-.5)));
  vec3 light=lamp*(.16+resident*.25+television*.34)*occupied*curtain;
- vec3 spill=mix(vec3(.28,.66,1.),vec3(1.,.58,.22),step(.56,cycle));
- vec2 edge=max(q-opening,vec2(0.));
- float halo=exp(-dot(edge,edge)*38.)*experiment*occupied;
- vec3 bloom=spill*halo*(.51+.44*paneMask);
- vec3 hotCore=mix(spill,vec3(1.,.95,.83),.55)*experiment*occupied*paneMask*6.8;
- return stone*(1.-frame*.64)+paneMask*(vec3(.014,.020,.030)+light)+light*frame*.13+bloom+hotCore;
+ vec3 color=stone*(1.-frame*.64)+paneMask*(vec3(.014,.020,.030)+light)+light*frame*.13;
+ if(experiment>0.){
+  vec3 spill=mix(vec3(.28,.66,1.),vec3(1.,.58,.22),step(.56,cycle));
+  vec2 edge=max(q-opening,vec2(0.));
+  float halo=exp(-dot(edge,edge)*38.)*experiment*occupied;
+  color+=spill*halo*(.51+.44*paneMask);
+  color+=mix(spill,vec3(1.,.95,.83),.55)*experiment*occupied*paneMask*5.2;
+ }
+ return color;
 }
 
 
@@ -505,7 +512,6 @@ vec2 traceBlocks(vec3 eye,vec3 ray,float limit,out vec3 normal){
  return vec2(limit,0.);
 }
 vec3 renderCity(vec3 eye,vec3 ray,out vec3 lights,out float depth){
- vec3 sky=skyColor(ray,iTraffic.z);
  float ground=ray.y<-.0001?-eye.y/ray.y:FAR;
  float limit=min(ground,FAR),travel=.0;
  vec2 hit=vec2(1.,0.);
@@ -534,12 +540,48 @@ vec3 renderCity(vec3 eye,vec3 ray,out vec3 lights,out float depth){
   float streetGlow=(iQuality==0?.12:streetLightPool(eye+ray*car.w));
   return mix(vec3(.086,.083,.112),car.rgb*(1.+streetGlow*.85),exp(-car.w*.047));
  }
- if(!found&&ground>=FAR)return sky+beams;
+ if(!found&&ground>=FAR)return skyColor(ray,iTraffic.z)+beams;
  vec3 p=eye+ray*travel;
- vec2 e=vec2(.003,0.);
- vec3 n=found?(iQuality<=1?blockNormal:normalize(vec3(scene(p+e.xyy).x-scene(p-e.xyy).x,
-                            scene(p+e.yxy).x-scene(p-e.yxy).x,
-                            scene(p+e.yyx).x-scene(p-e.yyx).x))):vec3(0.,1.,0.);
+ bool facade=found&&hit.y>=10.&&hit.y<30.;
+ vec2 seed,lotCenter;
+ int tier;
+ Building b;
+ Tier section;
+ if(facade){
+  vec2 block=floor(p.xz/BLOCK);
+  int part=int(hit.y)-10,lot=part/3;
+  tier=part%3;
+  vec2 slot=vec2(float(lot%2),float(lot/2));
+  seed=block*2.+slot;
+  lotCenter=(block+.5)*BLOCK+(slot-.5)*.85;
+  b=building(seed);
+  section=facadeTier(b,tier);
+ }
+ vec3 n=vec3(0.,1.,0.);
+ if(found){
+  if(iQuality<=1)n=blockNormal;
+  else{
+   bool flatWall=false;
+   if(facade&&p.y>section.bottom+.009&&p.y<section.top-.009){
+    vec2 local=p.xz-lotCenter-section.offset;
+    vec2 edge=abs(local)-section.width;
+    // Away from corners and tier joins, the facade has an exact axis normal.
+    if(abs(edge.x)<.004&&edge.y<-.009){
+     n=vec3(sign(local.x),0.,0.);
+     flatWall=true;
+    }else if(abs(edge.y)<.004&&edge.x<-.009){
+     n=vec3(0.,0.,sign(local.y));
+     flatWall=true;
+    }
+   }
+   if(!flatWall){
+    vec2 e=vec2(.003,0.);
+    n=normalize(vec3(scene(p+e.xyy).x-scene(p-e.xyy).x,
+                     scene(p+e.yxy).x-scene(p-e.yxy).x,
+                     scene(p+e.yyx).x-scene(p-e.yyx).x));
+   }
+  }
+ }
  vec2 intersection=floor(p.xz/BLOCK+.5),at=p.xz-intersection*BLOCK;
  float moonlight=max(0.,dot(n,normalize(vec3(-.48,.77,-.41))));
  vec3 stone;
@@ -554,15 +596,7 @@ vec3 renderCity(vec3 eye,vec3 ray,out vec3 lights,out float depth){
   stone+=WARM*pools*.035;
  }else if(hit.y>=30.){
   stone=hit.y>30.5?vec3(1.,.77,.49)*2.6:vec3(.10,.107,.118)*(.65+moonlight*.42);
- }else if(hit.y>=10.){
-  vec2 block=floor(p.xz/BLOCK);
-  int part=int(hit.y)-10;
-  int lot=part/3,tier=part%3;
-  vec2 slot=vec2(float(lot%2),float(lot/2));
-  vec2 seed=block*2.+slot;
-  vec2 lotCenter=(block+.5)*BLOCK+(slot-.5)*.85;
-  Building b=building(seed);
-  Tier section=facadeTier(b,tier);
+ }else if(facade){
   vec3 wall=mix(vec3(.087,.109,.138),vec3(.195,.139,.106),b.style);
   wall*=.47+.53*moonlight;
   stone=wall*(.89+.11*noise(p.xz*89.+p.y*41.));
@@ -768,19 +802,24 @@ void main(){
  vec3 previous=ray*depth+cameraEye(cameraZ)-cameraEye(earlier);
  vec2 previousScreen=previous.xy*(1.46/max(previous.z,.045))-cameraShift(earlier);
  vec2 velocity=(previousScreen-screen)*.5*size.y;
- velocity*=min(1.,size.y*.040/max(length(velocity),.0001));
- vec2 smear=velocity/size;
- vec3 scene=center.rgb*1.7;
- float total=1.7;
- int taps=quality>=3?8:4;
- for(int tap=0;tap<taps;tap++){
-  float t=(float(tap)+.5)/float(taps)-.5;
-  vec2 sampleUV=clamp(uv+smear*t,vec2(.5)/size,1.-vec2(.5)/size);
-  vec4 sampleColor=texture(first,sampleUV);
-  float depthWeight=mix(.24,1.,exp(-abs(center.a-sampleColor.a)*15.));
-  float weight=depthWeight*(1.-abs(t)*.85);
-  scene+=sampleColor.rgb*weight;
-  total+=weight;
+ float shutterPixels=length(velocity);
+ vec3 scene=center.rgb;
+ if(shutterPixels>.65){
+  velocity*=min(1.,size.y*.040/shutterPixels);
+  vec2 smear=velocity/size;
+  vec3 blurred=scene*1.7;
+  float total=1.7;
+  int taps=quality>=3?8:4;
+  for(int tap=0;tap<taps;tap++){
+   float t=(float(tap)+.5)/float(taps)-.5;
+   vec2 sampleUV=clamp(uv+smear*t,vec2(.5)/size,1.-vec2(.5)/size);
+   vec4 sampleColor=texture(first,sampleUV);
+   float depthWeight=mix(.24,1.,exp(-abs(center.a-sampleColor.a)*15.));
+   float weight=depthWeight*(1.-abs(t)*.85);
+   blurred+=sampleColor.rgb*weight;
+   total+=weight;
+  }
+  scene=mix(scene,blurred/total,smoothstep(.65,1.25,shutterPixels));
  }
  vec3 glare=vec3(0.);
  for(int tap=0;tap<8&&quality>=3;tap++){
@@ -790,7 +829,7 @@ void main(){
   glare+=hotWindow(uv+direction*.023)*.071;
  }
  vec3 lamps=texture(second,uv).rgb;
- vec3 base=1.-(1.-scene/total)*exp(-glare*.92);
+ vec3 base=1.-(1.-scene)*exp(-glare*.92);
  color=vec4(1.-(1.-base)*(1.-lamps),1.);
 }`);
   const makeTarget=(count)=>({
@@ -957,7 +996,7 @@ for(const car of city.cars){
 }
 const targetFlow=.66;
 city.flow+=(targetFlow-city.flow)*(1-Math.exp(-dt/2.5));
-const cameraSpeed=.29;
+const cameraSpeed=.24;
 const ambientRate=6.8;
 const cityDt=dt;
 const steps=Math.ceil(cityDt/.085),step=cityDt/steps;
@@ -1067,9 +1106,9 @@ for(let sub=0;sub<steps;sub++){
   if(car.axis===0)car.z+=car.dir*distance;else car.x+=car.dir*distance;
  }
 }
-const eyeX=.011+.033*Math.sin(city.cameraZ*.54);
-const eyeY=.167+.005*Math.sin(city.cameraZ*5);
-const yaw=.064*Math.cos(city.cameraZ*.43);
+const eyeX=.011+cameraSway*Math.sin(city.cameraZ*.54);
+const eyeY=.167+cameraLift*Math.sin(city.cameraZ*5);
+const yaw=cameraYaw*Math.cos(city.cameraZ*.43);
 const aspect=width/height;
 const tiles=city.tiles;
 for(let row=0;row<tileColumns*tileRows;row++)tiles[row*tileStride]=0;
@@ -1114,7 +1153,7 @@ s.surface.uploadCars(city.data,tiles);
 
 const quality=a.shaderTier??3;
 s.surface.updateExposure(width,height,dt,quality);
-const shutterTravel=cameraSpeed*.016;
+const shutterTravel=cameraSpeed*.012;
 s.surface.renderScene=()=>drawComposite(city.cameraZ,shutterTravel,quality);
 if (a.drawFinishedShader) a.drawFinishedShader(s.surface,width,height,a,'shader-ruin-flight');
 else s.surface.renderScene();

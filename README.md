@@ -234,6 +234,11 @@ usa WebGL 2 enquanto inicializa o dispositivo ou se WebGPU estiver indisponível
 
 ### Presets MilkDrop
 
+Em **Visuais → MilkDrop**, explore 50 clássicos com miniaturas dos próprios
+presets e prévias animadas ao passar o mouse. A seleção vem do
+[pacote padrão do Butterchurn](https://github.com/jberg/butterchurn-presets).
+Os autores aparecem na biblioteca e o nome completo consta no código de cada preset.
+
 Abra **Criar → Importar código** e escolha um arquivo `.milk`. A conversão
 acontece no navegador e abre um sketch editável que pode ser salvo na biblioteca
 ou exportado como `.js`. Para experimentar, selecione **MilkDrop · Vórtice de

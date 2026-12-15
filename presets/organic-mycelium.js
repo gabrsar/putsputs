@@ -9,7 +9,8 @@ const rand=(lo,hi)=>a.rand?a.rand(lo,hi):lo+Math.random()*(hi-lo);
 const groups=Object.values(a.groups??{}).sort((x,y)=>x.low-y.low);
 const detail=a.detailMagnitude?.length?a.detailMagnitude:null;
 const fft=detail??a.spectrum??[],hz=(detail?a.detailBinHz:a.binHz)||23.4375;
-const bandCount=32,lifetime=110,capacity=64*12*lifetime;
+const bandCount=32,fadeSeconds=110,discardFade=.10;
+const lifetime=fadeSeconds*(1-discardFade),capacity=64*Math.ceil(12*lifetime);
 if(!s.gl){
  const canvas=document.createElement('canvas');
  const gl=s.gl=canvas.getContext('webgl2',{alpha:false,depth:false,antialias:false});
@@ -20,15 +21,21 @@ if(!s.gl){
  layout(location=1) in vec2 tint;
  uniform vec3 view;
  uniform bool tip;
+ uniform vec3 palette[${bandCount}];
  out vec4 light;
  void main(){
   // XY is projected once at birth. Z controls apparent size and attenuation.
   gl_Position=vec4(point.xy,0.,1.);
-  gl_PointSize=clamp(view.z*point.z*(.010+.013*tint.y),4.,34.);
-  vec3 rgb=.52+.48*cos(tint.x+vec3(0.,4.19,2.09));
-  float fade=clamp(1.-(view.x-point.w)/view.y,0.,1.);
-  float strength=tip ? .42+.46*tint.y : fade*fade*(.46+.47*sqrt(tint.y));
-  light=vec4(rgb,strength*point.z);
+  float strength;
+  if(tip){
+   gl_PointSize=clamp(view.z*point.z*(.010+.013*tint.y),4.,34.);
+   strength=(.34+.44*tint.y)*smoothstep(.20,.43,tint.y);
+  }else{
+   float fade=clamp(1.-(view.x-point.w)*view.y,0.,1.);
+   float trail=max(0.,fade*fade-${(discardFade*discardFade).toFixed(4)})/${(1-discardFade*discardFade).toFixed(4)};
+   strength=trail*(.46+.47*tint.y);
+  }
+  light=vec4(palette[int(tint.x)],strength*point.z);
  }`],[gl.FRAGMENT_SHADER,`#version 300 es
  precision highp float;
  in vec4 light;
@@ -40,7 +47,7 @@ if(!s.gl){
    float d=length(gl_PointCoord-.5);
    float halo=.64*(1.-smoothstep(.06,.47,d));
    float core=1.-smoothstep(.065,.23,d);
-   rgb=rgb*halo+mix(rgb,vec3(1.),.32)*core*.65;
+   rgb=rgb*halo+mix(rgb,vec3(1.),.24)*core*.60;
   }
   color=vec4(rgb*light.a,1.);
  }`]]){
@@ -51,6 +58,13 @@ if(!s.gl){
  gl.linkProgram(program);
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
  s.view=gl.getUniformLocation(program,'view');s.tip=gl.getUniformLocation(program,'tip');
+ const palette=new Float32Array(bandCount*3);
+ for(let band=0;band<bandCount;band++){
+  const hue=.63+band/(bandCount-1)*5.3;
+  palette.set([0,4.19,2.09].map(phase=>.52+.48*Math.cos(hue+phase)),band*3);
+ }
+ gl.useProgram(program);
+ gl.uniform3fv(gl.getUniformLocation(program,'palette[0]'),palette);
  s.buffer=gl.createBuffer();gl.bindBuffer(gl.ARRAY_BUFFER,s.buffer);
  gl.bufferData(gl.ARRAY_BUFFER,(capacity*2+64)*24,gl.DYNAMIC_DRAW);
  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,4,gl.FLOAT,false,24,0);
@@ -71,7 +85,7 @@ gl.viewport(0,0,W,H);gl.useProgram(s.program);
 let lines=0,tips=0;
 const capture=t-(s.last??-1)>=1/12-1e-6;
 if(capture)s.last=t;
-const rise=1-Math.exp(-analysisDt/.055),fall=1-Math.exp(-analysisDt/.22),reference=1-Math.exp(-analysisDt/.95);
+const rise=1-Math.exp(-analysisDt/.080),fall=1-Math.exp(-analysisDt/.27),reference=1-Math.exp(-analysisDt/.95);
 let groupIndex=0;
 for(const band of s.bands){
  const center=Math.sqrt(band.lo*band.hi);
@@ -130,7 +144,8 @@ for(const root of s.roots){
  // A continuous inclination lets forks inherit depth without jumping at birth.
  const incline=.88*Math.sin(root.seed+root.heading*.53)-root.z*2.8;
  root.pitch+=(incline-root.pitch)*(1-Math.exp(-dt*1.6));
- const distance=(.52*v+.94*Math.sqrt(v))*(36+rank*32)*dt;
+ const amplitude=Math.sqrt(v);
+ const distance=(.52*v+.94*amplitude)*(36+rank*32)*dt;
  root.z=clamp(root.z+Math.sin(root.pitch)*distance/size,-.34,.34);
  const speed=distance*Math.cos(root.pitch);
  root.x+=Math.cos(root.angle)*speed/w;root.y+=Math.sin(root.angle)*speed/h;
@@ -143,11 +158,11 @@ for(const root of s.roots){
   continue;
  }
  const zoom=1.55/(1.8+root.z);
- const point=[(root.x*2-1)*zoom,(1-root.y*2)*zoom,zoom,t,.63+rank*5.3,v];
+ const point=[(root.x*2-1)*zoom,(1-root.y*2)*zoom,zoom,t,root.band,amplitude];
  const tipOffset=tips++*6;
  s.tips.set(point,tipOffset);
  const accent=Math.max(0,v-band.slow);
- s.tips[tipOffset+5]=clamp(Math.sqrt(v)+accent*.65);
+ s.tips[tipOffset+5]=clamp(amplitude+accent*.48);
  if(capture){
   if(root.anchor){
    s.segments.set(root.anchor,lines*12);s.segments.set(point,lines*12+6);lines++;
@@ -173,7 +188,7 @@ if(lines){
  s.head=(s.head+lines)%capacity;s.count=Math.min(capacity,s.count+lines);
 }
 gl.clearColor(.006,.012,.032,1);gl.clear(gl.COLOR_BUFFER_BIT);
-gl.uniform3f(s.view,t,lifetime,Math.min(W,H));
+gl.uniform3f(s.view,t,1/fadeSeconds,Math.min(W,H));
 gl.uniform1i(s.tip,0);
 const oldest=(s.head-s.count+capacity)%capacity;
 const contiguous=Math.min(s.count,capacity-oldest);

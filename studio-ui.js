@@ -361,14 +361,20 @@
    catalogRequest=null;
   });
  }
- openArchive.onclick=()=>{
+ function showMilkDrop(){
   $('preset-search').value='';$('preset-category').value='milkdrop';archivePage=0;renderLibrary();
+ }
+ openArchive.onclick=()=>{
+  showMilkDrop();
   loadArchiveCatalog();
  };
- if(new URLSearchParams(location.search).get('milkdrop')==='1'){
+ const milkdropLink=new URLSearchParams(location.search).get('milkdrop');
+ if(milkdropLink==='1'||(milkdropLink==='classicos'&&!window.PresetLinks?.initialPreset)){
   const show=()=>{
-   openArchive.closest('details').open=true;
-   openArchive.click();
+   if(milkdropLink==='1'){
+    openArchive.closest('details').open=true;
+    openArchive.click();
+   }else showMilkDrop();
    if(!$('library-dialog').open)$('library-toggle').click();
   };
   if(window.PutsOnboarding?.active)document.addEventListener('puts-intro-finished',show,{once:true});

@@ -15,16 +15,20 @@ uniform vec4 iRhythm; // estimated BPM, confidence, tempo trend, mean energy
 uniform vec4 iEvents[8]; // age, strength, region, spatial seed
 uniform vec4 iSpectrum[3];
 uniform vec4 iJourney; // accumulated musical evolution, activity, elapsed, energy
-float spectral(float n){int i=int(clamp(n,0.,11.));return iSpectrum[i/4][i%4];}
-mat2 turn(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
-float life(vec4 e){return e.y*smoothstep(0.,.07,e.x)*exp(-e.x*.75);}
+float spectral(int i){return iSpectrum[i/4][i%4];}
 
 vec3 spectrum(float phase){return .54+.46*cos(vec3(0.,2.12,4.28)+phase);}
 
 void mainImage(out vec4 color,in vec2 pixel){
  vec2 p=(2.*pixel-iResolution.xy)/iResolution.y;
- float era=iJourney.x,clock=iTime*.84;
+ float era=iJourney.x,clock=iTime*.72;
  float aa=1.25/iResolution.y;
+ float kick=smoothstep(.04,.72,iBands.x*.92+iAttack.x*.18);
+ float expansion=1.+kick*.12;
+ // Every spectral note is at most one. Reject points outside the largest aperture.
+ float maxRadius=1.18*(expansion+.20);
+ float maxRadiusSquared=maxRadius*maxRadius;
+ float petalPhase=sin(era*.21)*.4;
  vec3 c=vec3(.003,.005,.013);
  // A main hologram owns the composition. Rear orders remain small and quiet.
  for(int head=0;head<3;head++){
@@ -32,47 +36,59 @@ void mainImage(out vec4 color,in vec2 pixel){
   vec2 center=head==0?vec2(0.):vec2(head==1?-.83:.83,.12*sin(era*.37+k));
   float scale=head==0?1.:.55;
   vec2 q=(p-center)/scale;
-  float theta=atan(q.y,q.x), sector=(theta+3.14159265)*1.90985932;
-  float noteHere=mix(spectral(mod(floor(sector),12.)),spectral(mod(floor(sector)+1.,12.)),fract(sector));
-  float kick=smoothstep(.025,.58,iBands.x*.78+iAttack.x*.75);
-  float r=length(q)/(1.+kick*.24+noteHere*.24);
-  // Outside the aperture even the widest skirt is below one 8-bit step.
+  float radiusSquared=dot(q,q);
+  if(radiusSquared>maxRadiusSquared)continue;
+  float theta=atan(q.y,q.x), sector=max(0.,theta+3.14159265)*1.90985932;
+  int sectorIndex=int(floor(sector));
+  float noteHere=mix(spectral(sectorIndex%12),spectral((sectorIndex+1)%12),fract(sector));
+  float r=sqrt(radiusSquared)/(expansion+noteHere*.20);
   if(r>1.18)continue;
   float angle=theta-clock*(.20+k*.045)+k*1.7;
   float morph=.5+.5*sin(clock*.39+k*.67);
   float breathing=.5+.5*sin(clock*.54+k*.9+sin(era*.081+k)*.8);
   // Integral angular symmetries blend continuously, avoiding a seam at atan.
-  float petals=mix(cos(angle*5.),cos(angle*8.+sin(era*.21)*.4),morph);
-  float target=.60+petals*(.12+breathing*.09+noteHere*.27);
+  float petals=mix(cos(angle*5.),cos(angle*8.+petalPhase),morph);
+  float target=.60+petals*(.12+breathing*.09+noteHere*.22);
   float silhouette=abs(r-target);
   float skirt=exp(-silhouette*90.);
   vec3 tint=spectrum(.6+k*1.7+clock*.24+noteHere*1.5);
   float protagonist=head==0?.95:.16;
-  c+=tint*skirt*protagonist*(.36+iBands.y*.72+kick*.86+noteHere*.65);
-  if(r<1.02&&r>.08)for(int order=0;order<2;order++){
-  if(order>0&&iQuality==0)break;
-   float j=float(order),note=spectral(k*3.+j*2.);
-   float spin=angle+j*.41+sin(r*3.-era*.16)*.045;
-   float angular=mix(sin(spin*6.+j),sin(spin*9.-j*.6),morph);
-   float radial=sin(r*(15.+j*7.)+petals*.8-clock*(1.15+j*.44));
-   float d=length(vec2(angular*r/8.,radial/(15.+j*7.)));
-   float point=1.-smoothstep(.0032,.0048+aa/scale,d);
-   float halo=exp(-d*135.);
-   // Open lobes breathe independently; half the field stays dark for legibility.
-   float lobe=pow(.5+.5*cos(spin*3.-era*.27+j),5.);
+  c+=tint*skirt*protagonist*(.41+iBands.y*.62+kick*.39+noteHere*.56);
+  if(r<1.02&&r>.08){
+   float spinBase=angle+sin(r*3.-era*.16)*.045;
    float opening=smoothstep(.08,.20,r)*(1.-smoothstep(.77,1.02,r));
-   float aperture=.18+.82*lobe;
-   float detailWeight=(head==0?2.45:.24)/(1.+j*.8);
-   c+=spectrum(k*1.7+j*.8+clock*.24)*(point+halo*.08)*opening*aperture*detailWeight*(.36+note*.8+noteHere*1.4);
+   int orderCount=iQuality==0?1:2;
+   for(int order=0;order<orderCount;order++){
+    float j=float(order),note=spectral(head*3+order*2);
+    float spin=spinBase+j*.41;
+    float angular=mix(sin(spin*6.+j),sin(spin*9.-j*.6),morph);
+    float frequency=15.+j*7.;
+    float radial=sin(r*frequency+petals*.8-clock*(1.15+j*.44));
+    float d=length(vec2(angular*r/8.,radial/frequency));
+    float point=1.-smoothstep(.0032,.0048+aa/scale,d);
+    float halo=exp(-d*135.);
+    // Open lobes breathe independently; half the field stays dark for legibility.
+    float lobe=.5+.5*cos(spin*3.-era*.27+j);
+    float lobeSquared=lobe*lobe;
+    float aperture=.18+.82*lobeSquared*lobeSquared*lobe;
+    float detailWeight=(head==0?2.20:.24)/(1.+j*.8);
+    c+=spectrum(k*1.7+j*.8+clock*.24)*(point+halo*.08)*opening*aperture*detailWeight*(.40+note*.70+noteHere*1.10);
+   }
   }
   // A transient writes one thin arc of the actual rosette, never a full ring.
-  float ribbon=pow(.5+.5*cos(angle*2.-era*.34+k),18.);
-  float accent=(iAttack[head]+kick*.3)*ribbon*exp(-silhouette*140.);
-  c+=tint*accent*(head==0?.72:.12);
+  if(silhouette<.055){
+   float ribbon=.5+.5*cos(angle*2.-era*.34+k);
+   float ribbon2=ribbon*ribbon, ribbon4=ribbon2*ribbon2;
+   float ribbon8=ribbon4*ribbon4, ribbon16=ribbon8*ribbon8;
+   float accent=(iAttack[head]*.60+kick*.16)*ribbon16*ribbon2*exp(-silhouette*140.);
+   c+=tint*accent*(head==0?.72:.12);
+  }
   // An almost invisible conjugate order hints at depth and changes slowly.
-  float ghostShape=.38+.08*mix(cos(angle*7.),cos(angle*4.),breathing);
-  float ghost=exp(-abs(r-ghostShape)*105.);
-  c+=spectrum(k*1.7+1.1)*ghost*(head==0?.065:.008)*(.35+spectral(8.+k)*.4);
+  if(r>.245&&r<.515){
+   float ghostShape=.38+.08*mix(cos(angle*7.),cos(angle*4.),breathing);
+   float ghost=exp(-abs(r-ghostShape)*105.);
+   c+=spectrum(k*1.7+1.1)*ghost*(head==0?.065:.008)*(.35+spectral(8+head)*.4);
+  }
  }
  c*=1.-.22*smoothstep(.75,1.8,length(p));
  color=vec4(1.-exp(-c*1.20),1.);

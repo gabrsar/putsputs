@@ -8,10 +8,8 @@ uniform int iQuality;
 uniform vec3 iResolution;
 uniform float iTime;
 uniform vec3 iBands;
-uniform vec3 iAttack;
 uniform vec4 iPhrase; // energy, spectral center, stereo pan, trend
 uniform float iMotion;
-uniform vec4 iRhythm; // estimated BPM, confidence, tempo trend, mean energy
 uniform vec4 iEvents[8]; // age, strength, region, spatial seed
 uniform vec4 iSpectrum[3];
 uniform vec4 iJourney; // accumulated musical evolution, activity, elapsed, energy
@@ -20,26 +18,28 @@ mat2 turn(float a){return mat2(cos(a),sin(a),-sin(a),cos(a));}
 float life(vec4 e){return e.y*smoothstep(0.,.07,e.x)*exp(-e.x*.75);}
 
 
-float frameBox(vec3 p,vec3 b){
- // Open frames have no front/back plates to suggest a closed end.
- vec2 q=abs(p.xy)-b.xy;
- float rim=min(length(vec2(q.x,max(q.y,0.))),length(vec2(max(q.x,0.),q.y)));
- return length(vec2(rim,p.z))-b.z;
+vec2 squareAxes(vec2 p){
+ vec2 q=abs(p);
+ return vec2(max(q.x,q.y),min(q.x,q.y));
+}
+vec2 turn45(vec2 p){return vec2(p.x-p.y,p.x+p.y)*.70710678;}
+float rimSquared(vec2 axes,float size){
+ float edge=axes.x-size;
+ float corner=max(axes.y-size,0.);
+ return edge*edge+corner*corner;
+}
+float openFrameDistance(vec2 axes,float zSquared,float size,float radius){
+ return abs(sqrt(rimSquared(axes,size)+zSquared)-radius)-.014;
 }
 float tileHash(vec2 p){return fract(sin(dot(p,vec2(127.13,311.71)))*43758.5453);}
-float squareBorder(vec2 p,float size){
- vec2 q=abs(p)-size;
- return abs(length(max(q,0.))+min(max(q.x,q.y),0.));
-}
-// The same four rotated open frames are reused at every scale: a family of
-// architectural descendants, rather than a different background effect.
+// Open frames at 90 degrees share their square axes. Only the 45-degree
+// pair needs another rotation, and the gallery needs one square root.
 float octogramFrame(vec2 p,float scale,float rotation){
- float edge=10.;
- for(int j=0;j<4;j++){
-  float k=float(j);
-  edge=min(edge,squareBorder(turn(rotation+k*.785398)*p,scale*(.73+k*.15)));
- }
- return edge;
+ p=turn(rotation)*p;
+ vec2 axes=squareAxes(p),diagonal=squareAxes(turn45(p));
+ float straight=min(rimSquared(axes,scale*.73),rimSquared(axes,scale*1.03));
+ float slanted=min(rimSquared(diagonal,scale*.88),rimSquared(diagonal,scale*1.18));
+ return sqrt(min(straight,slanted));
 }
 vec3 ancestralGallery(vec3 ro,vec3 rd,float chapter){
  vec3 gallery=vec3(0.);
@@ -81,44 +81,58 @@ vec3 ancestralGallery(vec3 ro,vec3 rd,float chapter){
 void mainImage(out vec4 color,in vec2 pixel){
  vec2 uv=(2.*pixel-iResolution.xy)/iResolution.y;
  float chapter=iJourney.x;
- vec3 ro=vec3(.18*sin(chapter*.71),.15*cos(chapter*.53),iMotion*1.15);
+ // The host clock already follows the shared rhythm. The accumulated energy
+ // adds a gentle change in travel without moving the camera on individual hits.
+ float drift=iTime*.18+iMotion*.42;
+ vec3 ro=vec3(.12*sin(chapter*.60),.10*cos(chapter*.46),drift);
  vec3 rd=normalize(vec3(uv,1.65));
- rd.xy=turn(.25*sin(chapter*.63)+iPhrase.z*.07)*rd.xy;
- rd.yz=turn(.12*sin(chapter*.41))*rd.yz;
+ rd.xy=turn(.14*sin(chapter*.55)+iPhrase.z*.045)*rd.xy;
+ rd.yz=turn(.07*sin(chapter*.34))*rd.yz;
  float travel=.1,transmission=1.;
+ float lastCell=1e20,frameSize=0.,cellRotation=0.;
+ float breathPhase=chapter*.67+sin(chapter*.21)*.48;
+ float rotationPhase=chapter*.23;
+ int steps=iQuality==0?18:28+12*iQuality;
  vec3 light=vec3(.004,.007,.022);
- for(int i=0;i<64;i++){
-  if(i>=(iQuality==0?18:28+12*iQuality))break;
+ for(int i=0;i<steps;i++){
   vec3 world=ro+rd*travel;
   float cell=floor((world.z+2.)/4.);
-  vec3 q=vec3(world.xy,mod(world.z+2.,4.)-2.);
-  q.xy=turn(world.z*.09+chapter*.23)*q.xy;
-  float breath=.27*sin(cell*.83+chapter*.67+sin(chapter*.21)*.48)+iBands.x*.11;
-  float d=8.;
-  vec3 b=q;
-  b.xy=turn(sin(chapter*.39+cell*.4)*.22)*b.xy;
-  for(int j=0;j<4;j++){
-   float size=.83+float(j)*.23+breath;
-   float frame=abs(frameBox(b,vec3(size,size,.055+float(j)*.023)))-.014;
-   d=min(d,frame);
-   // The four frames differ by a fixed 45-degree rotation.
-   b.xy=vec2(b.x-b.y,b.x+b.y)*.70710678;
+  float z=world.z-cell*4.;
+  if(cell!=lastCell){
+   lastCell=cell;
+   frameSize=.83+.27*sin(cell*.83+breathPhase)+iBands.x*.075;
+   cellRotation=sin(chapter*.39+cell*.4)*.22;
   }
-  float stepSize=clamp(abs(d)*.72,.035,.85);
+  float twist=world.z*.09+rotationPhase;
+  vec2 p=turn(twist+cellRotation)*world.xy;
+  vec2 axes=squareAxes(p),diagonal=squareAxes(turn45(p));
+  float zSquared=z*z;
+  float inner=min(openFrameDistance(axes,zSquared,frameSize,.055),
+                  openFrameDistance(diagonal,zSquared,frameSize+.23,.078));
+  float outer=min(openFrameDistance(axes,zSquared,frameSize+.46,.101),
+                  openFrameDistance(diagonal,zSquared,frameSize+.69,.124));
+  float distanceToFrame=abs(min(inner,outer));
+  float stepSize=clamp(distanceToFrame*.72,.035,.85);
   // Beyond this distance even 64 of these samples stay below a display code.
-  if(abs(d)>.42){
+  if(distanceToFrame>.42){
    travel+=stepSize;
    if(travel>48.)break;
    continue;
   }
-  float ink=exp(-abs(d)*37.);
-  float angle=atan(q.y,q.x);
-  float etch=iQuality>=2?.5+.5*cos(angle*32.+q.z*9.+chapter):.5;
+  float ink=exp(-distanceToFrame*37.);
+  float etch=.5,gilding=0.;
+  if(iQuality>=1){
+   // Attach the highlights to a depth cell so they stay put between samples.
+   vec4 event=iEvents[int(mod(cell,8.))];
+   if(iQuality>=2||event.y>0.){
+    float angle=atan(world.y,world.x)+twist;
+    if(iQuality>=2)etch=.5+.5*cos(angle*32.+z*9.+chapter);
+    if(event.y>0.)gilding=life(event)*pow(.5+.5*cos(angle*4.+event.w*3.+event.x*2.),18.);
+   }
+  }
   float band=spectral(mod(abs(cell),12.));
   vec3 tint=.5+.5*cos(vec3(.3,2.45,4.65)+cell*.59+chapter*.42);
-  vec4 event=iEvents[i%8];
-  float gilding=iQuality>=1?life(event)*pow(.5+.5*cos(angle*4.+event.w*3.+event.x*2.),18.):0.;
-  float density=ink*(.036+band*.058)*(1.+etch*.3+gilding*.65);
+  float density=ink*(.036+band*.058)*(1.+etch*.3+gilding*.32);
   light+=transmission*tint*density*exp(-travel*.015);
   transmission*=1.-clamp(density*.46,0.,.3);
   travel+=stepSize;
@@ -132,7 +146,7 @@ void mainImage(out vec4 color,in vec2 pixel){
  vec2 tail=turn(chapter*.11)*uv;
  float a=atan(tail.y,tail.x),r=length(tail);
  float aperture=r/(.83+.17*cos(a*8.));
- float phase=log(1./max(.00001,aperture))*4.2-iMotion*.13;
+ float phase=log(1./max(.00001,aperture))*4.2-drift*.11;
  float tailDetail=1.-smoothstep(.25,1.2,fwidth(phase));
  float rings=exp(-24.*abs(fract(phase)-.5))*tailDetail;
  float fade=exp(-r*3.)*smoothstep(0.,2./iResolution.y,r);
@@ -200,7 +214,7 @@ gl.viewport(0, 0, width, height);
 gl.useProgram(program);
 gl.uniform3f(resolution, width, height, 1);
 gl.uniform1f(time, a.time || 0);
-const audio=window.avsShaderUniforms(a,s,s.surface);
+window.avsShaderUniforms(a,s,s.surface);
 if (a.drawFinishedShader) a.drawFinishedShader(s.surface,width,height,a,'shader-octogram');
 else gl.drawArrays(gl.TRIANGLES, 0, 3);
 if (a.directWebGL && a.presentWebGL) a.presentWebGL(canvas);

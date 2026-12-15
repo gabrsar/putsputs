@@ -33,7 +33,8 @@ void main(){
   float alpha=color.a;
   vec3 light=color.rgb;
   if(style.x==1.){
-    alpha*=pow(max(0.,1.-length(uv)),2.);
+    float falloff=max(0.,1.-length(uv));
+    alpha*=falloff*falloff;
   }else if(style.x==2.){
     float edge=max(length(uv)-3.02,.93-length(uv-style.yz));
     if(style.w>1.5)edge=max(edge,.93-length(uv+style.yz));
@@ -45,16 +46,16 @@ void main(){
     alpha*=smoothstep(0.,max(.002,fwidth(edge)),edge);
   }else if(style.x==4.){
     alpha*=smoothstep(.36,1.04,length(uv));
-  }
-  if(style.x==5.){
+  }else if(style.x==5.){
     vec2 q=uv;
     float radius=length(q);
     float hole;
     if(style.y<.5){
       hole=max(abs(q.x)-1.52,abs(q.y)-.76);
     }else if(style.y<1.5){
-      hole=min(length(q-vec2(0.,1.46)),
-             min(length(q-vec2(-1.28,-.77)),length(q-vec2(1.28,-.77))))-.71;
+      vec2 top=q-vec2(0.,1.46);
+      vec2 side=vec2(abs(q.x)-1.28,q.y+.77);
+      hole=sqrt(min(dot(top,top),dot(side,side)))-.71;
     }else if(style.y<2.5){
       hole=max(max(1.06-radius,radius-2.54),abs(q.x)-q.y*.88);
     }else{
@@ -64,6 +65,7 @@ void main(){
     float edge=max(radius-3.02,-hole);
     float aa=max(.002,fwidth(edge)*.8);
     alpha*=1.-smoothstep(-aa,aa,edge);
+    if(alpha<.004)discard;
     light*=.84+.22*cos(radius*4.8)+.31*exp(-abs(hole)*14.);
   }
   if(alpha<.004)discard;
@@ -295,13 +297,12 @@ void main(){
     sectionCache.set(z,dimensions);
     return dimensions;
   }
-  let t=0, energy=0, attack=0, quality=3, w,h,f,cx,cy,camX,camY,camZ,lookX,lookY,camRoll;
+  let t=0, energy=0, attack=0, quality=3, w,h,f,cx,cy,camX,camY,camZ,lookX,lookY,rollCos,rollSin;
   function project([x,y,z]) {
     const offset=center(z), d=Math.max(.2,z-camZ);
     const right=x+offset[0]-camX-d*lookX;
     const up=y+offset[1]-camY-d*lookY;
-    const cs=Math.cos(camRoll),sn=Math.sin(camRoll);
-    return [cx+(right*cs+up*sn)*f/d,cy-(up*cs-right*sn)*f/d,d];
+    return [cx+(right*rollCos+up*rollSin)*f/d,cy-(up*rollCos-right*rollSin)*f/d,d];
   }
   function polygon(points,fill,stroke) {
     const near=camZ+.211,clipped=[];
@@ -353,7 +354,7 @@ void main(){
   function warning(edge, z, index, fade) {
     const width=section(z)[0], side=edge===3?1:-1;
     const hue=34+19*layered(z,100,10);
-    const tempo=1.35+.6*layered(z,94,11)+.24*energy;
+    const tempo=1.12+.48*layered(z,94,11);
     const angle=t*tempo+index*.91;
     const base=[side*(width-.1),1.18,z];
     const p=project(base), d=z-camZ, intensity=.44+.56*Math.pow(.5+.5*Math.cos(angle),2);
@@ -433,7 +434,7 @@ void main(){
       for(const y of [-2.73,2.73])box(x,y,z,.83,.48,.95,violet);
       for(const dx of [-.35,0,.35]){
         for(let n=0;n<12;n++){
-          const spark=k=>at(x+dx+Math.sin(k*2.6+t*42+dx*8)*.16*Math.sin(k*Math.PI/12),-2.55+k*.425,-.25);
+          const spark=k=>at(x+dx+Math.sin(k*2.6+t*19+dx*8)*.12*Math.sin(k*Math.PI/12),-2.55+k*.425,-.25);
           beam(spark(n),spark(n+1),'#929aff',2.05,12);
         }
       }
@@ -474,9 +475,9 @@ void main(){
       }
     }
     if(kind==="laser") {
+      const starts=lasers(u,-3.4), ends=lasers(u,3.4), live=u> -1.45 && u<.42;
       for(let j=0;j<5;j++) {
-        const y=lasers(u,-3.4)[j];
-        const end=lasers(u,3.4)[j], live=u> -1.45 && u<.42;
+        const y=starts[j], end=ends[j];
         box(-3.65,y,z,.53,.28,1.2,violet);box(3.65,end,z,.53,.28,1.2,violet);
         const width=clamp(175/(z-camZ),.65,8);
         if(live) {
@@ -739,10 +740,13 @@ void main(){
     gl.bindVertexArray(null);
   }};
   function update(input,width,height,audio){
-    t+=clamp(input.dt??1/60,0,.07);
+    const previousTime=t;
+    t+=clamp(input.dt??1/60,0,.07)*.86;
     quality=input.shaderTier??3;
-    energy=clamp(audio.phrase);
-    attack=clamp(audio.attack[0]);
+    const audioDt=clamp(input.analysisDt??input.dt??1/60,0,.1);
+    energy=mix(energy,clamp(audio.phrase),-Math.expm1(-audioDt/.24));
+    const accent=clamp(audio.attack[0]);
+    attack=mix(attack,accent,-Math.expm1(-audioDt/(accent>attack?.07:.2)));
     const keys=input.keyboard;
     const id=nextEvent();
     const vertical=isVertical(id);
@@ -756,7 +760,8 @@ void main(){
     cx=w*.5;cy=h*.5;f=h*.80;camZ=z;
     const camera=center(camZ), ahead=center(z+16);
     camX=camera[0]+pos[0];camY=camera[1]+pos[1];
-    camRoll=.13*Math.sin(pos[2]);
+    const roll=.085*Math.sin(pos[2]);
+    rollCos=Math.cos(roll);rollSin=Math.sin(roll);
     lookX=(ahead[0]-camera[0])/16;lookY=(ahead[1]-camera[1])/16;
     tunnel();
     const focus=Math.max(0,Math.floor((t-first-.63)/interval)+1);
@@ -769,7 +774,7 @@ void main(){
       if(eventTime(i)*speed<z)obstacle(i);
     shape([[0,0],[w,0],[w,h],[0,h]],rgba('#05091091'),[4,0,0,0],square);
     cockpit(focus,audio);
-    if(focus>3&&Math.floor((t-(input.dt??0)-first-.63)/interval)+1<focus){
+    if(focus>3&&Math.floor((previousTime-first-.63)/interval)+1<focus){
       for(const history of [routeChoice,damage,scanCache]){
         for(const index of history.keys())if(index<focus-2)history.delete(index);
       }

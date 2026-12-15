@@ -3,7 +3,7 @@
 // @putsputs-native-host-v1
 // Based on the shader supplied by the user: Jan Mróz (jaszunio15).
 // Original and adaptation: CC BY 3.0, https://creativecommons.org/licenses/by/3.0/
-// Changes: periodic columns, twelve audio regions, and tempo-driven bends and light trails.
+// Changes: periodic columns, twelve audio regions, and smoothed musical bends and light trails.
 const fragment = `#version 300 es
 precision highp float;
 uniform int iQuality;
@@ -11,10 +11,10 @@ precision highp int;
 uniform vec3 iResolution;
 uniform float iTravel;
 uniform vec2 iResponse; // Audio presence and tempo drive.
-uniform vec4 iPhrase,iSpectrum[3];
+uniform vec4 iPhrase,iBeamLevel[3];
 out vec4 outputColor;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
-float band(int n){return iSpectrum[n/4][n%4];}
+float band(int n){return iBeamLevel[n/4][n%4];}
 // Assign each beam a fixed band, independent of the camera and its neighbors.
 int beamBand(ivec3 beam){
  uvec3 key=uvec3(beam);
@@ -23,13 +23,13 @@ int beamBand(ivec3 beam){
  return int((seed^(seed>>15u))%12u);
 }
 vec2 path(float z){
- float bend=.19+.30*iResponse.x+.73*iResponse.y;
+ float bend=.19+.20*iResponse.x+.36*iResponse.y;
  return -vec2(sin(z*.052)*2.8,cos(z*.043)*2.2)*bend;
 }
 // Adapted from the supplied Jan Mróz repeated-box corridor. Column-stable
 // lengths let the axial repetition be evaluated analytically: nine neighbors
 // instead of twenty-seven SDF calls per march step.
-vec4 objectSDF(vec3 world,float wakeFraction){
+vec4 objectSDF(vec3 world,float wakeFraction,vec3 paletteCos,vec3 paletteSin,float brightness){
  vec3 p=world-vec3(path(world.z),0.);float spacing=.64;
  float r=length(p.xy),wall=max(r-5.6,1.65-r);
  // Leave empty space without hashing nearby columns or evaluating their color.
@@ -38,11 +38,11 @@ vec4 objectSDF(vec3 world,float wakeFraction){
  ivec3 closestBeam=ivec3(0);
  float closest=1e4,columnSeed=0.,closestWake=0.,closestBehind=0.;
  vec2 nearestSide=sign(fract(p.xy/spacing)-.5);
+ vec2 direction=mix(vec2(-1.),vec2(1.),greaterThanEqual(nearestSide,vec2(0.)));
  for(int x=0;x<3;x++)for(int y=0;y<3;y++){
   // Seed the distance with the home column, then visit the near side
   // of the pixel before spending a hash on the farther candidates.
   vec2 order=vec2(x==0?0.:x==1?1.:-1.,y==0?0.:y==1?1.:-1.);
-  vec2 direction=mix(vec2(-1.),vec2(1.),greaterThanEqual(nearestSide,vec2(0.)));
   vec2 neighbor=order*direction;
   if(iQuality<=1&&any(lessThan(neighbor*nearestSide,vec2(0.))))continue;
   vec2 id=cell+neighbor;
@@ -76,21 +76,27 @@ vec4 objectSDF(vec3 world,float wakeFraction){
  float wakeFade=1.-smoothstep(0.,max(.001,closestWake),closestBehind);
  if(wakeFade<=0.)return vec4(0.,0.,0.,distanceField);
  float note=band(beamBand(closestBeam));
+ float beamTone=columnSeed*2.10;
+ vec3 tint=.52+.48*(paletteCos*cos(beamTone)-paletteSin*sin(beamTone));
+ tint*=.0018+brightness*(.012+note*.65);
+ return vec4(tint*wakeFade,distanceField);
+}
+
+void mainImage(out vec4 color,in vec2 pixel){
  float chapter=iTravel*.022;
  float blend=smoothstep(.68,1.,fract(chapter));
  float family=mod(floor(chapter),3.);
  float offset=family<.5?.72:family<1.5?2.75:4.70;
  float next=family<.5?2.75:family<1.5?4.70:.72;
- float beamTone=columnSeed*2.10+iPhrase.y*.24;
- vec3 channels=vec3(0.,2.0944,4.1888);
- vec3 tint=.52+.48*cos(channels+offset+beamTone);
- if(blend>0.)tint=mix(tint,.52+.48*cos(channels+next+beamTone),blend);
- float presence=smoothstep(.04,.78,iResponse.x);
- tint*=.0018+presence*(.012+pow(note,.85)*.70);
- return vec4(tint*wakeFade,distanceField);
-}
-
-void mainImage(out vec4 color,in vec2 pixel){
+ // Resolve the palette once per ray. Each column adds its own hue phase.
+ vec3 channels=vec3(0.,2.0944,4.1888)+iPhrase.y*.24;
+ vec3 paletteCos=cos(channels+offset),paletteSin=sin(channels+offset);
+ if(blend>0.){
+  paletteCos=mix(paletteCos,cos(channels+next),blend);
+  paletteSin=mix(paletteSin,sin(channels+next),blend);
+ }
+ float brightness=smoothstep(.04,.78,iResponse.x);
+ float scattering=.055+.058*iResponse.y;
  vec2 uv=(2.*pixel-iResolution.xy)/iResolution.y;
  float z=-iTravel*.9;
  vec3 ro=vec3(path(z),z),ahead=vec3(path(z-2.),z-2.);
@@ -98,19 +104,24 @@ void mainImage(out vec4 color,in vec2 pixel){
  vec3 rd=normalize(forward*1.65+right*uv.x+up*uv.y);
  float distance=0.,transmission=1.;
  vec3 light=vec3(.0005,.0008,.0018);
- float wakeFraction=iResponse.x*mix(.12,.49,iResponse.y)*(.94+.06*sin(iTravel*.034));
- for(int i=0;i<64;i++){
-  if(i>=(iQuality==0?8:28+12*iQuality))break;
+ float wakeFraction=iResponse.x*mix(.12,.40,iResponse.y)*(.94+.06*sin(iTravel*.034));
+ int steps=iQuality==0?8:min(64,28+12*iQuality);
+ float stepFactor=iQuality==0?.92:.68;
+ float minStep=iQuality==0?.075:.035;
+ float gain=iQuality==0?1.28:1.;
+ for(int i=0;i<steps;i++){
   vec3 world=ro+rd*distance;
-  vec4 sampleField=objectSDF(world,wakeFraction);
-  float d=abs(sampleField.a),stepSize=clamp(d*(iQuality==0?.92:.68),iQuality==0?.075:.035,1.5);
-  float density=exp(-d*17.);
+  vec4 sampleField=objectSDF(world,wakeFraction,paletteCos,paletteSin,brightness);
+  float d=abs(sampleField.a);
+  // Cross empty space faster while keeping the smaller steps around beam edges.
+  float stepSize=clamp(d*(d>.42?max(.86,stepFactor):stepFactor),minStep,1.5);
   if(sampleField.a<=.42){
+   float density=exp(-d*17.);
    float core=exp(-d*82.);
    float fog=exp(-distance*.027);
-   light+=transmission*sampleField.rgb*(density*(.055+.07*iResponse.y)+core*.16)*fog*(iQuality==0?1.28:1.);
+   light+=transmission*sampleField.rgb*(density*scattering+core*.16)*fog*gain;
+   transmission*=1.-density*.038;
   }
-  transmission*=1.-density*.038;
   distance+=stepSize;
   if(distance>86.||transmission<.08)break;
  }
@@ -159,14 +170,16 @@ void main(){
   const resolution = gl.getUniformLocation(program, 'iResolution');
   const travel = gl.getUniformLocation(program, 'iTravel');
   const response = gl.getUniformLocation(program, 'iResponse');
-  s.surface = {canvas, gl, program, resolution, travel, response, bands: null};
+  const beamLevel = gl.getUniformLocation(program, 'iBeamLevel[0]');
+  const beamLevels = new Float32Array(12);
+  s.surface = {canvas, gl, program, resolution, travel, response, beamLevel, beamLevels, bands: null};
   s.dispose = () => {
     canvas.remove();
     gl.deleteProgram(program);
     gl.getExtension('WEBGL_lose_context')?.loseContext();
   };
 }
-const {canvas, gl, program, resolution, travel, response} = s.surface;
+const {canvas, gl, program, resolution, travel, response, beamLevel, beamLevels} = s.surface;
 const scale=a.shaderScale??1;
 const effectProgram=s.surface.program;
 gl.useProgram(effectProgram);
@@ -180,6 +193,8 @@ gl.viewport(0, 0, width, height);
 gl.useProgram(program);
 gl.uniform3f(resolution, width, height, 1);
 const audio = window.avsShaderUniforms(a, s, s.surface);
+for (let i = 0; i < beamLevels.length; i++) beamLevels[i] = Math.pow(audio.spectrum[i], .85);
+gl.uniform4fv(beamLevel, beamLevels);
 const clamp = value => Math.max(0, Math.min(1, value || 0));
 const visualDt = Math.max(0, Math.min(.15, a.dt ?? 1/60));
 const analysisDt = Math.max(0, Math.min(.1, a.analysisDt ?? visualDt));
@@ -189,13 +204,13 @@ const signal = Math.max(...audio.body, attack * .65);
 const presence = clamp((signal - .027) / .37);
 const confidence = clamp(((rhythm?.confidence ?? 0) - .26) / .42);
 const tempo = confidence * clamp(((rhythm?.bpm ?? 0) - 75) / 85);
-const acceleration = confidence * clamp(rhythm?.tempoTrend);
 const activity = clamp(rhythm?.activity ?? attack * .55);
-const drive = presence * clamp(.08 + .22 * activity + .68 * tempo + .32 * acceleration);
+const drive = presence * clamp(.08 + .25 * activity + .55 * tempo);
 const ease = (previous, target, seconds) => target + (previous - target) * Math.exp(-analysisDt / seconds);
-s.presence = ease(s.presence ?? 0, presence, presence > (s.presence ?? 0) ? .10 : .32);
-s.drive = ease(s.drive ?? 0, drive, .55);
-const speed = .46 + s.presence * (1.24 + .24 * attack) + 1.55 * s.drive;
+s.presence = ease(s.presence ?? 0, presence, presence > (s.presence ?? 0) ? .13 : .42);
+s.drive = ease(s.drive ?? 0, drive, .78);
+// The shared visual delta already includes the live tempo and visual speed control.
+const speed = .60 + .82 * s.presence;
 s.travelClock = (s.travelClock ?? 0) + visualDt * speed;
 gl.uniform1f(travel, s.travelClock);
 gl.uniform2f(response, s.presence, s.drive);

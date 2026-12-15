@@ -4,7 +4,8 @@
 // Sofá: original seventies weave, shaded as matte directional velvet. Click / C: palette.
 const fragment=`#version 300 es
 precision highp float;
-uniform vec3 iResolution,iBands;
+uniform vec3 iResolution;
+uniform vec2 iBands;
 uniform float iTime;
 uniform int iQuality;
 uniform vec3 iPalette[5];
@@ -20,31 +21,39 @@ void mainImage(out vec4 color,in vec2 pixel){
  float drift=q.y*1.45+t*.18;
  float a=q.x*2.7+.7*sin(drift)+.35,b=q.x*5.3-q.y*2.1-t*.24,c=q.x*4.2+q.y*3.-t*.12;
  float low=iBands.x;
- float drape=1.+.16*sin(t*.87)+iBands.y*.68;
- float localLow=low*(.55+.45*sin(q.y*5.7+q.x*1.4+t*.3));
+ float drape=1.+.16*sin(t*.87)+iBands.y*.54;
+ float bassPhase=dot(q,vec2(1.4,5.7))+t*.3;
+ float localLow=low*(.55+.45*sin(bassPhase));
+ float bassHeight=low*cos(bassPhase)*sin(c);
  float height=.16*sin(a)+.055*drape*sin(b)+.045*localLow*sin(c);
- float dx=.432*cos(a)+.2915*drape*cos(b)+.189*localLow*cos(c)+.02835*low*cos(q.y*5.7+q.x*1.4+t*.3)*sin(c);
- float dy=.1624*cos(a)*cos(drift)-.1155*drape*cos(b)+.135*localLow*cos(c)+.115425*low*cos(q.y*5.7+q.x*1.4+t*.3)*sin(c);
- vec3 normal=normalize(vec3(-dx,-dy,1.));
+ vec2 slope=vec2(.432,.1624*cos(drift))*cos(a)
+           +vec2(.2915,-.1155)*(drape*cos(b))
+           +vec2(.189,.135)*(localLow*cos(c))
+           +vec2(.02835,.115425)*bassHeight;
+ vec3 normal=normalize(vec3(-slope,1.));
  // Color and yarn use the same cloth coordinates, so nothing slides over it.
  vec2 cloth=q+vec2(height*.10,height*.46);
  float unit=.34,wave=sin(cloth.x/unit*PI+t*.04+cloth.y*1.8);
- float fold=sin(cloth.x/unit*.8+cloth.y*6.+t*.11)*low*.18
-           +cos(cloth.x*4.-cloth.y*3.5+t*.51)*iBands.y*.14;
+ float fold=sin(cloth.x/unit*.8+cloth.y*6.+t*.11)*low*.14
+           +cos(cloth.x*4.-cloth.y*3.5+t*.51)*iBands.y*.10;
  float ribbon=(cloth.y/unit-wave*.26-fold)*4.;
  float row=floor(ribbon),across=fract(ribbon),aa=clamp(fwidth(ribbon)*1.20,.0001,.4);
- vec3 base=pigment(row);
- base=mix(pigment(row-1.),base,smoothstep(-aa,aa,across));
- base=mix(base,pigment(row+1.),smoothstep(1.-aa,1.+aa,across));
- float seam=exp(-min(across,1.-across)*48.);base*=1.-seam*.055;
- // Twill relief alternates warp/weft light; derivative filtering avoids moiré.
- vec2 phase=cloth*vec2(470.,565.);
- vec2 resolved=1.-smoothstep(vec2(1.3),vec2(3.2),fwidth(phase));
- float warp=iQuality>0?(.5+.5*cos(phase.x))*resolved.x:0.;
- float weft=iQuality>0?(.5+.5*cos(phase.y+sin(phase.x*.04)*.18))*resolved.y:0.;
- vec2 yarn=floor(phase/6.2831853);
- float over=mod(yarn.x+yarn.y*2.,3.),nap=mix(warp,weft,step(1.,over));
- float grain=mix(.03,hash(yarn)*.06,resolved.x*resolved.y);
+ float edge=min(across,1.-across);
+ vec3 neighbor=pigment(row+2.*step(.5,across)-1.);
+ vec3 base=mix(neighbor,pigment(row),smoothstep(-aa,aa,edge));
+ float seam=exp(-edge*48.);base*=1.-seam*.055;
+ // Derivative-filtered twill and grain contribute only while the yarn is resolved.
+ float nap=0.,grain=.03;
+ if(iQuality>0){
+  vec2 phase=cloth*vec2(470.,565.);
+  vec2 resolved=1.-smoothstep(vec2(1.3),vec2(3.2),fwidth(phase));
+  vec2 yarn=floor(phase/6.2831853);
+  float over=mod(yarn.x+yarn.y*2.,3.);
+  float warp=(.5+.5*cos(phase.x))*resolved.x;
+  float weft=(.5+.5*cos(phase.y+sin(phase.x*.04)*.18))*resolved.y;
+  nap=mix(warp,weft,step(1.,over));
+  grain=mix(grain,hash(yarn)*.06,resolved.x*resolved.y);
+ }
  vec3 key=normalize(vec3(-.90,-.25,.65));
  float diffuse=max(0.,dot(normal,key)),occlusion=.78+.22*smoothstep(-.18,.18,height);
  vec3 light=base*(.40+diffuse*.72)*occlusion*(.95+nap*.065+grain);
@@ -89,7 +98,17 @@ const width=Math.max(1,Math.round(p.width*scale)),height=Math.max(1,Math.round(p
 if(canvas.width!==width)canvas.width=width;if(canvas.height!==height)canvas.height=height;
 gl.viewport(0,0,width,height);gl.useProgram(program);gl.uniform3f(surface.resolution,width,height,1);
 gl.uniform1i(surface.quality,a.shaderTier??3);
-gl.uniform1f(surface.time,a.time||0);window.avsShaderUniforms(a,s,surface);
+gl.uniform1f(surface.time,a.time||0);
+const audio=window.avsShaderAudio(a,s);
+const clothBands=s.clothBands??=[0,0];
+const dt=Math.max(0,Math.min(.1,a.analysisDt??a.dt??1/60));
+// Rounded attacks and longer releases keep the folds moving between beats.
+for(let i=0;i<clothBands.length;i++){
+ const target=audio.body[i];
+ const response=target>clothBands[i]?.14:.48;
+ clothBands[i]+=(target-clothBands[i])*-Math.expm1(-dt/response);
+}
+gl.uniform2fv(surface.bands,clothBands);
 if(s.uploadedPalette!==s.palette){
  const color=palettes[s.palette].flatMap(hex=>[1,3,5].map(i=>(parseInt(hex.slice(i,i+2),16)/255)**2));
  gl.uniform3fv(surface.palette,color);s.uploadedPalette=s.palette;

@@ -19,12 +19,13 @@
 const fragment = `#version 300 es
 precision highp float;
 uniform vec3 iResolution;
-uniform vec3 iBands;     // Fast shared envelopes: bass, mids, treble.
+uniform vec3 iLightBands; // Smoothed shared envelopes for the cloud and halo.
 uniform vec3 iControls;  // Slower envelopes for geometry.
 uniform float iTime;    // Already scaled by the shared rhythm clock.
 uniform int iQuality;
 uniform int iFieldPass;
 uniform vec2 iFieldSize;
+uniform float iFieldScale;
 uniform highp sampler2D iField;
 out vec4 outputColor;
 
@@ -32,7 +33,7 @@ const int MAX_SAMPLES = 90;
 const int MAX_OCTAVES = 6;
 const int MAX_FOLDS = 8;
 const float CLOUD_NORMALIZATION = 19000.;
-const float HIGHLIGHT_CEILING = .92;
+const float HIGHLIGHT_CEILING = .87;
 const float MANDALA_EXPOSURE = 1.25; // Lift colors before highlight compression.
 
 struct Parameters {
@@ -46,7 +47,7 @@ struct Parameters {
 
 Parameters musicalParameters() {
   vec3 shape = clamp(iControls, 0., 1.);
-  vec3 energy = clamp(iBands, 0., 1.);
+  vec3 energy = clamp(iLightBands, 0., 1.);
   return Parameters(
     mix(.58, .80, shape.x),
     mix(4.6, 5.5, shape.y),
@@ -58,19 +59,17 @@ Parameters musicalParameters() {
 }
 
 // A smoothly enabled last octave keeps each integer transition continuous.
-vec3 warpCloud(vec3 position, float time, Parameters params) {
-  float whole = floor(params.warpOctaves);
-  float frequency = params.warpFrequency;
-  float amplitude = params.warpAmplitude / frequency;
-  float phase = -.2 * time;
+vec3 warpCloud(vec3 position, float frequency, float amplitude, float phase,
+               int completeOctaves, float partialOctave) {
   for (int octave = 0; octave < MAX_OCTAVES; ++octave) {
-    if (octave >= int(whole)) break;
+    if (octave >= completeOctaves) break;
     position += amplitude * sin(frequency * position.yzx + phase);
     frequency *= 2.;
     amplitude *= .5;
   }
-  float amount = smoothstep(0., 1., params.warpOctaves - whole);
-  if (amount > 0.) position += amount * amplitude * sin(frequency * position.yzx + phase);
+  if (partialOctave > 0.) {
+    position += partialOctave * amplitude * sin(frequency * position.yzx + phase);
+  }
   return position;
 }
 
@@ -79,18 +78,15 @@ vec3 foldPoint(vec3 position) {
 }
 
 // Full folds replace the previous radiance. Only the last partial fold blends.
-float fractalGlow(vec3 position, float folds) {
-  float whole = floor(folds);
-  int complete = int(whole);
+float fractalGlow(vec3 position, int completeFolds, float partialFold) {
   for (int fold = 0; fold < MAX_FOLDS; ++fold) {
-    if (fold >= complete) break;
+    if (fold >= completeFolds) break;
     position = foldPoint(position);
   }
   float glow = exp(-2.5 * length(position.xy));
-  float amount = smoothstep(0., 1., folds - whole);
-  if (amount <= 0.) return glow;
+  if (partialFold <= 0.) return glow;
   vec3 folded = foldPoint(position);
-  return mix(glow, exp(-2.5 * length(folded.xy)), amount);
+  return mix(glow, exp(-2.5 * length(folded.xy)), partialFold);
 }
 
 vec3 cloudSample(vec3 position, float density, float stepSize, float time) {
@@ -114,10 +110,20 @@ vec3 integrateNebula(vec2 uv, float time, Parameters params) {
   vec3 phase = 12. * radius - .24 * time + vec3(0., 1.5, 3.6);
   vec3 phaseCos = cos(phase), phaseSin = sin(phase);
   float stepCos = cos(.07 * stride), stepSin = sin(.07 * stride);
+  float warpPhase = -.2 * time;
+  float warpAmplitude = params.warpAmplitude / params.warpFrequency;
+  int completeOctaves = int(params.warpOctaves);
+  float partialOctave = smoothstep(0., 1., fract(params.warpOctaves));
+  int completeFolds = int(params.fractalFolds);
+  float partialFold = smoothstep(0., 1., fract(params.fractalFolds));
+  float haloOffset = 1.5 + .1 * sin(.13 * time);
+  haloRay.xz *= rotation;
+  haloRay.z += 1.;
 
   for (int sampleIndex = 0; sampleIndex < MAX_SAMPLES; ++sampleIndex) {
     if (sampleIndex >= samples) break;
-    vec3 position = warpCloud(depth * cloudRay - vec3(0., 0., time), time, params);
+    vec3 position = warpCloud(depth * cloudRay - vec3(0., 0., time),
+      params.warpFrequency, warpAmplitude, warpPhase, completeOctaves, partialOctave);
     float density = .3 - abs(position.x * position.y);
     float stepSize = .0075 + .25 * max(density, -.2 * density);
     depth += stepSize * stride;
@@ -125,18 +131,17 @@ vec3 integrateNebula(vec2 uv, float time, Parameters params) {
 
     if (haloMask > 0.) {
       float z = .035 * float(sampleIndex) * stride;
-      vec3 folded = z * haloRay;
-      folded.xz *= rotation;
-      folded += vec3(.22, .30, z - 1.5 - .1 * sin(.13 * time));
+      vec3 folded = z * haloRay + vec3(.22, .30, -haloOffset);
       vec3 palette = .55 + .45 * phaseCos;
-      halo += stride * .012 * fractalGlow(folded, params.fractalFolds) * palette;
+      halo += stride * .012 * fractalGlow(folded, completeFolds, partialFold) * palette;
       vec3 nextCos = phaseCos * stepCos + phaseSin * stepSin;
       phaseSin = phaseSin * stepCos - phaseCos * stepSin;
       phaseCos = nextCos;
     }
   }
 
-  vec3 cloudLight = pow(clouds / CLOUD_NORMALIZATION, vec3(2.));
+  vec3 normalizedClouds = clouds / CLOUD_NORMALIZATION;
+  vec3 cloudLight = normalizedClouds * normalizedClouds;
   // Retain the luminous convergence, with only gentle central attenuation.
   float coreMask = mix(.85, 1., smoothstep(.035, .25, radius));
   return cloudLight * params.cloudEmission * coreMask
@@ -172,8 +177,7 @@ float mirrorAngle(float azimuth, float petals) {
   return abs(mod(azimuth + sector * .5, sector) - sector * .5);
 }
 
-float foldedAngle(vec2 uv, float time) {
-  float radius = length(uv);
+float foldedAngle(vec2 uv, float radius, float time) {
   float azimuth = radius > .00001 ? atan(uv.y, uv.x) : 0.;
   azimuth -= time * .08;
   float bass = clamp(iControls.x, 0., 1.);
@@ -203,28 +207,28 @@ void mainImage(out vec4 color, vec2 pixel) {
   vec2 uv = (pixel - .5 * iResolution.xy) / iResolution.y;
   vec2 screen = pixel / iResolution.xy * 2. - 1.;
   Parameters params = musicalParameters();
-  float maxRadiusPixels = .5 * length(iResolution.xy);
   float time = iTime * .15;
   if (iFieldPass == 1) {
     // Rasterize only the canonical wedge. Two pixels of padding keep
     // bilinear reads valid at the mirrored seams and the outer boundary.
     vec2 field = pixel - 2.;
     float fieldRadius = length(field);
-    if (field.y > field.x + 3. || fieldRadius > maxRadiusPixels + 2.) {
+    float maxFieldRadius = .5 * length(iResolution.xy) * iFieldScale;
+    if (field.y > field.x + 3. || fieldRadius > maxFieldRadius + 2.) {
       color = vec4(0.);
       return;
     }
     float angle = fieldRadius > .00001 ? atan(field.y, field.x) : 0.;
-    vec2 folded = mandalaCoordinates(fieldRadius/iResolution.y, angle, time);
+    vec2 folded = mandalaCoordinates(fieldRadius / (iResolution.y * iFieldScale), angle, time);
     color = vec4(integrateNebula(folded, time, params), 1.);
     return;
   }
   float radius = length(uv);
-  float angle = foldedAngle(uv, time);
+  float angle = foldedAngle(uv, radius, time);
   vec3 light;
   if (iFieldPass == 2) {
-    vec2 field = radius*iResolution.y*vec2(cos(angle),sin(angle));
-    light = texture(iField,(field+2.)/iFieldSize).rgb;
+    vec2 field = (radius * iResolution.y * iFieldScale) * vec2(cos(angle), sin(angle));
+    light = texture(iField, (field + 2.) / iFieldSize).rgb;
   } else {
     light = integrateNebula(mandalaCoordinates(radius, angle, time), time, params);
   }
@@ -268,6 +272,7 @@ void main(){
   const resolution = gl.getUniformLocation(program, 'iResolution');
   const time = gl.getUniformLocation(program, 'iTime');
   const bands = gl.getUniformLocation(program, 'iBands');
+  const lightBands = gl.getUniformLocation(program, 'iLightBands');
   const controls = gl.getUniformLocation(program, 'iControls');
   const quality = gl.getUniformLocation(program, 'iQuality');
   const field = gl.getExtension('EXT_color_buffer_float') ? {
@@ -284,7 +289,11 @@ void main(){
   }
   const fieldPass = gl.getUniformLocation(program, 'iFieldPass');
   const fieldSize = gl.getUniformLocation(program, 'iFieldSize');
-  s.surface = {canvas, gl, program, resolution, time, bands, controls, quality, field, fieldPass, fieldSize};
+  const fieldScaleUniform = gl.getUniformLocation(program, 'iFieldScale');
+  s.surface = {
+    canvas, gl, program, resolution, time, bands, lightBands, controls, quality,
+    field, fieldPass, fieldSize, fieldScaleUniform,
+  };
   s.dispose = () => {
     canvas.remove();
     if (field) {
@@ -296,7 +305,10 @@ void main(){
   };
 }
 // Presentation and audio plumbing. Keep musical timing in the common clock.
-const {canvas, gl, program, resolution, time, controls, quality, field, fieldPass, fieldSize} = s.surface;
+const {
+  canvas, gl, program, resolution, time, lightBands, controls, quality,
+  field, fieldPass, fieldSize, fieldScaleUniform,
+} = s.surface;
 const scale = a.shaderScale ?? 1;
 const width = Math.max(1, Math.round(p.width * scale));
 const height = Math.max(1, Math.round(p.height * scale));
@@ -307,22 +319,35 @@ gl.viewport(0, 0, width, height);
 gl.useProgram(program);
 gl.uniform3f(resolution, width, height, 1);
 gl.uniform1f(time, a.time || 0);
-gl.uniform1i(quality, a.shaderTier ?? 3);
+const tier = a.shaderTier ?? 3;
+gl.uniform1i(quality, tier);
 
 const audio = window.avsShaderUniforms(a, s, s.surface);
-// Slower geometry envelopes prevent rapid spectral changes from snapping folds.
-// Brightness still uses the faster envelopes supplied by avsShaderUniforms.
+// Use unscaled analysis time for both envelopes. Geometry changes more
+// slowly than light so a beat can register without pulling the petals around.
 const dt = Math.max(0, Math.min(.1, a.analysisDt ?? a.dt ?? 1 / 60));
-if (!s.shapeBands || (a.time || 0) < s.shapeTime) s.shapeBands = [0, 0, 0];
-const response = 1 - Math.exp(-dt / .85);
-for (let band = 0; band < 3; band++) {
-  s.shapeBands[band] += (audio.body[band] - s.shapeBands[band]) * response;
+const now = a.time || 0;
+if (!s.shapeBands || now < s.shapeTime) {
+  s.shapeBands = [0, 0, 0];
+  s.lightBands = [0, 0, 0];
 }
-s.shapeTime = a.time || 0;
+const shapeResponse = 1 - Math.exp(-dt / 1.05);
+const lightAttack = 1 - Math.exp(-dt / .18);
+const lightRelease = 1 - Math.exp(-dt / .32);
+for (let band = 0; band < 3; band++) {
+  s.shapeBands[band] += (audio.body[band] - s.shapeBands[band]) * shapeResponse;
+  const lightDelta = audio.body[band] - s.lightBands[band];
+  s.lightBands[band] += lightDelta * (lightDelta > 0 ? lightAttack : lightRelease);
+}
+s.shapeTime = now;
 gl.uniform3fv(controls, s.shapeBands);
-const radiusPixels = Math.hypot(width,height)*.5;
-const radialSamples = Math.ceil(radiusPixels)+4;
-const angularSamples = Math.ceil(radiusPixels*Math.SQRT1_2)+4;
+gl.uniform3fv(lightBands, s.lightBands);
+
+// Lower tiers reuse each expensive field sample over more screen pixels.
+const fieldScale = tier >= 2 ? 1 : (tier === 1 ? .8 : 2 / 3);
+const fieldRadius = Math.hypot(width, height) * .5 * fieldScale;
+const radialSamples = Math.ceil(fieldRadius) + 4;
+const angularSamples = Math.ceil(fieldRadius * Math.SQRT1_2) + 4;
 if (field && Math.max(radialSamples,angularSamples)<=field.maxSize && radialSamples*angularSamples<width*height*.8) {
   gl.bindFramebuffer(gl.FRAMEBUFFER,field.framebuffer);
   if (radialSamples!==field.width || angularSamples!==field.height) {
@@ -337,6 +362,7 @@ if (field && Math.max(radialSamples,angularSamples)<=field.maxSize && radialSamp
   if (field.ready) {
     gl.viewport(0,0,field.width,field.height);
     gl.uniform2f(fieldSize,field.width,field.height);
+    gl.uniform1f(fieldScaleUniform, fieldScale);
     gl.uniform1i(fieldPass,1);
     gl.drawArrays(gl.TRIANGLES,0,3);
   }

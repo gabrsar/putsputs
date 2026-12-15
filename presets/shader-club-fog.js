@@ -1,104 +1,92 @@
 // @putsputs-direct-webgl
 // @putsputs-blendable
 // @putsputs-native-host-v1
-// Three independent galvanometer projectors: aperture, scan, shutters and cone shadows.
+// Four independent galvanometer projectors: aperture, scan, shutters and cone shadows.
 const fragment = `#version 300 es
 precision highp float;
 uniform int iQuality;
-uniform vec3 iResolution,iBands,iAttack;
-uniform vec4 iPhrase,iJourney,iEvents[8],iSpectrum[3];
-uniform float iTime,iMotion,iShow;
+uniform vec3 iResolution,iBands;
+uniform vec4 iSpectrum[3],iProjectorPose[4],iProjectorScan[4],iProjectorShadow[4];
+uniform float iShow;
 out vec4 outputColor;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 a=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(a),hash(a+vec2(1.,0.)),f.x),mix(hash(a+vec2(0.,1.)),hash(a+1.),f.x),f.y);}
-float haze(vec2 p,float depth){
+float haze(vec2 p,float depth,bool fine){
  vec2 q=p*vec2(2.1,3.4)+vec2(iShow*.035*(1.+depth),depth*7.);
- float n=noise(q)*.62+noise(q*2.13+vec2(0.,iShow*.026))*.27+noise(q*4.7)*.11;
+ float n=noise(q)*.62+noise(q*2.13+vec2(0.,iShow*.026))*.27;
+ n+=fine?noise(q*4.7)*.11:.055;
  return .12+smoothstep(.23,.78,n)*.88;
 }
 float spectral(int n){return iSpectrum[n/4][n%4];}
-float softPulse(float phase){float p=fract(phase);return smoothstep(.035,.19,p)*(1.-smoothstep(.64,.93,p));}
 float fogMedium(vec2 p){
  float medium=0.,transmission=1.;
  for(int plane=0;plane<4;plane++){
   if(plane>=1+iQuality)break;
   float layer=float(plane);
   vec2 drifting=p*(.75+layer*.24)+vec2(layer*.21,layer*.079);
-  float density=haze(drifting,layer);
+  float density=haze(drifting,layer,plane<2);
   density*=.4+.6*smoothstep(.05,.75,.5+.5*sin(drifting.y*5.+drifting.x*1.8-iShow*.43+layer));
   medium+=transmission*density*(.47-layer*.065);
   transmission*=1.-density*.15;
  }
  return medium;
 }
-vec3 projector(vec2 p,vec2 source,float id,float medium){
- float clock=iShow,chapter=.5+.5*sin(clock*.34+id*1.71);
- float note=id<.5?iBands.x:id<1.5?iBands.y:iBands.z;
- float attack=id<.5?iAttack.x:id<1.5?iAttack.y:iAttack.z;
- float breath=.5+.5*sin(clock*(.53+id*.09)+id*1.8);
- // Aperture and pointing are separate motors. The fan can stop aiming while
- // opening into a sheet, close to a pencil, or scan only one active tooth.
- float aperture=mix(.034,.50,smoothstep(.12,.88,breath*.65+note*.35));
- aperture*=.64+chapter*.45;
- float base=id<.5?.60:id<1.5?2.54:id<2.5?-1.22:-1.98;
- float aim=base+sin(clock*(.48+id*.11)+id)*(.18+chapter*.30)+.12*sin(clock*1.7+id)*attack;
- float event=mod(clock+13.+id*13.,53.+id*4.);
- float glance=smoothstep(0.,.38,event)*(1.-smoothstep(.52,1.15,event));
- aim=mix(aim,atan(-source.y,-source.x),glance*.94);
- vec2 axis=vec2(cos(aim),sin(aim)),perp=vec2(-axis.y,axis.x),q=p-source;
- float along=dot(q,axis),side=dot(q,perp),depth=max(.025,along);
- float teeth=2.+floor(5.*smoothstep(.10,.85,breath*.56+note*.44));
- float fanCoordinate=side/depth/max(.018,aperture)*teeth;
- float tooth=round(fanCoordinate);
- float distance=abs(side-tooth*aperture*depth/teeth);
- float pixel=1.35/iResolution.y,width=.0013+depth*.0011;
+vec3 projector(vec2 p,vec2 source,int id,float medium){
+ vec4 pose=iProjectorPose[id],scan=iProjectorScan[id],shadow=iProjectorShadow[id];
+ vec3 tint=id==0?vec3(.025,.92,.43):id==1?vec3(.30,.24,.96):vec3(.95,.055,.15);
+ vec2 q=p-source;
+ // The optics remain visible when the fragment lies outside the cone.
+ vec3 beam=tint*exp(-length(q)*92.)*.28*scan.w;
+ if(shadow.w>0.){
+  vec2 lens=p-source*.19;
+  beam+=mix(tint,vec3(.67,.75,.86),.65)*exp(-dot(lens,lens)*2.1)*shadow.w;
+ }
+ float along=dot(q,pose.xy);
+ if(along<=0.)return beam;
+ float depth=max(.025,along),side=dot(q,vec2(-pose.y,pose.x));
+ float angular=side/depth,fanCoordinate=angular/pose.z*pose.w;
+ if(abs(fanCoordinate)>=pose.w+.36)return beam;
+ float tooth=round(fanCoordinate),distance=abs(side-tooth*pose.z*depth/pose.w);
+ float pixel=1.75/iResolution.y,width=.0013+depth*.0011;
  float core=1.-smoothstep(width,width+pixel,distance);
  float bloom=exp(-distance/(.008+depth*.007));
- float apertureMask=1.-smoothstep(teeth-.08,teeth+.36,abs(fanCoordinate));
- float scanMode=smoothstep(.20,.82,.5+.5*sin(clock*.31+id*2.3));
- float scanner=teeth*sin(clock*(1.65+id*.29)+sin(clock*.13+id)*1.1);
- float scanTooth=exp(-pow((tooth-scanner)/(.65+note*.45),2.));
- float chase=smoothstep(.28,.76,.5+.5*sin(tooth*2.19-clock*(3.1+id*.55)));
- float activeTeeth=mix(.28+.72*chase,scanTooth,scanMode*.96);
- // Soft projector shutters are asynchronous and never blank the whole image.
- float pulseMode=smoothstep(.55,.91,.5+.5*cos(clock*.23+id*2.1));
- float pulse=softPulse(clock*(1.12+id*.21)+id*.37);
- float shutter=mix(.65+.34*attack,.035+.965*pulse,pulseMode*.91);
- float rest=.5+.5*sin(clock*.151+id*2.7);
- shutter*=1.-smoothstep(.972,.998,rest)*.65;
- // A solid object crosses the cone beyond the near source. Its angular shadow
- // hides only a few rays; the lit near section and other projectors survive.
- float blocker=.25*sin(clock*.22+id*2.2),blockWidth=.028+.015*sin(clock*.11+id);
- float angular=side/depth;
- float shadow=(1.-smoothstep(blockWidth,blockWidth+.016,abs(angular-blocker)))*smoothstep(.58,.80,along);
- float obstruction=1.-shadow*(.88+.09*sin(clock*.17+id));
- float nearMask=smoothstep(0.,.075,along),range=exp(-max(0.,along)*.20);
- float noteLane=spectral(int(mod(tooth+4.+id*3.,12.)));
- float power=(.48+note*.40+noteLane*.20)*shutter;
- vec3 tint=id<.5?vec3(.025,.92,.43):id<1.5?vec3(.30,.24,.96):vec3(.95,.055,.15);
- vec3 beam=tint*(core*.96+bloom*.48+exp(-distance/(.037+depth*.031))*.22)*apertureMask*activeTeeth*nearMask*range*medium*obstruction*power;
- // Tiny source optics have a limited halo, never a floating impact shape.
- beam+=tint*exp(-length(q)*92.)*.28*power;
- vec2 lensPivot=source*.19;
- beam+=mix(tint,vec3(.67,.75,.86),.65)*exp(-dot(p-lensPivot,p-lensPivot)*2.1)*glance*(.24+attack*.12);
+ float apertureMask=1.-smoothstep(pose.w-.08,pose.w+.36,abs(fanCoordinate));
+ float note=iBands[min(id,2)];
+ float offset=(tooth-scan.x)/(.65+note*.45);
+ float scanTooth=exp(-offset*offset);
+ float chase=smoothstep(.28,.76,.5+.5*sin(tooth*2.19-scan.z));
+ float activeTeeth=mix(.38+.62*chase,scanTooth,scan.y);
+ float occlusion=(1.-smoothstep(shadow.y,shadow.y+.016,abs(angular-shadow.x)))*smoothstep(.58,.80,along);
+ float obstruction=1.-occlusion*shadow.z;
+ float nearMask=smoothstep(0.,.075,along),range=exp(-along*.20);
+ float noteLane=spectral(int(mod(tooth+4.+float(id)*3.,12.)));
+ float power=scan.w*(1.+noteLane*.24);
+ beam+=tint*(core*.96+bloom*.48+exp(-distance/(.037+depth*.031))*.22)
+      *apertureMask*activeTeeth*nearMask*range*medium*obstruction*power;
  return beam;
 }
 void mainImage(out vec4 color,in vec2 pixel){
  vec2 p=(2.*pixel-iResolution.xy)/iResolution.y;
  float aspect=iResolution.x/iResolution.y,horizon=-.46;
  vec3 light=vec3(.003,.004,.010);
- float fogBody=exp(-pow((p.y-.01)/.72,2.))*haze(p,0.);
+ float fogHeight=(p.y-.01)/.72;
+ float fogBody=exp(-fogHeight*fogHeight)*haze(p,0.,true);
  light+=vec3(.032,.043,.074)*fogBody;
  vec2 left=vec2(-aspect*.84,horizon),right=vec2(aspect*.84,horizon);
  vec2 upperLeft=vec2(-aspect*.52,.84),upperRight=vec2(aspect*.48,.91);
  float medium=fogMedium(p);
- vec3 live=projector(p,left,0.,medium)+projector(p,right,1.,medium)
-          +projector(p,upperLeft,2.,medium)*.72+projector(p,upperRight,3.,medium)*.58;
+ vec3 live=projector(p,left,0,medium)+projector(p,right,1,medium)
+          +projector(p,upperLeft,2,medium)*.72+projector(p,upperRight,3,medium)*.58;
  light+=live;
  // Haze catches subpixel dust only where the real beams are present.
- vec2 grid=p*vec2(59.,43.)+vec2(iShow*.06,iShow*.10),cell=floor(grid),local=fract(grid)-.5;
- float dust=exp(-dot(local,local)*230.)*step(.994,hash(cell));
- light+=vec3(.17,.22,.29)*dust*min(1.,length(live))*(.15+iBands.z*.26);
+ if(dot(live,live)>0.){
+  vec2 grid=p*vec2(59.,43.)+vec2(iShow*.06,iShow*.10);
+  if(hash(floor(grid))>=.994){
+   vec2 local=fract(grid)-.5;
+   float dust=exp(-dot(local,local)*230.);
+   light+=vec3(.17,.22,.29)*dust*min(1.,length(live))*(.15+iBands.z*.26);
+  }
+ }
  light*=1.-.21*smoothstep(.80,2.3,length(p));
  color=vec4(1.-exp(-light*1.6),1.);
 }
@@ -136,33 +124,76 @@ void main(){
     throw error;
   }
   const resolution = gl.getUniformLocation(program, 'iResolution');
-  const time = gl.getUniformLocation(program, 'iTime');
   const bands = gl.getUniformLocation(program, 'iBands');
   const show=gl.getUniformLocation(program,'iShow');
-  s.surface = {canvas, gl, program, resolution, time, bands, show};
+  const projectorUniforms=['iProjectorPose[0]','iProjectorScan[0]','iProjectorShadow[0]']
+    .map(name=>gl.getUniformLocation(program,name));
+  const projectorValues=projectorUniforms.map(()=>new Float32Array(16));
+  s.surface = {canvas, gl, program, resolution, bands, show, projectorUniforms, projectorValues};
   s.dispose = () => {
     canvas.remove();
     gl.deleteProgram(program);
     gl.getExtension('WEBGL_lose_context')?.loseContext();
   };
 }
-const {canvas, gl, program, resolution, time, bands} = s.surface;
+const {canvas,gl,program,resolution,show,projectorUniforms,projectorValues}=s.surface;
 const scale=a.shaderScale??1;
-const effectProgram=s.surface.program;
-gl.useProgram(effectProgram);
-s.effectQuality??=gl.getUniformLocation(effectProgram,'iQuality');
+gl.useProgram(program);
+s.effectQuality??=gl.getUniformLocation(program,'iQuality');
 gl.uniform1i(s.effectQuality,a.shaderTier??3);
 const width = Math.max(1, Math.round(p.width * scale));
 const height = Math.max(1, Math.round(p.height * scale));
 if (canvas.width !== width) canvas.width = width;
 if (canvas.height !== height) canvas.height = height;
 gl.viewport(0, 0, width, height);
-gl.useProgram(program);
 gl.uniform3f(resolution, width, height, 1);
-gl.uniform1f(time, a.time || 0);
-window.avsShaderUniforms(a,s,s.surface);
-s.showClock=(s.showClock||0)+Math.max(.001,Math.min(.1,a.dt||1/60))*(.95+.65*(a.music?.energy||0)+.10*Math.sin((a.time??0)*.21));
-gl.uniform1f(s.surface.show,s.showClock);
+const audio=window.avsShaderUniforms(a,s,s.surface);
+const clock=(a.time??0)*1.08;
+gl.uniform1f(show,clock);
+
+// The camera and motor math is shared by the whole frame.
+const smooth=(start,end,value)=>{
+  const t=Math.min(1,Math.max(0,(value-start)/(end-start)));
+  return t*t*(3-2*t);
+};
+const [pose,scan,shadow]=projectorValues;
+const aspect=width/height;
+for(let id=0;id<4;id++){
+  const offset=id*4,band=Math.min(id,2);
+  const note=audio.body[band],attack=audio.attack[band];
+  const chapter=.5+.5*Math.sin(clock*.34+id*1.71);
+  const breath=.5+.5*Math.sin(clock*(.53+id*.09)+id*1.8);
+  const aperture=(.034+.466*smooth(.12,.88,breath*.72+note*.28))*(.64+chapter*.45);
+  // Fractional spacing changes continuously while the outside rays fade in and out.
+  const teeth=2+4.5*smooth(.10,.85,breath*.66+note*.34);
+  const base=[.60,2.54,-1.22,-1.98][id];
+  let aim=base+Math.sin(clock*(.48+id*.11)+id)*(.18+chapter*.30);
+  const event=(clock+13+id*13)%(53+id*4);
+  const glance=smooth(0,.55,event)*(1-smooth(.68,1.55,event));
+  const center=Math.atan2(-[-.46,-.46,.84,.91][id],-[-.84,.84,-.52,.48][id]*aspect);
+  aim+=(center-aim)*glance*.88;
+
+  const scanMode=smooth(.20,.82,.5+.5*Math.sin(clock*.31+id*2.3));
+  const scanner=teeth*Math.sin(clock*(1.40+id*.22)+Math.sin(clock*.13+id)*1.1);
+  const pulseMode=smooth(.55,.91,.5+.5*Math.cos(clock*.23+id*2.1));
+  const phase=clock*(.94+id*.15)+id*.37;
+  const fraction=phase-Math.floor(phase);
+  const pulse=smooth(.01,.26,fraction)*(1-smooth(.59,.98,fraction));
+  const shutter=.72+.12*attack;
+  const pulseShutter=shutter+(.46+.46*pulse-shutter)*pulseMode*.80;
+  const rest=.5+.5*Math.sin(clock*.151+id*2.7);
+  const power=(.48+note*.36)*pulseShutter*(1-smooth(.966,.998,rest)*.44);
+
+  pose.set([Math.cos(aim),Math.sin(aim),aperture,teeth],offset);
+  scan.set([scanner,scanMode*.90,clock*(2.65+id*.46),power],offset);
+  shadow.set([
+    .25*Math.sin(clock*.22+id*2.2),
+    .028+.015*Math.sin(clock*.11+id),
+    .88+.09*Math.sin(clock*.17+id),
+    glance*(.13+attack*.06),
+  ],offset);
+}
+projectorUniforms.forEach((location,index)=>gl.uniform4fv(location,projectorValues[index]));
 if (a.drawFinishedShader) a.drawFinishedShader(s.surface,width,height,a,'shader-club-fog');
 else gl.drawArrays(gl.TRIANGLES, 0, 3);
 if (a.directWebGL && a.presentWebGL) a.presentWebGL(canvas);

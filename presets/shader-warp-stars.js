@@ -6,41 +6,44 @@ const farStars = 340, middleStars = 85, nearStars = 18, eventStars = 8;
 
 const flight = `
 vec2 heading(float t){
-  return vec2(.072*sin(t*.28),.048*sin(t*.32+.48));
+  return vec2(.050*sin(t*.28),.036*sin(t*.32+.48));
+}
+`;
+
+const edgeVignette = `
+float vignette(vec2 screen){
+  return 1.-.62*smoothstep(.48,1.28,length(screen));
 }
 `;
 
 const fullscreenVertex = `#version 300 es
+uniform vec3 iResolution;
+uniform float iTravel,iEnergy;
+out vec2 screen,spacePosition;
+flat out float hazeGain;
+${flight}
 void main(){
   vec2 corner=vec2(float((gl_VertexID << 1) & 2),float(gl_VertexID & 2));
-  gl_Position=vec4(corner*2.-1.,0.,1.);
+  screen=corner*2.-1.;
+  spacePosition=screen*vec2(iResolution.x/iResolution.y,1.)-heading(iTravel);
+  hazeGain=.9+.13*iEnergy+.065*sin(iTravel*.032);
+  gl_Position=vec4(screen,0.,1.);
 }
 `;
 
 const spaceFragment = `#version 300 es
 precision highp float;
-uniform vec3 iResolution;
-uniform float iTravel,iEnergy;
+in vec2 screen,spacePosition;
+flat in float hazeGain;
 out vec4 outputColor;
-${flight}
+${edgeVignette}
 void main(){
-  vec2 p=(2.*gl_FragCoord.xy-iResolution.xy)/iResolution.y-heading(iTravel);
-  float radial=dot(p,p);
-  vec2 screen=abs(2.*gl_FragCoord.xy/iResolution.xy-1.);
-  float vignette=1.-.62*smoothstep(.48,1.28,length(screen));
-  float haze=exp(-radial*1.05);
+  float haze=exp(-dot(spacePosition,spacePosition)*1.05);
   vec3 light=vec3(.002,.003,.008)+vec3(.012,.023,.052)*haze;
   // Spatially stable dither before the 8-bit framebuffer quantizes the haze.
   vec2 pixel=floor(gl_FragCoord.xy);
   float dither=fract(52.9829189*fract(dot(pixel,vec2(.06711056,.00583715))))-.5;
-  outputColor=vec4(light*vignette*(.9+.15*iEnergy+.065*sin(iTravel*.032))+dither/255.,1.);
-}
-`;
-
-const edgeVignette = `
-float vignette(vec2 pixel,vec2 resolution){
- vec2 screen=abs(2.*pixel/resolution-1.);
- return 1.-.62*smoothstep(.48,1.28,length(screen));
+  outputColor=vec4(light*vignette(screen)*hazeGain+dither/255.,1.);
 }
 `;
 
@@ -59,7 +62,7 @@ precision highp int;
 uniform vec3 iResolution,iBands;
 uniform float iTravel;
 uniform vec4 iPhrase,iSpectrum[3],iEvents[8];
-flat out vec2 head,axis;
+out vec2 trailPosition,screen;
 flat out vec3 photosphere;
 flat out vec4 appearance;
 flat out float flash;
@@ -71,8 +74,8 @@ float hash(uint n){
   return float((n^(n>>16u))>>8u)/16777216.;
 }
 vec2 project(vec2 star,float depth,float time){
-  float bank=.052*sin(time*.36);
-  vec2 position=(star-.066*vec2(sin(time*.41),cos(time*.38)))/depth;
+  float bank=.033*sin(time*.36);
+  vec2 position=(star-.047*vec2(sin(time*.41),cos(time*.38)))/depth;
   return vec2(cos(bank)*position.x-sin(bank)*position.y,
               sin(bank)*position.x+cos(bank)*position.y)+heading(time);
 }
@@ -82,11 +85,15 @@ void main(){
   int eventIndex=id-${farStars + middleStars + nearStars};
   bool eventStar=eventIndex>=0;
   vec4 event=eventStar?iEvents[eventIndex]:vec4(0.);
+  if(eventStar && (event.y<=.23 || event.x>=4.)){
+    gl_Position=vec4(2.,2.,0.,1.);
+    return;
+  }
   flash=0.;
   // The distant field stays fine. Foreground stars cross the same axis more rapidly.
   float layer=id<${farStars}?0.:id<${farStars + middleStars}?1.:2.;
   vec4 range=layer==0.?vec4(.018,9.39,.060,.075):
-             layer==1.?vec4(.018,6.59,.085,.15):vec4(.018,4.53,.16,.23);
+             layer==1.?vec4(.018,6.59,.085,.15):vec4(.018,4.53,.14,.23);
   float angle=hash(seed+1u)*6.2831853;
   float radius=(.15+1.94*pow(hash(seed+2u),.69))*(range.x+range.y)*.66;
   float aspect=iResolution.x/iResolution.y;
@@ -97,27 +104,27 @@ void main(){
   float fade=1.-smoothstep(.88,1.,phase);
   int frequency=id%12;
   float note=iSpectrum[frequency/4][frequency%4];
-  float exposure=range.w*(.97+.22*iBands.x+.13*iPhrase.x);
+  float exposure=range.w*(.97+.12*iBands.x+.13*iPhrase.x);
 
   float trailDepth=range.y*speed*exposure;
   if(eventStar){
     // Each frequency region has a lane. The event keeps its birth location.
     float angle=(event.z-1.)*1.8+1.7*event.w+float(eventIndex%2)*3.14159;
     star=vec2(cos(angle)*max(1.,aspect*.60),sin(angle))*(1.52+.45*abs(event.w));
-    depth=max(.018,2.8*exp(-event.x*.74));
+    depth=max(.018,2.8*exp(-event.x*.68));
     trailDepth=.13+.12*event.y;
     fade=smoothstep(.015,.19,event.x)*(1.-smoothstep(3.25,4.,event.x))*smoothstep(.23,.53,event.y);
-    flash=1.8*smoothstep(.67,.91,event.y)*smoothstep(.01,.11,event.x)*
-          (1.-smoothstep(.17,.56,event.x));
+    flash=.86*smoothstep(.69,.94,event.y)*smoothstep(.025,.18,event.x)*
+          (1.-smoothstep(.22,.67,event.x));
     for(int other=0;other<8;other++){
       vec4 candidate=iEvents[other];
-      if(candidate.y>.67 && candidate.x<.56 &&
+      if(candidate.y>.69 && candidate.x<.67 &&
          (candidate.y>event.y || (candidate.y==event.y && other<eventIndex))) flash=0.;
     }
   }
-  head=project(star,depth,iTravel);
+  vec2 head=project(star,depth,iTravel);
   vec2 tail=project(star,depth+trailDepth,iTravel-exposure);
-  axis=head-tail;
+  vec2 axis=head-tail;
   float trailLength=length(axis);
   vec2 forward=trailLength>.00001?axis/trailLength:vec2(1.,0.);
   vec2 normal=vec2(-forward.y,forward.x);
@@ -140,20 +147,23 @@ void main(){
     float threshold=mix(.14,.61,hash(seed+9u));
     gain*=mix(.52,1.,smoothstep(threshold,threshold+.14,.76*note+.24*iPhrase.x));
   }
-  if(eventStar)gain+=flash*.46;
+  if(eventStar)gain+=flash*.32;
   appearance=vec4(size,gain,trailLength,layer>1.5?1.:0.);
-  float pad=size*max(5.8,3.6+flash*5.)+4./iResolution.y;
+  float aa=1.4/iResolution.y;
+  float pad=2.95*max(size,aa);
+  if(layer>1.5)pad=max(pad,size*max(5.8,3.6+flash*5.)+aa);
   vec2 corner=vec2(float(gl_VertexID/2),float(gl_VertexID%2));
-  vec2 position=tail+forward*mix(-pad,trailLength+pad,corner.x)
-                    +normal*mix(-pad,pad,corner.y);
-  gl_Position=vec4(position/vec2(aspect,1.),0.,1.);
+  trailPosition=vec2(mix(-trailLength-pad,pad,corner.x),mix(-pad,pad,corner.y));
+  vec2 position=head+forward*trailPosition.x+normal*trailPosition.y;
+  screen=position/vec2(aspect,1.);
+  gl_Position=vec4(screen,0.,1.);
 }
 `;
 
 const starFragment = `#version 300 es
 precision highp float;
 uniform vec3 iResolution;
-flat in vec2 head,axis;
+in vec2 trailPosition,screen;
 flat in vec3 photosphere;
 flat in vec4 appearance;
 flat in float flash;
@@ -167,13 +177,10 @@ float diffractionRay(vec2 p,vec2 direction,float extent,float width,float aa){
   return taper*taper*(1.-smoothstep(width,width+aa,lateral));
 }
 void main(){
-  vec2 p=(2.*gl_FragCoord.xy-iResolution.xy)/iResolution.y;
   float size=appearance.x;
   float trailLength=appearance.z;
-  vec2 forward=trailLength>.00001?axis/trailLength:vec2(1.,0.);
-  vec2 delta=p-head;
-  float longitudinal=dot(delta,forward);
-  float crossTrail=abs(forward.x*delta.y-forward.y*delta.x);
+  float longitudinal=trailPosition.x;
+  float crossTrail=abs(trailPosition.y);
   float along=clamp(1.+longitudinal/max(trailLength,.00001),0.,1.);
   float beyond=longitudinal-clamp(longitudinal,-trailLength,0.);
   float distance=length(vec2(crossTrail,beyond));
@@ -181,28 +188,34 @@ void main(){
 
   float width=size*mix(.18,.86,along);
   float core=1.-smoothstep(max(0.,width-aa),width+aa,distance);
-  float glow=1.-smoothstep(.19,2.95,distance/max(size,aa));
+  float glowScale=max(size,aa);
+  float glow=1.-smoothstep(.19*glowScale,2.95*glowScale,distance);
   float envelope=smoothstep(0.,.45,along)*mix(.37,1.,along);
-  float headGlint=1.-smoothstep(.05,1.18,length(delta)/max(size,aa));
+  float headDistance=length(trailPosition);
+  float headGlint=1.-smoothstep(.05*glowScale,1.18*glowScale,headDistance);
   vec3 light=photosphere*((core+glow*.14)*envelope+headGlint*.26);
 
   // A narrow colour separation follows only a close star's wake.
-  float fringe=appearance.w*smoothstep(.08,.55,along)*(1.-smoothstep(.62,1.,along));
-  float inner=1.-smoothstep(aa,2.*aa,abs(distance-width-size*.7));
-  float outer=1.-smoothstep(aa,2.*aa,abs(distance-width-size*1.35));
-  light+=fringe*.075*(inner*vec3(.20,.46,1.)+outer*vec3(1.,.26,.10));
-  float resolved=smoothstep(5.*aa,14.*aa,trailLength);
-  if(appearance.w>0. && resolved>0. && along<.84){
-    float extent=min(size*5.6,trailLength*.23);
-    vec2 wake=vec2(longitudinal+trailLength*.47,crossTrail);
-    float spikes=diffractionRay(wake,vec2(.60,.80),extent,size*.12,aa*.78)
-                +diffractionRay(wake,vec2(-.60,.80),extent*.78,size*.10,aa*.78);
-    light+=photosphere*spikes*resolved*.82;
+  if(appearance.w>0.){
+    float fringe=smoothstep(.08,.55,along)*(1.-smoothstep(.62,1.,along));
+    float inner=1.-smoothstep(aa,2.*aa,abs(distance-width-size*.7));
+    float outer=1.-smoothstep(aa,2.*aa,abs(distance-width-size*1.35));
+    light+=fringe*.075*(inner*vec3(.20,.46,1.)+outer*vec3(1.,.26,.10));
+    float resolved=smoothstep(5.*aa,14.*aa,trailLength);
+    if(resolved>0. && along<.84){
+      float extent=min(size*5.6,trailLength*.23);
+      vec2 wake=vec2(longitudinal+trailLength*.47,crossTrail);
+      float spikes=diffractionRay(wake,vec2(.60,.80),extent,size*.12,aa*.78)
+                  +diffractionRay(wake,vec2(-.60,.80),extent*.78,size*.10,aa*.78);
+      light+=photosphere*spikes*resolved*.82;
+    }
+    if(flash>0.){
+      float flareRadius=size*(3.6+flash*5.);
+      float flare=1.-smoothstep(0.,flareRadius,headDistance);
+      light+=photosphere*flash*(flare*flare*.52+headGlint);
+    }
   }
-  float flareRadius=size*(3.6+flash*5.);
-  float flare=(1.-smoothstep(0.,flareRadius,length(delta)));
-  light+=photosphere*flash*(flare*flare*.52+headGlint);
-  outputColor=vec4((1.-exp(-light*appearance.y*1.64))*vignette(gl_FragCoord.xy,iResolution.xy),0.);
+  outputColor=vec4((1.-exp(-light*appearance.y*1.64))*vignette(screen),0.);
 }
 `;
 
@@ -281,7 +294,7 @@ gl.viewport(0, 0, width, height);
 gl.useProgram(program);
 gl.uniform3f(resolution, width, height, 1);
 window.avsShaderUniforms(a, s, s.surface);
-s.travelClock = (s.travelClock || 0) + Math.max(.001, Math.min(.1, a.dt || 1/60));
+s.travelClock = (s.travelClock || 0) + Math.max(0, a.dt ?? 1/60);
 gl.uniform1f(travel, s.travelClock);
 if (a.drawFinishedShader) a.drawFinishedShader(s.surface,width,height,a,'shader-warp-stars');
 else renderScene();

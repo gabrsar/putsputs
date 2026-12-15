@@ -7,14 +7,13 @@ const RADIUS=1.30,HEIGHT=.79,MAX_PORTALS=3,SECTION_COUNT=PATH_POINTS-1;
 const SCAN_RANGE=1000,SCAN_DURATION=2.25,BRANCH_DRIFT=.15;
 const fragment = `#version 300 es
 precision highp float;
-uniform int iQuality;
 uniform vec3 iResolution;
 uniform float iAdvance;
 uniform vec2 iLighting; // headlamp and attack
 uniform vec4 iCamera; // travel, camera offset, depth of first path point
 uniform vec2 iAim;
 uniform vec4 iOpenings[${SECTION_COUNT*MAX_PORTALS}]; // center xy and interior half extents
-uniform vec4 iOpeningEnds[${SECTION_COUNT*MAX_PORTALS}];
+uniform vec4 iOpeningSlopes[${SECTION_COUNT*MAX_PORTALS}];
 uniform ivec2 iSections[${SECTION_COUNT}]; // opening count and bulkhead flag
 uniform vec2 iLining[${SECTION_COUNT}];
 uniform float iStyleSeed;
@@ -53,13 +52,15 @@ void mainImage(out vec4 color,in vec2 pixel){
   for(int opening=0;opening<${MAX_PORTALS};opening++){
    if(opening>=layoutInfo.x)break;
    int index=section*${MAX_PORTALS}+opening;
-   vec4 shape=iOpenings[index],nextShape=iOpeningEnds[index];
-   vec4 slope=(nextShape-shape)/PATH_STEP;
+   vec4 shape=iOpenings[index],slope=iOpeningSlopes[index];
    vec2 localOrigin=origin-shape.xy+slope.xy*base;
    vec2 localRay=direction-slope.xy;
    vec2 atStart=localOrigin+start*localRay;
    vec2 fromOpening=abs(atStart)-(shape.zw+(start-base)*slope.zw);
-   if(entering)frameDistance=min(frameDistance,length(max(fromOpening,vec2(0.))));
+   if(entering){
+    vec2 outside=max(fromOpening,vec2(0.));
+    frameDistance=min(frameDistance,dot(outside,outside));
+   }
    if(any(greaterThan(fromOpening,vec2(.002))))continue;
    through=true;
    for(int face=0;face<4;face++){
@@ -79,7 +80,7 @@ void mainImage(out vec4 color,in vec2 pixel){
   }
   if(entering&&!through){
    z=start;hit=origin+z*direction-iOpenings[section*${MAX_PORTALS}+layoutInfo.x/2].xy;
-   portalEdge=1.-smoothstep(.10,.19,frameDistance);
+   portalEdge=1.-smoothstep(.10,.19,sqrt(frameDistance));
    bulkhead=true;break;
   }
   if(candidate<=end){
@@ -121,17 +122,22 @@ void mainImage(out vec4 color,in vec2 pixel){
  wall*=1.-edge*.82;
  // Wall treatments occupy fixed world sections so their seams travel with the tube.
  float material=mod(floor((world+4.)/13.),4.);
- float weave=1.-smoothstep(.10,.23,abs(fract(world*.73)*2.-1.));
- float grooves=1.-smoothstep(.10,.24,abs(fract(u*21.)*2.-1.));
- float ceramic=max(stripeMask(fract(u*7.)-.5,.025,.041),stripeMask(fract(world*.41)-.5,.021,.045));
- vec2 cells=vec2(u*15.,world*3.3);
- cells.x+=.5*mod(floor(cells.y),2.);
- float perforations=1.-smoothstep(.10,.24,length(fract(cells)-.5));
- float grain=.5+.5*sin(world*18.+sin(u*80.)*2.4);
- if(material<.5)wall*=.88+.30*weave*detail;
- else if(material<1.5)wall=mix(wall,wall*.62,grooves*.80*detail)+vec3(.028,.038,.046)*(1.-grooves);
- else if(material<2.5)wall=mix(wall+vec3(.045,.030,.017),wall*.48,ceramic*detail);
- else wall=mix(wall+vec3(.014,.020,.022),wall*.42,perforations*detail)+grain*.012*detail;
+ if(material<.5){
+  float weave=1.-smoothstep(.10,.23,abs(fract(world*.73)*2.-1.));
+  wall*=.88+.30*weave*detail;
+ }else if(material<1.5){
+  float grooves=1.-smoothstep(.10,.24,abs(fract(u*21.)*2.-1.));
+  wall=mix(wall,wall*.62,grooves*.80*detail)+vec3(.028,.038,.046)*(1.-grooves);
+ }else if(material<2.5){
+  float ceramic=max(stripeMask(fract(u*7.)-.5,.025,.041),stripeMask(fract(world*.41)-.5,.021,.045));
+  wall=mix(wall+vec3(.045,.030,.017),wall*.48,ceramic*detail);
+ }else{
+  vec2 cells=vec2(u*15.,world*3.3);
+  cells.x+=.5*mod(floor(cells.y),2.);
+  float perforations=1.-smoothstep(.10,.24,length(fract(cells)-.5));
+  float grain=.5+.5*sin(world*18.+sin(u*80.)*2.4);
+  wall=mix(wall+vec3(.014,.020,.022),wall*.42,perforations*detail)+grain*.012*detail;
+ }
 
  // Three frequency bands per side. Each meter fills along its module's depth.
  float column=u*3.;
@@ -152,8 +158,9 @@ void mainImage(out vec4 color,in vec2 pixel){
  // musical history while a live pulse and tint travel along the markings.
  vec3 emitted=vec3(0.);
  float lightFade=exp(-z*.046);
+ float verticalAA=min(.045,fwidth(hit.y));
+ float runnerDetail=1.-smoothstep(.08,.34,fwidth(world*.24));
  if(sideWall){
-  float verticalAA=min(.045,fwidth(hit.y));
   for(int lane=0;lane<3;lane++){
    float height=-.05+float(lane)*.19;
    float laneDistance=hit.y-height;
@@ -162,13 +169,12 @@ void mainImage(out vec4 color,in vec2 pixel){
    float live=iLive[lane],recorded=features[lane];
    // Bright packets advance along the guides with dark gaps between them.
    float runner=fract(world*.24-iChase.y+float(lane)*.29);
-   float pulse=smoothstep(.05,.22,runner)*(1.-smoothstep(.27,.42,runner));
-   pulse*=1.-smoothstep(.08,.34,fwidth(world*.24));
+   float pulse=smoothstep(.03,.23,runner)*(1.-smoothstep(.30,.53,runner))*runnerDetail;
    vec3 base=lane==0?vec3(.98,.28,.045):lane==1?vec3(.035,.90,.66):vec3(.43,.29,1.);
    vec3 shifted=lane==0?vec3(1.,.10,.39):lane==1?vec3(.06,.49,1.):vec3(.87,.16,1.);
    vec3 tint=mix(base,shifted,smoothstep(.10,.82,live));
    wall=mix(wall,tint*.13,guide*.81);
-   emitted+=tint*(guide+trim*.34)*lightFade*pulse*(.085+recorded*.24+live*.77+iLighting.y*.38);
+   emitted+=tint*(guide+trim*.34)*lightFade*pulse*(.12+recorded*.25+live*.55+iLighting.y*.22);
   }
  }
  if(!sideWall&&top>.5&&!bulkhead){
@@ -186,18 +192,21 @@ void mainImage(out vec4 color,in vec2 pixel){
   emitted+=signal*(reflector*.62+bead*.33)*lightFade*(.19+pulse*(.55+iLighting.x*.68+iLighting.y*.41));
   // Fixed rotating beacons. Each fixture has its own speed, phase and tint.
   float beaconPitch=11.2;
-  float beaconId=floor(world/beaconPitch);
-  float beaconVariation=styleNoise(beaconId*.41+34.);
   vec2 beaconPosition=vec2(hit.x,(fract(world/beaconPitch)-.5)*beaconPitch);
-  float beaconSize=mix(.105,.21,beaconVariation);
-  float housing=1.-smoothstep(beaconSize,beaconSize+.045,length(beaconPosition));
-  float rotation=iChase.x*mix(1.8,5.1,beaconVariation)+beaconId*1.91;
-  vec2 beamDirection=vec2(cos(rotation),sin(rotation));
-  float sweep=pow(max(0.,dot(normalize(beaconPosition+vec2(.0001)),beamDirection)),9.);
-  vec3 amber=mix(vec3(1.,.17,.025),vec3(1.,.65,.11),beaconVariation);
-  float reflected=sweep*exp(-dot(beaconPosition,beaconPosition)*2.2);
-  wall=mix(wall,vec3(.08,.046,.025),housing);
-  emitted+=amber*(housing*(.38+.55*sweep)+reflected*.32)*lightFade;
+  float beaconRadius2=dot(beaconPosition,beaconPosition);
+  if(beaconRadius2<3.24){
+   float beaconId=floor(world/beaconPitch);
+   float beaconVariation=styleNoise(beaconId*.41+34.);
+   float beaconSize=mix(.105,.21,beaconVariation);
+   float housing=1.-smoothstep(beaconSize,beaconSize+.045,sqrt(beaconRadius2));
+   float rotation=iChase.x*mix(1.7,3.6,beaconVariation)+beaconId*1.91;
+   vec2 beamDirection=vec2(cos(rotation),sin(rotation));
+   float sweep=pow(max(0.,dot(normalize(beaconPosition+vec2(.0001)),beamDirection)),9.);
+   vec3 amber=mix(vec3(1.,.17,.025),vec3(1.,.65,.11),beaconVariation);
+   float reflected=sweep*exp(-beaconRadius2*2.2)*(1.-smoothstep(2.25,3.24,beaconRadius2));
+   wall=mix(wall,vec3(.08,.046,.025),housing);
+   emitted+=amber*(housing*(.40+.34*sweep)+reflected*.28)*lightFade;
+  }
  }
  if(bulkhead){
   float band=1.-smoothstep(.12,.18,abs(hit.y+.28));
@@ -258,7 +267,7 @@ void main(){
  float crest=exp(-abs(front-line.x)*.044);
  float strength=swept*(.46+.54*crest)*smoothstep(0.,.05,age)*(1.-smoothstep(.76,1.,age));
  vec3 tint=line.y<-.5?vec3(.22,.76,1.):line.y>.5?vec3(.51,1.,.68):vec3(.48,.93,1.);
- color=vec4(tint,strength*(.29+.71*exp(-line.x*.014)));
+ color=vec4(tint,strength*(.21+.55*exp(-line.x*.014)));
 }`);
   for(const target of [program,scanProgram]){
    gl.linkProgram(target);
@@ -273,7 +282,7 @@ void main(){
  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,4,gl.FLOAT,false,0,0);
  gl.bindVertexArray(null);
  const uniform=name=>gl.getUniformLocation(program,name);
- const surface=s.surface={canvas,gl,program,resolution:uniform('iResolution'),advance:uniform('iAdvance'),lighting:uniform('iLighting'),camera:uniform('iCamera'),aim:uniform('iAim'),openings:uniform('iOpenings[0]'),openingEnds:uniform('iOpeningEnds[0]'),sections:uniform('iSections[0]'),lining:uniform('iLining[0]'),styleSeed:uniform('iStyleSeed'),live:uniform('iLive'),chase:uniform('iChase'),features:uniform('iFeatures[0]'),scanView:gl.getUniformLocation(scanProgram,'view'),scanPulse:gl.getUniformLocation(scanProgram,'pulse'),scanCount:0};
+ const surface=s.surface={canvas,gl,program,resolution:uniform('iResolution'),advance:uniform('iAdvance'),lighting:uniform('iLighting'),camera:uniform('iCamera'),aim:uniform('iAim'),openings:uniform('iOpenings[0]'),openingSlopes:uniform('iOpeningSlopes[0]'),sections:uniform('iSections[0]'),lining:uniform('iLining[0]'),styleSeed:uniform('iStyleSeed'),live:uniform('iLive'),chase:uniform('iChase'),features:uniform('iFeatures[0]'),scanView:gl.getUniformLocation(scanProgram,'view'),scanPulse:gl.getUniformLocation(scanProgram,'pulse'),scanCount:0};
  surface.renderScene=()=>{
   gl.drawArrays(gl.TRIANGLES,0,3);
   if(!surface.scanCount)return;
@@ -294,7 +303,7 @@ void main(){
 const audio=window.avsShaderAudio(a,s),dt=Math.max(0,Math.min(.1,a.dt??1/60));
 const STEP=.22,COUNT=64;
 const signal=[...audio.body,Math.max(...audio.attack),audio.center];
-if(!s.tunnel)s.tunnel={clock:0,next:STEP,serial:0,records:[],previous:signal.slice(),seed:Number(a.seed)||1337,geometry:new Float32Array(COUNT*4),material:new Float32Array(COUNT*4),features:new Float32Array(COUNT*4),openings:new Float32Array(SECTION_COUNT*MAX_PORTALS*4),openingEnds:new Float32Array(SECTION_COUNT*MAX_PORTALS*4),sections:new Int32Array(SECTION_COUNT*2),lining:new Float32Array(SECTION_COUNT*2),forks:[],choice:null,scanIndex:-1,straightScanIndex:-1,scanClock:0,scanAt:-Infinity};
+if(!s.tunnel)s.tunnel={clock:0,next:STEP,serial:0,records:[],previous:signal.slice(),seed:Number(a.seed)||1337,geometry:new Float32Array(COUNT*4),material:new Float32Array(COUNT*4),features:new Float32Array(COUNT*4),openings:new Float32Array(SECTION_COUNT*MAX_PORTALS*4),openingSlopes:new Float32Array(SECTION_COUNT*MAX_PORTALS*4),sections:new Int32Array(SECTION_COUNT*2),lining:new Float32Array(SECTION_COUNT*2),forks:[],choice:null,scanIndex:-1,straightScanIndex:-1,scanClock:0,scanAt:-Infinity};
 const tunnel=s.tunnel;
 const musicDt=Math.min(.1,Math.max(0,a.analysisDt??dt));
 const energy=Math.max(0,Math.min(1,a.music?.energy??a.rhythm?.energy??0));
@@ -313,17 +322,13 @@ const snapshot=(born,serial,values)=>{
   material:Object.freeze([...rgb,.25+seed*.6]),features:Object.freeze([low,mid,high,attack])});
 };
 if(!tunnel.records.length)for(let i=0;i<COUNT;i++)tunnel.records.push(snapshot(-i*STEP,-i,signal));
-// Integrate distance with tempo rather than multiplying the playback clock.
-const rhythm=a.rhythm;
+// The shared visual delta already includes the tempo and the speed control.
 const clamp=value=>Math.max(0,Math.min(1,value));
-const confidence=clamp(((rhythm?.confidence??0)-.24)/.55);
-const tempo=clamp(((rhythm?.bpm??0)-65)/110);
-const drive=confidence*tempo+(1-confidence)*energy*.48;
-const speedTarget=.36+drive*.14+energy*.05;
+const speedTarget=.36+tunnel.light*.06;
 tunnel.speed??=.36;tunnel.elapsed??=0;tunnel.wave??=0;
-tunnel.speed+=(speedTarget-tunnel.speed)*(1-Math.exp(-dt*(speedTarget>tunnel.speed?2.1:1.1)));
+tunnel.speed+=(speedTarget-tunnel.speed)*(1-Math.exp(-musicDt*1.35));
 tunnel.elapsed+=dt;
-tunnel.wave+=dt*(.64+tempo*confidence*1.18+energy*.34);
+tunnel.wave+=dt*(.74+tunnel.light*.20);
 const cruiseSpeed=tunnel.speed;
 const previousClock=tunnel.clock;
 const travelStep=dt*cruiseSpeed;
@@ -338,12 +343,8 @@ tunnel.previous=signal.slice();
 for(let i=0;i<COUNT;i++){
  tunnel.features.set(tunnel.records[i].features,i*4);
 }
-const {canvas,gl,program,resolution,advance,lighting,camera,aim,openings,openingEnds,sections,lining,styleSeed,live,chase,features}=s.surface;
+const {canvas,gl,program,resolution,advance,lighting,camera,aim,openings,openingSlopes,sections,lining,styleSeed,live,chase,features}=s.surface;
 const scale=a.shaderScale??1;
-const effectProgram=s.surface.program;
-gl.useProgram(effectProgram);
-s.effectQuality??=gl.getUniformLocation(effectProgram,'iQuality');
-gl.uniform1i(s.effectQuality,a.shaderTier??3);
 const width=Math.max(1,Math.round(p.width*scale)),height=Math.max(1,Math.round(p.height*scale));
 if(canvas.width!==width)canvas.width=width;if(canvas.height!==height)canvas.height=height;
 gl.viewport(0,0,width,height);gl.useProgram(program);gl.uniform3f(resolution,width,height,1);
@@ -506,8 +507,13 @@ for(let i=0;i<SECTION_COUNT;i++){
  tunnel.sections.set([start.length,Number(index>=0&&z===junctionAt(index).split)],i*2);
  for(let opening=0;opening<start.length;opening++){
   const slot=(i*MAX_PORTALS+opening)*4;
-  tunnel.openings.set([...start[opening].position,...start[opening].extents],slot);
-  tunnel.openingEnds.set([...end[opening].position,...end[opening].extents],slot);
+  const near=start[opening],far=end[opening];
+  for(let axis=0;axis<2;axis++){
+   tunnel.openings[slot+axis]=near.position[axis];
+   tunnel.openings[slot+axis+2]=near.extents[axis];
+   tunnel.openingSlopes[slot+axis]=(Math.fround(far.position[axis])-tunnel.openings[slot+axis])/PATH_STEP;
+   tunnel.openingSlopes[slot+axis+2]=(Math.fround(far.extents[axis])-tunnel.openings[slot+axis+2])/PATH_STEP;
+  }
  }
  tunnel.lining.set([dimensionsAt(z).thickness,dimensionsAt(z+PATH_STEP).thickness],i*2);
 }
@@ -539,7 +545,7 @@ gl.uniform2f(lighting,tunnel.light,bassAttack);
 gl.uniform4f(camera,distance,...center,first-distance);
 gl.uniform2f(aim,aimX,aimY);
 gl.uniform4fv(openings,tunnel.openings);
-gl.uniform4fv(openingEnds,tunnel.openingEnds);
+gl.uniform4fv(openingSlopes,tunnel.openingSlopes);
 gl.uniform2iv(sections,tunnel.sections);
 gl.uniform2fv(lining,tunnel.lining);
 gl.uniform1f(styleSeed,(tunnel.seed>>>0)%997);

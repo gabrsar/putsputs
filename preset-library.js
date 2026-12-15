@@ -71,7 +71,63 @@
   ];
   const group=document.createElement('optgroup');group.label='Biblioteca · editáveis no WebStorm';
   for(const entry of library)group.append(new Option(entry.name,'file:'+entry.path));
-  select.replaceChildren();select.prepend(group);select.value='file:visual.js';description.textContent=library[0].text;
+  // Butterchurn's default MilkDrop pack, version 2.4.7.
+  const classicsGroup=document.createElement('optgroup');classicsGroup.label='Clássicos do MilkDrop';
+  const classics=[
+    ["fractaldrop-triple-mix","FractalDrop (Triple Mix)","MilkDrop clássico · Rovastar + Loadus + Geiss"],
+    ["skylight-stained-glass-majesty","Skylight (Stained Glass Majesty)","MilkDrop clássico · Eo.S. + Zylot"],
+    ["area-51","Area 51","MilkDrop clássico · Flexi"],
+    ["extreme-heat","Extreme Heat","MilkDrop clássico · Martin"],
+    ["cauldron-painterly-2","Cauldron (Painterly 2)","MilkDrop clássico · Geiss"],
+    ["magellans-nebula","Magellan’s Nebula","MilkDrop clássico · TonyMilkdrop + Flexi"],
+    ["acid-wiring","Acid Wiring","MilkDrop clássico · Martin"],
+    ["rewop","Rewop","MilkDrop clássico · Unchained"],
+    ["smashing-fractals-acid-etching","Smashing Fractals (Acid Etching)","MilkDrop clássico · Flexi"],
+    ["songflower-moss-posy","Songflower (Moss Posy)","MilkDrop clássico · Aderrasi"],
+    ["thumbdrum-tokamak","Thumbdrum Tokamak","MilkDrop clássico · Geiss + Flexi + Stahlregen"],
+    ["liquid-arrows","Liquid Arrows","MilkDrop clássico · Martin"],
+    ["alien-fish-pond","Alien Fish Pond","MilkDrop clássico · Flexi"],
+    ["ghost-city","Ghost City","MilkDrop clássico · Martin"],
+    ["bouncing-balls-double-mindblob-neon","Bouncing Balls (Double Mindblob Neon)","MilkDrop clássico · Flexi"],
+    ["unified-drag-2","Unified Drag 2","MilkDrop clássico · Unchained"],
+    ["tokamak-witchery","Tokamak Witchery","MilkDrop clássico · Flexi + Fishbrain + Geiss + Martin"],
+    ["oozing-resistance","Oozing Resistance","MilkDrop clássico · Rovastar"],
+    ["airhandler-kali-canvas-mix","Airhandler (Kali Canvas Mix)","MilkDrop clássico · Aderrasi + Geiss"],
+    ["diamond-cutter-camille","Diamond Cutter (Camille)","MilkDrop clássico · Martin + Flexi"],
+    ["cubetrace-v2","Cubetrace v2","MilkDrop clássico · Eo.S. + Phat"],
+    ["true-visionary-final-mix","True Visionary (Final Mix)","MilkDrop clássico · Zylot"],
+    ["neon-mindblob-grafitti","Neon Mindblob Grafitti","MilkDrop clássico · Flexi + Fishbrain"],
+    ["the-bridge-of-khazad-dum","The Bridge of Khazad-Dum","MilkDrop clássico · Martin"],
+    ["thumb-drum","Thumb Drum","MilkDrop clássico · Geiss"],
+    ["swing-out-on-the-spiral","Swing Out on the Spiral","MilkDrop clássico · Flexi"],
+    ["vector-exp-1","Vector Exp 1","MilkDrop clássico · Suksma"],
+    ["potion-of-spirits","Potion of Spirits","MilkDrop clássico · Aderrasi"],
+    ["disco-mix-4","Disco Mix 4","MilkDrop clássico · Martin"],
+    ["infused-with-the-spiral","Infused With the Spiral","MilkDrop clássico · Flexi"],
+    ["star-ornament","Star Ornament","MilkDrop clássico · Zylot"],
+    ["infinity-2010-update","Infinity (2010 Update)","MilkDrop clássico · Martin"],
+    ["jelly-showoff-parade","Jelly Showoff Parade","MilkDrop clássico · Flexi + Stahlregen"],
+    ["sunflower-passion-enlightment-mix","Sunflower Passion (Enlightment Mix)","MilkDrop clássico · Suksma + Rovastar + Phat + Flexi + Martin"],
+    ["wormhole-pillars-hall-of-shadows","Wormhole Pillars (Hall of Shadows)","MilkDrop clássico · Unchained + Rovastar"],
+    ["witchcraft-reloaded","Witchcraft Reloaded","MilkDrop clássico · Martin"],
+    ["glowsticks-v2-05-and-proton-lights","Glowsticks v2 05 and Proton Lights","MilkDrop clássico · Eo.S. + Krash + Phat"],
+    ["the-neverending-explosion-of-red-liquid-fire","The Neverending Explosion of Red Liquid Fire","MilkDrop clássico · Cope"],
+    ["mandala-chasers","Mandala Chasers","MilkDrop clássico · Phat + Fishbrain + Eo.S."],
+    ["astral-projection","Astral Projection","MilkDrop clássico · Flexi + Martin"],
+    ["mother-of-pearl","Mother-of-Pearl","MilkDrop clássico · Cope + Martin"],
+    ["charisma","Charisma","MilkDrop clássico · Martin"],
+    ["what-is-the-matrix","What Is the Matrix","MilkDrop clássico · Flexi"],
+    ["leonardo-da-vincis-balloon","Leonardo Da Vinci’s Balloon","MilkDrop clássico · TonyMilkdrop + Flexi"],
+    ["enterstate","Enterstate","MilkDrop clássico · Martin + Flexi + Fishbrain + Sto"],
+    ["mandelbox-explorer","Mandelbox Explorer","MilkDrop clássico · Martin"],
+    ["hurricane-nightmare-posterize-mix","Hurricane Nightmare (Posterize Mix)","MilkDrop clássico · Rovastar + Geiss"],
+    ["mashup-431","Mashup (431)","MilkDrop clássico · $$ Royal"],
+    ["sawtooth-grin-roam","Sawtooth Grin Roam","MilkDrop clássico"],
+    ["star-nova-v7b","Star Nova v7b","MilkDrop clássico · Fumbling_Foo + Flexi + Martin + Orb + Unchained"]
+  ].map(([slug,name,text])=>({name:'MilkDrop · '+name,path:'presets/milkdrop-'+slug+'.js',text}));
+  for(const entry of classics)classicsGroup.append(new Option(entry.name,'file:'+entry.path));
+  library.push(...classics);
+  select.replaceChildren(group,classicsGroup);select.value='file:visual.js';description.textContent=library[0].text;
   const legacyChange=select.onchange;
   let disabled=new Set();
   try{const stored=JSON.parse(localStorage.getItem('avs-disabled-presets-v1')||'[]');if(Array.isArray(stored))disabled=new Set(stored);}catch{}

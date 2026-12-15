@@ -20,7 +20,7 @@ uniform vec3 iResolution;
 uniform vec3 iBands;     // Fast shared envelopes: bass, mids, treble.
 uniform vec3 iControls;  // Slower envelopes for geometry.
 uniform float iTime;    // Already scaled by the shared rhythm clock.
-uniform vec4 iTravel; // Depth, bass boost, unscaled clock, forward speed.
+uniform vec3 iTravel; // Depth, unscaled clock, forward speed.
 uniform int iQuality, iPass;
 uniform float iPadding;
 uniform highp sampler2D iCloud;
@@ -31,7 +31,7 @@ const float MAX_CLOUD_STEP = .12;
 const int MAX_OCTAVES = 6;
 const int MAX_FOLDS = 8;
 const float CLOUD_NORMALIZATION = 19000.;
-const float HIGHLIGHT_CEILING = .92;
+const float HIGHLIGHT_CEILING = .87;
 
 struct Parameters {
   float warpAmplitude;
@@ -50,8 +50,8 @@ Parameters musicalParameters() {
     5.0,
     mix(5., 6., shape.y),
     mix(6., 8., shape.z),
-    mix(.78, 1.12, energy.x * .6 + energy.y * .4),
-    mix(.18, .32, energy.z)
+    mix(.82, 1.04, energy.x * .6 + energy.y * .4),
+    mix(.18, .28, energy.z)
   );
 }
 
@@ -77,15 +77,12 @@ vec3 foldPoint(vec3 position) {
 }
 
 // Full folds replace the previous radiance. Only the last partial fold blends.
-float fractalGlow(vec3 position, float folds) {
-  float whole = floor(folds);
-  int complete = int(whole);
+float fractalGlow(vec3 position, int complete, float amount) {
   for (int fold = 0; fold < MAX_FOLDS; ++fold) {
     if (fold >= complete) break;
     position = foldPoint(position);
   }
   float glow = exp(-2.5 * length(position.xy));
-  float amount = smoothstep(0., 1., folds - whole);
   if (amount <= 0.) return glow;
   vec3 folded = foldPoint(position);
   return mix(glow, exp(-2.5 * length(folded.xy)), amount);
@@ -119,6 +116,9 @@ vec3 integrateCloud(vec2 uv, float time, Parameters params, float drift, int sam
   vec3 cloudRay = normalize(vec3(uv + offset, -.5));
   vec3 clouds = vec3(0.);
   float depth = 0.;
+  float weather = iTravel.y * .72;
+  vec2 weatherPhase = vec2(weather, -weather * .81);
+  float warpTime = .085 * iTravel.y;
 
   for (int sampleIndex = 0; sampleIndex < MAX_SAMPLES; ++sampleIndex) {
     if (sampleIndex >= samples) break;
@@ -127,23 +127,25 @@ vec3 integrateCloud(vec2 uv, float time, Parameters params, float drift, int sam
     float bend = .38 * sin(.77 * pathPoint.z + .6);
     float roll = .34 * sin(.44 * pathPoint.z + .8);
     pathPoint.xy += vec2(bend, .23 * cos(pathPoint.z * .59));
-    pathPoint.xy *= mat2(cos(roll), sin(roll), -sin(roll), cos(roll));
+    float rollCos = cos(roll), rollSin = sin(roll);
+    pathPoint.xy *= mat2(rollCos, rollSin, -rollSin, rollCos);
     float pocket = bendAroundPocket(pathPoint);
     // Slow internal currents keep moving even when musical travel is subdued.
-    float weather = iTravel.z * .72;
     pathPoint.xy += .105 * sin(vec2(1.1, .73) * pathPoint.z
-      + vec2(weather, -weather * .81) + vec2(pathPoint.y, pathPoint.x));
-    vec3 position = warpCloud(pathPoint, .085 * iTravel.z, params);
+      + weatherPhase + pathPoint.yx);
+    vec3 position = warpCloud(pathPoint, warpTime, params);
     float density = .3 - abs(position.x * position.y);
     // Off-axis rays can make abs(x*y) grow quadratically with depth.
     // Bound the step before coordinates reach infinity and poison the pixel.
     float stepSize = min(MAX_CLOUD_STEP, .0075 + .25 * max(density, -.2 * density));
     depth += stepSize * stride;
     vec3 emission = cloudSample(position, density, stepSize, time);
-    // Keep a thin veil inside the pocket instead of cutting out all its light.
-    vec3 scattered = vec3(.55, .72, 1.) * (24. + 48. * exp(2. * density));
-    clouds += stride * mix(emission, scattered, .40 * pocket);
-
+    if (pocket > 0.) {
+      // Keep a thin veil of scattered light inside each pocket.
+      vec3 scattered = vec3(.55, .72, 1.) * (24. + 48. * exp(2. * density));
+      emission = mix(emission, scattered, .40 * pocket);
+    }
+    clouds += stride * emission;
   }
 
   vec3 normalized = clouds / CLOUD_NORMALIZATION;
@@ -152,13 +154,18 @@ vec3 integrateCloud(vec2 uv, float time, Parameters params, float drift, int sam
   return cloudLight * params.cloudEmission;
 }
 
-vec3 integrateHalo(vec2 uv, float time, Parameters params, int samples, float stride) {
-  float radius = length(uv);
+vec3 integrateHalo(vec2 uv, float radius, float time, Parameters params, int samples, float stride) {
   float mask = 1. - smoothstep(.035, .39, radius);
   if (mask <= 0.) return vec3(0.);
   float angle = .16 * time + .24 / (radius + .07);
-  mat2 rotation = mat2(cos(angle), sin(angle), -sin(angle), cos(angle));
+  float angleCos = cos(angle), angleSin = sin(angle);
+  mat2 rotation = mat2(angleCos, angleSin, -angleSin, angleCos);
   vec3 haloRay = normalize(vec3(uv, .085));
+  haloRay.xz *= rotation;
+  haloRay.z += 1.;
+  vec3 origin = vec3(.06, .08, -1.5 - .1 * sin(.13 * time));
+  int complete = int(floor(params.fractalFolds));
+  float partial = smoothstep(0., 1., params.fractalFolds - float(complete));
   vec3 halo = vec3(0.);
   // Consecutive halo samples advance by a fixed angle in every channel.
   vec3 phase = 12. * radius - .24 * time + vec3(0., 1.5, 3.6);
@@ -167,11 +174,9 @@ vec3 integrateHalo(vec2 uv, float time, Parameters params, int samples, float st
   for (int sampleIndex = 0; sampleIndex < MAX_SAMPLES; ++sampleIndex) {
     if (sampleIndex >= samples) break;
     float z = .035 * float(sampleIndex) * stride;
-    vec3 folded = z * haloRay;
-    folded.xz *= rotation;
-    folded += vec3(.06, .08, z - 1.5 - .1 * sin(.13 * time));
+    vec3 folded = z * haloRay + origin;
     vec3 palette = .55 + .45 * phaseCos;
-    halo += stride * .012 * fractalGlow(folded, params.fractalFolds) * palette;
+    halo += stride * .012 * fractalGlow(folded, complete, partial) * palette;
     vec3 nextCos = phaseCos * stepCos + phaseSin * stepSin;
     phaseSin = phaseSin * stepCos - phaseCos * stepSin;
     phaseCos = nextCos;
@@ -208,9 +213,8 @@ void mainImage(out vec4 color, vec2 pixel) {
   Parameters params = musicalParameters();
   float time = iTime * .15;
   float drift = smoothstep(.55, .95, sin(time * 1.7));
-  float idleShake = mix(.0008, .0022, 1. - iTravel.y);
-  vec2 shake = (idleShake + .008 * drift)
-    * sin(iTravel.z * vec2(12.45, 16.95) + vec2(0., 1.4));
+  vec2 shake = (.0014 + .003 * drift)
+    * sin(iTravel.y * vec2(7., 9.) + vec2(0., 1.4));
   int samples = iQuality >= 2 ? MAX_SAMPLES : (iQuality == 1 ? 64 : 48);
   float stride = float(MAX_SAMPLES) / float(samples);
   if (iPass == 1) {
@@ -219,18 +223,20 @@ void mainImage(out vec4 color, vec2 pixel) {
     color = vec4(integrateCloud(uv - iPadding / iResolution.y + shake, time, params, drift, samples, stride), 1.);
     return;
   }
-  float fastTravel = smoothstep(.28, .60, iTravel.w);
-  float blur = max(drift, .65 * fastTravel);
-  vec2 spread = drift * .012 * vec2(cos(time * .83), sin(time * .83))
-    + .016 * fastTravel * uv;
+  float fastTravel = smoothstep(.28, .60, iTravel.z);
+  float blur = max(drift, .50 * fastTravel);
+  vec2 spread = drift * .008 * vec2(cos(time * .83), sin(time * .83))
+    + .012 * fastTravel * uv;
   vec3 light;
   if (iPass == 2) {
     vec2 targetSize = vec2(textureSize(iCloud, 0));
     vec2 at = (pixel + iPadding) / targetSize;
     vec2 offset = spread * iResolution.y / targetSize;
     light = texture(iCloud, at).rgb;
-    vec3 streak = .5 * light + .25 * (texture(iCloud, at - offset).rgb + texture(iCloud, at + offset).rgb);
-    light = mix(light, streak, blur);
+    if (blur > 0.) {
+      vec3 streak = .5 * light + .25 * (texture(iCloud, at - offset).rgb + texture(iCloud, at + offset).rgb);
+      light = mix(light, streak, blur);
+    }
   } else {
     vec2 view = uv + shake;
     light = integrateCloud(view, time, params, drift, samples, stride);
@@ -240,9 +246,10 @@ void mainImage(out vec4 color, vec2 pixel) {
       light = mix(light, .5 * light + .25 * (trailing + leading), blur);
     }
   }
-  light *= mix(.85, 1., smoothstep(.035, .25, length(uv)));
+  float radius = length(uv);
+  light *= mix(.85, 1., smoothstep(.035, .25, radius));
   vec2 screen = pixel / iResolution.xy * 2. - 1.;
-  color = vec4(finishLight(light + integrateHalo(uv, time, params, samples, stride), screen, length(uv)), 1.);
+  color = vec4(finishLight(light + integrateHalo(uv, radius, time, params, samples, stride), screen, radius), 1.);
 }
 void main() { mainImage(outputColor, gl_FragCoord.xy); }
 `;
@@ -345,18 +352,18 @@ const forwardStep = Math.max(.75 * dt, visualStep);
 if (dt > 0) {
   // Strong passages build a surge, while the cruise speed survives silence.
   const surge = bassBoost * bassBoost;
-  const targetSpeed = .19 * (forwardStep / dt) * (1 + .9 * bassBoost + 1.9 * surge);
+  const targetSpeed = .19 * (forwardStep / dt) * (1 + .65 * bassBoost + 1.1 * surge);
   s.cloudSpeed ??= targetSpeed;
   const easeSeconds = targetSpeed > s.cloudSpeed ? 1.2 : 2.0;
   s.cloudSpeed += (targetSpeed - s.cloudSpeed) * (1 - Math.exp(-dt / easeSeconds));
   s.cloudDepth += s.cloudSpeed * dt;
 }
 s.shapeTime = visualTime;
-gl.uniform4f(travel, s.cloudDepth, bassBoost, a.analysisTime ?? visualTime, s.cloudSpeed ?? 0);
+gl.uniform3f(travel, s.cloudDepth, a.analysisTime ?? visualTime, s.cloudSpeed ?? 0);
 gl.uniform3fv(controls, s.shapeBands);
 const driftActive = Math.sin(visualTime * .15 * 1.7) > .55;
 // Pad the full-resolution target by the largest projected blur offset.
-const pad = Math.ceil(Math.max(width,height)*.008+height*.012)+2;
+const pad = Math.ceil(Math.max(width,height)*.006+height*.008)+2;
 const targetWidth = width + 2*pad, targetHeight = height + 2*pad;
 if (cloud && Math.max(targetWidth,targetHeight)<=cloud.maxSize && (driftActive || s.cloudSpeed > .28)) {
   gl.bindFramebuffer(gl.FRAMEBUFFER, cloud.framebuffer);

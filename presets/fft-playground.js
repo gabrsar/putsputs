@@ -42,7 +42,8 @@ void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Posit
   for (const key of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, key, gl.NEAREST);
   for (const key of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, key, gl.CLAMP_TO_EDGE);
   const uniform = name => gl.getUniformLocation(program, name);
-  s.surface = {canvas, gl, program, texture, time:uniform('iTime'), resolution:uniform('iResolution'), audio:uniform('iAudio')};
+  s.surface = {canvas, gl, program, texture, textureWidth:0, silentSpectrum:new Float32Array(1),
+    time:uniform('iTime'), resolution:uniform('iResolution'), audio:uniform('iAudio')};
   s.dispose = () => {
     gl.deleteTexture(texture); gl.deleteProgram(program); canvas.remove();
     gl.getExtension('WEBGL_lose_context')?.loseContext();
@@ -55,8 +56,13 @@ const nativeHeight=Math.max(1,Math.round(p.height*(a.shaderScale??1)));
 if(canvas.height!==nativeHeight)canvas.height=nativeHeight;
 gl.viewport(0, 0, canvas.width, canvas.height); gl.useProgram(program);
 gl.activeTexture(gl.TEXTURE0); gl.bindTexture(gl.TEXTURE_2D, texture);
-const fft = a.spectrum?.length ? a.spectrum : new Float32Array(1);
-gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, fft.length, 1, 0, gl.RED, gl.FLOAT, fft);
+const fft = a.spectrum?.length ? a.spectrum : s.surface.silentSpectrum;
+if (s.surface.textureWidth === fft.length) {
+  gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, fft.length, 1, gl.RED, gl.FLOAT, fft);
+} else {
+  gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, fft.length, 1, 0, gl.RED, gl.FLOAT, fft);
+  s.surface.textureWidth = fft.length;
+}
 gl.uniform1i(audio, 0); gl.uniform1f(time, a.time || 0);
 gl.uniform3f(resolution, canvas.width, canvas.height, 1);
 gl.drawArrays(gl.TRIANGLES, 0, 3);

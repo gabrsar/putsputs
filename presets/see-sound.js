@@ -6,7 +6,7 @@ const fragment = `#version 300 es
 precision highp float;
 uniform vec3 iResolution;
 uniform sampler2D iAudio;
-uniform float invitation;
+uniform float curvePeak;
 out vec4 fragColor;
 float heightAt(float x) {
   float bin = clamp((x-.10)/.80,0.,1.) * 255.;
@@ -16,26 +16,35 @@ float heightAt(float x) {
 }
 void main() {
   vec2 uv=gl_FragCoord.xy/iResolution.xy;
+  vec3 background=vec3(.006,.009,.020);
+  if(uv.x<=.075 || uv.x>=.925){
+    fragColor=vec4(background,1.);
+    return;
+  }
   float h=heightAt(uv.x);
   float y=.40+.34*h;
   float slope=(heightAt(uv.x+1./iResolution.x)-heightAt(uv.x-1./iResolution.x))*.17*iResolution.y;
-  float d=abs(uv.y-y)*iResolution.y/sqrt(1.+slope*slope);
+  float d=abs(uv.y-y)*iResolution.y*inversesqrt(1.+slope*slope);
   float edge=smoothstep(.075,.12,uv.x)*(1.-smoothstep(.88,.925,uv.x));
   vec3 tint=mix(vec3(.13,.70,1.),vec3(.76,.39,1.),smoothstep(.15,.85,uv.x));
   float core=1.-smoothstep(.8,2.,d);
   float halo=exp(-d/8.)*.28+exp(-d/24.)*.055;
   float fill=step(uv.y,y)*smoothstep(.39,y+.001,uv.y)*h*.07;
-  vec3 color=vec3(.006,.009,.020)+edge*(tint*(halo+fill)+mix(tint,vec3(.85,.94,1.),.65)*core);
-  color+=edge*tint*exp(-d/16.)*invitation*.22;
-  // Two oblique focal axes and wavelength-dependent displacement.
-  vec3 scatter=vec3(0.);
-  for(int i=-4;i<=4;i++){
-    float u=float(i)*.004;
-    float dy=uv.y-.40-.34*heightAt(uv.x+u);
+  vec3 color=background+edge*(tint*(halo+fill)+mix(tint,vec3(.85,.94,1.),.65)*core);
+  // The curve stays within this interval at every horizontal scatter sample.
+  // Beyond the margin even the broadest lobe sums to less than half an 8-bit step.
+  if(uv.y>.34 && uv.y<.46+.34*curvePeak){
+    vec3 scatter=vec3(0.);
     vec3 offset=vec3(.0022,0.,-.0026);
-    scatter+=exp(-abs(dy+u*.64+offset)*280.)+.36*exp(-abs(dy-u*1.55-offset)*170.);
+    for(int i=-4;i<=4;i++){
+      float u=float(i)*.004;
+      float dy=uv.y-.40-.34*heightAt(uv.x+u);
+      scatter+=exp(-abs(dy+u*.64+offset)*280.)+.36*exp(-abs(dy-u*1.55-offset)*170.);
+    }
+    // Keep the bright core distinct when the chromatic lobes overlap.
+    color+=edge*scatter*(.043+.077*h)*mix(tint,vec3(1.),.36);
   }
-  fragColor=vec4(color+edge*scatter*(.052+.095*h)*mix(tint,vec3(1.),.36),1.);
+  fragColor=vec4(color,1.);
 }`;
 if (!s.surface) {
   const canvas = document.createElement('canvas');
@@ -58,8 +67,9 @@ void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Posit
   gl.bindTexture(gl.TEXTURE_2D, texture);
   for (const key of [gl.TEXTURE_MIN_FILTER, gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D, key, gl.NEAREST);
   for (const key of [gl.TEXTURE_WRAP_S, gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D, key, gl.CLAMP_TO_EDGE);
+  gl.texStorage2D(gl.TEXTURE_2D, 1, gl.R32F, 256, 1);
   const uniform = name => gl.getUniformLocation(program, name);
-  s.surface = {canvas, gl, program, texture, time:uniform('iTime'), resolution:uniform('iResolution'), audio:uniform('iAudio'), invitation:uniform('invitation')};
+  s.surface = {canvas, gl, program, texture, resolution:uniform('iResolution'), audio:uniform('iAudio'), curvePeak:uniform('curvePeak')};
   const labels=document.createElement('div');
   labels.className='intro-frequencies';
   labels.setAttribute('data-i18n-ignore','');
@@ -80,7 +90,7 @@ void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Posit
     gl.getExtension('WEBGL_lose_context')?.loseContext();
   };
 }
-const {canvas, gl, program, texture, time, resolution, audio} = s.surface;
+const {canvas, gl, program, texture, resolution, audio, curvePeak} = s.surface;
 const nativeWidth=Math.max(1,Math.round(p.width*(a.shaderScale??1)));
 if(canvas.width!==nativeWidth)canvas.width=nativeWidth;
 const nativeHeight=Math.max(1,Math.round(p.height*(a.shaderScale??1)));
@@ -100,26 +110,31 @@ if(document.documentElement.dataset.intro==='welcome'){
   groups.length=0;
   groups.push({low:hz*.97,high:hz*1.03,magnitude:.12*Math.exp(-(beat%1)*3)});
 }
+const logRange=Math.log(300);
+const bands=groups.map(g=>({
+  center:Math.log(Math.sqrt(g.low*g.high)/40)/logRange,
+  width:Math.max(.019,Math.log(g.high/g.low)/logRange*.48),
+  power:g.magnitude*g.magnitude
+}));
 const dt=Math.max(.001,Math.min(.1,a.analysisDt||a.dt||1/60));
+const attack=1-Math.exp(-dt/.018);
+const release=1-Math.exp(-dt/.065);
+let peak=0;
 for(let i=0;i<256;i++){
   const x=i/255;
   let power=0;
-  for(const g of groups){
-    const center=Math.log(Math.sqrt(g.low*g.high)/40)/Math.log(300);
-    const width=Math.max(.019,Math.log(g.high/g.low)/Math.log(300)*.48);
-    const distance=(x-center)/width;
-    power+=g.magnitude*g.magnitude*Math.exp(-.5*distance*distance);
+  for(const band of bands){
+    const distance=(x-band.center)/band.width;
+    power+=band.power*Math.exp(-.5*distance*distance);
   }
   const target=Math.min(1,Math.pow(Math.sqrt(power)*7,.72));
-  s.curve[i]+=(target-s.curve[i])*(1-Math.exp(-dt/(target>s.curve[i]?.018:.065)));
+  s.curve[i]+=(target-s.curve[i])*(target>s.curve[i]?attack:release);
+  peak=Math.max(peak,s.curve[i]);
 }
 const fft = s.curve;
-gl.texImage2D(gl.TEXTURE_2D, 0, gl.R32F, fft.length, 1, 0, gl.RED, gl.FLOAT, fft);
-gl.uniform1i(audio, 0); gl.uniform1f(time, a.time || 0);
-// Invitation only: the line stays flat; its light breathes until audio starts.
-const waiting=false;
-const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches;
-gl.uniform1f(s.surface.invitation,(waiting && !reduced) ? .8+.6*Math.sin((a.analysisTime||a.time||0)*1.6) : 0);
+gl.texSubImage2D(gl.TEXTURE_2D, 0, 0, 0, fft.length, 1, gl.RED, gl.FLOAT, fft);
+gl.uniform1i(audio, 0);
+gl.uniform1f(curvePeak, peak);
 gl.uniform3f(resolution, canvas.width, canvas.height, 1);
 gl.drawArrays(gl.TRIANGLES, 0, 3);
 if (a.directWebGL && a.presentWebGL) a.presentWebGL(canvas);

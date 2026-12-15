@@ -23,7 +23,7 @@ function snapshot(born,serial,quiet=false){
   (low-mid)*.13,(high-low)*.09,(center-.5)*.10+(hash(serial*.23)-.5)*.025,hash(serial+17)])});
 }
 if(!s.prismHistory||a.time<s.prismHistory.lastTime){
- s.prismHistory={clock:0,nextBorn:SAMPLE,serial:0,lastTime:a.time,records:[],waveClock:0,charge:0,waves:new Float32Array(WAVE_ROWS*WAVE_POINTS),energy:new Float32Array(WAVE_ROWS)};
+ s.prismHistory={clock:0,nextBorn:SAMPLE,serial:0,lastTime:a.time,records:[],waveClock:0,charge:0,frontBass:0,waves:new Float32Array(WAVE_ROWS*WAVE_POINTS),energy:new Float32Array(WAVE_ROWS)};
  for(let i=0;i<COUNT;i++)s.prismHistory.records.push(snapshot(-i*SAMPLE,-i,i>0));
 }
 const history=s.prismHistory;
@@ -51,6 +51,7 @@ if(history.clock>=history.waveClock){
  history.waveClock+=WAVE_INTERVAL;
 }
 history.charge=Math.min(1,history.charge*Math.exp(-dt/.85)+deposited);
+history.frontBass+=(audio.body[0]-history.frontBass)*(1-Math.exp(-dt/.22));
 const fragment=`#version 300 es
 precision highp float;
 uniform int iQuality;
@@ -58,7 +59,7 @@ uniform vec3 iResolution;
 uniform float iPhase;
 uniform sampler2D materials,shapes,waves;
 uniform vec3 iSymmetry;
-uniform vec4 iFront; // age of newest packet, collapse charge, bass, elapsed time
+uniform vec3 iFront; // age of newest packet, collapse charge, smoothed bass
 out vec4 outputColor;
 const float PI=3.14159265;
 vec4 shape(float row){return texelFetch(shapes,ivec2(0,int(clamp(row,0.,95.))),0);}
@@ -85,6 +86,9 @@ vec3 collapseFront(float radius,float angle,int lane){
  vec3 cold=vec3(.22,.66,1.),warm=vec3(1.,.28,.57);
  vec3 enamel=material(0.,lane).rgb;
  vec3 light=vec3(0.);
+ float phaseA=angle*11.;
+ float phaseB=angle*12.;
+ float detune=.023+.005*sin(iFront.x*.47+angle*2.);
  for(int packet=0;packet<${WAVE_ROWS};packet++){
   float progress=clamp((iFront.x+float(packet)*${WAVE_INTERVAL.toFixed(1)})/${WAVE_TRANSIT.toFixed(1)},0.,1.);
   float spread=1.-smoothstep(0.,1.,progress);
@@ -93,17 +97,19 @@ vec3 collapseFront(float radius,float angle,int lane){
   float raw=mix(texelFetch(waves,ivec2(bin,packet),0).r,
                 texelFetch(waves,ivec2(min(bin+1,${WAVE_POINTS-1}),packet),0).r,fract(x));
   float envelope=sin(progress*PI*.5)*smoothstep(0.,.14,spread);
-  float phase=angle*11.-progress*9.;
+  float phase=phaseA-progress*9.;
+  float otherPhase=phaseB-progress*9.65;
+  float intensity=envelope*(.43+iFront.y*.05+iFront.z*.32+abs(raw)*.45);
   for(int pass=0;pass<2;pass++){
-  if(pass>0&&iQuality==0)break;
+   if(pass>0&&iQuality==0)break;
    float carrier=float(pass)*2.-1.;
-   float beat=sin(phase+carrier*.55*spread)+sin(angle*12.-progress*9.65+carrier*.8*spread);
-   float target=center+spread*(raw*.072+beat*(.023+.005*sin(iFront.x*.47+angle*2.))+carrier*.020);
+   float beat=sin(phase+carrier*.55*spread)+sin(otherPhase+carrier*.8*spread);
+   float target=center+spread*(raw*.072+beat*detune+carrier*.020);
    float distance=abs(radius-target);
    float core=1.-smoothstep(aa,aa*2.3,distance);
    float halo=exp(-distance/(.009+.007*spread));
    vec3 tint=mix(enamel,pass==0?cold:warm,spread*.82);
-   light+=tint*(core*.47+halo*.19)*envelope*(.43+iFront.y*.05+iFront.z*.44+abs(raw)*.56);
+   light+=tint*(core*.47+halo*.19)*intensity;
   }
  }
  float lip=abs(radius-1.);
@@ -118,12 +124,14 @@ void mainImage(out vec4 color,in vec2 pixel){
  vec4 section=mix(shape(floor(row)),shape(ceil(row)),fract(row));
  vec2 q=p-section.xy*2.6/z;
  z=depthAt(q);age=ageAt(z);row=rowAt(age);
- section=mix(shape(floor(row)),shape(ceil(row)),fract(row));
+ float rowBase=floor(row);
+ vec4 baseShape=shape(rowBase);
+ section=mix(baseShape,shape(ceil(row)),fract(row));
  q=p-section.xy*2.6/z;
  float angle=atan(q.y,q.x)-section.z,angular=(angle+PI)*8./(2.*PI);
  int lane=int(mod(floor(angular),8.));
- vec4 paint=material(floor(row),lane);
- float u=fract(angular),v=fract(row),seed=shape(floor(row)).w;
+ vec4 paint=material(rowBase,lane);
+ float u=fract(angular),v=fract(row),seed=baseShape.w;
  float fine=1.-smoothstep(.30,.9,fwidth(row));
  float uFrom=facetAngle(angle,iSymmetry.x),uTo=facetAngle(angle,iSymmetry.y);
  float edgeFrom=min(uFrom,1.-uFrom),edgeTo=min(uTo,1.-uTo),joint=min(v,1.-v);
@@ -148,13 +156,15 @@ void mainImage(out vec4 color,in vec2 pixel){
  if(radius>.93&&radius<1.65)c+=collapseFront(radius,angle,lane);
  // A distant octagonal ring picks up the colors already recorded at its depth.
  const float horizonRadius=.071;
- float horizonAge=ageAt(2.6/horizonRadius);
- vec3 horizonTint=mix(material(floor(rowAt(horizonAge)),lane).rgb,vec3(.65,.80,1.),.52);
  float horizonDistance=abs(radius-horizonRadius);
  float horizonPixel=1.5/iResolution.y;
- float horizonCore=1.-smoothstep(horizonPixel,horizonPixel*2.8,horizonDistance);
- float horizonHalo=exp(-horizonDistance*93.)*.47+exp(-horizonDistance*35.)*.17;
- c+=horizonTint*(horizonCore*1.08+horizonHalo);
+ if(horizonDistance<max(.20,horizonPixel*2.8)){
+  float horizonAge=ageAt(2.6/horizonRadius);
+  vec3 horizonTint=mix(material(floor(rowAt(horizonAge)),lane).rgb,vec3(.65,.80,1.),.52);
+  float horizonCore=1.-smoothstep(horizonPixel,horizonPixel*2.8,horizonDistance);
+  float horizonHalo=exp(-horizonDistance*93.)*.47+exp(-horizonDistance*35.)*.17;
+  c+=horizonTint*(horizonCore*.92+horizonHalo);
+ }
  c*=1.-.18*smoothstep(.9,2.4,length(p));
  color=vec4(1.-exp(-c*1.5),1.);
 }
@@ -188,24 +198,17 @@ void main(){vec2 v=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Posit
  gl.texImage2D(gl.TEXTURE_2D,0,gl.R32F,WAVE_POINTS,WAVE_ROWS,0,gl.RED,gl.FLOAT,null);
  s.surface={canvas,gl,program,materialTexture,shapeTexture,waveTexture,
   resolution:gl.getUniformLocation(program,'iResolution'),phase:gl.getUniformLocation(program,'iPhase'),
-  materials:gl.getUniformLocation(program,'materials'),shapes:gl.getUniformLocation(program,'shapes'),
+  materials:gl.getUniformLocation(program,'materials'),shapes:gl.getUniformLocation(program,'shapes'),quality:gl.getUniformLocation(program,'iQuality'),
   front:gl.getUniformLocation(program,'iFront'),symmetry:gl.getUniformLocation(program,'iSymmetry'),waves:gl.getUniformLocation(program,'waves'),
   materialData:new Float32Array(COUNT*8*4),shapeData:new Float32Array(COUNT*4)};
  s.dispose=()=>{canvas.remove();gl.deleteTexture(materialTexture);gl.deleteTexture(shapeTexture);gl.deleteTexture(waveTexture);gl.deleteProgram(program);gl.getExtension('WEBGL_lose_context')?.loseContext();};
 }
 const surface=s.surface,{canvas,gl,program}=surface;
 const scale=a.shaderScale??1;
-const effectProgram=s.surface.program;
-gl.useProgram(effectProgram);
-s.effectQuality??=gl.getUniformLocation(effectProgram,'iQuality');
-gl.uniform1i(s.effectQuality,a.shaderTier??3);
 const width=Math.max(1,Math.round(p.width*scale)),height=Math.max(1,Math.round(p.height*scale));
 if(canvas.width!==width)canvas.width=width;if(canvas.height!==height)canvas.height=height;
-for(let i=0;i<COUNT;i++){
- const record=history.records[i];surface.shapeData.set(record.shape,i*4);
- for(let lane=0;lane<8;lane++)surface.materialData.set(record.colors[lane],(i*8+lane)*4);
-}
 gl.viewport(0,0,width,height);gl.useProgram(program);
+gl.uniform1i(surface.quality,a.shaderTier??3);
 gl.uniform3f(surface.resolution,width,height,1);
 const sides=[8,6,10,5,12,7];
 history.symmetryClock=(history.symmetryClock||0)+dt*(.13+audio.phrase*.28);
@@ -215,13 +218,27 @@ const ease=morph*morph*(3-2*morph);
 gl.uniform3f(surface.symmetry,sides[transition%sides.length],sides[(transition+1)%sides.length],ease);
 gl.uniform1f(surface.phase,Math.max(0,history.clock-history.records[0].born));
 gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,surface.materialTexture);
-gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,8,COUNT,gl.RGBA,gl.FLOAT,surface.materialData);gl.uniform1i(surface.materials,1);
+gl.uniform1i(surface.materials,1);
 gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,surface.shapeTexture);
-gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,1,COUNT,gl.RGBA,gl.FLOAT,surface.shapeData);gl.uniform1i(surface.shapes,2);
+gl.uniform1i(surface.shapes,2);
+if(surface.uploadedRecord!==history.records[0]){
+ for(let i=0;i<COUNT;i++){
+  const record=history.records[i];surface.shapeData.set(record.shape,i*4);
+  for(let lane=0;lane<8;lane++)surface.materialData.set(record.colors[lane],(i*8+lane)*4);
+ }
+ gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,1,COUNT,gl.RGBA,gl.FLOAT,surface.shapeData);
+ gl.activeTexture(gl.TEXTURE1);
+ gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,8,COUNT,gl.RGBA,gl.FLOAT,surface.materialData);
+ surface.uploadedRecord=history.records[0];
+}
 gl.activeTexture(gl.TEXTURE0+3);gl.bindTexture(gl.TEXTURE_2D,surface.waveTexture);
-gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,WAVE_POINTS,WAVE_ROWS,gl.RED,gl.FLOAT,history.waves);
+if(surface.uploadedWaves!==history.waves||surface.uploadedWaveClock!==history.waveClock){
+ gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,WAVE_POINTS,WAVE_ROWS,gl.RED,gl.FLOAT,history.waves);
+ surface.uploadedWaves=history.waves;
+ surface.uploadedWaveClock=history.waveClock;
+}
 gl.uniform1i(surface.waves,3);
-gl.uniform4f(surface.front,Math.max(0,history.clock-history.waveClock+WAVE_INTERVAL),history.charge,audio.body[0],history.clock);
+gl.uniform3f(surface.front,Math.max(0,history.clock-history.waveClock+WAVE_INTERVAL),history.charge,history.frontBass);
 gl.activeTexture(gl.TEXTURE0);
 if(a.drawFinishedShader)a.drawFinishedShader(surface,width,height,a,'prism-tunnel');else gl.drawArrays(gl.TRIANGLES,0,3);
 if(a.directWebGL&&a.presentWebGL)a.presentWebGL(canvas);else p.drawingContext.drawImage(canvas,0,0,p.width,p.height);

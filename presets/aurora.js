@@ -5,8 +5,8 @@
 const fragment = `#version 300 es
 precision highp float;
 uniform int iQuality;
-uniform vec3 iResolution,iBands,iAttack;
-uniform float iTime,iMotion;
+uniform vec3 iResolution;
+uniform float iTime;
 uniform vec4 iPhrase,iJourney,iEvents[8],iSpectrum[3];
 out vec4 outputColor;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
@@ -14,18 +14,20 @@ float noise(vec2 p){vec2 a=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(ha
 float spectral(float position){float n=clamp(position,0.,10.999);int i=int(n),j=i+1;return mix(iSpectrum[i/4][i%4],iSpectrum[j/4][j%4],fract(n));}
 vec3 sky(vec2 p){
  vec3 c=mix(vec3(.002,.006,.017),vec3(.008,.018,.045),smoothstep(-.65,.8,p.y));
- float galaxy=exp(-pow((p.y-.42+p.x*.12)/.27,2.));
+ float galacticLatitude=(p.y-.42+p.x*.12)/.27;
+ float galaxy=exp(-galacticLatitude*galacticLatitude);
  float dust=noise(p*3.8)*.65+noise(p*9.1)*.35;c+=vec3(.017,.019,.038)*galaxy*dust;
  for(int layer=0;layer<2;layer++){
   float k=float(layer);vec2 grid=p*(48.+k*37.),id=floor(grid);
+  if(hash(id+81.+k)<.988)continue;
   vec2 local=fract(grid)-vec2(hash(id+k),hash(id+31.+k));
-  float star=exp(-dot(local,local)*(260.+k*100.))*step(.988,hash(id+81.+k));
-  float twinkle=.82+.18*sin(iTime*.23+hash(id)*12.);
+  float star=exp(-dot(local,local)*(260.+k*100.));
+  float twinkle=.87+.13*sin(iTime*.20+hash(id)*12.);
   c+=mix(vec3(.18,.28,.47),vec3(.48,.43,.34),hash(id+7.))*star*twinkle/(1.+k);
  }return c;
 }
 vec3 curtains(vec2 p){
- float era=iJourney.x,wind=iTime*.32+iPhrase.z*.26;vec3 glow=vec3(0.);float transmission=1.;
+ float era=iJourney.x,wind=iTime*.28+iPhrase.z*.18;vec3 glow=vec3(0.);float transmission=1.;
  // Samples span depth; overlapping membranes absorb the more distant light.
  for(int i=0;i<20;i++){
   if(i>=8+4*iQuality)break;
@@ -40,25 +42,30 @@ vec3 curtains(vec2 p){
   float sheet=pow(fold,18.);
   float note=spectral(mod(x*.46+depth*.65+12.,11.));
   float lower=.13+depth*.085+.13*sin(x*.46+depth*.4+iTime*.26),altitude=y-lower;
-  float height=(.72+iPhrase.x*.80+note*.74)*(1.+.13*sin(era*.26+x*.22));
+  float height=(.72+iPhrase.x*.80+note*.56)*(1.+.13*sin(era*.26+x*.22));
   float vertical=smoothstep(-.025,.075,altitude)*exp(-max(0.,altitude)/(height*.58));
   float crown=1.-smoothstep(height*.72,height*1.65,altitude);
-  float fibers=mix(.55,.55+.45*pow(.5+.5*sin(rayPhase),3.),rayDetail);
+  float fiber=.5+.5*sin(rayPhase);
+  float fibers=.55+.45*fiber*fiber*fiber*rayDetail;
   vec4 event=iEvents[i%8];
-  float charge=event.y>0.?event.y*exp(-event.x*.8)*pow(.5+.5*cos(x*1.4-event.x*2.1+event.w*4.),12.):0.;
-  // Attacks illuminate thread-like folds, not separate impact geometry.
+  float charge=0.;
+  if(event.y>0.){
+   float pulse=.5+.5*cos(x*1.4-event.x*2.1+event.w*4.);
+   float pulse4=pulse*pulse*pulse*pulse;
+   // Fade each attack into the fold before its longer decay.
+   charge=event.y*smoothstep(0.,.22,event.x)*exp(-event.x*.8)*pulse4*pulse4*pulse4;
+  }
   float silver=exp(-abs(altitude)*34.)*(.4+note*.6+charge*.72);
   float highColor=smoothstep(.20,height*.85,max(0.,altitude));
   vec3 tint=mix(vec3(.025,.64,.36),vec3(.30,.095,.48),highColor);
   tint=mix(tint,vec3(.12,.40,.60),iPhrase.y*.22);
   float density=sheet*vertical*crown*fibers,depthFade=exp(-depth*.085);
-  glow+=transmission*(tint*density*(.056+note*.14+charge*.11)+vec3(.16,.63,.48)*sheet*silver*.095)*depthFade;
+  glow+=transmission*(tint*density*(.056+note*.12+charge*.09)+vec3(.16,.63,.48)*sheet*silver*.095)*depthFade;
   transmission*=1.-density*.045;
  }return glow;
 }
 void mainImage(out vec4 color,in vec2 pixel){
  vec2 p=(2.*pixel-iResolution.xy)/iResolution.y;
- vec3 c=sky(p)+curtains(p)*2.0;
  // A still northern horizon anchors the atmosphere: no roll or beat zoom.
  float ridge=-.66+noise(vec2(p.x*2.3,18.7))*.075+noise(vec2(p.x*7.2,7.3))*.022;
  float terrain=1.-smoothstep(ridge-.006,ridge+.006,p.y);vec3 ground=vec3(.002,.005,.009);
@@ -69,7 +76,11 @@ void mainImage(out vec4 color,in vec2 pixel){
  float pixelHeight=2./iResolution.y;
  if(p.y>-1.-pixelHeight&&p.y<-.68+pixelHeight)
   ground+=curtains(reflected)*lake*.17;
- c=mix(c,ground,terrain);
+ // The lowest possible ridge is -.66. Keep adjacent rows in the sky pass
+ // so the ray derivatives can read across the opaque terrain boundary.
+ vec3 c=ground;
+ if(p.y>-.666-pixelHeight)
+  c=mix(sky(p)+curtains(p)*2.,ground,terrain);
  c*=1.-.18*smoothstep(.9,2.1,length(p));
  color=vec4(pow(1.-exp(-c*1.55),vec3(.94)),1.);
 }
@@ -116,21 +127,20 @@ void main(){
     gl.getExtension('WEBGL_lose_context')?.loseContext();
   };
 }
-const {canvas, gl, program, resolution, time, bands} = s.surface;
+const {canvas, gl, program, resolution, time} = s.surface;
 const scale=a.shaderScale??1;
-const effectProgram=s.surface.program;
-gl.useProgram(effectProgram);
-s.effectQuality??=gl.getUniformLocation(effectProgram,'iQuality');
-gl.uniform1i(s.effectQuality,a.shaderTier??3);
 const width = Math.max(1, Math.round(p.width * scale));
 const height = Math.max(1, Math.round(p.height * scale));
 if (canvas.width !== width) canvas.width = width;
 if (canvas.height !== height) canvas.height = height;
 gl.viewport(0, 0, width, height);
 gl.useProgram(program);
+s.effectQuality??=gl.getUniformLocation(program,'iQuality');
+gl.uniform1i(s.effectQuality,a.shaderTier??3);
 gl.uniform3f(resolution, width, height, 1);
+// The shared visual clock already includes the live tempo.
 gl.uniform1f(time, a.time || 0);
-const audio=window.avsShaderUniforms(a,s,s.surface);
+window.avsShaderUniforms(a,s,s.surface);
 if (a.drawFinishedShader) a.drawFinishedShader(s.surface,width,height,a,'aurora');
 else gl.drawArrays(gl.TRIANGLES, 0, 3);
 if (a.directWebGL && a.presentWebGL) a.presentWebGL(canvas);

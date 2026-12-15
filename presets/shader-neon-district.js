@@ -27,6 +27,8 @@ layout(location=1) out vec4 outputLights;
 const float BLOCK = 2.4;
 const float ROAD = .31;
 const float FAR = 24.;
+// The tallest facade tier reaches (.31 + 1.64) * 1.29.
+const float CITY_TOP = 2.52;
 const vec3 WARM = vec3(1.,.64,.32);
 const vec3 COOL = vec3(.49,.73,1.);
 const vec3 CYAN = vec3(.055,.71,1.);
@@ -169,6 +171,8 @@ vec2 scene(vec3 p){
    vec2 lotBound=abs(q-site)-.40;
    if(max(lotBound.x,lotBound.y)>hit.x||!hasBuilding(block,lot))continue;
    Building b=buildingAt(block,lot);
+   float top=b.style<.34?b.height*1.29:b.style<.68?b.height+.127:b.height;
+   if(p.y-top>hit.x)continue;
    int count=b.style>=.34&&b.style<.68?3:2;
    for(int tier=0;tier<count;tier++){
     Tier section=facadeTier(b,tier);
@@ -353,7 +357,7 @@ vec4 vehicles(vec3 eye,vec3 ray,float limit,out vec3 emission){
    float sideWindow=step(halfWidth*.77,side);
    float aperture=mix(.82,panel*(1.-pillar*.65),sideWindow);
    vec3 tint=mix(vec3(.34,.66,1.),vec3(1.,.68,.33),step(6.,float(band)));
-   glass+=mix(tint,vec3(1.,.97,.90),.59)*response*(1.05+5.6*aperture);
+   glass+=mix(tint,vec3(1.,.97,.90),.59)*response*(1.05+4.4*aperture);
   }
   vec3 darkPaint=paint*.27+vec3(.020,.023,.032);
   vec3 color=t==upper?(local.y>roof-.003?darkPaint*.77:glass*.72):darkPaint*(.48+local.y*8.);
@@ -429,7 +433,7 @@ vec3 skyCannons(vec3 eye,vec3 ray,float depth){
   float visibility=smoothstep(1.9,3.3,reach)*(1.-smoothstep(15.,20.,reach));
   float shaft=(exp(-1.7*radial*radial)*.77+exp(-.26*radial*radial)*.24);
   vec3 tint=variation<.39?CYAN:variation<.72?VIOLET:MAGENTA;
-  light+=tint*shaft*taper*visibility*(.12+music*.86+accent*.51);
+  light+=tint*shaft*taper*visibility*(.12+music*.76+accent*.34);
  }
  return light;
 }
@@ -477,27 +481,32 @@ vec3 windows(vec3 stone,vec3 p,vec3 n,vec2 seed,vec2 lotCenter,
  if(style>=.34&&style<.68)paneMask*=mix(.37,1.,smoothstep(.014,.045,q.x));
  float resident=hash(key),cycle=hash(key+16.);
  float occupied=smoothstep(.32,.46,resident+.14*sin(time*.065+cycle*23.));
- float group=floor(hash(key+31.)*12.);
- int bin=int(group);
- float audio=iSpectrum[bin/4][bin%4];
- // Pick a single apartment on each of two facades, on the main tier.
- // Receding floors and the other faces retain their ordinary lamps.
- vec2 activeFaces=step(vec2(.5),vec2(hash(seed+54.),hash(seed+76.)))*2.-1.;
- bool activeFace=xFace?face.x==activeFaces.x:face.y==activeFaces.y;
- vec2 chosen=floor(vec2(hash(faceSeed+51.),hash(faceSeed+92.))*vec2(columns,floors));
- float varied=tier==0&&activeFace&&all(equal(pane,chosen))?1.:0.;
- float flicker=noise(vec2(time*(.27+group*.073),resident*31.));
- float television=varied*smoothstep(.28,.82,flicker+audio*.24);
- float experiment=varied*smoothstep(.065,.41,audio)*(.80+.20*flicker);
+ float television=0.;
+ vec3 bloom=vec3(0.),hotCore=vec3(0.);
+ // Pick one apartment on each of two facades on the main tier.
+ if(tier==0&&occupied>0.){
+  float activeFace=hash(seed+(xFace?54.:76.))>=.5?1.:-1.;
+  if((xFace?face.x:face.y)==activeFace){
+   vec2 chosen=floor(vec2(hash(faceSeed+51.),hash(faceSeed+92.))*vec2(columns,floors));
+   if(all(equal(pane,chosen))){
+    float group=floor(hash(key+31.)*12.);
+    int bin=int(group);
+    float audio=iSpectrum[bin/4][bin%4];
+    float flicker=noise(vec2(time*(.27+group*.073),resident*31.));
+    television=smoothstep(.28,.82,flicker+audio*.24);
+    float experiment=smoothstep(.065,.49,audio)*(.87+.13*flicker)*occupied;
+    vec3 spill=mix(CYAN,MAGENTA,step(.56,cycle));
+    vec2 edge=max(q-opening,vec2(0.));
+    float halo=exp(-dot(edge,edge)*38.)*experiment;
+    bloom=spill*halo*(.51+.44*paneMask);
+    hotCore=mix(spill,vec3(.75,.89,1.),.39)*experiment*paneMask*5.0;
+   }
+  }
+ }
  vec3 lamp=mix(WARM,vec3(.83,.72,.87),smoothstep(.53,.88,cycle));
  lamp=mix(lamp,COOL,television*.79);
- float curtain=mix(.61,1.,smoothstep(.02,.19,abs(fract(coords.x)-.5)));
+ float curtain=mix(.61,1.,smoothstep(.02,.19,q.x));
  vec3 light=lamp*(.065+resident*.125+television*.22)*occupied*curtain;
- vec3 spill=mix(CYAN,MAGENTA,step(.56,cycle));
- vec2 edge=max(q-opening,vec2(0.));
- float halo=exp(-dot(edge,edge)*38.)*experiment*occupied;
- vec3 bloom=spill*halo*(.51+.44*paneMask);
- vec3 hotCore=mix(spill,vec3(.75,.89,1.),.39)*experiment*occupied*paneMask*6.8;
  return stone*(1.-frame*.64)+paneMask*(vec3(.014,.020,.030)+light)+light*frame*.13+bloom+hotCore;
 }
 
@@ -520,7 +529,7 @@ vec3 facadeNeon(vec3 p,vec3 normal,vec2 seed,vec2 block,vec2 lotCenter,Tier tier
  if(abs(normal.y)<.2&&hash(seed+18.)>.27){
   float height=p.y-(tier.top-.027);
   color+=neon*inset*(exp(-pow(height/.009,2.))*.94+exp(-abs(height)*26.)*.22)
-                 *(.56+music*.96);
+                 *(.56+music*.76);
  }
  if(part==0&&side&&hash(seed+11.)>.35){
   // A recessed vertical sign, with a housing, luminous border and simple glyphs.
@@ -536,7 +545,7 @@ vec3 facadeNeon(vec3 p,vec3 normal,vec2 seed,vec2 block,vec2 lotCenter,Tier tier
   float segment=step(.29,hash(floor(grid)+seed*7.));
   float stroke=1.-smoothstep(.08,.22,min(glyph.x,glyph.y));
   float interior=1.-smoothstep(.70,.80,border);
-  color+=neon*(frame*.75+stroke*segment*interior*.90)*(.73+1.28*music);
+  color+=neon*(frame*.75+stroke*segment*interior*.90)*(.73+1.02*music);
   color+=neon*exp(-abs(border-1.)*10.)*.15;
  }
  return color;
@@ -563,7 +572,10 @@ vec3 wetAsphalt(vec3 p,vec3 ray,float travel,float time){
    vec3 aim=delta/max(.01,distance);
    vec3 miss=reflected-aim;
    miss.x+=ripple;
-   float lobe=exp(-dot(miss*vec3(11.5,4.8,5.5),miss*vec3(11.5,4.8,5.5)));
+   miss*=vec3(11.5,4.8,5.5);
+   float falloff=dot(miss,miss);
+   if(falloff>12.)continue;
+   float lobe=exp(-falloff);
    vec2 block=floor(vec2(road+float(side)*.36,z)/BLOCK);
    vec3 tint=darkBlock(block)?vec3(.50,.55,.64)*.33:avenueColor(z);
    reflection+=tint*lobe/(1.1+distance*distance*.45);
@@ -641,7 +653,6 @@ vec2 traceBlocks(vec3 eye,vec3 ray,float limit,out vec3 normal){
  return vec2(limit,0.);
 }
 vec3 renderCity(vec3 eye,vec3 ray,out vec3 lights,out float depth){
- vec3 sky=skyColor(ray,iTraffic.z);
  float ground=ray.y<-.0001?-eye.y/ray.y:FAR;
  float limit=min(ground,FAR),travel=.0;
  vec2 hit=vec2(1.,0.);
@@ -654,7 +665,9 @@ vec3 renderCity(vec3 eye,vec3 ray,out vec3 lights,out float depth){
  }else for(int i=0;i<184;i++){
   if(i>=76+36*iQuality)break;
   if(travel>=limit)break;
-  hit=scene(eye+ray*travel);
+  vec3 point=eye+ray*travel;
+  if(point.y>CITY_TOP)break;
+  hit=scene(point);
   if(hit.x<.0017){found=true;break;}
   // The field uses the local block. Keep steps shorter than the gaps at its seams.
   travel+=clamp(hit.x*.90,.001,.48);
@@ -670,7 +683,7 @@ vec3 renderCity(vec3 eye,vec3 ray,out vec3 lights,out float depth){
   float streetGlow=(iQuality==0?.12:streetLightPool(eye+ray*car.w))*.65;
   return mix(vec3(.052,.018,.092),car.rgb*(.69+streetGlow*.43)+CYAN*streetGlow*.037,exp(-car.w*.047));
  }
- if(!found&&ground>=FAR)return sky+beams;
+ if(!found&&ground>=FAR)return skyColor(ray,iTraffic.z)+beams;
  vec3 p=eye+ray*travel;
  vec2 e=vec2(.003,0.);
  vec3 n=found?(iQuality<=1?blockNormal:normalize(vec3(scene(p+e.xyy).x-scene(p-e.xyy).x,
@@ -959,19 +972,24 @@ void main(){
  vec3 previous=ray*depth+cameraEye(cameraZ)-cameraEye(earlier);
  vec2 previousScreen=previous.xy*(1.46/max(previous.z,.045))-cameraShift(earlier);
  vec2 velocity=(previousScreen-screen)*.5*size.y;
- velocity*=min(1.,size.y*.040/max(length(velocity),.0001));
- vec2 smear=velocity/size;
- vec3 scene=center.rgb*1.7;
- float total=1.7;
- int taps=quality>=3?8:4;
- for(int tap=0;tap<taps;tap++){
-  float t=(float(tap)+.5)/float(taps)-.5;
-  vec2 sampleUV=clamp(uv+smear*t,vec2(.5)/size,1.-vec2(.5)/size);
-  vec4 sampleColor=texture(first,sampleUV);
-  float depthWeight=mix(.24,1.,exp(-abs(center.a-sampleColor.a)*15.));
-  float weight=depthWeight*(1.-abs(t)*.85);
-  scene+=sampleColor.rgb*weight;
-  total+=weight;
+ float pixelTravel=length(velocity);
+ vec3 scene=center.rgb;
+ // Subpixel motion contributes no visible shutter trail.
+ if(pixelTravel>1.){
+  vec2 smear=velocity/size*min(1.,size.y*.034/pixelTravel);
+  vec2 margin=vec2(.5)/size;
+  scene*=1.7;
+  float total=1.7;
+  int taps=quality>=3?8:4;
+  for(int tap=0;tap<taps;tap++){
+   float t=(float(tap)+.5)/float(taps)-.5;
+   vec4 sampleColor=texture(first,clamp(uv+smear*t,margin,1.-margin));
+   float depthWeight=mix(.24,1.,exp(-abs(center.a-sampleColor.a)*15.));
+   float weight=depthWeight*(1.-abs(t)*.85);
+   scene+=sampleColor.rgb*weight;
+   total+=weight;
+  }
+  scene/=total;
  }
  vec3 glare=vec3(0.);
  for(int tap=0;tap<8&&quality>=3;tap++){
@@ -981,7 +999,7 @@ void main(){
   glare+=hotWindow(uv+direction*.026)*.10;
  }
  vec3 lamps=texture(second,uv).rgb;
- vec3 base=1.-(1.-scene/total)*exp(-glare*.92);
+ vec3 base=1.-(1.-scene)*exp(-glare*.92);
  color=vec4(1.-(1.-base)*(1.-lamps),1.);
 }`);
   const makeTarget=(count)=>({
@@ -1104,9 +1122,16 @@ if (canvas.height !== height) canvas.height = height;
 gl.viewport(0, 0, width, height);
 gl.useProgram(program);
 gl.uniform3f(resolution, width, height, 1);
-window.avsShaderUniforms(a,s,s.surface);
-// The rhythm analyzer smooths the tempo estimate over a rolling window.
+const audio=window.avsShaderUniforms(a,s,s.surface);
 const dt=Math.max(.001,Math.min(.1,a.dt||1/60));
+const audioDt=Math.max(0,Math.min(.1,a.analysisDt??dt));
+const beamAccent=s.beamAccent??=new Float32Array(3);
+for(let band=0;band<beamAccent.length;band++){
+ const target=audio.attack[band];
+ const duration=target>beamAccent[band]?.065:.24;
+ beamAccent[band]+=(target-beamAccent[band])*(1-Math.exp(-audioDt/duration));
+}
+gl.uniform3fv(s.surface.audioUniforms.iAttack,beamAccent);
 const tileStride=carCount+1;
 if(!s.city)s.city={
  ambient:0,cameraZ:0,flow:.76,cars:[],lanes:new Map(),turning:new Set(),
@@ -1305,7 +1330,7 @@ s.surface.uploadCars(city.data,tiles);
 
 const quality=a.shaderTier??3;
 s.surface.updateExposure(width,height,dt,quality);
-const shutterTravel=cameraSpeed*.016;
+const shutterTravel=cameraSpeed*.014;
 s.surface.renderScene=()=>drawComposite(city.cameraZ,shutterTravel,quality);
 if (a.drawFinishedShader) a.drawFinishedShader(s.surface,width,height,a,'shader-neon-district');
 else s.surface.renderScene();
