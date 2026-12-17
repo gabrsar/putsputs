@@ -11,7 +11,7 @@ test('Every model has one control and older single selections survive',()=>{
  for(const [key,[field,...labels]] of Object.entries(models)){
   for(let model=0;model<labels.length;model++){
    const {packed,value,rows,effects}=options(key,{model});
-   if(packed)seen.add(key.split('/').pop().split('.')[0]);
+   if(packed)seen.add(key.slice(5).split('/').pop().split('.')[0]);
    const ids=rows.flat().filter(Boolean).concat(effects).sort((a,b)=>a-b);
    assert.deepEqual(ids,labels.slice(1).map((_,i)=>i+1),key);
    if(!packed)assert.equal(value,model);

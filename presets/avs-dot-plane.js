@@ -28,6 +28,11 @@ const columns=Array.from({length:cols},(_,col)=>{
  const saturation=brightness*.5/(1-Math.abs(2*light-1));
  return {x:(u-.5)*span,level,phase:u*8-t*2.4,hue:177+u*159+t*.7,light:light*100,saturation:saturation*100};
 });
+const options=a.presetParams?.model??0;
+const mesh=Boolean(options&1);
+const sway=options&2?Math.sin(t*.37)*R*.22:0;
+const prev=s.meshRow??=new Float32Array(cols*2);
+if(mesh)prev.fill(NaN);
 const turn=Math.sin(t*.24)*.52;
 const yawCos=Math.cos(turn),yawSin=Math.sin(turn),roll=Math.sin(t*.18)*.15;
 const dot=(x,y,rx,ry,paint,alpha)=>{
@@ -37,26 +42,41 @@ const dot=(x,y,rx,ry,paint,alpha)=>{
 ctx.save();
 ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
 ctx.fillStyle=s.sky;ctx.fillRect(0,0,w,h);
-ctx.fillStyle=s.horizon;ctx.globalAlpha=.13+low*.24;ctx.fillRect(0,0,w,h);
+ctx.save();ctx.translate(-sway*.12,0);
+ctx.fillStyle=s.horizon;ctx.globalAlpha=.13+low*.24;ctx.fillRect(-w*.1,0,w*1.2,h);ctx.restore();
 ctx.translate(w*.5,h*.47);ctx.rotate(roll);ctx.translate(-w*.5,-h*.47);
 for(let row=rows-1;row>=0;row--){
  const z=44+row*19,fade=Math.pow(1-row/rows,.65);
+ if(mesh)ctx.beginPath();
+ let lastX=NaN,lastY,lastCol;
  const offsetX=z*yawSin,offsetZ=z*yawCos;
  for(let col=0;col<cols;col++){
+  const index=col*2,aboveX=prev[index],aboveY=prev[index+1];
+  if(mesh)prev[index]=NaN;
   const {x,level:v,phase,hue:baseHue,light,saturation}=columns[col];
   const zz=offsetZ+x*yawSin;
   if(zz< -280)continue;
-  const perspective=500/(zz+500),px=w/2+(x*yawCos-offsetX)*perspective;
+  const perspective=500/(zz+500),px=w/2+(x*yawCos-offsetX-sway)*perspective;
   if(px< -18||px>w+18)continue;
   const ripple=Math.sin(row*.32+phase)*(.16+low);
   const y=72-v*(54+fade*98)-ripple*66;
   const py=h*.37+(y+R*.35)*perspective;
   if(py< -18||py>h+18)continue;
+  if(mesh){
+   if(Number.isFinite(lastX)&&col===lastCol+1){ctx.moveTo(lastX,lastY);ctx.lineTo(px,py);}
+   if(Number.isFinite(aboveX)){ctx.moveTo(aboveX,aboveY);ctx.lineTo(px,py);}
+   lastX=prev[index]=px;lastY=prev[index+1]=py;lastCol=col;
+   continue;
+  }
   const radius=Math.max(.9,(2.35+v*5.7)*perspective)*.5;
   const hue=(baseHue+row*.6)%360;
   dot(px,py,radius*3.2,radius*2.2,color(hue,100,61),fade*(28+v*44)/255);
   dot(px,py,radius,radius,color(hue,saturation,light),fade*(145+v*105)/255);
   if(v>.48&&row%4===0&&col%3===0)dot(px,py,radius*.38,radius*.38,color(hue,100,90.5),fade*v*210/255);
+ }
+ if(mesh){
+  ctx.strokeStyle=color(185+row*1.9+t*.7,91,68);
+  ctx.globalAlpha=fade*(.46+low*.45);ctx.lineWidth=.7+fade*.62;ctx.stroke();
  }
 }
 ctx.restore();

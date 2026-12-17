@@ -35,6 +35,9 @@ if(s.width!==w||s.height!==h){
  s.backdrop=backdrop;
 }
 // Bounded rocking for the source and its echoes, without accumulated full turns.
+const options=a.presetParams?.model??0;
+const lifetime=options&1?.48:options&2?5.6:2.2;
+const direction=options&4?-.72:1;
 const angleAt=time=>.32*Math.sin(time*.22)+.10*Math.sin(time*.49);
 const angle=angleAt(t),turn=angle-angleAt(t-dt);
 back.resetMatrix();back.colorMode(p.RGB,255);back.blendMode(p.BLEND);back.background(0);
@@ -42,11 +45,11 @@ const trail=back.drawingContext;
 trail.save();trail.filter='blur(.45px)';
 trail.translate(w/2,h/2);trail.rotate(turn+dt*(.19+low*.62));
 // Stretch echoes away from the live core, especially across the bar's thickness.
-trail.scale(Math.exp(dt*(.27+low*.10)),Math.exp(dt*(.43+low*.18)));
-trail.globalAlpha=Math.exp(-historyDt/2.2);
+trail.scale(Math.exp(direction*dt*(.27+low*.10)),Math.exp(direction*dt*(.43+low*.18)));
+trail.globalAlpha=Math.exp(-historyDt/lifetime);
 trail.drawImage(front.canvas,-w/2,-h/2,w,h);
 trail.restore();
-window.avsDecayHistory?.(back,historyDt*.25);
+window.avsDecayHistory?.(back,historyDt*.25*(2.2/lifetime));
 const drawRibbons=(g,core)=>{
  g.push();g.blendMode(p.BLEND);g.colorMode(p.HSB,360,100,100,255);g.noFill();g.translate(w/2,h/2);g.rotate(angle);
  g.strokeWeight(core?2.7:4.4);

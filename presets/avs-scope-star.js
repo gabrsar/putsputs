@@ -33,6 +33,7 @@ const blend=clamp((fraction-.52)/.48);
 const morph=blend*blend*(3-2*blend);
 const petals=shapes[step%shapes.length],nextPetals=shapes[(step+1)%shapes.length];
 const hue=(palettes[step%palettes.length]+(palettes[(step+1)%palettes.length]-palettes[step%palettes.length])*morph+360)%360;
+const options=a.presetParams?.model??0;
 const pitch=.15+.14*Math.sin(t*.27),yaw=t*.22;
 for(let strand=5;strand>=0;strand--){
  const alpha=(.20+energy*.80)*(strand===0?240:105-strand*8);
@@ -46,7 +47,9 @@ for(let strand=5;strand>=0;strand--){
   const note=valueAt(bin)*(1-f)+valueAt(bin+1)*f;
   const lobe=(1-morph)*Math.cos(theta*petals+yaw)+morph*Math.cos(theta*nextPetals+yaw);
   const radius=R*(.49+lobe*(.16+energy*.12)+wave*(.29+high*.23)+note*.12+strand*(.008+s.spacing*.030));
-  const x=Math.cos(theta)*radius,y=Math.sin(theta)*radius;
+  // The second harmonic crosses the center twice. Twist each strand by its radius.
+  const angle=theta+(options&2?(radius/R-.45)*1.35+strand*.075:0);
+  const x=Math.cos(angle)*radius,y=options&1?Math.sin(2*angle)*radius*.64:Math.sin(angle)*radius;
   const perspective=1/(1+y/R*pitch+strand*(.015+s.spacing*.036));
   g.vertex(x*perspective,y*perspective*.84+strand*R*s.spacing*.018);
  }

@@ -1116,6 +1116,13 @@ Cores|Colors|颜色|रंग|Colores|الألوان
 Chama|Flame|火焰|लौ|Llama|لهب
 Fluxo|Flow|流动|प्रवाह|Flujo|التدفق
 Fundo|Backdrop|背景|पृष्ठभूमि|Fondo|الخلفية
+Relevo baixo|Low relief|浅浮雕|कम उभार|Relieve bajo|بروز منخفض
+Paralaxe|Parallax|视差|लंबन|Paralaje|اختلاف المنظر
+Fita infinita|Infinity ribbon|无穷丝带|अनंत फ़ीता|Cinta infinita|شريط اللانهاية
+Quatro lâminas|Four blades|四叶片|चार पंख|Cuatro aspas|أربع شفرات
+Nove lâminas|Nine blades|九叶片|नौ पंख|Nueve aspas|تسع شفرات
+Chama baixa|Low flame|低火焰|धीमी लौ|Llama baja|لهب منخفض
+Incandescência|Heat glow|热辉光|ताप की चमक|Incandescencia|توهج حراري
 Variante|Variant|变体|प्रकार|Variante|النسخة
 Efeitos|Effects|效果|प्रभाव|Efectos|المؤثرات
 Modelo|Model|模型|मॉडल|Modelo|النموذج

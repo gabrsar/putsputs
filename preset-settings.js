@@ -42,6 +42,12 @@ const PresetSettings=(()=>{
  };
  const meters=['meterMode','Barras','Linha','Espelhado'];
  const models={
+  'file:visual.js':['model','Original','Relevo baixo','Histórico curto'],
+  'file:presets/avs-dot-plane.js':['model','Original','Wireframe','Paralaxe'],
+  'file:presets/avs-roto-feedback.js':['model','Original','Rastros curtos','Rastros longos','Para dentro'],
+  'file:presets/avs-scope-star.js':['model','Original','Fita infinita','Torção'],
+  'file:presets/avs-bass-spin.js':['model','Original','Quatro lâminas','Nove lâminas','Wireframe'],
+  'file:presets/doom-fire.js':['model','Original','Chama baixa','Incandescência'],
   'file:presets/kaleido-liquid.js':['model','Original','Espelhos fixos','Pétalas fixas'],
   'file:presets/retro-vortex.js':['model','Original','Laço de cinco pontas','Espirais opostas'],
   'file:presets/spectral-stereo.js':['model','Original','Eco curto','Graves no alto'],
@@ -104,6 +110,8 @@ const PresetSettings=(()=>{
  // Each row is exclusive. Remaining nonzero IDs are independent switches.
  // Preserve label indices so old single-choice looks can be restored.
  const layouts={
+  'visual':[], 'avs-dot-plane':[], 'avs-roto-feedback':[[1,2]],
+  'avs-scope-star':[], 'avs-bass-spin':[[1,2]], 'doom-fire':[],
   'retro-vortex':[], 'spectral-stereo':[], 'spectral-weave-lateral':[],
   'terrain-history':[], 'kaleido-pintura':[],
   'shader-bulb-atlas':[[3,4]], 'shader-chromatic-tide':[],
@@ -125,7 +133,7 @@ const PresetSettings=(()=>{
  };
  const bit=id=>id?1<<(id-1):0;
  function modelOptions(key,labels,record,shuffle){
-  const name=key.replace(/^file:presets\//,'').replace(/\.(js|frag)$/,'');
+  const name=key.replace(/^file:(?:presets\/)?/,'').replace(/\.(js|frag)$/,'');
   const groups=layouts[name];
   const ids=labels.map((_,i)=>i).slice(1);
   const effects=groups?ids.filter(id=>!groups.some(row=>row.includes(id))):[];

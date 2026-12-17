@@ -1,5 +1,7 @@
 // MEMÓRIA / órbita no eixo Z e fileira do presente destacada.
 /* global p, a, s */
+const options=a.presetParams?.model??0;
+const relief=options&1?.22:1;
 const MAX_HISTORY=30, MIN_RENDER_TAIL=6, SAMPLE_RATE=12, TRAIL=.07;
 const TAIL_FADE_SECONDS=4; // dissolve só a ponta antiga, sem mover o histórico
 const TARGET_FPS=60;
@@ -132,7 +134,9 @@ for(let k=0;k<lanes.length;k++){
 // Fileira de agora atualizada a cada frame, independente da amostragem do histórico.
 const present={born:t,db:dbByLane,isNow:true};
 // Culling só depois do fade; não remove fileiras do meio nem muda a geometria.
-const tailOpacity=seconds=>1-ramp(Math.max(0,s.tailCut-TAIL_FADE_SECONDS),s.tailCut,seconds);
+// Keep the full buffer so restoring the long view never erases recorded rows.
+const cutoff=options&2?Math.min(8,s.tailCut):s.tailCut;
+const tailOpacity=seconds=>1-ramp(Math.max(0,cutoff-TAIL_FADE_SECONDS),cutoff,seconds);
 const rows=[...s.rows.filter(row=>{
   const seconds=t-row.born;
   return seconds>=1/SAMPLE_RATE && tailOpacity(seconds)>.003;
@@ -154,7 +158,7 @@ for(const row of rows){
     const x=((k+.5)/lanes.length-.5)*worldW*perspective,y=(.5-age)*worldH+centerY;
     const width=laneW*(.10+wide*.72)*perspective,height=(row.isNow?3.4:.8)+thick*2.6;
     // Profundidade real: as barras mais fortes se erguem para fora do plano.
-    const volume=1+(wide*.16+thick)*Math.min(74,worldH*.22),z=volume/2;
+    const volume=1+relief*(wide*.16+thick)*Math.min(74,worldH*.22),z=volume/2;
     const glow=ramp(THICKNESS_END_DB,GLOW_END_DB,db)*Math.exp(-(t-row.born)/.35)*fade;
     const depth=(x-eye[0])*(look[0]-eye[0])+(y-eye[1])*(look[1]-eye[1])+(z-eye[2])*(look[2]-eye[2]);
     cells.push({x,y,z,width,height,volume,glow,alpha:fade*opacity*(row.isNow?255:178),isNow:!!row.isNow,k,depth});

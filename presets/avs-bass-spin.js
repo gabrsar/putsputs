@@ -26,6 +26,8 @@ s.rotation=(s.rotation||0)+dt*(.22+low*1.8+trend*.38);
 s.unfold??=0;
 s.unfold+=(clamp(.24+mid*.6+high*.43-low*.2)-s.unfold)*(1-Math.exp(-dt/.63));
 s.impact=Math.max(hit?loud:0,(s.impact||0)*Math.exp(-dt/.20));
+const options=a.presetParams?.model??0;
+const blades=options&1?4:options&2?9:6;
 const g=fresh(),R=Math.hypot(w,h)*.66;
 g.translate(w/2,h/2);
 g.colorMode(p.HSB,360,100,100,255);
@@ -34,13 +36,13 @@ for(let layer=0;layer<4;layer++){
  const energy=layer===0?low:layer===3?high:mid;
  g.push();
  g.rotate(s.rotation*(layer%2?-1:1)*(1+layer*.12)+layer*.4);
- for(let blade=0;blade<6;blade++){
+ for(let blade=0;blade<blades;blade++){
   const note=value(blade+layer*4),tip=R*(.80+energy*.21+note*.16+s.impact*.14)*(1-layer*.13);
   const split=tip*(.043+note*.094+high*.093+s.unfold*.027);
   const root=tip*(.035+s.unfold*.13),sweep=split*(Math.sin(t*.35+layer+blade*.7)*s.unfold);
   g.push();
-  g.rotate(blade/6*TAU);
-  g.fill(hue,80,52,20+energy*56);
+  g.rotate(blade/blades*TAU);
+  if(options&4)g.noFill();else g.fill(hue,80,52,20+energy*56);
   g.stroke(hue,67,100,65+energy*166);
   g.strokeWeight(1+note*1.7);
   g.beginShape();g.vertex(root,0);
@@ -50,7 +52,7 @@ for(let layer=0;layer<4;layer++){
   g.line(tip*.33,0,tip*.89,split*.08);
   for(let notch=0;notch<5;notch++){
    const x=tip*(.43+notch*.085);
-   g.line(x,-split*.24,x,split*(.17+wave((blade+notch/5)/6)*.43));
+   g.line(x,-split*.24,x,split*(.17+wave((blade+notch/5)/blades)*.43));
   }
   g.stroke(hue,76,92,22+energy*75);
   g.noFill();g.strokeWeight(.7);
@@ -67,7 +69,7 @@ for(let ring=0;ring<3;ring++){
  g.beginShape();
  for(let pt=0;pt<=96;pt++){
   const theta=pt/96*TAU;
-  const r=radius*(1+.34*Math.sin(theta*6+s.rotation*(ring+1))*(.35+mid)+wave(pt/96)*.42);
+  const r=radius*(1+.34*Math.sin(theta*blades+s.rotation*(ring+1))*(.35+mid)+wave(pt/96)*.42);
   g.vertex(Math.cos(theta)*r,Math.sin(theta)*r);
  }
  g.endShape(p.CLOSE);

@@ -24,6 +24,8 @@ p.blendMode(p.BLEND);p.colorMode(p.RGB,255);
 
 
 // Controlled cooling and turbulent advection keep the flame tips dark and irregular.
+const options=a.presetParams?.model??0;
+const heatGlow=Boolean(options&2);
 const FW=Math.min(240,Math.max(112,Math.round(w*.36))),FH=144;
 const fuelAt=x=>{const pos=x/Math.max(1,FW-1)*Math.max(0,strengths.length-1),i=Math.floor(pos),f=pos-i;return value(i)*(1-f)+value(i+1)*f;};
 if(!s.heat||s.fw!==FW){
@@ -34,6 +36,8 @@ if(!s.heat||s.fw!==FW){
   for(let y=0;y<FH;y++){const distance=FH-1-y;s.heat[y*FW+x]=Math.max(0,fuel-distance*.0048)*( .75+.25*p.noise(x*.07,y*.04));}
  }
 }
+s.cooling??=1;
+s.cooling+=((options&1?2.85:1)-s.cooling)*(1-Math.exp(-dt/.42));
 s.tick+=dt;let steps=0;
 while(s.tick>=1/30&&steps++<3){
  s.tick-=1/30;const wind=(p.noise(t*.18,14)-.5)*(1+high*3)+trend;
@@ -47,7 +51,7 @@ while(s.tick>=1/30&&steps++<3){
    const row1=s.heat[y1*FW+x0]*(1-fx)+s.heat[y1*FW+x0+1]*fx;
    const heat=row0*(1-fy)+row1*fy;
    const cooling=.0026+rand(0,.0038)+(1-y/FH)*.001;
-   s.next[y*FW+x]=Math.max(0,heat-cooling);
+   s.next[y*FW+x]=Math.max(0,heat-cooling*s.cooling);
   }
  }
  for(let x=0;x<FW;x++){
@@ -56,9 +60,9 @@ while(s.tick>=1/30&&steps++<3){
  }
  const swap=s.heat;s.heat=s.next;s.next=swap;
 }
-s.fire.loadPixels();for(let i=0;i<s.heat.length;i++){const c=s.palette[Math.round(clamp(s.heat[i])*255)],j=i*4;s.fire.pixels[j]=c[0];s.fire.pixels[j+1]=c[1];s.fire.pixels[j+2]=c[2];s.fire.pixels[j+3]=255;}s.fire.updatePixels();
+s.fire.loadPixels();for(let i=0;i<s.heat.length;i++){const heat=clamp(s.heat[i]),c=s.palette[Math.round((heatGlow?Math.pow(heat,.7):heat)*255)],j=i*4;s.fire.pixels[j]=c[0];s.fire.pixels[j+1]=c[1];s.fire.pixels[j+2]=c[2];s.fire.pixels[j+3]=255;}s.fire.updatePixels();
 const g=fresh();g.smooth();g.image(s.fire,0,0,w,h);
 if(s.embers.length<60&&rand()<dt*(6+low*26))s.embers.push({x:rand(0,w),y:h*.96,age:0,speed:rand(30,90),seed:rand(0,100)});
 for(const e of s.embers){e.age+=dt;e.x+=Math.sin(t*.8+e.seed)*dt*13;e.y-=e.speed*dt;g.noStroke();g.fill(255,145,45,clamp(1-e.age/4)*190);g.circle(e.x,e.y,.7+low*1.5);}s.embers=s.embers.filter(e=>e.age<4&&e.y>0);
-present(g,.08,2.5);
+present(g,.08,heatGlow?15+low*7:2.5);
 
