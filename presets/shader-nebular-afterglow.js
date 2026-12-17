@@ -85,9 +85,10 @@ float fractalGlow(vec3 position, int complete, float amount) {
 }
 
 vec3 cloudSample(vec3 position, float density, float stepSize, float time) {
-  vec3 palette = 1.4 + cos(position.x + density / .07
-    + .35 * time - vec3(.2, 1.8, 3.8));
-  return palette * exp(10. * density) / stepSize;
+  float phase = position.x + density / .07 + .35 * time;
+  const vec3 shifts = vec3(.2, 1.8, 3.8);
+  vec3 palette = 1.4 + cos(phase) * cos(shifts) + sin(phase) * sin(shifts);
+  return palette * (exp(10. * density) / stepSize);
 }
 
 vec3 integrateNebula(vec2 uv, float time, Parameters params) {
@@ -123,7 +124,9 @@ vec3 integrateNebula(vec2 uv, float time, Parameters params) {
     float density = .3 - abs(position.x * position.y);
     float stepSize = min(.12, .0075 + .25 * max(density, -.2 * density));
     depth += stepSize * stride;
-    clouds += stride * cloudSample(position, density, stepSize, time);
+    // At this density, even 90 skipped samples amount to less than 0.2 units
+    // of the 18000-unit cloud normalization. Continue marching the ray as usual.
+    if (density > -1.) clouds += stride * cloudSample(position, density, stepSize, time);
 
     if (haloMask > 0.) {
       float z = .035 * float(sampleIndex) * stride;
