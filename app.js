@@ -258,6 +258,17 @@ let autoScale=1,slowFrameTime=0,shaderTier=3,fastFrameTime=0,qualityWarmup=650,r
 let nativeShader=false, fullResolutionCanvas=false;
 function resetAutoQuality(){autoScale=1;slowFrameTime=fastFrameTime=0;shaderTier=shaderQualityLimit();qualityWarmup=650;recoveryWait=7500;lastUpgrade=0;shaderFrameMs=1000/60;}
 function shaderQualityLimit(){return ({performance:0,balanced:2})[qualityControl?.value]??3;}
+// The measured light shaders can use the full stage resolution on a fast GPU.
+const nativeDetailShaders=new Set([
+ 'file:presets/shader-chromatic-tide.frag',
+ 'file:presets/shader-electric-estuary.frag',
+ 'file:presets/shader-phosphor-current.frag',
+ 'file:presets/shader-space-grid.frag',
+ 'file:presets/shader-space-planes.frag'
+]);
+const autoShaderPixels=[1440*810,1600*900,1920*1080,1920*1080];
+const nativeDetailPixels=[1440*810,1600*900,2560*1440,3840*2160];
+const fractalDetailPixels=[2560*1440,2880*1620,3200*1800,3840*2160];
 const detailedFractals=new Set([
  'file:presets/milkdrop-mandelbox-explorer.js',
  'file:presets/shader-menger.frag',
@@ -271,13 +282,14 @@ function setRenderQuality(p){
  // Budget the WebGL surface itself. The 2D host only presents transitions
  // in direct mode, so it does not need a second full Retina backing store.
  const nativeDensity=Math.max(1,window.devicePixelRatio||1);
+ const preset=$('preset').value;
+ const adaptivePixels=nativeDetailShaders.has(preset)?nativeDetailPixels:autoShaderPixels;
  const shaderPixels=quality==='performance'?1280*720:quality==='balanced'?1600*900:
-  quality==='auto'?[1440*810,1600*900,1920*1080,1920*1080][shaderTier]:Infinity;
+  quality==='auto'?adaptivePixels[shaderTier]:Infinity;
  let shaderDensity=quality==='ultra'?Math.max(2,nativeDensity):Math.min(nativeDensity,Math.sqrt(shaderPixels/area));
- if(quality==='auto'&&detailedFractals.has($('preset').value)){
+ if(quality==='auto'&&detailedFractals.has(preset)){
   // Supersample fine fractal edges within the current GPU budget.
-  const pixelBudget=[2560*1440,2880*1620,3200*1800,3840*2160][shaderTier];
-  shaderDensity=Math.min(Math.max(1.5,nativeDensity),Math.sqrt(pixelBudget/area));
+  shaderDensity=Math.min(Math.max(1.5,nativeDensity),Math.sqrt(fractalDetailPixels[shaderTier]/area));
  }
  const density=nativeShader?(directWebGL?Math.min(1,shaderDensity):shaderDensity):fullResolutionCanvas?nativeDensity:quality==='ultra'?2:quality==='detail'?screenDensity:
   sharpCanvas&&quality!=='performance'?sharpDensity:1;
@@ -305,7 +317,7 @@ function observeFrameTime(p){
   slowFrameTime=shaderFrameMs>18.5?slowFrameTime+ms:0;
   fastFrameTime=shaderFrameMs<17.5?fastFrameTime+ms:0;
   if(slowFrameTime>=340&&shaderTier>0){
-   if(performance.now()-lastUpgrade<2500)recoveryWait=Math.min(60000,recoveryWait*2);
+   if(lastUpgrade&&performance.now()-lastUpgrade<2500)recoveryWait=Math.min(60000,recoveryWait*2);
    shaderTier--;slowFrameTime=fastFrameTime=0;qualityWarmup=280;
   }else if(fastFrameTime>=recoveryWait&&shaderTier<shaderQualityLimit()){
    shaderTier++;lastUpgrade=performance.now();slowFrameTime=fastFrameTime=0;qualityWarmup=450;
