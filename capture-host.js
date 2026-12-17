@@ -40,6 +40,8 @@ function announce(){
   const state=status();
   channel?.postMessage(state);
   const receiving=state.active&&state.running&&!state.muted;
+  document.getElementById('capture-welcome').hidden=state.active;
+  document.querySelector('.capture-monitor').hidden=!state.active;
   stateLabel.dataset.live=String(receiving);
   stateLabel.textContent=!state.active?'Nenhum áudio conectado':!state.running?'Captura pausada':state.muted?'Fonte sem áudio':'Captura ativa';
   const [label,icon]=state.active?sourceDetails[sourceType]:['Fonte de áudio','audio'];
@@ -121,6 +123,8 @@ setInterval(()=>{
   route.style.setProperty('--signal',level.value);
 },50);
 function selectSource(mic){sourceMenu.open=false;sourceTrigger.focus();start(mic);}
+document.getElementById('pick-tab').onclick=()=>start(false);
+document.getElementById('pick-mic').onclick=()=>start(true);
 document.getElementById('share').onclick=()=>selectSource(false);
 document.getElementById('mic').onclick=()=>selectSource(true);
 stopButton.onclick=stop;

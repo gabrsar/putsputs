@@ -2,10 +2,10 @@
   const tracks = window.PutsTracks || {};
   const trackKeys = Object.keys(tracks);
   const params = new URLSearchParams(location.search);
-  const requestedTrack = window.PutsOnboarding?.active ? 'see-sound'
+  const requestedTrack = window.PutsOnboarding?.active ? window.PutsOnboarding.track
     : params.get('track') || (params.get('preset') === 'see-sound' ? 'see-sound' : null);
   const initialKey = Object.hasOwn(tracks, requestedTrack) ? requestedTrack
-    : tracks['beethoven-five'] ? 'beethoven-five' : trackKeys[0];
+    : tracks['visual-huricane'] ? 'visual-huricane' : tracks['beethoven-five'] ? 'beethoven-five' : trackKeys[0];
   const picker = $('example-track');
   const trackPicker = $('track-picker');
   const stageMute = $('unmute-stage');
@@ -28,6 +28,57 @@
   const localPlay = $('local-play');
   const localProgress = $('local-progress');
   let sampleSession=null;
+  let stagePreview, volumeChosen=false, invitePending=!window.PutsOnboarding?.active;
+  // Keep the preview on one media element so switching to Web Audio never restarts the song.
+  function inviteAudio(){
+    if(stageMute.hidden||paused||volumeChosen||window.PutsOnboarding?.active||!preview)return;
+    const audio=new Audio(tracks[trackKey].file || './assets/audio/'+trackKey+'.mp3');
+    audio.volume=.01;
+    if(audio.volume>.011)return;
+    audio.loop=true;
+    audio.currentTime=time();
+    const events=new AbortController(),options={signal:events.signal};
+    const reduce=matchMedia('(prefers-reduced-motion: reduce)');
+    let proximity=0,level=.01,heat=0,frame,last=performance.now();
+    function away(){proximity=0;}
+    function move(event){
+      if(event.pointerType==='touch'||stageMute.hidden||document.querySelector('dialog[open]')||!$('source-panel').hidden)return away();
+      proximity=window.PutsOnboarding.proximity(stageMute,event);
+    }
+    function tick(now){
+      const dt=Math.min(.1,(now-last)/1000);
+      last=now;
+      const blocked=document.hidden||stageMute.hidden||!$('source-panel').hidden||sampleSession||document.querySelector('dialog[open]');
+      if(blocked)away();
+      const target=.01+.99*proximity**3;
+      level+=Math.max(-dt*2,Math.min(dt/2.5,target-level));
+      if(audio.volume!==(blocked?0:level))audio.volume=blocked?0:level;
+      if(Math.abs(proximity-heat)<.0001){
+        frame=requestAnimationFrame(tick);
+        return;
+      }
+      heat+=(proximity-heat)*(1-Math.exp(-dt/.18));
+      if(!reduce.matches){
+        stageMute.style.scale=String(1+.055*heat);
+        stageMute.style.boxShadow='0 0 '+35*heat+'px rgba(255,100,62,'+.76*heat+')';
+        stageMute.style.backgroundColor='color-mix(in srgb,var(--surface),#cd4926 '+65*heat+'%)';
+      }
+      frame=requestAnimationFrame(tick);
+    }
+    window.addEventListener('pointermove',move,options);
+    document.documentElement.addEventListener('pointerleave',away,options);
+    window.addEventListener('blur',away,options);
+    document.addEventListener('visibilitychange',()=>{away();audio.volume=0;level=.01;},options);
+    stagePreview={audio,release(){
+      cancelAnimationFrame(frame);
+      events.abort();
+      for(const prop of ['scale','box-shadow','background-color'])stageMute.style.removeProperty(prop);
+      stagePreview=null;
+      return audio;
+    }};
+    frame=requestAnimationFrame(tick);
+    audio.play().catch(()=>{}); // Autoplay may require a click. Keep the visual cue active.
+  }
   function stopSample() {
     const session=sampleSession;sampleSession=null;
     if(!session)return;
@@ -107,6 +158,8 @@
     if (kind === 'preview') {
       if (tracks[trackKey]?.preview === false) return 0;
       if(!preview)return 0;
+      const bed=stagePreview?.audio||window.PutsOnboarding?.bed;
+      if(bed&&!bed.paused&&bed.currentTime>0)return bed.currentTime;
       return Math.min(duration(), position + (paused ? 0 : (performance.now() - clock) / 1000));
     }
     return media?.currentTime || 0;
@@ -132,8 +185,12 @@
   }
 
   function setVolume(percent) {
+    volumeChosen=true;
+    const wasAudible=stagePreview&&!stagePreview.audio.paused;
+    if(!wasAudible||percent<=0)stagePreview?.release().pause();
     volume = Math.round(Math.max(0, Math.min(100, percent))) / 100;
     if (volume > 0) lastVolume = volume;
+    if(wasAudible&&volume>0){unmute();return;}
     gain();
     sampleSession?.gain.gain.setTargetAtTime(isMuted() ? 0 : volume, context.currentTime, .05);
     updateUI();
@@ -162,6 +219,7 @@
     document.body.dataset.audioMuted = String(canUnmute);
     document.body.dataset.visualPaused = String(visualPaused);
     stageMute.hidden = !canUnmute || silentVisual();
+    if(stagePreview&&(stageMute.hidden||paused))stagePreview.release().pause();
     const externalSource = mode === 'remote' ? window.remoteAudio?.connected : Boolean(stream);
     const mic = mode === 'remote' ? window.remoteAudio?.sourceType === 'mic'
       : Boolean(stream) && a.captureKind === 'mic';
@@ -177,7 +235,7 @@
         : mode === 'demo' ? text('Sinal sintético') : text('Nenhum áudio conectado');
     $('track-title').toggleAttribute('data-i18n-ignore', Boolean(track || fileName || station || pendingStation));
     $('fullscreen-source-title').toggleAttribute('data-i18n-ignore', Boolean(track || fileName || station || pendingStation));
-    const title = (track?.translate ? text(track.name) : track?.name) || station?.name || fileName || sourceTitle;
+    const title = (track ? text(track.name) : undefined) || station?.name || fileName || sourceTitle;
     setText('track-title', pendingStation?.name || title);
     setText('fullscreen-source-title', pendingStation?.name || title);
     const playerLabel = sample ? text('Música de exemplo')
@@ -187,7 +245,7 @@
     const radioStatus = radioRequest ? text('Sintonizando…') : radioLabel;
     $('track-credit').toggleAttribute('data-radio-status', Boolean(radioStatus));
     setText('fullscreen-source-kind', radioStatus || playerLabel);
-    setText('track-credit', radioStatus || (track ? `${track.author} · ${text(track.license)}`
+    setText('track-credit', radioStatus || (track ? `${text(track.author)} · ${text(track.license)}`
       : external ? text('O som continua na fonte original')
         : kind === 'file' ? text('Arquivo do seu computador') : ''));
     setText('source-label', playerLabel);
@@ -202,10 +260,14 @@
 
     if (previous) previous.disabled = external || kind === 'file' || Boolean(station) || trackKeys.length < 2;
     if (next) next.disabled = external || kind === 'file' || Boolean(station) || trackKeys.length < 2;
-    setButton(mute, isMuted() ? 'mute' : 'sound', isMuted() ? text('Ligar som') : text('Silenciar'));
+    const inviting=stagePreview&&!stagePreview.audio.paused;
+    const quiet=isMuted()&&!inviting;
+    setText('stage-sound-title',text(inviting?'Manter o som ligado':'Ligar som'));
+    setText('stage-sound-tip',text(inviting?'Aproxime o cursor para aumentar o volume':'Toque para começar a ouvir'));
+    setButton(mute, quiet ? 'mute' : 'sound', quiet ? text('Ligar som') : text('Silenciar'));
     setText('playback-status', starting || previewLoad ? text('Carregando…')
       : isPaused ? text('Pausado')
-        : isMuted() && hasPlayerAudio() ? text('Sem som')
+        : quiet && hasPlayerAudio() ? text('Sem som')
           : externalSource || station ? text('Ao vivo')
             : hasPlayerAudio() ? text('Tocando')
               : radioUnavailable ? text('Rádio indisponível') : text('Nenhum áudio conectado'));
@@ -226,6 +288,7 @@
   }
 
   function onDisconnect() {
+    stagePreview?.release().pause();
     localPlayer.hidden = true;
     stopSample();
     radioRequest?.abort();
@@ -348,7 +411,7 @@
     }
   }
 
-  async function liveExample(key, seek = 0, keepMuted = false, attempts = 1) {
+  async function liveExample(key, seek = 0, keepMuted = false, attempts = 1, fadeSeconds = 0, introMedia = null) {
     if (!Object.hasOwn(tracks, key)) return;
     disconnect();
     const ticket = generation;
@@ -362,20 +425,28 @@
     try {
       const engineReady = init();
       engineReady.catch(() => {});
-      const element = new Audio();
+      const element = introMedia || new Audio();
+      const initialGain = introMedia && !element.paused ? element.volume : 0;
       element.muted = keepMuted;
       element.preload = 'auto';
-      element.crossOrigin = 'anonymous';
-      element.loop = false;
+      if(!introMedia)element.crossOrigin = 'anonymous';
+      element.loop = Boolean(tracks[key].loop);
       element.onended = () => {
         if (ticket !== generation) return;
         return liveExample(adjacentExample(1), 0, isMuted(), trackKeys.length);
       };
       connectMedia(element);
-      element.src = tracks[key].file || './assets/audio/' + key + '.mp3';
+      if(fadeSeconds)outputGain.gain.setValueAtTime(initialGain,context.currentTime);
+      element.volume=1;
+      if(!introMedia)element.src = tracks[key].file || './assets/audio/' + key + '.mp3';
       if (seek > 0) element.currentTime = Math.min(seek, tracks[key].duration - .1);
       await Promise.all([engineReady, element.play()]);
       if (ticket !== generation) return;
+      if(fadeSeconds){
+        const now=context.currentTime;
+        outputGain.gain.setValueAtTime(initialGain,now);
+        outputGain.gain.linearRampToValueAtTime(isMuted()?0:volume,now+fadeSeconds);
+      }
       mode = 'live';
       starting = false;
       message('');
@@ -431,6 +502,10 @@
       if (ticket === generation) {
         previewLoad = null;
         updateUI();
+        if(invitePending){
+          invitePending=false;
+          inviteAudio();
+        }
       }
     }
   }
@@ -441,7 +516,9 @@
     const fromStage = document.activeElement === stageMute;
     if (volume === 0) volume = lastVolume;
     if (kind === 'preview') {
-      await liveExample(trackKey, time());
+      const at=time(),bed=stagePreview?.release();
+      if(!volumeChosen&&!window.PutsOnboarding?.active)volume=lastVolume=1;
+      await liveExample(trackKey,at,false,1,2.5,bed);
     } else if (media) {
       const ticket = generation;
       media.muted = false;
@@ -566,6 +643,13 @@
   mute.onclick = event => {
     if (draggedVolume && event?.detail) return;
     stopSample();
+    if(stagePreview&&!stagePreview.audio.paused){
+      position=time();
+      clock=performance.now();
+      stagePreview.release().pause();
+      updateUI();
+      return;
+    }
     if (isMuted()) {
       unmute();
     } else {
@@ -610,6 +694,8 @@
       sampleSession?.analyser?.getByteFrequencyData(sampleSession.bins);
     },
     get playbackTime() { return time(); },
+    get isMuted() { return hasPlayerAudio() && isMuted(); },
+    get sequenceTrack() { return kind === 'example' || kind === 'file' ? media : null; },
     get isPlaying() { return hasPlayerAudio() && !pausedNow() && !isMuted() && context?.state === 'running' && mode === 'live'; },
     get visualPaused() { return visualPaused; },
     get isPaused() { return pausedNow(); },
@@ -624,16 +710,20 @@
     read() {
       if (!preview || kind !== 'preview') return null;
       const at = time();
-      if (at < duration() || paused) return preview.read(at);
-      position = 0;
-      clock = performance.now();
-      groupEngine.reset();
-      return preview.read(0);
+      let seconds=at;
+      if(at>=duration()&&!paused){
+        seconds=position=0;
+        clock=performance.now();
+        groupEngine.reset();
+      }
+      const packet=preview.read(seconds);
+      window.PutsOnboarding?.previewBeat?.(seconds,packet.rms,packet.bins);
+      return packet;
     },
     refresh: updateUI
   };
   document.addEventListener('puts-language-change', updateUI);
   setInterval(updateUI, 250);
   updateUI();
-  startPreview();
+  startPreview(window.PutsOnboarding?.active ? window.PutsOnboarding.offset : 0);
 })();

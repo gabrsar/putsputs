@@ -24,7 +24,9 @@ const rising=Math.min(.18,Math.max(0,(a.rhythm?.energyTrend??a.music?.trend??0)*
 const targetActivity=clamp((average+rising-.06)/.55);
 s.sceneActivity??=targetActivity;
 s.sceneActivity+=(targetActivity-s.sceneActivity)*(1-Math.exp(-audioDt/2.5));
-const groundLight=.32+.68*s.sceneActivity;
+const heat=a.introHeat;
+const introPulse=(a.introBeat||0)*(heat??0);
+const groundLight=heat==null ? .32+.68*s.sceneActivity:.48+.38*heat+.24*introPulse;
 // Timbre drives the palette; silence holds its last color instead of cycling.
 let total=0,centroid=0,secondMoment=0;
 levels.forEach((v,i)=>{
@@ -42,7 +44,8 @@ const warmth=clamp((average-.18)/.55);
 const targetHue=(timbreHue+hueDelta(timbreHue,338)*warmth*.72+360)%360;
 s.hue??=targetHue;
 if(total>.001)s.hue=(s.hue+hueDelta(s.hue,targetHue)*(1-Math.exp(-audioDt/5.2))+360)%360;
-const hue=s.hue;
+// Only new rows take the pointer color. Recorded rows retain their own hue.
+const hue=a.introActivated?0:heat==null?s.hue:222+138*heat;
 const HISTORY=24,RATE=12,COLS=48,WIDTH=Math.max(1500,2*(1180-400)*Math.tan(Math.PI*.20)*(w/h)*1.18),LENGTH=12600,FRONT=400;
 if(!s.g){
   s.noise=createTerrainNoise(a.seed??1337);
@@ -50,8 +53,8 @@ if(!s.g){
   s.rows=[];s.objects=[];s.lastSample=-10;s.lastSpawn=-10;s.nextSpawn=t+6;s.previous=0;
 }
 // Resolução da malha independente das bandas: sem colunas demarcando frequências.
-// A slow circular shift moves every frequency left across the terrain over time.
-s.notePhase=((s.notePhase??0)+audioDt*.13)%Math.max(1,levels.length);
+// Fixed logarithmic axis shared by the relief and generation line.
+const bandAt=u=>u*Math.max(0,levels.length-1);
 // Filter the incoming relief before recording a row, using real audio time.
 if(s.reliefLevels?.length!==levels.length)s.reliefLevels=levels.slice();
 const attack=1-Math.exp(-audioDt/.055),release=1-Math.exp(-audioDt/.16);
@@ -61,22 +64,20 @@ for(let i=0;i<levels.length;i++){
 }
 const sideWeight=.25*(1-.8*clamp((musicEnergy-.22)/.62));
 const terrainSamples=s.reliefLevels.map((v,i)=>{
-  const left=s.reliefLevels[(i+levels.length-1)%levels.length];
-  const right=s.reliefLevels[(i+1)%levels.length];
+  const left=s.reliefLevels[Math.max(0,i-1)];
+  const right=s.reliefLevels[Math.min(levels.length-1,i+1)];
   return (sideWeight*left+4*v+sideWeight*right)/(4+2*sideWeight);
 });
-const terrainSample=index=>terrainSamples[((index%levels.length)+levels.length)%levels.length]??0;
-const bass=s.reliefLevels.slice(0,Math.max(1,Math.ceil(levels.length*.22))).reduce((sum,v)=>sum+v,0)/Math.max(1,Math.ceil(levels.length*.22));
+const terrainSample=index=>terrainSamples[Math.max(0,Math.min(levels.length-1,index))]??0;
 const values=Array.from({length:COLS+1},(_,i)=>{
   if(!levels.length)return 0;
-  const pos=i/COLS*levels.length+s.notePhase,lo=Math.floor(pos),f=pos-lo;
+  const pos=bandAt(i/COLS),lo=Math.floor(pos),f=pos-lo;
   // Cubic interpolation preserves slope across frequency samples, avoiding flat steps.
   const v0=terrainSample(lo-1),v1=terrainSample(lo),v2=terrainSample(lo+1),v3=terrainSample(lo+2);
   const interpolated=.5*((2*v1)+(-v0+v2)*f+(2*v0-5*v1+4*v2-v3)*f*f+(-v0+3*v1-3*v2+v3)*f*f*f);
-  const mountain=bass*.43*(.65+.35*Math.cos((i/COLS-.5)*Math.PI));
-  const highness=clamp((((pos%levels.length)+levels.length)%levels.length/levels.length-.45)/.35);
   const note=Math.pow(clamp(interpolated),1.1);
-  return clamp(mountain+note*(1-highness)-note*highness*.32);
+  const response=heat==null?1:.22+.78*heat;
+  return clamp(note*response);
 });
 s.liftEnergy??=musicEnergy;
 s.liftEnergy+=(musicEnergy-s.liftEnergy)*(1-Math.exp(-audioDt/.18));
@@ -96,7 +97,7 @@ const scale=a.shaderScale??1;
 const g=s.g,rw=Math.max(1,Math.round(w*scale)),rh=Math.max(1,Math.round(h*scale));
 if(g.width!==rw||g.height!==rh)g.resizeCanvas(rw,rh);
 g.terrainWidth=WIDTH;
-g.clear();g.resetMatrix();g.colorMode('hsb',360,100,100,255);g.background(225,60,4);
+g.clear();g.resetMatrix();g.colorMode('hsb',360,100,100,255);g.background(heat==null&&!a.introActivated?225:hue,60,4+4*introPulse);
 // A slow real-time altitude cycle changes apparent ground speed, never playback speed.
 s.cameraClock=(s.cameraClock??0)+Math.max(0,Math.min(.1,a.analysisDt??a.dt??1/60));
 const fov=Math.PI*.40,cameraZ=1180;
@@ -288,7 +289,7 @@ const uncertainty=(row,x)=>{
   return (cloud+ripple)*(36+musicEnergy*20)*join;
 };
 const heightAt=(row,index)=>{
-  // Ease the reflected signal to a horizontal tangent at both mirror seams.
+  // Ease the signal to a horizontal tangent at both side seams.
   const edge=3,d=Math.min(index,COLS-index);
   if(d<edge){const eased=d*d*(2*edge-d)/(edge*edge);index=index<COLS/2?eased:COLS-eased;}
   const lo=Math.floor(index),hi=Math.min(COLS,lo+1),f=index-lo;
@@ -297,13 +298,13 @@ const heightAt=(row,index)=>{
 const position=(tile,i,row)=>{
   const u=i/COLS;
   const x=tile===0?(u-.5)*WIDTH:tile*(.5+seamTangent*u+(2-seamTangent)*u*u*u)*WIDTH;
-  const sample=tile===1?COLS-i:i;
+  const sample=tile===0?i:tile<0?0:COLS;
   const age=(t-row.born)/HISTORY;
-  const relief=1;
+  const relief=tile===0?1:1-u*u*(3-2*u);
   const drop=row.empty?(row.lift??-160):(row.lift??(Math.max(...row.values)*350-160));
-  return [x,30+(drop-heightAt(row,sample)*350)*relief-bend(x)+uncertainty(row,x),FRONT-age*LENGTH];
+  return [x,30+drop-heightAt(row,sample)*350*relief-bend(x)+uncertainty(row,x),FRONT-age*LENGTH];
 };
-// Both mirrors share seam vertices with the center in one continuous strip.
+// Both tapered sides share seam vertices with the center in one continuous strip.
 const columns=[];
 for(let i=sideSegments;i>0;i--)columns.push([-1,i*COLS/sideSegments]);
 for(let i=0;i<=centerSegments;i++)columns.push([0,i*COLS/centerSegments]);
@@ -515,10 +516,10 @@ try{
   // Radiance modulated locally by the mean amplitude in each log band.
   // Color is attached to each vertex so loud frequencies light up their own segment.
   const lineAmplitudes=Array.from({length:centerSegments+1},(_,i)=>{
-    const bin=i/centerSegments*levels.length+s.notePhase,lo=Math.floor(bin),f=bin-lo;
+    const bin=bandAt(i/centerSegments),lo=Math.floor(bin),f=bin-lo;
     return clamp(terrainSample(lo)*(1-f)+terrainSample(lo+1)*f);
   });
-  const LINE_GAIN=1.25; // Previous gain (10) divided by eight.
+  const LINE_GAIN=a.presetParams?.lineGain??1.25;
   const generationLine=points[points.length-1];
   for(const [width,alpha,saturation]of [[42,10,90],[27,18,85],[16,34,75],[8,64,60],[3.5,145,30],[1.3,245,5]]){
     g.strokeWeight(width*(1+emitter*.35+pulse*.22+charge*.35)*strokeScale);
@@ -552,6 +553,11 @@ try{
 }finally{
   gl.depthMask(true);g.blendMode('blend');g.pop();
 }
+g.mode=a.presetParams?.terrainMode??0;
+g.drive=(g.drive??0)+(bassEnergy-(g.drive??0))*(1-Math.exp(-audioDt/.27));
+g.spark=Math.max(strongBeat?1:0,(g.spark??0)*Math.exp(-audioDt/.55));
+g.clock=t;
+g.roll=(g.roll??0)+dt*(.14+.32*g.drive);
 g.flush();s.renderStats=g.stats;s.gpuFrameMs=g.gpuMs;
 const overlay=p.drawingContext;
 overlay.clearRect(0,0,w,h);
@@ -587,10 +593,22 @@ function createTerrainRenderer(){
     gl.linkProgram(result);if(!gl.getProgramParameter(result,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(result));
     return result;
   }
+  const perspectiveWarp=`uniform vec4 uWarp;
+  vec4 projectPoint(vec3 point){
+    vec4 pos=uMatrix*vec4(point,1.);
+    if(uWarp.x==3.){
+      float angle=uWarp.y+1.2*log(max(1.,pos.w/760.));
+      vec2 xy=pos.xy*vec2(uWarp.z,1.);
+      pos.xy=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*xy/vec2(uWarp.z,1.);
+    }
+    if(uWarp.x==4.)pos.y=uWarp.w*(pos.y*.85-.11*pos.w);
+    return pos;
+  }`;
   const triangleProgram=program(`#version 300 es
   precision highp float;layout(location=0)in vec3 aPosition;layout(location=1)in vec4 aColor;
   uniform mat4 uMatrix;out vec4 vColor;out float vWorldX;
-  void main(){gl_Position=uMatrix*vec4(aPosition,1.);vColor=aColor;vWorldX=aPosition.x;}`,
+  ${perspectiveWarp}
+  void main(){gl_Position=projectPoint(aPosition);vColor=aColor;vWorldX=aPosition.x;}`,
   `#version 300 es
   precision highp float;uniform vec2 uResolution;uniform vec3 uBackground;
   in vec4 vColor;in float vWorldX;out vec4 color;${vignette}${edgeFade}${dither}
@@ -605,9 +623,10 @@ function createTerrainRenderer(){
   layout(location=2)in vec3 aEnd;layout(location=3)in vec4 aEndColor;layout(location=4)in float aWidth;
   uniform mat4 uMatrix;uniform vec2 uResolution;
   out vec4 vColor;out vec2 vLocal;out float vWorldX;flat out float vLength;flat out float vRadius;
+  ${perspectiveWarp}
   const vec2 corners[6]=vec2[6](vec2(-1,-1),vec2(1,-1),vec2(-1,1),vec2(-1,1),vec2(1,-1),vec2(1,1));
   void main(){
-    vec4 c0=uMatrix*vec4(aStart,1.),c1=uMatrix*vec4(aEnd,1.);
+    vec4 c0=projectPoint(aStart),c1=projectPoint(aEnd);
     float d0=c0.z+c0.w,d1=c1.z+c1.w;
     if(d0<=0.&&d1<=0.){gl_Position=vec4(2.,2.,2.,1.);vColor=vec4(0);vLocal=vec2(0);vWorldX=0.;vLength=0.;vRadius=0.;return;}
     if(d0<0.)c0=mix(c0,c1,d0/(d0-d1));else if(d1<0.)c1=mix(c1,c0,d1/(d1-d0));
@@ -642,12 +661,32 @@ function createTerrainRenderer(){
   void main(){vec2 q=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(q*2.-1.,1.,1.);}`,
   `#version 300 es
   precision highp float;uniform vec2 uResolution;uniform vec3 uBackground;out vec4 color;${vignette}${dither}
+  uniform vec4 uSky;
   void main(){
     vec3 sky=uBackground*vignette()+vec3(dither(gl_FragCoord.xy));
+    vec2 uv=gl_FragCoord.xy/uResolution;
+    float x=uv.x*uResolution.x/uResolution.y;
+    float time=uSky.y,energy=uSky.z,pulse=uSky.w;
+    if(uSky.x==1.){
+      float bend=.07*sin(5.*x+time*.42)+.034*sin(11.*x-time*.3);
+      float y=uv.y-.62-bend-.07*energy;
+      float veil=exp(-abs(y)*mix(27.,6.,smoothstep(-.02,.03,y)));
+      float stripes=.76+.18*sin(132.*x+54.*bend+time)+.06*sin(311.*x+time*2.);
+      vec3 tint=mix(vec3(.02,.68,.47),vec3(.39,.09,.76),smoothstep(.01,.31,y));
+      sky+=veil*stripes*tint*(.25+.69*energy+.21*pulse);
+    }else if(uSky.x==2.){
+      float y=uv.y-.5;
+      float cloud=sin(9.*x+time*.31+sin(13.*y))+sin(16.*x-18.*y+time*.45);
+      float bolt=x-(.5+.22*sin(time*.53))*uResolution.x/uResolution.y;
+      bolt+=.045*sin(24.*y)+.016*sin(84.*y)+.006*sin(219.*y);
+      sky+=vec3(.19,.08,.42)*(.52+.19*cloud)*(.3+energy+pulse)*exp(-abs(y-.26)*4.);
+      sky+=vec3(.29,.49,.87)*pulse*smoothstep(0.,.24,y)*(.52*exp(-abs(bolt)*190.)+.4*exp(-abs(bolt)*12.));
+    }
     color=vec4(clamp(sky,0.,1.),1.);
   }`);
-  function locations(pr){return {matrix:gl.getUniformLocation(pr,'uMatrix'),resolution:gl.getUniformLocation(pr,'uResolution'),terrain:gl.getUniformLocation(pr,'uTerrainInvWidth')};}
+  function locations(pr){return {warp:gl.getUniformLocation(pr,'uWarp'),matrix:gl.getUniformLocation(pr,'uMatrix'),resolution:gl.getUniformLocation(pr,'uResolution'),terrain:gl.getUniformLocation(pr,'uTerrainInvWidth')};}
   const tl=locations(triangleProgram),ll=locations(lineProgram),bl=locations(backgroundProgram);
+  const skyLoc=gl.getUniformLocation(backgroundProgram,'uSky');
   const bgLoc=gl.getUniformLocation(backgroundProgram,'uBackground'),faceBgLoc=gl.getUniformLocation(triangleProgram,'uBackground');
   function batch(stride,lines){
     const result={data:new Float32Array(stride*(lines?32768:65536)),count:0,stride,slots:[],slot:0};
@@ -754,7 +793,7 @@ function createTerrainRenderer(){
       }
       let query;if(timer&&pending.length<4){query=freeQueries.pop()||gl.createQuery();if(!resources.queries.includes(query))resources.queries.push(query);gl.beginQuery(timer.TIME_ELAPSED_EXT,query);}
       gl.viewport(0,0,canvas.width,canvas.height);gl.depthMask(true);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);gl.clearDepth(1);gl.clear(gl.DEPTH_BUFFER_BIT);
-      gl.useProgram(backgroundProgram);gl.bindVertexArray(null);gl.disable(gl.DEPTH_TEST);gl.uniform2f(bl.resolution,canvas.width,canvas.height);gl.uniform3fv(bgLoc,background.subarray(0,3));gl.drawArrays(gl.TRIANGLES,0,3);gl.enable(gl.DEPTH_TEST);
+      gl.useProgram(backgroundProgram);gl.uniform4f(skyLoc,g.mode,g.clock,g.drive,g.spark);gl.bindVertexArray(null);gl.disable(gl.DEPTH_TEST);gl.uniform2f(bl.resolution,canvas.width,canvas.height);gl.uniform3fv(bgLoc,background.subarray(0,3));gl.drawArrays(gl.TRIANGLES,0,3);gl.enable(gl.DEPTH_TEST);
       let uploads=0,draws=1;
       function upload(b,pr,loc){
         if(!b.count)return false;const slot=b.slots[frameIndex%3],used=b.count*b.stride;
@@ -764,12 +803,23 @@ function createTerrainRenderer(){
         gl.useProgram(pr);gl.uniformMatrix4fv(loc.matrix,false,matrix);gl.uniform2f(loc.resolution,canvas.width,canvas.height);
         gl.uniform1f(loc.terrain,1/g.terrainWidth);return true;
       }
+      function paint(loc,draw){
+        const mirrored=g.mode===4;
+        if(mirrored)gl.enable(gl.SCISSOR_TEST);
+        for(let pass=0;pass<(mirrored?2:1);pass++){
+          const half=Math.floor(canvas.height/2);
+          if(mirrored)gl.scissor(0,pass?half:0,canvas.width,pass?canvas.height-half:half);
+          gl.uniform4f(loc.warp,g.mode,g.roll,canvas.width/canvas.height,pass?-1:1);
+          draw();draws++;
+        }
+        if(mirrored)gl.disable(gl.SCISSOR_TEST);
+      }
       gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,1);
-      if(upload(faces,triangleProgram,tl)){gl.uniform3fv(faceBgLoc,background.subarray(0,3));gl.drawArrays(gl.TRIANGLES,0,faces.count);draws++;}
+      if(upload(faces,triangleProgram,tl)){gl.uniform3fv(faceBgLoc,background.subarray(0,3));paint(tl,()=>gl.drawArrays(gl.TRIANGLES,0,faces.count));}
       gl.disable(gl.POLYGON_OFFSET_FILL);gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
-      if(upload(normalLines,lineProgram,ll)){gl.drawArraysInstanced(gl.TRIANGLES,0,6,normalLines.count);draws++;}
+      if(upload(normalLines,lineProgram,ll)){paint(ll,()=>gl.drawArraysInstanced(gl.TRIANGLES,0,6,normalLines.count));}
       gl.blendFunc(gl.SRC_ALPHA,gl.ONE);
-      if(upload(lightLines,lineProgram,ll)){gl.drawArraysInstanced(gl.TRIANGLES,0,6,lightLines.count);draws++;}
+      if(upload(lightLines,lineProgram,ll)){paint(ll,()=>gl.drawArraysInstanced(gl.TRIANGLES,0,6,lightLines.count));}
       gl.depthMask(true);gl.disable(gl.BLEND);gl.bindVertexArray(null);
       if(query){gl.endQuery(timer.TIME_ELAPSED_EXT);pending.push(query);}
       frameIndex++;g.stats.drawCalls=draws;g.stats.uploadBytes=uploads;g.stats.triangles=faces.count/3;g.stats.lineInstances=normalLines.count+lightLines.count;

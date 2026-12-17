@@ -18,6 +18,7 @@
 // Edit the ranges in musicalParameters() and the exposure constants below.
 const fragment = `#version 300 es
 precision highp float;
+uniform vec4 iLook;
 uniform vec3 iResolution;
 uniform vec3 iLightBands; // Smoothed shared envelopes for the cloud and halo.
 uniform vec3 iControls;  // Slower envelopes for geometry.
@@ -182,6 +183,7 @@ float foldedAngle(vec2 uv, float radius, float time) {
   azimuth -= time * .08;
   float bass = clamp(iControls.x, 0., 1.);
   float petals = mix(MIN_PETALS, MAX_PETALS, smoothstep(.05, .65, bass));
+  if(iLook.x>0.) petals=vec4(4.,9.,6.,12.)[int(iLook.x)-1];
   float lower = floor(petals);
   float blend = smoothstep(0., 1., fract(petals));
   // Blend two seamless folds before sampling the clouds, with one render pass.
@@ -224,7 +226,8 @@ void mainImage(out vec4 color, vec2 pixel) {
     return;
   }
   float radius = length(uv);
-  float angle = foldedAngle(uv, radius, time);
+  radius/=1.+.24*iLook.y;
+  float angle = foldedAngle(uv, radius, time)+.32*iLook.z*radius;
   vec3 light;
   if (iFieldPass == 2) {
     vec2 field = (radius * iResolution.y * iFieldScale) * vec2(cos(angle), sin(angle));

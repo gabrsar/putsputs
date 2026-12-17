@@ -20,6 +20,18 @@
   credit:`${name} — ${author} (incompetech.com) · ${license}`
  }]));
  window.PutsTracks={
+  'visual-huricane':{
+   name:'Visual Huricane',genre:'PutsPuts · 126 BPM',
+   author:'Edição de Flower In A Hurricane · Justice, Tame Impala, SZA & King Gizzard & The Lizard Wizard',
+   duration:60.95238095238,loop:true,file:'./assets/audio/visual-huricane.flac',
+   license:'Todos os direitos reservados',source:'https://www.youtube.com/watch?v=JWxoRY7AFSw'
+  },
+  'hurricane-edit':{
+   name:'Flower In A Hurricane · PutsPuts Edit',
+   author:'Justice, Tame Impala, SZA & King Gizzard & The Lizard Wizard',
+   duration:38.095238,license:'Todos os direitos reservados',
+   source:'https://www.youtube.com/watch?v=JWxoRY7AFSw'
+  },
   'see-sound':{
    name:'Twinkle Twinkle Little Star',translate:true,
    author:'Alan Sim · transcrição',duration:23.928163,preview:false,
@@ -58,3 +70,40 @@
   ...macLeodTracks
  };
 })();
+
+// Opt-in comparison for the local player and tutorial.
+if (['localhost','127.0.0.1','[::1]'].includes(window.location?.hostname)) {
+  const key = new URLSearchParams(window.location.search).get('track');
+  const mixes = new Map([
+    ['visual-huricane-camadas', 'Camadas'],
+    ['visual-huricane-solos', 'Solos'],
+    ['visual-huricane-pulso', 'Pulso'],
+    ['visual-huricane-turbina', 'Turbina'],
+    ['visual-huricane-encaixe', 'Encaixe'],
+    ['visual-huricane-arranque', 'Arranque'],
+    ['visual-huricane-impacto', 'Impacto'],
+    ['visual-huricane-signature', 'Signature'],
+    ['visual-huricane-bloom', 'Bloom (remix local)'],
+    ['visual-huricane-base01', 'Base 01'],
+    ['visual-huricane-motor', 'Motor (remix local)'],
+    ['visual-huricane-continuo', 'Sweep contínuo']
+  ]);
+  if (mixes.has(key)) {
+    window.PutsTracks[key] = {
+      ...window.PutsTracks['visual-huricane'],
+      ...(key === 'visual-huricane-solos' ? {
+        author: window.PutsTracks['visual-huricane'].author + ' · Piano e violino da VSCO 2 CE (Simon Dalzell e Sam Gossner)'
+      } : {}),
+      ...(key === 'visual-huricane-base01' ? { duration: 8 * 4 * 60 / 126 } : {}),
+      ...(key === 'visual-huricane-motor' ? { duration: 16 * 4 * 60 / 126 } : {}),
+      ...(['visual-huricane-signature', 'visual-huricane-base01'].includes(key) ? {
+        author: 'PutsPuts · composição original',
+        license: 'Versão local para avaliação',
+        source: ''
+      } : {}),
+      name: 'Visual Huricane - ' + mixes.get(key),
+      file: './assets/audio/' + key + '.flac'
+    };
+    if (window.PutsOnboarding) window.PutsOnboarding.track = key;
+  }
+}

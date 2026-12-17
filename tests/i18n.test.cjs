@@ -1,0 +1,60 @@
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const vm = require('node:vm');
+const read = file => fs.readFileSync(require.resolve('../' + file),'utf8');
+const catalog = read('i18n.js').replace('window.PutsI18n={','window.PutsI18n={messages,translate,');
+const presets = read('preset-library.js').split('const library=[')[1].split('];')[0];
+const labels = [...presets.matchAll(/(?:name|text|credit)"?:\s*(['"])(.*?)\1/g)].map(m=>m[2]);
+const literal = /^(?:AVS · (Dot Plane|Scope Star|Roto Feedback)|\d+ kHz|Ctrl ↵|Esc|F|p|putsputs|PutsPuts|MilkDrop|Gabriel Saraiva|Geckoo1337|Nebular Afterglow|Radio Browser|CC BY-NC-SA 4.0|Butterchurn|butterchurn-presets( 2.4.7)?|p5\.js|projectM)$/;
+for (const file of ['index.html','capture.html']) {
+  const page = read(file).replace(/<(script|style|svg|textarea)\b[^>]*>[\s\S]*?<\/\1>/gi,'');
+  for (const match of page.matchAll(/(?:aria-label|aria-description|placeholder|title|alt)="([^"]+)"/g)) labels.push(match[1]);
+  for (const text of page.split(/<[^>]+>/)) {
+    for (const line of text.split('\n')) if (/[a-zA-Z]/.test(line) && !/^a\./.test(line.trim())) labels.push(line.trim());
+  }
+  assert.match(page.includes('i18n.js') ? page : read(file),/src="i18n\.js/);
+}
+const root={nodeType:1,matches:()=>false,getAttribute:()=>null,querySelectorAll:()=>[]};
+const document={documentElement:root,createTreeWalker:()=>({nextNode:()=>null}),dispatchEvent(){}};
+for (const lang of ['pt-BR','en','zh-CN','hi','es','ar']) test('UI, capture and built-in presets in '+lang,()=>{
+  const window={addEventListener(){}};
+  vm.runInNewContext(catalog,{window,document,navigator:{language:lang},Node:{ELEMENT_NODE:1},NodeFilter:{},CustomEvent:class{},MutationObserver:class{observe(){}}});
+  const {messages,language,t,translate,introQuestion}=window.PutsI18n;
+  assert.equal(language,lang);
+  assert.equal(root.dir,lang==='ar'?'rtl':'ltr');
+  for (let step=0;step<3;step++) {
+    const question=introQuestion(step);
+    assert.ok(question.before && question.verb && question.after);
+    assert.ok(question.label.includes(question.verb));
+    if (lang!=='en') assert.doesNotMatch(question.label,/Can you|But can you/);
+  }
+  for (const source of [
+    'Pular','Próximo','Começar','Entendi','Começar tutorial','Toque para tentar de novo',
+    'Use as setas para trocar de visual','Toque no nome da faixa','Experimente com seu som',
+    'Agora é com você','Todos os direitos reservados','Atalhos de teclado','Como escolho o som?'
+  ]) {
+    assert.ok(messages.has(source),source);
+    if (lang!=='pt-BR') assert.notEqual(t(source),source,source);
+  }
+  for (const [source,keys] of [
+    ['O espectro desenha os traços, e a música alterna pinceladas e efeitos nos espelhos. S muda os eixos; N limpa a tinta.',['S','N']],
+    ['A caneta vai e volta sobre a textura de papel que cobre o palco; o histórico fica imóvel e apaga devagar. Frequência e amplitude desenham os arcos. P pausa o traço; N limpa.',['P','N']],
+    ['Campo amplo de interferência com duas fontes, waveform no relevo e vinheta suave; clique move a fonte e W alterna linhas/pontos.',['W']]
+  ]) {
+    assert.ok(messages.has(source),source);
+    for (const key of keys) assert.match(t(source),new RegExp('(^|[^A-Za-z])'+key+'([^A-Za-z]|$)'),source);
+  }
+  assert.ok(labels.length>350);
+  const missing=[...new Set(labels.filter(s=>!literal.test(s)&&!messages.has(s)))];
+  assert.deepEqual(missing,[]);
+  for(const [key,values] of messages){
+    if(!key)continue;
+    assert.equal(values.length,5,key);
+    assert.ok(t(key).trim(),key);
+    assert.deepEqual((t(key).match(/\{\w+\}/g)||[]).sort(),(key.match(/\{\w+\}/g)||[]).sort(),key);
+  }
+  const card={closest:()=>true};
+  assert.equal(translate('Ver Shader · Maré cromática',card,'aria-label'),t('Ver {name}',{name:t('Shader · Maré cromática')}));
+  assert.equal(translate('MilkDrop clássico · Geiss',card,'aria-description'),t('MilkDrop clássico')+' · Geiss');
+});

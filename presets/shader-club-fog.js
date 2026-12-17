@@ -5,6 +5,7 @@
 const fragment = `#version 300 es
 precision highp float;
 uniform int iQuality;
+uniform vec4 iLook;
 uniform vec3 iResolution,iBands;
 uniform vec4 iSpectrum[3],iProjectorPose[4],iProjectorScan[4],iProjectorShadow[4];
 uniform float iShow;
@@ -41,6 +42,9 @@ vec3 projector(vec2 p,vec2 source,int id,float medium){
   vec2 lens=p-source*.19;
   beam+=mix(tint,vec3(.67,.75,.86),.65)*exp(-dot(lens,lens)*2.1)*shadow.w;
  }
+ if(iLook.x>0.) pose.z*=vec4(.64,1.65,.42,1.28)[int(iLook.x)-1];
+ pose.z*=.85+.56*iLook.y;
+ if(iLook.x>0.) pose.w=vec4(2.,7.,1.,5.)[int(iLook.x)-1];
  float along=dot(q,pose.xy);
  if(along<=0.)return beam;
  float depth=max(.025,along),side=dot(q,vec2(-pose.y,pose.x));
@@ -60,8 +64,8 @@ vec3 projector(vec2 p,vec2 source,int id,float medium){
  float obstruction=1.-occlusion*shadow.z;
  float nearMask=smoothstep(0.,.075,along),range=exp(-along*.20);
  float noteLane=spectral(int(mod(tooth+4.+float(id)*3.,12.)));
- float power=scan.w*(1.+noteLane*.24);
- beam+=tint*(core*.96+bloom*.48+exp(-distance/(.037+depth*.031))*.22)
+ float power=scan.w*(.78+noteLane*1.6+iLook.w*.92);
+ beam+=tint*(core*1.28+bloom*(.61+.58*iLook.z)+exp(-distance/(.037+depth*.031))*.22)
       *apertureMask*activeTeeth*nearMask*range*medium*obstruction*power;
  return beam;
 }

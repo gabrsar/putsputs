@@ -4,18 +4,18 @@ const dt=Math.min(a.dt||1/60,.06),t=a.time,w=p.width,h=p.height;
 const bands=Object.values(a.groups||{}).sort((x,y)=>x.low-y.low);
 const clamp=v=>Math.max(0,Math.min(1,v));
 const strengths=bands.map(g=>g.enabled?(a.visualLevel?a.visualLevel(g.db??-120):clamp(((g.db??-120)+80)/55)):0);
-const loud=strengths.length?Math.max(...strengths):0;
+const silkMode=a.presetParams?.silkMode??0;
 const region=(lo,hi)=>{const selected=strengths.filter((_,i)=>bands[i].low<hi&&bands[i].high>lo);return selected.reduce((n,x)=>n+x,0)/Math.max(1,selected.length);};
-const low=region(25,250);
 const high=region(4000,22000);
 const valueAt=i=>strengths[((i%strengths.length)+strengths.length)%strengths.length]||0;
 p.blendMode(p.BLEND);p.colorMode(p.RGB,255);
 
 if(!s.surface){s.surface=p.createGraphics(w,h);s.surface.pixelDensity(Math.max(a.pixelDensity??1,(a.renderScale??1)>.6?Math.min(1.65,Math.sqrt(2000000/(w*h))):1));s.dispose=()=>s.surface.remove();}
 const g=s.surface;if(g.width!==w||g.height!==h)g.resizeCanvas(w,h);
+if(s.silkMode!==silkMode){g.clear();s.silkMode=silkMode;}
 g.resetMatrix();g.blendMode(p.BLEND);g.colorMode(p.RGB,255);g.background(3,3,12,255*(1-Math.exp(-dt/.48)));window.avsDecayHistory?.(g,dt);
 p.background(3,3,12);
-g.translate(w/2,h/2);g.rotate(t*.035+Math.sin(t*.045)*.12);
+g.translate(w/2,h/2);g.rotate(t*[.035,-.07,.105,.022][silkMode]+Math.sin(t*.045)*.12);
 g.colorMode(p.HSB,360,100,100,255);g.blendMode(p.ADD);g.noFill();
 const active=bands.reduce((count,band,i)=>count+(band.enabled&&strengths[i]>.14?1:0),0);
 s.activeAverage??=active;
@@ -28,8 +28,11 @@ if(s.symmetryHold===0&&Math.abs(desired-s.sectors)>.69){
  s.symmetryHold=1.6;
 }
 const waveform=a.waveform??[];
+const aperture=Math.min(w,h)*[.051,.108,.064,.082][silkMode];
+const sectorCount=[s.sectors,9,5,12][silkMode];
 window.avsNestedKaleido(g,p,{
- count:s.sectors,radius:Math.hypot(w,h)*.66,time:t,value:valueAt,
+ silkMode,aperture,
+ count:sectorCount,radius:Math.hypot(w,h)*.66,time:t,value:valueAt,
  mids:region(250,4000),highs:high,silk:true,petals:false,frameAlpha:Math.min(1,dt*60),
  wave:u=>waveform[Math.floor(u*Math.max(0,waveform.length-1))]||0,
 });

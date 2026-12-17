@@ -52,7 +52,8 @@
       const status = blocked || text('O Firefox pode abrir o seletor sem oferecer áudio. Se a opção não aparecer, use um arquivo de música ou tente compartilhar no Chrome ou Edge de computador.');
       if (note.textContent !== status) note.textContent = status;
     }
-    start.disabled = Boolean(blocked);
+    guide.querySelector('.tab-tour').hidden=Boolean(blocked||firefox);
+    start.hidden=start.disabled=Boolean(blocked||firefox);
     const secureLink = document.getElementById('capture-https-link');
     if (secureLink) {
       secureLink.hidden = window.isSecureContext || location.protocol !== 'http:';
@@ -86,7 +87,8 @@
     document.getElementById('file').click();
   };
   document.getElementById('system').onclick = () => {
-    if (blockedReason() || firefox) {
+    const localHost = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) && window.remoteAudio;
+    if (blockedReason() || firefox || (!localHost && document.documentElement.dataset.intro!=='done')) {
       window.captureGuide.open();
       return;
     }

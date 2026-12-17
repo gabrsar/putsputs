@@ -5,6 +5,26 @@
 
   // Each row gives the original Portuguese, then English, Chinese, Hindi, Spanish, and Arabic.
   const messages = new Map(`
+Outros visuais|Other visuals|其他视觉效果|अन्य दृश्य|Otros efectos|مؤثرات أخرى
+Tecnologia|Technology|技术|तकनीक|Tecnología|التقنية
+Como funciona|How it works|工作原理|यह कैसे काम करता है|Cómo funciona|كيف يعمل
+Saiba mais|Learn more|了解更多|और जानें|Más información|اعرف المزيد
+3Blue1Brown|3Blue1Brown|3Blue1Brown|3Blue1Brown|3Blue1Brown|3Blue1Brown
+Onda|Wave|波形|तरंग|Onda|الموجة
+Espectro|Spectrum|频谱|स्पेक्ट्रम|Espectro|الطيف
+Visual|Visual|画面|दृश्य|Imagen|الصورة
+A onda mostra como o som varia no tempo. A transformada rápida de Fourier (FFT) mede a força de cada frequência em um trecho curto. O resultado é o espectro.|The wave shows how sound changes over time. A fast Fourier transform (FFT) measures the strength of each frequency in a short segment. The result is the spectrum.|波形显示声音随时间的变化。快速傅里叶变换（FFT）测量短片段中各频率的强度，得到频谱。|तरंग दिखाती है कि समय के साथ ध्वनि कैसे बदलती है। फास्ट फूरियर ट्रांसफॉर्म (FFT) एक छोटे अंश में हर आवृत्ति की तीव्रता मापता है। इससे स्पेक्ट्रम मिलता है।|La onda muestra cómo cambia el sonido con el tiempo. La transformada rápida de Fourier (FFT) mide la intensidad de cada frecuencia en un fragmento breve. El resultado es el espectro.|تُظهر الموجة تغير الصوت مع الزمن. يقيس تحويل فورييه السريع (FFT) شدة كل تردد في مقطع قصير فنحصل على الطيف.
+Nesta simulação, os graves expandem o círculo, os médios formam pétalas e os agudos acendem pontos de luz.|In this simulation, bass expands the circle, mids shape the petals and treble lights up the dots.|在此模拟中，低音使圆圈扩大，中音形成花瓣，高音点亮光点。|इस उदाहरण में बास से घेरा फैलता है, मध्य सुरों से पंखुड़ियाँ बनती हैं और ऊँचे सुरों से बिंदु चमकते हैं।|En esta simulación, los graves expanden el círculo, los medios forman pétalos y los agudos iluminan los puntos.|في هذه المحاكاة توسّع الترددات المنخفضة الدائرة، وتشكّل المتوسطة البتلات، وتضيء العالية النقاط.
+Estilo|Style|风格|शैली|Estilo|النمط
+Espelhado|Mirrored|镜像|प्रतिबिंब|Espejo|انعكاس
+Barras|Bars|条形|पट्टियाँ|Barras|أعمدة
+Linha|Line|线条|रेखा|Línea|خط
+Aurora|Aurora|极光|ध्रुवीय ज्योति|Aurora|شفق
+Tempestade|Storm|风暴|तूफ़ान|Tormenta|عاصفة
+Espiral|Spiral|螺旋|सर्पिल|Espiral|لولب
+Flor|Flower|花|फूल|Flor|زهرة
+Manter o som ligado|Keep sound on|保持声音开启|आवाज़ चालू रखें|Mantener el sonido|إبقاء الصوت مفعّلًا
+Aproxime o cursor para aumentar o volume|Move closer to turn it up|移近鼠标可提高音量|आवाज़ बढ़ाने के लिए कर्सर पास लाएँ|Acerca el cursor para subir el volumen|قرّب المؤشر لرفع الصوت
 Idioma|Language|语言|भाषा|Idioma|اللغة
 Automático|Automatic|自动|स्वचालित|Automático|تلقائي
 putsputs · veja o som|putsputs · see the sound|putsputs · 看见声音|putsputs · ध्वनि देखें|putsputs · mira el sonido|putsputs · شاهد الصوت
@@ -354,26 +374,26 @@ Sobre|About|关于|परिचय|Acerca de|حول
 Atalhos|Shortcuts|快捷键|शॉर्टकट|Atajos|الاختصارات
 Créditos|Credits|鸣谢|श्रेय|Créditos|الاعتمادات
 Informações|Information|信息|जानकारी|Información|معلومات
-Como começo?|How do I get started?|如何开始？|कैसे शुरू करूँ?|¿Cómo empiezo?|كيف أبدأ؟
-Clique no nome da faixa para escolher uma música de exemplo, abrir arquivos ou uma pasta, usar o microfone ou compartilhar o áudio do computador.|Click the track name to pick a sample, open files or a folder, use your mic, or share computer audio.|点击曲目名称，即可选择示例音乐、打开文件或文件夹、使用麦克风或共享电脑音频。|उदाहरण चुनने, फ़ाइलें या फ़ोल्डर खोलने, माइक्रोफ़ोन इस्तेमाल करने या कंप्यूटर का ऑडियो साझा करने के लिए गीत के नाम पर क्लिक करें।|Haz clic en el nombre de la pista para elegir un ejemplo, abrir archivos o una carpeta, usar el micrófono o compartir el audio del ordenador.|انقر على اسم المقطع لاختيار مثال أو فتح ملفات أو مجلد أو استخدام الميكروفون أو مشاركة صوت الكمبيوتر.
+Como escolho o som?|How do I choose audio?|如何选择音频？|ऑडियो कैसे चुनें?|¿Cómo elijo el audio?|كيف أختار الصوت؟
+Toque no nome da faixa para ouvir uma rádio, escolher um exemplo, abrir músicas do dispositivo ou usar o áudio do microfone ou do computador.|Tap the track name to listen to radio, select a sample, open music on your device or use microphone or computer audio.|点按曲名即可听电台、选择示例、打开本地音乐或使用麦克风或电脑音频。|रेडियो, उदाहरण, अपनी फ़ाइलें, माइक्रोफ़ोन या कंप्यूटर का ऑडियो चुनने के लिए गाने के नाम पर टैप करें।|Toca el nombre de la pista para escuchar la radio, elegir un ejemplo, abrir música del dispositivo o usar el audio del micrófono o del equipo.|اضغط على اسم المقطع للاستماع إلى الراديو أو اختيار مثال أو فتح موسيقى من جهازك أو استخدام صوت الميكروفون أو الكمبيوتر.
 Dá para usar Spotify ou YouTube?|Can I use Spotify or YouTube?|能用 Spotify 或 YouTube 吗？|क्या मैं Spotify या YouTube चला सकता हूँ?|¿Puedo usar Spotify o YouTube?|هل يمكنني استخدام Spotify أو YouTube؟
 Sim. Em Áudio do computador, escolha a aba que está tocando e marque “Compartilhar áudio” no seletor do navegador. Para um app separado, escolha a janela ou a tela inteira se o seletor oferecer áudio para essa opção.|Yes. Choose Computer audio, select the tab playing music, and turn on “Share audio” in the browser picker. For a separate app, choose its window or entire screen if the picker offers audio for that option.|可以。选择电脑音频，在浏览器选择器中选中播放音乐的标签页并勾选“共享音频”。对于独立应用，如果选择器提供音频选项，可选择应用窗口或整个屏幕。|हाँ। कंप्यूटर ऑडियो चुनें, चल रहे टैब को चुनें और ब्राउज़र में “ऑडियो साझा करें” चालू करें। अलग ऐप के लिए उसकी विंडो या पूरी स्क्रीन चुनें, अगर उसमें ऑडियो का विकल्प हो।|Sí. En Audio del ordenador, elige la pestaña que reproduce música y activa «Compartir audio». Para una aplicación aparte, elige su ventana o toda la pantalla si el selector ofrece audio para esa opción.|نعم. اختر صوت الكمبيوتر وحدد علامة التبويب التي تشغّل الموسيقى وفعّل «مشاركة الصوت». للتطبيقات المنفصلة، اختر نافذتها أو الشاشة كاملة إذا كان خيار الصوت متاحًا.
-Por que o compartilhamento veio sem som?|Why is the shared audio silent?|为什么共享后没有声音？|साझा करने पर आवाज़ क्यों नहीं आ रही?|¿Por qué no llega el audio compartido?|لماذا لا يصل الصوت عند المشاركة؟
-Confira se a fonte está tocando e se você marcou a opção de áudio. Se ela não aparecer, tente compartilhar uma aba no Chrome ou Edge de computador. Arquivos locais e microfone também funcionam como fontes.|Check that your source is playing and that you enabled audio sharing. If the option is missing, try sharing a tab in desktop Chrome or Edge. Local files and the microphone also work as sources.|确认音源正在播放且已启用音频共享。如果没有此选项，请在桌面版 Chrome 或 Edge 中尝试共享标签页。也可以使用本地文件和麦克风。|देखें कि स्रोत चल रहा है और ऑडियो साझा करने का विकल्प चालू है। विकल्प न दिखे तो डेस्कटॉप Chrome या Edge में टैब साझा करें। स्थानीय फ़ाइलें और माइक्रोफ़ोन भी इस्तेमाल कर सकते हैं।|Comprueba que la fuente esté reproduciendo y que hayas activado compartir audio. Si no aparece la opción, prueba con una pestaña en Chrome o Edge de escritorio. También puedes usar archivos locales o el micrófono.|تحقق من تشغيل المصدر وتفعيل مشاركة الصوت. إذا غاب الخيار، جرّب مشاركة علامة تبويب في Chrome أو Edge على الكمبيوتر. يمكنك أيضًا استخدام الملفات المحلية أو الميكروفون.
+Compartilhei a tela. Cadê o som?|Why is the shared audio silent?|为什么共享后没有声音？|साझा करने पर आवाज़ क्यों नहीं आ रही?|¿Por qué no llega el audio compartido?|لماذا لا يصل الصوت عند المشاركة؟
+Confira se a música está tocando. Ao compartilhar, marque “Compartilhar áudio”. Se a opção não aparecer, tente compartilhar uma aba no Chrome ou no Edge pelo computador.|Check that your source is playing and that you enabled audio sharing. If the option is missing, try sharing a tab in desktop Chrome or Edge. Local files and the microphone also work as sources.|确认音源正在播放且已启用音频共享。如果没有此选项，请在桌面版 Chrome 或 Edge 中尝试共享标签页。也可以使用本地文件和麦克风。|देखें कि स्रोत चल रहा है और ऑडियो साझा करने का विकल्प चालू है। विकल्प न दिखे तो डेस्कटॉप Chrome या Edge में टैब साझा करें। स्थानीय फ़ाइलें और माइक्रोफ़ोन भी इस्तेमाल कर सकते हैं।|Comprueba que la fuente esté reproduciendo y que hayas activado compartir audio. Si no aparece la opción, prueba con una pestaña en Chrome o Edge de escritorio. También puedes usar archivos locales o el micrófono.|تحقق من تشغيل المصدر وتفعيل مشاركة الصوت. إذا غاب الخيار، جرّب مشاركة علامة تبويب في Chrome أو Edge على الكمبيوتر. يمكنك أيضًا استخدام الملفات المحلية أو الميكروفون.
 Como os visuais reagem à música?|How do visuals react to music?|视觉效果如何响应音乐？|दृश्य संगीत पर कैसे प्रतिक्रिया देते हैं?|¿Cómo reaccionan los visuales a la música?|كيف تتفاعل العروض مع الموسيقى؟
 O PutsPuts analisa o som em tempo real. Cada visual usa sinais como graves, volume e ritmo do seu jeito, então vale experimentar a mesma faixa com visuais diferentes.|PutsPuts analyzes sound in real time. Each visual uses signals such as bass, volume, and rhythm in its own way, so try the same track with different visuals.|PutsPuts 实时分析声音。每种视觉效果以不同方式利用低音、音量和节奏等信号，可以用同一首歌尝试不同效果。|PutsPuts रियल टाइम में ध्वनि का विश्लेषण करता है। हर दृश्य बास, वॉल्यूम और लय का अलग तरह से इस्तेमाल करता है। एक ही गीत पर अलग दृश्य आज़माएँ।|PutsPuts analiza el sonido en tiempo real. Cada visual usa señales como los graves, el volumen y el ritmo a su manera. Prueba la misma pista con distintos visuales.|يحلّل PutsPuts الصوت لحظيًا. يستخدم كل عرض إشارات مثل الجهير ومستوى الصوت والإيقاع بطريقته. جرّب المقطع نفسه مع عروض مختلفة.
 Seu som, seu visual.|Your sound, your visual.|你的声音，你的视觉。|आपकी ध्वनि, आपका दृश्य।|Tu sonido, tu visual.|صوتك، وعرضك البصري.
-Escolha uma música para começar. Troque os visuais e ajuste o movimento e o brilho.|Choose a track to begin. Switch visuals and adjust motion and brightness.|选择一首音乐开始。切换视觉效果并调整运动与亮度。|शुरू करने के लिए एक गीत चुनें। दृश्य बदलें और गति व चमक समायोजित करें।|Elige una canción para empezar. Cambia los visuales y ajusta el movimiento y el brillo.|اختر مقطعًا للبدء. بدّل العروض واضبط الحركة والسطوع.
+Use as setas para trocar de visual. Abra o seletor para escolher o modo Zen, Party ou All.|Use the arrows to switch visuals. Open the picker to choose Zen, Party or All.|用箭头切换视觉效果。打开选择器，选择 Zen、Party 或 All。|तीरों से दृश्य बदलें। चयन में Zen, Party या All चुनें।|Usa las flechas para cambiar de efecto. Abre el selector para elegir Zen, Party o All.|استخدم الأسهم لتغيير المؤثر وافتح القائمة لاختيار Zen أو Party أو All.
 Seu áudio fica aqui.|Your audio stays here.|你的音频留在这里。|आपका ऑडियो यहीं रहता है।|Tu audio se queda aquí.|يبقى صوتك هنا.
 A análise acontece no navegador, sem gravar ou enviar seu áudio. Seus presets e preferências ficam neste dispositivo.|Analysis runs in your browser without recording or uploading audio. Your presets and preferences stay on this device.|分析在浏览器中进行，不录制或上传音频。预设和偏好保存在本设备上。|विश्लेषण ब्राउज़र में होता है, बिना ऑडियो रिकॉर्ड या अपलोड किए। आपके प्रीसेट और पसंद इसी डिवाइस पर रहते हैं।|El análisis ocurre en tu navegador sin grabar ni subir audio. Tus presets y preferencias se guardan en este dispositivo.|يتم التحليل في متصفحك دون تسجيل الصوت أو رفعه. تبقى إعداداتك وتفضيلاتك على هذا الجهاز.
 Para capturar o computador, use HTTPS e marque “Compartilhar áudio” no seletor do navegador. A disponibilidade depende do navegador e do sistema.|To capture computer audio, use HTTPS and enable “Share audio” in the browser picker. Availability depends on your browser and system.|要捕获电脑音频，请使用 HTTPS，并在浏览器选择器中勾选“分享音频”。可用性取决于浏览器和系统。|कंप्यूटर ऑडियो के लिए HTTPS इस्तेमाल करें और ब्राउज़र के चयन में “ऑडियो साझा करें” चालू करें। उपलब्धता ब्राउज़र और सिस्टम पर निर्भर है।|Para capturar el audio del ordenador, usa HTTPS y activa “Compartir audio” en el selector. La disponibilidad depende del navegador y del sistema.|لالتقاط صوت الكمبيوتر، استخدم HTTPS وفعّل «مشاركة الصوت» في منتقي المتصفح. يعتمد التوفر على المتصفح والنظام.
-Menos cliques, mais música.|Fewer clicks, more music.|更少点击，更多音乐。|कम क्लिक, अधिक संगीत।|Menos clics, más música.|نقرات أقل وموسيقى أكثر.
+Atalhos de teclado|Keyboard shortcuts|键盘快捷键|कीबोर्ड शॉर्टकट|Atajos de teclado|اختصارات لوحة المفاتيح
 Trocar visual|Change visual|切换视觉效果|दृश्य बदलें|Cambiar visual|تغيير العرض
-Pausar ou retomar a troca de visuais|Pause or resume visual cycling|暂停或继续自动切换|दृश्य बदलना रोकें या जारी रखें|Pausar o reanudar el cambio de visuales|إيقاف تبديل العروض مؤقتًا أو استئنافه
+Pausar ou retomar a troca automática|Pause or resume visual cycling|暂停或继续自动切换|दृश्य बदलना रोकें या जारी रखें|Pausar o reanudar el cambio de visuales|إيقاف تبديل العروض مؤقتًا أو استئنافه
 Fechar painéis ou sair da tela cheia|Close panels or exit fullscreen|关闭面板或退出全屏|पैनल बंद करें या पूरी स्क्रीन से बाहर आएँ|Cerrar paneles o salir de pantalla completa|إغلاق اللوحات أو مغادرة ملء الشاشة
 Aplicar código no editor|Apply code in the editor|应用编辑器代码|संपादक में कोड लागू करें|Aplicar código en el editor|تطبيق الكود في المحرر
 Nos visuais 3D, arraste para mover a câmera.|Drag to move the camera in 3D visuals.|在 3D 视觉效果中拖动可移动相机。|3D दृश्यों में कैमरा घुमाने के लिए खींचें।|Arrastra para mover la cámara en los visuales 3D.|اسحب لتحريك الكاميرا في العروض ثلاثية الأبعاد.
-Música de gente de verdade.|Music made by real people.|真人创作的音乐。|असली लोगों का बनाया संगीत।|Música creada por personas.|موسيقى يصنعها أشخاص حقيقيون.
+Músicas de exemplo e do tutorial|Sample and tutorial music|示例和教程音乐|उदाहरण और ट्यूटोरियल का संगीत|Música de ejemplo y del tutorial|موسيقى الأمثلة والشرح
 Faixas de Kevin MacLeod (|Tracks by Kevin MacLeod (|Kevin MacLeod 的音乐（|Kevin MacLeod के गीत (|Canciones de Kevin MacLeod (|مقاطع من Kevin MacLeod (
 ), sob|), under|），采用|), लाइसेंस|), bajo|)، بترخيص
 . MP3 originais, sem alterações.|. Original, unmodified MP3s.|。原始 MP3，未经修改。|. मूल MP3, बिना बदलाव।|. MP3 originales, sin cambios.|. ملفات MP3 أصلية دون تعديل.
@@ -384,7 +404,7 @@ Feito com|Made with|制作工具|इनसे बनाया गया|Hecho co
 Uma música, infinitos visuais.|One track, endless visuals.|一首音乐，无限视觉。|एक गीत, अनगिनत दृश्य।|Una canción, infinitos visuales.|مقطع واحد، عروض بصرية بلا حدود.
 Espaço|Space|空格|स्पेस|Espacio|مسافة
 
-Consulte a origem e a licença de cada faixa.|See the source and license for each track.|查看每首音乐的来源和许可。|हर गीत का स्रोत और लाइसेंस देखें।|Consulta el origen y la licencia de cada canción.|راجع مصدر كل مقطع وترخيصه.
+Toque no nome da faixa para ver a fonte. A licença aparece ao lado.|Tap the track name to see its source. The license appears beside it.|点按曲名查看来源，许可证显示在旁边。|स्रोत देखने के लिए गाने के नाम पर टैप करें। लाइसेंस उसके पास दिखता है।|Toca el nombre de la pista para ver su origen. La licencia aparece al lado.|اضغط على اسم المقطع لرؤية مصدره. يظهر الترخيص بجانبه.
 `.trim().split('\n').map(row => {
     const [source, ...translations] = row.split('|');
     return [source, translations];
@@ -557,6 +577,25 @@ NONE|NONE|无音频|ऑडियो नहीं|SIN AUDIO|لا يوجد صوت
     messages.set(source, translations);
   }
 
+  for (const row of `
+Pular|Skip|跳过|छोड़ें|Saltar|تخطي
+Todos os direitos reservados|All rights reserved|保留所有权利|सर्वाधिकार सुरक्षित|Todos los derechos reservados|جميع الحقوق محفوظة
+Próximo|Next|下一步|अगला|Siguiente|التالي
+Começar|Start|开始|शुरू करें|Empezar|ابدأ
+Entendi|Got it|明白了|समझ गया|Entendido|فهمت
+Começar tutorial|Start tutorial|开始教程|ट्यूटोरियल शुरू करें|Iniciar tutorial|ابدأ الشرح
+Toque para tentar de novo|Tap to retry|点按重试|फिर कोशिश करने के लिए टैप करें|Toca para reintentar|اضغط للمحاولة مجددًا
+Use as setas para trocar de visual|Use the arrows to switch visuals|用箭头切换视觉效果|तीरों से दृश्य बदलें|Usa las flechas para cambiar de visual|استخدم الأسهم لتبديل العرض البصري
+Toque no nome da faixa|Tap the track name|点按曲名|गाने के नाम पर टैप करें|Toca el nombre de la pista|اضغط على اسم المقطع
+Experimente com seu som|Try your own audio|试试自己的音频|अपना ऑडियो आज़माएँ|Prueba tu propio audio|جرّب صوتك الخاص
+Agora é com você|Now it’s your turn|现在轮到你了|अब आपकी बारी है|Ahora te toca a ti|والآن دورك
+Abra Visuais para escolher o modo. Zen tem movimentos suaves. Party traz luzes piscantes e movimento rápido. All reúne todos os visuais.|Open Visuals to choose a mode. Zen uses gentle motion. Party features flashing lights and fast motion. All includes every visual.|打开“视觉效果”选择模式。Zen 的动作柔和。Party 有闪烁灯光和快速运动。All 包含全部视觉效果。|मोड चुनने के लिए Visuals खोलें। Zen में हल्की गति है। Party में चमकती रोशनी और तेज़ गति है। All में सभी दृश्य शामिल हैं।|Abre Visuales para elegir el modo. Zen ofrece movimientos suaves. Party incluye luces parpadeantes y movimiento rápido. All reúne todos los visuales.|افتح «العروض البصرية» لاختيار الوضع. يقدم Zen حركة هادئة. يتضمن Party أضواء وامضة وحركة سريعة. يضم All جميع العروض.
+Edição de Flower In A Hurricane · Justice, Tame Impala, SZA & King Gizzard & The Lizard Wizard|Edit of Flower In A Hurricane · Justice, Tame Impala, SZA & King Gizzard & The Lizard Wizard|《Flower In A Hurricane》编辑版 · Justice、Tame Impala、SZA 和 King Gizzard & The Lizard Wizard|Flower In A Hurricane का संपादित संस्करण · Justice, Tame Impala, SZA & King Gizzard & The Lizard Wizard|Edición de Flower In A Hurricane · Justice, Tame Impala, SZA y King Gizzard & The Lizard Wizard|نسخة معدّلة من Flower In A Hurricane · Justice، Tame Impala، SZA وKing Gizzard & The Lizard Wizard
+`.trim().split('\n')) {
+    const [source, ...translations] = row.split('|');
+    messages.set(source, translations);
+  }
+
   function resolveLanguage(value) {
     if (typeof value !== 'string') return undefined;
     const primary = value.toLowerCase().split(/[-_]/, 1)[0];
@@ -571,6 +610,45 @@ NONE|NONE|无音频|ऑडियो नहीं|SIN AUDIO|لا يوجد صوت
   }
 
   let activeLanguage=detectLanguage();
+
+  // The word order of the opening question varies by language.
+  const introQuestions = {
+    'pt-BR': [
+      ['Você consegue','ouvir','sua música?'],
+      ['Você consegue','sentir','sua música?'],
+      ['Mas você consegue','ver','sua música?']
+    ],
+    en: [
+      ['Can you','hear','your music?'],
+      ['Can you','feel','your music?'],
+      ['But can you','see','your music?']
+    ],
+    'zh-CN': [
+      ['你能','听见','自己的音乐吗？'],
+      ['你能','感受到','自己的音乐吗？'],
+      ['但你能','看见','自己的音乐吗？']
+    ],
+    hi: [
+      ['क्या आप अपने संगीत को','सुन','सकते हैं?'],
+      ['क्या आप अपने संगीत को','महसूस कर','सकते हैं?'],
+      ['लेकिन क्या आप अपने संगीत को','देख','सकते हैं?']
+    ],
+    es: [
+      ['¿Puedes','oír','tu música?'],
+      ['¿Puedes','sentir','tu música?'],
+      ['¿Pero puedes','ver','tu música?']
+    ],
+    ar: [
+      ['هل يمكنك','سماع','موسيقاك؟'],
+      ['هل يمكنك','الإحساس','بموسيقاك؟'],
+      ['لكن هل يمكنك','رؤية','موسيقاك؟']
+    ]
+  };
+
+  function introQuestion(index) {
+    const [before, verb, after] = introQuestions[activeLanguage][index];
+    return {before, verb, after, label: [before, verb, after].join(activeLanguage === 'zh-CN' ? '' : ' ')};
+  }
 
   function t(source, values = {}) {
     if (typeof source !== 'string') return source;
@@ -617,9 +695,9 @@ NONE|NONE|无音频|ऑडियो नहीं|SIN AUDIO|لا يوجد صوت
     if (attribute === 'aria-label') {
       if (element.closest('.preset-card')) {
         const include = /^Incluir (.+) na sessão$/s.exec(source);
-        if (include) return t('Incluir {name} na sessão', { name: include[1] });
+        if (include) return t('Incluir {name} na sessão', { name: t(include[1]) });
         for (const verb of ['Ver', 'Favoritar']) {
-          if (source.startsWith(verb + ' ')) return t(verb + ' {name}', { name: source.slice(verb.length + 1) });
+          if (source.startsWith(verb + ' ')) return t(verb + ' {name}', { name: t(source.slice(verb.length + 1)) });
         }
       }
       if (element.closest('.group-row')) {
@@ -629,7 +707,17 @@ NONE|NONE|无音频|ऑडियो नहीं|SIN AUDIO|لا يوجد صوت
     }
 
     if (messages.has(source)) return t(source);
+    if (/^(MilkDrop clássico|Fractais MilkDrop|Geometria das ondas|Cópia local) · /.test(source)) {
+      return source.split(' · ').map(part => t(part)).join(' · ');
+    }
+    const localName = /^Preset local: (.+)$/.exec(source);
+    if (localName) return t('Preset local: {name}', {name: localName[1]});
     if (attribute) return source;
+    const playlist = /^(\d+) músicas · reprodução em sequência$/.exec(source);
+    if (playlist) return t('{count} músicas · reprodução em sequência', {count: playlist[1]});
+    if (id === 'milkdrop-archive-status' && source.startsWith('Não foi possível abrir o acervo: ')) {
+      return t('Não foi possível abrir o acervo') + ': ' + t(source.split(': ').slice(1).join(': '));
+    }
 
     if (id === 'capture-health') return translateDiagnostic(source);
     if (id === 'state' && source.startsWith('Captura conectada · motor ')) {
@@ -645,7 +733,7 @@ NONE|NONE|无音频|ऑडियो नहीं|SIN AUDIO|لا يوجد صوت
       if (id === 'meters') values.source = t(values.source);
       return t(template, values);
     }
-    if (['status', 'local-preset-status', 'preset-description', 'state'].includes(id)) {
+    if (['status', 'milkdrop-status', 'audio-list-status', 'local-preset-status', 'preset-description', 'state'].includes(id)) {
       for (const prefix of errorPrefixes) {
         if (source.startsWith(prefix + ': ')) {
           return t(prefix + ': {detail}', { detail: t(source.slice(prefix.length + 2)) });
@@ -662,7 +750,7 @@ Médios|Mids|中音|मध्य स्वर|Medios|متوسط
 Agudos|Treble|高音|ऊँचे स्वर|Agudos|حاد
 Graves à esquerda, médios no centro, agudos à direita. A altura acompanha a intensidade do som.|Bass on the left, mids in the center, treble on the right. Height follows sound intensity.|左侧是低音，中间是中音，右侧是高音。高度随声音强度变化。|बाईं ओर बास, बीच में मध्य स्वर और दाईं ओर ऊँचे स्वर। ऊँचाई ध्वनि की तीव्रता दिखाती है।|Graves a la izquierda, medios en el centro y agudos a la derecha. La altura sigue la intensidad del sonido.|الجهير يسارًا والمتوسط في الوسط والحاد يمينًا. يتبع الارتفاع شدة الصوت.
 Veja o som · primeira escuta|See the sound · first listen|看见声音 · 初次聆听|ध्वनि देखें · पहली बार सुनें|Mira el sonido · primera escucha|شاهد الصوت · الاستماع الأول
-Uma linha de luz revela a música: graves à esquerda, agudos à direita; a altura acompanha a intensidade. Experimente com a faixa Primeira luz.|A line of light reveals the music: bass on the left, treble on the right; height follows intensity. Try the demo track.|一条光线展现音乐：左侧低音，右侧高音；高度随强度变化。试试演示音乐。|रोशनी की एक रेखा संगीत दिखाती है: बाईं ओर बास, दाईं ओर ऊँचे स्वर; ऊँचाई तीव्रता दिखाती है। डेमो संगीत आज़माएँ।|Una línea de luz revela la música: graves a la izquierda, agudos a la derecha; la altura sigue la intensidad. Prueba la pista de demostración.|يكشف خط من الضوء الموسيقى: الجهير يسارًا والحاد يمينًا، والارتفاع يتبع الشدة. جرّب المقطع التجريبي.
+Uma linha de luz revela a música: graves à esquerda, agudos à direita; a altura acompanha a intensidade. Experimente com a faixa Primeira luz.|A line of light reveals the music: bass on the left, treble on the right; height follows intensity. Try it with the First Light track.|一条光线揭示了音乐：左边是低音，右边是高音；高度跟随强度。尝试一下“First Light”曲目。|प्रकाश की एक रेखा संगीत को प्रकट करती है: बाईं ओर बास, दाईं ओर ट्रेबल; ऊँचाई तीव्रता का अनुसरण करती है। इसे फ़र्स्ट लाइट ट्रैक के साथ आज़माएँ।|Una línea de luz revela la música: graves a la izquierda, agudos a la derecha; la altura sigue a la intensidad. Pruébalo con la pista First Light.|يكشف خط من الضوء عن الموسيقى: الجهير على اليسار، والثالث على اليمين؛ الارتفاع يتبع الشدة. جربه مع مسار First Light.
 Primeira luz · uma descoberta musical|First light · a musical discovery|初光 · 一场音乐探索|पहली किरण · एक संगीत खोज|Primera luz · un descubrimiento musical|الضوء الأول · اكتشاف موسيقي
 Composição original · síntese digital|Original composition · digital synthesis|原创作品 · 数字合成|मौलिक रचना · डिजिटल संश्लेषण|Composición original · síntesis digital|تأليف أصلي · توليف رقمي
 Conheça o putsputs|Discover putsputs|认识 putsputs|putsputs को जानें|Descubre putsputs|اكتشف putsputs
@@ -683,15 +771,284 @@ Curtir para assistir. Brincar para ajustar. Criar para fazer seu próprio visual
 Continuar|Continue|继续|जारी रखें|Continuar|متابعة
 Pronto, vou explorar|Ready to explore|开始探索|एक्सप्लोर करने के लिए तैयार|Listo para explorar|جاهز للاستكشاف
 Pular apresentação|Skip introduction|跳过介绍|परिचय छोड़ें|Saltar presentación|تخطي المقدمة
-Rever apresentação|Replay introduction|重看介绍|परिचय फिर देखें|Volver a ver la presentación|إعادة المقدمة
+Apoiar pelo PayPal|Support via PayPal|通过 PayPal 支持|PayPal से सहयोग करें|Apoyar con PayPal|ادعم عبر PayPal
+Preferências de cookies|Cookie preferences|Cookie 偏好设置|कुकी प्राथमिकताएँ|Preferencias de cookies|تفضيلات ملفات تعريف الارتباط
+Permitir cookies do Google Analytics para medir visitas e cliques no botão de apoio?|Allow Google Analytics cookies to measure visits and clicks on the support button?|允许 Google Analytics 使用 Cookie 统计访问量和支持按钮的点击次数吗？|विज़िट और सहयोग बटन पर क्लिक मापने के लिए Google Analytics कुकी की अनुमति दें?|¿Permitir cookies de Google Analytics para medir visitas y clics en el botón de apoyo?|هل تسمح بملفات تعريف ارتباط Google Analytics لقياس الزيارات والنقرات على زر الدعم؟
+Recusar|Decline|拒绝|अस्वीकार करें|Rechazar|رفض
+Permitir|Allow|允许|अनुमति दें|Permitir|السماح
+Rever tutorial|Replay tutorial|重看介绍|परिचय फिर देखें|Volver a ver la presentación|إعادة المقدمة
 O som não começou. Tente novamente ou pule a apresentação.|Sound did not start. Try again or skip the introduction.|声音未开始播放。请重试或跳过介绍。|आवाज़ शुरू नहीं हुई। फिर कोशिश करें या परिचय छोड़ें।|El sonido no empezó. Inténtalo de nuevo o salta la presentación.|لم يبدأ الصوت. حاول مجددًا أو تخطَّ المقدمة.
 `.trim().split('\n')) {
     const [source,...translations]=row.split('|');messages.set(source,translations);
   }
 
+  // UI, visual descriptions and capture controls.
+  for (const row of `
+. O Vórtice de vidro foi criado para o PutsPuts.|. Glass Vortex was made for PutsPuts.|。玻璃漩涡是为 PutsPuts 原创的。|। काँच का भँवर PutsPuts के लिए बनाया गया है।|. Vórtice de vidrio se creó para PutsPuts.|. صُممت دوامة الزجاج خصيصًا لـ PutsPuts.
+é um visualizador de música criado por Ryan Geiss para o Winamp. Cada preset .milk traz fórmulas que transformam o som em cores, formas e movimento.|is a music visualizer Ryan Geiss created for Winamp. Each .milk preset uses formulas to turn sound into color, shapes and motion.|是 Ryan Geiss 为 Winamp 开发的音乐可视化工具。每个 .milk 预设都用公式将声音变成色彩、形状和运动。|संगीत को दृश्य में बदलने वाला एक टूल है जिसे Ryan Geiss ने Winamp के लिए बनाया। हर .milk प्रीसेट सूत्रों से ध्वनि को रंग, आकार और गति में बदलता है।|es un visualizador de música creado por Ryan Geiss para Winamp. Cada preset .milk usa fórmulas para transformar el sonido en colores, formas y movimiento.|أداة لعرض الموسيقى بصريًا طوّرها Ryan Geiss لبرنامج Winamp. يستخدم كل إعداد ‎.milk معادلات تحوّل الصوت إلى ألوان وأشكال وحركة.
+Os clássicos incluídos vêm de|Included classics come from|内置经典预设来自|यहाँ के क्लासिक प्रीसेट का स्रोत है|Los clásicos incluidos provienen de|مصدر الإعدادات الكلاسيكية المرفقة هو
+Quer mais? Explore a coleção Cream of the Crop do projectM ou importe arquivos .milk do seu dispositivo.|Want more? Browse projectM’s Cream of the Crop collection or import .milk files from your device.|想看更多？浏览 projectM 的 Cream of the Crop 合集或从设备导入 .milk 文件。|और चाहिए? projectM का Cream of the Crop संग्रह देखें या अपने डिवाइस से .milk फ़ाइलें आयात करें।|¿Quieres más? Explora la colección Cream of the Crop de projectM o importa archivos .milk de tu dispositivo.|هل تريد المزيد؟ تصفّح مجموعة Cream of the Crop من projectM أو استورد ملفات ‎.milk من جهازك.
+Gabriel Saraiva criou o PutsPuts, selecionou os visuais e ajustou como cada um reage à música. Usou IA para escrever código e testar ideias.|Gabriel Saraiva created PutsPuts, selected the visuals and tuned how they react to music. He used AI to write code and test ideas.|Gabriel Saraiva 创建了 PutsPuts，挑选视觉效果并调校它们对音乐的响应。他使用 AI 编写代码和测试创意。|Gabriel Saraiva ने PutsPuts बनाया, दृश्य चुने और संगीत पर उनकी प्रतिक्रिया को निखारा। उन्होंने कोड लिखने और विचार आज़माने के लिए AI का उपयोग किया।|Gabriel Saraiva creó PutsPuts, eligió los visuales y ajustó su respuesta a la música. Usó IA para escribir código y probar ideas.|أنشأ Gabriel Saraiva مشروع PutsPuts واختار المؤثرات وضبط استجابتها للموسيقى. استخدم الذكاء الاصطناعي لكتابة الشفرة واختبار الأفكار.
+Como o som vira imagem|How sound becomes an image|声音如何变成画面|ध्वनि से चित्र कैसे बनते हैं|Cómo se convierte el sonido en imagen|كيف يتحوّل الصوت إلى صورة
+A Web Audio API separa o som por frequência. Medimos a intensidade de cada faixa e estimamos o ritmo para animar traços, cores e câmeras com p5.js e shaders GLSL em WebGL.|The Web Audio API splits sound into frequencies. We measure the strength of each band and estimate the beat to animate lines, colors and cameras with p5.js and GLSL shaders in WebGL.|Web Audio API 将声音分解成不同频率。我们测量各频段的强度并估算节奏，用 p5.js 和 WebGL 中的 GLSL 着色器控制线条、色彩与镜头。|Web Audio API ध्वनि को आवृत्तियों में बाँटता है। हम हर बैंड की तीव्रता मापकर ताल का अनुमान लगाते हैं और p5.js व WebGL में GLSL शेडर से रेखाओं, रंगों और कैमरों को गति देते हैं।|La Web Audio API separa el sonido por frecuencias. Medimos la intensidad de cada banda y estimamos el ritmo para animar trazos, colores y cámaras con p5.js y shaders GLSL en WebGL.|تفصل Web Audio API الصوت حسب التردد. نقيس شدة كل نطاق ونقدّر الإيقاع لتحريك الخطوط والألوان والكاميرات باستخدام p5.js وبرامج تظليل GLSL في WebGL.
+O navegador usa a Web Audio API para analisar o som. A janela de captura compartilha as medições com o PutsPuts via BroadcastChannel. Os visuais são desenhados com p5.js e shaders em WebGL.|The browser analyzes sound with the Web Audio API. The capture window shares measurements via BroadcastChannel. Visuals use p5.js and WebGL shaders.|浏览器使用 Web Audio API 分析声音。捕获窗口通过 BroadcastChannel 共享测量数据。画面由 p5.js 和 WebGL 着色器绘制。|ब्राउज़र Web Audio API से ध्वनि का विश्लेषण करता है। कैप्चर विंडो BroadcastChannel से आँकड़े साझा करती है। दृश्य p5.js और WebGL शेडर से बनते हैं।|El navegador analiza el sonido con la Web Audio API. La ventana de captura comparte las mediciones mediante BroadcastChannel. Los efectos usan p5.js y shaders de WebGL.|يحلل المتصفح الصوت باستخدام Web Audio API. تشارك نافذة الالتقاط القياسات عبر BroadcastChannel. تُرسم المؤثرات باستخدام p5.js وبرامج تظليل WebGL.
+Inspiração, visuais e rádios|Inspiration, visuals and radio|灵感、视觉效果与电台|प्रेरणा, दृश्य और रेडियो|Inspiración, visuales y radios|الإلهام والمؤثرات والإذاعات
+O AVS do Winamp inspirou o projeto. Usamos Butterchurn para exibir presets MilkDrop e milkdrop-preset-converter para converter arquivos .milk. A API do GitHub lista o acervo do projectM. As rádios vêm da API do Radio Browser e de uma seleção própria.|Winamp’s AVS inspired this project. Butterchurn renders MilkDrop presets and milkdrop-preset-converter converts .milk files. The GitHub API lists the projectM collection. Stations come from the Radio Browser API and our own picks.|项目灵感来自 Winamp 的 AVS。我们用 Butterchurn 渲染 MilkDrop 预设，用 milkdrop-preset-converter 转换 .milk 文件，通过 GitHub API 列出 projectM 合集。电台来自 Radio Browser API 和我们的精选列表。|प्रेरणा Winamp के AVS से मिली। Butterchurn से MilkDrop प्रीसेट दिखते हैं और milkdrop-preset-converter से .milk फ़ाइलें बदलती हैं। GitHub API से projectM संग्रह की सूची मिलती है। रेडियो स्टेशन Radio Browser API और हमारी पसंद से आते हैं।|El AVS de Winamp inspiró el proyecto. Usamos Butterchurn para mostrar presets MilkDrop y milkdrop-preset-converter para convertir archivos .milk. La API de GitHub lista la colección de projectM. Las radios vienen de la API de Radio Browser y de nuestra selección.|استلهمنا المشروع من AVS في Winamp. نستخدم Butterchurn لعرض إعدادات MilkDrop وmilkdrop-preset-converter لتحويل ملفات ‎.milk. تعرض واجهة GitHub API قائمة projectM. تأتي الإذاعات من Radio Browser API ومن اختياراتنا.
+Apoio voluntário|Voluntary support|自愿支持|स्वैच्छिक सहयोग|Apoyo voluntario|دعم اختياري
+Doar pelo PayPal é totalmente opcional. A doação não dá benefícios, acesso especial ou garantias de suporte, atualizações ou continuidade do projeto.|PayPal donations are entirely optional. Donating gives you no perks or special access and comes with no guarantees of support, updates or continued operation.|通过 PayPal 捐赠完全自愿。捐赠不提供福利或特殊权限，也不保证提供支持、更新或持续运营。|PayPal से दान पूरी तरह वैकल्पिक है। दान से कोई लाभ या विशेष पहुँच नहीं मिलती और सहायता, अपडेट या परियोजना जारी रहने की कोई गारंटी नहीं है।|Donar por PayPal es totalmente opcional. La donación no otorga beneficios ni acceso especial y no garantiza asistencia, actualizaciones ni la continuidad del proyecto.|التبرع عبر PayPal اختياري تمامًا. لا يمنح التبرع أي مزايا أو وصولًا خاصًا ولا يضمن الدعم أو التحديثات أو استمرار المشروع.
+Com sua permissão, o Google Tag Manager carrega o Google Analytics para medir visitas e cliques no botão de apoio. Um clique não confirma uma doação.|With your permission, Google Tag Manager loads Google Analytics to measure visits and clicks on the support button. A click does not confirm a donation.|经您同意后，Google Tag Manager 会加载 Google Analytics 来统计访问和支持按钮的点击次数。点击不代表已捐赠。|आपकी अनुमति से Google Tag Manager विज़िट और सहयोग बटन पर क्लिक गिनने के लिए Google Analytics लोड करता है। क्लिक से दान की पुष्टि नहीं होती।|Con tu permiso, Google Tag Manager carga Google Analytics para medir visitas y clics en el botón de apoyo. Un clic no confirma una donación.|بإذنك يحمّل Google Tag Manager خدمة Google Analytics لقياس الزيارات ونقرات زر الدعم. النقرة لا تؤكد التبرع.
+Aleatório · por música|Shuffle by track|按曲目随机|हर गाने पर फेरबदल|Aleatorio por canción|عشوائي لكل مقطع
+Anterior|Previous|上一页|पिछला|Anterior|السابق
+Baixar o código do preset|Download preset code|下载预设代码|प्रीसेट कोड डाउनलोड करें|Descargar código del preset|تنزيل شفرة الإعداد
+Base: Nebular Afterglow · Geckoo1337 · CC BY-NC-SA 4.0|Based on Nebular Afterglow · Geckoo1337 · CC BY-NC-SA 4.0|基于 Nebular Afterglow · Geckoo1337 · CC BY-NC-SA 4.0|मूल रचना Nebular Afterglow · Geckoo1337 · CC BY-NC-SA 4.0|Basado en Nebular Afterglow · Geckoo1337 · CC BY-NC-SA 4.0|مبني على Nebular Afterglow · Geckoo1337 · CC BY-NC-SA 4.0
+Beethoven · 5ª Sinfonia (Allegro con brio)|Beethoven · Symphony No. 5 (Allegro con brio)|贝多芬 · 第五交响曲（Allegro con brio）|बीथोवेन · पाँचवीं सिम्फनी (Allegro con brio)|Beethoven · 5.ª sinfonía (Allegro con brio)|بيتهوفن · السيمفونية الخامسة (Allegro con brio)
+CRÉDITOS DO VISUAL|VISUAL CREDITS|视觉效果署名|दृश्य श्रेय|CRÉDITOS DEL VISUAL|حقوق المؤثر
+Conexão de áudio|Audio connection|音频连接|ऑडियो कनेक्शन|Conexión de audio|اتصال الصوت
+Cor do palco|Stage color|舞台颜色|मंच का रंग|Color del escenario|لون المسرح
+Cores do palco|Stage colors|舞台配色|मंच के रंग|Colores del escenario|ألوان المسرح
+Créditos do visual|Visual credits|视觉效果署名|दृश्य श्रेय|Créditos del visual|حقوق المؤثر
+Dinâmico acompanha as frases da música. Por música troca de visual a cada faixa ou após 6 segundos de silêncio em fontes contínuas.|Dynamic follows musical phrases. By track switches visuals with each song or after 6 seconds of silence in a continuous stream.|动态模式跟随乐句。按曲目模式在切歌时或连续音源静音 6 秒后切换画面。|डायनेमिक संगीत के वाक्यांशों का अनुसरण करता है। प्रति गीत मोड में गाना बदलने पर या लगातार स्ट्रीम में 6 सेकंड की चुप्पी के बाद दृश्य बदलता है।|Dinámico sigue las frases musicales. Por canción cambia el visual con cada tema o tras 6 segundos de silencio en fuentes continuas.|يتبع الوضع الديناميكي الجمل الموسيقية. يتغير المؤثر لكل مقطع جديد أو بعد 6 ثوانٍ من الصمت في البث المستمر.
+Em poucas linhas de GLSL, Geckoo1337 deforma o espaço para criar nuvens que parecem se dobrar em profundidade. Um halo de inversões fractais dá ao centro o brilho de um pôr do sol visto do espaço.|With a few lines of GLSL, Geckoo1337 bends space into clouds that seem to fold in depth. A halo of fractal inversions lights the center like a sunset seen from space.|Geckoo1337 用几行 GLSL 扭曲空间，让云层向深处折叠。分形反演的光环照亮中心，宛如从太空看到的日落。|Geckoo1337 ने GLSL की कुछ पंक्तियों में अंतरिक्ष को मोड़कर गहराई में मुड़ते बादल बनाए। फ्रैक्टल उलटाव का प्रभामंडल केंद्र को अंतरिक्ष से दिखते सूर्यास्त जैसा चमकाता है।|Con unas líneas de GLSL, Geckoo1337 deforma el espacio y crea nubes que se pliegan en profundidad. Un halo de inversiones fractales ilumina el centro como una puesta de sol desde el espacio.|يثني Geckoo1337 الفضاء ببضعة أسطر من GLSL لتبدو السحب كأنها تنطوي في العمق. تضيء هالة من الانعكاسات الكسورية المركز كغروب يُرى من الفضاء.
+Estado da captura|Capture status|采集状态|कैप्चर स्थिति|Estado de captura|حالة الالتقاط
+Explorar acervo do projectM|Browse the projectM archive|浏览 projectM 合集|projectM संग्रह देखें|Explorar el archivo de projectM|استكشف أرشيف projectM
+Exportar código|Export code|导出代码|कोड निर्यात करें|Exportar código|تصدير الشفرة
+Faixa anterior|Previous track|上一曲|पिछला गाना|Pista anterior|المقطع السابق
+Fechar créditos|Close credits|关闭署名|श्रेय बंद करें|Cerrar créditos|إغلاق الحقوق
+Fixar interface|Pin controls|固定控件|नियंत्रण पिन करें|Fijar controles|تثبيت عناصر التحكم
+Importar código|Import code|导入代码|कोड आयात करें|Importar código|استيراد الشفرة
+Navegador|Browser|浏览器|ब्राउज़र|Navegador|المتصفح
+Nível de áudio|Audio level|音量电平|ऑडियो स्तर|Nivel de audio|مستوى الصوت
+O que mudou no PutsPuts|What changed in PutsPuts|PutsPuts 中的改动|PutsPuts में क्या बदला|Qué cambió en PutsPuts|ما تغير في PutsPuts
+Originais|Originals|原始配色|मूल|Originales|الأصلية
+Parar reprodução|Stop playback|停止播放|प्लेबैक रोकें|Detener reproducción|إيقاف التشغيل
+Posição na faixa|Track position|播放位置|गाने में स्थिति|Posición en la pista|موضع التشغيل
+Preset atual|Current preset|当前预设|मौजूदा प्रीसेट|Preset actual|الإعداد الحالي
+Presets personalizados executam o código que você carregar.|Custom presets run the code you load.|自定义预设会执行您加载的代码。|कस्टम प्रीसेट आपके लोड किए कोड को चलाते हैं।|Los presets personalizados ejecutan el código que cargues.|تشغّل الإعدادات المخصصة الشفرة التي تحمّلها.
+Preto e branco|Black and white|黑白|श्वेत-श्याम|Blanco y negro|أبيض وأسود
+Próxima|Next|下一页|अगला|Siguiente|التالي
+Próxima faixa|Next track|下一曲|अगला गाना|Pista siguiente|المقطع التالي
+Referência da API|API reference|API 参考|API संदर्भ|Referencia de la API|مرجع API
+Reprodução de arquivos locais|Local file playback|播放本地文件|स्थानीय फ़ाइल प्लेबैक|Reproducción de archivos locales|تشغيل الملفات المحلية
+Ritmo do palco|Stage rhythm|舞台节奏|मंच की लय|Ritmo del escenario|إيقاع المسرح
+Seu estilo fica salvo no seu navegador.|Your style is saved in this browser.|您的风格保存在此浏览器中。|आपकी शैली इसी ब्राउज़र में सहेजी जाती है।|Tu estilo se guarda en este navegador.|يُحفظ نمطك في هذا المتصفح.
+Shader original de|Original shader by|原始着色器作者|मूल शेडर के रचयिता|Shader original de|برنامج التظليل الأصلي من
+Skidmore College Orchestra · Domínio público|Skidmore College Orchestra · Public domain|Skidmore College Orchestra · 公有领域|Skidmore College Orchestra · सार्वजनिक डोमेन|Skidmore College Orchestra · Dominio público|Skidmore College Orchestra · ملكية عامة
+Sépia|Sepia|棕褐色|सीपिया|Sepia|بني داكن
+Trocar a qualidade reinicia o visual e mantém o áudio. No modo automático, os shaders ajustam resolução e efeitos.|Changing quality restarts the visual while audio continues. In auto mode, shaders adjust resolution and effects.|更改画质会重启画面，音频继续播放。自动模式下着色器会调整分辨率和效果。|गुणवत्ता बदलने पर दृश्य फिर से शुरू होता है और ऑडियो चलता रहता है। ऑटो मोड में शेडर रिज़ॉल्यूशन और प्रभाव बदलते हैं।|Cambiar la calidad reinicia el visual sin interrumpir el audio. En modo automático los shaders ajustan la resolución y los efectos.|يُعيد تغيير الجودة تشغيل المؤثر مع استمرار الصوت. تضبط برامج التظليل الدقة والتأثيرات تلقائيًا في الوضع التلقائي.
+Uma cor|Single color|单色|एक रंग|Un color|لون واحد
+Ver o shader no Shadertoy ↗|View shader on Shadertoy ↗|在 Shadertoy 查看着色器 ↗|Shadertoy पर शेडर देखें ↗|Ver shader en Shadertoy ↗|عرض برنامج التظليل على Shadertoy ↗
+＋ Novo shader|＋ New shader|＋ 新建着色器|＋ नया शेडर|＋ Nuevo shader|＋ برنامج تظليل جديد
+＋ Novo sketch|＋ New sketch|＋ 新建草图|＋ नया स्केच|＋ Nuevo sketch|＋ رسم جديد
+Reproduzir|Play|播放|चलाएँ|Reproducir|تشغيل
+Geometria das ondas|Wave geometry|波形几何|तरंग ज्यामिति|Geometría de ondas|هندسة الموجات
+Traçado X/Y com os dois canais de áudio.|X/Y plot of both audio channels.|双声道 X/Y 轨迹。|दोनों ऑडियो चैनलों का X/Y आलेख।|Trazo X/Y de ambos canales de audio.|رسم X/Y لقناتي الصوت.
+Dois anéis se deformam com os canais esquerdo e direito.|Two rings bend with the left and right channels.|左右声道使两个圆环变形。|बाएँ और दाएँ चैनल दो छल्लों को मोड़ते हैं।|Dos anillos se deforman con los canales izquierdo y derecho.|تتغير حلقتان مع القناتين اليمنى واليسرى.
+A onda percorre uma teia de curvas e reflexos.|The wave follows a web of curves and reflections.|波形穿过曲线和倒影织成的网络。|तरंग वक्रों और प्रतिबिंबों के जाल में चलती है।|La onda recorre una red de curvas y reflejos.|تجتاز الموجة شبكة من المنحنيات والانعكاسات.
+Dois traços se abrem ao ritmo da soma dos canais.|Two lines open to the rhythm of the combined channels.|两条线随声道合成节奏展开。|दो रेखाएँ संयुक्त चैनलों की लय पर खुलती हैं।|Dos trazos se abren al ritmo de la suma de los canales.|ينفتح خطان على إيقاع القناتين معًا.
+Órbitas pulsantes desenhadas pelas ondas estéreo.|Stereo waves draw pulsing orbits.|立体声波绘出脉动轨道。|स्टीरियो तरंगें धड़कती कक्षाएँ बनाती हैं।|Ondas estéreo dibujan órbitas pulsantes.|ترسم موجات الستيريو مدارات نابضة.
+Graves modulam o avanço e o foco. Médios guiam a rotação e a cor.|Bass controls motion and focus. Mids guide rotation and color.|低音调节前进与焦点，中音控制旋转和色彩。|बास गति और फ़ोकस, मध्य स्वर घुमाव और रंग बदलते हैं।|Los graves modulan el avance y el enfoque. Los medios guían el giro y el color.|يتحكم الجهير بالتقدم والتركيز والمتوسط بالدوران واللون.
+Domínio público|Public domain|公有领域|सार्वजनिक डोमेन|Dominio público|ملكية عامة
+CC BY-SA 4.0 · obra em domínio público|CC BY-SA 4.0 · composition in the public domain|CC BY-SA 4.0 · 曲目属公有领域|CC BY-SA 4.0 · रचना सार्वजनिक डोमेन में|CC BY-SA 4.0 · obra de dominio público|CC BY-SA 4.0 · المقطوعة ملكية عامة
+Alan Sim · transcrição|Alan Sim · transcription|Alan Sim · 记谱|Alan Sim · लिप्यंतरण|Alan Sim · transcripción|Alan Sim · تدوين موسيقي
+Vivaldi · As Quatro Estações: Primavera (Allegro)|Vivaldi · The Four Seasons: Spring (Allegro)|维瓦尔第 · 四季：春（快板）|विवाल्डी · चार ऋतुएँ: वसंत (Allegro)|Vivaldi · Las cuatro estaciones: Primavera (Allegro)|فيفالدي · الفصول الأربعة: الربيع (أليغرو)
+Chopin · Noturno nº 2 em Mi bemol, Op. 9|Chopin · Nocturne No. 2 in E-flat, Op. 9|肖邦 · 降 E 大调第 2 号夜曲，作品 9|शोपैं · ई फ़्लैट में नॉक्टर्न नं. 2, ओपस 9|Chopin · Nocturno n.º 2 en mi bemol, op. 9|شوبان · ليلية رقم 2 بمي بيمول، مصنف 9
+Eletrônica|Electronic|电子音乐|इलेक्ट्रॉनिक|Electrónica|إلكترونية
+Épica · aventura|Epic · adventure|史诗 · 冒险|महाकाव्य · रोमांच|Épica · aventura|ملحمية · مغامرة
+Reggae suave|Soft reggae|轻柔雷鬼|मधुर रेगे|Reggae suave|ريغي هادئ
+Papel escuro|Dark paper|深色纸|गहरा कागज़|Papel oscuro|ورق داكن
+a.visualLevel(db) / a.amplitude(valor)|a.visualLevel(db) / a.amplitude(value)|a.visualLevel(db) / a.amplitude(值)|a.visualLevel(db) / a.amplitude(मान)|a.visualLevel(db) / a.amplitude(valor)|a.visualLevel(db) / a.amplitude(قيمة)
+Clássicos do MilkDrop|MilkDrop classics|MilkDrop 经典|MilkDrop क्लासिक|Clásicos de MilkDrop|كلاسيكيات MilkDrop
+MilkDrop clássico|Classic MilkDrop|经典 MilkDrop|क्लासिक MilkDrop|MilkDrop clásico|MilkDrop كلاسيكي
+Fractais MilkDrop|MilkDrop fractals|MilkDrop 分形|MilkDrop फ्रैक्टल|Fractales MilkDrop|كسوريات MilkDrop
+MilkDrop · acervo do projectM|MilkDrop · projectM archive|MilkDrop · projectM 合集|MilkDrop · projectM संग्रह|MilkDrop · archivo de projectM|MilkDrop · أرشيف projectM
+Carregando acervo do projectM…|Loading projectM archive…|正在加载 projectM 合集…|projectM संग्रह लोड हो रहा है…|Cargando archivo de projectM…|جارٍ تحميل أرشيف projectM…
+Não foi possível abrir o acervo|Could not open the archive|无法打开合集|संग्रह नहीं खुला|No se pudo abrir el archivo|تعذّر فتح الأرشيف
+Importando presets MilkDrop…|Importing MilkDrop presets…|正在导入 MilkDrop 预设…|MilkDrop प्रीसेट आयात हो रहे हैं…|Importando presets MilkDrop…|جارٍ استيراد إعدادات MilkDrop…
+Arquivo .milk inválido. Esperado: [preset00].|Invalid .milk file. Expected [preset00].|无效的 .milk 文件，需要 [preset00]。|अमान्य .milk फ़ाइल। [preset00] चाहिए।|Archivo .milk no válido. Se esperaba [preset00].|ملف ‎.milk غير صالح. المطلوب ‎[preset00].
+O preset MilkDrop excede 1 MB.|MilkDrop preset exceeds 1 MB.|MilkDrop 预设超过 1 MB。|MilkDrop प्रीसेट 1 MB से बड़ा है।|El preset MilkDrop supera 1 MB.|يتجاوز إعداد MilkDrop حجم 1 MB.
+Não foi possível converter o preset MilkDrop.|Could not convert MilkDrop preset.|无法转换 MilkDrop 预设。|MilkDrop प्रीसेट नहीं बदल सका।|No se pudo convertir el preset MilkDrop.|تعذّر تحويل إعداد MilkDrop.
+Arquivo MilkDrop indisponível.|MilkDrop file unavailable.|MilkDrop 文件不可用。|MilkDrop फ़ाइल उपलब्ध नहीं है।|Archivo MilkDrop no disponible.|ملف MilkDrop غير متاح.
+Catálogo do projectM incompleto.|Incomplete projectM catalog.|projectM 目录不完整。|projectM सूची अधूरी है।|Catálogo de projectM incompleto.|فهرس projectM غير مكتمل.
+Cópia local|Local copy|本地副本|स्थानीय प्रति|Copia local|نسخة محلية
+MilkDrop requer WebGL 2.|MilkDrop requires WebGL 2.|MilkDrop 需要 WebGL 2。|MilkDrop को WebGL 2 चाहिए।|MilkDrop requiere WebGL 2.|يتطلب MilkDrop إصدار WebGL 2.
+Áudio da aba|Tab audio|标签页音频|टैब ऑडियो|Audio de la pestaña|صوت علامة التبويب
+Áudio da janela|Window audio|窗口音频|विंडो ऑडियो|Audio de la ventana|صوت النافذة
+Áudio da tela|Screen audio|屏幕音频|स्क्रीन ऑडियो|Audio de la pantalla|صوت الشاشة
+Captura ativa|Capture active|正在采集|कैप्चर चालू|Captura activa|الالتقاط نشط
+Captura pausada|Capture paused|采集已暂停|कैप्चर रुका है|Captura en pausa|الالتقاط متوقف مؤقتًا
+Fonte sem áudio|Source has no audio|来源无音频|स्रोत में ऑडियो नहीं है|Fuente sin audio|المصدر بلا صوت
+Compartilhamento cancelado ou bloqueado.|Sharing canceled or blocked.|共享已取消或被阻止。|साझाकरण रद्द या अवरुद्ध है।|Se canceló o bloqueó el uso compartido.|أُلغيت المشاركة أو حُظرت.
+Compartilhamento indisponível neste navegador.|Sharing unavailable in this browser.|此浏览器不支持共享。|इस ब्राउज़र में साझाकरण उपलब्ध नहीं है।|Este navegador no permite compartir.|المشاركة غير متاحة في هذا المتصفح.
+Conexão indisponível. Compartilhe áudio na página principal.|Connection unavailable. Share audio on the main page.|连接不可用，请在主页共享音频。|कनेक्शन उपलब्ध नहीं है। मुख्य पृष्ठ पर ऑडियो साझा करें।|Conexión no disponible. Comparte audio en la página principal.|الاتصال غير متاح. شارك الصوت في الصفحة الرئيسية.
+Microfone indisponível neste navegador.|Microphone unavailable in this browser.|此浏览器无法使用麦克风。|इस ब्राउज़र में माइक्रोफ़ोन उपलब्ध नहीं है।|Micrófono no disponible en este navegador.|الميكروفون غير متاح في هذا المتصفح.
+Iniciar modo aleatório|Start shuffle|开启随机模式|फेरबदल शुरू करें|Iniciar modo aleatorio|تشغيل الوضع العشوائي
+Parar modo aleatório|Stop shuffle|关闭随机模式|फेरबदल रोकें|Detener modo aleatorio|إيقاف الوضع العشوائي
+Desafixar interface|Unpin controls|取消固定控件|नियंत्रण अनपिन करें|Desfijar controles|إلغاء تثبيت عناصر التحكم
+Velocidade do preset|Preset speed|预设速度|प्रीसेट गति|Velocidad del preset|سرعة الإعداد
+Luminosidade do preset|Preset brightness|预设亮度|प्रीसेट चमक|Brillo del preset|سطوع الإعداد
+Saturação|Saturation|饱和度|संतृप्ति|Saturación|التشبع
+Rotação de matiz|Hue rotation|色相旋转|रंग चक्र|Rotación de tono|تدوير الصبغة
+Resposta à música|Music response|音乐响应|संगीत पर प्रतिक्रिया|Respuesta a la música|التفاعل مع الموسيقى
+Halo do fósforo|Phosphor glow|磷光|फ़ॉस्फ़र चमक|Brillo del fósforo|وهج الفوسفور
+Segmentos apagados|Unlit segments|未点亮区段|बुझे खंड|Segmentos apagados|الأجزاء المطفأة
+Sensibilidade das barras|Bar sensitivity|柱形灵敏度|बार संवेदनशीलता|Sensibilidad de barras|حساسية الأشرطة
+Velocidade da mutação|Mutation speed|变形速度|बदलाव गति|Velocidad de mutación|سرعة التحول
+Persistência dos rastros|Trail persistence|拖尾持续时间|लकीरों की अवधि|Persistencia de estelas|مدة بقاء الآثار
+Halo|Glow|光晕|आभा|Halo|هالة
+Velocidade das fissuras|Crack speed|裂纹速度|दरारों की गति|Velocidad de las grietas|سرعة التشققات
+Intensidade da tinta|Ink intensity|墨色强度|स्याही की तीव्रता|Intensidad de tinta|شدة الحبر
+Papel|Paper|纸张|कागज़|Papel|الورق
+Claro|Light|浅色|हल्का|Claro|فاتح
+Escuro|Dark|深色|गहरा|Oscuro|داكن
+Altura da linha musical|Music line height|音乐线高度|संगीत रेखा की ऊँचाई|Altura de la línea musical|ارتفاع خط الموسيقى
+Original|Original|原始|मूल|Original|أصلي
+Calma|Calm|平静|शांत|Tranquila|هادئة
+Viva|Vivid|鲜明|जीवंत|Viva|نابضة
+Noturna|Night|夜间|रात्रि|Nocturna|ليلية
+Prismática|Prismatic|棱彩|प्रिज़्मीय|Prismática|منشورية
+Fechar|Close|关闭|बंद करें|Cerrar|إغلاق
+1 · Escolha a aba da música|1 · Choose your music tab|1 · 选择音乐标签页|1 · संगीत वाला टैब चुनें|1 · Elige la pestaña con música|1 · اختر علامة تبويب الموسيقى
+2 · Compartilhar áudio da aba|2 · Share tab audio|2 · 分享标签页音频|2 · टैब का ऑडियो शेयर करें|2 · Compartir audio de la pestaña|2 · مشاركة صوت علامة التبويب
+Luzes piscantes e movimento rápido|Flashing lights and fast motion|闪光和快速动态|चमकती रोशनी और तेज़ गति|Luces intermitentes y movimiento rápido|أضواء وامضة وحركة سريعة
+Todos os visuais|All visuals|全部视觉效果|सभी दृश्य|Todos los efectos visuales|كل المؤثرات المرئية
+Movimentos suaves|Gentle motion|柔和动态|धीमी गति|Movimientos suaves|حركة هادئة
+Modo visual|Visual mode|视觉模式|दृश्य मोड|Modo visual|الوضع المرئي
+Cores|Colors|颜色|रंग|Colores|الألوان
+Modelo|Model|模型|मॉडल|Modelo|النموذج
+Zen Mode|Zen Mode|禅意模式|ज़ेन मोड|Modo Zen|وضع الهدوء
+Party Mode|Party Mode|派对模式|पार्टी मोड|Modo Fiesta|وضع الحفلة
+All|All|全部|सभी|Todos|الكل
+Cancelar|Cancel|取消|रद्द करें|Cancelar|إلغاء
+Ativar Party Mode|Enable Party Mode|开启派对模式|पार्टी मोड चालू करें|Activar modo Fiesta|تفعيل وضع الحفلة
+Abrir em All|Open in All|在全部模式中打开|सभी में खोलें|Abrir en Todos|فتح في وضع الكل
+Mudar para All?|Switch to All?|切换至全部模式？|सभी पर जाएँ?|¿Cambiar a Todos?|التبديل إلى الكل؟
+Mudar para All|Switch to All|切换至全部模式|सभी पर जाएँ|Cambiar a Todos|التبديل إلى الكل
+Os efeitos visuais podem ser mais intensos. Cores piscantes e movimentos rápidos podem causar desconforto visual.|Visual effects may be more intense. Flashing colors and fast motion may cause visual discomfort.|视觉效果可能更强烈。闪烁的色彩和快速移动可能引起视觉不适。|दृश्य प्रभाव अधिक तीव्र हो सकते हैं। चमकते रंग और तेज़ गति आँखों में असुविधा पैदा कर सकते हैं।|Los efectos pueden ser más intensos. Los colores parpadeantes y los movimientos rápidos pueden causar molestias visuales.|قد تكون التأثيرات أشد وقد تسبب الألوان الوامضة والحركة السريعة انزعاجًا بصريًا.
+Este visual está fora do Zen Mode. Pode ter movimentos frenéticos e cores piscantes que causam desconforto visual.|This visual is outside Zen Mode. Rapid motion and flashing colors may cause visual discomfort.|此视觉效果不在禅意模式内。快速运动和闪烁的色彩可能引起视觉不适。|यह दृश्य ज़ेन मोड में नहीं है। तेज़ गति और चमकते रंग आँखों में असुविधा पैदा कर सकते हैं।|Este visual no está en modo Zen. El movimiento rápido y los colores parpadeantes pueden causar molestias visuales.|هذا المؤثر خارج وضع الهدوء وقد تسبب الحركة السريعة والألوان الوامضة انزعاجًا بصريًا.
+Este visual está fora do Party Mode. Em All, todos os presets ficam disponíveis.|This visual is outside Party Mode. All makes every preset available.|此效果不在派对模式内。全部模式可用所有预设。|यह दृश्य पार्टी मोड में नहीं है। सभी मोड में हर प्रीसेट उपलब्ध है।|Este visual está fuera del modo Fiesta. Todos incluye cada preset.|هذا المؤثر خارج وضع الحفلة. يتيح وضع الكل جميع الإعدادات.
+Variação|Variation|变体|रूपांतर|Variación|تنويع
+Restaurar variação|Reset variation|重置变体|रूपांतर रीसेट करें|Restablecer variación|إعادة ضبط التنويع
+Editor de código do preset|Preset code editor|预设代码编辑器|प्रीसेट कोड संपादक|Editor de código del preset|محرر شفرة الإعداد
+Visual indisponível|Visual unavailable|视觉效果不可用|दृश्य उपलब्ध नहीं है|Visual no disponible|المؤثر غير متاح
+Meus presets · somente neste navegador|My presets · this browser only|我的预设 · 仅此浏览器|मेरे प्रीसेट · सिर्फ़ इसी ब्राउज़र में|Mis presets · solo en este navegador|إعداداتي · في هذا المتصفح فقط
+Meu preset|My preset|我的预设|मेरा प्रीसेट|Mi preset|إعدادي
+Meu shader|My shader|我的着色器|मेरा शेडर|Mi shader|برنامج التظليل الخاص بي
+Nenhum arquivo de áudio encontrado.|No audio files found.|找不到音频文件。|ऑडियो फ़ाइल नहीं मिली।|No se encontraron archivos de audio.|لم يتم العثور على ملفات صوت.
+Sua lista chegou ao fim.|End of playlist.|播放列表已结束。|प्लेलिस्ट समाप्त।|Fin de la lista.|انتهت قائمة التشغيل.
+O motor de áudio não foi iniciado.|Audio engine did not start.|音频引擎未启动。|ऑडियो इंजन शुरू नहीं हुआ।|El motor de audio no se inició.|لم يبدأ محرك الصوت.
+Falha ao carregar p5.js. Tente novamente.|Could not load p5.js. Try again.|无法加载 p5.js，请重试。|p5.js लोड नहीं हुआ। फिर कोशिश करें।|No se pudo cargar p5.js. Inténtalo de nuevo.|تعذّر تحميل p5.js. أعد المحاولة.
+WebGL 2 indisponível.|WebGL 2 unavailable.|WebGL 2 不可用。|WebGL 2 उपलब्ध नहीं है।|WebGL 2 no disponible.|WebGL 2 غير متاح.
+Ajuste os controles e salve o shader na sua biblioteca.|Adjust the controls and save the shader to your library.|调整控件并将着色器保存到库中。|नियंत्रण बदलें और शेडर लाइब्रेरी में सहेजें।|Ajusta los controles y guarda el shader en tu biblioteca.|اضبط عناصر التحكم واحفظ برنامج التظليل في مكتبتك.
+Caleidoscópio · pintura sonora|Kaleidoscope · Sound painting|万花筒 · 声音绘画|बहुरूपदर्शी · ध्वनि चित्रकारी|Caleidoscopio · Pintura sonora|مشكال · الرسم بالصوت
+O espectro desenha os traços, e a música alterna pinceladas e efeitos nos espelhos. S muda os eixos; N limpa a tinta.|The spectrum draws the strokes, and the music alternates brushstrokes and mirror effects. S changes the axes; N clears the paint.|频谱绘制线条，音乐让笔触和镜面效果交替变化。S 切换轴；N 清除颜料。|स्पेक्ट्रम रेखाएँ बनाता है और संगीत ब्रश के निशानों और प्रतिबिंब के प्रभावों को बदलता है। S अक्ष बदलता है और N रंग साफ़ करता है।|El espectro dibuja los trazos y la música alterna pinceladas y efectos en los espejos. S cambia los ejes y N borra la pintura.|يرسم الطيف الخطوط، وتبدّل الموسيقى ضربات الفرشاة وتأثيرات المرايا. يغيّر S المحاور ويمسح N الطلاء.
+A mandala se transforma suavemente entre oito espelhos líquidos e doze pétalas, acompanhando a música.|The mandala smoothly transforms between eight liquid mirrors and twelve petals, accompanying the music.|伴随着音乐，曼陀罗在八面液体镜子和十二片花瓣之间平稳变换。|संगीत के साथ मंडल आठ तरल दर्पणों और बारह पंखुड़ियों के बीच आसानी से बदल जाता है।|El mandala se transforma suavemente entre ocho espejos líquidos y doce pétalos, acompañando la música.|تتحول الماندالا بسلاسة بين ثماني مرايا سائلة واثنتي عشرة بتلة، مصاحبة للموسيقى.
+Ondas largas em tons de couro, com dobras locais que respondem a faixas diferentes da música.|Broad leather-toned waves with local folds that respond to different frequency bands in the music.|宽阔的皮革色波浪上，局部褶皱随音乐的不同频段变化。|चमड़े जैसे रंगों की चौड़ी लहरों में स्थानीय सिलवटें संगीत के अलग-अलग आवृत्ति बैंड पर प्रतिक्रिया देती हैं।|Ondas anchas de tonos cuero, con pliegues locales que responden a distintas bandas de frecuencia de la música.|أمواج عريضة بألوان الجلد، تتغير طياتها المحلية مع نطاقات التردد المختلفة في الموسيقى.
+Adaptação musical inspirada no Substrate de Jared Tarbell e baseada no código original. A música move as fissuras, que renascem ao encontrar outra fissura ou atingir uma borda. Clique para recomeçar.|Musical adaptation inspired by Jared Tarbell's Substrate and based on the original code. Music moves the fissures, which are reborn when finding another fissure or reaching an edge. Click to start over.|受 Jared Tarbell 的 Substrate 启发并基于原始代码的音乐改编。音乐移动裂缝，当找到另一个裂缝或到达边缘时，裂缝就会重生。单击重新开始。|जेरेड तारबेल के सबस्ट्रेट से प्रेरित और मूल कोड पर आधारित संगीत रूपांतरण। संगीत उन दरारों को हिलाता है, जो दूसरी दरार ढूंढ़ने या किसी किनारे पर पहुंचने पर पुनर्जन्म लेती हैं। दोबारा शुरू करने के लिए क्लिक करें.|Adaptación musical inspirada en Substrate de Jared Tarbell y basada en el código original. La música mueve las fisuras, que renacen al encontrar otra fisura o alcanzar un borde. Haga clic para empezar de nuevo.|التكيف الموسيقي مستوحى من الركيزة لجاريد تاربيل ويستند إلى الكود الأصلي. تحرك الموسيقى الشقوق التي تولد من جديد عند العثور على شق آخر أو الوصول إلى الحافة. انقر للبدء من جديد.
+Anéis de tinta branca se abrem e fecham em simetrias harmônicas sobre fundo preto.|Rings of white paint open and close in harmonic symmetry on a black background.|白色油漆环在黑色背景上以和谐对称的方式打开和关闭。|सफेद रंग के छल्ले काले पृष्ठभूमि पर हार्मोनिक समरूपता में खुलते और बंद होते हैं।|Anillos de pintura blanca se abren y cierran en simetría armónica sobre un fondo negro.|حلقات من الطلاء الأبيض تفتح وتغلق بتناسق متناغم على خلفية سوداء.
+Traços brancos empilhados sobre fundo preto, com picos que respondem às frequências da música.|White lines stacked on a black background, with peaks that respond to the frequencies of the music.|白线堆叠在黑色背景上，其峰值响应音乐的频率。|काली पृष्ठभूमि पर सफ़ेद रेखाएँ, चोटियों के साथ जो संगीत की आवृत्तियों पर प्रतिक्रिया करती हैं।|Líneas blancas apiladas sobre un fondo negro, con picos que responden a las frecuencias de la música.|خطوط بيضاء مكدسة على خلفية سوداء، ذات قمم تستجيب لترددات الموسيقى.
+Violão deitado, seis cordas excitadas pelo áudio. Passe o mouse pressionado sobre as cordas para dedilhar.|A guitar lies flat, its six strings set vibrating by the audio. Hold down the mouse button and move across the strings to strum.|平放的吉他的六根琴弦随音频振动。按住鼠标键并划过琴弦即可拨弦。|गिटार सपाट रखा है और ऑडियो से उसके छह तार बजते हैं। माउस बटन दबाकर तारों पर घुमाएँ और उन्हें झंकारें।|Una guitarra acostada vibra con el audio en sus seis cuerdas. Mantén pulsado el botón del ratón y deslízalo sobre las cuerdas para rasguearlas.|تستقر غيتارة أفقيًا وتهتز أوتارها الستة مع الصوت. اضغط زر الفأرة باستمرار وحرّك المؤشر فوق الأوتار لعزفها.
+A caneta vai e volta sobre a textura de papel que cobre o palco; o histórico fica imóvel e apaga devagar. Frequência e amplitude desenham os arcos. P pausa o traço; N limpa.|The pen moves back and forth over the paper texture covering the stage. Earlier strokes stay in place and slowly fade. Frequency and amplitude draw the arcs. P pauses the stroke; N clears it.|笔在覆盖舞台的纸张纹理上来回移动。先前的笔迹留在原处并慢慢淡去。频率和振幅绘制弧线。P 暂停描线；N 清除笔迹。|मंच पर कागज़ की बनावट पर कलम आगे-पीछे चलती है। पुराने निशान वहीं रहते हैं और धीरे-धीरे मिटते हैं। आवृत्ति और आयाम चाप बनाते हैं। P रेखांकन रोकता है और N निशान मिटाता है।|La pluma va y viene sobre la textura de papel del escenario. Los trazos anteriores permanecen y se desvanecen lentamente. La frecuencia y la amplitud dibujan los arcos. P pausa el trazo y N lo borra.|يتحرك القلم ذهابًا وإيابًا على نسيج الورق الذي يغطي المسرح. تبقى الخطوط السابقة في مكانها وتتلاشى ببطء. يرسم التردد والسعة الأقواس. يوقف P الرسم مؤقتًا ويمسح N الخطوط.
+Uma linha por faixa, com centro e tamanho em Perlin. O rastro gira e se expande aos poucos enquanto desaparece atrás do traço novo.|One line per frequency band, with its center and size shaped by Perlin noise. The trail slowly rotates and expands as it fades behind the newest stroke.|每个频段对应一条线，中心和大小由 Perlin 噪声塑造。轨迹缓慢旋转并扩展，在最新笔迹后方逐渐淡去。|हर आवृत्ति बैंड की एक रेखा है, जिसका केंद्र और आकार पर्लिन नॉइज़ से बनता है। निशान धीरे-धीरे घूमता और फैलता है तथा नई रेखा के पीछे मिटता जाता है।|Una línea por banda de frecuencia, con el centro y el tamaño definidos por el ruido de Perlin. El rastro gira y se expande poco a poco mientras se desvanece tras el trazo nuevo.|خط لكل نطاق تردد، ويشكّل ضجيج بيرلين مركزه وحجمه. يدور الأثر ويتمدد تدريجيًا بينما يتلاشى خلف أحدث خط.
+Tecido retro de chevrons entrelaçados, fios e cores de estofado. Ondulações suaves e reflexos passam pelos fios; clique troca a paleta.|Vintage fabric with interwoven chevrons, threads and upholstery colors. Gentle ripples and reflections move along the threads. Click to change the palette.|复古面料由交织的 V 形纹、线纤维和软垫配色组成。柔和的涟漪和倒影沿线移动。单击切换配色。|पुराने अंदाज़ के कपड़े में बुने हुए शेवरॉन, धागे और असबाब के रंग हैं। हल्की लहरें और प्रतिबिंब धागों पर चलते हैं। रंग बदलने के लिए क्लिक करें।|Tela retro con chevrones entretejidos, hilos y colores de tapicería. Suaves ondas y reflejos recorren los hilos. Haz clic para cambiar la paleta.|قماش عتيق بزخارف متعرجة متشابكة وخيوط وألوان تنجيد. تتحرك تموجات وانعكاسات لطيفة على طول الخيوط. انقر لتغيير لوحة الألوان.
+A agulha costura os picos da música em fileiras de tecido, com cor por frequência, tensão e fio solto. Clique começa outro pano.|The needle stitches musical peaks into rows of fabric, with colors by frequency, thread tension and loose strands. Click to start a new piece of fabric.|针将音乐的峰值缝成一排排织物，颜色随频率变化，并呈现线的张力和松散线头。单击开始一块新布。|सुई संगीत की चोटियों को कपड़े की पंक्तियों में सिलती है। आवृत्ति के अनुसार रंग, धागे का तनाव और ढीले रेशे दिखते हैं। नया कपड़ा शुरू करने के लिए क्लिक करें।|La aguja cose los picos de la música en filas de tela, con colores según la frecuencia, tensión e hilos sueltos. Haz clic para empezar otra pieza de tela.|تخيط الإبرة قمم الموسيقى في صفوف من القماش، بألوان حسب التردد وشدّ الخيط وأطرافه المتدلية. انقر لبدء قطعة قماش جديدة.
+Bordado · bastidor musical|Embroidery · musical hoop|刺绣 · 音乐绣绷|कढ़ाई · संगीत का घेरा|Bordado · bastidor musical|تطريز · طوق موسيقي
+Linhas costuram um desenho botânico conectado ao longo de minutos. Cada faixa de áudio tem seu ponto e sua cor. Clique troca o pano.|Threads stitch a connected botanical design over several minutes. Each audio band has its own stitch and color. Click to change the fabric.|线在数分钟内缝出连贯的植物图案。每个音频频段都有自己的针法和颜色。单击更换布料。|धागे कई मिनट में जुड़ा हुआ वनस्पति डिज़ाइन सिलते हैं। हर ऑडियो बैंड का अपना टाँका और रंग है। कपड़ा बदलने के लिए क्लिक करें।|Los hilos cosen un diseño botánico continuo a lo largo de varios minutos. Cada banda de audio tiene su puntada y su color. Haz clic para cambiar la tela.|تخيط الخيوط تصميمًا نباتيًا متصلًا على مدى دقائق. لكل نطاق صوتي غرزة ولون خاصان به. انقر لتغيير القماش.
+Ruby · visuais para cães|Ruby · visuals for dogs|Ruby · 狗狗视觉|Ruby · कुत्तों के लिए दृश्य|Ruby · visuales para perros|Ruby · مشاهد للكلاب
+Passarinhos cruzam o fundo devagar e formiguinhas passam em fila. De vez em quando, um passarinho leva uma bolinha no bico. Clique para lançar o próximo brinquedo.|Little birds drift across the background while ants march in a line. Occasionally a bird carries a ball in its beak. Click to launch the next toy.|小鸟缓缓飞过背景，蚂蚁排队前行。偶尔有一只小鸟嘴里叼着球。单击发射下一个玩具。|छोटे पक्षी धीरे-धीरे पृष्ठभूमि में उड़ते हैं और चींटियाँ कतार में चलती हैं। कभी-कभी कोई पक्षी चोंच में गेंद ले जाता है। अगला खिलौना चलाने के लिए क्लिक करें।|Los pájaros cruzan lentamente el fondo y las hormigas marchan en fila. A veces un pájaro lleva una pelota en el pico. Haz clic para lanzar el siguiente juguete.|تعبر الطيور الصغيرة الخلفية ببطء وتسير النملات في صف. أحيانًا يحمل طائر كرة صغيرة في منقاره. انقر لإطلاق اللعبة التالية.
+Analisador fluorescente verde, com fósforo luminoso e reflexos na grade junto das barras acesas.|Green fluorescent analyzer, with luminous phosphor and reflections on the grid next to the lit bars.|绿色荧光分析仪，带有发光磷光体，并在亮条旁边的网格上反射。|हरा फ्लोरोसेंट विश्लेषक, चमकदार फॉस्फोर और जली हुई पट्टियों के बगल में ग्रिड पर प्रतिबिंब के साथ।|Analizador fluorescente de color verde, con fósforo luminoso y reflejos en la rejilla junto a las barras iluminadas.|محلل فلوري أخضر، مع فوسفور مضيء وانعكاسات على الشبكة بجوار القضبان المضاءة.
+Matriz fluorescente âmbar de 104 × 36 pontos, relógio e halos locais sobre a grade escura.|104 × 36 dot amber fluorescent matrix, clock, and local halos over dark grid.|104 × 36 点琥珀色荧光矩阵、时钟和暗网格上的局部光晕。|104 × 36 डॉट एम्बर फ्लोरोसेंट मैट्रिक्स, घड़ी, और डार्क ग्रिड पर स्थानीय हेलो।|Matriz fluorescente ámbar de 104 × 36 puntos, reloj y halos locales sobre una cuadrícula oscura.|104 × 36 نقطة مصفوفة الفلورسنت العنبر والساعة والهالات المحلية على الشبكة المظلمة.
+Campo amplo de interferência com duas fontes, waveform no relevo e vinheta suave; clique move a fonte e W alterna linhas/pontos.|A broad interference field with two sources, a waveform in the relief and a soft vignette. Click to move the source; W switches between lines and dots.|宽阔的双源干涉场，起伏表面带有波形，边缘有柔和暗角。单击移动声源；W 切换线条和圆点。|दो स्रोतों वाला विस्तृत व्यतिकरण क्षेत्र, उभरी सतह पर तरंग और हल्का विगनेट। स्रोत को खिसकाने के लिए क्लिक करें। W रेखाओं और बिंदुओं के बीच बदलता है।|Un amplio campo de interferencia con dos fuentes, una onda en el relieve y un viñeteado suave. Haz clic para mover la fuente y pulsa W para alternar líneas y puntos.|مجال تداخل واسع بمصدرين وموجة على السطح البارز وتعتيم لطيف عند الحواف. انقر لتحريك المصدر، ويبدّل W بين الخطوط والنقاط.
+Shader · Grade de pressão|Shader · Pressure grid|着色器 · 压力网格|शेडर · दबाव ग्रिड|Shader · Rejilla de presión|تظليل · شبكة الضغط
+Graves curvam o piso e o teto. Cada coluna acende com uma frequência, dos graves no centro aos agudos nas bordas.|Bass bends the floor and ceiling. Each column lights up at a different frequency, from lows in the center to highs at the edges.|低音使地板和天花板弯曲。每列随不同频率亮起，从中心的低音到边缘的高音。|बास से फ़र्श और छत मुड़ते हैं। हर स्तंभ अलग आवृत्ति पर चमकता है, बीच में बास और किनारों पर ऊँचे सुर।|Los graves curvan el suelo y el techo. Cada columna se ilumina con una frecuencia, desde los graves en el centro hasta los agudos en los bordes.|تقوّس النغمات المنخفضة الأرضية والسقف. يضيء كل عمود بتردد مختلف، من المنخفض في الوسط إلى العالي عند الحواف.
+Shader · Órbita espectral|Shader · Spectral orbit|着色器 · 频谱轨道|शेडर · स्पेक्ट्रम कक्षा|Shader · Órbita espectral|تظليل · مدار طيفي
+Um anel inclinado com 160 barras. Os graves expandem o núcleo e os agudos desenham as pontas.|An inclined ring with 160 bars. Bass expands the core and treble draws out the edges.|具有 160 个条的倾斜环。低音扩展核心，高音拉出边缘。|160 छड़ों वाली एक झुकी हुई अंगूठी। बास कोर का विस्तार करता है और ट्रेबल किनारों को बाहर खींचता है।|Un anillo inclinado con 160 barras. Los graves expanden el núcleo y los agudos resaltan los bordes.|حلقة مائلة بها 160 بار. يقوم الجهير بتوسيع القلب ويسحب الصوت الثلاثي الحواف.
+Shader · Planos de som|Shader · Sound planes|着色器 · 声音平面|शेडर · ध्वनि की परतें|Shader · Planos de sonido|تظليل · مستويات الصوت
+Doze lâminas em perspectiva. Cada plano mostra uma faixa do espectro, dos graves à frente aos agudos ao fundo.|Twelve layers in perspective. Each shows a frequency band, from bass in front to treble in the back.|十二个透视排列的平面。每层显示一个频段，从前方的低音到后方的高音。|गहराई में सजी बारह परतें। हर परत एक आवृत्ति बैंड दिखाती है, आगे बास और पीछे ऊँचे सुर।|Doce láminas en perspectiva. Cada plano muestra una banda del espectro, desde los graves delante hasta los agudos al fondo.|اثنتا عشرة طبقة متتابعة في العمق. تعرض كل طبقة نطاقًا من الترددات، من النغمات المنخفضة في الأمام إلى العالية في الخلف.
+Shader · Corrente de fósforo|Shader · Phosphor current|着色器 · 磷光流|शेडर · फ़ॉस्फ़र धारा|Shader · Corriente de fósforo|تظليل · تيار فسفوري
+Pontos de fósforo percorrem anéis deformados. Graves alargam as células e agudos acendem os pontos.|Phosphorus dots run through deformed rings. Bass widens the cells and treble lights up the dots.|磷点穿过变形环。低音加宽了单元，高音点亮了点。|फॉस्फोरस बिंदु विकृत छल्लों से होकर गुजरते हैं। बास कोशिकाओं को चौड़ा करता है और तिगुना बिंदुओं को रोशन करता है।|Los puntos de fósforo recorren anillos deformados. Los graves amplían las celdas y los agudos iluminan los puntos.|تمر نقاط الفوسفور عبر حلقات مشوهة. يقوم الجهير بتوسيع الخلايا ويضيء النقاط بثلاثة أضعاف.
+Shader · Estuário elétrico|Shader · Electric estuary|着色器 · 电光河口|शेडर · विद्युत मुहाना|Shader · Estuario eléctrico|تظليل · مصب كهربائي
+Duas margens de malha triangular seguem um horizonte sinuoso. Graves levantam a malha e agudos iluminam seus nós.|Two triangular mesh banks follow a sinuous horizon. Bass lifts the mesh and treble illuminates its knots.|两个三角形网状堤岸沿着蜿蜒的地平线延伸。低音提升了网格，高音照亮了它的结。|दो त्रिकोणीय जाल बैंक एक घुमावदार क्षितिज का अनुसरण करते हैं। बास जाल को उठाता है और ट्रेबल इसकी गांठों को रोशन करता है।|Dos bancos de malla triangular siguen un horizonte sinuoso. Los graves levantan la malla y los agudos iluminan sus nudos.|يتبع بنكان شبكيان مثلثيان أفقًا متعرجًا. يرفع الجهير الشبكة ويضيء الصوت الثلاثي عقدتها.
+Shader · Maré cromática|Shader · Chromatic tide|着色器 · 彩色潮汐|शेडर · रंगों का ज्वार|Shader · Marea cromática|تظليل · مدّ لوني
+Pigmentos quentes e frios se dobram como tinta. Médios curvam as faixas e agudos revelam centelhas no grão.|Hot and cold pigments fold together like paint. Mids bend the tracks and highs reveal sparks in the grain.|热颜料和冷颜料像油漆一样折叠在一起。中音使音轨弯曲，高音则展现出纹理中的火花。|गर्म और ठंडे रंगद्रव्य पेंट की तरह एक साथ जुड़ जाते हैं। मध्य पटरियाँ मोड़ती हैं और ऊँचाइयाँ अनाज में चिंगारी प्रकट करती हैं।|Los pigmentos fríos y calientes se pliegan como pintura. Los medios doblan las pistas y los agudos revelan chispas en la veta.|يتم طي الأصباغ الساخنة والباردة معًا مثل الطلاء. منتصف ثني المسارات والارتفاعات تكشف عن شرارات في الحبوب.
+MilkDrop · Vórtice de vidro|MilkDrop · Glass Vortex|MilkDrop · 玻璃漩涡|MilkDrop · काँच का भँवर|MilkDrop · Vórtice de vidrio|MilkDrop · دوامة الزجاج
+Um pentágono de vidro e a onda do áudio deixam espirais que se torcem a cada quadro. Importe seus próprios arquivos .milk pelo editor.|A glass pentagon and the audio wave leave spirals that twist with each frame. Import your own .milk files through the editor.|玻璃五边形和音频波留下的螺旋随着每一帧而扭曲。通过编辑器导入您自己的 .milk 文件。|एक ग्लास पेंटागन और ऑडियो तरंग सर्पिल छोड़ते हैं जो प्रत्येक फ्रेम के साथ मुड़ते हैं। संपादक के माध्यम से अपनी स्वयं की .milk फ़ाइलें आयात करें।|Un pentágono de cristal y la onda de audio dejan espirales que se retuercen con cada fotograma. Importa tus propios archivos .milk a través del editor.|يترك البنتاغون الزجاجي والموجة الصوتية أشكالًا حلزونية تلتف مع كل إطار. قم باستيراد ملفات .milk الخاصة بك من خلال المحرر.
+Shader · Túnel de íris|Shader · Iris tunnel|着色器 · 虹膜隧道|शेडर · आइरिस सुरंग|Shader · Túnel de iris|تظليل · نفق القزحية
+Voo em primeira pessoa por túneis com janelas musicais, armadilhas e portas recortadas. O HUD projeta a rota e destrava portas. Use as setas para escolher saídas dos discos e F ou clique no palco para disparar.|First-person flight through tunnels with musical windows, traps and cut-out doors. The HUD projects the route and unlocks doors. Use the arrow keys to choose the discs’ exits; press F or click the stage to fire.|以第一人称飞过带有音乐窗、陷阱和镂空门的隧道。抬头显示器投射路线并解锁门。用方向键选择圆盘出口；按 F 或单击舞台发射。|संगीतमय खिड़कियों, जालों और कटे हुए दरवाज़ों वाली सुरंगों में प्रथम-पुरुष उड़ान। HUD रास्ता दिखाता है और दरवाज़े खोलता है। डिस्क के निकास चुनने के लिए तीर कुंजियाँ दबाएँ। फ़ायर करने के लिए F दबाएँ या मंच पर क्लिक करें।|Vuelo en primera persona por túneles con ventanas musicales, trampas y puertas recortadas. El HUD proyecta la ruta y desbloquea puertas. Usa las flechas para elegir las salidas de los discos y pulsa F o haz clic en el escenario para disparar.|طيران بمنظور الشخص الأول عبر أنفاق بنوافذ موسيقية وفخاخ وأبواب مفرغة. تعرض شاشة المعلومات المسار وتفتح الأبواب. اختر مخارج الأقراص بمفاتيح الأسهم، واضغط F أو انقر على المشهد للإطلاق.
+Shader · túnel sólido|Shader · Solid tunnel|着色器 · 实体隧道|शेडर · ठोस सुरंग|Shader · Túnel sólido|تظليل · نفق صلب
+Encruzilhadas com duas ou três entradas independentes e anteparos reforçados. Use as setas para escolher as entradas laterais ou verticais e Enter para seguir pelo meio quando houver uma terceira entrada.|Junctions with two or three independent entrances and reinforced barriers. Use the arrow keys to choose the side or vertical entrances, and press Enter to take the middle path when a third entrance is available.|路口有两个或三个独立入口和加固隔板。用方向键选择侧面或上下入口，有第三个入口时按 Enter 走中间。|चौराहों पर दो या तीन स्वतंत्र प्रवेश और मज़बूत अवरोध हैं। किनारे या ऊपर-नीचे के प्रवेश चुनने के लिए तीर कुंजियाँ दबाएँ। तीसरा प्रवेश मिलने पर बीच का रास्ता लेने के लिए Enter दबाएँ।|Encrucijadas con dos o tres entradas independientes y mamparos reforzados. Usa las flechas para elegir las entradas laterales o verticales y pulsa Enter para seguir por el centro si hay una tercera entrada.|تقاطعات بمدخلين أو ثلاثة مداخل مستقلة وحواجز معززة. استخدم الأسهم لاختيار المداخل الجانبية أو الرأسية، واضغط Enter لسلوك الوسط عند توفر مدخل ثالث.
+Shader · fogo turbulento|Shader · Turbulent fire|着色器 · 翻腾火焰|शेडर · उफनती आग|Shader · Fuego turbulento|تظليل · نار متأججة
+Fogo volumétrico sobre um leito amplo de brasas, fumaça oclusiva e plumas térmicas geradas pelos ataques.|Volumetric fire over a wide bed of embers, occlusive smoke and thermal plumes generated by attacks.|攻击产生的宽阔余烬、闭塞烟雾和热羽流上的体积火灾。|हमलों से उत्पन्न अंगारों, छाए हुए धुएं और थर्मल प्लम के विस्तृत बिस्तर पर विशाल आग।|Fuego volumétrico sobre un amplio lecho de brasas, humo oclusivo y columnas térmicas generadas por los ataques.|حريق حجمي فوق طبقة واسعة من الجمر والدخان المسدود والأعمدة الحرارية الناتجة عن الهجمات.
+Shader · difração de pista|Shader · Dance floor diffraction|着色器 · 舞池衍射|शेडर · डांस फ़्लोर विवर्तन|Shader · Difracción de pista|تظليل · حيود ساحة الرقص
+Uma roseta de difração protagonista, ordens secundárias discretas e simetrias que sofrem mutações lentas.|A prominent diffraction rosette, subtle secondary orders and symmetries that change slowly.|醒目的衍射玫瑰图样、细微的次级衍射级次，以及缓慢变化的对称结构。|प्रमुख विवर्तन रोसेट, हल्के द्वितीयक विवर्तन क्रम और धीरे-धीरे बदलती सममितियाँ।|Una roseta de difracción destacada, órdenes secundarios sutiles y simetrías que cambian lentamente.|وردة حيود بارزة ومراتب ثانوية خفيفة وتناظرات تتغير ببطء.
+Shader · Octogramas orbitais|Shader · Orbiting octagrams|着色器 · 轨道八角星|शेडर · परिक्रमा करते अष्टतारे|Shader · Octagramas orbitales|تظليل · نجوم ثمانية تدور
+Arquitetura transparente com galerias e cópias recursivas do octograma; a música alterna os planos em destaque.|Transparent architecture with galleries and recursive copies of the octagram; the music alternates the highlighted planes.|透明的架构，带有画廊和八角形的递归副本；音乐交替突出显示的平面。|दीर्घाओं और ऑक्टाग्राम की पुनरावर्ती प्रतियों के साथ पारदर्शी वास्तुकला; संगीत हाइलाइट किए गए विमानों को वैकल्पिक करता है।|Arquitectura transparente con galerías y copias recursivas del octagrama; la música alterna los planos resaltados.|بنية شفافة مع صالات عرض ونسخ متكررة من المثمن؛ تتناوب الموسيقى بين المستويات المميزة.
+Fractal · Galerias de Menger|Fractal · Menger galleries|分形 · 门格尔长廊|फ्रैक्टल · मेंगर दीर्घाएँ|Fractal · Galerías de Menger|كسوري · أروقة منغر
+Viagem por um labirinto de cubos. Graves aceleram o voo, médios guiam as curvas e agudos iluminam as juntas.|Journey through a maze of cubes. Bass accelerates flight, mids guide curves and treble illuminates joints.|穿越立方体迷宫的旅程。低音加速飞行，中音引导曲线，高音照亮关节。|घनों की भूलभुलैया के माध्यम से यात्रा करें। बास उड़ान को तेज़ करता है, बीच में मोड़ दिखाता है और ट्रेबल जोड़ों को रोशन करता है।|Viaja a través de un laberinto de cubos. Los graves aceleran el vuelo, los medios guían las curvas y los agudos iluminan las articulaciones.|رحلة عبر متاهة من المكعبات. يعمل الجهير على تسريع الطيران، ومنحنيات التوجيه المتوسطة والثلاثية تضيء المفاصل.
+Fractal · Opala|Fractal · Opal|分形 · 蛋白石|फ्रैक्टल · ओपल|Fractal · Ópalo|كسوري · أوبال
+Uma órbita entre cristais octaédricos. A música conduz a câmera e muda os reflexos do cristal.|An orbit between octahedral crystals. The music drives the camera and changes the reflections of the crystal.|八面体晶体之间的轨道。音乐驱动相机并改变水晶的反射。|अष्टफलकीय क्रिस्टलों के बीच की एक कक्षा। संगीत कैमरे को चलाता है और क्रिस्टल के प्रतिबिंबों को बदल देता है।|Una órbita entre cristales octaédricos. La música mueve la cámara y cambia los reflejos del cristal.|مدار بين بلورات ثماني السطوح. تعمل الموسيقى على تشغيل الكاميرا وتغير انعكاسات الكريستال.
+Jardim fractal com filamentos e braços perturbados suavemente por doze regiões do espectro.|Fractal garden with filaments and arms gently disturbed by twelve regions of the spectrum.|分形花园，其细丝和手臂受到十二个光谱区域的轻轻干扰。|तंतुओं और भुजाओं वाला भग्न उद्यान स्पेक्ट्रम के बारह क्षेत्रों से धीरे-धीरे परेशान होता है।|Jardín fractal con filamentos y brazos suavemente perturbados por doce regiones del espectro.|حديقة كسورية ذات خيوط وأذرع منزعجة بلطف من خلال اثنتي عشرة منطقة من الطيف.
+Mandala · nebulosa fractal|Mandala · Fractal nebula|曼陀罗 · 分形星云|मंडल · फ्रैक्टल नीहारिका|Mandala · Nebulosa fractal|ماندالا · سديم كسوري
+Nuvens cromáticas em 4 a 12 pétalas espelhadas. Graves mudam a simetria, médios deformam as dobras e agudos iluminam o fractal.|Chromatic clouds with 4 to 12 mirrored petals. Lows change the symmetry, mids deform the folds and highs illuminate the fractal.|带有 4 至 12 个镜面花瓣的彩色云朵。低点改变对称性，中点使褶皱变形，高点照亮分形。|4 से 12 प्रतिबिंबित पंखुड़ियों वाले रंगीन बादल। चढ़ाव समरूपता को बदलते हैं, मध्य भाग सिलवटों को विकृत करते हैं और चढ़ाव फ्रैक्टल को रोशन करते हैं।|Nubes cromáticas de 4 a 12 pétalos espejados. Los mínimos cambian la simetría, los medios deforman los pliegues y los máximos iluminan el fractal.|سحب لونية تحتوي على 4 إلى 12 بتلة معكوسة. تغير المستويات المنخفضة التماثل، وتشوه الخطوط المتوسطة الطيات، وتضيء الارتفاعات الفراكتل.
+Nebular Afterglow · versão musical|Nebular Afterglow · Musical version|Nebular Afterglow · 音乐版|Nebular Afterglow · संगीत संस्करण|Nebular Afterglow · Versión musical|Nebular Afterglow · نسخة موسيقية
+Adaptação próxima do original de Geckoo1337. Graves impulsionam a viagem, médios acendem as nuvens e agudos iluminam o halo.|Adaptation close to the original by Geckoo1337. Bass propels the trip, mids light up the clouds, and highs light up the halo.|与 Geckoo1337 的原作接近的改编。低音推动旅程，中音点亮云彩，高音点亮光环。|Geckoo1337 द्वारा मूल के करीब अनुकूलन। बास यात्रा को आगे बढ़ाता है, मध्य बादलों को रोशन करता है, और ऊँचाइयाँ प्रभामंडल को रोशन करती हैं।|Adaptación cercana al original de Geckoo1337. Los graves impulsan el viaje, los medios iluminan las nubes y los agudos iluminan el halo.|التكيف قريب من الأصل بواسطة Geckoo1337. يدفع الجهير الرحلة، والوسط يضيء السحب، والارتفاعات تضيء الهالة.
+Nebulosa · halo fractal|Nebula · Fractal halo|星云 · 分形光环|नीहारिका · फ्रैक्टल प्रभामंडल|Nebulosa · Halo fractal|سديم · هالة كسورية
+Nuvens cromáticas e um halo de dobras fractais. Graves iluminam o núcleo, médios acendem o gás e agudos realçam o halo.|Chromatic clouds and a halo of fractal folds. Bass illuminates the core, mids ignite the gas, and treble highlights the halo.|彩色云和分形褶皱的光环。低音照亮核心，中音点燃气体，高音突出光环。|रंगीन बादल और भग्न सिलवटों का प्रभामंडल। बास कोर को प्रकाशित करता है, मध्य गैस को प्रज्वलित करता है, और ट्रेबल प्रभामंडल को उजागर करता है।|Nubes cromáticas y un halo de pliegues fractales. Los graves iluminan el núcleo, los medios encienden el gas y los agudos resaltan el halo.|السحب اللونية وهالة من الطيات الكسورية. يضيء الجهير القلب، ويشعل الوسط الغاز، ويسلط الصوت الثلاثي الضوء على الهالة.
+Shader · Deriva estelar|Shader · Stellar drift|着色器 · 星际漂流|शेडर · तारों का बहाव|Shader · Deriva estelar|تظليل · انجراف نجمي
+Universo em camadas de estrelas, gigantes, gás emissivo e poeira oclusiva; frequências ionizam regiões diferentes.|Layered universe of stars, giants, emissive gas and occlusive dust; frequencies ionize different regions.|由恒星、巨星、发射气体和闭塞尘埃组成的分层宇宙；频率电离不同的区域。|सितारों, दिग्गजों, उत्सर्जक गैस और रोधक धूल का स्तरित ब्रह्मांड; आवृत्तियाँ विभिन्न क्षेत्रों को आयनित करती हैं।|Universo estratificado de estrellas, gigantes, gas emisor y polvo oclusivo; Las frecuencias ionizan diferentes regiones.|كون متعدد الطبقات من النجوم، والعمالقة، والغازات المنبعثة، والغبار المسدود؛ الترددات تؤين مناطق مختلفة.
+Shader · Laser na fumaça|Shader · Laser in smoke|着色器 · 烟雾激光|शेडर · धुएँ में लेज़र|Shader · Láser en el humo|تظليل · ليزر في الدخان
+Projetores com abertura e mira independentes, varreduras, oclusões e raros feixes direcionados ao espectador.|Projectors with independent aperture and aiming, sweeps, occlusions and rare beams aimed at the viewer.|具有独立光圈和瞄准、扫描、遮挡和稀有光束的投影仪瞄准观众。|स्वतंत्र एपर्चर और लक्ष्यीकरण, स्वीप, रोड़ा और दर्शक पर लक्षित दुर्लभ बीम वाले प्रोजेक्टर।|Proyectores con apertura y orientación independientes, barridos, oclusiones y haces raros dirigidos al espectador.|أجهزة عرض ذات فتحة وتصويب مستقلتين، وعمليات مسح، وحجب، وحزم نادرة تستهدف المشاهد.
+Shader · Corredor de luz|Shader · Corridor of light|着色器 · 光之长廊|शेडर · प्रकाश गलियारा|Shader · Pasillo de luz|تظليل · ممر ضوئي
+Barras luminosas em um corredor curvo profundo; doze regiões do espectro e ecos musicais. Base: Jan Mróz (jaszunio15), CC BY 3.0; adaptação putsputs.|Light bars in a deep curved corridor, twelve regions of the spectrum and musical echoes. Based on Jan Mróz (jaszunio15), CC BY 3.0; adapted by putsputs.|灯条位于幽深弯曲的走廊中，呈现十二个频谱区域和音乐回声。基于 Jan Mróz（jaszunio15）的作品，CC BY 3.0；由 putsputs 改编。|गहरी घुमावदार गलियारे में रोशनी की पट्टियाँ, स्पेक्ट्रम के बारह क्षेत्र और संगीत की प्रतिध्वनियाँ। मूल रचना Jan Mróz (jaszunio15), CC BY 3.0; रूपांतरण putsputs।|Barras luminosas en un corredor curvo y profundo, doce regiones del espectro y ecos musicales. Basado en Jan Mróz (jaszunio15), CC BY 3.0. Adaptación de putsputs.|أشرطة ضوئية في ممر عميق منحني، مع اثنتي عشرة منطقة من الطيف وأصداء موسيقية. استنادًا إلى عمل Jan Mróz (jaszunio15) بترخيص CC BY 3.0، بتعديل من putsputs.
+Shader · Dobra estelar|Shader · Star warp|着色器 · 星际跃迁|शेडर · तारकीय मोड़|Shader · Curvatura estelar|تظليل · انحناء نجمي
+Dobra suave. A música aproxima estrelas e os picos fortes acendem um brilho.|Smooth fold. The music brings stars closer and the strong peaks ignite a glow.|平滑折叠。音乐拉近了星星的距离，坚固的山峰点燃了光芒。|चिकनी तह. संगीत सितारों को करीब लाता है और मजबूत चोटियाँ एक चमक पैदा करती हैं।|Pliegue liso. La música acerca las estrellas y los fuertes picos encienden un resplandor.|أضعاف على نحو سلس. الموسيقى تقرب النجوم وتشعل القمم القوية توهجًا.
+Seda espelhada com rastros luminosos. A média de faixas ativas muda a simetria.|Mirrored silk with luminous trails. The average of the active frequency bands changes the symmetry.|镜像丝绸带着发光轨迹。活跃频段的平均值改变对称性。|प्रतिबिंबित रेशम पर चमकते निशान हैं। सक्रिय आवृत्ति बैंड का औसत सममिति बदलता है।|Seda reflejada con estelas luminosas. El promedio de las bandas de frecuencia activas cambia la simetría.|حرير منعكس بآثار مضيئة. يغيّر متوسط نطاقات التردد النشطة التناظر.
+Peças de vidro colorido com histórico, bordas suavizadas e bloom.|Soft-edged stained glass preserves past frames.|柔边彩色玻璃保留之前的画面。|नरम किनारों वाला रंगीन काँच पुराने दृश्य सँजोता है।|Vidrio de color con bordes suaves conserva cuadros anteriores.|يحفظ الزجاج الملون ناعم الحواف الإطارات السابقة.
+Fogo em resolução reduzida com advecção longa, combustível por frequência, rajadas Perlin e brasas que sobem.|Reduced resolution fire with long advection, frequency fuel, Perlin bursts and rising embers.|长平流、频率燃料、柏林爆发和上升余烬导致火灾分辨率降低。|लंबे संवहन, आवृत्ति ईंधन, पर्लिन के फटने और बढ़ते अंगारों के साथ कम रिज़ॉल्यूशन वाली आग।|Fuego de resolución reducida con advección larga, combustible de frecuencia, ráfagas de Perlin y brasas ascendentes.|انخفاض دقة النار مع التأفق الطويل والوقود المتكرر وانفجارات بيرلين والجمر المتصاعد.
+Observatório polar facetado, amostragem espelhada e oito segundos de memória.|Faceted polar observatory, mirror sampling and eight seconds of memory.|多面极地天文台、镜像采样和八秒内存。|मुखित ध्रुवीय वेधशाला, दर्पण नमूनाकरण और आठ सेकंड की स्मृति।|Observatorio polar facetado, muestreo en espejo y ocho segundos de memoria.|المرصد القطبي ذو الأوجه، وأخذ عينات من المرآة، وثماني ثوانٍ من الذاكرة.
+Rosas harmônicas com nervuras, bloom, centelhas e respiração musical. Detalhes surgem e somem com as frases.|Harmonic roses with veins, bloom, sparks and a musical pulse. Details appear and disappear with musical phrases.|和谐的玫瑰带有纹脉、辉光、火花和随音乐起伏的脉动。细节随乐句出现和消失。|संगीत के साथ धड़कते गुलाब, जिनमें नसें, चमक और चिंगारियाँ हैं। संगीत के वाक्यांशों के साथ बारीकियाँ उभरती और मिटती हैं।|Rosas armónicas con nervaduras, resplandor, chispas y pulso musical. Los detalles aparecen y desaparecen con las frases musicales.|ورود متناغمة بعروق وتوهج وشرارات ونبض موسيقي. تظهر التفاصيل وتختفي مع العبارات الموسيقية.
+Reflexos vermelhos e azuis como luzes de polícia através de vidro, alternância musical e manchas de luz.|Red and blue reflections like police lights through glass, alternating music and patches of light.|红色和蓝色的反射就像透过玻璃的警灯，交替的音乐和光斑。|कांच के माध्यम से पुलिस की रोशनी जैसे लाल और नीले प्रतिबिंब, बारी-बारी से संगीत और प्रकाश के टुकड़े।|Reflejos rojos y azules como luces de policía a través del cristal, alternando música y manchas de luz.|انعكاسات حمراء وزرقاء مثل أضواء الشرطة عبر الزجاج، والموسيقى المتناوبة وبقع الضوء.
+Espectro espelhado, luz de entrada e paisagens geométricas nas paredes; cada trecho guarda suas cores musicais.|Mirrored spectrum, entrance light and geometric landscapes on the walls; each excerpt retains its musical colors.|墙壁上的镜面光谱、入口光和几何景观；每个选段都保留了其音乐色彩。|दीवारों पर प्रतिबिंबित स्पेक्ट्रम, प्रवेश प्रकाश और ज्यामितीय परिदृश्य; प्रत्येक अंश अपने संगीतमय रंग को बरकरार रखता है।|Espectro espejado, luz de entrada y paisajes geométricos en las paredes; cada extracto conserva sus colores musicales.|طيف المرايا وإضاءة المدخل والمناظر الطبيعية الهندسية على الجدران؛ يحتفظ كل مقتطف بألوانه الموسيقية.
+Julia com movimento interno por regiões do espectro, braços vivos e parâmetros complexos suavizados.|Julia with internal movement through spectrum regions, live arms and smoothed complex parameters.|Julia 通过频谱区域、活动臂和平滑的复杂参数进行内部运动。|स्पेक्ट्रम क्षेत्रों, जीवित हथियारों और सुचारू जटिल मापदंडों के माध्यम से आंतरिक आंदोलन के साथ जूलिया।|Julia con movimiento interno a través de regiones del espectro, brazos vivos y parámetros complejos suavizados.|جوليا ذات حركة داخلية عبر مناطق الطيف وأذرع حية ومعلمات معقدة سلسة.
+Mandelbrot com perturbações locais sutis, preservando o cardioide e os satélites durante a viagem.|Mandelbrot with subtle local perturbations, preserving the cardioid and satellites during travel.|Mandelbrot 具有微妙的局部扰动，在旅行过程中保留心形线和卫星线。|मैंडलब्रॉट सूक्ष्म स्थानीय गड़बड़ी के साथ, यात्रा के दौरान कार्डियोइड और उपग्रहों को संरक्षित करता है।|Mandelbrot con sutiles perturbaciones locales, preservando el cardioide y los satélites durante el viaje.|ماندلبروت مع اضطرابات محلية خفية، والحفاظ على القلب والأقمار الصناعية أثناء السفر.
+A música deposita pigmentos no palco. A tinta antiga se estica, borra e deixa franjas cromáticas.|Music deposits pigments on the stage. Old paint stretches, smudges and leaves chromatic fringes.|音乐在舞台上沉积颜料。旧油漆会拉伸、弄脏并留下彩色条纹。|संगीत मंच पर रंग जमा देता है। पुराना पेंट खिंचता है, धब्बा लगाता है और रंगीन झालरें छोड़ता है।|La música deposita pigmentos en el escenario. La pintura vieja se estira, se corre y deja franjas cromáticas.|تترسب الموسيقى أصباغًا على المسرح. يمتد الطلاء القديم ويتلطخ ويترك هامشًا لونيًا.
+Mundo musical com grade quadrada sem diagonais, faces opacas, antialiasing e 24 segundos de histórico.|Musical world with square grid without diagonals, opaque faces, antialiasing and 24 seconds of history.|具有无对角线、不透明面、抗锯齿和 24 秒历史的方形网格的音乐世界。|विकर्णों के बिना वर्गाकार ग्रिड के साथ संगीतमय दुनिया, अपारदर्शी चेहरे, एंटीएलियासिंग और 24 सेकंड का इतिहास।|Mundo musical con cuadrícula sin diagonales, caras opacas, antialiasing y 24 segundos de historia.|عالم موسيقي بشبكة مربعة بدون أقطار ووجوه غير شفافة وحواف و24 ثانية من التاريخ.
+Lâminas guiadas pelos graves, memória de rotação, bloom e pequenos ecos nas viradas.|Bass-driven blades, rotation memory, bloom and small echoes on fills.|低音驱动的叶片、旋转记忆、填充上的绽放和小回声。|बास-चालित ब्लेड, रोटेशन मेमोरी, ब्लूम और फिल पर छोटी गूँज।|Aspas impulsadas por graves, memoria de rotación, floración y pequeños ecos en los rellenos.|الشفرات التي تعمل بالجهير، وذاكرة الدوران، والازدهار، والأصداء الصغيرة عند التعبئة.
+Releitura do horizonte pontilhado modulado por ondas e espectro.|Waves and the spectrum shape a dotted horizon.|波形与频谱塑造点状地平线。|तरंगें और स्पेक्ट्रम बिंदुओं का क्षितिज बनाते हैं।|Las ondas y el espectro moldean un horizonte de puntos.|تشكّل الأمواج والطيف أفقًا من النقاط.
+Roseta em perspectiva, pétalas e cores em transição, com ecos que se abrem e se dissipam.|Rosette in perspective, petals and colors in transition, with echoes that open and dissipate.|玫瑰花结的透视，花瓣和颜色的转变，伴随着开放和消散的回声。|परिप्रेक्ष्य में रोसेट, परिवर्तन में पंखुड़ियाँ और रंग, खुलने और बिखरने वाली गूँज के साथ।|Roseta en perspectiva, pétalos y colores en transición, con ecos que se abren y se disipan.|وردة في المنظور، وبتلات وألوان تمر بمرحلة انتقالية، مع أصداء تتفتح وتتبدد.
+Fitas espectrais com rotação, distorção e rastros luminosos em expansão.|Spectral ribbons with rotation, distortion and expanding light trails.|具有旋转、扭曲和扩展光迹的光谱带。|घूर्णन, विरूपण और विस्तारित प्रकाश पथों के साथ वर्णक्रमीय रिबन।|Cintas espectrales con rotación, distorsión y estelas de luz en expansión.|شرائط طيفية ذات مسارات ضوئية دورانية وتشويهية ومتوسعة.
+Retrô · Spectrum 98|Retro · Spectrum 98|复古 · Spectrum 98|रेट्रो · Spectrum 98|Retro · Spectrum 98|كلاسيكي · Spectrum 98
+Barras de fósforo e picos em queda numa tela CRT com curvatura, scanlines e vinheta.|Phosphor bars and falling peaks on a CRT screen with curvature, scanlines and vignette.|CRT 屏幕上的荧光条和下降峰，带有曲率、扫描线和晕影。|वक्रता, स्कैनलाइन और विगनेट के साथ सीआरटी स्क्रीन पर फॉस्फोर बार और गिरती चोटियाँ।|Barras de fósforo y picos descendentes en una pantalla CRT con curvatura, líneas de exploración y viñetas.|قضبان الفوسفور والقمم المتساقطة على شاشة CRT مع انحناء وخطوط مسح ومقالة صغيرة.
+Osciloscópio · bancada analógica|Oscilloscope · analog bench|示波器 · 模拟工作台|ऑसिलोस्कोप · एनालॉग बेंच|Osciloscopio · banco analógico|راسم ذبذبات · منصة تناظرية
+Tubo verde com retícula gravada e persistência de fósforo. O disparo na subida estabiliza a forma de onda do áudio.|Green tube with engraved reticle and phosphor persistence. Triggering on the rise stabilizes the audio waveform.|带有雕刻十字线和荧光持久性的绿色管。上升沿触发可稳定音频波形。|उत्कीर्ण रेटिकल और फॉस्फोर दृढ़ता के साथ हरी ट्यूब। वृद्धि पर ट्रिगर करने से ऑडियो तरंग स्थिर हो जाती है।|Tubo verde con retícula grabada y persistencia fósforo. El disparo en aumento estabiliza la forma de onda de audio.|أنبوب أخضر مع شبكاني محفور وثبات الفوسفور. يؤدي التشغيل عند الارتفاع إلى استقرار شكل موجة الصوت.
+Osciloscópio · monitor de fase|Oscilloscope · phase monitor|示波器 · 相位监视器|ऑसिलोस्कोप · फ़ेज़ मॉनिटर|Osciloscopio · monitor de fase|راسم ذبذبات · مراقب الطور
+Um feixe âmbar desenha a relação entre os canais. Em mono, compara a onda com uma cópia atrasada.|An amber beam draws the relationship between the channels. In mono, compare the waveform to a delayed copy.|琥珀色光束描绘了通道之间的关系。在单声道中，将波形与延迟副本进行比较。|एक एम्बर किरण चैनलों के बीच संबंध बनाती है। मोनो में, तरंगरूप की तुलना विलंबित प्रतिलिपि से करें।|Un haz de color ámbar dibuja la relación entre los canales. En mono, compare la forma de onda con una copia retrasada.|شعاع كهرماني يرسم العلاقة بين القنوات. في الحالة الأحادية، قارن الشكل الموجي بنسخة متأخرة.
+Retrô · Osciloscópio CRT|Retro · CRT oscilloscope|复古 · CRT 示波器|रेट्रो · CRT ऑसिलोस्कोप|Retro · osciloscopio CRT|كلاسيكي · راسم CRT
+A onda real do áudio varre uma grade azul com rastros de fósforo.|The live waveform sweeps across a blue grid.|实时波形扫过蓝色网格。|ध्वनि तरंग नीली जाली पर दौड़ती है।|La onda en vivo recorre una cuadrícula azul.|تمسح الموجة الحية شبكة زرقاء.
+Retrô · Vórtice de fósforo|Retro · phosphor vortex|复古 · 磷光漩涡|रेट्रो · फ़ॉस्फ़र भँवर|Retro · vórtice de fósforo|كلاسيكي · دوامة فسفورية
+Laços puxados pelo grave deixam espirais de cor com realimentação.|Loops pulled by the bass leave spirals of color with feedback.|由低音拉动的循环留下带有反馈的颜色螺旋。|बेस द्वारा खींचे गए लूप फीडबैक के साथ रंग के सर्पिल छोड़ते हैं।|Los loops tirados por el bajo dejan espirales de color con retroalimentación.|الحلقات التي يتم سحبها بواسطة الجهير تترك حلزونات من الألوان مع ردود الفعل.
+Rios cromáticos com memória desfocada, dobras Perlin, glow e centelhas que entram em certas frases.|Chromatic rivers with blurred memory, Perlin folds, glow and sparks that enter certain phrases.|记忆模糊的彩色河流、柏林褶皱、光芒和火花进入某些短语。|धुंधली याददाश्त वाली रंगीन नदियाँ, पर्लिन सिलवटें, चमक और चिंगारी जो कुछ वाक्यांशों में प्रवेश करती हैं।|Ríos cromáticos con memoria borrosa, pliegues de Perlin, brillos y chispas que entran en determinadas frases.|أنهار لونية ذات ذاكرة غير واضحة، طيات بيرلين، وهج وشرارة تدخل في عبارات معينة.
+Psicodélico · túnel cromático|Psychedelic · color tunnel|迷幻 · 彩色隧道|साइकेडेलिक · रंग सुरंग|Psicodélico · túnel de color|هلوسي · نفق لوني
+Anéis luminosos em perspectiva, dobras fluidas e profundidade que respiram com a música.|Luminous rings in perspective, fluid folds and depth that breathe with the music.|透视中的发光环、流畅的褶皱和与音乐一起呼吸的深度。|परिप्रेक्ष्य में चमकदार छल्ले, तरल तह और गहराई जो संगीत के साथ सांस लेती है।|Anillos luminosos en perspectiva, pliegues fluidos y profundidad que respiran con la música.|حلقات مضيئة في المنظور، وطيات سائلة وعمق يتنفس مع الموسيقى.
+Raízes partem de pontos espalhados pelo palco. A amplitude dita a velocidade, e os picos fortes bifurcam os caminhos.|Roots start from points scattered across the stage. Amplitude dictates speed, and strong peaks fork the paths.|根从舞台上分散的点开始。振幅决定速度，强烈的山峰将路径分叉。|जड़ें मंच पर बिखरे हुए बिंदुओं से शुरू होती हैं। आयाम गति निर्धारित करता है, और मजबूत चोटियाँ पथ विभाजित करती हैं।|Las raíces comienzan desde puntos repartidos por el escenario. La amplitud dicta la velocidad y los fuertes picos bifurcan los caminos.|تبدأ الجذور من نقاط منتشرة على خشبة المسرح. السعة تملي السرعة، والقمم القوية تفرعت المسارات.
+Fitas de veludo ondulam com a música, entre reflexos rubi e dourados.|Velvet ribbons wave with the music, between ruby and golden reflections.|天鹅绒丝带随着音乐飘动，在红宝石色和金色的倒影之间摇曳。|रूबी और सुनहरे प्रतिबिंबों के बीच मखमली रिबन संगीत के साथ लहराते हैं।|Cintas de terciopelo ondean con la música, entre reflejos rubí y dorados.|تتموج الشرائط المخملية مع الموسيقى، بين انعكاسات الياقوت والذهبي.
+Lounge · âmbar e negroni|Lounge · amber and Negroni|休闲 · 琥珀与内格罗尼|लाउंज · अंबर और नेग्रोनी|Lounge · ámbar y negroni|استرخاء · كهرمان ونيغروني
+Mergulho lento entre molduras de vidro âmbar, com torção suave e reflexos musicais.|Slow dive between amber glass frames, with gentle twisting and musical reflections.|在琥珀色玻璃框架之间缓慢潜入，伴随着轻微的扭曲和音乐反射。|हल्के घुमाव और संगीतमय प्रतिबिंबों के साथ, एम्बर कांच के फ़्रेमों के बीच धीमी गति से गोता लगाएँ।|Buceo lento entre marcos de vidrio ámbar, con suaves giros y reflejos musicales.|غوص بطيء بين الإطارات الزجاجية الكهرمانية، مع التواء لطيف وانعكاسات موسيقية.
+Doze segundos em células de cor: frequência × tempo, com ataques destacados.|Twelve seconds in color cells: frequency × time, with attacks highlighted.|彩色单元格中的十二秒：频率×时间，突出显示攻击。|रंगीन कोशिकाओं में बारह सेकंड: आवृत्ति × समय, हमलों पर प्रकाश डाला गया।|Doce segundos en celdas de color: frecuencia × tiempo, con ataques resaltados.|اثنتا عشرة ثانية في الخلايا الملونة: التكرار × الوقت، مع تمييز الهجمات.
+Espelhar as nuvens criou uma mandala de 4 a 12 pétalas guiadas pelos graves. As pétalas têm cores vivas e o miolo é mais suave para dar profundidade.|Mirrored clouds form 4 to 12 bass-driven petals. Bright petals and a softer center give depth.|镜像云层形成 4 至 12 片随低音变化的花瓣。鲜艳花瓣和柔和花心营造纵深。|बादलों के प्रतिबिंब से बास पर चलती 4 से 12 पंखुड़ियाँ बनती हैं। चमकीली पंखुड़ियाँ और हल्का केंद्र गहराई देते हैं।|Las nubes reflejadas forman de 4 a 12 pétalos guiados por los graves. Los colores vivos y el centro suave dan profundidad.|تشكّل السحب المنعكسة من 4 إلى 12 بتلة يحركها الجهير. تمنح الألوان الزاهية والمركز الناعم عمقًا.
+Mantivemos a composição próxima do original. Os graves impulsionam a viagem, os médios realçam as nuvens e os agudos acendem o halo. Limitamos os passos do shader para evitar manchas pretas.|We kept the original composition. Bass drives flight, mids light the clouds and treble lights the halo. We limited shader steps to avoid black spots.|我们保留原作构图。低音推动飞行，中音点亮云层，高音点亮光环。限制着色器步数以避免黑斑。|मूल संरचना रखी। बास उड़ान, मध्य स्वर बादल और ऊँचे स्वर आभा चलाते हैं। काले धब्बे रोकने के लिए शेडर चरण सीमित किए।|Conservamos la composición original. Los graves impulsan el viaje, los medios iluminan las nubes y los agudos el halo. Limitamos los pasos del shader para evitar manchas negras.|حافظنا على التكوين الأصلي. يدفع الجهير الرحلة وتضيء المتوسطات السحب والحدّة الهالة. حدّدنا خطوات التظليل لتجنب البقع السوداء.
+Criamos um percurso que curva por bolsões na névoa, com avanço guiado pelos graves. Os desvios trazem trepidação e desfoque, e o halo fica mais discreto no centro.|Bass guides a winding path through fog. Turns add shake and blur, with a subtler central halo.|低音引导镜头在雾中蜿蜒。转弯时加入抖动和模糊，中心光环更淡。|बास धुंध में घुमावदार राह दिखाता है। मोड़ों पर कंपन और धुंधलापन है, बीच की आभा हल्की है।|Los graves guían una ruta curva entre la niebla. Los giros añaden vibración y desenfoque, con un halo central más tenue.|يقود الجهير مسارًا منحنيًا في الضباب. تضيف المنعطفات اهتزازًا وضبابية وتخف الهالة في الوسط.
+Não foi possível tocar este arquivo. Escolha outro formato ou outra música.|Could not play this file. Try another format or track.|无法播放此文件。请换一种格式或曲目。|फ़ाइल नहीं चली। दूसरा प्रारूप या गाना चुनें।|No se pudo reproducir el archivo. Elige otro formato o canción.|تعذّر تشغيل الملف. اختر صيغة أو مقطعًا آخر.
+Aplique as alterações no código antes de ajustar os controles.|Apply code changes before adjusting controls.|请先应用代码更改，再调整控件。|नियंत्रण बदलने से पहले कोड लागू करें।|Aplica los cambios de código antes de ajustar los controles.|طبّق تغييرات الشفرة قبل ضبط عناصر التحكم.
+{count} músicas · reprodução em sequência|{count} tracks · sequential playback|{count} 首 · 顺序播放|{count} गाने · क्रम से चलाएँ|{count} canciones · reproducción secuencial|{count} مقاطع · تشغيل متسلسل
+Preset local: {name}|Local preset: {name}|本地预设：{name}|स्थानीय प्रीसेट: {name}|Preset local: {name}|إعداد محلي: {name}
+`.trim().split('\n')) {
+    const [source, ...translations] = row.split('|');
+    messages.set(source, translations);
+  }
+
   const textState = new WeakMap();
   const attributeState = new WeakMap();
-  const observedAttributes = ['aria-label', 'placeholder', 'title', 'label', 'content'];
+  const observedAttributes = ['aria-label', 'aria-description', 'placeholder', 'title', 'label', 'content'];
   const trackedAttributes = new Set(observedAttributes);
   const blockedText = 'script,style,textarea,svg,.ace_editor,[contenteditable],#error,#stage';
   const blockedAttributes = 'script,style,svg,.ace_editor,[contenteditable],#error,[data-i18n-ignore]';
@@ -764,7 +1121,7 @@ O som não começou. Tente novamente ou pule a apresentação.|Sound did not sta
     document.dispatchEvent(new CustomEvent('puts-language-change', {detail:{language:activeLanguage}}));
   }
 
-  window.PutsI18n={t,apply,get language(){return activeLanguage;}};
+  window.PutsI18n={t,apply,introQuestion,get language(){return activeLanguage;}};
   refreshLanguage();
   const observer = new MutationObserver(records => {
     const changedNodes = new Set();

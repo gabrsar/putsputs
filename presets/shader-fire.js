@@ -5,6 +5,7 @@
 const fragment = `#version 300 es
 precision highp float;
 uniform int iQuality;
+uniform vec4 iLook;
 uniform vec3 iResolution;
 uniform vec3 iBands;
 uniform vec3 iAttack;
@@ -35,7 +36,11 @@ void mainImage(out vec4 color,in vec2 pixel){
  float aspect=iResolution.x/iResolution.y;
  vec2 p=vec2((uv.x-.5)*aspect,uv.y);
  float time=iMotion*.26,era=iJourney.x;
- float note=spectral(floor(uv.x*12.));
+ float slot=uv.x*11.;
+ float note=mix(spectral(floor(slot)),spectral(ceil(slot)),smoothstep(0.,1.,fract(slot)));
+ float bed=iLook.x==1.?.72:iLook.x==2.?.82+.28*cos(p.x*15.):iLook.x==3.?.62+.62*abs(p.x):iLook.x==4.?1.2-.76*abs(p.x):1.;
+ p.y/=max(.35,bed*(.78+.47*iLook.y+.66*note));
+ p.x+=.055*iLook.z*sin(p.y*9.);
  float sway=.052+.019*sin(era*.26);
  float bedWidth=max(.65,aspect*.67);
  // Individual onsets ease into rising thermal currents among the tongues.

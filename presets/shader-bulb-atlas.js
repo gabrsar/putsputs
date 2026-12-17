@@ -5,6 +5,7 @@
 const fragment = `#version 300 es
 precision highp float;
 uniform int iQuality;
+uniform vec4 iLook;
 uniform vec3 iResolution;
 uniform float iTime;
 uniform vec4 iMaterialAudio; // bass, mid, treble, soft mid attack
@@ -27,13 +28,18 @@ void mainImage(out vec4 color,in vec2 pixel){
  vec2 p=(2.*pixel-iResolution.xy)/iResolution.y;
  float era=iJourney.x,theta=.20*sin(iMotion*.055);
  vec2 z=turn(theta)*p*(.98+.065*sin(era*.71));
+ if(iLook.x==1.) z.x*=.72;
+ if(iLook.x==2.) z=vec2(abs(z.x)-.66,z.y)*1.38;
+ if(iLook.x==3.) z=turn(1.5708)*z*1.18;
+ if(iLook.x==4.) z=(abs(z)-vec2(.72,.46))*1.9;
+ z/=1.+.21*iLook.y;
  float rootRadius=length(z);
  vec2 rootDirection=rootRadius>1e-8?z/rootRadius:vec2(1.,0.);
  float rootAngle=atan(rootDirection.y,rootDirection.x);
  float branch=tissueBand(rootAngle),neighbor=tissueBand(rootAngle+.52);
  float mantle=smoothstep(.08,.40,rootRadius)*exp(-rootRadius*.32);
  // Independent sectors flex the Julia filigree instead of scaling the canvas.
- z+=vec2(-rootDirection.y,rootDirection.x)*(branch-neighbor)*mantle*.018;
+ z+=vec2(-rootDirection.y,rootDirection.x)*(branch-neighbor)*mantle*(.09+.16*iLook.z);
  z+=z*branch*mantle*.005;
  vec2 c=vec2(-.743,.124)+vec2(.014*cos(iMotion*.062),.018*sin(iMotion*.075))+vec2(iPhrase.y-.5,iPhrase.x-.5)*.005;
  c+=vec2(branch-neighbor,branch*.5-neighbor*.3)*mantle*.0016;

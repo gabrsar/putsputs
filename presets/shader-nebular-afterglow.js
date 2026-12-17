@@ -14,6 +14,7 @@
 // Edit the ranges in musicalParameters() and the exposure constants below.
 const fragment = `#version 300 es
 precision highp float;
+uniform vec4 iLook;
 uniform vec3 iResolution;
 uniform vec3 iBands;     // Smoothed bass, mids and treble lighting envelopes.
 uniform vec3 iControls;  // Slower envelopes for geometry.
@@ -156,6 +157,12 @@ vec3 finishLight(vec3 light, vec2 screen) {
 
 void mainImage(out vec4 color, vec2 pixel) {
   vec2 uv = (pixel - .5 * iResolution.xy) / iResolution.y;
+  if(iLook.x==1.) uv.y*=.48;
+  if(iLook.x==2.) uv=vec2(abs(uv.x)-.36,uv.y);
+  if(iLook.x==3.) uv=vec2(uv.y,-uv.x);
+  if(iLook.x==4.) uv=abs(uv)-vec2(.37,.22);
+  uv/=1.+.19*iLook.y;
+  uv.y+=.054*iLook.z*sin(uv.x*11.)+.012*iLook.w*sin(uv.x*36.);
   vec2 screen = pixel / iResolution.xy * 2. - 1.;
   Parameters params = musicalParameters();
   vec3 light = integrateNebula(uv, iTime, params);
@@ -220,6 +227,7 @@ if (canvas.height !== height) canvas.height = height;
 gl.viewport(0, 0, width, height);
 gl.useProgram(program);
 gl.uniform3f(resolution, width, height, 1);
+window.avsShaderLook?.(a,s.surface);
 gl.uniform1i(quality, a.shaderTier ?? 3);
 
 const audio = window.avsShaderAudio(a, s);

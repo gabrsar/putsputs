@@ -258,6 +258,11 @@ let autoScale=1,slowFrameTime=0,shaderTier=3,fastFrameTime=0,qualityWarmup=650,r
 let nativeShader=false, fullResolutionCanvas=false;
 function resetAutoQuality(){autoScale=1;slowFrameTime=fastFrameTime=0;shaderTier=shaderQualityLimit();qualityWarmup=650;recoveryWait=7500;lastUpgrade=0;shaderFrameMs=1000/60;}
 function shaderQualityLimit(){return ({performance:0,balanced:2})[qualityControl?.value]??3;}
+const detailedFractals=new Set([
+ 'file:presets/milkdrop-mandelbox-explorer.js',
+ 'file:presets/shader-menger.frag',
+ 'file:presets/shader-opal.frag'
+]);
 function setRenderQuality(p){
  const quality=qualityControl?.value||'auto';
  const screenDensity=Math.min(2,Math.max(1,window.devicePixelRatio||1));
@@ -268,7 +273,12 @@ function setRenderQuality(p){
  const nativeDensity=Math.max(1,window.devicePixelRatio||1);
  const shaderPixels=quality==='performance'?1280*720:quality==='balanced'?1600*900:
   quality==='auto'?[1440*810,1600*900,1920*1080,1920*1080][shaderTier]:Infinity;
- const shaderDensity=quality==='ultra'?Math.max(2,nativeDensity):Math.min(nativeDensity,Math.sqrt(shaderPixels/area));
+ let shaderDensity=quality==='ultra'?Math.max(2,nativeDensity):Math.min(nativeDensity,Math.sqrt(shaderPixels/area));
+ if(quality==='auto'&&detailedFractals.has($('preset').value)){
+  // Supersample fine fractal edges within the current GPU budget.
+  const pixelBudget=[2560*1440,2880*1620,3200*1800,3840*2160][shaderTier];
+  shaderDensity=Math.min(Math.max(1.5,nativeDensity),Math.sqrt(pixelBudget/area));
+ }
  const density=nativeShader?(directWebGL?Math.min(1,shaderDensity):shaderDensity):fullResolutionCanvas?nativeDensity:quality==='ultra'?2:quality==='detail'?screenDensity:
   sharpCanvas&&quality!=='performance'?sharpDensity:1;
  if(p.pixelDensity()!==density)p.pixelDensity(density);
@@ -344,7 +354,10 @@ function apply(){const revision=++applyRevision;try{const code=codeEditor.getVal
    }).catch(error=>{if(revision===applyRevision)$('error').textContent=error.message;});
    return true;
  }
- const shader=ShaderStudio.isShader(code)?ShaderStudio.compile(code):null,fn=shader?.draw??new Function('p','a','s',code);const renderer=new URLSearchParams(location.search).get('renderer');
+ const shader=ShaderStudio.isShader(code)?ShaderStudio.compile(code):null,render=shader?.draw??new Function('p','a','s',code);
+ const look=PresetSettings.bind($('preset').value,shader);
+ const fn=(p,a,s)=>{a.presetParams=look.values;look.updateShader();render(p,a,s);};
+ const renderer=new URLSearchParams(location.search).get('renderer');
  const nextHost=shader||code.includes('// @putsputs-native-host-v1')?shaderHost:legacyHost;
  if(!nextHost){
    loadLegacyHost().then(()=>{if(revision===applyRevision&&code===codeEditor.getValue())apply();}).catch(error=>{if(revision===applyRevision)$('error').textContent=error.message;});
@@ -366,7 +379,7 @@ function apply(){const revision=++applyRevision;try{const code=codeEditor.getVal
   window.visualTransition?.cancel();
   disposeCurrentState();
  }
- ShaderStudio.controls(shader);directWebGL=direct;nativeShader=shaderSource;canBlend=blendable;sharpCanvas=code.startsWith('// @putsputs-sharp-canvas');fullResolutionCanvas=code.startsWith('// @putsputs-full-resolution');drawCode=fn;state=shader?{dispose:shader.dispose}:{};frameRenderSamples.length=0;a.renderFrameMs=a.gpuFrameMs=undefined;resetAutoQuality();window.avsInputs?.reset(sketch?.canvas?sketch:null);if(sketch?.canvas){sketch.canvas.setAttribute('aria-label','Animação que reage ao áudio. Clique para usar mouse e teclado.');sketch.background(0);}$('error').textContent='';try{localStorage.setItem('avs-code',codeEditor.getValue())}catch{}return true}catch(e){$('error').textContent=e.message;return false}}
+ ShaderStudio.controls(shader);PresetSettings.activate(look);directWebGL=direct;nativeShader=shaderSource;canBlend=blendable;sharpCanvas=code.startsWith('// @putsputs-sharp-canvas');fullResolutionCanvas=code.startsWith('// @putsputs-full-resolution');drawCode=fn;state=shader?{dispose:shader.dispose}:{};frameRenderSamples.length=0;a.renderFrameMs=a.gpuFrameMs=undefined;resetAutoQuality();window.avsInputs?.reset(sketch?.canvas?sketch:null);if(sketch?.canvas){sketch.canvas.setAttribute('aria-label','Animação que reage ao áudio. Clique para usar mouse e teclado.');sketch.background(0);}$('error').textContent='';try{localStorage.setItem('avs-code',codeEditor.getValue())}catch{}return true}catch(e){$('error').textContent=e.message;return false}}
 for(const name of Object.keys(presets))$('preset').add(new Option(name,name));
 $('preset').onchange=()=>{codeEditor.setValue(presets[$('preset').value]);apply()};
 try{codeEditor.setValue(localStorage.getItem('avs-code')||Object.values(presets)[0])}catch{codeEditor.setValue(Object.values(presets)[0])}
@@ -436,7 +449,7 @@ function audioAvailable(){
   return !!media && !media.paused && !media.ended;
 }
 let lastAnalysisTime,lastScopePaint=-Infinity,lastMeterLabel=-Infinity,visualTime=0;
-function update(p){a.time=performance.now()/1000;a.dt=Math.min(.1,p.deltaTime/1000);if(lastAnalysisTime!==undefined && a.time-lastAnalysisTime>.5)groupEngine.reset();lastAnalysisTime=a.time;const gain=+$('gain').value,live=mode==='live'&&audioAvailable(),remote=mode==='remote'?window.remoteAudio.read():null;let silent=false;
+function update(p){a.time=performance.now()/1000;a.dt=Math.min(.1,p.deltaTime/1000);if(lastAnalysisTime!==undefined && a.time-lastAnalysisTime>.5)groupEngine.reset();lastAnalysisTime=a.time;const gain=+$('gain').value*PresetSettings.reactivity,live=mode==='live'&&audioAvailable(),remote=mode==='remote'?window.remoteAudio.read():null;let silent=false;
 if(mode==='preview'){
  const packet=window.avsPlayer?.read();
  if(packet){
@@ -444,7 +457,12 @@ if(mode==='preview'){
   for(let i=0;i<a.spectrum.length;i++){const index=Math.min(2047,Math.floor(i*4096/wave.length));const db=-110+packet.bins[index]/255*110;a.spectrum[i]=Math.max(0,Math.min(1,(db+100)/70))*gain;}
   for(let i=0;i<wave.length;i++){const at=i*packet.wave.length/wave.length,j=Math.floor(at);wave[i]=(packet.wave[j]+(packet.wave[Math.min(packet.wave.length-1,j+1)]-packet.wave[j])*(at-j))*gain;}
   const magnitudes=magnitudeByByte(-110,0);
-  for(let i=0;i<2048;i++){const byte=packet.bins[i];detailSpectrum[i]=byte/255*gain;detailMagnitude[i]=magnitudes[byte]*gain;}
+  // Preview frames interpolate between bytes. Interpolate their lookup values too.
+  for(let i=0;i<2048;i++){
+    const byte=packet.bins[i],lo=Math.floor(byte),hi=Math.min(255,lo+1);
+    detailSpectrum[i]=byte/255*gain;
+    detailMagnitude[i]=(magnitudes[lo]+(magnitudes[hi]-magnitudes[lo])*(byte-lo))*gain;
+  }
  }else{a.spectrum.fill(0);wave.fill(0);detailSpectrum.fill(0);detailMagnitude.fill(0);}
 }
 else if(mode==='remote'){
@@ -467,7 +485,7 @@ if(packet){
 else if(live){analyser.smoothingTimeConstant=+$('smooth').value;analyser.getByteFrequencyData(raw);analyser.getFloatTimeDomainData(wave);const rms=Math.sqrt(wave.reduce((sum,x)=>sum+x*x,0)/wave.length);silent=rms<0.0001;if(silent){raw.fill(0);wave.fill(0)}for(let i=0;i<raw.length;i++)a.spectrum[i]=Math.min(1,raw[i]/255*gain);for(let i=0;i<wave.length;i++)wave[i]=Math.max(-1,Math.min(1,wave[i]*gain))}
 else if(mode==='demo'){for(let i=0;i<raw.length;i++)a.spectrum[i]=Math.min(1,gain*(.3+.25*Math.sin(i*.03+a.time*3))*Math.exp(-i/raw.length*4)*(.6+.4*Math.sin(a.time*6)));for(let i=0;i<wave.length;i++)wave[i]=Math.sin(i*.04+a.time*5)*(.15+.2*Math.sin(a.time*3))*gain}
 else{a.spectrum.fill(0);wave.fill(0)}
-a.bass=a.energy(20,250);a.mid=a.energy(250,4000);a.treble=a.energy(4000,16000);a.level=Math.sqrt(wave.reduce((sum,x)=>sum+x*x,0)/wave.length);
+a.bass=a.energy(20,250);a.mid=a.energy(250,4000);a.treble=a.energy(4000,16000);a.level=Math.sqrt(wave.reduce((sum,x)=>sum+x*x,0)/wave.length);a.sequenceLevel=a.level/gain;
 if(live){
   detailAnalyser.getByteFrequencyData(detailRaw);if(silent)detailRaw.fill(0);
   const magnitudes=magnitudeByByte(detailAnalyser.minDecibels,detailAnalyser.maxDecibels);
@@ -496,8 +514,8 @@ if(c.width!==w||c.height!==h){c.width=w;c.height=h;}
 g.clearRect(0,0,w,h);g.fillStyle='#a9ff64';for(let i=0;i<100;i++){const hz=20*Math.pow(1000,i/99),v=a.spectrum[Math.min(raw.length-1,Math.floor(hz/a.binHz))];g.fillRect(i*w/100,h,Math.max(1,w/100-2),-v*h)}g.strokeStyle='#57baff';g.beginPath();for(let i=0;i<wave.length;i+=8){const x=i/wave.length*w,y=h/2+wave[i]*h*.4;if(!i)g.moveTo(x,y);else g.lineTo(x,y)}g.stroke();if(a.time-lastMeterLabel>=.2){lastMeterLabel=a.time;$('meters').textContent=`${mode.toUpperCase()} · GRAVE ${a.bass.toFixed(2)} · MÉDIO ${a.mid.toFixed(2)} · AGUDO ${a.treble.toFixed(2)} · RMS ${a.level.toFixed(2)}`;}
 }
 function configureHost(p){
- const stage=$('stage'), trackPicker=$('track-picker'), preset=$('preset');
- let targetFps=1000,lastExternalSignal=-Infinity;
+ const stage=$('stage');
+ let targetFps=1000;
 
  p.setup=()=>{
   p.frameRate(targetFps);p.pixelDensity(1);p.createCanvas(Math.max(1,stage.clientWidth),Math.max(1,stage.clientHeight));
@@ -520,16 +538,18 @@ function configureHost(p){
   if(desiredFps!==targetFps){targetFps=desiredFps;p.frameRate(targetFps);slowFrameTime=0;}
   const player=window.avsPlayer, visualPaused=player?.visualPaused;
   if(!visualPaused){observeFrameTime(p);setRenderQuality(p);update(p);}
-  const external=mode==='remote'||(mode==='live'&&!!stream);
-  const now=p.millis();
-  if(!visualPaused&&external&&a.level>.0001)lastExternalSignal=now;
-  const audioPlaying=player?.isPlaying||trackPicker.dataset.samplePlaying||(external&&now-lastExternalSignal<650);
-  const blurStage=!audioPlaying&&mode!=='demo'&&preset.value!=='file:presets/fft-playground.js'&&preset.value!=='file:presets/dog-friendly.js';
-  if(stage.hasAttribute('data-audio-idle')!==blurStage)stage.toggleAttribute('data-audio-idle',blurStage);
+  const muted=mode!=='demo'&&!!player?.isMuted;
+  if(stage.hasAttribute('data-audio-muted')!==muted)stage.toggleAttribute('data-audio-muted',muted);
   if(visualPaused){qualityWarmup=650;return;}
   const analysisTime=a.time,analysisDt=a.dt,speed=Number($('visual-speed')?.value)||1;
   a.analysisTime=analysisTime;a.analysisDt=analysisDt;
-  const musicalSpeed=a.rhythm?.speed??1;
+  const intro=window.PutsOnboarding;
+  a.introHeat=intro?.intensity;
+  a.introActivated=!!intro?.activated;
+  a.introBeat=intro?.beat||0;
+  if(a.introBeat)intro.beat*=Math.exp(-analysisDt/.15);
+  const introSpeed=a.introHeat==null?1:.32+1.7*a.introHeat;
+  const musicalSpeed=(a.rhythm?.speed??1)*PresetSettings.speed*introSpeed;
   visualTime+=analysisDt*speed*musicalSpeed;a.time=visualTime;a.dt=analysisDt*speed*musicalSpeed;
   const frameStarted=performance.now(), frameState=state, blending=window.visualTransition.active;
   if(drawCode){try{if(directWebGL&&!blending){a.directWebGL=true;try{drawCode(p,a,state);}finally{a.directWebGL=false;}}else window.visualTransition.render(p,a,()=>{p.push();try{drawCode(p,a,state)}finally{p.pop();}});}catch(e){$('error').textContent=e.stack||e.message;disposeCurrentState();const previous=window.visualTransition.recover();drawCode=previous?.fn||null;state=previous?.state||{};directWebGL=previous?.directWebGL||false;canBlend=previous?.canBlend??true;sharpCanvas=previous?.sharpCanvas??false;nativeShader=previous?.nativeShader??false;fullResolutionCanvas=previous?.fullResolutionCanvas??false;}}

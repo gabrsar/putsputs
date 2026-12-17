@@ -5,10 +5,9 @@
     {name:'Veja o som · primeira escuta',path:'presets/see-sound.js',text:'Uma linha de luz revela a música: graves à esquerda, agudos à direita; a altura acompanha a intensidade. Experimente com a faixa Primeira luz.'},
     {name:'★ Histórico 3D · visual.js',path:'visual.js',text:'Histórico de 30 segundos com bandas agrupadas e órbita automática no eixo Z.'},
     {name:'Caleidoscópio · pintura sonora',path:'presets/kaleido-pintura.js',text:'O espectro desenha os traços, e a música alterna pinceladas e efeitos nos espelhos. S muda os eixos; N limpa a tinta.'},
-    {"name": "Caleidoscópio · pétalas em transe", "path": "presets/kaleido-petals.js", "text": "Doze espelhos, ondas musicais, filamentos e rastros que alternam de densidade ao longo da frase."},
-    {"name": "Caleidoscópio · mandala líquida", "path": "presets/kaleido-liquid.js", "text": "Espelhos de Perlin, filamentos cromáticos e memória com bloom; a música faz a mandala abrir e fechar."},
+    {"name": "Caleidoscópio · mandala líquida", "path": "presets/kaleido-liquid.js", "text": "A mandala se transforma suavemente entre oito espelhos líquidos e doze pétalas, acompanhando a música."},
     {"name": "Sofá · ondas de veludo", "path": "presets/couch-velvet-waves.js", "text": "Ondas largas em tons de couro, com dobras locais que respondem a faixas diferentes da música."},
-    {name:'Substrate · tinta mineral',path:'presets/perlin-current.js',text:'Adaptação musical inspirada no Substrate de Jared Tarbell e baseada no código original. Picos em novas faixas fazem nascer fissuras. Clique para recomeçar.'},
+    {name:'Substrate · tinta mineral',path:'presets/perlin-current.js',text:'Adaptação musical inspirada no Substrate de Jared Tarbell e baseada no código original. A música move as fissuras, que renascem ao encontrar outra fissura ou atingir uma borda. Clique para recomeçar.'},
     {name:'Mandala · tinta e luz',path:'presets/ink-mandala.js',text:'Anéis de tinta branca se abrem e fecham em simetrias harmônicas sobre fundo preto.'},
     {name:'Tapeçaria · emissão estéreo',path:'presets/spectral-stereo.js',text:'O corte de frequências é vertical. O histórico de cada canal flui do centro para seu lado. Em mono, os canais se espelham.'},
     {name:'Tapeçaria · blocos laterais',path:'presets/spectral-weave-lateral.js',text:'As células da Tapeçaria original fluem do centro para as bordas. Clique no palco para inverter o fluxo.'},
@@ -34,6 +33,11 @@
     {"name": "Shader · fogo turbulento", "path": "presets/shader-fire.js", "text": "Fogo volumétrico sobre um leito amplo de brasas, fumaça oclusiva e plumas térmicas geradas pelos ataques."},
     {"name": "Shader · difração de pista", "path": "presets/shader-laser.js", "text": "Uma roseta de difração protagonista, ordens secundárias discretas e simetrias que sofrem mutações lentas."},
     {name:"Shader · Octogramas orbitais",path:"presets/shader-octogram.js",text:"Arquitetura transparente com galerias e cópias recursivas do octograma; a música alterna os planos em destaque."},
+    {name:"Shader · Grade de pressão",path:"presets/shader-space-grid.frag",text:"Graves curvam o piso e o teto. Cada coluna acende com uma frequência, dos graves no centro aos agudos nas bordas."},
+    {name:"Shader · Órbita espectral",path:"presets/shader-space-ring.frag",text:"Um anel inclinado com 160 barras. Os graves expandem o núcleo e os agudos desenham as pontas."},
+    {name:"Shader · Planos de som",path:"presets/shader-space-planes.frag",text:"Doze lâminas em perspectiva. Cada plano mostra uma faixa do espectro, dos graves à frente aos agudos ao fundo."},
+    {name:"Fractal · Galerias de Menger",path:"presets/shader-menger.frag",text:"Viagem por um labirinto de cubos. Graves aceleram o voo, médios guiam as curvas e agudos iluminam as juntas."},
+    {name:"Fractal · Opala",path:"presets/shader-opal.frag",text:"Uma órbita entre cristais octaédricos. A música conduz a câmera e muda os reflexos do cristal."},
     {name:"Shader · Jardim fractal",path:"presets/shader-bulb-atlas.js",text:"Jardim fractal com filamentos e braços perturbados suavemente por doze regiões do espectro."},
     {name:"Mandala · nebulosa fractal",path:"presets/shader-nebula-mandala.js",text:"Nuvens cromáticas em 4 a 12 pétalas espelhadas. Graves mudam a simetria, médios deformam as dobras e agudos iluminam o fractal.",credit:"Espelhar as nuvens criou uma mandala de 4 a 12 pétalas guiadas pelos graves. As pétalas têm cores vivas e o miolo é mais suave para dar profundidade."},
     {name:"Nebular Afterglow · versão musical",path:"presets/shader-nebular-afterglow.js",text:"Adaptação próxima do original de Geckoo1337. Graves impulsionam a viagem, médios acendem as nuvens e agudos iluminam o halo.",credit:"Mantivemos a composição próxima do original. Os graves impulsionam a viagem, os médios realçam as nuvens e os agudos acendem o halo. Limitamos os passos do shader para evitar manchas pretas."},
@@ -74,6 +78,11 @@
   // Butterchurn's default MilkDrop pack, version 2.4.7.
   const classicsGroup=document.createElement('optgroup');classicsGroup.label='Clássicos do MilkDrop';
   const classics=[
+    ["mig-304", "Mig 304 · Geiss Remix 2", "Geometria das ondas · Mig + Geiss · Traçado X/Y com os dois canais de áudio."],
+    ["atom-smasher", "Atom Smasher", "Geometria das ondas · Benski · Dois anéis se deformam com os canais esquerdo e direito."],
+    ["alien-web-bouncer", "Alien Web Bouncer", "Geometria das ondas · Flexi · A onda percorre uma teia de curvas e reflexos."],
+    ["blue-light-condition", "Blue Light Condition · More Flash Mix", "Geometria das ondas · Phat, Yin + Eo.S. · Dois traços se abrem ao ritmo da soma dos canais."],
+    ["artificial-poles", "Artificial Poles · Orbit Mix", "Geometria das ondas · Yin + Phat · Órbitas pulsantes desenhadas pelas ondas estéreo."],
     ["fractaldrop-triple-mix","FractalDrop (Triple Mix)","MilkDrop clássico · Rovastar + Loadus + Geiss"],
     ["skylight-stained-glass-majesty","Skylight (Stained Glass Majesty)","MilkDrop clássico · Eo.S. + Zylot"],
     ["area-51","Area 51","MilkDrop clássico · Flexi"],
@@ -119,7 +128,10 @@
     ["what-is-the-matrix","What Is the Matrix","MilkDrop clássico · Flexi"],
     ["leonardo-da-vincis-balloon","Leonardo Da Vinci’s Balloon","MilkDrop clássico · TonyMilkdrop + Flexi"],
     ["enterstate","Enterstate","MilkDrop clássico · Martin + Flexi + Fishbrain + Sto"],
-    ["mandelbox-explorer","Mandelbox Explorer","MilkDrop clássico · Martin"],
+    ["mandelbox-explorer","Mandelbox Explorer","Fractais MilkDrop · Martin · Graves modulam o avanço e o foco. Médios guiam a rotação e a cor."],
+    ["mandelbox-fire", "Mandelbox Explorer · Fire Mix", "Fractais MilkDrop · Geiss + Martin"],
+    ["mandelbox-stepper", "Mandelbox Stepper", "Fractais MilkDrop · Martin"],
+    ["mandelbulb-slideshow", "Mandelbulb Slideshow", "Fractais MilkDrop · Martin"],
     ["hurricane-nightmare-posterize-mix","Hurricane Nightmare (Posterize Mix)","MilkDrop clássico · Rovastar + Geiss"],
     ["mashup-431","Mashup (431)","MilkDrop clássico · $$ Royal"],
     ["sawtooth-grin-roam","Sawtooth Grin Roam","MilkDrop clássico"],
@@ -131,7 +143,36 @@
   const legacyChange=select.onchange;
   let disabled=new Set();
   try{const stored=JSON.parse(localStorage.getItem('avs-disabled-presets-v1')||'[]');if(Array.isArray(stored))disabled=new Set(stored);}catch{}
+  const mergedPetals='file:presets/kaleido-petals.js', mergedMandala='file:presets/kaleido-liquid.js';
+  if(disabled.delete(mergedPetals))disabled.add(mergedMandala);
   const entryValue=entry=>entry.value||'file:'+entry.path;
+  let mode='all';
+  const zen=new Set(('see-sound terrain-history aurora cloud-creatures couch-velvet-waves couch-jacquard dog-friendly embroidery-bloom embroidery-hoop fft-playground guitar-resonance handdrawn-garden ink-mandala kaleido-silk lorenz-silk negroni-amber organic-mycelium painting-drying perlin-current permanent-points polar-loom polar-rose retro-aurora shader-nebula-drift shader-nebular-afterglow sound-wave-field waiting-room wine-velvet').split(' '));
+  const party=new Set(('avs-bass-spin avs-roto-feedback avs-scope-star couch-dancing-weave doom-fire fire-pilot hyperdrive kaleido-glass kaleido-pintura prism-tunnel psychedelic-liquid psychedelic-tunnel retro-vortex shader-aperture-run shader-club-fog shader-electric-estuary shader-fire shader-laser shader-luminous-corridor shader-neon-district shader-octogram shader-ruin-flight shader-tunnel shader-warp-stars spectral-prisms spectral-wow').split(' '));
+  function allows(value,modeFilter=mode){
+    if(modeFilter==='all')return true;
+    const slug=value.replace(/^file:presets\//,'').replace(/\.(js|frag)$/,'');
+    if(modeFilter==='zen')return zen.has(slug);
+    return party.has(slug)||slug.startsWith('milkdrop-')||value.startsWith('milkdrop:')||
+      (value.startsWith('local:')&&!!findEntry(value)?.milkdrop);
+  }
+  const included=value=>allows(value)&&!disabled.has(value);
+  function setMode(next){
+    mode=next;
+    bag=[];
+    const pool=library.map(entryValue).filter(included);
+    if(shuffle&&pool.length<2)stopShuffle();
+    if(next==='party'){
+      const featured=['smashing-fractals-acid-etching','acid-wiring','extreme-heat'].map(slug=>'file:presets/milkdrop-'+slug+'.js');
+      const target=featured.find(value=>pool.includes(value)&&value!==select.value)
+        ||pool.find(value=>value.startsWith('file:presets/milkdrop-'))||pool[0]||featured[0];
+      load(target);
+    }else if(!allows(select.value)){
+      const preferred=next==='zen'?'file:presets/terrain-history.js':'file:presets/shader-laser.js';
+      load(pool.includes(preferred)?preferred:pool[0]||preferred);
+    }
+    announceLibrary();
+  }
   const announceLibrary=()=>document.dispatchEvent(new Event('avs-library-changed'));
   function persistEnabled(){
     try{localStorage.setItem('avs-disabled-presets-v1',JSON.stringify([...disabled]));}catch{}
@@ -139,10 +180,37 @@
   }
   let revision=0,loading=false,shuffle=false,nextAt=0,bag=[],lastSwitch=0,pausedAt=null,detector=null,changeFrames=0;
   const interval=document.getElementById('shuffle-interval');
-  let lastInterval='60';
+  let lastInterval='60',songTrack=null,lastAudible=null,sawSignal=false,switchedInSilence=false;
+  const SILENCE_MS=6000;
+  function resetSong(now){
+    songTrack=window.avsPlayer?.sequenceTrack??null;
+    lastAudible=now;
+    sawSignal=false;
+    switchedInSilence=false;
+  }
+  function songBoundary(now){
+    const track=window.avsPlayer?.sequenceTrack??null;
+    if(track){
+      if(track===songTrack)return false;
+      resetSong(now);
+      return true;
+    }
+    if(songTrack)resetSong(now);
+    if(typeof a==='undefined')return false;
+    if(a.sequenceLevel>=.001){
+      sawSignal=true;
+      lastAudible=now;
+      switchedInSilence=false;
+    }
+    if(sawSignal&&!switchedInSilence&&now-lastAudible>=SILENCE_MS){
+      switchedInSilence=true;
+      return true;
+    }
+    return false;
+  }
   const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
   function updateProgress(now){
-    const fraction=shuffle&&!reducedMotion.matches?Math.min(1,Math.max(0,((pausedAt??now)-lastSwitch)/(nextAt-lastSwitch))):0;
+    const fraction=shuffle&&interval.value!=='song'&&!reducedMotion.matches?Math.min(1,Math.max(0,((pausedAt??now)-lastSwitch)/(nextAt-lastSwitch))):0;
     interval.style.setProperty('--interval-progress',`${fraction*100}%`);
   }
   function syncClock(now){
@@ -151,14 +219,14 @@
       pausedAt??=now;
     }else if(pausedAt!==null){
       const pausedFor=now-pausedAt;
-      lastSwitch+=pausedFor;nextAt+=pausedFor;pausedAt=null;
+      lastSwitch+=pausedFor;nextAt+=pausedFor;if(lastAudible!==null)lastAudible+=pausedFor;pausedAt=null;
     }
   }
   const schedule=()=>{
     if(!shuffle)return;
     lastSwitch=performance.now();
     pausedAt=null;
-    const duration=interval.value==='dynamic'?45000+Math.random()*75000:Math.max(5000,Number(interval.value)*1000);
+    const duration=interval.value==='song'?Infinity:interval.value==='dynamic'?45000+Math.random()*75000:Math.max(5000,Number(interval.value)*1000);
     nextAt=lastSwitch+duration;
     syncClock(lastSwitch);
     updateProgress(lastSwitch);
@@ -197,8 +265,9 @@
     announceSequence();
   }
   function startShuffle(duration){
+    const wasRunning=shuffle;
     if(!shuffle){
-      if(library.filter(entry=>!disabled.has(entryValue(entry))).length<2){
+      if(library.filter(entry=>included(entryValue(entry))).length<2){
         description.textContent='Ative pelo menos dois presets para usar o shuffle.';
         stopShuffle();
         return;
@@ -207,25 +276,30 @@
     }
     shuffle=true;
     interval.value=lastInterval=duration;
+    if(duration==='song')resetSong(performance.now());
     schedule();
     announceSequence();
+    if(!wasRunning)nextRandom();
   }
   interval.onchange=()=>interval.value==='hold'?stopShuffle():startShuffle(interval.value);
   for(const [id,event]of [['run','click'],['codefile','change'],['reload-script','click'],['watch-script','change']]){
     document.getElementById(id).addEventListener(event,stopShuffle,true);
   }
+  function nextRandom(){
+    bag=bag.filter(value=>value!==select.value&&included(value));
+    if(!bag.length){
+      bag=library.map(entryValue).filter(value=>value!==select.value&&included(value));
+      for(let i=bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]];}
+    }
+    const value=bag.pop();if(!value){schedule();return;}
+    varyReading();load(value);
+  }
   setInterval(()=>{
     const now=performance.now();
     syncClock(now);
     if(!shuffle||pausedAt!==null)return;
-    if(!(interval.value==='dynamic'&&musicalTurn())&&now<nextAt)return;
-    if(!bag.length){
-      bag=library.map(entryValue).filter(value=>value!==select.value&&!disabled.has(value));
-      for(let i=bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]];}
-    }
-    bag=bag.filter(value=>!disabled.has(value));
-    const value=bag.pop();if(!value){schedule();return;}
-    varyReading();load(value);
+    const turn=interval.value==='song' ? songBoundary(now) : now>=nextAt || (interval.value==='dynamic'&&musicalTurn());
+    if(turn)nextRandom();
   },500);
   setInterval(()=>{
     if(!shuffle)return;
@@ -288,11 +362,11 @@
     finally{if(ticket===revision)loading=false;}
   };
   function load(value){
-    select.value=value;
+    select.value=value===mergedPetals?mergedMandala:value;
     select.dispatchEvent(new Event('change',{bubbles:true}));
   }
   function step(direction){
-    const eligible=library.map(entryValue).filter(value=>!disabled.has(value));
+    const eligible=library.map(entryValue).filter(value=>included(value));
     if(!eligible.length)return;
     const index=eligible.indexOf(select.value);
     const next=index<0?(direction>0?0:eligible.length-1):(index+direction+eligible.length)%eligible.length;
@@ -307,15 +381,15 @@
       for(let i=library.length-1;i>=0;i--)if(library[i].value?.startsWith('local:'))library.splice(i,1);
       localGroup?.remove();localGroup=document.createElement('optgroup');localGroup.label='Meus presets · somente neste navegador';
       for(const record of records){
-        library.push({name:record.name,value:'local:'+record.id,code:record.code,seed:record.seed,text:'Preset local: '+record.name});
+        library.push({name:record.name,value:'local:'+record.id,code:record.code,milkdrop:MilkDrop.isPreset(record.code),seed:record.seed,text:'Preset local: '+record.name});
         localGroup.append(new Option(record.name,'local:'+record.id));
       }
       select.append(localGroup);bag=[];announceLibrary();
     },
-    getCode,
+    getCode,allows,setMode,get mode(){return mode;},
     entries(){
       const bundled=library.map(entry=>({value:entryValue(entry),name:entry.name,text:entry.text,
-        milkdrop:entry.path?.startsWith('presets/milkdrop-')||typeof entry.code==='string'&&MilkDrop.isPreset(entry.code),enabled:!disabled.has(entryValue(entry))}));
+        milkdrop:entry.path?.startsWith('presets/milkdrop-')||typeof entry.code==='string'&&MilkDrop.isPreset(entry.code),enabled:included(entryValue(entry)),blocked:!allows(entryValue(entry))}));
       return selectedArchive&&select.value===selectedArchive.value?[...bundled,selectedArchive]:bundled;
     },
     loadArchive(entry){
@@ -326,11 +400,11 @@
       select.add(archiveOption);
       load(entry.value);
     },
-    setEnabled(value,enabled){if(enabled)disabled.delete(value);else disabled.add(value);persistEnabled();if(library.filter(entry=>!disabled.has(entryValue(entry))).length<2)stopShuffle();},
+    setEnabled(value,enabled){if(enabled)disabled.delete(value);else disabled.add(value);persistEnabled();if(library.filter(entry=>included(entryValue(entry))).length<2)stopShuffle();},
     setAllEnabled(enabled){disabled=new Set(enabled?[]:library.map(entryValue));persistEnabled();if(!enabled)stopShuffle();},
     load,step,
     random(){
-      const eligible=library.filter(entry=>!disabled.has(entryValue(entry))&&entryValue(entry)!==select.value);
+      const eligible=library.filter(entry=>included(entryValue(entry))&&entryValue(entry)!==select.value);
       if(!eligible.length)return;
       load(entryValue(eligible[Math.floor(Math.random()*eligible.length)]));
     },

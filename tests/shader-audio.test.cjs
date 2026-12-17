@@ -84,3 +84,21 @@ test('rolling music rejects startup NaNs and recovers a poisoned envelope',()=>{
  music.state.energy=NaN;a.time=.2;a.features.db=-30;a.features.shape=[.7,.2,.1,0,0,0];
  music.update(a);assert(Number.isFinite(music.state.energy));
 });
+
+test('shader geometry follows each band independently and releases more slowly than it rises',()=>{
+ const draw=context.window.avsShaderLook;
+ let data;
+ const gl={getUniformLocation:()=>1,uniform4fv:(_,v)=>{data=Array.from(v)}};
+ const frame={analysisDt:.03,presetParams:{model:4}};
+ for(let i=0;i<3;i++){
+  const surface={gl},bands=[0,0,0];
+  bands[i]=.7;
+  draw(frame,surface,bands);
+  assert.equal(data[0],4);
+  const peak=data[i+1];
+  assert.ok(peak>.45&&peak<1);
+  assert.equal(data.slice(1).filter(Boolean).length,1);
+  draw(frame,surface,[0,0,0]);
+  assert.ok(data[i+1]<peak&&data[i+1]>peak*.7);
+ }
+});

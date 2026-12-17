@@ -40,6 +40,7 @@ void main(){
     if(style.w>1.5)edge=max(edge,.93-length(uv+style.yz));
     float aa=max(fwidth(edge)*.7,.002);
     alpha*=1.-smoothstep(-aa,aa,edge);
+    light+=vec3(.08,.66,.87)*exp(-abs(edge)*17.);
     light*=mix(.78,1.25,1.-smoothstep(.05,.41,abs(uv.y)*.14));
   }else if(style.x==3.){
     float edge=length(uv)-2.975;
@@ -66,6 +67,9 @@ void main(){
     float aa=max(.002,fwidth(edge)*.8);
     alpha*=1.-smoothstep(-aa,aa,edge);
     if(alpha<.004)discard;
+    float rim=exp(-abs(hole)*12.);
+    float stripe=smoothstep(-.12,.12,sin(26.*atan(q.y,q.x)+radius*6.));
+    light+=mix(vec3(.13,.68,.91),vec3(1.,.46,.09),stripe)*rim;
     light*=.84+.22*cos(radius*4.8)+.31*exp(-abs(hole)*14.);
   }
   if(alpha<.004)discard;
@@ -111,7 +115,9 @@ void main(){
       if(value.startsWith('hsl')){
         const chroma=(1-Math.abs(2*c/100-1))*b/100;
         const h=a/60, component=chroma*(1-Math.abs(h%2-1)), base=c/100-chroma/2;
-        const [r,g,blue]=h<1?[chroma,component,0]:h<2?[component,chroma,0]:[0,chroma,component];
+        const [r,g,blue]=h<1?[chroma,component,0]:h<2?[component,chroma,0]:
+          h<3?[0,chroma,component]:h<4?[0,component,chroma]:
+          h<5?[component,0,chroma]:[chroma,0,component];
         result=[r+base,g+base,blue+base,d??1];
       }else result=[a/255,b/255,c/255,d??1];
     }
@@ -297,6 +303,7 @@ void main(){
     sectionCache.set(z,dimensions);
     return dimensions;
   }
+  let model=0,levels;
   let t=0, energy=0, attack=0, quality=3, w,h,f,cx,cy,camX,camY,camZ,lookX,lookY,rollCos,rollSin;
   function project([x,y,z]) {
     const offset=center(z), d=Math.max(.2,z-camZ);
@@ -353,7 +360,7 @@ void main(){
   }
   function warning(edge, z, index, fade) {
     const width=section(z)[0], side=edge===3?1:-1;
-    const hue=34+19*layered(z,100,10);
+    const hue=(t*34+index*24+energy*90+360)%360;
     const tempo=1.12+.48*layered(z,94,11);
     const angle=t*tempo+index*.91;
     const base=[side*(width-.1),1.18,z];
@@ -389,19 +396,23 @@ void main(){
             color(shade+(rib?18:0)),color(shade+(rib?26:4)));
           if(rib) polygon([wallPoint(edge,0,b,inset),wallPoint(edge,1,b,inset),wallPoint(edge,1,b),wallPoint(edge,0,b)],color(shade+9));
           if(!rib&&(edge===3||edge===7)&&slice===1){
-            const panelStart=a+(b-a)*.14,panelEnd=b-(b-a)*.14;
-            for(let pane=0;pane<3;pane++){
-              const lane=.26+pane*.17;
-              const glow=clamp(.18+attack*(.65+pane*.14)+energy*.36);
+            const count=[3,2,6,4,12][model],step=.66/count;
+            const panelStart=a+(b-a)*.1;
+            for(let pane=0;pane<count;pane++){
+              const lane=.17+pane*step;
+              const note=levels[Math.floor(pane*12/count)];
+              const panelEnd=panelStart+(b-a)*(.15+.69*clamp(note*1.75));
+              const size=step*(model===3?.4:.76);
+              const glow=clamp(.12+note*1.5+attack*.32);
               const color=`rgb(${22+glow*80},${44+glow*135},${62+glow*153})`;
-              polygon([wallPoint(edge,lane,panelStart,.025),wallPoint(edge,lane+.105,panelStart,.025),
-                wallPoint(edge,lane+.105,panelEnd,.025),wallPoint(edge,lane,panelEnd,.025)],color,'#587487');
+              polygon([wallPoint(edge,lane,panelStart,.025),wallPoint(edge,lane+size,panelStart,.025),
+                wallPoint(edge,lane+size,panelEnd,.025),wallPoint(edge,lane,panelEnd,.025)],color,'#587487');
             }
           }
           if(!rib&&(edge===0||edge===2||edge===4||edge===6)){
             const x=Math.max(a,z+span*.19),y=Math.min(b,far-span*.2);
             if(y>x&&quality>=1) for(const lane of [.14,.86]) beam(wallPoint(edge,lane,x),wallPoint(edge,lane,y),
-              edge===0||edge===2?`rgba(73,201,202,${.48+.33*energy})`:`rgba(237,170,88,${.4+.33*attack})`,Math.max(.5,2.8*fade),fade>.72?6:0);
+              `hsla(${(360+t*24+index*14+edge*21+energy*65)%360},95%,${62+attack*20}%,${.58+.34*energy})`,Math.max(.5,2.8*fade),fade>.72?6:0);
           }
         }
       }
@@ -409,6 +420,39 @@ void main(){
         const edge=index%2?3:7;
         warning(edge,far-span*.18,index,fade);
       }
+    }
+  }
+  // Wing pilots run ahead of the viewer. Each gate and lane has its own
+  // seeded outcome, so the same crash persists throughout the approach.
+  function escort(side){
+    const lead=side<0?.76:.48;
+    const pilotTime=t+lead;
+    const gate=Math.max(0,Math.round((pilotTime-first)/interval));
+    const offset=pilotTime-eventTime(gate);
+    const z=pilotTime*speed;
+    const close=1-smooth(Math.abs(offset)/1.22);
+    const failed=lattice(gate,62+side)<-.34;
+    const wall=[side*(section(eventTime(gate)*speed)[0]-.24),side*.68,eventTime(gate)*speed];
+    if(failed&&offset>=0){
+      if(wall[2]>camZ+.3)debris(wall,offset);
+      return;
+    }
+    const [tx,ty]=flight(pilotTime);
+    const approach=failed?smooth((offset+.86)/.86):0;
+    const x=mix(tx+side*mix(1.36,.14,close)+.18*Math.sin(t*3+side)*(1-close),wall[0],approach);
+    const y=mix(ty+side*(.32+.38*Math.cos(t*2))*(1-close),wall[1],approach);
+    const bank=.33*Math.sin(t*2.4+side)+approach*side;
+    const scale=.72+.28*(1-close);
+    const at=(dx,dy,dz)=>[x+scale*(dx*Math.cos(bank)-dy*Math.sin(bank)),
+                            y+scale*(dy*Math.cos(bank)+dx*Math.sin(bank)),z+dz];
+    const glow=side<0?'#60faff':'#ff925e';
+    for(const wing of [-1,1]){
+      const tip=at(.57*wing,-.09,-.42), engine=at(.14*wing,0,-.46);
+      polygon([at(0,.12,.74),tip,engine],'#355175','#b4d4ea');
+      polygon([at(0,.22,.22),at(0,-.12,-.52),engine],'#d2e9ff');
+      beam(tip,engine,glow,1.3,5);
+      beam(engine,at(.16*wing,0,-1.08-attack*.85),glow,2.4,12);
+      halo(project(engine),clamp(f/lead/speed*.31,2,28),glow);
     }
   }
   function obstacle(i) {
@@ -743,6 +787,8 @@ void main(){
     const previousTime=t;
     t+=clamp(input.dt??1/60,0,.07)*.86;
     quality=input.shaderTier??3;
+    model=input.presetParams?.model??0;
+    levels=audio.spectrum;
     const audioDt=clamp(input.analysisDt??input.dt??1/60,0,.1);
     energy=mix(energy,clamp(audio.phrase),-Math.expm1(-audioDt/.24));
     const accent=clamp(audio.attack[0]);
@@ -760,14 +806,29 @@ void main(){
     cx=w*.5;cy=h*.5;f=h*.80;camZ=z;
     const camera=center(camZ), ahead=center(z+16);
     camX=camera[0]+pos[0];camY=camera[1]+pos[1];
-    const roll=.085*Math.sin(pos[2]);
+    const pass=Math.max(0,Math.round((t-first)/interval));
+    const phase=t-eventTime(pass);
+    const spin=pass%4===1 ? smooth((phase+1.68)/2.05)*Math.PI*2*(pass%8===1?1:-1) : 0;
+    const shake=.0013+.004*attack+.006*Math.exp(-phase*phase*18);
+    cx+=h*shake*noise(t*23,71);
+    cy+=h*shake*noise(t*29,72);
+    const roll=spin+.15*Math.sin(pos[2])+.45*shake*noise(t*14,73);
     rollCos=Math.cos(roll);rollSin=Math.sin(roll);
     lookX=(ahead[0]-camera[0])/16;lookY=(ahead[1]-camera[1])/16;
     tunnel();
     const focus=Math.max(0,Math.floor((t-first-.63)/interval)+1);
     for(let i=Math.max(0,focus-1);i<=focus+1;i++)drawBranches(i);
-    for(let i=focus+2;i>=Math.max(0,focus-1);i--)
-      if(eventTime(i)*speed>=z)obstacle(i);
+    // Painter order keeps the escort behind the gate until it opens.
+    const planes=[{depth:z+.76*speed,side:-1},{depth:z+.48*speed,side:1}];
+    for(let i=focus+2;i>=Math.max(0,focus-1);i--){
+      const depth=eventTime(i)*speed;
+      if(depth>=z)planes.push({depth,gate:i});
+    }
+    planes.sort((a,b)=>b.depth-a.depth);
+    for(const plane of planes){
+      if(plane.side)escort(plane.side);
+      else obstacle(plane.gate);
+    }
     drawHud(focus,pos);
     drawFire();
     for(let i=focus;i>=Math.max(0,focus-1);i--)

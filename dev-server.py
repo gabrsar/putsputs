@@ -51,6 +51,38 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_header("Content-Length", "0")
             self.end_headers()
             return
+        # Chrome seeks within local FLAC files using single byte ranges.
+        request = self.headers.get("Range", "")
+        match = re.fullmatch(r"bytes=(\d+)-(\d*)", request)
+        if match and re.fullmatch(r"/assets/audio/[\w-]+\.flac", path):
+            file = ROOT / path[1:]
+            if not file.is_file():
+                self.send_error(404)
+                return
+            with file.open("rb") as audio:
+                size = os.fstat(audio.fileno()).st_size
+                start = int(match[1])
+                end = min(int(match[2] or size - 1), size - 1)
+                if start > end:
+                    self.send_response(416)
+                    self.send_header("Content-Range", f"bytes */{size}")
+                    self.end_headers()
+                    return
+                self.send_response(206)
+                self.send_header("Content-Type", "audio/flac")
+                self.send_header("Accept-Ranges", "bytes")
+                self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
+                remaining = end - start + 1
+                self.send_header("Content-Length", str(remaining))
+                self.end_headers()
+                audio.seek(start)
+                while remaining:
+                    chunk = audio.read(min(65536, remaining))
+                    if not chunk:
+                        break
+                    self.wfile.write(chunk)
+                    remaining -= len(chunk)
+            return
         super().do_GET()
 
 class DevServer(ThreadingHTTPServer):

@@ -5,6 +5,7 @@
 const fragment = `#version 300 es
 precision highp float;
 uniform int iQuality;
+uniform vec4 iLook;
 uniform vec3 iResolution;
 uniform float iTime;
 uniform vec3 iBands;
@@ -47,13 +48,14 @@ void mainImage(out vec4 color,in vec2 pixel){
   float morph=.5+.5*sin(clock*.39+k*.67);
   float breathing=.5+.5*sin(clock*.54+k*.9+sin(era*.081+k)*.8);
   // Integral angular symmetries blend continuously, avoiding a seam at atan.
-  float petals=mix(cos(angle*5.),cos(angle*8.+petalPhase),morph);
-  float target=.60+petals*(.12+breathing*.09+noteHere*.22);
+  float lobes=iLook.x==1.?3.:iLook.x==2.?9.:iLook.x==3.?4.:iLook.x==4.?12.:5.;
+  float petals=mix(cos(angle*lobes),cos(angle*(lobes+3.)+petalPhase),morph);
+  float target=.51+.17*iLook.y+petals*(.12+breathing*.09+noteHere*.22);
   float silhouette=abs(r-target);
   float skirt=exp(-silhouette*90.);
   vec3 tint=spectrum(.6+k*1.7+clock*.24+noteHere*1.5);
   float protagonist=head==0?.95:.16;
-  c+=tint*skirt*protagonist*(.41+iBands.y*.62+kick*.39+noteHere*.56);
+  c+=tint*skirt*protagonist*(.52+iLook.w*.85+iBands.y*.62+kick*.39+noteHere*.56);
   if(r<1.02&&r>.08){
    float spinBase=angle+sin(r*3.-era*.16)*.045;
    float opening=smoothstep(.08,.20,r)*(1.-smoothstep(.77,1.02,r));

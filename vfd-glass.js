@@ -65,7 +65,8 @@
   };
   let coating;
   return {
-   halo(ctx,ink,seconds){
+   halo(ctx,ink,seconds,glow=1){
+    if(glow<=0)return;
     const astigmatism=event(seconds,1),cloud=event(seconds,2),fringe=event(seconds,3);
     drawBlur(blur,ink,tight);
     const smear=directional.ctx;
@@ -82,13 +83,13 @@
     detail.ctx.globalCompositeOperation='destination-in';detail.ctx.drawImage(veil.canvas,0,0);
     detail.ctx.globalCompositeOperation='source-over';
     ctx.save();ctx.globalCompositeOperation='screen';
-    ctx.globalAlpha=.57;ctx.drawImage(blur.canvas,0,0,w,h);
-    ctx.globalAlpha=.085+astigmatism.amount*.158;ctx.drawImage(directional.canvas,0,0,w,h);
-    ctx.globalAlpha=.20+cloud.amount*.18;ctx.drawImage(detail.canvas,0,0,w,h);
+    ctx.globalAlpha=(.57)*glow;ctx.drawImage(blur.canvas,0,0,w,h);
+    ctx.globalAlpha=(.085+astigmatism.amount*.158)*glow;ctx.drawImage(directional.canvas,0,0,w,h);
+    ctx.globalAlpha=(.20+cloud.amount*.18)*glow;ctx.drawImage(detail.canvas,0,0,w,h);
     if(fringe.amount>.002){
      const displacement=(.7+size*.0028)*fringe.amount;
      const x=Math.cos(fringe.angle)*displacement,y=Math.sin(fringe.angle)*displacement;
-     ctx.globalAlpha=fringe.amount*.08;
+     ctx.globalAlpha=(fringe.amount*.08)*glow;
      // The directional layer has already been drawn. Reuse it to color
      // the fringes at the same small resolution as the phosphor halo.
      smear.clearRect(0,0,rw,rh);
@@ -107,7 +108,7 @@
     detail.ctx.filter='brightness(75%) contrast(5) blur('+Math.max(1,tight*1.9).toFixed(2)+'px)';
     detail.ctx.drawImage(directional.canvas,0,0);
     detail.ctx.filter='none';
-    ctx.globalAlpha=.48;ctx.drawImage(detail.canvas,0,0,w,h);
+    ctx.globalAlpha=(.48)*glow;ctx.drawImage(detail.canvas,0,0,w,h);
     ctx.restore();
    },
    surface(ctx,pad){
@@ -218,17 +219,23 @@ const vfdSymbols={
  '.':[0,0,0,0,0,0,4],':':[0,0,4,0,4,0,0],
  '(':[2,4,8,8,8,4,2],')':[8,4,2,2,2,4,8]
 };
+window.avsVfdPalette=(s,a,warm)=>{
+ const palettes=warm?[[255,186,82],[124,255,224],[145,198,255],[255,152,213]]:
+                     [[117,255,208],[255,186,82],[145,198,255],[255,152,213]];
+ if(a.mouse?.clicked&&a.mouse.inside)s.phosphorColor=((s.phosphorColor??0)+1)%palettes.length;
+ return palettes[s.phosphorColor??0];
+};
 const vfdPixelColor='#ffba52';
-window.avsVfdPixel=(c,character,x,y,cell,clock=false)=>{
+window.avsVfdPixel=(c,character,x,y,cell,clock=false,color=vfdPixelColor,off=.01)=>{
  const symbol=vfdSymbols[character];
  const glyph=vfdGlyphs[character]??vfdGlyphs['?'];
- c.fillStyle=vfdPixelColor;
+ c.fillStyle=color;
  for(let row=0;row<7;row++){
   const mask=symbol?symbol[row]:parseInt(glyph[row],16)<<1;
   for(let column=0;column<5;column++){
    const on=mask&(16>>column);
    if(!on&&!clock)continue;
-   c.globalAlpha=on?1:.055;
+   c.globalAlpha=on?1:off;
    c.fillRect(x+column*cell,y+row*cell,cell*.70,cell*.70);
   }
  }
@@ -242,12 +249,12 @@ const vfdMasks={A:119,B:124,C:57,D:94,E:121,F:113,G:61,H:118,I:6,J:30,
 const vfdDigits=[63,6,91,79,102,109,125,7,127,111];
 const vfdSegments=[[.1,0,.8,.1],[.87,.06,.1,.4],[.87,.54,.1,.4],[.1,.9,.8,.1],
  [.03,.54,.1,.4],[.03,.06,.1,.4],[.1,.45,.8,.1]];
-function drawVfdSegments(c,mask,x,y,height){
+function drawVfdSegments(c,mask,x,y,height,off=.005){
  const width=height*.52;
  for(const [index,[sx,sy,sw,sh]] of vfdSegments.entries()){
   const left=x+sx*width,top=y+sy*height,w=sw*width,h=sh*height;
   const bevel=Math.min(w,h)*.46;
-  c.globalAlpha=(mask&(1<<index)) ? .92 : .055;
+  c.globalAlpha=(mask&(1<<index)) ? .92 : off;
   c.beginPath();
   if(w>h){
    c.moveTo(left,top+h/2);c.lineTo(left+bevel,top);c.lineTo(left+w-bevel,top);
@@ -259,8 +266,8 @@ function drawVfdSegments(c,mask,x,y,height){
   c.closePath();c.fill();
  }
 }
-window.avsVfdDigit=(g,digit,x,y,height)=>drawVfdSegments(g.drawingContext,vfdDigits[digit],x,y,height);
-window.avsMarquee=(g,a,s,x,y,width,height,warm)=>{
+window.avsVfdDigit=(g,digit,x,y,height,off)=>drawVfdSegments(g.drawingContext,vfdDigits[digit],x,y,height,off);
+window.avsMarquee=(g,a,s,x,y,width,height,warm,color,off)=>{
  const c=g.drawingContext,cell=height/7,segmentWidth=height*.52;
  const advance=warm?cell*7:segmentWidth*1.45;
  const name=a.sourceName||'UNKNOWN';
@@ -299,13 +306,13 @@ window.avsMarquee=(g,a,s,x,y,width,height,warm)=>{
    if(start+advance<x||start>=x+width)continue;
    if(!warm){
     const mask=vfdDigits[character]??vfdMasks[character]??vfdMasks['?'];
-    drawVfdSegments(c,mask,start,y-height/2,height);
+    drawVfdSegments(c,mask,start,y-height/2,height,off);
     continue;
    }
-   window.avsVfdPixel(c,character,start,y-height/2,cell);
+   window.avsVfdPixel(c,character,start,y-height/2,cell,false,color);
   }
  }
- c.save();c.fillStyle=warm?'#ffb861':'#89ffe4';
+ c.save();c.fillStyle=color??(warm?'#ffb861':'#89ffe4');
  if(showFps)draw(fps,x+width-fpsWidth+(warm?cell:0));
  const slots=Math.floor(room/advance);
  c.beginPath();c.rect(x,y-height/2,slots*advance,height);c.clip();

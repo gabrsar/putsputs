@@ -8,6 +8,7 @@ const fragment = `#version 300 es
 precision highp float;
 uniform int iQuality;
 precision highp int;
+uniform vec4 iLook;
 uniform vec3 iResolution;
 uniform float iTravel;
 uniform vec2 iResponse; // Audio presence and tempo drive.
@@ -30,8 +31,11 @@ vec2 path(float z){
 // lengths let the axial repetition be evaluated analytically: nine neighbors
 // instead of twenty-seven SDF calls per march step.
 vec4 objectSDF(vec3 world,float wakeFraction,vec3 paletteCos,vec3 paletteSin,float brightness){
- vec3 p=world-vec3(path(world.z),0.);float spacing=.64;
- float r=length(p.xy),wall=max(r-5.6,1.65-r);
+ vec3 p=world-vec3(path(world.z),0.);float spacing=iLook.x==1.?.94:iLook.x==2.?.48:iLook.x==3.?1.16:iLook.x==4.?.55:.64;
+ if(iLook.x==1.) p.y*=1.45;
+ if(iLook.x==3.) p.x*=1.6;
+ if(iLook.x==4.) p.xy=abs(p.xy)-1.15;
+ float r=length(p.xy),wall=max(r-5.6,1.35+.82*iLook.y-r);
  // Leave empty space without hashing nearby columns or evaluating their color.
  if(wall>.42)return vec4(0.,0.,0.,wall);
  vec2 cell=floor(p.xy/spacing);
@@ -56,7 +60,7 @@ vec4 objectSDF(vec3 world,float wakeFraction,vec3 paletteCos,vec3 paletteSin,flo
   // The signed distance to the box cannot be smaller than its distance in XY.
   if(lateralBound>=closest)continue;
   float lengthZ=4.+h2*5.;
-  float halfBar=lengthZ*(.31+.16*h);
+  float halfBar=lengthZ*(.23+.13*h+.12*iLook.z);
   float wake=(lengthZ-2.*halfBar)*wakeFraction;
   // Shift the repeat center so the bars extend only away from the camera.
   float repeat=(p.z+h*lengthZ+wake*.5)/lengthZ+.5;
@@ -78,7 +82,7 @@ vec4 objectSDF(vec3 world,float wakeFraction,vec3 paletteCos,vec3 paletteSin,flo
  float note=band(beamBand(closestBeam));
  float beamTone=columnSeed*2.10;
  vec3 tint=.52+.48*(paletteCos*cos(beamTone)-paletteSin*sin(beamTone));
- tint*=.0018+brightness*(.012+note*.65);
+ tint*=.0018+brightness*(.018+note*1.12+.14*iLook.w);
  return vec4(tint*wakeFade,distanceField);
 }
 

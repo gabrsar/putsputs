@@ -7,6 +7,7 @@ const RADIUS=1.30,HEIGHT=.79,MAX_PORTALS=3,SECTION_COUNT=PATH_POINTS-1;
 const SCAN_RANGE=1000,SCAN_DURATION=2.25,BRANCH_DRIFT=.15;
 const fragment = `#version 300 es
 precision highp float;
+uniform vec4 iLook;
 uniform vec3 iResolution;
 uniform float iAdvance;
 uniform vec2 iLighting; // headlamp and attack
@@ -140,12 +141,15 @@ void mainImage(out vec4 color,in vec2 pixel){
  }
 
  // Three frequency bands per side. Each meter fills along its module's depth.
- float column=u*3.;
- float channel=floor(column);
+ float count=iLook.x==1.?2.:iLook.x==2.?6.:iLook.x==3.?1.:iLook.x==4.?9.:3.;
+ float column=u*count;
+ float channel=mod(floor(column),3.);
  float level=channel<1.?features.x:channel<2.?features.y:features.z;
  vec3 ink=vec3(1.,.49+channel*.12,.15+channel*.17);
- float width=1.-smoothstep(.30,.30+across*3.+.003,abs(fract(column)-.5));
+ float width=1.-smoothstep(.34,.34+across*3.+.003,abs(fract(column)-.5));
+ level=clamp(level*.75+iLook[int(channel)+1]*.68,0.,1.);
  float meter=(local-.19)/.61;
+ if(iLook.x==4.) meter=abs(meter*2.-1.);
  float recess=smoothstep(-.01,.01,meter)*(1.-smoothstep(.98,1.,meter))*width;
  float ticks=1.-smoothstep(.76,.89,fract(meter*7.));
  ticks=mix(ticks,.8,smoothstep(.018,.08,aa));
@@ -347,7 +351,8 @@ const {canvas,gl,program,resolution,advance,lighting,camera,aim,openings,opening
 const scale=a.shaderScale??1;
 const width=Math.max(1,Math.round(p.width*scale)),height=Math.max(1,Math.round(p.height*scale));
 if(canvas.width!==width)canvas.width=width;if(canvas.height!==height)canvas.height=height;
-gl.viewport(0,0,width,height);gl.useProgram(program);gl.uniform3f(resolution,width,height,1);
+gl.viewport(0,0,width,height);gl.useProgram(program);
+window.avsShaderLook?.(a,s.surface);gl.uniform3f(resolution,width,height,1);
 gl.uniform1f(advance,(tunnel.clock-(tunnel.next-STEP))/STEP);
 // One world unit is one metre. Commit a choice before the camera enters
 // the widening, so changing direction cannot move geometry already under it.

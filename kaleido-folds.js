@@ -2,14 +2,15 @@
 (() => {
  const TAU=Math.PI*2;
  const wrap=(x,lo,hi)=>Math.max(lo,Math.min(hi,x));
- window.avsNestedKaleido=(g,p,{count,radius,time,value,mids,highs,wave,silk,petals,frameAlpha})=>{
+ window.avsNestedKaleido=(g,p,{count,radius,time,value,mids,highs,wave,silk,petals,frameAlpha,silkMode=0,aperture=0})=>{
   const ctx=g.drawingContext,wedge=TAU/count;
   const ribbons=silk?8:10,noise=p.noise(time*.09,17);
-  const bend=petals?12.6:silk?8.1:9.8;
+  const bend=silk?[8.1,5.3,14.5,18.2][silkMode]:9.8+2.8*Number(petals);
   ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
   for(let stripe=0;stripe<ribbons;stripe++){
    const strength=value(stripe*(silk?4:3));
-   const hue=(silk?196+stripe*26:147+stripe*25)+time*(silk?5:3.5);
+   const hue=silk?[196+stripe*26+time*5,145+stripe*12+22*Math.sin(time*.12),
+    356+stripe*9+12*Math.sin(time*.19),254+stripe*13+time*2][silkMode]:147+stripe*25+time*3.5;
    const main=new Path2D(),children=new Path2D(),tips=new Path2D();
    const drift=time*.107;
    const radial=.48+.24*Math.sin(time*.22+stripe*1.89+noise*.82);
@@ -29,8 +30,18 @@
    const build=(level,span,spread)=>{
     const coords=[],samples=level===0?54:level===1?21:13;
     for(let j=0;j<=samples;j++){
-     const [r,curveAngle]=curve(j/samples,level),angle=curveAngle*spread;
-     coords.push(span*Math.cos(angle)*r,span*Math.sin(angle)*r);
+     const u=j/samples,[r,curveAngle]=curve(u,level);
+     let angle=curveAngle*spread,distance=span*r;
+     if(silk&&level===0){
+      // Fan out the roots on a scalloped ring, leaving a quiet central eye.
+      const start=aperture*(1+.27*Math.sin(stripe*1.6+time*.27));
+      distance=start+(span-start)*r;
+      angle+=wedge*((stripe+.5)/(2*ribbons))*(1-u)*(1-u);
+      if(silkMode===1)angle+=.48*wedge*Math.sin(u*3.14);
+      if(silkMode===2)angle+=wedge*.36*Math.sin(u*12.+time*.3+stripe*.8);
+      if(silkMode===3)angle+=wedge*.26*Math.sin(26.*u+stripe*1.7);
+     }
+     coords.push(distance*Math.cos(angle),distance*Math.sin(angle));
     }
     return coords;
    };
@@ -39,7 +50,7 @@
    const twig=build(2,radius*(.084+noise*.037),wedge*1.70);
    const draw=(path,points,x,y,angle,mirror)=>{
     const cos=Math.cos(angle),sin=Math.sin(angle);
-    path.moveTo(x,y);
+    path.moveTo(x+points[0]*cos-points[1]*mirror*sin,y+points[0]*sin+points[1]*mirror*cos);
     for(let i=2;i<points.length;i+=2){
      const u=points[i],v=points[i+1]*mirror;
      path.lineTo(x+u*cos-v*sin,y+u*sin+v*cos);
@@ -79,7 +90,7 @@
     ctx.lineWidth=width;ctx.stroke(path);
    };
    const visibility=silk?.027+strength*.22:.145+strength*.61;
-   ink(main,hue,45+strength*24,visibility,.57+strength*1.03);
+   ink(main,hue,45+strength*24,visibility,silk?1.15+strength*1.55:.57+strength*1.03);
    ink(children,hue+14,52+strength*19,visibility*activity*(silk?.58:.74),.54+strength*.76);
    ink(tips,hue+31,61+strength*22,visibility*activity*(silk?.49:.64),.55+strength*.72);
   }

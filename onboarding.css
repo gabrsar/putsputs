@@ -1,58 +1,3 @@
-/* Before scripts finish: no flash of the full interface on a first visit. */
-html[data-intro=welcome] :is(.app-header,.preset-deck,.viewer-top,.side-panel,.status-line,.skip-link,.unmute-stage,#visual-title){visibility:hidden!important;pointer-events:none!important}
-html[data-intro] .intro-pending{display:none!important}
-html[data-intro] :is(.unmute-stage){display:none!important}
-html[data-intro] :is(.app-header,.preset-deck){background:transparent!important;border-color:transparent!important;box-shadow:none!important;backdrop-filter:none!important;opacity:1!important;filter:none!important;pointer-events:auto!important}
-html[data-intro] body{cursor:auto!important}
-html[data-intro] .app-header{display:flex!important;align-items:center;justify-content:center;flex-wrap:wrap;min-height:70px;gap:14px}
-html[data-intro] body:has(#visual-screen.immersive) .app-header,html[data-intro] body:has(#visual-screen.immersive) .music-player{display:flex!important}
-html[data-intro] body:has(#visual-screen.immersive) .app-header{position:relative;z-index:26}
-html[data-intro] .app-header .music-player{margin:0;flex:0 1 auto;max-width:100%;display:flex!important;flex-wrap:nowrap;align-items:center;justify-content:center;min-width:0}
-html[data-intro] .preset-deck{opacity:1!important;transform:none!important;justify-content:center}
-html[data-intro] .preset-deck .visual-controls{flex:0 1 auto}
-html[data-intro] .preset-deck .visual-tools{width:auto}
-html[data-intro] .intro-highlight{outline:none!important;box-shadow:inset 0 0 14px #8ecfff50,0 0 15px #8ecfffa0,0 0 30px #8ecfff55!important}
-html[data-intro] .intro-highlight:focus-visible{outline:2px solid #a5dfff!important;outline-offset:-3px}
-#intro-panel{position:fixed;z-index:25;top:max(110px,16dvh);left:50%;transform:translateX(-50%);width:min(440px,calc(100% - 40px));text-align:center;color:#eef4ff;direction:inherit}
-#intro-panel #intro-start{padding:15px 24px;border-radius:var(--control-radius);background:var(--surface);color:var(--ink);font-size:16px;white-space:normal}
-html[data-intro=welcome] #intro-panel{top:35dvh}
-html[data-intro=welcome] .intro-frequencies{visibility:hidden}
-#intro-start{opacity:0;transform:translateY(6px);transition:opacity 1s ease,transform 1s ease}
-.intro-invited #intro-start{opacity:1;transform:none}
-#intro-start strong{display:block;font-weight:500}
-#intro-start small{display:block;margin-top:3px;font-size:11px;color:#9db7ca;letter-spacing:.03em}
-#intro-guide{padding:18px 22px;border:1px solid var(--edge);border-radius:var(--panel-radius);background:var(--panel);backdrop-filter:blur(12px);box-shadow:0 10px 40px #0002}
-#intro-count{margin:0 0 7px;font-size:11px;letter-spacing:.15em;color:#95abc6}
-#intro-title{margin:0;font-size:clamp(18px,2vw,23px);font-weight:500;line-height:1.3}
-#intro-copy{margin:10px 0 18px;font-size:14px;line-height:1.55;color:#aebed5}
-.intro-actions{display:flex;align-items:center;justify-content:center;gap:12px;flex-wrap:wrap}
-#intro-next{background:#c3e9f5;color:#132336;border-color:transparent}
-#intro-skip{color:#a2b2ca;font-size:12px;white-space:normal}
-#intro-error{font-size:13px;color:#ffc5b8;background:#151b29;padding:12px;border-radius:10px}
-/* Let the actual menus take the stage while someone tries a control. */
-body:has(#source-panel:not([hidden])) #intro-panel,body:has(dialog[open]) #intro-panel{visibility:hidden;pointer-events:none}
-@media(max-width:700px){#intro-panel{top:135px;width:calc(100% - 32px);max-width:380px}#intro-guide{padding:14px 16px}#intro-copy{font-size:13px;margin-bottom:12px}html[data-intro] .app-header{padding:14px 12px;gap:12px}html[data-intro] .preset-deck{padding-bottom:18px;gap:10px}}
-@media(max-height:550px) and (min-width:701px){#intro-panel{top:80px;left:auto;right:20px;transform:none;width:310px}#intro-guide{padding:10px 14px}#intro-copy{margin:6px 0;font-size:12px}html[data-intro=welcome] #intro-panel{left:50%;right:auto;transform:translateX(-50%)}}
-@media(prefers-reduced-motion:reduce){html[data-intro] *{scroll-behavior:auto}#intro-start{transition:none;transform:none}}
-
-#intro-skip{position:fixed;bottom:5px;left:50%;transform:translateX(-50%);z-index:60;background:none;border:0;box-shadow:none;font-size:10px;color:#8591a3;opacity:.55;padding:4px 12px}
-#intro-skip:hover,#intro-skip:focus-visible{opacity:1}
-#intro-replay{font-size:11px;padding:6px 9px}
-.intro-sprout{animation:intro-sprout .8s cubic-bezier(.2,1.5,.4,1) both}
-@keyframes intro-sprout{from{opacity:0;transform:translateY(20px) scale(.5)}to{opacity:1;transform:none}}
-@media(prefers-reduced-motion:reduce){.intro-sprout{animation:none}}
-
-html[data-intro] .preset-deck{padding-bottom:34px!important}
-#intro-start{display:flex;flex-direction:column}
-
-
-html[data-intro=welcome] #intro-panel{top:50%;left:50%;right:auto;transform:translate(-50%,-50%);display:flex;justify-content:center}
-html[data-intro] .preset-deck .intro-pending{display:initial!important;visibility:hidden!important;pointer-events:none!important}
-html[data-intro] .preset-deck{justify-content:space-between}
-html[data-intro] .preset-deck .visual-controls{flex:1;min-width:0}
-html[data-intro] .preset-deck .visual-tools{flex:none}
-#intro-music-list{position:fixed;z-index:80;top:76px;left:50%;transform:translateX(-50%);width:min(460px,calc(100% - 24px));max-height:65dvh;overflow:auto;background:var(--panel);border:1px solid var(--edge);padding:8px;border-radius:12px;box-shadow:0 15px 50px #0008}
-#intro-music-list button{display:block;width:100%;text-align:start;white-space:normal;margin:3px 0}
 .app-header #source-toggle,.preset-deck #library-toggle,.preset-deck #full{background:color-mix(in srgb,var(--accent) 15%,var(--surface))!important;border-color:var(--accent)!important}
 #desktop-keys{position:fixed;bottom:65px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 32px);padding:9px 14px;border:0;border-radius:12px;background:rgba(12,18,28,.25);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:none;font-size:11px;color:#d1dbe8;pointer-events:none;z-index:12;opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}
 #desktop-keys.keys-ready{opacity:1;visibility:visible}
@@ -60,81 +5,16 @@ body.chrome-idle #desktop-keys,html[data-intro=welcome] #desktop-keys{opacity:0}
 html[data-intro=music] #desktop-keys,body:has(dialog[open]) #desktop-keys,body:has(#source-panel:not([hidden])) #desktop-keys{opacity:0;visibility:hidden}
 @media(pointer:coarse){#desktop-keys{display:none}}
 
-/* Keep navigation anchored while reserving the remaining row for the title. */
-html[data-intro] .preset-deck .visual-controls{display:grid;grid-template-columns:40px 40px auto minmax(0,1fr);width:100%;gap:8px}
-html[data-intro] .preset-deck .visual-controls>:is(#shuffle-interval,.sr-only){display:none!important}
-html[data-intro] .preset-deck .visual-tools{display:none}
-@media(max-width:480px){html[data-intro] .preset-deck .visual-controls{grid-template-columns:34px 34px minmax(0,1fr);gap:6px}}
-
-html[data-intro=music] #track-picker.intro-highlight{animation:music-invite 2s ease-in-out infinite}
-@keyframes music-invite{50%{box-shadow:inset 0 0 12px #8ecfff35,0 0 18px #8ecfff80}}
-@media(prefers-reduced-motion:reduce){html[data-intro=music] #track-picker.intro-highlight{animation:none}}
-
 /* CTA emphasis: diffuse light, no spread ring or layout movement. */
-html[data-intro] .intro-highlight,
-html[data-intro=music] #track-picker.intro-highlight,
-.intro-invited #intro-start,
 .app-header .music-player #source-toggle.discovery-glow,
 .preset-deck #full.discovery-glow{animation:cta-beacon 1.8s ease-in-out infinite}
-#intro-panel #intro-start{box-shadow:inset 0 0 18px #8ecfff30,0 0 22px #8ecfff80,0 0 48px #8ecfff40}
 @keyframes cta-beacon{0%,100%{filter:brightness(1) drop-shadow(0 0 3px #8ecfff30)}50%{filter:brightness(1.45) drop-shadow(0 0 12px #8ecfffaa)}}
-@media(prefers-reduced-motion:reduce){html[data-intro] .intro-highlight,html[data-intro=music] #track-picker.intro-highlight,.intro-invited #intro-start,.app-header .music-player #source-toggle.discovery-glow,.preset-deck #full.discovery-glow{animation:none;filter:brightness(1.15)}}
 
 .app-header #intro-replay{display:inline-flex;flex:0 0 38px;width:38px;height:38px;min-width:38px;padding:8px;margin:0}
 
 #desktop-keys{display:flex;align-items:center;gap:26px;flex-wrap:wrap;justify-content:center}
 #desktop-keys span{display:inline-flex;gap:8px;align-items:center;white-space:nowrap}
 #desktop-keys kbd{font-size:12px;opacity:1;color:#fff}
-/* A dock-like bounce invites interaction on one control at a time. */
-html[data-intro] .intro-highlight,
-html[data-intro=music] #track-picker.intro-highlight,
-html[data-intro] .intro-invited #intro-start {
- position:relative;isolation:isolate;overflow:visible;z-index:2;
- border-color:#c9f3ff!important;
- box-shadow:inset 0 0 18px #8ecfff55,0 0 16px #8ecfffb0,0 0 38px #69bfff70!important;
- filter:none!important;
- transform-origin:50% 100%;
- animation:intro-arrive 1800ms ease-out both,intro-hop 5600ms ease-in-out 1800ms infinite;
-}
-#intro-start{transition:none}
-html[data-intro] .intro-highlight::after,
-html[data-intro] .intro-invited #intro-start::after {
- content:'';position:absolute;inset:-3px;border:1px solid #d4f5ff;border-radius:inherit;
- pointer-events:none;box-shadow:0 0 12px #8ecfffc0,0 0 28px #8ecfff70;
- animation:intro-breathe 4800ms ease-in-out 1800ms infinite both;
-}
-html[data-intro] .intro-highlight::before,
-html[data-intro] .intro-invited #intro-start::before {
- content:'';position:absolute;inset:-4px;border:2px solid #c8f3ff;border-radius:inherit;
- pointer-events:none;box-shadow:0 0 18px #8ecfffa0;
- animation:intro-impact 2200ms ease-out 640ms both;
-}
-@keyframes intro-arrive {
- 0%{opacity:0;transform:translateY(10px) scale(.8,.7)}
- 20%{opacity:1;transform:translateY(-18px) scale(.96,1.08)}
- 43%{transform:translateY(0) scale(1.1,.88)}
- 65%{transform:translateY(-9px) scale(.98,1.04)}
- 83%{transform:translateY(0) scale(1.04,.96)}
- 100%{opacity:1;transform:none}
-}
-@keyframes intro-hop {
- 0%,12%,48%,100%{transform:none}
- 19%{transform:translateY(0) scale(1.08,.9)}
- 28%{transform:translateY(-13px) scale(.97,1.05)}
- 38%{transform:translateY(0) scale(1.06,.93)}
-}
-@keyframes intro-impact {
- 0%{opacity:0;transform:scale(.94)}
- 18%{opacity:.95}
- 100%{opacity:0;transform:scale(1.55)}
-}
-@keyframes intro-breathe {0%,100%{opacity:.45}50%{opacity:1}}
-@media(prefers-reduced-motion:reduce){
- html[data-intro] .intro-highlight,html[data-intro=music] #track-picker.intro-highlight,
- html[data-intro] .intro-invited #intro-start{animation:none;opacity:1;transform:none}
- html[data-intro] .intro-highlight::after,html[data-intro] .intro-invited #intro-start::after{animation:none;opacity:.85}
- html[data-intro] .intro-highlight::before,html[data-intro] .intro-invited #intro-start::before{display:none}
-}
 /* Shortcut groups remain distinct and the whole hint can be dismissed. */
 #desktop-keys{flex-direction:column;align-items:flex-start;gap:16px;padding:16px 20px;text-align:left;pointer-events:auto;cursor:pointer;background:rgba(12,18,28,.125)}
 #desktop-keys kbd{display:inline-block;min-width:38px;text-align:center}
@@ -213,25 +93,6 @@ html[data-intro] .app-header .track-picker{flex:0 1 220px;min-width:0;width:auto
 html[data-intro] .app-header .track-info{min-width:0;width:100%}
 .app-header .music-player #music-mute{flex:0 0 34px}
 
-/* Sound is suggested by paired light pulses radiating from the welcome CTA. */
-#intro-start{align-items:center}
-html[data-intro] .intro-invited #intro-start::before,
-html[data-intro] .intro-invited #intro-start::after{
- inset:-3px;border:1px solid #c8f3ff80;
- box-shadow:0 0 14px #8ecfff90,inset 0 0 10px #8ecfff45;
- animation:intro-sound-pulse 4800ms ease-out infinite both;
-}
-html[data-intro] .intro-invited #intro-start::after{animation-delay:650ms}
-@keyframes intro-sound-pulse{
- 0%{opacity:0;transform:scale(1);filter:blur(0)}
- 12%{opacity:.85;filter:blur(1px)}
- 64%,100%{opacity:0;transform:scale(1.65,1.95);filter:blur(5px)}
-}
-@media(prefers-reduced-motion:reduce){
- html[data-intro] .intro-invited #intro-start::before{display:none}
- html[data-intro] .intro-invited #intro-start::after{animation:none;transform:none;filter:none;opacity:.65}
-}
-
 /* Size the music picker to its label instead of filling the header. */
 .app-header .music-player #track-picker{
  flex:0 1 auto;width:max-content;max-width:220px;min-width:0;
@@ -251,3 +112,108 @@ html[data-intro] .intro-invited #intro-start::after{animation-delay:650ms}
  .app-header .mode-switch button{width:30px}
  .app-header #intro-replay{width:32px;min-width:32px;height:34px;min-height:34px;flex-basis:32px;padding:5px}
 }
+
+html[data-intro] :is(#desktop-keys,.unmute-stage){display:none!important}
+html[data-intro] :is(.app-header,.preset-deck){opacity:1!important;filter:none!important;transform:none!important}
+html:is([data-intro=welcome],[data-intro=listening]) :is(.app-header,.preset-deck,.viewer-top,.side-panel,.status-line){visibility:hidden!important}
+#intro-panel{position:fixed;inset:0;z-index:999;pointer-events:none;color:white;--mint:#81ffe0}
+#intro-panel [hidden]{display:none!important}
+#intro-panel button{pointer-events:auto;font:600 15px system-ui;border-radius:40px;padding:12px 20px;height:auto;width:auto;color:white;background:#202535;border:1px solid #ffffff38;cursor:pointer}
+#intro-panel button:hover{filter:brightness(1.2)}
+#intro-panel #intro-start{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.7vmin;width:100%;height:100%;border:0;border-radius:0;background:radial-gradient(ellipse closest-side,#04081685,transparent);font:900 min(5.7vw,6.2dvh,48px)/1 Arial,sans-serif;letter-spacing:-.055em;text-shadow:0 3px 30px #000;isolation:isolate}
+#intro-start::before,#intro-start::after{content:'';position:absolute;z-index:-1;width:47vmin;aspect-ratio:1;border-radius:50%;border:2px solid #70ffefaa;box-shadow:0 0 45px #24e5ff65,inset 0 0 80px #4355ff80;animation:ripple 952.38ms infinite ease-out}
+#intro-start::after{animation-delay:-476.19ms}
+@keyframes ripple{from{transform:scale(.64)}to{transform:scale(1.8);opacity:0}}
+#intro-start strong{position:relative;color:var(--mint);display:flex;align-items:center;height:1.58em;font-size:1.9em;font-style:italic;letter-spacing:-.07em}
+#intro-start .intro-end{position:relative}
+#intro-start > span{max-width:94vw;text-align:center;line-height:1.12}
+html:is([lang="zh-CN"],[lang="hi"],[lang="ar"]) #intro-start{letter-spacing:normal}
+html:is([lang="zh-CN"],[lang="hi"],[lang="ar"]) #intro-start strong{letter-spacing:normal;font-style:normal}
+html[dir="rtl"] #intro-start .intro-check{left:auto;right:104%}
+#intro-start .intro-check{position:absolute;left:104%;top:0;width:1em;height:1em;fill:none;stroke:var(--mint);stroke-width:6;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;filter:drop-shadow(0 0 7px #4bffd780)}
+#intro-start .answer + .intro-end .intro-check,#intro-start strong:not(.answer) .intro-spectrum{display:none}
+#intro-start .intro-spectrum{position:absolute;left:50%;translate:-50% 0;width:min(93vw,5.7em);height:100%;display:flex;gap:min(.4vw,4px);align-items:center;z-index:-1;mask-image:linear-gradient(90deg,transparent,#000 8% 25%,#0004 39% 61%,#000 75% 92%,transparent)}
+.intro-spectrum i{flex:1;height:100%;border-radius:8px;background:linear-gradient(#91ffea,#41cbff 46%,#7585ff);transform:scaleY(.025);transition:transform 65ms linear;box-shadow:0 0 9px #4cdbff55}
+@media(prefers-reduced-motion:reduce){#intro-start .intro-spectrum{display:none}}
+#intro-start small{font:700 14px system-ui;letter-spacing:0;background:var(--mint);color:#07141e;border-radius:32px;padding:12px 21px;margin-top:3vmin;text-shadow:none}
+#intro-panel #intro-skip{position:absolute;bottom:8px;right:10px;font-size:13px;background:#080c17ad}
+#intro-shade{position:absolute;inset:0;pointer-events:auto;background:#020616a8;backdrop-filter:blur(12px)}
+#intro-arrow{position:absolute;inset:0;width:100%;height:100%;fill:none;stroke:var(--mint);stroke-width:4;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1;animation:draw .5s ease-out}
+@keyframes draw{from{stroke-dashoffset:1}}
+#intro-guide{position:absolute;top:50%;left:50%;translate:-50% -50%;text-align:center;width:max-content;max-width:min(420px,95vw);pointer-events:auto}
+html:is([data-intro=visual],[data-intro=music],[data-intro=source]) #intro-guide{translate:-50% 0}
+#intro-guide h2{font:800 clamp(22px,4vw,36px)/1.1 system-ui;letter-spacing:-.04em;margin:0 0 18px;text-shadow:0 2px 10px black}
+#intro-panel #intro-next{background:var(--mint);color:#07141e}
+#intro-demo:not(:empty){margin:20px auto 30px;font:500 17px/1.5 system-ui}
+.share-switch{display:flex;align-items:center;justify-content:center;gap:14px;padding:20px 12px;border-radius:20px;background:#10192c;border:2px solid var(--mint);box-shadow:0 0 42px #52ffd844;font-weight:bold}
+.share-switch i{flex:none;width:66px;border-radius:30px;padding:4px;background:var(--mint);animation:enable 3s infinite}
+.share-switch i::before{content:'';display:block;border-radius:50%;background:#0a1424;width:28px;height:28px;transform:translateX(30px);animation:slide 3s infinite}
+@keyframes enable{0%,22%{background:#778194}34%,100%{background:var(--mint)}}
+@keyframes slide{0%,22%{transform:none}34%,100%{transform:translateX(30px)}}
+html[data-intro] .intro-highlight{outline:2px solid #81ffe0!important;outline-offset:1px;animation:none!important}
+@media(prefers-reduced-motion:reduce){#intro-panel *,#intro-panel *::before,#intro-panel *::after{animation:none!important}#intro-start strong::after{display:none}}
+html[data-intro=welcome] .intro-frequencies{visibility:hidden}
+html[data-intro] body:has(#source-panel:not([hidden])) .app-header{z-index:10!important}
+
+html[data-intro=welcome] #stage[data-audio-muted]{--stage-blur:blur(0)}
+#intro-start strong.answer{isolation:isolate;font-size:3em;height:1em;color:#afffeb;text-shadow:0 0 .18em #41ffcfaa,0 0 .56em #39caff85}
+#intro-start:has(.answer)::after{animation:see-wave 920ms ease-out both}
+@keyframes see-wave{
+ from{transform:scale(.68);border-color:white;box-shadow:0 0 3vmin #91ffed,inset 0 0 6vmin #65ffe988}
+ to{transform:scale(2.9);opacity:0}
+}
+
+
+@media(prefers-reduced-motion:no-preference){
+ #intro-start strong:not(.answer){animation:listen-vibration 476.19ms linear infinite}
+ #intro-start strong.bass{animation:feel-bass 476.19ms ease-out infinite}
+ @keyframes listen-vibration{
+  0%,50%,100%{transform:none}
+  5%,15%,25%,35%{transform:translateX(-.025em) scaleX(1.015)}
+  10%,20%,30%,40%{transform:translateX(.025em) scaleX(.99)}
+  45%{transform:translateX(-.01em)}
+ }
+ @keyframes feel-bass{
+  0%,72%,100%{transform:none}
+  7%{transform:translateY(.085em) scale(1.13,.92)}
+  17%{transform:translateY(-.065em) scale(1.06,1.12)}
+  27%{transform:translateY(.045em) scale(1.04,.98)}
+  40%{transform:translateY(-.025em) scale(1.02)}
+  54%{transform:translateY(.012em)}
+ }
+}
+
+#intro-panel #intro-advance{position:absolute;inset:0;width:100%;height:100%;padding:0;border:0;border-radius:0;background:transparent;box-shadow:none;touch-action:manipulation}
+
+#intro-advance.invite-click::after{
+ content:'';position:absolute;pointer-events:none;left:var(--pulse-x,50%);top:var(--pulse-y,50%);
+ translate:-50% -50%;width:44px;height:44px;border:2px solid var(--mint);border-radius:50%;
+ box-shadow:0 0 12px #81ffe07a,inset 0 0 10px #81ffe04a;
+}
+@media(prefers-reduced-motion:no-preference){
+ #intro-advance.invite-click::after{animation:invite-click 3s ease-out infinite}
+ @keyframes invite-click{0%{opacity:0;scale:.32}6%{opacity:.9}48%,100%{opacity:0;scale:1.9}}
+}
+
+html[data-intro=about] #intro-guide{
+ width:540px;max-width:94vw;max-height:92dvh;overflow:auto;padding:22px;
+ background:#0c1021f5;border:1px solid #ffffff24;border-radius:22px
+}
+html[data-intro=about] #intro-demo{margin:0 0 16px}
+.sound-story{font:500 14px/1.55 system-ui;text-align:start}
+.sound-story canvas{display:block;width:100%;background:radial-gradient(ellipse at 80% 50%,#201638,#070b17 75%);border-radius:14px}
+.sound-labels,.sound-key{display:flex;text-align:center;font-size:13px;margin:8px 0 14px}
+.sound-labels span,.sound-key span{flex:1}
+.sound-key span:first-child{color:#81ffe0}
+.sound-key span:nth-child(2){color:#c09aff}
+.sound-key span:last-child{color:#ffb962}
+.sound-story p{margin:10px 0;color:#d8dced}
+.sound-story a,#about-dialog .sound-story a{display:block;text-align:center;border:1px solid #81ffe066;background:#81ffe010;color:#81ffe0;text-decoration:none;padding:10px;border-radius:24px}
+.sound-story a:hover{background:#81ffe026}
+@media(max-width:560px){
+ #about-dialog .about-tabs button{padding:6px 2px;font-size:12px;white-space:normal;overflow-wrap:anywhere}
+ html[data-intro=about] #intro-guide{padding:14px}
+}
+
+html[data-intro=done] #intro-guide{max-height:94dvh;overflow:auto;padding:8px}
+html[data-intro=done] #intro-demo{font-size:15px;max-width:36ch;margin:14px auto 20px}

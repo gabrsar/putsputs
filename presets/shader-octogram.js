@@ -5,6 +5,7 @@
 const fragment = `#version 300 es
 precision highp float;
 uniform int iQuality;
+uniform vec4 iLook;
 uniform vec3 iResolution;
 uniform float iTime;
 uniform vec3 iBands;
@@ -105,6 +106,12 @@ void mainImage(out vec4 color,in vec2 pixel){
   }
   float twist=world.z*.09+rotationPhase;
   vec2 p=turn(twist+cellRotation)*world.xy;
+  if(iLook.x==1.) p.x*=.64;
+  if(iLook.x==2.) p=turn(world.z*.38)*p;
+  if(iLook.x==3.) p.y*=.53;
+  if(iLook.x==4.) p=abs(p)-.46;
+  p/=1.+.18*iLook.y;
+  p=turn(.24*iLook.z)*p;
   vec2 axes=squareAxes(p),diagonal=squareAxes(turn45(p));
   float zSquared=z*z;
   float inner=min(openFrameDistance(axes,zSquared,frameSize,.055),

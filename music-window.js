@@ -118,8 +118,25 @@ window.avsShaderAudio=(a,state)=>{
  v.motion+=dt*(.18+v.phrase*.82+v.body[0]*.35);v.lastTime=a.time;
  return v;
 };
+// Fast attack for geometry, independent of the slower musical journey.
+// iLook = model index, low, mid, high. Keep the envelope per rendering surface.
+window.avsShaderLook=(a,surface,bands)=>{
+ const {gl,program}=surface;
+ const look=surface.look??={location:gl.getUniformLocation(program,'iLook'),levels:new Float32Array(4)};
+ if(look.location==null)return;
+ const levels=look.levels,dt=Math.min(.1,a.analysisDt??a.dt??1/60);
+ levels[0]=a.presetParams?.model??0;
+ for(let i=1;i<=3;i++){
+  const raw=bands?.[i-1]??(i===1?a.bass:i===2?a.mid:a.treble);
+  const target=Math.min(1,Math.max(0,(raw||0)*(bands?1.18:i===1?1.18:i===2?1.8:2.6)));
+  levels[i]+=(target-levels[i])*(-Math.expm1(-dt/(target>levels[i]?.028:.155)));
+ }
+ gl.uniform4fv(look.location,levels);
+};
 window.avsShaderUniforms=(a,state,surface)=>{
+
  const v=window.avsShaderAudio(a,state),{gl,program}=surface;
+ window.avsShaderLook(a,surface,v.previous);
  v.rhythm=a.rhythm||null;
  const u=surface.audioUniforms??=Object.fromEntries(['iAttack','iPhrase','iMotion','iEvents[0]','iSpectrum[0]','iJourney','iRhythm'].map(k=>[k,gl.getUniformLocation(program,k)]));
  gl.uniform3fv(surface.bands,v.body);

@@ -19,31 +19,74 @@ if(!s.gl){
  for(const [type,source] of [[gl.VERTEX_SHADER,`#version 300 es
  layout(location=0) in vec4 point;
  layout(location=1) in vec2 tint;
+ layout(location=2) in vec4 endpoint;
+ layout(location=3) in vec2 endTint;
+ uniform vec2 resolution;
  uniform vec3 view;
- uniform bool tip;
+ out vec2 local;
+ flat out vec2 dimensions;
+ uniform highp int mode;
  uniform vec3 palette[${bandCount}];
  out vec4 light;
  void main(){
   // XY is projected once at birth. Z controls apparent size and attenuation.
   gl_Position=vec4(point.xy,0.,1.);
   float strength;
-  if(tip){
+  local=vec2(0.);
+  dimensions=vec2(0.);
+  if(mode==2){
+   vec2 uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
+   gl_Position=vec4(uv*2.-1.,0.,1.);
+   local=uv;
+   light=vec4(view.x,view.z,0.,1.);
+   return;
+  }
+  if(mode==1){
    gl_PointSize=clamp(view.z*point.z*(.010+.013*tint.y),4.,34.);
    strength=(.34+.44*tint.y)*smoothstep(.20,.43,tint.y);
   }else{
-   float fade=clamp(1.-(view.x-point.w)*view.y,0.,1.);
+   vec2 delta=(endpoint.xy-point.xy)*resolution*.5;
+   float len=length(delta);
+   vec2 direction=len>.0001?delta/len:vec2(1.,0.);
+   float radius=max(.86,view.z*.00125)*point.z*(.78+.5*tint.y);
+   float side=(gl_VertexID&1)==0?-1.:1.;
+   float along=gl_VertexID<2?0.:1.;
+   float margin=radius+1.;
+   local=vec2(mix(-margin,len+margin,along),side*margin);
+   dimensions=vec2(len,radius);
+   vec2 offset=direction*local.x+vec2(-direction.y,direction.x)*local.y;
+   gl_Position.xy+=offset*2./resolution;
+   float fade=clamp(1.-(view.x-mix(point.w,endpoint.w,along))*view.y,0.,1.);
    float trail=max(0.,fade*fade-${(discardFade*discardFade).toFixed(4)})/${(1-discardFade*discardFade).toFixed(4)};
-   strength=trail*(.46+.47*tint.y);
+   strength=trail*(.39+.43*mix(tint.y,endTint.y,along));
   }
   light=vec4(palette[int(tint.x)],strength*point.z);
  }`],[gl.FRAGMENT_SHADER,`#version 300 es
  precision highp float;
  in vec4 light;
- uniform bool tip;
+ in vec2 local;
+ flat in vec2 dimensions;
+ uniform highp int mode;
  out vec4 color;
  void main(){
   vec3 rgb=light.rgb;
-  if(tip){
+  if(mode==2){
+   vec2 uv=local;
+   float time=light.x;
+   vec2 field=uv*vec2(34.,23.)+vec2(.2*sin(time*.13),time*.048);
+   vec2 cell=floor(field);
+   float seed=fract(sin(dot(cell,vec2(43.21,79.41)))*1493.);
+   vec2 dust=fract(field)-.22-.56*fract(vec2(seed*17.,seed*8.));
+   float grain=1.-smoothstep(0.,.018+.052*seed,length(dust));
+   float veil=sin(uv.x*5.+sin(uv.y*9.+time*.05))+cos(uv.y*6.-uv.x*2.);
+   vec3 fog=mix(vec3(.012,.009,.039),vec3(.012,.085,.09),.48+.22*veil);
+   color=vec4(fog+grain*vec3(.19,.37,.38)*(.6+.4*sin(18.*seed+time*.53)),1.);
+   return;
+  }
+  if(mode==0){
+   float edge=length(vec2(local.x-clamp(local.x,0.,dimensions.x),local.y));
+   rgb*=1.-smoothstep(dimensions.y-.65,dimensions.y+.65,edge);
+  }else{
    float d=length(gl_PointCoord-.5);
    float halo=.64*(1.-smoothstep(.06,.47,d));
    float core=1.-smoothstep(.065,.23,d);
@@ -57,7 +100,7 @@ if(!s.gl){
  }
  gl.linkProgram(program);
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
- s.view=gl.getUniformLocation(program,'view');s.tip=gl.getUniformLocation(program,'tip');
+ s.view=gl.getUniformLocation(program,'view');s.mode=gl.getUniformLocation(program,'mode');s.resolution=gl.getUniformLocation(program,'resolution');
  const palette=new Float32Array(bandCount*3);
  for(let band=0;band<bandCount;band++){
   const hue=.63+band/(bandCount-1)*5.3;
@@ -69,13 +112,24 @@ if(!s.gl){
  gl.bufferData(gl.ARRAY_BUFFER,(capacity*2+64)*24,gl.DYNAMIC_DRAW);
  gl.enableVertexAttribArray(0);gl.vertexAttribPointer(0,4,gl.FLOAT,false,24,0);
  gl.enableVertexAttribArray(1);gl.vertexAttribPointer(1,2,gl.FLOAT,false,24,16);
+ s.tipArray=gl.createVertexArray();
+ gl.bindVertexArray(s.tipArray);
+ for(let i=0;i<2;i++){
+  gl.enableVertexAttribArray(i);
+  gl.vertexAttribPointer(i,i===0?4:2,gl.FLOAT,false,24,i*16);
+ }
+ s.lineArray=gl.createVertexArray();
+ gl.bindVertexArray(s.lineArray);
+ for(let i=0;i<4;i++){gl.enableVertexAttribArray(i);gl.vertexAttribDivisor(i,1);}
+ gl.bindVertexArray(null);
  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_COLOR);
  s.births=new Float64Array(capacity);
  s.count=s.head=0;s.segments=new Float32Array(64*12);s.tips=new Float32Array(64*6);
  s.dispose=()=>{canvas.remove();gl.getExtension('WEBGL_lose_context')?.loseContext();};
  s.bands=Array.from({length:bandCount},(_,i)=>({lo:28*Math.pow(620,i/bandCount),hi:28*Math.pow(620,(i+1)/bandCount),level:0,slow:0,hit:false}));
+ const heading=rand(0,tau);
  s.roots=s.bands.map((_,band)=>({
-  band,z:rand(-.21,.21),pitch:0,x:rand(.15,.85),y:rand(.14,.86),angle:rand(0,tau),seed:rand(0,500),cooldown:0,age:0,child:false,heading:0,
+  band,z:rand(-.21,.21),pitch:0,x:rand(.15,.85),y:rand(.14,.86),angle:heading+rand(-.09,.09),seed:rand(0,500),cooldown:1.8,age:0,child:false,heading:0,
  }));
 }
 const gl=s.gl,canvas=gl.canvas;
@@ -117,7 +171,7 @@ const edgeBias=(coordinate,span)=>{
 const forks=new Set(s.roots.filter(root=>root.child).map(root=>root.band));
 for(const root of s.roots){
  const band=s.bands[root.band],v=band.level;
- root.age+=dt;root.cooldown-=dt;
+ root.age+=dt;
  if(mouse.clicked&&!root.child){
   root.anchor=null;root.z=0;root.pitch=0;root.x=clamp((mouse.nx??.5)+rand(-.13,.13));root.y=clamp((mouse.ny??.5)+rand(-.13,.13));
  }
@@ -126,6 +180,7 @@ for(const root of s.roots){
   if(root.weak>.85||root.age>16){root.dead=true;continue;}
  }
  if(v<.043){root.anchor=null;continue;}
+ root.cooldown-=dt;
  const rank=root.band/(bandCount-1),prev=s.bands[Math.max(0,root.band-1)],next=s.bands[Math.min(bandCount-1,root.band+1)];
  const neighbor=Math.max(prev.level,next.level);
  const directionBias=(next.level-prev.level)*1.7;
@@ -189,14 +244,25 @@ if(lines){
 }
 gl.clearColor(.006,.012,.032,1);gl.clear(gl.COLOR_BUFFER_BIT);
 gl.uniform3f(s.view,t,1/fadeSeconds,Math.min(W,H));
-gl.uniform1i(s.tip,0);
+gl.uniform2f(s.resolution,W,H);
+gl.bindVertexArray(null);
+gl.uniform1i(s.mode,2);
+gl.drawArrays(gl.TRIANGLES,0,3);
+gl.uniform1i(s.mode,0);
+gl.bindVertexArray(s.lineArray);
+function drawSegments(start,count){
+ for(let i=0;i<4;i++){
+  gl.vertexAttribPointer(i,i%2===0?4:2,gl.FLOAT,false,48,start*48+Math.floor(i/2)*24+(i%2)*16);
+ }
+ gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,count);
+}
 const oldest=(s.head-s.count+capacity)%capacity;
 const contiguous=Math.min(s.count,capacity-oldest);
-if(contiguous)gl.drawArrays(gl.LINES,oldest*2,contiguous*2);
-if(contiguous<s.count)gl.drawArrays(gl.LINES,0,(s.count-contiguous)*2);
+if(contiguous)drawSegments(oldest,contiguous);
+if(contiguous<s.count)drawSegments(0,s.count-contiguous);
 if(tips){
  gl.bufferSubData(gl.ARRAY_BUFFER,capacity*48,s.tips,0,tips*6);
- gl.uniform1i(s.tip,1);gl.drawArrays(gl.POINTS,capacity*2,tips);
+ gl.bindVertexArray(s.tipArray);gl.uniform1i(s.mode,1);gl.drawArrays(gl.POINTS,capacity*2,tips);
 }
 if(a.directWebGL)a.presentWebGL(canvas);
 else p.drawingContext.drawImage(canvas,0,0,w,h);

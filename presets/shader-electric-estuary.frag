@@ -1,5 +1,6 @@
 #version 300 es
 precision highp float;
+uniform vec4 iLook;
 uniform vec3 iResolution;
 uniform float iTime;
 uniform sampler2D iAudio;
@@ -16,10 +17,15 @@ float gridLine(float coordinate, float footprint) {
 void main() {
   vec2 p = (2. * gl_FragCoord.xy - iResolution.xy) / iResolution.y;
   float t = iTime;
+  if(iLook.x==1.) p.y+=.29*p.x*p.x;
+  if(iLook.x==2.) p.y+=.21*sin(p.x*5.);
+  if(iLook.x==3.) p.y+=.45*abs(p.x);
+  if(iLook.x==4.) p=vec2(p.y,p.x);
   float horizon = -.12 + .14 * sin(p.x * 1.1 + t * .23) + p.x * .11;
   float bankDistance = p.y - horizon;
   float side = sign(bankDistance);
   float water = .074 + .025 * sin(p.x * 2.3 + t * .4);
+  water+=.12*iLook.y+.06*iLook.z*sin(7.*p.x);
   float shoreDistance = abs(bankDistance) - water;
   float height = max(shoreDistance, .012);
   float z = 2.5 / (height + .105);
@@ -35,7 +41,7 @@ void main() {
   float diagonalFootprint = abs(dx.x + dx.y) + abs(dy.x + dy.y);
   float crossA = gridLine(q.x, footprint.x), crossB = gridLine(q.y, footprint.y);
   float diagonal = gridLine(q.x + q.y, diagonalFootprint);
-  float mesh = max(max(crossA, crossB), diagonal * .71);
+  float mesh = max(max(crossA, crossB), diagonal * (.55+.45*iLook.w));
   float node = crossA * crossB;
   float pulse = .5 + .5 * sin(q.x * .35 - q.y * .44 + t * .69);
   float pulseSquared = pulse * pulse;

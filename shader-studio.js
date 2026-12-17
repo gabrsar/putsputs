@@ -64,12 +64,37 @@ void main() {
         const method=methods.get(info.type),loc=location(info.name);
         if(method)uniformSetters.set(key,v=>typeof v==='number'?gl.uniform1f(loc,v):gl[method](loc,v));
       }
+      const bands=location('iBands'),travel=location('iTravel');
+      let forward=0,heading=0;
+      const envelopes=new Float32Array(3);
+      const surface={gl,program};
       let bins=0;
       return {source,sliders,dispose,setUniform(name,value){uniformSetters.get(name)?.(value);},set(slider,value){gl.uniform1f(slider.location,value);},draw(p,a){
         const w=Math.max(1,Math.round(p.width*a.shaderScale)),h=Math.max(1,Math.round(p.height*a.shaderScale));
         if(canvas.width!==w)canvas.width=w;
         if(canvas.height!==h)canvas.height=h;
         gl.viewport(0,0,w,h);gl.uniform3f(resolution,w,h,a.shaderScale);gl.uniform1f(time,a.time);
+        if(typeof window!=='undefined')window.avsShaderLook?.(a,surface);
+        if(bands){
+          const dt=Math.min(.1,a.analysisDt??a.dt??1/60);
+          const targets=[a.bass,a.mid,a.treble];
+          for(let i=0;i<3;i++){
+            const target=Math.min(1,Math.max(0,targets[i]||0));
+            const response=target>envelopes[i] ? .12 : .46;
+            envelopes[i]+=(target-envelopes[i])*(1-Math.exp(-dt/response));
+          }
+          gl.uniform3fv(bands,envelopes);
+          if(travel){
+            // Integrate velocity so a change in level never jumps the camera.
+            const step=Math.min(.1,a.dt??1/60);
+            forward+=step*(.78+.68*envelopes[0]);
+            heading+=step*(.54+1.15*envelopes[1]-.32*envelopes[0]);
+            gl.uniform2f(travel,forward,heading);
+            const blur=Math.round(Math.max(0,envelopes[0]-.48)*15)/10;
+            const filter=blur ? 'blur('+blur+'px)' : 'none';
+            if(canvas.style.filter!==filter)canvas.style.filter=filter;
+          }
+        }
         if(audio && a.spectrum.length){
           if(bins!==a.spectrum.length){
             bins=a.spectrum.length;gl.texImage2D(gl.TEXTURE_2D,0,gl.R32F,bins,1,0,gl.RED,gl.FLOAT,null);

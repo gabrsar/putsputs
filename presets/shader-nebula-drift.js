@@ -57,6 +57,7 @@ function addStarHeat(parcels, star, deposit, hardness, variance) {
 const fragment = `#version 300 es
 precision highp float;
 uniform int iQuality;
+uniform vec4 iLook;
 uniform vec3 iResolution,iBands,iAttack;
 uniform float iTime,iMotion;
 uniform vec4 iPhrase,iJourney,iEvents[8],iSpectrum[3],iShapeSpectrum[3];
@@ -287,7 +288,7 @@ vec3 compactNebula(vec2 ray,vec2 sky,vec3 camera,float nextSheet,float flight){
   vec3 properties=iStarLight[j];
   int region=int(floor(star.w));
   float note=band(region);
-  float radius=.008*properties.y*(1.+.44*shapeBand(region)+.45*properties.x);
+  float radius=.008*properties.y*(1.+1.15*shapeBand(region)+.72*iLook.w+.45*properties.x);
   float d=sqrt(distanceSquared);
   float core=1.-smoothstep(radius*.24,radius+pixelWidth,d);
   vec3 tint=mix(vec3(1.,.44,.25),vec3(.58,.76,1.),smoothstep(3500.,17000.,properties.z));
@@ -300,12 +301,17 @@ void mainImage(out vec4 color,in vec2 pixel){
  // Look ahead along the curved route and project each depth along the same ray.
  float flight=iFlight;
  vec3 camera=vec3(iCamera.xy,flight);
- vec2 ray=uv+iCamera.zw;
+ if(iLook.x==1.) uv.y*=.52;
+ if(iLook.x==2.) uv*=1.+.38*dot(uv,uv);
+ if(iLook.x==3.) uv.x=abs(uv.x);
+ if(iLook.x==4.) uv=abs(uv);
+ vec2 ray=uv/(1.+.115*iLook.y)+iCamera.zw;
+ vec3 response=vec3(.78+.82*iLook.y,.83+.76*iLook.z,.83+.89*iLook.w);
  vec2 sky=ray;
  float nextSheet=floor(flight/sheetSpacing)+1.;
  if(iQuality==0){
   vec3 light=compactNebula(ray,sky,camera,nextSheet,flight);
-  color=vec4(1.-exp(-light*1.5),1.);
+  color=vec4(1.-exp(-light*response*1.5),1.);
   return;
  }
  vec3 background=vec3(.0017,.0026,.008);
@@ -423,7 +429,7 @@ void mainImage(out vec4 color,in vec2 pixel){
  }
  // The high clouds veil the deep sky while leaving its large structures legible.
  float skyTransmission=mix(transmission,sqrt(transmission),.52*exp(-deepDust));
- vec3 light=nebula*2.02+embeddedStars+foregroundStars+background*transmission+deepSky*skyTransmission;
+ vec3 light=nebula*response*2.02+(embeddedStars+foregroundStars)*(1.+1.3*iLook.w)+background*transmission+deepSky*skyTransmission;
  light*=1.-.16*smoothstep(.85,2.4,length(uv));
  // Roll off by peak channel to keep bright gas from bleaching. Let only
  // the hottest star cores move toward white.

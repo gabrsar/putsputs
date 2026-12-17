@@ -7,6 +7,7 @@
   const key=entry.value==='file:visual.js'?'visual':entry.value.replace(/^file:presets\//,'').replace(/\.(?:js|frag)$/,'');
   byKey.set(key,entry.value);byValue.set(entry.value,key);
  }
+ byKey.set('kaleido-petals',byKey.get('kaleido-liquid'));
  byKey.set('shader-laser-direct',byKey.get('shader-laser'));
  const settings=['visual-speed','visual-brightness','render-quality','preset-seed'];
  const buttons=[$('share-current'),$('share-visual')].filter(Boolean);

@@ -19,7 +19,8 @@
  function rest(){if(pinned)return;if(busy()){timer=setTimeout(rest,1000);return;}body.classList.add('chrome-idle');stage.classList.add('ui-idle');clearLight();}
  function activity(event){
   // Preset changes dispatch a synthetic change on the hidden library selector.
-  if(event.type==='change'&&event.target.id==='preset'&&!event.isTrusted)return;
+  if(event.type==='change'&&['preset','band-layout'].includes(event.target.id)&&!event.isTrusted)return;
+  if(event.type==='keydown'&&['ArrowLeft','ArrowRight'].includes(event.code)&&!event.target.closest('input,textarea,select,[contenteditable],.ace_editor'))return;
   wake();
  }
  for(const event of ['pointermove','pointerdown','wheel','touchstart','focusin','keydown','click','input','change'])document.addEventListener(event,activity,{passive:true});

@@ -1,5 +1,6 @@
 #version 300 es
 precision highp float;
+uniform vec4 iLook;
 uniform vec3 iResolution;
 uniform float iTime;
 uniform sampler2D iAudio;
@@ -20,14 +21,19 @@ void main() {
   p.y *= 1.21;
   float r = max(length(p), .001);
   float a = atan(p.y, p.x);
+  if(iLook.x==1.) r=length(p*vec2(.72,1.2));
+  if(iLook.x==2.) r*=1.+(.15+.13*iLook.z)*cos(6.*a);
+  if(iLook.x==3.) r=max(abs(p.x),abs(p.y));
+  if(iLook.x==4.) r=abs(p.x)+abs(p.y);
+  r/=(1.+.19*iLook.y);
   float bend = .12 * sin(3. * a + t * .55 + r * 3.);
   float rings = mix(r * 10., log(1. + r * 10.) * 7., depth);
   float track = rings - t * .77 + bend * (1. + audio.y * 1.8) + .5;
-  float lane = a / 6.2831853 * 113. + 7. * log(1. + r) + 2. * sin(r * 4. - t * .45);
+  float lane = a / 6.2831853 * (113.+iLook.x*11.) + 7. * log(1. + r) + 2. * sin(r * 4. - t * .45);
   float row = floor(track);
   float laneOffset = fract(lane + .5 * mod(row, 2.) + .5) - .5;
   vec2 cell = vec2(track - row - .5, laneOffset);
-  vec2 dotPosition = cell * vec2(3.7 - audio.x * .8, 2.55);
+  vec2 dotPosition = cell * vec2(3.7 - audio.x * .8, 2.55-.85*iLook.w);
   float dotDistanceSq = dot(dotPosition, dotPosition);
   const float dotRadius = .77;
   // Convert the squared-distance derivative to distance at the dot edge.

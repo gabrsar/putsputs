@@ -1,5 +1,6 @@
 #version 300 es
 precision highp float;
+uniform vec4 iLook;
 uniform vec3 iResolution;
 uniform float iTime;
 uniform sampler2D iAudio;
@@ -14,6 +15,11 @@ float hash(vec2 p) {
 
 void main() {
   vec2 p = (2. * gl_FragCoord.xy - iResolution.xy) / iResolution.y;
+  if(iLook.x==1.) p.y+=.42*p.x*p.x;
+  if(iLook.x==2.) p=vec2(p.x,length(p)*1.7-.9);
+  if(iLook.x==3.) p=vec2(p.y,p.x);
+  if(iLook.x==4.) p=vec2(abs(p.x),abs(p.y))-.5;
+  p.y+=.22*iLook.y+.13*iLook.z*sin(6.*p.x)+.045*iLook.w*sin(23.*p.x);
   float bass = textureLod(iAudio, vec2(.004,.5), 0.).r;
   float mids = textureLod(iAudio, vec2(.053,.5), 0.).r;
   float treble = textureLod(iAudio, vec2(.26,.5), 0.).r;

@@ -4,6 +4,8 @@
 const dt=Math.max(0,Math.min(a.analysisDt??a.dt??1/60,.08)),w=p.width,h=p.height;
 const clamp=v=>Math.max(0,Math.min(1,v));
 const PIXEL=false;
+const rgb=window.avsVfdPalette(s,a,PIXEL),phosphor='rgb('+rgb.join(',')+')';
+const { glow=1, ghost=.005, meter=1, meterMode=0 }=a.presetParams??{};
 p.blendMode(p.BLEND);p.colorMode(p.RGB,255);p.rectMode(p.CORNER);
 const cols=PIXEL?104:32,rows=PIXEL?36:20,pad=Math.min(w,h)*.07;
 const left=pad*1.2,top=h*.26,displayW=w-left*2,displayH=h*.61,cw=displayW/cols,ch=displayH/rows;
@@ -60,13 +62,15 @@ for(let x=0;x<cols;x++){
  const last=Math.min((fft?.length??0)-1,Math.max(first,Math.ceil(hi/binHz)-1));
  let signal=0;
  for(let i=first;i<=last;i++)signal=Math.max(signal,fft[i]);
- const target=signal>floor?clamp(Math.log(signal/floor)/Math.log(a.detailMagnitude?.length?380:9)):0;
+ const target=signal>floor?clamp(meter*Math.log(signal/floor)/Math.log(a.detailMagnitude?.length?380:9)):0;
  const value=s.bars[x]+(target-s.bars[x])*(1-Math.exp(-dt/(target>s.bars[x]?.028:.15)));
  s.bars[x]=value<.012?0:value;
  const height=Math.round(s.bars[x]*rows);
- for(let row=0;row<height;row++){
+ const start=meterMode===1?Math.max(0,height-1):meterMode===2?Math.floor((rows-height)/2):0;
+ const end=meterMode===2?start+height:height;
+ for(let row=start;row<end;row++){
   const xx=left+x*cw,yy=top+(rows-1-row)*ch;
-  g.fill(PIXEL?255:95,PIXEL?209:255,PIXEL?119:249,254);
+  g.fill(...rgb,254);
   g.rect(xx+cw*.14,yy+ch*.17,cw*.72,ch*(PIXEL?.66:.53),Math.min(1.5,cw*.1));
  }
 }
@@ -84,18 +88,18 @@ const colonOn=(now.second??new Date().getSeconds())%2===0;
 if(!PIXEL){
  const dh=Math.min(58,h*.095),dw=dh*.52,clockContext=g.drawingContext;
  clockContext.save();
- clockContext.fillStyle='#75ffd0';
- for(let d=0;d<4;d++)window.avsVfdDigit(g,+clock[d],left+(d*1.45+(d>1?.25:0))*dw,h*.11,dh);
- clockContext.globalAlpha=colonOn ? .92 : .055;
+ clockContext.fillStyle=phosphor;
+ for(let d=0;d<4;d++)window.avsVfdDigit(g,+clock[d],left+(d*1.45+(d>1?.25:0))*dw,h*.11,dh,ghost);
+ clockContext.globalAlpha=colonOn ? .92 : ghost;
  for(const row of [.32,.66])clockContext.fillRect(left+2.77*dw,h*.11+row*dh,dh*.09,dh*.09);
  clockContext.restore();
 }else{
  const cell=Math.max(2,Math.min(6,h*.013)),clockContext=g.drawingContext;
  clockContext.save();
  for(let d=0;d<4;d++){
-  window.avsVfdPixel(clockContext,clock[d],left+(d*7+(d>1?3:0))*cell,h*.11,cell,true);
+  window.avsVfdPixel(clockContext,clock[d],left+(d*7+(d>1?3:0))*cell,h*.11,cell,true,phosphor,ghost);
  }
- if(colonOn)window.avsVfdPixel(clockContext,':',left+12.5*cell,h*.11,cell);
+ if(colonOn)window.avsVfdPixel(clockContext,':',left+12.5*cell,h*.11,cell,false,phosphor);
  clockContext.restore();
 }
 const cell=Math.max(2,Math.min(6,h*.013));
@@ -103,11 +107,11 @@ const clockHeight=PIXEL?7*cell:Math.min(58,h*.095);
 const clockWidth=PIXEL?29*cell:clockHeight*.52*5.57;
 const captionStart=left+clockWidth+Math.max(14,clockHeight*.78)+(PIXEL?7*cell:clockHeight*.52*1.45);
 const room=w-left-captionStart;
-if(room>=clockHeight*.85)window.avsMarquee(g,a,s,captionStart,h*.11+clockHeight/2,room,clockHeight,PIXEL);
+if(room>=clockHeight*.85)window.avsMarquee(g,a,s,captionStart,h*.11+clockHeight/2,room,clockHeight,PIXEL,phosphor,ghost);
 // All optical light comes from the same phosphor image, under the sharp segments.
 ctx.save();
 ctx.beginPath();ctx.roundRect(pad*.62,pad*.56,w-pad*1.24,h-pad*1.12,Math.max(2,pad*.19));ctx.clip();
-s.glass.halo(ctx,g.canvas,s.glassTime);
+s.glass.halo(ctx,g.canvas,s.glassTime,glow);
 ctx.restore();
 p.image(g,0,0,w,h);
 s.glass.surface(ctx,pad);
