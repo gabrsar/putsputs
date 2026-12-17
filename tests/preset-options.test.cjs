@@ -40,6 +40,29 @@ test('Camera and material have independent defaults in Menger',()=>{
  assert.equal(value,5);
 });
 
+test('Style levels mix independently and preserve previous looks by default',()=>{
+ const definitions=source.slice(source.indexOf(' const slider='),source.indexOf(' function refreshFilter'));
+ const binding=source.slice(source.indexOf(' function bind('),source.indexOf(' const defaultTint='));
+ const bind=new Function('saved',definitions+binding+';return bind')({});
+ const look=bind('test');
+ const original={...look.values};
+ for(const [index,key,light] of [[1,'calm',.68],[2,'vivid',1.1],[3,'night',.09]]){
+  look.previewStyle(index);
+  assert.equal(look.values.light,light);
+  (look.record.levels??={})[key]=0;
+  look.load();
+  assert.deepEqual(look.values,original);
+  look.record.levels[key]=50;
+  look.load();
+  assert.ok(Math.abs(look.values.light-(1+light)/2)<.006);
+ }
+ look.record.levels.night=100;
+ look.previewStyle(1);
+ assert.equal(look.values.light,.84);
+ look.previewStyle(3);
+ assert.equal(look.values.light,.09);
+});
+
 test('Storm restores the old weather, including a cloud-only sky and flashes without bolts',()=>{
  const key='file:presets/shader-storm.js';
  const old=[112,16,96,64,0,97,98,100,104,496];

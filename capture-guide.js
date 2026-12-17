@@ -88,11 +88,12 @@
   };
   document.getElementById('system').onclick = () => {
     const localHost = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) && window.remoteAudio;
-    if (blockedReason() || firefox || (!localHost && document.documentElement.dataset.intro!=='done')) {
+    const introStep = document.documentElement.dataset.intro;
+    if (blockedReason() || firefox || (!localHost && introStep !== 'source' && introStep !== 'done')) {
       window.captureGuide.open();
       return;
     }
-    document.getElementById('source-close').click();
+    if (introStep !== 'source') document.getElementById('source-close').click();
     startCapture();
   };
   document.addEventListener('puts-language-change', updateNote);

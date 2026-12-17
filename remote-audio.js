@@ -115,6 +115,7 @@
         disconnect({preserveRemote:true});
         groupEngine.reset();
         mode = 'remote';
+        if (window.PutsOnboarding?.active) document.dispatchEvent(new Event('puts-audio-selected'));
       }
       if (data.type === 'data' && data.wave && running && !data.muted) {
         latest = { ...data, received: lastReply };

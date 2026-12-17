@@ -1,7 +1,7 @@
 (() => {
 const root=document.documentElement,params=new URLSearchParams(location.search),cookie='putsputs-intro-v1';
 const seen=document.cookie.split(';').some(p=>p.trim()===cookie+'=done');
-const api=window.PutsOnboarding={track:'fosforo-ignicao',offset:0,firstVisit:!seen,active:params.get('intro')==='1'||!seen};
+const api=window.PutsOnboarding={track:'visual-huricane',offset:0,firstVisit:!seen,active:params.get('intro')==='1'||!seen};
 api.proximity=(button,event)=>{
  const r=button.getBoundingClientRect();
  const distance=Math.hypot(Math.max(r.left-event.clientX,0,event.clientX-r.right),
@@ -171,9 +171,17 @@ panel.innerHTML=`
   </strong><span class="intro-end"></span>
   <small>▶　${t('Toque para ouvir')}</small>
  </button>
- <button id="intro-advance" hidden aria-label="${t('Começar tutorial')}"></button>
+ <button id="intro-advance" hidden><span class="intro-continue"></span></button>
  <div id="intro-shade"></div>
- <svg id="intro-arrow" aria-hidden="true"><path pathLength="1"/></svg>
+ <svg id="intro-arrow" aria-hidden="true">
+  <defs>
+   <linearGradient id="intro-arrow-gradient" x2="0" y2="1">
+    <stop stop-color="#e5fff4"/><stop offset=".42" stop-color="#a2ffe0"/><stop offset="1" stop-color="#53f7da"/>
+   </linearGradient>
+  </defs>
+  <path class="intro-arrow-line" pathLength="1"/>
+  <g class="intro-arrow-tip"><path d="M-16-12 Q-9-8 0 0 Q-10 5-19 10" pathLength="1"/></g>
+ </svg>
  <div id="intro-guide" aria-live="polite">
   <h2></h2>
   <button id="intro-next"></button>
@@ -182,7 +190,9 @@ panel.innerHTML=`
 document.body.append(panel);
 const start=$('intro-start'),guide=$('intro-guide'),next=$('intro-next');
 const arrow=$('intro-arrow'),shade=$('intro-shade'),menu=$('source-panel');
-let stage='welcome',timer,actions=0,targets=[],word=0;
+const arrowLine=arrow.querySelector('.intro-arrow-line'),arrowTip=arrow.querySelector('.intro-arrow-tip');
+const captureDialog=$('capture-guide'),finalPause=1000;
+let stage='welcome',targets=[],word=0,pauseTimer;
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const cta=start.querySelector('small');
 let bed=api.bed=new Audio(window.PutsTracks[api.track].file);
@@ -191,22 +201,26 @@ bed.volume=.01;
 // Some mobile browsers ignore element volume. Never autoplay at full level.
 if(bed.volume<=.011)bed.play().catch(()=>{});
 api.intensity=0;
-let proximity=0,approached=false,frame,lastTime=performance.now();
+const pointerOnPage=matchMedia('(any-hover: hover)').matches&&root.matches(':hover');
+let excitation=pointerOnPage ? .08 : 0,frame,lastTime=performance.now();
 function approach(event){
  if(event.pointerType==='touch')return;
- proximity=api.proximity(cta,event);
- if(proximity>.25)approached=true;
+ const proximity=api.proximity(cta,event);
+ const hovering=event.target instanceof Element&&cta.contains(event.target);
+ // The distance to the CTA is one third of the approach range at 2/3 proximity.
+ excitation=hovering?1:Math.min(.8,.08+1.08*proximity);
 }
-function away(){proximity=0;}
+function away(){excitation=0;}
 function energize(now){
  const smoothing=1-Math.exp(-Math.max(0,now-lastTime)/180);
  lastTime=now;
- const base=.01+.04*Math.min(1,bed.currentTime/3);
- const floor=approached ? .01+(base-.01)*Math.min(1,proximity*4) : base;
- const target=floor+.10*proximity;
+ const target=.01+.14*excitation;
  if(!bed.paused)bed.volume+=(target-bed.volume)*smoothing;
- const intensity=(api.intensity||0)+((reducedMotion.matches?0:proximity)-(api.intensity||0))*smoothing;
- if(Math.abs(intensity-api.intensity)>.0001){
+ const visualTarget=reducedMotion.matches?0:excitation;
+ const current=api.intensity;
+ const difference=visualTarget-current;
+ const intensity=Math.abs(difference)<.002?visualTarget:current+difference*smoothing;
+ if(intensity!==current){
   api.intensity=intensity;
   cta.style.backgroundColor='color-mix(in srgb, var(--mint), #ff8265 '+(100*intensity)+'%)';
   cta.style.boxShadow='0 0 '+(35*intensity)+'px rgba(255,74,44,'+(.76*intensity)+')';
@@ -218,6 +232,7 @@ function energize(now){
  frame=requestAnimationFrame(energize);
 }
 window.addEventListener('pointermove',approach);
+document.documentElement.addEventListener('pointerenter',approach);
 document.documentElement.addEventListener('pointerleave',away);
 window.addEventListener('blur',away);
 for(const animation of start.getAnimations({subtree:true})){
@@ -227,6 +242,7 @@ frame=requestAnimationFrame(energize);
 function releaseBed(){
  cancelAnimationFrame(frame);
  window.removeEventListener('pointermove',approach);
+ document.documentElement.removeEventListener('pointerenter',approach);
  document.documentElement.removeEventListener('pointerleave',away);
  window.removeEventListener('blur',away);
  const current=bed;
@@ -300,38 +316,48 @@ function point(){
  const top=Math.max(0,Math.min(...rects.map(r=>r.top))-5);
  const bottom=Math.min(innerHeight,Math.max(...rects.map(r=>r.bottom))+5);
  shade.style.clipPath=`polygon(evenodd,0 0,100% 0,100% 100%,0 100%,0 0,${l}px ${top}px,${r}px ${top}px,${r}px ${bottom}px,${l}px ${bottom}px,${l}px ${top}px)`;
- const down=top>innerHeight-bottom,sign=down?1:-1;
- const x=(l+r)/2,y=down?top-6:bottom+6;
+ const x=(l+r)/2;
  const center=Math.max(guide.offsetWidth/2+8,Math.min(innerWidth-guide.offsetWidth/2-8,x));
- const gap=Math.max(10,Math.min(88,(down?y:innerHeight-y)-guide.offsetHeight-10));
  guide.style.left=center+'px';
+ if(stage==='source'){
+  const from=guide.getBoundingClientRect().bottom+3;
+  drawArrow(center,from,x,top-4,1);
+  return;
+ }
+ const down=top>innerHeight-bottom,sign=down?1:-1;
+ const y=down?top-6:bottom+6;
+ const gap=Math.max(10,Math.min(88,(down?y:innerHeight-y)-guide.offsetHeight-10));
  guide.style.top=(down?y-gap-guide.offsetHeight:y+gap)+'px';
- const bend=x>innerWidth/2?-32:32;
- arrow.firstElementChild.setAttribute('d',`M${center} ${y-sign*(gap-4)} Q${x+bend} ${y-sign*gap*.45} ${x} ${y} l${bend*.48} ${-sign*4} M${x} ${y} l${-bend*.08} ${-sign*15}`);
+ drawArrow(center,y-sign*(gap-4),x,y,sign);
+}
+
+function drawArrow(fromX,fromY,toX,toY,direction){
+ const rise=Math.abs(toY-fromY);
+ const bend=(toX>innerWidth/2?-1:1)*Math.min(43,rise*.64);
+ const tipControlX=toX+bend*.28,tipControlY=toY-direction*rise*.37;
+ const angle=Math.atan2(toY-tipControlY,toX-tipControlX)*180/Math.PI;
+ arrowLine.setAttribute('d',`M${fromX} ${fromY} C${fromX+bend*.08} ${fromY+direction*rise*.25} ${toX+bend} ${fromY+direction*rise*.26} ${toX+bend*.78} ${fromY+direction*rise*.56} S${tipControlX} ${tipControlY} ${toX} ${toY}`);
+ arrowTip.setAttribute('transform',`translate(${toX} ${toY}) rotate(${angle})`);
+ arrow.style.setProperty('--arrow-nudge',direction*4+'px');
 }
 const observer=new ResizeObserver(point);
 const advance=$('intro-advance');
-function locatePulse(event){
- if(event.pointerType==='touch'||!event.detail&&event.type==='click')return;
- advance.style.setProperty('--pulse-x',event.clientX+'px');
- advance.style.setProperty('--pulse-y',event.clientY+'px');
-}
-advance.onpointermove=locatePulse;
+advance.firstElementChild.textContent=t('Próximo');
 advance.onclick=()=>{if(stage==='listening')show('visual');};
 function show(step){
  const previous=stage;
- clearTimeout(timer);
  clearInterval(cycle);
+ clearTimeout(pauseTimer);
  delete api.previewBeat;
  stage=root.dataset.intro=step;
  observer.disconnect();
  for(const el of targets)el.classList.remove('intro-highlight');
  targets=[];
  shade.getAnimations().forEach(animation=>animation.cancel());
- if(!menu.hidden)$('source-close').click();
+ if(step!=='source'&&!menu.hidden)$('source-close').click();
  start.hidden=step!=='listening';
  advance.hidden=step!=='listening';
- guide.hidden=shade.hidden=step==='listening';
+ guide.hidden=shade.hidden=step==='listening'||step==='pause';
  $('intro-skip').hidden=step==='done';
  guide.removeAttribute('style');
  next.textContent=t('Próximo');
@@ -343,25 +369,23 @@ function show(step){
  };
  guide.querySelector('h2').textContent=titles[step]||'';
  if(step==='listening'){
-
   start.inert=true;
   const duration=matchMedia('(prefers-reduced-motion: reduce)').matches?150:900;
   const fade=start.animate([{opacity:1},{opacity:0}],{duration,easing:'ease-out',fill:'forwards'});
   fade.onfinish=()=>{start.hidden=true;};
-  timer=setTimeout(()=>advance.classList.add('invite-click'),15000);
+  advance.style.setProperty('--intro-reveal-delay',duration+'ms');
+  advance.focus({preventScroll:true});
  }
  if(step==='visual'){
   targets=[$('deck-prev'),$('deck-next')];
-  timer=setTimeout(()=>show('music'),7500);
  }
  if(step==='music'){
   targets=[$('track-picker')];
-  timer=setTimeout(()=>show('source'),8000);
  }
  if(step==='source'){
-  $('track-picker').click();
-  targets=[$('personal-audio')];
-  timer=setTimeout(()=>show('done'),8500);
+  if(menu.hidden)$('track-picker').click();
+  else window.dispatchEvent(new Event('resize'));
+  targets=[menu];
  }
  if(step==='done'){
   next.textContent=t('Começar');
@@ -369,14 +393,30 @@ function show(step){
  arrow.style.display=targets.length?'block':'none';
  for(const el of targets){el.classList.add('intro-highlight');observer.observe(el);}
  point();
- if(targets.length)observer.observe(guide);
- if(previous==='listening'&&step==='visual'&&!reducedMotion.matches){
-  shade.animate([
-   {backdropFilter:'blur(0px)',opacity:0},
-   {backdropFilter:getComputedStyle(shade).backdropFilter,opacity:1}
-  ],{duration:650,easing:'ease-in-out'});
+ if(targets.length){
+  observer.observe(guide);
+  if(!reducedMotion.matches){
+   for(const part of [arrowLine,arrowTip.firstElementChild]){
+    part.getAnimations().forEach(animation=>animation.cancel());
+   }
+   const ink=[{strokeDashoffset:1},{strokeDashoffset:0}];
+   arrowLine.animate(ink,{duration:510,easing:'cubic-bezier(.3,.05,.35,1)'});
+   arrowTip.firstElementChild.animate(ink,{delay:340,duration:270,easing:'ease-out',fill:'backwards'});
+  }
  }
- if(!guide.hidden&&document.activeElement===document.body)next.focus({preventScroll:true});
+ if(previous==='listening'&&step==='visual'&&!reducedMotion.matches){
+  shade.animate([{opacity:0},{opacity:1}],{duration:650,easing:'ease-in-out'});
+ }
+ if(!guide.hidden)next.focus({preventScroll:true});
+}
+function scheduleFinalStep(){
+ clearTimeout(pauseTimer);
+ if(stage!=='pause'||document.hidden||!document.hasFocus()||captureDialog.open)return;
+ pauseTimer=setTimeout(()=>show('done'),finalPause);
+}
+function pauseBeforeFinalStep(){
+ if(stage==='source')show('pause');
+ scheduleFinalStep();
 }
 function finish(){
  if(bed)releaseBed().pause();
@@ -384,6 +424,11 @@ function finish(){
  api.active=false;
  panel.remove();
  window.removeEventListener('resize',point);
+ window.removeEventListener('blur',scheduleFinalStep);
+ window.removeEventListener('focus',scheduleFinalStep);
+ document.removeEventListener('visibilitychange',scheduleFinalStep);
+ document.removeEventListener('puts-audio-selected',pauseBeforeFinalStep);
+ captureDialog.removeEventListener('close',scheduleFinalStep);
  delete root.dataset.intro;
  const u=new URL(location.href);
  u.searchParams.delete('intro');
@@ -392,6 +437,11 @@ function finish(){
  document.dispatchEvent(new Event('puts-intro-finished'));
 }
 window.addEventListener('resize',point);
+window.addEventListener('blur',scheduleFinalStep);
+window.addEventListener('focus',scheduleFinalStep);
+document.addEventListener('visibilitychange',scheduleFinalStep);
+document.addEventListener('puts-audio-selected',pauseBeforeFinalStep);
+captureDialog.addEventListener('close',scheduleFinalStep);
 panel.addEventListener('pointerdown',e=>e.stopPropagation());
 $('intro-skip').onclick=finish;
 function fadeOutTutorial(){
@@ -400,18 +450,15 @@ function fadeOutTutorial(){
  const duration=reducedMotion.matches?140:750;
  const options={duration,easing:'ease-in-out',fill:'forwards'};
  guide.animate([{opacity:1},{opacity:0}],{...options,duration:duration*.65});
- const reveal=shade.animate([
-  {backdropFilter:getComputedStyle(shade).backdropFilter,opacity:1},
-  {backdropFilter:'blur(0px)',opacity:0}
- ],options);
+ const reveal=shade.animate([{opacity:1},{opacity:0}],options);
  reveal.finished.then(finish,finish);
 }
 next.onclick=()=>{
  if(stage==='done')fadeOutTutorial();
- else show({visual:'music',music:'source',source:'done'}[stage]);
+ else if(stage==='source')pauseBeforeFinalStep();
+ else show({visual:'music',music:'source'}[stage]);
 };
-start.onclick=async event=>{
- locatePulse(event);
+start.onclick=async()=>{
  start.disabled=true;
  try{
   const current=bed?releaseBed():null;
@@ -432,34 +479,13 @@ for(const id of ['deck-prev','deck-next'])$(id).addEventListener('click',()=>{
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
   shade.animate([{opacity:0},{opacity:0,offset:.75},{opacity:1}],{duration:1750});
  }
- if(++actions>=2){
-  clearTimeout(timer);
-  timer=setTimeout(()=>show('music'),1800);
- }
 });
 document.addEventListener('puts-source-panel',e=>{
  if(!api.active)return;
- if(stage==='music'){
-  clearTimeout(timer);
-  panel.hidden=e.detail.open;
-  if(!panel.hidden)timer=setTimeout(()=>show('source'),1200);
- }else if(stage==='source'&&!e.detail.open){
-  queueMicrotask(()=>{if(stage==='source'&&menu.hidden)show('done');});
+ if(stage==='music'&&e.detail.open)show('source');
+ else if(stage==='source'&&!e.detail.open){
+  queueMicrotask(()=>{if(stage==='source'&&menu.hidden)pauseBeforeFinalStep();});
  }
-});
-$('system').addEventListener('click',()=>{
- if(api.active&&['music','source'].includes(stage)){
-  panel.hidden=false;
-  show('done');
- }
-},true);
-for(const id of ['mic','local-files-toggle'])$(id).addEventListener('click',()=>{
- if(!api.active)return;
- clearTimeout(timer);
- panel.hidden=true;
-},true);
-document.addEventListener('puts-source-panel',e=>{
- if(api.active&&!e.detail.open&&stage==='source')panel.hidden=false;
 });
 guide.hidden=shade.hidden=true;
 arrow.style.display='none';

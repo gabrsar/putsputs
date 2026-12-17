@@ -239,6 +239,66 @@ for(const meteor of s.meteors){
     g.point(headX-meteor.vx*behind,headY-meteor.vy*behind+(hash(seed+527)-.5)*220*behind,meteor.z);
   }
 }
+// Cache the fracture for one attack. Its afterglow follows real audio time.
+g.mode=a.presetParams?.terrainMode??0;
+if(((g.mode&2)!==0)){
+  const onset=a.rhythm?.onset??0;
+  const attack=(strongBeat&&!s.wasHit)||(onset>.28&&!s.wasOnset&&loud>.25)||boom;
+  s.wasHit=strongBeat;s.wasOnset=onset>.28;
+  const interval=a.rhythm?.confidence>.45&&a.rhythm.bpm>0?60/a.rhythm.bpm:.5;
+  const cooldown=Math.max(.34,Math.min(.55,interval*.78));
+  s.stormAge=(s.stormAge??Infinity)+audioDt;
+  if(attack&&s.stormAge>=cooldown){
+    s.stormAge=0;
+    s.strikeIndex=(s.strikeIndex??0)+1;
+    let seed=79001+s.strikeIndex*1024;
+    const random=()=>hash(seed++);
+    s.stormPower=clamp(.48+.32*bassEnergy+.32*onset+(boom?.18:0));
+    s.strikeX=.19+.62*random();
+    s.forks=[];
+    // Midpoint displacement at progressively finer scales, in screen heights.
+    function fracture(start,end,depth,weight){
+      const path=[start];
+      function split(from,to,n){
+        if(!n){path.push(to);return;}
+        const dx=to[0]-from[0],dy=to[1]-from[1],offset=(random()-.5)*.63;
+        const mid=[from[0]+dx*.5+dy*offset,from[1]+dy*.5-dx*offset];
+        split(from,mid,n-1);split(mid,to,n-1);
+      }
+      split(start,end,depth);
+      s.forks.push({path,weight});
+      return path;
+    }
+    const trunk=fracture([0,-.025],[(random()-.5)*.33,.53],7,1);
+    for(let i=0;i<7;i++){
+      const root=trunk[12+i*13+Math.floor(random()*12)];
+      const side=random()<.5?-1:1,len=.055+random()*.15;
+      const branch=fracture(root,[root[0]+side*len,root[1]+len*(random()+.24)],5,.52);
+      const twig=branch[10+Math.floor(random()*12)];
+      fracture(twig,[twig[0]+side*len*.42,twig[1]+len*.15],3,.26);
+    }
+  }
+  g.flash=(s.stormPower??0)*Math.exp(-s.stormAge/.155);
+  if(g.flash>.035){
+    // Project onto a plane behind the terrain, using the existing additive line batch.
+    const depth=16000,span=2*depth*Math.tan(fov*.5),cs=Math.cos(pitch),sn=Math.sin(pitch);
+    const strength=g.flash*Math.exp(-s.stormAge/.36);
+    for(const {path,weight} of s.forks){
+      for(const [width,sat,alpha] of [[25,74,42],[7,56,132],[1.9,9,255]]){
+        g.strokeWeight(width*weight*Math.max(.7,rh/900));g.beginShape();
+        for(let i=0;i<path.length;i++){
+          const [x,y]=path[i],v=(y-.5)*span;
+          const taper=weight===1?1:1-i/path.length;
+          g.stroke(226,sat,100,alpha*strength*taper*(1-ease((y-.38)/.14)));
+          g.vertex(((s.strikeX-.5)*w/h+x)*span,cameraY+depth*sn+v*cs,cameraZ-depth*cs+v*sn);
+        }
+        g.endShape();
+      }
+    }
+  }
+}else{
+  s.stormAge=Infinity;s.wasHit=s.wasOnset=false;
+}
 g.blendMode('blend');
 const far={born:t-HISTORY,values:new Array(COLS+1).fill(0),hue,empty:true,lift:-160};
 // A sparse, dim scaffold occupies only the part that has no musical history yet.
@@ -553,7 +613,6 @@ try{
 }finally{
   gl.depthMask(true);g.blendMode('blend');g.pop();
 }
-g.mode=a.presetParams?.terrainMode??0;
 g.drive=(g.drive??0)+(bassEnergy-(g.drive??0))*(1-Math.exp(-audioDt/.27));
 g.spark=Math.max(strongBeat?1:0,(g.spark??0)*Math.exp(-audioDt/.55));
 g.clock=t;
@@ -662,6 +721,14 @@ function createTerrainRenderer(){
   `#version 300 es
   precision highp float;uniform vec2 uResolution;uniform vec3 uBackground;out vec4 color;${vignette}${dither}
   uniform vec4 uSky;
+  uniform vec2 uStrike;
+  float stormNoise(vec2 p){
+    vec2 cell=floor(p),f=fract(p);
+    f=f*f*(3.-2.*f);
+    vec4 h=fract((dot(cell,vec2(.1031,.11369))+vec4(0.,.1031,.11369,.21679)));
+    h=fract(h*(h+33.33)*(h+h));
+    return mix(mix(h.x,h.y,f.x),mix(h.z,h.w,f.x),f.y);
+  }
   void main(){
     vec3 sky=uBackground*vignette()+vec3(dither(gl_FragCoord.xy));
     vec2 uv=gl_FragCoord.xy/uResolution;
@@ -675,18 +742,23 @@ function createTerrainRenderer(){
       vec3 tint=mix(vec3(.02,.68,.47),vec3(.39,.09,.76),smoothstep(.01,.31,y));
       sky+=veil*stripes*tint*(.25+.69*energy+.21*pulse);
     }
-    if((int(uSky.x)&2)!=0){
+    if((int(uSky.x)&2)!=0&&uv.y>.45){
       float y=uv.y-.5;
-      float cloud=sin(9.*x+time*.31+sin(13.*y))+sin(16.*x-18.*y+time*.45);
-      float bolt=x-(.5+.22*sin(time*.53))*uResolution.x/uResolution.y;
-      bolt+=.045*sin(24.*y)+.016*sin(84.*y)+.006*sin(219.*y);
-      sky+=vec3(.19,.08,.42)*(.52+.19*cloud)*(.3+energy+pulse)*exp(-abs(y-.26)*4.);
-      sky+=vec3(.29,.49,.87)*pulse*smoothstep(0.,.24,y)*(.52*exp(-abs(bolt)*190.)+.4*exp(-abs(bolt)*12.));
+      vec2 p=vec2(x*4.+time*.08,y*9.);
+      float cloud=.55*stormNoise(p)+.27*stormNoise(p*2.13-time*.12)
+                 +.13*stormNoise(p*4.67)+.05*stormNoise(p*10.7);
+      float mist=smoothstep(-.05,.16,y);
+      float dx=(uv.x-uStrike.x)*uResolution.x/uResolution.y;
+      float halo=exp(-4.*length(vec2(dx,y-.39)));
+      vec3 vapor=mix(vec3(.028,.026,.093),vec3(.24,.098,.41),cloud*cloud);
+      sky+=mist*vapor*(.56+.78*energy);
+      sky+=mist*uStrike.y*(.38+cloud)*(vec3(.09,.11,.24)+vec3(.46,.54,.82)*halo);
     }
     color=vec4(clamp(sky,0.,1.),1.);
   }`);
   function locations(pr){return {warp:gl.getUniformLocation(pr,'uWarp'),matrix:gl.getUniformLocation(pr,'uMatrix'),resolution:gl.getUniformLocation(pr,'uResolution'),terrain:gl.getUniformLocation(pr,'uTerrainInvWidth')};}
   const tl=locations(triangleProgram),ll=locations(lineProgram),bl=locations(backgroundProgram);
+  const strikeLoc=gl.getUniformLocation(backgroundProgram,'uStrike');
   const skyLoc=gl.getUniformLocation(backgroundProgram,'uSky');
   const bgLoc=gl.getUniformLocation(backgroundProgram,'uBackground'),faceBgLoc=gl.getUniformLocation(triangleProgram,'uBackground');
   function batch(stride,lines){
@@ -794,7 +866,9 @@ function createTerrainRenderer(){
       }
       let query;if(timer&&pending.length<4){query=freeQueries.pop()||gl.createQuery();if(!resources.queries.includes(query))resources.queries.push(query);gl.beginQuery(timer.TIME_ELAPSED_EXT,query);}
       gl.viewport(0,0,canvas.width,canvas.height);gl.depthMask(true);gl.enable(gl.DEPTH_TEST);gl.depthFunc(gl.LEQUAL);gl.disable(gl.CULL_FACE);gl.disable(gl.BLEND);gl.clearDepth(1);gl.clear(gl.DEPTH_BUFFER_BIT);
-      gl.useProgram(backgroundProgram);gl.uniform4f(skyLoc,g.mode,g.clock,g.drive,g.spark);gl.bindVertexArray(null);gl.disable(gl.DEPTH_TEST);gl.uniform2f(bl.resolution,canvas.width,canvas.height);gl.uniform3fv(bgLoc,background.subarray(0,3));gl.drawArrays(gl.TRIANGLES,0,3);gl.enable(gl.DEPTH_TEST);
+      gl.useProgram(backgroundProgram);
+      if(((g.mode&2)!==0))gl.uniform2f(strikeLoc,s.strikeX??.5,g.flash);
+      gl.uniform4f(skyLoc,g.mode,g.clock,g.drive,g.spark);gl.bindVertexArray(null);gl.disable(gl.DEPTH_TEST);gl.uniform2f(bl.resolution,canvas.width,canvas.height);gl.uniform3fv(bgLoc,background.subarray(0,3));gl.drawArrays(gl.TRIANGLES,0,3);gl.enable(gl.DEPTH_TEST);
       let uploads=0,draws=1;
       function upload(b,pr,loc){
         if(!b.count)return false;const slot=b.slots[frameIndex%3],used=b.count*b.stride;

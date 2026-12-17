@@ -11,6 +11,8 @@
   host.id = 'ace-editor';
   fallback.before(host);
   const editor = ace.edit(host);
+  const t = source => window.PutsI18n?.t(source) ?? source;
+  const inputLabel = 'Editor de código do preset';
   editor.setTheme('ace/theme/tomorrow_night');
   editor.session.setMode('ace/mode/javascript');
   // The editor contains a function body, not a full JavaScript module.
@@ -20,8 +22,9 @@
     tabSize: 2, useSoftTabs: true, showPrintMargin: false,
     enableBasicAutocompletion: true, enableLiveAutocompletion: true,
     enableSnippets: true, wrap: true,
-    textInputAriaLabel: 'Editor de código do preset'
+    textInputAriaLabel: t(inputLabel)
   });
+  document.addEventListener('puts-language-change', () => editor.setOption('textInputAriaLabel', t(inputLabel)));
   const audio = {
     amplitude: 'amplitude(valor) · compressão visual 0…1 (linear, raiz ou log)',
     visualLevel: 'visualLevel(db) · converte dB para a curva escolhida, 0…1',
@@ -36,13 +39,13 @@
     binHz: 'Largura de cada bin em Hz', sampleRate: 'Taxa de amostragem em Hz'
   };
   const signatures = {
-    background: 'background(cor ou r, g, b, alpha)', fill: 'fill(r, g, b, alpha)',
-    stroke: 'stroke(r, g, b, alpha)', circle: 'circle(x, y, diâmetro)',
-    rect: 'rect(x, y, largura, altura)', line: 'line(x1, y1, x2, y2)',
-    translate: 'translate(x, y)', rotate: 'rotate(ângulo em radianos)',
-    map: 'map(valor, início1, fim1, início2, fim2)',
+    background: 'background(color) / background(r, g, b, alpha)', fill: 'fill(r, g, b, alpha)',
+    stroke: 'stroke(r, g, b, alpha)', circle: 'circle(x, y, d)',
+    rect: 'rect(x, y, w, h)', line: 'line(x1, y1, x2, y2)',
+    translate: 'translate(x, y)', rotate: 'rotate(angle)',
+    map: 'map(value, start1, stop1, start2, stop2)',
     noise: 'noise(x, y, z)', random: 'random(min, max)',
-    vertex: 'vertex(x, y)', strokeWeight: 'strokeWeight(espessura)'
+    vertex: 'vertex(x, y)', strokeWeight: 'strokeWeight(weight)'
   };
   function members(object) {
     const names = new Set();
@@ -58,7 +61,7 @@
     getCompletions(_editor, session, position, prefix, callback) {
       const before = session.getLine(position.row).slice(0, position.column - prefix.length);
       const nested = before.match(/\ba\.groups\.(?:(\w+)\.)?$/);
-      if(nested){const names=nested[1]?['db','magnitude','level','energy','attack','sustain','hit','low','high','gain','enabled']:(window.avsGroupNames||[]);callback(null,names.filter(name=>name.startsWith(prefix)).map(name=>({caption:name,value:name,meta:'grupo FFT',score:1100})));return;}
+      if(nested){const names=nested[1]?['db','magnitude','level','energy','attack','sustain','hit','low','high','gain','enabled']:(window.avsGroupNames||[]);callback(null,names.filter(name=>name.startsWith(prefix)).map(name=>({caption:name,value:name,meta:t('grupo FFT'),score:1100})));return;}
       const match = before.match(/\b(p|a|s|Math)\.$/);
       const root = match && match[1];
       let items = [];
@@ -78,8 +81,8 @@
         {name: 's', doc: 'Estado persistente entre frames', meta: 'laboratório'}
       ];
       callback(null, items.filter(item => item.name.startsWith(prefix)).map(item => ({
-        caption: item.name, value: item.name, meta: item.meta,
-        score: 1000, docText: item.doc
+        caption: item.name, value: item.name, meta: t(item.meta),
+        score: 1000, docText: t(item.doc)
       })));
     }
   };

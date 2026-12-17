@@ -6,7 +6,7 @@ const read = file => fs.readFileSync(require.resolve('../' + file),'utf8');
 const catalog = read('i18n.js').replace('window.PutsI18n={','window.PutsI18n={messages,translate,');
 const presets = read('preset-library.js').split('const library=[')[1].split('];')[0];
 const labels = [...presets.matchAll(/(?:name|text|credit)"?:\s*(['"])(.*?)\1/g)].map(m=>m[2]);
-const literal = /^(?:AVS · (Dot Plane|Scope Star|Roto Feedback)|\d+ kHz|Ctrl ↵|Esc|F|p|putsputs|PutsPuts|MilkDrop|Gabriel Saraiva|ChatGPT|Geckoo1337|Nebular Afterglow|Radio Browser|CC BY-NC-SA 4.0|Butterchurn|butterchurn-presets( 2.4.7)?|p5\.js|projectM)$/;
+const literal = /^(?:AVS · (Dot Plane|Scope Star|Roto Feedback)|\d+ kHz|Ctrl ↵|Esc|F|p|puts|putsputs|PutsPuts|MilkDrop|Gabriel Saraiva|ChatGPT|Geckoo1337|Nebular Afterglow|Radio Browser|See Your Music - Demo|CC BY-NC-SA 4.0|Butterchurn|butterchurn-presets( 2.4.7)?|p5\.js|projectM)$/;
 const modelRows = read('preset-settings.js').split('const models={')[1].split('};')[0];
 for (const row of modelRows.matchAll(/\['[^']+'(?:,'[^']+')+\]/g)) {
   labels.push(...[...row[0].matchAll(/'([^']+)'/g)].slice(1).map(m=>m[1]).filter(label=>!/^\d+×$/.test(label)));
@@ -38,6 +38,7 @@ for (const lang of ['pt-BR','en','zh-CN','hi','es','ar']) test('UI, capture and 
     'Pular','Próximo','Começar','Entendi','Começar tutorial','Toque para tentar de novo',
     'Use as setas para trocar de visual','Toque no nome da faixa','Experimente com seu som',
     'Agora é com você','Todos os direitos reservados','Atalhos de teclado','Como escolho o som?',
+    'Atalhos de teclado. Clique para não mostrar novamente.','Editor de código do preset','Amplitude RMS',
     'Vários estilos!','Escolha um som!','Trocar estilo','Mandala','Ondas','Terreno','Partículas','Anéis',
     'Nesta simulação, graves, médios e agudos alteram a forma, a cor e o movimento do visual.'
   ]) {
@@ -66,4 +67,9 @@ for (const lang of ['pt-BR','en','zh-CN','hi','es','ar']) test('UI, capture and 
   const card={closest:()=>true};
   assert.equal(translate('Ver Shader · Maré cromática',card,'aria-label'),t('Ver {name}',{name:t('Shader · Maré cromática')}));
   assert.equal(translate('MilkDrop clássico · Geiss',card,'aria-description'),t('MilkDrop clássico')+' · Geiss');
+  const largeFile='meu preset.json';
+  assert.equal(
+    translate('Importação cancelada: Arquivo maior que 5 MB: '+largeFile,{id:'local-preset-status',matches:()=>false}),
+    t('Importação cancelada: {detail}',{detail:t('Arquivo maior que 5 MB: {name}',{name:largeFile})})
+  );
 });

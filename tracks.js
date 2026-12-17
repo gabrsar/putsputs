@@ -20,6 +20,10 @@
   credit:`${name} — ${author} (incompetech.com) · ${license}`
  }]));
  window.PutsTracks={
+  'visual-huricane':{
+   name:'See Your Music - Demo',duration:60.952381,
+   file:'./assets/audio/visual-huricane.flac',loop:true
+  },
   'fosforo-ignicao':{
    name:'Fósforo (Ignição)',genre:'Trilha original do PutsPuts',
    author:'ChatGPT',duration:64,file:'./assets/audio/fosforo-ignicao.mp3',loop:true

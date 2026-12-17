@@ -32,7 +32,7 @@
  const hideNow=()=>{clearTimeout(timer);body.classList.add('chrome-idle');stage.classList.add('ui-idle');};
  hideButton.addEventListener('click',event=>{event.stopPropagation();hideNow();});
  document.addEventListener('keydown',event=>{if(event.code==='KeyH'&&!event.target.closest('input,textarea,select,[contenteditable],.ace_editor'))setTimeout(hideNow,0);});
- const keys=document.createElement('button');keys.type='button';keys.id='desktop-keys';keys.innerHTML='<span><kbd>← →</kbd> Mudar visual</span><span><kbd>F</kbd> Tela cheia</span><span><kbd>H</kbd> Esconder controles</span>';body.append(keys);
+ const keys=document.createElement('button');keys.type='button';keys.id='desktop-keys';keys.innerHTML='<span><kbd dir="ltr">← →</kbd> Trocar visual</span><span><kbd>F</kbd> Tela cheia</span><span><kbd>H</kbd> Esconder controles</span>';body.append(keys);
  const placeKeys=()=>{const deck=document.querySelector('.preset-deck');if(deck){const bottom=Math.max(16,innerHeight-deck.getBoundingClientRect().top+12)+'px';keys.style.bottom=bottom;document.documentElement.style.setProperty('--sound-prompt-bottom',bottom);}};
  placeKeys();window.addEventListener('resize',placeKeys);document.addEventListener('fullscreenchange',placeKeys);
  if(typeof ResizeObserver!=='undefined')new ResizeObserver(placeKeys).observe(document.querySelector('.preset-deck'));
