@@ -441,7 +441,7 @@ $('full').onclick=async()=>{
   }catch(e){message(e.message);}
 };
 $('full-lab').onclick=()=>enterFullscreen(document.documentElement);
-document.addEventListener('keydown',event=>{if(event.code==='Escape'&&$('visual-screen').classList.contains('immersive')&&!$('library-dialog').open&&$('source-panel').hidden)$('full').click();});
+document.addEventListener('keydown',event=>{if(event.code==='Escape'&&$('visual-screen').classList.contains('immersive')&&!$('library-dialog').open&&!$('stage-color-picker').open&&$('source-panel').hidden)$('full').click();});
 document.addEventListener('fullscreenchange',syncFullscreen);
 function audioAvailable(){
   if(!context || context.state!=='running')return false;

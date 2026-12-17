@@ -982,6 +982,11 @@ Base: Nebular Afterglow · Geckoo1337 · CC BY-NC-SA 4.0|Based on Nebular Afterg
 Beethoven · 5ª Sinfonia (Allegro con brio)|Beethoven · Symphony No. 5 (Allegro con brio)|贝多芬 · 第五交响曲（Allegro con brio）|बीथोवेन · पाँचवीं सिम्फनी (Allegro con brio)|Beethoven · 5.ª sinfonía (Allegro con brio)|بيتهوفن · السيمفونية الخامسة (Allegro con brio)
 CRÉDITOS DO VISUAL|VISUAL CREDITS|视觉效果署名|दृश्य श्रेय|CRÉDITOS DEL VISUAL|حقوق المؤثر
 Conexão de áudio|Audio connection|音频连接|ऑडियो कनेक्शन|Conexión de audio|اتصال الصوت
+Matiz|Hue|色相|वर्ण|Matiz|تدرّج اللون
+Cores sugeridas|Suggested colors|推荐颜色|सुझाए गए रंग|Colores sugeridos|ألوان مقترحة
+Hex|Hex|Hex|Hex|Hex|Hex
+Código hexadecimal|Hex color code|十六进制颜色代码|हेक्स रंग कोड|Código hexadecimal|رمز اللون السداسي
+Use três ou seis dígitos hexadecimais.|Enter three or six hexadecimal digits.|请输入三位或六位十六进制数字。|तीन या छह हेक्स अंक दर्ज करें।|Introduce tres o seis dígitos hexadecimales.|أدخل ثلاثة أو ستة أرقام سداسية عشرية.
 Cor do palco|Stage color|舞台颜色|मंच का रंग|Color del escenario|لون المسرح
 Cores do palco|Stage colors|舞台配色|मंच के रंग|Colores del escenario|ألوان المسرح
 Créditos do visual|Visual credits|视觉效果署名|दृश्य श्रेय|Créditos del visual|حقوق المؤثر

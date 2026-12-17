@@ -147,6 +147,13 @@ const PresetSettings=(()=>{
   return button;
  }
 
+ function quickAction(button,apply,click=apply){
+  button.onclick=click;
+  button.addEventListener('pointerenter',event=>{
+   if(event.pointerType==='mouse'&&!event.buttons)apply();
+  });
+ }
+
  function activate(look){
   active=look;
   const color=look.color??stageLook;
@@ -165,7 +172,7 @@ const PresetSettings=(()=>{
   look.variations.forEach(({label},index)=>choice.add(new Option(label,index)));
   choice.value=look.record.selected;
   const quick=$('quick-variation');
-  const restoreFocus=quick.contains(document.activeElement);
+  const focusedStyle=[...quick.children].indexOf(document.activeElement);
   quick.replaceChildren(...look.variations.map(({label,icon,prismatic},index)=>{
    const button=quickButton(label);
    if(prismatic)button.dataset.prismatic='';
@@ -176,35 +183,35 @@ const PresetSettings=(()=>{
    path.setAttribute('d',icon);
    svg.append(path);
    button.prepend(svg);
-   button.setAttribute('aria-pressed',index===Number(choice.value));
-   button.onclick=()=>{if(index!==Number(choice.value))applyVariation(index);};
+   quickAction(button,()=>applyVariation(index));
    return button;
   }));
-  if(restoreFocus)quick.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
-  choice.onchange=()=>applyVariation(choice.value);
-  function applyVariation(value){
+  if(focusedStyle>=0)quick.children[focusedStyle]?.focus({preventScroll:true});
+  choice.onchange=()=>applyVariation(Number(choice.value));
+  function applyVariation(index){
+   if(index===look.record.selected)return;
    look.introColors=false;
-   const focused=document.activeElement===choice;
-   look.record.selected=Number(value);
+   look.record.selected=index;
    look.load();
    look.persist();
-   renderControls(look);
-   if(focused)panel.querySelector('select').focus({preventScroll:true});
-  };
+   refreshVariation();
+  }
   panel.append(row);
   const modelGroup=$('quick-model');
   modelGroup.parentElement.hidden=!look.models.length;
   modelGroup.replaceChildren(...look.models.map((label,index)=>{
    const button=quickButton(label);
    button.setAttribute('aria-pressed',index===look.record.model);
-   button.onclick=()=>{
+   quickAction(button,()=>{
+    if(index===look.record.model)return;
     look.record.model=index;
     look.load();
     look.persist();
     for(const item of modelGroup.children)item.setAttribute('aria-pressed',item===button);
-   };
+   });
    return button;
   }));
+  const controls=[];
   for(const field of look.fields){
    const label=document.createElement('label'),input=document.createElement(field.options?'select':'input');
    label.className='field';
@@ -212,11 +219,9 @@ const PresetSettings=(()=>{
    let output;
    if(field.options){
     field.options.forEach((name,index)=>input.add(new Option(name,index)));
-    input.value=look.values[field.name];
    }else{
     output=document.createElement('output');
-    Object.assign(input,{type:'range',min:field.min,max:field.max,step:field.step,value:look.values[field.name]});
-    output.value=input.value+(field.name==='growth'?'×':'');
+    Object.assign(input,{type:'range',min:field.min,max:field.max,step:field.step});
     label.append(output);
    }
    label.append(input);
@@ -228,13 +233,26 @@ const PresetSettings=(()=>{
     refreshFilter();
    };
    input.onchange=()=>look.persist();
+   controls.push({field,input,output});
    panel.append(label);
   }
   const reset=document.createElement('button');
   reset.type='button';reset.className='text-button';reset.textContent='Restaurar variação';
-  reset.onclick=()=>{delete look.record.edits[choice.value];look.load();look.persist();renderControls(look);panel.lastElementChild.focus();};
+  reset.onclick=()=>{delete look.record.edits[choice.value];look.load();look.persist();refreshVariation();};
   panel.append(reset);
-  refreshFilter();
+
+  function refreshVariation(){
+   choice.value=look.record.selected;
+   for(const [index,button] of [...quick.children].entries()){
+    button.setAttribute('aria-pressed',index===look.record.selected);
+   }
+   for(const {field,input,output} of controls){
+    input.value=look.values[field.name];
+    if(output)output.value=input.value+(field.name==='growth'?'×':'');
+   }
+   refreshFilter();
+  }
+  refreshVariation();
  }
 
  function bind(key,shader,randomizeLook=false){
@@ -282,36 +300,46 @@ const PresetSettings=(()=>{
  const defaultTint=tint.value;
  palette.value=stageLook.palette||'original';
  if(!palette.value)palette.value='original';
- if(stageLook.tint)tint.value=stageLook.tint;
+ stageLook.tint=/^#[0-9a-f]{6}$/i.test(stageLook.tint)?stageLook.tint.toLowerCase():defaultTint;
+ tint.value=stageLook.tint;
  if(stageLook.tempo)tempo.value=stageLook.tempo;
- const colors=$('quick-colors');
+ const colors=$('quick-colors'),colorButton=$('stage-color-settings'),currentColor=$('stage-color-current');
+ const picker=StageColorPicker(
+  color=>{
+   palette.value='custom';
+   tint.value=color;
+   tint.dispatchEvent(new Event('input',{bubbles:true}));
+  },
+  ()=>tint.dispatchEvent(new Event('change',{bubbles:true})),
+  shuffleColors.flatMap(color=>color.tint?[color.tint]:[])
+ );
+ colorButton.onclick=()=>picker.open(colorButton,tint.value);
  for(const option of palette.options){
   const button=quickButton(option.textContent);
   button.dataset.palette=option.value;
-  button.onclick=()=>{
+  if(option.value==='custom'){
+   button.setAttribute('aria-haspopup','dialog');
+   button.setAttribute('aria-controls','stage-color-picker');
+  }
+  const apply=()=>{
+   if(palette.value===option.value)return;
    palette.value=option.value;
    palette.dispatchEvent(new Event('input',{bubbles:true}));
    palette.dispatchEvent(new Event('change',{bubbles:true}));
-   if(option.value==='custom')colorPicker.click();
   };
+  quickAction(button,apply,()=>{
+   apply();
+   if(option.value==='custom')picker.open(button,tint.value);
+  });
   colors.append(button);
  }
- const colorPicker=document.createElement('input');
- colorPicker.type='color';
- colorPicker.setAttribute('aria-label','Uma cor');
- for(const type of ['input','change'])colorPicker.addEventListener(type,()=>{
-  tint.value=colorPicker.value;
-  tint.dispatchEvent(new Event(type,{bubbles:true}));
- });
- colorPicker.tabIndex=-1;
- colorPicker.setAttribute('aria-hidden','true');
- colors.append(colorPicker);
  function updateStage(event){
   if(active&&(event?.target===palette||event?.target===tint))active.introColors=false;
   for(const button of colors.querySelectorAll('button'))button.setAttribute('aria-pressed',button.dataset.palette===palette.value);
 
-  colorPicker.value=tint.value;
   colors.style.setProperty('--swatch',tint.value);
+  colorButton.style.setProperty('--picker-color',tint.value);
+  currentColor.textContent=tint.value.toUpperCase();
   $('stage-tint-field').hidden=palette.value!=='custom';
   $('stage-tempo-value').value=Number(tempo.value).toFixed(2)+'×';
   refreshFilter();
