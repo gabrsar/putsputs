@@ -741,6 +741,12 @@ Zoom respirado|Breathing zoom|呼吸缩放|साँस जैसा ज़ू�
 8-bit · keygen|8-bit · keygen|8 位 · 注册机风格|8-बिट · कीजेन|8 bits · keygen|٨ بت · كيجن
 Bossa nova|Bossa nova|波萨诺瓦|बोसा नोवा|Bossa nova|بوسا نوفا
 Twinkle Twinkle Little Star|Twinkle Twinkle Little Star|一闪一闪小星星|टिमटिम नन्हा तारा|Estrellita, ¿dónde estás?|تلألئي يا نجمة صغيرة
+Cascata vertical|Vertical cascade|垂直瀑布|खड़ी जलधारा|Cascada vertical|شلال عمودي
+Quatro espelhos|Four mirrors|四面镜|चार दर्पण|Cuatro espejos|أربع مرايا
+Ondas cruzadas|Crossing waves|交错波纹|एक-दूसरे को काटती तरंगें|Ondas cruzadas|موجات متقاطعة
+Anéis quadrados|Square rings|方环|चौकोर वलय|Anillos cuadrados|حلقات مربّعة
+Losangos de fósforo|Phosphor diamonds|荧光菱形|फ़ॉस्फ़र के समचतुर्भुज|Rombos de fósforo|معيّنات فسفورية
+Órbitas gêmeas|Twin orbits|双轨道|जुड़वाँ कक्षाएँ|Órbitas gemelas|مداران توأمان
 Espelhos fixos|Fixed mirrors|固定镜面|स्थिर दर्पण|Espejos fijos|مرايا ثابتة
 Pétalas fixas|Fixed petals|固定花瓣|स्थिर पंखुड़ियाँ|Pétalos fijos|بتلات ثابتة
 Laço de cinco pontas|Five-point loop|五角环|पाँच सिरों वाला लूप|Lazo de cinco puntas|حلقة خماسية الرؤوس

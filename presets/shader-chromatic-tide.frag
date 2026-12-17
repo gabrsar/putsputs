@@ -23,10 +23,14 @@ void main() {
   }
   if(iLook.x==3.) p=vec2(p.y,p.x);
   if(iLook.x==4.) p=vec2(abs(p.x),abs(p.y))-.5;
-  p.y+=.22*iLook.y+.13*iLook.z*sin(6.*p.x)+.045*iLook.w*sin(23.*p.x);
   float bass = textureLod(iAudio, vec2(.004,.5), 0.).r;
   float mids = textureLod(iAudio, vec2(.053,.5), 0.).r;
   float treble = textureLod(iAudio, vec2(.26,.5), 0.).r;
+  if(iLook.x==5.) {
+    p.y += (.24+.30*mids)*sin(p.x*3.4+iTime*.38);
+    p.x += (.17+.12*bass)*sin(p.y*4.2-iTime*.21);
+  }
+  p.y+=.22*iLook.y+.13*iLook.z*sin(6.*p.x)+.045*iLook.w*sin(23.*p.x);
   float t = iTime * .23;
   float river = p.y + .43 * sin(1.35 * p.x + t)
     + (.16 + .07 * mids) * sin(p.x * 3.15 - p.y * 2.4 - t * .83);

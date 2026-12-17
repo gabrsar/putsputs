@@ -19,6 +19,7 @@ void main() {
   audio *= 1. - .45 * audio;
   p -= vec2(.19 * sin(t * .16), .12 * cos(t * .21));
   p.y *= 1.21;
+  if(iLook.x==5.) p.x=abs(p.x)-(.31+.14*audio.x);
   float r = max(length(p), .001);
   float a = atan(p.y, p.x);
   if(iLook.x==2.) r*=1.+(.15+.13*iLook.z)*cos(6.*a);
