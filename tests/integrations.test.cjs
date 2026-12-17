@@ -49,7 +49,7 @@ test('no Google request before opt-in, one tag after opt-in, clicks stop on with
   settings.onclick();
   buttons[1].onclick();
   assert.equal(scripts.length,1);
-  assert.match(scripts[0].src,/gtm\.js\?id=GTM-KS38DJ5D$/);
+  assert.match(scripts[0].src,/gtm\.js\?id=GTM-PJ3JHMZ6$/);
   donate.click();
   assert.equal(window.dataLayer[2].event,'donation_click');
   buttons[0].onclick();

@@ -1,6 +1,6 @@
 (() => {
   'use strict';
-  const containerId = 'GTM-KS38DJ5D';
+  const containerId = 'GTM-PJ3JHMZ6';
   const paypalUrl = 'https://www.paypal.com/donate/?hosted_button_id=VHL3RQRFTDFNJ';
 
   const donate = document.getElementById('donate');
