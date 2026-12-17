@@ -1,7 +1,7 @@
 (() => {
 const root=document.documentElement,params=new URLSearchParams(location.search),cookie='putsputs-intro-v1';
 const seen=document.cookie.split(';').some(p=>p.trim()===cookie+'=done');
-const api=window.PutsOnboarding={track:"visual-huricane",offset:0,firstVisit:!seen,active:params.get('intro')==='1'||!seen};
+const api=window.PutsOnboarding={track:'fosforo-ignicao',offset:0,firstVisit:!seen,active:params.get('intro')==='1'||!seen};
 api.proximity=(button,event)=>{
  const r=button.getBoundingClientRect();
  const distance=Math.hypot(Math.max(r.left-event.clientX,0,event.clientX-r.right),

@@ -20,15 +20,19 @@ ctx.clearRect(0, 0, iw, ih);
 const radius = Math.min(iw, ih) * (.29 + .11 * a.bass);
 const wave = a.waveform;
 const points = 240;
-for (let strand = 0; strand < 3; strand++) {
+const model = a.presetParams?.model ?? 0;
+const lobes = model === 1 ? 5 : 3;
+const strands = model === 2 ? 4 : 3;
+for (let strand = 0; strand < strands; strand++) {
   ctx.beginPath();
-  const phase = strand * 2 * Math.PI / 3;
+  const phase = strand * 2 * Math.PI / strands;
+  const spin = model === 2 && strand % 2 ? -1 : 1;
   for (let j = 0; j <= points; j++) {
     const u = j / points;
     const angle = u * Math.PI * 2;
     const sample = wave[Math.floor((1 - Math.abs(2 * u - 1)) * (wave.length - 1))] || 0;
-    const loop = radius * (.69 + .27 * Math.cos(3 * angle - t * .74 + phase) + .22 * sample);
-    const rotation = angle + t * .37 + phase * .15;
+    const loop = radius * (.69 + .27 * Math.cos(lobes * angle - spin * t * .74 + phase) + .22 * sample);
+    const rotation = angle + spin * t * .37 + phase * .15;
     const x = iw / 2 + Math.cos(rotation) * loop;
     const y = ih / 2 + Math.sin(rotation) * loop;
     if (j === 0) ctx.moveTo(x, y);

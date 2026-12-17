@@ -7,6 +7,7 @@ const clamp=v=>Math.max(0,Math.min(1,v));
 const intensity=g=>g&&g.enabled?(a.visualLevel?a.visualLevel(g.db??-120):clamp(((g.db??-120)+80)/55)):0;
 const strengths=bands.map(intensity);
 const {width:w,height:h,drawingContext:ctx}=p;
+const model=a.presetParams?.model??0;
 const columns=Math.max(1,bands.length),cellW=h/columns;
 const duration=12,rate=12,slots=duration*rate+2;
 const half=w/2, meter=Math.min(21,half*.12);
@@ -27,10 +28,10 @@ function renderStrip(row){
  const ink=s.atlasContext,y=(row.serial%slots)*stripHeight;
  ink.clearRect(0,y,h,stripHeight);
  for(let k=0;k<columns;k++){
-  const value=row.values[k]||0;
+  const value=model===2&&!row.hits[k] ? 0 : row.values[k]||0;
   if(value<.01)continue;
   const strength=Math.sqrt(value);
-  const inset=(1-strength)*cellW*.40;
+  const inset=model===1 ? cellW*.045 : (1-strength)*cellW*.40;
   const x=k*cellW+inset,width=Math.max(.5,cellW-2*inset-1),height=Math.max(.8,cellH*.78);
   ink.fillStyle=row.colors[k];
   ink.globalAlpha=strength;ink.fillRect(x,y,width,height);
@@ -46,8 +47,8 @@ function renderStrip(row){
   }
  }
 }
-if(s.width!==w||s.height!==h||s.columns!==columns){
- s.width=w;s.height=h;s.columns=columns;
+if(s.width!==w||s.height!==h||s.columns!==columns||s.model!==model){
+ s.width=w;s.height=h;s.columns=columns;s.model=model;
  s.atlas.width=Math.max(1,Math.ceil(h));s.atlas.height=slots*stripHeight;
  s.grid=new Path2D();
  for(let k=0;k<columns;k++)for(let j=1;j<5;j++){

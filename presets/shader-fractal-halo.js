@@ -17,6 +17,7 @@
 const fragment = `#version 300 es
 precision highp float;
 uniform vec3 iResolution;
+uniform int iModel;
 uniform vec3 iBands;     // Fast shared envelopes: bass, mids, treble.
 uniform vec3 iControls;  // Slower envelopes for geometry.
 uniform float iTime;    // Already scaled by the shared rhythm clock.
@@ -45,6 +46,9 @@ struct Parameters {
 Parameters musicalParameters() {
   vec3 shape = clamp(iControls, 0., 1.);
   vec3 energy = clamp(iBands, 0., 1.);
+
+  if (iModel == 1) return Parameters(.47, 6.2, 5., mix(7., 8., shape.z), .72, mix(.34, .50, energy.z));
+  if (iModel == 2) return Parameters(.92, 3.8, 4., mix(4., 6., shape.z), mix(.88, 1.13, energy.y), .10);
   return Parameters(
     .66,
     5.0,
@@ -306,8 +310,9 @@ void main(){
     gl.bindTexture(gl.TEXTURE_2D, null);
   }
   const pass = gl.getUniformLocation(program, 'iPass');
+  const model = gl.getUniformLocation(program, 'iModel');
   const padding = gl.getUniformLocation(program, 'iPadding');
-  s.surface = {canvas, gl, program, resolution, time, travel, bands, controls, quality, cloud, pass, padding};
+  s.surface = {canvas, gl, program, resolution, model, time, travel, bands, controls, quality, cloud, pass, padding};
   s.dispose = () => {
     canvas.remove();
     if (cloud) {
@@ -319,7 +324,7 @@ void main(){
   };
 }
 // Presentation and audio plumbing. Keep musical timing in the common clock.
-const {canvas, gl, program, resolution, time, travel, controls, quality, cloud, pass, padding} = s.surface;
+const {canvas, gl, program, resolution, model, time, travel, controls, quality, cloud, pass, padding} = s.surface;
 const scale = a.shaderScale ?? 1;
 const width = Math.max(1, Math.round(p.width * scale));
 const height = Math.max(1, Math.round(p.height * scale));
@@ -329,6 +334,7 @@ if (canvas.height !== height) canvas.height = height;
 gl.viewport(0, 0, width, height);
 gl.useProgram(program);
 gl.uniform3f(resolution, width, height, 1);
+gl.uniform1i(model, a.presetParams?.model ?? 0);
 gl.uniform1f(time, a.time || 0);
 gl.uniform1i(quality, a.shaderTier ?? 3);
 

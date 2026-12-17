@@ -6,7 +6,11 @@ const read = file => fs.readFileSync(require.resolve('../' + file),'utf8');
 const catalog = read('i18n.js').replace('window.PutsI18n={','window.PutsI18n={messages,translate,');
 const presets = read('preset-library.js').split('const library=[')[1].split('];')[0];
 const labels = [...presets.matchAll(/(?:name|text|credit)"?:\s*(['"])(.*?)\1/g)].map(m=>m[2]);
-const literal = /^(?:AVS · (Dot Plane|Scope Star|Roto Feedback)|\d+ kHz|Ctrl ↵|Esc|F|p|putsputs|PutsPuts|MilkDrop|Gabriel Saraiva|Geckoo1337|Nebular Afterglow|Radio Browser|CC BY-NC-SA 4.0|Butterchurn|butterchurn-presets( 2.4.7)?|p5\.js|projectM)$/;
+const literal = /^(?:AVS · (Dot Plane|Scope Star|Roto Feedback)|\d+ kHz|Ctrl ↵|Esc|F|p|putsputs|PutsPuts|MilkDrop|Gabriel Saraiva|ChatGPT|Geckoo1337|Nebular Afterglow|Radio Browser|CC BY-NC-SA 4.0|Butterchurn|butterchurn-presets( 2.4.7)?|p5\.js|projectM)$/;
+const modelRows = read('preset-settings.js').split('const models={')[1].split('};')[0];
+for (const row of modelRows.matchAll(/\['[^']+'(?:,'[^']+')+\]/g)) {
+  labels.push(...[...row[0].matchAll(/'([^']+)'/g)].slice(1).map(m=>m[1]).filter(label=>!/^\d+×$/.test(label)));
+}
 for (const file of ['index.html','capture.html']) {
   const page = read(file).replace(/<(script|style|svg|textarea)\b[^>]*>[\s\S]*?<\/\1>/gi,'');
   for (const match of page.matchAll(/(?:aria-label|aria-description|placeholder|title|alt)="([^"]+)"/g)) labels.push(match[1]);

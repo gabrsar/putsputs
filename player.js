@@ -2,10 +2,11 @@
   const tracks = window.PutsTracks || {};
   const trackKeys = Object.keys(tracks);
   const params = new URLSearchParams(location.search);
-  const requestedTrack = window.PutsOnboarding?.active ? window.PutsOnboarding.track
+  const openingTrack = window.PutsOnboarding?.track;
+  const requestedTrack = window.PutsOnboarding?.active ? openingTrack
     : params.get('track') || (params.get('preset') === 'see-sound' ? 'see-sound' : null);
   const initialKey = Object.hasOwn(tracks, requestedTrack) ? requestedTrack
-    : tracks['visual-huricane'] ? 'visual-huricane' : tracks['beethoven-five'] ? 'beethoven-five' : trackKeys[0];
+    : Object.hasOwn(tracks, openingTrack) ? openingTrack : trackKeys[0];
   const picker = $('example-track');
   const trackPicker = $('track-picker');
   const stageMute = $('unmute-stage');
@@ -245,7 +246,7 @@
     const radioStatus = radioRequest ? text('Sintonizando…') : radioLabel;
     $('track-credit').toggleAttribute('data-radio-status', Boolean(radioStatus));
     setText('fullscreen-source-kind', radioStatus || playerLabel);
-    setText('track-credit', radioStatus || (track ? `${text(track.author)} · ${text(track.license)}`
+    setText('track-credit', radioStatus || (track ? [track.author,track.license].filter(Boolean).map(value=>text(value)).join(' · ')
       : external ? text('O som continua na fonte original')
         : kind === 'file' ? text('Arquivo do seu computador') : ''));
     setText('source-label', playerLabel);

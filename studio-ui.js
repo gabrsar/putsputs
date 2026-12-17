@@ -3,7 +3,19 @@
  const sampleCredits=$('sample-credits');
  if(sampleCredits)for(const track of Object.values(window.PutsTracks||{})){const row=document.createElement('li'),link=document.createElement(track.source?'a':'span');
   if(track.source){link.href=track.source;link.target='_blank';link.rel='noopener noreferrer';}
-  link.append(track.name, ' — ', track.author);const license=document.createElement('small');if(track.licenseUrl){const terms=document.createElement('a');terms.href=track.licenseUrl;terms.target='_blank';terms.rel='noopener noreferrer';terms.textContent=track.license;license.append(terms);}else license.textContent=track.license;row.append(link,license);sampleCredits.append(row);}
+  link.append(track.name, ' — ', track.author);
+  row.append(link);
+  if(track.license){
+   const license=document.createElement('small');
+   if(track.licenseUrl){
+    const terms=document.createElement('a');
+    terms.href=track.licenseUrl;terms.target='_blank';terms.rel='noopener noreferrer';
+    terms.textContent=track.license;license.append(terms);
+   }else license.textContent=track.license;
+   row.append(license);
+  }
+  sampleCredits.append(row);
+ }
  const categories={organic:'Orgânico',geometry:'Geometria',worlds:'Mundos',lounge:'Lounge',science:'Ciência',classic:'AVS',milkdrop:'MilkDrop',local:'Seus presets'};
  const palette={organic:'#ba8bc9',geometry:'#84b4ad',worlds:'#b6c880',lounge:'#cc906c',science:'#8fa3cf',classic:'#ac9ac5',milkdrop:'#d49dcf',local:'#a3be83'};
  const cards=new Map();
@@ -378,9 +390,9 @@
   renderRadios(true);
  }
  document.addEventListener('DOMContentLoaded',loadRadios,{once:true});
- const sampleRows=[];
+ const sampleRows=[],openingTrack=window.PutsOnboarding?.track;
  const spectrumEdges=Array.from({length:21},(_,i)=>35*Math.pow(14000/35,i/20));
- for(const [key,track] of Object.entries(window.PutsTracks||{}).sort(([a],[b])=>(a==='visual-huricane'?-1:b==='visual-huricane'?1:0))){
+ for(const [key,track] of Object.entries(window.PutsTracks||{}).sort(([a],[b])=>Number(b===openingTrack)-Number(a===openingTrack))){
   const button=document.createElement('button');button.className='audio-choice audio-sample';
   button.dataset.sampleKey=key;
   const name=document.createElement('strong'),detail=document.createElement('small');name.textContent=track.name;[track.genre,track.author,track.license].filter(Boolean).forEach((value,index)=>{if(index)detail.append(' · ');detail.append(value);});button.append(name,detail);

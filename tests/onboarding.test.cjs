@@ -6,6 +6,7 @@ function boot(cookie='',search=''){
  const document={cookie,documentElement:{dataset:{}},addEventListener(){}};
  const window={};
  vm.runInNewContext(source,{document,window,location:{search},URLSearchParams});
+ assert.equal(window.PutsOnboarding.track,'fosforo-ignicao');
  return {active:window.PutsOnboarding.active,step:document.documentElement.dataset.intro};
 }
 test('first visit waits for interaction; unrelated or partial cookies do not suppress it',()=>{

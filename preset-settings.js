@@ -42,6 +42,12 @@ const PresetSettings=(()=>{
  };
  const meters=['meterMode','Barras','Linha','Espelhado'];
  const models={
+  'file:presets/kaleido-liquid.js':['model','Original','Espelhos fixos','Pétalas fixas'],
+  'file:presets/retro-vortex.js':['model','Original','Laço de cinco pontas','Espirais opostas'],
+  'file:presets/spectral-stereo.js':['model','Original','Eco curto','Graves no alto'],
+  'file:presets/spectral-weave-lateral.js':['model','Original','Ponto cheio','Ataques em fio'],
+  'file:presets/shader-fractal-halo.js':['model','Original','Halo gravado','Nuvem suave'],
+  'file:presets/shader-nebular-afterglow.js':['model','Original','Nuvem filamentar','Núcleo suave'],
   'file:presets/terrain-history.js':['terrainMode','Original','Aurora','Tempestade','Espiral','Espelhado'],
   'file:presets/vfd-observatory.js':meters,
   'file:presets/vfd-pixel-matrix.js':meters,

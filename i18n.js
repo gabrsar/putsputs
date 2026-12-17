@@ -417,7 +417,6 @@ Feito com|Made with|制作工具|इनसे बनाया गया|Hecho co
 Uma música, infinitos visuais.|One track, endless visuals.|一首音乐，无限视觉。|एक गीत, अनगिनत दृश्य।|Una canción, infinitos visuales.|مقطع واحد، عروض بصرية بلا حدود.
 Espaço|Space|空格|स्पेस|Espacio|مسافة
 
-Toque no nome da faixa para ver a fonte. A licença aparece ao lado.|Tap the track name to see its source. The license appears beside it.|点按曲名查看来源，许可证显示在旁边。|स्रोत देखने के लिए गाने के नाम पर टैप करें। लाइसेंस उसके पास दिखता है।|Toca el nombre de la pista para ver su origen. La licencia aparece al lado.|اضغط على اسم المقطع لرؤية مصدره. يظهر الترخيص بجانبه.
 `.trim().split('\n').map(row => {
     const [source, ...translations] = row.split('|');
     return [source, translations];
@@ -601,6 +600,159 @@ Terreno|Terrain|地形|भूभाग|Terreno|تضاريس
 Partículas|Particles|粒子|कण|Partículas|جسيمات
 Anéis|Rings|环|छल्ले|Anillos|حلقات
 Nesta simulação, graves, médios e agudos alteram a forma, a cor e o movimento do visual.|In this simulation, bass, mids and treble change the visual’s shape, color and motion.|在此模拟中，低音、中音和高音改变画面的形状、颜色和运动。|इस उदाहरण में बास, मध्य स्वर और ऊँचे स्वर दृश्य का आकार, रंग और गति बदलते हैं।|En esta simulación, los graves, medios y agudos cambian la forma, el color y el movimiento del visual.|في هذه المحاكاة، تغيّر الترددات المنخفضة والمتوسطة والعالية شكل العرض ولونه وحركته.
+Fósforo (Ignição)|Fósforo (Ignição)|Fósforo（点火）|फ़ॉस्फ़ोरो (प्रज्वलन)|Fósforo (Ignición)|فوسفورو (الاشتعال)
+Trilha original do PutsPuts|Original PutsPuts soundtrack|PutsPuts 原创配乐|PutsPuts का मौलिक संगीत|Banda sonora original de PutsPuts|موسيقى PutsPuts الأصلية
+Fósforo (Ignição), a faixa de abertura, foi composta pelo ChatGPT.|The opening track, Fósforo (Ignição), was composed by ChatGPT.|开场曲《Fósforo（点火）》由 ChatGPT 创作。|शुरुआती धुन फ़ॉस्फ़ोरो (प्रज्वलन) की रचना ChatGPT ने की।|ChatGPT compuso el tema de apertura, Fósforo (Ignición).|ألّف ChatGPT المقطوعة الافتتاحية «فوسفورو (الاشتعال)».
+O nome da faixa abre a fonte quando há um link. A licença aparece abaixo.|When a track name is linked, it opens the source. The license is listed below.|有链接的曲名可打开来源，授权信息显示在下方。|लिंक वाले ट्रैक के नाम से उसका स्रोत खुलता है। लाइसेंस नीचे दिया गया है।|Cuando el título tiene enlace, abre la fuente. La licencia aparece debajo.|يفتح اسم المقطوعة مصدرها إذا كان مرتبطًا به، ويظهر الترخيص أدناه.
+Abismo|Abyss|深渊|अथाह गहराई|Abismo|هاوية
+Anéis de interferência|Interference rings|干涉环|व्यतिकरण वलय|Anillos de interferencia|حلقات التداخل
+Apenas picos|Peaks only|仅峰值|सिर्फ़ शिखर|Solo picos|القمم فقط
+Arco|Arc|弧线|चाप|Arco|قوس
+Arcos de vitral|Stained-glass arches|彩绘玻璃拱门|रंगीन काँच के मेहराब|Arcos de vidriera|أقواس زجاج معشّق
+Arrancada|Sprint|加速冲刺|तेज़ दौड़|Acelerón|اندفاع
+Ataques|Transients|瞬态|आघात|Ataques|نبضات عابرة
+Avenidas largas|Wide avenues|宽阔大道|चौड़े मार्ग|Avenidas amplias|جادات واسعة
+Bancada analógica|Analog bench|模拟示波台|एनालॉग बेंच|Banco analógico|منضدة تناظرية
+Barras em camadas|Layered bars|分层条形|परतदार बार|Barras en capas|أشرطة متعددة الطبقات
+Calmo|Calm|平静|शांत|Calmo|هادئ
+Canhões giratórios|Rotating spotlights|旋转聚光灯|घूमती स्पॉटलाइट|Focos giratorios|كشافات دوّارة
+Cidade colorida|Colorful city|多彩城市|रंगीन शहर|Ciudad colorida|مدينة ملوّنة
+Cidade neon|Neon city|霓虹城市|नीऑन शहर|Ciudad de neón|مدينة نيون
+Contracorrentes|Countercurrents|逆向流|विपरीत धाराएँ|Contracorrientes|تيارات معاكسة
+Contrafluxo|Counterflow|逆流|विपरीत प्रवाह|Contraflujo|تدفق عكسي
+Contrarrotação|Counter-rotation|反向旋转|विपरीत घूर्णन|Contrarrotación|دوران معاكس
+Cor por densidade|Color by density|按密度着色|घनत्व के अनुसार रंग|Color por densidad|لون حسب الكثافة
+Cor por velocidade|Color by speed|按速度着色|गति के अनुसार रंग|Color por velocidad|لون حسب السرعة
+Coroas gravadas|Etched crowns|蚀刻冠纹|उकेरे हुए मुकुट|Coronas grabadas|تيجان محفورة
+Corrente fluida|Fluid current|流动水纹|तरल धारा|Corriente fluida|تيار انسيابي
+Cotelê|Corduroy|灯芯绒|कॉर्डरॉय|Pana|مخمل مضلّع
+Curvas de nível|Contour lines|等高线|समोच्च रेखाएँ|Curvas de nivel|خطوط كنتورية
+Céu estelar|Starry sky|星空|तारों भरा आकाश|Cielo estrellado|سماء مرصّعة بالنجوم
+Denso|Dense|密集|घना|Denso|كثيف
+Deriva|Drift|漂移|बहाव|Deriva|انجراف
+Deriva musical|Musical drift|随音乐漂移|संगीतमय बहाव|Deriva musical|انجراف موسيقي
+Disco|Disk|圆盘|चक्र|Disco|قرص
+Dois canais|Two channels|双声道|दो चैनल|Dos canales|قناتان
+Dois giros|Two turns|双旋|दो घुमाव|Dos giros|دورتان
+Duas bandas|Two bands|两个频段|दो बैंड|Dos bandas|نطاقان
+Espelho CRT|CRT mirror|CRT 镜像|सीआरटी दर्पण|Espejo CRT|مرآة CRT
+Espiral dupla|Double spiral|双螺旋|दोहरा सर्पिल|Espiral doble|لولب مزدوج
+Estéreo vertical|Vertical stereo|垂直立体声|लंबवत स्टीरियो|Estéreo vertical|ستيريو عمودي
+Facetas coloridas|Colored facets|彩色切面|रंगीन फलक|Facetas de colores|أوجه ملوّنة
+Fagulhas|Sparks|火花|चिंगारियाँ|Chispas|شرر
+Feixes alternados|Alternating beams|交替光束|बारी-बारी से आती किरणें|Haces alternos|حزم ضوئية متناوبة
+Fitas translúcidas|Translucent ribbons|半透明飘带|अर्धपारदर्शी फ़ीते|Cintas translúcidas|شرائط شبه شفافة
+Fluxo inverso|Reverse flow|反向流动|उलटा प्रवाह|Flujo inverso|تدفق عكسي
+Fogo em pixels|Pixel fire|像素火焰|पिक्सेल की आग|Fuego en píxeles|نار بكسلية
+Fogo frio|Cold fire|冷色火焰|ठंडी आग|Fuego frío|نار باردة
+Fogo quente|Hot fire|暖色火焰|गर्म आग|Fuego caliente|نار حارّة
+Fonte única|Single source|单一波源|एक स्रोत|Fuente única|مصدر واحد
+Fumaça difusa|Diffuse smoke|弥散烟雾|फैला हुआ धुआँ|Humo difuso|دخان منتشر
+Fundo caleidoscópico|Kaleidoscopic background|万花筒背景|कैलिडोस्कोप पृष्ठभूमि|Fondo caleidoscópico|خلفية كالمشكال
+Fundo de safira|Sapphire background|蓝宝石背景|नीलम पृष्ठभूमि|Fondo de zafiro|خلفية ياقوتية زرقاء
+Fundo em espiral|Spiral background|螺旋背景|सर्पिल पृष्ठभूमि|Fondo en espiral|خلفية لولبية
+Fundo espectral|Spectrum background|频谱背景|स्पेक्ट्रम पृष्ठभूमि|Fondo espectral|خلفية طيفية
+Fundo grave|Bass background|低音背景|बास पृष्ठभूमि|Fondo de graves|خلفية للترددات المنخفضة
+Galáxias|Galaxies|星系|आकाशगंगाएँ|Galaxias|مجرّات
+Gigante anelado|Ringed giant|带环巨行星|वलयों वाला विशाल ग्रह|Gigante con anillos|عملاق ذو حلقات
+Girando|Spinning|旋转|घूर्णन|Giratorio|دوّار
+Giro Perlin|Perlin rotation|Perlin 噪声旋转|पर्लिन घूर्णन|Giro Perlin|دوران بيرلن
+Gravura|Etching|蚀刻纹|नक्काशी|Grabado|حفر
+Gravura de órbita|Orbit etching|轨道蚀刻|कक्षा की नक्काशी|Grabado orbital|نقش مداري
+Hexágono|Hexagon|六边形|षट्भुज|Hexágono|سداسي
+Hexágonos|Hexagons|六边形组|षट्भुजों का समूह|Hexágonos|أشكال سداسية
+Histórico curto|Short history|短时轨迹|छोटा इतिहास|Historial corto|سجل قصير
+Horizonte infinito|Infinite horizon|无限地平线|अनंत क्षितिज|Horizonte infinito|أفق لانهائي
+Intensa|Intense|强烈|तीव्र|Intensa|حادّة
+Intenso|Intense|强烈|तीव्र|Intenso|حادّ
+Janela longa|Long sweep|长时基|लंबी स्वीप|Barrido largo|مسح طويل
+Jardins gêmeos|Twin gardens|双生花园|जुड़वाँ बगीचे|Jardines gemelos|حديقتان توأمان
+Lago calmo|Still lake|静湖|शांत झील|Lago tranquilo|بحيرة ساكنة
+Largo|Wide|宽幅|चौड़ा|Ancho|عريض
+Laços de veludo|Velvet loops|丝绒环|मखमली छल्ले|Lazos de terciopelo|حلقات مخملية
+Leques|Fans|扇形|पंखे|Abanicos|مراوح
+Limpa|Clean|简洁|साफ़|Limpia|صافية
+Luz baixa|Low light|微光|मद्धम रोशनी|Luz tenue|إضاءة خافتة
+Luzes internas|Interior lights|内侧灯光|भीतरी रोशनियाँ|Luces interiores|أضواء داخلية
+Lóbulos fixos|Fixed lobes|固定瓣数|स्थिर खंड|Lóbulos fijos|فصوص ثابتة
+Lóbulos variáveis|Variable lobes|可变瓣数|बदलते खंड|Lóbulos variables|فصوص متغيّرة
+Macro|Macro|微距|मैक्रो|Macro|تصوير مقرّب
+Marcha constante|Steady pace|匀速|स्थिर चाल|Marcha constante|وتيرة ثابتة
+Marcha à ré|Reverse|倒退|उलटी चाल|Marcha atrás|رجوع إلى الخلف
+Maré ampla|Wide tide|宽阔潮汐|विस्तृत ज्वार|Marea amplia|مدّ واسع
+Mel espesso|Thick honey|浓稠蜂蜜|गाढ़ा शहद|Miel espesa|عسل كثيف
+Mergulho|Dive|俯冲|गोता|Inmersión|غوص
+Monitor de fase|Phase monitor|相位监视器|फ़ेज़ मॉनिटर|Monitor de fase|مراقب الطور
+Névoa densa|Dense fog|浓雾|घना कोहरा|Niebla densa|ضباب كثيف
+Núcleo hexagonal|Hexagonal core|六边形核心|षट्भुजी केंद्र|Núcleo hexagonal|نواة سداسية
+Núcleo triangular|Triangular core|三角形核心|त्रिभुजी केंद्र|Núcleo triangular|نواة مثلثة
+Ondas estacionárias|Standing waves|驻波|स्थिर तरंगें|Ondas estacionarias|موجات واقفة
+Osciloscópio radial|Radial oscilloscope|径向示波器|रेडियल ऑसिलोस्कोप|Osciloscopio radial|راسم ذبذبات شعاعي
+Para dentro|Inward|向内|अंदर की ओर|Hacia dentro|إلى الداخل
+Parede ondulada|Wavy wall|波浪墙|लहरदार दीवार|Pared ondulada|جدار متموّج
+Patrulha|Patrol|巡航|गश्त|Patrulla|دورية
+Pentágono|Pentagon|五边形|पंचभुज|Pentágono|خماسي
+Perspectiva|Perspective|透视|परिप्रेक्ष्य|Perspectiva|منظور
+Poente refletido|Reflected sunset|落日倒影|सूर्यास्त का प्रतिबिंब|Ocaso reflejado|غروب منعكس
+Pontas luminosas|Glowing tips|发光尖端|चमकते सिरे|Puntas luminosas|أطراف مضيئة
+Prisma torcido|Twisted prism|扭转棱镜|मुड़ा हुआ प्रिज़्म|Prisma retorcido|موشور ملتفّ
+Profunda|Deep|深邃|गहरी|Profunda|عميقة
+Pulso de luz|Light pulse|光脉冲|प्रकाश स्पंदन|Pulso de luz|نبضة ضوء
+Pétalas torcidas|Twisted petals|扭曲花瓣|मुड़ी हुई पंखुड़ियाँ|Pétalos retorcidos|بتلات ملتفّة
+Quadrado|Square|正方形|वर्ग|Cuadrado|مربّع
+Queda diagonal|Diagonal fall|斜向下落|तिरछी गिरावट|Caída diagonal|سقوط مائل
+Queda livre|Free fall|自由落体|मुक्त पतन|Caída libre|سقوط حرّ
+Rastro difuso|Soft trail|柔和拖尾|धुँधली लकीर|Estela difusa|أثر ضبابي
+Rastro persistente|Persistent trail|持久拖尾|टिकी रहने वाली लकीर|Estela persistente|أثر باقٍ
+Rastro torcido|Twisted trail|扭曲拖尾|मुड़ी हुई लकीर|Estela retorcida|أثر ملتفّ
+Rastros curtos|Short trails|短拖尾|छोटी लकीरें|Estelas cortas|آثار قصيرة
+Rastros longos|Long trails|长拖尾|लंबी लकीरें|Estelas largas|آثار طويلة
+Raízes grossas|Thick roots|粗根|मोटी जड़ें|Raíces gruesas|جذور سميكة
+Recuo|Pullback|拉远|पीछे हटना|Retroceso|ابتعاد
+Redemoinhos|Eddies|涡旋|भँवर|Remolinos|دوّامات
+Reflexo fosco|Matte reflection|哑光倒影|मैट प्रतिबिंब|Reflejo mate|انعكاس مطفأ
+Reflexo interno|Inner reflection|内部反射|भीतरी प्रतिबिंब|Reflejo interno|انعكاس داخلي
+Reflexão invertida|Inverted reflection|反转倒影|उलटा प्रतिबिंब|Reflejo invertido|انعكاس مقلوب
+Riscos serrilhados|Jagged streaks|锯齿划痕|दाँतेदार लकीरें|Trazos dentados|خطوط مسنّنة
+Rosácea|Rosette|玫瑰纹|रोज़ेट|Roseta|زخرفة وردية
+Rápida|Fast|快速|तेज़|Rápida|سريعة
+Seguir a abertura|Follow the opening|跟随开口|छिद्र का अनुसरण|Seguir la abertura|تتبّع الفتحة
+Seis bandas|Six bands|六个频段|छह बैंड|Seis bandas|ستة نطاقات
+Seis lóbulos|Six lobes|六瓣叶形|छह खंड|Seis lóbulos|ستة فصوص
+Seis pétalas|Six petals|六片花瓣|छह पंखुड़ियाँ|Seis pétalos|ست بتلات
+Senoides|Sine waves|正弦波|साइन तरंगें|Senoides|موجات جيبية
+Simetria fluida|Fluid symmetry|流动对称|तरल सममिति|Simetría fluida|تماثل انسيابي
+Torcido|Twisted|扭曲|मुड़ा हुआ|Retorcido|ملتفّ
+Torção|Twist|扭转|मरोड़|Torsión|التواء
+Torção cruzada|Cross twist|交叉扭转|आड़ी मरोड़|Torsión cruzada|التواء متقاطع
+Torção dupla|Double twist|双重扭转|दोहरी मरोड़|Torsión doble|التواء مزدوج
+Trama cruzada|Crossweave|交叉织纹|तिरछी बुनाई|Trama cruzada|نسيج متقاطع
+Trança|Braid|编织|चोटी|Trenza|ضفيرة
+Triângulo|Triangle|三角形|त्रिभुज|Triángulo|مثلث
+Três bandas|Three bands|三个频段|तीन बैंड|Tres bandas|ثلاثة نطاقات
+Turbulento|Turbulent|湍流|अशांत|Turbulento|مضطرب
+Vento|Wind|风|हवा|Viento|رياح
+Vidro em espiral|Spiral glass|螺旋玻璃|सर्पिल काँच|Vidrio en espiral|زجاج لولبي
+Voo inverso|Reverse flight|反向飞行|उलटी उड़ान|Vuelo inverso|طيران عكسي
+Vórtices de ar|Air vortices|空气涡旋|हवा के भँवर|Vórtices de aire|دوّامات هوائية
+Wireframe|Wireframe|线框|वायरफ़्रेम|Malla de alambre|إطار سلكي
+Zoom respirado|Breathing zoom|呼吸缩放|साँस जैसा ज़ूम|Zoom acompasado|تقريب بإيقاع التنفّس
+Âmbar e violeta|Amber and violet|琥珀与紫罗兰|अंबर और बैंगनी|Ámbar y violeta|كهرماني وبنفسجي
+8-bit · keygen|8-bit · keygen|8 位 · 注册机风格|8-बिट · कीजेन|8 bits · keygen|٨ بت · كيجن
+Bossa nova|Bossa nova|波萨诺瓦|बोसा नोवा|Bossa nova|بوسا نوفا
+Twinkle Twinkle Little Star|Twinkle Twinkle Little Star|一闪一闪小星星|टिमटिम नन्हा तारा|Estrellita, ¿dónde estás?|تلألئي يا نجمة صغيرة
+Espelhos fixos|Fixed mirrors|固定镜面|स्थिर दर्पण|Espejos fijos|مرايا ثابتة
+Pétalas fixas|Fixed petals|固定花瓣|स्थिर पंखुड़ियाँ|Pétalos fijos|بتلات ثابتة
+Laço de cinco pontas|Five-point loop|五角环|पाँच सिरों वाला लूप|Lazo de cinco puntas|حلقة خماسية الرؤوس
+Espirais opostas|Counter-rotating spirals|反向旋转的螺旋|विपरीत दिशा में घूमते सर्पिल|Espirales en sentidos opuestos|لوالب تدور في اتجاهين متعاكسين
+Eco curto|Short echo|短回声|छोटी गूँज|Eco corto|صدى قصير
+Graves no alto|Bass at the top|低音在上|ऊपर बास|Graves arriba|الترددات المنخفضة في الأعلى
+Ponto cheio|Solid stitch|实心针脚|भरी सिलाई|Puntada sólida|غرزة مصمتة
+Ataques em fio|Threaded transients|丝线瞬态|धागों जैसे आघात|Ataques en hilo|نبضات على هيئة خيوط
+Halo gravado|Etched halo|蚀刻光环|उकेरा हुआ प्रभामंडल|Halo grabado|هالة محفورة
+Nuvem suave|Soft cloud|柔和星云|मुलायम बादल|Nube suave|سحابة ناعمة
+Nuvem filamentar|Filament cloud|丝状星云|रेशेदार बादल|Nube filamentosa|سحابة خيطية
+Núcleo suave|Soft core|柔和核心|मुलायम केंद्र|Núcleo suave|نواة ناعمة
 Todos os direitos reservados|All rights reserved|保留所有权利|सर्वाधिकार सुरक्षित|Todos los derechos reservados|جميع الحقوق محفوظة
 Próximo|Next|下一步|अगला|Siguiente|التالي
 Começar|Start|开始|शुरू करें|Empezar|ابدأ
@@ -612,7 +764,6 @@ Toque no nome da faixa|Tap the track name|点按曲名|गाने के न�
 Experimente com seu som|Try your own audio|试试自己的音频|अपना ऑडियो आज़माएँ|Prueba tu propio audio|جرّب صوتك الخاص
 Agora é com você|Now it’s your turn|现在轮到你了|अब आपकी बारी है|Ahora te toca a ti|والآن دورك
 Abra Visuais para escolher o modo. Zen tem movimentos suaves. Party traz luzes piscantes e movimento rápido. All reúne todos os visuais.|Open Visuals to choose a mode. Zen uses gentle motion. Party features flashing lights and fast motion. All includes every visual.|打开“视觉效果”选择模式。Zen 的动作柔和。Party 有闪烁灯光和快速运动。All 包含全部视觉效果。|मोड चुनने के लिए Visuals खोलें। Zen में हल्की गति है। Party में चमकती रोशनी और तेज़ गति है। All में सभी दृश्य शामिल हैं।|Abre Visuales para elegir el modo. Zen ofrece movimientos suaves. Party incluye luces parpadeantes y movimiento rápido. All reúne todos los visuales.|افتح «العروض البصرية» لاختيار الوضع. يقدم Zen حركة هادئة. يتضمن Party أضواء وامضة وحركة سريعة. يضم All جميع العروض.
-Edição de Flower In A Hurricane · Justice, Tame Impala, SZA & King Gizzard & The Lizard Wizard|Edit of Flower In A Hurricane · Justice, Tame Impala, SZA & King Gizzard & The Lizard Wizard|《Flower In A Hurricane》编辑版 · Justice、Tame Impala、SZA 和 King Gizzard & The Lizard Wizard|Flower In A Hurricane का संपादित संस्करण · Justice, Tame Impala, SZA & King Gizzard & The Lizard Wizard|Edición de Flower In A Hurricane · Justice, Tame Impala, SZA y King Gizzard & The Lizard Wizard|نسخة معدّلة من Flower In A Hurricane · Justice، Tame Impala، SZA وKing Gizzard & The Lizard Wizard
 `.trim().split('\n')) {
     const [source, ...translations] = row.split('|');
     messages.set(source, translations);
@@ -772,8 +923,7 @@ Médios|Mids|中音|मध्य स्वर|Medios|متوسط
 Agudos|Treble|高音|ऊँचे स्वर|Agudos|حاد
 Graves à esquerda, médios no centro, agudos à direita. A altura acompanha a intensidade do som.|Bass on the left, mids in the center, treble on the right. Height follows sound intensity.|左侧是低音，中间是中音，右侧是高音。高度随声音强度变化。|बाईं ओर बास, बीच में मध्य स्वर और दाईं ओर ऊँचे स्वर। ऊँचाई ध्वनि की तीव्रता दिखाती है।|Graves a la izquierda, medios en el centro y agudos a la derecha. La altura sigue la intensidad del sonido.|الجهير يسارًا والمتوسط في الوسط والحاد يمينًا. يتبع الارتفاع شدة الصوت.
 Veja o som · primeira escuta|See the sound · first listen|看见声音 · 初次聆听|ध्वनि देखें · पहली बार सुनें|Mira el sonido · primera escucha|شاهد الصوت · الاستماع الأول
-Uma linha de luz revela a música: graves à esquerda, agudos à direita; a altura acompanha a intensidade. Experimente com a faixa Primeira luz.|A line of light reveals the music: bass on the left, treble on the right; height follows intensity. Try it with the First Light track.|一条光线揭示了音乐：左边是低音，右边是高音；高度跟随强度。尝试一下“First Light”曲目。|प्रकाश की एक रेखा संगीत को प्रकट करती है: बाईं ओर बास, दाईं ओर ट्रेबल; ऊँचाई तीव्रता का अनुसरण करती है। इसे फ़र्स्ट लाइट ट्रैक के साथ आज़माएँ।|Una línea de luz revela la música: graves a la izquierda, agudos a la derecha; la altura sigue a la intensidad. Pruébalo con la pista First Light.|يكشف خط من الضوء عن الموسيقى: الجهير على اليسار، والثالث على اليمين؛ الارتفاع يتبع الشدة. جربه مع مسار First Light.
-Primeira luz · uma descoberta musical|First light · a musical discovery|初光 · 一场音乐探索|पहली किरण · एक संगीत खोज|Primera luz · un descubrimiento musical|الضوء الأول · اكتشاف موسيقي
+Uma linha de luz revela a música: graves à esquerda, agudos à direita; a altura acompanha a intensidade.|A line of light reveals the music: bass on the left, treble on the right, and height follows intensity.|一条光线勾勒出音乐：左边是低音，右边是高音，高度随强度变化。|प्रकाश की रेखा संगीत दिखाती है: बाईं ओर बास, दाईं ओर ऊँचे स्वर, और ऊँचाई ध्वनि की तीव्रता के साथ बदलती है।|Una línea de luz revela la música: graves a la izquierda, agudos a la derecha y la altura sigue la intensidad.|يكشف خط من الضوء عن الموسيقى: الترددات المنخفضة يسارًا والعالية يمينًا، والارتفاع يتبع الشدة.
 Composição original · síntese digital|Original composition · digital synthesis|原创作品 · 数字合成|मौलिक रचना · डिजिटल संश्लेषण|Composición original · síntesis digital|تأليف أصلي · توليف رقمي
 Conheça o putsputs|Discover putsputs|认识 putsputs|putsputs को जानें|Descubre putsputs|اكتشف putsputs
 Como isso soa?|What does this sound like?|这听起来是什么样？|यह सुनने में कैसा लगता है?|¿Cómo suena esto?|كيف يبدو هذا الصوت؟
@@ -993,7 +1143,7 @@ Um anel inclinado com 160 barras. Os graves expandem o núcleo e os agudos desen
 Shader · Planos de som|Shader · Sound planes|着色器 · 声音平面|शेडर · ध्वनि की परतें|Shader · Planos de sonido|تظليل · مستويات الصوت
 Doze lâminas em perspectiva. Cada plano mostra uma faixa do espectro, dos graves à frente aos agudos ao fundo.|Twelve layers in perspective. Each shows a frequency band, from bass in front to treble in the back.|十二个透视排列的平面。每层显示一个频段，从前方的低音到后方的高音。|गहराई में सजी बारह परतें। हर परत एक आवृत्ति बैंड दिखाती है, आगे बास और पीछे ऊँचे सुर।|Doce láminas en perspectiva. Cada plano muestra una banda del espectro, desde los graves delante hasta los agudos al fondo.|اثنتا عشرة طبقة متتابعة في العمق. تعرض كل طبقة نطاقًا من الترددات، من النغمات المنخفضة في الأمام إلى العالية في الخلف.
 Shader · Corrente de fósforo|Shader · Phosphor current|着色器 · 磷光流|शेडर · फ़ॉस्फ़र धारा|Shader · Corriente de fósforo|تظليل · تيار فسفوري
-Pontos de fósforo percorrem anéis deformados. Graves alargam as células e agudos acendem os pontos.|Phosphorus dots run through deformed rings. Bass widens the cells and treble lights up the dots.|磷点穿过变形环。低音加宽了单元，高音点亮了点。|फॉस्फोरस बिंदु विकृत छल्लों से होकर गुजरते हैं। बास कोशिकाओं को चौड़ा करता है और तिगुना बिंदुओं को रोशन करता है।|Los puntos de fósforo recorren anillos deformados. Los graves amplían las celdas y los agudos iluminan los puntos.|تمر نقاط الفوسفور عبر حلقات مشوهة. يقوم الجهير بتوسيع الخلايا ويضيء النقاط بثلاثة أضعاف.
+Pontos de fósforo percorrem anéis deformados. Graves alargam as células e agudos acendem os pontos.|Glowing phosphor dots trace distorted rings. Bass widens the cells and treble makes the dots glow.|荧光点沿变形的圆环流动。低音使网格变宽，高音点亮光点。|फ़ॉस्फ़र के चमकते बिंदु विकृत छल्लों में घूमते हैं। बास खानों को चौड़ा करता है और ऊँचे स्वर बिंदुओं को चमकाते हैं।|Los puntos de fósforo recorren anillos deformados. Los graves ensanchan las celdas y los agudos iluminan los puntos.|تسير نقاط فسفورية على حلقات مشوّهة. توسّع الترددات المنخفضة الخلايا وتضيء الترددات العالية النقاط.
 Shader · Estuário elétrico|Shader · Electric estuary|着色器 · 电光河口|शेडर · विद्युत मुहाना|Shader · Estuario eléctrico|تظليل · مصب كهربائي
 Duas margens de malha triangular seguem um horizonte sinuoso. Graves levantam a malha e agudos iluminam seus nós.|Two triangular mesh banks follow a sinuous horizon. Bass lifts the mesh and treble illuminates its knots.|两个三角形网状堤岸沿着蜿蜒的地平线延伸。低音提升了网格，高音照亮了它的结。|दो त्रिकोणीय जाल बैंक एक घुमावदार क्षितिज का अनुसरण करते हैं। बास जाल को उठाता है और ट्रेबल इसकी गांठों को रोशन करता है।|Dos bancos de malla triangular siguen un horizonte sinuoso. Los graves levantan la malla y los agudos iluminan sus nudos.|يتبع بنكان شبكيان مثلثيان أفقًا متعرجًا. يرفع الجهير الشبكة ويضيء الصوت الثلاثي عقدتها.
 Shader · Maré cromática|Shader · Chromatic tide|着色器 · 彩色潮汐|शेडर · रंगों का ज्वार|Shader · Marea cromática|تظليل · مدّ لوني

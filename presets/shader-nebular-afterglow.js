@@ -15,6 +15,7 @@
 const fragment = `#version 300 es
 precision highp float;
 uniform vec3 iResolution;
+uniform int iModel;
 uniform vec3 iBands;     // Smoothed bass, mids and treble lighting envelopes.
 uniform vec3 iControls;  // Slower envelopes for geometry.
 uniform float iDepth;   // Accumulated forward travel.
@@ -41,6 +42,9 @@ struct Parameters {
 Parameters musicalParameters() {
   vec3 shape = clamp(iControls, 0., 1.);
   vec3 energy = clamp(iBands, 0., 1.);
+
+  if (iModel == 1) return Parameters(.91, 6.8, mix(5., 6., shape.y), mix(7., 8., shape.z), mix(.66, .88, energy.y), .75);
+  if (iModel == 2) return Parameters(.44, 3.8, 4., mix(4., 6., shape.z), mix(.85, 1.06, energy.x), .43);
   return Parameters(
     mix(.58, .80, shape.x),
     mix(4.6, 5.5, shape.y),
@@ -201,8 +205,9 @@ void main(){
   const bands = gl.getUniformLocation(program, 'iBands');
   const controls = gl.getUniformLocation(program, 'iControls');
   const quality = gl.getUniformLocation(program, 'iQuality');
+  const model = gl.getUniformLocation(program, 'iModel');
   const depth = gl.getUniformLocation(program, 'iDepth');
-  s.surface = {canvas, gl, program, resolution, time, bands, controls, quality, depth};
+  s.surface = {canvas, gl, program, resolution, model, time, bands, controls, quality, depth};
   s.dispose = () => {
     canvas.remove();
     gl.deleteProgram(program);
@@ -210,7 +215,7 @@ void main(){
   };
 }
 // Presentation and audio plumbing. Keep musical timing in the common clock.
-const {canvas, gl, program, resolution, time, bands, controls, quality, depth} = s.surface;
+const {canvas, gl, program, resolution, model, time, bands, controls, quality, depth} = s.surface;
 const scale = a.shaderScale ?? 1;
 const width = Math.max(1, Math.round(p.width * scale));
 const height = Math.max(1, Math.round(p.height * scale));
@@ -220,6 +225,7 @@ if (canvas.height !== height) canvas.height = height;
 gl.viewport(0, 0, width, height);
 gl.useProgram(program);
 gl.uniform3f(resolution, width, height, 1);
+gl.uniform1i(model, a.presetParams?.model ?? 0);
 gl.uniform1i(quality, a.shaderTier ?? 3);
 
 const audio = window.avsShaderAudio(a, s);

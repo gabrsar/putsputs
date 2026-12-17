@@ -1,7 +1,7 @@
 // Caleidoscópio · mandala líquida — A música conduz a mutação entre espelhos líquidos e pétalas.
 /* global p, a, s */
 const dt=Math.max(0,Math.min(a.dt??1/60,.08)),t=a.time||0,w=p.width,h=p.height;
-const {mutation=1,trail=1,glow=1}=a.presetParams??{};
+const {mutation=1,trail=1,glow=1,model=0}=a.presetParams??{};
 const clamp=(v,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v));
 const bands=Object.values(a.groups||{}).sort((x,y)=>x.low-y.low);
 const strengths=bands.map(g=>g.enabled?clamp(a.visualLevel?a.visualLevel(g.db??-120):((g.db??-120)+80)/55):0);
@@ -28,7 +28,7 @@ const present=(g,ttl=.7,bloom=4)=>{
 p.blendMode(p.BLEND);p.colorMode(p.RGB,255);
 
 s.mutationPhase=(s.mutationPhase??0)+dt*mutation*(.13+low*.21);
-const target=clamp(.5+.7*Math.sin(s.mutationPhase)+mid*.16);
+const target=model===1?0:model===2?1:clamp(.5+.7*Math.sin(s.mutationPhase)+mid*.16);
 s.petalMix=(s.petalMix??0)+(target-(s.petalMix??0))*(1-Math.exp(-dt/.45));
 const g=fresh();g.translate(w/2,h/2);g.rotate(t*.08+trend*.2);g.colorMode(p.HSB,360,100,100,255);g.noFill();
 const radius=Math.hypot(w,h)*(.60+low*.04+loud*.02);
