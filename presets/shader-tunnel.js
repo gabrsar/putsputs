@@ -140,8 +140,9 @@ void mainImage(out vec4 color,in vec2 pixel){
   wall=mix(wall+vec3(.014,.020,.022),wall*.42,perforations*detail)+grain*.012*detail;
  }
 
- // Three frequency bands per side. Each meter fills along its module's depth.
- float count=iLook.x==1.?2.:iLook.x==2.?6.:iLook.x==3.?1.:iLook.x==4.?9.:3.;
+ // Repeat the three frequency channels across the selected panel layout. Each meter fills along its module's depth.
+ int layoutBits=int(iLook.x)&7;
+ float count=layoutBits==1?2.:layoutBits==2?6.:layoutBits==4?9.:3.;
  float column=u*count;
  float channel=mod(floor(column),3.);
  float level=channel<1.?features.x:channel<2.?features.y:features.z;
@@ -149,7 +150,7 @@ void mainImage(out vec4 color,in vec2 pixel){
  float width=1.-smoothstep(.34,.34+across*3.+.003,abs(fract(column)-.5));
  level=clamp(level*.75+iLook[int(channel)+1]*.68,0.,1.);
  float meter=(local-.19)/.61;
- if(iLook.x==4.) meter=abs(meter*2.-1.);
+ if((int(iLook.x)&8)!=0) meter=abs(meter*2.-1.);
  float recess=smoothstep(-.01,.01,meter)*(1.-smoothstep(.98,1.,meter))*width;
  float ticks=1.-smoothstep(.76,.89,fract(meter*7.));
  ticks=mix(ticks,.8,smoothstep(.018,.08,aa));

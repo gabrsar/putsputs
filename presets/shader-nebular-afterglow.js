@@ -43,8 +43,8 @@ Parameters musicalParameters() {
   vec3 shape = clamp(iControls, 0., 1.);
   vec3 energy = clamp(iBands, 0., 1.);
 
-  if (iModel == 1) return Parameters(.91, 6.8, mix(5., 6., shape.y), mix(7., 8., shape.z), mix(.66, .88, energy.y), .75);
-  if (iModel == 2) return Parameters(.44, 3.8, 4., mix(4., 6., shape.z), mix(.85, 1.06, energy.x), .43);
+  if ((iModel & 1) != 0) return Parameters(.91, 6.8, mix(5., 6., shape.y), mix(7., 8., shape.z), mix(.66, .88, energy.y), .75);
+  if ((iModel & 2) != 0) return Parameters(.44, 3.8, 4., mix(4., 6., shape.z), mix(.85, 1.06, energy.x), .43);
   return Parameters(
     mix(.58, .80, shape.x),
     mix(4.6, 5.5, shape.y),
@@ -95,7 +95,13 @@ vec3 integrateNebula(vec2 uv, float time, Parameters params) {
   float radius = length(uv);
   float angle = .16 * time + .24 / (radius + .07);
   mat2 rotation = mat2(cos(angle), sin(angle), -sin(angle), cos(angle));
-  vec3 cloudRay = normalize(vec3(uv, -.5));
+  // Twist the cloud layer around the original, stable halo.
+  vec2 cloudUV = uv;
+  if ((iModel & 4) != 0) {
+    float curl = (1.8 + .85 * clamp(iControls.y, 0., 1.)) * smoothstep(.03, .86, radius);
+    cloudUV = mat2(cos(curl), sin(curl), -sin(curl), cos(curl)) * uv;
+  }
+  vec3 cloudRay = normalize(vec3(cloudUV, -.5));
   vec3 clouds = vec3(0.), halo = vec3(0.);
   float depth = 0.;
   float haloMask = 1. - smoothstep(.06, .68, radius);

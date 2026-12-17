@@ -1123,6 +1123,9 @@ Quatro lâminas|Four blades|四叶片|चार पंख|Cuatro aspas|أربع 
 Nove lâminas|Nine blades|九叶片|नौ पंख|Nueve aspas|تسع شفرات
 Chama baixa|Low flame|低火焰|धीमी लौ|Llama baja|لهب منخفض
 Incandescência|Heat glow|热辉光|ताप की चमक|Incandescencia|توهج حراري
+Nove bandas|Nine bands|九频段|नौ बैंड|Nueve bandas|تسعة نطاقات
+Medidores espelhados|Mirrored meters|镜像电平表|प्रतिबिंबित मीटर|Medidores en espejo|مقاييس معكوسة
+Eclipse|Eclipse|日食|ग्रहण|Eclipse|كسوف
 Variante|Variant|变体|प्रकार|Variante|النسخة
 Efeitos|Effects|效果|प्रभाव|Efectos|المؤثرات
 Modelo|Model|模型|मॉडल|Modelo|النموذج

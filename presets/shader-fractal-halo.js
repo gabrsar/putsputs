@@ -47,8 +47,8 @@ Parameters musicalParameters() {
   vec3 shape = clamp(iControls, 0., 1.);
   vec3 energy = clamp(iBands, 0., 1.);
 
-  if (iModel == 1) return Parameters(.47, 6.2, 5., mix(7., 8., shape.z), .72, mix(.34, .50, energy.z));
-  if (iModel == 2) return Parameters(.92, 3.8, 4., mix(4., 6., shape.z), mix(.88, 1.13, energy.y), .10);
+  if ((iModel & 1) != 0) return Parameters(.47, 6.2, 5., mix(7., 8., shape.z), .72, mix(.34, .50, energy.z));
+  if ((iModel & 2) != 0) return Parameters(.92, 3.8, 4., mix(4., 6., shape.z), mix(.88, 1.13, energy.y), .10);
   return Parameters(
     .66,
     5.0,
@@ -253,7 +253,15 @@ void mainImage(out vec4 color, vec2 pixel) {
   float radius = length(uv);
   light *= mix(.85, 1., smoothstep(.035, .25, radius));
   vec2 screen = pixel / iResolution.xy * 2. - 1.;
-  color = vec4(finishLight(light + integrateHalo(uv, radius, time, params, samples, stride), screen, radius), 1.);
+  light += integrateHalo(uv, radius, time, params, samples, stride);
+  if ((iModel & 4) != 0) {
+    // A dark disk obscures the core. The corona borrows its color from the cloud.
+    float edge = radius - (.144 + .035 * clamp(iControls.x, 0., 1.));
+    float aa = max(.001, 1.25 / iResolution.y);
+    vec3 rim = vec3(.16, .09, .035) + .42 * min(light, vec3(1.));
+    light = smoothstep(-aa, aa, edge) * (light + rim * (exp(-abs(edge)*135.) + .38*exp(-abs(edge)*24.)));
+  }
+  color = vec4(finishLight(light, screen, radius), 1.);
 }
 void main() { mainImage(outputColor, gl_FragCoord.xy); }
 `;

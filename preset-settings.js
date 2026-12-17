@@ -52,8 +52,8 @@ const PresetSettings=(()=>{
   'file:presets/retro-vortex.js':['model','Original','Laço de cinco pontas','Espirais opostas'],
   'file:presets/spectral-stereo.js':['model','Original','Eco curto','Graves no alto'],
   'file:presets/spectral-weave-lateral.js':['model','Original','Ponto cheio','Ataques em fio'],
-  'file:presets/shader-fractal-halo.js':['model','Original','Halo gravado','Nuvem suave'],
-  'file:presets/shader-nebular-afterglow.js':['model','Original','Nuvem filamentar','Núcleo suave'],
+  'file:presets/shader-fractal-halo.js':['model','Original','Halo gravado','Nuvem suave','Eclipse'],
+  'file:presets/shader-nebular-afterglow.js':['model','Original','Nuvem filamentar','Núcleo suave','Torção'],
   'file:presets/terrain-history.js':['terrainMode','Original','Aurora','Tempestade','Espiral','Espelhado'],
   'file:presets/vfd-observatory.js':meters,
   'file:presets/vfd-pixel-matrix.js':meters,
@@ -77,7 +77,7 @@ const PresetSettings=(()=>{
   'file:presets/shader-space-grid.frag':['model','Original','Estéreo vertical','Horizonte infinito','Cúpula de luz','Túnel de grade'],
   'file:presets/shader-space-planes.frag':['model','Original','Senoides','Barras em camadas','Girando','Fundo espectral','Fundo em espiral','Largo'],
   'file:presets/shader-space-ring.frag':['model','Original','Osciloscópio radial','Rosácea','Para dentro','Torcido','Fundo espectral'],
-  'file:presets/shader-tunnel.js':['model','Três bandas','Duas bandas','Seis bandas'],
+  'file:presets/shader-tunnel.js':['model','Três bandas','Duas bandas','Seis bandas','Nove bandas','Medidores espelhados'],
   'file:presets/kaleido-glass.js':['model','Original','Simetria fluida','Reflexão invertida','Rastro difuso'],
   'file:presets/polar-loom.js':['model','Original','Intenso','Poente refletido'],
   'file:presets/polar-rose.js':['model','Original','Limpa','Espiral','Histórico curto'],
@@ -110,6 +110,7 @@ const PresetSettings=(()=>{
  // Each row is exclusive. Remaining nonzero IDs are independent switches.
  // Preserve label indices so old single-choice looks can be restored.
  const layouts={
+  'shader-tunnel':[[1,2,3]], 'shader-nebular-afterglow':[[1,2]], 'shader-fractal-halo':[[1,2]],
   'visual':[], 'avs-dot-plane':[], 'avs-roto-feedback':[[1,2]],
   'avs-scope-star':[], 'avs-bass-spin':[[1,2]], 'doom-fire':[],
   'retro-vortex':[], 'spectral-stereo':[], 'spectral-weave-lateral':[],
