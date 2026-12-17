@@ -17,18 +17,20 @@ mat2 turn(float a){
 // Each reflection places six smaller octahedra around a central void.
 vec2 crystal(vec3 p, mat2 twist){
     float trap = 2.;
-    float scale = 1.;
+    float scale = 1., radiusSquared = 0.;
     for(int k=0;k<7;++k){
         p = abs(p);
-        if(p.x<p.y) p.xy=p.yx;
-        if(p.x<p.z) p.xz=p.zx;
+        // Reflect onto the dominant axis without diverging at facet boundaries.
+        p.xy = vec2(max(p.x,p.y), min(p.x,p.y));
+        p.xz = vec2(max(p.x,p.z), min(p.x,p.z));
         trap = min(trap,abs(p.z-.16));
         p = p*2.04 - vec3(1.03,0.,0.);
         p.xy = twist*p.xy;
         scale *= 2.04;
-        if(dot(p,p)>6.) break;
+        radiusSquared=dot(p,p);
+        if(radiusSquared>6.) break;
     }
-    return vec2((length(p)-1.)/scale,trap);
+    return vec2((sqrt(radiusSquared)-1.)/scale,trap);
 }
 
 void main(){
@@ -79,12 +81,15 @@ void main(){
             float azimuth=.39*iTravel.y+.95*mids;
             vec3 key=normalize(vec3(cos(azimuth),.76-.32*bass,sin(azimuth)));
             // Give each latitude a continuous logarithmic slice of the spectrum.
-            float latitude=clamp(.5+.55*p.y,0.,1.);
-            float bin=.003*exp2(latitude*7.);
-            float localEnergy=textureLod(iAudio,vec2(bin,.5),0.).r*.5
-                +textureLod(iAudio,vec2(.95*bin,.5),0.).r*.25
-                +textureLod(iAudio,vec2(1.05*bin,.5),0.).r*.25;
-            float glint=cintilancia*smoothstep(.12,.95,localEnergy);
+            float glint=0.;
+            if(cintilancia>0.){
+                float latitude=clamp(.5+.55*p.y,0.,1.);
+                float bin=.003*exp2(latitude*7.);
+                float localEnergy=textureLod(iAudio,vec2(bin,.5),0.).r*.5
+                    +textureLod(iAudio,vec2(.95*bin,.5),0.).r*.25
+                    +textureLod(iAudio,vec2(1.05*bin,.5),0.).r*.25;
+                glint=cintilancia*smoothstep(.12,.95,localEnergy);
+            }
             float caustic=1.-smoothstep(.0,.065,abs(field.y-.07*bass));
             float shine=pow(max(0.,dot(reflect(dir,n),key)),20.);
             vec3 pearl=.52+.45*cos(vec3(.3,2.1,4.5)+field.y*28.+p.y*3.+.1*t+.85*iBands.y-.48*iBands.x);
