@@ -21,8 +21,11 @@ void main() {
   float bankDistance = p.y - horizon;
   float reflectionDepth = max(0., -bankDistance);
   float reflected = 1. - smoothstep(-.035,.0,bankDistance);
-  float ripple = sin(reflectionDepth*39. - t*1.6 + p.x*2.8)
-               + .36*sin(reflectionDepth*85. + t*1.1 - p.x*5.);
+  float ripple = 0.;
+  if (reflected > 0.) {
+    ripple = sin(reflectionDepth*39. - t*1.6 + p.x*2.8)
+           + .36*sin(reflectionDepth*85. + t*1.1 - p.x*5.);
+  }
   float roughness = iLook.x == 2. ? .48 : 1.;
   p.x += reflected * roughness * (.007+.046*smoothstep(.03,1.,reflectionDepth)) * ripple;
   float water = .074 + .025 * sin(p.x * 2.3 + t * .4);
@@ -42,10 +45,13 @@ void main() {
   float diagonalFootprint = abs(dx.x + dx.y) + abs(dy.x + dy.y);
   float crossA = gridLine(q.x, footprint.x), crossB = gridLine(q.y, footprint.y);
   float diagonal = gridLine(q.x + q.y, diagonalFootprint);
-  float blur = reflected * smoothstep(.045,.80,reflectionDepth);
-  float softLines = max(exp(-4.8*abs(fract(q.x+.5)-.5)), exp(-4.8*abs(fract(q.y+.5)-.5)));
   float mesh = max(max(crossA, crossB), diagonal * (.55+.45*iLook.w));
-  mesh=mix(mesh,softLines*.54,blur*.83+.12*reflected);
+  if (reflected > 0.) {
+    float blur = reflected * smoothstep(.045,.80,reflectionDepth);
+    vec2 gridDistance = abs(fract(q+.5)-.5);
+    float softLines = exp(-4.8*min(gridDistance.x,gridDistance.y));
+    mesh = mix(mesh,softLines*.54,blur*.83+.12*reflected);
+  }
   float node = crossA * crossB * (1.-reflected*.78);
   float pulse = .5 + .5 * sin(q.x * .35 - q.y * .44 + t * .69);
   float pulseSquared = pulse * pulse;

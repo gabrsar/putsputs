@@ -25,6 +25,8 @@ void main(){
         light+=vec3(.16,.19,.49)*pow(.5+.5*sin(ripple),5.)
             *(.09+note*.49)*smoothstep(.01,.13,r)*exp(-r*2.);
     }
+    float widthScale=iLook.x==6.?1.52:1.;
+    float width=max(px,.0016);
     for(int i=11;i>=0;i--){
         float depth=float(i)/11.;
         float scale=1.-.56*depth;
@@ -33,10 +35,16 @@ void main(){
             float angle=.28*sin(iTime*.44+depth*4.1)+depth*.17;
             plane=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*p;
         }
-        float widthScale=iLook.x==6.?1.52:1.;
         float x=(plane.x-.24*(depth-.5))/(scale*widthScale);
+        // The fill and glow both vanish past the edge of each plane.
+        if(abs(x)>=.76)continue;
         float u=x*.66+.5;
-        float barCount=24.;
+        const float barCount=24.;
+        float mask=1.-smoothstep(.735,.76,abs(x));
+        if(iLook.x==2.){
+            mask*=1.-smoothstep(.33,.46,abs(fract(u*barCount)-.5));
+            if(mask<=0.)continue;
+        }
         float sampleU=iLook.x==2.?(floor(clamp(u,0.,.9999)*barCount)+.5)/barCount:clamp(u,0.,1.);
         float bin=(float(i)+sampleU)/12.;
         float a=spectrum(.001*exp2(9.8*bin));
@@ -45,10 +53,7 @@ void main(){
         float lift=scale*(.03+.24*a*relevo);
         if(iLook.x==1.) lift=scale*(.045+.19*a*relevo)*sin(x*16.+depth*6.-iTime*1.7);
         float d=plane.y-floorY-lift;
-        float mask=1.-smoothstep(.735,.76,abs(x));
-        if(iLook.x==2.) mask*=1.-smoothstep(.33,.46,abs(fract(u*barCount)-.5));
         vec3 tint=mix(vec3(.1,1.,.76),vec3(.66,.21,1.),depth);
-        float width=max(px,.0016);
         float fill=mask*step(0.,(plane.y-floorY)*sign(lift))*step(d*sign(lift),0.);
         light=mix(light,tint*(.05+.32*a)*exp(12.*min(d,0.)),.78*fill);
         light+=mask*tint*(.44+a)*(exp(-abs(d)/width)+.22*exp(-65.*abs(d)));
