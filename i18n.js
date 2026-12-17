@@ -802,8 +802,8 @@ Abra Visuais para escolher o modo. Zen tem movimentos suaves. Party traz luzes p
       ['但你能','看见','自己的音乐吗？']
     ],
     hi: [
-      ['आप अपने संगीत को','सुन','सकते हैं!'],
-      ['आप अपने संगीत को','महसूस कर','सकते हैं!'],
+      ['आप अपना संगीत','सुन','सकते हैं!'],
+      ['आप अपना संगीत','महसूस कर','सकते हैं!'],
       ['लेकिन क्या आप अपने संगीत को','देख','सकते हैं?']
     ],
     es: [
@@ -812,8 +812,8 @@ Abra Visuais para escolher o modo. Zen tem movimentos suaves. Party traz luzes p
       ['¿Pero puedes','ver','tu música?']
     ],
     ar: [
-      ['يمكنك','سماع','موسيقاك!'],
-      ['يمكنك','الإحساس','بموسيقاك!'],
+      ['يمكنك أن','تسمع','موسيقاك!'],
+      ['يمكنك أن','تشعر','بموسيقاك!'],
       ['لكن هل يمكنك','رؤية','موسيقاك؟']
     ]
   };
@@ -927,7 +927,7 @@ Uma linha de luz revela a música: graves à esquerda, agudos à direita; a altu
 Composição original · síntese digital|Original composition · digital synthesis|原创作品 · 数字合成|मौलिक रचना · डिजिटल संश्लेषण|Composición original · síntesis digital|تأليف أصلي · توليف رقمي
 Conheça o putsputs|Discover putsputs|认识 putsputs|putsputs को जानें|Descubre putsputs|اكتشف putsputs
 Como isso soa?|What does this sound like?|这听起来是什么样？|यह सुनने में कैसा लगता है?|¿Cómo suena esto?|كيف يبدو هذا الصوت؟
-Toque para ouvir|Tap to listen|轻触聆听|सुनने के लिए टैप करें|Toca para escuchar|اضغط للاستماع
+Toque para ouvir|Tap to listen|点按开始聆听|सुनने के लिए टैप करें|Toca para escuchar|اضغط للاستماع
 Veja sua música ganhar forma.|Watch your music take shape.|看音乐化为形状。|अपने संगीत को आकार लेते देखें।|Mira cómo tu música toma forma.|شاهد موسيقاك تتخذ شكلًا.
 A posição revela a frequência. A altura acompanha a intensidade.|Position reveals frequency. Height follows intensity.|位置展现频率，高度跟随强度。|स्थान आवृत्ति दिखाता है। ऊँचाई तीव्रता दिखाती है।|La posición revela la frecuencia. La altura sigue la intensidad.|يكشف الموضع التردد. ويتبع الارتفاع الشدة.
 Troque a música|Change the music|更换音乐|संगीत बदलें|Cambia la música|غيّر الموسيقى
