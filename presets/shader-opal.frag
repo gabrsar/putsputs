@@ -50,8 +50,11 @@ void main(){
 
     uv/=1.+.18*iLook.y;
     if(iLook.x==1.) uv=uv*(.48+.09*sin(t*.20))+vec2(.09*sin(t*.24),.08*cos(t*.17));
+    if(iLook.x==4.) uv=vec2(abs(uv.x*1.55)-.39,uv.y*1.55);
+    bool amber=iLook.x==5.;
     vec3 dir=normalize(.89*forward+uv.x*side+uv.y*up);
-    mat2 twist=turn(dobra+.095*iLook.z+(iLook.x==3.?.52+.38*sin(t*.23)+.26*mids:0.));
+    float turnAmount=iLook.x==3.?.52+.38*sin(t*.23)+.26*mids:(amber?.18*sin(t*.27)+.15*mids:0.);
+    mat2 twist=turn(dobra+.095*iLook.z+turnAmount);
     float depth=max(.01,range-1.18);
     float haze=0.;
     float eps=.0004;
@@ -67,6 +70,7 @@ void main(){
         float bands=pow(.5+.5*cos(radius*40.-t*.7-lane*3.),6.);
         bg+=vec3(.22,.48,.77)*bands*(.035+.38*amp)*smoothstep(.10,.45,radius);
     }
+    if(amber)bg=bg*vec3(1.35,.87,.52)+vec3(.017,.009,.002);
     vec3 rgb=bg;
     for(int i=0;i<84;++i){
         vec3 p=eye+depth*dir;
@@ -94,10 +98,15 @@ void main(){
             float shine=pow(max(0.,dot(reflect(dir,n),key)),20.);
             vec3 pearl=.52+.45*cos(vec3(.3,2.1,4.5)+field.y*28.+p.y*3.+.1*t+.85*iBands.y-.48*iBands.x);
             float rim=pow(clamp(1.+dot(n,dir),0.,1.),2.);
+            if(amber)pearl=mix(pearl,vec3(.96,.51,.18)*(.65+.35*caustic),.74);
             rgb=pearl*(.24+.76*max(0.,dot(n,key)))*ao;
-            rgb+=vec3(.24,.79,.99)*rim*ao*(.75+.6*glint);
-            rgb+=vec3(1.,.78,.51)*shine*(.35+1.2*treble+.8*glint);
-            rgb+=mix(vec3(.08,.64,.92),vec3(1.,.28,.44),mids)*glint*caustic*(.27+.55*ao);
+            vec3 edgeLight=amber?vec3(1.,.55,.12):vec3(.24,.79,.99);
+            vec3 sparkle=amber?vec3(1.,.86,.45):vec3(1.,.78,.51);
+            vec3 causticLight=amber?mix(vec3(.95,.27,.055),vec3(1.,.64,.23),mids)
+                :mix(vec3(.08,.64,.92),vec3(1.,.28,.44),mids);
+            rgb+=edgeLight*rim*ao*(.75+.6*glint);
+            rgb+=sparkle*shine*(.35+1.2*treble+.8*glint);
+            rgb+=causticLight*glint*caustic*(.27+.55*ao);
             rgb+=vec3(.25,.07,.37)*bass*(1.-ao);
             rgb=mix(rgb,bg,1.-exp(-.009*float(i)));
             break;

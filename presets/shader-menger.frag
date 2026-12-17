@@ -90,7 +90,8 @@ void main(){
     vec3 up = cross(forward,right);
     float roll = giro*(.22*sin(.55*iTravel.y)+.29*sin(6.2831853*phase));
     uv = mat2(cos(roll),sin(roll),-sin(roll),cos(roll))*uv;
-    float lens = .78-.105*iBands.x-.06*iLook.y;
+    bool tidal=iLook.x==3., diagram=iLook.x==4.;
+    float lens = (diagram?.68:.78)-.105*iBands.x-.06*iLook.y;
     vec3 dir = normalize(right*uv.x+up*uv.y+forward*lens);
     float z = .04;
     float epsilon = .0002;
@@ -105,6 +106,8 @@ void main(){
         if(z>6.) break;
     }
     vec3 mist = vec3(.02,.105,.18);
+    if(tidal)mist=vec3(.008,.051,.067);
+    if(diagram)mist=vec3(.005,.016,.041);
     vec3 rgb = mist;
     if(hit){
         vec3 p = eye + dir*z;
@@ -122,10 +125,15 @@ void main(){
         // Cross-sections light in sequence toward the next portal.
         float seam = 1.-smoothstep(.001,.004+epsilon,min(seams.x,min(seams.y,seams.z)));
         float pulse = pow(.5+.5*cos(8.*z-5.*iTravel.x),5.);
+        if(tidal)metal=mix(vec3(.021,.16,.26),vec3(.16,.49,.31),smoothstep(-.55,.55,n.y+n.z*.62));
         metal *= vec3(1.+.42*iBands.x,1.+.22*iBands.y,1.+.45*iBands.z);
         rgb = metal*(diffuse+.32*facing)*occlusion*exp(-.022*shadow);
         rgb += vec3(.13,.65,.94)*rim*.35*occlusion;
-        rgb += vec3(1.,.42,.11)*seam*(.09+.64*iBands.z)*(.45+pulse);
+        rgb += (tidal?vec3(.29,1.,.62):vec3(1.,.42,.11))*seam*(.09+.64*iBands.z)*(.45+pulse);
+        if(diagram){
+            vec3 ink=mix(vec3(.04,.31,.70),vec3(.38,.84,1.),smoothstep(-.6,.6,n.y));
+            rgb=mist+ink*(.058*diffuse+.25*rim+seam*(.28+.46*iBands.z)*(.52+pulse))*occlusion;
+        }
         rgb = mix(rgb,mist,1.-exp(-.6*z*z));
     }
     color=vec4(sqrt(max(rgb,vec3(0.))),1.);
