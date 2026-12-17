@@ -18,6 +18,8 @@ void main() {
   vec2 p = (2. * gl_FragCoord.xy - iResolution.xy) / iResolution.y;
   float t = iTime;
   float horizon = -.12 + .14 * sin(p.x * 1.1 + t * .23) + p.x * .11;
+  float delta = iLook.x==3. ? smoothstep(-.9,1.1,p.x) : 0.;
+  horizon += delta * .08 * sin(t * .31 + p.x * 2.6);
   float bankDistance = p.y - horizon;
   float reflectionDepth = max(0., -bankDistance);
   float reflected = 1. - smoothstep(-.035,.0,bankDistance);
@@ -29,7 +31,7 @@ void main() {
   float roughness = iLook.x == 2. ? .48 : 1.;
   p.x += reflected * roughness * (.007+.046*smoothstep(.03,1.,reflectionDepth)) * ripple;
   float water = .074 + .025 * sin(p.x * 2.3 + t * .4);
-  water+=.12*iLook.y+.06*iLook.z*sin(7.*p.x);
+  water+=.12*iLook.y+.06*iLook.z*sin(7.*p.x)+delta*(.32+.19*iLook.y);
   float shoreDistance = abs(bankDistance) - water;
   float height = max(shoreDistance + reflected * .015 * roughness * ripple, .012);
   float z = 2.5 / (height + .105);
@@ -45,7 +47,9 @@ void main() {
   float diagonalFootprint = abs(dx.x + dx.y) + abs(dy.x + dy.y);
   float crossA = gridLine(q.x, footprint.x), crossB = gridLine(q.y, footprint.y);
   float diagonal = gridLine(q.x + q.y, diagonalFootprint);
-  float mesh = max(max(crossA, crossB), diagonal * (.55+.45*iLook.w));
+  bool circuit=iLook.x==4.;
+  float mesh = max(crossA, crossB);
+  if(!circuit)mesh=max(mesh,diagonal * (.55+.45*iLook.w));
   if (reflected > 0.) {
     float blur = reflected * smoothstep(.045,.80,reflectionDepth);
     vec2 gridDistance = abs(fract(q+.5)-.5);
@@ -57,9 +61,14 @@ void main() {
   float pulseSquared = pulse * pulse;
   float current = pulseSquared * pulseSquared;
   vec3 bank = mix(vec3(.19,.08,.51), vec3(.16,.78,.84), .80);
+  if(circuit)bank=vec3(.42,.18,.040);
   vec3 seam = mix(bank, vec3(1.,.45,.30), current * .78);
   float fog = smoothstep(0., .16, shoreDistance) * exp(-.029 * z);
   vec3 light = seam * (mesh * (.33 + .51 * current + .18 * mids) + node * (.35 + .45 * treble)) * fog;
+  if(circuit){
+    float gates=.5+.5*sin(dot(floor(q+.5),vec2(1.3,.73))-t*2.);
+    light+=vec3(1.,.86,.42)*node*fog*smoothstep(.78,1.,gates)*(.55+.8*treble);
+  }
   float shore = exp(-abs(shoreDistance) * 19.) * (.045 + .12 * current);
   if (iLook.x == 1.) {
     vec2 tile = floor(q);

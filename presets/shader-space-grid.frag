@@ -17,6 +17,16 @@ void main(){
     vec2 p=(gl_FragCoord.xy-.5*iResolution.xy)*px;
     vec3 light=vec3(.004,.007,.022);
     vec2 screen=2.*gl_FragCoord.xy/iResolution.xy-1.;
+    bool dome=iLook.x==3., tunnel=iLook.x==4.;
+    if(dome){
+        p.y+=.11-(.30+.11*iBands.x)*p.x*p.x;
+        p.x*=1.+.24*abs(p.y);
+    }
+    if(tunnel){
+        vec2 radial=p-vec2(.045*sin(.57*iTime),.018*cos(.34*iTime));
+        float angle=abs(atan(radial.y,radial.x+1e-7));
+        p=vec2((angle-1.5707963)*.44,length(radial)-.09);
+    }
     p.y/=1.+.25*iLook.y;
     p.y+=.03*sin(3.*p.x+iTime*.32);
     bool infinite = iLook.x==2.;
@@ -35,7 +45,9 @@ void main(){
     vec2 d=abs(fract(uv+.5)-.5)/w;
     vec2 lines=(1.-smoothstep(vec2(.32),vec2(1.45),d))*(1.-smoothstep(vec2(.18),vec2(.85),w));
     vec3 tint=mix(vec3(.06,.68,1.),vec3(1.,.12,.38),smoothstep(-.2,.2,p.y));
-    light+=tint*(.15+1.65*a+.38*iLook.z+.21*iLook.w)*exp(-(infinite?.017:.085)*z)
+    if(dome)tint=mix(vec3(.05,.78,.42),vec3(1.,.57,.16),smoothstep(-.2,.2,p.y));
+    if(tunnel)tint=mix(vec3(.36,.22,1.),vec3(.10,.86,1.),smoothstep(-.25,.32,p.x));
+    light+=tint*(.15+1.65*a+.38*iLook.z+.21*iLook.w)*exp(-(infinite?.017:(tunnel?.048:.085))*z)
         *(.12+max(lines.x,lines.y)+.6*lines.x*lines.y);
     light+=vec3(.36,.16,.64)*exp(-32.*y)*(.45+iBands.y);
     if(infinite){

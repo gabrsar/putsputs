@@ -741,6 +741,12 @@ Zoom respirado|Breathing zoom|呼吸缩放|साँस जैसा ज़ू�
 8-bit · keygen|8-bit · keygen|8 位 · 注册机风格|8-बिट · कीजेन|8 bits · keygen|٨ بت · كيجن
 Bossa nova|Bossa nova|波萨诺瓦|बोसा नोवा|Bossa nova|بوسا نوفا
 Twinkle Twinkle Little Star|Twinkle Twinkle Little Star|一闪一闪小星星|टिमटिम नन्हा तारा|Estrellita, ¿dónde estás?|تلألئي يا نجمة صغيرة
+Cúpula de luz|Dome of light|光穹|प्रकाश का गुंबद|Cúpula de luz|قبة الضوء
+Túnel de grade|Grid tunnel|网格隧道|ग्रिड सुरंग|Túnel de rejilla|نفق شبكي
+Delta refletido|Reflected delta|三角洲倒影|डेल्टा का प्रतिबिंब|Delta reflejado|دلتا منعكسة
+Circuito âmbar|Amber circuit|琥珀色电路|अंबरी परिपथ|Circuito ámbar|دائرة كهرمانية
+Campo estelar|Star field|星野|तारों का क्षेत्र|Campo estelar|حقل نجمي
+Rastros transversais|Crosswise trails|横向拖尾|आड़ी लकीरें|Estelas transversales|آثار عرضية
 Cascata vertical|Vertical cascade|垂直瀑布|खड़ी जलधारा|Cascada vertical|شلال عمودي
 Quatro espelhos|Four mirrors|四面镜|चार दर्पण|Cuatro espejos|أربع مرايا
 Ondas cruzadas|Crossing waves|交错波纹|एक-दूसरे को काटती तरंगें|Ondas cruzadas|موجات متقاطعة

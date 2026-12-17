@@ -58,7 +58,7 @@ const PresetSettings=(()=>{
   'file:presets/shader-bulb-atlas.js':['model','Original','Mergulho','Jardins gêmeos','Turbulento','Calmo'],
   'file:presets/shader-chromatic-tide.frag':['model','Original','Arco','Espiral','Cascata vertical','Quatro espelhos','Ondas cruzadas'],
   'file:presets/shader-club-fog.js':['model','Original','Névoa densa','Reflexo fosco','Canhões giratórios','Feixes alternados','Pulso de luz'],
-  'file:presets/shader-electric-estuary.frag':['model','Original','Facetas coloridas','Lago calmo'],
+  'file:presets/shader-electric-estuary.frag':['model','Original','Facetas coloridas','Lago calmo','Delta refletido','Circuito âmbar'],
   'file:presets/shader-fire.js':['model','Original','Fogo em pixels','Vórtices de ar','Fogo frio','Fogo quente','Fagulhas','Vento'],
   'file:presets/shader-laser.js':['model','Original','Lóbulos variáveis','Lóbulos fixos','Céu estelar','Fumaça difusa','Rastro torcido'],
   'file:presets/shader-luminous-corridor.js':['model','Original','Espiral','Voo inverso','Luz baixa'],
@@ -68,7 +68,7 @@ const PresetSettings=(()=>{
   'file:presets/shader-octogram.js':['model','Original','Denso','Hexágonos','Contrarrotação','Fundo caleidoscópico','Fundo grave'],
   'file:presets/shader-opal.frag':['model','Original','Macro','Fundo espectral','Torção'],
   'file:presets/shader-phosphor-current.frag':['model','Original','Espiral dupla','Seis pétalas','Anéis quadrados','Losangos de fósforo','Órbitas gêmeas'],
-  'file:presets/shader-space-grid.frag':['model','Original','Estéreo vertical','Horizonte infinito'],
+  'file:presets/shader-space-grid.frag':['model','Original','Estéreo vertical','Horizonte infinito','Cúpula de luz','Túnel de grade'],
   'file:presets/shader-space-planes.frag':['model','Original','Senoides','Barras em camadas','Girando','Fundo espectral','Fundo em espiral','Largo'],
   'file:presets/shader-space-ring.frag':['model','Original','Osciloscópio radial','Rosácea','Para dentro','Torcido','Fundo espectral'],
   'file:presets/shader-tunnel.js':['model','Três bandas','Duas bandas','Seis bandas'],
@@ -99,7 +99,7 @@ const PresetSettings=(()=>{
   'file:presets/psychedelic-tunnel.js':['model','Original','Fluxo inverso','Arrancada','Abismo'],
   'file:presets/psychedelic-liquid.js':['model','Original','Seis lóbulos','Rastro persistente','Torção cruzada'],
   'file:presets/retro-scope.js':['model','Original','Bancada analógica','Dois canais','Janela longa','Monitor de fase'],
-  'file:presets/shader-warp-stars.js':['model','Original','Rastros curtos','Rastros longos']
+  'file:presets/shader-warp-stars.js':['model','Original','Rastros curtos','Rastros longos','Campo estelar','Rastros transversais']
  };
  const variations=[
   {label:'Original',icon:'M12 2 22 12 12 22 2 12Z M12 9 15 12 12 15 9 12Z', common:[1,1,1,0,1], shape:0},
