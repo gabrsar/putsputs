@@ -784,36 +784,36 @@ Abra Visuais para escolher o modo. Zen tem movimentos suaves. Party traz luzes p
 
   let activeLanguage=detectLanguage();
 
-  // The word order of the opening question varies by language.
+  // The order of the opening lines varies by language.
   const introQuestions = {
     'pt-BR': [
-      ['Você consegue','ouvir','sua música?'],
-      ['Você consegue','sentir','sua música?'],
+      ['Você consegue','ouvir','sua música!'],
+      ['Você consegue','sentir','sua música!'],
       ['Mas você consegue','ver','sua música?']
     ],
     en: [
-      ['Can you','hear','your music?'],
-      ['Can you','feel','your music?'],
+      ['You can','hear','your music!'],
+      ['You can','feel','your music!'],
       ['But can you','see','your music?']
     ],
     'zh-CN': [
-      ['你能','听见','自己的音乐吗？'],
-      ['你能','感受到','自己的音乐吗？'],
+      ['你能','听见','自己的音乐！'],
+      ['你能','感受到','自己的音乐！'],
       ['但你能','看见','自己的音乐吗？']
     ],
     hi: [
-      ['क्या आप अपने संगीत को','सुन','सकते हैं?'],
-      ['क्या आप अपने संगीत को','महसूस कर','सकते हैं?'],
+      ['आप अपने संगीत को','सुन','सकते हैं!'],
+      ['आप अपने संगीत को','महसूस कर','सकते हैं!'],
       ['लेकिन क्या आप अपने संगीत को','देख','सकते हैं?']
     ],
     es: [
-      ['¿Puedes','oír','tu música?'],
-      ['¿Puedes','sentir','tu música?'],
+      ['¡Puedes','oír','tu música!'],
+      ['¡Puedes','sentir','tu música!'],
       ['¿Pero puedes','ver','tu música?']
     ],
     ar: [
-      ['هل يمكنك','سماع','موسيقاك؟'],
-      ['هل يمكنك','الإحساس','بموسيقاك؟'],
+      ['يمكنك','سماع','موسيقاك!'],
+      ['يمكنك','الإحساس','بموسيقاك!'],
       ['لكن هل يمكنك','رؤية','موسيقاك؟']
     ]
   };

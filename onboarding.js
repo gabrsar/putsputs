@@ -168,7 +168,7 @@ panel.innerHTML=`
   <span id="intro-question"></span>
   <strong><span></span>
    <span class="intro-spectrum" aria-hidden="true"></span>
-  </strong><span class="intro-end"><span></span><svg class="intro-check" aria-hidden="true" viewBox="0 0 44 44"><path pathLength="1" d="M6 23 17 34 38 10"/></svg></span>
+  </strong><span class="intro-end"></span>
   <small>▶　${t('Toque para ouvir')}</small>
  </button>
  <button id="intro-advance" hidden aria-label="${t('Começar tutorial')}"></button>
@@ -274,18 +274,13 @@ function setWord(index){
  const display=value=>['pt-BR','en','es'].includes(PutsI18n.language)?value.toLocaleUpperCase(PutsI18n.language):value;
  $('intro-question').textContent=display(question.before);
  verb.firstElementChild.textContent=display(question.verb);
- start.querySelector('.intro-end > span').textContent=display(question.after);
+ start.querySelector('.intro-end').textContent=display(question.after);
  start.setAttribute('aria-label',question.label+' '+t('Toque para ouvir'));
  verb.classList.toggle('bass',word===1);
  verb.classList.toggle('answer',word===2);
- if(word===2){
-  if(!reducedMotion.matches){
-   api.beat=1.6;
-   verb.animate([{clipPath:'inset(0 50%)'},{clipPath:'inset(0 -150%)'}],{duration:520,easing:'ease-out'});
-  }
- }else{
-  start.querySelector('.intro-check path').animate([{strokeDashoffset:1},{strokeDashoffset:0}],
-   {delay:950,duration:340,fill:'both',easing:'ease-out'});
+ if(word===2&&!reducedMotion.matches){
+  api.beat=1.6;
+  verb.animate([{clipPath:'inset(0 50%)'},{clipPath:'inset(0 -150%)'}],{duration:520,easing:'ease-out'});
  }
 }
 setWord(reducedMotion.matches?2:0);

@@ -31,6 +31,7 @@ for (const lang of ['pt-BR','en','zh-CN','hi','es','ar']) test('UI, capture and 
     const question=introQuestion(step);
     assert.ok(question.before && question.verb && question.after);
     assert.ok(question.label.includes(question.verb));
+    assert.match(question.label, step===2 ? /[?？؟]$/ : /[!！]$/);
     if (lang!=='en') assert.doesNotMatch(question.label,/Can you|But can you/);
   }
   for (const source of [
