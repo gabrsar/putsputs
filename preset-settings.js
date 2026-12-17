@@ -26,6 +26,13 @@ const PresetSettings=(()=>{
   slider('meter','Sensibilidade das barras',.5,1.8,.05,1)
  ];
  const builtIn={
+  'file:presets/shader-storm.js':[
+   slider('drift','Movimento da paisagem',0,3,.1,1),
+   slider('growth','Velocidade da descarga',.65,2,.05,1),
+   slider('sensitivity','Sensibilidade dos raios',.5,2,.05,1),
+   slider('flash','Intensidade do clarão',0,1.5,.05,.85),
+   slider('rain','Densidade da chuva',0,2,.05,1)
+  ],
   'file:presets/vfd-observatory.js':vfd,
   'file:presets/vfd-pixel-matrix.js':vfd,
   'file:presets/kaleido-liquid.js':[
@@ -42,6 +49,7 @@ const PresetSettings=(()=>{
  };
  const meters=['meterMode','Barras','Linha','Espelhado'];
  const models={
+  'file:presets/shader-storm.js':['model','Nuvens','Pôr do sol','Synthwave','Aurora boreal','Eclipse','Chuva','Raios','Clarões','Céu dinâmico','Revoada'],
   'file:visual.js':['model','Original','Relevo baixo','Histórico curto'],
   'file:presets/avs-dot-plane.js':['model','Original','Wireframe','Paralaxe'],
   'file:presets/avs-roto-feedback.js':['model','Original','Rastros curtos','Rastros longos','Para dentro'],
@@ -110,6 +118,7 @@ const PresetSettings=(()=>{
  // Each row is exclusive. Remaining nonzero IDs are independent switches.
  // Preserve label indices so old single-choice looks can be restored.
  const layouts={
+  'shader-storm':[[1,2,3,4]],
   'shader-tunnel':[[1,2,3]], 'shader-nebular-afterglow':[[1,2]], 'shader-fractal-halo':[[1,2]],
   'visual':[], 'avs-dot-plane':[], 'avs-roto-feedback':[[1,2]],
   'avs-scope-star':[], 'avs-bass-spin':[[1,2]], 'doom-fire':[],
@@ -143,7 +152,14 @@ const PresetSettings=(()=>{
   const selected=(value,row)=>groups?row.find(id=>value&bit(id))??0:value;
   const choose=(value,row,id)=>groups?(value&~mask(row))|bit(id):id;
   if(!groups)return {rows,effects,selected,choose,value:record.model};
-  let value=Number.isInteger(record.mods)?record.mods&mask(ids):bit(record.model);
+  // Old storm looks combined the sky with weather. Restore the whole scene.
+  let initial=bit(record.model);
+  if(name==='shader-storm'){
+   const rain=bit(5),bolt=bit(6),flash=bit(7),storm=rain|bolt|flash;
+   initial=[storm,rain,bolt|flash,flash,0,bit(1)|bolt|flash,bit(2)|bolt|flash,
+    bit(3)|bolt|flash,bit(4)|bolt|flash,storm|bit(8)|bit(9)][record.model]??storm;
+  }
+  let value=Number.isInteger(record.mods)?record.mods&mask(ids):initial;
   for(const row of rows)value=choose(value,row,shuffle?randomItem(row):selected(value,row));
   if(shuffle)for(const id of effects)value=choose(value,[id],Math.random()<.35?id:0);
   // The two scope switches belong to the analog bench.

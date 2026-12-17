@@ -1126,6 +1126,22 @@ Incandescência|Heat glow|热辉光|ताप की चमक|Incandescencia|ت
 Nove bandas|Nine bands|九频段|नौ बैंड|Nueve bandas|تسعة نطاقات
 Medidores espelhados|Mirrored meters|镜像电平表|प्रतिबिंबित मीटर|Medidores en espejo|مقاييس معكوسة
 Eclipse|Eclipse|日食|ग्रहण|Eclipse|كسوف
+Shader · Raios|Shader · Lightning|着色器 · 闪电|शेडर · बिजली|Shader · Rayos|مؤثر · البرق
+Combine o céu, a chuva e as descargas sobre o lago. O céu dinâmico reage aos picos da música.|Mix sky, rain and lightning over the lake. Dynamic sky responds to musical peaks.|自由搭配湖上的天空、雨和闪电。动态天空随音乐峰值变化。|झील के ऊपर आकाश, बारिश और बिजली मिलाएँ। गतिशील आकाश संगीत के शिखरों पर प्रतिक्रिया देता है।|Combina cielo, lluvia y rayos sobre el lago. El cielo dinámico reacciona a los picos de la música.|امزج السماء والمطر والبرق فوق البحيرة. تتفاعل السماء المتحركة مع ذروات الموسيقى.
+Nuvens|Clouds|云层|बादल|Nubes|غيوم
+Pôr do sol|Sunset|日落|सूर्यास्त|Atardecer|غروب الشمس
+Synthwave|Synthwave|合成波|सिंथवेव|Synthwave|سينث ويف
+Aurora boreal|Northern lights|北极光|ध्रुवीय ज्योति|Aurora boreal|الشفق القطبي
+Chuva|Rain|雨|बारिश|Lluvia|مطر
+Raios|Bolts|闪电|बिजली|Rayos|صواعق
+Clarões|Flashes|闪光|चमक|Destellos|ومضات
+Céu dinâmico|Dynamic sky|动态天空|गतिशील आकाश|Cielo dinámico|سماء متحركة
+Revoada|Flock|鸟群|पक्षियों का झुंड|Bandada|سرب طيور
+Movimento da paisagem|Landscape motion|景观移动|दृश्य की गति|Movimiento del paisaje|حركة المشهد
+Velocidade da descarga|Bolt speed|闪电速度|बिजली की गति|Velocidad del rayo|سرعة البرق
+Sensibilidade dos raios|Lightning sensitivity|闪电灵敏度|बिजली की संवेदनशीलता|Sensibilidad de los rayos|حساسية البرق
+Intensidade do clarão|Flash intensity|闪光强度|चमक की तीव्रता|Intensidad del destello|شدة الوميض
+Densidade da chuva|Rain density|降雨密度|बारिश का घनत्व|Densidad de lluvia|كثافة المطر
 Variante|Variant|变体|प्रकार|Variante|النسخة
 Efeitos|Effects|效果|प्रभाव|Efectos|المؤثرات
 Modelo|Model|模型|मॉडल|Modelo|النموذج

@@ -10,7 +10,7 @@ test('Every model has one control and older single selections survive',()=>{
  const seen=new Set();
  for(const [key,[field,...labels]] of Object.entries(models)){
   for(let model=0;model<labels.length;model++){
-   const {packed,value,rows,effects}=options(key,{model});
+   const {packed,value,rows,effects}=options(key,key.endsWith("shader-storm.js")?{mods:model?1<<(model-1):0}:{model});
    if(packed)seen.add(key.slice(5).split('/').pop().split('.')[0]);
    const ids=rows.flat().filter(Boolean).concat(effects).sort((a,b)=>a-b);
    assert.deepEqual(ids,labels.slice(1).map((_,i)=>i+1),key);
@@ -38,4 +38,19 @@ test('Camera and material have independent defaults in Menger',()=>{
  assert.equal(selected(value,rows[0]),1);
  assert.equal(selected(value,rows[1]),3);
  assert.equal(value,5);
+});
+
+test('Storm restores the old weather, including a cloud-only sky and flashes without bolts',()=>{
+ const key='file:presets/shader-storm.js';
+ const old=[112,16,96,64,0,97,98,100,104,496];
+ old.forEach((expected,model)=>assert.equal(options(key,{model}).value,expected));
+ const {choose,rows,effects}=options(key,{model:0});
+ assert.deepEqual(effects,[5,6,7,8,9]);
+ for(let flags=0;flags<32;flags++){
+  for(const sky of rows[0]){
+   const value=choose(flags<<4,rows[0],sky);
+   assert.equal(value>>4,flags);
+   assert.equal(options(key,{model:0,mods:value}).value,value);
+  }
+ }
 });
