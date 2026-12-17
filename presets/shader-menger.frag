@@ -12,14 +12,15 @@ out vec4 color;
 float stone(vec3 p, float footprint) {
     float distanceToWall = -1.;
     float cell = 1.;
+    float opening=abertura+.044*iLook.y+.022*iLook.z;
     for (int level=0; level<5; ++level) {
         vec3 v = abs(mod(p + cell, 2.*cell) - cell);
         float middle = max(min(v.x,v.y),min(max(v.x,v.y),v.z));
-        float opening=abertura+.044*iLook.y+.022*iLook.z;
         float cut = cell*opening - middle;
         distanceToWall = max(distanceToWall,cut);
         cell /= 3.;
-        if (cell < footprint*1.5) break;
+        // Smaller cuts can only reach cell*opening, even on their centerline.
+        if (cell < footprint*1.5 || distanceToWall >= cell*opening) break;
     }
     return distanceToWall;
 }
