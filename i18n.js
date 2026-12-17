@@ -8,8 +8,6 @@
 Outros visuais|Other visuals|其他视觉效果|अन्य दृश्य|Otros efectos|مؤثرات أخرى
 Tecnologia|Technology|技术|तकनीक|Tecnología|التقنية
 Como funciona|How it works|工作原理|यह कैसे काम करता है|Cómo funciona|كيف يعمل
-Saiba mais|Learn more|了解更多|और जानें|Más información|اعرف المزيد
-3Blue1Brown|3Blue1Brown|3Blue1Brown|3Blue1Brown|3Blue1Brown|3Blue1Brown
 Onda|Wave|波形|तरंग|Onda|الموجة
 Espectro|Spectrum|频谱|स्पेक्ट्रम|Espectro|الطيف
 Visual|Visual|画面|दृश्य|Imagen|الصورة
@@ -55,6 +53,21 @@ Reprodução|Playback|播放|प्लेबैक|Reproducción|التشغيل
 ♫ Música de exemplo|♫ Sample music|♫ 示例音乐|♫ उदाहरण संगीत|♫ Música de ejemplo|♫ موسيقى تجريبية
 Música de exemplo|Sample music|示例音乐|उदाहरण संगीत|Música de ejemplo|موسيقى تجريبية
 Rádios do mundo|World radio|世界电台|दुनिया के रेडियो|Radios del mundo|إذاعات من العالم
+Estilo musical|Music genre|音乐风格|संगीत शैली|Género musical|النوع الموسيقي
+País|Country|国家或地区|देश|País|البلد
+Todos os estilos|All genres|所有风格|सभी शैलियाँ|Todos los géneros|كل الأنواع
+Todos os países|All countries|所有国家和地区|सभी देश|Todos los países|كل البلدان
+Nenhuma rádio com esses filtros.|No stations match these filters.|没有符合这些条件的电台。|इन फ़िल्टर से कोई स्टेशन नहीं मिला।|Ninguna radio coincide con estos filtros.|لا توجد محطات تطابق عوامل التصفية هذه.
+Mostrar mais rádios|Show more stations|显示更多电台|और स्टेशन दिखाएँ|Mostrar más radios|عرض محطات أخرى
+Rock e indie|Rock and indie|摇滚与独立音乐|रॉक और इंडी|Rock e indie|روك وإندي
+Pop e hits|Pop and hits|流行与热门歌曲|पॉप और हिट गाने|Pop y éxitos|بوب وأغانٍ رائجة
+Eletrônica|Electronic|电子音乐|इलेक्ट्रॉनिक|Electrónica|موسيقى إلكترونية
+Jazz e blues|Jazz and blues|爵士与布鲁斯|जैज़ और ब्लूज़|Jazz y blues|جاز وبلوز
+Soul e funk|Soul and funk|灵魂乐与放克|सोल और फ़ंक|Soul y funk|سول وفانك
+Hip-hop e rap|Hip-hop and rap|嘻哈与说唱|हिप-हॉप और रैप|Hip-hop y rap|هيب هوب وراب
+Música clássica|Classical music|古典音乐|शास्त्रीय संगीत|Música clásica|موسيقى كلاسيكية
+Música regional e do mundo|Regional and world music|地区音乐与世界音乐|क्षेत्रीय और विश्व संगीत|Música regional y del mundo|موسيقى إقليمية وعالمية
+Eclética|Eclectic|多元音乐|मिश्रित संगीत|Ecléctica|موسيقى متنوعة
 Seu áudio|Your audio|你的音频|आपका ऑडियो|Tu audio|صوتك
 Músicas de exemplo|Sample music|示例音乐|उदाहरण संगीत|Música de ejemplo|موسيقى تجريبية
 Rádio ao vivo|Live radio|电台直播|लाइव रेडियो|Radio en directo|إذاعة مباشرة
@@ -782,7 +795,13 @@ Pronto, vou explorar|Ready to explore|开始探索|एक्सप्लोर �
 Pular apresentação|Skip introduction|跳过介绍|परिचय छोड़ें|Saltar presentación|تخطي المقدمة
 Apoiar pelo PayPal|Support via PayPal|通过 PayPal 支持|PayPal से सहयोग करें|Apoyar con PayPal|ادعم عبر PayPal
 Preferências de cookies|Cookie preferences|Cookie 偏好设置|कुकी प्राथमिकताएँ|Preferencias de cookies|تفضيلات ملفات تعريف الارتباط
-Permitir cookies do Google Analytics para medir visitas e cliques no botão de apoio?|Allow Google Analytics cookies to measure visits and clicks on the support button?|允许 Google Analytics 使用 Cookie 统计访问量和支持按钮的点击次数吗？|विज़िट और सहयोग बटन पर क्लिक मापने के लिए Google Analytics कुकी की अनुमति दें?|¿Permitir cookies de Google Analytics para medir visitas y clics en el botón de apoyo?|هل تسمح بملفات تعريف ارتباط Google Analytics لقياس الزيارات والنقرات على زر الدعم؟
+Vc veio ouvir música, mas topa um cookie?|You came for the music, but how about a cookie?|你是来听音乐的，要不要来块 Cookie？|आप संगीत सुनने आए हैं, पर एक कुकी लेंगे?|Viniste a escuchar música, pero ¿te apetece una cookie?|جئت لسماع الموسيقى، فهل تودّ كوكي؟
+A gente usa cookies pra saber quanta gente passa por aqui e como usa o site. O navegador também guarda seus estilos preferidos. Só isso mesmo.|We use cookies to see how many people stop by and how they use the site. Your browser also remembers your favorite styles. That's it.|我们用 Cookie 了解有多少人来过，以及大家如何使用网站。你的浏览器也会记住你喜欢的风格。就这些。|हम कुकीज़ से जानते हैं कि कितने लोग यहाँ आते हैं और साइट का इस्तेमाल कैसे करते हैं। आपका ब्राउज़र आपकी पसंदीदा शैलियाँ भी याद रखता है। बस इतना ही।|Usamos cookies para saber cuánta gente pasa por aquí y cómo usa el sitio. Tu navegador también recuerda tus estilos favoritos. Eso es todo.|نستخدم الكوكيز لمعرفة عدد الزوّار وكيف يستخدمون الموقع. ويتذكّر متصفّحك أنماطك المفضّلة أيضًا. هذا كل شيء.
+É opcional, mas ajuda MUITO. E esses cookies são livres de açúcar. Topa?|It's optional, but it helps A LOT. And these cookies are sugar-free. Up for it?|你可以自由选择，但这真的很有帮助。而且这些 Cookie 不含糖。愿意吗？|यह वैकल्पिक है, लेकिन इससे बहुत मदद मिलती है। और इन कुकीज़ में चीनी भी नहीं है। मंज़ूर है?|Es opcional, pero ayuda MUCHO. Y estas cookies no tienen azúcar. ¿Te animas?|الأمر اختياري، لكنه يساعدنا كثيرًا. وهذه الكوكيز خالية من السكر. هل توافق؟
+Não, obrigado, estou de regime.|No thanks, I'm on a diet.|不了，谢谢，我在节食。|नहीं, शुक्रिया, मैं डाइट पर हूँ।|No, gracias, estoy a dieta.|لا، شكرًا، أنا على حمية.
+Aceitar cookies|Accept cookies|接受 Cookie|कुकीज़ स्वीकार करें|Aceptar cookies|قبول الكوكيز
+Que raios é um cookie?|What the heck is a cookie?|Cookie 到底是什么？|आख़िर कुकी क्या है?|¿Qué rayos es una cookie?|ما هي الكوكيز أصلًا؟
+É um pedacinho de informação que um site pede pro navegador guardar. Aqui, os cookies de medição só entram em cena se você aceitar.|It's a tiny bit of information a website asks your browser to keep. Here, analytics cookies only kick in if you accept.|它是网站请浏览器保存的一小段信息。在这里，你接受后，我们才会启用统计 Cookie。|यह छोटी-सी जानकारी है जिसे कोई साइट आपके ब्राउज़र से सहेजने को कहती है। यहाँ, वेबसाइट के इस्तेमाल को मापने वाली कुकीज़ तभी चालू होती हैं जब आप स्वीकार करते हैं।|Es un pedacito de información que un sitio le pide al navegador que guarde. Aquí, las cookies de medición solo entran en juego si las aceptas.|إنها معلومة صغيرة يطلب الموقع من متصفّحك حفظها. هنا، لا تعمل ملفات تعريف الارتباط الخاصة بالقياس إلا إذا وافقت.
 Recusar|Decline|拒绝|अस्वीकार करें|Rechazar|رفض
 Permitir|Allow|允许|अनुमति दें|Permitir|السماح
 Rever tutorial|Replay tutorial|重看介绍|परिचय फिर देखें|Volver a ver la presentación|إعادة المقدمة
@@ -1032,7 +1051,7 @@ Tubo verde com retícula gravada e persistência de fósforo. O disparo na subid
 Osciloscópio · monitor de fase|Oscilloscope · phase monitor|示波器 · 相位监视器|ऑसिलोस्कोप · फ़ेज़ मॉनिटर|Osciloscopio · monitor de fase|راسم ذبذبات · مراقب الطور
 Um feixe âmbar desenha a relação entre os canais. Em mono, compara a onda com uma cópia atrasada.|An amber beam draws the relationship between the channels. In mono, compare the waveform to a delayed copy.|琥珀色光束描绘了通道之间的关系。在单声道中，将波形与延迟副本进行比较。|एक एम्बर किरण चैनलों के बीच संबंध बनाती है। मोनो में, तरंगरूप की तुलना विलंबित प्रतिलिपि से करें।|Un haz de color ámbar dibuja la relación entre los canales. En mono, compare la forma de onda con una copia retrasada.|شعاع كهرماني يرسم العلاقة بين القنوات. في الحالة الأحادية، قارن الشكل الموجي بنسخة متأخرة.
 Retrô · Osciloscópio CRT|Retro · CRT oscilloscope|复古 · CRT 示波器|रेट्रो · CRT ऑसिलोस्कोप|Retro · osciloscopio CRT|كلاسيكي · راسم CRT
-A onda real do áudio varre uma grade azul com rastros de fósforo.|The live waveform sweeps across a blue grid.|实时波形扫过蓝色网格。|ध्वनि तरंग नीली जाली पर दौड़ती है।|La onda en vivo recorre una cuadrícula azul.|تمسح الموجة الحية شبكة زرقاء.
+Onda real do áudio com rastros de fósforo. Troque o Modelo para usar a bancada analógica, a janela longa ou o monitor de fase.|The live waveform leaves phosphor trails. Change Model to use the analog bench, long sweep or phase monitor.|实时波形留下荧光余辉。切换模式可使用模拟示波器、长时基或相位监视器。|लाइव ध्वनि तरंग फ़ॉस्फ़र की लकीरें छोड़ती है। एनालॉग बेंच, लंबी स्वीप या फ़ेज़ मॉनिटर के लिए मॉडल बदलें।|La onda en vivo deja rastros de fósforo. Cambia el modelo para usar el banco analógico, el barrido largo o el monitor de fase.|تترك الموجة الحية آثارًا فسفورية. غيّر النموذج لاستخدام راسم الذبذبات التناظري أو المسح الطويل أو مراقب الطور.
 Retrô · Vórtice de fósforo|Retro · phosphor vortex|复古 · 磷光漩涡|रेट्रो · फ़ॉस्फ़र भँवर|Retro · vórtice de fósforo|كلاسيكي · دوامة فسفورية
 Laços puxados pelo grave deixam espirais de cor com realimentação.|Loops pulled by the bass leave spirals of color with feedback.|由低音拉动的循环留下带有反馈的颜色螺旋。|बेस द्वारा खींचे गए लूप फीडबैक के साथ रंग के सर्पिल छोड़ते हैं।|Los loops tirados por el bajo dejan espirales de color con retroalimentación.|الحلقات التي يتم سحبها بواسطة الجهير تترك حلزونات من الألوان مع ردود الفعل.
 Rios cromáticos com memória desfocada, dobras Perlin, glow e centelhas que entram em certas frases.|Chromatic rivers with blurred memory, Perlin folds, glow and sparks that enter certain phrases.|记忆模糊的彩色河流、柏林褶皱、光芒和火花进入某些短语。|धुंधली याददाश्त वाली रंगीन नदियाँ, पर्लिन सिलवटें, चमक और चिंगारी जो कुछ वाक्यांशों में प्रवेश करती हैं।|Ríos cromáticos con memoria borrosa, pliegues de Perlin, brillos y chispas que entran en determinadas frases.|أنهار لونية ذات ذاكرة غير واضحة، طيات بيرلين، وهج وشرارة تدخل في عبارات معينة.

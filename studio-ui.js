@@ -119,15 +119,29 @@
  document.addEventListener('pointerdown',e=>{if(!$('source-panel').hidden&&!e.target.closest('#source-panel,#track-picker,#fullscreen-track-picker'))sourcePanel(false);});
  $('local-files-toggle').onclick=()=>{const options=$('local-file-options');options.hidden=!options.hidden;$('local-files-toggle').setAttribute('aria-expanded',String(!options.hidden));placeSource();};
  const stations = [
-  {name:'Radio Paradise', country:'Estados Unidos', credit:'Main Mix', site:'https://radioparadise.com/', url:'https://stream.radioparadise.com/mp3-128'},
-  {name:'FIP', country:'França', credit:'Radio France', site:'https://www.radiofrance.fr/fip', url:'https://icecast.radiofrance.fr/fip-midfi.mp3?id=openapi'},
-  {name:'NTS 1', catalogueName:'NTS Radio 1', country:'Reino Unido', credit:'Londres', site:'https://www.nts.live/', url:'https://streams.radiomast.io/nts1'},
-  {name:'KEXP', country:'Estados Unidos', credit:'Seattle', site:'https://www.kexp.org/listen/', url:'https://kexp.streamguys1.com/kexp160.aac'},
-  {name:'Antena 3', catalogueName:'RTP Antena 3', country:'Portugal', credit:'RTP', site:'https://antena3.rtp.pt/', url:'https://radiocast.rtp.pt/antena380a.mp3'},
-  {name:'DLF Nova', catalogueName:'Deutschlandfunk Nova', country:'Alemanha', credit:'Deutschlandfunk Nova', site:'https://www.deutschlandfunknova.de/', url:'https://st03.sslstream.dlf.de/dlf/03/128/mp3/stream.mp3'}
+  {name:'Radio Paradise', countryCode:'US', genres:['eclectic','rock'], credit:'Main Mix', site:'https://radioparadise.com/', url:'https://stream.radioparadise.com/mp3-128'},
+  {name:'FIP', countryCode:'FR', genres:['eclectic','jazz'], credit:'Radio France', site:'https://www.radiofrance.fr/fip', url:'https://icecast.radiofrance.fr/fip-midfi.mp3?id=openapi'},
+  {name:'NTS 1', catalogueName:'NTS Radio 1', countryCode:'GB', genres:['eclectic','electronic'], credit:'Londres', site:'https://www.nts.live/', url:'https://streams.radiomast.io/nts1'},
+  {name:'KEXP', countryCode:'US', genres:['rock'], credit:'Seattle', site:'https://www.kexp.org/listen/', url:'https://kexp.streamguys1.com/kexp160.aac'},
+  {name:'Antena 3', catalogueName:'RTP Antena 3', countryCode:'PT', genres:['rock','eclectic'], credit:'RTP', site:'https://antena3.rtp.pt/', url:'https://radiocast.rtp.pt/antena380a.mp3'},
+  {name:'DLF Nova', catalogueName:'Deutschlandfunk Nova', countryCode:'DE', genres:['pop','eclectic'], credit:'Deutschlandfunk Nova', site:'https://www.deutschlandfunknova.de/', url:'https://st03.sslstream.dlf.de/dlf/03/128/mp3/stream.mp3'}
  ];
+ const radioGenres={
+  rock:['Rock e indie', /\b(rock|indie|alternative|metal|punk|grunge)\b/],
+  pop:['Pop e hits', /\b(pop|hits|top 40|oldies|schlager|80s|90s)\b/],
+  electronic:['Eletrônica', /\b(electronic|electronica|eletronica|electro|dance|edm|house|techno|trance|ambient|chillout|downtempo|drum and bass)\b/],
+  jazz:['Jazz e blues', /\b(jazz|blues|swing)\b/],
+  soul:['Soul e funk', /\b(soul|funk|disco|rnb|r b|rhythm and blues)\b/],
+  hiphop:['Hip-hop e rap', /\b(hip hop|hiphop|rap|trap)\b/],
+  classical:['Música clássica', /\b(classical|classica|klassik|opera|orchestral|baroque)\b/],
+  world:['Música regional e do mundo', /\b(world|folk|traditional|reggae|latin|latina|salsa|bachata|reggaeton|samba|bossa nova|mpb|forro|sertanejo|country|afrobeats)\b/],
+  eclectic:['Eclética', /\b(eclectic|variety|freeform|eclectica)\b/]
+ };
  const stationButtons = new Map();
  const discoveries = [];
+ const radioGenre=$('radio-genre'),radioRegion=$('radio-country'),radioList=$('radio-stations'),radioMore=$('radio-more');
+ const radioPageSize=8;
+ let radioLimit=radioPageSize;
  let radioCatalogue=[];
  let discoveryRequest;
  const radioBrowser = 'https://de1.api.radio-browser.info';
@@ -145,33 +159,43 @@
   if(!response.ok)throw Error('Radio Browser unavailable');
   const results=await response.json();
   if(!Array.isArray(results)||!results.length)throw Error('Radio Browser returned no stations');
-  return results;
- }
- function discoverStations(){
-  const current=avsPlayer.currentStation;
-  const excluded=[...stationButtons.keys(),...(current?[current]:[])];
-  const names=excluded.flatMap(entry=>[entry.name,entry.catalogueName].filter(Boolean).map(stationName));
-  const seen=new Set(excluded.map(entry=>streamKey(new URL(entry.url))));
+  const names=stations.flatMap(entry=>[entry.name,entry.catalogueName].filter(Boolean).map(stationName));
+  const seen=new Set(stations.map(entry=>streamKey(new URL(entry.url))));
   const pool=[];
-  for(const entry of radioCatalogue){
-   const name=entry.name?.trim(),url=webAddress(entry.url_resolved);
-   if(!name||!url||Number(entry.hls)||entry.stationuuid===current?.id)continue;
+  for(const entry of results){
+   const name=entry?.name?.trim(),url=webAddress(entry?.url_resolved);
+   if(!name||!url||Number(entry.hls))continue;
    const key=streamKey(url),label=stationName(name);
    if(!label||seen.has(key)||names.some(visible=>label===visible||label.startsWith(visible+' ')))continue;
    const site=webAddress(entry.homepage);
    if([url,site].some(address=>address?.hostname.match(/(^|\.)somafm\.com$/i)))continue;
    seen.add(key);
-   pool.push({name,url:url.href,site:site?.href,country:entry.country,countryCode:entry.countrycode,id:entry.stationuuid});
+   const tags=stationName(entry.tags||'');
+   const genres=Object.keys(radioGenres).filter(key=>radioGenres[key][1].test(tags));
+   pool.push({name,url:url.href,site:site?.href,country:entry.country,countryCode:entry.countrycode,id:entry.stationuuid,genres});
   }
+  return pool;
+ }
+ function matchesRadioFilters(station){
+  return (!radioGenre.value||station.genres?.includes(radioGenre.value))
+   &&(!radioRegion.value||radioCountryKey(station)===radioRegion.value);
+ }
+ function discoverStations(){
+  const current=avsPlayer.currentStation;
+  const eligible=station=>station.url!==current?.url&&matchesRadioFilters(station);
+  const familiar=new Set([...stations,...favorites.values(),...discoveries].map(station=>station.url));
+  const pool=radioCatalogue.filter(station=>!familiar.has(station.url)&&eligible(station));
+  if(!pool.length)pool.push(...availableRadios().filter(eligible));
   const choices=[];
   while(pool.length&&choices.length<7)choices.push(pool.splice(Math.floor(Math.random()*pool.length),1)[0]);
-  if(choices.length)return choices;
-  return stations.filter(item=>item!==current).sort(()=>Math.random()-.5);
+  return choices;
+ }
+ function radioCountryKey(station){
+  return /^[A-Z]{2}$/.test(station.countryCode||'')?station.countryCode:(station.country||'');
  }
  function radioCountry(station){
-  if(/^[A-Z]{2}$/.test(station.countryCode||'')&&Intl.DisplayNames){
+  if(/^[A-Z]{2}$/.test(station.countryCode||'')&&Intl.DisplayNames)
    return new Intl.DisplayNames(document.documentElement.lang,{type:'region'}).of(station.countryCode);
-  }
   return window.PutsI18n?.t(station.country||'')??station.country??'';
  }
 
@@ -195,30 +219,81 @@
   try{localStorage.setItem(favoriteKey,JSON.stringify([...favorites.values()]));}
   catch{$('radio-status').textContent=PutsI18n.t('Não foi possível salvar os favoritos.');}
  };
- function showRadioCredit(station){
-  $('radio-random-label').textContent=PutsI18n.t('Me leva pra algum lugar');
-  if(station&&!stationButtons.has(station))addStationPill(station);
-  if(station&&!stations.includes(station)&&!favorites.has(station.url)&&!discoveries.includes(station))discoveries.push(station);
-  for(let i=discoveries.length-1;i>=0;i--){
-   if(favorites.has(discoveries[i].url))discoveries.splice(i,1);
+ function availableRadios(){
+  const unique=new Map();
+  for(const station of [...favorites.values(),...stations,...discoveries,...radioCatalogue]){
+   if(!unique.has(station.url))unique.set(station.url,station);
   }
-  while(discoveries.length>2){
-   const oldest=discoveries.shift();
-   stationButtons.get(oldest).remove();
-   stationButtons.delete(oldest);
+  return [...unique.values()];
+ }
+ function setRadioOptions(select,allLabel,options,collator){
+  const value=select.value;
+  const sorted=[...options].sort((a,b)=>collator.compare(a[1],b[1]));
+  select.replaceChildren(new Option(PutsI18n.t(allLabel),''));
+  for(const [key,label] of sorted)select.add(new Option(label,key));
+  select.value=options.has(value)?value:'';
+ }
+ function renderRadios(updateFilters=false){
+  const entries=availableRadios();
+  const collator=new Intl.Collator(document.documentElement.lang,{sensitivity:'base',numeric:true});
+  if(updateFilters){
+   const genres=new Map(),countries=new Map();
+   for(const entry of entries){
+    for(const genre of entry.genres||[]){
+     if(Object.hasOwn(radioGenres,genre))genres.set(genre,PutsI18n.t(radioGenres[genre][0]));
+    }
+    const country=radioCountryKey(entry);
+    if(country)countries.set(country,radioCountry(entry));
+   }
+   setRadioOptions(radioGenre,'Todos os estilos',genres,collator);
+   setRadioOptions(radioRegion,'Todos os países',countries,collator);
   }
-  let previous=$('radio-random');
-  for(const entry of new Set([...favorites.values(),...stations,...discoveries])){
-   const button=stationButtons.get(entry);
-   if(!button)continue;
-   if(previous.nextElementSibling!==button)previous.after(button);
+  const matches=entries.filter(matchesRadioFilters);
+  if(radioGenre.value||radioRegion.value){
+   matches.sort((a,b)=>Number(favorites.has(b.url))-Number(favorites.has(a.url))||collator.compare(a.name,b.name));
+  }
+  const visible=matches.slice(0,radioLimit);
+  const urls=new Set(visible.map(entry=>entry.url));
+  for(const [url,button] of stationButtons){
+   if(urls.has(url))continue;
+   if(button===document.activeElement)radioGenre.focus({preventScroll:true});
+   button.remove();
+   stationButtons.delete(url);
+  }
+  let previous=null;
+  for(const entry of visible){
+   const button=stationButtons.get(entry.url)||makeStationButton(entry);
+   const details=[radioCountry(entry),...(entry.genres||[]).filter(key=>Object.hasOwn(radioGenres,key))
+    .map(key=>PutsI18n.t(radioGenres[key][0]))].filter(Boolean).join(' · ');
+   const detail=button.lastElementChild;
+   if(detail.textContent!==details)detail.textContent=details;
+   detail.hidden=!details;
+   button.title=[entry.name,details].filter(Boolean).join(' · ');
+   const next=previous?previous.nextElementSibling:radioList.firstElementChild;
+   if(next!==button)radioList.insertBefore(button,next);
    previous=button;
    button.classList.toggle('pinned',favorites.has(entry.url));
-   if(entry.url===avsPlayer.pendingStation?.url)button.setAttribute('aria-busy','true');
-   else button.removeAttribute('aria-busy');
-   if(entry.url===station?.url)button.setAttribute('aria-current','true');
-   else button.removeAttribute('aria-current');
+   setRadioState(button,'aria-busy',entry.url===avsPlayer.pendingStation?.url);
+   setRadioState(button,'aria-current',entry.url===avsPlayer.currentStation?.url);
   }
+  $('radio-empty').hidden=matches.length>0;
+  radioMore.hidden=matches.length<=radioLimit;
+  $('radio-random').disabled=!matches.some(entry=>entry.url!==avsPlayer.currentStation?.url);
+  placeSource();
+ }
+ function setRadioState(button,attribute,active){
+  if(active)button.setAttribute(attribute,'true');
+  else button.removeAttribute(attribute);
+ }
+ function showRadioCredit(station,updateFilters=false){
+  $('radio-random-label').textContent=PutsI18n.t('Me leva pra algum lugar');
+  if(station&&!stations.some(entry=>entry.url===station.url)&&!favorites.has(station.url)&&
+    !discoveries.some(entry=>entry.url===station.url)){
+   discoveries.push(station);
+   if(discoveries.length>2)discoveries.shift();
+   updateFilters=true;
+  }
+  renderRadios(updateFilters);
   const saved=favorites.has(station?.url);
   star.textContent=saved?'★':'☆';
   star.setAttribute('aria-pressed',String(saved));
@@ -236,7 +311,7 @@
   placeSource();
  }
  document.addEventListener('puts-radio-station',({detail:station})=>showRadioCredit(station));
- document.addEventListener('puts-language-change',()=>showRadioCredit(avsPlayer.currentStation));
+ document.addEventListener('puts-language-change',()=>showRadioCredit(avsPlayer.currentStation,true));
  async function tune(selection){
   const selected=await avsPlayer.selectRadio(selection);
   if(!selected||avsPlayer.currentStation!==selected)return;
@@ -254,32 +329,53 @@
    if(discoveryRequest===request)button.removeAttribute('aria-busy');
   }
  }
- function addStationPill(station){
+ function makeStationButton(station){
   const button=document.createElement('button');
   button.type='button';
   button.className='audio-choice radio-station';
-  button.textContent=station.name;
-  button.dataset.i18nSkip='';
-  button.title=[station.name,radioCountry(station)].filter(Boolean).join(' · ');
+  const name=document.createElement('span');
+  name.className='radio-name';
+  name.textContent=station.name;
+  button.append(name,document.createElement('small'));
+  button.dataset.i18nIgnore='';
   button.addEventListener('pointerenter',event=>{if(event.pointerType==='mouse')avsPlayer.previewRadio(station,button);});
   button.addEventListener('pointerleave',event=>{if(event.pointerType==='mouse')avsPlayer.stopSample();});
   button.addEventListener('focus',()=>avsPlayer.previewRadio(station,button));
   button.addEventListener('blur',()=>avsPlayer.stopSample());
   button.onclick=()=>tune(station);
-  stationButtons.set(station,button);
-  $('radio-stations').append(button);
+  stationButtons.set(station.url,button);
+  return button;
  }
  async function loadRadios(){
   const section=$('radio-options');
-  new Set([...stations,...favorites.values()]).forEach(addStationPill);
   const random=$('radio-random');
   random.onclick=tuneRandom;
+  for(const filter of [radioGenre,radioRegion])filter.onchange=()=>{
+   radioLimit=radioPageSize;
+   renderRadios();
+  };
+  radioMore.onclick=()=>{
+   const firstNew=radioList.childElementCount;
+   radioLimit+=radioPageSize;
+   renderRadios();
+   if(document.activeElement===radioMore||radioMore.hidden)radioList.children[firstNew]?.focus({preventScroll:true});
+  };
   $('radio-choices').hidden=false;
   $('radio-skeleton').hidden=true;
-  showRadioCredit(avsPlayer.currentStation);
+  showRadioCredit(avsPlayer.currentStation,true);
   radioCatalogue=await loadRadioCatalogue().catch(()=>[]);
+  const byId=new Map(radioCatalogue.filter(entry=>entry.id).map(entry=>[entry.id,entry]));
+  const byUrl=new Map(radioCatalogue.map(entry=>[entry.url,entry]));
+  for(const station of favorites.values()){
+   if(station.genres?.length)continue;
+   const metadata=byId.get(station.id)||byUrl.get(station.url);
+   if(metadata){
+    station.genres=metadata.genres;
+    station.countryCode=metadata.countryCode||station.countryCode;
+   }
+  }
   section.removeAttribute('aria-busy');
-  placeSource();
+  renderRadios(true);
  }
  document.addEventListener('DOMContentLoaded',loadRadios,{once:true});
  const sampleRows=[];
@@ -507,7 +603,7 @@
   });
  }
  function updateSelected(){
-  const selected=window.presetLibrary.entries().find(e=>e.value===$('preset').value);
+  const selected=window.presetLibrary.entries({includeMerged:true}).find(e=>e.value===$('preset').value);
   if(!selected)return;
   setPresetAccent(selected.value);
   $('visual-title').toggleAttribute('data-i18n-skip',selected.value.startsWith('local:'));$('visual-title').textContent=title(selected.name);

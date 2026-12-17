@@ -9,7 +9,7 @@ const loud=strengths.length?Math.max(...strengths):0;
 const region=(lo,hi)=>{const selected=strengths.filter((_,i)=>bands[i].low<hi&&bands[i].high>lo);return selected.reduce((n,x)=>n+x,0)/Math.max(1,selected.length);};
 const low=region(25,250);
 const high=region(4000,22000);
-const w=p.width,h=p.height;
+const w=p.width,h=p.height,model=a.presetParams?.model??0;
 p.blendMode(p.BLEND);p.colorMode(p.RGB,255);
 
 // Cada parâmetro escolhe seu próprio alvo e tempo de transição.
@@ -63,17 +63,31 @@ for(let mesh=0;mesh<2;mesh++){
     const index=(line+58+mesh*7)%Math.max(1,strengths.length);
     const value=strengths[index]||0;
     if(value<.01)continue;
+    const rings=model===1,fan=model===2;
+    const radius=(line+49)*spacing*.89;
+    if(rings&&(radius<5||radius>Math.hypot(w,h)*.9))continue;
     // A espessura evolui por malha, com uma resposta pequena aos agudos.
     g.strokeWeight(width*(.85+.15*Math.sin(line*.12+phase*.2))+.25*s.high);
     const colorHue=((hue+line/58*gradient)%360+360)%360;
     g.stroke(colorHue,saturation,brightness,value*95/Math.sqrt(Math.max(.7,width)));
     g.beginShape();
-    for(let j=0;j<=52;j++){
+    const samples=rings?104:52;
+    for(let j=0;j<=samples;j++){
       const x=(j/52-.5)*extent*2;
       const bend=Math.sin(j*bendFrequency+line*.17+phase*.65)
         *value*(16+s.high*38);
       const arch=Math.sin(x/extent*Math.PI+phase*.15)*s.low*18;
-      g.vertex(x,line*spacing+bend+arch);
+      if(rings){
+        const angle=j/samples*Math.PI*2;
+        const r=radius+Math.sin(angle*3+phase*.63+line*.13)*value*(8+s.high*15);
+        const eccentricity=mesh?1.06:.93;
+        g.vertex(Math.cos(angle)*r+(mesh?1:-1)*extent*.095,Math.sin(angle)*r*eccentricity);
+      }else if(fan){
+        const angle=(line/58)*(1.07+s.low*.13)+(mesh?Math.PI*.63:-Math.PI*.22)
+            +(j/samples-.4)*.35*Math.sin(phase*.45+line*.078);
+        const r=extent*(.035+(j/samples)*.94);
+        g.vertex(Math.cos(angle)*r+(mesh?1:-1)*extent*.18,Math.sin(angle)*r+bend*.46);
+      }else g.vertex(x,line*spacing+bend+arch);
     }
     g.endShape();
   }

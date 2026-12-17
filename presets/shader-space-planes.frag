@@ -15,24 +15,41 @@ void main(){
     float px=1./iResolution.y;
     vec2 p=(gl_FragCoord.xy-.5*iResolution.xy)*px;
     vec3 light=vec3(.004,.007,.022);
+    if(iLook.x==4.||iLook.x==5.){
+        float r=max(.001,length(p));
+        float angle=atan(p.y,p.x+1e-7);
+        float lane=iLook.x==5.?angle/6.2831853+1.35*log(1.+5.*r):p.x*.68+.5;
+        float note=spectrum(.001*exp2(9.8*fract(lane)));
+        float ripple=r*74.-iTime*1.6;
+        if(iLook.x==5.)ripple+=5.*angle+6.*log(1.+r);
+        light+=vec3(.16,.19,.49)*pow(.5+.5*sin(ripple),5.)
+            *(.09+note*.49)*smoothstep(.01,.13,r)*exp(-r*2.);
+    }
     for(int i=11;i>=0;i--){
         float depth=float(i)/11.;
         float scale=1.-.56*depth;
-        float x=(p.x-.24*(depth-.5))/scale;
+        vec2 plane=p;
+        if(iLook.x==3.){
+            float angle=.28*sin(iTime*.44+depth*4.1)+depth*.17;
+            plane=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*p;
+        }
+        float widthScale=iLook.x==6.?1.52:1.;
+        float x=(plane.x-.24*(depth-.5))/(scale*widthScale);
         float u=x*.66+.5;
-        float bin=(float(i)+clamp(u,0.,1.))/12.;
+        float barCount=24.;
+        float sampleU=iLook.x==2.?(floor(clamp(u,0.,.9999)*barCount)+.5)/barCount:clamp(u,0.,1.);
+        float bin=(float(i)+sampleU)/12.;
         float a=spectrum(.001*exp2(9.8*bin));
         float floorY=-.39+.62*depth+x*.085;
-        if(iLook.x==1.) floorY+=.28*x*x;
-        if(iLook.x==2.) floorY+=.08*sin(x*10.+depth*5.);
-        if(iLook.x==3.) floorY-=.31*abs(x)-.1;
-        if(iLook.x==4.) floorY+=.18*abs(sin(6.*x))-.07;
         floorY+=.065*mix(iLook.y,iLook.w,depth);
-        float d=p.y-floorY-scale*(.03+.24*a*relevo);
+        float lift=scale*(.03+.24*a*relevo);
+        if(iLook.x==1.) lift=scale*(.045+.19*a*relevo)*sin(x*16.+depth*6.-iTime*1.7);
+        float d=plane.y-floorY-lift;
         float mask=1.-smoothstep(.735,.76,abs(x));
+        if(iLook.x==2.) mask*=1.-smoothstep(.33,.46,abs(fract(u*barCount)-.5));
         vec3 tint=mix(vec3(.1,1.,.76),vec3(.66,.21,1.),depth);
         float width=max(px,.0016);
-        float fill=mask*step(0.,p.y-floorY)*step(d,0.);
+        float fill=mask*step(0.,(plane.y-floorY)*sign(lift))*step(d*sign(lift),0.);
         light=mix(light,tint*(.05+.32*a)*exp(12.*min(d,0.)),.78*fill);
         light+=mask*tint*(.44+a)*(exp(-abs(d)/width)+.22*exp(-65.*abs(d)));
     }

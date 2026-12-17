@@ -8,6 +8,7 @@ const strengths=bands.map(intensity);
 const {width:w,height:h,drawingContext:ctx}=p;
 const columns=Math.max(1,bands.length),cellW=w/columns;
 const duration=12,rate=12,slots=duration*rate+2;
+const model=a.presetParams?.model??0;
 const historyHeight=Math.max(1,h-22),cellH=historyHeight/(duration*rate);
 const stripHeight=Math.max(2,Math.ceil(cellH)+1);
 const layout=bands.map(g=>`${g.low}:${g.high}`).join('|');
@@ -25,6 +26,15 @@ function renderStrip(row){
  for(let k=0;k<columns;k++){
   const value=row.values[k]||0;
   if(value<.01)continue;
+  if(model===2){
+   if(!row.hits[k])continue;
+   const glowWidth=cellW*(.40+value*.54);
+   ink.fillStyle=row.colors[k];ink.globalAlpha=.30+.66*value;
+   ink.fillRect((k+.5)*cellW-glowWidth/2,y,glowWidth,Math.max(1,cellH*.95));
+   ink.fillStyle='#f5f8ff';ink.globalAlpha=value*.92;
+   ink.fillRect((k+.40)*cellW,y,cellW*.20,Math.max(1,cellH*.45));
+   continue;
+  }
   const strength=Math.sqrt(value);
   const inset=(1-strength)*cellW*.40;
   const x=k*cellW+inset,width=Math.max(.5,cellW-2*inset-1),height=Math.max(.8,cellH*.78);
@@ -42,7 +52,8 @@ function renderStrip(row){
   }
  }
 }
-if(s.width!==w||s.height!==h||s.columns!==columns){
+if(s.width!==w||s.height!==h||s.columns!==columns||s.model!==model){
+ s.model=model;
  s.width=w;s.height=h;s.columns=columns;
  s.atlas.width=Math.max(1,w);s.atlas.height=slots*stripHeight;
  s.grid=new Path2D();
@@ -63,11 +74,14 @@ ctx.save();
 ctx.globalCompositeOperation='source-over';
 ctx.globalAlpha=1;
 ctx.fillStyle='#03040a';ctx.fillRect(0,0,w,h);
-ctx.strokeStyle='rgba(100,130,165,.063)';ctx.lineWidth=.6;ctx.stroke(s.grid);
+if(model!==1){ctx.strokeStyle='rgba(100,130,165,.063)';ctx.lineWidth=.6;ctx.stroke(s.grid);}
 for(const row of s.rows){
- const age=(t-row.born)/duration,y=(1-age)*historyHeight;
+ const age=(t-row.born)/duration;
+ const depth=model===1?(1-age)/(1+age*1.45):1-age;
+ const width=model===1?w*(.17+.83*depth):w;
+ const thickness=model===1?Math.max(.65,stripHeight*(.52+.75*depth)):stripHeight;
  ctx.globalAlpha=Math.pow(1-age,.65);
- ctx.drawImage(s.atlas,0,(row.serial%slots)*stripHeight,w,stripHeight,0,y,w,stripHeight);
+ ctx.drawImage(s.atlas,0,(row.serial%slots)*stripHeight,w,stripHeight,(w-width)/2,depth*historyHeight,width,thickness);
 }
 for(let k=0;k<bands.length;k++){
  ctx.fillStyle=bands[k].color;

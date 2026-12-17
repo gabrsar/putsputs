@@ -16,7 +16,6 @@
 // Edit the ranges in musicalParameters() and the exposure constants below.
 const fragment = `#version 300 es
 precision highp float;
-uniform vec4 iLook;
 uniform vec3 iResolution;
 uniform vec3 iBands;     // Fast shared envelopes: bass, mids, treble.
 uniform vec3 iControls;  // Slower envelopes for geometry.
@@ -211,12 +210,6 @@ vec3 finishLight(vec3 light, vec2 screen, float radius) {
 
 void mainImage(out vec4 color, vec2 pixel) {
   vec2 uv = (pixel - .5 * iResolution.xy) / iResolution.y;
-  if(iLook.x==1.) uv.y*=.48;
-  if(iLook.x==2.) uv=vec2(abs(uv.x)-.36,uv.y);
-  if(iLook.x==3.) uv=vec2(uv.y,-uv.x);
-  if(iLook.x==4.) uv=abs(uv)-vec2(.37,.22);
-  uv/=1.+.19*iLook.y;
-  uv.y+=.054*iLook.z*sin(uv.x*11.)+.012*iLook.w*sin(uv.x*36.);
   Parameters params = musicalParameters();
   float time = iTime * .15;
   float drift = smoothstep(.55, .95, sin(time * 1.7));

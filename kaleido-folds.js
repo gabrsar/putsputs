@@ -5,12 +5,12 @@
  window.avsNestedKaleido=(g,p,{count,radius,time,value,mids,highs,wave,silk,petals,frameAlpha,silkMode=0,aperture=0})=>{
   const ctx=g.drawingContext,wedge=TAU/count;
   const ribbons=silk?8:10,noise=p.noise(time*.09,17);
-  const bend=silk?[8.1,5.3,14.5,18.2][silkMode]:9.8+2.8*Number(petals);
+  const bend=silk?[8.1,5.3,14.5,18.2,11.2][silkMode]:9.8+2.8*Number(petals);
   ctx.save();ctx.lineCap='round';ctx.lineJoin='round';
   for(let stripe=0;stripe<ribbons;stripe++){
    const strength=value(stripe*(silk?4:3));
    const hue=silk?[196+stripe*26+time*5,145+stripe*12+22*Math.sin(time*.12),
-    356+stripe*9+12*Math.sin(time*.19),254+stripe*13+time*2][silkMode]:147+stripe*25+time*3.5;
+    356+stripe*9+12*Math.sin(time*.19),254+stripe*13+time*2,193+stripe*21+17*Math.sin(time*.19)][silkMode]:147+stripe*25+time*3.5;
    const main=new Path2D(),children=new Path2D(),tips=new Path2D();
    const drift=time*.107;
    const radial=.48+.24*Math.sin(time*.22+stripe*1.89+noise*.82);
@@ -40,6 +40,7 @@
       if(silkMode===1)angle+=.48*wedge*Math.sin(u*3.14);
       if(silkMode===2)angle+=wedge*.36*Math.sin(u*12.+time*.3+stripe*.8);
       if(silkMode===3)angle+=wedge*.26*Math.sin(26.*u+stripe*1.7);
+      if(silkMode===4)angle+=wedge*.33*Math.sin(7.*u-time*.48)*Math.sin(Math.PI*u);
      }
      coords.push(distance*Math.cos(angle),distance*Math.sin(angle));
     }

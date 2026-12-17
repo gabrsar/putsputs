@@ -1,6 +1,7 @@
 (() => {
   const select=document.getElementById('preset');
   const description=document.getElementById('preset-description');
+  const mergedScopes=new Set(['file:presets/scope-bench.js','file:presets/scope-phase.js']);
   const library=[
     {name:'Veja o som · primeira escuta',path:'presets/see-sound.js',text:'Uma linha de luz revela a música: graves à esquerda, agudos à direita; a altura acompanha a intensidade. Experimente com a faixa Primeira luz.'},
     {name:'★ Histórico 3D · visual.js',path:'visual.js',text:'Histórico de 30 segundos com bandas agrupadas e órbita automática no eixo Z.'},
@@ -64,7 +65,7 @@
     {name:'Retrô · Spectrum 98',path:'presets/retro-spectrum.js',text:'Barras de fósforo e picos em queda numa tela CRT com curvatura, scanlines e vinheta.'},
     {name:'Osciloscópio · bancada analógica',path:'presets/scope-bench.js',text:'Tubo verde com retícula gravada e persistência de fósforo. O disparo na subida estabiliza a forma de onda do áudio.'},
     {name:'Osciloscópio · monitor de fase',path:'presets/scope-phase.js',text:'Um feixe âmbar desenha a relação entre os canais. Em mono, compara a onda com uma cópia atrasada.'},
-    {name:'Retrô · Osciloscópio CRT',path:'presets/retro-scope.js',text:'A onda real do áudio varre uma grade azul com rastros de fósforo.'},
+    {name:'Retrô · Osciloscópio CRT',path:'presets/retro-scope.js',text:'Onda real do áudio com rastros de fósforo. Troque o Modelo para usar a bancada analógica, a janela longa ou o monitor de fase.'},
     {name:'Retrô · Vórtice de fósforo',path:'presets/retro-vortex.js',text:'Laços puxados pelo grave deixam espirais de cor com realimentação.'},
     {"name": "Psicodélico · plasma líquido", "path": "presets/psychedelic-liquid.js", "text": "Rios cromáticos com memória desfocada, dobras Perlin, glow e centelhas que entram em certas frases."},
     {"name": "Psicodélico · túnel cromático", "path": "presets/psychedelic-tunnel.js", "text": "Anéis luminosos em perspectiva, dobras fluidas e profundidade que respiram com a música."},
@@ -74,7 +75,11 @@
     {name:'Tapeçaria · espectrograma',path:'presets/spectral-weave.js',text:'Doze segundos em células de cor: frequência × tempo, com ataques destacados.'}
   ];
   const group=document.createElement('optgroup');group.label='Biblioteca · editáveis no WebStorm';
-  for(const entry of library)group.append(new Option(entry.name,'file:'+entry.path));
+  for(const entry of library){
+    const option=new Option(entry.name,'file:'+entry.path);
+    option.hidden=mergedScopes.has(option.value);
+    group.append(option);
+  }
   // Butterchurn's default MilkDrop pack, version 2.4.7.
   const classicsGroup=document.createElement('optgroup');classicsGroup.label='Clássicos do MilkDrop';
   const classics=[
@@ -156,7 +161,7 @@
     return party.has(slug)||slug.startsWith('milkdrop-')||value.startsWith('milkdrop:')||
       (value.startsWith('local:')&&!!findEntry(value)?.milkdrop);
   }
-  const included=value=>allows(value)&&!disabled.has(value);
+  const included=value=>allows(value)&&!disabled.has(value)&&!mergedScopes.has(value);
   function setMode(next){
     mode=next;
     bag=[];
@@ -292,7 +297,7 @@
       for(let i=bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]];}
     }
     const value=bag.pop();if(!value){schedule();return;}
-    varyReading();load(value);
+    varyReading();load(value,{randomizeLook:true});
   }
   setInterval(()=>{
     const now=performance.now();
@@ -336,7 +341,8 @@
     if(!response.ok)throw Error('HTTP '+response.status);
     return response.text();
   }
-  select.onchange=async()=>{
+  select.onchange=async event=>{
+    const randomizeLook=event.detail?.randomizeLook===true;
     const ticket=++revision;loading=true;schedule();
     const entry=findEntry(select.value);
     if(!entry){loading=false;description.textContent='Preset clássico · código editável';legacyChange();return;}
@@ -348,7 +354,7 @@
       if(!ShaderStudio.isShader(code))new Function('p','a','s',code);
       if(entry.seed!==undefined)document.getElementById('preset-seed').value=String(entry.seed);
       codeEditor.setValue(code);
-      if(apply()){
+      if(apply({randomizeLook})){
         if(entry.path)window.followScript(entry.path,code);
         else document.getElementById('watch-script').checked=false;
         description.textContent=entry.text;
@@ -361,9 +367,9 @@
     }}
     finally{if(ticket===revision)loading=false;}
   };
-  function load(value){
+  function load(value,detail){
     select.value=value===mergedPetals?mergedMandala:value;
-    select.dispatchEvent(new Event('change',{bubbles:true}));
+    select.dispatchEvent(new CustomEvent('change',{bubbles:true,detail}));
   }
   function step(direction){
     const eligible=library.map(entryValue).filter(value=>included(value));
@@ -387,8 +393,8 @@
       select.append(localGroup);bag=[];announceLibrary();
     },
     getCode,allows,setMode,get mode(){return mode;},
-    entries(){
-      const bundled=library.map(entry=>({value:entryValue(entry),name:entry.name,text:entry.text,
+    entries({includeMerged=false}={}){
+      const bundled=library.filter(entry=>includeMerged||!mergedScopes.has(entryValue(entry))).map(entry=>({value:entryValue(entry),name:entry.name,text:entry.text,
         milkdrop:entry.path?.startsWith('presets/milkdrop-')||typeof entry.code==='string'&&MilkDrop.isPreset(entry.code),enabled:included(entryValue(entry)),blocked:!allows(entryValue(entry))}));
       return selectedArchive&&select.value===selectedArchive.value?[...bundled,selectedArchive]:bundled;
     },
@@ -406,7 +412,7 @@
     random(){
       const eligible=library.filter(entry=>included(entryValue(entry))&&entryValue(entry)!==select.value);
       if(!eligible.length)return;
-      load(entryValue(eligible[Math.floor(Math.random()*eligible.length)]));
+      load(entryValue(eligible[Math.floor(Math.random()*eligible.length)]),{randomizeLook:true});
     },
     get shuffling(){return shuffle;},
     toggleSequence(){if(shuffle)stopShuffle();else startShuffle(lastInterval);},

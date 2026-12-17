@@ -32,7 +32,7 @@ float fogMedium(vec2 p){
  }
  return medium;
 }
-vec3 projector(vec2 p,vec2 source,int id,float medium){
+vec3 projector(vec2 p,vec2 source,int id,float medium,bool matte){
  vec4 pose=iProjectorPose[id],scan=iProjectorScan[id],shadow=iProjectorShadow[id];
  vec3 tint=id==0?vec3(.025,.92,.43):id==1?vec3(.30,.24,.96):vec3(.95,.055,.15);
  vec2 q=p-source;
@@ -42,9 +42,7 @@ vec3 projector(vec2 p,vec2 source,int id,float medium){
   vec2 lens=p-source*.19;
   beam+=mix(tint,vec3(.67,.75,.86),.65)*exp(-dot(lens,lens)*2.1)*shadow.w;
  }
- if(iLook.x>0.) pose.z*=vec4(.64,1.65,.42,1.28)[int(iLook.x)-1];
  pose.z*=.85+.56*iLook.y;
- if(iLook.x>0.) pose.w=vec4(2.,7.,1.,5.)[int(iLook.x)-1];
  float along=dot(q,pose.xy);
  if(along<=0.)return beam;
  float depth=max(.025,along),side=dot(q,vec2(-pose.y,pose.x));
@@ -52,8 +50,9 @@ vec3 projector(vec2 p,vec2 source,int id,float medium){
  if(abs(fanCoordinate)>=pose.w+.36)return beam;
  float tooth=round(fanCoordinate),distance=abs(side-tooth*pose.z*depth/pose.w);
  float pixel=1.75/iResolution.y,width=.0013+depth*.0011;
- float core=1.-smoothstep(width,width+pixel,distance);
- float bloom=exp(-distance/(.008+depth*.007));
+ if(matte)width+=.023+depth*.014;
+ float core=matte?0.:1.-smoothstep(width,width+pixel,distance);
+ float bloom=exp(-distance/(width+.0067+depth*.0059));
  float apertureMask=1.-smoothstep(pose.w-.08,pose.w+.36,abs(fanCoordinate));
  float note=iBands[min(id,2)];
  float offset=(tooth-scan.x)/(.65+note*.45);
@@ -79,9 +78,16 @@ void mainImage(out vec4 color,in vec2 pixel){
  vec2 left=vec2(-aspect*.84,horizon),right=vec2(aspect*.84,horizon);
  vec2 upperLeft=vec2(-aspect*.52,.84),upperRight=vec2(aspect*.48,.91);
  float medium=fogMedium(p);
- vec3 live=projector(p,left,0,medium)+projector(p,right,1,medium)
-          +projector(p,upperLeft,2,medium)*.72+projector(p,upperRight,3,medium)*.58;
+ if(iLook.x==1.){light+=vec3(.07,.082,.11)*fogBody;medium=pow(medium,.72)*1.42;}
+ vec3 live=projector(p,left,0,medium,false)+projector(p,right,1,medium,false)
+          +projector(p,upperLeft,2,medium,false)*.72+projector(p,upperRight,3,medium,false)*.58;
  light+=live;
+ if(iLook.x==2.&&p.y<horizon){
+  float distance=horizon-p.y;
+  vec2 reflection=vec2(p.x+.038*sin(distance*23.-iShow*.8),horizon+distance*.52);
+  vec3 matte=projector(reflection,left,0,medium*.53,true)+projector(reflection,right,1,medium*.53,true);
+  light+=matte*vec3(.31,.42,.55)*exp(-distance*2.9);
+ }
  // Haze catches subpixel dust only where the real beams are present.
  if(dot(live,live)>0.){
   vec2 grid=p*vec2(59.,43.)+vec2(iShow*.06,iShow*.10);
@@ -152,7 +158,8 @@ if (canvas.height !== height) canvas.height = height;
 gl.viewport(0, 0, width, height);
 gl.uniform3f(resolution, width, height, 1);
 const audio=window.avsShaderUniforms(a,s,s.surface);
-const clock=(a.time??0)*1.08;
+const clock=(a.time??0)*1.08,model=a.presetParams?.model??0;
+const wallTime=a.analysisTime??a.time??0;
 gl.uniform1f(show,clock);
 
 // The camera and motor math is shared by the whole frame.
@@ -186,7 +193,16 @@ for(let id=0;id<4;id++){
   const shutter=.72+.12*attack;
   const pulseShutter=shutter+(.46+.46*pulse-shutter)*pulseMode*.80;
   const rest=.5+.5*Math.sin(clock*.151+id*2.7);
-  const power=(.48+note*.36)*pulseShutter*(1-smooth(.966,.998,rest)*.44);
+  let power=(.48+note*.36)*pulseShutter*(1-smooth(.966,.998,rest)*.44);
+  if(model===3)aim=base+(id%2?1:-1)*clock*(.70+.11*id);
+  if(model===4){
+    const chase=(clock*.70+id*.25)%1;
+    power*=.09+.91*smooth(.04,.14,chase)*(1-smooth(.30,.43,chase));
+  }
+  if(model===5){
+    const beatPhase=(wallTime*1.18+id*.5)%1;
+    power*=.24+.68*smooth(.02,.14,beatPhase)*(1-smooth(.20,.40,beatPhase));
+  }
 
   pose.set([Math.cos(aim),Math.sin(aim),aperture,teeth],offset);
   scan.set([scanner,scanMode*.90,clock*(2.65+id*.46),power],offset);

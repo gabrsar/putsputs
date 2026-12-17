@@ -78,7 +78,7 @@ const MilkDrop = (() => {
    target[i]=128+Math.round(Math.max(-1,Math.min(1,sample))*127);
   }
  }
- function draw(p,a,s,preset){
+ function draw(p,a,s,preset,variant){
   const scale=a.shaderScale??1;
   const width=Math.max(1,Math.round(p.width*scale)),height=Math.max(1,Math.round(p.height*scale));
   if(!s.milkdrop){
@@ -94,10 +94,11 @@ const MilkDrop = (() => {
     visualizer.loadPreset(preset,0);
     const audioLevels=Object.fromEntries(['timeByteArray','timeByteArrayL','timeByteArrayR']
      .map(key=>[key,new Uint8Array(1024)]));
-    s.milkdrop={canvas,visualizer,audioLevels,width,height};
+    s.milkdrop={canvas,visualizer,audioLevels,width,height,variant};
    }catch(error){s.dispose();throw error;}
   }
   const render=s.milkdrop;
+  if(variant!==undefined&&render.variant!==variant){render.visualizer.loadPreset(preset,.3);render.variant=variant;}
   if(width!==render.width||height!==render.height){
    render.canvas.width=width;render.canvas.height=height;
    render.visualizer.setRendererSize(width,height);

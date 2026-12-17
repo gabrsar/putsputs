@@ -4,7 +4,7 @@
 // Negroni: original amber rectangles, now layered refractive glass and copper.
 const fragment = `#version 300 es
 precision highp float;
-uniform int iQuality;
+uniform int iQuality,iModel;
 uniform vec3 iResolution;
 uniform float iFlow;
 uniform vec4 iRails[180];
@@ -25,6 +25,18 @@ vec2 boxNormal(vec2 p,vec2 b,float r){
  vec2 q=abs(p)-b+r;
  vec2 n=dot(max(q,0.),max(q,0.))>1e-8?normalize(max(q,0.)):(q.x>q.y?vec2(1.,0.):vec2(0.,1.));
  return n*sign(p);
+}
+// Normalize by pane dimensions so the arch keeps its proportions as it grows.
+float archDistance(vec2 p,vec2 b){
+ vec2 q=p/b+vec2(0.,.30);
+ float wall=abs(q.x)-1.;
+ float cap=length(q*vec2(1.,1.43))-1.;
+ return (q.y>0.?cap:max(wall,-q.y-.70))*min(b.x,b.y);
+}
+vec2 archNormal(vec2 p,vec2 b){
+ vec2 q=p/b+vec2(0.,.30);
+ if(q.y>0.)return normalize(vec2(q.x,q.y*2.0449)/b);
+ return abs(q.x)-1.>-q.y-.70?vec2(sign(q.x),0.):vec2(0.,-1.);
 }
 // Broad studio lights make the bevels readable; the dark environment preserves
 // transparent interiors. No texture downloads or random frame-to-frame flicker.
@@ -56,6 +68,13 @@ vec3 backdrop(vec2 p){
  float lattice=abs(sin(q.x*8.+sin(q.y*6.+drift)*1.4+drift*.75))*abs(sin(q.y*11.-q.x*3.-drift*.6));
  float caustic=pow(max(0.,1.-lattice),22.);
  c+=vec3(.085,.028,.012)*caustic*exp(-dot(p,p)*.6)*(.30+iMusicResponse.z*.85);
+ if(iModel==1){
+  float ray=exp(-square((q.x-.42*q.y+.20*sin(q.y*3.+drift))/.33));
+  float ripples=.5+.5*cos(q.y*21.+3.3*sin(q.x*4.-drift)+drift*.85);
+  c=c.bgr*vec3(.58,1.15,1.46);
+  c+=vec3(.022,.124,.27)*ray*(.45+.55*smoke)*(.55+iMusicResponse.x*.66);
+  c+=vec3(.030,.15,.22)*pow(ripples,9.)*ray*smoke*(.27+iMusicResponse.z*.60);
+ }
  return c;
 }
 void mainImage(out vec4 color,in vec2 pixel){
@@ -81,7 +100,8 @@ void mainImage(out vec4 color,in vec2 pixel){
   vec4 shape=iRails[rail+3];
   vec2 b=shape.xy;
   float radius=shape.z,width=shape.w;
-  float d=roundedBox(local,b,radius),distanceToEdge=abs(d),pixelWidth=aa*along*.5;
+  float d=iModel==2?archDistance(local,b):roundedBox(local,b,radius);
+  float distanceToEdge=abs(d),pixelWidth=aa*along*.5;
   float blur=.16*defocus*defocus,haloWidth=.04+blur;
   float bevelWidth=.018+.006*(1.-n);
   float bevelSpread=bevelWidth+blur,profileWidth=max(.0001,width+pixelWidth+blur);
@@ -108,7 +128,7 @@ void mainImage(out vec4 color,in vec2 pixel){
   float core=mix(1.-smoothstep(width,width+pixelWidth,distanceToEdge),profile*width/(width+blur),defocus);
   float bevel=exp(-square(d/bevelSpread))*bevelWidth/bevelSpread;
   float inside=1.-smoothstep(-pixelWidth,pixelWidth,d);
-  vec2 grad=boxNormal(local,b,radius);
+  vec2 grad=iModel==2?archNormal(local,b):boxNormal(local,b,radius);
   mat3 basis=mat3(x.xyz,y.xyz,z.xyz);
   float shoulder=clamp(distanceToEdge/(width*2.),0.,1.);
   vec3 bevelNormal=normalize(basis*vec3(grad*(.30+shoulder*.8),1.-shoulder*.50));
@@ -178,10 +198,11 @@ void main(){
   const liquid=gl.getUniformLocation(program,'iLiquid');
   const musicResponse=gl.getUniformLocation(program,'iMusicResponse');
   const flow=gl.getUniformLocation(program,'iFlow');
+  const model=gl.getUniformLocation(program,'iModel');
   const rails=gl.getUniformLocation(program,'iRails[0]');
   const railData=new Float32Array(30*24);
   const phase=a.rand?a.rand(0,6.283185):(Number(a.seed)||1337)*.001;
-  s.surface = {canvas, gl, program, resolution, rails, railData, phase, liquid, musicResponse, flow};
+  s.surface = {canvas, gl, program, resolution, rails, railData, phase, liquid, musicResponse, flow, model};
   s.dispose = () => {
     canvas.remove();
     gl.deleteProgram(program);
@@ -193,6 +214,8 @@ const scale=a.shaderScale??1;
 gl.useProgram(program);
 s.effectQuality??=gl.getUniformLocation(program,'iQuality');
 gl.uniform1i(s.effectQuality,a.shaderTier??3);
+const model=a.presetParams?.model??0;
+gl.uniform1i(s.surface.model,model);
 const width = Math.max(1, Math.round(p.width * scale));
 const height = Math.max(1, Math.round(p.height * scale));
 if (canvas.width !== width) canvas.width = width;
@@ -221,8 +244,10 @@ for(let i=0;i<steps;i++){
  fluid.x+=fluid.vx*step;fluid.y+=fluid.vy*step;fluid.twist+=fluid.vt*step;
 }
 fluid.lastTime=a.time;
-s.negroniFlow=(s.negroniFlow||0)+Math.max(0,Math.min(.1,a.dt??1/60));
-const procession=Math.fround(Math.fround(s.negroniFlow)*Math.fround(.050*1.30));
+const travelStep=Math.max(0,Math.min(.1,a.dt??1/60));
+s.negroniFlow=(s.negroniFlow||0)+travelStep;
+s.negroniTravel=(s.negroniTravel??0)+(model===3?-travelStep:travelStep);
+const procession=Math.fround(Math.fround(s.negroniTravel)*Math.fround(.050*1.30));
 const birth=Math.floor(procession),advance=procession-birth;
 const flow=Math.fround(s.negroniFlow),seedAngle=Math.fround(phase);
 const calm=flow*.018,phaseAngle=seedAngle+flow*.0025;
@@ -236,18 +261,21 @@ for(let j=0;j<30;j++){
  const k=j-12,n=(k-advance)/18,age=1-n,serial=birth+k;
  const visibility=smoothstep(.015,.14,age)*Math.exp(-Math.max(0,age-.85)*.7);
  const response=.65+.35*Math.cos(n*2.4);
- const angle=.12*seedAngle+.33*Math.sin(serial*.24+seedAngle)*(1-smoothstep(.12,1.12,age))+fluid.twist*.30*response;
+ const spiral=model===4;
+ const turn=serial*.34+seedAngle;
+ const angle=.12*seedAngle+.33*Math.sin(serial*.24+seedAngle)*(1-smoothstep(.12,1.12,age))+fluid.twist*.30*response
+   +(spiral?Math.sin(turn)*.52+age*.63:0);
  const tilt=.08*Math.sin(calm*.27+n*2)+fluid.y*.35;
  const yaw=.10*Math.cos(calm*.23+n*2.3)+fluid.x*.3;
  const ca=Math.cos(angle),sa=Math.sin(angle),ct=Math.cos(tilt),st=Math.sin(tilt),cy=Math.cos(yaw),sy=Math.sin(yaw);
  const xx=ca*cy-sa*st*sy,xy=sa*cy+ca*st*sy,xz=-ct*sy;
  const yx=-sa*ct,yy=ca*ct,yz=st;
  const zx=ca*sy+sa*st*cy,zy=sa*sy-ca*st*cy,zz=ct*cy;
- const dx=-.13*Math.sin(phaseAngle+n*2.1)-fluid.x*response;
- const dy=-.065*Math.cos(phaseAngle*.7+n)-fluid.y*response;
+ const dx=-.13*Math.sin(phaseAngle+n*2.1)-fluid.x*response+(spiral?Math.cos(turn)*.22:0);
+ const dy=-.065*Math.cos(phaseAngle*.7+n)-fluid.y*response+(spiral?Math.sin(turn)*.15:0);
  const dz=3.8-(.40-n*2.88);
  const growth=Math.pow(Math.max(0,age),1.65)*(1+pulse*.052*response);
- const bw=Math.max(.0002,1.75*growth),bh=Math.max(.0002,.95*growth);
+ const bw=Math.max(.0002,(model===2?1.28:1.75)*growth),bh=Math.max(.0002,(model===2?1.36:.95)*growth);
  const rim=Math.min(bw,bh)*.18;
  const radius=Math.min(.038+.008*Math.sin(n*Math.PI),rim);
  const width=Math.min(.010+.008*(1-n),rim);

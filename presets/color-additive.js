@@ -20,16 +20,38 @@ const layer=key=>{
 const fresh=()=>{const g=layer('ink');g.clear();g.resetMatrix();g.blendMode(p.BLEND);g.colorMode(p.RGB,255);return g;};
 const present=(g,ttl=.7,bloom=4)=>window.avsCompositeFeedback(p,a,s,g,ttl,bloom,dt);
 
+const model=a.presetParams?.model??0;
+const palette=model===1?['255,140,42','153,73,255']:['255,35,65','50,115,255'];
 const g=fresh();g.noStroke();g.blendMode(p.ADD);
+const elapsed=Math.min(.08,a.analysisDt??dt);
+s.sirenPhase=(s.sirenPhase??0)+elapsed*(model===3?5.8:2.4+low*.42);
+if(model===4){
+ s.walk??=Array.from({length:2},(_,i)=>({x:.3+i*.4,y:.5,tx:.3+i*.4,ty:.5,next:0}));
+ for(const mote of s.walk){
+  if(t>=mote.next){
+   mote.tx=clamp(mote.tx+rand(-.19,.19),.13,.87);
+   mote.ty=clamp(mote.ty+rand(-.16,.16),.2,.8);
+   mote.next=t+rand(.5,1.3);
+  }
+  const ease=1-Math.exp(-elapsed*1.7);
+  mote.x+=(mote.tx-mote.x)*ease;mote.y+=(mote.ty-mote.y)*ease;
+ }
+}
 for(let side=0;side<2;side++){
- const phase=t*(2.1+low*.8)+side*Math.PI,flash=.26+.74*Math.pow(Math.max(0,Math.sin(phase)),3),v=side?high:low;
- const x=w*(side?.70:.30)+Math.sin(t*.24+side)*w*.13,y=h*(.48+Math.sin(t*.31+side)*.17);
+ const phase=s.sirenPhase+side*Math.PI,v=side?high:low;
+ let flash=.26+.74*Math.pow(Math.max(0,Math.sin(phase)),3);
+ if(model===2){
+  const cycle=(s.sirenPhase*.18+side*.5)%1;
+  flash=.15+.84*Math.max(0,1.-Math.abs(cycle-.08)/.067,1.-Math.abs(cycle-.27)/.074);
+ }
+ const x=model===4?s.walk[side].x*w:w*(side?.70:.30)+Math.sin(t*.24+side)*w*.13;
+ const y=model===4?s.walk[side].y*h:h*(.48+Math.sin(t*.31+side)*.17);
  const c=g.drawingContext,rad=Math.hypot(w,h)*(.44+v*.26),gradient=c.createRadialGradient(x,y,0,x,y,rad);
- gradient.addColorStop(0,side?'rgba(72,132,255,'+(flash*.8)+')':'rgba(255,40,65,'+(flash*.8)+')');gradient.addColorStop(.18,side?'rgba(25,65,245,'+(flash*.40)+')':'rgba(220,12,30,'+(flash*.40)+')');gradient.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=gradient;c.fillRect(0,0,w,h);
+ gradient.addColorStop(0,'rgba('+palette[side]+','+(flash*.8)+')');gradient.addColorStop(.18,'rgba('+palette[side]+','+(flash*.40)+')');gradient.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=gradient;c.fillRect(0,0,w,h);
  // As manchas do desenho original viram reflexos que chegam a zero antes das bordas.
  for(let k=0;k<5;k++){
   const px=x+Math.sin(k*9)*w*.12,py=y+Math.cos(k*7)*h*.20;
-  const tint=side?'50,115,255':'255,35,65',alpha=flash*(.11+v*.17);
+  const tint=palette[side],alpha=flash*(.11+v*.17);
   c.save();c.translate(px,py);c.scale(w*(.13+k*.053),h*(.063+k*.008));
   const reflection=c.createRadialGradient(0,0,0,0,0,1);
   reflection.addColorStop(0,'rgba('+tint+','+alpha+')');
@@ -49,7 +71,7 @@ for(let pair=0;pair<3;pair++){
   const y=h*(.28+pair*.22+.09*Math.cos(t*.31+side));
   const radius=Math.min(w,h)*(.24+pair*.06);
   const glow=c.createRadialGradient(x,y,0,x,y,radius);
-  const color=side?'66,120,255':'255,42,78';
+  const color=palette[side];
   glow.addColorStop(0,'rgba('+color+','+gate+')');
   glow.addColorStop(1,'rgba('+color+',0)');
   c.fillStyle=glow;c.fillRect(x-radius,y-radius,2*radius,2*radius);

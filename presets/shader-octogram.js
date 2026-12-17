@@ -23,6 +23,7 @@ vec2 squareAxes(vec2 p){
  vec2 q=abs(p);
  return vec2(max(q.x,q.y),min(q.x,q.y));
 }
+float hexAxes(vec2 p){p=abs(p);return max(p.x,dot(p,vec2(.5,.8660254)));}
 vec2 turn45(vec2 p){return vec2(p.x-p.y,p.x+p.y)*.70710678;}
 float rimSquared(vec2 axes,float size){
  float edge=axes.x-size;
@@ -97,8 +98,9 @@ void mainImage(out vec4 color,in vec2 pixel){
  vec3 light=vec3(.004,.007,.022);
  for(int i=0;i<steps;i++){
   vec3 world=ro+rd*travel;
-  float cell=floor((world.z+2.)/4.);
-  float z=world.z-cell*4.;
+  float span=iLook.x==1.?2.35:4.;
+  float cell=floor(world.z/span+.5);
+  float z=world.z-cell*span;
   if(cell!=lastCell){
    lastCell=cell;
    frameSize=.83+.27*sin(cell*.83+breathPhase)+iBands.x*.075;
@@ -106,18 +108,23 @@ void mainImage(out vec4 color,in vec2 pixel){
   }
   float twist=world.z*.09+rotationPhase;
   vec2 p=turn(twist+cellRotation)*world.xy;
-  if(iLook.x==1.) p.x*=.64;
-  if(iLook.x==2.) p=turn(world.z*.38)*p;
-  if(iLook.x==3.) p.y*=.53;
-  if(iLook.x==4.) p=abs(p)-.46;
   p/=1.+.18*iLook.y;
   p=turn(.24*iLook.z)*p;
   vec2 axes=squareAxes(p),diagonal=squareAxes(turn45(p));
+  if(iLook.x==2.){
+   axes=vec2(hexAxes(p),0.);
+   diagonal=vec2(hexAxes(turn(.523599)*p),0.);
+  }
   float zSquared=z*z;
   float inner=min(openFrameDistance(axes,zSquared,frameSize,.055),
                   openFrameDistance(diagonal,zSquared,frameSize+.23,.078));
-  float outer=min(openFrameDistance(axes,zSquared,frameSize+.46,.101),
-                  openFrameDistance(diagonal,zSquared,frameSize+.69,.124));
+  vec2 outerAxes=axes,outerDiagonal=diagonal;
+  if(iLook.x==3.){
+   vec2 opposite=turn(-2.*(twist+cellRotation))*p;
+   outerAxes=squareAxes(opposite);outerDiagonal=squareAxes(turn45(opposite));
+  }
+  float outer=min(openFrameDistance(outerAxes,zSquared,frameSize+.46,.101),
+                  openFrameDistance(outerDiagonal,zSquared,frameSize+.69,.124));
   float distanceToFrame=abs(min(inner,outer));
   float stepSize=clamp(distanceToFrame*.72,.035,.85);
   // Beyond this distance even 64 of these samples stay below a display code.
@@ -152,12 +159,22 @@ void mainImage(out vec4 color,in vec2 pixel){
  // frames at logarithmically increasing depths, down to subpixel scale.
  vec2 tail=turn(chapter*.11)*uv;
  float a=atan(tail.y,tail.x),r=length(tail);
- float aperture=r/(.83+.17*cos(a*8.));
+ float aperture=r/(.83+.17*cos(a*(iLook.x==2.?6.:8.)));
  float phase=log(1./max(.00001,aperture))*4.2-drift*.11;
  float tailDetail=1.-smoothstep(.25,1.2,fwidth(phase));
  float rings=exp(-24.*abs(fract(phase)-.5))*tailDetail;
  float fade=exp(-r*3.)*smoothstep(0.,2./iResolution.y,r);
  farLight+=(.5+.5*cos(vec3(.4,2.3,4.5)+phase*.12+chapter*.2))*rings*fade*.12;
+ if(iLook.x==4.){
+  float folded=abs(fract(a/1.04719755+.5)-.5);
+  vec2 tile=vec2(folded*7.,r*9.+chapter*.37);
+  float pattern=exp(-19.*abs(fract(tile.y+.39*cos(tile.x*3.))-.5));
+  farLight+=(.47+.45*cos(vec3(.1,2.2,4.3)+tile.y*.7))*pattern*exp(-r*1.6)*.43;
+ }
+ if(iLook.x==5.){
+  float pulse=pow(.5+.5*cos(r*31.-chapter*.52),4.);
+  farLight+=vec3(.34,.065,.52)*pulse*exp(-r*1.15)*(.13+spectral(0.)*.98);
+ }
  // The far aperture contains only the continuing architecture.
  light+=transmission*farLight;
  color=vec4(1.-exp(-light*1.35),1.);

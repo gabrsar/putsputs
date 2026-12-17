@@ -16,7 +16,11 @@ float hash(vec2 p) {
 void main() {
   vec2 p = (2. * gl_FragCoord.xy - iResolution.xy) / iResolution.y;
   if(iLook.x==1.) p.y+=.42*p.x*p.x;
-  if(iLook.x==2.) p=vec2(p.x,length(p)*1.7-.9);
+  if(iLook.x==2.) {
+    float r = length(p);
+    float twist = 2.55 * log(1. + 3. * r) - iTime * .12;
+    p = mat2(cos(twist), sin(twist), -sin(twist), cos(twist)) * p;
+  }
   if(iLook.x==3.) p=vec2(p.y,p.x);
   if(iLook.x==4.) p=vec2(abs(p.x),abs(p.y))-.5;
   p.y+=.22*iLook.y+.13*iLook.z*sin(6.*p.x)+.045*iLook.w*sin(23.*p.x);

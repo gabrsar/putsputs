@@ -2,7 +2,7 @@
 (() => {
  const $=id=>document.getElementById(id);
  const byKey=new Map(),byValue=new Map();
- for(const entry of window.presetLibrary.entries()){
+ for(const entry of window.presetLibrary.entries({includeMerged:true})){
   if(!entry.value.startsWith('file:'))continue;
   const key=entry.value==='file:visual.js'?'visual':entry.value.replace(/^file:presets\//,'').replace(/\.(?:js|frag)$/,'');
   byKey.set(key,entry.value);byValue.set(entry.value,key);
@@ -53,7 +53,7 @@
   if(!byValue.has(current))return;
   sync();
   const url=address().href;
-  const entry=window.presetLibrary.entries().find(item=>item.value===current);
+  const entry=window.presetLibrary.entries({includeMerged:true}).find(item=>item.value===current);
   if(navigator.share){
    try{await navigator.share({title:entry?.name||'putsputs',url});return;}
    catch(error){if(error.name==='AbortError')return;}

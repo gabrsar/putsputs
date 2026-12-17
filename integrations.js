@@ -13,18 +13,20 @@
     donate.hidden = false;
   }
 
-  if (!['https://putsputs.com', 'https://www.putsputs.com'].includes(location.origin)) return;
+  const production = ['https://putsputs.com', 'https://www.putsputs.com'].includes(location.origin);
+  if (!production && !local) return;
 
   const key = 'putsputs-analytics';
   const notice = document.getElementById('analytics-notice');
   const settings = document.getElementById('analytics-settings');
+  const cookie = document.getElementById('analytics-cookie');
+  let cookieTimer;
   let choice;
   try { choice = localStorage.getItem(key); } catch {}
   let loaded = false;
 
-  function apply(value) {
-    notice.hidden = !!value;
-    settings.hidden = !value;
+  function applyAnalytics(value) {
+    if (!production) return;
     if (value !== 'yes' && !loaded) return;
     window.dataLayer = window.dataLayer || [];
     function gtag() { window.dataLayer.push(arguments); }
@@ -49,17 +51,33 @@
     document.head.append(script);
   }
 
+  function offerChoice() {
+    settings.hidden = false;
+    notice.hidden = choice === 'yes' || choice === 'no';
+  }
+
   settings.onclick = () => {
     document.getElementById('about-dialog').close();
     notice.hidden = false;
     notice.querySelector('button').focus();
   };
-  for (const button of notice.querySelectorAll('button')) {
+  for (const button of notice.querySelectorAll('.analytics-actions button')) {
     button.onclick = () => {
       choice = button.value;
       try { localStorage.setItem(key, choice); } catch {}
-      apply(choice);
+      notice.hidden = true;
+      if (choice === 'yes') {
+        cookie.hidden = false;
+        clearTimeout(cookieTimer);
+        cookieTimer = setTimeout(() => { cookie.hidden = true; }, 1550);
+      }
+      applyAnalytics(choice);
     };
   }
-  apply(choice);
+  applyAnalytics(choice);
+  if (window.PutsOnboarding?.active) {
+    document.addEventListener('puts-intro-finished', offerChoice, {once: true});
+  } else {
+    offerChoice();
+  }
 })();

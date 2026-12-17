@@ -7,7 +7,7 @@ precision highp float;
 uniform vec3 iResolution;
 uniform vec2 iBands;
 uniform float iTime;
-uniform int iQuality;
+uniform int iQuality,iModel;
 uniform vec3 iPalette[5];
 out vec4 outputColor;
 const float PI=3.14159265359;
@@ -30,9 +30,28 @@ void mainImage(out vec4 color,in vec2 pixel){
            +vec2(.2915,-.1155)*(drape*cos(b))
            +vec2(.189,.135)*(localLow*cos(c))
            +vec2(.02835,.115425)*bassHeight;
+ // Displace the cloth and its normal together so the ridges stay in the weave.
+ float relief=0.;
+ if(iModel==1){
+  float phase=(q.x+.20*q.y)*96.;
+  float resolved=1.-smoothstep(.7,2.6,fwidth(phase));
+  float ridge=.5+.5*cos(phase),heightGain=.0045*resolved;
+  relief=pow(ridge,3.)*heightGain;
+  slope+=vec2(1.,.20)*(-144.*heightGain*ridge*ridge*sin(phase));
+ }else if(iModel==2){
+  vec2 thread=q*35.;
+  vec2 cell=floor(thread/PI);
+  bool warpOver=mod(cell.x+cell.y,2.)<1.;
+  vec2 grain=sin(thread);
+  float resolved=1.-smoothstep(.7,2.6,max(fwidth(thread.x),fwidth(thread.y)));
+  float selected=warpOver?grain.x:grain.y;
+  relief=selected*selected*.008*resolved;
+  float derivative=selected*(warpOver?cos(thread.x):cos(thread.y))*.56*resolved;
+  slope+=(warpOver?vec2(derivative,0.):vec2(0.,derivative));
+ }
  vec3 normal=normalize(vec3(-slope,1.));
  // Color and yarn use the same cloth coordinates, so nothing slides over it.
- vec2 cloth=q+vec2(height*.10,height*.46);
+ vec2 cloth=q+vec2((height+relief)*.10,(height+relief)*.46);
  float unit=.34,wave=sin(cloth.x/unit*PI+t*.04+cloth.y*1.8);
  float fold=sin(cloth.x/unit*.8+cloth.y*6.+t*.11)*low*.14
            +cos(cloth.x*4.-cloth.y*3.5+t*.51)*iBands.y*.10;
@@ -57,6 +76,7 @@ void mainImage(out vec4 color,in vec2 pixel){
  vec3 key=normalize(vec3(-.90,-.25,.65));
  float diffuse=max(0.,dot(normal,key)),occlusion=.78+.22*smoothstep(-.18,.18,height);
  vec3 light=base*(.40+diffuse*.72)*occlusion*(.95+nap*.065+grain);
+ if(iModel!=0)light*=.82+min(.29,relief*55.);
  // Wide, colored velvet sheen instead of metallic white reflections.
  vec3 halfVector=normalize(key+vec3(0.,0.,1.));
  float spec=max(0.,dot(normal,halfVector)),s2=spec*spec,s4=s2*s2;
@@ -89,7 +109,7 @@ void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Posit
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
  }catch(error){gl.deleteProgram(program);gl.getExtension('WEBGL_lose_context')?.loseContext();throw error;}
  const uniform=name=>gl.getUniformLocation(program,name);
- s.surface={canvas,gl,program,resolution:uniform('iResolution'),quality:uniform('iQuality'),time:uniform('iTime'),bands:uniform('iBands'),palette:uniform('iPalette[0]')};
+ s.surface={canvas,gl,program,resolution:uniform('iResolution'),quality:uniform('iQuality'),model:uniform('iModel'),time:uniform('iTime'),bands:uniform('iBands'),palette:uniform('iPalette[0]')};
  s.dispose=()=>{canvas.remove();gl.deleteProgram(program);gl.getExtension('WEBGL_lose_context')?.loseContext();};
 }
 const surface=s.surface,{canvas,gl,program}=surface;
@@ -98,6 +118,7 @@ const width=Math.max(1,Math.round(p.width*scale)),height=Math.max(1,Math.round(p
 if(canvas.width!==width)canvas.width=width;if(canvas.height!==height)canvas.height=height;
 gl.viewport(0,0,width,height);gl.useProgram(program);gl.uniform3f(surface.resolution,width,height,1);
 gl.uniform1i(surface.quality,a.shaderTier??3);
+gl.uniform1i(surface.model,a.presetParams?.model??0);
 gl.uniform1f(surface.time,a.time||0);
 const audio=window.avsShaderAudio(a,s);
 const clothBands=s.clothBands??=[0,0];

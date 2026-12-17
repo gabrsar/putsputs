@@ -43,6 +43,29 @@ vec3 flight(float distanceAlong){
     return corner + incoming*(x-after) + outgoing*after;
 }
 
+// Secondary shafts run through one-third cells. Move onto their intersection
+// with the main shaft first, then glide across the smaller opening.
+vec3 openingNode(float index){
+    const float pitch=2./3.;
+    float block=floor(index/7.),stepIndex=mod(index,7.);
+    float side=mod(block,2.)==0.?1.:-1.;
+    vec2 lateral=vec2(0.);
+    if(stepIndex==1.||stepIndex==2.)lateral.x=pitch*side;
+    if(stepIndex==2.||stepIndex==3.)lateral.y=pitch;
+    return vec3(lateral,2.*block+max(0.,stepIndex-4.)*pitch);
+}
+vec3 followOpening(float travel){
+    float segment=floor(travel+.5);
+    float offset=travel-segment;
+    vec3 corner=openingNode(segment);
+    vec3 previous=openingNode(segment-1.);
+    vec3 next=openingNode(segment+1.);
+    const float bend=.19;
+    float blend=clamp(.5+.5*offset/bend,0.,1.);
+    float after=max(0.,offset-bend)+bend*blend*blend;
+    return corner+(corner-previous)*(offset-after)+(next-corner)*after;
+}
+
 void main(){
     vec2 uv = (gl_FragCoord.xy-.5*iResolution.xy)/iResolution.y;
     float travel = .23*iTravel.x;
@@ -50,12 +73,18 @@ void main(){
     // Accelerate down the straight, bank and look into the next opening.
     float phase = travel - .044*sin(6.2831853*turn);
     vec3 eye = flight(phase);
-    if(iLook.x==1.) uv.y*=.68;
-    if(iLook.x==2.) uv*=1.+.85*dot(uv,uv);
-    if(iLook.x==3.) uv.x*=.56;
-    if(iLook.x==4.) uv=vec2(uv.x-uv.y,uv.x+uv.y)*.7071;
+
     vec3 target = flight(phase + .18 + .05*iBands.y);
-    vec3 forward = normalize(target-eye);
+    if(iLook.x==1.){
+        float fall=mod(iTravel.x*1.35,6.2831853);
+        eye=vec3(.085*cos(fall),-1.55*iTravel.x,.085*sin(fall));
+        target=eye+vec3(-.21*sin(fall),-1.,.21*cos(fall));
+    }
+    if(iLook.x==2.){
+        eye=followOpening(travel*2.2);
+        target=followOpening(travel*2.2+.28);
+    }
+    vec3 forward = normalize(target-eye+vec3(0.,0.,.0001));
     vec3 right = normalize(cross(vec3(.48,1.,-.68),forward));
     vec3 up = cross(forward,right);
     float roll = giro*(.22*sin(.55*iTravel.y)+.29*sin(6.2831853*phase));

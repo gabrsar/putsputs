@@ -28,9 +28,25 @@ const paint=(path,hue,alpha,thickness)=>{
 };
 // Equal intervals in log depth keep the distant folds legible.
 const rails=Array.from({length:24},()=>new Path2D());
-const drift=t*.083;
+const model=a.presetParams?.model??0;
+let drift=t*.083,depthRange=3.85;
+if(model!==0||s.tunnelTravel){
+ if(!s.tunnelTravel||t<s.tunnelTravel.time){
+  s.tunnelTravel={time:t,drift,speed:.083,depthRange};
+ }
+ const travel=s.tunnelTravel;
+ const velocity=model===1?-.098:model===2?.15+.21*low:.083;
+ const elapsed=t-travel.time;
+ travel.speed+=(velocity-travel.speed)*(1-Math.exp(-dt/.48));
+ travel.depthRange+=((model===3?6.45:3.85)-travel.depthRange)*(1-Math.exp(-dt/.64));
+ travel.drift+=elapsed*travel.speed;
+ travel.time=t;
+ drift=travel.drift;
+ depthRange=travel.depthRange;
+}
+const ringPhase=s.tunnelTravel?drift*68-Math.floor(drift*68):(drift*68)%1;
 for(let k=0;k<68;k++){
- const z=(k+(drift*68)%1)/68,depth=Math.exp(3.85*(z-1));
+ const z=(k+ringPhase)/68,depth=Math.exp(depthRange*(z-1));
  const r=R*depth,twist=1.22*(1-z)+t*.095;
  const cx=Math.sin(t*.32+z*2)*w*.115*(1-z),cy=Math.cos(t*.23+z)*h*.13*(1-z);
  const path=new Path2D();

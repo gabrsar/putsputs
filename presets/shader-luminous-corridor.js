@@ -31,11 +31,13 @@ vec2 path(float z){
 // lengths let the axial repetition be evaluated analytically: nine neighbors
 // instead of twenty-seven SDF calls per march step.
 vec4 objectSDF(vec3 world,float wakeFraction,vec3 paletteCos,vec3 paletteSin,float brightness){
- vec3 p=world-vec3(path(world.z),0.);float spacing=iLook.x==1.?.94:iLook.x==2.?.48:iLook.x==3.?1.16:iLook.x==4.?.55:.64;
- if(iLook.x==1.) p.y*=1.45;
- if(iLook.x==3.) p.x*=1.6;
- if(iLook.x==4.) p.xy=abs(p.xy)-1.15;
- float r=length(p.xy),wall=max(r-5.6,1.35+.82*iLook.y-r);
+ vec3 p=world-vec3(path(world.z),0.);
+ const float spacing=.64;
+ if(iLook.x==1.){
+  float twist=world.z*.18;
+  p.xy=mat2(cos(twist),sin(twist),-sin(twist),cos(twist))*p.xy;
+ }
+ float r=length(p.xy),wall=max(r-5.6,1.65-r);
  // Leave empty space without hashing nearby columns or evaluating their color.
  if(wall>.42)return vec4(0.,0.,0.,wall);
  vec2 cell=floor(p.xy/spacing);
@@ -60,7 +62,7 @@ vec4 objectSDF(vec3 world,float wakeFraction,vec3 paletteCos,vec3 paletteSin,flo
   // The signed distance to the box cannot be smaller than its distance in XY.
   if(lateralBound>=closest)continue;
   float lengthZ=4.+h2*5.;
-  float halfBar=lengthZ*(.23+.13*h+.12*iLook.z);
+  float halfBar=lengthZ*(.31+.16*h);
   float wake=(lengthZ-2.*halfBar)*wakeFraction;
   // Shift the repeat center so the bars extend only away from the camera.
   float repeat=(p.z+h*lengthZ+wake*.5)/lengthZ+.5;
@@ -82,7 +84,7 @@ vec4 objectSDF(vec3 world,float wakeFraction,vec3 paletteCos,vec3 paletteSin,flo
  float note=band(beamBand(closestBeam));
  float beamTone=columnSeed*2.10;
  vec3 tint=.52+.48*(paletteCos*cos(beamTone)-paletteSin*sin(beamTone));
- tint*=.0018+brightness*(.018+note*1.12+.14*iLook.w);
+ tint*=.0018+brightness*(.012+note*.65);
  return vec4(tint*wakeFade,distanceField);
 }
 
@@ -102,7 +104,8 @@ void mainImage(out vec4 color,in vec2 pixel){
  float brightness=smoothstep(.04,.78,iResponse.x);
  float scattering=.055+.058*iResponse.y;
  vec2 uv=(2.*pixel-iResolution.xy)/iResolution.y;
- float z=-iTravel*.9;
+ float direction=iLook.x==2.?1.:-1.;
+ float z=direction*iTravel*.9;
  vec3 ro=vec3(path(z),z),ahead=vec3(path(z-2.),z-2.);
  vec3 forward=normalize(ahead-ro),right=normalize(cross(forward,vec3(0.,1.,0.))),up=cross(right,forward);
  vec3 rd=normalize(forward*1.65+right*uv.x+up*uv.y);
@@ -116,7 +119,7 @@ void mainImage(out vec4 color,in vec2 pixel){
  for(int i=0;i<steps;i++){
   vec3 world=ro+rd*distance;
   vec4 sampleField=objectSDF(world,wakeFraction,paletteCos,paletteSin,brightness);
-  float d=abs(sampleField.a);
+  float d=abs(sampleField.a)*(iLook.x==1.?.73:1.);
   // Cross empty space faster while keeping the smaller steps around beam edges.
   float stepSize=clamp(d*(d>.42?max(.86,stepFactor):stepFactor),minStep,1.5);
   if(sampleField.a<=.42){
@@ -136,7 +139,7 @@ void mainImage(out vec4 color,in vec2 pixel){
  if(iQuality==0)line*=1.3+.5*sin(r*9.+iTravel*.04);
  light+=vec3(.08,.20,.55)*(line*.025+far)*transmission*(.018+.982*smoothstep(.08,.85,iResponse.x));
  light*=1.-.18*smoothstep(.8,2.2,r);
- color=vec4(1.-exp(-light*1.6),1.);
+ color=vec4(1.-exp(-light*(iLook.x==3.?.82:1.6)),1.);
 }
 void main(){mainImage(outputColor,gl_FragCoord.xy);}
 `;

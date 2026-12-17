@@ -28,21 +28,26 @@ void mainImage(out vec4 color,in vec2 pixel){
  vec2 p=(2.*pixel-iResolution.xy)/iResolution.y;
  float era=iJourney.x,theta=.20*sin(iMotion*.055);
  vec2 z=turn(theta)*p*(.98+.065*sin(era*.71));
- if(iLook.x==1.) z.x*=.72;
+ if(iLook.x==1.){
+  float dive=.5+.5*sin(iTime*.24);
+  z=z*mix(.98,.16,dive)+vec2(-.39,.23)*dive;
+ }
  if(iLook.x==2.) z=vec2(abs(z.x)-.66,z.y)*1.38;
- if(iLook.x==3.) z=turn(1.5708)*z*1.18;
- if(iLook.x==4.) z=(abs(z)-vec2(.72,.46))*1.9;
- z/=1.+.21*iLook.y;
+ if(iLook.x==4.)z=turn(.036*sin(iTime*.09))*p;
+ z/=1.+(iLook.x==4.?.045:.21)*iLook.y;
  float rootRadius=length(z);
  vec2 rootDirection=rootRadius>1e-8?z/rootRadius:vec2(1.,0.);
  float rootAngle=atan(rootDirection.y,rootDirection.x);
  float branch=tissueBand(rootAngle),neighbor=tissueBand(rootAngle+.52);
  float mantle=smoothstep(.08,.40,rootRadius)*exp(-rootRadius*.32);
  // Independent sectors flex the Julia filigree instead of scaling the canvas.
- z+=vec2(-rootDirection.y,rootDirection.x)*(branch-neighbor)*mantle*(.09+.16*iLook.z);
+ float turbulence=iLook.x==3.?.32+.49*iLook.z:iLook.x==4.?.038:.09+.16*iLook.z;
+ z+=vec2(-rootDirection.y,rootDirection.x)*(branch-neighbor)*mantle*turbulence;
+ if(iLook.x==3.) z+=rootDirection*mantle*.18*sin(rootAngle*5.+rootRadius*6.+era)*(.24+branch);
  z+=z*branch*mantle*.005;
  vec2 c=vec2(-.743,.124)+vec2(.014*cos(iMotion*.062),.018*sin(iMotion*.075))+vec2(iPhrase.y-.5,iPhrase.x-.5)*.005;
  c+=vec2(branch-neighbor,branch*.5-neighbor*.3)*mantle*.0016;
+ if(iLook.x==4.)c=mix(vec2(-.743,.124),c,.20);
  float n=0.,trap=10.,crossTrap=10.,petalTrap=10.,lenSq=dot(z,z),stripe=0.,vascular=0.;
  vec2 petalsPhase=vec2(cos(era*.2),-sin(era*.2));
  vec2 stripePhase=vec2(sin(era*.13),cos(era*.13));
@@ -91,6 +96,7 @@ void mainImage(out vec4 color,in vec2 pixel){
  matter+=palette(2.+stripe*.13)*petals*(.025+neighbor*.15+iMaterialAudio.w*.065);
  matter+=palette(stripe*.15+2.4)*vascular*.018;
  float veil=mix(.34,.88,smoothstep(3.,85.,n));
+ if(iLook.x==4.)matter=mix(matter,vec3(.38,.54,.75)*length(matter)*.63,.76);
  vec3 cOut=sky*(1.-veil*.68)+matter*(.72+iMaterialAudio.x*.23);
  cOut=mix(cOut,sky*.32+matter*.34,(1.-escaped)*.70);
  color=vec4(1.-exp(-cOut*1.4),1.);

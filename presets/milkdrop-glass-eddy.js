@@ -3,12 +3,14 @@
 // @putsputs-native-host-v1
 // @putsputs-milkdrop-v1
 // Original MilkDrop preset authored for PutsPuts.
-MilkDrop.draw(p,a,s,s.milkdropPreset??={
+const model=a.presetParams?.model??0;
+const presets=s.glassModels??=[];
+MilkDrop.draw(p,a,s,presets[model]??={
   "shapes": [
     {
       "baseVals": {
         "enabled": 1,
-        "sides": 5,
+        "sides": [5,3,4,6,64][model]??5,
         "additive": 1,
         "rad": 0.11,
         "a": 0.16,
@@ -55,4 +57,4 @@ MilkDrop.draw(p,a,s,s.milkdropPreset??={
   },
   "warp": "",
   "comp": ""
-});
+},model);

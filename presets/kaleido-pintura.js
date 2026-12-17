@@ -19,12 +19,27 @@ void main() { gl_Position=vec4(point,0.,1.); }
 precision highp float;
 uniform sampler2D ink;
 uniform vec2 resolution;
-uniform float axes, nextAxes, symmetryMix, rotation;
+uniform float axes, nextAxes, symmetryMix, rotation, model, refraction;
 vec3 mirror(vec2 p, float radius, float count) {
   float sector=6.2831853/count;
-  float angle=abs(mod(atan(p.y,p.x+1e-7)-rotation+sector*.5,sector)-sector*.5);
-  angle *= count / 4.;
-  return texture2D(ink,.5+radius*vec2(cos(angle),sin(angle))*.365).rgb;
+  float azimuth=atan(p.y,p.x+1e-7)-rotation;
+  if (model==2.) azimuth+=radius*radius*(2.2+.65*refraction);
+  float angle=abs(mod(azimuth+sector*.5,sector)-sector*.5)*count*.25;
+  vec2 axis=vec2(cos(angle),sin(angle));
+  vec2 samplePoint=.5+radius*axis*.365;
+  vec3 trace=texture2D(ink,samplePoint).rgb;
+  if (model==1.) {
+    float reflectedRadius=.64-radius*.69;
+    vec3 reflected=texture2D(ink,.5+reflectedRadius*vec2(axis.x,-axis.y)*.365).rgb;
+    float wall=smoothstep(.23,.32,radius)*(1.-smoothstep(.65,.94,radius));
+    trace+=reflected*vec3(.52,.72,.89)*wall*.67;
+  } else if (model==2.) {
+    float bevel=smoothstep(.15,.75,sin(angle*2.));
+    vec2 split=axis*radius*(.012+.015*refraction)*bevel;
+    trace.r=texture2D(ink,samplePoint+split).r;
+    trace.b=texture2D(ink,samplePoint-split).b;
+  }
+  return trace;
 }
 void main() {
   vec2 p=(2.*gl_FragCoord.xy-resolution)/length(resolution);
@@ -65,7 +80,7 @@ void main() {
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-  const uniforms = Object.fromEntries(['ink','resolution','axes','nextAxes','symmetryMix','rotation'].map(name=>[name,gl.getUniformLocation(program,name)]));
+  const uniforms = Object.fromEntries(['ink','resolution','axes','nextAxes','symmetryMix','rotation','model','refraction'].map(name=>[name,gl.getUniformLocation(program,name)]));
   gl.uniform1i(uniforms.ink,0);
 
   s.paint = {canvas, gl, pen, paper, program, buffer, uniforms,
@@ -195,6 +210,8 @@ gl.uniform1f(uniforms.axes,state.axes);
 gl.uniform1f(uniforms.nextAxes,state.nextAxes);
 gl.uniform1f(uniforms.symmetryMix,state.mix*state.mix*(3-2*state.mix));
 gl.uniform1f(uniforms.rotation,state.rotation);
+gl.uniform1f(uniforms.model,a.presetParams?.model??0);
+gl.uniform1f(uniforms.refraction,upper);
 gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
 if (a.directWebGL && a.presentWebGL) a.presentWebGL(canvas);
 else p.drawingContext.drawImage(canvas,0,0,p.width,p.height);

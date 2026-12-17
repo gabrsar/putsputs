@@ -15,7 +15,7 @@ const g=s.surface;if(g.width!==w||g.height!==h)g.resizeCanvas(w,h);
 if(s.silkMode!==silkMode){g.clear();s.silkMode=silkMode;}
 g.resetMatrix();g.blendMode(p.BLEND);g.colorMode(p.RGB,255);g.background(3,3,12,255*(1-Math.exp(-dt/.48)));window.avsDecayHistory?.(g,dt);
 p.background(3,3,12);
-g.translate(w/2,h/2);g.rotate(t*[.035,-.07,.105,.022][silkMode]+Math.sin(t*.045)*.12);
+g.translate(w/2,h/2);g.rotate(t*[.035,-.07,.105,.022,.042][silkMode]+Math.sin(t*.045)*.12);
 g.colorMode(p.HSB,360,100,100,255);g.blendMode(p.ADD);g.noFill();
 const active=bands.reduce((count,band,i)=>count+(band.enabled&&strengths[i]>.14?1:0),0);
 s.activeAverage??=active;
@@ -28,14 +28,17 @@ if(s.symmetryHold===0&&Math.abs(desired-s.sectors)>.69){
  s.symmetryHold=1.6;
 }
 const waveform=a.waveform??[];
-const aperture=Math.min(w,h)*[.051,.108,.064,.082][silkMode];
-const sectorCount=[s.sectors,9,5,12][silkMode];
-window.avsNestedKaleido(g,p,{
+const aperture=Math.min(w,h)*[.051,.108,.064,.082,.075][silkMode];
+const sectorCount=[s.sectors,9,5,12,Math.floor(desired)][silkMode];
+const blend=silkMode===4?desired-sectorCount:0;
+const drawSectors=(count,weight)=>window.avsNestedKaleido(g,p,{
  silkMode,aperture,
- count:sectorCount,radius:Math.hypot(w,h)*.66,time:t,value:valueAt,
- mids:region(250,4000),highs:high,silk:true,petals:false,frameAlpha:Math.min(1,dt*60),
+ count,radius:Math.hypot(w,h)*.66,time:t,value:valueAt,
+ mids:region(250,4000),highs:high,silk:true,petals:false,frameAlpha:weight*Math.min(1,dt*60),
  wave:u=>waveform[Math.floor(u*Math.max(0,waveform.length-1))]||0,
 });
+drawSectors(sectorCount,1-blend);
+if(blend>.01)drawSectors(sectorCount+1,blend);
 g.blendMode(p.BLEND);g.colorMode(p.RGB,255);
 
 p.blendMode(p.BLEND);p.colorMode(p.RGB,255);p.imageMode(p.CORNER);

@@ -15,9 +15,11 @@ uniform float iMotion;
 uniform vec4 iRhythm; // estimated BPM, confidence, tempo trend, mean energy
 uniform vec4 iEvents[8]; // age, strength, region, spatial seed
 uniform vec4 iSpectrum[3];
+uniform vec4 iGhosts[8]; // age, rotation, expansion, strength
 uniform vec4 iJourney; // accumulated musical evolution, activity, elapsed, energy
 float spectral(int i){return iSpectrum[i/4][i%4];}
 
+float grain(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 vec3 spectrum(float phase){return .54+.46*cos(vec3(0.,2.12,4.28)+phase);}
 
 void mainImage(out vec4 color,in vec2 pixel){
@@ -31,6 +33,26 @@ void mainImage(out vec4 color,in vec2 pixel){
  float maxRadiusSquared=maxRadius*maxRadius;
  float petalPhase=sin(era*.21)*.4;
  vec3 c=vec3(.003,.005,.013);
+ float radius=length(p),theta=atan(p.y,p.x+1e-7);
+ if(iLook.x==3.){
+  vec2 cell=p*45.,id=floor(cell);
+  vec2 offset=fract(cell)-vec2(grain(id+1.),grain(id+7.));
+  float stars=step(.984,grain(id))*exp(-dot(offset,offset)*105.);
+  c+=vec3(.38,.58,.87)*stars*.33;
+ }
+ if(iLook.x==4.){
+  float smoke=.5+.5*sin(p.x*7.+p.y*4.+sin(p.y*6.-clock*.45)*1.8+clock*.2);
+  c+=vec3(.10,.14,.24)*pow(smoke,3.)*exp(-radius*.9)*(.31+iBands.y*.67);
+ }
+ if(iLook.x==5.){
+  for(int i=0;i<8;i++){
+   vec4 ghost=iGhosts[i];
+   if(ghost.w<=0.)continue;
+   float angle=theta-ghost.y+ghost.x*(radius-.4)*.92;
+   float contour=abs(radius/ghost.z-(.51+.19*cos(angle*5.)));
+   c+=spectrum(1.2+ghost.x*2.1)*exp(-contour/(.014+.023*ghost.x))*ghost.w*.17;
+  }
+ }
  // A main hologram owns the composition. Rear orders remain small and quiet.
  for(int head=0;head<3;head++){
   float k=float(head);
@@ -48,11 +70,14 @@ void mainImage(out vec4 color,in vec2 pixel){
   float morph=.5+.5*sin(clock*.39+k*.67);
   float breathing=.5+.5*sin(clock*.54+k*.9+sin(era*.081+k)*.8);
   // Integral angular symmetries blend continuously, avoiding a seam at atan.
-  float lobes=iLook.x==1.?3.:iLook.x==2.?9.:iLook.x==3.?4.:iLook.x==4.?12.:5.;
-  float petals=mix(cos(angle*lobes),cos(angle*(lobes+3.)+petalPhase),morph);
+  float changing=3.+7.*(.5+.5*sin(clock*.28+k*.35));
+  float count=floor(changing);
+  float petals=mix(cos(angle*5.),cos(angle*8.+petalPhase),morph);
+  if(iLook.x==1.)petals=mix(cos(angle*count),cos(angle*(count+1.)),smoothstep(0.,1.,fract(changing)));
+  if(iLook.x==2.)petals=cos((theta+k*1.7)*6.);
   float target=.51+.17*iLook.y+petals*(.12+breathing*.09+noteHere*.22);
   float silhouette=abs(r-target);
-  float skirt=exp(-silhouette*90.);
+  float skirt=exp(-silhouette*(iLook.x==4.?38.:90.));
   vec3 tint=spectrum(.6+k*1.7+clock*.24+noteHere*1.5);
   float protagonist=head==0?.95:.16;
   c+=tint*skirt*protagonist*(.52+iLook.w*.85+iBands.y*.62+kick*.39+noteHere*.56);
@@ -166,7 +191,25 @@ gl.viewport(0, 0, width, height);
 gl.useProgram(program);
 gl.uniform3f(resolution, width, height, 1);
 gl.uniform1f(time, a.time || 0);
-window.avsShaderUniforms(a,s,s.surface);
+const audio=window.avsShaderUniforms(a,s,s.surface);
+if(a.presetParams?.model===5){
+ const now=a.time??0;
+ const ghosts=s.ghosts??=[];
+ if((s.ghostTime??-10)>now)ghosts.length=0;
+ if(!ghosts.length||now-s.ghostTime>.14){
+  s.ghostTime=now;
+  ghosts.unshift({born:now,expansion:1.+audio.body[0]*.26,strength:.43+audio.body[1]*.57});
+  if(ghosts.length>8)ghosts.pop();
+ }
+ const data=s.ghostData??=new Float32Array(32);
+ data.fill(0);
+ ghosts.forEach(({born,expansion,strength},index)=>{
+  const age=now-born;
+  data.set([age,born*.144,expansion,strength*Math.exp(-age*2.3)*Math.min(1,age*5.)],index*4);
+ });
+ s.ghostUniform??=gl.getUniformLocation(program,'iGhosts[0]');
+ gl.uniform4fv(s.ghostUniform,data);
+}else if(s.ghosts)s.ghosts.length=0;
 const query = timer && queries.length < 8 ? gl.createQuery() : null;
 if (query) gl.beginQuery(timer.TIME_ELAPSED_EXT, query);
 if (a.drawFinishedShader) a.drawFinishedShader(s.surface,width,height,a,'shader-laser');

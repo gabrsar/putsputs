@@ -4,7 +4,9 @@
 // @putsputs-milkdrop-v1
 // Flexi - infused with the spiral
 // Source: butterchurn-presets 2.4.7. See vendor/butterchurn-presets-LICENSE.
-MilkDrop.draw(p,a,s,s.milkdropPreset ??= {
+const model = a.presetParams?.model ?? 0;
+function baseSpiral() {
+ return {
   "baseVals": {
     "rating": 5,
     "gammaadj": 1,
@@ -112,4 +114,59 @@ MilkDrop.draw(p,a,s,s.milkdropPreset ??= {
   "pixel_eqs": "",
   "warp": " shader_body { \n  vec3 ret_1;\n  vec2 tmpvar_2;\n  tmpvar_2 = (texsize.zw * 4.0);\n  vec2 tmpvar_3;\n  tmpvar_3.x = (((texture (sampler_blur2, \n    (uv + (vec2(0.0, 1.0) * tmpvar_2))\n  ).xyz * scale2) + bias2) - ((texture (sampler_blur2, \n    (uv - (vec2(0.0, 1.0) * tmpvar_2))\n  ).xyz * scale2) + bias2)).z;\n  tmpvar_3.y = -(((\n    (texture (sampler_blur2, (uv + (vec2(1.0, 0.0) * tmpvar_2))).xyz * scale2)\n   + bias2) - (\n    (texture (sampler_blur2, (uv - (vec2(1.0, 0.0) * tmpvar_2))).xyz * scale2)\n   + bias2)).z);\n  vec2 tmpvar_4;\n  tmpvar_4 = (uv + ((tmpvar_3 * texsize.zw) * 60.0));\n  vec2 x_5;\n  x_5 = (tmpvar_4 - uv);\n  vec4 tmpvar_6;\n  tmpvar_6 = texture (sampler_main, uv);\n  vec4 tmpvar_7;\n  tmpvar_7 = texture (sampler_blur1, uv);\n  ret_1.z = (((texture (sampler_main, tmpvar_4).z + \n    (((tmpvar_6.z - (\n      (tmpvar_7.xyz * scale1)\n     + bias1).z) * 200.0) * sqrt(dot (x_5, x_5)))\n  ) * 0.96) - 0.02);\n  vec2 tmpvar_8;\n  tmpvar_8.x = (((texture (sampler_blur1, \n    (uv + (vec2(1.0, 0.0) * tmpvar_2))\n  ).xyz * scale1) + bias1) - ((texture (sampler_blur1, \n    (uv - (vec2(1.0, 0.0) * tmpvar_2))\n  ).xyz * scale1) + bias1)).y;\n  tmpvar_8.y = (((texture (sampler_blur1, \n    (uv + (vec2(0.0, 1.0) * tmpvar_2))\n  ).xyz * scale1) + bias1) - ((texture (sampler_blur1, \n    (uv - (vec2(0.0, 1.0) * tmpvar_2))\n  ).xyz * scale1) + bias1)).y;\n  ret_1.y = ((texture (sampler_main, (uv_orig + \n    ((tmpvar_8 * texsize.zw) * 6.0)\n  )).y + (\n    (tmpvar_6.y - ((tmpvar_7.xyz * scale1) + bias1).y)\n   * 0.1)) - 0.016);\n  vec4 tmpvar_9;\n  tmpvar_9.w = 1.0;\n  tmpvar_9.xyz = ret_1;\n  ret = tmpvar_9.xyz;\n }",
   "comp": " shader_body { \n  vec3 ret_1;\n  vec2 tmpvar_2;\n  tmpvar_2 = (texsize.zw * 8.0);\n  vec3 tmpvar_3;\n  tmpvar_3 = (((texture (sampler_blur1, \n    (uv + (vec2(1.0, 0.0) * tmpvar_2))\n  ).xyz * scale1) + bias1) - ((texture (sampler_blur1, \n    (uv - (vec2(1.0, 0.0) * tmpvar_2))\n  ).xyz * scale1) + bias1));\n  vec3 tmpvar_4;\n  tmpvar_4 = (((texture (sampler_blur1, \n    (uv + (vec2(0.0, 1.0) * tmpvar_2))\n  ).xyz * scale1) + bias1) - ((texture (sampler_blur1, \n    (uv - (vec2(0.0, 1.0) * tmpvar_2))\n  ).xyz * scale1) + bias1));\n  vec2 tmpvar_5;\n  tmpvar_5.x = tmpvar_3.z;\n  tmpvar_5.y = tmpvar_4.z;\n  vec2 tmpvar_6;\n  tmpvar_6.x = tmpvar_3.y;\n  tmpvar_6.y = tmpvar_4.y;\n  ret_1 = (mix (vec3(0.2, 0.0, 0.1), vec3(0.8, 0.6, 0.0), texture (sampler_main, (uv - \n    (tmpvar_5 * 0.2)\n  )).yyy) * ((\n    (-(tmpvar_3.y) + tmpvar_4.y)\n   + 1.0) + (\n    (-(tmpvar_3.z) + tmpvar_4.z)\n   * 2.0)));\n  vec3 tmpvar_7;\n  tmpvar_7 = mix (mix (ret_1, vec3(0.2, 0.0, 0.4), vec3((\n    ((texture (sampler_blur1, (uv - (tmpvar_6 * 0.04))).xyz * scale1) + bias1)\n  .x * 1.4))), vec3(1.0, 0.9, 0.8), texture (sampler_main, uv).zzz);\n  ret_1 = tmpvar_7;\n  vec4 tmpvar_8;\n  tmpvar_8.w = 1.0;\n  tmpvar_8.xyz = tmpvar_7;\n  ret = tmpvar_8.xyz;\n }"
-});
+ };
+}
+
+function makeSpiralVariant(index) {
+  const preset = baseSpiral();
+  const center = preset.shapes[0];
+  const trace = preset.waves[0];
+  switch (index) {
+    case 1:
+    case 5: {
+      const sides = index===1 ? 6 : 3;
+      center.baseVals.sides = sides;
+      center.baseVals.tex_zoom = index===1 ? 1.08 : .91;
+      const angle = 'a.sample*a.pi*4+(a.t7+1)*a.t8';
+      const sector = `(2*a.pi/${sides})`;
+      const corner = `Math.cos(a.pi/${sides})/Math.cos((${angle})-${sector}*Math.floor((${angle})/${sector}) - a.pi/${sides})`;
+      trace.point_eqs_str = trace.point_eqs_str
+        .replace('.5*Math.sin', `.57*(${corner})*Math.sin`)
+        .replace('.5*Math.cos', `.57*(${corner})*Math.cos`);
+      break;
+    }
+    case 2:
+      // The core and the outer collar shear in opposite directions.
+      preset.warp = preset.warp.replace('  vec2 x_5;', `
+  vec2 spiralOffset = tmpvar_4 - vec2(0.5);
+  float spiralRadius = length(spiralOffset);
+  float spiralFlow = (1.0 - 2.0 * smoothstep(0.17, 0.34, spiralRadius))
+    * smoothstep(0.025, 0.14, spiralRadius) * (1.0 - smoothstep(0.42, 0.67, spiralRadius));
+  float spiralTurn = spiralFlow * (0.034 + 0.010 * sin(time * 0.46));
+  float sn = sin(spiralTurn), cs = cos(spiralTurn);
+  tmpvar_4 = vec2(0.5) + mat2(cs, sn, -sn, cs) * spiralOffset;
+  vec2 x_5;`);
+      break;
+    case 3:
+      // Slow advection and diffuse into the blur history so thick ribbons retain a soft edge.
+      preset.warp = preset.warp
+        .replace('* 60.0', '* 28.0')
+        .replace('texture (sampler_main, tmpvar_4).z', 'mix(texture (sampler_main, tmpvar_4).z, (tmpvar_7.z * scale1 + bias1), 0.13)')
+        .replace('* 200.0', '* 115.0')
+        .replace('* 0.96) - 0.02', '* 0.973) - 0.016')
+        .replace('* 6.0', '* 3.4');
+      break;
+    case 4:
+      // Let the existing velocity field pull the material farther while the surface clears faster.
+      preset.warp = preset.warp
+        .replace('* 60.0', '* 88.0')
+        .replace('* 200.0', '* 175.0')
+        .replace('* 0.96) - 0.02', '* 0.945) - 0.023')
+        .replace('* 6.0', '* 10.0');
+      break;
+  }
+  return preset;
+}
+
+const variants = s.spiralModels ??= [];
+MilkDrop.draw(p, a, s, variants[model] ??= makeSpiralVariant(model), model);

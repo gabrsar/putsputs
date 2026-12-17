@@ -6,7 +6,7 @@ const clamp=(v,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v));
 const rand=(lo=0,hi=1)=>a.rand?a.rand(lo,hi):lo+Math.random()*(hi-lo);
 const bands=Object.values(a.groups||{}).sort((x,y)=>x.low-y.low);
 const strengths=bands.map(g=>g.enabled?clamp(a.visualLevel?a.visualLevel(g.db??-120):((g.db??-120)+80)/55):0);
-const trend=a.music?.trend??0;
+const trend=a.music?.trend??0,model=a.presetParams?.model??0;
 const historyDt=clamp(a.analysisDt??dt,0,.08);
 const hw=Math.max(1,Math.ceil(w*.5)),hh=Math.max(1,Math.ceil(h*.5));
 if(!s.buffers){
@@ -18,6 +18,10 @@ if(!s.buffers){
  s.front=0;s.dispose=()=>s.buffers.forEach(layer=>layer.remove());
 }
 const front=s.buffers[s.front],back=s.buffers[1-s.front];
+if(s.model!==model){
+ s.model=model;s.pens=null;s.live=[];
+ for(const layer of s.buffers){layer.resetMatrix();layer.background(0);}
+}
 if(s.width!==w||s.height!==h){
  if(s.pens)for(const pen of s.pens)pen.x=null;
  s.live=[];
@@ -52,7 +56,17 @@ for(let i=0;i<s.pens.length;i++){
  const travelY=Math.min(h*.18,Math.max(0,h*.483-ry));
  const cx=w*.5+(2*p.noise(pen.seed,t*.055)-1)*travelX;
  const cy=h*.5+(2*p.noise(pen.seed+40,t*.07)-1)*travelY;
- const x=cx+direction*rx*Math.cos(pen.phase),y=cy+direction*ry*Math.sin(pen.phase*2);
+ const theta=pen.phase;
+ let x=cx+direction*rx*Math.cos(theta),y=cy+direction*ry*Math.sin(theta*2);
+ if(model===1){
+  const phase=theta+i*.078,petal=.45+.55*Math.cos(5.*phase+t*.24);
+  x=w*.5+rx*1.44*petal*Math.cos(phase);
+  y=h*.5+ry*1.71*petal*Math.sin(phase);
+ }else if(model===2){
+  const at=theta/(Math.PI*2),u=at-Math.floor(at);
+  x=w*(.06+.88*(Math.floor(at)%2?1-u:u));
+  y=h*.5+ry*.91*Math.sin(3.*theta+i*.24+t*.19);
+ }
  const hue=(185+i/Math.max(1,bands.length)*220+trend*15)%360;
  const dx=x-pen.x,dy=y-pen.y;
  const connected=pen.x!==null&&dx*dx+dy*dy<maxJumpSquared;

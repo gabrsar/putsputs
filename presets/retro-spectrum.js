@@ -2,18 +2,21 @@
 /* global p, a, s */
 const ctx = p.drawingContext;
 const {width: w, height: h} = p;
+const model=a.presetParams?.model??0,mirror=model===1,peaksOnly=model===2;
+const modelChanged=s.model!==model;
+s.model=model;
 // Hold each painted frame while audio analysis continues at the host rate.
 const frameInterval = 1 / 30;
 s.frameElapsed = (s.frameElapsed ?? 0) + (a.analysisDt || a.dt || 1/60);
 const resized = s.width !== p.canvas.width || s.height !== p.canvas.height;
-if (!resized && s.frameElapsed < frameInterval - 1e-6) return;
+if (!resized && !modelChanged && s.frameElapsed < frameInterval - 1e-6) return;
 const dt = Math.min(s.frameElapsed, .08);
 s.frameElapsed = 0;
 s.width = p.canvas.width;
 s.height = p.canvas.height;
 const columns = 40, rows = 28;
-const stepX = w * .93 / columns, stepY = h * .83 / rows;
-const bottom = h * .92, left = w * .035;
+const stepX = w * .93 / columns, stepY = h * (mirror?.40:.83) / rows;
+const bottom = h * (mirror?.50:.92), left = w * .035;
 s.levels ??= new Float32Array(columns);
 s.afterglow ??= new Float32Array(columns);
 s.peaks ??= new Float32Array(columns);
@@ -29,6 +32,7 @@ const shape=(x,y,width,height)=>{
  const bend=(.5-x/w)*w*curve*.074;
  const yShift=(h*.5-y)*Math.pow(Math.abs(2*x/w-1),2)*.062;
  ctx.fillRect(x+bend,y+yShift,width*(1-curve*.07),height);
+ if(mirror)ctx.fillRect(x+bend,h-(y+yShift+height),width*(1-curve*.07),height);
 };
 const color = ctx.createLinearGradient(0, bottom, 0, bottom - rows * stepY);
 color.addColorStop(0, '#36f171');
@@ -52,7 +56,19 @@ for (let column = 0; column < columns; column++) {
     s.peaks[column] = Math.max(level, s.peaks[column] - dt * 1.12);
   }
   const x = left + column * stepX;
-  for (let row = 0; row < rows; row++) {
+  if(peaksOnly){
+    ctx.fillStyle='#142b20';
+    for(let row=0;row<rows;row+=7)shape(x,bottom-row*stepY,stepX*.66,1);
+    if(level>.012){
+      ctx.fillStyle='#6effaf';
+      ctx.globalAlpha=Math.min(1,level*4.2);
+      ctx.shadowColor='#63ffad';ctx.shadowBlur=stepY*.45;
+      shape(x,bottom-level*rows*stepY,stepX*.75,Math.max(1.4,stepY*.31));
+      ctx.shadowBlur=0;
+    }
+    ctx.globalAlpha=1;
+  }
+  for (let row = 0; !peaksOnly && row < rows; row++) {
     const y = bottom - (row + 1) * stepY;
     const live = Math.min(1, Math.max(0, level * rows - row));
     const trail = Math.min(1, Math.max(0, (afterglow * rows - row) / 6));
@@ -76,7 +92,7 @@ for (let column = 0; column < columns; column++) {
     const peakY = bottom - s.peaks[column] * rows * stepY;
     const hold = Math.max(0, s.holds[column]) / .46;
     ctx.globalAlpha = Math.min(1, s.peaks[column] * 5) * (.45 + .55 * hold);
-    shape(x, peakY, stepX * .84, stepY * (.18 + .18 * hold));
+    shape(x, peakY, stepX * .84, stepY * (peaksOnly?.24+.23*hold:.18+.18*hold));
     ctx.globalAlpha = 1;
   }
 }

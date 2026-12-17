@@ -347,22 +347,22 @@ function loadLegacyHost(){
  })).catch(error=>{legacyLoading=null;throw error;});
  return legacyLoading;
 }
-function apply(){const revision=++applyRevision;try{const code=codeEditor.getValue();
+function apply({randomizeLook=false}={}){const revision=++applyRevision;try{const code=codeEditor.getValue();
  if(MilkDrop.isPreset(code)&&!MilkDrop.ready()){
    MilkDrop.preload().then(()=>{
-    if(revision===applyRevision&&code===codeEditor.getValue())apply();
+    if(revision===applyRevision&&code===codeEditor.getValue())apply({randomizeLook});
    }).catch(error=>{if(revision===applyRevision)$('error').textContent=error.message;});
    return true;
  }
  const shader=ShaderStudio.isShader(code)?ShaderStudio.compile(code):null,render=shader?.draw??new Function('p','a','s',code);
- const look=PresetSettings.bind($('preset').value,shader);
- const fn=(p,a,s)=>{a.presetParams=look.values;look.updateShader();render(p,a,s);};
  const renderer=new URLSearchParams(location.search).get('renderer');
  const nextHost=shader||code.includes('// @putsputs-native-host-v1')?shaderHost:legacyHost;
  if(!nextHost){
-   loadLegacyHost().then(()=>{if(revision===applyRevision&&code===codeEditor.getValue())apply();}).catch(error=>{if(revision===applyRevision)$('error').textContent=error.message;});
+   loadLegacyHost().then(()=>{if(revision===applyRevision&&code===codeEditor.getValue())apply({randomizeLook});}).catch(error=>{if(revision===applyRevision)$('error').textContent=error.message;});
    return true;
  }
+ const look=PresetSettings.bind($('preset').value,shader,randomizeLook);
+ const fn=(p,a,s)=>{a.presetParams=look.values;look.updateShader();render(p,a,s);};
  if(sketch!==nextHost){
    window.visualTransition?.cancel();disposeCurrentState();drawCode=null;
    if(sketch){sketch.noLoop();sketch.canvas.hidden=true;}

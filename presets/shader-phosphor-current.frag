@@ -21,7 +21,6 @@ void main() {
   p.y *= 1.21;
   float r = max(length(p), .001);
   float a = atan(p.y, p.x);
-  if(iLook.x==1.) r=length(p*vec2(.72,1.2));
   if(iLook.x==2.) r*=1.+(.15+.13*iLook.z)*cos(6.*a);
   if(iLook.x==3.) r=max(abs(p.x),abs(p.y));
   if(iLook.x==4.) r=abs(p.x)+abs(p.y);
@@ -30,6 +29,7 @@ void main() {
   float rings = mix(r * 10., log(1. + r * 10.) * 7., depth);
   float track = rings - t * .77 + bend * (1. + audio.y * 1.8) + .5;
   float lane = a / 6.2831853 * (113.+iLook.x*11.) + 7. * log(1. + r) + 2. * sin(r * 4. - t * .45);
+  if (iLook.x == 1.) track = r * 5.2 - t * .78 - a / 3.14159265 + bend;
   float row = floor(track);
   float laneOffset = fract(lane + .5 * mod(row, 2.) + .5) - .5;
   vec2 cell = vec2(track - row - .5, laneOffset);
@@ -44,6 +44,7 @@ void main() {
   float halo = exp(-dotDistanceSq * 2.4);
   float crestWave = .5 + .5 * cos(a * 3. + r * 6. - t * .64);
   float crest = crestWave * crestWave * crestWave;
+  if (iLook.x == 1.) crest = .5 + .5 * cos(a - r * 8.17 + t * 1.23);
   vec3 ink = mix(vec3(.09,.34,.68), vec3(.36,.92,.77), crest);
   float amberWave = .5 + .5 * cos(row * .96 + a * 2.);
   float amberSquared = amberWave * amberWave;

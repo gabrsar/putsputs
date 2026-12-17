@@ -4,7 +4,7 @@
 // Mirrored spectral tunnel with outward-growing musical terrain and sparse integrated landmarks.
 const fragment=`#version 300 es
 precision highp float;
-uniform int iQuality;
+uniform int iQuality,iModel;
 uniform vec3 iResolution;
 uniform sampler2D iWall;
 uniform float iPhase,iLamp,iClock;
@@ -14,7 +14,10 @@ out vec4 outputColor;
 const float PI=3.14159265359;
 const float TAU=6.28318530718;
 const float GRID=64., CELL_TIME=.36;
-float ageAt(float z){return log(220./max(.01,z))/.22;}
+float ageAt(float z){
+ float age=log(220./max(.01,z))/.22;
+ return iModel==2?30.20-age:age;
+}
 float rowAt(float age){return clamp((age-iPhase)/.24,0.,126.999);}
 vec4 material(float u,float row){
  // Hardware interpolation preserves the wrapped lanes and the smoothed row blend.
@@ -51,7 +54,8 @@ float relief(float theta,float born){
  float c=terrainVertex(id+vec2(0,1)),d=terrainVertex(id+vec2(1,1));
  vec2 blend=f*f*(3.-2.*f);
  float height=mix(mix(a,b,blend.x),mix(c,d,blend.x),blend.y);
- return mix(.18,height,weight);
+ float displacement=iModel==4?.19*sin(theta*5.+born*1.33)+.07*cos(theta*8.-born*.59):0.;
+ return mix(.18,height+displacement,weight);
 }
 void renderImage(out vec4 color,in vec2 pixel){
  vec2 p=(2.*pixel-iResolution.xy)/iResolution.y;
@@ -97,12 +101,17 @@ void renderImage(out vec4 color,in vec2 pixel){
  vec3 light=vec3(.002,.003,.005)+tint*(.010+amplitude*(.88+.09*face)*facet);
  light*=.94+.06*face;
  light+=tint*(.025+amplitude*.28)*(1.-face)*detail;
- light+=illumination(point,n)*(.40+.05*face);
+ if(iModel==1){
+  float wire=(1.-face)*detail;
+  light=(tint+vec3(.028,.11,.16))*(.085+amplitude*.93)*wire+vec3(.002,.004,.008);
+ }
+ light+=illumination(point,n)*(iModel==3?1.33:.40+.05*face);
+ if(iModel==3)light+=tint*(.021+amplitude*.28)*pow(max(0.,dot(n,-ray)),5.);
  float sourceFade=smoothstep(-.4,1.4,age);
  light*=sourceFade;
  vec2 sourcePosition=bend(220.,iClock)*1.82/220.;
  float sourceRadius=length(p-sourcePosition);
- if(sourceRadius<.12){
+ if(sourceRadius<.12&&iModel!=2){
   float birthEdge=abs(sourceRadius-.020);
   float birth=exp(-birthEdge/.004)*(.10+iLamp*.35)+exp(-sourceRadius*90.)*iLamp*.06;
   light+=material(u,0.).rgb*birth;
@@ -160,7 +169,7 @@ void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Posit
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.REPEAT);
  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,LANES,COUNT,0,gl.RGBA,gl.FLOAT,null);
- s.surface={canvas,gl,program,wall,resolution:uniform('iResolution'),wallUniform:uniform('iWall'),phase:uniform('iPhase'),lamp:uniform('iLamp'),clock:uniform('iClock'),quality:uniform('iQuality'),lights:uniform('iLights[0]'),lightColors:uniform('iLightColors[0]'),uploaded:null};
+ s.surface={canvas,gl,program,wall,resolution:uniform('iResolution'),wallUniform:uniform('iWall'),phase:uniform('iPhase'),lamp:uniform('iLamp'),clock:uniform('iClock'),quality:uniform('iQuality'),model:uniform('iModel'),lights:uniform('iLights[0]'),lightColors:uniform('iLightColors[0]'),uploaded:null};
  s.dispose=()=>{canvas.remove();gl.deleteTexture(wall);gl.deleteProgram(program);gl.getExtension('WEBGL_lose_context')?.loseContext();};
 }
 const surface=s.surface,{canvas,gl,program}=surface;
@@ -168,7 +177,9 @@ const scale=a.shaderScale??1;
 const width=Math.max(1,Math.round(p.width*scale)),height=Math.max(1,Math.round(p.height*scale));
 if(canvas.width!==width)canvas.width=width;if(canvas.height!==height)canvas.height=height;
 gl.useProgram(program);gl.viewport(0,0,width,height);
+const model=a.presetParams?.model??0;
 gl.uniform1i(surface.quality,a.shaderTier??3);
+gl.uniform1i(surface.model,model);
 gl.activeTexture(gl.TEXTURE1);gl.bindTexture(gl.TEXTURE_2D,surface.wall);
 if(surface.uploaded!==tube.serial){
  for(let i=0;i<COUNT;i++)tube.colors.set(tube.records[i].colors,i*LANES*4);
@@ -191,7 +202,7 @@ const phase=tube.clock-tube.records[0].born;
 // Four bounded sources sampled from luminous historical cells. No extra render pass.
 const candidates=[];
 for(let row=0;row<COUNT;row+=4){
- const record=tube.records[row],age=row*SAMPLE+phase,z=220*Math.exp(-age*.22);
+ const record=tube.records[row],age=row*SAMPLE+phase,z=220*Math.exp(-(model===2?30.20-age:age)*.22);
  if(z<1.3||z>45)continue;
  const falloff=Math.exp(-Math.abs(Math.log(z/6.))*.28);
  for(let lane=0;lane<LANES;lane+=4){

@@ -20,7 +20,7 @@ if(!s.shader){
   s.shader=ShaderStudio.compile(`#version 300 es
     precision highp float;
     out vec4 fragColor;
-    uniform float quality, pigment;
+    uniform float quality, pigment, model;
     uniform vec4 lifeDetail[3];
     uniform vec2 resolution,cameraCenter;
     uniform float cameraZoom;
@@ -47,6 +47,7 @@ if(!s.shader){
         trap=min(trap,abs(length(z)-.54)+float(i)*.013);
       }
       vec3 night=mix(vec3(.012,.022,.066),vec3(.038,.11,.15),exp(-length(c)*1.7));
+      if(model>.5)return vec3(.008,.019,.031)+vec3(.015,.045,.061)*exp(-trap*7.);
       return mix(night,vec3(.025,.16,.19),exp(-trap*7.)*(.4+.38*tissueBand(angle)));
     }
     vec3 sampleFractal(vec2 tex){
@@ -77,6 +78,14 @@ if(!s.shader){
       color=mix(color,vec3(.95,.53,.27),smoothstep(.30,.75,tone));
       float contour=.5+.5*cos(log2(2.+max(smoothN,0.))*12.);
       color*=.79+contour*(.18+tissueBand(angle+.52)*.17);
+      if(model>.5){
+        float altitude=log2(2.+max(smoothN,0.));
+        float minor=pow(.5+.5*cos(altitude*18.),9.);
+        float major=pow(.5+.5*cos(altitude*6.),16.);
+        float voice=tissueBand(angle+.52);
+        color=mix(vec3(.017,.036,.067),vec3(.045,.135,.15),tone)
+          +vec3(.15,.52,.55)*minor*(.31+.39*voice)+vec3(.60,.39,.15)*major*.55;
+      }
       if(smoothN<=49.)return color;
       return mix(color,inkColor(c,angle),smoothstep(49.,87.,smoothN));
     }
@@ -118,5 +127,6 @@ s.shader.setUniform('resolution',[rw,rh]);
 s.shader.setUniform('cameraCenter',[cam.x,cam.y]);
 s.shader.setUniform('cameraZoom',Math.exp(cam.logZoom));
 s.shader.setUniform('quality',a.shaderTier??3);
+s.shader.setUniform('model',a.presetParams?.model??0);
 s.shader.setUniform('pigment',.045*Math.sin(cam.clock*.19)+.024*(audio.center-.5));
 s.shader.draw(p,a);

@@ -22,7 +22,7 @@ if(!s.shader){
   s.shader=ShaderStudio.compile(`#version 300 es
     precision highp float;
     out vec4 fragColor;
-    uniform float quality, pigment;
+    uniform float quality, pigment, model;
     uniform vec2 accents,orbitPalette;
     uniform float spectralAccent;
     uniform vec4 lifeDetail[3],orbitPhases;
@@ -101,6 +101,13 @@ if(!s.shader){
       // Color flows along the Julia petal traps, revealing branch topology.
       float sap=pow(.5+.5*sin(stripes*.7-time*.24),10.);
       pal+=ink*petals*sap*(.025+accents.x*.10+spectralAccent*.09);
+      if(model>.5){
+        float strand=exp(-petalTrap*115.)*(.40+.60*smoothstep(.03,.65,tone))+.42*exp(-crossTrap*107.);
+        float stipple=pow(.5+.5*cos(stripes*.39),8.)*exp(-trap*42.);
+        vec3 paper=mix(vec3(.010,.020,.034),vec3(.045,.115,.145),tone);
+        pal=paper+vec3(.72,.82,.89)*strand*(.24+.36*branch+.13*spectralAccent)
+          +vec3(.47,.27,.14)*stipple*(.12+.27*neighbor);
+      }
       return pal;
     }
     void main(){
@@ -149,5 +156,6 @@ for(const [name,value]of Object.entries({
   isJulia:JULIA?1:0,cameraCenter:[cam.x,cam.y],cameraZoom:Math.exp(cam.logZoom)
 }))s.shader.setUniform(name,value);
 s.shader.setUniform('quality',a.shaderTier??3);
+s.shader.setUniform('model',a.presetParams?.model??0);
 s.shader.setUniform('pigment',.055*Math.sin(cam.clock*.19)+.035*(audio.center-.5));
 s.shader.draw(p,a);

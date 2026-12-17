@@ -6,6 +6,7 @@ const fragment = `#version 300 es
 precision highp float;
 uniform int iQuality;
 uniform vec4 iLook;
+uniform sampler2D iHeatField;
 uniform vec3 iResolution;
 uniform vec3 iBands;
 uniform vec3 iAttack;
@@ -38,9 +39,26 @@ void mainImage(out vec4 color,in vec2 pixel){
  float time=iMotion*.26,era=iJourney.x;
  float slot=uv.x*11.;
  float note=mix(spectral(floor(slot)),spectral(ceil(slot)),smoothstep(0.,1.,fract(slot)));
- float bed=iLook.x==1.?.72:iLook.x==2.?.82+.28*cos(p.x*15.):iLook.x==3.?.62+.62*abs(p.x):iLook.x==4.?1.2-.76*abs(p.x):1.;
+ if(iLook.x==1.||iLook.x==2.){
+  bool pixels=iLook.x==1.;
+  vec2 field=vec2(uv.x,clamp((uv.y-.012)/(pixels?.69:.94),0.,1.));
+  float heat=pixels?texelFetch(iHeatField,ivec2(clamp(field*vec2(textureSize(iHeatField,0)),vec2(0.),vec2(textureSize(iHeatField,0)-1))),0).r
+                   :texture(iHeatField,field).r;
+  if(pixels)heat=floor(heat*18.)/18.;
+  vec3 flame=vec3(smoothstep(.025,.39,heat),smoothstep(.17,.74,heat),smoothstep(.53,1.,heat));
+  if(!pixels){
+   vec2 edge=vec2(1.5,1.)/vec2(textureSize(iHeatField,0));
+   float adjacent=texture(iHeatField,field+edge).r;
+   flame=vec3(.96,.17,.035)*heat+vec3(1.,.71,.24)*pow(heat,2.1);
+   flame+=vec3(.33,.09,.055)*max(0.,adjacent-heat)*2.8;
+  }
+  color=vec4((vec3(.009,.006,.014)+flame)*(1.-smoothstep(.85,1.,field.y)),1.);
+  return;
+ }
+ float bed=iLook.x==4.?1.18:1.;
  p.y/=max(.35,bed*(.78+.47*iLook.y+.66*note));
  p.x+=.055*iLook.z*sin(p.y*9.);
+ if(iLook.x==6.)p.x-=p.y*p.y*(.62+.31*sin(time*.7)+.19*iBands.y);
  float sway=.052+.019*sin(era*.26);
  float bedWidth=max(.65,aspect*.67);
  // Individual onsets ease into rising thermal currents among the tongues.
@@ -83,6 +101,8 @@ void mainImage(out vec4 color,in vec2 pixel){
     heat*=.55+.60*smoothstep(.28,.8,curl);
     float rim=max(0.,1.-abs(structure-.11)*5.);
     vec3 fireColor=vec3(1.55,.10+.96*pow(heat,1.55),.012+.33*pow(heat,3.8));
+    if(iLook.x==3.)fireColor=vec3(.025+.45*pow(heat,3.),.20+.85*heat,.62+.85*heat);
+    if(iLook.x==4.)fireColor=vec3(1.8,.18+1.12*heat,.045+.57*pow(heat,2.6));
     fireColor*=.27+heat*.9;
     fireColor+=vec3(.31,.055,.007)*rim*rim*rim*filament;
     material=mix(material,fireColor,flame);
@@ -98,21 +118,23 @@ void mainImage(out vec4 color,in vec2 pixel){
  // Discontinuous glowing coals spread along the base instead of a white central blob.
  float coal=noise(vec2(p.x*37.,1.3+sin(era*.3)*.1));
  float coalBed=exp(-p.y*47.)*smoothstep(.40,.78,coal);
- light+=vec3(.47,.075,.011)*coalBed*(.45+iBands.x*.16+iPhrase.x*.19);
+ light+=(iLook.x==3.?vec3(.025,.16,.46):vec3(.47,.075,.011))*coalBed*(.45+iBands.x*.16+iPhrase.x*.19);
  // Back ash and foreground sparks follow different velocities and focus planes.
+ if(iLook.x==3.)light=mix(light,light.bgr*vec3(.61,.94,1.35),.43);
  float sparkFade=exp(-p.y*1.7)*(1.-totalFlame*.65);
  for(int layer=0;layer<3;layer++){
   if(layer>=1+iQuality)break;
   float k=float(layer),scale=31.+k*15.;
   vec2 grid=vec2((p.x+sin(p.y*5.+era*.4+k)*.032)*scale,(p.y-time*(.13+k*.065))*scale*.66);
   vec2 id=floor(grid);
-  float threshold=.992-spectral(7.+k*2.)*.012-iAttack.z*.003;
+  float threshold=.992-spectral(7.+k*2.)*.012-iAttack.z*.003-(iLook.x==5.?.042:0.);
   float seed=hash(id+7.);
   if(seed<=threshold)continue;
   float presence=smoothstep(threshold,threshold+.004,seed);
   vec2 offset=(fract(grid)-vec2(hash(id+k),hash(id+2.+k)))*vec2(1.,.52);
   float spark=exp(-dot(offset,offset)*(200.-k*34.));
-  light+=vec3(.82,.28+k*.035,.045)*spark*presence*sparkFade*(.11+k*.12);
+  vec3 ember=iLook.x==3.?vec3(.12,.64,1.):vec3(.82,.28+k*.035,.045);
+  light+=ember*spark*presence*sparkFade*(.11+k*.12+(iLook.x==5.?.53:0.));
  }
  float veil=1.-.17*smoothstep(.65,1.15,length(vec2((uv.x-.5)*1.2,uv.y-.45)));
  color=vec4(1.-exp(-light*veil*1.35),1.);
@@ -154,9 +176,11 @@ void main(){
   }
   const resolution = gl.getUniformLocation(program, 'iResolution');
   const bands = gl.getUniformLocation(program, 'iBands');
-  s.surface = {canvas, gl, program, resolution, bands};
+  const heatTexture=gl.createTexture(),heatUniform=gl.getUniformLocation(program,'iHeatField');
+  s.surface = {canvas, gl, program, resolution, bands, heatTexture, heatUniform};
   s.dispose = () => {
     canvas.remove();
+    gl.deleteTexture(heatTexture);
     gl.deleteProgram(program);
     gl.getExtension('WEBGL_lose_context')?.loseContext();
   };
@@ -174,7 +198,65 @@ if (canvas.height !== height) canvas.height = height;
 gl.viewport(0, 0, width, height);
 gl.useProgram(program);
 gl.uniform3f(resolution, width, height, 1);
-window.avsShaderUniforms(a,s,s.surface);
+const audio=window.avsShaderUniforms(a,s,s.surface);
+const {heatTexture,heatUniform}=s.surface;
+const mode=a.presetParams?.model??0;
+const pixelFire=mode===1,fluidFire=mode===2;
+const columns=112,rows=72,area=columns*rows;
+gl.uniform1i(heatUniform,2);
+gl.activeTexture(gl.TEXTURE2);
+gl.bindTexture(gl.TEXTURE_2D,heatTexture);
+if(!s.heatReady){
+ for(const filter of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,filter,gl.LINEAR);
+ for(const wrap of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,wrap,gl.CLAMP_TO_EDGE);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,columns,rows,0,gl.RED,gl.UNSIGNED_BYTE,null);
+ s.heatReady=true;
+}
+if(pixelFire||fluidFire){
+ const rand=a.random??Math.random;
+ if(s.fireGrid?.mode!==mode){
+  s.fireGrid={mode,heat:new Float32Array(area),next:new Float32Array(area),bytes:new Uint8Array(area),step:1.8/30};
+  for(let y=0;y<rows;y++)for(let x=0;x<columns;x++){
+   const lane=audio.spectrum[Math.floor(x*12/columns)]??0;
+   const tongue=.19+.41*Math.sin(x*.17+Math.sin(x*.041)*2)**2;
+   s.fireGrid.heat[y*columns+x]=Math.max(0,tongue+lane*.26-y*(pixelFire?.015:.010));
+  }
+ }
+ const field=s.fireGrid;
+ field.step+=Math.min(.065,a.dt??1/60);
+ for(let steps=0;field.step>=1/30&&steps<3;steps++){
+  field.step-=1/30;
+  const t=a.time??0;
+  const {heat,next}=field;
+  const fuel=audio.body[0],mid=audio.body[1];
+  for(let x=0;x<columns;x++){
+   const band=audio.spectrum[Math.floor(x*12/columns)]??0;
+   next[x]=Math.min(1,(.39+.52*band+.19*fuel)*(.69+.31*Math.sin(x*.38+t*2)**2)+rand()*.10);
+  }
+  for(let y=1;y<rows;y++){
+   for(let x=0;x<columns;x++){
+    const at=y*columns+x;
+    if(pixelFire){
+     const from=Math.max(0,Math.min(columns-1,x+Math.floor(rand()*3)-1));
+     next[at]=Math.max(0,heat[(y-1)*columns+from]-.007-rand()*.017);
+    }else{
+     // Backtrace heat through a divergence-free analytic vortex field.
+     const u=x*.105+t*.47,v=y*.098-t*.64;
+     const fromX=Math.max(0,Math.min(columns-1.001,x-(.92+mid)*Math.sin(u)*Math.cos(v)));
+     const fromY=Math.max(0,y-1.20+(.64+fuel*.27)*Math.cos(u)*Math.sin(v));
+     const ix=Math.floor(fromX),iy=Math.floor(fromY),fx=fromX-ix,fy=fromY-iy;
+     const low=heat[iy*columns+ix]*(1-fx)+heat[iy*columns+ix+1]*fx;
+     const high=heat[(iy+1)*columns+ix]*(1-fx)+heat[(iy+1)*columns+ix+1]*fx;
+     next[at]=Math.max(0,low*(1-fy)+high*fy-.007-y*.00007);
+    }
+   }
+  }
+  field.heat=next;field.next=heat;
+ }
+ for(let i=0;i<area;i++)field.bytes[i]=Math.round(field.heat[i]*255);
+ gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,columns,rows,gl.RED,gl.UNSIGNED_BYTE,field.bytes);
+}else s.fireGrid=null;
+gl.activeTexture(gl.TEXTURE0);
 if (a.drawFinishedShader) a.drawFinishedShader(s.surface,width,height,a,'shader-fire');
 else gl.drawArrays(gl.TRIANGLES, 0, 3);
 if (a.directWebGL && a.presentWebGL) a.presentWebGL(canvas);

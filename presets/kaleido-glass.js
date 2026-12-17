@@ -7,18 +7,33 @@ const strengths=bands.map(g=>g.enabled?(a.visualLevel?a.visualLevel(g.db??-120):
 const loud=strengths.length?Math.max(...strengths):0;
 const region=(lo,hi)=>{const selected=strengths.filter((_,i)=>bands[i].low<hi&&bands[i].high>lo);return selected.reduce((n,x)=>n+x,0)/Math.max(1,selected.length);};
 const low=region(25,250);
+const model=a.presetParams?.model??0;
 const high=region(4000,22000);
 const valueAt=i=>strengths[((i%strengths.length)+strengths.length)%strengths.length]||0;
 p.blendMode(p.BLEND);p.colorMode(p.RGB,255);
 
 if(!s.surface){s.surface=p.createGraphics(w,h);s.surface.pixelDensity(Math.max(a.pixelDensity??1,(a.renderScale??1)>.6?Math.min(1.65,Math.sqrt(2000000/(w*h))):1));s.dispose=()=>s.surface.remove();}
 const g=s.surface;if(g.width!==w||g.height!==h)g.resizeCanvas(w,h);
-g.resetMatrix();g.colorMode(p.RGB,255);g.background(3,3,12,255*(1-Math.exp(-dt/.72)));window.avsDecayHistory?.(g,dt);
+if(s.model!==model){g.clear();s.model=model;}
+g.resetMatrix();g.colorMode(p.RGB,255);g.background(3,3,12,255*(1-Math.exp(-dt/(model===3?1.35:.72))));window.avsDecayHistory?.(g,dt);
+if(model===3){
+  const history=g.drawingContext;
+  history.save();
+  try{
+    history.globalAlpha=Math.min(.25,dt*10.);
+    history.filter='blur(2.5px)';
+    history.drawImage(g.canvas,0,0,w,h);
+  }finally{history.restore();}
+}
 p.background(3,3,12);
 g.translate(w/2,h/2);g.rotate(t*.012+Math.sin(t*.045)*.25);
 g.colorMode(p.HSB,360,100,100,255);g.noStroke();
-const sectors=10,step=Math.PI*2/sectors,R=Math.hypot(w,h)*.53;
-for(let sector=0;sector<sectors;sector++){
+const motion=4.+8.*clamp(.5+.34*Math.sin(t*.42)+low*.16);
+const lowCount=model===1?Math.floor(motion):10;
+const mixCount=model===1?motion-lowCount:0,R=Math.hypot(w,h)*.53;
+function renderSectors(sectors,weight){
+ const step=Math.PI*2/sectors;
+ for(let sector=0;sector<sectors;sector++){
   g.push();g.rotate(sector*step);
   for(const mirror of [-1,1]){
     g.push();g.scale(1,mirror);
@@ -26,10 +41,11 @@ for(let sector=0;sector<sectors;sector++){
       // Mantém os gomos centrais conectados quando a primeira faixa está baixa.
       const value=cell===0?Math.max(valueAt(0),loud*.52):valueAt(cell*3);
       if(value<.01)continue;
-      const inner=R*(cell/18),outer=inner+R/20*(.4+value);
+      const ring=model===2&&mirror<0?15-cell:cell;
+      const inner=R*(ring/18),outer=inner+R/20*(.4+value);
       const angle=step*(.12+.10*Math.sin(t*.22+cell*.5));
       const a1=angle,a2=step*.47;
-      g.fill((cell*21+t*4)%360,70+value*25,45+value*55,value*112*Math.min(1,dt*60));
+      g.fill((cell*21+t*4+(model===2&&mirror<0?62:0))%360,70+value*25,45+value*55,value*112*Math.min(1,dt*60)*weight);
       g.quad(Math.cos(a1)*inner,Math.sin(a1)*inner,
         Math.cos(a2)*inner,Math.sin(a2)*inner,
         Math.cos(a2)*outer,Math.sin(a2)*outer,
@@ -38,7 +54,10 @@ for(let sector=0;sector<sectors;sector++){
     g.pop();
   }
   g.pop();
+ }
 }
+renderSectors(lowCount,1-mixCount);
+if(mixCount>.01)renderSectors(lowCount+1,mixCount);
 g.colorMode(p.RGB,255);
 
 p.blendMode(p.BLEND);p.colorMode(p.RGB,255);p.imageMode(p.CORNER);

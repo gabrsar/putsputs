@@ -5,6 +5,7 @@ const c = p.drawingContext, w = p.width, h = p.height;
 const unit = Math.min(w, h);
 const x = w * .065, y = h * .10, width = w - 2*x, height = h - 2*y;
 const mid = h/2;
+const model=a.presetParams?.model??0;
 c.save();
 
 const glass = c.createRadialGradient(w*.44, h*.38, 0, w*.5, mid, Math.hypot(w,h)*.53);
@@ -29,28 +30,42 @@ for (let i=0; i<=40; i++) {
 c.strokeStyle = '#11221b';
 c.lineWidth = Math.max(.7, unit*.0011);
 c.stroke();
+if(model===1){
+ c.beginPath();
+ for(const offset of [-.24,.24]){
+  c.moveTo(x,mid+height*offset);c.lineTo(w-x,mid+height*offset);
+ }
+ c.strokeStyle='#254238';c.stroke();
+}
 
-const samples = a.waveform;
-const span = Math.min(Math.floor(samples.length*.62), Math.max(2, Math.round((a.sampleRate || 48000)*.01)));
+const left=a.stereo?.left?.waveform,right=a.stereo?.right?.waveform;
+const stereo=a.stereo?.available&&left?.length>2&&right?.length>2;
+const samples=model===1&&stereo?left:a.waveform;
+const curves=model===1?[samples,stereo?right:samples]:[samples];
+const available=Math.min(...curves.map(curve=>curve?.length??0));
+const span=Math.min(Math.floor(available*(model===2?.92:.62)),Math.max(2,Math.round((a.sampleRate||48000)*(model===2?.03:.01))));
 let start = 0;
-for (let i=1; i<samples.length-span; i++) {
+for (let i=1; i<available-span; i++) {
   if (samples[i-1]<0 && samples[i]>=0) {
     start = i-1 - samples[i-1]/(samples[i]-samples[i-1]);
     break;
   }
 }
-let peak=0,travel=0,lastY=0;
-const trace = new Path2D();
-for (let i=0; i<span; i++) {
-  const pos=start+i, j=Math.floor(pos);
-  const v=samples[j]+(pos-j)*(samples[j+1]-samples[j]);
+let peak=0,travel=0;
+const trace=new Path2D();
+for(const [channel,curve] of curves.entries()){
+ let lastY=0;
+ const offset=model===1?(channel===0?-.24:.24):0;
+ const gain=model===1?.22:.48;
+ for(let i=0;i<span&&span>1;i++){
+  const pos=start+i,j=Math.floor(pos);
+  const v=curve[j]+(pos-j)*(curve[j+1]-curve[j]);
   peak=Math.max(peak,Math.abs(v));
-  const xx=x+width*i/(span-1), yy=mid-v*height*.48*bend(xx);
-  if(i>0)travel+=Math.abs(yy-lastY);
+  const xx=x+width*i/(span-1),yy=mid+height*offset-v*height*gain*bend(xx);
+  if(i){travel+=Math.abs(yy-lastY);trace.lineTo(xx,yy);}
+  else trace.moveTo(xx,yy);
   lastY=yy;
-  if (i===0) trace.moveTo(xx,yy);
-  else trace.lineTo(xx,yy);
+ }
 }
-
-window.avsScopeTrace(p,a,s,trace,peak,'#26efac','#e5fff7','bench',travel/h);
+window.avsScopeTrace(p,a,s,trace,peak,'#26efac','#e5fff7','bench/'+model,travel/h);
 c.restore();

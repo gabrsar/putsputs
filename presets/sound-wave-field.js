@@ -27,6 +27,7 @@ for(const [key,target,seconds]of [
 const pulse=clamp(music.pulse??0);
 m.pulse=follow(m.pulse,pulse,pulse>m.pulse?.08:.30);
 const t=m.time,low=m.low,mid=m.mid,high=m.high,energy=m.energy,trend=m.trend;
+const model=a.presetParams?.model??0;
 const wave=u=>{const v=a.waveform||[];return v.length?v[Math.min(v.length-1,Math.floor(clamp(u)*v.length))]||0:0;};
 const hint=text=>{p.push();p.resetMatrix();p.colorMode(p.RGB,255);p.noStroke();p.fill(12,17,25,150);p.rect(10,h-29,Math.min(w-20,text.length*6+18),20,5);p.fill(220,225,230,180);p.textFont('monospace');p.textSize(10);p.textAlign(p.LEFT,p.CENTER);p.text(text,18,h-19);p.pop();};
 p.blendMode(p.BLEND);p.colorMode(p.RGB,255);p.rectMode(p.CORNER);p.ellipseMode(p.CENTER);
@@ -73,6 +74,7 @@ if(s.mesh.source?.x!==source.x||s.mesh.source?.y!==source.y){
 m.phase+=dt*(1.18+mid*.28);
 const phase=m.phase,primaryRate=8.5+low*2.2;
 const secondaryPhase=-phase*.87+.28*Math.sin(t*.11);
+const nodalX=Math.cos(source.x*12.5),nodalY=Math.sin(source.x*12.5);
 const meshContext=ink.drawingContext;
 if(s.style&&s.pointRenderer===undefined){
  s.pointRenderer=createPointRenderer();
@@ -178,6 +180,7 @@ for(let row=0;row<rows;row++){
  const target=levels.length?levels[Math.min(levels.length-1,Math.floor(v*levels.length))]:energy;
  const rowEnergy=rowLevels[row]=follow(rowLevels[row],target,.36);
  const secondaryRate=10.2+rowEnergy*1.8;
+ const standing=Math.cos((Y-source.y)*7.4)*Math.cos(phase);
  const waveWeight=(.009+rowEnergy*.018)*Math.sin(Y*1.52+phase*.43);
  const crossPhase=Y*8.2+phase*.39;
  const crossX=Math.cos(crossPhase)*high*.026,crossY=Math.sin(crossPhase)*high*.026;
@@ -195,7 +198,10 @@ for(let row=0;row<rows;row++){
   const primary=Math.sin(fixedDistance[vertex]*primaryRate-phase);
   const secondary=Math.sin(movingDistance[vertex]*secondaryRate+secondaryPhase);
   const detail=crossSin[col]*crossX-crossCos[col]*crossY;
-  const z=(primary+secondary)*(.034+energy*.080)+waveform[col]*waveWeight+detail;
+  let surface=primary+secondary;
+  if(model===1)surface=1.4*secondary;
+  if(model===2)surface=2.*standing*(crossCos[col]*nodalX+crossSin[col]*nodalY);
+  const z=surface*(.034+energy*.080)+waveform[col]*waveWeight+detail*(model===2?.24:1.);
   const x=screenX[col],y=h/2+(Y*tilt+z)*unit,color=clamp(.5+z*2.8);
   const index=vertex*3;field[index]=x;field[index+1]=y;field[index+2]=color;
   if(s.style){

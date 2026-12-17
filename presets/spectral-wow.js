@@ -2,6 +2,7 @@
 // Stack successive frequency profiles, masking older traces behind each crest.
 const {width:w,height:h,drawingContext:c}=p;
 const now=a.analysisTime??a.time;
+const ribbons=a.presetParams?.model===1;
 const rowCount=46;
 const pointCount=97;
 const sampleInterval=1/12;
@@ -89,10 +90,18 @@ for(let i=1;i<rowCount;i++,c.translate(0,spacing)){
   const fade=Math.min(1,i/9);
   const age=rowCount-1-i;
   const brightness=.64+.36*Math.exp(-age/5);
-  c.globalAlpha=fade;
-  c.fill(mask);
-  c.globalAlpha=fade*brightness;
-  c.stroke(line);
+  if(ribbons){
+    const hue=192+age*2.6;
+    const paint=c.createLinearGradient(0,-relief,0,4);
+    paint.addColorStop(0,'hsla('+hue+',85%,64%,.66)');
+    paint.addColorStop(1,'hsla('+hue+',75%,44%,.025)');
+    c.fillStyle=paint;c.globalAlpha=fade*(.47+.44*brightness);c.fill(mask);
+    c.strokeStyle='hsl('+hue+',78%,73%)';
+    c.globalAlpha=fade*brightness*.68;c.stroke(line);
+  }else{
+    c.globalAlpha=fade;c.fill(mask);
+    c.globalAlpha=fade*brightness;c.stroke(line);
+  }
 }
 c.restore();
 

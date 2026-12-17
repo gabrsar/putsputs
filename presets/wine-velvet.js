@@ -2,6 +2,8 @@
 /* global p, a, s */
 const dt=Math.max(0,Math.min(a.dt??1/60,.06)),w=p.width,h=p.height;
 const analysisDt=Math.max(0,Math.min(a.analysisDt??dt,.1));
+const model=a.presetParams?.model??0;
+const counterflow=model===1,loops=model===2,wide=model===3;
 const response=.1;
 const original=1-response;
 const clamp=v=>Math.max(0,Math.min(1,v));
@@ -48,6 +50,10 @@ if(!s.ribbon){
 }
 const g=s.ribbon;
 if(g.width!==rw||g.height!==rh)g.resizeCanvas(rw,rh);
+if(s.ribbonModel!==model){
+ if(s.ribbonModel!==undefined)g.clear();
+ s.ribbonModel=model;
+}
 // Keep the feedback cadence at 60 Hz even when the stage draws more often.
 s.paintTime=(s.paintTime??0)+dt;
 const paintDt=Math.floor((s.paintTime+1e-7)*60)/60;
@@ -61,7 +67,7 @@ if(paintDt>0){
  s.baseBass+=(low-s.baseBass)*ease;
  s.baseMid+=(mid-s.baseMid)*ease;
  s.energy??=Array(11).fill(0);
- s.phase+=paintDt*(.19+original*s.baseBass*.09+response*(s.bass*.58+s.mid*.33)+kick*1.7);
+ s.phase+=paintDt*(.19+original*s.baseBass*.09+response*(s.bass*.58+s.mid*.33)+kick*1.7+(counterflow?s.mid*.21:0));
 
  g.blendMode(p.BLEND);g.colorMode(p.RGB,255);
  g.background(13,3,5,255*(1-Math.exp(-paintDt/(.20-kick*.12))));window.avsDecayHistory?.(g,paintDt);
@@ -73,26 +79,36 @@ if(paintDt>0){
   const baseEnergy=(s.energy[layer]+=(target-s.energy[layer])*ease)*original;
   const energy=(s.mid*(1-depth)+s.bass*depth)*response;
   const red=122+layer*7+glow*12,green=14+layer*3+glow*4,blue=32+layer*3+glow*4;
-  const shine=.5+.43*Math.sin(s.phase*.66-layer*.21+accent*.8);
+  const direction=counterflow&&layer%2?-1:1;
+  const layerPhase=s.phase*direction;
+  const shine=.5+.43*Math.sin(layerPhase*.66-layer*.21+accent*.8);
   const reflection=ribbon.createLinearGradient(0,0,w,0);
   reflection.addColorStop(0,`rgba(${red},${green},${blue},.32)`);
   reflection.addColorStop(Math.max(0,shine-.24),`rgba(${red},${green},${blue},.38)`);
   reflection.addColorStop(shine,`rgba(255,${95+layer*6+accent*52},${104+layer*4+accent*24},${ink(Math.min(255,138+baseEnergy*90+energy*78+kick*55+accent*45))/255})`);
   reflection.addColorStop(Math.min(1,shine+.24),'rgba(124,23,63,.38)');
   reflection.addColorStop(1,'rgba(124,23,63,.32)');
-  const sweepSize=.073+baseEnergy*.04+energy*.056+kick*.095;
-  const foldSize=(.017+baseEnergy*.012+response*s.mid*.044+accent*.030)*(.4+depth*.6);
-  const rippleSize=kick*(.026+depth*.034);
+  const sweepSize=.073+baseEnergy*.04+energy*.056+kick*.095+(wide?.041+s.bass*.13:0);
+  const foldSize=(.017+baseEnergy*.012+response*s.mid*.044+accent*.030)*(.4+depth*.6)*(wide?1+s.mid*.6:1);
+  const rippleSize=kick*(.026+depth*.034)*(wide?2.5:1);
   const path=new Path2D();
   for(let j=0;j<=100;j++){
    const u=j/100,x=u*w,center=Math.sin(Math.PI*u);
-   const sweep=Math.sin(u*5+s.phase+layer*.18);
-   const fold=Math.sin(u*11-s.phase*.72+layer*.37)*center;
-   const ripple=Math.sin(u*13-ripplePhase-layer*.36)*center;
-   const y=h*(.25+layer*.045+sweep*sweepSize+fold*foldSize+ripple*rippleSize);
-   if(j===0)path.moveTo(x,y);
-   else path.lineTo(x,y);
+   const sweep=Math.sin(u*5+layerPhase+layer*.18);
+   const fold=Math.sin(u*11-layerPhase*.72+layer*.37)*center;
+   const ripple=Math.sin(u*13-ripplePhase*direction-layer*.36)*center;
+   let px=x,py=h*(.25+layer*.045+sweep*sweepSize+fold*foldSize+ripple*rippleSize);
+   if(loops){
+    const angle=u*Math.PI*2;
+    const waist=1+Math.cos(angle*2-layerPhase)*(.18+s.mid*.19);
+    const bend=Math.sin(angle*3+layerPhase*.82-layer*.15);
+    px=w*(.5+Math.cos(angle)*waist*(.15+depth*.195+s.bass*.04));
+    py=h*(.5+Math.sin(angle)*(.065+depth*.205)+.051*bend+Math.cos(angle)*.085);
+   }
+   if(j===0)path.moveTo(px,py);
+   else path.lineTo(px,py);
   }
+  if(loops)path.closePath();
   ribbon.save();
   ribbon.strokeStyle=reflection;
   ribbon.lineWidth=1.3+baseEnergy*.85+energy*1.4+kick*1.3;
@@ -105,7 +121,16 @@ if(paintDt>0){
   ribbon.restore();
  }
  g.stroke(198+response*15,151+response*10,98+response*6,ink(40+original*s.baseMid*60+response*s.mid*84+treble*48+accent*75));g.strokeWeight(.7+accent*1.4);g.beginShape();
- for(let j=0;j<=100;j++){const u=j/100;g.vertex(u*w,h*(.6+Math.sin(u*5+s.phase*.8)*(.1+kick*.068)+Math.sin(u*10-s.phase*.43)*(.007+response*s.mid*.033)*Math.sin(Math.PI*u)));}
+ for(let j=0;j<=100;j++){
+  const u=j/100;
+  if(loops){
+   const angle=u*Math.PI*2;
+   g.vertex(w*(.5+.37*Math.cos(angle)),h*(.5+.287*Math.sin(angle)+.085*Math.cos(angle)+.045*Math.sin(angle*3+s.phase)));
+  }else{
+   const amplitude=.1+kick*.068+(wide?s.bass*.11:0);
+   g.vertex(u*w,h*(.6+Math.sin(u*5+s.phase*.8)*amplitude+Math.sin(u*10-s.phase*.43)*(.007+response*s.mid*.033)*Math.sin(Math.PI*u)));
+  }
+ }
  g.endShape();
 }
 

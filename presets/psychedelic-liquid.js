@@ -2,6 +2,7 @@
 // Psicodélico · plasma líquido — Rios cromáticos com dobras Perlin e profundidade luminosa.
 /* global p, a, s */
 const dt=Math.max(0,Math.min(a.dt??1/60,.08)),t=a.time||0,w=p.width,h=p.height,TAU=Math.PI*2;
+const model=a.presetParams?.model??0;
 const clamp=(v,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v));
 const rand=(lo=0,hi=1)=>a.rand?a.rand(lo,hi):lo+Math.random()*(hi-lo);
 const bands=Object.values(a.groups||{}).sort((x,y)=>x.low-y.low);
@@ -20,6 +21,28 @@ const weather=Math.max(0,Math.sin(t*.11+(a.seed||1337)*.001));
 const c=p.drawingContext,R=Math.hypot(w,h)*.62,unit=Math.max(.6,Math.min(w,h)/820);
 c.fillStyle='#040511';c.fillRect(0,0,w,h);
 c.save();c.translate(w/2,h/2);c.globalCompositeOperation='lighter';
+let snapshot;
+if(model===2){
+ const now=a.analysisTime??t;
+ if(!s.history||s.history.width!==w||s.history.height!==h||now<s.history.now){
+  s.history={width:w,height:h,now,lastCapture:-Infinity,frames:[]};
+ }
+ const history=s.history;
+ history.now=now;
+ const lifetime=1.9;
+ while(history.frames.length&&now-history.frames[0].time>=lifetime)history.frames.shift();
+ for(const frame of history.frames){
+  const age=(now-frame.time)/lifetime;
+  c.strokeStyle='hsla('+frame.hue+',84%,64%,'+(.34*(1-age)**2)+')';
+  c.lineWidth=unit*(1.2+1.8*age);
+  c.stroke(frame.path);
+ }
+ if(now-history.lastCapture>=.16){
+  snapshot=new Path2D();
+  history.frames.push({time:now,hue:224+t*4,path:snapshot});
+  history.lastCapture=now;
+ }
+}else if(s.history)s.history=null;
 const paint=(path,hue,alpha,thickness)=>{
  for(const [spread,opacity,sat,light] of [[7,.08,92,50],[2.7,.38,93,55],[1,.83,64,74]]){
   c.strokeStyle='hsla('+hue+','+sat+'%,'+light+'%,'+opacity*alpha+')';
@@ -30,15 +53,23 @@ const paint=(path,hue,alpha,thickness)=>{
 const morph=2+5*p.noise(8.4,t*.079),n=Math.floor(morph),mix=(1-Math.cos(Math.PI*(morph-n)))/2;
 for(let k=0;k<39;k++){
  const v=value(Math.floor(k*bands.length/39)),path=new Path2D();
- const phase=t*.31-k*.083;
+ const phase=model===1?t*.46-k*.16:t*.31-k*.083;
+ const turn=t*.046+(model===3?(k/38-.5)*(.95+.68*mid)*Math.sin(t*.62):0);
+ const capture=snapshot&&k%5===0;
  for(let j=0;j<192;j++){
   const u=j*TAU/192;
-  const lobe=(1-mix)*Math.sin(n*u+phase)+mix*Math.sin((n+1)*u+phase);
+  const lobe=model===1?Math.sin(6*u+phase):(1-mix)*Math.sin(n*u+phase)+mix*Math.sin((n+1)*u+phase);
   const fluid=p.noise(3+Math.cos(u)*1.6+k*.045,3+Math.sin(u)*1.6,t*.08)-.5;
-  const r=R*(.036+k*.028)*(1+lobe*(.14+low*.12)+fluid*(.19+mid*.08));
-  path.lineTo(Math.cos(u+t*.046)*r,Math.sin(u+t*.046)*r*.88);
+  const r=R*(.036+k*.028)*(1+lobe*(model===1?.27+low*.16:.14+low*.12)+fluid*(model===1?.08+mid*.05:.19+mid*.08));
+  const x=Math.cos(u+turn)*r,y=Math.sin(u+turn)*r*.88;
+  path.lineTo(x,y);
+  if(capture&&j%4===0){
+   if(j===0)snapshot.moveTo(x,y);
+   else snapshot.lineTo(x,y);
+  }
  }
  path.closePath();
+ if(capture)snapshot.closePath();
  const swell=(.5+.5*Math.sin(k*.63-t*1.15))**4;
  paint(path,207+k*6.6+t*4,.42+.35*v+.21*swell,.85+v*.74+swell*.54);
 }

@@ -165,7 +165,7 @@ vec3 finishLight(vec3 light, vec2 screen, float radius) {
   vec3 hue = light / max(peak, .00001);
   vec3 petalColor = pow(hue, vec3(1.28));
   // A pale core fades into saturated petals at a fixed screen-space radius.
-  float coreHaze = .45 * (1. - smoothstep(.02, .23, radius));
+  float coreHaze = .11 * (1. - smoothstep(.02, .21, radius));
   return mappedPeak * mix(petalColor, vec3(1.), coreHaze);
 }
 
@@ -181,9 +181,13 @@ float mirrorAngle(float azimuth, float petals) {
 float foldedAngle(vec2 uv, float radius, float time) {
   float azimuth = radius > .00001 ? atan(uv.y, uv.x) : 0.;
   azimuth -= time * .08;
+  if (iLook.x == 2.) azimuth += radius * radius * (3.6 + 1.4 * iControls.y);
   float bass = clamp(iControls.x, 0., 1.);
   float petals = mix(MIN_PETALS, MAX_PETALS, smoothstep(.05, .65, bass));
-  if(iLook.x>0.) petals=vec4(4.,9.,6.,12.)[int(iLook.x)-1];
+  if (iLook.x == 1.) petals = 10.;
+  if (iLook.x == 2.) petals = 8.;
+  if (iLook.x == 3.) petals = 12.;
+  if (iLook.x == 4.) petals = 6.;
   float lower = floor(petals);
   float blend = smoothstep(0., 1., fract(petals));
   // Blend two seamless folds before sampling the clouds, with one render pass.
@@ -203,6 +207,14 @@ vec2 mandalaCoordinates(float radius, float mirrored, float time) {
   // Drift through different cloud regions without moving the symmetry center.
   folded += vec2(.14 * sin(time * .17), .12 * cos(time * .11));
   return folded;
+}
+
+vec3 sampleMandala(float radius, float angle, float time, Parameters params) {
+  if (iFieldPass == 2) {
+    vec2 field = (radius * iResolution.y * iFieldScale) * vec2(cos(angle), sin(angle));
+    return texture(iField, (field + 2.) / iFieldSize).rgb;
+  }
+  return integrateNebula(mandalaCoordinates(radius, angle, time), time, params);
 }
 
 void mainImage(out vec4 color, vec2 pixel) {
@@ -227,15 +239,36 @@ void mainImage(out vec4 color, vec2 pixel) {
   }
   float radius = length(uv);
   radius/=1.+.24*iLook.y;
-  float angle = foldedAngle(uv, radius, time)+.32*iLook.z*radius;
-  vec3 light;
-  if (iFieldPass == 2) {
-    vec2 field = (radius * iResolution.y * iFieldScale) * vec2(cos(angle), sin(angle));
-    light = texture(iField, (field + 2.) / iFieldSize).rgb;
-  } else {
-    light = integrateNebula(mandalaCoordinates(radius, angle, time), time, params);
+  float screenRadius = radius;
+  float angle = foldedAngle(uv, radius, time);
+  angle += .23*iLook.z*radius*smoothstep(0.,.19,angle);
+  if (iLook.x != 0.) angle = min(TAU / 8., angle);
+  float crown = 0.;
+  if (iLook.x == 1.) {
+    crown = smoothstep(.18,.29,radius) * (1. - smoothstep(.47,.58,radius));
+    // Remap the middle crown even on the single-pass fallback.
+    radius = mix(radius, .51 - radius * .67, crown * .45);
+    angle = mix(angle, TAU / 8. - angle, crown * .72);
   }
-  color = vec4(finishLight(light, screen, radius), 1.);
+  vec3 light = sampleMandala(radius, angle, time, params);
+  if (iLook.x == 1.) {
+    if (iFieldPass == 2) {
+      vec3 echo = sampleMandala(radius * .83, TAU / 8. - angle, time, params);
+      light = mix(light, echo * vec3(.58,.82,1.13), crown * (.27 + .19 * iLightBands.z));
+    }
+    float hatch = .5+.5*cos(screenRadius*210.+angle*21.+4.*sin(angle*32.));
+    light *= mix(vec3(1.),vec3(.71,.92,1.19)*(.58+.48*hatch),crown);
+  }
+  float sectorEdge=1.-smoothstep(.004,.028,angle);
+  light*=1.-sectorEdge*smoothstep(.06,.24,screenRadius)*(iLook.x==1.?.57:.31);
+  if(iLook.x==3.)light=pow(max(light,vec3(0.)),vec3(1.13))*1.46;
+  if(iLook.x==4.){
+    float cavity=exp(-screenRadius*screenRadius*16.);
+    float ridge=.5+.5*cos(29.*screenRadius+2.*sin(angle*31.));
+    light*=mix(vec3(.48,.69,1.06),vec3(1.01,.85,.73),ridge)*(.52+.59*(1.-cavity));
+    if(iFieldPass==2)light+=sampleMandala(radius*.61,angle*.71,time,params)*vec3(.29,.44,.72)*cavity*.40;
+  }
+  color = vec4(finishLight(light, screen, screenRadius), 1.);
 }
 void main() { mainImage(outputColor, gl_FragCoord.xy); }
 `;

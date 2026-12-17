@@ -9,6 +9,16 @@ const rand=(lo,hi)=>a.rand?a.rand(lo,hi):lo+Math.random()*(hi-lo);
 const groups=Object.values(a.groups??{}).sort((x,y)=>x.low-y.low);
 const detail=a.detailMagnitude?.length?a.detailMagnitude:null;
 const fft=detail??a.spectrum??[],hz=(detail?a.detailBinHz:a.binHz)||23.4375;
+const model=a.presetParams?.model??0;
+const brightTips=model===1,constantPace=model===2,perlinSteering=model===3,musicalDrift=model===4,thickRoots=model===5;
+// Seeded one-dimensional gradient noise gives each tip a continuous direction.
+function perlin(position,seed){
+ const cell=Math.floor(position),f=position-cell;
+ const left=Math.sin(127.1*cell+seed*74.7);
+ const right=Math.sin(127.1*(cell+1)+seed*74.7);
+ const blend=f*f*f*(f*(6*f-15)+10);
+ return 2*(left*f*(1-blend)+right*(f-1)*blend);
+}
 const bandCount=32,fadeSeconds=110,discardFade=.10;
 const lifetime=fadeSeconds*(1-discardFade),capacity=64*Math.ceil(12*lifetime);
 if(!s.gl){
@@ -26,6 +36,7 @@ if(!s.gl){
  out vec2 local;
  flat out vec2 dimensions;
  uniform highp int mode;
+  uniform bool brightTips;
  uniform vec3 palette[${bandCount}];
  out vec4 light;
  void main(){
@@ -44,11 +55,17 @@ if(!s.gl){
   if(mode==1){
    gl_PointSize=clamp(view.z*point.z*(.010+.013*tint.y),4.,34.);
    strength=(.34+.44*tint.y)*smoothstep(.20,.43,tint.y);
+   if(brightTips){
+    gl_PointSize=clamp(view.z*point.z*(.022+.022*tint.y),8.,64.);
+    strength=(.48+.55*tint.y)*smoothstep(.10,.37,tint.y);
+   }
   }else{
    vec2 delta=(endpoint.xy-point.xy)*resolution*.5;
    float len=length(delta);
    vec2 direction=len>.0001?delta/len:vec2(1.,0.);
    float radius=max(.86,view.z*.00125)*point.z*(.78+.5*tint.y);
+   // Width is baked into the fractional part of the band at each segment's birth.
+   radius*=1.+fract(tint.x)*3.5;
    float side=(gl_VertexID&1)==0?-1.:1.;
    float along=gl_VertexID<2?0.:1.;
    float margin=radius+1.;
@@ -101,6 +118,7 @@ if(!s.gl){
  gl.linkProgram(program);
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
  s.view=gl.getUniformLocation(program,'view');s.mode=gl.getUniformLocation(program,'mode');s.resolution=gl.getUniformLocation(program,'resolution');
+ s.brightTips=gl.getUniformLocation(program,'brightTips');
  const palette=new Float32Array(bandCount*3);
  for(let band=0;band<bandCount;band++){
   const hue=.63+band/(bandCount-1)*5.3;
@@ -179,15 +197,23 @@ for(const root of s.roots){
   root.weak=v<.16?(root.weak??0)+dt:Math.max(0,(root.weak??0)-dt*2);
   if(root.weak>.85||root.age>16){root.dead=true;continue;}
  }
- if(v<.043){root.anchor=null;continue;}
+ if(!constantPace&&v<.043){root.anchor=null;continue;}
  root.cooldown-=dt;
  const rank=root.band/(bandCount-1),prev=s.bands[Math.max(0,root.band-1)],next=s.bands[Math.min(bandCount-1,root.band+1)];
  const neighbor=Math.max(prev.level,next.level);
  const directionBias=(next.level-prev.level)*1.7;
  root.heading+=(.48+neighbor*.80+v*.35)*dt;
  // O ruído fornece o lado da curva. Só a faixa vizinha abre ou fecha a curva.
- const yaw=.67*Math.sin(root.seed+root.heading)+.33*Math.cos(root.heading*2.4+rank*12);
- root.angle+=dt*(yaw*(.22+neighbor*3.9)+directionBias);
+ const yaw=perlinSteering||musicalDrift
+  ? perlin(root.heading*.72,root.seed)+.42*perlin(root.heading*1.81,root.seed+41)
+  : .67*Math.sin(root.seed+root.heading)+.33*Math.cos(root.heading*2.4+rank*12);
+ if(constantPace){
+  root.angle+=dt*(yaw*(.14+v*4.7)+directionBias*.62);
+ }else if(perlinSteering){
+  root.angle+=dt*yaw*2.9;
+ }else if(musicalDrift){
+  root.angle+=dt*(yaw*(1.6+v*3.2)+directionBias*.80);
+ }else root.angle+=dt*(yaw*(.22+neighbor*3.9)+directionBias);
  const px=root.x*w,py=root.y*h,edgeX=edgeBias(px,w),edgeY=edgeBias(py,h);
  const pressure=Math.max(Math.abs(edgeX),Math.abs(edgeY));
  if(pressure>0){
@@ -200,7 +226,13 @@ for(const root of s.roots){
  const incline=.88*Math.sin(root.seed+root.heading*.53)-root.z*2.8;
  root.pitch+=(incline-root.pitch)*(1-Math.exp(-dt*1.6));
  const amplitude=Math.sqrt(v);
- const distance=(.52*v+.94*amplitude)*(36+rank*32)*dt;
+ let distance=(.52*v+.94*amplitude)*(36+rank*32)*dt;
+ if(constantPace)distance=(18+rank*22)*analysisDt;
+ if(musicalDrift){
+  const current=perlin(root.heading*.58,root.seed+109);
+  const accent=Math.max(0,v-band.slow);
+  distance*=.57+.58*clamp(.5+current)+1.5*accent;
+ }
  root.z=clamp(root.z+Math.sin(root.pitch)*distance/size,-.34,.34);
  const speed=distance*Math.cos(root.pitch);
  root.x+=Math.cos(root.angle)*speed/w;root.y+=Math.sin(root.angle)*speed/h;
@@ -213,11 +245,12 @@ for(const root of s.roots){
   continue;
  }
  const zoom=1.55/(1.8+root.z);
- const point=[(root.x*2-1)*zoom,(1-root.y*2)*zoom,zoom,t,root.band,amplitude];
+ const width=thickRoots?(.30+amplitude*.45)*(root.child?.56:1):0;
+ const point=[(root.x*2-1)*zoom,(1-root.y*2)*zoom,zoom,t,root.band+width,amplitude];
  const tipOffset=tips++*6;
  s.tips.set(point,tipOffset);
  const accent=Math.max(0,v-band.slow);
- s.tips[tipOffset+5]=clamp(amplitude+accent*.48);
+ s.tips[tipOffset+5]=clamp(amplitude+accent*(brightTips?1.25:.48));
  if(capture){
   if(root.anchor){
    s.segments.set(root.anchor,lines*12);s.segments.set(point,lines*12+6);lines++;
@@ -245,6 +278,7 @@ if(lines){
 gl.clearColor(.006,.012,.032,1);gl.clear(gl.COLOR_BUFFER_BIT);
 gl.uniform3f(s.view,t,1/fadeSeconds,Math.min(W,H));
 gl.uniform2f(s.resolution,W,H);
+gl.uniform1i(s.brightTips,Number(brightTips));
 gl.bindVertexArray(null);
 gl.uniform1i(s.mode,2);
 gl.drawArrays(gl.TRIANGLES,0,3);

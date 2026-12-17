@@ -57,6 +57,20 @@ void main() {
       gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
       for (const key of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D,key,gl.NEAREST);
       gl.uniform1i(audio,0);
+      const stereoAudio=location('iStereoAudio'), stereoAvailable=location('iStereoAvailable');
+      const stereoTexture=stereoAudio==null?null:gl.createTexture();
+      if(stereoTexture){
+        gl.activeTexture(gl.TEXTURE1);
+        gl.bindTexture(gl.TEXTURE_2D,stereoTexture);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,1,2,0,gl.RED,gl.UNSIGNED_BYTE,null);
+        gl.uniform1i(stereoAudio,1);
+        gl.activeTexture(gl.TEXTURE0);
+      }
+      let stereoBins=1;
       const uniformSetters=new Map();
       const methods=new Map([[gl.FLOAT,'uniform1fv'],[gl.FLOAT_VEC2,'uniform2fv'],[gl.FLOAT_VEC3,'uniform3fv'],[gl.FLOAT_VEC4,'uniform4fv']]);
       for(let i=0;i<gl.getProgramParameter(program,gl.ACTIVE_UNIFORMS);i++){
@@ -100,6 +114,23 @@ void main() {
             bins=a.spectrum.length;gl.texImage2D(gl.TEXTURE_2D,0,gl.R32F,bins,1,0,gl.RED,gl.FLOAT,null);
           }
           gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,bins,1,gl.RED,gl.FLOAT,a.spectrum);
+        }
+        if(stereoTexture){
+          const left=a.stereo?.left?.spectrum,right=a.stereo?.right?.spectrum;
+          const ready=Boolean(a.stereo?.available&&left?.length&&left.length===right?.length);
+          gl.uniform1f(stereoAvailable,Number(ready));
+          if(ready){
+            gl.activeTexture(gl.TEXTURE1);
+            if(stereoBins!==left.length){
+              stereoBins=left.length;
+              gl.texImage2D(gl.TEXTURE_2D,0,gl.R8,stereoBins,2,0,gl.RED,gl.UNSIGNED_BYTE,null);
+            }
+            gl.pixelStorei(gl.UNPACK_ALIGNMENT,1);
+            gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,stereoBins,1,gl.RED,gl.UNSIGNED_BYTE,left);
+            gl.texSubImage2D(gl.TEXTURE_2D,0,0,1,stereoBins,1,gl.RED,gl.UNSIGNED_BYTE,right);
+            gl.pixelStorei(gl.UNPACK_ALIGNMENT,4);
+            gl.activeTexture(gl.TEXTURE0);
+          }
         }
         gl.drawArrays(gl.TRIANGLES,0,3);
         if(a.directWebGL)a.presentWebGL(canvas);

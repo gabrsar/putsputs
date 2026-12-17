@@ -59,7 +59,7 @@ precision highp float;
 uniform int iQuality;
 uniform vec4 iLook;
 uniform vec3 iResolution,iBands,iAttack;
-uniform float iTime,iMotion;
+uniform float iTime,iMotion,iSkyTime;
 uniform vec4 iPhrase,iJourney,iEvents[8],iSpectrum[3],iShapeSpectrum[3];
 uniform vec4 iLocalStars[24],iCamera;
 uniform vec3 iStarLight[24];
@@ -94,10 +94,8 @@ vec3 stars(vec2 p,float scale,float threshold,float seed,float pixelWidth){
  float coreRadius=size+aa;
  float core=exp(-distanceSquared/(coreRadius*coreRadius));
  float halo=exp(-sqrt(distanceSquared)/haloRadius)*.075;
- int region=int(floor(h2*11.999));
- float music=.70+band(region)*.35;
- float shimmer=.9+.10*sin(iTime*(.19+h*.11)+h2*21.);
- return stellarTint(h2)*(core+halo)*shimmer*music;
+ float shimmer=.95+.05*sin(iSkyTime*(.19+h*.11)+h2*21.);
+ return stellarTint(h2)*(core+halo)*shimmer;
 }
 vec2 skyRotate(vec2 p,float angle){
  float c=cos(angle),s=sin(angle);
@@ -127,7 +125,7 @@ vec3 galacticDisk(vec2 p,float size,float inclination,float tilt,float epoch,flo
  return envelope*(young+old+clusters);
 }
 vec3 distantSky(vec2 sky,float pixelWidth){
- float epoch=iTime*.018;
+ float epoch=iSkyTime*.018;
  vec2 cells=sky*6.;
  // A disk spans at most 1.84 * .028 * 6 = .31 cells from its center.
  // Only the nearest two cells on each axis can contribute.
@@ -143,7 +141,43 @@ vec3 distantSky(vec2 sky,float pixelWidth){
  // The star fields retain their sky coordinates as the camera pans.
  light+=stars(sky,119.,.992,27.,pixelWidth)*.62;
  light+=stars(sky+vec2(.031,-.013),73.,.985,83.,pixelWidth)*.85;
+ if(iLook.x==2.){
+  float aspect=iResolution.x/iResolution.y;
+  light+=galacticDisk(sky-vec2(-min(.52,aspect*.42),.22),.23,.49,.44,epoch,41.)*1.46;
+  light+=galacticDisk(sky-vec2(min(.57,aspect*.50),-.29),.16,.65,-.83,epoch,73.)*1.30;
+ }
  return light;
+}
+vec3 ringedPlanet(vec3 background,vec2 sky,float pixelWidth){
+ float aspect=iResolution.x/iResolution.y;
+ vec2 center=vec2(min(.55,aspect*.42)+.11*sin(iSkyTime*.042),.26);
+ vec2 p=(sky-center)/.245;
+ float radius=length(p);
+ if(radius>2.7)return background;
+
+ vec2 plane=vec2(.95*p.x+.31*p.y, -.31*p.x+.95*p.y);
+ float orbit=length(plane*vec2(1.,3.8));
+ float aa=pixelWidth/.245;
+ float rings=smoothstep(1.3-aa,1.34+aa,orbit)*(1.-smoothstep(2.18-aa,2.23+aa,orbit));
+ float gap=1.-.86*exp(-pow((orbit-1.78)*40.,2.));
+ float strata=.72+.28*sin(orbit*52.+noise(plane*6.)*.7);
+ vec3 ringLight=vec3(.83,.61,.39)*.84*strata;
+ float ringAlpha=rings*gap*.74;
+ vec3 scene=mix(background,ringLight,ringAlpha);
+
+ float disk=1.-smoothstep(1.-aa,1.+aa,radius);
+ if(disk>0.){
+  vec3 normal=vec3(p,sqrt(max(0.,1.-dot(p,p))));
+  float daylight=smoothstep(-.13,.45,dot(normal,normalize(vec3(-.77,.4,.35))));
+  float latitude=dot(normal,vec3(-.29,.92,.18));
+  float clouds=.5+.5*sin(latitude*31.+1.5*noise(normal.xy*5.+vec2(iSkyTime*.05,0.)));
+  vec3 gas=mix(vec3(.16,.42,.50),vec3(.69,.45,.24),clouds);
+  float limb=pow(1.-normal.z,3.)*daylight;
+  vec3 planet=vec3(.008,.012,.032)+gas*(.10+.64*daylight)+vec3(.23,.48,.65)*limb;
+  scene=mix(scene,planet,disk);
+  if(plane.y<0.)scene=mix(scene,ringLight,ringAlpha*disk);
+ }
+ return scene;
 }
 struct SliceImpact {
  vec2 push;
@@ -279,7 +313,9 @@ vec3 compactNebula(vec2 ray,vec2 sky,vec3 camera,float nextSheet,float flight){
   light+=transmission*gas*body*(.15+core*.28+note*.14)*(1.-.48*dust);
   transmission*=1.-min(.62,body*.25+dust*.39);
  }
- light+=distantSky(sky,pixelWidth)*mix(transmission,1.,.24);
+ vec3 deepSky=distantSky(sky,pixelWidth);
+ if(iLook.x==1.)deepSky=ringedPlanet(deepSky,sky,pixelWidth);
+ light+=deepSky*.71;
  for(int j=0;j<24;j++){
   vec4 star=iLocalStars[j];
   vec2 delta=ray-star.xy;
@@ -301,33 +337,30 @@ void mainImage(out vec4 color,in vec2 pixel){
  // Look ahead along the curved route and project each depth along the same ray.
  float flight=iFlight;
  vec3 camera=vec3(iCamera.xy,flight);
- if(iLook.x==1.) uv.y*=.52;
- if(iLook.x==2.) uv*=1.+.38*dot(uv,uv);
- if(iLook.x==3.) uv.x=abs(uv.x);
- if(iLook.x==4.) uv=abs(uv);
  vec2 ray=uv/(1.+.115*iLook.y)+iCamera.zw;
  vec3 response=vec3(.78+.82*iLook.y,.83+.76*iLook.z,.83+.89*iLook.w);
- vec2 sky=ray;
+ vec2 sky=uv+vec2(.08*sin(iSkyTime*.037),.055*cos(iSkyTime*.042));
  float nextSheet=floor(flight/sheetSpacing)+1.;
  if(iQuality==0){
   vec3 light=compactNebula(ray,sky,camera,nextSheet,flight);
-  color=vec4(1.-exp(-light*response*1.5),1.);
+  color=vec4(1.-exp(-light*1.5),1.);
   return;
  }
  vec3 background=vec3(.0017,.0026,.008);
- float arm=sky.y-sky.x*.27-.16*sin(sky.x*.72+iJourney.x*.035);
+ float arm=sky.y-sky.x*.27-.16*sin(sky.x*.72+iSkyTime*.019);
  float skyHeight=arm/.55;
  float galactic=exp(-skyHeight*skyHeight);
  background+=vec3(.012,.017,.033)*galactic*(.35+gas(sky*2.2));
  float pixelWidth=1./iResolution.y;
  vec3 deepSky=distantSky(sky,pixelWidth);
+ if(iLook.x==1.) deepSky=ringedPlanet(deepSky,sky,pixelWidth);
 
  // Gather projected impulses in their world sheets before compositing depth.
  SliceImpact impacts[12];
  vec3 foregroundStars;
  sceneImpacts(ray,camera,nextSheet,impacts,foregroundStars);
  vec3 nebula=vec3(0.),embeddedStars=vec3(0.);
- float transmission=1.,deepDust=0.;
+ float transmission=1.;
  int layers=6+2*iQuality;
  float lastSheet=firstSheet+float(layers)*sheetSpacing;
  // Brief transitions separate long stretches with different visible materials.
@@ -419,7 +452,6 @@ void mainImage(out vec4 color,in vec2 pixel){
   float dust=smoothstep(.35,.75,dustTexture*.78+middle*.22)*envelope;
   float opticalDepth=density*.075+dust*(1.-opening*.99)*mix(.13,.32,nearLayer)
                     +dot(impact.solarMatter,vec3(.06))*visibility+molecular;
-  deepDust+=molecular;
   embeddedStars+=impact.stars*transmission*sqrt(visibility)*exp(-opticalDepth*.5);
   transmission*=exp(-opticalDepth);
   if(iQuality>=2&&mod(sheet,4.)==2.){
@@ -427,9 +459,9 @@ void mainImage(out vec4 color,in vec2 pixel){
    embeddedStars+=cluster*transmission*visibility*.37;
   }
  }
- // The high clouds veil the deep sky while leaving its large structures legible.
- float skyTransmission=mix(transmission,sqrt(transmission),.52*exp(-deepDust));
- vec3 light=nebula*response*2.02+(embeddedStars+foregroundStars)*(1.+1.3*iLook.w)+background*transmission+deepSky*skyTransmission;
+ // The distant sky has a constant exposure, independent of the musical clouds.
+ const float skyTransmission=.75;
+ vec3 light=nebula*response*2.02+(embeddedStars+foregroundStars)*(1.+1.3*iLook.w)+background+deepSky*skyTransmission;
  light*=1.-.16*smoothstep(.85,2.4,length(uv));
  // Roll off by peak channel to keep bright gas from bleaching. Let only
  // the hottest star cores move toward white.
@@ -480,11 +512,12 @@ void main(){
   const shapeSpectrum = gl.getUniformLocation(program, 'iShapeSpectrum[0]');
   const starLight = gl.getUniformLocation(program, 'iStarLight[0]');
   const flight = gl.getUniformLocation(program, 'iFlight');
+  const skyTime = gl.getUniformLocation(program,'iSkyTime');
   const heat = gl.getUniformLocation(program, 'iHeat[0]');
   const heatShape = gl.getUniformLocation(program, 'iHeatShape[0]');
   const heatCount = gl.getUniformLocation(program, 'iHeatCount');
   s.surface = {canvas, gl, program, resolution, time, bands, localStars, camera,
-    starLight, flight, heat, heatShape, heatCount, shapeSpectrum};
+    starLight, flight, skyTime, heat, heatShape, heatCount, shapeSpectrum};
   s.dispose = () => {
     canvas.remove();
     gl.deleteProgram(program);
@@ -505,6 +538,7 @@ gl.viewport(0, 0, width, height);
 gl.useProgram(program);
 gl.uniform3f(resolution, width, height, 1);
 gl.uniform1f(time, a.time || 0);
+gl.uniform1f(s.surface.skyTime,a.analysisTime??a.time??0);
 const audio = window.avsShaderUniforms(a, s, s.surface);
 const timeNow = Math.max(0, a.time || 0);
 // The shared clock already incorporates live tempo.

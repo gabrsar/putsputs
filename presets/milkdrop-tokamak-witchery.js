@@ -4,7 +4,8 @@
 // @putsputs-milkdrop-v1
 // Flexi, fishbrain, Geiss + Martin - tokamak witchery
 // Source: butterchurn-presets 2.4.7. See vendor/butterchurn-presets-LICENSE.
-MilkDrop.draw(p,a,s,s.milkdropPreset ??= {
+function baseTokamak(){
+ return {
   "baseVals": {
     "rating": 5,
     "gammaadj": 1.56,
@@ -111,4 +112,53 @@ MilkDrop.draw(p,a,s,s.milkdropPreset ??= {
   "pixel_eqs_str": "a.du=2*a.x-1-a.q1;a.dv=2*a.y-1-a.q2;a.dist=sqrt(a.du*a.du+a.dv*a.dv);a.ang2=Math.atan2(a.du,a.dv)+.15*a.time;a.mult=.05*Math.sin(.05*a.dist);a.dx=a.mult*Math.sin(2*a.ang2-1.5);a.dy=a.mult*Math.cos(2*a.ang2-1.5);",
   "warp": " shader_body { \n  vec4 tmpvar_1;\n  tmpvar_1.w = 1.0;\n  vec4 tmpvar_2;\n  tmpvar_2 = texture (sampler_main, uv);\n  tmpvar_1.xyz = ((texture (sampler_main, clamp (\n    (uv - (((vec2(0.0, 64.0) * texsize.zw) * dot (\n      (tmpvar_2.xyz - 0.35)\n    , vec3(0.32, 0.49, 0.29))) * (dot (tmpvar_2.xyz, vec3(0.32, 0.49, 0.29)) - 0.4)))\n  , 0.0, 1.0)).xyz - 0.0011) + ((texture (sampler_noise_lq, \n    (((uv_orig * texsize.xy) * (texsize_noise_lq.zw * 1.5)) + rand_frame.xy)\n  ) - 0.5) * 0.0038).xyz);\n  ret = tmpvar_1.xyz;\n }",
   "comp": " shader_body { \n  vec2 uv1_1;\n  vec2 tmpvar_2;\n  tmpvar_2.y = 0.0;\n  tmpvar_2.x = texsize.z;\n  vec2 tmpvar_3;\n  tmpvar_3.x = 0.0;\n  tmpvar_3.y = texsize.w;\n  vec2 tmpvar_4;\n  tmpvar_4.x = (texture (sampler_main, (uv - tmpvar_2)).xyz - texture (sampler_main, (uv + tmpvar_2)).xyz).x;\n  tmpvar_4.y = (texture (sampler_main, (uv - tmpvar_3)).xyz - texture (sampler_main, (uv + tmpvar_3)).xyz).x;\n  uv1_1 = ((0.3 * cos(\n    ((uv - 0.5) * 2.0)\n  )) - tmpvar_4);\n  float tmpvar_5;\n  tmpvar_5 = clamp ((0.04 / sqrt(\n    dot (uv1_1, uv1_1)\n  )), 0.0, 1.0);\n  uv1_1 = ((0.3 * cos(\n    (uv1_1 * 12.0)\n  )) - (9.0 * tmpvar_4));\n  vec4 tmpvar_6;\n  tmpvar_6.w = 1.0;\n  tmpvar_6.xyz = (tmpvar_5 + ((texture (sampler_main, uv).xyz * 12.0) * vec3(clamp (\n    (0.04 / sqrt(dot (uv1_1, uv1_1)))\n  , 0.0, 1.0))));\n  ret = tmpvar_6.xyz;\n }"
-});
+ };
+}
+
+const model=a.presetParams?.model??0;
+const variants=s.tokamakModels??=[];
+if(!variants[model]){
+  const preset=baseTokamak();
+  if(model===1){
+    // Kink each incoming filament before the original liquid feedback catches it.
+    const offsets=[.05,.30,.55,.80];
+    for(const [index,wave] of preset.waves.entries()){
+      wave.point_eqs_str+=`
+        a.toothPhase=9*a.sample+${offsets[index]};
+        a.tooth=1-4*Math.abs(a.toothPhase-Math.floor(a.toothPhase)-.5);
+        a.notch=a.tooth*.013*(1+.30*Math.min(a.mid,2));
+        a.x+=a.notch*Math.sin(a.ma);
+        a.y-=a.notch*Math.cos(a.ma);
+      `;
+    }
+  }
+  if(model===2){
+    // Offsets are in texels, so the diagonal keeps its angle in ultrawide and portrait.
+    preset.warp=preset.warp.replace('vec2(0.0, 64.0)','vec2(47.0, 47.0)');
+  }
+  if(model===3){
+    // The moving boundary splits the flow into two opposing falls.
+    preset.warp=preset.warp.replace(
+      'vec2(0.0, 64.0) * texsize.zw',
+      'vec2(13.0, 66.0 * (2.0*smoothstep(0.40,0.60,uv.x+0.085*sin(uv.y*8.0+time*0.31))-1.0)) * texsize.zw'
+    );
+  }
+  if(model===4){
+    for(const [index,wave] of preset.waves.entries()){
+      const turns=2+index;
+      wave.point_eqs_str+=`
+        a.coilAngle=6.2831853*${turns}*a.sample+a.ma;
+        a.coil=.026*Math.sin(3.14159265*a.sample)*(1+.19*Math.min(a.bass,2));
+        a.x+=a.coil*Math.cos(a.coilAngle);
+        a.y+=a.coil*Math.sin(a.coilAngle);
+      `;
+    }
+    preset.warp=preset.warp.replace(
+      'vec2(0.0, 64.0) * texsize.zw',
+      `vec2(32.0*sin(length(uv-vec2(0.50,0.45))*18.0-time*0.64),
+        44.0+23.0*cos(length(uv-vec2(0.50,0.45))*18.0-time*0.64)) * texsize.zw`
+    );
+  }
+  variants[model]=preset;
+}
+MilkDrop.draw(p,a,s,variants[model],model);
