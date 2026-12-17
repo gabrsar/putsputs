@@ -15,7 +15,7 @@ const PresetSettings=(()=>{
  const slider=(name,label,min,max,step,value)=>({name,label,min,max,step,value});
  const common=[
   slider('motion','Velocidade do preset',.25,2,.05,1),
-  slider('light','Luminosidade do preset',.4,1.6,.05,1),
+  slider('light','Luminosidade do preset',.01,1.6,.01,1),
   slider('saturation','Saturação',0,1.8,.05,1),
   slider('hue','Rotação de matiz',-180,180,5,0),
   slider('reactivity','Resposta à música',.35,1.75,.05,1)
@@ -103,9 +103,9 @@ const PresetSettings=(()=>{
  };
  const variations=[
   {label:'Original',icon:'M12 2 22 12 12 22 2 12Z M12 9 15 12 12 15 9 12Z', common:[1,1,1,0,1], shape:0},
-  {label:'Calma',icon:'M2 9Q7 5 12 9T22 9M2 15Q7 11 12 15T22 15', common:[.55,.85,.8,-10,.75], shape:-.22},
-  {label:'Viva',icon:'M14 2 4 14H11L10 22 20 10H13Z', common:[1.2,1.1,1.35,20,1.25], shape:.22},
-  {label:'Noturna',icon:'M20.5 15A9 9 0 0 1 9 3.5 9 9 0 1 0 20.5 15Z', common:[.8,.65,.9,-45,.9], shape:-.12},
+  {label:'Calma',icon:'M2 9Q7 5 12 9T22 9M2 15Q7 11 12 15T22 15', common:[.35,.68,.72,-10,.5], shape:-.22},
+  {label:'Viva',icon:'M14 2 4 14H11L10 22 20 10H13Z', common:[1.2,1.1,1.35,20,1.65], shape:.22},
+  {label:'Noturna',icon:'M20.5 15A9 9 0 0 1 9 3.5 9 9 0 1 0 20.5 15Z', common:[.45,.09,.75,-45,.45], shape:-.12},
   {label:'Prismática',icon:'M12 3 22 20H2Z M2 14 10 11 22 12 M10 11 22 16', common:[1,1,1.15,95,1.1], shape:.12, prismatic:true}
  ];
  const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
@@ -116,10 +116,12 @@ const PresetSettings=(()=>{
   stage.toggleAttribute('data-prismatic',Boolean(variation?.prismatic&&!active.introColors));
   const brightness=(Number($('visual-brightness').value)||1)*(look?.light??1);
   const filters=[];
-  if(brightness!==1)filters.push('brightness('+brightness+')');
+  const night=active?.variations[active.visibleStyle??active.record.selected]?.label==='Noturna';
+  if(!night&&brightness!==1)filters.push('brightness('+brightness+')');
   // Keep the opening terrain's blue-to-red cue independent of saved color filters.
   if(active?.introColors){
-   stage.style.setProperty('--stage-filter',filters.join(' '));
+   if(night)filters.push('contrast(1.65)','brightness('+Math.min(.14,brightness)+')');
+  stage.style.setProperty('--stage-filter',filters.join(' '));
    return;
   }
   if(look&&look.saturation!==1)filters.push('saturate('+look.saturation+')');
@@ -133,6 +135,7 @@ const PresetSettings=(()=>{
    document.querySelector('#stage-colorize feColorMatrix').setAttribute('values',[...matrix,0,0,0,1,0].join(' '));
    filters.push('url("#stage-colorize")');
   }
+  if(night)filters.push('contrast(1.65)','brightness('+Math.min(.14,brightness)+')');
   stage.style.setProperty('--stage-filter',filters.join(' '));
  }
 
