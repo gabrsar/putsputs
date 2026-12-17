@@ -21,12 +21,12 @@ const radius = Math.min(iw, ih) * (.29 + .11 * a.bass);
 const wave = a.waveform;
 const points = 240;
 const model = a.presetParams?.model ?? 0;
-const lobes = model === 1 ? 5 : 3;
-const strands = model === 2 ? 4 : 3;
+const lobes = ((model&1)!==0) ? 5 : 3;
+const strands = ((model&2)!==0) ? 4 : 3;
 for (let strand = 0; strand < strands; strand++) {
   ctx.beginPath();
   const phase = strand * 2 * Math.PI / strands;
-  const spin = model === 2 && strand % 2 ? -1 : 1;
+  const spin = ((model&2)!==0) && strand % 2 ? -1 : 1;
   for (let j = 0; j <= points; j++) {
     const u = j / points;
     const angle = u * Math.PI * 2;

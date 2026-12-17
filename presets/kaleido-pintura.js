@@ -23,17 +23,18 @@ uniform float axes, nextAxes, symmetryMix, rotation, model, refraction;
 vec3 mirror(vec2 p, float radius, float count) {
   float sector=6.2831853/count;
   float azimuth=atan(p.y,p.x+1e-7)-rotation;
-  if (model==2.) azimuth+=radius*radius*(2.2+.65*refraction);
+  if (model>=2.) azimuth+=radius*radius*(2.2+.65*refraction);
   float angle=abs(mod(azimuth+sector*.5,sector)-sector*.5)*count*.25;
   vec2 axis=vec2(cos(angle),sin(angle));
   vec2 samplePoint=.5+radius*axis*.365;
   vec3 trace=texture2D(ink,samplePoint).rgb;
-  if (model==1.) {
+  if (mod(model,2.)==1.) {
     float reflectedRadius=.64-radius*.69;
     vec3 reflected=texture2D(ink,.5+reflectedRadius*vec2(axis.x,-axis.y)*.365).rgb;
     float wall=smoothstep(.23,.32,radius)*(1.-smoothstep(.65,.94,radius));
     trace+=reflected*vec3(.52,.72,.89)*wall*.67;
-  } else if (model==2.) {
+  }
+  if (model>=2.) {
     float bevel=smoothstep(.15,.75,sin(angle*2.));
     vec2 split=axis*radius*(.012+.015*refraction)*bevel;
     trace.r=texture2D(ink,samplePoint+split).r;

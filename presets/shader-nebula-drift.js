@@ -58,6 +58,7 @@ const fragment = `#version 300 es
 precision highp float;
 uniform int iQuality;
 uniform vec4 iLook;
+bool hasOption(int id){return (int(iLook.x)&(1<<(id-1)))!=0;}
 uniform vec3 iResolution,iBands,iAttack;
 uniform float iTime,iMotion,iSkyTime;
 uniform vec4 iPhrase,iJourney,iEvents[8],iSpectrum[3],iShapeSpectrum[3];
@@ -141,7 +142,7 @@ vec3 distantSky(vec2 sky,float pixelWidth){
  // The star fields retain their sky coordinates as the camera pans.
  light+=stars(sky,119.,.992,27.,pixelWidth)*.62;
  light+=stars(sky+vec2(.031,-.013),73.,.985,83.,pixelWidth)*.85;
- if(iLook.x==2.){
+ if(hasOption(2)){
   float aspect=iResolution.x/iResolution.y;
   light+=galacticDisk(sky-vec2(-min(.52,aspect*.42),.22),.23,.49,.44,epoch,41.)*1.46;
   light+=galacticDisk(sky-vec2(min(.57,aspect*.50),-.29),.16,.65,-.83,epoch,73.)*1.30;
@@ -314,7 +315,7 @@ vec3 compactNebula(vec2 ray,vec2 sky,vec3 camera,float nextSheet,float flight){
   transmission*=1.-min(.62,body*.25+dust*.39);
  }
  vec3 deepSky=distantSky(sky,pixelWidth);
- if(iLook.x==1.)deepSky=ringedPlanet(deepSky,sky,pixelWidth);
+ if(hasOption(1))deepSky=ringedPlanet(deepSky,sky,pixelWidth);
  light+=deepSky*.71;
  for(int j=0;j<24;j++){
   vec4 star=iLocalStars[j];
@@ -353,7 +354,7 @@ void mainImage(out vec4 color,in vec2 pixel){
  background+=vec3(.012,.017,.033)*galactic*(.35+gas(sky*2.2));
  float pixelWidth=1./iResolution.y;
  vec3 deepSky=distantSky(sky,pixelWidth);
- if(iLook.x==1.) deepSky=ringedPlanet(deepSky,sky,pixelWidth);
+ if(hasOption(1)) deepSky=ringedPlanet(deepSky,sky,pixelWidth);
 
  // Gather projected impulses in their world sheets before compositing depth.
  SliceImpact impacts[12];

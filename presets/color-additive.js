@@ -21,11 +21,11 @@ const fresh=()=>{const g=layer('ink');g.clear();g.resetMatrix();g.blendMode(p.BL
 const present=(g,ttl=.7,bloom=4)=>window.avsCompositeFeedback(p,a,s,g,ttl,bloom,dt);
 
 const model=a.presetParams?.model??0;
-const palette=model===1?['255,140,42','153,73,255']:['255,35,65','50,115,255'];
+const palette=((model&1)!==0)?['255,140,42','153,73,255']:['255,35,65','50,115,255'];
 const g=fresh();g.noStroke();g.blendMode(p.ADD);
 const elapsed=Math.min(.08,a.analysisDt??dt);
-s.sirenPhase=(s.sirenPhase??0)+elapsed*(model===3?5.8:2.4+low*.42);
-if(model===4){
+s.sirenPhase=(s.sirenPhase??0)+elapsed*(((model&4)!==0)?5.8:2.4+low*.42);
+if(((model&8)!==0)){
  s.walk??=Array.from({length:2},(_,i)=>({x:.3+i*.4,y:.5,tx:.3+i*.4,ty:.5,next:0}));
  for(const mote of s.walk){
   if(t>=mote.next){
@@ -40,12 +40,12 @@ if(model===4){
 for(let side=0;side<2;side++){
  const phase=s.sirenPhase+side*Math.PI,v=side?high:low;
  let flash=.26+.74*Math.pow(Math.max(0,Math.sin(phase)),3);
- if(model===2){
+ if(((model&2)!==0)){
   const cycle=(s.sirenPhase*.18+side*.5)%1;
   flash=.15+.84*Math.max(0,1.-Math.abs(cycle-.08)/.067,1.-Math.abs(cycle-.27)/.074);
  }
- const x=model===4?s.walk[side].x*w:w*(side?.70:.30)+Math.sin(t*.24+side)*w*.13;
- const y=model===4?s.walk[side].y*h:h*(.48+Math.sin(t*.31+side)*.17);
+ const x=((model&8)!==0)?s.walk[side].x*w:w*(side?.70:.30)+Math.sin(t*.24+side)*w*.13;
+ const y=((model&8)!==0)?s.walk[side].y*h:h*(.48+Math.sin(t*.31+side)*.17);
  const c=g.drawingContext,rad=Math.hypot(w,h)*(.44+v*.26),gradient=c.createRadialGradient(x,y,0,x,y,rad);
  gradient.addColorStop(0,'rgba('+palette[side]+','+(flash*.8)+')');gradient.addColorStop(.18,'rgba('+palette[side]+','+(flash*.40)+')');gradient.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=gradient;c.fillRect(0,0,w,h);
  // As manchas do desenho original viram reflexos que chegam a zero antes das bordas.

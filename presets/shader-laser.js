@@ -6,6 +6,7 @@ const fragment = `#version 300 es
 precision highp float;
 uniform int iQuality;
 uniform vec4 iLook;
+bool hasOption(int id){return (int(iLook.x)&(1<<(id-1)))!=0;}
 uniform vec3 iResolution;
 uniform float iTime;
 uniform vec3 iBands;
@@ -34,17 +35,17 @@ void mainImage(out vec4 color,in vec2 pixel){
  float petalPhase=sin(era*.21)*.4;
  vec3 c=vec3(.003,.005,.013);
  float radius=length(p),theta=atan(p.y,p.x+1e-7);
- if(iLook.x==3.){
+ if(hasOption(3)){
   vec2 cell=p*45.,id=floor(cell);
   vec2 offset=fract(cell)-vec2(grain(id+1.),grain(id+7.));
   float stars=step(.984,grain(id))*exp(-dot(offset,offset)*105.);
   c+=vec3(.38,.58,.87)*stars*.33;
  }
- if(iLook.x==4.){
+ if(hasOption(4)){
   float smoke=.5+.5*sin(p.x*7.+p.y*4.+sin(p.y*6.-clock*.45)*1.8+clock*.2);
   c+=vec3(.10,.14,.24)*pow(smoke,3.)*exp(-radius*.9)*(.31+iBands.y*.67);
  }
- if(iLook.x==5.){
+ if(hasOption(5)){
   for(int i=0;i<8;i++){
    vec4 ghost=iGhosts[i];
    if(ghost.w<=0.)continue;
@@ -73,11 +74,11 @@ void mainImage(out vec4 color,in vec2 pixel){
   float changing=3.+7.*(.5+.5*sin(clock*.28+k*.35));
   float count=floor(changing);
   float petals=mix(cos(angle*5.),cos(angle*8.+petalPhase),morph);
-  if(iLook.x==1.)petals=mix(cos(angle*count),cos(angle*(count+1.)),smoothstep(0.,1.,fract(changing)));
-  if(iLook.x==2.)petals=cos((theta+k*1.7)*6.);
+  if(hasOption(1))petals=mix(cos(angle*count),cos(angle*(count+1.)),smoothstep(0.,1.,fract(changing)));
+  if(hasOption(2))petals=cos((theta+k*1.7)*6.);
   float target=.51+.17*iLook.y+petals*(.12+breathing*.09+noteHere*.22);
   float silhouette=abs(r-target);
-  float skirt=exp(-silhouette*(iLook.x==4.?38.:90.));
+  float skirt=exp(-silhouette*(hasOption(4)?38.:90.));
   vec3 tint=spectrum(.6+k*1.7+clock*.24+noteHere*1.5);
   float protagonist=head==0?.95:.16;
   c+=tint*skirt*protagonist*(.52+iLook.w*.85+iBands.y*.62+kick*.39+noteHere*.56);
@@ -192,7 +193,7 @@ gl.useProgram(program);
 gl.uniform3f(resolution, width, height, 1);
 gl.uniform1f(time, a.time || 0);
 const audio=window.avsShaderUniforms(a,s,s.surface);
-if(a.presetParams?.model===5){
+if((a.presetParams?.model&16)!==0){
  const now=a.time??0;
  const ghosts=s.ghosts??=[];
  if((s.ghostTime??-10)>now)ghosts.length=0;

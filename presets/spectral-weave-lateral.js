@@ -28,10 +28,10 @@ function renderStrip(row){
  const ink=s.atlasContext,y=(row.serial%slots)*stripHeight;
  ink.clearRect(0,y,h,stripHeight);
  for(let k=0;k<columns;k++){
-  const value=model===2&&!row.hits[k] ? 0 : row.values[k]||0;
+  const value=((model&2)!==0)&&!row.hits[k] ? 0 : row.values[k]||0;
   if(value<.01)continue;
   const strength=Math.sqrt(value);
-  const inset=model===1 ? cellW*.045 : (1-strength)*cellW*.40;
+  const inset=((model&1)!==0) ? cellW*.045 : (1-strength)*cellW*.40;
   const x=k*cellW+inset,width=Math.max(.5,cellW-2*inset-1),height=Math.max(.8,cellH*.78);
   ink.fillStyle=row.colors[k];
   ink.globalAlpha=strength;ink.fillRect(x,y,width,height);

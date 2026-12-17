@@ -9,6 +9,7 @@ precision highp float;
 uniform int iQuality;
 precision highp int;
 uniform vec4 iLook;
+bool hasOption(int id){return (int(iLook.x)&(1<<(id-1)))!=0;}
 uniform vec3 iResolution;
 uniform float iTravel;
 uniform vec2 iResponse; // Audio presence and tempo drive.
@@ -33,7 +34,7 @@ vec2 path(float z){
 vec4 objectSDF(vec3 world,float wakeFraction,vec3 paletteCos,vec3 paletteSin,float brightness){
  vec3 p=world-vec3(path(world.z),0.);
  const float spacing=.64;
- if(iLook.x==1.){
+ if(hasOption(1)){
   float twist=world.z*.18;
   p.xy=mat2(cos(twist),sin(twist),-sin(twist),cos(twist))*p.xy;
  }
@@ -104,7 +105,7 @@ void mainImage(out vec4 color,in vec2 pixel){
  float brightness=smoothstep(.04,.78,iResponse.x);
  float scattering=.055+.058*iResponse.y;
  vec2 uv=(2.*pixel-iResolution.xy)/iResolution.y;
- float direction=iLook.x==2.?1.:-1.;
+ float direction=hasOption(2)?1.:-1.;
  float z=direction*iTravel*.9;
  vec3 ro=vec3(path(z),z),ahead=vec3(path(z-2.),z-2.);
  vec3 forward=normalize(ahead-ro),right=normalize(cross(forward,vec3(0.,1.,0.))),up=cross(right,forward);
@@ -119,7 +120,7 @@ void mainImage(out vec4 color,in vec2 pixel){
  for(int i=0;i<steps;i++){
   vec3 world=ro+rd*distance;
   vec4 sampleField=objectSDF(world,wakeFraction,paletteCos,paletteSin,brightness);
-  float d=abs(sampleField.a)*(iLook.x==1.?.73:1.);
+  float d=abs(sampleField.a)*(hasOption(1)?.73:1.);
   // Cross empty space faster while keeping the smaller steps around beam edges.
   float stepSize=clamp(d*(d>.42?max(.86,stepFactor):stepFactor),minStep,1.5);
   if(sampleField.a<=.42){
@@ -139,7 +140,7 @@ void mainImage(out vec4 color,in vec2 pixel){
  if(iQuality==0)line*=1.3+.5*sin(r*9.+iTravel*.04);
  light+=vec3(.08,.20,.55)*(line*.025+far)*transmission*(.018+.982*smoothstep(.08,.85,iResponse.x));
  light*=1.-.18*smoothstep(.8,2.2,r);
- color=vec4(1.-exp(-light*(iLook.x==3.?.82:1.6)),1.);
+ color=vec4(1.-exp(-light*(hasOption(3)?.82:1.6)),1.);
 }
 void main(){mainImage(outputColor,gl_FragCoord.xy);}
 `;

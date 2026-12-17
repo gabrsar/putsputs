@@ -22,7 +22,7 @@ const c=p.drawingContext,R=Math.hypot(w,h)*.62,unit=Math.max(.6,Math.min(w,h)/82
 c.fillStyle='#040511';c.fillRect(0,0,w,h);
 c.save();c.translate(w/2,h/2);c.globalCompositeOperation='lighter';
 let snapshot;
-if(model===2){
+if(((model&2)!==0)){
  const now=a.analysisTime??t;
  if(!s.history||s.history.width!==w||s.history.height!==h||now<s.history.now){
   s.history={width:w,height:h,now,lastCapture:-Infinity,frames:[]};
@@ -53,14 +53,14 @@ const paint=(path,hue,alpha,thickness)=>{
 const morph=2+5*p.noise(8.4,t*.079),n=Math.floor(morph),mix=(1-Math.cos(Math.PI*(morph-n)))/2;
 for(let k=0;k<39;k++){
  const v=value(Math.floor(k*bands.length/39)),path=new Path2D();
- const phase=model===1?t*.46-k*.16:t*.31-k*.083;
- const turn=t*.046+(model===3?(k/38-.5)*(.95+.68*mid)*Math.sin(t*.62):0);
+ const phase=((model&1)!==0)?t*.46-k*.16:t*.31-k*.083;
+ const turn=t*.046+(((model&4)!==0)?(k/38-.5)*(.95+.68*mid)*Math.sin(t*.62):0);
  const capture=snapshot&&k%5===0;
  for(let j=0;j<192;j++){
   const u=j*TAU/192;
-  const lobe=model===1?Math.sin(6*u+phase):(1-mix)*Math.sin(n*u+phase)+mix*Math.sin((n+1)*u+phase);
+  const lobe=((model&1)!==0)?Math.sin(6*u+phase):(1-mix)*Math.sin(n*u+phase)+mix*Math.sin((n+1)*u+phase);
   const fluid=p.noise(3+Math.cos(u)*1.6+k*.045,3+Math.sin(u)*1.6,t*.08)-.5;
-  const r=R*(.036+k*.028)*(1+lobe*(model===1?.27+low*.16:.14+low*.12)+fluid*(model===1?.08+mid*.05:.19+mid*.08));
+  const r=R*(.036+k*.028)*(1+lobe*(((model&1)!==0)?.27+low*.16:.14+low*.12)+fluid*(((model&1)!==0)?.08+mid*.05:.19+mid*.08));
   const x=Math.cos(u+turn)*r,y=Math.sin(u+turn)*r*.88;
   path.lineTo(x,y);
   if(capture&&j%4===0){

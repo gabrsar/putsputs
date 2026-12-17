@@ -95,7 +95,7 @@ function buildThumbDrum(){
   float luminance=dot(ink,vec3(.32,.49,.29));
   ret=vec3(.20)+ink*.62+vec3(luminance*.08);
  }`;
- if(model===1){
+ if(((model&1)!==0)){
   preset.comp=`shader_body {
    vec3 weights=vec3(.32,.49,.29);
    vec3 ink=texture(sampler_main,uv).xyz;
@@ -107,7 +107,7 @@ function buildThumbDrum(){
    color=mix(color,vec3(1.12,.67,.16),crest);
    ret=vec3(.072)+color*(.145+luminance*.76)+vec3(luminance*.1);
   }`;
- }else if(model===2){
+ }else if(((model&2)!==0)){
   preset.warp=preset.warp.replace('  vec4 tmpvar_3;',`
   vec2 displacement=(tmpvar_2-uv_orig)*vec2(texsize.x/max(1.,texsize.y),1.);
   float speed=length(displacement);
@@ -120,7 +120,8 @@ function buildThumbDrum(){
   ret_1=mix(vec3(luminance),luminance*color,.79);
   vec4 tmpvar_3;`);
   preset.comp=colorComposite;
- }else if(model===3){
+ }
+  if(((model&4)!==0)){
   preset.init_eqs_str+='a.breath=0;';
   preset.frame_eqs_str+='a.breath=.94*a.breath+.06*Math.min(1.7,Math.max(0,a.bass_att-.82));a.zoom=.991+.019*Math.sin(a.time*.91)+.023*a.breath;';
   preset.warp=preset.warp.replace('tmpvar_2 = mix (uv_orig, uv, vec2(q9));',

@@ -4,7 +4,7 @@
 const dt=Math.min(.06,(a.dt??1/60)/Math.max(.2,a.rhythm?.speed??1)),w=p.width,h=p.height;
 s.time=(s.time??0)+dt;
 const t=s.time,model=a.presetParams?.model??0;
-const sunset=model===2;
+const sunset=((model&2)!==0);
 const bands=Object.values(a.groups||{}).sort((x,y)=>x.low-y.low);
 const clamp=v=>Math.max(0,Math.min(1,v));
 const strengths=bands.map(g=>g.enabled?(a.visualLevel?a.visualLevel(g.db??-120):clamp(((g.db??-120)+80)/55)):0);
@@ -59,8 +59,8 @@ for(const row of s.rows){
     const u=j/segments,v=sample(row.values,u);if(v<=0)continue;
     const angle=u*TAU+twist,span=TAU/segments*.85;
     const crown=Math.sin(angle*5-age*6-row.born*.38)*(.002+row.low*.009);
-    const power=model===1?Math.sqrt(v):v;
-    const raised=(power*(model===1?.034:.018)+crown)*R,r1=radius+raised,r2=r1+radialStep*(.4+power*1.35);
+    const power=((model&1)!==0)?Math.sqrt(v):v;
+    const raised=(power*(((model&1)!==0)?.034:.018)+crown)*R,r1=radius+raised,r2=r1+radialStep*(.4+power*1.35);
     const hue=sunset?12+reflected(u)*38+age*35:(178+reflected(u)*168+age*44+row.born*.7+row.high*24)%360;
     const point=(r,a)=>[Math.cos(a)*r,Math.sin(a)*r*.78-age*R*.08];
     p.fill(hue,72,45+power*55,power*fade*(163+row.energy*43));

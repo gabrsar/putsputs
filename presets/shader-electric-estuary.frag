@@ -1,6 +1,7 @@
 #version 300 es
 precision highp float;
 uniform vec4 iLook;
+bool hasOption(int id){return (int(iLook.x)&(1<<(id-1)))!=0;}
 uniform vec3 iResolution;
 uniform float iTime;
 uniform sampler2D iAudio;
@@ -18,7 +19,7 @@ void main() {
   vec2 p = (2. * gl_FragCoord.xy - iResolution.xy) / iResolution.y;
   float t = iTime;
   float horizon = -.12 + .14 * sin(p.x * 1.1 + t * .23) + p.x * .11;
-  float delta = iLook.x==3. ? smoothstep(-.9,1.1,p.x) : 0.;
+  float delta = hasOption(3) ? smoothstep(-.9,1.1,p.x) : 0.;
   horizon += delta * .08 * sin(t * .31 + p.x * 2.6);
   float bankDistance = p.y - horizon;
   float reflectionDepth = max(0., -bankDistance);
@@ -28,7 +29,7 @@ void main() {
     ripple = sin(reflectionDepth*39. - t*1.6 + p.x*2.8)
            + .36*sin(reflectionDepth*85. + t*1.1 - p.x*5.);
   }
-  float roughness = iLook.x == 2. ? .48 : 1.;
+  float roughness = hasOption(2) ? .48 : 1.;
   p.x += reflected * roughness * (.007+.046*smoothstep(.03,1.,reflectionDepth)) * ripple;
   float water = .074 + .025 * sin(p.x * 2.3 + t * .4);
   water+=.12*iLook.y+.06*iLook.z*sin(7.*p.x)+delta*(.32+.19*iLook.y);
@@ -47,7 +48,7 @@ void main() {
   float diagonalFootprint = abs(dx.x + dx.y) + abs(dy.x + dy.y);
   float crossA = gridLine(q.x, footprint.x), crossB = gridLine(q.y, footprint.y);
   float diagonal = gridLine(q.x + q.y, diagonalFootprint);
-  bool circuit=iLook.x==4.;
+  bool circuit=hasOption(4);
   float mesh = max(crossA, crossB);
   if(!circuit)mesh=max(mesh,diagonal * (.55+.45*iLook.w));
   if (reflected > 0.) {
@@ -70,7 +71,7 @@ void main() {
     light+=vec3(1.,.86,.42)*node*fog*smoothstep(.78,1.,gates)*(.55+.8*treble);
   }
   float shore = exp(-abs(shoreDistance) * 19.) * (.045 + .12 * current);
-  if (iLook.x == 1.) {
+  if (hasOption(1)) {
     vec2 tile = floor(q);
     vec2 cell = fract(q);
     float face = step(1., cell.x + cell.y);
@@ -78,7 +79,8 @@ void main() {
     float detail = 1. - smoothstep(.22, .65, max(footprint.x, footprint.y));
     vec3 enamel = mix(bank * .4, mix(bank, vec3(1.,.48,.23), .58), facet);
     light = light * .56 + enamel * (.31 + .22 * current + .17 * mids) * fog * detail;
-  } else if (iLook.x == 2.) {
+  }
+  if (hasOption(2)) {
     float mist = exp(-max(0., shoreDistance) * 5.) * smoothstep(-.08,.18,shoreDistance);
     float reflection = exp(-abs(bankDistance) * 13.) * (.64 + .36 * sin(58. * bankDistance + 3. * p.x - t));
     light = light * .42 + bank * (.32 * mist + .14 * reflection);

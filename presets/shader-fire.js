@@ -6,6 +6,7 @@ const fragment = `#version 300 es
 precision highp float;
 uniform int iQuality;
 uniform vec4 iLook;
+bool hasOption(int id){return (int(iLook.x)&(1<<(id-1)))!=0;}
 uniform sampler2D iHeatField;
 uniform vec3 iResolution;
 uniform vec3 iBands;
@@ -39,9 +40,10 @@ void mainImage(out vec4 color,in vec2 pixel){
  float time=iMotion*.26,era=iJourney.x;
  float slot=uv.x*11.;
  float note=mix(spectral(floor(slot)),spectral(ceil(slot)),smoothstep(0.,1.,fract(slot)));
- if(iLook.x==1.||iLook.x==2.){
-  bool pixels=iLook.x==1.;
+ if(hasOption(1)||hasOption(2)){
+  bool pixels=hasOption(1);
   vec2 field=vec2(uv.x,clamp((uv.y-.012)/(pixels?.69:.94),0.,1.));
+  if(hasOption(6))field.x=clamp(field.x-field.y*field.y*(.32+.14*sin(time*.7)+.1*iBands.y),0.,1.);
   float heat=pixels?texelFetch(iHeatField,ivec2(clamp(field*vec2(textureSize(iHeatField,0)),vec2(0.),vec2(textureSize(iHeatField,0)-1))),0).r
                    :texture(iHeatField,field).r;
   if(pixels)heat=floor(heat*18.)/18.;
@@ -52,13 +54,21 @@ void mainImage(out vec4 color,in vec2 pixel){
    flame=vec3(.96,.17,.035)*heat+vec3(1.,.71,.24)*pow(heat,2.1);
    flame+=vec3(.33,.09,.055)*max(0.,adjacent-heat)*2.8;
   }
+  if(hasOption(3))flame=flame.bgr*vec3(.55,.94,1.25);
+  if(hasOption(4))flame*=vec3(1.5,1.12,.65);
+  if(hasOption(5)){
+   vec2 cell=field*vec2(126.,70.)-vec2(0.,time*21.);
+   float seed=hash(floor(cell));
+   float spark=step(.975-.012*iAttack.z,seed)*(1.-smoothstep(.04,.27,length(fract(cell)-.5)));
+   flame+=spark*(hasOption(3)?vec3(.23,.72,1.):vec3(1.,.52,.12));
+  }
   color=vec4((vec3(.009,.006,.014)+flame)*(1.-smoothstep(.85,1.,field.y)),1.);
   return;
  }
- float bed=iLook.x==4.?1.18:1.;
+ float bed=hasOption(4)?1.18:1.;
  p.y/=max(.35,bed*(.78+.47*iLook.y+.66*note));
  p.x+=.055*iLook.z*sin(p.y*9.);
- if(iLook.x==6.)p.x-=p.y*p.y*(.62+.31*sin(time*.7)+.19*iBands.y);
+ if(hasOption(6))p.x-=p.y*p.y*(.62+.31*sin(time*.7)+.19*iBands.y);
  float sway=.052+.019*sin(era*.26);
  float bedWidth=max(.65,aspect*.67);
  // Individual onsets ease into rising thermal currents among the tongues.
@@ -101,8 +111,8 @@ void mainImage(out vec4 color,in vec2 pixel){
     heat*=.55+.60*smoothstep(.28,.8,curl);
     float rim=max(0.,1.-abs(structure-.11)*5.);
     vec3 fireColor=vec3(1.55,.10+.96*pow(heat,1.55),.012+.33*pow(heat,3.8));
-    if(iLook.x==3.)fireColor=vec3(.025+.45*pow(heat,3.),.20+.85*heat,.62+.85*heat);
-    if(iLook.x==4.)fireColor=vec3(1.8,.18+1.12*heat,.045+.57*pow(heat,2.6));
+    if(hasOption(3))fireColor=vec3(.025+.45*pow(heat,3.),.20+.85*heat,.62+.85*heat);
+    if(hasOption(4))fireColor=vec3(1.8,.18+1.12*heat,.045+.57*pow(heat,2.6));
     fireColor*=.27+heat*.9;
     fireColor+=vec3(.31,.055,.007)*rim*rim*rim*filament;
     material=mix(material,fireColor,flame);
@@ -118,23 +128,23 @@ void mainImage(out vec4 color,in vec2 pixel){
  // Discontinuous glowing coals spread along the base instead of a white central blob.
  float coal=noise(vec2(p.x*37.,1.3+sin(era*.3)*.1));
  float coalBed=exp(-p.y*47.)*smoothstep(.40,.78,coal);
- light+=(iLook.x==3.?vec3(.025,.16,.46):vec3(.47,.075,.011))*coalBed*(.45+iBands.x*.16+iPhrase.x*.19);
+ light+=(hasOption(3)?vec3(.025,.16,.46):vec3(.47,.075,.011))*coalBed*(.45+iBands.x*.16+iPhrase.x*.19);
  // Back ash and foreground sparks follow different velocities and focus planes.
- if(iLook.x==3.)light=mix(light,light.bgr*vec3(.61,.94,1.35),.43);
+ if(hasOption(3))light=mix(light,light.bgr*vec3(.61,.94,1.35),.43);
  float sparkFade=exp(-p.y*1.7)*(1.-totalFlame*.65);
  for(int layer=0;layer<3;layer++){
   if(layer>=1+iQuality)break;
   float k=float(layer),scale=31.+k*15.;
   vec2 grid=vec2((p.x+sin(p.y*5.+era*.4+k)*.032)*scale,(p.y-time*(.13+k*.065))*scale*.66);
   vec2 id=floor(grid);
-  float threshold=.992-spectral(7.+k*2.)*.012-iAttack.z*.003-(iLook.x==5.?.042:0.);
+  float threshold=.992-spectral(7.+k*2.)*.012-iAttack.z*.003-(hasOption(5)?.042:0.);
   float seed=hash(id+7.);
   if(seed<=threshold)continue;
   float presence=smoothstep(threshold,threshold+.004,seed);
   vec2 offset=(fract(grid)-vec2(hash(id+k),hash(id+2.+k)))*vec2(1.,.52);
   float spark=exp(-dot(offset,offset)*(200.-k*34.));
-  vec3 ember=iLook.x==3.?vec3(.12,.64,1.):vec3(.82,.28+k*.035,.045);
-  light+=ember*spark*presence*sparkFade*(.11+k*.12+(iLook.x==5.?.53:0.));
+  vec3 ember=hasOption(3)?vec3(.12,.64,1.):vec3(.82,.28+k*.035,.045);
+  light+=ember*spark*presence*sparkFade*(.11+k*.12+(hasOption(5)?.53:0.));
  }
  float veil=1.-.17*smoothstep(.65,1.15,length(vec2((uv.x-.5)*1.2,uv.y-.45)));
  color=vec4(1.-exp(-light*veil*1.35),1.);
@@ -200,7 +210,7 @@ gl.useProgram(program);
 gl.uniform3f(resolution, width, height, 1);
 const audio=window.avsShaderUniforms(a,s,s.surface);
 const {heatTexture,heatUniform}=s.surface;
-const mode=a.presetParams?.model??0;
+const mode=(a.presetParams?.model??0)&3;
 const pixelFire=mode===1,fluidFire=mode===2;
 const columns=112,rows=72,area=columns*rows;
 gl.uniform1i(heatUniform,2);

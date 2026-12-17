@@ -68,7 +68,7 @@ vec3 backdrop(vec2 p){
  float lattice=abs(sin(q.x*8.+sin(q.y*6.+drift)*1.4+drift*.75))*abs(sin(q.y*11.-q.x*3.-drift*.6));
  float caustic=pow(max(0.,1.-lattice),22.);
  c+=vec3(.085,.028,.012)*caustic*exp(-dot(p,p)*.6)*(.30+iMusicResponse.z*.85);
- if(iModel==1){
+ if((iModel&1)!=0){
   float ray=exp(-square((q.x-.42*q.y+.20*sin(q.y*3.+drift))/.33));
   float ripples=.5+.5*cos(q.y*21.+3.3*sin(q.x*4.-drift)+drift*.85);
   c=c.bgr*vec3(.58,1.15,1.46);
@@ -100,7 +100,7 @@ void mainImage(out vec4 color,in vec2 pixel){
   vec4 shape=iRails[rail+3];
   vec2 b=shape.xy;
   float radius=shape.z,width=shape.w;
-  float d=iModel==2?archDistance(local,b):roundedBox(local,b,radius);
+  float d=(iModel&2)!=0?archDistance(local,b):roundedBox(local,b,radius);
   float distanceToEdge=abs(d),pixelWidth=aa*along*.5;
   float blur=.16*defocus*defocus,haloWidth=.04+blur;
   float bevelWidth=.018+.006*(1.-n);
@@ -128,7 +128,7 @@ void mainImage(out vec4 color,in vec2 pixel){
   float core=mix(1.-smoothstep(width,width+pixelWidth,distanceToEdge),profile*width/(width+blur),defocus);
   float bevel=exp(-square(d/bevelSpread))*bevelWidth/bevelSpread;
   float inside=1.-smoothstep(-pixelWidth,pixelWidth,d);
-  vec2 grad=iModel==2?archNormal(local,b):boxNormal(local,b,radius);
+  vec2 grad=(iModel&2)!=0?archNormal(local,b):boxNormal(local,b,radius);
   mat3 basis=mat3(x.xyz,y.xyz,z.xyz);
   float shoulder=clamp(distanceToEdge/(width*2.),0.,1.);
   vec3 bevelNormal=normalize(basis*vec3(grad*(.30+shoulder*.8),1.-shoulder*.50));
@@ -246,7 +246,7 @@ for(let i=0;i<steps;i++){
 fluid.lastTime=a.time;
 const travelStep=Math.max(0,Math.min(.1,a.dt??1/60));
 s.negroniFlow=(s.negroniFlow||0)+travelStep;
-s.negroniTravel=(s.negroniTravel??0)+(model===3?-travelStep:travelStep);
+s.negroniTravel=(s.negroniTravel??0)+(((model&4)!==0)?-travelStep:travelStep);
 const procession=Math.fround(Math.fround(s.negroniTravel)*Math.fround(.050*1.30));
 const birth=Math.floor(procession),advance=procession-birth;
 const flow=Math.fround(s.negroniFlow),seedAngle=Math.fround(phase);
@@ -261,7 +261,7 @@ for(let j=0;j<30;j++){
  const k=j-12,n=(k-advance)/18,age=1-n,serial=birth+k;
  const visibility=smoothstep(.015,.14,age)*Math.exp(-Math.max(0,age-.85)*.7);
  const response=.65+.35*Math.cos(n*2.4);
- const spiral=model===4;
+ const spiral=((model&8)!==0);
  const turn=serial*.34+seedAngle;
  const angle=.12*seedAngle+.33*Math.sin(serial*.24+seedAngle)*(1-smoothstep(.12,1.12,age))+fluid.twist*.30*response
    +(spiral?Math.sin(turn)*.52+age*.63:0);
@@ -275,7 +275,7 @@ for(let j=0;j<30;j++){
  const dy=-.065*Math.cos(phaseAngle*.7+n)-fluid.y*response+(spiral?Math.sin(turn)*.15:0);
  const dz=3.8-(.40-n*2.88);
  const growth=Math.pow(Math.max(0,age),1.65)*(1+pulse*.052*response);
- const bw=Math.max(.0002,(model===2?1.28:1.75)*growth),bh=Math.max(.0002,(model===2?1.36:.95)*growth);
+ const bw=Math.max(.0002,(((model&2)!==0)?1.28:1.75)*growth),bh=Math.max(.0002,(((model&2)!==0)?1.36:.95)*growth);
  const rim=Math.min(bw,bh)*.18;
  const radius=Math.min(.038+.008*Math.sin(n*Math.PI),rim);
  const width=Math.min(.010+.008*(1-n),rim);

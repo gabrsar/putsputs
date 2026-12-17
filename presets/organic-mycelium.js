@@ -10,7 +10,7 @@ const groups=Object.values(a.groups??{}).sort((x,y)=>x.low-y.low);
 const detail=a.detailMagnitude?.length?a.detailMagnitude:null;
 const fft=detail??a.spectrum??[],hz=(detail?a.detailBinHz:a.binHz)||23.4375;
 const model=a.presetParams?.model??0;
-const brightTips=model===1,constantPace=model===2,perlinSteering=model===3,musicalDrift=model===4,thickRoots=model===5;
+const brightTips=((model&1)!==0),constantPace=((model&2)!==0),perlinSteering=((model&4)!==0),musicalDrift=((model&8)!==0),thickRoots=((model&16)!==0);
 // Seeded one-dimensional gradient noise gives each tip a continuous direction.
 function perlin(position,seed){
  const cell=Math.floor(position),f=position-cell;

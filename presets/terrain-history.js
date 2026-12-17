@@ -596,12 +596,12 @@ function createTerrainRenderer(){
   const perspectiveWarp=`uniform vec4 uWarp;
   vec4 projectPoint(vec3 point){
     vec4 pos=uMatrix*vec4(point,1.);
-    if(uWarp.x==3.){
+    if((int(uWarp.x)&4)!=0){
       float angle=uWarp.y+1.2*log(max(1.,pos.w/760.));
       vec2 xy=pos.xy*vec2(uWarp.z,1.);
       pos.xy=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*xy/vec2(uWarp.z,1.);
     }
-    if(uWarp.x==4.)pos.y=uWarp.w*(pos.y*.85-.11*pos.w);
+    if((int(uWarp.x)&8)!=0)pos.y=uWarp.w*(pos.y*.85-.11*pos.w);
     return pos;
   }`;
   const triangleProgram=program(`#version 300 es
@@ -667,14 +667,15 @@ function createTerrainRenderer(){
     vec2 uv=gl_FragCoord.xy/uResolution;
     float x=uv.x*uResolution.x/uResolution.y;
     float time=uSky.y,energy=uSky.z,pulse=uSky.w;
-    if(uSky.x==1.){
+    if((int(uSky.x)&1)!=0){
       float bend=.07*sin(5.*x+time*.42)+.034*sin(11.*x-time*.3);
       float y=uv.y-.62-bend-.07*energy;
       float veil=exp(-abs(y)*mix(27.,6.,smoothstep(-.02,.03,y)));
       float stripes=.76+.18*sin(132.*x+54.*bend+time)+.06*sin(311.*x+time*2.);
       vec3 tint=mix(vec3(.02,.68,.47),vec3(.39,.09,.76),smoothstep(.01,.31,y));
       sky+=veil*stripes*tint*(.25+.69*energy+.21*pulse);
-    }else if(uSky.x==2.){
+    }
+    if((int(uSky.x)&2)!=0){
       float y=uv.y-.5;
       float cloud=sin(9.*x+time*.31+sin(13.*y))+sin(16.*x-18.*y+time*.45);
       float bolt=x-(.5+.22*sin(time*.53))*uResolution.x/uResolution.y;
@@ -804,7 +805,7 @@ function createTerrainRenderer(){
         gl.uniform1f(loc.terrain,1/g.terrainWidth);return true;
       }
       function paint(loc,draw){
-        const mirrored=g.mode===4;
+        const mirrored=((g.mode&8)!==0);
         if(mirrored)gl.enable(gl.SCISSOR_TEST);
         for(let pass=0;pass<(mirrored?2:1);pass++){
           const half=Math.floor(canvas.height/2);

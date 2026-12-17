@@ -119,7 +119,7 @@ const model=a.presetParams?.model??0;
 const variants=s.tokamakModels??=[];
 if(!variants[model]){
   const preset=baseTokamak();
-  if(model===1){
+  if(((model&1)!==0)){
     // Kink each incoming filament before the original liquid feedback catches it.
     const offsets=[.05,.30,.55,.80];
     for(const [index,wave] of preset.waves.entries()){
@@ -132,18 +132,18 @@ if(!variants[model]){
       `;
     }
   }
-  if(model===2){
+  if(((model&2)!==0)){
     // Offsets are in texels, so the diagonal keeps its angle in ultrawide and portrait.
     preset.warp=preset.warp.replace('vec2(0.0, 64.0)','vec2(47.0, 47.0)');
   }
-  if(model===3){
+  if(((model&4)!==0)){
     // The moving boundary splits the flow into two opposing falls.
     preset.warp=preset.warp.replace(
       'vec2(0.0, 64.0) * texsize.zw',
       'vec2(13.0, 66.0 * (2.0*smoothstep(0.40,0.60,uv.x+0.085*sin(uv.y*8.0+time*0.31))-1.0)) * texsize.zw'
     );
   }
-  if(model===4){
+  if(((model&8)!==0)){
     for(const [index,wave] of preset.waves.entries()){
       const turns=2+index;
       wave.point_eqs_str+=`

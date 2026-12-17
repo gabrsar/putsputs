@@ -1,6 +1,7 @@
 #version 300 es
 precision highp float;
 uniform vec4 iLook;
+bool hasOption(int id){return (int(iLook.x)&(1<<(id-1)))!=0;}
 uniform vec3 iResolution;
 uniform vec3 iBands;
 uniform sampler2D iAudio,iStereoAudio;
@@ -27,33 +28,32 @@ void main(){
     p=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*p;
     p.y*=1.48;
     float r=length(p);
-    if(iLook.x==2.) r*=1.+.18*cos(8.*atan(p.y,p.x+1e-7));
-    if(iLook.x==4.) r*=1.+.14*sin(3.*atan(p.y,p.x+1e-7)+6.*r-iTime*.54);
+    if(hasOption(2)) r*=1.+.18*cos(8.*atan(p.y,p.x+1e-7));
+    if(hasOption(4)) r*=1.+.14*sin(3.*atan(p.y,p.x+1e-7)+6.*r-iTime*.54);
     float u=atan(p.x,p.y+1e-7)*25.46479;
     float f=abs(floor(u)+.5)/80.;
     float a=channel(.001*exp2(9.8*f),u);
     float base=.22+.083*iLook.y*relevo;
-    if(iLook.x==1.){
+    bool inward=hasOption(3);
+    vec3 tint=mix(vec3(1.,.27,.045),vec3(.04,.95,.85),f);
+    if(hasOption(1)){
         float f=abs(u)/80.;
         float a=channel(.001*exp2(9.8*f),u);
-        vec3 tint=mix(vec3(.91,.38,.12),vec3(.18,.74,1.),f);
-        float contour=abs(r-base-.2*a*relevo);
-        float echo=abs(r-base+.12*a*relevo);
+        tint=mix(vec3(.91,.38,.12),vec3(.18,.74,1.),f);
+        float contour=abs(r-base-(inward?-.2:.2)*a*relevo);
+        float echo=abs(r-base+(inward?-.12:.12)*a*relevo);
         light+=tint*(.8*exp(-contour/max(px,.0015))+.32*exp(-echo/max(px,.0015))
             +.24*exp(-50.*contour)+.11*exp(-54.*abs(r-base)));
-        color=vec4(1.-exp(-1.65*light),1.);
-        return;
+    }else{
+        float tip=inward?max(.038,base-.025-.17*a*relevo):base+.018+.23*a*relevo;
+        float inner=min(base,tip),outer=max(base,tip);
+        float bar=1.-smoothstep(.27,.47,abs(fract(u)-.5));
+        float edge=abs(r-base);
+        light+=tint*bar*smoothstep(inner-px,inner+px,r)*(1.-smoothstep(outer-px,outer+px,r))*(.32+a);
+        light+=tint*(.22*exp(-36.*edge)+exp(-edge/max(px,.002)));
+        light+=vec3(1.,.88,.6)*bar*exp(-abs(r-tip-(inward?-.010:.013))/max(px,.003))*(.5+iBands.z);
     }
-    bool inward=iLook.x==3.;
-    float tip=inward?max(.038,base-.025-.17*a*relevo):base+.018+.23*a*relevo;
-    float inner=min(base,tip),outer=max(base,tip);
-    float bar=1.-smoothstep(.27,.47,abs(fract(u)-.5));
-    float edge=abs(r-base);
-    vec3 tint=mix(vec3(1.,.27,.045),vec3(.04,.95,.85),f);
-    light+=tint*bar*smoothstep(inner-px,inner+px,r)*(1.-smoothstep(outer-px,outer+px,r))*(.32+a);
-    light+=tint*(.22*exp(-36.*edge)+exp(-edge/max(px,.002)));
-    light+=vec3(1.,.88,.6)*bar*exp(-abs(r-tip-(inward?-.010:.013))/max(px,.003))*(.5+iBands.z);
-    if(iLook.x==5.){
+    if(hasOption(5)){
         float wave=r*41.-iTime*.85-f*2.9;
         float echo=pow(.5+.5*cos(wave),5.)*(1.-smoothstep(.12,.95,r));
         light+=tint*echo*(.04+.41*a)*smoothstep(.19,.32,r);

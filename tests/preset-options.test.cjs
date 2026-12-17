@@ -1,0 +1,41 @@
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const source=fs.readFileSync(require.resolve('../preset-settings.js'),'utf8');
+const section=source.slice(source.indexOf(' const meters='),source.indexOf(' const variations='));
+const {models,layouts,modelOptions}=new Function(section+';return {models,layouts,modelOptions}')();
+const options=(key,record)=>modelOptions(key,models[key].slice(1),record,false);
+
+test('Every model has one control and older single selections survive',()=>{
+ const seen=new Set();
+ for(const [key,[field,...labels]] of Object.entries(models)){
+  for(let model=0;model<labels.length;model++){
+   const {packed,value,rows,effects}=options(key,{model});
+   if(packed)seen.add(key.split('/').pop().split('.')[0]);
+   const ids=rows.flat().filter(Boolean).concat(effects).sort((a,b)=>a-b);
+   assert.deepEqual(ids,labels.slice(1).map((_,i)=>i+1),key);
+   if(!packed)assert.equal(value,model);
+   else if(model)assert.ok(value&(1<<(model-1)),key);
+   else assert.equal(value,0);
+  }
+ }
+ assert.deepEqual(seen,new Set(Object.keys(layouts)));
+});
+
+test('Changing the flame preserves the simulation and both switches',()=>{
+ const key='file:presets/shader-fire.js';
+ const {choose,rows,effects}=options(key,{model:1});
+ assert.deepEqual(effects,[5,6]);
+ const cold=choose(1,rows[1],3)|16|32;
+ const hot=choose(cold,rows[1],4);
+ assert.equal(hot,1|8|16|32);
+ assert.equal(options(key,{mods:hot,model:0}).value,hot);
+ assert.equal(choose(hot,rows[0],0),8|16|32);
+});
+
+test('Camera and material have independent defaults in Menger',()=>{
+ const {rows,selected,value}=options('file:presets/shader-menger.frag',{mods:15});
+ assert.equal(selected(value,rows[0]),1);
+ assert.equal(selected(value,rows[1]),3);
+ assert.equal(value,5);
+});

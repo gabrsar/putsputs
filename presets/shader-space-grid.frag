@@ -1,6 +1,7 @@
 #version 300 es
 precision highp float;
 uniform vec4 iLook;
+bool hasOption(int id){return (int(iLook.x)&(1<<(id-1)))!=0;}
 uniform vec3 iResolution;
 uniform vec3 iBands;
 uniform sampler2D iAudio,iStereoAudio;
@@ -17,7 +18,7 @@ void main(){
     vec2 p=(gl_FragCoord.xy-.5*iResolution.xy)*px;
     vec3 light=vec3(.004,.007,.022);
     vec2 screen=2.*gl_FragCoord.xy/iResolution.xy-1.;
-    bool dome=iLook.x==3., tunnel=iLook.x==4.;
+    bool dome=hasOption(3), tunnel=hasOption(4);
     if(dome){
         p.y+=.11-(.30+.11*iBands.x)*p.x*p.x;
         p.x*=1.+.24*abs(p.y);
@@ -29,13 +30,13 @@ void main(){
     }
     p.y/=1.+.25*iLook.y;
     p.y+=.03*sin(3.*p.x+iTime*.32);
-    bool infinite = iLook.x==2.;
+    bool infinite = hasOption(2);
     float y=max(abs(p.y),infinite?.001:.012);
     float z=.68/y;
     float x=p.x*z;
     float frequency=.001*exp2(min(9.8,abs(x)*1.7));
     float a=spectrum(frequency);
-    if(iLook.x==1.&&iStereoAvailable>.5){
+    if(hasOption(1)&&iStereoAvailable>.5){
         float left=texture(iStereoAudio,vec2(frequency,.25)).r;
         float right=texture(iStereoAudio,vec2(frequency,.75)).r;
         a=mix(right,left,smoothstep(-.012,.012,p.y));

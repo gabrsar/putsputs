@@ -2,7 +2,7 @@
 /* global p, a, s */
 const ctx = p.drawingContext;
 const {width: w, height: h} = p;
-const model=a.presetParams?.model??0,mirror=model===1,peaksOnly=model===2;
+const model=a.presetParams?.model??0,mirror=((model&1)!==0),peaksOnly=((model&2)!==0);
 const modelChanged=s.model!==model;
 s.model=model;
 // Hold each painted frame while audio analysis continues at the host rate.

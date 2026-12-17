@@ -1,6 +1,7 @@
 #version 300 es
 precision highp float;
 uniform vec4 iLook;
+bool hasOption(int id){return (int(iLook.x)&(1<<(id-1)))!=0;}
 uniform vec3 iResolution;
 uniform float iTime;
 uniform sampler2D iAudio;
@@ -15,18 +16,18 @@ float hash(vec2 p) {
 
 void main() {
   vec2 p = (2. * gl_FragCoord.xy - iResolution.xy) / iResolution.y;
-  if(iLook.x==1.) p.y+=.42*p.x*p.x;
-  if(iLook.x==2.) {
+  if(hasOption(1)) p.y+=.42*p.x*p.x;
+  if(hasOption(2)) {
     float r = length(p);
     float twist = 2.55 * log(1. + 3. * r) - iTime * .12;
     p = mat2(cos(twist), sin(twist), -sin(twist), cos(twist)) * p;
   }
-  if(iLook.x==3.) p=vec2(p.y,p.x);
-  if(iLook.x==4.) p=vec2(abs(p.x),abs(p.y))-.5;
+  if(hasOption(3)) p=vec2(p.y,p.x);
+  if(hasOption(4)) p=vec2(abs(p.x),abs(p.y))-.5;
   float bass = textureLod(iAudio, vec2(.004,.5), 0.).r;
   float mids = textureLod(iAudio, vec2(.053,.5), 0.).r;
   float treble = textureLod(iAudio, vec2(.26,.5), 0.).r;
-  if(iLook.x==5.) {
+  if(hasOption(5)) {
     p.y += (.24+.30*mids)*sin(p.x*3.4+iTime*.38);
     p.x += (.17+.12*bass)*sin(p.y*4.2-iTime*.21);
   }

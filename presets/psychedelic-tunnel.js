@@ -35,10 +35,10 @@ if(model!==0||s.tunnelTravel){
   s.tunnelTravel={time:t,drift,speed:.083,depthRange};
  }
  const travel=s.tunnelTravel;
- const velocity=model===1?-.098:model===2?.15+.21*low:.083;
+ const velocity=(((model&1)!==0)?-1:1)*(((model&2)!==0)?.15+.21*low:((model&1)!==0)?.098:.083);
  const elapsed=t-travel.time;
  travel.speed+=(velocity-travel.speed)*(1-Math.exp(-dt/.48));
- travel.depthRange+=((model===3?6.45:3.85)-travel.depthRange)*(1-Math.exp(-dt/.64));
+ travel.depthRange+=((((model&4)!==0)?6.45:3.85)-travel.depthRange)*(1-Math.exp(-dt/.64));
  travel.drift+=elapsed*travel.speed;
  travel.time=t;
  drift=travel.drift;

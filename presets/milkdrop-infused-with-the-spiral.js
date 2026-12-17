@@ -121,21 +121,18 @@ function makeSpiralVariant(index) {
   const preset = baseSpiral();
   const center = preset.shapes[0];
   const trace = preset.waves[0];
-  switch (index) {
-    case 1:
-    case 5: {
-      const sides = index===1 ? 6 : 3;
+  if(index&17){
+      const sides = (index&1) ? 6 : 3;
       center.baseVals.sides = sides;
-      center.baseVals.tex_zoom = index===1 ? 1.08 : .91;
+      center.baseVals.tex_zoom = (index&1) ? 1.08 : .91;
       const angle = 'a.sample*a.pi*4+(a.t7+1)*a.t8';
       const sector = `(2*a.pi/${sides})`;
       const corner = `Math.cos(a.pi/${sides})/Math.cos((${angle})-${sector}*Math.floor((${angle})/${sector}) - a.pi/${sides})`;
       trace.point_eqs_str = trace.point_eqs_str
         .replace('.5*Math.sin', `.57*(${corner})*Math.sin`)
         .replace('.5*Math.cos', `.57*(${corner})*Math.cos`);
-      break;
-    }
-    case 2:
+  }
+  if(index&2){
       // The core and the outer collar shear in opposite directions.
       preset.warp = preset.warp.replace('  vec2 x_5;', `
   vec2 spiralOffset = tmpvar_4 - vec2(0.5);
@@ -146,8 +143,8 @@ function makeSpiralVariant(index) {
   float sn = sin(spiralTurn), cs = cos(spiralTurn);
   tmpvar_4 = vec2(0.5) + mat2(cs, sn, -sn, cs) * spiralOffset;
   vec2 x_5;`);
-      break;
-    case 3:
+  }
+  if(index&4){
       // Slow advection and diffuse into the blur history so thick ribbons retain a soft edge.
       preset.warp = preset.warp
         .replace('* 60.0', '* 28.0')
@@ -155,15 +152,13 @@ function makeSpiralVariant(index) {
         .replace('* 200.0', '* 115.0')
         .replace('* 0.96) - 0.02', '* 0.973) - 0.016')
         .replace('* 6.0', '* 3.4');
-      break;
-    case 4:
+  }else if(index&8){
       // Let the existing velocity field pull the material farther while the surface clears faster.
       preset.warp = preset.warp
         .replace('* 60.0', '* 88.0')
         .replace('* 200.0', '* 175.0')
         .replace('* 0.96) - 0.02', '* 0.945) - 0.023')
         .replace('* 6.0', '* 10.0');
-      break;
   }
   return preset;
 }

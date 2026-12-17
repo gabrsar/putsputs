@@ -3,7 +3,7 @@
 const dt=Math.max(0,Math.min(a.dt??1/60,.06)),w=p.width,h=p.height;
 const analysisDt=Math.max(0,Math.min(a.analysisDt??dt,.1));
 const model=a.presetParams?.model??0;
-const counterflow=model===1,loops=model===2,wide=model===3;
+const counterflow=((model&1)!==0),loops=((model&2)!==0),wide=((model&4)!==0);
 const response=.1;
 const original=1-response;
 const clamp=v=>Math.max(0,Math.min(1,v));

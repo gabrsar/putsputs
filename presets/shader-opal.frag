@@ -1,6 +1,7 @@
 #version 300 es
 precision highp float;
 uniform vec4 iLook;
+bool hasOption(int id){return (int(iLook.x)&(1<<(id-1)))!=0;}
 uniform vec3 iResolution;
 uniform vec2 iTravel;
 uniform vec3 iBands;
@@ -49,11 +50,11 @@ void main(){
     vec3 up=cross(side,forward);
 
     uv/=1.+.18*iLook.y;
-    if(iLook.x==1.) uv=uv*(.48+.09*sin(t*.20))+vec2(.09*sin(t*.24),.08*cos(t*.17));
-    if(iLook.x==4.) uv=vec2(abs(uv.x*1.55)-.39,uv.y*1.55);
-    bool amber=iLook.x==5.;
+    if(hasOption(1)) uv=uv*(.48+.09*sin(t*.20))+vec2(.09*sin(t*.24),.08*cos(t*.17));
+    if(hasOption(4)) uv=vec2(abs(uv.x*1.55)-.39,uv.y*1.55);
+    bool amber=hasOption(5);
     vec3 dir=normalize(.89*forward+uv.x*side+uv.y*up);
-    float turnAmount=iLook.x==3.?.52+.38*sin(t*.23)+.26*mids:(amber?.18*sin(t*.27)+.15*mids:0.);
+    float turnAmount=hasOption(3)?.52+.38*sin(t*.23)+.26*mids:(amber?.18*sin(t*.27)+.15*mids:0.);
     mat2 twist=turn(dobra+.095*iLook.z+turnAmount);
     float depth=max(.01,range-1.18);
     float haze=0.;
@@ -62,7 +63,7 @@ void main(){
     vec3 bg=vec3(.009,.005,.028)+vec3(.12,.025,.18)*exp(-4.*dot(uv,uv));
     vec2 haloCenter=vec2(.31*cos(orbit),.21*sin(orbit));
     bg+=vec3(.03,.12,.17)*bass*exp(-8.*dot(uv-haloCenter,uv-haloCenter));
-    if(iLook.x==2.){
+    if(hasOption(2)){
         float angle=atan(uv.y,uv.x+1e-7);
         float radius=length(uv);
         float lane=abs(angle)/3.14159265;

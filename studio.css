@@ -1355,20 +1355,20 @@ html .app-header #about-toggle.brand,#about-dialog #about-title{
 
  .visual-heading{flex-wrap:wrap;max-width:calc(100% - 2 * var(--deck-gutter,10px))}
 .visual-heading h1{max-width:calc(100% - 42px)}
-:is(#quick-variation,#quick-colors,#quick-model){display:flex;flex-wrap:wrap;gap:2px;padding:3px;background:color-mix(in srgb,var(--panel) 87%,transparent);border:1px solid var(--glass-edge);border-radius:var(--panel-radius);backdrop-filter:blur(14px);text-shadow:none}
-:is(#quick-variation,#quick-colors,#quick-model):empty{display:none}
-:is(#quick-variation,#quick-colors,#quick-model) button{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:auto;min-width:32px;height:30px;padding:0 7px;border:1px solid transparent;border-radius:var(--control-radius);background:transparent;color:var(--ink);font:600 12px/1.2 DM,sans-serif;transition:background-color .16s,color .16s,border-color .16s}
-:is(#quick-variation,#quick-colors,#quick-model) button:hover{background:var(--control-hover)}
-:is(#quick-variation,#quick-colors,#quick-model) button[aria-pressed=true]{background:var(--surface);border-color:var(--accent);color:var(--accent)}
-:is(#quick-variation,#quick-colors,#quick-model) button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
+:is(#quick-variation,#quick-colors,.model-options){display:flex;flex-wrap:wrap;gap:2px;padding:3px;background:color-mix(in srgb,var(--panel) 87%,transparent);border:1px solid var(--glass-edge);border-radius:var(--panel-radius);backdrop-filter:blur(14px);text-shadow:none}
+:is(#quick-variation,#quick-colors,.model-options):empty{display:none}
+:is(#quick-variation,#quick-colors,.model-options) button{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:auto;min-width:32px;height:30px;padding:0 7px;border:1px solid transparent;border-radius:var(--control-radius);background:transparent;color:var(--ink);font:600 12px/1.2 DM,sans-serif;transition:background-color .16s,color .16s,border-color .16s}
+:is(#quick-variation,#quick-colors,.model-options) button:hover{background:var(--control-hover)}
+:is(#quick-variation,#quick-colors,.model-options) button[aria-pressed=true]{background:var(--surface);border-color:var(--accent);color:var(--accent)}
+:is(#quick-variation,#quick-colors,.model-options) button:focus-visible{outline:2px solid var(--accent);outline-offset:1px}
 @media(max-width:540px){
- :is(#quick-variation,#quick-colors,#quick-model) button{padding:0 6px;font-size:11px;flex:auto;height:34px}
+ :is(#quick-variation,#quick-colors,.model-options) button{padding:0 6px;font-size:11px;flex:auto;height:34px}
 }
 
 .visual-heading{flex-direction:column;align-items:flex-start;gap:5px;width:max-content}
 .preset-title-row,.look-row,.brand-menu{display:flex;align-items:center;gap:8px;max-width:100%}
 .preset-title-row{margin-bottom:3px}
-.look-row>span{width:55px;flex:none;font:600 11px/1.2 Space,sans-serif;text-transform:uppercase;letter-spacing:.06em}
+.look-row>span{width:67px;flex:none;font:600 11px/1.2 Space,sans-serif;text-transform:uppercase;letter-spacing:.06em}
 #quick-colors button::before{content:"";display:inline-block;width:15px;height:15px;flex:none;border-radius:50%;box-shadow:0 0 0 1px #8888;background:conic-gradient(#79ffde,#85acff,#ef99ff,#ffca85,#79ffde)}
 #quick-colors [data-palette=gray]::before{background:linear-gradient(90deg,#444 50%,#fff 50%)}
 #quick-colors [data-palette=sepia]::before{background:#daa86b}
@@ -1530,6 +1530,20 @@ html .app-header #about-toggle.brand,#about-dialog #about-title{
 }
 #visual-screen .preset-deck #pin-ui[aria-pressed=true] svg{fill:currentColor}
 @media(max-width:580px){
- #quick-model button{padding:0 4px;font-size:10px}
+ .model-options button{padding:0 4px;font-size:10px}
  .color-options{gap:3px}
+}
+
+.model-options button::before{
+ content:"";display:grid;place-items:center;width:12px;height:12px;flex:none;
+ border:1px solid currentColor;border-radius:50%;box-sizing:border-box;
+}
+.model-options .effect-switch::before{border-radius:3px}
+.model-options .variant-choice[aria-pressed=true]::before{background:radial-gradient(circle,currentColor 45%,transparent 50%)}
+.model-options .effect-switch[aria-pressed=true]::before{content:"✓";font:bold 11px/1 sans-serif}
+.model-options button:disabled{opacity:.42;cursor:default}
+.look-row>span{overflow-wrap:anywhere}
+@media(max-width:700px){
+ .look-row>span{width:55px;font-size:9px}
+ .model-options button{gap:4px}
 }

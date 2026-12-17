@@ -2,7 +2,7 @@
 // Each new thread travels away from the center, retaining its channel's dynamics.
 const {width:w,height:h,drawingContext:c}=p;
 const model=a.presetParams?.model??0;
-const size=96, duration=model===1?1.8:4.8;
+const size=96, duration=((model&1)!==0)?1.8:4.8;
 const sliceHeight=h*.92;
 const now=a.analysisTime??a.time;
 const stereo=Boolean(a.stereo?.available&&a.stereo.left?.spectrum&&a.stereo.right?.spectrum);
@@ -41,7 +41,7 @@ for(let side=0;side<2;side++){
  while(threads.length&&now-threads[0].born>=duration)threads.shift();
  c.save();
  // Map frequency down the screen and the history outward on each side.
- const frequencyDirection=model===2?-1:1;
+ const frequencyDirection=((model&2)!==0)?-1:1;
  c.transform(0,frequencyDirection,side?1:-1,0,w/2,(h-frequencyDirection*sliceHeight)/2);
  const dye=c.createLinearGradient(0,0,sliceHeight,0);
  dye.addColorStop(0,side?'#fe6648':'#25dca3');

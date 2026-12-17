@@ -26,7 +26,7 @@ function renderStrip(row){
  for(let k=0;k<columns;k++){
   const value=row.values[k]||0;
   if(value<.01)continue;
-  if(model===2){
+  if(((model&2)!==0)){
    if(!row.hits[k])continue;
    const glowWidth=cellW*(.40+value*.54);
    ink.fillStyle=row.colors[k];ink.globalAlpha=.30+.66*value;
@@ -74,12 +74,12 @@ ctx.save();
 ctx.globalCompositeOperation='source-over';
 ctx.globalAlpha=1;
 ctx.fillStyle='#03040a';ctx.fillRect(0,0,w,h);
-if(model!==1){ctx.strokeStyle='rgba(100,130,165,.063)';ctx.lineWidth=.6;ctx.stroke(s.grid);}
+if(((model&1)===0)){ctx.strokeStyle='rgba(100,130,165,.063)';ctx.lineWidth=.6;ctx.stroke(s.grid);}
 for(const row of s.rows){
  const age=(t-row.born)/duration;
- const depth=model===1?(1-age)/(1+age*1.45):1-age;
- const width=model===1?w*(.17+.83*depth):w;
- const thickness=model===1?Math.max(.65,stripHeight*(.52+.75*depth)):stripHeight;
+ const depth=((model&1)!==0)?(1-age)/(1+age*1.45):1-age;
+ const width=((model&1)!==0)?w*(.17+.83*depth):w;
+ const thickness=((model&1)!==0)?Math.max(.65,stripHeight*(.52+.75*depth)):stripHeight;
  ctx.globalAlpha=Math.pow(1-age,.65);
  ctx.drawImage(s.atlas,0,(row.serial%slots)*stripHeight,w,stripHeight,(w-width)/2,depth*historyHeight,width,thickness);
 }

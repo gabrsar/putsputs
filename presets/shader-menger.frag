@@ -1,6 +1,7 @@
 #version 300 es
 precision highp float;
 uniform vec4 iLook;
+bool hasOption(int id){return (int(iLook.x)&(1<<(id-1)))!=0;}
 uniform vec3 iResolution;
 uniform vec2 iTravel;
 uniform vec3 iBands;
@@ -76,12 +77,12 @@ void main(){
     vec3 eye = flight(phase);
 
     vec3 target = flight(phase + .18 + .05*iBands.y);
-    if(iLook.x==1.){
+    if(hasOption(1)){
         float fall=mod(iTravel.x*1.35,6.2831853);
         eye=vec3(.085*cos(fall),-1.55*iTravel.x,.085*sin(fall));
         target=eye+vec3(-.21*sin(fall),-1.,.21*cos(fall));
     }
-    if(iLook.x==2.){
+    if(hasOption(2)){
         eye=followOpening(travel*2.2);
         target=followOpening(travel*2.2+.28);
     }
@@ -90,7 +91,7 @@ void main(){
     vec3 up = cross(forward,right);
     float roll = giro*(.22*sin(.55*iTravel.y)+.29*sin(6.2831853*phase));
     uv = mat2(cos(roll),sin(roll),-sin(roll),cos(roll))*uv;
-    bool tidal=iLook.x==3., diagram=iLook.x==4.;
+    bool tidal=hasOption(3), diagram=hasOption(4);
     float lens = (diagram?.68:.78)-.105*iBands.x-.06*iLook.y;
     vec3 dir = normalize(right*uv.x+up*uv.y+forward*lens);
     float z = .04;

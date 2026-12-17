@@ -6,6 +6,7 @@ const fragment = `#version 300 es
 precision highp float;
 uniform int iQuality;
 uniform vec4 iLook;
+bool hasOption(int id){return (int(iLook.x)&(1<<(id-1)))!=0;}
 uniform vec3 iResolution,iBands;
 uniform vec4 iSpectrum[3],iProjectorPose[4],iProjectorScan[4],iProjectorShadow[4];
 uniform float iShow;
@@ -78,11 +79,11 @@ void mainImage(out vec4 color,in vec2 pixel){
  vec2 left=vec2(-aspect*.84,horizon),right=vec2(aspect*.84,horizon);
  vec2 upperLeft=vec2(-aspect*.52,.84),upperRight=vec2(aspect*.48,.91);
  float medium=fogMedium(p);
- if(iLook.x==1.){light+=vec3(.07,.082,.11)*fogBody;medium=pow(medium,.72)*1.42;}
+ if(hasOption(1)){light+=vec3(.07,.082,.11)*fogBody;medium=pow(medium,.72)*1.42;}
  vec3 live=projector(p,left,0,medium,false)+projector(p,right,1,medium,false)
           +projector(p,upperLeft,2,medium,false)*.72+projector(p,upperRight,3,medium,false)*.58;
  light+=live;
- if(iLook.x==2.&&p.y<horizon){
+ if(hasOption(2)&&p.y<horizon){
   float distance=horizon-p.y;
   vec2 reflection=vec2(p.x+.038*sin(distance*23.-iShow*.8),horizon+distance*.52);
   vec3 matte=projector(reflection,left,0,medium*.53,true)+projector(reflection,right,1,medium*.53,true);
@@ -194,12 +195,12 @@ for(let id=0;id<4;id++){
   const pulseShutter=shutter+(.46+.46*pulse-shutter)*pulseMode*.80;
   const rest=.5+.5*Math.sin(clock*.151+id*2.7);
   let power=(.48+note*.36)*pulseShutter*(1-smooth(.966,.998,rest)*.44);
-  if(model===3)aim=base+(id%2?1:-1)*clock*(.70+.11*id);
-  if(model===4){
+  if(((model&4)!==0))aim=base+(id%2?1:-1)*clock*(.70+.11*id);
+  if(((model&8)!==0)){
     const chase=(clock*.70+id*.25)%1;
     power*=.09+.91*smooth(.04,.14,chase)*(1-smooth(.30,.43,chase));
   }
-  if(model===5){
+  if(((model&16)!==0)){
     const beatPhase=(wallTime*1.18+id*.5)%1;
     power*=.24+.68*smooth(.02,.14,beatPhase)*(1-smooth(.20,.40,beatPhase));
   }

@@ -11,8 +11,8 @@ function risingEdge(samples,limit){
  return 0;
 }
 
-if(model===4)phaseMonitor();
-else if(model>=1&&model<=3)analogBench(model-1);
+if(((model&8)!==0))phaseMonitor();
+else if(model&1)analogBench(model>>1);
 else blueCRT();
 
 function blueCRT() {
@@ -77,7 +77,7 @@ function analogBench(model) {
  c.strokeStyle = '#11221b';
  c.lineWidth = Math.max(.7, unit*.0011);
  c.stroke();
- if(model===1){
+ if(((model&1)!==0)){
   c.beginPath();
   for(const offset of [-.24,.24]){
    c.moveTo(x,mid+height*offset);c.lineTo(w-x,mid+height*offset);
@@ -87,18 +87,18 @@ function analogBench(model) {
 
  const left=a.stereo?.left?.waveform,right=a.stereo?.right?.waveform;
  const stereo=a.stereo?.available&&left?.length>2&&right?.length>2;
- const samples=model===1&&stereo?left:wave;
- const curves=model===1?[samples,stereo?right:samples]:[samples];
+ const samples=((model&1)!==0)&&stereo?left:wave;
+ const curves=((model&1)!==0)?[samples,stereo?right:samples]:[samples];
  const available=Math.min(...curves.map(curve=>curve?.length??0));
- const span=Math.min(Math.floor(available*(model===2?.92:.62)),Math.max(2,Math.round((a.sampleRate||48000)*(model===2?.03:.01))));
+ const span=Math.min(Math.floor(available*(((model&2)!==0)?.92:.62)),Math.max(2,Math.round((a.sampleRate||48000)*(((model&2)!==0)?.03:.01))));
  const edge=risingEdge(samples,available-span);
  const start=edge===0?0:edge-1-samples[edge-1]/(samples[edge]-samples[edge-1]);
  let peak=0,travel=0;
  const trace=new Path2D();
  for(const [channel,curve] of curves.entries()){
   let lastY=0;
-  const offset=model===1?(channel===0?-.24:.24):0;
-  const gain=model===1?.22:.48;
+  const offset=((model&1)!==0)?(channel===0?-.24:.24):0;
+  const gain=((model&1)!==0)?.22:.48;
   for(let i=0;i<span&&span>1;i++){
    const pos=start+i,j=Math.floor(pos);
    const v=curve[j]+(pos-j)*(curve[j+1]-curve[j]);

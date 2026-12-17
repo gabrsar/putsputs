@@ -1113,6 +1113,11 @@ Todos os visuais|All visuals|全部视觉效果|सभी दृश्य|Todos 
 Movimentos suaves|Gentle motion|柔和动态|धीमी गति|Movimientos suaves|حركة هادئة
 Modo visual|Visual mode|视觉模式|दृश्य मोड|Modo visual|الوضع المرئي
 Cores|Colors|颜色|रंग|Colores|الألوان
+Chama|Flame|火焰|लौ|Llama|لهب
+Fluxo|Flow|流动|प्रवाह|Flujo|التدفق
+Fundo|Backdrop|背景|पृष्ठभूमि|Fondo|الخلفية
+Variante|Variant|变体|प्रकार|Variante|النسخة
+Efeitos|Effects|效果|प्रभाव|Efectos|المؤثرات
 Modelo|Model|模型|मॉडल|Modelo|النموذج
 Zen Mode|Zen Mode|禅意模式|ज़ेन मोड|Modo Zen|وضع الهدوء
 Party Mode|Party Mode|派对模式|पार्टी मोड|Modo Fiesta|وضع الحفلة

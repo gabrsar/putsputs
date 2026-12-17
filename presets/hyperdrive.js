@@ -16,7 +16,7 @@ const float TAU=6.28318530718;
 const float GRID=64., CELL_TIME=.36;
 float ageAt(float z){
  float age=log(220./max(.01,z))/.22;
- return iModel==2?30.20-age:age;
+ return (iModel&2)!=0?30.20-age:age;
 }
 float rowAt(float age){return clamp((age-iPhase)/.24,0.,126.999);}
 vec4 material(float u,float row){
@@ -54,7 +54,7 @@ float relief(float theta,float born){
  float c=terrainVertex(id+vec2(0,1)),d=terrainVertex(id+vec2(1,1));
  vec2 blend=f*f*(3.-2.*f);
  float height=mix(mix(a,b,blend.x),mix(c,d,blend.x),blend.y);
- float displacement=iModel==4?.19*sin(theta*5.+born*1.33)+.07*cos(theta*8.-born*.59):0.;
+ float displacement=(iModel&8)!=0?.19*sin(theta*5.+born*1.33)+.07*cos(theta*8.-born*.59):0.;
  return mix(.18,height+displacement,weight);
 }
 void renderImage(out vec4 color,in vec2 pixel){
@@ -101,17 +101,17 @@ void renderImage(out vec4 color,in vec2 pixel){
  vec3 light=vec3(.002,.003,.005)+tint*(.010+amplitude*(.88+.09*face)*facet);
  light*=.94+.06*face;
  light+=tint*(.025+amplitude*.28)*(1.-face)*detail;
- if(iModel==1){
+ if((iModel&1)!=0){
   float wire=(1.-face)*detail;
   light=(tint+vec3(.028,.11,.16))*(.085+amplitude*.93)*wire+vec3(.002,.004,.008);
  }
- light+=illumination(point,n)*(iModel==3?1.33:.40+.05*face);
- if(iModel==3)light+=tint*(.021+amplitude*.28)*pow(max(0.,dot(n,-ray)),5.);
+ light+=illumination(point,n)*((iModel&4)!=0?1.33:.40+.05*face);
+ if((iModel&4)!=0)light+=tint*(.021+amplitude*.28)*pow(max(0.,dot(n,-ray)),5.);
  float sourceFade=smoothstep(-.4,1.4,age);
  light*=sourceFade;
  vec2 sourcePosition=bend(220.,iClock)*1.82/220.;
  float sourceRadius=length(p-sourcePosition);
- if(sourceRadius<.12&&iModel!=2){
+ if(sourceRadius<.12&&(iModel&2)==0){
   float birthEdge=abs(sourceRadius-.020);
   float birth=exp(-birthEdge/.004)*(.10+iLamp*.35)+exp(-sourceRadius*90.)*iLamp*.06;
   light+=material(u,0.).rgb*birth;
@@ -202,7 +202,7 @@ const phase=tube.clock-tube.records[0].born;
 // Four bounded sources sampled from luminous historical cells. No extra render pass.
 const candidates=[];
 for(let row=0;row<COUNT;row+=4){
- const record=tube.records[row],age=row*SAMPLE+phase,z=220*Math.exp(-(model===2?30.20-age:age)*.22);
+ const record=tube.records[row],age=row*SAMPLE+phase,z=220*Math.exp(-(((model&2)!==0)?30.20-age:age)*.22);
  if(z<1.3||z>45)continue;
  const falloff=Math.exp(-Math.abs(Math.log(z/6.))*.28);
  for(let lane=0;lane<LANES;lane+=4){

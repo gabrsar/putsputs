@@ -12,7 +12,7 @@ const low=region(25,250),mid=region(250,4000),high=region(4000,22000),loud=Math.
 const music=a.music||{},trend=music.trend||0,mouse=a.mouse||{},hit=bands.some(g=>g.enabled&&g.hit);
 const wave=u=>{const v=a.waveform||[],at=clamp(u)*Math.max(0,v.length-1),i=Math.floor(at);return (v[i]||0)*(1-at+i)+(v[i+1]||0)*(at-i);};
 const model=a.presetParams?.model??0;
-const clean=model===1,spiral=model===2,short=model===3;
+const clean=((model&1)!==0),spiral=((model&2)!==0),short=((model&4)!==0);
 const memory=short?1.65:8;
 const weather=Math.max(0,Math.sin(t*.11+(a.seed||1337)*.001));
 const layer=key=>{

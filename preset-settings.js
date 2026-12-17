@@ -101,11 +101,52 @@ const PresetSettings=(()=>{
   'file:presets/retro-scope.js':['model','Original','Bancada analógica','Dois canais','Janela longa','Monitor de fase'],
   'file:presets/shader-warp-stars.js':['model','Original','Rastros curtos','Rastros longos','Campo estelar','Rastros transversais']
  };
+ // Each row is exclusive. Remaining nonzero IDs are independent switches.
+ // Preserve label indices so old single-choice looks can be restored.
+ const layouts={
+  'retro-vortex':[], 'spectral-stereo':[], 'spectral-weave-lateral':[],
+  'terrain-history':[], 'kaleido-pintura':[],
+  'shader-bulb-atlas':[[3,4]], 'shader-chromatic-tide':[],
+  'shader-club-fog':[], 'shader-electric-estuary':[],
+  'shader-fire':[[1,2],[3,4]], 'shader-laser':[[1,2]],
+  'shader-luminous-corridor':[], 'shader-menger':[[1,2],[3,4]],
+  'shader-nebula-drift':[], 'shader-nebula-mandala':[[3,4]],
+  'shader-octogram':[], 'shader-opal':[],
+  'shader-phosphor-current':[[2,3,4]], 'shader-space-grid':[[3,4]],
+  'shader-space-planes':[[1,2],[4,5]], 'shader-space-ring':[],
+  'kaleido-glass':[], 'polar-loom':[], 'polar-rose':[],
+  'color-additive':[], 'hyperdrive':[], 'fractal-julia':[], 'fractal-mandelbrot':[],
+  'ink-mandala':[], 'retro-spectrum':[], 'scope-bench':[], 'spectral-weave':[], 'spectral-wow':[],
+  'milkdrop-infused-with-the-spiral':[[1,5],[3,4]],
+  'milkdrop-thumb-drum':[[1,2]], 'milkdrop-tokamak-witchery':[[2,3,4]],
+  'milkdrop-ghost-city':[[1,2]], 'negroni-amber':[], 'wine-velvet':[],
+  'organic-mycelium':[[2,3,4]], 'psychedelic-tunnel':[], 'psychedelic-liquid':[],
+  'retro-scope':[[1,4]], 'shader-warp-stars':[[1,2,3]]
+ };
+ const bit=id=>id?1<<(id-1):0;
+ function modelOptions(key,labels,record,shuffle){
+  const name=key.replace(/^file:presets\//,'').replace(/\.(js|frag)$/,'');
+  const groups=layouts[name];
+  const ids=labels.map((_,i)=>i).slice(1);
+  const effects=groups?ids.filter(id=>!groups.some(row=>row.includes(id))):[];
+  const rows=(groups??[ids]).map(row=>[0,...row]);
+  const mask=row=>row.reduce((bits,id)=>bits|bit(id),0);
+  const selected=(value,row)=>groups?row.find(id=>value&bit(id))??0:value;
+  const choose=(value,row,id)=>groups?(value&~mask(row))|bit(id):id;
+  if(!groups)return {rows,effects,selected,choose,value:record.model};
+  let value=Number.isInteger(record.mods)?record.mods&mask(ids):bit(record.model);
+  for(const row of rows)value=choose(value,row,shuffle?randomItem(row):selected(value,row));
+  if(shuffle)for(const id of effects)value=choose(value,[id],Math.random()<.35?id:0);
+  // The two scope switches belong to the analog bench.
+  if(name==='retro-scope'&&(value&6)&&!(value&8))value|=1;
+  const secondary={'shader-fire':'Chama','shader-space-planes':'Fundo','milkdrop-infused-with-the-spiral':'Fluxo'};
+  return {rows,effects,selected,choose,value,secondary:secondary[name]??'Visual',bench:name==='retro-scope',packed:true};
+ }
  const variations=[
   {label:'Original',icon:'M12 2 22 12 12 22 2 12Z M12 9 15 12 12 15 9 12Z', common:[1,1,1,0,1], shape:0},
   {label:'Calma',icon:'M2 9Q7 5 12 9T22 9M2 15Q7 11 12 15T22 15', common:[.35,.68,.72,-10,.5], shape:-.22},
   {label:'Viva',icon:'M14 2 4 14H11L10 22 20 10H13Z', common:[1.2,1.1,1.35,20,1.65], shape:.22},
-  {label:'Noturna',icon:'M20.5 15A9 9 0 0 1 9 3.5 9 9 0 1 0 20.5 15Z', common:[.45,.09,.75,-45,.45], shape:-.12},
+  {label:'Noturna',icon:'M20.5 15A9 9 0 0 1 9 3.5 9 9 0 1 0 20.5 15Z', common:[.45,.09,.75,-45,.45], shape:-.12,night:true},
   {label:'Prismática',icon:'M12 3 22 20H2Z M2 14 10 11 22 12 M10 11 22 16', common:[1,1,1.15,95,1.1], shape:.12, prismatic:true}
  ];
  const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
@@ -116,12 +157,12 @@ const PresetSettings=(()=>{
   stage.toggleAttribute('data-prismatic',Boolean(variation?.prismatic&&!active.introColors));
   const brightness=(Number($('visual-brightness').value)||1)*(look?.light??1);
   const filters=[];
-  const night=active?.variations[active.visibleStyle??active.record.selected]?.label==='Noturna';
+  const night=active?.variations[active.visibleStyle??active.record.selected]?.night;
   if(!night&&brightness!==1)filters.push('brightness('+brightness+')');
   // Keep the opening terrain's blue-to-red cue independent of saved color filters.
   if(active?.introColors){
    if(night)filters.push('contrast(1.65)','brightness('+Math.min(.14,brightness)+')');
-  stage.style.setProperty('--stage-filter',filters.join(' '));
+   stage.style.setProperty('--stage-filter',filters.join(' '));
    return;
   }
   if(look&&look.saturation!==1)filters.push('saturate('+look.saturation+')');
@@ -201,19 +242,58 @@ const PresetSettings=(()=>{
   }
   panel.append(row);
   const modelGroup=$('quick-model');
-  modelGroup.parentElement.hidden=!look.models.length;
-  modelGroup.replaceChildren(...look.models.map((label,index)=>{
-   const button=quickButton(label);
-   button.setAttribute('aria-pressed',index===look.record.model);
-   quickAction(button,()=>{
-    if(index===look.record.model)return;
-    look.record.model=index;
-    look.load();
-    look.persist();
-    for(const item of modelGroup.children)item.setAttribute('aria-pressed',item===button);
-   });
-   return button;
-  }));
+  const host=modelGroup.parentElement;
+  host.hidden=!look.models.length;
+  host.parentElement.querySelectorAll('.model-extra').forEach(node=>node.remove());
+  const options=look.options;
+  const {rows,effects,selected,choose,bench}=options;
+  const controlsById=[];
+  let first=true,last=host;
+  function addRow(title,ids,toggles){
+   const group=first?modelGroup:document.createElement('div');
+   const row=first?host:document.createElement('div');
+   if(!first){
+    row.className='look-row model-extra';
+    row.append(document.createElement('span'),group);
+    last.after(row);last=row;
+   }
+   first=false;
+   row.firstElementChild.textContent=title;
+   group.className='model-options';
+   group.setAttribute('role','group');
+   group.setAttribute('aria-label',title);
+   group.replaceChildren(...ids.map(id=>{
+    const button=quickButton(look.models[id]);
+    button.className=toggles?'effect-switch':'variant-choice';
+    const active=()=>toggles?Boolean(options.value&bit(id)):selected(options.value,ids)===id;
+    const next=()=>{
+     if(toggles)return options.value^bit(id);
+     const value=choose(options.value,ids,id);
+     return bench&&id!==1?value&~6:value;
+    };
+    button.onclick=()=>{
+     options.value=next();
+     if(options.packed)look.record.mods=options.value;
+     else look.record.model=options.value;
+     look.applyModel();
+     look.persist();
+     sync();
+    };
+    controlsById.push({button,active,toggles});
+    return button;
+   }));
+  }
+  function sync(){
+   for(const {button,active,toggles} of controlsById){
+    button.setAttribute('aria-pressed',active());
+    button.disabled=Boolean(bench&&toggles&&!(options.value&1));
+   }
+  }
+  if(look.models.length){
+   rows.forEach((ids,i)=>addRow(i?options.secondary:'Variante',ids,false));
+   if(effects.length)addRow('Efeitos',effects,true);
+   sync();
+  }else modelGroup.replaceChildren();
   const controls=[];
   for(const field of look.fields){
    const label=document.createElement('label'),input=document.createElement(field.options?'select':'input');
@@ -276,9 +356,10 @@ const PresetSettings=(()=>{
    color=randomItem(shuffleColors.filter(option=>option.palette!==palette.value||
     (option.palette==='custom'&&option.tint!==tint.value)));
   }
+  const options=modelOptions(key,labels,record,randomizeLook);
   function load(){
    const variation=choices[record.selected]??choices[0];
-   if(modelKey)values[modelKey]=record.model;
+   if(modelKey)values[modelKey]=options.value;
    const local=record.edits[record.selected];
    fields.forEach((field,index)=>{
     const baseline=variation.common[index]??variation.native?.[field.name]??(field.value+variation.shape*(field.max-field.min));
@@ -289,7 +370,7 @@ const PresetSettings=(()=>{
   }
   load();
   const introColors=!randomizeLook&&key==='file:presets/terrain-history.js'&&document.documentElement.dataset.intro==='welcome';
-  return {introColors,color,record,fields,values,models:labels,variations:choices,load,persist(){
+  return {introColors,color,record,fields,values,models:labels,options,applyModel(){this.load();},variations:choices,load,persist(){
    if(!randomizeLook)save(storageKey,saved);
   },updateShader(){
    for(const field of shader?.sliders??[]){

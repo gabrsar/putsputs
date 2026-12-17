@@ -60,6 +60,7 @@ const starVertex = `#version 300 es
 precision highp float;
 precision highp int;
 uniform vec4 iLook;
+bool hasOption(int id){return (int(iLook.x)&(1<<(id-1)))!=0;}
 uniform vec3 iResolution,iBands;
 uniform float iTravel;
 uniform vec4 iPhrase,iSpectrum[3],iEvents[8];
@@ -125,9 +126,9 @@ void main(){
   }
   vec2 head=project(star,depth,iTravel);
   vec2 tail=project(star,depth+trailDepth,iTravel-exposure);
-  float stretch=iLook.x==1.?.28:iLook.x==2.?2.25:iLook.x==3.?.08:iLook.x==4.?2.:1.;
+  float stretch=hasOption(1)?.28:hasOption(2)?2.25:hasOption(3)?.08:hasOption(4)?2.:1.;
   vec2 axis=(head-tail)*stretch*(.78+1.6*iLook.y+note);
-  if(iLook.x==4.) axis=vec2(-axis.y,axis.x);
+  if(hasOption(4)) axis=vec2(-axis.y,axis.x);
   axis/=1.+length(axis)*2.8;
   float trailLength=length(axis);
   vec2 forward=trailLength>.00001?axis/trailLength:vec2(1.,0.);
@@ -142,7 +143,7 @@ void main(){
   samples/=vec3(0.01608312,0.01819665,0.02006067);
   photosphere=samples/max(samples.r,max(samples.g,samples.b));
 
-  float size=(layer==0.?.00172:layer==1.?.00258:.00405)*mix(.74,1.38,brightness)*(1.+note+.65*iLook.w+(iLook.x==3.?1.2:0.));
+  float size=(layer==0.?.00172:layer==1.?.00258:.00405)*mix(.74,1.38,brightness)*(1.+note+.65*iLook.w+(hasOption(3)?1.2:0.));
   size*=mix(1.30,.68,phase);
   float gain=(layer==0.?.39:layer==1.?.82:1.17)*mix(.53,1.17,brightness);
   gain*=fade*(.83+.38*note);

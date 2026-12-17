@@ -1,6 +1,7 @@
 #version 300 es
 precision highp float;
 uniform vec4 iLook;
+bool hasOption(int id){return (int(iLook.x)&(1<<(id-1)))!=0;}
 uniform vec3 iResolution;
 uniform float iTime;
 uniform sampler2D iAudio;
@@ -19,18 +20,19 @@ void main() {
   audio *= 1. - .45 * audio;
   p -= vec2(.19 * sin(t * .16), .12 * cos(t * .21));
   p.y *= 1.21;
-  if(iLook.x==5.) p.x=abs(p.x)-(.31+.14*audio.x);
+  if(hasOption(5)) p.x=abs(p.x)-(.31+.14*audio.x);
   float r = max(length(p), .001);
   float a = atan(p.y, p.x);
-  if(iLook.x==2.) r*=1.+(.15+.13*iLook.z)*cos(6.*a);
-  if(iLook.x==3.) r=max(abs(p.x),abs(p.y));
-  if(iLook.x==4.) r=abs(p.x)+abs(p.y);
+  if(hasOption(2)) r*=1.+(.15+.13*iLook.z)*cos(6.*a);
+  if(hasOption(3)) r=max(abs(p.x),abs(p.y));
+  if(hasOption(4)) r=abs(p.x)+abs(p.y);
   r/=(1.+.19*iLook.y);
   float bend = .12 * sin(3. * a + t * .55 + r * 3.);
   float rings = mix(r * 10., log(1. + r * 10.) * 7., depth);
   float track = rings - t * .77 + bend * (1. + audio.y * 1.8) + .5;
-  float lane = a / 6.2831853 * (113.+iLook.x*11.) + 7. * log(1. + r) + 2. * sin(r * 4. - t * .45);
-  if (iLook.x == 1.) track = r * 5.2 - t * .78 - a / 3.14159265 + bend;
+  float density=hasOption(5)?5.:hasOption(4)?4.:hasOption(3)?3.:hasOption(2)?2.:iLook.x;
+  float lane = a / 6.2831853 * (113.+density*11.) + 7. * log(1. + r) + 2. * sin(r * 4. - t * .45);
+  if (hasOption(1)) track = r * 5.2 - t * .78 - a / 3.14159265 + bend;
   float row = floor(track);
   float laneOffset = fract(lane + .5 * mod(row, 2.) + .5) - .5;
   vec2 cell = vec2(track - row - .5, laneOffset);
@@ -45,7 +47,7 @@ void main() {
   float halo = exp(-dotDistanceSq * 2.4);
   float crestWave = .5 + .5 * cos(a * 3. + r * 6. - t * .64);
   float crest = crestWave * crestWave * crestWave;
-  if (iLook.x == 1.) crest = .5 + .5 * cos(a - r * 8.17 + t * 1.23);
+  if (hasOption(1)) crest = .5 + .5 * cos(a - r * 8.17 + t * 1.23);
   vec3 ink = mix(vec3(.09,.34,.68), vec3(.36,.92,.77), crest);
   float amberWave = .5 + .5 * cos(row * .96 + a * 2.);
   float amberSquared = amberWave * amberWave;
