@@ -32,10 +32,14 @@ for (const lang of ['pt-BR','en','zh-CN','hi','es','ar']) test('UI, capture and 
   for (const source of [
     'Pular','Próximo','Começar','Entendi','Começar tutorial','Toque para tentar de novo',
     'Use as setas para trocar de visual','Toque no nome da faixa','Experimente com seu som',
-    'Agora é com você','Todos os direitos reservados','Atalhos de teclado','Como escolho o som?'
+    'Agora é com você','Todos os direitos reservados','Atalhos de teclado','Como escolho o som?',
+    'Vários estilos!','Escolha um som!','Trocar estilo','Mandala','Ondas','Terreno','Partículas','Anéis',
+    'Nesta simulação, graves, médios e agudos alteram a forma, a cor e o movimento do visual.'
   ]) {
     assert.ok(messages.has(source),source);
-    if (lang!=='pt-BR') assert.notEqual(t(source),source,source);
+    if (lang!=='pt-BR' && !['Mandala','Ondas','Terreno','Partículas'].includes(source)) {
+      assert.notEqual(t(source),source,source);
+    }
   }
   for (const [source,keys] of [
     ['O espectro desenha os traços, e a música alterna pinceladas e efeitos nos espelhos. S muda os eixos; N limpa a tinta.',['S','N']],

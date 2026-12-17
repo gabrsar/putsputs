@@ -579,6 +579,15 @@ NONE|NONE|无音频|ऑडियो नहीं|SIN AUDIO|لا يوجد صوت
 
   for (const row of `
 Pular|Skip|跳过|छोड़ें|Saltar|تخطي
+Vários estilos!|Many styles!|多种风格！|कई शैलियाँ!|¡Muchos estilos!|أنماط متعددة!
+Escolha um som!|Choose a sound!|选择音频！|कोई ऑडियो चुनें!|¡Elige un sonido!|اختر صوتًا!
+Trocar estilo|Change style|切换风格|शैली बदलें|Cambiar estilo|غيّر النمط
+Mandala|Mandala|曼陀罗|मंडल|Mandala|ماندالا
+Ondas|Waves|波浪|लहरें|Ondas|أمواج
+Terreno|Terrain|地形|भूभाग|Terreno|تضاريس
+Partículas|Particles|粒子|कण|Partículas|جسيمات
+Anéis|Rings|环|छल्ले|Anillos|حلقات
+Nesta simulação, graves, médios e agudos alteram a forma, a cor e o movimento do visual.|In this simulation, bass, mids and treble change the visual’s shape, color and motion.|在此模拟中，低音、中音和高音改变画面的形状、颜色和运动。|इस उदाहरण में बास, मध्य स्वर और ऊँचे स्वर दृश्य का आकार, रंग और गति बदलते हैं।|En esta simulación, los graves, medios y agudos cambian la forma, el color y el movimiento del visual.|في هذه المحاكاة، تغيّر الترددات المنخفضة والمتوسطة والعالية شكل العرض ولونه وحركته.
 Todos os direitos reservados|All rights reserved|保留所有权利|सर्वाधिकार सुरक्षित|Todos los derechos reservados|جميع الحقوق محفوظة
 Próximo|Next|下一步|अगला|Siguiente|التالي
 Começar|Start|开始|शुरू करें|Empezar|ابدأ

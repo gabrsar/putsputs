@@ -9,13 +9,88 @@ api.proximity=(button,event)=>{
  return Math.max(0,1-distance/Math.min(240,innerWidth*.36));
 };
 if(api.active)root.dataset.intro='welcome';
-// A three-tone illustration. Only draw while the explanation is visible.
+// Illustrate the spectrum and switch between visual styles while visible.
 function animateSound(canvas){
  const ctx=canvas.getContext('2d'),motion=matchMedia('(prefers-reduced-motion: reduce)');
  const colors=['#81ffe0','#c09aff','#ffb962'],tau=Math.PI*2;
- let frame,visible=false;
+ const names=['Mandala','Ondas','Terreno','Partículas','Anéis'];
+ const story=canvas.closest('.sound-story'),label=story.querySelector('.sound-style-name');
+ const next=story.querySelector('.sound-style-next'),period=5200,fade=850;
+ let frame,visible=false,base=0,epoch=performance.now(),lastLabel='';
+ function visual(style,t,[bass,mid,high],opacity){
+  ctx.save();
+  ctx.globalAlpha=opacity;
+  ctx.beginPath();ctx.rect(670,0,330,300);ctx.clip();
+  ctx.translate(833,150);
+  ctx.lineWidth=2.5;ctx.lineJoin='round';
+  const line=(color,points,close=false)=>{
+   ctx.strokeStyle=color;ctx.beginPath();
+   points.forEach(([x,y],i)=>i?ctx.lineTo(x,y):ctx.moveTo(x,y));
+   if(close)ctx.closePath();
+   ctx.stroke();
+  };
+  if(style===0){
+   for(let k=0;k<6;k++){
+    const points=[];
+    for(let j=0;j<=180;j++){
+     const a=t*.25+tau*j/180;
+     const r=36+bass*26+k*8+mid*(8+k*3)*Math.sin(a*8+k*.3);
+     points.push([r*Math.cos(a),r*Math.sin(a)]);
+    }
+    line(colors[k%2],points,true);
+   }
+   ctx.fillStyle=colors[2];
+   for(let j=0;j<32;j++){
+    const a=tau*j/32+t*.15,r=115+high*8;
+    ctx.beginPath();ctx.arc(r*Math.cos(a),r*Math.sin(a),1+high*3,0,tau);ctx.fill();
+   }
+  }else if(style===1){
+   for(let k=-4;k<=4;k++){
+    const points=[];
+    for(let x=-142;x<=142;x+=3){
+     const wave=Math.sin(x*(.025+mid*.016)+t*2+k*.35);
+     points.push([x,k*13+wave*(14+bass*30)+high*5*Math.sin(x*.13-t*3)]);
+    }
+    line(colors[(k+6)%3],points);
+   }
+  }else if(style===2){
+   const project=(x,z)=>{
+    const scale=1/(1+z*.12);
+    const h=(Math.sin(x*.21+t*1.5+z*.65)*mid+Math.cos(x*.12-z*.5+t)*bass)*22;
+    return [x*10*scale,80-z*15-h*scale];
+   };
+   for(let z=0;z<12;z++){
+    const points=[];
+    for(let x=-14;x<=14;x++)points.push(project(x,z));
+    line(colors[z%2],points);
+   }
+   for(let x=-14;x<=14;x+=2){
+    const points=[];
+    for(let z=0;z<12;z++)points.push(project(x,z));
+    line(colors[2],points);
+   }
+  }else if(style===3){
+   for(let j=0;j<100;j++){
+    const a=j*2.39996+t*(.25+mid*.12);
+    const r=Math.sqrt(j/100)*(90+bass*32)+Math.sin(j*.7+t*2)*high*8;
+    ctx.fillStyle=colors[j%3];
+    ctx.beginPath();ctx.arc(r*Math.cos(a),r*Math.sin(a),1.5+(j%4)*high,0,tau);ctx.fill();
+   }
+  }else{
+   for(let k=0;k<9;k++){
+    const r=12+k*(11+bass*2),points=[];
+    for(let j=0;j<=100;j++){
+     const a=tau*j/100,twist=a+t*.4+k*.13;
+     const x=r*Math.cos(a),y=r*(.62+mid*.2)*Math.sin(a);
+     points.push([x*Math.cos(twist*.1)-y*Math.sin(twist*.1),x*Math.sin(twist*.1)+y*Math.cos(twist*.1)]);
+    }
+    line(colors[k%3],points,true);
+   }
+  }
+  ctx.restore();
+ }
  function draw(ms){
-  const t=ms/1000;
+  const t=motion.matches ? .22 : ms/1000;
   const [bass,mid,high]=[1,1.5,3].map((speed,i)=>.15+.85*(.5+.5*Math.cos(tau*(t*speed-i*.34)))**3);
   const levels=[bass,mid,high];
   ctx.clearRect(0,0,1000,300);
@@ -39,34 +114,28 @@ function animateSound(canvas){
     ctx.fillRect(495+12*(i*7+j-7),246-height,9,height);
    }
   });
-  ctx.save();
-  ctx.translate(833,150);
-  ctx.rotate(t*.32);
-  const radius=48+bass*40;
-  ctx.shadowBlur=12;
-  for(let k=0;k<6;k++){
-   ctx.beginPath();
-   ctx.strokeStyle=ctx.shadowColor=colors[k?1:0];
-   ctx.globalAlpha=k ? .48 : 1;
-   for(let j=0;j<=240;j++){
-    const angle=tau*j/240,r=radius+k*3+mid*k*4*Math.sin(angle*8+k*.38);
-    ctx.lineTo(r*Math.cos(angle),r*Math.sin(angle));
-   }
-   ctx.stroke();
+  const elapsed=motion.matches?0:Math.max(0,ms-epoch);
+  const index=(base+Math.floor(elapsed/period))%names.length;
+  const blend=Math.max(0,(elapsed%period-(period-fade))/fade);
+  visual(index,t,levels,1-blend);
+  if(blend)visual((index+1)%names.length,t,levels,blend);
+  const labelKey=names[index]+'|'+PutsI18n.language;
+  if(labelKey!==lastLabel){
+   label.textContent=PutsI18n.t(names[index]);
+   lastLabel=labelKey;
   }
-  ctx.globalAlpha=high;
-  ctx.fillStyle=ctx.shadowColor=colors[2];
-  for(let j=0;j<32;j++){
-   ctx.rotate(tau/32);
-   ctx.beginPath();ctx.arc(125,0,2+high*4,0,tau);ctx.fill();
-  }
-  ctx.restore();
   if(visible&&!motion.matches)frame=requestAnimationFrame(draw);
  }
  function update(){
   cancelAnimationFrame(frame);
-  if(visible)draw(motion.matches?220:performance.now());
+  if(visible)draw(performance.now());
  }
+ next.addEventListener('click',()=>{
+  const elapsed=motion.matches?0:Math.max(0,performance.now()-epoch);
+  base=(base+Math.floor(elapsed/period)+1)%names.length;
+  epoch=performance.now();
+  update();
+ });
  const observer=new IntersectionObserver(([entry])=>{
   visible=entry.isIntersecting;
   update();
@@ -106,12 +175,12 @@ panel.innerHTML=`
  <div id="intro-shade"></div>
  <svg id="intro-arrow" aria-hidden="true"><path pathLength="1"/></svg>
  <div id="intro-guide" aria-live="polite">
-  <h2></h2><div id="intro-demo"></div>
-  <button id="intro-more"></button> <button id="intro-next"></button>
+  <h2></h2>
+  <button id="intro-next"></button>
  </div>
  <button id="intro-skip">${t('Pular')}</button>`;
 document.body.append(panel);
-const start=$('intro-start'),guide=$('intro-guide'),more=$('intro-more'),next=$('intro-next');
+const start=$('intro-start'),guide=$('intro-guide'),next=$('intro-next');
 const arrow=$('intro-arrow'),shade=$('intro-shade'),menu=$('source-panel');
 let stage='welcome',timer,actions=0,targets=[],word=0;
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
@@ -268,18 +337,14 @@ function show(step){
  start.hidden=step!=='listening';
  advance.hidden=step!=='listening';
  guide.hidden=shade.hidden=step==='listening';
- more.hidden=true;
- $('intro-skip').hidden=['done','about'].includes(step);
+ $('intro-skip').hidden=step==='done';
  guide.removeAttribute('style');
- const demo=$('intro-demo');
- demo.replaceChildren();
  next.textContent=t('Próximo');
  const titles={
-  visual:t('Use as setas para trocar de visual'),
-  music:t('Toque no nome da faixa'),
+  visual:t('Vários estilos!'),
+  music:t('Escolha um som!'),
   source:t('Experimente com seu som'),
   done:t('Agora é com você'),
-  about:t('Como o som vira imagem')
  };
  guide.querySelector('h2').textContent=titles[step]||'';
  if(step==='listening'){
@@ -304,15 +369,7 @@ function show(step){
   timer=setTimeout(()=>show('done'),8500);
  }
  if(step==='done'){
-  demo.textContent=t('Abra Visuais para escolher o modo. Zen tem movimentos suaves. Party traz luzes piscantes e movimento rápido. All reúne todos os visuais.');
-  more.hidden=false;
-  more.textContent=t('Como funciona');
   next.textContent=t('Começar');
- }
- if(step==='about'){
-  demo.append(document.querySelector('.sound-story').cloneNode(true));
-  animateSound(demo.querySelector('canvas'));
-  next.textContent=t('Entendi');
  }
  arrow.style.display=targets.length?'block':'none';
  for(const el of targets){el.classList.add('intro-highlight');observer.observe(el);}
@@ -355,10 +412,9 @@ function fadeOutTutorial(){
  reveal.finished.then(finish,finish);
 }
 next.onclick=()=>{
- if(stage==='done'||stage==='about')fadeOutTutorial();
+ if(stage==='done')fadeOutTutorial();
  else show({visual:'music',music:'source',source:'done'}[stage]);
 };
-more.onclick=()=>show('about');
 start.onclick=async event=>{
  locatePulse(event);
  start.disabled=true;
