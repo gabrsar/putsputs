@@ -18,10 +18,11 @@ else if(model&1)analogBench(model>>1);
 else blueCRT();
 
 function radarBeep(){
- const size=Math.min(w,h)*.91,cx=w*.5,cy=h*.5,tau=Math.PI*2;
+ const width=Math.min(w*1.07,h*2.18),height=h*1.16,cx=w*.5,cy=h*.5,tau=Math.PI*2;
+ const octaves=Boolean(model&32),attacks=Boolean(model&64),long=Boolean(model&128),rings=Boolean(model&256);
  const dt=Math.min(.15,a.analysisDt??a.dt??1/60);
  const sectors=24,minHz=42,maxHz=14000,ratio=maxHz/minHz;
- const state=s.radar??={turn:0,speed:1,glints:[],returns:[]};
+ const state=s.radar??={turn:0,speed:1,glints:[],returns:[],levels:new Float32Array(sectors),held:new Float32Array(sectors),frequency:new Float32Array(sectors),hits:new Float32Array(sectors)};
  const old=state.turn;
  const targetSpeed=dt>0?Math.min(4,(a.dt??dt)/dt):state.speed;
  state.speed+=(targetSpeed-state.speed)*(-Math.expm1(-dt/.44));
@@ -45,7 +46,7 @@ function radarBeep(){
  }
  const ink=state.phosphor;
  ink.globalCompositeOperation='destination-out';
- ink.fillStyle=`rgba(0,0,0,${1-Math.exp(-dt/.53)})`;
+ ink.fillStyle=`rgba(0,0,0,${1-Math.exp(-dt/(long?1.25:.64))})`;
  ink.fillRect(0,0,unit,unit);
  ink.globalCompositeOperation='lighter';
  ink.save();
@@ -53,36 +54,52 @@ function radarBeep(){
  ink.globalAlpha=Math.min(1,dt*52);
  ink.beginPath();ink.arc(0,0,radius,0,tau);ink.clip();
 
- // The sweep sounds a sector only as the beam crosses it. Read the strongest
- // enabled FFT bin in that slice so the echo position and note share a source.
- for(let tick=Math.max(Math.floor(old*sectors)+1,Math.floor(state.turn*sectors)-2);tick<=Math.floor(state.turn*sectors);tick++){
-  const sector=tick%sectors,lo=minHz*ratio**(sector/sectors),hi=minHz*ratio**((sector+1)/sectors);
-  const groups=Object.values(a.groups??{});
-  const fft=a.detailMagnitude?.length?a.detailMagnitude:null;
-  const binHz=a.detailBinHz||a.binHz||24;
+ // Capture the spectrum continuously. A note that ends before the sweep
+ // reaches it still has a short-lived return, with its original frequency.
+ const groups=Object.values(a.groups??{}).sort((left,right)=>left.low-right.low);
+ const fft=a.detailMagnitude?.length?a.detailMagnitude:null;
+ const binHz=a.detailBinHz||a.binHz||24;
+ let groupIndex=0, livePeak=0;
+ for(let sector=0;sector<sectors;sector++){
+  const lo=minHz*ratio**(sector/sectors),hi=minHz*ratio**((sector+1)/sectors);
   let strength=0,frequency=Math.sqrt(lo*hi);
-  if(fft){
-   for(let bin=Math.max(1,Math.ceil(lo/binHz));bin<Math.min(fft.length,Math.ceil(hi/binHz));bin++){
-    const hz=bin*binHz,group=groups.find(group=>group.low<=hz&&hz<group.high);
-    if(group&&!group.enabled)continue;
-    const amplitude=fft[bin]*(group?.gain??1);
-    const level=a.visualLevel?.(20*Math.log10(Math.max(1e-8,amplitude)))??Math.min(1,amplitude*10);
-    if(level>strength){strength=level;frequency=hz;}
-   }
+  const first=Math.max(1,Math.ceil(lo/binHz)),last=Math.min(fft?.length??0,Math.ceil(hi/binHz));
+  for(let bin=first;bin<last;bin++){
+   const hz=bin*binHz;
+   while(groupIndex<groups.length&&groups[groupIndex].high<=hz)groupIndex++;
+   const candidate=groups[groupIndex],group=candidate?.low<=hz?candidate:null;
+   if(group&&!group.enabled)continue;
+   const amplitude=fft[bin]*(group?.gain??1);
+   const level=a.visualLevel?.(20*Math.log10(Math.max(1e-8,amplitude)))??Math.min(1,amplitude*10);
+   if(level>strength){strength=level;frequency=hz;}
   }
-  // Coarse FFTs can have no bin in a low-frequency sector.
-  if(!fft||Math.ceil(lo/binHz)===Math.ceil(hi/binHz)){
+  if(first>=last){
    for(const group of groups){
     if(!group.enabled||group.high<=lo||group.low>=hi)continue;
     const level=a.visualLevel?.(group.db??-120)??Math.max(0,Math.min(1,((group.db??-120)+72)/52));
     if(level>strength){strength=level;frequency=Math.sqrt(Math.max(lo,group.low)*Math.min(hi,group.high));}
    }
   }
+  livePeak=Math.max(livePeak,strength);
+  const previous=state.levels[sector];
+  state.levels[sector]+=(strength-previous)*(-Math.expm1(-dt/(strength>previous?.035:.22)));
+  state.hits[sector]=Math.max(Math.max(0,strength-previous)*1.5,state.hits[sector]*Math.exp(-dt/.20));
+  const held=state.held[sector]*Math.exp(-dt/.74);
+  state.held[sector]=Math.max(held,strength);
+  if(strength>=held)state.frequency[sector]=frequency;
+ }
+ state.silentFor=livePeak>=.075?0:(state.silentFor??0)+dt;
+ const crossed=Math.floor(state.turn*sectors);
+ const rangeAt=pitch=>radius*(.14+.72*(octaves?Math.floor(pitch*Math.log2(ratio))/Math.floor(Math.log2(ratio)):pitch));
+ for(let tick=Math.max(Math.floor(old*sectors)+1,crossed-2);tick<=crossed;tick++){
+  const sector=tick%sectors,hit=state.hits[sector];
+  const strength=attacks?Math.max(hit,state.held[sector]*.32):state.held[sector];
+  state.held[sector]=0;
   if(strength<.075)continue;
-  const pitch=Math.max(0,Math.min(1,Math.log(frequency/minHz)/Math.log(ratio)));
-  const bearing=sector/sectors*tau,range=radius*(.16+.76*pitch);
-  state.glints.push({x:Math.cos(bearing)*range,y:Math.sin(bearing)*range,strength,age:0,pitch});
-  a.playRadarBleep?.(pitch,strength,(tick-Math.floor(state.turn*sectors)+2)*.014);
+  const pitch=Math.max(0,Math.min(1,Math.log(state.frequency[sector]/minHz)/Math.log(ratio)));
+  const bearing=sector/sectors*tau,range=rangeAt(pitch);
+  state.glints.push({x:Math.cos(bearing)*range,y:Math.sin(bearing)*range,strength,age:0,pitch,hit});
+  if(!(model&512)&&state.silentFor<.12)a.playRadarBleep?.(pitch,strength,(tick-crossed+2)*.014);
  }
  // Paint the entire interval the beam crossed, not one isolated line per frame.
  if(state.turn>old){
@@ -120,26 +137,50 @@ function radarBeep(){
   ink.beginPath();ink.arc(dot.x,dot.y,dot.size,0,tau);ink.fill();
  }
  state.returns.length=pending;
- state.glints=state.glints.filter(dot=>dot.age<.95);
+ state.glints=state.glints.filter(dot=>dot.age<(long?1.75:1.05));
  for(const dot of state.glints){
   dot.age+=dt;
-  const fade=Math.exp(-dot.age*7),hue=147+dot.pitch*32;
-  ink.fillStyle=`hsla(${hue},100%,78%,${fade*dot.strength*.52})`;
-  ink.beginPath();ink.arc(dot.x,dot.y,1.9+dot.strength*3.6,0,tau);ink.fill();
-  ink.strokeStyle=`hsla(${hue},100%,65%,${fade*dot.strength*.37})`;
-  ink.lineWidth=.85;ink.beginPath();ink.arc(dot.x,dot.y,4+dot.age*31,0,tau);ink.stroke();
+  const fade=Math.exp(-dot.age*(long?3.2:4.8)),hue=33+dot.pitch*159;
+  ink.fillStyle=`hsla(${hue},100%,78%,${fade*dot.strength*.80})`;
+  ink.beginPath();ink.arc(dot.x,dot.y,2.2+dot.strength*4.8+dot.hit*1.9,0,tau);ink.fill();
+  ink.strokeStyle=`hsla(${hue},100%,65%,${fade*dot.strength*(rings?.72:.25)})`;
+  ink.lineWidth=.85;ink.beginPath();ink.arc(dot.x,dot.y,5+dot.age*(rings?61:24),0,tau);ink.stroke();
  }
  ink.restore();
 
  ctx.save();
  ctx.fillStyle='#020509';ctx.fillRect(0,0,w,h);
- ctx.translate(cx-size/2,cy-size/2);ctx.scale(size/unit,size/unit);
+ ctx.translate(cx-width/2,cy-height/2);ctx.scale(width/unit,height/unit);
  const glass=ctx.createRadialGradient(center*.78,center*.65,10,center,center,unit*.51);
  glass.addColorStop(0,'#153635');glass.addColorStop(.58,'#092526');glass.addColorStop(1,'#010609');
  ctx.fillStyle=glass;ctx.fillRect(0,0,unit,unit);
  ctx.save();
  ctx.strokeStyle='#6cebc63a';ctx.lineWidth=.8;
  for(let i=1;i<=4;i++){ctx.beginPath();ctx.arc(center,center,radius*i/5,0,tau);ctx.stroke();}
+ // The fast spectral trace follows the music between passes of the beam.
+ ctx.globalCompositeOperation='screen';
+ for(let i=0;i<sectors;i++){
+  const level=state.levels[i],hit=state.hits[i];
+  const signal=attacks?Math.max(hit,level*.28):level;
+  if(signal<.018)continue;
+  const pitch=i/(sectors-1),theta=tau*i/sectors;
+  const range=rangeAt(pitch);
+  const span=Math.min(.15,.036+signal*.105);
+  const hue=33+pitch*159;
+  ctx.strokeStyle=`hsla(${hue},96%,68%,${Math.min(.83,signal*.67+hit*.30)})`;
+  ctx.lineWidth=1+signal*3.8;
+  ctx.beginPath();
+  ctx.arc(center,center,range,theta-span,theta+span);
+  ctx.stroke();
+  const inner=range-Math.min(36,3+signal*31);
+  ctx.strokeStyle=`hsla(${hue},98%,61%,${Math.min(.55,signal*.46+hit*.16)})`;
+  ctx.lineWidth=.8+signal*1.5;
+  ctx.beginPath();
+  ctx.moveTo(center+Math.cos(theta)*inner,center+Math.sin(theta)*inner);
+  ctx.lineTo(center+Math.cos(theta)*range,center+Math.sin(theta)*range);
+  ctx.stroke();
+ }
+ ctx.globalCompositeOperation='source-over';
  ctx.beginPath();
  ctx.moveTo(center-radius,center);ctx.lineTo(center+radius,center);
  ctx.moveTo(center,center-radius);ctx.lineTo(center,center+radius);ctx.stroke();
@@ -178,7 +219,7 @@ function radarBeep(){
  const sheen=ctx.createLinearGradient(0,0,unit*.85,unit*.72);
  sheen.addColorStop(0,'#c2fff33b');sheen.addColorStop(.42,'#c2fff309');sheen.addColorStop(.67,'#c2fff300');
  ctx.fillStyle=sheen;ctx.fillRect(0,0,unit,unit);
- const vignette=ctx.createRadialGradient(center,center,radius*.51,center,center,radius*1.06);
+ const vignette=ctx.createRadialGradient(center,center,radius*.70,center,center,radius*1.10);
  vignette.addColorStop(0,'#02050900');vignette.addColorStop(.51,'#02050963');vignette.addColorStop(1,'#020509');
  ctx.fillStyle=vignette;ctx.fillRect(0,0,unit,unit);
  ctx.restore();

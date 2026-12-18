@@ -1261,6 +1261,13 @@ Coroa fria|Cool crown|冷色冠|शीतल मुकुट|Corona fría|تاج
 Torção espectral|Spectral twist|光谱扭曲|स्पेक्ट्रल घुमाव|Torsión espectral|التواء طيفي
 Bungee Jump|Bungee Jump|蹦极|बंजी जंप|Salto bungee|قفز بالحبل المطاطي
 Rastro longo|Long trail|长拖尾|लंबा निशान|Rastro largo|أثر طويل
+Anéis por oitava|Octave rings|八度环|सप्तक वलय|Anillos por octava|حلقات الأوكتاف
+Mapa de ataques|Attack map|瞬态地图|आघात मानचित्र|Mapa de ataques|خريطة النبضات
+Persistência longa|Long persistence|长余辉|लंबी चमक|Persistencia larga|استمرار طويل
+Anéis de impacto|Impact rings|冲击环|प्रभाव वलय|Anillos de impacto|حلقات الصدى
+Sem bipes|Mute bleeps|静音提示音|बीप बंद|Silenciar pitidos|كتم الصفير
+Modo do radar|Radar mode|雷达模式|रडार मोड|Modo de radar|وضع الرادار
+Efeitos do radar|Radar effects|雷达效果|रडार प्रभाव|Efectos del radar|تأثيرات الرادار
 Efeitos|Effects|效果|प्रभाव|Efectos|المؤثرات
 Modelo|Model|模型|मॉडल|Modelo|النموذج
 Zen Mode|Zen Mode|禅意模式|ज़ेन मोड|Modo Zen|وضع الهدوء

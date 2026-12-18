@@ -216,7 +216,7 @@ const PresetSettings=(()=>{
   'file:presets/organic-mycelium.js':['model','Original','Pontas luminosas','Marcha constante','Giro Perlin','Deriva musical','Raízes grossas','Mapa cíclico','Estrelas em movimento'],
   'file:presets/psychedelic-tunnel.js':['model','Original','Fluxo inverso','Arrancada','Abismo'],
   'file:presets/psychedelic-liquid.js':['model','Original','Seis lóbulos','Rastro persistente','Torção cruzada'],
-  'file:presets/retro-scope.js':['model','Original','Bancada analógica','Dois canais','Janela longa','Monitor de fase','Radar Beep'],
+  'file:presets/retro-scope.js':['model','Original','Bancada analógica','Dois canais','Janela longa','Monitor de fase','Radar Beep','Anéis por oitava','Mapa de ataques','Persistência longa','Anéis de impacto','Sem bipes'],
   'file:presets/shader-warp-stars.js':['model','Original','Rastros curtos','Rastros longos','Campo estelar','Rastros transversais']
  };
  // Each row is exclusive. Remaining nonzero IDs are independent switches.
@@ -243,7 +243,7 @@ const PresetSettings=(()=>{
   'milkdrop-thumb-drum':[[1,2],[4,5,6]], 'milkdrop-tokamak-witchery':[[1,2,3],[4,5],[6,7],[8,9]],
   'milkdrop-ghost-city':[[1,2]], 'negroni-amber':[[2,5,6]], 'wine-velvet':[],
   'organic-mycelium':[[2,3,4]], 'psychedelic-tunnel':[], 'psychedelic-liquid':[],
-  'retro-scope':[[1,4,5]], 'shader-warp-stars':[[1,2,3]],
+  'retro-scope':[[1,4,5],[6,7]], 'shader-warp-stars':[[1,2,3]],
   'guitar-resonance':[[1,2]], 'handdrawn-garden':[[1]], 'embroidery-hoop':[[1,2,3,4],[7,8]],
   'shader-aperture-run':[[1,2,3,4],[9,10,11],[12]]
  };
@@ -273,7 +273,7 @@ const PresetSettings=(()=>{
   // The two scope switches belong to the analog bench.
   if(name==='retro-scope'&&(value&6)&&!(value&24))value|=1;
   const secondary={'shader-fire':'Chama','shader-space-planes':'Fundo','milkdrop-infused-with-the-spiral':'Fluxo'};
-  const titles={'shader-aperture-run':['Janelas','Parede musical','Percurso'],'embroidery-hoop':['Desenho','Espessura'],'milkdrop-tokamak-witchery':['Faixa de frequência','Convolução','Densidade dos riscos','Mistura de cores'],'milkdrop-thumb-drum':['Cor','Movimento dos rotores']};
+  const titles={'retro-scope':['Variante','Modo do radar'],'shader-aperture-run':['Janelas','Parede musical','Percurso'],'embroidery-hoop':['Desenho','Espessura'],'milkdrop-tokamak-witchery':['Faixa de frequência','Convolução','Densidade dos riscos','Mistura de cores'],'milkdrop-thumb-drum':['Cor','Movimento dos rotores']};
   return {rows,effects,selected,choose,value,titles:titles[name],secondary:secondary[name]??'Visual',bench:name==='retro-scope',packed:true};
  }
  const variations=[
@@ -465,9 +465,9 @@ const PresetSettings=(()=>{
   modelPicker.querySelectorAll('.model-extra').forEach(node=>node.remove());
   const options=look.options;
   const {rows,effects,selected,choose,bench}=options;
-  const controlsById=[],summaries=[];
+  const controlsById=[],summaries=[],scopedRows=[];
   let first=true,last=host;
-  function addRow(title,ids,toggles){
+  function addRow(title,ids,toggles,mode=0){
    const group=first?modelGroup:document.createElement('div');
    const row=first?host:document.createElement('div');
    if(!first){
@@ -476,6 +476,7 @@ const PresetSettings=(()=>{
     last.after(row);last=row;
    }
    first=false;
+   if(mode)scopedRows.push({row,mode});
    row.firstElementChild.textContent=title;
    group.className='model-options';
    group.id ||= 'model-options-'+summaries.length;
@@ -522,20 +523,21 @@ const PresetSettings=(()=>{
      if(!toggles)closeModels(true);
     };
     if(!toggles)quickAction(button,()=>look.previewModel(next()),()=>look.previewModel(),button.onclick);
-    controlsById.push({button,active,toggles});
+    controlsById.push({button,active});
     return button;
    }));
   }
   function sync(){
    for(const update of summaries)update();
-   for(const {button,active,toggles} of controlsById){
-    button.setAttribute('aria-pressed',active());
-    button.disabled=Boolean(bench&&toggles&&!(options.value&1));
-   }
+   for(const {row,mode} of scopedRows)row.hidden=!(options.value&mode);
+   for(const {button,active} of controlsById)button.setAttribute('aria-pressed',active());
   }
   if(look.models.length){
-   rows.forEach((ids,i)=>addRow(options.titles?.[i]??(i?options.secondary:'Variante'),ids,false));
-   if(effects.length)addRow('Efeitos',effects,true);
+   rows.forEach((ids,i)=>addRow(options.titles?.[i]??(i?options.secondary:'Variante'),ids,false,bench&&i?16:0));
+   if(bench){
+    addRow('Efeitos',effects.filter(id=>id<5),true,1);
+    addRow('Efeitos do radar',effects.filter(id=>id>5),true,16);
+   }else if(effects.length)addRow('Efeitos',effects,true);
    sync();
   }else modelGroup.replaceChildren();
   const controls=[];
@@ -624,7 +626,9 @@ const PresetSettings=(()=>{
    mixElapsed+=Math.min(.1,dt);
    if(mixElapsed<5.5)return;
    mixElapsed=0;
-   const current=visibleModel(),row=randomItem(mixSteps);
+   const current=visibleModel();
+   const eligible=options.bench?mixSteps.filter(row=>options.value&16?row[1]>5:row.includes(5)||(row[1]<5?current&1:current&16)):mixSteps;
+   const row=randomItem(eligible);
    const choices=row.map(id=>options.choose(current,row,id)).filter(value=>value!==current);
    if(choices.length)mixedModel=randomItem(choices);
   }
