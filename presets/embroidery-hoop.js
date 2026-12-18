@@ -1,6 +1,8 @@
 // @putsputs-sharp-canvas
 // Bordado · as linhas de cada faixa de áudio costuram o mesmo desenho de linho.
-if(a.presetParams?.stitchMode===1){
+const model=a.presetParams?.stitchMode??0;
+const pace=a.presetParams?.stitchSpeed??1;
+if(model&1){
  drawBloom();
  return;
 }
@@ -52,17 +54,62 @@ const design=motif=>{
   {curves:flower(tilt+Math.PI/petals,petals,wide ? .55:.42),steps:petals*41,delay:1},
  ];
 };
+function landscape(){
+ const paths=[];
+ const add=(points,band,weight=.007)=>paths.push({points,band,weight});
+ const flower=(x,y,r,n,band)=>{
+  const petal=theta=>r*(.72+.28*Math.cos(theta*n));
+  add([[x,y+r],[x+.04,y+r+.12],[x-.03,.58]],1,.008);
+  for(let j=0;j<n;j++){
+   const direction=j/n*tau;
+   const tip=[x+r*Math.cos(direction),y+r*Math.sin(direction)];
+   const edge=Array.from({length:12},(_,k)=>{
+    const theta=direction+(k/11-.5)*tau/n,reach=petal(theta)*.94;
+    return [x+reach*Math.cos(theta),y+reach*Math.sin(theta)];
+   });
+   add(edge.flatMap((point,k)=>[point,[x+(tip[0]-x)*(.27+k*.013),y+(tip[1]-y)*(.27+k*.013)]]),band,.0048);
+  }
+  add(Array.from({length:61},(_,i)=>{
+   const theta=i/60*tau,edge=petal(theta);
+   return [x+edge*Math.cos(theta),y+edge*Math.sin(theta)];
+  }),band,.005);
+ };
+ for(let i=0;i<7;i++)flower(-.65+i*.18,.29+.12*Math.sin(i*2.6),.064+.015*(i%3),5+i%4,i%5);
+ for(let i=0;i<27;i++){
+  const x=-.72+i*.055;
+  add([[x,.65],[x+.04*Math.sin(i*1.7),.54-.08*(i%3)/2]],1,.004);
+ }
+ const sun=[-.31,-.53];
+ add(Array.from({length:41},(_,i)=>[sun[0]+.11*Math.cos(i*tau/40),sun[1]+.11*Math.sin(i*tau/40)]),2);
+ for(let i=0;i<11;i++){const angle=i*tau/11;add([.14,.19].map(r=>[sun[0]+r*Math.cos(angle),sun[1]+r*Math.sin(angle)]),2,.006);}
+ for(let i=0;i<4;i++){
+  const x=.04+i*.18,y=-.66+.06*(i%2);
+  add([[x-.032,y],[x,y+.032],[x+.032,y],[x,y-.032],[x-.032,y]],2,.005);
+ }
+ for(let i=0;i<3;i++){const x=-.12+i*.27,y=-.41+(i%2)*.11;add([[x-.065,y],[x-.03,y-.022],[x,y+.003],[x+.04,y-.024],[x+.077,y]],3,.005);}
+ for(let i=0;i<12;i++){
+  const y=.087+i*.018;
+  const segments=y<.17?[[.277,.503]]:[[.277,.35],[.44,.503]];
+  for(const [left,right] of segments)add(i%2?[[left,y],[right,y]]:[[right,y],[left,y]],0,.012);
+ }
+ add([[.27,.31],[.27,.08],[.51,.08],[.51,.31],[.27,.31]],0);
+ add([[.23,.08],[.39,-.07],[.56,.08],[.23,.08]],4,.009);
+ add([[.36,.31],[.36,.17],[.43,.17],[.43,.31]],2);
+ add([[.29,.12],[.33,.12],[.33,.18],[.29,.18],[.29,.12]],3,.005);
+ return paths;
+}
 const makeCloth=motif=>({
- motif,clock:0,hold:0,stitches:[],painted:0,canvas:document.createElement('canvas'),
- threads:design(motif).map((route,band)=>({band,...route,index:0,timer:0,power:0,needle:null})),
+ motif,clock:0,hold:0,stitches:[],painted:0,route:0,segment:0,routeTime:0,landscape:model&4?landscape():null,canvas:document.createElement('canvas'),
+ threads:design(model&2?1:model&8?4:motif).map((route,band)=>({band,...route,index:0,timer:0,power:0,needle:null})),
 });
 const nextCloth=()=>{
  const previous=s.cloth;
  s.cloth=makeCloth(previous?(previous.motif+1)%6:0);
  if(previous)previous.canvas.width=previous.canvas.height=0;
 };
-if(!s.cloth||a.mouse?.clicked||a.keyboard?.pressed('KeyN')){
+if(!s.cloth||s.clothDesign!==(model&15)||a.mouse?.clicked||a.keyboard?.pressed('KeyN')){
  nextCloth();
+ s.clothDesign=model&15;
  s.dispose=()=>{s.cloth.canvas.width=s.cloth.canvas.height=0;};
 }
 if(s.cloth.hold&&s.cloth.clock-s.cloth.hold>4)nextCloth();
@@ -81,8 +128,8 @@ const satin=(thread,index)=>{
  const right=bezier(...thread.curves[pair+1],1-u);
  return index%2?[left,right]:[right,left];
 };
-const needleRate=thread=>(thread.band>=3?2.3:1)*(12+thread.power*28);
-for(const thread of cloth.threads){
+const needleRate=thread=>pace*(thread.band>=3?2.3:1)*(12+thread.power*28);
+for(const thread of cloth.landscape?[]:cloth.threads){
  const {band}=thread;
  thread.power+=(energy[band]-thread.power)*(1-Math.exp(-dt/.14));
  if(thread.index>=thread.steps||cloth.threads[0].index/cloth.threads[0].steps<thread.delay)continue;
@@ -102,10 +149,20 @@ for(const thread of cloth.threads){
   thread.index++;
  }
 }
-if(!cloth.hold&&cloth.threads.every(thread=>thread.index>=thread.steps))cloth.hold=cloth.clock;
+if(cloth.landscape&&cloth.route<cloth.landscape.length){
+ cloth.routeTime+=dt*pace*45;
+ while(cloth.routeTime>=1&&cloth.route<cloth.landscape.length){
+  cloth.routeTime--;
+  const path=cloth.landscape[cloth.route];
+  const [x,y]=path.points[cloth.segment++], [x1,y1]=path.points[cloth.segment];
+  cloth.stitches.push({x,y,x1,y1,bx:(x+x1)*.5,by:(y+y1)*.5+.004,weight:path.weight,band:path.band,form:0});
+  if(cloth.segment>=path.points.length-1){cloth.route++;cloth.segment=0;}
+ }
+}
+if(!cloth.hold&&!cloth.landscape&&cloth.threads.every(thread=>thread.index>=thread.steps))cloth.hold=cloth.clock;
 
 const ink=cloth.canvas,density=a.pixelDensity??1,surface=Math.max(1,Math.ceil(radius*2*density));
-if(ink.width!==surface||ink.height!==surface){ink.width=ink.height=surface;cloth.painted=0;}
+if(ink.width!==surface||ink.height!==surface||cloth.paintStyle!==(model&240)){cloth.paintStyle=model&240;ink.width=ink.height=surface;cloth.painted=0;}
 const stitchContext=ink.getContext('2d');
 stitchContext.setTransform(surface*.5,0,0,surface*.5,surface*.5,surface*.5);
 stitchContext.lineCap='round';
@@ -113,8 +170,10 @@ for(;cloth.painted<cloth.stitches.length;cloth.painted++){
  const point=cloth.stitches[cloth.painted],colors=palette[point.band];
  for(let pass=0;pass<3;pass++){
   const shift=pass===0?.003:pass===2?-.0015:0;
-  stitchContext.strokeStyle=pass===0?'rgba(65,42,25,.38)':colors[pass-1];
-  stitchContext.lineWidth=point.weight*(pass===0?1.65:pass===1?1:.27);
+  const rainbow=(cloth.painted*.73+point.band*59)%360;
+  const fill=model&16?`hsl(${rainbow} 78% ${pass===1?48:72}%)`:colors[pass-1];
+  stitchContext.strokeStyle=pass===0?(model&32?'#37334e':'rgba(65,42,25,.38)'):fill;
+  stitchContext.lineWidth=point.weight*(model&64?1.68:model&128?.58:1)*(pass===0?(model&32?2.2:1.65):pass===1?1:.27);
   stitchContext.beginPath();stitchContext.moveTo(point.x,point.y+shift);
   if(point.form>.57)stitchContext.bezierCurveTo(point.bx,point.by+shift,point.bx-(point.y1-point.y)*.44,point.by+(point.x1-point.x)*.44+shift,point.x1,point.y1+shift);
   else stitchContext.quadraticCurveTo(point.bx,point.by+shift,point.x1,point.y1+shift);
@@ -137,7 +196,7 @@ ctx.lineWidth=.003;
 ctx.strokeStyle='rgba(76,51,38,.32)';
 ctx.setLineDash([.009,.008]);
 ctx.beginPath();
-for(const thread of cloth.threads){
+for(const thread of cloth.landscape?[]:cloth.threads){
  for(const [start,c1,c2,end] of thread.curves){
   ctx.moveTo(...start);
   ctx.bezierCurveTo(...c1,...c2,...end);
@@ -188,7 +247,7 @@ function drawBloom(){
   // Bordado · picos de linha / A agulha varre o pano em fileiras próximas. Os picos da música viram pontos e puxam o fio colorido. Clique começa outro pano.
   /* global p, a, s */
   // Standalone AVS-Lab draw body: p = p5, a = audio/inputs, s = persistent state.
-  const dt = Math.max(0, Math.min(a.dt ?? 1 / 60, .05));
+  const dt = Math.max(0, Math.min(a.dt ?? 1 / 60, .05))*pace;
   const w = p.width;
   const h = p.height;
   const size = Math.max(1, Math.min(w, h));
@@ -231,7 +290,7 @@ function drawBloom(){
   const response = 1 - Math.exp(-dt / .24);
   raster.energy += (clamp(music.energy ?? fallbackEnergy) - raster.energy) * response;
   raster.color += (frequency * 124 + (music.trend ?? 0) * 15 - raster.color) * response;
-  const threadHue = length => (390 + raster.color + length * 132 + Math.sin(length * 7) * 20) % 360;
+  const threadHue = length => ((model&16?length*470:390) + raster.color + length * 132 + Math.sin(length * 7) * 20) % 360;
 
   const waveform = a.waveform || [];
   let squares = 0;
@@ -351,7 +410,7 @@ function drawBloom(){
     const end = Math.floor((pass + 1) * segments / blurPasses.length);
     const blur = blurPasses[pass] * (a.pixelDensity ?? 1);
     fabric.filter = blur ? "blur(" + blur + "px)" : "none";
-    p.strokeWeight(3.6);
+    p.strokeWeight(model&32?5.4:3.6);
     p.stroke(28, 42, 26, 90);
     const shadow = fabric.strokeStyle;
     fabric.beginPath();
@@ -366,7 +425,7 @@ function drawBloom(){
     fabric.moveTo(strand[begin].x0, strand[begin].y0);
     for (let i = begin; i < end; i++) fabric.lineTo(strand[i].x1, strand[i].y1);
     fabric.strokeStyle = thread;
-    fabric.lineWidth = 2.7;
+    fabric.lineWidth = model&64?4.4:model&128?1.4:2.7;
     fabric.stroke();
   }
   fabric.restore();

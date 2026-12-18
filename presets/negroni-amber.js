@@ -26,17 +26,22 @@ vec2 boxNormal(vec2 p,vec2 b,float r){
  vec2 n=dot(max(q,0.),max(q,0.))>1e-8?normalize(max(q,0.)):(q.x>q.y?vec2(1.,0.):vec2(0.,1.));
  return n*sign(p);
 }
-// Normalize by pane dimensions so the arch keeps its proportions as it grows.
-float archDistance(vec2 p,vec2 b){
- vec2 q=p/b+vec2(0.,.30);
- float wall=abs(q.x)-1.;
- float cap=length(q*vec2(1.,1.43))-1.;
- return (q.y>0.?cap:max(wall,-q.y-.70))*min(b.x,b.y);
+// Alternate signed distances in the same local plane used for glass optics.
+float pane(vec2 p,vec2 b,float r,float geometry){
+ vec2 q=p/max(b,.0002),v=abs(q);
+ if(geometry==1.)return (v.x+v.y-1.)*min(b.x,b.y)*.7071;
+ if(geometry==2.)return (max(v.x*.866+v.y*.5,v.y)-.91)*min(b.x,b.y);
+ if(geometry==3.)return (length(q)-1.)*min(b.x,b.y);
+ return roundedBox(p,b,r);
 }
-vec2 archNormal(vec2 p,vec2 b){
- vec2 q=p/b+vec2(0.,.30);
- if(q.y>0.)return normalize(vec2(q.x,q.y*2.0449)/b);
- return abs(q.x)-1.>-q.y-.70?vec2(sign(q.x),0.):vec2(0.,-1.);
+vec2 current(vec2 p,float serial){
+ vec2 q=p;
+ for(int step=0;step<3;step++){
+  float phase=iFlow*.30+serial*.43+float(step)*.27;
+  vec2 velocity=vec2(sin(q.y*4.9+phase),-sin(q.x*4.9-phase));
+  q-=velocity*(.017+.037*iMusicResponse.y+.021*iMusicResponse.x);
+ }
+ return q;
 }
 // Broad studio lights make the bevels readable; the dark environment preserves
 // transparent interiors. No texture downloads or random frame-to-frame flicker.
@@ -68,6 +73,15 @@ vec3 backdrop(vec2 p){
  float lattice=abs(sin(q.x*8.+sin(q.y*6.+drift)*1.4+drift*.75))*abs(sin(q.y*11.-q.x*3.-drift*.6));
  float caustic=pow(max(0.,1.-lattice),22.);
  c+=vec3(.085,.028,.012)*caustic*exp(-dot(p,p)*.6)*(.30+iMusicResponse.z*.85);
+ if((iModel&128)!=0){
+  vec2 u=current(q*.85,0.);
+  float wave=abs(sin(u.x*21.+sin(u.y*13.+drift)*3.1-drift*2.));
+  c+=vec3(.53,.14,.02)*exp(-wave*8.)*(.3+1.8*iMusicResponse.y);
+ }
+ if((iModel&256)!=0){
+  float flare=pow(max(0.,cos(atan(q.y,q.x)*9.+length(q)*15.-drift*4.)),13.);
+  c+=vec3(.25,.034,.14)*flare*(.35+1.2*iMusicResponse.z);
+ }
  if((iModel&1)!=0){
   float ray=exp(-square((q.x-.42*q.y+.20*sin(q.y*3.+drift))/.33));
   float ripples=.5+.5*cos(q.y*21.+3.3*sin(q.x*4.-drift)+drift*.85);
@@ -100,7 +114,9 @@ void mainImage(out vec4 color,in vec2 pixel){
   vec4 shape=iRails[rail+3];
   vec2 b=shape.xy;
   float radius=shape.z,width=shape.w;
-  float d=(iModel&2)!=0?archDistance(local,b):roundedBox(local,b,radius);
+  if((iModel&64)!=0)local=current(local,serial);
+  float geometry=(iModel&16)!=0?1.:(iModel&32)!=0?2.:(iModel&2)!=0?mod(floor(serial/3.),4.):0.;
+  float d=pane(local,b,radius,geometry);
   float distanceToEdge=abs(d),pixelWidth=aa*along*.5;
   float blur=.16*defocus*defocus,haloWidth=.04+blur;
   float bevelWidth=.018+.006*(1.-n);
@@ -128,7 +144,12 @@ void mainImage(out vec4 color,in vec2 pixel){
   float core=mix(1.-smoothstep(width,width+pixelWidth,distanceToEdge),profile*width/(width+blur),defocus);
   float bevel=exp(-square(d/bevelSpread))*bevelWidth/bevelSpread;
   float inside=1.-smoothstep(-pixelWidth,pixelWidth,d);
-  vec2 grad=(iModel&2)!=0?archNormal(local,b):boxNormal(local,b,radius);
+  vec2 grad=boxNormal(local,b,radius);
+  if(geometry>0.){
+   float e=.002;
+   grad=normalize(vec2(pane(local+vec2(e,0),b,radius,geometry)-d,
+     pane(local+vec2(0,e),b,radius,geometry)-d)+1e-6);
+  }
   mat3 basis=mat3(x.xyz,y.xyz,z.xyz);
   float shoulder=clamp(distanceToEdge/(width*2.),0.,1.);
   vec3 bevelNormal=normalize(basis*vec3(grad*(.30+shoulder*.8),1.-shoulder*.50));

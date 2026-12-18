@@ -16,7 +16,7 @@ test('Every model has one control and older single selections survive',()=>{
    assert.deepEqual(ids,labels.slice(1).map((_,i)=>i+1),key);
    if(!packed)assert.equal(value,model);
    else if(model)assert.ok(value&(1<<(model-1)),key);
-   else assert.equal(value,0);
+   else assert.equal(value,key.endsWith("shader-aperture-run.js")?240:0);
   }
  }
  assert.deepEqual(seen,new Set(Object.keys(layouts)));

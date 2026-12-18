@@ -5,7 +5,8 @@ const clamp=v=>Math.max(0,Math.min(1,Number(v)||0));
 const groups=Object.values(a.groups||{}).filter(g=>g.enabled).sort((x,y)=>x.low-y.low);
 const level=g=>clamp(a.visualLevel?a.visualLevel(g.db??-120):((g.db??-120)+80)/55);
 const mouse=a.mouse||{},scale=Math.min(w/2.85,h/1.12),cx=w*.28,cy=h*.50;
-const seed=Number(a.seed)||1337;
+const seed=Number(a.seed)||1337,model=a.presetParams?.model??0;
+const notes=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
 
 // Grain, marquetry and studio lighting are painted once per viewport/seed.
 // Per-frame material work is a cached image, not a pixel or noise loop.
@@ -95,7 +96,7 @@ if(s.until<=0&&fft&&hz>0){
   }
   if(choice<0)continue;
   occupied.add(choice);played.push(peak);
-  s.strings[choice].pitchActive=true;
+  Object.assign(s.strings[choice],{pitchActive:true,note:peak.note,frequency:peak.freq});
  }
 }
 let plucked=-1;
@@ -113,17 +114,24 @@ for(let i=0;i<6;i++){
  const target=Math.max(strength*.66,string.pitchActive ? .32 : 0);
  const response=target>string.energy ? .09 : .48;
  string.energy+=(target-string.energy)*(1-Math.exp(-dt/response));
- string.phase+=dt*(20+i*4.3+string.attack*5);
+ const frequency=string.frequency??440*2**((tuning[i]-69)/12);
+ const strobed=Math.abs(frequency-60*Math.round(frequency/60));
+ const displayHz=model&2?.4+strobed*.10:model&1?frequency*.007:3+i*.68;
+ string.phase=(string.phase+dt*TAU*displayHz)%(TAU*18);
  // Let each attack ring out around the steady vibration. Both ends stay pinned.
- const amplitude=.00025+(string.energy*.009+string.attack*.008)*(1-i*.037);
+ const amplitude=.00025+(string.energy*.009+string.attack*.008)*(1-i*.037)*(model&4?5.4:model&3?2.7:1);
  const x=(i-2.5)*.034,points=[];
  for(let j=0;j<=64;j++){
   const u=j/64,envelope=Math.sin(u*Math.PI);
-  const vibration=envelope*(Math.sin(string.phase)*Math.sin(u*Math.PI)+.30*Math.sin(string.phase*2.003)*Math.sin(u*TAU)+.10*Math.sin(string.phase*3.007)*Math.sin(u*TAU*1.5))*amplitude;
+  const vibration=(model&3)?envelope*Math.sin(string.phase-u*TAU*(1.2+4*Math.min(1,frequency/900)))*amplitude:envelope*(Math.sin(string.phase)*Math.sin(u*Math.PI)+.30*Math.sin(string.phase*2.003)*Math.sin(u*TAU)+.10*Math.sin(string.phase*3.007)*Math.sin(u*TAU*1.5))*amplitude;
   points.push([x+vibration,-1.71+u*2.046]);
  }
  p.stroke(14,9,7,95);p.strokeWeight(.0036+(5-i)*.00018);p.beginShape();for(const [xx,yy]of points)p.vertex(xx+.002,yy+.002);p.endShape();
  p.stroke(i<3?226:211,i<3?185:213,i<3?112:203,220);p.strokeWeight(.0010+(5-i)*.00023);p.beginShape();for(const [xx,yy]of points)p.vertex(xx,yy);p.endShape();
+ if((model&8)&&string.pitchActive){
+  p.push();p.translate(x,-1.70);p.rotate(-Math.PI/2);p.fill(232,222,178);p.noStroke();p.textSize(.036);
+  p.text(notes[string.note%12]+(Math.floor(string.note/12)-1),.04,0);p.pop();
+ }
 }
 s.lastPlucked=plucked;
 if(a.showHUD){p.push();p.resetMatrix();p.noStroke();p.fill(210,192,157,180);p.textSize(10);p.textAlign(p.LEFT,p.BOTTOM);p.text('mouse pressionado: dedilhar · seis faixas excitam seis cordas',14,h-13);p.pop();}

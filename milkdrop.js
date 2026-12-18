@@ -32,6 +32,7 @@ const MilkDrop = (() => {
  };
 
  looks['diamond-cutter-camille'].defaults=4|8|16;
+ looks.rewop.defaults=2;
 
  const coordinates={
   stretch:'lookPoint*vec2(.82,1.24)',
@@ -134,8 +135,11 @@ const MilkDrop = (() => {
    if(preset.frame_eqs_str)preset.frame_eqs_str+='a.decay=Math.min(.996,a.decay+.026);';
   }
   if(slug==='alien-fish-pond'){
-   const sides=changes.includes('fishSquare')?4:changes.includes('fishCircle')?32:0;
-   if(sides)preset.shapes[3].frame_eqs_str+='a.sides='+sides+';';
+   const square=changes.includes('fishSquare'),circle=changes.includes('fishCircle');
+   if(square||circle){
+    const sides=square&&circle?'(Math.floor(a.instance/8)%2?4:32)':square?4:32;
+    preset.shapes[3].frame_eqs_str+='a.sides='+sides+';';
+   }
   }
   finish(preset,coordinates[geometry],output);
   return preset;

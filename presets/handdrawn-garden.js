@@ -3,13 +3,15 @@
 // Uma única linha: a caneta percorre a folha nos dois sentidos; a tinta fica no lugar, desfoca e depois desaparece.
 // A portadora representa o pico espectral dominante em câmera lenta (não é pitch detection).
 /* global p, a, s */
-const w=p.width,h=p.height,dt=Math.max(0,Math.min(a.dt??1/60,.1));
+const w=p.width,h=p.height,model=a.presetParams?.model??0,rhythmic=Boolean(model&1),floating=Boolean(model&2),spiral=Boolean(model&4);
+const dt=Math.max(0,Math.min((a.dt??1/60)/(rhythmic?(a.rhythm?.speed||1):1),.1));
 const clamp=(x,lo=0,hi=1)=>Math.max(lo,Math.min(hi,x));
 const groups=Object.values(a.groups||{}),enabled=groups.filter(g=>g.enabled);
 const level=g=>clamp(a.visualLevel?a.visualLevel(g.db??-120):((g.db??-120)+80)/55);
 const keys=a.keyboard||{pressed:()=>false},mouse=a.mouse||{};
-const init=()=>({time:0,phase:0,angle:0,hz:60,amplitude:0,dominantHz:0,peakBin:0,accumulator:0,serial:0,points:[],paused:false,travel:.09,direction:1});
-if(!s.seismograph||keys.pressed('KeyN')||mouse.clicked)s.seismograph=init();
+const init=()=>({time:0,phase:0,angle:0,hz:60,amplitude:0,dominantHz:0,peakBin:0,accumulator:0,serial:0,points:[],paused:false,travel:rhythmic?.30:.09,direction:1,tempo:110,x:.4,y:.5,heading:0,branch:0});
+if(!s.seismograph||s.routeModel!==model||keys.pressed('KeyN')||mouse.clicked)s.seismograph=init();
+s.routeModel=model;
 const pen=s.seismograph;
 if(keys.pressed('KeyP'))pen.paused=!pen.paused;
 
@@ -47,8 +49,12 @@ if(binHz>0&&spectrum.length){
 }
 
 const mid=a.mid||0,high=a.treble||0;
-const RATE=180,STEP=1/RATE,FEED=.012,HISTORY=38,LENGTH=.25;
+const RATE=180,STEP=1/RATE,HISTORY=38,LENGTH=rhythmic?.125:.25;
+const left=rhythmic?.30:.09,right=rhythmic?.65:.79;
 if(!pen.paused){
+ if(rhythmic&&a.rhythm?.confidence>.4&&a.rhythm.bpm>0)pen.tempo+=(clamp(a.rhythm.bpm,60,180)-pen.tempo)*(1-Math.exp(-dt/.8));
+ const feed=rhythmic?(right-left)*pen.tempo/(60*16):.012;
+ pen.branch=Math.max((pen.branch??0)*Math.exp(-dt*3),a.rhythm?.onset??0);
  pen.peakBin=bestBin;pen.dominantHz=targetAmplitude>.008?targetHz:0;
  pen.hz=Math.exp(Math.log(pen.hz)+(Math.log(Math.max(25,targetHz))-Math.log(pen.hz))*(1-Math.exp(-dt/.18)));
  pen.amplitude+=(targetAmplitude-pen.amplitude)*(1-Math.exp(-dt/(targetAmplitude>pen.amplitude?.035:.17)));
@@ -62,9 +68,23 @@ if(!pen.paused){
   pen.angle+=(targetAngle-pen.angle)*(1-Math.exp(-STEP/.009));
   // Imperfections belong to the recorded sample; old ink never jitters.
   const n=pen.serial++,tremor=(Math.sin(n*.731)+Math.sin(n*.173)*.45)*.00036*pen.amplitude;
-  pen.travel+=pen.direction*FEED*STEP;
-  if(pen.travel>=.79){pen.travel=1.58-pen.travel;pen.direction=-1;}
-  if(pen.travel<=.09){pen.travel=.18-pen.travel;pen.direction=1;}
+  if(floating||spiral){
+   const spin=(spiral?1.15:.26)+pen.amplitude*(spiral?1.3:.9)+pen.branch*(.6+high);
+   pen.heading+=STEP*(spin+.38*Math.sin(pen.time*.81));
+   const v=(.024+.062*pen.amplitude+pen.branch*.052)*STEP;
+   pen.x+=Math.cos(pen.heading+pen.angle)*v;
+   pen.y+=Math.sin(pen.heading+pen.angle)*v;
+   if(pen.x<-.17||pen.x>1.17||pen.y<-.17||pen.y>1.17){
+    const wrap=v=>((v+.17)%1.34+1.34)%1.34-.17;
+    pen.x=wrap(pen.x);pen.y=wrap(pen.y);pen.direction*=-1;
+   }
+   const shift=LENGTH*.32*Math.sin(pen.angle);
+   pen.points.push({direction:pen.direction,time:pen.time,x:pen.x-Math.sin(pen.heading)*shift,y:pen.y+Math.cos(pen.heading)*shift});
+   continue;
+  }
+  pen.travel+=pen.direction*feed*STEP;
+  if(pen.travel>=right){pen.travel=2*right-pen.travel;pen.direction=-1;}
+  if(pen.travel<=left){pen.travel=2*left-pen.travel;pen.direction=1;}
   pen.points.push({direction:pen.direction,time:pen.time,x:pen.travel+LENGTH*(1-Math.cos(pen.angle))+tremor,y:.50+LENGTH*Math.SQRT2*Math.sin(pen.angle)+tremor*.65});
  }
  const cutoff=pen.time-HISTORY-1;let first=0;while(first<pen.points.length&&pen.points[first].time<cutoff)first++;
@@ -121,7 +141,7 @@ try{
   const opacity=1-fade*fade;
   c.strokeStyle=direction===-1?'hsla(20,58%,33%,.74)':'hsla(192,68%,39%,.74)';
   c.beginPath();
-  const previous=Math.max(0,first-1);
+  const previous=first&&pen.points[first-1].direction===direction?first-1:first;
   c.moveTo(px+pen.points[previous].x*pw,py+pen.points[previous].y*ph);
   for(let i=previous+1;i<end;i++){
    const point=pen.points[i];

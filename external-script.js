@@ -4,8 +4,8 @@
   const status = document.getElementById('script-status');
   const isLocal=['localhost','127.0.0.1','::1'].includes(location.hostname);
   watch.checked=isLocal;
-  let previous, busy = false, revision = 0, currentPath='visual.js';
-  window.followScript=(path,code)=>{revision++;currentPath=path;previous=code;watch.checked=isLocal;};
+  let previous, readSource, busy = false, revision = 0, currentPath='visual.js';
+  window.followScript=(path,code,read)=>{revision++;currentPath=path;previous=code;readSource=read;watch.checked=isLocal;};
   function pause() {
     watch.checked = false;
     revision++;
@@ -20,9 +20,10 @@
     busy = true;
     const ticket = revision;
     try {
-      const response = await fetch('./'+currentPath, {cache: 'no-store'});
-      if (!response.ok) throw new Error('HTTP ' + response.status);
-      const code = await response.text();
+      const code=readSource?await readSource():await fetch('./'+currentPath,{cache:'no-store'}).then(response=>{
+        if(!response.ok)throw new Error('HTTP '+response.status);
+        return response.text();
+      });
       if (ticket !== revision) return;
       if (!force && code === previous) return;
       previous = code;
@@ -44,7 +45,7 @@
       busy = false;
     }
   }
-  document.getElementById('reload-script').onclick = () => {revision++;currentPath='visual.js';reload(true);};
+  document.getElementById('reload-script').onclick = () => {revision++;currentPath='visual.js';readSource=undefined;reload(true);};
   watch.onchange = () => {
     revision++;
     if (watch.checked) reload(true);

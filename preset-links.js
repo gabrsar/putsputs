@@ -9,10 +9,14 @@
  }
  byKey.set('kaleido-petals',byKey.get('kaleido-liquid'));
  byKey.set('shader-laser-direct',byKey.get('shader-laser'));
+ byKey.set('shader-tunnel',byKey.get('shader-aperture-run'));
+ byKey.set('handdrawn-rhythm',byKey.get('handdrawn-garden'));
  const settings=['visual-speed','visual-brightness','render-quality','preset-seed'];
  const buttons=[$('share-current'),$('share-visual')].filter(Boolean);
  let current=null,resetTimer;
- const read=()=>byKey.get(new URL(location.href).searchParams.get('preset'))||null;
+ const readKey=()=>new URL(location.href).searchParams.get('preset');
+ const read=()=>byKey.get(readKey())||null;
+ const legacyLook=()=>({'shader-tunnel':2048|240,'handdrawn-rhythm':1})[readKey()];
  function restoreSettings(){
   const params=new URL(location.href).searchParams;
   for(const id of settings){
@@ -74,7 +78,7 @@
   const value=read();if(!value)return;
   restoreSettings();
   $('visual-speed').oninput?.();$('visual-brightness').oninput?.();
-  window.presetLibrary.hold();window.presetLibrary.load(value);
+  window.presetLibrary.hold();window.presetLibrary.load(value,{requestedModel:legacyLook()});
  });
- window.PresetLinks={initialPreset:read(),restoreSettings,share};
+ window.PresetLinks={initialPreset:read(),initialModel:legacyLook(),restoreSettings,share};
 })();

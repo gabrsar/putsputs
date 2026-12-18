@@ -565,8 +565,7 @@
   if(event.target.matches('#stage canvas')){
    const visual=$('preset').value;
    const aperture=visual==='file:presets/shader-aperture-run.js';
-   const tunnel=visual==='file:presets/shader-tunnel.js';
-   if((step&&(aperture||tunnel))||(aperture&&event.code==='KeyF'))return;
+   if(aperture&&(step||event.code==='KeyF'))return;
   }
   if(step||event.code==='Space'||event.code==='KeyF'){
    event.preventDefault();event.stopImmediatePropagation();
@@ -799,6 +798,7 @@
  }
  let remembered='file:presets/terrain-history.js';
  // The home page always starts with the main Terreno Musical visual.
- window.presetLibrary.load(window.PutsOnboarding?.active?'file:presets/terrain-history.js':sharedPreset||remembered);
+ window.presetLibrary.load(window.PutsOnboarding?.active?'file:presets/terrain-history.js':sharedPreset||remembered,
+  {requestedModel:window.PutsOnboarding?.active?undefined:window.PresetLinks.initialModel});
  sequence();
 })();

@@ -11,6 +11,7 @@ const detail=a.detailMagnitude?.length?a.detailMagnitude:null;
 const fft=detail??a.spectrum??[],hz=(detail?a.detailBinHz:a.binHz)||23.4375;
 const model=a.presetParams?.model??0;
 const brightTips=((model&1)!==0),constantPace=((model&2)!==0),perlinSteering=((model&4)!==0),musicalDrift=((model&8)!==0),thickRoots=((model&16)!==0);
+const wrap=Boolean(model&32),stars=Boolean(model&64);
 // Seeded one-dimensional gradient noise gives each tip a continuous direction.
 function perlin(position,seed){
  const cell=Math.floor(position),f=position-cell;
@@ -84,6 +85,7 @@ if(!s.gl){
  in vec2 local;
  flat in vec2 dimensions;
  uniform highp int mode;
+ uniform bool movingStars;
  out vec4 color;
  void main(){
   vec3 rgb=light.rgb;
@@ -96,6 +98,7 @@ if(!s.gl){
    vec2 dust=fract(field)-.22-.56*fract(vec2(seed*17.,seed*8.));
    float grain=1.-smoothstep(0.,.018+.052*seed,length(dust));
    float veil=sin(uv.x*5.+sin(uv.y*9.+time*.05))+cos(uv.y*6.-uv.x*2.);
+   if(mode==2&&!movingStars)grain=0.;
    vec3 fog=mix(vec3(.012,.009,.039),vec3(.012,.085,.09),.48+.22*veil);
    color=vec4(fog+grain*vec3(.19,.37,.38)*(.6+.4*sin(18.*seed+time*.53)),1.);
    return;
@@ -119,6 +122,7 @@ if(!s.gl){
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
  s.view=gl.getUniformLocation(program,'view');s.mode=gl.getUniformLocation(program,'mode');s.resolution=gl.getUniformLocation(program,'resolution');
  s.brightTips=gl.getUniformLocation(program,'brightTips');
+ s.movingStars=gl.getUniformLocation(program,'movingStars');
  const palette=new Float32Array(bandCount*3);
  for(let band=0;band<bandCount;band++){
   const hue=.63+band/(bandCount-1)*5.3;
@@ -147,8 +151,14 @@ if(!s.gl){
  s.bands=Array.from({length:bandCount},(_,i)=>({lo:28*Math.pow(620,i/bandCount),hi:28*Math.pow(620,(i+1)/bandCount),level:0,slow:0,hit:false}));
  const heading=rand(0,tau);
  s.roots=s.bands.map((_,band)=>({
-  band,z:rand(-.21,.21),pitch:0,x:rand(.15,.85),y:rand(.14,.86),angle:heading+rand(-.09,.09),seed:rand(0,500),cooldown:1.8,age:0,child:false,heading:0,
+  band,z:rand(-.21,.21),pitch:0,x:rand(.045,.955),y:rand(.045,.955),angle:heading+rand(-.09,.09),seed:rand(0,500),cooldown:1.8,age:0,child:false,heading:0,
  }));
+}
+if(s.resetDrawing!==a.presetParams?.resetDrawing){
+ s.resetDrawing=a.presetParams?.resetDrawing;
+ s.head=s.count=0;
+ s.roots=s.roots.filter(root=>!root.child);
+ for(const root of s.roots)Object.assign(root,{x:rand(.05,.95),y:rand(.05,.95),angle:rand(0,tau),z:0,anchor:null});
 }
 const gl=s.gl,canvas=gl.canvas;
 const W=Math.max(1,Math.round(w*a.shaderScale)),H=Math.max(1,Math.round(h*a.shaderScale));
@@ -181,7 +191,7 @@ for(const band of s.bands){
 
 
 const children=[],mouse=a.mouse??{};
-const margin=Math.min(size*.45,Math.max(6,size*.17));
+const margin=Math.min(size*.45,Math.max(6,size*.075));
 const edgeBias=(coordinate,span)=>{
  const strength=clamp(1-Math.min(coordinate,span-coordinate)/margin);
  return (coordinate<span*.5?1:-1)*strength*strength*(3-2*strength);
@@ -215,7 +225,7 @@ for(const root of s.roots){
   root.angle+=dt*(yaw*(1.6+v*3.2)+directionBias*.80);
  }else root.angle+=dt*(yaw*(.22+neighbor*3.9)+directionBias);
  const px=root.x*w,py=root.y*h,edgeX=edgeBias(px,w),edgeY=edgeBias(py,h);
- const pressure=Math.max(Math.abs(edgeX),Math.abs(edgeY));
+ const pressure=wrap?0:Math.max(Math.abs(edgeX),Math.abs(edgeY));
  if(pressure>0){
   const desired=Math.atan2(edgeY,edgeX);
   let turn=Math.atan2(Math.sin(desired-root.angle),Math.cos(desired-root.angle));
@@ -226,7 +236,7 @@ for(const root of s.roots){
  const incline=.88*Math.sin(root.seed+root.heading*.53)-root.z*2.8;
  root.pitch+=(incline-root.pitch)*(1-Math.exp(-dt*1.6));
  const amplitude=Math.sqrt(v);
- let distance=(.52*v+.94*amplitude)*(36+rank*32)*dt;
+ let distance=(.52*v+.94*amplitude)*(56+rank*45)*dt;
  if(constantPace)distance=(18+rank*22)*analysisDt;
  if(musicalDrift){
   const current=perlin(root.heading*.58,root.seed+109);
@@ -236,6 +246,9 @@ for(const root of s.roots){
  root.z=clamp(root.z+Math.sin(root.pitch)*distance/size,-.34,.34);
  const speed=distance*Math.cos(root.pitch);
  root.x+=Math.cos(root.angle)*speed/w;root.y+=Math.sin(root.angle)*speed/h;
+ if(wrap&&(root.x<0||root.x>=1||root.y<0||root.y>=1)){
+  root.x=(root.x%1+1)%1;root.y=(root.y%1+1)%1;root.anchor=null;
+ }
  const overshoot=Math.max(3,size*.022);
  if(root.x*w<-overshoot||root.x*w>w+overshoot||root.y*h<-overshoot||root.y*h>h+overshoot){
   if(root.child){root.dead=true;continue;}
@@ -245,8 +258,8 @@ for(const root of s.roots){
   continue;
  }
  const zoom=1.55/(1.8+root.z);
- const width=thickRoots?(.30+amplitude*.45)*(root.child?.56:1):0;
- const point=[(root.x*2-1)*zoom,(1-root.y*2)*zoom,zoom,t,root.band+width,amplitude];
+ const width=(.025+amplitude*amplitude*(thickRoots?.87:.52))*(root.child?.56:1);
+ const point=[(root.x*2-1)*(wrap?1:zoom*1.14),(1-root.y*2)*(wrap?1:zoom*1.14),zoom,t,root.band+width,amplitude];
  const tipOffset=tips++*6;
  s.tips.set(point,tipOffset);
  const accent=Math.max(0,v-band.slow);
@@ -279,6 +292,7 @@ gl.clearColor(.006,.012,.032,1);gl.clear(gl.COLOR_BUFFER_BIT);
 gl.uniform3f(s.view,t,1/fadeSeconds,Math.min(W,H));
 gl.uniform2f(s.resolution,W,H);
 gl.uniform1i(s.brightTips,Number(brightTips));
+gl.uniform1i(s.movingStars,Number(stars));
 gl.bindVertexArray(null);
 gl.uniform1i(s.mode,2);
 gl.drawArrays(gl.TRIANGLES,0,3);
@@ -294,7 +308,7 @@ const oldest=(s.head-s.count+capacity)%capacity;
 const contiguous=Math.min(s.count,capacity-oldest);
 if(contiguous)drawSegments(oldest,contiguous);
 if(contiguous<s.count)drawSegments(0,s.count-contiguous);
-if(tips){
+if(brightTips&&tips){
  gl.bufferSubData(gl.ARRAY_BUFFER,capacity*48,s.tips,0,tips*6);
  gl.bindVertexArray(s.tipArray);gl.uniform1i(s.mode,1);gl.drawArrays(gl.POINTS,capacity*2,tips);
 }

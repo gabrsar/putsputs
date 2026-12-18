@@ -9,6 +9,13 @@ const {width:w,height:h,drawingContext:ctx}=p;
 const columns=Math.max(1,bands.length),cellW=w/columns;
 const duration=12,rate=12,slots=duration*rate+2;
 const model=a.presetParams?.model??0;
+const paletteAt=(index,original)=>{
+ const fraction=index/Math.max(1,bands.length-1);
+ if(model&4)return `hsl(${181+132*fraction} 100% 63%)`;
+ if(model&8)return `hsl(${86+104*fraction} 100% 58%)`;
+ if(model&16)return `hsl(${277+170*fraction} 100% 64%)`;
+ return original;
+};
 const historyHeight=Math.max(1,h-22),cellH=historyHeight/(duration*rate);
 const stripHeight=Math.max(2,Math.ceil(cellH)+1);
 const layout=bands.map(g=>`${g.low}:${g.high}`).join('|');
@@ -29,7 +36,7 @@ function renderStrip(row){
   if(((model&2)!==0)){
    if(!row.hits[k])continue;
    const glowWidth=cellW*(.40+value*.54);
-   ink.fillStyle=row.colors[k];ink.globalAlpha=.30+.66*value;
+   ink.fillStyle=paletteAt(k,row.colors[k]);ink.globalAlpha=.30+.66*value;
    ink.fillRect((k+.5)*cellW-glowWidth/2,y,glowWidth,Math.max(1,cellH*.95));
    ink.fillStyle='#f5f8ff';ink.globalAlpha=value*.92;
    ink.fillRect((k+.40)*cellW,y,cellW*.20,Math.max(1,cellH*.45));
@@ -38,7 +45,7 @@ function renderStrip(row){
   const strength=Math.sqrt(value);
   const inset=(1-strength)*cellW*.40;
   const x=k*cellW+inset,width=Math.max(.5,cellW-2*inset-1),height=Math.max(.8,cellH*.78);
-  ink.fillStyle=row.colors[k];
+  ink.fillStyle=paletteAt(k,row.colors[k]);
   ink.globalAlpha=strength;ink.fillRect(x,y,width,height);
   // The alternating stitch pattern is baked with the captured amplitude and color.
   ink.fillStyle='#03040a';ink.globalAlpha=85/255;
@@ -84,7 +91,7 @@ for(const row of s.rows){
  ctx.drawImage(s.atlas,0,(row.serial%slots)*stripHeight,w,stripHeight,(w-width)/2,depth*historyHeight,width,thickness);
 }
 for(let k=0;k<bands.length;k++){
- ctx.fillStyle=bands[k].color;
+ ctx.fillStyle=paletteAt(k,bands[k].color);
  ctx.globalAlpha=strengths[k];
  ctx.fillRect(k*cellW+1,h-17,Math.max(.5,cellW-2),strengths[k]*12);
 }

@@ -1197,6 +1197,62 @@ Mais riscos|More streaks|更多划痕|अधिक धारियाँ|Más tr
 Menos riscos|Fewer streaks|更少划痕|कम धारियाँ|Menos trazos|خطوط أقل
 Mistura fria|Cool mix|冷色混合|ठंडा मिश्रण|Mezcla fría|مزيج بارد
 Mistura quente|Warm mix|暖色混合|गर्म मिश्रण|Mezcla cálida|مزيج دافئ
+Malha longa|Long mesh|长网格|लंबी जाली|Malla larga|شبكة طويلة
+Malha espelhada infinita|Infinite mirrored mesh|无限镜像网格|अनंत प्रतिबिंबित जाली|Malla espejada infinita|شبكة معكوسة لا نهائية
+Barras altas|Tall bars|高柱|ऊँचे बार|Barras altas|أعمدة طويلة
+Costura de picos|Peak stitching|峰值缝线|शिखर सिलाई|Costura de picos|غرز القمم
+Rosa bordada|Embroidered rose|刺绣玫瑰|कढ़ाई का गुलाब|Rosa bordada|وردة مطرزة
+Jardim bordado|Embroidered garden|刺绣花园|कढ़ाई का बगीचा|Jardín bordado|حديقة مطرزة
+Rosácea bordada|Embroidered rosette|刺绣花饰|कढ़ाई का गुलाबाकार|Roseta bordada|وردة زخرفية مطرزة
+Linha arco-íris|Rainbow thread|彩虹绣线|इंद्रधनुषी धागा|Hilo arcoíris|خيط قوس قزح
+Contorno contrastante|Contrasting outline|对比轮廓|विपरीत रंग की रूपरेखा|Contorno de contraste|حد متباين
+Linha grossa|Thick thread|粗线|मोटा धागा|Hilo grueso|خيط سميك
+Linha fina|Fine thread|细线|बारीक धागा|Hilo fino|خيط رفيع
+Câmera lenta|Slow motion|慢动作|धीमी गति|Cámara lenta|حركة بطيئة
+Aliasing estroboscópico|Stroboscopic aliasing|频闪混叠|स्ट्रोबोस्कोपिक एलियासिंग|Aliasing estroboscópico|تراكب ومضي
+Amplitude alta|High amplitude|高振幅|उच्च आयाम|Amplitud alta|سعة عالية
+Notas nas cordas|Notes on strings|琴弦音符|तारों पर स्वर|Notas en las cuerdas|نغمات على الأوتار
+Traço rítmico|Rhythmic stroke|节奏笔触|लयबद्ध रेखा|Trazo rítmico|خط إيقاعي
+Caneta flutuante|Floating pen|浮动笔|तैरती कलम|Pluma flotante|قلم عائم
+Traço em espiral|Spiral stroke|螺旋笔触|सर्पिल रेखा|Trazo en espiral|خط حلزوني
+Inimigos|Enemies|敌人|दुश्मन|Enemigos|أعداء
+Aliados|Allies|盟友|सहयोगी|Aliados|حلفاء
+Explosões|Explosions|爆炸|विस्फोट|Explosiones|انفجارات
+HUD|HUD|抬头显示|एचयूडी|HUD|شاشة عرض أمامية
+Parede musical · espectro|Music wall · spectrum|音乐墙 · 频谱|संगीत दीवार · स्पेक्ट्रम|Pared musical · espectro|جدار موسيقي · طيف
+Parede musical · barras|Music wall · bars|音乐墙 · 柱状图|संगीत दीवार · बार|Pared musical · barras|جدار موسيقي · أعمدة
+Parede musical · senoides|Music wall · sine waves|音乐墙 · 正弦波|संगीत दीवार · साइन तरंगें|Pared musical · sinusoides|جدار موسيقي · موجات جيبية
+Túnel sólido|Solid tunnel|实体隧道|ठोस सुरंग|Túnel sólido|نفق صلب
+Projeção cilíndrica|Cylindrical projection|圆柱投影|बेलनाकार प्रक्षेपण|Proyección cilíndrica|إسقاط أسطواني
+Projeção esférica|Spherical projection|球面投影|गोलीय प्रक्षेपण|Proyección esférica|إسقاط كروي
+CRT intenso|Intense CRT|强烈显像管效果|तीव्र सीआरटी|CRT intenso|أنبوب أشعة مكثف
+Fósforo neon|Neon phosphor|霓虹荧光粉|नियॉन फॉस्फर|Fósforo neón|فوسفور نيون
+Fósforo âmbar|Amber phosphor|琥珀色荧光粉|अंबर फॉस्फर|Fósforo ámbar|فوسفور كهرماني
+Barras contínuas|Continuous bars|连续柱|सतत बार|Barras continuas|أعمدة متصلة
+Neon ultravioleta|Ultraviolet neon|紫外霓虹|पराबैंगनी नियॉन|Neón ultravioleta|نيون فوق بنفسجي
+Neon ácido|Acid neon|酸性霓虹|एसिड नियॉन|Neón ácido|نيون حامضي
+Neon magenta|Magenta neon|洋红霓虹|मैजेंटा नियॉन|Neón magenta|نيون أرجواني
+Geometria dinâmica|Dynamic geometry|动态几何|गतिशील ज्यामिति|Geometría dinámica|هندسة متغيرة
+Losangos|Diamonds|菱形|समचतुर्भुज|Rombos|معينات
+Fluxo sobre o vidro|Flow across glass|玻璃上的流动|काँच पर प्रवाह|Flujo sobre el vidrio|تدفق فوق الزجاج
+Caústicas intensas|Intense caustics|强烈焦散|तीव्र प्रकाश संकेंद्रण|Cáusticas intensas|بؤر ضوئية قوية
+Fundo prismático|Prismatic background|棱镜背景|प्रिज़्मीय पृष्ठभूमि|Fondo prismático|خلفية منشورية
+Mapa cíclico|Wraparound map|循环地图|चक्रीय मानचित्र|Mapa cíclico|خريطة دورية
+Estrelas em movimento|Moving stars|移动星星|चलते तारे|Estrellas en movimiento|نجوم متحركة
+Radar Beep|Radar Beep|雷达哔声|रडार बीप|Pitido de radar|نبضة رادار
+Reiniciar desenho|Reset drawing|重置绘图|चित्र फिर शुरू करें|Reiniciar dibujo|إعادة الرسم
+Velocidade do preenchimento|Fill speed|填充速度|भरने की गति|Velocidad de relleno|سرعة التعبئة
+Janelas|Windows|窗口|खिड़कियाँ|Ventanas|نوافذ
+Percurso|Route|路线|मार्ग|Recorrido|مسار
+Faixa de frequência|Frequency range|频段|आवृत्ति बैंड|Banda de frecuencia|نطاق التردد
+Convolução|Convolution|卷曲|कुंडली|Convolución|التفاف
+Densidade dos riscos|Streak density|划痕密度|धारियों का घनत्व|Densidad de trazos|كثافة الخطوط
+Mistura de cores|Color mix|混色|रंग मिश्रण|Mezcla de colores|مزج الألوان
+Movimento dos rotores|Rotor movement|转子运动|रोटर की गति|Movimiento de rotores|حركة الدوارات
+Jardim curvo|Curved garden|弯曲花园|घुमावदार बगीचा|Jardín curvo|حديقة منحنية
+Espiral contínua|Continuous spiral|连续螺旋|सतत सर्पिल|Espiral continua|حلزون متصل
+Anéis pulsantes|Pulsing rings|脉动环|स्पंदित वलय|Anillos pulsantes|حلقات نابضة
+Cisalhamento radial|Radial shear|径向剪切|रेडियल कर्तन|Cizallamiento radial|قص شعاعي
 Efeitos|Effects|效果|प्रभाव|Efectos|المؤثرات
 Modelo|Model|模型|मॉडल|Modelo|النموذج
 Zen Mode|Zen Mode|禅意模式|ज़ेन मोड|Modo Zen|وضع الهدوء

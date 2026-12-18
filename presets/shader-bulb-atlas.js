@@ -34,7 +34,10 @@ void mainImage(out vec4 color,in vec2 pixel){
   float dive=.5+.5*sin(iTime*.24);
   z=z*mix(.98,.16,dive)+vec2(-.39,.23)*dive;
  }
- if(hasOption(2)) z=vec2(abs(z.x)-.66,z.y)*1.38;
+ if(hasOption(2)){
+  float r=length(z),angle=.64*r+.31*sin(era*.43)*exp(-r*r);
+  z=turn(angle)*z*(1.+.18*r)-vec2(.20,.06);
+ }
  z/=1.+(hasOption(4)?.045:.21)*iLook.y;
  float rootRadius=length(z);
  vec2 rootDirection=rootRadius>1e-8?z/rootRadius:vec2(1.,0.);

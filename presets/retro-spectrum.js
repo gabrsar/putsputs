@@ -6,7 +6,8 @@ const model=a.presetParams?.model??0,mirror=((model&1)!==0),peaksOnly=((model&2)
 const modelChanged=s.model!==model;
 s.model=model;
 // Hold each painted frame while audio analysis continues at the host rate.
-const frameInterval = 1 / 30;
+const crt=Boolean(model&16),phosphor=Boolean(model&32),amber=Boolean(model&64),continuous=Boolean(model&128);
+const frameInterval = 1 / (crt?24:30);
 s.frameElapsed = (s.frameElapsed ?? 0) + (a.analysisDt || a.dt || 1/60);
 const resized = s.width !== p.canvas.width || s.height !== p.canvas.height;
 if (!resized && !modelChanged && s.frameElapsed < frameInterval - 1e-6) return;
@@ -28,6 +29,22 @@ ctx.beginPath();ctx.roundRect(w*.011,h*.014,w*.978,h*.972,Math.min(w,h)*.072);ct
 ctx.fillStyle = '#08130d';
 ctx.fillRect(0, 0, w, h);
 const shape=(x,y,width,height)=>{
+ const u=2*x/w-1,v=2*y/h-1;
+ if(model&4){
+  const k=1.02, projected=w*(.5+.5*Math.sin(k*u)/Math.sin(k));
+  const edge=Math.cos(k*u);
+  ctx.fillRect(projected,h*.5+(y-h*.5)*(.75+.25*edge),width*edge,height);
+  if(mirror)ctx.fillRect(projected,h*.5-(y+height-h*.5)*(.75+.25*edge),width*edge,height);
+  return;
+ }
+ if(model&8){
+  const radius=Math.hypot(u,v),theta=radius*.82;
+  const scale=radius>.0001?Math.sin(theta)/theta:1;
+  const px=w*.5+(x-w*.5)*scale,py=h*.5+(y-h*.5)*scale;
+  ctx.fillRect(px,py,width*scale,height*scale);
+  if(mirror)ctx.fillRect(px,h-py-height*scale,width*scale,height*scale);
+  return;
+ }
  const curve=Math.pow(Math.abs(y/h-.5)*2,2);
  const bend=(.5-x/w)*w*curve*.074;
  const yShift=(h*.5-y)*Math.pow(Math.abs(2*x/w-1),2)*.062;
@@ -35,10 +52,10 @@ const shape=(x,y,width,height)=>{
  if(mirror)ctx.fillRect(x+bend,h-(y+yShift+height),width*(1-curve*.07),height);
 };
 const color = ctx.createLinearGradient(0, bottom, 0, bottom - rows * stepY);
-color.addColorStop(0, '#36f171');
-color.addColorStop(.57, '#aafa47');
-color.addColorStop(.79, '#ffda4b');
-color.addColorStop(1, '#ff5056');
+color.addColorStop(0, amber?'#ff951f':phosphor?'#13aaff':'#36f171');
+color.addColorStop(.57, amber?'#ffc14b':phosphor?'#6064ff':'#aafa47');
+color.addColorStop(.79, amber?'#ffdb77':phosphor?'#ec44ff':'#ffda4b');
+color.addColorStop(1, amber?'#fff7ad':phosphor?'#f7baff':'#ff5056');
 for (let column = 0; column < columns; column++) {
   const start = Math.min(a.spectrum.length - 1, Math.floor(34 * 440 ** (column / columns) / a.binHz));
   const end = Math.min(a.spectrum.length, Math.max(start + 1, Math.ceil(34 * 440 ** ((column + 1) / columns) / a.binHz)));
@@ -68,7 +85,11 @@ for (let column = 0; column < columns; column++) {
     }
     ctx.globalAlpha=1;
   }
-  for (let row = 0; !peaksOnly && row < rows; row++) {
+  if(continuous&&!peaksOnly){
+   ctx.fillStyle=color;ctx.globalAlpha=.38;shape(x,bottom-afterglow*rows*stepY,stepX*.84,afterglow*rows*stepY);
+   ctx.globalAlpha=1;shape(x,bottom-level*rows*stepY,stepX*.84,level*rows*stepY);
+  }
+  for (let row = 0; !peaksOnly && !continuous && row < rows; row++) {
     const y = bottom - (row + 1) * stepY;
     const live = Math.min(1, Math.max(0, level * rows - row));
     const trail = Math.min(1, Math.max(0, (afterglow * rows - row) / 6));
@@ -98,8 +119,14 @@ for (let column = 0; column < columns; column++) {
 }
 
 const step=Math.max(2.6,h/390);
-ctx.fillStyle='rgba(0,12,4,.22)';
-for(let y=0;y<h;y+=step)ctx.fillRect(0,y,w,step*.31);
+ctx.fillStyle=crt?'rgba(0,4,9,.54)':'rgba(0,12,4,.22)';
+for(let y=0;y<h;y+=step)ctx.fillRect(0,y,w,step*(crt?.47:.31));
+if(crt){
+ ctx.fillStyle='rgba(156,255,194,.044)';ctx.fillRect(0,(a.time*.29%1)*h,w,h*.055);
+ ctx.globalCompositeOperation='screen';
+ for(let x=0;x<w;x+=Math.max(3,w/650)){ctx.fillStyle=x%2?'#2a080908':'#08301d0d';ctx.fillRect(x,0,1,h);}
+ ctx.globalCompositeOperation='source-over';
+}
 ctx.save();
 ctx.translate(w*.5,h*.53);ctx.scale(w*.57,h*.59);
 const vignette=ctx.createRadialGradient(0,0,.40,0,0,1.35);

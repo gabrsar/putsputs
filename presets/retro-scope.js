@@ -11,10 +11,36 @@ function risingEdge(samples,limit){
  return 0;
 }
 
-if(((model&8)!==0))phaseMonitor();
+if(model&16)radarBeep();
+else if(((model&8)!==0))phaseMonitor();
 else if(model&1)analogBench(model>>1);
 else blueCRT();
 
+function radarBeep(){
+ const r=Math.min(w,h)*.44,cx=w*.5,cy=h*.5,t=a.time,tau=Math.PI*2;
+ const angle=((t*.46)%1)*tau;
+ const level=Math.max(0,Math.min(1,a.bass??0));
+ const state=s.radar??={blips:[],beat:false};
+ const beat=Boolean(a.rhythm?.onset>.25||level>.52);
+ if(beat&&!state.beat)state.blips.push({angle,r:r*(.20+Math.min(1,a.mid??0)*.76),born:t});
+ state.beat=beat;
+ state.blips=state.blips.filter(blip=>t-blip.born<2.2).slice(-24);
+ ctx.fillStyle='#020b10';ctx.fillRect(0,0,w,h);
+ ctx.save();ctx.translate(cx,cy);ctx.lineWidth=1;
+ ctx.strokeStyle='#16434b';
+ for(let i=1;i<=5;i++){ctx.beginPath();ctx.arc(0,0,r*i/5,0,tau);ctx.stroke();}
+ ctx.beginPath();ctx.moveTo(-r,0);ctx.lineTo(r,0);ctx.moveTo(0,-r);ctx.lineTo(0,r);ctx.stroke();
+ const field=ctx.createConicGradient(angle,0,0);
+ field.addColorStop(0,'#4dffd000');field.addColorStop(.80,'#4dffd000');field.addColorStop(.997,'#4dffd06a');field.addColorStop(1,'#4dffd000');
+ ctx.fillStyle=field;ctx.beginPath();ctx.arc(0,0,r,0,tau);ctx.fill();
+ for(const blip of state.blips){
+  const x=Math.cos(blip.angle)*blip.r,y=Math.sin(blip.angle)*blip.r,age=t-blip.born;
+  ctx.strokeStyle=`rgba(143,255,213,${(1-age/2.2)**2})`;
+  ctx.beginPath();ctx.arc(x,y,2+age*20,0,tau);ctx.stroke();
+ }
+ ctx.strokeStyle='#b8ffdd';ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(r*Math.cos(angle),r*Math.sin(angle));ctx.stroke();
+ ctx.restore();
+}
 function blueCRT() {
  ctx.fillStyle = '#010308';
  ctx.fillRect(0, 0, w, h);

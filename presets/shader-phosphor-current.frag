@@ -20,7 +20,10 @@ void main() {
   audio *= 1. - .45 * audio;
   p -= vec2(.19 * sin(t * .16), .12 * cos(t * .21));
   p.y *= 1.21;
-  if(hasOption(5)) p.x=abs(p.x)-(.31+.14*audio.x);
+  if(hasOption(5)){
+    float r0=length(p),wave=sin(r0*9.-t*.73)*exp(-r0*1.64);
+    p+=p*wave*(.19+.22*audio.x);
+  }
   float r = max(length(p), .001);
   float a = atan(p.y, p.x);
   if(hasOption(2)) r*=1.+(.15+.13*iLook.z)*cos(6.*a);
@@ -32,7 +35,7 @@ void main() {
   float track = rings - t * .77 + bend * (1. + audio.y * 1.8) + .5;
   float density=hasOption(5)?5.:hasOption(4)?4.:hasOption(3)?3.:hasOption(2)?2.:iLook.x;
   float lane = a / 6.2831853 * (113.+density*11.) + 7. * log(1. + r) + 2. * sin(r * 4. - t * .45);
-  if (hasOption(1)) track = r * 5.2 - t * .78 - a / 3.14159265 + bend;
+  if (hasOption(1)) track = r * 5.2 - t * .78 - a / 6.2831853 + bend;
   float row = floor(track);
   float laneOffset = fract(lane + .5 * mod(row, 2.) + .5) - .5;
   vec2 cell = vec2(track - row - .5, laneOffset);

@@ -14,7 +14,6 @@
     {name:'Tapestry 2 · Wow!',path:'presets/spectral-wow.js',text:'Traços brancos empilhados sobre fundo preto, com picos que respondem às frequências da música.'},
     {"name": "Violão · madeira e ressonância", "path": "presets/guitar-resonance.js", "text": "Violão deitado, seis cordas excitadas pelo áudio. Passe o mouse pressionado sobre as cordas para dedilhar."},
     {"name": "Handdrawing · sismógrafo à mão", "path": "presets/handdrawn-garden.js", "text": "A caneta vai e volta sobre a textura de papel que cobre o palco; o histórico fica imóvel e apaga devagar. Frequência e amplitude desenham os arcos. P pausa o traço; N limpa."},
-    {"name": "Handdrawing · sismógrafo rítmico", "path": "presets/handdrawn-rhythm.js", "text": "O traço é menor e a caneta inverte o sentido com mais frequência quando o andamento sobe. P pausa o traço; N limpa."},
     {"name": "Infinity · desenho por frequência", "path": "presets/infinity-ribbon.js", "text": "Uma linha por faixa, com centro e tamanho em Perlin. O rastro gira e se expande aos poucos enquanto desaparece atrás do traço novo."},
     {"name": "Sofá · trama setentista", "path": "presets/couch-jacquard.js", "text": "Tecido retro de chevrons entrelaçados, fios e cores de estofado. Ondulações suaves e reflexos passam pelos fios; clique troca a paleta."},
     {"name": "Bordado · picos de linha", "path": "presets/embroidery-bloom.js", "text": "A agulha costura os picos da música em fileiras de tecido, com cor por frequência, tensão e fio solto. Clique começa outro pano."},
@@ -30,7 +29,6 @@
     {name:'Shader · Maré cromática',path:'presets/shader-chromatic-tide.frag',text:'Pigmentos quentes e frios se dobram como tinta. Médios curvam as faixas e agudos revelam centelhas no grão.'},
     {name:'MilkDrop · Vórtice de vidro',path:'presets/milkdrop-glass-eddy.js',text:'Um pentágono de vidro e a onda do áudio deixam espirais que se torcem a cada quadro. Importe seus próprios arquivos .milk pelo editor.'},
     {name:'Shader · Túnel de íris',path:'presets/shader-aperture-run.js',text:'Voo em primeira pessoa por túneis com janelas musicais, armadilhas e portas recortadas. O HUD projeta a rota e destrava portas. Use as setas para escolher saídas dos discos e F ou clique no palco para disparar.'},
-    {"name": "Shader · túnel sólido", "path": "presets/shader-tunnel.js", "text": "Encruzilhadas com duas ou três entradas independentes e anteparos reforçados. Use as setas para escolher as entradas laterais ou verticais e Enter para seguir pelo meio quando houver uma terceira entrada."},
     {"name": "Shader · fogo turbulento", "path": "presets/shader-fire.js", "text": "Fogo volumétrico sobre um leito amplo de brasas, fumaça oclusiva e plumas térmicas geradas pelos ataques."},
     {"name": "Shader · difração de pista", "path": "presets/shader-laser.js", "text": "Uma roseta de difração protagonista, ordens secundárias discretas e simetrias que sofrem mutações lentas."},
     {name:"Shader · Octogramas orbitais",path:"presets/shader-octogram.js",text:"Arquitetura transparente com galerias e cópias recursivas do octograma; a música alterna os planos em destaque."},
@@ -141,7 +139,7 @@
   let mode='all';
   try{const stored=localStorage.getItem(modeKey);if(modes.includes(stored))mode=stored;}catch{}
   const zen=new Set(('see-sound terrain-history aurora cloud-creatures couch-jacquard dog-friendly embroidery-bloom embroidery-hoop fft-playground guitar-resonance handdrawn-garden ink-mandala kaleido-silk lorenz-silk negroni-amber organic-mycelium painting-drying perlin-current permanent-points polar-loom polar-rose retro-aurora shader-nebula-drift shader-nebular-afterglow sound-wave-field waiting-room wine-velvet').split(' '));
-  const party=new Set(('avs-bass-spin avs-roto-feedback avs-scope-star couch-dancing-weave doom-fire fire-pilot hyperdrive kaleido-glass kaleido-pintura prism-tunnel psychedelic-liquid psychedelic-tunnel retro-vortex shader-aperture-run shader-storm shader-club-fog shader-electric-estuary shader-fire shader-laser shader-luminous-corridor shader-neon-district shader-octogram shader-ruin-flight shader-tunnel shader-warp-stars spectral-prisms spectral-wow').split(' '));
+  const party=new Set(('avs-bass-spin avs-roto-feedback avs-scope-star couch-dancing-weave doom-fire fire-pilot hyperdrive kaleido-glass kaleido-pintura prism-tunnel psychedelic-liquid psychedelic-tunnel retro-vortex shader-aperture-run shader-storm shader-club-fog shader-electric-estuary shader-fire shader-laser shader-luminous-corridor shader-neon-district shader-octogram shader-ruin-flight shader-warp-stars spectral-prisms spectral-wow').split(' '));
   function allows(value,modeFilter=mode){
     if(modeFilter==='all')return true;
     const slug=value.replace(/^file:presets\//,'').replace(/\.(js|frag)$/,'');
@@ -322,14 +320,31 @@
   }
   let selectedArchive,archiveOption;
   const findEntry=value=>selectedArchive?.value===value?selectedArchive:library.find(entry=>entryValue(entry)===value);
+  async function readCode(path){
+    const response=await fetch('./'+path,{cache:'no-store'});
+    if(!response.ok)throw Error('HTTP '+response.status);
+    return response.text();
+  }
   async function getCode(value){
     if(value.startsWith('milkdrop:'))return MilkDrop.archivePreset(value);
     const entry=findEntry(value);
     if(!entry)throw Error('Visual indisponível');
     if(typeof entry.code==='string')return entry.code;
-    const response=await fetch('./'+entry.path,{cache:'no-store'});
-    if(!response.ok)throw Error('HTTP '+response.status);
-    return response.text();
+    if(entry.path!=='presets/shader-aperture-run.js')return readCode(entry.path);
+    const [iris,solid]=await Promise.all([readCode(entry.path),readCode('presets/shader-tunnel.js')]);
+    return [
+      iris.split('\n',3).join('\n'),
+      'const solidRoute=Boolean(a.presetParams?.model&2048);',
+      'if(!s.route || s.solidRoute!==solidRoute){',
+      ' s.route?.dispose?.();s.route={};s.solidRoute=solidRoute;',
+      ' s.dispose=()=>s.route.dispose?.();',
+      '}',
+      'if(solidRoute){',
+      ' (function(p,a,s){',solid,' })(p,{...a,presetParams:{...a.presetParams,model:a.presetParams.model&15}},s.route);',
+      '}else{',
+      ' (function(p,a,s){',iris,' })(p,a,s.route);',
+      '}'
+    ].join('\n');
   }
   select.onchange=async event=>{
     const randomizeLook=event.detail?.randomizeLook===true;
@@ -343,9 +358,10 @@
       if(ticket!==revision)return;
       if(!ShaderStudio.isShader(code))new Function('p','a','s',code);
       if(entry.seed!==undefined)document.getElementById('preset-seed').value=String(entry.seed);
+      if(Number.isInteger(event.detail?.requestedModel))PresetSettings.requestModel(entryValue(entry),event.detail.requestedModel);
       codeEditor.setValue(code);
       if(apply({randomizeLook})){
-        if(entry.path)window.followScript(entry.path,code);
+        if(entry.path)window.followScript(entry.path,code,()=>getCode(entryValue(entry)));
         else document.getElementById('watch-script').checked=false;
         description.textContent=entry.text;
         document.getElementById('script-status').textContent=entry.path?'Preset: '+entry.path+' · acompanhando alterações no WebStorm':entry===selectedArchive?'MilkDrop · acervo do projectM':'Preset local · salvo neste navegador';

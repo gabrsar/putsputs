@@ -183,7 +183,8 @@ void main(){
     });
   }
   function diskHole(i,side,u){
-    const angle=u*(kindOf(i)==='solo'?.94:.76)+(isVertical(i)?Math.PI/2:0)+.19;
+    const rate=.52+(i%5)*.14;
+    const angle=u*rate+spinTime*(.45+(i%4)*.25)+(isVertical(i)?Math.PI/2:0)+.19;
     return [side*1.78*Math.cos(angle),side*1.78*Math.sin(angle)];
   }
   function safe(i,u,x,y){
@@ -303,7 +304,7 @@ void main(){
     sectionCache.set(z,dimensions);
     return dimensions;
   }
-  let model=0,levels;
+  let model=0,options=0,levels,wallWave=[],spinTime=0;
   let t=0, energy=0, attack=0, quality=3, w,h,f,cx,cy,camX,camY,camZ,lookX,lookY,rollCos,rollSin;
   function project([x,y,z]) {
     const offset=center(z), d=Math.max(.2,z-camZ);
@@ -395,7 +396,23 @@ void main(){
           polygon([wallPoint(edge,0,a),wallPoint(edge,1,a),wallPoint(edge,1,b,inset),wallPoint(edge,0,b,inset)],
             color(shade+(rib?18:0)),color(shade+(rib?26:4)));
           if(rib) polygon([wallPoint(edge,0,b,inset),wallPoint(edge,1,b,inset),wallPoint(edge,1,b),wallPoint(edge,0,b)],color(shade+9));
-          if(!rib&&(edge===3||edge===7)&&slice===1){
+          if(!rib&&(edge===3||edge===7)&&slice===1&&(options&1792)){
+            const style=(options&256)?0:(options&512)?1:2;
+            const mode=(style+index)%3;
+            let previous=null;
+            for(let j=0;j<25;j++){
+              const u=j/24;
+              const level=levels[Math.min(11,Math.floor(u*12))]??0;
+              const wave=wallWave[Math.min(wallWave.length-1,Math.floor(u*wallWave.length))]??0;
+              const note=mode===2?.5+wave*.47:.11+clamp(level)*.77;
+              const point=wallPoint(edge,.12+.76*u,a+(b-a)*(.08+.78*note),.043);
+              const hue=165+(index*19+j*4)%156;
+              const ink=`hsla(${hue},100%,72%,.83)`;
+              if(mode===1)beam(wallPoint(edge,.12+.76*u,a+(b-a)*.08,.043),point,ink,2.4);
+              else if(previous)beam(previous,point,ink,1.8,3);
+              previous=point;
+            }
+          }else if(!rib&&(edge===3||edge===7)&&slice===1){
             const count=[3,2,6,4,12][model],step=.66/count;
             const panelStart=a+(b-a)*.1;
             for(let pane=0;pane<count;pane++){
@@ -434,7 +451,7 @@ void main(){
     const failed=lattice(gate,62+side)<-.34;
     const wall=[side*(section(eventTime(gate)*speed)[0]-.24),side*.68,eventTime(gate)*speed];
     if(failed&&offset>=0){
-      if(wall[2]>camZ+.3)debris(wall,offset);
+      if((options&64)&&wall[2]>camZ+.3)debris(wall,offset);
       return;
     }
     const [tx,ty]=flight(pilotTime);
@@ -461,9 +478,10 @@ void main(){
     const at=(x,y,depth=0)=>[x,y,z+depth];
     const hit=damage.get(i);
     if(hit && t>=hit.time){
-      debris(hit.target,t-hit.time);
+      if(options&64)debris(hit.target,t-hit.time);
       if(kind!=='gun')return;
     }
+    if(kind==='gun'&&!(options&16))return;
     if(diskKind(kind))drawDisk(i,z,u);
     if(apertures.includes(kind)){
       const [width,height]=section(z);
@@ -787,7 +805,11 @@ void main(){
     const previousTime=t;
     t+=clamp(input.dt??1/60,0,.07)*.86;
     quality=input.shaderTier??3;
-    model=input.presetParams?.model??0;
+    options=input.presetParams?.model??240;
+    const windowMode=options&15;
+    model=windowMode?Math.log2(windowMode)+1:0;
+    wallWave=input.waveform??[];
+    spinTime+=clamp(input.dt??1/60,0,.07)*(.33+energy*.80+attack*.62);
     levels=audio.spectrum;
     const audioDt=clamp(input.analysisDt??input.dt??1/60,0,.1);
     energy=mix(energy,clamp(audio.phrase),-Math.expm1(-audioDt/.24));
@@ -819,7 +841,7 @@ void main(){
     const focus=Math.max(0,Math.floor((t-first-.63)/interval)+1);
     for(let i=Math.max(0,focus-1);i<=focus+1;i++)drawBranches(i);
     // Painter order keeps the escort behind the gate until it opens.
-    const planes=[{depth:z+.76*speed,side:-1},{depth:z+.48*speed,side:1}];
+    const planes=options&32?[{depth:z+.76*speed,side:-1},{depth:z+.48*speed,side:1}]:[];
     for(let i=focus+2;i>=Math.max(0,focus-1);i--){
       const depth=eventTime(i)*speed;
       if(depth>=z)planes.push({depth,gate:i});
@@ -829,12 +851,12 @@ void main(){
       if(plane.side)escort(plane.side);
       else obstacle(plane.gate);
     }
-    drawHud(focus,pos);
+    if(options&128)drawHud(focus,pos);
     drawFire();
     for(let i=focus;i>=Math.max(0,focus-1);i--)
       if(eventTime(i)*speed<z)obstacle(i);
     shape([[0,0],[w,0],[w,h],[0,h]],rgba('#05091091'),[4,0,0,0],square);
-    cockpit(focus,audio);
+    if(options&128)cockpit(focus,audio);
     if(focus>3&&Math.floor((previousTime-first-.63)/interval)+1<focus){
       for(const history of [routeChoice,damage,scanCache]){
         for(const index of history.keys())if(index<focus-2)history.delete(index);
