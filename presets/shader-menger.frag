@@ -86,6 +86,16 @@ void main(){
         eye=followOpening(travel*2.2);
         target=followOpening(travel*2.2+.28);
     }
+    if(hasOption(5)){
+        float cycle=iTravel.y*.23,phase=fract(cycle);
+        float depth=smoothstep(.10,.53,phase)*(1.-smoothstep(.59,.83,phase));
+        float branch=floor(cycle)+smoothstep(.83,1.,phase);
+        vec3 direction=normalize(target-eye);
+        vec3 turn=vec3(cos(branch*2.13),0.,sin(branch*2.13));
+        eye+=direction*depth*1.12+turn*depth*.36;
+        target=eye+normalize(direction+turn*depth*.42);
+        uv*=exp(-1.26*depth);
+    }
     vec3 forward = normalize(target-eye+vec3(0.,0.,.0001));
     vec3 right = normalize(cross(vec3(.48,1.,-.68),forward));
     vec3 up = cross(forward,right);

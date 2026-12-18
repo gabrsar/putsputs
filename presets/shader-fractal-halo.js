@@ -20,6 +20,7 @@ uniform vec3 iResolution;
 uniform int iModel;
 uniform vec3 iBands;     // Fast shared envelopes: bass, mids, treble.
 uniform vec3 iControls;  // Slower envelopes for geometry.
+uniform int iBungee;
 uniform float iTime;    // Already scaled by the shared rhythm clock.
 uniform vec3 iTravel; // Depth, unscaled clock, forward speed.
 uniform int iQuality, iPass;
@@ -214,6 +215,13 @@ vec3 finishLight(vec3 light, vec2 screen, float radius) {
 
 void mainImage(out vec4 color, vec2 pixel) {
   vec2 uv = (pixel - .5 * iResolution.xy) / iResolution.y;
+  if(iPass==1)uv-=iPadding/iResolution.y;
+  if(iBungee!=0){
+    float cycle=iTime/16.,phase=fract(cycle);
+    float jump=smoothstep(.12,.54,phase)*(1.-smoothstep(.62,.84,phase));
+    float branch=floor(cycle)+smoothstep(.84,1.,phase);
+    uv=uv*exp(-3.25*jump)+.3*vec2(sin(branch*2.37),cos(branch*1.71));
+  }
   Parameters params = musicalParameters();
   float time = iTime * .15;
   float drift = smoothstep(.55, .95, sin(time * 1.7));
@@ -224,7 +232,7 @@ void mainImage(out vec4 color, vec2 pixel) {
   if (iPass == 1) {
     // Each visible or overscan pixel marches its cloud ray once. The halo
     // stays in the composite because its sharp folds never enter the blur.
-    color = vec4(integrateCloud(uv - iPadding / iResolution.y + shake, time, params, drift, samples, stride), 1.);
+    color = vec4(integrateCloud(uv + shake, time, params, drift, samples, stride), 1.);
     return;
   }
   float fastTravel = smoothstep(.28, .60, iTravel.z);
@@ -347,6 +355,8 @@ gl.uniform1f(time, a.time || 0);
 gl.uniform1i(quality, a.shaderTier ?? 3);
 
 const audio = window.avsShaderUniforms(a, s, s.surface);
+s.bungeeUniform??=gl.getUniformLocation(program,'iBungee');
+gl.uniform1i(s.bungeeUniform,Number(Boolean(a.presetParams?.model&8)));
 // Slower geometry envelopes prevent rapid spectral changes from snapping folds.
 // Brightness still uses the faster envelopes supplied by avsShaderUniforms.
 const dt = Math.max(0, Math.min(.1, a.analysisDt ?? a.dt ?? 1 / 60));

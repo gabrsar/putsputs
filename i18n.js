@@ -1253,6 +1253,14 @@ Jardim curvo|Curved garden|弯曲花园|घुमावदार बगीचा
 Espiral contínua|Continuous spiral|连续螺旋|सतत सर्पिल|Espiral continua|حلزون متصل
 Anéis pulsantes|Pulsing rings|脉动环|स्पंदित वलय|Anillos pulsantes|حلقات نابضة
 Cisalhamento radial|Radial shear|径向剪切|रेडियल कर्तन|Cizallamiento radial|قص شعاعي
+Mixing|Mixing|混合|मिक्सिंग|Mezcla|مزج
+Varredura na fumaça|Smoke scan|烟雾扫描|धुएँ की स्कैनिंग|Barrido en humo|مسح الدخان
+Super vivo|Extra vivid|超鲜艳|अत्यंत जीवंत|Muy vívido|شديد الحيوية
+Rosácea facetada|Faceted rosette|多面花饰|बहुफलकीय गुलाबाकार|Roseta facetada|وردة متعددة الأوجه
+Coroa fria|Cool crown|冷色冠|शीतल मुकुट|Corona fría|تاج بارد
+Torção espectral|Spectral twist|光谱扭曲|स्पेक्ट्रल घुमाव|Torsión espectral|التواء طيفي
+Bungee Jump|Bungee Jump|蹦极|बंजी जंप|Salto bungee|قفز بالحبل المطاطي
+Rastro longo|Long trail|长拖尾|लंबा निशान|Rastro largo|أثر طويل
 Efeitos|Effects|效果|प्रभाव|Efectos|المؤثرات
 Modelo|Model|模型|मॉडल|Modelo|النموذج
 Zen Mode|Zen Mode|禅意模式|ज़ेन मोड|Modo Zen|وضع الهدوء

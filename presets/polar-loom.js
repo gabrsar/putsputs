@@ -4,7 +4,8 @@
 const dt=Math.min(.06,(a.dt??1/60)/Math.max(.2,a.rhythm?.speed??1)),w=p.width,h=p.height;
 s.time=(s.time??0)+dt;
 const t=s.time,model=a.presetParams?.model??0;
-const sunset=((model&2)!==0);
+const sunset=Boolean(model&2),superLive=Boolean(model&1),facets=Boolean(model&4),cold=Boolean(model&8),long=Boolean(model&16),torsion=Boolean(model&32);
+const duration=long?12:8;
 const bands=Object.values(a.groups||{}).sort((x,y)=>x.low-y.low);
 const clamp=v=>Math.max(0,Math.min(1,v));
 const strengths=bands.map(g=>g.enabled?(a.visualLevel?a.visualLevel(g.db??-120):clamp(((g.db??-120)+80)/55)):0);
@@ -26,7 +27,7 @@ if(s.bandCount!==bands.length){s.smoothed=new Float32Array(bands.length);s.bandC
 s.rows??=[];s.nextRow??=0;
 for(let i=0;i<strengths.length;i++){
  const previous=s.smoothed[i],target=strengths[i];
- s.smoothed[i]=previous+(target-previous)*(1-Math.exp(-dt/(target>previous?.48:.77)));
+ s.smoothed[i]=previous+(target-previous)*(1-Math.exp(-dt/(target>previous?(superLive?.12:.23):(superLive?.36:.53))));
 }
 const ease=(value,target,seconds)=>value+(target-value)*(1-Math.exp(-dt/seconds));
 const smoothstep=(from,to,x)=>{const f=clamp((x-from)/(to-from));return f*f*(3-2*f);};
@@ -37,7 +38,7 @@ if(t>=s.nextRow){
  s.rows.push({born:s.nextRow,values:s.smoothed.slice(),low:s.low,high:s.high,energy:s.energy});
  s.nextRow+=.10;
 }
-s.rows=s.rows.filter(row=>t-row.born<8);
+s.rows=s.rows.filter(row=>t-row.born<12);
 p.background(2,4,13);
 const ctx=p.drawingContext,light=ctx.createRadialGradient(w*.5,h*.5,0,w*.5,h*.5,Math.hypot(w,h)*.48);
 const energy=s.energy;
@@ -52,18 +53,19 @@ p.colorMode(p.HSB,360,100,100,255);p.noStroke();
 const R=Math.hypot(w,h)*.58,TAU=Math.PI*2,segments=96;
 // Perspectiva elíptica e torção por idade dão profundidade sem círculos pulsantes.
 for(const row of s.rows){
-  const age=(t-row.born)/8,fade=smoothstep(0,.095,age)*(1-smoothstep(.71,1,age));
-  const radius=R*(.055+age*1.24),radialStep=R*1.24/(8*10)*.84;
-  const twist=age*(.72+row.low*.17);
+  const age=(t-row.born)/duration;if(age>=1)continue;
+  const fade=smoothstep(0,.095,age)*(1-smoothstep(.71,1,age));
+  const radius=R*(.055+age*1.24),radialStep=R*1.24/(duration*10)*.84;
+  const twist=age*(.72+row.low*.33)+(torsion?age*age*(.8+row.low*3)*Math.sin(row.born*.63):0);
   for(let j=0;j<segments;j++){
     const u=j/segments,v=sample(row.values,u);if(v<=0)continue;
     const angle=u*TAU+twist,span=TAU/segments*.85;
     const crown=Math.sin(angle*5-age*6-row.born*.38)*(.002+row.low*.009);
-    const power=((model&1)!==0)?Math.sqrt(v):v;
-    const raised=(power*(((model&1)!==0)?.034:.018)+crown)*R,r1=radius+raised,r2=r1+radialStep*(.4+power*1.35);
-    const hue=sunset?12+reflected(u)*38+age*35:(178+reflected(u)*168+age*44+row.born*.7+row.high*24)%360;
-    const point=(r,a)=>[Math.cos(a)*r,Math.sin(a)*r*.78-age*R*.08];
-    p.fill(hue,72,45+power*55,power*fade*(163+row.energy*43));
+    const power=v**(superLive?.43:.69);
+    const raised=(power*(superLive?.087:.043)+crown)*R,r1=radius+raised,r2=r1+radialStep*(.4+power*1.35);
+    const hue=sunset?12+reflected(u)*38+age*35:(cold?182+reflected(u)*87+row.high*18:(168+reflected(u)*184+age*57+row.born*.9+row.high*39)%360);
+    const point=(r,a)=>{const f=facets?1-.26*Math.abs(Math.cos(4*a)):1;return [Math.cos(a)*r*f,Math.sin(a)*r*.78*f-age*R*.08];};
+    p.fill(hue,superLive?96:88,55+power*45,power*fade*(superLive?216+row.energy*39:190+row.energy*47));
     p.quad(...point(r1,angle),...point(r1,angle+span),...point(r2,angle+span),...point(r2,angle));
     if(j%3===0&&v>.55){p.stroke(hue,45,100,fade*(v-.55)*79);p.strokeWeight(.6);p.line(...point(r2,angle),...point(r2,angle+span));p.noStroke();}
   }

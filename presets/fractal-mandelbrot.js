@@ -121,12 +121,15 @@ cam.logZoom+=Math.max(-dt*.035,Math.min(dt*.035,(desiredLog-cam.logZoom)*(1-Math
 const dx=target[0]-cam.x,dy=target[1]-cam.y,length=Math.hypot(dx,dy);
 const limit=dt*.035/zoom;
 if(length>1e-7){const move=Math.min(limit,length*(1-Math.exp(-dt/5)));cam.x+=dx/length*move;cam.y+=dy/length*move;}
+const model=a.presetParams?.model??0;
+const view=window.avsFractalBungee(s,dt,[cam.x,cam.y,cam.logZoom],
+ [[-.743643887,.131825904,5.6],[-.10109636,.95628651,5.2],[-1.25066,.02012,5.2],[-.77568377,.13646737,5.1]],audio.phrase,Boolean(model&2));
 const rw=Math.max(1,Math.round(w*a.shaderScale)),rh=Math.max(1,Math.round(h*a.shaderScale));
 s.shader.setUniform('lifeDetail',s.fractalLife);
 s.shader.setUniform('resolution',[rw,rh]);
-s.shader.setUniform('cameraCenter',[cam.x,cam.y]);
-s.shader.setUniform('cameraZoom',Math.exp(cam.logZoom));
+s.shader.setUniform('cameraCenter',view.slice(0,2));
+s.shader.setUniform('cameraZoom',Math.exp(view[2]));
 s.shader.setUniform('quality',a.shaderTier??3);
-s.shader.setUniform('model',a.presetParams?.model??0);
+s.shader.setUniform('model',model&1);
 s.shader.setUniform('pigment',.045*Math.sin(cam.clock*.19)+.024*(audio.center-.5));
 s.shader.draw(p,a);

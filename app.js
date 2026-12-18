@@ -602,7 +602,7 @@ function configureHost(p){
    a.renderFrameMs=frameRenderSamples.reduce((sum,ms)=>sum+ms,0)/frameRenderSamples.length;
    a.gpuFrameMs=state.gpuFrameMs;
   }
-  if(drawCode&&state===frameState)PresetSettings.afterDraw(p.canvas,directWebGL&&!blending);
+  if(drawCode&&state===frameState)PresetSettings.afterDraw(p.canvas,directWebGL&&!blending,blending?0:analysisDt);
   measuredState=state;
   a.time=analysisTime;a.dt=analysisDt;
  };

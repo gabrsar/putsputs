@@ -98,6 +98,12 @@ vec3 cloudSample(vec3 position, float density, float stepSize, float time) {
 }
 
 vec3 integrateNebula(vec2 uv, float time, Parameters params) {
+  if(hasOption(5)){
+    float cycle=iTime/14.,phase=fract(cycle);
+    float depth=smoothstep(.12,.56,phase)*(1.-smoothstep(.60,.84,phase));
+    float branch=floor(cycle)+smoothstep(.84,1.,phase);
+    uv=uv*exp(-3.5*depth)+.13*vec2(cos(branch*2.44),sin(branch*1.91));
+  }
   float radius = length(uv);
   float angle = .16 * time + .24 / (radius + .07);
   mat2 rotation = mat2(cos(angle), sin(angle), -sin(angle), cos(angle));
@@ -238,12 +244,18 @@ void mainImage(out vec4 color, vec2 pixel) {
     color = vec4(integrateNebula(folded, time, params), 1.);
     return;
   }
+  if(hasOption(5)){
+    float cycle=iTime/14.,phase=fract(cycle);
+    float depth=smoothstep(.12,.56,phase)*(1.-smoothstep(.60,.84,phase));
+    float branch=floor(cycle)+smoothstep(.84,1.,phase);
+    uv=uv*exp(-3.5*depth)+.13*vec2(cos(branch*2.44),sin(branch*1.91));
+  }
   float radius = length(uv);
   radius/=1.+.24*iLook.y;
   float screenRadius = radius;
   float angle = foldedAngle(uv, radius, time);
   angle += .23*iLook.z*radius*smoothstep(0.,.19,angle);
-  if (iLook.x != 0.) angle = min(TAU / 8., angle);
+  if ((int(iLook.x)&15)!=0) angle = min(TAU / 8., angle);
   float crown = 0.;
   if (hasOption(1)) {
     crown = smoothstep(.18,.29,radius) * (1. - smoothstep(.47,.58,radius));

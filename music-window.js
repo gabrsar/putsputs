@@ -150,3 +150,25 @@ window.avsShaderUniforms=(a,state,surface)=>{
  gl.uniform4f(u.iJourney,v.journey,v.activity,v.elapsed,v.phrase);
  return v;
 };
+
+// Descend and recoil in log zoom. Move to the next boundary during the
+// shallow part of the cycle so a deep frame never cuts across the set.
+window.avsFractalBungee=(state,dt,base,targets,energy,enabled)=>{
+ const motion=state.fractalBungee??={time:0,weight:0};
+ motion.weight+=(Number(enabled)-motion.weight)*(-Math.expm1(-dt/.60));
+ if(motion.weight<.001&&!enabled){motion.time=0;return base;}
+ motion.time+=dt*(.84+.35*energy);
+ const cycle=motion.time/15,phase=cycle%1;
+ const smooth=(lo,hi,v)=>{const x=Math.max(0,Math.min(1,(v-lo)/(hi-lo)));return x*x*(3-2*x);};
+ const index=Math.floor(cycle)%targets.length;
+ const from=targets[index],to=targets[(index+1)%targets.length];
+ const fall=smooth(.14,.55,phase),recoil=smooth(.60,.84,phase);
+ const dive=fall*(1-recoil);
+ const travel=smooth(.85,.995,phase),approach=smooth(0,.24,motion.time);
+ const zoom=Math.log(1.25)+(from[2]+energy*.5)*dive;
+ return [
+  base[0]+((from[0]+(to[0]-from[0])*travel)-base[0])*motion.weight*approach,
+  base[1]+((from[1]+(to[1]-from[1])*travel)-base[1])*motion.weight*approach,
+  base[2]+(zoom-base[2])*motion.weight*approach
+ ];
+};

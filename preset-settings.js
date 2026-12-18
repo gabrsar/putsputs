@@ -6,6 +6,9 @@ const PresetSettings=(()=>{
  const save=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));}catch{}};
  const saved=read(storageKey,{});
  const stageLook=read(stageKey,{});
+ const mixing=$('stage-mixing');
+ mixing.checked=stageLook.mixing===true;
+ mixing.onchange=()=>{stageLook.mixing=mixing.checked;active?.resetMix();save(stageKey,stageLook);};
  stageLook.style=[0,1,2,3,4].includes(stageLook.style)?stageLook.style:0;
  const randomItem=items=>items[Math.floor(Math.random()*items.length)];
  const shuffleColors=[
@@ -65,7 +68,8 @@ const PresetSettings=(()=>{
   modelFrame=null;
  }
 
- function afterDraw(canvas,direct){
+ function afterDraw(canvas,direct,dt){
+  active?.advanceMix(dt);
   if(!active?.modelChanged())return;
   active.commitModel();
   if(reducedMotion.matches||!canvas.width||!canvas.height)return;
@@ -93,7 +97,7 @@ const PresetSettings=(()=>{
   clearModelFrame();
   modelFrame=snapshot;
   stage.append(snapshot);
-  const fade=snapshot.animate([{opacity:1},{opacity:0}],{duration:modelDuration,easing:'ease-in-out',fill:'forwards'});
+  const fade=snapshot.animate([{opacity:1},{opacity:0}],{duration:mixing.checked?1650:modelDuration,easing:'ease-in-out',fill:'forwards'});
   fade.onfinish=()=>{if(modelFrame===snapshot)clearModelFrame();};
  }
  const slider=(name,label,min,max,step,value)=>({name,label,min,max,step,value});
@@ -145,7 +149,7 @@ const PresetSettings=(()=>{
   'file:presets/retro-vortex.js':['model','Original','Laço de cinco pontas','Espirais opostas'],
   'file:presets/spectral-stereo.js':['model','Original','Eco curto','Graves no alto'],
   'file:presets/spectral-weave-lateral.js':['model','Original','Ponto cheio','Ataques em fio'],
-  'file:presets/shader-fractal-halo.js':['model','Original','Halo gravado','Nuvem suave','Eclipse'],
+  'file:presets/shader-fractal-halo.js':['model','Original','Halo gravado','Nuvem suave','Eclipse','Bungee Jump'],
   'file:presets/shader-nebular-afterglow.js':['model','Original','Nuvem filamentar','Núcleo suave','Torção'],
   'file:presets/kaleido-liquid.js':['model','Original','Espelhos fixos','Pétalas fixas','Contrarrotação','Rastros de luz'],
   'file:presets/perlin-current.js':['model','Original','Papel escuro','Veios finos','Lavagem forte','Fissuras largas'],
@@ -158,16 +162,16 @@ const PresetSettings=(()=>{
   'file:presets/handdrawn-garden.js':['model','Original','Traço rítmico','Caneta flutuante','Traço em espiral'],
   'file:presets/shader-aperture-run.js':['model','3×','2×','6×','4×','12×','Inimigos','Aliados','Explosões','HUD','Parede musical · espectro','Parede musical · barras','Parede musical · senoides','Túnel sólido'],
   'file:presets/kaleido-pintura.js':['model','Original','Reflexo interno','Prisma torcido','Rosácea de seis eixos','Vitral de doze eixos','Leque de cinco eixos','Anéis'],
-  'file:presets/shader-bulb-atlas.js':['model','Original','Mergulho','Jardim curvo','Turbulento','Calmo'],
+  'file:presets/shader-bulb-atlas.js':['model','Original','Mergulho','Jardim curvo','Turbulento','Calmo','Bungee Jump'],
   'file:presets/shader-chromatic-tide.frag':['model','Original','Arco','Espiral','Cascata vertical','Quatro espelhos','Ondas cruzadas'],
-  'file:presets/shader-club-fog.js':['model','Original','Névoa densa','Reflexo fosco','Canhões giratórios','Feixes alternados','Pulso de luz'],
+  'file:presets/shader-club-fog.js':['model','Original','Névoa densa','Reflexo fosco','Canhões giratórios','Feixes alternados','Pulso de luz','Varredura na fumaça'],
   'file:presets/shader-electric-estuary.frag':['model','Original','Facetas coloridas','Lago calmo','Delta refletido','Circuito âmbar'],
   'file:presets/shader-fire.js':['model','Original','Fogo em pixels','Vórtices de ar','Fogo frio','Fogo quente','Fagulhas','Vento'],
   'file:presets/shader-laser.js':['model','Original','Lóbulos variáveis','Lóbulos fixos','Céu estelar','Fumaça difusa','Rastro torcido'],
   'file:presets/shader-luminous-corridor.js':['model','Original','Espiral','Voo inverso','Luz baixa'],
-  'file:presets/shader-menger.frag':['model','Original','Queda livre','Seguir a abertura','Galeria bioluminescente','Planta em néon'],
+  'file:presets/shader-menger.frag':['model','Original','Queda livre','Seguir a abertura','Galeria bioluminescente','Planta em néon','Bungee Jump'],
   'file:presets/shader-nebula-drift.js':['model','Original','Gigante anelado','Galáxias'],
-  'file:presets/shader-nebula-mandala.js':['model','Original','Coroas gravadas','Pétalas torcidas','Intensa','Profunda'],
+  'file:presets/shader-nebula-mandala.js':['model','Original','Coroas gravadas','Pétalas torcidas','Intensa','Profunda','Bungee Jump'],
   'file:presets/shader-octogram.js':['model','Original','Denso','Hexágonos','Contrarrotação','Fundo caleidoscópico','Fundo grave'],
   'file:presets/shader-opal.frag':['model','Original','Macro','Fundo espectral','Torção','Cristais espelhados','Âmbar luminoso'],
   'file:presets/shader-phosphor-current.frag':['model','Original','Espiral contínua','Seis pétalas','Anéis quadrados','Losangos de fósforo','Anéis pulsantes'],
@@ -175,14 +179,14 @@ const PresetSettings=(()=>{
   'file:presets/shader-space-planes.frag':['model','Original','Senoides','Barras em camadas','Girando','Fundo espectral','Fundo em espiral','Largo'],
   'file:presets/shader-space-ring.frag':['model','Original','Osciloscópio radial','Rosácea','Para dentro','Torcido','Fundo espectral'],
   'file:presets/kaleido-glass.js':['model','Original','Simetria fluida','Reflexão invertida','Rastro difuso'],
-  'file:presets/polar-loom.js':['model','Original','Intenso','Poente refletido'],
+  'file:presets/polar-loom.js':['model','Original','Super vivo','Poente refletido','Rosácea facetada','Coroa fria','Rastro longo','Torção espectral'],
   'file:presets/polar-rose.js':['model','Original','Limpa','Espiral','Histórico curto'],
   'file:presets/color-additive.js':['model','Original','Âmbar e violeta','Patrulha','Rápida','Deriva'],
   'file:presets/hyperdrive.js':['model','Original','Wireframe','Marcha à ré','Luzes internas','Parede ondulada'],
   'file:presets/milkdrop-glass-eddy.js':['model','Pentágono','Triângulo','Quadrado','Hexágono','Disco'],
   'file:presets/couch-velvet-waves.js':['model','Original','Cotelê','Trama cruzada'],
-  'file:presets/fractal-julia.js':['model','Original','Gravura de órbita'],
-  'file:presets/fractal-mandelbrot.js':['model','Original','Curvas de nível'],
+  'file:presets/fractal-julia.js':['model','Original','Gravura de órbita','Bungee Jump'],
+  'file:presets/fractal-mandelbrot.js':['model','Original','Curvas de nível','Bungee Jump'],
   'file:presets/infinity-ribbon.js':['model','Original','Rosácea','Trança'],
   'file:presets/ink-mandala.js':['model','Original','Gravura','Dois giros','Flor de lótus','Estrela de oito pontas','Rosácea de doze eixos','Halo','Filigrana','Pulso radial','Pétalas alternadas'],
   'file:presets/moire-fluid.js':['model','Original','Anéis de interferência','Leques'],
@@ -220,7 +224,7 @@ const PresetSettings=(()=>{
   'shader-octogram':[], 'shader-opal':[],
   'shader-phosphor-current':[[2,3,4]], 'shader-space-grid':[[3,4]],
   'shader-space-planes':[[1,2],[4,5]], 'shader-space-ring':[],
-  'kaleido-glass':[], 'polar-loom':[], 'polar-rose':[],
+  'kaleido-glass':[], 'polar-loom':[[2,3,4]], 'polar-rose':[],
   'color-additive':[], 'hyperdrive':[], 'fractal-julia':[], 'fractal-mandelbrot':[],
   'ink-mandala':[[3,4,5]], 'retro-spectrum':[[3,4],[6,7]], 'scope-bench':[], 'spectral-weave':[[3,4,5]], 'spectral-wow':[],
   'milkdrop-infused-with-the-spiral':[[1,5,6,7],[3,4]],
@@ -599,9 +603,19 @@ const PresetSettings=(()=>{
   const values={};
   const choices=variations;
   const options=modelOptions(key,labels,record,randomizeLook,milkdrop);
-  let renderedModel=options.value,modelPreview,stylePreview;
+  let renderedModel=options.value,modelPreview,stylePreview,mixedModel,mixElapsed=0;
+  const mixSteps=[...options.rows.filter(row=>row.length>1),...options.effects.map(id=>[0,id])];
   const visibleStyle=()=>stylePreview??stageLook.style;
-  const visibleModel=()=>modelPreview??options.value;
+  const visibleModel=()=>modelPreview??mixedModel??options.value;
+  function advanceMix(dt=0){
+   if(!stageLook.mixing||modelPreview!==undefined||!mixSteps.length)return;
+   mixElapsed+=Math.min(.1,dt);
+   if(mixElapsed<5.5)return;
+   mixElapsed=0;
+   const current=visibleModel(),row=randomItem(mixSteps);
+   const choices=row.map(id=>options.choose(current,row,id)).filter(value=>value!==current);
+   if(choices.length)mixedModel=randomItem(choices);
+  }
   function load(){
    const selected=visibleStyle();
    const variation=choices[selected]??choices[0];
@@ -619,7 +633,7 @@ const PresetSettings=(()=>{
   }
   load();
   const introColors=!randomizeLook&&stageLook.style===0&&(stageLook.palette??'original')==='original'&&key==='file:presets/terrain-history.js'&&document.documentElement.dataset.intro==='welcome';
-  return {introColors,record,fields,values,models:labels,options,drawingReset:key==='file:presets/organic-mycelium.js',applyModel(){this.previewModel();},variations:choices,load,
+  return {introColors,record,fields,values,models:labels,options,advanceMix,resetMix(){mixedModel=undefined;mixElapsed=0;},drawingReset:key==='file:presets/organic-mycelium.js',applyModel(){this.resetMix();this.previewModel();},variations:choices,load,
   get visibleStyle(){return visibleStyle();},
   get previewingStyle(){return stylePreview!==undefined;},
   previewStyle(index){stylePreview=index;load();},

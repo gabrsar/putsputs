@@ -38,6 +38,12 @@ void mainImage(out vec4 color,in vec2 pixel){
   float r=length(z),angle=.64*r+.31*sin(era*.43)*exp(-r*r);
   z=turn(angle)*z*(1.+.18*r)-vec2(.20,.06);
  }
+ if(hasOption(5)){
+  float cycle=iMotion/13.,phase=fract(cycle),jump=smoothstep(.11,.55,phase)*(1.-smoothstep(.60,.86,phase));
+  float branch=floor(cycle)+smoothstep(.86,1.,phase);
+  vec2 target=vec2(sin(branch*2.51),cos(branch*1.71))*.43;
+  z=z*exp(-4.0*jump)+target;
+ }
  z/=1.+(hasOption(4)?.045:.21)*iLook.y;
  float rootRadius=length(z);
  vec2 rootDirection=rootRadius>1e-8?z/rootRadius:vec2(1.,0.);

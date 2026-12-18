@@ -83,3 +83,24 @@ test('Storm restores the old weather, including a cloud-only sky and flashes wit
   }
  }
 });
+
+test('Mixing transitions inside the current look without rewriting its saved switches',()=>{
+ const definitions=source.slice(source.indexOf(' const slider='),source.indexOf(' function refreshFilter'));
+ const binding=source.slice(source.indexOf(' function bind('),source.indexOf(' const defaultTint='));
+ const stageLook={style:0,mixing:true};
+ const key='file:presets/polar-loom.js';
+ const saved={[key]:{mods:2,edits:{}}};
+ const bind=new Function('saved','stageLook','reducedMotion','randomItem',definitions+binding+';return bind')(
+  saved,stageLook,{matches:false},items=>items[0]);
+ const look=bind(key);
+ for(let i=0;i<54;i++)look.advanceMix(.1);
+ assert.equal(look.modelChanged(),false);
+ for(let i=0;i<3;i++)look.advanceMix(.1);
+ assert.equal(look.modelChanged(),true);
+ look.commitModel();
+ assert.notEqual(look.values.model,2);
+ assert.equal(saved[key].mods,2);
+ look.resetMix();
+ look.commitModel();
+ assert.equal(look.values.model,2);
+});

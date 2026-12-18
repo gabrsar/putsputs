@@ -146,6 +146,9 @@ cam.logZoom+=Math.max(-dt*.045,Math.min(dt*.045,(desiredLog-cam.logZoom)*(1-Math
 const dx=target[0]-cam.x,dy=target[1]-cam.y,length=Math.hypot(dx,dy);
 const limit=dt*.035/zoom;
 if(length>1e-7){const move=Math.min(limit,length*(1-Math.exp(-dt/5)));cam.x+=dx/length*move;cam.y+=dy/length*move;}
+const model=a.presetParams?.model??0;
+const view=window.avsFractalBungee(s,dt,[cam.x,cam.y,cam.logZoom],
+ [[-.34,.50,4.3],[.485,-.19,4.8],[-.64,-.31,4.4],[.105,.54,4.6]],audio.phrase,Boolean(model&2));
 const rw=Math.max(1,Math.round(w*a.shaderScale)),rh=Math.max(1,Math.round(h*a.shaderScale));
 const petalPhase=audio.journey*.16,stripePhase=audio.journey*.12;
 for(const [name,value]of Object.entries({
@@ -153,9 +156,9 @@ for(const [name,value]of Object.entries({
   orbitPhases:[Math.cos(petalPhase),-Math.sin(petalPhase),Math.sin(stripePhase),Math.cos(stripePhase)],
   orbitPalette:[audio.center*.32,audio.journey*.23],
   resolution:[rw,rh],time:cam.clock,juliaParameter:[-.73+Math.sin(cam.clock*.025)*.012+cam.low*.009,.245+cam.high*.016],
-  isJulia:JULIA?1:0,cameraCenter:[cam.x,cam.y],cameraZoom:Math.exp(cam.logZoom)
+  isJulia:JULIA?1:0,cameraCenter:view.slice(0,2),cameraZoom:Math.exp(view[2])
 }))s.shader.setUniform(name,value);
 s.shader.setUniform('quality',a.shaderTier??3);
-s.shader.setUniform('model',a.presetParams?.model??0);
+s.shader.setUniform('model',model&1);
 s.shader.setUniform('pigment',.055*Math.sin(cam.clock*.19)+.035*(audio.center-.5));
 s.shader.draw(p,a);

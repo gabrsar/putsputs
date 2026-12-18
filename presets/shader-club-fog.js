@@ -10,10 +10,18 @@ bool hasOption(int id){return (int(iLook.x)&(1<<(id-1)))!=0;}
 uniform vec3 iResolution,iBands;
 uniform vec4 iSpectrum[3],iProjectorPose[4],iProjectorScan[4],iProjectorShadow[4];
 uniform float iShow;
+uniform sampler2D iSmoke;
 out vec4 outputColor;
 float hash(vec2 p){return fract(sin(dot(p,vec2(127.1,311.7)))*43758.5453);}
 float noise(vec2 p){vec2 a=floor(p),f=fract(p);f=f*f*(3.-2.*f);return mix(mix(hash(a),hash(a+vec2(1.,0.)),f.x),mix(hash(a+vec2(0.,1.)),hash(a+1.),f.x),f.y);}
+float smokeAt(vec2 p,float depth){
+ vec2 uv=p*vec2(.32,.49)+.5+vec2(depth*.067,depth*.088);
+ vec3 plume=texture(iSmoke,uv).rgb;
+ vec3 weight=vec3(1.-depth,1.-abs(2.*depth-1.),depth);
+ return dot(plume,weight)/dot(weight,vec3(1.));
+}
 float haze(vec2 p,float depth,bool fine){
+ if(hasOption(6))return .045+1.5*smokeAt(p,clamp(depth*.28,0.,1.));
  vec2 q=p*vec2(2.1,3.4)+vec2(iShow*.035*(1.+depth),depth*7.);
  float n=noise(q)*.62+noise(q*2.13+vec2(0.,iShow*.026))*.27;
  n+=fine?noise(q*4.7)*.11:.055;
@@ -64,6 +72,14 @@ vec3 projector(vec2 p,vec2 source,int id,float medium,bool matte){
  float obstruction=1.-occlusion*shadow.z;
  float nearMask=smoothstep(0.,.075,along),range=exp(-along*.20);
  float noteLane=spectral(int(mod(tooth+4.+float(id)*3.,12.)));
+ if(hasOption(6)){
+  float density=smokeAt(p,fract(float(id)*.27+depth*.16));
+  float back=smokeAt(p+vec2(.025,-.028),fract(float(id)*.27+depth*.16));
+  float pockets=smoothstep(.09,.52,density);
+  medium=.025+pockets*1.65+max(0.,density-back)*2.7;
+  bloom*=1.+1.8*pockets;
+  activeTeeth*=mix(.15,1.4,scanTooth);
+ }
  float power=scan.w*(.78+noteLane*1.6+iLook.w*.92);
  beam+=tint*(core*1.28+bloom*(.61+.58*iLook.z)+exp(-distance/(.037+depth*.031))*.22)
       *apertureMask*activeTeeth*nearMask*range*medium*obstruction*power;
@@ -78,7 +94,7 @@ void mainImage(out vec4 color,in vec2 pixel){
  light+=vec3(.032,.043,.074)*fogBody;
  vec2 left=vec2(-aspect*.84,horizon),right=vec2(aspect*.84,horizon);
  vec2 upperLeft=vec2(-aspect*.52,.84),upperRight=vec2(aspect*.48,.91);
- float medium=fogMedium(p);
+ float medium=hasOption(6)?1.:fogMedium(p);
  if(hasOption(1)){light+=vec3(.07,.082,.11)*fogBody;medium=pow(medium,.72)*1.42;}
  vec3 live=projector(p,left,0,medium,false)+projector(p,right,1,medium,false)
           +projector(p,upperLeft,2,medium,false)*.72+projector(p,upperRight,3,medium,false)*.58;
@@ -143,13 +159,117 @@ void main(){
   s.surface = {canvas, gl, program, resolution, bands, show, projectorUniforms, projectorValues};
   s.dispose = () => {
     canvas.remove();
+    s.smoke?.dispose();
+    gl.deleteTexture(s.emptySmoke);
     gl.deleteProgram(program);
     gl.getExtension('WEBGL_lose_context')?.loseContext();
   };
 }
+function createSmoke(gl){
+ const W=352,H=208,program=gl.createProgram();
+ const vertex=`#version 300 es
+ out vec2 uv;
+ void main(){uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(uv*2.-1.,0.,1.);}`;
+ const fragment=`#version 300 es
+ precision highp float;
+ in vec2 uv;
+ uniform sampler2D history;
+ uniform vec2 motion;
+ out vec4 smoke;
+ float plume(vec2 p,vec2 source,float width){
+  vec2 d=(p-source)*vec2(1.,1.4);
+  return exp(-dot(d,d)/width);
+ }
+ void main(){
+  float t=motion.x,beat=motion.y;
+  // The curl terms are perpendicular to the gradient of a stream function.
+  vec2 velocity=vec2(.19*sin(uv.y*13.-t*.6)+.10*cos(uv.y*26.+t*.58),
+    .18*sin(uv.x*14.+t*.53)-.13*cos(uv.x*21.-t*.71));
+  for(int i=0;i<3;i++){
+   float k=float(i),phase=t*.25+k*2.1;
+   vec2 core=vec2(.20+k*.30,.42)+.16*vec2(sin(phase),cos(phase*1.6));
+   vec2 d=uv-core;
+   velocity+=vec2(-d.y,d.x)*exp(-dot(d,d)*24.)*(i==1?-1.:1.)*(.82+beat*.6);
+  }
+  velocity+=vec2(.018,.12+.10*beat);
+  vec2 sampleAt=uv-velocity/30.;
+  vec3 older=texture(history,sampleAt).rgb;
+  vec2 dx=vec2(1./352.,0.),dy=vec2(0.,1./208.);
+  vec3 diffuse=.25*(texture(history,sampleAt+dx).rgb+texture(history,sampleAt-dx).rgb+
+    texture(history,sampleAt+dy).rgb+texture(history,sampleAt-dy).rgb);
+  older=mix(older,diffuse,.16)*.985;
+  vec3 emission=vec3(
+   plume(uv,vec2(.26+.14*sin(t*.7),.19),.005),
+   plume(uv,vec2(.62+.13*cos(t*.6),.30),.008),
+   plume(uv,vec2(.80+.14*sin(t*.4),.12),.006));
+  emission+=.13*vec3(plume(uv,vec2(.50,.49),.012));
+  float edge=smoothstep(.01,.16,uv.x)*smoothstep(.01,.16,1.-uv.x)
+    *smoothstep(.01,.13,uv.y)*smoothstep(.01,.20,1.-uv.y);
+  smoke=vec4((older+emission*(.12+.12*beat))*edge,1.);
+ }`;
+ for(const [type,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
+  const shader=gl.createShader(type);
+  gl.shaderSource(shader,source);gl.compileShader(shader);
+  const error=gl.getShaderParameter(shader,gl.COMPILE_STATUS)?null:gl.getShaderInfoLog(shader);
+  if(!error)gl.attachShader(program,shader);
+  gl.deleteShader(shader);
+  if(error){gl.deleteProgram(program);throw Error(error);}
+ }
+ gl.linkProgram(program);
+ if(!gl.getProgramParameter(program,gl.LINK_STATUS)){
+  const error=gl.getProgramInfoLog(program);gl.deleteProgram(program);throw Error(error);
+ }
+ const states=Array.from({length:2},()=>{
+  const texture=gl.createTexture(),frame=gl.createFramebuffer();
+  gl.bindTexture(gl.TEXTURE_2D,texture);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,W,H,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,frame);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texture,0);
+  return {texture,frame};
+ });
+ const motion=gl.getUniformLocation(program,'motion');
+ gl.useProgram(program);
+ gl.uniform1i(gl.getUniformLocation(program,'history'),0);
+ gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+ let index=0,clock=0,time=0,warm=true;
+ return {step(dt,beat){
+  clock+=Math.min(.1,dt);
+  let steps=warm?24:Math.min(3,Math.floor(clock*30));
+  if(warm){clock=0;warm=false;}else clock-=steps/30;
+  gl.useProgram(program);gl.bindVertexArray(null);gl.disable(gl.BLEND);
+  gl.viewport(0,0,W,H);gl.activeTexture(gl.TEXTURE0);
+  while(steps-->0){
+   gl.bindTexture(gl.TEXTURE_2D,states[index].texture);
+   index=1-index;
+   gl.bindFramebuffer(gl.FRAMEBUFFER,states[index].frame);
+   gl.uniform2f(motion,time,beat);gl.drawArrays(gl.TRIANGLES,0,3);time+=1/30;
+  }
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  return states[index].texture;
+ },dispose(){
+  for(const {texture,frame} of states){gl.deleteTexture(texture);gl.deleteFramebuffer(frame);}
+  gl.deleteProgram(program);
+ }};
+}
 const {canvas,gl,program,resolution,show,projectorUniforms,projectorValues}=s.surface;
+const model=a.presetParams?.model??0;
+s.smokeUniform??=gl.getUniformLocation(program,'iSmoke');
+if(model&32)s.smoke??=createSmoke(gl);
+if(!s.emptySmoke){
+ s.emptySmoke=gl.createTexture();
+ gl.bindTexture(gl.TEXTURE_2D,s.emptySmoke);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);
+}
+const smoke=model&32?s.smoke.step(a.analysisDt??a.dt??1/60,a.bass??0):s.emptySmoke;
 const scale=a.shaderScale??1;
 gl.useProgram(program);
+gl.activeTexture(gl.TEXTURE5);gl.bindTexture(gl.TEXTURE_2D,smoke);gl.uniform1i(s.smokeUniform,5);
+gl.activeTexture(gl.TEXTURE0);
 s.effectQuality??=gl.getUniformLocation(program,'iQuality');
 gl.uniform1i(s.effectQuality,a.shaderTier??3);
 const width = Math.max(1, Math.round(p.width * scale));
@@ -159,7 +279,7 @@ if (canvas.height !== height) canvas.height = height;
 gl.viewport(0, 0, width, height);
 gl.uniform3f(resolution, width, height, 1);
 const audio=window.avsShaderUniforms(a,s,s.surface);
-const clock=(a.time??0)*1.08,model=a.presetParams?.model??0;
+const clock=(a.time??0)*1.08;
 const wallTime=a.analysisTime??a.time??0;
 gl.uniform1f(show,clock);
 

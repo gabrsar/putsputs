@@ -113,22 +113,28 @@ const MilkDrop = (() => {
    preset.comp=preset.comp.slice(0,start)+`vec2 matrixUV=${lens?'moebius_1':'uv'};
     ret=${[life,fluid,wave].join('+').replaceAll(',uv)',',matrixUV)')};}`;
   }
-  if(slug==='charisma'){
-   const sides=changes.find(change=>/^star[457]$/.test(change))?.at(-1)??5;
-   const size=changes.includes('starSize')?.062:.032;
+  if(slug==='charisma'&&changes.length){
+   const points=Number(changes.find(change=>/^star[457]$/.test(change))?.at(-1)??5);
    const count=changes.includes('starCount')?29:13;
-   const wave=preset.waves.find(wave=>wave.baseVals.enabled);
-   if(wave){
-    wave.baseVals.samples=count*Number(sides)*2;
-    wave.point_eqs_str+=`a.point=a.sample*${count}*${Number(sides)*2};
-     a.star=Math.min(${count-1},Math.floor(a.point/${Number(sides)*2}));
-     a.edge=a.point-a.star*${Number(sides)*2};
-     a.angle=a.edge*Math.PI/${sides}+a.time*.35+a.star;
-     a.radius=${size}*(.45+.55*(1-mod(Math.floor(a.edge),2)))*(1+.14*Math.min(a.q1,2));
-     a.x=.5+.38*Math.sin(a.star*2.399+a.time*.12)+a.radius*Math.cos(a.angle);
-     a.y=.5+.36*Math.cos(a.star*1.633+a.time*.15)+a.radius*Math.sin(a.angle);
-     if(a.edge<.7)a.a=0;`;
-   }
+   const columns=count===29?7:5;
+   const size=changes.includes('starSize')?.36:.24;
+   output.push(`vec2 field=uv*vec2(${columns}.,${Math.ceil(count/columns)}.);
+    vec2 starCell=floor(field);
+    float starId=starCell.x+starCell.y*${columns}.;
+    if(starId<${count}.){
+      vec2 jitter=.10*sin(vec2(1.61,2.19)*starId+time*vec2(.43,.37));
+      vec2 ray=(fract(field)-.5-jitter)*vec2(texsize.x/texsize.y*${Math.ceil(count/columns)/columns},1.);
+      float angle=atan(ray.y,ray.x+1e-6)+time*.34+starId*1.27;
+      float sector=6.2831853/${points}.;
+      float edge=abs(mod(angle+sector*.5,sector)-sector*.5);
+      float tip=mix(1.,.44,edge/(sector*.5));
+      float boundary=tip*${size}*(1.+.18*clamp(bass_att,0.,2.));
+      float distance=length(ray)-boundary;
+      float rim=exp(-32.*abs(distance));
+      float body=1.-smoothstep(-.009,.009,distance);
+      vec3 color=.58+.42*cos(vec3(.2,2.27,4.35)+starId*.92+time*.45);
+      ret+=color*(.39*body+.66*rim)*(.58+.28*clamp(bass_att+mid_att,0.,2.));
+    }`);
   }
   if(changes.includes('trail')){
    preset.baseVals.decay=Math.min(.996,(preset.baseVals.decay??.96)+.026);
