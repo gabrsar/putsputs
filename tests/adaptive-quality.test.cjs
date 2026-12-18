@@ -2,17 +2,19 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const vm=require('node:vm');
-const source=fs.readFileSync(require.resolve('../app.js'),'utf8');
+const source=fs.readFileSync(require.resolve('../render-quality.js'),'utf8');
 function simulate(mode='auto',shader=true){
  const sketch={width:1920,height:1080,drawingContext:{},pixelDensity(v){return v}};
- const context={sketch,qualityControl:{value:mode},libraryDialog:{},document:{},window:{devicePixelRatio:1},directWebGL:true,sharpCanvas:false,a:{},performance};
- vm.runInNewContext(source.slice(source.indexOf('let probeBase='),source.indexOf('function disposeCurrentState'))+
-  'nativeShader='+shader+';resetAutoQuality();',context);
+ const output={};
+ const context={document:{},window:{devicePixelRatio:1},performance};
+ vm.runInNewContext(source,context);
+ const quality=context.createRenderQuality({value:mode},{},output);
+ quality.reset(sketch);
  return (fps,seconds)=>{
   sketch.deltaTime=1000/fps;
-  for(let i=0;i<fps*seconds;i++)context.observeFrameTime(sketch);
-  context.setRenderQuality(sketch);
-  return {...context.a};
+  for(let i=0;i<fps*seconds;i++)quality.observe(sketch,shader);
+  quality.apply(sketch,{nativeShader:shader,directWebGL:true});
+  return {...output};
  };
 }
 test('sustained overload halves dimensions, then recovers in steps',()=>{

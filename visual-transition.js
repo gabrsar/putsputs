@@ -95,7 +95,8 @@
    return texture;
   });
   gl.pixelStorei(gl.UNPACK_FLIP_Y_WEBGL,true);
-  return (t,x)=>{
+  const sizes=textures.map(()=>({width:0,height:0}));
+  function draw(t,x){
    if(gl.isContextLost())return null;
    // Bound compositor cost on high-DPI stages.
    const scale=Math.min(1,Math.sqrt(2073600/(t.canvas.width*t.canvas.height)));
@@ -105,25 +106,46 @@
    for(const [index,source] of [t.old,t.next].entries()){
     gl.activeTexture(gl.TEXTURE0+index);
     gl.bindTexture(gl.TEXTURE_2D,textures[index]);
-    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);
+    const size=sizes[index];
+    if(size.width!==source.width||size.height!==source.height){
+     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,source);
+     size.width=source.width;size.height=source.height;
+    }else gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,source);
    }
    gl.uniform2f(uniforms.size,w,h);
    gl.uniform1f(uniforms.progress,x);
    gl.drawArrays(gl.TRIANGLES,0,3);
    return canvas;
-  };
+  }
+  function releaseFrames(){
+   if(sizes.every(size=>size.width===0))return;
+   for(const [index,texture] of textures.entries()){
+    gl.activeTexture(gl.TEXTURE0+index);
+    gl.bindTexture(gl.TEXTURE_2D,texture);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+    sizes[index].width=sizes[index].height=0;
+   }
+   canvas.width=canvas.height=1;
+  }
+  return {draw,releaseFrames};
  }
  let mixer;
  function composite(t,x,cheap){
   if(x>=1){paint(t.canvas,t.next);return;}
   const weight=ease(x);
   if(!cheap&&mixer===undefined)mixer=createMixer();
-  const frame=cheap?null:mixer?.(t,weight);
+  const frame=cheap?null:mixer?.draw(t,weight);
   if(frame){paint(t.canvas,frame);return;}
   paint(t.canvas,t.old);
   paint(t.canvas,t.next,weight,false);
  }
- function finish(){if(!active)return;dispose(active.previous);active.old.width=active.old.height=active.next.width=active.next.height=0;active=null;}
+ function finish(){
+  if(!active)return;
+  dispose(active.previous);
+  active.old.width=active.old.height=active.next.width=active.next.height=0;
+  active=null;
+  mixer?.releaseFrames();
+ }
  window.visualTransition={
   get active(){return !!active;},
   begin(canvas,previous){
@@ -139,7 +161,7 @@
   render(p,a,drawCurrent){
    const t=active;if(!t){drawCurrent();return;}
    // A resize is harmless: the independent buffers scale on copy, then follow the new canvas.
-   const freezeOutgoing=t.interrupted||a.renderTransitionCheap||t.previous.nativeShader;
+   const freezeOutgoing=t.interrupted||a.renderTransitionCheap||t.previous.mode.nativeShader;
    if(!freezeOutgoing||!t.oldPainted){
     paint(t.canvas,t.old);
     if(!t.oldFailed){p.push();try{t.previous.fn(p,a,t.previous.state);}catch(error){t.oldFailed=true;console.warn('Previous preset:',error.message);}finally{p.pop();}}
@@ -153,7 +175,7 @@
    drawCurrent();paint(t.next,t.canvas);
    t.elapsed+=Math.min(.1,Math.max(0,p.deltaTime/1000));
    const x=clamp(t.elapsed/t.duration);
-   composite(t,x,a.renderTransitionCheap||t.previous.nativeShader);
+   composite(t,x,a.renderTransitionCheap||t.previous.mode.nativeShader);
    if(x===1)finish();
   },
   recover(){if(!active)return null;const t=active,previous=t.previous;paint(t.canvas,t.old);t.previous=null;finish();return previous;},

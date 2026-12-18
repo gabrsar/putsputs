@@ -2,6 +2,7 @@
 (() => {
  const dialog=document.getElementById('library-dialog');
  const cache=new Map(),sourceCache=new Map(),targets=new Map(),visible=new Set();
+ const sourceLimit=16;
  const thumbWidth=192,thumbHeight=108,thumbDensity=2,warmFrames=8,previewFps=12;
  const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
  let ready,engine,running=false,hover=null,hoverTimer;
@@ -12,7 +13,7 @@
   if(!target.el.isConnected)return;
   let img=target.el.querySelector('img');
   if(!img){
-   img=document.createElement('img');img.alt='';img.decoding='async';target.el.prepend(img);
+   img=document.createElement('img');img.alt='';img.decoding='async';img.loading='lazy';target.el.prepend(img);
    img.addEventListener('error',()=>{
     if(!img.getAttribute('src')?.startsWith('./assets/previews/'))return;
     if(cache.get(target.entry.value)===img.getAttribute('src'))cache.delete(target.entry.value);
@@ -39,7 +40,8 @@
   const bands=Object.entries(groups);
   const spectrum=new Float32Array(audible?input.spectrum.length:1024);
   const waveform=new Float32Array(audible?input.waveform.length:2048);
-  const frame={...input,dt:1/previewFps,fps:previewFps,seed:1337,rand:random,groups,waveform,spectrum,
+  // Stage model bits are specific to its preset. Preview each card with its own code defaults.
+  const frame={...input,presetParams:undefined,dt:1/previewFps,fps:previewFps,seed:1337,rand:random,groups,waveform,spectrum,
    detailMagnitude:audible?input.detailMagnitude:null,stereo:audible?input.stereo:null,
    binHz:audible?input.binHz||48000/2048:48000/2048,renderScale:1,pixelDensity:thumbDensity,shaderScale:1,shaderTier:3,drawFinishedShader:window.drawFinishedShader,showHUD:false,
    mouse:{inside:false,nx:.5,ny:.5,clicked:false,pressed:false,vx:0,vy:0},keyboard:{down:()=>false,pressed:()=>false},
@@ -66,14 +68,15 @@
   };
  }
  function source(value){
-  if(!sourceCache.has(value)){
-   const request=window.presetLibrary.getCode(value).catch(error=>{
-    if(sourceCache.get(value)===request)sourceCache.delete(value);
-    throw error;
-   });
-   sourceCache.set(value,request);
-  }
-  return sourceCache.get(value);
+  let request=sourceCache.get(value);
+  if(request)sourceCache.delete(value);
+  else request=window.presetLibrary.getCode(value).catch(error=>{
+   if(sourceCache.get(value)===request)sourceCache.delete(value);
+   throw error;
+  });
+  sourceCache.set(value,request);
+  if(sourceCache.size>sourceLimit)sourceCache.delete(sourceCache.keys().next().value);
+  return request;
  }
  function eligible(target){return target.el.isConnected&&visible.has(target)&&!target.failed;}
  function savePreview(p,target){
@@ -85,6 +88,7 @@
   const revision=target.revision;
   const current=()=>available()&&eligible(target)&&revision===target.revision&&
    (live?hover===target:!hover);
+  if(!current())return;
   let count=0,seed=1337;
   const random=(lo,hi)=>{
    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
@@ -167,8 +171,8 @@
     if(!el.isConnected){observer.unobserve(el);targets.delete(el);visible.delete(target);}
     else if(target.entry.archive)activeArchive.add(target.entry.value);
    }
-   for(const key of sourceCache.keys())if(key.startsWith('milkdrop:')&&!activeArchive.has(key)){
-    sourceCache.delete(key);cache.delete(key);
+   for(const entries of [sourceCache,cache]){
+    for(const key of entries.keys())if(key.startsWith('milkdrop:')&&!activeArchive.has(key))entries.delete(key);
    }
    pump();
   },
@@ -184,7 +188,9 @@
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopHover();else pump();});
  new MutationObserver(()=>{if(available())pump();else stopHover();}).observe(dialog,{attributes:true,attributeFilter:['open']});
  document.addEventListener('avs-library-changed',()=>{
-  for(const key of sourceCache.keys())if(key.startsWith('local:')){sourceCache.delete(key);cache.delete(key);}
+  for(const entries of [sourceCache,cache]){
+   for(const key of entries.keys())if(key.startsWith('local:'))entries.delete(key);
+  }
   for(const target of targets.values())if(target.entry.value.startsWith('local:')){
    target.revision++;target.failed=false;target.el.querySelector('img')?.remove();target.el.classList.remove('has-preview');
   }

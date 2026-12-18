@@ -37,6 +37,16 @@ The **FFT Playground** reference script (`presets/fft-playground.js`) provides a
 Ace loads from its CDN. Legacy sketches load p5.js on demand. DM Sans and Space Grotesk are self-hosted
 under their SIL Open Font Licenses in assets/fonts/.
 
+## Project layout
+
+- `index.html`, `studio.css` and `studio-ui.js` provide the studio interface.
+- `app.js` connects the input, editor and active renderer. `render-quality.js` adapts
+  resolution and shader detail, and `visual-transition.js` runs the crossfade.
+- `player.js`, `audio-groups.js` and `rhythm-analysis.js` handle playback and analysis.
+  `capture.html` and `capture-host.js` handle audio sharing in a separate window.
+- `presets/` contains the visual code and `preset-previews.js` renders gallery cards.
+  `tests/` contains regression checks.
+
 ## Three ways to explore
 
 - **Primeira visita** explains the app and offers a no-permission visual demo.
@@ -46,7 +56,7 @@ under their SIL Open Font Licenses in assets/fonts/.
 Checkboxes on preset cards control shuffle eligibility. Manual selection remains possible.
 Shuffle draws from enabled presets without repeating within a cycle. Timing is randomized;
 sustained changes in energy/timbre may advance a transition, with a minimum dwell time.
-Crossfades use a separate image overlay, so feedback renderers are not contaminated.
+Crossfades use independent image buffers to preserve each visual’s feedback.
 
 ## Audio
 

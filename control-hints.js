@@ -4,10 +4,10 @@
   const id = 'puts-control-hint';
   const controls = 'button,summary,select,textarea,input:not([type=hidden]),a[href],meter,canvas[aria-label],[role=button],[role=switch],[contenteditable=true],.ace_editor,#stage-color-plane';
   const pressed = el => el.getAttribute('aria-pressed') === 'true';
-  const mixing = el => el.matches('input') ? el.checked : pressed(el);
   const touchControls = matchMedia('(pointer: coarse)');
   const editKeys = [/Mac|iPhone|iPad|iPod/.test(navigator.platform) ? '⌘' : 'Ctrl', 'Enter'];
   const descriptions = [
+    ['.icon-summary', el => el.querySelector('span').textContent+' · '+el.querySelector('strong').textContent, 'open'],
     ['#about-toggle', 'Abrir informações e atalhos', 'open'],
     ['#track-picker,#fullscreen-track-picker', 'Escolher a fonte de áudio', 'sound', {
       detail: 'Use música do aparelho, rádios, microfone ou áudio do computador.'
@@ -24,24 +24,30 @@
     ['#local-files-toggle', 'Abrir opções de música local', 'open'],
     ['#radio-random', 'Sintonizar uma rádio aleatória', 'sound'],
     ['#radio-star', el => el.getAttribute('aria-pressed') === 'true' ? 'Remover dos favoritos' : 'Favoritar rádio', null],
-    ['#relaxation-list button', 'Alternar este som ambiente', 'sound'],
+    ['#relaxation-list button', el => el.getAttribute('aria-label'), 'sound'],
     ['#deck-prev', 'Visual anterior', 'back', {keys: ['←']}],
     ['#deck-next', 'Próximo visual', 'next', {keys: ['→']}],
     ['#preset-prev', 'Visual anterior', 'back'],
     ['#preset-next', 'Próximo visual', 'next'],
     ['#quick-variation button[data-prismatic]', 'Prismática', 'prism', {
-      detail: 'As cores do visual atual percorrem o arco-íris a cada 16 segundos.'
+      detail: 'As cores do visual atual percorrem o arco-íris a cada 16 segundos.',
+      extra: () => touchControls.matches
+        ? 'Toque para ativar o ciclo de cores. Escolha Original para sair desse efeito.'
+        : 'Passe o mouse para experimentar. Clique ou toque para manter o ciclo de cores.'
     }],
     ['#library-toggle', 'Abrir a biblioteca de visuais', 'open', {
-      detail: 'Explore as prévias e escolha os visuais da sua sessão.'
+      detail: 'Explore as prévias e escolha os visuais da sua sessão.',
+      extra: 'Na seção Troca automática, marque quais visuais entram na sequência.'
     }],
-    ['#mixing-toggle,#stage-mixing', el => mixing(el) ? 'Desativar Mixing' : 'Ativar Mixing', 'mix', {
+    ['#mixing-toggle,#stage-mixing', el => pressed(el) ? 'Desativar Mixing' : 'Ativar Mixing', 'mix', {
       detail: 'Em visuais compatíveis, alterna entre modelos e efeitos do próprio visual a cada poucos segundos, com transições suaves.',
       activeDetail: 'Volta ao modelo e aos efeitos que você escolheu.',
-      active: mixing
+      active: pressed,
+      extra: 'No visual Raios, por exemplo, o Mixing pode trocar o céu ou ligar e desligar a chuva.'
     }],
     ['#shuffle-interval', 'Escolher quando trocar de visual', 'open', {
-      detail: 'Fixe o visual ou troque por tempo, faixa ou viradas da música.'
+      detail: 'Fixe o visual ou troque por tempo, faixa ou viradas da música.',
+      extra: 'Dinâmico acompanha as frases da música. Por música troca de visual a cada faixa ou após 6 segundos de silêncio em fontes contínuas.'
     }],
     ['#shuffle-mode', el => pressed(el) ? 'Pausar troca de visuais' : 'Retomar troca de visuais', null, {
       detail: 'Sorteia visuais da sessão no intervalo escolhido.',
@@ -66,14 +72,19 @@
     }],
     ['#about-close,#library-close,#source-close,#capture-guide-close,#stage-color-close,#visual-credit-dialog button,[data-close-panel]',
       el => el.getAttribute('aria-label'), null, {keys: ['Esc']}],
-    ['#desktop-keys', 'Dispensar os atalhos na tela', null],
     ['#visual-credit', 'Ver créditos do visual', 'open'],
     ['#stage-color-settings', 'Escolher a cor do palco', 'open'],
     ['#stage-color-plane', 'Escolher saturação e brilho', 'range'],
     ['#stage-tempo,#visual-speed', 'Ajustar a velocidade do movimento', 'range'],
-    ['#render-quality', 'Ajustar qualidade e desempenho', 'open'],
-    ['#gain', 'Aumentar ou reduzir a resposta ao som', 'range'],
-    ['#smooth', 'Suavizar a resposta ao som', 'range'],
+    ['#render-quality', 'Ajustar qualidade e desempenho', 'open', {
+      detail: 'Trocar a qualidade reinicia o visual e mantém o áudio. No modo automático, os shaders ajustam resolução e efeitos.'
+    }],
+    ['#gain', 'Aumentar ou reduzir a resposta ao som', 'range', {
+      detail: 'Aumente o ganho se o visual mal reage a sons baixos. Use o controle de volume para mudar o que você ouve.'
+    }],
+    ['#smooth', 'Suavizar a resposta ao som', 'range', {
+      detail: 'Valores altos suavizam as mudanças rápidas no espectro. Valores baixos acompanham melhor as batidas.'
+    }],
     ['#scope', 'Ver onda e frequências do áudio', 'sound'],
     ['#demo', 'Testar com som sintético', 'sound'],
     ['#run', 'Executar o código do visual', null, {
@@ -98,6 +109,7 @@
   picture.className = 'control-hint-picture';
   picture.setAttribute('aria-hidden', 'true');
   const content = document.createElement('span');
+  content.className = 'control-hint-content';
   const heading = document.createElement('span');
   heading.className = 'control-hint-heading';
   const caption = document.createElement('span');
@@ -107,7 +119,12 @@
   heading.append(caption, shortcut);
   const detail = document.createElement('span');
   detail.className = 'control-hint-detail';
-  content.append(heading, detail);
+  const extraDetail = document.createElement('span');
+  extraDetail.className = 'control-hint-extra';
+  const preview = document.createElement('span');
+  preview.className = 'control-hint-preview';
+  preview.setAttribute('aria-hidden', 'true');
+  content.append(heading, detail, extraDetail, preview);
   popup.append(picture, content);
   document.body.append(popup);
 
@@ -132,7 +149,8 @@
       const resolve = value => typeof value === 'function' ? value(el) : value;
       const explanation = resolve(options.detail);
       const activeDetail = options.active?.(el) ? options.activeDetail : '';
-      return [translate(resolve(source)), drawing, [explanation, activeDetail].filter(Boolean).map(line => translate(line)).join(' '), resolve(options.keys)];
+      const description = [explanation, activeDetail].filter(Boolean).map(line => translate(line)).join(' ');
+      return [translate(resolve(source)), drawing, description, resolve(options.keys), translate(resolve(options.extra))];
     }
     // Named icon buttons still need a visible label. Text buttons and fields
     // already explain themselves unless they have a specific description above.
@@ -161,10 +179,14 @@
     target = nativeTitle = null;
   }
 
-  function draw([text, drawing, explanation, keys = []]) {
+  function draw([text, drawing, explanation, keys = [], extra = '']) {
     caption.textContent = text;
     detail.textContent = explanation || '';
     detail.hidden = !explanation;
+    extraDetail.textContent = extra;
+    extraDetail.hidden = true;
+    preview.hidden = true;
+    popup.dataset.effect = drawing === 'mix' || drawing === 'prism' ? drawing : '';
     shortcut.replaceChildren();
     shortcut.hidden = !keys.length;
     for (const key of keys) {
@@ -179,17 +201,32 @@
     popup.dir = document.documentElement.dir || 'ltr';
     const anchor = target.getBoundingClientRect();
     const viewport = window.visualViewport;
-    const left = viewport?.offsetLeft ?? 0, top = viewport?.offsetTop ?? 0;
-    const right = left + (viewport?.width ?? document.documentElement.clientWidth);
-    const bottom = top + (viewport?.height ?? window.innerHeight);
-    const gap = 8;
-    popup.style.maxWidth = Math.min(explanation ? 294 : 248, right - left - 2 * gap) + 'px';
+    const viewLeft = viewport?.offsetLeft ?? 0;
+    const viewTop = viewport?.offsetTop ?? 0;
+    const css = getComputedStyle(popup);
+    const inset = side => Math.max(12, parseFloat(css.getPropertyValue('--hint-safe-' + side)) || 0);
+    const left = viewLeft + inset('left');
+    const right = viewLeft + (viewport?.width ?? document.documentElement.clientWidth) - inset('right');
+    const top = viewTop + inset('top');
+    const bottom = viewTop + (viewport?.height ?? window.innerHeight) - inset('bottom');
+    const gap = 10;
+    popup.style.setProperty('--hint-available-width', Math.max(0, right - left) + 'px');
+    const spaceAbove = anchor.top - gap - top;
+    const spaceBelow = bottom - anchor.bottom - gap;
+    const availableHeight = Math.max(spaceAbove, spaceBelow);
+    function addIfItFits(section) {
+      section.hidden = false;
+      if (popup.getBoundingClientRect().height > availableHeight) section.hidden = true;
+    }
+    // Keep the essential explanation available when only the compact hint fits.
+    if (popup.dataset.effect) addIfItFits(preview);
+    if (extra) addIfItFits(extraDetail);
     const {width, height} = popup.getBoundingClientRect();
-    const below = anchor.bottom + gap + height <= bottom - gap;
+    const below = spaceBelow >= height || (spaceAbove < height && spaceBelow >= spaceAbove);
     const y = below ? anchor.bottom + gap : anchor.top - gap - height;
     const x = anchor.left + (anchor.width - width) / 2;
-    popup.style.left = Math.max(left + gap, Math.min(x, right - width - gap)) + 'px';
-    popup.style.top = Math.max(top + gap, Math.min(y, bottom - height - gap)) + 'px';
+    popup.style.left = Math.max(left, Math.min(x, right - width)) + 'px';
+    popup.style.top = Math.max(top, Math.min(y, bottom - height)) + 'px';
     popup.dataset.side = below ? 'below' : 'above';
   }
 
@@ -256,7 +293,8 @@
     if (press?.id !== event.pointerId) return;
     if (press.shown) {
       blockedClick = press;
-      linger = setTimeout(close, detail.hidden ? 2000 : 4500);
+      const readingTime = detail.hidden ? 2000 : extraDetail.hidden ? 5500 : 8000;
+      linger = setTimeout(close, readingTime);
     } else close();
     press = null;
   }, true);

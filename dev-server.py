@@ -51,10 +51,10 @@ class Handler(SimpleHTTPRequestHandler):
             self.send_header("Content-Length", "0")
             self.end_headers()
             return
-        # Chrome seeks within local FLAC files using single byte ranges.
+        # Chrome seeks within local audio files using single byte ranges.
         request = self.headers.get("Range", "")
         match = re.fullmatch(r"bytes=(\d+)-(\d*)", request)
-        if match and re.fullmatch(r"/assets/audio/[\w-]+\.flac", path):
+        if match and re.fullmatch(r"/assets/audio/[\w-]+\.(?:flac|mp3)", path):
             file = ROOT / path[1:]
             if not file.is_file():
                 self.send_error(404)
@@ -69,7 +69,7 @@ class Handler(SimpleHTTPRequestHandler):
                     self.end_headers()
                     return
                 self.send_response(206)
-                self.send_header("Content-Type", "audio/flac")
+                self.send_header("Content-Type", "audio/mpeg" if file.suffix == ".mp3" else "audio/flac")
                 self.send_header("Accept-Ranges", "bytes")
                 self.send_header("Content-Range", f"bytes {start}-{end}/{size}")
                 remaining = end - start + 1

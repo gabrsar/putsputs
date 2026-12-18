@@ -19,17 +19,17 @@ else blueCRT();
 
 function radarBeep(){
  const short=Math.min(w,h),long=Math.max(w,h);
- const size=Math.min(long*1.07,short*2.1);
+ const size=model&1024?Math.hypot(w,h)/.94:model&2048?short:Math.min(long*1.07,short*2.1);
  const unit=640,center=unit/2,radius=center*.94,tau=Math.PI*2;
  const dt=Math.min(.15,a.analysisDt??a.dt??1/60);
- const threshold=.125,bands=80,minHz=35,maxHz=16000,ratio=maxHz/minHz;
+ const threshold=.125,bands=160,minHz=35,maxHz=16000,ratio=maxHz/minHz;
  const octaves=Boolean(model&32),attacks=Boolean(model&64),persistent=Boolean(model&128);
  if(!s.radar){
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=unit;
   const glow=document.createElement('canvas');
   glow.width=glow.height=unit/2;
-  s.radar={time:0,echoes:[],glow:glow.getContext('2d'),ink:canvas.getContext('2d'),turn:0,speed:1,bleepAge:1,
+  s.radar={pixels:canvas.getContext("2d").createImageData(unit,unit),events:new Uint8Array(bands),time:0,targets:[],pulse:0,echoes:[],glow:glow.getContext('2d'),ink:canvas.getContext('2d'),turn:0,speed:1,bleepAge:1,
    levels:new Float32Array(bands),pending:new Float32Array(bands),pitches:new Float32Array(bands)};
  }
  const state=s.radar,ink=state.ink;
@@ -42,6 +42,7 @@ function radarBeep(){
  const groups=Object.values(a.groups??{}).sort((left,right)=>left.low-right.low);
  const fft=a.detailMagnitude?.length?a.detailMagnitude:null;
  const binHz=a.detailBinHz||a.binHz||24;
+ let bassAttack=0;
  let groupIndex=0,peak=0,peakPitch=0;
  for(let band=0;band<bands;band++){
   const lo=minHz*ratio**(band/bands),hi=minHz*ratio**((band+1)/bands);
@@ -65,11 +66,38 @@ function radarBeep(){
   }
   const pitch=Math.max(0,Math.min(1,Math.log(hz/minHz)/Math.log(ratio)));
   const previous=state.levels[band];
+  if(hz<180)bassAttack=Math.max(bassAttack,level-previous);
   state.levels[band]+=(level-previous)*(-Math.expm1(-dt/.13));
   const mark=attacks?Math.max(0,level-previous)*1.5:level;
+  const bin=Math.round(hz/binHz);
+  const isolated=fft&&level>.54&&fft[bin]>1.6*Math.max(fft[bin-1]??0,fft[bin+1]??0);
+  if(level>.76&&level-previous>.22)state.events[band]=2;
+  else if((isolated||(level>.46&&level-previous>.12))&&!state.events[band])state.events[band]=1;
   if(mark>=state.pending[band]){state.pending[band]=Math.min(1,mark);state.pitches[band]=pitch;}
   if(mark>peak){peak=mark;peakPitch=pitch;}
  }
+ // Take one contact per transient, independent of the sweep sampling rate.
+ const onset=Math.min(1,a.rhythm?.onset??0);
+ let threat=-1,highlight=-1;
+ for(let i=0;i<bands;i++){
+  if((model&16384)&&minHz*ratio**state.pitches[i]>250)continue;
+  if(state.events[i]===2&&(threat<0||state.pending[i]>state.pending[threat]))threat=i;
+  if(state.events[i]===1&&(highlight<0||state.pending[i]>state.pending[highlight]))highlight=i;
+ }
+ // Trigger once per attack so sustained sound cannot hold the zoom open.
+ const hit=Math.min(1,Math.max(onset*2.4,bassAttack*3,threat>=0?.8:0));
+ state.pulse*=Math.exp(-dt/.20);
+ if(hit>.14&&hit>(state.lastHit??0)+.035&&state.time>=(state.nextPulse??0)){
+  state.pulse=Math.sqrt(hit);
+  state.nextPulse=state.time+.18;
+ }
+ state.lastHit=hit;
+ state.pulseVisual=(state.pulseVisual??0)+(state.pulse-(state.pulseVisual??0))*(-Math.expm1(-dt/.055));
+ const screen=Boolean(model&131072);
+ const amount=model&32768 ? .025 : 0;
+ const zoom=1+amount*state.pulseVisual;
+ const scale=size*zoom/(unit*(model&2048?1+amount:1));
+ state.targets=state.targets.filter(t=>state.time-t.time<t.life);
  const spokes=256,last=Math.floor(state.turn*spokes),first=Math.floor(old*spokes)+1;
  if(last>=first){
   for(let tick=Math.max(first,last-15);tick<=last;tick++){
@@ -81,10 +109,25 @@ function radarBeep(){
     const octave=Math.floor(pitch*Math.log2(ratio))/Math.floor(Math.log2(ratio));
     const range=radius*(.99-.93*(octaves?octave:pitch**1.22));
     const x=center+cos*range,y=center+sin*range;
-    state.echoes.push({x,y,dot:.55+amplitude*3.7,amplitude,time:state.time,
-     color:`hsl(${106+pitch*70},92%,66%)`,ring:Boolean(model&256)&&amplitude>.36});
+    // Fixed scatter per return keeps the trail still as it fades.
+    const seed=(tick*137+band*73)%256;
+    state.echoes.push({x,y,seed,pitch,event:state.events[band],amplitude,time:state.time});
    }
   }
+  for(const band of [threat,highlight]){
+   if(band<0||state.pending[band]<threshold)continue;
+   const enemy=band===threat;
+   if(enemy&&(state.time<(state.nextEnemy??0)))continue;
+   const pitch=state.pitches[band];
+   const octave=Math.floor(pitch*Math.log2(ratio))/Math.floor(Math.log2(ratio));
+   const range=radius*(.99-.93*(octaves?octave:pitch**1.22));
+   if(range<43)continue;
+   const x=center+Math.cos(tau*state.turn)*range,y=center+Math.sin(tau*state.turn)*range;
+   if(state.targets.some(t=>(t.enemy===enemy&&state.time-t.time<.23)||Math.hypot(t.x-x,t.y-y)<25))continue;
+   if(enemy)state.nextEnemy=state.time+2.2;
+   state.targets.push({x,y,pitch,enemy,time:state.time,life:1.2+state.pending[band]*1.8});
+  }
+  state.events.fill(0);
   state.pending.fill(0);
   if(!(model&512)&&peak>=threshold&&state.bleepAge>=.14){
    a.playRadarBleep?.(peakPitch,Math.min(1,peak),0);
@@ -95,21 +138,48 @@ function radarBeep(){
  // Redraw from timestamps so rounding in an 8-bit alpha buffer cannot
  // leave a permanent bright residue, even at high refresh rates.
  const lifetime=persistent?4.6:2.25;
- ink.clearRect(0,0,unit,unit);
- let expired=0;
+ const pixels=state.pixels.data;
+ pixels.fill(0);
+ if(!state.scatter)state.scatter=Array.from({length:256},(_,i)=>{
+  const r=((i*97)%256)/256;
+  return [Math.cos(i*2.4)*r,Math.sin(i*2.4)*r];
+ });
+ // Strong echoes can outlive newer weak ones. Compact all survivors in place.
+ let alive=0;
  for(const echo of state.echoes){
-  const age=(state.time-echo.time)/lifetime;
-  if(age>=1){expired++;continue;}
-  ink.globalAlpha=(1-age)**1.65*(.52+.48*echo.amplitude);
-  ink.fillStyle=echo.color;
-  ink.beginPath();ink.arc(echo.x,echo.y,echo.dot,0,tau);ink.fill();
-  if(echo.ring){
-   ink.strokeStyle='#79ebbe';ink.lineWidth=.7;
-   ink.beginPath();ink.arc(echo.x,echo.y,echo.dot+2.5,0,tau);ink.stroke();
+  const {amplitude,pitch,event}=echo;
+  const age=(state.time-echo.time)/(lifetime*(.32+1.25*amplitude));
+  if(age>=1)continue;
+  state.echoes[alive++]=echo;
+  if((model&16384)&&minHz*ratio**pitch>250)continue;
+  const highlight=(model&4096)&&event;
+  const spectrum=model&8192;
+  const red=highlight?255:spectrum?45+180*pitch:65;
+  const green=highlight===2?52:highlight?220:spectrum?245-150*pitch:255;
+  const blue=highlight?38:spectrum?255:95+145*pitch;
+  const alpha=(1-age)**1.45*(highlight?255:45+160*amplitude);
+  const spread=2+amplitude*5;
+  for(let i=0;i<2+Math.floor(amplitude*12);i++){
+   const offset=state.scatter[(echo.seed+i*31)&255];
+   const x=Math.round(echo.x+offset[0]*spread),y=Math.round(echo.y+offset[1]*spread);
+   const n=(y*unit+x)*4;
+   if(alpha>pixels[n+3]){
+    pixels[n]=red;pixels[n+1]=green;pixels[n+2]=blue;pixels[n+3]=alpha;
+   }
   }
  }
- state.echoes.splice(0,expired);
- ink.globalAlpha=1;
+ state.echoes.length=alive;
+ ink.putImageData(state.pixels,0,0);
+ if(model&256){
+  ink.strokeStyle='#79ebbe';ink.lineWidth=.7;
+  for(const echo of state.echoes){
+   const age=(state.time-echo.time)/.6;
+   if(age>=1||echo.amplitude<.55||((model&16384)&&minHz*ratio**echo.pitch>250))continue;
+   ink.globalAlpha=.6*(1-age);
+   ink.beginPath();ink.arc(echo.x,echo.y,3+age*8,0,tau);ink.stroke();
+  }
+  ink.globalAlpha=1;
+ }
 
  // Soft leading edge and a wider phosphor tail behind the rotating beam.
  const bearing=tau*(state.turn%1);
@@ -128,14 +198,15 @@ function radarBeep(){
 
  ctx.fillStyle='#010606';ctx.fillRect(0,0,w,h);
  ctx.save();
- ctx.translate(w/2,h/2);ctx.scale(size/unit,size/unit);
+ ctx.translate(w/2,h/2);ctx.scale(scale,scale);
  ctx.rotate(-.07);
  ctx.translate(-center,-center);
  const glass=ctx.createRadialGradient(center,center*.87,0,center,center,radius);
  glass.addColorStop(0,'#0c3024');glass.addColorStop(.87,'#051b15');glass.addColorStop(1,'#010606');
  ctx.fillStyle=glass;ctx.fillRect(0,0,unit,unit);
- ctx.globalAlpha=.72;ctx.drawImage(glow.canvas,0,0,unit,unit);
- ctx.globalAlpha=.90;ctx.drawImage(ink.canvas,0,0);
+ const brightness=screen ? state.pulseVisual : 0;
+ ctx.globalAlpha=.72+.14*brightness;ctx.drawImage(glow.canvas,0,0,unit,unit);
+ ctx.globalAlpha=.90+.07*brightness;ctx.drawImage(ink.canvas,0,0);
  ctx.globalAlpha=1;
  ctx.fillStyle='#00100938';
  for(let y=0;y<unit;y+=2)ctx.fillRect(0,y,unit,.72);
@@ -143,6 +214,67 @@ function radarBeep(){
  shade.addColorStop(0,'#01060600');shade.addColorStop(.74,'#01060609');
  shade.addColorStop(.94,'#01060647');shade.addColorStop(1,'#010606');
  ctx.fillStyle=shade;ctx.fillRect(0,0,unit,unit);
+ // Draw contacts with fixed phosphor grain and scanline gaps.
+ ctx.translate(center,center);
+ if(!(model&65536))for(const t of state.targets){
+  if((model&16384)&&minHz*ratio**t.pitch>250)continue;
+  const age=state.time-t.time;
+  ctx.save();
+  ctx.translate(t.x-center,t.y-center);
+  const fade=Math.min(1,(t.life-age)*2);
+  const seed=Math.round(t.x*13+t.y*31);
+  const grain=index=>{
+   const value=Math.sin(seed+index*78.233)*43758.5453;
+   return value-Math.floor(value);
+  };
+  ctx.globalAlpha=fade;
+  ctx.save();
+  ctx.beginPath();
+  for(let y=-18;y<18;y+=2){
+   const gap=.35+grain(20+y)*.8;
+   ctx.rect(-18,y,36,2-gap);
+  }
+  ctx.clip();
+  ctx.strokeStyle=ctx.fillStyle=t.enemy?'#ff5049':'#ffe55c';
+  ctx.lineWidth=1.45;
+  ctx.shadowColor=ctx.strokeStyle;ctx.shadowBlur=5;
+  if(t.enemy){
+   ctx.rotate(Math.atan2(center-t.y,center-t.x));
+   ctx.beginPath();ctx.moveTo(6,0);ctx.lineTo(-5,-5);
+   ctx.lineTo(-2,0);ctx.lineTo(-5,5);ctx.closePath();ctx.fill();
+   const edge=10;
+   for(let j=0;j<4;j++){
+    ctx.rotate(tau/4);ctx.beginPath();ctx.moveTo(edge-4,edge);
+    ctx.lineTo(edge,edge);ctx.lineTo(edge,edge-4);ctx.stroke();
+   }
+  }else{
+   ctx.rotate(tau/8);ctx.strokeRect(-5,-5,10,10);ctx.fillRect(-1.5,-1.5,3,3);
+  }
+  ctx.restore();
+  ctx.shadowBlur=0;
+  ctx.fillStyle=t.enemy?'#ff675b':'#ffe875';
+  for(let i=0;i<20;i++){
+   const angle=grain(70+i)*tau;
+   const distance=4+grain(100+i)*(t.enemy?12:7);
+   ctx.globalAlpha=fade*(.12+.36*grain(130+i));
+   ctx.fillRect(Math.cos(angle)*distance,Math.sin(angle)*distance,.8+grain(160+i),.7);
+  }
+  ctx.restore();
+ }
+ // Fade the phosphor into a soft blind spot, under the same scanlines.
+ const blindSpot=ctx.createRadialGradient(0,0,0,0,0,36);
+ blindSpot.addColorStop(0,'#020b08');
+ blindSpot.addColorStop(.58,'#020b08');
+ blindSpot.addColorStop(.78,'#041711e8');
+ blindSpot.addColorStop(.89,'#28524275');
+ blindSpot.addColorStop(1,'#28524200');
+ ctx.fillStyle=blindSpot;
+ ctx.fillRect(-36,-36,72,72);
+ ctx.fillStyle='#00100938';
+ for(let y=-36;y<36;y+=2){
+  const span=Math.sqrt(36*36-y*y);
+  ctx.fillRect(-span,y,2*span,.72);
+ }
  ctx.restore();
 }
 function blueCRT() {
@@ -245,7 +377,7 @@ function analogBench(model) {
 
 function phaseMonitor() {
  const c=ctx;
- const size=Math.min(w,h), r=size*.445, cx=w/2, cy=h*.5;
+ const size=model&1024?Math.hypot(w,h)/.94:model&2048?short:Math.min(w,h), r=size*.445, cx=w/2, cy=h*.5;
  const left=a.stereo?.left?.waveform, right=a.stereo?.right?.waveform;
  const stereo=Boolean(a.stereo?.available && left?.length && right?.length);
  const l=stereo ? left : wave, rr=stereo ? right : l;

@@ -1,0 +1,70 @@
+#version 300 es
+precision highp float;
+
+uniform vec3 iResolution;
+uniform vec4 iInk;
+uniform vec4 iLook;
+uniform float waveDepth; // @slider 0 1 0.01 0.68
+uniform float colorDrift; // @slider 0 1 0.01 1
+uniform float audioAmount; // @slider 0 1 0.01 0.54
+out vec4 color;
+
+const float TAU = 6.2831853;
+
+vec3 hueWash(vec2 uv, float phase) {
+  // Opponent colors with near-zero Rec.709 luminance keep the wash level.
+  vec3 amberToTeal = vec3(.82, -.27, .28);
+  vec3 violetToGold = vec3(-.18, -.05, 1.);
+  float turn = phase + dot(uv, vec2(.53, -.24));
+  vec3 moving = .175 * (amberToTeal * cos(turn) + violetToGold * sin(turn));
+  vec3 still = .175 * amberToTeal;
+  float light = .225 - .012 * dot(uv, uv);
+  return pow(vec3(light) + mix(still, moving, colorDrift), vec3(1. / 2.2));
+}
+
+float silk(float phase) {
+  // Raised-cosine folds keep all crests rounded and avoid hard edges.
+  float crest = .5 + .5 * cos(phase);
+  float narrow = crest * crest;
+  return narrow * narrow * (.66 + .34 * narrow);
+}
+
+void main() {
+  vec2 uv = 2. * gl_FragCoord.xy / iResolution.xy - 1.;
+  float palettePhase = TAU * fract(iInk.x / 180. + .155);
+  int options = int(iLook.x);
+  if ((options & 1) != 0) {
+    color = vec4(hueWash(uv, palettePhase), 1.);
+    return;
+  }
+
+  float aspect = iResolution.x / iResolution.y;
+  vec2 p = vec2(uv.x * clamp(aspect, .72, 2.3), uv.y);
+  float t = iInk.x * .24;
+  float bass = clamp(iInk.y, 0., 1.) * audioAmount;
+  float mid = clamp(iInk.z, 0., 1.) * audioAmount;
+  float sway = (.18 + .36 * waveDepth) * sin(1.65 * p.x - t);
+  sway += (.038 + .092 * waveDepth + .035 * bass) * sin(3.30 * p.x + .67 * t);
+  sway += .025 * waveDepth * sin(4.95 * p.x + t + .90 * p.y);
+  float sheet = p.y + sway;
+  float fold = sheet * 20. + .64 * sin(2.1 * p.x + .76 * t + 1.3 * p.y) - .38 * t;
+  float veil = 1. - .58 * smoothstep(.10, 1.23, abs(sheet));
+  float bands = silk(fold);
+  float valley = .5 + .5 * sin(fold - .68);
+
+  float glow = (.5 + .5 * cos(1.18 * p.x - 2.1 * sheet + .57 * t)) * veil;
+  float tint = .5 + .5 * cos(palettePhase + .54 * p.x - .45 * sheet);
+  vec3 teal = mix(vec3(.126, .42, .43), vec3(.29, .57, .62), glow);
+  vec3 rose = mix(vec3(.36, .21, .43), vec3(.63, .40, .53), glow);
+  vec3 light = mix(teal, rose, mix(.30, tint, colorDrift));
+  vec3 shade = mix(vec3(.029, .071, .098), vec3(.079, .098, .147), glow);
+  vec3 painted = shade + light * veil * (.27 + .13 * valley + (.45 + .18 * mid) * bands);
+  if ((options & 2) != 0) {
+    float crossFold = 14. * (p.y - .38 * p.x) + 1.8 * sin(1.65 * p.x + .32 * t) + .31 * t;
+    painted += light * silk(crossFold) * .22 * (1. - .58 * bands);
+  }
+  float lead = fract((p.x + 2.4) * .19 - t * .18 + .12 * floor(fold / TAU + .5));
+  float lace = exp(-lead * 9.) * smoothstep(0.,.025,lead);
+  painted += light * bands * lace * (.17 + .47 * mid);
+  color = vec4(painted, 1.);
+}

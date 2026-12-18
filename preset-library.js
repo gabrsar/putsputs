@@ -3,6 +3,11 @@
   const description=document.getElementById('preset-description');
   const mergedScopes=new Set(['file:presets/scope-bench.js','file:presets/scope-phase.js']);
   const library=[
+    {name:'Zen · Ondas harmônicas',path:'presets/zen-harmonics.frag',text:'Ondas suaves em camadas. Escolha Banho de cor para uma transição lenta de tons com luzes sincronizadas à tela.'},
+    {name:'Zen · Arte com fios',path:'presets/zen-string-spiral.frag',text:'Desenhe espirais, leques e curvas ao ritmo da música.'},
+    {name:'Zen · Desenho',path:'presets/zen-painted-paper.frag',text:'Escolha pincel, giz de cera, desenho sem fim ou células de Voronoi.'},
+    {name:'Zen · Molduras infinitas',path:'presets/zen-endless-frames.frag',text:'Molduras com cantos facetados revelam outras molduras em um avanço lento e contínuo.'},
+    {name:'Zen · Jardim japonês',path:'presets/zen-pond-garden.frag',text:'Nuvens passam sobre um lago tranquilo. Pétalas e folhas caem perto da margem, entre reflexos e ondulações.'},
     {name:'Veja o som · primeira escuta',path:'presets/see-sound.js',text:'Uma linha de luz revela a música: graves à esquerda, agudos à direita; a altura acompanha a intensidade.'},
     {name:'★ Histórico 3D · visual.js',path:'visual.js',text:'Histórico de 30 segundos com bandas agrupadas e órbita automática no eixo Z.'},
     {name:'Caleidoscópio · pintura sonora',path:'presets/kaleido-pintura.js',text:'O espectro desenha os traços, e a música alterna pinceladas e efeitos nos espelhos. S muda os eixos; N limpa a tinta.'},
@@ -51,11 +56,12 @@
     {"name": "Polar · rosas luminosas", "path": "presets/polar-rose.js", "text": "Rosas harmônicas com nervuras, bloom, centelhas e respiração musical. Detalhes surgem e somem com as frases."},
     {"name": "Color Mix · sirenes na noite", "path": "presets/color-additive.js", "text": "Reflexos vermelhos e azuis como luzes de polícia através de vidro, alternância musical e manchas de luz."},
     {"name": "Hyperdrive · nascedouro musical", "path": "presets/hyperdrive.js", "text": "Espectro espelhado, luz de entrada e paisagens geométricas nas paredes; cada trecho guarda suas cores musicais."},
-    {name:'Fractal · Julia',path:'presets/fractal-julia.js',text:'Julia com movimento interno por regiões do espectro, braços vivos e parâmetros complexos suavizados.'},
-    {name:'Fractal · Mandelbrot',path:'presets/fractal-mandelbrot.js',text:'Mandelbrot com perturbações locais sutis, preservando o cardioide e os satélites durante a viagem.'},
+    {name:'Fractal · Julia / Mandelbrot',path:'presets/fractal-julia.js',text:'Explore os conjuntos de Julia e Mandelbrot com movimento guiado pela música.'},
     {name:'Pontos · tinta permanente',path:'presets/permanent-points.js',text:'A música deposita pigmentos no palco. A tinta antiga se estica, borra e deixa franjas cromáticas.'},
     {name:'Terreno · mundo musical',path:'presets/terrain-history.js',text:'Mundo musical com grade quadrada sem diagonais, faces opacas, antialiasing e 24 segundos de histórico.'},
     {"name": "AVS · Bass Spin néon", "path": "presets/avs-bass-spin.js", "text": "Lâminas guiadas pelos graves, memória de rotação, bloom e pequenos ecos nas viradas."},
+    {name:'Wireframe · Orbital',path:'presets/wireframe-orbital.js',text:'Formas giratórias com resposta musical por face ou segmento.'},
+    {name:'Terreno · Picos orbitais',path:'presets/wireframe-peaks.js',text:'Montanhas sólidas crescem em camadas, com agudos perto da câmera e graves no horizonte.'},
     {name:'AVS · Dot Plane',path:'presets/avs-dot-plane.js',text:'Releitura do horizonte pontilhado modulado por ondas e espectro.'},
     {name:'AVS · Scope Star',path:'presets/avs-scope-star.js',text:'Roseta em perspectiva, pétalas e cores em transição, com ecos que se abrem e se dissipam.'},
     {name:'AVS · Roto Feedback',path:'presets/avs-roto-feedback.js',text:'Fitas espectrais com rotação, distorção e rastros luminosos em expansão.'},
@@ -137,7 +143,8 @@
   const modes=['all','zen','party'];
   let mode='all';
   try{const stored=localStorage.getItem(modeKey);if(modes.includes(stored))mode=stored;}catch{}
-  const zen=new Set(('see-sound terrain-history aurora cloud-creatures couch-jacquard dog-friendly embroidery-hoop fft-playground guitar-resonance handdrawn-garden ink-mandala kaleido-silk lorenz-silk negroni-amber organic-mycelium painting-drying perlin-current permanent-points polar-loom polar-rose retro-aurora shader-nebula-drift shader-nebular-afterglow sound-wave-field waiting-room wine-velvet').split(' '));
+  const zen=new Set(('wireframe-orbital wireframe-peaks see-sound terrain-history aurora cloud-creatures couch-jacquard dog-friendly embroidery-hoop fft-playground guitar-resonance handdrawn-garden ink-mandala kaleido-silk lorenz-silk negroni-amber organic-mycelium painting-drying perlin-current permanent-points polar-loom polar-rose retro-aurora shader-nebula-drift shader-nebular-afterglow sound-wave-field waiting-room wine-velvet').split(' '));
+  for(const slug of ['zen-harmonics','zen-string-spiral','zen-painted-paper','zen-endless-frames','zen-pond-garden'])zen.add(slug);
   const party=new Set(('avs-bass-spin avs-roto-feedback avs-scope-star couch-dancing-weave doom-fire fire-pilot hyperdrive kaleido-glass kaleido-pintura prism-tunnel psychedelic-liquid psychedelic-tunnel retro-vortex shader-aperture-run shader-storm shader-club-fog shader-electric-estuary shader-fire shader-laser shader-luminous-corridor shader-neon-district shader-octogram shader-ruin-flight shader-warp-stars spectral-prisms spectral-wow').split(' '));
   function allows(value,modeFilter=mode){
     if(modeFilter==='all')return true;
@@ -318,6 +325,25 @@
     document.getElementById(id).addEventListener(event,invalidate,true);
   }
   let selectedArchive,archiveOption;
+  function selectArchive(entry){
+    archiveOption?.remove();
+    selectedArchive=entry;
+    archiveOption=new Option(entry.name,entry.value);
+    select.add(archiveOption);
+  }
+  const previousVisuals=[];
+  let displayed;
+  document.addEventListener('avs-preset-loaded',({detail:{value,backTo}})=>{
+    if(value===displayed?.value)return;
+    // Commit navigation only after a successful load, including automatic changes.
+    if(backTo && backTo===previousVisuals.at(-1) && value===backTo.value){
+      previousVisuals.pop();
+    }else if(displayed){
+      previousVisuals.push(displayed);
+      if(previousVisuals.length>100)previousVisuals.shift();
+    }
+    displayed={value,archive:selectedArchive?.value===value?selectedArchive:null};
+  });
   const findEntry=value=>selectedArchive?.value===value?selectedArchive:library.find(entry=>entryValue(entry)===value);
   async function readCode(path){
     const response=await fetch('./'+path,{cache:'no-store'});
@@ -364,7 +390,7 @@
         else document.getElementById('watch-script').checked=false;
         description.textContent=entry.text;
         document.getElementById('script-status').textContent=entry.path?'Preset: '+entry.path+' · acompanhando alterações no WebStorm':entry===selectedArchive?'MilkDrop · acervo do projectM':'Preset local · salvo neste navegador';
-        document.dispatchEvent(new CustomEvent('avs-preset-loaded',{detail:{value:select.value,name:entry.name}}));
+        document.dispatchEvent(new CustomEvent('avs-preset-loaded',{detail:{value:select.value,name:entry.name,backTo:event.detail?.backTo}}));
       }else description.textContent='Erro ao aplicar · consulte o editor';
     }catch(error){if(ticket===revision){
       description.textContent='Não foi possível carregar: '+error.message;
@@ -373,14 +399,27 @@
     finally{if(ticket===revision)loading=false;}
   };
   function load(value,detail){
+    if(value==='file:presets/fractal-mandelbrot.js'){
+      value='file:presets/fractal-julia.js';
+      detail={requestedModel:4,...detail};
+    }
     select.value=value===mergedPetals?mergedMandala:value;
     select.dispatchEvent(new CustomEvent('change',{bubbles:true,detail}));
   }
   function step(direction){
+    if(direction<0){
+      while(previousVisuals.length){
+        const backTo=previousVisuals.at(-1);
+        if(backTo.archive)selectArchive(backTo.archive);
+        if(findEntry(backTo.value))return load(backTo.value,{backTo});
+        previousVisuals.pop(); // Local preset removed since it was shown.
+      }
+      return;
+    }
     const eligible=library.map(entryValue).filter(value=>included(value));
     if(!eligible.length)return;
     const index=eligible.indexOf(select.value);
-    const next=index<0?(direction>0?0:eligible.length-1):(index+direction+eligible.length)%eligible.length;
+    const next=(index+1)%eligible.length;
     load(eligible[next]);
   }
   for(const [id,direction]of [['preset-prev',-1],['preset-next',1]]){
@@ -405,10 +444,7 @@
     },
     loadArchive(entry){
       stopShuffle();
-      archiveOption?.remove();
-      selectedArchive=entry;
-      archiveOption=new Option(entry.name,entry.value);
-      select.add(archiveOption);
+      selectArchive(entry);
       load(entry.value);
     },
     setEnabled(value,enabled){if(enabled)disabled.delete(value);else disabled.add(value);persistEnabled();if(library.filter(entry=>included(entryValue(entry))).length<2)stopShuffle();},

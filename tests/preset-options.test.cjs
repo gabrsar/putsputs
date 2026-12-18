@@ -13,13 +13,22 @@ test('Every model has one control and older single selections survive',()=>{
    const {packed,value,rows,effects}=options(key,key.endsWith("shader-storm.js")?{mods:model?1<<(model-1):0}:{model});
    if(packed)seen.add(key.slice(5).split('/').pop().split('.')[0]);
    const ids=rows.flat().filter(Boolean).concat(effects).sort((a,b)=>a-b);
-   assert.deepEqual(ids,labels.slice(1).map((_,i)=>i+1),key);
+   assert.deepEqual(ids,labels.flatMap((label,i)=>i&&label?[i]:[]),key);
    if(!packed)assert.equal(value,model);
-   else if(model)assert.ok(value&(1<<(model-1)),key);
+   else if(model&&labels[model])assert.ok(value&(1<<(model-1)),key);
    else assert.equal(value,key.endsWith("shader-aperture-run.js")?240:0);
   }
  }
  assert.deepEqual(seen,new Set(Object.keys(layouts)));
+});
+
+test('Orbital peaks discard retired weather flags and preserve the saved look',()=>{
+ const key='file:presets/wireframe-peaks.js';
+ const look=32|64|256|1024;
+ const {value,rows,effects}=options(key,{mods:look|3});
+ assert.equal(value,look);
+ assert.deepEqual(rows,[[0,5],[0,3,9],[0,10,11]]);
+ assert.deepEqual(effects,[4,6,7,8]);
 });
 
 test('Changing the flame preserves the simulation and both switches',()=>{

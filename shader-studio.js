@@ -80,6 +80,12 @@ void main() {
       }
       const bands=location('iBands'),travel=location('iTravel');
       let forward=0,heading=0;
+      const inkLocation=location('iInk');
+      const ink=new Float32Array(4);
+      let inkTime=0;
+      const paletteLocation=location('iCellInk[0]');
+      const palette=paletteLocation==null?null:new Float32Array(24*2);
+      let energy=0, hue=0, lastCell=-1;
       const envelopes=new Float32Array(3);
       const surface={gl,program};
       let bins=0;
@@ -89,6 +95,32 @@ void main() {
         if(canvas.height!==h)canvas.height=h;
         gl.viewport(0,0,w,h);gl.uniform3f(resolution,w,h,a.shaderScale);gl.uniform1f(time,a.time);
         if(typeof window!=='undefined')window.avsShaderLook?.(a,surface);
+        // Integrate pen speed so changes in volume never relocate a stroke.
+        if(inkLocation!=null){
+          const dt=Math.min(.1,a.analysisDt??a.dt??1/60);
+          const targets=[a.bass,a.mid,a.treble];
+          for(let i=0;i<3;i++){
+            const level=Math.min(1,Math.max(0,targets[i]||0));
+            const response=level>ink[i+1] ? .38 : 1.35;
+            ink[i+1]+=(level-ink[i+1])*(-Math.expm1(-dt/response));
+          }
+          inkTime+=(a.dt??1/60)*(.83+.43*ink[1]+.28*ink[2]+.11*ink[3]);
+          ink[0]=inkTime;
+          gl.uniform4fv(inkLocation,ink);
+          if(palette){
+            // Sample the whole mix when a new cell starts. Finished ink stays dry.
+            const mix=(ink[1]+ink[2]+ink[3])/3;
+            energy+=(mix-energy)*(-Math.expm1(-dt/2.4));
+            hue=(hue+dt*(.007+.052*energy))%1;
+            const cell=Math.floor((inkTime%312)/12)-1;
+            if(cell!==lastCell && cell>=0 && cell<24){
+              palette[2*cell]=hue;
+              palette[2*cell+1]=energy;
+              gl.uniform2fv(paletteLocation,palette);
+            }
+            lastCell=cell;
+          }
+        }
         if(bands){
           const dt=Math.min(.1,a.analysisDt??a.dt??1/60);
           const targets=[a.bass,a.mid,a.treble];

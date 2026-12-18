@@ -1,25 +1,10 @@
 .app-header #source-toggle,.preset-deck #library-toggle,.preset-deck #full{background:color-mix(in srgb,var(--accent) 15%,var(--surface))!important;border-color:var(--accent)!important}
-#desktop-keys{position:fixed;bottom:65px;left:50%;transform:translateX(-50%);max-width:calc(100vw - 32px);padding:9px 14px;border:0;border-radius:12px;background:rgba(12,18,28,.25);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:none;font-size:11px;color:#d1dbe8;pointer-events:none;z-index:12;opacity:0;visibility:hidden;transition:opacity .3s,visibility .3s}
-#desktop-keys.keys-ready{opacity:1;visibility:visible}
-body.chrome-idle #desktop-keys,html[data-intro=welcome] #desktop-keys{opacity:0}
-html[data-intro=music] #desktop-keys,body:has(dialog[open]) #desktop-keys,body:has(#source-panel:not([hidden])) #desktop-keys{opacity:0;visibility:hidden}
-@media(pointer:coarse){#desktop-keys{display:none}}
-
 /* CTA emphasis: diffuse light, no spread ring or layout movement. */
 .app-header .music-player #source-toggle.discovery-glow,
 .preset-deck #full.discovery-glow{animation:cta-beacon 1.8s ease-in-out infinite}
 @keyframes cta-beacon{0%,100%{filter:brightness(1) drop-shadow(0 0 3px #8ecfff30)}50%{filter:brightness(1.45) drop-shadow(0 0 12px #8ecfffaa)}}
 
 .app-header #intro-replay{display:inline-flex;flex:0 0 38px;width:38px;height:38px;min-width:38px;padding:8px;margin:0}
-
-#desktop-keys{display:flex;align-items:center;gap:26px;flex-wrap:wrap;justify-content:center}
-#desktop-keys span{display:inline-flex;gap:8px;align-items:center;white-space:nowrap}
-#desktop-keys kbd{font-size:12px;opacity:1;color:#fff}
-/* Shortcut groups remain distinct and the whole hint can be dismissed. */
-#desktop-keys{flex-direction:column;align-items:flex-start;gap:16px;padding:16px 20px;text-align:left;pointer-events:auto;cursor:pointer;background:rgba(12,18,28,.125)}
-#desktop-keys kbd{display:inline-block;min-width:38px;text-align:center}
-#desktop-keys[hidden]{display:none}
-body.chrome-idle #desktop-keys,html[data-intro=welcome] #desktop-keys{visibility:hidden;pointer-events:none}
 
 /* Audio activation remains actionable while the surrounding controls fade. */
 html:not([data-intro]) #unmute-stage{position:fixed;top:50%;left:50%;right:auto;bottom:auto;translate:-50% -50%;z-index:20;opacity:1!important;filter:none!important;pointer-events:auto!important;max-width:calc(100vw - 32px);white-space:normal}
@@ -36,7 +21,6 @@ html:not([data-intro]) .preset-deck #shuffle-interval{flex:none;min-width:134px;
 }
 @media(max-width:620px){
  html:not([data-intro]) .preset-deck #shuffle-interval{width:114px;min-width:114px;padding-inline:4px}
- #desktop-keys{left:16px;transform:none}
 }
 
 @property --cursor-x {syntax:"<percentage>";inherits:true;initial-value:50%}
@@ -113,7 +97,7 @@ html[data-intro] .app-header .track-info{min-width:0;width:100%}
  .app-header #intro-replay{width:32px;min-width:32px;height:34px;min-height:34px;flex-basis:32px;padding:5px}
 }
 
-html[data-intro] :is(#desktop-keys,.unmute-stage){display:none!important}
+html[data-intro] .unmute-stage{display:none!important}
 html[data-intro] :is(.app-header,.preset-deck){opacity:1!important;filter:none!important;transform:none!important}
 html[data-intro] :is(.app-header,.preset-deck,.viewer-top,.side-panel,.status-line){
  visibility:hidden!important;

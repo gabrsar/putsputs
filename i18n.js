@@ -6,6 +6,60 @@
   // Each row gives the original Portuguese, then English, Chinese, Hindi, Spanish, and Arabic.
   const messages = new Map(`
 Outros visuais|Other visuals|其他视觉效果|अन्य दृश्य|Otros efectos|مؤثرات أخرى
+Esfera|Sphere|球体|गोला|Esfera|كرة
+Octaedro|Octahedron|八面体|अष्टफलक|Octaedro|ثماني الأوجه
+Cubo arredondado|Rounded cube|圆角立方体|गोल किनारों वाला घन|Cubo redondeado|مكعب مستدير الحواف
+Terreno fixo|Fixed terrain|固定地形|स्थिर भूभाग|Terreno fijo|تضاريس ثابتة
+Malha de arame|Wireframe|线框|वायरफ़्रेम|Malla|شبكة سلكية
+Ocultar caixas|Hide speakers|隐藏音箱|स्पीकर छिपाएँ|Ocultar altavoces|إخفاء السماعات
+Câmera|Camera|相机|कैमरा|Cámara|الكاميرا
+Reativo|Reactive|响应式|प्रतिक्रियाशील|Reactivo|تفاعلي
+Giro automático|Auto rotation|自动旋转|स्वचालित घुमाव|Giro automático|دوران تلقائي
+Acabamento|Finish|外观|रूप|Acabado|المظهر
+Balanço musical|Musical sway|随乐摇摆|संगीतमय झुकाव|Balanceo musical|تأرجح موسيقي
+Baixa|Low|低|नीचा|Baja|منخفضة
+Rente ao chão|Ground level|贴地|ज़मीन के पास|A ras del suelo|قرب الأرض
+Altura|Height|高度|ऊँचाई|Altura|الارتفاع
+Panorâmica|Panoramic|全景|विहंगम|Panorámica|بانورامية
+Neve|Snow|雪|बर्फ़|Nieve|ثلج
+Céu limpo|Clear sky|晴空|साफ़ आसमान|Cielo despejado|سماء صافية
+Câmera fixa|Fixed camera|固定镜头|स्थिर कैमरा|Cámara fija|كاميرا ثابتة
+Desativar brilho|Disable glow|关闭辉光|चमक बंद करें|Desactivar resplandor|إيقاف التوهج
+Clima|Weather|天气|मौसम|Clima|الطقس
+Terreno · Picos orbitais|Terrain · Orbital peaks|地形 · 环绕群峰|भूभाग · परिक्रमा करती चोटियाँ|Terreno · Picos orbitales|تضاريس · قمم مدارية
+Montanhas sólidas crescem em camadas, com agudos perto da câmera e graves no horizonte.|Solid mountains rise in layers, with highs near the camera and bass on the horizon.|实体山峰分层升起，高频靠近镜头，低频位于地平线。|ठोस पहाड़ परतों में उठते हैं, ऊँची आवृत्तियाँ कैमरे के पास और बास क्षितिज पर होता है।|Montañas sólidas crecen en capas, con agudos cerca de la cámara y graves en el horizonte.|ترتفع الجبال الصلبة في طبقات، مع الترددات العالية قرب الكاميرا والمنخفضة عند الأفق.
+Wireframe · Orbital|Wireframe · Orbital|线框 · 轨道|वायरफ़्रेम · कक्षीय|Malla · Orbital|شبكة سلكية · مدارية
+Formas giratórias com resposta musical por face ou segmento.|Rotating shapes react to music by face or segment.|旋转形状的各个面或区段随音乐变化。|घूमती आकृतियों के फलक या खंड संगीत पर प्रतिक्रिया करते हैं।|Formas giratorias que reaccionan a la música por cara o segmento.|أشكال دوّارة تستجيب للموسيقى بحسب الوجه أو المقطع.
+Toroide|Torus|环面|टोरस|Toroide|سطح حلقي
+Cubo|Cube|立方体|घन|Cubo|مكعب
+Tetraedro|Tetrahedron|四面体|चतुष्फलक|Tetraedro|رباعي الأوجه
+Icosaedro|Icosahedron|二十面体|विंशतिफलक|Icosaedro|عشروني الأوجه
+Dodecaedro|Dodecahedron|十二面体|द्वादशफलक|Dodecaedro|اثنا عشري الأوجه
+Fita de Möbius|Möbius strip|莫比乌斯带|मोबियस पट्टी|Banda de Möbius|شريط موبيوس
+Pulso conjunto|Pulse together|整体脉动|एक साथ स्पंदन|Pulso conjunto|نبض موحّد
+Ocultar malha|Hide mesh|隐藏网格|जाली छिपाएँ|Ocultar malla|إخفاء الشبكة
+Deformação|Deformation|变形|विरूपण|Deformación|تشوّه
+Expandir e afundar|Expand and sink|向外扩张与向内凹陷|फैलाएँ और धँसाएँ|Expandir y hundir|تمدد وانكماش
+Só expandir|Expand only|仅向外扩张|केवल फैलाएँ|Solo expandir|تمدد فقط
+Só afundar|Sink only|仅向内凹陷|केवल धँसाएँ|Solo hundir|انكماش فقط
+Núcleo|Core|核心|केंद्र|Núcleo|النواة
+Sólido|Solid|实体|ठोस|Sólido|مصمت
+Oculto|Hidden|隐藏|छिपा हुआ|Oculto|مخفي
+Grade interna|Inner wireframe|内部线框|भीतरी वायरफ़्रेम|Malla interna|شبكة سلكية داخلية
+Destaques|Highlights|高亮|हाइलाइट|Realce|إبراز
+Destacar vértices|Highlight vertices|高亮顶点|शीर्ष उभारें|Resaltar vértices|إبراز الرؤوس
+Destacar arestas|Highlight edges|高亮边缘|किनारे उभारें|Resaltar aristas|إبراز الحواف
+Efeitos ópticos|Optical effects|光学效果|प्रकाशीय प्रभाव|Efectos ópticos|مؤثرات بصرية
+Persistência visual|Visual persistence|视觉残留|दृश्य स्थायित्व|Persistencia visual|بقاء الأثر البصري
+Astigmatismo|Astigmatism|像散|दृष्टिवैषम्य|Astigmatismo|اللابؤرية
+Aberração cromática|Chromatic aberration|色差|वर्ण विपथन|Aberración cromática|الزيغ اللوني
+Brilho difuso|Bloom|泛光|विसरित चमक|Resplandor difuso|توهج منتشر
+Resposta musical|Music response|音乐响应|संगीत प्रतिक्रिया|Respuesta musical|الاستجابة للموسيقى
+Malha|Mesh|网格|जाली|Malla|شبكة
+Completa|Full|完整|पूरी|Completa|كاملة
+Concêntrica|Concentric|同心|संकेंद्रित|Concéntrica|متحدة المركز
+Vértices|Vertices|顶点|शीर्ष|Vértices|رؤوس
+Radial|Radial|径向|त्रिज्यीय|Radial|شعاعية
 Tecnologia|Technology|技术|तकनीक|Tecnología|التقنية
 Como funciona|How it works|工作原理|यह कैसे काम करता है|Cómo funciona|كيف يعمل
 Onda|Wave|波形|तरंग|Onda|الموجة
@@ -472,6 +526,11 @@ Color Mix · tinta CMY|Color Mix · CMY ink|色彩混合 · CMY 墨水|रंग
 Hyperdrive · nascedouro musical|Hyperdrive · musical origin|超空间引擎 · 音乐起源|हाइपरड्राइव · संगीत का उद्गम|Hyperdrive · origen musical|المحرّك الفائق · منبع الموسيقى
 Fractal · Julia|Fractal · Julia|分形 · 朱利亚集|फ्रैक्टल · जूलिया|Fractal · Julia|كسورية · جوليا
 Fractal · Mandelbrot|Fractal · Mandelbrot|分形 · 曼德博集|फ्रैक्टल · मैंडलब्रॉट|Fractal · Mandelbrot|كسورية · ماندلبروت
+Fractal · Julia / Mandelbrot|Fractal · Julia / Mandelbrot|分形 · 朱利亚集 / 曼德博集|फ्रैक्टल · जूलिया / मैंडलब्रॉट|Fractal · Julia / Mandelbrot|كسورية · جوليا / ماندلبروت
+Explore os conjuntos de Julia e Mandelbrot com movimento guiado pela música.|Explore the Julia and Mandelbrot sets with motion driven by the music.|探索随音乐律动的朱利亚集和曼德博集。|संगीत की लय के साथ बदलते जूलिया और मैंडलब्रॉट समुच्चयों को देखें।|Explora los conjuntos de Julia y Mandelbrot con movimiento guiado por la música.|استكشف مجموعتي جوليا وماندلبروت بحركة يقودها إيقاع الموسيقى.
+Julia|Julia|朱利亚集|जूलिया|Julia|جوليا
+Contornos|Contours|轮廓|समोच्च|Contornos|الخطوط الكنتورية
+Mandelbrot|Mandelbrot|曼德博集|मैंडलब्रॉट|Mandelbrot|ماندلبروت
 Lorenz · seda caótica|Lorenz · chaotic silk|洛伦兹 · 混沌丝绸|लॉरेंज़ · अराजक रेशम|Lorenz · seda caótica|لورنتز · حرير فوضوي
 Lorenz · órbitas gêmeas|Lorenz · twin orbits|洛伦兹 · 双生轨道|लॉरेंज़ · जुड़वाँ कक्षाएँ|Lorenz · órbitas gemelas|لورنتز · مداران توأمان
 Pontos · tinta permanente|Dots · permanent ink|点阵 · 永久墨水|बिंदु · स्थायी स्याही|Puntos · tinta permanente|نقاط · حبر دائم
@@ -1122,6 +1181,19 @@ Fechar|Close|关闭|बंद करें|Cerrar|إغلاق
 2 · Compartilhar áudio da aba|2 · Share tab audio|2 · 分享标签页音频|2 · टैब का ऑडियो शेयर करें|2 · Compartir audio de la pestaña|2 · مشاركة صوت علامة التبويب
 Luzes piscantes e movimento rápido|Flashing lights and fast motion|闪光和快速动态|चमकती रोशनी और तेज़ गति|Luces intermitentes y movimiento rápido|أضواء وامضة وحركة سريعة
 Todos os visuais|All visuals|全部视觉效果|सभी दृश्य|Todos los efectos visuales|كل المؤثرات المرئية
+Sons para relaxar|Relaxing sounds|放松声音|सुकून देने वाली ध्वनियाँ|Sonidos para relajarse|أصوات للاسترخاء
+Café|Coffee shop|咖啡馆|कैफ़े|Cafetería|مقهى
+Bar|Bar|酒吧|बार|Bar|حانة
+Tempestade|Thunderstorm|雷雨|तूफ़ान|Tormenta|عاصفة رعدية
+Riacho|Stream|溪流|झरना|Arroyo|جدول ماء
+Grilos à noite|Night crickets|夜晚的蟋蟀|रात के झींगुर|Grillos nocturnos|صراصير الليل
+Barco|Boat|小船|नाव|Barco|قارب
+Trem|Train|火车|ट्रेन|Tren|قطار
+Fogueira|Campfire|篝火|अलाव|Hoguera|نار المخيم
+Passarinhos|Birdsong|鸟鸣|पक्षियों की चहचहाहट|Canto de pájaros|تغريد الطيور
+Escritório|Office|办公室|दफ़्तर|Oficina|مكتب
+Ondas do mar|Ocean waves|海浪|समुद्र की लहरें|Olas del mar|أمواج البحر
+Sincronizar raios|Sync lightning|同步闪电|बिजली की चमक सिंक करें|Sincronizar rayos|مزامنة البرق
 Movimentos suaves|Gentle motion|柔和动态|धीमी गति|Movimientos suaves|حركة هادئة
 Modo visual|Visual mode|视觉模式|दृश्य मोड|Modo visual|الوضع المرئي
 Cores|Colors|颜色|रंग|Colores|الألوان
@@ -1154,6 +1226,9 @@ Velocidade da descarga|Bolt speed|闪电速度|बिजली की गति|
 Sensibilidade dos raios|Lightning sensitivity|闪电灵敏度|बिजली की संवेदनशीलता|Sensibilidad de los rayos|حساسية البرق
 Intensidade do clarão|Flash intensity|闪光强度|चमक की तीव्रता|Intensidad del destello|شدة الوميض
 Densidade da chuva|Rain density|降雨密度|बारिश का घनत्व|Densidad de lluvia|كثافة المطر
+Nível de chuva|Rain intensity|降雨强度|बारिश की तीव्रता|Intensidad de lluvia|شدة المطر
+Garoa|Drizzle|毛毛雨|बूंदाबांदी|Llovizna|رذاذ
+Chuva forte|Heavy rain|大雨|तेज़ बारिश|Lluvia fuerte|مطر غزير
 Variante|Variant|变体|प्रकार|Variante|النسخة
 Histórico longo|Long history|长历史|लंबा इतिहास|Historial largo|سجل طويل
 Faixas alternadas|Alternating bands|交替频带|बारी-बारी के बैंड|Bandas alternas|نطاقات متناوبة
@@ -1265,12 +1340,21 @@ Anéis por oitava|Octave rings|八度环|सप्तक वलय|Anillos por o
 Mapa de ataques|Attack map|瞬态地图|आघात मानचित्र|Mapa de ataques|خريطة النبضات
 Persistência longa|Long persistence|长余辉|लंबी चमक|Persistencia larga|استمرار طويل
 Anéis de impacto|Impact rings|冲击环|प्रभाव वलय|Anillos de impacto|حلقات الصدى
+Enquadramento|Framing|取景|फ्रेमिंग|Encuadre|التأطير
+Preencher tela|Fill screen|填满屏幕|स्क्रीन भरें|Llenar pantalla|ملء الشاشة
+Radar inteiro|Full radar|完整雷达|पूरा रडार|Radar completo|الرادار بالكامل
+Destacar picos|Highlight peaks|突出峰值|शिखर दिखाएँ|Resaltar picos|إبراز القمم
+Cores por frequência|Frequency colors|频率配色|आवृत्ति के रंग|Colores por frecuencia|ألوان حسب التردد
+Pulso da câmera|Camera pulse|镜头脉冲|कैमरा पल्स|Pulso de cámara|نبض الكاميرا
+Pulso da tela|Screen pulse|屏幕脉冲|स्क्रीन पल्स|Pulso de pantalla|نبض الشاشة
+Ocultar alvos|Hide targets|隐藏目标|लक्ष्य छिपाएँ|Ocultar objetivos|إخفاء الأهداف
+Só graves|Bass only|仅低音|केवल बास|Solo graves|الجهير فقط
 Sem bipes|Mute bleeps|静音提示音|बीप बंद|Silenciar pitidos|كتم الصفير
 Modo do radar|Radar mode|雷达模式|रडार मोड|Modo de radar|وضع الرادار
 Efeitos do radar|Radar effects|雷达效果|रडार प्रभाव|Efectos del radar|تأثيرات الرادار
 Efeitos|Effects|效果|प्रभाव|Efectos|المؤثرات
 Modelo|Model|模型|मॉडल|Modelo|النموذج
-Zen Mode|Zen Mode|禅意模式|ज़ेन मोड|Modo Zen|وضع الهدوء
+Modo Zen|Zen Mode|禅意模式|ज़ेन मोड|Modo Zen|وضع الهدوء
 Party Mode|Party Mode|派对模式|पार्टी मोड|Modo Fiesta|وضع الحفلة
 All|All|全部|सभी|Todos|الكل
 Cancelar|Cancel|取消|रद्द करें|Cancelar|إلغاء
@@ -1347,6 +1431,39 @@ Pontos de fósforo percorrem anéis deformados. Graves alargam as células e agu
 Shader · Estuário elétrico|Shader · Electric estuary|着色器 · 电光河口|शेडर · विद्युत मुहाना|Shader · Estuario eléctrico|تظليل · مصب كهربائي
 Duas margens de malha triangular seguem um horizonte sinuoso. Graves levantam a malha e agudos iluminam seus nós.|Two triangular mesh banks follow a sinuous horizon. Bass lifts the mesh and treble illuminates its knots.|两个三角形网状堤岸沿着蜿蜒的地平线延伸。低音提升了网格，高音照亮了它的结。|दो त्रिकोणीय जाल बैंक एक घुमावदार क्षितिज का अनुसरण करते हैं। बास जाल को उठाता है और ट्रेबल इसकी गांठों को रोशन करता है।|Dos bancos de malla triangular siguen un horizonte sinuoso. Los graves levantan la malla y los agudos iluminan sus nudos.|يتبع بنكان شبكيان مثلثيان أفقًا متعرجًا. يرفع الجهير الشبكة ويضيء الصوت الثلاثي عقدتها.
 Shader · Maré cromática|Shader · Chromatic tide|着色器 · 彩色潮汐|शेडर · रंगों का ज्वार|Shader · Marea cromática|تظليل · مدّ لوني
+Zen · Arte com fios|Zen · String Art|禅意 · 绕线画|ज़ेन · धागों की कला|Zen · Arte con hilos|زن · فن الخيوط
+Desenhe espirais, leques e curvas ao ritmo da música.|Draw spirals, fans and curves in time with the music.|跟随音乐绘制螺旋、扇形与曲线。|संगीत की लय पर सर्पिल, पंखे और वक्र बनाएँ।|Dibuja espirales, abanicos y curvas al ritmo de la música.|ارسم لوالب ومراوح ومنحنيات على إيقاع الموسيقى.
+Zen · Desenho|Zen · Drawing|禅意 · 绘画|ज़ेन · चित्रकारी|Zen · Dibujo|زن · الرسم
+Escolha pincel, giz de cera, desenho sem fim ou células de Voronoi.|Choose Brush, Wax Crayon, Endless Drawing or Voronoi cells.|选择画笔、蜡笔、无尽绘卷或沃罗诺伊图。|कूची, मोम की क्रेयॉन, अंतहीन चित्र या वोरोनोई कोशिकाएँ चुनें।|Elige pincel, cera, dibujo sin fin o celdas de Voronoi.|اختر الفرشاة أو قلم الشمع أو الرسم بلا نهاية أو خلايا فورونوي.
+Espiral de fios|String Spiral|丝线螺旋|धागों का सर्पिल|Espiral de hilos|دوامة الخيوط
+Linhas e curvas|Lines and Curves|直线与曲线|रेखाएँ और वक्र|Líneas y curvas|خطوط ومنحنيات
+Dithering|Dithering|抖动处理|डिथरिंग|Tramado|تنقيط
+Retícula de pontos|Halftone dots|网点|हाफ़टोन बिंदु|Trama de puntos|نقاط الطباعة
+Hachura diagonal|Diagonal hatching|斜排线|तिरछी रेखाएँ|Rayado diagonal|تهشير قطري
+Grão de tinta|Ink grain|墨粒|स्याही के कण|Grano de tinta|حبيبات الحبر
+Tinta de 1 bit|1-bit Ink|单色墨水|एक-बिट स्याही|Tinta de 1 bit|حبر أحادي البت
+Pincel|Brush|画笔|कूची|Pincel|فرشاة
+Desenho sem fim|Endless Drawing|无尽绘卷|अंतहीन चित्र|Dibujo sin fin|رسم بلا نهاية
+Voronoi|Voronoi|沃罗诺伊图|वोरोनोई|Voronoi|فورونوي
+Zen · Ondas harmônicas|Zen · Harmonic Waves|禅意 · 谐波|ज़ेन · हार्मोनिक तरंगें|Zen · Ondas armónicas|زن · موجات توافقية
+Ondas suaves em camadas. Escolha Banho de cor para uma transição lenta de tons com luzes sincronizadas à tela.|Soft waves in layers. Choose Color Wash for a slow shift in hues with screen-synced lights.|柔和的波浪层层起伏。选择色彩晕染，让与屏幕同步的灯光缓慢变色。|परतों में उठती कोमल तरंगें। स्क्रीन से सिंक की गई रोशनी में धीरे-धीरे बदलते रंगों के लिए रंगों की धुंध चुनें।|Ondas suaves en capas. Elige Baño de color para que los tonos cambien lentamente con luces sincronizadas con la pantalla.|موجات ناعمة في طبقات. اختر تدرج الألوان لتتبدل الدرجات ببطء مع الأضواء المتزامنة مع الشاشة.
+Zen · Espiral de fios|Zen · String Spiral|禅意 · 丝线螺旋|ज़ेन · धागों का सर्पिल|Zen · Espiral de hilos|زن · دوامة الخيوط
+Quadrados girados desenham uma espiral de fios separados. O olhar avança devagar para o centro.|Rotated squares form a spiral of separated threads. The view glides slowly toward the center.|旋转的方形构成丝线彼此分离的螺旋，视角缓慢移向中心。|घूमे हुए वर्ग अलग-अलग धागों का सर्पिल बनाते हैं। दृश्य धीरे-धीरे केंद्र की ओर बढ़ता है।|Cuadrados girados forman una espiral de hilos separados. La vista avanza lentamente hacia el centro.|مربعات مدوّرة ترسم دوامة من خيوط متباعدة. تتحرك الرؤية ببطء نحو المركز.
+Zen · Papel pintado|Zen · Painted Paper|禅意 · 纸上颜料|ज़ेन · रंगा हुआ कागज़|Zen · Papel pintado|زن · ورق ملوّن
+Pinceladas surgem sobre o papel. Escolha Giz de cera para ver pigmento granulado em traços suaves.|Brushstrokes emerge on paper. Choose Wax Crayon for grainy pigment in soft strokes.|笔触在纸上逐渐浮现。选择蜡笔，可看到柔和笔画中的颗粒颜料。|कागज़ पर कूची के निशान उभरते हैं। मुलायम स्ट्रोक में दानेदार रंग देखने के लिए मोम की क्रेयॉन चुनें।|Las pinceladas aparecen sobre el papel. Elige Cera para ver pigmento granulado en trazos suaves.|تظهر ضربات الفرشاة على الورق. اختر قلم الشمع لترى حبيبات اللون في خطوط ناعمة.
+Zen · Linhas e curvas|Zen · Lines and Curves|禅意 · 直线与曲线|ज़ेन · रेखाएँ और वक्र|Zen · Líneas y curvas|زن · خطوط ومنحنيات
+Linhas retas se abrem em leques e arcos. Traços precisos alternam com tramas suaves.|Straight lines unfurl into fans and arcs. Precise strokes alternate with soft meshes.|直线展开成扇形和弧线，精细线条与柔和网纹交替出现。|सीधी रेखाएँ पंखों और चापों में खुलती हैं। सधे हुए स्ट्रोक और मुलायम जालियाँ बारी-बारी से उभरते हैं।|Las líneas rectas se abren en abanicos y arcos. Los trazos precisos alternan con mallas suaves.|تتفتح الخطوط المستقيمة إلى مراوح وأقواس. تتناوب الخطوط الدقيقة مع شبكات ناعمة.
+Zen · Molduras infinitas|Zen · Endless Frames|禅意 · 无尽画框|ज़ेन · अंतहीन चौखटे|Zen · Marcos infinitos|زن · إطارات بلا نهاية
+Molduras com cantos facetados revelam outras molduras em um avanço lento e contínuo.|Faceted corners frame an endless series of nested frames in a slow, continuous zoom.|带切角的画框层层嵌套，随着视角缓慢推进不断显现。|कटे हुए कोनों वाले चौखटों के भीतर नए चौखटे धीरे-धीरे लगातार उभरते हैं।|Los marcos con esquinas facetadas revelan nuevos marcos en un avance lento y continuo.|تكشف الإطارات ذات الزوايا المشطوفة عن إطارات متداخلة مع تقدم بطيء ومتواصل.
+Zen · Jardim japonês|Zen · Japanese Garden|禅意 · 日式庭园|ज़ेन · जापानी बगीचा|Zen · Jardín japonés|زن · حديقة يابانية
+Nuvens passam sobre um lago tranquilo. Pétalas e folhas caem perto da margem, entre reflexos e ondulações.|Clouds drift over a quiet pond. Petals and leaves fall by the shore among reflections and ripples.|云朵飘过平静的池塘，花瓣和叶片飘落在岸边的倒影与涟漪之间。|शांत तालाब पर बादल तैरते हैं। किनारे के पास पंखुड़ियाँ और पत्तियाँ प्रतिबिंबों और लहरों के बीच गिरती हैं।|Las nubes pasan sobre un estanque tranquilo. Los pétalos y las hojas caen junto a la orilla, entre reflejos y ondas.|تمر الغيوم فوق بركة هادئة. تتساقط البتلات والأوراق قرب الضفة بين الانعكاسات والتموجات.
+Zen · Desenho sem fim|Zen · Endless Drawing|禅意 · 无尽绘卷|ज़ेन · अंतहीन चित्र|Zen · Dibujo sin fin|زن · رسم بلا نهاية
+Aproxime-se de um desenho que ganha tramas, leques e novas texturas a cada escala.|Zoom into a drawing that reveals new weaves, fans, and textures at every scale.|不断放大绘图，在每个尺度发现新的编织纹、扇形和纹理。|चित्र के करीब जाएँ और हर नए पैमाने पर बुनावट, पंखे और बनावट उभरते देखें।|Acércate a un dibujo que revela nuevas tramas, abanicos y texturas en cada escala.|اقترب من رسم يكشف عن نسج ومراوح وخامات جديدة مع كل درجة تكبير.
+Banho de cor|Color Wash|色彩晕染|रंगों की धुंध|Baño de color|تدرج الألوان
+Giz de cera|Wax Crayon|蜡笔|मोम की क्रेयॉन|Cera|قلم الشمع
+Papel noturno|Midnight Paper|夜色纸张|रात का कागज़|Papel nocturno|ورق ليلي
+Grafite suave|Soft graphite|柔和石墨|मुलायम ग्रेफाइट|Grafito suave|غرافيت ناعم
+Traço angular|Angular ink|棱角墨线|कोणीय स्याही|Tinta angular|خطوط حبر زاويّة
 Pigmentos quentes e frios se dobram como tinta. Médios curvam as faixas e agudos revelam centelhas no grão.|Warm and cool pigments fold like paint. Midrange frequencies bend the ribbons, and treble reveals sparks in the texture.|冷暖色颜料像油彩一样层层翻卷。中频使色带弯曲，高频让纹理中闪出火花。|गर्म और ठंडे रंग पेंट की तरह मुड़ते हैं। मध्य आवृत्तियाँ रंगों की पट्टियाँ मोड़ती हैं और ऊँची आवृत्तियाँ बनावट में चमक जगाती हैं।|Los pigmentos cálidos y fríos se pliegan como pintura. Los medios curvan las franjas y los agudos hacen brillar chispas en la textura.|تتموّج الأصباغ الدافئة والباردة مثل الطلاء. تثني الترددات المتوسطة الشرائط، وتبرز الترددات العالية ومضات في الملمس.
 MilkDrop · Vórtice de vidro|MilkDrop · Glass Vortex|MilkDrop · 玻璃漩涡|MilkDrop · काँच का भँवर|MilkDrop · Vórtice de vidrio|MilkDrop · دوامة الزجاج
 Um pentágono de vidro e a onda do áudio deixam espirais que se torcem a cada quadro. Importe seus próprios arquivos .milk pelo editor.|A glass pentagon and the audio wave leave spirals that twist with each frame. Import your own .milk files through the editor.|玻璃五边形和音频波留下的螺旋随着每一帧而扭曲。通过编辑器导入您自己的 .milk 文件。|एक ग्लास पेंटागन और ऑडियो तरंग सर्पिल छोड़ते हैं जो प्रत्येक फ्रेम के साथ मुड़ते हैं। संपादक के माध्यम से अपनी स्वयं की .milk फ़ाइलें आयात करें।|Un pentágono de cristal y la onda de audio dejan espirales que se retuercen con cada fotograma. Importa tus propios archivos .milk a través del editor.|يترك البنتاغون الزجاجي والموجة الصوتية أشكالًا حلزونية تلتف مع كل إطار. قم باستيراد ملفات .milk الخاصة بك من خلال المحرر.
@@ -1433,7 +1550,6 @@ Sintonizar uma rádio aleatória|Tune in to a random station|收听随机电台|
 Abrir o site da rádio|Open the station website|打开电台网站|स्टेशन की वेबसाइट खोलें|Abrir el sitio de la emisora|افتح موقع المحطة
 Sintonizar esta rádio|Tune in to this station|收听这个电台|यह रेडियो स्टेशन सुनें|Sintonizar esta emisora|استمع إلى هذه المحطة
 Tocar esta música|Play this track|播放这首曲目|यह गाना चलाएँ|Reproducir esta pista|شغّل هذا المقطع
-Alternar este som ambiente|Toggle this ambient sound|开启或关闭此环境音|यह परिवेश ध्वनि चालू या बंद करें|Activar o desactivar este sonido ambiental|شغّل هذا الصوت المحيطي أو أوقفه
 Escolher uma música de exemplo|Choose a sample track|选择示例曲目|एक उदाहरण गीत चुनें|Elegir una pista de ejemplo|اختر مقطعًا تجريبيًا
 Abrir a biblioteca de visuais|Open the visuals library|打开视觉效果库|दृश्यों की लाइब्रेरी खोलें|Abrir la biblioteca de visuales|افتح مكتبة المؤثرات البصرية
 Misturar visuais na troca|Blend visuals during transitions|切换时混合视觉效果|बदलते समय दृश्यों को मिलाएँ|Mezclar visuales durante la transición|امزج التأثيرات عند الانتقال
@@ -1494,6 +1610,12 @@ Enter|Enter|回车|Enter|Intro|إدخال
 As cores do visual atual percorrem o arco-íris a cada 16 segundos.|The current visual’s colors cycle through the rainbow every 16 seconds.|当前画面的颜色每 16 秒循环一次，依次变换为彩虹色。|मौजूदा दृश्य के रंग हर 16 सेकंड में इंद्रधनुष के रंगों का एक चक्कर पूरा करते हैं।|Los colores del visual actual recorren el arcoíris cada 16 segundos.|تتدرّج ألوان العرض الحالي عبر ألوان قوس قزح كل 16 ثانية.
 Com a interface desafixada, os controles somem se você deixar o mouse parado fora dos botões por um tempo. Mova o mouse para trazê-los de volta.|Unpinned controls fade when the pointer stays still away from the buttons. Move the mouse to show them again.|取消固定后，鼠标在按钮外静止片刻，控件就会淡出。移动鼠标即可重新显示。|पिन हटाने पर, माउस को बटनों से दूर कुछ देर स्थिर रखने से कंट्रोल छिप जाते हैं। उन्हें वापस लाने के लिए माउस हिलाएँ।|Si los controles están sin fijar, se ocultan al dejar el ratón quieto fuera de los botones. Mueve el ratón para volver a mostrarlos.|عند إلغاء التثبيت، تختفي عناصر التحكم تدريجيًا إذا بقي المؤشر ساكنًا بعيدًا عن الأزرار. حرّك المؤشر لإظهارها مجددًا.
 Com a interface desafixada, os controles somem após alguns segundos sem tocar na tela. Toque no visual para trazê-los de volta.|Unpinned controls fade after a few seconds of inactivity. Tap the visual to show them again.|取消固定后，几秒不触碰屏幕，控件就会淡出。轻点画面即可重新显示。|पिन हटाने पर, स्क्रीन को कुछ सेकंड न छूने से कंट्रोल छिप जाते हैं। उन्हें वापस लाने के लिए दृश्य पर टैप करें।|Si los controles están sin fijar, se ocultan tras unos segundos sin tocar la pantalla. Toca el visual para volver a mostrarlos.|عند إلغاء التثبيت، تختفي عناصر التحكم تدريجيًا بعد بضع ثوانٍ دون لمس الشاشة. المس العرض لإظهارها مجددًا.
+No visual Raios, por exemplo, o Mixing pode trocar o céu ou ligar e desligar a chuva.|In Lightning, for example, Mixing can change the sky or turn rain on and off.|例如，在“闪电”画面中，混合功能可以切换天空或开启和关闭雨效。|मिसाल के लिए, बिजली वाले दृश्य में मिक्सिंग आसमान बदल सकती है या बारिश चालू-बंद कर सकती है।|Por ejemplo, en Relámpagos, la mezcla puede cambiar el cielo o activar y desactivar la lluvia.|في عرض البرق مثلًا، يمكن للمزج تغيير السماء أو تشغيل المطر وإيقافه.
+Passe o mouse para experimentar. Clique ou toque para manter o ciclo de cores.|Hover to preview the effect. Click or tap to keep the colors cycling.|悬停即可预览效果。点击或轻触可让颜色持续循环。|असर देखने के लिए माउस ऊपर ले जाएँ। रंगों का चक्र जारी रखने के लिए क्लिक या टैप करें।|Pasa el ratón para previsualizar el efecto. Haz clic o toca para mantener el ciclo de colores.|مرّر المؤشر لمعاينة التأثير. انقر أو المس لاستمرار تبدّل الألوان.
+Toque para ativar o ciclo de cores. Escolha Original para sair desse efeito.|Tap to start the color cycle. Choose Original to leave the effect.|轻触即可启动颜色循环。选择“原始”可退出该效果。|रंगों का चक्र शुरू करने के लिए टैप करें। असर हटाने के लिए मूल चुनें।|Toca para activar el ciclo de colores. Elige Original para salir del efecto.|المس لبدء تبدّل الألوان. اختر «الأصلي» للخروج من التأثير.
+Na seção Troca automática, marque quais visuais entram na sequência.|Open Auto-switching to choose which visuals are included in the rotation.|在“自动切换”区块中，勾选要加入轮换的视觉效果。|स्वचालित बदलाव वाले सेक्शन में चुनें कि क्रम में कौन-से दृश्य शामिल हों।|En Cambio automático, marca qué visuales quieres incluir en la rotación.|افتح قسم التبديل التلقائي لاختيار العروض التي تدخل في التناوب.
+Aumente o ganho se o visual mal reage a sons baixos. Use o controle de volume para mudar o que você ouve.|Raise the gain if the visual barely reacts to quiet sounds. Use volume to change what you hear.|如果画面对轻声反应不明显，可以提高增益。要改变听到的音量，请使用音量控件。|अगर दृश्य धीमी आवाज़ पर मुश्किल से प्रतिक्रिया दे, तो गेन बढ़ाएँ। सुनाई देने वाली आवाज़ बदलने के लिए वॉल्यूम इस्तेमाल करें।|Sube la ganancia si el visual apenas reacciona a sonidos bajos. Usa el volumen para cambiar lo que oyes.|ارفع الكسب إذا كان العرض بالكاد يستجيب للأصوات الهادئة. استخدم مستوى الصوت لتغيير ما تسمعه.
+Valores altos suavizam as mudanças rápidas no espectro. Valores baixos acompanham melhor as batidas.|Higher values smooth out quick changes in the spectrum. Lower values track beats more closely.|较高的值会平滑频谱的快速变化。较低的值能更紧密地跟随节拍。|ऊँचे मान स्पेक्ट्रम के तेज़ बदलावों को नरम करते हैं। कम मान बीट को ज़्यादा करीब से पकड़ते हैं।|Los valores altos suavizan los cambios rápidos del espectro. Los bajos siguen el ritmo con más precisión.|تخفّف القيم الأعلى التغيّرات السريعة في الطيف. وتتابع القيم الأقل الإيقاع عن كثب.
 `.trim().split('\n')) {
     const [source, ...translations] = row.split('|');
     messages.set(source, translations);

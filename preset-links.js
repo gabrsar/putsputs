@@ -7,16 +7,28 @@
   const key=entry.value==='file:visual.js'?'visual':entry.value.replace(/^file:presets\//,'').replace(/\.(?:js|frag)$/,'');
   byKey.set(key,entry.value);byValue.set(entry.value,key);
  }
+ byKey.set('zen-line-studies',byKey.get('zen-string-spiral'));
+ byKey.set('zen-infinity-drawing',byKey.get('zen-painted-paper'));
+ const zenGroups=new Set(['zen-string-spiral','zen-painted-paper']);
+ byKey.set('fractal-mandelbrot',byKey.get('fractal-julia'));
  byKey.set('kaleido-petals',byKey.get('kaleido-liquid'));
  byKey.set('shader-laser-direct',byKey.get('shader-laser'));
  byKey.set('shader-tunnel',byKey.get('shader-aperture-run'));
  byKey.set('handdrawn-rhythm',byKey.get('handdrawn-garden'));
+ for(const shape of ['sphere','torus','cube'])byKey.set('wireframe-'+shape,byKey.get('wireframe-orbital'));
  const settings=['visual-speed','visual-brightness','render-quality','preset-seed'];
  const buttons=[$('share-current'),$('share-visual')].filter(Boolean);
  let current=null,resetTimer;
  const readKey=()=>new URL(location.href).searchParams.get('preset');
  const read=()=>byKey.get(readKey())||null;
- const legacyLook=()=>({'shader-tunnel':2048|240,'handdrawn-rhythm':1})[readKey()];
+ const legacyLook=()=>{
+  const key=readKey(),model=new URL(location.href).searchParams.get('fractal-model');
+  if(key==='zen-line-studies'||key==='zen-infinity-drawing')return 2;
+  const variant=new URL(location.href).searchParams.get('zen-model');
+  if(zenGroups.has(key)&&/^[0-9]{1,3}$/.test(variant))return Number(variant);
+  if((key==='fractal-julia'||key==='fractal-mandelbrot')&&/^[0-7]$/.test(model))return Number(model);
+  return ({'fractal-mandelbrot':4,'shader-tunnel':2048|240,'handdrawn-rhythm':1,'wireframe-sphere':0,'wireframe-torus':4,'wireframe-cube':8})[key];
+ };
  function restoreSettings(){
   const params=new URL(location.href).searchParams;
   for(const id of settings){
@@ -29,6 +41,11 @@
  }
  function address(){
   const url=new URL(location.href),key=byValue.get(current);
+  if(zenGroups.has(key)&&typeof PresetSettings!=='undefined')url.searchParams.set('zen-model',PresetSettings.model);
+  else url.searchParams.delete('zen-model');
+  const model=key==='fractal-julia'&&typeof PresetSettings!=='undefined'?PresetSettings.model:undefined;
+  if(key==='fractal-julia'&&Number.isInteger(model))url.searchParams.set('fractal-model',model);
+  else url.searchParams.delete('fractal-model');
   if(key){
    url.searchParams.set('preset',key);
    for(const id of settings)url.searchParams.set(id,$(id).value);
@@ -67,6 +84,7 @@
  }
  for(const button of buttons){button.disabled=true;button.onclick=share;}
  document.addEventListener('avs-preset-loaded',event=>{current=event.detail.value;sync();});
+ document.addEventListener('avs-preset-model-change',()=>{if(current)sync();});
  const clear=()=>{current=null;sync();};
  document.addEventListener('avs-preset-draft',clear);
  document.addEventListener('avs-editor-user-edit',clear);

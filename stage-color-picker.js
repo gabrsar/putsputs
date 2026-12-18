@@ -1,3 +1,44 @@
+const createStageHover=()=>{
+ let current;
+ const clear=()=>current?.();
+ window.addEventListener('blur',clear);
+ return {clear,bind(button,preview,restore){
+  let anchorX,anchorY,timer,previewing=false;
+  function stop(){
+   if(current!==stop)return;
+   current=undefined;
+   clearTimeout(timer);
+   if(previewing){
+    previewing=false;
+    restore?.();
+   }
+  }
+  function wait(event){
+   anchorX=event.clientX;
+   anchorY=event.clientY;
+   clearTimeout(timer);
+   timer=setTimeout(()=>{
+    if(!button.isConnected||!button.matches(':hover')){stop();return;}
+    previewing=true;
+    preview();
+   },160);
+  }
+  button.addEventListener('pointerenter',event=>{
+   if(event.pointerType!=='mouse'||event.buttons)return;
+   clear();
+   current=stop;
+   wait(event);
+  });
+  button.addEventListener('pointermove',event=>{
+   if(current!==stop||previewing||event.pointerType!=='mouse'||event.buttons)return;
+   if(Math.hypot(event.clientX-anchorX,event.clientY-anchorY)>5)wait(event);
+  });
+  button.addEventListener('pointerdown',()=>{if(!previewing)stop();});
+  button.addEventListener('pointerleave',stop);
+  button.addEventListener('pointercancel',stop);
+ }};
+};
+
 const StageColorPicker=(preview,commit,swatches)=>{
  const dialog=document.getElementById('stage-color-picker');
  const plane=document.getElementById('stage-color-plane');
@@ -136,7 +177,7 @@ const StageColorPicker=(preview,commit,swatches)=>{
   readHex(true);
  });
 
- const choices=document.getElementById('stage-color-swatches');
+ const choices=document.getElementById('stage-color-swatches'),swatchHover=createStageHover();
  for(const color of swatches){
   const button=document.createElement('button');
   button.type='button';
@@ -148,10 +189,8 @@ const StageColorPicker=(preview,commit,swatches)=>{
    select(color);
    persist();
   };
-  button.onclick=apply;
-  button.addEventListener('pointerenter',event=>{
-   if(event.pointerType==='mouse'&&!event.buttons)apply();
-  });
+  button.onclick=()=>{swatchHover.clear();apply();};
+  swatchHover.bind(button,apply);
   choices.append(button);
  }
 
@@ -168,6 +207,7 @@ const StageColorPicker=(preview,commit,swatches)=>{
   outside=false;
  });
  dialog.addEventListener('close',()=>{
+  swatchHover.clear();
   persist();
   opener.focus({preventScroll:true});
  });

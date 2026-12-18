@@ -65,4 +65,25 @@
   },
   ...macLeodTracks
  };
+ const sounds=[
+  ['cafe','Café','M3 9h14v5a6 6 0 0 1-6 6H9a6 6 0 0 1-6-6ZM17 10h2a3 3 0 0 1 0 6h-2M2 22h18M7 6Q5 4 7 2m5 4q-2-2 0-4'],
+  ['bar','Bar','M2 5h20L12 15ZM7 10h10M12 15v7m-5 0h10M16 8l4-6'],
+  ['office','Escritório','M3 21V4h12v17m0-12h6v12H2M7 8h1m3 0h.2M7 12h1m3 0h.2M8 21v-5h3v5'],
+  ['train','Trem','M5 16V5q0-3 7-3t7 3v11q0 3-3 3H8q-3 0-3-3ZM5 6h14M5 12h14M12 6v6M8 15h1m6 0h1M8 19l-3 3m11-3 3 3'],
+  ['rain','Chuva','M6 14a4 4 0 1 1 1-8 6 6 0 0 1 11 3 3 3 0 0 1 0 6M9 13l-2 6m7-6-3 9m7-4-1 3'],
+  ['storm','Tempestade','M6 15a5 5 0 0 1 0-10 6 6 0 0 1 11 2 4 4 0 0 1 1 8M13 9l-5 7h4l-1 6 5-8h-4Z'],
+  ['stream','Riacho','M3 4h12q8 2-2 6T12 21H3Q-1 17 9 13T8 6H3M17 16l4 4'],
+  ['sea','Ondas do mar','M2 15Q6 9 10 15T18 15Q20 12 22 14M2 20Q6 14 10 20T18 20Q20 17 22 19M2 10Q9-2 18 6q-7-1-4 5'],
+  ['birds','Passarinhos','M2 19q4-3 6-9l5-1a4 4 0 0 1 8-2l2 2-3 1q-2 11-18 9ZM7 16l6-4m4-5h.2M11 19l-1 3m5-4-1 3'],
+  ['night','Grilos à noite','M20 16A9 9 0 0 1 8 4a9 9 0 1 0 12 12ZM17 2v8m-4-4h8m-1 5v3m-1.5-1.5h3'],
+  ['wind','Vento','M2 8h10a3 3 0 1 0-3-3M2 12h17a3 3 0 1 0-3-3M3 16h10a3 3 0 1 1-3 3'],
+  ['boat','Barco','M12 2v13H3ZM15 6l6 9h-6ZM2 18h20l-4 4H6Z'],
+  ['fire','Fogueira','M12 2c1 6-7 8-7 13a7 7 0 0 0 14 0c0-3-1-6-3-7l-1 4Q16 6 12 2ZM12 14q-6 7 0 8 6-1 0-8Z'],
+  ['brown-noise','Brown Noise','M2 12Q7 1 12 12T22 12'],
+  ['pink-noise','Pink Noise','M2 12Q4 2 7 12T12 12T17 12T22 12'],
+  ['white-noise','White Noise','M2 12h2l2-7 2 14 2-12 2 10 2-14 2 18 2-14 2 5h2']
+ ];
+ window.PutsAmbiences=Object.fromEntries(sounds.map(([id,name,icon])=>[
+  id,{name,icon,file:'./assets/audio/'+id+'.mp3?v='+(id==='cafe'?3:2)}
+ ]));
 })();

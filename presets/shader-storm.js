@@ -5,7 +5,8 @@ const fragment = `#version 300 es
 precision highp float;
 uniform vec3 iResolution,iBands;
 uniform vec4 iLook,storm; // center, age, strength, sky illumination
-uniform float iTime,rain,travel;
+uniform float iTime,travel;
+uniform vec2 rain; // density, rain level
 uniform vec4 companions[2]; // depth slot, drift, center, local illumination
 uniform vec2 plane; // depth slot, displacement since the strike
 uniform vec4 flicker[4]; // position, radius, brightness
@@ -35,15 +36,34 @@ float clouds(vec2 p){
  }
  return v;
 }
-float streaks(vec2 p,float scale,float speed){
- p.x-=p.y*.22;
- p=p*vec2(135.,9.)/scale;
- float column=floor(p.x);
- p.y+=iTime*speed+hash(vec2(column,34.))*41.;
- float h=hash(floor(p));
- vec2 d=fract(p)-.5;
- float w=max(.065,85./iResolution.y/scale);
- return step(1.-rain*.16,h)*max(0.,1.-abs(d.x)/w)*max(0.,1.-abs(d.y)*2.3)*.085/w;
+float streaks(vec2 p,vec2 grid,float speed,float lean,float fill,float seed){
+ p.x-=p.y*lean;
+ p*=grid;
+ // Keep velocity stable along each trajectory.
+ float lane=hash(vec2(floor(p.x),seed));
+ p.y+=iTime*speed*mix(.74,1.26,lane)+lane*41.;
+ vec2 cell=floor(p);
+ float h=hash(cell+seed);
+ vec2 d=fract(p)-vec2(.5+.34*(hash(cell+seed+13.)-.5),.5);
+ float halfWidth=.061;
+ float aa=.7*grid.x/iResolution.y;
+ float span=max(halfWidth,aa);
+ float core=(1.-smoothstep(max(0.,span-aa),span+aa,abs(d.x)))*halfWidth/span;
+ float detail=hash(cell+seed+31.);
+ float tail=1.-smoothstep(.02,.14+.19*detail,abs(d.y));
+ return step(1.-fill,h)*core*tail*mix(.52,1.,detail);
+}
+float rainRings(vec2 p,float depth,float fill){
+ float z=1./(.065+.8*depth);
+ vec2 surface=vec2((p.x*z+travel)*7.,z*1.6);
+ vec2 cell=floor(surface);
+ float h=hash(cell);
+ float age=fract(iTime*(1.1+.45*h)+h*19.);
+ vec2 center=vec2(.31+.38*hash(cell+8.),.31+.38*hash(cell+19.));
+ float radius=length(fract(surface)-center);
+ float aa=max(.022,fwidth(radius));
+ float ring=1.-smoothstep(0.,aa+.023,abs(radius-(.04+.23*age)));
+ return step(1.-fill,h)*ring*(1.-age)*smoothstep(.013,.075,depth);
 }
 // Advect each range in world space. The rock detail stays attached to the slopes.
 float ridge(float u,float seed){
@@ -284,9 +304,22 @@ void main(){
   vec2 lines=(1.-smoothstep(vec2(.0),aa*1.6+.009,dist))*(1.-smoothstep(.14,.48,aa));
   sky+=vec3(.98,.032,.69)*max(lines.x,lines.y)*smoothstep(0.,.052,depth)*(.65+.3*iBands.x);
  }
- if((options&16)!=0 && rain>0.){
-  float drops=streaks(p,.72,9.)+.67*streaks(p,1.6,12.);
-  sky+=ice*drops*(.18+.45*iBands.z+.4*flash*pool);
+ if((options&16)!=0 && rain.x>0.){
+  float level=rain.y;
+  float fill=rain.x*(.13+.12*level);
+  float gust=clamp(level-2.,0.,1.);
+  float lean=.025+.041*level+gust*.23*(.65+.35*sin(iTime*1.4+p.y*3.));
+  float fall=.65+.28*level;
+  float density=fill*(.48+.055*level);
+  float drops=.36*streaks(p,vec2(300.,89.),36.*fall,lean*.8,density,17.)
+    +.78*streaks(p,vec2(210.,62.),53.*fall,lean,density*.74,53.)
+    +1.12*streaks(p,vec2(144.,47.),69.*fall,lean*1.1,density*(.21+.11*level),79.);
+  if(level>=2.){
+   float mist=(.35+.65*noise(vec2(p.x*5.+iTime*.3,p.y*12.)))*exp(-abs(p.y)*4.);
+   sky=mix(sky,vec3(.16,.2,.27),mist*min(1.,rain.x)*(.09+.16*gust));
+  }
+  if(depth>0.)sky+=ice*rainRings(p,depth,fill)*(.034+.019*level+.13*flash);
+  sky+=mix(vec3(.61,.71,.82),ice,.38)*drops*(.32+.28*iBands.z+.46*flash*pool);
  }
  sky*=1.-.45*dot(uv-.5,uv-.5);
  color=vec4(sky+(hash(gl_FragCoord.xy)-.5)/255.,1.);
@@ -411,7 +444,7 @@ const bolts=Boolean(model&32),flashes=Boolean(model&64);
 const dynamicSky=Boolean(model&128),birds=Boolean(model&256);
 // Preserve the current bolt and musical envelopes when changing the sky or rain.
 if(now<s.lastTime || !s.levels){
-  s.lastStrike=undefined;s.power=0;s.extras=[];s.companions=new Float32Array(8);s.lastFlicker=-1;s.lastPeak=-5;
+  s.lastMain=undefined;s.lastStrike=undefined;s.power=0;s.extras=[];s.companions=new Float32Array(8);s.lastFlicker=-1;s.lastPeak=-5;
   s.lights=new Float32Array(16);s.slot=0;s.levels=[...audio.previous];s.baseline=[...audio.previous];s.recentPeak=.49;
   s.floor=undefined;
 }
@@ -447,24 +480,48 @@ for(let i=0;i<3;i++){
   s.baseline[i]+=excess*(1-Math.exp(-dt/1.45));
   s.levels[i]=level;
 }
+let flicker=-1;
 if(dynamicSky && flashes){
   for(let j=3;j<16;j+=4)s.lights[j]*=Math.exp(-dt*10.);
   if(detail>.105 && now-s.lastFlicker>.115){
     s.lastFlicker=now;
     const k=4*(s.slot++%4);
+    flicker=k;
     s.lights.set([(rand()-.5)*.93*width/height,.32+rand()*.48,
       .105+rand()*.21,.24+.47*detail],k);
   }
 }else s.lights.fill(0);
 const elapsed=now-(s.lastStrike??-5);
+const sinceMain=now-(s.lastMain??-5);
 // Track the upper envelope of attacks, with a lower bound for quiet passages.
 s.recentPeak=Math.max(strongest,s.recentPeak*Math.exp(-dt/5.5));
 const threshold=Math.max(.32,.89*s.recentPeak)/Math.sqrt(sensitivity);
-const trigger=(bolts||flashes) && (dynamicSky
-  ? elapsed>1.46 && strongest>threshold
-  : elapsed>.36 && bass>.105/sensitivity && impact>.22/sensitivity);
+// Thunder onsets (seconds) and relative low-band strength in storm.mp3 v2.
+// Follow this layer even when another sound leads the mix or playback seeks.
+const stormTime=window.avsPlayer?.stormTime;
+const synced=Number.isFinite(stormTime);
+if(synced && !s.thunder){
+  s.thunder=[
+    [1.6,.55],[7.3,.6],[15.9,.88],[22.4,.83],[31,.61],[39.6,.8],[46,1],
+    [54.4,.44],[62.8,.55],[72.6,.6],[79.7,.69],[88.7,.51],[98,.78],[105.5,1],
+    [116,.75],[122.5,.68],[130.2,.51],[139.5,.43],[146.3,.84],[154.4,.52],
+    [163.7,.73],[169.4,.72],[180.2,.43],[186,.74],[192.9,.39],[202.3,.28],
+    [208.5,.4],[216.9,.22],[225.3,.49]
+  ];
+}
+const cue=synced?s.thunder.find(([time])=>stormTime>=time-.32 && stormTime<time+.15):null;
+const musicTrigger=dynamicSky
+  ? sinceMain>1.46 && elapsed>.55 && strongest>threshold
+  : elapsed>.36 && bass>.105/sensitivity && impact>.22/sensitivity;
+const mainHit=synced ? cue && cue!==s.previousCue : musicTrigger;
+// Let some cloud flashes draw a channel between major thunder hits.
+const cloudHit=bolts && !mainHit && !cue && elapsed>2.1 &&
+  (((flicker>=0 || (!dynamicSky && detail>.25)) && rand()<.29) || (synced && elapsed>3.2 && !s.cloud));
+const trigger=(bolts||flashes) && (mainHit || cloudHit);
+s.previousCue=cue;
 if(trigger){
-  s.lastStrike=now;
+  s.lastStrike=cue ? now-(stormTime-cue[0]+.32) : now;
+  if(!cloudHit)s.lastMain=s.lastStrike;
   // Four depth slots from beyond the skyline to the near river bank.
   if(!s.planes?.length){
     s.planes=[0,1,2,3];
@@ -479,16 +536,27 @@ if(trigger){
   const peak=Math.min(1,Math.max(0,(weight-s.floor-.07)*3.4));
   s.accent=now-(s.lastPeak??-5)>1.65?peak:Math.min(peak,.16);
   if(dynamicSky)s.accent=Math.max(s.accent,Math.min(1,strongest*1.46));
+  if(cue)s.accent=cue[1];
+  s.cloud=cloudHit || (bolts && rand()<(s.accent>.8 ? .16 : .38));
+  if(cloudHit)s.accent=.18;
   if(s.accent>.48)s.lastPeak=now;
-  s.power=.46+.42*weight+.22*Math.min(1,impact)+.28*s.accent;
+  s.power=cue ? .54+.72*s.accent : .46+.42*weight+.22*Math.min(1,impact)+.28*s.accent;
   s.center=(rand()-.5)*.72*width/height;
-  s.duration=(.126+.102*rand()-.044*s.accent)/(params.growth??1);
+  s.duration=cue ? .14 : (.126+.102*rand()-.044*s.accent)/(params.growth??1);
   const aspect=width/height,segments=[];
+  if(s.cloud){
+    s.side=s.side ? -s.side : (rand()<.5?-1:1);
+    s.center=s.side*aspect*(.32+.12*rand());
+    if(cloudHit){
+      s.power=.62+.18*rand();
+      if(flicker>=0)s.lights.set([s.center,.54],flicker);
+    }
+  }
   s.path=makeStrike(rand,aspect,segments,s,0,0);
   s.extras=[];
   // A strong isolated hit can split in two. Reserve triples for coincident
   // attacks or exceptional peaks, without changing the main cooldown.
-  const total=!dynamicSky?1:strongest>.57 || (activeBands>=2 && strongest>.44)?3:
+  const total=s.cloud || !dynamicSky?1:strongest>.57 || (activeBands>=2 && strongest>.44)?3:
     activeBands>=2 || strongest>.425?2:1;
   for(let i=1;i<total;i++){
     const free=[0,1,2,3].filter(n=>n!==s.plane && !s.extras.some(e=>e.plane===n));
@@ -499,7 +567,7 @@ if(trigger){
       const distance=Math.min(...centers.map(c=>Math.abs(c-x)));
       if(distance>best){best=distance;center=x;}
     }
-    const e={center,plane:free[Math.floor(rand()*free.length)],accent:s.accent*.54,
+    const e={center,cloud:rand()<.65,plane:free[Math.floor(rand()*free.length)],accent:s.accent*.54,
       duration:s.duration*(.7+.48*rand()),delay:i*(.017+.043*rand())};
     makeStrike(rand,aspect,segments,e,i,e.delay);
     s.extras.push(e);
@@ -510,11 +578,15 @@ if(trigger){
 }
 function makeStrike(rand,aspect,segments,strike,channel,delay){
   const sign=rand()<.5?-1:1;
-  const crawl=!dynamicSky && rand()<.23 && strike.accent<.55;
-  const end=[strike.center,crawl ? .39+rand()*.21:(strike.plane===3?.002:.02)];
+  const crawl=strike.cloud;
+  const end=[strike.center,crawl ? .45+rand()*.16:(strike.plane===3?.002:.02)];
   const limit=aspect*.46;
   const clip=x=>Math.min(limit,Math.max(-limit,x));
-  const start=[clip(end[0]+sign*aspect*(crawl ? .32+rand()*.34:rand()*.29)),.64+rand()*.17];
+  const start=crawl
+    ? [end[0]-Math.sign(end[0]||sign)*Math.min(.68,aspect*(.22+.14*rand())),.52+.18*rand()]
+    : [clip(end[0]+sign*aspect*rand()*.29),.64+rand()*.17];
+  // Bound both the forks and their recursive midpoint displacement.
+  const altitude=y=>crawl ? Math.max(.34,Math.min(.77,y)) : y;
   const rough=.34+rand()*.43;
   function grow(from,to,birth,span,radius,levels,order){
     let points=[from,to];
@@ -523,7 +595,7 @@ function makeStrike(rand,aspect,segments,strike,channel,delay){
       for(let k=1;k<points.length;k++){
         const [x,y]=points[k-1],[u,v]=points[k];
         const jitter=(rand()-.5)*rough*(i===0?.78:1.);
-        next.push([(x+u)*.5+(v-y)*jitter,(y+v)*.5-(u-x)*jitter],points[k]);
+        next.push([(x+u)*.5+(v-y)*jitter,altitude((y+v)*.5-(u-x)*jitter)],points[k]);
       }
       points=next;
     }
@@ -540,6 +612,7 @@ function makeStrike(rand,aspect,segments,strike,channel,delay){
       const long=order===0 && j===0 && !crawl && rand()<.58;
       const length=(order ? .035:.09)*(1.+rand()*2.3);
       const dest=[x+dir*length*(.35+rand()),long ? .018:y-length*(crawl?rand()-.38:rand()*1.34-.16)];
+      dest[1]=altitude(dest[1]);
       grow(points[k],dest,birth+span*k/n,span*(long ? .86:.17+rand()*.46),
         radius*(long ? .82:.31+.31*rand()),long?7:order?4:6,order+1);
     }
@@ -587,7 +660,7 @@ gl.uniform4fv(uniforms['flicker[0]'],s.lights);
 gl.uniform4f(uniforms.leader,tip[0],tip[1],s.duration??.16,s.accent??0);
 gl.uniform4f(uniforms.storm,s.center??0,now-(s.lastStrike??now),s.power??0,flashes?(params.flash??.85):0);
 gl.uniform1f(uniforms.iTime,a.time??0);
-gl.uniform1f(uniforms.rain,params.rain??1);
+gl.uniform2f(uniforms.rain,params.rain??1,params.rainLevel??1);
 if(a.drawFinishedShader)a.drawFinishedShader(s.surface,width,height,a,'shader-storm');
 else gl.drawArrays(gl.TRIANGLES,0,3);
 if(a.directWebGL && a.presentWebGL)a.presentWebGL(canvas);
