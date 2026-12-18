@@ -5,7 +5,8 @@ const {width:w,height:h,drawingContext:c}=p;
 const random=()=>a.rand?a.rand(0,1):Math.random();
 const scale=Math.max(1,Math.min(w,h)/500);
 const screenW=w/scale,screenH=h/scale,cols=Math.ceil(screenW),rows=Math.ceil(screenH);
-const {growth=2,wash=1,darkPaper=0}=a.presetParams??{};
+const {growth=2,wash=1,darkPaper:paper=0,model=0}=a.presetParams??{};
+const darkPaper=paper||(model&1)!==0;
 const bandCount=18,maxCracks=150;
 function place(q){
  // Random occupied cells reproduce the original's search along existing cracks.
@@ -102,7 +103,7 @@ if(!s.layer||s.w!==w||s.h!==h||s.darkPaper!==darkPaper||a.mouse?.clicked){
  s.inkScale=s.layer.width/w*scale;
  s.ink.setTransform(s.inkScale,0,0,s.layer.height/h*scale,0,0);
  s.ink.strokeStyle=darkPaper?'#cbc0c9':'#292026';
- s.ink.lineWidth=.43;
+
  s.ink.lineCap='round';
  s.grid=new Float32Array(cols*rows).fill(NaN);
  s.pointX=new Float32Array(cols*rows);
@@ -119,6 +120,7 @@ if(!s.layer||s.w!==w||s.h!==h||s.darkPaper!==darkPaper||a.mouse?.clicked){
  s.cracks=[2,8,14].map(band=>branch(band));
  s.dispose=()=>{s.layer.width=0;};
 }
+s.ink.lineWidth=model&8?.90:model&2?.23:.43;
 const ink=s.ink;
 const dt=Math.min(.05,a.dt??1/60);
 const analysisDt=a.analysisDt??dt;
@@ -165,7 +167,7 @@ function advance(q,energy){
  if(extent>.03){
   // Merge grains closer than a screen pixel and compound their opacity.
   ink.fillStyle=q.pigment;
-  const opacity=(.14+.19*energy)*wash;
+  const opacity=(.14+.19*energy)*wash*(model&4?1.65:1);
   const samples=Math.min(24,Math.max(1,Math.ceil(extent*s.inkScale*2)));
   for(let i=0;i<samples;i++){
    const first=Math.floor(i*24/samples);

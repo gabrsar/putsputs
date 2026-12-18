@@ -4,7 +4,7 @@
 // @putsputs-milkdrop-v1
 // Unchained - Rewop
 // Source: butterchurn-presets 2.4.7. See vendor/butterchurn-presets-LICENSE.
-MilkDrop.draw(p,a,s,s.milkdropPreset ??= {
+MilkDrop.drawLook(p,a,s,s.milkdropPreset ??= {
   "baseVals": {
     "rating": 5,
     "gammaadj": 1,
@@ -89,4 +89,4 @@ MilkDrop.draw(p,a,s,s.milkdropPreset ??= {
   "pixel_eqs_str": "a.grid=mod(pow(2*Math.sin(a.rad*a.q6*a.q2+a.x*a.y*a.q6*a.q3),1+mod(a.q7,5)),2);a.rot=bnot(a.grid)+a.grid*a.q4;a.sx+=.003*Math.sin((a.q2+.5)*a.x);a.sy+=.003*Math.sin((a.q1+3.4)*a.y);a.zoom+=.11*Math.cos(3.14*a.rad)*a.q4;",
   "warp": "",
   "comp": ""
-});
+}, 'rewop');

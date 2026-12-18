@@ -28,11 +28,11 @@ const present=(g,ttl=.7,bloom=4)=>{
 p.blendMode(p.BLEND);p.colorMode(p.RGB,255);
 
 s.mutationPhase=(s.mutationPhase??0)+dt*mutation*(.13+low*.21);
-const target=model===1?0:model===2?1:clamp(.5+.7*Math.sin(s.mutationPhase)+mid*.16);
+const target=(model&1)?0:(model&2)?1:clamp(.5+.7*Math.sin(s.mutationPhase)+mid*.16);
 s.petalMix=(s.petalMix??0)+(target-(s.petalMix??0))*(1-Math.exp(-dt/.45));
-const g=fresh();g.translate(w/2,h/2);g.rotate(t*.08+trend*.2);g.colorMode(p.HSB,360,100,100,255);g.noFill();
+const g=fresh();g.translate(w/2,h/2);g.rotate(t*(model&4?-.18:.08)+trend*.2);g.colorMode(p.HSB,360,100,100,255);g.noFill();
 const radius=Math.hypot(w,h)*(.60+low*.04+loud*.02);
 const shared={radius,time:t,value,mids:mid,highs:high,wave,silk:false,petals:s.petalMix};
 if(s.petalMix<.995)window.avsNestedKaleido(g,p,{...shared,count:8,frameAlpha:1-s.petalMix});
 if(s.petalMix>.005)window.avsNestedKaleido(g,p,{...shared,count:12,frameAlpha:s.petalMix});
-present(g,(1.4+weather*2.2)*trail,5+high*3);
+present(g,(1.4+weather*2.2)*trail*(model&8?.55:1),5+high*3+(model&8?5:0));

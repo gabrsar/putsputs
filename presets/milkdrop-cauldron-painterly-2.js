@@ -4,7 +4,7 @@
 // @putsputs-milkdrop-v1
 // Geiss - Cauldron - painterly 2 (saturation remix)
 // Source: butterchurn-presets 2.4.7. See vendor/butterchurn-presets-LICENSE.
-MilkDrop.draw(p,a,s,s.milkdropPreset ??= {
+MilkDrop.drawLook(p,a,s,s.milkdropPreset ??= {
   "baseVals": {
     "rating": 2,
     "gammaadj": 2.7,
@@ -73,4 +73,4 @@ MilkDrop.draw(p,a,s,s.milkdropPreset ??= {
   "pixel_eqs": "",
   "warp": " shader_body { \n  vec4 tmpvar_1;\n  tmpvar_1.w = 1.0;\n  tmpvar_1.xyz = (texture (sampler_main, (uv + (\n    (texture (sampler_main, (mix (uv, uv_orig, vec2(-1.0, -1.0)) + texsize.zw)).xy - 0.37)\n   * 0.01))).xyz - 0.004);\n  ret = tmpvar_1.xyz;\n }",
   "comp": " shader_body { \n  vec4 tmpvar_1;\n  tmpvar_1 = texture (sampler_main, uv);\n  vec4 tmpvar_2;\n  tmpvar_2.w = 1.0;\n  tmpvar_2.xyz = mix (vec3(dot (tmpvar_1.xyz, vec3(0.3333, 0.3333, 0.3333))), tmpvar_1.xyz, vec3(3.0, 3.0, 3.0));\n  ret = tmpvar_2.xyz;\n }"
-});
+}, 'cauldron-painterly-2');

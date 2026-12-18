@@ -40,27 +40,33 @@ test('Camera and material have independent defaults in Menger',()=>{
  assert.equal(value,5);
 });
 
-test('Style levels mix independently and preserve previous looks by default',()=>{
+test('Style, intensity and common edits carry across presets',()=>{
  const definitions=source.slice(source.indexOf(' const slider='),source.indexOf(' function refreshFilter'));
  const binding=source.slice(source.indexOf(' function bind('),source.indexOf(' const defaultTint='));
- const bind=new Function('saved',definitions+binding+';return bind')({});
+ const stageLook={style:0,levels:{}};
+ const bind=new Function('saved','stageLook',definitions+binding+';return bind')({},stageLook);
  const look=bind('test');
  const original={...look.values};
  for(const [index,key,light] of [[1,'calm',.68],[2,'vivid',1.1],[3,'night',.09]]){
   look.previewStyle(index);
   assert.equal(look.values.light,light);
-  (look.record.levels??={})[key]=0;
+  stageLook.levels[key]=0;
   look.load();
   assert.deepEqual(look.values,original);
-  look.record.levels[key]=50;
+  stageLook.levels[key]=50;
   look.load();
   assert.ok(Math.abs(look.values.light-(1+light)/2)<.006);
  }
- look.record.levels.night=100;
+ stageLook.levels.night=100;
  look.previewStyle(1);
  assert.equal(look.values.light,.84);
  look.previewStyle(3);
  assert.equal(look.values.light,.09);
+ stageLook.style=2;
+ stageLook.edits={2:{light:1.3}};
+ const next=bind('another-preset');
+ assert.equal(next.visibleStyle,2);
+ assert.equal(next.values.light,1.3);
 });
 
 test('Storm restores the old weather, including a cloud-only sky and flashes without bolts',()=>{

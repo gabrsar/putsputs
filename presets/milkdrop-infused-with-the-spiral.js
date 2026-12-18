@@ -121,13 +121,14 @@ function makeSpiralVariant(index) {
   const preset = baseSpiral();
   const center = preset.shapes[0];
   const trace = preset.waves[0];
-  if(index&17){
-      const sides = (index&1) ? 6 : 3;
+  if(index&113){
+      const sides = index&1 ? 6 : index&16 ? 3 : index&32 ? 8 : 4;
       center.baseVals.sides = sides;
-      center.baseVals.tex_zoom = (index&1) ? 1.08 : .91;
+      center.baseVals.tex_zoom = index&1 ? 1.08 : index&96 ? .79 : .91;
       const angle = 'a.sample*a.pi*4+(a.t7+1)*a.t8';
       const sector = `(2*a.pi/${sides})`;
-      const corner = `Math.cos(a.pi/${sides})/Math.cos((${angle})-${sector}*Math.floor((${angle})/${sector}) - a.pi/${sides})`;
+      const cornerGain=index&96?1.43:1;
+      const corner = `${cornerGain}*Math.cos(a.pi/${sides})/Math.cos((${angle})-${sector}*Math.floor((${angle})/${sector}) - a.pi/${sides})`;
       trace.point_eqs_str = trace.point_eqs_str
         .replace('.5*Math.sin', `.57*(${corner})*Math.sin`)
         .replace('.5*Math.cos', `.57*(${corner})*Math.cos`);
@@ -160,6 +161,11 @@ function makeSpiralVariant(index) {
         .replace('* 0.96) - 0.02', '* 0.945) - 0.023')
         .replace('* 6.0', '* 10.0');
   }
+  if(index&128)preset.comp=preset.comp.replace('* 0.2)', '* 0.0)').replace('* 0.04)', '* 0.0)');
+  if(index&256)preset.comp=preset.comp.replace('.x * 1.4', '.x * 0.0');
+  if(index&512)MilkDrop.finish(preset,null,[
+    'ret += .8*abs(texture(sampler_main,uv+texsize.zw*2.).rgb-texture(sampler_main,uv-texsize.zw*2.).rgb);'
+  ]);
   return preset;
 }
 

@@ -2,6 +2,156 @@
 const MilkDrop = (() => {
  const marker='// @putsputs-milkdrop-v1';
  const pending=new Map();
+ const excludedArchiveNames=new Set([
+  'a bit storm effected by adamfx 2 shadowharlequin - bit storm (mashmasterfxrmx)ft martins - pendelum',
+  'cope + flexi - colorful marble (ghost mix) - rand wave 1'
+ ]);
+ const includedInArchive=({name})=>!excludedArchiveNames.has(name.toLowerCase().trim().replace(/\s+/g,' '));
+ // Variants change the geometry or feedback. Effects compose in the final pass.
+ const look=(labels,changes,variants=2)=>({
+  labels,changes,rows:[Array.from({length:variants},(_,index)=>index+1)]
+ });
+ const looks={
+  'cauldron-painterly-2':look(['Redemoinho largo','Poça alongada','Pigmento granulado','Brilho difuso'],['swirl','stretch','grain','bloom']),
+  'magellans-nebula':look(['Núcleo comprimido','Braços abertos','Poeira estelar','Luz difusa'],['oval','swirl','grain','bloom']),
+  'acid-wiring':look(['Circuito ortogonal','Trama diagonal','Contornos neon','Degraus de cor'],['quadrant','diagonal','edges','poster']),
+  'rewop':look(['Zoom respirado','Sem bordas','Câmera lenta','Vinheta','Desfoque progressivo'],['rewopZoom','rewopBorder','slow','vignette','progressive'],0),
+  'smashing-fractals-acid-etching':look(['Gravura radial','Gravura em losango','Relevo gravado','Papel granulado'],['sector','diagonal','edges','grain']),
+  'songflower-moss-posy':look(['Seis pétalas','Pétalas alongadas','Orvalho','Rastro de tinta'],['sector','stretch','bloom','trail']),
+  'alien-fish-pond':look(['Peixes circulares','Peixes quadrados','Voronoi','Nuvens de cardumes'],['fishCircle','fishSquare','voronoi','clusters'],0),
+  'bouncing-balls-double-mindblob-neon':look(['Órbitas cruzadas','Órbita oval','Contorno neon','Rastro longo'],['diagonal','ballOrbit','edges','trail']),
+  'diamond-cutter-camille':look(['Corte diagonal','Corte radial','Reflexo original','Textura original','Relevo original','Bordas de vidro','Cor facetada','Halo'],['diagonal','sector','reflection','texture','relief','edges','poster','bloom']),
+  'neon-mindblob-grafitti':look(['Nuvens cruzadas','Bolhas ovais','Contorno neon','Grão de tinta'],['diagonal','oval','edges','grain']),
+  'swing-out-on-the-spiral':look(['Graves dominantes','Médios dominantes','Agudos dominantes','Rastro longo','Bordas de luz'],['bass','mid','treb','trail','edges'],3),
+  'vector-exp-1':look(['Vetores diagonais','Malha radial','Contorno fino','Faixas de cor'],['diagonal','sector','edges','poster']),
+  'sunflower-passion-enlightment-mix':look(['Coroa radial','Coroa oval','Pólen luminoso','Pétalas gravadas'],['sector','stretch','grain','edges']),
+  'the-neverending-explosion-of-red-liquid-fire':look(['Explosão radial','Cinzas','Halo quente'],['sector','grain','bloom'],1),
+  'what-is-the-matrix':look(['Jogo da Vida','Refração Möbius','Fluido azul','Rastro de onda'],['life','moebius','matrixFluid','matrixWave'],0),
+  'charisma':look(['Estrelas de quatro pontas','Estrelas de cinco pontas','Estrelas de sete pontas','Estrelas grandes','Chuva de estrelas'],['star4','star5','star7','starSize','starCount'],3),
+  'sawtooth-grin-roam':look(['Dentes diagonais','Engrenagem radial','Cantos luminosos','Rastro longo'],['diagonal','sector','edges','trail'])
+ };
+
+ looks['diamond-cutter-camille'].defaults=4|8|16;
+
+ const coordinates={
+  stretch:'lookPoint*vec2(.82,1.24)',
+  diagonal:'mat2(.82,.57,-.57,.82)*lookPoint',
+  quadrant:'abs(lookPoint)*1.65',
+  swirl:'mat2(cos(2.2*lookRadius),sin(2.2*lookRadius),-sin(2.2*lookRadius),cos(2.2*lookRadius))*lookPoint',
+  counter:'mat2(cos(3.4*lookRadius),-sin(3.4*lookRadius),sin(3.4*lookRadius),cos(3.4*lookRadius))*lookPoint',
+  oval:'lookPoint*vec2(.89,1.13)',
+  sector:'lookRadius*vec2(cos(lookSector),sin(lookSector))'
+ };
+ const filters={
+  grain:'ret *= .86+.28*fract(sin(dot(floor(uv*texsize.xy),vec2(12.9898,78.233)))*43758.54);',
+  bloom:'ret += .42*texture(sampler_blur1,uv).rgb;',
+  edges:`ret += .95*abs(texture(sampler_main,uv+2.0*texsize.zw).rgb
+    -texture(sampler_main,uv-2.0*texsize.zw).rgb);`,
+  poster:'ret = floor(clamp(ret,0.,1.)*7.+.5)/7.;',
+  vignette:'ret *= 1.-.86*smoothstep(.19,.69,length(uv-.5));',
+  progressive:`float spread=smoothstep(.12,.68,length(uv-.5));
+    ret=mix(ret,texture(sampler_blur1,uv).rgb,spread*.65);
+    ret=mix(ret,texture(sampler_blur2,uv).rgb,spread*spread*.52);`,
+  voronoi:`vec2 pond=uv*vec2(19.,12.);
+    float nearest=2.,second=2.;
+    for(int j=-1;j<=1;j++)for(int i=-1;i<=1;i++){
+      vec2 cell=floor(pond)+vec2(i,j);
+      vec2 seed=.5+.37*sin(time*.23+vec2(1.,1.17)*dot(cell,vec2(27.13,71.79)));
+      float d=length(cell+seed-pond);
+      if(d<nearest){second=nearest;nearest=d;}else second=min(second,d);
+    }
+    ret+=vec3(.025,.18,.24)*exp(-22.*(second-nearest));`,
+  clusters:`vec2 flow=uv*vec2(19.,12.);
+    float cloud=sin(flow.x+cos(flow.y+time*.3))+sin(flow.y*.81-flow.x*.51-time*.22);
+    ret+=vec3(.055,.13,.16)*smoothstep(.62,1.9,cloud);`
+ };
+
+ function finish(preset,geometry,output){
+  if(!geometry&&!output.length)return;
+  let comp=preset.comp||'shader_body { ret = texture(sampler_main, uv).rgb; }';
+  if(geometry){
+   const body=comp.indexOf('{',comp.indexOf('shader_body'))+1;
+   const position=`vec2 lookPoint=uv-.5;
+    float lookRadius=length(lookPoint);
+    float lookSector=abs(mod(atan(lookPoint.y,lookPoint.x+.000001)+.523599,1.047198)-.523599);
+    vec2 lookUV=1.-abs(1.-mod(.5+(${geometry}),2.));`;
+   comp=comp.slice(0,body)+position+comp.slice(body).replace(/\buv\b/g,'lookUV');
+  }
+  const end=comp.lastIndexOf('}');
+  preset.comp=comp.slice(0,end)+output.join('\n')+'\n'+comp.slice(end);
+ }
+
+ function applyLook(source,slug,changes){
+  const preset=structuredClone(source);
+  if(slug==='diamond-cutter-camille'){
+   if(!changes.includes('reflection'))preset.comp=preset.comp.replace('pow (ret_4, vec3(0.5, 0.5, 0.5)) - (0.3 - ret2_2)','pow (ret_4, vec3(0.5))');
+   if(!changes.includes('texture'))preset.comp=preset.comp.replaceAll('(dot (tmpvar_9, vec4(0.32, 0.49, 0.29, 0.0)) * 3.0)','1.0');
+   if(!changes.includes('relief'))preset.comp=preset.comp.replaceAll('* 0.04','* 0.0');
+  }
+  const geometry=changes.find(change=>Object.hasOwn(coordinates,change));
+  const output=changes.filter(change=>Object.hasOwn(filters,change)).map(change=>filters[change]);
+  if(changes.includes('rewopZoom'))preset.frame_eqs_str+='a.zoom*=1.018+.016*Math.sin(a.time*.72);';
+  if(changes.includes('rewopBorder'))preset.frame_eqs_str+='a.ob_size=0;a.ib_size=0;a.ob_a=0;a.ib_a=0;';
+  if(changes.includes('ballOrbit'))preset.shapes.slice(0,2).forEach((shape,index)=>{
+   const direction=index?-1:1;
+   shape.frame_eqs_str+=`a.x=.5+.33*Math.cos(a.time*.77+${index*2.4});a.y=.5+${direction}*.22*Math.sin(a.time*.77+${index*2.4});`;
+  });
+  const band=changes.find(change=>['bass','mid','treb'].includes(change));
+  if(band){
+   for(const shader of ['warp','comp'])preset[shader]=preset[shader].replace(/\b(bass|mid|treb)(?:_att)?\b/g,
+    name=>band+(name.endsWith('_att')?'_att':''));
+   preset.frame_eqs_str=preset.frame_eqs_str.replace(/\ba\.(bass|mid|treb)(?:_att)?\b/g,
+    name=>'a.'+band+(name.endsWith('_att')?'_att':''));
+  }
+  if(slug==='what-is-the-matrix'&&changes.length){
+   const start=preset.comp.indexOf('  vec3 tmpvar_11;');
+   const life=changes.includes('life')?'texture(sampler_pc_main,uv).r*vec3(.37,1.,.58)':'vec3(0.)';
+   const fluid=changes.includes('matrixFluid')?'texture(sampler_pc_main,uv).g*vec3(.13,.48,1.)':'vec3(0.)';
+   const wave=changes.includes('matrixWave')?'texture(sampler_pc_main,uv).b*vec3(.63,.41,1.)':'vec3(0.)';
+   const lens=changes.includes('moebius')?'uv=moebius_1;':'';
+   preset.comp=preset.comp.slice(0,start)+`vec2 matrixUV=${lens?'moebius_1':'uv'};
+    ret=${[life,fluid,wave].join('+').replaceAll(',uv)',',matrixUV)')};}`;
+  }
+  if(slug==='charisma'){
+   const sides=changes.find(change=>/^star[457]$/.test(change))?.at(-1)??5;
+   const size=changes.includes('starSize')?.062:.032;
+   const count=changes.includes('starCount')?29:13;
+   const wave=preset.waves.find(wave=>wave.baseVals.enabled);
+   if(wave){
+    wave.baseVals.samples=count*Number(sides)*2;
+    wave.point_eqs_str+=`a.point=a.sample*${count}*${Number(sides)*2};
+     a.star=Math.min(${count-1},Math.floor(a.point/${Number(sides)*2}));
+     a.edge=a.point-a.star*${Number(sides)*2};
+     a.angle=a.edge*Math.PI/${sides}+a.time*.35+a.star;
+     a.radius=${size}*(.45+.55*(1-mod(Math.floor(a.edge),2)))*(1+.14*Math.min(a.q1,2));
+     a.x=.5+.38*Math.sin(a.star*2.399+a.time*.12)+a.radius*Math.cos(a.angle);
+     a.y=.5+.36*Math.cos(a.star*1.633+a.time*.15)+a.radius*Math.sin(a.angle);
+     if(a.edge<.7)a.a=0;`;
+   }
+  }
+  if(changes.includes('trail')){
+   preset.baseVals.decay=Math.min(.996,(preset.baseVals.decay??.96)+.026);
+   if(preset.frame_eqs_str)preset.frame_eqs_str+='a.decay=Math.min(.996,a.decay+.026);';
+  }
+  if(slug==='alien-fish-pond'){
+   const sides=changes.includes('fishSquare')?4:changes.includes('fishCircle')?32:0;
+   if(sides)preset.shapes[3].frame_eqs_str+='a.sides='+sides+';';
+  }
+  finish(preset,coordinates[geometry],output);
+  return preset;
+ }
+
+ function drawLook(p,a,s,preset,slug){
+  const model=a.presetParams?.model??looks[slug].defaults??0;
+  const changes=looks[slug].changes.filter((_,index)=>model&(1<<index));
+  const variants=s.milkdropLooks??=new Map();
+  if(!variants.has(model)){
+   variants.set(model,applyLook(preset,slug,changes));
+   if(variants.size>8)variants.delete(variants.keys().next().value);
+  }
+  draw(p,changes.includes('slow')?{...a,dt:(a.dt||1/60)*.42}:a,s,variants.get(model),model);
+ }
+
  function load(file,global){
   if(window[global])return Promise.resolve(window[global]);
   if(!pending.has(global)){
@@ -50,8 +200,9 @@ const MilkDrop = (() => {
     archiveFiles.set(value,'https://raw.githubusercontent.com/'+projectMRepo+'/'+projectMCommit+'/'+parts.map(encodeURIComponent).join('/'));
     return {value,name,text:parts.slice(0,-1).join('/'),milkdrop:true,archive:true};
    });
-   entries.sort((left,right)=>left.name.localeCompare(right.name));
-   return {entries,source:'projectM'};
+   const visible=entries.filter(includedInArchive);
+   visible.sort((left,right)=>left.name.localeCompare(right.name));
+   return {entries:visible,source:'projectM'};
   }catch(error){
    if(location.hostname!=='localhost')throw error;
    const response=await fetch('/__milkdrop__/catalog.json');
@@ -62,7 +213,7 @@ const MilkDrop = (() => {
     archiveFiles.set(value,'/__milkdrop__/'+record.id+'.milk');
     return {value,name:record.name,text:record.folder,milkdrop:true,archive:true};
    });
-   return {entries,source:'Cópia local'};
+   return {entries:entries.filter(includedInArchive),source:'Cópia local'};
   }
  }
  async function archivePreset(value){
@@ -114,5 +265,5 @@ const MilkDrop = (() => {
   if(a.directWebGL&&a.presentWebGL)a.presentWebGL(render.canvas);
   else p.drawingContext.drawImage(render.canvas,0,0,p.width,p.height);
  }
- return {isPreset,ready,preload,importFile,archiveCatalog,archivePreset,draw};
+ return {isPreset,ready,preload,importFile,archiveCatalog,archivePreset,draw,drawLook,looks,finish};
 })();

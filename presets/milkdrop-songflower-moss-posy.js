@@ -4,7 +4,7 @@
 // @putsputs-milkdrop-v1
 // Aderrasi - Songflower (Moss Posy)
 // Source: butterchurn-presets 2.4.7. See vendor/butterchurn-presets-LICENSE.
-MilkDrop.draw(p,a,s,s.milkdropPreset ??= {
+MilkDrop.drawLook(p,a,s,s.milkdropPreset ??= {
   "baseVals": {
     "rating": 0,
     "gammaadj": 1,
@@ -86,4 +86,4 @@ MilkDrop.draw(p,a,s,s.milkdropPreset ??= {
   "pixel_eqs_str": "a.thresh=2*above(a.bass_att,a.thresh)+(1-above(a.bass_att,a.thresh))*(.96*(a.thresh-1.3)+1.3);a.dx_r=.015*equal(a.thresh,2)*Math.sin(5*a.time)+(1-equal(a.thresh,2))*a.dx_r;a.dy_r=.015*equal(a.thresh,2)*Math.sin(6*a.time)+(1-equal(a.thresh,2))*a.dy_r;a.ladder=Math.abs(Math.sin(1*a.time));a.leaf=5*below(a.ladder,.2)+8*above(a.ladder,.2)*below(a.ladder,.4)+12*above(a.ladder,.4)*below(a.ladder,.6)+18*above(a.ladder,.6)*below(a.ladder,.8)+24*above(a.ladder,.8);a.leafset=.00001<Math.abs(equal(a.thresh,\n2))?a.leaf:a.leafset;a.zoom+=.05*(.75-Math.cos(a.leafset*a.rad))*(1-a.rad);a.zoom-=Math.abs(.05*(.75-Math.cos(4*a.rad)));",
   "warp": "",
   "comp": ""
-});
+}, 'songflower-moss-posy');

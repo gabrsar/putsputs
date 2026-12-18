@@ -6,6 +6,7 @@ const PresetSettings=(()=>{
  const save=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));}catch{}};
  const saved=read(storageKey,{});
  const stageLook=read(stageKey,{});
+ stageLook.style=[0,1,2,3,4].includes(stageLook.style)?stageLook.style:0;
  const randomItem=items=>items[Math.floor(Math.random()*items.length)];
  const shuffleColors=[
   {palette:'original'},{palette:'gray'},{palette:'sepia'},
@@ -145,13 +146,15 @@ const PresetSettings=(()=>{
   'file:presets/spectral-weave-lateral.js':['model','Original','Ponto cheio','Ataques em fio'],
   'file:presets/shader-fractal-halo.js':['model','Original','Halo gravado','Nuvem suave','Eclipse'],
   'file:presets/shader-nebular-afterglow.js':['model','Original','Nuvem filamentar','Núcleo suave','Torção'],
+  'file:presets/kaleido-liquid.js':['model','Original','Espelhos fixos','Pétalas fixas','Contrarrotação','Rastros de luz'],
+  'file:presets/perlin-current.js':['model','Original','Papel escuro','Veios finos','Lavagem forte','Fissuras largas'],
   'file:presets/terrain-history.js':['terrainMode','Original','Aurora','Tempestade','Espiral','Espelhado'],
   'file:presets/vfd-observatory.js':meters,
   'file:presets/vfd-pixel-matrix.js':meters,
   'file:presets/kaleido-silk.js':['silkMode','Original','9×','5×','12×','Simetria fluida'],
   'file:presets/embroidery-hoop.js':['stitchMode','Original','Flor'],
   'file:presets/shader-aperture-run.js':['model','3×','2×','6×','4×','12×'],
-  'file:presets/kaleido-pintura.js':['model','Original','Reflexo interno','Prisma torcido'],
+  'file:presets/kaleido-pintura.js':['model','Original','Reflexo interno','Prisma torcido','Rosácea de seis eixos','Vitral de doze eixos','Leque de cinco eixos','Anéis'],
   'file:presets/shader-bulb-atlas.js':['model','Original','Mergulho','Jardins gêmeos','Turbulento','Calmo'],
   'file:presets/shader-chromatic-tide.frag':['model','Original','Arco','Espiral','Cascata vertical','Quatro espelhos','Ondas cruzadas'],
   'file:presets/shader-club-fog.js':['model','Original','Névoa densa','Reflexo fosco','Canhões giratórios','Feixes alternados','Pulso de luz'],
@@ -179,16 +182,16 @@ const PresetSettings=(()=>{
   'file:presets/fractal-julia.js':['model','Original','Gravura de órbita'],
   'file:presets/fractal-mandelbrot.js':['model','Original','Curvas de nível'],
   'file:presets/infinity-ribbon.js':['model','Original','Rosácea','Trança'],
-  'file:presets/ink-mandala.js':['model','Original','Gravura','Dois giros'],
+  'file:presets/ink-mandala.js':['model','Original','Gravura','Dois giros','Flor de lótus','Estrela de oito pontas','Rosácea de doze eixos','Halo','Filigrana','Pulso radial','Pétalas alternadas'],
   'file:presets/moire-fluid.js':['model','Original','Anéis de interferência','Leques'],
   'file:presets/retro-spectrum.js':['model','Original','Espelho CRT','Apenas picos'],
   'file:presets/scope-bench.js':['model','Original','Dois canais','Janela longa'],
   'file:presets/sound-wave-field.js':['model','Original','Fonte única','Ondas estacionárias'],
   'file:presets/spectral-weave.js':['model','Original','Perspectiva','Ataques'],
   'file:presets/spectral-wow.js':['model','Original','Fitas translúcidas'],
-  'file:presets/milkdrop-infused-with-the-spiral.js':['model','Original','Núcleo hexagonal','Torção dupla','Mel espesso','Corrente fluida','Núcleo triangular'],
-  'file:presets/milkdrop-thumb-drum.js':['model','Original','Cor por densidade','Cor por velocidade','Zoom respirado'],
-  'file:presets/milkdrop-tokamak-witchery.js':['model','Original','Riscos serrilhados','Queda diagonal','Contracorrentes','Redemoinhos'],
+  'file:presets/milkdrop-infused-with-the-spiral.js':['model','Original','Núcleo hexagonal','Torção dupla','Mel espesso','Corrente fluida','Núcleo triangular','Estrela de oito pontas','Losango cortante','Sem refração','Sem colar','Contornos luminosos'],
+  'file:presets/milkdrop-thumb-drum.js':['model','Original','Cor por densidade','Cor por velocidade','Zoom respirado','Multigiro','Dois rotores','Rotores livres','Gotas de tinta','Convecção nas bordas'],
+  'file:presets/milkdrop-tokamak-witchery.js':['model','Original','Graves dominantes','Médios dominantes','Agudos dominantes','Convolução larga','Convolução cerrada','Mais riscos','Menos riscos','Mistura fria','Mistura quente'],
   'file:presets/milkdrop-ghost-city.js':['model','Original','Cidade colorida','Cidade neon','Avenidas largas'],
   'file:presets/negroni-amber.js':['model','Original','Fundo de safira','Arcos de vitral','Recuo','Vidro em espiral'],
   'file:presets/wine-velvet.js':['model','Original','Contrafluxo','Laços de veludo','Maré ampla'],
@@ -206,7 +209,7 @@ const PresetSettings=(()=>{
   'visual':[], 'avs-dot-plane':[], 'avs-roto-feedback':[[1,2]],
   'avs-scope-star':[], 'avs-bass-spin':[[1,2]], 'doom-fire':[],
   'retro-vortex':[], 'spectral-stereo':[], 'spectral-weave-lateral':[],
-  'terrain-history':[], 'kaleido-pintura':[],
+  'terrain-history':[], 'kaleido-pintura':[[3,4,5]], 'kaleido-liquid':[[1,2]], 'perlin-current':[[1,2]],
   'shader-bulb-atlas':[[3,4]], 'shader-chromatic-tide':[],
   'shader-club-fog':[], 'shader-electric-estuary':[],
   'shader-fire':[[1,2],[3,4]], 'shader-laser':[[1,2]],
@@ -217,26 +220,27 @@ const PresetSettings=(()=>{
   'shader-space-planes':[[1,2],[4,5]], 'shader-space-ring':[],
   'kaleido-glass':[], 'polar-loom':[], 'polar-rose':[],
   'color-additive':[], 'hyperdrive':[], 'fractal-julia':[], 'fractal-mandelbrot':[],
-  'ink-mandala':[], 'retro-spectrum':[], 'scope-bench':[], 'spectral-weave':[], 'spectral-wow':[],
-  'milkdrop-infused-with-the-spiral':[[1,5],[3,4]],
-  'milkdrop-thumb-drum':[[1,2]], 'milkdrop-tokamak-witchery':[[2,3,4]],
+  'ink-mandala':[[3,4,5]], 'retro-spectrum':[], 'scope-bench':[], 'spectral-weave':[], 'spectral-wow':[],
+  'milkdrop-infused-with-the-spiral':[[1,5,6,7],[3,4]],
+  'milkdrop-thumb-drum':[[1,2],[4,5,6]], 'milkdrop-tokamak-witchery':[[1,2,3],[4,5],[6,7],[8,9]],
   'milkdrop-ghost-city':[[1,2]], 'negroni-amber':[], 'wine-velvet':[],
   'organic-mycelium':[[2,3,4]], 'psychedelic-tunnel':[], 'psychedelic-liquid':[],
   'retro-scope':[[1,4]], 'shader-warp-stars':[[1,2,3]]
  };
  const bit=id=>id?1<<(id-1):0;
- function modelOptions(key,labels,record,shuffle){
+ function modelOptions(key,labels,record,shuffle,look){
   const name=key.replace(/^file:(?:presets\/)?/,'').replace(/\.(js|frag)$/,'');
-  const groups=layouts[name];
+  const groups=look?.rows??layouts[name];
   const ids=labels.map((_,i)=>i).slice(1);
   const effects=groups?ids.filter(id=>!groups.some(row=>row.includes(id))):[];
   const rows=(groups??[ids]).map(row=>[0,...row]);
   const mask=row=>row.reduce((bits,id)=>bits|bit(id),0);
   const selected=(value,row)=>groups?row.find(id=>value&bit(id))??0:value;
   const choose=(value,row,id)=>groups?(value&~mask(row))|bit(id):id;
-  if(!groups)return {rows,effects,selected,choose,value:record.model};
+  if(!groups)return {rows,effects,selected,choose,value:shuffle?randomItem(rows[0]):record.model};
   // Old storm looks combined the sky with weather. Restore the whole scene.
-  let initial=bit(record.model);
+  let initial=bit(record.model)||(look?.defaults??0);
+  if(name==='milkdrop-tokamak-witchery'&&record.modelSchema!==2){delete record.mods;record.modelSchema=2;}
   if(name==='shader-storm'){
    const rain=bit(5),bolt=bit(6),flash=bit(7),storm=rain|bolt|flash;
    initial=[storm,rain,bolt|flash,flash,0,bit(1)|bolt|flash,bit(2)|bolt|flash,
@@ -248,7 +252,8 @@ const PresetSettings=(()=>{
   // The two scope switches belong to the analog bench.
   if(name==='retro-scope'&&(value&6)&&!(value&8))value|=1;
   const secondary={'shader-fire':'Chama','shader-space-planes':'Fundo','milkdrop-infused-with-the-spiral':'Fluxo'};
-  return {rows,effects,selected,choose,value,secondary:secondary[name]??'Visual',bench:name==='retro-scope',packed:true};
+  const titles={'milkdrop-tokamak-witchery':['Faixa de frequência','Convolução','Densidade dos riscos','Mistura de cores'],'milkdrop-thumb-drum':['Cor','Movimento dos rotores']};
+  return {rows,effects,selected,choose,value,titles:titles[name],secondary:secondary[name]??'Visual',bench:name==='retro-scope',packed:true};
  }
  const variations=[
   {label:'Original',icon:'M12 2 22 12 12 22 2 12Z M12 9 15 12 12 15 9 12Z', common:[1,1,1,0,1], shape:0},
@@ -259,9 +264,10 @@ const PresetSettings=(()=>{
  ];
  const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 
- function intensity(record,index){
+ const sharedFields=new Set(common.map(field=>field.name));
+ function intensity(index){
   const level=variations[index]?.level;
-  return level?clamp(record.levels?.[level]??100,0,100)/100:1;
+  return level?clamp(stageLook.levels?.[level]??100,0,100)/100:1;
  }
 
  function refreshFilter(){
@@ -272,7 +278,7 @@ const PresetSettings=(()=>{
   stage.toggleAttribute('data-prismatic',Boolean(variation?.prismatic&&!intro));
   const brightness=(Number($('visual-brightness').value)||1)*(look?.light??1);
   const filters=[];
-  const night=variation?.level==='night'?intensity(active.record,active.visibleStyle):0;
+  const night=variation?.level==='night'?intensity(active.visibleStyle):0;
   if(!night&&brightness!==1)filters.push('brightness('+brightness+')');
   // Keep the opening terrain's blue-to-red cue independent of saved color filters.
   if(!intro&&look&&look.saturation!==1)filters.push('saturate('+look.saturation+')');
@@ -325,7 +331,7 @@ const PresetSettings=(()=>{
   clearQuickPreview?.();
   clearModelFrame();
   active=look;
-  const color=look.color??stageLook;
+  const color=stageLook;
   palette.value=color.palette??'original';
   if(!palette.value)palette.value='original';
   tint.value=color.tint??defaultTint;
@@ -354,12 +360,12 @@ const PresetSettings=(()=>{
   row.className='field';
   row.append('Estilo',choice);
   look.variations.forEach(({label},index)=>choice.add(new Option(label,index)));
-  choice.value=look.record.selected;
+  choice.value=stageLook.style;
   const quick=$('quick-variation');
   const levelBar=$('style-level'),range=levelBar.querySelector('input'),percent=levelBar.querySelector('output');
   levelBar.hidden=true;
   function showLevel(open){
-   const index=look.record.selected,style=look.variations[index];
+   const index=stageLook.style,style=look.variations[index];
    levelBar.hidden=!open||!style.level;
    for(const button of quick.children){
     if(button.hasAttribute('aria-controls'))button.setAttribute('aria-expanded',String(!levelBar.hidden&&button===quick.children[index]));
@@ -367,7 +373,7 @@ const PresetSettings=(()=>{
    if(levelBar.hidden)return;
    levelBar.dataset.level=style.level;
    levelBar.querySelector('span').textContent=window.PutsI18n?.t(style.label)??style.label;
-   range.value=Math.round(intensity(look.record,index)*100);
+   range.value=Math.round(intensity(index)*100);
    paintLevel();
   }
   function paintLevel(){
@@ -377,18 +383,18 @@ const PresetSettings=(()=>{
   }
   range.oninput=()=>{
    clearQuickPreview?.();
-   const style=look.variations[look.record.selected];
-   (look.record.levels??={})[style.level]=range.valueAsNumber;
+   const style=look.variations[stageLook.style];
+   (stageLook.levels??={})[style.level]=range.valueAsNumber;
    look.introColors=false;
    look.load();
    paintLevel();
    syncFields();
   };
-  range.onchange=()=>look.persist();
+  range.onchange=()=>save(stageKey,stageLook);
   range.onkeydown=event=>{
    if(event.key==='Escape'){
     showLevel(false);
-    quick.children[look.record.selected].focus({preventScroll:true});
+    quick.children[stageLook.style].focus({preventScroll:true});
    }
   };
   const focusedStyle=[...quick.children].indexOf(document.activeElement);
@@ -417,13 +423,14 @@ const PresetSettings=(()=>{
    refreshFilter();
   }
   function applyVariation(index){
-   if(index===look.record.selected){
+   if(index===stageLook.style){
     previewStyle();
     showLevel(levelBar.hidden);
     return;
    }
    look.introColors=false;
-   look.record.selected=index;
+   stageLook.style=index;
+   save(stageKey,stageLook);
    look.previewStyle();
    look.persist();
    refreshVariation(true);
@@ -506,7 +513,7 @@ const PresetSettings=(()=>{
    }
   }
   if(look.models.length){
-   rows.forEach((ids,i)=>addRow(i?options.secondary:'Variante',ids,false));
+   rows.forEach((ids,i)=>addRow(options.titles?.[i]??(i?options.secondary:'Variante'),ids,false));
    if(effects.length)addRow('Efeitos',effects,true);
    sync();
   }else modelGroup.replaceChildren();
@@ -525,13 +532,17 @@ const PresetSettings=(()=>{
    }
    label.append(input);
    input.oninput=()=>{
-    const overrides=look.record.edits[choice.value]??={};
+    const store=sharedFields.has(field.name)?(stageLook.edits??={}):look.record.edits;
+    const overrides=store[choice.value]??={};
     look.values[field.name]=overrides[field.name]=Number(input.value);
     if(output)output.value=input.value+(field.name==='growth'?'×':'');
     if(['hue','saturation'].includes(field.name))look.introColors=false;
     refreshFilter();
    };
-   input.onchange=()=>look.persist();
+   input.onchange=()=>{
+    if(sharedFields.has(field.name))save(stageKey,stageLook);
+    else look.persist();
+   };
    controls.push({field,input,output});
    panel.append(label);
   }
@@ -539,7 +550,9 @@ const PresetSettings=(()=>{
   reset.type='button';reset.className='text-button';reset.textContent='Restaurar variação';
   reset.onclick=()=>{
    delete look.record.edits[choice.value];
-   delete look.record.levels?.[look.variations[choice.value].level];
+   delete stageLook.edits?.[choice.value];
+   delete stageLook.levels?.[look.variations[choice.value].level];
+   save(stageKey,stageLook);
    look.load();
    look.persist();
    refreshVariation();
@@ -548,9 +561,9 @@ const PresetSettings=(()=>{
 
   function refreshVariation(open=!levelBar.hidden){
    showLevel(open);
-   choice.value=look.record.selected;
+   choice.value=stageLook.style;
    for(const [index,button] of [...quick.children].entries()){
-    button.setAttribute('aria-pressed',index===look.record.selected);
+    button.setAttribute('aria-pressed',index===stageLook.style);
    }
    syncFields();
   }
@@ -567,43 +580,35 @@ const PresetSettings=(()=>{
  function bind(key,shader,randomizeLook=false){
   const stored=saved[key]??{selected:0,edits:{}};
   const record=randomizeLook?structuredClone(stored):(saved[key]=stored);
-  const [modelKey,...labels]=models[key]??[];
+  const milkdrop=key.startsWith('file:presets/milkdrop-')&&MilkDrop.looks[key.replace(/^file:presets\/milkdrop-/, '').replace(/\.js$/, '')];
+  const [modelKey,...labels]=models[key]??(milkdrop?['model','Original',...milkdrop.labels]:[]);
   if(!labels[record.model])record.model=0;
   const uniformFields=(shader?.sliders??[]).map(field=>({...field,name:'uniform:'+field.name,label:field.name}));
   const fields=[...common,...(builtIn[key]??[]),...uniformFields];
   const values={};
-  const choices=key==='file:presets/perlin-current.js'
-   ? [...variations,{...variations[0],label:'Papel escuro',icon:'M5 2H14L19 7V22H5Z M14 2V8H19 M9 13H15 M9 17H13',native:{darkPaper:1}}] : variations;
-  let color;
-  if(randomizeLook){
-   const previousStyle=active?.record.selected??record.selected;
-   record.selected=randomItem(choices.map((_,index)=>index).filter(index=>index!==previousStyle));
-   if(labels.length)record.model=Math.floor(Math.random()*labels.length);
-   color=randomItem(shuffleColors.filter(option=>option.palette!==palette.value||
-    (option.palette==='custom'&&option.tint!==tint.value)));
-  }
-  const options=modelOptions(key,labels,record,randomizeLook);
+  const choices=variations;
+  const options=modelOptions(key,labels,record,randomizeLook,milkdrop);
   let renderedModel=options.value,modelPreview,stylePreview;
-  const visibleStyle=()=>stylePreview??record.selected;
+  const visibleStyle=()=>stylePreview??stageLook.style;
   const visibleModel=()=>modelPreview??options.value;
   function load(){
    const selected=visibleStyle();
    const variation=choices[selected]??choices[0];
    if(modelKey)values[modelKey]=renderedModel;
-   const local=record.edits[selected];
-   const amount=intensity(record,selected);
+   const amount=intensity(selected);
    fields.forEach((field,index)=>{
     const baseline=variation.common[index]??variation.native?.[field.name]??(field.value+variation.shape*(field.max-field.min));
-    const original=record.edits[0]?.[field.name]??field.value;
+    const edits=sharedFields.has(field.name)?stageLook.edits:record.edits;
+    const original=edits?.[0]?.[field.name]??field.value;
     // Manual field edits take precedence over the style mix.
-    const value=local?.[field.name]??(amount===1?baseline:original+(baseline-original)*amount);
+    const value=edits?.[selected]?.[field.name]??(amount===1?baseline:original+(baseline-original)*amount);
     const steps=Math.round((value-field.min)/field.step);
     values[field.name]=clamp(Number((field.min+steps*field.step).toFixed(8)),field.min,field.max);
    });
   }
   load();
-  const introColors=!randomizeLook&&key==='file:presets/terrain-history.js'&&document.documentElement.dataset.intro==='welcome';
-  return {introColors,color,record,fields,values,models:labels,options,applyModel(){this.previewModel();},variations:choices,load,
+  const introColors=!randomizeLook&&stageLook.style===0&&(stageLook.palette??'original')==='original'&&key==='file:presets/terrain-history.js'&&document.documentElement.dataset.intro==='welcome';
+  return {introColors,record,fields,values,models:labels,options,applyModel(){this.previewModel();},variations:choices,load,
   get visibleStyle(){return visibleStyle();},
   get previewingStyle(){return stylePreview!==undefined;},
   previewStyle(index){stylePreview=index;load();},

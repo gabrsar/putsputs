@@ -7,7 +7,6 @@
     {name:'★ Histórico 3D · visual.js',path:'visual.js',text:'Histórico de 30 segundos com bandas agrupadas e órbita automática no eixo Z.'},
     {name:'Caleidoscópio · pintura sonora',path:'presets/kaleido-pintura.js',text:'O espectro desenha os traços, e a música alterna pinceladas e efeitos nos espelhos. S muda os eixos; N limpa a tinta.'},
     {"name": "Caleidoscópio · mandala líquida", "path": "presets/kaleido-liquid.js", "text": "A mandala se transforma suavemente entre oito espelhos líquidos e doze pétalas, acompanhando a música."},
-    {"name": "Sofá · ondas de veludo", "path": "presets/couch-velvet-waves.js", "text": "Ondas largas em tons de couro, com dobras locais que respondem a faixas diferentes da música."},
     {name:'Substrate · tinta mineral',path:'presets/perlin-current.js',text:'Adaptação musical inspirada no Substrate de Jared Tarbell e baseada no código original. A música move as fissuras, que renascem ao encontrar outra fissura ou atingir uma borda. Clique para recomeçar.'},
     {name:'Mandala · tinta e luz',path:'presets/ink-mandala.js',text:'Anéis de tinta branca se abrem e fecham em simetrias harmônicas sobre fundo preto.'},
     {name:'Tapeçaria · emissão estéreo',path:'presets/spectral-stereo.js',text:'O corte de frequências é vertical. O histórico de cada canal flui do centro para seu lado. Em mono, os canais se espelham.'},
@@ -99,27 +98,17 @@
     ["rewop","Rewop","MilkDrop clássico · Unchained"],
     ["smashing-fractals-acid-etching","Smashing Fractals (Acid Etching)","MilkDrop clássico · Flexi"],
     ["songflower-moss-posy","Songflower (Moss Posy)","MilkDrop clássico · Aderrasi"],
-    ["thumbdrum-tokamak","Thumbdrum Tokamak","MilkDrop clássico · Geiss + Flexi + Stahlregen"],
-    ["liquid-arrows","Liquid Arrows","MilkDrop clássico · Martin"],
     ["alien-fish-pond","Alien Fish Pond","MilkDrop clássico · Flexi"],
     ["ghost-city","Ghost City","MilkDrop clássico · Martin"],
     ["bouncing-balls-double-mindblob-neon","Bouncing Balls (Double Mindblob Neon)","MilkDrop clássico · Flexi"],
-    ["unified-drag-2","Unified Drag 2","MilkDrop clássico · Unchained"],
     ["tokamak-witchery","Tokamak Witchery","MilkDrop clássico · Flexi + Fishbrain + Geiss + Martin"],
     ["oozing-resistance","Oozing Resistance","MilkDrop clássico · Rovastar"],
-    ["airhandler-kali-canvas-mix","Airhandler (Kali Canvas Mix)","MilkDrop clássico · Aderrasi + Geiss"],
     ["diamond-cutter-camille","Diamond Cutter (Camille)","MilkDrop clássico · Martin + Flexi"],
-    ["cubetrace-v2","Cubetrace v2","MilkDrop clássico · Eo.S. + Phat"],
-    ["true-visionary-final-mix","True Visionary (Final Mix)","MilkDrop clássico · Zylot"],
     ["neon-mindblob-grafitti","Neon Mindblob Grafitti","MilkDrop clássico · Flexi + Fishbrain"],
-    ["the-bridge-of-khazad-dum","The Bridge of Khazad-Dum","MilkDrop clássico · Martin"],
     ["thumb-drum","Thumb Drum","MilkDrop clássico · Geiss"],
     ["swing-out-on-the-spiral","Swing Out on the Spiral","MilkDrop clássico · Flexi"],
     ["vector-exp-1","Vector Exp 1","MilkDrop clássico · Suksma"],
-    ["potion-of-spirits","Potion of Spirits","MilkDrop clássico · Aderrasi"],
-    ["disco-mix-4","Disco Mix 4","MilkDrop clássico · Martin"],
     ["infused-with-the-spiral","Infused With the Spiral","MilkDrop clássico · Flexi"],
-    ["star-ornament","Star Ornament","MilkDrop clássico · Zylot"],
     ["infinity-2010-update","Infinity (2010 Update)","MilkDrop clássico · Martin"],
     ["jelly-showoff-parade","Jelly Showoff Parade","MilkDrop clássico · Flexi + Stahlregen"],
     ["sunflower-passion-enlightment-mix","Sunflower Passion (Enlightment Mix)","MilkDrop clássico · Suksma + Rovastar + Phat + Flexi + Martin"],
@@ -129,19 +118,14 @@
     ["the-neverending-explosion-of-red-liquid-fire","The Neverending Explosion of Red Liquid Fire","MilkDrop clássico · Cope"],
     ["mandala-chasers","Mandala Chasers","MilkDrop clássico · Phat + Fishbrain + Eo.S."],
     ["astral-projection","Astral Projection","MilkDrop clássico · Flexi + Martin"],
-    ["mother-of-pearl","Mother-of-Pearl","MilkDrop clássico · Cope + Martin"],
     ["charisma","Charisma","MilkDrop clássico · Martin"],
     ["what-is-the-matrix","What Is the Matrix","MilkDrop clássico · Flexi"],
     ["leonardo-da-vincis-balloon","Leonardo Da Vinci’s Balloon","MilkDrop clássico · TonyMilkdrop + Flexi"],
     ["enterstate","Enterstate","MilkDrop clássico · Martin + Flexi + Fishbrain + Sto"],
     ["mandelbox-explorer","Mandelbox Explorer","Fractais MilkDrop · Martin · Graves modulam o avanço e o foco. Médios guiam a rotação e a cor."],
-    ["mandelbox-fire", "Mandelbox Explorer · Fire Mix", "Fractais MilkDrop · Geiss + Martin"],
-    ["mandelbox-stepper", "Mandelbox Stepper", "Fractais MilkDrop · Martin"],
-    ["mandelbulb-slideshow", "Mandelbulb Slideshow", "Fractais MilkDrop · Martin"],
     ["hurricane-nightmare-posterize-mix","Hurricane Nightmare (Posterize Mix)","MilkDrop clássico · Rovastar + Geiss"],
     ["mashup-431","Mashup (431)","MilkDrop clássico · $$ Royal"],
     ["sawtooth-grin-roam","Sawtooth Grin Roam","MilkDrop clássico"],
-    ["star-nova-v7b","Star Nova v7b","MilkDrop clássico · Fumbling_Foo + Flexi + Martin + Orb + Unchained"]
   ].map(([slug,name,text])=>({name:'MilkDrop · '+name,path:'presets/milkdrop-'+slug+'.js',text}));
   for(const entry of classics)classicsGroup.append(new Option(entry.name,'file:'+entry.path));
   library.push(...classics);
@@ -152,8 +136,11 @@
   const mergedPetals='file:presets/kaleido-petals.js', mergedMandala='file:presets/kaleido-liquid.js';
   if(disabled.delete(mergedPetals))disabled.add(mergedMandala);
   const entryValue=entry=>entry.value||'file:'+entry.path;
+  const modeKey='avs-library-mode-v1';
+  const modes=['all','zen','party'];
   let mode='all';
-  const zen=new Set(('see-sound terrain-history aurora cloud-creatures couch-velvet-waves couch-jacquard dog-friendly embroidery-bloom embroidery-hoop fft-playground guitar-resonance handdrawn-garden ink-mandala kaleido-silk lorenz-silk negroni-amber organic-mycelium painting-drying perlin-current permanent-points polar-loom polar-rose retro-aurora shader-nebula-drift shader-nebular-afterglow sound-wave-field waiting-room wine-velvet').split(' '));
+  try{const stored=localStorage.getItem(modeKey);if(modes.includes(stored))mode=stored;}catch{}
+  const zen=new Set(('see-sound terrain-history aurora cloud-creatures couch-jacquard dog-friendly embroidery-bloom embroidery-hoop fft-playground guitar-resonance handdrawn-garden ink-mandala kaleido-silk lorenz-silk negroni-amber organic-mycelium painting-drying perlin-current permanent-points polar-loom polar-rose retro-aurora shader-nebula-drift shader-nebular-afterglow sound-wave-field waiting-room wine-velvet').split(' '));
   const party=new Set(('avs-bass-spin avs-roto-feedback avs-scope-star couch-dancing-weave doom-fire fire-pilot hyperdrive kaleido-glass kaleido-pintura prism-tunnel psychedelic-liquid psychedelic-tunnel retro-vortex shader-aperture-run shader-storm shader-club-fog shader-electric-estuary shader-fire shader-laser shader-luminous-corridor shader-neon-district shader-octogram shader-ruin-flight shader-tunnel shader-warp-stars spectral-prisms spectral-wow').split(' '));
   function allows(value,modeFilter=mode){
     if(modeFilter==='all')return true;
@@ -164,7 +151,9 @@
   }
   const included=value=>allows(value)&&!disabled.has(value)&&!mergedScopes.has(value);
   function setMode(next){
+    if(!modes.includes(next))return;
     mode=next;
+    try{localStorage.setItem(modeKey,mode);}catch{}
     bag=[];
     const pool=library.map(entryValue).filter(included);
     if(shuffle&&pool.length<2)stopShuffle();

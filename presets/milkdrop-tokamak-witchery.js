@@ -118,47 +118,30 @@ function baseTokamak(){
 const model=a.presetParams?.model??0;
 const variants=s.tokamakModels??=[];
 if(!variants[model]){
-  const preset=baseTokamak();
-  if(((model&1)!==0)){
-    // Kink each incoming filament before the original liquid feedback catches it.
-    const offsets=[.05,.30,.55,.80];
-    for(const [index,wave] of preset.waves.entries()){
-      wave.point_eqs_str+=`
-        a.toothPhase=9*a.sample+${offsets[index]};
-        a.tooth=1-4*Math.abs(a.toothPhase-Math.floor(a.toothPhase)-.5);
-        a.notch=a.tooth*.013*(1+.30*Math.min(a.mid,2));
-        a.x+=a.notch*Math.sin(a.ma);
-        a.y-=a.notch*Math.cos(a.ma);
-      `;
-    }
+ const preset=baseTokamak();
+ const band=model&1?'bass':model&2?'mid':model&4?'treb':null;
+ const waves=preset.waves.filter(wave=>wave.baseVals.enabled);
+ for(const [index,wave] of waves.entries()){
+  if(band){
+   wave.point_eqs_str=wave.point_eqs_str.replace(/a\.(bass|mid|treb)\b/g,'a.'+band);
+   wave.point_eqs_str+=`a.x+=.026*Math.min(a.${band},2)*Math.sin(a.ma+a.sample*12.566+ ${index});`;
   }
-  if(((model&2)!==0)){
-    // Offsets are in texels, so the diagonal keeps its angle in ultrawide and portrait.
-    preset.warp=preset.warp.replace('vec2(0.0, 64.0)','vec2(47.0, 47.0)');
+  if(model&24)wave.point_eqs_str+=`
+   a.fold=a.sample*6.2831853*${model&8?2+index:5+index}+a.ma;
+   a.foldRadius=${model&8?.041:.028}*Math.sin(3.14159265*a.sample);
+   a.x+=a.foldRadius*Math.cos(a.fold);
+   a.y+=a.foldRadius*Math.sin(a.fold);`;
+  if(model&32){
+   wave.baseVals.samples=Math.min(512,Math.round((wave.baseVals.samples??256)*1.45));
+   wave.point_eqs_str+='a.a=Math.min(1,a.a*1.5);';
   }
-  if(((model&4)!==0)){
-    // The moving boundary splits the flow into two opposing falls.
-    preset.warp=preset.warp.replace(
-      'vec2(0.0, 64.0) * texsize.zw',
-      'vec2(13.0, 66.0 * (2.0*smoothstep(0.40,0.60,uv.x+0.085*sin(uv.y*8.0+time*0.31))-1.0)) * texsize.zw'
-    );
-  }
-  if(((model&8)!==0)){
-    for(const [index,wave] of preset.waves.entries()){
-      const turns=2+index;
-      wave.point_eqs_str+=`
-        a.coilAngle=6.2831853*${turns}*a.sample+a.ma;
-        a.coil=.026*Math.sin(3.14159265*a.sample)*(1+.19*Math.min(a.bass,2));
-        a.x+=a.coil*Math.cos(a.coilAngle);
-        a.y+=a.coil*Math.sin(a.coilAngle);
-      `;
-    }
-    preset.warp=preset.warp.replace(
-      'vec2(0.0, 64.0) * texsize.zw',
-      `vec2(32.0*sin(length(uv-vec2(0.50,0.45))*18.0-time*0.64),
-        44.0+23.0*cos(length(uv-vec2(0.50,0.45))*18.0-time*0.64)) * texsize.zw`
-    );
-  }
-  variants[model]=preset;
+  if(model&64)wave.point_eqs_str+='a.a*=.57;';
+  if(model&128)wave.point_eqs_str+=`
+   a.mix=.5+.5*Math.sin(a.ma+a.sample*6.283+${index});
+   a.r=.12+.85*a.mix;a.g=.22+.68*(1-a.mix);a.b=.97-.34*a.mix;`;
+  if(model&256)wave.point_eqs_str+='a.r=.96;a.g=.20+.61*Math.abs(Math.sin(a.ma));a.b=.08;';
+ }
+ if(model&32)preset.warp=preset.warp.replace('vec2(0.0, 64.0)','vec2(0.0, 78.0)');
+ variants[model]=preset;
 }
 MilkDrop.draw(p,a,s,variants[model],model);

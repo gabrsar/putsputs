@@ -23,7 +23,7 @@ uniform float axes, nextAxes, symmetryMix, rotation, model, refraction;
 vec3 mirror(vec2 p, float radius, float count) {
   float sector=6.2831853/count;
   float azimuth=atan(p.y,p.x+1e-7)-rotation;
-  if (model>=2.) azimuth+=radius*radius*(2.2+.65*refraction);
+  if (mod(floor(model/2.),2.)==1.) azimuth+=radius*radius*(2.2+.65*refraction);
   float angle=abs(mod(azimuth+sector*.5,sector)-sector*.5)*count*.25;
   vec2 axis=vec2(cos(angle),sin(angle));
   vec2 samplePoint=.5+radius*axis*.365;
@@ -34,7 +34,7 @@ vec3 mirror(vec2 p, float radius, float count) {
     float wall=smoothstep(.23,.32,radius)*(1.-smoothstep(.65,.94,radius));
     trace+=reflected*vec3(.52,.72,.89)*wall*.67;
   }
-  if (model>=2.) {
+  if (mod(floor(model/2.),2.)==1.) {
     float bevel=smoothstep(.15,.75,sin(angle*2.));
     vec2 split=axis*radius*(.012+.015*refraction)*bevel;
     trace.r=texture2D(ink,samplePoint+split).r;
@@ -46,6 +46,8 @@ void main() {
   vec2 p=(2.*gl_FragCoord.xy-resolution)/length(resolution);
   p.y=-p.y;
   float r=length(p);
+  if(mod(floor(model/32.),2.)==1.)p*=1.+.09*sin(r*55.);
+  r=length(p);
   vec3 trace=mirror(p,r,axes);
   if(symmetryMix>0.&&axes!=nextAxes)trace=mix(trace,mirror(p,r,nextAxes),symmetryMix);
   float peak=max(trace.r,max(trace.g,trace.b));
@@ -207,11 +209,13 @@ if(state.dirty){
 }
 gl.viewport(0,0,w,h);
 gl.uniform2f(uniforms.resolution,w,h);
-gl.uniform1f(uniforms.axes,state.axes);
-gl.uniform1f(uniforms.nextAxes,state.nextAxes);
+const model=a.presetParams?.model??0;
+const fixedAxes=model&4?6:model&8?12:model&16?5:0;
+gl.uniform1f(uniforms.axes,fixedAxes||state.axes);
+gl.uniform1f(uniforms.nextAxes,fixedAxes||state.nextAxes);
 gl.uniform1f(uniforms.symmetryMix,state.mix*state.mix*(3-2*state.mix));
 gl.uniform1f(uniforms.rotation,state.rotation);
-gl.uniform1f(uniforms.model,a.presetParams?.model??0);
+gl.uniform1f(uniforms.model,model);
 gl.uniform1f(uniforms.refraction,upper);
 gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
 if (a.directWebGL && a.presentWebGL) a.presentWebGL(canvas);

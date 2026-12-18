@@ -130,7 +130,7 @@ s.stars??=Array.from({length:120},(_,i)=>({
   size:1.2+hash(i+71)*1.4,phase:hash(i+81)*Math.PI*2,
   frequency:1.4+hash(i+91)*4
 }));
-g.noFill();g.blendMode('add');
+g.noFill();g.beginSky();
 // Broad, faint lobes recede along Z in the same light batch as the stars.
 const nebulaDistance=14500;
 s.nebulas??=Array.from({length:3},(_,i)=>({
@@ -655,12 +655,13 @@ function createTerrainRenderer(){
   const perspectiveWarp=`uniform vec4 uWarp;
   vec4 projectPoint(vec3 point){
     vec4 pos=uMatrix*vec4(point,1.);
+    // Reflect the projected terrain geometry before both copies enter the same spiral.
+    if(uWarp.w!=0.)pos.y=uWarp.w*(pos.y*.85-.11*pos.w);
     if((int(uWarp.x)&4)!=0){
       float angle=uWarp.y+1.2*log(max(1.,pos.w/760.));
       vec2 xy=pos.xy*vec2(uWarp.z,1.);
       pos.xy=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*xy/vec2(uWarp.z,1.);
     }
-    if((int(uWarp.x)&8)!=0)pos.y=uWarp.w*(pos.y*.85-.11*pos.w);
     return pos;
   }`;
   const triangleProgram=program(`#version 300 es
@@ -772,7 +773,7 @@ function createTerrainRenderer(){
     }
     gl.bindVertexArray(null);return result;
   }
-  const faces=batch(7,false),normalLines=batch(15,true),lightLines=batch(15,true);
+  const faces=batch(7,false),normalLines=batch(15,true),lightLines=batch(15,true),skyLines=batch(15,true);
   const matrix=new Float32Array(16),projection=new Float32Array(16),view=new Float32Array(16),model=new Float32Array(16);
   const stack=new Float32Array(32*27),ring=new Float64Array(33),direct=new Float64Array(22),fill=new Float32Array(4),stroke=new Float32Array(4),background=new Float32Array(4);
   let depth=0,transform=false,fillOn=true,strokeOn=true,weight=1,additive=false,kind=null,shapeCount=0,queue=normalLines,frameIndex=0,edgeSign=1;
@@ -837,7 +838,8 @@ function createTerrainRenderer(){
     pixelDensity(){},setAttributes(){},colorMode(){},noFill(){fillOn=false;},noStroke(){strokeOn=false;},
     fill(...c){fillOn=true;hsb(fill,...c);},stroke(...c){strokeOn=true;hsb(stroke,...c);},strokeWeight(v){weight=v;},strokeJoin(){},strokeCap(){},
     blendMode(mode){additive=mode==='add';queue=additive?lightLines:normalLines;},
-    clear(){faces.count=normalLines.count=lightLines.count=0;depth=0;additive=false;queue=normalLines;shapeCount=0;edgeSign=1;},
+    beginSky(){additive=true;queue=skyLines;},
+    clear(){faces.count=normalLines.count=lightLines.count=skyLines.count=0;depth=0;additive=false;queue=normalLines;shapeCount=0;edgeSign=1;},
     fadeTerrainEdges(enabled){edgeSign=enabled?-1:1;},
     background(...c){hsb(background,...c);},resetMatrix(){identity(model);transform=false;},
     resizeCanvas(w,h){if(canvas.width===w&&canvas.height===h)return;canvas.width=this.width=w;canvas.height=this.height=h;},
@@ -878,26 +880,25 @@ function createTerrainRenderer(){
         gl.useProgram(pr);gl.uniformMatrix4fv(loc.matrix,false,matrix);gl.uniform2f(loc.resolution,canvas.width,canvas.height);
         gl.uniform1f(loc.terrain,1/g.terrainWidth);return true;
       }
-      function paint(loc,draw){
-        const mirrored=((g.mode&8)!==0);
-        if(mirrored)gl.enable(gl.SCISSOR_TEST);
-        for(let pass=0;pass<(mirrored?2:1);pass++){
-          const half=Math.floor(canvas.height/2);
-          if(mirrored)gl.scissor(0,pass?half:0,canvas.width,pass?canvas.height-half:half);
-          gl.uniform4f(loc.warp,g.mode,g.roll,canvas.width/canvas.height,pass?-1:1);
+      function paint(loc,draw,terrain=true){
+        const mirrored=terrain&&(g.mode&8)!==0;
+        gl.uniform4f(loc.warp,g.mode,g.roll,canvas.width/canvas.height,mirrored?1:0);
+        draw();draws++;
+        if(mirrored){
+          gl.uniform4f(loc.warp,g.mode,g.roll,canvas.width/canvas.height,-1);
           draw();draws++;
         }
-        if(mirrored)gl.disable(gl.SCISSOR_TEST);
       }
       gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,1);
       if(upload(faces,triangleProgram,tl)){gl.uniform3fv(faceBgLoc,background.subarray(0,3));paint(tl,()=>gl.drawArrays(gl.TRIANGLES,0,faces.count));}
       gl.disable(gl.POLYGON_OFFSET_FILL);gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
       if(upload(normalLines,lineProgram,ll)){paint(ll,()=>gl.drawArraysInstanced(gl.TRIANGLES,0,6,normalLines.count));}
       gl.blendFunc(gl.SRC_ALPHA,gl.ONE);
+      if(upload(skyLines,lineProgram,ll)){paint(ll,()=>gl.drawArraysInstanced(gl.TRIANGLES,0,6,skyLines.count),false);}
       if(upload(lightLines,lineProgram,ll)){paint(ll,()=>gl.drawArraysInstanced(gl.TRIANGLES,0,6,lightLines.count));}
       gl.depthMask(true);gl.disable(gl.BLEND);gl.bindVertexArray(null);
       if(query){gl.endQuery(timer.TIME_ELAPSED_EXT);pending.push(query);}
-      frameIndex++;g.stats.drawCalls=draws;g.stats.uploadBytes=uploads;g.stats.triangles=faces.count/3;g.stats.lineInstances=normalLines.count+lightLines.count;
+      frameIndex++;g.stats.drawCalls=draws;g.stats.uploadBytes=uploads;g.stats.triangles=faces.count/3;g.stats.lineInstances=normalLines.count+lightLines.count+skyLines.count;
     },
     remove(){for(const q of resources.queries)gl.deleteQuery(q);for(const vao of resources.vaos)gl.deleteVertexArray(vao);for(const buffer of resources.buffers)gl.deleteBuffer(buffer);for(const pr of resources.programs)gl.deleteProgram(pr);canvas.remove();gl.getExtension('WEBGL_lose_context')?.loseContext();}
   };

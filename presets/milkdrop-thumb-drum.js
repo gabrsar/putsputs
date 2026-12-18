@@ -127,5 +127,30 @@ function buildThumbDrum(){
   preset.warp=preset.warp.replace('tmpvar_2 = mix (uv_orig, uv, vec2(q9));',
    'tmpvar_2 = mix (uv_orig, uv, vec2(max(.60,q9)));');
  }
+ if(model&56){
+  const count=model&8?5:model&16?2:4;
+  const free=Boolean(model&32);
+  preset.warp=preset.warp.replace('  ret_1 = texture',`
+   for(int i=0;i<${count};i++){
+    float k=float(i);
+    float angle=k*6.2831853/${count}.+time*(${free?'(.25+.14*k)':'0.37'});
+    vec2 center=.5+vec2(cos(angle),sin(angle))*${free?'.29+.09*sin(k*3.5+time*.21)':'.24'};
+    vec2 delta=tmpvar_2-center;
+    float turn=(mod(k,2.)*2.-1.)*exp(-18.*dot(delta,delta))*(.065+.025*sin(time+k));
+    tmpvar_2=center+mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*delta;
+   }
+   ret_1 = texture`);
+ }
+ if(model&64)preset.warp=preset.warp.replace('  vec4 tmpvar_3;',`
+  float tick=floor(time*7.);
+  vec2 drop=fract(sin(vec2(tick*12.73,tick*77.11))*43758.5);
+  float stamp=exp(-dot(uv_orig-drop,uv_orig-drop)*2450.)*exp(-fract(time*7.)*12.);
+  ret_1+=stamp*(.5+.5*sin(tick+vec3(.1,2.2,4.4)));
+  vec4 tmpvar_3;`);
+ if(model&128)preset.warp=preset.warp.replace('  ret_1 = texture',`
+  vec2 edge=tmpvar_2-.5;
+  float sink=smoothstep(.28,.59,length(edge));
+  tmpvar_2+=sink*(.026*edge+.013*vec2(sin(edge.y*19.+time),cos(edge.x*19.-time)));
+  ret_1 = texture`);
  return preset;
 }

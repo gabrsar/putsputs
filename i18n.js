@@ -1155,6 +1155,48 @@ Sensibilidade dos raios|Lightning sensitivity|闪电灵敏度|बिजली �
 Intensidade do clarão|Flash intensity|闪光强度|चमक की तीव्रता|Intensidad del destello|شدة الوميض
 Densidade da chuva|Rain density|降雨密度|बारिश का घनत्व|Densidad de lluvia|كثافة المطر
 Variante|Variant|变体|प्रकार|Variante|النسخة
+Histórico longo|Long history|长历史|लंबा इतिहास|Historial largo|سجل طويل
+Faixas alternadas|Alternating bands|交替频带|बारी-बारी के बैंड|Bandas alternas|نطاقات متناوبة
+Espectro em espelho|Mirrored spectrum|镜像频谱|दर्पण स्पेक्ट्रम|Espectro reflejado|طيف معكوس
+Linha dupla|Double line|双线|दोहरी रेखा|Línea doble|خط مزدوج
+Halo largo|Wide halo|宽光晕|चौड़ा प्रभामंडल|Halo amplio|هالة عريضة
+Traço fino|Fine stroke|细线条|पतली रेखा|Trazo fino|خط رفيع
+Rastros de luz|Light trails|光迹|प्रकाश पथ|Rastros de luz|آثار ضوئية
+Veios finos|Fine veins|细脉络|बारीक शिराएँ|Vetas finas|عروق دقيقة
+Lavagem forte|Heavy wash|浓重晕染|गहरी रंग-धुलाई|Aguada intensa|غسلة لونية كثيفة
+Fissuras largas|Wide cracks|宽裂纹|चौड़ी दरारें|Grietas anchas|شقوق عريضة
+Rosácea de seis eixos|Six-axis rosette|六轴玫瑰纹|छह-अक्षीय गुलाब आकृति|Roseta de seis ejes|وردة بستة محاور
+Vitral de doze eixos|Twelve-axis stained glass|十二轴彩窗|बारह-अक्षीय रंगीन काँच|Vitral de doce ejes|زجاج معشق باثني عشر محورًا
+Leque de cinco eixos|Five-axis fan|五轴扇形|पाँच-अक्षीय पंखा|Abanico de cinco ejes|مروحة بخمسة محاور
+Flor de lótus|Lotus flower|莲花|कमल का फूल|Flor de loto|زهرة اللوتس
+Estrela de oito pontas|Eight-pointed star|八角星|आठ नोकों वाला तारा|Estrella de ocho puntas|نجمة ثمانية الرؤوس
+Rosácea de doze eixos|Twelve-axis rosette|十二轴玫瑰纹|बारह-अक्षीय गुलाब आकृति|Roseta de doce ejes|وردة باثني عشر محورًا
+Filigrana|Filigree|花丝纹|जालीदार नक्काशी|Filigrana|زخرفة دقيقة
+Pulso radial|Radial pulse|径向脉冲|रेडियल स्पंदन|Pulso radial|نبض شعاعي
+Pétalas alternadas|Alternating petals|交替花瓣|बारी-बारी की पंखुड़ियाँ|Pétalos alternos|بتلات متناوبة
+Losango cortante|Sharp diamond|锐角菱形|नुकीला समचतुर्भुज|Rombo afilado|معين حاد
+Sem refração|No refraction|无折射|बिना अपवर्तन|Sin refracción|بلا انكسار
+Sem colar|No collar|无外环|बिना बाहरी वलय|Sin anillo exterior|بلا حلقة خارجية
+Contornos luminosos|Glowing outlines|发光轮廓|चमकती रूपरेखाएँ|Contornos luminosos|حدود مضيئة
+Maré horizontal|Horizontal tide|横向潮汐|क्षैतिज ज्वार|Marea horizontal|مد أفقي
+Câmara pulsante|Pulsing chamber|脉动腔室|स्पंदित कक्ष|Cámara pulsante|حجرة نابضة
+Fios duplos|Double threads|双股丝线|दोहरी डोरियाँ|Hilos dobles|خيوط مزدوجة
+Rastro cromático|Chromatic trail|色彩拖尾|रंगीन पथ|Rastro cromático|أثر لوني
+Luz de borda|Edge lighting|边缘光|किनारे की रोशनी|Luz de borde|إضاءة الحواف
+Multigiro|Multi-spin|多重旋转|बहु घुमाव|Giro múltiple|دوران متعدد
+Dois rotores|Two rotors|双转子|दो रोटर|Dos rotores|دواران
+Rotores livres|Free rotors|自由转子|मुक्त रोटर|Rotores libres|دوارات حرة
+Gotas de tinta|Paint drops|颜料滴|रंग की बूँदें|Gotas de pintura|قطرات طلاء
+Convecção nas bordas|Edge convection|边缘对流|किनारे का संवहन|Convección en los bordes|حمل حراري عند الحواف
+Graves dominantes|Bass emphasis|低频主导|बास प्रधान|Graves dominantes|جهير بارز
+Médios dominantes|Midrange emphasis|中频主导|मध्यम आवृत्ति प्रधान|Medios dominantes|ترددات وسطى بارزة
+Agudos dominantes|Treble emphasis|高频主导|उच्च आवृत्ति प्रधान|Agudos dominantes|ترددات عالية بارزة
+Convolução larga|Wide convolution|宽卷曲|चौड़ी कुंडली|Convolución amplia|التفاف واسع
+Convolução cerrada|Tight convolution|紧密卷曲|कसी कुंडली|Convolución cerrada|التفاف ضيق
+Mais riscos|More streaks|更多划痕|अधिक धारियाँ|Más trazos|خطوط أكثر
+Menos riscos|Fewer streaks|更少划痕|कम धारियाँ|Menos trazos|خطوط أقل
+Mistura fria|Cool mix|冷色混合|ठंडा मिश्रण|Mezcla fría|مزيج بارد
+Mistura quente|Warm mix|暖色混合|गर्म मिश्रण|Mezcla cálida|مزيج دافئ
 Efeitos|Effects|效果|प्रभाव|Efectos|المؤثرات
 Modelo|Model|模型|मॉडल|Modelo|النموذج
 Zen Mode|Zen Mode|禅意模式|ज़ेन मोड|Modo Zen|وضع الهدوء
