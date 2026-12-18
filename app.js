@@ -67,6 +67,32 @@ let stereoAnalysis;
 let context,analyser,source,stream,media,url,outputGain,mode='silence',generation=0;
 let raw=new Uint8Array(1024),wave=new Float32Array(2048),demoMagnitude=new Float32Array(1024);
 const a={spectrum:new Float32Array(1024),waveform:wave,bass:0,mid:0,treble:0,level:0,time:0,dt:0,sampleRate:48000,binHz:48000/2048};
+// Radar tones use the output device directly so they cannot enter the FFT.
+function playRadarBleep(pitch,strength,delay){
+ if(!context||context.state!=='running'||document.hidden)return;
+ if((media||mode==='preview')&&window.avsPlayer?.isMuted)return;
+ const volume=Number($('music-volume').value)/100;
+ if(!(volume>0))return;
+ const start=context.currentTime+Math.max(0,delay);
+ const length=.06+.10*strength;
+ const tone=context.createOscillator(),envelope=context.createGain();
+ const frequency=145*11**pitch;
+ tone.frequency.setValueAtTime(frequency*1.11,start);
+ tone.frequency.exponentialRampToValueAtTime(frequency,start+.039);
+ envelope.gain.setValueAtTime(.0001,start);
+ envelope.gain.exponentialRampToValueAtTime(.08*volume*strength**1.25+.0001,start+.008);
+ envelope.gain.exponentialRampToValueAtTime(.0001,start+length);
+ tone.connect(envelope);envelope.connect(context.destination);
+ tone.onended=()=>{tone.disconnect();envelope.disconnect();};
+ tone.start(start);tone.stop(start+length+.012);
+}
+$('stage').addEventListener('pointerdown',()=>{
+ if($('preset').value!=='file:presets/retro-scope.js'||!(a.presetParams?.model&16))return;
+ const AudioEngine=window.AudioContext||window.webkitAudioContext;
+ if(!AudioEngine)return;
+ context??=new AudioEngine();
+ if(context.state==='suspended')context.resume().catch(()=>{});
+});
 // Visual compression of normalized levels; not a calibrated dB measurement.
 a.amplitude=value=>{
   const v=Math.max(0,Math.min(1,Number(value)||0));
@@ -379,7 +405,7 @@ function apply({randomizeLook=false}={}){const revision=++applyRevision;try{cons
    return true;
  }
  const look=PresetSettings.bind($('preset').value,shader,randomizeLook);
- const fn=(p,a,s)=>{a.presetParams=look.values;look.updateShader();render(p,a,s);};
+ const fn=(p,a,s)=>{a.playRadarBleep=drawCode===fn?playRadarBleep:undefined;a.presetParams=look.values;look.updateShader();render(p,a,s);};
  if(sketch!==nextHost){
    window.visualTransition?.cancel();disposeCurrentState();drawCode=null;
    if(sketch){sketch.noLoop();sketch.canvas.hidden=true;}

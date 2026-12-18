@@ -11,34 +11,123 @@ function risingEdge(samples,limit){
  return 0;
 }
 
+if(!(model&16)&&s.radar)s.radar=null;
 if(model&16)radarBeep();
 else if(((model&8)!==0))phaseMonitor();
 else if(model&1)analogBench(model>>1);
 else blueCRT();
 
 function radarBeep(){
- const r=Math.min(w,h)*.44,cx=w*.5,cy=h*.5,t=a.time,tau=Math.PI*2;
- const angle=((t*.46)%1)*tau;
- const level=Math.max(0,Math.min(1,a.bass??0));
- const state=s.radar??={blips:[],beat:false};
- const beat=Boolean(a.rhythm?.onset>.25||level>.52);
- if(beat&&!state.beat)state.blips.push({angle,r:r*(.20+Math.min(1,a.mid??0)*.76),born:t});
- state.beat=beat;
- state.blips=state.blips.filter(blip=>t-blip.born<2.2).slice(-24);
- ctx.fillStyle='#020b10';ctx.fillRect(0,0,w,h);
- ctx.save();ctx.translate(cx,cy);ctx.lineWidth=1;
- ctx.strokeStyle='#16434b';
- for(let i=1;i<=5;i++){ctx.beginPath();ctx.arc(0,0,r*i/5,0,tau);ctx.stroke();}
- ctx.beginPath();ctx.moveTo(-r,0);ctx.lineTo(r,0);ctx.moveTo(0,-r);ctx.lineTo(0,r);ctx.stroke();
- const field=ctx.createConicGradient(angle,0,0);
- field.addColorStop(0,'#4dffd000');field.addColorStop(.80,'#4dffd000');field.addColorStop(.997,'#4dffd06a');field.addColorStop(1,'#4dffd000');
- ctx.fillStyle=field;ctx.beginPath();ctx.arc(0,0,r,0,tau);ctx.fill();
- for(const blip of state.blips){
-  const x=Math.cos(blip.angle)*blip.r,y=Math.sin(blip.angle)*blip.r,age=t-blip.born;
-  ctx.strokeStyle=`rgba(143,255,213,${(1-age/2.2)**2})`;
-  ctx.beginPath();ctx.arc(x,y,2+age*20,0,tau);ctx.stroke();
+ const size=Math.min(w,h)*.91,cx=w*.5,cy=h*.5,tau=Math.PI*2;
+ const dt=Math.min(.15,a.analysisDt??a.dt??1/60);
+ const sectors=24,minHz=42,maxHz=14000,ratio=maxHz/minHz;
+ const state=s.radar??={turn:0,glints:[]};
+ const old=state.turn;
+ state.turn+=Math.min(.17,(a.dt??dt)*.43);
+ const angle=tau*(state.turn%1);
+ const unit=512,center=unit/2,radius=unit*.454;
+ if(!state.phosphor){
+  const canvas=document.createElement('canvas');
+  canvas.width=canvas.height=unit;
+  state.phosphor=canvas.getContext('2d');
  }
- ctx.strokeStyle='#b8ffdd';ctx.beginPath();ctx.moveTo(0,0);ctx.lineTo(r*Math.cos(angle),r*Math.sin(angle));ctx.stroke();
+ const ink=state.phosphor;
+ ink.globalCompositeOperation='destination-out';
+ ink.fillStyle=`rgba(0,0,0,${1-Math.exp(-dt/.53)})`;
+ ink.fillRect(0,0,unit,unit);
+ ink.globalCompositeOperation='lighter';
+ ink.save();
+ ink.translate(center,center);
+ ink.globalAlpha=Math.min(1,dt*52);
+ ink.beginPath();ink.arc(0,0,radius,0,tau);ink.clip();
+
+ // The sweep sounds a sector only as the beam crosses it. Read the strongest
+ // enabled FFT bin in that slice so the echo position and note share a source.
+ for(let tick=Math.max(Math.floor(old*sectors)+1,Math.floor(state.turn*sectors)-2);tick<=Math.floor(state.turn*sectors);tick++){
+  const sector=tick%sectors,lo=minHz*ratio**(sector/sectors),hi=minHz*ratio**((sector+1)/sectors);
+  const groups=Object.values(a.groups??{});
+  const fft=a.detailMagnitude?.length?a.detailMagnitude:null;
+  const binHz=a.detailBinHz||a.binHz||24;
+  let strength=0,frequency=Math.sqrt(lo*hi);
+  if(fft){
+   for(let bin=Math.max(1,Math.ceil(lo/binHz));bin<Math.min(fft.length,Math.ceil(hi/binHz));bin++){
+    const hz=bin*binHz,group=groups.find(group=>group.low<=hz&&hz<group.high);
+    if(group&&!group.enabled)continue;
+    const amplitude=fft[bin]*(group?.gain??1);
+    const level=a.visualLevel?.(20*Math.log10(Math.max(1e-8,amplitude)))??Math.min(1,amplitude*10);
+    if(level>strength){strength=level;frequency=hz;}
+   }
+  }
+  // Coarse FFTs can have no bin in a low-frequency sector.
+  if(!fft||Math.ceil(lo/binHz)===Math.ceil(hi/binHz)){
+   for(const group of groups){
+    if(!group.enabled||group.high<=lo||group.low>=hi)continue;
+    const level=a.visualLevel?.(group.db??-120)??Math.max(0,Math.min(1,((group.db??-120)+72)/52));
+    if(level>strength){strength=level;frequency=Math.sqrt(Math.max(lo,group.low)*Math.min(hi,group.high));}
+   }
+  }
+  if(strength<.075)continue;
+  const pitch=Math.max(0,Math.min(1,Math.log(frequency/minHz)/Math.log(ratio)));
+  const bearing=sector/sectors*tau,range=radius*(.16+.76*pitch);
+  state.glints.push({x:Math.cos(bearing)*range,y:Math.sin(bearing)*range,strength,age:0,pitch});
+  a.playRadarBleep?.(pitch,strength,(tick-Math.floor(state.turn*sectors)+2)*.014);
+ }
+ const sweep=ink.createConicGradient(angle,0,0);
+ sweep.addColorStop(0,'#30eaaa00');sweep.addColorStop(.84,'#30eaaa00');
+ sweep.addColorStop(.985,'#30eaaa21');sweep.addColorStop(1,'#8bffe64f');
+ ink.fillStyle=sweep;ink.fillRect(-radius,-radius,2*radius,2*radius);
+ ink.lineCap='round';ink.strokeStyle='#59ffd85d';ink.lineWidth=1.3;
+ ink.beginPath();ink.moveTo(0,0);ink.lineTo(Math.cos(angle)*radius,Math.sin(angle)*radius);ink.stroke();
+ state.glints=state.glints.filter(dot=>dot.age<.95);
+ for(const dot of state.glints){
+  dot.age+=dt;
+  const fade=Math.exp(-dot.age*7),hue=147+dot.pitch*32;
+  ink.fillStyle=`hsla(${hue},100%,78%,${fade*dot.strength*.52})`;
+  ink.beginPath();ink.arc(dot.x,dot.y,1.9+dot.strength*3.6,0,tau);ink.fill();
+  ink.strokeStyle=`hsla(${hue},100%,65%,${fade*dot.strength*.37})`;
+  ink.lineWidth=.85;ink.beginPath();ink.arc(dot.x,dot.y,4+dot.age*31,0,tau);ink.stroke();
+ }
+ ink.restore();
+
+ ctx.save();
+ ctx.fillStyle='#020509';ctx.fillRect(0,0,w,h);
+ ctx.translate(cx-size/2,cy-size/2);ctx.scale(size/unit,size/unit);
+ const glass=ctx.createRadialGradient(center*.78,center*.65,10,center,center,unit*.51);
+ glass.addColorStop(0,'#153635');glass.addColorStop(.58,'#092526');glass.addColorStop(1,'#010609');
+ ctx.fillStyle=glass;ctx.beginPath();ctx.arc(center,center,radius+11,0,tau);ctx.fill();
+ ctx.save();ctx.beginPath();ctx.arc(center,center,radius,0,tau);ctx.clip();
+ ctx.strokeStyle='#6cebc63a';ctx.lineWidth=.8;
+ for(let i=1;i<=5;i++){ctx.beginPath();ctx.arc(center,center,radius*i/5,0,tau);ctx.stroke();}
+ ctx.beginPath();
+ for(let i=0;i<72;i++){
+  const theta=i*tau/72,c=Math.cos(theta),d=Math.sin(theta),length=i%6===0?13:5;
+  ctx.moveTo(center+(radius-length)*c,center+(radius-length)*d);
+  ctx.lineTo(center+radius*c,center+radius*d);
+ }
+ ctx.moveTo(center-radius,center);ctx.lineTo(center+radius,center);
+ ctx.moveTo(center,center-radius);ctx.lineTo(center,center+radius);ctx.stroke();
+
+ // Defocused copies separate toward opposite edges of the curved glass.
+ ctx.globalCompositeOperation='screen';
+ for(const [scale,x,y,alpha,filter] of [
+  [1.055,-4,2,.49,'blur(3px) hue-rotate(108deg)'],
+  [.974,3,-2,.36,'blur(1.5px) hue-rotate(-53deg)'],
+  [1,0,0,.93,'none']
+ ]){
+  const side=unit*scale,edge=(unit-side)/2;
+  ctx.globalAlpha=alpha;ctx.filter=filter;ctx.drawImage(ink.canvas,edge+x,edge+y,side,side);
+ }
+ ctx.globalAlpha=1;ctx.filter='none';ctx.globalCompositeOperation='source-over';
+ ctx.fillStyle='#00121239';
+ for(let line=0;line<unit;line+=3)ctx.fillRect(0,line,unit,1);
+ const sheen=ctx.createLinearGradient(0,0,unit*.85,unit*.72);
+ sheen.addColorStop(0,'#c2fff33b');sheen.addColorStop(.42,'#c2fff309');sheen.addColorStop(.67,'#c2fff300');
+ ctx.fillStyle=sheen;ctx.fillRect(0,0,unit,unit);
+ const vignette=ctx.createRadialGradient(center,center,radius*.57,center,center,radius);
+ vignette.addColorStop(0,'#0000');vignette.addColorStop(1,'#000b');
+ ctx.fillStyle=vignette;ctx.fillRect(0,0,unit,unit);
+ ctx.restore();
+ ctx.strokeStyle='#426269';ctx.lineWidth=2;ctx.beginPath();ctx.arc(center,center,radius+3,0,tau);ctx.stroke();
  ctx.restore();
 }
 function blueCRT() {
