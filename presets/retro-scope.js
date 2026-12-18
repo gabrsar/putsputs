@@ -21,15 +21,27 @@ function radarBeep(){
  const size=Math.min(w,h)*.91,cx=w*.5,cy=h*.5,tau=Math.PI*2;
  const dt=Math.min(.15,a.analysisDt??a.dt??1/60);
  const sectors=24,minHz=42,maxHz=14000,ratio=maxHz/minHz;
- const state=s.radar??={turn:0,glints:[]};
+ const state=s.radar??={turn:0,speed:1,glints:[],returns:[]};
  const old=state.turn;
- state.turn+=Math.min(.17,(a.dt??dt)*.43);
+ const targetSpeed=dt>0?Math.min(4,(a.dt??dt)/dt):state.speed;
+ state.speed+=(targetSpeed-state.speed)*(-Math.expm1(-dt/.44));
+ state.turn+=dt*state.speed*.43;
  const angle=tau*(state.turn%1);
  const unit=512,center=unit/2,radius=unit*.454;
  if(!state.phosphor){
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=unit;
   state.phosphor=canvas.getContext('2d');
+  const grain=document.createElement('canvas');
+  grain.width=grain.height=128;
+  const noise=grain.getContext('2d'),pixels=noise.createImageData(128,128);
+  let seed=(a.seed??1337)|0;
+  for(let i=0;i<pixels.data.length;i+=4){
+   seed=Math.imul(seed,1664525)+1013904223;
+   pixels.data.set([98,223,186,seed>>>24<12?100:0],i);
+  }
+  noise.putImageData(pixels,0,0);
+  state.grain=grain;state.seed=seed;state.elapsed=0;
  }
  const ink=state.phosphor;
  ink.globalCompositeOperation='destination-out';
@@ -72,12 +84,42 @@ function radarBeep(){
   state.glints.push({x:Math.cos(bearing)*range,y:Math.sin(bearing)*range,strength,age:0,pitch});
   a.playRadarBleep?.(pitch,strength,(tick-Math.floor(state.turn*sectors)+2)*.014);
  }
- const sweep=ink.createConicGradient(angle,0,0);
- sweep.addColorStop(0,'#30eaaa00');sweep.addColorStop(.84,'#30eaaa00');
- sweep.addColorStop(.985,'#30eaaa21');sweep.addColorStop(1,'#8bffe64f');
- ink.fillStyle=sweep;ink.fillRect(-radius,-radius,2*radius,2*radius);
- ink.lineCap='round';ink.strokeStyle='#59ffd85d';ink.lineWidth=1.3;
- ink.beginPath();ink.moveTo(0,0);ink.lineTo(Math.cos(angle)*radius,Math.sin(angle)*radius);ink.stroke();
+ // Paint the entire interval the beam crossed, not one isolated line per frame.
+ if(state.turn>old){
+  ink.fillStyle='#30eaaa15';
+  ink.beginPath();ink.moveTo(0,0);ink.arc(0,0,radius,tau*(old%1),tau*(old%1+state.turn-old));ink.fill();
+ }
+ // Each bearing reveals a train of weak returns, beginning at long range.
+ // These are background scatter. The musical peaks still get their own echoes.
+ const random=()=>{
+  state.seed=Math.imul(state.seed,1664525)+1013904223;
+  return (state.seed>>>0)/4294967296;
+ };
+ const radials=156;
+ const energy=Math.min(1,Math.max(0,a.level??a.bass??0));
+ const lastRadial=Math.floor(state.turn*radials);
+ for(let tick=Math.max(Math.floor(old*radials)+1,lastRadial-24);tick<=lastRadial;tick++){
+  const bearing=tau*(tick%radials)/radials;
+  const count=9+Math.floor(9*energy);
+  for(let i=0;i<count;i++){
+   const progress=(i+random())/count;
+   const range=radius*(.97-.91*progress);
+   const direction=bearing+(random()-.5)*.052;
+   const strength=.11+random()**2*(.41+.32*energy);
+   state.returns.push({
+    x:Math.cos(direction)*range,y:Math.sin(direction)*range,
+    size:.36+random()**2*1.25,strength,delay:progress*.29
+   });
+  }
+ }
+ let pending=0;
+ for(const dot of state.returns){
+  dot.delay-=dt;
+  if(dot.delay>0){state.returns[pending++]=dot;continue;}
+  ink.fillStyle=`rgba(103,251,198,${dot.strength})`;
+  ink.beginPath();ink.arc(dot.x,dot.y,dot.size,0,tau);ink.fill();
+ }
+ state.returns.length=pending;
  state.glints=state.glints.filter(dot=>dot.age<.95);
  for(const dot of state.glints){
   dot.age+=dt;
@@ -94,16 +136,11 @@ function radarBeep(){
  ctx.translate(cx-size/2,cy-size/2);ctx.scale(size/unit,size/unit);
  const glass=ctx.createRadialGradient(center*.78,center*.65,10,center,center,unit*.51);
  glass.addColorStop(0,'#153635');glass.addColorStop(.58,'#092526');glass.addColorStop(1,'#010609');
- ctx.fillStyle=glass;ctx.beginPath();ctx.arc(center,center,radius+11,0,tau);ctx.fill();
- ctx.save();ctx.beginPath();ctx.arc(center,center,radius,0,tau);ctx.clip();
+ ctx.fillStyle=glass;ctx.fillRect(0,0,unit,unit);
+ ctx.save();
  ctx.strokeStyle='#6cebc63a';ctx.lineWidth=.8;
- for(let i=1;i<=5;i++){ctx.beginPath();ctx.arc(center,center,radius*i/5,0,tau);ctx.stroke();}
+ for(let i=1;i<=4;i++){ctx.beginPath();ctx.arc(center,center,radius*i/5,0,tau);ctx.stroke();}
  ctx.beginPath();
- for(let i=0;i<72;i++){
-  const theta=i*tau/72,c=Math.cos(theta),d=Math.sin(theta),length=i%6===0?13:5;
-  ctx.moveTo(center+(radius-length)*c,center+(radius-length)*d);
-  ctx.lineTo(center+radius*c,center+radius*d);
- }
  ctx.moveTo(center-radius,center);ctx.lineTo(center+radius,center);
  ctx.moveTo(center,center-radius);ctx.lineTo(center,center+radius);ctx.stroke();
 
@@ -117,17 +154,34 @@ function radarBeep(){
   const side=unit*scale,edge=(unit-side)/2;
   ctx.globalAlpha=alpha;ctx.filter=filter;ctx.drawImage(ink.canvas,edge+x,edge+y,side,side);
  }
- ctx.globalAlpha=1;ctx.filter='none';ctx.globalCompositeOperation='source-over';
+ ctx.globalAlpha=1;ctx.filter='none';
+ // The live sweep is independent of the accumulated returns. A continuous
+ // conic tail joins the beam and the previous phosphor without angular steps.
+ const sweep=ctx.createConicGradient(angle,center,center);
+ sweep.addColorStop(0,'#62ffd500');sweep.addColorStop(.85,'#62ffd500');
+ sweep.addColorStop(.94,'#51f1ba19');sweep.addColorStop(.991,'#5effcf55');
+ sweep.addColorStop(1,'#9dffe8a6');
+ ctx.fillStyle=sweep;ctx.fillRect(0,0,unit,unit);
+ const edge=ctx.createLinearGradient(center,center,center+Math.cos(angle)*radius,center+Math.sin(angle)*radius);
+ edge.addColorStop(0,'#a8ffe3c8');edge.addColorStop(.66,'#78ffd298');edge.addColorStop(1,'#56ffc900');
+ ctx.strokeStyle=edge;ctx.lineWidth=1.35;ctx.beginPath();ctx.moveTo(center,center);
+ ctx.lineTo(center+Math.cos(angle)*radius,center+Math.sin(angle)*radius);ctx.stroke();
+ // Tile a subtle seeded receiver noise pattern with a stepped frame offset.
+ state.elapsed+=dt;
+ const noiseFrame=Math.floor(state.elapsed*16);
+ const offsetX=noiseFrame*47%128,offsetY=noiseFrame*23%128;
+ ctx.globalAlpha=.19;
+ for(let x=-offsetX;x<unit;x+=128)for(let y=-offsetY;y<unit;y+=128)ctx.drawImage(state.grain,x,y);
+ ctx.globalAlpha=1;ctx.globalCompositeOperation='source-over';
  ctx.fillStyle='#00121239';
  for(let line=0;line<unit;line+=3)ctx.fillRect(0,line,unit,1);
  const sheen=ctx.createLinearGradient(0,0,unit*.85,unit*.72);
  sheen.addColorStop(0,'#c2fff33b');sheen.addColorStop(.42,'#c2fff309');sheen.addColorStop(.67,'#c2fff300');
  ctx.fillStyle=sheen;ctx.fillRect(0,0,unit,unit);
- const vignette=ctx.createRadialGradient(center,center,radius*.57,center,center,radius);
- vignette.addColorStop(0,'#0000');vignette.addColorStop(1,'#000b');
+ const vignette=ctx.createRadialGradient(center,center,radius*.51,center,center,radius*1.06);
+ vignette.addColorStop(0,'#02050900');vignette.addColorStop(.51,'#02050963');vignette.addColorStop(1,'#020509');
  ctx.fillStyle=vignette;ctx.fillRect(0,0,unit,unit);
  ctx.restore();
- ctx.strokeStyle='#426269';ctx.lineWidth=2;ctx.beginPath();ctx.arc(center,center,radius+3,0,tau);ctx.stroke();
  ctx.restore();
 }
 function blueCRT() {
