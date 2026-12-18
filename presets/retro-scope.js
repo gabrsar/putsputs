@@ -22,12 +22,14 @@ function radarBeep(){
  const size=Math.min(long*1.07,short*2.1);
  const unit=640,center=unit/2,radius=center*.94,tau=Math.PI*2;
  const dt=Math.min(.15,a.analysisDt??a.dt??1/60);
- const bands=48,minHz=35,maxHz=16000,ratio=maxHz/minHz;
+ const threshold=.125,bands=80,minHz=35,maxHz=16000,ratio=maxHz/minHz;
  const octaves=Boolean(model&32),attacks=Boolean(model&64),persistent=Boolean(model&128);
  if(!s.radar){
   const canvas=document.createElement('canvas');
   canvas.width=canvas.height=unit;
-  s.radar={ink:canvas.getContext('2d'),turn:0,speed:1,bleepAge:1,
+  const glow=document.createElement('canvas');
+  glow.width=glow.height=unit/2;
+  s.radar={time:0,echoes:[],glow:glow.getContext('2d'),ink:canvas.getContext('2d'),turn:0,speed:1,bleepAge:1,
    levels:new Float32Array(bands),pending:new Float32Array(bands),pitches:new Float32Array(bands)};
  }
  const state=s.radar,ink=state.ink;
@@ -35,6 +37,7 @@ function radarBeep(){
  state.speed+=(target-state.speed)*(-Math.expm1(-dt/.44));
  state.turn+=dt*state.speed*.40;
  state.bleepAge+=dt;
+ state.time+=dt;
 
  const groups=Object.values(a.groups??{}).sort((left,right)=>left.low-right.low);
  const fft=a.detailMagnitude?.length?a.detailMagnitude:null;
@@ -54,7 +57,7 @@ function radarBeep(){
    const strength=a.visualLevel?.(db)??Math.min(1,amplitude*10);
    if(strength>level){level=strength;hz=frequency;}
   }
-  if(first>=end)for(const group of groups){
+  if(!fft)for(const group of groups){
    if(!group.enabled||group.high<=lo||group.low>=hi)continue;
    const db=group.db??-120;
    const strength=a.visualLevel?.(db)??Math.max(0,Math.min(1,(db+72)/52));
@@ -67,51 +70,79 @@ function radarBeep(){
   if(mark>=state.pending[band]){state.pending[band]=Math.min(1,mark);state.pitches[band]=pitch;}
   if(mark>peak){peak=mark;peakPitch=pitch;}
  }
- // The phosphor buffer holds only marks made by the music. At each position
- // of the beam, every active band leaves a dot along the same radial line.
- ink.globalCompositeOperation='destination-out';
- ink.fillStyle=`rgba(0,0,0,${-Math.expm1(-dt/(persistent?2.8:1.25))})`;
- ink.fillRect(0,0,unit,unit);
- const spokes=120,last=Math.floor(state.turn*spokes),first=Math.floor(old*spokes)+1;
- ink.globalCompositeOperation='source-over';
+ const spokes=256,last=Math.floor(state.turn*spokes),first=Math.floor(old*spokes)+1;
  if(last>=first){
-  for(let tick=Math.max(first,last-5);tick<=last;tick++){
+  for(let tick=Math.max(first,last-15);tick<=last;tick++){
    const theta=tau*(tick%spokes)/spokes,cos=Math.cos(theta),sin=Math.sin(theta);
    for(let band=0;band<bands;band++){
     const amplitude=state.pending[band];
-    if(amplitude<.035)continue;
+    if(amplitude<threshold)continue;
     const pitch=state.pitches[band];
     const octave=Math.floor(pitch*Math.log2(ratio))/Math.floor(Math.log2(ratio));
-    const range=radius*(.07+.88*(octaves?octave:pitch));
+    const range=radius*(.99-.93*(octaves?octave:pitch**1.22));
     const x=center+cos*range,y=center+sin*range;
-    const dot=.7+amplitude*4.7;
-    ink.fillStyle=`hsla(${90+pitch*92},94%,70%,${.35+.57*amplitude})`;
-    ink.beginPath();ink.arc(x,y,dot,0,tau);ink.fill();
-    if(model&256&&amplitude>.36){
-     ink.strokeStyle=`rgba(145,255,215,${amplitude*.65})`;
-     ink.lineWidth=.7;ink.beginPath();ink.arc(x,y,dot+2.5,0,tau);ink.stroke();
-    }
+    state.echoes.push({x,y,dot:.55+amplitude*3.7,amplitude,time:state.time,
+     color:`hsl(${106+pitch*70},92%,66%)`,ring:Boolean(model&256)&&amplitude>.36});
    }
   }
   state.pending.fill(0);
-  if(!(model&512)&&peak>.075&&state.bleepAge>=.14){
+  if(!(model&512)&&peak>=threshold&&state.bleepAge>=.14){
    a.playRadarBleep?.(peakPitch,Math.min(1,peak),0);
    state.bleepAge=0;
   }
  }
 
- ctx.fillStyle='#020509';ctx.fillRect(0,0,w,h);
- ctx.save();
- ctx.translate(w/2-size/2,h/2-size/2);ctx.scale(size/unit,size/unit);
- const glass=ctx.createRadialGradient(center,center,radius*.19,center,center,radius);
- glass.addColorStop(0,'#0b2423');glass.addColorStop(.87,'#061514');glass.addColorStop(1,'#020509');
- ctx.fillStyle=glass;ctx.fillRect(0,0,unit,unit);
- ctx.drawImage(ink.canvas,0,0);
+ // Redraw from timestamps so rounding in an 8-bit alpha buffer cannot
+ // leave a permanent bright residue, even at high refresh rates.
+ const lifetime=persistent?4.6:2.25;
+ ink.clearRect(0,0,unit,unit);
+ let expired=0;
+ for(const echo of state.echoes){
+  const age=(state.time-echo.time)/lifetime;
+  if(age>=1){expired++;continue;}
+  ink.globalAlpha=(1-age)**1.65*(.52+.48*echo.amplitude);
+  ink.fillStyle=echo.color;
+  ink.beginPath();ink.arc(echo.x,echo.y,echo.dot,0,tau);ink.fill();
+  if(echo.ring){
+   ink.strokeStyle='#79ebbe';ink.lineWidth=.7;
+   ink.beginPath();ink.arc(echo.x,echo.y,echo.dot+2.5,0,tau);ink.stroke();
+  }
+ }
+ state.echoes.splice(0,expired);
+ ink.globalAlpha=1;
+
+ // Soft leading edge and a wider phosphor tail behind the rotating beam.
  const bearing=tau*(state.turn%1);
- const edge=ctx.createLinearGradient(center,center,center+Math.cos(bearing)*radius,center+Math.sin(bearing)*radius);
- edge.addColorStop(0,'#88f0c64a');edge.addColorStop(.70,'#8bffce93');edge.addColorStop(1,'#56ffc900');
- ctx.strokeStyle=edge;ctx.lineWidth=1.15;ctx.beginPath();ctx.moveTo(center,center);
- ctx.lineTo(center+Math.cos(bearing)*radius,center+Math.sin(bearing)*radius);ctx.stroke();
+ const beam=ink.createConicGradient(bearing+.012,center,center);
+ beam.addColorStop(0,'#39ffad00');
+ beam.addColorStop(.91,'#39ffad00');
+ beam.addColorStop(.974,'#39ffad38');
+ beam.addColorStop(.994,'#68ffb67a');
+ beam.addColorStop(.998,'#bcffdeeb');
+ beam.addColorStop(1,'#69ffbe00');
+ ink.fillStyle=beam;ink.fillRect(0,0,unit,unit);
+ const glow=state.glow;
+ glow.clearRect(0,0,unit/2,unit/2);
+ glow.filter='blur(2.4px)';
+ glow.drawImage(ink.canvas,0,0,unit/2,unit/2);
+
+ ctx.fillStyle='#010606';ctx.fillRect(0,0,w,h);
+ ctx.save();
+ ctx.translate(w/2,h/2);ctx.scale(size/unit,size/unit);
+ ctx.rotate(-.07);
+ ctx.translate(-center,-center);
+ const glass=ctx.createRadialGradient(center,center*.87,0,center,center,radius);
+ glass.addColorStop(0,'#0c3024');glass.addColorStop(.87,'#051b15');glass.addColorStop(1,'#010606');
+ ctx.fillStyle=glass;ctx.fillRect(0,0,unit,unit);
+ ctx.globalAlpha=.72;ctx.drawImage(glow.canvas,0,0,unit,unit);
+ ctx.globalAlpha=.90;ctx.drawImage(ink.canvas,0,0);
+ ctx.globalAlpha=1;
+ ctx.fillStyle='#00100938';
+ for(let y=0;y<unit;y+=2)ctx.fillRect(0,y,unit,.72);
+ const shade=ctx.createRadialGradient(center,center,0,center,center,radius*1.035);
+ shade.addColorStop(0,'#01060600');shade.addColorStop(.74,'#01060609');
+ shade.addColorStop(.94,'#01060647');shade.addColorStop(1,'#010606');
+ ctx.fillStyle=shade;ctx.fillRect(0,0,unit,unit);
  ctx.restore();
 }
 function blueCRT() {
