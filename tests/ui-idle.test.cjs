@@ -4,7 +4,7 @@ const fs=require('node:fs'),vm=require('node:vm');
 function boot(pinned=false){
  let now=0,serial=0;const timers=new Map(),nodes=new Map(),events={};
  function element(id){if(nodes.has(id))return nodes.get(id);const classes=new Set(),listeners={};const el={dataset:{},hidden:id==='source-panel',editing:false,visible:true,classList:{add:x=>classes.add(x),remove:x=>classes.delete(x),contains:x=>classes.has(x)},setAttribute(){},addEventListener:(k,f)=>listeners[k]=f,fire:k=>listeners[k]?.(),contains:n=>n===el,matches:()=>el.editing,checkVisibility:()=>el.visible};nodes.set(id,el);return el;}
- const document={body:element('body'),documentElement:element('html'),activeElement:null,dialog:null,getElementById:element,querySelector:()=>document.dialog,querySelectorAll:()=>[],addEventListener:(k,f)=>(events[k]??=[]).push(f)};
+ const document={body:element('body'),documentElement:element('html'),activeElement:null,dialog:null,getElementById:element,elementFromPoint:()=>null,querySelector:()=>document.dialog,querySelectorAll:()=>[],addEventListener:(k,f)=>(events[k]??=[]).push(f)};
  const context={document,CSS:{supports:()=>true},window:{addEventListener(){},getSelection:()=>({anchorNode:document.activeElement})},localStorage:{getItem:k=>k==='putsputs-ui-pinned'&&pinned?'yes':null,setItem(){}},matchMedia:()=>({matches:false,addEventListener(){}}),setTimeout:(f,ms)=>{timers.set(++serial,{f,time:now+ms});return serial;},clearTimeout:id=>timers.delete(id)};
  vm.runInNewContext(fs.readFileSync(require.resolve('../stage-atmosphere.js'),'utf8'),context);
  return {document,element,intro(value){context.window.PutsOnboarding={active:value};},fire(k,properties={}){for(const f of events[k]??[])f({type:k,target:{closest:()=>null},...properties});},tick(ms){const end=now+ms;while(true){const next=[...timers].filter(([,t])=>t.time<=end).sort((a,b)=>a[1].time-b[1].time)[0];if(!next)break;now=next[1].time;timers.delete(next[0]);next[1].f();}now=end;},idle:()=>document.body.classList.contains('chrome-idle')&&element('visual-screen').classList.contains('ui-idle')};
@@ -34,5 +34,19 @@ test('only an open interval menu holds the toolbar, even if the select keeps foc
  open=false;
  b.fire('change');
  b.tick(3000);
+ assert(b.idle());
+});
+
+test('a stationary mouse over a button postpones fading until the mouse leaves',()=>{
+ const b=boot();
+ const button=b.element('full');
+ b.document.elementFromPoint=(x,y)=>x===20&&y===30?{closest:selector=>selector.includes('button')?button:null}:null;
+ b.fire('pointermove',{pointerType:'mouse',clientX:20,clientY:30});
+ b.tick(10000);
+ assert(!b.idle());
+ b.fire('pointermove',{pointerType:'mouse',clientX:120,clientY:130});
+ b.tick(2999);
+ assert(!b.idle());
+ b.tick(1);
  assert(b.idle());
 });

@@ -319,7 +319,6 @@ const PresetSettings=(()=>{
  function quickButton(label){
   const button=document.createElement('button');
   button.type='button';
-  button.title=label;
   button.setAttribute('aria-label',label);
   const caption=document.createElement('span');
   caption.textContent=label;

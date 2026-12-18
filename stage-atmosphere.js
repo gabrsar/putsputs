@@ -1,4 +1,4 @@
-// Fade chrome without hiding open menus or interrupting keyboard editing.
+// Fade chrome unless the mouse is on a button or a control needs to stay visible.
 (() => {
  const stage=document.getElementById('visual-screen'),body=document.body;let timer;
  const pin=document.getElementById('pin-ui');let pinned=false;
@@ -9,6 +9,11 @@
  const intervalPicker=globalThis.CSS?.supports('selector(:open)') && document.getElementById('shuffle-interval');
  const busy=()=>{
   if(window.PutsOnboarding?.active||body.dataset.mode==='studio')return true;
+  if(pointerPosition){
+   const {x,y}=pointerPosition;
+   const hovered=document.elementFromPoint(x,y);
+   if(hovered?.closest('button,[role=button],input:is([type=button],[type=submit],[type=reset])'))return true;
+  }
   if(intervalPicker&&intervalPicker.matches(':open'))return true;
   if(document.querySelector('#play-panel:not([hidden])'))return true;
   const active=document.activeElement;
@@ -89,9 +94,13 @@
   for(const element of lit)if(!next.has(element)){element.style.removeProperty('--proximity');element.classList.remove('cursor-near');}
   lit.clear();for(const element of next)lit.add(element);
  }
- document.addEventListener('pointermove',event=>{if(event.pointerType!=='mouse'||!hoverPointer.matches)return;pointerPosition={x:event.clientX,y:event.clientY};if(!lightFrame)lightFrame=requestAnimationFrame(paintLight);},{passive:true});
+ document.addEventListener('pointermove',event=>{
+  if(event.pointerType!=='mouse')return;
+  pointerPosition={x:event.clientX,y:event.clientY};
+  if(hoverPointer.matches&&!lightFrame)lightFrame=requestAnimationFrame(paintLight);
+ },{passive:true});
  document.documentElement.addEventListener('pointerleave',()=>{pointerPosition=null;if(lightFrame)cancelAnimationFrame(lightFrame);lightFrame=0;clearLight();});
- window.addEventListener('blur',clearLight);
+ window.addEventListener('blur',()=>{pointerPosition=null;clearLight();});
  hoverPointer.addEventListener('change',clearLight);
  wake();
 })();

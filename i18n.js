@@ -1419,6 +1419,81 @@ Não foi possível tocar este arquivo. Escolha outro formato ou outra música.|C
 Aplique as alterações no código antes de ajustar os controles.|Apply code changes before adjusting controls.|请先应用代码更改，再调整控件。|नियंत्रण बदलने से पहले कोड लागू करें।|Aplica los cambios de código antes de ajustar los controles.|طبّق تغييرات الشفرة قبل ضبط عناصر التحكم.
 {count} músicas · reprodução em sequência|{count} tracks · sequential playback|{count} 首 · 顺序播放|{count} गाने · क्रम से चलाएँ|{count} canciones · reproducción secuencial|{count} مقاطع · تشغيل متسلسل
 Preset local: {name}|Local preset: {name}|本地预设：{name}|स्थानीय प्रीसेट: {name}|Preset local: {name}|إعداد محلي: {name}
+Abrir informações e atalhos|Open info and shortcuts|打开介绍和快捷键|जानकारी और शॉर्टकट खोलें|Abrir información y atajos|افتح المعلومات والاختصارات
+Escolher a fonte de áudio|Choose an audio source|选择音源|ऑडियो स्रोत चुनें|Elegir la fuente de audio|اختر مصدر الصوت
+Silenciar ou ligar o som|Mute or unmute|静音或恢复声音|आवाज़ बंद या चालू करें|Silenciar o activar el sonido|اكتم الصوت أو أعد تشغيله
+Ajustar o volume|Adjust volume|调节音量|आवाज़ की मात्रा बदलें|Ajustar el volumen|اضبط مستوى الصوت
+Avançar ou voltar na faixa|Seek within the track|跳到曲目的其他位置|गाने में आगे या पीछे जाएँ|Avanzar o retroceder en la pista|تنقّل داخل المقطع
+Compartilhar o áudio do computador|Share computer audio|共享电脑音频|कंप्यूटर का ऑडियो शेयर करें|Compartir el audio del equipo|شارك صوت الكمبيوتر
+Usar o microfone|Use your microphone|使用麦克风|माइक्रोफ़ोन इस्तेमाल करें|Usar el micrófono|استخدم الميكروفون
+Abrir opções de música local|Open local music options|打开本地音乐选项|स्थानीय संगीत के विकल्प खोलें|Abrir opciones de música local|افتح خيارات الموسيقى المحلية
+Escolher arquivos de música|Choose music files|选择音乐文件|संगीत फ़ाइलें चुनें|Elegir archivos de música|اختر ملفات موسيقى
+Escolher uma pasta de músicas|Choose a music folder|选择音乐文件夹|संगीत का फ़ोल्डर चुनें|Elegir una carpeta de música|اختر مجلد موسيقى
+Sintonizar uma rádio aleatória|Tune in to a random station|收听随机电台|कोई भी रेडियो स्टेशन सुनें|Sintonizar una emisora al azar|استمع إلى محطة عشوائية
+Abrir o site da rádio|Open the station website|打开电台网站|स्टेशन की वेबसाइट खोलें|Abrir el sitio de la emisora|افتح موقع المحطة
+Sintonizar esta rádio|Tune in to this station|收听这个电台|यह रेडियो स्टेशन सुनें|Sintonizar esta emisora|استمع إلى هذه المحطة
+Tocar esta música|Play this track|播放这首曲目|यह गाना चलाएँ|Reproducir esta pista|شغّل هذا المقطع
+Alternar este som ambiente|Toggle this ambient sound|开启或关闭此环境音|यह परिवेश ध्वनि चालू या बंद करें|Activar o desactivar este sonido ambiental|شغّل هذا الصوت المحيطي أو أوقفه
+Escolher uma música de exemplo|Choose a sample track|选择示例曲目|एक उदाहरण गीत चुनें|Elegir una pista de ejemplo|اختر مقطعًا تجريبيًا
+Abrir a biblioteca de visuais|Open the visuals library|打开视觉效果库|दृश्यों की लाइब्रेरी खोलें|Abrir la biblioteca de visuales|افتح مكتبة المؤثرات البصرية
+Misturar visuais na troca|Blend visuals during transitions|切换时混合视觉效果|बदलते समय दृश्यों को मिलाएँ|Mezclar visuales durante la transición|امزج التأثيرات عند الانتقال
+Escolher quando trocar de visual|Choose when visuals change|选择画面切换时机|चुनें कि दृश्य कब बदलें|Elegir cuándo cambiar de visual|اختر وقت تبديل المؤثرات
+Abrir ajustes do visual|Open visual settings|打开视觉效果设置|दृश्य की सेटिंग्स खोलें|Abrir ajustes del visual|افتح إعدادات العرض البصري
+Dispensar os atalhos na tela|Dismiss on-screen shortcuts|关闭屏幕上的快捷键提示|स्क्रीन से शॉर्टकट हटाएँ|Ocultar los atajos en pantalla|أخفِ الاختصارات المعروضة على الشاشة
+Ver créditos do visual|View visual credits|查看视觉效果署名|दृश्य का श्रेय देखें|Ver créditos del visual|اطّلع على اعتمادات العرض
+Escolher a cor do palco|Choose the stage color|选择舞台颜色|मंच का रंग चुनें|Elegir el color del escenario|اختر لون المسرح
+Escolher saturação e brilho|Choose saturation and brightness|选择饱和度和亮度|संतृप्ति और चमक चुनें|Elegir saturación y brillo|اختر التشبع والسطوع
+Aplicar esta cor|Apply this color|应用此颜色|यह रंग लगाएँ|Aplicar este color|طبّق هذا اللون
+Aplicar esta variação|Apply this variation|应用此变体|यह बदलाव लागू करें|Aplicar esta variante|طبّق هذا التنويع
+Ajustar a velocidade do movimento|Adjust motion speed|调节运动速度|गति बदलें|Ajustar la velocidad del movimiento|اضبط سرعة الحركة
+Ajustar qualidade e desempenho|Adjust quality and performance|调节画质和性能|गुणवत्ता और प्रदर्शन समायोजित करें|Ajustar calidad y rendimiento|اضبط الجودة والأداء
+Aumentar ou reduzir a resposta ao som|Increase or decrease audio response|增强或减弱声音响应|ध्वनि की प्रतिक्रिया घटाएँ या बढ़ाएँ|Aumentar o reducir la respuesta al sonido|زد استجابة العرض للصوت أو خفّضها
+Suavizar a resposta ao som|Smooth the audio response|平滑声音响应|ध्वनि की प्रतिक्रिया को सहज बनाएँ|Suavizar la respuesta al sonido|اجعل الاستجابة للصوت أكثر سلاسة
+Ver onda e frequências do áudio|View waveform and frequencies|查看波形和频率|ध्वनि की तरंग और आवृत्तियाँ देखें|Ver la onda y las frecuencias del audio|اعرض موجة الصوت وتردداته
+Testar com som sintético|Test with synthetic sound|用合成声音测试|कृत्रिम ध्वनि से जाँचें|Probar con sonido sintético|اختبر بصوت اصطناعي
+Executar o código do visual|Run the visual's code|运行视觉效果代码|दृश्य का कोड चलाएँ|Ejecutar el código del visual|شغّل شفرة العرض البصري
+Editar o código do visual|Edit the visual's code|编辑视觉效果代码|दृश्य का कोड संपादित करें|Editar el código del visual|عدّل شفرة العرض البصري
+Carregar este visual|Load this visual|加载此画面|यह दृश्य लोड करें|Cargar este visual|حمّل هذا العرض البصري
+Incluir na troca automática|Include in automatic rotation|加入自动轮换|स्वचालित क्रम में जोड़ें|Incluir en la rotación automática|أدرج هذا العرض في التبديل التلقائي
+Começar o tutorial|Start the tutorial|开始教程|ट्यूटोरियल शुरू करें|Iniciar el tutorial|ابدأ الدرس
+Continuar o tutorial|Continue the tutorial|继续教程|ट्यूटोरियल जारी रखें|Continuar el tutorial|تابع الدرس
+Pular o tutorial|Skip the tutorial|跳过教程|ट्यूटोरियल छोड़ें|Saltar el tutorial|تخطَّ الدرس
+Experimentar outro estilo|Try another style|试试其他风格|दूसरी शैली आज़माएँ|Probar otro estilo|جرّب نمطًا آخر
+Recusar cookies de medição|Decline analytics cookies|拒绝分析 Cookie|विश्लेषण कुकी अस्वीकार करें|Rechazar cookies de medición|ارفض ملفات تعريف الارتباط التحليلية
+Permitir cookies de medição|Allow analytics cookies|接受分析 Cookie|विश्लेषण कुकी की अनुमति दें|Permitir cookies de medición|اسمح بملفات تعريف الارتباط التحليلية
+Trocar a fonte de captura|Switch capture source|切换捕获来源|कैप्चर का स्रोत बदलें|Cambiar la fuente de captura|بدّل مصدر الالتقاط
+Desconectar a captura de áudio|Disconnect audio capture|断开音频捕获|ऑडियो कैप्चर डिस्कनेक्ट करें|Desconectar la captura de audio|افصل التقاط الصوت
+Recolher seção|Collapse section|收起区块|सेक्शन समेटें|Contraer sección|اطوِ القسم
+Expandir seção|Expand section|展开区块|सेक्शन खोलें|Expandir sección|وسّع القسم
+Abrir em nova aba|Open in a new tab|在新标签页打开|नए टैब में खोलें|Abrir en una pestaña nueva|افتح في علامة تبويب جديدة
+Abrir link|Open link|打开链接|लिंक खोलें|Abrir enlace|افتح الرابط
+Escolher {name}|Choose {name}|选择{name}|{name} चुनें|Elegir {name}|اختر {name}
+Ajustar {name}|Adjust {name}|调节{name}|{name} समायोजित करें|Ajustar {name}|اضبط {name}
+Alternar {name}|Toggle {name}|切换{name}|{name} चालू या बंद करें|Alternar {name}|بدّل {name}
+Editar {name}|Edit {name}|编辑{name}|{name} संपादित करें|Editar {name}|عدّل {name}
+opção|an option|选项|कोई विकल्प|una opción|خيارًا
+valor|value|数值|मान|valor|القيمة
+Filtrar a lista|Filter the list|筛选列表|सूची फ़िल्टर करें|Filtrar la lista|صفِّ القائمة
+Escolher arquivos|Choose files|选择文件|फ़ाइलें चुनें|Elegir archivos|اختر الملفات
+Ativar opção|Activate option|启用选项|विकल्प चालू करें|Activar opción|فعّل الخيار
+Use música do aparelho, rádios, microfone ou áudio do computador.|Use music from your device, radio, your mic, or computer audio.|可使用设备上的音乐、电台、麦克风或电脑音频。|डिवाइस का संगीत, रेडियो, माइक्रोफ़ोन या कंप्यूटर का ऑडियो इस्तेमाल करें।|Usa música de tu dispositivo, radio, el micrófono o el audio del equipo.|استخدم الموسيقى من جهازك أو الراديو أو الميكروفون أو صوت الكمبيوتر.
+Arraste no celular ou role a roda do mouse aqui para mudar o volume.|Drag on touchscreens or scroll here to adjust volume.|在触屏上拖动，或在这里滚动鼠标滚轮来调节音量。|टचस्क्रीन पर खींचें या यहाँ स्क्रोल करके आवाज़ बदलें।|Arrastra en la pantalla táctil o usa aquí la rueda del ratón para ajustar el volumen.|اسحب على شاشة اللمس أو مرّر عجلة الفأرة هنا لضبط مستوى الصوت.
+Explore as prévias e escolha os visuais da sua sessão.|Explore previews and choose the visuals for your session.|浏览预览，为这次播放选择视觉效果。|प्रीव्यू देखें और अपने सेशन के दृश्य चुनें।|Explora las vistas previas y elige los visuales de tu sesión.|تصفّح المعاينات واختر المؤثرات البصرية لجلستك.
+Ativar Mixing|Turn on Mixing|开启混合|मिक्सिंग चालू करें|Activar mezcla|تفعيل المزج
+Desativar Mixing|Turn off Mixing|关闭混合|मिक्सिंग बंद करें|Desactivar mezcla|إيقاف المزج
+Em visuais compatíveis, alterna entre modelos e efeitos do próprio visual a cada poucos segundos, com transições suaves.|In supported visuals, smoothly cycles through the current visual’s models and effects every few seconds.|在支持的视觉效果中，每隔几秒平滑切换当前画面的模型和特效。|समर्थित दृश्यों में हर कुछ सेकंड में उसी दृश्य के मॉडल और इफ़ेक्ट धीरे से बदलते हैं।|En visuales compatibles, alterna suavemente entre los modelos y efectos del mismo visual cada pocos segundos.|في العروض المتوافقة، يبدّل بسلاسة بين نماذج ومؤثرات العرض الحالي كل بضع ثوانٍ.
+Volta ao modelo e aos efeitos que você escolheu.|Returns to your chosen model and effects.|恢复你选定的模型和特效。|आपके चुने हुए मॉडल और इफ़ेक्ट पर वापस जाता है।|Vuelve al modelo y a los efectos que elegiste.|يعود إلى النموذج والمؤثرات التي اخترتها.
+Fixe o visual ou troque por tempo, faixa ou viradas da música.|Keep one visual or switch on a timer, by track, or as the music changes.|可固定画面，也可按时间、曲目或音乐的变化切换。|एक दृश्य रखें या समय, गाने या संगीत में बदलाव के साथ बदलें।|Fija el visual o cámbialo por tiempo, por pista o cuando cambie la música.|ثبّت العرض أو بدّله حسب الوقت أو المقطع أو تغيّرات الموسيقى.
+Sorteia visuais da sessão no intervalo escolhido.|Picks random visuals from your session at the chosen interval.|按选定的间隔随机播放本次会话中的视觉效果。|चुने हुए अंतराल पर सेशन से कोई दृश्य चुनता है।|Elige visuales al azar de tu sesión con el intervalo seleccionado.|يختار عروضًا عشوائية من جلستك وفق الفاصل المحدد.
+Mantém o visual atual até você retomar a sequência.|Keeps the current visual until you resume cycling.|保留当前画面，直到你恢复轮换。|जब तक आप क्रम फिर से शुरू न करें, मौजूदा दृश्य बना रहता है।|Mantiene el visual actual hasta que reanudes la secuencia.|يثبّت العرض الحالي إلى أن تستأنف التبديل.
+Mude cores, movimento e resposta ao som.|Change colors, motion, and how the visual reacts to sound.|调整颜色、运动和画面对声音的响应。|रंग, गति और ध्वनि पर दृश्य की प्रतिक्रिया बदलें।|Cambia los colores, el movimiento y la respuesta al sonido.|غيّر الألوان والحركة واستجابة العرض للصوت.
+Mantém os controles na tela enquanto você assiste.|Keeps the controls on screen while you watch.|观看时始终显示控件。|देखते समय कंट्रोल स्क्रीन पर बने रहते हैं।|Mantiene los controles en pantalla mientras miras.|يبقي عناصر التحكم على الشاشة أثناء المشاهدة.
+Os controles voltam a sumir quando você para de interagir.|Controls hide again when you stop interacting.|停止操作后，控件会再次隐藏。|जब आप इस्तेमाल करना बंद करते हैं, तो कंट्रोल फिर छिप जाते हैं।|Los controles vuelven a ocultarse cuando dejas de interactuar.|تختفي عناصر التحكم مجددًا عند التوقف عن التفاعل.
+As alterações do editor aparecem no palco.|Updates the stage with your changes from the editor.|将编辑器中的更改应用到舞台。|एडिटर में किए बदलाव मंच पर दिखते हैं।|Muestra en el escenario los cambios del editor.|يعرض تعديلات المحرّر على المسرح.
+Enter|Enter|回车|Enter|Intro|إدخال
+As cores do visual atual percorrem o arco-íris a cada 16 segundos.|The current visual’s colors cycle through the rainbow every 16 seconds.|当前画面的颜色每 16 秒循环一次，依次变换为彩虹色。|मौजूदा दृश्य के रंग हर 16 सेकंड में इंद्रधनुष के रंगों का एक चक्कर पूरा करते हैं।|Los colores del visual actual recorren el arcoíris cada 16 segundos.|تتدرّج ألوان العرض الحالي عبر ألوان قوس قزح كل 16 ثانية.
+Com a interface desafixada, os controles somem se você deixar o mouse parado fora dos botões por um tempo. Mova o mouse para trazê-los de volta.|Unpinned controls fade when the pointer stays still away from the buttons. Move the mouse to show them again.|取消固定后，鼠标在按钮外静止片刻，控件就会淡出。移动鼠标即可重新显示。|पिन हटाने पर, माउस को बटनों से दूर कुछ देर स्थिर रखने से कंट्रोल छिप जाते हैं। उन्हें वापस लाने के लिए माउस हिलाएँ।|Si los controles están sin fijar, se ocultan al dejar el ratón quieto fuera de los botones. Mueve el ratón para volver a mostrarlos.|عند إلغاء التثبيت، تختفي عناصر التحكم تدريجيًا إذا بقي المؤشر ساكنًا بعيدًا عن الأزرار. حرّك المؤشر لإظهارها مجددًا.
+Com a interface desafixada, os controles somem após alguns segundos sem tocar na tela. Toque no visual para trazê-los de volta.|Unpinned controls fade after a few seconds of inactivity. Tap the visual to show them again.|取消固定后，几秒不触碰屏幕，控件就会淡出。轻点画面即可重新显示。|पिन हटाने पर, स्क्रीन को कुछ सेकंड न छूने से कंट्रोल छिप जाते हैं। उन्हें वापस लाने के लिए दृश्य पर टैप करें।|Si los controles están sin fijar, se ocultan tras unos segundos sin tocar la pantalla. Toca el visual para volver a mostrarlos.|عند إلغاء التثبيت، تختفي عناصر التحكم تدريجيًا بعد بضع ثوانٍ دون لمس الشاشة. المس العرض لإظهارها مجددًا.
 `.trim().split('\n')) {
     const [source, ...translations] = row.split('|');
     messages.set(source, translations);
