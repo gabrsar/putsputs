@@ -27,12 +27,17 @@ vec2 boxNormal(vec2 p,vec2 b,float r){
  return n*sign(p);
 }
 // Alternate signed distances in the same local plane used for glass optics.
-float pane(vec2 p,vec2 b,float r,float geometry){
+float paneProfile(vec2 p,vec2 b,float r,float geometry){
  vec2 q=p/max(b,.0002),v=abs(q);
  if(geometry==1.)return (v.x+v.y-1.)*min(b.x,b.y)*.7071;
  if(geometry==2.)return (max(v.x*.866+v.y*.5,v.y)-.91)*min(b.x,b.y);
  if(geometry==3.)return (length(q)-1.)*min(b.x,b.y);
  return roundedBox(p,b,r);
+}
+float pane(vec2 p,vec2 b,float r,float from,float to,float blend){
+ float d=paneProfile(p,b,r,from);
+ if(blend>0.)d=mix(d,paneProfile(p,b,r,to),blend);
+ return d;
 }
 vec2 current(vec2 p,float serial){
  vec2 q=p;
@@ -100,6 +105,16 @@ void mainImage(out vec4 color,in vec2 pixel){
  vec3 rd=normalize(vec3(p,-(mix(2.5,2.85,dive)+iLiquid.w*.18)));
  vec3 light=vec3(0.),transmission=vec3(1.);
  float aa=2./(iResolution.y*max(.25,fit));
+ // Every rail shares the same continuous change of profile.
+ bool morph=(iModel&2)!=0&&(iModel&48)==0;
+ float geometry=(iModel&16)!=0?1.:(iModel&32)!=0?2.:0.;
+ float nextGeometry=geometry,shapeBlend=0.;
+ if(morph){
+  float phase=iFlow*.40;
+  geometry=mod(floor(phase),4.);
+  nextGeometry=mod(geometry+1.,4.);
+  shapeBlend=smoothstep(0.,1.,fract(phase));
+ }
  // Front-to-back glass intersections refract the ray seen by later frames.
  for(int j=0;j<30;j++){
   int rail=j*6;
@@ -115,8 +130,7 @@ void mainImage(out vec4 color,in vec2 pixel){
   vec2 b=shape.xy;
   float radius=shape.z,width=shape.w;
   if((iModel&64)!=0)local=current(local,serial);
-  float geometry=(iModel&16)!=0?1.:(iModel&32)!=0?2.:(iModel&2)!=0?mod(floor(serial/3.),4.):0.;
-  float d=pane(local,b,radius,geometry);
+  float d=pane(local,b,radius,geometry,nextGeometry,shapeBlend);
   float distanceToEdge=abs(d),pixelWidth=aa*along*.5;
   float blur=.16*defocus*defocus,haloWidth=.04+blur;
   float bevelWidth=.018+.006*(1.-n);
@@ -145,10 +159,10 @@ void mainImage(out vec4 color,in vec2 pixel){
   float bevel=exp(-square(d/bevelSpread))*bevelWidth/bevelSpread;
   float inside=1.-smoothstep(-pixelWidth,pixelWidth,d);
   vec2 grad=boxNormal(local,b,radius);
-  if(geometry>0.){
+  if(morph||geometry>0.){
    float e=.002;
-   grad=normalize(vec2(pane(local+vec2(e,0),b,radius,geometry)-d,
-     pane(local+vec2(0,e),b,radius,geometry)-d)+1e-6);
+   grad=normalize(vec2(pane(local+vec2(e,0),b,radius,geometry,nextGeometry,shapeBlend)-d,
+     pane(local+vec2(0,e),b,radius,geometry,nextGeometry,shapeBlend)-d)+1e-6);
   }
   mat3 basis=mat3(x.xyz,y.xyz,z.xyz);
   float shoulder=clamp(distanceToEdge/(width*2.),0.,1.);
