@@ -1757,12 +1757,17 @@ html .app-header #about-toggle.brand,#about-dialog #about-title{
  top:0;
  left:0;
  z-index:4;
- width:104px;
- height:104px;
+ width:128px;
+ height:128px;
  pointer-events:none;
  opacity:0;
- background:radial-gradient(circle,#000d 0%,#000b 15%,#0007 35%,#0003 57%,transparent 73%);
+ background:radial-gradient(circle,#000f 0%,#000e 19%,#000a 40%,#0005 59%,transparent 73%);
  transition:opacity .16s ease-out;
+}
+#cursor-shadow[data-milkdrop]{
+ width:168px;
+ height:168px;
+ background:radial-gradient(circle,#000 0%,#000f 19%,#000e 34%,#000a 50%,#0005 63%,transparent 73%);
 }
 #cursor-shadow[data-visible]{opacity:1;transition:none}
 @media(prefers-reduced-motion:reduce){#cursor-shadow{transition:none}}

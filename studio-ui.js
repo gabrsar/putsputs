@@ -160,6 +160,9 @@
  const aboutDialog=$('about-dialog'),visualKeyHint=$('visual-key-hint');
  const desktopPointer=matchMedia('(hover: hover) and (pointer: fine)');
  const cursorShadow=$('cursor-shadow'),cursorStage=$('stage');
+ document.addEventListener('avs-preset-loaded',()=>{
+  cursorShadow.toggleAttribute('data-milkdrop',MilkDrop.isPreset(codeEditor.getValue()));
+ });
  let cursorPoint,cursorFrame,cursorIdle;
  function hideCursorShadow(){
   clearTimeout(cursorIdle);
