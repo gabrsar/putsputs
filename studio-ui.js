@@ -159,6 +159,31 @@
  reduceBrandMotion.addEventListener('change',clearBrandPointer);
  const aboutDialog=$('about-dialog'),visualKeyHint=$('visual-key-hint');
  const desktopPointer=matchMedia('(hover: hover) and (pointer: fine)');
+ const cursorShadow=$('cursor-shadow'),cursorStage=$('stage');
+ let cursorPoint,cursorFrame,cursorIdle;
+ function hideCursorShadow(){
+  clearTimeout(cursorIdle);
+  cursorPoint=null;
+  cursorShadow.removeAttribute('data-visible');
+ }
+ cursorStage.addEventListener('pointermove',event=>{
+  if(event.pointerType!=='mouse'){hideCursorShadow();return;}
+  cursorPoint={x:event.clientX,y:event.clientY};
+  clearTimeout(cursorIdle);
+  cursorIdle=setTimeout(hideCursorShadow,2700);
+  if(cursorFrame)return;
+  cursorFrame=requestAnimationFrame(()=>{
+   cursorFrame=0;
+   if(!cursorPoint)return;
+   const rect=cursorStage.getBoundingClientRect();
+   cursorShadow.style.transform=`translate3d(${cursorPoint.x-rect.left}px,${cursorPoint.y-rect.top}px,0) translate(-50%,-50%)`;
+   cursorShadow.setAttribute('data-visible','');
+  });
+ },{passive:true});
+ cursorStage.addEventListener('pointerleave',hideCursorShadow);
+ cursorStage.addEventListener('pointercancel',hideCursorShadow);
+ window.addEventListener('blur',hideCursorShadow);
+
  let visualKeyHintTimer,usedVisualKeys=false;
  function hideVisualKeyHint(){
   clearTimeout(visualKeyHintTimer);

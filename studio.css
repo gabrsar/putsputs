@@ -1739,3 +1739,30 @@ html .app-header #about-toggle.brand,#about-dialog #about-title{
  }
  #model-picker .model-options button[aria-pressed=true]{background:var(--surface)}
 }
+
+#visual-screen #mixing-toggle{
+ flex:none;
+ min-height:30px;
+ padding:4px 10px;
+ font-size:12px;
+ font-weight:700;
+}
+#visual-screen #mixing-toggle[aria-pressed=true]{
+ color:var(--accent);
+ border-color:var(--accent);
+ background:color-mix(in srgb,var(--accent) 20%,var(--surface));
+}
+#cursor-shadow{
+ position:absolute;
+ top:0;
+ left:0;
+ z-index:4;
+ width:104px;
+ height:104px;
+ pointer-events:none;
+ opacity:0;
+ background:radial-gradient(circle,#000d 0%,#000b 15%,#0007 35%,#0003 57%,transparent 73%);
+ transition:opacity .16s ease-out;
+}
+#cursor-shadow[data-visible]{opacity:1;transition:none}
+@media(prefers-reduced-motion:reduce){#cursor-shadow{transition:none}}

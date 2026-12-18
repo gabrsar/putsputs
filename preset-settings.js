@@ -6,9 +6,21 @@ const PresetSettings=(()=>{
  const save=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));}catch{}};
  const saved=read(storageKey,{});
  const stageLook=read(stageKey,{});
- const mixing=$('stage-mixing');
- mixing.checked=stageLook.mixing===true;
- mixing.onchange=()=>{stageLook.mixing=mixing.checked;active?.resetMix();save(stageKey,stageLook);};
+ const mixing=$('stage-mixing'),mixingToggle=$('mixing-toggle');
+ function syncMixing(){
+  const enabled=stageLook.mixing===true;
+  mixing.checked=enabled;
+  mixingToggle.setAttribute('aria-pressed',String(enabled));
+ }
+ function setMixing(enabled){
+  stageLook.mixing=enabled;
+  active?.resetMix();
+  syncMixing();
+  save(stageKey,stageLook);
+ }
+ syncMixing();
+ mixing.onchange=()=>setMixing(mixing.checked);
+ mixingToggle.onclick=()=>setMixing(!stageLook.mixing);
  stageLook.style=[0,1,2,3,4].includes(stageLook.style)?stageLook.style:0;
  const randomItem=items=>items[Math.floor(Math.random()*items.length)];
  const shuffleColors=[
