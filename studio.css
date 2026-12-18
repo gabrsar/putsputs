@@ -1740,14 +1740,37 @@ html .app-header #about-toggle.brand,#about-dialog #about-title{
  #model-picker .model-options button[aria-pressed=true]{background:var(--surface)}
 }
 
-#visual-screen #mixing-toggle{
- flex:none;
- min-height:30px;
- padding:4px 10px;
+#mixing-toggle{
+ position:fixed;
+ z-index:8;
+ top:max(82px,env(safe-area-inset-top));
+ inset-inline-end:max(12px,env(safe-area-inset-right));
+ pointer-events:auto;
+ cursor:pointer;
+ min-height:38px;
+ padding:6px 12px;
+ border:1px solid #8499a1;
+ border-radius:999px;
+ color:#f5fffd;
+ background:#0d1c22ed;
+ box-shadow:0 4px 16px #0008;
  font-size:12px;
  font-weight:700;
 }
-#visual-screen #mixing-toggle[aria-pressed=true]{
+html:fullscreen #mixing-toggle,#visual-screen:is(:fullscreen,.immersive) #mixing-toggle{top:max(12px,env(safe-area-inset-top));}
+#mixing-toggle:is(:hover,:focus-visible){border-color:var(--accent);}
+#mixing-toggle::before{
+ content:"";
+ display:inline-block;
+ width:6px;
+ height:6px;
+ margin-inline-end:6px;
+ border-radius:50%;
+ background:#8499a1;
+ vertical-align:2px;
+}
+#mixing-toggle[aria-pressed=true]::before{background:var(--accent);box-shadow:0 0 9px var(--accent);}
+#mixing-toggle[aria-pressed=true]{
  color:var(--accent);
  border-color:var(--accent);
  background:color-mix(in srgb,var(--accent) 20%,var(--surface));
@@ -1757,17 +1780,28 @@ html .app-header #about-toggle.brand,#about-dialog #about-title{
  top:0;
  left:0;
  z-index:4;
- width:156px;
- height:156px;
+ width:212px;
+ height:212px;
+ isolation:isolate;
  pointer-events:none;
  opacity:0;
  background:radial-gradient(circle,#000b 0%,#0009 7%,#0006 19%,#0004 32%,#0002 49%,#0001 62%,transparent 72%);
  transition:opacity .16s ease-out;
 }
 #cursor-shadow[data-milkdrop]{
- width:196px;
- height:196px;
+ width:272px;
+ height:272px;
  background:radial-gradient(circle,#000d 0%,#000a 7%,#0007 17%,#0005 29%,#0003 42%,#0001 59%,transparent 72%);
+}
+#cursor-shadow::after{
+ content:"";
+ position:absolute;
+ inset:0;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='128' height='128'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='.38' numOctaves='3' seed='19' stitchTiles='stitch'/%3E%3CfeColorMatrix type='saturate' values='0'/%3E%3C/filter%3E%3Cpath fill='white' d='M0 0h128v128H0z' filter='url(%23g)'/%3E%3C/svg%3E");
+ background-size:128px;
+ mix-blend-mode:soft-light;
+ opacity:.42;
+ mask-image:radial-gradient(circle,transparent 3%,#000b 12%,black 25%,#0008 51%,transparent 70%);
 }
 #cursor-shadow[data-visible]{opacity:1;transition:none}
 @media(prefers-reduced-motion:reduce){#cursor-shadow{transition:none}}

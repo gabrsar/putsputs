@@ -160,6 +160,11 @@
  const aboutDialog=$('about-dialog'),visualKeyHint=$('visual-key-hint');
  const desktopPointer=matchMedia('(hover: hover) and (pointer: fine)');
  const cursorShadow=$('cursor-shadow'),cursorStage=$('stage');
+ const mixingDock=$('mixing-toggle');
+ document.addEventListener('fullscreenchange',()=>{
+  const host=document.fullscreenElement===$('visual-screen')?$('visual-screen'):body;
+  if(mixingDock.parentNode!==host)host.append(mixingDock);
+ });
  document.addEventListener('avs-preset-loaded',()=>{
   cursorShadow.toggleAttribute('data-milkdrop',MilkDrop.isPreset(codeEditor.getValue()));
  });
