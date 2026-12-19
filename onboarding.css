@@ -164,7 +164,6 @@ html[data-intro] .intro-highlight{outline:2px solid #81ffe0!important;outline-of
 html[data-intro=welcome] .intro-frequencies{visibility:hidden}
 html[data-intro] body:has(#source-panel:not([hidden])) .app-header{z-index:10!important}
 
-html[data-intro] #stage[data-audio-muted]{--stage-blur:initial}
 #intro-start strong.answer{isolation:isolate;font-size:3em;height:1em;color:#afffeb;text-shadow:0 0 .18em #41ffcfaa,0 0 .56em #39caff85}
 #intro-start:has(.answer)::after{animation:see-wave 920ms ease-out both}
 @keyframes see-wave{

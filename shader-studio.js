@@ -21,14 +21,25 @@ void main() {
   const isShader = source => /^\s*#version\s+300\s+es\b/.test(source);
   const annotation = /^(\s*uniform\s+float\s+(\w+)\s*;\s*\/\/\s*@slider\s+)(\S+)\s+(\S+)\s+(\S+)\s+(\S+)[ \t]*$/gm;
   function parameters(source) {
-    const declarations=source.split(/\r?\n/).filter(line=>/^\s*uniform\b.*\/\/\s*@slider\b/.test(line));
+    const lines = source.split(/\r?\n/);
+    const choices = new Map();
+    for (const line of lines) {
+      const match = line.match(/^\s*\/\/\s*@choices\s+(\w+)\s+(.+)$/);
+      if (match) choices.set(match[1],match[2].split('|').map(label=>label.trim()));
+    }
+    const declarations = lines.filter(line=>/^\s*uniform\b.*\/\/\s*@slider\b/.test(line));
     return declarations.map(line => {
       const match=[...line.matchAll(annotation)][0];
       if(!match)throw Error('Use uniform float nome; // @slider mínimo máximo passo valor');
       const [min,max,step,value] = match.slice(3).map(Number);
       if (![min,max,step,value].every(Number.isFinite) || min>=max || step<=0 || value<min || value>max)
         throw Error('Intervalo inválido em ' + match[2]);
-      return {name:match[2],min,max,step,value};
+      const name = match[2];
+      const labels = choices.get(name);
+      if (labels && (step !== 1 || ![min,max,value].every(Number.isInteger)
+        || labels.length !== max - min + 1 || labels.some(label=>!label)))
+        throw Error('Opções inválidas em ' + name);
+      return labels ? {name,min,max,step,value,labels} : {name,min,max,step,value};
     });
   }
   function compile(source) {
@@ -70,6 +81,25 @@ void main() {
         gl.uniform1i(stereoAudio,1);
         gl.activeTexture(gl.TEXTURE0);
       }
+      const sceneSeed = location('iSceneSeed');
+      if (sceneSeed != null) gl.uniform4f(sceneSeed,Math.random(),Math.random(),Math.random(),Math.random());
+      const scenePass = location('iScenePass');
+      const sceneSampler = location('iScene');
+      const sceneTexture = scenePass != null && sceneSampler != null ? gl.createTexture() : null;
+      const sceneFramebuffer = sceneTexture ? gl.createFramebuffer() : null;
+      let sceneWidth = 0, sceneHeight = 0, sceneReady = false;
+      if (sceneFramebuffer) {
+        gl.activeTexture(gl.TEXTURE2);
+        gl.bindTexture(gl.TEXTURE_2D,sceneTexture);
+        for (const key of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D,key,gl.LINEAR);
+        for (const key of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T]) gl.texParameteri(gl.TEXTURE_2D,key,gl.CLAMP_TO_EDGE);
+        gl.uniform1i(sceneSampler,2);
+        gl.activeTexture(gl.TEXTURE0);
+      }
+      const waterMotion = location('iWaterMotion');
+      const skyMotion = location('iSkyMotion');
+      let waterEnergy = 0, waterTravel = 0;
+      let skyEnergy = 0, skyTreble = 0, cloudTravel = 0;
       let stereoBins=1;
       const uniformSetters=new Map();
       const methods=new Map([[gl.FLOAT,'uniform1fv'],[gl.FLOAT_VEC2,'uniform2fv'],[gl.FLOAT_VEC3,'uniform3fv'],[gl.FLOAT_VEC4,'uniform4fv']]);
@@ -164,6 +194,51 @@ void main() {
             gl.activeTexture(gl.TEXTURE0);
           }
         }
+        if (waterMotion != null || skyMotion != null) {
+          const dt = Math.min(.1,Math.max(0,a.analysisDt ?? a.dt ?? 1/60));
+          const visualDt = Math.max(0,a.dt ?? dt);
+          const bass = Math.min(1,Math.max(0,a.bass || 0));
+          const mid = Math.min(1,Math.max(0,a.mid || 0));
+          const treble = Math.min(1,Math.max(0,a.treble || 0));
+          if (waterMotion != null) {
+            const level = .78 * bass + .22 * mid;
+            waterEnergy += (level - waterEnergy) * -Math.expm1(-dt / 2.5);
+            waterTravel += visualDt * .135 * waterEnergy;
+            gl.uniform2f(waterMotion,waterEnergy,waterTravel);
+          }
+          if (skyMotion != null) {
+            const level = .40 * bass + .38 * mid + .22 * treble;
+            skyEnergy += (level - skyEnergy) * -Math.expm1(-dt / 7.5);
+            skyTreble += (treble - skyTreble) * -Math.expm1(-dt / 10.);
+            cloudTravel += visualDt * .016 * skyTreble;
+            gl.uniform3f(skyMotion,skyEnergy,skyTreble,cloudTravel);
+          }
+        }
+        if (sceneFramebuffer) {
+          const height = Math.ceil(h * .8);
+          gl.activeTexture(gl.TEXTURE2);
+          if (sceneWidth !== w || sceneHeight !== height) {
+            gl.bindTexture(gl.TEXTURE_2D,sceneTexture);
+            gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+            gl.bindFramebuffer(gl.FRAMEBUFFER,sceneFramebuffer);
+            gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,sceneTexture,0);
+            sceneReady = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
+            sceneWidth = w;
+            sceneHeight = height;
+          }
+          if (sceneReady) {
+            gl.bindTexture(gl.TEXTURE_2D,null);
+            gl.bindFramebuffer(gl.FRAMEBUFFER,sceneFramebuffer);
+            gl.viewport(0,0,w,height);
+            gl.uniform1f(scenePass,1);
+            gl.drawArrays(gl.TRIANGLES,0,3);
+          }
+          gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+          gl.bindTexture(gl.TEXTURE_2D,sceneTexture);
+          gl.activeTexture(gl.TEXTURE0);
+          gl.viewport(0,0,w,h);
+          gl.uniform1f(scenePass,sceneReady ? 2 : 0);
+        }
         gl.drawArrays(gl.TRIANGLES,0,3);
         if(a.directWebGL)a.presentWebGL(canvas);
         else p.drawingContext.drawImage(canvas,0,0,p.width,p.height);
@@ -174,14 +249,31 @@ void main() {
     const panel=document.getElementById('shader-controls');
     panel.replaceChildren();panel.hidden=!shader?.sliders.length;
     for(const slider of shader?.sliders??[]){
-      const label=document.createElement('label'),input=document.createElement('input'),output=document.createElement('output');
-      label.className='field';label.append(slider.name,input,output);panel.append(label);
-      Object.assign(input,{type:'range',min:slider.min,max:slider.max,step:slider.step,value:slider.value});
-      output.value=input.value;
-      input.oninput=()=>{
+      const label = document.createElement('label');
+      const input = document.createElement(slider.labels ? 'select' : 'input');
+      const output = document.createElement('output');
+      label.className = 'field';
+      label.append(slider.name,input);
+      if (slider.labels) {
+        for (const [index,text] of slider.labels.entries()) {
+          const option = document.createElement('option');
+          option.value = String(slider.min + index);
+          option.textContent = text;
+          input.append(option);
+        }
+      } else {
+        Object.assign(input,{type:'range',min:slider.min,max:slider.max,step:slider.step});
+        label.append(output);
+      }
+      panel.append(label);
+      input.value = String(slider.value);
+      output.value = input.value;
+      input.oninput = () => {
         const source=codeEditor.getValue();
         if(source!==shader.source){input.value=slider.value;document.getElementById('error').textContent='Aplique as alterações no código antes de ajustar os controles.';return;}
-        slider.value=input.valueAsNumber;output.value=input.value;shader.set(slider,slider.value);
+        slider.value = Number(input.value);
+        output.value = input.value;
+        shader.set(slider,slider.value);
         shader.source=source.replace(annotation,(line,prefix,name,min,max,step)=>name===slider.name?prefix+[min,max,step,input.value].join(' '):line);
         codeEditor.setValue(shader.source);document.dispatchEvent(new Event('avs-editor-user-edit'));
       };

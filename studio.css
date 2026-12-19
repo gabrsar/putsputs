@@ -854,9 +854,9 @@ body[data-mode=studio]:has(#visual-screen.immersive) .preset-deck {display:none}
  background-color:color-mix(in srgb,var(--accent) 14%,var(--surface));
  box-shadow:inset 0 0 0 1px var(--accent);
 }
-#stage{filter:var(--stage-filter,) var(--stage-blur,)}
+#stage{filter:var(--stage-filter,none)}
 #stage[data-prismatic]{
- filter:var(--stage-filter,) hue-rotate(var(--prismatic-hue,0deg)) var(--stage-blur,);
+ filter:var(--stage-filter,) hue-rotate(var(--prismatic-hue,0deg));
  animation:prismatic-hue 16s linear infinite;
 }
 @property --prismatic-hue{
@@ -865,7 +865,19 @@ body[data-mode=studio]:has(#visual-screen.immersive) .preset-deck {display:none}
  initial-value:0deg;
 }
 @keyframes prismatic-hue{from{--prismatic-hue:0deg}to{--prismatic-hue:360deg}}
-#stage[data-audio-muted]{--stage-blur:blur(2px)}
+#stage::after{
+ content:"";
+ position:absolute;
+ inset:0;
+ z-index:1;
+ pointer-events:none;
+ background:radial-gradient(ellipse at center,transparent 28%,rgb(0 0 0 / 48%) 100%) rgb(0 0 0 / 18%);
+ opacity:0;
+}
+html:not([data-intro]) #stage[data-audio-muted]::after{opacity:1}
+@media(prefers-reduced-motion:no-preference){
+ #stage::after{transition:opacity .85s ease-in-out}
+}
 #preset-parameters .field{margin-bottom:12px}
 
 .sample-spectrum{

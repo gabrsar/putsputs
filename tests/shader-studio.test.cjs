@@ -18,3 +18,12 @@ test('invalid slider declarations fail before allocating GPU resources',()=>{
     assert.throws(()=>studio.parameters('uniform float brilho; // @slider '+declaration));
   }
 });
+
+test('named GLSL choices preserve their labels and integer selection',()=>{
+  const code='// @choices Ceu Poente | Alvorada | Lua\nuniform float Ceu; // @slider 0 2 1 2';
+  const [choice]=studio.parameters(code);
+  assert.equal(choice.value,2);
+  assert.equal(choice.labels.join(','),'Poente,Alvorada,Lua');
+  assert.throws(()=>studio.parameters(code.replace('0 2 1 2','0 2 .5 2')));
+  assert.throws(()=>studio.parameters(code.replace(' | Lua','')));
+});
