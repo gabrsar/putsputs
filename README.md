@@ -37,6 +37,14 @@ The **FFT Playground** reference script (`presets/fft-playground.js`) provides a
 Ace loads from its CDN. Legacy sketches load p5.js on demand. DM Sans and Space Grotesk are self-hosted
 under their SIL Open Font Licenses in assets/fonts/.
 
+## MilkDrop Lab
+
+Abra [MilkDrop Lab](http://localhost:7777/lab/) pelo link na biblioteca MilkDrop. As versões válidas salvas no navegador aparecem na biblioteca do PutsPuts sob a coleção MilkDrop. O editor e a biblioteca compartilham o domínio local.
+
+No servidor local, **Exportar → Preparar publicação** grava uma cópia validada no catálogo `presets/lab-catalog.js`. Ela fica disponível ao recarregar o PutsPuts e tem um link `/?preset=lab-<id>`. O catálogo pode seguir o fluxo normal de revisão e publicação do repositório. Os rascunhos e o histórico do editor ficam no navegador.
+
+As fontes do Lab ficam em `lab-src/`. Para atualizar o build estático em `lab/`, rode `npm ci --prefix lab-src` e `make lab`. O site serve esses arquivos com o servidor existente. [Documentação do Lab](lab-src/README.md)
+
 ## Project layout
 
 - `index.html`, `studio.css` and `studio-ui.js` provide the studio interface.

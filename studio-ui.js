@@ -723,7 +723,7 @@
     image.src='./assets/previews/'+entry.value.slice(5).replaceAll('/','_').replace(/\.(js|frag)$/,'')+'.webp';
     image.onerror=()=>image.remove();art.append(image);
    }
-   const name=document.createElement('span');name.className='preset-card-name';if(entry.archive||entry.value.startsWith('local:'))name.setAttribute('data-i18n-skip','');name.textContent=title(entry.name);
+   const name=document.createElement('span');name.className='preset-card-name';if(entry.archive||entry.value.startsWith('local:')||entry.value.startsWith('lab-'))name.setAttribute('data-i18n-skip','');name.textContent=title(entry.name);
    const tag=document.createElement('span');tag.className='preset-card-tag';tag.textContent=categories[family];pick.append(art,name,tag);
    const choose=()=>{if(entry.archive)window.presetLibrary.loadArchive(entry);else window.presetLibrary.load(entry.value);$('library-dialog').close('selected');};
    pick.onclick=choose;

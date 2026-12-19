@@ -1,0 +1,32 @@
+{
+  "name": "milkdrop-lab",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "tsc --noEmit && vite build --outDir ../lab --emptyOutDir",
+    "test": "vitest run",
+    "test:browser": "playwright test"
+  },
+  "dependencies": {
+    "@fontsource-variable/inter": "5.3.2",
+    "@fontsource-variable/jetbrains-mono": "5.3.1",
+    "butterchurn": "3.0.0-beta.5",
+    "eel-wasm": "0.0.16",
+    "hlslparser-js": "0.1.1",
+    "lucide-react": "1.94.0",
+    "milkdrop-preset-utils": "0.2.1",
+    "monaco-editor": "0.52.2",
+    "react": "19.3.1",
+    "react-dom": "19.3.1"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.66.1",
+    "@types/node": "26.6.12",
+    "@types/react": "19.3.4",
+    "@types/react-dom": "19.3.0",
+    "typescript": "7.1.2",
+    "vite": "8.4.4",
+    "vitest": "5.1.2"
+  }
+}

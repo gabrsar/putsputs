@@ -1,6 +1,13 @@
 // The converter and renderer are only loaded when a MilkDrop preset is used.
 const MilkDrop = (() => {
  const marker='// @putsputs-milkdrop-v1';
+ const eelMarker='// @putsputs-milkdrop-eel-v1';
+ let nativeRuntime,loadingNative;
+ function loadNative(){
+  return nativeRuntime?Promise.resolve(nativeRuntime):(loadingNative??=import('./lab/milkdrop-runtime.js')
+   .then(runtime=>nativeRuntime=runtime).catch(error=>{loadingNative=undefined;throw error;}));
+ }
+
  const pending=new Map();
  const excludedArchiveNames=new Set([
   'a bit storm effected by adamfx 2 shadowharlequin - bit storm (mashmasterfxrmx)ft martins - pendelum',
@@ -176,9 +183,24 @@ const MilkDrop = (() => {
   }
   return pending.get(global);
  }
- const isPreset=code=>code.split('\n',4).some(line=>line.trim()===marker);
- const ready=()=>!!window.butterchurn;
- const preload=()=>load('butterchurn-2.6.7.min.js','butterchurn');
+ const isEel=code=>code?.split('\n',4).some(line=>line.trim()===eelMarker);
+ const isPreset=code=>isEel(code)||code.split('\n',4).some(line=>line.trim()===marker);
+ const ready=code=>isEel(code)?!!nativeRuntime:!!window.butterchurn;
+ const preload=code=>isEel(code)?loadNative():load('butterchurn-2.6.7.min.js','butterchurn');
+ const labCode=preset=>'// @putsputs-direct-webgl\n// @putsputs-blendable\n// @putsputs-native-host-v1\n'
+  +eelMarker+'\nMilkDrop.draw(p,a,s,s.milkdropPreset??='+JSON.stringify(preset,null,2)+');\n';
+
+ async function labDrafts(store){
+  if(!Array.isArray(store?.projects))return [];
+  const candidates=store.projects.filter(item=>typeof item?.id==='string'&&/^[a-f0-9-]{36}$/.test(item.id)
+   &&typeof item.name==='string'&&item.history?.[0]?.pages);
+  if(!candidates.length)return [];
+  const {readPages}=await loadNative();
+  return candidates.flatMap(({id,name,history:[revision]})=>{
+   const {preset,errors}=readPages(revision.pages,revision.version);
+   return errors.length?[]:[{id,name,preset}];
+  });
+ }
  async function importFile(file){
   if(file.size>1024*1024)throw Error('O preset MilkDrop excede 1 MB.');
   const bytes=await file.arrayBuffer();
@@ -245,20 +267,30 @@ const MilkDrop = (() => {
   if(!s.milkdrop){
    const canvas=document.createElement('canvas');
    canvas.width=width;canvas.height=height;
-   const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false,
+   const native=typeof preset.init_eqs_eel==='string';
+   const gl=native?null:canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false,
     stencil:false,premultipliedAlpha:false});
-   if(!gl)throw Error('MilkDrop requer WebGL 2.');
-   s.dispose=()=>{canvas.remove();gl.getExtension('WEBGL_lose_context')?.loseContext();};
+   if(!native&&!gl)throw Error('MilkDrop requer WebGL 2.');
+   const audioLevels=Object.fromEntries(['timeByteArray','timeByteArrayL','timeByteArrayR']
+    .map(key=>[key,new Uint8Array(1024)]));
+   let visualizer,loading,disposed=false;
+   function release(){(gl??visualizer?.gl)?.getExtension('WEBGL_lose_context')?.loseContext();}
+   s.dispose=()=>{
+    disposed=true;canvas.remove();
+    if(loading)void loading.then(release);else release();
+   };
    try{
-    const engine=window.butterchurn.default??window.butterchurn;
-    const visualizer=engine.createVisualizer(null,canvas,{width,height,pixelRatio:1,textureRatio:1});
-    visualizer.loadPreset(preset,0);
-    const audioLevels=Object.fromEntries(['timeByteArray','timeByteArrayL','timeByteArrayR']
-     .map(key=>[key,new Uint8Array(1024)]));
-    s.milkdrop={canvas,visualizer,audioLevels,width,height,variant};
+    const engine=native?nativeRuntime.butterchurn:(window.butterchurn.default??window.butterchurn);
+    visualizer=engine.createVisualizer(null,canvas,{width,height,pixelRatio:1,textureRatio:1});
+    const render=s.milkdrop={canvas,visualizer,audioLevels,width,height,variant,ready:!native,error:null};
+    const result=visualizer.loadPreset(preset,0);
+    if(native)loading=Promise.resolve(result).then(()=>{if(!disposed)render.ready=true;})
+      .catch(error=>{if(!disposed)render.error=error;});
    }catch(error){s.dispose();throw error;}
   }
   const render=s.milkdrop;
+  if(render.error)throw render.error;
+  if(!render.ready)return;
   if(variant!==undefined&&render.variant!==variant){render.visualizer.loadPreset(preset,.3);render.variant=variant;}
   if(width!==render.width||height!==render.height){
    render.canvas.width=width;render.canvas.height=height;
@@ -275,5 +307,5 @@ const MilkDrop = (() => {
   if(a.directWebGL&&a.presentWebGL)a.presentWebGL(render.canvas);
   else p.drawingContext.drawImage(render.canvas,0,0,p.width,p.height);
  }
- return {isPreset,ready,preload,importFile,archiveCatalog,archivePreset,draw,drawLook,looks,finish};
+ return {isPreset,ready,preload,labCode,labDrafts,importFile,archiveCatalog,archivePreset,draw,drawLook,looks,finish};
 })();

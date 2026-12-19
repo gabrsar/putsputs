@@ -316,8 +316,8 @@ function apply({randomizeLook=false}={}){
  let pendingShader;
  try{
   const code=codeEditor.getValue();
-  if(MilkDrop.isPreset(code)&&!MilkDrop.ready()){
-    MilkDrop.preload().then(()=>{
+  if(MilkDrop.isPreset(code)&&!MilkDrop.ready(code)){
+    MilkDrop.preload(code).then(()=>{
      if(revision===applyRevision&&code===codeEditor.getValue())apply({randomizeLook});
     }).catch(error=>{if(revision===applyRevision)$('error').textContent=error.message;});
     return true;

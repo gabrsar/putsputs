@@ -132,7 +132,13 @@
   ].map(([slug,name,text])=>({name:'MilkDrop · '+name,path:'presets/milkdrop-'+slug+'.js',text}));
   for(const entry of classics)classicsGroup.append(new Option(entry.name,'file:'+entry.path));
   library.push(...classics);
-  select.replaceChildren(group,classicsGroup);select.value='file:visual.js';description.textContent=library[0].text;
+  const labGroup=document.createElement('optgroup');labGroup.label='MilkDrop Lab · catálogo';
+  for(const record of window.PutsPutsLabCatalog||[]){
+    const value='lab-published:'+record.id;
+    library.push({value,name:record.name,code:MilkDrop.labCode(record.preset),milkdrop:true,text:'Criado no MilkDrop Lab'});
+    labGroup.append(new Option(record.name,value));
+  }
+  select.replaceChildren(group,classicsGroup,labGroup);select.value='file:visual.js';description.textContent=library[0].text;
   const legacyChange=select.onchange;
   let disabled=new Set();
   try{const stored=JSON.parse(localStorage.getItem('avs-disabled-presets-v1')||'[]');if(Array.isArray(stored))disabled=new Set(stored);}catch{}
@@ -151,7 +157,7 @@
     const slug=value.replace(/^file:presets\//,'').replace(/\.(js|frag)$/,'');
     if(modeFilter==='zen')return zen.has(slug);
     return party.has(slug)||slug.startsWith('milkdrop-')||value.startsWith('milkdrop:')||
-      (value.startsWith('local:')&&!!findEntry(value)?.milkdrop);
+      (value.startsWith('local:')||value.startsWith('lab-'))&&!!findEntry(value)?.milkdrop;
   }
   const included=value=>allows(value)&&!disabled.has(value)&&!mergedScopes.has(value);
   function setMode(next){
@@ -379,7 +385,7 @@
     description.textContent='Carregando '+entry.name+'…';
     try{
       const code=await getCode(entryValue(entry));
-      if(MilkDrop.isPreset(code))await MilkDrop.preload();
+      if(MilkDrop.isPreset(code))await MilkDrop.preload(code);
       if(ticket!==revision)return;
       if(!ShaderStudio.isShader(code))new Function('p','a','s',code);
       if(entry.seed!==undefined)document.getElementById('preset-seed').value=String(entry.seed);
@@ -439,7 +445,7 @@
     getCode,allows,setMode,get mode(){return mode;},
     entries({includeMerged=false}={}){
       const bundled=library.filter(entry=>includeMerged||!mergedScopes.has(entryValue(entry))).map(entry=>({value:entryValue(entry),name:entry.name,text:entry.text,
-        milkdrop:entry.path?.startsWith('presets/milkdrop-')||typeof entry.code==='string'&&MilkDrop.isPreset(entry.code),enabled:included(entryValue(entry)),blocked:!allows(entryValue(entry))}));
+        milkdrop:entry.milkdrop||entry.path?.startsWith('presets/milkdrop-')||typeof entry.code==='string'&&MilkDrop.isPreset(entry.code),enabled:included(entryValue(entry)),blocked:!allows(entryValue(entry))}));
       return selectedArchive&&select.value===selectedArchive.value?[...bundled,selectedArchive]:bundled;
     },
     loadArchive(entry){
@@ -460,5 +466,35 @@
     hold(){stopShuffle();},
     pause(){stopShuffle();invalidate();}
   };
+  const labStorageKey='milkdrop-lab-v1';
+  const labLocalGroup=document.createElement('optgroup');labLocalGroup.label='MilkDrop Lab · neste navegador';
+  let draftRequest=0;
+
+  async function refreshLabDrafts(){
+    const request=++draftRequest;
+    let records=[];
+    try{
+      records=await MilkDrop.labDrafts(JSON.parse(localStorage.getItem(labStorageKey)||'null'));
+    }catch(error){console.warn('MilkDrop Lab:',error.message);}
+    if(request!==draftRequest)return;
+    const selected=select.value;
+    for(let i=library.length-1;i>=0;i--)if(library[i].value?.startsWith('lab-local:'))library.splice(i,1);
+    labLocalGroup.replaceChildren();
+    for(const record of records){
+      const value='lab-local:'+record.id;
+      library.push({value,name:record.name,code:MilkDrop.labCode(record.preset),milkdrop:true,text:'Rascunho local do MilkDrop Lab'});
+      labLocalGroup.append(new Option(record.name,value));
+    }
+    if(records.length)select.append(labLocalGroup);else labLocalGroup.remove();
+    if(findEntry(selected))select.value=selected;
+    bag=[];announceLibrary();
+    const address=new URL(location.href),id=address.searchParams.get('lab');
+    if(id&&findEntry('lab-local:'+id)){
+      address.searchParams.delete('lab');history.replaceState(history.state,'',address);
+      load('lab-local:'+id);
+    }
+  }
+  window.addEventListener('storage',event=>{if(event.key===labStorageKey||event.key===null)void refreshLabDrafts();});
+  void refreshLabDrafts();
   document.getElementById('reload-script').addEventListener('click',()=>{select.value='file:visual.js';description.textContent=library[0].text;});
 })();

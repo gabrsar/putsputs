@@ -99,7 +99,7 @@
   try{
    const code=await source(key);
    const frames=target.entry.milkdrop?24:warmFrames;
-   if(target.entry.milkdrop)await MilkDrop.preload();
+   if(target.entry.milkdrop)await MilkDrop.preload(code);
    if(!current())return;
    const shader=ShaderStudio.isShader(code)?ShaderStudio.compile(code):null;
    if(shader)state.dispose=shader.dispose;
@@ -189,9 +189,9 @@
  new MutationObserver(()=>{if(available())pump();else stopHover();}).observe(dialog,{attributes:true,attributeFilter:['open']});
  document.addEventListener('avs-library-changed',()=>{
   for(const entries of [sourceCache,cache]){
-   for(const key of entries.keys())if(key.startsWith('local:'))entries.delete(key);
+   for(const key of entries.keys())if((key.startsWith('local:')||key.startsWith('lab-local:')))entries.delete(key);
   }
-  for(const target of targets.values())if(target.entry.value.startsWith('local:')){
+  for(const target of targets.values())if(target.entry.value.startsWith('local:')||target.entry.value.startsWith('lab-local:')){
    target.revision++;target.failed=false;target.el.querySelector('img')?.remove();target.el.classList.remove('has-preview');
   }
   pump();

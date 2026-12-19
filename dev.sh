@@ -55,7 +55,8 @@ def get_health():
         if (
             health.get("project") == "putsputs"
             and health.get("port") == PORT
-            and Path(health.get("root", "")).resolve() == ROOT
+            and health.get("root")
+            and Path(health["root"]).samefile(ROOT)
         ):
             return health
 
@@ -82,15 +83,12 @@ def get_project_servers():
         pid, command = parts
         executable, _, arguments = command.partition(" ")
 
-        if (
-            Path(executable).name.lower().startswith("python")
-            and arguments.strip() in (
-                str(SERVER),
-                f'"{SERVER}"',
-                f"'{SERVER}'",
-            )
-        ):
-            servers.append(int(pid))
+        if Path(executable).name.lower().startswith("python"):
+            try:
+                if Path(arguments.strip().strip('"')).samefile(SERVER):
+                    servers.append(int(pid))
+            except OSError:
+                pass
 
     return servers
 

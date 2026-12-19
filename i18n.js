@@ -213,6 +213,7 @@ Fixar visual|Hold visual|固定视觉效果|दृश्य स्थिर र�
 Visual fixado|Visual held|视觉效果已固定|दृश्य स्थिर है|Visual fijado|العرض مثبت
 Presets MilkDrop|MilkDrop presets|MilkDrop 预设|MilkDrop प्रीसेट|Presets de MilkDrop|إعدادات MilkDrop
 Ver coleção completa no projectM|Browse the full collection on projectM|在 projectM 查看完整合集|projectM पर पूरा संग्रह देखें|Ver la colección completa en projectM|عرض المجموعة الكاملة على projectM
+Abrir MilkDrop Lab|Open MilkDrop Lab|打开 MilkDrop Lab|MilkDrop Lab खोलें|Abrir MilkDrop Lab|افتح MilkDrop Lab
 Adicionar arquivos .milk|Add .milk files|添加 .milk 文件|.milk फ़ाइलें जोड़ें|Añadir archivos .milk|إضافة ملفات ‎.milk
 Entrar em contato|Get in touch|联系|संपर्क करें|Contactar|تواصل معنا
 Troca automática|Automatic cycling|自动切换|अपने आप दृश्य बदलें|Cambio automático|التبديل التلقائي

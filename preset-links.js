@@ -3,8 +3,10 @@
  const $=id=>document.getElementById(id);
  const byKey=new Map(),byValue=new Map();
  for(const entry of window.presetLibrary.entries({includeMerged:true})){
-  if(!entry.value.startsWith('file:'))continue;
-  const key=entry.value==='file:visual.js'?'visual':entry.value.replace(/^file:presets\//,'').replace(/\.(?:js|frag)$/,'');
+  const lab=entry.value.startsWith('lab-published:');
+  if(!lab&&!entry.value.startsWith('file:'))continue;
+  const key=lab?'lab-'+entry.value.slice('lab-published:'.length)
+   :entry.value==='file:visual.js'?'visual':entry.value.replace(/^file:presets\//,'').replace(/\.(?:js|frag)$/,'');
   byKey.set(key,entry.value);byValue.set(entry.value,key);
  }
  byKey.set('zen-line-studies',byKey.get('zen-string-spiral'));
