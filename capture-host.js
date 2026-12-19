@@ -77,7 +77,7 @@ async function start(mic){
     if(id!==request)return;
     const audioTracks=captured.getAudioTracks().filter(track=>track.readyState==='live');
     if(!audioTracks.length)throw Error(mic?'Nenhuma entrada de microfone disponível.':'Escolha uma aba com som e marque “Compartilhar áudio” no seletor.');
-    fft ||= context.createAnalyser();detail ||= context.createAnalyser();detail.fftSize=4096;detail.smoothingTimeConstant=.05;detail.minDecibels=-110;detail.maxDecibels=0;
+    if(!fft){fft=context.createAnalyser();fft.maxDecibels=0;}detail ||= context.createAnalyser();detail.fftSize=4096;detail.smoothingTimeConstant=.05;detail.minDecibels=-110;detail.maxDecibels=0;
     nextSource=context.createMediaStreamSource(new MediaStream(audioTracks));
     nextSource.connect(fft);nextSource.connect(detail);
     stereo ||= new StereoAnalysis(context);stereo.connect(nextSource);
@@ -111,7 +111,7 @@ if(channel)channel.onmessage=({data})=>{
   details ||= new Uint8Array(2048);
   fft.getByteFrequencyData(bins);fft.getFloatTimeDomainData(wave);detail.getByteFrequencyData(details);
   if(!state.running||state.muted){bins.fill(0);wave.fill(0);details.fill(0);}
-  channel.postMessage({...state,type:'data',sampleRate:context.sampleRate,minDb:detail.minDecibels,maxDb:detail.maxDecibels,bins,wave,details,stereo:state.running&&!state.muted?stereo.read():{available:false}});
+  channel.postMessage({...state,type:'data',sampleRate:context.sampleRate,binMaxDb:fft.maxDecibels,minDb:detail.minDecibels,maxDb:detail.maxDecibels,bins,wave,details,stereo:state.running&&!state.muted?stereo.read():{available:false}});
 };
 const monitorWave=new Float32Array(512);
 setInterval(()=>{

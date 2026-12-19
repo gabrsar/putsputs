@@ -111,8 +111,8 @@ a.visualLevel=db=>{
 a.energy=(lo,hi)=>{let start=Math.max(0,Math.ceil(lo/a.binHz)),end=Math.min(a.spectrum.length-1,Math.floor(hi/a.binHz)),sum=0;for(let i=start;i<=end;i++)sum+=a.spectrum[i];return sum/Math.max(1,end-start+1)};
 function message(t){$('status').textContent=t}
 function resizeFFT(){const n=+$('fft').value;if(analyser)analyser.fftSize=n;if(wave.length!==n){raw=new Uint8Array(n/2);wave=new Float32Array(n);a.spectrum=new Float32Array(n/2);demoMagnitude=new Float32Array(n/2);a.waveform=wave;}a.binHz=a.sampleRate/n}
-function disconnect({preserveRemote=false}={}){window.avsPlayer?.onDisconnect();$('example-player').replaceChildren();$('example-player').hidden=true;window.avsMusic?.reset();window.avsRhythm?.reset();if(!preserveRemote)window.remoteAudio?.detach();generation++;groupEngine.reset();if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;if(source)source.disconnect();source=null;if(media){media.pause();media.removeAttribute('src');media.load();media=null}if(url)URL.revokeObjectURL(url);url=null;mode='silence'}
-async function init(){const AudioEngine=window.AudioContext||window.webkitAudioContext;context ||= new AudioEngine();if(!outputGain){outputGain=context.createGain();outputGain.connect(context.destination);}analyser ||= context.createAnalyser();if(!detailAnalyser){detailAnalyser=context.createAnalyser();detailAnalyser.fftSize=4096;detailAnalyser.smoothingTimeConstant=0.05;detailAnalyser.minDecibels=-110;detailAnalyser.maxDecibels=0;}stereoAnalysis ||= new StereoAnalysis(context);a.sampleRate=context.sampleRate;resizeFFT();await context.resume();}
+function disconnect({preserveRemote=false}={}){window.avsPlayer?.onDisconnect();$('example-player').replaceChildren();$('example-player').hidden=true;window.avsMusic?.reset();window.avsRhythm?.reset();if(!preserveRemote)window.remoteAudio?.detach();generation++;groupEngine.reset();visualGain=1;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;if(source)source.disconnect();source=null;if(media){media.pause();media.removeAttribute('src');media.load();media=null}if(url)URL.revokeObjectURL(url);url=null;mode='silence'}
+async function init(){const AudioEngine=window.AudioContext||window.webkitAudioContext;context ||= new AudioEngine();if(!outputGain){outputGain=context.createGain();outputGain.connect(context.destination);}if(!analyser){analyser=context.createAnalyser();analyser.maxDecibels=0;}if(!detailAnalyser){detailAnalyser=context.createAnalyser();detailAnalyser.fftSize=4096;detailAnalyser.smoothingTimeConstant=0.05;detailAnalyser.minDecibels=-110;detailAnalyser.maxDecibels=0;}stereoAnalysis ||= new StereoAnalysis(context);a.sampleRate=context.sampleRate;resizeFFT();await context.resume();}
 let captureRequest=0;
 async function capture(kind){
  // Keep capture outside the reloadable visualizer during local development.
@@ -447,14 +447,20 @@ function audioAvailable(){
   if(stream){const track=stream.getAudioTracks()[0];return !!track && track.readyState==='live' && !track.muted;}
   return !!media && !media.paused && !media.ended;
 }
-let lastAnalysisTime,lastScopePaint=-Infinity,lastMeterLabel=-Infinity,visualTime=0;
+let lastAnalysisTime,lastScopePaint=-Infinity,lastMeterLabel=-Infinity,visualTime=0,visualGain=1;
+// Keep quiet passages quiet. Attenuate sustained loud input and round off peaks.
+function softLimit(value,knee){
+  if(value<=knee)return value;
+  const excess=value-knee,headroom=1-knee;
+  return knee+headroom*excess/(headroom+excess);
+}
 function update(p){a.time=performance.now()/1000;a.dt=Math.min(.1,p.deltaTime/1000);if(lastAnalysisTime!==undefined && a.time-lastAnalysisTime>.5)groupEngine.reset();lastAnalysisTime=a.time;const gain=+$('gain').value*PresetSettings.reactivity,live=mode==='live'&&audioAvailable(),remote=mode==='remote'?window.remoteAudio.read():null;let silent=false;
 if(mode==='preview'){
  const packet=window.avsPlayer?.read();
  if(packet){
   a.sampleRate=packet.sampleRate;a.binHz=a.sampleRate/wave.length;
-  for(let i=0;i<a.spectrum.length;i++){const index=Math.min(2047,Math.floor(i*4096/wave.length));const db=-110+packet.bins[index]/255*110;a.spectrum[i]=Math.max(0,Math.min(1,(db+100)/70))*gain;}
-  for(let i=0;i<wave.length;i++){const at=i*packet.wave.length/wave.length,j=Math.floor(at);wave[i]=(packet.wave[j]+(packet.wave[Math.min(packet.wave.length-1,j+1)]-packet.wave[j])*(at-j))*gain;}
+  for(let i=0;i<a.spectrum.length;i++){const index=Math.min(2047,Math.floor(i*4096/wave.length));const db=-110+packet.bins[index]/255*110;a.spectrum[i]=Math.max(0,(db+100)/85);}
+  for(let i=0;i<wave.length;i++){const at=i*packet.wave.length/wave.length,j=Math.floor(at);wave[i]=(packet.wave[j]+(packet.wave[Math.min(packet.wave.length-1,j+1)]-packet.wave[j])*(at-j));}
   const magnitudes=magnitudeByByte(-110,0);
   // Preview frames interpolate between bytes. Interpolate their lookup values too.
   for(let i=0;i<2048;i++){
@@ -470,21 +476,47 @@ if(packet){
   a.sampleRate=packet.sampleRate;
   if(wave.length!==packet.wave.length){$('fft').value=String(packet.wave.length);resizeFFT();}
   a.binHz=a.sampleRate/wave.length;
-  for(let i=0;i<raw.length;i++)a.spectrum[i]=Math.min(1,packet.bins[i]/255*gain);
-  for(let i=0;i<wave.length;i++)wave[i]=Math.max(-1,Math.min(1,packet.wave[i]*gain));
+  // Older capture windows send a wider detail FFT alongside clipped main bins.
+  const minDb=packet.minDb??-110,maxDb=packet.maxDb??0;
+  for(let i=0;i<a.spectrum.length;i++){
+    const bin=Math.min(packet.details.length-1,Math.floor(i*4096/wave.length));
+    const db=packet.binMaxDb===0
+      ? -100+packet.bins[i]/255*100
+      : minDb+packet.details[bin]/255*(maxDb-minDb);
+    a.spectrum[i]=Math.max(0,(db+100)/85);
+  }
+  wave.set(packet.wave);
   silent=Math.sqrt(wave.reduce((sum,x)=>sum+x*x,0)/wave.length)<.0001;
   const magnitudes=magnitudeByByte(packet.minDb??-100,packet.maxDb??-30);
   for(let i=0;i<detailSpectrum.length;i++){
     const byte=packet.details[i];detailSpectrum[i]=silent?0:Math.min(1,byte/255*gain);
     detailMagnitude[i]=silent?0:magnitudes[byte]*gain;
   }
-  if(silent){a.spectrum.fill(0);wave.fill(0);}
 }else{a.spectrum.fill(0);wave.fill(0);detailSpectrum.fill(0);detailMagnitude.fill(0);}
 }
-else if(live){analyser.smoothingTimeConstant=+$('smooth').value;analyser.getByteFrequencyData(raw);analyser.getFloatTimeDomainData(wave);const rms=Math.sqrt(wave.reduce((sum,x)=>sum+x*x,0)/wave.length);silent=rms<0.0001;if(silent){raw.fill(0);wave.fill(0)}for(let i=0;i<raw.length;i++)a.spectrum[i]=Math.min(1,raw[i]/255*gain);for(let i=0;i<wave.length;i++)wave[i]=Math.max(-1,Math.min(1,wave[i]*gain))}
-else if(mode==='demo'){for(let i=0;i<raw.length;i++)a.spectrum[i]=Math.min(1,gain*(.3+.25*Math.sin(i*.03+a.time*3))*Math.exp(-i/raw.length*4)*(.6+.4*Math.sin(a.time*6)));for(let i=0;i<wave.length;i++)wave[i]=Math.sin(i*.04+a.time*5)*(.15+.2*Math.sin(a.time*3))*gain}
+else if(live){
+  analyser.smoothingTimeConstant=+$('smooth').value;
+  analyser.getByteFrequencyData(raw);
+  analyser.getFloatTimeDomainData(wave);
+  for(let i=0;i<raw.length;i++)a.spectrum[i]=raw[i]/255*(100/85);
+}
+else if(mode==='demo'){for(let i=0;i<raw.length;i++)a.spectrum[i]=(.3+.25*Math.sin(i*.03+a.time*3))*Math.exp(-i/raw.length*4)*(.6+.4*Math.sin(a.time*6));for(let i=0;i<wave.length;i++)wave[i]=Math.sin(i*.04+a.time*5)*(.15+.2*Math.sin(a.time*3))}
 else{a.spectrum.fill(0);wave.fill(0)}
-a.bass=a.energy(20,250);a.mid=a.energy(250,4000);a.treble=a.energy(4000,16000);a.level=Math.sqrt(wave.reduce((sum,x)=>sum+x*x,0)/wave.length);a.sequenceLevel=a.level/gain;
+const inputLevel=Math.sqrt(wave.reduce((sum,x)=>sum+x*x,0)/wave.length);
+silent=inputLevel<.0001;
+const targetGain=.35/Math.max(.35,inputLevel*gain);
+const responseTime=targetGain<visualGain?.05:1.2;
+visualGain+=(targetGain-visualGain)*-Math.expm1(-a.dt/responseTime);
+const displayGain=gain*visualGain;
+let displayPower=0;
+for(let i=0;i<wave.length;i++){
+  const value=silent?0:wave[i]*displayGain;
+  wave[i]=Math.sign(value)*softLimit(Math.abs(value),.8);
+  displayPower+=wave[i]*wave[i];
+}
+for(let i=0;i<a.spectrum.length;i++)a.spectrum[i]=silent?0:softLimit(a.spectrum[i]*displayGain,.75);
+a.bass=a.energy(20,250);a.mid=a.energy(250,4000);a.treble=a.energy(4000,16000);
+a.level=Math.sqrt(displayPower/wave.length);a.sequenceLevel=inputLevel;
 if(live){
   detailAnalyser.getByteFrequencyData(detailRaw);if(silent)detailRaw.fill(0);
   const magnitudes=magnitudeByByte(detailAnalyser.minDecibels,detailAnalyser.maxDecibels);
