@@ -33,7 +33,7 @@
   let sampleSession=null;
   let stagePreview, volumeChosen=false, invitePending=!window.PutsOnboarding?.active;
   // Keep the preview on one media element so switching to Web Audio never restarts the song.
-  function inviteAudio(){
+  function inviteAudio(pointer){
     if(stageMute.hidden||paused||volumeChosen||window.PutsOnboarding?.active||!preview)return;
     const audio=new Audio(tracks[trackKey].file || './assets/audio/'+trackKey+'.mp3');
     audio.volume=.01;
@@ -79,9 +79,18 @@
       stagePreview=null;
       return audio;
     }};
+    move(pointer);
     frame=requestAnimationFrame(tick);
     audio.play().catch(()=>{}); // Autoplay may require a click. Keep the visual cue active.
   }
+  window.addEventListener('pointermove',event=>{
+    if(!invitePending||!preview||event.pointerType==='touch'||stageMute.hidden||
+       document.querySelector('dialog[open]')||!$('source-panel').hidden) return;
+    const proximity=window.PutsOnboarding?.proximity(stageMute,event)??0;
+    if(proximity<.2) return;
+    invitePending=false;
+    inviteAudio(event);
+  },{passive:true});
   function stopSample() {
     const session=sampleSession;sampleSession=null;
     if(!session)return;
@@ -221,7 +230,8 @@
     document.body.dataset.externalAudio = String(external);
     document.body.dataset.audioMuted = String(canUnmute);
     document.body.dataset.visualPaused = String(visualPaused);
-    stageMute.hidden = !canUnmute || silentVisual();
+    const offerExample = Boolean(initialKey) && mode === 'silence' && !starting && !window.remoteAudio?.waitingForHost;
+    stageMute.hidden = (!canUnmute && !offerExample) || silentVisual();
     if(stagePreview&&(stageMute.hidden||paused))stagePreview.release().pause();
     const externalSource = mode === 'remote' ? window.remoteAudio?.connected : Boolean(stream);
     const mic = mode === 'remote' ? window.remoteAudio?.sourceType === 'mic'
@@ -265,12 +275,12 @@
     if (next) next.disabled = layers.size > 0 || external || kind === 'file' || Boolean(station) || trackKeys.length < 2;
     const inviting=stagePreview&&!stagePreview.audio.paused;
     const quiet=isMuted()&&!inviting;
-    setText('stage-sound-title',text(inviting?'Manter o som ligado':'Ligar som'));
-    setText('stage-sound-tip',text(inviting?'Aproxime o cursor para aumentar o volume':'Toque para começar a ouvir'));
+    setText('stage-sound-title',text(inviting?'Manter o som ligado':(offerExample||kind==='preview')?'Ouvir exemplo':'Ligar som'));
+    setText('stage-sound-tip',text(inviting?'Aproxime o cursor para aumentar o volume':offerExample?'Música de exemplo':'Toque para começar a ouvir'));
     setButton(mute, quiet ? 'mute' : 'sound', quiet ? text('Ligar som') : text('Silenciar'));
     setText('playback-status', starting || previewLoad ? text('Carregando…')
       : isPaused ? text('Pausado')
-        : quiet && hasPlayerAudio() ? text('Sem som')
+        : quiet && hasPlayerAudio() && !offerExample ? text('Sem som')
           : externalSource || station ? text('Ao vivo')
             : hasPlayerAudio() ? text('Tocando')
               : radioUnavailable ? text('Rádio indisponível') : text('Nenhum áudio conectado'));
@@ -604,10 +614,6 @@
       if (ticket === generation) {
         previewLoad = null;
         updateUI();
-        if(invitePending){
-          invitePending=false;
-          inviteAudio();
-        }
       }
     }
   }
@@ -766,7 +772,12 @@
       updateUI();
     }
   };
-  stageMute.onclick = unmute;
+  stageMute.onclick = () => {
+    if (mode === 'silence' && initialKey && !starting && !window.remoteAudio?.waitingForHost) {
+      return liveExample(initialKey);
+    }
+    return unmute();
+  };
   document.addEventListener('avs-preset-loaded', updateUI);
 
   let pointer;

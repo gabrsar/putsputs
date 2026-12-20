@@ -44,9 +44,14 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
  while(!await evaluate("Boolean(window.AvsPreviews && document.getElementById('intro-skip'))")){if(Date.now()>deadline)throw Error('App did not initialize');await delay(200);}
  await evaluate("document.getElementById('intro-skip').click();document.getElementById('library-toggle').click()");await delay(700);
 
- const expected=await evaluate("presetLibrary.entries().filter(e=>e.value.startsWith('file:')).map(e=>e.value)");
+ const expected=await evaluate("presetLibrary.entries().filter(e=>e.value.startsWith('file:')).map(({value,staticPreview})=>({value,staticPreview}))");
  const snapshots=await evaluate('AvsPreviews.exportSnapshots()');
- for(const key of expected)if(!snapshots[key]?.startsWith('data:image/webp;base64,'))throw Error('Missing render: '+key);
+ for(const {value,staticPreview} of expected){
+  if(staticPreview){
+   const preview=path.join(root,'assets/previews',value.slice(5).replaceAll('/','_').replace(/\.(?:js|frag)$/,'')+'.webp');
+   if(!fs.existsSync(preview)||!fs.statSync(preview).size)throw Error('Missing static preview: '+value);
+  }else if(!snapshots[value]?.startsWith('data:image/webp;base64,'))throw Error('Missing render: '+value);
+ }
  if(!expected.length)throw Error('No presets found');fs.mkdirSync(path.join(root,'assets/previews'),{recursive:true});
  for(const [key,data] of Object.entries(snapshots)){if(!key.startsWith('file:')||!data.startsWith('data:'))continue;const name=key.slice(5).replaceAll('/','_').replace(/\.(?:js|frag)$/,'')+'.webp';fs.writeFileSync(path.join(root,'assets/previews',name),Buffer.from(data.split(',')[1],'base64'));}console.log('SNAPSHOTS',Object.keys(snapshots).length);
  await call('Browser.close');ws.close();clearTimeout(watchdog);

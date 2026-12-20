@@ -306,7 +306,23 @@ function loadLegacyHost(){
  })).catch(error=>{legacyLoading=null;throw error;});
  return legacyLoading;
 }
-function apply({randomizeLook=false,compiledShader=null}={}){
+let pendingPresentation;
+function releaseHost(host){
+ host.resizeCanvas(1,1,true);
+ host.pixelDensity(1);
+}
+function activateHost(host,keepOutgoing=false){
+ if(sketch===host)return;
+ if(sketch){
+  sketch.noLoop();sketch.canvas.hidden=true;
+  // Keep the inactive host available without holding a stage-sized backing store.
+  if(!keepOutgoing)releaseHost(sketch);
+ }
+ sketch=host;sketch.canvas.hidden=false;resizeStage();sketch.loop();
+}
+function apply({randomizeLook=false,compiledShader=null,frame=null}={}){
+ pendingPresentation?.cancel();
+ pendingPresentation=null;
  const revision=++applyRevision;
  const loading=$('visual-loading');
  loading.hidden=true;
@@ -347,33 +363,47 @@ function apply({randomizeLook=false,compiledShader=null}={}){
     loadLegacyHost().then(()=>{if(revision===applyRevision&&code===codeEditor.getValue())apply({randomizeLook});}).catch(error=>{if(revision===applyRevision)$('error').textContent=error.message;});
     return true;
   }
+  const direct=shader?renderer!=='canvas':renderer==='webgl'&&code.startsWith('// @putsputs-canvas-webgl')||renderer!=='canvas'&&code.startsWith('// @putsputs-direct-webgl');
+  const milkdrop=MilkDrop.isPreset(code);
+  const shaderSource=!!shader||milkdrop||/a\.shaderScale\b/.test(code);
+  const usesWebGL=shaderSource||/^\/\/ @putsputs-(?:direct|canvas)-webgl/.test(code);
+  const blendable=!!shader||!direct||/^\/\/ @putsputs-(?:direct|canvas)-webgl\r?\n\/\/ @putsputs-blendable/.test(code);
+  const transition=window.visualTransition;
+  const canTransition=blendable&&sketch?.canvas&&drawCode&&transition;
+  const freeze=canTransition&&(sketch!==nextHost||!renderMode.canBlend||
+   ((usesWebGL||renderMode.usesWebGL)&&!(milkdrop&&renderMode.milkdrop)));
+  if(freeze&&!frame&&renderMode.directWebGL&&!transition.active){
+   // Capture after the outgoing draw, while its WebGL drawing buffer is valid.
+   pendingPresentation={
+    cancel:()=>shader?.dispose(),
+    commit:()=>{
+     if(!isCurrent()){shader?.dispose();return;}
+     const layers=[...$('stage').querySelectorAll('.direct-webgl-stage')];
+     apply({randomizeLook,compiledShader:shader,frame:transition.capture(sketch.canvas,layers)});
+    }
+   };
+   return true;
+  }
   const look=PresetSettings.bind($('preset').value,shader,randomizeLook);
   const fn=(p,a,s)=>{a.playRadarBleep=drawCode===fn?playRadarBleep:undefined;a.presetParams=look.values;look.updateShader();render(p,a,s);};
-  if(sketch!==nextHost){
-    window.visualTransition?.cancel();disposeCurrentState();drawCode=null;
-    if(sketch){
-     sketch.noLoop();sketch.canvas.hidden=true;
-     // Keep the inactive host available without holding a stage-sized backing store.
-     sketch.resizeCanvas(1,1,true);
-     sketch.pixelDensity(1);
-    }
-    sketch=nextHost;sketch.canvas.hidden=false;resizeStage();sketch.loop();
-  }
-  const direct=shader?renderer!=='canvas':renderer==='webgl'&&code.startsWith('// @putsputs-canvas-webgl')||renderer!=='canvas'&&code.startsWith('// @putsputs-direct-webgl');
-  const shaderSource=!!shader||MilkDrop.isPreset(code)||/a\.shaderScale\b/.test(code);
-  const blendable=!!shader||!direct||/^\/\/ @putsputs-(?:direct|canvas)-webgl\r?\n\/\/ @putsputs-blendable/.test(code);
-  if(blendable&&renderMode.canBlend&&sketch?.canvas&&drawCode&&window.visualTransition){
-   // During a transition, the compositor draws both presets into its 2D layers.
-   if(renderMode.directWebGL)$('stage').querySelector('.direct-webgl-stage')?.remove();
-   window.visualTransition.begin(sketch.canvas,{fn:drawCode,state,mode:renderMode});
+  const outgoing=freeze?(frame||transition.capture(sketch.canvas)):null;
+  const oldHost=sketch;
+  const previous=canTransition?{fn:drawCode,state,mode:renderMode,host:oldHost,
+   animateOutgoing:!!outgoing&&renderMode.canBlend,
+   releaseHost:oldHost===nextHost?null:()=>{if(sketch!==oldHost)releaseHost(oldHost);}}:null;
+  if(previous){
+   if(renderMode.directWebGL)$('stage').querySelectorAll('.direct-webgl-stage').forEach(canvas=>canvas.remove());
+   activateHost(nextHost,!!previous.animateOutgoing);
+   transition.begin(sketch.canvas,previous,outgoing);
   }else{
-   window.visualTransition?.cancel();
+   transition?.cancel();
    disposeCurrentState();
+   activateHost(nextHost);
   }
   ShaderStudio.controls(shader,field=>look.applyShaderDefault(field));
   PresetSettings.activate(look);
   renderMode={
-   directWebGL:direct,canBlend:blendable,nativeShader:shaderSource,
+   directWebGL:direct,canBlend:blendable,nativeShader:shaderSource,usesWebGL,milkdrop,
    initialPixels:shader?.initialPixels,
    sharpCanvas:code.startsWith('// @putsputs-sharp-canvas'),
    fullResolutionCanvas:code.startsWith('// @putsputs-full-resolution')
@@ -387,7 +417,7 @@ function apply({randomizeLook=false,compiledShader=null}={}){
   window.avsInputs?.reset(sketch);
   window.avsInputs?.setOrbit?.(code.includes('// @putsputs-orbit-drag')?sketch.canvas:null);
   sketch.canvas.setAttribute('aria-label','Animação que reage ao áudio. Clique para usar mouse e teclado.');
-  sketch.background(0);
+  if(!outgoing)sketch.background(0);
   $('error').textContent='';
   try{localStorage.setItem('avs-code',codeEditor.getValue());}catch{}
   return true;
@@ -609,7 +639,9 @@ function configureHost(p){
   a.introBeat=intro?.beat||0;
   if(a.introBeat)intro.beat*=Math.exp(-analysisDt/.15);
   const introSpeed=a.introHeat==null?1:.32+1.7*a.introHeat;
-  const musicalSpeed=(a.rhythm?.speed??1)*PresetSettings.speed*introSpeed;
+  a.reducedMotion=$('reduce-stage-motion').checked;
+  const motionScale=a.reducedMotion ? .45 : 1;
+  const musicalSpeed=(a.rhythm?.speed??1)*PresetSettings.speed*introSpeed*motionScale;
   visualTime+=analysisDt*speed*musicalSpeed;a.time=visualTime;a.dt=analysisDt*speed*musicalSpeed;
   const frameStarted=performance.now(), frameState=state, blending=window.visualTransition.active;
   if(drawCode){
@@ -627,6 +659,7 @@ function configureHost(p){
     drawCode=previous?.fn??null;
     state=previous?.state??{};
     renderMode=previous?.mode??defaultRenderMode;
+    if(previous?.host)activateHost(previous.host);
    }
   }
   if(drawCode&&!blending&&state===frameState&&measuredState===frameState){
@@ -638,6 +671,9 @@ function configureHost(p){
   if(drawCode&&state===frameState)PresetSettings.afterDraw(p.canvas,renderMode.directWebGL&&!blending,blending?0:analysisDt);
   measuredState=state;
   a.time=analysisTime;a.dt=analysisDt;
+  const presentation=pendingPresentation;
+  pendingPresentation=null;
+  presentation?.commit();
  };
 }
 shaderHost=createShaderHost($('stage'));configureHost(shaderHost);shaderHost.setup();

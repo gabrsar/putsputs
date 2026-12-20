@@ -658,7 +658,7 @@ gl.uniform4fv(uniforms['companions[0]'],s.companions);
 gl.uniform3f(uniforms.flight,s.wind??0,s.fly??0,s.wings??0);
 gl.uniform4fv(uniforms['flicker[0]'],s.lights);
 gl.uniform4f(uniforms.leader,tip[0],tip[1],s.duration??.16,s.accent??0);
-gl.uniform4f(uniforms.storm,s.center??0,now-(s.lastStrike??now),s.power??0,flashes?(params.flash??.85):0);
+gl.uniform4f(uniforms.storm,s.center??0,now-(s.lastStrike??now),s.power??0,flashes&&!a.reducedMotion?(params.flash??.85):0);
 gl.uniform1f(uniforms.iTime,a.time??0);
 gl.uniform2f(uniforms.rain,params.rain??1,params.rainLevel??1);
 if(a.drawFinishedShader)a.drawFinishedShader(s.surface,width,height,a,'shader-storm');

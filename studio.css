@@ -699,6 +699,9 @@ body[data-theme=day] #library-dialog{
 #library-dialog .preview-pick:focus-visible{outline-offset:-2px;border-radius:12px}
 #library-dialog .preset-card-name{display:block;min-height:32px;padding:7px 8px;font-size:12px;line-height:1.4}
 #library-dialog .preset-card-tag{display:none}
+#library-dialog .preset-card[data-preparing=true] .preview-pick{opacity:1}
+#library-dialog .preset-card[data-preparing=true] .preset-art{opacity:.45}
+#library-dialog .preset-card[data-preparing=true] .preset-card-tag{display:block}
 #library-dialog .preset-enable{display:none;position:absolute;top:8px;left:8px;margin:0;padding:6px;border:0;border-radius:7px;background:#101825aa;backdrop-filter:blur(8px)}
 #library-dialog:has(.library-session[open]) .preset-enable{display:flex}
 #library-dialog .preset-card[data-active=true]{border-color:var(--accent);background:color-mix(in srgb,var(--accent) 14%,var(--well))}
@@ -2219,3 +2222,10 @@ html .app-header #about-toggle.brand,#about-dialog #about-title{
  #capture-guide :is(.tour-heading,.tour-sources,.tab-tour p){margin-bottom:12px}
  #capture-guide .tour-caption{margin-top:12px}
 }
+
+.preset-card{position:relative}
+.preset-card .preset-favorite{position:absolute;inset-block-start:5px;inset-inline-start:5px;min-width:36px;min-height:36px;background:var(--panel);color:var(--ink);font-size:18px}
+.preset-card .preset-favorite[aria-pressed=true]{color:var(--accent)}
+#capture-recovery{position:absolute;z-index:4;inset-block-start:12px;inset-inline-start:50%;translate:-50% 0;display:flex;align-items:center;gap:8px;max-inline-size:calc(100% - 28px);padding:4px 8px;border-radius:8px;background:var(--panel);font-size:12px;pointer-events:auto}
+#visual-screen.ui-idle #capture-recovery:not(.needs-action){opacity:0;pointer-events:none}
+#capture-recovery button{padding:5px 8px}

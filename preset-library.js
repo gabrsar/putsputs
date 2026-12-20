@@ -160,6 +160,11 @@
       (value.startsWith('local:')||value.startsWith('lab-'))&&!!findEntry(value)?.milkdrop;
   }
   const included=value=>allows(value)&&!disabled.has(value)&&!mergedScopes.has(value);
+  const gardenPath='presets/zen-pond-garden.frag',gardenValue='file:'+gardenPath;
+  const gardenOption=[...select.options].find(option=>option.value===gardenValue);
+  let gardenPreparing=true,preparedGarden;
+  gardenOption.disabled=true;
+  const available=value=>value!==gardenValue||!gardenPreparing;
   function setMode(next){
     if(!modes.includes(next))return;
     mode=next;
@@ -291,9 +296,9 @@
     document.getElementById(id).addEventListener(event,stopShuffle,true);
   }
   function nextRandom(){
-    bag=bag.filter(value=>value!==select.value&&included(value));
+    bag=bag.filter(value=>value!==select.value&&included(value)&&available(value));
     if(!bag.length){
-      bag=library.map(entryValue).filter(value=>value!==select.value&&included(value));
+      bag=library.map(entryValue).filter(value=>value!==select.value&&included(value)&&available(value));
       for(let i=bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]];}
     }
     const value=bag.pop();if(!value){schedule();return;}
@@ -377,6 +382,17 @@
       '}'
     ].join('\n');
   }
+  // Keep the compiled program on its original WebGL context until the first selection.
+  const gardenPreparation=readCode(gardenPath)
+    .then(code=>ShaderStudio.compile(code,{background:true}))
+    .then(shader=>{preparedGarden=shader;})
+    .catch(error=>console.warn('Zen · Jardim japonês:',error.message))
+    .finally(()=>{
+      gardenPreparing=false;
+      gardenOption.disabled=false;
+      bag=[];
+      announceLibrary();
+    });
   select.onchange=async event=>{
     const randomizeLook=event.detail?.randomizeLook===true;
     const ticket=++revision;loading=true;schedule();
@@ -384,14 +400,25 @@
     if(!entry){loading=false;description.textContent='Preset clássico · código editável';legacyChange();return;}
     description.textContent='Carregando '+entry.name+'…';
     try{
-      const code=await getCode(entryValue(entry));
+      const value=entryValue(entry);
+      if(value===gardenValue&&gardenPreparing){
+        await gardenPreparation;
+        if(ticket!==revision)return;
+      }
+      const code=await getCode(value);
       if(MilkDrop.isPreset(code))await MilkDrop.preload(code);
       if(ticket!==revision)return;
       if(!ShaderStudio.isShader(code))new Function('p','a','s',code);
       if(entry.seed!==undefined)document.getElementById('preset-seed').value=String(entry.seed);
       if(Number.isInteger(event.detail?.requestedModel))PresetSettings.requestModel(entryValue(entry),event.detail.requestedModel);
       codeEditor.setValue(code);
-      if(apply({randomizeLook})){
+      let compiledShader;
+      if(value===gardenValue&&preparedGarden){
+        if(preparedGarden.source===code&&!preparedGarden.contextLost)compiledShader=preparedGarden;
+        else preparedGarden.dispose();
+        preparedGarden=null;
+      }
+      if(apply({randomizeLook,compiledShader})){
         if(entry.path)window.followScript(entry.path,code,()=>getCode(entryValue(entry)));
         else document.getElementById('watch-script').checked=false;
         description.textContent=entry.text;
@@ -422,7 +449,7 @@
       }
       return;
     }
-    const eligible=library.map(entryValue).filter(value=>included(value));
+    const eligible=library.map(entryValue).filter(value=>included(value)&&available(value));
     if(!eligible.length)return;
     const index=eligible.indexOf(select.value);
     const next=(index+1)%eligible.length;
@@ -445,7 +472,8 @@
     getCode,allows,setMode,get mode(){return mode;},
     entries({includeMerged=false}={}){
       const bundled=library.filter(entry=>includeMerged||!mergedScopes.has(entryValue(entry))).map(entry=>({value:entryValue(entry),name:entry.name,text:entry.text,
-        milkdrop:entry.milkdrop||entry.path?.startsWith('presets/milkdrop-')||typeof entry.code==='string'&&MilkDrop.isPreset(entry.code),enabled:included(entryValue(entry)),blocked:!allows(entryValue(entry))}));
+        milkdrop:entry.milkdrop||entry.path?.startsWith('presets/milkdrop-')||typeof entry.code==='string'&&MilkDrop.isPreset(entry.code),enabled:included(entryValue(entry)),blocked:!allows(entryValue(entry)),
+        preparing:!available(entryValue(entry)),staticPreview:entryValue(entry)===gardenValue}));
       return selectedArchive&&select.value===selectedArchive.value?[...bundled,selectedArchive]:bundled;
     },
     loadArchive(entry){
@@ -457,7 +485,7 @@
     setAllEnabled(enabled){disabled=new Set(enabled?[]:library.map(entryValue));persistEnabled();if(!enabled)stopShuffle();},
     load,step,
     random(){
-      const eligible=library.filter(entry=>included(entryValue(entry))&&entryValue(entry)!==select.value);
+      const eligible=library.filter(entry=>included(entryValue(entry))&&available(entryValue(entry))&&entryValue(entry)!==select.value);
       if(!eligible.length)return;
       load(entryValue(eligible[Math.floor(Math.random()*eligible.length)]),{randomizeLook:true});
     },

@@ -20,7 +20,7 @@
   // A copied title or a focused button/slider/select is not ongoing editing.
   return document.querySelector('dialog[open]')||!document.getElementById('source-panel').hidden||(active?.checkVisibility()&&active.matches('input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):focus,textarea:focus,[contenteditable]:not([contenteditable=false]):focus,.ace_text-input:focus'));
  };
- function wake(){body.classList.remove('chrome-idle');stage.classList.remove('ui-idle');clearTimeout(timer);if(!pinned)timer=setTimeout(rest,(window.PutsOnboarding?.firstVisit||matchMedia("(pointer:coarse)").matches)?10000:3000);}
+ function wake(){body.classList.remove('chrome-idle');stage.classList.remove('ui-idle');clearTimeout(timer);if(!pinned)timer=setTimeout(rest,3000);}
  function rest(){if(pinned)return;if(busy()){timer=setTimeout(rest,1000);return;}body.classList.add('chrome-idle');stage.classList.add('ui-idle');clearLight();}
  function activity(event){
   // Preset changes dispatch a synthetic change on the hidden library selector.

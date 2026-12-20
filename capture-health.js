@@ -2,6 +2,10 @@
 (() => {
   const label = document.getElementById('capture-health');
   const resumeButton = document.getElementById('resume-audio');
+  const recovery = document.getElementById('capture-recovery');
+  const notice = document.getElementById('capture-notice');
+  let reconnect;
+  let silentSince;
   const text = (source) => window.PutsI18n?.t(source) ?? source;
 
   function report() {
@@ -9,12 +13,26 @@
     const local = mode === 'live';
     const needsResume = (remote && window.remoteAudio?.needsResume) ||
       (local && context && ['suspended', 'interrupted'].includes(context.state));
-    resumeButton.hidden = !needsResume;
+    const track = stream?.getAudioTracks()[0];
+    reconnect = remote && !window.remoteAudio.connected ? () => window.remoteAudio.open()
+      : local && stream && (!track || track.readyState === 'ended') ? () => capture(a.captureKind) : null;
+    const connected = remote ? window.remoteAudio.connected : local && Boolean(stream);
+    const quiet = connected && a.level < .0001;
+    silentSince = quiet ? silentSince ?? performance.now() : undefined;
+    const quietLongEnough = silentSince !== undefined && performance.now() - silentSince > 1500;
+    const caption = reconnect ? text('Captura interrompida.') : needsResume ? '' : quietLongEnough
+      ? text('Áudio conectado. Aguardando som na fonte.') : connected ? text('Recebendo áudio da fonte.') : '';
+    if (notice.textContent !== caption) notice.textContent = caption;
+    notice.hidden = !caption;
+    const action = text(reconnect ? 'Reconectar' : 'Retomar áudio');
+    if (resumeButton.textContent !== action) resumeButton.textContent = action;
+    resumeButton.hidden = !needsResume && !reconnect;
+    recovery.hidden = notice.hidden && resumeButton.hidden;
+    recovery.classList.toggle('needs-action', !resumeButton.hidden);
     const parts = [];
     if (remote) {
       parts.push(window.remoteAudio.state);
     } else if (local) {
-      const track = stream?.getAudioTracks()[0];
       if (stream) {
         if (!track || track.readyState === 'ended') {
           parts.push(text('Compartilhamento encerrado. Selecione a fonte para reconectar.'));
@@ -44,7 +62,9 @@
   }
 
   resumeButton.onclick = async () => {
-    if (mode === 'remote') {
+    if (reconnect) {
+      reconnect();
+    } else if (mode === 'remote') {
       window.remoteAudio.resume();
     } else if (mode === 'live' && context && context.state !== 'closed') {
       try {

@@ -42,6 +42,9 @@ const vec3 rose = vec3(.78,.38,.40);
 const float shore = -.13;
 vec2 viewCenter;
 vec2 viewSize;
+vec2 treePlacement;
+float treeScaleX, treeScaleY, treeBend, treeLean;
+float sceneSky, sceneWater;
 
 float hash(vec2 p) {
   vec3 h = fract(vec3(p.xyx) * .1031);
@@ -90,22 +93,19 @@ float treeWidth() {
 
 float canopyBend(float height) {
   float u = max(0.,(height - shore) * 1.83);
-  float bend = variableGarden() ? (.16 * sceneDraw(4.) - .08) * u * u : 0.;
-  if (Porte == 1.) bend -= sign(treeMap().y) * .30 * u;
-  return bend;
+  return treeBend * u * u - treeLean * u;
 }
 
 vec2 worldToTree(vec2 p, vec2 placement) {
   if (!variableGarden() && Porte == 0.) return p;
-  p.y = shore + (p.y - shore) / treeHeight();
-  p.x = .405 + (p.x - placement.x - canopyBend(p.y)) / (placement.y * treeWidth());
+  p.y = shore + (p.y - shore) / treeScaleY;
+  p.x = .405 + (p.x - placement.x - canopyBend(p.y)) / treeScaleX;
   return p;
 }
 
 vec2 treeToWorld(vec2 p) {
-  vec2 placement = treeMap();
-  return vec2(placement.x + (p.x - .405) * placement.y * treeWidth() + canopyBend(p.y),
-    shore + (p.y - shore) * treeHeight());
+  return vec2(treePlacement.x + (p.x - .405) * treePlacement.y * treeWidth() + canopyBend(p.y),
+    shore + (p.y - shore) * treeScaleY);
 }
 
 float noise(vec2 p) {
@@ -641,7 +641,7 @@ void paintLanternIsland(inout vec4 layer, vec2 l, float aa, float t, float tooth
 // The tree, island and lantern share the same geometry in the water reflection.
 vec4 garden(vec2 p, float aa, float tooth, float t, bool reflected) {
   vec4 layer = vec4(0.);
-  vec2 placement = treeMap();
+  vec2 placement = treePlacement;
   float bankX = .405 + (p.x - placement.x) / placement.y;
   if (p.y < shore + .053 && bankX > -.015 && bankX < .78) {
     vec2 island = vec2(bankX,p.y) - vec2(.385,shore + .001);
@@ -894,14 +894,18 @@ float cloudDeposit(vec2 p, float drift) {
 }
 
 float ridgeTransmission(vec2 origin, vec2 p) {
-  vec2 a = mix(origin,p,.28);
-  vec2 b = mix(origin,p,.64);
-  float clearance = min(a.y - skyline(ridgeHeights(a.x)),b.y - skyline(ridgeHeights(b.x)));
+  float clearance;
+  // Evaluate both samples with the same copy of the ridge code.
+  for (int tap = 0; tap < 2; tap++) {
+    vec2 samplePoint = mix(origin,p,tap == 0 ? .28 : .64);
+    float gap = samplePoint.y - skyline(ridgeHeights(samplePoint.x));
+    clearance = tap == 0 ? gap : min(clearance,gap);
+  }
   return smoothstep(-.002,.018,clearance);
 }
 
 vec3 landscapeWash(vec2 p, float aa, float tooth, float reveal) {
-  float sky = skyMode();
+  float sky = sceneSky;
   vec3 horizon = vec3(.95,.85,.71);
   vec3 zenith = vec3(.65,.72,.68);
   vec3 high = vec3(.30,.45,.48);
@@ -948,7 +952,7 @@ vec3 landscapeWash(vec2 p, float aa, float tooth, float reveal) {
     diskSize = .106;
   }
   if (variableGarden()) {
-    lightPosition.x = -sign(treeMap().y) * mix(.20,.57,sceneDraw(7.));
+    lightPosition.x = -sign(treePlacement.y) * mix(.20,.57,sceneDraw(7.));
     lightPosition.y += mix(-.05,.061,sceneDraw(8.));
     diskSize *= mix(.68,1.18,sceneDraw(9.));
     horizon *= mix(vec3(.94,.99,1.06),vec3(1.05,.97,.87),sceneDraw(10.));
@@ -1340,11 +1344,11 @@ vec3 printFilter(vec3 pigment, vec2 p, vec2 sheet, float tooth) {
     filtered -= vec3(.040,.029,.018) * smoothstep(.20,.44,brayer) * (1. - steps);
   } else if (Filtro == 4.) {
     float silk = noise(sheet * vec2(35.,112.));
-    vec2 glowCenter = skyMode() == 2. ? vec2(-.39,.307) : vec2(-.301,skyMode() == 1. ? .149 : .258);
+    vec2 glowCenter = sceneSky == 2. ? vec2(-.39,.307) : vec2(-.301,sceneSky == 1. ? .149 : .258);
     vec2 veil = (p - glowCenter) * vec2(1.,1.55);
     float scatter = exp(-dot(veil,veil) * 5.4);
     float mist = .13 * scatter + .045 + .075 * silk;
-    vec3 lightInk = skyMode() == 2. ? vec3(.76,.86,.94) : vec3(1.,.91,.77);
+    vec3 lightInk = sceneSky == 2. ? vec3(.76,.86,.94) : vec3(1.,.91,.77);
     filtered = mix(pigment * vec3(1.005,1.02,1.03),lightInk,mist);
   } else {
     float stains = noise(sheet * vec2(5.3,7.7) + vec2(2.7,-.3));
@@ -1360,7 +1364,7 @@ vec3 printFilter(vec3 pigment, vec2 p, vec2 sheet, float tooth) {
 vec2 shorelineRipples(vec2 p, float depth, float flow, float t, float mode) {
   float reach = Ondulacoes == 0. ? .105 : (Ondulacoes == 2. ? .345 : .220);
   if (depth > reach) return vec2(0.);
-  vec2 placement = treeMap();
+  vec2 placement = treePlacement;
   float island = 1. - smoothstep(.12,.35,abs(p.x - placement.x));
   float lantern = 1. - smoothstep(.047,.163,abs(p.x - lanternBankX(placement)));
   float bank = max(island * .84,lantern);
@@ -1403,10 +1407,6 @@ void main() {
   vec2 p = (uv - .5) * viewSize + viewCenter;
   float aa = viewWidth / iResolution.x;
   float t = iInk.x;
-  float grain = hash(floor(gl_FragCoord.xy)) - .5;
-  float tooth = noise(p * 246.) - .5;
-  vec2 paperCoord = vec2(p.x + .73 * p.y,p.y - .25 * p.x);
-  float paperFibers = noise(paperCoord * vec2(187.,650.)) - .5;
   // One stable composition per scene, shared by the painting and its reflection.
   Troncos = 0.;
   Porte = 0.;
@@ -1424,12 +1424,20 @@ void main() {
     Flores = mix(.35,1.75,sceneDraw(32.));
     if (Arvores == 1.) reveal = mix(.74,1.,sceneDraw(17.));
   }
+  // Reuse the scene settings in the painting, water and falling foliage.
+  treePlacement = treeMap();
+  treeScaleX = treePlacement.y * treeWidth();
+  treeScaleY = treeHeight();
+  treeBend = variableGarden() ? .16 * sceneDraw(4.) - .08 : 0.;
+  treeLean = Porte == 1. ? sign(treePlacement.y) * .30 : 0.;
+  sceneSky = skyMode();
+  sceneWater = waterMode();
   vec2 lotusGrowth = vec2(Folhas,Flores);
   leafGrowth = iSeasonMotion.w > .5 ? iSeasonMotion.x : 1. - Estacao;
   float sceneHeight = ceil(iResolution.y * .8) * aa;
   float depth = shore - p.y;
   vec2 sourceUv = vec2(uv.x,-depth / sceneHeight);
-  float mode = waterMode() == 0. ? .43 : (waterMode() == 2. ? 1.17 : 1.);
+  float mode = sceneWater == 0. ? .43 : (sceneWater == 2. ? 1.17 : 1.);
   float flow = p.x;
   vec2 ripple = vec2(0.);
   vec2 mirror = p;
@@ -1458,6 +1466,7 @@ void main() {
     color = vec4(painted,1.);
     return;
   }
+  float tooth = noise(p * 246.) - .5;
   vec3 pigment;
   if (p.y >= shore) {
     pigment = sampledScene && sourceUv.y <= 1. ? texture(iScene,sourceUv).rgb : painted;
@@ -1482,7 +1491,7 @@ void main() {
       } else mirrored = painted;
       reflection = mix(mirrored,reflection,smoothstep(.43,.62,depth));
     }
-    float sky = skyMode();
+    float sky = sceneSky;
     vec3 shallows = sky == 2. ? vec3(.42,.56,.64) : vec3(.64,.72,.64);
     vec3 deepWater = vec3(.23,.39,.41);
     if (sky == 5.) {
@@ -1499,17 +1508,17 @@ void main() {
     float ribbons = draggedPigment(vec2(flow * 11.8,bandDepth + 2.3 * washShift));
     float ribbonBreaks = smoothstep(.23,.80,noise(vec2(flow * 4.6,depth * 26.)));
     float reflectance = mix(.76,.12,smoothstep(0.,.57,depth)) * mix(.86,1.09,current);
-    if (waterMode() == 0.) reflectance = min(.93,reflectance * 1.23);
+    if (sceneWater == 0.) reflectance = min(.93,reflectance * 1.23);
     vec3 filtered = mix(reflection,reflection * vec3(.86,.96,1.06),iWaterMotion.x * .26);
     pigment = mix(water,filtered,reflectance);
     pigment = paintFish(pigment,p,t,aa,viewWidth);
     float glint = mix(.091,.041,smoothstep(.4,1.2,depth)) * (.46 + .68 * ribbonBreaks);
     float pools = smoothstep(.53,.76,ribbons) - .47 * smoothstep(.51,.84,1. - ribbons);
     pools += .23 * smoothstep(.59,.85,current);
-    pigment += vec3(.85,.94,.92) * pools * glint * (waterMode() == 0. ? .52 : 1.);
+    pigment += vec3(.85,.94,.92) * pools * glint * (sceneWater == 0. ? .52 : 1.);
     pigment += ripple.y * vec3(.033,.040,.034);
     pigment += exp(-depth * 173.) * vec3(.094,.090,.058);
-    if (waterMode() == 2.) pigment = rainMarks(pigment,p,t,aa);
+    if (sceneWater == 2.) pigment = rainMarks(pigment,p,t,aa);
     vec2 padCenter = vec2(-.28,-.341);
     if (variableGarden()) padCenter = vec2(-.47 + .89 * sceneDraw(16.),-.29 - .098 * sceneDraw(24.));
     vec2 lotus = p - padCenter;
@@ -1519,6 +1528,9 @@ void main() {
   }
   pigment = falling(pigment,p,t,aa);
   pigment = seasonalLeaves(pigment,p,t,aa);
+  float grain = hash(floor(gl_FragCoord.xy)) - .5;
+  vec2 paperCoord = vec2(p.x + .73 * p.y,p.y - .25 * p.x);
+  float paperFibers = noise(paperCoord * vec2(187.,650.)) - .5;
   float margin = smoothstep(.31, .74, length(uv - .5));
   float paperGrain = (.011 * grain + .031 * tooth + .027 * paperFibers) * mix(.67,1.,Detalhe * .5);
   if (Pintura == 1.) {

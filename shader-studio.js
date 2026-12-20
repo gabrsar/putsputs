@@ -42,15 +42,17 @@ void main() {
       return labels ? {name,min,max,step,value,labels} : {name,min,max,step,value};
     });
   }
-  function compile(source,{isCurrent} = {}) {
+  function compile(source,{isCurrent,background=false} = {}) {
     const sliders = parameters(source);
     const canvas = document.createElement('canvas');
     const gl = canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false});
     if (!gl) throw Error('WebGL 2 indisponível.');
     const dispose = () => {canvas.remove();gl.getExtension('WEBGL_lose_context')?.loseContext();};
-    const program = gl.createProgram();
+    let program;
     try {
-      const parallel = isCurrent && gl.getExtension('KHR_parallel_shader_compile');
+      const parallel = (background || isCurrent) && gl.getExtension('KHR_parallel_shader_compile');
+      if (background && !parallel) {dispose();return null;}
+      program = gl.createProgram();
       const vertex = '#version 300 es\nvoid main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0.,1.);}';
       const shaders = [];
       for (const [type,code] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,source.trimStart()]]) {
@@ -72,7 +74,7 @@ void main() {
       return new Promise((resolve,reject) => {
         function poll() {
           try {
-            if (!isCurrent()) {dispose();resolve(null);return;}
+            if (isCurrent && !isCurrent()) {dispose();resolve(null);return;}
             if (gl.isContextLost()) throw Error('O contexto WebGL foi perdido durante a compilação.');
             if (gl.getProgramParameter(program,parallel.COMPLETION_STATUS_KHR)) resolve(finish());
             else setTimeout(poll,50);
@@ -148,7 +150,8 @@ void main() {
       let seasonTarget=sliders.find(slider=>slider.name==='Estacao')?.value??0;
       let leafGrowth=null,fallAge=0,fallAmount=0,previousSeason=seasonTarget;
       let bins=0;
-      return {source,sliders,dispose,initialPixels:sceneFramebuffer?1280*720:undefined,setUniform(name,value){uniformSetters.get(name)?.(value);},set(slider,value){
+      return {source,sliders,dispose,get contextLost(){return gl.isContextLost();},
+        initialPixels:sceneFramebuffer?1280*720:undefined,setUniform(name,value){uniformSetters.get(name)?.(value);},set(slider,value){
         if(seasonMotion!=null&&slider.name==='Estacao')seasonTarget=value;
         gl.uniform1f(slider.location,value);
       },draw(p,a){

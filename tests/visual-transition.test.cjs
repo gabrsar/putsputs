@@ -37,3 +37,62 @@ test('crossfades reuse texture storage and release it on completion or cancellat
  assert.equal(disposed,2);
  assert.deepEqual(allocations.slice(4),[[1280,720],[1280,720],[1,1],[1,1]]);
 });
+
+test('a captured frame survives the first incoming draw and a rapid switch',()=>{
+ const ctx={
+  save(){},restore(){},setTransform(){},
+  fillRect(){this.canvas.frame='black';},
+  drawImage(source){this.canvas.frame=source.frame;},
+ };
+ const canvas=frame=>{
+  const result={width:640,height:360,frame};
+  const context=Object.assign({canvas:result},ctx);
+  result.getContext=type=>type==='2d'?context:null;
+  return result;
+ };
+ const window={};
+ vm.runInNewContext(source,{window,document:{createElement:()=>canvas()},matchMedia:()=>({matches:false})});
+ const transition=window.visualTransition;
+ const old=canvas('last visible frame'),stage=canvas('empty host');
+ const host={deltaTime:50,push(){},pop(){}};
+ let disposed=0;
+ const previous=()=>({fn(){assert.fail('snapshot should not redraw the old preset');},
+  state:{dispose(){disposed++;}},mode:{nativeShader:true}});
+ transition.begin(stage,previous(),transition.capture(old));
+ assert.equal(stage.frame,'last visible frame');
+ transition.render(host,{},()=>{stage.frame='first incoming frame';});
+ assert.equal(stage.frame,'last visible frame');
+ transition.begin(stage,previous(),transition.capture(stage));
+ assert.equal(stage.frame,'last visible frame');
+ assert.equal(disposed,1);
+ assert.ok(transition.recover());
+ assert.equal(stage.frame,'last visible frame');
+ assert.equal(disposed,1);
+});
+
+test('both presets keep drawing until the outgoing renderer is released',()=>{
+ const ctx={save(){},restore(){},setTransform(){},fillRect(){},drawImage(){}};
+ const canvas=()=>({width:640,height:360,getContext:type=>type==='2d'?ctx:null});
+ const window={};
+ vm.runInNewContext(source,{window,document:{createElement:canvas},matchMedia:()=>({matches:false})});
+ const transition=window.visualTransition;
+ const stage=canvas(),host={deltaTime:16,push(){},pop(){}};
+ const outgoingHost={...host,canvas:canvas()};
+ let outgoingDraws=0,incomingDraws=0,released=0;
+ transition.begin(stage,{
+  fn(p){assert.equal(p,outgoingHost);outgoingDraws++;},host:outgoingHost,
+  state:{},mode:{nativeShader:true},animateOutgoing:true,
+  releaseHost(){released++;},
+ },transition.capture(stage));
+ const draw=()=>transition.render(host,{},()=>{incomingDraws++;});
+ draw();
+ host.deltaTime=80;
+ for(let i=0;i<17;i++)draw();
+ assert.equal(outgoingDraws,17);
+ assert.equal(released,0);
+ draw();
+ assert.equal(outgoingDraws,18);
+ assert.equal(incomingDraws,19);
+ assert.equal(released,1);
+ assert.equal(transition.active,false);
+});

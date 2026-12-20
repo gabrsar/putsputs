@@ -5,6 +5,15 @@
 
   // Each row gives the original Portuguese, then English, Chinese, Hindi, Spanish, and Arabic.
   const messages = new Map(`
+Reduzir movimento do palco|Reduce stage motion|减少舞台动态|मंच की गति कम करें|Reducir movimiento del escenario|تقليل حركة العرض
+Todas as coleções|All collections|所有合集|सभी संग्रह|Todas las colecciones|كل المجموعات
+Recentes|Recent|最近使用|हाल के|Recientes|الأخيرة
+Calmos|Calm|舒缓|शांत|Tranquilos|هادئة
+Intensos|Intense|强烈|तीव्र|Intensos|مكثفة
+Ouvir exemplo|Play sample|播放示例|नमूना चलाएँ|Reproducir ejemplo|تشغيل عينة
+Favoritar visual|Favorite visual|收藏视觉效果|दृश्य पसंदीदा में जोड़ें|Añadir visual a favoritos|إضافة العرض إلى المفضلة
+Captura interrompida.|Capture interrupted.|捕获已中断。|कैप्चर बाधित हुआ।|Captura interrumpida.|توقف الالتقاط.
+Reconectar|Reconnect|重新连接|फिर से कनेक्ट करें|Reconectar|إعادة الاتصال
 Outros visuais|Other visuals|其他视觉效果|अन्य दृश्य|Otros efectos|مؤثرات أخرى
 Esfera|Sphere|球体|गोला|Esfera|كرة
 Octaedro|Octahedron|八面体|अष्टफलक|Octaedro|ثماني الأوجه
@@ -162,6 +171,7 @@ Ligar / desligar som|Toggle sound|切换静音|आवाज़ चालू / �
 Volume|Volume|音量|वॉल्यूम|Volumen|مستوى الصوت
 Carregando exemplo…|Loading sample…|正在加载示例…|उदाहरण लोड हो रहा है…|Cargando ejemplo…|جارٍ تحميل الموسيقى التجريبية…
 Carregando…|Loading…|正在加载…|लोड हो रहा है…|Cargando…|جارٍ التحميل…
+Compilando shader…|Compiling shader…|正在编译着色器…|शेडर कंपाइल हो रहा है…|Compilando shader…|جارٍ تجميع المظلّل…
 Pausado|Paused|已暂停|रुका हुआ|En pausa|متوقف مؤقتًا
 Nenhum áudio conectado|No audio connected|未连接音频|कोई ऑडियो कनेक्ट नहीं है|Sin audio conectado|لا يوجد صوت متصل
 Fonte de áudio|Audio source|音频来源|ऑडियो स्रोत|Fuente de audio|مصدر الصوت
