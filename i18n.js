@@ -88,8 +88,8 @@ Manter o som ligado|Keep sound on|保持声音开启|आवाज़ चाल�
 Aproxime o cursor para aumentar o volume|Move closer to turn it up|移近鼠标可提高音量|आवाज़ बढ़ाने के लिए कर्सर पास लाएँ|Acerca el cursor para subir el volumen|قرّب المؤشر لرفع الصوت
 Idioma|Language|语言|भाषा|Idioma|اللغة
 Automático|Automatic|自动|स्वचालित|Automático|تلقائي
-putsputs · veja o som|putsputs · see the sound|putsputs · 看见声音|putsputs · ध्वनि देखें|putsputs · mira el sonido|putsputs · شاهد الصوت
-Uma música, infinitos visuais. Entre, curta, brinque e crie — no seu navegador.|One song, endless visuals. Enjoy, play, and create in your browser.|一首歌，无限种视觉效果。在浏览器中欣赏、探索和创作。|एक गीत, अनगिनत दृश्य। अपने ब्राउज़र में आनंद लें, प्रयोग करें और रचें।|Una canción, infinitos efectos visuales. Disfruta, juega y crea en tu navegador.|أغنية واحدة وتأثيرات بصرية بلا حدود. استمتع وجرّب وابتكر في متصفحك.
+putsputs · Visualizador de música online|putsputs · Online music visualizer|putsputs · 在线音乐可视化工具|putsputs · ऑनलाइन म्यूज़िक विज़ुअलाइज़र|putsputs · Visualizador de música en línea|putsputs · عرض الموسيقى بصريًا عبر الإنترنت
+Veja sua música ganhar forma em tempo real. Escolha um visual e use o som do computador, o microfone ou um arquivo de áudio direto no navegador.|Watch your music take shape in real time. Choose a visual and use computer audio, your microphone or an audio file in your browser.|在浏览器中选择视觉效果，使用电脑声音、麦克风或音频文件，实时观看音乐化为画面。|अपने ब्राउज़र में विज़ुअल चुनें और कंप्यूटर की आवाज़, माइक्रोफ़ोन या ऑडियो फ़ाइल से संगीत को रीयल टाइम में आकार लेते देखें।|Mira cómo tu música cobra forma en tiempo real. Elige un efecto y usa el sonido del ordenador, el micrófono o un archivo de audio en tu navegador.|شاهد موسيقاك تتشكل لحظيًا. اختر تأثيرًا بصريًا واستخدم صوت الكمبيوتر أو الميكروفون أو ملفًا صوتيًا في متصفحك.
 Pular para o visual|Skip to the visual|跳到视觉效果|दृश्य पर जाएँ|Ir a la visualización|انتقل إلى العرض البصري
 putsputs · início|putsputs · home|putsputs · 主页|putsputs · मुखपृष्ठ|putsputs · inicio|putsputs · الرئيسية
 Como você quer explorar?|How would you like to explore?|你想如何探索？|आप कैसे एक्सप्लोर करना चाहते हैं?|¿Cómo quieres explorar?|كيف تريد الاستكشاف؟
