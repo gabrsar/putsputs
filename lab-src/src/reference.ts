@@ -1,6 +1,6 @@
 import { baseDefaults, shapeDefaults, waveDefaults, type Address } from './preset';
 
-export type Entry = { name: string; group: string; syntax: string; description: string; typical: string; example?: string; address: Address };
+export type Entry = { name: string; group: string; syntax: string; description: string; typical: string; example?: string; address: Address; family?: string; call?: string };
 const frame = { tab: 'frame' } as const;
 const pixel = { tab: 'pixel' } as const;
 const shader = { tab: 'comp' } as const;
@@ -70,27 +70,27 @@ const coordinates: [string, string, string, string][] = [
   ['ang','Ângulo em radianos ao redor do centro.','−π a π','zoom = 1 + 0.03 * sin(ang * 6);'],
 ];
 const functions: [string,string,string,string][] = [
-  ['sin','x','Seno de um ângulo em radianos.','sin(time)'],
-  ['cos','x','Cosseno de um ângulo em radianos.','cos(time)'],
+  ['sin','x','O seno oscila entre −1 e 1. Começa em zero. Use com time para pulsar o zoom.','sin(time)'],
+  ['cos','x','O cosseno oscila entre −1 e 1. Começa no máximo. Combine com sin para criar órbitas.','cos(time)'],
   ['tan','x','Tangente em radianos. Evite as proximidades dos polos.','tan(0.3)'],
   ['asin','x','Arco seno para x entre −1 e 1.','asin(0.5)'],
   ['acos','x','Arco cosseno para x entre −1 e 1.','acos(0.5)'],
   ['atan','x','Arco tangente de x.','atan(1)'],
   ['atan2','y, x','Ângulo polar com seleção de quadrante.','atan2(1, 1)'],
-  ['abs','x','Valor absoluto.','abs(-0.5)'], ['sqr','x','Quadrado de x.','sqr(0.5)'],
+  ['abs','x','Transforma valores negativos em positivos. Com sin, cria dois pulsos por ciclo.','abs(-0.5)'], ['sqr','x','Multiplica x por ele mesmo. Realça os picos de um sinal entre 0 e 1.','sqr(0.5)'],
   ['sqrt','x','Raiz quadrada do valor absoluto.','sqrt(0.25)'],
   ['pow','x, y','Potência de expoente y.','pow(0.5, 2)'], ['exp','x','Exponencial na base e.','exp(-1)'],
   ['log','x','Logaritmo natural de um número positivo.','log(2)'], ['log10','x','Logaritmo decimal.','log10(100)'],
-  ['min','a, b','Menor argumento.','min(bass, 2)'], ['max','a, b','Maior argumento.','max(bass, 1)'],
+  ['min','a, b','Escolhe o menor valor. Use para limitar os picos do áudio.','min(bass, 2)'], ['max','a, b','Escolhe o maior valor. Use para definir um mínimo de brilho ou zoom.','max(bass, 1)'],
   ['floor','x','Inteiro arredondado para baixo.','floor(1.7)'], ['ceil','x','Inteiro arredondado para cima.','ceil(1.2)'],
-  ['int','x','Parte inteira conforme a implementação de EEL.','int(1.7)'],
-  ['sign','x','Sinal de x.','sign(-4)'],
+  ['int','x','Arredonda para baixo como floor nesta versão de EEL.','int(1.7)'],
+  ['sign','x','Retorna −1, 0 ou 1 conforme o sinal de x.','sign(-4)'],
   ['above','a, b','Retorna 1 se a > b, ou 0.','above(bass, 1.2)'],
   ['below','a, b','Retorna 1 se a < b, ou 0.','below(bass, 0.8)'],
   ['equal','a, b','Compara valores numéricos com a tolerância EEL.','equal(1, 1)'],
-  ['if','cond, a, b','Avalia a alternativa selecionada pela condição.','if(above(bass, 1), 1, 0)'],
-  ['bnot','x','Negação lógica numérica.','bnot(0)'], ['band','a, b','Conjunção lógica numérica.','band(1, 1)'],
-  ['bor','a, b','Disjunção lógica numérica.','bor(1, 0)'],
+  ['if','cond, a, b','Usa a se a condição for verdadeira ou b se for falsa. Permite trocar de efeito na batida.','if(above(bass, 1), 1, 0)'],
+  ['bnot','x','Inverte uma condição. Retorna 1 para falso e 0 para verdadeiro.','bnot(0)'], ['band','a, b','Retorna 1 quando as duas condições são verdadeiras.','band(1, 1)'],
+  ['bor','a, b','Retorna 1 quando pelo menos uma condição é verdadeira.','bor(1, 0)'],
   ['rand','max','Número pseudoaleatório abaixo de max. O comportamento depende da versão EEL.','rand(1)'],
   ['exec2','a, b','Avalia duas expressões em sequência.','exec2(q2 = 1, q2 + 1)'],
   ['exec3','a, b, c','Avalia três expressões em sequência.','exec3(q2 = 1, q3 = 2, q2 + q3)'],
@@ -100,8 +100,48 @@ const functions: [string,string,string,string][] = [
   ['gmegabuf','index','Segundo espaço de memória indexada do módulo.','gmegabuf(10)'],
   ['assign','destino, valor','Atribui valor a uma variável ou posição de memória.','assign(q2, 0.4)'],
   ['mod','a, b','Resto inteiro da divisão.','mod(7, 3)'],
+  ['div','a, b','Divide a por b. Use um divisor diferente de zero.','div(7, 3)'],
   ['sigmoid','x, y','Curva sigmoide com inclinação controlada por y.','sigmoid(0.5, 1)'],
 ];
+const families: Record<string,string[]> = {
+  'Ondas e ângulos': ['sin','cos','tan','asin','acos','atan','atan2','radians','degrees'],
+  'Curvas e potências': ['abs','sqr','sqrt','pow','exp','log','log10','sigmoid','exp2','log2','inversesqrt'],
+  'Limites e mistura': ['min','max','clamp','mix','smoothstep','step'],
+  'Números e passos': ['floor','ceil','int','sign','rand','mod','div','round','trunc','fract'],
+  'Condições': ['if','above','below','equal','bnot','band','bor'],
+  'Fluxo e memória': ['exec2','exec3','assign','loop','while','megabuf','gmegabuf'],
+  'Vetores e textura': ['length','distance','dot','normalize','texture','dFdx','dFdy','fwidth'],
+};
+function familyOf(name:string) {
+  return Object.keys(families).find(key=>families[key].includes(name));
+}
+// One runnable scalar expression per function, including the overloads offered by the editor.
+const glslCalls: Record<string,[string,string,string?]> = {
+  sin:['x','sin(time)'], cos:['x','cos(time)'], tan:['x','tan(0.3)'],
+  asin:['x','asin(0.5)'], acos:['x','acos(0.5)'], atan:['y, x','atan(uv.y, uv.x)','atan(x) converte uma inclinação em ângulo. Com dois argumentos, considera o quadrante.'],
+  radians:['graus','radians(45.0)','Converte graus em radianos para usar em sin e cos.'],
+  degrees:['radianos','degrees(0.01)','Converte radianos em graus.'],
+  abs:['x','abs(sin(time))'], sqrt:['x','sqrt(uv.x)','Raiz quadrada de um valor não negativo. Clareia tons intermediários.'],
+  pow:['x, y','pow(uv.x, 2.0)'], exp:['x','exp(-rad)'], log:['x','log(1.0 + rad)'],
+  exp2:['x','exp2(-rad)','Eleva 2 à potência x.'], log2:['x','log2(1.0 + rad)','Logaritmo de base 2 de um valor positivo.'],
+  inversesqrt:['x','inversesqrt(1.0 + rad)','Inverso da raiz quadrada de um valor positivo.'],
+  min:['a, b','min(bass, 1.0)'], max:['a, b','max(uv.x, 0.4)'],
+  clamp:['x, mín, máx','clamp(bass, 0.0, 1.0)','Mantém x entre os dois limites. Evita que a cor ultrapasse a faixa desejada.'],
+  mix:['a, b, t','mix(0.2, 1.0, uv.x)','Mistura a e b linearmente. Em 0 usa a, em 1 usa b.'],
+  smoothstep:['a, b, x','smoothstep(0.2, 0.8, rad)','Cria uma transição suave de 0 a 1 entre a e b. Use para suavizar bordas.'],
+  step:['limite, x','step(0.5, uv.x)','Retorna 0 abaixo do limite e 1 a partir dele. Cria um corte seco.'],
+  floor:['x','floor(uv.x * 5.0) / 5.0'], ceil:['x','ceil(uv.x * 5.0) / 5.0'], sign:['x','sign(sin(time))'],
+  mod:['x, y','mod(time, 1.0)','Calcula x − y × floor(x/y). Use para repetir um ciclo.'],
+  round:['x','round(uv.x)','Arredonda para o inteiro mais próximo.'], trunc:['x','trunc(time)','Descarta a parte fracionária, em direção a zero.'],
+  fract:['x','fract(uv.x * 5.0)','Subtrai floor(x). Repete uma rampa de 0 até quase 1.'],
+  length:['v','length(uv - 0.5)','Comprimento do vetor. Mede a distância à origem.'],
+  distance:['a, b','distance(uv, vec2(0.5))','Distância entre dois pontos. Use para desenhar círculos.'],
+  dot:['a, b','dot(uv, vec2(0.5))','Produto escalar. Soma os produtos dos componentes correspondentes.'],
+  normalize:['v','normalize(uv + 0.01).x','Preserva a direção e leva o comprimento do vetor a 1. Evite o vetor nulo.'],
+  dFdx:['x','dFdx(uv.x)','Estima a variação horizontal de x entre fragmentos vizinhos.'],
+  dFdy:['x','dFdy(uv.y)','Estima a variação vertical de x entre fragmentos vizinhos.'],
+  fwidth:['x','fwidth(rad)','Soma as variações absolutas nos dois eixos. Ajuda a suavizar contornos.'],
+};
 const layerHelp: Record<string,string> = {
   enabled: 'Ativa o slot.', sides: 'Número de lados do polígono.', additive: 'Ativa mesclagem aditiva.',
   thickoutline: 'Engrossa o contorno.', textured: 'Amostra a textura do feedback dentro da forma.',
@@ -151,7 +191,7 @@ export const reference: Entry[] = [
     typical: 'Média próxima de 1; transientes podem superar 2.', example: `zoom = 1 + 0.02 * (${name} - 1);`, address: frame,
   })),
   ...coordinates.map(([name,description,typical,example]): Entry => ({ name, syntax:name, group:'Coordenadas', description, typical, example, address:pixel })),
-  ...functions.map(([name,args,description,call]): Entry => ({name, syntax:`${name}(${args})`,group:'Funções EEL',description,typical:`Teste: ${call}`,example:`q1 = ${call};`,address:frame})),
+  ...functions.map(([name,args,description,call]): Entry => ({name, family:familyOf(name), call, syntax:`${name}(${args})`,group:'Funções EEL',description,typical:`Teste: ${call}`,example:`q1 = ${call};`,address:frame})),
   ...Array.from({length:32}, (_, i): Entry => ({
     name:`q${i + 1}`, syntax:`q${i + 1} = expressão;`, group:'Escopo e persistência',
     description:'Canal de passagem do init/per-frame para vértices, formas, ondas e shaders. O valor de init é restaurado antes do próximo per-frame.',
@@ -168,8 +208,13 @@ export const reference: Entry[] = [
     typical:`Padrão: ${value}.`, example:`${name} = ${name === 'enabled' ? 1 : value};`, address:{tab,slot:0,part:'base'},
   }))),
   ...layerInputs,
+  ...Object.entries(glslCalls).map(([name,[args,call,description]]): Entry => ({
+    name, syntax:`${name}(${args})`, group:'GLSL', family:familyOf(name), call,
+    description:description ?? functions.find(row=>row[0]===name)![2],
+    typical:`Teste: ${call}`, example:`shader_body {\n  ret = vec3(${call});\n}`, address:shader,
+  })),
   ...shaderEntries.map(([name,syntax,description,example]): Entry => ({
-    name,syntax,description,group:'GLSL',typical:name === 'resolution' ? 'Dimensões em pixels' : name === 'sampler_main' ? 'Textura de entrada' : 'Normalmente 0–1',
+    name,syntax,description,group:'GLSL',family:familyOf(name),call:name==='texture'?'texture(sampler_main, uv)':undefined,typical:name === 'resolution' ? 'Dimensões em pixels' : name === 'sampler_main' ? 'Textura de entrada' : 'Normalmente 0–1',
     example:`shader_body {\n  ${example}\n}`,address:name === 'decay' ? {tab:'warp'} : shader,
   })),
   { name:'Ciclo das equações', syntax:'Init → Per-frame → Per-pixel → Warp → Composite', group:'Guias',
@@ -183,10 +228,15 @@ export const reference: Entry[] = [
     typical:'JSON com EEL e GLSL; .milk sem shader para exportação.', example:'shader_body {\n  ret = texture(sampler_main, uv).rgb;\n}', address:shader },
 ];
 
+const byName = new Map<string,Entry[]>();
+for (const item of reference) {
+  const key=item.name.toLowerCase();
+  byName.set(key,[...byName.get(key)??[],item]);
+}
 export function entryFor(word: string, address: Address) {
-  const candidates = reference.filter(item => item.name.toLowerCase() === word.toLowerCase());
+  const candidates = byName.get(word.toLowerCase()) ?? [];
   if (address.tab === 'warp' || address.tab === 'comp') return candidates.find(item => item.group === 'GLSL' && (item.name === 'decay' ? address.tab === 'warp' : item.name !== 'hue_shader' || address.tab === 'comp')) ?? candidates.find(item => item.group === 'Áudio' || /^q\d+$/.test(item.name));
-  if (address.tab === 'pixel') return candidates.find(item => item.address.tab === 'pixel') ?? candidates[0];
+  if (address.tab === 'pixel') return candidates.find(item => item.address.tab === 'pixel') ?? candidates.find(item=>item.group!=='GLSL');
   return candidates.find(item => item.address.tab === address.tab && item.address.part === address.part)
     ?? (address.tab === 'waves' || address.tab === 'shapes' ? candidates.find(item => item.address.tab === address.tab) : undefined)
     ?? candidates.find(item => !['Coordenadas','GLSL'].includes(item.group));

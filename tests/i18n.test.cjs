@@ -55,6 +55,22 @@ for (const lang of ['pt-BR','en','zh-CN','hi','es','ar']) test('UI, capture and 
     assert.ok(messages.has(source),source);
     for (const key of keys) assert.match(t(source),new RegExp('(^|[^A-Za-z])'+key+'([^A-Za-z]|$)'),source);
   }
+  // Walkthrough strings are created after the static HTML is localized.
+  for (const file of ['tab-tour.js','capture-browser.js']) {
+    for (const [,source] of read(file).matchAll(/'([^'\n]+)'/g)) {
+      if (/[áãçéíóúâêõ]|^[A-Z].* /.test(source) && !['Microsoft Edge','Google Chrome','YouTube Music','Amazon Music','Apple Music'].includes(source)) {
+        assert.ok(messages.has(source),source);
+        if (lang !== 'pt-BR') assert.notEqual(t(source),source,source);
+      }
+    }
+  }
+  const browserTab = t('Guia do {browser}',{browser:'Edge'});
+  assert.ok(browserTab.includes('Edge'));
+  for (const tab of [browserTab,t('Janela'),t('Tela inteira'),t('Aba do navegador')]) {
+    assert.ok(t('No seletor, clique em “{tab}”.',{tab}).includes(tab));
+  }
+  const action = t('Compartilhar com áudio');
+  assert.ok(t('Clique em “{action}” e volte ao PutsPuts.',{action}).includes(action));
   assert.ok(labels.length>350);
   const missing=[...new Set(labels.filter(s=>!literal.test(s)&&!messages.has(s)))];
   assert.deepEqual(missing,[]);

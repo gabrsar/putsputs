@@ -1,6 +1,8 @@
 import * as monaco from 'monaco-editor/esm/vs/editor/editor.api';
-import { controlTokens, renderNumber, sliderDomain, type ControlToken } from './controlTokens';
+import { controlTokens, renderNumber, signalChoices, sliderDomain, type ControlToken } from './controlTokens';
 import type { Address } from './preset';
+import { entryFor } from './reference';
+import { showHelp } from './formulaHelp';
 
 export type ExperimentPhase = 'change' | 'commit';
 let dismissActive: (()=>void)|undefined;
@@ -13,6 +15,7 @@ function element<K extends keyof HTMLElementTagNameMap>(tag:K,text?:string) {
 
 export function installCodeControls(editor:monaco.editor.IStandaloneCodeEditor,options:{
   address:()=>Address; enabled:()=>boolean; experiment:(text:string,phase:ExperimentPhase)=>void;
+  audition:(text:string|null)=>void;
 }) {
   const root=element('div');
   root.className='code-control-popover';
@@ -24,6 +27,12 @@ export function installCodeControls(editor:monaco.editor.IStandaloneCodeEditor,o
   let editing=false,dragging=false;
   let pointerInside=false;
   let pendingOffset=-1;
+  let auditioning=false;
+  function stopPreview() {
+    if(!auditioning) return;
+    auditioning=false;
+    options.audition(null);
+  }
 
   function finish() {
     if(!active?.dirty) return;
@@ -36,6 +45,7 @@ export function installCodeControls(editor:monaco.editor.IStandaloneCodeEditor,o
     window.clearTimeout(opening);
     window.clearTimeout(closing);
     pendingOffset=-1;
+    stopPreview();
     finish();
     active=undefined;
     dragging=false;
@@ -62,7 +72,7 @@ export function installCodeControls(editor:monaco.editor.IStandaloneCodeEditor,o
   function tokenAt(model:monaco.editor.ITextModel,offset:number) {
     const version=model.getVersionId();
     if(cached?.model!==model || cached.version!==version) {
-      cached={model,version,tokens:controlTokens(model.getValue(),options.address())};
+      cached={model,version,tokens:controlTokens(model.getValue(),options.address(),true)};
     }
     const tokens=cached.tokens;
     let low=0,high=tokens.length;
@@ -84,11 +94,21 @@ export function installCodeControls(editor:monaco.editor.IStandaloneCodeEditor,o
     if(!position || rect.width===0 || position.top<0 || position.top>=rect.height) {close();return;}
     const lineTop=rect.top+position.top;
     if(lineTop<0||lineTop>=window.innerHeight) {close();return;}
-    const maxLeft=Math.max(8,window.innerWidth-root.offsetWidth-8);
-    root.style.left=`${Math.max(8,Math.min(maxLeft,rect.left+position.left-8))}px`;
-    root.style.top=`${lineTop+position.height+root.offsetHeight+3>window.innerHeight
-      ? Math.max(4,lineTop-root.offsetHeight-2)
-      : lineTop+position.height+2}px`;
+    const panel=(dom.closest('.editor-panel')??dom).getBoundingClientRect();
+    const left=Math.max(4,panel.left+6);
+    const right=Math.min(window.innerWidth-4,panel.right-6);
+    const top=Math.max(4,panel.top+4);
+    const bottom=Math.min(window.innerHeight-4,panel.bottom-4);
+    const below=lineTop+position.height+2;
+    const spaceBelow=bottom-below;
+    const spaceAbove=lineTop-top-2;
+    if(right<=left||Math.max(spaceBelow,spaceAbove)<=0){close();return;}
+    root.style.maxWidth=`${right-left}px`;
+    root.style.maxHeight='';
+    const above=root.offsetHeight>spaceBelow&&spaceAbove>spaceBelow;
+    root.style.maxHeight=`${above?spaceAbove:spaceBelow}px`;
+    root.style.left=`${Math.max(left,Math.min(right-root.offsetWidth,rect.left+position.left-8))}px`;
+    root.style.top=`${above?lineTop-root.offsetHeight-2:below}px`;
   }
 
   function mark() {
@@ -131,35 +151,77 @@ export function installCodeControls(editor:monaco.editor.IStandaloneCodeEditor,o
     dismissActive=close;
     active={model,token,end:token.end,dirty:false};
     root.replaceChildren();
+    root.classList.toggle('formula-picker',token.kind==='function');
     const title=element('div');
     title.className='code-control-heading';
-    const label=element('span',token.kind==='number'?(token.assignment??'Valor'):'Função');
+    const label=element('span',token.kind==='number'?(token.assignment??'Valor'):token.kind==='variable'?token.text:'Função');
     const restore=element('button','Restaurar');
     restore.type='button';
     title.append(label,restore);
     root.append(title);
-    root.setAttribute('aria-label',token.kind==='number'?'Editar valor no código':'Trocar função no código');
+    root.setAttribute('aria-label',token.kind==='number'?'Editar valor no código':token.kind==='variable'?'Editar variável no código':'Trocar função no código');
 
     if(token.kind==='function') {
-      const select=element('select');
-      select.dataset.primary='';
-      select.setAttribute('aria-label','Substituir função');
-      for(const choice of token.choices) {
-        const option=element('option',choice.signature);
-        option.value=choice.name;
-        option.title=choice.description;
-        select.append(option);
+      const grid=element('div');
+      grid.className='formula-choices';
+      grid.setAttribute('role','group');
+      grid.setAttribute('aria-label','Substituir função');
+      const hint=element('p','Passe o mouse para testar. Clique para escolher.');
+      hint.className='formula-picker-hint';
+      const help=element('div');
+      let current=token.text;
+      function describe(name:string) {
+        const item=entryFor(name,options.address());
+        if(item) showHelp(help,item);
       }
-      // EEL identifiers are case-insensitive, while GLSL function names are not.
-      const originalName=token.choices.some(choice=>choice.name===token.text)?token.text:token.text.toLowerCase();
-      select.value=originalName;
-      select.addEventListener('change',()=>replace(select.value,true));
-      restore.addEventListener('click',()=>{
-        replace(token.text,true);
-        select.value=originalName;
+      function markChoice(name:string) {
+        for(const button of grid.querySelectorAll('button')){
+          button.setAttribute('aria-pressed',String(button.dataset.name===current.toLowerCase()));
+          button.classList.toggle('trying',name===button.dataset.name&&name!==current.toLowerCase());
+        }
+      }
+      function preview(name:string) {
+        if(!active||active.model!==model) return;
+        markChoice(name);
+        describe(name);
+        if(name===current.toLowerCase()) {stopPreview();return;}
+        const source=model.getValue();
+        auditioning=true;
+        options.audition(source.slice(0,token.start)+name+source.slice(active.end));
+      }
+      const choices=[...token.choices].sort((a,b)=>Number(b.name===current.toLowerCase())-Number(a.name===current.toLowerCase()));
+      choices.forEach(choice=>{
+        const button=element('button',choice.name);
+        button.type='button';
+        button.dataset.name=choice.name;
+        if(choice.name===current.toLowerCase()) button.dataset.primary='';
+        button.setAttribute('aria-label',choice.signature);
+        button.addEventListener('pointerenter',()=>preview(choice.name));
+        button.addEventListener('focus',()=>{if(button.matches(':focus-visible')) preview(choice.name);});
+        button.addEventListener('click',()=>{
+          stopPreview();
+          current=choice.name;
+          replace(current,true);
+          markChoice(current);
+          describe(current);
+        });
+        grid.append(button);
       });
-      root.append(select);
-    } else {
+      function leaveChoices() {
+        stopPreview();
+        markChoice(current.toLowerCase());
+        describe(current);
+      }
+      grid.addEventListener('pointerleave',leaveChoices);
+      grid.addEventListener('focusout',event=>{if(!grid.contains(event.relatedTarget as Node)) leaveChoices();});
+      leaveChoices();
+      restore.addEventListener('click',()=>{
+        current=token.text;
+        replace(token.text,true);
+        leaveChoices();
+      });
+      root.append(hint,grid,help);
+    } else if(token.kind==='number') {
       const domain=sliderDomain(token);
       const row=element('div');
       row.className='code-control-value';
@@ -234,6 +296,38 @@ export function installCodeControls(editor:monaco.editor.IStandaloneCodeEditor,o
         });
         root.append(mod);
       }
+    } else {
+      const entry=entryFor(token.text,options.address());
+      if(entry) {
+        const help=element('div');
+        showHelp(help,entry);
+        root.append(help);
+      }
+      restore.addEventListener('click',()=>replace(token.text,true));
+    }
+
+    if(token.kind!=='function'&&!(token.kind==='number'&&token.shader&&token.integer)) {
+      const choices=signalChoices(options.address()).filter(name=>name!==token.text);
+      if(choices.length) {
+        const select=element('select');
+        if(token.kind==='variable') select.dataset.primary='';
+        select.setAttribute('aria-label','Substituir por variável');
+        const placeholder=element('option','Trocar por variável…');
+        placeholder.value='';
+        select.append(placeholder);
+        for(const name of choices) {
+          const option=element('option',name);
+          option.value=name;
+          select.append(option);
+        }
+        select.addEventListener('change',()=>{
+          if(!select.value) return;
+          const negative=token.kind==='number'&&token.value<0;
+          replace(negative?'(-'+select.value+')':select.value,true);
+          select.value='';
+        });
+        root.append(select);
+      }
     }
 
     window.addEventListener('pointerup',pointerUp);
@@ -266,6 +360,10 @@ export function installCodeControls(editor:monaco.editor.IStandaloneCodeEditor,o
   function scroll(event:Event) {
     if(active&&(!event.target||!root.contains(event.target as Node))) anchor();
   }
+  // Monaco can emit a leave while redrawing tokens after a slider edit.
+  // Only leaving the actual editor should cancel the next pending hover.
+  const host=editor.getDomNode();
+  host?.addEventListener('pointerleave',closeSoon);
   const subscriptions=[
     editor.onMouseMove(event=>{
       const target=event.target;
@@ -285,10 +383,9 @@ export function installCodeControls(editor:monaco.editor.IStandaloneCodeEditor,o
       opening=window.setTimeout(()=>{
         pendingOffset=-1;
         const token=tokenAt(model,offset);
-        if(token) show(model,token);
+        if(token&&token.kind!=='variable') show(model,token);
       },130);
     }),
-    editor.onMouseLeave(closeSoon),
     editor.onDidChangeModel(close),
     editor.onDidChangeModelContent(()=>{if(active&&!editing)close();}),
     editor.onDidScrollChange(anchor),
@@ -306,9 +403,16 @@ export function installCodeControls(editor:monaco.editor.IStandaloneCodeEditor,o
     }),
   ];
   return {
-    close,
+    close,tokenAt,
+    openAt(position:monaco.IPosition) {
+      const model=editor.getModel();
+      if(!model||!options.enabled()) return;
+      const token=tokenAt(model,model.getOffsetAt(position));
+      if(token) show(model,token);
+    },
     dispose() {
       close();
+      host?.removeEventListener('pointerleave',closeSoon);
       subscriptions.forEach(subscription=>subscription.dispose());
 
     },

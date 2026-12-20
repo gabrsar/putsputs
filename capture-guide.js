@@ -2,7 +2,9 @@
   const guide = document.getElementById('capture-guide');
   const start = document.getElementById('capture-start');
   const note = document.getElementById('capture-browser-note');
-  const firefox = /Firefox\//.test(navigator.userAgent);
+  const persistent = document.getElementById('capture-persistent');
+  const mic = document.getElementById('capture-guide-mic');
+  const {limited, warn} = window.captureBrowser;
   const text = (source) => window.PutsI18n?.t(source) ?? source;
 
   function blockedReason(kind = 'system') {
@@ -47,13 +49,13 @@
 
   function updateNote() {
     const blocked = blockedReason();
-    note.hidden = !blocked && !firefox;
-    if (blocked || firefox) {
-      const status = blocked || text('O Firefox pode abrir o seletor sem oferecer áudio. Se a opção não aparecer, use um arquivo de música ou tente compartilhar no Chrome ou Edge de computador.');
-      if (note.textContent !== status) note.textContent = status;
-    }
-    guide.querySelector('.tab-tour').hidden=Boolean(blocked||firefox);
-    start.hidden=start.disabled=Boolean(blocked||firefox);
+    note.hidden = !blocked && !limited;
+    if (limited) warn(note);
+    else if (blocked) note.textContent = blocked;
+    guide.querySelector('.tab-tour').hidden=Boolean(blocked||limited);
+    start.hidden=start.disabled=Boolean(blocked||limited);
+    mic.hidden = Boolean(blockedReason('mic'));
+    persistent.hidden = !window.remoteAudio || location.hostname !== 'localhost' || (start.hidden && mic.hidden);
     const secureLink = document.getElementById('capture-https-link');
     if (secureLink) {
       secureLink.hidden = window.isSecureContext || location.protocol !== 'http:';
@@ -72,29 +74,24 @@
     }
   };
   document.getElementById('capture-guide-close').onclick = () => guide.close();
-  function startCapture() {
-    if (blockedReason()) return;
+  // Keep the permission request in the initiating click, including in fullscreen.
+  start.onclick = () => {
+    if (limited || blockedReason()) return;
     guide.close();
-    if (['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) && window.remoteAudio) {
-      window.remoteAudio.open();
-    } else {
-      capture('system');
-    }
-  }
-  start.onclick = startCapture;
+    capture('system');
+  };
+  mic.onclick = () => {
+    guide.close();
+    capture('mic');
+  };
+  persistent.onclick = () => {
+    guide.close();
+    window.remoteAudio.open();
+  };
   document.getElementById('capture-guide-file').onclick = () => {
     guide.close();
     document.getElementById('file').click();
   };
-  document.getElementById('system').onclick = () => {
-    const localHost = ['localhost', '127.0.0.1', '[::1]'].includes(location.hostname) && window.remoteAudio;
-    const introStep = document.documentElement.dataset.intro;
-    if (blockedReason() || firefox || (!localHost && introStep !== 'source' && introStep !== 'done')) {
-      window.captureGuide.open();
-      return;
-    }
-    if (introStep !== 'source') document.getElementById('source-close').click();
-    startCapture();
-  };
+  document.getElementById('system').onclick = window.captureGuide.open;
   document.addEventListener('puts-language-change', updateNote);
 })();

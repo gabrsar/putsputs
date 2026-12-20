@@ -52,7 +52,7 @@
         message(text('A conexão com a janela de captura está indisponível. Compartilhe áudio diretamente nesta página.'));
         return;
       }
-      const target = window.open('', popupName, 'popup,width=540,height=460');
+      const target = window.open('', popupName, 'popup,width=620,height=720');
       if (!target) {
         message(text('Permita a abertura da janela de captura no navegador.'));
         return;

@@ -4,6 +4,7 @@ import Editor, { format } from './Editor';
 import { addressKey, layerSlots, parseBase, partLabels, shapeParts, tabs, waveParts, type Address, type Diagnostic, type Pages } from './preset';
 import type { ExperimentPhase } from './codeControls';
 import type { Entry } from './reference';
+import type { Telemetry } from './telemetry';
 
 type Location = { address: Address; sequence: number };
 
@@ -23,8 +24,10 @@ function Disclosure({ label, section, open, errors, onToggle, children }: {
 }
 
 type Props = {
-  id:string; pages:Pages; errors:Diagnostic[]; formatSignal:number; target:Location|null;
+  id:string; pages:Pages; errors:Diagnostic[]; formatSignal:number; target:Location|null; undoSignals:Record<string,number>;
   controls:boolean; onExperiment:(page:string,text:string,phase:ExperimentPhase)=>void;
+  onAudition:(page:string,text:string|null)=>void;
+  expressionValues:boolean; variables:Telemetry['variables'];
   onPage:(page:string,value:string)=>void; onPages:(pages:Pages)=>void; onEntry:(entry:Entry)=>void;
   onApply:()=>void; onCursor:(line:number,column:number,address:Address)=>void;
 };
@@ -67,7 +70,8 @@ export default function UnifiedEditor(props: Props) {
 
   function block(address:Address,label:string) {
     const key=addressKey(address);
-    return <Editor id={id+'-page'} address={address} value={pages[key]??''} errors={errors}
+    return <Editor id={id+'-page'} address={address} value={pages[key]??''} errors={errors} undoSignal={props.undoSignals[key]??0}
+      expressionValues={props.expressionValues} variables={props.variables} onAudition={text=>props.onAudition(key,text)}
       controls={props.controls} onExperiment={(text,phase)=>props.onExperiment(key,text,phase)} inlineLabel={label} onChange={value=>props.onPage(key,value)} onEntry={props.onEntry}
       onApply={props.onApply} onCursor={(line,column)=>props.onCursor(line,column,address)}/>;
   }

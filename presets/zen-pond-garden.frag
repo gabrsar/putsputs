@@ -1,4 +1,5 @@
 #version 300 es
+// @putsputs-parallel-compile
 precision highp float;
 
 uniform vec3 iResolution;
@@ -8,23 +9,27 @@ uniform float iScenePass;
 uniform vec2 iWaterMotion;
 uniform vec3 iSkyMotion;
 uniform vec4 iSceneSeed;
-// @choices Paisagem Névoa em ciclos | Árvore solitária | Bosque | Montanhas altas | Jardim mutável
+uniform vec4 iSeasonMotion;
+// @choices Cenario Fixo | Dinâmico
+// @choices Estacao Copa cheia | Sem folhas
+// @choices Arvores Árvore solitária | Bosque
 // @choices Ceu Poente | Alvorada | Lua | Encoberto | Variável | Noite estrelada | Poente rubro
 // @choices Agua Espelho | Correnteza | Chuva | Variável
 // @choices Ondulacoes Espelho com brisa | Margens vivas | Água batida
 // @choices Pintura Aguada | Sumi-e | Pincel seco | Papel molhado
-// @choices Detalhe Essencial | Médio | Completo
 // @choices Filtro Sem filtro | Índigo | Outono | Xilogravura | Luz difusa | Papel antigo
 // @choices Vento Brisa musical | Vento de outono | Quase calmo | Rajadas fortes
-uniform float Paisagem; // @slider 0 4 1 0
+uniform float Cenario; // @slider 0 1 1 0
+uniform float Estacao; // @slider 0 1 1 0
+uniform float Arvores; // @slider 0 1 1 1
+float Troncos, Porte, Galhos, Copa;
 uniform float Ceu; // @slider 0 6 1 0
 uniform float Agua; // @slider 0 3 1 1
 uniform float Ondulacoes; // @slider 0 2 1 1
 uniform float Pintura; // @slider 0 3 1 0
-uniform float Detalhe; // @slider 0 2 1 2
+const float Detalhe = 2.;
 uniform float Peixes; // @slider 0 6 1 2
-uniform float Folhas; // @slider 0 2 0.1 1
-uniform float Flores; // @slider 0 2 0.1 1
+float Folhas, Flores, leafGrowth;
 uniform float Filtro; // @slider 0 5 1 0
 uniform float Intensidade; // @slider 0 1 0.05 0.85
 uniform float Vento; // @slider 0 3 1 0
@@ -35,6 +40,8 @@ const vec3 ink = vec3(.13,.18,.18);
 const vec3 moss = vec3(.28,.38,.26);
 const vec3 rose = vec3(.78,.38,.40);
 const float shore = -.13;
+vec2 viewCenter;
+vec2 viewSize;
 
 float hash(vec2 p) {
   vec3 h = fract(vec3(p.xyx) * .1031);
@@ -43,7 +50,7 @@ float hash(vec2 p) {
 }
 
 bool variableGarden() {
-  return Paisagem == 4.;
+  return Cenario == 1.;
 }
 
 float skyMode() {
@@ -73,24 +80,31 @@ float lanternBankX(vec2 placement) {
 }
 
 float treeHeight() {
-  return variableGarden() ? mix(.75,1.06,sceneDraw(3.)) : 1.;
+  float height = Porte == 1. ? .83 : (Porte == 2. ? .69 : 1.);
+  return height * (variableGarden() ? mix(.75,1.06,sceneDraw(3.)) : 1.);
+}
+
+float treeWidth() {
+  return Porte == 3. ? .62 : (Porte == 2. ? .79 : 1.);
 }
 
 float canopyBend(float height) {
   float u = max(0.,(height - shore) * 1.83);
-  return variableGarden() ? (.16 * sceneDraw(4.) - .08) * u * u : 0.;
+  float bend = variableGarden() ? (.16 * sceneDraw(4.) - .08) * u * u : 0.;
+  if (Porte == 1.) bend -= sign(treeMap().y) * .30 * u;
+  return bend;
 }
 
 vec2 worldToTree(vec2 p, vec2 placement) {
-  if (!variableGarden()) return p;
+  if (!variableGarden() && Porte == 0.) return p;
   p.y = shore + (p.y - shore) / treeHeight();
-  p.x = .405 + (p.x - placement.x - canopyBend(p.y)) / placement.y;
+  p.x = .405 + (p.x - placement.x - canopyBend(p.y)) / (placement.y * treeWidth());
   return p;
 }
 
 vec2 treeToWorld(vec2 p) {
   vec2 placement = treeMap();
-  return vec2(placement.x + (p.x - .405) * placement.y + canopyBend(p.y),
+  return vec2(placement.x + (p.x - .405) * placement.y * treeWidth() + canopyBend(p.y),
     shore + (p.y - shore) * treeHeight());
 }
 
@@ -121,32 +135,41 @@ struct Branch {
   float bow;
 };
 
-const Branch boughs[24] = Branch[24](
-  Branch(vec2(.405,-.104),vec2(.481,.021),.029,.018,-.028),
-  Branch(vec2(.481,.021),vec2(.410,.132),.018,.012,.016),
-  Branch(vec2(.410,.132),vec2(.225,.216),.013,.007,.025),
-  Branch(vec2(.225,.216),vec2(.030,.264),.007,.003,-.016),
-  Branch(vec2(.030,.264),vec2(-.155,.302),.003,.0013,.018),
-  Branch(vec2(.102,.260),vec2(-.035,.191),.0035,.0012,-.015),
-  Branch(vec2(.225,.216),vec2(.194,.322),.0058,.0024,.024),
-  Branch(vec2(.194,.322),vec2(.213,.393),.0024,.0010,.011),
-  Branch(vec2(.194,.322),vec2(.075,.361),.0028,.0012,-.013),
-  Branch(vec2(.410,.132),vec2(.467,.246),.011,.0058,-.020),
-  Branch(vec2(.467,.246),vec2(.535,.341),.0058,.0024,.014),
-  Branch(vec2(.535,.341),vec2(.514,.403),.0024,.0010,.012),
-  Branch(vec2(.467,.246),vec2(.617,.267),.0048,.0020,.017),
-  Branch(vec2(.617,.267),vec2(.685,.313),.0020,.0008,-.006),
-  Branch(vec2(.617,.267),vec2(.674,.225),.0020,.0009,.010),
-  Branch(vec2(.481,.021),vec2(.333,.102),.008,.0020,-.018),
-  Branch(vec2(.405,-.104),vec2(.270,-.121),.023,.0010,.007),
-  Branch(vec2(.405,-.104),vec2(.525,-.118),.016,.0010,-.008),
-  Branch(vec2(.030,.264),vec2(-.042,.328),.0031,.00095,.010),
-  Branch(vec2(.194,.322),vec2(.147,.407),.0026,.00086,-.010),
-  Branch(vec2(.467,.246),vec2(.405,.311),.0033,.00095,.007),
-  Branch(vec2(.535,.341),vec2(.639,.391),.0025,.00093,-.008),
-  Branch(vec2(.333,.102),vec2(.296,.175),.0027,.00075,.011),
-  Branch(vec2(.617,.267),vec2(.638,.184),.0023,.00070,.006)
-);
+// Explicit indexed lookups keep ANGLE from materializing arrays of structs per fragment.
+const int boughCount = 28;
+Branch boughAt(int index) {
+  switch (index) {
+    case 0: return Branch(vec2(.405,-.104),vec2(.481,.021),.029,.018,-.028);
+    case 1: return Branch(vec2(.481,.021),vec2(.410,.132),.018,.012,.016);
+    case 2: return Branch(vec2(.410,.132),vec2(.225,.216),.013,.007,.025);
+    case 3: return Branch(vec2(.225,.216),vec2(.030,.264),.007,.003,-.016);
+    case 4: return Branch(vec2(.030,.264),vec2(-.155,.302),.003,.0013,.018);
+    case 5: return Branch(vec2(.102,.260),vec2(-.035,.191),.0035,.0012,-.015);
+    case 6: return Branch(vec2(.225,.216),vec2(.194,.322),.0058,.0024,.024);
+    case 7: return Branch(vec2(.194,.322),vec2(.213,.393),.0024,.0010,.011);
+    case 8: return Branch(vec2(.194,.322),vec2(.075,.361),.0028,.0012,-.013);
+    case 9: return Branch(vec2(.410,.132),vec2(.467,.246),.011,.0058,-.020);
+    case 10: return Branch(vec2(.467,.246),vec2(.535,.341),.0058,.0024,.014);
+    case 11: return Branch(vec2(.535,.341),vec2(.514,.403),.0024,.0010,.012);
+    case 12: return Branch(vec2(.467,.246),vec2(.617,.267),.0048,.0020,.017);
+    case 13: return Branch(vec2(.617,.267),vec2(.685,.313),.0020,.0008,-.006);
+    case 14: return Branch(vec2(.617,.267),vec2(.674,.225),.0020,.0009,.010);
+    case 15: return Branch(vec2(.481,.021),vec2(.333,.102),.008,.0020,-.018);
+    case 16: return Branch(vec2(.405,-.104),vec2(.270,-.121),.023,.0010,.007);
+    case 17: return Branch(vec2(.405,-.104),vec2(.525,-.118),.016,.0010,-.008);
+    case 18: return Branch(vec2(.030,.264),vec2(-.042,.328),.0031,.00095,.010);
+    case 19: return Branch(vec2(.194,.322),vec2(.147,.407),.0026,.00086,-.010);
+    case 20: return Branch(vec2(.467,.246),vec2(.405,.311),.0033,.00095,.007);
+    case 21: return Branch(vec2(.535,.341),vec2(.639,.391),.0025,.00093,-.008);
+    case 22: return Branch(vec2(.333,.102),vec2(.296,.175),.0027,.00075,.011);
+    case 23: return Branch(vec2(.617,.267),vec2(.638,.184),.0023,.00070,.006);
+    case 24: return Branch(vec2(-.042,.328),vec2(-.112,.355),.0017,.00065,.009);
+    case 25: return Branch(vec2(.147,.407),vec2(.126,.465),.0015,.00058,-.008);
+    case 26: return Branch(vec2(.405,.311),vec2(.360,.366),.0017,.00058,.010);
+    case 27: return Branch(vec2(.639,.391),vec2(.698,.431),.0016,.00060,-.009);
+    default: return Branch(vec2(.405,-.104),vec2(.481,.021),.029,.018,-.028);
+  }
+}
 
 struct Spray {
   int bough;
@@ -158,69 +181,97 @@ struct Spray {
   float attachment;
 };
 
-const Spray sprays[50] = Spray[50](
-  Spray(4, vec2(-.131,.036),.99,.96,false,5,1.),
-  Spray(5, vec2(-.123,-.036),.79,.59,true,3,1.),
-  Spray(3, vec2(-.071,.053),1.12,.86,false,5,1.),
-  Spray(8, vec2(-.104,.024),.98,.98,false,4,1.),
-  Spray(7, vec2(.076,.019),1.06,.88,false,4,1.),
-  Spray(6, vec2(.068,.036),.86,.69,false,3,1.),
-  Spray(11,vec2(-.071,.033),.90,.93,true,4,1.),
-  Spray(10,vec2(.075,.049),1.06,.94,false,5,1.),
-  Spray(13,vec2(.070,.021),.85,.79,false,3,1.),
-  Spray(14,vec2(.067,-.034),.77,.65,false,4,1.),
-  Spray(15,vec2(-.074,.013),.67,.43,false,2,1.),
-  Spray(2, vec2(-.043,.059),.68,.67,true,3,1.),
-  Spray(12,vec2(.016,.073),.72,.70,false,4,1.),
-  Spray(18,vec2(-.062,.027),.77,.83,false,4,1.),
-  Spray(19,vec2(-.046,.014),.74,.75,false,3,1.),
-  Spray(20,vec2(.020,.058),.78,.87,true,4,1.),
-  Spray(21,vec2(.059,.012),.82,.85,false,3,1.),
-  Spray(22,vec2(-.052,.014),.69,.58,true,3,1.),
-  Spray(23,vec2(.072,-.029),.71,.63,false,3,1.),
-  Spray(4, vec2(-.077,-.038),.59,.41,true,4,.46),
-  Spray(4, vec2(-.039,.062),.67,.52,true,4,.82),
-  Spray(5, vec2(-.052,-.044),.53,.32,true,3,.49),
-  Spray(3, vec2(-.038,-.045),.53,.39,true,3,.41),
-  Spray(3, vec2(-.022,.059),.64,.45,true,3,.69),
-  Spray(6, vec2(-.071,.006),.59,.43,true,4,.62),
-  Spray(8, vec2(-.039,.063),.61,.52,true,4,.60),
-  Spray(18,vec2(-.081,.014),.59,.35,true,3,.49),
-  Spray(19,vec2(.045,.026),.58,.51,true,4,.60),
-  Spray(7, vec2(.047,-.031),.54,.40,true,3,.56),
-  Spray(9, vec2(.037,.045),.49,.29,true,3,.48),
-  Spray(10,vec2(-.044,.041),.62,.51,true,4,.46),
-  Spray(11,vec2(.041,.034),.52,.39,true,3,.66),
-  Spray(20,vec2(-.046,.020),.66,.44,true,4,.63),
-  Spray(12,vec2(.045,-.047),.64,.46,true,4,.55),
-  Spray(13,vec2(.048,.045),.57,.52,true,3,.49),
-  Spray(14,vec2(.028,.029),.53,.41,true,3,.56),
-  Spray(21,vec2(.027,.042),.47,.38,true,3,.65),
-  Spray(22,vec2(-.034,.022),.48,.35,true,3,.53),
-  Spray(4, vec2(-.068,.028),.57,.28,true,4,.71),
-  Spray(5, vec2(-.027,.052),.53,.32,true,4,.31),
-  Spray(18,vec2(-.032,-.032),.52,.28,true,3,.74),
-  Spray(6, vec2(.038,.043),.48,.32,true,3,.37),
-  Spray(8, vec2(-.033,-.035),.49,.30,true,4,.78),
-  Spray(19,vec2(-.056,.019),.52,.30,true,4,.78),
-  Spray(9, vec2(-.030,.038),.49,.25,true,3,.72),
-  Spray(10,vec2(.055,-.018),.56,.30,true,4,.62),
-  Spray(11,vec2(-.051,.032),.57,.36,true,4,.80),
-  Spray(12,vec2(.056,.039),.53,.37,true,4,.34),
-  Spray(13,vec2(.070,-.005),.55,.32,true,4,.78),
-  Spray(23,vec2(.043,.022),.54,.28,true,4,.61)
-);
+const int sprayCount = 54;
+Spray sprayAt(int index) {
+  switch (index) {
+    case 0: return Spray(4, vec2(-.131,.036),.99,.96,false,5,1.);
+    case 1: return Spray(5, vec2(-.123,-.036),.79,.59,true,3,1.);
+    case 2: return Spray(3, vec2(-.071,.053),1.12,.86,false,5,1.);
+    case 3: return Spray(8, vec2(-.104,.024),.98,.98,false,4,1.);
+    case 4: return Spray(7, vec2(.076,.019),1.06,.88,false,4,1.);
+    case 5: return Spray(6, vec2(.068,.036),.86,.69,false,3,1.);
+    case 6: return Spray(11,vec2(-.071,.033),.90,.93,true,4,1.);
+    case 7: return Spray(10,vec2(.075,.049),1.06,.94,false,5,1.);
+    case 8: return Spray(13,vec2(.070,.021),.85,.79,false,3,1.);
+    case 9: return Spray(14,vec2(.067,-.034),.77,.65,false,4,1.);
+    case 10: return Spray(15,vec2(-.074,.013),.67,.43,false,2,1.);
+    case 11: return Spray(2, vec2(-.043,.059),.68,.67,true,3,1.);
+    case 12: return Spray(12,vec2(.016,.073),.72,.70,false,4,1.);
+    case 13: return Spray(18,vec2(-.062,.027),.77,.83,false,4,1.);
+    case 14: return Spray(19,vec2(-.046,.014),.74,.75,false,3,1.);
+    case 15: return Spray(20,vec2(.020,.058),.78,.87,true,4,1.);
+    case 16: return Spray(21,vec2(.059,.012),.82,.85,false,3,1.);
+    case 17: return Spray(22,vec2(-.052,.014),.69,.58,true,3,1.);
+    case 18: return Spray(23,vec2(.072,-.029),.71,.63,false,3,1.);
+    case 19: return Spray(4, vec2(-.077,-.038),.59,.41,true,4,.46);
+    case 20: return Spray(4, vec2(-.039,.062),.67,.52,true,4,.82);
+    case 21: return Spray(5, vec2(-.052,-.044),.53,.32,true,3,.49);
+    case 22: return Spray(3, vec2(-.038,-.045),.53,.39,true,3,.41);
+    case 23: return Spray(3, vec2(-.022,.059),.64,.45,true,3,.69);
+    case 24: return Spray(6, vec2(-.071,.006),.59,.43,true,4,.62);
+    case 25: return Spray(8, vec2(-.039,.063),.61,.52,true,4,.60);
+    case 26: return Spray(18,vec2(-.081,.014),.59,.35,true,3,.49);
+    case 27: return Spray(19,vec2(.045,.026),.58,.51,true,4,.60);
+    case 28: return Spray(7, vec2(.047,-.031),.54,.40,true,3,.56);
+    case 29: return Spray(9, vec2(.037,.045),.49,.29,true,3,.48);
+    case 30: return Spray(10,vec2(-.044,.041),.62,.51,true,4,.46);
+    case 31: return Spray(11,vec2(.041,.034),.52,.39,true,3,.66);
+    case 32: return Spray(20,vec2(-.046,.020),.66,.44,true,4,.63);
+    case 33: return Spray(12,vec2(.045,-.047),.64,.46,true,4,.55);
+    case 34: return Spray(13,vec2(.048,.045),.57,.52,true,3,.49);
+    case 35: return Spray(14,vec2(.028,.029),.53,.41,true,3,.56);
+    case 36: return Spray(21,vec2(.027,.042),.47,.38,true,3,.65);
+    case 37: return Spray(22,vec2(-.034,.022),.48,.35,true,3,.53);
+    case 38: return Spray(4, vec2(-.068,.028),.57,.28,true,4,.71);
+    case 39: return Spray(5, vec2(-.027,.052),.53,.32,true,4,.31);
+    case 40: return Spray(18,vec2(-.032,-.032),.52,.28,true,3,.74);
+    case 41: return Spray(6, vec2(.038,.043),.48,.32,true,3,.37);
+    case 42: return Spray(8, vec2(-.033,-.035),.49,.30,true,4,.78);
+    case 43: return Spray(19,vec2(-.056,.019),.52,.30,true,4,.78);
+    case 44: return Spray(9, vec2(-.030,.038),.49,.25,true,3,.72);
+    case 45: return Spray(10,vec2(.055,-.018),.56,.30,true,4,.62);
+    case 46: return Spray(11,vec2(-.051,.032),.57,.36,true,4,.80);
+    case 47: return Spray(12,vec2(.056,.039),.53,.37,true,4,.34);
+    case 48: return Spray(13,vec2(.070,-.005),.55,.32,true,4,.78);
+    case 49: return Spray(23,vec2(.043,.022),.54,.28,true,4,.61);
+    case 50: return Spray(24,vec2(-.045,.026),.64,.43,false,4,1.);
+    case 51: return Spray(25,vec2(.023,.042),.65,.39,true,4,1.);
+    case 52: return Spray(26,vec2(-.043,.020),.62,.41,false,4,1.);
+    case 53: return Spray(27,vec2(.051,.015),.63,.36,true,4,1.);
+    default: return Spray(4, vec2(-.131,.036),.99,.96,false,5,1.);
+  }
+}
+
+// Redirect the outer limbs onto separate trunks while retaining their attachment points.
+Branch gardenBough(int index) {
+  if (Troncos >= 1. && index == 2)
+    return Branch(vec2(.255,.055),vec2(.225,.216),.015,.007,-.033);
+  if (Troncos == 2. && index == 12)
+    return Branch(vec2(.58,.052),vec2(.617,.267),.013,.002,.039);
+  return boughAt(index);
+}
 
 bool keepBough(int index) {
   // Prune whole terminal branches, including every spray and falling leaf attached to them.
+  if (Galhos == 0. && (index >= 18 || index == 8 || index == 14)) return false;
   if (!variableGarden()) return true;
   bool terminal = index == 7 || index == 8 || index == 11 || index == 13 ||
     index == 14 || index >= 18;
   return !terminal || sceneDraw(float(index) + 177.) > .24;
 }
 
-Spray variantSpray(int index) {
-  Spray spray = sprays[index];
+bool keepSpray(int index, int bough) {
+  if (Detalhe < 1. && index % 2 == 1) return false;
+  if (Detalhe < 2. && index >= 13) return false;
+  if (Copa < .68 && (index >= 19 || index % 3 == 1)) return false;
+  if (variableGarden() && index > 17 && sceneDraw(float(index) + 133.) < .19) return false;
+  return keepBough(bough);
+}
+
+Spray variantSpray(int index, Spray spray) {
+  spray.forks = clamp(spray.forks + int(Galhos) - 1,2,6);
+  spray.size *= .79 + .21 * Copa;
+  spray.fullness *= .65 + .35 * Copa;
   if (!variableGarden()) return spray;
   float r = sceneDraw(float(index) + 18.);
   float s = sceneDraw(float(index) + 98.);
@@ -278,24 +329,37 @@ void paint(inout vec4 layer, vec3 pigment, float opacity) {
 
 void paintLeaf(inout vec4 layer, vec2 p, vec2 foot, vec2 axis, float size, float seed, float aa) {
   if (Folhas <= 0.) return;
-  float opacity = smoothstep(seed * .58,seed * .58 + .42,Folhas);
+  float growth = smoothstep(seed * .53,seed * .53 + .47,leafGrowth);
+  if (growth <= .01) return;
+  float opacity = smoothstep(seed * .58,seed * .58 + .42,Folhas) * growth;
+  if (Estacao < .5) size *= mix(.24,1.,growth);
   vec2 q = p - foot;
-  if (max(abs(q.x), abs(q.y)) > size + .003) return;
-  vec2 local = vec2(dot(q, axis), dot(q, across(axis))) / size;
-  float u = clamp((local.x - .13) / .87, 0., 1.);
-  float bend = .16 * u * (1. - u);
-  float edge = .59 * u * (1. - u) * (1.38 - .54 * u);
-  float side = local.y - bend;
-  float d = max(abs(side) - edge, max(.13 - local.x, local.x - 1.));
-  float outline = stroke(d * size, aa) * .91;
-  float stem = stroke(brush(q, vec2(0.), axis * size * .24, .00065, .00045), aa);
-  paint(layer, leafShade, stem * .88 * opacity);
-  vec3 tint = mix(leafShade, leafLight, .25 + .48 * seed + .20 * step(0., side));
-  tint *= .78 + .22 * smoothstep(0., .055, -d);
-  float vein = stroke(abs(side) * size - .00048, aa) * sin(3.14159 * u);
-  float fiber = noise(vec2(local.x * 3.7, local.y * 33. + seed * 27.));
-  tint = mix(tint, leafLight + .09, vein * .44 + .25 * fiber);
-  paint(layer, tint, outline * (.85 + .15 * fiber) * opacity);
+  if (max(abs(q.x), abs(q.y)) > size * 1.34 + .003) return;
+  vec2 sideAxis = across(axis) * (seed < .5 ? -1. : 1.);
+  vec2 companion = axis * .63 + sideAxis * .7766;
+  vec2 lower = axis * .35 - sideAxis * .93675;
+  vec2 upper = axis * .80 - sideAxis * .60;
+  vec2 offset = q - axis * size * .18;
+  vec2 upperOffset = q - axis * size * .42;
+  vec4 lengths = size * vec4(1.,mix(.68,.91,seed),.76,.88);
+  // Four leaves share one brush calculation.
+  vec4 alongLeaf = vec4(dot(q,axis),dot(offset,companion),dot(q,lower),dot(upperOffset,upper)) / lengths;
+  vec4 crossLeaf = vec4(dot(q,across(axis)),dot(offset,across(companion)),
+    dot(q,across(lower)),dot(upperOffset,across(upper))) / lengths;
+  vec4 u = clamp((alongLeaf - .13) / .87,0.,1.);
+  vec4 bend = .16 * u * (1. - u);
+  vec4 edge = .59 * u * (1. - u) * (1.38 - .54 * u);
+  vec4 side = crossLeaf - bend;
+  vec4 distance = max(abs(side) - edge,max(.13 - alongLeaf,alongLeaf - 1.)) * lengths;
+  float brushEdge = max(aa,.00125);
+  vec2 nearest = min(distance.xz,distance.yw);
+  float outline = stroke(min(nearest.x,nearest.y),brushEdge) * .89;
+  float wash = noise(vec2(dot(q,axis) / size * 2.7,dot(q,across(axis)) / size * 5. + seed * 9.));
+  vec2 sides = mix(side.yw,side.xz,lessThan(distance.xz,distance.yw));
+  float leafSide = nearest.x < nearest.y ? sides.x : sides.y;
+  vec3 tint = mix(leafShade,leafLight,.28 + .44 * seed + .12 * smoothstep(-.13,.13,leafSide));
+  tint = mix(tint,leafLight,.19 * wash);
+  paint(layer,tint,outline * (.81 + .19 * wash) * opacity);
 }
 
 void paintBlossom(inout vec4 layer, vec2 p, vec2 heart, float size, float seed, float aa) {
@@ -344,13 +408,18 @@ float gust(float t) {
   return .52 + .28 * sin(t * .42) + .20 * sin(t * .79 + 1.5);
 }
 
-float twigWind(float t, float id) {
+vec2 sprayTip(vec2 restTip, float size, float t, float id, int bough) {
   float wind = windStrength();
-  if (Vento == 3.) {
-    return wind * (.010 + .020 * gust(t) + .0085 * sin(t * 1.15 + id * .42));
-  }
-  float flex = Vento == 2. ? .46 : 1.;
-  return flex * ((.0068 + .009 * wind) * sin(t * .62 + id * .46) + .006 * wind);
+  float limb = hash(vec2(float(bough),7.4));
+  float shoot = hash(vec2(id,2.9));
+  float delayed = t - (restTip.x + .2) * 2.4;
+  float pulse = gust(delayed);
+  float sway = sin(delayed * mix(.41,.73,limb) + limb * 6.283185);
+  float flutter = sin(t * mix(1.05,2.1,shoot) + shoot * 6.283185);
+  float flex = mix(1.10,.62,smoothstep(.46,1.12,size)) * (Vento == 2. ? .38 : 1.);
+  float push = (Vento == 3. ? .014 : .006) * wind * pulse;
+  return restTip + flex * vec2(push + (.003 + .008 * wind * pulse) * sway + .002 * flutter,
+    .0035 * (sway * .7 + flutter * .3) * (.45 + wind));
 }
 
 // Five tapered growths and their short forks reuse the parent curve for attachment.
@@ -389,7 +458,7 @@ void paintBranchlets(inout vec4 layer, vec2 p, Branch shoot, vec2 axis, float se
 }
 
 void paintSpray(inout vec4 layer, vec2 p, Spray spray, float id, float aa, float t, bool reflected) {
-  Branch parent = boughs[spray.bough];
+  Branch parent = gardenBough(spray.bough);
   vec2 root = spray.attachment == 1. ? parent.to : along(parent,spray.attachment);
   vec2 tip = root + spray.reach;
   // Reject the whole subtree before calculating any of its descendants.
@@ -397,10 +466,9 @@ void paintSpray(inout vec4 layer, vec2 p, Spray spray, float id, float aa, float
   if (any(lessThan(p,min(root,tip) - pad)) ||
       any(greaterThan(p,max(root,tip) + pad))) return;
   float seed = hash(vec2(id * 2.77, 12.9));
-  vec2 forward = normalize(spray.reach);
+  tip = sprayTip(tip,spray.size,t,id,spray.bough);
+  vec2 forward = normalize(tip - root);
   vec2 side = across(forward);
-  float flex = clamp(dot(p - root, forward) / length(spray.reach),0.,1.);
-  p.x -= .9 * twigWind(t,id) * flex * flex;
   Branch twig = Branch(root, tip, .0019 * spray.size, .00048, (seed - .48) * .025);
   paint(layer, ink, stroke(curvedBrush(p, twig, aa), aa) * .89);
   // Each varying fork carries its own twigs and blossom stems.
@@ -419,7 +487,7 @@ void paintSpray(inout vec4 layer, vec2 p, Spray spray, float id, float aa, float
         any(greaterThan(p,max(foot,end) + pad))) continue;
     Branch shoot = Branch(foot, end, mix(.00112,.00072,u), .00042, signSide * (r - .28) * .010);
     paint(layer, mix(ink, leafShade, .23), stroke(curvedBrush(p, shoot, aa), aa) * .85);
-    if (!reflected && Detalhe > 1.) {
+    if (!reflected && Detalhe > 1. && Galhos > 0.) {
       paintBranchlets(layer,p,shoot,direction,fract(r + .41 * s),aa);
     }
 
@@ -429,7 +497,7 @@ void paintSpray(inout vec4 layer, vec2 p, Spray spray, float id, float aa, float
     paintLeaf(layer, p, along(twig, u * .94), normalize(forward + side * signSide * mix(1.1,2.9,r)),
       mix(.014,.032,r) * spray.size, s, aa);
 
-    if (Folhas > 1. && s < Folhas - 1.) {
+    if (Folhas > 0. && s < max(Folhas - 1.,Copa - 1.)) {
       paintLeaf(layer,p,along(shoot,.78),normalize(direction + normal),
         mix(.013,.023,r) * spray.size,s,aa);
     }
@@ -458,9 +526,19 @@ void paintSpray(inout vec4 layer, vec2 p, Spray spray, float id, float aa, float
 
 void paintTree(inout vec4 layer, vec2 p, float aa, float tooth, float t, bool reflected) {
   vec4 bristle = vec4(1.,0.,0.,0.);
-  for (int i = 0; i < (Detalhe < 2. ? 18 : boughs.length()); i++) {
+  for (int i = 0; i < (Detalhe < 2. ? 18 : boughCount); i++) {
     if (!keepBough(i)) continue;
-    vec4 frame = brushFrame(p,boughs[i],.009 + aa * 2.);
+    vec4 frame = brushFrame(p,gardenBough(i),.009 + aa * 2.);
+    if (frame.x < bristle.x) bristle = frame;
+  }
+  if (Troncos >= 1.) {
+    Branch left = Branch(vec2(.385,-.108),vec2(.255,.055),.022,.015,.032);
+    vec4 frame = brushFrame(p,left,.009 + aa * 2.);
+    if (frame.x < bristle.x) bristle = frame;
+  }
+  if (Troncos == 2.) {
+    Branch right = Branch(vec2(.428,-.108),vec2(.58,.052),.019,.013,-.025);
+    vec4 frame = brushFrame(p,right,.009 + aa * 2.);
     if (frame.x < bristle.x) bristle = frame;
   }
   if (bristle.x < .009 + aa) {
@@ -488,20 +566,12 @@ void paintTree(inout vec4 layer, vec2 p, float aa, float tooth, float t, bool re
     paint(layer, ink * .83, rim * broad * .55);
   }
   if (p.y > .060) {
-    for (int i = 0; i < (Detalhe < 2. ? 13 : (reflected ? 19 : sprays.length())); i++) {
-      if ((Detalhe < 1. && i % 2 == 1) || !keepBough(sprays[i].bough)) continue;
-      if (variableGarden() && i > 17 && sceneDraw(float(i) + 133.) < .19) continue;
-      paintSpray(layer,p,variantSpray(i),float(i) + 1.,aa,t,reflected);
+    for (int i = 0; i < (Detalhe < 2. ? 13 : (reflected ? 19 : sprayCount)); i++) {
+      Spray spray = sprayAt(i);
+      if (!keepSpray(i,spray.bough)) continue;
+      paintSpray(layer,p,variantSpray(i,spray),float(i) + 1.,aa,t,reflected);
     }
   }
-}
-
-float treeSway(float height, float t) {
-  float bend = clamp((height - shore) / .49,0.,1.);
-  float weight = mix(.1,.3,smoothstep(.03,.22,height));
-  float wind = (.015 + .004 * windStrength()) * sin(t * .49 - bend * 1.17);
-  if (Vento == 3.) wind += bend * windStrength() * (.013 + .027 * gust(t));
-  return bend * weight * wind;
 }
 
 // Uneven exposed rock faces with the top edge picked out in warm dry pigment.
@@ -592,8 +662,7 @@ vec4 garden(vec2 p, float aa, float tooth, float t, bool reflected) {
   }
 
   vec2 tree = worldToTree(p,placement);
-  tree.x -= treeSway(tree.y,t);
-  if (tree.x > -.40 && tree.x < .88 && tree.y > shore - .005 && tree.y < .53) {
+  if (tree.x > -.52 && tree.x < 1. && tree.y > shore - .005 && tree.y < .65) {
     paintTree(layer,tree,aa,tooth,t,reflected);
   }
 
@@ -673,43 +742,51 @@ struct DistantTree {
   float distance;
 };
 
-const DistantTree grove[15] = DistantTree[15](
-  DistantTree(vec2(-.72,-.026),.059,-.23,2.60),
-  DistantTree(vec2(-.58,-.028),.051,.27,2.42),
-  DistantTree(vec2(-.49,-.029),.064,-.25,2.44),
-  DistantTree(vec2(-.33,-.034),.050,.15,2.32),
-  DistantTree(vec2(-.21,-.035),.064,-.34,2.30),
-  DistantTree(vec2(.15,-.038),.067,.24,2.19),
-  DistantTree(vec2(.31,-.036),.047,-.27,2.43),
-  DistantTree(vec2(.63,-.035),.064,.16,2.34),
-  DistantTree(vec2(-.55,-.042),.083,-.23,1.78),
-  DistantTree(vec2(-.43,-.056),.099,.23,1.58),
-  DistantTree(vec2(-.28,-.066),.108,-.23,1.48),
-  DistantTree(vec2(.19,-.068),.094,.22,1.68),
-  DistantTree(vec2(.72,-.091),.123,-.19,1.22),
-  DistantTree(vec2(-.15,-.088),.137,.22,1.09),
-  DistantTree(vec2(.023,-.101),.166,-.25,.91)
-);
+const int groveTreeCount = 15;
+DistantTree groveTreeAt(int index) {
+  switch (index) {
+    case 0: return DistantTree(vec2(-.72,-.026),.059,-.23,2.60);
+    case 1: return DistantTree(vec2(-.58,-.028),.051,.27,2.42);
+    case 2: return DistantTree(vec2(-.49,-.029),.064,-.25,2.44);
+    case 3: return DistantTree(vec2(-.33,-.034),.050,.15,2.32);
+    case 4: return DistantTree(vec2(-.21,-.035),.064,-.34,2.30);
+    case 5: return DistantTree(vec2(.15,-.038),.067,.24,2.19);
+    case 6: return DistantTree(vec2(.31,-.036),.047,-.27,2.43);
+    case 7: return DistantTree(vec2(.63,-.035),.064,.16,2.34);
+    case 8: return DistantTree(vec2(-.55,-.042),.083,-.23,1.78);
+    case 9: return DistantTree(vec2(-.43,-.056),.099,.23,1.58);
+    case 10: return DistantTree(vec2(-.28,-.066),.108,-.23,1.48);
+    case 11: return DistantTree(vec2(.19,-.068),.094,.22,1.68);
+    case 12: return DistantTree(vec2(.72,-.091),.123,-.19,1.22);
+    case 13: return DistantTree(vec2(-.15,-.088),.137,.22,1.09);
+    case 14: return DistantTree(vec2(.023,-.101),.166,-.25,.91);
+    default: return DistantTree(vec2(-.72,-.026),.059,-.23,2.60);
+  }
+}
 
 vec3 paintGrove(vec3 wash, vec2 p, float aa, float reveal, vec3 air) {
-  if (reveal < .002 || p.y < shore - .018 || p.y > .13) return wash;
-  for (int i = Detalhe < 2. ? 8 : 0; i < grove.length(); i++) {
-    DistantTree tree = grove[i];
+  if (reveal < .002 || p.y < shore - .018 || p.y > .23) return wash;
+  for (int i = Detalhe < 2. ? 8 : 0; i < groveTreeCount; i++) {
+    DistantTree tree = groveTreeAt(i);
     if (variableGarden()) {
       float variation = sceneDraw(float(i) + 53.);
+      if (sceneDraw(float(i) + 211.) < .18) continue;
       tree.root.x += (variation - .5) * .19;
       tree.root.y += (sceneDraw(float(i) + 71.) - .5) * .025;
       tree.size *= mix(.73,1.14,variation);
       tree.lean *= variation < .5 ? -1. : 1.;
     }
     vec2 q = (p - tree.root) / tree.size;
-    if (abs(q.x) > 1.20 || q.y < -.18 || q.y > 1.19) continue;
+    bool distant = tree.distance > 1.7;
+    // Leave room for the reused boughs, lean, and soft foliage around the tips.
+    vec2 extent = distant ? vec2(1.20,1.19) : vec2(1.80,1.30);
+    if (abs(q.x) > extent.x || q.y < -.18 || q.y > extent.y) continue;
     float transmission = exp(-.49 * tree.distance);
     float detail = smoothstep(.053,.162,tree.size);
     float presence = reveal * mix(.35,1.,smoothstep(.03,.67,reveal - .13 * tree.distance));
     float seed = hash(vec2(float(i) + .31,4.9));
     float offset = tree.lean * .68;
-    if (tree.distance > 2.) {
+    if (distant) {
       vec2 shoulder = vec2(offset,.47);
       vec2 tip = vec2(offset * 1.56,.94);
       float bark = brush(q,vec2(0.),shoulder,.035,.016);
@@ -727,14 +804,14 @@ vec3 paintGrove(vec3 wash, vec2 p, float aa, float reveal, vec3 air) {
 
     // Reuse the painted tree's boughs at a smaller scale, with a minimum ink stroke.
     float scale = mix(.49,.54,seed);
-    float hand = i % 2 == 0 ? 1. : -1.;
+    float hand = sceneDraw(float(i) + 240.) < .5 ? 1. : -1.;
     vec2 model = vec2(.405,-.104) + scale * vec2((q.x - offset * q.y) * hand,q.y);
     float inkFloor = max(.0018,aa * scale / tree.size * .63);
     float soft = max(inkFloor * .82,mix(.006,.003,detail));
     float silhouette = 0.;
     float crown = 0.;
-    for (int j = 0; j < 16; j++) {
-      Branch bough = boughs[j];
+    for (int j = 0; j < 12; j++) {
+      Branch bough = boughAt(j);
       float span = length(bough.to - bough.from);
       if (span < soft * 5. || bough.width < inkFloor * .79) continue;
       bough.width = max(inkFloor,bough.width);
@@ -749,9 +826,10 @@ vec3 paintGrove(vec3 wash, vec2 p, float aa, float reveal, vec3 air) {
     wash = mix(wash,wood,presence * fade * silhouette * mix(.36,.83,detail));
     float pigment = noise(vec2(q.x * 13. + float(i),q.y * 24.));
     float bloom = smoothstep(.32,.79,crown * pigment) * .82 + crown * .24;
-    float canopy = min(1.,max(Folhas,Flores));
-    float blush = clamp(Flores / max(.01,Flores + Folhas),0.,1.) * detail;
-    vec3 leaves = mix(vec3(.41,.47,.34),vec3(.74,.41,.40),min(1.,blush * 1.56));
+    float leafCover = Folhas * leafGrowth;
+    float canopy = min(1.,max(leafCover,Flores));
+    float blush = clamp(Flores / max(.01,Flores + leafCover),0.,1.);
+    vec3 leaves = mix(vec3(.41,.47,.34),vec3(.74,.41,.40),blush);
     wash = mix(wash,mix(air,leaves,transmission),bloom * presence * mix(.29,.73,detail) * canopy);
   }
   return wash;
@@ -779,8 +857,8 @@ vec4 ridgeHeights(float x) {
     + .006 * noise(vec2(x * 48., 18.2));
   float spines = .089 * (1. - smoothstep(0.,.39,abs(x + .52)))
     + .103 * (1. - smoothstep(0.,.34,abs(x - .15)));
-  distant += spines * (Paisagem == 3. ? 1.06 : .78);
-  if (Paisagem == 3.) {
+  distant += spines * .78;
+  if (variableGarden() && sceneDraw(26.) > .63) {
     float leftPeak = 1. - smoothstep(0.,.39,abs(x + .51));
     float centerPeak = 1. - smoothstep(0.,.24,abs(x + .05));
     distant += .100 * leftPeak + .139 * centerPeak;
@@ -981,28 +1059,28 @@ float glide(float age, float id, bool leaf) {
 }
 
 vec3 falling(vec3 pigment, vec2 p, float t, float aa) {
-  if (p.x < -.35 || p.x > 1.74 || p.y < -.40 || p.y > .51) return pigment;
+  if (p.x < -1.2 || p.x > 1.74 || p.y < -.40 || p.y > .61) return pigment;
   for (int i = 0; i < sheddingSprays.length(); i++) {
     if (i >= 8 && Vento != 3.) break;
     float id = float(i);
     int sprayId = sheddingSprays[i];
-    if ((Detalhe < 1. && sprayId % 2 == 1) || (Detalhe < 2. && sprayId >= 13)) continue;
-    Spray source = variantSpray(sprayId);
-    if (!keepBough(source.bough)) continue;
+    Spray source = sprayAt(sprayId);
+    if (!keepSpray(sprayId,source.bough)) continue;
+    source = variantSpray(sprayId,source);
     bool leaf = source.leafTip;
-    float visible = clamp(leaf ? Folhas : Flores,0.,1.);
+    float visible = clamp(leaf ? Folhas * leafGrowth : Flores,0.,1.);
     if (visible <= 0.) continue;
     float age = mod(t + .6 + id * 2.73,17.5 + id * .62);
     float flight = leaf ? 7.7 + .23 * id : 5.9 + .38 * id;
     float impact = age - flight;
     if (impact > 5.) continue;
 
-    vec2 tip = along(boughs[source.bough],source.attachment) + source.reach;
-    if (leaf) tip += normalize(source.reach) * (.013 * source.size);
     float birth = t - age;
     float landingY = shore - .070 - .017 * mod(id * 2.,5.);
-    tip.x += treeSway(tip.y,birth) + .9 * twigWind(birth,float(sprayId) + 1.);
-    if (variableGarden()) tip = treeToWorld(tip);
+    vec2 root = along(gardenBough(source.bough),source.attachment);
+    vec2 tip = sprayTip(root + source.reach,source.size,birth,float(sprayId) + 1.,source.bough);
+    if (leaf) tip += normalize(tip - root) * (.013 * source.size);
+    tip = treeToWorld(tip);
     vec2 center = tip;
     if (impact < 0.) {
       float u = age / flight;
@@ -1030,7 +1108,7 @@ vec3 falling(vec3 pigment, vec2 p, float t, float aa) {
       pigment = mix(pigment,tint,mark * .84 * visible * exitFade * smoothstep(0.,.22,age));
     } else {
       center += vec2(glide(flight,id,leaf),landingY - tip.y);
-      float slide = impact * (leaf ? .025 + .034 * iWaterMotion.x : .012);
+      float slide = impact * (leaf ? .012 + .016 * iWaterMotion.x : .006);
       vec2 d = p - center;
       if (d.x < -.16 || d.x > max(.16,slide + .016) || abs(d.y) > .055) continue;
       float r = length(d * vec2(1.,3.1));
@@ -1047,6 +1125,44 @@ vec3 falling(vec3 pigment, vec2 p, float t, float aa) {
   return pigment;
 }
 
+vec3 seasonalLeaves(vec3 pigment, vec2 p, float t, float aa) {
+  if (iSeasonMotion.z <= 0. || p.y > .64 || p.y < shore - .27) return pigment;
+  float elapsed = iSeasonMotion.y;
+  for (int i = 0; i < sprayCount; i++) {
+    float id = float(i) + 1.;
+    float seed = hash(vec2(id,18.7));
+    float delay = .83 * seed;
+    float age = elapsed - delay;
+    if (age <= 0.) continue;
+    Spray spray = sprayAt(i);
+    if (!keepSpray(i,spray.bough)) continue;
+    spray = variantSpray(i,spray);
+    Branch bough = gardenBough(spray.bough);
+    vec2 root = along(bough,spray.attachment);
+    vec2 tip = sprayTip(root + spray.reach,spray.size,t - age,id,spray.bough);
+    vec2 origin = treeToWorld(mix(root,tip,.55 + .36 * seed));
+    float flight = mix(1.25,2.05,seed);
+    float progress = min(age / flight,1.);
+    float landed = max(0.,age - flight);
+    float landingY = shore - mix(.028,.20,seed);
+    vec2 center = vec2(origin.x + glide(progress * flight,id,true) + landed * .018,
+      mix(origin.y,landingY,progress * mix(.38,1.,progress)));
+    vec2 q = p - center;
+    if (abs(q.y) > .036 || abs(q.x) > .063) continue;
+    float flutter = sin(age * 9. + id) * (1. - progress);
+    q.x += .013 * flutter;
+    q.y += q.x * (.34 * flutter + .19);
+    vec2 size = vec2(mix(.006,.012,seed),mix(.003,.0045,abs(flutter)));
+    float leaves = oval(q,size,.29 + aa * 35.);
+    leaves = max(leaves,oval(q - vec2(.017,-.013) * (1. + progress),size * .84,.37));
+    leaves = max(leaves,oval(q + vec2(.014,-.015) * (1. + progress),size * .72,.41));
+    float opacity = smoothstep(0.,.13,age) * (1. - smoothstep(2.85,3.6,elapsed));
+    vec3 tint = mix(leafShade,leafLight,.22 + .65 * seed);
+    pigment = mix(pigment,tint,leaves * opacity * min(1.,iSeasonMotion.z * 1.6));
+  }
+  return pigment;
+}
+
 // Overlapping broad petals painted from the far side of the lotus to its front.
 struct LotusPetal {
   vec2 foot;
@@ -1055,17 +1171,21 @@ struct LotusPetal {
   float light;
 };
 
-const LotusPetal lotusPetals[7] = LotusPetal[7](
-  LotusPetal(vec2(-.005,.009),vec2(-.037,.026),.0077,.30),
-  LotusPetal(vec2(-.006,.010),vec2(-.024,.041),.0086,.58),
-  LotusPetal(vec2(.002,.012),vec2(.006,.050),.0094,.79),
-  LotusPetal(vec2(.008,.011),vec2(.030,.039),.0091,.66),
-  LotusPetal(vec2(.012,.009),vec2(.043,.024),.0075,.55),
-  LotusPetal(vec2(.002,.007),vec2(-.020,.028),.0107,.77),
-  LotusPetal(vec2(.006,.006),vec2(.024,.029),.0109,.94)
-);
+const int lotusPetalCount = 7;
+LotusPetal lotusPetalAt(int index) {
+  switch (index) {
+    case 0: return LotusPetal(vec2(-.005,.009),vec2(-.037,.026),.0077,.30);
+    case 1: return LotusPetal(vec2(-.006,.010),vec2(-.024,.041),.0086,.58);
+    case 2: return LotusPetal(vec2(.002,.012),vec2(.006,.050),.0094,.79);
+    case 3: return LotusPetal(vec2(.008,.011),vec2(.030,.039),.0091,.66);
+    case 4: return LotusPetal(vec2(.012,.009),vec2(.043,.024),.0075,.55);
+    case 5: return LotusPetal(vec2(.002,.007),vec2(-.020,.028),.0107,.77);
+    case 6: return LotusPetal(vec2(.006,.006),vec2(.024,.029),.0109,.94);
+    default: return LotusPetal(vec2(-.005,.009),vec2(-.037,.026),.0077,.30);
+  }
+}
 
-vec3 lotusPaint(vec3 pigment, vec2 p, float t, float aa, float tooth) {
+vec3 lotusPaint(vec3 pigment, vec2 p, float t, float aa, float tooth, vec2 lotusGrowth) {
   float radius = length(p * vec2(1.,3.1));
   float ring = .5 + .5 * cos(radius * 142. - t * 1.02);
   pigment += pow(ring, 7.) * .052 * exp(-radius * 10.);
@@ -1080,10 +1200,10 @@ vec3 lotusPaint(vec3 pigment, vec2 p, float t, float aa, float tooth) {
   vec3 green = mix(leafShade, leafLight, .22 + .32 * smoothstep(-.8,1.,local.y));
   green += smoothstep(.84,1.,veins) * .092 * smoothstep(.18,.54,length(local));
   green += tooth * .048;
-  pigment = mix(pigment,green,mask * .96 * min(Folhas,1.));
+  pigment = mix(pigment,green,mask * .96 * min(lotusGrowth.x,1.));
 
-  for (int i = 0; i < lotusPetals.length() && Flores > 0.; i++) {
-    LotusPetal petal = lotusPetals[i];
+  for (int i = 0; i < lotusPetalCount; i++) {
+    LotusPetal petal = lotusPetalAt(i);
     vec2 axis = petal.tip - petal.foot;
     vec2 offset = p - petal.foot;
     float u = dot(offset,axis) / dot(axis,axis);
@@ -1093,7 +1213,7 @@ vec3 lotusPaint(vec3 pigment, vec2 p, float t, float aa, float tooth) {
     vec3 tint = mix(vec3(.52,.20,.31), mix(rose,vec3(1.,.85,.72),petal.light),
       smoothstep(-.06,.96,u));
     tint += .10 * smoothstep(.36,.91,u) * stroke(abs(side) - .001,aa) + tooth * .039;
-    pigment = mix(pigment, tint, outline * .96 * min(Flores,1.));
+    pigment = mix(pigment,tint,outline * .96 * min(lotusGrowth.y,1.));
   }
   return pigment;
 }
@@ -1278,49 +1398,74 @@ void main() {
   float aspect = iResolution.x / iResolution.y;
   float viewWidth = max(1.39, aspect);
   float narrow = 1. - smoothstep(1.39,1.77,aspect);
-  vec2 p = (uv - vec2(.5,.5 + .04 * narrow)) * viewWidth / vec2(1.,aspect);
-  p.x += .074 * narrow;
+  viewSize = vec2(viewWidth,viewWidth / aspect);
+  viewCenter = narrow * vec2(.074,-.04 * viewSize.y);
+  vec2 p = (uv - .5) * viewSize + viewCenter;
   float aa = viewWidth / iResolution.x;
   float t = iInk.x;
   float grain = hash(floor(gl_FragCoord.xy)) - .5;
   float tooth = noise(p * 246.) - .5;
   vec2 paperCoord = vec2(p.x + .73 * p.y,p.y - .25 * p.x);
   float paperFibers = noise(paperCoord * vec2(187.,650.)) - .5;
-  // The grove emerges from the mist, holds, then recedes over a full cycle.
-  float phase = mod(t + 8.,64.);
-  float reveal = smoothstep(5.,23.,phase) * (1. - smoothstep(43.,62.,phase));
-  if (Paisagem == 1.) reveal = 0.;
-  if (Paisagem == 2.) reveal = 1.;
-  if (Paisagem == 3.) reveal *= .46;
-  if (variableGarden()) reveal = mix(.23,.99,sceneDraw(17.)) * mix(.81,1.,reveal);
+  // One stable composition per scene, shared by the painting and its reflection.
+  Troncos = 0.;
+  Porte = 0.;
+  Galhos = 1.;
+  Copa = 1.;
+  Folhas = 1.;
+  Flores = 1.;
+  float reveal = 0.;
+  if (variableGarden()) {
+    Troncos = floor(sceneDraw(27.) * 3.);
+    Porte = floor(sceneDraw(28.) * 4.);
+    Galhos = floor(sceneDraw(29.) * 3.);
+    Copa = mix(.36,1.92,sceneDraw(30.));
+    Folhas = mix(.48,1.65,sceneDraw(31.));
+    Flores = mix(.35,1.75,sceneDraw(32.));
+    if (Arvores == 1.) reveal = mix(.74,1.,sceneDraw(17.));
+  }
+  vec2 lotusGrowth = vec2(Folhas,Flores);
+  leafGrowth = iSeasonMotion.w > .5 ? iSeasonMotion.x : 1. - Estacao;
   float sceneHeight = ceil(iResolution.y * .8) * aa;
+  float depth = shore - p.y;
+  vec2 sourceUv = vec2(uv.x,-depth / sceneHeight);
+  float mode = waterMode() == 0. ? .43 : (waterMode() == 2. ? 1.17 : 1.);
+  float flow = p.x;
+  vec2 ripple = vec2(0.);
+  vec2 mirror = p;
+  if (iScenePass != 1. && depth > 0.) {
+    float lane = mix(.27,1.15,smoothstep(.014,.44,depth))
+      * mix(.81,1.18,noise(vec2(depth * 15.,6.2)));
+    // Integrate travel so energy changes do not move the reflection itself.
+    flow -= .45 * mode * lane * ((Vento == 3. ? .347 : .268) * t + iWaterMotion.y);
+    ripple = shorelineRipples(p,depth,flow,t * .55,mode);
+    float depthShape = noise(vec2(p.x * 9.,depth * 26.)) - .5;
+    mirror = vec2(p.x - mode * (.002 + .015 * depth),
+      shore + depth * (1.45 + .047 * depthShape) + ripple.x);
+  }
+  // Keep one call site for the painting so drivers can inline it only once.
+  bool scenePass = iScenePass == 1.;
+  bool sampledScene = iScenePass == 2.;
+  bool reflected = !scenePass && depth > 0.;
+  vec3 painted = vec3(0.);
+  if (scenePass || (!reflected && (!sampledScene || sourceUv.y > 1.)) ||
+      (reflected && !sampledScene && depth < .62)) {
+    vec2 position = scenePass ? vec2(p.x,shore + gl_FragCoord.y * aa) : (reflected ? mirror : p);
+    float softness = reflected ? aa * 1.45 + smoothstep(0.,.18,depth) * (.0026 + depth * .021) : aa;
+    painted = paintedStage(position,softness,t,reveal,reflected);
+  }
   if (iScenePass == 1.) {
-    p.y = shore + gl_FragCoord.y * aa;
-    color = vec4(paintedStage(p,aa,t,reveal,false),1.);
+    color = vec4(painted,1.);
     return;
   }
   vec3 pigment;
   if (p.y >= shore) {
-    vec2 sourceUv = vec2(uv.x,(p.y - shore) / sceneHeight);
-    if (iScenePass == 2. && sourceUv.y <= 1.) pigment = texture(iScene,sourceUv).rgb;
-    else pigment = paintedStage(p,aa,t,reveal,false);
+    pigment = sampledScene && sourceUv.y <= 1. ? texture(iScene,sourceUv).rgb : painted;
   } else {
-    float depth = shore - p.y;
-    // Water carries the pigment field downstream. Both clocks only accumulate
-    // distance, with more travel in the foreground than at the far bank.
-    float mode = waterMode() == 0. ? .43 : (waterMode() == 2. ? 1.17 : 1.);
-    float lane = mix(.27,1.15,smoothstep(.014,.44,depth))
-      * mix(.81,1.18,noise(vec2(depth * 15.,6.2)));
-    float travel = mode * lane * ((Vento == 3. ? .347 : .268) * t + iWaterMotion.y);
-    float flow = p.x - travel;
     float current = draggedPigment(vec2(flow * 8.5,depth * 99. / (1. + depth * .51)));
     float washShift = noise(vec2(flow * 3.7,depth * 24.));
     // The underlying reflected picture stays anchored. Passing water redistributes
     // the ink into fixed downstream samples instead of shifting the whole image.
-    float depthShape = noise(vec2(p.x * 9.,depth * 26.)) - .5;
-    vec2 ripple = shorelineRipples(p,depth,flow,t,mode);
-    vec2 mirror = vec2(p.x - mode * (.002 + .015 * depth),
-      shore + depth * (1.45 + .047 * depthShape) + ripple.x);
     vec3 reflection = vec3(.61,.69,.65);
     if (depth < .62) {
       vec3 mirrored;
@@ -1334,10 +1479,7 @@ void main() {
           + texture(iScene,reflectedUv - spread * 2.2).rgb * .30
           + texture(iScene,reflectedUv + vec2(0.,spread.y)).rgb * .12;
         mirrored = mix(direct,trailing,blur * (.42 + .30 * current));
-      } else {
-        float soft = aa * 1.45 + smoothstep(0.,.18,depth) * (.0026 + depth * .021);
-        mirrored = paintedStage(mirror,soft,t,reveal,true);
-      }
+      } else mirrored = painted;
       reflection = mix(mirrored,reflection,smoothstep(.43,.62,depth));
     }
     float sky = skyMode();
@@ -1372,10 +1514,11 @@ void main() {
     if (variableGarden()) padCenter = vec2(-.47 + .89 * sceneDraw(16.),-.29 - .098 * sceneDraw(24.));
     vec2 lotus = p - padCenter;
     if (abs(lotus.x) < .40 && abs(lotus.y) < .15) {
-      pigment = lotusPaint(pigment, lotus, t, aa, tooth);
+      pigment = lotusPaint(pigment,lotus,t,aa,tooth,lotusGrowth);
     }
   }
   pigment = falling(pigment,p,t,aa);
+  pigment = seasonalLeaves(pigment,p,t,aa);
   float margin = smoothstep(.31, .74, length(uv - .5));
   float paperGrain = (.011 * grain + .031 * tooth + .027 * paperFibers) * mix(.67,1.,Detalhe * .5);
   if (Pintura == 1.) {

@@ -8,17 +8,17 @@ import Worker from 'monaco-editor/esm/vs/editor/editor.worker?worker';
 import { addressKey, baseValueRange, inheritedBaseParameters, isBaseAddress, parseBase, neutralBaseValue, applyNeutralBaseParameters, type Address, type Diagnostic } from './preset';
 import BaseParameters, { type ParameterRow } from './BaseParameters';
 import { installCodeControls, type ExperimentPhase } from './codeControls';
-import { functionChoices, isShader } from './controlTokens';
 import { entryFor, reference, type Entry } from './reference';
+import { installExpressionOverlay } from './expressionOverlay';
+import type { Telemetry } from './telemetry';
 
 self.MonacoEnvironment = { getWorker: () => new Worker() };
 const number = /(?:\d+(?:\.\d*)?|\.\d+)(?:[eE][+-]?\d+)?/;
 const language = (address: Address) => address.tab === 'warp' || address.tab === 'comp' ? 'milk-glsl' : 'milk-eel';
 const modelAddresses = new WeakMap<monaco.editor.ITextModel, Address>();
-const widgetModels = new WeakSet<monaco.editor.ITextModel>();
+const widgetModels = new WeakMap<monaco.editor.ITextModel,ReturnType<typeof installCodeControls>>();
 const completionNames = [...new Set(reference.map(item => item.name))].filter(name => /^\w+$/.test(name));
 
-const functions = reference.filter(item => item.group === 'Funções EEL').map(item => item.name);
 for (const id of ['milk-eel', 'milk-glsl']) {
   monaco.languages.register({ id });
   monaco.languages.setLanguageConfiguration(id, {
@@ -28,7 +28,7 @@ for (const id of ['milk-eel', 'milk-glsl']) {
   });
   monaco.languages.setMonarchTokensProvider(id, {
     ignoreCase: id === 'milk-eel',
-    functions,
+    functions:reference.filter(item=>item.family && (item.group==='GLSL')===(id==='milk-glsl')).map(item=>item.name),
     keywords: id === 'milk-glsl' ? ['shader_body','const','uniform','in','out','for','while','if','else','break','continue','return','true','false','discard'] : [],
     types: ['float','int','bool','vec2','vec3','vec4','mat2','mat3','mat4','sampler2D','void','uniform'],
     tokenizer: {
@@ -51,9 +51,10 @@ for (const id of ['milk-eel', 'milk-glsl']) {
         const item = entryFor(name, context);
         if (!item) return [];
         if (id === 'milk-glsl' && !['GLSL','Áudio','Escopo e persistência'].includes(item.group)) return [];
-        const fun = item.group === 'Funções EEL' || name === 'texture';
+        const fun = !!item.family;
+        if (fun && isBaseAddress(context)) return [];
         return [{ label: name, kind: fun ? monaco.languages.CompletionItemKind.Function : monaco.languages.CompletionItemKind.Variable,
-          detail: item.syntax, documentation: item.description, range,
+          detail: item.syntax, documentation: [item.description,item.call].filter(Boolean).join('\n'), range,
           insertText: fun ? name + '(${1})' : name,
           insertTextRules: fun ? monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet : undefined }];
       }) };
@@ -64,12 +65,11 @@ for (const id of ['milk-eel', 'milk-glsl']) {
       const word = model.getWordAtPosition(position);
       const context = modelAddresses.get(model);
       const item = word && context && entryFor(word.word, context);
-      if (word && context && widgetModels.has(model)
-        && /^\s*\(/.test(model.getLineContent(position.lineNumber).slice(word.endColumn - 1))
-        && [1,2].some(arity=>functionChoices(word.word,isShader(context),arity).length>1)) return null;
       if (!item || !word) return null;
+      // Hide the native tooltip only if this exact call has an interactive replacement.
+      if (item.family && widgetModels.get(model)?.tokenAt(model,model.getOffsetAt(position))?.kind==='function') return null;
       return { range: new monaco.Range(position.lineNumber, word.startColumn, position.lineNumber, word.endColumn),
-        contents: [{ value: '\x60' + item.syntax + '\x60 · ' + item.group }, { value: item.description }, { value: item.typical }] };
+        contents: [{ value: '\x60' + item.syntax + '\x60 · ' + item.group }, { value: item.description }, { value: item.call?'\x60'+item.call+'\x60':item.typical }] };
     },
   });
   monaco.languages.registerDocumentFormattingEditProvider(id, {
@@ -120,13 +120,16 @@ monaco.editor.defineTheme('milk-lab', {
   },
 });
 
-type Props = { id:string; address:Address; value:string; errors:Diagnostic[]; formatSignal?:number;
+type Props = { id:string; address:Address; value:string; errors:Diagnostic[]; formatSignal?:number; undoSignal?:number;
   inlineLabel?:string; controls:boolean; onExperiment:(text:string,phase:ExperimentPhase)=>void;
+  expressionValues:boolean; variables:Telemetry['variables'];
+  onAudition:(text:string|null)=>void;
   onChange:(value:string)=>void; onEntry:(entry:Entry)=>void; onApply:()=>void; onCursor:(line:number,col:number)=>void };
 export default function Editor(props: Props) {
   const div = useRef<HTMLDivElement>(null);
   const editor = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
   const controlRef = useRef<ReturnType<typeof installCodeControls>|null>(null);
+  const expressionRef=useRef<ReturnType<typeof installExpressionOverlay>|null>(null);
   const models = useRef(new Map<string, monaco.editor.ITextModel>());
   const views = useRef(new Map<string, monaco.editor.ICodeEditorViewState>());
   const latest = useRef(props);
@@ -148,8 +151,11 @@ export default function Editor(props: Props) {
       address:()=>latest.current.address,
       enabled:()=>latest.current.controls,
       experiment:(text,phase)=>latest.current.onExperiment(text,phase),
+      audition:text=>latest.current.onAudition(text),
     });
     controlRef.current=widgets;
+    const expression=installExpressionOverlay(instance,props.variables,()=>latest.current.expressionValues&&latest.current.address.tab==='frame');
+    expressionRef.current=expression;
     if (inline) instance.onDidContentSizeChange(event => {
       if (event.contentHeightChanged) setHeight(Math.max(53, Math.min(event.contentHeight, 1500)));
     });
@@ -163,13 +169,16 @@ export default function Editor(props: Props) {
       const position = e.target.position;
       const word = position && instance.getModel()?.getWordAtPosition(position)?.word;
       const entry = word && entryFor(word, latest.current.address);
-      if (entry && e.target.type === monaco.editor.MouseTargetType.CONTENT_TEXT) latest.current.onEntry(entry);
+      if (!position||e.target.type!==monaco.editor.MouseTargetType.CONTENT_TEXT||!e.event.leftButton||!instance.getSelection()?.isEmpty()) return;
+      if (entry) latest.current.onEntry(entry);
+      widgets.openAt(position);
     });
     const map = models.current;
-    return () => { widgets.dispose(); instance.dispose(); map.forEach(model=>model.dispose()); map.clear(); };
+    return () => { expression.dispose(); widgets.dispose(); instance.dispose(); map.forEach(model=>model.dispose()); map.clear(); };
   }, []);
 
   const key = props.id + '/' + addressKey(props.address);
+  useEffect(()=>{expressionRef.current?.refresh();},[props.expressionValues,key]);
   useEffect(() => {
     const instance = editor.current;
     if (!instance) return;
@@ -192,7 +201,7 @@ export default function Editor(props: Props) {
   useEffect(()=>{
     const model=editor.current?.getModel();
     if(model) {
-      if(props.controls) widgetModels.add(model);
+      if(props.controls && controlRef.current) widgetModels.set(model,controlRef.current);
       else widgetModels.delete(model);
     }
     if(!props.controls) controlRef.current?.close();
@@ -218,6 +227,14 @@ export default function Editor(props: Props) {
   }, [key, props.errors]);
 
   const lastFormat = useRef(props.formatSignal);
+  const lastUndo = useRef({key,signal:props.undoSignal});
+  useEffect(()=>{
+    const previous=lastUndo.current;
+    lastUndo.current={key,signal:props.undoSignal};
+    if(previous.key!==key||previous.signal===props.undoSignal||props.undoSignal===undefined) return;
+    controlRef.current?.close();
+    editor.current?.trigger('toolbar','undo',null);
+  },[key,props.undoSignal]);
   useEffect(() => {
     if (lastFormat.current === props.formatSignal) return;
     lastFormat.current = props.formatSignal;

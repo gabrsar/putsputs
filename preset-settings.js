@@ -153,7 +153,7 @@ const PresetSettings=(()=>{
  const meters=['meterMode','Barras','Linha','Espelhado'];
  const models={
   'file:presets/zen-harmonics.frag':['model','Original','Banho de cor','Ondas cruzadas'],
-  'file:presets/zen-string-spiral.frag':['model','Espiral de fios','Papel noturno','Linhas e curvas','Grafite suave','Traço angular','Tinta de 1 bit','Retícula de pontos','Hachura diagonal','Grão de tinta'],
+  'file:presets/zen-string-spiral.frag':['model','Espiral de fios','Papel noturno','Linhas e curvas','Grafite suave','Traço angular','Tinta de 1 bit','Retícula de pontos','Hachura diagonal','Grão de tinta','Fio único'],
   'file:presets/zen-painted-paper.frag':['model','Pincel','Giz de cera','Desenho sem fim','Voronoi','Tinta de 1 bit','Retícula de pontos','Hachura diagonal','Grão de tinta'],
   // Reserve the retired weather IDs so saved looks keep their other flags.
   'file:presets/wireframe-peaks.js':['model','Original',null,null,'Câmera fixa','Desativar brilho','Terreno fixo','Malha de arame','Synthwave','Ocultar caixas','Balanço musical','Baixa','Rente ao chão'],
@@ -229,7 +229,7 @@ const PresetSettings=(()=>{
  // Each row is exclusive. Remaining nonzero IDs are independent switches.
  // Preserve label indices so old single-choice looks can be restored.
  const layouts={
-  'zen-harmonics':[[1,2]], 'zen-string-spiral':[[1,2,3,4],[5,6,7,8]], 'zen-painted-paper':[[1,2,3],[4,5,6,7]],
+  'zen-harmonics':[[1,2]], 'zen-string-spiral':[[1,2,3,4,9],[5,6,7,8]], 'zen-painted-paper':[[1,2,3],[4,5,6,7]],
   'shader-storm':[[1,2,3,4]],
   'shader-nebular-afterglow':[[1,2]], 'shader-fractal-halo':[[1,2]],
   'visual':[], 'avs-dot-plane':[[2,3]], 'avs-roto-feedback':[[1,2]],
@@ -340,6 +340,105 @@ const PresetSettings=(()=>{
  const cube='M12 2 21 7V17L12 22 3 17V7Z M3 7 12 12 21 7M12 12V22';
  const grid='M3 3H21V21H3Z M9 3V21M15 3V21M3 9H21M3 15H21';
  const pulse='M2 12H6L9 4 13 20 16 9 18 12H22';
+ const gardenChoices={
+  Cenario:['Cenário','Use a composição fixa ou sorteie um jardim.'],
+  Estacao:['Estação','Escolha entre a copa cheia e os galhos sem folhas.'],
+  Arvores:['Árvores','Escolha uma árvore na ilha ou um bosque ao fundo.'],
+  Ceu:['Céu','Muda a luz e a paleta do lago com o horário e o clima escolhidos.'],
+  Agua:['Água','Escolhe como a água se move e reflete a paisagem. Chuva acrescenta marcas de gotas.'],
+  Ondulacoes:['Ondulações','Controla até onde as ondas da margem avançam e quanto elas agitam o reflexo.'],
+  Pintura:['Pintura','Troca a técnica da ilustração, da transparência da aguada ao contraste do sumi-e.'],
+  Detalhe:['Detalhe','Ajusta a quantidade de galhos, folhas e traços finos. Essencial é mais leve para renderizar.'],
+  Filtro:['Filtro','Altera as cores e a textura da imagem, como numa impressão em índigo ou xilogravura.'],
+  Vento:['Vento','Muda a força da brisa nos galhos finos e o movimento das folhas e pétalas que caem.']
+ };
+ const gardenOptionHints={
+  'Fixo':'Usa a composição original, com uma árvore sobre a ilha e a lanterna na outra margem.',
+  'Dinâmico':'Sorteia a paisagem, os troncos, os galhos e a densidade da copa ao entrar neste modo.',
+  'Árvore solitária':'A névoa cobre o bosque e deixa a árvore da ilha em destaque.',
+  'Bosque':'Mantém as árvores do fundo visíveis entre as montanhas.',
+  'Poente':'O sol alaranjado ilumina o lago com tons quentes.',
+  'Alvorada':'O sol nasce perto da linha das montanhas.',
+  'Lua':'Troca o sol pela lua e banha o jardim em azul.',
+  'Encoberto':'Nuvens espalham a luz pelo céu.',
+  'Poente rubro':'Intensifica os tons vermelhos do céu e do reflexo.',
+  'Correnteza':'O movimento da água arrasta a tinta do reflexo.',
+  'Chuva':'Gotas formam círculos que se espalham pelo lago.',
+  'Espelho com brisa':'Pequenas ondas aparecem bem perto da margem.',
+  'Margens vivas':'As ondas avançam da margem até o meio do lago.',
+  'Aguada':'Mantém as camadas de cor translúcidas e a textura suave do papel.',
+  'Papel molhado':'Suaviza a granulação e espalha a tinta nas bordas.',
+  'Essencial':'Desenha menos ramos e folhas para aliviar a carga gráfica.',
+  'Médio':'Acrescenta folhas e flores aos galhos principais.',
+  'Completo':'Inclui os ramos mais finos e as árvores distantes.',
+  'Sem filtro':'Mantém as cores originais da pintura.',
+  'Índigo':'Tinge as sombras de azul profundo e preserva os vermelhos.',
+  'Outono':'Traz tons de cobre e âmbar para a folhagem.',
+  'Luz difusa':'Espalha um brilho suave em torno do sol ou da lua.',
+  'Papel antigo':'Aquece a pintura com sépia, fibras e manchas de papel.',
+  'Brisa musical':'O balanço dos ramos finos acompanha a intensidade da música.',
+  'Vento de outono':'Uma brisa constante leva as folhas mais longe.',
+  'Quase calmo':'Reduz o balanço dos ramos e a distância percorrida pelas folhas.',
+  'Noite estrelada':'Escurece o céu e deixa os reflexos em tons de azul.',
+  'Espelho':'Deixa o lago mais calmo e destaca o reflexo da paisagem.',
+  'Água batida':'Espalha ondas mais largas e irregulares pelo lago.',
+  'Sumi-e':'Transforma a pintura em tinta monocromática com contraste marcado.',
+  'Pincel seco':'Deixa os traços granulados e realça as fibras do papel.',
+  'Xilogravura':'Agrupa os tons em faixas e acrescenta textura de impressão.',
+  'Rajadas fortes':'Enverga mais os ramos finos e leva as folhas mais longe.'
+ };
+ symbol('Jardim: Cenário|Jardim: Fixo','M2 19 8 8l4 6 3-10 7 15ZM6 12l2 2 2-2m3-3 2 2 2-2');
+ symbol('Jardim: Céu|Poente|Alvorada|Poente rubro','M3 17h18M5 21h14m-12-4a5 5 0 0 1 10 0M12 4v3M4 8l2 2m14-2-2 2');
+ symbol('Jardim: Água|Correnteza','M2 7q2.5-4 5 0t5 0t5 0t5 0M2 12q2.5-4 5 0t5 0t5 0t5 0M2 17q2.5-4 5 0t5 0t5 0t5 0');
+ symbol('Jardim: Ondulações|Margens vivas|Água batida|Espelho com brisa','M12 3C9 7 8 9 8 11a4 4 0 0 0 8 0c0-2-1-4-4-8ZM5 13c-5 3-2 8 7 8s12-5 7-8');
+ symbol('Jardim: Pintura|Aguada|Sumi-e|Pincel seco','M8 15 18 3q2-2 3 0 1 1-1 3L10 17ZM9 17c-3-2-6 0-5 3H2c3 3 8 1 7-3Z');
+ symbol('Jardim: Detalhe','M3 4h18v16H3ZM7 8h10M7 12h10M7 16h6');
+ symbol('Jardim: Filtro','M3 21 16 8l-3-3L1 17ZM10 8l3 3M19 2v6m-3-3h6m-4 7v8m-4-4h8M5 2v4M3 4h4');
+ symbol('Jardim: Árvores|Jardim: Bosque','M12 2 6 15h12ZM12 15v6M6 6 1 17h5m-2 0v3M18 6l5 11h-5m2 0v3');
+ symbol('Jardim: Dinâmico|Jardim: Variável','M2 6h4c6 0 6 12 12 12h4m-4-4 4 4-4 4M2 18h4q3 0 4-3m4-6q1-3 4-3h4m-4-4 4 4-4 4');
+ symbol('Jardim: Espelho com brisa','M2 12q5-4 10 0t10 0');
+ symbol('Jardim: Margens vivas','M2 9q5-5 10 0t10 0M2 16q5-5 10 0t10 0');
+ symbol('Jardim: Água batida','M2 6l4-3 6 5 6-5 4 3M2 12l4-3 6 5 6-5 4 3M2 18l4-3 6 5 6-5 4 3');
+ symbol('Jardim: Papel molhado','M3 3h13v5M3 3v18h10M17 9q-9 12 0 12t0-12Z');
+ symbol('Jardim: Sumi-e','M19 5C9-3-2 12 6 19c7 6 18-2 14-10 1 9-10 12-13 5S14 2 19 5Z');
+ symbol('Jardim: Pincel seco','M3 16 18 3M4 20 21 5M10 19l10-9M2 12l6-5M15 19l5-4');
+ const trunk='M12 22V4m0 11L5 8m7 4 7-7';
+ const forks='M8 11H3m5 0V5m8 3h5m-5 0V3M12 18l7-5';
+ symbol('Jardim: Essencial',trunk);
+ symbol('Jardim: Médio',trunk+forks);
+ symbol('Jardim: Completo',trunk+forks+'M5 11 2 7m6 0L5 3m7 5 3-5m2 5 5 3m-6 4v-4m0 4h6M12 19 4 15H2m5 1v-3');
+ symbol('Jardim: Quase calmo','M3 13h14a3 3 0 1 0-3-3');
+ symbol('Jardim: Brisa musical','M2 8h8M2 12h6M2 16h4M13 17V6l8-2v11M13 17a3 2 0 1 1-6 0 3 2 0 1 1 6 0M21 15a3 2 0 1 1-6 0 3 2 0 1 1 6 0');
+ symbol('Jardim: Vento de outono','M2 7h8M1 11h7M2 15h4M8 21 18 10M10 18Q6 8 22 5q-1 15-12 13Z');
+ symbol('Jardim: Rajadas fortes','M2 5h12l-3-3m3 3-3 3M1 12h21l-4-4m4 4-4 4M3 19h12l-3-3m3 3-3 3');
+ const gardenPalettes=new Map([
+  ['Sem filtro',['#efe2c2','#eb895e','#8f9980','#335750']],
+  ['Índigo',['#cde8f4','#ec8064','#628eb7','#132e67']],
+  ['Outono',['#ffe6ac','#e76725','#cf7936','#763723']],
+  ['Xilogravura',['#fff2cf','#ba3928','#24383b','#091919']],
+  ['Luz difusa',['#fff4ce','#ffffff','#d8c49b','#869289']],
+  ['Papel antigo',['#e3bd80','#b88152','#a07547','#62412a']],
+  ['Poente',['#ffce96','#ed753b','#b88667','#563e49']],
+  ['Alvorada',['#fbd9df','#fff9ba','#ac96b1','#685879']],
+  ['Poente rubro',['#f07b61','#ffdc86','#b83534','#531d35']]
+ ]);
+ function gardenPainting(name){
+  const [sky,sun,ridge,bank]=gardenPalettes.get(name);
+  const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+  svg.setAttribute('viewBox','0 0 30 22');
+  svg.setAttribute('aria-hidden','true');
+  svg.setAttribute('class','garden-painting');
+  svg.innerHTML=`<rect width="30" height="22" rx="4" fill="${sky}"/>
+   <circle cx="9" cy="${name==='Alvorada'?11:7}" r="4.5" fill="${sun}"/>
+   <path d="M0 16L8 11 13 13 23 5 30 12V17H0Z" fill="${ridge}"/>
+   <path d="M0 12Q8 12 13 16L20 13 24 14 30 10V17H0ZM3 19H15V20H3ZM18 18H28V19H18Z" fill="${bank}"/>`;
+  return svg;
+ }
+ symbol('Lua','M21 16A9 9 0 0 1 8 3a9 9 0 1 0 13 13Z');
+ symbol('Noite estrelada','M5 2v8m-4-4h8m8 3v12m-6-6h12');
+ symbol('Árvore solitária|Bosque','M12 22v-7m-1 2C1 20 2 9 7 9a5 5 0 0 1 10-1c6 0 7 11-6 9Z');
+ symbol('Névoa em ciclos|Encoberto','M4 12a3 3 0 0 1 0-6 5 5 0 0 1 10-1 4 4 0 1 1 3 7ZM3 16h18M6 20h12');
+ symbol('Espelho','M3 12h18M6 8l4-4 4 4M6 16l4 4 4-4');
  symbol('Esfera|Projeção esférica',ring+' M12 2C6 6 6 18 12 22C18 18 18 6 12 2M2 12Q12 18 22 12M3 8Q12 12 21 8');
  symbol('Octaedro','M12 2 22 12 12 22 2 12Z M2 12 10 15 22 12M12 2 10 15 12 22');
  symbol('Cubo arredondado','M8 4Q12 2 16 4L19 6Q21 7 21 10V15Q21 18 18 19L15 21Q12 22 9 21L5 19Q3 18 3 15V10Q3 7 5 6Z M4 7Q12 13 20 7M12 10V21');
@@ -464,6 +563,9 @@ const PresetSettings=(()=>{
 
  function renderControls(look){
   panel.replaceChildren();
+  const shaderPanel=$('shader-parameters');
+  shaderPanel.replaceChildren();
+  $('shader-options').hidden=!look.fields.some(field=>field.name.startsWith('uniform:'));
   const choice=document.createElement('select'),row=document.createElement('label');
   row.className='field';
   row.append('Estilo',choice);
@@ -551,14 +653,23 @@ const PresetSettings=(()=>{
   panel.append(row);
   const modelGroup=$('quick-model');
   const host=modelGroup.parentElement;
-  host.hidden=!look.models.length;
+  const garden=look.key==='file:presets/zen-pond-garden.frag';
+  const treeControls=[];
+  const shaderChoices=look.fields.filter(field=>field.labels&&field.name.startsWith('uniform:'));
+  const shaderOnly=shaderChoices.length>0&&!look.models.length;
+  const split=shaderOnly&&shaderChoices.length>=6;
+  modelPicker.toggleAttribute('data-shader-choices',shaderOnly);
+  modelPicker.toggleAttribute('data-split-choices',split);
+  modelPicker.prepend(host);
+  modelPicker.querySelectorAll('.shader-choice-bank').forEach(node=>node.remove());
+  host.hidden=!look.models.length&&!shaderChoices.length;
   host.querySelector('.model-summary')?.remove();
   modelPicker.querySelectorAll('.model-extra').forEach(node=>node.remove());
   const options=look.options;
   const {rows,effects,selected,choose,bench}=options;
   const controlsById=[],summaries=[],scopedRows=[];
   let first=true,last=host;
-  function addRow(title,ids,toggles,mode=0){
+  function addRow(title,ids,toggles,mode=0,field=null){
    const group=first?modelGroup:document.createElement('div');
    const row=first?host:document.createElement('div');
    if(!first){
@@ -568,10 +679,12 @@ const PresetSettings=(()=>{
    }
    first=false;
    if(mode)scopedRows.push({row,mode});
+   if(garden&&field?.name==='uniform:Arvores')treeControls.push(row);
    row.firstElementChild.textContent=title;
    group.className='model-options';
    group.id ||= 'model-options-'+summaries.length;
    function optionLabel(id){
+    if(field)return field.options[id-field.min];
     if(id!==0)return look.models[id];
     if(look.models[ids[1]]==='Tinta de 1 bit')return 'Original';
     if(look.key==='file:presets/wireframe-orbital.js')return {10:'Vértices',13:'Sólido',22:'Expandir e afundar'}[ids[1]]??look.models[id];
@@ -586,7 +699,10 @@ const PresetSettings=(()=>{
    const label=document.createElement('span'),value=document.createElement('strong');
    label.textContent=title;
    summary.append(label,value);
-   const compact=!toggles&&ids.every(id=>hasModelIcon(optionLabel(id)));
+   const groupIcon=field&&(modelIcon('Jardim: '+title)??modelIcon(title));
+   if(groupIcon)summary.prepend(groupIcon);
+   if(field?.hint)summary.dataset.choiceHint=field.hint;
+   const compact=!field&&!toggles&&ids.every(id=>hasModelIcon(optionLabel(id)));
    group.classList.toggle('geometry-options',title==='Geometria');
    if(compact){
     summary.classList.add('icon-summary');
@@ -605,7 +721,8 @@ const PresetSettings=(()=>{
    };
    summaries.push(()=>{
     const count=toggles?ids.filter(id=>options.value&bit(id)).length:0;
-    value.textContent=toggles?String(count):optionLabel(selected(options.value,ids));
+    value.textContent=field?optionLabel(look.fieldValue(field.name)):
+     toggles?String(count):optionLabel(selected(options.value,ids));
     if(compact){
      summary.querySelector('svg')?.remove();
      summary.prepend(modelIcon(value.textContent));
@@ -617,18 +734,31 @@ const PresetSettings=(()=>{
    group.replaceChildren(...ids.map(id=>{
     const button=quickButton(optionLabel(id));
     button.className=toggles?'effect-switch':'variant-choice';
-    const icon=modelIcon(optionLabel(id));
+    const name=optionLabel(id);
+    const icon=field?.hint&&gardenPalettes.has(name)?gardenPainting(name):
+     (field&&modelIcon('Jardim: '+name))||modelIcon(name);
+    if(field?.hint)button.dataset.choiceHint=name==='Variável'?
+     (title==='Céu'?'A seed escolhe uma das seis iluminações do céu.':'A seed escolhe entre espelho, correnteza e chuva.'):gardenOptionHints[name]??field.hint;
     if(icon){
-     button.classList.add('icon-option');
+     if(field&&!field.hint)button.classList.add('shader-choice-with-icon');
+     else button.classList.add('icon-option');
      button.prepend(icon);
     }
-    const active=()=>toggles?Boolean(options.value&bit(id)):selected(options.value,ids)===id;
+    const active=()=>field?look.fieldValue(field.name)===id:
+     toggles?Boolean(options.value&bit(id)):selected(options.value,ids)===id;
     const next=()=>{
      if(toggles)return options.value^bit(id);
      const value=choose(options.value,ids,id);
      return bench&&id!==1?value&~6:value;
     };
     button.onclick=()=>{
+     if(field){
+      editField(field,id);
+      look.persist();
+      syncFields();
+      closeModels(true);
+      return;
+     }
      options.value=next();
      if(options.packed)look.record.mods=options.value;
      else look.record.model=options.value;
@@ -638,12 +768,13 @@ const PresetSettings=(()=>{
      document.dispatchEvent(new Event('avs-preset-model-change'));
      if(!toggles)closeModels(true);
     };
-    if(!toggles)quickAction(button,()=>look.previewModel(next()),()=>look.previewModel(),button.onclick);
+    if(!toggles&&!field)quickAction(button,()=>look.previewModel(next()),()=>look.previewModel(),button.onclick);
     controlsById.push({button,active});
     return button;
    }));
   }
   function sync(){
+   for(const control of treeControls)control.hidden=look.fieldValue('uniform:Cenario')!==1;
    for(const update of summaries)update();
    for(const {row,mode} of scopedRows)row.hidden=!(options.value&mode);
    for(const {button,active} of controlsById)button.setAttribute('aria-pressed',active());
@@ -661,16 +792,39 @@ const PresetSettings=(()=>{
     addRow('Acabamento',[6,7,4],true);
     addRow('Palco',[8],true);
    }else if(effects.length)addRow('Efeitos',effects,true);
-   sync();
   }else modelGroup.replaceChildren();
+  for(const field of shaderChoices){
+   addRow(field.label,field.options.map((_,index)=>field.min+index),false,0,field);
+  }
+  if(split){
+   const half=Math.ceil(shaderChoices.length/2);
+   modelPicker.style.setProperty('--shader-bank-rows',half);
+   const lanes=[document.createElement('div'),document.createElement('div')];
+   for(const lane of lanes){
+    lane.className='shader-choice-bank';
+    modelPicker.append(lane);
+   }
+   const choiceRows=[host,...modelPicker.querySelectorAll('.model-extra')];
+   choiceRows.forEach((row,index)=>lanes[Number(index>=half)].append(row));
+  }
+  function editField(field,value){
+   clearQuickPreview();
+   look.finishStyle();
+   const store=sharedFields.has(field.name)?(stageLook.edits??={}):look.record.edits;
+   const overrides=store[choice.value]??={};
+   if(garden&&field.name==='uniform:Cenario'&&value===1)look.randomizeGarden();
+   look.values[field.name]=overrides[field.name]=value;
+   if(['hue','saturation'].includes(field.name))look.introColors=false;
+  }
   const controls=[];
   for(const field of look.fields){
    const label=document.createElement('label'),input=document.createElement(field.options?'select':'input');
    label.className='field';
+   if(garden&&field.name==='uniform:Arvores')treeControls.push(label);
    label.append(field.label??field.name);
    let output;
    if(field.options){
-    field.options.forEach((name,index)=>input.add(new Option(name,index)));
+    field.options.forEach((name,index)=>input.add(new Option(name,field.min+index)));
    }else{
     output=document.createElement('output');
     Object.assign(input,{type:'range',min:field.min,max:field.max,step:field.step});
@@ -678,13 +832,9 @@ const PresetSettings=(()=>{
    }
    label.append(input);
    input.oninput=()=>{
-    clearQuickPreview();
-    look.finishStyle();
-    const store=sharedFields.has(field.name)?(stageLook.edits??={}):look.record.edits;
-    const overrides=store[choice.value]??={};
-    look.values[field.name]=overrides[field.name]=Number(input.value);
+    editField(field,Number(input.value));
     if(output)output.value=input.value+(field.name==='growth'?'×':'');
-    if(['hue','saturation'].includes(field.name))look.introColors=false;
+    if(field.labels)sync();
     refreshFilter();
    };
    input.onchange=()=>{
@@ -692,7 +842,7 @@ const PresetSettings=(()=>{
     else look.persist();
    };
    controls.push({field,input,output});
-   panel.append(label);
+   (field.name.startsWith('uniform:')?shaderPanel:panel).append(label);
   }
   if(look.drawingReset){
    const restart=document.createElement('button');
@@ -726,8 +876,10 @@ const PresetSettings=(()=>{
     input.value=look.fieldValue(field.name);
     if(output)output.value=input.value+(field.name==='growth'?'×':'');
    }
+   sync();
    refreshFilter();
   }
+  look.syncFields=syncFields;
   refreshVariation();
  }
 
@@ -738,7 +890,11 @@ const PresetSettings=(()=>{
   const milkdrop=key.startsWith('file:presets/milkdrop-')&&MilkDrop.looks[key.replace(/^file:presets\/milkdrop-/, '').replace(/\.js$/, '')];
   const [modelKey,...labels]=models[key]??(milkdrop?['model','Original',...milkdrop.labels]:[]);
   if(!labels[record.model])record.model=0;
-  const uniformFields=(shader?.sliders??[]).map(field=>({...field,name:'uniform:'+field.name,label:field.name}));
+  const uniformLabels=key==='file:presets/zen-pond-garden.frag'?gardenChoices:{};
+  const uniformFields=(shader?.sliders??[]).map(field=>({
+   ...field,name:'uniform:'+field.name,label:uniformLabels[field.name]?.[0]??field.name,
+   hint:uniformLabels[field.name]?.[1],options:field.labels
+  }));
   const fields=[...common,...(builtIn[key]??[]),...uniformFields];
   const values={};
   const choices=variations;
@@ -826,6 +982,20 @@ const PresetSettings=(()=>{
   get nightMix(){return nightMix;},
   get prismOffset(){return prismOffset;},
   previewStyle,finishStyle,
+  randomizeGarden(){
+   shader.setUniform('iSceneSeed',[Math.random(),Math.random(),Math.random(),Math.random()]);
+  },
+  applyShaderDefault(field){
+   finishStyle();
+   const name='uniform:'+field.name;
+   const overrides=record.edits?.[visibleStyle()];
+   if(overrides?.[name]!==undefined){
+    overrides[name]=field.value;
+    this.persist();
+   }
+   values[name]=field.value;
+   this.syncFields?.();
+  },
   fieldValue(name){return styleFrame?styleTarget.values[name]:values[name];},
   previewModel(index){
    modelPreview=index;

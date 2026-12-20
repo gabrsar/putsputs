@@ -90,9 +90,11 @@ test('loads examples, persists edits and opens the lessons with the solution col
   await expect(status(page)).toContainText('Renderizando');
   await page.reload();
   await expect(page.locator('.view-lines')).toContainText('zoom = 1 + 0.02');
+  await page.getByRole('button',{name:'Painéis',exact:true}).click();
   await page.getByRole('button',{name:'Histórico',exact:true}).click();
   await expect(page.getByRole('button',{name:'Restaurar',exact:true}).first()).toBeVisible();
   await page.getByRole('button',{name:'Fechar',exact:true}).click();
+  await page.getByRole('button',{name:'Painéis',exact:true}).click();
   await page.getByRole('button',{name:'Exercícios',exact:true}).click();
   await expect(page.locator('.lesson-layout nav button')).toHaveCount(14);
   await expect(page.getByRole('button',{name:'Carregar solução'})).toBeHidden();
@@ -157,6 +159,7 @@ test('formats equations and applies them with the platform shortcut',async({page
   await open(page);
   await page.getByRole('switch').click();
   await replaceCode(page,'zoom=1.023;\nq1=sin(time);');
+  await page.getByRole('button',{name:'Ações do código',exact:true}).click();
   await page.getByRole('button',{name:'Formatar código'}).click();
   await expect(page.locator('.view-lines')).toContainText('zoom = 1.023;');
   await page.locator('.monaco-editor .view-lines').click({position:{x:52,y:12}});
@@ -179,6 +182,7 @@ test('pauses scope painting with the preview and resumes on fresh audio frames',
     };
   });
   await open(page);
+  await page.getByRole('button',{name:'Gráficos de áudio',exact:true}).click();
   const waveform = page.getByLabel('Forma de onda', { exact: true });
   const paints = async () => Number(await waveform.getAttribute('data-paints'));
   await expect.poll(paints).toBeGreaterThan(3);
@@ -216,6 +220,7 @@ test('edits the same preset in the single-page view and folds each section indep
   await page.evaluate(() => navigator.clipboard.writeText('zoom=1.024;\nq1 = bass;'));
   await page.keyboard.press(modifier + '+a');
   await page.keyboard.press(modifier + '+v');
+  await page.getByRole('button',{name:'Ações do código',exact:true}).click();
   await page.getByRole('button', { name: 'Formatar código', exact: true }).click();
   await expect(editor).toContainText('zoom = 1.024;');
   await apply(page);
@@ -251,9 +256,9 @@ test('scrubs a literal, restores it, and swaps compatible functions directly in 
   await page.keyboard.press('Escape');
 
   await lines.getByText('sin',{exact:true}).hover();
-  const select=page.getByRole('combobox',{name:'Substituir função'});
-  await expect(select).toBeVisible();
-  await select.selectOption('cos');
+  const choices=page.getByRole('group',{name:'Substituir função'});
+  await expect(choices).toBeVisible();
+  await choices.getByRole('button',{name:'cos(x)',exact:true}).click();
   await expect(lines).toContainText('0.008 * cos(phase)');
   await expect(status(page)).toContainText('Renderizando');
   await page.keyboard.press('Escape');
@@ -280,7 +285,7 @@ test('changes GLSL values and functions while preserving manual application',asy
   await expect(status(page)).toContainText('Alterações pendentes');
   await page.keyboard.press('Escape');
   await lines.getByText('sin',{exact:true}).hover();
-  await page.getByRole('combobox',{name:'Substituir função'}).selectOption('cos');
+  await page.getByRole('group',{name:'Substituir função'}).getByRole('button',{name:'cos(x)',exact:true}).click();
   await expect(lines).toContainText('cos(time)');
   await apply(page);
   await expect(status(page)).toContainText('Renderizando');
@@ -293,9 +298,12 @@ test('copies and downloads the complete source including collapsed blocks and dr
   await page.getByRole('button',{name:'Página única',exact:true}).click();
   await page.getByRole('button',{name:'Recolher tudo',exact:true}).click();
 
+  await page.getByRole('button',{name:'Ações do código',exact:true}).click();
   await page.getByRole('button',{name:'Copiar todo o código',exact:true}).click();
   await expect(page.getByRole('status')).toContainText('Código completo copiado');
-  const source=await page.evaluate(()=>navigator.clipboard.readText());
+  // Chrome on Windows translates LF to CRLF on the system clipboard.
+  const clipboard=async()=> (await page.evaluate(()=>navigator.clipboard.readText())).replace(/\r\n/g,'\n');
+  const source=await clipboard();
   expect(source).toContain('zoom = ; // rascunho sem compilar');
   expect(source).toContain('// ── Base parameters ──');
   expect(source).toContain('// ── Custom waves ──');
@@ -305,11 +313,13 @@ test('copies and downloads the complete source including collapsed blocks and dr
   expect(source).toContain('shader_body');
   expect(source).toContain('// ── Composite shader ──');
 
+  await page.getByRole('button',{name:'Ações do código',exact:true}).click();
   await page.getByRole('button',{name:'Copiar como Markdown',exact:true}).click();
   await expect(page.getByRole('status')).toContainText('Código copiado como Markdown');
-  expect(await page.evaluate(()=>navigator.clipboard.readText())).toBe('```\n'+source+'```\n');
+  expect(await clipboard()).toBe('```\n'+source+'```\n');
 
   const downloaded=page.waitForEvent('download');
+  await page.getByRole('button',{name:'Ações do código',exact:true}).click();
   await page.getByRole('button',{name:'Salvar código como texto',exact:true}).click();
   const file=await downloaded;
   expect(file.suggestedFilename()).toBe('Órbita fosforescente.txt');

@@ -205,6 +205,7 @@ Você escolhe o que compartilhar. O áudio é analisado aqui, sem gravação.|Yo
 Visualizador|Visualizer|可视化工具|विज़ुअलाइज़र|Visualizador|عارض المؤثرات
 Palco|Stage|舞台|मंच|Escenario|المسرح
 Este visual encontrou um problema. Escolha outro.|This visual ran into a problem. Choose another one.|此视觉效果遇到问题。请选择其他效果。|इस दृश्य में समस्या आई। कोई दूसरा दृश्य चुनें।|Hubo un problema con este visual. Elige otro.|حدثت مشكلة في هذا العرض. اختر عرضًا آخر.
+Preparando animação. Por favor, aguarde...|Preparing animation. Please wait...|正在准备动画，请稍候……|ऐनिमेशन तैयार हो रहा है। कृपया प्रतीक्षा करें...|Preparando animación. Por favor, espera...|جارٍ تجهيز الرسوم المتحركة. يرجى الانتظار...
 Visual anterior · ←|Previous visual · ←|上一个视觉效果 · ←|पिछला दृश्य · ←|Visual anterior · ←|العرض السابق · ←
 Próximo visual · →|Next visual · →|下一个视觉效果 · →|अगला दृश्य · →|Siguiente visual · →|العرض التالي · →
 Visual anterior|Previous visual|上一个视觉效果|पिछला दृश्य|Visual anterior|العرض السابق
@@ -213,6 +214,7 @@ Fixar visual|Hold visual|固定视觉效果|दृश्य स्थिर र�
 Visual fixado|Visual held|视觉效果已固定|दृश्य स्थिर है|Visual fijado|العرض مثبت
 Presets MilkDrop|MilkDrop presets|MilkDrop 预设|MilkDrop प्रीसेट|Presets de MilkDrop|إعدادات MilkDrop
 Ver coleção completa no projectM|Browse the full collection on projectM|在 projectM 查看完整合集|projectM पर पूरा संग्रह देखें|Ver la colección completa en projectM|عرض المجموعة الكاملة على projectM
+MilkDrop Lab|MilkDrop Lab|MilkDrop Lab|MilkDrop Lab|MilkDrop Lab|MilkDrop Lab
 Abrir MilkDrop Lab|Open MilkDrop Lab|打开 MilkDrop Lab|MilkDrop Lab खोलें|Abrir MilkDrop Lab|افتح MilkDrop Lab
 Adicionar arquivos .milk|Add .milk files|添加 .milk 文件|.milk फ़ाइलें जोड़ें|Añadir archivos .milk|إضافة ملفات ‎.milk
 Entrar em contato|Get in touch|联系|संपर्क करें|Contactar|تواصل معنا
@@ -436,6 +438,7 @@ Preset inválido: faltam nome ou código.|Invalid preset: missing name or code.|
 Código muito grande (limite: 1 MB por preset).|Code too large (limit: 1 MB per preset).|代码过大（每个预设限 1 MB）。|कोड बहुत बड़ा है (हर प्रीसेट की सीमा 1 MB है)।|El código es demasiado grande (límite: 1 MB por preset).|الشيفرة أكبر من الحد المسموح به البالغ 1 ميغابايت لكل إعداد مسبق.
 Biblioteca inválida.|Invalid library.|无效预设库。|अमान्य लाइब्रेरी।|Biblioteca no válida.|المكتبة غير صالحة.
 JSON sem uma lista presets.|JSON does not contain a preset list.|JSON 中没有预设列表。|JSON में प्रीसेट की सूची नहीं है।|El JSON no contiene una lista de presets.|لا يحتوي ملف JSON على قائمة بالإعدادات المسبقة.
+Abrir em janela separada para manter o áudio ao recarregar|Open in a separate window to keep audio connected on reload|在单独窗口打开，刷新后保持音频连接|रीलोड करने पर भी ऑडियो चालू रखने के लिए अलग विंडो में खोलें|Abrir en otra ventana para mantener el audio al recargar|افتح في نافذة منفصلة للحفاظ على اتصال الصوت عند إعادة التحميل
 Abrir seletor de áudio|Open audio picker|打开音频选择器|ऑडियो चयन संवाद खोलें|Abrir selector de audio|فتح نافذة اختيار الصوت
 Prefiro um arquivo de música|Use a music file instead|使用音乐文件|संगीत फ़ाइल इस्तेमाल करें|Usar un archivo de música|أفضل استخدام ملف موسيقى
 
@@ -796,6 +799,10 @@ Triângulo|Triangle|三角形|त्रिभुज|Triángulo|مثلث
 Três bandas|Three bands|三个频段|तीन बैंड|Tres bandas|ثلاثة نطاقات
 Turbulento|Turbulent|湍流|अशांत|Turbulento|مضطرب
 Vento|Wind|风|हवा|Viento|رياح
+Estação|Season|季节|ऋतु|Estación|الفصل
+Copa cheia|Full canopy|枝叶繁茂|घनी पत्तियाँ|Copa frondosa|تاج كثيف الأوراق
+Sem folhas|Leafless|无叶|बिना पत्तियों के|Sin hojas|بلا أوراق
+Escolha entre a copa cheia e os galhos sem folhas.|Choose between a full canopy and bare branches.|选择繁茂的树冠或光秃的枝条。|घनी पत्तियों और नंगी शाखाओं में से चुनें।|Elige entre una copa frondosa y ramas sin hojas.|اختر بين تاج كثيف الأوراق وأغصان عارية.
 Vidro em espiral|Spiral glass|螺旋玻璃|सर्पिल काँच|Vidrio en espiral|زجاج لولبي
 Voo inverso|Reverse flight|反向飞行|उलटी उड़ान|Vuelo inverso|طيران عكسي
 Vórtices de ar|Air vortices|空气涡旋|हवा के भँवर|Vórtices de aire|دوّامات هوائية
@@ -1094,6 +1101,7 @@ Originais|Originals|原始配色|मूल|Originales|الأصلية
 Parar reprodução|Stop playback|停止播放|प्लेबैक रोकें|Detener reproducción|إيقاف التشغيل
 Posição na faixa|Track position|播放位置|गाने में स्थिति|Posición en la pista|موضع التشغيل
 Preset atual|Current preset|当前预设|मौजूदा प्रीसेट|Preset actual|الإعداد الحالي
+Opções do shader|Shader options|着色器选项|शेडर विकल्प|Opciones del shader|خيارات المظلّل
 Presets personalizados executam o código que você carregar.|Custom presets run the code you load.|自定义预设会执行您加载的代码。|कस्टम प्रीसेट आपके लोड किए कोड को चलाते हैं।|Los presets personalizados ejecutan el código que cargues.|تشغّل الإعدادات المخصصة الشفرة التي تحمّلها.
 Preto e branco|Black and white|黑白|श्वेत-श्याम|Blanco y negro|أبيض وأسود
 Próxima|Next|下一页|अगला|Siguiente|التالي
@@ -1178,8 +1186,25 @@ Viva|Vivid|鲜明|जीवंत|Viva|نابضة
 Noturna|Night|夜间|रात्रि|Nocturna|ليلية
 Prismática|Prismatic|棱彩|प्रिज़्मीय|Prismática|منشورية
 Fechar|Close|关闭|बंद करें|Cerrar|إغلاق
-1 · Escolha a aba da música|1 · Choose your music tab|1 · 选择音乐标签页|1 · संगीत वाला टैब चुनें|1 · Elige la pestaña con música|1 · اختر علامة تبويب الموسيقى
-2 · Compartilhar áudio da aba|2 · Share tab audio|2 · 分享标签页音频|2 · टैब का ऑडियो शेयर करें|2 · Compartir audio de la pestaña|2 · مشاركة صوت علامة التبويب
+Primeiro, toque uma música em outra aba.|First, play music in another tab.|先在另一个标签页播放音乐。|पहले किसी दूसरे टैब में संगीत चलाएँ।|Primero, pon música en otra pestaña.|شغّل الموسيقى أولًا في علامة تبويب أخرى.
+Apps|Apps|应用|ऐप्स|Apps|التطبيقات
+Outro|Other|其他|अन्य|Otro|أخرى
+Áudio da tela indisponível|Screen audio unavailable|无法共享屏幕音频|स्क्रीन ऑडियो उपलब्ध नहीं है|Audio de pantalla no disponible|صوت الشاشة غير متاح
+O compartilhamento de tela pode enviar só a imagem. Para compartilhar som, abra o PutsPuts no Chrome ou Edge no computador. Aqui, use o microfone ou um arquivo de música.|Screen sharing may send only video. For sound, open PutsPuts in desktop Chrome or Edge. Here, use a microphone or music file.|屏幕共享可能仅传输画面。要共享声音，请在电脑上用 Chrome 或 Edge 打开 PutsPuts。此处可使用麦克风或音乐文件。|स्क्रीन शेयर करने पर केवल वीडियो मिल सकता है। आवाज़ के लिए कंप्यूटर पर Chrome या Edge में PutsPuts खोलें। यहाँ माइक्रोफ़ोन या संगीत फ़ाइल का उपयोग करें।|Es posible que solo se comparta la imagen. Para compartir sonido, abre PutsPuts en Chrome o Edge en el ordenador. Aquí puedes usar el micrófono o un archivo de música.|قد تقتصر مشاركة الشاشة على الصورة. لمشاركة الصوت، افتح PutsPuts في Chrome أو Edge على الكمبيوتر. يمكنك هنا استخدام الميكروفون أو ملف موسيقى.
+Demonstração · {browser}|{browser} demo|{browser} 演示|{browser} डेमो|Demostración · {browser}|عرض توضيحي · {browser}
+Toque uma música no app {app} e deixe a janela aberta.|Play music in the {app} app and leave its window open.|在 {app} 应用中播放音乐并保持窗口打开。|{app} ऐप में संगीत चलाएँ और उसकी विंडो खुली रखें।|Pon música en la aplicación de {app} y deja la ventana abierta.|شغّل الموسيقى في تطبيق {app} واترك النافذة مفتوحة.
+Selecione a janela do app {app}.|Select the {app} window.|选择 {app} 窗口。|{app} विंडो चुनें।|Selecciona la ventana de {app}.|اختر نافذة {app}.
+Inicie a música. Esta opção compartilha a tela inteira e o som do sistema.|Play music. This shares your entire screen and system audio.|播放音乐。此选项共享整个屏幕和系统音频。|संगीत चलाएँ। यह पूरी स्क्रीन और सिस्टम ऑडियो शेयर करता है।|Pon música. Esta opción comparte toda la pantalla y el audio del sistema.|شغّل الموسيقى. يشارك هذا الخيار الشاشة بأكملها وصوت النظام.
+Selecione a tela que deseja compartilhar.|Select the screen you want to share.|选择要共享的屏幕。|वह स्क्रीन चुनें जिसे शेयर करना है।|Selecciona la pantalla que quieres compartir.|اختر الشاشة التي تريد مشاركتها.
+Compartilhar com áudio do sistema|Also share system audio|同时分享系统音频|सिस्टम ऑडियो भी शेयर करें|Compartir también el audio del sistema|مشاركة صوت النظام أيضًا
+Guia do {browser}|{browser} Tab|{browser} 标签页|{browser} टैब|Pestaña de {browser}|علامة تبويب {browser}
+Janela|Window|窗口|विंडो|Ventana|نافذة
+Compartilhar com áudio da guia|Also share tab audio|同时分享标签页音频|टैब का ऑडियो भी शेयर करें|Compartir también el audio de la pestaña|مشاركة صوت علامة التبويب أيضًا
+Compartilhar com áudio|Share with audio|共享音频和画面|ऑडियो के साथ शेयर करें|Compartir con audio|مشاركة مع الصوت
+No seletor, clique em “{tab}”.|In the picker, click “{tab}”.|在选择器中点击“{tab}”。|चयन विंडो में “{tab}” पर क्लिक करें।|En el selector, haz clic en «{tab}».|اختر «{tab}» في نافذة المشاركة.
+Selecione a aba que está tocando.|Select the tab playing music.|选择正在播放音乐的标签页。|संगीत वाला टैब चुनें।|Elige la pestaña que reproduce música.|اختر علامة التبويب التي تشغّل الموسيقى.
+Se a chave de áudio estiver cinza, clique para deixá-la azul.|If the audio switch is gray, click it to turn it blue.|如果音频开关为灰色，点击使其变蓝。|अगर ऑडियो स्विच धूसर है, तो उसे नीला करने के लिए क्लिक करें।|Si el interruptor de audio está gris, haz clic para que se ponga azul.|إذا كان مفتاح الصوت رماديًا، فانقر عليه ليصبح أزرق.
+Clique em “{action}” e volte ao PutsPuts.|Click “{action}” and return to PutsPuts.|点击“{action}”，然后返回 PutsPuts。|“{action}” पर क्लिक करके PutsPuts पर लौटें।|Haz clic en «{action}» y vuelve a PutsPuts.|انقر على «{action}» وعد إلى PutsPuts.
 Luzes piscantes e movimento rápido|Flashing lights and fast motion|闪光和快速动态|चमकती रोशनी और तेज़ गति|Luces intermitentes y movimiento rápido|أضواء وامضة وحركة سريعة
 Todos os visuais|All visuals|全部视觉效果|सभी दृश्य|Todos los efectos visuales|كل المؤثرات المرئية
 Sons para relaxar|Relaxing sounds|放松声音|सुकून देने वाली ध्वनियाँ|Sonidos para relajarse|أصوات للاسترخاء
@@ -1464,6 +1489,7 @@ Banho de cor|Color Wash|色彩晕染|रंगों की धुंध|Baño d
 Giz de cera|Wax Crayon|蜡笔|मोम की क्रेयॉन|Cera|قلم الشمع
 Papel noturno|Midnight Paper|夜色纸张|रात का कागज़|Papel nocturno|ورق ليلي
 Grafite suave|Soft graphite|柔和石墨|मुलायम ग्रेफाइट|Grafito suave|غرافيت ناعم
+Fio único|Single thread|单线|एकल धागा|Hilo único|خيط واحد
 Traço angular|Angular ink|棱角墨线|कोणीय स्याही|Tinta angular|خطوط حبر زاويّة
 Pigmentos quentes e frios se dobram como tinta. Médios curvam as faixas e agudos revelam centelhas no grão.|Warm and cool pigments fold like paint. Midrange frequencies bend the ribbons, and treble reveals sparks in the texture.|冷暖色颜料像油彩一样层层翻卷。中频使色带弯曲，高频让纹理中闪出火花。|गर्म और ठंडे रंग पेंट की तरह मुड़ते हैं। मध्य आवृत्तियाँ रंगों की पट्टियाँ मोड़ती हैं और ऊँची आवृत्तियाँ बनावट में चमक जगाती हैं।|Los pigmentos cálidos y fríos se pliegan como pintura. Los medios curvan las franjas y los agudos hacen brillar chispas en la textura.|تتموّج الأصباغ الدافئة والباردة مثل الطلاء. تثني الترددات المتوسطة الشرائط، وتبرز الترددات العالية ومضات في الملمس.
 MilkDrop · Vórtice de vidro|MilkDrop · Glass Vortex|MilkDrop · 玻璃漩涡|MilkDrop · काँच का भँवर|MilkDrop · Vórtice de vidrio|MilkDrop · دوامة الزجاج

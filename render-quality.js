@@ -2,12 +2,12 @@
 function createRenderQuality(qualityControl,libraryDialog,a){
  let probeBase=0,scaleLimit=2,scaleFloor=.25,failedScale=Infinity,retryMs=0,sampleMs=0,sampleFrames=0;
  let autoScale=1,slowFrameTime=0,shaderTier=3,fastFrameTime=0,qualityWarmup=650,recoveryWait=7500,lastUpgrade=0,shaderFrameMs=1000/60;
- function reset(p){
+ function reset(p,initialPixels=Infinity){
   const native=Math.max(1,window.devicePixelRatio||1);
   const area=Math.max(1,p.width*p.height);
   scaleLimit=Math.min(Math.max(2,native),Math.sqrt(3840*2160/area));
   scaleFloor=Math.min(.25,scaleLimit);
-  autoScale=Math.min(native,scaleLimit);
+  autoScale=Math.min(native,scaleLimit,Math.sqrt(initialPixels/area));
   failedScale=Infinity;probeBase=retryMs=sampleMs=sampleFrames=0;
   slowFrameTime=fastFrameTime=0;shaderTier=shaderQualityLimit();qualityWarmup=650;recoveryWait=7500;lastUpgrade=0;shaderFrameMs=1000/60;
  }

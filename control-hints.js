@@ -7,6 +7,9 @@
   const touchControls = matchMedia('(pointer: coarse)');
   const editKeys = [/Mac|iPhone|iPad|iPod/.test(navigator.platform) ? '⌘' : 'Ctrl', 'Enter'];
   const descriptions = [
+    ['[data-choice-hint]', el => el.getAttribute('aria-label') || [...el.querySelectorAll('span,strong')].map(part => part.textContent).join(' · '), 'open', {
+      detail: el => el.dataset.choiceHint
+    }],
     ['.icon-summary', el => el.querySelector('span').textContent+' · '+el.querySelector('strong').textContent, 'open'],
     ['#about-toggle', 'Abrir informações e atalhos', 'open'],
     ['#track-picker,#fullscreen-track-picker', 'Escolher a fonte de áudio', 'sound', {

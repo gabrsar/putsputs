@@ -30,7 +30,19 @@ type Span = { start:number; end:number; text:string };
 type Lexeme = Span & { number:boolean };
 export type NumberToken = Span & { kind:'number'; value:number; shader:boolean; integer:boolean; suffix:string; hex:boolean; assignment?:string; modulatable:boolean };
 export type FunctionToken = Span & { kind:'function'; choices:ReturnType<typeof functionChoices> };
-export type ControlToken = NumberToken | FunctionToken;
+export type VariableToken = Span & { kind:'variable'; shader:boolean };
+export type ControlToken = NumberToken | FunctionToken | VariableToken;
+
+export function signalChoices(address:Address) {
+  if(address.tab==='base'||address.part==='base') return [];
+  const names=['time','bass','mid','treb','bass_att','mid_att','treb_att','q1','q2','q3'];
+  if(address.tab==='pixel') names.push('x','y','rad','ang');
+  if(isShader(address)) names.push('uv.x','uv.y','rad','ang','vol','vol_att');
+  if(address.tab==='waves'&&address.part==='point') names.push('sample','value1','value2');
+  if(address.tab==='shapes'&&address.part==='frame') names.push('instance','x','y');
+  if(address.tab==='init'||address.part==='init') return ['q1','q2','q3'];
+  return names;
+}
 
 const unaryAfter = /^(?:[=,([{;:?+*/%!<>\x26|^-]|return)$/;
 
@@ -49,7 +61,7 @@ function arity(tokens:Lexeme[],open:number) {
   return -1;
 }
 
-export function controlTokens(code:string,address:Address):ControlToken[] {
+export function controlTokens(code:string,address:Address,includeVariables=false):ControlToken[] {
   const shader=isShader(address);
   const base=address.tab==='base'||address.part==='base';
   const tokens:Lexeme[]=[];
@@ -61,6 +73,13 @@ export function controlTokens(code:string,address:Address):ControlToken[] {
     tokens.push({start:match.index,end:match.index+text.length,text,number});
   }
   const result:ControlToken[]=[];
+  const scalarNames=new Set(signalChoices(address));
+  if(includeVariables) for(let i=0;i<tokens.length;i++){
+    const name=tokens[i].text;
+    if(!/^[a-z_]\w*$/i.test(name)) continue;
+    if(shader ? tokens[i-1]?.text==='float'&&['=',';',',',')'].includes(tokens[i+1]?.text)
+      : /^\s*=(?!=)/.test(code.slice(tokens[i].end))) scalarNames.add(shader?name:name.toLowerCase());
+  }
   for(let i=0;i<tokens.length;i++){
     const token=tokens[i],previous=tokens[i-1],next=tokens[i+1];
     if(token.number){
@@ -83,6 +102,12 @@ export function controlTokens(code:string,address:Address):ControlToken[] {
     } else if(!base && next?.text==='(' && previous?.text!=='.' && /^[A-Za-z_]\w*$/.test(token.text)) {
       const choices=functionChoices(token.text,shader,arity(tokens,i+1));
       if(choices.length>1) result.push({...token,kind:'function',choices});
+    } else if(includeVariables&&!base&&/^[A-Za-z_]\w*$/.test(token.text)&&previous?.text!=='.'&&next?.text!=='.') {
+      const after=code.slice(token.end);
+      if(/^\s*(?:(?:[+\-*/%|&^])?=(?!=)|\+\+|--)/.test(after)) continue;
+      if(shader&&!scalarNames.has(token.text)) continue;
+      if(!shader&&!scalarNames.has(token.text.toLowerCase())&&!reference.some(item=>item.name===token.text.toLowerCase())) continue;
+      result.push({...token,kind:'variable',shader});
     }
   }
   return result;

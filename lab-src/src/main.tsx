@@ -1,10 +1,10 @@
 import React, { lazy, Suspense, useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { createRoot } from 'react-dom/client';
 import {
-  Activity, AudioLines, BookOpen, Braces, Check, ChevronDown, ChevronRight, CircleHelp, Clock3, Code2, Copy,
-  Download, Eraser, FileAudio, FileCode2, FilePlus2, FolderOpen, GraduationCap, Grid3X3, History, Maximize,
+  Activity, AudioLines, BookOpen, Braces, Check, ChevronDown, Clock3, Code2, Copy,
+  Download, Ellipsis, Eraser, FileAudio, FileCode2, FilePlus2, FolderOpen, GraduationCap, Grid3X3, History, Maximize,
   Mic, Minimize, PanelLeft, PanelRight, Pause, Play, RotateCcw, Search, Settings2, Sparkles, Trash2,
-  TriangleAlert, Upload, Volume2, VolumeX, X, PencilLine, Radio, ScanLine, SlidersHorizontal,
+  TriangleAlert, Undo2, Upload, Volume2, VolumeX, X, PencilLine, Radio, ScanLine, SlidersHorizontal,
 } from 'lucide-react';
 import { LabEngine, engineVersion, meshHeight, meshWidth, type AudioMode } from './engine';
 import type { ExperimentPhase } from './codeControls';
@@ -17,6 +17,8 @@ import {
   addressKey, baseDefaults, changeBase, checkpoint, emptyPreset, newProject, orbitPreset, parseBase, presetPages, presetSource, readPages,
   tabs, type Address, type Diagnostic, type Pages, type Project,
 } from './preset';
+import BlockEditor from './BlockEditor';
+import FormulaBrowser from './FormulaBrowser';
 import { reference, type Entry } from './reference';
 import '@fontsource-variable/inter/wght.css';
 import '@fontsource-variable/jetbrains-mono/wght.css';
@@ -94,8 +96,11 @@ function App() {
   const importInput = useRef<HTMLInputElement>(null);
   const audioInput = useRef<HTMLInputElement>(null);
   const [address,setAddress] = useState<Address>(initialAddress);
-  const [editorMode,setEditorMode] = useState<'tabs'|'page'>(()=>{
-    try { return localStorage.getItem(storageKey+'/editor')==='page'?'page':'tabs'; }
+  const [editorMode,setEditorMode] = useState<'tabs'|'page'|'blocks'>(()=>{
+    try {
+      const mode=localStorage.getItem(storageKey+'/editor');
+      return mode==='page'||mode==='blocks'?mode:'tabs';
+    }
     catch { return 'tabs'; }
   });
   useEffect(()=>{
@@ -104,6 +109,10 @@ function App() {
   },[editorMode]);
   const [pageTarget,setPageTarget] = useState<{address:Address;sequence:number}|null>(null);
   const [formatSignal,setFormatSignal] = useState(0);
+  const [undoSignals,setUndoSignals]=useState<Record<string,number>>({});
+  const [expressionValues,setExpressionValues]=useState(false);
+  const blockUndo=useRef(new Map<string,string[]>());
+  const blockGesture=useRef(false);
   const [cursor,setCursor] = useState([1,1]);
   const [errors,setErrors] = useState<Diagnostic[]>([]);
   const [status,setStatus] = useState<'starting'|'pending'|'active'|'error'>('starting');
@@ -123,6 +132,7 @@ function App() {
   const [paused,setPaused] = useState(false);
   const [speed,setSpeed] = useState(1);
   const [mesh,setMesh] = useState(false);
+  const [scopes,setScopes]=useState(false);
   const showMesh = useRef(mesh); showMesh.current = mesh;
   const [telemetry] = useState(createTelemetry);
   const [mode,setMode] = useState<AudioMode>('synth');
@@ -132,10 +142,9 @@ function App() {
   const [maximize,setMaximize] = useState(false);
   const [widths,setWidths] = useState({editor:34,reference:23});
   const [docTab,setDocTab] = useState<'reference'|'inspect'>('reference');
-  const [selected,setSelected] = useState(reference.find(item=>item.name==='zoom')!);
-  const [search,setSearch] = useState('');
+  const [selected,setSelected] = useState<Entry>();
   const [watch,setWatch] = useState(['time','frame','zoom','rot','decay','q1','q2','q3']);
-  const [menu,setMenu] = useState<'presets'|'layout'|'export'|null>(null);
+  const [menu,setMenu] = useState<'presets'|'layout'|'export'|'editor'|null>(null);
   const [modal,setModal] = useState<'lessons'|'history'|'rename'|'delete'|null>(null);
   const [name,setName] = useState('');
   const [lessonIndex,setLessonIndex] = useState(0);
@@ -143,10 +152,49 @@ function App() {
   const compileRequest = useRef(0);
   const appliedSource = useRef<{ id:string; pages:Pages; version:1|2 }|null>(null);
   const booted = useRef(false);
+  const audition=useRef<{timer:number;revision:number;running:boolean;original?:NonNullable<LabEngine['applied']>}>({
+    timer:0,revision:0,running:false,
+  });
+  const stopAudition=useCallback(()=>{
+    const state=audition.current;
+    window.clearTimeout(state.timer);
+    const revision=++state.revision;
+    const original=state.original;
+    if(original) void engine.current?.apply(original).finally(()=>{
+      if(state.revision===revision) state.original=undefined;
+    });
+  },[]);
+
+  const previewFormula=(page:string,text:string|null)=>{
+    if(text===null){stopAudition();return;}
+    const renderer=engine.current;
+    if(!renderer?.applied||!booted.current) return;
+    const draft=activeRef.current;
+    const state=audition.current;
+    const revision=++state.revision;
+    window.clearTimeout(state.timer);
+    async function auditionCandidate(){
+      if(!renderer||state.revision!==revision||activeRef.current.pages!==draft.pages) return;
+      if(state.running){
+        state.timer=window.setTimeout(auditionCandidate,35);
+        return;
+      }
+      const result=readPages({...draft.pages,[page]:text!},draft.version);
+      if(result.errors.length){stopAudition();return;}
+      state.original??=renderer.applied;
+      state.running=true;
+      try{
+        const errors=await renderer.apply(result.preset);
+        if(errors.length&&state.revision===revision) stopAudition();
+      }finally{state.running=false;}
+    }
+    state.timer=window.setTimeout(auditionCandidate,75);
+  };
 
   const apply = useCallback(async (draft = activeRef.current, record = true) => {
     const renderer = engine.current;
     if (!renderer) return;
+    stopAudition();
     const request = ++compileRequest.current;
     setStatus('pending');
     const result = readPages(draft.pages,draft.version);
@@ -159,7 +207,7 @@ function App() {
       appliedSource.current = { id:draft.id,pages:draft.pages,version:draft.version };
       if (record) setStore(previous=>({...previous,projects:previous.projects.map(p=>p.id===draft.id?checkpoint(p,draft.pages,draft.version):p)}));
     }
-  },[]);
+  },[stopAudition]);
 
   useEffect(() => {
     const canvas = frameCanvas.current!;
@@ -292,15 +340,17 @@ function App() {
     if (status!=='error') setStatus('pending');
   };
   const goTo = (a:Address) => {
+    if(editorMode==='blocks')setEditorMode('tabs');
     setAddress(a);
     if (editorMode==='page') setPageTarget(previous=>({address:a,sequence:(previous?.sequence??0)+1}));
     setPanels(p=>({...p,editor:true}));
     setMaximize(false);
   };
-  const openDoc = (entry:Entry) => {setSelected(entry);setDocTab('reference');setSearch('');setPanels(p=>({...p,reference:true}));};
+  const openDoc = (entry:Entry) => {setSelected(entry);setDocTab('reference');setPanels(p=>({...p,reference:true}));};
   const chooseProject = (item:Project, add=false, target=initialAddress) => {
     activeRef.current=item;
     setStore(previous=>({active:item.id,projects:add?[...previous.projects,item]:previous.projects}));
+    if(editorMode==='blocks'&&target.tab!=='pixel'&&target.tab!=='frame')setEditorMode('tabs');
     setAddress(target);setPageTarget(null);setMenu(null);setErrors([]);
     void apply(item);
   };
@@ -419,6 +469,17 @@ function App() {
     setNotice('Exemplo carregado no editor.');
   };
   const currentPage=addressKey(address);
+  const blockStage=address.tab==='pixel'?'pixel':'frame';
+  const blockKey=project.id+'/'+blockStage;
+  const undoEdit=()=>{
+    if(editorMode==='blocks') {
+      const text=blockUndo.current.get(blockKey)?.pop();
+      if(text!==undefined) setPage(blockStage,text);
+      blockGesture.current=false;
+      return;
+    }
+    setUndoSignals(previous=>({...previous,[currentPage]:(previous[currentPage]??0)+1}));
+  };
   const custom=address.tab==='shapes'||address.tab==='waves';
   const shaderTab=address.tab==='warp'||address.tab==='comp';
   const baseValues=parseBase(project.pages.base??'','base').values;
@@ -426,7 +487,7 @@ function App() {
   const showEditor=panels.editor&&!maximize;
   const showPreview=panels.preview||maximize;
   const showReference=panels.reference&&!maximize;
-  const docResults=search?reference.filter(item=>[item.name,item.group,item.description].some(s=>s.toLowerCase().includes(search.toLowerCase()))).slice(0,65):[];
+
   const saveLabel=saveStatus==='saved'?'Salvo localmente':saveStatus==='pending'?'Salvamento pendente':'Falha ao salvar';
   const statusLabel=engineError?'Engine indisponível':status==='error'?'Último preset válido':status==='active'?'Renderizando':status==='starting'?'Inicializando':'Alterações pendentes';
 
@@ -451,26 +512,22 @@ function App() {
       </span>
       <div className="top-actions">
         <a className="control secondary" href={preparedId===project.id?`/?preset=lab-${encodeURIComponent(project.id)}`:project.history.length?`/?lab=${encodeURIComponent(project.id)}`:'/'}>PutsPuts</a>
-        <button className="control secondary" onClick={()=>{setMenu(null);importInput.current?.click();}}><Upload size={15}/><span>Importar</span></button>
-        <div className="anchored"><button className="control secondary" onClick={()=>setMenu(menu==='export'?null:'export')}><Download size={15}/><span>Exportar</span><ChevronDown size={13}/></button>
+        <button className="control secondary" aria-label="Importar" onClick={()=>{setMenu(null);importInput.current?.click();}}><Upload size={15}/><span>Importar</span></button>
+        <div className="anchored"><button className="control secondary" aria-label="Exportar" onClick={()=>setMenu(menu==='export'?null:'export')}><Download size={15}/><span>Exportar</span><ChevronDown size={13}/></button>
           {menu==='export'&&<div className="popover right"><button onClick={()=>exportPreset('json')}>Butterchurn JSON</button><button onClick={()=>exportPreset('milk')}>MilkDrop .milk</button>
             {location.hostname==='localhost'&&location.port==='7777'&&<button disabled={publishing} onClick={()=>void preparePublication()}><Upload size={14}/> Preparar publicação</button>}
           </div>}</div>
         <span className="top-divider"/>
         <div className="anchored"><IconButton label="Painéis" onClick={()=>setMenu(menu==='layout'?null:'layout')} active={menu==='layout'}><Settings2 size={18}/></IconButton>
-          {menu==='layout'&&<div className="popover right">{([['editor','Editor'],['preview','Preview'],['reference','Referência']] as const).map(([key,label])=><button key={key} onClick={()=>togglePanel(key)}>{panels[key]?<Check size={14}/>:<span className="check-space"/>} {label}</button>)}</div>}</div>
+          {menu==='layout'&&<div className="popover right">{([['editor','Editor'],['preview','Preview'],['reference','Referência']] as const).map(([key,label])=><button key={key} aria-pressed={panels[key]} onClick={()=>togglePanel(key)}>{panels[key]?<Check size={14}/>:<span className="check-space"/>} {label}</button>)}
+            <hr/>
+            <button onClick={()=>{setMenu(null);setSolution(false);setModal('lessons');}}><GraduationCap size={15}/> Exercícios</button>
+            <button onClick={()=>{setMenu(null);setModal('history');}}><History size={15}/> Histórico</button>
+          </div>}</div>
       </div>
     </header>
     <div className="main-layout">
-      <nav className="rail" aria-label="Ferramentas">
-        <IconButton label="Alternar editor" active={showEditor} onClick={()=>togglePanel('editor')}><Code2 size={19}/></IconButton>
-        <IconButton label="Alternar preview" active={showPreview} onClick={()=>togglePanel('preview')}><ScanLine size={19}/></IconButton>
-        <IconButton label="Alternar referência" active={showReference} onClick={()=>togglePanel('reference')}><BookOpen size={18}/></IconButton>
-        <span className="rail-divider"/>
-        <IconButton label="Exercícios" active={modal==='lessons'} onClick={()=>{setSolution(false);setModal('lessons');}}><GraduationCap size={21}/></IconButton>
-        <IconButton label="Histórico" active={modal==='history'} onClick={()=>setModal('history')}><History size={19}/></IconButton>
-        <div className="rail-bottom"><IconButton label="Compatibilidade" onClick={()=>{openDoc(reference[reference.length-1]);setMaximize(false);}}><CircleHelp size={18}/></IconButton></div>
-      </nav>
+
       <main className="workspace" ref={workspace}
         style={{gridTemplateColumns:[showEditor?(showPreview||showReference?`${widths.editor}%`:'minmax(0,1fr)'):null,showPreview?'minmax(0,1fr)':null,showReference?(showEditor||showPreview?`${widths.reference}%`:'minmax(0,1fr)'):null].filter(Boolean).join(' ')}}>
         <section className="panel editor-panel" aria-label="Editor" hidden={!showEditor}>
@@ -478,16 +535,32 @@ function App() {
             <div className="editor-mode" role="group" aria-label="Modo do editor">
               <button type="button" aria-pressed={editorMode==='tabs'} onClick={()=>setEditorMode('tabs')}>Abas</button>
               <button type="button" aria-pressed={editorMode==='page'} onClick={()=>{if(editorMode!=='page')setPageTarget(null);setEditorMode('page');}}>Página única</button>
+              <button type="button" aria-pressed={editorMode==='blocks'} onClick={()=>{setAddress({tab:blockStage});setEditorMode('blocks');}}>Blocos</button>
             </div>
             <IconButton label="Ocultar editor" onClick={()=>togglePanel('editor')}><PanelLeft size={15}/></IconButton>
           </div></div>
           <div className="editor-actions">
+            <div className="inline-actions edit-workflow">
+            <button className="control undo-edit" type="button" title={editorMode==='blocks'?'Desfazer edição de bloco':useMac?'Desfazer (⌘ Z)':'Desfazer (Ctrl Z)'} onClick={undoEdit}><Undo2 size={16}/> Desfazer</button>
             <button type="button" role="switch" aria-checked={live} className="live-toggle" onClick={()=>setLive(!live)}><span className={'switch'+(live?' on':'')}/>{live?'Ao vivo':'Manual'}</button>
+            {(editorMode==='page'||(editorMode==='tabs'&&address.tab==='frame'))&&<button className="control expression-toggle" type="button" aria-label="Valores" aria-pressed={expressionValues}
+              title="Ver valores ao colocar o cursor numa expressão por frame"
+              onMouseDown={e=>e.preventDefault()} onClick={()=>setExpressionValues(value=>!value)}><Activity size={14}/><span>Valores</span></button>}
+            </div>
             <div className="inline-actions editor-buttons">
-              <IconButton label="Copiar todo o código" onClick={()=>void copySource()}><Copy size={16}/></IconButton>
-              <IconButton label="Copiar como Markdown" onClick={()=>void copySource(true)}><FileCode2 size={16}/></IconButton>
-              <IconButton label="Salvar código como texto" onClick={saveSource}><Download size={16}/></IconButton>
-              <IconButton label="Controles no código" active={codeControls} onClick={()=>setCodeControls(!codeControls)}><SlidersHorizontal size={16}/></IconButton><IconButton label="Formatar código" onClick={()=>setFormatSignal(x=>x+1)}><Braces size={17}/></IconButton>
+              <div className="anchored">
+                <IconButton label="Ações do código" active={menu==='editor'} onClick={()=>setMenu(menu==='editor'?null:'editor')}><Ellipsis size={17}/></IconButton>
+                {menu==='editor'&&<div className="popover right editor-menu">
+                  <button onClick={()=>{setMenu(null);void copySource();}}><Copy size={15}/> Copiar todo o código</button>
+                  <button onClick={()=>{setMenu(null);void copySource(true);}}><FileCode2 size={15}/> Copiar como Markdown</button>
+                  <button onClick={()=>{setMenu(null);saveSource();}}><Download size={15}/> Salvar código como texto</button>
+                  {editorMode!=='blocks'&&<>
+                    <hr/>
+                    <button aria-pressed={codeControls} onClick={()=>setCodeControls(!codeControls)}><SlidersHorizontal size={15}/> Controles no código {codeControls&&<Check size={13}/>}</button>
+                    <button onClick={()=>{setMenu(null);setFormatSignal(x=>x+1);}}><Braces size={15}/> Formatar código</button>
+                  </>}
+                </div>}
+              </div>
               <button className="control primary apply" aria-label="Aplicar preset" onClick={()=>void apply()}><Play size={13} fill="currentColor"/> Aplicar <kbd>{hotkey}</kbd></button></div>
           </div>
           {editorMode==='tabs'&&<>
@@ -501,22 +574,37 @@ function App() {
               <option value="base">Base</option><option value="init">Init</option><option value="frame">Per-frame</option>{address.tab==='waves'&&<option value="point">Per-point</option>}
             </select></label>
           </div>}
-          <div className="pathline"><span>{project.name}</span><ChevronRight size={11}/><b>{tabs.find(item=>item[0]===address.tab)?.[1]}</b><span className="language">{shaderTab?'GLSL':address.tab==='base'||address.part==='base'?'BASE':'EEL'}</span></div>
+
           </>}
           <Suspense fallback={<div className="loading-editor">Carregando Monaco…</div>}>
-            {editorMode==='page' ? <UnifiedEditor key={project.id} id={project.id} pages={project.pages} errors={errors} formatSignal={formatSignal}
-              target={pageTarget} controls={codeControls} onExperiment={previewExperiment} onPage={setPage} onPages={setAllPages} onEntry={openDoc} onApply={()=>void apply()}
+            {editorMode==='blocks' ? <BlockEditor key={project.id+blockStage} stage={blockStage} code={project.pages[blockStage]??''}
+              onStage={tab=>setAddress({tab})} onCode={()=>goTo({tab:blockStage})} onEntry={openDoc}
+              onChange={text=>{
+                if(!blockGesture.current){
+                  const history=blockUndo.current.get(blockKey)??[];
+                  history.push(project.pages[blockStage]??'');
+                  blockUndo.current.set(blockKey,history.slice(-50));
+                }
+                setPage(blockStage,text);
+              }} onExperiment={(text,phase)=>{
+                blockGesture.current=phase==='change';
+                previewExperiment(blockStage,text,phase);
+              }}/>
+            : editorMode==='page' ? <UnifiedEditor key={project.id} id={project.id} pages={project.pages} errors={errors} formatSignal={formatSignal}
+              target={pageTarget} undoSignals={undoSignals} controls={codeControls} expressionValues={expressionValues} variables={telemetry.variables}
+              onExperiment={previewExperiment} onAudition={previewFormula} onPage={setPage} onPages={setAllPages} onEntry={openDoc} onApply={()=>void apply()}
               onCursor={(line,col,section)=>{
                 setCursor([line,col]);
                 setAddress(previous=>addressKey(previous)===addressKey(section)?previous:section);
               }}/>
-              : <Editor id={project.id} address={address} value={project.pages[currentPage]??''} errors={errors} formatSignal={formatSignal} controls={codeControls} onExperiment={(text,phase)=>previewExperiment(currentPage,text,phase)}
+              : <Editor id={project.id} address={address} value={project.pages[currentPage]??''} errors={errors} formatSignal={formatSignal} undoSignal={undoSignals[currentPage]??0} controls={codeControls} onExperiment={(text,phase)=>previewExperiment(currentPage,text,phase)}
+              expressionValues={expressionValues} variables={telemetry.variables} onAudition={text=>previewFormula(currentPage,text)}
               onChange={value=>setPage(currentPage,value)} onEntry={openDoc} onApply={()=>void apply()} onCursor={(line,col)=>setCursor([line,col])}/>}
           </Suspense>
           {errors.length>0&&<div className="error-list" role="alert">{errors.map((error,i)=><button key={i} onClick={()=>{
             const [tab,slot,part]=error.page.split('/');goTo({tab:tab as Address['tab'],...(slot===undefined?{}:{slot:Number(slot),part:part as Address['part']})});
           }}><TriangleAlert size={14}/><span>{error.page} · L{error.line} · {error.message}</span></button>)}</div>}
-          <div className="editor-status"><span>Ln {cursor[0]}, Col {cursor[1]}</span><span>UTF-8</span><span>{shaderTab?'GLSL ES 3.00':`EEL ${project.version}`}</span></div>
+          <div className="editor-status">{editorMode==='blocks'?<span>{blockStage==='frame'?'per_frame':'per_pixel'}</span>:<><span>Ln {cursor[0]}, Col {cursor[1]}</span><span>UTF-8</span></>}<span>{shaderTab?'GLSL ES 3.00':`EEL ${project.version}`}</span></div>
           {showEditor&&(showPreview||showReference)&&<div role="separator" aria-label="Redimensionar editor" aria-orientation="vertical" className="gutter after" onPointerDown={e=>onResizePanel('editor',e)}/>}
         </section>
 
@@ -541,12 +629,13 @@ function App() {
               <div className="transport-right"><label className="speed"><select aria-label="Velocidade" value={speed} onChange={e=>{const value=Number(e.target.value);setSpeed(value);if(engine.current)engine.current.speed=value;}}>{[.25,.5,1,1.5,2,4].map(n=><option key={n} value={n}>{n}×</option>)}</select></label><FrameRate feed={telemetry.metrics}/></div>
             </div>
             <section className="audio" aria-label="Análise de áudio">
-              <div className="audio-heading"><h2><AudioLines size={16}/> Áudio</h2><label className="source-select">{mode==='mic'?<Mic size={14}/>:mode==='file'?<FileAudio size={14}/>:mode==='manual'?<Settings2 size={14}/>:<Activity size={14}/>}
+              <div className="audio-heading"><h2><AudioLines size={14}/> Áudio</h2>
+                <IconButton label="Gráficos de áudio" active={scopes} onClick={()=>setScopes(!scopes)}><Activity size={15}/></IconButton><label className="source-select">{mode==='mic'?<Mic size={14}/>:mode==='file'?<FileAudio size={14}/>:mode==='manual'?<Settings2 size={14}/>:<Activity size={14}/>}
                 <select aria-label="Fonte de áudio" value={mode} onChange={e=>void selectAudio(e.target.value as AudioMode)}><option value="synth">Sintético</option><option value="file">Arquivo local</option><option value="mic">Microfone</option><option value="manual">Simulação manual</option></select></label>
                 {mode==='file'&&<><IconButton label="Trocar arquivo de áudio" onClick={()=>audioInput.current?.click()}><FolderOpen size={15}/></IconButton><IconButton label={muted?'Ativar som':'Silenciar som'} onClick={()=>{engine.current?.setMuted(!muted);setMuted(!muted);}}>{muted?<VolumeX size={15}/>:<Volume2 size={15}/>}</IconButton></>}
               </div>
               {audioName&&<p className="audio-file" title={audioName}>{audioName}</p>}
-              {showPreview&&<AudioScopes feed={telemetry.audio}/>}
+              {showPreview&&scopes&&<AudioScopes feed={telemetry.audio}/>}
               <AudioBands feed={telemetry.levels} manualMode={mode==='manual'}
                 onManual={values=>{if(engine.current)engine.current.manual=values;}}
                 onBand={band=>{openDoc(reference.find(item=>item.name===band)!);setMaximize(false);}}/>
@@ -556,24 +645,12 @@ function App() {
 
         <aside className="panel reference-panel" hidden={!showReference} aria-label="Referência e inspeção">
           {(showEditor||showPreview)&&<div role="separator" aria-label="Redimensionar referência" aria-orientation="vertical" className="gutter before" onPointerDown={e=>onResizePanel('reference',e)}/>}
-          <div className="pane-heading"><h2><BookOpen size={16}/> Referência</h2><IconButton label="Ocultar referência" onClick={()=>togglePanel('reference')}><PanelRight size={15}/></IconButton></div>
-          <div className="ref-tabs"><button className={docTab==='reference'?'selected':''} onClick={()=>setDocTab('reference')}>Documentação</button><button className={docTab==='inspect'?'selected':''} onClick={()=>setDocTab('inspect')}>Inspecionar</button></div>
+          <div className="ref-tabs"><button className={docTab==='reference'?'selected':''} onClick={()=>setDocTab('reference')}>Documentação</button><button className={docTab==='inspect'?'selected':''} onClick={()=>setDocTab('inspect')}>Inspecionar</button><IconButton label="Ocultar referência" onClick={()=>togglePanel('reference')}><PanelRight size={15}/></IconButton></div>
           <div className="reference-content">
           {docTab==='reference'?<>
-            <label className="search"><Search size={15}/><input aria-label="Buscar documentação" placeholder="Buscar variável ou função…" value={search} onChange={e=>setSearch(e.target.value)}/>{search&&<IconButton label="Limpar busca" onClick={()=>setSearch('')}><X size={12}/></IconButton>}</label>
-            {search?<div className="results">{docResults.length?docResults.map((item,i)=><button key={i} onClick={()=>openDoc(item)}><code>{item.name}</code><small>{item.group}</small><ChevronRight size={13}/></button>):<p>Nenhum resultado.</p>}</div>:<>
-              <div className="doc-categories">{['Feedback','Áudio','Funções EEL','Coordenadas','Guias'].map(group=><button key={group} onClick={()=>setSearch(group)}>{group==='Funções EEL'?'Funções':group}</button>)}</div>
-              <hr/>
-              <article className="doc-detail">
-                <span className="tag">{selected.group}</span>
-                <h3>{selected.name}</h3>
-                <p>{selected.description}</p>
-                <div className="doc-data"><span>Sintaxe</span><code>{selected.syntax}</code><span>Contexto</span><b>{tabs.find(t=>t[0]===selected.address.tab)?.[1]}</b><span>Valores típicos</span><b>{selected.typical}</b></div>
-                {selected.example&&<><div className="example-label">EXEMPLO</div><pre>{selected.example}</pre><button className="control doc-load" onClick={()=>example(selected)}><Code2 size={15}/> Carregar no editor <ChevronRight size={14}/></button></>}
-                {showReference&&<LiveValue feed={telemetry.variables} name={selected.name} onInspect={()=>{setWatch(previous=>[...new Set([...previous,selected.name])]);setDocTab('inspect');}}/>}
-              </article>
-              <div className="related"><span>EXPLORAR VARIÁVEIS</span><div>{['decay','rot','warp','time','bass','q1'].map(token=><button key={token} onClick={()=>openDoc(reference.find(item=>item.name===token)!)}>{token}</button>)}</div></div>
-            </>}
+            <FormulaBrowser selected={selected} onSelect={setSelected} shader={shaderTab} onExample={example}>
+              {showReference&&selected&&<LiveValue feed={telemetry.variables} name={selected.name} onInspect={()=>{setWatch(previous=>[...new Set([...previous,selected.name])]);setDocTab('inspect');}}/>}
+            </FormulaBrowser>
           </>:<>
             {showReference&&<VariableWatch feed={telemetry.variables} watch={watch}
               onOpen={name=>{const found=reference.find(item=>item.name===name);if(found)openDoc(found);}}
@@ -586,7 +663,7 @@ function App() {
             </div>
           </>}
           </div>
-          <button className="lesson-cta" onClick={()=>{setSolution(false);setModal('lessons');}}><span className="lesson-icon"><GraduationCap size={19}/></span><span><strong>Trilha de exercícios</strong><small>14 práticas guiadas</small></span><ChevronRight size={15}/></button>
+
         </aside>
       </main>
     </div>

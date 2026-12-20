@@ -26,6 +26,7 @@ type Visualizer = {
   renderer: Renderer;
   audio: AudioBytes & { freqArray?: Float32Array };
   loadPreset(preset: Preset, blendTime: number): Promise<void>;
+  createPerFramePool(base:Values): Record<string,WebAssembly.Global>;
   render(options: { elapsedTime: number; audioLevels?: AudioBytes }): void;
   setRendererSize(width: number, height: number, options: { pixelRatio: number }): void;
   connectAudio(node: AudioNode): void;
@@ -55,6 +56,14 @@ export function validateEquations(preset: Preset): Diagnostic[] {
       return [{ page, line: error.loc?.first_line ?? 1, column: (error.loc?.first_column ?? 0) + 1, message: error.message }];
     }
   });
+}
+
+function frameIdentifiers(preset:Preset) {
+  const code=(preset.init_eqs_eel+'\n'+preset.frame_eqs_eel)
+    .replace(/\/\/[^\n]*|\/\*[\s\S]*?(?:\*\/|$)/g,' ');
+  return new Set([...code.matchAll(/\b[a-z_]\w*\b/gi)]
+    .filter(match=>!/^\s*\(/.test(code.slice(match.index+match[0].length)))
+    .map(match=>match[0].toLowerCase()));
 }
 
 const tag = 'MILKDROP_LAB_SOURCE';
@@ -201,7 +210,22 @@ export class LabEngine {
             throw new ShaderFailure(shaderDiagnostics(source, gl.getProgramInfoLog(program) || 'Falha ao vincular shader.'));
           }
         };
-        await this.visualizer.loadPreset(enginePreset, 0);
+        const visualizer=this.visualizer;
+        const createPool=visualizer.createPerFramePool;
+        const names=frameIdentifiers(preset);
+        // Butterchurn normally leaves custom identifiers inside the module. Give
+        // those globals explicit bindings so the Lab can read them after a frame.
+        visualizer.createPerFramePool=function(base){
+          const pool=createPool.call(this,base);
+          for(const name of names){
+            if(!Object.hasOwn(pool,name)&&!/^q(?:[1-9]|[12]\d|3[0-2])$/.test(name)){
+              Object.defineProperty(pool,name,{value:new WebAssembly.Global({value:'f64',mutable:true},0),enumerable:true});
+            }
+          }
+          return pool;
+        };
+        try { await visualizer.loadPreset(enginePreset, 0); }
+        finally { visualizer.createPerFramePool=createPool; }
         this.applied = preset;
         loaded = true;
       } catch (error) {

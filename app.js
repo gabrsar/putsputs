@@ -115,11 +115,6 @@ function disconnect({preserveRemote=false}={}){window.avsPlayer?.onDisconnect();
 async function init(){const AudioEngine=window.AudioContext||window.webkitAudioContext;context ||= new AudioEngine();if(!outputGain){outputGain=context.createGain();outputGain.connect(context.destination);}if(!analyser){analyser=context.createAnalyser();analyser.maxDecibels=0;}if(!detailAnalyser){detailAnalyser=context.createAnalyser();detailAnalyser.fftSize=4096;detailAnalyser.smoothingTimeConstant=0.05;detailAnalyser.minDecibels=-110;detailAnalyser.maxDecibels=0;}stereoAnalysis ||= new StereoAnalysis(context);a.sampleRate=context.sampleRate;resizeFFT();await context.resume();}
 let captureRequest=0;
 async function capture(kind){
- // Keep capture outside the reloadable visualizer during local development.
- if(['localhost','127.0.0.1','[::1]'].includes(location.hostname)&&window.remoteAudio){
-  window.remoteAudio.open();
-  return;
- }
  const request=++captureRequest;
  let ticket=generation,captured,nextSource;
  try{
@@ -151,7 +146,7 @@ async function capture(kind){
   nextSource?.disconnect();captured?.getTracks().forEach(track=>track.stop());
  }
 }
-$('system').onclick=()=>capture('system');$('mic').onclick=()=>capture('mic');
+$('mic').onclick=()=>capture('mic');
 $('demo').onclick=()=>{disconnect();mode='demo';message('Demo sintética visual · sem áudio real.')};
 // Saved tracks are listed by metadata. Read the audio and create a URL only for playback.
 let localMusic=[];
@@ -311,8 +306,10 @@ function loadLegacyHost(){
  })).catch(error=>{legacyLoading=null;throw error;});
  return legacyLoading;
 }
-function apply({randomizeLook=false}={}){
+function apply({randomizeLook=false,compiledShader=null}={}){
  const revision=++applyRevision;
+ const loading=$('visual-loading');
+ loading.hidden=true;
  let pendingShader;
  try{
   const code=codeEditor.getValue();
@@ -322,7 +319,27 @@ function apply({randomizeLook=false}={}){
     }).catch(error=>{if(revision===applyRevision)$('error').textContent=error.message;});
     return true;
   }
-  const shader=pendingShader=ShaderStudio.isShader(code)?ShaderStudio.compile(code):null;
+  const isCurrent=()=>revision===applyRevision&&code===codeEditor.getValue();
+  const compiled=compiledShader??(ShaderStudio.isShader(code)
+   ?ShaderStudio.compile(code,{isCurrent:/^\/\/ @putsputs-parallel-compile\s*$/m.test(code)?isCurrent:undefined})
+   :null);
+  if(compiled?.then){
+   $('error').textContent='';
+   loading.hidden=false;
+   compiled.then(shader=>{
+    if(shader&&isCurrent())apply({randomizeLook,compiledShader:shader});
+    else {
+     shader?.dispose();
+     if(revision===applyRevision)loading.hidden=true;
+    }
+   }).catch(error=>{
+    if(revision!==applyRevision)return;
+    loading.hidden=true;
+    if(isCurrent())$('error').textContent=error.message;
+   });
+   return true;
+  }
+  const shader=pendingShader=compiled;
   const render=shader?.draw??new Function('p','a','s',code);
   const renderer=new URLSearchParams(location.search).get('renderer');
   const nextHost=shader||code.includes('// @putsputs-native-host-v1')?shaderHost:legacyHost;
@@ -353,10 +370,11 @@ function apply({randomizeLook=false}={}){
    window.visualTransition?.cancel();
    disposeCurrentState();
   }
-  ShaderStudio.controls(shader);
+  ShaderStudio.controls(shader,field=>look.applyShaderDefault(field));
   PresetSettings.activate(look);
   renderMode={
    directWebGL:direct,canBlend:blendable,nativeShader:shaderSource,
+   initialPixels:shader?.initialPixels,
    sharpCanvas:code.startsWith('// @putsputs-sharp-canvas'),
    fullResolutionCanvas:code.startsWith('// @putsputs-full-resolution')
   };
@@ -365,7 +383,7 @@ function apply({randomizeLook=false}={}){
   pendingShader=null;
   frameRenderSamples.length=0;
   a.renderFrameMs=a.gpuFrameMs=undefined;
-  renderQuality.reset(sketch);
+  renderQuality.reset(sketch,renderMode.initialPixels);
   window.avsInputs?.reset(sketch);
   window.avsInputs?.setOrbit?.(code.includes('// @putsputs-orbit-drag')?sketch.canvas:null);
   sketch.canvas.setAttribute('aria-label','Animação que reage ao áudio. Clique para usar mouse e teclado.');
@@ -556,7 +574,7 @@ function resizeStage(){
   frozen.getContext('2d').drawImage(p.canvas,0,0);
  }
  p.resizeCanvas(w,h,true);
- renderQuality.reset(p);
+ renderQuality.reset(p,renderMode.initialPixels);
  if(frozen){
   const ctx=p.drawingContext;
   ctx.save();ctx.setTransform(1,0,0,1,0,0);

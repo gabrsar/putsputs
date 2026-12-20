@@ -42,23 +42,47 @@ void main() {
       return labels ? {name,min,max,step,value,labels} : {name,min,max,step,value};
     });
   }
-  function compile(source) {
+  function compile(source,{isCurrent} = {}) {
     const sliders = parameters(source);
     const canvas = document.createElement('canvas');
     const gl = canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false});
     if (!gl) throw Error('WebGL 2 indisponível.');
     const dispose = () => {canvas.remove();gl.getExtension('WEBGL_lose_context')?.loseContext();};
+    const program = gl.createProgram();
     try {
-      const program = gl.createProgram();
+      const parallel = isCurrent && gl.getExtension('KHR_parallel_shader_compile');
       const vertex = '#version 300 es\nvoid main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0.,1.);}';
+      const shaders = [];
       for (const [type,code] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,source.trimStart()]]) {
         const shader = gl.createShader(type);
         gl.shaderSource(shader,code);gl.compileShader(shader);
-        if (!gl.getShaderParameter(shader,gl.COMPILE_STATUS)) throw Error(gl.getShaderInfoLog(shader));
-        gl.attachShader(program,shader);gl.deleteShader(shader);
+        gl.attachShader(program,shader);
+        shaders.push(shader);
       }
       gl.linkProgram(program);
-      if (!gl.getProgramParameter(program,gl.LINK_STATUS)) throw Error(gl.getProgramInfoLog(program));
+      const finish = () => {
+        if (!gl.getProgramParameter(program,gl.LINK_STATUS)) {
+          const errors = shaders.map(shader => gl.getShaderInfoLog(shader)).filter(Boolean);
+          throw Error(errors.join('\n') || gl.getProgramInfoLog(program) || 'Falha ao compilar o shader.');
+        }
+        for (const shader of shaders) gl.deleteShader(shader);
+        return setup();
+      };
+      if (!parallel) return finish();
+      return new Promise((resolve,reject) => {
+        function poll() {
+          try {
+            if (!isCurrent()) {dispose();resolve(null);return;}
+            if (gl.isContextLost()) throw Error('O contexto WebGL foi perdido durante a compilação.');
+            if (gl.getProgramParameter(program,parallel.COMPLETION_STATUS_KHR)) resolve(finish());
+            else setTimeout(poll,50);
+          } catch(error) {dispose();reject(error);}
+        }
+        poll();
+      });
+    } catch(error){dispose();throw error;}
+
+    function setup() {
       gl.useProgram(program);
       const location = name => gl.getUniformLocation(program,name);
       const resolution=location('iResolution'), time=location('iTime'), audio=location('iAudio');
@@ -113,18 +137,42 @@ void main() {
       const inkLocation=location('iInk');
       const ink=new Float32Array(4);
       let inkTime=0;
+      const threadLocation=location('iThreadTime');
+      let threadTime=0, pulse=0;
       const paletteLocation=location('iCellInk[0]');
       const palette=paletteLocation==null?null:new Float32Array(24*2);
       let energy=0, hue=0, lastCell=-1;
       const envelopes=new Float32Array(3);
       const surface={gl,program};
+      const seasonMotion=location('iSeasonMotion');
+      let seasonTarget=sliders.find(slider=>slider.name==='Estacao')?.value??0;
+      let leafGrowth=null,fallAge=0,fallAmount=0,previousSeason=seasonTarget;
       let bins=0;
-      return {source,sliders,dispose,setUniform(name,value){uniformSetters.get(name)?.(value);},set(slider,value){gl.uniform1f(slider.location,value);},draw(p,a){
+      return {source,sliders,dispose,initialPixels:sceneFramebuffer?1280*720:undefined,setUniform(name,value){uniformSetters.get(name)?.(value);},set(slider,value){
+        if(seasonMotion!=null&&slider.name==='Estacao')seasonTarget=value;
+        gl.uniform1f(slider.location,value);
+      },draw(p,a){
         const w=Math.max(1,Math.round(p.width*a.shaderScale)),h=Math.max(1,Math.round(p.height*a.shaderScale));
         if(canvas.width!==w)canvas.width=w;
         if(canvas.height!==h)canvas.height=h;
         gl.viewport(0,0,w,h);gl.uniform3f(resolution,w,h,a.shaderScale);gl.uniform1f(time,a.time);
         if(typeof window!=='undefined')window.avsShaderLook?.(a,surface);
+        if(seasonMotion!=null){
+          const dt=Math.min(.1,Math.max(0,a.analysisDt??a.dt??1/60));
+          const bare=seasonTarget>=.5;
+          if(leafGrowth===null)leafGrowth=bare?0:1;
+          else if(bare&&previousSeason<.5){
+            fallAge=0;
+            fallAmount=leafGrowth;
+          }
+          previousSeason=seasonTarget;
+          leafGrowth=bare?Math.max(0,leafGrowth-dt/1.6):Math.min(1,leafGrowth+dt/2.4);
+          if(fallAmount>0){
+            fallAge+=dt;
+            if(fallAge>=3.6)fallAmount=0;
+          }
+          gl.uniform4f(seasonMotion,leafGrowth,fallAge,fallAmount,1);
+        }
         // Integrate pen speed so changes in volume never relocate a stroke.
         if(inkLocation!=null){
           const dt=Math.min(.1,a.analysisDt??a.dt??1/60);
@@ -137,6 +185,13 @@ void main() {
           inkTime+=(a.dt??1/60)*(.83+.43*ink[1]+.28*ink[2]+.11*ink[3]);
           ink[0]=inkTime;
           gl.uniform4fv(inkLocation,ink);
+          if(threadLocation!=null){
+            const bass=Math.min(1,Math.max(0,a.bass||0));
+            const attack=Math.max(0,bass-ink[1]);
+            pulse=Math.max(attack,pulse*Math.exp(-dt/.16));
+            threadTime+=(a.dt??1/60)*(.95+1.4*bass+.8*ink[2]+3.5*pulse);
+            gl.uniform1f(threadLocation,threadTime);
+          }
           if(palette){
             // Sample the whole mix when a new cell starts. Finished ink stays dry.
             const mix=(ink[1]+ink[2]+ink[3])/3;
@@ -243,9 +298,9 @@ void main() {
         if(a.directWebGL)a.presentWebGL(canvas);
         else p.drawingContext.drawImage(canvas,0,0,p.width,p.height);
       }};
-    } catch(error){dispose();throw error;}
+    }
   }
-  function controls(shader){
+  function controls(shader,onChange){
     const panel=document.getElementById('shader-controls');
     panel.replaceChildren();panel.hidden=!shader?.sliders.length;
     for(const slider of shader?.sliders??[]){
@@ -274,6 +329,7 @@ void main() {
         slider.value = Number(input.value);
         output.value = input.value;
         shader.set(slider,slider.value);
+        onChange?.(slider);
         shader.source=source.replace(annotation,(line,prefix,name,min,max,step)=>name===slider.name?prefix+[min,max,step,input.value].join(' '):line);
         codeEditor.setValue(shader.source);document.dispatchEvent(new Event('avs-editor-user-edit'));
       };

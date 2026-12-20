@@ -2,6 +2,7 @@
 precision highp float;
 uniform vec3 iResolution;
 uniform vec4 iInk;
+uniform float iThreadTime;
 uniform vec4 iLook;
 uniform float velocidade; // @slider 0.008 0.1 0.001 0.035
 uniform float grafite; // @slider 0.2 1 0.01 0.76
@@ -56,16 +57,13 @@ void spiral() {
       ? (q.x > 0. ? q.y : -q.y)
       : (q.y > 0. ? -q.x : q.x);
     float u = clamp(.5 + .5 * along / scale, 0., 1.);
-    float age = mod(clock * 1.16 - thread + 3., 13.);
+    float age = mod(iThreadTime * 1.48 - thread + 3., 13.);
     float drawn = smoothstep(-.008, .008, age - u);
     float strength = drawn * (1. - smoothstep(8., 13., age));
     float width = pixel * mix(.57, .92, accent) * (1. + .24 * iInk.y);
     float stroke = 1. - smoothstep(width * .36, width + pixel * .52, distance);
     line = max(line, stroke * (.10 + .90 * strength));
-    float nib = length(vec2(distance, (age - u) * 2. * scale));
-    float tip = 1. - smoothstep(.002, .008 + pixel, nib);
-    float trail = stroke * drawn * (1. - smoothstep(.0, .64, age - u));
-    float pigment = max(tip, trail);
+    float pigment = stroke * drawn * (1. - smoothstep(.0, .64, age - u));
     vec3 tint = mix(vec3(.62,.16,.075), vec3(.04,.32,.33),
                     .5 + .5 * sin(thread * .47 + clock * .1));
     fresh += pigment * tint;
@@ -140,14 +138,13 @@ float ribbon(vec2 p, float index, float time, float style) {
   float thread = floor(curve + .5);
   float u = .5 + .5 * x;
   if (mod(thread, 2.) > .5) u = 1. - u;
-  float age = mod(time * 22. + index * 9. - thread, 36.);
+  float age = mod(iThreadTime * velocidade * 72. + index * 9. - thread, 36.);
   float deposit = smoothstep(-.015,.015,age-u) * (1. - smoothstep(24.,36.,age));
   float silk = hatch(curve, mix(.085, .14, style)) * deposit;
-  float nib = exp(-1500. * (age-u)*(age-u) - 6. * (curve-thread)*(curve-thread));
   float wash = smoothstep(0.,.8,age) * (1. - smoothstep(15.,36.,age));
   float fan = hatch(ray, mix(.035, .07, style));
   float rim = exp(-max(edge, 0.) * mix(23., 34., style));
-  return mask * min(1., .48 * nib + .018 + .83 * silk + mix(.19, .37, style) * fan * (.35 + .65 * wash) + mix(.12, .39, style) * rim);
+  return mask * min(1., .018 + .83 * silk + mix(.19, .37, style) * fan * (.35 + .65 * wash) + mix(.12, .39, style) * rim);
 }
 
 void threads() {
@@ -189,9 +186,36 @@ vec3 engraving(vec3 source, int screen) {
   return vec3(step(threshold,shade));
 }
 
+// Unwrap the angle at the nearest strand. One turn advances one ring.
+void singleThread() {
+  float side = min(iResolution.x, iResolution.y);
+  vec2 p = (2. * gl_FragCoord.xy - iResolution.xy) / side;
+  float r = max(length(p), 1. / side);
+  vec2 q = rotation(.32 * log(r) + .25 * iInk.x * velocidade) * p;
+  float angle = atan(q.y, q.x + 1.e-7) / TAU;
+  vec2 sq = q*q;
+  float radius = max(pow(dot(sq,sq), .25), 1. / side);
+  float ring = log(radius / .045) / .066;
+  float offset = fract(ring - angle + .5) - .5;
+  float along = ring - offset;
+  float head = 20. + iThreadTime * velocidade * 60.;
+  // Retrace the same thread inward after reaching the outer edge.
+  float turns = ceil(log(length(iResolution.xy) / (side * .045)) / .066);
+  float cycle = 2. * turns;
+  float age = min(mod(head - along,cycle),mod(head + along,cycle));
+  float width = max(fwidth(ring),.002);
+  float stroke = 1. - smoothstep(.12,1.05,abs(offset)/width);
+  float history = (1. - smoothstep(12.,48.,age)) * step(along,head);
+  float ink = stroke * smoothstep(.01,.07,r) * grafite * step(0.,along);
+  vec3 paper = vec3(.91,.873,.805) - .055*r + .03*(paperGrain(floor(gl_FragCoord.xy))-.5);
+  vec3 pigment = mix(vec3(.16,.12,.09),vec3(.025,.37,.38),1.-smoothstep(0.,2.,age));
+  color = vec4(mix(paper,pigment,ink*(.045+.955*history)),1.);
+}
+
 void main() {
   int model = int(iLook.x);
-  if ((model & 14) != 0) threads();
+  if ((model & 256) != 0) singleThread();
+  else if ((model & 14) != 0) threads();
   else spiral();
   int screen = (model >> 4) & 15;
   if (screen != 0) color.rgb = engraving(color.rgb,screen);

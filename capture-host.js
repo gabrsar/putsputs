@@ -18,11 +18,12 @@ sourceMenu.addEventListener('keydown',event=>{
 });
 const route=document.querySelector('.capture-route');
 const sourceDetails={mic:['Microfone','mic'],browser:['Áudio da aba','tab'],window:['Áudio da janela','window'],monitor:['Áudio da tela','monitor'],shared:['Áudio compartilhado','audio']};
-const browserAgent=navigator.userAgent;
-const browserBrand=/Edg\//.test(browserAgent)?['Edge','edge']:/Chrome\//.test(browserAgent)?['Chrome','chrome']:null;
-if(browserBrand){
-  document.getElementById('capture-browser').textContent=browserBrand[0];
-  document.getElementById('capture-browser-icon').setAttribute('href','#capture-icon-'+browserBrand[1]);
+const browserName = window.captureBrowser.name;
+if (browserName) {
+  document.getElementById('capture-browser').textContent = browserName;
+  if (browserName === 'Chrome' || browserName === 'Edge') {
+    document.getElementById('capture-browser-icon').setAttribute('href','#capture-icon-'+browserName.toLowerCase());
+  }
 }
 const level=document.getElementById('capture-level');
 const resumeButton=document.getElementById('resume');

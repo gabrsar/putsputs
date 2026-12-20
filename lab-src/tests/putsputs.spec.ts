@@ -19,6 +19,9 @@ test('opens Lab from the canonical origin and plays a saved EEL preset in PutsPu
     return pixels && pixels.some((value, index) => index % 4 !== 3 && value > 100);
   })).toBe(true);
   expect(errors).toEqual([]);
+  await page.getByRole('banner').getByRole('link',{name:'MilkDrop Lab',exact:true}).click();
+  await expect(page).toHaveURL(/localhost:7777\/lab\/$/);
+  await expect(page.locator('footer')).toContainText('Renderizando');
 });
 
 test('prepares a validated native EEL payload in the Lab', async ({ page }) => {
