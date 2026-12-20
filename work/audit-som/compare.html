@@ -1,0 +1,15 @@
+<!doctype html><script src="../../music-window.js"></script><script src="../../ink-sheet.js"></script><script src="../../shader-studio.js"></script><script src="../../shader-finish.js"></script><script src="../../fire-pilot.js"></script><script src="../../milkdrop.js"></script><body><pre></pre><script>
+try{
+let r=new XMLHttpRequest();r.open('GET','../../presets/'+location.search.slice(1),false);r.send()
+let s={draw:new Function("p","a","s",r.responseText)},state={},shot,times=[],gpu
+let spectrum=new Float32Array(512).fill(.35)
+for(let i=0;i<64;i++){
+let t=performance.now()
+s.draw({width:3840,height:2160},{shaderScale:1,seed:1337,bass:.65,mid:.35,treble:.25,spectrum,rhythm:{onset:i===58?1:0,energy:.72,trend:.42},time:2+i/60,dt:1/60,presetParams:{},directWebGL:true,presentWebGL(c){let g=c.getContext('webgl2'),e=g.getExtension('WEBGL_debug_renderer_info');gpu=[c.width,c.height];g.readPixels(0,0,1,1,g.RGBA,g.UNSIGNED_BYTE,new Uint8Array(4));if(i===63){let photo=Object.assign(document.createElement('canvas'),{width:768,height:432});photo.getContext('2d').drawImage(c,0,0,768,432);shot=photo.toDataURL().split(',')[1];if(g.getError())throw Error('gl error')}if(g.isContextLost())throw Error('lost')}} ,state)
+times.push(Math.round(performance.now()-t))}
+document.querySelector('pre').textContent=JSON.stringify({times,gpu,shot})
+}catch(e){document.querySelector('pre').textContent=String(e)}
+</script>
+
+
+

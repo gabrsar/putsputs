@@ -21,6 +21,7 @@ precision highp float;
 uniform vec4 iLook;
 bool hasOption(int id){return (int(iLook.x)&(1<<(id-1)))!=0;}
 uniform vec3 iResolution;
+uniform float iPetalAccent;
 uniform vec3 iLightBands; // Smoothed shared envelopes for the cloud and halo.
 uniform vec3 iControls;  // Slower envelopes for geometry.
 uniform float iTime;    // Already scaled by the shared rhythm clock.
@@ -185,7 +186,7 @@ float mirrorAngle(float azimuth, float petals) {
   return abs(mod(azimuth + sector * .5, sector) - sector * .5);
 }
 
-float foldedAngle(vec2 uv, float radius, float time) {
+float foldedAngle(vec2 uv, float radius, float time, out float accent) {
   float azimuth = radius > .00001 ? atan(uv.y, uv.x) : 0.;
   azimuth -= time * .08;
   if (hasOption(2)) azimuth += radius * radius * (3.6 + 1.4 * iControls.y);
@@ -197,6 +198,8 @@ float foldedAngle(vec2 uv, float radius, float time) {
   if (hasOption(4)) petals = 6.;
   float lower = floor(petals);
   float blend = smoothstep(0., 1., fract(petals));
+  // Integer harmonics keep the two sides of the angular seam identical.
+  accent=mix(cos(floor(lower*.5)*azimuth),cos(floor((lower+1.)*.5)*azimuth),blend);
   // Blend two seamless folds before sampling the clouds, with one render pass.
   return mix(mirrorAngle(azimuth, lower),
     mirrorAngle(azimuth, min(lower + 1., MAX_PETALS)), blend);
@@ -253,7 +256,8 @@ void mainImage(out vec4 color, vec2 pixel) {
   float radius = length(uv);
   radius/=1.+.24*iLook.y;
   float screenRadius = radius;
-  float angle = foldedAngle(uv, radius, time);
+  float accent;
+  float angle = foldedAngle(uv, radius, time, accent);
   angle += .23*iLook.z*radius*smoothstep(0.,.19,angle);
   if ((int(iLook.x)&15)!=0) angle = min(TAU / 8., angle);
   float crown = 0.;
@@ -272,6 +276,7 @@ void mainImage(out vec4 color, vec2 pixel) {
     float hatch = .5+.5*cos(screenRadius*210.+angle*21.+4.*sin(angle*32.));
     light *= mix(vec3(1.),vec3(.71,.92,1.19)*(.58+.48*hatch),crown);
   }
+  light*=1.+.22*iPetalAccent*accent*smoothstep(.08,.32,screenRadius);
   float sectorEdge=1.-smoothstep(.004,.028,angle);
   light*=1.-sectorEdge*smoothstep(.06,.24,screenRadius)*(hasOption(1)?.57:.31);
   if(hasOption(3))light=pow(max(light,vec3(0.)),vec3(1.13))*1.46;
@@ -379,6 +384,7 @@ const now = a.time || 0;
 if (!s.shapeBands || now < s.shapeTime) {
   s.shapeBands = [0, 0, 0];
   s.lightBands = [0, 0, 0];
+  s.accent=0;s.cooldown=0;s.side=1;
 }
 const shapeResponse = 1 - Math.exp(-dt / 1.05);
 const lightAttack = 1 - Math.exp(-dt / .18);
@@ -388,6 +394,16 @@ for (let band = 0; band < 3; band++) {
   const lightDelta = audio.body[band] - s.lightBands[band];
   s.lightBands[band] += lightDelta * (lightDelta > 0 ? lightAttack : lightRelease);
 }
+s.cooldown=Math.max(0,s.cooldown-dt);
+s.accent*=Math.exp(-dt/.24);
+const hit=Math.min(1,(a.rhythm?.onset??0)*.7+audio.attack[1]*.8);
+if(!s.cooldown && hit>.34 && audio.attack[1]>.16 && !a.reducedMotion){
+  s.side*=-1;
+  s.accent=s.side*hit;
+  s.cooldown=.30;
+}
+s.petalAccent??=gl.getUniformLocation(program,'iPetalAccent');
+gl.uniform1f(s.petalAccent,s.accent);
 s.shapeTime = now;
 gl.uniform3fv(controls, s.shapeBands);
 gl.uniform3fv(lightBands, s.lightBands);

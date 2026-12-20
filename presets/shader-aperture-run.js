@@ -68,7 +68,8 @@ void main(){
     alpha*=1.-smoothstep(-aa,aa,edge);
     if(alpha<.004)discard;
     float rim=exp(-abs(hole)*12.);
-    float stripe=smoothstep(-.12,.12,sin(26.*atan(q.y,q.x)+radius*6.));
+    float phase=26.*atan(q.y,q.x+1e-7)+radius*6.;
+    float stripe=mix(smoothstep(-.12,.12,sin(phase)),.5,smoothstep(.85,3.,26.*aa/max(radius,.01)));
     light+=mix(vec3(.13,.68,.91),vec3(1.,.46,.09),stripe)*rim;
     light*=.84+.22*cos(radius*4.8)+.31*exp(-abs(hole)*14.);
   }
@@ -424,6 +425,10 @@ void main(){
               const color=`rgb(${22+glow*80},${44+glow*135},${62+glow*153})`;
               polygon([wallPoint(edge,lane,panelStart,.025),wallPoint(edge,lane+size,panelStart,.025),
                 wallPoint(edge,lane+size,panelEnd,.025),wallPoint(edge,lane,panelEnd,.025)],color,'#587487');
+              if(quality>=2&&fade>.84&&glow>.18){
+                beam(wallPoint(edge,lane,panelEnd,.027),wallPoint(edge,lane+size,panelEnd,.027),
+                  'rgba(178,244,255,.64)',1.2,4*glow);
+              }
             }
           }
           if(!rib&&(edge===0||edge===2||edge===4||edge===6)){

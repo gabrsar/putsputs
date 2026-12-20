@@ -1,0 +1,30 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>PutsPuts · Antes e depois</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0a0b12;color:#f5f5ff;font:16px system-ui}main{max-width:920px;margin:5vh auto;padding:0 20px}header,footer{display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap}small{color:#69e2cc;letter-spacing:.15em;font-weight:650}select,button{font:inherit;background:#1b1d2a;color:inherit;border:1px solid #404356;border-radius:9px;padding:9px;cursor:pointer}figure{margin:22px 0 14px;position:relative;aspect-ratio:16/9;overflow:hidden;border-radius:12px;background:black}img{position:absolute;width:100%;height:100%;inset:0}#old{clip-path:inset(0 calc(100% - var(--x)) 0 0)}figure:after{content:'';position:absolute;left:var(--x);height:100%;border-left:1px solid #fffd;pointer-events:none}input{width:100%;accent-color:#69e2cc;margin:0 0 10px;cursor:ew-resize}p{color:#b9becf;line-height:1.6}button:hover{border-color:#69e2cc}b{font-variant-numeric:tabular-nums}h1{font-size:clamp(23px,4vw,36px);margin:.2em 0}
+</style>
+<main><small>PUTSPUTS  /  ESTUDO DE IMAGEM</small><header><h1>Antes e depois</h1><select aria-label="Selecionar cena"></select></header>
+<figure><img id="new" alt="Depois"><img id="old" alt="Antes"></figure>
+<input type="range" min="0" max="100" value="50" aria-label="Posição do divisor">
+<footer><button id="pre">Ver antes</button><b></b><button id="post">Ver depois</button></footer><p id="desc"></p>
+<p>Arraste o divisor. A imagem original fica à esquerda. Quadros de teste em 4K reduzidos para 768 × 432, com sinal sintético.</p></main>
+<script>
+const rows=[
+['opal','Opala','Observe a ponta superior do cristal e a cor nas facetas mais claras.'],
+['chromatic-tide','Maré cromática','Nas dobras, uma das margens concentra mais pigmento.'],
+['space-planes','Planos de som','Uma segunda linha fina acompanha a crista das lâminas.'],
+['space-grid','Grade de pressão','A malha perde contraste na fuga e os cruzamentos próximos captam os agudos.'],
+['menger','Galerias de Menger','A luz refletida revela o interior dos recortes.'],
+['event-horizon','Horizonte de eventos','O anel varia do cobre ao dourado e o disco ganha filamentos mais suaves.'],
+['club-fog','Laser na fumaça','A lente marca a origem dos feixes. Os agudos abrem os projetores superiores.'],
+['laser','Difração de pista','Um segundo contorno estreito acompanha a roseta central.'],
+['octogram','Octogramas orbitais','Os planos mais próximos ganham reflexos frios nas arestas.'],
+['fire','Fogo turbulento','As fagulhas deixam rastros curtos ao subir.'],
+['bulb-atlas','Jardim fractal','Os ataques de médios iluminam pequenos encontros das nervuras.'],
+['aperture-run','Túnel de íris','Os painéis próximos têm um filete luminoso na extremidade.'],
+['tunnel','Túnel sólido','A luz rasante marca os frisos e a ponta dos medidores laterais.']]
+const find=q=>document.querySelector(q),menu=find('select'),slider=find('input')
+rows.forEach(([key,title],i)=>menu.add(new Option(title,i)))
+function choose(){const i=+menu.value,[key,title,note]=rows[i];find('#new').src=key+'-post.png';find('#old').src=key+'-pre.png';find('b').textContent=(i+1)+' / '+rows.length;find('#desc').textContent=note}
+function split(v){slider.value=v;find('figure').style.setProperty('--x',v+'%')}
+menu.onchange=choose;slider.oninput=()=>split(slider.value);find('#pre').onclick=()=>split(100);find('#post').onclick=()=>split(0);choose();split(50)
+</script></html>

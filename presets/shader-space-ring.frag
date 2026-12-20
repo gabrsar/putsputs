@@ -31,14 +31,13 @@ void main(){
     if(hasOption(2)) r*=1.+.18*cos(8.*atan(p.y,p.x+1e-7));
     if(hasOption(4)) r*=1.+.14*sin(3.*atan(p.y,p.x+1e-7)+6.*r-iTime*.54);
     float u=atan(p.x,p.y+1e-7)*25.46479;
-    float f=abs(floor(u)+.5)/80.;
+    bool trace=hasOption(1);
+    float f=abs(trace?u:floor(u)+.5)/80.;
     float a=channel(.001*exp2(9.8*f),u);
     float base=.22+.083*iLook.y*relevo;
     bool inward=hasOption(3);
     vec3 tint=mix(vec3(1.,.27,.045),vec3(.04,.95,.85),f);
-    if(hasOption(1)){
-        float f=abs(u)/80.;
-        float a=channel(.001*exp2(9.8*f),u);
+    if(trace){
         tint=mix(vec3(.91,.38,.12),vec3(.18,.74,1.),f);
         float contour=abs(r-base-(inward?-.2:.2)*a*relevo);
         float echo=abs(r-base+(inward?-.12:.12)*a*relevo);
@@ -47,7 +46,10 @@ void main(){
     }else{
         float tip=inward?max(.038,base-.025-.17*a*relevo):base+.018+.23*a*relevo;
         float inner=min(base,tip),outer=max(base,tip);
-        float bar=1.-smoothstep(.27,.47,abs(fract(u)-.5));
+        // Widen the antialiasing transition for thin inward bars. Using
+        // radius avoids the derivative spike at the angular seam.
+        float aa=clamp(12.73*px/max(r,.038),.10,.32);
+        float bar=1.-smoothstep(.37-aa,.37+aa,abs(fract(u)-.5));
         float edge=abs(r-base);
         light+=tint*bar*smoothstep(inner-px,inner+px,r)*(1.-smoothstep(outer-px,outer+px,r))*(.32+a);
         light+=tint*(.22*exp(-36.*edge)+exp(-edge/max(px,.002)));

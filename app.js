@@ -320,7 +320,7 @@ function activateHost(host,keepOutgoing=false){
  }
  sketch=host;sketch.canvas.hidden=false;resizeStage();sketch.loop();
 }
-function apply({randomizeLook=false,compiledShader=null,frame=null}={}){
+function apply({randomizeLook=false,compiledShader=null,frame=null,prepared=null}={}){
  pendingPresentation?.cancel();
  pendingPresentation=null;
  const revision=++applyRevision;
@@ -357,6 +357,36 @@ function apply({randomizeLook=false,compiledShader=null,frame=null}={}){
   }
   const shader=pendingShader=compiled;
   const render=shader?.draw??new Function('p','a','s',code);
+  // Link the heavy city programs while the current scene keeps playing.
+  // Defer capturing its last frame until the new program is actually ready.
+  if(!prepared&&!shader&&/^\/\/ @putsputs-prepare-program\s*$/m.test(code)){
+   const candidate={preparing:true};
+   render(sketch,a,candidate);
+   candidate.preparing=false;
+   const {gl,program,parallel}=candidate.linked;
+   loading.hidden=!!drawCode;
+   $('error').textContent='';
+   const poll=()=>{
+    if(!isCurrent()){
+     candidate.dispose();
+     if(revision===applyRevision)loading.hidden=true;
+     return;
+    }
+    if(!gl.isContextLost()&&parallel&&!gl.getProgramParameter(program,parallel.COMPLETION_STATUS_KHR)){
+     requestAnimationFrame(poll);
+     return;
+    }
+    if(gl.isContextLost()||!gl.getProgramParameter(program,gl.LINK_STATUS)){
+     loading.hidden=true;
+     $('error').textContent=gl.getProgramInfoLog(program)||'Falha ao preparar o programa WebGL.';
+     candidate.dispose();
+     return;
+    }
+    apply({randomizeLook,prepared:candidate});
+   };
+   requestAnimationFrame(poll);
+   return true;
+  }
   const renderer=new URLSearchParams(location.search).get('renderer');
   const nextHost=shader||code.includes('// @putsputs-native-host-v1')?shaderHost:legacyHost;
   if(!nextHost){
@@ -375,11 +405,11 @@ function apply({randomizeLook=false,compiledShader=null,frame=null}={}){
   if(freeze&&!frame&&renderMode.directWebGL&&!transition.active){
    // Capture after the outgoing draw, while its WebGL drawing buffer is valid.
    pendingPresentation={
-    cancel:()=>shader?.dispose(),
+    cancel:()=>{shader?.dispose();prepared?.dispose();},
     commit:()=>{
-     if(!isCurrent()){shader?.dispose();return;}
+     if(!isCurrent()){shader?.dispose();prepared?.dispose();return;}
      const layers=[...$('stage').querySelectorAll('.direct-webgl-stage')];
-     apply({randomizeLook,compiledShader:shader,frame:transition.capture(sketch.canvas,layers)});
+     apply({randomizeLook,compiledShader:shader,prepared,frame:transition.capture(sketch.canvas,layers)});
     }
    };
    return true;
@@ -409,7 +439,7 @@ function apply({randomizeLook=false,compiledShader=null,frame=null}={}){
    fullResolutionCanvas:code.startsWith('// @putsputs-full-resolution')
   };
   drawCode=fn;
-  state=shader?{dispose:shader.dispose}:{};
+  state=shader?{dispose:shader.dispose}:(prepared??{});
   pendingShader=null;
   frameRenderSamples.length=0;
   a.renderFrameMs=a.gpuFrameMs=undefined;
@@ -423,6 +453,7 @@ function apply({randomizeLook=false,compiledShader=null,frame=null}={}){
   return true;
  }catch(error){
   pendingShader?.dispose();
+  prepared?.dispose();
   $('error').textContent=error.message;
   return false;
  }

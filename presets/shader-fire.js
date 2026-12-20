@@ -141,10 +141,15 @@ void mainImage(out vec4 color,in vec2 pixel){
   float seed=hash(id+7.);
   if(seed<=threshold)continue;
   float presence=smoothstep(threshold,threshold+.004,seed);
-  vec2 offset=(fract(grid)-vec2(hash(id+k),hash(id+2.+k)))*vec2(1.,.52);
+  // Keep the hot head and trailing ash inside their cell as they rise.
+  vec2 offset=fract(grid)-(.23+.54*vec2(hash(id+k),hash(id+2.+k)));
+  float tail=max(0.,-offset.y);
+  offset.y*=.64;
   float spark=exp(-dot(offset,offset)*(200.-k*34.));
+  spark*=1.-smoothstep(.15,.225,tail);
+  spark+=.34*exp(-offset.x*offset.x*550.-tail*12.)*smoothstep(.0,.05,tail)*(1.-smoothstep(.13,.22,tail));
   vec3 ember=hasOption(3)?vec3(.12,.64,1.):vec3(.82,.28+k*.035,.045);
-  light+=ember*spark*presence*sparkFade*(.11+k*.12+(hasOption(5)?.53:0.));
+  light+=ember*spark*presence*sparkFade*(.17+k*.15+.23*iAttack.z+(hasOption(5)?.53:0.));
  }
  float veil=1.-.17*smoothstep(.65,1.15,length(vec2((uv.x-.5)*1.2,uv.y-.45)));
  color=vec4(1.-exp(-light*veil*1.35),1.);

@@ -46,7 +46,12 @@ vec3 projector(vec2 p,vec2 source,int id,float medium,bool matte){
  vec3 tint=id==0?vec3(.025,.92,.43):id==1?vec3(.30,.24,.96):vec3(.95,.055,.15);
  vec2 q=p-source;
  // The optics remain visible when the fragment lies outside the cone.
- vec3 beam=tint*exp(-length(q)*92.)*.28*scan.w;
+ float lensRadius=length(q);
+ vec3 beam=tint*exp(-lensRadius*62.)*.42*scan.w;
+ if(!matte){
+  float glass=1.-smoothstep(.005,.009+1.5/iResolution.y,lensRadius);
+  beam+=mix(tint,vec3(1.),.68)*glass*scan.w*1.85;
+ }
  if(shadow.w>0.){
   vec2 lens=p-source*.19;
   beam+=mix(tint,vec3(.67,.75,.86),.65)*exp(-dot(lens,lens)*2.1)*shadow.w;
@@ -290,12 +295,18 @@ const smooth=(start,end,value)=>{
 };
 const [pose,scan,shadow]=projectorValues;
 const aspect=width/height;
+// Ease the two upper mirrors open on treble attacks.
+const dt=Math.max(0,Math.min(.1,a.analysisDt??a.dt??1/60));
+const target=a.reducedMotion?0:audio.attack[2];
+s.fanLift??=0;
+s.fanLift+=(target-s.fanLift)*(1-Math.exp(-dt/(target>s.fanLift ? .055 : .21)));
 for(let id=0;id<4;id++){
   const offset=id*4,band=Math.min(id,2);
   const note=audio.body[band],attack=audio.attack[band];
   const chapter=.5+.5*Math.sin(clock*.34+id*1.71);
   const breath=.5+.5*Math.sin(clock*(.53+id*.09)+id*1.8);
-  const aperture=(.034+.466*smooth(.12,.88,breath*.72+note*.28))*(.64+chapter*.45);
+  const aperture=(.034+.466*smooth(.12,.88,breath*.72+note*.28))*(.64+chapter*.45)
+    +(id>=2?.078*s.fanLift:0);
   // Fractional spacing changes continuously while the outside rays fade in and out.
   const teeth=2+4.5*smooth(.10,.85,breath*.66+note*.34);
   const base=[.60,2.54,-1.22,-1.98][id];

@@ -49,6 +49,11 @@ const PresetSettings=(()=>{
 
  function targetPalette(){
   const color=visiblePalette();
+  if(color==='night'){
+   const paper=paperLevel(active?.key,active?.values);
+   const gain=paper?-1.12/paper:1.65;
+   return [...paletteMatrices.gray.map(v=>v*gain),paper?1.12:-.09];
+  }
   if(color!=='custom')return paletteMatrices[color]??paletteMatrices.original;
   const channels=[1,3,5].map(offset=>parseInt(tint.value.slice(offset,offset+2),16)/255);
   return channels.flatMap(value=>paletteMatrices.gray.slice(0,3).map(weight=>weight*value));
@@ -70,7 +75,7 @@ const PresetSettings=(()=>{
   function tick(now){
    const progress=clamp((now-start)/colorDuration,0,1);
    const weight=ease(progress);
-   presentedPalette=from.map((value,index)=>mix(value,target[index],weight));
+   presentedPalette=Array.from({length:10},(_,i)=>mix(from[i]??0,target[i]??0,weight));
    paletteFrame=progress<1?requestAnimationFrame(tick):0;
    refreshFilter();
   }
@@ -86,6 +91,7 @@ const PresetSettings=(()=>{
   active?.advanceMix(dt);
   if(!active?.modelChanged())return;
   active.commitModel();
+  refreshFilter();
   if(reducedMotion.matches||!canvas.width||!canvas.height)return;
 
   // Copy the outgoing model before the WebGL drawing buffer is presented.
@@ -153,6 +159,10 @@ const PresetSettings=(()=>{
  };
  const meters=['meterMode','Barras','Linha','Espelhado'];
  const models={
+  'file:presets/science-chladni.frag':['model','Placa plana','Rosácea','Cúpula','Linhas de nível','Poeira em órbita','Iridescência'],
+  'file:presets/science-duet.frag':['model','Dueto','Câmara de espelhos','Vórtice','Frentes de pressão','Prisma','Órbitas luminosas'],
+  'file:presets/science-cochlea.frag':['model','Espiral','Náutilo','Dália','Fios de seda','Pérolas','Eco invertido'],
+  'file:presets/science-cochlea-3d.js':['model','Terreno espiral','Anfiteatro','Flor de cristal','Escadaria helicoidal','Arestas de néon','Gelo e fogo','Vista aérea','Câmera fixa','Aurora polar'],
   'file:presets/zen-harmonics.frag':['model','Original','Banho de cor','Ondas cruzadas','Anéis','Ondas espelhadas','Seda diagonal','Anéis de interferência','Brilho perolado','Fios finos','Vinheta'],
   'file:presets/zen-string-spiral.frag':['model','Arcos de tinta','Papel noturno','Linhas e curvas','Grafite suave','Traço angular','Tinta de 1 bit','Retícula de pontos','Hachura diagonal','Grão de tinta','Fio único','Curvas sobrepostas','Mosaico à mão','Pincel seco','Rabiscos','Quadros em espiral','Cabos em perspectiva','Espiral de fios','Linhas dançantes',
    'Apagar aos poucos','Esfumar o fundo','Espessura por frequência','Carvão granulado','Hachura cruzada'],
@@ -230,6 +240,8 @@ const PresetSettings=(()=>{
  // Each row is exclusive. Remaining nonzero IDs are independent switches.
  // Preserve label indices so old single-choice looks can be restored.
  const layouts={
+  'science-chladni':[[1,2]], 'science-duet':[[1,2]], 'science-cochlea':[[1,2]],
+  'science-cochlea-3d':[[1,2,3]],
   'zen-harmonics':[[1,2,3,4,5,6]], 'zen-string-spiral':[[10,11,12,13,14,15,16,17,1,2,3,4,9],[5,6,7,8]],
   'shader-storm':[[1,2,3,4]],
   'shader-nebular-afterglow':[[1,2]], 'shader-fractal-halo':[[1,2]],
@@ -313,6 +325,25 @@ const PresetSettings=(()=>{
    document.body.style.setProperty('--stage-button-theme',theme);
   }
  }
+ // Luminance of the unlit paper. Other presets use a dark stage.
+ function paperLevel(key,values){
+  switch(key){
+   case 'file:presets/zen-string-spiral.frag':{
+    // Match the drawing branches in zen-string-spiral.frag.
+    const model=values.model&131071;
+    if(!(model&~240)||(model&97792))return .80;
+    if(model&270)return .74;
+    return model&1?0:.68;
+   }
+   case 'file:presets/perlin-current.js':return values.darkPaper||(values.model&1)?0:.63;
+   case 'file:presets/handdrawn-garden.js':
+   case 'file:presets/handdrawn-rhythm.js':return .56;
+   case 'file:presets/embroidery-bloom.js':
+   case 'file:presets/embroidery-hoop.js':return .83;
+   case 'file:presets/waiting-room.js':return .89;
+   default:return 0;
+  }
+ }
  function refreshFilter(){
   if(!paletteFrame)presentedPalette=targetPalette();
   const look=active?.values;
@@ -324,18 +355,28 @@ const PresetSettings=(()=>{
   const filters=[];
   const {night=0,nightMix=0,prismOffset=0}=active??{};
   const light=mix(brightness,1,nightMix);
-  if(light!==1)filters.push('brightness('+light+')');
+  // Normalize the paper before brightness or hue can clip the ink.
+  const prism=variation?.prismatic&&!intro;
+  const paper=paperLevel(active?.key,look);
+  stage.toggleAttribute('data-night-paper',color==='night'&&!!paper);
+  const pale=prism&&color!=='night'&&paper;
+  if(pale)filters.push('invert(1)');
+  if(light!==1&&color!=='night')filters.push('brightness('+light+')');
   // Keep the opening terrain's blue-to-red cue independent of saved color filters.
   if(!intro&&look&&look.saturation!==1)filters.push('saturate('+look.saturation+')');
   if(!intro&&look&&look.hue!==0)filters.push('hue-rotate('+look.hue+'deg)');
   if(!paletteFrame&&color==='gray')filters.push('grayscale(1)');
   else if(!paletteFrame&&color==='sepia')filters.push('sepia(1)');
-  else if(paletteFrame||color==='custom'){
+  else if(paletteFrame||color==='custom'||color==='night'){
    const matrix=[];
-   for(let row=0;row<3;row++)matrix.push(...presentedPalette.slice(row*3,row*3+3),0,0);
+   for(let row=0;row<3;row++)matrix.push(...presentedPalette.slice(row*3,row*3+3),0,presentedPalette[9]??0);
    colorMatrix.setAttribute('values',[...matrix,0,0,0,1,0].join(' '));
    filters.push('url("#stage-colorize")');
   }
+  if(color==='night'&&light!==1)filters.push('brightness('+light+')');
+  // Give neutral strokes chroma for the animated hue rotation.
+  if(prism)filters.push('brightness(.76)','sepia(.72)','saturate(4)');
+  if(pale)filters.push('invert(1)');
   if(nightMix)filters.push('contrast('+(1+.65*night)+')','brightness('+mix(1,Math.min(1-.86*night,brightness),nightMix)+')');
   if(prismOffset)filters.push('hue-rotate('+prismOffset+'deg)');
   stage.style.setProperty('--stage-filter',filters.join(' '));
@@ -1035,7 +1076,7 @@ const PresetSettings=(()=>{
   fieldValue(name){return styleFrame?styleTarget.values[name]:values[name];},
   previewModel(index){
    modelPreview=index;
-   if(reducedMotion.matches)this.commitModel();
+   if(reducedMotion.matches){this.commitModel();refreshFilter();}
   },
   modelChanged(){return !!modelKey&&renderedModel!==visibleModel();},
   commitModel(){values[modelKey]=renderedModel=visibleModel();},

@@ -831,6 +831,9 @@ body[data-mode=studio]:has(#visual-screen.immersive) .preset-deck {display:none}
  background:radial-gradient(ellipse at center,transparent 28%,rgb(0 0 0 / 48%) 100%) rgb(0 0 0 / 18%);
  opacity:0;
 }
+#stage[data-night-paper]::after{
+ background:radial-gradient(ellipse at center,transparent 28%,rgb(255 255 255 / 48%) 100%) rgb(255 255 255 / 18%);
+}
 html:not([data-intro]) #stage[data-audio-muted]::after{opacity:1}
 @media(prefers-reduced-motion:no-preference){
  #stage::after{transition:opacity .85s ease-in-out}
@@ -1572,6 +1575,7 @@ html .app-header #about-toggle.brand,#about-dialog #about-title{
 .look-row>span{width:67px;flex:none;font:600 11px/1.2 Space,sans-serif;text-transform:uppercase;letter-spacing:.06em}
 #quick-colors button::before{content:"";display:inline-block;width:15px;height:15px;flex:none;border-radius:50%;box-shadow:0 0 0 1px #8888;background:conic-gradient(#79ffde,#85acff,#ef99ff,#ffca85,#79ffde)}
 #quick-colors [data-palette=gray]::before{background:linear-gradient(90deg,#444 50%,#fff 50%)}
+#quick-colors [data-palette=night]::before{background:linear-gradient(135deg,#000 44%,#fff 45% 55%,#000 56%)}
 #quick-colors [data-palette=sepia]::before{background:#daa86b}
 #quick-colors [data-palette=custom]::before{background:var(--swatch)}
 :is(#quick-variation,#quick-colors) button[aria-pressed=false] span{display:none}
@@ -1876,7 +1880,7 @@ html .app-header #about-toggle.brand,#about-dialog #about-title{
  }
  .visual-heading>.look-row>span,#model-picker .look-row>span{display:none}
  :is(#quick-variation,#quick-colors) button span{display:none}
- :is(#quick-variation,#quick-colors) button{width:clamp(27px,calc((100vw - 76px)/9),40px);min-width:0;height:38px}
+ :is(#quick-variation,#quick-colors) button{width:clamp(27px,calc((100vw - 76px)/10),40px);min-width:0;height:38px}
  #model-picker:not([data-split-choices]):not(:has(>.look-row:not([hidden]))){display:none}
  #model-picker{display:flex;flex-wrap:wrap;gap:4px;width:100%;max-width:380px;text-shadow:none}
  #model-picker .look-row{display:contents}

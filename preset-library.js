@@ -73,6 +73,10 @@
     {"name": "Micélio · raízes por frequência", "path": "presets/organic-mycelium.js", "text": "Raízes partem de pontos espalhados pelo palco. A amplitude dita a velocidade, e os picos fortes bifurcam os caminhos."},
     {name:'Lounge · veludo e vinho',path:'presets/wine-velvet.js',text:'Fitas de veludo ondulam com a música, entre reflexos rubi e dourados.'},
     {name:'Lounge · âmbar e negroni',path:'presets/negroni-amber.js',text:'Mergulho lento entre molduras de vidro âmbar, com torção suave e reflexos musicais.'},
+    {name:'Areia de Chladni',path:'presets/science-chladni.frag',text:'A areia se concentra onde a placa quase não vibra. Misture harmônicos e explore os nós em ouro, porcelana ou obsidiana.'},
+    {name:'Dueto de ondas',path:'presets/science-duet.frag',text:'Onde crista e vale se anulam, aparece uma faixa escura. Em Fontes, escolha Ondas L/R para modular a interferência ou L/R puro para desenhar cada canal. Sem estéreo, ambos usam a onda mono.'},
+    {name:'Cóclea de luz',path:'presets/science-cochlea.frag',text:'Dos graves no centro aos agudos na borda. Cada traço cresce com uma faixa da FFT. Memória acrescenta ecos ou distribui cinco segundos de som pela espiral.'},
+    {name:'Cóclea 3D · Terreno espiral',path:'presets/science-cochlea-3d.js',text:'O espectro sobe em caixas ao longo da espiral. A aresta acesa mostra o presente e as fileiras atrás dela guardam o relevo das últimas batidas.'},
     {name:'Tapeçaria · espectrograma',path:'presets/spectral-weave.js',text:'Doze segundos em células de cor: frequência × tempo, com ataques destacados.'}
   ];
   const group=document.createElement('optgroup');group.label='Biblioteca · editáveis no WebStorm';

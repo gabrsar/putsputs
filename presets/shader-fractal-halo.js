@@ -25,6 +25,8 @@ uniform float iTime;    // Already scaled by the shared rhythm clock.
 uniform vec3 iTravel; // Depth, unscaled clock, forward speed.
 uniform int iQuality, iPass;
 uniform float iPadding;
+uniform vec2 iCloudSize;
+uniform float iRimAttack;
 uniform highp sampler2D iCloud;
 out vec4 outputColor;
 
@@ -215,7 +217,7 @@ vec3 finishLight(vec3 light, vec2 screen, float radius) {
 
 void mainImage(out vec4 color, vec2 pixel) {
   vec2 uv = (pixel - .5 * iResolution.xy) / iResolution.y;
-  if(iPass==1)uv-=iPadding/iResolution.y;
+  if(iPass==1)uv=(pixel/iCloudSize-.5)*(iResolution.xy+2.*iPadding)/iResolution.y;
   if(iBungee!=0){
     float cycle=iTime/16.,phase=fract(cycle);
     float jump=smoothstep(.12,.54,phase)*(1.-smoothstep(.62,.84,phase));
@@ -241,7 +243,7 @@ void mainImage(out vec4 color, vec2 pixel) {
     + .012 * fastTravel * uv;
   vec3 light;
   if (iPass == 2) {
-    vec2 targetSize = vec2(textureSize(iCloud, 0));
+    vec2 targetSize = iResolution.xy + 2.*iPadding;
     vec2 at = (pixel + iPadding) / targetSize;
     vec2 offset = spread * iResolution.y / targetSize;
     light = texture(iCloud, at).rgb;
@@ -261,7 +263,8 @@ void mainImage(out vec4 color, vec2 pixel) {
   float radius = length(uv);
   light *= mix(.85, 1., smoothstep(.035, .25, radius));
   vec2 screen = pixel / iResolution.xy * 2. - 1.;
-  light += integrateHalo(uv, radius, time, params, samples, stride);
+  vec3 halo = integrateHalo(uv, radius, time, params, samples, stride);
+  light += halo * (1. + vec3(.08,.17,.25)*iRimAttack*smoothstep(.12,.38,radius));
   if ((iModel & 4) != 0) {
     // A dark disk obscures the core. The corona borrows its color from the cloud.
     float edge = radius - (.144 + .035 * clamp(iControls.x, 0., 1.));
@@ -386,10 +389,14 @@ s.shapeTime = visualTime;
 gl.uniform3f(travel, s.cloudDepth, a.analysisTime ?? visualTime, s.cloudSpeed ?? 0);
 gl.uniform3fv(controls, s.shapeBands);
 const driftActive = Math.sin(visualTime * .15 * 1.7) > .55;
-// Pad the full-resolution target by the largest projected blur offset.
+s.rimAttack??=gl.getUniformLocation(program,'iRimAttack');
+gl.uniform1f(s.rimAttack,a.reducedMotion?0:audio.attack[2]);
+// Keep the halo sharp. Integrate softer gas on a padded, smaller grid.
 const pad = Math.ceil(Math.max(width,height)*.006+height*.008)+2;
-const targetWidth = width + 2*pad, targetHeight = height + 2*pad;
-if (cloud && Math.max(targetWidth,targetHeight)<=cloud.maxSize && (driftActive || s.cloudSpeed > .28)) {
+const cloudScale = Math.min(1,Math.sqrt(3800000/(width*height)));
+const targetWidth = Math.ceil((width+2*pad)*cloudScale);
+const targetHeight = Math.ceil((height+2*pad)*cloudScale);
+if (cloud && Math.max(targetWidth,targetHeight)<=cloud.maxSize && (cloudScale < .98 || driftActive || s.cloudSpeed > .28)) {
   gl.bindFramebuffer(gl.FRAMEBUFFER, cloud.framebuffer);
   if (targetWidth !== cloud.width || targetHeight !== cloud.height) {
     cloud.width = targetWidth;
@@ -403,6 +410,8 @@ if (cloud && Math.max(targetWidth,targetHeight)<=cloud.maxSize && (driftActive |
   if (cloud.ready) {
     gl.viewport(0, 0, targetWidth, targetHeight);
     gl.uniform1f(padding, pad);
+    s.cloudSize??=gl.getUniformLocation(program,'iCloudSize');
+    gl.uniform2f(s.cloudSize,targetWidth,targetHeight);
     gl.uniform1i(pass, 1);
     gl.drawArrays(gl.TRIANGLES, 0, 3);
   }

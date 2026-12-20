@@ -44,21 +44,21 @@ vec4 objectSDF(vec3 world,float wakeFraction,vec3 paletteCos,vec3 paletteSin,flo
  vec2 cell=floor(p.xy/spacing);
  ivec3 closestBeam=ivec3(0);
  float closest=1e4,columnSeed=0.,closestWake=0.,closestBehind=0.;
- vec2 nearestSide=sign(fract(p.xy/spacing)-.5);
- vec2 direction=mix(vec2(-1.),vec2(1.),greaterThanEqual(nearestSide,vec2(0.)));
+ vec2 home=p.xy-(cell+.5)*spacing;
+ vec2 direction=mix(vec2(-1.),vec2(1.),greaterThanEqual(home,vec2(0.)));
  for(int x=0;x<3;x++)for(int y=0;y<3;y++){
   // Seed the distance with the home column, then visit the near side
   // of the pixel before spending a hash on the farther candidates.
   vec2 order=vec2(x==0?0.:x==1?1.:-1.,y==0?0.:y==1?1.:-1.);
   vec2 neighbor=order*direction;
-  if(iQuality<=1&&any(lessThan(neighbor*nearestSide,vec2(0.))))continue;
+  if(iQuality<=1&&(x==2||y==2))continue;
   vec2 id=cell+neighbor;
   // A column cannot reach outside its maximum jitter and beam width.
-  vec2 bound=abs(p.xy-(id+.5)*spacing)-(.325*spacing+.0531);
+  vec2 local=home-neighbor*spacing;
+  vec2 bound=abs(local)-(.325*spacing+.0531);
   if(max(bound.x,bound.y)>closest)continue;
   float h=hash(id),h2=hash(id+57.7);
-  vec2 center=(id+.5+(vec2(h,h2)-.5)*.65)*spacing;
-  vec2 lateral=abs(p.xy-center)-(.027+h*.026);
+  vec2 lateral=abs(local-(vec2(h,h2)-.5)*(.65*spacing))-(.027+h*.026);
   float lateralBound=max(lateral.x,lateral.y);
   // The signed distance to the box cannot be smaller than its distance in XY.
   if(lateralBound>=closest)continue;
@@ -117,6 +117,10 @@ void mainImage(out vec4 color,in vec2 pixel){
  float stepFactor=iQuality==0?.92:.68;
  float minStep=iQuality==0?.075:.035;
  float gain=iQuality==0?1.28:1.;
+ // Beyond this point even the largest bend cannot bring a beam back
+ // into the ray. Twist preserves the radius.
+ float escapeRadius=6.02+length(vec2(2.8,2.2))*(.19+.20*iResponse.x+.36*iResponse.y);
+ float exitDistance=(escapeRadius+length(ro.xy))/max(.0001,length(rd.xy));
  for(int i=0;i<steps;i++){
   vec3 world=ro+rd*distance;
   vec4 sampleField=objectSDF(world,wakeFraction,paletteCos,paletteSin,brightness);
@@ -131,7 +135,7 @@ void mainImage(out vec4 color,in vec2 pixel){
    transmission*=1.-density*.038;
   }
   distance+=stepSize;
-  if(distance>86.||transmission<.08)break;
+  if(distance>min(86.,exitDistance)||transmission<.08)break;
  }
  // The distant light field converges below pixel scale instead of ending in a lid.
  float r=length(uv),a=atan(uv.y,uv.x);

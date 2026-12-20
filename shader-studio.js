@@ -94,6 +94,35 @@ void main() {
       gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
       for (const key of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D,key,gl.NEAREST);
       gl.uniform1i(audio,0);
+      // Optional textures. Only allocate and sample them for presets that use them.
+      function signalTexture(name,unit,width,height,format){
+        const loc=location(name);
+        if(loc==null)return null;
+        const texture=gl.createTexture();
+        gl.activeTexture(gl.TEXTURE0+unit);
+        gl.bindTexture(gl.TEXTURE_2D,texture);
+        gl.texStorage2D(gl.TEXTURE_2D,1,format,width,height);
+        for(const key of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])
+          gl.texParameteri(gl.TEXTURE_2D,key,gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+        gl.uniform1i(loc,unit);
+        gl.activeTexture(gl.TEXTURE0);
+        return (row,data)=>{
+          gl.activeTexture(gl.TEXTURE0+unit);
+          gl.texSubImage2D(gl.TEXTURE_2D,0,0,row,width,1,gl.RED,gl.UNSIGNED_BYTE,data);
+          gl.activeTexture(gl.TEXTURE0);
+        };
+      }
+      const uploadWave=signalTexture('iWaveLR',5,512,2,gl.R8);
+      // Travelling stereo envelopes, newest sample first. Four seconds at 48 Hz.
+      const uploadPulse=signalTexture('iPulseLR',7,192,2,gl.R8);
+      const pulseRows=uploadPulse&&[new Uint8Array(192),new Uint8Array(192)];
+      const pulseFraction=location('iPulseFraction');
+      let pulseClock=1;
+      const uploadHistory=signalTexture('iSpectrumHistory',6,256,128,gl.R8);
+      const waveRow=uploadWave&&new Uint8Array(512),historyRow=uploadHistory&&new Uint8Array(256);
+      const historyHead=location('iHistoryHead');
+      let head=0,elapsed=1;
       const stereoAudio=location('iStereoAudio'), stereoAvailable=location('iStereoAvailable');
       const stereoTexture=stereoAudio==null?null:gl.createTexture();
       if(stereoTexture){
@@ -306,6 +335,48 @@ void main() {
             bins=a.spectrum.length;gl.texImage2D(gl.TEXTURE_2D,0,gl.R32F,bins,1,0,gl.RED,gl.FLOAT,null);
           }
           gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,bins,1,gl.RED,gl.FLOAT,a.spectrum);
+        }
+        if(uploadWave||uploadPulse){
+          const stereo=a.stereo;
+          const split=stereo?.available&&stereo.left?.waveform?.length&&stereo.right?.waveform?.length;
+          pulseClock+=48*Math.min(.1,Math.max(0,a.analysisDt??a.dt??1/60));
+          const steps=Math.floor(pulseClock);
+          pulseClock-=steps;
+          if(uploadPulse)gl.uniform1f(pulseFraction,pulseClock);
+          for(let channel=0;channel<2;channel++){
+            const samples=split?(channel?stereo.right:stereo.left).waveform:a.waveform;
+            const offset=Math.max(0,(samples?.length||0)-512);
+            let power=0;
+            for(let i=0;i<512;i++){
+              const value=samples?.[offset+i]||0;
+              power+=value*value;
+              if(uploadWave)waveRow[i]=Math.round(128+127*Math.max(-1,Math.min(1,value)));
+            }
+            if(uploadWave)uploadWave(channel,waveRow);
+            if(uploadPulse&&steps){
+              const row=pulseRows[channel];
+              const rms=samples?.length?Math.sqrt(power/Math.min(512,samples.length)):(a.bass||0)*.2;
+              const target=255*(1-Math.exp(-6*rms));
+              for(let j=0;j<steps;j++){
+                row.copyWithin(1,0,191);
+                row[0]=Math.round(row[1]+(target-row[1])*(target>row[1]?.6:.21));
+              }
+              uploadPulse(channel,row);
+            }
+          }
+        }
+        if(uploadHistory){
+          elapsed+=Math.max(0,Math.min(.1,a.analysisDt??a.dt??1/60))*24;
+          while(elapsed>=1){
+            elapsed--;
+            head=(head+1)%128;
+            for(let i=0;i<256;i++){
+              const bin=Math.floor((.006+.96*(i/255)**2)*a.spectrum.length);
+              historyRow[i]=Math.round(255*Math.min(1,Math.max(0,a.spectrum[bin]||0)));
+            }
+            uploadHistory(head,historyRow);
+          }
+          gl.uniform1f(historyHead,(head+.5)/128);
         }
         if(stereoTexture){
           const left=a.stereo?.left?.spectrum,right=a.stereo?.right?.spectrum;

@@ -1,6 +1,7 @@
 // @putsputs-direct-webgl
 // @putsputs-blendable
 // @putsputs-native-host-v1
+// @putsputs-prepare-program
 // Variante independente de Ruínas em trânsito, com neon e asfalto molhado.
 const carCount=322, tileColumns=40, tileRows=16;
 const cameraGLSL = `
@@ -893,15 +894,15 @@ void main(){
 }
 `;
 if (!s.surface) {
-  const canvas = document.createElement('canvas');
+  const canvas = s.linked?.canvas ?? document.createElement('canvas');
   const gl = canvas.getContext('webgl2',{antialias:false,depth:false});
   if (!gl) throw new Error('WebGL 2 indisponível.');
-  const program = gl.createProgram();
+  const program = s.linked?.program ?? gl.createProgram();
   const compile = (kind, code, target=program) => {
     const shader = gl.createShader(kind);
     gl.shaderSource(shader, code);
     gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    if (target!==program && !gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
       const error = gl.getShaderInfoLog(shader);
       gl.deleteShader(shader);
       throw new Error(error);
@@ -915,9 +916,18 @@ void main(){
   gl_Position=vec4(corner*2.0-1.0,0.0,1.0);
 }`;
   try {
-    compile(gl.VERTEX_SHADER,vertex);
-    compile(gl.FRAGMENT_SHADER, fragment);
-    gl.linkProgram(program);
+    if(!s.linked){
+      const parallel=s.preparing && gl.getExtension('KHR_parallel_shader_compile');
+      compile(gl.VERTEX_SHADER,vertex);
+      compile(gl.FRAGMENT_SHADER, fragment);
+      gl.linkProgram(program);
+      if(s.preparing){
+        s.linked={canvas,program,gl,parallel};
+        s.dispose=()=>gl.getExtension('WEBGL_lose_context')?.loseContext();
+        return;
+      }
+    }
+    delete s.linked;
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
   } catch (error) {
     gl.deleteProgram(program);

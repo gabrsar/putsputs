@@ -108,10 +108,11 @@ void main(){
     float epsilon = .0002;
     float shadow = 0.;
     bool hit = false;
+    float surfaceDistance = 0.;
     for(int i=0;i<76;++i){
         epsilon = max(.00012, .72*z/iResolution.y);
         float stepSize = stone(eye+dir*z,epsilon);
-        if(stepSize<epsilon){hit=true;break;}
+        if(stepSize<epsilon){hit=true;surfaceDistance=stepSize;break;}
         z += stepSize;
         shadow += 1.;
         if(z>6.) break;
@@ -123,8 +124,7 @@ void main(){
     if(hit){
         vec3 p = eye + dir*z;
         vec2 e = vec2(epsilon*1.4,0.);
-        float d = stone(p,epsilon);
-        vec3 n = vec3(stone(p+e.xyy,epsilon),stone(p+e.yxy,epsilon),stone(p+e.yyx,epsilon))-d;
+        vec3 n = vec3(stone(p+e.xyy,epsilon),stone(p+e.yxy,epsilon),stone(p+e.yyx,epsilon))-surfaceDistance;
         n /= max(.000001,length(n));
         float occlusion = clamp(stone(p+.042*n,epsilon)/.042,.09,1.);
         float facing = max(0.,-dot(n,dir));
@@ -140,6 +140,9 @@ void main(){
         metal *= vec3(1.+.42*iBands.x,1.+.22*iBands.y,1.+.45*iBands.z);
         rgb = metal*(diffuse+.32*facing)*occlusion*exp(-.022*shadow);
         rgb += vec3(.13,.65,.94)*rim*.35*occlusion;
+        // Grazing reflections reveal the recessed side of each gallery.
+        float bounce=(1.-occlusion)*(.35+.65*facing);
+        rgb+=mix(mist,metal,.35)*bounce*(.09+.24*iBands.y)*(.38+.62*pulse);
         rgb += (tidal?vec3(.29,1.,.62):vec3(1.,.42,.11))*seam*(.09+.64*iBands.z)*(.45+pulse);
         if(diagram){
             vec3 ink=mix(vec3(.04,.31,.70),vec3(.38,.84,1.),smoothstep(-.6,.6,n.y));

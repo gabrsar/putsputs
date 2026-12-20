@@ -16,6 +16,7 @@ const fragment = `#version 300 es
 precision highp float;
 uniform vec3 iResolution;
 uniform int iModel;
+uniform vec3 iAfterglow;
 uniform vec3 iBands;     // Smoothed bass, mids and treble lighting envelopes.
 uniform vec3 iControls;  // Slower envelopes for geometry.
 uniform float iDepth;   // Accumulated forward travel.
@@ -172,6 +173,8 @@ void mainImage(out vec4 color, vec2 pixel) {
   vec2 screen = pixel / iResolution.xy * 2. - 1.;
   Parameters params = musicalParameters();
   vec3 light = integrateNebula(uv, iTime, params);
+  float veil = 1. - smoothstep(.12,.55,max(light.r,max(light.g,light.b)));
+  light *= 1. + veil * (.48*iAfterglow + .12*iAfterglow.zxy);
   color = vec4(finishLight(light, screen), 1.);
 }
 void main() { mainImage(outputColor, gl_FragCoord.xy); }
@@ -244,6 +247,8 @@ const dt = Math.max(0, Math.min(.1, a.analysisDt ?? a.dt ?? 1 / 60));
 if (!s.shapeBands || visualTime < s.shapeTime) {
   s.shapeBands = [0, 0, 0];
   s.lightBands = [0, 0, 0];
+  s.tail = new Float32Array(3);
+  s.hold = new Float32Array(3);
   s.cloudDepth = driftRate * visualTime;
   s.shapeTime = visualTime;
 }
@@ -253,6 +258,9 @@ const lightAttack = 1 - Math.exp(-dt / .24);
 const lightRelease = 1 - Math.exp(-dt / .72);
 for (let band = 0; band < 3; band++) {
   const level = audio.body[band];
+  // Only the falling part of each envelope leaves a trace.
+  s.hold[band]=Math.max(level,s.hold[band]*Math.exp(-dt/1.65));
+  s.tail[band]=s.hold[band]-level;
   s.shapeBands[band] += (level - s.shapeBands[band]) * shapeResponse;
   const difference = level - s.lightBands[band];
   s.lightBands[band] += difference * (difference > 0 ? lightAttack : lightRelease);
@@ -263,6 +271,8 @@ s.shapeTime = visualTime;
 gl.uniform1f(time, driftRate * visualTime);
 gl.uniform1f(depth, s.cloudDepth);
 gl.uniform3fv(bands, s.lightBands);
+s.afterglow??=gl.getUniformLocation(program,'iAfterglow');
+gl.uniform3fv(s.afterglow,s.tail);
 gl.uniform3fv(controls, s.shapeBands);
 gl.drawArrays(gl.TRIANGLES, 0, 3);
 if (a.directWebGL && a.presentWebGL) a.presentWebGL(canvas);

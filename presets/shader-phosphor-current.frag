@@ -3,6 +3,7 @@ precision highp float;
 uniform vec4 iLook;
 bool hasOption(int id){return (int(iLook.x)&(1<<(id-1)))!=0;}
 uniform vec3 iResolution;
+uniform vec3 iBands;
 uniform float iTime;
 uniform sampler2D iAudio;
 uniform float depth; // @slider 0 1 0.01 0.72
@@ -58,6 +59,9 @@ void main() {
   float amber = amberFourth * amberFourth * amberWave;
   ink = mix(ink, vec3(1.,.48,.21), amber * .72);
   float visibility = smoothstep(.075,.23,r) * (1. - smoothstep(1.15,2.25,r) * .68);
-  vec3 glow = ink * (core * (.44 + .41 * crest + .34 * audio.z) + halo * .27) * visibility;
+  // Keep the immediate treble hit on the dot and let its edge decay separately.
+  float afterlight = max(0.,iBands.z-audio.z);
+  vec3 glow = ink * (core * (.44 + .41 * crest + .28 * audio.z)
+    + halo * (.27 + .14 * afterlight)) * visibility;
   color = vec4(vec3(.007,.011,.028) + glow, 1.);
 }

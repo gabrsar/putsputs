@@ -49,7 +49,12 @@ void main(){
     vec3 side=normalize(cross(forward,vec3(0.,1.,0.)));
     vec3 up=cross(side,forward);
 
-    uv/=1.+.18*iLook.y;
+    // Give the orbit breathing room in both orientations. Keep the deliberate
+    // close-up and the paired crystals on their own camera settings.
+    if(!hasOption(1)&&!hasOption(4)){
+        float framing=min(1.,iResolution.x/iResolution.y)*min(1.,range/1.92);
+        uv/=(.88+.065*iLook.y)*framing;
+    }else uv/=1.+.18*iLook.y;
     if(hasOption(1)) uv=uv*(.48+.09*sin(t*.20))+vec2(.09*sin(t*.24),.08*cos(t*.17));
     if(hasOption(4)) uv=vec2(abs(uv.x*1.55)-.39,uv.y*1.55);
     bool amber=hasOption(5);
@@ -105,7 +110,10 @@ void main(){
             vec3 sparkle=amber?vec3(1.,.86,.45):vec3(1.,.78,.51);
             vec3 causticLight=amber?mix(vec3(.95,.27,.055),vec3(1.,.64,.23),mids)
                 :mix(vec3(.08,.64,.92),vec3(1.,.28,.44),mids);
-            rgb+=edgeLight*rim*ao*(.75+.6*glint);
+            // A thin warm reflection at grazing angles separates overlapping facets.
+            float film=4.*rim*(1.-rim);
+            rgb+=mix(edgeLight,sparkle,.34*film*treble)*rim*ao*(.75+.6*glint);
+            rgb+=sparkle*film*glint*caustic*.22*ao;
             rgb+=sparkle*shine*(.35+1.2*treble+.8*glint);
             rgb+=causticLight*glint*caustic*(.27+.55*ao);
             rgb+=vec3(.25,.07,.37)*bass*(1.-ao);
@@ -117,5 +125,7 @@ void main(){
         if(depth>range+1.25)break;
     }
     rgb+=vec3(.016,.008,.036)*haze*(.32+iBands.z);
+    float peak=max(rgb.r,max(rgb.g,rgb.b));
+    if(peak>.70)rgb*=(.70+.30*(1.-exp(-3.3333*(peak-.70))))/peak;
     color=vec4(sqrt(max(rgb,vec3(0.))),1.);
 }

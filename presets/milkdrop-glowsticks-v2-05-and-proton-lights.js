@@ -7,7 +7,7 @@
 MilkDrop.draw(p,a,s,s.milkdropPreset ??= {
   "baseVals": {
     "rating": 0,
-    "gammaadj": 1.21,
+    "gammaadj": 1.08,
     "decay": 0.96,
     "echo_zoom": 0.99663,
     "echo_orient": 1,

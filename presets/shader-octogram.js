@@ -93,6 +93,8 @@ void mainImage(out vec4 color,in vec2 pixel){
  rd.yz=turn(.07*sin(chapter*.34))*rd.yz;
  float travel=.1,transmission=1.;
  float lastCell=1e20,frameSize=0.,cellRotation=0.;
+ vec3 frameTint=vec3(0.);
+ float frameBand=0.;
  float breathPhase=chapter*.67+sin(chapter*.21)*.48;
  float rotationPhase=chapter*.23;
  int steps=iQuality==0?18:28+12*iQuality;
@@ -106,6 +108,8 @@ void mainImage(out vec4 color,in vec2 pixel){
    lastCell=cell;
    frameSize=.83+.27*sin(cell*.83+breathPhase)+iBands.x*.075;
    cellRotation=sin(chapter*.39+cell*.4)*.22;
+   frameBand=spectral(mod(abs(cell),12.));
+   frameTint=.5+.5*cos(vec3(.3,2.45,4.65)+cell*.59+chapter*.42);
   }
   float twist=world.z*.09+rotationPhase;
   vec2 p=turn(twist+cellRotation)*world.xy;
@@ -145,10 +149,10 @@ void mainImage(out vec4 color,in vec2 pixel){
     if(event.y>0.)gilding=life(event)*pow(.5+.5*cos(angle*4.+event.w*3.+event.x*2.),18.);
    }
   }
-  float band=spectral(mod(abs(cell),12.));
-  vec3 tint=.5+.5*cos(vec3(.3,2.45,4.65)+cell*.59+chapter*.42);
-  float density=ink*(.036+band*.058)*(1.+etch*.3+gilding*.32);
-  light+=transmission*tint*density*exp(-travel*.015);
+  float density=ink*(.036+frameBand*.058)*(1.+etch*.3+gilding*.32);
+  float highlight=ink*ink*(.08+.16*frameBand+.30*gilding);
+  vec3 tint=mix(frameTint,vec3(.86,.90,1.),highlight);
+  light+=transmission*tint*density*exp(-travel*.019);
   transmission*=1.-clamp(density*.46,0.,.3);
   travel+=stepSize;
   if(travel>48.||transmission<.08)break;

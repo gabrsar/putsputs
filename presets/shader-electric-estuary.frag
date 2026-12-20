@@ -3,6 +3,7 @@ precision highp float;
 uniform vec4 iLook;
 bool hasOption(int id){return (int(iLook.x)&(1<<(id-1)))!=0;}
 uniform vec3 iResolution;
+uniform vec3 iBands;
 uniform float iTime;
 uniform sampler2D iAudio;
 uniform float relief; // @slider 0 1.5 0.05 0.8
@@ -41,6 +42,8 @@ void main() {
   float mids = textureLod(iAudio, vec2(.08,.5), 0.).r;
   float treble = textureLod(iAudio, vec2(.29,.5), 0.).r;
   vec2 q = vec2(x * 1.9, z * .92 + t * .82);
+  // The reflected current lags behind the upper mesh in the midrange.
+  q.x += relief * .23 * iBands.y * sin(.41*q.y - t*.53 - reflected*.85);
   q += relief * vec2(.74 * sin(q.y * .46 + q.x * .48 + 1.),
                      (1.1 + bass * .85) * sin(q.x * .43 - q.y * .55)) * (.64 + .36 * sin(q.y * .27));
   vec2 dx = dFdx(q), dy = dFdy(q);
@@ -71,6 +74,8 @@ void main() {
     light+=vec3(1.,.86,.42)*node*fog*smoothstep(.78,1.,gates)*(.55+.8*treble);
   }
   float shore = exp(-abs(shoreDistance) * 19.) * (.045 + .12 * current);
+  float glint = exp(-abs(shoreDistance)*64.) * current * treble;
+  light += vec3(.28,.59,.72) * glint;
   if (hasOption(1)) {
     vec2 tile = floor(q);
     vec2 cell = fract(q);

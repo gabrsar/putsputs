@@ -38,24 +38,31 @@ void main() {
   river += .1 * sin(p.x * 2.6 + p.y * 5.1 + t) + bass * .055;
   float folds = river * 7. + .38 * sin(p.x * 6. - river * 7. + t);
   float seam = fract(folds + .5) - .5;
-  float layer = floor(folds + .5) + smoothstep(-.07,.07,seam) - 1.;
-  float fibers = sin(p.x * 2. + river * 154. + 1.5 * sin(p.x * 11. + t));
+  float footprint = fwidth(folds);
+  float edge = clamp(.55*footprint,.07,.48);
+  float layer = floor(folds + .5) + smoothstep(-edge,edge,seam) - 1.;
+  float phase = p.x * 2. + river * 154. + 1.5 * sin(p.x * 11. + t);
+  float fibers = sin(phase)*(1.-smoothstep(1.2,3.14,fwidth(phase)));
   float grain = hash(floor(gl_FragCoord.xy * max(1., 1. / iResolution.z)));
   float blend = smoothstep(-.68,.81,river);
   vec3 cool = mix(vec3(.078,.055,.39), vec3(.24,.46,.86), .54 + .46 * cos(layer * 1.06 + t));
   vec3 warm = mix(vec3(.54,.09,.21), vec3(1.,.58,.21), .5 + .5 * sin(layer * .83 + t));
   vec3 paint = mix(cool, warm, blend);
+  // Pigment gathers on one side of each fold. Fade it before the seam aliases.
+  float deposit = (1.-smoothstep(.03,.19,abs(seam+.12)))*(1.-smoothstep(.12,.55,footprint));
+  paint *= 1.-pigment*deposit*(.10+.14*iLook.z);
   float sheen = exp(-abs(seam) * 19.) * (.09 + .11 * treble);
   float ink = .86 + pigment * (.058 * fibers + .12 * (grain - .5));
 
   vec2 dustCell = p * 54.;
   vec2 dustId = floor(dustCell);
   float dust = 0.;
+  float dustWidth=clamp(.55*length(fwidth(dustCell)),.048,.21);
   // All fragments in a dust cell share the same occupancy.
   if (hash(dustId + 12.) >= .89) {
     vec2 jitter = vec2(hash(dustId), hash(dustId + 61.)) * .56 + .22;
-    dust = (1. - smoothstep(.035,.13,length(fract(dustCell) - jitter)))
-      * (.13 + treble * .2);
+    dust = (1. - smoothstep(.083-dustWidth,.083+dustWidth,length(fract(dustCell) - jitter)))
+      * (.13 + treble * .2) * min(1.,.11/dustWidth);
   }
   color = vec4(paint * ink + mix(paint, vec3(1.,.86,.68),.36) * sheen + dust, 1.);
 }

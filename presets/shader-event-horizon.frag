@@ -39,7 +39,9 @@ vec4 plasma(vec2 dir,float r,float t){
     float swirl=noise(q*4.+r*1.3);
     float band=r+.18*swirl+.035*noise(q*18.);
     float grain=.54*noise(q*5.+band*9.)+.3*noise(q*11.+band*26.)+.16*noise(q*28.+band*60.);
-    float filaments=.5+.5*cos(50.*band+8.*grain);
+    // Radial strands are foreshortened along the viewing axis.
+    float resolved=smoothstep(.10,.65,length(vec2(dir.x,dir.y*inclinacao))*min(iResolution.x,iResolution.y)/1080.);
+    float filaments=.5+(.21+.29*resolved)*cos(50.*band+8.*grain);
     float hot=pow(3./r,1.55);
     float shift=sqrt(1.-1.5/r)/(1.-.77*dir.x/sqrt(2.*(r-1.)));
     vec3 tint=mix(vec3(1.,.18,.025),vec3(1.,.86,.57),
@@ -91,7 +93,9 @@ void main(){
     }
     float ring=abs(b-2.59808);
     float width=max(.013,11./min(iResolution.x,iResolution.y));
-    light+=transmission*vec3(1.,.63,.29)*(.7*exp(-ring/width)+.13*exp(-ring*6.))*(1.+iBands.z);
+    float arc=.5+.5*axis.x;
+    vec3 rim=mix(vec3(1.,.49,.19),vec3(1.,.84,.61),arc);
+    light+=transmission*rim*(.7*exp(-ring/width)*(1.+iBands.z*(.46+arc))+.13*exp(-ring*6.));
     light+=vec3(.13,.047,.012)*exp(-abs(p.y)*15.)*smoothstep(2.5,4.,b);
     color=vec4(pow(light/(1.+light),vec3(.47)),1.);
 }

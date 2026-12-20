@@ -58,11 +58,12 @@ void mainImage(out vec4 color,in vec2 pixel){
  for(int head=0;head<3;head++){
   float k=float(head);
   vec2 center=head==0?vec2(0.):vec2(head==1?-.83:.83,.12*sin(era*.37+k));
+  if(head!=0)center.x+=.085*iPhrase.z;
   float scale=head==0?1.:.55;
   vec2 q=(p-center)/scale;
   float radiusSquared=dot(q,q);
   if(radiusSquared>maxRadiusSquared)continue;
-  float theta=atan(q.y,q.x), sector=max(0.,theta+3.14159265)*1.90985932;
+  float theta=atan(q.y,q.x+1e-7), sector=max(0.,theta+3.14159265)*1.90985932;
   int sectorIndex=int(floor(sector));
   float noteHere=mix(spectral(sectorIndex%12),spectral((sectorIndex+1)%12),fract(sector));
   float r=sqrt(radiusSquared)/(expansion+noteHere*.20);
@@ -82,6 +83,12 @@ void mainImage(out vec4 color,in vec2 pixel){
   vec3 tint=spectrum(.6+k*1.7+clock*.24+noteHere*1.5);
   float protagonist=head==0?.95:.16;
   c+=tint*skirt*protagonist*(.52+iLook.w*.85+iBands.y*.62+kick*.39+noteHere*.56);
+  // A narrow diffracted edge catches the upper register on the main rosette.
+  if(head==0){
+   float split=abs(r-target-.014-.009*iBands.z);
+   float fringe=1.-smoothstep(.001,.0025+aa,split);
+   c+=tint.gbr*fringe*(.055+.34*iAttack.z)*(.32+.68*abs(petals));
+  }
   if(r<1.02&&r>.08){
    float spinBase=angle+sin(r*3.-era*.16)*.045;
    float opening=smoothstep(.08,.20,r)*(1.-smoothstep(.77,1.02,r));

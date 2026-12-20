@@ -510,9 +510,13 @@ if(synced && !s.thunder){
   ];
 }
 const cue=synced?s.thunder.find(([time])=>stormTime>=time-.32 && stormTime<time+.15):null;
+// Space out main discharges on steady kicks. A growing phrase can break
+// the longer hold, while recorded thunder keeps its exact cues.
+const lift=Math.max(0,Math.min(1,a.rhythm?.energyTrend??0));
+const exceptional=impact>.72 && weight>s.floor+.09;
 const musicTrigger=dynamicSky
-  ? sinceMain>1.46 && elapsed>.55 && strongest>threshold
-  : elapsed>.36 && bass>.105/sensitivity && impact>.22/sensitivity;
+  ? sinceMain>2.4-.94*lift && elapsed>.55 && strongest>threshold
+  : elapsed>(exceptional?.72:1.65-.55*lift) && bass>.105/sensitivity && impact>.22/sensitivity;
 const mainHit=synced ? cue && cue!==s.previousCue : musicTrigger;
 // Let some cloud flashes draw a channel between major thunder hits.
 const cloudHit=bolts && !mainHit && !cue && elapsed>2.1 &&

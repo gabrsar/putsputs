@@ -1,0 +1,105 @@
+Cortina verde e céu escuro|Abrir a cortina com energia sustentada. Deixar ataques curtos só nas pontas para o céu continuar imóvel.
+Volumes claros sobre azul|Dar ao estéreo uma deriva lenta das bordas. Preservar o branco das nuvens sem pulsar a exposição.
+Faixas de veludo terrosas|Separar a ondulação larga dos graves do brilho rasante dos médios. Vigiar serrilhado nas dobras.
+Linha branca em preto|Manter como referência de latência e silêncio. Comparar os ataques de cada preset com essa linha.
+Fogo em pixels|Preservar a grade inteira ao escalar. Fazer o grave alimentar a base e deixar a chama subir depois do ataque.
+Filigrana clara em fundo profundo|Conter o zoom nos ataques. Medir a saída antecipada nos dois laços de até 100 iterações antes de reduzir detalhe.
+Vórtice verde quase monocromático|Guardar a abertura do centro para mudanças de seção. Dar inércia à câmera quando o bumbo para.
+Pétalas com textura de tinta|Alternar grupos de pétalas por registro. Evitar que todas renovem a cor ao mesmo tempo.
+Pontos luminosos regulares|Variar a persistência por coluna com os médios, mantendo os pontos pequenos no silêncio.
+Dobras metálicas cor de cobre|Usar o grave para alargar a dobra e os agudos para um reflexo estreito. Proteger a textura do centro.
+Células translúcidas pastel|Distribuir o espectro entre células vizinhas. Guardar a borda preta mesmo no pico.
+Teia azul com eixo branco|Comprimir só o branco do eixo quando a caixa bate. Preservar a granulação lateral.
+Luas recortadas no preto|Marcar o baixo na distância entre os discos, sem clarear o espaço vazio.
+Órbita elétrica com núcleo rosa|Deixar o centro firme e alternar os arcos com a imagem estéreo. Reduzir partículas durante a sustentação.
+Simetria verde e vermelha|Fazer a coluna central responder à voz e as laterais à percussão. Limitar o contraste alternado.
+Explosão amarela|Reservar o amarelo quase branco para um ataque forte. Recuperar os raios verdes na cauda.
+Camadas magenta e azul|Separar planos por nitidez. Deixar o azul aparecer nos intervalos da voz.
+Contorno neon elástico|Atrasar levemente o segundo volume após o bumbo e preservar a continuidade da linha.
+Pincel ciano e coral|Encurtar o rastro em passagens densas para não fundir as duas tintas em branco.
+Arquitetura vertical discreta|Testar em monitor escuro. Usar médios para revelar um único plano próximo.
+Mistura cromática sem prévia local|Gerar referência com áudio antes de calibrar a persistência. Comparar com a Maré em GLSL para decidir se os dois têm papéis distintos.
+Arestas brancas e órbitas azuis|Manter a estrutura do cubo contínua e reservar os cortes de luz para a caixa.
+Facetas com franja colorida|Concentrar a dispersão nos vértices e deixar as faces descansar entre ataques.
+Diagonais rubi|Fazer o chimbal percorrer as linhas finas. Manter a inclinação independente dos picos.
+Oscilação horizontal no escuro|Preservar a leitura da onda. Reduzir o rastro quando o sinal volta ao centro.
+Coluna de brasa isolada|Dar ao bumbo a ignição e ao médio a altura. Proteger o preto nas laterais.
+Julia com até 36 iterações e sem prévia local|Conferir se os filamentos sobrevivem ao feedback antes de mexer no zoom.
+Trama dourada sobre marrom|Separar os três motivos por luminosidade. Destacar um por frase musical.
+Cidade em tons de pedra|Fazer o grave deslocar só a sombra próxima e manter a silhueta distante estável.
+Pincel branco circular|Recuperar transparência no miolo e separar a cabeça da cauda pelo ataque.
+Arcos saturados sobre branco|Suavizar o fundo claro para ler o rastro verde. Testar sequências rápidas de caixa.
+Crescente branco posterizado|Manter degraus gráficos e ajustar o limiar com histerese para evitar cintilação.
+Centro violeta muito discreto|Abrir um pouco os meios-tons do anel interno em volume baixo. Preservar o ponto central.
+Espiral de amarelo intenso|Limitar a soma no branco. Deixar os detalhes roxos reagirem à percussão aguda.
+Moldura de gelatina|Mover cada borda com um envelope diferente e amortecer a volta após a batida.
+Traço branco caligráfico|Variar espessura pela dinâmica da frase. Evitar acumular branco nas curvas fechadas.
+Setas douradas em cinza|Conservar o desenho limpo. Disparar uma seta curta por ataque e deixar a anterior desaparecer.
+Túnel de pontos vermelhos|Atenuar pontos perto da fuga para evitar moiré. Dar peso ao baixo na primeira fileira.
+Figuras espelhadas sobre preto|Clarear seletivamente a figura líder pelos médios. Manter a perseguição legível em mono.
+Relevo verde de baixo contraste|Separar planos pela névoa e estabilizar a câmera durante viradas rápidas.
+Fendas de lava|Conter a área vermelha contínua. Usar os ataques para abrir apenas fissuras próximas.
+Malha violeta escalonada|Quantizar mudanças de escala só com pulso confiável. Interpolar a volta ao movimento livre.
+Paisagem mineral ocre|Encadear vistas em finais de frase. Preservar o horizonte entre duas transições.
+Reflexos verdes em superfície escura|Dar velocidades distintas à massa e aos reflexos. Reduzir saturação quando ambos coincidem.
+Leque violeta|Deslocar o ponto de emissão pelo panorama suavizado e manter uma trilha curta nos ataques.
+Nácar com brilho fino|Preservar os cinzas. Usar agudos para mover o reflexo sem girar a superfície inteira.
+Células rosa e lilás|Fazer o grave comprimir juntas vizinhas e conferir se o contorno escuro permanece contínuo.
+Prévia quase preta|Testar partida a frio e retorno após silêncio antes de elevar exposição. Conferir a injeção inicial de cor.
+Ondas verde e ciano|Introduzir pausas na saturação pelo envelope lento. Reservar o verde mais vivo ao refrão.
+Prévia quase preta e disparos por banda|Verificar o primeiro disparo de cada limiar com entrada fraca. Registrar nova prévia após estabilizar.
+Duas serrilhas azuis|Manter o intervalo central e permitir pequenas diferenças de fase entre canais.
+Vitral esverdeado|Travar as divisões principais e mover a iluminação por trás do vidro com os médios.
+Disco rosa difuso|Usar um anel nítido no ataque para contrastar com a difusão e preservar o fundo.
+Vazio circular com margem violeta|Fazer a margem florescer pela sustentação harmônica, mantendo o miolo escuro.
+Estrela em moldura de cores chapadas|Subordinar a moldura ao disco e reduzir o branco do centro em trechos densos.
+Poliedro prateado|Acentuar só um vértice por transiente. Conservar os cinzas entre brilhos.
+Sementes brancas sobre preto|Reduzir a densidade onde os pontos se sobrepõem. Fazer uma onda radial por acento forte.
+Espiral fina lilás|Fazer a ponta responder antes da cauda. Cuidar da continuidade em resolução reduzida.
+Ponte contra céu de brasa|Manter os arcos em silhueta e pulsar o reflexo no chão. Evitar movimento de câmera por ataque.
+Nuvem rubi e azul|Deslocar o equilíbrio quente e frio pela tendência da frase. Preservar o vazio interno.
+Marcas claras sobre cinza|Destacar o primeiro ataque de um grupo com tamanho e deixar os demais menores.
+Turbilhão verde de alta frequência|Filtrar detalhes subpixel antes da realimentação. Testar fadiga em pratos contínuos.
+Arco violeta com coluna âmbar|Deixar a coluna marcar o grave e o arco responder ao médio sem competir no brilho.
+Túnel de anéis cinza|Reduzir contraste dos anéis próximos à fuga e reservar a cor para mudanças de harmonia percebida.
+Polígono rosa em camadas|Separar os planos pelo tempo de decaimento e manter a abertura central estável.
+Células claras com borda verde|Conter o branco das áreas grandes e animar as bordas com os agudos.
+Horizonte laranja com névoa|Guardar o clarão para ataques raros e deixar a névoa responder lentamente ao corpo da música.
+Fios orbitais no escuro|Escolher uma órbita líder por frase. Evitar a soma branca nos cruzamentos.
+Moldura quente com centro vazio|Usar o grave na profundidade das bordas e os médios na cor. Preservar o silêncio visual central.
+Retângulos de âmbar|Fazer o grave aproximar planos sem mudar o ângulo a cada batida. Vigiar o encontro das linhas no centro.
+Filamentos coloridos|Usar cada ataque como nascimento de um ramo. Limitar sobreposição mantendo os ramos antigos estáveis.
+Rosácea em perspectiva|Conservar a borda prismática. Alternar planos próximos e distantes por faixa em vez de girar tudo junto.
+Traço frio com patamar claro|Conferir resposta a tons sustentados. Manter os rótulos estáveis e a ponta da onda nítida.
+Voo com painéis e mira|Marcar a passagem de portas pela frase. Poupar o centro de flashes e manter a câmera contínua nas bifurcações.
+Ilhas violetas com filamentos|Revelar as pontas pelo ataque dos médios. Manter o relevo central imóvel para o estéreo agir na periferia.
+Estratos quentes e frios|O grave já desloca muita cor. Dar ao médio uma faixa fina de pigmento entre as duas massas.
+Feixes no escuro|Mostrar melhor a origem dos projetores. Fazer o chimbal abrir um leque curto sem levantar o preto da fumaça.
+Margens de malha com reflexo|Grave e médio têm peso global parecido. Separar pela direção do movimento, com agudos só na crista da água.
+Disco granular curvado|O recorte preto organiza a cena. Deixar os agudos no limbo. Conferir aliasing das faixas antes de reduzir os 100 passos.
+Brasa volumétrica|Manter atraso entre base e ponta. Poupar amostras acima das chamas quando a densidade for insignificante.
+Halo com contorno espectral|Conter o branco nos encontros. O passe de nuvem já existe. Testar reduzir só sua resolução e manter o halo em 4K.
+Roseta de difração pontilhada|Dar ao estéreo uma pequena abertura entre ordens. Preservar os pontos escuros entre máximos.
+Barras convergentes no preto|O corte por distância e transmissão já existe. Testar passos mais largos longe das bordas e conferir se as barras finas sobrevivem.
+Labirinto de cubos|Acelerar pelo envelope lento. Usar médios nas faces internas. Testar parar subdivisões menores que um pixel antes de cortar os 76 passos.
+Estrelas em profundidade e nuvens vinho|Prioridade de custo. Medir isoladamente as até 12 camadas e o cálculo de impactos. Testar menos detalhe nas camadas distantes mantendo estrelas próximas e paralaxe.
+Simetria radial de nuvens|Dar à caixa um acento alternado nas pétalas. Alterar a simetria somente em transições longas.
+Nuvem com cauda cromática|Distinguir do Halo com uma cauda longa de cor após o ataque. Preservar o miolo pouco saturado.
+Rua com letreiros|Preparar o programa antes da troca quando possível. Evitar acender todas as fachadas no bumbo. Manter a fuga da rua escura.
+Polígonos vazados sobre preto|Separar planos por valor tonal e testar oito compassos com baixo constante sem acumular rotação.
+Cristal turquesa e lilás|O grave domina. Reservar os agudos a brilhos de aresta. Evitar que o cristal todo mude de escala nos pratos.
+Pontos de fósforo com contraste forte|Maior diferença global ao pulso neste ensaio. Testar queda curta de brilho nos pontos, sem apagar o intervalo preto.
+Voo urbano com feixes|Medir preparação junto com Neon District. Avaliar limite por distância no ramo de até 184 passos e preservar fachadas próximas.
+Piso ciano e teto rosa|Reduzir contraste só na fuga e filtrar a espessura pela largura do pixel. Manter a curvatura do grave no primeiro plano.
+Doze lâminas em perspectiva|No teste por blocos de FFT surgem degraus duros. Conferir com voz e sweep antes de suavizar. Preservar a separação das lâminas.
+Anel quente e frio|Testar sinal só à esquerda, só à direita e mono. Suavizar a emenda angular sem misturar os canais.
+Descargas sobre a paisagem|Reservar o raio principal para ataques raros. Usar agudos na chuva e deixar o reflexo desaparecer depois do céu.
+Corredor com memória espectral|Preservar o áudio gravado nos painéis. Usar a frase para antecipar uma bifurcação, mantendo a velocidade contínua.
+Estrelas em três distâncias|Manter as 18 próximas bem definidas. Reservar os eventos especiais para mudanças de seção e atenuar rastros no centro.
+Terreno neon com memória|Conservar geometria e cor das linhas gravadas. Concentrar o ataque na linha geradora. Verificar que o horizonte não tremula em 4K.
+Ondas em camadas|A pequena resposta é adequada. Separar as curvas por fase dos médios, sem aumentar amplitude geral.
+Lago em aquarela|A menor diferença global é coerente com a cena. Inspecionar ondulações perto da carpa e reflexos. Preservar o papel e o sol.
+Fios pretos sobre papel|Conservar o espaço negativo. Avaliar aos 3 minutos se os cruzamentos acumulam tinta. Manter a prévia móvel separada do traço permanente.
+Nós de Chladni|Ao mudar os modos, conservar parte da areia anterior durante a transição para tornar a redistribuição legível.
+Espiral com nervuras|Validar o sentido da frequência com uma varredura. Atenuar as 76 divisões perto do centro se as voltas se fundirem.
+Interferência de duas fontes|A defasagem segue os médios. Suavizar essa entrada se as franjas saltarem e proteger as duas fontes da saturação.

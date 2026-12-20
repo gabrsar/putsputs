@@ -105,6 +105,10 @@ void mainImage(out vec4 color,in vec2 pixel){
  matter+=palette(stripe*.25+era*.19)*veins*(.035+branch*.18);
  matter+=palette(2.+stripe*.13)*petals*(.025+neighbor*.15+iMaterialAudio.w*.065);
  matter+=palette(stripe*.15+2.4)*vascular*.018;
+ // At the junctions of the two orbit traps a short glint follows the mids.
+ float buds=petals*veins*mantle;
+ matter+=mix(vec3(.41,.72,1.),vec3(1.,.69,.31),branch)*buds*
+         (.12+.42*iMaterialAudio.w+.21*neighbor);
  float veil=mix(.34,.88,smoothstep(3.,85.,n));
  if(hasOption(4))matter=mix(matter,vec3(.38,.54,.75)*length(matter)*.63,.76);
  vec3 cOut=sky*(1.-veil*.68)+matter*(.72+iMaterialAudio.x*.23);

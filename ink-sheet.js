@@ -58,6 +58,63 @@ function createInkBrushSelector(){
   };
 }
 
+// Original pen paths on a 24-unit repeat. The optional second path is solid.
+const mosaicTiles=[
+  // Scales, fans, scallops, linked rings, whirlpools.
+  ['M0 20Q12 -8 24 20M4 20Q12 1 20 20M8 20Q12 11 16 20'],
+  ['M0 18Q12 -5 24 18L12 22ZM12 22V7M12 22 5 11M12 22 19 11'],
+  ['M0 6Q12 28 24 6M0 13Q12 35 24 13','M8 5Q12 15 16 5Z'],
+  ['M12 3a9 9 0 1 1-.01 0M0 12Q6 2 12 12T24 12'],
+  ['M22 13C22 -1 2 -2 2 12S20 25 18 12 4 6 8 14Q12 19 14 12'],
+  // Leaves, wheat, flower, eye, four-petal knot.
+  ['M2 22Q0 2 22 2Q22 22 2 22ZM2 22 22 2M10 14V6M10 14H18'],
+  ['M12 0V24M12 11 3 3M12 19 3 11M12 11 21 3M12 19 21 11','M3 17 12 24 21 17 12 20Z'],
+  ['M12 9C0 -2 24 -2 12 9M15 12C26 0 26 24 15 12M12 15C24 26 0 26 12 15M9 12C-2 24 -2 0 9 12','M12 9a3 3 0 1 1-.01 0'],
+  ['M0 12Q12 -4 24 12Q12 28 0 12ZM12 6a6 6 0 1 1-.01 0','M12 9a3 3 0 1 1-.01 0'],
+  ['M12 12C-10 -3 4 -3 12 12C27 -10 27 4 12 12C34 27 20 27 12 12C-3 34 -3 20 12 12Z'],
+  // Keys, square spiral, meander, stairs, interlocking elbows.
+  ['M0 19H5V5H19V14H11V10M11 19H24'],
+  ['M22 22H2V2H22V17H7V7H17V12H12'],
+  ['M0 5H8V19H16V5H24M0 12H3V24M21 24V12H24'],
+  ['M0 24V16H8V8H16V0M8 24H16V16H24','M0 0H10V4H4V10H0Z'],
+  ['M0 6H18V24M6 24V12H0M12 0V2M24 12H22','M0 0H24V4H0ZM9 10H15V24H9Z'],
+  // Diamonds, facets, pyramids, cubes, hexagonal cells.
+  ['M12 0 24 12 12 24 0 12Z','M12 6 18 12 12 18 6 12Z'],
+  ['M0 0 24 24M0 24 24 0M12 0V24','M0 0 12 12 0 24ZM12 12 24 0H12Z'],
+  ['M0 22 12 2 24 22ZM6 22 12 12 18 22','M12 2 24 22H18Z'],
+  ['M0 6 12 0 24 6V18L12 24 0 18ZM0 6 12 12 24 6M12 12V24','M12 12 24 6V18L12 24Z'],
+  ['M2 7 12 1 22 7V17L12 23 2 17ZM7 10 12 7 17 10V15L12 18 7 15Z'],
+  // Woven reeds, ladder, basket, stitched seams, bow ties.
+  ['M0 3H12V15H24M0 9H6V21H24M18 0V9H24'],
+  ['M4 0V24M20 0V24M4 4H20M4 12H20M4 20H20'],
+  ['M0 3H12M0 8H12M15 0V12M21 0V12M3 12V24M9 12V24M12 15H24M12 21H24'],
+  ['M0 12H24M2 6 8 18M10 6 16 18M18 6 24 18'],
+  ['M0 0 24 24M24 0 0 24','M1 1H23L12 12ZM1 23H23L12 12Z'],
+  // Truchet arcs, waves, raindrops, starbursts, windmills.
+  ['M0 12Q12 12 12 0M12 24Q12 12 24 12M0 6Q6 6 6 0M18 24Q18 18 24 18'],
+  ['M0 17Q5 3 13 7Q7 11 15 15Q19 18 24 17M0 22Q6 13 12 19T24 22'],
+  ['M12 1Q-3 21 12 22Q27 21 12 1Z','M12 10Q5 20 12 19Q19 20 12 10Z'],
+  ['M12 1V23M1 12H23M4 4 20 20M4 20 20 4','M12 5 19 12 12 19 5 12Z'],
+  ['M0 12H24M12 0V24','M12 12 2 3H12ZM12 12 21 2V12ZM12 12 22 21H12ZM12 12 3 22V12Z']
+];
+
+function drawMosaicTile(c,tile,pitch,pressure,ink,progress){
+  c.save();
+  if(progress<1){
+    c.beginPath();c.rect(-2,-2,28*progress,28);c.clip();
+  }
+  c.translate(12,12);
+  const size=.79+.28*pitch;
+  c.scale(size,size);
+  c.transform(1,0,(pitch-.4)*.19,1,0,0);
+  c.translate(-12,-12);
+  c.strokeStyle=c.fillStyle=ink;
+  c.lineWidth=1.1+1.7*pressure+.65*pitch;
+  if(tile[1])c.fill(tile[1]);
+  c.stroke(tile[0]);
+  c.restore();
+}
+
 // Persistent monochrome drawing. Keep only the sheet and the current gesture.
 function createInkSheet(width,height,seed,mode,previousSheet) {
   const canvas=document.createElement('canvas');
@@ -129,48 +186,112 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
     c.stroke(path);
   }
   if(mode===8){
-    // Retain musical samples, never screen coordinates.
-    const count=144,offset=random()*tau;
-    const history=Array.from({length:count},(_,i)=>({phase:offset-i*.046,low:0,mid:0,high:0}));
-    let phase=offset,time=0,credit=0,low=0,mid=0,high=0;
-    return {canvas,preview:canvas,advance(a,speed,present=true){
-      preparePaper(a);
-      const dt=Math.min(.12,a.dt??1/60)*Math.min(4,Math.max(0,speed));
-      const blend=-Math.expm1(-Math.min(.12,a.analysisDt??dt)/.14);
-      low+=(Math.min(1,Math.max(a.bass||0,sound.low))-low)*blend;
-      mid+=(Math.min(1,Math.max(a.mid||0,sound.center*sound.level))-mid)*blend;
-      high+=(Math.min(1,Math.max(a.treble||0,sound.high))-high)*blend;
-      const beat=Math.min(1,a.rhythm?.onset||0);
-      time+=dt*(.48+.65*low+.38*high+.9*beat);
-      credit+=dt*(10+14*mid+22*high+25*beat);
-      while(credit>=1){
-        phase+=.039+.022*mid+.012*low;
-        history.pop();
-        history.unshift({phase,low,mid,high,weight});
-        credit--;
-      }
-      if(!present)return false;
-      c.fillStyle='white';
-      c.fillRect(0,0,W,H);
-      for(let i=count-1;i>=0;i--){
-        const s=history[i],u=i/count,p=s.phase;
-        const left=p+time*.63+.48*low*sin(p+time)+.21*s.low;
-        const right=p*1.47-time*.51+.54*high*cos(p-time)+.24*s.high;
-        const x1=.29+.215*cos(left)+.038*sin(time*1.31+p*2);
-        const y1=.5+.405*sin(left+.37*sin(time*.73))+.04*s.mid;
-        const x2=.71+.216*cos(right+.52*sin(time*.81))+.034*sin(time+p);
-        const y2=.5+.415*sin(right+.28*mid)-.035*s.mid;
-        c.globalAlpha=(.48+.32*s.mid+.18*s.high)*Math.min(1,(1-u)*6,i+credit);
-        if(fade)c.globalAlpha*=Math.exp(-4*u);
+    // Length is measured in phase travelled, density in strokes per radian.
+    // Speed can change without stretching every gap already in the trail.
+    const voices=Array.from({length:3},(_,k)=>{
+      const phase=random()*tau;
+      const count=[88,76,68][k];
+      const history=Array.from({length:count},(_,i)=>({
+        phase:phase-i*.047*(k===1?-1:1),level:0,folds:k,weight:1,bend:0
+      }));
+      return {phase,history,offset:k*tau/3+phase*.25,credit:0,level:0,
+        impulse:0,drift:0,folds:k,bend:0,velocity:.4+k*.18,
+        span:.65-.09*k,density:21,sustain:0};
+    });
+    // Split a segment from its midpoint. New joints start on the existing
+    // line and move out from it, preserving continuity across vertex counts.
+    const joints=[4,2,6,1,5,3,7];
+    const xs=new Float64Array(9),ys=new Float64Array(9);
+    function drawFan(voice,k){
+      const {history,offset,credit,drift,span}=voice;
+      for(let i=history.length-1;i>=0;i--){
+        const s=history[i],p=s.phase;
+        const u=Math.max(Math.abs(voice.phase-p)/span,(i+credit)/history.length);
+        if(u>=1)continue;
+        const left=p+offset+.71*drift+.29*sin(p*1.7+drift);
+        const right=offset+2.4-p*(1.17+.14*k)+.59*drift+.35*sin(p*.81);
+        xs[0]=.5+.45*cos(left);
+        ys[0]=.5+.44*sin(1.21*left+offset);
+        xs[8]=.5+.46*cos(right);
+        ys[8]=.5+.45*sin(right*1.37-offset);
+        const folds=Math.ceil(s.folds-.005);
+        for(let j=0;j<folds;j++){
+          const n=joints[j],step=n&-n;
+          const f=Math.min(1,s.folds-j);
+          const pull=f*f*(3-2*f)*(.35+.28*s.level+.12*s.bend)*Math.sqrt(step/4);
+          const a=p*(1.35+.13*n)+drift*(.5+.08*k)+n*2.4+offset;
+          const mx=(xs[n-step]+xs[n+step])*.5,my=(ys[n-step]+ys[n+step])*.5;
+          xs[n]=mx+(.5+.47*cos(a)-mx)*pull;
+          ys[n]=my+(.5+.46*sin(a*1.31+offset)-my)*pull;
+        }
         const spread=smudge?11*u*u:0;
-        const width=(1.35+2.5*s.low+.6*low)*(s.weight??1);
-        c.globalAlpha*=width/(width+spread);
+        const crowd=Math.min(1,Math.max(0,((s.density??21)-24)/24));
+        const width=(1.45+(1.55-.4*k)*s.level+.75*(1-u))*s.weight*(1-.24*crowd);
+        const opacity=(.64+.29*s.level)*(1-.16*crowd)/(1+.105*s.folds);
+        const taper=Math.min(1,(1-u)*3.5);
+        c.globalAlpha=opacity*taper*taper*(3-2*taper)*Math.min(1,i+credit)
+          *(fade?Math.exp(-4*u):1)*width/(width+spread);
         c.lineWidth=width+spread;
         c.beginPath();
-        c.moveTo(W*x1,H*y1);
-        c.lineTo(W*x2,H*y2);
+        c.moveTo(W*xs[0],H*ys[0]);
+        for(let n=1;n<8;n++){
+          if(joints.indexOf(n)<folds)c.lineTo(W*xs[n],H*ys[n]);
+        }
+        c.lineTo(W*xs[8],H*ys[8]);
         c.stroke();
       }
+    }
+    return {canvas,preview:canvas,advance(a,speed,present=true){
+      preparePaper(a);
+      const dt=Math.min(.12,Math.max(0,a.dt??1/60))*Math.min(4,Math.max(0,speed));
+      const real=Math.min(.12,Math.max(0,a.analysisDt??dt));
+      const beat=Math.min(1,a.rhythm?.onset||0);
+      const levels=[a.bass||0,a.mid||0,a.treble||0];
+      const presence=[0,0,0];
+      for(let j=0;j<32;j++){
+        const k=j<10?0:j<23?1:2;
+        levels[k]=Math.max(levels[k],sound.bands[j]);
+        presence[k]+=sound.bands[j]/(k===1?13:10);
+      }
+      voices.forEach((v,k)=>{
+        const level=Math.min(1,levels[k]);
+        const rise=Math.max(0,level-v.level);
+        v.impulse=Math.max(v.impulse*Math.exp(-real/(.34-.08*k)),rise,beat*level);
+        v.level+=(level-v.level)*(-Math.expm1(-real/(rise?.052:.32)));
+        const accent=v.impulse;
+        const swing=.5+.5*sin(v.drift*1.8+v.offset);
+        const drive=.19+.12*k+v.level*(.7+.85*swing)+accent*(1.4+.42*k);
+        v.velocity+=(drive-v.velocity)*(-Math.expm1(-real/(.24-.055*k)));
+        v.drift+=dt*(.29+.13*k+.68*v.level+.54*accent);
+        v.bend+=(sound.center-v.bend)*(-Math.expm1(-real/.22));
+        const folds=Math.min(7,Math.max(0,k-.65+v.level*(3.8+2*swing)+2*accent+sound.change));
+        v.folds+=(folds-v.folds)*(-Math.expm1(-real/.27));
+        // Bass leaves long arcs. Sustained chords build close parallel
+        // strokes. Attacks open a gap followed by a denser afterimage.
+        v.sustain+=(v.level-v.sustain)*(-Math.expm1(-real/(v.level>v.sustain?.46:1.08)));
+        const reach=.48-.065*k+(1.62-.34*k)*v.sustain+
+          (.75+.36*k)*accent+.57*v.level*sound.change+.32*v.level*swing;
+        v.span+=(reach-v.span)*(-Math.expm1(-real/(reach>v.span?.115:.78)));
+        const packing=21+v.sustain*(9+6*k)+13*presence[k]+
+          13*v.level*(1-swing)+9*sound.high*v.level-16*accent;
+        v.density+=(Math.max(10,packing)-v.density)*(-Math.expm1(-real/(accent>.45?.06:.24)));
+        const delta=dt*v.velocity*(k===1?-1:1);
+        const steps=Math.abs(delta)*v.density;
+        v.credit+=steps;
+        v.phase+=delta;
+        while(v.credit>=1){
+          v.credit--;
+          const sample=v.history.pop();
+          sample.phase=v.phase-delta*v.credit/steps;
+          sample.level=v.level;sample.folds=v.folds;
+          sample.density=v.density;
+          sample.weight=weight;sample.bend=v.bend;
+          v.history.unshift(sample);
+        }
+      });
+      if(!present)return false;
+      c.fillStyle='white';c.fillRect(0,0,W,H);
+      voices.forEach(drawFan);
       c.globalAlpha=1;
       return true;
     }};
@@ -250,7 +371,11 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
     }
     return sites.splice(Math.floor(random()*sites.length),1)[0];
   }
-  let cells=[];
+  let cells=[],motifs=[];
+  function pickMotif(){
+    if(!motifs.length)motifs=Array.from({length:7+mosaicTiles.length},(_,i)=>i);
+    return motifs.splice(Math.floor(random()*motifs.length),1)[0];
+  }
   function subdivide(){
     cells=[[[0,0],[W,0],[W,H],[0,H]]];
     for(let depth=0;depth<6;depth++){
@@ -379,12 +504,105 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
       };
     }
   }
+  // Independent pens share the dry sheet. A new accent starts another
+  // spiral without advancing, relocating or restarting the others.
+  const frames=[];
+  let beatAge=Infinity,previousBass=0,previousBeat=0,beatImpulse=0;
+  function startFrame(primary){
+    const [x,y]=primary?[W/2,H/2]:site(245);
+    const radius=primary?262:110+random()*78+45*pressure;
+    const angle=tau/8+(primary?0:jitter()*.85);
+    const inverted=!primary&&random()<.18;
+    const frame={x,y,radius,angle,inverted,primary,direction:random()<.5?-1:1,
+      progress:0,turnSum:0,duration:0,outer:true,pace:primary?1:.85+.38*random()};
+    frames.push(frame);
+    return frame;
+  }
+  function drawFrame(f,progress){
+    c.save();c.translate(f.x,f.y);c.rotate(f.angle);
+    const p=new Path2D(),r=f.radius;
+    p.moveTo(r,0);
+    for(let j=0;j<4;j++){
+      const t=Math.min(1,Math.max(0,progress*4-j));
+      const a=tau*j/4,b=a+tau/4;
+      p.lineTo(r*((1-t)*cos(a)+t*cos(b)),r*((1-t)*sin(a)+t*sin(b)));
+      if(t<1)break;
+    }
+    if(f.outer){
+      const paper=polygon([[r,0],[0,r],[-r,0],[0,-r]]);
+      c.save();
+      if(progress<1){
+        c.beginPath();c.moveTo(0,0);c.arc(0,0,r+5,0,tau*progress);c.closePath();c.clip();
+      }
+      c.fillStyle=f.inverted?'#171717':'white';c.fill(paper);
+      c.restore();
+      line(p,4.7,'white');
+    }
+    const width=f.outer?2.85:Math.min(1.1+1.35*pressure+.42*beatImpulse,.86+r*.046);
+    line(p,width,f.inverted?'white':'#101010');
+    c.restore();
+  }
+  function finishFrameTurn(f,gap){
+    // Place each corner exactly on the preceding side.
+    f.angle+=f.direction*Math.atan2(gap,1-gap);
+    f.radius*=Math.hypot(1-gap,gap);
+    f.outer=false;
+    f.progress=f.turnSum=f.duration=0;
+  }
+  function advanceFrames(a,dt,realDt,hit,onset,present){
+    const bass=Math.max(a.bass||0,sound.low);
+    const rise=bass-previousBass;
+    const accent=(onset>=.52&&previousBeat<.52)||(hit&&bass>.52&&rise>.08)||rise>.38;
+    previousBass=bass;previousBeat=onset;
+    beatAge+=realDt;
+    beatImpulse*=Math.exp(-realDt/.19);
+    if(!started){
+      const first=startFrame(true);
+      if(!previousSheet)for(let j=0;j<6;j++){
+        drawFrame(first,1);finishFrameTurn(first,.067);
+      }
+      started=true;
+    }
+    if(accent&&beatAge>=.22){
+      beatAge=0;beatImpulse=1;
+      if(frames.length<6)startFrame(false);
+    }
+    const pitch=sound.center*sound.level;
+    const turn=.028+.093*density+.046*pitch+.035*pressure+.115*beatImpulse;
+    const pace=.9+3.2*energy+5.1*glide+3.4*density+9*beatImpulse;
+    for(let i=frames.length-1;i>=0;i--){
+      const f=frames[i];
+      let distance=dt*pace*f.pace;
+      while(distance>0){
+        const step=Math.min(1-f.progress,distance);
+        f.progress+=step;distance-=step;
+        f.turnSum+=turn*step;f.duration+=step;
+        if(f.progress<1)break;
+        drawFrame(f,1);
+        finishFrameTurn(f,f.turnSum/f.duration);
+        if(f.radius<10){
+          frames.splice(i,1);
+          break;
+        }
+      }
+    }
+    if(!frames.length){
+      // No beat, no random jump. Resume from a centred, gently tilted sheet.
+      const f=startFrame(true);
+      f.angle+=.21*sin(phase*.1);
+    }
+    if(present){
+      c=live;c.drawImage(canvas,0,0,W,H);
+      for(const f of frames)if(f.progress>0)drawFrame(f,f.progress);
+      c=dry;
+    }
+    return true;
+  }
   function* gesture(power,bright){
     if(mode===1){while(true)yield ribbonStroke;}
     if(strings){yield* contours();return;}
-    if(mode===2 || mode===4 || mode===5){
+    if(mode===2 || mode===4){
       let x,y,r,path,vertices;
-      const frame=mode===5;
       if(mode===2){
         if(!cells.length)subdivide();
         const points=cells.splice(Math.floor(random()*cells.length),1)[0];
@@ -394,18 +612,18 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
         vertices=points.map(v=>[v[0]-x,v[1]-y]);
         path=polygon(vertices);
       }else{
-        [x,y]=site(frame?220:110);
-        r=frame?115+random()*90:24+random()*85;
-        const n=frame?4:[3,4,5,8,48][Math.floor(random()*5)];
+        [x,y]=site(110);
+        r=24+random()*85;
+        const n=[3,4,5,8,48][Math.floor(random()*5)];
         path=polygon(Array.from({length:n},(_,i)=>[r*cos(tau*i/n),r*sin(tau*i/n)]));
       }
-      const angle=mode===2?0:frame?tau/8+jitter()*.45:random()*tau;
-      const motif=Math.floor(random()*7),rotation=random()*tau;
+      const angle=mode===2?0:random()*tau;
+      const motif=mode===2?pickMotif():Math.floor(random()*7),rotation=random()*tau;
       const fixedGap=Math.max(5,r/(6+bright*10));
-      const direction=random()<.5?-1:1;
+      random(); // Preserve the existing motif seed sequence.
       const inverted=random()<.22+.15*power;
       const paper=inverted?'black':'white';
-      const border=frame?8:mode===2?5:2.4;
+      const border=mode===2?5:2.4;
       // Reveal the paper along with its outline before filling the interior.
       yield progress=>{
         c.save();c.translate(x,y);c.rotate(angle);
@@ -419,11 +637,15 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
       };
       yield* pattern({motif,rotation,scale:1});
       if(mode===2){
-        // Add a finer counter-pattern inside the same polygon. Keep the
-        // first pass visible underneath, then trace the inner rim by hand.
+        // Choose the inset and the rim independently. A single pass is
+        // especially useful for busy patterns in narrow triangles.
         const inset=.57+.21*random();
-        const detail=[6,2,0,4,6,0,2][motif];
-        yield* pattern({motif:detail,rotation:rotation+1.2+jitter()*.6,scale:inset});
+        const overlay=random()<(motif<7?.55:.27),rim=random()<.42;
+        if(overlay){
+          const detail=motif<7?[6,2,0,4,6,0,2][motif]:[0,2,6][Math.floor(random()*3)];
+          yield* pattern({motif:detail,rotation:rotation+1.2+jitter()*.6,scale:inset});
+        }
+        if(!rim)return;
         for(let i=0;i<vertices.length;i++){
           const [ax,ay]=vertices[i],[bx,by]=vertices[(i+1)%vertices.length];
           yield progress=>{
@@ -442,44 +664,79 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
         const boundary=new Path2D();
         boundary.addPath(path,new DOMMatrix().rotate(-rotation*360/tau));
         const inside=(u,v)=>dry.isPointInPath(boundary,u*unit,v*unit);
+        if(motif>=7){
+          const tile=mosaicTiles[motif-7].map(d=>new Path2D(d));
+          const area=Math.abs(vertices.reduce((sum,[x,y],i)=>{
+            const [bx,by]=vertices[(i+1)%vertices.length];
+            return sum+x*by-y*bx;
+          },0))*.5;
+          const step=Math.max(20,Math.sqrt(area)/(2.8+2*density));
+          const n=Math.ceil(r/step);
+          for(let row=-n;row<=n;row++){
+            const marks=[];
+            const v=row*step;
+            // Follow mid-band changes between rows without moving dry marks.
+            const stride=Math.max(16,Math.sqrt(area)/(2.8+2*density+.6*sound.change));
+            const columns=Math.ceil(r/stride);
+            for(let j=-columns;j<=columns;j++){
+              const u=(j+(row%2)*.5)*stride;
+              if(!inside(u,v)&&!inside(u-stride*.32,v)&&!inside(u+stride*.32,v)
+                &&!inside(u,v-step*.32)&&!inside(u,v+step*.32))continue;
+              marks.push({u:u+jitter()*.7,v:v+jitter()*.7,tilt:jitter()*.08});
+            }
+            if(!marks.length)continue;
+            if(row%2)marks.reverse();
+            const record=progress=>{
+              for(let j=0;j<marks.length*progress;j++){
+                const mark=marks[j];
+                if(mark.pitch!==undefined)continue;
+                mark.pitch=sound.level*sound.center;
+                mark.force=(inverted?1-pressure:pressure)*weight;
+                mark.ink=inverted?'white':blackInk();
+              }
+            };
+            const draw=progress=>{
+              record(progress);
+              c.save();c.translate(x,y);c.clip(path);c.rotate(rotation);
+              for(let j=0;j<marks.length*progress;j++){
+                const mark=marks[j];
+                c.save();c.translate(mark.u,mark.v);c.rotate(mark.tilt);
+                c.scale(stride/24,step/24);c.translate(-12,-12);
+                drawMosaicTile(c,tile,mark.pitch,mark.force,mark.ink,Math.min(1,progress*marks.length-j));
+                c.restore();
+              }
+              c.restore();
+            };
+            draw.record=record;
+            yield draw;
+          }
+          return;
+        }
         // Integrate the gap instead of multiplying a changing gap by the
         // row index. A new note cannot move an already drawn row.
         const fine=scale<1;
-        let gap=fixedGap,frameAngle=0,frameScale=1;
-        for(let i=frame?1:0,distance=0;frame?i<24:distance<2*r+gap;i++,distance+=gap){
+        let gap=fixedGap;
+        for(let i=0,distance=0;distance<2*r+gap;i++,distance+=gap){
           const tone=sound.center*sound.level;
-          let frameWidth,frameInk;
-          if(frame){
-            // Integrate each turn separately so a new note cannot rotate
-            // the outer frames or detach their corners.
-            gap=.052+.089*density+.045*tone+.025*attack;
-            frameAngle+=direction*Math.atan(gap/(1-gap));
-            frameScale*=Math.hypot(1-gap,gap);
-            // Keep the ink steady through preview and commit. Taper near the center.
-            const strength=Math.min(1,.38*energy+.32*pressure+.3*glide+.48*attack);
-            const gray=Math.round(118*(1-strength));
-            const shade=inverted?255-gray:gray;
-            frameInk='rgb('+shade+','+shade+','+shade+')';
-            frameWidth=Math.min(1.55+5.6*pressure+2*attack,1.25+r*frameScale*gap*.72);
-          }else if(mode===2)gap=Math.max(6,r/(4.2+10*density+8*tone))*(fine?1.16:1);
+          if(mode===2)gap=Math.max(6,r/(4.2+10*density+8*tone))*(fine?1.16:1);
           else gap=Math.max(4,fixedGap/(1+.92*tone+.45*sound.change));
           const v=distance-r;
           const dots=[],points=[];
           let start=0,end=1;
-          if(!frame&&motif<2){
+          if(motif<2){
             for(let j=0;j*gap<2*r;j++){
               const u=j*gap-r+jitter();
               if(!motif?inside(u,v):((i+j)%2&&inside(u+gap*.5,v+gap*.5)))dots.push([u,v]);
             }
             if(!dots.length)continue;
-          }else if(!frame&&motif>2){
+          }else if(motif>2){
             for(let j=0;j<=32;j++){
               const u=r*(j/16-1);
               const offset=motif===3?Math.abs(u)*.7:motif===4?sin(u/gap)*gap*.65:motif===5?(j%2)*gap:0;
               points.push([u,v+offset+jitter()*1.5]);
             }
           }
-          if(!frame&&motif>=2){
+          if(motif>=2){
             let first=-1,last=-1;
             for(let j=0;j<=32;j++){
               const a=tau*j/32;
@@ -503,50 +760,36 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
             const ink=inverted?'white':mode===2?blackInk():'black';
             const force=mode===2?(inverted?1-pressure:Math.max(.24*sound.level,pressure)):energy;
             const p=new Path2D();
-            if(frame){
-              c.rotate(frameAngle);
-              const s=frameScale;
-              c.scale(s,s);
-              for(let j=0;j<4;j++){
-                const f=Math.min(1,Math.max(0,progress*4-j));
-                const a=tau*j/4,b=a+tau/4;
-                if(!j)p.moveTo(r,0);
-                p.lineTo(r*((1-f)*cos(a)+f*cos(b)),r*((1-f)*sin(a)+f*sin(b)));
-                if(f<1)break;
-              }
-              line(p,frameWidth/s,frameInk);
-            }else{
-              c.rotate(rotation);
-              if(motif<2){
-                dots.forEach(([u,y],j)=>{
-                  const f=Math.min(1,Math.max(0,progress*dots.length-j));
-                  if(!f)return;
-                  const pitch=samples[Math.floor(32*j/dots.length)];
-                  if(!motif)dot(u,y,f*gap*(.1+.17*force+.21*pitch),ink);
-                  else {
-                    const side=gap*(.52+.25*force+.28*pitch);
-                    c.fillStyle=ink;c.fillRect(u,y,side*f,side);
-                  }
-                });
-              }else{
-                let ripple=0;
-                for(let j=0;j<=Math.ceil(32*progress);j++){
-                  const u=Math.min(j/32,progress);
-                  const t=start+(end-start)*u;
-                  const pitch=samples[Math.floor(32*u)];
-                  ripple+=tau*(1.2+5*pitch)/32;
-                  const wave=gap*.36*pitch*sin(ripple);
-                  if(motif===2){
-                    p.lineTo(-r*.32+(distance+wave)*cos(tau*t),(distance+wave)*sin(tau*t));
-                  }else{
-                    const k=Math.min(31,Math.floor(t*32)),f=t*32-k;
-                    const [ax,ay]=points[k],[bx,by]=points[k+1];
-                    p.lineTo(ax+(bx-ax)*f,ay+(by-ay)*f+wave);
-                  }
+            c.rotate(rotation);
+            if(motif<2){
+              dots.forEach(([u,y],j)=>{
+                const f=Math.min(1,Math.max(0,progress*dots.length-j));
+                if(!f)return;
+                const pitch=samples[Math.floor(32*j/dots.length)];
+                if(!motif)dot(u,y,f*gap*(.1+.17*force+.21*pitch),ink);
+                else {
+                  const side=gap*(.52+.25*force+.28*pitch);
+                  c.fillStyle=ink;c.fillRect(u,y,side*f,side);
                 }
-                const width=mode===2?(motif===3?.19:.095)+.29*force:motif===3?.5:.11+.17*force;
-                line(p,Math.max(mode===2?1.3:1,gap*width*(fine?.7:1)),ink);
+              });
+            }else{
+              let ripple=0;
+              for(let j=0;j<=Math.ceil(32*progress);j++){
+                const u=Math.min(j/32,progress);
+                const t=start+(end-start)*u;
+                const pitch=samples[Math.floor(32*u)];
+                ripple+=tau*(1.2+5*pitch)/32;
+                const wave=gap*.36*pitch*sin(ripple);
+                if(motif===2){
+                  p.lineTo(-r*.32+(distance+wave)*cos(tau*t),(distance+wave)*sin(tau*t));
+                }else{
+                  const k=Math.min(31,Math.floor(t*32)),f=t*32-k;
+                  const [ax,ay]=points[k],[bx,by]=points[k+1];
+                  p.lineTo(ax+(bx-ax)*f,ay+(by-ay)*f+wave);
+                }
               }
+              const width=mode===2?(motif===3?.19:.095)+.29*force:motif===3?.5:.11+.17*force;
+              line(p,Math.max(mode===2?1.3:1,gap*width*(fine?.7:1)),ink);
             }
             c.restore();
           };
@@ -701,6 +944,7 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
       density=follow(density,(a.mid||0)*1.8,.11,.38);
       glide=follow(glide,Math.max((a.treble||0)*2.3,sound.high*.78),.035,.24);
     }
+    if(mode===5)return advanceFrames(a,dt*rate,realDt,hit,onset,present);
     if(!started){
       next();
       if(!previousSheet){
@@ -726,7 +970,6 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
       }
     }else{
       const strokesPerSecond=mode===2?3.5+14*glide:
-        mode===5?3+6*energy+17*glide+19*attack:
         mode===3?85+energy*155+attack*240:7+energy*24+attack*26;
       credit+=dt*rate*strokesPerSecond;
       while(credit>=1){commit();credit--;}

@@ -64,6 +64,7 @@ bool hasOption(int id){return (int(iLook.x)&(1<<(id-1)))!=0;}
 uniform vec3 iResolution,iBands;
 uniform float iTravel;
 uniform vec4 iPhrase,iSpectrum[3],iEvents[8];
+uniform float iFlare;
 out vec2 trailPosition,screen;
 flat out vec3 photosphere;
 flat out vec4 appearance;
@@ -116,7 +117,7 @@ void main(){
     depth=max(.018,2.8*exp(-event.x*.68));
     trailDepth=.13+.12*event.y;
     fade=smoothstep(.015,.19,event.x)*(1.-smoothstep(3.25,4.,event.x))*smoothstep(.23,.53,event.y);
-    flash=.86*smoothstep(.69,.94,event.y)*smoothstep(.025,.18,event.x)*
+    flash=iFlare*smoothstep(.69,.94,event.y)*smoothstep(.025,.18,event.x)*
           (1.-smoothstep(.22,.67,event.x));
     for(int other=0;other<8;other++){
       vec4 candidate=iEvents[other];
@@ -299,6 +300,9 @@ gl.viewport(0, 0, width, height);
 gl.useProgram(program);
 gl.uniform3f(resolution, width, height, 1);
 window.avsShaderUniforms(a, s, s.surface);
+s.flare??=gl.getUniformLocation(program,'iFlare');
+const lift=Math.max(0,Math.min(1,a.rhythm?.energyTrend??0));
+gl.uniform1f(s.flare,a.reducedMotion?0:.24+.62*lift);
 s.travelClock = (s.travelClock || 0) + Math.max(0, a.dt ?? 1/60);
 gl.uniform1f(travel, s.travelClock);
 if (a.drawFinishedShader) a.drawFinishedShader(s.surface,width,height,a,'shader-warp-stars');

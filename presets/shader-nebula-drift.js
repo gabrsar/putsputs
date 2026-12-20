@@ -60,6 +60,8 @@ uniform int iQuality;
 uniform vec4 iLook;
 bool hasOption(int id){return (int(iLook.x)&(1<<(id-1)))!=0;}
 uniform vec3 iResolution,iBands,iAttack;
+uniform int iVolumePass;
+uniform sampler2D iVolume;
 uniform float iTime,iMotion,iSkyTime;
 uniform vec4 iPhrase,iJourney,iEvents[8],iSpectrum[3],iShapeSpectrum[3];
 uniform vec4 iLocalStars[24],iCamera;
@@ -333,29 +335,9 @@ vec3 compactNebula(vec2 ray,vec2 sky,vec3 camera,float nextSheet,float flight){
  }
  return light;
 }
-void mainImage(out vec4 color,in vec2 pixel){
- vec2 uv=(2.*pixel-iResolution.xy)/iResolution.y;
- // Look ahead along the curved route and project each depth along the same ray.
- float flight=iFlight;
- vec3 camera=vec3(iCamera.xy,flight);
- vec2 ray=uv/(1.+.115*iLook.y)+iCamera.zw;
- vec3 response=vec3(.78+.82*iLook.y,.83+.76*iLook.z,.83+.89*iLook.w);
- vec2 sky=uv+vec2(.08*sin(iSkyTime*.037),.055*cos(iSkyTime*.042));
- float nextSheet=floor(flight/sheetSpacing)+1.;
- if(iQuality==0){
-  vec3 light=compactNebula(ray,sky,camera,nextSheet,flight);
-  color=vec4(1.-exp(-light*1.5),1.);
-  return;
- }
- vec3 background=vec3(.0017,.0026,.008);
- float arm=sky.y-sky.x*.27-.16*sin(sky.x*.72+iSkyTime*.019);
- float skyHeight=arm/.55;
- float galactic=exp(-skyHeight*skyHeight);
- background+=vec3(.012,.017,.033)*galactic*(.35+gas(sky*2.2));
+vec3 integrateVolume(vec2 ray,vec3 camera,float nextSheet,float flight){
  float pixelWidth=1./iResolution.y;
- vec3 deepSky=distantSky(sky,pixelWidth);
- if(hasOption(1)) deepSky=ringedPlanet(deepSky,sky,pixelWidth);
-
+ vec3 response=vec3(.78+.82*iLook.y,.83+.76*iLook.z,.83+.89*iLook.w);
  // Gather projected impulses in their world sheets before compositing depth.
  SliceImpact impacts[12];
  vec3 foregroundStars;
@@ -460,9 +442,36 @@ void mainImage(out vec4 color,in vec2 pixel){
    embeddedStars+=cluster*transmission*visibility*.37;
   }
  }
+ return nebula*response*2.02+(embeddedStars+foregroundStars)*(1.+1.3*iLook.w);
+}
+void mainImage(out vec4 color,in vec2 pixel){
+ vec2 uv=(2.*pixel-iResolution.xy)/iResolution.y;
+ // Look ahead along the curved route and project each depth along the same ray.
+ float flight=iFlight;
+ vec3 camera=vec3(iCamera.xy,flight);
+ vec2 ray=uv/(1.+.115*iLook.y)+iCamera.zw;
+ vec2 sky=uv+vec2(.08*sin(iSkyTime*.037),.055*cos(iSkyTime*.042));
+ float nextSheet=floor(flight/sheetSpacing)+1.;
+ if(iQuality==0){
+  vec3 light=compactNebula(ray,sky,camera,nextSheet,flight);
+  color=vec4(1.-exp(-light*1.5),1.);
+  return;
+ }
+ vec3 volume;
+ if(iVolumePass==2)volume=texture(iVolume,pixel/iResolution.xy).rgb;
+ else volume=integrateVolume(ray,camera,nextSheet,flight);
+ if(iVolumePass==1){color=vec4(volume,1.);return;}
+ vec3 background=vec3(.0017,.0026,.008);
+ float pixelWidth=1./iResolution.y;
+ float arm=sky.y-sky.x*.27-.16*sin(sky.x*.72+iSkyTime*.019);
+ float skyHeight=arm/.55;
+ float galactic=exp(-skyHeight*skyHeight);
+ background+=vec3(.012,.017,.033)*galactic*(.35+gas(sky*2.2));
+ vec3 deepSky=distantSky(sky,pixelWidth);
+ if(hasOption(1)) deepSky=ringedPlanet(deepSky,sky,pixelWidth);
  // The distant sky has a constant exposure, independent of the musical clouds.
  const float skyTransmission=.75;
- vec3 light=nebula*response*2.02+(embeddedStars+foregroundStars)*(1.+1.3*iLook.w)+background+deepSky*skyTransmission;
+ vec3 light=volume+background+deepSky*skyTransmission;
  light*=1.-.16*smoothstep(.85,2.4,length(uv));
  // Roll off by peak channel to keep bright gas from bleaching. Let only
  // the hottest star cores move toward white.
@@ -517,10 +526,28 @@ void main(){
   const heat = gl.getUniformLocation(program, 'iHeat[0]');
   const heatShape = gl.getUniformLocation(program, 'iHeatShape[0]');
   const heatCount = gl.getUniformLocation(program, 'iHeatCount');
+  const volume=gl.getExtension('EXT_color_buffer_float') && {
+    texture:gl.createTexture(), framebuffer:gl.createFramebuffer(),
+    pass:gl.getUniformLocation(program,'iVolumePass')
+  };
+  if(volume){
+    gl.useProgram(program);
+    gl.uniform1i(gl.getUniformLocation(program,'iVolume'),5);
+    gl.bindTexture(gl.TEXTURE_2D,volume.texture);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    gl.bindTexture(gl.TEXTURE_2D,null);
+  }
   s.surface = {canvas, gl, program, resolution, time, bands, localStars, camera,
-    starLight, flight, skyTime, heat, heatShape, heatCount, shapeSpectrum};
+    starLight, flight, skyTime, heat, heatShape, heatCount, shapeSpectrum,volume};
   s.dispose = () => {
     canvas.remove();
+    if(volume){
+      gl.deleteTexture(volume.texture);
+      gl.deleteFramebuffer(volume.framebuffer);
+    }
     gl.deleteProgram(program);
     gl.getExtension('WEBGL_lose_context')?.loseContext();
   };
@@ -730,6 +757,38 @@ for (let i = 0; i < s.heatParcels.length; i++) {
 gl.uniform1i(s.surface.heatCount, s.heatParcels.length);
 gl.uniform4fv(s.surface.heat, s.heatUniforms);
 gl.uniform3fv(s.surface.heatShape, s.heatShapes);
+// Only the layered volume needs the long integration. Composite the sky,
+// planet and final grade at the full output resolution.
+const volume=s.surface.volume;
+if(volume){
+  const ratio=Math.sqrt(3600000/(width*height));
+  const split=ratio<.94 && (a.shaderTier??3)>0;
+  if(split){
+    const w=Math.max(1,Math.round(width*ratio)),h=Math.max(1,Math.round(height*ratio));
+    gl.activeTexture(gl.TEXTURE5);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,volume.framebuffer);
+    if(volume.w!==w||volume.h!==h){
+      volume.w=w;volume.h=h;
+      gl.bindTexture(gl.TEXTURE_2D,volume.texture);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,w,h,0,gl.RGBA,gl.HALF_FLOAT,null);
+      gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,volume.texture,0);
+      volume.ready=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
+    }
+    gl.bindTexture(gl.TEXTURE_2D,null);
+    if(volume.ready){
+      gl.uniform1i(volume.pass,1);
+      gl.viewport(0,0,w,h);
+      gl.uniform3f(resolution,w,h,1);
+      gl.drawArrays(gl.TRIANGLES,0,3);
+      gl.viewport(0,0,width,height);
+      gl.uniform3f(resolution,width,height,1);
+    }
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+    if(volume.ready)gl.bindTexture(gl.TEXTURE_2D,volume.texture);
+    gl.activeTexture(gl.TEXTURE0);
+  }
+  gl.uniform1i(volume.pass,split&&volume.ready?2:0);
+}
 if (a.drawFinishedShader) a.drawFinishedShader(s.surface,width,height,a,'shader-nebula-drift');
 else gl.drawArrays(gl.TRIANGLES, 0, 3);
 if (a.directWebGL && a.presentWebGL) a.presentWebGL(canvas);

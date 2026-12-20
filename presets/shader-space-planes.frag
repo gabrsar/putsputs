@@ -55,8 +55,13 @@ void main(){
         if(hasOption(1)) lift=scale*(.045+.19*a*relevo)*sin(x*16.+depth*6.-iTime*1.7);
         float d=plane.y-floorY-lift;
         vec3 tint=mix(vec3(.1,1.,.76),vec3(.66,.21,1.),depth);
-        float fill=mask*step(0.,(plane.y-floorY)*sign(lift))*step(d*sign(lift),0.);
-        light=mix(light,tint*(.05+.32*a)*exp(12.*min(d,0.)),.78*fill);
+        // Shade from the moving crest towards the base in either direction.
+        float inside=min(plane.y-floorY-min(lift,0.),max(lift,0.)-(plane.y-floorY));
+        float fill=mask*smoothstep(-px,px,inside)*smoothstep(0.,px,abs(lift));
+        float relief=exp(-12.*abs(d));
+        light=mix(light,tint*(.05+.32*a)*relief,.78*fill);
+        float lip=exp(-abs(d+sign(lift)*.006*scale)/width);
+        light+=mask*tint.bgr*lip*fill*(.055+.17*iBands.z)*(1.-.65*depth);
         light+=mask*tint*(.44+a)*(exp(-abs(d)/width)+.22*exp(-65.*abs(d)));
     }
     color=vec4(1.-exp(-1.65*light),1.);

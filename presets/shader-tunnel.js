@@ -120,6 +120,11 @@ void mainImage(out vec4 color,in vec2 pixel){
  float panel=smoothstep(.055,.12,border)*smoothstep(.06,.15,joint);
  vec3 wall=mix(steel,steel*.62,panel);
  wall+=vec3(.078,.087,.094)*frame*detail*(1.-edge*.85);
+ // A narrow bevel on the leading side of the ribs, fixed in world space.
+ float bevel=abs(fract(ribPhase)-.5+ribWidth);
+ float bevelAA=max(.002,fwidth(ribPhase));
+ float glint=1.-smoothstep(.001,.004+bevelAA,bevel);
+ wall+=vec3(.12,.17,.21)*glint*detail*(1.-edge)*(.004/(.004+bevelAA));
  wall*=1.-edge*.82;
  // Wall treatments occupy fixed world sections so their seams travel with the tube.
  float material=mod(floor((world+4.)/13.),4.);
@@ -157,6 +162,10 @@ void mainImage(out vec4 color,in vec2 pixel){
  float power=(.08+level*.47+features.w*.16)*(.20+iLighting.x*.80);
  wall=mix(wall,steel*.24,recess*detail*(sideWall?.95:.32));
  wall+=ink*recess*ticks*fill*power*detail*(sideWall?.66:.025);
+ if(sideWall){
+  float tip=abs(meter-(level*.82+.09));
+  wall+=vec3(1.,.79,.47)*recess*detail*power*(1.-smoothstep(.008,.022+aa,tip))*.38;
+ }
 
  // Continuous painted guide bands. The stored meter carries the local
  // musical history while a live pulse and tint travel along the markings.
