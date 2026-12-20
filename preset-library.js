@@ -5,8 +5,6 @@
   const library=[
     {name:'Zen · Ondas harmônicas',path:'presets/zen-harmonics.frag',text:'Ondas suaves em camadas. Escolha Banho de cor para uma transição lenta de tons com luzes sincronizadas à tela.'},
     {name:'Zen · Arte com fios',path:'presets/zen-string-spiral.frag',text:'Desenhe espirais, leques e curvas ao ritmo da música.'},
-    {name:'Zen · Desenho',path:'presets/zen-painted-paper.frag',text:'Escolha pincel, giz de cera, desenho sem fim ou células de Voronoi.'},
-    {name:'Zen · Molduras infinitas',path:'presets/zen-endless-frames.frag',text:'Molduras com cantos facetados revelam outras molduras em um avanço lento e contínuo.'},
     {name:'Zen · Jardim japonês',path:'presets/zen-pond-garden.frag',text:'Nuvens passam sobre um lago tranquilo. Pétalas e folhas caem perto da margem, entre reflexos e ondulações.'},
     {name:'Veja o som · primeira escuta',path:'presets/see-sound.js',text:'Uma linha de luz revela a música: graves à esquerda, agudos à direita; a altura acompanha a intensidade.'},
     {name:'★ Histórico 3D · visual.js',path:'visual.js',text:'Histórico de 30 segundos com bandas agrupadas e órbita automática no eixo Z.'},
@@ -150,7 +148,7 @@
   let mode='all';
   try{const stored=localStorage.getItem(modeKey);if(modes.includes(stored))mode=stored;}catch{}
   const zen=new Set(('wireframe-orbital wireframe-peaks see-sound terrain-history aurora cloud-creatures couch-jacquard dog-friendly embroidery-hoop fft-playground guitar-resonance handdrawn-garden ink-mandala kaleido-silk lorenz-silk negroni-amber organic-mycelium painting-drying perlin-current permanent-points polar-loom polar-rose retro-aurora shader-nebula-drift shader-nebular-afterglow sound-wave-field waiting-room wine-velvet').split(' '));
-  for(const slug of ['zen-harmonics','zen-string-spiral','zen-painted-paper','zen-endless-frames','zen-pond-garden'])zen.add(slug);
+  for(const slug of ['zen-harmonics','zen-string-spiral','zen-pond-garden'])zen.add(slug);
   const party=new Set(('avs-bass-spin avs-roto-feedback avs-scope-star couch-dancing-weave doom-fire fire-pilot hyperdrive kaleido-glass kaleido-pintura prism-tunnel psychedelic-liquid psychedelic-tunnel retro-vortex shader-aperture-run shader-storm shader-club-fog shader-electric-estuary shader-fire shader-laser shader-luminous-corridor shader-neon-district shader-octogram shader-ruin-flight shader-warp-stars spectral-prisms spectral-wow').split(' '));
   function allows(value,modeFilter=mode){
     if(modeFilter==='all')return true;
@@ -266,11 +264,13 @@
     scale.value=scales[Math.floor(Math.random()*scales.length)];
     layout.dispatchEvent(new Event('change'));detector=null;changeFrames=0;
   }
-  function announceSequence(){document.dispatchEvent(new CustomEvent('avs-sequence-changed',{detail:{shuffle}}));}
+  function announceSequence(){
+    PresetSettings.setMixing(shuffle);
+    document.dispatchEvent(new CustomEvent('avs-sequence-changed',{detail:{shuffle}}));
+  }
   function stopShuffle(){
     shuffle=false;
     pausedAt=null;
-    interval.value='hold';
     updateProgress(performance.now());
     announceSequence();
   }
@@ -291,7 +291,7 @@
     announceSequence();
     if(!wasRunning)nextRandom();
   }
-  interval.onchange=()=>interval.value==='hold'?stopShuffle():startShuffle(interval.value);
+  interval.onchange=()=>startShuffle(interval.value);
   for(const [id,event]of [['run','click'],['codefile','change'],['reload-script','click'],['watch-script','change']]){
     document.getElementById(id).addEventListener(event,stopShuffle,true);
   }

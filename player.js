@@ -274,6 +274,8 @@
     if (previous) previous.disabled = layers.size > 0 || external || kind === 'file' || Boolean(station) || trackKeys.length < 2;
     if (next) next.disabled = layers.size > 0 || external || kind === 'file' || Boolean(station) || trackKeys.length < 2;
     const inviting=stagePreview&&!stagePreview.audio.paused;
+    trackPicker.toggleAttribute('data-demo-playing',
+      Boolean(inviting) || (kind === 'example' && !starting && !isPaused && !media?.ended));
     const quiet=isMuted()&&!inviting;
     setText('stage-sound-title',text(inviting?'Manter o som ligado':(offerExample||kind==='preview')?'Ouvir exemplo':'Ligar som'));
     setText('stage-sound-tip',text(inviting?'Aproxime o cursor para aumentar o volume':offerExample?'Música de exemplo':'Toque para começar a ouvir'));
@@ -523,9 +525,9 @@
     }
   }
 
-  async function liveExample(key, seek = 0, keepMuted = false, attempts = 1, fadeSeconds = 0, introMedia = null) {
+  async function liveExample(key, seek = 0, keepMuted = false, attempts = 1, fadeSeconds = 0, introMedia = null, autoplay = null) {
     if (!Object.hasOwn(tracks, key)) return;
-    disconnect();
+    disconnect(autoplay ?? undefined);
     const ticket = generation;
     kind = 'example';
     trackKey = key;
@@ -552,7 +554,13 @@
       element.volume=1;
       if(!introMedia)element.src = tracks[key].file || './assets/audio/' + key + '.mp3';
       if (seek > 0) element.currentTime = Math.min(seek, tracks[key].duration - .1);
-      await Promise.all([engineReady, element.play()]);
+      const playing = element.play();
+      if (autoplay) {
+        await playing;
+        if (ticket !== generation) return;
+        if (context.state !== 'running') throw new DOMException('Audio context is suspended', 'NotAllowedError');
+      }
+      await Promise.all([engineReady, playing]);
       if (ticket !== generation) return;
       if(fadeSeconds){
         const now=context.currentTime;
@@ -569,16 +577,19 @@
         message(text('Não foi possível tocar. Escolha outra música de exemplo.'));
         updateUI();
       };
-    } catch {
+    } catch (error) {
       if (ticket !== generation) return;
       if (attempts > 1) return liveExample(adjacentExample(1), 0, keepMuted, attempts - 1);
-      if (key === initialKey && tracks[key].preview !== false) {
-        startPreview(seek);
+      const autoplayBlocked = autoplay && error?.name === 'NotAllowedError';
+      if (key === initialKey && (tracks[key].preview !== false || autoplayBlocked)) {
+        startPreview(seek, autoplay?.preserveRemote);
       } else {
         disconnect();
         updateUI();
       }
-      message(text('Não foi possível tocar. Escolha outra música de exemplo.'));
+      if (!autoplayBlocked) {
+        message(text('Não foi possível tocar. Escolha outra música de exemplo.'));
+      }
     }
   }
 
@@ -616,6 +627,18 @@
         updateUI();
       }
     }
+  }
+
+  async function startOpeningPreview(seek = 0, preserveRemote = false) {
+    const openingPreview = startPreview(seek, preserveRemote);
+    const onboarding = window.PutsOnboarding;
+    if (!initialKey || !onboarding || onboarding.firstVisit || onboarding.active) return openingPreview;
+    const ticket = generation;
+    await openingPreview;
+    if (ticket !== generation || kind !== 'preview' || paused || silentVisual() ||
+        window.remoteAudio?.waitingForHost) return;
+    const at = tracks[initialKey].preview === false ? 0 : time();
+    return liveExample(initialKey, at, false, 1, 2.5, null, {preserveRemote});
   }
 
   function resumeMedia() {
@@ -793,7 +816,7 @@
   });
   stage.addEventListener('pointercancel', () => { pointer = null; });
   window.avsPlayer = {
-    onDisconnect, toggle, unmute, startPreview, previewSample, previewRadio, stopSample,
+    onDisconnect, toggle, unmute, startPreview: startOpeningPreview, previewSample, previewRadio, stopSample,
     toggleSound, hasSound:key=>layers.has(key),
     get stormTime() {
       return layers.get('storm')?.audio.currentTime;
@@ -848,5 +871,5 @@
   document.addEventListener('puts-language-change', updateUI);
   setInterval(updateUI, 250);
   updateUI();
-  startPreview(window.PutsOnboarding?.active ? window.PutsOnboarding.offset : 0);
+  startOpeningPreview(window.PutsOnboarding?.active ? window.PutsOnboarding.offset : 0);
 })();

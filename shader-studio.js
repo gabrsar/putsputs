@@ -136,11 +136,40 @@ void main() {
       }
       const bands=location('iBands'),travel=location('iTravel');
       let forward=0,heading=0;
+      const sheetLocation=location('iInkSheet');
+      const sheetTexture=sheetLocation==null?null:gl.createTexture();
+      let sheet,sheetKey,needsUpload,needsStorage;
+      const velocity=sliders.find(s=>s.name==='velocidade');
+      let penSpeed=velocity?.value??.035;
+      if(sheetTexture){
+        gl.activeTexture(gl.TEXTURE3);
+        gl.bindTexture(gl.TEXTURE_2D,sheetTexture);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+        gl.uniform1i(sheetLocation,3);
+        gl.activeTexture(gl.TEXTURE0);
+      }
       const inkLocation=location('iInk');
       const ink=new Float32Array(4);
       let inkTime=0;
       const threadLocation=location('iThreadTime');
       let threadTime=0, pulse=0;
+      // Analytic ink uses the pen clock as the address of a circular
+      // spectrum history. 64 clock units cover even the slowest ribbon.
+      const traceLocation=location('iInkTrace');
+      const trace=traceLocation==null?null:new Uint8Array(1024*4);
+      const traceSound=trace?createInkSpectrum():null;
+      let traceIndex=-1;
+      if(trace){
+        gl.activeTexture(gl.TEXTURE4);
+        gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1024,1,0,gl.RGBA,gl.UNSIGNED_BYTE,trace);
+        gl.uniform1i(traceLocation,4);
+        gl.activeTexture(gl.TEXTURE0);
+      }
       const paletteLocation=location('iCellInk[0]');
       const palette=paletteLocation==null?null:new Float32Array(24*2);
       let energy=0, hue=0, lastCell=-1;
@@ -152,9 +181,10 @@ void main() {
       let bins=0;
       return {source,sliders,dispose,get contextLost(){return gl.isContextLost();},
         initialPixels:sceneFramebuffer?1280*720:undefined,setUniform(name,value){uniformSetters.get(name)?.(value);},set(slider,value){
+        if(slider===velocity)penSpeed=value;
         if(seasonMotion!=null&&slider.name==='Estacao')seasonTarget=value;
         gl.uniform1f(slider.location,value);
-      },draw(p,a){
+      },draw(p,a,present=true){
         const w=Math.max(1,Math.round(p.width*a.shaderScale)),h=Math.max(1,Math.round(p.height*a.shaderScale));
         if(canvas.width!==w)canvas.width=w;
         if(canvas.height!==h)canvas.height=h;
@@ -177,6 +207,32 @@ void main() {
           gl.uniform4f(seasonMotion,leafGrowth,fallAge,fallAmount,1);
         }
         // Integrate pen speed so changes in volume never relocate a stroke.
+        if(sheetTexture){
+          const bits=(a.presetParams?.model??0)&131071&~240;
+          const mode=bits===256?7:bits===0?0:31-Math.clz32(bits)-8;
+          if(mode>=0&&(mode<=6||bits===256||bits===65536)){
+            const key=[a.seed,mode].join('/');
+            const fresh=key!==sheetKey||sheet.width!==p.width||sheet.height!==p.height;
+            if(fresh){
+              const previous=key===sheetKey?sheet:null;
+              sheet=createInkSheet(p.width,p.height,a.seed??1337,mode,previous?.canvas);
+              if(previous?.pen)Object.assign(sheet.pen,previous.pen);
+              needsUpload=true;
+              sheet.width=p.width;sheet.height=p.height;
+              needsStorage=true;
+              sheetKey=key;
+            }
+            if(sheet.advance(a,penSpeed/.035,present))needsUpload=true;
+            if(!present)return;
+            if(needsUpload){
+              gl.activeTexture(gl.TEXTURE3);
+              if(needsStorage)gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,sheet.preview);
+              else gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,sheet.preview);
+              needsUpload=needsStorage=false;
+              gl.activeTexture(gl.TEXTURE0);
+            }
+          }
+        }
         if(inkLocation!=null){
           const dt=Math.min(.1,a.analysisDt??a.dt??1/60);
           const targets=[a.bass,a.mid,a.treble];
@@ -194,6 +250,22 @@ void main() {
             pulse=Math.max(attack,pulse*Math.exp(-dt/.16));
             threadTime+=(a.dt??1/60)*(.95+1.4*bass+.8*ink[2]+3.5*pulse);
             gl.uniform1f(threadLocation,threadTime);
+            if(trace&&((a.presetParams?.model??0)&32783)){
+              const sound=traceSound.update(a);
+              const head=Math.floor(threadTime*16);
+              for(let i=Math.max(traceIndex,head-1023,0);i<=head;i++){
+                const k=(i%1024)*4;
+                trace[k]=Math.round(255*sound.level);
+                trace[k+1]=Math.round(255*sound.center);
+                trace[k+2]=Math.round(255*sound.low);
+                trace[k+3]=Math.round(255*Math.max(sound.high,sound.change));
+              }
+              traceIndex=head+1;
+              if(!present)return;
+              gl.activeTexture(gl.TEXTURE4);
+              gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,1024,1,gl.RGBA,gl.UNSIGNED_BYTE,trace);
+              gl.activeTexture(gl.TEXTURE0);
+            }
           }
           if(palette){
             // Sample the whole mix when a new cell starts. Finished ink stays dry.

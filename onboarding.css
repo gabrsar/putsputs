@@ -143,9 +143,7 @@ html[data-intro] #capture-guide::backdrop{backdrop-filter:none}
  }
 }
 #intro-guide{position:absolute;top:50%;left:50%;translate:-50% -50%;text-align:center;width:max-content;max-width:min(420px,95vw);pointer-events:auto}
-html:is([data-intro=visual],[data-intro=music],[data-intro=source]) #intro-guide{translate:-50% 0}
-html[data-intro=source] #intro-guide{top:10px}
-html[data-intro=source] #intro-guide h2{font-size:clamp(19px,4vw,28px);margin-bottom:6px}
+html:is([data-intro=visual],[data-intro=music]) #intro-guide{translate:-50% 0}
 #intro-guide h2{font:800 clamp(22px,4vw,36px)/1.1 system-ui;letter-spacing:-.04em;margin:0 0 18px;text-shadow:0 2px 10px black}
 #intro-panel #intro-next,#intro-advance .intro-continue{background:var(--mint);color:#07141e}
 #intro-advance .intro-continue{

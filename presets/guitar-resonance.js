@@ -6,7 +6,6 @@ const groups=Object.values(a.groups||{}).filter(g=>g.enabled).sort((x,y)=>x.low-
 const level=g=>clamp(a.visualLevel?a.visualLevel(g.db??-120):((g.db??-120)+80)/55);
 const mouse=a.mouse||{},scale=Math.min(w/2.85,h/1.12),cx=w*.28,cy=h*.50;
 const seed=Number(a.seed)||1337,model=a.presetParams?.model??0;
-const notes=['C','C♯','D','D♯','E','F','F♯','G','G♯','A','A♯','B'];
 
 // Grain, marquetry and studio lighting are painted once per viewport/seed.
 // Per-frame material work is a cached image, not a pixel or noise loop.
@@ -96,7 +95,7 @@ if(s.until<=0&&fft&&hz>0){
   }
   if(choice<0)continue;
   occupied.add(choice);played.push(peak);
-  Object.assign(s.strings[choice],{pitchActive:true,note:peak.note,frequency:peak.freq});
+  Object.assign(s.strings[choice],{pitchActive:true,frequency:peak.freq});
  }
 }
 let plucked=-1;
@@ -128,10 +127,6 @@ for(let i=0;i<6;i++){
  }
  p.stroke(14,9,7,95);p.strokeWeight(.0036+(5-i)*.00018);p.beginShape();for(const [xx,yy]of points)p.vertex(xx+.002,yy+.002);p.endShape();
  p.stroke(i<3?226:211,i<3?185:213,i<3?112:203,220);p.strokeWeight(.0010+(5-i)*.00023);p.beginShape();for(const [xx,yy]of points)p.vertex(xx,yy);p.endShape();
- if((model&8)&&string.pitchActive){
-  p.push();p.translate(x,-1.70);p.rotate(-Math.PI/2);p.fill(232,222,178);p.noStroke();p.textSize(.036);
-  p.text(notes[string.note%12]+(Math.floor(string.note/12)-1),.04,0);p.pop();
- }
 }
 s.lastPlucked=plucked;
 if(a.showHUD){p.push();p.resetMatrix();p.noStroke();p.fill(210,192,157,180);p.textSize(10);p.textAlign(p.LEFT,p.BOTTOM);p.text('mouse pressionado: dedilhar · seis faixas excitam seis cordas',14,h-13);p.pop();}

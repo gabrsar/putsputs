@@ -13,6 +13,19 @@ const init=()=>({time:0,phase:0,angle:0,hz:60,amplitude:0,dominantHz:0,peakBin:0
 if(!s.seismograph||s.routeModel!==model||keys.pressed('KeyN')||mouse.clicked)s.seismograph=init();
 s.routeModel=model;
 const pen=s.seismograph;
+const capacity=180*24;
+if(floating&&!pen.flight){
+ pen.flight={position:[-.14,0,0],camera:[0,0,0],forward:[.8,0,.6],normal:[0,1,0],side:[-.6,0,.8],
+  yaw:0,pitch:0,trail:new Float32Array(capacity*3)};
+}
+// Rotate the moving frame in its own planes, including through vertical turns.
+function turn(u,v,angle){
+ const co=Math.cos(angle),si=Math.sin(angle);
+ for(let i=0;i<3;i++){
+  const old=u[i];
+  u[i]=co*old+si*v[i];v[i]=co*v[i]-si*old;
+ }
+}
 if(keys.pressed('KeyP'))pen.paused=!pen.paused;
 
 // Search FFT bins, not the widest group's integrated power. Ignore DC and disabled bands.
@@ -68,8 +81,29 @@ if(!pen.paused){
   pen.angle+=(targetAngle-pen.angle)*(1-Math.exp(-STEP/.009));
   // Imperfections belong to the recorded sample; old ink never jitters.
   const n=pen.serial++,tremor=(Math.sin(n*.731)+Math.sin(n*.173)*.45)*.00036*pen.amplitude;
-  if(floating||spiral){
-   const spin=(spiral?1.15:.26)+pen.amplitude*(spiral?1.3:.9)+pen.branch*(.6+high);
+  if(floating){
+   const f=pen.flight,{position,camera,forward,normal,side,trail}=f;
+   const bass=a.bass||0,energy=pen.amplitude,accent=pen.branch;
+   const tone=clamp(Math.log2(pen.hz/320)/3,-1,1);
+   const bend=.85*energy+1.2*accent;
+   f.yaw+=(bend*(tone+mid-bass)+.25*energy-f.yaw)*STEP*5;
+   f.pitch+=(bend*(high+mid-bass-.65*tone)+accent*.8-f.pitch)*STEP*5;
+   turn(forward,normal,f.yaw*STEP);
+   turn(forward,side,f.pitch*STEP);
+   turn(normal,side,(.48*energy+high+accent)*(spiral?2:1)*STEP);
+   if(spiral)turn(forward,normal,(1.15+1.3*energy)*STEP);
+   const distance=(.024+.082*energy+.052*accent)*STEP;
+   const along=Math.cos(pen.angle)*distance,across=Math.sin(pen.angle)*distance;
+   const shift=LENGTH*.32*Math.sin(pen.angle)+tremor;
+   for(let i=0;i<3;i++){
+    position[i]+=forward[i]*along+normal[i]*across;
+    camera[i]+=(position[i]-camera[i])*STEP/1.65;
+    trail[3*(n%capacity)+i]=position[i]+normal[i]*shift;
+   }
+   continue;
+  }
+  if(spiral){
+   const spin=1.15+pen.amplitude*1.3+pen.branch*(.6+high);
    pen.heading+=STEP*(spin+.38*Math.sin(pen.time*.81));
    const v=(.024+.062*pen.amplitude+pen.branch*.052)*STEP;
    pen.x+=Math.cos(pen.heading+pen.angle)*v;
@@ -119,6 +153,33 @@ try{
  c.fillStyle=wash;c.fillRect(0,0,w,h);
  c.fillStyle=s.fibers;c.fillRect(0,0,w,h);
  c.lineJoin='round';c.lineCap='round';
+ if(floating){
+  const {camera,trail}=pen.flight;
+  const scale=Math.min(w,h)*1.48;
+  c.globalCompositeOperation='multiply';
+  c.strokeStyle='hsla(192,68%,39%,.74)';
+  // Stable quarter-second strokes. The oldest samples fade before ring reuse.
+  const block=RATE/4;
+  for(let start=Math.max(0,pen.serial-capacity);start<pen.serial-1;){
+   const end=Math.min(pen.serial-1,start+block-start%block);
+   let depth=0;
+   c.beginPath();
+   for(let j=start;j<=end;j++){
+    const k=3*(j%capacity),z=trail[k+2]-camera[2];
+    const zoom=1.1/Math.max(.36,1.1-z);
+    const x=w*.5+(trail[k]-camera[0])*scale*zoom,y=h*.5+(trail[k+1]-camera[1])*scale*zoom;
+    if(j===start)c.moveTo(x,y);else c.lineTo(x,y);
+    depth+=zoom;
+   }
+   depth/=end-start+1;
+   const life=1-(pen.serial-end)/capacity;
+   c.globalAlpha=clamp(life*life*1.2*depth);
+   c.lineWidth=clamp(h*.0025,1.1,2.25)*depth;
+   c.stroke();
+   start=end;
+  }
+  return;
+ }
  // Crossfade fixed blur radii so the browser never has to round an animated filter radius.
  const batch=2*RATE, pixelRatio=c.getTransform().a;
  const blurSteps=6;

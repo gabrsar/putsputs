@@ -109,6 +109,10 @@ Privacidade e funcionamento|Privacy and how it works|隐私与工作原理|ग�
 Os presets integrados não gravam nem enviam o áudio para servidores. A análise acontece no navegador. O código do editor, presets criados e preferências são salvos apenas neste navegador. As fontes são servidas por este site; p5.js e Ace são carregados por CDN.|Built-in presets neither record audio nor send it to servers. Your browser analyzes it locally. Editor code, custom presets, and preferences are saved only in this browser. This site hosts the fonts, and p5.js and Ace load from a CDN.|内置预设不会录音，也不会将音频发送到服务器。分析在浏览器中进行。编辑器代码、自定义预设和偏好设置仅保存在此浏览器中。字体由本站提供，p5.js 和 Ace 通过 CDN 加载。|बिल्ट-इन प्रीसेट ऑडियो रिकॉर्ड नहीं करते और उसे सर्वर पर नहीं भेजते। विश्लेषण ब्राउज़र में होता है। संपादक का कोड, आपके प्रीसेट और प्राथमिकताएँ इसी ब्राउज़र में सहेजे जाते हैं। फ़ॉन्ट इस साइट से और p5.js व Ace CDN से लोड होते हैं।|Los presets integrados no graban ni envían audio a servidores. El navegador realiza el análisis. El código del editor, los presets propios y las preferencias solo se guardan en este navegador. Las fuentes se sirven desde este sitio, y p5.js y Ace se cargan mediante una CDN.|لا تسجل الإعدادات المدمجة الصوت ولا ترسله إلى خوادم. يجري التحليل في المتصفح. تُحفظ شيفرة المحرر والإعدادات المخصصة والتفضيلات في هذا المتصفح فقط. يوفر الموقع الخطوط، ويُحمّل p5.js وAce عبر شبكة توصيل المحتوى.
 Compartilhar o áudio de uma aba ou tela exige sua permissão. A captura acontece nesta página e precisa ser reconectada depois de recarregar. Presets personalizados executam o código que você carregar.|Sharing audio from a tab or screen requires your permission. Capture runs on this page and must be reconnected after a reload. Custom presets run the code you load.|共享标签页或屏幕音频需要你的许可。音频在此页面捕获，刷新后需重新连接。自定义预设会运行你加载的代码。|टैब या स्क्रीन का ऑडियो साझा करने के लिए आपकी अनुमति चाहिए। कैप्चर इसी पेज पर होता है और पेज फिर लोड करने पर उसे दोबारा कनेक्ट करना होगा। कस्टम प्रीसेट आपका लोड किया हुआ कोड चलाते हैं।|Compartir el audio de una pestaña o pantalla requiere tu permiso. La captura ocurre en esta página y hay que volver a conectarla al recargar. Los presets personalizados ejecutan el código que cargues.|تتطلب مشاركة صوت علامة تبويب أو شاشة إذنك. يجري التقاط الصوت في هذه الصفحة، وتلزم إعادة الاتصال بعد تحديثها. تشغّل الإعدادات المخصصة الشيفرة التي تحمّلها.
 Feito com p5.js. Inspirado no AVS do Winamp.|Built with p5.js. Inspired by Winamp AVS.|使用 p5.js 制作，灵感来自 Winamp AVS。|p5.js से बनाया गया। Winamp AVS से प्रेरित।|Hecho con p5.js. Inspirado en AVS de Winamp.|صُنع باستخدام p5.js، واستُوحي من AVS في Winamp.
+Iluminação do palco|Stage lighting|舞台照明|मंच की रोशनी|Iluminación del escenario|إضاءة المسرح
+Normal|Normal|正常|सामान्य|Normal|عادي
+DARK|DARK|DARK|DARK|DARK|DARK
+Noturno|Night|夜间|रात्रि|Nocturno|ليلي
 Dia / noite|Day / night|日间 / 夜间|दिन / रात|Día / noche|نهار / ليل
 Ativar modo dia|Switch to day mode|切换到日间模式|दिन का मोड चालू करें|Activar modo de día|تفعيل الوضع النهاري
 Ativar modo noite|Switch to night mode|切换到夜间模式|रात का मोड चालू करें|Activar modo de noche|تفعيل الوضع الليلي
@@ -195,6 +199,8 @@ Sem som|Muted|已静音|आवाज़ बंद है|Sin sonido|الصوت �
 Ao vivo|Live|实时|लाइव|En directo|مباشر
 Tocando|Playing|播放中|चल रहा है|Reproduciendo|قيد التشغيل
 Escolher fonte de áudio|Choose an audio source|选择音频来源|ऑडियो स्रोत चुनें|Elegir fuente de audio|اختر مصدر الصوت
+Escolha seu áudio|Choose your audio|选择你的音频|अपना ऑडियो चुनें|Elige tu audio|اختر الصوت
+Tocando música de exemplo|Playing sample audio|正在播放示例音频|नमूना ऑडियो चल रहा है|Reproduciendo audio de ejemplo|يتم تشغيل صوت تجريبي
 Usar meu áudio|Use my audio|使用我的音频|मेरा ऑडियो इस्तेमाल करें|Usar mi audio|استخدام صوتي
 Escolher áudio|Choose audio|选择音频|ऑडियो चुनें|Elegir audio|اختر الصوت
 Músicas de exemplo|Sample music|示例音乐|उदाहरण संगीत|Música de ejemplo|موسيقى تجريبية
@@ -1322,7 +1328,6 @@ Linha fina|Fine thread|细线|बारीक धागा|Hilo fino|خيط رف
 Câmera lenta|Slow motion|慢动作|धीमी गति|Cámara lenta|حركة بطيئة
 Aliasing estroboscópico|Stroboscopic aliasing|频闪混叠|स्ट्रोबोस्कोपिक एलियासिंग|Aliasing estroboscópico|تراكب ومضي
 Amplitude alta|High amplitude|高振幅|उच्च आयाम|Amplitud alta|سعة عالية
-Notas nas cordas|Notes on strings|琴弦音符|तारों पर स्वर|Notas en las cuerdas|نغمات على الأوتار
 Traço rítmico|Rhythmic stroke|节奏笔触|लयबद्ध रेखा|Trazo rítmico|خط إيقاعي
 Caneta flutuante|Floating pen|浮动笔|तैरती कलम|Pluma flotante|قلم عائم
 Traço em espiral|Spiral stroke|螺旋笔触|सर्पिल रेखा|Trazo en espiral|خط حلزوني
@@ -1469,9 +1474,21 @@ Duas margens de malha triangular seguem um horizonte sinuoso. Graves levantam a 
 Shader · Maré cromática|Shader · Chromatic tide|着色器 · 彩色潮汐|शेडर · रंगों का ज्वार|Shader · Marea cromática|تظليل · مدّ لوني
 Zen · Arte com fios|Zen · String Art|禅意 · 绕线画|ज़ेन · धागों की कला|Zen · Arte con hilos|زن · فن الخيوط
 Desenhe espirais, leques e curvas ao ritmo da música.|Draw spirals, fans and curves in time with the music.|跟随音乐绘制螺旋、扇形与曲线。|संगीत की लय पर सर्पिल, पंखे और वक्र बनाएँ।|Dibuja espirales, abanicos y curvas al ritmo de la música.|ارسم لوالب ومراوح ومنحنيات على إيقاع الموسيقى.
-Zen · Desenho|Zen · Drawing|禅意 · 绘画|ज़ेन · चित्रकारी|Zen · Dibujo|زن · الرسم
-Escolha pincel, giz de cera, desenho sem fim ou células de Voronoi.|Choose Brush, Wax Crayon, Endless Drawing or Voronoi cells.|选择画笔、蜡笔、无尽绘卷或沃罗诺伊图。|कूची, मोम की क्रेयॉन, अंतहीन चित्र या वोरोनोई कोशिकाएँ चुनें।|Elige pincel, cera, dibujo sin fin o celdas de Voronoi.|اختر الفرشاة أو قلم الشمع أو الرسم بلا نهاية أو خلايا فورونوي.
+Linhas dançantes|Dancing Lines|舞动的线条|नाचती रेखाएँ|Líneas danzantes|خطوط راقصة
+Apagar aos poucos|Gradually erase|逐渐擦除|धीरे-धीरे मिटाएँ|Borrar poco a poco|مسح تدريجي
+Esfumar o fundo|Smudge the background|渐晕背景|पृष्ठभूमि को धुँधला करें|Difuminar el fondo|تمويه الخلفية
+Espessura por frequência|Width by frequency|频率控制线宽|आवृत्ति से मोटाई|Grosor por frecuencia|سماكة حسب التردد
+Carvão granulado|Grainy charcoal|颗粒炭笔|दानेदार चारकोल|Carboncillo granulado|فحم حبيبي
+Hachura cruzada|Cross-hatching|交叉排线|क्रॉस हैचिंग|Tramado cruzado|تهشير متقاطع
 Espiral de fios|String Spiral|丝线螺旋|धागों का सर्पिल|Espiral de hilos|دوامة الخيوط
+Arcos de tinta|Ink arcs|墨弧|स्याही के चाप|Arcos de tinta|أقواس الحبر
+Curvas sobrepostas|Overlapping curves|叠加曲线|एक-दूसरे पर चढ़े वक्र|Curvas superpuestas|منحنيات متداخلة
+Mosaico à mão|Hand-drawn mosaic|手绘马赛克|हाथ से बनाया मोज़ेक|Mosaico a mano|فسيفساء مرسومة باليد
+Pincel seco|Dry brush|干笔|सूखी कूची|Pincel seco|فرشاة جافة
+Rabiscos|Doodles|涂鸦|डूडल|Garabatos|خربشات
+Quadros em espiral|Spiral frames|螺旋方框|सर्पिल चौखटे|Marcos en espiral|إطارات لولبية
+Cabos em perspectiva|Cables in perspective|透视线缆|परिप्रेक्ष्य में तार|Cables en perspectiva|كابلات بالمنظور
+Sem retícula|No halftone|无网点|बिना हाफ़टोन|Sin trama|بلا تنقيط
 Linhas e curvas|Lines and Curves|直线与曲线|रेखाएँ और वक्र|Líneas y curvas|خطوط ومنحنيات
 Dithering|Dithering|抖动处理|डिथरिंग|Tramado|تنقيط
 Retícula de pontos|Halftone dots|网点|हाफ़टोन बिंदु|Trama de puntos|نقاط الطباعة
@@ -1485,17 +1502,16 @@ Zen · Ondas harmônicas|Zen · Harmonic Waves|禅意 · 谐波|ज़ेन · 
 Ondas suaves em camadas. Escolha Banho de cor para uma transição lenta de tons com luzes sincronizadas à tela.|Soft waves in layers. Choose Color Wash for a slow shift in hues with screen-synced lights.|柔和的波浪层层起伏。选择色彩晕染，让与屏幕同步的灯光缓慢变色。|परतों में उठती कोमल तरंगें। स्क्रीन से सिंक की गई रोशनी में धीरे-धीरे बदलते रंगों के लिए रंगों की धुंध चुनें।|Ondas suaves en capas. Elige Baño de color para que los tonos cambien lentamente con luces sincronizadas con la pantalla.|موجات ناعمة في طبقات. اختر تدرج الألوان لتتبدل الدرجات ببطء مع الأضواء المتزامنة مع الشاشة.
 Zen · Espiral de fios|Zen · String Spiral|禅意 · 丝线螺旋|ज़ेन · धागों का सर्पिल|Zen · Espiral de hilos|زن · دوامة الخيوط
 Quadrados girados desenham uma espiral de fios separados. O olhar avança devagar para o centro.|Rotated squares form a spiral of separated threads. The view glides slowly toward the center.|旋转的方形构成丝线彼此分离的螺旋，视角缓慢移向中心。|घूमे हुए वर्ग अलग-अलग धागों का सर्पिल बनाते हैं। दृश्य धीरे-धीरे केंद्र की ओर बढ़ता है।|Cuadrados girados forman una espiral de hilos separados. La vista avanza lentamente hacia el centro.|مربعات مدوّرة ترسم دوامة من خيوط متباعدة. تتحرك الرؤية ببطء نحو المركز.
-Zen · Papel pintado|Zen · Painted Paper|禅意 · 纸上颜料|ज़ेन · रंगा हुआ कागज़|Zen · Papel pintado|زن · ورق ملوّن
-Pinceladas surgem sobre o papel. Escolha Giz de cera para ver pigmento granulado em traços suaves.|Brushstrokes emerge on paper. Choose Wax Crayon for grainy pigment in soft strokes.|笔触在纸上逐渐浮现。选择蜡笔，可看到柔和笔画中的颗粒颜料。|कागज़ पर कूची के निशान उभरते हैं। मुलायम स्ट्रोक में दानेदार रंग देखने के लिए मोम की क्रेयॉन चुनें।|Las pinceladas aparecen sobre el papel. Elige Cera para ver pigmento granulado en trazos suaves.|تظهر ضربات الفرشاة على الورق. اختر قلم الشمع لترى حبيبات اللون في خطوط ناعمة.
 Zen · Linhas e curvas|Zen · Lines and Curves|禅意 · 直线与曲线|ज़ेन · रेखाएँ और वक्र|Zen · Líneas y curvas|زن · خطوط ومنحنيات
 Linhas retas se abrem em leques e arcos. Traços precisos alternam com tramas suaves.|Straight lines unfurl into fans and arcs. Precise strokes alternate with soft meshes.|直线展开成扇形和弧线，精细线条与柔和网纹交替出现。|सीधी रेखाएँ पंखों और चापों में खुलती हैं। सधे हुए स्ट्रोक और मुलायम जालियाँ बारी-बारी से उभरते हैं।|Las líneas rectas se abren en abanicos y arcos. Los trazos precisos alternan con mallas suaves.|تتفتح الخطوط المستقيمة إلى مراوح وأقواس. تتناوب الخطوط الدقيقة مع شبكات ناعمة.
-Zen · Molduras infinitas|Zen · Endless Frames|禅意 · 无尽画框|ज़ेन · अंतहीन चौखटे|Zen · Marcos infinitos|زن · إطارات بلا نهاية
-Molduras com cantos facetados revelam outras molduras em um avanço lento e contínuo.|Faceted corners frame an endless series of nested frames in a slow, continuous zoom.|带切角的画框层层嵌套，随着视角缓慢推进不断显现。|कटे हुए कोनों वाले चौखटों के भीतर नए चौखटे धीरे-धीरे लगातार उभरते हैं।|Los marcos con esquinas facetadas revelan nuevos marcos en un avance lento y continuo.|تكشف الإطارات ذات الزوايا المشطوفة عن إطارات متداخلة مع تقدم بطيء ومتواصل.
 Zen · Jardim japonês|Zen · Japanese Garden|禅意 · 日式庭园|ज़ेन · जापानी बगीचा|Zen · Jardín japonés|زن · حديقة يابانية
 Nuvens passam sobre um lago tranquilo. Pétalas e folhas caem perto da margem, entre reflexos e ondulações.|Clouds drift over a quiet pond. Petals and leaves fall by the shore among reflections and ripples.|云朵飘过平静的池塘，花瓣和叶片飘落在岸边的倒影与涟漪之间。|शांत तालाब पर बादल तैरते हैं। किनारे के पास पंखुड़ियाँ और पत्तियाँ प्रतिबिंबों और लहरों के बीच गिरती हैं।|Las nubes pasan sobre un estanque tranquilo. Los pétalos y las hojas caen junto a la orilla, entre reflejos y ondas.|تمر الغيوم فوق بركة هادئة. تتساقط البتلات والأوراق قرب الضفة بين الانعكاسات والتموجات.
-Zen · Desenho sem fim|Zen · Endless Drawing|禅意 · 无尽绘卷|ज़ेन · अंतहीन चित्र|Zen · Dibujo sin fin|زن · رسم بلا نهاية
-Aproxime-se de um desenho que ganha tramas, leques e novas texturas a cada escala.|Zoom into a drawing that reveals new weaves, fans, and textures at every scale.|不断放大绘图，在每个尺度发现新的编织纹、扇形和纹理。|चित्र के करीब जाएँ और हर नए पैमाने पर बुनावट, पंखे और बनावट उभरते देखें।|Acércate a un dibujo que revela nuevas tramas, abanicos y texturas en cada escala.|اقترب من رسم يكشف عن نسج ومراوح وخامات جديدة مع كل درجة تكبير.
 Banho de cor|Color Wash|色彩晕染|रंगों की धुंध|Baño de color|تدرج الألوان
+Ondas espelhadas|Mirrored waves|镜像波纹|दर्पण तरंगें|Ondas reflejadas|موجات متناظرة
+Seda diagonal|Diagonal silk|斜纹丝绸|तिरछा रेशम|Seda diagonal|حرير مائل
+Brilho perolado|Pearlescent glow|珠光|मोती जैसी चमक|Brillo nacarado|توهج لؤلؤي
+Fios finos|Fine threads|细丝|बारीक धागे|Hilos finos|خيوط رفيعة
+Vinheta|Vignette|暗角|धुँधले किनारे|Viñeta|تعتيم الحواف
 Giz de cera|Wax Crayon|蜡笔|मोम की क्रेयॉन|Cera|قلم الشمع
 Papel noturno|Midnight Paper|夜色纸张|रात का कागज़|Papel nocturno|ورق ليلي
 Grafite suave|Soft graphite|柔和石墨|मुलायम ग्रेफाइट|Grafito suave|غرافيت ناعم

@@ -16,3 +16,4 @@ __pycache__/
 
 # Local visual benchmarks and browser profiles
 work/perf-terrain/
+work/shader-tests/

@@ -43,6 +43,10 @@
  const chromeObserver=new ResizeObserver(measureChrome);
  for(const element of [header,fullscreenAudio])chromeObserver.observe(element);
  const settingsPanel=$('play-panel'),settingsClose=settingsPanel.querySelector('[data-close-panel]');
+ const settingsToggle=$('settings-toggle'),visualHeading=document.querySelector('.visual-heading');
+ const settingsIcons=['#i-gear-off','#i-sliders','#i-gear'];
+ const settingsLabels=['Configurações ocultas','Variações e filtros','Configurações completas'];
+ let settingsLevel=0;
  const stageMotion=$('reduce-stage-motion');
  const motionPreference=matchMedia('(prefers-reduced-motion: reduce)');
  const motionKey='putsputs-stage-motion';
@@ -76,20 +80,27 @@
  compactSettings.addEventListener('change',updateSettingsAccessibility);
  document.addEventListener('puts-intro-finished',updateSettingsAccessibility);
  const title=name=>name.replace(/^★\s*/,'').replace(/ · visual\.js$/,'');
- function setMode(value){
-  const next=['discover','play'].includes(value)?value:'discover';
-  body.dataset.mode=next;settingsPanel.hidden=next!=='play';
+ function setSettingsLevel(level){
+  settingsLevel=level;
+  const opening=level===2;
+  body.dataset.mode=opening?'play':'discover';
+  settingsPanel.hidden=!opening;
+  visualHeading.dataset.settingsLevel=settingsToggle.dataset.settingsLevel=String(level);
+  settingsToggle.setAttribute('aria-expanded',String(level>0));
+  settingsToggle.setAttribute('aria-label',settingsLabels[level]);
+  settingsToggle.title=settingsLabels[level];
+  $('settings-icon').setAttribute('href',settingsIcons[level]);
   updateSettingsAccessibility();
-  $('settings-toggle').setAttribute('aria-expanded',String(next==='play'));
-  try{localStorage.setItem('avs-palco-mode',next);}catch{}window.dispatchEvent(new Event('resize'));
+  try{localStorage.setItem('avs-palco-mode',String(level));}catch{}
+  window.dispatchEvent(new Event('resize'));
  }
- $('settings-toggle').onclick=()=>{
-  const opening=settingsPanel.hidden;
-  if(opening)sourcePanel(false);
-  setMode(opening?'play':'discover');
-  if(opening)settingsClose.focus({preventScroll:true});
+ settingsToggle.onclick=()=>{
+  const next=(settingsLevel+1)%3;
+  if(next===2)sourcePanel(false);
+  setSettingsLevel(next);
+  if(next===2)settingsClose.focus({preventScroll:true});
  };
- document.querySelectorAll('[data-close-panel]').forEach(b=>b.onclick=()=>{setMode('discover');$('settings-toggle').focus();});
+ settingsClose.onclick=()=>{setSettingsLevel(0);settingsToggle.focus();};
  const trackPicker=$('track-picker'),fullscreenTrackPicker=$('fullscreen-track-picker');
  const radioOptions=$('radio-options'),sampleToggle=$('sample-audio-toggle'),sampleList=$('sample-track-list');
  const sourceTriggers=[trackPicker,fullscreenTrackPicker];
@@ -206,8 +217,8 @@
    return;
   }
   if(!$('play-panel').hidden&&!document.querySelector('dialog[open]')){
-   setMode('discover');
-   $('settings-toggle').focus();
+   setSettingsLevel(0);
+   settingsToggle.focus();
    event.stopImmediatePropagation();
   }
  },true);
@@ -576,10 +587,22 @@
  }
  $('deck-prev').onclick=()=>stepVisual(-1);
  $('deck-next').onclick=()=>stepVisual(1);
- $('shuffle-mode').onclick=()=>window.presetLibrary.toggleSequence();
+ const sequenceToggle=$('shuffle-mode'),durationPicker=$('shuffle-interval');
+ sequenceToggle.onclick=()=>window.presetLibrary.toggleSequence();
  $('preset-random').onclick=()=>window.presetLibrary.random();
- function sequence(){const running=window.presetLibrary.shuffling;$('shuffle-mode').setAttribute('aria-pressed',String(running));const label=running?'Parar modo aleatório':'Iniciar modo aleatório';$('shuffle-mode').title=label;$('shuffle-mode').setAttribute('aria-label',label);$('sequence-icon')?.setAttribute('href',running?'#i-cycle':'#i-cycle-off');$('sequence-state').textContent=running?'Troca automática':'Visual fixado';}
+ function sequence(){
+  const random=window.presetLibrary.shuffling;
+  const label=random?'Modo aleatório':'Visual fixado';
+  sequenceToggle.dataset.sequence=random?'random':'fixed';
+  sequenceToggle.setAttribute('aria-label',label);
+  sequenceToggle.title=label;
+  sequenceToggle.setAttribute('aria-expanded',String(random));
+  $('sequence-icon').setAttribute('href',random?'#i-shuffle':'#i-cycle-off');
+  durationPicker.hidden=!random;
+  $('sequence-state').textContent=label;
+ }
  document.addEventListener('avs-sequence-changed',sequence);
+ sequence();
  // Reserve navigation shortcuts for the app unless a focused interactive preset uses them.
  document.addEventListener('keydown',event=>{
   if(event.ctrlKey||event.altKey||event.metaKey||event.shiftKey||event.target.closest('input,textarea,select,[contenteditable],.ace_editor')||$('library-dialog').open||$('capture-guide').open||$('about-dialog').open||$('stage-color-picker').open||!$('source-panel').hidden)return;
@@ -912,8 +935,8 @@
   }else fps=undefined;
   $('visual-error').hidden=!$('error').textContent.trim();
  },400);
- let initial='discover';try{initial=localStorage.getItem('avs-palco-mode')||'discover';}catch{}
- setMode(initial);renderLibrary();updateSelected();
+ let initial;try{initial=localStorage.getItem('avs-palco-mode');}catch{}
+ setSettingsLevel(initial==='play'||initial==='2'?2:initial==='1'?1:0);renderLibrary();updateSelected();
  const sharedPreset=window.PresetLinks.initialPreset;
  if(sharedPreset){
   window.PresetLinks.restoreSettings();

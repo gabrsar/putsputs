@@ -20,14 +20,18 @@ const attack = Math.max(a.rhythm?.onset ?? 0, (bass-(s.lastBass ?? 0))*3);
 s.lastBass = bass;
 s.kick = Math.min(1,Math.max(attack,(s.kick ?? 0)*Math.exp(-dt/.14)));
 const pressure = Math.min(1,.52*bass+.8*s.kick);
+const pointerHeight = a.mouse?.inside ? 1-2*Math.min(1,Math.max(0,a.mouse.ny)) : 0;
+s.delayedHeight = (s.delayedHeight ?? 0)+(pointerHeight-(s.delayedHeight ?? 0))*-Math.expm1(-dt/.16);
+s.mouseHeight = (s.mouseHeight ?? 0)+(s.delayedHeight-(s.mouseHeight ?? 0))*-Math.expm1(-dt/.34);
 const targetEye = model&1024 ? 2.9 : model&512 ? 4.6 : 7;
 s.eye ??= targetEye;
-s.eye += (targetEye-s.eye)*-Math.expm1(-dt/.32);
+s.eye += (targetEye+s.mouseHeight*1.5-s.eye)*-Math.expm1(-dt/.32);
 s.swing = (s.swing ?? 0) + rotation*(1.2+energy);
 const pitch = model&256 ? (.026+.052*bass)*Math.sin(s.swing)+.03*s.kick : 0;
 s.pitch = (s.pitch ?? 0)+(pitch-(s.pitch ?? 0))*-Math.expm1(-dt/.18);
 const focal = Math.min(h*1.1,w*.88), center = w/2;
 const horizon = h*(.49+s.pitch)-focal*s.eye/27;
+const sinYaw=Math.sin(s.yaw), cosYaw=Math.cos(s.yaw);
 const seed = a.seed ?? 1337;
 function noise(n) {
   const value = Math.sin(n * 127.1 + seed * .37) * 43758.5453;
@@ -56,18 +60,22 @@ for (let i=0; i<230; i++) {
   ctx.fillStyle = ink(206,90,.25 + noise(i+501)*.6);
   ctx.fillRect((phase-Math.floor(phase))*w, noise(i+321)*horizon, 1.3, 1.3);
 }
-if (synth) {
-  const radius = .135*h, y = .22*h;
-  if (glow) halo(center,y,radius*2.4,323,.56);
+if (synth) s.sunYaw ??= s.yaw-.18;
+const sunAngle=s.yaw-(s.sunYaw ?? s.yaw), sunDepth=Math.cos(sunAngle);
+if (synth && sunDepth>.3) {
+  // Project a fixed direction in world space through the orbiting camera.
+  const x = center-focal*Math.sin(sunAngle)/sunDepth;
+  const radius = .135*h, y = horizon-focal*(.025+.09*s.mouseHeight)/sunDepth;
+  if (glow) halo(x,y,radius*2.4,323,.56);
   ctx.save();
   ctx.beginPath();
-  ctx.arc(center,y,radius,0,tau);
+  ctx.arc(x,y,radius,0,tau);
   ctx.clip();
   const sun = ctx.createLinearGradient(0,y-radius,0,y+radius);
   sun.addColorStop(0,'#ffef97');
   sun.addColorStop(1,'#ff2187');
   ctx.fillStyle = sun;
-  for (let i=0;i<24;i++) ctx.fillRect(center-radius,y-radius+i*radius/12,2*radius,radius/12*Math.min(1,1.45-i*.045));
+  for (let i=0;i<24;i++) ctx.fillRect(x-radius,y-radius+i*radius/12,2*radius,radius/12*Math.min(1,1.45-i*.045));
   ctx.restore();
 }
 
@@ -101,7 +109,6 @@ while (s.phase>=1 || !s.started) {
     sample[i]=.66*value+.34*energy;
   }
 }
-const sinYaw=Math.sin(s.yaw), cosYaw=Math.cos(s.yaw);
 function project(x,y,z) {
   const depth=27+x*sinYaw+z*cosYaw;
   if (depth<2) return null;
@@ -164,7 +171,7 @@ function addPixel(index,color,weight) {
   pixels[index+2]+=color[2]*weight;
   pixels[index+3]=255;
 }
-function edge(from,to,color) {
+function edge(from,to,color,fromOpacity,toOpacity) {
   let x=from[0]*scale,y=from[1]*scale;
   const dx=to[0]*scale-x,dy=to[1]*scale-y;
   const horizontal=Math.abs(dx)>Math.abs(dy);
@@ -183,12 +190,12 @@ function edge(from,to,color) {
     if (x<0 || y<0 || x>=width-1 || y>=height-1) continue;
     const index=((y|0)*width+(x|0))*4;
     const fraction=horizontal ? y-(y|0) : x-(x|0);
-    const coverage=Math.min(1,length-i);
+    const coverage=Math.min(1,length-i)*(fromOpacity+(toOpacity-fromOpacity)*i/length);
     addPixel(index,color,(1-fraction)*coverage);
     addPixel(index+stride,color,fraction*coverage);
   }
 }
-function dot(point,size,color) {
+function dot(point,size,color,opacity) {
   const x=point[0]*scale,y=point[1]*scale;
   const radius=.5*size*scale;
   const left=Math.max(0,Math.floor(x-radius)),right=Math.min(width,x+radius);
@@ -196,19 +203,13 @@ function dot(point,size,color) {
     const coverage=Math.min(row+1,y+radius)-Math.max(row,y-radius);
     for(let col=left;col<right;col++) {
       const overlap=Math.min(col+1,x+radius)-Math.max(col,x-radius);
-      addPixel((row*width+col)*4,color,overlap*coverage);
+      addPixel((row*width+col)*4,color,overlap*coverage*opacity);
     }
   }
 }
-const skyline = synth ? new Float32Array(Math.ceil(w)+1).fill(h) : null;
-function traceRidge(left,right) {
-  if (left[0]>right[0]) [left,right]=[right,left];
-  const slope=(right[1]-left[1])/Math.max(.001,right[0]-left[0]);
-  const end=Math.min(w,Math.ceil(right[0]));
-  for(let x=Math.max(0,Math.floor(left[0]));x<=end;x++) {
-    const y=x<=left[0]?left[1]:x>=right[0]?right[1]:left[1]+(x-left[0])*slope;
-    skyline[x]=Math.min(skyline[x],y);
-  }
+function terrainOpacity(ring) {
+  const fade=Math.max(0,(ring/(rings-1)-.52)/.48);
+  return (1-fade)*(1-fade)*(1+2*fade);
 }
 
 const surfaces=[];
@@ -218,6 +219,7 @@ for (let j=0;j<rings;j++) {
   const index=(s.cursor-j*samplesPerRing+historyLength)%historyLength;
   const now=s.history[index], prior=s.history[(index+historyLength-1)%historyLength];
   const distance=j/rings;
+  const opacity=terrainOpacity(j), innerOpacity=terrainOpacity(Math.max(0,j-1));
   const wave=prior[bands]+(now[bands]-prior[bands])*s.phase;
   const ramp=Math.min(1,j/5);
   const rise=ramp*(.33+distance*2.55);
@@ -250,34 +252,20 @@ for (let j=0;j<rings;j++) {
     const color=palette[group];
     if (!left.point || !right.point) continue;
     const point=vertex.point;
-    if (skyline) {
-      traceRidge(left.point,point);
-      traceRidge(right.point,point);
-      traceRidge(left.point,right.point);
-    }
+    if (!wire) surfaces.push({depth,point,left:left.point,right:right.point,group,id,next,opacity,innerOpacity});
     if (point[1]>h+4 && left.point[1]>h+4 && right.point[1]>h+4) {
-      if (!wire) surfaces.push({depth,point,left:left.point,right:right.point,group,id,next});
       continue;
     }
     const size=Math.max(.88,h/790)*(.84+.66*vertex.power+vertex.wave);
-    dot(point,size,color.dot);
-    edge(left.point,point,color.edge);
-    edge(point,right.point,color.edge);
-    edge(right.point,left.point,color.edge);
-    if (!wire) surfaces.push({depth,point,left:left.point,right:right.point,group,id,next});
+    dot(point,size,color.dot,opacity);
+    edge(left.point,point,color.edge,innerOpacity,opacity);
+    edge(point,right.point,color.edge,opacity,innerOpacity);
+    edge(right.point,left.point,color.edge,innerOpacity,innerOpacity);
   }
-}
-if (skyline) {
-  ctx.beginPath();
-  ctx.moveTo(0,h);
-  for (let x=0;x<skyline.length;x++) ctx.lineTo(x,skyline[x]);
-  ctx.lineTo(w,h);
-  ctx.fillStyle='#080419';
-  ctx.fill();
 }
 // Fill the projected quads in depth order. Scan each triangle in horizontal
 // spans so the solid preset also needs a single upload for all its faces.
-function triangle(top,middle,bottom,color) {
+function triangle(top,middle,bottom,color,opacity) {
   if (top[1]>middle[1]) [top,middle]=[middle,top];
   if (middle[1]>bottom[1]) [middle,bottom]=[bottom,middle];
   if (top[1]>middle[1]) [top,middle]=[middle,top];
@@ -296,7 +284,7 @@ function triangle(top,middle,bottom,color) {
       ground[i]=color[0];
       ground[i+1]=color[1];
       ground[i+2]=color[2];
-      ground[i+3]=255;
+      ground[i+3]=opacity;
     }
   }
 }
@@ -311,8 +299,8 @@ if (!wire) {
     const next=s.vertices[face.next].point;
     if (!next) continue;
     const color=palette[face.group].faces[s.vertices[face.id].shade];
-    triangle(face.left,face.point,face.right,color);
-    triangle(face.point,next,face.right,color);
+    triangle(face.left,face.point,face.right,color,255*(face.opacity+2*face.innerOpacity)/3);
+    triangle(face.point,next,face.right,color,255*(2*face.opacity+face.innerOpacity)/3);
   }
   s.meshLayer.base.putImageData(s.meshLayer.ground,0,0);
   ctx.drawImage(s.meshLayer.base.canvas,0,0,w,h);
@@ -342,6 +330,20 @@ function circle(point,radius,hue,drive) {
   ctx.strokeStyle=ink(hue,58+drive*27);
   ctx.lineWidth=1+drive;
   ctx.stroke();
+}
+s.stageLights ??= Array.from({length:68},(_,i)=>{
+  const angle=tau*noise(i+12000);
+  const radius=4.55*Math.sqrt(noise(i+13000));
+  return {x:radius*Math.sin(angle),z:radius*Math.cos(angle),y:.015+.19*noise(i+14000),
+    intensity:.3+.55*noise(i+15000)};
+});
+const lightHue=synth ? 305 : 179;
+for (const light of s.stageLights) {
+  const [x,y]=project(light.x,light.y,light.z);
+  const depth=27+light.x*sinYaw+light.z*cosYaw;
+  const size=Math.max(1.45,h/580)*27/depth;
+  ctx.fillStyle=ink(lightHue,80,light.intensity*(.85+.15*pressure));
+  ctx.fillRect(x-size/2,y-size/2,size,size);
 }
 if (!(model&128)) {
   const boxes=Array.from({length:14},(_,i)=>{

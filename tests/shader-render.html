@@ -1,0 +1,151 @@
+<!doctype html><meta charset="utf-8">
+<script src="../music-window.js"></script>
+<script src="../ink-sheet.js"></script><script src="../shader-studio.js"></script>
+<body><script type="module">
+const params = new URLSearchParams(location.search);
+const result = document.createElement('pre');
+document.body.append(result);
+try {
+  const name = params.get('preset');
+  if (!/^[\w-]+$/.test(name)) throw Error('Preset inválido');
+  const response = new XMLHttpRequest();
+  response.open('GET','../presets/' + name + '.frag',false);
+  response.send();
+  if (response.status!==200) throw Error(response.statusText);
+  const source = response.responseText;
+  const width = +params.get('width'), height = +params.get('height');
+  const times = params.get('times').split(',').map(Number);
+  const fps = +params.get('fps'), model = +params.get('model');
+  let seed = 2166136261;
+  for(const ch of params.get('seed'))seed=Math.imul(seed^ch.charCodeAt(0),16777619);
+  const sceneSeed=seed>>>0;
+  Math.random = () => ((seed = (Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+  const shader = ShaderStudio.compile(source);
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const drawingContext = canvas.getContext('2d',{willReadFrequently:true});
+  const spectrum = new Float32Array(512);
+  const frames = [];
+  let motion;
+  const audio = params.get('audio');
+  const silent = audio === 'silent';
+  let responseByScreen;
+  // A narrow constant-amplitude sweep stays entirely inside the mid band.
+  // Compare it to a stationary tone with identical bass/mid/treble inputs.
+  function tone(time,moving){
+    const fft=new Float32Array(512);
+    const fraction=moving?1-Math.abs(time%4-2)/2:.5;
+    fft[Math.round(7*11**fraction)]=.9;
+    return {spectrum:fft,binHz:24000/512,bass:0,mid:.9/80,treble:0};
+  }
+  if(audio==='sweep'&&name==='zen-string-spiral'){
+    const screens=[0,16,32,64,128];
+    const run=moving=>{
+      const instance=ShaderStudio.compile(source);
+      const images=[];
+      for(let frame=0;frame<=fps*6;frame++){
+        const time=frame/fps,dt=frame?1/fps:0;
+        const input={time,dt,analysisDt:dt,shaderScale:1,seed:sceneSeed,
+          ...tone(time,moving),presetParams:{model:model&~240}};
+        instance.draw({width,height,drawingContext},input,false);
+        if(frame!==fps*2&&frame!==fps*6)continue;
+        for(const screen of screens){
+          input.dt=input.analysisDt=0;
+          input.presetParams.model=(model&~240)|screen;
+          instance.draw({width,height,drawingContext},input);
+          images.push(drawingContext.getImageData(0,0,width,height).data);
+        }
+      }
+      instance.dispose();
+      return images;
+    };
+    const fixed=run(false),moving=run(true);
+    responseByScreen=screens.map(()=>0);
+    fixed.forEach((image,i)=>{
+      for(let j=0;j<image.length;j+=4)
+        if(Math.abs(image[j]-moving[i][j])>12)responseByScreen[i%screens.length]++;
+    });
+  }
+  // Check motion between beats separately from the sparse exported PNGs.
+  if(name==='zen-string-spiral' && audio==='pulse'){
+    const drawing=model&131071&~240;
+    const style=drawing===256?7:drawing===65536?8:[0,512,1024,2048,4096,8192,16384].indexOf(drawing);
+    if(style===7){
+      const quiet=createInkSheet(320,180,sceneSeed,7);
+      const loud=createInkSheet(320,180,sceneSeed,7);
+      const read=sheet=>sheet.canvas.getContext('2d').getImageData(0,0,640,360).data;
+      const before=read(loud);
+      for(let i=0;i<120;i++){
+        quiet.advance({dt:1/60,bass:0},1);
+        loud.advance({dt:1/60,bass:1},1);
+      }
+      if(loud.pen.radius-quiet.pen.radius<20)throw Error('Bass did not open the spiral');
+      const after=read(loud);
+      if(before.some((v,i)=>v<128&&after[i]>v+1))throw Error('Previous turn was erased');
+    }
+    if(style>=0){
+      const sheet=createInkSheet(320,180,sceneSeed,style);
+      const pixels=surface=>surface.getContext('2d').getImageData(0,0,surface.width,surface.height).data;
+      let dry,live,changes=0,freezes=0;
+      for(let i=0;i<=60;i++){
+        sheet.advance({dt:i?1/60:0,bass:.5,mid:.35,treble:.25,
+          rhythm:{bpm:120,confidence:.9,onset:i%30===0?.8:0}},1);
+        const current=pixels(sheet.preview);
+        if(live && current.some((value,j)=>value!==live[j]))changes++;
+        live=current;
+        if([0,1,6].includes(style)){
+          const ink=pixels(sheet.canvas);
+          const changed=dry && ink.some((value,j)=>value!==dry[j]);
+          if(i && Boolean(changed)!==(i%30===0))throw Error('Unexpected snapshot at frame '+i);
+          if(changed)freezes++;
+          dry=ink;
+        }
+      }
+      if(changes<50)throw Error('Stalled drawing '+changes);
+      motion={changes,freezes};
+    }
+  }
+  for (let frame=0; frame<=times.at(-1)*fps; frame++) {
+    const time = frame/fps, dt = frame ? 1/fps : 0;
+    const swell = silent ? 0 : .56+.38*Math.sin(.47*time);
+    const bass = audio!=='pulse'?Number(audio==='bass'):swell*Math.exp(-9*(time%.5));
+    const mid = audio!=='pulse'?Number(audio==='mid'):swell*(.5+.3*Math.sin(time*3));
+    const treble = audio!=='pulse'?Number(audio==='treble'):swell*Math.exp(-16*(time%.25));
+    for(let i=0;i<spectrum.length;i++) spectrum[i]=i<8?bass:i<96?mid:treble;
+    if(audio==='brushes'){
+      // Equal-strength tones across seven registers, with a quieter competing tone.
+      const bins=[2,4,9,20,44,94,200];
+      const index=Math.floor(time/2)%bins.length;
+      spectrum.fill(0);
+      spectrum[bins[(index+3)%bins.length]]=.45;
+      spectrum[bins[index]]=.9;
+    }
+    shader.draw({width,height,drawingContext},{time,dt,analysisDt:dt,shaderScale:1,
+      rhythm:audio!=='pulse'?{}:{bpm:120,confidence:.9,onset:frame%(fps/2)===0?swell:0},
+      bass,mid,treble,spectrum,...(audio==='sweep'?tone(time,true):{}),
+      seed:sceneSeed,presetParams:{model}},times.includes(time));
+    if (shader.contextLost) throw Error('WebGL context lost');
+    if (!times.includes(time)) continue;
+    const bytes = drawingContext.getImageData(0,0,width,height).data;
+    let raw = '';
+    for(let i=0;i<bytes.length;i+=16384) raw+=String.fromCharCode(...bytes.subarray(i,i+16384));
+    frames.push({time,png:canvas.toDataURL().split(',')[1],raw:btoa(raw)});
+  }
+  if(name==='zen-string-spiral'&&model===2048&&audio==='pulse'){
+    // Toggle at zero delta. Changing paper treatment must not reset the sheet.
+    const pixels=()=>drawingContext.getImageData(0,0,width,height).data;
+    const before=pixels();
+    for(const flags of [131072,262144,524288,1048576,2097152,0]){
+      shader.draw({width,height,drawingContext},{time:times.at(-1),dt:0,analysisDt:0,
+        shaderScale:1,spectrum,seed:sceneSeed,presetParams:{model:model|flags}});
+      const after=pixels();
+      const changed=before.some((v,i)=>Math.abs(v-after[i])>2);
+      if(changed!==(flags===1048576||flags===2097152))throw Error('Ink toggle mismatch '+flags);
+    }
+  }
+  shader.dispose();
+  result.textContent = JSON.stringify({frames,motion,responseByScreen});
+} catch(error) { result.textContent = JSON.stringify({error:String(error)}); }
+</script>
+

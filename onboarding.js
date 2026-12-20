@@ -160,7 +160,7 @@ $('intro-replay').onclick=()=>{
 animateSound(document.querySelector('.sound-story canvas'));
 if(!api.active)return;
 presetLibrary.hold();
-document.querySelector('#settings-toggle[aria-expanded="true"]')?.click();
+document.querySelector('#settings-toggle[data-settings-level="2"]')?.click();
 const t=(source,values)=>PutsI18n.t(source,values);
 const panel=document.createElement('section');
 panel.id='intro-panel';
@@ -191,10 +191,9 @@ panel.innerHTML=`
  <button id="intro-skip">${t('Pular')}</button>`;
 document.body.append(panel);
 const start=$('intro-start'),guide=$('intro-guide'),next=$('intro-next');
-const arrow=$('intro-arrow'),shade=$('intro-shade'),menu=$('source-panel');
+const arrow=$('intro-arrow'),shade=$('intro-shade');
 const arrowLine=arrow.querySelector('.intro-arrow-line'),arrowTip=arrow.querySelector('.intro-arrow-tip');
-const captureDialog=$('capture-guide'),finalPause=1000;
-let stage='welcome',targets=[],word=0,pauseTimer;
+let stage='welcome',targets=[],word=0;
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const cta=start.querySelector('small');
 let bed=api.bed=new Audio(window.PutsTracks[api.track].file);
@@ -321,11 +320,6 @@ function point(){
  const x=(l+r)/2;
  const center=Math.max(guide.offsetWidth/2+8,Math.min(innerWidth-guide.offsetWidth/2-8,x));
  guide.style.left=center+'px';
- if(stage==='source'){
-  const from=guide.getBoundingClientRect().bottom+3;
-  drawArrow(center,from,x,top-4,1);
-  return;
- }
  const down=top>innerHeight-bottom,sign=down?1:-1;
  const y=down?top-6:bottom+6;
  const gap=Math.max(10,Math.min(88,(down?y:innerHeight-y)-guide.offsetHeight-10));
@@ -349,24 +343,22 @@ advance.onclick=()=>{if(stage==='listening')show('visual');};
 function show(step){
  const previous=stage;
  clearInterval(cycle);
- clearTimeout(pauseTimer);
  delete api.previewBeat;
  stage=root.dataset.intro=step;
  observer.disconnect();
  for(const el of targets)el.classList.remove('intro-highlight');
  targets=[];
  shade.getAnimations().forEach(animation=>animation.cancel());
- if(step!=='source'&&!menu.hidden)$('source-close').click();
+ if(step==='done'&&!$('source-panel').hidden)$('source-close').click();
  start.hidden=step!=='listening';
  advance.hidden=step!=='listening';
- guide.hidden=shade.hidden=step==='listening'||step==='pause';
+ guide.hidden=shade.hidden=step==='listening';
  $('intro-skip').hidden=step==='done';
  guide.removeAttribute('style');
  next.textContent=t('Próximo');
  const titles={
   visual:t('Vários estilos!'),
   music:t('Escolha um som!'),
-  source:t('Experimente com seu som'),
   done:t('Agora é com você'),
  };
  guide.querySelector('h2').textContent=titles[step]||'';
@@ -383,11 +375,6 @@ function show(step){
  }
  if(step==='music'){
   targets=[$('track-picker')];
- }
- if(step==='source'){
-  if(menu.hidden)$('track-picker').click();
-  else window.dispatchEvent(new Event('resize'));
-  targets=[menu];
  }
  if(step==='done'){
   next.textContent=t('Começar');
@@ -411,26 +398,12 @@ function show(step){
  }
  if(!guide.hidden)next.focus({preventScroll:true});
 }
-function scheduleFinalStep(){
- clearTimeout(pauseTimer);
- if(stage!=='pause'||document.hidden||!document.hasFocus()||captureDialog.open)return;
- pauseTimer=setTimeout(()=>show('done'),finalPause);
-}
-function pauseBeforeFinalStep(){
- if(stage==='source')show('pause');
- scheduleFinalStep();
-}
 function finish(){
  if(bed)releaseBed().pause();
  show('done');
  api.active=false;
  panel.remove();
  window.removeEventListener('resize',point);
- window.removeEventListener('blur',scheduleFinalStep);
- window.removeEventListener('focus',scheduleFinalStep);
- document.removeEventListener('visibilitychange',scheduleFinalStep);
- document.removeEventListener('puts-audio-selected',pauseBeforeFinalStep);
- captureDialog.removeEventListener('close',scheduleFinalStep);
  delete root.dataset.intro;
  const u=new URL(location.href);
  u.searchParams.delete('intro');
@@ -439,11 +412,6 @@ function finish(){
  document.dispatchEvent(new Event('puts-intro-finished'));
 }
 window.addEventListener('resize',point);
-window.addEventListener('blur',scheduleFinalStep);
-window.addEventListener('focus',scheduleFinalStep);
-document.addEventListener('visibilitychange',scheduleFinalStep);
-document.addEventListener('puts-audio-selected',pauseBeforeFinalStep);
-captureDialog.addEventListener('close',scheduleFinalStep);
 panel.addEventListener('pointerdown',e=>e.stopPropagation());
 $('intro-skip').onclick=finish;
 function fadeOutTutorial(){
@@ -457,8 +425,8 @@ function fadeOutTutorial(){
 }
 next.onclick=()=>{
  if(stage==='done')fadeOutTutorial();
- else if(stage==='source')pauseBeforeFinalStep();
- else show({visual:'music',music:'source'}[stage]);
+ else if(stage==='visual')show('music');
+ else if(stage==='music')show('done');
 };
 start.onclick=async()=>{
  start.disabled=true;
@@ -480,13 +448,6 @@ for(const id of ['deck-prev','deck-next'])$(id).addEventListener('click',()=>{
  if(stage!=='visual')return;
  if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
   shade.animate([{opacity:0},{opacity:0,offset:.75},{opacity:1}],{duration:1750});
- }
-});
-document.addEventListener('puts-source-panel',e=>{
- if(!api.active)return;
- if(stage==='music'&&e.detail.open)show('source');
- else if(stage==='source'&&!e.detail.open){
-  queueMicrotask(()=>{if(stage==='source'&&menu.hidden)pauseBeforeFinalStep();});
  }
 });
 guide.hidden=shade.hidden=true;

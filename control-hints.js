@@ -42,24 +42,16 @@
       detail: 'Explore as prévias e escolha os visuais da sua sessão.',
       extra: 'Na seção Troca automática, marque quais visuais entram na sequência.'
     }],
-    ['#mixing-toggle,#stage-mixing', el => pressed(el) ? 'Desativar Mixing' : 'Ativar Mixing', 'mix', {
-      detail: 'Em visuais compatíveis, alterna entre modelos e efeitos do próprio visual a cada poucos segundos, com transições suaves.',
-      activeDetail: 'Volta ao modelo e aos efeitos que você escolheu.',
-      active: pressed,
-      extra: 'No visual Raios, por exemplo, o Mixing pode trocar o céu ou ligar e desligar a chuva.'
-    }],
     ['#shuffle-interval', 'Escolher quando trocar de visual', 'open', {
-      detail: 'Fixe o visual ou troque por tempo, faixa ou viradas da música.',
+      detail: 'Troque por tempo, faixa ou viradas da música.',
       extra: 'Dinâmico acompanha as frases da música. Por música troca de visual a cada faixa ou após 6 segundos de silêncio em fontes contínuas.'
     }],
-    ['#shuffle-mode', el => pressed(el) ? 'Pausar troca de visuais' : 'Retomar troca de visuais', null, {
-      detail: 'Sorteia visuais da sessão no intervalo escolhido.',
-      activeDetail: 'Mantém o visual atual até você retomar a sequência.',
-      active: pressed,
+    ['#shuffle-mode', el => el.getAttribute('aria-label'), null, {
+      detail: 'Alterne entre visual fixado e modo aleatório.',
       keys: ['Espaço']
     }],
-    ['#settings-toggle', el => el.getAttribute('aria-expanded') === 'true' ? 'Fechar ajustes' : 'Abrir ajustes do visual', 'open', {
-      detail: el => el.getAttribute('aria-expanded') === 'true' ? '' : 'Mude cores, movimento e resposta ao som.'
+    ['#settings-toggle', el => el.getAttribute('aria-label'), null, {
+      detail: 'Alterne entre ajustes ocultos, variações e filtros, e painel completo.'
     }],
     ['#pin-ui', el => el.getAttribute('aria-label'), null, {
       detail: el => pressed(el) ? 'Os controles voltam a sumir quando você para de interagir.' : 'Mantém os controles na tela enquanto você assiste.'

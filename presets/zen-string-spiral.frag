@@ -1,6 +1,10 @@
 #version 300 es
 precision highp float;
+precision highp int;
+precision highp int;
 uniform vec3 iResolution;
+uniform sampler2D iInkSheet;
+uniform highp sampler2D iInkTrace;
 uniform vec4 iInk;
 uniform float iThreadTime;
 uniform vec4 iLook;
@@ -26,6 +30,18 @@ float paperGrain(vec2 pixel) {
   return fract((q.x + q.y) * q.z);
 }
 
+// Fetch the sound at deposition, not the sound currently at the pen.
+// Channels are peak, log frequency center, low end, and treble/transients.
+vec4 inkAt(float age) {
+  float clock = min(floor(iThreadTime * 16.), (iThreadTime - max(age,0.)) * 16.);
+  return textureLod(iInkTrace,vec2((clock+.5)/1024.,.5),0.);
+}
+
+bool effect(int bit) { return (int(iLook.x) & bit) != 0; }
+float penWidth(vec4 note) {
+  return effect(524288) ? 1.+note.x*(.22+1.5*note.y) : 1.;
+}
+
 void spiral() {
   float shortSide = min(iResolution.x, iResolution.y);
   float pixel = 2. / shortSide;
@@ -48,7 +64,6 @@ void spiral() {
   float line = 0.;
   for (int i = 0; i < 8; i++) {
     vec2 side = abs(q);
-    float distance = abs(max(side.x, side.y) - scale);
     float accent = 1. - step(.5, mod(level, 4.));
     // Follow the perimeter from corner to corner. Keep the thread ID
     // independent of camera wrapping so the pen never skips a square.
@@ -58,14 +73,21 @@ void spiral() {
       : (q.y > 0. ? -q.x : q.x);
     float u = clamp(.5 + .5 * along / scale, 0., 1.);
     float age = mod(iThreadTime * 1.48 - thread + 3., 13.);
+    vec4 note = inkAt((age-u)/1.48);
+    float ripple = sin(3.14159*u)*sin(6.28318*u*(2.+7.*note.y));
+    float relief = note.x * (.009 + .012*note.w) * ripple;
+    float distance = abs(max(side.x, side.y) - scale*(1.+relief));
     float drawn = smoothstep(-.008, .008, age - u);
     float strength = drawn * (1. - smoothstep(8., 13., age));
-    float width = pixel * mix(.57, .92, accent) * (1. + .24 * iInk.y);
-    float stroke = 1. - smoothstep(width * .36, width + pixel * .52, distance);
+    float width = pixel * mix(.57, .92, accent) * (1. + 1.7*note.z + .8*note.x)*penWidth(note);
+    float spread = effect(262144) ? pixel*.36*max(0.,age-u) : 0.;
+    float stroke = 1. - smoothstep(max(0.,width*.36-spread),width+pixel*.52+spread,distance);
+    stroke *= width/(width+.6*spread);
+    if(effect(131072))stroke *= exp(-.26*max(0.,age-u));
     line = max(line, stroke * (.10 + .90 * strength));
     float pigment = stroke * drawn * (1. - smoothstep(.0, .64, age - u));
     vec3 tint = mix(vec3(.62,.16,.075), vec3(.04,.32,.33),
-                    .5 + .5 * sin(thread * .47 + clock * .1));
+                    mix(.5 + .5 * sin(thread * .47 + clock * .1),note.y,note.x));
     fresh += pigment * tint;
     wet += pigment;
     q = next * q;
@@ -139,10 +161,20 @@ float ribbon(vec2 p, float index, float time, float style) {
   float u = .5 + .5 * x;
   if (mod(thread, 2.) > .5) u = 1. - u;
   float age = mod(iThreadTime * velocidade * 72. + index * 9. - thread, 36.);
+  vec4 note = inkAt((age-u)/max(.01,velocidade*72.));
+  float wave = sin(6.28318*u*(2.+8.*note.y)+index);
+  float fold = mix(wave,abs(wave)*2.-1.,style);
+  float traced = curve + note.x*(.12+.26*note.y)*fold;
   float deposit = smoothstep(-.015,.015,age-u) * (1. - smoothstep(24.,36.,age));
-  float silk = hatch(curve, mix(.085, .14, style)) * deposit;
+  float width = min(.43,(mix(.085,.14,style)+.105*note.z+.05*note.x)*penWidth(note));
+  float spread = effect(262144) ? .31*smoothstep(1.,22.,age) : 0.;
+  float silk = hatch(traced,width)*deposit;
+  if(effect(262144)){
+    silk = mix(silk,2.*width*deposit,spread*2.8);
+  }
+  if(effect(131072))silk *= exp(-.145*max(0.,age-u));
   float wash = smoothstep(0.,.8,age) * (1. - smoothstep(15.,36.,age));
-  float fan = hatch(ray, mix(.035, .07, style));
+  float fan = hatch(ray+note.y*note.x*.35, mix(.035, .07, style)+.08*note.w);
   float rim = exp(-max(edge, 0.) * mix(23., 34., style));
   return mask * min(1., .018 + .83 * silk + mix(.19, .37, style) * fan * (.35 + .65 * wash) + mix(.12, .39, style) * rim);
 }
@@ -186,37 +218,53 @@ vec3 engraving(vec3 source, int screen) {
   return vec3(step(threshold,shade));
 }
 
-// Unwrap the angle at the nearest strand. One turn advances one ring.
-void singleThread() {
-  float side = min(iResolution.x, iResolution.y);
-  vec2 p = (2. * gl_FragCoord.xy - iResolution.xy) / side;
-  float r = max(length(p), 1. / side);
-  vec2 q = rotation(.32 * log(r) + .25 * iInk.x * velocidade) * p;
-  float angle = atan(q.y, q.x + 1.e-7) / TAU;
-  vec2 sq = q*q;
-  float radius = max(pow(dot(sq,sq), .25), 1. / side);
-  float ring = log(radius / .045) / .066;
-  float offset = fract(ring - angle + .5) - .5;
-  float along = ring - offset;
-  float head = 20. + iThreadTime * velocidade * 60.;
-  // Retrace the same thread inward after reaching the outer edge.
-  float turns = ceil(log(length(iResolution.xy) / (side * .045)) / .066);
-  float cycle = 2. * turns;
-  float age = min(mod(head - along,cycle),mod(head + along,cycle));
-  float width = max(fwidth(ring),.002);
-  float stroke = 1. - smoothstep(.12,1.05,abs(offset)/width);
-  float history = (1. - smoothstep(12.,48.,age)) * step(along,head);
-  float ink = stroke * smoothstep(.01,.07,r) * grafite * step(0.,along);
-  vec3 paper = vec3(.91,.873,.805) - .055*r + .03*(paperGrain(floor(gl_FragCoord.xy))-.5);
-  vec3 pigment = mix(vec3(.16,.12,.09),vec3(.025,.37,.38),1.-smoothstep(0.,2.,age));
-  color = vec4(mix(paper,pigment,ink*(.045+.955*history)),1.);
+void paperDrawing(bool thread) {
+  vec2 uv = gl_FragCoord.xy / iResolution.xy;
+  uv.y = 1. - uv.y;
+  vec2 px = 1. / iResolution.xy;
+  // Four subpixel taps preserve hairlines on an oversampled sheet.
+  vec2 d = px * .25;
+  float light = .25 * (texture(iInkSheet,uv+d).r + texture(iInkSheet,uv-d).r
+    + texture(iInkSheet,uv+vec2(d.x,-d.y)).r + texture(iInkSheet,uv+vec2(-d.x,d.y)).r);
+  float shadow = 1. - texture(iInkSheet,uv-px*vec2(.8,1.4)).r;
+  float grain = paperGrain(floor(gl_FragCoord.xy))-.5;
+  vec3 paper = vec3(.994,.988,.967) - .054*shadow + .024*grain;
+  vec3 ink = vec3(.023,.022,.026) + .037*grain;
+  if(thread){
+    float radius=length((2.*gl_FragCoord.xy-iResolution.xy)/min(iResolution.x,iResolution.y));
+    paper=vec3(.91,.873,.805)-.055*radius+.03*grain;
+    ink=vec3(.16,.12,.09);
+  }
+  color = vec4(mix(paper,ink,(1.-light)*min(1.,grafite*1.26)),1.);
 }
 
 void main() {
-  int model = int(iLook.x);
-  if ((model & 256) != 0) singleThread();
+  int model = int(iLook.x) & 131071;
+  if ((model & ~240) == 0 || (model & 97792) != 0) paperDrawing(false);
+  else if ((model & 256) != 0) paperDrawing(true);
   else if ((model & 14) != 0) threads();
   else spiral();
+  if(effect(1048576)||effect(2097152)){
+    vec2 p=gl_FragCoord.xy/max(1.,floor(iResolution.y/800.));
+    bool night=(model&1)!=0;
+    float tone=dot(color.rgb,vec3(.299,.587,.114));
+    float ink=smoothstep(.04,.94,night?tone:1.-tone);
+    float signInk=night?1.:-1.;
+    if(effect(1048576)){
+      // Charcoal catches on the high fibres of a stationary paper grain.
+      float dust=paperGrain(floor(p));
+      float fibre=paperGrain(floor(p*vec2(.29,.72)));
+      color.rgb+=signInk*(dust+.65*fibre-1.)*(.055+.54*ink);
+    }
+    if(effect(2097152)){
+      // A second set of strokes appears only in the darker passages.
+      float a=hatch((p.x+.72*p.y)/6.,.09+.1*ink);
+      float b=hatch((p.x-.85*p.y)/7.,.12);
+      float marks=max(a,b*smoothstep(.28,.68,ink));
+      color.rgb+=signInk*ink*(marks-.76)*.86;
+    }
+    color.rgb=clamp(color.rgb,0.,1.);
+  }
   int screen = (model >> 4) & 15;
   if (screen != 0) color.rgb = engraving(color.rgb,screen);
 }

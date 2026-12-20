@@ -6,19 +6,19 @@ const PresetSettings=(()=>{
  const save=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));}catch{}};
  const saved=read(storageKey,{});
  const stageLook=read(stageKey,{});
- const mixingButtons=[$('stage-mixing'),$('mixing-toggle')];
- function syncMixing(){
-  const enabled=stageLook.mixing===true;
-  for(const button of mixingButtons)button.setAttribute('aria-pressed',String(enabled));
- }
+ const lighting=$('stage-lighting');
+ lighting.value=['night','dark'].includes(stageLook.lighting)?stageLook.lighting:'normal';
+ stage.dataset.lighting=lighting.value;
+ lighting.addEventListener('change',()=>{
+  stage.dataset.lighting=stageLook.lighting=lighting.value;
+  save(stageKey,stageLook);
+ });
+ stageLook.mixing=false;
  function setMixing(enabled){
+  if(stageLook.mixing===enabled)return;
   stageLook.mixing=enabled;
   active?.resetMix();
-  syncMixing();
-  save(stageKey,stageLook);
  }
- syncMixing();
- for(const button of mixingButtons)button.onclick=()=>setMixing(!stageLook.mixing);
  stageLook.style=[0,1,2,3,4].includes(stageLook.style)?stageLook.style:0;
  const randomItem=items=>items[Math.floor(Math.random()*items.length)];
  const shuffleColors=[
@@ -55,6 +55,7 @@ const PresetSettings=(()=>{
  }
 
  function updatePalette(animate){
+  updateButtonTheme(visiblePalette());
   const target=targetPalette(),from=presentedPalette;
   if(animate&&paletteFrame&&!reducedMotion.matches&&target.every((value,index)=>value===paletteDestination[index]))return;
   cancelAnimationFrame(paletteFrame);
@@ -152,9 +153,9 @@ const PresetSettings=(()=>{
  };
  const meters=['meterMode','Barras','Linha','Espelhado'];
  const models={
-  'file:presets/zen-harmonics.frag':['model','Original','Banho de cor','Ondas cruzadas'],
-  'file:presets/zen-string-spiral.frag':['model','Espiral de fios','Papel noturno','Linhas e curvas','Grafite suave','Traço angular','Tinta de 1 bit','Retícula de pontos','Hachura diagonal','Grão de tinta','Fio único'],
-  'file:presets/zen-painted-paper.frag':['model','Pincel','Giz de cera','Desenho sem fim','Voronoi','Tinta de 1 bit','Retícula de pontos','Hachura diagonal','Grão de tinta'],
+  'file:presets/zen-harmonics.frag':['model','Original','Banho de cor','Ondas cruzadas','Anéis','Ondas espelhadas','Seda diagonal','Anéis de interferência','Brilho perolado','Fios finos','Vinheta'],
+  'file:presets/zen-string-spiral.frag':['model','Arcos de tinta','Papel noturno','Linhas e curvas','Grafite suave','Traço angular','Tinta de 1 bit','Retícula de pontos','Hachura diagonal','Grão de tinta','Fio único','Curvas sobrepostas','Mosaico à mão','Pincel seco','Rabiscos','Quadros em espiral','Cabos em perspectiva','Espiral de fios','Linhas dançantes',
+   'Apagar aos poucos','Esfumar o fundo','Espessura por frequência','Carvão granulado','Hachura cruzada'],
   // Reserve the retired weather IDs so saved looks keep their other flags.
   'file:presets/wireframe-peaks.js':['model','Original',null,null,'Câmera fixa','Desativar brilho','Terreno fixo','Malha de arame','Synthwave','Ocultar caixas','Balanço musical','Baixa','Rente ao chão'],
   'file:presets/wireframe-orbital.js':['model','Esfera','Octaedro','Cubo arredondado','Toroide','Cubo','Tetraedro','Icosaedro','Dodecaedro','Fita de Möbius','Pulso conjunto','Concêntrica','Radial','Completa','Oculto','Grade interna','Destacar vértices','Destacar arestas','Persistência visual','Astigmatismo','Aberração cromática','Brilho difuso','Ocultar malha','Só expandir','Só afundar'],
@@ -178,7 +179,7 @@ const PresetSettings=(()=>{
   'file:presets/vfd-pixel-matrix.js':meters,
   'file:presets/kaleido-silk.js':['silkMode','Original','9×','5×','12×','Simetria fluida'],
   'file:presets/embroidery-hoop.js':['stitchMode','Original','Costura de picos','Rosa bordada','Jardim bordado','Rosácea bordada','Linha arco-íris','Contorno contrastante','Linha grossa','Linha fina'],
-  'file:presets/guitar-resonance.js':['model','Original','Câmera lenta','Aliasing estroboscópico','Amplitude alta','Notas nas cordas'],
+  'file:presets/guitar-resonance.js':['model','Original','Câmera lenta','Aliasing estroboscópico','Amplitude alta'],
   'file:presets/handdrawn-garden.js':['model','Original','Traço rítmico','Caneta flutuante','Traço em espiral'],
   'file:presets/shader-aperture-run.js':['model','3×','2×','6×','4×','12×','Inimigos','Aliados','Explosões','HUD','Parede musical · espectro','Parede musical · barras','Parede musical · senoides','Túnel sólido'],
   'file:presets/kaleido-pintura.js':['model','Original','Reflexo interno','Prisma torcido','Rosácea de seis eixos','Vitral de doze eixos','Leque de cinco eixos','Anéis'],
@@ -229,7 +230,7 @@ const PresetSettings=(()=>{
  // Each row is exclusive. Remaining nonzero IDs are independent switches.
  // Preserve label indices so old single-choice looks can be restored.
  const layouts={
-  'zen-harmonics':[[1,2]], 'zen-string-spiral':[[1,2,3,4,9],[5,6,7,8]], 'zen-painted-paper':[[1,2,3],[4,5,6,7]],
+  'zen-harmonics':[[1,2,3,4,5,6]], 'zen-string-spiral':[[10,11,12,13,14,15,16,17,1,2,3,4,9],[5,6,7,8]],
   'shader-storm':[[1,2,3,4]],
   'shader-nebular-afterglow':[[1,2]], 'shader-fractal-halo':[[1,2]],
   'visual':[], 'avs-dot-plane':[[2,3]], 'avs-roto-feedback':[[1,2]],
@@ -285,7 +286,7 @@ const PresetSettings=(()=>{
   if(shuffle)for(const id of effects)value=choose(value,[id],Math.random()<.35?id:0);
   // The two scope switches belong to the analog bench.
   if(name==='retro-scope'&&(value&6)&&!(value&24))value|=1;
-  const secondary={'zen-string-spiral':'Dithering','zen-painted-paper':'Dithering','shader-fire':'Chama','shader-space-planes':'Fundo','milkdrop-infused-with-the-spiral':'Fluxo'};
+  const secondary={'zen-string-spiral':'Dithering','shader-fire':'Chama','shader-space-planes':'Fundo','milkdrop-infused-with-the-spiral':'Fluxo'};
   const titles={'wireframe-orbital':['Geometria','Malha','Núcleo','Deformação'],'wireframe-peaks':['Terreno','Câmera','Altura'],'retro-scope':['Variante','Modo do radar','Enquadramento'],'shader-aperture-run':['Janelas','Parede musical','Percurso'],'embroidery-hoop':['Desenho','Espessura'],'milkdrop-tokamak-witchery':['Faixa de frequência','Convolução','Densidade dos riscos','Mistura de cores'],'milkdrop-thumb-drum':['Cor','Movimento dos rotores']};
   return {rows,effects,selected,choose,value,titles:titles[name],secondary:secondary[name]??'Visual',bench:name==='retro-scope',packed:true};
  }
@@ -304,11 +305,20 @@ const PresetSettings=(()=>{
   return level?clamp(stageLook.levels?.[level]??100,0,100)/100:1;
  }
 
+ let buttonTheme;
+ function updateButtonTheme(color){
+  const theme=color==='custom'?tint.value:color==='sepia'?'#bc8850':color==='gray'?'#999':null;
+  if(theme!==buttonTheme){
+   buttonTheme=theme;
+   document.body.style.setProperty('--stage-button-theme',theme);
+  }
+ }
  function refreshFilter(){
   if(!paletteFrame)presentedPalette=targetPalette();
   const look=active?.values;
   const variation=active?.variations[active.visibleStyle];
   const intro=showIntroColors(),color=visiblePalette();
+  updateButtonTheme(color);
   stage.toggleAttribute('data-prismatic',Boolean(variation?.prismatic&&!intro));
   const brightness=(Number($('visual-brightness').value)||1)*(look?.light??1);
   const filters=[];
@@ -496,6 +506,31 @@ const PresetSettings=(()=>{
  symbol('Geometria dinâmica','M12 3 16.5 11.5 21 20 12 20 3 20 7.5 11.5Z','morph');
  symbol('Julia','M12 12C2 2 0 13 7 14S15 8 14 5 9 5 10 10 19 22 22 14 15 8 12 12Z');
  symbol('Mandelbrot','M10 12C5 2 21 2 22 10S12 22 9 15ZM8 8a4 4 0 1 0 .01 0ZM2 10a1 1 0 1 0 .01 0Z');
+ // Zen ink tools. Pincel seco shares the brush symbol with the garden.
+ symbol('Arcos de tinta','M2 19Q12-12 22 19M2 19Q12-3 22 19M2 19Q12 6 22 19');
+ symbol('Curvas sobrepostas','M2 10C10-9 14 25 22 6M2 15C10-4 14 30 22 11M2 20C10 1 14 35 22 16');
+ symbol('Mosaico à mão','M3 3H21V21H3ZM3 15 12 3 17 13 21 9M7 21 17 13 21 18M3 7 12 17');
+ symbol('Rabiscos','M2 16C18-9 25 5 8 17S13-2 17 9 4 24 13 17L22 11');
+ symbol('Quadros em espiral','M3 3H21V21H3ZM3 8 16 3 21 16 8 21ZM7 14 10 7 17 10 14 17Z');
+ symbol('Cabos em perspectiva','M2 3C18 4 4 20 22 21M2 8C15 8 6 16 22 17M4 22Q9 5 21 3M11 22Q12 10 22 8');
+ symbol('Linhas dançantes','M3 4L21 13M3 9L21 8M3 14L21 3M3 19L21 18');
+ symbol('Zen: efeitos','M4 20 17 7M3 15 12 6M9 21 18 12M18 2V8M15 5H21M5 3V9M2 6H8');
+ symbol('Apagar aos poucos','M3 15 15 3 22 10 12 20H8ZM8 10 15 17M12 20H22');
+ symbol('Esfumar o fundo','M9 4A8 8 0 1 0 9 20M10 8A4 4 0 0 0 10 16M13 6H17M13 10H22M13 14H20M13 18H16');
+ symbol('Espessura por frequência','M2 12C7 12 7 2 12 6S17 17 22 12C17 23 14 22 10 14S6 10 2 12ZM10 8 17 17M13 9 18 15');
+ symbol('Carvão granulado','M4 14 15 3 21 9 10 20 3 21ZM4 14 10 20M8 15 17 6M15 18h1M19 15h.2M17 21h.2M21 19h.2');
+ symbol('Hachura cruzada','M3 10 10 3M3 17 17 3M8 21 21 8M3 14 10 21M3 7 17 21M8 3 21 16M15 3 21 9');
+ symbol('Espiral de fios','M21 21H3V3H21V17H7V7H17V13H11V11');
+ symbol('Papel noturno','M20 16A9 9 0 0 1 8 3 10 10 0 1 0 20 16ZM16 3V9M13 6H19');
+ symbol('Linhas e curvas','M3 20V4H20M3 20Q3 4 20 4M3 20Q20 20 20 4M3 20 20 4');
+ symbol('Grafite suave','M3 21 5 15 17 3Q19 1 22 6L9 19ZM5 15 9 19M14 6 19 11M13 21H21');
+ symbol('Traço angular','M2 17 8 4 15 17 22 4M2 21 8 12 15 21 22 12');
+ symbol('Fio único','M2 18C22 21 20 3 12 4S3 18 22 9');
+ symbol('Sem retícula',ring+'M5 5 19 19');
+ symbol('Tinta de 1 bit',ring+'M12 2V22M15 3V21M18 5V19M20 7V17');
+ symbol('Retícula de pontos','M5 5h.1M12 5h.1M19 5h.1M5 12h.1M12 12h.1M19 12h.1M5 19h.1M12 19h.1M19 19h.1');
+ symbol('Hachura diagonal','M3 10 10 3M3 16 16 3M4 21 21 4M10 21 21 10M16 21 21 16');
+ symbol('Grão de tinta','M4 5h1M10 3v1M17 6h2M7 10v2M14 10h.1M20 13v1M3 16h.1M11 15h2M7 20h1M16 19v2M21 18h.1');
  function hasModelIcon(name){return modelIcons.has(name)||/^\d+×$/.test(name);}
  function modelIcon(name){
   const icon=modelIcons.get(name);
@@ -686,7 +721,7 @@ const PresetSettings=(()=>{
    function optionLabel(id){
     if(field)return field.options[id-field.min];
     if(id!==0)return look.models[id];
-    if(look.models[ids[1]]==='Tinta de 1 bit')return 'Original';
+    if(look.models[ids[1]]==='Tinta de 1 bit')return 'Sem retícula';
     if(look.key==='file:presets/wireframe-orbital.js')return {10:'Vértices',13:'Sólido',22:'Expandir e afundar'}[ids[1]]??look.models[id];
     if(look.key==='file:presets/wireframe-peaks.js')return {5:'Reativo',3:'Giro automático',10:'Panorâmica'}[ids[1]]??look.models[id];
     return look.models[id];
@@ -702,7 +737,8 @@ const PresetSettings=(()=>{
    const groupIcon=field&&(modelIcon('Jardim: '+title)??modelIcon(title));
    if(groupIcon)summary.prepend(groupIcon);
    if(field?.hint)summary.dataset.choiceHint=field.hint;
-   const compact=!field&&!toggles&&ids.every(id=>hasModelIcon(optionLabel(id)));
+   const zenEffects=toggles&&look.key==='file:presets/zen-string-spiral.frag';
+   const compact=!field&&(!toggles||zenEffects)&&ids.every(id=>hasModelIcon(optionLabel(id)));
    group.classList.toggle('geometry-options',title==='Geometria');
    if(compact){
     summary.classList.add('icon-summary');
@@ -725,7 +761,7 @@ const PresetSettings=(()=>{
      toggles?String(count):optionLabel(selected(options.value,ids));
     if(compact){
      summary.querySelector('svg')?.remove();
-     summary.prepend(modelIcon(value.textContent));
+     summary.prepend(modelIcon(zenEffects?'Zen: efeitos':value.textContent));
     }
     summary.classList.toggle('has-effects',count>0);
    });
@@ -1084,5 +1120,5 @@ const PresetSettings=(()=>{
   record.mods=mods;
   save(storageKey,saved);
  }
- return {bind,activate,enableCalm:()=>active?.enableCalm(),requestModel,get model(){return active?.options.value;},refreshFilter,afterDraw,get reactivity(){return active?.values.reactivity??1;},get speed(){return Number(tempo.value)*(active?.values.motion??1);}};
+ return {bind,activate,setMixing,enableCalm:()=>active?.enableCalm(),requestModel,get model(){return active?.options.value;},refreshFilter,afterDraw,get reactivity(){return active?.values.reactivity??1;},get speed(){return Number(tempo.value)*(active?.values.motion??1);}};
 })();

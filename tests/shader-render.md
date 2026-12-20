@@ -1,0 +1,62 @@
+# Regressão visual de shaders
+
+Com o servidor oficial ativo (`./dev.ps1`), execute na raiz com Node e Chrome. Para outro caminho do Chrome defina `CHROME_PATH`.
+
+```powershell
+node tests/shader-render.cjs zen-string-spiral 0 render 0,8,60,180
+node tests/shader-render.cjs zen-string-spiral 0 record 0,8,60,180
+node tests/shader-render.cjs zen-string-spiral 0 check 0,8,60,180
+node tests/shader-render.cjs zen-string-spiral 0 render 0,8,60,180 silent
+```
+
+Use o nome do arquivo .frag sem extensão e o valor numérico do modelo. Escolha segundos inteiros crescentes, separados por vírgulas. O último argumento seleciona pulse (padrão) ou silent.
+
+* render exporta PNGs em work/shader-tests e mede luminância, contraste e diferença média entre instantes.
+* record substitui as referências locais dos instantes solicitados. Revise os PNGs antes de atualizar o padrão.
+* check compara os canais RGB com os arquivos .rgba locais. Falha se o erro absoluto médio ultrapassar 1 em 255. Uma referência ausente gera erro. Os arquivos .ref.png permitem inspeção lado a lado.
+* O teste espera animação com pulse e contraste após o instante zero. Ajuste esses critérios para presets intencionalmente estáticos ou com abertura em preto.
+
+O teste usa ShaderStudio, seed 1337, 480 × 270 e áudio sintético a 12 passos por segundo. Para folhas persistentes, avança todos os gestos e só apresenta os instantes pedidos. Os demais shaders desenham cada passo. O perfil isolado usa SwiftShader. Não use esses tempos como benchmark de GPU. Efeitos globais do player, captura real e interface ficam fora deste teste.
+
+## Zen
+
+Os modelos 0, 512, 1024, 2048, 4096, 8192 e 16384 correspondem a arcos, curvas, mosaico, pincel, rabiscos, quadros e cabos. A espiral anterior usa 32768.
+
+A textura iInkSheet contém uma folha Canvas 2D com até 2560 pixels no lado maior. Em ink-sheet.js cada gerador de gesto grava uma pequena parcela e cede o controle com yield. Restaure o contexto antes de cada pausa. A folha guarda o resultado rasterizado e descarta a geometria concluída. Ao compor por muito tempo, use também tinta clara ou preenchimentos locais para preservar espaço negativo. A troca de desenho ou seed inicia outra folha.
+
+Com pulse, o Zen também roda uma sequência de 60 passos em um segundo a 120 BPM antes das exportações. O teste exige movimento em pelo menos 50 transições. Em arcos, curvas e cabos compara a folha permanente a cada passo e exige alterações exclusivamente nos passos 30 e 60. A prévia inclui a vibração entre batidas. A contagem mede mudanças no desenho, não o desempenho da GPU.
+
+Para testar o Mosaico à mão, substitua pulse por bass, mid ou treble. Cada cenário mantém apenas a faixa indicada no nível máximo. Compare com silent nos mesmos instantes e com a mesma seed. Os graves regulam pressão e opacidade, os médios controlam o espaçamento das próximas linhas e os agudos aceleram o avanço da ponta.
+
+### Varredura de frequência
+
+`node tests/shader-render.cjs zen-string-spiral 1024 render 0,2,6,30 sweep`
+
+A varredura sobe de 328 a 3610 Hz em dois segundos e retorna nos dois segundos seguintes. A amplitude e as médias das três faixas permanecem iguais às de um tom fixo de referência. O teste compara os pixels aos 2 e 6 segundos, primeiro sem filtro e depois com 1 bit, pontos, hachura e grão. Os números são contagens de diferenças acima de 12 no canal vermelho somadas nos dois instantes.
+
+Para verificar todos os desenhos no PowerShell, use o servidor oficial e execute
+
+```powershell
+foreach ($model in 0,512,1024,2048,4096,8192,16384,256,1,2,4,8,32768) {
+  node tests/shader-render.cjs zen-string-spiral $model render 0,2,6,30 sweep
+  if ($LASTEXITCODE) { throw "Falha no modelo $model" }
+}
+```
+
+### Pincel seco e efeitos do Zen
+
+`node tests/shader-render.cjs zen-string-spiral 2048 render 0,2,4,6,8,10,12,14 brushes`
+
+A cada dois segundos, uma frequência diferente domina uma segunda nota mais fraca. Em ordem crescente, os pincéis são faixa de tinta, cerdas secas, pente, espinha, losangos, contas e spray. O seletor usa os picos das 32 bandas com uma margem para evitar oscilações em empates.
+
+No modelo 2048 com áudio pulse, o teste também alterna os cinco efeitos com o relógio parado e verifica a preservação do histórico. Os efeitos podem ser combinados somando os seguintes valores ao zen-model.
+
+| Efeito | Valor |
+| --- | --- |
+| Apagar aos poucos | 131072 |
+| Esfumar o fundo | 262144 |
+| Espessura por frequência | 524288 |
+| Carvão granulado | 1048576 |
+| Hachura cruzada | 2097152 |
+
+Nas folhas persistentes, apagar e esfumar alteram a tinta seca antes de receber novos traços. Desativar esses efeitos interrompe o envelhecimento e conserva o estado atual da folha. As variantes que reconstroem os fios a cada quadro simulam o efeito pela idade do fio. Carvão e hachura são acabamentos reversíveis.

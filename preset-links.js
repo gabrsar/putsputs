@@ -10,8 +10,6 @@
   byKey.set(key,entry.value);byValue.set(entry.value,key);
  }
  byKey.set('zen-line-studies',byKey.get('zen-string-spiral'));
- byKey.set('zen-infinity-drawing',byKey.get('zen-painted-paper'));
- const zenGroups=new Set(['zen-string-spiral','zen-painted-paper']);
  byKey.set('fractal-mandelbrot',byKey.get('fractal-julia'));
  byKey.set('kaleido-petals',byKey.get('kaleido-liquid'));
  byKey.set('shader-laser-direct',byKey.get('shader-laser'));
@@ -25,9 +23,12 @@
  const read=()=>byKey.get(readKey())||null;
  const legacyLook=()=>{
   const key=readKey(),model=new URL(location.href).searchParams.get('fractal-model');
-  if(key==='zen-line-studies'||key==='zen-infinity-drawing')return 2;
+  if(key==='zen-line-studies')return 2;
   const variant=new URL(location.href).searchParams.get('zen-model');
-  if(zenGroups.has(key)&&/^[0-9]{1,3}$/.test(variant))return Number(variant);
+  if(key==='zen-string-spiral'&&/^[0-9]{1,7}$/.test(variant)&&Number(variant)<2**22){
+   const drawing=Number(variant)&131071;
+   if(drawing<=65535||(drawing&~240)===65536)return Number(variant);
+  }
   if((key==='fractal-julia'||key==='fractal-mandelbrot')&&/^[0-7]$/.test(model))return Number(model);
   return ({'fractal-mandelbrot':4,'shader-tunnel':2048|240,'handdrawn-rhythm':1,'wireframe-sphere':0,'wireframe-torus':4,'wireframe-cube':8})[key];
  };
@@ -43,7 +44,7 @@
  }
  function address(){
   const url=new URL(location.href),key=byValue.get(current);
-  if(zenGroups.has(key)&&typeof PresetSettings!=='undefined')url.searchParams.set('zen-model',PresetSettings.model);
+  if(key==='zen-string-spiral'&&typeof PresetSettings!=='undefined')url.searchParams.set('zen-model',PresetSettings.model);
   else url.searchParams.delete('zen-model');
   const model=key==='fractal-julia'&&typeof PresetSettings!=='undefined'?PresetSettings.model:undefined;
   if(key==='fractal-julia'&&Number.isInteger(model))url.searchParams.set('fractal-model',model);

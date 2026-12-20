@@ -511,7 +511,7 @@ function App() {
         {saveStatus==='saved'?<Check size={14}/>:saveStatus==='pending'?<Clock3 size={14}/>:<TriangleAlert size={14}/>} <span>{saveLabel}</span>
       </span>
       <div className="top-actions">
-        <a className="control secondary" href={preparedId===project.id?`/?preset=lab-${encodeURIComponent(project.id)}`:project.history.length?`/?lab=${encodeURIComponent(project.id)}`:'/'}>PutsPuts</a>
+        <a className="control secondary" href={preparedId===project.id?`/?from=lab&preset=lab-${encodeURIComponent(project.id)}`:project.history.length?`/?from=lab&lab=${encodeURIComponent(project.id)}`:'/?from=lab'}>PutsPuts</a>
         <button className="control secondary" aria-label="Importar" onClick={()=>{setMenu(null);importInput.current?.click();}}><Upload size={15}/><span>Importar</span></button>
         <div className="anchored"><button className="control secondary" aria-label="Exportar" onClick={()=>setMenu(menu==='export'?null:'export')}><Download size={15}/><span>Exportar</span><ChevronDown size={13}/></button>
           {menu==='export'&&<div className="popover right"><button onClick={()=>exportPreset('json')}>Butterchurn JSON</button><button onClick={()=>exportPreset('milk')}>MilkDrop .milk</button>

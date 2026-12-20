@@ -33,7 +33,7 @@ void main() {
   vec2 uv = 2. * gl_FragCoord.xy / iResolution.xy - 1.;
   float palettePhase = TAU * fract(iInk.x / 180. + .155);
   int options = int(iLook.x);
-  if ((options & 1) != 0) {
+  if (options == 1) {
     color = vec4(hueWash(uv, palettePhase), 1.);
     return;
   }
@@ -48,6 +48,27 @@ void main() {
   sway += .025 * waveDepth * sin(4.95 * p.x + t + .90 * p.y);
   float sheet = p.y + sway;
   float fold = sheet * 20. + .64 * sin(2.1 * p.x + .76 * t + 1.3 * p.y) - .38 * t;
+  if ((options & 4) != 0) {
+    vec2 center = vec2(.30 * sin(.48 * t), .20 * cos(.54 * t));
+    vec2 q = p - center;
+    sheet = sqrt(dot(q, q) + .018) - .70;
+    fold = (18. - 5. * bass) * sheet + waveDepth * sin(3. * q.x - 2. * q.y + t) - .9 * t;
+  } else if ((options & 8) != 0) {
+    float mirroredY = sqrt(p.y * p.y + .004);
+    sheet = mirroredY - .34 + (.12 + .27 * waveDepth) * sin(2.4 * p.x - t);
+    fold = 24. * sheet + 1.1 * sin(3.2 * p.x + .8 * t) - .55 * t;
+  } else if ((options & 16) != 0) {
+    vec2 q = vec2(.82 * p.x + .57 * p.y, -.57 * p.x + .82 * p.y);
+    sheet = q.y + (.15 + .34 * waveDepth) * sin(2.2 * q.x + t);
+    fold = 25. * sheet + 1.6 * sin(2.6 * q.x - .72 * t + 2.4 * q.y);
+  } else if ((options & 32) != 0) {
+    float offset = .58 + .18 * sin(.46 * t);
+    float left = length(p - vec2(-offset, .18));
+    float right = length(p - vec2(offset, -.18));
+    sheet = .64 * (left + right) - .83;
+    fold = 19. * sheet + (1. + 3. * waveDepth) * cos(4. * (left - right) - t)
+      - 1.2 * t + 1.8 * bass * sin(3. * sheet);
+  }
   float veil = 1. - .58 * smoothstep(.10, 1.23, abs(sheet));
   float bands = silk(fold);
   float valley = .5 + .5 * sin(fold - .68);
@@ -66,5 +87,25 @@ void main() {
   float lead = fract((p.x + 2.4) * .19 - t * .18 + .12 * floor(fold / TAU + .5));
   float lace = exp(-lead * 9.) * smoothstep(0.,.025,lead);
   painted += light * bands * lace * (.17 + .47 * mid);
+
+  if ((options & 1) != 0) {
+    painted = hueWash(uv, palettePhase);
+  }
+  if ((options & 64) != 0) {
+    float shimmer = silk(3.4 * p.x + 2.1 * p.y - .75 * t);
+    vec3 pearl = mix(vec3(.58, .83, 1.), vec3(1., .74, .49),
+      .5 + .5 * sin(palettePhase + 2.4 * p.x));
+    painted += pearl * shimmer * (.15 + .85 * bands) * (.10 + .30 * mid);
+  }
+  if ((options & 128) != 0) {
+    float thread = 3. * fold + .50 * sin(9. * p.x - .65 * t);
+    float visibility = 1. - smoothstep(.45, 1.25, fwidth(thread));
+    painted += mix(light, vec3(.68, .80, .91), .55) * veil * visibility
+      * silk(thread) * (.10 + .11 * mid);
+  }
+  if ((options & 256) != 0) {
+    float vignette = smoothstep(.24, 1.6, dot(uv, uv));
+    painted *= 1. - .65 * vignette;
+  }
   color = vec4(painted, 1.);
 }
