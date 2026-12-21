@@ -1103,8 +1103,9 @@ if(!s.draw){
  }`;
  // Persistent polar cells. Each ring has its own co-rotating longitude grid.
  // Wrap cell IDs at the seam so a camera turn never reseeds the particles.
+ const trailSegments=10;
  const emberVertex=sharedGLSL+`
- uniform float immersion,lens,gasTime,gasRate,thickness,abundance;
+ uniform float immersion,lens,gasTime,gasRate,thickness,abundance,physical;
  uniform vec3 eye,observerMotion;
  uniform mat3 basis;
  out vec3 radiance;
@@ -1112,7 +1113,7 @@ if(!s.draw){
  out float particleRange;
  vec2 project(vec3 v){return v.xy/(lens*max(.035,v.z));}
  void main(){
-  int id=gl_VertexID/18;
+  int id=gl_InstanceID;
   float stepR=.072;
   float ring=floor(length(eye.xz)/stepR)+float(id%41-20);
   float r=max(.6,(ring+.5)*stepR);
@@ -1122,26 +1123,54 @@ if(!s.draw){
   float origin=(atan(eye.z,eye.x)-gasTime*omega)/arc;
   float index=floor(origin)+float((id/41)%41-20);
   vec2 seed=vec2(ring,mod(index,cells));
+  if(hash(seed+31.)>.12*abundance){gl_Position=vec4(2.,2.,2.,1.);return;}
   float a=(index+hash(seed))*arc+gasTime*omega;
   float y=(hash(seed+9.)-.5)*1.65*thickness*(.036+.021*r);
-  vec3 offset=vec3(r*cos(a),y,r*sin(a))-eye;
+  vec3 radial=vec3(cos(a),0.,sin(a));
+  vec3 tangent=vec3(-radial.z,0.,radial.x);
+  vec3 offset=r*radial+vec3(0.,y,0.)-eye;
   vec3 head=offset*basis;
   float hot=pow(hash(seed+5.),4.);
   float fade=(1.-smoothstep(.52,1.25,length(offset)))*smoothstep(.055,.18,head.z);
   fade*=smoothstep(2.35,3.35,r)*(1.-smoothstep(8.,13.45,r));
-  if(fade<.002||hash(seed+31.)>.12*abundance){gl_Position=vec4(2.,2.,2.,1.);return;}
-  vec3 velocity=(vec3(-sin(a),0.,cos(a))*r*omega*gasRate-observerMotion)*basis;
-  float duration=min(.19+.14*hot,.33*head.z/max(.01,length(velocity)));
-  const vec2 corners[6]=vec2[6](vec2(0,-1),vec2(1,-1),vec2(1,1),vec2(0,-1),vec2(1,1),vec2(0,1));
-  trail=corners[gl_VertexID%6];
-  trail.x=(float((gl_VertexID/6)%3)+trail.x)/3.;
-  float t=duration*(1.-trail.x);
-  float phi=a-t*omega*gasRate;
-  vec3 q=head+(vec3(cos(phi)-cos(a),0.,sin(phi)-sin(a))*r+t*observerMotion)*basis;
+  if(fade<.002){gl_Position=vec4(2.,2.,2.,1.);return;}
+  trail=vec2(float(gl_VertexID/2)/${trailSegments}.,float(gl_VertexID%2)*2.-1.);
+  float speed=r*omega*gasRate;
+  float radius,sweep;
+  vec3 drift=vec3(0.);
+  if(physical>.5){
+   float duration=min(.19+.14*hot,.33*head.z/max(.01,length(tangent*speed-observerMotion)));
+   radius=r;
+   sweep=duration*omega*gasRate;
+   drift=duration*observerMotion;
+  }else{
+   float relative=speed-dot(observerMotion,tangent);
+   // The moving head already carries parallax. Cinematic tails trace the
+   // stream, with a wider angular sweep compressed into the local trail.
+   // As the view becomes tangent to the ring, stop before its projected
+   // turning point. Otherwise a foreshortened tail would fold over the head.
+   vec3 tv=tangent*basis,rv=radial*basis;
+   vec2 along=(tv.xy-head.xy*(tv.z/head.z))*sign(relative);
+   vec2 outwards=rv.xy-head.xy*(rv.z/head.z);
+   float turn=atan(max(.00001,dot(along,along)),-dot(along,outwards));
+   sweep=min(.94+.22*hot,.70*turn)*sign(relative);
+   // Edge-on arcs project onto a line. Keep these glints short.
+   float tilt=abs(dot(along,vec2(-outwards.y,outwards.x)));
+   float extent=min((.44+.32*hot)*abs(relative),.43*head.z)*mix(.45,1.,smoothstep(0.,.24,tilt));
+   radius=extent/max(.001,abs(sweep));
+  }
+  float u=1.-trail.x,angle=u*sweep;
+  float sn=sin(angle),cs=cos(angle);
+  vec3 q=head+(radius*((cs-1.)*radial-sn*tangent)+u*drift)*basis;
   particleRange=length(q);
-  vec2 motion=velocity.xy-q.xy*velocity.z/q.z;
+  // Differentiate the projected orbit at each sample, including foreshortening.
+  vec3 velocity=(radius*sweep*(sn*radial+cs*tangent)-drift)*basis;
+  vec2 motion=velocity.xy-q.xy*velocity.z/max(q.z,.035);
   vec2 dir=motion/max(.00001,length(motion));
-  float width=max(3.2/res.y,.003+.004*hot)*(.42+.58*trail.x);
+  // Spread subpixel cores over adjacent pixels without adding energy.
+  float footprint=max(3.2/res.y,.003+.004*hot)*(.42+.58*trail.x);
+  float width=max(4.2/res.y,footprint);
+  fade*=footprint/width;
   vec2 xy=project(q)+vec2(-dir.y,dir.x)*width*trail.y;
   gl_Position=vec4(xy*vec2(res.y/res.x,1.),0.,1.);
   radiance=vec3(1.,.48+.32*hot,.13+.34*hot)*fade*immersion*(.85+7.*hot);
@@ -1496,7 +1525,7 @@ if(!s.draw){
   if(points){
    gl.enable(gl.BLEND);
    gl.blendFuncSeparate(gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);
-   gl.drawArrays(gl.TRIANGLES,0,points*18);
+   gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,2*(trailSegments+1),points);
    gl.disable(gl.BLEND);
   }else gl.drawArrays(gl.TRIANGLES,0,3);
  }
@@ -1602,7 +1631,7 @@ if(!s.draw){
   const dust=o.dust??1;
   if(effects.density>0&&dust>0){
    const gasRate=sourceRate;
-   pass(5,current,{eye:cam.eye,basis:cam.basis,observerMotion:mul(delta,1/max(step,.00001)),
+   pass(5,current,{physical,eye:cam.eye,basis:cam.basis,observerMotion:mul(delta,1/max(step,.00001)),
     gasRate,gasTime:physical?coordinateTime:flow,thickness:o.thickness??1,immersion:sqrt(effects.density),
     lens:cam.lens,abundance:dust,parity},{sceneDepth:raw.tex},41*41);
   }
