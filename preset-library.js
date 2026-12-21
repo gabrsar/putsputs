@@ -30,7 +30,6 @@
     {"name": "Sound Waves · matéria em interferência", "path": "presets/sound-wave-field.js", "text": "Campo amplo de interferência com duas fontes, waveform no relevo e vinheta suave; clique move a fonte e W alterna linhas/pontos."},
     {name:'Moiré Fluido · zoom e metamorfose',path:'presets/moire-fluid.js',text:'Moiré com espessura, cores, ângulos, zoom e proporções seguindo alvos aleatórios independentes e suaves.'},
     {name:'Relativistic Odyssey',path:'presets/relativistic-odyssey.js',text:'Atravesse um cinturão de destroços, mergulhe no plasma e veja a música ecoar em torno de um buraco negro.'},
-    {name:'Shader · Buraco negro',path:'presets/shader-event-horizon.frag',text:'Um disco luminoso se curva em torno do horizonte de eventos (Event Horizon). Ajuste a inclinação para mudar a perspectiva.'},
     {name:'Shader · Distrito neon',path:'presets/shader-neon-district.js',text:'Viagem entre prédios e letreiros de neon refletidos no asfalto molhado.'},
     {name:'Shader · Ruínas em trânsito',path:'presets/shader-ruin-flight.js',text:'Sobrevoe uma cidade em ruínas com tráfego ao ritmo da música.'},
     {name:'Shader · Aurora',path:'presets/aurora.js',text:'Cortinas de luz ondulam no céu com as frequências da música.'},

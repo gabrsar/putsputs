@@ -25,6 +25,10 @@
  const read=()=>byKey.get(readKey())||null;
  const legacyLook=()=>{
   const key=readKey(),model=new URL(location.href).searchParams.get('fractal-model');
+  if(key==='relativistic-odyssey'){
+   const journey=new URL(location.href).searchParams.get('odyssey-model');
+   if(/^[0-8]$/.test(journey))return Number(journey);
+  }
   if(oldMoGraph.includes(key)){
    const index=oldMoGraph.indexOf(key);
    return index===0?0:1<<(index+4);
@@ -70,6 +74,8 @@
  }
  function address(){
   const url=new URL(location.href),key=byValue.get(current);
+  if(key==='relativistic-odyssey'&&typeof PresetSettings!=='undefined')url.searchParams.set('odyssey-model',PresetSettings.modelFor(current)??0);
+  else url.searchParams.delete('odyssey-model');
   if(key==='mandelbrot-dive'&&typeof PresetSettings!=='undefined')url.searchParams.set('dive-model',String(PresetSettings.model||0));
   else url.searchParams.delete('dive-model');
   if(key==='zen-string-spiral'&&typeof PresetSettings!=='undefined')url.searchParams.set('zen-model',PresetSettings.model);

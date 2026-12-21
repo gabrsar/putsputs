@@ -204,7 +204,7 @@ void main() {
       let energy=0, hue=0, lastCell=-1;
       const envelopes=new Float32Array(3);
       const surface={gl,program};
-      const optics=source.match(/^\/\/ @optics (shader-(?:opal|event-horizon|menger|space-grid|space-planes|space-ring))\s*$/m)?.[1];
+      const optics=source.match(/^\/\/ @optics (shader-(?:opal|menger|space-grid|space-planes|space-ring))\s*$/m)?.[1];
       const seasonMotion=location('iSeasonMotion');
       let seasonTarget=sliders.find(slider=>slider.name==='Estacao')?.value??0;
       let leafGrowth=null,fallAge=0,fallAmount=0,previousSeason=seasonTarget;

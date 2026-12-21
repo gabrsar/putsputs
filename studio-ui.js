@@ -122,7 +122,7 @@
    /fractal|mandel|menger|shader-opal|bulb-atlas/.test(slug)?'Fractal':
    /^(zen-|wine-|negroni)/.test(slug)?'Zen':entry.milkdrop?'MilkDrop':
    /spectral|scope|retro|vfd|science|sound|fft|guitar|visual.js|cochlea/.test(entry.value)?'Espectro':
-   /star|nebula|event-horizon|space-|hyperdrive|terrain|peaks|district|ruin/.test(slug)?'Espaço':
+   /star|nebula|space-|hyperdrive|terrain|peaks|district|ruin/.test(slug)?'Espaço':
    /organic|cloud|aurora|fire|storm|tide|perlin|dog-|embroidery/.test(slug)?'Orgânico':'Geométrico';
   return {label,kind};
  }

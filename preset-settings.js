@@ -141,8 +141,9 @@ const PresetSettings=(()=>{
  }
  const builtIn={
   'file:presets/relativistic-odyssey.js':[
+   {...slider('opticalFilter','Filtro óptico',0,1,1,0),options:['Cinematics','Physical Realism']},
    {...slider('quality','Qualidade',0,4,1,2),options:['Low','Medium','High','Ultra','Cinematic']},
-   slider('resolution','Resolução interna',.3,1,.05,.8),
+   slider('resolution','Resolução interna',.3,1,.05,1),
    slider('adaptive','Resolução dinâmica',0,1,1,1),
    slider('integration','Precisão das trajetórias',.6,2,.1,1),
    slider('samples','Amostras por espessura',2,16,1,6),
@@ -152,8 +153,16 @@ const PresetSettings=(()=>{
    slider('ring','Precisão do anel',.5,2,.1,1),
    slider('history','Acumulação temporal',0,.9,.05,.65),
    slider('bloom','Halo',0,2,.05,.8),
+   slider('astigmatism','Astigmatismo',0,2,.05,1.25),
+   slider('retention','Retenção de brilho',0,1,.05,.55),
    slider('blur','Rastro de movimento',0,2,.1,.6),
    slider('flight','Velocidade da câmera',.1,4,.1,1),
+   slider('shake','Tremor nas batidas',0,2,.05,1),
+   {...slider('visor','Visor de voo',0,1,1,1),options:['Não','Sim']},
+   {...slider('alertPulse','Alerta pulsante',0,1,1,1),options:['Não','Sim']},
+   {...slider('gForce','Visão em aceleração',0,1,1,1),options:['Não','Sim']},
+   {...slider('diskMusic','Distorção musical do disco',0,1,1,1),options:['Não','Sim']},
+   {...slider('explosions','Explosões',0,1,1,1),options:['Não','Sim']},
    slider('spin','Rotação do buraco negro',-1,1,.05,0),
    slider('thickness','Espessura do disco',.4,2,.1,1),
    slider('heat','Temperatura',.5,1.6,.05,1),
@@ -202,7 +211,7 @@ const PresetSettings=(()=>{
  };
  const meters=['meterMode','Barras','Linha','Espelhado'];
  const models={
-  'file:presets/relativistic-odyssey.js':['model','Relativistic Odyssey','Event Horizon','Accretion Storm','Tidal Graveyard','Photon Echoes','Ergosphere'],
+  'file:presets/relativistic-odyssey.js':['model','Relativistic Odyssey','Event Horizon','Accretion Storm','Tidal Graveyard','Photon Echoes','Ergosphere','Colossal','Juno · Órbita polar','Rasante no horizonte'],
   'file:presets/mograph.js':['model','Recursive Array','Contrafase','Metal','Fosco','Vidro','Monocromático',
    'Cubic Ocean','Helical Machine','Radial Bloom','Kinetic Lattice','Infinite Corridor','Morphing Swarm','Mechanical Mandala',
    'Dupla ramificação','Estrutura simples','Galeria','Fundo liso','Torção orbital','Espelhamento axial','Pendulum Choir'],
@@ -1255,8 +1264,9 @@ const PresetSettings=(()=>{
  updateStage();
  function requestModel(key,mods){
   const record=saved[key]??={model:0,edits:{}};
-  record.mods=mods;
+  if(key==='file:presets/relativistic-odyssey.js')record.model=mods;
+  else record.mods=mods;
   save(storageKey,saved);
  }
- return {bind,activate,enableCalm:()=>active?.enableCalm(),requestModel,modelFor:key=>active?.key===key?active.options.value:saved[key]?.mods,get model(){return active?.options.value;},refreshFilter,afterDraw,get reactivity(){return active?.values.reactivity??1;},get speed(){return Number(tempo.value)*(active?.values.motion??1);}};
+ return {bind,activate,enableCalm:()=>active?.enableCalm(),requestModel,modelFor:key=>active?.key===key?active.options.value:(key==='file:presets/relativistic-odyssey.js'?saved[key]?.model:saved[key]?.mods),get model(){return active?.options.value;},refreshFilter,afterDraw,get reactivity(){return active?.values.reactivity??1;},get speed(){return Number(tempo.value)*(active?.values.motion??1);}};
 })();

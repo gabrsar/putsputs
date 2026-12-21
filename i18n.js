@@ -1371,6 +1371,12 @@ Event Horizon|Event Horizon|事件视界|घटना क्षितिज|Hori
 Accretion Storm|Accretion Storm|吸积风暴|अभिवृद्धि तूफ़ान|Tormenta de acreción|عاصفة التراكم
 Tidal Graveyard|Tidal Graveyard|潮汐墓地|ज्वारीय मलबा|Cementerio de mareas|مقبرة المد والجزر
 Photon Echoes|Photon Echoes|光子回声|फ़ोटॉन की गूँज|Ecos de fotones|أصداء الفوتونات
+Visor de voo|Flight visor|飞行显示器|उड़ान डिस्प्ले|Visor de vuelo|شاشة الطيران
+Alerta pulsante|Pulsing warning|脉冲警报|स्पंदित चेतावनी|Alerta pulsante|تنبيه نابض
+Visão em aceleração|Acceleration vision effects|加速视觉效果|त्वरण के दृश्य प्रभाव|Visión bajo aceleración|تأثيرات الرؤية أثناء التسارع
+Filtro óptico|Optical filter|光学滤镜|ऑप्टिकल फ़िल्टर|Filtro óptico|مرشح بصري
+Rasante no horizonte|Horizon skim|掠过视界|क्षितिज के पास उड़ान|Vuelo rasante al horizonte|تحليق بمحاذاة الأفق
+Juno · Órbita polar|Juno · Polar orbit|朱诺 · 极轨道|जूनो · ध्रुवीय कक्षा|Juno · Órbita polar|جونو · مدار قطبي
 Ergosphere|Ergosphere|能层|एर्गोस्फ़ीयर|Ergosfera|الغلاف الإرغوي
 Qualidade|Quality|质量|गुणवत्ता|Calidad|الجودة
 Low|Low|低|कम|Baja|منخفضة
@@ -1386,7 +1392,12 @@ Destroços|Debris|碎片|मलबा|Escombros|الحطام
 Turbulência|Turbulence|湍流|विक्षोभ|Turbulencia|الاضطراب
 Precisão do anel|Photon ring accuracy|光子环精度|फ़ोटॉन वलय की सटीकता|Precisión del anillo de fotones|دقة حلقة الفوتونات
 Acumulação temporal|Temporal accumulation|时间累积|समय के साथ संचयन|Acumulación temporal|التراكم الزمني
+Astigmatismo|Astigmatism|散光|दृष्टिवैषम्य|Astigmatismo|اللابؤرية
+Retenção de brilho|Afterglow|余辉|प्रकाश अवशेष|Persistencia del brillo|توهج متبقٍ
 Rastro de movimento|Motion blur|运动模糊|मोशन ब्लर|Desenfoque de movimiento|ضبابية الحركة
+Tremor nas batidas|Beat shake|节拍震动|ताल पर कंपन|Vibración al ritmo|اهتزاز الإيقاع
+Distorção musical do disco|Music-driven disk distortion|音乐驱动的吸积盘扭曲|संगीत से डिस्क का विकृत होना|Distorsión musical del disco|تشوه القرص مع الموسيقى
+Explosões|Explosions|爆炸|विस्फोट|Explosiones|انفجارات
 Velocidade da câmera|Camera speed|相机速度|कैमरे की गति|Velocidad de la cámara|سرعة الكاميرا
 Rotação do buraco negro|Black hole spin|黑洞自旋|ब्लैक होल का घूर्णन|Giro del agujero negro|دوران الثقب الأسود
 Espessura do disco|Disk thickness|盘厚度|डिस्क की मोटाई|Grosor del disco|سمك القرص
@@ -1395,8 +1406,6 @@ Ecos gravitacionais|Gravitational echoes|引力回声|गुरुत्वी�
 Sincronizar ecos|Sync echoes|同步回声|गूँज सिंक करें|Sincronizar ecos|مزامنة الأصداء
 Jatos polares|Polar jets|极向喷流|ध्रुवीय जेट|Chorros polares|النفاثات القطبية
 Grão|Film grain|胶片颗粒|फ़िल्म ग्रेन|Grano de película|حبيبات الفيلم
-Shader · Buraco negro|Shader · Black hole|着色器 · 黑洞|शेडर · ब्लैक होल|Shader · Agujero negro|تظليل · ثقب أسود
-Um disco luminoso se curva em torno do horizonte de eventos (Event Horizon). Ajuste a inclinação para mudar a perspectiva.|A glowing disk bends around the event horizon. Adjust the tilt to change the perspective.|发光的圆盘在事件视界周围弯曲。调整倾角可改变视角。|एक चमकती डिस्क घटना क्षितिज के चारों ओर मुड़ती है। नज़रिया बदलने के लिए झुकाव बदलें।|Un disco luminoso se curva alrededor del horizonte de sucesos. Ajusta la inclinación para cambiar la perspectiva.|ينحني قرص مضيء حول أفق الحدث. اضبط الميل لتغيير المنظور.
 Shader · Distrito neon|Shader · Neon district|着色器 · 霓虹街区|शेडर · नीयन इलाका|Shader · Distrito de neón|تظليل · حي النيون
 Viagem entre prédios e letreiros de neon refletidos no asfalto molhado.|Travel past buildings and neon signs reflected on wet pavement.|穿行于楼宇之间，霓虹招牌倒映在湿漉漉的路面上。|इमारतों और गीली सड़क पर झलकते नीयन संकेतों के बीच सफ़र करें।|Viaja entre edificios y letreros de neón reflejados en el asfalto mojado.|تجوّل بين المباني ولافتات النيون المنعكسة على الأسفلت المبلل.
 Shader · Ruínas em trânsito|Shader · Ruins in motion|着色器 · 流动的废墟|शेडर · गतिमान खंडहर|Shader · Ruinas en tránsito|تظليل · أطلال متحركة
