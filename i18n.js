@@ -1365,6 +1365,36 @@ Passarinhos|Birdsong|鸟鸣|पक्षियों की चहचहाह�
 Escritório|Office|办公室|दफ़्तर|Oficina|مكتب
 Ondas do mar|Ocean waves|海浪|समुद्र की लहरें|Olas del mar|أمواج البحر
 Sincronizar raios|Sync lightning|同步闪电|बिजली की चमक सिंक करें|Sincronizar rayos|مزامنة البرق
+Relativistic Odyssey|Relativistic Odyssey|相对论奥德赛|सापेक्षिक अंतरिक्ष यात्रा|Odisea relativista|رحلة نسبية
+Atravesse um cinturão de destroços, mergulhe no plasma e veja a música ecoar em torno de um buraco negro.|Fly through a debris belt, dive into plasma and watch music echo around a black hole.|穿越碎片带，潜入等离子体，观看音乐在黑洞周围回响。|मलबे की पट्टी से गुज़रें, प्लाज़्मा में उतरें और ब्लैक होल के चारों ओर संगीत की गूँज देखें।|Cruza un cinturón de escombros, sumérgete en el plasma y observa cómo la música resuena alrededor de un agujero negro.|اعبر حزام الحطام واغص في البلازما وشاهد صدى الموسيقى حول ثقب أسود.
+Event Horizon|Event Horizon|事件视界|घटना क्षितिज|Horizonte de sucesos|أفق الحدث
+Accretion Storm|Accretion Storm|吸积风暴|अभिवृद्धि तूफ़ान|Tormenta de acreción|عاصفة التراكم
+Tidal Graveyard|Tidal Graveyard|潮汐墓地|ज्वारीय मलबा|Cementerio de mareas|مقبرة المد والجزر
+Photon Echoes|Photon Echoes|光子回声|फ़ोटॉन की गूँज|Ecos de fotones|أصداء الفوتونات
+Ergosphere|Ergosphere|能层|एर्गोस्फ़ीयर|Ergosfera|الغلاف الإرغوي
+Qualidade|Quality|质量|गुणवत्ता|Calidad|الجودة
+Low|Low|低|कम|Baja|منخفضة
+Medium|Medium|中|मध्यम|Media|متوسطة
+High|High|高|उच्च|Alta|عالية
+Ultra|Ultra|超高|अति उच्च|Ultra|فائقة
+Cinematic|Cinematic|电影级|सिनेमाई|Cinemática|سينمائية
+Resolução interna|Internal resolution|内部渲染分辨率|आंतरिक रिज़ॉल्यूशन|Resolución interna|الدقة الداخلية
+Resolução dinâmica|Dynamic resolution|动态分辨率|डायनेमिक रिज़ॉल्यूशन|Resolución dinámica|الدقة الديناميكية
+Precisão das trajetórias|Ray integration accuracy|光线积分精度|किरण गणना की सटीकता|Precisión de las trayectorias|دقة مسارات الضوء
+Amostras por espessura|Samples per disk thickness|每层盘厚采样数|डिस्क की मोटाई में नमूने|Muestras por grosor del disco|عينات عبر سمك القرص
+Destroços|Debris|碎片|मलबा|Escombros|الحطام
+Turbulência|Turbulence|湍流|विक्षोभ|Turbulencia|الاضطراب
+Precisão do anel|Photon ring accuracy|光子环精度|फ़ोटॉन वलय की सटीकता|Precisión del anillo de fotones|دقة حلقة الفوتونات
+Acumulação temporal|Temporal accumulation|时间累积|समय के साथ संचयन|Acumulación temporal|التراكم الزمني
+Rastro de movimento|Motion blur|运动模糊|मोशन ब्लर|Desenfoque de movimiento|ضبابية الحركة
+Velocidade da câmera|Camera speed|相机速度|कैमरे की गति|Velocidad de la cámara|سرعة الكاميرا
+Rotação do buraco negro|Black hole spin|黑洞自旋|ब्लैक होल का घूर्णन|Giro del agujero negro|دوران الثقب الأسود
+Espessura do disco|Disk thickness|盘厚度|डिस्क की मोटाई|Grosor del disco|سمك القرص
+Temperatura|Temperature|温度|तापमान|Temperatura|درجة الحرارة
+Ecos gravitacionais|Gravitational echoes|引力回声|गुरुत्वीय गूँज|Ecos gravitacionales|أصداء الجاذبية
+Sincronizar ecos|Sync echoes|同步回声|गूँज सिंक करें|Sincronizar ecos|مزامنة الأصداء
+Jatos polares|Polar jets|极向喷流|ध्रुवीय जेट|Chorros polares|النفاثات القطبية
+Grão|Film grain|胶片颗粒|फ़िल्म ग्रेन|Grano de película|حبيبات الفيلم
 Shader · Buraco negro|Shader · Black hole|着色器 · 黑洞|शेडर · ब्लैक होल|Shader · Agujero negro|تظليل · ثقب أسود
 Um disco luminoso se curva em torno do horizonte de eventos (Event Horizon). Ajuste a inclinação para mudar a perspectiva.|A glowing disk bends around the event horizon. Adjust the tilt to change the perspective.|发光的圆盘在事件视界周围弯曲。调整倾角可改变视角。|एक चमकती डिस्क घटना क्षितिज के चारों ओर मुड़ती है। नज़रिया बदलने के लिए झुकाव बदलें।|Un disco luminoso se curva alrededor del horizonte de sucesos. Ajusta la inclinación para cambiar la perspectiva.|ينحني قرص مضيء حول أفق الحدث. اضبط الميل لتغيير المنظور.
 Shader · Distrito neon|Shader · Neon district|着色器 · 霓虹街区|शेडर · नीयन इलाका|Shader · Distrito de neón|تظليل · حي النيون

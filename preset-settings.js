@@ -140,6 +140,28 @@ const PresetSettings=(()=>{
   ];
  }
  const builtIn={
+  'file:presets/relativistic-odyssey.js':[
+   {...slider('quality','Qualidade',0,4,1,2),options:['Low','Medium','High','Ultra','Cinematic']},
+   slider('resolution','Resolução interna',.3,1,.05,.8),
+   slider('adaptive','Resolução dinâmica',0,1,1,1),
+   slider('integration','Precisão das trajetórias',.6,2,.1,1),
+   slider('samples','Amostras por espessura',2,16,1,6),
+   slider('rocks','Destroços',0,2,.1,1),
+   slider('dust','Partículas',0,2,.1,1),
+   slider('detail','Turbulência',0,2,.1,1),
+   slider('ring','Precisão do anel',.5,2,.1,1),
+   slider('history','Acumulação temporal',0,.9,.05,.65),
+   slider('bloom','Halo',0,2,.05,.8),
+   slider('blur','Rastro de movimento',0,2,.1,.6),
+   slider('flight','Velocidade da câmera',.1,4,.1,1),
+   slider('spin','Rotação do buraco negro',-1,1,.05,0),
+   slider('thickness','Espessura do disco',.4,2,.1,1),
+   slider('heat','Temperatura',.5,1.6,.05,1),
+   slider('echo','Ecos gravitacionais',0,3,.1,1),
+   slider('syncEcho','Sincronizar ecos',0,1,1,1),
+   slider('jets','Jatos polares',0,1,1,1),
+   slider('grain','Grão',0,1,.05,.15)
+  ],
   'file:presets/mograph.js':moGraphFields(),
   'file:presets/fractal-julia.js':[slider('delay','Atraso do giro (s)',0,2,.05,.8)],
   'file:presets/shader-arrays.js':[
@@ -180,6 +202,7 @@ const PresetSettings=(()=>{
  };
  const meters=['meterMode','Barras','Linha','Espelhado'];
  const models={
+  'file:presets/relativistic-odyssey.js':['model','Relativistic Odyssey','Event Horizon','Accretion Storm','Tidal Graveyard','Photon Echoes','Ergosphere'],
   'file:presets/mograph.js':['model','Recursive Array','Contrafase','Metal','Fosco','Vidro','Monocromático',
    'Cubic Ocean','Helical Machine','Radial Bloom','Kinetic Lattice','Infinite Corridor','Morphing Swarm','Mechanical Mandala',
    'Dupla ramificação','Estrutura simples','Galeria','Fundo liso','Torção orbital','Espelhamento axial','Pendulum Choir'],

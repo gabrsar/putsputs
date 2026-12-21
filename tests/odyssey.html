@@ -1,0 +1,47 @@
+<!doctype html><meta charset="utf-8"><title>Odyssey flight checks</title>
+<body><pre></pre><script>
+try {
+ const params=new URLSearchParams(location.search);
+ const req=new XMLHttpRequest();
+ req.open('GET','../presets/relativistic-odyssey.js',false);
+ req.send();
+ // Seek once, then keep the real clocks, camera, history and WebGL allocations alive.
+ const seek='travel=0;}';
+ if(!req.responseText.includes(seek))throw Error('Missing flight initialization');
+ const source=req.responseText.replace(seek,'travel=s.position;time=flow=s.start;}');
+ const draw=new Function('p','a','s',source.replace('old=cam;count++;','s.hdr=raw.fbo;old=cam;count++;'));
+ const width=Number(params.get('width'))||576,height=Math.round(width*9/16);
+ const results=[],s={},p={width,height};
+ let canvas,energy=0;
+ const a={dt:params.has('long')?.1:1/60,directWebGL:true,presentWebGL:c=>canvas=c,energy:()=>energy,
+  presetParams:{adaptive:0,quality:Number(params.get('quality')??2),resolution:Number(params.get('scale')||.8)}};
+ for(const pos of (params.get('route')||'0,2,5,6,8,11,15').split(',')){
+  s.position=Number(pos);s.start=s.position/.099;
+  a.presetParams.model=Number(params.get('model'))||0;
+  energy=Number(params.get('energy'))||0;
+  const times=[];
+  for(let i=0;i<(params.has('long')?9000:Number(params.get('frames')||2));i++){
+   if(params.has('long'))energy=i<3000?0:i<6000?.015+.007*Math.sin(i):i%5===0?.85:.17;
+   const start=performance.now();
+   draw(p,a,s);
+   const gl=canvas.getContext('webgl2');
+   gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));
+   times.push(Math.round((performance.now()-start)*10)/10);
+   if(i%300===0){
+    gl.bindFramebuffer(gl.FRAMEBUFFER,s.hdr);
+    const pixels=new Float32Array(4*width*height);
+    const ratio=Math.min(1,a.presetParams.resolution*Math.sqrt([.59,.8,1,1.25,1.55][a.presetParams.quality]));
+    gl.readPixels(0,0,Math.ceil(width*ratio),Math.ceil(height*ratio),gl.RGBA,gl.FLOAT,pixels);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+    if(!pixels.every(Number.isFinite))throw Error('Invalid HDR value at '+i);
+   }
+   if(gl.getError()||gl.isContextLost())throw Error('WebGL error');
+  }
+  const gl=canvas.getContext('webgl2'),ext=gl.getExtension('WEBGL_debug_renderer_info');
+  results.push({pos,times:params.has('long')?[times.length,Math.max(...times),times.reduce((x,y)=>x+y)/times.length]:times,device:ext&&gl.getParameter(ext.UNMASKED_RENDERER_WEBGL),
+   png:params.has('bench')?'':params.has('preview')?canvas.toDataURL('image/webp',.9):canvas.toDataURL()});
+  s.dispose();delete s.draw;
+ }
+ document.querySelector('pre').textContent=JSON.stringify(results);
+}catch(e){document.querySelector('pre').textContent=e.stack;}
+</script>

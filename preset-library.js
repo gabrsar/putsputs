@@ -29,6 +29,7 @@
     {"name": "VFD · matriz de pixels", "path": "presets/vfd-pixel-matrix.js", "text": "Matriz fluorescente âmbar de 104 × 36 pontos, relógio e halos locais sobre a grade escura."},
     {"name": "Sound Waves · matéria em interferência", "path": "presets/sound-wave-field.js", "text": "Campo amplo de interferência com duas fontes, waveform no relevo e vinheta suave; clique move a fonte e W alterna linhas/pontos."},
     {name:'Moiré Fluido · zoom e metamorfose',path:'presets/moire-fluid.js',text:'Moiré com espessura, cores, ângulos, zoom e proporções seguindo alvos aleatórios independentes e suaves.'},
+    {name:'Relativistic Odyssey',path:'presets/relativistic-odyssey.js',text:'Atravesse um cinturão de destroços, mergulhe no plasma e veja a música ecoar em torno de um buraco negro.'},
     {name:'Shader · Buraco negro',path:'presets/shader-event-horizon.frag',text:'Um disco luminoso se curva em torno do horizonte de eventos (Event Horizon). Ajuste a inclinação para mudar a perspectiva.'},
     {name:'Shader · Distrito neon',path:'presets/shader-neon-district.js',text:'Viagem entre prédios e letreiros de neon refletidos no asfalto molhado.'},
     {name:'Shader · Ruínas em trânsito',path:'presets/shader-ruin-flight.js',text:'Sobrevoe uma cidade em ruínas com tráfego ao ritmo da música.'},
@@ -178,7 +179,7 @@
   }
   function isIntense(value){
     const slug=value.replace(/^file:presets\//,'').replace(/\.(js|frag)$/,'');
-    return intense.has(slug)||slug.startsWith('milkdrop-')||value.startsWith('milkdrop:')||
+    return intense.has(slug)||slug==='relativistic-odyssey'||slug.startsWith('milkdrop-')||value.startsWith('milkdrop:')||
       (value.startsWith('local:')||value.startsWith('lab-'))&&!!findEntry(value)?.milkdrop;
   }
   const included=value=>allows(value)&&!disabled.has(value)&&!hiddenPresets.has(value);
@@ -511,7 +512,8 @@
     entries({includeMerged=false}={}){
       const bundled=library.filter(entry=>includeMerged||!hiddenPresets.has(entryValue(entry))).map(entry=>({value:entryValue(entry),name:entry.name,text:entry.text,
         milkdrop:entry.milkdrop||entry.path?.startsWith('presets/milkdrop-')||typeof entry.code==='string'&&MilkDrop.isPreset(entry.code),enabled:included(entryValue(entry)),blocked:!allows(entryValue(entry)),
-        originalName:entry.originalName,preparing:!available(entryValue(entry)),staticPreview:entryValue(entry)===gardenValue}));
+        originalName:entry.originalName,preparing:!available(entryValue(entry)),
+        staticPreview:[gardenValue,'file:presets/relativistic-odyssey.js'].includes(entryValue(entry))}));
       return selectedArchive&&select.value===selectedArchive.value?[...bundled,selectedArchive]:bundled;
     },
     loadArchive(entry){
