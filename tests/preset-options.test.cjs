@@ -49,6 +49,29 @@ test('Camera and material have independent defaults in Menger',()=>{
  assert.equal(value,5);
 });
 
+test('Odyssey effect switches default on and preserve the saved visor and camera',()=>{
+ const key='file:presets/relativistic-odyssey.js';
+ const definitions=source.slice(source.indexOf(' const slider='),source.indexOf(' function refreshFilter'));
+ const binding=source.slice(source.indexOf(' function bind('),source.indexOf(' const defaultTint='));
+ const saved={};
+ const bind=new Function('saved','stageLook',definitions+binding+';return bind')(saved,{style:0,levels:{}});
+ const look=bind(key);
+ assert.deepEqual(look.fields.filter(f=>f.effectSwitch).map(f=>f.name),['vignette','visor']);
+ assert.equal(look.values.vignette,1);
+ assert.equal(look.values.visor,1);
+ saved[key].model=8;
+ saved[key].edits[0]={visor:0};
+ const restored=bind(key);
+ assert.equal(restored.values.model,8);
+ assert.equal(restored.values.visor,0);
+ assert.equal(restored.values.vignette,1);
+ saved[key].edits[0]={vignette:0,visor:1};
+ restored.load();
+ assert.equal(restored.values.vignette,0);
+ assert.equal(restored.values.visor,1);
+ assert.equal(restored.values.model,8);
+});
+
 test('Style, intensity and common edits carry across presets',()=>{
  const definitions=source.slice(source.indexOf(' const slider='),source.indexOf(' function refreshFilter'));
  const binding=source.slice(source.indexOf(' function bind('),source.indexOf(' const defaultTint='));

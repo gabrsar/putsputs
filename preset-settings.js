@@ -158,7 +158,8 @@ const PresetSettings=(()=>{
    slider('blur','Rastro de movimento',0,2,.1,.6),
    slider('flight','Velocidade da câmera',.1,4,.1,1),
    slider('shake','Tremor nas batidas',0,2,.05,1),
-   {...slider('visor','Visor de voo',0,1,1,1),options:['Não','Sim']},
+   {...slider('vignette','Vinheta',0,1,1,1),options:['Não','Sim'],effectSwitch:true},
+   {...slider('visor','HUD',0,1,1,1),options:['Não','Sim'],effectSwitch:true},
    {...slider('alertPulse','Alerta pulsante',0,1,1,1),options:['Não','Sim']},
    {...slider('gForce','Visão em aceleração',0,1,1,1),options:['Não','Sim']},
    {...slider('diskMusic','Distorção musical do disco',0,1,1,1),options:['Não','Sim']},
@@ -862,7 +863,10 @@ const PresetSettings=(()=>{
    row.firstElementChild.textContent=title;
    group.className='model-options';
    group.id ||= 'model-options-'+summaries.length;
+   // Field switches use the existing per-style edits, leaving camera IDs intact.
+   const enabled=id=>id.effectSwitch?look.fieldValue(id.name)!==0:options.enabled(options.value,id);
    function optionLabel(id){
+    if(id.effectSwitch)return id.label;
     if(field)return field.options[id-field.min];
     if(id!==0)return look.models[id];
     if(look.key==='file:presets/mograph.js')return {2:'Cerâmica',13:'Articulações',15:'Anfiteatro'}[ids[1]]??look.models[id];
@@ -904,7 +908,7 @@ const PresetSettings=(()=>{
     }
    };
    summaries.push(()=>{
-    const count=toggles?ids.filter(id=>options.enabled(options.value,id)).length:0;
+    const count=toggles?ids.filter(enabled).length:0;
     value.textContent=field?optionLabel(look.fieldValue(field.name)):
      toggles?String(count):optionLabel(selected(options.value,ids));
     if(compact){
@@ -931,13 +935,19 @@ const PresetSettings=(()=>{
      button.prepend(icon);
     }
     const active=()=>field?look.fieldValue(field.name)===id:
-     toggles?options.enabled(options.value,id):selected(options.value,ids)===id;
+     toggles?enabled(id):selected(options.value,ids)===id;
     const next=()=>{
      if(toggles)return options.toggle(options.value,id);
      const value=choose(options.value,ids,id);
      return bench&&id!==1?value&~6:value;
     };
     button.onclick=()=>{
+     if(id.effectSwitch){
+      editField(id,active()?0:1);
+      look.persist();
+      syncFields();
+      return;
+     }
      if(field){
       editField(field,id);
       look.persist();
@@ -986,7 +996,10 @@ const PresetSettings=(()=>{
    }else if(look.key==='file:presets/arrays.js'){
     addRow('Resposta à música',[16,18,17,15],true);
     addRow('Efeitos',[13,14],true);
-   }else if(effects.length)addRow('Efeitos',effects,true);
+   }else{
+    const switches=effects.concat(look.fields.filter(field=>field.effectSwitch));
+    if(switches.length)addRow('Efeitos',switches,true);
+   }
   }else modelGroup.replaceChildren();
   for(const field of shaderChoices){
    addRow(field.label,field.options.map((_,index)=>field.min+index),false,0,field);
@@ -1013,6 +1026,7 @@ const PresetSettings=(()=>{
   }
   const controls=[];
   for(const field of look.fields){
+   if(field.effectSwitch)continue;
    const label=document.createElement('label'),input=document.createElement(field.options?'select':'input');
    label.className='field';
    if(garden&&field.name==='uniform:Arvores')treeControls.push(label);

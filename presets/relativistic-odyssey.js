@@ -1007,7 +1007,7 @@ if(!s.draw){
  const finish=common+`
  uniform sampler2D frame,exposure,bloom;
  uniform vec4 optics;
- uniform float sensorNoise,replay,loss,deferVision;
+ uniform float sensorNoise,replay,loss,vignetteStrength;
  uniform sampler2D receivedFrame;
  uniform vec3 burn;
  void main(){
@@ -1026,16 +1026,17 @@ if(!s.draw){
     return;
    }
   }
+  vec2 q=uv-.5;
+  float vignette=1.-vignetteStrength*smoothstep(.055,.49,dot(q,q));
   if(physical>.5){
    // Neutral display mapping with fixed exposure for comparisons across views.
    vec3 hdr=textureLod(frame,uv,0.).rgb;
    hdr*=inversesqrt(1.+.55*max(0.,max(hdr.r,max(hdr.g,hdr.b))-.6));
    vec3 mapped=hdr/(1.+hdr);
    color=vec4(mix(12.92*mapped,1.055*pow(mapped,vec3(1./2.4))-.055,
-    step(vec3(.0031308),mapped)),1.);
+    step(vec3(.0031308),mapped))*vignette,1.);
    return;
   }
-  vec2 q=uv-.5;
   vec3 x=textureLod(frame,uv,0.).rgb;
   x.r=mix(x.r,textureLod(frame,uv+q/res,0.).r,.25);
   // Tangential spread increases off axis. Keep the focused core sharp.
@@ -1054,7 +1055,6 @@ if(!s.draw){
   x=x*(2.15*x+.05)/(x*(2.36*x+.64)+.15);
   x=mix(vec3(dot(x,vec3(.2126,.7152,.0722))),x,1.08);
   float grain=(hash(gl_FragCoord.xy+fract(clock))-.5)*(.0039+.033*optics.y+sensorNoise);
-  float vignette=1.-(1.-deferVision)*.48*smoothstep(.055,.49,dot(q,q));
   vec3 display=pow(clamp(x,0.,1.),vec3(.4545))*vignette+grain;
   if(burn.z>0.){
    vec2 local=(uv-burn.xy)*vec2(4.,4.5);
@@ -1073,7 +1073,7 @@ if(!s.draw){
  in vec2 uv;
  uniform sampler2D composite;
  uniform vec2 tremor;
- uniform float blackout,aspect;
+ uniform float blackout,aspect,vignetteStrength;
  out vec4 color;
  void main(){
   vec2 q=uv-.5;
@@ -1089,7 +1089,7 @@ if(!s.draw){
    rgb=mix(rgb,smear/8.,.95*load);
    rgb=mix(rgb,vec3(dot(rgb,vec3(.2126,.7152,.0722))),.57*load);
   }
-  float vignette=1.-.48*smoothstep(.055,.49,dot(q,q));
+  float vignette=1.-vignetteStrength*smoothstep(.055,.49,dot(q,q));
   color=vec4(rgb*vignette*(1.-.94*load),1.);
  }`;
  const canvas=document.createElement('canvas');
@@ -1550,6 +1550,7 @@ if(!s.draw){
   // Integrate cadence so changing radius never causes a burst of skipped beats.
   alarmPhase=alertAge<1.5?0:(alarmPhase+dt*(.82+.62*(1-smooth(1.055,2,distance))))%1;
   const reduced=reducedMotion||o.alertPulse===0;
+  const vignetteStrength=o.vignette===0?0:.48;
   const throughVisor=m===skim&&!physical&&o.gForce!==0&&(opacity>0||cam.blackout>0);
   const resized=canvas.width!==w||canvas.height!==h;
   const reset=resized||old?.physical!==physical||physical;
@@ -1626,7 +1627,7 @@ if(!s.draw){
    }else{
     const fading=packet==='live'&&burnTime>0;
     const burn=[burnX,burnY,fading?.55*smooth(0,3.2,burnTime):0];
-    pass(3,destination,{physical,replay:0,deferVision:throughVisor?1:0,burn,loss:packet==='partial'?.91*missing:0,sensorNoise:effects.noise,optics:[o.bloom??.8,o.grain??.15,o.astigmatism??1.25,retention]},
+    pass(3,destination,{physical,replay:0,vignetteStrength:throughVisor?0:vignetteStrength,burn,loss:packet==='partial'?.91*missing:0,sensorNoise:effects.noise,optics:[o.bloom??.8,o.grain??.15,o.astigmatism??1.25,retention]},
      {frame:current.tex,exposure:exposure.tex,bloom:bloom.tex,receivedFrame:packet==='partial'?received:fading?imprint:current.tex});
     if(packet==='capture'||packet==='partial'){
      gl.bindTexture(T,received);
@@ -1649,14 +1650,14 @@ if(!s.draw){
     }
    }
   }else{
-   pass(3,null,{physical,replay:0,loss:0},{frame:current.tex});
+   pass(3,null,{physical,replay:0,loss:0,vignetteStrength},{frame:current.tex});
   }
   if(m===skim)warning(cam,w,h,current.tex,physical,spin,o.astigmatism??1.25,opacity,reduced);
   if(throughVisor){
    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(T,composite);
    gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,cam.blackout>.001?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);
    if(cam.blackout>.001)gl.generateMipmap(T);
-   pass(7,null,{aspect:w/h,blackout:cam.blackout,tremor:[cam.tremor[0]*h/w,cam.tremor[1]]},{composite});
+   pass(7,null,{aspect:w/h,vignetteStrength,blackout:cam.blackout,tremor:[cam.tremor[0]*h/w,cam.tremor[1]]},{composite});
   }
   old=cam;count++;
   if(a.directWebGL&&a.presentWebGL)a.presentWebGL(canvas);
