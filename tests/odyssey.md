@@ -26,7 +26,7 @@ The rays start in the moving observer frame. The boost to a local static frame p
 
 ## Flight controls
 
-The horizon skim issues three localized pulses on approach, switches to an emergency warning and confirms escape above 2 Rs. The flight visor, pulsing warning and acceleration effects have separate switches. Reduced motion suppresses the alarm pulses. The visitor's language selects Portuguese or English visor text. The music can change the pace. Physical Realism disables music-driven gas distortion, explosions, receiver failures and the pilot's blackout.
+The horizon skim issues three localized pulses on approach, switches to an emergency warning and confirms escape above 2 Rs. After 1.85 seconds of green confirmation, the panel compresses into a line. Both ends meet in a central point of light that switches off at 2.65 seconds. The flight visor, pulsing warning and acceleration effects have separate switches. Reduced motion suppresses the alarm pulses and closes the visor without animation. The visitor's language selects Portuguese or English visor text. The music can change the pace. Physical Realism disables music-driven gas distortion, explosions, receiver failures and the pilot's blackout.
 
 ## Reproduction and limits
 

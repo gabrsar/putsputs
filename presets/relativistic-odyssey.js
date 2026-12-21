@@ -68,7 +68,11 @@ if(!s.draw){
  // Operational threshold, separate from the event horizon at 1 Rs.
  const safetyRadius=2;
  function warningOpacity(r,outbound,elapsed){
-  return outbound?1-smooth(1.85,2.85,elapsed):Number(r<2.65);
+  return Number(outbound?elapsed<2.65:r<2.65);
+ }
+ function foldVisor(elapsed){
+  // Fold vertically into a luminous seam before pulling both tips inward.
+  return {height:1-smooth(1.85,2.15,elapsed),width:1-smooth(2.13,2.54,elapsed)};
  }
  // Three distinct local alarms on entry. Keep the numbers visible between peaks.
  function annunciator(r,outbound,age,reduced=false,alarmPhase=0){
@@ -78,7 +82,7 @@ if(!s.draw){
   const phase=entry?age*2:alarmPhase;
   const cycle=phase-Math.floor(phase);
   const beat=1-smooth(.16,.61,cycle);
-  const pulse=reduced||safe?.35:entry?beat:.22+.78*beat;
+  const pulse=reduced||safe?.35:entry?1-smooth(.39,.48,cycle):.22+.78*beat;
   const level=safe?0:outbound?.55*danger:entry?1:.48+.52*danger;
   return {safe,danger,entry,pulse,level};
  }
@@ -1162,7 +1166,7 @@ if(!s.draw){
  in vec2 uv;
  uniform sampler2D panel,echoPanel,environment;
  uniform vec3 sway,lag;
- uniform float opacity,echoGain,reflectionLevel,astigmatism;
+ uniform float opacity,echoGain,reflectionLevel,astigmatism,glassHeight;
  out vec4 color;
  vec2 projectPanel(vec2 p,vec3 motion){
   p+=motion.xy+vec2(p.y*.5625,-p.x*1.77778)*motion.z;
@@ -1183,6 +1187,7 @@ if(!s.draw){
   vec3 light=textureLod(environment,reflected,reflectionLevel).rgb;
   light=light/(1.+light);
   float glint=1.-smoothstep(0.,.14,abs(glass.x+.46*glass.y+.52+7.*sway.x));
+  mask*=glassHeight;
   vec3 sheen=mask*(light*.11+vec3(.18,.72,1.)*(.026+.064*glint));
   vec2 axis=vec2(p.y,-p.x)*vec2(.035,.065)*astigmatism;
   vec3 flare=.5*(textureLod(panel,st+axis,3.).rgb+textureLod(panel,st-axis,3.).rgb);
@@ -1262,6 +1267,8 @@ if(!s.draw){
   const emergency=!cam.outbound&&r<1.25;
   const accent=safe?green:cam.outbound?ice:r>=2?amber:red;
   const flash=level*pulse;
+  const folding=safe&&clearTime>=1.85&&!reducedMotion;
+  const blink=entry&&!reduced;
   const width=Math.round(.8*Math.min(w,h*16/9)),height=Math.round(width*9/16);
   if(hud.stamp===null||hud.tick!==Math.floor(alertAge*30)){
    hud.last=hud.stamp;
@@ -1272,6 +1279,11 @@ if(!s.draw){
    hud.tick=Math.floor(alertAge*30);
    c.clearRect(0,0,800,240);
    c.save();c.translate(400,-120);
+   const fold=foldVisor(clearTime);
+   c.save();
+   if(folding){
+    c.translate(0,250);c.scale(1,fold.height);c.translate(0,-250);
+   }
    const line=(pts,col,size=2)=>{
     c.strokeStyle=col;c.lineWidth=size;c.beginPath();
     for(let i=0;i<pts.length;i+=2)c.lineTo(pts[i],pts[i+1]);
@@ -1321,7 +1333,8 @@ if(!s.draw){
    label(pt?'CORTE DE SEGURANÇA':'SAFETY LIMIT',198,321,15,green);
    rangeDigits(c,r,safe?'#b0ffe0':white);
    label('Rs',84,255,20,ice);
-   const msg=safe?(pt?'SAÍDA CONFIRMADA':'ESCAPE CONFIRMED'):
+   const msg=blink?(pt?'PERIGO  •  APROXIMAÇÃO':'WARNING  •  PROXIMITY'):
+    safe?(pt?'SAÍDA CONFIRMADA':'ESCAPE CONFIRMED'):
     cam.outbound?(pt?'EM FUGA':'ESCAPING'):
     emergency?(pt?'INICIAR SAÍDA DE EMERGÊNCIA':'INITIATE EMERGENCY ESCAPE'):
     r<1.5?(pt?'MARGEM CRÍTICA':'CRITICAL CLEARANCE'):
@@ -1329,12 +1342,22 @@ if(!s.draw){
     (pt?'ALERTA DE PROXIMIDADE':'PROXIMITY ALERT');
    glow(0,192,275,44,safe?'rgba(20,255,121,.45)':cam.outbound?'rgba(48,210,255,.22)':
     'rgba(255,40,5,'+(.19+.55*flash)+')');
+   if(blink&&pulse>.5){
+    c.save();
+    c.shadowColor='#ff3900';c.shadowBlur=16;
+    c.fillStyle='rgba(255,58,8,.75)';
+    c.beginPath();
+    for(const [x,y] of [[-192,173],[192,173],[176,211],[-176,211]])c.lineTo(x,y);
+    c.closePath();c.fill();
+    line([-188,173,188,173],amber,2);
+    c.restore();
+   }
    c.shadowBlur=6;c.shadowColor=accent;
    for(const side of [-1,1]){
     c.save();c.scale(side,1);
     // A short inward chase signals the boundary crossing without a screen flash.
     for(let j=0;j<3;j++){
-     const x=202+17*j+13*(1-pulse);
+     const x=202+17*j+(blink?44*(1-(alertAge*2)%1):13*(1-pulse));
      c.globalAlpha=safe?.28:.14+(.83-.19*j)*flash;
      line([x+9,182,x,192,x+9,202],accent,4);
     }
@@ -1350,7 +1373,19 @@ if(!s.draw){
    c.shadowBlur=0;
    c.globalAlpha=safe||cam.outbound?1:.65+.35*pulse;
    label(msg,0,199,emergency?19:21,flash>.6?white:accent,700);
-   c.globalAlpha=1;
+   c.restore();
+   if(folding){
+    const extent=280*fold.width;
+    const power=1-fold.height;
+    c.shadowBlur=12;c.shadowColor=green;
+    if(extent>0)line([-extent,250,extent,250],green,3*power+.01);
+    for(const side of [-1,1]){
+     const x=side*extent;
+     glow(x,250,34,16,'rgba(52,255,172,'+power*.7+')');
+     c.fillStyle='rgba(218,255,241,'+power+')';
+     c.fillRect(x-3,247,6,6);
+    }
+   }
    c.restore();
    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(T,hud.tex);
    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
@@ -1367,11 +1402,12 @@ if(!s.draw){
    gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(T,tex);gl.uniform1i(loc[name],unit);
   }
   gl.uniform1f(loc.reflectionLevel,physical?0:3.5);
-  gl.uniform1f(loc.echoGain,hud.last===null?0:.32*exp(-(alertAge-hud.last)/.084));
+  gl.uniform1f(loc.echoGain,folding||blink||hud.last===null?0:.32*exp(-(alertAge-hud.last)/.084));
   gl.uniform3f(loc.lag,hud.lag.x,hud.lag.y,hud.lag.roll);
   gl.uniform3f(loc.sway,visor.x,visor.y,visor.roll);
-  gl.uniform1f(loc.opacity,opacity*(entry&&!reduced?.59+.41*pulse:1));
+  gl.uniform1f(loc.opacity,opacity*(blink?.18+.82*pulse:1));
   gl.uniform1f(loc.astigmatism,astigmatism);
+  gl.uniform1f(loc.glassHeight,folding?foldVisor(clearTime).height:1);
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.BLEND);gl.disable(gl.SCISSOR_TEST);
  }

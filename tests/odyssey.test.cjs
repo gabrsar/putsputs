@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const source=fs.readFileSync(require.resolve('../presets/relativistic-odyssey.js'),'utf8');
 const simulation=()=>new Function('s',source.slice(0,source.indexOf(' const common='))+
-  'return {particleVelocity,sceneScale,pose,flightFrame,warningOpacity,annunciator,listen,audio,paths,routes,populate,stabilize,interference,receive,occasionalLoss,diskLoss,fallingRock,fallTime,beginFall(cam){model=6;updateBurst(cam,{},1)},advance(dt){time+=dt},get travel(){return travel}}}')({});
+  'return {particleVelocity,sceneScale,pose,flightFrame,warningOpacity,foldVisor,annunciator,listen,audio,paths,routes,populate,stabilize,interference,receive,occasionalLoss,diskLoss,fallingRock,fallTime,beginFall(cam){model=6;updateBurst(cam,{},1)},advance(dt){time+=dt},get travel(){return travel}}}')({});
 
 test('Observer aberration stays smooth across uneven frames, kicks and belt crossings',()=>{
  const sim=simulation();
@@ -303,13 +303,17 @@ test('Blackout builds only during escape and clears beyond the horizon pass',()=
  assert.equal(levels[4],0);
 });
 
-test('Safety warning precedes the inbound threshold and fades after confirmation',()=>{
- const {warningOpacity}=simulation();
+test('Safety warning precedes the inbound threshold and collapses without fading after confirmation',()=>{
+ const {warningOpacity,foldVisor}=simulation();
  assert.equal(warningOpacity(3,false,0),0);
  assert.equal(warningOpacity(2.2,false,0),1);
  assert.equal(warningOpacity(1.1,true,0),1);
  assert.equal(warningOpacity(2.1,true,1.5),1);
- assert.ok(warningOpacity(2.3,true,2.3)<1);
+ assert.equal(warningOpacity(2.3,true,2.3),1);
+ assert.deepEqual(foldVisor(1.8),{height:1,width:1});
+ assert.ok(foldVisor(2).height<1 && foldVisor(2).width===1);
+ assert.ok(foldVisor(2.3).height===0 && foldVisor(2.3).width>0);
+ assert.deepEqual(foldVisor(2.6),{height:0,width:0});
  assert.equal(warningOpacity(2.5,true,3),0);
 });
 
