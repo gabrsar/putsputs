@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const source=fs.readFileSync(require.resolve('../presets/relativistic-odyssey.js'),'utf8');
 const simulation=()=>new Function('s',source.slice(0,source.indexOf(' const common='))+
-  'return {particleVelocity,sceneScale,pose,warningOpacity,annunciator,listen,audio,paths,routes,populate,stabilize,interference,receive,occasionalLoss,diskLoss,fallingRock,fallTime,beginFall(cam){model=6;updateBurst(cam,{},1)},advance(dt){time+=dt},get travel(){return travel}}}')({});
+  'return {particleVelocity,sceneScale,pose,flightFrame,warningOpacity,annunciator,listen,audio,paths,routes,populate,stabilize,interference,receive,occasionalLoss,diskLoss,fallingRock,fallTime,beginFall(cam){model=6;updateBurst(cam,{},1)},advance(dt){time+=dt},get travel(){return travel}}}')({});
 
 test('Observer aberration stays smooth across uneven frames, kicks and belt crossings',()=>{
  const sim=simulation();
@@ -323,4 +323,20 @@ test('Visor starts with three distinct pulses, then clears on outbound flight',(
  }
  assert.equal(annunciator(1.06,false,5).entry,false);
  assert.equal(annunciator(2,true,7).level,0);
+});
+
+test('Proper time dilation, radial stretching and the timelike limit hold along the powered rail',()=>{
+ const {pose,flightFrame}=simulation();
+ const near=flightFrame([1.055,0,0],[0,0,0],1);
+ assert.ok(Math.abs(near.elapsed-1/Math.sqrt(1-1/1.055))<1e-10);
+ const radial=flightFrame([2,0,0],[.1,0,0],1);
+ const tangent=flightFrame([2,0,0],[0,.1,0],1);
+ assert.ok(radial.elapsed>tangent.elapsed);
+ for(let i=1;i<=720;i++){
+  const eye=pose(i/100,8,0).eye,prev=pose((i-1)/100,8,0).eye;
+  const {elapsed,velocity}=flightFrame(eye,eye.map((v,j)=>v-prev[j]),.05);
+  const beta=Math.hypot(...velocity);
+  assert.ok(beta<1 && elapsed>0);
+  assert.ok(Math.abs(elapsed**2*(1-1/Math.hypot(...eye))*(1-beta*beta)-.05**2)<1e-10);
+ }
 });

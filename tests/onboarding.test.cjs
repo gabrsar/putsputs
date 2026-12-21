@@ -17,3 +17,10 @@ test('completion persists, and explicit replay overrides the cookie',()=>{
  assert.deepEqual(boot('putsputs-intro-v1=done','?intro=1'),{active:true,step:'welcome'});
  assert.equal(boot('putsputs-intro-v1=done','?preset=see-sound').active,false);
 });
+
+test('Shared Odyssey flights open directly while the tutorial remains available',()=>{
+ const link='?preset=relativistic-odyssey&odyssey-model=8';
+ assert.equal(boot('',link).active,false);
+ assert.equal(boot('',link+'&intro=1').active,true);
+ assert.equal(boot('',link+'9').active,true);
+});

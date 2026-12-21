@@ -8,18 +8,33 @@ try {
  // Seek once, then keep the real clocks, camera, history and WebGL allocations alive.
  const seek='travel=0;}';
  if(!req.responseText.includes(seek))throw Error('Missing flight initialization');
- const source=req.responseText.replace(seek,'travel=s.position;time=flow=s.start;}');
+ const shadow=params.has('shadow');
+ let source=req.responseText.replace(seek,'travel=s.position;time=flow=s.start;}');
+ // Trace vacuum rays with the production integrator, then compare to Synge's
+ // escape cone independently of the tone mapping, gas and debris.
+ if(shadow){
+  const marker='color=vec4(min(light.rgb,vec3(180)),blocker?-depth:depth);';
+  if(!source.includes(marker))throw Error('Missing shadow diagnostic hook');
+  source=source.replace('if(rho<14.6&&abs(p.y)<4.*height)plasma','if(false)plasma')
+    .replace('if(rho>3.&&rho<27.','if(false&&rho>3.&&rho<27.')
+    .replace(marker,`
+     float sine=1.5*sqrt(3.)*lapse/R;
+     float limit=sign(1.5-R)*sqrt(max(0.,1.-sine*sine));
+     float cosine=dot(ray,n);
+     color=vec4(escaped?1.:0.,cosine>limit?1.:0.,abs(cosine-limit),1.);`);
+ }
  const draw=new Function('p','a','s',source.replace('old=cam;count++;','s.hdr=raw.fbo;old=cam;count++;'));
  const width=Number(params.get('width'))||576,height=Math.round(width*9/16);
  const results=[],s={},p={width,height};
  let canvas,energy=0;
  const a={dt:params.has('long')?.1:1/60,directWebGL:true,presentWebGL:c=>canvas=c,energy:()=>energy,
-  presetParams:{adaptive:0,quality:Number(params.get('quality')??2),resolution:Number(params.get('scale')||.8)}};
+  presetParams:{adaptive:0,opticalFilter:shadow?1:Number(params.get('filter')||0),quality:Number(params.get('quality')??2),resolution:Number(params.get('scale')||.8)}};
  for(const pos of (params.get('route')||'0,2,5,6,8,11,15').split(',')){
   s.position=Number(pos);s.start=s.position/.099;
   a.presetParams.model=Number(params.get('model'))||0;
   energy=Number(params.get('energy'))||0;
   const times=[];
+  let diagnostic;
   for(let i=0;i<(params.has('long')?9000:Number(params.get('frames')||2));i++){
    if(params.has('long'))energy=i<3000?0:i<6000?.015+.007*Math.sin(i):i%5===0?.85:.17;
    const start=performance.now();
@@ -33,13 +48,24 @@ try {
     const ratio=Math.min(1,a.presetParams.resolution*Math.sqrt([.59,.8,1,1.25,1.55][a.presetParams.quality]));
     gl.readPixels(0,0,Math.ceil(width*ratio),Math.ceil(height*ratio),gl.RGBA,gl.FLOAT,pixels);
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+    if(shadow){
+     const count=Math.ceil(width*ratio)*Math.ceil(height*ratio);
+     let mismatched=0,maxCosineError=0;
+     for(let j=0;j<4*count;j+=4){
+      if(pixels[j]===pixels[j+1])continue;
+      mismatched++;
+      maxCosineError=Math.max(maxCosineError,pixels[j+2]);
+     }
+     diagnostic={count,mismatched,maxCosineError};
+     if(maxCosineError>.0001)throw Error('Escape cone mismatch at '+pos+': '+maxCosineError);
+    }
     if(!pixels.every(Number.isFinite))throw Error('Invalid HDR value at '+i);
    }
    if(gl.getError()||gl.isContextLost())throw Error('WebGL error');
   }
   const gl=canvas.getContext('webgl2'),ext=gl.getExtension('WEBGL_debug_renderer_info');
-  results.push({pos,times:params.has('long')?[times.length,Math.max(...times),times.reduce((x,y)=>x+y)/times.length]:times,device:ext&&gl.getParameter(ext.UNMASKED_RENDERER_WEBGL),
-   png:params.has('bench')?'':params.has('preview')?canvas.toDataURL('image/webp',.9):canvas.toDataURL()});
+  results.push({pos,diagnostic,times:params.has('long')?[times.length,Math.max(...times),times.reduce((x,y)=>x+y)/times.length]:times,device:ext&&gl.getParameter(ext.UNMASKED_RENDERER_WEBGL),
+   png:shadow||params.has('bench')?'':params.has('preview')?canvas.toDataURL('image/webp',.9):canvas.toDataURL()});
   s.dispose();delete s.draw;
  }
  document.querySelector('pre').textContent=JSON.stringify(results);

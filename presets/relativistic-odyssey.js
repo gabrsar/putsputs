@@ -71,11 +71,11 @@ if(!s.draw){
   return outbound?1-smooth(1.85,2.85,elapsed):Number(r<2.65);
  }
  // Three distinct local alarms on entry. Keep the numbers visible between peaks.
- function annunciator(r,outbound,age,reduced=false){
+ function annunciator(r,outbound,age,reduced=false,alarmPhase=0){
   const safe=outbound&&r>=safetyRadius;
   const danger=1-smooth(1.055,safetyRadius,r);
   const entry=!outbound&&age<1.5;
-  const phase=entry?(age*2)%1:((age-1.5)*(.82+danger*.62));
+  const phase=entry?age*2:alarmPhase;
   const cycle=phase-Math.floor(phase);
   const beat=1-smooth(.16,.61,cycle);
   const pulse=reduced||safe?.35:entry?beat:.22+.78*beat;
@@ -156,7 +156,7 @@ if(!s.draw){
  const audio={bands:Array(6).fill(0),peak:Array(6).fill(.1),last:Array(6).fill(0),
   beats:0,shake:0,slow:0,fast:0,drive:0,dolly:0,cruise:1,acceleration:0,pace:1,shock:10,cool:0,release:0,events:new Float32Array(32),index:0};
  const hz=[20,65,160,420,1800,5000,16000];
- let time=0,flow=0,travel=0,model=-1,delay=.026;
+ let time=0,flow=0,travel=0,model=-1,delay=.026,coordinateTime=0;
  // Full beat response inside the Colossal orbit, fading to zero at 20 Rs.
  function beatGain(eye){
   const t=clamp((20-Math.hypot(...eye))/13);
@@ -364,7 +364,7 @@ if(!s.draw){
   return [...position,size];
  }
  function updateBurst(cam,o,gain){
-  if(o.explosions===0){burst[3]=0;return;}
+  if(o.explosions===0||o.opticalFilter===1){burst[3]=0;return;}
   if(time<nextBurst||(gain*audio.shake<.4&&time<nextBurst+2.8))return;
   const dropping=o.rocks!==0;
   const lead=fallTime*flightRates[model]*audio.pace;
@@ -441,13 +441,14 @@ if(!s.draw){
    }
   }
   const railHeight=eye[1];
-  const diskTime=o.opticalFilter===1?time:flow;
+  const diskTime=o.opticalFilter===1?coordinateTime:flow;
   for(let i=0;i<belt.length;i++){
    const fine=i>=800;
-   if(fine?i-800>=(m===colossal?240:1500)*(o.dust??1):i>=min(800,(m===3?400:220)*(o.rocks??1)))continue;
+   if(fine&&i-800>=(m===colossal?240:1500)*(o.dust??1))break;
+   if(!fine&&i>=min(800,(m===3?400:220)*(o.rocks??1)))continue;
    const {r,h,y,size,speed}=belt[i];
    // The belt uses (sin q, cos q), the reverse of the plasma angle.
-   const q=fine?h-speed*diskTime:h+speed*time;
+   const q=fine?h-speed*diskTime:h+speed*(o.opticalFilter===1?diskTime:time);
    const x=r*sin(q),z=r*cos(q),alt=y+.42*sin(q*2)+.7*sin(q);
    if(fine){put(i+1,x,alt,z,size*.12);continue;}
    const separation=Math.hypot(x-eye[0],alt-eye[1],z-eye[2]);
@@ -488,6 +489,16 @@ if(!s.draw){
   cam.drift=follow(old?.drift??[0,0,0],target);
   cam.velocity=follow(old?.velocity??[0,0,0],cam.drift);
   return delta;
+ }
+ // Treat the rail as a powered worldline in Physical Realism. Reconstruct
+ // the local static frame displacement and coordinate time from proper time.
+ function flightFrame(eye,delta,proper){
+  const r=Math.hypot(...eye),normal=mul(eye,1/r);
+  const lapse=sqrt(1-1/r);
+  const radial=normal.reduce((sum,x,i)=>sum+x*delta[i],0);
+  const local=add(delta,normal,radial*(1/lapse-1));
+  const duration=Math.hypot(max(proper,.00001),...local);
+  return {velocity:mul(local,1/duration),elapsed:duration/lapse};
  }
  // Keep a pixel budget independent of the host's changing presentation scale.
  const budget={limit:1,elapsed:0,frames:0,stable:0,retry:0,probe:0};
@@ -623,10 +634,10 @@ if(!s.draw){
   return (.19+.81*grit)*(vec3(.002,.004,.009)*cold+vec3(.19,.09,.047)*light*light)
    +vec3(2.,.31,.035)*heat*heat*cracks;
  }
- bool intersectRock(vec3 start,vec3 dir,float len,out vec3 shade,out float hit){
+ bool intersectRock(vec3 start,vec3 dir,float len,out vec3 shade,out float hit,out float cover,float range){
   ivec3 cell=ivec3(floor((start+dir*len*.5)*.5))+ivec3(16,5,16);
   uvec4 ids=texelFetch(cells,cell,0);
-  hit=len+1.;
+  hit=len+1.;cover=1.;
   for(int j=0;j<4;j++){
    int k=int(ids[j]);if(k==0)break;
    vec4 body=texelFetch(objects,ivec2(k%64,k/64),0);
@@ -636,14 +647,17 @@ if(!s.draw){
    float t=max(0.,b-sqrt(h));
    if(t>len||t>=hit||b+sqrt(h)<0.)continue;
    if(k>800&&k<=3800){
-    shade=vec3(1.,.56,.22)*(.25+activity.x)*(.24+fract(float(k)*.427));
+    // A small fragment only hides its share of the projected pixel.
+    float projected=body.w*res.y/max(.001,2.*lens*(range+t));
+    cover=min(1.,3.14159*projected*projected);
+    shade=vec3(1.,.56,.22)*(.12+activity.x)*(.24+fract(float(k)*.427));
     hit=t;continue;
    }
    for(int l=0;l<28;l++){
     vec3 p=(dir*t-offset)/body.w;
     float dist=surface(p,float(k));
     if(dist<.006){
-     shade=rock(p,float(k),body.xyz);
+     cover=1.;shade=rock(p,float(k),body.xyz);
      if(k>=3900)shade+=vec3(8,2,.4)*exp(-activity.w*.86);
      hit=t;break;
     }
@@ -659,11 +673,17 @@ if(!s.draw){
   float z=p.y/height;
   if(r<1.35||r>13.45||abs(z)>3.8)return;
   float lag=distance*echo.x;
-  float omega=inversesqrt(2.*r*r*r);
-  float t=physical>.5?clock-distance:activity.y-lag;
+  // Schwarzschild circular flow outside the ISCO. Inside, continue with
+  // E=sqrt(8/9), L=sqrt(3) in Rs=c=1 units (equatorial, stress-free plunge).
+  float fMetric=1.-1./r;
+  float vPhi=r>=3.?inversesqrt(2.*(r-1.)):sqrt(27./8.*fMetric)/r;
+  float drop=max(0.,3./r-1.);
+  float vIn=sqrt(drop*drop*drop/8.);
+  float omega=vPhi*sqrt(fMetric)/r;
+  float t=activity.y-(physical>.5?distance:lag);
   vec2 axis=p.xz/r;
   float plunge=1.-smoothstep(1.5,3.2,r);
-  float radial=r+.09*sin(3.*r-t*.42)+.15*bands.x*sin(r*2.-t*.87);
+  float radial=r+.05*sin(3.*r-t*.42)+.12*bands.x*sin(r*2.-t*.87);
   vec2 stream=rot(-.057*t+2.7*log(r))*axis;
   // Bound accumulated shear at small scales with alternating, crossfaded flow maps.
   float phase=t/14.;
@@ -672,25 +692,39 @@ if(!s.draw){
   float macro=noise3(coord);
   vec2 a=rot(-omega*(14.*f)+3.*log(r))*axis;
   vec2 b=rot(-omega*(14.*fract(phase+.5))+3.*log(r))*axis;
-  float w=abs(f*2.-1.);
+  float w=smoothstep(0.,1.,abs(f*2.-1.));
   float vortex=mix(noise3(vec3(a*6.,r*3.+z)),noise3(vec3(b*6.,r*3.+z)),w);
   float warp=(macro-.5)*(.48+.37*bands.z)+(vortex-.5)*(.14+.15*bands.w);
   float lane=radial+warp+.033*z+.024*t+.14*plunge*sin(5.*r+t);
-  vec3 fine=vec3(a*12.+z,12.*lane);
-  vec3 other=vec3(b*12.+z,12.*lane);
+  // Backtrace both windows with the same inward coordinate velocity.
+  float fall=vIn*fMetric;
+  float laneA=lane+fall*(14.*f);
+  float laneB=lane+fall*(14.*fract(phase+.5));
+  vec3 fine=vec3(a*12.+z,12.*laneA);
+  vec3 other=vec3(b*12.+z,12.*laneB);
   float ridge=mix(noise3(fine),noise3(other),w);
   float fil=1.-abs(2.*ridge-1.);
-  float grain=quality.z>0.?noise3(vec3(axis*49.+1.4*z,42.*lane+.6*fil)):.5;
-  if(quality.z>1.1)grain+=.35*(noise3(vec3(axis*127.,lane*144.+z))-.5);
-  float structure=.36*macro+.32*vortex+.32*ridge+.24*(grain-.5)*quality.z;
+  float grain=.5;
+  // Suppress unresolved structure before sampling the most expensive octave.
+  float detail=quality.z*(1.-smoothstep(.017,.052,distance*lens/res.y));
+  if(detail>0.){
+   float za=42.*laneA+.6*fil,zb=42.*laneB+.6*fil;
+   grain=mix(noise3(vec3(a*49.+1.4*z,za)),noise3(vec3(b*49.+1.4*z,zb)),w);
+   if(detail>1.1)grain+=.35*(mix(noise3(vec3(a*127.,laneA*144.+z)),noise3(vec3(b*127.,laneB*144.+z)),w)-.5);
+  }
+  float structure=.36*macro+.32*vortex+.32*ridge+.24*(grain-.5)*detail;
   float crest=smoothstep(.32,.81,ridge);
   float heat=smoothstep(.24,.78,structure+.12*(grain-.5));
   float gaps=smoothstep(.13,.64,macro+.25*vortex);
   float thread=pow(fil,9.)*(.52+bands.y*.22);
   float density=exp(6.6*(structure-.56))*(.18+thread+.58*fil*fil)*(.14+.86*gaps);
-  float pulse=music*exp(-pow(abs(r-2.6-activity.z*2.6)*3.,2.));
+  float pulse=music>0.?music*exp(-pow(abs(r-2.6-activity.z*2.6)*3.,2.)):0.;
   float layer=z+1.16*warp;
-  float profile=exp(-layer*layer*2.65)+.022*exp(-.31*z*z);
+  // Pressure variations puff up the dense fronts. Normalize the column
+  // so changing local thickness does not conjure extra material.
+  float thickness=.83+.34*macro+.23*(vortex-.5);
+  float scaled=layer/thickness;
+  float profile=exp(-scaled*scaled*2.65)/thickness+.022*exp(-.31*z*z);
   float edge=smoothstep(1.35,3.35,r)*(1.-smoothstep(7.,13.45,r));
   float tau=ds/height*profile*density*edge*(1.65+.8*bands.x+1.7*pulse);
   float flare=0.;
@@ -703,7 +737,7 @@ if(!s.draw){
    flare+=ev.w*exp(-age*1.6-6.*(r-ev.y)*(r-ev.y)-dot(delta,delta)/(.16+age));
   }
   float age=clock-burst.z-lag;
-  if(burst.w>0.&&age>0.&&age<6.){
+  if(physical<.5&&burst.w>0.&&age>0.&&age<6.){
    float d=length(p.xz-burst.xy)+.12*(vortex-.5);
    float front=d-.29*log(1.+age);
    float fire=exp(-d*d/(.014+.026*age))*(.16+1.9*ridge*ridge);
@@ -715,7 +749,7 @@ if(!s.draw){
   // Flow maps sample at -omega*t, so the plasma moves along +omega in XZ.
   // Rays point away from the observer, making dot(vel,ray) negative on approach.
   vec3 tangent=vec3(-axis.y,0.,axis.x);
-  vec3 vel=tangent*min(.62,inversesqrt(max(.1,2.*(r-1.))))-plunge*.54*normalize(p);
+  vec3 vel=tangent*vPhi-vec3(axis.x,0.,axis.y)*vIn;
   // Convert the coordinate ray to the emitter's local static frame.
   float lapse=sqrt(max(.001,1.-1./length(p)));
   vec3 radialDir=normalize(p);
@@ -725,7 +759,10 @@ if(!s.draw){
   if(physical>.5){
    // Three Planck samples at 650, 550 and 450 nm, white-balanced at 6500 K.
    // Evaluating at g*T already includes the specific-intensity transformation.
-   float temperature=7600.*disk.y*pow(3.5/r,.75)*(.72+.24*structure+.29*heat+.1*thread+.05*crest);
+   // Thin-disk temperature proxy with a zero-torque taper and a faint
+   // plunging component. The normalization is a visual choice.
+   float flux=.012+max(0.,1.-sqrt(3./r));
+   float temperature=7600.*disk.y*pow(3.5/r,.75)*sqrt(sqrt(flux/.15))*(.72+.24*structure+.29*heat+.1*thread+.05*crest);
    const vec3 c2OverLambda=vec3(22135.,26160.,31973.);
    vec3 thermal=(exp(c2OverLambda/6500.)-1.)/(exp(c2OverLambda/max(450.,g*temperature))-1.);
    float opacity=1.-exp(-tau/(lapse*doppler));
@@ -764,7 +801,11 @@ if(!s.draw){
   ray=normalize(ray+disk.z*.48*cross(vec3(0,1,0),n)/(R*R));
   vec3 v=n*dot(ray,n)+(ray-n*dot(ray,n))/lapse;
   vec3 L=cross(x,v);
-  float L2=dot(L,L),path=0.,depth=55.;
+  float L2=dot(L,L),path=0.,depth=55.,range=0.;
+  bool blocker=false;
+  // At b²=27/4 the ray can orbit indefinitely. Use a fourth-order
+  // force-gradient step near the separatrix to resolve the narrow images.
+  bool critical=abs(L2-6.75)<.24&&disk.z==0.;
   vec4 light=vec4(0,0,0,1);
   bool escaped=false;
   float jitterStep=hash(pixel);
@@ -772,20 +813,34 @@ if(!s.draw){
   for(int i=0;i<640;i++){
    float r=length(x);
    if(r<1.006||light.a<.006)break;
+   // No sources inside 1.35 Rs. An outgoing ray with b² > 1.35³/.35
+   // turns back before reaching the emitting region.
+   if(r<1.35&&(dot(x,v)<=0.||L2>7.03))break;
    if(r>27.&&dot(x,v)>0.){escaped=true;break;}
    float rho=length(x.xz),height=disk.x*(.036+.021*rho);
    float h=min(1.,r*(r<3.5?.062/quality.w:.155)/quality.x);
    // The polar arc extends beyond the debris field.
    if(r>30.)h=min(4.,r-28.);
    if(disk.w>0.&&rho<2.&&abs(x.y)>1.5)h=min(h,max(.13,.36*rho));
-   if(rho<14.6&&rho>1.1){
-    float gap=max(0.,abs(x.y)-height*2.8);
-    float stride=height*2./(quality.y*(.26+abs(v.y)));
+   if(rho<14.6&&rho>1.25){
+    // Skip empty space above the midplane in affine units. Include curvature
+    // in the bound so a grazing ray cannot step across the whole layer.
+    float gap=max(0.,abs(x.y)-height*2.15);
+    float vertical=abs(v.y)+.5*h*abs(acceleration.y)+.05;
+    float stride=height*2./(quality.y*(.19+abs(v.y)));
     if(path<2.)stride*=.58+.42*smoothstep(.0,2.,path);
-    h=min(h,max(stride,gap*.82));
+    h=min(h,max(stride,gap*.88/vertical));
    }
-   vec3 halfV=v+.5*h*acceleration;
-   vec3 next=x+h*halfV;
+   float kick=critical?h/6.:.5*h;
+   vec3 halfV=v+kick*acceleration;
+   vec3 next;
+   if(critical){
+    vec3 mid=x+.5*h*halfV;
+    vec3 force=accel(mid,L2);
+    float gradient=-dot(force,mid)/dot(mid,mid);
+    halfV+=(2.*h/3.)*(1.+h*h*gradient/6.)*force;
+    next=mid+.5*h*halfV;
+   }else next=x+h*halfV;
    // Transport the orbit and tangent together, preserving |x cross v|.
    if(disk.z!=0.){
     mat2 drag=rot(-.56*disk.z*h/(r*r*r));
@@ -794,29 +849,50 @@ if(!s.draw){
    }
    float ds=length(next-x);
    vec3 dir=(next-x)/max(ds,.000001),shade;
-   float hit;
+   float hit,cover=1.;
    bool solid=false;
-   if(rho>3.&&rho<27.&&abs(x.y)<7.)solid=intersectRock(x,dir,ds,shade,hit);
-   if(solid)ds=hit;
+   if(rho>3.&&rho<27.&&abs(x.y)<7.)solid=intersectRock(x,dir,ds,shade,hit,cover,range);
+   // h is an affine interval with photon energy at infinity set to one.
+   bool opaque=solid&&cover>=1.;
+   float affine=opaque?h*hit/max(ds,.000001):h;
+   if(opaque)ds=hit;
    vec3 p=x+dir*ds*(.46+.08*jitterStep);
-   if(rho<14.6)plasma(light,p,dir,ds,path,observer);
+   float interval=physical>.5?affine/max(.006,1.-2./(r+length(next))):ds/max(.006,1.-1./r);
+   if(rho<14.6&&abs(p.y)<4.*height)plasma(light,p,dir,physical>.5?affine:ds,path+.5*interval,observer);
    if(disk.w>0.&&rho<4.&&abs(p.y)>1.6){
     vec3 center=x+dir*ds*.5;
     float along=clamp(-dot(center.xz,dir.xz)/max(.001,dot(dir.xz,dir.xz)),-ds*.5,ds*.5);
     p=center+.56*along*dir;
     float width=.12+.057*abs(p.y);
     float jet=smoothstep(1.65,3.5,abs(p.y))*exp(-dot(p.xz,p.xz)/(width*width)-abs(p.y)*.16);
-    light.rgb+=light.a*ds*vec3(.051,.14,.34)*jet*(.24+.7*noise3(vec3(p.xz*2.,abs(p.y)-clock*2.)));
+    // Optically thin illustrative bipolar flow. Measure emission in the
+    // local outflow frame and account for the approaching/receding lobe.
+    float jetClock=clock*2.,column=ds;
+    if(physical>.5){
+     float A=sqrt(1.-1./length(p));
+     vec3 radial=normalize(p);
+     vec3 localRay=normalize(dir+radial*dot(dir,radial)*(1./A-1.));
+     const float beta=.72;
+     float D=sqrt(1.-beta*beta)/(1.+beta*sign(p.y)*localRay.y);
+     float shift=observer*A*D;
+     column=affine*shift*shift*shift*shift/(A*D);
+     jetClock=beta*(activity.y-path-.5*interval);
+    }
+    light.rgb+=light.a*column*vec3(.051,.14,.34)*jet*(.24+.7*noise3(vec3(p.xz*2.,abs(p.y)-jetClock)));
    }
-   if(solid){light.rgb+=light.a*shade;light.a=0.;}
-   if(depth==55.&&light.a<.75)depth=path+ds*.5;
-   path+=(physical>.5?h:ds)/max(.006,1.-1./r);
+   if(solid){light.rgb+=light.a*shade*cover;light.a*=1.-cover;}
+   if(depth==55.&&light.a<.75){
+    blocker=opaque;
+    depth=range+(solid?hit:ds*.5);
+   }
+   range+=ds;path+=interval;
    acceleration=accel(next,L2);
-   v=halfV+.5*h*acceleration;x=next;
+   v=halfV+kick*acceleration;x=next;
   }
   vec3 stars=sky(normalize(v));
   if(escaped)light.rgb+=light.a*stars*pow(observer,physical>.5?4.:3.);
-  color=vec4(min(light.rgb,vec3(180)),depth);
+  // Negative range marks an opaque foreground hit for the local particle pass.
+  color=vec4(min(light.rgb,vec3(180)),blocker?-depth:depth);
  }`;
  const resolve=common+`
  uniform sampler2D frame,previous;
@@ -827,11 +903,11 @@ if(!s.draw){
  // Each packed texel represents one horizontal pair. The missing pixel
  // uses its four measured neighbours, then the depth-tested prior frame.
  vec4 sampleFrame(vec2 point){
-  if(parity<0.)return texture(frame,point);
+  if(parity<0.)return abs(texture(frame,point));
   vec2 pixel=clamp(point*res,vec2(.5),res-.5);
   float side=mod(floor(pixel.y)+parity,2.);
   pixel.x=clamp((pixel.x-side+.5)*.5,.5,ceil(res.x*.5)-.5);
-  return texture(frame,pixel/res);
+  return abs(texture(frame,pixel/res));
  }
  void main(){
   vec2 pixel=floor(gl_FragCoord.xy);
@@ -1001,13 +1077,14 @@ if(!s.draw){
  uniform mat3 basis;
  out vec3 radiance;
  out vec2 trail;
+ out float particleRange;
  vec2 project(vec3 v){return v.xy/(lens*max(.035,v.z));}
  void main(){
   int id=gl_VertexID/18;
   float stepR=.072;
   float ring=floor(length(eye.xz)/stepR)+float(id%41-20);
   float r=max(.6,(ring+.5)*stepR);
-  float omega=inversesqrt(2.*r*r*r);
+  float omega=r>=3.?inversesqrt(2.*r*r*r):sqrt(27./8.)*(1.-1./r)/(r*r);
   float cells=floor(6.2831853*r/.075+.5);
   float arc=6.2831853/cells;
   float origin=(atan(eye.z,eye.x)-gasTime*omega)/arc;
@@ -1019,6 +1096,7 @@ if(!s.draw){
   vec3 head=offset*basis;
   float hot=pow(hash(seed+5.),4.);
   float fade=(1.-smoothstep(.52,1.25,length(offset)))*smoothstep(.055,.18,head.z);
+  fade*=smoothstep(2.35,3.35,r)*(1.-smoothstep(8.,13.45,r));
   if(fade<.002||hash(seed+31.)>.12*abundance){gl_Position=vec4(2.,2.,2.,1.);return;}
   vec3 velocity=(vec3(-sin(a),0.,cos(a))*r*omega*gasRate-observerMotion)*basis;
   float duration=min(.19+.14*hot,.33*head.z/max(.01,length(velocity)));
@@ -1028,6 +1106,7 @@ if(!s.draw){
   float t=duration*(1.-trail.x);
   float phi=a-t*omega*gasRate;
   vec3 q=head+(vec3(cos(phi)-cos(a),0.,sin(phi)-sin(a))*r+t*observerMotion)*basis;
+  particleRange=length(q);
   vec2 motion=velocity.xy-q.xy*velocity.z/q.z;
   vec2 dir=motion/max(.00001,length(motion));
   float width=max(3.2/res.y,.003+.004*hot)*(.42+.58*trail.x);
@@ -1039,11 +1118,23 @@ if(!s.draw){
  precision highp float;
  in vec3 radiance;
  in vec2 trail;
+ in float particleRange;
+ uniform sampler2D sceneDepth;
+ uniform float parity;
  out vec4 color;
  void main(){
   float d=trail.y*trail.y;
   float fade=smoothstep(0.,.78,trail.x)*(1.-smoothstep(.94,1.,trail.x));
-  color=vec4(radiance*fade*(exp(-11.*d)+.21*exp(-3.*d)),0.);
+  // Reuse the opacity depth in the packed ray buffer. This is a local
+  // approximation along short sight lines, not a second trace per ember.
+  ivec2 pixel=ivec2(gl_FragCoord.xy);
+  if(parity>=0.)pixel.x/=2;
+  float front=texelFetch(sceneDepth,pixel,0).a;
+  // The volume range marks 75% transmission. Approximate the remaining
+  // short column with the same local extinction rather than a hard clip.
+  float visible=front<0.?step(particleRange,-front):exp(-.28768*particleRange/max(.035,front));
+  float core=fade*(exp(-11.*d)+.21*exp(-3.*d))*visible;
+  color=vec4(radiance*core,.19*core);
  }`;
  function link(source,vertexSource=vertex){
   const pr=gl.createProgram();
@@ -1124,6 +1215,7 @@ if(!s.draw){
   fbo:gl.createFramebuffer(),tex:texture(T,i===1||i===2?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR)
  }));
  s.dispose=()=>{
+  gl.deleteFramebuffer(visorTarget.fbo);
   targets.forEach(x=>gl.deleteFramebuffer(x.fbo));
   links.forEach(pr=>gl.deleteProgram(pr));
   textures.forEach(x=>gl.deleteTexture(x));
@@ -1132,9 +1224,11 @@ if(!s.draw){
  // Store only the last delivered, tone-mapped frame, including its sensor noise.
  const received=texture(T,gl.NEAREST),imprint=texture();
  let burnTime=0,burnX=0,burnY=0,burnPeak=0;
- const composite=texture();
- const reducedMotion=window.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false;
- let hud,clearTime=0,alertAge=0;
+ // Render straight into the visor target. Keeping it off the default framebuffer
+ // avoids a full-size read/copy before the pilot's final visual effects.
+ const composite=texture(),visorTarget={fbo:gl.createFramebuffer(),tex:composite};
+ const reducedMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false;
+ let hud,clearTime=0,alertAge=0,alarmPhase=0;
  // Cut-corner strokes keep the changing range readout a fixed width.
  function rangeDigits(c,value,tint){
   const strokes=[[3,0,21,0],[24,3,24,17],[24,23,24,37],[3,40,21,40],[0,23,0,37],[0,3,0,17],[3,20,21,20]];
@@ -1160,7 +1254,7 @@ if(!s.draw){
    hud={ctx:sheet.getContext('2d'),tex:texture(T,gl.LINEAR_MIPMAP_LINEAR),previous:texture(T,gl.LINEAR_MIPMAP_LINEAR),stamp:null};
   }
   const c=hud.ctx;
-  const {safe,danger,entry,pulse,level}=annunciator(r,cam.outbound,alertAge,reduced);
+  const {safe,danger,entry,pulse,level}=annunciator(r,cam.outbound,alertAge,reduced,alarmPhase);
   const pt=!document.documentElement.lang||document.documentElement.lang.startsWith('pt');
   const red='#ff4935',ice='#83f6ff',white='#ffefe1',amber='#ffb55b';
 
@@ -1299,7 +1393,7 @@ if(!s.draw){
   }
   if(points){
    gl.enable(gl.BLEND);
-   gl.blendFunc(gl.ONE,gl.ONE);
+   gl.blendFuncSeparate(gl.ONE,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);
    gl.drawArrays(gl.TRIANGLES,0,points*18);
    gl.disable(gl.BLEND);
   }else gl.drawArrays(gl.TRIANGLES,0,3);
@@ -1321,24 +1415,38 @@ if(!s.draw){
   time+=step;
   const proximity=listen(a,dt,step,m,o,old?.eye);
   const cam=pose(travel,m,audio.dolly*proximity),prior=old||cam;
+  if(physical){
+   const predicted=flightFrame(cam.eye,add(cam.eye,prior.eye,-1),step*3);
+   coordinateTime=old?.physical?coordinateTime+predicted.elapsed:time;
+   cam.predictedDuration=predicted.elapsed;
+  }else coordinateTime=time;
   const gain=beatGain(cam.eye);
   updateBurst(cam,o,gain);
   populate(o,m,cam.eye,step);
   const effects=interference(cam.eye,prior.eye,o);
   if(m===skim&&!physical){
    const stress=1-smooth(1.055,1.52,Math.hypot(...cam.eye));
-   effects.noise+=.24*stress;
+   effects.noise+=.125*stress;
    effects.glitch=max(effects.glitch,.54*stress**5);
    effects.buffet=.34*stress+.84*cam.boost;
   }
   shakeCamera(cam,gain*(o.shake??1),max(effects.friction,effects.buffet??0),step);
   cam.basis=[...cam.right,...cam.up,...cam.forward];
   const delta=stabilize(cam,old,step);
+  let sourceRate=(flow-priorFlow)/max(step,.00001);
+  if(physical){
+   const local=flightFrame(cam.eye,delta,step*3);
+   if(old?.physical)coordinateTime+=local.elapsed-cam.predictedDuration;
+   cam.velocity=local.velocity;
+   sourceRate=local.elapsed/max(step,.00001);
+  }
   const w=max(1,Math.round(p.width*(a.shaderScale??1))),h=max(1,Math.round(p.height*(a.shaderScale??1)));
   const distance=Math.hypot(...cam.eye);
   clearTime=cam.outbound&&distance>=safetyRadius?clearTime+dt:0;
   const opacity=m===skim&&o.visor!==0?warningOpacity(distance,cam.outbound,clearTime):0;
   alertAge=opacity?alertAge+dt:0;
+  // Integrate cadence so changing radius never causes a burst of skipped beats.
+  alarmPhase=alertAge<1.5?0:(alarmPhase+dt*(.82+.62*(1-smooth(1.055,2,distance))))%1;
   const reduced=reducedMotion||o.alertPulse===0;
   const throughVisor=m===skim&&!physical&&o.gForce!==0&&(opacity>0||cam.blackout>0);
   const resized=canvas.width!==w||canvas.height!==h;
@@ -1379,7 +1487,7 @@ if(!s.draw){
   // Keep full samples on cuts, at small sizes and in Ultra/Cinematic.
   const parity=continuous&&taa>0&&q<=1&&h>=900&&H>=480?count%2:-1;
   pass(0,raw,{physical,parity,music,burst,eye:cam.eye,basis:cam.basis,lens:cam.lens,velocity:cam.velocity,
-   bands:[b[0],b[1],b[2],(b[3]+b[4])*.5],activity:[b[5],flow,music?audio.shock:10,max(0,time-burst[2])],
+   bands:[b[0],b[1],b[2],(b[3]+b[4])*.5],activity:[b[5],physical?coordinateTime:flow,music?audio.shock:10,max(0,time-burst[2])],
    quality:[(o.integration??1)*q,(o.samples??6)*q,(o.detail??1)*q*(m===2?1.4:1),(o.ring??1)*(m===4?1.6:1)],
    disk:[o.thickness??1,o.heat??1,physical?0:m===5?.84:(o.spin??0),o.jets??1],
    echo:[delay,music*(o.echo??1)*(m===4?2.5:1)],
@@ -1389,10 +1497,10 @@ if(!s.draw){
   // Add light before bloom and exposure, preserving the depth in alpha.
   const dust=o.dust??1;
   if(effects.density>0&&dust>0){
-   const gasRate=physical?1:(flow-priorFlow)/max(step,.00001);
+   const gasRate=sourceRate;
    pass(5,current,{eye:cam.eye,basis:cam.basis,observerMotion:mul(delta,1/max(step,.00001)),
-    gasRate,gasTime:physical?time:flow,thickness:o.thickness??1,immersion:sqrt(effects.density),
-    lens:cam.lens,abundance:dust},{},41*41);
+    gasRate,gasTime:physical?coordinateTime:flow,thickness:o.thickness??1,immersion:sqrt(effects.density),
+    lens:cam.lens,abundance:dust,parity},{sceneDepth:raw.tex},41*41);
   }
   if(!physical){
    gl.bindTexture(T,current.tex);gl.generateMipmap(T);
@@ -1400,12 +1508,22 @@ if(!s.draw){
    const bloom=even?glowA:glowB,retention=o.retention??.55;
    const decay=continuous&&retention>0?exp(-dt/(.24*retention)):0;
    pass(4,bloom,{decay},{frame:current.tex,previous:(even?glowB:glowA).tex});
+   const destination=throughVisor?visorTarget:null;
+   if(destination&&(destination.width!==w||destination.height!==h)){
+    destination.width=w;destination.height=h;
+    gl.bindTexture(T,composite);
+    gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+    gl.texImage2D(T,0,gl.RGB8,w,h,0,gl.RGB,gl.UNSIGNED_BYTE,null);
+    gl.bindFramebuffer(F,destination.fbo);
+    gl.framebufferTexture2D(F,gl.COLOR_ATTACHMENT0,T,composite,0);
+    if(gl.checkFramebufferStatus(F)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Incomplete visor buffer');
+   }
    if(packet==='repeat'){
-    pass(3,null,{physical,replay:1},{frame:received});
+    pass(3,destination,{physical,replay:1},{frame:received});
    }else{
     const fading=packet==='live'&&burnTime>0;
     const burn=[burnX,burnY,fading?.55*smooth(0,3.2,burnTime):0];
-    pass(3,null,{physical,replay:0,deferVision:throughVisor?1:0,burn,loss:packet==='partial'?.91*missing:0,sensorNoise:effects.noise,optics:[o.bloom??.8,o.grain??.15,o.astigmatism??1.25,retention]},
+    pass(3,destination,{physical,replay:0,deferVision:throughVisor?1:0,burn,loss:packet==='partial'?.91*missing:0,sensorNoise:effects.noise,optics:[o.bloom??.8,o.grain??.15,o.astigmatism??1.25,retention]},
      {frame:current.tex,exposure:exposure.tex,bloom:bloom.tex,receivedFrame:packet==='partial'?received:fading?imprint:current.tex});
     if(packet==='capture'||packet==='partial'){
      gl.bindTexture(T,received);
@@ -1433,11 +1551,6 @@ if(!s.draw){
   if(m===skim)warning(cam,w,h,current.tex,physical,o.astigmatism??1.25,opacity,reduced);
   if(throughVisor){
    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(T,composite);
-   if(composite.width!==w||composite.height!==h){
-    gl.texImage2D(T,0,gl.RGB8,w,h,0,gl.RGB,gl.UNSIGNED_BYTE,null);
-    composite.width=w;composite.height=h;
-   }
-   gl.copyTexSubImage2D(T,0,0,0,0,0,w,h);
    gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,cam.blackout>.001?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);
    if(cam.blackout>.001)gl.generateMipmap(T);
    pass(7,null,{aspect:w/h,blackout:cam.blackout,tremor:[cam.tremor[0]*h/w,cam.tremor[1]]},{composite});

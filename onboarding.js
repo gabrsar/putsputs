@@ -3,7 +3,9 @@ const root=document.documentElement,params=new URLSearchParams(location.search),
 const seen=document.cookie.split(';').some(p=>p.trim()===cookie+'=done');
 const labId=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const labVisit=labId.test(params.get('lab')||'')||labId.test((params.get('preset')||'').replace(/^lab-/,''))&&params.get('preset')?.startsWith('lab-');
-const api=window.PutsOnboarding={track:'visual-huricane',offset:0,firstVisit:!seen,active:params.get('intro')==='1'||(!seen&&!labVisit)};
+// A shared Odyssey flight should land on its selected camera even on a first visit.
+const sharedFlight=params.get('preset')==='relativistic-odyssey'&&/^[0-8]$/.test(params.get('odyssey-model'));
+const api=window.PutsOnboarding={track:'visual-huricane',offset:0,firstVisit:!seen,active:params.get('intro')==='1'||(!seen&&!labVisit&&!sharedFlight)};
 api.proximity=(button,event)=>{
  const r=button.getBoundingClientRect();
  const distance=Math.hypot(Math.max(r.left-event.clientX,0,event.clientX-r.right),
