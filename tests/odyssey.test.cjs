@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const source=fs.readFileSync(require.resolve('../presets/relativistic-odyssey.js'),'utf8');
 const simulation=()=>new Function('s',source.slice(0,source.indexOf(' const common='))+
-  'return {particleVelocity,sceneScale,pose,flightFrame,warningOpacity,rangeScale,ergoBand,foldVisor,annunciator,listen,audio,paths,routes,populate,stabilize,interference,receive,occasionalLoss,diskLoss,fallingRock,fallTime,beginFall(cam){model=6;updateBurst(cam,{},1)},advance(dt){time+=dt},get travel(){return travel}}}')({});
+  'return {particleVelocity,sceneScale,pose,flightFrame,warningOpacity,rangeScale,ergoBand,advanceClearTime,annunciator,listen,audio,paths,routes,populate,stabilize,interference,receive,occasionalLoss,fallingRock,fallTime,beginFall(cam){model=6;updateBurst(cam,{},1)},advance(dt){time+=dt},get travel(){return travel}}}')({});
 
 test('Observer aberration stays smooth across uneven frames, kicks and belt crossings',()=>{
  const sim=simulation();
@@ -242,17 +242,18 @@ test('Jet reception freezes the decoded frame and resumes in partial updates',()
  }
 });
 
-test('Dense disk passes intermittently freeze and refresh blocks even with jets disabled',()=>{
- for(const fps of [24,60,120]){
-  const {interference,diskLoss,receive}=simulation();
-  const {density}=interference([5,0,0],[4,0,0],{jets:0});
-  const frame=d=>receive(diskLoss(d,1/fps),1/fps);
-  for(let i=0;i<fps;i++)assert.equal(frame(0),'live');
-  const packets=Array.from({length:fps*12},()=>frame(density));
-  assert.ok(packets.filter(x=>x==='capture').length>=3);
-  assert.ok(packets.includes('repeat')&&packets.includes('partial'));
-  assert.ok(packets.filter(x=>x==='live').length>fps*9);
-  assert.equal(diskLoss(0,1/fps),0);
+test('Disk crossings and horizon skims keep live reception and disk friction',()=>{
+ const {interference,pose,receive,occasionalLoss}=simulation();
+ const disk=interference([5,0,0],[5,.1,0],{});
+ assert.ok(disk.density>0 && disk.friction>0);
+ assert.equal(disk.glitch,0);
+ let prior=pose(0,8,0).eye;
+ for(let i=1;i<=720;i++){
+  const eye=pose(2*Math.PI*i/720,8,0).eye;
+  const effects=interference(eye,prior,{});
+  assert.equal(effects.glitch,0);
+  assert.equal(receive(occasionalLoss(effects.glitch),1/60),'live');
+  prior=eye;
  }
 });
 
@@ -344,18 +345,28 @@ test('Kerr comparison band vanishes at zero spin and on axis, and narrows with l
  assert.ok(inclined[1]>horizon && inclined[1]<limit);
 });
 
-test('Safety warning precedes the inbound threshold and collapses without fading after confirmation',()=>{
- const {warningOpacity,foldVisor}=simulation();
+test('Visor holds outside the entire warning zone and blinks green three times before clearing',()=>{
+ const {warningOpacity,advanceClearTime,annunciator}=simulation();
  assert.equal(warningOpacity(3,false,0),0);
  assert.equal(warningOpacity(2.2,false,0),1);
- assert.equal(warningOpacity(1.1,true,0),1);
- assert.equal(warningOpacity(2.1,true,1.5),1);
- assert.equal(warningOpacity(2.3,true,2.3),1);
- assert.deepEqual(foldVisor(1.8),{height:1,width:1});
- assert.ok(foldVisor(2).height<1 && foldVisor(2).width===1);
- assert.ok(foldVisor(2.3).height===0 && foldVisor(2.3).width>0);
- assert.deepEqual(foldVisor(2.6),{height:0,width:0});
- assert.equal(warningOpacity(2.5,true,3),0);
+ assert.equal(warningOpacity(1.1,true,5),1);
+ assert.equal(advanceClearTime(2.64,true,3.4,.1),0);
+ assert.equal(advanceClearTime(3,false,3.4,.1),0);
+ assert.equal(annunciator(2.3,true,6).safe,true);
+ for(const fps of [24,60,120]){
+  let elapsed=0,lit=false,flashes=0;
+  for(let i=0;i<5*fps;i++){
+   const {safe,blink,pulse}=annunciator(3,true,12+elapsed,false,0,elapsed);
+   assert.ok(safe);
+   if(elapsed<3)assert.ok(!blink && warningOpacity(3,true,elapsed));
+   if(blink&&pulse>.5&&!lit)flashes++;
+   lit=blink&&pulse>.5;
+   assert.equal(annunciator(3,true,12+elapsed,true,0,elapsed).blink,false);
+   elapsed=advanceClearTime(3,true,elapsed,1/fps);
+  }
+  assert.equal(flashes,3);
+  assert.equal(warningOpacity(3,true,elapsed),0);
+ }
 });
 
 test('Visor starts with three distinct pulses, then clears on outbound flight',()=>{

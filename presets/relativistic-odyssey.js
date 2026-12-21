@@ -66,9 +66,14 @@ if(!s.draw){
   return {eye,forward,right,up:cross(right,forward),lens};
  }
  // Operational threshold, separate from the event horizon at 1 Rs.
- const safetyRadius=2;
+ const safetyRadius=2,warningRadius=2.65;
+ const clearHold=3,blinkDuration=1.5;
+ function advanceClearTime(radius,outbound,elapsed,dt){
+  // Hold until we have cleared both the alarm zone and the pilot blackout.
+  return outbound&&radius>=warningRadius?elapsed+dt:0;
+ }
  function warningOpacity(r,outbound,elapsed){
-  return Number(outbound?elapsed<2.65:r<2.65);
+  return Number(outbound?r<warningRadius||elapsed<clearHold+blinkDuration:r<warningRadius);
  }
  // Keep 1 Rs registered to the no-return hatch. The visible interval grows
  // sublinearly with clearance, so the cursor still moves out as we zoom out.
@@ -98,21 +103,21 @@ if(!s.draw){
   if(!a2||mu2===1)return null;
   return [.5*(1+sqrt(1-a2)),.5*(1+sqrt(1-a2*mu2))];
  }
- function foldVisor(elapsed){
-  // Fold vertically into a luminous seam before pulling both tips inward.
-  return {height:1-smooth(1.85,2.15,elapsed),width:1-smooth(2.13,2.54,elapsed)};
- }
- // Three distinct local alarms on entry. Keep the numbers visible between peaks.
- function annunciator(r,outbound,age,reduced=false,alarmPhase=0){
+ // Three localized pulses, red on approach and green on departure.
+ function annunciator(r,outbound,age,reduced=false,alarmPhase=0,elapsed=0){
   const safe=outbound&&r>=safetyRadius;
   const danger=1-smooth(1.055,safetyRadius,r);
-  const entry=!outbound&&age<1.5;
-  const phase=entry?age*2:alarmPhase;
+  const entry=!outbound&&age<blinkDuration;
+  const exit=safe&&r>=warningRadius&&elapsed>=clearHold&&elapsed<clearHold+blinkDuration;
+  const blink=(entry||exit)&&!reduced;
+  // Start the departure sequence dim so the first pulse stands apart
+  // from the steady green confirmation. End dim before switching off.
+  const phase=entry?age*2:exit?(elapsed-clearHold)*2+.72:alarmPhase;
   const cycle=phase-Math.floor(phase);
   const beat=1-smooth(.16,.61,cycle);
-  const pulse=reduced||safe?.35:entry?1-smooth(.39,.48,cycle):.22+.78*beat;
+  const pulse=blink?1-smooth(.39,.48,cycle):reduced||safe?.35:.22+.78*beat;
   const level=safe?0:outbound?.55*danger:entry?1:.48+.52*danger;
-  return {safe,danger,entry,pulse,level};
+  return {safe,danger,entry,pulse,level,blink,cycle};
  }
  // Powered flyby, not a free orbit. Look toward the shrinking escape cone
  // inside the photon sphere, then bank back to watch the hole recede.
@@ -276,21 +281,6 @@ if(!s.draw){
   // Keep the outer static subtle. Only the jet core reaches 50x gain.
   const peak=jet*(1-smooth(.85,1.55,r/jetWidth));
   return {density,friction,noise:.024*friction+.23*staticNoise*(1+49*peak*peak),glitch};
- }
- // Count exposure to dense plasma even on a shallow, low-friction pass.
- let untilBurst=.55,burstLeft=0,burstIndex=0;
- function diskLoss(density,dt,reset=false){
-  if(reset){untilBurst=.55;burstLeft=burstIndex=0}
-  if(!density){burstLeft=0;return 0}
-  untilBurst-=dt*density;
-  if(untilBurst<=0){
-   const variation=(++burstIndex*.618033989)%1;
-   untilBurst=2.4+2.8*variation;
-   burstLeft=.14+.14*variation;
-  }
-  if(burstLeft<=0)return 0;
-  burstLeft-=dt;
-  return .76*smooth(.08,.78,density);
  }
  // Receiver timing uses real seconds, independent of camera speed.
  // Gate entire interference events, never individual frames.
@@ -1223,7 +1213,7 @@ if(!s.draw){
  in vec2 uv;
  uniform sampler2D panel,echoPanel,environment;
  uniform vec3 sway,lag;
- uniform float opacity,echoGain,reflectionLevel,astigmatism,glassHeight;
+ uniform float opacity,echoGain,reflectionLevel,astigmatism;
  out vec4 color;
  vec2 projectPanel(vec2 p,vec3 motion){
   p+=motion.xy+vec2(p.y*.5625,-p.x*1.77778)*motion.z;
@@ -1244,7 +1234,6 @@ if(!s.draw){
   vec3 light=textureLod(environment,reflected,reflectionLevel).rgb;
   light=light/(1.+light);
   float glint=1.-smoothstep(0.,.14,abs(glass.x+.46*glass.y+.52+7.*sway.x));
-  mask*=glassHeight;
   vec3 sheen=mask*(light*.11+vec3(.18,.72,1.)*(.026+.064*glint));
   vec2 axis=vec2(p.y,-p.x)*vec2(.035,.065)*astigmatism;
   vec3 flare=.5*(textureLod(panel,st+axis,3.).rgb+textureLod(panel,st-axis,3.).rgb);
@@ -1316,7 +1305,7 @@ if(!s.draw){
    hud={ctx:sheet.getContext('2d'),tex:texture(T,gl.LINEAR_MIPMAP_LINEAR),previous:texture(T,gl.LINEAR_MIPMAP_LINEAR),stamp:null};
   }
   const c=hud.ctx;
-  const {safe,danger,entry,pulse,level}=annunciator(r,cam.outbound,alertAge,reduced,alarmPhase);
+  const {safe,danger,entry,pulse,level,blink,cycle}=annunciator(r,cam.outbound,alertAge,reduced,alarmPhase,clearTime);
   const pt=!document.documentElement.lang||document.documentElement.lang.startsWith('pt');
   const red='#ff4935',ice='#83f6ff',white='#ffefe1',amber='#ffb55b';
 
@@ -1324,8 +1313,6 @@ if(!s.draw){
   const emergency=!cam.outbound&&r<1.25;
   const accent=safe?green:cam.outbound?ice:r>=2?amber:red;
   const flash=level*pulse;
-  const folding=safe&&clearTime>=1.85&&!reducedMotion;
-  const blink=entry&&!reduced;
   const width=Math.round(.8*Math.min(w,h*16/9)),height=Math.round(width*9/16);
   if(hud.stamp===null||hud.tick!==Math.floor(alertAge*30)){
    hud.last=hud.stamp;
@@ -1336,11 +1323,6 @@ if(!s.draw){
    hud.tick=Math.floor(alertAge*30);
    c.clearRect(0,0,800,240);
    c.save();c.translate(400,-120);
-   const fold=foldVisor(clearTime);
-   c.save();
-   if(folding){
-    c.translate(0,250);c.scale(1,fold.height);c.translate(0,-250);
-   }
    const line=(pts,col,size=2)=>{
     c.strokeStyle=col;c.lineWidth=size;c.beginPath();
     for(let i=0;i<pts.length;i+=2)c.lineTo(pts[i],pts[i+1]);
@@ -1428,7 +1410,7 @@ if(!s.draw){
    c.shadowBlur=0;
    rangeDigits(c,r,safe?'#b0ffe0':white);
    label('Rs',84,255,20,ice);
-   const msg=blink?(pt?'PERIGO  •  APROXIMAÇÃO':'WARNING  •  PROXIMITY'):
+   const msg=blink&&entry?(pt?'PERIGO  •  APROXIMAÇÃO':'WARNING  •  PROXIMITY'):
     safe?(pt?'SAÍDA CONFIRMADA':'ESCAPE CONFIRMED'):
     cam.outbound?(pt?'EM FUGA':'ESCAPING'):
     emergency?(pt?'INICIAR SAÍDA DE EMERGÊNCIA':'INITIATE EMERGENCY ESCAPE'):
@@ -1439,12 +1421,12 @@ if(!s.draw){
     'rgba(255,40,5,'+(.19+.55*flash)+')');
    if(blink&&pulse>.5){
     c.save();
-    c.shadowColor='#ff3900';c.shadowBlur=16;
-    c.fillStyle='rgba(255,58,8,.75)';
+    c.shadowColor=safe?green:'#ff3900';c.shadowBlur=16;
+    c.fillStyle=safe?'rgba(0,120,72,.8)':'rgba(255,58,8,.75)';
     c.beginPath();
     for(const [x,y] of [[-192,173],[192,173],[176,211],[-176,211]])c.lineTo(x,y);
     c.closePath();c.fill();
-    line([-188,173,188,173],amber,2);
+    line([-188,173,188,173],safe?green:amber,2);
     c.restore();
    }
    c.shadowBlur=6;c.shadowColor=accent;
@@ -1452,7 +1434,7 @@ if(!s.draw){
     c.save();c.scale(side,1);
     // A short inward chase signals the boundary crossing without a screen flash.
     for(let j=0;j<3;j++){
-     const x=202+17*j+(blink?44*(1-(alertAge*2)%1):13*(1-pulse));
+     const x=202+17*j+(blink?44*(1-cycle):13*(1-pulse));
      c.globalAlpha=safe?.28:.14+(.83-.19*j)*flash;
      line([x+9,182,x,192,x+9,202],accent,4);
     }
@@ -1469,19 +1451,6 @@ if(!s.draw){
    c.globalAlpha=safe||cam.outbound?1:.65+.35*pulse;
    label(msg,0,199,emergency?19:21,flash>.6?white:accent,700);
    c.restore();
-   if(folding){
-    const extent=280*fold.width;
-    const power=1-fold.height;
-    c.shadowBlur=12;c.shadowColor=green;
-    if(extent>0)line([-extent,250,extent,250],green,3*power+.01);
-    for(const side of [-1,1]){
-     const x=side*extent;
-     glow(x,250,34,16,'rgba(52,255,172,'+power*.7+')');
-     c.fillStyle='rgba(218,255,241,'+power+')';
-     c.fillRect(x-3,247,6,6);
-    }
-   }
-   c.restore();
    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(T,hud.tex);
    gl.pixelStorei(gl.UNPACK_PREMULTIPLY_ALPHA_WEBGL,true);
    gl.texImage2D(T,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,c.canvas);
@@ -1497,12 +1466,11 @@ if(!s.draw){
    gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(T,tex);gl.uniform1i(loc[name],unit);
   }
   gl.uniform1f(loc.reflectionLevel,physical?0:3.5);
-  gl.uniform1f(loc.echoGain,folding||blink||hud.last===null?0:.32*exp(-(alertAge-hud.last)/.084));
+  gl.uniform1f(loc.echoGain,blink||hud.last===null?0:.32*exp(-(alertAge-hud.last)/.084));
   gl.uniform3f(loc.lag,hud.lag.x,hud.lag.y,hud.lag.roll);
   gl.uniform3f(loc.sway,visor.x,visor.y,visor.roll);
   gl.uniform1f(loc.opacity,opacity*(blink?.18+.82*pulse:1));
   gl.uniform1f(loc.astigmatism,astigmatism);
-  gl.uniform1f(loc.glassHeight,folding?foldVisor(clearTime).height:1);
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   gl.drawArrays(gl.TRIANGLES,0,3);gl.disable(gl.BLEND);gl.disable(gl.SCISSOR_TEST);
  }
@@ -1557,8 +1525,6 @@ if(!s.draw){
   const effects=interference(cam.eye,prior.eye,o);
   if(m===skim&&!physical){
    const stress=1-smooth(1.055,1.52,Math.hypot(...cam.eye));
-   effects.noise+=.125*stress;
-   effects.glitch=max(effects.glitch,.54*stress**5);
    effects.buffet=.34*stress+.84*cam.boost;
   }
   shakeCamera(cam,gain*(o.shake??1),max(effects.friction,effects.buffet??0),step);
@@ -1573,18 +1539,20 @@ if(!s.draw){
   }
   const w=max(1,Math.round(p.width*(a.shaderScale??1))),h=max(1,Math.round(p.height*(a.shaderScale??1)));
   const distance=Math.hypot(...cam.eye);
-  clearTime=cam.outbound&&distance>=safetyRadius?clearTime+dt:0;
+  clearTime=advanceClearTime(distance,cam.outbound,clearTime,dt);
   const opacity=m===skim&&o.visor!==0?warningOpacity(distance,cam.outbound,clearTime):0;
   alertAge=opacity?alertAge+dt:0;
   // Integrate cadence so changing radius never causes a burst of skipped beats.
-  alarmPhase=alertAge<1.5?0:(alarmPhase+dt*(.82+.62*(1-smooth(1.055,2,distance))))%1;
+  alarmPhase=alertAge<blinkDuration?0:(alarmPhase+dt*(.82+.62*(1-smooth(1.055,2,distance))))%1;
   const reduced=reducedMotion||o.alertPulse===0;
   const vignetteStrength=o.vignette===0?0:.48;
   const throughVisor=m===skim&&!physical&&o.gForce!==0&&(opacity>0||cam.blackout>0);
   const resized=canvas.width!==w||canvas.height!==h;
-  const reset=resized||old?.physical!==physical||physical;
-  const diskDrop=diskLoss(physical?0:effects.density,dt,reset);
-  const packet=receive(occasionalLoss(physical?0:max(effects.glitch,diskDrop)),dt,reset);
+  // Only jet encounters interrupt reception. Clear any leftover freeze or
+  // afterimage immediately on entering the disk or switching to the skim.
+  const cleanSignal=physical||m===skim||effects.density>0;
+  const reset=resized||old?.physical!==physical||cleanSignal;
+  const packet=receive(occasionalLoss(cleanSignal?0:effects.glitch),dt,reset);
   if(reset||packet==='capture')burnTime=burnPeak=0;
   if(packet==='live'){
    burnTime=max(0,burnTime-dt);
