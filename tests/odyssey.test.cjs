@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const source=fs.readFileSync(require.resolve('../presets/relativistic-odyssey.js'),'utf8');
 const simulation=()=>new Function('s',source.slice(0,source.indexOf(' const common='))+
-  'return {particleVelocity,sceneScale,pose,flightFrame,warningOpacity,foldVisor,annunciator,listen,audio,paths,routes,populate,stabilize,interference,receive,occasionalLoss,diskLoss,fallingRock,fallTime,beginFall(cam){model=6;updateBurst(cam,{},1)},advance(dt){time+=dt},get travel(){return travel}}}')({});
+  'return {particleVelocity,sceneScale,pose,flightFrame,warningOpacity,rangeScale,ergoBand,foldVisor,annunciator,listen,audio,paths,routes,populate,stabilize,interference,receive,occasionalLoss,diskLoss,fallingRock,fallTime,beginFall(cam){model=6;updateBurst(cam,{},1)},advance(dt){time+=dt},get travel(){return travel}}}')({});
 
 test('Observer aberration stays smooth across uneven frames, kicks and belt crossings',()=>{
  const sim=simulation();
@@ -301,6 +301,47 @@ test('Blackout builds only during escape and clears beyond the horizon pass',()=
  assert.ok(levels[2]>0 && levels[2]<levels[3]);
  assert.equal(levels[3],1);
  assert.equal(levels[4],0);
+});
+
+test('Visor zoom keeps the horizon fixed, expands close clearance and sheds detail on escape',()=>{
+ const {rangeScale}=simulation();
+ const close=rangeScale(1.055),far=rangeScale(2.6);
+ assert.ok(close.x(1.5)>close.end && close.x(2)>close.end);
+ assert.ok(far.x(3)<far.end);
+ assert.equal(close.weight(1),1);
+ assert.equal(far.weight(1),0);
+ assert.equal(far.weight(10),1);
+ assert.equal(far.weight(20),1);
+ assert.equal(far.weight(40),1);
+ let prev=close;
+ for(let n=1056;n<=5000;n++){
+  const r=n/1000,next=rangeScale(r);
+  assert.equal(next.x(1),close.boundary);
+  assert.ok(next.x(r)>prev.x(r-.001) && next.x(r)<next.end);
+  assert.ok(next.unit<prev.unit);
+  let last=next.boundary;
+  for(let i=1;i*next.unit/20<=next.end-next.boundary;i++){
+   if(!next.weight(i))continue;
+   const x=next.x(1+i/20);
+   assert.ok(x-last>45,'crowded labels at '+r+' Rs');
+   last=x;
+  }
+  prev=next;
+ }
+});
+
+test('Kerr comparison band vanishes at zero spin and on axis, and narrows with latitude',()=>{
+ const {ergoBand}=simulation();
+ assert.equal(ergoBand(0,0),null);
+ assert.equal(ergoBand(.8,-1),null);
+ assert.deepEqual(ergoBand(1,0),[.5,1]);
+ const [horizon,limit]=ergoBand(.8,0);
+ assert.ok(Math.abs(horizon-.8)<1e-10);
+ assert.equal(limit,1);
+ const inclined=ergoBand(.8,.5);
+ assert.deepEqual(inclined,ergoBand(-.8,-.5));
+ assert.equal(inclined[0],horizon);
+ assert.ok(inclined[1]>horizon && inclined[1]<limit);
 });
 
 test('Safety warning precedes the inbound threshold and collapses without fading after confirmation',()=>{

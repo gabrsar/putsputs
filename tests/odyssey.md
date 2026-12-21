@@ -26,6 +26,10 @@ The rays start in the moving observer frame. The boost to a local static frame p
 
 ## Flight controls
 
+The visor ruler anchors the horizon at 1 Rs. Its linear scale zooms continuously with radial clearance. At 1.055 Rs the smallest ticks are 0.01 Rs apart. On escape the ruler drops fine divisions and restores distant landmarks. The [Schwarzschild circular orbits](https://www.cita.utoronto.ca/~pfeiffer/Courses/17_GR2/Pfeiffer.pdf) are the photon sphere at 1.5 Rs, the innermost bound circular orbit (IBCO, marginally bound) at 2 Rs and the innermost stable circular orbit (ISCO) at 3 Rs. The operating limit happens to coincide with the IBCO.
+
+Schwarzschild has no exterior ergosphere. Below 1.5 Rs, Cinematics with nonzero spin shows a separate [Kerr comparison](https://sites.science.oregonstate.edu/physics/coursewikis/GGR/book/ggr/kerr.html). It uses the spin slider as dimensionless a* and the camera direction to estimate latitude. The two numbers are the outer horizon and outer static limit in Boyer–Lindquist coordinates, divided by 2GM/c². They coincide on the axis. The comparison does not change the flight, the main scale or the ray equations. Physical Realism always uses zero spin.
+
 The horizon skim issues three localized pulses on approach, switches to an emergency warning and confirms escape above 2 Rs. After 1.85 seconds of green confirmation, the panel compresses into a line. Both ends meet in a central point of light that switches off at 2.65 seconds. The flight visor, pulsing warning and acceleration effects have separate switches. Reduced motion suppresses the alarm pulses and closes the visor without animation. The visitor's language selects Portuguese or English visor text. The music can change the pace. Physical Realism disables music-driven gas distortion, explosions, receiver failures and the pilot's blackout.
 
 ## Reproduction and limits

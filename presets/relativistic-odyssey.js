@@ -70,6 +70,34 @@ if(!s.draw){
  function warningOpacity(r,outbound,elapsed){
   return Number(outbound?elapsed<2.65:r<2.65);
  }
+ // Keep 1 Rs registered to the no-return hatch. The visible interval grows
+ // sublinearly with clearance, so the cursor still moves out as we zoom out.
+ function rangeScale(radius){
+  const gap=max(0,radius-1);
+  const span=.20+1.13*gap+.265*sqrt(gap);
+  const boundary=-158,end=280,unit=(end-boundary)/span;
+  const x=value=>boundary+(value-1)*unit;
+  // i counts steps of 0.05 Rs from the horizon.
+  // Phase out quarter marks before the denser tenths can overlap them.
+  const quarters=smooth(265,320,unit)*(1-smooth(495,555,unit));
+  const tenths=smooth(555,640,unit);
+  const fine=smooth(1040,1210,unit);
+  const halves=smooth(105,145,unit);
+  function weight(i){
+   if(i%20===0)return (i+20)%100===0?1:smooth(48,68,unit);
+   if(i%10===0)return halves;
+   if(i%5===0)return quarters+fine;
+   return i%2===0?tenths:fine;
+  }
+  return {boundary,end,unit,x,weight};
+ }
+ // Kerr comparison only. The ray integrator and flight remain Schwarzschild.
+ // Boyer-Lindquist radii in 2GM/c² units, evaluated at the observer's latitude.
+ function ergoBand(spin,cosTheta){
+  const a2=clamp(spin*spin),mu2=clamp(cosTheta*cosTheta);
+  if(!a2||mu2===1)return null;
+  return [.5*(1+sqrt(1-a2)),.5*(1+sqrt(1-a2*mu2))];
+ }
  function foldVisor(elapsed){
   // Fold vertically into a luminous seam before pulling both tips inward.
   return {height:1-smooth(1.85,2.15,elapsed),width:1-smooth(2.13,2.54,elapsed)};
@@ -1250,7 +1278,7 @@ if(!s.draw){
   }
   c.restore();
  }
- function warning(cam,w,h,environment,physical,astigmatism,opacity,reduced){
+ function warning(cam,w,h,environment,physical,spin,astigmatism,opacity,reduced){
   const r=Math.hypot(...cam.eye);
   if(!opacity){if(hud)hud.stamp=null;return;}
   if(!hud){
@@ -1306,8 +1334,7 @@ if(!s.draw){
    line([-337,259,-309,259,-281,231,-103,231],rim,1.5);
    line([103,231,281,231,309,259,337,259],rim,1.5);
    glow(0,252,145,35,'rgba(115,220,255,.12)');
-   const boundary=-168;
-   const scale=radius=>boundary+448*clamp((radius-1)/2);
+   const {boundary,end,unit,x:scale,weight}=rangeScale(r);
    const pos=scale(r),cut=scale(safetyRadius);
    glow(-228,292,145,65,'rgba(255,22,5,'+(.27+danger*(.19+.24*pulse))+')');
    c.shadowBlur=10;c.shadowColor=red;
@@ -1315,22 +1342,61 @@ if(!s.draw){
    line([-280,296,boundary,296],red,3);
    line([boundary,270,boundary,304],white,3);
    c.shadowColor=ice;
-   line([boundary,288,280,288],ice,2);
-   for(let i=1;i<=32;i++){
-    const x=boundary+14*i;
-    line([x,290,x,i%5===0?303:296],ice,1.5);
+   line([boundary,288,end,288],ice,2);
+   if(cut<end)line([cut,288,end,288],green,2);
+   // Each layer is anchored to true radii. Introduce subdivisions only
+   // once they have enough room, in a single stroke per layer.
+   c.shadowBlur=0;
+   for(const [step,height,skip] of [[.1,12,0],[.05,8,2],[.01,6,5]]){
+    const strength=smooth(7,14,unit*step);
+    if(!strength)continue;
+    c.globalAlpha=strength;c.strokeStyle=ice;c.lineWidth=1.6;c.beginPath();
+    for(let i=1;i*step*unit<=end-boundary;i++){
+     if(skip&&i%skip===0)continue;
+     const x=boundary+i*step*unit;
+     c.moveTo(x,289);c.lineTo(x,289+height);
+    }
+    c.stroke();
    }
-   c.shadowColor=green;
-   line([cut,275,cut,304],green,3);
-   line([cut,288,280,288],green,2);
-   label('2.000',cut,321,16,green);
-   c.shadowColor=safe?green:amber;
+   c.globalAlpha=1;
+   label(pt?'SEM RETORNO':'NO RETURN',-252,321,15,'#ff7660');
+   label('1.000',boundary,321,17,white);
+   // Crossfade intermediate numerals without ever moving a landmark.
+   const stride=unit<265?10:unit<495?5:1;
+   for(let i=stride;i*unit/20<=end-boundary;i+=stride){
+    const mark=i%10===0;
+    const alpha=weight(i);
+    if(!alpha)continue;
+    const radius=1+i/20,x=scale(radius);
+    const title=radius===1.5?(pt?'FÓTONS':'PHOTONS'):radius===safetyRadius?(pt?'SEGURANÇA':'SAFETY'):radius===3?'ISCO':'';
+    const color=radius===safetyRadius?green:radius===1.5?'#ffce85':radius===3?'#c5b0ff':ice;
+    c.globalAlpha=alpha*smooth(0,20,end-x);
+    if(title){
+     c.shadowColor=color;c.shadowBlur=6;
+     line([x,277,x,304],color,3);
+     const ink=c.globalAlpha;
+     c.globalAlpha*=radius===1.5?smooth(162,183,unit):smooth(75,100,unit);
+     label(title,x,340,15,color);
+     c.globalAlpha=ink;
+    }else line([x,289,x,303],color,2);
+    // The marginally bound orbit coincides with our fictional safety cut.
+    if(radius===safetyRadius&&unit>=162)label('2.0 · IBCO',x,321,16,color);
+    else label(radius.toFixed(mark?1:2),x,321,17,color);
+   }
+   c.globalAlpha=1;
+   // The separate Kerr readout never redefines the simulated horizon.
+   if(r<1.5){
+    const band=ergoBand(spin,cam.eye[1]/r);
+    c.globalAlpha=1-smooth(1.27,1.5,r);
+    const ergo=pt?'ERGOSFERA':'ERGOSPHERE';
+    label(band?'KERR  •  '+ergo+'   '+band[0].toFixed(3)+' – '+band[1].toFixed(3)+' Rs':
+     (pt?'SEM ERGOSFERA':'NO ERGOSPHERE')+(spin?'':'   •   a* = 0'),-153,340,15,band?'#e6baff':'#99c8d7');
+   }
+   c.globalAlpha=1;
+   c.shadowColor=safe?green:amber;c.shadowBlur=6;
    line([pos-7,264,pos,274,pos+7,264],safe?green:amber,4);
    line([pos,274,pos,292],safe?green:amber,2);
    c.shadowBlur=0;
-   label(pt?'SEM RETORNO':'NO RETURN',-243,321,15,'#ff7660');
-   label('1.000',boundary+13,321,16,white);
-   label(pt?'CORTE DE SEGURANÇA':'SAFETY LIMIT',198,321,15,green);
    rangeDigits(c,r,safe?'#b0ffe0':white);
    label('Rs',84,255,20,ice);
    const msg=blink?(pt?'PERIGO  •  APROXIMAÇÃO':'WARNING  •  PROXIMITY'):
@@ -1522,10 +1588,11 @@ if(!s.draw){
   const b=audio.bands.map(level=>level*music);
   // Keep full samples on cuts, at small sizes and in Ultra/Cinematic.
   const parity=continuous&&taa>0&&q<=1&&h>=900&&H>=480?count%2:-1;
+  const spin=physical?0:m===5?.84:(o.spin??0);
   pass(0,raw,{physical,parity,music,burst,eye:cam.eye,basis:cam.basis,lens:cam.lens,velocity:cam.velocity,
    bands:[b[0],b[1],b[2],(b[3]+b[4])*.5],activity:[b[5],physical?coordinateTime:flow,music?audio.shock:10,max(0,time-burst[2])],
    quality:[(o.integration??1)*q,(o.samples??6)*q,(o.detail??1)*q*(m===2?1.4:1),(o.ring??1)*(m===4?1.6:1)],
-   disk:[o.thickness??1,o.heat??1,physical?0:m===5?.84:(o.spin??0),o.jets??1],
+   disk:[o.thickness??1,o.heat??1,spin,o.jets??1],
    echo:[delay,music*(o.echo??1)*(m===4?2.5:1)],
    events:audio.events},{field,cells,objects});
   pass(1,current,{parity,upscale:clamp(2*(1-ratio)),basis:cam.basis,oldBasis:prior.basis,displacement:delta,
@@ -1584,7 +1651,7 @@ if(!s.draw){
   }else{
    pass(3,null,{physical,replay:0,loss:0},{frame:current.tex});
   }
-  if(m===skim)warning(cam,w,h,current.tex,physical,o.astigmatism??1.25,opacity,reduced);
+  if(m===skim)warning(cam,w,h,current.tex,physical,spin,o.astigmatism??1.25,opacity,reduced);
   if(throughVisor){
    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(T,composite);
    gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,cam.blackout>.001?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);
