@@ -13,12 +13,31 @@ test('Observer aberration stays smooth across uneven frames, kicks and belt cros
   sim.advance(dt);
   sim.listen({energy:()=>i%30<4?.8:.05,rhythm:{energy:i%120<60?.25:.58}},dt,dt,0,{});
   const cam=sim.pose(sim.travel,0,sim.audio.dolly);
-  sim.populate({dust:0},0,cam.eye);
+  sim.populate({dust:0},0,cam.eye,dt);
   sim.stabilize(cam,old,dt);
   if(old)peak=Math.max(peak,Math.hypot(...cam.velocity.map((v,j)=>v-old.velocity[j])));
   old=cam;
  }
- assert.ok(peak<.005,'Peak frame-to-frame change '+peak);
+ assert.ok(peak<.002,'Peak frame-to-frame change '+peak);
+});
+
+test('Bank and vertical acceleration stay gentle over fifteen minutes of pulsed audio',()=>{
+ const sim=simulation(),dt=1/30;
+ let old,vy=0,peak=0;
+ for(let i=0;i<27000;i++){
+  sim.advance(dt);
+  sim.listen({energy:()=>i%15<3?.8:.05,rhythm:{energy:i%120<60?.25:.58}},dt,dt,0,{});
+  const cam=sim.pose(sim.travel,0,sim.audio.dolly);
+  sim.populate({dust:0},0,cam.eye,dt);
+  assert.ok(Math.abs(cam.right[1])<Math.sin(10*Math.PI/180));
+  if(old){
+   const next=(cam.eye[1]-old.eye[1])/dt;
+   if(i>1)peak=Math.max(peak,Math.abs(next-vy)/dt);
+   vy=next;
+  }
+  old=cam;
+ }
+ assert.ok(peak<3,'Peak vertical acceleration '+peak);
 });
 
 test('Flight frames stay orthonormal and clear of the photon sphere over multiple laps',()=>{

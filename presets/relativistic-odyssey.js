@@ -8,7 +8,6 @@ if(!s.draw){
  const clamp=x=>min(1,max(0,x));
  const add=(x,y,k=1)=>x.map((v,i)=>v+y[i]*k);
  const mul=(x,k)=>x.map(v=>v*k);
- const unit=x=>mul(x,1/max(.00001,Math.hypot(...x)));
  const cross=([x,y,z],[a,b,c])=>[y*c-z*b,z*a-x*c,x*b-y*a];
  const turn=(u,v,t)=>add(mul(u,cos(t)),v,sin(t));
  // Radius, height, unwrapped longitude, pan from inward, tilt from nadir-facing
@@ -59,19 +58,23 @@ if(!s.draw){
   routes.delete(Math.floor(i/n)-2);
   const drift=sin(u*.257);
   r*=1+.085*drift-.09*intensity;
-  y+=min(1,r/14)*sin(u*.43)*.72;
+  y+=r/Math.hypot(12,r)*sin(u*.43)*.45;
   if(!m){
    const side=sin(u*.081);
    y*=1+.32*side;
-   pan+=.24*side*sin(u*1.22);
-   y+=intensity*.38*sin(u*1.4);
+   pan+=.12*side*sin(u*1.22);
+   y+=intensity*.17*sin(u*1.4);
   }
   h+=.28*sin(.187*u);
-  pan+=.13*sin(u*.713);bank+=.08*sin(.94*u);
+  pan+=.075*sin(u*.713);
+  bank=.45*bank+.018*sin(.94*u);
   const radial=[sin(h),0,cos(h)],east=[cos(h),0,-sin(h)],up=[0,1,0];
   const eye=add(mul(radial,r),up,y);
-  const forward=turn(turn(mul(radial,-1),east,pan),up,tilt-Math.atan2(y,r)*cos(pan));
-  const right=turn(unit(cross(forward,up)),unit(cross(cross(forward,up),forward)),bank);
+  // Derive the horizon from heading, even when looking straight down.
+  const heading=turn(mul(radial,-1),east,pan);
+  const forward=turn(heading,up,.78*tilt-Math.atan2(y,r)*cos(pan));
+  const level=cross(heading,up);
+  const right=turn(level,cross(level,forward),bank);
   return {eye,forward,right,up:cross(right,forward),lens};
  }
  const audio={bands:Array(6).fill(0),peak:Array(6).fill(.1),last:Array(6).fill(0),
@@ -109,8 +112,8 @@ if(!s.draw){
   flow+=step*(1+.4*b.bands[1]+(m===2?.55:0));
   const boost=4*b.release*(1-b.release);
   // Only slow envelopes steer the camera. Keep kicks in the plasma.
-  b.dolly=ease(b.dolly,b.drive,1.45);
-  b.pace=ease(b.pace,(opt.flight??1)*(1+.48*b.dolly+.13*b.bands[1]+.4*boost),.78);
+  b.dolly=ease(b.dolly,b.drive,2.2);
+  b.pace=ease(b.pace,(opt.flight??1)*(1+.33*b.dolly+.06*b.bands[1]+.22*boost),1.35);
   travel+=step*[.099,.044,.135,.09,.056,.12][m]*b.pace;
  }
  audio.next=1;
@@ -127,7 +130,7 @@ if(!s.draw){
  belt[0]={r:15.1,h:.45,y:1.55,speed:.012,size:1.63};
  belt[1]={r:18,h:1.27,y:-1.05,speed:.009,size:2.9};
  const sides=new Int8Array(800);
- function populate(o,m,eye){
+ function populate(o,m,eye,step=1/60){
   grid.fill(0);
   function put(id,x,y,z,size){
    if(size<.001)return;
@@ -159,6 +162,7 @@ if(!s.draw){
      r*cos(phi)+d*sin(q*13)+drift*cos(3*i),size*clamp(12-age));
    }
   }
+  const railHeight=eye[1];
   for(let i=0;i<belt.length;i++){
    const fine=i>=800;
    if(fine?i-800>=1500*(o.dust??1):i>=min(800,(m===3?400:220)*(o.rocks??1)))continue;
@@ -168,22 +172,32 @@ if(!s.draw){
    if(fine)continue;
    // Pick a side on approach and hold it until clear of the limb.
    const margin=size*1.09+.06;
-   const distance=Math.hypot(x-eye[0],z-eye[2])/margin;
-   if(distance>2.4){sides[i]=0;continue;}
-   if(!sides[i])sides[i]=eye[1]<alt?-1:1;
-   const dy=(eye[1]-alt)*sides[i]/margin;
-   const lift=clamp(1-distance/2.4);
+   // Start steering early. Even a small rock needs time to pass beneath us.
+   const distance=Math.hypot(x-eye[0],z-eye[2]);
+   const approach=2.85*margin+.5;
+   if(distance>approach){sides[i]=0;continue;}
+   if(!sides[i])sides[i]=railHeight<alt?-1:1;
+   const dy=(railHeight-alt)*sides[i]/margin;
+   const lift=clamp(1-distance/approach);
    const gap=1.1-dy;
    const clearance=gap<=0?0:gap<.2?gap*gap*2.5:gap-.1;
    eye[1]+=sides[i]*margin*clearance*lift**3*(10+lift*(6*lift-15));
   }
+  // Damp only the clearance correction, preserving the timing of the flight rail.
+  const k=1-exp(-step/.19);
+  const correction=eye[1]-railHeight;
+  steering??={lead:correction,lift:correction};
+  steering.lead+=k*(correction-steering.lead);
+  steering.lift+=k*(steering.lead-steering.lift);
+  eye[1]=railHeight+steering.lift;
  }
+ let steering;
  // Smooth the observer boost separately from position. Dividing raw position
  // changes by a single frame's duration used to turn tiny corrections into pans.
  function stabilize(cam,old,step){
   const delta=add(cam.eye,old?.eye??cam.eye,-1);
-  const target=mul(delta,.135/Math.hypot(.55*step,...delta,.00001));
-  const k=1-exp(-step/.27);
+  const target=mul(delta,.085/Math.hypot(.7*step,...delta,.00001));
+  const k=1-exp(-step/.48);
   const follow=(from,to)=>add(from,add(to,from,-1),k);
   cam.drift=follow(old?.drift??[0,0,0],target);
   cam.velocity=follow(old?.velocity??[0,0,0],cam.drift);
@@ -572,10 +586,10 @@ if(!s.draw){
   programs??=links.map(program);
   const o=a.presetParams||{},m=o.model??0,q=[.59,.8,1,1.25,1.55][Math.round(o.quality??2)];
   const dt=min(.1,a.analysisDt??a.dt??.016),step=min(.25,a.dt??.016);
-  if(model!==m){model=m;old=null;travel=0;}
+  if(model!==m){model=m;old=null;steering=null;sides.fill(0);travel=0;}
   time+=step;listen(a,dt,step,m,o);
   const cam=pose(travel,m,audio.dolly),prior=old||cam;
-  populate(o,m,cam.eye);
+  populate(o,m,cam.eye,step);
   cam.basis=[...cam.right,...cam.up,...cam.forward];
   const delta=stabilize(cam,old,step);
   const w=max(1,Math.round(p.width*(a.shaderScale??1))),h=max(1,Math.round(p.height*(a.shaderScale??1)));
