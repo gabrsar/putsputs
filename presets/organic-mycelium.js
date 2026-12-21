@@ -105,6 +105,9 @@ if(!s.gl){
   }
   if(mode==0){
    float edge=length(vec2(local.x-clamp(local.x,0.,dimensions.x),local.y));
+   // Highlight the core only on strands wide enough to resolve it.
+   float core=1.-smoothstep(.0,max(.5,dimensions.y*.65),edge);
+   rgb=mix(rgb,vec3(1.,.95,.78),.36*core*smoothstep(.7,2.4,dimensions.y));
    rgb*=1.-smoothstep(dimensions.y-.65,dimensions.y+.65,edge);
   }else{
    float d=length(gl_PointCoord-.5);

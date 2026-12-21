@@ -185,7 +185,7 @@
    active={canvas,old,next,previous,frozen:!!frozen,reveal,elapsed:0,
     duration:reducedMotion ? .35 : reveal ? 1.4 : .82,oldFailed:false,interrupted,oldPainted:!!frozen||interrupted};
    active.animateOutgoing=!!previous.animateOutgoing&&!interrupted;
-   if(frozen)paint(canvas,old);
+   if(frozen||interrupted)paint(canvas,old);
   },
   render(p,a,drawCurrent){
    const t=active;if(!t){drawCurrent();return;}
@@ -212,7 +212,7 @@
    }
    paint(t.canvas,t.next);
    drawCurrent();paint(t.next,t.canvas);
-   if(!t.frozen||t.started)t.elapsed+=Math.min(.1,Math.max(0,p.deltaTime/1000));
+   if(t.started||(!t.frozen&&!t.interrupted))t.elapsed+=Math.min(.1,Math.max(0,p.deltaTime/1000));
    t.started=true;
    const x=clamp(t.elapsed/t.duration);
    composite(t,x,a.renderTransitionCheap||t.previous.mode.nativeShader);

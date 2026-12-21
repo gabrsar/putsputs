@@ -13,7 +13,7 @@ function setup(){
  vm.runInNewContext(fs.readFileSync(require.resolve('../player.js'),'utf8'),{window,$,Audio,context,outputGain,media:null,stream:null,mode:'live',a:{},performance:{now:()=>0},location:{search:''},URLSearchParams,document:{body:{dataset:{}},addEventListener:(name,fn)=>listeners[name]=fn},setInterval(){},setTimeout(fn){const id=timers.size+1;timers.set(id,fn);return id;},clearTimeout(id){timers.delete(id);}});
  window.PutsTracks.one={file:'one.mp3'};window.PutsTracks.two={file:'two.mp3'};
  window.avsPlayer.fileStarted('Original');
- return {player:window.avsPlayer,audios,levels,outputGain,listeners};
+ return {player:window.avsPlayer,audios,levels,outputGain,listeners,$,tracks:window.PutsTracks};
 }
 test('sample fades the current track and closing the panel restores it',async()=>{
  const button={dataset:{}};
@@ -34,3 +34,21 @@ test('late samples cannot become audible after leaving; failed loads restore mus
  assert.equal(r.outputGain.gain.value,.4);assert.equal(r.levels[1].gain.value,0);
 });
 
+
+test('the chooser shows the actual preview only after playback starts, then restores the file',async()=>{
+ const {player,$,tracks,audios}=setup();
+ tracks.one.name='Faixa de teste';
+ const preview=player.previewSample('one');
+ player.refresh();
+ assert.equal($('source-name').textContent,'Original');
+ assert.equal($('source-state').textContent,'Tocando agora');
+ audios[0].resolve();
+ await preview;
+ player.refresh();
+ assert.equal($('source-name').textContent,'Faixa de teste');
+ assert.equal($('source-state').textContent,'Ouvindo prévia');
+ player.stopSample();
+ player.refresh();
+ assert.equal($('source-name').textContent,'Original');
+ assert.equal($('source-state').textContent,'Tocando agora');
+});

@@ -109,6 +109,11 @@ if(!s.gl){
       vec3 c=pigment*(light*(.33+.67*cap)+edge*.38);
       c+=vec3(.42,.87,1.)*cap*(.08*edge+scan*.83);
       c+=pigment*.38*scan*(.3+.7*edge);
+      // Ambient occlusion at the feet and a brushed highlight on the lids.
+      float baseShade=mix(.56,1.,smoothstep(.0,.38,uv.y));
+      float foil=exp(-abs(uv.x+.37*uv.y-.64)*9.);
+      c*=mix(baseShade,1.,top);
+      c+=mix(pigment,vec3(.78,.93,1.),.32)*foil*top*.28;
       if((model&8)!=0)c=.15*c+edge*(pigment*1.65+vec3(.06,.16,.24))+cap*scan*.55;
       c*=1.-.05*age;
       c=mix(c,vec3(.021,.026,.075),smoothstep(2.7,4.6,depth)*.56);

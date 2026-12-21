@@ -10,11 +10,24 @@ const clamp=v=>Math.max(0,Math.min(1,v));
 // Leitura local reduzida, sem mudar os grupos dos outros presets.
 const inputLevels=bands.map(g=>g.enabled?(a.visualLevel?a.visualLevel(g.db??-120):clamp(((g.db??-120)+80)/55)):0);
 const bandCount=Math.min(32,bands.length),ceiling=Math.max(250,...bands.map(g=>g.high));
-const levels=Array.from({length:bandCount},(_,i)=>{
-  const lo=25*Math.pow(ceiling/25,i/bandCount),hi=25*Math.pow(ceiling/25,(i+1)/bandCount);
-  let sum=0,weight=0;
-  bands.forEach((g,k)=>{const overlap=Math.max(0,Math.log(Math.max(1,Math.min(hi,g.high)) / Math.max(lo,g.low)));sum+=inputLevels[k]*overlap;weight+=overlap;});
-  return weight?sum/weight:0;
+// Sparse log-band overlaps depend only on editable boundaries.
+if(s.bandEdges?.length!==bands.length*2||bands.some((g,i)=>s.bandEdges[2*i]!==g.low||s.bandEdges[2*i+1]!==g.high)){
+  s.bandEdges=bands.flatMap(g=>[g.low,g.high]);
+  s.bandWeights=Array.from({length:bandCount},(_,i)=>{
+    const lo=25*Math.pow(ceiling/25,i/bandCount),hi=25*Math.pow(ceiling/25,(i+1)/bandCount);
+    const entries=[];let weight=0;
+    bands.forEach((g,k)=>{
+      const overlap=Math.log(Math.min(hi,g.high)/Math.max(lo,g.low));
+      if(overlap>0){entries.push({k,overlap});weight+=overlap;}
+    });
+    for(const entry of entries)entry.overlap/=weight;
+    return entries;
+  });
+}
+const levels=s.bandWeights.map(entries=>{
+  let sum=0;
+  for(const entry of entries)sum+=inputLevels[entry.k]*entry.overlap;
+  return sum;
 });
 const loud=levels.length?Math.max(...levels):0;
 const musicEnergy=Math.sqrt(inputLevels.reduce((sum,v)=>sum+v*v,0)/Math.max(1,inputLevels.length));
@@ -35,8 +48,12 @@ levels.forEach((v,i)=>{
 });
 const mean=total>.001?centroid/total:.47;
 const spread=total>.001?Math.sqrt(Math.max(0,secondMoment/total-mean*mean)):.24;
+// Only incoming samples respond to the source. Keep preview/mono fallbacks neutral.
+const spatial=a.stereo?.available?a.stereo.width??0:0;
+s.stereoWidth=(s.stereoWidth??0)+(spatial-(s.stereoWidth??0))*(-Math.expm1(-audioDt/.25));
+const brightness=a.timbre?clamp(Math.log2(a.timbre.centroidHz/80)/7):mean;
 const palette=[154,183,205,231,258,286,321];
-const colorIndex=clamp((mean-.10)/.76+(spread-.23)*.28)*(palette.length-1);
+const colorIndex=clamp((mean+.18*(brightness-mean)-.10)/.76+(spread-.23)*.28)*(palette.length-1);
 const paletteStart=Math.floor(colorIndex),paletteEnd=Math.min(palette.length-1,paletteStart+1);
 const timbreHue=palette[paletteStart]+(palette[paletteEnd]-palette[paletteStart])*(colorIndex-paletteStart);
 const hueDelta=(from,to)=>((to-from+540)%360)-180;
@@ -62,7 +79,7 @@ for(let i=0;i<levels.length;i++){
   const held=s.reliefLevels[i];
   s.reliefLevels[i]=held+(levels[i]-held)*(levels[i]>held?attack:release);
 }
-const sideWeight=.25*(1-.8*clamp((musicEnergy-.22)/.62));
+const sideWeight=.25*(1-.8*s.stereoWidth)*(1-.8*clamp((musicEnergy-.22)/.62));
 const terrainSamples=s.reliefLevels.map((v,i)=>{
   const left=s.reliefLevels[Math.max(0,i-1)];
   const right=s.reliefLevels[Math.min(levels.length-1,i+1)];
@@ -81,7 +98,9 @@ const values=Array.from({length:COLS+1},(_,i)=>{
 });
 s.liftEnergy??=musicEnergy;
 s.liftEnergy+=(musicEnergy-s.liftEnergy)*(1-Math.exp(-audioDt/.18));
-const rowLift=s.liftEnergy*95-150;
+const transient=clamp(((a.input?.crestDb??6)-6)/12);
+const accent=heat==null?loud*(a.rhythm?.beatPulse??0):0;
+const rowLift=s.liftEnergy*95-150+accent*(6+9*transient);
 if(t-s.lastSample>=1/RATE){s.rows.push({born:t,values,hue,lift:rowLift,light:groundLight});s.lastSample=t;}
 s.rows=s.rows.filter(row=>t-row.born<HISTORY);
 const strongBeat=bands.some((g,i)=>g.enabled&&g.hit&&(inputLevels[i]||0)>.72);

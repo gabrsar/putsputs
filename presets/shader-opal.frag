@@ -2,6 +2,8 @@
 precision highp float;
 uniform vec4 iLook;
 bool hasOption(int id){return (int(iLook.x)&(1<<(id-1)))!=0;}
+// @optics shader-opal
+uniform bool iLensHDR;
 uniform vec3 iResolution;
 uniform vec2 iTravel;
 uniform vec3 iBands;
@@ -9,6 +11,9 @@ uniform sampler2D iAudio;
 uniform float cintilancia; // @slider 0 1.5 0.05 1
 uniform float dobra; // @slider 0.05 0.65 0.01 0.24
 uniform float orbita; // @slider 0 1.5 0.05 1
+uniform float iridescencia; // @slider 0 1.5 0.05 0.85
+uniform float foco; // @slider -0.6 0.6 0.02 0
+uniform float desfoque; // @slider 0 1.5 0.05 0.75
 out vec4 color;
 
 mat2 turn(float a){
@@ -78,6 +83,7 @@ void main(){
     }
     if(amber)bg=bg*vec3(1.35,.87,.52)+vec3(.017,.009,.002);
     vec3 rgb=bg;
+    float coc=0.;
     for(int i=0;i<84;++i){
         vec3 p=eye+depth*dir;
         eps=max(.00012,depth*.63/iResolution.y);
@@ -117,6 +123,26 @@ void main(){
             rgb+=sparkle*shine*(.35+1.2*treble+.8*glint);
             rgb+=causticLight*glint*caustic*(.27+.55*ao);
             rgb+=vec3(.25,.07,.37)*bass*(1.-ao);
+            // Thin film over glass. Sample a procedural strip light through
+            // three indices of refraction without tracing the fractal again.
+            vec3 normal=faceforward(n,dir,n);
+            float incidence=clamp(-dot(normal,dir),0.,1.);
+            float fresnel=.044+.956*pow(1.-incidence,5.);
+            vec3 rayR=refract(dir,normal,1./1.49);
+            vec3 rayG=refract(dir,normal,1./1.52);
+            vec3 rayB=refract(dir,normal,1./1.56);
+            float thickness=355.+85.*sin(6.*p.y+4.*p.x+field.y*7.);
+            vec3 interference=.5+.5*cos(12.56637*1.52*thickness*(-dot(normal,rayG))/vec3(650.,535.,460.));
+            vec3 strip=vec3(dot(rayR,key),dot(rayG,key),dot(rayB,key))+.23;
+            vec3 prism=exp(-strip*strip*310.);
+            vec3 coat=amber?mix(sparkle,interference,.18):interference;
+            float strength=iridescencia*ao;
+            // Absorb more of the short path reflection in deep cavities.
+            rgb*=mix(vec3(.60,.54,.76),vec3(1.),smoothstep(.06,.82,ao));
+            rgb*=1.+strength*(coat-.5)*.74;
+            rgb+=strength*(coat*(.055+.42*fresnel)+prism*(amber?sparkle:vec3(1.))*.38);
+            float axial=max(.01,depth*dot(dir,forward));
+            coc=desfoque*clamp(2.8*(1.-(range-.38+foco)/axial),-1.,1.);
             rgb=mix(rgb,bg,1.-exp(-.009*float(i)));
             break;
         }
@@ -125,6 +151,7 @@ void main(){
         if(depth>range+1.25)break;
     }
     rgb+=vec3(.016,.008,.036)*haze*(.32+iBands.z);
+    if(iLensHDR){color=vec4(max(rgb,vec3(0.)),coc);return;}
     float peak=max(rgb.r,max(rgb.g,rgb.b));
     if(peak>.70)rgb*=(.70+.30*(1.-exp(-3.3333*(peak-.70))))/peak;
     color=vec4(sqrt(max(rgb,vec3(0.))),1.);

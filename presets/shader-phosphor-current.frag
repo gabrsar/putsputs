@@ -63,5 +63,10 @@ void main() {
   float afterlight = max(0.,iBands.z-audio.z);
   vec3 glow = ink * (core * (.44 + .41 * crest + .28 * audio.z)
     + halo * (.27 + .14 * afterlight)) * visibility;
+  // A subpixel triad fades into white when the dot is too small to resolve.
+  float coverage=1.-smoothstep(.045,.18,length(fwidth(cell)));
+  vec3 triad=cos(cell.x*13.+vec3(0.,2.0944,4.1888));
+  glow*=1.+triad*coverage*.16;
+  glow+=ink.zxy*afterlight*halo*visibility*.12;
   color = vec4(vec3(.007,.011,.028) + glow, 1.);
 }

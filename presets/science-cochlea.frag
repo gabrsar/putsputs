@@ -53,6 +53,9 @@ void main(){
             float bead=length(vec2(abs(fract(u*38.)-.5),edge*3.));
             c+=mask*(hue+.35)*exp(-29.*bead*bead)*(.62+energy);
         }
+        // Pearly glint on the exposed side of each rib.
+        float facet=clamp(y/width,-1.,1.);
+        c+=mask*bar*(.5+.5*facet)*mix(hue,vec3(1.),.35)*(.13+.19*energy);
         c+=mask*(hue*(bar*(.62+energy)+.32*exp(-5.*edge)+.73*exp(-36.*abs(y)))
             +vec3(.72,.9,1.)*exp(-65.*edge)*(.35+energy+iBands.z)*tooth);
     }

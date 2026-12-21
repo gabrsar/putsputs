@@ -93,23 +93,60 @@ test('Storm restores the old weather, including a cloud-only sky and flashes wit
  }
 });
 
-test('Mixing transitions inside the current look without rewriting its saved switches',()=>{
+test('Shuffle picks one look on load and keeps it until the next selection',()=>{
  const definitions=source.slice(source.indexOf(' const slider='),source.indexOf(' function refreshFilter'));
  const binding=source.slice(source.indexOf(' function bind('),source.indexOf(' const defaultTint='));
- const stageLook={style:0,mixing:true};
+ const stageLook={style:0};
  const key='file:presets/polar-loom.js';
  const saved={[key]:{mods:2,edits:{}}};
  const bind=new Function('saved','stageLook','reducedMotion','randomItem',definitions+binding+';return bind')(
   saved,stageLook,{matches:false},items=>items[0]);
- const look=bind(key);
- for(let i=0;i<54;i++)look.advanceMix(.1);
+ const look=bind(key,null,true);
+ const initial=look.values.model;
+ assert.equal(look.advanceMix,undefined);
  assert.equal(look.modelChanged(),false);
- for(let i=0;i<3;i++)look.advanceMix(.1);
- assert.equal(look.modelChanged(),true);
  look.commitModel();
- assert.notEqual(look.values.model,2);
+ assert.equal(look.values.model,initial);
  assert.equal(saved[key].mods,2);
- look.resetMix();
- look.commitModel();
- assert.equal(look.values.model,2);
+ assert.equal(bind(key).values.model,2);
+});
+
+test('Fixed shuffle intervals ignore musical changes and only randomize at the boundary',()=>{
+ const vm=require('node:vm');
+ const librarySource=fs.readFileSync(require.resolve('../preset-library.js'),'utf8');
+ const clock=librarySource.slice(librarySource.indexOf('  let revision=0,loading='),librarySource.indexOf("  const credit=document.getElementById('visual-credit')"));
+ let now=0;
+ const events=[],timers=new Map(),picker={value:'15',style:{setProperty(){}}};
+ const features={revision:1,db:-15,shape:[0,1]};
+ const context={
+  performance:{now:()=>now},window:{},a:{features},select:{value:'a'},
+  library:['a','b','c'],entryValue:value=>value,included:()=>true,available:()=>true,
+  matchMedia:()=>({matches:false}),CustomEvent:class{},setInterval:(fn,ms)=>timers.set(ms,fn),
+  document:{hidden:false,addEventListener(){},dispatchEvent(){},
+   getElementById:id=>id==='shuffle-interval'?picker:{checked:false,addEventListener(){}}},
+  log:(value,detail)=>events.push([now,value,detail.randomizeLook])
+ };
+ vm.runInNewContext(clock+';function load(value,detail){select.value=value;log(value,detail);schedule();}',context);
+ picker.onchange();
+ for(now=500;now<=30500;now+=500){
+  features.db=now%4000<2000?-12:-90;
+  features.shape.reverse();
+  timers.get(500)();
+ }
+ assert.deepEqual(events.map(([time,,randomized])=>[time,randomized]),[[0,true],[15000,true],[30000,true]]);
+ assert.notEqual(events[0][1],events[1][1]);
+});
+
+test('musical switches stack, mute and restore without changing geometry',()=>{
+ const f=options('file:presets/fractal-julia.js',{mods:1043});
+ let v=f.value;
+ for(const id of [12,13,15,16,17,18,19])v=f.toggle(v,id);
+ assert.equal(v,19);
+ for(const id of [11,12,13,15,16,17,18,19])assert.ok(f.enabled(v,id));
+ v=f.toggle(v,14);
+ assert.equal(v,8192+19);
+ assert.equal(f.toggle(v,12),2048+19);
+ const a=options('file:presets/arrays.js',{mods:640});
+ assert.ok(a.enabled(640,15));
+ assert.equal(a.toggle(a.toggle(640,15),15),640);
 });

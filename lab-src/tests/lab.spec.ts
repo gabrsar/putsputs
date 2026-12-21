@@ -408,3 +408,48 @@ test('groups edits into a five-second autosave and flushes the latest draft on r
   await expect(page.locator('.view-lines')).toContainText('q1 = 0.789;');
   expect(await storedFrame()).toBe('q1 = 0.789;');
 });
+
+test('mutar trecho preserva o código e permite reativar pelo teclado',async({page})=>{
+  await open(page);
+  await replaceCode(page,'zoom = 1 + bass;');
+  await expect(status(page)).toContainText('Renderizando');
+  await page.keyboard.press('End');
+  await page.keyboard.press('ArrowLeft');
+  for(let i=0;i<4;i++) await page.keyboard.press('Shift+ArrowLeft');
+  await page.getByRole('button',{name:'Mutar',exact:true}).click();
+  await expect(page.locator('.muted-code')).toHaveText('bass');
+  await page.waitForTimeout(650);
+  await expect(page.getByRole('button',{name:'Reativar',exact:true})).toBeVisible();
+  await page.keyboard.press('Alt+m');
+  await expect(page.locator('.muted-code')).toHaveCount(0);
+  await page.keyboard.press('Home');
+  await page.keyboard.press('Alt+m');
+  await expect(page.locator('.muted-code').first()).toBeVisible();
+  await page.getByRole('button',{name:'Reativar',exact:true}).click();
+  await expect(page.locator('.monaco-editor .view-lines')).toContainText('zoom = 1 + bass;');
+});
+
+test('mutar trecho pela margem em abas e página única',async({page})=>{
+  await open(page);
+  await replaceCode(page,'zoom = 1;\nq1 = bass;');
+  await expect(status(page)).toContainText('Renderizando');
+  await page.locator('.view-lines').getByText('zoom',{exact:true}).hover();
+  await page.getByRole('button',{name:'Mutar linha 1',exact:true}).click();
+  await expect(page.locator('.muted-code').first()).toContainText('zoom');
+  await expect(page.locator('.muted-code').filter({hasText:'bass'})).toHaveCount(0);
+  await page.getByRole('button',{name:'Reativar trecho'}).click();
+  await page.getByRole('button',{name:'Página única',exact:true}).click();
+  const frame=page.locator('[data-section="frame"]');
+  const token=frame.locator('.view-lines').getByText('bass',{exact:true});
+  await token.scrollIntoViewIfNeeded();
+  const box=(await token.boundingBox())!;
+  const y=box.y+box.height/2;
+  await page.mouse.move(box.x+1,y);
+  await page.mouse.down();
+  await page.mouse.move(box.x+box.width-1,y,{steps:8});
+  await page.mouse.up();
+  await frame.getByRole('button',{name:'Mutar seleção'}).click();
+  await expect(frame.locator('.muted-code')).toHaveText('bass');
+  await frame.getByRole('button',{name:'Reativar trecho'}).click();
+  await expect(frame.locator('.muted-code')).toHaveCount(0);
+});

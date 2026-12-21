@@ -6,7 +6,8 @@
   reset(){
    this.rows=[];this.pendingFlux=0;this.previous=null;this.lastTime=null;this.next=0;this.lastEstimate=-Infinity;this.revision=null;
    this.targetBpm=0;this.targetConfidence=0;this.tempoHistory=[];
-   this.state={bpm:0,confidence:0,tempoTrend:0,direction:'unknown',energy:0,energyTrend:0,onset:0,activity:0,speed:1,windowSeconds:12,sampleCount:0};
+   this.lastAccent=-Infinity;this.phaseLock=0;
+   this.state={beatPhase:0,beatPulse:0,phaseConfidence:0,nextBeatIn:null,bpm:0,confidence:0,tempoTrend:0,direction:'unknown',energy:0,energyTrend:0,onset:0,activity:0,speed:1,windowSeconds:12,sampleCount:0};
   }
   estimate(time){
    const rows=this.rows.filter(r=>time-r.time<=6.5),n=rows.length;
@@ -73,6 +74,29 @@
    state.activity=smooth(state.activity,flux*3,.8);
    state.confidence=smooth(state.confidence,this.targetConfidence,1.2);
    if(this.targetConfidence>.20)state.bpm=state.bpm?smooth(state.bpm,this.targetBpm,1.6):this.targetBpm;
+   // Phase lock follows measured attacks on the unscaled clock. Reject offbeats.
+   if(state.bpm>0&&state.confidence>.4){
+    const period=60/state.bpm;
+    let phase=(state.beatPhase+dt/period)%1;
+    if(flux>.08&&time-this.lastAccent>period*.55){
+     const error=phase>.5?phase-1:phase;
+     if(time-this.lastAccent>period*2.5){
+      phase=0;this.phaseLock=0;
+      this.lastAccent=time;
+     }else if(Math.abs(error)<.22){
+      phase=(phase-.32*error+1)%1;
+      this.phaseLock+=.4*(1-Math.abs(error)*3-this.phaseLock);
+      this.lastAccent=time;
+     }
+    }
+    state.beatPhase=phase;
+    state.phaseConfidence=this.phaseLock*state.confidence*clamp(2-(time-this.lastAccent)/period);
+    state.nextBeatIn=state.phaseConfidence>.3?(1-phase)*period:null;
+    state.beatPulse=state.phaseConfidence*Math.exp(-Math.min(phase,1-phase)*period/.065);
+   }else{
+    this.lastAccent=-Infinity;this.phaseLock=0;
+    state.beatPhase=state.phaseConfidence=state.beatPulse=0;state.nextBeatIn=null;
+   }
    const reliable=this.tempoHistory.filter(r=>time-r.time<=9),newer=reliable.filter(r=>time-r.time<=3),past=reliable.filter(r=>time-r.time>3);
    const tempoMean=rows=>rows.reduce((sum,r)=>sum+r.bpm,0)/Math.max(1,rows.length);
    const change=newer.length>=3&&past.length>=3&&state.confidence>.4?clamp((tempoMean(newer)-tempoMean(past))/18,-1,1):0;

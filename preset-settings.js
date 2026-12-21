@@ -13,12 +13,6 @@ const PresetSettings=(()=>{
   stage.dataset.lighting=stageLook.lighting=lighting.value;
   save(stageKey,stageLook);
  });
- stageLook.mixing=false;
- function setMixing(enabled){
-  if(stageLook.mixing===enabled)return;
-  stageLook.mixing=enabled;
-  active?.resetMix();
- }
  stageLook.style=[0,1,2,3,4].includes(stageLook.style)?stageLook.style:0;
  const randomItem=items=>items[Math.floor(Math.random()*items.length)];
  const shuffleColors=[
@@ -87,8 +81,7 @@ const PresetSettings=(()=>{
   modelFrame=null;
  }
 
- function afterDraw(canvas,direct,dt){
-  active?.advanceMix(dt);
+ function afterDraw(canvas,direct){
   if(!active?.modelChanged())return;
   active.commitModel();
   refreshFilter();
@@ -117,7 +110,7 @@ const PresetSettings=(()=>{
   clearModelFrame();
   modelFrame=snapshot;
   stage.append(snapshot);
-  const fade=snapshot.animate([{opacity:1},{opacity:0}],{duration:stageLook.mixing===true?1650:modelDuration,easing:'ease-in-out',fill:'forwards'});
+  const fade=snapshot.animate([{opacity:1},{opacity:0}],{duration:modelDuration,easing:'ease-in-out',fill:'forwards'});
   fade.onfinish=()=>{if(modelFrame===snapshot)clearModelFrame();};
  }
  const slider=(name,label,min,max,step,value)=>({name,label,min,max,step,value});
@@ -133,7 +126,35 @@ const PresetSettings=(()=>{
   slider('ghost','Segmentos apagados',0,.035,.001,.005),
   slider('meter','Sensibilidade das barras',.5,1.8,.05,1)
  ];
+ function moGraphFields(){
+  return [
+   slider('density','Densidade',.55,1.35,.05,1),
+   slider('complexity','Complexidade',.4,1.8,.05,1),
+   slider('propagation','Propagação',.55,2,.05,1),
+   slider('symmetry','Simetria relativa',-3,6,1,0),
+   slider('mass','Massa',.5,2.5,.05,1.25),
+   slider('reach','Extensão dos ramos',.3,1.8,.05,1),
+   slider('morph','Metamorfose',0,1.5,.05,1),
+   slider('zoom','Zoom da câmera',.65,1.45,.05,1),
+   slider('orbit','Movimento da câmera',0,1.5,.05,1)
+  ];
+ }
  const builtIn={
+  'file:presets/mograph.js':moGraphFields(),
+  'file:presets/fractal-julia.js':[slider('delay','Atraso do giro (s)',0,2,.05,.8)],
+  'file:presets/shader-arrays.js':[
+   slider('copies','Cópias por camada',6,32,1,18),
+   slider('delay','Atraso do giro (s)',0,2,.05,1.15),
+   slider('twist','Torção',-2,2,.05,1)
+  ],
+  'file:presets/arrays.js':[
+   slider('copies','Cópias',12,384,1,112),
+   slider('delay','Atraso do giro (s)',0,2,.05,.8),
+   slider('twist','Torção',-2,2,.05,1),
+   slider('spacing','Distância entre peças',.5,1.5,.025,1),
+   slider('pieceScale','Escala da peça',.4,1.6,.025,1),
+   slider('thickness','Espessura do perfil',.35,2,.05,1)
+  ],
   'file:presets/shader-storm.js':[
    slider('drift','Movimento da paisagem',0,3,.1,1),
    slider('growth','Velocidade da descarga',.65,2,.05,1),
@@ -159,6 +180,9 @@ const PresetSettings=(()=>{
  };
  const meters=['meterMode','Barras','Linha','Espelhado'];
  const models={
+  'file:presets/mograph.js':['model','Recursive Array','Contrafase','Metal','Fosco','Vidro','Monocromático',
+   'Cubic Ocean','Helical Machine','Radial Bloom','Kinetic Lattice','Infinite Corridor','Morphing Swarm','Mechanical Mandala',
+   'Dupla ramificação','Estrutura simples','Galeria','Fundo liso','Torção orbital','Espelhamento axial','Pendulum Choir'],
   'file:presets/science-chladni.frag':['model','Placa plana','Rosácea','Cúpula','Linhas de nível','Poeira em órbita','Iridescência'],
   'file:presets/science-duet.frag':['model','Dueto','Câmara de espelhos','Vórtice','Frentes de pressão','Prisma','Órbitas luminosas'],
   'file:presets/science-cochlea.frag':['model','Espiral','Náutilo','Dália','Fios de seda','Pérolas','Eco invertido'],
@@ -200,6 +224,7 @@ const PresetSettings=(()=>{
   'file:presets/shader-fire.js':['model','Original','Fogo em pixels','Vórtices de ar','Fogo frio','Fogo quente','Fagulhas','Vento'],
   'file:presets/shader-laser.js':['model','Original','Lóbulos variáveis','Lóbulos fixos','Céu estelar','Fumaça difusa','Rastro torcido'],
   'file:presets/shader-luminous-corridor.js':['model','Original','Espiral','Voo inverso','Luz baixa'],
+  'file:presets/mandelbrot-dive.js':['model','Original','Labirinto','Colossal'],
   'file:presets/shader-menger.frag':['model','Original','Queda livre','Seguir a abertura','Galeria bioluminescente','Planta em néon','Bungee Jump'],
   'file:presets/shader-nebula-drift.js':['model','Original','Gigante anelado','Galáxias'],
   'file:presets/shader-nebula-mandala.js':['model','Original','Coroas gravadas','Pétalas torcidas','Intensa','Profunda','Bungee Jump'],
@@ -216,7 +241,9 @@ const PresetSettings=(()=>{
   'file:presets/hyperdrive.js':['model','Original','Wireframe','Marcha à ré','Luzes internas','Parede ondulada'],
   'file:presets/milkdrop-glass-eddy.js':['model','Pentágono','Triângulo','Quadrado','Hexágono','Disco'],
   'file:presets/couch-velvet-waves.js':['model','Original','Cotelê','Trama cruzada'],
-  'file:presets/fractal-julia.js':['model','Julia','Contornos','Bungee Jump','Mandelbrot'],
+  'file:presets/shader-arrays.js':['model','Íris','Giro musical','Impacto','Profundidade','Cor','Contrarrotação'],
+  'file:presets/arrays.js':['model','Coroa torcida','Espiral','Nó de trevo','Túnel infinito','Onda','Rosácea','Dupla hélice','Triângulo','Hexágono','Círculo','Metal escovado','Porcelana','Neon','Câmera fixa','Contrarrotação','Giro musical','Impacto','Profundidade','Cor'],
+  'file:presets/fractal-julia.js':['model','Julia','Contornos','Bungee Jump','Mandelbrot','Estrela · Pentaflake','Neve · Koch','Árvore binária','Hilbert','Dragão de Heighway','Curva de Lévy','Gosper','Fórmula','Cor','Profundidade','Sem áudio','Giro musical','Impacto','Distância','Torção','Orientação','Variação'],
   'file:presets/infinity-ribbon.js':['model','Original','Rosácea','Trança'],
   'file:presets/ink-mandala.js':['model','Original','Gravura','Dois giros','Flor de lótus','Estrela de oito pontas','Rosácea de doze eixos','Halo','Filigrana','Pulso radial','Pétalas alternadas'],
   'file:presets/moire-fluid.js':['model','Original','Anéis de interferência','Leques'],
@@ -240,6 +267,7 @@ const PresetSettings=(()=>{
  // Each row is exclusive. Remaining nonzero IDs are independent switches.
  // Preserve label indices so old single-choice looks can be restored.
  const layouts={
+  'mograph':[[6,7,8,9,10,11,12,19],[13,14],[2,3,4],[15,16]],
   'science-chladni':[[1,2]], 'science-duet':[[1,2]], 'science-cochlea':[[1,2]],
   'science-cochlea-3d':[[1,2,3]],
   'zen-harmonics':[[1,2,3,4,5,6]], 'zen-string-spiral':[[10,11,12,13,14,15,16,17,1,2,3,4,9],[5,6,7,8]],
@@ -252,13 +280,14 @@ const PresetSettings=(()=>{
   'shader-bulb-atlas':[[3,4]], 'shader-chromatic-tide':[],
   'shader-club-fog':[], 'shader-electric-estuary':[],
   'shader-fire':[[1,2],[3,4]], 'shader-laser':[[1,2]],
+  'mandelbrot-dive':[[1,2]],
   'shader-luminous-corridor':[], 'shader-menger':[[1,2],[3,4]],
   'shader-nebula-drift':[], 'shader-nebula-mandala':[[3,4]],
   'shader-octogram':[], 'shader-opal':[],
   'shader-phosphor-current':[[2,3,4]], 'shader-space-grid':[[3,4]],
   'shader-space-planes':[[1,2],[4,5]], 'shader-space-ring':[],
   'kaleido-glass':[], 'polar-loom':[[2,3,4]], 'polar-rose':[],
-  'color-additive':[], 'hyperdrive':[], 'fractal-julia':[[3]],
+  'color-additive':[], 'hyperdrive':[], 'shader-arrays':[], 'arrays':[[1,2,3,4,5,6],[7,8,9],[10,11,12]], 'fractal-julia':[[3,4,5,6,7,8,9,10]],
   'ink-mandala':[[3,4,5]], 'retro-spectrum':[[3,4],[6,7]], 'scope-bench':[], 'spectral-weave':[[3,4,5]], 'spectral-wow':[],
   'milkdrop-infused-with-the-spiral':[[1,5,6,7],[3,4]],
   'milkdrop-thumb-drum':[[1,2],[4,5,6]], 'milkdrop-tokamak-witchery':[[1,2,3],[4,5],[6,7],[8,9]],
@@ -299,8 +328,24 @@ const PresetSettings=(()=>{
   // The two scope switches belong to the analog bench.
   if(name==='retro-scope'&&(value&6)&&!(value&24))value|=1;
   const secondary={'zen-string-spiral':'Dithering','shader-fire':'Chama','shader-space-planes':'Fundo','milkdrop-infused-with-the-spiral':'Fluxo'};
-  const titles={'wireframe-orbital':['Geometria','Malha','Núcleo','Deformação'],'wireframe-peaks':['Terreno','Câmera','Altura'],'retro-scope':['Variante','Modo do radar','Enquadramento'],'shader-aperture-run':['Janelas','Parede musical','Percurso'],'embroidery-hoop':['Desenho','Espessura'],'milkdrop-tokamak-witchery':['Faixa de frequência','Convolução','Densidade dos riscos','Mistura de cores'],'milkdrop-thumb-drum':['Cor','Movimento dos rotores']};
-  return {rows,effects,selected,choose,value,titles:titles[name],secondary:secondary[name]??'Visual',bench:name==='retro-scope',packed:true};
+  const titles={'arrays':['Trajetória','Peça','Material'],'fractal-julia':['Geometria','Resposta à música'],'wireframe-orbital':['Geometria','Malha','Núcleo','Deformação'],'wireframe-peaks':['Terreno','Câmera','Altura'],'retro-scope':['Variante','Modo do radar','Enquadramento'],'shader-aperture-run':['Janelas','Parede musical','Percurso'],'embroidery-hoop':['Desenho','Espessura'],'milkdrop-tokamak-witchery':['Faixa de frequência','Convolução','Densidade dos riscos','Mistura de cores'],'milkdrop-thumb-drum':['Cor','Movimento dos rotores']};
+  // Legacy fractal links encode all channels as zero and silence as bit 13.
+  // Arrays instead store opt-outs so old links keep their musical response.
+  const channels=1024|2048|4096|16384|32768|65536|131072|262144;
+  function enabled(v,id){
+   if((name==='arrays'&&id>=15)||(name==='shader-arrays'&&id<=4))return !(v&bit(id));
+   if(name==='fractal-julia'&&id>=11&&id<=19)return Boolean(((v&(channels|8192))||channels)&bit(id));
+   return Boolean(v&bit(id));
+  }
+  function toggle(v,id){
+   if(name!=='fractal-julia'||id<11||id>19)return v^bit(id);
+   const base=v&~(channels|8192);
+   if(id===14)return base|((v&8192)?0:8192);
+   const next=((v&(channels|8192)?v:channels)&channels)^bit(id);
+   return base|(next===channels?0:next||8192);
+  }
+  if(name==='fractal-julia'&&value&8192)value&=~channels;
+  return {enabled,toggle,rows,effects,selected,choose,value,titles:name==='mograph'?['Geometria','Camadas','Material','Cenário']:titles[name],secondary:secondary[name]??'Visual',bench:name==='retro-scope',packed:true};
  }
  const variations=[
   {label:'Original',icon:'M12 2 22 12 12 22 2 12Z M12 9 15 12 12 15 9 12Z', common:[1,1,1,0,1], shape:0},
@@ -391,6 +436,31 @@ const PresetSettings=(()=>{
  const cube='M12 2 21 7V17L12 22 3 17V7Z M3 7 12 12 21 7M12 12V22';
  const grid='M3 3H21V21H3Z M9 3V21M15 3V21M3 9H21M3 15H21';
  const pulse='M2 12H6L9 4 13 20 16 9 18 12H22';
+ // Keep the fractal glyphs local to this picker, even for shared captions.
+ const fractalGlyphs=[
+  'M2 13C3 3 15 2 14 9S4 15 7 10M22 11C21 21 9 22 10 15S20 9 17 14',
+  ring+' M12 6a6 6 0 1 0 0 12a6 6 0 1 0 0-12Z',
+  'M3 4H21M12 4V8L9 10 15 13 9 16 12 18V22',
+  'M9 12C4 2 22 1 21 12S4 22 9 12M9 12A3 3 0 1 1 3 12A3 3 0 1 1 9 12',
+  'M12 2 15 8 22 9 17 14 18 21 12 18 6 21 7 14 2 9 9 8Z M9 8 15 8 17 14 12 18 7 14Z',
+  'M12 2V22M3 7 21 17M3 17 21 7M9 4 12 7 15 4M9 20 12 17 15 20M3 11 7 9 6 5M18 19 17 15 21 13M3 13 7 15 6 19M18 5 17 9 21 11',
+  'M12 22V14L6 8V3M6 8H2M12 14 18 8V3M18 8H22M12 14V6L9 3M12 6 15 3',
+  'M3 21V15H9V21H15V15H21V21M3 15V9H9V3H3M21 15V9H15V3H21M9 3H15',
+  'M3 18H9V12H3V6H9V12H15V6H21V12H15V18H21',
+  'M3 8H7V4H12V9H17V4H21V15H16V20H8V15H3Z',
+  'M12 2 21 7V17L12 22 3 17V7Z M3 7 12 12 21 7M12 12V22M7 5 16 10V20',
+  'M19 3H15L9 21H5M6 10H17M15 15 21 21M21 15 15 21',
+  'M12 2C9 7 5 11 5 15A7 7 0 0 0 19 15C19 11 15 7 12 2ZM9 15Q9 18 12 18',
+  'M2 7 12 2 22 7 12 12ZM2 12 12 17 22 12M2 17 12 22 22 17',
+  'M3 9H7L12 4V20L7 15H3ZM16 9 22 15M22 9 16 15',
+  'M20 9A9 9 0 1 0 20 16M20 3V9H14M14 8V15A2 2 0 1 1 12 13',
+  pulse,
+  'M3 5V19M21 5V19M6 12H18M9 9 6 12 9 15M15 9 18 12 15 15',
+  'M4 3C4 10 20 14 20 21M20 3C20 10 4 14 4 21M6 7H18M6 17H18',
+  ring+' M17 6 14 14 7 18 10 10Z',
+  'M12 2 22 12 12 22 2 12ZM12 2V22M2 12H22M7 7 17 17'
+ ];
+ fractalGlyphs.forEach((path,id)=>symbol('Fractal:'+id,path));
  const gardenChoices={
   Cenario:['Cenário','Use a composição fixa ou sorteie um jardim.'],
   Estacao:['Estação','Escolha entre a copa cheia e os galhos sem folhas.'],
@@ -620,6 +690,7 @@ const PresetSettings=(()=>{
   tint.value=color.tint??defaultTint;
   updateStage();
   renderControls(look);
+  if(look.key==='file:presets/mograph.js')document.dispatchEvent(new Event('avs-preset-model-change'));
  }
 
  const modelPicker=$('model-picker');
@@ -762,6 +833,9 @@ const PresetSettings=(()=>{
    function optionLabel(id){
     if(field)return field.options[id-field.min];
     if(id!==0)return look.models[id];
+    if(look.key==='file:presets/mograph.js')return {2:'Cerâmica',13:'Articulações',15:'Anfiteatro'}[ids[1]]??look.models[id];
+    if(look.key==='file:presets/arrays.js')return {7:'Quadrado',10:'Iridescente'}[ids[1]]??look.models[id];
+
     if(look.models[ids[1]]==='Tinta de 1 bit')return 'Sem retícula';
     if(look.key==='file:presets/wireframe-orbital.js')return {10:'Vértices',13:'Sólido',22:'Expandir e afundar'}[ids[1]]??look.models[id];
     if(look.key==='file:presets/wireframe-peaks.js')return {5:'Reativo',3:'Giro automático',10:'Panorâmica'}[ids[1]]??look.models[id];
@@ -779,7 +853,8 @@ const PresetSettings=(()=>{
    if(groupIcon)summary.prepend(groupIcon);
    if(field?.hint)summary.dataset.choiceHint=field.hint;
    const zenEffects=toggles&&look.key==='file:presets/zen-string-spiral.frag';
-   const compact=!field&&(!toggles||zenEffects)&&ids.every(id=>hasModelIcon(optionLabel(id)));
+   const fractal=!field&&look.key==='file:presets/fractal-julia.js';
+   const compact=fractal||!field&&(!toggles||zenEffects)&&ids.every(id=>hasModelIcon(optionLabel(id)));
    group.classList.toggle('geometry-options',title==='Geometria');
    if(compact){
     summary.classList.add('icon-summary');
@@ -797,12 +872,13 @@ const PresetSettings=(()=>{
     }
    };
    summaries.push(()=>{
-    const count=toggles?ids.filter(id=>options.value&bit(id)).length:0;
+    const count=toggles?ids.filter(id=>options.enabled(options.value,id)).length:0;
     value.textContent=field?optionLabel(look.fieldValue(field.name)):
      toggles?String(count):optionLabel(selected(options.value,ids));
     if(compact){
      summary.querySelector('svg')?.remove();
-     summary.prepend(modelIcon(zenEffects?'Zen: efeitos':value.textContent));
+     const glyph=toggles?(ids.includes(16)?16:20):selected(options.value,ids);
+     summary.prepend(modelIcon(fractal?'Fractal:'+glyph:zenEffects?'Zen: efeitos':value.textContent));
     }
     summary.classList.toggle('has-effects',count>0);
    });
@@ -812,7 +888,8 @@ const PresetSettings=(()=>{
     const button=quickButton(optionLabel(id));
     button.className=toggles?'effect-switch':'variant-choice';
     const name=optionLabel(id);
-    const icon=field?.hint&&gardenPalettes.has(name)?gardenPainting(name):
+    if(fractal)button.title=name;
+    const icon=fractal?modelIcon('Fractal:'+id):field?.hint&&gardenPalettes.has(name)?gardenPainting(name):
      (field&&modelIcon('Jardim: '+name))||modelIcon(name);
     if(field?.hint)button.dataset.choiceHint=name==='Variável'?
      (title==='Céu'?'A seed escolhe uma das seis iluminações do céu.':'A seed escolhe entre espelho, correnteza e chuva.'):gardenOptionHints[name]??field.hint;
@@ -822,9 +899,9 @@ const PresetSettings=(()=>{
      button.prepend(icon);
     }
     const active=()=>field?look.fieldValue(field.name)===id:
-     toggles?Boolean(options.value&bit(id)):selected(options.value,ids)===id;
+     toggles?options.enabled(options.value,id):selected(options.value,ids)===id;
     const next=()=>{
-     if(toggles)return options.value^bit(id);
+     if(toggles)return options.toggle(options.value,id);
      const value=choose(options.value,ids,id);
      return bench&&id!==1?value&~6:value;
     };
@@ -868,6 +945,15 @@ const PresetSettings=(()=>{
    }else if(look.key==='file:presets/wireframe-peaks.js'){
     addRow('Acabamento',[6,7,4],true);
     addRow('Palco',[8],true);
+   }else if(look.key==='file:presets/fractal-julia.js'){
+    addRow('Resposta à música',[16,11,12,13,15,17,18,19,14],true);
+    addRow('Efeitos',[20,1,2],true);
+   }else if(look.key==='file:presets/shader-arrays.js'){
+    addRow('Resposta à música',[1,2,3,4],true);
+    addRow('Efeitos',[5],true);
+   }else if(look.key==='file:presets/arrays.js'){
+    addRow('Resposta à música',[16,18,17,15],true);
+    addRow('Efeitos',[13,14],true);
    }else if(effects.length)addRow('Efeitos',effects,true);
   }else modelGroup.replaceChildren();
   for(const field of shaderChoices){
@@ -976,22 +1062,10 @@ const PresetSettings=(()=>{
   const values={};
   const choices=variations;
   const options=modelOptions(key,labels,record,randomizeLook,milkdrop);
-  let renderedModel=options.value,modelPreview,stylePreview,mixedModel,mixElapsed=0;
+  let renderedModel=options.value,modelPreview,stylePreview;
   let styleFrame=0,styleTarget,night=0,nightMix=0,prismOffset=0;
-  const mixSteps=[...options.rows.filter(row=>row.length>1),...options.effects.map(id=>[0,id])];
   const visibleStyle=()=>stylePreview??stageLook.style;
-  const visibleModel=()=>modelPreview??mixedModel??options.value;
-  function advanceMix(dt=0){
-   if(!stageLook.mixing||modelPreview!==undefined||!mixSteps.length)return;
-   mixElapsed+=Math.min(.1,dt);
-   if(mixElapsed<5.5)return;
-   mixElapsed=0;
-   const current=visibleModel();
-   const eligible=options.bench?mixSteps.filter(row=>options.value&16?row[1]>5:row.includes(5)||(row[1]<5?current&1:current&16)):mixSteps;
-   const row=randomItem(eligible);
-   const choices=row.map(id=>options.choose(current,row,id)).filter(value=>value!==current);
-   if(choices.length)mixedModel=randomItem(choices);
-  }
+  const visibleModel=()=>modelPreview??options.value;
   function finishStyle(){
    if(!styleFrame)return;
    cancelAnimationFrame(styleFrame);
@@ -1052,7 +1126,7 @@ const PresetSettings=(()=>{
   }
   load();
   const introColors=!randomizeLook&&stageLook.style===0&&(stageLook.palette??'original')==='original'&&key==='file:presets/terrain-history.js'&&document.documentElement.dataset.intro==='welcome';
-  return {key,introColors,record,fields,values,models:labels,options,advanceMix,resetMix(){mixedModel=undefined;mixElapsed=0;},drawingReset:key==='file:presets/organic-mycelium.js',applyModel(){this.resetMix();this.previewModel();},variations:choices,load,
+  return {key,introColors,record,fields,values,models:labels,options,drawingReset:key==='file:presets/organic-mycelium.js',applyModel(){this.previewModel();},variations:choices,load,
   get visibleStyle(){return visibleStyle();},
   get previewingStyle(){return stylePreview!==undefined;},
   get night(){return night;},
@@ -1161,5 +1235,5 @@ const PresetSettings=(()=>{
   record.mods=mods;
   save(storageKey,saved);
  }
- return {bind,activate,setMixing,enableCalm:()=>active?.enableCalm(),requestModel,get model(){return active?.options.value;},refreshFilter,afterDraw,get reactivity(){return active?.values.reactivity??1;},get speed(){return Number(tempo.value)*(active?.values.motion??1);}};
+ return {bind,activate,enableCalm:()=>active?.enableCalm(),requestModel,modelFor:key=>active?.key===key?active.options.value:saved[key]?.mods,get model(){return active?.options.value;},refreshFilter,afterDraw,get reactivity(){return active?.values.reactivity??1;},get speed(){return Number(tempo.value)*(active?.values.motion??1);}};
 })();

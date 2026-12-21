@@ -90,6 +90,11 @@ void main(){
         vec2 dots=vec2(length(p+source-orbit),length(p-source+orbit));
         c+=(left*exp(-110.*dots.x)+right*exp(-110.*dots.y))*3.;
     }
+    // Grazing highlight follows the energy gradient and vanishes at nulls.
+    vec2 slope=vec2(dFdx(energy),dFdy(energy))*iResolution.y;
+    float relief=dot(slope,vec2(-.6,.8))*inversesqrt(144.+dot(slope,slope));
+    c+=shine*max(0.,relief)*crest*.24;
+    c*=1.+.16*relief*smoothstep(.09,.42,energy);
     c*=exp(-1.84*dot(screen,screen));
     color=vec4(1.-exp(-1.42*c),1.);
 }

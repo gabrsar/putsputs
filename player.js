@@ -104,19 +104,19 @@
   function previewSample(key, button) {
     const track = tracks[key];
     if (!track || key === trackKey) return stopSample();
-    return previewAudio(track.file || './assets/audio/' + key + '.mp3', button);
+    return previewAudio(track.file || './assets/audio/' + key + '.mp3', button, track.name, 'sample-audio');
   }
   function previewRadio(selected, button) {
     if (selected === station || radioRequest) return stopSample();
-    return previewAudio(selected.url, button);
+    return previewAudio(selected.url, button, selected.name, 'radio-options');
   }
-  async function previewAudio(url, button) {
+  async function previewAudio(url, button, name, group) {
     stopSample();
     if(!context||context.state!=='running'||isMuted()||stream||mode==='remote')return;
     const audio=new Audio();audio.crossOrigin='anonymous';audio.preload='auto';
     const node=context.createMediaElementSource(audio),level=context.createGain();
     level.gain.value=0;node.connect(level);level.connect(context.destination);
-    const session=sampleSession={audio,source:node,gain:level,button};
+    const session=sampleSession={audio,source:node,gain:level,button,name,group};
     if(button?.querySelector?.('.sample-spectrum')){
       session.analyser=context.createAnalyser();
       session.analyser.fftSize=4096;
@@ -208,6 +208,27 @@
     updateUI();
   }
 
+  function updateSourcePanel(title, external, mic, pausedNow) {
+    if ($('source-panel').hidden) return;
+    const preview = sampleSession?.playing ? sampleSession : null;
+    const group = preview?.group || (layers.size ? 'relaxation-options' : station ? 'radio-options'
+      : trackKey ? 'sample-audio' : external || kind === 'file' ? 'personal-options' : '');
+    const state = preview ? 'Ouvindo prévia' : !group ? '' : starting ? 'Carregando…'
+      : external ? ($('audio-signal').classList.contains('receiving') ? 'Recebendo áudio da fonte.' : 'sem sinal audível')
+      : pausedNow ? 'Pausado' : isMuted() || kind === 'preview' ? 'Sem som' : 'Tocando agora';
+    const now = $('source-now');
+    now.hidden = !group;
+    setText('source-state', state ? text(state) : '');
+    setText('source-name', preview?.name || title);
+    now.toggleAttribute('data-playing', !!preview || state === 'Tocando agora' || state === 'Recebendo áudio da fonte.');
+    for (const id of ['sample-audio','personal-options','radio-options','relaxation-options']) {
+      $(id).toggleAttribute('data-current', group === id);
+    }
+    $('mic').toggleAttribute('data-current', external && mic);
+    $('system').toggleAttribute('data-current', external && !mic);
+    $('local-files-toggle').toggleAttribute('data-current', kind === 'file' && !preview);
+  }
+
   function updateUI() {
     const external = mode === 'remote' || Boolean(stream);
     const sample = Boolean(trackKey);
@@ -249,6 +270,7 @@
     $('track-title').toggleAttribute('data-i18n-ignore', Boolean(track || fileName || station || pendingStation));
     $('fullscreen-source-title').toggleAttribute('data-i18n-ignore', Boolean(track || fileName || station || pendingStation));
     const title = layers.size > 1 ? [...layers.values()].map(layer=>text(layer.name)).join(' + ') : (track ? text(track.name) : undefined) || station?.name || fileName || sourceTitle;
+    updateSourcePanel(title, externalSource, mic, isPaused);
     setText('track-title', pendingStation?.name || title);
     setText('fullscreen-source-title', pendingStation?.name || title);
     const playerLabel = layers.size ? text('Sons para relaxar') : sample ? text('Música de exemplo')
@@ -379,11 +401,13 @@
       removeLayer(key);
       message(text('Não foi possível tocar. Escolha outra música de exemplo.'));
     }
+    window.putsMetrics?.request('ambient');
     audio.onerror = failed;
     try {
       await Promise.all([ready, visualPaused ? undefined : audio.play()]);
       if (layers.get(key) !== layer) return;
       const started = mode !== 'live';
+      if(started)window.putsMetrics?.connected('ambient');
       mode = 'live';
       message('');
       updateUI();
@@ -460,6 +484,7 @@
   }
 
   async function liveRadio(selection) {
+    window.putsMetrics?.request('radio');
     radioRequest?.abort();
     stopSample();
     const request = radioRequest = new AbortController();
@@ -493,6 +518,7 @@
     radioRequest = null;
     pendingStation = null;
     if (!element) {
+      window.putsMetrics?.failure('radio');
       radioNotice = discovering ? 'Nenhuma rádio do sorteio respondeu. Tente de novo.'
         : 'Esta rádio está indisponível. Tente outra estação.';
       updateUI();
@@ -504,6 +530,7 @@
     function unavailable() {
       if (ticket !== generation) return;
       disconnect();
+      window.putsMetrics?.failure('radio');
       radioUnavailable = true;
       radioNotice = 'Esta rádio está indisponível. Tente outra estação.';
       updateUI();
@@ -515,6 +542,7 @@
       connectMedia(element);
       element.onerror = element.onended = unavailable;
       element.muted = false;
+      window.putsMetrics?.connected('radio');
       mode = 'live';
       message('');
       updateUI();
@@ -527,6 +555,7 @@
 
   async function liveExample(key, seek = 0, keepMuted = false, attempts = 1, fadeSeconds = 0, introMedia = null, autoplay = null) {
     if (!Object.hasOwn(tracks, key)) return;
+    window.putsMetrics?.request(autoplay?'auto':'example');
     disconnect(autoplay ?? undefined);
     const ticket = generation;
     kind = 'example';
@@ -568,6 +597,7 @@
         outputGain.gain.linearRampToValueAtTime(isMuted()?0:volume,now+fadeSeconds);
       }
       mode = 'live';
+      window.putsMetrics?.connected(autoplay?'auto':'example');
       starting = false;
       message('');
       updateUI();
@@ -580,6 +610,7 @@
     } catch (error) {
       if (ticket !== generation) return;
       if (attempts > 1) return liveExample(adjacentExample(1), 0, keepMuted, attempts - 1);
+      window.putsMetrics?.failure('example');
       const autoplayBlocked = autoplay && error?.name === 'NotAllowedError';
       if (key === initialKey && (tracks[key].preview !== false || autoplayBlocked)) {
         startPreview(seek, autoplay?.preserveRemote);

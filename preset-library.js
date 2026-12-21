@@ -1,7 +1,11 @@
 (() => {
   const select=document.getElementById('preset');
   const description=document.getElementById('preset-description');
-  const mergedScopes=new Set(['file:presets/scope-bench.js','file:presets/scope-phase.js']);
+  const hiddenPresets=new Set([
+    'file:presets/fire-pilot.js','file:presets/fft-playground.js',
+    'file:presets/scope-bench.js','file:presets/scope-phase.js',
+    'file:presets/shader-neon-district.js','file:presets/cloud-creatures.js','file:presets/aurora.js'
+  ]);
   const library=[
     {name:'Zen · Ondas harmônicas',path:'presets/zen-harmonics.frag',text:'Ondas suaves em camadas. Escolha Banho de cor para uma transição lenta de tons com luzes sincronizadas à tela.'},
     {name:'Zen · Arte com fios',path:'presets/zen-string-spiral.frag',text:'Desenhe espirais, leques e curvas ao ritmo da música.'},
@@ -25,7 +29,17 @@
     {"name": "VFD · matriz de pixels", "path": "presets/vfd-pixel-matrix.js", "text": "Matriz fluorescente âmbar de 104 × 36 pontos, relógio e halos locais sobre a grade escura."},
     {"name": "Sound Waves · matéria em interferência", "path": "presets/sound-wave-field.js", "text": "Campo amplo de interferência com duas fontes, waveform no relevo e vinheta suave; clique move a fonte e W alterna linhas/pontos."},
     {name:'Moiré Fluido · zoom e metamorfose',path:'presets/moire-fluid.js',text:'Moiré com espessura, cores, ângulos, zoom e proporções seguindo alvos aleatórios independentes e suaves.'},
+    {name:'Shader · Buraco negro',path:'presets/shader-event-horizon.frag',text:'Um disco luminoso se curva em torno do horizonte de eventos (Event Horizon). Ajuste a inclinação para mudar a perspectiva.'},
+    {name:'Shader · Distrito neon',path:'presets/shader-neon-district.js',text:'Viagem entre prédios e letreiros de neon refletidos no asfalto molhado.'},
+    {name:'Shader · Ruínas em trânsito',path:'presets/shader-ruin-flight.js',text:'Sobrevoe uma cidade em ruínas com tráfego ao ritmo da música.'},
+    {name:'Shader · Aurora',path:'presets/aurora.js',text:'Cortinas de luz ondulam no céu com as frequências da música.'},
+    {name:'Shader · Nuvens',path:'presets/cloud-creatures.js',text:'Camadas de nuvens se movem com o vento, iluminadas pelo sol.'},
+    {name:'Shader · Ondas de veludo',path:'presets/couch-velvet-waves.js',text:'Uma trama de sofá em veludo ondula com a música. Clique para trocar a paleta.'},
+    {name:'Shader · Túnel de prismas',path:'presets/prism-tunnel.js',text:'Viagem por um túnel que guarda o histórico do espectro musical.'},
+    {name:'Shader · Braseiro experimental',path:'presets/fire-pilot.js',text:'Simulação de fogo musical na GPU.'},
+    {name:'Shader · FFT Playground',path:'presets/fft-playground.js',text:'Uma linha branca sobre fundo preto mostra o espectro ao vivo. Ponto de partida para editar seu próprio shader.'},
     {name:'Shader · Corrente de fósforo',path:'presets/shader-phosphor-current.frag',text:'Pontos de fósforo percorrem anéis deformados. Graves alargam as células e agudos acendem os pontos.'},
+    {name:'Shader · Arrays',path:'presets/shader-arrays.js',text:'Íris de vidro com doze camadas de lâminas e giro em cascata.'},
     {name:'Shader · Raios',path:'presets/shader-storm.js',text:'Combine o céu, a chuva e as descargas sobre o lago. O céu dinâmico reage aos picos da música.'},
     {name:'Shader · Estuário elétrico',path:'presets/shader-electric-estuary.frag',text:'Duas margens de malha triangular seguem um horizonte sinuoso. Graves levantam a malha e agudos iluminam seus nós.'},
     {name:'Shader · Maré cromática',path:'presets/shader-chromatic-tide.frag',text:'Pigmentos quentes e frios se dobram como tinta. Médios curvam as faixas e agudos revelam centelhas no grão.'},
@@ -37,6 +51,7 @@
     {name:"Shader · Grade de pressão",path:"presets/shader-space-grid.frag",text:"Graves curvam o piso e o teto. Cada coluna acende com uma frequência, dos graves no centro aos agudos nas bordas."},
     {name:"Shader · Órbita espectral",path:"presets/shader-space-ring.frag",text:"Um anel inclinado com 160 barras. Os graves expandem o núcleo e os agudos desenham as pontas."},
     {name:"Shader · Planos de som",path:"presets/shader-space-planes.frag",text:"Doze lâminas em perspectiva. Cada plano mostra uma faixa do espectro, dos graves à frente aos agudos ao fundo."},
+    {name:"Fractal · Mergulho de Mandelbrot",path:"presets/mandelbrot-dive.js",text:"Em queda livre, a câmera se vira para olhar para cima e volta. Os graves engrossam as camadas e os médios deslocam a passagem pelo fractal."},
     {name:"Fractal · Galerias de Menger",path:"presets/shader-menger.frag",text:"Viagem por um labirinto de cubos. Graves aceleram o voo, médios guiam as curvas e agudos iluminam as juntas."},
     {name:"Fractal · Opala",path:"presets/shader-opal.frag",text:"Uma órbita entre cristais octaédricos. A música conduz a câmera e muda os reflexos do cristal."},
     {name:"Shader · Jardim fractal",path:"presets/shader-bulb-atlas.js",text:"Jardim fractal com filamentos e braços perturbados suavemente por doze regiões do espectro."},
@@ -54,7 +69,9 @@
     {"name": "Polar · rosas luminosas", "path": "presets/polar-rose.js", "text": "Rosas harmônicas com nervuras, bloom, centelhas e respiração musical. Detalhes surgem e somem com as frases."},
     {"name": "Color Mix · sirenes na noite", "path": "presets/color-additive.js", "text": "Reflexos vermelhos e azuis como luzes de polícia através de vidro, alternância musical e manchas de luz."},
     {"name": "Hyperdrive · nascedouro musical", "path": "presets/hyperdrive.js", "text": "Espectro espelhado, luz de entrada e paisagens geométricas nas paredes; cada trecho guarda suas cores musicais."},
-    {name:'Fractal · Julia / Mandelbrot',path:'presets/fractal-julia.js',text:'Explore os conjuntos de Julia e Mandelbrot com movimento guiado pela música.'},
+    {name:'Procedural MoGraph',path:'presets/mograph.js',text:'Nove esculturas articuladas. Combine geometria, ramificações, materiais e cenários.'},
+    {name:'Arrays',path:'presets/arrays.js',text:'Repita uma peça em 3D. Combine trajetórias, materiais e torção com a música.'},
+    {name:'Fractal',path:'presets/fractal-julia.js',text:'Escolha a geometria e deixe a música alterar a fórmula, a cor ou a profundidade.'},
     {name:'Pontos · tinta permanente',path:'presets/permanent-points.js',text:'A música deposita pigmentos no palco. A tinta antiga se estica, borra e deixa franjas cromáticas.'},
     {name:'Terreno · mundo musical',path:'presets/terrain-history.js',text:'Mundo musical com grade quadrada sem diagonais, faces opacas, antialiasing e 24 segundos de histórico.'},
     {"name": "AVS · Bass Spin néon", "path": "presets/avs-bass-spin.js", "text": "Lâminas guiadas pelos graves, memória de rotação, bloom e pequenos ecos nas viradas."},
@@ -82,7 +99,7 @@
   const group=document.createElement('optgroup');group.label='Biblioteca · editáveis no WebStorm';
   for(const entry of library){
     const option=new Option(entry.name,'file:'+entry.path);
-    option.hidden=mergedScopes.has(option.value);
+    option.hidden=hiddenPresets.has(option.value);
     group.append(option);
   }
   // Butterchurn's default MilkDrop pack, version 2.4.7.
@@ -148,20 +165,23 @@
   if(disabled.delete(mergedPetals))disabled.add(mergedMandala);
   const entryValue=entry=>entry.value||'file:'+entry.path;
   const modeKey='avs-library-mode-v1';
-  const modes=['all','zen','party'];
+  const modes=['all','zen','intense'];
   let mode='all';
   try{const stored=localStorage.getItem(modeKey);if(modes.includes(stored))mode=stored;}catch{}
   const zen=new Set(('wireframe-orbital wireframe-peaks see-sound terrain-history aurora cloud-creatures couch-jacquard dog-friendly embroidery-hoop fft-playground guitar-resonance handdrawn-garden ink-mandala kaleido-silk lorenz-silk negroni-amber organic-mycelium painting-drying perlin-current permanent-points polar-loom polar-rose retro-aurora shader-nebula-drift shader-nebular-afterglow sound-wave-field waiting-room wine-velvet').split(' '));
   for(const slug of ['zen-harmonics','zen-string-spiral','zen-pond-garden'])zen.add(slug);
-  const party=new Set(('avs-bass-spin avs-roto-feedback avs-scope-star couch-dancing-weave doom-fire fire-pilot hyperdrive kaleido-glass kaleido-pintura prism-tunnel psychedelic-liquid psychedelic-tunnel retro-vortex shader-aperture-run shader-storm shader-club-fog shader-electric-estuary shader-fire shader-laser shader-luminous-corridor shader-neon-district shader-octogram shader-ruin-flight shader-warp-stars spectral-prisms spectral-wow').split(' '));
+  const intense=new Set(('arrays shader-arrays avs-bass-spin avs-roto-feedback avs-scope-star couch-dancing-weave doom-fire fire-pilot hyperdrive kaleido-glass kaleido-pintura prism-tunnel psychedelic-liquid psychedelic-tunnel retro-vortex shader-aperture-run shader-storm shader-club-fog shader-electric-estuary shader-fire shader-laser shader-luminous-corridor shader-neon-district shader-octogram shader-ruin-flight shader-warp-stars spectral-prisms spectral-wow').split(' '));
   function allows(value,modeFilter=mode){
     if(modeFilter==='all')return true;
     const slug=value.replace(/^file:presets\//,'').replace(/\.(js|frag)$/,'');
-    if(modeFilter==='zen')return zen.has(slug);
-    return party.has(slug)||slug.startsWith('milkdrop-')||value.startsWith('milkdrop:')||
+    return modeFilter==='zen'?zen.has(slug):!zen.has(slug);
+  }
+  function isIntense(value){
+    const slug=value.replace(/^file:presets\//,'').replace(/\.(js|frag)$/,'');
+    return intense.has(slug)||slug.startsWith('milkdrop-')||value.startsWith('milkdrop:')||
       (value.startsWith('local:')||value.startsWith('lab-'))&&!!findEntry(value)?.milkdrop;
   }
-  const included=value=>allows(value)&&!disabled.has(value)&&!mergedScopes.has(value);
+  const included=value=>allows(value)&&!disabled.has(value)&&!hiddenPresets.has(value);
   const gardenPath='presets/zen-pond-garden.frag',gardenValue='file:'+gardenPath;
   const gardenOption=[...select.options].find(option=>option.value===gardenValue);
   let gardenPreparing=true,preparedGarden;
@@ -173,13 +193,8 @@
     try{localStorage.setItem(modeKey,mode);}catch{}
     bag=[];
     const pool=library.map(entryValue).filter(included);
-    if(shuffle&&pool.length<2)stopShuffle();
-    if(next==='party'){
-      const featured=['smashing-fractals-acid-etching','acid-wiring','extreme-heat'].map(slug=>'file:presets/milkdrop-'+slug+'.js');
-      const target=featured.find(value=>pool.includes(value)&&value!==select.value)
-        ||pool.find(value=>value.startsWith('file:presets/milkdrop-'))||pool[0]||featured[0];
-      load(target);
-    }else if(!allows(select.value)){
+    if(shuffle&&pool.filter(inSequence).length<2)stopShuffle();
+    if(!allows(select.value)){
       const preferred=next==='zen'?'file:presets/terrain-history.js':'file:presets/shader-laser.js';
       load(pool.includes(preferred)?preferred:pool[0]||preferred);
     }
@@ -244,7 +259,7 @@
     updateProgress(lastSwitch);
   };
   function musicalTurn(){
-    if((interval.value!=='dynamic'&&!document.getElementById('shuffle-musical').checked)||typeof a==='undefined'||!a.features)return false;
+    if(typeof a==='undefined'||!a.features)return false;
     const f=a.features;
     if(!detector||detector.revision!==f.revision){detector={revision:f.revision,db:f.db,shape:[...f.shape]};changeFrames=0;return false;}
     const levelChange=Math.abs(f.db-detector.db);
@@ -269,10 +284,12 @@
     layout.dispatchEvent(new Event('change'));detector=null;changeFrames=0;
   }
   function announceSequence(){
-    PresetSettings.setMixing(shuffle);
     document.dispatchEvent(new CustomEvent('avs-sequence-changed',{detail:{shuffle}}));
   }
+  let sequenceFilter=null;
+  const inSequence=value=>included(value)&&(!sequenceFilter||sequenceFilter.has(value));
   function stopShuffle(){
+    sequenceFilter=null;
     shuffle=false;
     pausedAt=null;
     updateProgress(performance.now());
@@ -281,7 +298,7 @@
   function startShuffle(duration){
     const wasRunning=shuffle;
     if(!shuffle){
-      if(library.filter(entry=>included(entryValue(entry))).length<2){
+      if(library.filter(entry=>inSequence(entryValue(entry))).length<2){
         description.textContent='Ative pelo menos dois presets para usar o shuffle.';
         stopShuffle();
         return;
@@ -300,13 +317,13 @@
     document.getElementById(id).addEventListener(event,stopShuffle,true);
   }
   function nextRandom(){
-    bag=bag.filter(value=>value!==select.value&&included(value)&&available(value));
+    bag=bag.filter(value=>value!==select.value&&inSequence(value)&&available(value));
     if(!bag.length){
-      bag=library.map(entryValue).filter(value=>value!==select.value&&included(value)&&available(value));
+      bag=library.map(entryValue).filter(value=>value!==select.value&&inSequence(value)&&available(value));
       for(let i=bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]];}
     }
     const value=bag.pop();if(!value){schedule();return;}
-    varyReading();load(value,{randomizeLook:true});
+    varyReading();load(value,{randomizeLook:true,selectionKind:'sequence'});
   }
   setInterval(()=>{
     const now=performance.now();
@@ -324,10 +341,24 @@
   const credit=document.getElementById('visual-credit');
   const creditDialog=document.getElementById('visual-credit-dialog');
   const creditChanges=document.getElementById('visual-credit-changes');
+  const originalTitle=credit.title;
+  const sourceCredit=document.createElement('p');
+  sourceCredit.setAttribute('data-i18n-skip','');
+  creditDialog.append(sourceCredit);
   credit.addEventListener('click',()=>creditDialog.showModal());
   document.addEventListener('avs-preset-loaded',event=>{
-    const changes=library.find(entry=>entryValue(entry)===event.detail.value)?.credit;
-    credit.hidden=!changes;
+    const current=findEntry(event.detail.value);
+    const changes=current?.credit;
+    const source=current?.archive?'projectM · '+current.name:
+      current?.originalName?'Butterchurn Presets 2.4.7 · '+current.originalName:
+      current?.milkdrop&&/\s[-–—]\s/.test(current.name)?current.name:
+      current?.path==='presets/shader-luminous-corridor.js'?'Jan Mróz (jaszunio15) · CC BY 3.0 · Adaptação PutsPuts':
+      current?.path==='presets/perlin-current.js'?'Substrate · Jared Tarbell · Adaptação PutsPuts':'';
+    credit.hidden=!changes&&!source;
+    credit.title=source||originalTitle;
+    for(const child of creditDialog.children)if(!child.matches('.dialog-header'))child.hidden=child===sourceCredit?!source:!!source;
+    document.getElementById('visual-credit-title').textContent=source?current.name:'Nebular Afterglow';
+    sourceCredit.textContent=source;
     if(changes)creditChanges.textContent=changes;
     else if(creditDialog.open)creditDialog.close();
   });
@@ -398,6 +429,7 @@
       announceLibrary();
     });
   select.onchange=async event=>{
+    window.putsMetrics?.select(select.value,event.isTrusted?'manual':event.detail?.selectionKind);
     const randomizeLook=event.detail?.randomizeLook===true;
     const ticket=++revision;loading=true;schedule();
     const entry=findEntry(select.value);
@@ -423,6 +455,7 @@
         preparedGarden=null;
       }
       if(apply({randomizeLook,compiledShader})){
+        if(classics.includes(entry))entry.originalName=code.match(/^\/\/ (.+)\r?\n\/\/ Source: butterchurn-presets/m)?.[1];
         if(entry.path)window.followScript(entry.path,code,()=>getCode(entryValue(entry)));
         else document.getElementById('watch-script').checked=false;
         description.textContent=entry.text;
@@ -430,6 +463,7 @@
         document.dispatchEvent(new CustomEvent('avs-preset-loaded',{detail:{value:select.value,name:entry.name,backTo:event.detail?.backTo}}));
       }else description.textContent='Erro ao aplicar · consulte o editor';
     }catch(error){if(ticket===revision){
+      window.putsMetrics?.failure('visual_load');
       description.textContent='Não foi possível carregar: '+error.message;
       if(entry===selectedArchive)document.getElementById('error').textContent=description.textContent;
     }}
@@ -473,11 +507,11 @@
       }
       select.append(localGroup);bag=[];announceLibrary();
     },
-    getCode,allows,setMode,get mode(){return mode;},
+    getCode,allows,isIntense,setMode,get mode(){return mode;},
     entries({includeMerged=false}={}){
-      const bundled=library.filter(entry=>includeMerged||!mergedScopes.has(entryValue(entry))).map(entry=>({value:entryValue(entry),name:entry.name,text:entry.text,
+      const bundled=library.filter(entry=>includeMerged||!hiddenPresets.has(entryValue(entry))).map(entry=>({value:entryValue(entry),name:entry.name,text:entry.text,
         milkdrop:entry.milkdrop||entry.path?.startsWith('presets/milkdrop-')||typeof entry.code==='string'&&MilkDrop.isPreset(entry.code),enabled:included(entryValue(entry)),blocked:!allows(entryValue(entry)),
-        preparing:!available(entryValue(entry)),staticPreview:entryValue(entry)===gardenValue}));
+        originalName:entry.originalName,preparing:!available(entryValue(entry)),staticPreview:entryValue(entry)===gardenValue}));
       return selectedArchive&&select.value===selectedArchive.value?[...bundled,selectedArchive]:bundled;
     },
     loadArchive(entry){
@@ -485,7 +519,7 @@
       selectArchive(entry);
       load(entry.value);
     },
-    setEnabled(value,enabled){if(enabled)disabled.delete(value);else disabled.add(value);persistEnabled();if(library.filter(entry=>included(entryValue(entry))).length<2)stopShuffle();},
+    setEnabled(value,enabled){if(enabled)disabled.delete(value);else disabled.add(value);persistEnabled();if(library.filter(entry=>inSequence(entryValue(entry))).length<2)stopShuffle();},
     setAllEnabled(enabled){disabled=new Set(enabled?[]:library.map(entryValue));persistEnabled();if(!enabled)stopShuffle();},
     load,step,
     random(){
@@ -494,6 +528,11 @@
       load(entryValue(eligible[Math.floor(Math.random()*eligible.length)]),{randomizeLook:true});
     },
     get shuffling(){return shuffle;},
+    startSequence(values){
+      sequenceFilter=values?new Set(values):null;
+      bag=[];
+      startShuffle(lastInterval);
+    },
     toggleSequence(){if(shuffle)stopShuffle();else startShuffle(lastInterval);},
     hold(){stopShuffle();},
     pause(){stopShuffle();invalidate();}

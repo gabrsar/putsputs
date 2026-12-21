@@ -83,11 +83,11 @@
   const url=p.canvas.toDataURL('image/webp',.8);
   cache.set(target.entry.value,url);attachImage(target,url);
  }
- async function render(p,target,live){
+ async function render(p,target,live,exporting=false){
   const key=target.entry.value,state={};
   const revision=target.revision;
-  const current=()=>available()&&eligible(target)&&revision===target.revision&&
-   (live?hover===target:!hover);
+  const current=()=>exporting||(available()&&eligible(target)&&revision===target.revision&&
+   (live?hover===target:!hover));
   if(!current())return;
   let count=0,seed=1337;
   const random=(lo,hi)=>{
@@ -108,7 +108,7 @@
    if(live)target.el.append(p.canvas);
    while(current()&&(count<frames||live)){
     p.push();try{p.resetMatrix();draw(p,sample(count,live),state);}finally{p.pop();}
-    if(++count===frames&&!cache.has(key)){
+    if(++count===frames&&(exporting||!cache.has(key))){
      savePreview(p,target);target.el.dataset.loading='false';
     }
     // Yield after each static frame and limit animated hover to twelve frames per second.
@@ -179,7 +179,15 @@
   async exportSnapshots(){
    hover=null;while(running)await waitForFrame();
    running=true;
-   try{const p=await renderer();for(const target of targets.values()){if(!target.entry.value.startsWith('file:'))continue;visible.add(target);cache.delete(target.entry.value);await render(p,target,false);}return Object.fromEntries(cache);}
+   try{
+    const p=await renderer();
+    // Export the catalog independently of gallery filters and viewport changes.
+    for(const entry of window.presetLibrary.entries()){
+     if(!entry.value.startsWith('file:')||entry.staticPreview)continue;
+     await render(p,{entry,el:document.createElement('div')},false,true);
+    }
+    return Object.fromEntries(cache);
+   }
    finally{running=false;}
   },
   get rendered(){return cache.size;}

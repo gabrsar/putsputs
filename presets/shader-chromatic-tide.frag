@@ -52,6 +52,12 @@ void main() {
   float deposit = (1.-smoothstep(.03,.19,abs(seam+.12)))*(1.-smoothstep(.12,.55,footprint));
   paint *= 1.-pigment*deposit*(.10+.14*iLook.z);
   float sheen = exp(-abs(seam) * 19.) * (.09 + .11 * treble);
+  // A pearly fringe follows the local slope of each folded sheet.
+  vec2 slope=vec2(dFdx(river),dFdy(river))*iResolution.y;
+  float incidence=inversesqrt(1.+dot(slope,slope)*.12);
+  vec3 film=.5+.5*cos(vec3(13.,16.,19.)*incidence+river*4.);
+  paint+=film*(.055+.12*deposit)*(1.-incidence)*pigment;
+  paint*=1.+(film-.5)*(.12+.28*deposit)*pigment;
   float ink = .86 + pigment * (.058 * fibers + .12 * (grain - .5));
 
   vec2 dustCell = p * 54.;

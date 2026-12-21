@@ -321,6 +321,10 @@ void main(){
   if(depth>0.)sky+=ice*rainRings(p,depth,fill)*(.034+.019*level+.13*flash);
   sky+=mix(vec3(.61,.71,.82),ice,.38)*drops*(.32+.28*iBands.z+.46*flash*pool);
  }
+ // Diffuse skylight on wet ground and a soft shoulder during lightning.
+ sky+=ice*pool*flash*.065*exp(-abs(p.y)*6.);
+ float peakSky=max(sky.r,max(sky.g,sky.b));
+ if(peakSky>.78)sky*=(.78+.22*(1.-exp(-4.55*(peakSky-.78))))/peakSky;
  sky*=1.-.45*dot(uv-.5,uv-.5);
  color=vec4(sky+(hash(gl_FragCoord.xy)-.5)/255.,1.);
 }

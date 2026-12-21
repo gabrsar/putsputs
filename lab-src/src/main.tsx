@@ -24,6 +24,7 @@ import '@fontsource-variable/inter/wght.css';
 import '@fontsource-variable/jetbrains-mono/wght.css';
 import './style.css';
 
+import { CodeMute } from './codeMute';
 const Editor = lazy(() => import('./Editor'));
 const UnifiedEditor = lazy(() => import('./UnifiedEditor'));
 const storageKey = 'milkdrop-lab-v1';
@@ -155,7 +156,15 @@ function App() {
   const audition=useRef<{timer:number;revision:number;running:boolean;original?:NonNullable<LabEngine['applied']>}>({
     timer:0,revision:0,running:false,
   });
+  const muteTarget=useRef<(()=>void)|null>(null);
+  const clearMute=useRef<(()=>void)|null>(null);
+  const [codeMuted,setCodeMuted]=useState(false);
   const stopAudition=useCallback(()=>{
+    if(clearMute.current){
+      clearMute.current();
+      clearMute.current=null;
+      setCodeMuted(false);
+    }
     const state=audition.current;
     window.clearTimeout(state.timer);
     const revision=++state.revision;
@@ -165,10 +174,17 @@ function App() {
     });
   },[]);
 
-  const previewFormula=(page:string,text:string|null)=>{
+  const cancelMute=()=>{if(clearMute.current) stopAudition();};
+  useEffect(()=>{cancelMute();},[project.pages,project.id,editorMode]);
+  const previewFormula=(page:string,text:string|null,muting=false)=>{
+    if(clearMute.current&&!muting) return;
     if(text===null){stopAudition();return;}
     const renderer=engine.current;
-    if(!renderer?.applied||!booted.current) return;
+    if(!renderer?.applied||!booted.current){cancelMute();return;}
+    function failed(){
+      if(muting) setNotice('Não foi possível mutar esse trecho. Tente selecionar uma expressão completa.');
+      stopAudition();
+    }
     const draft=activeRef.current;
     const state=audition.current;
     const revision=++state.revision;
@@ -180,12 +196,12 @@ function App() {
         return;
       }
       const result=readPages({...draft.pages,[page]:text!},draft.version);
-      if(result.errors.length){stopAudition();return;}
+      if(result.errors.length){failed();return;}
       state.original??=renderer.applied;
       state.running=true;
       try{
         const errors=await renderer.apply(result.preset);
-        if(errors.length&&state.revision===revision) stopAudition();
+        if(errors.length&&state.revision===revision) failed();
       }finally{state.running=false;}
     }
     state.timer=window.setTimeout(auditionCandidate,75);
@@ -286,10 +302,10 @@ function App() {
 
   useEffect(()=>{
     const alreadyApplied=()=>appliedSource.current?.id===project.id && appliedSource.current.pages===project.pages && appliedSource.current.version===project.version;
-    if (!booted.current || !live || alreadyApplied()) return;
+    if (!booted.current || !live || codeMuted || alreadyApplied()) return;
     const timer=window.setTimeout(()=>{if(!alreadyApplied())void apply(project);},480);
     return ()=>window.clearTimeout(timer);
-  },[project.id,project.pages,project.version,live,apply]);
+  },[project.id,project.pages,project.version,live,apply,codeMuted]);
 
   useEffect(()=>{
     function shortcut(e:KeyboardEvent) {
@@ -543,6 +559,13 @@ function App() {
             <div className="inline-actions edit-workflow">
             <button className="control undo-edit" type="button" title={editorMode==='blocks'?'Desfazer edição de bloco':useMac?'Desfazer (⌘ Z)':'Desfazer (Ctrl Z)'} onClick={undoEdit}><Undo2 size={16}/> Desfazer</button>
             <button type="button" role="switch" aria-checked={live} className="live-toggle" onClick={()=>setLive(!live)}><span className={'switch'+(live?' on':'')}/>{live?'Ao vivo':'Manual'}</button>
+            {editorMode!=='blocks'&&<button type="button" className="control expression-toggle" aria-pressed={codeMuted}
+              title="Mutar ou reativar seleção ou linha no preview (Alt+M)" onMouseDown={e=>e.preventDefault()}
+              onClick={()=>{
+                if(codeMuted) cancelMute();
+                else if(muteTarget.current) muteTarget.current();
+                else setNotice('Clique em uma linha de código para mutar.');
+              }}>{codeMuted?'Reativar':'Mutar'}</button>}
             {(editorMode==='page'||(editorMode==='tabs'&&address.tab==='frame'))&&<button className="control expression-toggle" type="button" aria-label="Valores" aria-pressed={expressionValues}
               title="Ver valores ao colocar o cursor numa expressão por frame"
               onMouseDown={e=>e.preventDefault()} onClick={()=>setExpressionValues(value=>!value)}><Activity size={14}/><span>Valores</span></button>}
@@ -576,6 +599,14 @@ function App() {
           </div>}
 
           </>}
+          <CodeMute.Provider value={{active:codeMuted,target:muteTarget,cancel:cancelMute,toggle:candidate=>{
+            if(clearMute.current){stopAudition();return;}
+            if(!candidate){setNotice('Selecione uma expressão ou uma linha com código.');return;}
+            setNotice('');
+            clearMute.current=candidate.mark();
+            setCodeMuted(true);
+            previewFormula(candidate.page,candidate.text,true);
+          }}}>
           <Suspense fallback={<div className="loading-editor">Carregando Monaco…</div>}>
             {editorMode==='blocks' ? <BlockEditor key={project.id+blockStage} stage={blockStage} code={project.pages[blockStage]??''}
               onStage={tab=>setAddress({tab})} onCode={()=>goTo({tab:blockStage})} onEntry={openDoc}
@@ -601,6 +632,7 @@ function App() {
               expressionValues={expressionValues} variables={telemetry.variables} onAudition={text=>previewFormula(currentPage,text)}
               onChange={value=>setPage(currentPage,value)} onEntry={openDoc} onApply={()=>void apply()} onCursor={(line,col)=>setCursor([line,col])}/>}
           </Suspense>
+          </CodeMute.Provider>
           {errors.length>0&&<div className="error-list" role="alert">{errors.map((error,i)=><button key={i} onClick={()=>{
             const [tab,slot,part]=error.page.split('/');goTo({tab:tab as Address['tab'],...(slot===undefined?{}:{slot:Number(slot),part:part as Address['part']})});
           }}><TriangleAlert size={14}/><span>{error.page} · L{error.line} · {error.message}</span></button>)}</div>}

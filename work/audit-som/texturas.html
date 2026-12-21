@@ -1,0 +1,32 @@
+<!doctype html><html lang="pt-BR"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PutsPuts · Textura e relevo</title>
+<style>
+body{background:#090a10;color:#e9eaf5;font:16px system-ui;margin:5vh auto;width:min(94%,1100px)}
+h1{font-size:clamp(26px,4vw,46px);letter-spacing:-.04em;margin:8px 0}
+small{color:#b3f77b;letter-spacing:.15em}p{color:#b4b5c7}
+nav{display:flex;flex-wrap:wrap;padding-bottom:8px}button{white-space:nowrap;font:inherit;padding:.5em 1em;background:#20212d;border:none;border-radius:22px;color:inherit;cursor:pointer;margin:4px}
+button[aria-pressed=true]{color:#111;background:#b3f77b}
+figure{margin:20px 0 8px;position:relative;aspect-ratio:16/9;overflow:hidden}
+img{position:absolute;width:100%;inset:0}#pre{clip-path:inset(0 calc(100% - var(--x)) 0 0)}
+i{position:absolute;inset:0 auto 0 var(--x);width:1px;background:white}
+input{width:100%;accent-color:#b3f77b}b{float:right}
+</style>
+<small>PUTSPUTS / ESTUDO DE LUZ</small><h1>Textura e relevo</h1>
+<p>Arraste o controle para comparar o mesmo instante. Capturas em 4K reduzidas a 768 × 432, com áudio sintético.</p>
+<nav></nav><figure><img id="post" alt="Depois"><img id="pre" alt="Antes"><i></i></figure>
+<b>Depois</b>Antes<input aria-label="Divisão entre antes e depois" type="range" value="50">
+<script>
+const range=document.querySelector('input');
+range.oninput=()=>document.body.style.setProperty('--x',range.value+'%');range.oninput();
+for(const [key,label] of Object.entries({"negroni-amber": "Negroni", "fractal-julia": "Julia / Mandelbrot", "hyperdrive": "Hyperdrive", "zen-harmonics": "Ondas harmônicas", "zen-pond-garden": "Jardim japonês", "science-chladni": "Chladni", "science-duet": "Dueto", "science-cochlea": "Cóclea", "science-cochlea-3d": "Cóclea 3D", "organic-mycelium": "Micélio"})){
+ const button=document.createElement('button');button.textContent=label;button.id=key;
+ button.onclick=()=>{
+  history.replaceState(null,'','#'+key);
+  for(const b of document.querySelectorAll('button'))b.setAttribute('aria-pressed',b===button);
+  document.querySelector('#pre').src=key+'-outros-pre.png';
+  document.querySelector('#post').src=key+'-outros-post.png';
+ };
+ document.querySelector('nav').append(button);
+}
+(document.getElementById(location.hash.slice(1))||document.querySelector('button')).click();
+</script></html>

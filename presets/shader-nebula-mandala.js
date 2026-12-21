@@ -277,6 +277,9 @@ void mainImage(out vec4 color, vec2 pixel) {
     light *= mix(vec3(1.),vec3(.71,.92,1.19)*(.58+.48*hatch),crown);
   }
   light*=1.+.22*iPetalAccent*accent*smoothstep(.08,.32,screenRadius);
+  // Interference follows the mirrored sector angle, not screen position.
+  vec3 pearl=.5+.5*cos(vec3(.1,2.2,4.3)+screenRadius*15.+cos(angle*16.)*2.);
+  light*=1.+(pearl-.5)*(.28+.14*iPetalAccent)*smoothstep(.07,.26,screenRadius);
   float sectorEdge=1.-smoothstep(.004,.028,angle);
   light*=1.-sectorEdge*smoothstep(.06,.24,screenRadius)*(hasOption(1)?.57:.31);
   if(hasOption(3))light=pow(max(light,vec3(0.)),vec3(1.13))*1.46;

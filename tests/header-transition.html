@@ -1,0 +1,58 @@
+<!doctype html><meta charset="utf-8"><title>Header and shader regression</title>
+<pre id="results">Starting</pre>
+<iframe title="Player" width="360" height="520"></iframe>
+<script>
+const frame=document.querySelector('iframe'),results=document.querySelector('#results');
+const log=text=>results.textContent+=' | '+text;
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms));
+frame.onload=async()=>{
+ try{
+  const w=frame.contentWindow,d=w.document,get=id=>d.getElementById(id);
+  if(get('intro-skip'))get('intro-skip').click();
+  for(const width of [320,360,390,420,540,680,720]){
+   frame.width=width;
+   await wait(90);
+   const logo=get('about-toggle').getBoundingClientRect(),audio=get('track-picker').getBoundingClientRect(),mute=get('music-mute').getBoundingClientRect();
+   const party=get('party').getBoundingClientRect();
+   if(party.width<36||party.left<mute.right||party.right>width||Math.abs(party.top-mute.top)>5)throw Error('party at '+width+' '+JSON.stringify(party));
+   log([width,Math.round(logo.right),Math.round(audio.left),Math.round(audio.width),Math.round(mute.right)].join('/'));
+   if((width<=680&&audio.left-logo.right>16)||audio.top>=logo.bottom||logo.top>=audio.bottom||logo.right>audio.left||audio.width<70||mute.right>width)throw Error('header at '+width);
+  }
+  frame.width=360;
+  for(let i=0;i<80&&!get('stage').querySelector('.direct-webgl-stage');i++)await wait(40);
+  if(!get('stage').querySelector('.direct-webgl-stage'))throw Error('initial shader not displayed');
+  const sample=d.createElement('canvas');sample.width=24;sample.height=16;
+  const ctx=sample.getContext('2d',{willReadFrequently:true});
+  let frames=0,empty=0;
+  for(const preset of ['shader-space-grid','shader-chromatic-tide','shader-electric-estuary']){
+   const before=frames;
+   w.presetLibrary.load('file:presets/'+preset+'.frag');
+   for(let tick=0;tick<100;tick++){
+    await wait(40);
+    if(get('error').textContent)throw Error(get('error').textContent.slice(0,120));
+    if(w.visualTransition.active){
+     const canvas=[...get('stage').querySelectorAll('canvas')].find(c=>!c.hidden&&c.width>1);
+     if(!canvas)throw Error('missing frame');
+     ctx.drawImage(canvas,0,0,24,16);
+     if(!ctx.getImageData(0,0,24,16).data.some((v,i)=>i%4!==3&&v>5))empty++;
+     frames++;
+     if(preset==='shader-chromatic-tide'&&tick>=5)break;
+    }else if(tick>15&&w.location.search.includes(preset))break;
+   }
+   if(frames===before)throw Error('no blend for '+preset);
+   log(preset+' '+frames+' samples '+empty+' blank');
+  }
+  if(empty||!frames)throw Error('transition');
+  get('party').click();
+  if(!get('party-dialog').open)throw Error('party dialog');
+  get('party-start').click();
+  await wait(200);
+  if(!w.presetLibrary.shuffling||get('party').parentElement!==get('fullscreen-audio'))throw Error('party start');
+  get('party').click();
+  await wait(150);
+  if(w.presetLibrary.shuffling||get('party').previousElementSibling!==get('music-volume-control'))throw Error('party exit');
+  log('PASS');
+ }catch(error){log('FAIL '+error.message);}
+};
+frame.src='../?preset=shader-phosphor-current';
+</script>

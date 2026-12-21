@@ -7,6 +7,7 @@ precision highp float;
 uniform int iQuality;
 uniform vec4 iLook;
 bool hasOption(int id){return (int(iLook.x)&(1<<(id-1)))!=0;}
+uniform bool iLensHDR;
 uniform vec3 iResolution;
 uniform float iTime;
 uniform vec3 iBands;
@@ -151,7 +152,9 @@ void mainImage(out vec4 color,in vec2 pixel){
   }
   float density=ink*(.036+frameBand*.058)*(1.+etch*.3+gilding*.32);
   float highlight=ink*ink*(.08+.16*frameBand+.30*gilding);
-  vec3 tint=mix(frameTint,vec3(.86,.90,1.),highlight);
+  vec3 facet=mix(vec3(.56,.82,1.),vec3(1.,.66,.32),etch);
+  vec3 tint=mix(frameTint,facet,clamp(highlight*1.6,0.,1.));
+  tint+=facet*etch*etch*.055;
   light+=transmission*tint*density*exp(-travel*.019);
   transmission*=1.-clamp(density*.46,0.,.3);
   travel+=stepSize;
@@ -182,7 +185,7 @@ void mainImage(out vec4 color,in vec2 pixel){
  }
  // The far aperture contains only the continuing architecture.
  light+=transmission*farLight;
- color=vec4(1.-exp(-light*1.35),1.);
+ color=vec4(iLensHDR?max(light*1.35,vec3(0.)):1.-exp(-light*1.35),1.);
 }
 
 out vec4 outputColor;

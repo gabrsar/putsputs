@@ -834,11 +834,15 @@ void main(){
  vec3 glare=vec3(0.);
  for(int tap=0;tap<8&&quality>=3;tap++){
   float angle=float(tap)*.785398;
-  vec2 direction=vec2(cos(angle),sin(angle))*size.y/size;
+  vec2 direction=vec2(cos(angle),sin(angle))*size.y/size*vec2(.86,1.24);
   glare+=hotWindow(uv+direction*.009)*.19;
   glare+=hotWindow(uv+direction*.023)*.071;
  }
  vec3 lamps=texture(second,uv).rgb;
+ // Copper dust softens distant structures without covering nearby silhouettes.
+ float distanceHaze=smoothstep(2.,21.,depth);
+ scene=mix(scene,vec3(.35,.25,.18),distanceHaze*.15);
+ glare*=vec3(1.24,1.06,.85);
  vec3 base=1.-(1.-scene)*exp(-glare*.92);
  color=vec4(1.-(1.-base)*(1.-lamps),1.);
 }`);

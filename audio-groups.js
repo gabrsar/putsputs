@@ -1,5 +1,25 @@
 // Heuristic frequency/attack groups, not instrument separation.
 class AudioGroups {
+  // Before visual gain and limiting. Preview measurements describe its decoded frame.
+  static measureInput(wave) {
+    let power=0,peak=0;
+    for(let i=0;i<wave.length;i++){
+      const x=wave[i];power+=x*x;peak=Math.max(peak,Math.abs(x));
+    }
+    const rms=Math.sqrt(power/Math.max(1,wave.length));
+    return {rms,peak,rmsDb:20*Math.log10(Math.max(1e-6,rms)),crestDb:rms>0?20*Math.log10(peak/rms):0};
+  }
+  static timbre(magnitude,binHz) {
+    let power=0,first=0,second=0;
+    const end=Math.min(magnitude.length-1,Math.floor(20000/binHz));
+    for(let i=Math.ceil(20/binHz);i<=end;i++){
+      const weight=magnitude[i]*magnitude[i];
+      power+=weight;first+=i*weight;second+=i*i*weight;
+    }
+    if(power<=1e-12)return null;
+    const center=first/power;
+    return {centroidHz:center*binHz,spreadHz:Math.sqrt(Math.max(0,second/power-center*center))*binHz};
+  }
   constructor(container) {
     this.container=container;this.revision=0;
     const layout=document.getElementById('band-layout'),ceiling=document.getElementById('band-ceiling');

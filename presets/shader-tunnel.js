@@ -8,6 +8,7 @@ const SCAN_RANGE=1000,SCAN_DURATION=2.25,BRANCH_DRIFT=.15;
 const fragment = `#version 300 es
 precision highp float;
 uniform vec4 iLook;
+uniform bool iLensHDR;
 uniform vec3 iResolution;
 uniform float iAdvance;
 uniform vec2 iLighting; // headlamp and attack
@@ -173,7 +174,12 @@ void mainImage(out vec4 color,in vec2 pixel){
  float lightFade=exp(-z*.046);
  float verticalAA=min(.045,fwidth(hit.y));
  float runnerDetail=1.-smoothstep(.08,.34,fwidth(world*.24));
- if(sideWall){
+ // Project the three wall guides onto the floor, broadening the
+ // highlights with grazing angle and the roughness of each panel.
+ bool floorHit=!sideWall&&top<.5&&!bulkhead;
+ float lateral=abs(2.*u-1.);
+ float grazing=pow(1.-clamp(abs(direction.y)/length(vec3(direction,1.)),0.,1.),4.);
+ if(sideWall||floorHit){
   for(int lane=0;lane<3;lane++){
    float height=-.05+float(lane)*.19;
    float laneDistance=hit.y-height;
@@ -186,9 +192,24 @@ void mainImage(out vec4 color,in vec2 pixel){
    vec3 base=lane==0?vec3(.98,.28,.045):lane==1?vec3(.035,.90,.66):vec3(.43,.29,1.);
    vec3 shifted=lane==0?vec3(1.,.10,.39):lane==1?vec3(.06,.49,1.):vec3(.87,.16,1.);
    vec3 tint=mix(base,shifted,smoothstep(.10,.82,live));
+   if(floorHit){
+    float stripe=lateral-(.79/(1.58+height));
+    float rough=.044+.033*material+across*2.;
+    float streak=exp(-stripe*stripe/(rough*rough));
+    float reflection=(.12+recorded*.42+live*.46)*(.45+.55*pulse);
+    emitted+=tint*streak*reflection*(.072+.26*grazing)*lightFade*panel*detail;
+    continue;
+   }
+   // Spill stays attached to the same recorded module as its guide.
+   wall+=tint*exp(-abs(laneDistance)*15.)*(.013+.036*recorded+.025*pulse)*detail;
    wall=mix(wall,tint*.13,guide*.81);
    emitted+=tint*(guide+trim*.34)*lightFade*pulse*(.12+recorded*.25+live*.55+iLighting.y*.22);
   }
+ }
+ if(floorHit){
+  float brush=.94+.06*sin(210.*u+sin(world*5.));
+  float spec=exp(-hit.x*hit.x*23.)*brush*panel*detail;
+  wall+=vec3(.09,.14,.18)*spec*(.12+.88*grazing);
  }
  if(!sideWall&&top>.5&&!bulkhead){
   // Individual retroreflectors set into the ceiling, with dark space between.
@@ -235,7 +256,8 @@ void mainImage(out vec4 color,in vec2 pixel){
  float mask=1.-smoothstep(cowl,cowl+.014,glass.y);
  float dash=(1.-smoothstep(.01,.030+.003*sin(iChase.x*.46),abs(glass.y-cowl+.03)))*smoothstep(.47,.84,abs(glass.x));
  vec3 cockpit=vec3(.009,.015,.022)+vec3(.05,.46,.47)*dash*(.28+iChase.z*.55);
- color=vec4(1.-exp(-mix(wall*visible+emitted,cockpit,mask)*1.65),1.);
+ vec3 radiance=mix(wall*visible+emitted,cockpit,mask)*1.65;
+ color=vec4(iLensHDR?max(radiance,vec3(0.)):1.-exp(-radiance),1.);
 }
 void main(){
  vec2 pixel=gl_FragCoord.xy;

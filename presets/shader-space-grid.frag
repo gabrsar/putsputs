@@ -2,6 +2,8 @@
 precision highp float;
 uniform vec4 iLook;
 bool hasOption(int id){return (int(iLook.x)&(1<<(id-1)))!=0;}
+// @optics shader-space-grid
+uniform bool iLensHDR;
 uniform vec3 iResolution;
 uniform vec3 iBands;
 uniform sampler2D iAudio,iStereoAudio;
@@ -59,6 +61,8 @@ void main(){
         float seam=exp(-abs(p.y)*20.);
         light+=vec3(.16,.32,.60)*seam*(.24+.32*a);
     }
+    // Cooler reflected light fades out well before the vanishing point.
+    light+=tint.bgr*lines.y*focus*falloff*.13;
     float vignette=1.-.72*smoothstep(.22,1.42,length(screen));
-    color=vec4(1.-exp(-1.65*light*vignette),1.);
+    color=vec4(iLensHDR?max(1.65*light*vignette,vec3(0.)):1.-exp(-1.65*light*vignette),1.);
 }

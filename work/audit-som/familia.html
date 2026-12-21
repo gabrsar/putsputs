@@ -1,0 +1,29 @@
+<!doctype html><meta charset=utf-8><pre>waiting</pre><iframe width="900" height="515" src="/?preset=fractal-julia&fractal-model=64"></iframe>
+<script>
+let frame=document.querySelector('iframe'),result=document.querySelector('pre');
+frame.onload=async()=>{
+const w=frame.contentWindow,d=w.document,wait=ms=>new Promise(ok=>setTimeout(ok,ms)),stage=()=>d.querySelector('.direct-webgl-stage')
+async function until(fn){for(let i=0;i<2500;i++){if(fn())return;await wait(40)}throw Error('timeout '+d.getElementById('error').textContent)}
+try{
+w.requestAnimationFrame=fn=>w.setTimeout(()=>fn(w.performance.now()),80); await until(()=>stage());await wait(600)
+if(w.PutsOnboarding?.active){
+ d.querySelector('#intro-skip').click();
+ w.presetLibrary.load(w.PresetLinks.initialPreset,{requestedModel:w.PresetLinks.initialModel});
+ await wait(1200);
+}
+result.textContent=d.getElementById('visual-title').textContent;
+for(const [text,expected] of [['Só cor',2112],['Árvore binária',2080],['Só fórmula',1056],['Mandelbrot',1028],['Hilbert',1088],['Só profundidade',4160],['Julia',4096],['Combinada',0],['Gosper',512]]){
+ const buttons=Array.from(d.querySelectorAll('#model-picker .variant-choice'));
+ const b=buttons.find(b=>b.textContent.trim()===text||b.title===text||b.getAttribute('aria-label')===text);
+ if(!b)throw Error(text+' missing '+buttons.map(b=>b.textContent||b.title));
+ b.click();await wait(850);
+ const actual=new URL(w.location.href).searchParams.get('fractal-model');
+ if(actual!==String(expected)||!stage()||d.querySelector('#error').textContent)throw Error('expected '+expected+' got '+actual+' '+d.querySelector('#error').textContent);
+ result.textContent+=' '+text+' OK';
+}
+}catch(e){result.textContent+=' '+String(e)+' '+w.codeEditor?.getValue()?.slice(0,150)+' '+d.getElementById('preset')?.value+' '+d.querySelectorAll('canvas').length+' '+d.readyState}
+}
+</script>
+
+
+

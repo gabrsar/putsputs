@@ -26,36 +26,49 @@ function run(origin='https://putsputs.com', choice=null, paypal='https://www.pay
   };
   return {scripts,donate,notice,buttons,window,settings,finishIntro,cookie,expireCookie:()=>expireCookie()};
 }
-test('first visit offers a choice only after the intro and sends nothing on refusal',()=>{
-  const {buttons,scripts,notice,window,settings,finishIntro,cookie}=run(undefined,null,undefined,true);
+test('intro starts cookieless and refusal stops collection',()=>{
+  const {buttons,scripts,notice,window,finishIntro,donate}=run(undefined,null,undefined,true);
   assert.equal(notice.hidden,true);
-  assert.equal(settings.hidden,true);
-  assert.equal(window.dataLayer,undefined);
+  assert.equal(window.dataLayer[0][2].analytics_storage,'denied');
+  assert.equal(window.dataLayer.at(-1)[1],'tutorial_begin');
+  assert.equal(scripts.length,1);
   finishIntro();
   assert.equal(notice.hidden,false);
-  assert.equal(settings.hidden,false);
-  assert.equal(window.dataLayer,undefined);
   buttons[0].onclick();
-  assert.equal(notice.hidden,true);
-  assert.equal(scripts.length,0);
-  assert.equal(window.dataLayer,undefined);
-  assert.equal(cookie.hidden,true);
+  assert.equal(window['ga-disable-G-CX70ZVEJPF'],true);
+  const count=window.dataLayer.length;
+  donate.click();
+  assert.equal(window.dataLayer.length,count);
+  assert.equal(window.putsMetrics,undefined);
 });
-test('no Google request before opt-in, one tag after opt-in, clicks stop on withdrawal',()=>{
-  const {buttons,scripts,notice,donate,window,settings}=run();
-  assert.equal(notice.hidden,false);
+test('one tag after opt-in, clicks stop on withdrawal',()=>{
+  const {buttons,scripts,donate,window,settings}=run();
   buttons[0].onclick();
-  assert.equal(scripts.length,0);
   settings.onclick();
   buttons[1].onclick();
   assert.equal(scripts.length,1);
   assert.match(scripts[0].src,/gtm\.js\?id=GTM-PJ3JHMZ6$/);
+  assert.equal(window.dataLayer.at(-1)[2].analytics_storage,'granted');
   donate.click();
-  assert.equal(window.dataLayer[2].event,'donation_click');
+  assert.equal(window.dataLayer.at(-1)[1],'donation_click');
   buttons[0].onclick();
   donate.click();
-  assert.equal(window.dataLayer.length,4);
-  assert.equal(window.reloaded,true);
+  assert.equal(window.dataLayer.at(-1)[2].analytics_storage,'denied');
+});
+test('active time requires real signal, deduplicates errors and excludes private values',()=>{
+  const {window}=run();
+  const m=window.putsMetrics,draw=()=>{};
+  m.failure('draw');m.failure('draw');
+  m.connected('local');
+  for(let i=0;i<1250;i++)m.frame(draw,'local:private.mp3',.1,false,1920);
+  const events=name=>window.dataLayer.filter(a=>a[1]===name);
+  assert.equal(events('experience_active').length,0);
+  for(let i=0;i<1250;i++)m.frame(draw,'local:private.mp3',.1,true,1920);
+  assert.equal(events('audio_live').length,1);
+  assert.equal(events('app_error').length,1);
+  assert.equal(events('experience_active').length,2);
+  assert.equal(events('visual_ready').length,1);
+  assert.equal(JSON.stringify(window.dataLayer).includes('private'),false);
 });
 test('a saved decision suppresses the post-intro invitation',()=>{
   for (const choice of ['yes','no']) {
@@ -79,10 +92,28 @@ test('local preview never loads GTM and missing PayPal link stays hidden in prod
   assert.equal(local.scripts.length,0);
   const prod=run(undefined,null,'');
   assert.equal(prod.donate.hidden,true);
-  assert.equal(prod.scripts.length,0);
+  assert.equal(prod.scripts.length,1);
 });
 test('only PayPal HTTPS links are enabled, independently of analytics',()=>{
   assert.equal(run().donate.href,'https://www.paypal.com/donate/test');
   assert.equal(run(undefined,'yes','https://paypal.com.example.org/test').donate.hidden,true);
   assert.equal(run('https://www.putsputs.com','yes').scripts.length,1);
+});
+test('saved refusal leaves no data layer and stale callbacks cannot send after refusal',()=>{
+  const denied=run(undefined,'no');
+  assert.equal(denied.window.dataLayer,undefined);
+  assert.equal(denied.window.putsMetrics,undefined);
+  const {window,buttons}=run(undefined,'yes');
+  const stale=window.putsMetrics;
+  buttons[0].onclick();
+  const count=window.dataLayer.length;
+  stale.request('mic');
+  stale.failure('draw');
+  assert.equal(window.dataLayer.length,count);
+});
+test('previews during tutorial do not activate the experience',()=>{
+  const {window}=run(undefined,null,undefined,true);
+  const draw=()=>{};
+  for(let i=0;i<1300;i++)window.putsMetrics.frame(draw,'file:presets/terrain-history.js',.1,true,1920);
+  assert.equal(window.dataLayer.some(a=>a[1]==='audio_live'||a[1]==='experience_active'),false);
 });

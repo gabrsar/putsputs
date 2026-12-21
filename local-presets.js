@@ -84,9 +84,12 @@ if(a.keyboard.pressed('Space'))s.phase=0;
   const milkdropInput=$('milkdrop-file'), milkdropStatus=$('milkdrop-status');
   const milkdropButton=$('milkdrop-import');
   milkdropButton.onclick=()=>milkdropInput.click();
-  milkdropInput.onchange=async()=>{
+  milkdropInput.onchange=()=>{
     const files=Array.from(milkdropInput.files);milkdropInput.value='';
-    if(!files.length)return;
+    importMilkDrop(files);
+  };
+  async function importMilkDrop(files){
+    if(!files.length||milkdropButton.disabled)return;
     milkdropButton.disabled=true;
     milkdropStatus.hidden=false;milkdropStatus.textContent='Importando presets MilkDrop…';
     const incoming=[],failed=[];
@@ -121,5 +124,5 @@ if(a.keyboard.pressed('Space'))s.phase=0;
   };
   $('preset-seed').onchange=()=>{pause();apply();status.textContent='Seed aplicada. Salve o preset para guardá-la.';};
   $('new-seed').onclick=()=>{$('preset-seed').value=String(crypto.getRandomValues(new Uint32Array(1))[0]);$('preset-seed').onchange();};
-  window.localPresets={count:()=>records.length};
+  window.localPresets={importMilkDrop,count:()=>records.length};
 })();

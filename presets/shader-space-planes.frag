@@ -2,6 +2,8 @@
 precision highp float;
 uniform vec4 iLook;
 bool hasOption(int id){return (int(iLook.x)&(1<<(id-1)))!=0;}
+// @optics shader-space-planes
+uniform bool iLensHDR;
 uniform vec3 iResolution;
 uniform vec3 iBands;
 uniform sampler2D iAudio;
@@ -60,9 +62,10 @@ void main(){
         float fill=mask*smoothstep(-px,px,inside)*smoothstep(0.,px,abs(lift));
         float relief=exp(-12.*abs(d));
         light=mix(light,tint*(.05+.32*a)*relief,.78*fill);
+        light+=tint.bgr*mask*relief*fill*(.042+.06*a)*(1.-depth);
         float lip=exp(-abs(d+sign(lift)*.006*scale)/width);
         light+=mask*tint.bgr*lip*fill*(.055+.17*iBands.z)*(1.-.65*depth);
         light+=mask*tint*(.44+a)*(exp(-abs(d)/width)+.22*exp(-65.*abs(d)));
     }
-    color=vec4(1.-exp(-1.65*light),1.);
+    color=vec4(iLensHDR?max(1.65*light,vec3(0.)):1.-exp(-1.65*light),1.);
 }

@@ -354,3 +354,8 @@ pre{margin:0;background:#121811;border:1px solid #333f2e;color:#cbe8b7;padding:9
 .editor-actions .edit-workflow{gap:7px}
 @container(max-width:395px){.editor-actions .apply kbd,.expression-toggle span{display:none}}
 @container(max-width:330px){.editor-actions .undo-edit{font-size:10px}.editor-actions .control{gap:4px;padding-inline:5px}}
+.monaco-editor .muted-code{background:#74432180;text-decoration:line-through #ffc579 2px;color:#ffcf99!important}
+.editor-code-block{position:relative}
+.line-mute{position:absolute;left:2px;z-index:4;width:21px;height:21px;display:grid;place-items:center;border-radius:5px;background:#33432a;color:#caf88a}
+.line-mute:hover,.line-mute:focus-visible{background:#496136;color:white}
+.line-mute[aria-pressed=true]{background:#744321;color:#ffcf99}

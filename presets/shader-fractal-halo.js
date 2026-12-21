@@ -264,6 +264,10 @@ void mainImage(out vec4 color, vec2 pixel) {
   light *= mix(.85, 1., smoothstep(.035, .25, radius));
   vec2 screen = pixel / iResolution.xy * 2. - 1.;
   vec3 halo = integrateHalo(uv, radius, time, params, samples, stride);
+  // A cool, hollow rim on the bright side of the corona.
+  float shell=max(halo.r,max(halo.g,halo.b));
+  float band=smoothstep(.04,.23,shell)*(1.-smoothstep(.23,.86,shell));
+  light+=vec3(.032,.085,.15)*band*(.65+.35*iRimAttack);
   light += halo * (1. + vec3(.08,.17,.25)*iRimAttack*smoothstep(.12,.38,radius));
   if ((iModel & 4) != 0) {
     // A dark disk obscures the core. The corona borrows its color from the cloud.

@@ -201,6 +201,13 @@ void main(){
   float headGlint=1.-smoothstep(.05*glowScale,1.18*glowScale,headDistance);
   vec3 light=photosphere*((core+glow*.14)*envelope+headGlint*.26);
 
+  // Soft tangential coma on the luminous heads near the lens perimeter.
+  float offAxis=smoothstep(.18,.80,length(screen));
+  vec2 tailOffset=trailPosition/glowScale+vec2(.64,0.);
+  float coma=offAxis*exp(-dot(tailOffset*vec2(.95,.42),tailOffset))*
+             (1.-smoothstep(1.95,2.92,headDistance/glowScale));
+  light+=photosphere.bgr*coma*.38;
+  light+=photosphere*glow*envelope*(.07+.12*along);
   // A narrow colour separation follows only a close star's wake.
   if(appearance.w>0.){
     float fringe=smoothstep(.08,.55,along)*(1.-smoothstep(.62,1.,along));

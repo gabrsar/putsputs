@@ -40,6 +40,8 @@ void main(){
     if(style.w>1.5)edge=max(edge,.93-length(uv+style.yz));
     float aa=max(fwidth(edge)*.7,.002);
     alpha*=1.-smoothstep(-aa,aa,edge);
+    float bevel=exp(-abs(edge+.038)*41.);
+    light+=vec3(.42,.78,1.)*bevel*(.21+.19*cos(uv.y*5.));
     light+=vec3(.08,.66,.87)*exp(-abs(edge)*17.);
     light*=mix(.78,1.25,1.-smoothstep(.05,.41,abs(uv.y)*.14));
   }else if(style.x==3.){

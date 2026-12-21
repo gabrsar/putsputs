@@ -1,4 +1,6 @@
-import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
+import { CodeMute, mutedSource } from './codeMute';
+import { Volume2, VolumeX } from 'lucide-react';
 import * as monaco from 'monaco-editor/esm/vs/editor/editor.api';
 import 'monaco-editor/esm/vs/editor/contrib/suggest/browser/suggestController.js';
 import 'monaco-editor/esm/vs/editor/contrib/hover/browser/hoverContribution.js';
@@ -126,6 +128,15 @@ type Props = { id:string; address:Address; value:string; errors:Diagnostic[]; fo
   onAudition:(text:string|null)=>void;
   onChange:(value:string)=>void; onEntry:(entry:Entry)=>void; onApply:()=>void; onCursor:(line:number,col:number)=>void };
 export default function Editor(props: Props) {
+  const mute=useContext(CodeMute);
+  const muteRef=useRef(mute);
+  muteRef.current=mute;
+  const [hoverLine,setHoverLine]=useState(0);
+  const [selectionLine,setSelectionLine]=useState(0);
+  const [mutedLine,setMutedLine]=useState(0);
+  const [buttonTop,setButtonTop]=useState<number|null>(null);
+  const buttonLine=mute?.active?mutedLine:selectionLine||hoverLine;
+  const toggleLine=useRef<(line?:number)=>void>(()=>{});
   const div = useRef<HTMLDivElement>(null);
   const editor = useRef<monaco.editor.IStandaloneCodeEditor | null>(null);
   const controlRef = useRef<ReturnType<typeof installCodeControls>|null>(null);
@@ -141,12 +152,48 @@ export default function Editor(props: Props) {
     const instance = monaco.editor.create(div.current!, {
       model: null, theme:'milk-lab', automaticLayout:true, minimap:{enabled:false}, fontSize:13,
       fontFamily:'JetBrains Mono Variable, monospace', lineHeight:25, padding:inline ? {top:8,bottom:8} : {top:16,bottom:16},
-      scrollBeyondLastLine:false, lineNumbersMinChars:3, glyphMargin:false, tabSize:2,
+      scrollBeyondLastLine:false, lineNumbersMinChars:3, glyphMargin:true, tabSize:2,
       renderLineHighlight:'all', guides:{indentation:false}, folding:false, wordWrap:'on',
       ariaLabel:latest.current.inlineLabel ?? 'Editor de preset', bracketPairColorization:{enabled:false},
       scrollbar:{verticalScrollbarSize:8,horizontalScrollbarSize:8,alwaysConsumeMouseWheel:!inline},
     });
     editor.current = instance;
+    function toggleMute(hovered?:number){
+      const model=instance.getModel(), selection=instance.getSelection();
+      if(!model||!selection) return;
+      const line=hovered||selection.startLineNumber;
+      const range=hovered||selection.isEmpty()?new monaco.Range(line,1,line,model.getLineMaxColumn(line)):selection;
+      const address=latest.current.address;
+      const text=mutedSource(model.getValue(),model.getOffsetAt(range.getStartPosition()),
+        model.getOffsetAt(range.getEndPosition()),address);
+      muteRef.current?.toggle(text===undefined?undefined:{page:addressKey(address),text,mark:()=>{
+        const marks=instance.createDecorationsCollection([{range,options:{inlineClassName:'muted-code'}}]);
+        setMutedLine(line);
+        return ()=>{marks.clear();setMutedLine(0);};
+      }});
+    }
+    toggleLine.current=toggleMute;
+    const host=div.current!;
+    function trackLine(event:PointerEvent){
+      if(event.buttons) return;
+      const line=instance.getTargetAtClientPoint(event.clientX,event.clientY)?.position?.lineNumber;
+      setHoverLine(line&&instance.getModel()?.getLineContent(line).trim()?line:0);
+    }
+    host.addEventListener('pointermove',trackLine);
+    instance.onDidChangeCursorSelection(({selection})=>{
+      setSelectionLine(selection.isEmpty()?0:selection.startLineNumber);
+    });
+    instance.onDidScrollChange(event=>{if(event.scrollTopChanged)setHoverLine(0);});
+    const activate=()=>{if(mute) mute.target.current=toggleMute;};
+    if(!inline) activate();
+    instance.onDidFocusEditorText(activate);
+    instance.onDidChangeModel(()=>{
+      setHoverLine(0);
+      setSelectionLine(0);
+      muteRef.current?.cancel();
+    });
+    instance.addAction({id:'mute-code',label:'Mutar ou reativar trecho',
+      keybindings:[monaco.KeyMod.Alt|monaco.KeyCode.KeyM],run:()=>toggleMute()});
     const widgets = installCodeControls(instance,{
       address:()=>latest.current.address,
       enabled:()=>latest.current.controls,
@@ -174,8 +221,25 @@ export default function Editor(props: Props) {
       widgets.openAt(position);
     });
     const map = models.current;
-    return () => { expression.dispose(); widgets.dispose(); instance.dispose(); map.forEach(model=>model.dispose()); map.clear(); };
+    return () => {
+      if(mute?.target.current===toggleMute) mute.target.current=null;
+      host.removeEventListener('pointermove',trackLine);
+      muteRef.current?.cancel();
+      expression.dispose(); widgets.dispose(); instance.dispose(); map.forEach(model=>model.dispose()); map.clear();
+    };
   }, []);
+
+  useEffect(()=>{
+    const instance=editor.current;
+    if(!instance||!buttonLine){setButtonTop(null);return;}
+    function place(){
+      const pos=instance!.getScrolledVisiblePosition({lineNumber:buttonLine,column:1});
+      setButtonTop(pos&&pos.top>=0&&pos.top+pos.height<=instance!.getLayoutInfo().height?pos.top+2:null);
+    }
+    place();
+    const listeners=[instance.onDidScrollChange(place),instance.onDidLayoutChange(place)];
+    return ()=>listeners.forEach(listener=>listener.dispose());
+  },[buttonLine]);
 
   const key = props.id + '/' + addressKey(props.address);
   useEffect(()=>{expressionRef.current?.refresh();},[props.expressionValues,key]);
@@ -297,8 +361,15 @@ export default function Editor(props: Props) {
     instance.focus();
   },[]);
 
-  return <div className={'editor-code-block'+(inline?' editor-code-inline':'')}>
+  const action=mutedLine?'Reativar trecho':selectionLine?'Mutar seleção':'Mutar linha '+buttonLine;
+  return <div className={'editor-code-block'+(inline?' editor-code-inline':'')} onPointerLeave={()=>setHoverLine(0)}>
     <div className={inline?'monaco-host monaco-inline':'monaco-host'} style={inline?{height:Math.min(height,1500)}:undefined} ref={div}/>
+    {!!buttonLine&&buttonTop!==null&&<button type="button" className="line-mute" style={{top:buttonTop}}
+      title={action} aria-label={action} aria-pressed={!!mutedLine}
+      onMouseDown={event=>event.preventDefault()} onClick={()=>{
+        editor.current?.focus();
+        toggleLine.current(selectionLine?undefined:buttonLine);
+      }}>{mutedLine?<Volume2 size={15}/>:<VolumeX size={15}/>}</button>}
     {base&&<BaseParameters key={key} rows={rows} onSelect={selectParameter} hasOverrides={rows.some(row=>row.value!==neutralBaseValue(props.address.tab,row.name))} onNeutral={neutralizeParameters}/>}
   </div>;
 }

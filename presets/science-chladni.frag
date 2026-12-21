@@ -45,6 +45,11 @@ void main(){
     c+=vec3(.09,.34,.35)*pow(grain,8.)*exp(-abs(f));
     float glint=pow(grain,18.)*halo*(.5+.5*sin(37.*length(q)-21.*t));
     c+=vec3(1.,.94,.73)*glint*(1.+3.*iBands.z);
+    // Raking light across the sand, without moving any nodal lines.
+    vec2 slope=vec2(dFdx(f),dFdy(f))*iResolution.y;
+    float facing=dot(slope,vec2(.8,-.6))*inversesqrt(1.+dot(slope,slope));
+    c*=1.+.29*facing*sign(f)*halo;
+    c+=vec3(.12,.32,.39)*halo*(1.-halo)*max(0.,facing*sign(f));
     float rim=exp(-34.*abs(d-.55));
     c+=vec3(.04,.27,.31)*rim*(.38+iBands.y);
     if(Placa>.5&&Placa<1.5)c=mix(vec3(.89,.86,.77),vec3(.015,.06,.23),clamp(c.r+halo*.52,0.,1.))

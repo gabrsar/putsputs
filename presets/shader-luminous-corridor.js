@@ -143,6 +143,9 @@ void mainImage(out vec4 color,in vec2 pixel){
  float far=exp(-r*7.)*(1.-smoothstep(.001,.018,r))*.12;
  if(iQuality==0)line*=1.3+.5*sin(r*9.+iTravel*.04);
  light+=vec3(.08,.20,.55)*(line*.025+far)*transmission*(.018+.982*smoothstep(.08,.85,iResponse.x));
+ // Color the outer scattering of the existing beam integral.
+ float scattered=(1.-transmission)*smoothstep(.09,.72,r);
+ light+=light.brg*(.12*scattered);
  light*=1.-.18*smoothstep(.8,2.2,r);
  color=vec4(1.-exp(-light*(hasOption(3)?.82:1.6)),1.);
 }

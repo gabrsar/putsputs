@@ -171,6 +171,11 @@ void mainImage(out vec4 color,in vec2 pixel){
   float grazing=1.-abs(dot(-rd,bevelNormal));
   float fresnel=.045+.955*square(square(grazing))*grazing;
   emission+=copper*(core*.48+bevel*.11)+specular*(bevel*(.20+fresnel*.65)+core*.10);
+  // The reflected strip stays on the inner bevel as the rails rotate.
+  float strip=exp(-square((d+.54*width)/max(pixelWidth,.22*width+blur)));
+  float polish=square(.5+.5*dot(grad,vec2(.6,.8)));
+  emission+=vec3(1.,.65,.26)*strip*polish*(.16+.42*fresnel)*(1.-.7*defocus);
+  emission+=specular.bgr*inside*bevel*.09;
   light+=transmission*emission*(visibility*response);
   vec3 absorption=mix(vec3(.010,.026,.036),vec3(.014,.031,.043),n);
   transmission*=exp((-absorption*inside*.36-vec3(bevel*.075))*visibility);

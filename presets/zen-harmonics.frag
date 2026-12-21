@@ -80,6 +80,10 @@ void main() {
   vec3 light = mix(teal, rose, mix(.30, tint, colorDrift));
   vec3 shade = mix(vec3(.029, .071, .098), vec3(.079, .098, .147), glow);
   vec3 painted = shade + light * veil * (.27 + .13 * valley + (.45 + .18 * mid) * bands);
+  // Softly light just one shoulder of each silk fold.
+  float roll=sin(fold)*bands*(1.-smoothstep(.35,1.4,fwidth(fold)));
+  painted+=mix(light,vec3(.94,.84,.68),.36)*roll*veil*.17;
+  painted*=1.-.11*veil*(1.-bands)*valley;
   if ((options & 2) != 0) {
     float crossFold = 14. * (p.y - .38 * p.x) + 1.8 * sin(1.65 * p.x + .32 * t) + .31 * t;
     painted += light * silk(crossFold) * .22 * (1. - .58 * bands);

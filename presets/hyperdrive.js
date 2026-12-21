@@ -101,6 +101,11 @@ void renderImage(out vec4 color,in vec2 pixel){
  vec3 light=vec3(.002,.003,.005)+tint*(.010+amplitude*(.88+.09*face)*facet);
  light*=.94+.06*face;
  light+=tint*(.025+amplitude*.28)*(1.-face)*detail;
+ // Edge light uses the frozen row amplitude, never the current spectrum.
+ float grazing=1.-clamp(abs(dot(ray,n)),0.,1.);
+ float bevel=exp(-abs(edge-.052)/max(aa,.016))*detail;
+ light+=tint*paint.a*(.14+.31*grazing*grazing)*(.48+.52*face);
+ light+=mix(tint,vec3(.68,.91,1.),.34)*bevel*(.018+.19*paint.a);
  if((iModel&1)!=0){
   float wire=(1.-face)*detail;
   light=(tint+vec3(.028,.11,.16))*(.085+amplitude*.93)*wire+vec3(.002,.004,.008);

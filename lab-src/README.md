@@ -25,6 +25,9 @@ Em **Referência → Documentação**, use **EEL** para as equações e **GLSL**
 
 ### Outros controles
 
+- Em **Abas** ou **Página única**, clique no ícone na margem ou use **Mutar** (Alt+M). Sem seleção, vale a linha do cursor. **Reativar** restaura o preview anterior. O teste termina ao editar ou aplicar e não altera o rascunho. Em Manual, aplique as edições antes de comparar.
+- Em expressões aritméticas, o mute usa a árvore da expressão para escolher o neutro. Em `rot = a + b * c`, selecionar `b` coloca 1 no lugar dele. Selecionar `b * c` coloca 0. Ao mutar uma atribuição, o Lab preserva a variável e considera os usos no mesmo bloco até a próxima atribuição. Parâmetros conhecidos usam os neutros do Lab. Para variáveis sem uso reconhecido, o padrão é 0. A análise de shaders cobre atribuições aritméticas simples.
+
 - Arraste as divisórias para dimensionar os painéis. Use **Painéis** no topo para alternar sua visibilidade e abrir o histórico ou os exercícios. O botão de maximizar deixa o preview ocupar toda a área de trabalho.
 - O editor atualiza o preview após 480 ms em **Ao vivo**. Use **Aplicar**, **Cmd+Enter** ou **Ctrl+Enter** no modo manual. Em caso de erro, a última versão válida continua no preview. A lista de erros volta à aba correspondente e o Monaco marca a linha.
 - No menu **Ações do código**, os botões **Copiar todo o código**, **Copiar como Markdown** e **Salvar código como texto** usam o rascunho completo, incluindo blocos recolhidos. O texto inclui divisórias para as seções e os slots. A opção Markdown copia o texto dentro de um bloco de código. Para exportar um preset importável, use o menu **Exportar**.

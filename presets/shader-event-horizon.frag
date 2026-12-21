@@ -1,5 +1,7 @@
 #version 300 es
 precision highp float;
+// @optics shader-event-horizon
+uniform bool iLensHDR;
 uniform vec3 iResolution;
 uniform vec2 iTravel;
 uniform vec3 iBands;
@@ -95,7 +97,11 @@ void main(){
     float width=max(.013,11./min(iResolution.x,iResolution.y));
     float arc=.5+.5*axis.x;
     vec3 rim=mix(vec3(1.,.49,.19),vec3(1.,.84,.61),arc);
+    // The narrow photon rim and its cooler outer shoulder share the same axis.
+    float shoulder=abs(b-2.59808-2.6*width);
+    light+=transmission*vec3(.55,.68,1.)*.095*exp(-shoulder/(1.45*width))*arc;
     light+=transmission*rim*(.7*exp(-ring/width)*(1.+iBands.z*(.46+arc))+.13*exp(-ring*6.));
     light+=vec3(.13,.047,.012)*exp(-abs(p.y)*15.)*smoothstep(2.5,4.,b);
+    if(iLensHDR){color=vec4(max(light,vec3(0.)),1.);return;}
     color=vec4(pow(light/(1.+light),vec3(.47)),1.);
 }

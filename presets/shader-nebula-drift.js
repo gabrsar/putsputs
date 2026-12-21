@@ -471,7 +471,10 @@ void mainImage(out vec4 color,in vec2 pixel){
  if(hasOption(1)) deepSky=ringedPlanet(deepSky,sky,pixelWidth);
  // The distant sky has a constant exposure, independent of the musical clouds.
  const float skyTransmission=.75;
- vec3 light=volume+background+deepSky*skyTransmission;
+ // Selective extinction in dense regions, preserving the planet silhouette.
+ vec3 extinction=vec3(.32,.22,.09)*smoothstep(.025,.55,dot(volume,vec3(.33)));
+ vec3 light=volume+background+deepSky*skyTransmission*(1.-extinction);
+ light+=volume.bgr*galactic*.055;
  light*=1.-.16*smoothstep(.85,2.4,length(uv));
  // Roll off by peak channel to keep bright gas from bleaching. Let only
  // the hottest star cores move toward white.

@@ -1,5 +1,10 @@
 #version 300 es
 precision highp float;
+// @optics shader-menger
+uniform bool iLensHDR;
+uniform float foco; // @slider 0.2 2 0.02 0.82
+uniform float desfoque; // @slider 0 1.5 0.05 0.65
+uniform float polimento; // @slider 0 1.5 0.05 0.8
 uniform vec4 iLook;
 bool hasOption(int id){return (int(iLook.x)&(1<<(id-1)))!=0;}
 uniform vec3 iResolution;
@@ -144,11 +149,23 @@ void main(){
         float bounce=(1.-occlusion)*(.35+.65*facing);
         rgb+=mix(mist,metal,.35)*bounce*(.09+.24*iBands.y)*(.38+.62*pulse);
         rgb += (tidal?vec3(.29,1.,.62):vec3(1.,.42,.11))*seam*(.09+.64*iBands.z)*(.45+pulse);
+        // Elongated reflection of the gallery lights in brushed metal.
+        vec3 reflected=reflect(dir,n);
+        float strip=exp(-65.*pow(abs(reflected.y-.38),2.));
+        float sheen=strip*(.15+.85*rim)*occlusion;
+        float edgeTint=seam*rim*occlusion;
+        rgb+=mix(metal,vec3(.88,.95,1.),.38)*edgeTint*polimento*.32;
+        rgb+=mix(metal,vec3(.78,.94,1.),.55)*sheen*polimento*(.52+.28*iBands.y);
         if(diagram){
             vec3 ink=mix(vec3(.04,.31,.70),vec3(.38,.84,1.),smoothstep(-.6,.6,n.y));
             rgb=mist+ink*(.058*diffuse+.25*rim+seam*(.28+.46*iBands.z)*(.52+pulse))*occlusion;
         }
         rgb = mix(rgb,mist,1.-exp(-.6*z*z));
+    }
+    if(iLensHDR){
+        float coc=hit&&!diagram?desfoque*clamp(1.6*(1.-foco/max(.01,z*dot(dir,forward))),-1.,1.):0.;
+        color=vec4(max(rgb,vec3(0.)),coc);
+        return;
     }
     color=vec4(sqrt(max(rgb,vec3(0.))),1.);
 }

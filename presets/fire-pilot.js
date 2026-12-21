@@ -1,4 +1,5 @@
 // @putsputs-direct-webgl
+// @putsputs-blendable
 // @putsputs-native-host-v1
 // Braseiro experimental. ?fire=gpu selects WebGPU. WebGL 2 is the baseline.
 if(!s.fire){

@@ -174,6 +174,9 @@ void mainImage(out vec4 color, vec2 pixel) {
   Parameters params = musicalParameters();
   vec3 light = integrateNebula(uv, iTime, params);
   float veil = 1. - smoothstep(.12,.55,max(light.r,max(light.g,light.b)));
+  // Split the afterimage into colored fringes on steep cloud boundaries.
+  vec3 contour=min(fwidth(light)*iResolution.y*.10,vec3(.42));
+  light+=contour.brg*(.16+.31*iAfterglow.zxy)*veil;
   light *= 1. + veil * (.48*iAfterglow + .12*iAfterglow.zxy);
   color = vec4(finishLight(light, screen), 1.);
 }

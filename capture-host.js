@@ -57,16 +57,19 @@ function announce(){
 function release(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;source?.disconnect();source=null;}
 function stop(){request++;release();showError();announce();}
 async function start(mic){
+  const report=result=>channel?.postMessage({type:'capture-result',mic:!!mic,result});
+  report('requested');
   showError();
   if(!window.isSecureContext){showError('Abra o site por HTTPS para compartilhar áudio.');return;}
   if(!channel){showError('Conexão indisponível. Compartilhe áudio na página principal.');return;}
   const devices=navigator.mediaDevices;
   if(!(mic?devices?.getUserMedia:devices?.getDisplayMedia)){
+    report('unsupported');
     showError(mic?'Microfone indisponível neste navegador.':'Compartilhamento indisponível neste navegador.');
     return;
   }
   const id=++request;
-  let captured, nextSource;
+  let captured, nextSource, noAudio=false;
   try{
     context ||= new AudioContext();
     context.onstatechange=announce;
@@ -77,7 +80,8 @@ async function start(mic){
     captured=await captureRequest;
     if(id!==request)return;
     const audioTracks=captured.getAudioTracks().filter(track=>track.readyState==='live');
-    if(!audioTracks.length)throw Error(mic?'Nenhuma entrada de microfone disponível.':'Escolha uma aba com som e marque “Compartilhar áudio” no seletor.');
+    noAudio=!audioTracks.length;
+    if(noAudio)throw Error(mic?'Nenhuma entrada de microfone disponível.':'Escolha uma aba com som e marque “Compartilhar áudio” no seletor.');
     if(!fft){fft=context.createAnalyser();fft.maxDecibels=0;}detail ||= context.createAnalyser();detail.fftSize=4096;detail.smoothingTimeConstant=.05;detail.minDecibels=-110;detail.maxDecibels=0;
     nextSource=context.createMediaStreamSource(new MediaStream(audioTracks));
     nextSource.connect(fft);nextSource.connect(detail);
@@ -91,6 +95,7 @@ async function start(mic){
     announce();
   }catch(error){
     if(id===request){
+      report(noAudio?'no_audio':error.name==='NotAllowedError'?'cancel_or_denied':'failed');
       showError(error.name==='NotAllowedError'?'Compartilhamento cancelado ou bloqueado.':error.message);
     }
   }finally{

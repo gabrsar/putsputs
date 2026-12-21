@@ -5,6 +5,92 @@
 
   // Each row gives the original Portuguese, then English, Chinese, Hindi, Spanish, and Arabic.
   const messages = new Map(`
+Procedural MoGraph|Procedural MoGraph|Procedural MoGraph|Procedural MoGraph|Procedural MoGraph|Procedural MoGraph
+Recursive Array|Recursive Array|Recursive Array|Recursive Array|Recursive Array|Recursive Array
+Cubic Ocean|Cubic Ocean|Cubic Ocean|Cubic Ocean|Cubic Ocean|Cubic Ocean
+Helical Machine|Helical Machine|Helical Machine|Helical Machine|Helical Machine|Helical Machine
+Radial Bloom|Radial Bloom|Radial Bloom|Radial Bloom|Radial Bloom|Radial Bloom
+Kinetic Lattice|Kinetic Lattice|Kinetic Lattice|Kinetic Lattice|Kinetic Lattice|Kinetic Lattice
+Infinite Corridor|Infinite Corridor|Infinite Corridor|Infinite Corridor|Infinite Corridor|Infinite Corridor
+Morphing Swarm|Morphing Swarm|Morphing Swarm|Morphing Swarm|Morphing Swarm|Morphing Swarm
+Mechanical Mandala|Mechanical Mandala|Mechanical Mandala|Mechanical Mandala|Mechanical Mandala|Mechanical Mandala
+Pendulum Choir|Pendulum Choir|摆锤合奏|लोलक समूह|Coro de péndulos|جوقة البندولات
+Nove esculturas articuladas. Combine geometria, ramificações, materiais e cenários.|Nine articulated sculptures. Mix shapes, branches, materials and settings.|九种关节雕塑。组合几何形状、分支、材质和场景。|नौ जोड़दार मूर्तियाँ। आकृतियाँ, शाखाएँ, सामग्री और दृश्य मिलाएँ।|Nueve esculturas articuladas. Combina formas, ramas, materiales y escenarios.|تسع منحوتات مفصلية. اجمع بين الأشكال والفروع والمواد والمشاهد.
+Camadas|Layers|层次|परतें|Capas|طبقات
+Cenário|Scene|场景|दृश्य|Escenario|المشهد
+Massa|Mass|质量|द्रव्यमान|Masa|الكتلة
+Metamorfose|Metamorphosis|变形|रूपांतरण|Metamorfosis|التحول
+Extensão dos ramos|Branch reach|分支长度|शाखा की लंबाई|Longitud de ramas|امتداد الفروع
+Simetria relativa|Relative symmetry|相对对称性|सापेक्ष सममिति|Simetría relativa|التناظر النسبي
+Dupla ramificação|Double branching|双分支|दोहरी शाखाएँ|Ramificación doble|تفرع مزدوج
+Estrutura simples|Simple structure|简单结构|सरल संरचना|Estructura simple|هيكل بسيط
+Galeria|Gallery|展厅|दीर्घा|Galería|معرض
+Fundo liso|Plain background|纯色背景|सादी पृष्ठभूमि|Fondo liso|خلفية بسيطة
+Torção orbital|Orbital twist|轨道扭转|कक्षीय मोड़|Torsión orbital|التواء مداري
+Espelhamento axial|Axial mirror|轴向镜像|अक्षीय प्रतिबिंब|Reflejo axial|انعكاس محوري
+Articulações|Joints|关节|जोड़|Articulaciones|مفاصل
+Contrafase|Opposite phase|反相|विपरीत चरण|Contrafase|طور معاكس
+Metal|Metal|金属|धातु|Metal|معدن
+Fosco|Matte|哑光|मैट|Mate|مطفي
+Vidro|Glass|玻璃|काँच|Vidrio|زجاج
+Monocromático|Monochrome|单色|एकरंगी|Monocromático|أحادي اللون
+Cerâmica|Ceramic|陶瓷|सिरेमिक|Cerámica|خزف
+Complexidade|Complexity|复杂度|जटिलता|Complejidad|التعقيد
+Densidade|Density|密度|घनत्व|Densidad|الكثافة
+Simetria|Symmetry|对称性|सममिति|Simetría|التناظر
+Propagação|Propagation|传播|प्रसार|Propagación|الانتشار
+Zoom da câmera|Camera zoom|相机缩放|कैमरा ज़ूम|Zoom de cámara|تقريب الكاميرا
+Movimento da câmera|Camera motion|相机运动|कैमरे की गति|Movimiento de cámara|حركة الكاميرا
+Colossal|Colossal|巨型|विशाल|Colosal|هائل
+Labirinto|Maze|迷宫|भूलभुलैया|Laberinto|متاهة
+Em queda livre, a câmera se vira para olhar para cima e volta. Os graves engrossam as camadas e os médios deslocam a passagem pelo fractal.|In free fall the camera looks up and back again. Bass thickens the layers and mids shift the path through the fractal.|自由落体时相机向上看再转回。低音加厚层次，中音改变分形中的路径。|गिरते समय कैमरा ऊपर देखकर लौटता है। बास परतें मोटी करता है और मध्य स्वर फ्रैक्टल में रास्ता बदलते हैं।|En caída libre la cámara mira hacia arriba y vuelve. Los graves engrosan las capas y los medios desvían el recorrido por el fractal.|أثناء السقوط الحر تنظر الكاميرا لأعلى ثم تعود. يزيد الجهير سماكة الطبقات وتغيّر النغمات المتوسطة المسار عبر الشكل الكسيري.
+Modo festa|Party mode|派对模式|पार्टी मोड|Modo fiesta|وضع الحفلة
+Encerrar festa|End party|结束派对|पार्टी समाप्त करें|Terminar fiesta|إنهاء الحفلة
+Tela cheia com troca automática de visuais.|Fullscreen with automatic visual changes.|全屏自动切换视觉效果。|फ़ुल स्क्रीन में दृश्य अपने आप बदलते हैं।|Pantalla completa con cambio automático de visuales.|ملء الشاشة مع تبديل تلقائي للمؤثرات.
+Somente favoritos|Favorites only|仅收藏|केवल पसंदीदा|Solo favoritos|المفضلة فقط
+Ative pelo menos dois visuais para esta seleção.|Enable at least two visuals for this selection.|请为此选择启用至少两个视觉效果。|कम से कम दो दृश्य चालू करें।|Activa al menos dos visuales para esta selección.|فعّل مؤثرين على الأقل لهذا الاختيار.
+Spotify · YouTube|Spotify · YouTube|Spotify · YouTube|Spotify · YouTube|Spotify · YouTube|Spotify · YouTube
+Areia de Chladni|Chladni sand|克拉德尼沙纹|क्लाडनी रेत|Arena de Chladni|رمال كلادني
+A areia se concentra onde a placa quase não vibra. Misture harmônicos e explore os nós em ouro, porcelana ou obsidiana.|Sand collects where the plate barely vibrates. Mix harmonics and explore nodes in gold, porcelain or obsidian.|沙子聚集在板上几乎不振动的地方。混合谐波，探索金色、瓷器或黑曜石中的波节。|जहाँ प्लेट लगभग नहीं हिलती वहाँ रेत जमा होती है। हार्मोनिक मिलाएँ और सोने, चीनी मिट्टी या ऑब्सिडियन में नोड देखें।|La arena se acumula donde la placa apenas vibra. Mezcla armónicos y explora los nodos en oro, porcelana u obsidiana.|تتجمع الرمال حيث تكاد الصفيحة لا تهتز. امزج التوافقيات واستكشف العقد بالذهب أو الخزف أو السبج.
+Dueto de ondas|Wave duet|波浪二重奏|तरंग युगल|Dúo de ondas|ثنائي الموجات
+Onde crista e vale se anulam, aparece uma faixa escura. Em Fontes, escolha Ondas L/R para modular a interferência ou L/R puro para desenhar cada canal. Sem estéreo, ambos usam a onda mono.|A dark band appears where peaks and troughs cancel. In Sources, choose L/R waves to modulate interference or pure L/R to draw each channel. Without stereo both use the mono wave.|波峰和波谷抵消处会出现暗带。在来源中选择左右波调节干涉，或选择纯左右声道分别绘制。没有立体声时两者均使用单声道波形。|शिखर और गर्त के कटने पर काली पट्टी बनती है। स्रोत में व्यतिकरण के लिए L/R तरंगें या अलग चैनल दिखाने के लिए शुद्ध L/R चुनें। स्टीरियो के बिना दोनों मोनो तरंग लेते हैं।|Donde se anulan cresta y valle aparece una franja oscura. En Fuentes elige Ondas L/R para modular la interferencia o L/R puro para dibujar cada canal. Sin estéreo ambos usan la onda mono.|يظهر شريط داكن حيث تلغي القمة والقاع بعضهما. في المصادر اختر موجات L/R لضبط التداخل أو L/R الصافي لرسم كل قناة. بدون ستيريو تُستخدم موجة أحادية لكليهما.
+Cóclea de luz|Cochlea of light|光之耳蜗|प्रकाश कर्णावर्त|Cóclea de luz|قوقعة الضوء
+Dos graves no centro aos agudos na borda. Cada traço cresce com uma faixa da FFT. Memória acrescenta ecos ou distribui cinco segundos de som pela espiral.|Bass at the center, treble at the edge. Each stroke grows with one FFT band. Memory adds echoes or spreads five seconds of sound along the spiral.|低音在中心，高音在边缘。每条线随一个 FFT 频段增长。记忆模式添加回声或将五秒声音铺在螺旋上。|केंद्र में बास और किनारे पर ऊँचे स्वर। हर रेखा एक FFT बैंड के साथ बढ़ती है। मेमोरी गूँज जोड़ती है या पाँच सेकंड की ध्वनि सर्पिल पर फैलाती है।|Graves en el centro y agudos en el borde. Cada trazo crece con una banda FFT. Memoria añade ecos o reparte cinco segundos de sonido por la espiral.|الجهير في الوسط والحدّة عند الحافة. ينمو كل خط مع نطاق FFT. تضيف الذاكرة أصداء أو توزع خمس ثوان من الصوت على اللولب.
+Cóclea 3D · Terreno espiral|3D cochlea · Spiral terrain|三维耳蜗 · 螺旋地形|3D कर्णावर्त · सर्पिल भूभाग|Cóclea 3D · Terreno espiral|قوقعة ثلاثية الأبعاد · تضاريس لولبية
+O espectro sobe em caixas ao longo da espiral. A aresta acesa mostra o presente e as fileiras atrás dela guardam o relevo das últimas batidas.|The spectrum rises in blocks along the spiral. The lit edge shows the present while rows behind it preserve the shape of recent beats.|频谱沿螺旋以方块升起。发光边缘显示当下，后排保留最近节拍的起伏。|स्पेक्ट्रम सर्पिल पर खंडों में उठता है। चमकीला किनारा वर्तमान दिखाता है और पिछली पंक्तियाँ हाल की धड़कनों का आकार रखती हैं।|El espectro sube en bloques por la espiral. El borde iluminado muestra el presente y las filas de atrás guardan el relieve de los últimos pulsos.|يرتفع الطيف على شكل كتل على طول اللولب. تعرض الحافة المضيئة الحاضر وتحفظ الصفوف خلفها شكل النبضات الأخيرة.
+Placa plana|Flat plate|平板|सपाट प्लेट|Placa plana|صفيحة مسطحة
+Cúpula|Dome|穹顶|गुंबद|Cúpula|قبة
+Linhas de nível|Contour lines|等高线|समोच्च रेखाएँ|Curvas de nivel|خطوط الكنتور
+Poeira em órbita|Orbiting dust|环绕尘埃|परिक्रमा करती धूल|Polvo en órbita|غبار مداري
+Iridescência|Iridescence|虹彩|इंद्रधनुषी चमक|Iridiscencia|تقزح
+Dueto|Duet|二重奏|युगल|Dúo|ثنائي
+Câmara de espelhos|Mirror chamber|镜室|दर्पण कक्ष|Cámara de espejos|غرفة المرايا
+Vórtice|Vortex|漩涡|भंवर|Vórtice|دوامة
+Frentes de pressão|Pressure fronts|压力波前|दाब तरंगाग्र|Frentes de presión|جبهات الضغط
+Prisma|Prism|棱镜|प्रिज़्म|Prisma|منشور
+Órbitas luminosas|Glowing orbits|发光轨道|चमकती कक्षाएँ|Órbitas luminosas|مدارات مضيئة
+Náutilo|Nautilus|鹦鹉螺|नॉटिलस|Nautilo|نوتيلوس
+Dália|Dahlia|大丽花|डहेलिया|Dalia|داليا
+Fios de seda|Silk threads|丝线|रेशमी धागे|Hilos de seda|خيوط الحرير
+Pérolas|Pearls|珍珠|मोती|Perlas|لآلئ
+Eco invertido|Reverse echo|反向回声|उलटी गूँज|Eco invertido|صدى معكوس
+Terreno espiral|Spiral terrain|螺旋地形|सर्पिल भूभाग|Terreno espiral|تضاريس لولبية
+Anfiteatro|Amphitheater|圆形剧场|रंगभूमि|Anfiteatro|مدرج
+Flor de cristal|Crystal flower|水晶花|क्रिस्टल फूल|Flor de cristal|زهرة بلورية
+Escadaria helicoidal|Spiral staircase|螺旋楼梯|घुमावदार सीढ़ी|Escalera helicoidal|درج حلزوني
+Arestas de néon|Neon edges|霓虹边缘|नियॉन किनारे|Bordes de neón|حواف نيون
+Gelo e fogo|Ice and fire|冰与火|बर्फ़ और आग|Hielo y fuego|جليد ونار
+Vista aérea|Aerial view|鸟瞰图|हवाई दृश्य|Vista aérea|منظر جوي
+Aurora polar|Polar aurora|极光|ध्रुवीय ज्योति|Aurora polar|شفق قطبي
+Troque a música aqui|Change the music here|在这里切换音乐|यहाँ संगीत बदलें|Cambia la música aquí|غيّر الموسيقى هنا
+Escolha uma faixa pronta|Pick a built-in track|选择内置曲目|तैयार ट्रैक चुनें|Elige una pista incluida|اختر مقطعًا جاهزًا
+Spotify, YouTube, arquivos ou microfone|Spotify, YouTube, files or microphone|Spotify、YouTube、文件或麦克风|Spotify, YouTube, फ़ाइलें या माइक्रोफ़ोन|Spotify, YouTube, archivos o micrófono|Spotify أو YouTube أو ملفات أو ميكروفون
+Explore por estilo ou país|Browse by genre or country|按类型或国家浏览|शैली या देश के अनुसार खोजें|Explora por género o país|تصفّح حسب النوع أو البلد
+Combine sons da natureza|Mix nature sounds|混合自然声音|प्रकृति की ध्वनियाँ मिलाएँ|Combina sonidos de la naturaleza|امزج أصوات الطبيعة
+Ouvindo prévia|Previewing|正在试听|पूर्वावलोकन चल रहा है|Escuchando una muestra|معاينة الصوت
+Retomar último visual|Resume last visual|恢复上次的视觉效果|पिछला दृश्य फिर खोलें|Retomar último visual|استئناف آخر مؤثر
+Continuar com a demo|Keep playing the demo|继续播放演示|डेमो जारी रखें|Seguir con la demo|متابعة العرض التجريبي
+Solte aqui sua música|Drop your music here|将音乐拖到这里|संगीत यहाँ छोड़ें|Suelta tu música aquí|أفلت موسيقاك هنا
 Reduzir movimento do palco|Reduce stage motion|减少舞台动态|मंच की गति कम करें|Reducir movimiento del escenario|تقليل حركة العرض
 Todas as coleções|All collections|所有合集|सभी संग्रह|Todas las colecciones|كل المجموعات
 Recentes|Recent|最近使用|हाल के|Recientes|الأخيرة
@@ -248,6 +334,9 @@ Esconder controles|Hide controls|隐藏控件|कंट्रोल छिपा
 Esconder controles · H|Hide controls · H|隐藏控件 · H|कंट्रोल छिपाएँ · H|Ocultar controles · H|إخفاء عناصر التحكم · H
 Visual aleatório|Random visual|随机视觉效果|कोई भी दृश्य|Visual aleatorio|عرض عشوائي
 Um visual aleatório|Pick a random visual|选择随机视觉效果|कोई भी दृश्य चुनें|Elegir un visual al azar|اختر عرضًا عشوائيًا
+Curtiu o visual atual?|Enjoying the current visual?|喜欢当前的视觉效果吗？|अभी का दृश्य पसंद आया?|¿Te gusta el visual actual?|هل أعجبك العرض الحالي؟
+Sim|Yes|是|हाँ|Sí|نعم
+Não|No|否|नहीं|No|لا
 Escolha seu visual|Choose your visual|选择你的视觉效果|अपना दृश्य चुनें|Elige tu visual|اختر عرضك البصري
 Visuais|Visuals|视觉效果|दृश्य|Visuales|العروض البصرية
 VISUAIS|VISUALS|视觉效果|दृश्य|VISUALES|العروض البصرية
@@ -352,7 +441,6 @@ Dinâmico · seguir a música|Dynamic · follow the music|动态 · 跟随音乐
 10 minutos|10 minutes|10 分钟|10 मिनट|10 minutos|10 دقائق
 30 minutos|30 minutes|30 分钟|30 मिनट|30 minutos|30 دقيقة
 Dinâmico acompanha as frases da música, sem contagem fixa. Nos demais modos, o tempo escolhido é respeitado.|Dynamic mode follows musical phrases. Other modes use your chosen interval.|动态模式跟随乐句。其他模式使用你选择的时间间隔。|डायनमिक मोड संगीत के फ़्रेज़ के साथ बदलता है। बाकी मोड चुना हुआ अंतराल इस्तेमाल करते हैं।|El modo dinámico sigue las frases musicales. Los otros modos usan el intervalo elegido.|يتبع الوضع الديناميكي الجمل الموسيقية. تستخدم الأوضاع الأخرى الفاصل الذي تختاره.
-Seguir viradas da música|Follow changes in the music|跟随音乐变化|संगीत के बदलावों का अनुसरण करें|Seguir los cambios de la música|متابعة تغيّرات الموسيقى
 Variar agrupamento e escala|Vary band grouping and scale|变换频带分组和比例|बैंड समूह और स्केल बदलें|Variar agrupación y escala|تنويع تجميع النطاقات والمقياس
 Buscar um visual…|Search visuals…|搜索视觉效果…|दृश्य खोजें…|Buscar un visual…|ابحث عن عرض بصري…
 Buscar presets|Search presets|搜索预设|प्रीसेट खोजें|Buscar presets|البحث عن إعدادات مسبقة
@@ -546,7 +634,45 @@ Color Mix · tinta CMY|Color Mix · CMY ink|色彩混合 · CMY 墨水|रंग
 Hyperdrive · nascedouro musical|Hyperdrive · musical origin|超空间引擎 · 音乐起源|हाइपरड्राइव · संगीत का उद्गम|Hyperdrive · origen musical|المحرّك الفائق · منبع الموسيقى
 Fractal · Julia|Fractal · Julia|分形 · 朱利亚集|फ्रैक्टल · जूलिया|Fractal · Julia|كسورية · جوليا
 Fractal · Mandelbrot|Fractal · Mandelbrot|分形 · 曼德博集|फ्रैक्टल · मैंडलब्रॉट|Fractal · Mandelbrot|كسورية · ماندلبروت
-Fractal · Julia / Mandelbrot|Fractal · Julia / Mandelbrot|分形 · 朱利亚集 / 曼德博集|फ्रैक्टल · जूलिया / मैंडलब्रॉट|Fractal · Julia / Mandelbrot|كسورية · جوليا / ماندلبروت
+Arrays|Arrays|阵列|ऐरे|Matrices|مصفوفات
+Repita uma peça em 3D. Combine trajetórias, materiais e torção com a música.|Repeat a 3D shape. Combine paths, materials and twist with music.|重复三维形状。让路径、材质和扭转随音乐变化。|एक त्रि-आयामी आकृति दोहराएँ। संगीत के साथ पथ, सामग्री और घुमाव मिलाएँ।|Repite una pieza en 3D. Combina trayectorias, materiales y torsión con la música.|كرّر شكلاً ثلاثي الأبعاد وادمج المسارات والخامات والالتواء مع الموسيقى.
+Coroa torcida|Twisted crown|扭转冠环|घुमावदार मुकुट|Corona torcida|تاج ملتف
+Nó de trevo|Trefoil knot|三叶结|त्रिपर्ण गाँठ|Nudo de trébol|عقدة ثلاثية
+Túnel infinito|Infinite tunnel|无限隧道|अनंत सुरंग|Túnel infinito|نفق لا نهائي
+Dupla hélice|Double helix|双螺旋|दोहरी कुंडली|Doble hélice|لولب مزدوج
+Círculo|Circle|圆形|वृत्त|Círculo|دائرة
+Metal escovado|Brushed metal|拉丝金属|ब्रश की हुई धातु|Metal cepillado|معدن مصقول
+Porcelana|Porcelain|瓷器|चीनी मिट्टी|Porcelana|خزف
+Neon|Neon|霓虹|नियॉन|Neón|نيون
+Iridescente|Iridescent|虹彩|इंद्रधनुषी|Iridiscente|قزحي
+Trajetória|Path|路径|पथ|Trayectoria|مسار
+Peça|Shape|形状|आकृति|Pieza|قطعة
+Material|Material|材质|सामग्री|Material|خامة
+Cópias|Copies|副本|प्रतियाँ|Copias|نسخ
+Distância entre peças|Spacing|间距|दूरी|Separación|التباعد
+Escala da peça|Shape scale|形状比例|आकृति का आकार|Escala de la pieza|حجم القطعة
+Espessura do perfil|Profile thickness|截面厚度|प्रोफ़ाइल की मोटाई|Grosor del perfil|سماكة المقطع
+Fractal|Fractal|分形|फ्रैक्टल|Fractal|كسورية
+Escolha a geometria e deixe a música alterar a fórmula, a cor ou a profundidade.|Choose a geometry and let music change the formula, color or depth.|选择几何形状，让音乐改变公式、颜色或深度。|आकृति चुनें और संगीत से सूत्र, रंग या गहराई बदलें।|Elige la geometría y deja que la música cambie la fórmula, el color o la profundidad.|اختر الشكل ودع الموسيقى تغيّر المعادلة أو اللون أو العمق.
+Estrela · Pentaflake|Star · Pentaflake|五角星分形|तारा · पेंटाफ्लेक|Estrella · Pentaflake|نجمة خماسية
+Neve · Koch|Koch snowflake|科赫雪花|कोख हिमकण|Copo de Koch|ندفة كوخ
+Árvore binária|Binary tree|二叉树|द्विआधारी पेड़|Árbol binario|شجرة ثنائية
+Hilbert|Hilbert|希尔伯特|हिल्बर्ट|Hilbert|هيلبرت
+Dragão de Heighway|Heighway dragon|海威龙|हाइवे ड्रैगन|Dragón de Heighway|تنين هايواي
+Curva de Lévy|Lévy curve|莱维曲线|लेवी वक्र|Curva de Lévy|منحنى ليفي
+Gosper|Gosper|高斯帕|गोस्पर|Gosper|غوسبر
+Resposta à música|Music response|音乐响应|संगीत की प्रतिक्रिया|Respuesta musical|الاستجابة للموسيقى
+Combinada|Combined|组合|संयुक्त|Combinada|مدمجة
+Fórmula|Formula|公式|सूत्र|Fórmula|المعادلة
+Cor|Color|颜色|रंग|Color|اللون
+Profundidade|Depth|深度|गहराई|Profundidad|العمق
+Impacto|Impact|冲击|प्रभाव|Impacto|التأثير
+Giro musical|Musical spin|音乐旋转|संगीत पर घुमाव|Giro musical|دوران موسيقي
+Atraso do giro (s)|Spin delay (s)|旋转延迟（秒）|घुमाव में देरी (सेकंड)|Retardo del giro (s)|تأخير الدوران (ث)
+Só fórmula|Formula only|仅公式|केवल सूत्र|Solo fórmula|المعادلة فقط
+Só cor|Color only|仅颜色|केवल रंग|Solo color|اللون فقط
+Só profundidade|Depth only|仅深度|केवल गहराई|Solo profundidad|العمق فقط
+Sem áudio|No audio|无音频|बिना ऑडियो|Sin audio|بدون صوت
 Explore os conjuntos de Julia e Mandelbrot com movimento guiado pela música.|Explore the Julia and Mandelbrot sets with motion driven by the music.|探索随音乐律动的朱利亚集和曼德博集。|संगीत की लय के साथ बदलते जूलिया और मैंडलब्रॉट समुच्चयों को देखें।|Explora los conjuntos de Julia y Mandelbrot con movimiento guiado por la música.|استكشف مجموعتي جوليا وماندلبروت بحركة يقودها إيقاع الموسيقى.
 Julia|Julia|朱利亚集|जूलिया|Julia|جوليا
 Contornos|Contours|轮廓|समोच्च|Contornos|الخطوط الكنتورية
@@ -806,6 +932,10 @@ Seis pétalas|Six petals|六片花瓣|छह पंखुड़ियाँ|Seis
 Senoides|Sine waves|正弦波|साइन तरंगें|Senoides|موجات جيبية
 Simetria fluida|Fluid symmetry|流动对称|तरल सममिति|Simetría fluida|تماثل انسيابي
 Torcido|Twisted|扭曲|मुड़ा हुआ|Retorcido|ملتفّ
+Fractal · Mergulho de Mandelbrot|Fractal · Mandelbrot dive|分形 · 曼德勃罗潜行|फ्रैक्टल · मैंडलब्रॉट में गोता|Fractal · Inmersión en Mandelbrot|فراكتل · الغوص في ماندلبروت
+Espiral de camadas de Mandelbrot. A energia acelera o mergulho e os graves engrossam as bordas e balançam a câmera.|A spiral of Mandelbrot layers. Energy speeds up the dive while bass thickens edges and rocks the camera.|多层曼德勃罗螺旋。能量加快下潜，低音使边缘变粗、镜头摇摆。|मैंडलब्रॉट परतों का सर्पिल। ऊर्जा गोते को तेज़ करती है और बास किनारों को मोटा करके कैमरा हिलाता है।|Espiral de capas de Mandelbrot. La energía acelera la inmersión y los graves engrosan los bordes y balancean la cámara.|دوامة من طبقات ماندلبروت. تسرّع الطاقة الغوص وتزيد الترددات المنخفضة سمك الحواف وتهز الكاميرا.
+Distância|Spacing|间距|अंतराल|Distancia|المسافة
+Orientação|Orientation|方向|दिशा|Orientación|الاتجاه
 Torção|Twist|扭转|मरोड़|Torsión|التواء
 Torção cruzada|Cross twist|交叉扭转|आड़ी मरोड़|Torsión cruzada|التواء متقاطع
 Torção dupla|Double twist|双重扭转|दोहरी मरोड़|Torsión doble|التواء مزدوج
@@ -866,7 +996,6 @@ Use as setas para trocar de visual|Press the arrow keys to switch visuals|按方
 Toque no nome da faixa|Tap the track name|点按曲名|गाने के नाम पर टैप करें|Toca el nombre de la pista|اضغط على اسم المقطع
 Experimente com seu som|Try your own audio|试试自己的音频|अपना ऑडियो आज़माएँ|Prueba tu propio audio|جرّب صوتك الخاص
 Agora é com você|Now it’s your turn|现在轮到你了|अब आपकी बारी है|Ahora te toca a ti|والآن دورك
-Abra Visuais para escolher o modo. Zen tem movimentos suaves. Party traz luzes piscantes e movimento rápido. All reúne todos os visuais.|Open Visuals to choose a mode. Zen uses gentle motion. Party features flashing lights and fast motion. All includes every visual.|打开“视觉效果”选择模式。Zen 的动作柔和。Party 有闪烁灯光和快速运动。All 包含全部视觉效果。|मोड चुनने के लिए Visuals खोलें। Zen में हल्की गति है। Party में चमकती रोशनी और तेज़ गति है। All में सभी दृश्य शामिल हैं।|Abre Visuales para elegir el modo. Zen ofrece movimientos suaves. Party incluye luces parpadeantes y movimiento rápido. All reúne todos los visuales.|افتح «العروض البصرية» لاختيار الوضع. يقدم Zen حركة هادئة. يتضمن Party أضواء وامضة وحركة سريعة. يضم All جميع العروض.
 `.trim().split('\n')) {
     const [source, ...translations] = row.split('|');
     messages.set(source, translations);
@@ -1057,7 +1186,7 @@ Show demais! A rodada é minha!|That rocked! My round!|太带劲了！这轮我�
 Apoiar pelo PayPal|Support via PayPal|通过 PayPal 支持|PayPal से सहयोग करें|Apoyar con PayPal|ادعم عبر PayPal
 Preferências de cookies|Cookie preferences|Cookie 偏好设置|कुकी प्राथमिकताएँ|Preferencias de cookies|تفضيلات ملفات تعريف الارتباط
 Vc veio ouvir música, mas topa um cookie?|You came for the music, but how about a cookie?|你是来听音乐的，要不要来块 Cookie？|आप संगीत सुनने आए हैं, पर एक कुकी लेंगे?|Viniste a escuchar música, pero ¿te apetece una cookie?|جئت لسماع الموسيقى، فهل تودّ كوكي؟
-A gente usa cookies pra saber quanta gente passa por aqui e como usa o site. O navegador também guarda seus estilos preferidos. Só isso mesmo.|We use cookies to see how many people stop by and how they use the site. Your browser also remembers your favorite styles. That's it.|我们用 Cookie 了解有多少人来过，以及大家如何使用网站。你的浏览器也会记住你喜欢的风格。就这些。|हम कुकीज़ से जानते हैं कि कितने लोग यहाँ आते हैं और साइट का इस्तेमाल कैसे करते हैं। आपका ब्राउज़र आपकी पसंदीदा शैलियाँ भी याद रखता है। बस इतना ही।|Usamos cookies para saber cuánta gente pasa por aquí y cómo usa el sitio. Tu navegador también recuerda tus estilos favoritos. Eso es todo.|نستخدم الكوكيز لمعرفة عدد الزوّار وكيف يستخدمون الموقع. ويتذكّر متصفّحك أنماطك المفضّلة أيضًا. هذا كل شيء.
+Desde a entrada, o Google Analytics recebe eventos de uso, desempenho e erros sem cookies de medição. Se recusar, os envios param. Se aceitar, usamos cookies para medir retornos.|From your first visit, Google Analytics receives usage, performance and error events without analytics cookies. Decline to stop sending events. Accept to allow cookies to measure return visits.|进入网站后，Google Analytics 会在不使用分析 Cookie 的情况下接收使用、性能和错误事件。拒绝后停止发送。接受后会使用 Cookie 衡量回访。|शुरू से Google Analytics को बिना एनालिटिक्स कुकी के उपयोग, प्रदर्शन और त्रुटियों की जानकारी मिलती है। मना करने पर भेजना बंद होता है। अनुमति देने पर दोबारा आने की गिनती के लिए कुकी इस्तेमाल होती हैं।|Desde tu llegada, Google Analytics recibe eventos de uso, rendimiento y errores sin cookies de medición. Si rechazas, se dejan de enviar. Si aceptas, usamos cookies para medir las visitas recurrentes.|منذ دخولك يتلقى Google Analytics أحداث الاستخدام والأداء والأخطاء دون ملفات تعريف ارتباط للقياس. الرفض يوقف الإرسال والقبول يتيح استخدام ملفات تعريف الارتباط لقياس الزيارات المتكررة.
 É opcional, mas ajuda MUITO. E esses cookies são livres de açúcar. Topa?|It's optional, but it helps A LOT. And these cookies are sugar-free. Up for it?|你可以自由选择，但这真的很有帮助。而且这些 Cookie 不含糖。愿意吗？|यह वैकल्पिक है, लेकिन इससे बहुत मदद मिलती है। और इन कुकीज़ में चीनी भी नहीं है। मंज़ूर है?|Es opcional, pero ayuda MUCHO. Y estas cookies no tienen azúcar. ¿Te animas?|الأمر اختياري، لكنه يساعدنا كثيرًا. وهذه الكوكيز خالية من السكر. هل توافق؟
 Não, obrigado, estou de regime.|No thanks, I'm on a diet.|不了，谢谢，我在节食。|नहीं, शुक्रिया, मैं डाइट पर हूँ।|No, gracias, estoy a dieta.|لا، شكرًا، أنا على حمية.
 Aceitar cookies|Accept cookies|接受 Cookie|कुकीज़ स्वीकार करें|Aceptar cookies|قبول الكوكيز
@@ -1085,7 +1214,7 @@ Inspiração, visuais e rádios|Inspiration, visuals and radio|灵感、视觉�
 O AVS do Winamp inspirou o projeto. Usamos Butterchurn para exibir presets MilkDrop e milkdrop-preset-converter para converter arquivos .milk. A API do GitHub lista o acervo do projectM. As rádios vêm da API do Radio Browser e de uma seleção própria.|Winamp’s AVS inspired this project. Butterchurn renders MilkDrop presets and milkdrop-preset-converter converts .milk files. The GitHub API lists the projectM collection. Stations come from the Radio Browser API and our own picks.|项目灵感来自 Winamp 的 AVS。我们用 Butterchurn 渲染 MilkDrop 预设，用 milkdrop-preset-converter 转换 .milk 文件，通过 GitHub API 列出 projectM 合集。电台来自 Radio Browser API 和我们的精选列表。|प्रेरणा Winamp के AVS से मिली। Butterchurn से MilkDrop प्रीसेट दिखते हैं और milkdrop-preset-converter से .milk फ़ाइलें बदलती हैं। GitHub API से projectM संग्रह की सूची मिलती है। रेडियो स्टेशन Radio Browser API और हमारी पसंद से आते हैं।|El AVS de Winamp inspiró el proyecto. Usamos Butterchurn para mostrar presets MilkDrop y milkdrop-preset-converter para convertir archivos .milk. La API de GitHub lista la colección de projectM. Las radios vienen de la API de Radio Browser y de nuestra selección.|استلهمنا المشروع من AVS في Winamp. نستخدم Butterchurn لعرض إعدادات MilkDrop وmilkdrop-preset-converter لتحويل ملفات ‎.milk. تعرض واجهة GitHub API قائمة projectM. تأتي الإذاعات من Radio Browser API ومن اختياراتنا.
 Apoio voluntário|Voluntary support|自愿支持|स्वैच्छिक सहयोग|Apoyo voluntario|دعم اختياري
 Doar pelo PayPal é totalmente opcional. A doação não dá benefícios, acesso especial ou garantias de suporte, atualizações ou continuidade do projeto.|PayPal donations are entirely optional. Donating gives you no perks or special access and comes with no guarantees of support, updates or continued operation.|通过 PayPal 捐赠完全自愿。捐赠不提供福利或特殊权限，也不保证提供支持、更新或持续运营。|PayPal से दान पूरी तरह वैकल्पिक है। दान से कोई लाभ या विशेष पहुँच नहीं मिलती और सहायता, अपडेट या परियोजना जारी रहने की कोई गारंटी नहीं है।|Donar por PayPal es totalmente opcional. La donación no otorga beneficios ni acceso especial y no garantiza asistencia, actualizaciones ni la continuidad del proyecto.|التبرع عبر PayPal اختياري تمامًا. لا يمنح التبرع أي مزايا أو وصولًا خاصًا ولا يضمن الدعم أو التحديثات أو استمرار المشروع.
-Com sua permissão, o Google Tag Manager carrega o Google Analytics para medir visitas e cliques no botão de apoio. Um clique não confirma uma doação.|With your permission, Google Tag Manager loads Google Analytics to measure visits and clicks on the support button. A click does not confirm a donation.|经您同意后，Google Tag Manager 会加载 Google Analytics 来统计访问和支持按钮的点击次数。点击不代表已捐赠。|आपकी अनुमति से Google Tag Manager विज़िट और सहयोग बटन पर क्लिक गिनने के लिए Google Analytics लोड करता है। क्लिक से दान की पुष्टि नहीं होती।|Con tu permiso, Google Tag Manager carga Google Analytics para medir visitas y clics en el botón de apoyo. Un clic no confirma una donación.|بإذنك يحمّل Google Tag Manager خدمة Google Analytics لقياس الزيارات ونقرات زر الدعم. النقرة لا تؤكد التبرع.
+O Google Analytics mede uso, desempenho e erros desde a entrada. Recusar interrompe os envios futuros. Só usamos cookies de medição com aceite. Não enviamos o áudio ao Analytics. Um clique em apoiar não confirma uma doação.|Google Analytics measures usage, performance and errors from entry. Declining stops future sends. Analytics cookies require acceptance. Audio is never sent to Analytics. A support click does not confirm a donation.|Google Analytics 从进入时开始衡量使用、性能和错误。拒绝后停止发送。只有同意后才使用分析 Cookie。不会向 Analytics 发送音频。点击支持并不代表已捐款。|Google Analytics शुरू से उपयोग, प्रदर्शन और त्रुटियाँ मापता है। मना करने पर आगे डेटा नहीं भेजा जाता। कुकी के लिए सहमति ज़रूरी है। Analytics को ऑडियो नहीं भेजा जाता। समर्थन पर क्लिक दान की पुष्टि नहीं है।|Google Analytics mide uso, rendimiento y errores desde la entrada. Rechazar detiene los envíos futuros. Solo usamos cookies de medición con permiso. No enviamos audio a Analytics. Un clic de apoyo no confirma una donación.|يقيس Google Analytics الاستخدام والأداء والأخطاء منذ الدخول. الرفض يوقف الإرسال مستقبلاً وملفات القياس تتطلب الموافقة. لا يُرسل الصوت إلى Analytics. النقر على الدعم لا يؤكد التبرع.
 Aleatório · por música|Shuffle by track|按曲目随机|हर गाने पर फेरबदल|Aleatorio por canción|عشوائي لكل مقطع
 Anterior|Previous|上一页|पिछला|Anterior|السابق
 Baixar o código do preset|Download preset code|下载预设代码|प्रीसेट कोड डाउनलोड करें|Descargar código del preset|تنزيل شفرة الإعداد
@@ -1236,6 +1365,28 @@ Passarinhos|Birdsong|鸟鸣|पक्षियों की चहचहाह�
 Escritório|Office|办公室|दफ़्तर|Oficina|مكتب
 Ondas do mar|Ocean waves|海浪|समुद्र की लहरें|Olas del mar|أمواج البحر
 Sincronizar raios|Sync lightning|同步闪电|बिजली की चमक सिंक करें|Sincronizar rayos|مزامنة البرق
+Shader · Buraco negro|Shader · Black hole|着色器 · 黑洞|शेडर · ब्लैक होल|Shader · Agujero negro|تظليل · ثقب أسود
+Um disco luminoso se curva em torno do horizonte de eventos (Event Horizon). Ajuste a inclinação para mudar a perspectiva.|A glowing disk bends around the event horizon. Adjust the tilt to change the perspective.|发光的圆盘在事件视界周围弯曲。调整倾角可改变视角。|एक चमकती डिस्क घटना क्षितिज के चारों ओर मुड़ती है। नज़रिया बदलने के लिए झुकाव बदलें।|Un disco luminoso se curva alrededor del horizonte de sucesos. Ajusta la inclinación para cambiar la perspectiva.|ينحني قرص مضيء حول أفق الحدث. اضبط الميل لتغيير المنظور.
+Shader · Distrito neon|Shader · Neon district|着色器 · 霓虹街区|शेडर · नीयन इलाका|Shader · Distrito de neón|تظليل · حي النيون
+Viagem entre prédios e letreiros de neon refletidos no asfalto molhado.|Travel past buildings and neon signs reflected on wet pavement.|穿行于楼宇之间，霓虹招牌倒映在湿漉漉的路面上。|इमारतों और गीली सड़क पर झलकते नीयन संकेतों के बीच सफ़र करें।|Viaja entre edificios y letreros de neón reflejados en el asfalto mojado.|تجوّل بين المباني ولافتات النيون المنعكسة على الأسفلت المبلل.
+Shader · Ruínas em trânsito|Shader · Ruins in motion|着色器 · 流动的废墟|शेडर · गतिमान खंडहर|Shader · Ruinas en tránsito|تظليل · أطلال متحركة
+Sobrevoe uma cidade em ruínas com tráfego ao ritmo da música.|Fly over a ruined city as traffic moves to the beat.|飞越城市废墟，车流随音乐节奏移动。|खंडहरों के ऊपर उड़ें और गाड़ियों को संगीत की ताल पर चलते देखें।|Sobrevuela una ciudad en ruinas con tráfico al ritmo de la música.|حلّق فوق مدينة مدمرة تتحرك فيها السيارات على إيقاع الموسيقى.
+Shader · Aurora|Shader · Northern lights|着色器 · 极光|शेडर · ध्रुवीय ज्योति|Shader · Aurora boreal|تظليل · الشفق القطبي
+Cortinas de luz ondulam no céu com as frequências da música.|Curtains of light ripple across the sky with the music’s frequencies.|光幕随音乐频率在天空中起伏。|संगीत की आवृत्तियों के साथ आसमान में रोशनी के पर्दे लहराते हैं।|Cortinas de luz ondulan en el cielo con las frecuencias de la música.|تتموج ستائر الضوء في السماء مع ترددات الموسيقى.
+Shader · Nuvens|Shader · Clouds|着色器 · 云层|शेडर · बादल|Shader · Nubes|تظليل · غيوم
+Camadas de nuvens se movem com o vento, iluminadas pelo sol.|Sunlit layers of clouds drift in the wind.|阳光照亮层层随风飘动的云。|धूप में चमकती बादलों की परतें हवा के साथ बहती हैं।|Capas de nubes iluminadas por el sol se mueven con el viento.|تتحرك طبقات السحب المضاءة بالشمس مع الريح.
+Shader · Ondas de veludo|Shader · Velvet waves|着色器 · 丝绒波浪|शेडर · मखमली लहरें|Shader · Ondas de terciopelo|تظليل · أمواج مخملية
+Uma trama de sofá em veludo ondula com a música. Clique para trocar a paleta.|Velvet upholstery ripples with the music. Click to change the palette.|沙发的丝绒面料随音乐起伏。点击切换配色。|सोफ़े का मखमली कपड़ा संगीत के साथ लहराता है। रंग बदलने के लिए क्लिक करें।|El terciopelo del sofá ondula con la música. Haz clic para cambiar la paleta.|يتموج قماش الأريكة المخملي مع الموسيقى. انقر لتغيير لوحة الألوان.
+Shader · Túnel de prismas|Shader · Prism tunnel|着色器 · 棱镜隧道|शेडर · प्रिज़्म सुरंग|Shader · Túnel de prismas|تظليل · نفق الموشورات
+Viagem por um túnel que guarda o histórico do espectro musical.|Travel through a tunnel that preserves the music’s spectral history.|穿过记录音乐频谱变化的隧道。|संगीत के स्पेक्ट्रम का इतिहास सँजोने वाली सुरंग से गुज़रें।|Viaja por un túnel que conserva el historial del espectro musical.|سافر عبر نفق يحتفظ بسجل طيف الموسيقى.
+Shader · Braseiro experimental|Shader · Experimental brazier|着色器 · 实验火盆|शेडर · प्रायोगिक अँगीठी|Shader · Brasero experimental|تظليل · مجمرة تجريبية
+Simulação de fogo musical na GPU.|GPU simulation of fire reacting to music.|用 GPU 模拟随音乐变化的火焰。|GPU पर संगीत से बदलती आग का सिमुलेशन।|Simulación de fuego musical en la GPU.|محاكاة نار تتفاعل مع الموسيقى على معالج الرسومات.
+Shader · FFT Playground|Shader · FFT Playground|着色器 · FFT 实验场|शेडर · FFT प्रयोगशाला|Shader · Laboratorio FFT|تظليل · مختبر FFT
+Uma linha branca sobre fundo preto mostra o espectro ao vivo. Ponto de partida para editar seu próprio shader.|A white line on black shows the live spectrum. Start here to edit your own shader.|黑底白线显示实时频谱。从这里开始编辑自己的着色器。|काली पृष्ठभूमि पर सफ़ेद रेखा लाइव स्पेक्ट्रम दिखाती है। अपना शेडर यहीं से संपादित करें।|Una línea blanca sobre fondo negro muestra el espectro en vivo. Empieza aquí a editar tu propio shader.|يعرض خط أبيض على خلفية سوداء الطيف المباشر. ابدأ هنا لتعديل التظليل الخاص بك.
+Brilhantes|Bright|明亮|चमकीले|Brillantes|ساطعة
+Cores e movimentos intensos|Bold colors and motion|强烈的色彩和动态|तेज़ रंग और गति|Colores y movimientos intensos|ألوان وحركات قوية
+Arraste arquivos .milk para qualquer lugar da tela para importar presets MilkDrop.|Drop .milk files anywhere on the screen to import MilkDrop presets.|将 .milk 文件拖到屏幕任意位置即可导入 MilkDrop 预设。|MilkDrop प्रीसेट आयात करने के लिए .milk फ़ाइलें स्क्रीन पर कहीं भी छोड़ें।|Arrastra archivos .milk a cualquier parte de la pantalla para importar presets de MilkDrop.|أسقط ملفات .milk في أي مكان على الشاشة لاستيراد إعدادات MilkDrop.
+Solte aqui sua música ou presets .milk|Drop music or .milk presets here|将音乐或 .milk 预设拖到这里|संगीत या .milk प्रीसेट यहाँ छोड़ें|Suelta aquí música o presets .milk|أفلت الموسيقى أو ملفات .milk هنا
 Movimentos suaves|Gentle motion|柔和动态|धीमी गति|Movimientos suaves|حركة هادئة
 Modo visual|Visual mode|视觉模式|दृश्य मोड|Modo visual|الوضع المرئي
 Cores|Colors|颜色|रंग|Colores|الألوان
@@ -1252,6 +1403,10 @@ Incandescência|Heat glow|热辉光|ताप की चमक|Incandescencia|ت
 Nove bandas|Nine bands|九频段|नौ बैंड|Nueve bandas|تسعة نطاقات
 Medidores espelhados|Mirrored meters|镜像电平表|प्रतिबिंबित मीटर|Medidores en espejo|مقاييس معكوسة
 Eclipse|Eclipse|日食|ग्रहण|Eclipse|كسوف
+Shader · Arrays|Shader · Arrays|着色器 · 阵列|शेडर · ऐरे|Shader · Matrices|مؤثر · مصفوفات
+Íris|Iris|光圈|आइरिस|Iris|قزحية
+Cópias por camada|Copies per layer|每层副本|प्रति परत प्रतियाँ|Copias por capa|نسخ لكل طبقة
+Íris de vidro com doze camadas de lâminas e giro em cascata.|A glass iris with twelve layers of blades and cascading rotation.|十二层叶片依次旋转的玻璃光圈。|बारह परतों वाली घूमती काँच की पंखुड़ियाँ।|Iris de vidrio con doce capas de láminas y giro en cascada.|قزحية زجاجية باثنتي عشرة طبقة من الشفرات تدور بالتتابع.
 Shader · Raios|Shader · Lightning|着色器 · 闪电|शेडर · बिजली|Shader · Rayos|مؤثر · البرق
 Combine o céu, a chuva e as descargas sobre o lago. O céu dinâmico reage aos picos da música.|Mix sky, rain and lightning over the lake. Dynamic sky responds to musical peaks.|自由搭配湖上的天空、雨和闪电。动态天空随音乐峰值变化。|झील के ऊपर आकाश, बारिश और बिजली मिलाएँ। गतिशील आकाश संगीत के शिखरों पर प्रतिक्रिया देता है।|Combina cielo, lluvia y rayos sobre el lago. El cielo dinámico reacciona a los picos de la música.|امزج السماء والمطر والبرق فوق البحيرة. تتفاعل السماء المتحركة مع ذروات الموسيقى.
 Nuvens|Clouds|云层|बादल|Nubes|غيوم
@@ -1369,7 +1524,6 @@ Jardim curvo|Curved garden|弯曲花园|घुमावदार बगीचा
 Espiral contínua|Continuous spiral|连续螺旋|सतत सर्पिल|Espiral continua|حلزون متصل
 Anéis pulsantes|Pulsing rings|脉动环|स्पंदित वलय|Anillos pulsantes|حلقات نابضة
 Cisalhamento radial|Radial shear|径向剪切|रेडियल कर्तन|Cizallamiento radial|قص شعاعي
-Mixing|Mixing|混合|मिक्सिंग|Mezcla|مزج
 Varredura na fumaça|Smoke scan|烟雾扫描|धुएँ की स्कैनिंग|Barrido en humo|مسح الدخان
 Super vivo|Extra vivid|超鲜艳|अत्यंत जीवंत|Muy vívido|شديد الحيوية
 Rosácea facetada|Faceted rosette|多面花饰|बहुफलकीय गुलाबाकार|Roseta facetada|وردة متعددة الأوجه
@@ -1396,16 +1550,13 @@ Efeitos do radar|Radar effects|雷达效果|रडार प्रभाव|Efec
 Efeitos|Effects|效果|प्रभाव|Efectos|المؤثرات
 Modelo|Model|模型|मॉडल|Modelo|النموذج
 Modo Zen|Zen Mode|禅意模式|ज़ेन मोड|Modo Zen|وضع الهدوء
-Party Mode|Party Mode|派对模式|पार्टी मोड|Modo Fiesta|وضع الحفلة
 All|All|全部|सभी|Todos|الكل
 Cancelar|Cancel|取消|रद्द करें|Cancelar|إلغاء
-Ativar Party Mode|Enable Party Mode|开启派对模式|पार्टी मोड चालू करें|Activar modo Fiesta|تفعيل وضع الحفلة
 Abrir em All|Open in All|在全部模式中打开|सभी में खोलें|Abrir en Todos|فتح في وضع الكل
 Mudar para All?|Switch to All?|切换至全部模式？|सभी पर जाएँ?|¿Cambiar a Todos?|التبديل إلى الكل؟
 Mudar para All|Switch to All|切换至全部模式|सभी पर जाएँ|Cambiar a Todos|التبديل إلى الكل
 Os efeitos visuais podem ser mais intensos. Cores piscantes e movimentos rápidos podem causar desconforto visual.|Visual effects may be more intense. Flashing colors and fast motion may cause visual discomfort.|视觉效果可能更强烈。闪烁的色彩和快速移动可能引起视觉不适。|दृश्य प्रभाव अधिक तीव्र हो सकते हैं। चमकते रंग और तेज़ गति आँखों में असुविधा पैदा कर सकते हैं।|Los efectos pueden ser más intensos. Los colores parpadeantes y los movimientos rápidos pueden causar molestias visuales.|قد تكون التأثيرات أشد وقد تسبب الألوان الوامضة والحركة السريعة انزعاجًا بصريًا.
 Este visual está fora do Zen Mode. Pode ter movimentos frenéticos e cores piscantes que causam desconforto visual.|This visual is outside Zen Mode. Rapid motion and flashing colors may cause visual discomfort.|此视觉效果不在禅意模式内。快速运动和闪烁的色彩可能引起视觉不适。|यह दृश्य ज़ेन मोड में नहीं है। तेज़ गति और चमकते रंग आँखों में असुविधा पैदा कर सकते हैं।|Este visual no está en modo Zen. El movimiento rápido y los colores parpadeantes pueden causar molestias visuales.|هذا المؤثر خارج وضع الهدوء وقد تسبب الحركة السريعة والألوان الوامضة انزعاجًا بصريًا.
-Este visual está fora do Party Mode. Em All, todos os presets ficam disponíveis.|This visual is outside Party Mode. All makes every preset available.|此效果不在派对模式内。全部模式可用所有预设。|यह दृश्य पार्टी मोड में नहीं है। सभी मोड में हर प्रीसेट उपलब्ध है।|Este visual está fuera del modo Fiesta. Todos incluye cada preset.|هذا المؤثر خارج وضع الحفلة. يتيح وضع الكل جميع الإعدادات.
 Variação|Variation|变体|रूपांतर|Variación|تنويع
 Restaurar variação|Reset variation|重置变体|रूपांतर रीसेट करें|Restablecer variación|إعادة ضبط التنويع
 Editor de código do preset|Preset code editor|预设代码编辑器|प्रीसेट कोड संपादक|Editor de código del preset|محرر شفرة الإعداد
@@ -1648,8 +1799,6 @@ Ativar opção|Activate option|启用选项|विकल्प चालू क�
 Use música do aparelho, rádios, microfone ou áudio do computador.|Use music from your device, radio, your mic, or computer audio.|可使用设备上的音乐、电台、麦克风或电脑音频。|डिवाइस का संगीत, रेडियो, माइक्रोफ़ोन या कंप्यूटर का ऑडियो इस्तेमाल करें।|Usa música de tu dispositivo, radio, el micrófono o el audio del equipo.|استخدم الموسيقى من جهازك أو الراديو أو الميكروفون أو صوت الكمبيوتر.
 Arraste no celular ou role a roda do mouse aqui para mudar o volume.|Drag on touchscreens or scroll here to adjust volume.|在触屏上拖动，或在这里滚动鼠标滚轮来调节音量。|टचस्क्रीन पर खींचें या यहाँ स्क्रोल करके आवाज़ बदलें।|Arrastra en la pantalla táctil o usa aquí la rueda del ratón para ajustar el volumen.|اسحب على شاشة اللمس أو مرّر عجلة الفأرة هنا لضبط مستوى الصوت.
 Explore as prévias e escolha os visuais da sua sessão.|Explore previews and choose the visuals for your session.|浏览预览，为这次播放选择视觉效果。|प्रीव्यू देखें और अपने सेशन के दृश्य चुनें।|Explora las vistas previas y elige los visuales de tu sesión.|تصفّح المعاينات واختر المؤثرات البصرية لجلستك.
-Ativar Mixing|Turn on Mixing|开启混合|मिक्सिंग चालू करें|Activar mezcla|تفعيل المزج
-Desativar Mixing|Turn off Mixing|关闭混合|मिक्सिंग बंद करें|Desactivar mezcla|إيقاف المزج
 Em visuais compatíveis, alterna entre modelos e efeitos do próprio visual a cada poucos segundos, com transições suaves.|In supported visuals, smoothly cycles through the current visual’s models and effects every few seconds.|在支持的视觉效果中，每隔几秒平滑切换当前画面的模型和特效。|समर्थित दृश्यों में हर कुछ सेकंड में उसी दृश्य के मॉडल और इफ़ेक्ट धीरे से बदलते हैं।|En visuales compatibles, alterna suavemente entre los modelos y efectos del mismo visual cada pocos segundos.|في العروض المتوافقة، يبدّل بسلاسة بين نماذج ومؤثرات العرض الحالي كل بضع ثوانٍ.
 Volta ao modelo e aos efeitos que você escolheu.|Returns to your chosen model and effects.|恢复你选定的模型和特效。|आपके चुने हुए मॉडल और इफ़ेक्ट पर वापस जाता है।|Vuelve al modelo y a los efectos que elegiste.|يعود إلى النموذج والمؤثرات التي اخترتها.
 Fixe o visual ou troque por tempo, faixa ou viradas da música.|Keep one visual or switch on a timer, by track, or as the music changes.|可固定画面，也可按时间、曲目或音乐的变化切换。|एक दृश्य रखें या समय, गाने या संगीत में बदलाव के साथ बदलें।|Fija el visual o cámbialo por tiempo, por pista o cuando cambie la música.|ثبّت العرض أو بدّله حسب الوقت أو المقطع أو تغيّرات الموسيقى.
@@ -1663,7 +1812,6 @@ Enter|Enter|回车|Enter|Intro|إدخال
 As cores do visual atual percorrem o arco-íris a cada 16 segundos.|The current visual’s colors cycle through the rainbow every 16 seconds.|当前画面的颜色每 16 秒循环一次，依次变换为彩虹色。|मौजूदा दृश्य के रंग हर 16 सेकंड में इंद्रधनुष के रंगों का एक चक्कर पूरा करते हैं।|Los colores del visual actual recorren el arcoíris cada 16 segundos.|تتدرّج ألوان العرض الحالي عبر ألوان قوس قزح كل 16 ثانية.
 Com a interface desafixada, os controles somem se você deixar o mouse parado fora dos botões por um tempo. Mova o mouse para trazê-los de volta.|Unpinned controls fade when the pointer stays still away from the buttons. Move the mouse to show them again.|取消固定后，鼠标在按钮外静止片刻，控件就会淡出。移动鼠标即可重新显示。|पिन हटाने पर, माउस को बटनों से दूर कुछ देर स्थिर रखने से कंट्रोल छिप जाते हैं। उन्हें वापस लाने के लिए माउस हिलाएँ।|Si los controles están sin fijar, se ocultan al dejar el ratón quieto fuera de los botones. Mueve el ratón para volver a mostrarlos.|عند إلغاء التثبيت، تختفي عناصر التحكم تدريجيًا إذا بقي المؤشر ساكنًا بعيدًا عن الأزرار. حرّك المؤشر لإظهارها مجددًا.
 Com a interface desafixada, os controles somem após alguns segundos sem tocar na tela. Toque no visual para trazê-los de volta.|Unpinned controls fade after a few seconds of inactivity. Tap the visual to show them again.|取消固定后，几秒不触碰屏幕，控件就会淡出。轻点画面即可重新显示。|पिन हटाने पर, स्क्रीन को कुछ सेकंड न छूने से कंट्रोल छिप जाते हैं। उन्हें वापस लाने के लिए दृश्य पर टैप करें।|Si los controles están sin fijar, se ocultan tras unos segundos sin tocar la pantalla. Toca el visual para volver a mostrarlos.|عند إلغاء التثبيت، تختفي عناصر التحكم تدريجيًا بعد بضع ثوانٍ دون لمس الشاشة. المس العرض لإظهارها مجددًا.
-No visual Raios, por exemplo, o Mixing pode trocar o céu ou ligar e desligar a chuva.|In Lightning, for example, Mixing can change the sky or turn rain on and off.|例如，在“闪电”画面中，混合功能可以切换天空或开启和关闭雨效。|मिसाल के लिए, बिजली वाले दृश्य में मिक्सिंग आसमान बदल सकती है या बारिश चालू-बंद कर सकती है।|Por ejemplo, en Relámpagos, la mezcla puede cambiar el cielo o activar y desactivar la lluvia.|في عرض البرق مثلًا، يمكن للمزج تغيير السماء أو تشغيل المطر وإيقافه.
 Passe o mouse para experimentar. Clique ou toque para manter o ciclo de cores.|Hover to preview the effect. Click or tap to keep the colors cycling.|悬停即可预览效果。点击或轻触可让颜色持续循环。|असर देखने के लिए माउस ऊपर ले जाएँ। रंगों का चक्र जारी रखने के लिए क्लिक या टैप करें।|Pasa el ratón para previsualizar el efecto. Haz clic o toca para mantener el ciclo de colores.|مرّر المؤشر لمعاينة التأثير. انقر أو المس لاستمرار تبدّل الألوان.
 Toque para ativar o ciclo de cores. Escolha Original para sair desse efeito.|Tap to start the color cycle. Choose Original to leave the effect.|轻触即可启动颜色循环。选择“原始”可退出该效果。|रंगों का चक्र शुरू करने के लिए टैप करें। असर हटाने के लिए मूल चुनें।|Toca para activar el ciclo de colores. Elige Original para salir del efecto.|المس لبدء تبدّل الألوان. اختر «الأصلي» للخروج من التأثير.
 Na seção Troca automática, marque quais visuais entram na sequência.|Open Auto-switching to choose which visuals are included in the rotation.|在“自动切换”区块中，勾选要加入轮换的视觉效果。|स्वचालित बदलाव वाले सेक्शन में चुनें कि क्रम में कौन-से दृश्य शामिल हों।|En Cambio automático, marca qué visuales quieres incluir en la rotación.|افتح قسم التبديل التلقائي لاختيار العروض التي تدخل في التناوب.

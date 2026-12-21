@@ -16,6 +16,8 @@
  byKey.set('shader-tunnel',byKey.get('shader-aperture-run'));
  byKey.set('handdrawn-rhythm',byKey.get('handdrawn-garden'));
  for(const shape of ['sphere','torus','cube'])byKey.set('wireframe-'+shape,byKey.get('wireframe-orbital'));
+ const oldMoGraph=["mograph-recursive-array","mograph-cubic-ocean","mograph-helical-machine","mograph-radial-bloom","mograph-kinetic-lattice","mograph-infinite-corridor","mograph-morphing-swarm","mograph-mechanical-mandala"];
+ for(const name of oldMoGraph)byKey.set(name,byKey.get('mograph'));
  const settings=['visual-speed','visual-brightness','render-quality','preset-seed'];
  const buttons=[$('share-current'),$('share-visual')].filter(Boolean);
  let current=null,resetTimer;
@@ -23,13 +25,37 @@
  const read=()=>byKey.get(readKey())||null;
  const legacyLook=()=>{
   const key=readKey(),model=new URL(location.href).searchParams.get('fractal-model');
+  if(oldMoGraph.includes(key)){
+   const index=oldMoGraph.indexOf(key);
+   return index===0?0:1<<(index+4);
+  }
+  if(key==='mograph'){
+   const raw=new URL(location.href).searchParams.get('mog-model'),value=Number(raw);
+   if(/^(0|[1-9]\d{0,5})$/.test(raw)&&value<524288&&[4064|262144,14,12288,49152].every(mask=>{
+    const group=value&mask;return !(group&(group-1));
+   }))return value;
+  }
   if(key==='zen-line-studies')return 2;
+  if(key==='mandelbrot-dive'){
+   const dive=new URL(location.href).searchParams.get('dive-model');
+   if(dive==='0'||dive==='1'||dive==='2')return Number(dive);
+  }
+  if(key==='arrays'){
+   const flags=new URL(location.href).searchParams.get('array-model');
+   const value=Number(flags);
+   if(/^(0|[1-9]\d{0,5})$/.test(flags)&&value<262144&&[63,448,3584].every(mask=>{
+    const group=value&mask;return !(group&(group-1));
+   }))return value;
+  }
   const variant=new URL(location.href).searchParams.get('zen-model');
   if(key==='zen-string-spiral'&&/^[0-9]{1,7}$/.test(variant)&&Number(variant)<2**22){
    const drawing=Number(variant)&131071;
    if(drawing<=65535||(drawing&~240)===65536)return Number(variant);
   }
-  if((key==='fractal-julia'||key==='fractal-mandelbrot')&&/^[0-7]$/.test(model))return Number(model);
+  if((key==='fractal-julia'||key==='fractal-mandelbrot')&&/^(0|[1-9]\d{0,6})$/.test(model)){
+   const value=Number(model),shape=value&1020,response=value&523264;
+   if(value<1048576&&!(shape&(shape-1))&&(!(response&8192)||response===8192))return value;
+  }
   return ({'fractal-mandelbrot':4,'shader-tunnel':2048|240,'handdrawn-rhythm':1,'wireframe-sphere':0,'wireframe-torus':4,'wireframe-cube':8})[key];
  };
  function restoreSettings(){
@@ -44,8 +70,14 @@
  }
  function address(){
   const url=new URL(location.href),key=byValue.get(current);
+  if(key==='mandelbrot-dive'&&typeof PresetSettings!=='undefined')url.searchParams.set('dive-model',String(PresetSettings.model||0));
+  else url.searchParams.delete('dive-model');
   if(key==='zen-string-spiral'&&typeof PresetSettings!=='undefined')url.searchParams.set('zen-model',PresetSettings.model);
   else url.searchParams.delete('zen-model');
+  if(key==='mograph'&&typeof PresetSettings!=='undefined')url.searchParams.set('mog-model',PresetSettings.modelFor(current)??0);
+  else url.searchParams.delete('mog-model');
+  if(key==='arrays'&&typeof PresetSettings!=='undefined')url.searchParams.set('array-model',PresetSettings.model);
+  else url.searchParams.delete('array-model');
   const model=key==='fractal-julia'&&typeof PresetSettings!=='undefined'?PresetSettings.model:undefined;
   if(key==='fractal-julia'&&Number.isInteger(model))url.searchParams.set('fractal-model',model);
   else url.searchParams.delete('fractal-model');
@@ -79,11 +111,11 @@
   const url=address().href;
   const entry=window.presetLibrary.entries({includeMerged:true}).find(item=>item.value===current);
   if(navigator.share){
-   try{await navigator.share({title:entry?.name||'putsputs',url});return;}
-   catch(error){if(error.name==='AbortError')return;}
+   try{await navigator.share({title:entry?.name||'putsputs',url});window.putsMetrics?.event('visual_share','shared');return;}
+   catch(error){if(error.name==='AbortError'){window.putsMetrics?.event('visual_share','cancelled');return;}}
   }
-  try{await navigator.clipboard.writeText(url);status('Link copiado');}
-  catch{window.prompt('Copie o link do visual:',url);}
+  try{await navigator.clipboard.writeText(url);window.putsMetrics?.event('visual_share','copied');status('Link copiado');}
+  catch{window.putsMetrics?.event('visual_share','manual');window.prompt('Copie o link do visual:',url);}
  }
  for(const button of buttons){button.disabled=true;button.onclick=share;}
  document.addEventListener('avs-preset-loaded',event=>{current=event.detail.value;sync();});

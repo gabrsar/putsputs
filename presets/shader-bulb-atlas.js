@@ -7,6 +7,7 @@ precision highp float;
 uniform int iQuality;
 uniform vec4 iLook;
 bool hasOption(int id){return (int(iLook.x)&(1<<(id-1)))!=0;}
+uniform bool iLensHDR;
 uniform vec3 iResolution;
 uniform float iTime;
 uniform vec4 iMaterialAudio; // bass, mid, treble, soft mid attack
@@ -109,11 +110,13 @@ void mainImage(out vec4 color,in vec2 pixel){
  float buds=petals*veins*mantle;
  matter+=mix(vec3(.41,.72,1.),vec3(1.,.69,.31),branch)*buds*
          (.12+.42*iMaterialAudio.w+.21*neighbor);
+ // Counterlight is strongest where the two orbit traps nearly touch.
+ matter+=vec3(.22,.56,.88)*sqrt(max(0.,veins*contour))*filaments*.24;
  float veil=mix(.34,.88,smoothstep(3.,85.,n));
  if(hasOption(4))matter=mix(matter,vec3(.38,.54,.75)*length(matter)*.63,.76);
  vec3 cOut=sky*(1.-veil*.68)+matter*(.72+iMaterialAudio.x*.23);
  cOut=mix(cOut,sky*.32+matter*.34,(1.-escaped)*.70);
- color=vec4(1.-exp(-cOut*1.4),1.);
+ color=vec4(iLensHDR?max(cOut*1.4,vec3(0.)):1.-exp(-cOut*1.4),1.);
 }
 
 out vec4 outputColor;

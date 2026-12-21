@@ -7,6 +7,7 @@ precision highp float;
 uniform int iQuality;
 uniform vec4 iLook;
 bool hasOption(int id){return (int(iLook.x)&(1<<(id-1)))!=0;}
+uniform bool iLensHDR;
 uniform vec3 iResolution,iBands;
 uniform vec4 iSpectrum[3],iProjectorPose[4],iProjectorScan[4],iProjectorShadow[4];
 uniform float iShow;
@@ -120,7 +121,7 @@ void mainImage(out vec4 color,in vec2 pixel){
   }
  }
  light*=1.-.21*smoothstep(.80,2.3,length(p));
- color=vec4(1.-exp(-light*1.6),1.);
+ color=vec4(iLensHDR?max(light*1.6,vec3(0.)):1.-exp(-light*1.6),1.);
 }
 void main(){mainImage(outputColor,gl_FragCoord.xy);}
 `;

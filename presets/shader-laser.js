@@ -7,6 +7,7 @@ precision highp float;
 uniform int iQuality;
 uniform vec4 iLook;
 bool hasOption(int id){return (int(iLook.x)&(1<<(id-1)))!=0;}
+uniform bool iLensHDR;
 uniform vec3 iResolution;
 uniform float iTime;
 uniform vec3 iBands;
@@ -116,6 +117,8 @@ void mainImage(out vec4 color,in vec2 pixel){
    float ribbon2=ribbon*ribbon, ribbon4=ribbon2*ribbon2;
    float ribbon8=ribbon4*ribbon4, ribbon16=ribbon8*ribbon8;
    float accent=(iAttack[head]*.60+kick*.16)*ribbon16*ribbon2*exp(-silhouette*140.);
+   float fringe=exp(-abs(silhouette-.009)*310.);
+   c+=tint.brg*fringe*(.028+.11*accent);
    c+=tint*accent*(head==0?.72:.12);
   }
   // An almost invisible conjugate order hints at depth and changes slowly.
@@ -126,7 +129,7 @@ void mainImage(out vec4 color,in vec2 pixel){
   }
  }
  c*=1.-.22*smoothstep(.75,1.8,length(p));
- color=vec4(1.-exp(-c*1.20),1.);
+ color=vec4(iLensHDR?max(c*1.20,vec3(0.)):1.-exp(-c*1.20),1.);
 }
 
 out vec4 outputColor;

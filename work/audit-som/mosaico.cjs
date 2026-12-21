@@ -1,0 +1,3 @@
+const fs=require('fs'),cp=require('child_process'),path=require('path')
+function run(args){return cp.spawnSync('C:/Program Files/Google/Chrome/Application/chrome.exe',['--headless','--no-first-run','--user-data-dir='+path.join(require('os').tmpdir(),'putsputs-optics-check'),...args],{windowsHide:true,encoding:'utf8',maxBuffer:12000000,timeout:60000}).stdout}
+run(['--window-size=1500,338','--screenshot='+path.resolve(__dirname,"outros-"+process.argv[2]+'.png'),'http://localhost:7777/work/audit-som/mosaico.html?'+process.argv[2]])

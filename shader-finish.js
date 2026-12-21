@@ -101,7 +101,206 @@
   gl.uniform1f(u.contrast,contrast);
  }
 
- function createFinish(gl) {
+ // HDR profiles: transfer curve, barrel, lateral color (px at 2160p), sagittal blur,
+ // bloom, red halation, diffraction, highlight threshold in scene units.
+ const lenses={
+  'shader-space-grid':    [2,0,.26,.35,.21,.014,0,.30],
+  'shader-space-planes':  [2,0,.32,.45,.27,.008,0,.39],
+  'shader-space-ring':    [2,0,.56,.32,.24,.03,.16,.42],
+  'shader-bulb-atlas':    [2,.003,.88,.42,.26,.04,.08,.34],
+  'shader-club-fog':      [2,.006,1.12,.75,.42,.018,.46,.23],
+  'shader-octogram':      [2,.008,.95,.64,.28,.014,.28,.28],
+  'shader-menger':        [3,.002,.55,.6,.085,.012,0,.72],
+  'shader-opal':          [0,.001,1.6,.65,.21,.025,.19,.60],
+  'shader-event-horizon': [1,0,.34,1.3,.075,.13,0,1.35],
+  'shader-laser':         [2,.004,1.5,.85,.46,.025,.35,.32],
+  'shader-tunnel':        [2,.032,1.15,1.6,.20,.035,.075,.37]
+ };
+ const reduceHDR=`#version 300 es
+ precision highp float;
+ uniform highp sampler2D src;
+ uniform vec2 size;
+ uniform float threshold,diffraction,streak;
+ out vec4 result;
+ void main(){
+  vec2 uv=gl_FragCoord.xy/size;
+  vec2 d=.72/vec2(textureSize(src,0));
+  vec3 c=(texture(src,uv+d).rgb+texture(src,uv-d).rgb+
+          texture(src,uv+vec2(d.x,-d.y)).rgb+texture(src,uv+vec2(-d.x,d.y)).rgb)*.25;
+  if(threshold>0.){
+   float peak=max(c.r,max(c.g,c.b));
+   c*=smoothstep(threshold*.35,threshold*1.45,peak)/(1.+peak*.28);
+  }
+  if(diffraction>0.){
+   // Four short diffraction rays. Sample only the reduced highlight buffers.
+   vec2 d=1./vec2(textureSize(src,0));
+   vec3 rays=vec3(0.);
+   for(int i=1;i<=4;i++){
+    vec2 offset=d*float(i*i);
+    rays+=(texture(src,uv+vec2(offset.x,0)).rgb+
+           texture(src,uv-vec2(offset.x,0)).rgb+
+           texture(src,uv+vec2(0,offset.y)).rgb+
+           texture(src,uv-vec2(0,offset.y)).rgb)/float(i);
+   }
+   // A horizontal flare fed by the same quarter-resolution highlights.
+   if(streak>0.){
+    for(int j=1;j<=5;j++){
+     float t=float(j);
+     vec2 x=vec2(d.x*t*t*1.65,0.);
+     rays+=streak*(texture(src,uv+x).rgb+texture(src,uv-x).rgb)*vec3(.52,.84,1.)/t;
+    }
+   }
+   c+=rays*(.12*diffraction);
+  }
+  result=vec4(c,1.);
+ }`;
+ const compositeHDR=`#version 300 es
+ precision highp float;
+ precision highp sampler2D;
+ uniform sampler2D scene,nearGlow,mediumGlow,farGlow,haze;
+ uniform vec4 lens;
+ uniform vec2 scatter;
+ uniform bool useDepth;
+ // Alpha carries a signed circle of confusion in the two depth-aware scenes.
+ // Reject samples from the opposite side of a silhouette.
+ vec3 defocus(vec2 uv,vec2 size,vec4 center){
+  float radius=abs(center.a)*min(size.x,size.y)/2160.*3.6;
+  if(radius<.32)return center.rgb;
+  vec3 sum=center.rgb;float total=1.;
+  for(int i=0;i<8;i++){
+   float theta=float(i)*2.399963;
+   vec2 disk=vec2(cos(theta),sin(theta))*sqrt((float(i)+.5)/8.);
+   vec4 tap=texture(scene,uv+disk*radius/size);
+   float weight=1.-smoothstep(.10,.43,abs(tap.a-center.a));
+   // Keep defocused point highlights round without changing flat-field gain.
+   float bright=max(tap.r,max(tap.g,tap.b));
+   weight*=1.+.55*smoothstep(.35,1.6,bright);
+   sum+=tap.rgb*weight;total+=weight;
+  }
+  return sum/total;
+ }
+ out vec4 result;
+ vec3 displayColor(vec3 c){
+  if(lens.x>2.5)return sqrt(c/(1.+max(c-.80,vec3(0.))));
+  if(lens.x<.5){
+   float peak=max(.70,max(c.r,max(c.g,c.b)));
+   return sqrt(c*((.70+.30*(1.-exp(-3.3333*(peak-.70))))/peak));
+  }
+  if(lens.x<1.5)return pow(c/(1.+c),vec3(.47));
+  return 1.-exp(-c);
+ }
+ void main(){
+  vec2 size=vec2(textureSize(scene,0)),uv=gl_FragCoord.xy/size;
+  vec2 p=uv-.5;
+  float r2=2.*dot(p,p);
+  uv=.5+p*(1.-lens.y*r2);
+  vec2 radial=2.*p*r2*min(size.x,size.y)/2160.;
+  vec2 shift=radial*lens.z/size;
+  vec2 tangent=vec2(-radial.y,radial.x)*lens.w/size;
+  vec4 sampleCenter=texture(scene,uv);
+  vec3 c=sampleCenter.rgb;
+  c.rb=mix(c.rb,vec2(texture(scene,uv+shift).r,texture(scene,uv-shift).b),.68);
+  c=mix(c,.5*(texture(scene,uv+tangent).rgb+texture(scene,uv-tangent).rgb),.38);
+  if(useDepth)c=mix(c,defocus(uv,size,sampleCenter),smoothstep(.015,.28,abs(sampleCenter.a)));
+  c=max(c,vec3(0.));
+  vec3 wide=texture(farGlow,uv).rgb*.56+texture(haze,uv).rgb*.44;
+  vec3 glow=texture(nearGlow,uv).rgb*.28+texture(mediumGlow,uv).rgb*.34+wide*.38;
+  vec3 bleed=vec3(1.,.20,.045)*dot(wide,vec3(.42,.46,.12))*scatter.y;
+  vec3 color=displayColor(c+glow*scatter.x+bleed);
+  float noise=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;
+  result=vec4(color+noise/255.,1.);
+ }`;
+
+ function makeLens(surface){
+  const {gl}=surface;
+  if(!gl.getExtension('EXT_color_buffer_float'))return null;
+  const hdr=gl.getUniformLocation(surface.program,'iLensHDR');
+  if(hdr===null)return null;
+  const reduce=createProgram(gl,reduceHDR),compose=createProgram(gl,compositeHDR);
+  if(!reduce||!compose){
+   gl.deleteProgram(reduce);gl.deleteProgram(compose);return null;
+  }
+  const uniforms=(program,keys)=>Object.fromEntries(keys.map(k=>[k,gl.getUniformLocation(program,k)]));
+  const down=uniforms(reduce,['src','size','threshold','diffraction','streak']);
+  const up=uniforms(compose,['scene','nearGlow','mediumGlow','farGlow','haze','lens','scatter','useDepth']);
+  const layers=['scene','nearGlow','mediumGlow','farGlow','haze'].map(key=>{
+   const texture=gl.createTexture();
+   gl.bindTexture(gl.TEXTURE_2D,texture);
+   for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,axis,gl.CLAMP_TO_EDGE);
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+   return {texture,framebuffer:gl.createFramebuffer(),location:up[key]};
+  });
+  return {hdr,layers,reduce,compose,down,up,pulse:0,width:0,height:0};
+ }
+ function drawLens(surface,width,height,a,name,profile,drawScene){
+  const {gl}=surface;
+  gl.activeTexture(gl.TEXTURE0+7);
+  if(surface.lens===undefined)surface.lens=makeLens(surface);
+  const fx=surface.lens;
+  if(!fx){gl.activeTexture(gl.TEXTURE0);return false;}
+  const {layers,down,up}=fx;
+  if(fx.width!==width||fx.height!==height){
+   let w=width,h=height;
+   for(const layer of layers){
+    layer.w=w;layer.h=h;
+    gl.bindTexture(gl.TEXTURE_2D,layer.texture);
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,w,h,0,gl.RGBA,gl.HALF_FLOAT,null);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,layer.framebuffer);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,layer.texture,0);
+    if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE){
+     gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+     for(const l of layers){gl.deleteTexture(l.texture);gl.deleteFramebuffer(l.framebuffer);}
+     gl.deleteProgram(fx.reduce);gl.deleteProgram(fx.compose);
+     surface.lens=null;gl.activeTexture(gl.TEXTURE0);return false;
+    }
+    w=Math.max(1,w>>1);h=Math.max(1,h>>1);
+   }
+   fx.width=width;fx.height=height;
+  }
+  gl.activeTexture(gl.TEXTURE0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,layers[0].framebuffer);
+  gl.uniform1i(fx.hdr,1);
+  drawScene();
+  gl.useProgram(surface.program);
+  gl.uniform1i(fx.hdr,0);
+  const [curve,warp,color,blur,bloom,red,rays]=profile;
+  const dt=Math.min(.1,Math.max(0,a.analysisDt??a.dt??1/60));
+  const crest=clamp(((a.input?.crestDb??6)-6)/12);
+  const hit=a.reducedMotion?0:clamp((a.rhythm?.beatPulse??0)*.55+(a.rhythm?.onset??0)*(.55+.45*crest));
+  fx.pulse+=(hit-fx.pulse)*-Math.expm1(-dt/(hit>fx.pulse?.024:.26));
+  gl.useProgram(fx.reduce);
+  gl.activeTexture(gl.TEXTURE0+7);
+  gl.uniform1i(down.src,7);
+  const flare=name==='shader-club-fog'||name==='shader-laser';
+  gl.uniform1f(down.streak,flare?1.6+clamp(a.stereo?.width??0):0);
+  for(let i=1;i<layers.length;i++){
+   const {w,h,framebuffer}=layers[i];
+   gl.bindFramebuffer(gl.FRAMEBUFFER,framebuffer);
+   gl.viewport(0,0,w,h);
+   gl.bindTexture(gl.TEXTURE_2D,layers[i-1].texture);
+   gl.uniform2f(down.size,w,h);
+   gl.uniform1f(down.diffraction,i===3?rays*(1+.55*fx.pulse):0);
+   gl.uniform1f(down.threshold,i===1?profile[7]:0);
+   gl.drawArrays(gl.TRIANGLES,0,3);
+  }
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+  gl.viewport(0,0,width,height);
+  gl.useProgram(fx.compose);
+  for(let i=0;i<layers.length;i++){
+   gl.activeTexture(gl.TEXTURE0+7+i);
+   gl.bindTexture(gl.TEXTURE_2D,layers[i].texture);
+   gl.uniform1i(layers[i].location,7+i);
+  }
+  gl.uniform1i(up.useDepth,curve===0||curve===3?1:0);
+  gl.uniform4f(up.lens,curve,warp,color*(1+.23*fx.pulse),blur);
+  gl.uniform2f(up.scatter,bloom*(1+.18*fx.pulse),red);
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.activeTexture(gl.TEXTURE0);
+  return true;
+ }
+
+ function createProgram(gl,fragment) {
   const program=gl.createProgram();
   for(const [type,source] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,fragment]]){
    const shader=gl.createShader(type);
@@ -115,6 +314,11 @@
    gl.deleteProgram(program);
    return null;
   }
+  return program;
+ }
+ function createFinish(gl){
+  const program=createProgram(gl,fragment);
+  if(!program)return null;
   const texture=gl.createTexture(), framebuffer=gl.createFramebuffer();
   gl.bindTexture(gl.TEXTURE_2D,texture);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
@@ -131,6 +335,9 @@
   const drawScene=()=>surface.renderScene?surface.renderScene():gl.drawArrays(gl.TRIANGLES,0,3);
   const quality=a?.shaderTier??3;
   if(quality===0){drawScene();return;}
+  const profile=lenses[name];
+  if(profile&&quality>=3&&drawLens(surface,width,height,a,name,profile,drawScene))return;
+  if(profile&&(profile[0]!==2||name.startsWith('shader-space-'))){drawScene();return;}
   const finishUnit=gl.TEXTURE0+7;
   if(surface.finish===undefined){
    gl.activeTexture(finishUnit);
@@ -172,5 +379,116 @@
   gl.bindTexture(gl.TEXTURE_2D,texture);
   gl.drawArrays(gl.TRIANGLES,0,3);
   gl.activeTexture(gl.TEXTURE0);
+ };
+})();
+
+// Optical stage for native WebGL geometry. Keep the original MSAA resolve.
+(()=>{
+ const cache=new WeakMap();
+ window.finishGeometry=function(gl,original,t,energy,mode,tier,offsets,motion){
+  if(tier<1)return;
+  let fx=cache.get(gl);
+  if(!fx){
+   const program=gl.createProgram();
+   function attach(type,source){
+    const shader=gl.createShader(type);
+    gl.shaderSource(shader,source);gl.compileShader(shader);
+    if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
+    gl.attachShader(program,shader);gl.deleteShader(shader);
+   }
+   attach(gl.VERTEX_SHADER,`#version 300 es
+   out vec2 uv;
+   void main(){
+    uv=vec2((gl_VertexID<<1)&2,gl_VertexID&2);
+    gl_Position=vec4(uv*2.-1.,0.,1.);
+   }`);
+   attach(gl.FRAGMENT_SHADER,`#version 300 es
+   precision highp float;
+   in vec2 uv;
+   uniform sampler2D scene;
+   uniform vec4 stage,lag,motion;
+   out vec4 color;
+   vec3 tap(vec2 p,float lod){
+    return textureLod(scene,p,max(0.,lod+stage.w)).rgb;
+   }
+   float dust(vec2 p,float time){
+    vec2 id=floor(p);
+    vec3 h=fract(id.xyx*vec3(.1031,.1030,.0973));
+    h+=dot(h,h.yzx+33.33);
+    vec2 a=fract((h.xx+h.yz)*h.zy);
+    vec2 d=fract(p)-.15-.7*a;
+    float z=dot(d,d);
+    return smoothstep(.68,1.,a.x)*(.55+.45*sin(time+63.*a.y))*
+      (.02/(.025+z*85.)+.14*exp(-z*112.));
+   }
+   void main(){
+    float t=stage.x,e=stage.y;
+    bool curve=stage.z<.5;
+    vec2 size=vec2(textureSize(scene,0)),aspect=size/min(size.x,size.y);
+    vec2 p=(uv-.5)*aspect;
+    float r=length(p);
+    vec3 src=textureLod(scene,uv,0.).rgb;
+    vec3 halo=tap(uv,3.)*.46+tap(uv,5.)*.65+tap(uv,7.)*.96;
+    vec3 light=max(halo-vec3(.034,.055,.116),vec3(0.));
+    vec3 c=src+light*(curve?1.38:.41)*(.85+.42*e)/(1.+2.8*light);
+    vec3 cold=vec3(.05,.52,1.),warm=vec3(1.,.22,.074);
+    if(curve){
+     // Receding sheets and a defocused foreground, all from the live curve.
+     for(int i=1;i<=4;i++){
+      float k=float(i),a=lag[i-1]+k*(.075+.04*sin(t*.31)+.15*motion.y);
+      vec2 q=mat2(cos(a),sin(a),-sin(a),cos(a))*p;
+      q+=k*vec2(.035*motion.z,.017+.032*motion.z);
+      vec2 v=.5+q*(1.+k*(.12+.15*motion.x))/aspect;
+      float mask=1.-smoothstep(.44,.5,max(abs(v.x-.5),abs(v.y-.5)));
+      c+=mask*tap(v,.54*k)*mix(cold,vec3(1.),.35)*(.55-.085*k);
+     }
+     c+=tap(.5+p*(.42+.055*sin(t*.25))/aspect,4.2)*.34;
+    }else if(stage.z<1.5){
+     // Grazing reflection broken into horizontal ripples.
+     float y=.196-uv.y;
+     float ripple=sin(810.*y+sin(y*131.-t)*4.+p.x*8.+t);
+     vec2 v=vec2(uv.x+p.x*y*.27,.196+y*3.05)+vec2(.011,.038)*ripple*(.22+abs(y)*4.);
+     c+=smoothstep(0.,.058,y)*tap(v,2.4+7.*y)*vec3(.52,.68,.81);
+    }
+    float x=p.x+.11*sin(t*.26);
+    float mist=p.y+.14+.13*sin(3.*x+t*.21)+.05*sin(9.*x-t*.29);
+    vec3 air=mix(cold,warm,smoothstep(-.54,.54,x));
+    float rays=.5+.5*sin(18.*x+7.*p.y+2.*sin(7.*x+t*.24));
+    float veil=(.064+.084*rays)*exp(-abs(mist)*5.)+.08*exp(-4.*r*r);
+    if(stage.z==1.){
+     float floorY=abs(uv.y-.135+.006*sin(p.x*12.+t));
+     veil+=.33*exp(-floorY*21.-3.*x*x)*(.68+.32*sin(330.*p.y+3.*sin(p.x*17.+t)));
+     veil+=.16*exp(-abs(p.x+.42+.38*p.y)*7.)*(.86+.14*sin(91.*x+34.*p.y));
+    }
+    float flecks=dust(p*23.+vec2(.31,-.48)*t,t)+.52*dust(p*52.+vec2(-.21,-.27)*t,t*.66);
+    c+=(air*veil+mix(air,vec3(1.),.52)*flecks)*(.86+.44*e)*(1.-min(1.,max(src.r,src.g)*1.6));
+    c*=1.-.51*smoothstep(.36,1.12,r);
+    c=max(c,vec3(0.));
+    color=vec4(1.-exp(-c*(1.28+.35*c)),1.);
+   }`);
+   gl.linkProgram(program);
+   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+   fx={program,motion:gl.getUniformLocation(program,'motion'),lag:gl.getUniformLocation(program,'lag'),stage:gl.getUniformLocation(program,'stage'),tex:gl.createTexture(),vao:gl.createVertexArray()};
+   cache.set(gl,fx);
+   gl.useProgram(program);gl.uniform1i(gl.getUniformLocation(program,'scene'),6);
+   gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_2D,fx.tex);
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+   for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,axis,gl.CLAMP_TO_EDGE);
+  }
+  const w=gl.drawingBufferWidth,h=gl.drawingBufferHeight;
+  gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_2D,fx.tex);
+  if(w!==fx.w||h!==fx.h){
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB8,w,h,0,gl.RGB,gl.UNSIGNED_BYTE,null);
+   fx.w=w;fx.h=h;
+  }
+  gl.copyTexSubImage2D(gl.TEXTURE_2D,0,0,0,0,0,w,h);
+  gl.generateMipmap(gl.TEXTURE_2D);
+  const state=mode===0?gl.BLEND:gl.DEPTH_TEST;
+  gl.disable(state);gl.bindVertexArray(fx.vao);gl.useProgram(fx.program);
+  if(offsets)gl.uniform4fv(fx.lag,offsets);
+  if(motion)gl.uniform4fv(fx.motion,motion);
+  gl.uniform4f(fx.stage,t,energy,mode,Math.log2(Math.min(w,h)/1080));
+  gl.drawArrays(gl.TRIANGLES,0,3);
+  gl.bindVertexArray(null);gl.enable(state);gl.useProgram(original);gl.activeTexture(gl.TEXTURE0);
  };
 })();

@@ -1,0 +1,26 @@
+<!doctype html><meta charset=utf-8><pre>waiting</pre><iframe width="900" height="515" src="/?preset=shader-nebula-drift"></iframe>
+<script>
+let frame=document.querySelector('iframe'),result=document.querySelector('pre');
+frame.onload=async()=>{
+const w=frame.contentWindow,d=w.document,wait=ms=>new Promise(ok=>setTimeout(ok,ms)),stage=()=>d.querySelector('.direct-webgl-stage')
+async function until(fn){for(let i=0;i<500;i++){if(fn())return;await wait(40)}throw Error('timeout '+d.getElementById('error').textContent)}
+try{
+w.requestAnimationFrame=fn=>w.setTimeout(()=>fn(w.performance.now()),80); await until(()=>stage());await wait(600)
+result.textContent='start'
+for(let name of ["aperture-run", "bulb-atlas", "chromatic-tide.frag", "club-fog", "electric-estuary.frag", "event-horizon.frag", "fire", "fractal-halo", "laser", "luminous-corridor", "menger.frag", "nebula-drift", "nebula-mandala", "nebular-afterglow", "neon-district", "octogram", "opal.frag", "phosphor-current.frag", "ruin-flight", "space-grid.frag", "space-planes.frag", "space-ring.frag", "storm", "tunnel", "warp-stars"]){
+let source=await (await fetch('/presets/'+(name.startsWith('milkdrop')?'':'shader-')+name+(name.endsWith('.frag')?'':'.js'))).text()
+const old=stage()
+w.codeEditor.setValue(source)
+d.getElementById('run').click()
+if(source.includes('prepare-program') && (!d.getElementById('visual-loading').hidden||stage()!==old))throw Error('lost outgoing frame')
+await until(()=>stage()&&stage()!==old)
+await wait(1550)
+if(d.getElementById('error').textContent)throw Error(d.getElementById('error').textContent)
+result.textContent+=' '+name+' OK'
+}
+}catch(e){result.textContent+=' '+String(e)+' '+w.codeEditor?.getValue()?.slice(0,150)+' '+d.getElementById('preset')?.value+' '+d.querySelectorAll('canvas').length+' '+d.readyState}
+}
+</script>
+
+
+

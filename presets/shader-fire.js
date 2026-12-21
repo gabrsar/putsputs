@@ -69,6 +69,9 @@ void mainImage(out vec4 color,in vec2 pixel){
  p.y/=max(.35,bed*(.78+.47*iLook.y+.66*note));
  p.x+=.055*iLook.z*sin(p.y*9.);
  if(hasOption(6))p.x-=p.y*p.y*(.62+.31*sin(time*.7)+.19*iBands.y);
+ // Index-of-refraction shimmer concentrated above the combustion bed.
+ float hotAir=smoothstep(.10,.43,p.y)*(1.-smoothstep(.57,1.04,p.y));
+ p.x+=hotAir*(.003+.005*note)*sin(32.*p.y-6.*time+2.6*sin(p.x*19.+time*2.));
  float sway=.052+.019*sin(era*.26);
  float bedWidth=max(.65,aspect*.67);
  // Individual onsets ease into rising thermal currents among the tongues.
@@ -148,6 +151,11 @@ void mainImage(out vec4 color,in vec2 pixel){
   float spark=exp(-dot(offset,offset)*(200.-k*34.));
   spark*=1.-smoothstep(.15,.225,tail);
   spark+=.34*exp(-offset.x*offset.x*550.-tail*12.)*smoothstep(.0,.05,tail)*(1.-smoothstep(.13,.22,tail));
+  if(layer==2){
+   float disk=length(offset);
+   float bokeh=(1.-smoothstep(.092,.132,disk))*(.35+.65*smoothstep(.052,.11,disk));
+   spark=mix(spark,bokeh,.56);
+  }
   vec3 ember=hasOption(3)?vec3(.12,.64,1.):vec3(.82,.28+k*.035,.045);
   light+=ember*spark*presence*sparkFade*(.17+k*.15+.23*iAttack.z+(hasOption(5)?.53:0.));
  }

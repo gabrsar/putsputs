@@ -172,3 +172,23 @@ window.avsFractalBungee=(state,dt,base,targets,energy,enabled)=>{
   base[2]+(zoom-base[2])*motion.weight*approach
  ];
 };
+
+// Integrate musical angular velocity once. Store two seconds at 120 Hz so
+// sampling a delayed copy costs the same at every display refresh rate.
+window.avsSpinTrail=function(s,a,energy,attack,dt){
+ const trail=s.spinTrail??={samples:new Float64Array(256),tick:0,angle:0,speed:0};
+ if(a.reducedMotion)return ()=>0;
+ const target=.94*energy+1.65*Math.max(attack||0,a.rhythm?.beatPulse||0);
+ trail.speed+=(target-trail.speed)*-Math.expm1(-dt/.105);
+ const start=trail.tick,end=start+dt*120,delta=trail.speed*dt;
+ for(let i=Math.floor(start)+1;i<=end;i++){
+  trail.samples[i&255]=trail.angle+delta*(i-start)/(end-start);
+ }
+ trail.tick=end;trail.angle+=delta;
+ return seconds=>{
+  const t=Math.max(0,end-Math.min(2,seconds)*120),i=Math.floor(t);
+  const x=trail.samples[i&255];
+  if(i===Math.floor(end))return trail.angle-(end-t)*trail.speed/120;
+  return x+(trail.samples[(i+1)&255]-x)*(t-i);
+ };
+};

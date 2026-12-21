@@ -54,10 +54,12 @@
       }
       const target = window.open('', popupName, 'popup,width=620,height=720');
       if (!target) {
+        window.putsMetrics?.event('capture_result','blocked');
         message(text('Permita a abertura da janela de captura no navegador.'));
         return;
       }
       if (mode !== 'remote') disconnect({preserveRemote:true});
+      window.putsMetrics?.event('capture_result','opened');
       popup = target;
       active = true;
       discovering = true;
@@ -87,6 +89,7 @@
         channel.postMessage({ type: 'sample', fft, smooth: Number($('smooth').value) });
       }
       if (connected && now - lastReply > 3000) {
+        window.putsMetrics?.failure('capture_stalled');
         connected = false;
         state = 'A janela de captura parou de responder. Selecione a fonte para reconectar.';
       }
@@ -96,13 +99,22 @@
 
   if (channel) {
     channel.onmessage = ({ data }) => {
+      if(active && data?.type==='capture-result'){
+        if(data.result==='requested')window.putsMetrics?.request(data.mic?'mic':'system');
+        else window.putsMetrics?.event('capture_result',data.result);
+        return;
+      }
       if ((!active && !discovering) || !['state', 'data'].includes(data?.type)) return;
       // Idle auxiliary windows must not cancel discovery of the active one.
       if (!data.active && !connected) return;
       if (data.active) active = true;
       restoring = false;
       pending = false;
-      if (connected !== data.active) remember(data.active);
+      if (connected !== data.active) {
+        remember(data.active);
+        window.putsMetrics?.event('capture_result',data.active?'connected':'ended');
+        if(data.active)window.putsMetrics?.connected(data.sourceType==='mic'?'mic':'system');
+      }
       connected = data.active;
       sourceType = connected ? data.sourceType ?? sourceType : null;
       running = data.running;

@@ -17,3 +17,7 @@ __pycache__/
 # Local visual benchmarks and browser profiles
 work/perf-terrain/
 work/shader-tests/
+work/audit-som/gpu2/
+work/audit-som/gpu/
+work/audit-som/gpu3/
+work/audit-som/profile/

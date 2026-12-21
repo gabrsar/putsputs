@@ -576,13 +576,19 @@ vec3 wetAsphalt(vec3 p,vec3 ray,float travel,float time){
    miss*=vec3(11.5,4.8,5.5);
    float falloff=dot(miss,miss);
    if(falloff>12.)continue;
-   float lobe=exp(-falloff);
+   float lobe=exp(-falloff)+.16*exp(-falloff*.36);
    vec2 block=floor(vec2(road+float(side)*.36,z)/BLOCK);
    vec3 tint=darkBlock(block)?vec3(.50,.55,.64)*.33:avenueColor(z);
    reflection+=tint*lobe/(1.1+distance*distance*.45);
   }
  }
- return reflection*wetness*.16*exp(-travel*.043);
+ // Saturated storefront light collects in narrow wet tracks at grazing angles.
+ float track=abs(p.x-road)+ripple*.26;
+ float streak=exp(-abs(track-.176)*42.);
+ vec3 signLight=mix(MAGENTA,COOL,smoothstep(-.02,.02,p.x-road));
+ float fresnel=pow(1.-clamp(-ray.y,0.,1.),3.);
+ reflection+=signLight*streak*(.08+.32*fresnel);
+ return reflection*(.10+.90*wetness)*.31*exp(-travel*.085);
 }
 
 
@@ -1004,11 +1010,15 @@ void main(){
  vec3 glare=vec3(0.);
  for(int tap=0;tap<8&&quality>=3;tap++){
   float angle=float(tap)*.785398;
-  vec2 direction=vec2(cos(angle),sin(angle))*size.y/size;
+  vec2 direction=vec2(cos(angle),sin(angle))*size.y/size*vec2(1.65,.77);
   glare+=hotWindow(uv+direction*.010)*.24;
   glare+=hotWindow(uv+direction*.026)*.10;
  }
  vec3 lamps=texture(second,uv).rgb;
+ // Reuse the eight bright-window pairs as an elliptical aperture.
+ float distanceHaze=smoothstep(3.,22.,depth);
+ scene=mix(scene,vec3(.15,.095,.24),distanceHaze*.16);
+ glare*=mix(vec3(.94,.94,1.),vec3(1.12,.89,1.22),distanceHaze);
  vec3 base=1.-(1.-scene)*exp(-glare*.92);
  color=vec4(1.-(1.-base)*(1.-lamps),1.);
 }`);

@@ -1,0 +1,29 @@
+<!doctype html><meta charset=utf-8><pre>waiting</pre><iframe width="900" height="515" src="/?preset=shader-arrays"></iframe>
+<script>
+let frame=document.querySelector('iframe'),result=document.querySelector('pre');
+frame.onload=async()=>{
+const w=frame.contentWindow,d=w.document,wait=ms=>new Promise(ok=>setTimeout(ok,ms)),stage=()=>d.querySelector('.direct-webgl-stage')
+async function until(fn){for(let i=0;i<2500;i++){if(fn())return;await wait(40)}throw Error('timeout '+d.getElementById('error').textContent)}
+try{
+w.requestAnimationFrame=fn=>w.setTimeout(()=>fn(w.performance.now()),80); await until(()=>stage());await wait(600)
+if(w.PutsOnboarding?.active){
+ d.querySelector('#intro-skip').click();
+ w.presetLibrary.load(w.PresetLinks.initialPreset,{requestedModel:w.PresetLinks.initialModel});
+ await wait(1200);
+}
+result.textContent=d.getElementById('visual-title').textContent;
+for(const [text,expected] of [['Giro musical',1],['Profundidade',5],['Cor',13],['Impacto',15],['Contrarrotação',31]]){
+ const buttons=Array.from(d.querySelectorAll('#model-picker .effect-switch'));
+ const b=buttons.find(b=>b.textContent.trim()===text||b.title===text||b.getAttribute('aria-label')===text);
+ if(!b)throw Error(text+' missing '+buttons.map(b=>b.textContent||b.title));
+ const before=b.getAttribute("aria-pressed"); b.click();await wait(850);
+ const actual=String(buttons.reduce((mask,btn,i)=>mask|(Number((btn.getAttribute('aria-pressed')==='true')===(i===4))<<i),0));
+ if(before===b.getAttribute("aria-pressed")||!stage()||d.querySelector('#error').textContent)throw Error('expected '+expected+' got '+actual+' '+d.querySelector('#error').textContent);
+ result.textContent+=' '+text+' OK';
+}
+}catch(e){result.textContent+=' '+String(e)+' '+w.codeEditor?.getValue()?.slice(0,150)+' '+d.getElementById('preset')?.value+' '+d.querySelectorAll('canvas').length+' '+d.readyState}
+}
+</script>
+
+
+

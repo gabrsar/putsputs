@@ -7,6 +7,7 @@ uniform vec3 iBands;
 uniform float iTime;
 uniform sampler2D iAudio;
 uniform float relief; // @slider 0 1.5 0.05 0.8
+uniform float causticas; // @slider 0 1.5 0.05 0.8
 out vec4 color;
 
 float gridLine(float coordinate, float footprint) {
@@ -91,5 +92,17 @@ void main() {
     light = light * .42 + bank * (.32 * mist + .14 * reflection);
   }
   light *= mix(vec3(1.),vec3(.49,.70,.79),reflected) * exp(-reflectionDepth*.6);
+  // Two crossing wave fronts concentrate light in the reflected grid.
+  vec2 phase=vec2(p.x*12.+ripple*1.7-t*.46,reflectionDepth*24.+p.x*4.+t*.71);
+  float fold=sin(phase.x+.8*sin(phase.y))+sin(phase.y+.62*cos(phase.x));
+  float aa=max(.025,fwidth(fold));
+  float caustic=(1.-smoothstep(.025,.10+aa,abs(fold)))*(.10/(.10+aa));
+  float fresnel=.02+.98*pow(1.-clamp(reflectionDepth,0.,1.),5.);
+  // Reflect the shoreline as a broken ribbon beneath the receding mesh.
+  float glimmer=abs(reflectionDepth-water-.021*ripple);
+  light+=bank*reflected*exp(-glimmer*53.)*(.048+.14*current)*causticas;
+  float surface=reflected*causticas*exp(-reflectionDepth*1.65);
+  light*=1.+surface*(.34*fresnel-.10);
+  light+=mix(bank,vec3(.80,.95,1.),.32)*surface*caustic*(.11+.31*fresnel+.09*treble);
   color = vec4(vec3(.014,.009,.041) + light + bank * shore, 1.);
 }

@@ -341,6 +341,7 @@ const advance=$('intro-advance');
 advance.firstElementChild.textContent=t('Próximo');
 advance.onclick=()=>{if(stage==='listening')show('visual');};
 function show(step){
+ if(step!=='done')window.putsMetrics?.event('tutorial_step',step);
  const previous=stage;
  clearInterval(cycle);
  delete api.previewBeat;
@@ -357,8 +358,8 @@ function show(step){
  guide.removeAttribute('style');
  next.textContent=t('Próximo');
  const titles={
-  visual:t('Vários estilos!'),
-  music:t('Escolha um som!'),
+  visual:t('Use as setas para trocar de visual'),
+  music:t('Troque a música aqui'),
   done:t('Agora é com você'),
  };
  guide.querySelector('h2').textContent=titles[step]||'';
@@ -398,9 +399,17 @@ function show(step){
  }
  if(!guide.hidden)next.focus({preventScroll:true});
 }
-function finish(){
- if(bed)releaseBed().pause();
+// Point out the picker without opening a second task during the introduction.
+$('track-picker').addEventListener('click',event=>{
+ if(!api.active||stage!=='music')return;
+ event.stopImmediatePropagation();
  show('done');
+},true);
+function finish(skipped=false){
+ if(skipped===true)window.putsMetrics?.event('tutorial_skip',stage);
+ else window.putsMetrics?.event('tutorial_complete','done');
+ if(bed)releaseBed().pause();
+ if(stage!=='done')show('done');
  api.active=false;
  panel.remove();
  window.removeEventListener('resize',point);
@@ -413,20 +422,11 @@ function finish(){
 }
 window.addEventListener('resize',point);
 panel.addEventListener('pointerdown',e=>e.stopPropagation());
-$('intro-skip').onclick=finish;
-function fadeOutTutorial(){
- if(guide.inert)return;
- guide.inert=true;
- const duration=reducedMotion.matches?140:750;
- const options={duration,easing:'ease-in-out',fill:'forwards'};
- guide.animate([{opacity:1},{opacity:0}],{...options,duration:duration*.65});
- const reveal=shade.animate([{opacity:1},{opacity:0}],options);
- reveal.finished.then(finish,finish);
-}
+$('intro-skip').onclick=()=>finish(true);
 next.onclick=()=>{
- if(stage==='done')fadeOutTutorial();
- else if(stage==='visual')show('music');
+ if(stage==='visual')show('music');
  else if(stage==='music')show('done');
+ else if(stage==='done')finish();
 };
 start.onclick=async()=>{
  start.disabled=true;

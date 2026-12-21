@@ -1516,6 +1516,10 @@ void main() {
     float pools = smoothstep(.53,.76,ribbons) - .47 * smoothstep(.51,.84,1. - ribbons);
     pools += .23 * smoothstep(.59,.85,current);
     pigment += vec3(.85,.94,.92) * pools * glint * (sceneWater == 0. ? .52 : 1.);
+    // Broken watercolor reflections use the existing paper and current fields.
+    float glints=smoothstep(.66,.88,ribbons)*ribbonBreaks*smoothstep(.01,.14,depth);
+    pigment+=mix(shallows,vec3(1.,.87,.64),.54)*glints*.105;
+    pigment*=1.-.075*(1.-ribbonBreaks)*smoothstep(.38,.70,reflectance);
     pigment += ripple.y * vec3(.033,.040,.034);
     pigment += exp(-depth * 173.) * vec3(.094,.090,.058);
     if (sceneWater == 2.) pigment = rainMarks(pigment,p,t,aa);

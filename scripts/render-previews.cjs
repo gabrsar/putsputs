@@ -37,6 +37,11 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
  const {sessionId}=await call('Target.attachToTarget',{targetId:targetInfos.find(t=>t.type==='page').targetId,flatten:true});
  const c=(method,params)=>call(method,params,sessionId);
  const evaluate=async(expression)=>{const r=await c('Runtime.evaluate',{expression,awaitPromise:true,returnByValue:true,userGesture:true});if(r.exceptionDetails)throw Error(JSON.stringify(r.exceptionDetails));return r.result.value;};
+ ws.addEventListener('message',event=>{
+  const {method,params}=JSON.parse(event.data);
+  if(method==='Runtime.consoleAPICalled'&&params.args[0]?.value==='Preset preview:')
+   console.warn(...params.args.map(arg=>arg.value));
+ });
  await c('Page.enable');await c('Runtime.enable');
 
  await c('Page.navigate',{url:'http://localhost:7777/?intro=1'});
