@@ -1,32 +1,50 @@
 # Relativistic Odyssey
 
-[Open the preset](http://localhost:7777/?preset=relativistic-odyssey). The first settings view selects the journey. Open the full panel for the renderer controls. Use High for the default flight. Ultra and Cinematic increase both ray and volume work. For a fixed resolution, disable dynamic resolution and take the app's own render scale into account. HDR requires WebGL2 with EXT_color_buffer_float.
+[Fly the horizon skim](https://putsputs.com/?preset=relativistic-odyssey&odyssey-model=8) · [See the disk from the polar orbit](https://putsputs.com/?preset=relativistic-odyssey&odyssey-model=7)
 
-## What the light follows
+This WebGL2 visualizer traces light in a Schwarzschild spacetime. The camera follows a scripted path with a powered turnaround. Choose **Cinematics** for the music visualization or **Physical Realism** for a more constrained optical model. The latter still uses a procedural gas distribution, an uncalibrated temperature scale, an animated camera and a synthetic sky.
 
-The shader uses Schwarzschild radii, a static local observer frame and an affine ray equation. For a direction n at radius R the tangential component of the initial tangent is divided by sqrt(1 − 1/R). With L = x × v the Schwarzschild acceleration is −1.5 |L|² x / |x|⁵. A kick–drift–kick update takes shorter steps near the photon sphere and disk. Captured rays receive no sky light. The shadow, multiple disk crossings and secondary stellar images result from tracing those paths. The last sampled direction at the outer boundary approximates escape to infinity. Finite step sizes and the 640-step ceiling limit how many orders survive. No emissive sphere or screen-space ring is drawn.
+## What the camera sees
 
-The camera velocity is scaled and capped for cinematic aberration. Gas motion and local gravitational lapse contribute to a frequency ratio g. Emission uses a g⁴ bolometric multiplier, a stylized temperature palette and exponential extinction. Disk density tapers through the Schwarzschild ISCO at radius 3. Differential advection uses overlapping time windows to limit shear. Neither the plasma nor the palette is a numerical magnetohydrodynamics or spectral simulation.
+The unit of length is the Schwarzschild radius Rs. The horizon is at 1 Rs, the photon sphere at 1.5 Rs, and the innermost stable circular orbit for a massive particle at 3 Rs. The visor's green 2 Rs line is a fictional operational threshold. The closest approach on the skim is 1.055 Rs. No trajectory crosses the horizon and returns.
 
-Spin adds a local azimuthal offset and transports position and tangent together with an inverse-cube twist. Ergosphere forces this effect on. It approximates frame dragging without integrating Kerr geodesics. Flare history is evaluated at a retarded time using accumulated segment length weighted by inverse lapse squared, capped near capture. The optional rhythm mapping scales the approximate photon orbit delay toward half a beat when tempo confidence is sufficient. The first image can itself arrive after the onset. Secondary images depend on visibility and absorption.
+Below the photon sphere, even some outward-directed rays turn back. For a static observer at R, the sine of the critical angle is (3√3/2)√(1−1/R)/R. The choice of hemisphere changes at 1.5 Rs. This produces a shrinking view of the outside sky as the observer approaches the horizon. Motion changes the apparent angle by aberration. The visible edge of the emitting plasma can differ from the vacuum capture boundary. See [Perlick and Tsupko on black hole shadows](https://arxiv.org/abs/2105.07101).
 
-## Flight and rendering
+The rays start in the moving observer frame. The boost to a local static frame precedes conversion to the initial affine tangent. The energy at infinity is normalized to one. With L = x × v, the acceleration is −1.5 |L|² x / |x|⁵. A kick–drift–kick update follows most rays. Near |L|² = 27/4, a fourth-order force-gradient step reduces errors near the unstable orbit. Capture terminates the background contribution. A finite integration budget of 640 steps, a finite sky boundary and adaptive step sizes limit the higher-order images.
 
-The flight interpolates cylindrical position, pan, tilt, bank and lens. Separate rails cover the five focused models. The main rail chooses detours ahead of the next lap and varies inclination and framing continuously. A clearance correction lifts or lowers the eye near large bodies. Independent orbital motion drives the debris grid. Each cell stores four candidates, prioritizing fragments and large bodies over dust. Dense clusters can lose small pieces. Fragmentation is a timed breakup with paired ejecta and secondary chips, without a general rigid-body collision solver. Craters are shaded surface features. Disk lighting on rocks uses an inward light direction.
+**Physical Realism** treats one animation time unit as three units of camera proper time. Each displacement is projected into the local static frame, with radial distances stretched by the inverse lapse. The same proper time interval sets both the velocity used for aberration and the elapsed Schwarzschild time for the gas. This is a discrete approximation to a powered path. The flight model does not solve for thrust, structural loads or survivability. The Juno and Colossal routes are also choreographed.
 
-The first pass integrates the visible scene into linear half-float HDR. The second reprojects a representative depth, rejects inconsistent history, clamps to nearby colors and samples along motion. This is approximate for bent rays, moving material and transparent volumes. A one-pixel exposure pass adapts to mipmapped luminance. The final pass combines several bloom scales, diffraction, grain, dithering and a filmic curve. The first uncached shader compilation can take several seconds. The app uses its existing background preparation hook.
+## Gas, material and light
 
-## Reproduction
+- Outside 3 Rs, equatorial gas rotates at Ω = 1/√(2r³). Inside, the velocity field continues with the ISCO constants E = √(8/9), L = √3 in units where Rs = c = 1. In the local static frame the inward speed is √((3/r−1)³/8). The finite-thickness application and crossfaded flow maps are approximations. Real magnetic stresses can change the flow, as discussed by [Rule et al.](https://arxiv.org/abs/2505.13701).
+- The large spiral pattern, turbulent strands, scale height, optical depth and low-density gaps are procedural. The vertical profile is normalized as its thickness changes. The density fades through the plunging region. There is no magnetohydrodynamics solver.
+- Light is integrated front to back. In Physical Realism the absorption path in the material frame is the affine interval divided by the local lapse and the emitter Doppler factor. Retarded emission time uses a midpoint approximation. The three Planck samples at 650, 550 and 450 nm use the shifted temperature. A thin-disk flux taper and residual plunge emission are illustrative. See [relativistic radiative transfer](https://arxiv.org/abs/1207.4234).
+- An approaching emitter brightens according to its local direction relative to the ray. Lensed arcs sample the same plasma at different positions and times. No manual scrolling reversal is applied. See [NASA's disk visualization](https://science.nasa.gov/svs/black-hole-accretion-disk-visualization/).
+- Jets in the physical filter use a prescribed bipolar flow at 0.72 c, a retarded noise pattern and a bolometric beaming approximation. The spectrum, launching mechanism, magnetic field and radiation dose are unspecified.
+- Opaque rock intersections stop light from behind them. Small fragments use approximate projected pixel coverage. Near-lens trails sample the first substantial extinction depth and approximate the remaining column. They are local projected ribbons. The coarse grid holds four candidates per cell and moving debris does not have a full retarded-time intersection solver. The dramatic rocks, trails and collisions are artistic scale cues.
+- Cinematics uses an amber palette, adaptive exposure, glow, an optional spin approximation and a smoothed observer boost. Only the cinematic spin effect twists rays. Neither filter integrates Kerr geodesics. Grain, afterimages, radio loss, blackout and acceleration cues are artistic effects. The display uses HDR intermediate buffers and tone-mapped output.
 
-Run the canonical dev.ps1, then open [the flight harness](http://localhost:7777/tests/odyssey.html?route=0,2.18,5,6.4,8,11,16&width=880&frames=5). The route numbers are spline positions. The harness seeks once per shot and reports PNG data, renderer and elapsed milliseconds including synchronous readback. It checks WebGL errors every frame and scans the raw HDR buffer every 300 frames. Run node tests/odyssey.test.cjs separately for camera and envelope regressions.
+## Flight controls
 
-On the RTX 4070 Ti Super with Chrome headless and ANGLE D3D11, High at fixed 80% internal resolution gave the following median frame times after dropping the first frame of each 12-frame shot.
+The horizon skim issues three localized pulses on approach, switches to an emergency warning and confirms escape above 2 Rs. The flight visor, pulsing warning and acceleration effects have separate switches. Reduced motion suppresses the alarm pulses. The visitor's language selects Portuguese or English visor text. The music can change the pace. Physical Realism disables music-driven gas distortion, explosions, receiver failures and the pilot's blackout.
 
-| Output | Approach | Disk surf | Slingshot |
-| --- | ---: | ---: | ---: |
-| [2560 × 1440](http://localhost:7777/tests/odyssey.html?width=2560&route=0,5,8&frames=12&bench) | 5.4 ms | 8.2 ms | 6.3 ms |
-| [3840 × 2160](http://localhost:7777/tests/odyssey.html?width=3840&route=0,5,8&frames=12&bench) | 10.9 ms | 16.5 ms | 13.0 ms |
+## Reproduction and limits
 
-These are short renderer measurements. Browser presentation, live analysis, other apps and display cadence can affect sustained FPS. Cold compilation took about seven seconds. Apple M4 Pro was unavailable.
+Use the project server at localhost port 7777. Run `make test` for Node regression tests. The browser harness also checks WebGL errors and finite values in the raw HDR buffer. A position is a path parameter, not a time in seconds.
 
-The [accelerated endurance check](http://localhost:7777/tests/odyssey.html?route=0&long&bench&width=256) advances 9,000 frames at 0.1 simulated seconds per frame in a single context at 256 × 144. It spends five simulated minutes each in silence, a low-level signal and strong synthetic pulses. It does not measure real-time endurance, GPU memory use or the aesthetic response to a particular recording.
+- [Vacuum escape cone test](http://localhost:7777/tests/odyssey.html?shadow&model=8&route=1.65,1.23,1.04,.85,0&width=768&scale=1&frames=1) and [polar views](http://localhost:7777/tests/odyssey.html?shadow&model=7&route=1.3,3.5&width=768&scale=1&frames=1). The harness bypasses matter and compares the GPU integrator with the analytic criterion for each initial ray. Use one frame for full pixel coverage. With High settings on an Apple M4 Pro, 3 of 2,322,432 rays differed, all within 0.000006 in radial direction cosine. This only tests the capture decision. It does not validate brightness, spectra or every direction of deflection.
+- [Physical filter](http://localhost:7777/tests/odyssey.html?model=7&filter=1&route=0,1.3&width=960&frames=7) and [cinematic close pass](http://localhost:7777/tests/odyssey.html?model=8&filter=0&route=1.51,1.94,2.31&width=960&frames=7).
+- [1080p timing](http://localhost:7777/tests/odyssey.html?model=8&route=1.53,1.94,2.45&width=1920&scale=1&frames=36&bench) and [4K output with 1080p internal resolution](http://localhost:7777/tests/odyssey.html?model=8&route=1.53,1.94,2.45&width=3840&scale=.5&frames=36&bench).
+
+Measured median milliseconds per draw in Chrome headless on an Apple M4 Pro, with synchronous readback. Two runs of 36 frames per shot and version in A/B/B/A order, omitting six warm-up frames per run. The renderer uses checkerboard sampling on eligible frames. Full app presentation, audio and thermal load may change the results.
+
+| Output and version | Approach | Acceleration | Recovery |
+|---|---:|---:|---:|
+| 1080p, e6aab35 | 23.35 | 29.00 | 31.15 |
+| 1080p, 6b0cace | 21.30 | 27.20 | 27.40 |
+| 4K upscaled, e6aab35 | 25.70 | 31.50 | 31.85 |
+| 4K upscaled, 6b0cace | 23.60 | 29.45 | 30.60 |
+
+The live adaptive mode starts at up to 1080p, probes for higher resolution when frame time allows, and reduces resolution under sustained load. The fixed-scale numbers above are not sustained FPS claims.
+
+One additional [4K internal run](http://localhost:7777/tests/odyssey.html?model=8&route=1.53,1.94,2.45&width=3840&scale=1&frames=26&bench) at High had 50th-percentile times of 39.4, 57.2 and 68.1 ms across the same three shots after six warm-up frames. Keep adaptive scaling on for interactive use. At High the grid is 3840 × 2160 and eligible frames still reconstruct alternating samples.
