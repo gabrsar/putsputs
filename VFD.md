@@ -6,6 +6,8 @@ Click the display to cycle through FPS, local time, time with date and the defau
 
 Start with **Well Preserved**. Move the pointer across the stage to change the viewing angle. **Factory New** removes wear, bad contacts and chassis motion. **Vintage** increases wear, **Loose Contact** makes faults easier to observe, and **Overdrive** and **Experimental** raise the drive voltage and add transient effects. These are artistic simulations. The meters and counter are illustrative instruments, with no calibration to a DAC or recorded tape.
 
+In Efeitos, Display envelhecido increases uneven phosphor wear and glass contamination. Mau contato briefly dims groups of active segments. They work independently and switching them off restores the chosen hardware profile. Reduced motion suppresses contact failures.
+
 The shared VFD controls are stored per studio style. Emission drives the tube before scattering. Exposure scales the assembled image. Age, instability, vibration and artistic intensity multiply the profile settings. Only exceptional attacks above recent RMS peaks with a sharp spectral rise drive vibration, light pulse and glass ripple. Sustained bass and beat timing alone leave the assembly still. Set artistic intensity to zero to disable both. Reduced motion in the studio, the VFD controls or the OS slows the animation, lengthens the response and suppresses contact events, movement of the glass and flashes.
 
 ## Signal path
@@ -15,11 +17,13 @@ The shared VFD controls are stored per studio style. Emission drives the tube be
 3. `vfd-optics.js` packs antialiased coverage into a guarded R8 atlas. One instanced draw adds linear radiance. A six-step reduction pyramid supplies local glow, glass diffusion and spill. The final pass applies mesh and filament shading, parallax, two displaced ghosts, transmission, a view-dependent strip light, surface contamination, grain and a common RGB highlight shoulder. The host warms up the program, targets and output before presenting the first frame. A variant switch replaces the atlas and cell drivers while retaining the WebGL context, WebGPU output and signal history. The host can lower the resolution while keeping the same plate. Smaller screens letterbox the physical instrument.
 4. `vfd-output.js` binds settings and manages presentation. WebGL 2 is required. With EXT_color_buffer_float the scene and reductions use RGBA16F. The fallback stores reduced radiance in RGBA8 and compensates on output, with less precision and possible saturation. SDR uses an sRGB transfer curve. Crossfades and thumbnail draws use SDR.
 
+Luz de fundo adds a steady turquoise backlight under the glass. Zero switches it off. Try 0.35 for a soft wash. The main settings panel exposes HDR and bezel brightness for all 15 variants. HDR → SDR indicates a fallback. A bezel setting of 1 restores the previous brightness. See the [HDR audit](HDR.md) for the other renderers.
+
 Automatic HDR requires direct presentation, float buffers, a high dynamic range media query, WebGPU and a confirmed extended rgba16float canvas. The WebGL to WebGPU bridge encodes linear values from 0 to 8 with a square root in 8 bits per channel and decodes them in WGSL before applying the extended sRGB transfer curve. This can quantize shadows. The headroom slider limits the shoulder relative to reference white. Browser compositing, stage color filters and display settings can further limit brightness. The physical peak in nits is unknown. A rejected configuration or loss of the device returns to SDR. See [Chrome’s extended canvas notes](https://developer.chrome.com/blog/new-in-webgpu-129).
 
 ## Adding a plate
 
-Register a factory before the first draw. Design in 1200 × 540 units with the origin at top left. Keep artwork inside x 45–1155 and y 45–495. For example, this factory drives a left-channel arc with a separate marker.
+Register a factory before the first draw. Define a V.faces entry with glass width, height, corner radius, housing width, material and optional chamfer flag. The centre is (600, 270) and y increases downward. Place readout and calendar cells inside the instrument itself. The Carcaça selector overrides the original finish with brushed steel, wood, plastic, acrylic, painted metal or no housing. For example, this factory drives a left-channel arc with a separate marker.
 
 ```js
 PutsVFD.plates.check = g => {

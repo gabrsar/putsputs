@@ -39,11 +39,12 @@
  const vertex=`layout(location=0)in vec4 rect;
  layout(location=1)in vec4 tile;
  layout(location=2)in vec3 current;
+ uniform vec2 plateSize;
  out vec2 uv;out vec3 emission;
  void main(){
   vec2 p=vec2(gl_VertexID&1,gl_VertexID>>1);
   uv=tile.xy+tile.zw*p;emission=current;
-  gl_Position=vec4(2.*(rect.xy+rect.zw*p)/vec2(1200,540)-1.,0,1);
+  gl_Position=vec4(2.*(rect.xy+rect.zw*p-vec2(600,270))/plateSize,0,1);
  }`;
  const mask=`in vec3 emission;
  uniform sampler2D src;
@@ -62,8 +63,11 @@
   color=vec4(v*.125,1);
  }`;
  const optics=`uniform sampler2D src,nearField,scatter,farField;
+ uniform float hdrBoost;
+ uniform vec2 lens;
  uniform vec4 frame,pose,glass,light,fx;
- uniform vec2 view;
+ uniform vec2 view,plateSize,body;
+ uniform vec4 face;
  float grain(vec2 p){
   vec3 q=fract(vec3(p.xyx)*vec3(.1031,.11369,.13787));
   q+=dot(q,q.yzx+19.19);return fract((q.x+q.y)*q.z);
@@ -77,13 +81,15 @@
   return min(max(q.x,q.y),0.)+length(max(q,0.))-radius;
  }
  void main(){
-  vec2 size=vec2(1200,540);
+  vec2 size=plateSize;
   vec2 q=(uv-.5)*frame.xy*vec2(1,-1);
   float real=glass.x,reflectance=glass.y,tint=glass.z,age=glass.w;
   q+=pose.z*vec2(q.y,-q.x)*.00055;
-  float d=pane(q,vec2(580,247),14.);
-  float edge=1./max(frame.z,.4);
-  if(d>22.){color=vec4(.0008,.001,.0013,1.);return;}
+  vec2 corner=abs(q)-face.xy;
+  float d=face.w>.5?max(max(corner.x,corner.y),.707107*(corner.x+corner.y+face.z)):pane(q,face.xy,face.z);
+  float outside=d-body.y;
+  float edge=1./max(frame.z,.05);
+  if(outside>0.){color=vec4(0,0,0,1);return;}
   vec2 glassPos=q-view*3.-pose.y*vec2(.45,1.);
   vec2 eye=glassPos/size;
   float angle=dot(eye,eye);
@@ -97,13 +103,31 @@
   vec4 source=texture(src,tex+real*(sand-.5)*.23/size);
   vec3 fire=source.rgb;
   vec3 contact=texture(nearField,tex).rgb;
+  // A diffuse cover softens both phosphor and inactive anode edges.
+  if(lens.y>.5){
+   vec2 r=vec2(1.25)/size;
+   vec4 soft=(texture(src,tex+r)+texture(src,tex-r)
+             +texture(src,tex+vec2(r.x,-r.y))+texture(src,tex+vec2(-r.x,r.y)))*.25;
+   source=mix(source,soft,.55);
+   fire=mix(source.rgb,contact,.38);
+  }
+  // Sample the prefiltered emission along the lens's long axis.
+  if(lens.x>.5){
+   vec2 axis=vec2(.86,-.51)*2.4/size;
+   vec3 streak=vec3(0.);
+   for(int i=1;i<=6;i++){
+    vec2 offset=axis*float(i);
+    streak+=(texture(nearField,tex+offset).rgb+texture(nearField,tex-offset).rgb)*float(7-i);
+   }
+   fire=mix(fire,streak/42.,.32);
+  }
   vec3 haze=texture(scatter,tex).rgb;
   vec3 spill=texture(farField,tex).rgb;
   vec2 grid=plate+shift*.49;
   float mesh=wire((grid.x+.27*grid.y)/4.6,.045)+wire((grid.x-.27*grid.y)/4.6,.045);
   float filament=wire((grid.y+.000008*grid.x*grid.x)/55.,.008);
   float bank=wire((grid.x+44.)/88.,.007);
-  float rim=abs(plate.y)-218.;
+  float rim=abs(plate.y)-face.y+19.;
   float pin=wire(plate.x/22.,.094)*smoothstep(0.,5.,rim);
   float shadow=wire((grid.x+.27*grid.y+.68)/4.6,.062);
   float occlusion=1.-real*(.205*mesh+.36*filament+.11*bank+.082*shadow);
@@ -117,6 +141,12 @@
   vec3 c=dark+fire+reflectance*ghost*(.77+5.*fresnel)*trans;
   c+=light.x*(.16*contact+.062*haze+.036*spill+vec3(.035,.005,.002)*haze.bgr);
   c+=real*(.017*contact*(mesh+bank)+.021*spill);
+  // Cool electroluminescent sheet behind the anodes, under the smoked glass.
+  if(fx.w>0.){
+   float diffusion=.94-.42*angle+.055*sin(plate.y*.031+plate.x*.009)+.06*(sand-.5);
+   float mask=1.-.51*min(source.a,1.);
+   c+=vec3(.017,.31,.245)*fx.w*fx.w*diffusion*occlusion*mask;
+  }
   c*=trans;
   // A soft strip light reflected in the front surface, in viewer coordinates.
   float stripe=eye.y+.33+eye.x*.41+.35*view.y+.13*view.x;
@@ -132,14 +162,51 @@
   c+=real*(.022*spill+bounced*(.012+.065*gasket)*smoothstep(-68.,-6.,d));
   float inner=smoothstep(-9.,0.,d);
   c*=1.-inner*.75;
-  float bevel=.42*exp(-abs(d-3.)*.51)+.45*exp(-abs(d-14.)*.95)
-    +1.45*exp(-abs(d-1.6)*1.65)+.6*exp(-abs(d-11.)*2.);
-  vec3 metal=vec3(.007,.009,.010)*(1.+.16*grain(floor(vec2(q.x/15.,q.y*3.))))+
-    vec3(.045,.052,.056)*bevel*(.68-eye.y+eye.x*.5+.24*sin(q.x*.019+view.x*2.))+spill*.07*light.x;
-  metal+=real*bounced*(.036+.105*bevel)*exp(-max(d,0.)*.061);
-  c=mix(c,metal*frame.w,smoothstep(-edge,edge,d));
-  c*=1.-smoothstep(15.,22.,d);
+  // A recessed rubber seal, machined lip and a separate face material.
+  if(d>-edge){
+   float depth=d/max(body.y,1.);
+   float lip=exp(-abs(d-2.)*1.1)+.48*exp(-abs(d-6.)*.93);
+   float rail=exp(-abs(outside+2.5)*.86);
+   float key=.63-.55*eye.y+.23*sin(eye.x*5.+view.x);
+   float speck=grain(floor(q*1.7))-.5;
+   float brushed=grain(floor(q*vec2(.025,2.3)))-.5;
+   vec3 base=vec3(.023,.026,.027)*(1.+brushed*.73+speck*.14);
+   float shine=.065;
+   if(body.x==2.){
+    float y=q.y+.013*q.x+2.3*sin(q.x*.024+q.y*.05)+sin(q.x*.041);
+    float rings=sin(y*.71+1.3*sin(y*.19)+.4*sin(y*1.5));
+    base=vec3(.046,.018,.008)*(.83+.16*rings+.28*brushed+.13*speck);
+    shine=.033;
+   }else if(body.x==3.){
+    base=vec3(.015,.016,.018)*(1.+.28*speck);
+    shine=.023;
+   }else if(body.x==4.){
+    base=vec3(.004,.008,.011)+bounced*.035+room*vec3(.56,.86,1.);
+    shine=.088;
+   }else if(body.x==5.){
+    base=vec3(.012,.022,.024)*(1.+.16*speck);
+    shine=.044;
+   }
+   vec3 metal=base*(.53+.65*key)*smoothstep(4.,9.,d);
+   metal+=shine*key*(lip+.6*rail)+real*bounced*(.015+.073*lip)*exp(-d*.075);
+   if(body.x!=4.&&body.y>25.&&face.z<50.){
+    vec2 bolt=abs(q)-face.xy-body.y*.39;
+    float r=length(bolt);
+    metal=mix(metal,vec3(.009+.024*smoothstep(-4.,4.,bolt.y)),1.-smoothstep(4.,5.,r));
+    metal+=.035*exp(-abs(r-5.)*1.8);
+    metal*=1.-.86*(1.-smoothstep(.45,1.1,min(abs(bolt.x),abs(bolt.y))))*(1.-smoothstep(2.,3.,r));
+   }
+   c=mix(c,metal*frame.w,smoothstep(-edge,edge,d));
+  }
+  c*=1.-smoothstep(-edge*1.4,0.,outside);
   c*=light.y*(1.+fx.z*.42);
+  // Reserve extended luminance for lit phosphor. Keep the glass, spill
+  // and housing at their original exposure, including in SDR.
+  if(light.w>.5 && hdrBoost>.5){
+   float emission=max(fire.r,max(fire.g,fire.b))*light.y;
+   float core=smoothstep(.18,1.45,emission)*min(source.a,1.);
+   c*=1.+.44*(light.z-1.)*core;
+  }
   float peak=max(c.r,max(c.g,c.b)),ceiling=light.z;
   // One shoulder for all channels keeps the phosphor hue intact.
   c/=pow(1.+pow(peak/ceiling,1.65),1./1.65);
@@ -195,11 +262,11 @@
   }
   gl.bindVertexArray(null);
   const levels=Array.from({length:7},()=>({t:texture(),fb:gl.createFramebuffer()}));
-  let width=0;
+  let width=0,ratio=0;
   function allocate(w){
    width=w;
    for(const l of levels){
-    l.w=w;l.h=Math.ceil(w*.45);w=Math.ceil(w/2);
+    l.w=w;l.h=Math.ceil(w*ratio);w=Math.ceil(w/2);
     gl.bindTexture(T,l.t);
     gl.texImage2D(T,0,floating?gl.RGBA16F:gl.RGBA8,l.w,l.h,0,gl.RGBA,floating?gl.HALF_FLOAT:gl.UNSIGNED_BYTE,null);
     gl.bindFramebuffer(F,l.fb);gl.framebufferTexture2D(F,gl.COLOR_ATTACHMENT0,T,l.t,0);
@@ -215,10 +282,12 @@
   },render(p,a,f,o,dt){
    const w=Math.max(1,Math.round(p.width*o.scale)),h=Math.max(1,Math.round(p.height*o.scale));
    if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
-   const z=Math.min(w/1240,h/580);
-   const target=Math.min(limit,Math.max(768,Math.ceil(1200*z/64)*64));
+   const [gw,gh,radius,margin,finishId,cut=0]=o.face;
+   const rim=o.casing>0?margin:0,sw=gw+28,sh=gh+28;
+   const z=o.zoom*Math.min(w/(gw+2*rim+44),h/(gh+2*rim+44));
+   const target=Math.min(limit,Math.max(768,Math.ceil(sw*z/64)*64));
    gl.activeTexture(gl.TEXTURE0);
-   if(width!==target)allocate(target);
+   if(width!==target||ratio!==sh/sw){ratio=sh/sw;allocate(target);}
    const active=hdr.ready(a.directWebGL&&floating&&!o.sdr);
    const ease=-Math.expm1(-dt/.27);
    vx+=((!o.calm&&a.mouse?.inside?a.mouse.nx-.5:0)-vx)*ease;
@@ -227,6 +296,7 @@
    gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
    gl.bindVertexArray(vao);gl.useProgram(emit.p);
    gl.bindTexture(T,coverage);gl.bindBuffer(B,current);gl.bufferData(B,hardware.output,gl.STREAM_DRAW);
+   gl.uniform2f(emit.plateSize,sw,sh);
    gl.uniform1f(emit.power,o.power*(floating?1:.125));
    gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
    gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,cells.length);
@@ -243,12 +313,17 @@
     gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(T,levels[n].t);
    });
    const s=hardware.springs;
+   gl.uniform2f(finish.plateSize,sw,sh);
+   gl.uniform4f(finish.face,gw/2,gh/2,radius,cut);
+   gl.uniform2f(finish.body,o.material||finishId,rim);
    gl.uniform4f(finish.frame,w/z,h/z,z,o.casing);
    gl.uniform4f(finish.pose,s[0][2],s[1][2],s[2][2],0);
    gl.uniform2f(finish.view,vx,vy);
    gl.uniform4f(finish.glass,o.real,o.reflections,o.tint,o.age);
+   gl.uniform2f(finish.lens,o.astigmatism,o.glassBlur);
+   gl.uniform1f(finish.hdrBoost,o.boost);
    gl.uniform4f(finish.light,o.bloom,o.exposure*(floating?1:8),active?o.headroom:1,+active);
-   gl.uniform4f(finish.fx,Math.min(.035,o.wave*.035)*f.pulse,f.time*9,Math.min(.06,o.burst*.06)*f.pulse,0);
+   gl.uniform4f(finish.fx,Math.min(.035,o.wave*.035)*f.pulse,f.time*9,Math.min(.06,o.burst*.06)*f.pulse,o.backlight);
    gl.drawArrays(gl.TRIANGLES,0,3);
    const out=active?hdr.show():canvas;
    if(active&&out===canvas){
@@ -258,6 +333,7 @@
    if(a.directWebGL&&a.presentWebGL){
     (out===canvas?hdr.canvas:canvas).remove();a.presentWebGL(out);
    }else p.drawingContext.drawImage(canvas,0,0,p.width,p.height);
+   return out===hdr.canvas;
   }};
  };
 })();

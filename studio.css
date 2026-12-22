@@ -2309,6 +2309,11 @@ html .app-header #about-toggle.brand,#about-dialog #about-title{
  display:grid;place-items:center;flex:none;width:26px;height:26px;min-width:0;min-height:0;
  padding:0;border-radius:9px;border:1px solid transparent;background:transparent;
 }
+.visual-heading[data-settings-level="0"] #model-picker .model-options button.zoom-choice{
+ display:flex;width:auto;padding:0 5px;gap:3px;font-size:10px;font-variant-numeric:tabular-nums;
+}
+.visual-heading[data-settings-level="0"] #model-picker button.zoom-choice span{display:inline}
+.visual-heading[data-settings-level="0"] #model-picker .zoom-choice svg{width:16px;height:16px}
 .visual-heading[data-settings-level="0"] #model-picker button:not(:has(svg))::after{
  content:"";width:7px;height:7px;border-radius:50%;background:currentColor;
 }

@@ -41,7 +41,7 @@ const fs=require('node:fs');
   const status=s.renderer.hdr.status;
   const sampleGlass=canvas=>{
    const ctx=document.createElement('canvas').getContext('2d');
-   ctx.drawImage(canvas,120,42,100,26,0,0,100,26);
+   ctx.drawImage(canvas,120,77,100,26,0,0,100,26);
    const pixels=ctx.getImageData(0,0,100,26).data;
    let sum=0;
    for(let i=1;i<pixels.length;i+=4)sum+=pixels[i];
@@ -54,6 +54,32 @@ const fs=require('node:fs');
   const sdr=sampleGlass(s.renderer.canvas);
   if(extended!==null&&extended<sdr*.65)throw Error('HDR lost glass detail '+extended+' vs '+sdr);
   if(!s.renderer.canvas.isConnected)throw Error('Failed SDR switch');
+  if(extended!==null){
+   plate('observatory');
+   a.presetParams.tubeSDR=0;
+   const gl=s.renderer.gl,buf=new Uint8Array(p.width*p.height*4);
+   // Decode the square-root transport before the display's own tone mapping.
+   function brightPixels(){
+    draw();
+    gl.readPixels(0,0,p.width,p.height,gl.RGBA,gl.UNSIGNED_BYTE,buf);
+    let count=0;
+    for(let i=0;i<buf.length;i+=4){
+     const peak=Math.max(buf[i],buf[i+1],buf[i+2])/255;
+     if(8*peak*peak>4)count++;
+    }
+    return count;
+   }
+   if(brightPixels()<p.width*p.height*.001)throw Error('Lost HDR phosphor highlights');
+   a.presetParams.tubeBoost=0;
+   if(brightPixels())throw Error('HDR boost still active when disabled');
+   if(!s.renderer.hdr.canvas.isConnected)throw Error('Boost switch disabled HDR output');
+   a.presetParams.tubeBoost=1;
+   if(!brightPixels())throw Error('HDR boost failed to resume');
+   a.presetParams.tubeHDR=2;
+   if(brightPixels())throw Error('Ignored HDR peak limit');
+   delete a.presetParams.tubeHDR;
+   a.presetParams.tubeSDR=1;
+  }
   return {status,extended,sdr};
  }));
  await page.evaluate(()=>{
@@ -67,6 +93,32 @@ const fs=require('node:fs');
  await page.goto('http://localhost:7777/?preset=vfd-prototype',{waitUntil:'domcontentloaded'});
  await page.waitForSelector('#stage .direct-webgl-stage');
  if(!page.url().includes('vfd-model=prototype'))throw Error('Legacy link lost');
+ const output=page.locator('#vfd-output-status');
+ const selector=output.locator('..').locator('select');
+ if(await selector.evaluate(el=>el.closest('#preset-parameters details')!==null))throw Error('HDR buried in advanced settings');
+ const zoom=page.locator('#model-picker .zoom-choice');
+ if(await page.locator('#model-picker .model-options button:not(:has(svg))').count())throw Error('Missing VFD icon');
+ for(const size of ['50%','25%','100%']){
+  await zoom.filter({hasText:size}).evaluate(b=>b.click());
+  if(!(await zoom.evaluateAll(bs=>bs.find(b=>b.getAttribute('aria-pressed')==='true').textContent)).endsWith(size))throw Error('Zoom cycle failed at '+size);
+ }
+ const hdrSwitch=page.locator('.effect-switch[aria-label="HDR"]');
+ for(const label of ['Astigmatism','Glass blur']){
+  const effect=page.locator('.effect-switch[aria-label="'+label+'"]');
+  for(const expected of ['true','false']){
+   await effect.evaluate(b=>b.click());
+   if(await effect.getAttribute('aria-pressed')!==expected)throw Error(label);
+  }
+ }
+ await hdrSwitch.evaluate(b=>b.click());
+ if(await selector.inputValue()!=='1')throw Error('HDR switch did not select SDR');
+ await page.waitForFunction(()=>document.querySelector('#vfd-output-status').textContent==='SDR');
+ const face=page.locator('#preset-parameters select').filter({has:page.locator('option[value="6"]')}).first();
+ for(const value of ['1','2','3','4','5','6','0']){
+  await face.selectOption(value,{force:true});
+  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+  if(await face.inputValue()!==value)throw Error('Housing selection failed');
+ }
  const hardware=page.locator('#preset-parameters select').filter({has:page.locator('option',{hasText:'Loose Contact'})});
  await hardware.selectOption('3',{force:true});
  const count=await page.locator('#model-picker .variant-choice').count();
@@ -76,11 +128,18 @@ const fs=require('node:fs');
  await page.waitForFunction(()=>location.search.includes('vfd-model=horizon'));
  await page.waitForTimeout(650);
  if(!await page.evaluate(()=>firstTube===document.querySelector('#stage .direct-webgl-stage')))throw Error('Stage replaced');
+ if(await selector.inputValue()!=='1')throw Error('Lost SDR selection');
+ await selector.selectOption('0',{force:true});
+ if(await hdrSwitch.getAttribute('aria-pressed')!=='true')throw Error('HDR switch out of sync');
+ await page.waitForFunction(()=>document.querySelector('#vfd-output-status').textContent.includes('HDR'));
+ console.log('Output',await output.textContent());
  if(await hardware.inputValue()!=='3')throw Error('Hardware selection lost');
  await page.keyboard.press('f');
  await page.waitForFunction(()=>!!document.fullscreenElement);
+ await zoom.filter({hasText:'50%'}).evaluate(b=>b.click());
  await page.setViewportSize({width:950,height:625});
  await page.waitForTimeout(700);
+ if(!(await zoom.evaluateAll(bs=>bs.find(b=>b.getAttribute('aria-pressed')==='true').textContent)).endsWith('50%'))throw Error('Zoom lost on resize');
  const error=await page.locator('#error').textContent();
  if(error||await page.locator('#stage .direct-webgl-stage').count()!==1)throw Error(error||'Unexpected canvas count');
  if(await page.evaluate(()=>document.querySelector('#stage .direct-webgl-stage').width<1))throw Error('Canvas lost');

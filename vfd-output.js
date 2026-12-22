@@ -96,17 +96,25 @@
   const v=a.presetParams||{},dt=Math.max(0,Math.min(.1,a.analysisDt??a.dt??1/60));
   const [wear,fault,power,coupling,fx]=V.profiles[v.tubeProfile??1];
   const calm=s.motion.matches||a.reducedMotion||!!v.tubeCalm;
-  const casing=(id==='observatory'||id==='pixel-matrix')?.65:1;
-  const o={scale,calm,casing,age:wear*(v.tubeAge??1),instability:fault*(v.tubeFault??1),
+  const casing=v.tubeFace===6?0:(v.tubeRim??.55)*((id==='observatory'||id==='pixel-matrix')?.65:1);
+  const o={scale,zoom:2**-(v.tubeZoom??0),calm,casing,backlight:v.tubeBacklight??0,face:V.faces[id],material:v.tubeFace,
+   age:(v.tubeWorn?1.15:wear)*(v.tubeAge??1),
+   loose:!!v.tubeLoose,instability:(v.tubeLoose?1.2:fault)*(v.tubeFault??1),
    vibration:coupling*(v.tubeVibration??1),persistence:v.tubePersistence??1,
    override:V.colors[['','mint','ice','gold','coral'][v.tubeColor]],
    power:power*(v.tubePower??2.5),real:v.tubeDetail??1,bloom:v.tubeBloom??1,
    reflections:v.tubeGlass??1,tint:v.tubeTint??.85,exposure:v.tubeExposure??1,
-   headroom:v.tubeHDR??3,sdr:v.tubeSDR,burst:calm?0:(v.tubeFX??1)*((v.tubeBurst??0)+fx),
+   astigmatism:v.tubeAstigmatism??0,glassBlur:v.tubeGlassBlur??0,
+   headroom:v.tubeHDR??6,boost:v.tubeBoost??1,sdr:v.tubeSDR,burst:calm?0:(v.tubeFX??1)*((v.tubeBurst??0)+fx),
    wave:calm?0:(v.tubeFX??1)*((v.tubeWave??0)+fx)};
   s.signals.update(a,dt,v.tubeGain??1,calm);
   s.hardware.update(s.signals,s.newPlate?Math.max(dt,.048):dt,o);
   s.newPlate=false;
-  s.renderer.render(p,a,s.signals,o,dt);
+  const extended=s.renderer.render(p,a,s.signals,o,dt);
+  if(!s.preparing&&a.presetParams?.tubeSDR!==undefined){
+   if(!s.indicator?.isConnected)s.indicator=document.getElementById('vfd-output-status');
+   const status=extended?'HDR':o.sdr?'SDR':s.renderer.hdr.status==='pending'?'…':'HDR → SDR';
+   if(s.indicator&&s.indicator.textContent!==status)s.indicator.textContent=status;
+  }
  };
 })();

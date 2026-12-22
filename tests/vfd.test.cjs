@@ -61,9 +61,9 @@ test('VFD has one library entry and compact variants, with a labeled FPS and dat
  const scan=()=>f.update(a,1/60,1,false);
  scan();assert.equal(f.digits,'08:09');assert.equal(f.caption,'AGUA');
  a.mouse={inside:true,clicked:true};
- scan();assert.equal(f.footer.trim(),'60 FPS');
- scan();assert.equal(f.footer.trim(),'08:09');
- scan();assert.equal(f.caption,'04/03/2027');assert.equal(f.digits,'08:09');
+ scan();assert.equal(f.info,1);assert.equal(f.digits.trim(),'60');
+ scan();assert.equal(f.digits,'08:09');
+ scan();assert.equal(f.date,'04-03-2027');assert.equal(f.caption,'AGUA');assert.equal(f.digits,'08:09');
  scan();assert.equal(f.info,0);
 });
 test('VFD stays still through kick patterns and sustained bass, with a small isolated response',()=>{
@@ -84,4 +84,31 @@ test('VFD stays still through kick patterns and sustained bass, with a small iso
    if(i>=rate)assert.ok(f.pulse<.00001);
   }
  }
+});
+
+test('Every VFD has a physical aperture and a valid stock finish',()=>{
+ const ratios=new Set();
+ for(const id of V.models){
+  const [w,h,r,margin,material]=V.faces[id];
+  assert.ok(w>0&&h>0&&r<=Math.min(w,h)/2&&margin>0,id);
+  assert.ok(material>=1&&material<=5,id);
+  ratios.add((w/h).toFixed(2));
+ }
+ assert.ok(ratios.size>=12);
+});
+test('Loose contact dims a lit bank promptly and releases it when disabled',()=>{
+ const g=V.plate(1),f=V.signals();
+ for(let i=0;i<12;i++)g.box(i,0,1,1,'mint',i<4?1:0,{group:Math.floor(i/4)});
+ const hw=V.hardware(g.cells,1);
+ function run(n,loose,calm=false){
+  for(let i=0;i<n;i++){
+   frames(f,1,0);
+   hw.update(f,1/60,{...options,loose,calm,instability:loose?1.2:0});
+  }
+ }
+ run(30,false);run(15,true);
+ assert.ok(g.cells.slice(0,4).every(c=>c.contact<.6));
+ assert.ok(g.cells.slice(4).every(c=>c.contact===1));
+ run(30,false);run(30,true,true);
+ assert.ok(g.cells.every(c=>c.contact>.99));
 });

@@ -128,16 +128,25 @@ const PresetSettings=(()=>{
   tubeChoice('tubeProfile','Hardware',['Factory New','Well Preserved','Vintage','Loose Contact','Overdrive','Experimental'],1),
   tubeChoice('tubeCalm','Movimento e flashes',['Normal','Reduzidos']),
   tubeChoice('tubeColor','Fósforo',['Original','Verde','Ciano','Âmbar','Vermelho']),
-  tubeChoice('tubeSDR','Saída',['HDR automático','SDR']),
+  {...tubeChoice('tubeBoost','Brilho HDR intenso',['Não','Sim'],1),effectSwitch:true},
+  {...tubeChoice('tubeAstigmatism','Astigmatismo',['Não','Sim']),effectSwitch:true},
+  {...tubeChoice('tubeGlassBlur','Desfoque do vidro',['Não','Sim']),effectSwitch:true},
+  tubeChoice('tubeZoom','Zoom',['100%','50%','25%']),
+  tubeChoice('tubeSDR','HDR',['Ativar HDR','Usar SDR']),
+  tubeChoice('tubeFace','Carcaça',['Original','Aço escovado','Madeira','Plástico','Acrílico','Metal pintado','Sem carcaça']),
+  slider('tubeBacklight','Luz de fundo',0,1,.05,0),
+  slider('tubeRim','Brilho da borda',0,1.5,.05,.55),
   slider('tubePower','Emissão',0,5,.1,2.5),
   slider('tubeExposure','Exposição',.15,2,.05,1),
-  slider('tubeHDR','Pico HDR',1,8,.25,3),
+  slider('tubeHDR','Pico HDR',1,8,.25,6),
   slider('tubeGain','Sensibilidade',.1,2.5,.05,1),
   slider('tubePersistence','Persistência',.25,4,.05,1),
   slider('tubeDetail','Grade e textura',0,1.5,.05,1),
   slider('tubeBloom','Dispersão da luz',0,2,.05,1),
   slider('tubeGlass','Reflexos',0,2,.05,1),
   slider('tubeTint','Vidro fumê',0,2,.05,.85),
+  {...tubeChoice('tubeWorn','Display envelhecido',['Não','Sim']),effectSwitch:true},
+  {...tubeChoice('tubeLoose','Mau contato',['Não','Sim']),effectSwitch:true},
   slider('tubeAge','Desgaste',0,2,.05,1),
   slider('tubeFault','Instabilidade',0,2,.05,1),
   slider('tubeVibration','Vibração',0,3,.05,1),
@@ -697,6 +706,34 @@ const PresetSettings=(()=>{
  symbol('Retícula de pontos','M5 5h.1M12 5h.1M19 5h.1M5 12h.1M12 12h.1M19 12h.1M5 19h.1M12 19h.1M19 19h.1');
  symbol('Hachura diagonal','M3 10 10 3M3 16 16 3M4 21 21 4M10 21 21 10M16 21 21 16');
  symbol('Grão de tinta','M4 5h1M10 3v1M17 6h2M7 10v2M14 10h.1M20 13v1M3 16h.1M11 15h2M7 20h1M16 19v2M21 18h.1');
+ // Keep plate silhouettes scoped to VFD, even for shared model names.
+ symbol('VFD:Observatório','M2 16a10 10 0 0 1 20 0M6 16a6 6 0 0 1 12 0M12 16l5-9M4 20h16');
+ symbol('VFD:Matriz','M3 5h18v14H3z M7 9h1m3 0h1m3 0h1M7 12h1m3 0h1m3 0h1M7 15h1m3 0h1m3 0h1');
+ symbol('VFD:Monitor','M2 6h20M2 13h20M2 9h11m3 0h1M2 16h16m2 0h1');
+ symbol('VFD:Fita','M2 5h20v14H2z M5 11a2 2 0 1 0 4 0a2 2 0 1 0-4 0M15 11a2 2 0 1 0 4 0a2 2 0 1 0-4 0M7 13h10M6 19l2-3h8l2 3');
+ symbol('VFD:Catedral','M3 20v-6m3 6V9m3 11V6m3 14V3m3 17V6m3 14V9m3 11v-6');
+ symbol('VFD:Fase',ring+' M12 6a6 6 0 1 0 6 6M12 12l7-7');
+ symbol('VFD:Horizonte','M2 9h20M3 20l7-11m11 11L14 9M5 16h14M8 12h8M9 6a3 3 0 0 1 6 0');
+ symbol('VFD:Iso',cube+' M3 12l9 5 9-5');
+ symbol('VFD:Órbita','M5 12a7 7 0 1 0 14 0a7 7 0 1 0-14 0M5 12C-9 26 24 11 22 6Q21 4 17 6');
+ symbol('VFD:Aquário','M2 12Q9 3 16 11L22 7V17L16 13Q9 21 2 12ZM7 11h.2M4 5h.4');
+ symbol('VFD:Campo','M3 4Q18 12 3 20M21 4Q6 12 21 20M2 8Q8 12 2 16M22 8Q16 12 22 16');
+ symbol('VFD:Túnel','M2 4h20v16H2zM6 7h12v10H6zM10 10h4v4h-4zM2 4l4 3m12 10 4 3');
+ symbol('VFD:Relevo','M2 18l6-8 4 5 4-8 6 11M2 12l6-8 4 5 2-4M4 21h16');
+ symbol('VFD:Pontos','M3 12h.1M6 9h.1M6 15h.1M9 6h.1M9 12h.1M9 18h.1M12 9h.1M12 15h.1M15 12h.1M18 9h.1M18 15h.1M21 12h.1');
+ symbol('VFD:Proto 07','M2 5h20v14H2zM5 15v-4m3 4V8m3 7v-5M15 9h4l-3 6');
+ symbol('VFD:HDR',ring+' M12 2v20M15 6v12M18 8v8');
+ symbol('VFD:Brilho HDR intenso','M12 2l2 8 8 2-8 2-2 8-2-8-8-2 8-2zM4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2');
+ symbol('VFD:Astigmatismo','M2 18L22 6M6 19L20 10M4 14L18 5M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0');
+ symbol('VFD:Desfoque do vidro','M6 12a6 6 0 1 0 12 0a6 6 0 1 0-12 0M12 2h.1M12 22h.1M2 12h.1M22 12h.1M5 5h.1M19 5h.1M5 19h.1M19 19h.1');
+ symbol('VFD:Display envelhecido','M3 4h18v15H3zM8 7l4 4-3 3 4 2M16 7h2M6 11h1');
+ symbol('VFD:Mau contato','M2 14h5l3-10 4 16 3-10 2 4h3M3 5l2 2M19 18l2 2');
+ symbol('VFD:Luz de fundo','M3 18h18v3H3zM7 14a5 5 0 0 1 10 0M12 2v3M4 6l2 2M20 6l-2 2');
+ symbol('VFD:Carcaça','M2 4h20v16H2zM5 7h14v10H5z');
+ symbol('VFD:Efeitos','M3 6h5m4 0h9M3 12h11m4 0h3M3 18h3m4 0h11M8 4h4v4H8zM14 10h4v4h-4zM6 16h4v4H6z');
+ symbol('VFD:100%','M2 5h20v14H2z');
+ symbol('VFD:50%','M2 5h20v14H2zM7 9h10v6H7z');
+ symbol('VFD:25%','M2 5h20v14H2zM10 10.5h4v3h-4z');
  function hasModelIcon(name){return modelIcons.has(name)||/^\d+×$/.test(name);}
  function modelIcon(name){
   const icon=modelIcons.get(name);
@@ -886,7 +923,7 @@ const PresetSettings=(()=>{
    group.className='model-options';
    group.id ||= 'model-options-'+summaries.length;
    // Field switches use the existing per-style edits, leaving camera IDs intact.
-   const enabled=id=>id.effectSwitch?look.fieldValue(id.name)!==0:options.enabled(options.value,id);
+   const enabled=id=>id.isOn?id.isOn():id.effectSwitch?look.fieldValue(id.name)!==0:options.enabled(options.value,id);
    function optionLabel(id){
     if(id.effectSwitch)return id.label;
     if(field)return field.options[id-field.min];
@@ -907,12 +944,13 @@ const PresetSettings=(()=>{
    const label=document.createElement('span'),value=document.createElement('strong');
    label.textContent=title;
    summary.append(label,value);
-   const groupIcon=field&&(modelIcon('Jardim: '+title)??modelIcon(title));
+   const vfd=look.key==='file:presets/vfd.js';
+   const groupIcon=!vfd&&field&&(modelIcon('Jardim: '+title)??modelIcon(title));
    if(groupIcon)summary.prepend(groupIcon);
    if(field?.hint)summary.dataset.choiceHint=field.hint;
    const zenEffects=toggles&&look.key==='file:presets/zen-string-spiral.frag';
    const fractal=!field&&look.key==='file:presets/fractal-julia.js';
-   const compact=fractal||!field&&(!toggles||zenEffects)&&ids.every(id=>hasModelIcon(optionLabel(id)));
+   const compact=vfd?!field:fractal||!field&&(!toggles||zenEffects)&&ids.every(id=>hasModelIcon(optionLabel(id)));
    group.classList.toggle('geometry-options',title==='Geometria');
    if(compact){
     summary.classList.add('icon-summary');
@@ -936,7 +974,7 @@ const PresetSettings=(()=>{
     if(compact){
      summary.querySelector('svg')?.remove();
      const glyph=toggles?(ids.includes(16)?16:20):selected(options.value,ids);
-     summary.prepend(modelIcon(fractal?'Fractal:'+glyph:zenEffects?'Zen: efeitos':value.textContent));
+     summary.prepend(modelIcon(vfd?'VFD:'+(toggles?title:value.textContent):fractal?'Fractal:'+glyph:zenEffects?'Zen: efeitos':value.textContent));
     }
     summary.classList.toggle('has-effects',count>0);
    });
@@ -946,8 +984,9 @@ const PresetSettings=(()=>{
     const button=quickButton(optionLabel(id));
     button.className=toggles?'effect-switch':'variant-choice';
     const name=optionLabel(id);
-    if(fractal)button.title=name;
-    const icon=fractal?modelIcon('Fractal:'+id):field?.hint&&gardenPalettes.has(name)?gardenPainting(name):
+    if(fractal||vfd)button.title=name;
+    if(vfd&&field)button.className='zoom-choice';
+    const icon=vfd?modelIcon('VFD:'+name):fractal?modelIcon('Fractal:'+id):field?.hint&&gardenPalettes.has(name)?gardenPainting(name):
      (field&&modelIcon('Jardim: '+name))||modelIcon(name);
     if(field?.hint)button.dataset.choiceHint=name==='Variável'?
      (title==='Céu'?'A seed escolhe uma das seis iluminações do céu.':'A seed escolhe entre espelho, correnteza e chuva.'):gardenOptionHints[name]??field.hint;
@@ -964,15 +1003,26 @@ const PresetSettings=(()=>{
      return bench&&id!==1?value&~6:value;
     };
     button.onclick=()=>{
+     if(id.patch){
+      const edits=stageLook.edits??={};
+      const style=edits[choice.value]??={};
+      if(id.memory&&active())style[id.memory]=look.values[id.name];
+      for(const [name,value] of Object.entries(id.patch()))editField({name},value);
+      save(stageKey,stageLook);
+      syncFields();
+      return;
+     }
      if(id.effectSwitch){
       editField(id,active()?0:1);
-      look.persist();
+      if(sharedFields.has(id.name))save(stageKey,stageLook);
+      else look.persist();
       syncFields();
       return;
      }
      if(field){
       editField(field,id);
-      look.persist();
+      if(sharedFields.has(field.name))save(stageKey,stageLook);
+      else look.persist();
       syncFields();
       closeModels(true);
       return;
@@ -991,9 +1041,10 @@ const PresetSettings=(()=>{
      let previous;
      quickHover.bind(button,()=>{
       look.finishStyle();
-      previous=look.values[name];
-      look.values[name]=field?id:Number(!active());
-     },()=>{look.values[name]=previous;});
+      const patch=id.patch?id.patch():{[name]:field?id:Number(!active())};
+      previous=Object.fromEntries(Object.keys(patch).map(k=>[k,look.values[k]]));
+      Object.assign(look.values,patch);
+     },()=>{Object.assign(look.values,previous);});
      const commit=button.onclick;
      button.onclick=()=>{clearQuickPreview();commit();};
     }else quickAction(button,()=>look.previewModel(next()),()=>look.previewModel(),button.onclick);
@@ -1033,7 +1084,25 @@ const PresetSettings=(()=>{
     addRow('Efeitos',[13,14],true);
    }else{
     const switches=effects.concat(look.fields.filter(field=>field.effectSwitch));
+    if(look.key==='file:presets/vfd.js'){
+     // Switch the actual controls so the panel, hover and saved style agree.
+     const remembered=key=>stageLook.edits?.[choice.value]?.[key];
+     const hdrOn=()=>look.fieldValue('tubeSDR')===0;
+     switches.unshift({effectSwitch:true,name:'tubeSDR',label:'HDR',isOn:hdrOn,
+      patch:()=>({tubeSDR:Number(hdrOn())})});
+     const lit=()=>look.fieldValue('tubeBacklight')>0;
+     const framed=()=>look.fieldValue('tubeFace')!==6&&look.fieldValue('tubeRim')>0;
+     switches.push(
+      {effectSwitch:true,name:'tubeBacklight',label:'Luz de fundo',memory:'lastBacklight',isOn:lit,
+       patch:()=>({tubeBacklight:lit()?0:remembered('lastBacklight')||.4})},
+      {effectSwitch:true,name:'tubeFace',label:'Carcaça',memory:'lastFace',isOn:framed,
+       patch:()=>framed()?{tubeFace:6}:{tubeFace:look.values.tubeFace===6?remembered('lastFace')??0:look.values.tubeFace,
+        tubeRim:look.values.tubeRim||.55}}
+     );
+    }
     if(switches.length)addRow('Efeitos',switches,true);
+    const zoom=look.fields.find(field=>field.name==='tubeZoom');
+    if(zoom)addRow(zoom.label,[0,1,2],false,0,zoom);
    }
   }else modelGroup.replaceChildren();
   for(const field of shaderChoices){
@@ -1062,7 +1131,7 @@ const PresetSettings=(()=>{
   const controls=[];
   const sections=new Map();
   function parentFor(field){
-   if(!tubeFields.includes(field)||['tubeInfo','tubeBars','tubeProfile','tubeColor','tubeCalm','tubePower','tubeGain'].includes(field.name)){
+   if(!tubeFields.includes(field)||['tubeSDR','tubeHDR','tubeFace','tubeBacklight','tubeRim','tubeInfo','tubeBars','tubeProfile','tubeColor','tubeCalm','tubePower','tubeGain'].includes(field.name)){
     return field.name.startsWith('uniform:')?shaderPanel:panel;
    }
    const title=['tubeAge','tubeFault','tubeVibration','tubePersistence'].includes(field.name)?'Eletrônica e mecânica':
@@ -1076,10 +1145,17 @@ const PresetSettings=(()=>{
   }
   for(const field of look.fields){
    if(field.effectSwitch)continue;
+   if(field.name==='tubeZoom')continue;
    const label=document.createElement('label'),input=document.createElement(field.options?'select':'input');
    label.className='field';
    if(garden&&field.name==='uniform:Arvores')treeControls.push(label);
    label.append(field.label??field.name);
+   if(field.name==='tubeSDR'){
+    const status=document.createElement('output');
+    status.id='vfd-output-status';
+    status.setAttribute('aria-live','polite');
+    label.append(status);
+   }
    let output;
    if(field.options){
     field.options.forEach((name,index)=>input.add(new Option(name,field.min+index)));
@@ -1092,7 +1168,7 @@ const PresetSettings=(()=>{
    input.oninput=()=>{
     editField(field,Number(input.value));
     if(output)output.value=input.value+(field.name==='growth'?'×':'');
-    if(field.labels)sync();
+    if(field.labels||['tubeSDR','tubeFace','tubeRim','tubeBacklight'].includes(field.name))sync();
     refreshFilter();
    };
    input.onchange=()=>{
@@ -1209,7 +1285,7 @@ const PresetSettings=(()=>{
    night=variation.level==='night'?amount:0;
    nightMix=Number(night>0);
    fields.forEach((field,index)=>{
-    const baseline=variation.common[index]??variation.native?.[field.name]??(field.options?field.value:field.value+variation.shape*(field.max-field.min));
+    const baseline=['tubeRim','tubeBacklight'].includes(field.name)?field.value:variation.common[index]??variation.native?.[field.name]??(field.options?field.value:field.value+variation.shape*(field.max-field.min));
     const edits=sharedFields.has(field.name)?stageLook.edits:record.edits;
     const original=edits?.[0]?.[field.name]??field.value;
     // Manual field edits take precedence over the style mix.

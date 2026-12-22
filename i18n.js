@@ -617,12 +617,26 @@ Bordado · picos de linha|Embroidery · thread peaks|刺绣 · 丝线峰值|क�
 Movimento e flashes|Motion and flashes|运动和闪烁|गति और चमक|Movimiento y destellos|الحركة والوميض
 Reduzidos|Reduced|减少|कम|Reducidos|مخفّض
 Fósforo|Phosphor|荧光粉|फ़ॉस्फ़र|Fósforo|الفوسفور
-HDR automático|Auto HDR|自动 HDR|स्वचालित HDR|HDR automático|HDR تلقائي
+Ativar HDR|Enable HDR|启用 HDR|HDR चालू करें|Activar HDR|تفعيل HDR
+Usar SDR|Use SDR|使用 SDR|SDR इस्तेमाल करें|Usar SDR|استخدام SDR
+Carcaça|Housing|外壳|आवरण|Carcasa|الهيكل
+Aço escovado|Brushed steel|拉丝钢|ब्रश्ड स्टील|Acero cepillado|فولاذ مصقول
+Madeira|Wood|木材|लकड़ी|Madera|خشب
+Plástico|Plastic|塑料|प्लास्टिक|Plástico|بلاستيك
+Acrílico|Acrylic|亚克力|ऐक्रेलिक|Acrílico|أكريليك
+Metal pintado|Painted metal|喷漆金属|रंगा हुआ धातु|Metal pintado|معدن مطلي
+Sem carcaça|No housing|无外壳|बिना आवरण|Sin carcasa|دون هيكل
+Luz de fundo|Backlight|背光|बैकलाइट|Luz de fondo|الإضاءة الخلفية
+Brilho da borda|Bezel brightness|边框亮度|किनारे की चमक|Brillo del marco|سطوع الإطار
 Emissão|Emission|发光|उत्सर्जन|Emisión|الانبعاث
 Pico HDR|HDR peak|HDR 峰值|HDR पीक|Pico HDR|ذروة HDR
 Grade e textura|Grid and texture|栅格与纹理|ग्रिड और बनावट|Rejilla y textura|الشبكة والملمس
 Dispersão da luz|Light scattering|光散射|प्रकाश प्रकीर्णन|Dispersión de luz|تشتت الضوء
 Vidro fumê|Smoked glass|烟色玻璃|धुँधला काँच|Cristal ahumado|زجاج داكن
+Desfoque do vidro|Glass blur|玻璃模糊|काँच का धुंधलापन|Desenfoque del cristal|ضبابية الزجاج
+Brilho HDR intenso|HDR boost|HDR 亮度增强|HDR चमक बढ़ाएँ|Brillo HDR intenso|سطوع HDR مكثف
+Display envelhecido|Aged display|老化显示屏|पुराना डिस्प्ले|Pantalla envejecida|شاشة قديمة
+Mau contato|Loose contact|接触不良|ढीला संपर्क|Falso contacto|اتصال متقطع
 Desgaste|Wear|老化|घिसाव|Desgaste|التآكل
 Instabilidade|Instability|不稳定性|अस्थिरता|Inestabilidad|عدم الاستقرار
 Vibração|Vibration|振动|कंपन|Vibración|الاهتزاز

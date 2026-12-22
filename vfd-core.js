@@ -70,7 +70,7 @@
   const array=()=>new Float32Array(34),bands=array(),peak=array(),hold=array(),last=array();
   const history=Array.from({length:16},array);
   let sample=0,quiet=0,recentPeak=0,levelFloor=0;
-  const f={matrix:new Float32Array(78),frames:0,interval:0,info:0,digits:'00:00',caption:'',footer:'',bands,peak,history,time:0,phase:0,transport:0,bass:0,mid:0,high:0,pulse:0,energy:0,activity:0,correlation:0,
+  const f={matrix:new Float32Array(78),frames:0,interval:0,info:0,digits:'00:00',caption:'',date:'',bands,peak,history,time:0,phase:0,transport:0,bass:0,mid:0,high:0,pulse:0,energy:0,activity:0,correlation:0,
    update(a,dt,gain,calm){
     const mode=a.presetParams?.tubeInfo??0;
     if(mode!==f.setting){f.setting=mode;f.info=mode;}
@@ -81,18 +81,16 @@
     if(f.interval>=1){f.fps=round(f.frames/f.interval);f.interval=f.frames=0;}
     const stamp=a.clock||{},two=x=>String(x??0).padStart(2,'0');
     const time=two(stamp.hour)+':'+two(stamp.minute);
-    const date=two(stamp.day)+'/'+two(stamp.month)+'/'+(stamp.year??'----');
+    f.date=two(stamp.day)+'-'+two(stamp.month)+'-'+(stamp.year??'----');
     const fps=String(min(999,f.fps||round(a.fps||0))).padStart(3,' ');
     f.digits=f.info===1?' '+fps[0]+' '+fps.slice(1):time;
-    const text=f.info===1?fps.trim()+' FPS':f.info===3?time+'   '+date:time;
-    f.footer=text.padStart(floor((22+text.length)/2),' ');
     if(f.source!==a.sourceName){
      f.source=a.sourceName;f.start=f.time;
      f.title=(f.source||'').normalize('NFD').replace(/\p{M}/gu,'').toUpperCase();
     }
     const title=f.title&&f.title!=='UNKNOWN'?f.title:'PUTSPUTS';
-    const run=title+'    ',offset=calm||title.length<27?0:floor((f.time-(f.start||0))*.95)%run.length;
-    f.caption=f.info===3?date:offset?(run+title).slice(offset):title;
+    const run=title+'    ',offset=calm||title.length<=17?0:floor((f.time-(f.start||0))*.95)%run.length;
+    f.caption=offset?(run+title).slice(offset):title;
     const fft=a.detailMagnitude?.length?a.detailMagnitude:a.spectrum,hz=a.detailMagnitude?.length?a.detailBinHz:a.binHz;
     function band(i,n){
      let m=0;
@@ -147,18 +145,27 @@
  V.profiles=[[0,0,1,0,0],[.21,.08,1,1,0],[.75,.36,.92,1.2,0],[.58,1,.95,1.6,0],[.23,.15,1.85,2,.22],[.4,.25,1.27,2.5,.8]];
  V.hardware=(cells,seed)=>{
   const rnd=random(seed^1907),springs=[[12,.72,0,0],[19,.68,0,0],[8,.8,0,0]];
-  let wait=1+rnd()*3,left=0,index=0,group=false,load=0,depth=0;
+  let loose=false,wait=1+rnd()*3,left=0,index=0,group=false,load=0,depth=0;
   const output=new Float32Array(cells.length*3);
   return {output,springs,update(f,dt,o){
    const {age,instability,calm,persistence,vibration}=o,t=f.time;
+   const enabled=!!o.loose&&!calm&&instability>0;
+   if(enabled!==loose){
+    loose=enabled;left=0;wait=loose?.18:1+rnd()*3;
+   }
    if(!calm&&(wait-=dt*instability)<=0){
     index=Math.floor(cells.length*rnd());group=rnd()<.39;depth=rnd()<.52?.02:.46;
+    if(loose){
+     // Pick a lit anode and its bank so a fault is visible even at low levels.
+     for(let k=0;k<cells.length&&cells[index].level<.18;k++)index=(index+1)%cells.length;
+     group=true;depth=.09+.26*rnd();
+    }
     left=.16+rnd()*.89;wait=1.2-Math.log(.001+.999*rnd())*2.6;
    }
    left-=dt;
    const fault=left>0&&!calm&&instability>0;
    const start=calm?0:exp(-t*5)*instability;
-   const voltage=(1+instability*.023*sin(17*t)-.035*load)*(1-start*(.41+.3*sin(41*t)));
+   const voltage=(1+(calm?0:instability)*.023*sin(17*t)-.035*load)*(1-start*(.41+.3*sin(41*t)));
    let sum=0;
    for(let i=0;i<cells.length;i++){
     const c=cells[i],raw=typeof c.drive==='function'?c.drive(f,c):c.drive;
