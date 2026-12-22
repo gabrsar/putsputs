@@ -188,7 +188,7 @@ panel.innerHTML=`
  </svg>
  <div id="intro-guide" aria-live="polite">
   <h2></h2>
-  <button id="intro-done">${t('É isso!')}</button>
+  <span id="intro-done"></span>
   <button id="intro-more">${t('Wow, me conta mais')}</button>
  </div>
  <button id="intro-skip">${t('Pular')}</button>`;
@@ -269,13 +269,30 @@ const demo=[
 });
 presetLibrary.prepareCue(demo[0].value);
 // Short, quiet preview before the click. The audio-driven sequence starts at beat zero.
-const preview=['wireframe-peaks.js','zen-harmonics.frag','terrain-history.js'];
+// Alternate open, dark scenes with denser patterns behind the headline.
+// Terrain already opens the page, so it closes the loop here.
+const preview=[
+ 'wireframe-peaks.js',
+ 'shader-phosphor-current.frag',
+ 'shader-electric-estuary.frag',
+ 'science-chladni.frag',
+ 'zen-harmonics.frag',
+ 'shader-laser.js',
+ 'shader-space-planes.frag',
+ 'science-duet.frag',
+ 'see-sound.js',
+ 'shader-chromatic-tide.frag',
+ 'shader-space-ring.frag',
+ 'shader-space-grid.frag',
+ 'terrain-history.js',
+].map(file=>'file:presets/'+file);
 let previewIndex=0;
 const previewTimer=reducedMotion.matches?null:setInterval(()=>{
  if(document.hidden||stage!=='welcome'||start.disabled)return;
  api.demoFade=.8;
- presetLibrary.load('file:presets/'+preview[previewIndex],{selectionKind:'auto'});
+ presetLibrary.load(preview[previewIndex],{selectionKind:'auto'});
  previewIndex=(previewIndex+1)%preview.length;
+ presetLibrary.prepareCue(preview[previewIndex]);
 },5*beatSeconds*1000);
 let demoFrame;
 function stopDemo(){
@@ -287,13 +304,20 @@ function stopDemo(){
 }
 function playDemo(){
  const media=avsPlayer.sequenceTrack;
- if(!media||avsPlayer.currentTrack!==window.PutsTracks[api.track])return;
+ if(!media||avsPlayer.currentTrack!==window.PutsTracks[api.track])return beginVisual();
  let next=0;
  function tick(){
-  if(!api.active||avsPlayer.sequenceTrack!==media)return stopDemo();
+  if(!api.active||avsPlayer.sequenceTrack!==media){
+   stopDemo();
+   return beginVisual();
+  }
   // Follow the transport through buffering and skip stale cues on tab resume.
   const time=media.currentTime;
-  if(time>=demo[next].at){
+  if(next===demo.length){
+   // Give Cauldron eight beats, through the bass-only passage.
+   if(stage!=='listening')return;
+   if(time>=36*beatSeconds&&!window.visualTransition?.active)return beginVisual();
+  }else if(time>=demo[next].at){
    while(next+1<demo.length&&time>=demo[next+1].at)next++;
    const cue=demo[next++];
    api.demoFade=cue.fade;
@@ -301,7 +325,7 @@ function playDemo(){
    presetLibrary.load(cue.value,{selectionKind:'auto'});
    if(next<demo.length)presetLibrary.prepareCue(demo[next].value);
   }
-  if(next<demo.length)demoFrame=requestAnimationFrame(tick);
+  demoFrame=requestAnimationFrame(tick);
  }
  tick();
 }
@@ -383,7 +407,8 @@ function drawArrow(fromX,fromY,toX,toY,direction){
 const observer=new ResizeObserver(point);
 let listeningTimer,leaving=false;
 function beginVisual(event){
- if(event&&!event.movementX&&!event.movementY)return;
+ if(event?.type==='mousemove'&&!event.movementX&&!event.movementY)return;
+ if(event?.repeat)return;
  if(stage==='listening'&&api.active)show('visual');
 }
 function guideProximity(event){
@@ -395,6 +420,7 @@ window.addEventListener('pointermove',guideProximity);
 function stopListening(){
  clearTimeout(listeningTimer);
  window.removeEventListener('mousemove',beginVisual);
+ window.removeEventListener('keydown',beginVisual);
 }
 async function advanceTo(step){
  if(leaving)return;
@@ -434,7 +460,7 @@ function show(step){
   const duration=reducedMotion.matches?0:350;
   const fade=start.animate([{opacity:1},{opacity:0}],{duration,easing:'ease-out',fill:'forwards'});
   fade.onfinish=()=>{start.hidden=true;};
-  listeningTimer=setTimeout(beginVisual,duration+1500);
+  window.addEventListener('keydown',beginVisual);
   window.addEventListener('mousemove',beginVisual);
  }
  if(step==='visual'){
@@ -465,7 +491,7 @@ function show(step){
   api.openSources();
   song.focus({preventScroll:true});
  }
- if(!guide.hidden)(targets[0]||done).focus({preventScroll:true});
+ targets[0]?.focus({preventScroll:true});
 }
 $('track-picker').addEventListener('click',event=>{
  if(!api.active||stage!=='music')return;
@@ -485,7 +511,7 @@ function audioSelected(){
  listeningTimer=setTimeout(()=>{
   if(!api.active)return;
   selectedAudio=false;
-  if(avsPlayer.isPlaying)show('done');
+  if(avsPlayer.isPlaying)finish();
   else {api.prepareAudio(alternate);show('choose');}
  },1000);
 }
@@ -508,7 +534,20 @@ function finish(skipped=false){
  if(stage!=='done')show('done');
  api.activated=false;
  api.active=false;
- panel.remove();
+ if(skipped)panel.remove();
+ else{
+  shade.hidden=true;
+  panel.replaceChildren(guide);
+  done.textContent=t('É isso!');
+  const hidden=reducedMotion.matches?{opacity:0}:{opacity:0,filter:'blur(8px)',scale:'.96'};
+  const visible={opacity:1,filter:'blur(0px)',scale:'1'};
+  const notice=guide.animate([
+   {...hidden,easing:'ease-out'},{...visible,offset:.22},
+   {...visible,offset:.72,easing:'ease-in-out'},hidden
+  ],{duration:4200,fill:'both'});
+  api.notice=notice;
+  notice.onfinish=()=>{panel.remove();delete api.notice;};
+ }
  window.removeEventListener('resize',point);
  window.removeEventListener('pointermove',guideProximity);
  delete root.dataset.intro;
@@ -520,11 +559,10 @@ function finish(skipped=false){
 }
 window.addEventListener('resize',point);
 panel.addEventListener('pointerdown',e=>e.stopPropagation());
-$('intro-skip').onclick=()=>finish(stage!=='done');
-shade.onclick=()=>{if(stage==='done')finish();};
-done.onclick=()=>finish();
+$('intro-skip').onclick=()=>finish(true);
 more.onclick=()=>{
- finish();
+ api.notice?.finish();
+ panel.remove();
  $('about-toggle').click();
  document.querySelector('[data-about-tab="sound"]').click();
 };

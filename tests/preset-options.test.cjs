@@ -173,3 +173,17 @@ test('musical switches stack, mute and restore without changing geometry',()=>{
  assert.ok(a.enabled(640,15));
  assert.equal(a.toggle(a.toggle(640,15),15),640);
 });
+
+test('Card previews keep stage settings intact until a variant is selected',()=>{
+ const cards=source.slice(source.indexOf(' function cardVariants('),source.indexOf(' function bind('));
+ const key='file:presets/terrain-history.js';
+ const saved={[key]:{mods:1,edits:{}}};
+ let writes=0;
+ const variants=new Function('saved','save','storageKey',section+cards+';return cardVariants')(saved,()=>writes++,'test')(key);
+ assert.deepEqual(variants.map(v=>v.params.terrainMode),[1,0,3,5,9]);
+ assert.equal(saved[key].mods,1);
+ assert.equal(writes,0);
+ variants.at(-1).select();
+ assert.equal(saved[key].mods,9);
+ assert.equal(writes,1);
+});

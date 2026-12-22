@@ -348,6 +348,11 @@ const PresetSettings=(()=>{
   'shader-aperture-run':[[1,2,3,4],[9,10,11],[12]]
  };
  const bit=id=>id?1<<(id-1):0;
+ function modelDefinition(key){
+  const milkdrop=key.startsWith('file:presets/milkdrop-')&&MilkDrop.looks[key.replace(/^file:presets\/milkdrop-/, '').replace(/\.js$/, '')];
+  const [modelKey,...labels]=models[key]??(milkdrop?['model','Original',...milkdrop.labels]:[]);
+  return {modelKey,labels,milkdrop};
+ }
  function modelOptions(key,labels,record,shuffle,look){
   const name=key.replace(/^file:(?:presets\/)?/,'').replace(/\.(js|frag)$/,'');
   const groups=look?.rows??layouts[name];
@@ -981,7 +986,17 @@ const PresetSettings=(()=>{
      document.dispatchEvent(new Event('avs-preset-model-change'));
      if(!toggles)closeModels(true);
     };
-    if(!toggles&&!field)quickAction(button,()=>look.previewModel(next()),()=>look.previewModel(),button.onclick);
+    if(field||id.effectSwitch){
+     const name=field?.name??id.name;
+     let previous;
+     quickHover.bind(button,()=>{
+      look.finishStyle();
+      previous=look.values[name];
+      look.values[name]=field?id:Number(!active());
+     },()=>{look.values[name]=previous;});
+     const commit=button.onclick;
+     button.onclick=()=>{clearQuickPreview();commit();};
+    }else quickAction(button,()=>look.previewModel(next()),()=>look.previewModel(),button.onclick);
     controlsById.push({button,active});
     return button;
    }));
@@ -1127,12 +1142,36 @@ const PresetSettings=(()=>{
   refreshVariation();
  }
 
+ function cardVariants(key){
+  const {modelKey,labels,milkdrop}=modelDefinition(key);
+  if(!modelKey)return [];
+  const record={model:0,...saved[key]};
+  if(!labels[record.model])record.model=0;
+  if(!saved[key]&&key==='file:presets/wireframe-peaks.js')record.mods=32;
+  const options=modelOptions(key,labels,record,false,milkdrop);
+  const {value,rows,effects,choose,toggle,packed}=options;
+  const variants=new Set([value]);
+  for(const row of rows){
+   for(const id of row){
+    const next=choose(value,row,id);
+    variants.add(options.bench&&row===rows[0]&&id!==1?next&~6:next);
+   }
+  }
+  for(const id of effects)variants.add(toggle(value,id));
+  return Array.from(variants,model=>({
+   params:{[modelKey]:model},
+   select(){
+    const target=saved[key]??={edits:{}};
+    Object.assign(target,record,{[packed?'mods':'model']:model});
+    save(storageKey,saved);
+   }
+  }));
+ }
  function bind(key,shader,randomizeLook=false){
   const stored=saved[key]??{selected:0,edits:{}};
   if(!saved[key] && key==='file:presets/wireframe-peaks.js')stored.mods=32;
   const record=randomizeLook?structuredClone(stored):(saved[key]=stored);
-  const milkdrop=key.startsWith('file:presets/milkdrop-')&&MilkDrop.looks[key.replace(/^file:presets\/milkdrop-/, '').replace(/\.js$/, '')];
-  const [modelKey,...labels]=models[key]??(milkdrop?['model','Original',...milkdrop.labels]:[]);
+  const {modelKey,labels,milkdrop}=modelDefinition(key);
   if(!labels[record.model])record.model=0;
   const uniformLabels=key==='file:presets/zen-pond-garden.frag'?gardenChoices:{};
   const uniformFields=(shader?.sliders??[]).map(field=>({
@@ -1326,5 +1365,5 @@ const PresetSettings=(()=>{
   else record.mods=mods;
   save(storageKey,saved);
  }
- return {bind,activate,enableCalm:()=>active?.enableCalm(),requestModel,modelFor:key=>active?.key===key?active.options.value:(key==='file:presets/relativistic-odyssey.js'||key==='file:presets/vfd.js'?saved[key]?.model:saved[key]?.mods),get model(){return active?.options.value;},refreshFilter,afterDraw,get reactivity(){return active?.values.reactivity??1;},get speed(){return Number(tempo.value)*(active?.values.motion??1);}};
+ return {bind,activate,cardVariants,enableCalm:()=>active?.enableCalm(),requestModel,modelFor:key=>active?.key===key?active.options.value:(key==='file:presets/relativistic-odyssey.js'||key==='file:presets/vfd.js'?saved[key]?.model:saved[key]?.mods),get model(){return active?.options.value;},refreshFilter,afterDraw,get reactivity(){return active?.values.reactivity??1;},get speed(){return Number(tempo.value)*(active?.values.motion??1);}};
 })();

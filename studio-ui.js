@@ -298,8 +298,52 @@
    intro.exhausted=exhausted;
    if(document.documentElement.dataset.intro==='choose')renderRadios();
   });
+  const hints=new AbortController();
+  const sample=$('sample-audio'),radioGroup=$('radio-options');
+  function addHint(group,list,label){
+   const button=document.createElement('button');
+   button.type='button';
+   button.className='intro-reveal';
+   button.setAttribute('aria-controls',list.id);
+   button.dataset.hintLabel=label;
+   button.dataset.i18nIgnore='';
+   button.append(document.createElement('span'));
+   list.after(button);
+   const options={signal:hints.signal};
+   function reveal(event){
+    if(!group.hasAttribute('data-peek'))return;
+    event.preventDefault();
+    group.removeAttribute('data-peek');
+    if(group===radioGroup)renderRadios();
+    placeSource();
+    if(event.type==='click'&&!event.detail)list.querySelector('button:not(.intro-sample):not([aria-current])')?.focus();
+   }
+   button.addEventListener('click',reveal,options);
+   group.querySelector('summary').addEventListener('click',reveal,options);
+   group.addEventListener('wheel',event=>{
+    if(!event.ctrlKey&&event.deltaY)reveal(event);
+   },{...options,passive:false});
+   let startY;
+   group.addEventListener('touchstart',event=>{startY=event.touches[0].clientY;},options);
+   group.addEventListener('touchmove',event=>{
+    if(event.touches.length===1&&Math.abs(event.touches[0].clientY-startY)>8)reveal(event);
+   },{...options,passive:false});
+   return button;
+  }
+  const songHint=addHint(sample,sampleList,'Mostrar mais músicas');
+  const radioHint=addHint(radioGroup,$('radio-stations'),'Mostrar mais rádios');
+  document.addEventListener('puts-intro-finished',()=>{
+   hints.abort();
+   songHint.remove();
+   radioHint.remove();
+  },{once:true});
   intro.openSources=()=>{
    const radio=$('radio-options');
+   for(const hint of [songHint,radioHint])hint.setAttribute('aria-label',PutsI18n.t(hint.dataset.hintLabel));
+   sample.dataset.peek=radio.dataset.peek='';
+   const next=sampleRows.find(row=>!row.button.classList.contains('intro-sample')&&row.track!==avsPlayer.currentTrack);
+   songHint.firstChild.textContent=next?.track.name||'';
+   sampleList.scrollTop=0;
    radio.removeAttribute('name');
    sourcePanel(true,trackPicker);
    $('sample-audio').open=radio.open=true;
@@ -308,7 +352,9 @@
   };
   intro.resetSources=()=>{
    const radio=$('radio-options');
-   radio.open=$('sample-audio').open=false;
+   delete sample.dataset.peek;
+   delete radio.dataset.peek;
+   radio.open=sample.open=false;
    radio.setAttribute('name','audio-source');
    renderRadios();
   };
@@ -440,9 +486,18 @@
    matches.sort((a,b)=>Number(favorites.has(b.url))-Number(favorites.has(a.url))||collator.compare(a.name,b.name));
   }
   const choosing=document.documentElement.dataset.intro==='choose';
-  const visible=choosing?(intro.station?[intro.station]:[]):matches.slice(0,radioLimit);
-  if(choosing&&!intro.station)$('radio-status').textContent=PutsI18n.t(intro.exhausted?'Esta rádio está indisponível. Tente outra estação.':'Sintonizando…');
-  if(choosing&&intro.station&&!avsPlayer.pendingStation)$('radio-status').textContent='';
+  const compact=choosing&&$('radio-options').hasAttribute('data-peek');
+  if(choosing&&intro.station)matches.sort((a,b)=>Number(b.url===intro.station.url)-Number(a.url===intro.station.url));
+  const visible=compact?(intro.station?[intro.station]:[]):matches.slice(0,radioLimit);
+  if(compact){
+   const hint=$('radio-options').querySelector('.intro-reveal');
+   const next=matches.find(entry=>entry.url!==intro.station?.url);
+   hint.firstChild.textContent=next?.name||'';
+   hint.hidden=!next;
+  }
+  if(choosing&&!compact&&!intro.station)$('radio-status').textContent='';
+  if(compact&&!intro.station)$('radio-status').textContent=PutsI18n.t(intro.exhausted?'Esta rádio está indisponível. Tente outra estação.':'Sintonizando…');
+  if(compact&&intro.station&&!avsPlayer.pendingStation)$('radio-status').textContent='';
   const urls=new Set(visible.map(entry=>entry.url));
   for(const [url,button] of stationButtons){
    if(urls.has(url))continue;

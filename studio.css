@@ -1154,7 +1154,7 @@ html[data-intro] #source-panel .audio-choice::before,html[data-intro] #source-pa
  50%,94%{opacity:0}
 }
 
-.visual-heading[data-settings-level="0"]>:not(.preset-title-row){display:none!important}
+.visual-heading[data-settings-level="0"]>:not(.preset-title-row,#model-picker){display:none!important}
 #visual-screen .preset-deck .cycle-button{flex-direction:column;gap:2px;padding:0}
 .cycle-dots{display:inline-grid;grid-auto-flow:column;grid-auto-columns:8px;place-items:center;color:var(--ink)}
 .cycle-dots>span{width:4px;height:4px;border-radius:99px;background:currentColor;opacity:.42}
@@ -2293,3 +2293,30 @@ html .app-header #about-toggle.brand,#about-dialog #about-title{
 #party-dialog p{margin:0}
 #party-dialog::backdrop{background:#02051299}
 #party-tip{color:#ffce8b}
+
+/* Compact model controls below the visual title. */
+.visual-heading[data-settings-level="0"] #model-picker{
+ display:flex;flex-wrap:wrap;gap:5px;width:fit-content;max-width:min(440px,90vw);
+ max-height:22vh;overflow:auto;pointer-events:auto;justify-content:flex-start;
+}
+.visual-heading[data-settings-level="0"] #model-picker :is(.shader-choice-bank,.look-row:not([hidden])){display:contents}
+.visual-heading[data-settings-level="0"] #model-picker :is(.look-row>span,.model-summary,button span),.visual-heading[data-settings-level="0"] #model-picker .model-options button::before{display:none}
+.visual-heading[data-settings-level="0"] #model-picker .model-options{
+ display:flex;flex-flow:row wrap;position:static;gap:2px;padding:2px;max-width:100%;
+ background:var(--surface);border-radius:12px;pointer-events:auto;
+}
+.visual-heading[data-settings-level="0"] #model-picker .model-options button{
+ display:grid;place-items:center;flex:none;width:26px;height:26px;min-width:0;min-height:0;
+ padding:0;border-radius:9px;border:1px solid transparent;background:transparent;
+}
+.visual-heading[data-settings-level="0"] #model-picker button:not(:has(svg))::after{
+ content:"";width:7px;height:7px;border-radius:50%;background:currentColor;
+}
+.visual-heading[data-settings-level="0"] #model-picker button:is(:hover,[aria-pressed=true]){
+ color:var(--accent);border-color:currentColor;background:color-mix(in srgb,currentColor 14%,transparent);
+}
+#library-dialog .preset-art[style*="--slice"]::after{
+ display:block;inset:auto;transform:none;opacity:1;border:0;border-radius:0;animation:none;
+ content:"";position:absolute;bottom:0;left:var(--offset,0);width:var(--slice,0);
+ height:3px;background:var(--accent);pointer-events:none;z-index:2;
+}

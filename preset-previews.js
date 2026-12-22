@@ -107,8 +107,14 @@
    p.resetMatrix();p.colorMode(p.RGB,255);p.background(3,6,12);
    if(live)target.el.append(p.canvas);
    while(current()&&(count<frames||live)){
-    p.push();try{p.resetMatrix();draw(p,sample(count,live),state);}finally{p.pop();}
-    if(++count===frames&&(exporting||!cache.has(key))){
+    p.push();
+    try{
+     p.resetMatrix();
+     const frame=sample(count,live);
+     frame.presetParams=live?target.variant?.params:undefined;
+     draw(p,frame,state);
+    }finally{p.pop();}
+    if(++count===frames&&!live&&(exporting||!cache.has(key))){
      savePreview(p,target);target.el.dataset.loading='false';
     }
     // Yield after each static frame and limit animated hover to twelve frames per second.
@@ -155,12 +161,32 @@
    if(entry.value.startsWith('file:')&&!cache.has(entry.value)){const url='./assets/previews/'+entry.value.slice(5).replaceAll('/','_').replace(/\.(?:js|frag)$/,'')+'.webp';cache.set(entry.value,url);}
    targets.set(el,target);observer.observe(el);
    if(cache.has(entry.value))queueMicrotask(()=>{const url=cache.get(entry.value);if(url)attachImage(target,url);});
+   let variants;
+   function scrub(event){
+    if(event.pointerType!=='mouse'||reducedMotion.matches)return;
+    variants??=PresetSettings.cardVariants(entry.value);
+    if(variants.length<2)return;
+    const {left,width}=el.getBoundingClientRect();
+    const index=Math.max(0,Math.min(variants.length-1,Math.floor((event.clientX-left)/width*variants.length)));
+    if(target.variant===variants[index])return;
+    target.variant=variants[index];
+    el.style.setProperty('--slice',100/variants.length+'%');
+    el.style.setProperty('--offset',100*index/variants.length+'%');
+   }
+   card.addEventListener('pointermove',scrub);
    card.addEventListener('pointerenter',event=>{
+    scrub(event);
     if(event.pointerType!=='mouse'||reducedMotion.matches)return;
     clearTimeout(hoverTimer);
     hoverTimer=setTimeout(()=>{if(eligible(target)){hover=target;pump();}},140);
    });
+   card.addEventListener('click',event=>{
+    if(event.detail&&event.target.closest('.preview-pick'))target.variant?.select();
+   },true);
    card.addEventListener('pointerleave',()=>{
+    variants=target.variant=undefined;
+    el.style.removeProperty('--slice');
+    el.style.removeProperty('--offset');
     clearTimeout(hoverTimer);
     if(hover===target){hover=null;pump();}
    });
@@ -194,7 +220,12 @@
  };
  function stopHover(){clearTimeout(hoverTimer);hover=null;}
  document.addEventListener('visibilitychange',()=>{if(document.hidden)stopHover();else pump();});
- new MutationObserver(()=>{if(available())pump();else stopHover();}).observe(dialog,{attributes:true,attributeFilter:['open']});
+ new MutationObserver(()=>{
+  if(!available()){stopHover();return;}
+  // Start loading p5 while the user browses the static thumbnails.
+  if(!reducedMotion.matches)loadP5().catch(()=>{});
+  pump();
+ }).observe(dialog,{attributes:true,attributeFilter:['open']});
  document.addEventListener('avs-library-changed',()=>{
   for(const entries of [sourceCache,cache]){
    for(const key of entries.keys())if((key.startsWith('local:')||key.startsWith('lab-local:')))entries.delete(key);

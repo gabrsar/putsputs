@@ -220,7 +220,11 @@
   applyAnalytics(choice);
   if (window.PutsOnboarding?.active) {
     emit('tutorial_begin');
-    document.addEventListener('puts-intro-finished', offerChoice, {once: true});
+    document.addEventListener('puts-intro-finished', () => {
+      const ending = window.PutsOnboarding.notice;
+      if (ending) ending.finished.then(offerChoice, offerChoice);
+      else offerChoice();
+    }, {once: true});
   } else {
     offerChoice();
   }
