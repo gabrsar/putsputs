@@ -62,7 +62,9 @@ const targetHue=(timbreHue+hueDelta(timbreHue,338)*warmth*.72+360)%360;
 s.hue??=targetHue;
 if(total>.001)s.hue=(s.hue+hueDelta(s.hue,targetHue)*(1-Math.exp(-audioDt/5.2))+360)%360;
 // Only new rows take the pointer color. Recorded rows retain their own hue.
-const hue=a.introActivated?0:heat==null?s.hue:222+138*heat;
+// The eight-beat terrain phrase travels from green through cyan to blue.
+if(a.introActivated)s.introAge=(s.introAge??0)+audioDt;
+const hue=a.introActivated?142+76*clamp((s.introAge-.65)/3.3):heat==null?s.hue:222+138*heat;
 const HISTORY=24,RATE=12,COLS=48,WIDTH=Math.max(1500,2*(1180-400)*Math.tan(Math.PI*.20)*(w/h)*1.18),LENGTH=12600,FRONT=400;
 if(!s.g){
   s.noise=createTerrainNoise(a.seed??1337);

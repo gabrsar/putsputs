@@ -18,6 +18,8 @@
  for(const shape of ['sphere','torus','cube'])byKey.set('wireframe-'+shape,byKey.get('wireframe-orbital'));
  const oldMoGraph=["mograph-recursive-array","mograph-cubic-ocean","mograph-helical-machine","mograph-radial-bloom","mograph-kinetic-lattice","mograph-infinite-corridor","mograph-morphing-swarm","mograph-mechanical-mandala"];
  for(const name of oldMoGraph)byKey.set(name,byKey.get('mograph'));
+ const tubes=window.PutsVFD?.models??[];
+ if(byKey.has('vfd'))for(const id of tubes)byKey.set('vfd-'+id,byKey.get('vfd'));
  const settings=['visual-speed','visual-brightness','render-quality','preset-seed'];
  const buttons=[$('share-current'),$('share-visual')].filter(Boolean);
  let current=null,resetTimer;
@@ -25,6 +27,8 @@
  const read=()=>byKey.get(readKey())||null;
  const legacyLook=()=>{
   const key=readKey(),model=new URL(location.href).searchParams.get('fractal-model');
+  const tube=tubes.indexOf(key==='vfd'?new URL(location.href).searchParams.get('vfd-model'):key?.startsWith('vfd-')?key.slice(4):null);
+  if(tube>=0)return tube;
   if(key==='relativistic-odyssey'){
    const journey=new URL(location.href).searchParams.get('odyssey-model');
    if(/^[0-8]$/.test(journey))return Number(journey);
@@ -74,6 +78,8 @@
  }
  function address(){
   const url=new URL(location.href),key=byValue.get(current);
+  if(key==='vfd'&&typeof PresetSettings!=='undefined')url.searchParams.set('vfd-model',tubes[PresetSettings.modelFor(current)??0]);
+  else url.searchParams.delete('vfd-model');
   if(key==='relativistic-odyssey'&&typeof PresetSettings!=='undefined')url.searchParams.set('odyssey-model',PresetSettings.modelFor(current)??0);
   else url.searchParams.delete('odyssey-model');
   if(key==='mandelbrot-dive'&&typeof PresetSettings!=='undefined')url.searchParams.set('dive-model',String(PresetSettings.model||0));

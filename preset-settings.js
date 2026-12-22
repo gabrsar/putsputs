@@ -121,10 +121,29 @@ const PresetSettings=(()=>{
   slider('hue','Rotação de matiz',-180,180,5,0),
   slider('reactivity','Resposta à música',.35,1.75,.05,1)
  ];
- const vfd=[
-  slider('glow','Halo do fósforo',0,1.5,.05,1),
-  slider('ghost','Segmentos apagados',0,.035,.001,.005),
-  slider('meter','Sensibilidade das barras',.5,1.8,.05,1)
+ const tubeChoice=(name,label,options,value=0)=>({name,label,options,min:0,max:options.length-1,step:1,value});
+ const tubeFields=[
+  tubeChoice('tubeInfo','Leitura',['Automática','FPS','Hora','Hora e data']),
+  tubeChoice('tubeBars','Barras clássicas',['Barras','Linha','Espelhado']),
+  tubeChoice('tubeProfile','Hardware',['Factory New','Well Preserved','Vintage','Loose Contact','Overdrive','Experimental'],1),
+  tubeChoice('tubeCalm','Movimento e flashes',['Normal','Reduzidos']),
+  tubeChoice('tubeColor','Fósforo',['Original','Verde','Ciano','Âmbar','Vermelho']),
+  tubeChoice('tubeSDR','Saída',['HDR automático','SDR']),
+  slider('tubePower','Emissão',0,5,.1,2.5),
+  slider('tubeExposure','Exposição',.15,2,.05,1),
+  slider('tubeHDR','Pico HDR',1,8,.25,3),
+  slider('tubeGain','Sensibilidade',.1,2.5,.05,1),
+  slider('tubePersistence','Persistência',.25,4,.05,1),
+  slider('tubeDetail','Grade e textura',0,1.5,.05,1),
+  slider('tubeBloom','Dispersão da luz',0,2,.05,1),
+  slider('tubeGlass','Reflexos',0,2,.05,1),
+  slider('tubeTint','Vidro fumê',0,2,.05,.85),
+  slider('tubeAge','Desgaste',0,2,.05,1),
+  slider('tubeFault','Instabilidade',0,2,.05,1),
+  slider('tubeVibration','Vibração',0,3,.05,1),
+  slider('tubeFX','Efeitos artísticos',0,1,.05,1),
+  slider('tubeBurst','Pulso de luz',0,1,.05,0),
+  slider('tubeWave','Onda no vidro',0,1,.05,0)
  ];
  function moGraphFields(){
   return [
@@ -195,8 +214,7 @@ const PresetSettings=(()=>{
    {name:'rainLevel',label:'Nível de chuva',options:['Garoa','Chuva','Chuva forte','Tempestade'],min:0,max:3,step:1,value:1},
    slider('rain','Densidade da chuva',0,2,.05,1)
   ],
-  'file:presets/vfd-observatory.js':vfd,
-  'file:presets/vfd-pixel-matrix.js':vfd,
+  'file:presets/vfd.js':tubeFields,
   'file:presets/kaleido-liquid.js':[
    slider('mutation','Velocidade da mutação',.25,2,.05,1),
    slider('trail','Persistência dos rastros',.35,1.8,.05,1),
@@ -242,8 +260,7 @@ const PresetSettings=(()=>{
   'file:presets/kaleido-liquid.js':['model','Original','Espelhos fixos','Pétalas fixas','Contrarrotação','Rastros de luz'],
   'file:presets/perlin-current.js':['model','Original','Papel escuro','Veios finos','Lavagem forte','Fissuras largas'],
   'file:presets/terrain-history.js':['terrainMode','Original','Aurora','Tempestade','Espiral','Espelhado'],
-  'file:presets/vfd-observatory.js':meters,
-  'file:presets/vfd-pixel-matrix.js':meters,
+  'file:presets/vfd.js':['model','Observatório','Matriz','Monitor','Fita','Catedral','Fase','Horizonte','Iso','Órbita','Aquário','Campo','Túnel','Relevo','Pontos','Proto 07'],
   'file:presets/kaleido-silk.js':['silkMode','Original','9×','5×','12×','Simetria fluida'],
   'file:presets/embroidery-hoop.js':['stitchMode','Original','Costura de picos','Rosa bordada','Jardim bordado','Rosácea bordada','Linha arco-íris','Contorno contrastante','Linha grossa','Linha fina'],
   'file:presets/guitar-resonance.js':['model','Original','Câmera lenta','Aliasing estroboscópico','Amplitude alta'],
@@ -389,7 +406,7 @@ const PresetSettings=(()=>{
  ];
  const clamp=(value,min,max)=>Math.max(min,Math.min(max,value));
 
- const sharedFields=new Set(common.map(field=>field.name));
+ const sharedFields=new Set([...common,...tubeFields].map(field=>field.name));
  function intensity(index){
   const level=variations[index]?.level;
   return level?clamp(stageLook.levels?.[level]??100,0,100)/100:1;
@@ -970,6 +987,9 @@ const PresetSettings=(()=>{
    }));
   }
   function sync(){
+   if(look.key==='file:presets/vfd.js'){
+    for(const {field,input} of controls)if(field.name==='tubeBars')input.parentElement.hidden=options.value>1;
+   }
    for(const control of treeControls)control.hidden=look.fieldValue('uniform:Cenario')!==1;
    for(const update of summaries)update();
    for(const {row,mode} of scopedRows)row.hidden=!(options.value&mode);
@@ -1025,6 +1045,20 @@ const PresetSettings=(()=>{
    if(['hue','saturation'].includes(field.name))look.introColors=false;
   }
   const controls=[];
+  const sections=new Map();
+  function parentFor(field){
+   if(!tubeFields.includes(field)||['tubeInfo','tubeBars','tubeProfile','tubeColor','tubeCalm','tubePower','tubeGain'].includes(field.name)){
+    return field.name.startsWith('uniform:')?shaderPanel:panel;
+   }
+   const title=['tubeAge','tubeFault','tubeVibration','tubePersistence'].includes(field.name)?'Eletrônica e mecânica':
+    ['tubeFX','tubeWave','tubeBurst'].includes(field.name)?'Efeitos artísticos':'Vidro e saída';
+   if(!sections.has(title)){
+    const details=document.createElement('details'),summary=document.createElement('summary');
+    summary.textContent=title;summary.className='field';summary.style.cursor='pointer';
+    details.append(summary);sections.set(title,details);
+   }
+   return sections.get(title);
+  }
   for(const field of look.fields){
    if(field.effectSwitch)continue;
    const label=document.createElement('label'),input=document.createElement(field.options?'select':'input');
@@ -1051,8 +1085,9 @@ const PresetSettings=(()=>{
     else look.persist();
    };
    controls.push({field,input,output});
-   (field.name.startsWith('uniform:')?shaderPanel:panel).append(label);
+   parentFor(field).append(label);
   }
+  panel.append(...sections.values());
   if(look.drawingReset){
    const restart=document.createElement('button');
    restart.type='button';restart.className='text-button';restart.textContent='Reiniciar desenho';
@@ -1108,6 +1143,12 @@ const PresetSettings=(()=>{
   const values={};
   const choices=variations;
   const options=modelOptions(key,labels,record,randomizeLook,milkdrop);
+  // Override the displayed model only. Keep the user's saved variations intact.
+  const intro=globalThis.PutsOnboarding;
+  if(intro?.active){
+   if(key==='file:presets/terrain-history.js')options.value=0;
+   if(key==='file:presets/vfd.js'&&intro.plate)options.value=Math.max(0,window.PutsVFD.models.indexOf(intro.plate));
+  }
   let renderedModel=options.value,modelPreview,stylePreview;
   let styleFrame=0,styleTarget,night=0,nightMix=0,prismOffset=0;
   const visibleStyle=()=>stylePreview??stageLook.style;
@@ -1171,6 +1212,9 @@ const PresetSettings=(()=>{
    tick(start);
   }
   load();
+  if(intro?.active&&key==='file:presets/vfd.js'&&intro.plate){
+   Object.assign(values,{tubeColor:0,tubeBars:0,tubeInfo:0});
+  }
   const introColors=!randomizeLook&&stageLook.style===0&&(stageLook.palette??'original')==='original'&&key==='file:presets/terrain-history.js'&&document.documentElement.dataset.intro==='welcome';
   return {key,introColors,record,fields,values,models:labels,options,drawingReset:key==='file:presets/organic-mycelium.js',applyModel(){this.previewModel();},variations:choices,load,
   get visibleStyle(){return visibleStyle();},
@@ -1278,9 +1322,9 @@ const PresetSettings=(()=>{
  updateStage();
  function requestModel(key,mods){
   const record=saved[key]??={model:0,edits:{}};
-  if(key==='file:presets/relativistic-odyssey.js')record.model=mods;
+  if(key==='file:presets/relativistic-odyssey.js'||key==='file:presets/vfd.js')record.model=mods;
   else record.mods=mods;
   save(storageKey,saved);
  }
- return {bind,activate,enableCalm:()=>active?.enableCalm(),requestModel,modelFor:key=>active?.key===key?active.options.value:(key==='file:presets/relativistic-odyssey.js'?saved[key]?.model:saved[key]?.mods),get model(){return active?.options.value;},refreshFilter,afterDraw,get reactivity(){return active?.values.reactivity??1;},get speed(){return Number(tempo.value)*(active?.values.motion??1);}};
+ return {bind,activate,enableCalm:()=>active?.enableCalm(),requestModel,modelFor:key=>active?.key===key?active.options.value:(key==='file:presets/relativistic-odyssey.js'||key==='file:presets/vfd.js'?saved[key]?.model:saved[key]?.mods),get model(){return active?.options.value;},refreshFilter,afterDraw,get reactivity(){return active?.values.reactivity??1;},get speed(){return Number(tempo.value)*(active?.values.motion??1);}};
 })();

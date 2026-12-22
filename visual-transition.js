@@ -16,7 +16,7 @@
  uniform sampler2D outgoing,incoming;
  uniform vec2 size;
  uniform float progress;
- uniform bool reveal;
+ uniform bool reveal, handoff;
  out vec4 color;
 
  // Convert the display RGB textures to Oklab before mixing their colors.
@@ -48,6 +48,15 @@
  }
  void main(){
    vec2 uv=gl_FragCoord.xy/size;
+   if(handoff){
+     // Ease the old image away while the new scene settles into focus.
+     float center=.5+.32*(uv.x-.5)+.08*(uv.y-.5);
+     float weight=smoothstep(center-.30,center+.30,progress);
+     vec2 from=.5+(uv-.5)*(1.+.065*progress);
+     vec2 to=.5+(uv-.5)*(1.-.055*(1.-progress));
+     color=vec4(mix(texture(outgoing,from).rgb,texture(incoming,to).rgb,weight),1.);
+     return;
+   }
    if(reveal){
      vec2 p=uv-.5;
      p.x*=min(size.x/size.y,2.);
@@ -93,7 +102,7 @@
    gl.deleteProgram(program);
    return null;
   }
-  const uniforms=Object.fromEntries(['outgoing','incoming','size','progress','reveal']
+  const uniforms=Object.fromEntries(['outgoing','incoming','size','progress','reveal','handoff']
    .map(name=>[name,gl.getUniformLocation(program,name)]));
   gl.useProgram(program);
   const textures=['outgoing','incoming'].map((name,index)=>{
@@ -102,6 +111,8 @@
    gl.bindTexture(gl.TEXTURE_2D,texture);
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
    gl.uniform1i(uniforms[name],index);
    return texture;
   });
@@ -126,6 +137,7 @@
    }
    gl.uniform2f(uniforms.size,w,h);
    gl.uniform1f(uniforms.progress,x);
+   gl.uniform1i(uniforms.handoff,t.handoff?1:0);
    gl.uniform1i(uniforms.reveal,t.reveal?1:0);
    gl.drawArrays(gl.TRIANGLES,0,3);
    t.uploadedOutgoing=true;
@@ -148,7 +160,7 @@
   if(x===0){paint(t.canvas,t.old);return;}
   if(x>=1){paint(t.canvas,t.next);return;}
   const weight=ease(x);
-  const useMixer=t.reveal||(!t.frozen&&!cheap);
+  const useMixer=t.handoff||t.reveal||(!t.frozen&&!cheap);
   if(useMixer&&mixer===undefined)mixer=createMixer();
   const frame=useMixer?mixer?.draw(t,t.reveal?x:weight):null;
   if(frame){paint(t.canvas,frame);return;}
@@ -181,16 +193,17 @@
    finish();
    const ctx=next.getContext('2d');ctx.fillStyle='#000';ctx.fillRect(0,0,next.width,next.height);
    const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
-   const reveal=!!frozen&&!reducedMotion;
-   active={canvas,old,next,previous,frozen:!!frozen,reveal,elapsed:0,
-    duration:reducedMotion ? .35 : reveal ? 1.4 : .82,oldFailed:false,interrupted,oldPainted:!!frozen||interrupted};
+   const demoFade=window.PutsOnboarding?.demoFade;
+   const reveal=!!frozen&&!reducedMotion&&!demoFade;
+   active={canvas,old,next,previous,frozen:!!frozen,reveal,handoff:!!demoFade&&!reducedMotion,elapsed:0,
+    duration:reducedMotion ? .35 : demoFade || (reveal ? 1.4 : .82),oldFailed:false,interrupted,oldPainted:!!frozen||interrupted};
    active.animateOutgoing=!!previous.animateOutgoing&&!interrupted;
    if(frozen||interrupted)paint(canvas,old);
   },
   render(p,a,drawCurrent){
    const t=active;if(!t){drawCurrent();return;}
    // A resize is harmless: the independent buffers scale on copy, then follow the new canvas.
-   if(a.reducedMotion&&t.reveal&&t.elapsed===0){t.reveal=false;t.duration=.35;}
+   if(a.reducedMotion&&(t.reveal||t.handoff)&&t.elapsed===0){t.handoff=t.reveal=false;t.duration=.35;}
    const liveOutgoing=t.animateOutgoing&&t.started&&!t.oldFailed;
    const freezeOutgoing=!liveOutgoing&&(t.frozen||t.interrupted||a.renderTransitionCheap||t.previous.mode.nativeShader);
    if(!freezeOutgoing||!t.oldPainted){

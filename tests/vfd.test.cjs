@@ -1,0 +1,87 @@
+const test=require('node:test'),assert=require('node:assert/strict');
+const vm=require('node:vm'),fs=require('node:fs');
+const context=vm.createContext({window:{},Path2D:class{ellipse(){}}});
+for(const file of ['core','plates'])vm.runInContext(fs.readFileSync(require.resolve('../vfd-'+file+'.js'),'utf8'),context);
+const V=context.window.PutsVFD;
+const options={age:.4,instability:1,vibration:1,persistence:1,calm:false};
+function frames(f,n,level,rate=60){
+ for(let i=0;i<n;i++)f.update({bass:level,mid:level*.5,treble:level*.3,level,dt:1/rate},1/rate,1,false);
+}
+test('VFD silence, quiet, attack, peak hold, release, then idle',()=>{
+ const f=V.signals();
+ frames(f,60,0);assert.equal(f.energy,0);
+ frames(f,40,.03);assert.ok(f.energy>0&&f.energy<.03);
+ frames(f,1,1);assert.equal(f.pulse,1);
+ frames(f,40,1);const held=f.peak[0];assert.ok(held>.98);
+ frames(f,24,0);assert.equal(f.peak[0],held);assert.ok(f.bass<.2);
+ frames(f,360,0);assert.ok(f.energy<.001&&f.activity<.001&&f.peak[0]<.001);
+});
+test('VFD envelopes track elapsed time and stereo channels independently',()=>{
+ const f=V.signals(),g=V.signals();
+ frames(f,30,1,30);frames(g,120,1,120);
+ assert.ok(Math.abs(f.bass-g.bass)<.001);
+ for(let i=0;i<180;i++)f.update({stereo:{available:true,left:{rms:.3},right:{rms:.001},correlation:-.8}},1/60,1,false);
+ assert.ok(f.bands[32]>.8&&f.bands[33]<.04&&f.correlation<-.79);
+});
+test('VFD contacts fail together, recover and repeat deterministically',()=>{
+ function run(calm){
+  const g=V.plate(30),f=V.signals();
+  for(let i=0;i<12;i++)g.box(i,0,1,1,'ice',1,{group:i%2});
+  const h=V.hardware(g.cells,30),trace=[];
+  for(let i=0;i<2400;i++){
+   frames(f,1,i===99?1:0);
+   h.update(f,1/60,{...options,calm});
+   trace.push(g.cells.filter(c=>c.contact<.84).length);
+   if(i===100)assert.equal(h.springs[0][2]===0,calm);
+  }
+  assert.ok(Math.abs(h.springs[0][2])<1e-6);
+  return trace;
+ }
+ const trace=run(false);assert.deepEqual(trace,run(false));
+ assert.ok(trace.includes(6)&&trace.includes(1)&&trace.lastIndexOf(0)>trace.indexOf(6));
+ assert.equal(Math.max(...run(true)),0);
+});
+test('All VFD plates have finite artwork and respond without changing geometry',()=>{
+ for(const id of V.models){
+  const g=V.makePlate(id,4);
+  const h=V.hardware(g.cells,4),f=V.signals(),count=g.cells.length;
+  assert.ok(count>30&&g.cells.every(c=>c.bounds.every(Number.isFinite)),id);
+  f.useMatrix=id==='pixel-matrix';
+  frames(f,60,0);h.update(f,.1,options);const dark=h.output.slice();
+  frames(f,120,.95);h.update(f,.1,options);
+  assert.equal(g.cells.length,count);
+  assert.ok(h.output.every(Number.isFinite)&&h.output.some((x,i)=>Math.abs(x-dark[i])>.15),id);
+ }
+});
+test('VFD has one library entry and compact variants, with a labeled FPS and date cycle',()=>{
+ const library=fs.readFileSync(require.resolve('../preset-library.js'),'utf8');
+ assert.equal(library.match(/"path": "presets\/vfd[^"]*\.js"/g).length,1);
+ assert.equal(V.models.length,15);
+ const f=V.signals(),a={clock:{hour:8,minute:9,day:4,month:3,year:2027},fps:60,sourceName:'Água'};
+ const scan=()=>f.update(a,1/60,1,false);
+ scan();assert.equal(f.digits,'08:09');assert.equal(f.caption,'AGUA');
+ a.mouse={inside:true,clicked:true};
+ scan();assert.equal(f.footer.trim(),'60 FPS');
+ scan();assert.equal(f.footer.trim(),'08:09');
+ scan();assert.equal(f.caption,'04/03/2027');assert.equal(f.digits,'08:09');
+ scan();assert.equal(f.info,0);
+});
+test('VFD stays still through kick patterns and sustained bass, with a small isolated response',()=>{
+ for(const rate of [30,60,120]){
+  const f=V.signals(),g=V.plate(42);
+  g.box(0,0,1,1);
+  const hw=V.hardware(g.cells,42);
+  function step(level){
+   f.update({level,bass:1,mid:level,treble:level,rhythm:{beatPulse:1,onset:1}},1/rate,1,false);
+   hw.update(f,1/rate,options);
+   return Math.max(...hw.springs.map(s=>Math.abs(s[2])));
+  }
+  for(let i=0;i<rate*5;i++)assert.equal(step(i%(rate/2)<rate*.1?.36:.1),0);
+  const displacement=step(.7);
+  assert.ok(displacement>0&&displacement<.03);
+  for(let i=1;i<rate*3;i++){
+   assert.ok(step(i%(rate/2)===0?.7:.1)<.03);
+   if(i>=rate)assert.ok(f.pulse<.00001);
+  }
+ }
+});

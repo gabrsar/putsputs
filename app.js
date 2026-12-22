@@ -398,6 +398,21 @@ function apply({randomizeLook=false,compiledShader=null,frame=null,prepared=null
   }
   const shader=pendingShader=compiled;
   const render=shader?.draw??new Function('p','a','s',code);
+  // Warm up a native stage offscreen while its predecessor keeps drawing.
+  if(!prepared&&!shader&&/^\/\/ @putsputs-prepare-stage\s*$/m.test(code)){
+   const look=PresetSettings.bind($('preset').value,null,randomizeLook);
+   const candidate={preparing:true,preparedLook:look};
+   loading.hidden=!!drawCode;
+   Promise.resolve().then(()=>render(sketch,{...a,seed:window.avsInputs?.selectedSeed(),presetParams:look.values},candidate)).then(()=>{
+    if(!isCurrent()){candidate.dispose?.();return;}
+    candidate.preparing=false;
+    apply({randomizeLook,prepared:candidate});
+   }).catch(error=>{
+    candidate.dispose?.();
+    if(isCurrent()){loading.hidden=true;$('error').textContent=error.message;}
+   });
+   return true;
+  }
   // Link the heavy city programs while the current scene keeps playing.
   // Defer capturing its last frame until the new program is actually ready.
   if(!prepared&&!shader&&/^\/\/ @putsputs-prepare-program\s*$/m.test(code)){
@@ -455,7 +470,7 @@ function apply({randomizeLook=false,compiledShader=null,frame=null,prepared=null
    };
    return true;
   }
-  const look=PresetSettings.bind($('preset').value,shader,randomizeLook);
+  const look=prepared?.preparedLook??PresetSettings.bind($('preset').value,shader,randomizeLook);
   const fn=(p,a,s)=>{a.playRadarBleep=drawCode===fn?playRadarBleep:undefined;a.presetParams=look.values;look.updateShader();render(p,a,s);};
   const outgoing=freeze?(frame||transition.capture(sketch.canvas)):null;
   const oldHost=sketch;

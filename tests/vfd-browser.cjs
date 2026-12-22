@@ -1,0 +1,89 @@
+const {chromium}=require('../lab-src/node_modules/playwright');
+const fs=require('node:fs');
+(async()=>{
+ const browser=await chromium.launch({channel:'chrome',args:['--mute-audio','--enable-gpu','--no-first-run']});
+ try{
+ const page=await browser.newPage({viewport:{width:1240,height:580}});
+ page.on('pageerror',e=>{console.error(e);process.exitCode=1;});
+ await page.goto('http://localhost:7777/tests/vfd.html');
+ fs.mkdirSync('.dev/vfd',{recursive:true});
+ const save=(id,url)=>fs.writeFileSync('.dev/vfd/'+id+'.png',Buffer.from(url.split(',')[1],'base64'));
+ for(const id of await page.evaluate(()=>Object.keys(PutsVFD.plates))){
+  save(id,await page.evaluate(id=>plate(id),id));
+ }
+ console.log(await page.evaluate(()=>{const gl=s.renderer.gl;return {gpu:gl.getParameter(gl.getExtension('WEBGL_debug_renderer_info').UNMASKED_RENDERER_WEBGL),float:s.renderer.floating,hdr:matchMedia('(dynamic-range: high)').matches,status:s.renderer.hdr.status}}));
+ for(const [id,width,height] of [['prototype',2560,1440],['prototype',3840,2160],['terrain',3840,2160],['fine',3840,2160],['magnetic',3840,2160],['stereo',480,900]]){
+  await page.evaluate(id=>{key=id;draw();},id);
+  console.log(id,width,await page.evaluate(async([width,height])=>{
+   Object.assign(p,{width,height});draw();
+   const gl=s.renderer.gl,buf=new Uint8Array(4);
+   const sync=()=>gl.readPixels(width>>1,height>>1,1,1,gl.RGBA,gl.UNSIGNED_BYTE,buf);
+   sync();const start=performance.now();
+   for(let i=0;i<30;i++){sample(i,1);draw();}
+   sync();const ms=(performance.now()-start)/30;
+   if(gl.getError())throw Error('Render failed');
+   const next=()=>new Promise(r=>requestAnimationFrame(r));
+   const then=await next();
+   let now=then;
+   for(let i=0;i<60;i++){sample(i,.3+.7*Math.sin(i*.12)**2);draw();now=await next();}
+   return {batchMs:ms,frameHz:60000/(now-then)};
+  },[width,height]));
+ }
+ // Exercise extended canvas configuration even on an SDR monitor. This
+ // probes the API only and cannot establish physical display brightness.
+ console.log('Simulated HDR media query',await page.evaluate(async()=>{
+  if(!navigator.gpu)return 'WebGPU unavailable';
+  const match=window.matchMedia;
+  window.matchMedia=q=>q==='(dynamic-range: high)'?{matches:true}:match(q);
+  s.dispose();s.renderer=null;s.dispose=null;a.presetParams.tubeSDR=0;key='prototype';
+  Object.assign(p,{width:1240,height:580});
+  await PutsVFD.prepare(p,a,s,key);window.matchMedia=match;
+  const status=s.renderer.hdr.status;
+  const sampleGlass=canvas=>{
+   const ctx=document.createElement('canvas').getContext('2d');
+   ctx.drawImage(canvas,120,42,100,26,0,0,100,26);
+   const pixels=ctx.getImageData(0,0,100,26).data;
+   let sum=0;
+   for(let i=1;i<pixels.length;i+=4)sum+=pixels[i];
+   return sum/2600;
+  };
+  draw();
+  if(status==='extended'&&!s.renderer.hdr.canvas.isConnected)throw Error('Missing extended first frame');
+  const extended=status==='extended'?sampleGlass(s.renderer.hdr.canvas):null;
+  a.presetParams.tubeSDR=1;draw();
+  const sdr=sampleGlass(s.renderer.canvas);
+  if(extended!==null&&extended<sdr*.65)throw Error('HDR lost glass detail '+extended+' vs '+sdr);
+  if(!s.renderer.canvas.isConnected)throw Error('Failed SDR switch');
+  return {status,extended,sdr};
+ }));
+ await page.evaluate(()=>{
+  const get=WebGL2RenderingContext.prototype.getExtension;
+  WebGL2RenderingContext.prototype.getExtension=function(name){return name==='EXT_color_buffer_float'?null:get.call(this,name);};
+  s.dispose();s.renderer=null;s.dispose=null;plate('deck');
+  if(s.renderer.floating)throw Error('Fixed-point fallback not exercised');
+ });
+ // Test a real library switch with a fresh, muted browser context.
+ await page.context().addCookies([{url:'http://localhost:7777/',name:'putsputs-intro-v1',value:'done'}]);
+ await page.goto('http://localhost:7777/?preset=vfd-prototype',{waitUntil:'domcontentloaded'});
+ await page.waitForSelector('#stage .direct-webgl-stage');
+ if(!page.url().includes('vfd-model=prototype'))throw Error('Legacy link lost');
+ const hardware=page.locator('#preset-parameters select').filter({has:page.locator('option',{hasText:'Loose Contact'})});
+ await hardware.selectOption('3',{force:true});
+ const count=await page.locator('#model-picker .variant-choice').count();
+ if(count!==15)throw Error('Unexpected variants '+count);
+ await page.evaluate(()=>{window.firstTube=document.querySelector('#stage .direct-webgl-stage');});
+ await page.locator('#model-picker .variant-choice').nth(6).evaluate(b=>b.click());
+ await page.waitForFunction(()=>location.search.includes('vfd-model=horizon'));
+ await page.waitForTimeout(650);
+ if(!await page.evaluate(()=>firstTube===document.querySelector('#stage .direct-webgl-stage')))throw Error('Stage replaced');
+ if(await hardware.inputValue()!=='3')throw Error('Hardware selection lost');
+ await page.keyboard.press('f');
+ await page.waitForFunction(()=>!!document.fullscreenElement);
+ await page.setViewportSize({width:950,height:625});
+ await page.waitForTimeout(700);
+ const error=await page.locator('#error').textContent();
+ if(error||await page.locator('#stage .direct-webgl-stage').count()!==1)throw Error(error||'Unexpected canvas count');
+ if(await page.evaluate(()=>document.querySelector('#stage .direct-webgl-stage').width<1))throw Error('Canvas lost');
+ console.log('Stage switch, hardware, fullscreen, resize OK');
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

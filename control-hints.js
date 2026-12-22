@@ -247,13 +247,15 @@
     close();
     if (!el || !describe(el)) return;
     target = el;
-    target.setAttribute('data-control-hint-target', '');
-    if (event) press = {el, id: event.pointerId, x: event.clientX, y: event.clientY, shown: false};
     const titled = el.closest('[title]');
     if (titled?.title) {
       nativeTitle = {node: titled, value: titled.title};
       titled.title = '';
     }
+    // Suppress native titles above, but leave tutorial interactions to the guide.
+    if (document.documentElement.hasAttribute('data-intro')) return;
+    target.setAttribute('data-control-hint-target', '');
+    if (event) press = {el, id: event.pointerId, x: event.clientX, y: event.clientY, shown: false};
     timer = setTimeout(() => {
       show();
       if (event && press && !popup.hidden) press.shown = true;

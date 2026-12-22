@@ -1,0 +1,34 @@
+<!doctype html><meta charset=utf-8><link rel="icon" href="data:,"><title>VFD bench</title>
+<style>*{margin:0}body{background:black}canvas{width:100vw;display:block}</style>
+<script src="../vfd-glass.js"></script><script src="../vfd-core.js"></script><script src="../vfd-plates.js"></script>
+<script src="../vfd-optics.js"></script><script src="../vfd-output.js"></script>
+<body><script>
+const p={width:1240,height:580},s={},a={directWebGL:true,presentWebGL(c){if(!c.isConnected)document.body.append(c)},
+ seed:751,clock:{hour:19,minute:42,day:21,month:12,year:2026},sourceName:"PutsPuts / Stereo Test",analysisDt:1/60,dt:1/60,detailMagnitude:new Float32Array(2048),detailBinHz:48000/4096,presetParams:{tubeSDR:1}};
+let key='prototype';
+function sample(i,gain){
+ const t=i/60;
+ a.level=.19*gain;a.stereo={available:true,left:{rms:a.level},right:{rms:.56*a.level},correlation:Math.cos(t)};
+ for(let j=1;j<2048;j++){
+  const x=Math.log(j);
+  a.detailMagnitude[j]=gain*.033*(.011+.83*(.5+.5*Math.cos(3.7*x+t*3))**3+.1*(1+Math.sin(9*x-t*6))**2);
+ }
+}
+function draw(){PutsVFD.draw(p,a,s,key,1);}
+function plate(id,gain=1){
+ key=id;sample(0,gain);draw();
+ for(let i=1;i<156;i++){
+  sample(i,gain);s.signals.update(a,1/60,1,false);
+  s.hardware.update(s.signals,1/60,{age:.21,instability:.08,persistence:1,vibration:1});
+ }
+ draw();
+ const gl=s.renderer.gl,buf=new Uint8Array(p.width*p.height*4);
+ gl.readPixels(0,0,p.width,p.height,gl.RGBA,gl.UNSIGNED_BYTE,buf);
+ let lit=0;
+ for(let i=0;i<buf.length;i+=4)if(Math.max(buf[i],buf[i+1],buf[i+2])>112)lit++;
+ if(gain&&lit<350)throw Error('No visible light: '+id);
+ if(s.renderer.gl.getError())throw Error('GL error '+id);
+ return s.renderer.canvas.toDataURL();
+}
+plate(key);
+</script>

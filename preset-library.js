@@ -25,8 +25,7 @@
     {"name": "Sofá · trama setentista", "path": "presets/couch-jacquard.js", "text": "Tecido retro de chevrons entrelaçados, fios e cores de estofado. Ondulações suaves e reflexos passam pelos fios; clique troca a paleta."},
     {name:'Bordado · bastidor musical',path:'presets/embroidery-hoop.js',text:'Linhas costuram um desenho botânico conectado ao longo de minutos. Cada faixa de áudio tem seu ponto e sua cor. Clique troca o pano.'},
     {name:'Ruby · visuais para cães',path:'presets/dog-friendly.js',text:'Passarinhos cruzam o fundo devagar e formiguinhas passam em fila. De vez em quando, um passarinho leva uma bolinha no bico. Clique para lançar o próximo brinquedo.'},
-    {"name": "VFD · observatório de fósforo", "path": "presets/vfd-observatory.js", "text": "Analisador fluorescente verde, com fósforo luminoso e reflexos na grade junto das barras acesas."},
-    {"name": "VFD · matriz de pixels", "path": "presets/vfd-pixel-matrix.js", "text": "Matriz fluorescente âmbar de 104 × 36 pontos, relógio e halos locais sobre a grade escura."},
+    {"name": "VFD", "path": "presets/vfd.js", "text": "Quinze mostradores fluorescentes. Clique no visor para alternar FPS, hora e data."},
     {"name": "Sound Waves · matéria em interferência", "path": "presets/sound-wave-field.js", "text": "Campo amplo de interferência com duas fontes, waveform no relevo e vinheta suave; clique move a fonte e W alterna linhas/pontos."},
     {name:'Moiré Fluido · zoom e metamorfose',path:'presets/moire-fluid.js',text:'Moiré com espessura, cores, ângulos, zoom e proporções seguindo alvos aleatórios independentes e suaves.'},
     {name:'Relativistic Odyssey',path:'presets/relativistic-odyssey.js',text:'Atravesse um cinturão de destroços, mergulhe no plasma e veja a música ecoar em torno de um buraco negro.'},
@@ -428,6 +427,15 @@
       bag=[];
       announceLibrary();
     });
+  // Keep only the next cue in memory. Ordinary selections and live edits
+  // always read fresh source, even after the tutorial is interrupted.
+  let upcoming;
+  function prepareCue(value){
+    upcoming=value ? {value,source:getCode(value).then(async code=>{
+      if(MilkDrop.isPreset(code))await MilkDrop.preload(code);
+      return code;
+    }).catch(()=>null)} : null;
+  }
   select.onchange=async event=>{
     window.putsMetrics?.select(select.value,event.isTrusted?'manual':event.detail?.selectionKind);
     const randomizeLook=event.detail?.randomizeLook===true;
@@ -441,7 +449,9 @@
         await gardenPreparation;
         if(ticket!==revision)return;
       }
-      const code=await getCode(value);
+      const prepared=upcoming?.value===value ? upcoming.source : null;
+      upcoming=null;
+      const code=(prepared && await prepared) || await getCode(value);
       if(MilkDrop.isPreset(code))await MilkDrop.preload(code);
       if(ticket!==revision)return;
       if(!ShaderStudio.isShader(code))new Function('p','a','s',code);
@@ -522,7 +532,7 @@
     },
     setEnabled(value,enabled){if(enabled)disabled.delete(value);else disabled.add(value);persistEnabled();if(library.filter(entry=>inSequence(entryValue(entry))).length<2)stopShuffle();},
     setAllEnabled(enabled){disabled=new Set(enabled?[]:library.map(entryValue));persistEnabled();if(!enabled)stopShuffle();},
-    load,step,
+    load,step,prepareCue,
     random(){
       const eligible=library.filter(entry=>included(entryValue(entry))&&available(entryValue(entry))&&entryValue(entry)!==select.value);
       if(!eligible.length)return;

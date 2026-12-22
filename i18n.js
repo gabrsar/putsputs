@@ -613,6 +613,52 @@ O traço é menor e a caneta inverte o sentido com mais frequência quando o and
 Infinity · desenho por frequência|Infinity · drawing by frequency|Infinity · 频率绘图|Infinity · आवृत्ति से चित्र|Infinity · dibujo por frecuencia|Infinity · الرسم بالتردد
 Sofá · trama setentista|Couch · seventies weave|沙发 · 七十年代织纹|सोफ़ा · सत्तर के दशक की बुनावट|Sofá · trama setentera|الأريكة · نسيج السبعينيات
 Bordado · picos de linha|Embroidery · thread peaks|刺绣 · 丝线峰值|कढ़ाई · धागे की चोटियाँ|Bordado · picos de hilo|التطريز · قمم الخيوط
+Movimento e flashes|Motion and flashes|运动和闪烁|गति और चमक|Movimiento y destellos|الحركة والوميض
+Reduzidos|Reduced|减少|कम|Reducidos|مخفّض
+Fósforo|Phosphor|荧光粉|फ़ॉस्फ़र|Fósforo|الفوسفور
+HDR automático|Auto HDR|自动 HDR|स्वचालित HDR|HDR automático|HDR تلقائي
+Emissão|Emission|发光|उत्सर्जन|Emisión|الانبعاث
+Pico HDR|HDR peak|HDR 峰值|HDR पीक|Pico HDR|ذروة HDR
+Grade e textura|Grid and texture|栅格与纹理|ग्रिड और बनावट|Rejilla y textura|الشبكة والملمس
+Dispersão da luz|Light scattering|光散射|प्रकाश प्रकीर्णन|Dispersión de luz|تشتت الضوء
+Vidro fumê|Smoked glass|烟色玻璃|धुँधला काँच|Cristal ahumado|زجاج داكن
+Desgaste|Wear|老化|घिसाव|Desgaste|التآكل
+Instabilidade|Instability|不稳定性|अस्थिरता|Inestabilidad|عدم الاستقرار
+Vibração|Vibration|振动|कंपन|Vibración|الاهتزاز
+Efeitos artísticos|Artistic effects|艺术效果|कलात्मक प्रभाव|Efectos artísticos|المؤثرات الفنية
+Exposição|Exposure|曝光|एक्सपोज़र|Exposición|التعريض
+Persistência|Persistence|余辉|स्थायित्व|Persistencia|الاستمرارية
+Saída|Output|输出|आउटपुट|Salida|الإخراج
+Reflexos|Reflections|反射|प्रतिबिंब|Reflejos|الانعكاسات
+Verde|Green|绿色|हरा|Verde|أخضر
+Ciano|Cyan|青色|सियान|Cian|سماوي
+Âmbar|Amber|琥珀色|अंबर|Ámbar|كهرماني
+Vermelho|Red|红色|लाल|Rojo|أحمر
+Pulso de luz|Light pulse|光脉冲|प्रकाश स्पंदन|Pulso de luz|نبضة ضوء
+Onda no vidro|Glass ripple|玻璃波纹|काँच पर लहर|Onda en el cristal|موجة على الزجاج
+Eletrônica e mecânica|Electronics and mechanics|电子和机械|इलेक्ट्रॉनिक्स और यांत्रिकी|Electrónica y mecánica|الإلكترونيات والميكانيكا
+Vidro e saída|Glass and output|玻璃和输出|काँच और आउटपुट|Cristal y salida|الزجاج والإخراج
+VFD|VFD|VFD|VFD|VFD|VFD
+Quinze mostradores fluorescentes. Clique no visor para alternar FPS, hora e data.|Fifteen fluorescent displays. Click to cycle through FPS, time and date.|十五种荧光显示。点击切换帧率、时间和日期。|पंद्रह डिस्प्ले। FPS, समय और तारीख के लिए क्लिक करें।|Quince pantallas fluorescentes. Haz clic para ver FPS, hora y fecha.|خمس عشرة شاشة. انقر لتبديل معدل الإطارات والوقت والتاريخ.
+Observatório|Observatory|观测站|वेधशाला|Observatorio|مرصد
+Matriz|Matrix|点阵|मैट्रिक्स|Matriz|مصفوفة
+Monitor|Monitor|监听|मॉनिटर|Monitor|مراقب
+Fita|Tape|磁带|टेप|Cinta|شريط
+Catedral|Cathedral|教堂|कैथेड्रल|Catedral|كاتدرائية
+Fase|Phase|相位|फ़ेज़|Fase|طور
+Horizonte|Horizon|地平线|क्षितिज|Horizonte|أفق
+Iso|Iso|等轴|आइसो|Iso|مجسم
+Órbita|Orbit|轨道|कक्षा|Órbita|مدار
+Aquário|Aquarium|水族箱|एक्वेरियम|Acuario|حوض
+Campo|Field|磁场|क्षेत्र|Campo|مجال
+Túnel|Tunnel|隧道|सुरंग|Túnel|نفق
+Relevo|Terrain|地形|भूभाग|Relieve|تضاريس
+Pontos|Dots|光点|बिंदु|Puntos|نقاط
+Proto 07|Proto 07|原型 07|प्रोटो 07|Proto 07|نموذج 07
+Leitura|Readout|读数|रीडिंग|Lectura|قراءة
+Hora|Time|时间|समय|Hora|الوقت
+Hora e data|Time and date|时间和日期|समय और तारीख|Hora y fecha|الوقت والتاريخ
+Barras clássicas|Classic bars|经典条形|पारंपरिक बार|Barras clásicas|أشرطة كلاسيكية
 VFD · observatório de fósforo|VFD · phosphor observatory|VFD · 荧光观测站|VFD · फ़ॉस्फ़र वेधशाला|VFD · observatorio de fósforo|VFD · مرصد الفوسفور
 VFD · matriz de pixels|VFD · pixel matrix|VFD · 像素矩阵|VFD · पिक्सेल मैट्रिक्स|VFD · matriz de píxeles|VFD · مصفوفة البكسلات
 Polarizer · tensões de luz|Polarizer · tensions of light|偏振器 · 光的张力|पोलराइज़र · प्रकाश का तनाव|Polarizador · tensiones de luz|المستقطب · توترات الضوء
@@ -992,9 +1038,11 @@ Começar|Start|开始|शुरू करें|Empezar|ابدأ
 Entendi|Got it|明白了|समझ गया|Entendido|فهمت
 Começar tutorial|Start tutorial|开始教程|ट्यूटोरियल शुरू करें|Iniciar tutorial|ابدأ الشرح
 Toque para tentar de novo|Tap to retry|点按重试|फिर कोशिश करने के लिए टैप करें|Toca para reintentar|اضغط للمحاولة مجددًا
-Use as setas para trocar de visual|Press the arrow keys to switch visuals|按方向键切换视觉效果|दृश्य बदलने के लिए तीर कुंजियाँ दबाएँ|Pulsa las flechas del teclado para cambiar de visual|اضغط على مفاتيح الأسهم لتبديل العرض البصري
+Use as setas para trocar de visual|Use the arrows to switch visuals|按方向键切换视觉效果|दृश्य बदलने के लिए तीर कुंजियाँ दबाएँ|Pulsa las flechas del teclado para cambiar de visual|اضغط على مفاتيح الأسهم لتبديل العرض البصري
 Toque no nome da faixa|Tap the track name|点按曲名|गाने के नाम पर टैप करें|Toca el nombre de la pista|اضغط على اسم المقطع
 Experimente com seu som|Try your own audio|试试自己的音频|अपना ऑडियो आज़माएँ|Prueba tu propio audio|جرّب صوتك الخاص
+É isso!|That’s it!|就是这样！|बस इतना ही!|¡Eso es todo!|هذا كل شيء!
+Wow, me conta mais|Wow, tell me more|哇，告诉我更多|वाह, और बताओ|Guau, cuéntame más|رائع، أخبرني المزيد
 Agora é com você|Now it’s your turn|现在轮到你了|अब आपकी बारी है|Ahora te toca a ti|والآن دورك
 `.trim().split('\n')) {
     const [source, ...translations] = row.split('|');
@@ -1021,32 +1069,32 @@ Agora é com você|Now it’s your turn|现在轮到你了|अब आपकी �
     'pt-BR': [
       ['Você consegue','ouvir','sua música!'],
       ['Você consegue','sentir','sua música!'],
-      ['Mas você consegue','ver','sua música?']
+      ['Você já','viu','sua música?']
     ],
     en: [
       ['You can','hear','your music!'],
       ['You can','feel','your music!'],
-      ['But can you','see','your music?']
+      ['Have you ever','seen','your music?']
     ],
     'zh-CN': [
       ['你能','听见','自己的音乐！'],
       ['你能','感受到','自己的音乐！'],
-      ['但你能','看见','自己的音乐吗？']
+      ['你曾','看见过','自己的音乐吗？']
     ],
     hi: [
       ['आप अपना संगीत','सुन','सकते हैं!'],
       ['आप अपना संगीत','महसूस कर','सकते हैं!'],
-      ['लेकिन क्या आप अपने संगीत को','देख','सकते हैं?']
+      ['क्या आप अपने संगीत को','देख','सकते हैं?']
     ],
     es: [
       ['¡Puedes','oír','tu música!'],
       ['¡Puedes','sentir','tu música!'],
-      ['¿Pero puedes','ver','tu música?']
+      ['¿Alguna vez has','visto','tu música?']
     ],
     ar: [
       ['يمكنك أن','تسمع','موسيقاك!'],
       ['يمكنك أن','تشعر','بموسيقاك!'],
-      ['لكن هل يمكنك','رؤية','موسيقاك؟']
+      ['هل سبق لك','أن رأيت','موسيقاك؟']
     ]
   };
 

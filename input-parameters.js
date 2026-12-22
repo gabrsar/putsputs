@@ -133,7 +133,8 @@
       orbit?.setAttribute('data-orbit','');
       dx=dy=0;
     },
-    reset(p){seed=hash(document.getElementById('preset-seed').value||'1337');rng=seed;started=performance.now();if(p){p.randomSeed?.(seed);p.noiseSeed?.(seed);}},
+    selectedSeed:()=>hash(document.getElementById('preset-seed').value||'1337'),
+    reset(p){seed=this.selectedSeed();rng=seed;started=performance.now();if(p){p.randomSeed?.(seed);p.noiseSeed?.(seed);}},
     update(p,a){
       bind(p.canvas);const dt=Math.max(.004,Math.min(.1,a.dt||1/60));
       mouse.dx=mouse.x-previousX;mouse.dy=mouse.y-previousY;previousX=mouse.x;previousY=mouse.y;

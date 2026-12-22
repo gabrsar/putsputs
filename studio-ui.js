@@ -84,7 +84,7 @@
   'see-sound':'Primeira escuta','spectral-stereo':'Trama estéreo','spectral-weave-lateral':'Blocos laterais',
   'spectral-wow':'Picos de tinta','guitar-resonance':'Violão','handdrawn-garden':'Sismógrafo',
   'infinity-ribbon':'Fita infinita','couch-jacquard':'Trama 70','embroidery-hoop':'Bordado','dog-friendly':'Ruby',
-  'vfd-observatory':'Observatório','vfd-pixel-matrix':'Matriz de pixels','sound-wave-field':'Interferência',
+  vfd:'VFD','sound-wave-field':'Interferência',
   'moire-fluid':'Moiré fluido','fire-pilot':'Braseiro','shader-arrays':'Íris de vidro','shader-laser':'Difração',
   'shader-octogram':'Octogramas','mandelbrot-dive':'Mandelbrot','shader-menger':'Menger',
   'shader-nebular-afterglow':'Nebular Afterglow','color-additive':'Sirenes','hyperdrive':'Hyperdrive',
@@ -203,7 +203,9 @@
  $('source-panel').querySelector('.audio-privacy').addEventListener('toggle',placeSource);
  for(const group of audioGroups)group.addEventListener('toggle',()=>{
   if(group.open){
-   for(const other of audioGroups)if(other!==group)other.open=false;
+   if(document.documentElement.dataset.intro!=='choose'){
+    for(const other of audioGroups)if(other!==group)other.open=false;
+   }
   }else if(group===sampleList.parentElement||group===$('radio-options'))avsPlayer.stopSample();
   placeSource();
  });
@@ -289,6 +291,28 @@
   {name:'Antena 3', catalogueName:'RTP Antena 3', countryCode:'PT', genres:['rock','eclectic'], credit:'RTP', site:'https://antena3.rtp.pt/', url:'https://radiocast.rtp.pt/antena380a.mp3'},
   {name:'DLF Nova', catalogueName:'Deutschlandfunk Nova', countryCode:'DE', genres:['pop','eclectic'], credit:'Deutschlandfunk Nova', site:'https://www.deutschlandfunknova.de/', url:'https://st03.sslstream.dlf.de/dlf/03/128/mp3/stream.mp3'}
  ];
+ const intro=window.PutsOnboarding;
+ if(intro?.active){
+  intro.prepareAudio=key=>avsPlayer.prepareIntroMedia(key,stations,(station,exhausted)=>{
+   intro.station=station;
+   intro.exhausted=exhausted;
+   if(document.documentElement.dataset.intro==='choose')renderRadios();
+  });
+  intro.openSources=()=>{
+   const radio=$('radio-options');
+   radio.removeAttribute('name');
+   sourcePanel(true,trackPicker);
+   $('sample-audio').open=radio.open=true;
+   renderRadios();
+   placeSource();
+  };
+  intro.resetSources=()=>{
+   const radio=$('radio-options');
+   radio.open=$('sample-audio').open=false;
+   radio.setAttribute('name','audio-source');
+   renderRadios();
+  };
+ }
  const radioGenres={
   rock:['Rock e indie', /\b(rock|indie|alternative|metal|punk|grunge)\b/],
   pop:['Pop e hits', /\b(pop|hits|top 40|oldies|schlager|80s|90s)\b/],
@@ -415,7 +439,10 @@
   if(radioGenre.value||radioRegion.value){
    matches.sort((a,b)=>Number(favorites.has(b.url))-Number(favorites.has(a.url))||collator.compare(a.name,b.name));
   }
-  const visible=matches.slice(0,radioLimit);
+  const choosing=document.documentElement.dataset.intro==='choose';
+  const visible=choosing?(intro.station?[intro.station]:[]):matches.slice(0,radioLimit);
+  if(choosing&&!intro.station)$('radio-status').textContent=PutsI18n.t(intro.exhausted?'Esta rádio está indisponível. Tente outra estação.':'Sintonizando…');
+  if(choosing&&intro.station&&!avsPlayer.pendingStation)$('radio-status').textContent='';
   const urls=new Set(visible.map(entry=>entry.url));
   for(const [url,button] of stationButtons){
    if(urls.has(url))continue;

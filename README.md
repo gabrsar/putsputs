@@ -45,6 +45,10 @@ No servidor local, **Exportar → Preparar publicação** grava uma cópia valid
 
 As fontes do Lab ficam em `lab-src/`. Para atualizar o build estático em `lab/`, rode `npm ci --prefix lab-src` e `make lab`. O site serve esses arquivos com o servidor existente. [Documentação do Lab](lab-src/README.md)
 
+## Fluorescent instruments
+
+Open [VFD](http://localhost:7777/?preset=vfd) and select one of 15 variants. See the [engine guide](VFD.md) for profiles, plate authoring, HDR output and repeatable tests.
+
 ## Project layout
 
 - `index.html`, `studio.css` and `studio-ui.js` provide the studio interface.

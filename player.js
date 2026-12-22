@@ -112,7 +112,7 @@
   }
   async function previewAudio(url, button, name, group) {
     stopSample();
-    if(!context||context.state!=='running'||isMuted()||stream||mode==='remote')return;
+    if(window.PutsOnboarding?.active||!context||context.state!=='running'||isMuted()||stream||mode==='remote')return;
     const audio=new Audio();audio.crossOrigin='anonymous';audio.preload='auto';
     const node=context.createMediaElementSource(audio),level=context.createGain();
     level.gain.value=0;node.connect(level);level.connect(context.destination);
@@ -483,6 +483,52 @@
     }
   }
 
+  // Keep the actual media elements so choosing a source never opens a second stream.
+  let introSample, introStream, introRequest;
+  function releaseIntroMedia(){
+    introRequest?.abort();
+    introRequest=null;
+    for(const element of [introSample?.element,introStream?.element]){
+      if(!element)continue;
+      element.onended=element.onerror=null;
+      element.pause();
+      element.removeAttribute('src');
+      element.load();
+    }
+    introSample=introStream=null;
+  }
+  function prepareIntroMedia(key,stations,onStation){
+    releaseIntroMedia();
+    const sample=new Audio();
+    sample.crossOrigin='anonymous';
+    sample.preload='auto';
+    sample.src=tracks[key].file;
+    sample.load();
+    introSample={key,element:sample};
+    const request=introRequest=new AbortController();
+    let index=0;
+    async function tune(){
+      while(!request.signal.aborted&&index<stations.length){
+        const station=stations[index++];
+        const element=await prepareRadio(station,request.signal,4200);
+        if(!element)continue;
+        if(request.signal.aborted){element.pause();element.removeAttribute('src');element.load();return;}
+        introStream={element,station};
+        element.onerror=element.onended=()=>{
+          element.onerror=element.onended=null;
+          introStream=null;
+          element.pause();
+          element.removeAttribute('src');element.load();
+          onStation(null);
+          tune();
+        };
+        onStation(station);
+        return;
+      }
+      if(!request.signal.aborted)onStation(null,true);
+    }
+    tune();
+  }
   async function liveRadio(selection) {
     window.putsMetrics?.request('radio');
     radioRequest?.abort();
@@ -500,7 +546,11 @@
       const candidates = discovering ? await selection(request.signal) : [selection];
       await engineReady;
       for (const candidate of candidates) {
-        element = await prepareRadio(candidate, request.signal, discovering ? 2600 : 12000);
+        if(introStream?.station.url===candidate.url){
+          element=introStream.element;
+          element.onerror=element.onended=null;
+          introStream=null;
+        }else element = await prepareRadio(candidate, request.signal, discovering ? 2600 : 12000);
         if (element || request.signal.aborted) {
           selected = candidate;
           break;
@@ -568,6 +618,10 @@
     try {
       const engineReady = init();
       engineReady.catch(() => {});
+      if(introSample?.key===key){
+        if(!introSample.element.error)introMedia=introSample.element;
+        introSample=null;
+      }
       const element = introMedia || new Audio();
       const initialGain = introMedia && !element.paused ? element.volume : 0;
       element.muted = keepMuted;
@@ -853,7 +907,7 @@
       return layers.get('storm')?.audio.currentTime;
     },
     selectExample: liveExample,
-    selectRadio: liveRadio,
+    selectRadio: liveRadio, prepareIntroMedia, releaseIntroMedia,
     get currentStation() { return station; },
     get pendingStation() { return pendingStation; },
     get currentTrack() { return tracks[trackKey] || window.PutsAmbiences?.[trackKey]; },

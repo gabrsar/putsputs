@@ -164,6 +164,7 @@ if(!api.active)return;
 presetLibrary.hold();
 document.querySelector('#settings-toggle[data-settings-level="2"]')?.click();
 const t=(source,values)=>PutsI18n.t(source,values);
+const alternate='neon-128';
 const panel=document.createElement('section');
 panel.id='intro-panel';
 panel.setAttribute('data-i18n-ignore','');
@@ -175,7 +176,6 @@ panel.innerHTML=`
   </strong><span class="intro-end"></span>
   <small>▶　${t('Toque para ouvir')}</small>
  </button>
- <button id="intro-advance" hidden><span class="intro-continue"></span></button>
  <div id="intro-shade"></div>
  <svg id="intro-arrow" aria-hidden="true">
   <defs>
@@ -188,14 +188,17 @@ panel.innerHTML=`
  </svg>
  <div id="intro-guide" aria-live="polite">
   <h2></h2>
-  <button id="intro-next"></button>
+  <button id="intro-done">${t('É isso!')}</button>
+  <button id="intro-more">${t('Wow, me conta mais')}</button>
  </div>
  <button id="intro-skip">${t('Pular')}</button>`;
 document.body.append(panel);
-const start=$('intro-start'),guide=$('intro-guide'),next=$('intro-next');
+const start=$('intro-start'),guide=$('intro-guide'),done=$('intro-done'),more=$('intro-more');
+const song=document.querySelector('[data-sample-key="'+alternate+'"]');
+song.classList.add('intro-sample');
 const arrow=$('intro-arrow'),shade=$('intro-shade');
 const arrowLine=arrow.querySelector('.intro-arrow-line'),arrowTip=arrow.querySelector('.intro-arrow-tip');
-let stage='welcome',targets=[],word=0;
+let stage='welcome',targets=[];
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const cta=start.querySelector('small');
 let bed=api.bed=new Audio(window.PutsTracks[api.track].file);
@@ -228,9 +231,8 @@ function energize(now){
   cta.style.backgroundColor='color-mix(in srgb, var(--mint), #ff8265 '+(100*intensity)+'%)';
   cta.style.boxShadow='0 0 '+(35*intensity)+'px rgba(255,74,44,'+(.76*intensity)+')';
   cta.style.transform='scale('+(1+.055*intensity)+')';
-  for(const animation of start.getAnimations({subtree:true})){
-   if(animation.animationName==='ripple')animation.updatePlaybackRate(.45+1.65*intensity);
-  }
+  start.style.setProperty('--heat',intensity);
+  spectrum.style.opacity=Math.max(0,(intensity-.09)/.91);
  }
  frame=requestAnimationFrame(energize);
 }
@@ -238,9 +240,6 @@ window.addEventListener('pointermove',approach);
 document.documentElement.addEventListener('pointerenter',approach);
 document.documentElement.addEventListener('pointerleave',away);
 window.addEventListener('blur',away);
-for(const animation of start.getAnimations({subtree:true})){
- if(animation.animationName==='ripple')animation.updatePlaybackRate(.45);
-}
 frame=requestAnimationFrame(energize);
 function releaseBed(){
  cancelAnimationFrame(frame);
@@ -255,6 +254,57 @@ function releaseBed(){
  return current;
 }
 const beatSeconds=60/126;
+// See Your Music: land halfway through each dissolve on the accented beat.
+// The stereo pair leads into the 27-band display, then two depth studies
+// before Cauldron catches the fill and the bass-only passage at beat 32.
+const demo=[
+ [0,'vfd',2.5,'stereo'],
+ [6,'vfd',3,'observatory'],
+ [12,'terrain-history',3.5],
+ [20,'wireframe-peaks',3.5],
+ [28,'milkdrop-cauldron-painterly-2',4],
+].map(([beat,slug,beats,plate])=>{
+ const fade=reducedMotion.matches ? .35 : beats*beatSeconds*1.18;
+ return {plate,at:Math.max(0,beat*beatSeconds-fade/2),fade,value:'file:presets/'+slug+'.js'};
+});
+presetLibrary.prepareCue(demo[0].value);
+// Short, quiet preview before the click. The audio-driven sequence starts at beat zero.
+const preview=['wireframe-peaks.js','zen-harmonics.frag','terrain-history.js'];
+let previewIndex=0;
+const previewTimer=reducedMotion.matches?null:setInterval(()=>{
+ if(document.hidden||stage!=='welcome'||start.disabled)return;
+ api.demoFade=.8;
+ presetLibrary.load('file:presets/'+preview[previewIndex],{selectionKind:'auto'});
+ previewIndex=(previewIndex+1)%preview.length;
+},5*beatSeconds*1000);
+let demoFrame;
+function stopDemo(){
+ clearInterval(previewTimer);
+ cancelAnimationFrame(demoFrame);
+ presetLibrary.prepareCue(null);
+ delete api.demoFade;
+ delete api.plate;
+}
+function playDemo(){
+ const media=avsPlayer.sequenceTrack;
+ if(!media||avsPlayer.currentTrack!==window.PutsTracks[api.track])return;
+ let next=0;
+ function tick(){
+  if(!api.active||avsPlayer.sequenceTrack!==media)return stopDemo();
+  // Follow the transport through buffering and skip stale cues on tab resume.
+  const time=media.currentTime;
+  if(time>=demo[next].at){
+   while(next+1<demo.length&&time>=demo[next+1].at)next++;
+   const cue=demo[next++];
+   api.demoFade=cue.fade;
+   api.plate=cue.plate;
+   presetLibrary.load(cue.value,{selectionKind:'auto'});
+   if(next<demo.length)presetLibrary.prepareCue(demo[next].value);
+  }
+  if(next<demo.length)demoFrame=requestAnimationFrame(tick);
+ }
+ tick();
+}
 const verb=start.querySelector('strong');
 const spectrum=verb.querySelector('.intro-spectrum');
 const bars=Array.from({length:64},(_,i)=>{
@@ -268,7 +318,7 @@ const bars=Array.from({length:64},(_,i)=>{
 let lastBeat=-1,lastSpectrum=-1;
 api.previewBeat=(seconds,rms,bins)=>{
  if(stage!=='welcome'||reducedMotion.matches)return;
- if(word===2&&Math.abs(seconds-lastSpectrum)>=1/30){
+ if(Math.abs(seconds-lastSpectrum)>=1/30){
   lastSpectrum=seconds;
   for(const band of bars){
    let peak=0;
@@ -285,28 +335,17 @@ api.previewBeat=(seconds,rms,bins)=>{
  const strength=Math.min(1,rms*4);
  const heat=api.intensity||0;
  api.beat=strength;
+ const pulse=heat*strength;
+ if(pulse>.1)verb.animate([{transform:'none'},{transform:'scale('+(1+.045*pulse)+','+(1-.025*pulse)+') skewX('+(-2*pulse)+'deg)',offset:.18},{transform:'none'}],{duration:390,easing:'ease-out'});
  cta.animate([{scale:'1'},{scale:String(1+(.008+.055*heat)*strength),offset:.15},{scale:'1'}],{duration:390,easing:'ease-out'});
 };
-function setWord(index){
- word=index;
- const question=PutsI18n.introQuestion(word);
- const display=value=>['pt-BR','en','es'].includes(PutsI18n.language)?value.toLocaleUpperCase(PutsI18n.language):value;
- $('intro-question').textContent=display(question.before);
- verb.firstElementChild.textContent=display(question.verb);
- start.querySelector('.intro-end').textContent=display(question.after);
- start.setAttribute('aria-label',question.label+' '+t('Toque para ouvir'));
- verb.classList.toggle('bass',word===1);
- verb.classList.toggle('answer',word===2);
- if(word===2&&!reducedMotion.matches){
-  api.beat=1.6;
-  verb.animate([{clipPath:'inset(0 50%)'},{clipPath:'inset(0 -150%)'}],{duration:520,easing:'ease-out'});
- }
-}
-setWord(reducedMotion.matches?2:0);
-const cycle=reducedMotion.matches?null:setInterval(()=>{
- setWord(word+1);
- if(word===2)clearInterval(cycle);
-},5*beatSeconds*1000);
+const question=PutsI18n.introQuestion(2);
+const display=value=>['pt-BR','en','es'].includes(PutsI18n.language)?value.toLocaleUpperCase(PutsI18n.language):value;
+$('intro-question').textContent=display(question.before);
+verb.firstElementChild.textContent=display(question.verb);
+start.querySelector('.intro-end').textContent=display(question.after);
+start.setAttribute('aria-label',question.label+' '+t('Toque para ouvir'));
+verb.classList.add('answer');
 
 function point(){
  if(!targets.length){
@@ -325,7 +364,10 @@ function point(){
  const down=top>innerHeight-bottom,sign=down?1:-1;
  const y=down?top-6:bottom+6;
  const gap=Math.max(10,Math.min(88,(down?y:innerHeight-y)-guide.offsetHeight-10));
- guide.style.top=(down?y-gap-guide.offsetHeight:y+gap)+'px';
+ const guideTop=down?y-gap-guide.offsetHeight:y+gap;
+ guide.style.top=guideTop+'px';
+ shade.style.setProperty('--guide-center',center+'px '+(guideTop+guide.offsetHeight/2)+'px');
+ arrow.style.transformOrigin=center+'px '+(y-sign*gap)+'px';
  drawArrow(center,y-sign*(gap-4),x,y,sign);
 }
 
@@ -339,13 +381,35 @@ function drawArrow(fromX,fromY,toX,toY,direction){
  arrow.style.setProperty('--arrow-nudge',direction*4+'px');
 }
 const observer=new ResizeObserver(point);
-const advance=$('intro-advance');
-advance.firstElementChild.textContent=t('Próximo');
-advance.onclick=()=>{if(stage==='listening')show('visual');};
+let listeningTimer,leaving=false;
+function beginVisual(event){
+ if(event&&!event.movementX&&!event.movementY)return;
+ if(stage==='listening'&&api.active)show('visual');
+}
+function guideProximity(event){
+ if(!targets.length||reducedMotion.matches||event.pointerType==='touch')return;
+ const heat=Math.max(...targets.map(el=>api.proximity(el,event)));
+ guide.style.setProperty('--heat',heat);
+}
+window.addEventListener('pointermove',guideProximity);
+function stopListening(){
+ clearTimeout(listeningTimer);
+ window.removeEventListener('mousemove',beginVisual);
+}
+async function advanceTo(step){
+ if(leaving)return;
+ leaving=true;
+ if(!reducedMotion.matches){
+  const frames=[{opacity:1,scale:'1'},{opacity:0,scale:'.84',filter:'blur(9px)'}];
+  await Promise.all([guide,arrow].map(el=>el.animate(frames,{duration:360,easing:'ease-in'}).finished));
+ }
+ leaving=false;
+ if(api.active)show(step);
+}
 function show(step){
  if(step!=='done')window.putsMetrics?.event('tutorial_step',step);
  const previous=stage;
- clearInterval(cycle);
+ stopListening();
  delete api.previewBeat;
  stage=root.dataset.intro=step;
  observer.disconnect();
@@ -354,33 +418,30 @@ function show(step){
  shade.getAnimations().forEach(animation=>animation.cancel());
  if(step==='done'&&!$('source-panel').hidden)$('source-close').click();
  start.hidden=step!=='listening';
- advance.hidden=step!=='listening';
- guide.hidden=shade.hidden=step==='listening';
- $('intro-skip').hidden=step==='done';
+ if(previous==='choose'&&step!=='choose')api.resetSources();
+ done.hidden=more.hidden=step!=='done';
+ guide.hidden=shade.hidden=step==='listening'||step==='choose';
+ $('intro-skip').hidden=step==='listening'||step==='done';
  guide.removeAttribute('style');
- next.textContent=t('Próximo');
  const titles={
   visual:t('Use as setas para trocar de visual'),
   music:t('Troque a música aqui'),
-  done:t('Agora é com você'),
  };
+ guide.querySelector('h2').hidden=step==='done';
  guide.querySelector('h2').textContent=titles[step]||'';
  if(step==='listening'){
   start.inert=true;
-  const duration=matchMedia('(prefers-reduced-motion: reduce)').matches?150:900;
+  const duration=reducedMotion.matches?0:350;
   const fade=start.animate([{opacity:1},{opacity:0}],{duration,easing:'ease-out',fill:'forwards'});
   fade.onfinish=()=>{start.hidden=true;};
-  advance.style.setProperty('--intro-reveal-delay',duration+'ms');
-  advance.focus({preventScroll:true});
+  listeningTimer=setTimeout(beginVisual,duration+1500);
+  window.addEventListener('mousemove',beginVisual);
  }
  if(step==='visual'){
   targets=[$('deck-prev'),$('deck-next')];
  }
  if(step==='music'){
   targets=[$('track-picker')];
- }
- if(step==='done'){
-  next.textContent=t('Começar');
  }
  arrow.style.display=targets.length?'block':'none';
  for(const el of targets){el.classList.add('intro-highlight');observer.observe(el);}
@@ -399,22 +460,57 @@ function show(step){
  if(previous==='listening'&&step==='visual'&&!reducedMotion.matches){
   shade.animate([{opacity:0},{opacity:1}],{duration:650,easing:'ease-in-out'});
  }
- if(!guide.hidden)next.focus({preventScroll:true});
+ if(step==='choose'){
+  presetLibrary.prepareCue(finalVisual);
+  api.openSources();
+  song.focus({preventScroll:true});
+ }
+ if(!guide.hidden)(targets[0]||done).focus({preventScroll:true});
 }
-// Point out the picker without opening a second task during the introduction.
 $('track-picker').addEventListener('click',event=>{
  if(!api.active||stage!=='music')return;
  event.stopImmediatePropagation();
- show('done');
+ advanceTo('choose');
 },true);
+const finalVisual='file:presets/terrain-history.js';
+let selectedAudio=false;
+function audioSelected(){
+ if(stage!=='choose'||selectedAudio||!api.active||!avsPlayer.isPlaying)return;
+ selectedAudio=true;
+ avsPlayer.releaseIntroMedia();
+ if(!$('source-panel').hidden)$('source-close').click();
+ $('intro-skip').hidden=true;
+ api.demoFade=.8;
+ presetLibrary.load(finalVisual,{selectionKind:'auto'});
+ listeningTimer=setTimeout(()=>{
+  if(!api.active)return;
+  selectedAudio=false;
+  if(avsPlayer.isPlaying)show('done');
+  else {api.prepareAudio(alternate);show('choose');}
+ },1000);
+}
+function sourceChanged(event){
+ if(!event.detail.open&&stage==='choose')queueMicrotask(()=>{
+  if(api.active&&stage==='choose'&&!selectedAudio)show('music');
+ });
+}
+document.addEventListener('puts-audio-selected',audioSelected);
+document.addEventListener('puts-source-panel',sourceChanged);
 function finish(skipped=false){
+ avsPlayer.releaseIntroMedia();
+ document.removeEventListener('puts-audio-selected',audioSelected);
+ document.removeEventListener('puts-source-panel',sourceChanged);
+ song.classList.remove('intro-sample');
+ stopDemo();
  if(skipped===true)window.putsMetrics?.event('tutorial_skip',stage);
  else window.putsMetrics?.event('tutorial_complete','done');
  if(bed)releaseBed().pause();
  if(stage!=='done')show('done');
+ api.activated=false;
  api.active=false;
  panel.remove();
  window.removeEventListener('resize',point);
+ window.removeEventListener('pointermove',guideProximity);
  delete root.dataset.intro;
  const u=new URL(location.href);
  u.searchParams.delete('intro');
@@ -424,34 +520,47 @@ function finish(skipped=false){
 }
 window.addEventListener('resize',point);
 panel.addEventListener('pointerdown',e=>e.stopPropagation());
-$('intro-skip').onclick=()=>finish(true);
-next.onclick=()=>{
- if(stage==='visual')show('music');
- else if(stage==='music')show('done');
- else if(stage==='done')finish();
+$('intro-skip').onclick=()=>finish(stage!=='done');
+shade.onclick=()=>{if(stage==='done')finish();};
+done.onclick=()=>finish();
+more.onclick=()=>{
+ finish();
+ $('about-toggle').click();
+ document.querySelector('[data-about-tab="sound"]').click();
 };
 start.onclick=async()=>{
  start.disabled=true;
  try{
+  api.prepareAudio(alternate);
   const current=bed?releaseBed():null;
-  await avsPlayer.selectExample(api.track,api.offset,false,1,2.5,current);
+  // The quiet hover preview may have been playing for several bars.
+  if(current)current.currentTime=api.offset;
+  await avsPlayer.selectExample(api.track,api.offset,false,1,beatSeconds*2,current);
   if(!api.active)return;
   if(avsPlayer.isPlaying){
+   clearInterval(previewTimer);
    api.activated=true;
    show('listening');
+   playDemo();
    return;
   }
  }finally{
   start.disabled=false;
-  if(stage==='welcome')start.querySelector('small').textContent=t('Toque para tentar de novo');
+  if(stage==='welcome'){avsPlayer.releaseIntroMedia();start.querySelector('small').textContent=t('Toque para tentar de novo');}
  }
 };
-for(const id of ['deck-prev','deck-next'])$(id).addEventListener('click',()=>{
- if(stage!=='visual')return;
- if(!matchMedia('(prefers-reduced-motion: reduce)').matches){
-  shade.animate([{opacity:0},{opacity:0,offset:.75},{opacity:1}],{duration:1750});
+// The deck buttons and keyboard shortcuts share this hook in studio-ui.
+api.stepVisual=step=>{
+ if(!api.active||stage!=='visual')return false;
+ if(!leaving){
+  stopDemo();
+  // Both directions stay within low-contrast visuals during onboarding.
+  api.demoFade=3.5*beatSeconds;
+  presetLibrary.load(step<0?'file:presets/see-sound.js':'file:presets/zen-harmonics.frag',{selectionKind:'manual'});
+  advanceTo('music');
  }
-});
+ return true;
+};
 guide.hidden=shade.hidden=true;
 arrow.style.display='none';
 start.focus({preventScroll:true});
