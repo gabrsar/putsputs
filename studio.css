@@ -2295,6 +2295,9 @@ html .app-header #about-toggle.brand,#about-dialog #about-title{
 #party-tip{color:#ffce8b}
 
 /* Compact model controls below the visual title. */
+.visual-heading[data-settings-level="0"] #model-picker:has(.instrument-style){
+ max-height:min(36vh,260px);
+}
 .visual-heading[data-settings-level="0"] #model-picker{
  display:flex;flex-wrap:wrap;gap:5px;width:fit-content;max-width:min(440px,90vw);
  max-height:22vh;overflow:auto;pointer-events:auto;justify-content:flex-start;

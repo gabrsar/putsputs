@@ -403,7 +403,7 @@ function apply({randomizeLook=false,compiledShader=null,frame=null,prepared=null
    const look=PresetSettings.bind($('preset').value,null,randomizeLook);
    const candidate={preparing:true,preparedLook:look};
    loading.hidden=!!drawCode;
-   Promise.resolve().then(()=>render(sketch,{...a,seed:window.avsInputs?.selectedSeed(),presetParams:look.values},candidate)).then(()=>{
+   Promise.resolve().then(()=>render(sketch,{...a,time:visualTime,seed:window.avsInputs?.selectedSeed(),presetParams:look.values},candidate)).then(()=>{
     if(!isCurrent()){candidate.dispose?.();return;}
     candidate.preparing=false;
     apply({randomizeLook,prepared:candidate});
@@ -456,7 +456,7 @@ function apply({randomizeLook=false,compiledShader=null,frame=null,prepared=null
   const blendable=!!shader||!direct||/^\/\/ @putsputs-(?:direct|canvas)-webgl\r?\n\/\/ @putsputs-blendable/.test(code);
   const transition=window.visualTransition;
   const canTransition=blendable&&sketch?.canvas&&drawCode&&transition;
-  const freeze=canTransition&&(sketch!==nextHost||!renderMode.canBlend||
+  const freeze=canTransition&&(PresetSettings.switchingModel||sketch!==nextHost||!renderMode.canBlend||
    ((usesWebGL||renderMode.usesWebGL)&&!(milkdrop&&renderMode.milkdrop)));
   if(freeze&&!frame&&renderMode.directWebGL&&!transition.active){
    // Capture after the outgoing draw, while its WebGL drawing buffer is valid.
@@ -473,14 +473,15 @@ function apply({randomizeLook=false,compiledShader=null,frame=null,prepared=null
   const look=prepared?.preparedLook??PresetSettings.bind($('preset').value,shader,randomizeLook);
   const fn=(p,a,s)=>{a.playRadarBleep=drawCode===fn?playRadarBleep:undefined;a.presetParams=look.values;look.updateShader();render(p,a,s);};
   const outgoing=freeze?(frame||transition.capture(sketch.canvas)):null;
+  if(outgoing)PresetSettings.compositeModel(outgoing);
   const oldHost=sketch;
   const previous=canTransition?{fn:drawCode,state,mode:renderMode,host:oldHost,
-   animateOutgoing:!!outgoing&&renderMode.canBlend,
+   animateOutgoing:!!outgoing&&!PresetSettings.switchingModel&&renderMode.canBlend,
    releaseHost:oldHost===nextHost?null:()=>{if(sketch!==oldHost)releaseHost(oldHost);}}:null;
   if(previous){
    if(renderMode.directWebGL)$('stage').querySelectorAll('.direct-webgl-stage').forEach(canvas=>canvas.remove());
    activateHost(nextHost,!!previous.animateOutgoing);
-   transition.begin(sketch.canvas,previous,outgoing);
+   transition.begin(sketch.canvas,previous,outgoing,$('preset').value,a);
   }else{
    transition?.cancel();
    disposeCurrentState();
@@ -596,6 +597,26 @@ function audioAvailable(){
   if(stream){const track=stream.getAudioTracks()[0];return !!track && track.readyState==='live' && !track.muted;}
   return !!media && !media.paused && !media.ended;
 }
+// Store analysed features only. Visual time sets the depth of each historical slice.
+const visualHistory=[];
+let historyGeneration,historyNext=-Infinity;
+function rememberMusic(a){
+ if(historyGeneration!==generation){
+  historyGeneration=generation;visualHistory.length=0;historyNext=-Infinity;
+ }
+ if(a.time<historyNext)return;
+ const last=visualHistory.at(-1);
+ const groups=Object.values(a.groups||{}).map(({low,high,enabled,db})=>({
+  low,high,enabled,recordedLevel:enabled?a.visualLevel(db??-120):0
+ }));
+ const {energy,energyTrend,beatPulse}=a.rhythm||{};
+ visualHistory.push({time:a.time,analysisTime:a.analysisTime,analysisDt:last?a.analysisTime-last.analysisTime:a.analysisDt,
+  groups,rhythm:{energy,energyTrend,beatPulse},stereo:{available:a.stereo?.available,width:a.stereo?.width},
+  timbre:a.timbre&&{centroidHz:a.timbre.centroidHz},input:{crestDb:a.input?.crestDb}});
+ historyNext=(historyNext+1/12>a.time?historyNext:a.time)+1/12;
+ while(visualHistory.length>290||visualHistory[0].time<a.time-24)visualHistory.shift();
+}
+a.visualHistory=visualHistory;
 let lastAnalysisTime,lastScopePaint=-Infinity,lastMeterLabel=-Infinity,visualTime=0,visualGain=1;
 // Keep quiet passages quiet. Attenuate sustained loud input and round off peaks.
 function softLimit(value,knee){
@@ -748,6 +769,7 @@ function configureHost(p){
   const motionScale=a.reducedMotion ? .45 : 1;
   const musicalSpeed=(a.rhythm?.speed??1)*PresetSettings.speed*introSpeed*motionScale;
   visualTime+=analysisDt*speed*musicalSpeed;a.time=visualTime;a.dt=analysisDt*speed*musicalSpeed;
+  rememberMusic(a);
   const frameStarted=performance.now(), frameState=state, blending=window.visualTransition.active;
   if(drawCode){
    try{

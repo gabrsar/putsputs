@@ -6,6 +6,7 @@ const labVisit=labId.test(params.get('lab')||'')||labId.test((params.get('preset
 // A shared Odyssey flight should land on its selected camera even on a first visit.
 const sharedFlight=params.get('preset')==='relativistic-odyssey'&&/^[0-8]$/.test(params.get('odyssey-model'));
 const api=window.PutsOnboarding={track:'visual-huricane',offset:0,firstVisit:!seen,active:params.get('intro')==='1'||(!seen&&!labVisit&&!sharedFlight)};
+api.homeVisual='file:presets/analog-rhythm.js';
 api.proximity=(button,event)=>{
  const r=button.getBoundingClientRect();
  const distance=Math.hypot(Math.max(r.left-event.clientX,0,event.clientX-r.right),
@@ -268,35 +269,8 @@ const demo=[
  return {plate,at:Math.max(0,beat*beatSeconds-fade/2),fade,value:'file:presets/'+slug+'.js'};
 });
 presetLibrary.prepareCue(demo[0].value);
-// Short, quiet preview before the click. The audio-driven sequence starts at beat zero.
-// Alternate open, dark scenes with denser patterns behind the headline.
-// Terrain already opens the page, so it closes the loop here.
-const preview=[
- 'wireframe-peaks.js',
- 'shader-phosphor-current.frag',
- 'shader-electric-estuary.frag',
- 'science-chladni.frag',
- 'zen-harmonics.frag',
- 'shader-laser.js',
- 'shader-space-planes.frag',
- 'science-duet.frag',
- 'see-sound.js',
- 'shader-chromatic-tide.frag',
- 'shader-space-ring.frag',
- 'shader-space-grid.frag',
- 'terrain-history.js',
-].map(file=>'file:presets/'+file);
-let previewIndex=0;
-const previewTimer=reducedMotion.matches?null:setInterval(()=>{
- if(document.hidden||stage!=='welcome'||start.disabled)return;
- api.demoFade=.8;
- presetLibrary.load(preview[previewIndex],{selectionKind:'auto'});
- previewIndex=(previewIndex+1)%preview.length;
- presetLibrary.prepareCue(preview[previewIndex]);
-},5*beatSeconds*1000);
 let demoFrame;
 function stopDemo(){
- clearInterval(previewTimer);
  cancelAnimationFrame(demoFrame);
  presetLibrary.prepareCue(null);
  delete api.demoFade;
@@ -498,7 +472,7 @@ $('track-picker').addEventListener('click',event=>{
  event.stopImmediatePropagation();
  advanceTo('choose');
 },true);
-const finalVisual='file:presets/terrain-history.js';
+const finalVisual=api.homeVisual;
 let selectedAudio=false;
 function audioSelected(){
  if(stage!=='choose'||selectedAudio||!api.active||!avsPlayer.isPlaying)return;
@@ -576,7 +550,6 @@ start.onclick=async()=>{
   await avsPlayer.selectExample(api.track,api.offset,false,1,beatSeconds*2,current);
   if(!api.active)return;
   if(avsPlayer.isPlaying){
-   clearInterval(previewTimer);
    api.activated=true;
    show('listening');
    playDemo();

@@ -826,10 +826,30 @@
   const step={ArrowLeft:-1,ArrowRight:1}[event.code];
   if(window.PutsOnboarding?.active&&!(document.documentElement.dataset.intro==='visual'&&step))return;
   if(settingsPanel.getAttribute('aria-modal')==='true')return;
+  const variantStep={ArrowUp:-1,ArrowDown:1}[event.code];
   if(event.target.matches('#stage canvas')){
    const visual=$('preset').value;
    const aperture=visual==='file:presets/shader-aperture-run.js';
-   if(aperture&&(step||event.code==='KeyF'))return;
+   if(aperture&&(step||variantStep||event.code==='KeyF'))return;
+  }
+  const digit=/^(?:Digit|Numpad)([0-9])$/.exec(event.code);
+  if(variantStep||digit){
+   let button;
+   if(variantStep){
+    if(event.target.closest('#music-mute'))return;
+    const variants=$('quick-model').querySelectorAll('.variant-choice');
+    if(variants.length<2)return;
+    const current=Array.from(variants).findIndex(item=>item.getAttribute('aria-pressed')==='true');
+    button=variants[(current+variantStep+variants.length)%variants.length];
+   }else{
+    // Collapsed menus still count, but effects scoped to other models do not.
+    const effects=$('model-picker').querySelectorAll('.look-row:not([hidden]) .effect-switch');
+    button=effects[(Number(digit[1])||10)-1];
+   }
+   if(!button)return;
+   event.preventDefault();event.stopImmediatePropagation();
+   if(!event.repeat)button.click();
+   return;
   }
   if(step||event.code==='Space'||event.code==='KeyF'){
    event.preventDefault();event.stopImmediatePropagation();
@@ -1145,9 +1165,7 @@
   window.PresetLinks.restoreSettings();
   $('visual-speed').oninput();$('visual-brightness').oninput();
  }
- let remembered='file:presets/terrain-history.js';
- // The home page always starts with the main Terreno Musical visual.
- window.presetLibrary.load(window.PutsOnboarding?.active?'file:presets/terrain-history.js':sharedPreset||remembered,
-  {requestedModel:window.PutsOnboarding?.active?undefined:window.PresetLinks.initialModel});
+ window.presetLibrary.load(intro.active?intro.homeVisual:sharedPreset||intro.homeVisual,
+  {requestedModel:intro.active?undefined:window.PresetLinks.initialModel});
  sequence();
 })();

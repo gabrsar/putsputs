@@ -187,3 +187,28 @@ test('Card previews keep stage settings intact until a variant is selected',()=>
  assert.equal(saved[key].mods,9);
  assert.equal(writes,1);
 });
+
+test('style interruption preserves the current hue and speed and lands exactly on target',()=>{
+ const definitions=source.slice(source.indexOf(' const slider='),source.indexOf(' function refreshFilter'));
+ const binding=source.slice(source.indexOf(' function bind('),source.indexOf(' const defaultTint='));
+ let tick,now=0;
+ const stageLook={style:0,levels:{},edits:{0:{hue:170},1:{hue:-170}}};
+ const bind=new Function('saved','stageLook','requestAnimationFrame','performance',`
+  const reducedMotion={matches:false},$=()=>null,stage={hasAttribute:()=>false},styleDuration=780;
+  const mix=(a,b,t)=>a+(b-a)*t,cancelAnimationFrame=()=>{},refreshFilter=()=>{};
+  ${definitions}
+  ${binding}
+  return bind;
+ `)({},stageLook,fn=>{tick=fn;return 1;},{now:()=>now});
+ const look=bind('test');
+ look.previewStyle(1,true);
+ tick(now=390);
+ assert.equal(look.values.hue,180);
+ assert.ok(Math.abs(look.values.motion-Math.sqrt(.35))<1e-6);
+ const current={...look.values};
+ look.previewStyle(2,true);
+ assert.deepEqual(look.values,current);
+ tick(now+780);
+ assert.equal(look.values.hue,20);
+ assert.equal(look.values.motion,1.2);
+});

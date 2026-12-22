@@ -91,7 +91,7 @@ if(!PIXEL){
  clockContext.fillStyle=phosphor;
  for(let d=0;d<4;d++)window.avsVfdDigit(g,+clock[d],left+(d*1.45+(d>1?.25:0))*dw,h*.11,dh,ghost);
  clockContext.globalAlpha=colonOn ? .92 : ghost;
- for(const row of [.32,.66])clockContext.fillRect(left+2.77*dw,h*.11+row*dh,dh*.09,dh*.09);
+ for(const row of [.32,.68])clockContext.fillRect(left+2.8*dw-dh*.045,h*.11+(row-.045)*dh,dh*.09,dh*.09);
  clockContext.restore();
 }else{
  const cell=Math.max(2,Math.min(6,h*.013)),clockContext=g.drawingContext;
@@ -99,7 +99,7 @@ if(!PIXEL){
  for(let d=0;d<4;d++){
   window.avsVfdPixel(clockContext,clock[d],left+(d*7+(d>1?3:0))*cell,h*.11,cell,true,phosphor,ghost);
  }
- if(colonOn)window.avsVfdPixel(clockContext,':',left+12.5*cell,h*.11,cell,false,phosphor);
+ if(colonOn)window.avsVfdPixel(clockContext,':',left+11.5*cell,h*.11,cell,false,phosphor);
  clockContext.restore();
 }
 const cell=Math.max(2,Math.min(6,h*.013));

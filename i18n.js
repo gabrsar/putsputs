@@ -633,6 +633,11 @@ Pico HDR|HDR peak|HDR 峰值|HDR पीक|Pico HDR|ذروة HDR
 Grade e textura|Grid and texture|栅格与纹理|ग्रिड और बनावट|Rejilla y textura|الشبكة والملمس
 Dispersão da luz|Light scattering|光散射|प्रकाश प्रकीर्णन|Dispersión de luz|تشتت الضوء
 Vidro fumê|Smoked glass|烟色玻璃|धुँधला काँच|Cristal ahumado|زجاج داكن
+Torre|Tower|塔式|टावर|Torre|برج
+Paleta|Palette|调色板|पैलेट|Paleta|لوحة الألوان
+Semáforo|Traffic lights|信号灯|ट्रैफिक लाइट|Semáforo|إشارة المرور
+Pacífico|Pacific|太平洋|प्रशांत|Pacífico|المحيط الهادئ
+Cobre|Copper|铜|तांबा|Cobre|نحاس
 Desfoque do vidro|Glass blur|玻璃模糊|काँच का धुंधलापन|Desenfoque del cristal|ضبابية الزجاج
 Brilho HDR intenso|HDR boost|HDR 亮度增强|HDR चमक बढ़ाएँ|Brillo HDR intenso|سطوع HDR مكثف
 Display envelhecido|Aged display|老化显示屏|पुराना डिस्प्ले|Pantalla envejecida|شاشة قديمة
@@ -669,6 +674,28 @@ Campo|Field|磁场|क्षेत्र|Campo|مجال
 Túnel|Tunnel|隧道|सुरंग|Túnel|نفق
 Relevo|Terrain|地形|भूभाग|Relieve|تضاريس
 Pontos|Dots|光点|बिंदु|Puntos|نقاط
+Analog Rhythm|Analog Rhythm|模拟节奏|एनालॉग रिदम|Ritmo analógico|إيقاع تناظري
+Do ponteiro ao fósforo. A câmera percorre um aparelho estéreo no ritmo da música.|From needle to phosphor. The camera moves across a stereo in time with the music.|从指针到荧光屏，镜头随音乐节拍扫过立体声音响。|सुई से फ़ॉस्फ़र तक। कैमरा संगीत की ताल पर स्टीरियो पर घूमता है।|De la aguja al fósforo. La cámara recorre un equipo estéreo al ritmo de la música.|من المؤشر إلى الفوسفور. تتحرك الكاميرا عبر جهاز ستيريو على إيقاع الموسيقى.
+VU|VU|VU|VU|VU|VU
+Torre 10|Torre 10|Torre 10|Torre 10|Torre 10|Torre 10
+Dome 99|Dome 99|Dome 99|Dome 99|Dome 99|Dome 99
+Fan 78|Fan 78|Fan 78|Fan 78|Fan 78|Fan 78
+Dual 88|Dual 88|Dual 88|Dual 88|Dual 88|Dual 88
+Silver 80|Silver 80|Silver 80|Silver 80|Silver 80|Silver 80
+Mirror 95|Mirror 95|Mirror 95|Mirror 95|Mirror 95|Mirror 95
+Mini 5|Mini 5|Mini 5|Mini 5|Mini 5|Mini 5
+RX 90|RX 90|RX 90|RX 90|RX 90|RX 90
+UX 46|UX 46|UX 46|UX 46|UX 46|UX 46
+Quartz 50|Quartz 50|Quartz 50|Quartz 50|Quartz 50|Quartz 50
+DSP 90|DSP 90|DSP 90|DSP 90|DSP 90|DSP 90
+Prism 70|Prism 70|Prism 70|Prism 70|Prism 70|Prism 70
+DIN 80|DIN 80|DIN 80|DIN 80|DIN 80|DIN 80
+Red X|Red X|Red X|Red X|Red X|Red X
+Blue 14|Blue 14|Blue 14|Blue 14|Blue 14|Blue 14
+Trilogy 19|Trilogy 19|Trilogy 19|Trilogy 19|Trilogy 19|Trilogy 19
+Scope 76|Scope 76|Scope 76|Scope 76|Scope 76|Scope 76
+VU Studio|VU Studio|录音室 VU|VU स्टूडियो|VU Estudio|استوديو VU
+VU Nocturne|VU Nocturne|夜光 VU|VU नॉक्टर्न|VU Nocturno|ليلي VU
 Proto 07|Proto 07|原型 07|प्रोटो 07|Proto 07|نموذج 07
 Leitura|Readout|读数|रीडिंग|Lectura|قراءة
 Hora|Time|时间|समय|Hora|الوقت

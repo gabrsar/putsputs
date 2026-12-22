@@ -56,7 +56,7 @@ test('All VFD plates have finite artwork and respond without changing geometry',
 test('VFD has one library entry and compact variants, with a labeled FPS and date cycle',()=>{
  const library=fs.readFileSync(require.resolve('../preset-library.js'),'utf8');
  assert.equal(library.match(/"path": "presets\/vfd[^"]*\.js"/g).length,1);
- assert.equal(V.models.length,15);
+ assert.equal(V.models.length,35);
  const f=V.signals(),a={clock:{hour:8,minute:9,day:4,month:3,year:2027},fps:60,sourceName:'Água'};
  const scan=()=>f.update(a,1/60,1,false);
  scan();assert.equal(f.digits,'08:09');assert.equal(f.caption,'AGUA');
@@ -111,4 +111,65 @@ test('Loose contact dims a lit bank promptly and releases it when disabled',()=>
  assert.ok(g.cells.slice(4).every(c=>c.contact===1));
  run(30,false);run(30,true,true);
  assert.ok(g.cells.every(c=>c.contact>.99));
+});
+test('Moving coils settle at reference, stay independent and return to rest',()=>{
+ for(const rate of [30,120]){
+  const f=V.signals(),h=V.hardware(V.makePlate('studio',3).cells,3);
+  const run=rms=>{
+   for(let i=0;i<rate*3;i++){
+    f.update({stereo:{available:true,left:{rms},right:{rms:0},correlation:0}},1/rate,1,false);
+    h.update(f,1/rate,{...options,instrument:1});
+   }
+  };
+  run(.18);
+  assert.ok(Math.abs(h.needles[0]-.75)<.001&&h.needles[1]===0);
+  assert.ok(Math.abs(f.bar[0]-.75)<.001);
+  run(0);
+  assert.ok(h.needles[0]<.001);
+ }
+});
+test('Thermal memory changes emission, then cools under low load',()=>{
+ const g=V.plate(5),f=V.signals();
+ g.box(0,0,4,4,'ice',1);
+ const h=V.hardware(g.cells,5);
+ const run=n=>{for(let i=0;i<n;i++)h.update(f,.05,{...options,calm:true});};
+ run(10);const cold=h.output[0]/h.output[2];
+ run(500);const warm=h.temperature;
+ assert.ok(warm>.9&&h.output[0]/h.output[2]>cold);
+ g.cells[0].drive=0;run(400);
+ assert.ok(h.temperature<warm&&g.cells[0].heat<.15);
+});
+test('Mirror lamps latch per bank and ignore spectral peaks',()=>{
+ const f=V.signals(),g=V.makePlate('mirror',12);
+ const lamps=g.cells.filter(c=>c.bounds[2]===11&&c.bounds[3]===11);
+ assert.equal(lamps.length,8);
+ const read=()=>lamps.map(c=>+(c.drive(f,c)>.5));
+ frames(f,60,1);
+ assert.deepEqual(Array.from(read()),[0,0,0,0,0,0,0,0]);
+ assert.equal(V.mirrorSelect(f,600,270),false);
+ V.mirrorSelect(f,144,146);V.mirrorSelect(f,1056,191);
+ frames(f,90,0);
+ assert.deepEqual(Array.from(read()),[1,1,0,0,1,0,1,0]);
+ V.mirrorSelect(f,144,191);V.mirrorSelect(f,1056,101);
+ frames(f,60,1);
+ assert.deepEqual(Array.from(read()),[1,0,1,0,0,0,0,0]);
+ V.mirrorSelect(f,1056,101);V.mirrorSelect(f,144,191);
+ assert.deepEqual(Array.from(read()),[0,0,0,0,1,0,1,0]);
+});
+test('Every VFD camera route has five distinct, bounded regions and multiple pan directions',()=>{
+ assert.deepEqual(Object.keys(V.cameraMap).sort(),Array.from(V.models).sort());
+ for(const id of V.models){
+  const points=V.cameraMap[id],[w,h]=V.faces[id];
+  assert.equal(points.length,5,id);
+  assert.equal(new Set(points.map(p=>[p.x,p.y,p.span].join())).size,5,id);
+  assert.ok(new Set(points.map(p=>p.bearing)).size>=3,id);
+  for(const p of points){
+   assert.ok(p.span>0&&Number.isFinite(p.bearing),id);
+   for(const t of [0,.25,.5,.75,1]){
+    const x=p.x+(p.r?p.r*Math.cos(p.start+t*p.sweep):(p.dx||0)*t);
+    const y=p.y+(p.r?p.r*Math.sin(p.start+t*p.sweep):(p.dy||0)*t);
+    assert.ok(Math.abs(x-600)<w/2&&Math.abs(y-270)<h/2,id+' '+x+','+y);
+   }
+  }
+ }
 });

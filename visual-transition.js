@@ -6,6 +6,23 @@
  function paint(target,source,alpha=1,clear=true){const c=target.getContext('2d');c.save();c.setTransform(1,0,0,1,0,0);c.globalCompositeOperation='source-over';c.globalAlpha=1;c.filter='none';if(clear){c.fillStyle='#000';c.fillRect(0,0,target.width,target.height);}c.globalAlpha=alpha;c.drawImage(source,0,0,target.width,target.height);c.restore();}
  const clamp=x=>Math.max(0,Math.min(1,x));
  const ease=x=>x*x*(3-2*x);
+ // Opt in to camera motion only for scenes with a shared depth axis.
+ function direction(from='',to='',rhythm={},reduced=false,interrupted=false){
+  if(reduced)return {duration:.35};
+  const depth=/terrain-history|prism-tunnel|hyperdrive|luminous-corridor|aperture-run|nebula-drift/;
+  const radial=/mandala|kaleido|prism-tunnel|fractal-halo/;
+  const minimal=/fft-playground/;
+  const quiet=interrupted||from===to||minimal.test(from)||minimal.test(to);
+  const handoff=!quiet&&depth.test(from)&&depth.test(to);
+  const iris=!quiet&&!handoff&&(radial.test(from)||radial.test(to));
+  const reveal=!quiet&&!handoff&&!iris&&(depth.test(from)||depth.test(to));
+  const base=interrupted ? .68 : quiet ? .92 : handoff ? 1.52 : iris||reveal ? 1.4 : 1.08;
+  // Fit the motion to the closest whole number of beats, without delaying input.
+  const beat=rhythm.confidence>=.55&&rhythm.bpm>0?60/rhythm.bpm:0;
+  const target=base*(1.12-.24*clamp(rhythm.energy??.5));
+  const duration=beat?Math.max(target*.85,Math.min(target*1.15,Math.round(target/beat)*beat)):target;
+  return {duration,handoff,iris,reveal};
+ }
  const vertex=`#version 300 es
  void main(){
    vec2 corner=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));
@@ -16,7 +33,7 @@
  uniform sampler2D outgoing,incoming;
  uniform vec2 size;
  uniform float progress;
- uniform bool reveal, handoff;
+ uniform bool reveal, handoff, iris;
  out vec4 color;
 
  // Convert the display RGB textures to Oklab before mixing their colors.
@@ -48,36 +65,35 @@
  }
  void main(){
    vec2 uv=gl_FragCoord.xy/size;
+   vec2 p=uv-.5;
+   vec2 from=uv,to=uv;
+   float weight=progress;
    if(handoff){
-     // Ease the old image away while the new scene settles into focus.
-     float center=.5+.32*(uv.x-.5)+.08*(uv.y-.5);
-     float weight=smoothstep(center-.30,center+.30,progress);
-     vec2 from=.5+(uv-.5)*(1.+.065*progress);
-     vec2 to=.5+(uv-.5)*(1.-.055*(1.-progress));
-     color=vec4(mix(texture(outgoing,from).rgb,texture(incoming,to).rgb,weight),1.);
-     return;
+     // Crop within the texture on both sides. Never stretch a clamped border.
+     from=.5+p*(1.-.105*progress);
+     to=.5+p*(1.-.045*(1.-progress));
+     weight=smoothstep(-.085,1.085,progress+.16*p.y);
+   }else if(iris){
+     vec2 axis=size/length(size);
+     float radius=2.*length(p*axis);
+     weight=smoothstep(-.31,.31,mix(-.32,1.32,progress)-radius);
+   }else if(reveal){
+     float field=.5+.35*p.x+.15*p.y+.055*sin(6.*p.y+3.*p.x)+.025*sin(11.*p.x-8.*p.y);
+     weight=smoothstep(-.2,.2,mix(-.05,1.05,progress)-field);
    }
-   if(reveal){
-     vec2 p=uv-.5;
-     p.x*=min(size.x/size.y,2.);
-     float field=.5+.31*p.x+.15*p.y
-       +.085*sin(6.*p.y+3.*p.x)+.045*sin(11.*p.x-8.*p.y);
-     float front=mix(-.12,1.12,progress);
-     float weight=smoothstep(-.13,.13,front-field);
-     color=vec4(mix(texture(outgoing,uv).rgb,texture(incoming,uv).rgb,weight),1.);
-     return;
-   }
-   vec3 a=toLab(texture(outgoing,uv).rgb);
-   vec3 b=toLab(texture(incoming,uv).rgb);
-   vec3 mixed=mix(a,b,progress);
+   vec3 src=texture(outgoing,from).rgb,dst=texture(incoming,to).rgb;
+   if(weight<=0.){color=vec4(src,1.);return;}
+   if(weight>=1.){color=vec4(dst,1.);return;}
+   vec3 a=toLab(src),b=toLab(dst);
+   vec3 mixed=mix(a,b,weight);
    float chromaA=length(a.yz),chromaB=length(b.yz);
    if(min(chromaA,chromaB)>.001){
      // Follow the shorter hue arc so saturated colors blend without turning gray.
      vec2 hueA=a.yz/chromaA,hueB=b.yz/chromaB;
      float arc=atan(hueA.x*hueB.y-hueA.y*hueB.x,dot(hueA,hueB)+.000001);
-     float angle=arc*progress;
+     float angle=arc*weight;
      vec2 hue=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*hueA;
-     float saturation=mix(chromaA,chromaB,progress);
+     float saturation=mix(chromaA,chromaB,weight);
      mixed.yz=mix(mixed.yz,hue*saturation,smoothstep(.001,.04,min(chromaA,chromaB)));
    }
    color=vec4(fromLab(mixed),1.);
@@ -102,7 +118,7 @@
    gl.deleteProgram(program);
    return null;
   }
-  const uniforms=Object.fromEntries(['outgoing','incoming','size','progress','reveal','handoff']
+  const uniforms=Object.fromEntries(['outgoing','incoming','size','progress','reveal','handoff','iris']
    .map(name=>[name,gl.getUniformLocation(program,name)]));
   gl.useProgram(program);
   const textures=['outgoing','incoming'].map((name,index)=>{
@@ -137,6 +153,7 @@
    }
    gl.uniform2f(uniforms.size,w,h);
    gl.uniform1f(uniforms.progress,x);
+   gl.uniform1i(uniforms.iris,t.iris?1:0);
    gl.uniform1i(uniforms.handoff,t.handoff?1:0);
    gl.uniform1i(uniforms.reveal,t.reveal?1:0);
    gl.drawArrays(gl.TRIANGLES,0,3);
@@ -156,13 +173,24 @@
   return {draw,releaseFrames};
  }
  let mixer;
+ // Prime the full-screen pass on a tiny target, away from the first switch.
+ window.requestIdleCallback?.(()=>{
+  if(mixer!==undefined||active||document.hidden)return;
+  mixer=createMixer();
+  if(!mixer)return;
+  const canvas=document.createElement('canvas');
+  canvas.width=canvas.height=2;
+  canvas.getContext('2d').fillRect(0,0,2,2);
+  mixer.draw({canvas,old:canvas,next:canvas},.5);
+  mixer.releaseFrames();
+ });
  function composite(t,x,cheap){
   if(x===0){paint(t.canvas,t.old);return;}
   if(x>=1){paint(t.canvas,t.next);return;}
   const weight=ease(x);
-  const useMixer=t.handoff||t.reveal||(!t.frozen&&!cheap);
+  const useMixer=t.handoff||t.reveal||t.iris||!cheap;
   if(useMixer&&mixer===undefined)mixer=createMixer();
-  const frame=useMixer?mixer?.draw(t,t.reveal?x:weight):null;
+  const frame=useMixer?mixer?.draw(t,weight):null;
   if(frame){paint(t.canvas,frame);return;}
   paint(t.canvas,t.old);
   paint(t.canvas,t.next,weight,false);
@@ -185,27 +213,36 @@
    if(overlay)paint(frame,canvas,1,false);
    return frame;
   },
-  begin(canvas,previous,frozen){
+  begin(canvas,previous,frozen,destination, audio={}){
    if(!canvas?.width||!canvas.height){finish();dispose(previous);return;}
    const old=frozen||surface(canvas),next=surface(canvas);
-   const interrupted=active?.canvas===canvas;
+   const interrupted=!!active;
    if(!frozen)paint(old,canvas);
    finish();
    const ctx=next.getContext('2d');ctx.fillStyle='#000';ctx.fillRect(0,0,next.width,next.height);
-   const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)').matches;
+   const reducedMotion=audio.reducedMotion||matchMedia('(prefers-reduced-motion: reduce)').matches;
    const demoFade=window.PutsOnboarding?.demoFade;
-   const reveal=!!frozen&&!reducedMotion&&!demoFade;
-   active={canvas,old,next,previous,frozen:!!frozen,reveal,handoff:!!demoFade&&!reducedMotion,elapsed:0,
-    duration:reducedMotion ? .35 : demoFade || (reveal ? 1.4 : .82),oldFailed:false,interrupted,oldPainted:!!frozen||interrupted};
+   const plan=direction(previous.fn?.analyticsPreset,destination,audio.rhythm,reducedMotion,interrupted);
+   if(!destination&&frozen&&!reducedMotion)Object.assign(plan,{reveal:true,duration:1.4});
+   if(demoFade&&!reducedMotion)Object.assign(plan,{handoff:true,iris:false,reveal:false,duration:demoFade});
+   active={canvas,old,next,previous,frozen:!!frozen,...plan,elapsed:0,
+    oldFailed:false,interrupted,oldPainted:!!frozen||interrupted};
+   active.cheap=!!audio.renderTransitionCheap&&canvas.width*canvas.height>2073600;
    active.animateOutgoing=!!previous.animateOutgoing&&!interrupted;
    if(frozen||interrupted)paint(canvas,old);
   },
   render(p,a,drawCurrent){
    const t=active;if(!t){drawCurrent();return;}
    // A resize is harmless: the independent buffers scale on copy, then follow the new canvas.
-   if(a.reducedMotion&&(t.reveal||t.handoff)&&t.elapsed===0){t.handoff=t.reveal=false;t.duration=.35;}
-   const liveOutgoing=t.animateOutgoing&&t.started&&!t.oldFailed;
-   const freezeOutgoing=!liveOutgoing&&(t.frozen||t.interrupted||a.renderTransitionCheap||t.previous.mode.nativeShader);
+   if(a.reducedMotion&&t.elapsed===0){t.iris=t.handoff=t.reveal=false;t.duration=.35;}
+   // When both scenes exceed the budget, update the outgoing texture at
+   // half cadence, then retire it once the incoming scene dominates.
+   if(t.started)t.slow=Math.max(0,(t.slow||0)+(p.deltaTime>26?1:-.5));
+   const constrained=t.slow>=4&&t.canvas.width*t.canvas.height>2073600;
+   const skip=constrained&&(t.elapsed>t.duration*.78||!t.skip);
+   t.skip=skip;
+   const liveOutgoing=t.animateOutgoing&&t.started&&!t.oldFailed&&!skip;
+   const freezeOutgoing=!liveOutgoing&&(skip||t.frozen||t.interrupted||a.renderTransitionCheap||t.previous.mode.nativeShader);
    if(!freezeOutgoing||!t.oldPainted){
     const outgoingHost=t.previous.host||p;
     paint(outgoingHost.canvas||t.canvas,t.old);
@@ -228,7 +265,7 @@
    if(t.started||(!t.frozen&&!t.interrupted))t.elapsed+=Math.min(.1,Math.max(0,p.deltaTime/1000));
    t.started=true;
    const x=clamp(t.elapsed/t.duration);
-   composite(t,x,a.renderTransitionCheap||t.previous.mode.nativeShader);
+   composite(t,x,t.cheap);
    if(x===1)finish();
   },
   recover(){if(!active)return null;const t=active,previous=t.previous;paint(t.canvas,t.old);t.previous=null;finish();return previous;},

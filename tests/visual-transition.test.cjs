@@ -96,3 +96,15 @@ test('both presets keep drawing until the outgoing renderer is released',()=>{
  assert.equal(released,1);
  assert.equal(transition.active,false);
 });
+
+test('movement depends on both scenes, rhythm confidence and accessibility',()=>{
+ const plan=new Function(source.slice(source.indexOf(' const clamp='),source.indexOf(' const vertex='))+';return direction;')();
+ const terrain='file:presets/terrain-history.js',tunnel='file:presets/prism-tunnel.js';
+ assert.equal(plan(terrain,tunnel).handoff,true);
+ assert.equal(plan(tunnel,'kaleido-glass').iris,true);
+ assert.equal(plan(terrain,'fft-playground').reveal,false);
+ assert.equal(plan(terrain,tunnel,{},true).duration,.35);
+ assert.equal(plan(terrain,tunnel,{},false,true).handoff,false);
+ assert.equal(plan(terrain,tunnel,{bpm:120,confidence:.2}).duration,1.52);
+ assert.equal(plan(terrain,tunnel,{bpm:120,confidence:.9}).duration,1.5);
+});

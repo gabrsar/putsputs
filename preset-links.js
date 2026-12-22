@@ -80,6 +80,14 @@
   const url=new URL(location.href),key=byValue.get(current);
   if(key==='vfd'&&typeof PresetSettings!=='undefined')url.searchParams.set('vfd-model',tubes[PresetSettings.modelFor(current)??0]);
   else url.searchParams.delete('vfd-model');
+  const camera=key==='vfd'&&typeof PresetSettings!=='undefined'&&PresetSettings.tubeCamera;
+  if(camera){
+   url.searchParams.set('vfd-camera','rithym');
+   if(PresetSettings.tubeRoute)url.searchParams.set('vfd-route','single');
+   else url.searchParams.delete('vfd-route');
+  }else if(key!=='vfd'||camera===0){
+   url.searchParams.delete('vfd-camera');url.searchParams.delete('vfd-route');
+  }
   if(key==='relativistic-odyssey'&&typeof PresetSettings!=='undefined')url.searchParams.set('odyssey-model',PresetSettings.modelFor(current)??0);
   else url.searchParams.delete('odyssey-model');
   if(key==='mandelbrot-dive'&&typeof PresetSettings!=='undefined')url.searchParams.set('dive-model',String(PresetSettings.model||0));

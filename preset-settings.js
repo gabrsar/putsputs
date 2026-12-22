@@ -6,6 +6,9 @@ const PresetSettings=(()=>{
  const save=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));}catch{}};
  const saved=read(storageKey,{});
  const stageLook=read(stageKey,{});
+ for(const style of Object.values(stageLook.edits||{})){
+  if(style?.tubeCamera===2){style.tubeCamera=1;style.tubeRoute=1}
+ }
  const lighting=$('stage-lighting');
  lighting.value=['night','dark'].includes(stageLook.lighting)?stageLook.lighting:'normal';
  stage.dataset.lighting=lighting.value;
@@ -22,7 +25,7 @@ const PresetSettings=(()=>{
  let active;
  const quickHover=createStageHover(),clearQuickPreview=quickHover.clear;
  const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
- const colorDuration=850,modelDuration=420,styleDuration=420;
+ const colorDuration=850,modelDuration=680,styleDuration=780;
  const ease=progress=>progress*progress*(3-2*progress);
  const mix=(from,to,weight)=>from+(to-from)*weight;
  const colorMatrix=document.querySelector('#stage-colorize feColorMatrix');
@@ -81,11 +84,21 @@ const PresetSettings=(()=>{
   modelFrame=null;
  }
 
+ function compositeModel(target){
+  if(!modelFrame)return;
+  const ctx=target.getContext('2d'),style=getComputedStyle(modelFrame);
+  const scale=style.transform==='none'?1:new DOMMatrixReadOnly(style.transform).a;
+  ctx.save();
+  ctx.globalAlpha=Number(style.opacity);
+  ctx.drawImage(modelFrame,target.width*(1-scale)/2,target.height*(1-scale)/2,target.width*scale,target.height*scale);
+  ctx.restore();
+ }
+
  function afterDraw(canvas,direct){
   if(!active?.modelChanged())return;
   active.commitModel();
   refreshFilter();
-  if(reducedMotion.matches||!canvas.width||!canvas.height)return;
+  if(reducedMotion.matches||$('reduce-stage-motion')?.checked||!canvas.width||!canvas.height)return;
 
   // Copy the outgoing model before the WebGL drawing buffer is presented.
   const webgl=direct?stage.querySelector('.direct-webgl-stage'):null;
@@ -103,14 +116,12 @@ const PresetSettings=(()=>{
   ctx.fillRect(0,0,snapshot.width,snapshot.height);
   paint(source);
   if(webgl?.classList.contains('direct-webgl-overlay'))paint(canvas);
-  if(modelFrame){
-   ctx.globalAlpha=Number(getComputedStyle(modelFrame).opacity);
-   paint(modelFrame);
-  }
+  compositeModel(snapshot);
   clearModelFrame();
   modelFrame=snapshot;
   stage.append(snapshot);
-  const fade=snapshot.animate([{opacity:1},{opacity:0}],{duration:modelDuration,easing:'ease-in-out',fill:'forwards'});
+  const fade=snapshot.animate([{opacity:1,transform:'scale(1)'},{opacity:0,transform:'scale(1.032)'}],
+   {duration:modelDuration,easing:'cubic-bezier(.42,0,.32,1)',fill:'forwards'});
   fade.onfinish=()=>{if(modelFrame===snapshot)clearModelFrame();};
  }
  const slider=(name,label,min,max,step,value)=>({name,label,min,max,step,value});
@@ -123,11 +134,15 @@ const PresetSettings=(()=>{
  ];
  const tubeChoice=(name,label,options,value=0)=>({name,label,options,min:0,max:options.length-1,step:1,value});
  const tubeFields=[
+  tubeChoice('tubeCamera','Câmera',['Fixa','VFD Rithym']),
+  tubeChoice('tubeRoute','VFD Rithym',['Variar','Manter componente']),
+  slider('tubeMagnify','Ampliação da câmera',.7,2,.05,1),
+  slider('tubeShot','Duração do plano (s)',4,22,1,8),
   tubeChoice('tubeInfo','Leitura',['Automática','FPS','Hora','Hora e data']),
   tubeChoice('tubeBars','Barras clássicas',['Barras','Linha','Espelhado']),
   tubeChoice('tubeProfile','Hardware',['Factory New','Well Preserved','Vintage','Loose Contact','Overdrive','Experimental'],1),
   tubeChoice('tubeCalm','Movimento e flashes',['Normal','Reduzidos']),
-  tubeChoice('tubeColor','Fósforo',['Original','Verde','Ciano','Âmbar','Vermelho']),
+  tubeChoice('tubeColor','Paleta',['Original','Verde','Ciano','Âmbar','Vermelho','Semáforo','Pacífico','Cobre','Polar']),
   {...tubeChoice('tubeBoost','Brilho HDR intenso',['Não','Sim'],1),effectSwitch:true},
   {...tubeChoice('tubeAstigmatism','Astigmatismo',['Não','Sim']),effectSwitch:true},
   {...tubeChoice('tubeGlassBlur','Desfoque do vidro',['Não','Sim']),effectSwitch:true},
@@ -223,6 +238,26 @@ const PresetSettings=(()=>{
    {name:'rainLevel',label:'Nível de chuva',options:['Garoa','Chuva','Chuva forte','Tempestade'],min:0,max:3,step:1,value:1},
    slider('rain','Densidade da chuva',0,2,.05,1)
   ],
+  'file:presets/analog-rhythm.js':[
+   {...slider('shot','Enquadramento',0,8,1,0),options:['Automático','VU L','VU R','VFD','Osciloscópio','Gravador de rolos','Picos estéreo','Olho mágico','Monitor X/Y']},
+   {...slider('transition','Transição',0,4,1,0),options:['Variada','Direta','Em arco','Aproximação','Desfoque rápido']},
+   slider('activity','Atividade da câmera',0,2,.1,1),
+   slider('duration','Duração dos planos (s)',4,25,1,8),
+   slider('pan','Travessia (ms)',120,250,5,190),
+   slider('blur','Borrão de movimento',0,1,.05,.65),
+   slider('zoom','Ampliação',.85,1.65,.05,1),
+   slider('macro','Variação de zoom',0,1.3,.05,1),
+   slider('angles','Ângulos da câmera',0,1.2,.05,1),
+   slider('orbit','Rotação durante o plano',0,1.5,.05,1),
+   slider('panRange','Amplitude da panorâmica',0,1.5,.05,1),
+   slider('parallax','Paralaxe',0,1.5,.05,1),
+   slider('focus','Profundidade de campo',0,2,.1,1),
+   slider('trail','Persistência (ms)',15,400,1,48),
+   slider('bloom','Halo',0,2,.1,1),
+   slider('wear','Imperfeições',0,2,.1,1),
+   slider('gain','Sensibilidade',.1,3,.05,1),
+   slider('still','Movimento reduzido',0,1,1,0)
+  ],
   'file:presets/vfd.js':tubeFields,
   'file:presets/kaleido-liquid.js':[
    slider('mutation','Velocidade da mutação',.25,2,.05,1),
@@ -269,7 +304,7 @@ const PresetSettings=(()=>{
   'file:presets/kaleido-liquid.js':['model','Original','Espelhos fixos','Pétalas fixas','Contrarrotação','Rastros de luz'],
   'file:presets/perlin-current.js':['model','Original','Papel escuro','Veios finos','Lavagem forte','Fissuras largas'],
   'file:presets/terrain-history.js':['terrainMode','Original','Aurora','Tempestade','Espiral','Espelhado'],
-  'file:presets/vfd.js':['model','Observatório','Matriz','Monitor','Fita','Catedral','Fase','Horizonte','Iso','Órbita','Aquário','Campo','Túnel','Relevo','Pontos','Proto 07'],
+  'file:presets/vfd.js':['model','Observatório','Matriz','Monitor','Fita','Catedral','Fase','Horizonte','Iso','Órbita','Aquário','Campo','Túnel','Relevo','Pontos','Proto 07','Torre','VU Studio','VU Nocturne','Torre 10','Dome 99','Fan 78','Dual 88','Silver 80','Mirror 95','Mini 5','RX 90','UX 46','Quartz 50','DSP 90','Prism 70','DIN 80','Red X','Blue 14','Scope 76','Trilogy 19'],
   'file:presets/kaleido-silk.js':['silkMode','Original','9×','5×','12×','Simetria fluida'],
   'file:presets/embroidery-hoop.js':['stitchMode','Original','Costura de picos','Rosa bordada','Jardim bordado','Rosácea bordada','Linha arco-íris','Contorno contrastante','Linha grossa','Linha fina'],
   'file:presets/guitar-resonance.js':['model','Original','Câmera lenta','Aliasing estroboscópico','Amplitude alta'],
@@ -722,6 +757,26 @@ const PresetSettings=(()=>{
  symbol('VFD:Relevo','M2 18l6-8 4 5 4-8 6 11M2 12l6-8 4 5 2-4M4 21h16');
  symbol('VFD:Pontos','M3 12h.1M6 9h.1M6 15h.1M9 6h.1M9 12h.1M9 18h.1M12 9h.1M12 15h.1M15 12h.1M18 9h.1M18 15h.1M21 12h.1');
  symbol('VFD:Proto 07','M2 5h20v14H2zM5 15v-4m3 4V8m3 7v-5M15 9h4l-3 6');
+ symbol('VFD:Torre 10','M3 4v16m4-16v16m5-16v16m5-16v16m4-16v16');
+ symbol('VFD:Dome 99','M3 18Q1 9 6 5h12q5 4 3 13zM8 6l-1 12M16 6l1 12M3 11h18');
+ symbol('VFD:Fan 78','M12 20L2 8m10 12L7 5m5 15V4m0 16 5-15m-5 15L22 8');
+ symbol('VFD:Dual 88','M2 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0M14 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0M12 5v14');
+ symbol('VFD:Silver 80','M2 10Q12 0 22 10M6 15q6-6 12 0M12 19l6-12');
+ symbol('VFD:Mirror 95','M3 4h18l-5 5H8zM3 20h18l-5-5H8z');
+ symbol('VFD:Mini 5','M3 18V9m4 9V6m5 12V4m5 14V8m4 10v-5');
+ symbol('VFD:RX 90','M2 6h20v12H2zM5 14v-3m3 3V9m4 1h7m-7 4h4');
+ symbol('VFD:UX 46','M3 4h18v16H3zM8 8h8M7 16v-2m5 2v-5m5 5v-3');
+ symbol('VFD:Quartz 50','M2 7h20M4 7v4m4-4v2m4-2v4m4-4v2m4-2v4M8 16h8');
+ symbol('VFD:DSP 90','M2 12a6 6 0 1 0 12 0a6 6 0 1 0-12 0M17 7h4m-4 5h4m-4 5h4');
+ symbol('VFD:Prism 70','M2 20l4-13h12l4 13zM5 12h14M4 16h16M12 7v13');
+ symbol('VFD:DIN 80','M1 7h22v10H1zM4 10v4m4-4v4m4-4h8m-8 4h4');
+ symbol('VFD:Red X','M3 4l18 16M3 20L21 4M3 10v4m18-4v4');
+ symbol('VFD:Blue 14','M3 19V9m3 10V4m3 15V6m3 13V9m3 10v-6m5 6V5');
+ symbol('VFD:Trilogy 19','M2 4h7m3 0h10M2 8h20M3 12v4m4-4v2m4-2v4m4-4v3m4-3v4M2 20h10m4 0h6');
+ symbol('VFD:Scope 76','M2 12a7 7 0 1 0 14 0a7 7 0 1 0-14 0M4 12l3-3 4 6 3-3M19 6v12m3-12v12');
+ symbol('VFD:Torre','M6 3v18M18 3v18M10 5h4m-4 5h4m-4 5h4m-4 5h4');
+ symbol('VFD:VU|VFD:VU Studio','M2 5h20v14H2zM5 11Q12 5 19 11M12 16l4-8');
+ symbol('VFD:VU Nocturne','M2 16a10 10 0 0 1 20 0M12 17L6 8M8 20h8M12 6v3M18 8l-2 2');
  symbol('VFD:HDR',ring+' M12 2v20M15 6v12M18 8v8');
  symbol('VFD:Brilho HDR intenso','M12 2l2 8 8 2-8 2-2 8-2-8-8-2 8-2zM4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2');
  symbol('VFD:Astigmatismo','M2 18L22 6M6 19L20 10M4 14L18 5M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0');
@@ -731,6 +786,10 @@ const PresetSettings=(()=>{
  symbol('VFD:Luz de fundo','M3 18h18v3H3zM7 14a5 5 0 0 1 10 0M12 2v3M4 6l2 2M20 6l-2 2');
  symbol('VFD:Carcaça','M2 4h20v16H2zM5 7h14v10H5z');
  symbol('VFD:Efeitos','M3 6h5m4 0h9M3 12h11m4 0h3M3 18h3m4 0h11M8 4h4v4H8zM14 10h4v4h-4zM6 16h4v4H6z');
+ symbol('VFD:Fixa','M3 5h18v14H3z M9 12h6 M12 9v6');
+ symbol('VFD:VFD Rithym','M2 12h4l3-8 4 16 3-8h6 M17 7l5 5-5 5');
+ symbol('VFD:Variar','M2 6h4c6 0 6 12 12 12h4m-4-4 4 4-4 4M2 18h4c6 0 6-12 12-12h4m-4-4 4 4-4 4');
+ symbol('VFD:Manter componente','M16 16l6 6 M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0 M7 10h6 M10 7v6');
  symbol('VFD:100%','M2 5h20v14H2z');
  symbol('VFD:50%','M2 5h20v14H2zM7 9h10v6H7z');
  symbol('VFD:25%','M2 5h20v14H2zM10 10.5h4v3h-4z');
@@ -753,6 +812,20 @@ const PresetSettings=(()=>{
   return svg;
  }
 
+ function paletteIcon(index){
+  const swatch=modelIcon('VFD:Carcaça');
+  swatch.replaceChildren();
+  const colors=window.PutsVFD.palettes[index];
+  if(!colors)return modelIcon('VFD:Brilho HDR intenso');
+  for(let i=0;i<4;i++){
+   const bar=document.createElementNS(swatch.namespaceURI,'path');
+   bar.setAttribute('d','M'+(4.5+i*5)+' 6v12');
+   bar.style.stroke='rgb('+(colors[i]||colors[0]).map(v=>Math.round(255*Math.sqrt(v))).join(',')+')';
+   bar.style.strokeWidth=3.8;
+   swatch.append(bar);
+  }
+  return swatch;
+ }
  function quickButton(label){
   const button=document.createElement('button');
   button.type='button';
@@ -908,7 +981,8 @@ const PresetSettings=(()=>{
   const {rows,effects,selected,choose,bench}=options;
   const controlsById=[],summaries=[],scopedRows=[];
   let first=true,last=host;
-  function addRow(title,ids,toggles,mode=0,field=null){
+  const tubeFamilies=look.key==='file:presets/vfd.js'?[[15,18],[16,17]]:[];
+  function addRow(title,ids,toggles,mode=0,field=null,family=null){
    const group=first?modelGroup:document.createElement('div');
    const row=first?host:document.createElement('div');
    if(!first){
@@ -917,6 +991,9 @@ const PresetSettings=(()=>{
     last.after(row);last=row;
    }
    first=false;
+   if(family)summaries.push(()=>{row.hidden=!family.includes(options.value);});
+   const current=()=>family?(family.includes(options.value)?options.value:family[0]):
+    tubeFamilies.find(pair=>pair.includes(options.value))?.[0]??selected(options.value,ids);
    if(mode)scopedRows.push({row,mode});
    if(garden&&field?.name==='uniform:Arvores')treeControls.push(row);
    row.firstElementChild.textContent=title;
@@ -926,6 +1003,7 @@ const PresetSettings=(()=>{
    const enabled=id=>id.isOn?id.isOn():id.effectSwitch?look.fieldValue(id.name)!==0:options.enabled(options.value,id);
    function optionLabel(id){
     if(id.effectSwitch)return id.label;
+    if(!field&&!family&&tubeFamilies.length&&id===16)return 'VU';
     if(field)return field.options[id-field.min];
     if(id!==0)return look.models[id];
     if(look.key==='file:presets/mograph.js')return {2:'Cerâmica',13:'Articulações',15:'Anfiteatro'}[ids[1]]??look.models[id];
@@ -950,6 +1028,7 @@ const PresetSettings=(()=>{
    if(field?.hint)summary.dataset.choiceHint=field.hint;
    const zenEffects=toggles&&look.key==='file:presets/zen-string-spiral.frag';
    const fractal=!field&&look.key==='file:presets/fractal-julia.js';
+   const palette=field?.name==='tubeColor';
    const compact=vfd?!field:fractal||!field&&(!toggles||zenEffects)&&ids.every(id=>hasModelIcon(optionLabel(id)));
    group.classList.toggle('geometry-options',title==='Geometria');
    if(compact){
@@ -970,7 +1049,7 @@ const PresetSettings=(()=>{
    summaries.push(()=>{
     const count=toggles?ids.filter(enabled).length:0;
     value.textContent=field?optionLabel(look.fieldValue(field.name)):
-     toggles?String(count):optionLabel(selected(options.value,ids));
+     toggles?String(count):optionLabel(current());
     if(compact){
      summary.querySelector('svg')?.remove();
      const glyph=toggles?(ids.includes(16)?16:20):selected(options.value,ids);
@@ -984,21 +1063,24 @@ const PresetSettings=(()=>{
     const button=quickButton(optionLabel(id));
     button.className=toggles?'effect-switch':'variant-choice';
     const name=optionLabel(id);
+    if(family)button.className='instrument-style';
     if(fractal||vfd)button.title=name;
-    if(vfd&&field)button.className='zoom-choice';
-    const icon=vfd?modelIcon('VFD:'+name):fractal?modelIcon('Fractal:'+id):field?.hint&&gardenPalettes.has(name)?gardenPainting(name):
+    if(field?.name==='tubeRoute')button.dataset.choiceHint=id?'A câmera explora apenas o mostrador selecionado.':'A câmera percorre os mostradores ao ritmo da música.';
+    if(vfd&&field)button.className=palette?'palette-choice icon-option':'zoom-choice';
+    const icon=palette?paletteIcon(id):vfd?modelIcon('VFD:'+name):fractal?modelIcon('Fractal:'+id):field?.hint&&gardenPalettes.has(name)?gardenPainting(name):
      (field&&modelIcon('Jardim: '+name))||modelIcon(name);
     if(field?.hint)button.dataset.choiceHint=name==='Variável'?
      (title==='Céu'?'A seed escolhe uma das seis iluminações do céu.':'A seed escolhe entre espelho, correnteza e chuva.'):gardenOptionHints[name]??field.hint;
     if(icon){
-     if(field&&!field.hint)button.classList.add('shader-choice-with-icon');
+     if(field&&!field.hint&&!palette)button.classList.add('shader-choice-with-icon');
      else button.classList.add('icon-option');
      button.prepend(icon);
     }
     const active=()=>field?look.fieldValue(field.name)===id:
-     toggles?enabled(id):selected(options.value,ids)===id;
+     toggles?enabled(id):current()===id;
     const next=()=>{
      if(toggles)return options.toggle(options.value,id);
+     if(!family&&tubeFamilies.some(pair=>pair[0]===id&&pair.includes(options.value)))return options.value;
      const value=choose(options.value,ids,id);
      return bench&&id!==1?value&~6:value;
     };
@@ -1024,6 +1106,7 @@ const PresetSettings=(()=>{
       if(sharedFields.has(field.name))save(stageKey,stageLook);
       else look.persist();
       syncFields();
+      if(field.name==='tubeCamera'||field.name==='tubeRoute')document.dispatchEvent(new Event('avs-preset-model-change'));
       closeModels(true);
       return;
      }
@@ -1054,7 +1137,12 @@ const PresetSettings=(()=>{
   }
   function sync(){
    if(look.key==='file:presets/vfd.js'){
-    for(const {field,input} of controls)if(field.name==='tubeBars')input.parentElement.hidden=options.value>1;
+    const camera=look.fieldValue('tubeCamera');
+    for(const {field,input} of controls){
+     if(field.name==='tubeBars')input.parentElement.hidden=options.value>1;
+     if(field.name==='tubeMagnify')input.parentElement.hidden=!camera;
+     if(field.name==='tubeShot')input.parentElement.hidden=camera!==1;
+    }
    }
    for(const control of treeControls)control.hidden=look.fieldValue('uniform:Cenario')!==1;
    for(const update of summaries)update();
@@ -1062,7 +1150,10 @@ const PresetSettings=(()=>{
    for(const {button,active} of controlsById)button.setAttribute('aria-pressed',active());
   }
   if(look.models.length){
-   rows.forEach((ids,i)=>addRow(options.titles?.[i]??(i?options.secondary:'Variante'),ids,false,bench&&i?16:0));
+   if(tubeFamilies.length){
+    addRow('Variante',rows[0].filter(id=>!tubeFamilies.some(pair=>pair[1]===id)),false);
+    for(const pair of tubeFamilies)addRow('Estilo',pair,false,0,null,pair);
+   }else rows.forEach((ids,i)=>addRow(options.titles?.[i]??(i?options.secondary:'Variante'),ids,false,bench&&i?16:0));
    if(bench){
     addRow('Efeitos',effects.filter(id=>id<5),true,1);
     addRow('Efeitos do radar',effects.filter(id=>id>5),true,16);
@@ -1101,6 +1192,16 @@ const PresetSettings=(()=>{
      );
     }
     if(switches.length)addRow('Efeitos',switches,true);
+    const camera=look.fields.find(field=>field.name==='tubeCamera');
+    if(camera){
+     addRow(camera.label,[0,1],false,0,camera);
+     const route=look.fields.find(field=>field.name==='tubeRoute');
+     addRow(route.label,[0,1],false,0,route);
+     const routeRow=last;
+     summaries.push(()=>{routeRow.hidden=!look.fieldValue('tubeCamera')});
+    }
+    const colors=look.fields.find(field=>field.name==='tubeColor');
+    if(colors)addRow(colors.label,colors.options.map((_,i)=>i),false,0,colors);
     const zoom=look.fields.find(field=>field.name==='tubeZoom');
     if(zoom)addRow(zoom.label,[0,1,2],false,0,zoom);
    }
@@ -1131,7 +1232,7 @@ const PresetSettings=(()=>{
   const controls=[];
   const sections=new Map();
   function parentFor(field){
-   if(!tubeFields.includes(field)||['tubeSDR','tubeHDR','tubeFace','tubeBacklight','tubeRim','tubeInfo','tubeBars','tubeProfile','tubeColor','tubeCalm','tubePower','tubeGain'].includes(field.name)){
+   if(!tubeFields.includes(field)||['tubeMagnify','tubeShot','tubeSDR','tubeHDR','tubeFace','tubeBacklight','tubeRim','tubeInfo','tubeBars','tubeProfile','tubeColor','tubeCalm','tubePower','tubeGain'].includes(field.name)){
     return field.name.startsWith('uniform:')?shaderPanel:panel;
    }
    const title=['tubeAge','tubeFault','tubeVibration','tubePersistence'].includes(field.name)?'Eletrônica e mecânica':
@@ -1145,7 +1246,7 @@ const PresetSettings=(()=>{
   }
   for(const field of look.fields){
    if(field.effectSwitch)continue;
-   if(field.name==='tubeZoom')continue;
+   if(field.name==='tubeCamera'||field.name==='tubeRoute'||field.name==='tubeZoom'||field.name==='tubeColor')continue;
    const label=document.createElement('label'),input=document.createElement(field.options?'select':'input');
    label.className='field';
    if(garden&&field.name==='uniform:Arvores')treeControls.push(label);
@@ -1298,7 +1399,7 @@ const PresetSettings=(()=>{
   function previewStyle(index,animate){
    const previous=visibleStyle();
    stylePreview=index;
-   if(!animate||reducedMotion.matches){load();return;}
+   if(!animate||reducedMotion.matches||$('reduce-stage-motion')?.checked){load();return;}
    // Committing a preview leaves its in-progress transition running.
    if(styleFrame&&styleTarget.index===visibleStyle())return;
    const from={values:{...values},night,nightMix,prismOffset};
@@ -1312,10 +1413,16 @@ const PresetSettings=(()=>{
    styleTarget={index:visibleStyle(),values:{...values},night,nightMix};
    const start=performance.now();
    function tick(now){
-    const progress=clamp((now-start)/styleDuration,0,1),weight=ease(progress);
+    const progress=clamp((now-start)/styleDuration,0,1);
+    const weight=progress**3*(10+progress*(6*progress-15));
     for(const {name,options} of fields){
      const target=styleTarget.values[name];
-     values[name]=options?target:mix(from.values[name],target,weight);
+     const initial=from.values[name];
+     if(options)values[name]=weight<.5?initial:target;
+     else if(name==='hue')values[name]=initial+(((target-initial)%360+540)%360-180)*weight;
+     else if((name==='motion'||name==='zoom')&&initial>0&&target>0)
+      values[name]=initial*Math.pow(target/initial,weight);
+     else values[name]=mix(initial,target,weight);
     }
     night=mix(from.night,styleTarget.night,weight);
     nightMix=mix(from.nightMix,styleTarget.nightMix,weight);
@@ -1327,8 +1434,15 @@ const PresetSettings=(()=>{
    tick(start);
   }
   load();
+  if(key==='file:presets/vfd.js'){
+   const camera=new URLSearchParams(location.search).get('vfd-camera');
+   if(camera==='rithym'||camera==='macro'){
+    values.tubeCamera=1;
+    values.tubeRoute=Number(camera==='macro'||new URLSearchParams(location.search).get('vfd-route')==='single');
+   }
+  }
   if(intro?.active&&key==='file:presets/vfd.js'&&intro.plate){
-   Object.assign(values,{tubeColor:0,tubeBars:0,tubeInfo:0});
+   Object.assign(values,{tubeCamera:0,tubeColor:0,tubeBars:0,tubeInfo:0});
   }
   const introColors=!randomizeLook&&stageLook.style===0&&(stageLook.palette??'original')==='original'&&key==='file:presets/terrain-history.js'&&document.documentElement.dataset.intro==='welcome';
   return {key,introColors,record,fields,values,models:labels,options,drawingReset:key==='file:presets/organic-mycelium.js',applyModel(){this.previewModel();},variations:choices,load,
@@ -1441,5 +1555,5 @@ const PresetSettings=(()=>{
   else record.mods=mods;
   save(storageKey,saved);
  }
- return {bind,activate,cardVariants,enableCalm:()=>active?.enableCalm(),requestModel,modelFor:key=>active?.key===key?active.options.value:(key==='file:presets/relativistic-odyssey.js'||key==='file:presets/vfd.js'?saved[key]?.model:saved[key]?.mods),get model(){return active?.options.value;},refreshFilter,afterDraw,get reactivity(){return active?.values.reactivity??1;},get speed(){return Number(tempo.value)*(active?.values.motion??1);}};
+ return {bind,activate,compositeModel,get tubeCamera(){return active?.values.tubeCamera;},get tubeRoute(){return active?.values.tubeRoute;},get switchingModel(){return !!modelFrame;},cardVariants,enableCalm:()=>active?.enableCalm(),requestModel,modelFor:key=>active?.key===key?active.options.value:(key==='file:presets/relativistic-odyssey.js'||key==='file:presets/vfd.js'?saved[key]?.model:saved[key]?.mods),get model(){return active?.options.value;},refreshFilter,afterDraw,get reactivity(){return active?.values.reactivity??1;},get speed(){return Number(tempo.value)*(active?.values.motion??1);}};
 })();

@@ -1,111 +1,143 @@
 // @putsputs-direct-webgl
 // @putsputs-blendable
 // @putsputs-native-host-v1
+// @putsputs-prepare-stage
 // TERRENO MUSICAL / faces opacas, arestas e objetos low poly esparsos.
 /* global p, a, s */
 const dt=Math.min(a.dt||1/60,.06),t=a.time,w=p.width,h=p.height;
-const audioDt=Math.max(0,Math.min(.1,a.analysisDt??dt));
-const bands=Object.values(a.groups||{}).sort((x,y)=>x.low-y.low);
 const clamp=v=>Math.max(0,Math.min(1,v));
-// Leitura local reduzida, sem mudar os grupos dos outros presets.
-const inputLevels=bands.map(g=>g.enabled?(a.visualLevel?a.visualLevel(g.db??-120):clamp(((g.db??-120)+80)/55)):0);
-const bandCount=Math.min(32,bands.length),ceiling=Math.max(250,...bands.map(g=>g.high));
-// Sparse log-band overlaps depend only on editable boundaries.
-if(s.bandEdges?.length!==bands.length*2||bands.some((g,i)=>s.bandEdges[2*i]!==g.low||s.bandEdges[2*i+1]!==g.high)){
-  s.bandEdges=bands.flatMap(g=>[g.low,g.high]);
-  s.bandWeights=Array.from({length:bandCount},(_,i)=>{
-    const lo=25*Math.pow(ceiling/25,i/bandCount),hi=25*Math.pow(ceiling/25,(i+1)/bandCount);
-    const entries=[];let weight=0;
-    bands.forEach((g,k)=>{
-      const overlap=Math.log(Math.min(hi,g.high)/Math.max(lo,g.low));
-      if(overlap>0){entries.push({k,overlap});weight+=overlap;}
-    });
-    for(const entry of entries)entry.overlap/=weight;
-    return entries;
-  });
-}
-const levels=s.bandWeights.map(entries=>{
-  let sum=0;
-  for(const entry of entries)sum+=inputLevels[entry.k]*entry.overlap;
-  return sum;
-});
-const loud=levels.length?Math.max(...levels):0;
-const musicEnergy=Math.sqrt(inputLevels.reduce((sum,v)=>sum+v*v,0)/Math.max(1,inputLevels.length));
-const average=clamp(a.rhythm?.energy??a.music?.energy??musicEnergy);
-// Follow sustained changes in the musical average before lighting each new slice.
-const rising=Math.min(.18,Math.max(0,(a.rhythm?.energyTrend??a.music?.trend??0)*.35));
-const targetActivity=clamp((average+rising-.06)/.55);
-s.sceneActivity??=targetActivity;
-s.sceneActivity+=(targetActivity-s.sceneActivity)*(1-Math.exp(-audioDt/2.5));
-const heat=a.introHeat;
-const introPulse=(a.introBeat||0)*(heat??0);
-const groundLight=heat==null ? .32+.68*s.sceneActivity:.48+.38*heat+.24*introPulse;
-// Timbre drives the palette; silence holds its last color instead of cycling.
-let total=0,centroid=0,secondMoment=0;
-levels.forEach((v,i)=>{
-  const position=i/Math.max(1,levels.length-1),energy=v*v;
-  total+=energy;centroid+=energy*position;secondMoment+=energy*position*position;
-});
-const mean=total>.001?centroid/total:.47;
-const spread=total>.001?Math.sqrt(Math.max(0,secondMoment/total-mean*mean)):.24;
-// Only incoming samples respond to the source. Keep preview/mono fallbacks neutral.
-const spatial=a.stereo?.available?a.stereo.width??0:0;
-s.stereoWidth=(s.stereoWidth??0)+(spatial-(s.stereoWidth??0))*(-Math.expm1(-audioDt/.25));
-const brightness=a.timbre?clamp(Math.log2(a.timbre.centroidHz/80)/7):mean;
-const palette=[154,183,205,231,258,286,321];
-const colorIndex=clamp((mean+.18*(brightness-mean)-.10)/.76+(spread-.23)*.28)*(palette.length-1);
-const paletteStart=Math.floor(colorIndex),paletteEnd=Math.min(palette.length-1,paletteStart+1);
-const timbreHue=palette[paletteStart]+(palette[paletteEnd]-palette[paletteStart])*(colorIndex-paletteStart);
-const hueDelta=(from,to)=>((to-from+540)%360)-180;
-const warmth=clamp((average-.18)/.55);
-const targetHue=(timbreHue+hueDelta(timbreHue,338)*warmth*.72+360)%360;
-s.hue??=targetHue;
-if(total>.001)s.hue=(s.hue+hueDelta(s.hue,targetHue)*(1-Math.exp(-audioDt/5.2))+360)%360;
-// Only new rows take the pointer color. Recorded rows retain their own hue.
-// The eight-beat terrain phrase travels from green through cyan to blue.
-if(a.introActivated)s.introAge=(s.introAge??0)+audioDt;
-const hue=a.introActivated?142+76*clamp((s.introAge-.65)/3.3):heat==null?s.hue:222+138*heat;
 const HISTORY=24,RATE=12,COLS=48,WIDTH=Math.max(1500,2*(1180-400)*Math.tan(Math.PI*.20)*(w/h)*1.18),LENGTH=12600,FRONT=400;
 if(!s.g){
   s.noise=createTerrainNoise(a.seed??1337);
   s.g=createTerrainRenderer();s.dispose=()=>{s.g.canvas.remove();s.g.remove();};
-  s.rows=[];s.objects=[];s.lastSample=-10;s.lastSpawn=-10;s.nextSpawn=t+6;s.previous=0;
+  s.rows=[];s.objects=[];s.lastSample=-Infinity;s.lastSpawn=-10;s.nextSpawn=t+6;s.previous=0;
 }
 // Resolução da malha independente das bandas: sem colunas demarcando frequências.
-// Fixed logarithmic axis shared by the relief and generation line.
-const bandAt=u=>u*Math.max(0,levels.length-1);
-// Filter the incoming relief before recording a row, using real audio time.
-if(s.reliefLevels?.length!==levels.length)s.reliefLevels=levels.slice();
-const attack=1-Math.exp(-audioDt/.055),release=1-Math.exp(-audioDt/.16);
-for(let i=0;i<levels.length;i++){
-  const held=s.reliefLevels[i];
-  s.reliefLevels[i]=held+(levels[i]-held)*(levels[i]>held?attack:release);
+
+// Replay only the incoming strip calculation. No GL draws, RNG, objects or beat events.
+function sampleStrip(a){
+  const audioDt=Math.max(0,Math.min(.1,a.analysisDt??dt));
+  const bands=Object.values(a.groups||{}).sort((x,y)=>x.low-y.low);
+  // Leitura local reduzida, sem mudar os grupos dos outros presets.
+  const inputLevels=bands.map(g=>g.enabled?g.recordedLevel??(a.visualLevel?a.visualLevel(g.db??-120):clamp(((g.db??-120)+80)/55)):0);
+  const bandCount=Math.min(32,bands.length),ceiling=Math.max(250,...bands.map(g=>g.high));
+  // Sparse log-band overlaps depend only on editable boundaries.
+  if(s.bandEdges?.length!==bands.length*2||bands.some((g,i)=>s.bandEdges[2*i]!==g.low||s.bandEdges[2*i+1]!==g.high)){
+    s.bandEdges=bands.flatMap(g=>[g.low,g.high]);
+    s.bandWeights=Array.from({length:bandCount},(_,i)=>{
+      const lo=25*Math.pow(ceiling/25,i/bandCount),hi=25*Math.pow(ceiling/25,(i+1)/bandCount);
+      const entries=[];let weight=0;
+      bands.forEach((g,k)=>{
+        const overlap=Math.log(Math.min(hi,g.high)/Math.max(lo,g.low));
+        if(overlap>0){entries.push({k,overlap});weight+=overlap;}
+      });
+      for(const entry of entries)entry.overlap/=weight;
+      return entries;
+    });
+  }
+  const levels=s.bandWeights.map(entries=>{
+    let sum=0;
+    for(const entry of entries)sum+=inputLevels[entry.k]*entry.overlap;
+    return sum;
+  });
+  const loud=levels.length?Math.max(...levels):0;
+  const musicEnergy=Math.sqrt(inputLevels.reduce((sum,v)=>sum+v*v,0)/Math.max(1,inputLevels.length));
+  const average=clamp(a.rhythm?.energy??a.music?.energy??musicEnergy);
+  // Follow sustained changes in the musical average before lighting each new slice.
+  const rising=Math.min(.18,Math.max(0,(a.rhythm?.energyTrend??a.music?.trend??0)*.35));
+  const targetActivity=clamp((average+rising-.06)/.55);
+  s.sceneActivity??=targetActivity;
+  s.sceneActivity+=(targetActivity-s.sceneActivity)*(1-Math.exp(-audioDt/2.5));
+  const heat=a.introHeat;
+  const introPulse=(a.introBeat||0)*(heat??0);
+  const groundLight=heat==null ? .32+.68*s.sceneActivity:.48+.38*heat+.24*introPulse;
+  // Timbre drives the palette; silence holds its last color instead of cycling.
+  let total=0,centroid=0,secondMoment=0;
+  levels.forEach((v,i)=>{
+    const position=i/Math.max(1,levels.length-1),energy=v*v;
+    total+=energy;centroid+=energy*position;secondMoment+=energy*position*position;
+  });
+  const mean=total>.001?centroid/total:.47;
+  const spread=total>.001?Math.sqrt(Math.max(0,secondMoment/total-mean*mean)):.24;
+  // Only incoming samples respond to the source. Keep preview/mono fallbacks neutral.
+  const spatial=a.stereo?.available?a.stereo.width??0:0;
+  s.stereoWidth=(s.stereoWidth??0)+(spatial-(s.stereoWidth??0))*(-Math.expm1(-audioDt/.25));
+  const brightness=a.timbre?clamp(Math.log2(a.timbre.centroidHz/80)/7):mean;
+  const palette=[154,183,205,231,258,286,321];
+  const colorIndex=clamp((mean+.18*(brightness-mean)-.10)/.76+(spread-.23)*.28)*(palette.length-1);
+  const paletteStart=Math.floor(colorIndex),paletteEnd=Math.min(palette.length-1,paletteStart+1);
+  const timbreHue=palette[paletteStart]+(palette[paletteEnd]-palette[paletteStart])*(colorIndex-paletteStart);
+  const hueDelta=(from,to)=>((to-from+540)%360)-180;
+  const warmth=clamp((average-.18)/.55);
+  const targetHue=(timbreHue+hueDelta(timbreHue,338)*warmth*.72+360)%360;
+  s.hue??=targetHue;
+  if(total>.001)s.hue=(s.hue+hueDelta(s.hue,targetHue)*(1-Math.exp(-audioDt/5.2))+360)%360;
+  // Only new rows take the pointer color. Recorded rows retain their own hue.
+  // The eight-beat terrain phrase travels from green through cyan to blue.
+  if(a.introActivated)s.introAge=(s.introAge??0)+audioDt;
+  const hue=a.introActivated?142+76*clamp((s.introAge-.65)/3.3):heat==null?s.hue:222+138*heat;
+  // Fixed logarithmic axis shared by the relief and generation line.
+  const bandAt=u=>u*Math.max(0,levels.length-1);
+  // Filter the incoming relief before recording a row, using real audio time.
+  if(s.reliefLevels?.length!==levels.length)s.reliefLevels=levels.slice();
+  const attack=1-Math.exp(-audioDt/.055),release=1-Math.exp(-audioDt/.16);
+  for(let i=0;i<levels.length;i++){
+    const held=s.reliefLevels[i];
+    s.reliefLevels[i]=held+(levels[i]-held)*(levels[i]>held?attack:release);
+  }
+  const sideWeight=.25*(1-.8*s.stereoWidth)*(1-.8*clamp((musicEnergy-.22)/.62));
+  const terrainSamples=s.reliefLevels.map((v,i)=>{
+    const left=s.reliefLevels[Math.max(0,i-1)];
+    const right=s.reliefLevels[Math.min(levels.length-1,i+1)];
+    return (sideWeight*left+4*v+sideWeight*right)/(4+2*sideWeight);
+  });
+  const terrainSample=index=>terrainSamples[Math.max(0,Math.min(levels.length-1,index))]??0;
+  const values=Array.from({length:COLS+1},(_,i)=>{
+    if(!levels.length)return 0;
+    const pos=bandAt(i/COLS),lo=Math.floor(pos),f=pos-lo;
+    // Cubic interpolation preserves slope across frequency samples, avoiding flat steps.
+    const v0=terrainSample(lo-1),v1=terrainSample(lo),v2=terrainSample(lo+1),v3=terrainSample(lo+2);
+    const interpolated=.5*((2*v1)+(-v0+v2)*f+(2*v0-5*v1+4*v2-v3)*f*f+(-v0+3*v1-3*v2+v3)*f*f*f);
+    const note=Math.pow(clamp(interpolated),1.1);
+    const response=heat==null?1:.22+.78*heat;
+    return clamp(note*response);
+  });
+  s.liftEnergy??=musicEnergy;
+  s.liftEnergy+=(musicEnergy-s.liftEnergy)*(1-Math.exp(-audioDt/.18));
+  const transient=clamp(((a.input?.crestDb??6)-6)/12);
+  const accent=heat==null?loud*(a.rhythm?.beatPulse??0):0;
+  const rowLift=s.liftEnergy*95-150+accent*(6+9*transient);
+  return {audioDt,bands,inputLevels,loud,musicEnergy,heat,introPulse,groundLight,hue,values,rowLift,bandAt,terrainSample};
 }
-const sideWeight=.25*(1-.8*s.stereoWidth)*(1-.8*clamp((musicEnergy-.22)/.62));
-const terrainSamples=s.reliefLevels.map((v,i)=>{
-  const left=s.reliefLevels[Math.max(0,i-1)];
-  const right=s.reliefLevels[Math.min(levels.length-1,i+1)];
-  return (sideWeight*left+4*v+sideWeight*right)/(4+2*sideWeight);
-});
-const terrainSample=index=>terrainSamples[Math.max(0,Math.min(levels.length-1,index))]??0;
-const values=Array.from({length:COLS+1},(_,i)=>{
-  if(!levels.length)return 0;
-  const pos=bandAt(i/COLS),lo=Math.floor(pos),f=pos-lo;
-  // Cubic interpolation preserves slope across frequency samples, avoiding flat steps.
-  const v0=terrainSample(lo-1),v1=terrainSample(lo),v2=terrainSample(lo+1),v3=terrainSample(lo+2);
-  const interpolated=.5*((2*v1)+(-v0+v2)*f+(2*v0-5*v1+4*v2-v3)*f*f+(-v0+3*v1-3*v2+v3)*f*f*f);
-  const note=Math.pow(clamp(interpolated),1.1);
-  const response=heat==null?1:.22+.78*heat;
-  return clamp(note*response);
-});
-s.liftEnergy??=musicEnergy;
-s.liftEnergy+=(musicEnergy-s.liftEnergy)*(1-Math.exp(-audioDt/.18));
-const transient=clamp(((a.input?.crestDb??6)-6)/12);
-const accent=heat==null?loud*(a.rhythm?.beatPulse??0):0;
-const rowLift=s.liftEnergy*95-150+accent*(6+9*transient);
+if(!s.rows.length&&a.visualHistory?.length){
+  for(const frame of a.visualHistory){
+    if(frame.time<=t-HISTORY||frame.time>t-1/RATE)continue;
+    const strip=sampleStrip(frame);
+    s.rows.push({born:frame.time,values:strip.values,hue:strip.hue,lift:strip.rowLift,light:strip.groundLight});
+    s.lastSample=frame.time;
+  }
+}
+if(s.preparing)return;
+const {audioDt,bands,inputLevels,loud,musicEnergy,heat,introPulse,groundLight,hue,values,rowLift,bandAt,terrainSample}=sampleStrip(a);
 if(t-s.lastSample>=1/RATE){s.rows.push({born:t,values,hue,lift:rowLift,light:groundLight});s.lastSample=t;}
 s.rows=s.rows.filter(row=>t-row.born<HISTORY);
 const strongBeat=bands.some((g,i)=>g.enabled&&g.hit&&(inputLevels[i]||0)>.72);
+// Stable non-musical foothills fill only the missing past. The join inherits
+// the oldest real contour and scrolls out naturally with the recorded rows.
+if(!s.foothills&&s.rows.length){
+  const first=s.rows[0];
+  s.foothills=[];
+  for(let age=.25;age<HISTORY-(t-first.born);age+=.25){
+    const weight=clamp(age/1.8),blend=weight*weight*(3-2*weight);
+    const relief=first.values.map((value,i)=>{
+      const ridge=s.noise(11+i*.085,23+age*.38);
+      return value+(Math.max(0,ridge-.24)*.96-value)*blend;
+    });
+    s.foothills.unshift({born:first.born-age,values:relief,hue:first.hue,
+      lift:first.lift,light:first.light+(.62-first.light)*blend});
+  }
+}
+while(s.foothills.length&&s.foothills[0].born<=t-HISTORY)s.foothills.shift();
 const abnormal=loud>.88&&s.previous<.70;s.previous=loud;
 if(loud>.10&&t-s.lastSpawn>3&&((strongBeat||abnormal)||t>s.nextSpawn)){
   const col=3+Math.floor(Math.random()*(COLS-6));
@@ -323,7 +355,7 @@ if(((g.mode&2)!==0)){
 g.blendMode('blend');
 const far={born:t-HISTORY,values:new Array(COLS+1).fill(0),hue,empty:true,lift:-160};
 // A sparse, dim scaffold occupies only the part that has no musical history yet.
-const first=s.rows[0];
+const first=s.foothills[0]??s.rows[0];
 const emptyAnchor=first&&first.born>t-HISTORY+1/RATE?
   {born:first.born-1/RATE,values:far.values,hue,empty:true,lift:-160}:null;
 const ghostRows=[];
@@ -343,7 +375,7 @@ const rowDetail=(age,tick)=>{
   return 1-smooth((age-(cutoff-.07))/.07);
 };
 const rows=[far,...ghostRows].map(row=>({row,edge:0}));
-for(const row of s.rows){
+for(const row of s.foothills.concat(s.rows)){
   const seconds=t-row.born;
   if(seconds<=1/RATE)continue;
   rows.push({row,edge:rowDetail(seconds/HISTORY,Math.round(row.born*RATE))});

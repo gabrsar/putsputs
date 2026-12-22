@@ -50,28 +50,37 @@ trail.globalAlpha=Math.exp(-historyDt/lifetime);
 trail.drawImage(front.canvas,-w/2,-h/2,w,h);
 trail.restore();
 window.avsDecayHistory?.(back,historyDt*.25*(2.2/lifetime));
-const drawRibbons=(g,core)=>{
- g.push();g.blendMode(p.BLEND);g.colorMode(p.HSB,360,100,100,255);g.noFill();g.translate(w/2,h/2);g.rotate(angle);
+const drawRibbons=(g,core,age=0)=>{
+ const time=t-age;
+ const echo=age*(.19+low*.62);
+ g.push();g.blendMode(p.BLEND);g.colorMode(p.HSB,360,100,100,255);g.noFill();g.translate(w/2,h/2);g.rotate(angle+echo);
+ if(age)g.scale(Math.exp(direction*age*(.27+low*.10)),Math.exp(direction*age*(.43+low*.18)));
  g.strokeWeight(core?2.7:4.4);
  for(let ribbon=0;ribbon<9;ribbon++){
   const value=valueAt(ribbon*7);
-  const hue=(185+ribbon*32+t*8+40*Math.sin(t*.12))%360;
+  const hue=(545+ribbon*32+time*8+40*Math.sin(time*.12))%360;
   // Only dim, saturated color enters history. The bright live core never feeds back.
-  const alpha=core?50+value*180:255*(1-Math.exp(-dt*(5+value*11)));
-  const start=.035+(ribbon/6)*.18+.05*(1+Math.sin(t*.47+ribbon*.92));
-  const end=.965-(ribbon/6)*.12-.08*(1+Math.sin(t*.36-ribbon*.81));
+  const alpha=age?60*Math.exp(-age/lifetime):core?50+value*180:255*(1-Math.exp(-dt*(5+value*11)));
+  const start=.035+(ribbon/6)*.18+.05*(1+Math.sin(time*.47+ribbon*.92));
+  const end=.965-(ribbon/6)*.12-.08*(1+Math.sin(time*.36-ribbon*.81));
   g.stroke(hue,core?61-high*8:73,core?100:68,alpha);g.beginShape();
-  for(let j=0;j<=128;j++){
-   const u=start+(end-start)*j/128,x=w*(u-.5)*.96,wave=waveform[Math.floor(u*(waveform.length-1))]||0;
+  for(let j=0;j<=128;j+=age?4:1){
+   const u=start+(end-start)*j/128,x=w*(u-.5)*.96,wave=age?0:waveform[Math.floor(u*(waveform.length-1))]||0;
    const arch=Math.sin(u*Math.PI)*h;
-   const y=Math.sin(u*7+t*.57+ribbon*.43)*arch*(.08+value*.18)+wave*h*.14
-    +(ribbon-4)*arch*.044+Math.sin(u*15-t*.79+ribbon*.67)*arch*(.032+high*.06);
+   const y=Math.sin(u*7+time*.57+ribbon*.43)*arch*(.08+value*.18)+wave*h*.14
+    +(ribbon-4)*arch*.044+Math.sin(u*15-time*.79+ribbon*.67)*arch*(.032+high*.06);
    g.vertex(x,y);
   }
   g.endShape();
  }
  g.pop();
 };
+// Seed the persistent buffer once with the procedural path alone. No
+// waveform is repeated, and no full-size feedback passes are needed.
+if(!s.seeded){
+ for(let i=10;i>0;i--)drawRibbons(back,false,i*.105);
+ s.seeded=true;
+}
 drawRibbons(back,false);
 s.front=1-s.front;
 const {glow,glowContext}=s;

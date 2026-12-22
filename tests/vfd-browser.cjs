@@ -102,6 +102,13 @@ const fs=require('node:fs');
   await zoom.filter({hasText:size}).evaluate(b=>b.click());
   if(!(await zoom.evaluateAll(bs=>bs.find(b=>b.getAttribute('aria-pressed')==='true').textContent)).endsWith(size))throw Error('Zoom cycle failed at '+size);
  }
+ const palettes=page.locator('#model-picker .palette-choice');
+ if(await palettes.count()!==9)throw Error('Missing VFD palettes');
+ for(const i of [1,2,3,4,5,6,7,8,0,6]){
+  await palettes.nth(i).evaluate(b=>b.click());
+  await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
+  if(await palettes.nth(i).getAttribute('aria-pressed')!=='true')throw Error('Palette '+i);
+ }
  const hdrSwitch=page.locator('.effect-switch[aria-label="HDR"]');
  for(const label of ['Astigmatism','Glass blur']){
   const effect=page.locator('.effect-switch[aria-label="'+label+'"]');
@@ -122,13 +129,25 @@ const fs=require('node:fs');
  const hardware=page.locator('#preset-parameters select').filter({has:page.locator('option',{hasText:'Loose Contact'})});
  await hardware.selectOption('3',{force:true});
  const count=await page.locator('#model-picker .variant-choice').count();
- if(count!==15)throw Error('Unexpected variants '+count);
+ if(count!==33)throw Error('Unexpected variants '+count);
  await page.evaluate(()=>{window.firstTube=document.querySelector('#stage .direct-webgl-stage');});
  await page.locator('#model-picker .variant-choice').nth(6).evaluate(b=>b.click());
  await page.waitForFunction(()=>location.search.includes('vfd-model=horizon'));
  await page.waitForTimeout(650);
  if(!await page.evaluate(()=>firstTube===document.querySelector('#stage .direct-webgl-stage')))throw Error('Stage replaced');
  if(await selector.inputValue()!=='1')throw Error('Lost SDR selection');
+ if(await palettes.nth(6).getAttribute('aria-pressed')!=='true')throw Error('Palette lost on switch');
+ for(const [index,id] of [[15,'tower'],[16,'studio'],[31,'scope'],[32,'trilogy'],[16,'studio']]){
+  await page.locator('#model-picker .variant-choice').nth(index).evaluate(b=>b.click());
+  await page.waitForFunction(id=>location.search.includes('vfd-model='+id),id,{timeout:2500});
+  if(id==='tower'){
+   const bank=page.locator('.instrument-style[title="Torre 10"]');
+   await bank.evaluate(b=>b.click());
+   await page.waitForFunction(()=>location.search.includes('vfd-model=bank'),null,{timeout:2500});
+  }
+ }
+ await page.locator('.instrument-style[title="VU Nocturne"]').evaluate(b=>b.click());
+ await page.waitForFunction(()=>location.search.includes('vfd-model=nocturne'),null,{timeout:2500});
  await selector.selectOption('0',{force:true});
  if(await hdrSwitch.getAttribute('aria-pressed')!=='true')throw Error('HDR switch out of sync');
  await page.waitForFunction(()=>document.querySelector('#vfd-output-status').textContent.includes('HDR'));
