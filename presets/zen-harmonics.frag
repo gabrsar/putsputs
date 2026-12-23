@@ -70,7 +70,9 @@ void main() {
       - 1.2 * t + 1.8 * bass * sin(3. * sheet);
   }
   float veil = 1. - .58 * smoothstep(.10, 1.23, abs(sheet));
-  float bands = silk(fold);
+  // Stretch the shoulder, keeping crests and valleys in place.
+  float weave = .5 + .5 * sin(.43 * t + .65 * sin(.19 * t));
+  float bands = silk(fold + (.38 * weave - .19) * sin(fold));
   float valley = .5 + .5 * sin(fold - .68);
 
   float glow = (.5 + .5 * cos(1.18 * p.x - 2.1 * sheet + .57 * t)) * veil;
@@ -95,16 +97,17 @@ void main() {
   if ((options & 1) != 0) {
     painted = hueWash(uv, palettePhase);
   }
-  if ((options & 64) != 0) {
+  // Pearl and thread take turns over long phrases. The flat color
+  // bath stays free of texture, including when the vignette is on.
+  if ((options & 1) == 0) {
     float shimmer = silk(3.4 * p.x + 2.1 * p.y - .75 * t);
     vec3 pearl = mix(vec3(.58, .83, 1.), vec3(1., .74, .49),
       .5 + .5 * sin(palettePhase + 2.4 * p.x));
-    painted += pearl * shimmer * (.15 + .85 * bands) * (.10 + .30 * mid);
-  }
-  if ((options & 128) != 0) {
+    painted += weave * weave * pearl * shimmer * (.15 + .85 * bands) * (.10 + .30 * mid);
+
     float thread = 3. * fold + .50 * sin(9. * p.x - .65 * t);
     float visibility = 1. - smoothstep(.45, 1.25, fwidth(thread));
-    painted += mix(light, vec3(.68, .80, .91), .55) * veil * visibility
+    painted += (1. - weave) * (1. - weave) * mix(light, vec3(.68, .80, .91), .55) * veil * visibility
       * silk(thread) * (.10 + .11 * mid);
   }
   if ((options & 256) != 0) {

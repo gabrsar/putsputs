@@ -208,8 +208,11 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
         const s=history[i],p=s.phase;
         const u=Math.max(Math.abs(voice.phase-p)/span,(i+credit)/history.length);
         if(u>=1)continue;
-        const left=p+offset+.71*drift+.29*sin(p*1.7+drift);
-        const right=offset+2.4-p*(1.17+.14*k)+.59*drift+.35*sin(p*.81);
+        // Each stroke keeps the gesture and pressure it was born with.
+        // As the hand turns, the two endpoints trade their leading harmonic.
+        const turn=s.turn??0;
+        const left=p+offset+.71*drift+.29*sin(p*1.7+drift)+turn*.32*cos(2*p-offset);
+        const right=offset+2.4-p*(1.17+.14*k)+.59*drift+.35*sin(p*.81)-turn*.43*sin(1.5*p+offset);
         xs[0]=.5+.45*cos(left);
         ys[0]=.5+.44*sin(1.21*left+offset);
         xs[8]=.5+.46*cos(right);
@@ -259,6 +262,7 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
         v.impulse=Math.max(v.impulse*Math.exp(-real/(.34-.08*k)),rise,beat*level);
         v.level+=(level-v.level)*(-Math.expm1(-real/(rise?.052:.32)));
         const accent=v.impulse;
+        v.phrase=(v.phrase??0)+(a.reducedMotion?0:dt*(.18+.027*k+.09*v.level));
         const swing=.5+.5*sin(v.drift*1.8+v.offset);
         const drive=.19+.12*k+v.level*(.7+.85*swing)+accent*(1.4+.42*k);
         v.velocity+=(drive-v.velocity)*(-Math.expm1(-real/(.24-.055*k)));
@@ -285,7 +289,10 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
           sample.phase=v.phase-delta*v.credit/steps;
           sample.level=v.level;sample.folds=v.folds;
           sample.density=v.density;
-          sample.weight=weight;sample.bend=v.bend;
+          const phase=v.phrase+v.offset;
+          sample.turn=a.reducedMotion?0:sin(phase)*cos(.37*v.phrase+v.offset);
+          const pressure=a.reducedMotion?1:1+.31*sin(phase+.6)+.12*sin(sample.phase*2.3+phase);
+          sample.weight=weight*pressure;sample.bend=v.bend;
           v.history.unshift(sample);
         }
       });

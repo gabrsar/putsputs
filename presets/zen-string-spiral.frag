@@ -182,10 +182,8 @@ float ribbon(vec2 p, float index, float time, float style) {
 void threads() {
   vec2 p = (2. * gl_FragCoord.xy - iResolution.xy) / min(iResolution.x, iResolution.y);
   float time = iInk.x * velocidade * 2.63;
-  float style = .5 + .5 * sin(time * .84 - .43);
-  int model = int(iLook.x) >> 2;
-  if ((model & 1) != 0) style = 0.;
-  if ((model & 2) != 0) style = 1.;
+  // One continuous gesture lingers at both graphite and angular extremes.
+  float style = smoothstep(-.88, .88, sin(time * .84 - .43 + .46 * sin(.31 * time)));
   p = rotate(.11 * sin(time * .63)) * p / (1.05 + .05 * iInk.z);
 
   float light = 1.;

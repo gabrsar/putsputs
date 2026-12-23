@@ -282,9 +282,8 @@ const PresetSettings=(()=>{
   'file:presets/science-duet.frag':['model','Dueto','Câmara de espelhos','Vórtice','Frentes de pressão','Prisma','Órbitas luminosas'],
   'file:presets/science-cochlea.frag':['model','Espiral','Náutilo','Dália','Fios de seda','Pérolas','Eco invertido'],
   'file:presets/science-cochlea-3d.js':['model','Terreno espiral','Anfiteatro','Flor de cristal','Escadaria helicoidal','Arestas de néon','Gelo e fogo','Vista aérea','Câmera fixa','Aurora polar'],
-  'file:presets/zen-harmonics.frag':['model','Original','Banho de cor','Ondas cruzadas','Anéis','Ondas espelhadas','Seda diagonal','Anéis de interferência','Brilho perolado','Fios finos','Vinheta'],
-  'file:presets/zen-string-spiral.frag':['model','Arcos de tinta','Papel noturno','Linhas e curvas','Grafite suave','Traço angular','Tinta de 1 bit','Retícula de pontos','Hachura diagonal','Grão de tinta','Fio único','Curvas sobrepostas','Mosaico à mão','Pincel seco','Rabiscos','Quadros em espiral','Cabos em perspectiva','Espiral de fios','Linhas dançantes',
-   'Apagar aos poucos','Esfumar o fundo','Espessura por frequência','Carvão granulado','Hachura cruzada'],
+  'file:presets/zen-harmonics.frag':['model','Original','Banho de cor','Ondas cruzadas','Anéis','Ondas espelhadas','Seda diagonal','Anéis de interferência',null,null,'Vinheta'],
+  'file:presets/zen-string-spiral.frag':['model','Arcos de tinta','Papel noturno','Linhas e curvas',null,null,'Tinta de 1 bit','Retícula de pontos','Hachura diagonal','Grão de tinta','Fio único','Curvas sobrepostas','Mosaico à mão','Pincel seco','Rabiscos','Quadros em espiral','Cabos em perspectiva','Espiral de fios','Linhas dançantes','Apagar aos poucos','Esfumar o fundo','Espessura por frequência','Carvão granulado','Hachura cruzada'],
   // Reserve the retired weather IDs so saved looks keep their other flags.
   'file:presets/wireframe-peaks.js':['model','Original',null,null,'Câmera fixa','Desativar brilho','Terreno fixo','Malha de arame','Synthwave','Ocultar caixas','Balanço musical','Baixa','Rente ao chão'],
   'file:presets/wireframe-orbital.js':['model','Esfera','Octaedro','Cubo arredondado','Toroide','Cubo','Tetraedro','Icosaedro','Dodecaedro','Fita de Möbius','Pulso conjunto','Concêntrica','Radial','Completa','Oculto','Grade interna','Destacar vértices','Destacar arestas','Persistência visual','Astigmatismo','Aberração cromática','Brilho difuso','Ocultar malha','Só expandir','Só afundar'],
@@ -339,7 +338,7 @@ const PresetSettings=(()=>{
   'file:presets/arrays.js':['model','Coroa torcida','Espiral','Nó de trevo','Túnel infinito','Onda','Rosácea','Dupla hélice','Triângulo','Hexágono','Círculo','Metal escovado','Porcelana','Neon','Câmera fixa','Contrarrotação','Giro musical','Impacto','Profundidade','Cor'],
   'file:presets/fractal-julia.js':['model','Julia','Contornos','Bungee Jump','Mandelbrot','Estrela · Pentaflake','Neve · Koch','Árvore binária','Hilbert','Dragão de Heighway','Curva de Lévy','Gosper','Fórmula','Cor','Profundidade','Sem áudio','Giro musical','Impacto','Distância','Torção','Orientação','Variação'],
   'file:presets/infinity-ribbon.js':['model','Original','Rosácea','Trança'],
-  'file:presets/ink-mandala.js':['model','Original','Gravura','Dois giros','Flor de lótus','Estrela de oito pontas','Rosácea de doze eixos','Halo','Filigrana','Pulso radial','Pétalas alternadas'],
+  'file:presets/ink-mandala.js':['model','Original','Gravura','Dois giros','Flor de lótus','Estrela de oito pontas','Rosácea de doze eixos',null,'Filigrana','Pulso radial','Pétalas alternadas'],
   'file:presets/moire-fluid.js':['model','Original','Anéis de interferência','Leques'],
   'file:presets/retro-spectrum.js':['model','Original','Espelho CRT','Apenas picos','Projeção cilíndrica','Projeção esférica','CRT intenso','Fósforo neon','Fósforo âmbar','Barras contínuas'],
   'file:presets/scope-bench.js':['model','Original','Dois canais','Janela longa'],
@@ -364,7 +363,7 @@ const PresetSettings=(()=>{
   'mograph':[[6,7,8,9,10,11,12,19],[13,14],[2,3,4],[15,16]],
   'science-chladni':[[1,2]], 'science-duet':[[1,2]], 'science-cochlea':[[1,2]],
   'science-cochlea-3d':[[1,2,3]],
-  'zen-harmonics':[[1,2,3,4,5,6]], 'zen-string-spiral':[[10,11,12,13,14,15,16,17,1,2,3,4,9],[5,6,7,8]],
+  'zen-harmonics':[[1,2,3,4,5,6]], 'zen-string-spiral':[[10,11,12,13,14,15,16,17,1,2,9],[5,6,7,8]],
   'shader-storm':[[1,2,3,4]],
   'shader-nebular-afterglow':[[1,2]], 'shader-fractal-halo':[[1,2]],
   'visual':[], 'avs-dot-plane':[[2,3]], 'avs-roto-feedback':[[1,2]],
@@ -396,6 +395,15 @@ const PresetSettings=(()=>{
   const milkdrop=key.startsWith('file:presets/milkdrop-')&&MilkDrop.looks[key.replace(/^file:presets\/milkdrop-/, '').replace(/\.js$/, '')];
   const [modelKey,...labels]=models[key]??(milkdrop?['model','Original',...milkdrop.labels]:[]);
   return {modelKey,labels,milkdrop};
+ }
+ function restoreModel(key,labels,record){
+  // Soft graphite and angular strokes are the two ends of one gesture.
+  // Restore old links and saved drawings without touching the paper effects.
+  if(key==='file:presets/zen-string-spiral.frag'){
+   if(record.model===3||record.model===4)record.model=2;
+   if(record.mods&12)record.mods=(record.mods&~12)|2;
+  }
+  if(!labels[record.model])record.model=0;
  }
  function modelOptions(key,labels,record,shuffle,look){
   const name=key.replace(/^file:(?:presets\/)?/,'').replace(/\.(js|frag)$/,'');
@@ -1323,7 +1331,7 @@ const PresetSettings=(()=>{
   const {modelKey,labels,milkdrop}=modelDefinition(key);
   if(!modelKey)return [];
   const record={model:0,...saved[key]};
-  if(!labels[record.model])record.model=0;
+  restoreModel(key,labels,record);
   if(!saved[key]&&key==='file:presets/wireframe-peaks.js')record.mods=32;
   const options=modelOptions(key,labels,record,false,milkdrop);
   const {value,rows,effects,choose,toggle,packed}=options;
@@ -1349,7 +1357,7 @@ const PresetSettings=(()=>{
   if(!saved[key] && key==='file:presets/wireframe-peaks.js')stored.mods=32;
   const record=randomizeLook?structuredClone(stored):(saved[key]=stored);
   const {modelKey,labels,milkdrop}=modelDefinition(key);
-  if(!labels[record.model])record.model=0;
+  restoreModel(key,labels,record);
   const uniformLabels=key==='file:presets/zen-pond-garden.frag'?gardenChoices:{};
   const uniformFields=(shader?.sliders??[]).map(field=>({
    ...field,name:'uniform:'+field.name,label:uniformLabels[field.name]?.[0]??field.name,
