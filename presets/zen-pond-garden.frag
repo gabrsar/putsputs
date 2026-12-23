@@ -1513,7 +1513,11 @@ void main() {
     pigment = mix(water,filtered,reflectance);
     pigment = paintFish(pigment,p,t,aa,viewWidth);
     float glint = mix(.091,.041,smoothstep(.4,1.2,depth)) * (.46 + .68 * ribbonBreaks);
-    float pools = smoothstep(.53,.76,ribbons) - .47 * smoothstep(.51,.84,1. - ribbons);
+    // A long breeze breaks the reflected ink into shorter, drier strokes.
+    // Keep the mirror setting and the sampled shoreline still.
+    float dry = sceneWater == 0. ? 0. : (.5 + .5 * sin(.23*t + 3.6*flow + 2.*depth)) * windStrength();
+    float pools = smoothstep(.53 + .068*dry,.76 + .025*dry,ribbons)
+                - (.47 + .15*dry) * smoothstep(.51,.84,1. - ribbons);
     pools += .23 * smoothstep(.59,.85,current);
     pigment += vec3(.85,.94,.92) * pools * glint * (sceneWater == 0. ? .52 : 1.);
     // Broken watercolor reflections use the existing paper and current fields.

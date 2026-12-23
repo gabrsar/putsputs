@@ -111,7 +111,9 @@ if(!s.gl){
       c+=pigment*.38*scan*(.3+.7*edge);
       // Ambient occlusion at the feet and a brushed highlight on the lids.
       float baseShade=mix(.56,1.,smoothstep(.0,.38,uv.y));
-      float foil=exp(-abs(uv.x+.37*uv.y-.64)*9.);
+      // A travelling reflection sweeps the lids without moving a recorded key.
+      float tilt=sin(skyMotion.x+age*.21);
+      float foil=exp(-abs(uv.x+(.37+.11*tilt)*uv.y-.64+.14*tilt)*9.);
       c*=mix(baseShade,1.,top);
       c+=mix(pigment,vec3(.78,.93,1.),.32)*foil*top*.28;
       if((model&8)!=0)c=.15*c+edge*(pigment*1.65+vec3(.06,.16,.24))+cap*scan*.55;

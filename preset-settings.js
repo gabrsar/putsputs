@@ -307,7 +307,7 @@ const PresetSettings=(()=>{
   'file:presets/embroidery-hoop.js':['stitchMode','Original','Costura de picos','Rosa bordada','Jardim bordado','Rosácea bordada','Linha arco-íris','Contorno contrastante',null,null],
   'file:presets/guitar-resonance.js':['model','Original','Câmera lenta','Aliasing estroboscópico',null],
   'file:presets/handdrawn-garden.js':['model','Original',null,'Caneta flutuante','Traço em espiral'],
-  'file:presets/shader-aperture-run.js':['model','3×','2×','6×','4×','12×','Inimigos','Aliados','Explosões','HUD','Parede musical · espectro','Parede musical · barras','Parede musical · senoides','Túnel sólido'],
+  'file:presets/shader-aperture-run.js':['model','3×',null,'6×',null,'12×','Inimigos','Aliados','Explosões','HUD','Parede musical',null,null,'Túnel sólido'],
   'file:presets/kaleido-pintura.js':['model','Original','Reflexo interno','Prisma torcido','Rosácea de seis eixos','Vitral de doze eixos','Leque de cinco eixos',null],
   'file:presets/shader-bulb-atlas.js':['model','Original','Mergulho','Jardim curvo',null,null,'Bungee Jump'],
   'file:presets/shader-chromatic-tide.frag':['model','Original','Arco','Espiral','Cascata vertical','Quatro espelhos',null],
@@ -387,7 +387,7 @@ const PresetSettings=(()=>{
   'organic-mycelium':[[2,3,4]], 'psychedelic-tunnel':[], 'psychedelic-liquid':[],
   'retro-scope':[[1,4,5],[6,7],[11,12]], 'shader-warp-stars':[[3]],
   'guitar-resonance':[[1,2]], 'handdrawn-garden':[], 'embroidery-hoop':[[1,2,3,4]],
-  'shader-aperture-run':[[1,2,3,4],[9,10,11],[12]]
+  'shader-aperture-run':[[2,4],[12]]
  };
  const bit=id=>id?1<<(id-1):0;
  function modelDefinition(key){
@@ -401,6 +401,11 @@ const PresetSettings=(()=>{
   if(key==='file:presets/zen-string-spiral.frag'){
    if(record.model===3||record.model===4)record.model=2;
    if(record.mods&12)record.mods=(record.mods&~12)|2;
+  }
+  // The three wall presets only offset the same repeating sequence.
+  if(key==='file:presets/shader-aperture-run.js'){
+   if(record.model===10||record.model===11)record.model=9;
+   if(record.mods&1536)record.mods=(record.mods&~1536)|256;
   }
   if(!labels[record.model])record.model=0;
  }
@@ -434,7 +439,7 @@ const PresetSettings=(()=>{
   // The two scope switches belong to the analog bench.
   if(name==='retro-scope'&&(value&6)&&!(value&24))value|=1;
   const secondary={'zen-string-spiral':'Dithering','shader-fire':'Chama','shader-space-planes':'Fundo','milkdrop-infused-with-the-spiral':'Fluxo'};
-  const titles={'arrays':['Trajetória','Peça','Material'],'fractal-julia':['Geometria','Resposta à música'],'wireframe-orbital':['Geometria','Malha','Núcleo','Deformação'],'wireframe-peaks':['Terreno','Câmera','Altura'],'retro-scope':['Variante','Modo do radar','Enquadramento'],'shader-aperture-run':['Janelas','Parede musical','Percurso'],'embroidery-hoop':['Desenho'],'milkdrop-tokamak-witchery':['Faixa de frequência','Convolução','Densidade dos riscos','Mistura de cores'],'milkdrop-thumb-drum':['Cor','Movimento dos rotores']};
+  const titles={'arrays':['Trajetória','Peça','Material'],'fractal-julia':['Geometria','Resposta à música'],'wireframe-orbital':['Geometria','Malha','Núcleo','Deformação'],'wireframe-peaks':['Terreno','Câmera','Altura'],'retro-scope':['Variante','Modo do radar','Enquadramento'],'shader-aperture-run':['Janelas','Percurso'],'embroidery-hoop':['Desenho'],'milkdrop-tokamak-witchery':['Faixa de frequência','Convolução','Densidade dos riscos','Mistura de cores'],'milkdrop-thumb-drum':['Cor','Movimento dos rotores']};
   // Legacy fractal links encode all channels as zero and silence as bit 13.
   // Arrays instead store opt-outs so old links keep their musical response.
   const channels=1024|2048|4096|16384|32768|65536|131072|262144;
@@ -1016,6 +1021,7 @@ const PresetSettings=(()=>{
     if(look.key==='file:presets/mograph.js')return {2:'Cerâmica',13:'Articulações',15:'Anfiteatro'}[ids[1]]??look.models[id];
     if(look.key==='file:presets/arrays.js')return {7:'Quadrado',10:'Iridescente'}[ids[1]]??look.models[id];
 
+    if(look.key==='file:presets/shader-aperture-run.js'&&ids[1]===12)return 'Túnel de íris';
     if(look.models[ids[1]]==='Tinta de 1 bit')return 'Sem retícula';
     if(look.key==='file:presets/wireframe-orbital.js')return {10:'Vértices',13:'Sólido',22:'Expandir e afundar'}[ids[1]]??look.models[id];
     if(look.key==='file:presets/wireframe-peaks.js')return {5:'Reativo',3:'Giro automático',10:'Panorâmica'}[ids[1]]??look.models[id];

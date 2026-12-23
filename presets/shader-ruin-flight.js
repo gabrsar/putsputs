@@ -437,7 +437,9 @@ vec3 windows(vec3 stone,vec3 p,vec3 n,vec2 seed,vec2 lotCenter,
  }
  vec3 lamp=mix(WARM,vec3(1.,.87,.69),smoothstep(.53,.88,cycle));
  lamp=mix(lamp,COOL,television*.79);
- float curtain=mix(.61,1.,smoothstep(.02,.19,abs(fract(coords.x)-.5)));
+ // Curtains open independently. The illuminated street stays at the same exposure.
+ float parting=.055*sin(time*(.12+.08*resident)+cycle*31.);
+ float curtain=mix(.56,1.,smoothstep(.02,.19+parting,abs(fract(coords.x)-.5-parting)));
  vec3 light=lamp*(.16+resident*.25+television*.34)*occupied*curtain;
  vec3 color=stone*(1.-frame*.64)+paneMask*(vec3(.014,.020,.030)+light)+light*frame*.13;
  if(experiment>0.){

@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const source=fs.readFileSync(require.resolve('../preset-settings.js'),'utf8');
 const section=source.slice(source.indexOf(' const meters='),source.indexOf(' const variations='));
-const {models,layouts,modelOptions}=new Function(section+';return {models,layouts,modelOptions}')();
+const {models,layouts,modelOptions,restoreModel}=new Function(section+';return {models,layouts,modelOptions,restoreModel}')();
 const options=(key,record)=>modelOptions(key,models[key].slice(1),record,false);
 
 test('Every model has one control and older single selections survive',()=>{
@@ -211,4 +211,14 @@ test('style interruption preserves the current hue and speed and lands exactly o
  tick(now+780);
  assert.equal(look.values.hue,20);
  assert.equal(look.values.motion,1.2);
+});
+
+test('The unified music wall restores both old offsets, route and instrument switches',()=>{
+ const key='file:presets/shader-aperture-run.js';
+ for(const id of [9,10,11]){
+  const record={model:id,mods:2048|128|8|(1<<(id-1))};
+  restoreModel(key,models[key].slice(1),record);
+  assert.equal(record.model,9);
+  assert.equal(options(key,record).value,2048|128|8|256);
+ }
 });

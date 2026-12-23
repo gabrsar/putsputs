@@ -1619,9 +1619,8 @@ Inimigos|Enemies|敌人|दुश्मन|Enemigos|أعداء
 Aliados|Allies|盟友|सहयोगी|Aliados|حلفاء
 Explosões|Explosions|爆炸|विस्फोट|Explosiones|انفجارات
 HUD|HUD|抬头显示|एचयूडी|HUD|شاشة عرض أمامية
-Parede musical · espectro|Music wall · spectrum|音乐墙 · 频谱|संगीत दीवार · स्पेक्ट्रम|Pared musical · espectro|جدار موسيقي · طيف
-Parede musical · barras|Music wall · bars|音乐墙 · 柱状图|संगीत दीवार · बार|Pared musical · barras|جدار موسيقي · أعمدة
-Parede musical · senoides|Music wall · sine waves|音乐墙 · 正弦波|संगीत दीवार · साइन तरंगें|Pared musical · sinusoides|جدار موسيقي · موجات جيبية
+Parede musical|Music wall|音乐墙|संगीत दीवार|Pared musical|جدار موسيقي
+Túnel de íris|Iris tunnel|虹膜隧道|आइरिस सुरंग|Túnel de iris|نفق القزحية
 Túnel sólido|Solid tunnel|实体隧道|ठोस सुरंग|Túnel sólido|نفق صلب
 Projeção cilíndrica|Cylindrical projection|圆柱投影|बेलनाकार प्रक्षेपण|Proyección cilíndrica|إسقاط أسطواني
 Projeção esférica|Spherical projection|球面投影|गोलीय प्रक्षेपण|Proyección esférica|إسقاط كروي

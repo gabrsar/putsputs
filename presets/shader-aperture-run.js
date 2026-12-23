@@ -307,7 +307,7 @@ void main(){
     sectionCache.set(z,dimensions);
     return dimensions;
   }
-  let model=0,options=0,levels,wallWave=[],spinTime=0;
+  let panes=3,options=0,levels,wallWave=[],spinTime=0;
   let t=0, energy=0, attack=0, quality=3, w,h,f,cx,cy,camX,camY,camZ,lookX,lookY,rollCos,rollSin;
   function project([x,y,z]) {
     const offset=center(z), d=Math.max(.2,z-camZ);
@@ -388,6 +388,8 @@ void main(){
       const near=Math.max(z,camZ+.24), span=far-z;
       const fade=clamp(1-(far-camZ)/190,.14,1);
       const thickness=section(far)[2];
+      // A passing reflection follows the ribs, away from the flight reticle.
+      const rake=.5+.5*Math.cos(far*.19-spinTime*1.3);
       const marks=[near,z+span*.34,z+span*.66,far-thickness*3,far].filter(depth=>depth>=near);
       for(let slice=marks.length-2;slice>=0;slice--){
         const a=marks[slice],b=marks[slice+1];
@@ -397,11 +399,10 @@ void main(){
           const color=(v)=>`rgb(${v*fade},${(v+10)*fade},${(v+17)*fade})`;
           const inset=rib?thickness:0;
           polygon([wallPoint(edge,0,a),wallPoint(edge,1,a),wallPoint(edge,1,b,inset),wallPoint(edge,0,b,inset)],
-            color(shade+(rib?18:0)),color(shade+(rib?26:4)));
+            color(shade+(rib?14+8*rake:0)),color(shade+(rib?19+14*rake:4)));
           if(rib) polygon([wallPoint(edge,0,b,inset),wallPoint(edge,1,b,inset),wallPoint(edge,1,b),wallPoint(edge,0,b)],color(shade+9));
           if(!rib&&(edge===3||edge===7)&&slice===1&&(options&1792)){
-            const style=(options&256)?0:(options&512)?1:2;
-            const mode=(style+index)%3;
+            const mode=index%3;
             let previous=null;
             for(let j=0;j<25;j++){
               const u=j/24;
@@ -416,13 +417,13 @@ void main(){
               previous=point;
             }
           }else if(!rib&&(edge===3||edge===7)&&slice===1){
-            const count=[3,2,6,4,12][model],step=.66/count;
+            const count=panes,step=.66/count;
             const panelStart=a+(b-a)*.1;
             for(let pane=0;pane<count;pane++){
               const lane=.17+pane*step;
               const note=levels[Math.floor(pane*12/count)];
               const panelEnd=panelStart+(b-a)*(.15+.69*clamp(note*1.75));
-              const size=step*(model===3?.4:.76);
+              const size=step*(.61+.20*rake);
               const glow=clamp(.12+note*1.5+attack*.32);
               const color=`rgb(${22+glow*80},${44+glow*135},${62+glow*153})`;
               polygon([wallPoint(edge,lane,panelStart,.025),wallPoint(edge,lane+size,panelStart,.025),
@@ -813,8 +814,7 @@ void main(){
     t+=clamp(input.dt??1/60,0,.07)*.86;
     quality=input.shaderTier??3;
     options=input.presetParams?.model??240;
-    const windowMode=options&15;
-    model=windowMode?Math.log2(windowMode)+1:0;
+    panes=options&8?12:options&2?6:3;
     wallWave=input.waveform??[];
     spinTime+=clamp(input.dt??1/60,0,.07)*(.33+energy*.80+attack*.62);
     levels=audio.spectrum;

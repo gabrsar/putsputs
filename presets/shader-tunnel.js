@@ -148,7 +148,7 @@ void mainImage(out vec4 color,in vec2 pixel){
 
  // Repeat the three frequency channels across the selected panel layout. Each meter fills along its module's depth.
  int layoutBits=int(iLook.x)&15;
- float count=layoutBits==1?2.:layoutBits==2?6.:layoutBits==4?4.:layoutBits==8?12.:3.;
+ float count=layoutBits==2?6.:layoutBits==8?12.:3.;
  float column=u*count;
  float channel=mod(floor(column),3.);
  float level=channel<1.?features.x:channel<2.?features.y:features.z;
@@ -180,6 +180,8 @@ void mainImage(out vec4 color,in vec2 pixel){
  float lateral=abs(2.*u-1.);
  float grazing=pow(1.-clamp(abs(direction.y)/length(vec3(direction,1.)),0.,1.),4.);
  if(sideWall||floorHit){
+  // Successive pools of light leave longer, softer reflections on worn panels.
+  float wake=.5+.5*sin(world*.31-iChase.y*.83);
   for(int lane=0;lane<3;lane++){
    float height=-.05+float(lane)*.19;
    float laneDistance=hit.y-height;
@@ -188,13 +190,13 @@ void mainImage(out vec4 color,in vec2 pixel){
    float live=iLive[lane],recorded=features[lane];
    // Bright packets advance along the guides with dark gaps between them.
    float runner=fract(world*.24-iChase.y+float(lane)*.29);
-   float pulse=smoothstep(.03,.23,runner)*(1.-smoothstep(.30,.53,runner))*runnerDetail;
+   float pulse=smoothstep(.03,.23,runner)*(1.-smoothstep(.30,.46+.18*wake,runner))*runnerDetail;
    vec3 base=lane==0?vec3(.98,.28,.045):lane==1?vec3(.035,.90,.66):vec3(.43,.29,1.);
    vec3 shifted=lane==0?vec3(1.,.10,.39):lane==1?vec3(.06,.49,1.):vec3(.87,.16,1.);
    vec3 tint=mix(base,shifted,smoothstep(.10,.82,live));
    if(floorHit){
     float stripe=lateral-(.79/(1.58+height));
-    float rough=.044+.033*material+across*2.;
+    float rough=.044+(.023+.024*wake)*material+across*2.;
     float streak=exp(-stripe*stripe/(rough*rough));
     float reflection=(.12+recorded*.42+live*.46)*(.45+.55*pulse);
     emitted+=tint*streak*reflection*(.072+.26*grazing)*lightFade*panel*detail;

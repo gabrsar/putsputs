@@ -15,12 +15,14 @@ const hash=n=>{const value=Math.sin(n*127.13+71.7)*43758.5453;return value-Math.
 function snapshot(born,serial,quiet=false){
  const low=quiet?0:audio.body[0],mid=quiet?0:audio.body[1],high=quiet?0:audio.body[2];
  const center=quiet?.45:audio.center,hue=189+center*83+(quiet?0:(a.music?.trend||0)*8);
+ // The cut is cast once, so a turn travels back with its original enamel.
+ const cut=quiet||a.reducedMotion?0:Math.sin(born*.32+.65*Math.sin(born*.113));
  const colors=Array.from({length:8},(_,i)=>{
   const note=quiet?0:audio.spectrum[Math.floor(i*12/8)],hit=quiet?0:audio.attack[Math.floor(i*3/8)];
-  return Object.freeze([...hsv(hue+i*14+(hash(serial*.31+i)-.5)*9,.62+.15*note,.48+.30*note),Math.max(note,hit*.65)]);
+  return Object.freeze([...hsv(hue+i*(14+1.8*cut)+(hash(serial*.31+i)-.5)*9,.62+.15*note,.48+.30*note),Math.max(note,hit*.65)]);
  });
  return Object.freeze({born,serial,colors:Object.freeze(colors),shape:Object.freeze([
-  (low-mid)*.13,(high-low)*.09,(center-.5)*.10+(hash(serial*.23)-.5)*.025,hash(serial+17)])});
+  (low-mid)*.13,(high-low)*.09,(center-.5)*.10+.054*cut+(hash(serial*.23)-.5)*.025,hash(serial+17)])});
 }
 if(!s.prismHistory||a.time<s.prismHistory.lastTime){
  s.prismHistory={clock:0,nextBorn:SAMPLE,serial:0,lastTime:a.time,records:[],waveClock:0,charge:0,frontBass:0,waves:new Float32Array(WAVE_ROWS*WAVE_POINTS),energy:new Float32Array(WAVE_ROWS)};
