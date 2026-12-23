@@ -40,10 +40,11 @@ for (let strand = 0; strand < strands; strand++) {
   }
   ctx.closePath();
   const hue = (193 + strand * 86 + t * 13) % 360;
+  const sheen = .5 + .5 * Math.sin(t * .42 + phase);
   ctx.strokeStyle = `hsla(${hue},98%,55%,${.30 + .48 * a.mid})`;
-  ctx.lineWidth = 3 + 4 * a.treble;
+  ctx.lineWidth = 2.5 + sheen + 4 * a.treble;
   ctx.stroke();
-  ctx.strokeStyle = `hsla(${hue},97%,83%,.85)`;
+  ctx.strokeStyle = `hsla(${hue},97%,${77 + 12 * sheen}%,.85)`;
   ctx.lineWidth = 1;
   ctx.stroke();
 }

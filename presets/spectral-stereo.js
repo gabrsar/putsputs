@@ -2,7 +2,7 @@
 // Each new thread travels away from the center, retaining its channel's dynamics.
 const {width:w,height:h,drawingContext:c}=p;
 const model=a.presetParams?.model??0;
-const size=96, duration=((model&1)!==0)?1.8:4.8;
+const size=96, duration=4.8;
 const sliceHeight=h*.92;
 const now=a.analysisTime??a.time;
 const stereo=Boolean(a.stereo?.available&&a.stereo.left?.spectrum&&a.stereo.right?.spectrum);
@@ -36,7 +36,9 @@ for(let side=0;side<2;side++){
   }
   const loudness=channel.rms??channel.level??Math.sqrt(sum/size);
   const gain=Math.min(1,Math.sqrt(Math.max(0,loudness)*6));
-  if(gain>.005&&sum>.01)threads.push({born:now,values,gain});
+  // Each channel takes a slightly different sheen as the thread leaves the seam.
+  const sheen=.5+.5*Math.sin(now*.38+(stereo?side*1.3:0));
+  if(gain>.005&&sum>.01)threads.push({born:now,values,gain,sheen});
  }
  while(threads.length&&now-threads[0].born>=duration)threads.shift();
  c.save();
@@ -65,7 +67,8 @@ for(let side=0;side<2;side++){
   c.lineWidth=Math.max(1.1,h*.0022);
   c.stroke();
   if(age<.045){
-   c.globalAlpha=brightness*.24;c.lineWidth=h*.009;c.stroke();
+   c.globalAlpha=brightness*(.15+thread.sheen*.16)*(1-age/.045);
+   c.lineWidth=h*(.007+thread.sheen*.004);c.stroke();
   }
  }
  c.restore();

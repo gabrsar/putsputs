@@ -36,9 +36,10 @@ const hue=(palettes[step%palettes.length]+(palettes[(step+1)%palettes.length]-pa
 const options=a.presetParams?.model??0;
 const pitch=.15+.14*Math.sin(t*.27),yaw=t*.22;
 for(let strand=5;strand>=0;strand--){
+ const silk=.5+.5*Math.cos(t*.46-strand*.83);
  const alpha=(.20+energy*.80)*(strand===0?240:105-strand*8);
- g.stroke((hue+strand*18)%360,strand?84:38,strand?81:100,alpha);
- g.strokeWeight(strand===0?1.9:1.02);g.beginShape();
+ g.stroke((hue+strand*18)%360,strand?84:38,strand?74+silk*15:100,alpha);
+ g.strokeWeight(strand===0?1.9:.87+silk*.32);g.beginShape();
  for(let j=0;j<=720;j++){
   const theta=j/720*Math.PI*2,u=j/720,v=u<=.5?u*2:2-u*2;
   const at=v*Math.max(0,n-1),i=Math.floor(at);

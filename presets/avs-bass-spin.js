@@ -50,8 +50,11 @@ for(let layer=0;layer<4;layer++){
   g.bezierVertex(tip*.66,split*.74,tip*.23,-sweep,root,0);g.endShape(p.CLOSE);
   g.stroke((hue+22)%360,42,100,40+energy*140);
   g.line(tip*.33,0,tip*.89,split*.08);
+  const incidence=t*.49+blade*.64+layer*1.2;
   for(let notch=0;notch<5;notch++){
    const x=tip*(.43+notch*.085);
+   const shine=.5+.5*Math.sin(incidence-notch*.72);
+   g.stroke((hue+22)%360,42,79+21*shine,31+energy*126+shine*30);
    g.line(x,-split*.24,x,split*(.17+wave((blade+notch/5)/blades)*.43));
   }
   g.stroke(hue,76,92,22+energy*75);

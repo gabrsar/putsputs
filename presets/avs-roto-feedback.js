@@ -55,10 +55,11 @@ const drawRibbons=(g,core,age=0)=>{
  const echo=age*(.19+low*.62);
  g.push();g.blendMode(p.BLEND);g.colorMode(p.HSB,360,100,100,255);g.noFill();g.translate(w/2,h/2);g.rotate(angle+echo);
  if(age)g.scale(Math.exp(direction*age*(.27+low*.10)),Math.exp(direction*age*(.43+low*.18)));
- g.strokeWeight(core?2.7:4.4);
+ if(!core)g.strokeWeight(4.4);
  for(let ribbon=0;ribbon<9;ribbon++){
   const value=valueAt(ribbon*7);
   const hue=(545+ribbon*32+time*8+40*Math.sin(time*.12))%360;
+  if(core)g.strokeWeight(2.45+.26*Math.cos(time*.37-ribbon*.58));
   // Only dim, saturated color enters history. The bright live core never feeds back.
   const alpha=age?60*Math.exp(-age/lifetime):core?50+value*180:255*(1-Math.exp(-dt*(5+value*11)));
   const start=.035+(ribbon/6)*.18+.05*(1+Math.sin(time*.47+ribbon*.92));

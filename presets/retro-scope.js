@@ -282,7 +282,12 @@ function blueCRT() {
  ctx.fillRect(0, 0, w, h);
  const margin = w * .035, width = w - 2 * margin;
  ctx.lineWidth = 1;
- ctx.strokeStyle = '#0a1726';
+ const reflection=.5+.5*Math.sin(a.time*.32);
+ const glass=ctx.createLinearGradient(0,0,w,h);
+ glass.addColorStop(0,'#0a1726');
+ glass.addColorStop(.26+reflection*.44,'#122b40');
+ glass.addColorStop(1,'#0a1726');
+ ctx.strokeStyle = glass;
  ctx.beginPath();
  for (let i = 0; i <= 12; i++) {
    const x = margin + i * width / 12;

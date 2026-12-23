@@ -6,8 +6,8 @@ const model=a.presetParams?.model??0,mirror=((model&1)!==0),peaksOnly=((model&2)
 const modelChanged=s.model!==model;
 s.model=model;
 // Hold each painted frame while audio analysis continues at the host rate.
-const crt=Boolean(model&16),phosphor=Boolean(model&32),amber=Boolean(model&64),continuous=Boolean(model&128);
-const frameInterval = 1 / (crt?24:30);
+const phosphor=Boolean(model&32),amber=Boolean(model&64),continuous=Boolean(model&128);
+const frameInterval = 1 / 30;
 s.frameElapsed = (s.frameElapsed ?? 0) + (a.analysisDt || a.dt || 1/60);
 const resized = s.width !== p.canvas.width || s.height !== p.canvas.height;
 if (!resized && !modelChanged && s.frameElapsed < frameInterval - 1e-6) return;
@@ -119,14 +119,9 @@ for (let column = 0; column < columns; column++) {
 }
 
 const step=Math.max(2.6,h/390);
-ctx.fillStyle=crt?'rgba(0,4,9,.54)':'rgba(0,12,4,.22)';
-for(let y=0;y<h;y+=step)ctx.fillRect(0,y,w,step*(crt?.47:.31));
-if(crt){
- ctx.fillStyle='rgba(156,255,194,.044)';ctx.fillRect(0,(a.time*.29%1)*h,w,h*.055);
- ctx.globalCompositeOperation='screen';
- for(let x=0;x<w;x+=Math.max(3,w/650)){ctx.fillStyle=x%2?'#2a080908':'#08301d0d';ctx.fillRect(x,0,1,h);}
- ctx.globalCompositeOperation='source-over';
-}
+const scanline=.5+.5*Math.sin(a.time*.42);
+ctx.fillStyle=`rgba(0,12,4,${.25+.085*scanline})`;
+for(let y=0;y<h;y+=step)ctx.fillRect(0,y,w,step*.36);
 ctx.save();
 ctx.translate(w*.5,h*.53);ctx.scale(w*.57,h*.59);
 const vignette=ctx.createRadialGradient(0,0,.40,0,0,1.35);

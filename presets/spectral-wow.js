@@ -44,7 +44,7 @@ function makeTrace(id,spectrum,binHz){
     const level=(nearLeft+2*levels[i]+nearRight)/4;
     trace[i]=envelope*(ridge*(.39+.26*level)+.60*level**1.6);
   }
-  return trace;
+  return {trace,ink:.5+.5*Math.sin(id*.039)};
 }
 
 const position=now/sampleInterval;
@@ -79,7 +79,7 @@ for(let i=1;i<rowCount;i++,c.translate(0,spacing)){
   const line=new Path2D();
   line.moveTo(0,0);
   for(let point=1;point<pointCount;point++){
-    const elevation=previous[point]+(next[point]-previous[point])*blend;
+    const elevation=previous.trace[point]+(next.trace[point]-previous.trace[point])*blend;
     line.lineTo(point*fieldWidth/(pointCount-1),-elevation*relief);
   }
   const mask=new Path2D(line);
@@ -90,17 +90,18 @@ for(let i=1;i<rowCount;i++,c.translate(0,spacing)){
   const fade=Math.min(1,i/9);
   const age=rowCount-1-i;
   const brightness=.64+.36*Math.exp(-age/5);
+  const ink=previous.ink+(next.ink-previous.ink)*blend;
   if(ribbons){
     const hue=192+age*2.6;
     const paint=c.createLinearGradient(0,-relief,0,4);
-    paint.addColorStop(0,'hsla('+hue+',85%,64%,.66)');
+    paint.addColorStop(0,`hsla(${hue},85%,64%,${.54+.24*ink})`);
     paint.addColorStop(1,'hsla('+hue+',75%,44%,.025)');
     c.fillStyle=paint;c.globalAlpha=fade*(.47+.44*brightness);c.fill(mask);
     c.strokeStyle='hsl('+hue+',78%,73%)';
     c.globalAlpha=fade*brightness*.68;c.stroke(line);
   }else{
     c.globalAlpha=fade;c.fill(mask);
-    c.globalAlpha=fade*brightness;c.stroke(line);
+    c.globalAlpha=fade*brightness*(.93+.07*ink);c.stroke(line);
   }
 }
 c.restore();

@@ -48,9 +48,10 @@ function renderStrip(row){
   ink.fillStyle=paletteAt(k,row.colors[k]);
   ink.globalAlpha=strength;ink.fillRect(x,y,width,height);
   // The alternating stitch pattern is baked with the captured amplitude and color.
-  ink.fillStyle='#03040a';ink.globalAlpha=85/255;
+  const tension=.5+.5*Math.sin(row.born*.36+k*.61);
+  ink.fillStyle='#03040a';ink.globalAlpha=.26+tension*.14;
   const threads=Math.max(2,Math.min(18,Math.floor(width/9))),step=width/threads;
-  for(let j=0;j<threads;j++)if((j+row.serial+k)%2===0)ink.fillRect(x+j*step,y,Math.max(.6,step*.18),height);
+  for(let j=0;j<threads;j++)if((j+row.serial+k)%2===0)ink.fillRect(x+j*step,y,Math.max(.6,step*(.12+tension*.12)),height);
   ink.fillStyle='#d2e6ff';ink.globalAlpha=strength*85/255;
   ink.fillRect(x,y,width,Math.min(1,height*.24));
   if(row.hits[k]){

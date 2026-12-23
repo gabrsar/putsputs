@@ -118,7 +118,7 @@ for(let i=0;i<6;i++){
  const displayHz=model&2?.4+strobed*.10:model&1?frequency*.007:3+i*.68;
  string.phase=(string.phase+dt*TAU*displayHz)%(TAU*18);
  // Let each attack ring out around the steady vibration. Both ends stay pinned.
- const amplitude=.00025+(string.energy*.009+string.attack*.008)*(1-i*.037)*(model&4?5.4:model&3?2.7:1);
+ const amplitude=.00025+(string.energy*.009+string.attack*.008)*(1-i*.037)*(model&3?2.7:1);
  const x=(i-2.5)*.034,points=[];
  for(let j=0;j<=64;j++){
   const u=j/64,envelope=Math.sin(u*Math.PI);
@@ -126,7 +126,11 @@ for(let i=0;i<6;i++){
   points.push([x+vibration,-1.71+u*2.046]);
  }
  p.stroke(14,9,7,95);p.strokeWeight(.0036+(5-i)*.00018);p.beginShape();for(const [xx,yy]of points)p.vertex(xx+.002,yy+.002);p.endShape();
- p.stroke(i<3?226:211,i<3?185:213,i<3?112:203,220);p.strokeWeight(.0010+(5-i)*.00023);p.beginShape();for(const [xx,yy]of points)p.vertex(xx,yy);p.endShape();
+ // The metal catches a slow-moving studio reflection, brightened by the pluck.
+ const reflection=.5+.5*Math.cos(a.time*.43-i*.52);
+ const shine=8*reflection+17*string.attack;
+ p.stroke((i<3?226:211)+shine,(i<3?185:213)+shine,(i<3?112:203)+shine,207+reflection*20+string.attack*22);
+ p.strokeWeight(.0010+(5-i)*.00023);p.beginShape();for(const [xx,yy]of points)p.vertex(xx,yy);p.endShape();
 }
 s.lastPlucked=plucked;
 if(a.showHUD){p.push();p.resetMatrix();p.noStroke();p.fill(210,192,157,180);p.textSize(10);p.textAlign(p.LEFT,p.BOTTOM);p.text('mouse pressionado: dedilhar · seis faixas excitam seis cordas',14,h-13);p.pop();}

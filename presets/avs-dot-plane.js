@@ -42,7 +42,8 @@ ctx.save();
 ctx.globalCompositeOperation='source-over';ctx.globalAlpha=1;
 ctx.fillStyle=s.sky;ctx.fillRect(0,0,w,h);
 ctx.save();
-ctx.fillStyle=s.horizon;ctx.globalAlpha=.13+low*.24;ctx.fillRect(-w*.1,0,w*1.2,h);ctx.restore();
+const horizonLight=.5+.5*Math.sin(t*.26);
+ctx.fillStyle=s.horizon;ctx.globalAlpha=.10+horizonLight*.07+low*.24;ctx.fillRect(-w*.1,0,w*1.2,h);ctx.restore();
 ctx.translate(w*.5,h*.47);ctx.rotate(roll);ctx.translate(-w*.5,-h*.47);
 for(let row=rows-1;row>=0;row--){
  const z=44+row*19,fade=mirrored?Math.exp(-row/97)*(1-Math.pow(row/rows,3)):Math.pow(1-row/rows,.65);
