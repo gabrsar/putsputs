@@ -95,7 +95,7 @@ void mainImage(out vec4 color,in vec2 pixel){
  float travel=.1,transmission=1.;
  float lastCell=1e20,frameSize=0.,cellRotation=0.;
  vec3 frameTint=vec3(0.);
- float frameBand=0.;
+ float frameBand=0.,polish=0.;
  float breathPhase=chapter*.67+sin(chapter*.21)*.48;
  float rotationPhase=chapter*.23;
  int steps=iQuality==0?18:28+12*iQuality;
@@ -110,6 +110,7 @@ void mainImage(out vec4 color,in vec2 pixel){
    frameSize=.83+.27*sin(cell*.83+breathPhase)+iBands.x*.075;
    cellRotation=sin(chapter*.39+cell*.4)*.22;
    frameBand=spectral(mod(abs(cell),12.));
+   polish=smoothstep(.16,.86,.5+.5*sin(chapter*.57-cell*.93))*(.39+.61*frameBand);
    frameTint=.5+.5*cos(vec3(.3,2.45,4.65)+cell*.59+chapter*.42);
   }
   float twist=world.z*.09+rotationPhase;
@@ -150,9 +151,12 @@ void mainImage(out vec4 color,in vec2 pixel){
     if(event.y>0.)gilding=life(event)*pow(.5+.5*cos(angle*4.+event.w*3.+event.x*2.),18.);
    }
   }
-  float density=ink*(.036+frameBand*.058)*(1.+etch*.3+gilding*.32);
+  // Alternating bevels catch the moving light while the frame spacing stays fixed.
+  float outerFrame=smoothstep(-.045,.045,inner-outer);
+  float bevel=mix(1.12+.18*polish,.68+.28*polish,outerFrame);
+  float density=ink*(.036+frameBand*.058)*(1.+etch*.3+gilding*.32)*bevel;
   float highlight=ink*ink*(.08+.16*frameBand+.30*gilding);
-  vec3 facet=mix(vec3(.56,.82,1.),vec3(1.,.66,.32),etch);
+  vec3 facet=mix(vec3(.56,.82,1.),vec3(1.,.66,.32),etch*(.58+.42*polish));
   vec3 tint=mix(frameTint,facet,clamp(highlight*1.6,0.,1.));
   tint+=facet*etch*etch*.055;
   light+=transmission*tint*density*exp(-travel*.019);
@@ -170,7 +174,8 @@ void mainImage(out vec4 color,in vec2 pixel){
  float aperture=r/(.83+.17*cos(a*(hasOption(2)?6.:8.)));
  float phase=log(1./max(.00001,aperture))*4.2-drift*.11;
  float tailDetail=1.-smoothstep(.25,1.2,fwidth(phase));
- float rings=exp(-24.*abs(fract(phase)-.5))*tailDetail;
+ // The bass makes the receding apertures momentarily show their etched faces.
+ float rings=exp(-(24.-6.*iBands.x)*abs(fract(phase)-.5))*tailDetail;
  float fade=exp(-r*3.)*smoothstep(0.,2./iResolution.y,r);
  farLight+=(.5+.5*cos(vec3(.4,2.3,4.5)+phase*.12+chapter*.2))*rings*fade*.12;
  if(hasOption(4)){
@@ -178,10 +183,6 @@ void mainImage(out vec4 color,in vec2 pixel){
   vec2 tile=vec2(folded*7.,r*9.+chapter*.37);
   float pattern=exp(-19.*abs(fract(tile.y+.39*cos(tile.x*3.))-.5));
   farLight+=(.47+.45*cos(vec3(.1,2.2,4.3)+tile.y*.7))*pattern*exp(-r*1.6)*.43;
- }
- if(hasOption(5)){
-  float pulse=pow(.5+.5*cos(r*31.-chapter*.52),4.);
-  farLight+=vec3(.34,.065,.52)*pulse*exp(-r*1.15)*(.13+spectral(0.)*.98);
  }
  // The far aperture contains only the continuing architecture.
  light+=transmission*farLight;

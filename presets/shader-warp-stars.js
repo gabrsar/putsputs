@@ -127,7 +127,10 @@ void main(){
   }
   vec2 head=project(star,depth,iTravel);
   vec2 tail=project(star,depth+trailDepth,iTravel-exposure);
-  float stretch=hasOption(1)?.28:hasOption(2)?2.25:hasOption(3)?.08:hasOption(4)?2.:1.;
+  // The lens resolves approaching heads before their exposure opens into a wake.
+  float outer=smoothstep(.09,.64,length(head));
+  float wake=mix(.52,.86+.31*iPhrase.x+.19*note,outer);
+  float stretch=hasOption(3)?.08:hasOption(4)?2.:wake;
   vec2 axis=(head-tail)*stretch*(.78+1.6*iLook.y+note);
   if(hasOption(4)) axis=vec2(-axis.y,axis.x);
   axis/=1.+length(axis)*2.8;
@@ -309,7 +312,10 @@ gl.uniform3f(resolution, width, height, 1);
 window.avsShaderUniforms(a, s, s.surface);
 s.flare??=gl.getUniformLocation(program,'iFlare');
 const lift=Math.max(0,Math.min(1,a.rhythm?.energyTrend??0));
-gl.uniform1f(s.flare,a.reducedMotion?0:.24+.62*lift);
+const dt=Math.max(0,Math.min(.1,a.analysisDt??a.dt??1/60));
+s.flareExposure??=0;
+s.flareExposure+=(lift-s.flareExposure)*(1-Math.exp(-dt/(lift>s.flareExposure?.19:.85)));
+gl.uniform1f(s.flare,a.reducedMotion?0:.19+.67*s.flareExposure);
 s.travelClock = (s.travelClock || 0) + Math.max(0, a.dt ?? 1/60);
 gl.uniform1f(travel, s.travelClock);
 if (a.drawFinishedShader) a.drawFinishedShader(s.surface,width,height,a,'shader-warp-stars');

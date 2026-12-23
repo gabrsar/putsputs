@@ -11,6 +11,7 @@ uniform sampler2D iHeatField;
 uniform vec3 iResolution;
 uniform vec3 iBands;
 uniform vec3 iAttack;
+uniform vec2 iCombustion; // current fuel and delayed heat
 uniform vec4 iPhrase; // energy, spectral center, stereo pan, trend
 uniform float iMotion;
 uniform vec4 iEvents[8]; // age, strength, region, spatial seed
@@ -43,7 +44,8 @@ void mainImage(out vec4 color,in vec2 pixel){
  if(hasOption(1)||hasOption(2)){
   bool pixels=hasOption(1);
   vec2 field=vec2(uv.x,clamp((uv.y-.012)/(pixels?.69:.94),0.,1.));
-  if(hasOption(6))field.x=clamp(field.x-field.y*field.y*(.32+.14*sin(time*.7)+.1*iBands.y),0.,1.);
+  float gust=(.030+.041*iCombustion.y)*sin(time*.71+field.y*2.1);
+  field.x=clamp(field.x-field.y*field.y*gust,0.,1.);
   float heat=pixels?texelFetch(iHeatField,ivec2(clamp(field*vec2(textureSize(iHeatField,0)),vec2(0.),vec2(textureSize(iHeatField,0)-1))),0).r
                    :texture(iHeatField,field).r;
   if(pixels)heat=floor(heat*18.)/18.;
@@ -56,11 +58,11 @@ void mainImage(out vec4 color,in vec2 pixel){
   }
   if(hasOption(3))flame=flame.bgr*vec3(.55,.94,1.25);
   if(hasOption(4))flame*=vec3(1.5,1.12,.65);
-  if(hasOption(5)){
+  if(iCombustion.y>.01){
    vec2 cell=field*vec2(126.,70.)-vec2(0.,time*21.);
    float seed=hash(floor(cell));
    float spark=step(.975-.012*iAttack.z,seed)*(1.-smoothstep(.04,.27,length(fract(cell)-.5)));
-   flame+=spark*(hasOption(3)?vec3(.23,.72,1.):vec3(1.,.52,.12));
+   flame+=spark*iCombustion.y*(hasOption(3)?vec3(.23,.72,1.):vec3(1.,.52,.12));
   }
   color=vec4((vec3(.009,.006,.014)+flame)*(1.-smoothstep(.85,1.,field.y)),1.);
   return;
@@ -68,7 +70,8 @@ void mainImage(out vec4 color,in vec2 pixel){
  float bed=hasOption(4)?1.18:1.;
  p.y/=max(.35,bed*(.78+.47*iLook.y+.66*note));
  p.x+=.055*iLook.z*sin(p.y*9.);
- if(hasOption(6))p.x-=p.y*p.y*(.62+.31*sin(time*.7)+.19*iBands.y);
+ float draft=(.092+.094*iCombustion.y)*sin(time*.67+p.y*2.8)+.063*iPhrase.z;
+ p.x-=p.y*p.y*draft;
  // Index-of-refraction shimmer concentrated above the combustion bed.
  float hotAir=smoothstep(.10,.43,p.y)*(1.-smoothstep(.57,1.04,p.y));
  p.x+=hotAir*(.003+.005*note)*sin(32.*p.y-6.*time+2.6*sin(p.x*19.+time*2.));
@@ -84,7 +87,9 @@ void mainImage(out vec4 color,in vec2 pixel){
   vec2 offset=(p-vec2(x,y))/vec2(.075,.19);
   release+=exp(-dot(offset,offset))*life(e)*.10;
  }
- float audioFuel=.035*iBands.x+.055*iPhrase.x+.035*note+release;
+ float loft=smoothstep(.045,.49,p.y);
+ float fuel=mix(iCombustion.x,iCombustion.y,loft);
+ float audioFuel=.029*iBands.x+.055*iPhrase.x+.035*note+release+fuel*.028;
  float cooling=1.30-.07*iBands.y;
  vec3 light=vec3(.006,.005,.009),transmission=vec3(1.);
  float totalFlame=0.;
@@ -140,7 +145,8 @@ void mainImage(out vec4 color,in vec2 pixel){
   float k=float(layer),scale=31.+k*15.;
   vec2 grid=vec2((p.x+sin(p.y*5.+era*.4+k)*.032)*scale,(p.y-time*(.13+k*.065))*scale*.66);
   vec2 id=floor(grid);
-  float threshold=.992-spectral(7.+k*2.)*.012-iAttack.z*.003-(hasOption(5)?.042:0.);
+  float threshold=.989-spectral(7.+k*2.)*.012-iAttack.z*.003
+                  -.015*iCombustion.y;
   float seed=hash(id+7.);
   if(seed<=threshold)continue;
   float presence=smoothstep(threshold,threshold+.004,seed);
@@ -157,7 +163,7 @@ void mainImage(out vec4 color,in vec2 pixel){
    spark=mix(spark,bokeh,.56);
   }
   vec3 ember=hasOption(3)?vec3(.12,.64,1.):vec3(.82,.28+k*.035,.045);
-  light+=ember*spark*presence*sparkFade*(.17+k*.15+.23*iAttack.z+(hasOption(5)?.53:0.));
+  light+=ember*spark*presence*sparkFade*(.17+k*.15+.23*iAttack.z);
  }
  float veil=1.-.17*smoothstep(.65,1.15,length(vec2((uv.x-.5)*1.2,uv.y-.45)));
  color=vec4(1.-exp(-light*veil*1.35),1.);
@@ -222,6 +228,14 @@ gl.viewport(0, 0, width, height);
 gl.useProgram(program);
 gl.uniform3f(resolution, width, height, 1);
 const audio=window.avsShaderUniforms(a,s,s.surface);
+const dt=Math.max(0,Math.min(.1,a.analysisDt??a.dt??1/60));
+const target=a.reducedMotion?0:Math.min(1,audio.attack[0]*.64+audio.body[0]*.56);
+s.fuel??=0;
+s.loft??=0;
+s.fuel+=(target-s.fuel)*(1-Math.exp(-dt/(target>s.fuel?.052:.29)));
+s.loft+=(s.fuel-s.loft)*(1-Math.exp(-dt/(s.fuel>s.loft?.24:.54)));
+s.combustion??=gl.getUniformLocation(program,'iCombustion');
+gl.uniform2f(s.combustion,s.fuel,s.loft);
 const {heatTexture,heatUniform}=s.surface;
 const mode=(a.presetParams?.model??0)&3;
 const pixelFire=mode===1,fluidFire=mode===2;

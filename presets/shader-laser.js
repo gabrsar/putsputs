@@ -34,6 +34,7 @@ void mainImage(out vec4 color,in vec2 pixel){
  float maxRadius=1.18*(expansion+.20);
  float maxRadiusSquared=maxRadius*maxRadius;
  float petalPhase=sin(era*.21)*.4;
+ float channelSplit=.047*iPhrase.z;
  vec3 c=vec3(.003,.005,.013);
  float radius=length(p),theta=atan(p.y,p.x+1e-7);
  if(hasOption(3)){
@@ -41,10 +42,6 @@ void mainImage(out vec4 color,in vec2 pixel){
   vec2 offset=fract(cell)-vec2(grain(id+1.),grain(id+7.));
   float stars=step(.984,grain(id))*exp(-dot(offset,offset)*105.);
   c+=vec3(.38,.58,.87)*stars*.33;
- }
- if(hasOption(4)){
-  float smoke=.5+.5*sin(p.x*7.+p.y*4.+sin(p.y*6.-clock*.45)*1.8+clock*.2);
-  c+=vec3(.10,.14,.24)*pow(smoke,3.)*exp(-radius*.9)*(.31+iBands.y*.67);
  }
  if(hasOption(5)){
   for(int i=0;i<8;i++){
@@ -73,14 +70,14 @@ void mainImage(out vec4 color,in vec2 pixel){
   float morph=.5+.5*sin(clock*.39+k*.67);
   float breathing=.5+.5*sin(clock*.54+k*.9+sin(era*.081+k)*.8);
   // Integral angular symmetries blend continuously, avoiding a seam at atan.
-  float changing=3.+7.*(.5+.5*sin(clock*.28+k*.35));
-  float count=floor(changing);
   float petals=mix(cos(angle*5.),cos(angle*8.+petalPhase),morph);
-  if(hasOption(1))petals=mix(cos(angle*count),cos(angle*(count+1.)),smoothstep(0.,1.,fract(changing)));
+  // The bright outer family crossfades with its adjacent order during a phrase.
+  float wander=smoothstep(.35,.82,breathing)*(.15+.28*iPhrase.x);
+  petals=mix(petals,cos(angle*7.-petalPhase),wander);
   if(hasOption(2))petals=cos((theta+k*1.7)*6.);
   float target=.51+.17*iLook.y+petals*(.12+breathing*.09+noteHere*.22);
   float silhouette=abs(r-target);
-  float skirt=exp(-silhouette*(hasOption(4)?38.:90.));
+  float skirt=exp(-silhouette*(90.-19.*wander));
   vec3 tint=spectrum(.6+k*1.7+clock*.24+noteHere*1.5);
   float protagonist=head==0?.95:.16;
   c+=tint*skirt*protagonist*(.52+iLook.w*.85+iBands.y*.62+kick*.39+noteHere*.56);
@@ -96,7 +93,8 @@ void mainImage(out vec4 color,in vec2 pixel){
    int orderCount=iQuality==0?1:2;
    for(int order=0;order<orderCount;order++){
     float j=float(order),note=spectral(head*3+order*2);
-    float spin=spinBase+j*.41;
+    // Opposite diffraction orders separate with the stereo image.
+    float spin=spinBase+j*.41+(2.*j-1.)*channelSplit*opening;
     float angular=mix(sin(spin*6.+j),sin(spin*9.-j*.6),morph);
     float frequency=15.+j*7.;
     float radial=sin(r*frequency+petals*.8-clock*(1.15+j*.44));
@@ -123,7 +121,7 @@ void mainImage(out vec4 color,in vec2 pixel){
   }
   // An almost invisible conjugate order hints at depth and changes slowly.
   if(r>.245&&r<.515){
-   float ghostShape=.38+.08*mix(cos(angle*7.),cos(angle*4.),breathing);
+   float ghostShape=.38+.08*mix(cos(angle*7.+r*breathing*1.7),cos(angle*4.),breathing);
    float ghost=exp(-abs(r-ghostShape)*105.);
    c+=spectrum(k*1.7+1.1)*ghost*(head==0?.065:.008)*(.35+spectral(8+head)*.4);
   }

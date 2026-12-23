@@ -6,7 +6,7 @@ precision highp float;
 uniform vec3 iResolution,iBands;
 uniform vec4 iLook,storm; // center, age, strength, sky illumination
 uniform float iTime,travel;
-uniform vec2 rain; // density, rain level
+uniform vec3 rain; // density, rain level, cymbal wash
 uniform vec4 companions[2]; // depth slot, drift, center, local illumination
 uniform vec2 plane; // depth slot, displacement since the strike
 uniform vec4 flicker[4]; // position, radius, brightness
@@ -319,10 +319,13 @@ void main(){
    sky=mix(sky,vec3(.16,.2,.27),mist*min(1.,rain.x)*(.09+.16*gust));
   }
   if(depth>0.)sky+=ice*rainRings(p,depth,fill)*(.034+.019*level+.13*flash);
-  sky+=mix(vec3(.61,.71,.82),ice,.38)*drops*(.32+.28*iBands.z+.46*flash*pool);
+  // The close rain glints between thunder strokes. The water holds the light longer.
+  sky+=mix(vec3(.61,.71,.82),ice,.38)*drops*(.32+.20*iBands.z+.39*rain.z+.46*flash*pool);
+  if(depth>0.)sky+=ice*pool*rain.z*.018*max(0.,wave+.45);
  }
- // Diffuse skylight on wet ground and a soft shoulder during lightning.
- sky+=ice*pool*flash*.065*exp(-abs(p.y)*6.);
+ // The reflected light reaches farther across the river as the sky clears.
+ float afterlight=storm.z*storm.w*smoothstep(0.,.13,contact)*exp(-max(0.,contact)*2.45);
+ sky+=ice*pool*(flash*.065+(depth>0.?.14*afterlight:0.))*exp(-abs(p.y)*6.);
  float peakSky=max(sky.r,max(sky.g,sky.b));
  if(peakSky>.78)sky*=(.78+.22*(1.-exp(-4.55*(peakSky-.78))))/peakSky;
  sky*=1.-.45*dot(uv-.5,uv-.5);
@@ -450,13 +453,15 @@ const dynamicSky=Boolean(model&128),birds=Boolean(model&256);
 if(now<s.lastTime || !s.levels){
   s.lastMain=undefined;s.lastStrike=undefined;s.power=0;s.extras=[];s.companions=new Float32Array(8);s.lastFlicker=-1;s.lastPeak=-5;
   s.lights=new Float32Array(16);s.slot=0;s.levels=[...audio.previous];s.baseline=[...audio.previous];s.recentPeak=.49;
-  s.floor=undefined;
+  s.floor=undefined;s.rainAccent=0;
 }
 s.lastTime=now;
 if(!bolts&&!flashes){s.power=0;s.extras=[];}
 const sensitivity=params.sensitivity??1;
 const impact=Math.max(hit?audio.attack[0]:0,rise*3.8,rise>.01?onset*.85:0);
-const dt=Math.min(.1,a.analysisDt??a.dt??1/60);
+const dt=Math.max(0,Math.min(.1,a.analysisDt??a.dt??1/60));
+const shower=a.reducedMotion?0:audio.attack[2];
+s.rainAccent+=(shower-s.rainAccent)*(1-Math.exp(-dt/(shower>s.rainAccent?.036:.23)));
 s.travel=(s.travel??0)+(a.dt??dt)*(.021+.027*audio.phrase)*(params.drift??1);
 const weight=.52*bass+.24*onset+.14*audio.previous[1]+.1*audio.previous[2];
 s.floor=(s.floor??weight)+(weight-(s.floor??weight))*(1-Math.exp(-dt/2.1));
@@ -668,7 +673,7 @@ gl.uniform4fv(uniforms['flicker[0]'],s.lights);
 gl.uniform4f(uniforms.leader,tip[0],tip[1],s.duration??.16,s.accent??0);
 gl.uniform4f(uniforms.storm,s.center??0,now-(s.lastStrike??now),s.power??0,flashes&&!a.reducedMotion?(params.flash??.85):0);
 gl.uniform1f(uniforms.iTime,a.time??0);
-gl.uniform2f(uniforms.rain,params.rain??1,params.rainLevel??1);
+gl.uniform3f(uniforms.rain,params.rain??1,params.rainLevel??1,s.rainAccent);
 if(a.drawFinishedShader)a.drawFinishedShader(s.surface,width,height,a,'shader-storm');
 else gl.drawArrays(gl.TRIANGLES,0,3);
 if(a.directWebGL && a.presentWebGL)a.presentWebGL(canvas);

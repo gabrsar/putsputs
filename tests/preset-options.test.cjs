@@ -31,15 +31,15 @@ test('Orbital peaks discard retired weather flags and preserve the saved look',(
  assert.deepEqual(effects,[4,6,7,8]);
 });
 
-test('Changing the flame preserves the simulation and both switches',()=>{
+test('Fire keeps temperature and simulation when retiring wind and sparks',()=>{
  const key='file:presets/shader-fire.js';
  const {choose,rows,effects}=options(key,{model:1});
- assert.deepEqual(effects,[5,6]);
- const cold=choose(1,rows[1],3)|16|32;
+ assert.deepEqual(effects,[]);
+ const cold=choose(1,rows[1],3);
  const hot=choose(cold,rows[1],4);
- assert.equal(hot,1|8|16|32);
- assert.equal(options(key,{mods:hot,model:0}).value,hot);
- assert.equal(choose(hot,rows[0],0),8|16|32);
+ assert.equal(hot,1|8);
+ assert.equal(options(key,{mods:hot|16|32,model:0}).value,hot);
+ assert.equal(choose(hot,rows[0],0),8);
 });
 
 test('Camera and material have independent defaults in Menger',()=>{

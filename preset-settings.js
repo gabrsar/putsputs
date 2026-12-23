@@ -310,18 +310,18 @@ const PresetSettings=(()=>{
   'file:presets/handdrawn-garden.js':['model','Original','Traço rítmico','Caneta flutuante','Traço em espiral'],
   'file:presets/shader-aperture-run.js':['model','3×','2×','6×','4×','12×','Inimigos','Aliados','Explosões','HUD','Parede musical · espectro','Parede musical · barras','Parede musical · senoides','Túnel sólido'],
   'file:presets/kaleido-pintura.js':['model','Original','Reflexo interno','Prisma torcido','Rosácea de seis eixos','Vitral de doze eixos','Leque de cinco eixos','Anéis'],
-  'file:presets/shader-bulb-atlas.js':['model','Original','Mergulho','Jardim curvo','Turbulento','Calmo','Bungee Jump'],
+  'file:presets/shader-bulb-atlas.js':['model','Original','Mergulho','Jardim curvo',null,null,'Bungee Jump'],
   'file:presets/shader-chromatic-tide.frag':['model','Original','Arco','Espiral','Cascata vertical','Quatro espelhos',null],
-  'file:presets/shader-club-fog.js':['model','Original','Névoa densa','Reflexo fosco','Canhões giratórios','Feixes alternados','Pulso de luz','Varredura na fumaça'],
+  'file:presets/shader-club-fog.js':['model','Original','Névoa densa','Reflexo fosco','Canhões giratórios',null,null,'Varredura na fumaça'],
   'file:presets/shader-electric-estuary.frag':['model','Original','Facetas coloridas',null,'Delta refletido','Circuito âmbar'],
-  'file:presets/shader-fire.js':['model','Original','Fogo em pixels','Vórtices de ar','Fogo frio','Fogo quente','Fagulhas','Vento'],
-  'file:presets/shader-laser.js':['model','Original','Lóbulos variáveis','Lóbulos fixos','Céu estelar','Fumaça difusa','Rastro torcido'],
+  'file:presets/shader-fire.js':['model','Original','Fogo em pixels','Vórtices de ar','Fogo frio','Fogo quente',null,null],
+  'file:presets/shader-laser.js':['model','Original',null,'Lóbulos fixos','Céu estelar',null,'Rastro torcido'],
   'file:presets/shader-luminous-corridor.js':['model','Original','Espiral','Voo inverso','Luz baixa'],
   'file:presets/mandelbrot-dive.js':['model','Original','Labirinto','Colossal'],
   'file:presets/shader-menger.frag':['model','Original','Queda livre','Seguir a abertura','Galeria bioluminescente','Planta em néon','Bungee Jump'],
   'file:presets/shader-nebula-drift.js':['model','Original','Gigante anelado','Galáxias'],
   'file:presets/shader-nebula-mandala.js':['model','Original','Coroas gravadas','Pétalas torcidas','Intensa','Profunda','Bungee Jump'],
-  'file:presets/shader-octogram.js':['model','Original','Denso','Hexágonos','Contrarrotação','Fundo caleidoscópico','Fundo grave'],
+  'file:presets/shader-octogram.js':['model','Original','Denso','Hexágonos','Contrarrotação','Fundo caleidoscópico',null],
   'file:presets/shader-opal.frag':['model','Original','Macro','Fundo espectral',null,'Cristais espelhados','Âmbar luminoso'],
   'file:presets/shader-phosphor-current.frag':['model','Original','Espiral contínua','Seis pétalas','Anéis quadrados','Losangos de fósforo',null],
   'file:presets/shader-space-grid.frag':['model','Original','Estéreo vertical',null,'Cúpula de luz','Túnel de grade'],
@@ -334,7 +334,7 @@ const PresetSettings=(()=>{
   'file:presets/hyperdrive.js':['model','Original','Wireframe','Marcha à ré','Luzes internas','Parede ondulada'],
   'file:presets/milkdrop-glass-eddy.js':['model','Pentágono','Triângulo','Quadrado','Hexágono','Disco'],
   'file:presets/couch-velvet-waves.js':['model','Original','Cotelê','Trama cruzada'],
-  'file:presets/shader-arrays.js':['model','Íris','Giro musical','Impacto','Profundidade','Cor','Contrarrotação'],
+  'file:presets/shader-arrays.js':['model','Íris',null,null,null,null,'Contrarrotação'],
   'file:presets/arrays.js':['model','Coroa torcida','Espiral','Nó de trevo','Túnel infinito','Onda','Rosácea','Dupla hélice','Triângulo','Hexágono','Círculo','Metal escovado','Porcelana','Neon','Câmera fixa','Contrarrotação','Giro musical','Impacto','Profundidade','Cor'],
   'file:presets/fractal-julia.js':['model','Julia','Contornos','Bungee Jump','Mandelbrot','Estrela · Pentaflake','Neve · Koch','Árvore binária','Hilbert','Dragão de Heighway','Curva de Lévy','Gosper','Fórmula','Cor','Profundidade','Sem áudio','Giro musical','Impacto','Distância','Torção','Orientação','Variação'],
   'file:presets/infinity-ribbon.js':['model','Original','Rosácea','Trança'],
@@ -355,7 +355,7 @@ const PresetSettings=(()=>{
   'file:presets/psychedelic-tunnel.js':['model','Original','Fluxo inverso','Arrancada','Abismo'],
   'file:presets/psychedelic-liquid.js':['model','Original','Seis lóbulos','Rastro persistente','Torção cruzada'],
   'file:presets/retro-scope.js':['model','Original','Bancada analógica','Dois canais','Janela longa','Monitor de fase','Radar Beep','Anéis por oitava','Mapa de ataques','Persistência longa','Anéis de impacto','Sem bipes','Preencher tela','Radar inteiro','Destacar picos','Cores por frequência','Só graves','Pulso da câmera','Ocultar alvos','Pulso da tela'],
-  'file:presets/shader-warp-stars.js':['model','Original','Rastros curtos','Rastros longos','Campo estelar','Rastros transversais']
+  'file:presets/shader-warp-stars.js':['model','Original',null,null,'Campo estelar','Rastros transversais']
  };
  // Each row is exclusive. Remaining nonzero IDs are independent switches.
  // Preserve label indices so old single-choice looks can be restored.
@@ -370,9 +370,9 @@ const PresetSettings=(()=>{
   'avs-scope-star':[], 'avs-bass-spin':[[1,2]], 'doom-fire':[],
   'retro-vortex':[], 'spectral-stereo':[], 'spectral-weave-lateral':[],
   'wireframe-orbital':[[1,2,3,4,5,6,7,8],[10,11,12,21],[13,14],[22,23]], 'wireframe-peaks':[[5],[3,9],[10,11]], 'terrain-history':[], 'kaleido-pintura':[[3,4,5]], 'kaleido-liquid':[[1,2]], 'perlin-current':[[1,2]],
-  'shader-bulb-atlas':[[3,4]], 'shader-chromatic-tide':[],
+  'shader-bulb-atlas':[], 'shader-chromatic-tide':[],
   'shader-club-fog':[], 'shader-electric-estuary':[],
-  'shader-fire':[[1,2],[3,4]], 'shader-laser':[[1,2]],
+  'shader-fire':[[1,2],[3,4]], 'shader-laser':[[2]],
   'mandelbrot-dive':[[1,2]],
   'shader-luminous-corridor':[], 'shader-menger':[[1,2],[3,4]],
   'shader-nebula-drift':[], 'shader-nebula-mandala':[[3,4]],
@@ -386,7 +386,7 @@ const PresetSettings=(()=>{
   'milkdrop-thumb-drum':[[1,2],[4,5,6]], 'milkdrop-tokamak-witchery':[[1,2,3],[4,5],[6,7],[8,9]],
   'milkdrop-ghost-city':[[1,2]], 'negroni-amber':[[2,5,6]], 'wine-velvet':[],
   'organic-mycelium':[[2,3,4]], 'psychedelic-tunnel':[], 'psychedelic-liquid':[],
-  'retro-scope':[[1,4,5],[6,7],[11,12]], 'shader-warp-stars':[[1,2,3]],
+  'retro-scope':[[1,4,5],[6,7],[11,12]], 'shader-warp-stars':[[3]],
   'guitar-resonance':[[1,2]], 'handdrawn-garden':[[1]], 'embroidery-hoop':[[1,2,3,4],[7,8]],
   'shader-aperture-run':[[1,2,3,4],[9,10,11],[12]]
  };
@@ -440,7 +440,7 @@ const PresetSettings=(()=>{
   // Arrays instead store opt-outs so old links keep their musical response.
   const channels=1024|2048|4096|16384|32768|65536|131072|262144;
   function enabled(v,id){
-   if((name==='arrays'&&id>=15)||(name==='shader-arrays'&&id<=4))return !(v&bit(id));
+   if(name==='arrays'&&id>=15)return !(v&bit(id));
    if(name==='fractal-julia'&&id>=11&&id<=19)return Boolean(((v&(channels|8192))||channels)&bit(id));
    return Boolean(v&bit(id));
   }
@@ -1175,9 +1175,6 @@ const PresetSettings=(()=>{
    }else if(look.key==='file:presets/fractal-julia.js'){
     addRow('Resposta à música',[16,11,12,13,15,17,18,19,14],true);
     addRow('Efeitos',[20,1,2],true);
-   }else if(look.key==='file:presets/shader-arrays.js'){
-    addRow('Resposta à música',[1,2,3,4],true);
-    addRow('Efeitos',[5],true);
    }else if(look.key==='file:presets/arrays.js'){
     addRow('Resposta à música',[16,18,17,15],true);
     addRow('Efeitos',[13,14],true);

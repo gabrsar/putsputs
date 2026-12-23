@@ -86,6 +86,9 @@ vec3 projector(vec2 p,vec2 source,int id,float medium,bool matte){
   bloom*=1.+1.8*pockets;
   activeTeeth*=mix(.15,1.4,scanTooth);
  }
+ // The edge teeth catch the shutter sweep before it lights the deep haze.
+ float glint=(1.-smoothstep(.08,.54,depth))*abs(tooth)/max(pose.w,1.);
+ core*=1.+glint*scanTooth*.48;
  float power=scan.w*(.78+noteLane*1.6+iLook.w*.92);
  beam+=tint*(core*1.28+bloom*(.61+.58*iLook.z)+exp(-distance/(.037+depth*.031))*.22)
       *apertureMask*activeTeeth*nearMask*range*medium*obstruction*power;
@@ -286,7 +289,6 @@ gl.viewport(0, 0, width, height);
 gl.uniform3f(resolution, width, height, 1);
 const audio=window.avsShaderUniforms(a,s,s.surface);
 const clock=(a.time??0)*1.08;
-const wallTime=a.analysisTime??a.time??0;
 gl.uniform1f(show,clock);
 
 // The camera and motor math is shared by the whole frame.
@@ -326,17 +328,11 @@ for(let id=0;id<4;id++){
   const shutter=.72+.12*attack;
   const pulseShutter=shutter+(.46+.46*pulse-shutter)*pulseMode*.80;
   const rest=.5+.5*Math.sin(clock*.151+id*2.7);
+  const chasePhase=clock*.59+id*.25;
+  const sweep=(.5+.5*Math.cos(6.2831853*chasePhase))**3;
   let power=(.48+note*.36)*pulseShutter*(1-smooth(.966,.998,rest)*.44);
+  power*=1+(sweep-.31)*(.18+.45*s.fanLift)*scanMode;
   if(((model&4)!==0))aim=base+(id%2?1:-1)*clock*(.70+.11*id);
-  if(((model&8)!==0)){
-    const chase=(clock*.70+id*.25)%1;
-    power*=.09+.91*smooth(.04,.14,chase)*(1-smooth(.30,.43,chase));
-  }
-  if(((model&16)!==0)){
-    const beatPhase=(wallTime*1.18+id*.5)%1;
-    power*=.24+.68*smooth(.02,.14,beatPhase)*(1-smooth(.20,.40,beatPhase));
-  }
-
   pose.set([Math.cos(aim),Math.sin(aim),aperture,teeth],offset);
   scan.set([scanner,scanMode*.90,clock*(2.65+id*.46),power],offset);
   shadow.set([

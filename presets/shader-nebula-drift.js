@@ -349,6 +349,7 @@ vec3 integrateVolume(vec2 ray,vec3 camera,float nextSheet,float flight){
  // Brief transitions separate long stretches with different visible materials.
  float chapter=iTime/24.;
  float palette=floor(chapter)+smoothstep(.74,1.,fract(chapter));
+ float excitation=.22+.36*iJourney.w;
  vec3 winds=smoothstep(vec3(.28),vec3(.96),.5+.5*cos(palette*2.094395+vec3(0.,2.094395,4.188790)));
  for(int layer=0;layer<12;layer++){
   if(layer>=layers)break;
@@ -369,7 +370,9 @@ vec3 integrateVolume(vec2 ray,vec3 camera,float nextSheet,float flight){
   float billow=noise(warped*1.3);
   vec2 rotated=vec2(.80*warped.x-.60*warped.y,.60*warped.x+.80*warped.y);
   float middle=noise(rotated*2.74+vec2(8.1,13.6));
-  float grain=noise(rotated*6.37+vec2(19.3,7.1));
+  float grain=.5;
+  float fine=smoothstep(.025,.32,nearLayer);
+  if(fine>0.)grain=mix(grain,noise(rotated*6.37+vec2(19.3,7.1)),fine);
   float body=.59*billow+.27*middle+.14*grain;
   // Curled small-scale wisps ride on the larger flow and stay fixed in world space.
   // Fade fine detail into the haze before the last sheets disappear.
@@ -425,7 +428,10 @@ vec3 integrateVolume(vec2 ray,vec3 camera,float nextSheet,float flight){
   ionLight+=ionization.y*vec3(.057,.70,.59);
   float litSkin=smoothstep(.54,.68,structure)*(1.-smoothstep(.69,.77,structure));
   float exposure=dot(impact.solarMatter,vec3(.5))+.20*ionization.x;
+  // The front charges the fringe first. The densest globules still absorb light.
+  float edge=litSkin*visibility*(1.-opening)*(1.-globule);
   vec3 evaporation=vec3(.52,.31,.19)*litSkin*exposure*visibility*(.31+.69*curl);
+  evaporation+=vec3(.18,.34,.40)*edge*(.055*excitation*note+.085*compression);
   nebula+=transmission*(tint*emission*exp(-molecular*.62)+ionLight*ionAmount+
                        impact.solarMatter*visibility*.74+evaporation);
 
