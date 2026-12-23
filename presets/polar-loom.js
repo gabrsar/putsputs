@@ -34,8 +34,11 @@ const smoothstep=(from,to,x)=>{const f=clamp((x-from)/(to-from));return f*f*(3-2
 s.low=ease(s.low??0,low,.86);
 s.high=ease(s.high??0,high,1.02);
 s.energy=ease(s.energy??0,a.music?.energy??loud,.78);
+s.sheen=ease(s.sheen??0,a.reducedMotion?0:clamp(a.rhythm?.onset??0),.24);
 if(t>=s.nextRow){
- s.rows.push({born:s.nextRow,values:s.smoothed.slice(),low:s.low,high:s.high,energy:s.energy});
+ // As faixas mais sustentadas ficam na trama por mais tempo.
+ const hold=Math.min(.89,.65+s.energy*.18+s.high*.10);
+ s.rows.push({born:s.nextRow,values:s.smoothed.slice(),low:s.low,high:s.high,energy:s.energy,hold,sheen:s.sheen});
  s.nextRow+=.10;
 }
 s.rows=s.rows.filter(row=>t-row.born<12);
@@ -54,8 +57,9 @@ const R=Math.hypot(w,h)*.58,TAU=Math.PI*2,segments=96;
 // Perspectiva elíptica e torção por idade dão profundidade sem círculos pulsantes.
 for(const row of s.rows){
   const age=(t-row.born)/duration;if(age>=1)continue;
-  const fade=smoothstep(0,.095,age)*(1-smoothstep(.71,1,age));
+  const fade=smoothstep(0,.095,age)*(1-smoothstep(long?.80:row.hold??.71,1,age));
   const radius=R*(.055+age*1.24),radialStep=R*1.24/(duration*10)*.84;
+  const sheen=(row.sheen??0)*(1-age);
   const twist=age*(.72+row.low*.33)+(torsion?age*age*(.8+row.low*3)*Math.sin(row.born*.63):0);
   for(let j=0;j<segments;j++){
     const u=j/segments,v=sample(row.values,u);if(v<=0)continue;
@@ -65,7 +69,7 @@ for(const row of s.rows){
     const raised=(power*(superLive?.087:.043)+crown)*R,r1=radius+raised,r2=r1+radialStep*(.4+power*1.35);
     const hue=sunset?12+reflected(u)*38+age*35:(cold?182+reflected(u)*87+row.high*18:(168+reflected(u)*184+age*57+row.born*.9+row.high*39)%360);
     const point=(r,a)=>{const f=facets?1-.26*Math.abs(Math.cos(4*a)):1;return [Math.cos(a)*r*f,Math.sin(a)*r*.78*f-age*R*.08];};
-    p.fill(hue,superLive?96:88,55+power*45,power*fade*(superLive?216+row.energy*39:190+row.energy*47));
+    p.fill(hue,superLive?96:88,55+power*(42+sheen*16),power*fade*(superLive?216+row.energy*39:190+row.energy*47));
     p.quad(...point(r1,angle),...point(r1,angle+span),...point(r2,angle+span),...point(r2,angle));
     if(j%3===0&&v>.55){p.stroke(hue,45,100,fade*(v-.55)*79);p.strokeWeight(.6);p.line(...point(r2,angle),...point(r2,angle+span));p.noStroke();}
   }

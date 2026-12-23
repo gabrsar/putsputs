@@ -73,6 +73,13 @@ if(s.mesh.source?.x!==source.x||s.mesh.source?.y!==source.y){
 }
 m.phase+=dt*(1.18+mid*.28);
 const phase=m.phase,primaryRate=8.5+low*2.2;
+const onset=clamp(rhythm.onset??0);
+m.crestAge=(m.crestAge??3)+audioDt;
+if(onset>.26&&(m.previousOnset??0)<=.26&&m.crestAge>.46){
+ m.crestAge=0;m.crestImpulse=onset;
+}
+m.previousOnset=onset;
+const crestFront=m.crestAge*2.8,crestImpulse=a.reducedMotion?0:m.crestImpulse??0;
 const secondaryPhase=-phase*.87+.28*Math.sin(t*.11);
 const nodalX=Math.cos(source.x*12.5),nodalY=Math.sin(source.x*12.5);
 const meshContext=ink.drawingContext;
@@ -235,9 +242,13 @@ for(let row=0;row<rows;row++){
 if(pointRenderer)pointRenderer.draw(ink,field,rowLevels,cols,rows,drift,high);
 // Small bright ridges appear only where both waves rise together.
 const crestBands=s.crestBands,crestLight=40+energy*75+m.pulse*45;
+const crestDistances=model===1?movingDistance:fixedDistance;
 for(let row=2;row<rows;row+=5){
  for(let col=1;col<cols;col+=3){
-  const i=(row*cols+col)*3,crest=clamp((field[i+2]-.76)/.24);
+  const vertex=row*cols+col,i=vertex*3;
+  const distance=crestDistances[vertex]-crestFront;
+  const ripple=crestImpulse*Math.max(0,1-distance*distance*7);
+  const crest=clamp((field[i+2]-.76+ripple*.048)/.24);
   if(crest>0)crestBands[Math.min(crestBands.length-1,Math.floor(crest*crestBands.length))].push(i);
  }
  for(let shade=0;shade<crestBands.length;shade++){

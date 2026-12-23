@@ -9,7 +9,10 @@ const strengths=bands.map(g=>g.enabled?clamp(a.visualLevel?a.visualLevel(g.db??-
 const value=i=>strengths.length?strengths[((i%strengths.length)+strengths.length)%strengths.length]:0;
 const region=(lo,hi)=>{let sum=0,n=0;bands.forEach((g,i)=>{if(g.low<hi&&g.high>lo){sum+=strengths[i];n++;}});return sum/Math.max(1,n);};
 const low=region(25,250),mid=region(250,4000),high=region(4000,22000),loud=Math.max(0,...strengths);
-const music=a.music||{},trend=music.trend||0,mouse=a.mouse||{},hit=bands.some(g=>g.enabled&&g.hit);
+const hit=bands.some(g=>g.enabled&&g.hit);
+const audioDt=Math.min(.08,Math.max(0,a.analysisDt??dt));
+const target=clamp(a.rhythm?.energy??a.music?.energy??loud);
+s.saturation=(s.saturation??0)+(target-(s.saturation??0))*(1-Math.exp(-audioDt/1.05));
 const wave=u=>{const v=a.waveform||[],at=clamp(u)*Math.max(0,v.length-1),i=Math.floor(at);return (v[i]||0)*(1-at+i)+(v[i+1]||0)*(at-i);};
 const model=a.presetParams?.model??0;
 const clean=((model&1)!==0),spiral=((model&2)!==0),short=((model&4)!==0);
@@ -40,12 +43,14 @@ if(!clean&&!spiral&&t-s.lastRing>(short?.115:.16)){
   return 1+Math.cos(angle*5+t*.22)*(.12+low*.16)+Math.sin(angle*9-t*.13)*high*.09
       +sampleBand(u)*.12+wave(u)*.045;
  });
- s.rings.push({born:t,profile,hue:(180+t*11)%360,power:loud});
+ // Flowers drawn in a quiet phrase dry sooner than well-pigmented ones.
+ s.rings.push({born:t,profile,hue:(180+t*11)%360,power:loud,wetness:s.saturation});
 }
 while(s.rings.length&&t-s.rings[0].born>memory)s.rings.shift();
 for(const ring of s.rings){
  const age=(t-ring.born)/memory,radius=R*(.05+age*(short?.67:1.31));
- const fade=Math.sin(Math.PI*Math.min(1,age)*.80)*(1-age);
+ const wetness=ring.wetness??.5;
+ const fade=Math.sin(Math.PI*age*.80)*(1-age)**(short?1:1.65-.98*wetness);
  const twist=age*.53;
  g.stroke(ring.hue,79,86,fade*(63+ring.power*120));g.strokeWeight(.65+fade);
  g.beginShape();
@@ -57,7 +62,8 @@ for(const ring of s.rings){
 }
 for(let layerIndex=0;layerIndex<(clean?7:spiral?3:short?10:18);layerIndex++){
  const v=value(layerIndex*3),radius=R*(.035+layerIndex*(clean?.106:.056)),hue=(175+layerIndex*10+t*.7)%360;
- g.stroke(hue,55,65+v*35,44+v*140);g.strokeWeight(layerIndex%4===0?1.5:.6);g.beginShape();
+ const pigment=.87+.26*Math.sin(layerIndex*.58+t*.8)*s.saturation;
+ g.stroke(hue,55,65+v*35,44+v*140);g.strokeWeight((layerIndex%4===0?1.5:.6)*pigment);g.beginShape();
  const samples=model===0?720:384;
  for(let j=0;j<=samples;j++){
   const u=j/samples,angle=u*TAU*(spiral?3.5:1)+layerIndex*(spiral?TAU/3:0),frequency=sampleBand(u);

@@ -19,7 +19,7 @@ void main() { gl_Position=vec4(point,0.,1.); }
 precision highp float;
 uniform sampler2D ink;
 uniform vec2 resolution;
-uniform float axes, nextAxes, symmetryMix, rotation, model, refraction;
+uniform float axes, nextAxes, symmetryMix, rotation, model, refraction, pigmentRings;
 vec3 mirror(vec2 p, float radius, float count) {
   float sector=6.2831853/count;
   float azimuth=atan(p.y,p.x+1e-7)-rotation;
@@ -46,7 +46,7 @@ void main() {
   vec2 p=(2.*gl_FragCoord.xy-resolution)/length(resolution);
   p.y=-p.y;
   float r=length(p);
-  if(mod(floor(model/32.),2.)==1.)p*=1.+.09*sin(r*55.);
+  p*=1.+pigmentRings*sin(r*55.);
   r=length(p);
   vec3 trace=mirror(p,r,axes);
   if(symmetryMix>0.&&axes!=nextAxes)trace=mix(trace,mirror(p,r,nextAxes),symmetryMix);
@@ -83,7 +83,7 @@ void main() {
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-  const uniforms = Object.fromEntries(['ink','resolution','axes','nextAxes','symmetryMix','rotation','model','refraction'].map(name=>[name,gl.getUniformLocation(program,name)]));
+  const uniforms = Object.fromEntries(['ink','resolution','axes','nextAxes','symmetryMix','rotation','model','refraction','pigmentRings'].map(name=>[name,gl.getUniformLocation(program,name)]));
   gl.uniform1i(uniforms.ink,0);
 
   s.paint = {canvas, gl, pen, paper, program, buffer, uniforms,
@@ -114,6 +114,8 @@ const dt=Math.max(0,Math.min(.05,a.analysisDt??a.dt??0));
 const random=a.random||Math.random;
 readBands(a,state.levels,dt);
 const energy=Math.max(...state.levels);
+const wetnessTarget=a.reducedMotion?0:energy;
+state.wetness=(state.wetness??0)+(wetnessTarget-(state.wetness??0))*(1-Math.exp(-dt/.64));
 state.time+=dt;
 state.timbreClock=(state.timbreClock??0)+dt*(.074+energy*.33);
 const low=state.levels[0]*.68+state.levels[1]*.32;
@@ -143,7 +145,8 @@ if(state.paintDt>=1/60&&(state.ink>.002||energy>.01)){
   const paintDt=state.paintDt;
   state.paintDt=0;
   state.ink=Math.max(energy,state.ink*Math.exp(-paintDt*1.5));
-  pen.fillStyle='rgba(0,0,0,'+(1-Math.exp(-paintDt*1.68))+')';
+  // A tinta saturada demora mais para secar.
+  pen.fillStyle='rgba(0,0,0,'+(1-Math.exp(-paintDt*(1.83-state.wetness*.47)))+')';
   pen.fillRect(0,0,1024,1024);
   state.dirty=true;
   const wedge=Math.PI/4;
@@ -162,6 +165,7 @@ if(state.paintDt>=1/60&&(state.ink>.002||energy>.01)){
     const radius=8+index*63+level*23+(10+index*9)*(curlTravel*.8+perlin(anchor,62.1)*.68);
     const r=Math.max(3,radius);
     const x=Math.cos(angle)*r,y=Math.sin(angle)*r;
+    const load=level*(.78+.22*Math.sin(index*.81+state.timbreClock*4+fiber));
     pen.fillStyle=pen.strokeStyle=color;
     pen.globalAlpha=Math.min(.82,level*paintDt*48);
     // Fine veins follow the earlier brushwork with an independent phase.
@@ -172,7 +176,7 @@ if(state.paintDt>=1/60&&(state.ink>.002||energy>.01)){
       const to=angle-offset*.42+.13*Math.sin(phase+.84);
       const start=Math.max(2,r-11-strand*7),end=r+31+strand*14;
       pen.lineWidth=.51+level*(strand===1?3.2:1.3)+Math.max(0,shape)*(2.3+low*8);
-      pen.globalAlpha=Math.min(.72,level*paintDt*(strand===1?39:21));
+      pen.globalAlpha=Math.min(.72,load*paintDt*(strand===1?44:23));
       pen.beginPath();pen.moveTo(Math.cos(from)*start,Math.sin(from)*start);
       const curl=angle+localCurl*(.24+level*.16);
       const bendR=start+(end-start)*(.46+curlTravel*.28);
@@ -217,6 +221,7 @@ gl.uniform1f(uniforms.symmetryMix,state.mix*state.mix*(3-2*state.mix));
 gl.uniform1f(uniforms.rotation,state.rotation);
 gl.uniform1f(uniforms.model,model);
 gl.uniform1f(uniforms.refraction,upper);
+gl.uniform1f(uniforms.pigmentRings,model&32?.09:state.wetness*.018);
 gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
 if (a.directWebGL && a.presentWebGL) a.presentWebGL(canvas);
 else p.drawingContext.drawImage(canvas,0,0,p.width,p.height);

@@ -115,6 +115,8 @@ if(!s.cloth||s.clothDesign!==(model&15)||a.mouse?.clicked||a.keyboard?.pressed('
 if(s.cloth.hold&&s.cloth.clock-s.cloth.hold>4)nextCloth();
 const cloth=s.cloth;
 cloth.clock+=dt;
+const tugTarget=a.reducedMotion?0:clamp(a.rhythm?.onset??0);
+cloth.tug=(cloth.tug??0)+(tugTarget-(cloth.tug??0))*(1-Math.exp(-dt/(tugTarget>(cloth.tug??0)?.07:.46)));
 const pointOn=(thread,u)=>{
  const step=u*thread.curves.length,segment=Math.min(thread.curves.length-1,Math.floor(step));
  return bezier(...thread.curves[segment],step-segment);
@@ -140,11 +142,15 @@ for(const thread of cloth.landscape?[]:cloth.threads){
   const [[x,y],[x1,y1]]=band?satin(thread,thread.index):[pointOn(thread,u),pointOn(thread,v)];
   const length=Math.max(.0001,Math.hypot(x1-x,y1-y)),dx=(x1-x)/length,dy=(y1-y)/length;
   const tuck=(thread.index%2?1:-1)*(.002+thread.power*.004+band*.00055);
-  const lift=(thread.index%3===0?1:-.40)*(.002+length*.055+thread.power*.006);
+  // The new pass tightens the twist, including the visible arc between holes.
+  const twist=.5+.5*Math.sin(thread.index*.67+band*2.1);
+  const tension=clamp(thread.power*.55+cloth.tug*.58);
+  const lift=(thread.index%3===0?1:-.40)*(.002+length*.055+thread.power*.006)*(1.2-.42*tension);
   thread.needle={x,y,tx:x1,ty:y1,born:cloth.clock};
   cloth.stitches.push({
    x,y,x1,y1,bx:(x+x1)*.5-dy*(lift+tuck),by:(y+y1)*.5+dx*(lift+tuck),
-   weight:(band ? .007:.005)+thread.power*.002,band,form:thread.power*.33,
+   weight:((band ? .007:.005)+thread.power*.002)*(.88+.23*twist+.14*tension),
+   band,form:thread.power*.33,twist:twist*(1-.48*tension),
   });
   thread.index++;
  }
@@ -169,11 +175,12 @@ stitchContext.lineCap='round';
 for(;cloth.painted<cloth.stitches.length;cloth.painted++){
  const point=cloth.stitches[cloth.painted],colors=palette[point.band];
  for(let pass=0;pass<3;pass++){
-  const shift=pass===0?.003:pass===2?-.0015:0;
+  const twist=point.twist??.5;
+  const shift=pass===0?.003:pass===2?-.0008-.0014*twist:0;
   const rainbow=(cloth.painted*.73+point.band*59)%360;
   const fill=model&16?`hsl(${rainbow} 78% ${pass===1?48:72}%)`:colors[pass-1];
   stitchContext.strokeStyle=pass===0?(model&32?'#37334e':'rgba(65,42,25,.38)'):fill;
-  stitchContext.lineWidth=point.weight*(model&64?1.68:model&128?.58:1)*(pass===0?(model&32?2.2:1.65):pass===1?1:.27);
+  stitchContext.lineWidth=point.weight*(model&64?1.68:model&128?.58:1)*(pass===0?(model&32?2.2:1.65):pass===1?1:.19+.19*twist);
   stitchContext.beginPath();stitchContext.moveTo(point.x,point.y+shift);
   if(point.form>.57)stitchContext.bezierCurveTo(point.bx,point.by+shift,point.bx-(point.y1-point.y)*.44,point.by+(point.x1-point.x)*.44+shift,point.x1,point.y1+shift);
   else stitchContext.quadraticCurveTo(point.bx,point.by+shift,point.x1,point.y1+shift);

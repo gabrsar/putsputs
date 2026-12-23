@@ -47,7 +47,11 @@ p.push();
 p.colorMode(p.HSB,360,100,100,255);
 const color=(hue,saturation,brightness)=>p.color(hue,saturation,brightness).toString('#rrggbb');
 for(let i=0;i<s.pens.length;i++){
- const pen=s.pens[i],v=strengths[i];if(!bands[i].enabled||v<.018){pen.x=null;continue;}
+ const pen=s.pens[i],v=strengths[i];if(!bands[i].enabled||v<.018){pen.x=null;pen.hit=false;pen.pressure=0;continue;}
+ const hit=Boolean(bands[i].hit);
+ const accent=hit&&!pen.hit&&!a.reducedMotion?v:0;
+ pen.hit=hit;
+ pen.pressure=Math.max(accent,(pen.pressure??0)*Math.exp(-historyDt/.34));
  const rate=.7+v*2.4+i/Math.max(1,bands.length)*.5;
  pen.phase+=dt*rate;const direction=Math.floor(pen.phase/TAU)%2?-1:1;
  const rx=w*(.26+v*.12+(p.noise(pen.seed+10,t*.08)-.5)*.11),ry=h*(.20+v*.10);
@@ -70,15 +74,17 @@ for(let i=0;i<s.pens.length;i++){
  const hue=(185+i/Math.max(1,bands.length)*220+trend*15)%360;
  const dx=x-pen.x,dy=y-pen.y;
  const connected=pen.x!==null&&dx*dx+dy*dy<maxJumpSquared;
- const hit=bands[i].hit&&v>.65;
  if(connected){
+  // A slower hand leaves more ink per unit of travel.
+  const pace=Math.hypot(dx,dy)/Math.max(1,Math.min(w,h)*dt);
+  const deposit=.76+.30/(1+pace*2)+pen.pressure*.38;
   const path=new Path2D();
   path.moveTo(pen.x,pen.y);path.lineTo(x,y);
-  strokes.push({path,width:.85+v*1.45,
+  strokes.push({path,width:(.85+v*1.45)*deposit,
    live:color(hue,66+v*30,78+v*22),liveAlpha:(95+v*140)/255,
    trail:color(hue,66+v*30,72),trailAlpha:(36+v*90)/255});
  }
- if(hit){
+ if(accent>.65){
   const path=new Path2D();
   path.arc(x,y,1+v*1.5,0,TAU);
   strokes.push({path,live:color(hue,35,100),liveAlpha:160/255,

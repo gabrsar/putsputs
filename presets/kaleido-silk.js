@@ -6,7 +6,10 @@ const clamp=v=>Math.max(0,Math.min(1,v));
 const strengths=bands.map(g=>g.enabled?(a.visualLevel?a.visualLevel(g.db??-120):clamp(((g.db??-120)+80)/55)):0);
 const silkMode=a.presetParams?.silkMode??0;
 const region=(lo,hi)=>{const selected=strengths.filter((_,i)=>bands[i].low<hi&&bands[i].high>lo);return selected.reduce((n,x)=>n+x,0)/Math.max(1,selected.length);};
-const high=region(4000,22000);
+const mid=region(250,4000),high=region(4000,22000);
+const audioDt=Math.min(.08,Math.max(0,a.analysisDt??dt));
+const targetTension=a.reducedMotion?0:clamp(.68*mid+.32*high);
+s.tension=(s.tension??0)+(targetTension-(s.tension??0))*(1-Math.exp(-audioDt/(targetTension>(s.tension??0)?.28:1.1)));
 const valueAt=i=>strengths[((i%strengths.length)+strengths.length)%strengths.length]||0;
 p.blendMode(p.BLEND);p.colorMode(p.RGB,255);
 
@@ -19,7 +22,7 @@ g.translate(w/2,h/2);g.rotate(t*[.035,-.07,.105,.022,.042][silkMode]+Math.sin(t*
 g.colorMode(p.HSB,360,100,100,255);g.blendMode(p.ADD);g.noFill();
 const active=bands.reduce((count,band,i)=>count+(band.enabled&&strengths[i]>.14?1:0),0);
 s.activeAverage??=active;
-s.activeAverage+=(active-s.activeAverage)*(1-Math.exp(-(a.analysisDt??dt)/2.5));
+s.activeAverage+=(active-s.activeAverage)*(1-Math.exp(-audioDt/2.5));
 const desired=4+8*s.activeAverage/Math.max(1,bands.filter(band=>band.enabled).length);
 s.sectors??=Math.round(desired);
 s.symmetryHold=Math.max(0,(s.symmetryHold??0)-dt);
@@ -28,13 +31,14 @@ if(s.symmetryHold===0&&Math.abs(desired-s.sectors)>.69){
  s.symmetryHold=1.6;
 }
 const waveform=a.waveform??[];
-const aperture=Math.min(w,h)*[.051,.108,.064,.082,.075][silkMode];
+// O tecido estica antes de recuperar a abertura.
+const aperture=Math.min(w,h)*[.051,.108,.064,.082,.075][silkMode]*(1+.42*s.tension);
 const sectorCount=[s.sectors,9,5,12,Math.floor(desired)][silkMode];
 const blend=silkMode===4?desired-sectorCount:0;
 const drawSectors=(count,weight)=>window.avsNestedKaleido(g,p,{
  silkMode,aperture,
  count,radius:Math.hypot(w,h)*.66,time:t,value:valueAt,
- mids:region(250,4000),highs:high,silk:true,petals:false,frameAlpha:weight*Math.min(1,dt*60),
+ mids:mid*.55+s.tension*.45,highs:high,silk:true,petals:false,frameAlpha:weight*Math.min(1,dt*60),
  wave:u=>waveform[Math.floor(u*Math.max(0,waveform.length-1))]||0,
 });
 drawSectors(sectorCount,1-blend);

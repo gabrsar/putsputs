@@ -9,6 +9,9 @@ const value=i=>strengths.length?strengths[((i%strengths.length)+strengths.length
 const region=(lo,hi)=>{let sum=0,n=0;bands.forEach((g,i)=>{if(g.low<hi&&g.high>lo){sum+=strengths[i];n++;}});return sum/Math.max(1,n);};
 const low=region(25,250),mid=region(250,4000),high=region(4000,22000),loud=Math.max(0,...strengths);
 const trend=a.music?.trend||0;
+const audioDt=Math.min(.08,Math.max(0,a.analysisDt??dt));
+s.current=(s.current??0)+(Math.max(-1,Math.min(1,trend))-(s.current??0))*(1-Math.exp(-audioDt/.58));
+const undertow=a.reducedMotion?0:Math.max(0,-s.current);
 const wave=u=>{const v=a.waveform||[];return v.length?v[Math.min(v.length-1,Math.floor(clamp(u)*v.length))]||0:0;};
 const weather=Math.max(0,Math.sin(t*.11+(a.seed||1337)*.001));
 const layer=key=>{
@@ -30,9 +33,11 @@ p.blendMode(p.BLEND);p.colorMode(p.RGB,255);
 s.mutationPhase=(s.mutationPhase??0)+dt*mutation*(.13+low*.21);
 const target=(model&1)?0:(model&2)?1:clamp(.5+.7*Math.sin(s.mutationPhase)+mid*.16);
 s.petalMix=(s.petalMix??0)+(target-(s.petalMix??0))*(1-Math.exp(-dt/.45));
-const g=fresh();g.translate(w/2,h/2);g.rotate(t*(model&4?-.18:.08)+trend*.2);g.colorMode(p.HSB,360,100,100,255);g.noFill();
+// As viradas da frase invertem gradualmente a corrente da tinta.
+s.flowAngle=((s.flowAngle??t*.08)+dt*(model&4?-.18:.08-.21*undertow))%(Math.PI*2);
+const g=fresh();g.translate(w/2,h/2);g.rotate(s.flowAngle);g.colorMode(p.HSB,360,100,100,255);g.noFill();
 const radius=Math.hypot(w,h)*(.60+low*.04+loud*.02);
 const shared={radius,time:t,value,mids:mid,highs:high,wave,silk:false,petals:s.petalMix};
 if(s.petalMix<.995)window.avsNestedKaleido(g,p,{...shared,count:8,frameAlpha:1-s.petalMix});
 if(s.petalMix>.005)window.avsNestedKaleido(g,p,{...shared,count:12,frameAlpha:s.petalMix});
-present(g,(1.4+weather*2.2)*trail*(model&8?.55:1),5+high*3+(model&8?5:0));
+present(g,(1.4+weather*2.2)*trail*(model&8?.55:1+.34*undertow),5+high*3+(model&8?5:0));

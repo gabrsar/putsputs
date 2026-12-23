@@ -294,22 +294,21 @@ const PresetSettings=(()=>{
   'file:presets/avs-scope-star.js':['model','Original','Fita infinita','Torção'],
   'file:presets/avs-bass-spin.js':['model','Original','Quatro lâminas','Nove lâminas','Wireframe'],
   'file:presets/doom-fire.js':['model','Original','Chama baixa','Incandescência'],
-  'file:presets/kaleido-liquid.js':['model','Original','Espelhos fixos','Pétalas fixas'],
   'file:presets/retro-vortex.js':['model','Original','Laço de cinco pontas','Espirais opostas'],
   'file:presets/spectral-stereo.js':['model','Original','Eco curto','Graves no alto'],
   'file:presets/spectral-weave-lateral.js':['model','Original','Ponto cheio','Ataques em fio'],
   'file:presets/shader-fractal-halo.js':['model','Original','Halo gravado','Nuvem suave','Eclipse','Bungee Jump'],
   'file:presets/shader-nebular-afterglow.js':['model','Original','Nuvem filamentar','Núcleo suave','Torção'],
-  'file:presets/kaleido-liquid.js':['model','Original','Espelhos fixos','Pétalas fixas','Contrarrotação','Rastros de luz'],
+  'file:presets/kaleido-liquid.js':['model','Original','Espelhos fixos','Pétalas fixas','Contrarrotação',null],
   'file:presets/perlin-current.js':['model','Original','Papel escuro','Veios finos','Lavagem forte','Fissuras largas'],
   'file:presets/terrain-history.js':['terrainMode','Original','Aurora','Tempestade','Espiral','Espelhado'],
   'file:presets/vfd.js':['model','Observatório','Matriz','Monitor','Fita','Catedral','Fase','Horizonte','Iso','Órbita','Aquário','Campo','Túnel','Relevo','Pontos','Proto 07','Torre','VU Studio','VU Nocturne','Torre 10','Dome 99','Fan 78','Dual 88','Silver 80','Mirror 95','Mini 5','RX 90','UX 46','Quartz 50','DSP 90','Prism 70','DIN 80','Red X','Blue 14','Scope 76','Trilogy 19'],
   'file:presets/kaleido-silk.js':['silkMode','Original','9×','5×','12×','Simetria fluida'],
-  'file:presets/embroidery-hoop.js':['stitchMode','Original','Costura de picos','Rosa bordada','Jardim bordado','Rosácea bordada','Linha arco-íris','Contorno contrastante','Linha grossa','Linha fina'],
+  'file:presets/embroidery-hoop.js':['stitchMode','Original','Costura de picos','Rosa bordada','Jardim bordado','Rosácea bordada','Linha arco-íris','Contorno contrastante',null,null],
   'file:presets/guitar-resonance.js':['model','Original','Câmera lenta','Aliasing estroboscópico','Amplitude alta'],
-  'file:presets/handdrawn-garden.js':['model','Original','Traço rítmico','Caneta flutuante','Traço em espiral'],
+  'file:presets/handdrawn-garden.js':['model','Original',null,'Caneta flutuante','Traço em espiral'],
   'file:presets/shader-aperture-run.js':['model','3×','2×','6×','4×','12×','Inimigos','Aliados','Explosões','HUD','Parede musical · espectro','Parede musical · barras','Parede musical · senoides','Túnel sólido'],
-  'file:presets/kaleido-pintura.js':['model','Original','Reflexo interno','Prisma torcido','Rosácea de seis eixos','Vitral de doze eixos','Leque de cinco eixos','Anéis'],
+  'file:presets/kaleido-pintura.js':['model','Original','Reflexo interno','Prisma torcido','Rosácea de seis eixos','Vitral de doze eixos','Leque de cinco eixos',null],
   'file:presets/shader-bulb-atlas.js':['model','Original','Mergulho','Jardim curvo',null,null,'Bungee Jump'],
   'file:presets/shader-chromatic-tide.frag':['model','Original','Arco','Espiral','Cascata vertical','Quatro espelhos',null],
   'file:presets/shader-club-fog.js':['model','Original','Névoa densa','Reflexo fosco','Canhões giratórios',null,null,'Varredura na fumaça'],
@@ -327,9 +326,9 @@ const PresetSettings=(()=>{
   'file:presets/shader-space-grid.frag':['model','Original','Estéreo vertical',null,'Cúpula de luz','Túnel de grade'],
   'file:presets/shader-space-planes.frag':['model','Original',null,'Barras em camadas','Girando','Fundo espectral','Fundo em espiral',null],
   'file:presets/shader-space-ring.frag':['model','Original','Osciloscópio radial','Rosácea','Para dentro',null,'Fundo espectral'],
-  'file:presets/kaleido-glass.js':['model','Original','Simetria fluida','Reflexão invertida','Rastro difuso'],
-  'file:presets/polar-loom.js':['model','Original','Super vivo','Poente refletido','Rosácea facetada','Coroa fria','Rastro longo','Torção espectral'],
-  'file:presets/polar-rose.js':['model','Original','Limpa','Espiral','Histórico curto'],
+  'file:presets/kaleido-glass.js':['model','Original','Simetria fluida','Reflexão invertida',null],
+  'file:presets/polar-loom.js':['model','Original','Super vivo','Poente refletido','Rosácea facetada','Coroa fria',null,'Torção espectral'],
+  'file:presets/polar-rose.js':['model','Original','Limpa','Espiral',null],
   'file:presets/color-additive.js':['model','Original','Âmbar e violeta','Patrulha','Rápida','Deriva'],
   'file:presets/hyperdrive.js':['model','Original','Wireframe','Marcha à ré','Luzes internas','Parede ondulada'],
   'file:presets/milkdrop-glass-eddy.js':['model','Pentágono','Triângulo','Quadrado','Hexágono','Disco'],
@@ -351,7 +350,7 @@ const PresetSettings=(()=>{
   'file:presets/milkdrop-ghost-city.js':['model','Original','Cidade colorida','Cidade neon','Avenidas largas'],
   'file:presets/negroni-amber.js':['model','Original','Fundo de safira','Geometria dinâmica','Recuo','Vidro em espiral','Losangos','Hexágonos','Fluxo sobre o vidro','Caústicas intensas','Fundo prismático'],
   'file:presets/wine-velvet.js':['model','Original','Contrafluxo','Laços de veludo','Maré ampla'],
-  'file:presets/organic-mycelium.js':['model','Original','Pontas luminosas','Marcha constante','Giro Perlin','Deriva musical','Raízes grossas','Mapa cíclico','Estrelas em movimento'],
+  'file:presets/organic-mycelium.js':['model','Original',null,'Marcha constante','Giro Perlin','Deriva musical',null,'Mapa cíclico','Estrelas em movimento'],
   'file:presets/psychedelic-tunnel.js':['model','Original','Fluxo inverso','Arrancada','Abismo'],
   'file:presets/psychedelic-liquid.js':['model','Original','Seis lóbulos','Rastro persistente','Torção cruzada'],
   'file:presets/retro-scope.js':['model','Original','Bancada analógica','Dois canais','Janela longa','Monitor de fase','Radar Beep','Anéis por oitava','Mapa de ataques','Persistência longa','Anéis de impacto','Sem bipes','Preencher tela','Radar inteiro','Destacar picos','Cores por frequência','Só graves','Pulso da câmera','Ocultar alvos','Pulso da tela'],
@@ -387,7 +386,7 @@ const PresetSettings=(()=>{
   'milkdrop-ghost-city':[[1,2]], 'negroni-amber':[[2,5,6]], 'wine-velvet':[],
   'organic-mycelium':[[2,3,4]], 'psychedelic-tunnel':[], 'psychedelic-liquid':[],
   'retro-scope':[[1,4,5],[6,7],[11,12]], 'shader-warp-stars':[[3]],
-  'guitar-resonance':[[1,2]], 'handdrawn-garden':[[1]], 'embroidery-hoop':[[1,2,3,4],[7,8]],
+  'guitar-resonance':[[1,2]], 'handdrawn-garden':[], 'embroidery-hoop':[[1,2,3,4]],
   'shader-aperture-run':[[1,2,3,4],[9,10,11],[12]]
  };
  const bit=id=>id?1<<(id-1):0;
@@ -435,7 +434,7 @@ const PresetSettings=(()=>{
   // The two scope switches belong to the analog bench.
   if(name==='retro-scope'&&(value&6)&&!(value&24))value|=1;
   const secondary={'zen-string-spiral':'Dithering','shader-fire':'Chama','shader-space-planes':'Fundo','milkdrop-infused-with-the-spiral':'Fluxo'};
-  const titles={'arrays':['Trajetória','Peça','Material'],'fractal-julia':['Geometria','Resposta à música'],'wireframe-orbital':['Geometria','Malha','Núcleo','Deformação'],'wireframe-peaks':['Terreno','Câmera','Altura'],'retro-scope':['Variante','Modo do radar','Enquadramento'],'shader-aperture-run':['Janelas','Parede musical','Percurso'],'embroidery-hoop':['Desenho','Espessura'],'milkdrop-tokamak-witchery':['Faixa de frequência','Convolução','Densidade dos riscos','Mistura de cores'],'milkdrop-thumb-drum':['Cor','Movimento dos rotores']};
+  const titles={'arrays':['Trajetória','Peça','Material'],'fractal-julia':['Geometria','Resposta à música'],'wireframe-orbital':['Geometria','Malha','Núcleo','Deformação'],'wireframe-peaks':['Terreno','Câmera','Altura'],'retro-scope':['Variante','Modo do radar','Enquadramento'],'shader-aperture-run':['Janelas','Parede musical','Percurso'],'embroidery-hoop':['Desenho'],'milkdrop-tokamak-witchery':['Faixa de frequência','Convolução','Densidade dos riscos','Mistura de cores'],'milkdrop-thumb-drum':['Cor','Movimento dos rotores']};
   // Legacy fractal links encode all channels as zero and silence as bit 13.
   // Arrays instead store opt-outs so old links keep their musical response.
   const channels=1024|2048|4096|16384|32768|65536|131072|262144;

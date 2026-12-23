@@ -20,7 +20,7 @@ if(!s.layer){
   s.dispose=()=>s.layer.remove();
   s.phase=0;s.low=0;s.high=0;s.tracks={};s.angles=[.14,-.14];
 }
-const random=(lo,hi)=>lo+Math.random()*(hi-lo);
+const random=(lo,hi)=>a.rand?a.rand(lo,hi):lo+Math.random()*(hi-lo);
 const drift=(name,initial,lo,hi,minSeconds,maxSeconds)=>{
   let track=s.tracks[name];
   if(!track)track=s.tracks[name]={from:initial,to:random(lo,hi),start:t,duration:random(minSeconds,maxSeconds)};
@@ -33,6 +33,9 @@ s.phase+=dt*SPEED*(.45+loud*.55);
 s.low+=(low-s.low)*(1-Math.exp(-dt/.45));
 s.high+=(high-s.high)*(1-Math.exp(-dt/.25));
 const phase=s.phase;
+const audioDt=Math.min(.08,Math.max(0,a.analysisDt??dt));
+const wakeTarget=a.reducedMotion?0:clamp(a.rhythm?.onset??0);
+s.wake=(s.wake??0)+(wakeTarget-(s.wake??0))*(1-Math.exp(-audioDt/(wakeTarget>(s.wake??0)?.11:.65)));
 const zoom=drift('zoom',1,.65,1.65,5,14)+s.low*.12;
 const stretch=drift('stretch',1,.72,1.4,7,18);
 const tilt=drift('shear',0,-.28,.28,6,17);
@@ -58,18 +61,23 @@ for(let mesh=0;mesh<2;mesh++){
   const gradient=drift(id+'gradient',20,-70,70,8,20);
   const ratio=drift(id+'ratio',1,.82,1.24,8,19);
   const offset=drift(id+'offset',0,-35,35,7,17);
+  const driftCenter=.61*Math.sin(phase*.22+mesh*2.7);
   g.push();g.rotate(s.angles[mesh]);g.scale(ratio,1/ratio);g.translate(0,offset);
   for(let line=-58;line<=58;line++){
     const index=(line+58+mesh*7)%Math.max(1,strengths.length);
     const value=strengths[index]||0;
     if(value<.01)continue;
     const rings=model===1,fan=model===2;
-    const radius=(line+49)*spacing*.89;
+    // Em vez de deslocar toda a malha, a frase aproxima fios num trecho.
+    const fromCenter=line/58-driftCenter;
+    const pinch=s.wake*Math.max(0,1-fromCenter*fromCenter*5);
+    const pitch=spacing*(line-fromCenter*12*pinch);
+    const radius=(49*spacing+pitch)*.89;
     if(rings&&(radius<5||radius>Math.hypot(w,h)*.9))continue;
     // A espessura evolui por malha, com uma resposta pequena aos agudos.
     g.strokeWeight(width*(.85+.15*Math.sin(line*.12+phase*.2))+.25*s.high);
     const colorHue=((hue+line/58*gradient)%360+360)%360;
-    g.stroke(colorHue,saturation,brightness,value*95/Math.sqrt(Math.max(.7,width)));
+    g.stroke(colorHue,saturation,brightness,value*(95+21*pinch)/Math.sqrt(Math.max(.7,width)));
     g.beginShape();
     const samples=rings?104:52;
     for(let j=0;j<=samples;j++){
@@ -83,11 +91,11 @@ for(let mesh=0;mesh<2;mesh++){
         const eccentricity=mesh?1.06:.93;
         g.vertex(Math.cos(angle)*r+(mesh?1:-1)*extent*.095,Math.sin(angle)*r*eccentricity);
       }else if(fan){
-        const angle=(line/58)*(1.07+s.low*.13)+(mesh?Math.PI*.63:-Math.PI*.22)
+        const angle=(pitch/(58*spacing))*(1.07+s.low*.13)+(mesh?Math.PI*.63:-Math.PI*.22)
             +(j/samples-.4)*.35*Math.sin(phase*.45+line*.078);
         const r=extent*(.035+(j/samples)*.94);
         g.vertex(Math.cos(angle)*r+(mesh?1:-1)*extent*.18,Math.sin(angle)*r+bend*.46);
-      }else g.vertex(x,line*spacing+bend+arch);
+      }else g.vertex(x,pitch+bend+arch);
     }
     g.endShape();
   }

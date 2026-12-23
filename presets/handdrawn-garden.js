@@ -62,12 +62,12 @@ if(binHz>0&&spectrum.length){
 }
 
 const mid=a.mid||0,high=a.treble||0;
-const RATE=180,STEP=1/RATE,HISTORY=38,LENGTH=rhythmic?.125:.25;
+const RATE=180,STEP=1/RATE,HISTORY=38,LENGTH=rhythmic?.125:.25,INK_BLOCK=2*RATE;
 const left=rhythmic?.30:.09,right=rhythmic?.65:.79;
 if(!pen.paused){
  if(rhythmic&&a.rhythm?.confidence>.4&&a.rhythm.bpm>0)pen.tempo+=(clamp(a.rhythm.bpm,60,180)-pen.tempo)*(1-Math.exp(-dt/.8));
- const feed=rhythmic?(right-left)*pen.tempo/(60*16):.012;
- pen.branch=Math.max((pen.branch??0)*Math.exp(-dt*3),a.rhythm?.onset??0);
+ pen.branch=Math.max((pen.branch??0)*Math.exp(-dt*3),a.reducedMotion?0:a.rhythm?.onset??0);
+ const feed=rhythmic?(right-left)*pen.tempo/(60*16):.012*(1+.58*pen.branch);
  pen.peakBin=bestBin;pen.dominantHz=targetAmplitude>.008?targetHz:0;
  pen.hz=Math.exp(Math.log(pen.hz)+(Math.log(Math.max(25,targetHz))-Math.log(pen.hz))*(1-Math.exp(-dt/.18)));
  pen.amplitude+=(targetAmplitude-pen.amplitude)*(1-Math.exp(-dt/(targetAmplitude>pen.amplitude?.035:.17)));
@@ -81,6 +81,8 @@ if(!pen.paused){
   pen.angle+=(targetAngle-pen.angle)*(1-Math.exp(-STEP/.009));
   // Imperfections belong to the recorded sample; old ink never jitters.
   const n=pen.serial++,tremor=(Math.sin(n*.731)+Math.sin(n*.173)*.45)*.00036*pen.amplitude;
+  // Paper retains the pressure of the nib when each section was made.
+  if(n%INK_BLOCK===0)pen.nib=.84+.31*pen.amplitude+.23*pen.branch;
   if(floating){
    const f=pen.flight,{position,camera,forward,normal,side,trail}=f;
    const bass=a.bass||0,energy=pen.amplitude,accent=pen.branch;
@@ -113,13 +115,13 @@ if(!pen.paused){
     pen.x=wrap(pen.x);pen.y=wrap(pen.y);pen.direction*=-1;
    }
    const shift=LENGTH*.32*Math.sin(pen.angle);
-   pen.points.push({direction:pen.direction,time:pen.time,x:pen.x-Math.sin(pen.heading)*shift,y:pen.y+Math.cos(pen.heading)*shift});
+   pen.points.push({direction:pen.direction,time:pen.time,nib:pen.nib,x:pen.x-Math.sin(pen.heading)*shift,y:pen.y+Math.cos(pen.heading)*shift});
    continue;
   }
   pen.travel+=pen.direction*feed*STEP;
   if(pen.travel>=right){pen.travel=2*right-pen.travel;pen.direction=-1;}
   if(pen.travel<=left){pen.travel=2*left-pen.travel;pen.direction=1;}
-  pen.points.push({direction:pen.direction,time:pen.time,x:pen.travel+LENGTH*(1-Math.cos(pen.angle))+tremor,y:.50+LENGTH*Math.SQRT2*Math.sin(pen.angle)+tremor*.65});
+  pen.points.push({direction:pen.direction,time:pen.time,nib:pen.nib,x:pen.travel+LENGTH*(1-Math.cos(pen.angle))+tremor,y:.50+LENGTH*Math.SQRT2*Math.sin(pen.angle)+tremor*.65});
  }
  const cutoff=pen.time-HISTORY-1;let first=0;while(first<pen.points.length&&pen.points[first].time<cutoff)first++;
  if(first)pen.points.splice(0,first);
@@ -181,12 +183,12 @@ try{
   return;
  }
  // Crossfade fixed blur radii so the browser never has to round an animated filter radius.
- const batch=2*RATE, pixelRatio=c.getTransform().a;
+ const batch=INK_BLOCK,pixelRatio=c.getTransform().a;
  const blurSteps=6;
  const maxBlur=clamp(h*.016,5,16)*pixelRatio;
  const firstSerial=pen.serial-pen.points.length;
  c.globalCompositeOperation='multiply';
- c.lineWidth=Math.max(1.1,Math.min(4.5,h*.005))*.5;
+ const nibWidth=Math.max(1.1,Math.min(4.5,h*.005))*.5;
  for(let first=0;first<pen.points.length;){
   const direction=pen.points[first].direction;
   const batchEnd=Math.min(pen.points.length,first+batch-(firstSerial+first)%batch);
@@ -200,6 +202,7 @@ try{
   const blurIndex=Math.floor(blur), mix=blur-blurIndex;
   const fade=clamp((age/HISTORY-2/3)*3);
   const opacity=1-fade*fade;
+  c.lineWidth=nibWidth*(pen.points[first].nib??1);
   c.strokeStyle=direction===-1?'hsla(20,58%,33%,.74)':'hsla(192,68%,39%,.74)';
   c.beginPath();
   const previous=first&&pen.points[first-1].direction===direction?first-1:first;

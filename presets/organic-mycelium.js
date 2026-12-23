@@ -189,7 +189,10 @@ for(const band of s.bands){
  if(!fft.length)signal=matches&&group.enabled?(a.visualLevel?.(group.db??-120)??clamp(((group.db??-120)+80)/55)):0;
  band.level+=(signal-band.level)*(signal>band.level?rise:fall);
  band.slow+=(signal-band.slow)*reference;
- band.hit=band.level>.30&&band.level-band.slow>.15;
+ const attack=Math.max(0,band.level-band.slow);
+ band.hit=band.level>.30&&attack>.15;
+ const pulse=a.reducedMotion?0:attack;
+ band.pressure=(band.pressure??0)+(pulse-(band.pressure??0))*(pulse>(band.pressure??0)?rise:fall);
 }
 
 
@@ -261,12 +264,14 @@ for(const root of s.roots){
   continue;
  }
  const zoom=1.55/(1.8+root.z);
- const width=(.025+amplitude*amplitude*(thickRoots?.87:.52))*(root.child?.56:1);
+ // New growth carries a swell behind the bright tip. The old branch stays in the buffer.
+ const swell=band.pressure??0;
+ const width=(.025+amplitude*amplitude*(thickRoots?.87:.52+.36*swell))*(root.child?.56:1);
  const point=[(root.x*2-1)*(wrap?1:zoom*1.14),(1-root.y*2)*(wrap?1:zoom*1.14),zoom,t,root.band+width,amplitude];
  const tipOffset=tips++*6;
  s.tips.set(point,tipOffset);
  const accent=Math.max(0,v-band.slow);
- s.tips[tipOffset+5]=clamp(amplitude+accent*(brightTips?1.25:.48));
+ s.tips[tipOffset+5]=clamp(amplitude+accent*(brightTips?1.25:.37)+swell*.47);
  if(capture){
   if(root.anchor){
    s.segments.set(root.anchor,lines*12);s.segments.set(point,lines*12+6);lines++;
@@ -276,7 +281,7 @@ for(const root of s.roots){
  if(band.hit&&!root.child&&root.cooldown<=0&&!forks.has(root.band)&&pressure<.82){
   const sign=next.level>=prev.level?1:-1;
   children.push({...root,angle:root.angle+sign*rand(.48,.88),seed:root.seed+17,anchor:null,child:true,age:0,weak:0});
-  root.angle-=sign*.14;
+  root.angle-=sign*(.11+swell*.25);
   root.cooldown=2.4;forks.add(root.band);
  }
 }

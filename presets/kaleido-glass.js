@@ -9,18 +9,27 @@ const region=(lo,hi)=>{const selected=strengths.filter((_,i)=>bands[i].low<hi&&b
 const low=region(25,250);
 const model=a.presetParams?.model??0;
 const high=region(4000,22000);
+const audioDt=Math.min(.08,Math.max(0,a.analysisDt??dt));
+const onset=clamp(a.rhythm?.onset??0);
+s.glintAge=(s.glintAge??2)+audioDt;
+if(onset>.28&&(s.previousOnset??0)<=.28&&s.glintAge>.45){
+  s.glintAge=0;s.glintStrength=onset;
+}
+s.previousOnset=onset;
+s.haze=(s.haze??high)+(high-(s.haze??high))*(1-Math.exp(-audioDt/1.1));
 const valueAt=i=>strengths[((i%strengths.length)+strengths.length)%strengths.length]||0;
 p.blendMode(p.BLEND);p.colorMode(p.RGB,255);
 
 if(!s.surface){s.surface=p.createGraphics(w,h);s.surface.pixelDensity(Math.max(a.pixelDensity??1,(a.renderScale??1)>.6?Math.min(1.65,Math.sqrt(2000000/(w*h))):1));s.dispose=()=>s.surface.remove();}
 const g=s.surface;if(g.width!==w||g.height!==h)g.resizeCanvas(w,h);
+const fog=(model&4)?1:.16+.37*s.haze;
 if(s.model!==model){g.clear();s.model=model;}
-g.resetMatrix();g.colorMode(p.RGB,255);g.background(3,3,12,255*(1-Math.exp(-dt/(((model&4)!==0)?1.35:.72))));window.avsDecayHistory?.(g,dt);
+g.resetMatrix();g.colorMode(p.RGB,255);g.background(3,3,12,255*(1-Math.exp(-dt/(.72+.63*fog))));window.avsDecayHistory?.(g,dt);
 if(((model&4)!==0)){
   const history=g.drawingContext;
   history.save();
   try{
-    history.globalAlpha=Math.min(.25,dt*10.);
+    history.globalAlpha=Math.min(.25,dt*10.)*fog;
     history.filter='blur(2.5px)';
     history.drawImage(g.canvas,0,0,w,h);
   }finally{history.restore();}
@@ -43,9 +52,12 @@ function renderSectors(sectors,weight){
       if(value<.01)continue;
       const ring=((model&2)!==0)&&mirror<0?15-cell:cell;
       const inner=R*(ring/18),outer=inner+R/20*(.4+value);
-      const angle=step*(.12+.10*Math.sin(t*.22+cell*.5));
+      // A reflexão atravessa as peças do centro para a borda.
+      const arrival=s.glintAge-ring*.028,phase=clamp(arrival/.24);
+      const glint=(a.reducedMotion?0:s.glintStrength??0)*4*phase*(1-phase);
+      const angle=step*(.12+.10*Math.sin(t*.22+cell*.5)-.038*glint);
       const a1=angle,a2=step*.47;
-      g.fill((cell*21+t*4+(((model&2)!==0)&&mirror<0?62:0))%360,70+value*25,45+value*55,value*112*Math.min(1,dt*60)*weight);
+      g.fill((cell*21+t*4+(((model&2)!==0)&&mirror<0?62:0))%360,70+value*25-16*glint,45+value*55+glint*13,value*(112+24*glint)*Math.min(1,dt*60)*weight);
       g.quad(Math.cos(a1)*inner,Math.sin(a1)*inner,
         Math.cos(a2)*inner,Math.sin(a2)*inner,
         Math.cos(a2)*outer,Math.sin(a2)*outer,
