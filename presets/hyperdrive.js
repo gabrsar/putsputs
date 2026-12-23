@@ -110,8 +110,12 @@ void renderImage(out vec4 color,in vec2 pixel){
   float wire=(1.-face)*detail;
   light=(tint+vec3(.028,.11,.16))*(.085+amplitude*.93)*wire+vec3(.002,.004,.008);
  }
- light+=illumination(point,n)*((iModel&4)!=0?1.33:.40+.05*face);
- if((iModel&4)!=0)light+=tint*(.021+amplitude*.28)*pow(max(0.,dot(n,-ray)),5.);
+ // Luster comes from the recorded wall and alternate banks along the passage.
+ float bank=.5+.5*cos(born*.28);
+ float reflectance=.35+.12*bank+.20*paint.a;
+ light+=illumination(point,n)*reflectance*(.88+.12*face);
+ float facing=max(0.,dot(n,-ray));
+ light+=tint*amplitude*bank*.085*facing*facing*facing;
  float sourceFade=smoothstep(-.4,1.4,age);
  light*=sourceFade;
  vec2 sourcePosition=bend(220.,iClock)*1.82/220.;

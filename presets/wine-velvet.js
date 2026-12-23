@@ -3,7 +3,7 @@
 const dt=Math.max(0,Math.min(a.dt??1/60,.06)),w=p.width,h=p.height;
 const analysisDt=Math.max(0,Math.min(a.analysisDt??dt,.1));
 const model=a.presetParams?.model??0;
-const counterflow=((model&1)!==0),loops=((model&2)!==0),wide=((model&4)!==0);
+const counterflow=((model&1)!==0),loops=((model&2)!==0);
 const response=.1;
 const original=1-response;
 const clamp=v=>Math.max(0,Math.min(1,v));
@@ -73,6 +73,9 @@ if(paintDt>0){
  g.background(13,3,5,255*(1-Math.exp(-paintDt/(.20-kick*.12))));window.avsDecayHistory?.(g,paintDt);
  g.resetMatrix();g.scale(rw/w,rh/h);g.noFill();
  const ribbon=g.drawingContext,ripplePhase=s.phase*2.2;
+ // A long swell travels through the stacked cloth while the accents stay local.
+ const drape=a.reducedMotion?.24:1;
+ const billow=(.5+.5*Math.sin(s.phase*.64))**2*drape;
  for(let layer=0;layer<11;layer++){
   const depth=layer/10,glow=.5+.5*Math.sin(s.phase*.55+layer*.53);
   const target=strengths[Math.floor(layer/11*strengths.length)]??0;
@@ -88,9 +91,10 @@ if(paintDt>0){
   reflection.addColorStop(shine,`rgba(255,${95+layer*6+accent*52},${104+layer*4+accent*24},${ink(Math.min(255,138+baseEnergy*90+energy*78+kick*55+accent*45))/255})`);
   reflection.addColorStop(Math.min(1,shine+.24),'rgba(124,23,63,.38)');
   reflection.addColorStop(1,'rgba(124,23,63,.32)');
-  const sweepSize=.073+baseEnergy*.04+energy*.056+kick*.095+(wide?.041+s.bass*.13:0);
-  const foldSize=(.017+baseEnergy*.012+response*s.mid*.044+accent*.030)*(.4+depth*.6)*(wide?1+s.mid*.6:1);
-  const rippleSize=kick*(.026+depth*.034)*(wide?2.5:1);
+  const sweepSize=.073+baseEnergy*.04+energy*.056+kick*.095
+   +billow*(.012+.028*s.bass)*(.55+.45*depth);
+  const foldSize=(.017+baseEnergy*.012+response*s.mid*.044+accent*.030)*(.4+depth*.6)*(1+.13*billow*s.mid);
+  const rippleSize=kick*(.026+depth*.034)*(1+.32*billow);
   const path=new Path2D();
   for(let j=0;j<=100;j++){
    const u=j/100,x=u*w,center=Math.sin(Math.PI*u);
@@ -127,7 +131,7 @@ if(paintDt>0){
    const angle=u*Math.PI*2;
    g.vertex(w*(.5+.37*Math.cos(angle)),h*(.5+.287*Math.sin(angle)+.085*Math.cos(angle)+.045*Math.sin(angle*3+s.phase)));
   }else{
-   const amplitude=.1+kick*.068+(wide?s.bass*.11:0);
+   const amplitude=.1+kick*.068+billow*.024;
    g.vertex(u*w,h*(.6+Math.sin(u*5+s.phase*.8)*amplitude+Math.sin(u*10-s.phase*.43)*(.007+response*s.mid*.033)*Math.sin(Math.PI*u)));
   }
  }

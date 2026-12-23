@@ -164,7 +164,7 @@ function advance(){
   }
 }
 
-s.ambientTime=(s.ambientTime??0)+dt;
+s.ambientTime=(s.ambientTime??0)+dt*(a.reducedMotion?.35:1);
 if(a.mouse?.clicked)launch((a.mouse.nx??.5)>.5?-1:1);
 s.carry+=dt;
 while(s.carry>=step){advance();s.carry-=step;}
@@ -332,7 +332,9 @@ const sky=ctx.createLinearGradient(0,0,0,h);
 sky.addColorStop(0,'#111b54');sky.addColorStop(.32,'#192d6b');
 sky.addColorStop(.72,'#1a3778');sky.addColorStop(1,'#233d68');
 ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
-const pool=ctx.createRadialGradient(w*.5,h*.54,0,w*.5,h*.54,Math.max(w,h)*.54);
+const poolX=w*(.5+.014*Math.sin(s.ambientTime*.17));
+const poolY=h*(.54+.009*Math.sin(s.ambientTime*.11+1.2));
+const pool=ctx.createRadialGradient(poolX,poolY,0,poolX,poolY,Math.max(w,h)*.54);
 pool.addColorStop(0,'rgba(106,163,252,'+(.19+s.glow*.065)+')');
 pool.addColorStop(1,'rgba(106,163,252,0)');
 ctx.fillStyle=pool;ctx.fillRect(0,0,w,h);

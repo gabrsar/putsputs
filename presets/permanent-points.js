@@ -1,6 +1,6 @@
 // ACUMULAÇÃO / tinta de pontos: nunca limpa o desenho enquanto este preset estiver ativo.
 /* global p, a, s */
-const dt=Math.min(a.dt||1/60,.06),t=a.time,w=p.width,h=p.height;
+const dt=Math.max(0,Math.min(a.dt??1/60,.06)),t=a.time,w=p.width,h=p.height;
 const bands=Object.values(a.groups||{}).sort((x,y)=>x.low-y.low);
 const clamp=v=>Math.max(0,Math.min(1,v));
 const strengths=bands.map(g=>g.enabled?(a.visualLevel?a.visualLevel(g.db??-120):clamp(((g.db??-120)+80)/55)):0);
@@ -34,7 +34,10 @@ s.center.x+=(desiredX-s.center.x)*(1-Math.exp(-dt/2));s.center.y+=(desiredY-s.ce
 s.carry+=dt*(140+music.energy*1100+music.pulse*400);
 const count=Math.min(120,Math.floor(s.carry));s.carry-=count;
 const peak=bands.reduce((power,band,i)=>band.hit?Math.max(power,strengths[i]):power,0);
-s.spray=Math.max((s.spray||0)*Math.exp(-dt/.14),peak>.55?peak:0);
+s.spray=Math.max((s.spray||0)*Math.exp(-dt/.14),peak>.55&&!a.reducedMotion?peak:0);
+// Alternate dry marks and small pools on newly deposited ink only.
+const saturation=.5+.5*Math.sin(s.breath*.62+.4);
+const soak=.5+.5*Math.sin(s.breath*.46-1.1);
 g.colorMode(p.HSB,360,100,100,255);g.noStroke();
 if(loud>.01)for(let i=0;i<count;i++){
   const u=random(0,1),theta=s.phase+u*Math.PI*2;
@@ -45,7 +48,7 @@ if(loud>.01)for(let i=0;i<count;i++){
   const y=s.center.y+Math.cos(theta*2-s.phase*.11)*spread;
   const hue=(150+u*290+music.trend*15+360)%360;
   const brightness=40+value*35+music.brightness*15+music.pulse*10;
-  const size=1+value*value*10+music.pulse*4;
+  const size=(1+value*value*10+music.pulse*4)*(.94+.12*saturation);
   g.fill(hue,55+music.energy*30,Math.min(100,brightness),25+value*65+music.energy*35);
   if(s.spray>.30&&i%3===0){
     const direction=theta+.65+s.phase*.2,reach=(8+52*s.spray)*(.35+value);
@@ -59,8 +62,8 @@ if(loud>.01)for(let i=0;i<count;i++){
       g.circle(x+dx*drift-dy*scatter,y+dy*drift+dx*scatter,random(.6,2.8));
     }
   }else{
-    g.fill(hue,68,brightness,8+value*18);
-    g.circle(x,y,size*2.8);
+    g.fill(hue,68,brightness,(8+value*18)*(.82+.29*soak));
+    g.circle(x,y,size*(2.5+.5*soak));
     g.fill(hue,55+music.energy*30,Math.min(100,brightness),25+value*65+music.energy*35);
     g.circle(x,y,size);
   }

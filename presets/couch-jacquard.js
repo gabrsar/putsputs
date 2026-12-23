@@ -22,6 +22,9 @@ s.palette??=0;if(mouse.clicked||keys.pressed('KeyC'))s.palette=(s.palette+1)%3;
 const palettes=[['#293e39','#b76742','#c9a05d','#d8c9a0','#63735d'],['#302e3b','#82627d','#bc8d83','#dfc5a0','#687b85'],['#382d28','#9b4b32','#c17c3a','#d4b66c','#64725c']];
 const colors=palettes[s.palette],unit=Math.max(68,Math.min(w,h)*.23),stripe=unit/7;
 const ctx=p.drawingContext,crease=Math.max(0,Math.min(1,low*1.35+m.pulse*.30));
+// Slow pressure moves across the upholstery without parting adjacent bands.
+const settle=Math.sin(t*.12)*.68+Math.sin(t*.061+1.7)*.32;
+const tension=(a.reducedMotion?.18:1)*(.46+.54*mid);
 ctx.save();
 ctx.fillStyle=colors[0];ctx.fillRect(0,0,w,h);
 ctx.lineJoin='round';
@@ -37,7 +40,8 @@ const weave=(row,edge)=>{
   const fold=Math.sin(u*1.7+row*.48-t*.47)*unit*(.025+crease*.043)
    +Math.sin(u*2.6-row*.29+t*.58)*unit*mid*.027;
   const pull=Math.cos(u*.88+row*.17+t*.24)*unit*energy*.018;
-  edge[i]=row*stripe+chevron+fold+pull;
+  const compression=Math.sin(u*.74-row*.29+settle*1.4)*stripe*.16*tension;
+  edge[i]=row*stripe+chevron+fold+pull+compression;
  }
 };
 let upper=new Float32Array(samples.length),lower=new Float32Array(samples.length);
@@ -53,7 +57,7 @@ for(let row=-9;row<h/stripe+10;row++){
 
  ctx.beginPath();ctx.moveTo(samples[0].x,upper[0]+1);
  for(let i=1;i<samples.length;i++)ctx.lineTo(samples[i].x,upper[i]+1);
- const sheen=(27+19*Math.pow(.5+.5*Math.sin(row*.51-t*.65),3)+mid*35+m.pulse*15)/255;
+ const sheen=(27+19*Math.pow(.5+.5*Math.sin(row*.51-t*.65+settle*.64*tension),3)+mid*35+m.pulse*15)/255;
  ctx.strokeStyle='rgba(240,217,171,'+sheen+')';ctx.lineWidth=.8;ctx.stroke();
  [upper,lower]=[lower,upper];
 }

@@ -29,22 +29,21 @@ const paint=(path,hue,alpha,thickness)=>{
 // Equal intervals in log depth keep the distant folds legible.
 const rails=Array.from({length:24},()=>new Path2D());
 const model=a.presetParams?.model??0;
-let drift=t*.083,depthRange=3.85;
-if(model!==0||s.tunnelTravel){
- if(!s.tunnelTravel||t<s.tunnelTravel.time){
-  s.tunnelTravel={time:t,drift,speed:.083,depthRange};
- }
- const travel=s.tunnelTravel;
- const velocity=(((model&1)!==0)?-1:1)*(((model&2)!==0)?.15+.21*low:((model&1)!==0)?.098:.083);
- const elapsed=t-travel.time;
- travel.speed+=(velocity-travel.speed)*(1-Math.exp(-dt/.48));
- travel.depthRange+=((((model&4)!==0)?6.45:3.85)-travel.depthRange)*(1-Math.exp(-dt/.64));
- travel.drift+=elapsed*travel.speed;
- travel.time=t;
- drift=travel.drift;
- depthRange=travel.depthRange;
+if(!s.tunnelTravel||t<s.tunnelTravel.time){
+ s.tunnelTravel={time:t,drift:t*.083,speed:.083,depthRange:3.85};
 }
-const ringPhase=s.tunnelTravel?drift*68-Math.floor(drift*68):(drift*68)%1;
+const travel=s.tunnelTravel,direction=(model&1)!==0?-1:1;
+// The aperture lengthens and relaxes over several musical phrases.
+const tides=(.5+.5*Math.sin(t*.19+Math.sin(t*.071)))**2;
+const breadth=a.reducedMotion?.22:1;
+const speed=.083+breadth*(low*.023+tides*.013);
+travel.speed+=(direction*speed-travel.speed)*-Math.expm1(-dt/.48);
+const depthTarget=3.85+breadth*tides*(.30+mid*.32);
+travel.depthRange+=(depthTarget-travel.depthRange)*-Math.expm1(-dt/.64);
+travel.drift+=(t-travel.time)*travel.speed;
+travel.time=t;
+const {drift,depthRange}=travel;
+const ringPhase=drift*68-Math.floor(drift*68);
 for(let k=0;k<68;k++){
  const z=(k+ringPhase)/68,depth=Math.exp(depthRange*(z-1));
  const r=R*depth,twist=1.22*(1-z)+t*.095;
@@ -57,7 +56,7 @@ for(let k=0;k<68;k++){
   path.lineTo(x,y);if(j%6===0)rails[j/6].lineTo(x,y);
  }
  path.closePath();
- const flare=(.5+.5*Math.cos(26*(z-drift)))**6;
+ const flare=(.5+.5*Math.cos(26*(z-drift)))**6*breadth;
  paint(path,178+z*158+t*3,Math.min(1,z*11)*(.27+.33*z+flare*.28+high*.12),.52+depth*1.2+flare*.32);
 }
 for(const [i,rail] of rails.entries())paint(rail,185+i*6,.14+value(i)*.23,.76);

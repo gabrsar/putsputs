@@ -78,11 +78,12 @@ vec3 backdrop(vec2 p){
  float lattice=abs(sin(q.x*8.+sin(q.y*6.+drift)*1.4+drift*.75))*abs(sin(q.y*11.-q.x*3.-drift*.6));
  float caustic=pow(max(0.,1.-lattice),22.);
  c+=vec3(.085,.028,.012)*caustic*exp(-dot(p,p)*.6)*(.30+iMusicResponse.z*.85);
- if((iModel&128)!=0){
-  vec2 u=current(q*.85,0.);
-  float wave=abs(sin(u.x*21.+sin(u.y*13.+drift)*3.1-drift*2.));
-  c+=vec3(.53,.14,.02)*exp(-wave*8.)*(.3+1.8*iMusicResponse.y);
- }
+ // Refraction gathers along one shoulder, then disperses into the dark glass.
+ vec2 u=q*.85+vec2(iLiquid.x*.43,iLiquid.y*.26);
+ float wave=abs(sin(u.x*18.+sin(u.y*11.+drift)*2.6-drift*1.6));
+ float pool=.5+.5*sin(drift*.73+u.y*1.7);
+ float causticGain=.09+.24*iMusicResponse.x;
+ c+=vec3(.35,.096,.018)*exp(-wave*8.)*pool*pool*causticGain;
  if((iModel&256)!=0){
   float flare=pow(max(0.,cos(atan(q.y,q.x)*9.+length(q)*15.-drift*4.)),13.);
   c+=vec3(.25,.034,.14)*flare*(.35+1.2*iMusicResponse.z);
@@ -271,9 +272,10 @@ const ease=(value,target,rise,fall)=>value+(target-value)*(1-Math.exp(-dt/(targe
 fluid.energy=ease(fluid.energy,Math.min(1,1.7*(.50*bass+.35*mid+.15*treble)),.28,.75);
 fluid.bass=ease(fluid.bass,Math.min(1,1.55*bass+.85*audio.attack[0]),.11,.36);
 fluid.upper=ease(fluid.upper,Math.min(1,1.4*mid+1.5*treble+.65*audio.attack[2]),.19,.54);
-const targetX=audio.pan*.08+(bass-mid)*.24;
-const targetY=(mid-treble)*.18+.005*Math.sin((a.time??0)*.26);
-const targetTwist=(mid-bass)*.32+(a.rhythm?.energyTrend||0)*.04;
+const slosh=a.reducedMotion?.32:1;
+const targetX=(audio.pan*.08+(bass-mid)*.24)*slosh;
+const targetY=((mid-treble)*.18+.005*Math.sin((a.time??0)*.26))*slosh;
+const targetTwist=((mid-bass)*.32+(a.rhythm?.energyTrend||0)*.04)*slosh;
 const steps=Math.ceil(dt/.012),step=dt/steps;
 for(let i=0;i<steps;i++){
  fluid.vx+=((targetX-fluid.x)*16.-fluid.vx*8.)*step;

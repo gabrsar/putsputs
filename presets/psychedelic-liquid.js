@@ -51,10 +51,11 @@ const paint=(path,hue,alpha,thickness)=>{
 };
 // Blend whole harmonics so the closed contour never develops a seam.
 const morph=2+5*p.noise(8.4,t*.079),n=Math.floor(morph),mix=(1-Math.cos(Math.PI*(morph-n)))/2;
+const shear=(a.reducedMotion?.18:1)*Math.sin(t*.19+.64*Math.sin(t*.077))*(.16+.16*mid);
 for(let k=0;k<39;k++){
  const v=value(Math.floor(k*bands.length/39)),path=new Path2D();
  const phase=((model&1)!==0)?t*.46-k*.16:t*.31-k*.083;
- const turn=t*.046+(((model&4)!==0)?(k/38-.5)*(.95+.68*mid)*Math.sin(t*.62):0);
+ const turn=t*.046+(k/38-.5)*shear;
  const capture=snapshot&&k%5===0;
  for(let j=0;j<192;j++){
   const u=j*TAU/192;

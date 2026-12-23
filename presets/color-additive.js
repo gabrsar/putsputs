@@ -2,14 +2,10 @@
 /* global p, a, s */
 const dt=Math.max(0,Math.min(a.dt??1/60,.08)),t=a.time||0,w=p.width,h=p.height,TAU=Math.PI*2;
 const clamp=(v,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v));
-const rand=(lo=0,hi=1)=>a.rand?a.rand(lo,hi):lo+Math.random()*(hi-lo);
 const bands=Object.values(a.groups||{}).sort((x,y)=>x.low-y.low);
 const strengths=bands.map(g=>g.enabled?clamp(a.visualLevel?a.visualLevel(g.db??-120):((g.db??-120)+80)/55):0);
-const value=i=>strengths.length?strengths[((i%strengths.length)+strengths.length)%strengths.length]:0;
 const region=(lo,hi)=>{let sum=0,n=0;bands.forEach((g,i)=>{if(g.low<hi&&g.high>lo){sum+=strengths[i];n++;}});return sum/Math.max(1,n);};
-const low=region(25,250),mid=region(250,4000),high=region(4000,22000),loud=Math.max(0,...strengths);
-const music=a.music||{},trend=music.trend||0,mouse=a.mouse||{},hit=bands.some(g=>g.enabled&&g.hit);
-const wave=u=>{const v=a.waveform||[];return v.length?v[Math.min(v.length-1,Math.floor(clamp(u)*v.length))]||0:0;};
+const low=region(25,250),mid=region(250,4000),high=region(4000,22000);
 const weather=Math.max(0,Math.sin(t*.11+(a.seed||1337)*.001));
 const layer=key=>{
  s.layers??={};let g=s.layers[key];
@@ -23,20 +19,9 @@ const present=(g,ttl=.7,bloom=4)=>window.avsCompositeFeedback(p,a,s,g,ttl,bloom,
 const model=a.presetParams?.model??0;
 const palette=((model&1)!==0)?['255,140,42','153,73,255']:['255,35,65','50,115,255'];
 const g=fresh();g.noStroke();g.blendMode(p.ADD);
-const elapsed=Math.min(.08,a.analysisDt??dt);
-s.sirenPhase=(s.sirenPhase??0)+elapsed*(((model&4)!==0)?5.8:2.4+low*.42);
-if(((model&8)!==0)){
- s.walk??=Array.from({length:2},(_,i)=>({x:.3+i*.4,y:.5,tx:.3+i*.4,ty:.5,next:0}));
- for(const mote of s.walk){
-  if(t>=mote.next){
-   mote.tx=clamp(mote.tx+rand(-.19,.19),.13,.87);
-   mote.ty=clamp(mote.ty+rand(-.16,.16),.2,.8);
-   mote.next=t+rand(.5,1.3);
-  }
-  const ease=1-Math.exp(-elapsed*1.7);
-  mote.x+=(mote.tx-mote.x)*ease;mote.y+=(mote.ty-mote.y)*ease;
- }
-}
+const glide=(.5+.5*Math.sin(t*.16))**2,contrast=a.reducedMotion?.26:1;
+const tempo=2.4+low*.42+glide*.48;
+s.sirenPhase=(s.sirenPhase??0)+dt*tempo;
 for(let side=0;side<2;side++){
  const phase=s.sirenPhase+side*Math.PI,v=side?high:low;
  let flash=.26+.74*Math.pow(Math.max(0,Math.sin(phase)),3);
@@ -44,13 +29,17 @@ for(let side=0;side<2;side++){
   const cycle=(s.sirenPhase*.18+side*.5)%1;
   flash=.15+.84*Math.max(0,1.-Math.abs(cycle-.08)/.067,1.-Math.abs(cycle-.27)/.074);
  }
- const x=((model&8)!==0)?s.walk[side].x*w:w*(side?.70:.30)+Math.sin(t*.24+side)*w*.13;
- const y=((model&8)!==0)?s.walk[side].y*h:h*(.48+Math.sin(t*.31+side)*.17);
+ flash=.5+(flash-.5)*contrast;
+ const drift=.94+.16*glide;
+ const refraction=Math.sin(t*.19+side*2.3)*contrast;
+ const x=w*((side?.70:.30)+contrast*drift*.13*Math.sin(t*.24+side)+refraction*.023);
+ const y=h*(.48+contrast*drift*.17*Math.sin(t*.31+side));
  const c=g.drawingContext,rad=Math.hypot(w,h)*(.44+v*.26),gradient=c.createRadialGradient(x,y,0,x,y,rad);
  gradient.addColorStop(0,'rgba('+palette[side]+','+(flash*.8)+')');gradient.addColorStop(.18,'rgba('+palette[side]+','+(flash*.40)+')');gradient.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=gradient;c.fillRect(0,0,w,h);
  // As manchas do desenho original viram reflexos que chegam a zero antes das bordas.
  for(let k=0;k<5;k++){
-  const px=x+Math.sin(k*9)*w*.12,py=y+Math.cos(k*7)*h*.20;
+  const px=x+(Math.sin(k*9)*.12+refraction*(k-2)*.009)*w;
+  const py=y+(Math.cos(k*7)*.20+refraction*Math.cos(k*2)*.012)*h;
   const tint=palette[side],alpha=flash*(.11+v*.17);
   c.save();c.translate(px,py);c.scale(w*(.13+k*.053),h*(.063+k*.008));
   const reflection=c.createRadialGradient(0,0,0,0,0,1);

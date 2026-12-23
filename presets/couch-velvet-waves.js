@@ -5,7 +5,7 @@
 const fragment=`#version 300 es
 precision highp float;
 uniform vec3 iResolution;
-uniform vec2 iBands;
+uniform vec2 iBands,iKey;
 uniform float iTime;
 uniform int iQuality,iModel;
 uniform vec3 iPalette[5];
@@ -73,7 +73,7 @@ void mainImage(out vec4 color,in vec2 pixel){
   nap=mix(warp,weft,step(1.,over));
   grain=mix(grain,hash(yarn)*.06,resolved.x*resolved.y);
  }
- vec3 key=normalize(vec3(-.90,-.25,.65));
+ vec3 key=normalize(vec3(iKey,.65));
  float diffuse=max(0.,dot(normal,key)),occlusion=.78+.22*smoothstep(-.18,.18,height);
  vec3 light=base*(.40+diffuse*.72)*occlusion*(.95+nap*.065+grain);
  if(iModel!=0)light*=.82+min(.29,relief*55.);
@@ -109,7 +109,7 @@ void main(){vec2 p=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Posit
   if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
  }catch(error){gl.deleteProgram(program);gl.getExtension('WEBGL_lose_context')?.loseContext();throw error;}
  const uniform=name=>gl.getUniformLocation(program,name);
- s.surface={canvas,gl,program,resolution:uniform('iResolution'),quality:uniform('iQuality'),model:uniform('iModel'),time:uniform('iTime'),bands:uniform('iBands'),palette:uniform('iPalette[0]')};
+ s.surface={canvas,gl,program,resolution:uniform('iResolution'),quality:uniform('iQuality'),model:uniform('iModel'),time:uniform('iTime'),bands:uniform('iBands'),key:uniform('iKey'),palette:uniform('iPalette[0]')};
  s.dispose=()=>{canvas.remove();gl.deleteProgram(program);gl.getExtension('WEBGL_lose_context')?.loseContext();};
 }
 const surface=s.surface,{canvas,gl,program}=surface;
@@ -120,6 +120,9 @@ gl.viewport(0,0,width,height);gl.useProgram(program);gl.uniform3f(surface.resolu
 gl.uniform1i(surface.quality,a.shaderTier??3);
 gl.uniform1i(surface.model,a.presetParams?.model??0);
 gl.uniform1f(surface.time,a.time||0);
+// Grazing incidence slowly changes which direction of the nap catches light.
+const keyTime=(a.time||0)*.16,keyTravel=a.reducedMotion?.20:1;
+gl.uniform2f(surface.key,-.90+keyTravel*.13*Math.sin(keyTime),-.25+keyTravel*.20*Math.sin(keyTime*.67+.4));
 const audio=window.avsShaderAudio(a,s);
 const clothBands=s.clothBands??=[0,0];
 const dt=Math.max(0,Math.min(.1,a.analysisDt??a.dt??1/60));
