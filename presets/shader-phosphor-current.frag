@@ -21,10 +21,6 @@ void main() {
   audio *= 1. - .45 * audio;
   p -= vec2(.19 * sin(t * .16), .12 * cos(t * .21));
   p.y *= 1.21;
-  if(hasOption(5)){
-    float r0=length(p),wave=sin(r0*9.-t*.73)*exp(-r0*1.64);
-    p+=p*wave*(.19+.22*audio.x);
-  }
   float r = max(length(p), .001);
   float a = atan(p.y, p.x);
   if(hasOption(2)) r*=1.+(.15+.13*iLook.z)*cos(6.*a);
@@ -33,14 +29,16 @@ void main() {
   r/=(1.+.19*iLook.y);
   float bend = .12 * sin(3. * a + t * .55 + r * 3.);
   float rings = mix(r * 10., log(1. + r * 10.) * 7., depth);
+  float compression = sin(r * 9. - t * .73) * exp(-r * 1.64);
   float track = rings - t * .77 + bend * (1. + audio.y * 1.8) + .5;
-  float density=hasOption(5)?5.:hasOption(4)?4.:hasOption(3)?3.:hasOption(2)?2.:iLook.x;
-  float lane = a / 6.2831853 * (113.+density*11.) + 7. * log(1. + r) + 2. * sin(r * 4. - t * .45);
   if (hasOption(1)) track = r * 5.2 - t * .78 - a / 6.2831853 + bend;
+  track += compression * (.24 + .36 * audio.x);
+  float density=hasOption(4)?4.:hasOption(3)?3.:hasOption(2)?2.:(hasOption(1)?1.:0.);
+  float lane = a / 6.2831853 * (113.+density*11.) + 7. * log(1. + r) + 2. * sin(r * 4. - t * .45);
   float row = floor(track);
   float laneOffset = fract(lane + .5 * mod(row, 2.) + .5) - .5;
   vec2 cell = vec2(track - row - .5, laneOffset);
-  vec2 dotPosition = cell * vec2(3.7 - audio.x * .8, 2.55-.85*iLook.w);
+  vec2 dotPosition = cell * vec2(3.7 - audio.x * .8 + .30 * compression, 2.55-.85*iLook.w);
   float dotDistanceSq = dot(dotPosition, dotPosition);
   const float dotRadius = .77;
   // Convert the squared-distance derivative to distance at the dot edge.

@@ -64,7 +64,9 @@ void main(){
     if(hasOption(4)) uv=vec2(abs(uv.x*1.55)-.39,uv.y*1.55);
     bool amber=hasOption(5);
     vec3 dir=normalize(.89*forward+uv.x*side+uv.y*up);
-    float turnAmount=hasOption(3)?.52+.38*sin(t*.23)+.26*mids:(amber?.18*sin(t*.27)+.15*mids:0.);
+    // A small torsion crosses the folded facets over the course of the orbit.
+    float turnAmount=(.07+.04*mids)*sin(t*.23)+.025*sin(t*.39);
+    if(amber)turnAmount+=.10*sin(t*.27)+.12*mids;
     mat2 twist=turn(dobra+.095*iLook.z+turnAmount);
     float depth=max(.01,range-1.18);
     float haze=0.;

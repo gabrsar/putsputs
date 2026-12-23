@@ -133,7 +133,9 @@ void main(){
         n /= max(.000001,length(n));
         float occlusion = clamp(stone(p+.042*n,epsilon)/.042,.09,1.);
         float facing = max(0.,-dot(n,dir));
-        vec3 light = normalize(vec3(.6,.85,-.48));
+        // Reflected light travels between adjacent passages in world coordinates.
+        float galleryLight = sin(dot(p,vec3(.75,1.15,.65))-.42*iTravel.x);
+        vec3 light = normalize(vec3(.6+.22*galleryLight,.85,-.48-.16*galleryLight));
         float diffuse = .2+.8*max(0.,dot(n,light));
         vec3 metal = mix(vec3(.12,.42,.52),vec3(.82,.46,.19),smoothstep(-.55,.55,n.z+n.x*.62));
         float rim = pow(1.-clamp(facing,0.,1.),3.);

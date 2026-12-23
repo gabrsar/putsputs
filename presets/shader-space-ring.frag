@@ -30,13 +30,14 @@ void main(){
     p=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*p;
     p.y*=1.48;
     float r=length(p);
-    if(hasOption(2)) r*=1.+.18*cos(8.*atan(p.y,p.x+1e-7));
-    if(hasOption(4)) r*=1.+.14*sin(3.*atan(p.y,p.x+1e-7)+6.*r-iTime*.54);
-    float u=atan(p.x,p.y+1e-7)*25.46479;
+    float azimuth=atan(p.x,p.y+1e-7);
+    if(hasOption(2)) r*=1.+.18*cos(8.*azimuth);
+    float u=azimuth*25.46479;
     bool trace=hasOption(1);
     float f=abs(trace?u:floor(u)+.5)/80.;
     float a=channel(.001*exp2(9.8*f),u);
-    float base=.22+.083*iLook.y*relevo;
+    float flex=sin(3.*azimuth-iTime*.54);
+    float base=.22+.083*iLook.y*relevo+.012*flex;
     bool inward=hasOption(3);
     vec3 tint=mix(vec3(1.,.27,.045),vec3(.04,.95,.85),f);
     if(trace){
@@ -58,7 +59,7 @@ void main(){
         light+=vec3(1.,.88,.6)*bar*exp(-abs(r-tip-(inward?-.010:.013))/max(px,.003))*(.5+iBands.z);
     }
     float rim=abs(r-base);
-    light+=mix(tint,vec3(1.),.35)*exp(-rim*180.)*(.095+.19*a);
+    light+=mix(tint,vec3(1.),.35)*exp(-rim*180.)*(.095+.025*flex+.19*a);
     if(hasOption(5)){
         float wave=r*41.-iTime*.85-f*2.9;
         float echo=pow(.5+.5*cos(wave),5.)*(1.-smoothstep(.12,.95,r));

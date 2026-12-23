@@ -14,7 +14,8 @@ out vec4 color;
 uniform float voltas; // @slider 2 7 0.1 4
 
 void main(){
-    vec2 p=(gl_FragCoord.xy-.5*iResolution.xy)/min(iResolution.x,iResolution.y);
+    float shortSide=min(iResolution.x,iResolution.y);
+    vec2 p=(gl_FragCoord.xy-.5*iResolution.xy)/shortSide;
     float r=max(.003,length(p));
     float theta=atan(p.y,p.x+1e-7)/6.2831853;
     int m=int(iLook.x);
@@ -32,12 +33,14 @@ void main(){
         float past=textureLod(iSpectrumHistory,vec2(x,iHistoryHead-.94*x),0.).r;
         if((m&16)!=0)past=textureLod(iSpectrumHistory,vec2(x,iHistoryHead-.94*(1.-x)),0.).r;
         if(Memoria>1.5)energy=past;
-        float y=level-u;
-        float width=.045+.29*energy+.065*iBands.x;
+        // A shear passes along the same ribbon as the spectral history.
+        float shear=sin(9.*u-.83*iTime);
+        float y=level-u-.033*shear;
+        float width=.045+.29*energy+.065*iBands.x+.012*shear;
         float rib=abs(fract(u*76.)-.5);
         float mask=smoothstep(-.8,.1,u)*(1.-smoothstep(voltas-.25,voltas+.65,u));
-        float aa=clamp(12./(r*min(iResolution.x,iResolution.y)),.02,.45);
-        float tooth=1.-smoothstep(.17-aa,.17+aa,rib);
+        float aa=clamp(12./(r*shortSide),.02,.45);
+        float tooth=mix(1.-smoothstep(.17-aa,.17+aa,rib),.34,smoothstep(.16,.4,aa));
         vec3 hue=.52+.48*cos(vec3(.1,2.,3.8)+4.9*x+prisma*(2.5+sin(.23*iTime)));
         if(Memoria>.5){
             float trail=abs(y+.28+.14*past);
@@ -45,16 +48,12 @@ void main(){
         }
         float edge=abs(abs(y)-width);
         float bar=tooth*(1.-smoothstep(width,width+.025,abs(y)));
-        if((m&4)!=0){
-            float thread=y+.12*sin(56.*u+.83*iTime);
-            bar=.16*bar+exp(-63.*abs(thread))+.47*exp(-48.*abs(thread+.073));
-        }
         if((m&8)!=0){
             float bead=length(vec2(abs(fract(u*38.)-.5),edge*3.));
             c+=mask*(hue+.35)*exp(-29.*bead*bead)*(.62+energy);
         }
         // Pearly glint on the exposed side of each rib.
-        float facet=clamp(y/width,-1.,1.);
+        float facet=clamp(y/width+.22*shear,-1.,1.);
         c+=mask*bar*(.5+.5*facet)*mix(hue,vec3(1.),.35)*(.13+.19*energy);
         c+=mask*(hue*(bar*(.62+energy)+.32*exp(-5.*edge)+.73*exp(-36.*abs(y)))
             +vec3(.72,.9,1.)*exp(-65.*edge)*(.35+energy+iBands.z)*tooth);

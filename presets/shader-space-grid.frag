@@ -32,8 +32,7 @@ void main(){
     }
     p.y/=1.+.25*iLook.y;
     p.y+=.03*sin(3.*p.x+iTime*.32);
-    bool infinite = hasOption(2);
-    float y=max(abs(p.y),infinite?.001:.012);
+    float y=max(abs(p.y),.012);
     float z=.68/y;
     float x=p.x*z;
     float frequency=.001*exp2(min(9.8,abs(x)*1.7));
@@ -43,26 +42,26 @@ void main(){
         float right=texture(iStereoAudio,vec2(frequency,.75)).r;
         a=mix(right,left,smoothstep(-.012,.012,p.y));
     }else a=spectrum(frequency);
-    vec2 uv=vec2(x,z-iTime*1.4+relevo*(.65*iBands.x*sin(z*1.7-3.*iTime)+.28*a));
+    float ripple=sin(z*1.7-3.*iTime);
+    float bend=sin(.72*z+iTime*.48);
+    float nearField=exp(-.17*z);
+    vec2 uv=vec2(x+.16*nearField*bend,
+        z-iTime*1.4+relevo*((.65*iBands.x+.15*nearField)*ripple+.28*a));
     vec2 w=max(fwidth(uv),vec2(.001));
     vec2 d=abs(fract(uv+.5)-.5)/w;
     vec2 lines=(1.-smoothstep(vec2(.32),vec2(1.45),d))*(1.-smoothstep(vec2(.18),vec2(.85),w));
     vec3 tint=mix(vec3(.06,.68,1.),vec3(1.,.12,.38),smoothstep(-.2,.2,p.y));
     if(dome)tint=mix(vec3(.05,.78,.42),vec3(1.,.57,.16),smoothstep(-.2,.2,p.y));
     if(tunnel)tint=mix(vec3(.36,.22,1.),vec3(.10,.86,1.),smoothstep(-.25,.32,p.x));
-    float falloff=exp(-(infinite?.017:(tunnel?.048:.085))*z);
+    float falloff=exp(-(tunnel?.048:.085)*z);
     float focus=1.-smoothstep(.16,.72,max(w.x,w.y));
     float joint=lines.x*lines.y;
     light+=tint*(.15+1.65*a+.38*iLook.z+.21*iLook.w)*falloff
         *(.12+max(lines.x,lines.y)*(.68+.32*focus)+.6*joint);
     light+=mix(tint,vec3(1.),.64)*joint*focus*falloff*(.12+.65*iBands.z);
     light+=vec3(.36,.16,.64)*exp(-32.*y)*(.45+iBands.y);
-    if(infinite){
-        float seam=exp(-abs(p.y)*20.);
-        light+=vec3(.16,.32,.60)*seam*(.24+.32*a);
-    }
     // Cooler reflected light fades out well before the vanishing point.
-    light+=tint.bgr*lines.y*focus*falloff*.13;
+    light+=tint.bgr*lines.y*focus*falloff*(.13+.04*nearField*bend);
     float vignette=1.-.72*smoothstep(.22,1.42,length(screen));
     color=vec4(iLensHDR?max(1.65*light*vignette,vec3(0.)):1.-exp(-1.65*light*vignette),1.);
 }

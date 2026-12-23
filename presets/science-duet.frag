@@ -35,14 +35,15 @@ void main(){
         float a=2.8*exp(-4.*dot(p,p))+.27*sin(.65*t);
         p=mat2(cos(a),sin(a),-sin(a),cos(a))*p;
     }
-    vec2 source=.5*distancia*vec2(min(1.,aspect),.27*sin(.31*t));
+    vec2 source=.5*distancia*vec2(min(1.,aspect)*(1.+.085*sin(.19*t)),.27*sin(.31*t));
     vec2 r=vec2(length(p+source),length(p-source));
     vec2 age=(.5+142.*r-iPulseFraction)/192.;
     vec2 pulse=channels(iPulseLR,age);
     vec2 attack=max(vec2(0.),pulse-channels(iPulseLR,age+.026));
     vec2 lens=r+refracao*(.019*sin(13.*r.yx-1.25*t)+.009*sin(22.*r+9.*p.y-.81*t))
         *smoothstep(vec2(.02),vec2(.22),r);
-    vec2 phase=6.2831853*frequencia*lens-4.4*t+1.9*pulse+vec2(0.,.65*sin(.4*t));
+    float lag=.65*sin(.4*t);
+    vec2 phase=6.2831853*frequencia*lens-4.4*t+1.9*pulse+vec2(0.,lag);
     vec2 waves=cos(phase);
     if(Fontes>.5){
         vec2 signal=(channels(iWaveLR,1.-lens*.94)*255.-128.)/127.;
@@ -62,9 +63,10 @@ void main(){
     vec3 c=vec3(.003,.006,.019)+.055*hue*exp(-3.*dot(p,p));
     // Two families of isobars. Keep destructive interference dark.
     float primary=filament(energy-.39);
-    float secondary=filament(energy-.52);
+    float secondary=filament(energy-.52-.075*lag);
     float crest=smoothstep(.48,1.35,energy);
-    c+=hue*(.26*energy+.37*energy*energy+.17*secondary);
+    c+=hue*(.26*energy+.37*energy*energy);
+    c+=mix(hue,hue.bgr,.22+.15*lag)*secondary*.17;
     c+=shine*(primary*(.34+.45*energy)+.64*crest*crest);
     // A fine reflected arc follows each positive wavefront. Fade it at nodes.
     vec2 spread=max(vec2(.043),fwidth(waves));
@@ -83,12 +85,6 @@ void main(){
     if((m&4)!=0){
         vec2 front=exp(-92.*abs(fract(3.8*r-.37*t)-.5));
         c+=left*front.x*(.24+pulse.x)+right*front.y*(.24+pulse.y);
-    }
-    if((m&8)!=0)c+=vec3(filament(energy-.27),filament(energy-.32),filament(energy-.44))*.38;
-    if((m&16)!=0){
-        vec2 orbit=vec2(cos(1.8*t),sin(1.8*t))*(.078+.019*iBands.x);
-        vec2 dots=vec2(length(p+source-orbit),length(p-source+orbit));
-        c+=(left*exp(-110.*dots.x)+right*exp(-110.*dots.y))*3.;
     }
     // Grazing highlight follows the energy gradient and vanishes at nulls.
     vec2 slope=vec2(dFdx(energy),dFdy(energy))*iResolution.y;

@@ -28,15 +28,14 @@ void main() {
   float reflected = 1. - smoothstep(-.035,.0,bankDistance);
   float ripple = 0.;
   if (reflected > 0.) {
-    ripple = sin(reflectionDepth*39. - t*1.6 + p.x*2.8)
-           + .36*sin(reflectionDepth*85. + t*1.1 - p.x*5.);
+    float swell = sin(reflectionDepth*39. - t*1.6 + p.x*2.8);
+    ripple = swell + (.23 + .13*swell)*sin(reflectionDepth*85. + t*1.1 - p.x*5.);
   }
-  float roughness = hasOption(2) ? .48 : 1.;
-  p.x += reflected * roughness * (.007+.046*smoothstep(.03,1.,reflectionDepth)) * ripple;
+  p.x += reflected * (.007+.046*smoothstep(.03,1.,reflectionDepth)) * ripple;
   float water = .074 + .025 * sin(p.x * 2.3 + t * .4);
   water+=.12*iLook.y+.06*iLook.z*sin(7.*p.x)+delta*(.32+.19*iLook.y);
   float shoreDistance = abs(bankDistance) - water;
-  float height = max(shoreDistance + reflected * .015 * roughness * ripple, .012);
+  float height = max(shoreDistance + reflected * .015 * ripple, .012);
   float z = 2.5 / (height + .105);
   float x = (p.x + .29 * sin(z * .23 + t * .3 + 1.)) * z;
   float bass = textureLod(iAudio, vec2(.005,.5), 0.).r;
@@ -86,11 +85,6 @@ void main() {
     vec3 enamel = mix(bank * .4, mix(bank, vec3(1.,.48,.23), .58), facet);
     light = light * .56 + enamel * (.31 + .22 * current + .17 * mids) * fog * detail;
   }
-  if (hasOption(2)) {
-    float mist = exp(-max(0., shoreDistance) * 5.) * smoothstep(-.08,.18,shoreDistance);
-    float reflection = exp(-abs(bankDistance) * 13.) * (.64 + .36 * sin(58. * bankDistance + 3. * p.x - t));
-    light = light * .42 + bank * (.32 * mist + .14 * reflection);
-  }
   light *= mix(vec3(1.),vec3(.49,.70,.79),reflected) * exp(-reflectionDepth*.6);
   // Two crossing wave fronts concentrate light in the reflected grid.
   vec2 phase=vec2(p.x*12.+ripple*1.7-t*.46,reflectionDepth*24.+p.x*4.+t*.71);
@@ -100,7 +94,8 @@ void main() {
   float fresnel=.02+.98*pow(1.-clamp(reflectionDepth,0.,1.),5.);
   // Reflect the shoreline as a broken ribbon beneath the receding mesh.
   float glimmer=abs(reflectionDepth-water-.021*ripple);
-  light+=bank*reflected*exp(-glimmer*53.)*(.048+.14*current)*causticas;
+  float ribbonWidth=45.+8.*ripple;
+  light+=bank*reflected*exp(-glimmer*ribbonWidth)*(.048+.14*current)*causticas;
   float surface=reflected*causticas*exp(-reflectionDepth*1.65);
   light*=1.+surface*(.34*fresnel-.10);
   light+=mix(bank,vec3(.80,.95,1.),.32)*surface*caustic*(.11+.31*fresnel+.09*treble);

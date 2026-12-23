@@ -27,16 +27,15 @@ void main() {
   float bass = textureLod(iAudio, vec2(.004,.5), 0.).r;
   float mids = textureLod(iAudio, vec2(.053,.5), 0.).r;
   float treble = textureLod(iAudio, vec2(.26,.5), 0.).r;
-  if(hasOption(5)) {
-    p.y += (.24+.30*mids)*sin(p.x*3.4+iTime*.38);
-    p.x += (.17+.12*bass)*sin(p.y*4.2-iTime*.21);
-  }
   p.y+=.22*iLook.y+.13*iLook.z*sin(6.*p.x)+.045*iLook.w*sin(23.*p.x);
   float t = iTime * .23;
+  float crossCurrent = sin(p.y * 4.2 - t * .91);
+  p.x += (.036 + .052 * mids) * crossCurrent;
   float river = p.y + .43 * sin(1.35 * p.x + t)
     + (.16 + .07 * mids) * sin(p.x * 3.15 - p.y * 2.4 - t * .83);
   river += .1 * sin(p.x * 2.6 + p.y * 5.1 + t) + bass * .055;
-  float folds = river * 7. + .38 * sin(p.x * 6. - river * 7. + t);
+  float foldBend = sin(p.x * 6. - river * 7. + t);
+  float folds = river * 7. + (.38 + .08 * crossCurrent) * foldBend;
   float seam = fract(folds + .5) - .5;
   float footprint = fwidth(folds);
   float edge = clamp(.55*footprint,.07,.48);
@@ -49,8 +48,9 @@ void main() {
   vec3 warm = mix(vec3(.54,.09,.21), vec3(1.,.58,.21), .5 + .5 * sin(layer * .83 + t));
   vec3 paint = mix(cool, warm, blend);
   // Pigment gathers on one side of each fold. Fade it before the seam aliases.
-  float deposit = (1.-smoothstep(.03,.19,abs(seam+.12)))*(1.-smoothstep(.12,.55,footprint));
-  paint *= 1.-pigment*deposit*(.10+.14*iLook.z);
+  float deposit = (1.-smoothstep(.03,.19,abs(seam+.12-.045*foldBend)))
+    *(1.-smoothstep(.12,.55,footprint));
+  paint *= 1.-pigment*deposit*(.10+.14*iLook.z+.07*mids);
   float sheen = exp(-abs(seam) * 19.) * (.09 + .11 * treble);
   // A pearly fringe follows the local slope of each folded sheet.
   vec2 slope=vec2(dFdx(river),dFdy(river))*iResolution.y;

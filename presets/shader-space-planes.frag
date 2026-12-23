@@ -28,7 +28,6 @@ void main(){
         light+=vec3(.16,.19,.49)*pow(.5+.5*sin(ripple),5.)
             *(.09+note*.49)*smoothstep(.01,.13,r)*exp(-r*2.);
     }
-    float widthScale=hasOption(6)?1.52:1.;
     float width=max(px,.0016);
     for(int i=11;i>=0;i--){
         float depth=float(i)/11.;
@@ -38,7 +37,8 @@ void main(){
             float angle=.28*sin(iTime*.44+depth*4.1)+depth*.17;
             plane=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*p;
         }
-        float x=(plane.x-.24*(depth-.5))/(scale*widthScale);
+        float span=1.+.06*(1.-depth)*sin(iTime*.34+depth*3.);
+        float x=(plane.x-.24*(depth-.5))/(scale*span);
         // The fill and glow both vanish past the edge of each plane.
         if(abs(x)>=.76)continue;
         float u=x*.66+.5;
@@ -51,10 +51,10 @@ void main(){
         float sampleU=hasOption(2)?(floor(clamp(u,0.,.9999)*barCount)+.5)/barCount:clamp(u,0.,1.);
         float bin=(float(i)+sampleU)/12.;
         float a=spectrum(.001*exp2(9.8*bin));
-        float floorY=-.39+.62*depth+x*.085;
+        float flex=sin(x*5.8+depth*6.2-iTime*.73);
+        float floorY=-.39+.62*depth+x*.085+.028*scale*flex;
         floorY+=.065*mix(iLook.y,iLook.w,depth);
-        float lift=scale*(.03+.24*a*relevo);
-        if(hasOption(1)) lift=scale*(.045+.19*a*relevo)*sin(x*16.+depth*6.-iTime*1.7);
+        float lift=scale*(.03+.24*a*relevo+.012*flex);
         float d=plane.y-floorY-lift;
         vec3 tint=mix(vec3(.1,1.,.76),vec3(.66,.21,1.),depth);
         // Shade from the moving crest towards the base in either direction.
