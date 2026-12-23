@@ -1,5 +1,41 @@
 # PutsPuts • Revisão de imagem, música e desempenho
 
+## Terceira rodada • gesto, material e duração
+
+Dos 75 visuais autorais visíveis na biblioteca, 67 receberam ajustes e oito ficaram como referências. Saíram 61 opções de 40 visuais. A contagem considera os itens de modelo, incluindo efeitos combináveis. O Túnel sólido é um percurso do Túnel de íris. Os estilos globais e os controles contínuos ficam fora dessa conta.
+
+[Mandala de tinta](http://localhost:7777/?preset=ink-mandala) abre uma segunda ponta nas pétalas, que se fecha nos vales. O gesto começa nos anéis externos e chega ao centro aos poucos. Em [Linhas dançantes](http://localhost:7777/?preset=zen-string-spiral&zen-model=65536), cada traço guarda a pressão e a curva dos extremos no momento em que nasce. Para comparar os dois, mantenha um acorde estável por 30 segundos e depois deixe o som cair.
+
+### Critérios para a próxima revisão
+
+- Manter escolhas que mudam o que se reconhece no palco, como a geometria, o percurso, a leitura do espectro ou a técnica de desenho. Quando duas opções só fixam extremos de uma mesma pincelada, deixar o gesto percorrer esse intervalo.
+- Separar o tempo visual do tempo de áudio. Integrar velocidades com o relógio visual. Reservar o tempo de análise para ataques e decaimentos. Verificar também uma nota sustentada, silêncio, pausa e movimento reduzido.
+- Gravar a tinta, a tensão ou a cor quando o trecho nasce. A música seguinte pode criar uma nova camada e iluminar o material. Preservar os valores e posições já registrados.
+- Conferir as escolhas na interface, nos cartões e ao reabrir um ajuste. Manter os índices dos modelos restantes. Em Arte com fios, grafite suave e traço angular abrem Linhas e curvas. No Túnel de íris, as três ordens antigas abrem Parede musical. Outros efeitos aposentados deixam de ser forçados. Os bits ainda ativos continuam valendo.
+
+### Famílias e pontos de entrada
+
+Grupo | Mudanças que vale observar
+---|---
+[Tinta e Zen](https://github.com/gabrsar/putsputs/commit/c7e3a73) | Mandala e Linhas variam o pincel. Em Ondas harmônicas, fios finos e reflexo perolado se alternam nas dobras. Banho de cor mantém o campo liso.
+[Óptica e ciência](https://github.com/gabrsar/putsputs/commit/8fd3e1b) | Maré deposita pigmento nas dobras. Estuário muda a faixa refletida. Corrente de fósforo comprime os pontos. Grade, Planos e Órbita flexionam malha, lâminas e aro. Menger desloca a luz nas cavidades e Opala torce as facetas. Chladni concentra areia nas bordas dos nós. Cóclea e Dueto variam nervuras e franjas.
+[Luz e atmosfera](https://github.com/gabrsar/putsputs/commit/ecbe1f4) | A íris de Arrays flexiona em sequência. Jardim fractal movimenta a periferia. A abertura dos projetores e as ordens da difração respondem a sinais diferentes. O calor leva tempo para chegar às fagulhas. Deriva, Octogramas, Raios e Dobra alteram poeira, chanfros, reflexos da chuva e extensão dos rastros.
+[Espelhos e desenho](https://github.com/gabrsar/putsputs/commit/6770a04) | Vitral, Seda, Líquido e Pintura exploram reflexo, tensão, contracorrente e secagem. Tear, Rosas, Infinity, Sismógrafo e Bordado guardam propriedades do gesto. Sound Waves ilumina cristas, Moiré comprime grupos de fios e Micélio engrossa o crescimento recente.
+[Instrumentos e tapeçarias](https://github.com/gabrsar/putsputs/commit/47d3f57) | As quatro tapeçarias gravam brilho, trama ou densidade. O violão varia o reflexo sobre o metal. Nos três Retrô, observar o vidro, as linhas de varredura e a largura do vórtice. Os quatro AVS modulam lâminas, horizonte, fitas e fios.
+[Percursos e reflexos](https://github.com/gabrsar/putsputs/commit/66e6ce8) | Íris alterna espectro, barras e forma de onda em uma única parede. Sólido prolonga os reflexos sobre o piso. Prismas grava o corte no esmalte. Ruínas desloca as cortinas de cada janela. A luz percorre as teclas da Cóclea 3D e a brisa fragmenta a aquarela do Jardim japonês.
+[Tecidos, calor e líquidos](https://github.com/gabrsar/putsputs/commit/2fa98cf) | Jacquard comprime a trama e Veludo muda a luz rasante. Sirenes integra a velocidade. Braseiro retém calor. Pontos permanentes varia a absorção de tinta nova. Hyperdrive conserva o material de cada trecho. Nos Psicodélicos, acompanhar profundidade e torção. Vinho ondula, Negroni concentra a luz no vidro e Ruby mantém o movimento dos brinquedos.
+[Geometria](https://github.com/gabrsar/putsputs/commit/781af20) | Em Arrays, os refletores se movem com a projeção de sombra fixa. Julia conduz luz pelos ramos. A Mandala mecânica do MoGraph alterna reflexos entre dentes. Em Picos, a cintilação fica no céu e cessa com movimento reduzido.
+
+### Referências preservadas
+
+Veja o Som e Histórico 3D priorizam a leitura do sinal. Analog Rhythm e VFD já articulam câmera, resposta mecânica e persistência do fósforo. Odyssey, Mergulho de Mandelbrot e Orbital já têm percursos ou transformações próprios. Terreno preserva o relevo e a cor das fileiras gravadas. A revisão não incluiu os itens ocultos, MilkDrop, Substrate, Corredor de luz ou as três adaptações de Nebular Afterglow.
+
+### Verificação
+
+A versão `781af20` passou nos 175 testes Node do repositório e na navegação pelos 197 botões disponíveis nos 40 visuais simplificados, em Chrome com áudio de demonstração. Braseiro ficou sem seletor de variantes. [Testes de pincel e restauração](tests/ink-phrases.test.cjs) e [testes de opções](tests/preset-options.test.cjs) cobrem as mudanças de configuração.
+
+Nos 11 fragmentos de óptica e ciência, o ensaio 4K isolado no M4 Pro usou 12 amostras após aquecimento, com desenho e leitura de pixel. As medianas ficaram entre 0,7 e 8,7 ms. Menger passou de 8,1 para 8,7 ms e Opala de 7,2 para 7,5 ms. A medição exclui a composição do player e usa as otimizações que já estavam na árvore local. Falta validar sessões longas com música capturada e outros dispositivos.
+
 ## Segunda rodada • acabamento dos 13 shaders restantes com prefixo shader-
 
 [Comparar os quadros de referência no servidor local](http://localhost:7777/work/audit-som/acabamento.html)
