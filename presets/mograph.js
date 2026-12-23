@@ -142,7 +142,9 @@ s.scenes??=[
  pos=R*vec3(r,0.,relief+.31*w+.36*voice);
  size=vec3((.37+.12*tooth)/n,r*.39/m,.062+.053*b+.048*tooth);
  clearance=min(.46/n,r*.39/m);
- pigment=.21+.44*tooth+.18*signum;occlusion=.81+.17*tooth;
+ // A glint travels along the teeth, in opposite directions on adjacent tracks.
+ float glint=.5+.5*cos(3.*tau*v-signum*.53*t+u*4.);
+ pigment=.21+.38*tooth+.18*signum+.12*tooth*glint;occlusion=.81+.17*tooth;
  zoom=2.38;view=X(.35+.34*orbit*sin(.26*t))*Y(.21*orbit*cos(.32*t));` },
  // Pendulum Choir. Each strand swings in its own YZ plane.
  { steps:48, symmetry:9, count:(n,m)=>n*m,

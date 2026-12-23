@@ -115,6 +115,7 @@ if(!s.gl){
  in vec4 info;
  uniform vec4 lens;
  uniform vec4 light;
+ uniform vec2 softbox;
  uniform highp int material,pass;
  uniform highp sampler2DShadow shadowMap;
  uniform float shadows;
@@ -141,7 +142,8 @@ if(!s.gl){
   float edge=pow(1.-clamp(dot(n,v),0.,1.),3.);
   float key=max(0.,dot(n,vec3(-.48,.74,.47)));
   float sun=visibility(key);
-  float strip=exp(-abs(r.x+.34*r.y-.22)*19.)+.56*exp(-abs(r.y-.64)*32.);
+  // Only the reflected softboxes move. Keep the key and its shadow projection fixed.
+  float strip=exp(-abs(r.x+.34*r.y-softbox.x)*19.)+.56*exp(-abs(r.y-softbox.y)*32.);
   float soft=pow(max(0.,dot(r,normalize(vec3(.65,-.28,.7)))),9.);
   float phase=info.x+light.x;
   vec3 dye=mix(vec3(.025,.36,.74),vec3(.027,.94,.72),.5+.5*cos(phase*2.));
@@ -179,7 +181,7 @@ if(!s.gl){
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
  gl.useProgram(program);
  s.program=program;
- s.uniforms=Object.fromEntries(['viewport','lens','light','material','pass','shadows','shadowMap'].map(k=>[k,gl.getUniformLocation(program,k)]));
+ s.uniforms=Object.fromEntries(['viewport','lens','light','softbox','material','pass','shadows','shadowMap'].map(k=>[k,gl.getUniformLocation(program,k)]));
  // A comparison sampler remains valid even when the adaptive tier skips shadows.
  s.shadow=gl.createTexture();
  gl.bindTexture(gl.TEXTURE_2D,s.shadow);
@@ -228,6 +230,7 @@ gl.uniform2f(u.viewport,focal*framing*height/width,focal*framing);
 gl.uniform4f(u.lens,tunnel?0:orbit,layout===0?.57+orbit:layout===2?.34:layout===8?-.41:layout===32?.24:0,
  tunnel?0:layout===32?-.42:layout===8?.12:fixed?0:.12*sin(flow*.41),tunnel?0:4.25);
 gl.uniform4f(u.light,seed+flow*.24+(paint?.82*drive:0),.34+(paint?audio.body[2]:0)+s.pulse,tunnel?.21:.38,tunnel?1:3.52);
+gl.uniform2f(u.softbox,.22+.082*sin(flow*.67),.64+.047*sin(flow*.49));
 gl.uniform1i(u.material,material);
 const count=copies,sign=model&8192?-1:1;
 const bank=audio.spectrum;

@@ -38,7 +38,7 @@ void main(){
     float d=abs(f)/max(.16,length(vec2(dFdx(f),dFdy(f)))*iResolution.y*.018);
     float grain=dust(floor(p*850.));
     float halo=exp(-2.8*d);
-    // The loose grains linger on the shoulders of the moving nodal lines.
+    // A sparse shoulder of loose grains follows the moving nodal lines.
     float shoulder=exp(-10.*abs(d-.19-.07*sin(3.4*q.x-2.9*q.y-1.6*t)));
     float sand=smoothstep(.55,1.,grain+.38*halo+.035*shoulder-.58*d);
     vec3 c=vec3(.008,.024,.035)+vec3(.02,.21,.22)*exp(-1.6*abs(f));

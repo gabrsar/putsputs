@@ -56,8 +56,11 @@ backdrop.addColorStop(1, '#000104');
 ctx.fillStyle = backdrop;
 ctx.fillRect(0,0,w,h);
 for (let i=0; i<230; i++) {
-  const phase = noise(i) - s.yaw / tau;
-  ctx.fillStyle = ink(206,90,.25 + noise(i+501)*.6);
+  const longitude=noise(i), intensity=noise(i+501);
+  const phase=longitude-s.yaw/tau;
+  // Twinkle at a fixed sky position so the frozen terrain stays completely still.
+  const twinkle=a.reducedMotion?0:.09*Math.sin(t*(.75+.85*intensity)+tau*longitude);
+  ctx.fillStyle = ink(206,90,.25+.6*intensity+twinkle);
   ctx.fillRect((phase-Math.floor(phase))*w, noise(i+321)*horizon, 1.3, 1.3);
 }
 if (synth) s.sunYaw ??= s.yaw-.18;

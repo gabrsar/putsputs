@@ -206,8 +206,8 @@ if(!s.shader){
       pal+=ink.bgr*branchGlow*branch*.012*(.4+neighbor);
       pal+=ink.bgr*fine*(.012+neighbor*.075);
       pal+=vec3(.035,.065,.075)*exp(-trap*18.)*(1.+dot(accents,vec2(1.8,.65)));
-      // Color flows along the Julia petal traps, revealing branch topology.
-      float sap=pow(.5+.5*sin(stripes*.7-time*.24),10.);
+      // The petal traps carry light outward while the orbit stripes pick out each branch.
+      float sap=pow(.5+.5*sin(stripes*.7+2.2*rootRadius-time*.44),10.);
       pal+=ink*petals*sap*(.025+accents.x*.10+spectralAccent*.09);
       // Trace the crossings of the two orbit traps with fine gold leaf.
       float junction=sqrt(max(0.,ornament*fine));
@@ -216,7 +216,7 @@ if(!s.shader){
         float strand=exp(-petalTrap*115.)*(.40+.60*smoothstep(.03,.65,tone))+.42*exp(-crossTrap*107.);
         float stipple=pow(.5+.5*cos(stripes*.39),8.)*exp(-trap*42.);
         vec3 paper=mix(vec3(.010,.020,.034),vec3(.045,.115,.145),tone);
-        pal=paper+vec3(.72,.82,.89)*strand*(.24+.36*branch+.13*spectralAccent)
+        pal=paper+vec3(.72,.82,.89)*strand*(.24+.36*branch+.13*spectralAccent+.062*sap)
           +vec3(.47,.27,.14)*stipple*(.12+.27*neighbor);
       }
       return pal;
