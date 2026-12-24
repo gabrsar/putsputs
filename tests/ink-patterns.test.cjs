@@ -100,6 +100,11 @@ for(const mode of [2,4]){
     },(pen,step)=>{
       const {slot,stage,run}=pen;
       if(!step)pauses++;
+      if(stage.tree){
+        styles.add(stage.id);
+        assert.equal(stage.id,'subdivisions');
+        assert.ok(stage.tree.start>=0&&stage.tree.start<=1);
+      }
       if(stage.divide){
         assert.equal(slot.operation,'split');
         assert.equal(run.points.length,2);
@@ -140,7 +145,7 @@ for(const mode of [2,4]){
     assert.ok(outlines.size>25&&revisited.size>10);
     assert.ok(renewals>100&&direct/renewals>.02&&direct/renewals<.08);
     assert.ok(pauses&&switched&&slips);
-    assert.equal(styles.size,40);
+    assert.equal(styles.size,41);
     assert.ok(divides&&merges&&smears);
     assert.ok(tools.has('stump')&&tools.has('drag')&&tools.has('rubber')&&tools.has('ghost'));
   });
@@ -296,4 +301,62 @@ test('the rare page eraser is drawn once per eligible finish and has a one-in-a-
     if(draw)count++;
   }
   assert.ok(count>60&&count<145);
+});
+
+test('subdivision cuts meet earlier edges and get finer at higher frequencies',()=>{
+  const {inkDivisions,inkDivisionModes,inkNextDivider}=vm.runInNewContext(source+
+    '\n({inkDivisions,inkDivisionModes,inkNextDivider})');
+  const box=[[0,0],[240,0],[240,180],[0,180]];
+  function count(mode,pitch){
+    const tree=inkDivisions(box,mode,2,1337);
+    const edges=box.map((p,i)=>[p,box[(i+1)%box.length]]);
+    const slopes=new Set();
+    let depth=0;
+    while(tree.start<1){
+      const run=inkNextDivider(tree,pitch);
+      if(!run)break;
+      const a=run.points[0],b=run.points.at(-1);
+      for(const [x,y] of [a,b]){
+        assert.ok(edges.some(([[u,v],[r,s]])=>
+          Math.abs((x-u)*(s-v)-(y-v)*(r-u))<1e-5&&
+          (x-u)*(x-r)+(y-v)*(y-s)<1e-5));
+      }
+      edges.push([a,b]);
+      slopes.add((Math.round(Math.atan2(a[1]-b[1],a[0]-b[0])*180/Math.PI)+180)%180);
+      depth=Math.max(depth,run.depth);
+      assert.ok(run.start===tree.start&&run.end>run.start);
+      assert.ok(run.width>0&&run.width<5);
+      tree.start=run.end;
+      assert.ok(edges.length<=1605);
+    }
+    assert.ok(depth>=7&&depth<20);
+    if(mode==='orthogonal'||mode==='parallel')assert.deepEqual([...slopes].sort(),[0,90]);
+    else assert.ok(slopes.size>=3);
+    return edges.length-4;
+  }
+  assert.equal(inkDivisionModes.length,4);
+  for(const mode of inkDivisionModes)assert.ok(count(mode,.94)>1.5*count(mode,.15));
+});
+
+test('a recursive cut advances only at the pen tip, then lifts before the next cut',()=>{
+  const {inkDivisions,inkDrawDivisions}=vm.runInNewContext(source+'\n({inkDivisions,inkDrawDivisions})');
+  const tree=inkDivisions([[0,0],[160,0],[160,100],[0,100]],'orthogonal',2,11);
+  const paths=[];
+  const ctx={beginPath(){paths.push([])},moveTo(x,y){paths.at(-1).push([x,y])},
+    lineTo(x,y){paths.at(-1).push([x,y])},stroke(){}};
+  const draw=t=>inkDrawDivisions(ctx,tree,t,.58,.6);
+  draw(.0001);
+  const edge=tree.run.end;
+  draw(edge*.55);
+  assert.equal(paths.length,2);
+  assert.deepEqual(paths[0].at(-1),paths[1][0]);
+  draw(edge*.55);
+  assert.equal(paths.length,2);
+  draw(edge);
+  const last=paths.at(-1).at(-1);
+  assert.ok(last[0]===0||last[0]===160||last[1]===0||last[1]===100);
+  assert.ok(draw(1));
+  const done=paths.length;
+  draw(1);
+  assert.equal(paths.length,done);
 });

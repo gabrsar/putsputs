@@ -275,7 +275,8 @@ const inkStudio=[
   ],[
     {id:'hydromarker',nib:'water',shape:'curve',gap:17,width:16},
     {id:'crayon',nib:'wax',shape:'scrawl',gap:26,width:7.3},
-    {id:'coal',nib:'coal',shape:'reed',gap:23,width:16}
+    {id:'coal',nib:'coal',shape:'reed',gap:23,width:16},
+    {id:'subdivisions',nib:'hb',shape:'subdivide',angle:0}
   ]
 ];
 const inkBlur={id:'blurStroke',nib:'drag',shape:'smear',gap:27,width:23};
@@ -774,6 +775,99 @@ function inkCut(vertices,project,mid){
   return {halves,seam};
 }
 
+// A subdivision is one pen filling a region, independent of the occasional
+// split that hands different parts of the sheet to different pens.
+const inkDivisionModes=['orthogonal','parallel','oblique','mixed'];
+
+function inkDivisions(vertices,mode,unit,seed){
+  const hull=inkHull(vertices);
+  const area=Math.abs(hull.reduce((sum,[x,y],i)=>{
+    const [u,v]=hull[(i+1)%hull.length];
+    return sum+x*v-y*u;
+  },0))/2;
+  const size=Math.sqrt(area);
+  // Keep the random choices of this tree independent of the other pens.
+  const random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+  return {mode,random,unit,area,size,run:null,start:0,
+    cells:[{vertices:hull,depth:0,angle:mode==='oblique'?Math.PI/6:0}]};
+}
+
+// Draw the large divisions across the page first. Then linger inside one
+// branch, leaving some quiet cells between patches of fine parallel lines.
+function inkNextDivider(tree,pitch){
+  const {random,mode,unit}=tree;
+  const gap=Math.max(1.6/unit,Math.min(5.6,tree.size*.024)*(1.45-.91*pitch));
+  while(tree.cells.length){
+    const {vertices,depth,angle}=tree.cells.shift();
+    const axis=a=>{
+      const c=Math.cos(a),s=Math.sin(a);
+      const project=([x,y])=>x*c+y*s;
+      const values=vertices.map(project);
+      const low=Math.min(...values);
+      return {a,project,low,span:Math.max(...values)-low};
+    };
+    const right=Math.PI/2;
+    let normal=axis(angle);
+    if(mode==='parallel'){
+      // Several parallel cuts before turning to divide the new strips.
+      if((depth&&depth%4===0)||normal.span<gap*2.5)normal=axis(angle+right);
+    }else if(mode==='oblique'){
+      if(depth)normal=axis(angle+(random()<.5?-1:1)*Math.PI/3);
+    }else{
+      if(mode==='mixed'&&depth&&depth%3===0)normal=axis(angle+(random()-.5)*1.32);
+      const other=axis(normal.a+right);
+      if(other.span>normal.span*(.78+.55*random()))normal=other;
+    }
+    if(normal.span<gap*2||depth>=20)continue;
+    const ratio=.23+.54*random();
+    const mid=normal.low+Math.max(gap,Math.min(normal.span-gap,ratio*normal.span));
+    const {halves,seam}=inkCut(vertices,normal.project,mid);
+    if(seam.length!==2)continue;
+    if(random()<.5)seam.reverse();
+    const [[x,y],[u,v]]=seam,length=Math.hypot(u-x,v-y);
+    if(length<gap)continue;
+    for(const half of halves){
+      if(depth>=3&&random()<.13)continue;
+      const child={vertices:half,depth:depth+1,angle:normal.a};
+      if(depth>=3&&depth%4!==2&&random()<.64)tree.cells.unshift(child);
+      else tree.cells.push(child);
+    }
+    // Each seam has its own arc-length run. Endpoints sit exactly on the
+    // parent edges, with just a little pencil drift in between.
+    const n=Math.max(2,Math.ceil(length/9)),points=[];
+    for(let i=0;i<=n;i++){
+      const t=i/n,drift=i&&i<n?(random()-.5)*Math.min(.86,length*.025):0;
+      points.push([x+(u-x)*t-(v-y)*drift/length,y+(v-y)*t+(u-x)*drift/length,0]);
+    }
+    const budget=tree.size*4+tree.area/(gap*1.46);
+    const end=Math.min(1,tree.start+Math.max(1/1600,(length+8)/budget));
+    const run=inkRun(points,tree.start,end);
+    run.depth=depth;
+    run.width=(.69+3.35*.77**depth)*(.85+.3*random());
+    run.phase=random()*Math.PI*2;
+    return run;
+  }
+  return null;
+}
+
+function inkDrawDivisions(ctx,tree,progress,level,pitch,weight=1){
+  while(progress>tree.start){
+    const run=tree.run??=inkNextDivider(tree,pitch);
+    if(!run)return true;
+    const segment=inkSegment(run,progress,0);
+    if(segment){
+      const tone=inkDepth(inkNibs.hb,level,run.travel/run.distance.at(-1),tree.start,run.phase,run.depth);
+      ctx.globalAlpha=(.52+.48*tone.opacity)*Math.max(.57,1-run.depth*.034);
+      ctx.lineCap='butt';
+      inkLine(ctx,segment,run.width*(.54+.78*level)*weight);
+    }
+    if(progress<run.end)break;
+    tree.start=run.end;
+    tree.run=null;
+  }
+  return tree.start>=1;
+}
+
 function inkDivide(slot,parts,random){
   const [l,t,r,b]=slot.box;
   const angle=(r-l>b-t?0:Math.PI/2)+(random()-.5)*1.09;
@@ -1181,7 +1275,7 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
     const mosaic=mode===2;
     const pens=Array(inkBandEdges.length-1).fill(null),averages=[];
     const slots=[],finished=[],families=[],techniques=inkTechniques.map(()=>[]);
-    const ranks=[],layouts=[],fields=[];
+    const ranks=[],layouts=[],fields=[],divisionModes=[];
     const startWipe=inkWipeLottery(seed);
     let eraser=null;
     let gestures=[],renewals=[],generation=-1,revisiting=false,untilDirect=20,untilBlur=4;
@@ -1190,7 +1284,7 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
     function freshPage(){
       eraser=null;
       pens.fill(null);
-      for(const list of [slots,finished,families,...techniques,ranks,layouts,fields,gestures,renewals]){
+      for(const list of [slots,finished,families,...techniques,ranks,layouts,fields,divisionModes,gestures,renewals]){
         list.length=0;
       }
       generation=-1;
@@ -1255,14 +1349,15 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
       if(!families.length)families.push(...inkTechniques.keys());
       const group=pick(families),bag=techniques[group];
       if(!bag.length)bag.push(...inkTechniques[group]);
-      const style=pick(bag);
+      // Introduce the long drawing on the first turn of its family.
+      const style=generation===0&&!revisiting&&bag.at(-1).shape==='subdivide'?bag.pop():pick(bag);
       if(style!==slot.style)return style;
       // Even when a bag wraps, don't repeat the drawing we just removed.
       return pick(inkTechniques[group].filter(s=>s!==style));
     }
 
     function startPen(level,flags){
-      const slot=takeRegion();
+      let slot=takeRegion();
       if(!slot)return null;
       if(!ranks.length)ranks.push(0,1,2,3,4,5,6);
       const hand=inkHand(pick(ranks),random);
@@ -1273,6 +1368,12 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
       const blur=slot.style&&!slot.operation&&--untilBlur===0;
       if(blur)untilBlur=4+Math.floor(4*random());
       const style=blur?inkBlur:chooseTechnique(slot);
+      // On a fresh sketch sheet, give the first fine drawing enough room.
+      // Unclaimed sites in this packing never overlap an active sketch.
+      if(first&&!mosaic&&style.shape==='subdivide'&&slot.r<90){
+        const i=slots.findIndex(site=>site.r>=90);
+        if(i>=0)[slot,slots[i]]=[slots[i],slot];
+      }
       const dedicated=inkStudio.some(group=>group.includes(style))||blur;
       const gesture=style.shape==='gesture'?pick(gestures):null;
       const angle=style.angle??random()*tau;
@@ -1293,7 +1394,7 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
         // A new boundary needs a full preparation pass before the outline.
         if(rebuild&&['overpaint','repair','invert'].includes(tool))tool='rubber';
         if(tool==='overpaint'&&(slot.negative||style.negative||style.cross))tool='whiteBrush';
-        if(slot.operation==='merge'||style.id==='blackScratches')tool='rubber';
+        if(slot.operation==='merge'||style.id==='blackScratches'||style.shape==='subdivide')tool='rubber';
         else if(flags&262144)tool='stump';
         else if(flags&131072)tool='ghost';
         else if(--untilDirect===0){
@@ -1315,7 +1416,10 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
         paint.second=pick(options.filter(nib=>nib!==style.nib));
       }
       if(negative)stages.push({shape:'wash',nib:'broad',gap:15,width:25,time:.28});
-      if(style.cross)stages.push({...paint,time:.5},{...paint,turn:style.cross,time:.5});
+      if(style.shape==='subdivide'){
+        if(!divisionModes.length)divisionModes.push(...inkDivisionModes);
+        stages.push({...paint,mode:pick(divisionModes),time:3.25});
+      }else if(style.cross)stages.push({...paint,time:.5},{...paint,turn:style.cross,time:.5});
       else stages.push({...paint,time:.84});
       const total=stages.reduce((sum,s)=>sum+s.time,0);
       let start=0;
@@ -1345,6 +1449,9 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
       const ys=points.map(v=>v[1]);
       p.top=Math.min(...ys);
       p.span=Math.max(...ys)-p.top;
+      if(stage.shape==='subdivide'){
+        stage.tree=inkDivisions(points,stage.mode,unit,Math.floor(random()*4294967296));
+      }
       if(stage.shape==='scratch'){
         const xs=points.map(v=>v[0]);
         if(!fields.length)fields.push(...inkFields);
@@ -1457,11 +1564,19 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
 
     function drawPen(p,level,pitch,weight){
       while(p.stage){
-        const s=p.stage,run=p.run??=nextPass(p,s.start,pitch,level);
+        const s=p.stage;
         dry.save();
         dry.translate(p.slot.x,p.slot.y);
         dry.rotate(p.rotation);
         dry.strokeStyle='black';
+        if(s.tree){
+          dry.clip(p.path);
+          const t=(p.progress-s.start)/(s.end-s.start);
+          if(inkDrawDivisions(dry,s.tree,t,level,pitch,weight))p.progress=s.end;
+          dry.restore();
+          break;
+        }
+        const run=p.run??=nextPass(p,s.start,pitch,level);
         if(s.divide){
           const cut=inkSegment(run,p.progress,0);
           if(cut){
