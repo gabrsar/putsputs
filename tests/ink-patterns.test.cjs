@@ -157,7 +157,9 @@ for(const mode of [2,4]){
   });
   test(name+' protects a paused hand while other regions are rebuilt',()=>{
     let resting,rebuilds=0;
-    const tick=paper(mode,71,()=>{},pen=>{
+    // Seed 72 keeps this page through the entire pause. The browser test
+    // uses seed 941 to exercise the separate whole-page eraser.
+    const tick=paper(mode,72,()=>{},pen=>{
       resting??=pen;
       if(!pen.slot.generation||pen.progress!==0)return;
       const [l,t,r,b]=resting.slot.box;
@@ -244,4 +246,54 @@ test('stars lift between figures and a deeper Koch pass keeps its endpoints',()=
   assert.equal(wave.length,3*4**3+1);
   assert.equal(wave[0][0],0);
   assert.ok(Math.abs(wave.at(-1)[0]-140)<1e-6);
+});
+
+test('pressure changes ink density and edge hardness within the same pass',()=>{
+  const {inkDepth,inkNibs}=vm.runInNewContext(source+'\n({inkDepth,inkNibs})');
+  for(const nib of Object.values(inkNibs)){
+    const tones=Array.from({length:30},(_,j)=>inkDepth(nib,.44,j/29,.4,0,.8));
+    for(const prop of ['opacity','hardness']){
+      const values=tones.map(t=>t[prop]);
+      assert.ok(Math.min(...values)>=0&&Math.max(...values)<=1);
+      assert.ok(Math.max(...values)-Math.min(...values)>.05);
+    }
+    const light=inkDepth(nib,.1,.5,0,0,0),firm=inkDepth(nib,.9,.5,0,0,0);
+    assert.ok(firm.opacity>light.opacity&&firm.hardness>=light.hardness);
+  }
+});
+
+test('micro-hatching builds all six motifs from lifted marks and local tones',()=>{
+  const {inkFields,inkScratches,inkRun,inkSegment}=vm.runInNewContext(source+
+    '\n({inkFields,inkScratches,inkRun,inkSegment})');
+  const drawings=new Set();
+  for(const kind of inkFields){
+    const marks=inkScratches({kind,x:0,y:0,scale:80},-140,140,24,3.5,.7,()=>.55);
+    drawings.add(JSON.stringify(marks));
+    assert.ok(marks.filter(p=>p[3]).length>65);
+    const run=inkRun(marks,0,1);
+    const tones=new Set();
+    for(let j=1;j<=97;j++){
+      const part=inkSegment(run,j/97,.7);
+      for(const p of part.slice(1)){
+        if(p[3])continue;
+        assert.ok(Number.isInteger(p[4])&&p[4]>=0&&p[4]<=4);
+        tones.add(p[4]);
+      }
+    }
+    assert.ok(tones.size>=4);
+  }
+  assert.equal(drawings.size,6);
+});
+
+test('the rare page eraser is drawn once per eligible finish and has a one-in-a-thousand rate',()=>{
+  const lottery=vm.runInNewContext(source+'\ninkWipeLottery');
+  const a=lottery(941),b=lottery(941);
+  assert.ok(a()&&b());
+  let count=0;
+  for(let i=0;i<100000;i++){
+    const draw=a();
+    assert.equal(draw,b());
+    if(draw)count++;
+  }
+  assert.ok(count>60&&count<145);
 });

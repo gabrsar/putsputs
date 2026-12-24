@@ -13,7 +13,8 @@ strong:before{content:"";display:inline-block;background:#ee5328;width:11px;heig
 h1{font:normal clamp(36px,5vw,68px)/1.1 Georgia,serif;letter-spacing:-.055em;margin:25px 0 7px}
 p{color:#625f5b;margin:0 0 26px}
 button{font:inherit;cursor:pointer;background:none;color:inherit;border:0;padding:0;text-align:left}
-#replay{border:1px solid;border-radius:22px;padding:8px 15px;font-size:13px}
+nav{display:flex;gap:8px;flex-wrap:wrap}
+nav button{border:1px solid;border-radius:22px;padding:8px 15px;font-size:13px}
 section{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:26px 16px}
 section button{display:flex;flex-direction:column;gap:10px;font-weight:530}
 section button.wide{grid-column:span 2}
@@ -23,17 +24,17 @@ small{color:#80786d}
 span:after{content:'↻';margin-left:auto;color:#8a857c}
 button:hover span:after,button:hover small{color:#db441d}
 button:hover canvas,button:focus-visible{outline:2px solid #ee5328}
-#replay:hover{background:#211f1c;color:#fff}
+nav button:hover{background:#211f1c;color:#fff}
 @media(max-width:920px){section{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding-top:22px}}
-@media(max-width:500px){section{gap:20px 10px;font-size:13px}span{gap:6px}small{font-size:10px}p{font-size:14px}}
+@media(max-width:500px){header{align-items:start;flex-direction:column;gap:14px}nav button{padding:8px 11px}section{gap:20px 10px;font-size:13px}span{gap:6px}small{font-size:10px}p{font-size:14px}}
 </style>
 <main>
-<header><strong>PUTSPUTS / ZEN</strong><button id="replay">↻ Repetir todos</button></header>
+<header><strong>PUTSPUTS / ZEN</strong><nav><button id="erase">Apagar e recomeçar</button><button id="replay">↻ Repetir todos</button></nav></header>
 <h1>Caderno de traços</h1>
-<p>14 estudos de desenho. Toque em uma amostra para repetir o gesto.</p>
+<p>14 estudos de desenho. Toque nas amostras para repetir os gestos. Nos micro-riscos, cada toque revela outro desenho.</p>
 <section></section>
 </main>
-<script src="../ink-sheet.js"></script>
+<script src="../ink-sheet.js?v=175ae899d07e"></script>
 <script>
 const samples=[
   ['whiteScratches','Riscos no preto'],['blackScratches','Riscos no branco'],
@@ -57,7 +58,7 @@ const demos=samples.map(([id,name],index)=>{
   button.prepend(canvas);sheet.append(button);
   const ctx=canvas.getContext('2d');
   ctx.scale(2,2);ctx.lineCap=ctx.lineJoin='round';
-  let frame;
+  let frame,variation=0;
   function replay(instant=false){
     cancelAnimationFrame(frame);
     ctx.clearRect(0,0,w,h);
@@ -71,11 +72,15 @@ const demos=samples.map(([id,name],index)=>{
       const xs=vertices?.map(p=>p[0])||[0,w],left=Math.min(...xs),right=Math.max(...xs);
       const rows=Math.max(1,Math.round(h/style.gap)),gap=h/rows;
       const s={...style};
+      if(s.shape==='scratch'){
+        const kind=inkFields[(index+variation++)%inkFields.length];
+        s.field={kind,x:w/2,y:h/2,scale:h*.5};
+      }
       for(let i=0;i<rows;i++){
         const a=i%2?right:left,b=i%2?left:right;
         const points=inkGuide(s,null,a,b,(i+.5)*gap,gap,(i+.5)/rows,random,.72);
         const run=inkRun(points,start+(end-start)*i/rows,start+(end-start)*(i+1)/rows);
-        Object.assign(run,{gap,nib:s.nib,v:(i+.5)/rows,phase:i,flex:.13,dab:0,noise:i*3781,spacing:7});
+        Object.assign(run,{gap,nib:s.nib,v:(i+.5)/rows,phase:i,direction:Math.sign(b-a),flex:.13,dab:0,noise:i*3781,spacing:7});
         jobs.push(time=>{
           const part=inkSegment(run,time,.91);
           if(!part)return;
@@ -135,8 +140,21 @@ const demos=samples.map(([id,name],index)=>{
   }
   button.onclick=()=>replay();
   replay(matchMedia('(prefers-reduced-motion: reduce)').matches);
-  return replay;
+  function erase(){
+    cancelAnimationFrame(frame);
+    const eraser=inkEraser(w,h,()=>.35);
+    const start=performance.now();
+    function wipe(now){
+      const progress=Math.min(1,(now-start)/4400);
+      inkErase(ctx,eraser,progress);
+      if(progress<1)frame=requestAnimationFrame(wipe);
+      else frame=requestAnimationFrame(()=>replay());
+    }
+    frame=requestAnimationFrame(wipe);
+  }
+  return {replay,erase};
 });
-document.querySelector('#replay').onclick=()=>demos.forEach(play=>play());
+document.querySelector('#replay').onclick=()=>demos.forEach(d=>d.replay());
+document.querySelector('#erase').onclick=()=>demos.forEach(d=>d.erase());
 </script>
 </html>
