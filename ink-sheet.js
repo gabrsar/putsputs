@@ -2,7 +2,7 @@
 // average energy of its entire frequency range is almost zero.
 function createInkSpectrum(){
   const peaks=new Float32Array(32),bands=new Float32Array(32);
-  const sound={bands,level:0,center:0,low:0,high:0,change:0};
+  const sound={bands,peaks,level:0,center:0,low:0,high:0,change:0};
   let binWidth,indices;
   sound.update=a=>{
     const fft=a.spectrum;
@@ -60,112 +60,155 @@ function createInkBrushSelector(){
   };
 }
 
-// Original pen paths on a 24-unit repeat. The optional second path is solid.
-const mosaicTiles=[
-  // Scales, fans, scallops, linked rings, whirlpools.
-  ['M0 20Q12 -8 24 20M4 20Q12 1 20 20M8 20Q12 11 16 20'],
-  ['M0 18Q12 -5 24 18L12 22ZM12 22V7M12 22 5 11M12 22 19 11'],
-  ['M0 6Q12 28 24 6M0 13Q12 35 24 13','M8 5Q12 15 16 5Z'],
-  ['M12 3a9 9 0 1 1-.01 0M0 12Q6 2 12 12T24 12'],
-  ['M22 13C22 -1 2 -2 2 12S20 25 18 12 4 6 8 14Q12 19 14 12'],
-  // Leaves, wheat, flower, eye, four-petal knot.
-  ['M2 22Q0 2 22 2Q22 22 2 22ZM2 22 22 2M10 14V6M10 14H18'],
-  ['M12 0V24M12 11 3 3M12 19 3 11M12 11 21 3M12 19 21 11','M3 17 12 24 21 17 12 20Z'],
-  ['M12 9C0 -2 24 -2 12 9M15 12C26 0 26 24 15 12M12 15C24 26 0 26 12 15M9 12C-2 24 -2 0 9 12','M12 9a3 3 0 1 1-.01 0'],
-  ['M0 12Q12 -4 24 12Q12 28 0 12ZM12 6a6 6 0 1 1-.01 0','M12 9a3 3 0 1 1-.01 0'],
-  ['M12 12C-10 -3 4 -3 12 12C27 -10 27 4 12 12C34 27 20 27 12 12C-3 34 -3 20 12 12Z'],
-  // Keys, square spiral, meander, stairs, interlocking elbows.
-  ['M0 19H5V5H19V14H11V10M11 19H24'],
-  ['M22 22H2V2H22V17H7V7H17V12H12'],
-  ['M0 5H8V19H16V5H24M0 12H3V24M21 24V12H24'],
-  ['M0 24V16H8V8H16V0M8 24H16V16H24','M0 0H10V4H4V10H0Z'],
-  ['M0 6H18V24M6 24V12H0M12 0V2M24 12H22','M0 0H24V4H0ZM9 10H15V24H9Z'],
-  // Diamonds, facets, pyramids, cubes, hexagonal cells.
-  ['M12 0 24 12 12 24 0 12Z','M12 6 18 12 12 18 6 12Z'],
-  ['M0 0 24 24M0 24 24 0M12 0V24','M0 0 12 12 0 24ZM12 12 24 0H12Z'],
-  ['M0 22 12 2 24 22ZM6 22 12 12 18 22','M12 2 24 22H18Z'],
-  ['M0 6 12 0 24 6V18L12 24 0 18ZM0 6 12 12 24 6M12 12V24','M12 12 24 6V18L12 24Z'],
-  ['M2 7 12 1 22 7V17L12 23 2 17ZM7 10 12 7 17 10V15L12 18 7 15Z'],
-  // Woven reeds, ladder, basket, stitched seams, bow ties.
-  ['M0 3H12V15H24M0 9H6V21H24M18 0V9H24'],
-  ['M4 0V24M20 0V24M4 4H20M4 12H20M4 20H20'],
-  ['M0 3H12M0 8H12M15 0V12M21 0V12M3 12V24M9 12V24M12 15H24M12 21H24'],
-  ['M0 12H24M2 6 8 18M10 6 16 18M18 6 24 18'],
-  ['M0 0 24 24M24 0 0 24','M1 1H23L12 12ZM1 23H23L12 12Z'],
-  // Truchet arcs, waves, raindrops, starbursts, windmills.
-  ['M0 12Q12 12 12 0M12 24Q12 12 24 12M0 6Q6 6 6 0M18 24Q18 18 24 18'],
-  ['M0 17Q5 3 13 7Q7 11 15 15Q19 18 24 17M0 22Q6 13 12 19T24 22'],
-  ['M12 1Q-3 21 12 22Q27 21 12 1Z','M12 10Q5 20 12 19Q19 20 12 10Z'],
-  ['M12 1V23M1 12H23M4 4 20 20M4 20 20 4','M12 5 19 12 12 19 5 12Z'],
-  ['M0 12H24M12 0V24','M12 12 2 3H12ZM12 12 21 2V12ZM12 12 22 21H12ZM12 12 3 22V12Z'],
-  // Fern, ginkgo, pea pod, poppy, curled shoot, dragonfly wing, plume.
-  ['M3 23Q13 14 19 1M6 19Q1 18 2 10Q7 13 6 19M10 14Q6 11 8 4Q12 8 10 14M7 19Q12 14 18 17Q15 21 7 19M12 12Q17 7 22 9Q19 14 12 12'],
-  ['M8 23Q14 18 12 13M11 18C9 14 0 14 2 8Q4 2 10 3L12 8L14 2Q22 2 22 9C22 13 16 11 11 18M11 17L6 7M12 16L18 6'],
-  ['M2 22C11 19 23 23 22 2C16 8 5 3 2 22ZM2 22Q13 15 22 2','M7 14a2 2 0 1 0 4 0a2 2 0 1 0-4 0M13 10a1.8 1.8 0 1 0 3.6 0a1.8 1.8 0 1 0-3.6 0'],
-  ['M6 23Q13 19 12 10C-1 19 0 4 10 7C6 0 22 0 15 8C24 2 25 17 13 11Q20 20 10 16M9 20Q4 16 2 17','M9 10a3 3 0 1 0 6 0a3 3 0 1 0-6 0'],
-  ['M3 22C10 14-2 3 13 2C25 1 24 18 15 17C6 16 10 5 16 8Q20 11 15 13M6 22Q10 16 13 21'],
-  ['M2 21Q3-2 20 3C26 5 19 19 2 21ZM2 21Q11 8 20 3M7 15L8 6M12 10L17 12M5 18L14 16'],
-  ['M2 22Q14 15 21 2M5 19Q-2 8 13 3L10 10L18 2M6 20Q14 23 21 10L14 13L22 6M6 16L7 11M10 17L15 16'],
-  // Folded kite, compass, stepped meander, cut gem, keyhole, paper fan, braid.
-  ['M3 5L21 2L18 20L3 5L11 12L21 2M11 12L9 22L4 20','M11 12L18 20L21 2Z'],
-  ['M12 1L15 10L23 12L15 15L12 23L9 15L1 12L9 9ZM4 4L7 7M17 17L20 20','M12 1V12H23L15 10ZM12 23V12H1L9 15Z'],
-  ['M1 16H6V6H18V12H12V20H23M1 22H9V9H15M3 10V3H21V15H16'],
-  ['M1 9L7 3H17L23 9L12 22L1 9H23M7 3L12 22L17 3L12 9Z','M1 9H8L12 22Z'],
-  ['M3 21V11L12 2L21 11V21H15V13L12 10L9 13V21H3ZM12 15V22'],
-  ['M2 21L4 4L10 10L14 2L17 12L23 10L21 21ZM2 21L10 10L14 21L17 12L19 21M6 21L10 10'],
-  ['M1 5L7 11L13 5L19 11L23 7M1 12L7 18L13 12L19 18L23 14M3 3L7 7L11 3M9 21L13 17L17 21'],
-  // Pointillist spiral, dotted sun, rain, seed head, constellations, beaded wave.
-  ['',stipple(14,i=>{const t=i*.72,r=1+i*.72;return [12+r*Math.cos(t),12+r*Math.sin(t),.8+.07*i]})],
-  ['M12 7a5 5 0 1 0 .01 0',stipple(12,i=>[12+10*Math.cos(i*Math.PI/6),12+10*Math.sin(i*Math.PI/6),i%2?1:1.8])],
-  ['',stipple(12,i=>[4+7*Math.floor(i/4)+i%4,3+i%4*5.5+i%3,2.15-.39*(i%4)])],
-  ['M3 22Q12 15 14 10',stipple(11,i=>[14+Math.sqrt(i)*2.8*Math.cos(2.4*i),10+Math.sqrt(i)*2.8*Math.sin(2.4*i),1.55])],
-  ['M3 16L8 5L14 14L21 8M14 14L17 21',stipple(5,i=>[[3,8,14,21,17][i],[16,5,14,8,21][i],i%2?1.6:2.6])],
-  ['',stipple(9,i=>[2+i*2.5,12-7*Math.sin(i*Math.PI/4),i%4===2?2.35:1.25])],
-  // The seven simple fills are available to both pens, too.
-  ['',stipple(1,()=>[12,12,7.4])],
-  ['','M5 5H19V19H5Z'],
-  ['M12 2a10 10 0 1 0 .01 0M12 7a5 5 0 1 0 .01 0'],
-  ['M0 18L12 6L24 18'],
-  ['M0 12Q6-3 12 12T24 12'],
-  ['M0 12L6 4L18 20L24 12'],
-  ['M0 12H24']
-];
+// One period of a continuous brush movement. X is distance along the
+// paper, Y is displacement across it. A loop can double back on itself.
+// Each movement ends where the following one starts, including the dots.
+const inkGestures=(()=>{
+  const gestures=[];
+  const wave=t=>Math.sin(2*Math.PI*t),arc=t=>Math.sin(Math.PI*t);
+  const add=(points,dotted=false)=>gestures.push({points,dotted});
+  const curve=(y,x=t=>t,dotted=false)=>add(Array.from({length:37},(_,i)=>{
+    const t=i/36;
+    return [x(t),y(t)];
+  }),dotted);
+  const corners=(...points)=>add([[0,0],...points,[1,0]]);
 
-function stipple(count,point){
-  return Array.from({length:count},(_,i)=>{
-    const [x,y,r]=point(i);
-    return 'M'+(x-r)+' '+y+'a'+r+' '+r+' 0 1 0 '+(2*r)+' 0a'+r+' '+r+' 0 1 0 '+(-2*r)+' 0';
-  }).join('');
+  // Rolling hills, shell ridges, ripples, plumes and curling waves.
+  curve(wave);
+  curve(t=>arc(t));
+  curve(t=>Math.abs(wave(t)));
+  curve(t=>wave(t)*(.65+.35*wave(3*t)));
+  curve(t=>arc(t)*(.52+.48*arc(t*5)));
+  curve(t=>wave(t)*arc(t));
+  curve(t=>.72*wave(t)+.28*wave(3*t));
+  curve(t=>wave(t+.09*wave(t)));
+  curve(t=>arc(t)*(1-1.8*wave(t)**2));
+  curve(t=>wave(t)*(.6+.4*Math.cos(4*Math.PI*t)));
+  // Cursive loops, figure eights, seed pods, tendrils and bent reeds.
+  curve(t=>arc(t)**2,t=>t+.31*wave(t));
+  curve(wave,t=>t-.29*wave(2*t));
+  curve(t=>wave(t*2),t=>t+.24*wave(t));
+  curve(t=>wave(t),t=>t+.28*wave(t));
+  curve(t=>arc(t)*wave(t*2),t=>t-.18*wave(t));
+  curve(t=>arc(t)**2,t=>t-.27*wave(2*t));
+  curve(t=>wave(t)*arc(t),t=>t+.36*wave(t));
+  curve(t=>arc(t)*wave(t*3),t=>t+.17*wave(t*2));
+  curve(t=>arc(t)*(.32+.68*wave(t*2)),t=>t+.14*wave(t*2));
+  curve(t=>arc(t)*wave(2*t),t=>t+.31*wave(t));
+  // Angular movements. Corners stay sharp even at a low frame rate.
+  corners([.25,1],[.75,-1]);
+  corners([.5,1]);
+  corners([.25,1],[.5,0],[.75,.55]);
+  corners([.34,1],[.5,-.5],[.66,1]);
+  corners([.16,.85],[.35,-.32],[.48,.3],[.72,-1]);
+  corners([.5,1],[.9,0],[.5,-1],[.1,0]);
+  corners([.5,1],[.32,0],[.8,-1],[.62,0]);
+  corners([.2,0],[.35,1],[.65,1],[.8,0]);
+  corners([.33,0],[.33,1],[.66,1],[.66,0]);
+  corners([.25,0],[.25,-.8],[.75,-.8],[.75,.8],[.5,.8],[.5,0]);
+  corners([.17,1],[.5,1],[.5,-1],[.83,-1]);
+  corners([.2,0],[.2,1],[.4,1],[.4,0],[.6,0],[.6,-1],[.8,-1],[.8,0]);
+  corners([.7,1],[.3,1],[.7,-1],[.3,-1]);
+  corners([.5,.85],[.5,-.85],[.14,-.85],[.86,.85],[.86,0]);
+  corners([.2,0],[.6,1],[.84,.6],[.4,-1],[.16,-.6],[.54,0]);
+  corners([.3,.8],[.53,.8],[.8,0],[.53,-.8],[.3,-.8],[0,0]);
+  corners([.4,0],[.4,.85],[.16,.85],[.16,-.85],[.85,-.85],[.85,.85],[.63,.85],[.63,0]);
+  corners([.1,0],[.36,1],[.64,-1],[.9,0]);
+  corners([.12,0],[.44,1],[.44,.3],[.73,-.85],[.73,0]);
+  corners([.3,.8],[.45,.25],[.68,.76],[.83,-.9]);
+  // Serrated leaves, soft scallops, tangled coils and long hatching.
+  curve(t=>arc(t)*(.8+.2*wave(6*t)));
+  curve(t=>.5*wave(t)+.5*wave(t*2),t=>t-.19*wave(t));
+  curve(t=>arc(t)*wave(4*t),t=>t-.12*wave(4*t));
+  curve(t=>wave(t)*Math.abs(wave(t)));
+  curve(t=>wave(t)*.64+wave(4*t)*.24,t=>t+.11*wave(t*3));
+  curve(t=>arc(t)**4,t=>t+.07*arc(t));
+  curve(t=>wave(t)*.22);
+  curve(t=>.12*wave(t*2)+.24*arc(t));
+  curve(t=>.75*arc(t)*wave(t*2.5),t=>t+.2*wave(3*t));
+  // A raised nib follows the same trajectory, touching down at intervals.
+  curve(wave,t=>t,true);
+  curve(t=>.06*wave(t),t=>t,true);
+  curve(t=>arc(t)**2,t=>t+.31*wave(t),true);
+  curve(t=>arc(t)*wave(t*3),t=>t+.14*wave(t),true);
+  curve(t=>Math.abs(wave(t)),t=>t,true);
+  curve(t=>wave(t*2),t=>t+.18*wave(t),true);
+  curve(t=>1-Math.abs(2*t-1),t=>t,true);
+  curve(t=>wave(t)*arc(t),t=>t-.17*wave(2*t),true);
+  return gestures;
+})();
+
+// Join several periods into a single pass. The guide is fixed, but the
+// height of every new point will be sampled when the brush reaches it.
+function inkPass(gesture,from,to,y,gap,random){
+  const turns=Math.max(1,Math.round(Math.abs(to-from)/gap));
+  const step=(to-from)/turns,points=[];
+  const phase=random()*Math.PI*2;
+  for(let j=0;j<turns;j++){
+    const height=gap*(.44+.1*random());
+    for(let i=j?1:0;i<gesture.points.length;i++){
+      const [x,h]=gesture.points[i],u=j+x;
+      const drift=.07*gap*Math.sin(phase+u*1.76)+.48*Math.sin(phase+u*17);
+      points.push([from+step*u,y+drift,height*h]);
+    }
+  }
+  return points;
 }
 
-function drawMosaicTile(c,tile,size,width,ink,progress,reverse=false){
-  c.save();
-  c.scale(size/24,size/24);
-  c.translate(-12,-12);
-  if(progress<1){
-    c.beginPath();c.rect(reverse?26-28*progress:-2,-2,28*progress,28);c.clip();
+// Arc length keeps the tip moving through corners and loops. Only the
+// newly travelled section gets rasterized. Keep the actual end point to
+// join the next sample, even when pressure changes halfway along a line.
+function inkRun(points,start,end){
+  const distance=[0];
+  for(let i=1;i<points.length;i++){
+    const [x,y,h]=points[i],[px,py,ph]=points[i-1];
+    distance.push(distance[i-1]+Math.hypot(x-px,y-py+.75*(h-ph)));
   }
-  c.strokeStyle=c.fillStyle=ink;
-  c.lineWidth=width*24/size;
-  if(tile[1])c.fill(tile[1]);
-  if(tile[0])c.stroke(tile[0]);
-  c.restore();
+  return {points,distance,start,end,index:1,tip:points[0],travel:0,dash:0};
+}
+
+function traceInk(ctx,run,progress,height,width,dotted){
+  const {points,distance}=run;
+  const target=Math.min(1,(progress-run.start)/(run.end-run.start))*distance.at(-1);
+  if(target<=run.travel)return;
+  ctx.lineWidth=width;
+  if(dotted){
+    ctx.setLineDash([.16,run.spacing]);
+    ctx.lineDashOffset=run.dash;
+  }
+  ctx.beginPath();
+  ctx.moveTo(run.tip[0],run.tip[1]);
+  while(run.index<points.length){
+    const i=run.index,reach=distance[i];
+    const t=reach<=target?1:(target-distance[i-1])/(reach-distance[i-1]);
+    const [x,y,h]=points[i-1],[nx,ny,nh]=points[i];
+    const tip=[x+t*(nx-x),y+t*(ny-y)+height*(h+t*(nh-h))];
+    ctx.lineTo(tip[0],tip[1]);
+    if(dotted)run.dash+=Math.hypot(tip[0]-run.tip[0],tip[1]-run.tip[1]);
+    run.tip=tip;
+    if(t<1)break;
+    run.index++;
+    if(reach===target)break;
+  }
+  ctx.stroke();
+  run.travel=target;
 }
 
 // Each pen listens only to its own register. The peak determines the size
 // of a mark. The spectral centroid within that register sets the spacing
 // independently of how loud the note is.
-function inkPatternBand(bands,k){
+function inkPatternBand({bands,peaks},k){
   const lo=inkBandEdges[k],hi=inkBandEdges[k+1];
-  let level=0,total=0,moment=0;
+  let level=0,raw=0,total=0,moment=0;
   for(let i=lo;i<hi;i++){
     const amplitude=bands[i],power=amplitude**3;
     level=Math.max(level,amplitude);
+    raw=Math.max(raw,peaks[i]);
     total+=power;
     moment+=i*power;
   }
   const pitch=(total?moment/total:(lo+hi-1)*.5)/31;
-  return {level,pitch};
+  return {level,pitch,raw};
 }
 
 // Persistent monochrome drawing. Keep only the sheet and the current gesture.
@@ -175,7 +218,7 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
   canvas.width=Math.round(width*scale);
   canvas.height=Math.round(height*scale);
   const preview=document.createElement('canvas');
-  if(mode!==7){preview.width=canvas.width;preview.height=canvas.height;}
+  if(mode!==7&&mode!==2&&mode!==4){preview.width=canvas.width;preview.height=canvas.height;}
   const dry=canvas.getContext('2d'),live=preview.getContext('2d');
   let c=dry;
   const unit=Math.min(canvas.width,canvas.height)/800;
@@ -455,173 +498,140 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
   }
   if(mode===2||mode===4){
     const mosaic=mode===2;
-    const slots=[],pens=[],averages=[];
-    const outlineTime=.14,eraseTime=.06;
-    let available=[],motifs=[];
+    const pens=Array(inkBandEdges.length-1).fill(null),averages=[];
+    const slots=[];
+    const outlineTime=.21,fillTime=1-outlineTime;
+    let gestures=[];
     const pick=list=>list.splice(Math.floor(random()*list.length),1)[0];
-    if(mosaic){
-      for(const vertices of subdivide()){
-        const x=vertices.reduce((s,v)=>s+v[0],0)/vertices.length;
-        const y=vertices.reduce((s,v)=>s+v[1],0)/vertices.length;
-        slots.push({x,y,points:vertices.map(v=>[v[0]-x,v[1]-y])});
-      }
-    }else{
-      // Pack loose sketches from large to small. Every slot can be erased
-      // and reused without painting over a neighbouring sketch.
-      for(let i=0;i<600;i++){
-        const x=random()*W,y=random()*H;
-        let r=Math.min(133, x,W-x,y,H-y);
-        for(const s of slots)r=Math.min(r,Math.hypot(s.x-x,s.y-y)-s.r-4);
-        if(r>48)slots.push({x,y,r});
+
+    function newPage(){
+      if(mosaic){
+        for(const vertices of subdivide()){
+          const x=vertices.reduce((s,v)=>s+v[0],0)/vertices.length;
+          const y=vertices.reduce((s,v)=>s+v[1],0)/vertices.length;
+          slots.push({x,y,points:vertices.map(v=>[v[0]-x,v[1]-y])});
+        }
+      }else{
+        // Pack loose sketches from large to small, without overlap.
+        for(let i=0;i<600;i++){
+          const x=random()*W,y=random()*H;
+          let r=Math.min(133,x,W-x,y,H-y);
+          for(const s of slots)r=Math.min(r,Math.hypot(s.x-x,s.y-y)-s.r-4);
+          if(r>48)slots.push({x,y,r});
+        }
       }
     }
 
-    function startPen(first){
-      if(!available.length)available=slots.filter(s=>!pens.some(p=>p.slot===s));
-      if(!motifs.length)motifs=mosaicTiles.slice();
-      const slot=pick(available);
-      const tile=pick(motifs).map(d=>d?new Path2D(d):null);
+    function startPen(level){
+      if(!gestures.length)gestures=inkGestures.slice();
+      const slot=pick(slots),gesture=pick(gestures);
       const angle=random()*tau,ca=cos(angle),sa=sin(angle);
       let vertices=slot.points;
       if(!mosaic){
         const n=[3,4,5,6,8,32][Math.floor(random()*6)],a=random()*tau;
+        const size=(slot.r-3)*(.68+.32*level);
         vertices=Array.from({length:n},(_,i)=>{
-          const theta=a+i*tau/n,r=(slot.r-3)*(.96+.08*jitter());
+          const theta=a+i*tau/n,r=size*(.96+.08*jitter());
           return [r*cos(theta),r*sin(theta)];
         });
       }
-      // Work in the pen's coordinate system. Chord intersections give
-      // the exact visible length of each pass, including at narrow tips.
       const points=vertices.map(([x,y])=>[ca*x+sa*y,ca*y-sa*x]);
       const ys=points.map(v=>v[1]),top=Math.min(...ys),span=Math.max(...ys)-top;
-      const perimeter=points.reduce((sum,[x,y],i)=>{
-        const b=points[(i+1)%points.length];
-        return sum+Math.hypot(x-b[0],y-b[1]);
-      },0);
-      return {slot,tile,angle,points,path:polygon(points),perimeter,top,span,
-        inverted:random()<.21,duration:2.2+3.2*random(),rows:[],
-        progress:first ? .26+.46*random() : slot.used ? -eraseTime : 0,peak:0};
-    }
-
-    // Integrate spacing one pass at a time. A change of pitch affects the
-    // next row without sliding the earlier ones across the page.
-    function advanceRows(p,pitch,level){
-      let start=p.rows.at(-1)?.end??outlineTime;
-      while(start<p.progress){
-        const gap=(70-51*pitch)*(mosaic?1:Math.min(1,p.slot.r/100));
-        const leftOver=p.span*(1-start)/(1-outlineTime);
-        const step=leftOver<1.4*gap?leftOver:gap;
-        const end=step===leftOver?1:start+(1-outlineTime)*step/p.span;
-        const y=p.top+p.span*((start+end)*.5-outlineTime)/(1-outlineTime);
-        let left=Infinity,right=-Infinity;
-        for(let i=0;i<p.points.length;i++){
-          const [ax,ay]=p.points[i],[bx,by]=p.points[(i+1)%p.points.length];
-          if((ay>y)===(by>y))continue;
-          const x=ax+(bx-ax)*(y-ay)/(by-ay);
-          left=Math.min(left,x);right=Math.max(right,x);
-        }
-        const count=Math.max(1,Math.round((right-left)/gap));
-        const marks=Array.from({length:count},(_,i)=>({
-          x:(left+right)*.5+(i-(count-1)*.5+.08*jitter())*gap,
-          y:y+.1*jitter()*gap,tilt:.23*jitter(),width:.88+.24*random()
-        }));
-        const reverse=p.rows.length%2===1;
-        if(reverse)marks.reverse();
-        p.rows.push({start,end,marks,gap,reverse});
-        start=end;
-      }
-      for(const row of p.rows){
-        row.travel=Math.min(1,(p.progress-row.start)/(row.end-row.start))*row.marks.length;
-        for(let j=0;j<row.travel;j++)row.marks[j].level??=level;
-      }
-    }
-
-    function renderPen(ctx,p,level,reduced){
-      const {slot,path,progress,inverted}=p;
-      const outline=Math.min(1,progress/outlineTime);
-      ctx.save();
-      ctx.translate(slot.x,slot.y);
-      ctx.rotate(p.angle);
-      if(slot.used||previousSheet){
-        ctx.fillStyle='white';
-        // The old sketch disappears before the next outline begins.
-        ctx.globalAlpha=Math.min(1,1+progress/eraseTime);
-        if(mosaic)ctx.fill(path);
-        else {ctx.beginPath();ctx.arc(0,0,slot.r,0,tau);ctx.fill();}
-        ctx.globalAlpha=1;
-      }
-      if(progress<=0){ctx.restore();return;}
-      if(!mosaic){
-        const radius=.68+.32*(reduced?p.peak:.38*p.peak+.62*level);
-        ctx.scale(radius,radius);
-      }
-      if(inverted){
-        ctx.globalAlpha=outline;
-        ctx.fillStyle='#161616';ctx.fill(path);
-        ctx.globalAlpha=1;
-      }
-      // One perimeter, followed by one pattern. Only wet ink responds.
-      if(outline<1)ctx.setLineDash([outline*p.perimeter,p.perimeter]);
-      ctx.lineWidth=mosaic?4.2:3.5;
-      ctx.strokeStyle='#111';ctx.stroke(path);
-      ctx.clip(path);
-      const ink=inverted?'white':'#111';
-      for(const row of p.rows){
-        for(let i=0;i<row.travel;i++){
-          const m=row.marks[i];
-          const force=reduced?m.level:.32*m.level+.68*level;
-          const size=row.gap*(.34+.69*force);
-          ctx.save();
-          ctx.translate(m.x,m.y);
-          ctx.rotate(m.tilt);
-          const width=Math.max(1.95,size*.091)*m.width*p.weight;
-          drawMosaicTile(ctx,p.tile,size,width,ink,Math.min(1,row.travel-i),row.reverse);
-          ctx.restore();
+      // The perimeter is a single stroke, not a filled or scaled shape.
+      const outline=[];
+      for(let i=0;i<points.length;i++){
+        const [x,y]=points[i],[u,v]=points[(i+1)%points.length];
+        const steps=Math.ceil(Math.hypot(u-x,v-y)/8);
+        for(let j=0;j<steps;j++){
+          const t=j/steps;
+          outline.push([x+(u-x)*t+(j?jitter()*.78:0),y+(v-y)*t+(j?jitter()*.78:0),0]);
         }
       }
-      ctx.restore();
+      outline.push(outline[0]);
+      const run=inkRun(outline,0,outlineTime);
+      run.outline=true;
+      return {slot,angle,gesture,points,path:polygon(points),top,span,run,
+        duration:(mosaic?5:3.8)*(1+random()),progress:0,reverse:false};
     }
 
-    for(let k=0;k<inkBandEdges.length-1;k++)pens.push(startPen(true));
-    return {canvas,preview,advance(a,speed,present=true){
-      preparePaper(a);
+    // Each pass travels the full chord, lifting only to turn around.
+    // Pitch changes the spacing of future passes, never their predecessors.
+    function nextPass(p,pitch){
+      const start=p.run.end;
+      const gap=(72-51*pitch)*(mosaic?1:Math.min(1,p.slot.r/96));
+      const remaining=p.span*(1-start)/fillTime;
+      const end=remaining<1.38*gap?1:start+fillTime*gap/p.span;
+      const y=p.top+p.span*((start+end)*.5-outlineTime)/fillTime;
+      let left=Infinity,right=-Infinity;
+      for(let i=0;i<p.points.length;i++){
+        const [ax,ay]=p.points[i],[bx,by]=p.points[(i+1)%p.points.length];
+        if((ay>y)===(by>y))continue;
+        const x=ax+(bx-ax)*(y-ay)/(by-ay);
+        left=Math.min(left,x);right=Math.max(right,x);
+      }
+      if(p.reverse)[left,right]=[right,left];
+      p.reverse=!p.reverse;
+      const run=inkRun(inkPass(p.gesture,left,right,y,gap,random),start,end);
+      run.spacing=5+.09*gap;
+      return run;
+    }
+
+    function drawPen(p,level,pitch,weight){
+      dry.save();
+      dry.translate(p.slot.x,p.slot.y);
+      dry.rotate(p.angle);
+      dry.strokeStyle='black';
+      const pressure=1.65+level*3.8;
+      while(p.run.start<p.progress){
+        const run=p.run;
+        const dotted=!run.outline&&p.gesture.dotted;
+        if(!run.outline)dry.clip(p.path);
+        const width=pressure*weight*(run.outline?1.08:dotted?1.22:.84);
+        traceInk(dry,run,p.progress,.22+.86*level,width,dotted);
+        if(p.progress<run.end||run.end===1)break;
+        p.run=nextPass(p,pitch);
+      }
+      dry.restore();
+    }
+
+    newPage();
+    return {canvas,preview:canvas,advance(a,speed){
       const dt=Math.min(.12,Math.max(0,a.dt??1/60))*Math.min(4,Math.max(0,speed));
+      if(!dt)return false;
+      let changed=preparePaper(a);
       const follow=-Math.expm1(-Math.min(.12,Math.max(0,a.analysisDt??a.dt??1/60))/.85);
-      for(let k=0;k<pens.length;k++){
-        let p=pens[k];
-        const band=inkPatternBand(sound.bands,k);
+      const bands=pens.map((_,k)=>{
+        const band=inkPatternBand(sound,k);
         const fallback=k<2?a.bass:k<5?a.mid:a.treble;
         const peak=a.spectrum?.length?band.level:Math.min(1,Math.max(0,fallback||0));
-        // FFT peaks are already compressed. Preserve sustained amplitude
-        // and accent small attacks relative to this register's recent level.
         const mean=averages[k]??peak;
         averages[k]=mean+follow*(peak-mean);
         const attack=a.reducedMotion?0:1.85*(peak-averages[k]);
         const base=.65*peak+.35*Math.sqrt(peak);
-        const level=peak>.015 ? base+Math.max(-.68*base,Math.min(.72*(1-base),attack)) : 0;
-        const width=a.presetParams?.model&524288?1+level*(.22+1.5*band.pitch):1;
-        p.peak=Math.max(p.peak,level);
-        p.level=level;
-        p.weight=width;
-        if(level)p.progress+=dt/p.duration;
-        if(p.progress>=1){
-          const remaining=(p.progress-1)*p.duration;
-          p.progress=1;
-          advanceRows(p,band.pitch,level);
-          renderPen(dry,p,level,a.reducedMotion);
-          p.slot.used=true;
-          p=pens[k]=startPen(false);
-          p.progress+=remaining/p.duration;
-          p.level=p.peak=level;
-          p.weight=width;
-        }
-        advanceRows(p,band.pitch,level);
+        // Use raw peaks to stop at once on silence, even if the envelope is decaying.
+        const active=a.spectrum?.length?band.raw:peak;
+        band.level=active>.015 ? base+Math.max(-.68*base,Math.min(.72*(1-base),attack)) : 0;
+        return band;
+      });
+      // Keep every region until the paper is full. Start a fresh sheet on
+      // the next audible stroke, with no per-region fade or animated eraser.
+      if(!slots.length&&bands.some(b=>b.level)&&!pens.some((p,k)=>p&&bands[k].level)){
+        dry.fillStyle='white';
+        dry.fillRect(0,0,W,H);
+        pens.fill(null);
+        newPage();
       }
-      if(present){
-        live.drawImage(canvas,0,0,W,H);
-        for(const p of pens)renderPen(live,p,p.level,a.reducedMotion);
+      for(let k=0;k<pens.length;k++){
+        const {level,pitch}=bands[k];
+        if(!level||(!pens[k]&&!slots.length))continue;
+        const p=pens[k]??=startPen(level);
+        const weight=a.presetParams?.model&524288?1+level*(.22+1.5*pitch):1;
+        p.progress=Math.min(1,p.progress+dt/p.duration);
+        drawPen(p,level,pitch,weight);
+        changed=true;
+        if(p.progress===1)pens[k]=null;
       }
-      return true;
+      return changed;
     }};
   }
   const strings=mode===0||mode===1||mode===6;

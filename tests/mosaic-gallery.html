@@ -1,20 +1,18 @@
 <!doctype html><meta charset="utf-8"><style>*{margin:0}canvas{display:block}</style>
-<canvas width="960" height="1300"></canvas>
+<canvas width="960" height="1000"></canvas>
 <script src="../ink-sheet.js"></script>
 <script>
 const c=document.querySelector('canvas').getContext('2d');
 c.lineCap=c.lineJoin='round';
-c.fillStyle='#e0dcd4';c.fillRect(0,0,960,1300);
-mosaicTiles.forEach((paths,i)=>{
-  const tile=paths.map(d=>new Path2D(d));
-  c.save();c.translate(i%6*160+2,Math.floor(i/6)*130+2);
-  c.beginPath();c.rect(0,0,156,126);c.clip();
-  c.fillStyle='#fffef9';c.fillRect(0,0,156,126);
-  for(let row=0;row<4;row++)for(let col=-1;col<6;col++){
-    c.save();c.translate((col+row%2*.5)*31.2,row*31.5);
-    c.translate(15.6,15.75);
-    drawMosaicTile(c,tile,29,2,'#141414',1);
-    c.restore();
+c.fillStyle='#e0dcd4';c.fillRect(0,0,960,1000);
+inkGestures.forEach((gesture,i)=>{
+  c.save();c.translate(i%6*160+2,Math.floor(i/6)*100+2);
+  c.fillStyle='#fffef9';c.fillRect(0,0,156,96);
+  c.strokeStyle='#141414';
+  for(let row=0;row<2;row++){
+    const pen=inkRun(inkPass(gesture,10,146,24+row*47,34,()=>.5),0,1);
+    pen.spacing=6;
+    for(let j=1;j<=60;j++)traceInk(c,pen,j/60,row?.95:.57,2.5,gesture.dotted);
   }
   c.restore();
 });

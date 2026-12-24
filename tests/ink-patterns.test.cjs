@@ -3,86 +3,116 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm');
 const source=fs.readFileSync(require.resolve('../ink-sheet.js'),'utf8');
 
-// Observe the real drawing commands. Each pen clips once to its outline,
-// then scales the 24-unit design for each repetition inside that outline.
-function sheet(mode,seed=1337){
-  class Path2D {constructor(svg){this.svg=svg} lineTo(){} closePath(){}}
+// Capture actual pen commands. No filled symbols, image stamps, erasers or
+// animated masks are needed to draw an outline or any of its passes.
+function paper(mode,seed=1337){
+  class Path2D {lineTo(){} closePath(){}}
   function context(){
-    let depth=0,marks;
+    let pen,points;
     return {
-      pens:[],outlines:0,
-      save(){depth++},restore(){depth--;if(!depth)marks=null},
-      fillRect(){},drawImage(){},rotate(){},translate(){},setLineDash(){},
-      beginPath(){},rect(){},arc(){},fill(){},
-      stroke(path){if(path.svg===undefined)this.outlines++},
-      clip(path){if(path)this.pens.push(marks=[])},
-      scale(x){if(marks)marks.push(x)}
+      lines:[],pages:0,
+      save(){},restore(){},rotate(){},scale(){},clip(){},setLineDash(){},
+      fillRect(){this.pages++},
+      translate(x,y){pen=x+','+y},
+      beginPath(){points=[]},
+      moveTo(x,y){points.push([x,y])},
+      lineTo(x,y){points.push([x,y])},
+      stroke(){this.lines.push({pen,points,width:this.lineWidth})}
     };
   }
   const document={createElement(){const ctx=context();return {getContext:()=>ctx}}};
   const create=vm.runInNewContext(source+'\ncreateInkSheet',{document,Path2D});
-  const drawing=create(1280,800,seed,mode);
-  const live=drawing.preview.getContext(),dry=drawing.canvas.getContext();
-  const spectrum=new Float32Array(512);
-  return (bins,level,dt=1/60,present=true)=>{
+  const sheet=create(1280,800,seed,mode);
+  assert.equal(sheet.preview,sheet.canvas);
+  const ctx=sheet.canvas.getContext(),spectrum=new Float32Array(512);
+  return (bins,dt=1/60,speed=1)=>{
     spectrum.fill(0);
-    for(const bin of bins)spectrum[bin]=level;
-    live.pens=[];live.outlines=0;
-    drawing.advance({dt,analysisDt:dt,spectrum,binHz:24000/512},1,present);
-    assert.equal(live.outlines,live.pens.length);
-    return {pens:live.pens,dried:dry.pens.length};
+    for(const [bin,level] of Object.entries(bins))spectrum[bin]=level;
+    ctx.lines=[];
+    sheet.advance({dt,analysisDt:dt,spectrum,binHz:24000/512},speed);
+    assert.equal(ctx.pages,1);
+    return ctx.lines;
   };
 }
 
-const notes=[2,4,9,20,44,94,200];
+const notes=Object.fromEntries([2,4,9,20,44,94,200].map(bin=>[bin,.55]));
 for(const mode of [2,4]){
   const name=mode===2?'Mosaic':'Sketches';
-  test(name+' changes mark size only in the sounding register',()=>{
-    for(const [k,bin] of notes.entries()){
-      const quiet=sheet(mode)([bin],.09,.1).pens;
-      const loud=sheet(mode)([bin],.9,.1).pens;
-      assert.equal(quiet.length,7);
-      for(let i=0;i<7;i++){
-        assert.ok(quiet[i].length>0);
-        if(i===k)assert.ok(loud[i][0]>1.4*quiet[i][0]);
-        else assert.deepEqual(loud[i],quiet[i]);
-        assert.equal(loud[i].length,quiet[i].length);
+  test(name+' draws seven incremental, independent strokes',()=>{
+    const tick=paper(mode);
+    let prev=tick(notes);
+    assert.equal(new Set(prev.map(line=>line.pen)).size,7);
+    for(const bin of Object.keys(notes)){
+      const next=tick({[bin]:.96});
+      assert.equal(next.length,1);
+      const first=prev.find(line=>line.pen===next[0].pen);
+      assert.ok(first);
+      assert.deepEqual(first.points.at(-1),next[0].points[0]);
+      assert.ok(next[0].width>first.width);
+      prev=prev.filter(line=>line!==first);
+    }
+    assert.equal(prev.length,0);
+  });
+  test(name+' stops immediately in silence and resumes at the last point',()=>{
+    const tick=paper(mode);
+    assert.deepEqual(tick({}),[]);
+    const [before]=tick({4:.8});
+    for(let i=0;i<20;i++)assert.deepEqual(tick({}),[]);
+    assert.deepEqual(tick(notes,0),[]);
+    assert.deepEqual(tick(notes,.08,0),[]);
+    const [after]=tick({4:.12});
+    assert.deepEqual(before.points.at(-1),after.points[0]);
+    assert.equal(before.pen,after.pen);
+  });
+  test(name+' makes more brush passes at higher pitch inside one register',()=>{
+    function count(bin){
+      let total=0;
+      for(let seed=1;seed<=5;seed++){
+        const tick=paper(mode,seed);
+        // Compare the same complete polygon, independent of its duration.
+        let last,pen;
+        passes: for(let frame=0;frame<105;frame++){
+          for(const line of tick({[bin]:.8},.1)){
+            pen??=line.pen;
+            if(pen!==line.pen)break passes;
+            if(last&&line.points[0].some((x,i)=>x!==last[i]))total++;
+            last=line.points.at(-1);
+          }
+        }
+      }
+      return total;
+    }
+    assert.ok(count(390)>1.3*count(145));
+  });
+  test(name+' staggers pen changes and leaves finished regions alone',()=>{
+    const tick=paper(mode),slots=new Set(),changes=new Set();
+    for(let frame=0;frame<120;frame++){
+      for(const line of tick(notes,.1)){
+        if(!slots.has(line.pen))changes.add(frame);
+        slots.add(line.pen);
+        assert.ok(line.points.length>=2&&line.points.flat().every(Number.isFinite));
       }
     }
-  });
-  test(name+' responds to a new attack before the current drawing finishes',()=>{
-    const tick=sheet(mode);
-    for(let i=0;i<6;i++)tick([4],.58,.1);
-    const before=tick([4],.58,.05);
-    const accent=tick([4],.73,.05);
-    tick([4],.45,.1);
-    const release=tick([4],.45,.1);
-    assert.equal(release.dried,0);
-    assert.ok(accent.pens[1][0]>before.pens[1][0]*1.1);
-    assert.ok(release.pens[1][0]<before.pens[1][0]*.9);
-    assert.deepEqual(accent.pens[0],before.pens[0]);
-  });
-  test(name+' packs more repetitions into the same area at higher pitch',()=>{
-    const repeats=bin=>{
-      let count=0;
-      for(let seed=10;seed<18;seed++)count+=sheet(mode,seed)([bin],.8,.1).pens[6].length;
-      return count;
-    };
-    // Both tones fall inside the highest register at the same amplitude.
-    assert.ok(repeats(390)>1.45*repeats(145));
-  });
-  test(name+' staggers pen changes and stops drawing in silence',()=>{
-    const tick=sheet(mode);
-    const initial=tick([],0);
-    for(let n=0;n<80;n++)assert.deepEqual(tick([],0),initial);
-    const changes=new Set();
-    for(let n=0;n<330;n++){
-      const {dried}=tick(notes,.65,1/60,false);
-      if(dried)changes.add(dried);
-    }
+    assert.ok(slots.size>=14);
     assert.ok(changes.size>=7);
-    const before=tick(notes,.65,0);
-    assert.deepEqual(tick(notes,.65,0),before);
-    assert.ok(before.dried>=7);
   });
 }
+
+test('all brush movements join end to end when amplitude changes mid-pass',()=>{
+  const {inkGestures,inkPass,inkRun,traceInk}=vm.runInNewContext(source+'\n({inkGestures,inkPass,inkRun,traceInk})');
+  assert.equal(inkGestures.length,57);
+  for(const gesture of inkGestures){
+    const points=inkPass(gesture,10,210,0,40,()=>.5),run=inkRun(points,0,1);
+    run.spacing=7;
+    let tip=points[0].slice(0,2),commands=0;
+    const ctx={beginPath(){},setLineDash(){},stroke(){},
+      moveTo(x,y){assert.equal(x,tip[0]);assert.equal(y,tip[1])},
+      lineTo(x,y){tip=[x,y];commands++}};
+    for(let i=1;i<=60;i++)traceInk(ctx,run,i/60,i%2?.25:1,3,gesture.dotted);
+    const count=commands;
+    traceInk(ctx,run,1,.45,5,gesture.dotted);
+    assert.equal(commands,count);
+    assert.ok(Math.abs(tip[0]-210)<1e-6);
+    assert.ok(Math.abs(tip[1]-points.at(-1)[1])<1e-6);
+  }
+});

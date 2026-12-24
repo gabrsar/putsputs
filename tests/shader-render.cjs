@@ -23,6 +23,8 @@ if(responseByScreen){
   console.log('sweep',model,JSON.stringify(responseByScreen));
   if(responseByScreen.some(n=>n<10))process.exitCode=1;
 }
+// Both freehand modes start with untouched paper and wait for sound.
+const blankPaper=preset==='zen-string-spiral'&&audio==='silent'&&[1024,4096].includes(Number(model)&131071&~240);
 let previous;
 function diff(a,b) {
   if(a.length!==b.length) throw Error('Frame dimensions differ');
@@ -49,7 +51,8 @@ for(const {time,png,raw} of frames){
     fs.writeFileSync(reference,bytes);
     fs.copyFileSync(base+'.png',base+'.ref.png');
   }
-  if((audio==="pulse" && delta===0) || mae>1 || (time>0 && contrast<1)) process.exitCode=1;
+  const invalidImage=blankPaper ? mean<240||delta>0 : time>0&&contrast<1;
+  if((audio==="pulse" && delta===0) || mae>1 || invalidImage) process.exitCode=1;
   previous=bytes;
 }
 console.log(dir);

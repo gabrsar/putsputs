@@ -28,9 +28,11 @@ Com pulse, o Zen também roda uma sequência de 60 passos em um segundo a 120 BP
 
 ### Mosaico à mão e Rabiscos
 
-Use os modelos 1088 e 4160 para incluir a hachura diagonal. Cada desenho tem sete pontas, dos subgraves aos agudos. A amplitude da faixa aumenta as marcas da ponta ativa. Em Rabiscos, também aumenta o contorno externo. A frequência aproxima as repetições a cada nova fileira. Cada ponta completa seu desenho em 2,2 a 5,4 segundos de atividade na velocidade padrão. O papel mantém um desenho por área e a próxima passagem apaga o anterior antes de traçar o novo contorno.
+Use os modelos 1088 e 4160 para incluir a hachura diagonal. Cada ponta escuta uma das sete faixas. A amplitude altera a largura e a altura apenas do próximo trecho. Em Rabiscos, a primeira nota também define o tamanho do polígono. A frequência regula a distância entre as passadas e o número de voltas do pincel.
 
-Rode `node --test tests/ink-patterns.test.cjs` para conferir isolamento das faixas, tamanho, repetições, silêncio e trocas independentes. Na regressão visual, compare `pulse`, `silent` e `sweep` em 0, 8, 60 e 180 segundos. Confira os 57 padrões em [mosaic-gallery.html](http://localhost:7777/tests/mosaic-gallery.html).
+As pontas percorrem o contorno e depois o interior da área. Cada trecho começa no último ponto já desenhado. A ponta só se levanta para mudar de passada. Em silêncio o papel fica intacto, inclusive quando ainda está em branco. Quando acabam as áreas livres e as pontas com sinal terminam, a próxima pincelada abre uma folha nova.
+
+Rode `node --test tests/ink-patterns.test.cjs` para conferir a continuidade dos traços, o isolamento das faixas e as trocas independentes. Com o servidor local ativo, `node tests/ink-patterns-browser.cjs` compara a tinta depositada quadro a quadro no Chrome. Compare também `pulse`, `silent` e `sweep` em 0, 8, 60 e 180 segundos. A [galeria](http://localhost:7777/tests/mosaic-gallery.html) mostra os 57 movimentos de pincel com duas amplitudes.
 
 ### Varredura de frequência
 
