@@ -93,10 +93,18 @@ for(const mode of [2,4]){
   });
   test(name+' rebuilds shapes under moving tools and revisits them without clearing',()=>{
     const styles=new Set(),tools=new Set(),outlines=new Set(),revisited=new Set();
+    const grounds=new Set(),underprints=new Set();
     let direct=0,renewals=0,switched=0,slips=0,pauses=0,divides=0,merges=0,smears=0;
     const tick=paper(mode,1337,s=>{
       if(s.id)styles.add(s.id);
       if(s.tool)tools.add(s.tool);
+      if(s.shape==='wash'&&!s.negative&&!s.tool){
+        if(s.underprint)underprints.add(s.ground);
+        else{
+          assert.equal(s.id,'solid');
+          grounds.add(s.ground);
+        }
+      }else assert.equal(s.ground,undefined);
     },(pen,step)=>{
       const {slot,stage,run}=pen;
       if(!step)pauses++;
@@ -146,6 +154,8 @@ for(const mode of [2,4]){
     assert.ok(renewals>100&&direct/renewals>.02&&direct/renewals<.08);
     assert.ok(pauses&&switched&&slips);
     assert.equal(styles.size,41);
+    assert.deepEqual(underprints,new Set(['spray','impasto','wax','coal']));
+    assert.ok(grounds.size>0&&[...grounds].every(g=>underprints.has(g)));
     assert.ok(divides&&merges&&smears);
     assert.ok(tools.has('stump')&&tools.has('drag')&&tools.has('rubber')&&tools.has('ghost'));
   });

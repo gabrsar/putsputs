@@ -34,10 +34,10 @@ nav button:hover{background:#211f1c;color:#fff}
 <main>
 <header><strong>PUTSPUTS / ZEN</strong><nav><button id="erase">Apagar e recomeçar</button><button id="replay">↻ Repetir todos</button></nav></header>
 <h1>Caderno de traços</h1>
-<p>15 estudos de desenho. Toque nas amostras para repetir os gestos. Nas subdivisões e nos micro-riscos, cada toque revela outra variação.</p>
+<p>19 estudos de desenho. Toque nas amostras para repetir os gestos. Nas subdivisões, nos micro-riscos e nos preenchimentos pretos, cada toque revela outra variação.</p>
 <section></section>
 </main>
-<script src="../ink-sheet.js?v=2f452eb6e60f"></script>
+<script src="../ink-sheet.js?v=3867de59dafb"></script>
 <script>
 const samples=[
   ['subdivisions','Subdivisões'],
@@ -46,18 +46,21 @@ const samples=[
   ['split','Divisão'],['merge','Fusão'],
   ['polisher','Disco e espuma'],['spray','Spray'],['laser','Gravação a laser'],
   ['chisel','Cinzel'],['hydromarker','Hidromarcador'],['crayon','Giz de cera'],
-  ['coal','Carvão'],['blurStroke','Arrasto da tinta']
+  ['coal','Carvão'],['blurStroke','Arrasto da tinta'],
+  ['mist','Preto em spray','spray'],['knife','Massa à espátula','impasto'],
+  ['waxFill','Preto em giz de cera','wax'],['coalFill','Carvão deitado','coal']
 ];
 const studio=Object.fromEntries([...inkStudio.flat(),inkBlur].map(s=>[s.id,s]));
 const ground={shape:'wash',nib:'broad',width:25,gap:16};
 const pencil={shape:'reed',nib:'ink',width:2.1,gap:8};
 const sheet=document.querySelector('section');
-const demos=samples.map(([id,name],index)=>{
+const demos=samples.map(([id,name,medium],index)=>{
   const button=document.createElement('button'),canvas=document.createElement('canvas');
   const wide=id==='split'||id==='merge';
   const divisions=id==='subdivisions';
   const w=divisions?Math.round(Math.min(1190,sheet.clientWidth)):wide?616:300,h=divisions?236:165;
   if(divisions)button.id='subdivisoes';
+  if(id==='mist')button.id='pretos';
   canvas.width=w*2;canvas.height=h*2;
   if(wide)button.className='wide';
   button.innerHTML='<span><small>'+String(index+1).padStart(2,'0')+'</small>'+name+'</span>';
@@ -142,11 +145,14 @@ const demos=samples.map(([id,name],index)=>{
         paint(studio.hydromarker,.65,1,hull);
       }
       stroke(edge,.61,.8);
+    }else if(medium){
+      seed+=variation++*7481;
+      paint({...ground,ground:medium,phase:random()*Math.PI*2},0,1);
     }else{
       const s=studio[id],blur=s===inkBlur;
-      if(s.negative)paint(ground,0,.18);
+      if(s.negative)paint({...ground,ground:inkGrounds[(index+variation)%inkGrounds.length],underprint:true},0,.3);
       if(blur)paint({...pencil,width:5,gap:13},0,.23);
-      paint(s,blur ? .23 : s.negative ? .18 : 0,1);
+      paint(s,blur ? .23 : s.negative ? .3 : 0,1);
     }
     const start=performance.now();
     function draw(now){

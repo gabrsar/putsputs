@@ -201,14 +201,18 @@ function inkLine(ctx,segment,width,offset=0){
   ctx.stroke();
 }
 
-function inkDots(ctx,run,segment,width){
-  ctx.setLineDash([.16,run.spacing]);
-  ctx.lineDashOffset=run.dash;
-  inkLine(ctx,segment,width);
+function inkAdvanceDash(run,segment){
   for(let i=1;i<segment.length;i++){
     const a=segment[i-1],b=segment[i];
     run.dash+=Math.hypot(b[0]-a[0],b[1]-a[1]);
   }
+}
+
+function inkDots(ctx,run,segment,width){
+  ctx.setLineDash([.16,run.spacing]);
+  ctx.lineDashOffset=run.dash;
+  inkLine(ctx,segment,width);
+  inkAdvanceDash(run,segment);
   ctx.setLineDash([]);
 }
 
@@ -432,7 +436,13 @@ function inkGuide(style,gesture,from,to,y,gap,v,random,level=.5){
       }
       case 'smear':x+=gap*.39*Math.sin(a);h=gap*.79*Math.sin(a*.5+phase);break;
       case 'etch':h=gap*.45*Math.round(2*Math.sin(t*12.56+v*5));break;
-      case 'wash':h=1.2*Math.sin(13*t+phase);break;
+      case 'wash':
+        if(style.ground==='wax')h=gap*(.18*Math.sin(a*.52+phase)+.25*jitter);
+        else if(style.ground==='spray')h=gap*.32*Math.sin(9*t+phase);
+        else if(style.ground==='coal')h=gap*(.22*Math.sin(15*t+phase)+.13*jitter);
+        else if(style.ground==='impasto')h=gap*(.14*Math.sin(8*t+phase)+.04*Math.sin(26*t+phase));
+        else h=1.2*Math.sin(13*t+phase);
+        break;
       case 'rub':h=gap*.13*Math.sin(19*t+phase);x+=Math.sign(width)*gap*.34*Math.sin(39*t);break;
       case 'reed':h=gap*(.16*Math.sin(9*t+phase)+.17*jitter);break;
       case 'curve':h=gap*.38*Math.sin(6.28*t+v*4);break;
@@ -617,6 +627,61 @@ function inkMaterial(ctx,run,segment,width,pressure,load,hardness){
   }
 }
 
+// One material for the whole region. A bed for white ink gets closer
+// overlaps, but the paper still shows through the individual strokes.
+const inkGrounds=['spray','impasto','wax','coal'];
+function inkGroundStroke(ctx,style,run,segment,opacity,hardness,weight){
+  const bed=style.underprint;
+  const w=run.gap*(.82+.26*opacity)*(bed?1.14:1)*Math.sqrt(weight);
+  const load=bed ? .94+.06*opacity : .72+.28*opacity;
+  const line=(size,alpha,offset=0)=>{
+    ctx.globalAlpha=load*alpha;
+    inkLine(ctx,segment,w*size,offset*w);
+  };
+  const grain=(spread,step,size,alpha)=>{
+    ctx.lineCap='round';
+    ctx.globalAlpha=load*alpha;
+    inkScatter(ctx,run,segment,w*spread,step,size*Math.min(1.3,Math.sqrt(w/15)),style.ground);
+  };
+  ctx.lineCap='butt';
+  switch(style.ground){
+    case 'spray':
+      // A soft cone of mist, with larger droplets near its axis.
+      line(2.65,.21);
+      line(1.83,.31);
+      line(.96,.34);
+      grain(1.23,.23,2.35+.65*hardness,.85);
+      break;
+    case 'impasto':
+      // A palette knife leaves a loaded edge and thin skips along the flat.
+      line(1.14,.31);
+      ctx.lineCap='round';
+      line(.72+.15*hardness,.99,-.045);
+      line(.09,.96,.46);
+      line(.045,.82,.55);
+      break;
+    case 'wax':
+      line(1.22,.43);
+      for(let i=0;i<7;i++){
+        const skip=Math.sin(run.phase+i*2.8);
+        ctx.setLineDash([3.3+i*.7,1.5+.8*skip,2.4-skip,1.4]);
+        ctx.lineDashOffset=run.dash+i*3.7+run.phase;
+        line(.17,.89,(i-3)*.15);
+      }
+      ctx.setLineDash([]);
+      inkAdvanceDash(run,segment);
+      grain(.61,.36,1.85,.77);
+      break;
+    case 'coal':
+      line(1.87,.26);
+      line(1.28,.41);
+      line(.59+.21*hardness,.81,-.07);
+      line(.31,.75,-.23);
+      grain(.93,.32,2.1,.67);
+      break;
+  }
+}
+
 // A broad pressure wave crosses successive passes. A smaller oscillation
 // follows the nib itself. Neither depends on the wall clock or old pixels.
 function inkDepth(nib,level,u,v,phase,tilt){
@@ -635,14 +700,17 @@ function inkBrush(ctx,style,run,segment,pressure,weight){
   const flex=1+run.flex*Math.sin(u*5.6+run.phase);
   let width=style.width*shade*(.48+.86*pressure)*weight*nib.size*flex;
   ctx.strokeStyle=style.negative?'white':'black';
-  // Opaque underpainting is the substrate for fine white marks.
-  if(style.shape==='wash'){
+  if(style.shape==='wash'&&style.negative){
     ctx.globalAlpha=1;
     inkLine(ctx,segment,Math.max(run.gap*1.56,width));
     return;
   }
   const x=run.direction===-1?1-u:u;
   const {opacity,hardness}=inkDepth(nib,pressure,x,run.v,style.phase??0,run.phase);
+  if(style.ground){
+    inkGroundStroke(ctx,style,run,segment,opacity,hardness,weight);
+    return;
+  }
   const load=(style.alpha??1)*nib.flow*opacity;
   const soft=1-hardness;
   ctx.globalAlpha=load;
@@ -1275,7 +1343,7 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
     const mosaic=mode===2;
     const pens=Array(inkBandEdges.length-1).fill(null),averages=[];
     const slots=[],finished=[],families=[],techniques=inkTechniques.map(()=>[]);
-    const ranks=[],layouts=[],fields=[],divisionModes=[];
+    const ranks=[],layouts=[],fields=[],divisionModes=[],grounds=[];
     const startWipe=inkWipeLottery(seed);
     let eraser=null;
     let gestures=[],renewals=[],generation=-1,revisiting=false,untilDirect=20,untilBlur=4;
@@ -1284,7 +1352,7 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
     function freshPage(){
       eraser=null;
       pens.fill(null);
-      for(const list of [slots,finished,families,...techniques,ranks,layouts,fields,divisionModes,gestures,renewals]){
+      for(const list of [slots,finished,families,...techniques,ranks,layouts,fields,divisionModes,grounds,gestures,renewals]){
         list.length=0;
       }
       generation=-1;
@@ -1415,7 +1483,13 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
         paint.changeAt=.32+.43*random();
         paint.second=pick(options.filter(nib=>nib!==style.nib));
       }
-      if(negative)stages.push({shape:'wash',nib:'broad',gap:15,width:25,time:.28});
+      if(negative||style.shape==='wash'){
+        if(!grounds.length)grounds.push(...inkGrounds);
+        // Use the hand's random phase without changing the layout sequence.
+        const ground=grounds.splice(Math.floor(hand.swing/tau*grounds.length),1)[0];
+        if(negative)stages.push({shape:'wash',nib:'broad',gap:15,width:25,time:.28,ground,underprint:true,phase:hand.swing});
+        else paint.ground=ground;
+      }
       if(style.shape==='subdivide'){
         if(!divisionModes.length)divisionModes.push(...inkDivisionModes);
         stages.push({...paint,mode:pick(divisionModes),time:3.25});

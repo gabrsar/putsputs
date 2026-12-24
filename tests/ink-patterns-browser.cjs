@@ -6,6 +6,38 @@ const assert=require('node:assert/strict');
   try{
     const page=await browser.newPage();
     await page.goto('http://localhost:7777/tests/mosaic-gallery.html');
+    // Compare the paper visible through the same strokes with and without
+    // a denser bed for white marks. Use a fixed hand and the real canvas.
+    const grounds=await page.evaluate(()=>{
+      function swatch(ground,underprint){
+        const paper=document.createElement('canvas');
+        paper.width=256;paper.height=144;
+        const ctx=paper.getContext('2d');
+        ctx.fillStyle='white';ctx.fillRect(0,0,256,144);
+        const style={shape:'wash',ground,underprint,width:21};
+        let seed=1337;
+        const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+        for(let i=0;i<9;i++){
+          const v=(i+.5)/9;
+          const run=inkRun(inkGuide(style,null,-16,272,v*144,16,v,random),0,1);
+          Object.assign(run,{gap:16,nib:'broad',v,phase:i,flex:0,dab:0,noise:i*3781});
+          for(let j=1;j<=12;j++)inkBrush(ctx,style,run,inkSegment(run,j/12,.84),.62,1);
+        }
+        const pixels=ctx.getImageData(0,0,256,144).data;
+        let sum=0,dark=0,light=0;
+        for(let i=0;i<pixels.length;i+=4){
+          sum+=pixels[i];
+          if(pixels[i]<50)dark++;
+          if(pixels[i]>100)light++;
+        }
+        return {mean:sum/(256*144),dark,light};
+      }
+      return inkGrounds.map(g=>[g,swatch(g,false),swatch(g,true)]);
+    });
+    for(const [name,fill,bed] of grounds){
+      assert.ok(fill.dark>12000&&fill.light>100,name+' leaves an uneven black stroke');
+      assert.ok(bed.mean>0&&bed.mean<fill.mean,name+' preserves contrast for white lines');
+    }
     // Red and blue paper share one fixed green value. A white eraser or
     // black underpainting would immediately corrupt that channel.
     const drag=await page.evaluate(()=>{
