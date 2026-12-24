@@ -26,7 +26,11 @@ A textura iInkSheet contém uma folha Canvas 2D com até 2560 pixels no lado mai
 
 Com pulse, o Zen também roda uma sequência de 60 passos em um segundo a 120 BPM antes das exportações. O teste exige movimento em pelo menos 50 transições. Em arcos, curvas e cabos compara a folha permanente a cada passo e exige alterações exclusivamente nos passos 30 e 60. A prévia inclui a vibração entre batidas. A contagem mede mudanças no desenho, não o desempenho da GPU.
 
-Para testar o Mosaico à mão, substitua pulse por bass, mid ou treble. Cada cenário mantém apenas a faixa indicada no nível máximo. Compare com silent nos mesmos instantes e com a mesma seed. Os graves regulam pressão e opacidade, os médios controlam o espaçamento das próximas linhas e os agudos aceleram o avanço da ponta.
+### Mosaico à mão e Rabiscos
+
+Use os modelos 1088 e 4160 para incluir a hachura diagonal. Cada desenho tem sete pontas, dos subgraves aos agudos. A amplitude da faixa aumenta as marcas da ponta ativa. Em Rabiscos, também aumenta o contorno externo. A frequência aproxima as repetições a cada nova fileira. Cada ponta completa seu desenho em 2,2 a 5,4 segundos de atividade na velocidade padrão. O papel mantém um desenho por área e a próxima passagem apaga o anterior antes de traçar o novo contorno.
+
+Rode `node --test tests/ink-patterns.test.cjs` para conferir isolamento das faixas, tamanho, repetições, silêncio e trocas independentes. Na regressão visual, compare `pulse`, `silent` e `sweep` em 0, 8, 60 e 180 segundos. Confira os 57 padrões em [mosaic-gallery.html](http://localhost:7777/tests/mosaic-gallery.html).
 
 ### Varredura de frequência
 
