@@ -213,6 +213,16 @@ vec3 engraving(vec3 source, int screen) {
     threshold = fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));
   }
   float shade = smoothstep(.15,.89,dot(source,vec3(.299,.587,.114)));
+  if (screen==4 && (int(iLook.x)&5120)!=0) {
+    // Smooth both edges of the engraved stripe. Keep a continuous tone
+    // under the screen so a fine pencil line cannot fall between stripes.
+    vec2 q = gl_FragCoord.xy / max(1.,iResolution.y/800.);
+    float stripe = abs(fract((q.x+2.*q.y)/7.)-.5)*2.;
+    float aa = .32 / max(1.,iResolution.y/800.);
+    float hatch = smoothstep(-aa,aa,shade*(1.+2.*aa)-aa-stripe);
+    float paper = clamp((dot(source,vec3(.299,.587,.114))-.025)/.96,0.,1.);
+    return vec3(mix(paper,hatch,.48));
+  }
   return vec3(step(threshold,shade));
 }
 
@@ -220,10 +230,13 @@ void paperDrawing(bool thread) {
   vec2 uv = gl_FragCoord.xy / iResolution.xy;
   uv.y = 1. - uv.y;
   vec2 px = 1. / iResolution.xy;
-  // Four subpixel taps preserve hairlines on an oversampled sheet.
-  vec2 d = px * .25;
+  // A fixed rotated grid samples four different rows and columns along
+  // thin diagonal strokes. Keep the existing grid on the other sheets.
+  bool sketch = (int(iLook.x) & 5120) != 0;
+  vec2 d = px * (sketch ? vec2(.125,.375) : vec2(.25));
+  vec2 e = px * (sketch ? vec2(.375,-.125) : vec2(.25,-.25));
   float light = .25 * (texture(iInkSheet,uv+d).r + texture(iInkSheet,uv-d).r
-    + texture(iInkSheet,uv+vec2(d.x,-d.y)).r + texture(iInkSheet,uv+vec2(-d.x,d.y)).r);
+    + texture(iInkSheet,uv+e).r + texture(iInkSheet,uv-e).r);
   float shadow = 1. - texture(iInkSheet,uv-px*vec2(.8,1.4)).r;
   float grain = paperGrain(floor(gl_FragCoord.xy))-.5;
   vec3 paper = vec3(.994,.988,.967) - .054*shadow + .024*grain;

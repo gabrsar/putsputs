@@ -5,7 +5,7 @@ const source=fs.readFileSync(require.resolve('../ink-sheet.js'),'utf8');
 
 // Record the nib and the start of each physical pass separately. A split
 // brush can draw several bristles for a single pass.
-function paper(mode,seed=1337,onGuide=()=>{}){
+function paper(mode,seed=1337,onGuide=()=>{},onStep=()=>{}){
   class Path2D {lineTo(){} closePath(){}}
   function context(){
     let pen,points;
@@ -24,7 +24,13 @@ function paper(mode,seed=1337,onGuide=()=>{}){
   const create=vm.runInNewContext(source+`
     const guide=inkGuide;
     inkGuide=(...args)=>{onGuide(args[0]);return guide(...args)};
-    createInkSheet`,{document,Path2D,onGuide});
+    const advance=inkStep;
+    inkStep=(pen,...args)=>{
+      const delta=advance(pen,...args);
+      onStep(pen,delta);
+      return delta;
+    };
+    createInkSheet`,{document,Path2D,onGuide,onStep});
   const sheet=create(1280,800,seed,mode);
   assert.equal(sheet.preview,sheet.canvas);
   const ctx=sheet.canvas.getContext(),spectrum=new Float32Array(512);
@@ -73,8 +79,9 @@ for(const mode of [2,4]){
       for(let seed=1;seed<=5;seed++){
         const tick=paper(mode,seed,()=>total++);
         let pen;
-        for(let frame=0;frame<220;frame++){
+        for(let frame=0;frame<510;frame++){
           const [line]=tick({[bin]:.8},.1);
+          if(!line)continue;
           pen??=line.pen;
           if(pen!==line.pen)break;
         }
@@ -83,25 +90,70 @@ for(const mode of [2,4]){
     }
     assert.ok(count(390)>1.3*count(145));
   });
-  test(name+' reuses existing regions without clearing the sheet',()=>{
-    const regions=new Set(),styles=new Set(),tools=new Set();
+  test(name+' rebuilds shapes under moving tools and revisits them without clearing',()=>{
+    const styles=new Set(),tools=new Set(),outlines=new Set(),revisited=new Set();
+    let direct=0,renewals=0,switched=0,slips=0,pauses=0;
     const tick=paper(mode,1337,s=>{
       if(s.id)styles.add(s.id);
       if(s.tool)tools.add(s.tool);
+    },(pen,step)=>{
+      const {slot,stage,run}=pen;
+      if(!step)pauses++;
+      if(run?.slip)slips++;
+      if(run?.nib&&run.nib!==stage.nib)switched++;
+      if(pen.progress===0&&slot.generation>0){
+        renewals++;
+        if(slot.tool==='direct')direct++;
+        if(!slot.style){
+          assert.equal(stage.outline===true,slot.tool==='direct');
+          if(slot.tool!=='direct')assert.equal(stage.rebuild,true);
+        }else if(outlines.has(slot))revisited.add(slot);
+      }
+      if(stage.outline&&slot.generation>0){
+        assert.ok(stage.start>0||slot.tool==='direct');
+        assert.equal(run.start,stage.start);
+        outlines.add(slot);
+      }
     });
-    let revisited=0;
-    for(let i=0;i<900;i++){
+    for(let i=0;i<1500;i++){
       for(const line of tick(notes,.1,3)){
-        if(i<320)regions.add(line.pen);
-        else {
-          assert.ok(regions.has(line.pen));
-          revisited++;
-        }
+        assert.ok(line.points.length>=2&&line.points.flat().every(Number.isFinite));
       }
     }
-    assert.ok(revisited>1000);
+    assert.ok(outlines.size>25&&revisited.size>10);
+    assert.ok(renewals>100&&direct/renewals>.02&&direct/renewals<.08);
+    assert.ok(pauses&&switched&&slips);
     assert.equal(styles.size,28);
-    assert.ok(tools.has('stump')&&tools.has('drag')&&tools.has('rubber'));
+    assert.ok(tools.has('stump')&&tools.has('drag')&&tools.has('rubber')&&tools.has('ghost'));
+  });
+  test(name+' spreads the seven hands across the full tempo range without skipping stages',()=>{
+    const rates=new Set();
+    const tick=paper(mode,19,()=>{},(pen,step)=>{
+      rates.add(pen.hand.rate);
+      assert.ok(step<=(pen.stage.end-pen.stage.start)*.2);
+    });
+    tick(notes,.12,4);
+    assert.equal(rates.size,7);
+    const ratio=Math.max(...rates)/Math.min(...rates);
+    assert.ok(ratio>=16&&ratio<=20);
+  });
+  test(name+' protects a paused hand while other regions are rebuilt',()=>{
+    let resting,rebuilds=0;
+    const tick=paper(mode,71,()=>{},pen=>{
+      resting??=pen;
+      if(!pen.slot.generation||pen.progress!==0)return;
+      const [l,t,r,b]=resting.slot.box;
+      const [x,y,u,v]=pen.slot.box;
+      assert.ok(x>=r||u<=l||y>=b||v<=t);
+      rebuilds++;
+    });
+    const [before]=tick(notes);
+    const playing={...notes,2:0};
+    for(let i=0;i<720;i++)tick(playing,.1,3);
+    assert.ok(rebuilds>20);
+    const [after]=tick({2:.56});
+    assert.equal(before.pen,after.pen);
+    assert.deepEqual(before.points.at(-1),after.points[0]);
   });
   test(name+' staggers pen changes and leaves finished regions alone',()=>{
     const tick=paper(mode),slots=new Set(),changes=new Set();
