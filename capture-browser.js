@@ -22,5 +22,26 @@
     container.setAttribute('role','alert');
     container.replaceChildren(title, detail);
   }
-  window.captureBrowser = {name, limited, warn};
+  const mac = navigator.userAgentData?.platform === 'macOS' || /Macintosh/.test(ua);
+  function shareDisplay(preferredSurface, allowSwitching = false) {
+    const video = {frameRate:{ideal:1,max:1}};
+    if (preferredSurface) video.displaySurface = preferredSurface;
+    const options = {video, audio:{suppressLocalAudioPlayback:false}, systemAudio:'include'};
+    if (allowSwitching) options.surfaceSwitching = 'include';
+    // Otherwise Chrome may switch to the tab being shared, hiding the retry dialog.
+    if (window.CaptureController?.prototype.setFocusBehavior) {
+      try {
+        const controller = new window.CaptureController();
+        controller.setFocusBehavior('no-focus-change');
+        options.controller = controller;
+      } catch { /* Older implementations can still share with the default focus. */ }
+    }
+    // Keep the native request in the user gesture. The guide only observes its lifetime.
+    const request = navigator.mediaDevices.getDisplayMedia(options);
+    // Share only the outcome with the UI, never the captured stream.
+    const closed = request.then(()=>null,error=>error.name);
+    document.dispatchEvent(new CustomEvent('puts-display-picker',{detail:{closed,preferredSurface}}));
+    return request;
+  }
+  window.captureBrowser = {name, limited, warn, mac, shareDisplay};
 })();

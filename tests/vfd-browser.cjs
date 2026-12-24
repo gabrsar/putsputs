@@ -96,10 +96,11 @@ const fs=require('node:fs');
  const output=page.locator('#vfd-output-status');
  const selector=output.locator('..').locator('select');
  if(await selector.evaluate(el=>el.closest('#preset-parameters details')!==null))throw Error('HDR buried in advanced settings');
- const zoom=page.locator('#model-picker .zoom-choice');
- if(await page.locator('#model-picker .model-options button:not(:has(svg))').count())throw Error('Missing VFD icon');
- for(const size of ['50%','25%','100%']){
-  await zoom.filter({hasText:size}).evaluate(b=>b.click());
+ const zoom=page.locator('#model-picker .model-options[aria-label="Zoom"] .zoom-choice');
+ if(await page.locator('#model-picker .model-options:not([data-vfd-zoom]) button:not(:has(svg))').count())throw Error('Missing VFD icon');
+ if(await zoom.locator('svg').count())throw Error('Zoom must use percentages only');
+ for(const size of ['50%','25%','150%','200%','300%','100%']){
+  await zoom.and(page.locator('[title="'+size+'"]')).evaluate(b=>b.click());
   if(!(await zoom.evaluateAll(bs=>bs.find(b=>b.getAttribute('aria-pressed')==='true').textContent)).endsWith(size))throw Error('Zoom cycle failed at '+size);
  }
  const palettes=page.locator('#model-picker .palette-choice');
@@ -120,13 +121,13 @@ const fs=require('node:fs');
  await hdrSwitch.evaluate(b=>b.click());
  if(await selector.inputValue()!=='1')throw Error('HDR switch did not select SDR');
  await page.waitForFunction(()=>document.querySelector('#vfd-output-status').textContent==='SDR');
- const face=page.locator('#preset-parameters select').filter({has:page.locator('option[value="6"]')}).first();
+ const face=page.locator('#preset-filters select').filter({has:page.locator('option[value="6"]')}).first();
  for(const value of ['1','2','3','4','5','6','0']){
   await face.selectOption(value,{force:true});
   await page.evaluate(()=>new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r))));
   if(await face.inputValue()!==value)throw Error('Housing selection failed');
  }
- const hardware=page.locator('#preset-parameters select').filter({has:page.locator('option',{hasText:'Loose Contact'})});
+ const hardware=page.locator('#preset-filters select').filter({has:page.locator('option',{hasText:'Loose Contact'})});
  await hardware.selectOption('3',{force:true});
  const count=await page.locator('#model-picker .variant-choice').count();
  if(count!==33)throw Error('Unexpected variants '+count);
@@ -155,7 +156,7 @@ const fs=require('node:fs');
  if(await hardware.inputValue()!=='3')throw Error('Hardware selection lost');
  await page.keyboard.press('f');
  await page.waitForFunction(()=>!!document.fullscreenElement);
- await zoom.filter({hasText:'50%'}).evaluate(b=>b.click());
+ await zoom.and(page.locator('[title="50%"]')).evaluate(b=>b.click());
  await page.setViewportSize({width:950,height:625});
  await page.waitForTimeout(700);
  if(!(await zoom.evaluateAll(bs=>bs.find(b=>b.getAttribute('aria-pressed')==='true').textContent)).endsWith('50%'))throw Error('Zoom lost on resize');

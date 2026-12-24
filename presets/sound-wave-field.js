@@ -71,6 +71,8 @@ if(s.mesh.source?.x!==source.x||s.mesh.source?.y!==source.y){
  }
  s.mesh.source=source;
 }
+const surfaceDepth=(a.presetParams?.surfaceDepth??1);
+const waveformDepth=(a.presetParams?.waveformDepth??1);
 m.phase+=dt*(1.18+mid*.28);
 const phase=m.phase,primaryRate=8.5+low*2.2;
 const onset=clamp(rhythm.onset??0);
@@ -208,7 +210,9 @@ for(let row=0;row<rows;row++){
   let surface=primary+secondary;
   if(model===1)surface=1.4*secondary;
   if(model===2)surface=2.*standing*(crossCos[col]*nodalX+crossSin[col]*nodalY);
-  const z=surface*(.034+energy*.080)+waveform[col]*waveWeight+detail*(model===2?.24:1.);
+  // Fine ripples collect at constructive crossings and die out at nodes.
+  const interference=model===0?.18+.24*surface*surface:model===2?.24:1;
+  const z=surface*(.034+energy*.080)*surfaceDepth+waveform[col]*waveWeight*waveformDepth+detail*interference;
   const x=screenX[col],y=h/2+(Y*tilt+z)*unit,color=clamp(.5+z*2.8);
   const index=vertex*3;field[index]=x;field[index+1]=y;field[index+2]=color;
   if(s.style){
@@ -278,7 +282,7 @@ for(let row=2;row<rows;row+=5){
  }
 }
 // The shared compositor keeps the fresh mesh sharp over a softer echo.
-window.avsCompositeFeedback(p,a,s,ink,.15+energy*.13,3+high*1.5,audioDt,.9,null,true);
+window.avsCompositeFeedback(p,a,s,ink,(.15+energy*.13)*(a.presetParams?.waveMemory??1),3+high*1.5,audioDt,.9,null,true);
 const ctx=p.drawingContext,cw=p.canvas.width,ch=p.canvas.height;
 ctx.save();try{
  ctx.setTransform(1,0,0,1,0,0);ctx.globalAlpha=1;ctx.filter='none';

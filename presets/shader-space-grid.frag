@@ -1,5 +1,6 @@
 #version 300 es
 precision highp float;
+// @element-color 181
 uniform vec4 iLook;
 bool hasOption(int id){return (int(iLook.x)&(1<<(id-1)))!=0;}
 // @optics shader-space-grid
@@ -10,6 +11,9 @@ uniform sampler2D iAudio,iStereoAudio;
 uniform float iStereoAvailable;
 uniform float iTime;
 uniform float relevo; // @slider 0 2 0.05 1
+uniform float sceneZoom; // @slider 0.65 1.8 0.01 1
+uniform float gridFade; // @slider 0 1 0.01 0.72
+uniform float gridFlow; // @slider -3 3 0.05 1.4
 out vec4 color;
 
 float spectrum(float x){
@@ -18,6 +22,7 @@ float spectrum(float x){
 void main(){
     float px=1./iResolution.y;
     vec2 p=(gl_FragCoord.xy-.5*iResolution.xy)*px;
+  p /= sceneZoom;
     vec3 light=vec3(.004,.007,.022);
     vec2 screen=2.*gl_FragCoord.xy/iResolution.xy-1.;
     bool dome=hasOption(3), tunnel=hasOption(4);
@@ -46,7 +51,7 @@ void main(){
     float bend=sin(.72*z+iTime*.48);
     float nearField=exp(-.17*z);
     vec2 uv=vec2(x+.16*nearField*bend,
-        z-iTime*1.4+relevo*((.65*iBands.x+.15*nearField)*ripple+.28*a));
+        z-iTime*gridFlow+relevo*((.65*iBands.x+.15*nearField)*ripple+.28*a));
     vec2 w=max(fwidth(uv),vec2(.001));
     vec2 d=abs(fract(uv+.5)-.5)/w;
     vec2 lines=(1.-smoothstep(vec2(.32),vec2(1.45),d))*(1.-smoothstep(vec2(.18),vec2(.85),w));
@@ -56,12 +61,18 @@ void main(){
     float falloff=exp(-(tunnel?.048:.085)*z);
     float focus=1.-smoothstep(.16,.72,max(w.x,w.y));
     float joint=lines.x*lines.y;
-    light+=tint*(.15+1.65*a+.38*iLook.z+.21*iLook.w)*falloff
-        *(.12+max(lines.x,lines.y)*(.68+.32*focus)+.6*joint);
+    // Follow the grid in world space, including rows travelling past the camera.
+    vec3 wire=tint;
+    if(dynamicColors()){
+        vec2 id=floor(uv+.5);
+        wire=mix(elementColor(id.x),elementColor(id.y,true),lines.y/max(.0001,lines.x+lines.y));
+    }
+    light+=(.12*tint+wire*(max(lines.x,lines.y)*(.68+.32*focus)+.6*joint))
+        *(.15+1.65*a+.38*iLook.z+.21*iLook.w)*falloff;
     light+=mix(tint,vec3(1.),.64)*joint*focus*falloff*(.12+.65*iBands.z);
     light+=vec3(.36,.16,.64)*exp(-32.*y)*(.45+iBands.y);
     // Cooler reflected light fades out well before the vanishing point.
     light+=tint.bgr*lines.y*focus*falloff*(.13+.04*nearField*bend);
-    float vignette=1.-.72*smoothstep(.22,1.42,length(screen));
+    float vignette=1.-gridFade*smoothstep(.22,1.42,length(screen));
     color=vec4(iLensHDR?max(1.65*light*vignette,vec3(0.)):1.-exp(-1.65*light*vignette),1.);
 }

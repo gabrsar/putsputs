@@ -1,7 +1,17 @@
 // @putsputs-sharp-canvas
+// @element-color 161
 // Bordado · as linhas de cada faixa de áudio costuram o mesmo desenho de linho.
 const model=a.presetParams?.stitchMode??0;
 const pace=a.presetParams?.stitchSpeed??1;
+const threadWidth=(a.presetParams?.threadWidth??1);
+s.clearDrawing??=()=>{
+ if(s.bloom){s.raster.stitches.length=0;return;}
+ const cloth=s.cloth;
+ cloth.stitches.length=cloth.painted=0;
+ cloth.canvas.width=0;
+ if(cloth.landscape&&cloth.route===cloth.landscape.length)cloth.route=0;
+};
+s.bloom=!!(model&1);
 if(model&1){
  drawBloom();
  return;
@@ -107,7 +117,7 @@ const nextCloth=()=>{
  s.cloth=makeCloth(previous?(previous.motif+1)%6:0);
  if(previous)previous.canvas.width=previous.canvas.height=0;
 };
-if(!s.cloth||s.clothDesign!==(model&15)||a.mouse?.clicked||a.keyboard?.pressed('KeyN')){
+if(!s.cloth||s.clothDesign!==(model&15)||a.mouse?.clicked){
  nextCloth();
  s.clothDesign=model&15;
  s.dispose=()=>{s.cloth.canvas.width=s.cloth.canvas.height=0;};
@@ -146,11 +156,11 @@ for(const thread of cloth.landscape?[]:cloth.threads){
   const twist=.5+.5*Math.sin(thread.index*.67+band*2.1);
   const tension=clamp(thread.power*.55+cloth.tug*.58);
   const lift=(thread.index%3===0?1:-.40)*(.002+length*.055+thread.power*.006)*(1.2-.42*tension);
-  thread.needle={x,y,tx:x1,ty:y1,born:cloth.clock};
+  thread.needle={x,y,tx:x1,ty:y1,born:cloth.clock,hue:a.elementHue?.(band*3,band===4)};
   cloth.stitches.push({
    x,y,x1,y1,bx:(x+x1)*.5-dy*(lift+tuck),by:(y+y1)*.5+dx*(lift+tuck),
    weight:((band ? .007:.005)+thread.power*.002)*(.88+.23*twist+.14*tension),
-   band,form:thread.power*.33,twist:twist*(1-.48*tension),
+   band,hue:thread.needle.hue,form:thread.power*.33,twist:twist*(1-.48*tension),
   });
   thread.index++;
  }
@@ -161,14 +171,14 @@ if(cloth.landscape&&cloth.route<cloth.landscape.length){
   cloth.routeTime--;
   const path=cloth.landscape[cloth.route];
   const [x,y]=path.points[cloth.segment++], [x1,y1]=path.points[cloth.segment];
-  cloth.stitches.push({x,y,x1,y1,bx:(x+x1)*.5,by:(y+y1)*.5+.004,weight:path.weight,band:path.band,form:0});
+  cloth.stitches.push({x,y,x1,y1,bx:(x+x1)*.5,by:(y+y1)*.5+.004,weight:path.weight,band:path.band,hue:a.elementHue?.(path.band*3,path.band===4),form:0});
   if(cloth.segment>=path.points.length-1){cloth.route++;cloth.segment=0;}
  }
 }
 if(!cloth.hold&&!cloth.landscape&&cloth.threads.every(thread=>thread.index>=thread.steps))cloth.hold=cloth.clock;
 
 const ink=cloth.canvas,density=a.pixelDensity??1,surface=Math.max(1,Math.ceil(radius*2*density));
-if(ink.width!==surface||ink.height!==surface||cloth.paintStyle!==(model&240)){cloth.paintStyle=model&240;ink.width=ink.height=surface;cloth.painted=0;}
+if(ink.width!==surface||ink.height!==surface||cloth.paintStyle!==(model&240)||cloth.threadWidth!==threadWidth){cloth.paintStyle=model&240;cloth.threadWidth=threadWidth;ink.width=ink.height=surface;cloth.painted=0;}
 const stitchContext=ink.getContext('2d');
 stitchContext.setTransform(surface*.5,0,0,surface*.5,surface*.5,surface*.5);
 stitchContext.lineCap='round';
@@ -177,10 +187,10 @@ for(;cloth.painted<cloth.stitches.length;cloth.painted++){
  for(let pass=0;pass<3;pass++){
   const twist=point.twist??.5;
   const shift=pass===0?.003:pass===2?-.0008-.0014*twist:0;
-  const rainbow=(cloth.painted*.73+point.band*59)%360;
-  const fill=model&16?`hsl(${rainbow} 78% ${pass===1?48:72}%)`:colors[pass-1];
+  const rainbow=point.hue??(cloth.painted*.73+point.band*59)%360;
+  const fill=point.hue!=null||model&16?`hsl(${rainbow} 78% ${pass===1?48:72}%)`:colors[pass-1];
   stitchContext.strokeStyle=pass===0?(model&32?'#37334e':'rgba(65,42,25,.38)'):fill;
-  stitchContext.lineWidth=point.weight*(model&64?1.68:model&128?.58:1)*(pass===0?(model&32?2.2:1.65):pass===1?1:.19+.19*twist);
+  stitchContext.lineWidth=point.weight*threadWidth*(model&64?1.68:model&128?.58:1)*(pass===0?(model&32?2.2:1.65):pass===1?1:.19+.19*twist);
   stitchContext.beginPath();stitchContext.moveTo(point.x,point.y+shift);
   if(point.form>.57)stitchContext.bezierCurveTo(point.bx,point.by+shift,point.bx-(point.y1-point.y)*.44,point.by+(point.x1-point.x)*.44+shift,point.x1,point.y1+shift);
   else stitchContext.quadraticCurveTo(point.bx,point.by+shift,point.x1,point.y1+shift);
@@ -234,9 +244,12 @@ for(const thread of cloth.threads){
  const px=cx+(n.x+(n.tx-n.x)*phase)*radius,py=cy+(n.y+(n.ty-n.y)*phase)*radius;
  const turn=thread.band%2?-1:1;
  const eyeX=px+turn*radius*.032,eyeY=py-radius*(.041+.021*Math.sin(phase*Math.PI));
- ctx.strokeStyle=palette[thread.band][0];ctx.lineWidth=1+thread.power*.55;
- ctx.beginPath();ctx.moveTo(px,py);
- ctx.bezierCurveTo(px+turn*radius*.11,py+radius*.026,eyeX+turn*radius*.09,eyeY-radius*.071,eyeX,eyeY);
+ ctx.strokeStyle=n.hue==null?palette[thread.band][0]:`hsl(${n.hue} 78% 48%)`;ctx.lineWidth=(1+thread.power*.55)*threadWidth;
+ // Thread leaves the last puncture and pulls taut as the needle descends.
+ const slack=radius*(.012+.094*Math.sin(phase*Math.PI));
+ const rootX=cx+n.x*radius,rootY=cy+n.y*radius;
+ ctx.beginPath();ctx.moveTo(rootX,rootY);
+ ctx.bezierCurveTo(rootX+turn*slack,rootY+slack*.26,eyeX+turn*slack*.85,eyeY-slack*.67,eyeX,eyeY);
  ctx.stroke();
  ctx.strokeStyle='#514f4e';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(px,py);ctx.lineTo(eyeX,eyeY);ctx.stroke();
  ctx.strokeStyle='#fff7e6';ctx.lineWidth=.75;ctx.beginPath();ctx.moveTo(px,py-.6);ctx.lineTo(eyeX,eyeY-.6);ctx.stroke();
@@ -271,7 +284,7 @@ function drawBloom(){
   const stepTime = 1 / 40;
   const stitchLife = 59;
 
-  if (!s.raster || a.mouse?.clicked || a.keyboard?.pressed('KeyN')) {
+  if (!s.raster || a.mouse?.clicked) {
     s.raster = {
       time: 0, accumulator: 0, row: 0, across: 1, down: 1, distance: 0,
       x: left, y: top, serial: 0, used: 0, energy: 0, color: 0, stitches: [],
@@ -297,7 +310,7 @@ function drawBloom(){
   const response = 1 - Math.exp(-dt / .24);
   raster.energy += (clamp(music.energy ?? fallbackEnergy) - raster.energy) * response;
   raster.color += (frequency * 124 + (music.trend ?? 0) * 15 - raster.color) * response;
-  const threadHue = length => ((model&16?length*470:390) + raster.color + length * 132 + Math.sin(length * 7) * 20) % 360;
+  const threadHue = length => a.elementHue?.(Math.floor(length/spoolLength)*3) ?? ((model&16?length*470:390) + raster.color + length * 132 + Math.sin(length * 7) * 20) % 360;
 
   const waveform = a.waveform || [];
   let squares = 0;
@@ -373,7 +386,7 @@ function drawBloom(){
     p.strokeWeight(2.5);
     p.stroke(30, 35, 20, fade * 72);
     p.line(x0 + 1, y0 + 1.4, x1 + 1, y1 + 1.4);
-    p.strokeWeight(1.9 + stitch.peak * .6);
+    p.strokeWeight((1.9 + stitch.peak * .6)*threadWidth);
     p.stroke(stitch.hue, 73, 55 + stitch.peak * 23, fade * 245);
     p.line(x0, y0, x1, y1);
     p.strokeWeight(.65);
@@ -432,7 +445,7 @@ function drawBloom(){
     fabric.moveTo(strand[begin].x0, strand[begin].y0);
     for (let i = begin; i < end; i++) fabric.lineTo(strand[i].x1, strand[i].y1);
     fabric.strokeStyle = thread;
-    fabric.lineWidth = model&64?4.4:model&128?1.4:2.7;
+    fabric.lineWidth = (model&64?4.4:model&128?1.4:2.7)*threadWidth;
     fabric.stroke();
   }
   fabric.restore();

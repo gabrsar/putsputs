@@ -1,4 +1,5 @@
 // @putsputs-sharp-canvas
+// @element-color 208
 // POLAR / observatório espiral: histórico facetado, sem emenda.
 /* global p, a, s */
 const dt=Math.min(.06,(a.dt??1/60)/Math.max(.2,a.rhythm?.speed??1)),w=p.width,h=p.height;
@@ -24,7 +25,7 @@ const sample=(array,u)=>{
 };
 
 if(s.bandCount!==bands.length){s.smoothed=new Float32Array(bands.length);s.bandCount=bands.length;}
-s.rows??=[];s.nextRow??=0;
+s.rows??=[];s.nextRow??=0;s.rowSerial??=0;
 for(let i=0;i<strengths.length;i++){
  const previous=s.smoothed[i],target=strengths[i];
  s.smoothed[i]=previous+(target-previous)*(1-Math.exp(-dt/(target>previous?(superLive?.12:.23):(superLive?.36:.53))));
@@ -38,7 +39,8 @@ s.sheen=ease(s.sheen??0,a.reducedMotion?0:clamp(a.rhythm?.onset??0),.24);
 if(t>=s.nextRow){
  // As faixas mais sustentadas ficam na trama por mais tempo.
  const hold=Math.min(.89,.65+s.energy*.18+s.high*.10);
- s.rows.push({born:s.nextRow,values:s.smoothed.slice(),low:s.low,high:s.high,energy:s.energy,hold,sheen:s.sheen});
+ const id=s.rowSerial++;
+ s.rows.push({hue:a.elementHue?.(id),born:s.nextRow,values:s.smoothed.slice(),low:s.low,high:s.high,energy:s.energy,hold,sheen:s.sheen});
  s.nextRow+=.10;
 }
 s.rows=s.rows.filter(row=>t-row.born<12);
@@ -50,10 +52,10 @@ light.addColorStop(.37,'rgba(12,64,108,'+(.09+s.high*.17)+')');
 light.addColorStop(1,'rgba(1,5,18,0)');
 ctx.fillStyle=light;ctx.fillRect(0,0,w,h);
 s.phase??=0;
-s.phase+=dt*.049;
+s.phase+=dt*(a.presetParams?.loomSpin??.049);
 p.translate(w*.5,h*(sunset?.53:.5));p.rotate(sunset?Math.sin(s.phase)*.14:s.phase);
 p.colorMode(p.HSB,360,100,100,255);p.noStroke();
-const R=Math.hypot(w,h)*.58,TAU=Math.PI*2,segments=96;
+const R=Math.hypot(w,h)*(a.presetParams?.loomScale??.58),TAU=Math.PI*2,segments=96;
 // Perspectiva elíptica e torção por idade dão profundidade sem círculos pulsantes.
 for(const row of s.rows){
   const age=(t-row.born)/duration;if(age>=1)continue;
@@ -67,7 +69,7 @@ for(const row of s.rows){
     const crown=Math.sin(angle*5-age*6-row.born*.38)*(.002+row.low*.009);
     const power=v**(superLive?.43:.69);
     const raised=(power*(superLive?.087:.043)+crown)*R,r1=radius+raised,r2=r1+radialStep*(.4+power*1.35);
-    const hue=sunset?12+reflected(u)*38+age*35:(cold?182+reflected(u)*87+row.high*18:(168+reflected(u)*184+age*57+row.born*.9+row.high*39)%360);
+    const hue=row.hue??(sunset?12+reflected(u)*38+age*35:(cold?182+reflected(u)*87+row.high*18:(168+reflected(u)*184+age*57+row.born*.9+row.high*39)%360));
     const point=(r,a)=>{const f=facets?1-.26*Math.abs(Math.cos(4*a)):1;return [Math.cos(a)*r*f,Math.sin(a)*r*.78*f-age*R*.08];};
     p.fill(hue,superLive?96:88,55+power*(42+sheen*16),power*fade*(superLive?216+row.energy*39:190+row.energy*47));
     p.quad(...point(r1,angle),...point(r1,angle+span),...point(r2,angle+span),...point(r2,angle));
@@ -77,7 +79,7 @@ for(const row of s.rows){
 // O núcleo mostra o espectro atual, espelhado e interpolado.
 p.noFill();p.blendMode(p.ADD);
 for(let filament=0;filament<4;filament++){
-  p.stroke(sunset?18+filament*11:(190+filament*55)%360,70,100,energy*70);p.strokeWeight(filament? .7:1.4);p.beginShape();
+  p.stroke(a.elementHue?.(filament,true)??(sunset?18+filament*11:(190+filament*55)%360),70,100,energy*70);p.strokeWeight(filament? .7:1.4);p.beginShape();
   for(let j=0;j<=192;j++){
     const u=j/192,theta=u*TAU;
     const r=R*(.085+sample(s.smoothed,u)*.036+filament*.011+Math.sin(theta*6-t*.38+filament*.6)*(.003+ s.low*.008));
@@ -100,8 +102,12 @@ if(sunset){
   ctx.scale(1,-1);
   for(let y=0;y<bottom;y+=6){
    const slice=Math.min(6,bottom-y);
-   const shift=Math.sin(y*.088-t*1.7)*Math.min(12,2+y*.05);
-   ctx.drawImage(source,0,(horizon-y-slice)*pixelY,source.width,slice*pixelY,shift,-y-slice,w,slice);
+   // Each ripple carries the bass recorded when it left the horizon.
+   const row=s.rows[s.rows.length-1-Math.floor(y/bottom*32)];
+   const swell=row?.low??0,depth=y/bottom;
+   const shift=Math.sin(depth*32-t*1.7+swell*.86)*Math.min(12,2+y*.05)
+     *(a.reducedMotion?.25:.56+swell*.84);
+   ctx.drawImage(source,0,(horizon-y-slice)*pixelY,source.width,slice*pixelY,shift-Math.abs(shift),-y-slice,w+2*Math.abs(shift),slice);
   }
  }finally{ctx.restore();}
  const dusk=ctx.createLinearGradient(0,horizon,0,h);

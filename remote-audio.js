@@ -46,6 +46,10 @@
     get needsResume() { return connected && !running; },
     get waitingForHost() { return restoring; },
     get connected() { return connected; },
+    get recordingTrack() {
+      if (!connected || !running || !popup || popup.closed) return null;
+      try { return popup.putsCaptureAudioTrack?.() ?? null; } catch { return null; }
+    },
     get sourceType() { return connected ? sourceType : null; },
     open() {
       if (!channel) {
@@ -69,6 +73,7 @@
       channel.postMessage({ type: 'hello' });
       message('');
     },
+    leave: clear,
     detach() {
       if (active) channel?.postMessage({ type: 'stop' });
       clear();
@@ -98,10 +103,16 @@
   };
 
   if (channel) {
+    // Recover the same-origin capture window after reloading its opener.
+    window.addEventListener('message', event => {
+      if (event.origin === location.origin && event.data?.type === 'puts-capture-host' &&
+          event.source?.name === popupName) popup = event.source;
+    });
     channel.onmessage = ({ data }) => {
       if(active && data?.type==='capture-result'){
         if(data.result==='requested')window.putsMetrics?.request(data.mic?'mic':'system');
         else window.putsMetrics?.event('capture_result',data.result);
+        // The capture window owns its retry dialog and the next user gesture.
         return;
       }
       if ((!active && !discovering) || !['state', 'data'].includes(data?.type)) return;
@@ -127,6 +138,7 @@
         disconnect({preserveRemote:true});
         groupEngine.reset();
         mode = 'remote';
+        window.avsPlayer?.externalStarted?.(false);
         if (window.PutsOnboarding?.active) document.dispatchEvent(new Event('puts-audio-selected'));
       }
       if (data.type === 'data' && data.wave && running && !data.muted) {

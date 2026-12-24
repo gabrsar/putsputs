@@ -63,3 +63,12 @@ Append the ID to `PutsVFD.models` in `vfd-core.js`, add the corresponding label 
 ## Design references
 
 The collection uses original drawings. Research included the published descriptions for Posy’s [VFD Displays](https://www.youtube.com/watch?v=PkPSDOjhxwM) and [Segmented Displays](https://www.youtube.com/watch?v=RTB5XhjbgZA), [segment layouts and templates](https://github.com/upiir/posy_design_into_real_display) and [Technics SH-8066 photographs](https://www.ebay.com/itm/313882060191). Tape Counter explores alternate numeral construction with curved corners and an independent flag for 1. Exact hardware in the videos could not be confirmed.
+
+
+### Refinamento de câmera, paletas e vidro
+
+A rota alterna plano geral, macro leve (campo vertical mínimo de 92% da peça) e médio (62%). A cada 18 planos há uma oportunidade de detalhe mais fechado, apenas se o alvo for um indicador emissivo rastreável; escalas mecânicas e áreas sem rastreamento mantêm contexto. Os campos incluem componentes vizinhos, com centro limitado à abertura.
+
+Paletas multicoloridas distribuem três paradas espaciais no fósforo principal, inclusive nas peças originalmente monocromáticas. A distribuição segue a largura da peça, ou a altura em peças verticais; cores auxiliares continuam seguindo sua função. As posições e cores ficam fixas na arte e são recalculadas apenas ao trocar a paleta. Original e opções monocromáticas permanecem disponíveis.
+
+Glass blur usa ruído Perlin de gradiente em até três marcas alongadas e esparsas na superfície externa. A máscara varia com a seed e a peça, pode estar ausente, e não acompanha o áudio ou a tela. O desfoque local é mais leve e usa a textura de detalhe em macro, mantendo a maior parte do vidro nítida.

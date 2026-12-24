@@ -6,6 +6,48 @@ const vm=require('node:vm');
 const source=fs.readFileSync(path.join(__dirname,'../shader-studio.js'),'utf8')+'\nShaderStudio';
 const studio=vm.runInNewContext(source);
 
+test('dynamic hues follow element IDs or a private sequence for each scene',()=>{
+  const palette=studio.createElementPalette();
+  const frame={seed:1337,presetParams:{dynamicColor:false}};
+  assert.equal(palette(frame),undefined);
+  frame.presetParams.dynamicColor=true;
+  const hue=palette(frame);
+  assert.equal(hue(),hue(0));
+  assert.ok(hue(-1)>=0&&hue(-1)<360);
+  assert.equal(hue(43),studio.elementHue(1337,43));
+  assert.equal(palette(frame)(),hue(1));
+  assert.ok(Math.abs(hue(1)-hue(0))<=6);
+  assert.notEqual(hue(1),hue(0));
+  assert.equal(studio.createElementPalette()(frame)(),hue(0));
+  assert.equal(palette({...frame,seed:42})(),studio.elementHue(42,0));
+});
+
+test('dynamic palettes keep close shades and reserve complements for explicit accents',()=>{
+  const palette=studio.createElementPalette('// @element-color 356 167');
+  const distance=(a,b)=>Math.abs((a-b+540)%360-180);
+  for(const model of [0,1,97]){
+    const hue=palette({seed:3881873095,presetParams:{dynamicColor:true,model}});
+    assert.ok(distance(hue(0),model===1?167:356)<=20);
+    for(let i=-64;i<64;i++){
+      assert.ok(distance(hue(i),hue(0))<=24);
+      assert.ok(distance(hue(i,true),hue(0))>=168);
+      assert.ok(distance(hue(i),hue(i+1))<=6);
+    }
+  }
+});
+
+test('dynamic GLSL helpers are opt-in and preserve source line numbers',()=>{
+  const original=studio.template;
+  assert.equal(studio.elementShader(original),original);
+  assert.equal(studio.supportsElementColors(original),false);
+  assert.equal(studio.supportsElementColors('a.elementHue?.(id)'),true);
+  const source='#version 300 es\r\nprecision highp float;\r\n // @element-color\r\nvoid main(){}';
+  const expanded=studio.elementShader(source);
+  assert.equal(studio.supportsElementColors(source),true);
+  assert.match(expanded,/uniform float iElementHue;/);
+  assert.equal(expanded.split('\n')[3],'void main(){}');
+});
+
 test('GLSL controls survive portable source round trips',()=>{
   const code=studio.template.replace('1 24 1 8','1 24 1 15').replaceAll('\n','\r\n');
   const restored=JSON.parse(JSON.stringify({code})).code;

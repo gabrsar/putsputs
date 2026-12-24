@@ -71,7 +71,9 @@ window.createFirePilot = function(preferGPU) {
     const canvas=backend.canvas,w=Math.max(1,Math.round(p.width*a.shaderScale)),h=Math.max(1,Math.round(p.height*a.shaderScale));
     if(canvas.width!==w)canvas.width=w;if(canvas.height!==h)canvas.height=h;
     canvas.dataset.backend=status;accumulator+=Math.min(.1,a.dt);
-    while(accumulator>=1/30){accumulator-=1/30;backend.step(ticks++,Math.round(80+175*Math.min(1,a.bass||0)));}
+    const baseFuel=a.presetParams?.emberFuel??80,bassFuel=a.presetParams?.emberBass??175;
+    const fuel=Math.min(255,Math.round(baseFuel+bassFuel*Math.min(1,a.bass||0)));
+    while(accumulator>=1/30){accumulator-=1/30;backend.step(ticks++,fuel);}
     backend.show();if(a.directWebGL)a.presentWebGL(canvas);else p.drawingContext.drawImage(canvas,0,0,p.width,p.height);
   },dispose(){disposed=true;backend.dispose();}};
 };

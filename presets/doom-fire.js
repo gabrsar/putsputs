@@ -27,7 +27,8 @@ p.blendMode(p.BLEND);p.colorMode(p.RGB,255);
 const FW=Math.min(240,Math.max(112,Math.round(w*.36))),FH=144;
 const fuelAt=x=>{const pos=x/Math.max(1,FW-1)*Math.max(0,strengths.length-1),i=Math.floor(pos),f=pos-i;return value(i)*(1-f)+value(i+1)*f;};
 if(!s.heat||s.fw!==FW){
- s.fw=FW;s.heat=new Float32Array(FW*FH);s.next=new Float32Array(FW*FH);s.fire=p.createImage(FW,FH);s.fuel=new Float32Array(FW);s.glow=null;s.tick=0;s.embers=[];
+ s.fw=FW;s.heat=new Float32Array(FW*FH);s.next=new Float32Array(FW*FH);s.fire=p.createImage(FW,FH);
+ s.fire.loadPixels();s.glow=null;s.lift=new Float64Array(FW);s.fuel=new Float32Array(FW);s.tick=0;s.embers=[];
  s.palette=Array.from({length:256},(_,i)=>{const v=i/255;return [Math.round(255*clamp(v*2.9)),Math.round(235*Math.pow(clamp((v-.17)*1.45),1.2)),Math.round(155*Math.pow(clamp((v-.70)*3.3),1.4))];});
  for(let x=0;x<FW;x++){
   const fuel=clamp(.12+fuelAt(x)*.72)*(.45+.55*p.noise(x*.042,3));
@@ -40,22 +41,26 @@ s.coals??=0;
 s.coals+=(low-s.coals)*-Math.expm1(-dt/2.4);
 const draft=(a.reducedMotion?.25:1)*(p.noise(27,t*.15)-.5);
 s.cooling+=((1.16-s.coals*.33+draft*.23)-s.cooling)*(1-Math.exp(-dt/.42));
+const turbulence=(a.presetParams?.flameTurbulence??1);
+const coolingGain=(a.presetParams?.heatLoss??1);
 const heatGlow=Math.round(Math.min(1,.20+s.coals*.53)*24);
 const fuelAttack=-Math.expm1(-1/(30*.22)),fuelRelease=-Math.expm1(-1/(30*1.25));
 s.tick+=dt;let steps=0;
 while(s.tick>=1/30&&steps++<3){
  s.tick-=1/30;const wind=(p.noise(t*.18,14)-.5)*(1+high*3)+trend+draft*.65;
+ // Vertical displacement is constant along the entire column.
+ for(let x=0;x<FW;x++)s.lift[x]=p.noise(x*.035,t*.3)*2.1;
  for(let y=0;y<FH-1;y++){
   const curl=Math.sin(y*.061-t*1.3)*(1.2+low*1.1);
   for(let x=0;x<FW;x++){
    const shift=wind+curl+(p.noise(x*.028,y*.027,t*.22)-.5)*5;
-   const xx=Math.max(1,Math.min(FW-2,x+shift)),x0=Math.floor(xx),fx=xx-x0;
-   const yy=Math.min(FH-1,y+1.4+p.noise(x*.035,t*.3)*2.1),y0=Math.floor(yy),fy=yy-y0,y1=Math.min(FH-1,y0+1);
+   const xx=Math.max(1,Math.min(FW-2,x+shift*turbulence)),x0=Math.floor(xx),fx=xx-x0;
+   const yy=Math.min(FH-1,y+1.4+s.lift[x]),y0=Math.floor(yy),fy=yy-y0,y1=Math.min(FH-1,y0+1);
    const row0=s.heat[y0*FW+x0]*(1-fx)+s.heat[y0*FW+x0+1]*fx;
    const row1=s.heat[y1*FW+x0]*(1-fx)+s.heat[y1*FW+x0+1]*fx;
    const heat=row0*(1-fy)+row1*fy;
    const cooling=.0026+rand(0,.0038)+(1-y/FH)*.001;
-   s.next[y*FW+x]=Math.max(0,heat-cooling*s.cooling);
+   s.next[y*FW+x]=Math.max(0,heat-cooling*s.cooling*coolingGain);
   }
  }
  for(let x=0;x<FW;x++){
@@ -65,7 +70,8 @@ while(s.tick>=1/30&&steps++<3){
  }
  const swap=s.heat;s.heat=s.next;s.next=swap;
 }
-// Rebuild the exposure curve only when the coal bed changes tone.
+// Every pixel is authored here. Reuse the CPU buffer, with no canvas
+// readback or duplicate upload between simulation steps.
 const exposureChanged=s.glow!==heatGlow;
 if(exposureChanged){
  s.glow=heatGlow;
@@ -73,11 +79,10 @@ if(exposureChanged){
  s.exposedPalette=s.palette.map((_,i)=>s.palette[Math.round((i/255)**exposure*255)]);
 }
 if(steps||exposureChanged){
- s.fire.loadPixels();
  for(let i=0;i<s.heat.length;i++){const heat=clamp(s.heat[i]),c=s.exposedPalette[Math.round(heat*255)],j=i*4;s.fire.pixels[j]=c[0];s.fire.pixels[j+1]=c[1];s.fire.pixels[j+2]=c[2];s.fire.pixels[j+3]=255;}s.fire.updatePixels();
 }
 const g=fresh();g.smooth();g.image(s.fire,0,0,w,h);
-if(s.embers.length<60&&rand()<dt*(a.reducedMotion?2:6+s.coals*26))s.embers.push({x:rand(0,w),y:h*.96,age:0,speed:rand(30,90),seed:rand(0,100)});
+if(s.embers.length<60&&rand()<dt*(a.reducedMotion?2:6+s.coals*26)*(a.presetParams?.emberRate??1))s.embers.push({x:rand(0,w),y:h*.96,age:0,speed:rand(30,90),seed:rand(0,100)});
 for(const e of s.embers){e.age+=dt;e.x+=Math.sin(t*.8+e.seed)*dt*13;e.y-=e.speed*dt;g.noStroke();g.fill(255,145,45,clamp(1-e.age/4)*190);g.circle(e.x,e.y,.7+low*1.5);}s.embers=s.embers.filter(e=>e.age<4&&e.y>0);
 present(g,.08,2+heatGlow*.36);
 

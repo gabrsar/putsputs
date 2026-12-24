@@ -5,6 +5,7 @@
 const fragment = `#version 300 es
 precision highp float;
 uniform int iQuality;
+uniform vec2 iAuroraTuning;
 uniform vec3 iResolution;
 uniform float iTime;
 uniform vec4 iPhrase,iJourney,iEvents[8],iSpectrum[3];
@@ -42,7 +43,7 @@ vec3 curtains(vec2 p){
   float sheet=pow(fold,18.);
   float note=spectral(mod(x*.46+depth*.65+12.,11.));
   float lower=.13+depth*.085+.13*sin(x*.46+depth*.4+iTime*.26),altitude=y-lower;
-  float height=(.72+iPhrase.x*.80+note*.56)*(1.+.13*sin(era*.26+x*.22));
+  float height=iAuroraTuning.y*(.72+iPhrase.x*.80+note*.56)*(1.+.13*sin(era*.26+x*.22));
   float vertical=smoothstep(-.025,.075,altitude)*exp(-max(0.,altitude)/(height*.58));
   float crown=1.-smoothstep(height*.72,height*1.65,altitude);
   float fiber=.5+.5*sin(rayPhase);
@@ -62,7 +63,7 @@ vec3 curtains(vec2 p){
   float density=sheet*vertical*crown*fibers,depthFade=exp(-depth*.085);
   glow+=transmission*(tint*density*(.056+note*.12+charge*.09)+vec3(.16,.63,.48)*sheet*silver*.095)*depthFade;
   transmission*=1.-density*.045;
- }return glow;
+ }return glow*iAuroraTuning.x;
 }
 void mainImage(out vec4 color,in vec2 pixel){
  vec2 p=(2.*pixel-iResolution.xy)/iResolution.y;
@@ -135,6 +136,8 @@ if (canvas.width !== width) canvas.width = width;
 if (canvas.height !== height) canvas.height = height;
 gl.viewport(0, 0, width, height);
 gl.useProgram(program);
+s.auroraTuningUniform??=gl.getUniformLocation(program,'iAuroraTuning');
+gl.uniform2f(s.auroraTuningUniform,(a.presetParams?.curtainLight??1),(a.presetParams?.curtainHeight??1));
 s.effectQuality??=gl.getUniformLocation(program,'iQuality');
 gl.uniform1i(s.effectQuality,a.shaderTier??3);
 gl.uniform3f(resolution, width, height, 1);

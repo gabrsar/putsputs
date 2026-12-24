@@ -1,5 +1,6 @@
 #version 300 es
 precision highp float;
+// @element-color 226
 uniform vec4 iLook;
 bool hasOption(int id){return (int(iLook.x)&(1<<(id-1)))!=0;}
 // @optics shader-space-planes
@@ -9,6 +10,9 @@ uniform vec3 iBands;
 uniform sampler2D iAudio;
 uniform float iTime;
 uniform float relevo; // @slider 0 2 0.05 1
+uniform float sceneZoom; // @slider 0.65 1.8 0.01 1
+uniform float layerSpread; // @slider 0.2 1 0.01 0.62
+uniform float layerShear; // @slider -1 1 0.01 0.24
 out vec4 color;
 
 float spectrum(float x){
@@ -17,6 +21,7 @@ float spectrum(float x){
 void main(){
     float px=1./iResolution.y;
     vec2 p=(gl_FragCoord.xy-.5*iResolution.xy)*px;
+  p /= sceneZoom;
     vec3 light=vec3(.004,.007,.022);
     if(hasOption(4)||hasOption(5)){
         float r=max(.001,length(p));
@@ -38,7 +43,7 @@ void main(){
             plane=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*p;
         }
         float span=1.+.06*(1.-depth)*sin(iTime*.34+depth*3.);
-        float x=(plane.x-.24*(depth-.5))/(scale*span);
+        float x=(plane.x-layerShear*(depth-.5))/(scale*span);
         // The fill and glow both vanish past the edge of each plane.
         if(abs(x)>=.76)continue;
         float u=x*.66+.5;
@@ -52,11 +57,12 @@ void main(){
         float bin=(float(i)+sampleU)/12.;
         float a=spectrum(.001*exp2(9.8*bin));
         float flex=sin(x*5.8+depth*6.2-iTime*.73);
-        float floorY=-.39+.62*depth+x*.085+.028*scale*flex;
+        float floorY=-.39+layerSpread*depth+x*.085+.028*scale*flex;
         floorY+=.065*mix(iLook.y,iLook.w,depth);
         float lift=scale*(.03+.24*a*relevo+.012*flex);
         float d=plane.y-floorY-lift;
         vec3 tint=mix(vec3(.1,1.,.76),vec3(.66,.21,1.),depth);
+        tint=elementColor(float(i),tint);
         // Shade from the moving crest towards the base in either direction.
         float inside=min(plane.y-floorY-min(lift,0.),max(lift,0.)-(plane.y-floorY));
         float fill=mask*smoothstep(-px,px,inside)*smoothstep(0.,px,abs(lift));

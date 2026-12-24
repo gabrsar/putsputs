@@ -3,7 +3,7 @@
 // @putsputs-native-host-v1
 /* global p, a, s */
 // One instanced draw for the entire spiral. Each row stores a frozen spectrum.
-const bins=384, rows=12, interval=.125;
+const bins=384, rows=12, interval=(a.presetParams?.cochleaHistory??0.125);
 if(!s.gl){
   const canvas=document.createElement('canvas');
   const gl=canvas.getContext('webgl2',{alpha:false,antialias:true,depth:true});
@@ -152,6 +152,10 @@ gl.viewport(0,0,w,h);
 gl.clearColor(.006,.009,.028,1);
 gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
 const dt=Math.min(.1,Math.max(0,a.analysisDt??a.dt??1/60));
+if(s.historyInterval!==undefined && s.historyInterval!==interval){
+  s.elapsed*=interval/s.historyInterval;
+}
+s.historyInterval=interval;
 s.elapsed+=dt;
 if(s.elapsed>=interval){
   s.data.copyWithin(bins,0,(rows-1)*bins);
@@ -162,11 +166,11 @@ for(let i=0;i<bins;i++){
   const x=i/bins;
   const f=(.002+.96*x*x)*Math.max(0,fft.length-1);
   const k=Math.floor(f);
-  const target=Math.min(1,(fft[k]||0)*(1-f+k)+(fft[k+1]||0)*(f-k));
+  const target=Math.min(1,(a.presetParams?.cochleaGain??1)*((fft[k]||0)*(1-f+k)+(fft[k+1]||0)*(f-k)));
   s.data[i]+=(target-s.data[i])*(-Math.expm1(-dt/(target>s.data[i]?.038:.23)));
 }
 const model=a.presetParams?.model??0;
-if(!(model&64))s.spin+=(a.dt??1/60)*(.085+.13*(a.bass||0));
+if(!(model&64))s.spin+=(a.dt??1/60)*((a.presetParams?.cochleaOrbit??0.085)+.13*(a.bass||0));
 const tilt=model&32?1.46:model&64?.62:.62+.09*Math.sin(.16*a.time);
 gl.uniform1i(s.model,model);
 gl.uniform2f(s.sky,a.time*.19,a.mid||0);

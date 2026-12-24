@@ -1,0 +1,182 @@
+// Run against the canonical development server with an isolated Chrome profile.
+const {chromium}=require('../lab-src/node_modules/playwright');
+const assert=require('node:assert/strict');
+const url='http://localhost:7777/?preset=shader-club-fog&controls=1&visual-speed=0.55&visual-brightness=1&render-quality=auto&preset-seed=1337';
+(async()=>{
+ const browser=await chromium.launch({channel:'chrome',args:['--enable-gpu','--mute-audio']});
+ try{
+  const page=await browser.newPage({locale:'pt-BR',viewport:{width:1280,height:820}});
+  page.setDefaultTimeout(8000);
+  const errors=[];
+  page.on('pageerror',error=>errors.push(error.message));
+  await page.addInitScript(()=>localStorage.setItem('putsputs-analytics','no'));
+  await page.goto(url);
+  await page.waitForFunction(()=>typeof state!=='undefined'&&state.surface?.gl&&state.show);
+  const click=name=>page.locator('#control-studio').getByRole('button',{name,exact:true}).click();
+  const variants=['Mar de laser','Leques','Ampulheta','Cortina de luz','Cilindro de luz','Leque azul','Lasers móveis'];
+  for(const [index,label] of variants.entries()){
+   await click(label);
+   await page.waitForFunction(i=>state.show?.scene===i&&state.show.selected===i,index);
+   assert.equal(await page.evaluate(()=>state.surface.gl.getError()),0);
+  }
+  for(const label of ['Névoa densa','Reflexo fosco','Canhões giratórios','Varredura na fumaça'])await click(label);
+  await page.waitForFunction(()=>a.presetParams.model===(4096|39));
+  await click('Automático');
+  await page.waitForFunction(()=>state.show?.selected===-1&&a.presetParams.model===39);
+  for(const [label,mask] of [['Vai e vem',8192],['Passos no grave',16384],['Órbita',32768],['Intenso',131072],['Dança livre',524288],['Pulso no grave',1048576],['Pisca no tempo',2097152]]){
+   await click(label);
+   await page.waitForFunction(mask=>!!(a.presetParams.model&mask),mask);
+  }
+  await page.setViewportSize({width:390,height:844});
+  // The controls occupy the bottom of a phone screen. Check both layouts.
+  await page.waitForFunction(()=>state.surface.canvas.width<=390&&state.surface.canvas.height>0);
+  await click('Fechar ajustes');
+  await page.waitForFunction(()=>state.surface.canvas.height>state.surface.canvas.width);
+  assert.equal(await page.locator('#error').textContent(),'');
+  assert.deepEqual(errors,[]);
+
+  // Drive the actual program with a deterministic input. No media playback
+  // or wall-clock sleeps are needed to check the 16-beat handoffs.
+  const result=await page.evaluate(async()=>{
+   const render=new Function('p','a','s',await (await fetch('/presets/shader-club-fog.js')).text());
+   const p={width:160,height:90},s={};
+   const a={directWebGL:true,presentWebGL(){},time:0,dt:0,analysisDt:0,seed:1337,
+    shaderTier:0,presetParams:{model:0},rhythm:{confidence:1,phaseConfidence:1,bpm:120,beatPhase:0,energy:.6}};
+   render(p,a,s);
+   const {gl,program,motor,cue}=s.surface;
+   function pixels(){
+    const data=new Uint8Array(p.width*p.height*4);
+    gl.readPixels(0,0,p.width,p.height,gl.RGBA,gl.UNSIGNED_BYTE,data);
+    return data;
+   }
+   const first=pixels(),pose=Array.from(gl.getUniform(program,motor));
+   // Isolate each projected shadow from the underlying smoke on the same frame.
+   const initialHull=s.room.hull.slice(),initialBody=s.room.body.slice();
+   const clear=initialHull.slice();
+   for(let i=2;i<clear.length;i+=3)clear[i]+=20;
+   gl.uniform3fv(s.surface.hull,clear);gl.drawArrays(gl.TRIANGLES,0,3);
+   const exposed=pixels();
+   let shadow=0;
+   for(let j=1;j<first.length;j+=4){
+    const y=2*Math.floor(j/(4*p.width))/p.height-1;
+    if(y<-.57&&exposed[j]-first[j]>32)shadow++;
+   }
+   // Move the front edge across two pixel centers with no occluders or HDR.
+   // Its core should brighten near the lens and spill a short distance past it.
+   function edgeAt(row){
+    const y=(2*row+1)/p.height-1;
+    gl.uniform4f(motor,(y-.25)/2.78,0,1.8,0);
+    gl.drawArrays(gl.TRIANGLES,0,3);
+    const rgb=pixels();
+    const at=(x,j,channel)=>rgb[4*(j*p.width+x)+channel];
+    return {core:at(80,row,0),side:at(128,row,0),halo:at(80,row-2,1),dark:at(80,row-14,1)};
+   }
+   const center=edgeAt(45),offAxis=edgeAt(22);
+   let movement=0,steered=false,blackout=false,clock=0,wake=0;
+   const history=gl.createFramebuffer();
+   function inspectWake(){
+    gl.activeTexture(gl.TEXTURE4);
+    const texture=gl.getParameter(gl.TEXTURE_BINDING_2D);
+    gl.activeTexture(gl.TEXTURE0);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,history);
+    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texture,0);
+    const {width,height}=s.surface.air;
+    const floating=gl.getParameter(gl.IMPLEMENTATION_COLOR_READ_TYPE)!==gl.UNSIGNED_BYTE;
+    const data=new (floating?Float32Array:Uint8Array)(width*height*4);
+    gl.readPixels(0,0,width,height,gl.RGBA,floating?gl.FLOAT:gl.UNSIGNED_BYTE,data);
+    gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+    for(let j=3;j<data.length;j+=4){
+     if(data[j]<(floating?.055:14))continue;
+     const x=(2*((j>>2)%width)/width-1)*p.width/p.height;
+     const y=2*Math.floor(j/(width*4))/height-1;
+     const b=s.room.body;
+     if(Math.hypot(x-b[0],y-b[1])>.25&&Math.hypot(x-b[4],y-b[5])>.22&&Math.hypot(x-b[8],y-b[9])>.21)wake++;
+    }
+   }
+   const cues=[],previous=initialBody.slice();
+   let wraps=0,left=0,right=0;
+   const overlaps=new Set();
+   for(let i=1;i<=106*20;i++){
+    a.analysisTime=i/20;a.analysisDt=.05;
+    a.dt=.05*(i<=400?.55:1.25);a.time+=a.dt;
+    a.rhythm.beatPhase=(i%10)/10;
+    render(p,a,s);
+    const {body,spin}=s.room;
+    for(let id=0;id<3;id++){
+     const k=4*id+1,dy=body[k]-previous[k];
+     if(Math.abs(spin[id])>3.5)throw Error('Rapid spin');
+     if(previous[k]<-1.2&&body[k]>1.2)wraps++;
+     else if(!(dy<0&&dy>-.026))throw Error('Discontinuous descent at '+i);
+    }
+    previous.set(body);
+    if(s.show.scene===6&&s.show.count===1){
+     const [x,y,u,v]=gl.getUniform(program,motor);
+     if(Math.abs(x+u)+Math.abs(y+v)>.001)throw Error('Lost opposite projector');
+     left=Math.min(left,x);right=Math.max(right,x);
+    }
+    if(s.show.outgoing){
+     const weight=gl.getUniform(program,cue)[1];
+     if(weight>.45&&weight<.55)overlaps.add(s.show.count);
+     if(gl.isEnabled(gl.BLEND))throw Error('Blend state leaked');
+    }
+    if(i===36){
+     const nextPose=gl.getUniform(program,motor);
+     steered=pose.some((v,j)=>Math.abs(v-nextPose[j])>.02)&&initialBody[1]-body[1]>.3;
+     inspectWake();
+     const next=pixels();
+     for(let j=1;j<first.length;j+=4)movement+=Math.abs(first[j]-next[j]);
+    }
+    if(cues.at(-1)?.[0]!==s.show.scene)cues.push([s.show.scene,i/20]);
+    if(s.show.scene===2&&gl.getUniform(program,cue)[3]===0)blackout=true;
+    if(s.show.clock<clock)throw Error('Motion reset at a cue boundary');
+    clock=s.show.clock;
+   }
+   gl.deleteFramebuffer(history);
+   // A solo pair keeps moving in the same direction across phrase boundaries.
+   a.presetParams.model=4096;
+   let prev=null;
+   for(let i=1;i<=330;i++){
+    a.analysisDt=.05;a.dt=.05*.55;a.time+=a.dt;
+    a.rhythm.beatPhase=(i%10)/10;
+    render(p,a,s);
+    const [x,y]=gl.getUniform(program,motor);
+    if(prev&&Math.hypot(x-prev[0],y-prev[1])>.10)throw Error('Projector jumped at '+i);
+    if(gl.getUniform(program,cue)[3]<.9)throw Error('Solo projector blacked out');
+    prev=[x,y];
+   }
+   if(s.show.count!==2||prev[0]>-.9||prev[1]>-.5)throw Error('Incomplete solo orbit');
+   // Equal energy in different bins within the same midrange group must
+   // move the emphasis, and muting that group should let the strip decay.
+   a.dt=a.analysisDt=1/60;a.spectrum=new Float32Array(1024);a.binHz=24;
+   a.groups={mid:{low:250,high:4000,enabled:true,level:.33}};
+   function tone(index){
+    a.spectrum.fill(0);a.spectrum[index]=.91;
+    for(let j=0;j<21;j++){a.time+=a.dt;render(p,a,s);}
+    return s.room.strip.indexOf(Math.max(...s.room.strip));
+   }
+   const bands=[tone(16),tone(135)];
+   a.groups.mid.enabled=false;
+   for(let i=0;i<3;i++)tone(135);
+   const muted=Math.max(...s.room.strip);
+   const error=gl.getError();s.dispose();
+   return {steered,movement,shadow,wake,bands,muted,cues,blackout,error,center,offAxis,wraps,overlaps:overlaps.size,left,right};
+  });
+  assert.equal(result.error,0);
+  assert.ok(result.wraps>=9,'All three pieces should re-enter above the frame');
+  assert.ok(result.overlaps>=11,'Adjacent scenes should overlap through half brightness');
+  assert.ok(result.left<-.95&&result.right>.95,'Colored projectors trade sides');
+  assert.ok(result.steered&&result.movement>15000,'The opening should move before the first cue change');
+  assert.ok(result.shadow>50,'Objects block light beyond their own silhouettes');
+  const {center,offAxis}=result;
+  assert.ok(center.core>offAxis.core+40&&center.core>center.side+40,'Contact peaks at the camera axis');
+  assert.ok(center.halo>center.dark+30&&center.dark<10,'Lens glow stays local');
+  assert.ok(result.wake>100,'Disturbance persists away from current positions');
+  assert.ok(result.bands[1]-result.bands[0]>=4,'A pitch sweep should move the lit strips');
+  assert.ok(result.muted<.01,'Disabled groups must not feed the scanner');
+  assert.ok(result.blackout,'The red sequence must reach black');
+  assert.deepEqual(result.cues.slice(0,7).map(row=>row[0]),[0,6,1,2,3,4,5]);
+  assert.deepEqual(result.cues.slice(7,14).map(row=>row[0]).sort(),[0,1,2,3,4,5,6]);
+  for(const [,t] of result.cues.slice(1))assert.ok(Math.abs(t-Math.round(t/8)*8)<.12,'Off beat at '+t);
+  console.log('Club fog passed');
+ }finally{await browser.close();}
+})().catch(error=>{console.error(error);process.exitCode=1;});

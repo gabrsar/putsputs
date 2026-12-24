@@ -1,7 +1,8 @@
 // @putsputs-direct-webgl
 // @putsputs-blendable
 // @putsputs-native-host-v1
-// A música pinta em seis camadas. S muda a simetria; N limpa a tinta.
+// @element-color 338
+// A música pinta em seis camadas. S muda a simetria e C limpa a tinta.
 /* global p, a, s */
 if (!s.paint) {
   const canvas = document.createElement('canvas');
@@ -120,10 +121,10 @@ state.time+=dt;
 state.timbreClock=(state.timbreClock??0)+dt*(.074+energy*.33);
 const low=state.levels[0]*.68+state.levels[1]*.32;
 const upper=state.levels[4]*.45+state.levels[5]*.55;
-const colorShift=perlin(state.timbreClock*.63,3.7+upper*.31)*185;
+const colorShift=perlin(state.timbreClock*.63,3.7+upper*.31)*(a.presetParams?.pigmentShift??185);
 const fiber=perlin(state.timbreClock*.71,9.3+low*.47);
 const dye=perlin(state.timbreClock*.44,20.1+energy*.50);
-state.rotation=(state.rotation+dt*(.08+energy*.3))%(Math.PI*2);
+state.rotation=(state.rotation+dt*(a.presetParams?.rotationRate??1)*(.08+energy*.3))%(Math.PI*2);
 state.dwell+=dt;
 if(state.mix===1&&(a.keyboard?.pressed('KeyS')||(state.dwell>10&&energy>.13))){
   state.axes=state.nextAxes;
@@ -132,10 +133,10 @@ if(state.mix===1&&(a.keyboard?.pressed('KeyS')||(state.dwell>10&&energy>.13))){
   state.mix=0;state.dwell=0;
 }
 state.mix=Math.min(1,state.mix+dt*.65);
-if(a.keyboard?.pressed('KeyN')){
+s.clearDrawing??=()=>{
   pen.fillStyle='#000';pen.fillRect(0,0,1024,1024);
-  state.ink=0;state.dirty=true;
-}
+  state.ink=0;state.tips=[];state.dirty=true;
+};
 if(state.ink>0&&state.ink<=.002&&energy<=.01){
   pen.fillStyle='#000';pen.fillRect(0,0,1024,1024);
   state.ink=0;state.dirty=true;
@@ -144,9 +145,10 @@ state.paintDt=Math.min(.05,(state.paintDt??0)+dt);
 if(state.paintDt>=1/60&&(state.ink>.002||energy>.01)){
   const paintDt=state.paintDt;
   state.paintDt=0;
-  state.ink=Math.max(energy,state.ink*Math.exp(-paintDt*1.5));
+  const dryingRate=a.presetParams?.dryingRate??1;
+  state.ink=Math.max(energy,state.ink*Math.exp(-paintDt*1.5*dryingRate));
   // A tinta saturada demora mais para secar.
-  pen.fillStyle='rgba(0,0,0,'+(1-Math.exp(-paintDt*(1.83-state.wetness*.47)))+')';
+  pen.fillStyle='rgba(0,0,0,'+(1-Math.exp(-paintDt*(1.83-state.wetness*.47)*dryingRate))+')';
   pen.fillRect(0,0,1024,1024);
   state.dirty=true;
   const wedge=Math.PI/4;
@@ -154,7 +156,7 @@ if(state.paintDt>=1/60&&(state.ink>.002||energy>.01)){
   pen.globalCompositeOperation='source-over';
   for(let index=0;index<bands.length;index++){
     const level=state.levels[index];
-    const hue=(360+18+index*58+colorShift+perlin(state.timbreClock*.71,index*.83+42)*68)%360;
+    const hue=a.elementHue?.(index)??(360+18+index*58+colorShift+perlin(state.timbreClock*.71,index*.83+42)*68)%360;
     const color='hsl('+hue+','+(67+upper*22)+'%,'+(61+dye*15+level*13)+'%)';
     const shape=perlin(state.timbreClock+index*.36,12.7+upper*.43);
     const localCurl=perlin(state.timbreClock*.88,index*.61+31.4+low*.39);
@@ -168,6 +170,17 @@ if(state.paintDt>=1/60&&(state.ink>.002||energy>.01)){
     const load=level*(.78+.22*Math.sin(index*.81+state.timbreClock*4+fiber));
     pen.fillStyle=pen.strokeStyle=color;
     pen.globalAlpha=Math.min(.82,level*paintDt*48);
+    // Pull a fine thread of wet colour from the previous brush tip.
+    const tips=state.tips??=[];
+    const previous=tips[index];
+    if(previous&&state.time-previous.time<.12){
+      pen.strokeStyle=previous.color;
+      pen.lineWidth=.8+level*2.8;
+      pen.beginPath();pen.moveTo(previous.x,previous.y);
+      pen.quadraticCurveTo(previous.x-(y-previous.y)*.36,previous.y+(x-previous.x)*.36,x,y);
+      pen.stroke();pen.strokeStyle=color;
+    }
+    tips[index]={x,y,color,time:state.time};
     // Fine veins follow the earlier brushwork with an independent phase.
     for(let strand=0;strand<3;strand++){
       const phase=state.time*(.71+index*.19)+strand*.88+index;

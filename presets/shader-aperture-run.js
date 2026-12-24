@@ -1,9 +1,10 @@
 // @putsputs-direct-webgl
 // @putsputs-blendable
 // @putsputs-native-host-v1
+// @element-color 212
 // WebGL geometry pass for the tunnel and first-person flight instruments.
 if(!s.iris){
-  const canvas=document.createElement('canvas');
+  const canvas=typeof document==='undefined'?new OffscreenCanvas(1,1):document.createElement('canvas');
   const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:true});
   if(!gl)throw Error('WebGL 2 indisponível.');
   const vertex=`#version 300 es
@@ -140,9 +141,11 @@ void main(){
     vertices[used]=point[0];
     vertices[used+1]=point[1];
     vertices[used+2]=point[2]??.211;
-    vertices.set(color,used+3);
-    vertices.set(uv,used+7);
-    vertices.set(style,used+9);
+    vertices[used+3]=color[0];vertices[used+4]=color[1];
+    vertices[used+5]=color[2];vertices[used+6]=color[3];
+    vertices[used+7]=uv[0];vertices[used+8]=uv[1];
+    vertices[used+9]=style[0];vertices[used+10]=style[1];
+    vertices[used+11]=style[2];vertices[used+12]=style[3];
     used+=stride;
   }
   function shape(points,color,style=solid,uv){
@@ -308,7 +311,7 @@ void main(){
     return dimensions;
   }
   let panes=3,options=0,levels,wallWave=[],spinTime=0;
-  let t=0, energy=0, attack=0, quality=3, w,h,f,cx,cy,camX,camY,camZ,lookX,lookY,rollCos,rollSin;
+  let elementHue,t=0, energy=0, attack=0, quality=3, w,h,f,cx,cy,camX,camY,camZ,lookX,lookY,rollCos,rollSin;
   function project([x,y,z]) {
     const offset=center(z), d=Math.max(.2,z-camZ);
     const right=x+offset[0]-camX-d*lookX;
@@ -364,7 +367,7 @@ void main(){
   }
   function warning(edge, z, index, fade) {
     const width=section(z)[0], side=edge===3?1:-1;
-    const hue=(t*34+index*24+energy*90+360)%360;
+    const hue=elementHue?.(index)??(t*34+index*24+energy*90+360)%360;
     const tempo=1.12+.48*layered(z,94,11);
     const angle=t*tempo+index*.91;
     const base=[side*(width-.1),1.18,z];
@@ -410,7 +413,7 @@ void main(){
               const wave=wallWave[Math.min(wallWave.length-1,Math.floor(u*wallWave.length))]??0;
               const note=mode===2?.5+wave*.47:.11+clamp(level)*.77;
               const point=wallPoint(edge,.12+.76*u,a+(b-a)*(.08+.78*note),.043);
-              const hue=165+(index*19+j*4)%156;
+              const hue=elementHue?.(index,mode===1)??165+(index*19+j*4)%156;
               const ink=`hsla(${hue},100%,72%,.83)`;
               if(mode===1)beam(wallPoint(edge,.12+.76*u,a+(b-a)*.08,.043),point,ink,2.4);
               else if(previous)beam(previous,point,ink,1.8,3);
@@ -425,7 +428,7 @@ void main(){
               const panelEnd=panelStart+(b-a)*(.15+.69*clamp(note*1.75));
               const size=step*(.61+.20*rake);
               const glow=clamp(.12+note*1.5+attack*.32);
-              const color=`rgb(${22+glow*80},${44+glow*135},${62+glow*153})`;
+              const color=elementHue?`hsl(${elementHue(index)},87%,${16+glow*48}%)`:`rgb(${22+glow*80},${44+glow*135},${62+glow*153})`;
               polygon([wallPoint(edge,lane,panelStart,.025),wallPoint(edge,lane+size,panelStart,.025),
                 wallPoint(edge,lane+size,panelEnd,.025),wallPoint(edge,lane,panelEnd,.025)],color,'#587487');
               if(quality>=2&&fade>.84&&glow>.18){
@@ -437,7 +440,7 @@ void main(){
           if(!rib&&(edge===0||edge===2||edge===4||edge===6)){
             const x=Math.max(a,z+span*.19),y=Math.min(b,far-span*.2);
             if(y>x&&quality>=1) for(const lane of [.14,.86]) beam(wallPoint(edge,lane,x),wallPoint(edge,lane,y),
-              `hsla(${(360+t*24+index*14+edge*21+energy*65)%360},95%,${62+attack*20}%,${.58+.34*energy})`,Math.max(.5,2.8*fade),fade>.72?6:0);
+              `hsla(${elementHue?.(index,edge===0)??(360+t*24+index*14+edge*21+energy*65)%360},95%,${62+attack*20}%,${.58+.34*energy})`,Math.max(.5,2.8*fade),fade>.72?6:0);
           }
         }
       }
@@ -810,8 +813,10 @@ void main(){
     gl.bindVertexArray(null);
   }};
   function update(input,width,height,audio){
+    elementHue=input.elementHue;
     const previousTime=t;
-    t+=clamp(input.dt??1/60,0,.07)*.86;
+    const pace=input.presetParams?.flightPace??.86;
+    t+=clamp(input.dt??1/60,0,.07)*pace;
     quality=input.shaderTier??3;
     options=input.presetParams?.model??240;
     panes=options&8?12:options&2?6:3;
@@ -838,7 +843,7 @@ void main(){
     const pass=Math.max(0,Math.round((t-first)/interval));
     const phase=t-eventTime(pass);
     const spin=pass%4===1 ? smooth((phase+1.68)/2.05)*Math.PI*2*(pass%8===1?1:-1) : 0;
-    const shake=.0013+.004*attack+.006*Math.exp(-phase*phase*18);
+    const shake=(.0013+.004*attack+.006*Math.exp(-phase*phase*18))*(input.presetParams?.cameraShake??1);
     cx+=h*shake*noise(t*23,71);
     cy+=h*shake*noise(t*29,72);
     const roll=spin+.15*Math.sin(pos[2])+.45*shake*noise(t*14,73);

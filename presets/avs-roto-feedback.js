@@ -36,10 +36,14 @@ if(s.width!==w||s.height!==h){
 }
 // Bounded rocking for the source and its echoes, without accumulated full turns.
 const options=a.presetParams?.model??0;
-const lifetime=options&1?.48:options&2?5.6:2.2;
+const lifetime=(options&1?.48:options&2?5.6:2.2)*(a.presetParams?.ribbonLifetime??1);
 const direction=options&4?-.72:1;
-const angleAt=time=>.32*Math.sin(time*.22)+.10*Math.sin(time*.49);
-const angle=angleAt(t),turn=angle-angleAt(t-dt);
+const swing=a.presetParams?.rotoSwing??.32;
+s.swing??=swing;
+s.swing+=(swing-s.swing)*-Math.expm1(-dt/.12);
+const angleAt=(time,amplitude)=>amplitude*Math.sin(time*.22)+.10*Math.sin(time*.49);
+const angle=angleAt(t,s.swing),turn=angle-angleAt(t-dt,s.previousSwing??s.swing);
+s.previousSwing=s.swing;
 back.resetMatrix();back.colorMode(p.RGB,255);back.blendMode(p.BLEND);back.background(0);
 const trail=back.drawingContext;
 trail.save();trail.filter='blur(.45px)';
@@ -50,6 +54,7 @@ trail.globalAlpha=Math.exp(-historyDt/lifetime);
 trail.drawImage(front.canvas,-w/2,-h/2,w,h);
 trail.restore();
 window.avsDecayHistory?.(back,historyDt*.25*(2.2/lifetime));
+const waveGain=a.presetParams?.ribbonWaveGain??.14;
 const drawRibbons=(g,core,age=0)=>{
  const time=t-age;
  const echo=age*(.19+low*.62);
@@ -68,7 +73,7 @@ const drawRibbons=(g,core,age=0)=>{
   for(let j=0;j<=128;j+=age?4:1){
    const u=start+(end-start)*j/128,x=w*(u-.5)*.96,wave=age?0:waveform[Math.floor(u*(waveform.length-1))]||0;
    const arch=Math.sin(u*Math.PI)*h;
-   const y=Math.sin(u*7+time*.57+ribbon*.43)*arch*(.08+value*.18)+wave*h*.14
+   const y=Math.sin(u*7+time*.57+ribbon*.43)*arch*(.08+value*.18)+wave*h*waveGain
     +(ribbon-4)*arch*.044+Math.sin(u*15-time*.79+ribbon*.67)*arch*(.032+high*.06);
    g.vertex(x,y);
   }

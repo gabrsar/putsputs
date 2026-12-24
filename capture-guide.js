@@ -1,9 +1,14 @@
 (() => {
   const guide = document.getElementById('capture-guide');
   const start = document.getElementById('capture-start');
+  const tour = guide.querySelector('.tab-tour');
   const note = document.getElementById('capture-browser-note');
   const persistent = document.getElementById('capture-persistent');
   const mic = document.getElementById('capture-guide-mic');
+  const main = document.getElementById('capture-main');
+  const files = document.getElementById('personal-audio');
+  const openFiles = document.getElementById('capture-guide-file');
+  const back = document.getElementById('capture-guide-back');
   const {limited, warn} = window.captureBrowser;
   const text = (source) => window.PutsI18n?.t(source) ?? source;
 
@@ -27,7 +32,7 @@
     const system = kind === 'system';
     if (error.code === 'no-audio-track' || error.message === 'no-audio-track') {
       return system
-        ? text('A fonte veio sem áudio. Escolha uma aba com som e marque “Compartilhar áudio” no seletor. Para som de todo o PC, use “Tela inteira” se ela oferecer essa opção.')
+        ? text('Escolha a aba da música e deixe o áudio ligado.')
         : text('O microfone não forneceu áudio. Confira o dispositivo de entrada nas configurações do navegador.');
     }
     switch (error.name) {
@@ -52,7 +57,7 @@
     note.hidden = !blocked && !limited;
     if (limited) warn(note);
     else if (blocked) note.textContent = blocked;
-    guide.querySelector('.tab-tour').hidden=Boolean(blocked||limited);
+    tour.hidden=Boolean(blocked||limited);
     start.hidden=start.disabled=Boolean(blocked||limited);
     mic.hidden = Boolean(blockedReason('mic'));
     persistent.hidden = !window.remoteAudio || location.hostname !== 'localhost' || (start.hidden && mic.hidden);
@@ -63,14 +68,28 @@
     }
   }
 
+  function showFiles(active) {
+    main.hidden = active;
+    files.hidden = back.hidden = !active;
+    guide.querySelector('.audio-privacy').open = false;
+    document.getElementById('capture-guide-title').textContent = text(active ? 'Arquivo de áudio' : 'Áudio do computador');
+    guide.scrollTop = 0;
+  }
   window.captureGuide = {
     blockedReason,
     describeError,
     refresh: updateNote,
     open() {
       document.getElementById('source-close').click();
+      showFiles(false);
       updateNote();
       guide.showModal();
+    },
+    openFiles() {
+      if (!guide.open) document.getElementById('source-close').click();
+      showFiles(true);
+      if (!guide.open) guide.showModal();
+      document.getElementById('file').focus();
     }
   };
   document.getElementById('capture-guide-close').onclick = () => guide.close();
@@ -88,10 +107,15 @@
     guide.close();
     window.remoteAudio.open();
   };
-  document.getElementById('capture-guide-file').onclick = () => {
-    guide.close();
-    document.getElementById('file').click();
+  openFiles.onclick = window.captureGuide.openFiles;
+  back.onclick = () => {
+    showFiles(false);
+    updateNote();
+    openFiles.focus();
   };
+  document.addEventListener('puts-audio-selected', () => {
+    if (guide.open && !files.hidden) guide.close();
+  });
   document.getElementById('system').onclick = window.captureGuide.open;
   document.addEventListener('puts-language-change', updateNote);
 })();

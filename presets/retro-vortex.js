@@ -21,6 +21,11 @@ const radius = Math.min(iw, ih) * (.29 + .11 * a.bass);
 const wave = a.waveform;
 const points = 240;
 const model = a.presetParams?.model ?? 0;
+const spinSpeed = a.presetParams?.vortexSpin ?? .37;
+if(s.spinTime===undefined||t<s.spinTime) s.spinAngle=t*spinSpeed;
+else s.spinAngle+=(t-s.spinTime)*spinSpeed;
+s.spinTime=t;
+const waveDistortion = a.presetParams?.waveDistortion ?? .22;
 const lobes = ((model&1)!==0) ? 5 : 3;
 const strands = ((model&2)!==0) ? 4 : 3;
 for (let strand = 0; strand < strands; strand++) {
@@ -31,8 +36,8 @@ for (let strand = 0; strand < strands; strand++) {
     const u = j / points;
     const angle = u * Math.PI * 2;
     const sample = wave[Math.floor((1 - Math.abs(2 * u - 1)) * (wave.length - 1))] || 0;
-    const loop = radius * (.69 + .27 * Math.cos(lobes * angle - spin * t * .74 + phase) + .22 * sample);
-    const rotation = angle + spin * t * .37 + phase * .15;
+    const loop = radius * (.69 + .27 * Math.cos(lobes * angle - spin * t * .74 + phase) + waveDistortion * sample);
+    const rotation = angle + spin * s.spinAngle + phase * .15;
     const x = iw / 2 + Math.cos(rotation) * loop;
     const y = ih / 2 + Math.sin(rotation) * loop;
     if (j === 0) ctx.moveTo(x, y);
@@ -48,7 +53,7 @@ for (let strand = 0; strand < strands; strand++) {
   ctx.lineWidth = 1;
   ctx.stroke();
 }
-window.avsCompositeFeedback(p, a, s, {canvas: ink}, .73, 7, dt, .72, {
+window.avsCompositeFeedback(p, a, s, {canvas: ink}, (a.presetParams?.vortexTrail??0.73), 7, dt, .72, {
   rotation: .64 + a.bass * .8,
   x: .43 + a.bass * .46,
   y: .43 + a.bass * .46,

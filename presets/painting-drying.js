@@ -1,3 +1,4 @@
+// @element-color 15
 // Tinta · sprays e gotas — Vozes viram sprays finos, graves depositam gotas grossas e a amplitude escolhe a carga de tinta. Pigmentos secam nas bordas.
 /* global p, a, s */
 const dt=Math.max(0,Math.min(a.dt??1/60,.08)),t=a.time||0,w=p.width,h=p.height,TAU=Math.PI*2;
@@ -28,16 +29,18 @@ const present=(g,ttl=.7,bloom=4)=>{
 p.blendMode(p.BLEND);p.colorMode(p.RGB,255);
 
 
-if(!s.drops||a.keyboard?.pressed('KeyN')){s.drops=[];s.spray=0;s.drip=0;s.palette=rand(0,60);}
+if(!s.drops){s.drops=[];s.spray=0;s.drip=0;s.palette=rand(0,60);}
+s.clearDrawing??=()=>{s.drops.length=0;};
+const deposit=d=>{if(a.elementHue)d.hue=a.elementHue(t*.75);s.drops.push(d);};
 const paper=layer('paper');if(!s.paperReady){paper.background(6,7,10);paper.noStroke();for(let i=0;i<2500;i++){paper.fill(125,137,151,rand(4,15));paper.circle(rand(0,w),rand(0,h),rand(.3,1.2));}s.paperReady=true;}
 p.background(6,7,10);p.image(paper,0,0,w,h);p.colorMode(p.HSB,360,100,100,255);p.noStroke();
 let peak=0,squares=0,count=0;for(let i=0;i<(a.waveform?.length||0);i+=8){const v=a.waveform[i];peak=Math.max(peak,Math.abs(v));squares+=v*v;count++;}
 const amp=clamp(Math.sqrt(squares/Math.max(1,count))*2+peak*.35),voice=region(280,3500);
 const cx=.14+p.noise(14,t*.16)*.72,cy=.12+p.noise(57,t*.17)*.72;
 s.spray+=dt*(voice*voice*210+high*35);s.drip+=dt*(2+low*18+amp*12);
-let sprays=0;while(s.spray>=1&&sprays++<30){s.spray--;const angle=rand(0,TAU),distance=Math.sqrt(rand())*(.035+voice*.095);s.drops.push({x:clamp(cx+Math.cos(angle)*distance),y:clamp(cy+Math.sin(angle)*distance),r:rand(.0005,.0023)*(1+amp),age:0,hue:195+s.palette+high*50,seed:rand(0,100),spray:true});}
-let drips=0;while(s.drip>=1&&drips++<5){s.drip--;if(amp>.035||low>.1||mouse.clicked)s.drops.push({x:mouse.clicked?mouse.nx:clamp(cx+rand(-.10,.10)),y:mouse.clicked?mouse.ny:clamp(cy+rand(-.10,.10)),r:.002+amp*amp*.035+low*.007,age:0,hue:12+s.palette+trend*35,seed:rand(0,100),spray:false});}
-if(mouse.clicked)s.drops.push({x:mouse.nx,y:mouse.ny,r:.025,age:0,hue:200+s.palette,seed:rand(0,100),spray:false});
+let sprays=0;while(s.spray>=1&&sprays++<30){s.spray--;const angle=rand(0,TAU),distance=Math.sqrt(rand())*(.035+voice*.095);deposit({x:clamp(cx+Math.cos(angle)*distance),y:clamp(cy+Math.sin(angle)*distance),r:rand(.0005,.0023)*(1+amp),age:0,hue:195+s.palette+high*50,seed:rand(0,100),spray:true});}
+let drips=0;while(s.drip>=1&&drips++<5){s.drip--;if(amp>.035||low>.1||mouse.clicked)deposit({x:mouse.clicked?mouse.nx:clamp(cx+rand(-.10,.10)),y:mouse.clicked?mouse.ny:clamp(cy+rand(-.10,.10)),r:.002+amp*amp*.035+low*.007,age:0,hue:12+s.palette+trend*35,seed:rand(0,100),spray:false});}
+if(mouse.clicked)deposit({x:mouse.nx,y:mouse.ny,r:.025,age:0,hue:200+s.palette,seed:rand(0,100),spray:false});
 s.drops=s.drops.filter(d=>d.age<95).slice(-1200);
 for(const d of s.drops){d.age+=dt;const wet=Math.exp(-d.age/(d.spray?3:15)),fade=clamp((95-d.age)/15),radius=Math.max(.4,d.r*Math.min(w,h)*(1+(1-wet)*.28)),x=d.x*w,y=d.y*h;
  p.noStroke();p.fill((d.hue+360)%360,45+(1-wet)*20,55+wet*20,fade*(d.spray?90:45));p.circle(x,y,radius*2);

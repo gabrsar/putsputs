@@ -1,10 +1,12 @@
 // @putsputs-direct-webgl
 // @putsputs-blendable
 // @putsputs-native-host-v1
+// @element-color 258
 // Mirrored spectral tunnel with outward-growing musical terrain and sparse integrated landmarks.
 const fragment=`#version 300 es
 precision highp float;
 uniform int iQuality,iModel;
+uniform vec2 iDriveTuning;
 uniform vec3 iResolution;
 uniform sampler2D iWall;
 uniform float iPhase,iLamp,iClock;
@@ -123,10 +125,10 @@ void renderImage(out vec4 color,in vec2 pixel){
  if(sourceRadius<.12&&(iModel&2)==0){
   float birthEdge=abs(sourceRadius-.020);
   float birth=exp(-birthEdge/.004)*(.10+iLamp*.35)+exp(-sourceRadius*90.)*iLamp*.06;
-  light+=material(u,0.).rgb*birth;
+  light+=material(u,0.).rgb*birth*iDriveTuning.y;
  }
  light*=1.-.27*smoothstep(.7,2.3,length(p));
- color=vec4(1.-exp(-light*1.7),1.);
+ color=vec4(1.-exp(-light*1.7*iDriveTuning.x),1.);
 }
 void mainImage(out vec4 color,in vec2 pixel){renderImage(color,pixel);}
 void main(){mainImage(outputColor,gl_FragCoord.xy);}
@@ -142,6 +144,7 @@ if(!s.hyper||a.time<s.hyper.lastTime)s.hyper={clock:0,next:SAMPLE,serial:0,lastT
 const tube=s.hyper;tube.lastTime=a.time;
 const snapshot=(born,serial)=>{
  const values=[],rotation=born*.012*Math.PI;
+ const ringHue=a.elementHue?.(Math.floor(serial/5));
  for(let i=0;i<LANES;i++){
   // Two complete mirrored frequency copies: 0â†’1â†’0, 0â†’1â†’0.
   const phase=(i/LANES-rotation/(Math.PI*2))*2,f=1.-Math.abs(2.*(phase-Math.floor(phase))-1.);
@@ -150,7 +153,7 @@ const snapshot=(born,serial)=>{
   const hz=25*Math.pow(480,f),bin=hz/Math.max(1,a.binHz||23.4375),spectrum=a.spectrum||[];
   const index=Math.min(spectrum.length-1,Math.max(0,Math.floor(bin)));
   const value=clamp(note*.65+(spectrum[index]||0)*.35);
-  const hue=((.57+born*.006+f*.035)%1+1)%1;
+  const hue=ringHue==null?((.57+born*.006+f*.035)%1+1)%1:ringHue/360;
   values.push(...hsv(hue,.62,.85),value);
  }
  return Object.freeze({born,serial,rotation,colors:Object.freeze(values),shape:Object.freeze([
@@ -185,7 +188,10 @@ const surface=s.surface,{canvas,gl,program}=surface;
 const scale=a.shaderScale??1;
 const width=Math.max(1,Math.round(p.width*scale)),height=Math.max(1,Math.round(p.height*scale));
 if(canvas.width!==width)canvas.width=width;if(canvas.height!==height)canvas.height=height;
-gl.useProgram(program);gl.viewport(0,0,width,height);
+gl.useProgram(program);
+s.driveTuningUniform??=gl.getUniformLocation(program,'iDriveTuning');
+gl.uniform2f(s.driveTuningUniform,a.presetParams?.wallLight??1,a.presetParams?.sourceGlow??1);
+gl.viewport(0,0,width,height);
 const model=a.presetParams?.model??0;
 gl.uniform1i(surface.quality,a.shaderTier??3);
 gl.uniform1i(surface.model,model);

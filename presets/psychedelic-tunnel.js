@@ -1,4 +1,5 @@
 // @putsputs-sharp-canvas
+// @putsputs-native-host-v1
 // Psicodélico · túnel cromático — Anéis luminosos em perspectiva e dobras fluidas.
 /* global p, a, s */
 const dt=Math.max(0,Math.min(a.dt??1/60,.08)),t=a.time||0,w=p.width,h=p.height,TAU=Math.PI*2;
@@ -36,7 +37,7 @@ const travel=s.tunnelTravel,direction=(model&1)!==0?-1:1;
 // The aperture lengthens and relaxes over several musical phrases.
 const tides=(.5+.5*Math.sin(t*.19+Math.sin(t*.071)))**2;
 const breadth=a.reducedMotion?.22:1;
-const speed=.083+breadth*(low*.023+tides*.013);
+const speed=(a.presetParams?.tunnelSpeed??0.083)+breadth*(low*.023+tides*.013);
 travel.speed+=(direction*speed-travel.speed)*-Math.expm1(-dt/.48);
 const depthTarget=3.85+breadth*tides*(.30+mid*.32);
 travel.depthRange+=(depthTarget-travel.depthRange)*-Math.expm1(-dt/.64);
@@ -46,7 +47,7 @@ const {drift,depthRange}=travel;
 const ringPhase=drift*68-Math.floor(drift*68);
 for(let k=0;k<68;k++){
  const z=(k+ringPhase)/68,depth=Math.exp(depthRange*(z-1));
- const r=R*depth,twist=1.22*(1-z)+t*.095;
+ const r=R*depth,twist=(a.presetParams?.tunnelTwist??1.22)*(1-z)+t*.095;
  const cx=Math.sin(t*.32+z*2)*w*.115*(1-z),cy=Math.cos(t*.23+z)*h*.13*(1-z);
  const path=new Path2D();
  for(let j=0;j<144;j++){
@@ -59,5 +60,5 @@ for(let k=0;k<68;k++){
  const flare=(.5+.5*Math.cos(26*(z-drift)))**6*breadth;
  paint(path,178+z*158+t*3,Math.min(1,z*11)*(.27+.33*z+flare*.28+high*.12),.52+depth*1.2+flare*.32);
 }
-for(const [i,rail] of rails.entries())paint(rail,185+i*6,.14+value(i)*.23,.76);
+for(const [i,rail] of rails.entries())paint(rail,(a.presetParams?.railHue??185)+i*6,.14+value(i)*.23,.76);
 c.restore();

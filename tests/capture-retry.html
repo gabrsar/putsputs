@@ -1,0 +1,83 @@
+<!doctype html>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>PutsPuts · Audio sharing regression</title>
+<link rel="stylesheet" href="../studio.css">
+<link rel="stylesheet" href="../onboarding.css">
+<style>
+  body { display:grid;place-items:center;background:#11141c }
+  main { padding:24px;text-align:center }
+  main button { padding:12px;margin:3px }
+  output { display:block;margin:16px auto }
+</style>
+<main>
+  <h1>Audio sharing</h1>
+  <p>Simulated capture. No audio or video is requested.</p>
+  <button data-surface="browser">Tab</button>
+  <button data-surface="window">Window</button>
+  <button data-surface="monitor">Entire screen</button>
+  <button id="full">Fullscreen</button>
+  <button id="intro">Onboarding</button>
+  <p>Guide alongside the picker</p>
+  <button data-guide="browser">Tab guide</button>
+  <button data-guide="window">Window guide</button>
+  <button data-guide="monitor">Screen guide</button>
+  <output></output>
+</main>
+<div hidden><div class="tab-tour"></div></div>
+<script src="../capture-browser.js"></script>
+<script src="../i18n.js"></script>
+<script src="../tab-tour.js"></script>
+<script>
+  // Exercise the production dialog with a fake retry callback. No permissions needed.
+  const output = document.querySelector('output');
+  // Simulate the native sheet taking the center of the viewport, without requesting media.
+  const tour = document.querySelector('.tab-tour');
+  const home = tour.parentElement;
+  for (const button of document.querySelectorAll('[data-guide]')) button.onclick = () => {
+    const preferredSurface = button.dataset.guide;
+    let finish;
+    const closed = new Promise(resolve=>{finish=resolve;});
+    document.dispatchEvent(new CustomEvent('puts-display-picker',{detail:{preferredSurface,closed}}));
+    const guide = document.querySelector('#capture-companion[open]');
+    const source = {browser:'youtube',window:'apps',monitor:'other'}[preferredSurface];
+    const ok = guide?.contains(tour) && tour.dataset.source === source && !tour.classList.contains('tour-starting')
+      && tour.querySelector('.tour-sources').inert && !guide.querySelector('.tour-start-arrow');
+    output.textContent = (ok ? 'PASS ' : 'FAIL ') + source + ' · press Escape to simulate cancellation';
+    guide.oncancel = event => {
+      event.preventDefault();
+      finish('NotAllowedError');
+      closed.then(()=>{
+        const restored = !guide.isConnected && tour.parentElement === home && !tour.querySelector('.tour-sources').inert;
+        output.textContent += restored ? ' · PASS restore' : ' · FAIL restore';
+      });
+    };
+  };
+  function check(surface) {
+    const expected = window.captureBrowser.mac ? surface : 'browser';
+    window.showMissingTrack(surface, preferred => {
+      const ok = preferred === expected && !document.querySelector('dialog[open]') && navigator.userActivation.isActive;
+      output.textContent += (ok ? ' PASS' : ' FAIL') + ' retry ' + preferred;
+    });
+    const dialog = document.querySelector('#missing-track[open]');
+    const buttons = [...dialog.querySelectorAll('button')];
+    const clickable = buttons.every(button => {
+      const r = button.getBoundingClientRect();
+      return document.elementFromPoint(r.x+r.width/2, r.y+r.height/2) === button;
+    });
+    const ok = dialog.matches(':modal') && clickable && document.activeElement.id === 'retry-share'
+      && dialog.scrollWidth === dialog.clientWidth
+      && [...dialog.querySelectorAll('.tour-tabs span')].findIndex(tab=>tab.classList.contains('chosen')) === ['browser','window','monitor'].indexOf(expected);
+    output.textContent = (ok ? 'PASS ' : 'FAIL ') + surface + ' · focus, modal, buttons, source';
+    dialog.addEventListener('close',()=>{ delete document.documentElement.dataset.intro; },{once:true});
+  }
+  for (const button of document.querySelectorAll('[data-surface]')) button.onclick = () => check(button.dataset.surface);
+  document.querySelector('#intro').onclick = () => {
+    document.documentElement.dataset.intro = 'choose';
+    check('window');
+  };
+  document.querySelector('#full').onclick = async () => {
+    await document.documentElement.requestFullscreen();
+    check('monitor');
+  };
+</script>

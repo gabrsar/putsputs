@@ -70,13 +70,51 @@ Shuffle draws from enabled presets without repeating within a cycle. Timing is r
 sustained changes in energy/timbre may advance a transition, with a minimum dwell time.
 Crossfades use independent image buffers to preserve each visual’s feedback.
 
+## Paleta dinâmica
+
+Em **Cor → Paleta do palco → Dinâmica**, cada visual escolhe o que compartilha uma cor. Em Rabiscos, todas as hachuras de uma figura usam a mesma tinta. No bordado, a cor acompanha o fio. Os visuais sem suporte usam a paleta original.
+
+A anotação `// @element-color 205` define o matiz principal em graus. A semente varia esse centro em até 20°. Identificadores vizinhos percorrem tons próximos do centro. Para uma coleção, use uma lista de matizes na ordem dos modelos, como `// @element-color 205 165 27`.
+
+- Em GLSL, coloque a anotação depois da precisão de `float`. Passe um identificador estável para `elementColor(id, corOriginal)`. Use `elementColor(id, corOriginal, true)` para destacar uma camada com o tom complementar.
+- Em JavaScript, `a.elementHue?.(id) ?? matizOriginal` devolve um matiz em graus. Use `a.elementHue?.(id, true)` para o tom complementar. Para uma pincelada persistente, peça `a.elementHue?.()` ao começar e guarde o resultado com ela.
+
+## Recording a visual
+
+Click the red button beside the audio selector to record the visual with the
+active audio source. Hover over the button to see the recording format. The
+recorder prefers MP4, then tries WebM, MKV and Ogg video. If recording is
+unavailable, hover over or focus the crossed-out button to find out why.
+Click the stop icon or timer to download the video. The file
+includes a small putsputs watermark in the lower right and excludes interface
+controls. The recording follows player volume and mute. Microphone and shared
+audio go directly to the recorder without playing through the speakers.
+Pausing the visual or hiding the tab pauses recording.
+
+The recorder targets 30 fps and fits the initial stage into 1920 × 1080
+(1080 × 1920 in portrait). Run `node tests/visual-recorder-browser.cjs` with
+the development server running to check MP4 and WebM downloads and the
+unavailable state in Chrome.
+
 ## Audio
 
 Use Chrome/Edge for shared tab/system audio. The browser must offer audio for the
 selected source; enable its share-audio checkbox. Keep the capture window open.
 It analyzes audio locally and uses a same-origin BroadcastChannel to supply FFT data.
 Reloading the main window preserves this connection; closing/reloading capture ends it.
-Microphone and local audio-file playback are also available. Demo is synthetic visual input.
+Microphone and local audio-file playback are also available. Choose **Synthetic signal**
+in the audio selector to animate the current visual without playback or capture.
+
+The player remembers the last track, station, ambient mix or synthetic signal in this browser,
+along with the playback position, volume, mute and pause settings. Stations
+reconnect live. Only files saved with “Guardar neste navegador” survive closing
+the player. Temporary files can follow playback to another open tab.
+
+When another tab on the same origin opens, the first keeps playing until
+the new one can start. The audio fades across for 450 ms. If autoplay is
+blocked, click the play button in the new tab to complete the switch.
+Run `node tests/playback-session-browser.cjs` with the development server
+running to check this behavior in a separate, muted Chrome profile.
 
 ## Privacy and local presets
 
@@ -87,7 +125,7 @@ the native share sheet, with clipboard and selectable-link fallbacks. Local
 presets and edited code are not embedded or executed from URLs; export those
 through the existing preset tools.
 
-The integrated presets do not record or upload audio. Editor code, saved presets,
+Audio stays on the device. Only an explicit video recording saves it. Editor code, saved presets,
 selection settings and seeds stay in browser storage. No analytics are added.
 Custom JavaScript executes the code the user loads. The third-party p5.js/Ace libraries use CDNs; fonts are self-hosted.
 
@@ -190,7 +228,7 @@ histories. Preset code remains editable and importable.
 
 Computer audio opens an animated guide in the main page, then the native browser picker. Audio availability depends on browser and operating system; video-only captures are rejected with guidance. External capture hides file transport controls.
 
-Library cards render the actual preset code with one shared preview renderer, cache snapshots, and animate on pointer hover. Automatic timing supports musical/dynamic changes and exact intervals through 30 minutes. Credits live in the header; page scrolling is confined to panels.
+Library cards display static WebP snapshots. Moving the pointer over a card changes the variant image without running a second visualizer. Automatic timing supports musical/dynamic changes and exact intervals through 30 minutes. Credits live in the header; page scrolling is confined to panels.
 
 
 ## Product interface
@@ -199,7 +237,7 @@ The compact layout keeps the canvas and playback controls inside the mobile view
 
 The default sample is the first movement of Beethoven's Symphony No. 5, performed by the Skidmore College Orchestra and released into the public domain. The catalog also includes Kevin MacLeod tracks under CC BY 4.0. See `assets/audio/LICENSE.txt` and the in-app credits. Audio files load when selected, and the initial silent visual uses a precomputed analysis of the default recording. Tap the animated sound prompt to start actual audio playback.
 
-Automatic rendering limits pixel density and backs off expensive WebGL resolution after sustained slow frames. The preset library renders only nearby thumbnails and reuses cached images; desktop hover previews are capped at 12 fps. Higher quality can be selected explicitly in Play.
+Automatic rendering limits pixel density and backs off expensive WebGL resolution after sustained slow frames. The preset library requests nearby static thumbnails and leaves the stage at its normal cadence. Higher quality can be selected explicitly in Play.
 
 Computer/tab audio requires HTTPS and a browser that exposes screen capture with an audio track. The source must be selected by the user in the native browser picker with Share audio enabled. Firefox/mobile/OS combinations may not offer this; local music files remain available. Capture cancellation keeps the existing audio source. Shared audio is analyzed without connecting it to the speakers again, avoiding echoes.
 
@@ -219,8 +257,12 @@ Shaders using `avsShaderUniforms` can declare `uniform vec4 iRhythm;` (BPM, conf
 `make build` reuses the local server and renders the bundled presets to
 `assets/previews/*.webp`. Set the `PUTSPUTS_BROWSER` environment variable
 to the absolute path to a Chromium executable if Chrome or Edge is installed
-in a custom location. The library loads these static images and starts the
-shared live renderer on hover.
+in a custom location. The generator also writes individual model and GLSL choice images under
+`assets/previews/variants/`. The gallery reads `choices.json` when opened.
+`renders.json` tracks source fingerprints for incremental generation. Run
+`node scripts/render-previews.cjs` with the official server running to update
+only the thumbnails. Imported visuals use bounded in-memory snapshots of
+their first playback in this tab.
 
 The existing `deploy.sh` and `deploy.ps1` launchers still support the
 combined workflow of building, committing, testing, and pushing.
@@ -256,8 +298,8 @@ usa WebGL 2 enquanto inicializa o dispositivo ou se WebGPU estiver indisponível
 
 ### Presets MilkDrop
 
-Em **Visuais → MilkDrop**, explore 50 clássicos com miniaturas dos próprios
-presets e prévias animadas ao passar o mouse. A seleção vem do
+Em **Visuais → MilkDrop**, explore os clássicos com miniaturas dos próprios
+presets. Passe o mouse pelos cartões para ver imagens das variantes. A seleção vem do
 [pacote padrão do Butterchurn](https://github.com/jberg/butterchurn-presets).
 Os autores aparecem na biblioteca e o nome completo consta no código de cada preset.
 

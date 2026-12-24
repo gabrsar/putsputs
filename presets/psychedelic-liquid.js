@@ -29,7 +29,7 @@ if(((model&2)!==0)){
  }
  const history=s.history;
  history.now=now;
- const lifetime=1.9;
+ const lifetime=(a.presetParams?.liquidTrail??1.9);
  while(history.frames.length&&now-history.frames[0].time>=lifetime)history.frames.shift();
  for(const frame of history.frames){
   const age=(now-frame.time)/lifetime;
@@ -52,16 +52,21 @@ const paint=(path,hue,alpha,thickness)=>{
 // Blend whole harmonics so the closed contour never develops a seam.
 const morph=2+5*p.noise(8.4,t*.079),n=Math.floor(morph),mix=(1-Math.cos(Math.PI*(morph-n)))/2;
 const shear=(a.reducedMotion?.18:1)*Math.sin(t*.19+.64*Math.sin(t*.077))*(.16+.16*mid);
+const rotationSpeed=a.presetParams?.liquidRotation??.046;
+if(s.rotationTime===undefined||t<s.rotationTime) s.rotation=t*rotationSpeed;
+else s.rotation+=(t-s.rotationTime)*rotationSpeed;
+s.rotationTime=t;
+const turbulence=a.presetParams?.liquidTurbulence??1;
 for(let k=0;k<39;k++){
  const v=value(Math.floor(k*bands.length/39)),path=new Path2D();
  const phase=((model&1)!==0)?t*.46-k*.16:t*.31-k*.083;
- const turn=t*.046+(k/38-.5)*shear;
+ const turn=s.rotation+(k/38-.5)*shear;
  const capture=snapshot&&k%5===0;
  for(let j=0;j<192;j++){
   const u=j*TAU/192;
   const lobe=((model&1)!==0)?Math.sin(6*u+phase):(1-mix)*Math.sin(n*u+phase)+mix*Math.sin((n+1)*u+phase);
   const fluid=p.noise(3+Math.cos(u)*1.6+k*.045,3+Math.sin(u)*1.6,t*.08)-.5;
-  const r=R*(.036+k*.028)*(1+lobe*(((model&1)!==0)?.27+low*.16:.14+low*.12)+fluid*(((model&1)!==0)?.08+mid*.05:.19+mid*.08));
+  const r=R*(.036+k*.028)*(1+lobe*(((model&1)!==0)?.27+low*.16:.14+low*.12)+fluid*turbulence*(((model&1)!==0)?.08+mid*.05:.19+mid*.08));
   const x=Math.cos(u+turn)*r,y=Math.sin(u+turn)*r*.88;
   path.lineTo(x,y);
   if(capture&&j%4===0){
@@ -72,6 +77,6 @@ for(let k=0;k<39;k++){
  path.closePath();
  if(capture)snapshot.closePath();
  const swell=(.5+.5*Math.sin(k*.63-t*1.15))**4;
- paint(path,207+k*6.6+t*4,.42+.35*v+.21*swell,.85+v*.74+swell*.54);
+ paint(path,(a.presetParams?.liquidHue??207)+k*6.6+t*4,.42+.35*v+.21*swell,.85+v*.74+swell*.54);
 }
 c.restore();

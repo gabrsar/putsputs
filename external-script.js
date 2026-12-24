@@ -51,6 +51,6 @@
     if (watch.checked) reload(true);
     else status.textContent = 'Acompanhamento pausado';
   };
-  setInterval(() => { if (watch.checked) reload(); }, 1000);
+  setInterval(() => { if (watch.checked && !document.hidden) reload(); }, 1000);
   // Initial selection is owned by the studio; avoid racing its preset fetch.
 })();

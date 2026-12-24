@@ -9,7 +9,8 @@ const groups=Object.values(a.groups||{}),enabled=groups.filter(g=>g.enabled);
 const level=g=>clamp(a.visualLevel?a.visualLevel(g.db??-120):((g.db??-120)+80)/55);
 const keys=a.keyboard||{pressed:()=>false},mouse=a.mouse||{};
 const init=()=>({time:0,phase:0,angle:0,hz:60,amplitude:0,dominantHz:0,peakBin:0,accumulator:0,serial:0,points:[],paused:false,travel:.30,tempo:110,direction:1});
-if(!s.seismograph||keys.pressed('KeyN')||mouse.clicked)s.seismograph=init();
+if(!s.seismograph||mouse.clicked)s.seismograph=init();
+s.clearDrawing??=()=>{s.seismograph.points.length=0;};
 const pen=s.seismograph;
 if(keys.pressed('KeyP'))pen.paused=!pen.paused;
 
@@ -144,4 +145,4 @@ try{
   first=end;
  }
 }finally{c.restore();}
-// P pausa a folha e a caneta. N ou clique começa uma folha nova.
+// P pausa a folha e a caneta. C limpa o traço. Um clique começa uma folha nova.

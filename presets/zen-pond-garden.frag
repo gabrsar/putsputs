@@ -1,6 +1,11 @@
 #version 300 es
 // @putsputs-parallel-compile
 precision highp float;
+// @element-color 162
+precision highp int;
+uniform highp sampler2D iGardenTiles;
+uniform bool iGardenIndexed;
+uniform vec2 iGardenSize;
 
 uniform vec3 iResolution;
 uniform vec4 iInk;
@@ -27,12 +32,14 @@ uniform float Ceu; // @slider 0 6 1 0
 uniform float Agua; // @slider 0 3 1 1
 uniform float Ondulacoes; // @slider 0 2 1 1
 uniform float Pintura; // @slider 0 3 1 0
-const float Detalhe = 2.;
+uniform float Detalhe; // @slider 0 2 1 2
 uniform float Peixes; // @slider 0 6 1 2
 float Folhas, Flores, leafGrowth;
 uniform float Filtro; // @slider 0 5 1 0
 uniform float Intensidade; // @slider 0 1 0.05 0.85
 uniform float Vento; // @slider 0 3 1 0
+uniform float paperTexture; // @slider 0 3 0.05 1
+uniform float lakeRipples; // @slider 0 2 0.01 1
 out vec4 color;
 
 const vec3 paper = vec3(.88,.81,.68);
@@ -359,6 +366,10 @@ void paintLeaf(inout vec4 layer, vec2 p, vec2 foot, vec2 axis, float size, float
   float leafSide = nearest.x < nearest.y ? sides.x : sides.y;
   vec3 tint = mix(leafShade,leafLight,.28 + .44 * seed + .12 * smoothstep(-.13,.13,leafSide));
   tint = mix(tint,leafLight,.19 * wash);
+  if (dynamicColors()) {
+    float blade = nearest.x < nearest.y ? (distance.x < distance.y ? 0. : 1.) : (distance.z < distance.w ? 2. : 3.);
+    tint = mix(tint,elementColor(floor(seed*4096.)*4. + blade)*(.31 + .33*wash),.65);
+  }
   paint(layer,tint,outline * (.81 + .19 * wash) * opacity);
 }
 
@@ -386,6 +397,12 @@ void paintBlossom(inout vec4 layer, vec2 p, vec2 heart, float size, float seed, 
   vec3 throat = mix(vec3(.53,.13,.23), vec3(.72,.27,.29), seed);
   vec3 rim = mix(vec3(.96,.61,.58), vec3(1.,.85,.73), seed);
   float light = smoothstep(.08,.91,r) * (.77 + .23 * smoothstep(-.6,.68,q.y - .35 * q.x));
+  // The same blossom seed is used on the tree and in its reflection.
+  if (dynamicColors()) {
+    vec3 dye = elementColor(floor(seed*4096.),true);
+    throat = dye * .57;
+    rim = mix(dye,paper,.43);
+  }
   vec3 tint = mix(throat, rim, light);
   tint = mix(tint, rim, .27 * smoothstep(.76,1.,shape) * smoothstep(.40,.82,r));
   float stain = smoothstep(.44,.82,drag) * smoothstep(.29,.82,r);
@@ -524,10 +541,55 @@ void paintSpray(inout vec4 layer, vec2 p, Spray spray, float id, float aa, float
   }
 }
 
+// One texel per 0.025-unit cell and group of 32 candidates. These bounds
+// match the rejection tests in brushFrame and paintSpray before wind motion.
+// Keeping the original fine tests and order preserves translucent overlaps.
+const vec2 tileOrigin = vec2(-.55,-.14);
+vec4 indexGarden(float aa) {
+  int plane = int(gl_FragCoord.x) / 64;
+  vec2 cell = vec2(gl_FragCoord.x - float(64 * plane),gl_FragCoord.y);
+  vec2 center = tileOrigin + cell * .025;
+  uint mask = 0u;
+  for (int bit = 0; bit < 32; bit++) {
+    vec2 start, end;
+    float pad;
+    if (plane == 0) {
+      if (bit >= boughCount) break;
+      if (!keepBough(bit)) continue;
+      Branch twig = gardenBough(bit);
+      start = twig.from;
+      end = twig.to;
+      pad = .009 + 2. * aa + abs(twig.bow) + twig.width;
+    } else {
+      int id = (plane - 1) * 32 + bit;
+      if (id >= sprayCount) break;
+      Spray spray = sprayAt(id);
+      if (!keepSpray(id,spray.bough)) continue;
+      spray = variantSpray(id,spray);
+      Branch parent = gardenBough(spray.bough);
+      start = spray.attachment == 1. ? parent.to : along(parent,spray.attachment);
+      end = start + spray.reach;
+      pad = .021 + .100 * spray.size;
+    }
+    pad += .01251;
+    if (all(greaterThanEqual(center,min(start,end)-pad)) &&
+        all(lessThanEqual(center,max(start,end)+pad))) mask |= 1u << uint(bit);
+  }
+  return vec4(uvec4(mask,mask>>8u,mask>>16u,mask>>24u)&255u)/255.;
+}
+
+uint candidates(ivec2 cell,int plane) {
+  uvec4 b = uvec4(texelFetch(iGardenTiles,cell+ivec2(plane*64,0),0)*255.+.5);
+  return b.x | (b.y<<8u) | (b.z<<16u) | (b.w<<24u);
+}
+
 void paintTree(inout vec4 layer, vec2 p, float aa, float tooth, float t, bool reflected) {
+  ivec2 cell = ivec2((p-tileOrigin)*40.);
+  bool indexed = iGardenIndexed && iScenePass == 1.;
+  uint branches = indexed ? candidates(cell,0) : ~0u;
   vec4 bristle = vec4(1.,0.,0.,0.);
   for (int i = 0; i < (Detalhe < 2. ? 18 : boughCount); i++) {
-    if (!keepBough(i)) continue;
+    if ((branches & (1u<<uint(i))) == 0u || (!indexed && !keepBough(i))) continue;
     vec4 frame = brushFrame(p,gardenBough(i),.009 + aa * 2.);
     if (frame.x < bristle.x) bristle = frame;
   }
@@ -566,9 +628,13 @@ void paintTree(inout vec4 layer, vec2 p, float aa, float tooth, float t, bool re
     paint(layer, ink * .83, rim * broad * .55);
   }
   if (p.y > .060) {
+    uint low = indexed ? candidates(cell,1) : ~0u;
+    uint high = indexed ? candidates(cell,2) : ~0u;
+    if ((low | high) == 0u) return;
     for (int i = 0; i < (Detalhe < 2. ? 13 : (reflected ? 19 : sprayCount)); i++) {
+      if (((i < 32 ? low : high) & (1u<<uint(i&31))) == 0u) continue;
       Spray spray = sprayAt(i);
-      if (!keepSpray(i,spray.bough)) continue;
+      if (!indexed && !keepSpray(i,spray.bough)) continue;
       paintSpray(layer,p,variantSpray(i,spray),float(i) + 1.,aa,t,reflected);
     }
   }
@@ -1062,10 +1128,19 @@ float glide(float age, float id, bool leaf) {
   return age * breeze * (.57 + .43 * caught);
 }
 
+// A fourth 64x32 plane follows the falling leaves every frame. The cell
+// extents include a small rounding margin around the original clip tests.
+const vec2 fallOrigin = vec2(-1.2,-.42);
+const vec2 fallCell = vec2(.05,.04);
+uint fallMask;
 vec3 falling(vec3 pigment, vec2 p, float t, float aa) {
-  if (p.x < -1.2 || p.x > 1.74 || p.y < -.40 || p.y > .61) return pigment;
+  bool building = iScenePass == 4.;
+  if (!building && (p.x < -1.2 || p.x > 1.74 || p.y < -.40 || p.y > .61)) return pigment;
+  uint nearby = iGardenIndexed && iScenePass == 2. ? candidates(ivec2((p-fallOrigin)/fallCell),3) : ~0u;
+  if (nearby == 0u) return pigment;
   for (int i = 0; i < sheddingSprays.length(); i++) {
     if (i >= 8 && Vento != 3.) break;
+    if ((nearby & (1u<<uint(i))) == 0u) continue;
     float id = float(i);
     int sprayId = sheddingSprays[i];
     Spray source = sprayAt(sprayId);
@@ -1074,12 +1149,15 @@ vec3 falling(vec3 pigment, vec2 p, float t, float aa) {
     bool leaf = source.leafTip;
     float visible = clamp(leaf ? Folhas * leafGrowth : Flores,0.,1.);
     if (visible <= 0.) continue;
-    float age = mod(t + .6 + id * 2.73,17.5 + id * .62);
+    float clock = t + .6 + id * 2.73, period = 17.5 + id * .62;
+    float age = mod(clock,period);
     float flight = leaf ? 7.7 + .23 * id : 5.9 + .38 * id;
     float impact = age - flight;
     if (impact > 5.) continue;
 
     float birth = t - age;
+    // Keep the same pigment in flight and while drifting on the water.
+    float markId = id + 16. * floor(clock / period);
     float landingY = shore - .070 - .017 * mod(id * 2.,5.);
     vec2 root = along(gardenBough(source.bough),source.attachment);
     vec2 tip = sprayTip(root + source.reach,source.size,birth,float(sprayId) + 1.,source.bough);
@@ -1094,6 +1172,10 @@ vec3 falling(vec3 pigment, vec2 p, float t, float aa) {
       center.x += glide(age,id,leaf);
       center.y = mix(tip.y,landingY,drop) + flutter;
       vec2 q = p - center;
+      if (building) {
+        if (all(lessThanEqual(abs(q),vec2(.02301,.02001)+.5*fallCell))) fallMask |= 1u<<uint(i);
+        continue;
+      }
       if (abs(q.x) > .023 || abs(q.y) > .020) continue;
       float settle = smoothstep(flight - .35,flight,age);
       float angle = (.95 * sin(age * 2.1 + id) + age * .52 - .3) * (1. - settle);
@@ -1109,11 +1191,16 @@ vec3 falling(vec3 pigment, vec2 p, float t, float aa) {
       }
       vec3 tint = leaf ? mix(moss,vec3(.62,.55,.27),.37 + .19 * s) : rose;
       float exitFade = leaf ? 1. - smoothstep(1.16,1.54,center.x) : 1.;
-      pigment = mix(pigment,tint,mark * .84 * visible * exitFade * smoothstep(0.,.22,age));
+      pigment = mix(pigment,elementColor(markId,tint,!leaf),mark * .84 * visible * exitFade * smoothstep(0.,.22,age));
     } else {
       center += vec2(glide(flight,id,leaf),landingY - tip.y);
       float slide = impact * (leaf ? .012 + .016 * iWaterMotion.x : .006);
       vec2 d = p - center;
+      if (building) {
+        if (d.x >= -.18501 && d.x <= max(.16,slide + .016)+.02501 && abs(d.y) <= .07501)
+          fallMask |= 1u<<uint(i);
+        continue;
+      }
       if (d.x < -.16 || d.x > max(.16,slide + .016) || abs(d.y) > .055) continue;
       float r = length(d * vec2(1.,3.1));
       float wave = .012 + .025 * impact;
@@ -1123,7 +1210,7 @@ vec3 falling(vec3 pigment, vec2 p, float t, float aa) {
       pigment = mix(pigment,paper + .056,rings * fade * .22 * visible);
       d.x -= slide;
       float floating = oval(d,vec2(.009,.0029),.34);
-      pigment = mix(pigment,leaf ? moss : rose,floating * fade * .81 * visible);
+      pigment = mix(pigment,elementColor(markId,leaf ? moss : rose,!leaf),floating * fade * .81 * visible);
     }
   }
   return pigment;
@@ -1161,7 +1248,7 @@ vec3 seasonalLeaves(vec3 pigment, vec2 p, float t, float aa) {
     leaves = max(leaves,oval(q - vec2(.017,-.013) * (1. + progress),size * .84,.37));
     leaves = max(leaves,oval(q + vec2(.014,-.015) * (1. + progress),size * .72,.41));
     float opacity = smoothstep(0.,.13,age) * (1. - smoothstep(2.85,3.6,elapsed));
-    vec3 tint = mix(leafShade,leafLight,.22 + .65 * seed);
+    vec3 tint = elementColor(id,mix(leafShade,leafLight,.22 + .65 * seed));
     pigment = mix(pigment,tint,leaves * opacity * min(1.,iSeasonMotion.z * 1.6));
   }
   return pigment;
@@ -1216,6 +1303,7 @@ vec3 lotusPaint(vec3 pigment, vec2 p, float t, float aa, float tooth, vec2 lotus
     float outline = stroke(max(abs(side) - spread,max(-u,u - 1.) * length(axis)),aa);
     vec3 tint = mix(vec3(.52,.20,.31), mix(rose,vec3(1.,.85,.72),petal.light),
       smoothstep(-.06,.96,u));
+    if (dynamicColors()) tint = mix(tint,elementColor(float(i),true),.65);
     tint += .10 * smoothstep(.36,.91,u) * stroke(abs(side) - .001,aa) + tooth * .039;
     pigment = mix(pigment,tint,outline * .96 * min(lotusGrowth.y,1.));
   }
@@ -1279,7 +1367,7 @@ vec3 paintFish(vec3 surface, vec2 p, float t, float aa, float viewWidth) {
     float saddle = oval(marking + vec2(.002,.005 - .003 * sin(id)),vec2(.011,.009),.35);
     float rear = oval(marking + vec2(.020,-.003),vec2(.008,.0064),.42);
     vec3 ivory = vec3(.83,.75,.58);
-    vec3 vermilion = vec3(.66,.25,.16);
+    vec3 vermilion = elementColor(-1.-id,vec3(.66,.25,.16),true);
     vec3 koi = mix(ivory,vermilion,max(crown,max(saddle,rear)));
     if (i % 3 == 2) koi = mix(vec3(.20,.37,.42),koi,.37);
     surface = mix(surface,ivory * .78,max(tailFin,pectoral * .87) * seen * .38);
@@ -1398,7 +1486,10 @@ vec2 shorelineRipples(vec2 p, float depth, float flow, float t, float mode) {
 }
 
 void main() {
+  // Keep paper, falling foliage, water and fish at presentation resolution.
+  bool scaled = iScenePass == 1. && iGardenSize.x > 0.;
   vec2 uv = gl_FragCoord.xy / iResolution.xy;
+  if (scaled) uv.x = gl_FragCoord.x / iGardenSize.x;
   float aspect = iResolution.x / iResolution.y;
   float viewWidth = max(1.39, aspect);
   float narrow = 1. - smoothstep(1.39,1.77,aspect);
@@ -1424,6 +1515,10 @@ void main() {
     Flores = mix(.35,1.75,sceneDraw(32.));
     if (Arvores == 1.) reveal = mix(.74,1.,sceneDraw(17.));
   }
+  if (iScenePass == 3.) {
+    color = indexGarden(aa);
+    return;
+  }
   // Reuse the scene settings in the painting, water and falling foliage.
   treePlacement = treeMap();
   treeScaleX = treePlacement.y * treeWidth();
@@ -1434,6 +1529,13 @@ void main() {
   sceneWater = waterMode();
   vec2 lotusGrowth = vec2(Folhas,Flores);
   leafGrowth = iSeasonMotion.w > .5 ? iSeasonMotion.x : 1. - Estacao;
+  if (iScenePass == 4.) {
+    fallMask = 0u;
+    vec2 cell = gl_FragCoord.xy - vec2(192.,0.);
+    falling(vec3(0.),fallOrigin + cell * fallCell,t,aa);
+    color = vec4(float(fallMask & 255u),float(fallMask>>8u),0.,0.)/255.;
+    return;
+  }
   float sceneHeight = ceil(iResolution.y * .8) * aa;
   float depth = shore - p.y;
   vec2 sourceUv = vec2(uv.x,-depth / sceneHeight);
@@ -1446,7 +1548,7 @@ void main() {
       * mix(.81,1.18,noise(vec2(depth * 15.,6.2)));
     // Integrate travel so energy changes do not move the reflection itself.
     flow -= .45 * mode * lane * ((Vento == 3. ? .347 : .268) * t + iWaterMotion.y);
-    ripple = shorelineRipples(p,depth,flow,t * .55,mode);
+    ripple = lakeRipples * shorelineRipples(p,depth,flow,t * .55,mode);
     float depthShape = noise(vec2(p.x * 9.,depth * 26.)) - .5;
     mirror = vec2(p.x - mode * (.002 + .015 * depth),
       shore + depth * (1.45 + .047 * depthShape) + ripple.x);
@@ -1458,7 +1560,8 @@ void main() {
   vec3 painted = vec3(0.);
   if (scenePass || (!reflected && (!sampledScene || sourceUv.y > 1.)) ||
       (reflected && !sampledScene && depth < .62)) {
-    vec2 position = scenePass ? vec2(p.x,shore + gl_FragCoord.y * aa) : (reflected ? mirror : p);
+    float row = scaled ? gl_FragCoord.y * (ceil(iResolution.y * .8) / iGardenSize.y) : gl_FragCoord.y;
+    vec2 position = scenePass ? vec2(p.x,shore + row * aa) : (reflected ? mirror : p);
     float softness = reflected ? aa * 1.45 + smoothstep(0.,.18,depth) * (.0026 + depth * .021) : aa;
     painted = paintedStage(position,softness,t,reveal,reflected);
   }
@@ -1552,5 +1655,5 @@ void main() {
     pigment = mix(pigment,paper,.041 + .07 * noise(p * 38.));
   }
   pigment = printFilter(pigment,p,paperCoord,tooth);
-  color = vec4(pigment * (1. - .055 * margin) + paperGrain * vec3(1.,.93,.82),1.);
+  color = vec4(pigment * (1. - .055 * margin) + paperTexture * paperGrain * vec3(1.,.93,.82),1.);
 }

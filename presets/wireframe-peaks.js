@@ -13,7 +13,7 @@ const dt = Math.min(.1, Math.max(0, a.analysisDt ?? 1/60));
 const rotation = Math.min(.1, Math.max(0, t - (s.lastTime ?? t)));
 s.lastTime = t;
 s.yaw ??= .13;
-if (!(model & 4)) s.yaw += rotation * .09;
+if (!(model & 4)) s.yaw += rotation * (a.presetParams?.terrainOrbit??0.09);
 
 const bass = Math.max(levels[0],levels[1]*.78);
 const attack = Math.max(a.rhythm?.onset ?? 0, (bass-(s.lastBass ?? 0))*3);
@@ -29,7 +29,7 @@ s.eye += (targetEye+s.mouseHeight*1.5-s.eye)*-Math.expm1(-dt/.32);
 s.swing = (s.swing ?? 0) + rotation*(1.2+energy);
 const pitch = model&256 ? (.026+.052*bass)*Math.sin(s.swing)+.03*s.kick : 0;
 s.pitch = (s.pitch ?? 0)+(pitch-(s.pitch ?? 0))*-Math.expm1(-dt/.18);
-const focal = Math.min(h*1.1,w*.88), center = w/2;
+const focal = Math.min(h*1.1,w*.88)*(a.presetParams?.terrainFieldOfView??1), center = w/2;
 const horizon = h*(.49+s.pitch)-focal*s.eye/27;
 const sinYaw=Math.sin(s.yaw), cosYaw=Math.cos(s.yaw);
 const seed = a.seed ?? 1337;
@@ -87,8 +87,7 @@ if (synth && sunDepth>.3) {
 const bands = 96, rings = 72, sectors = 160;
 const samplesPerRing = 2, historyLength = rings * samplesPerRing + 1;
 const innerRadius = 4.5, historyStep = .4, ringStep = historyStep * samplesPerRing;
-const spectrum = a.detailMagnitude;
-const bin = a.detailBinHz || a.binHz || 12;
+let spectrum=a.peakBands;
 s.history ??= Array.from({length:historyLength},()=>new Float32Array(bands+1));
 s.cursor ??= 0;
 s.phase ??= 0;
@@ -99,16 +98,10 @@ while (s.phase>=1 || !s.started) {
   s.cursor = (s.cursor+1)%s.history.length;
   const sample = s.history[s.cursor];
   sample[bands]=pressure;
+  if(spectrum===undefined)spectrum=Wireframe.peakBands(a,s.peakBands??=new Float64Array(bands));
   for (let i=0;i<bands;i++) {
-    const low = 35*430**(i/bands)/bin;
-    const high = 35*430**((i+1)/bands)/bin;
-    let value = levels[Math.round(i*5/(bands-1))];
-    if (spectrum?.length) {
-      let peak = 0;
-      for (let k=Math.floor(low);k<Math.ceil(high);k++) peak=Math.max(peak,spectrum[k]||0);
-      const db = 20*Math.log10(peak+1e-7);
-      value = .22*value+.78*(a.visualLevel ? a.visualLevel(db) : Math.min(1,Math.max(0,(db+80)/60)));
-    }
+    let value=levels[Math.round(i*5/(bands-1))];
+    if(spectrum)value=.22*value+.78*spectrum[i];
     sample[i]=.66*value+.34*energy;
   }
 }
@@ -130,10 +123,11 @@ s.vertices ??= Array.from({length:rings*sectors},(_,id)=>{
 // the major axis keeps thin lines antialiased without stroking thousands of paths.
 const density=a.pixelDensity || 1;
 // Keep a little extra resolution for thin edges when auto quality drops.
-const scale=Math.min(Math.max(.5,density),1.25,Math.sqrt(2000000/(w*h)));
+const layerPixels=a.shaderTier===0?800000:a.shaderTier===1?1350000:2000000;
+const scale=Math.min(Math.max(.5,density),1.25,Math.sqrt(layerPixels/(w*h)));
 const width=Math.max(1,Math.round(w*scale)), height=Math.max(1,Math.round(h*scale));
 if (!s.meshLayer || s.meshLayer.width!==width || s.meshLayer.height!==height) {
-  const canvas=document.createElement('canvas');
+  const canvas=typeof document==='undefined'?new OffscreenCanvas(width,height):document.createElement('canvas');
   canvas.width=width;
   canvas.height=height;
   const layer=canvas.getContext('2d',{alpha:false});
@@ -142,7 +136,7 @@ if (!s.meshLayer || s.meshLayer.width!==width || s.meshLayer.height!==height) {
 const pixels=s.meshLayer.image.data;
 if (!wire) {
   if (!s.meshLayer.ground) {
-    const canvas=document.createElement('canvas');
+    const canvas=typeof document==='undefined'?new OffscreenCanvas(width,height):document.createElement('canvas');
     canvas.width=width;
     canvas.height=height;
     s.meshLayer.base=canvas.getContext('2d');
@@ -159,15 +153,20 @@ function rgb(hue,light,amount) {
     return 2.55*amount*(light-chroma*Math.max(-1,Math.min(k-3,9-k,1)));
   });
 }
-const palette=Array.from({length:24},(_,i)=>{
-  const power=i%4, hue=(synth?276:178)+Math.floor(i/4)*11-power*12;
-  const bloom=glow && power>1 ? .032*power*scale : 0;
-  return {
-    edge:rgb(hue,50+power*6,lineWidth*((wire?.29:.13)+power*.063)*.87+bloom),
-    dot:rgb(hue,68+power*7,.76),
-    faces:wire ? null : Array.from({length:10},(_,shade)=>rgb((synth?278:171)+i*3,8+power*6+shade,1))
-  };
-});
+const paletteKey=(wire?1:0)+(glow?2:0)+(synth?4:0);
+if(s.paletteKey!==paletteKey||s.paletteWidth!==lineWidth||s.paletteScale!==scale){
+ s.paletteKey=paletteKey;s.paletteWidth=lineWidth;s.paletteScale=scale;
+ s.palette=Array.from({length:24},(_,i)=>{
+   const power=i%4, hue=(synth?276:178)+Math.floor(i/4)*11-power*12;
+   const bloom=glow && power>1 ? .032*power*scale : 0;
+   return {
+     edge:rgb(hue,50+power*6,lineWidth*((wire?.29:.13)+power*.063)*.87+bloom),
+     dot:rgb(hue,68+power*7,.76),
+     faces:wire ? null : Array.from({length:10},(_,shade)=>rgb((synth?278:171)+i*3,8+power*6+shade,1))
+   };
+ });
+}
+const palette=s.palette;
 function addPixel(index,color,weight) {
   pixels[index]+=color[0]*weight;
   pixels[index+1]+=color[1]*weight;
@@ -215,8 +214,12 @@ function terrainOpacity(ring) {
   return (1-fade)*(1-fade)*(1+2*fade);
 }
 
-const surfaces=[];
+const surfaces=s.surfaces??=[];
+surfaces.length=0;
 const updateHeights=!fixed || !s.fixed;
+const peakElevation=a.presetParams?.peakElevation??1;
+const rescaleHeights=peakElevation!==s.peakElevation;
+s.peakElevation=peakElevation;
 s.fixed=fixed;
 for (let j=0;j<rings;j++) {
   const index=(s.cursor-j*samplesPerRing+historyLength)%historyLength;
@@ -235,9 +238,12 @@ for (let j=0;j<rings;j++) {
     // Keep a full row of neighbours until the ground projects below the viewport.
     const visible=depth>(wire ? 3 : .65) && Math.abs(lateral)<depth*w/(2*focal)+2;
     if (updateHeights) {
-      vertex.height=rise*(.45+level*2.15)*rough + ramp*wave*wave*(.36+.68*distance);
       vertex.wave=wave;
       vertex.power=level;
+    }
+    if(updateHeights || rescaleHeights) {
+      vertex.height=rise*(.45+vertex.power*2.15)*rough*peakElevation
+        + ramp*vertex.wave*vertex.wave*(.36+.68*distance);
     }
     // Ease the closest crests below the lens on low passes.
     const clearance=Math.max(0,1-depth/16)*Math.max(0,1-s.eye/7);
@@ -255,7 +261,13 @@ for (let j=0;j<rings;j++) {
     const color=palette[group];
     if (!left.point || !right.point) continue;
     const point=vertex.point;
-    if (!wire) surfaces.push({depth,point,left:left.point,right:right.point,group,id,next,opacity,innerOpacity});
+    if(!wire){
+      // Retain the record on its vertex. Sorting only rearranges references.
+      const face=vertex.face??={id,next};
+      face.depth=depth;face.point=point;face.left=left.point;face.right=right.point;
+      face.group=group;face.opacity=opacity;face.innerOpacity=innerOpacity;
+      surfaces.push(face);
+    }
     if (point[1]>h+4 && left.point[1]>h+4 && right.point[1]>h+4) {
       continue;
     }

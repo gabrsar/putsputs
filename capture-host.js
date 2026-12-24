@@ -2,6 +2,8 @@
 let channel;
 try{channel=new BroadcastChannel('avs-audio-v1');}catch{}
 let context,stream,source,fft,detail,wave,bins,details,request=0,stereo,sourceType;
+// The opener can read the selected audio track without broadcasting raw audio or screen video.
+window.putsCaptureAudioTrack=()=>stream?.getAudioTracks()[0];
 const stateLabel=document.getElementById('state');
 const errorLabel=document.getElementById('capture-error');
 const sourceLine=document.getElementById('capture-source');
@@ -54,9 +56,11 @@ function announce(){
   resumeButton.hidden=!state.active||state.running;
   if(!receiving){level.value=0;route.style.setProperty('--signal',0);}
 }
-function release(){if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;source?.disconnect();source=null;}
+const analysisStatus={},liveAnalysis=createLiveAnalysis(analysisStatus);
+let lastSample=0;
+function release(){liveAnalysis.stop();if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;source?.disconnect();source=null;}
 function stop(){request++;release();showError();announce();}
-async function start(mic){
+async function start(mic,preferredSurface){
   const report=result=>channel?.postMessage({type:'capture-result',mic:!!mic,result});
   report('requested');
   showError();
@@ -73,15 +77,18 @@ async function start(mic){
   try{
     context ||= new AudioContext();
     context.onstatechange=announce;
-    const captureRequest=mic?devices.getUserMedia({audio:true}):devices.getDisplayMedia({
-      video:{frameRate:{ideal:1,max:1}},audio:{suppressLocalAudioPlayback:false},systemAudio:'include'
-    });
+    const captureRequest=mic?devices.getUserMedia({audio:true}):window.captureBrowser.shareDisplay(preferredSurface);
     context.resume().catch(()=>{});
     captured=await captureRequest;
     if(id!==request)return;
     const audioTracks=captured.getAudioTracks().filter(track=>track.readyState==='live');
     noAudio=!audioTracks.length;
-    if(noAudio)throw Error(mic?'Nenhuma entrada de microfone disponível.':'Escolha uma aba com som e marque “Compartilhar áudio” no seletor.');
+    if(noAudio&&!mic){
+      report('no_audio');
+      window.showMissingTrack(captured.getVideoTracks()[0]?.getSettings().displaySurface,surface=>start(false,surface));
+      return;
+    }
+    if(noAudio)throw Error('Nenhuma entrada de microfone disponível.');
     if(!fft){fft=context.createAnalyser();fft.maxDecibels=0;}detail ||= context.createAnalyser();detail.fftSize=4096;detail.smoothingTimeConstant=.05;detail.minDecibels=-110;detail.maxDecibels=0;
     nextSource=context.createMediaStreamSource(new MediaStream(audioTracks));
     nextSource.connect(fft);nextSource.connect(detail);
@@ -96,7 +103,7 @@ async function start(mic){
   }catch(error){
     if(id===request){
       report(noAudio?'no_audio':error.name==='NotAllowedError'?'cancel_or_denied':'failed');
-      showError(error.name==='NotAllowedError'?'Compartilhamento cancelado ou bloqueado.':error.message);
+      if(mic||error.name!=='NotAllowedError')showError(error.name==='NotAllowedError'?'Compartilhamento cancelado ou bloqueado.':error.message);
     }
   }finally{
     if(captured && stream!==captured){captured.getTracks().forEach(track=>track.stop());nextSource?.disconnect();}
@@ -104,7 +111,10 @@ async function start(mic){
 }
 if(channel)channel.onmessage=({data})=>{
   if(!data)return;
-  if(data.type==='hello'){announce();return;}
+  if(data.type==='hello'){
+    window.opener?.postMessage({type:'puts-capture-host'},location.origin);
+    announce();return;
+  }
   if(data.type==='stop'){stop();return;}
   if(data.type==='resume'){context?.resume().catch(()=>{});return;}
   if(data.type!=='sample')return;
@@ -115,12 +125,19 @@ if(channel)channel.onmessage=({data})=>{
   fft.smoothingTimeConstant=Math.max(0,Math.min(.98,Number(data.smooth)||0));
   if(!bins||bins.length!==n/2){bins=new Uint8Array(n/2);wave=new Float32Array(n);}
   details ||= new Uint8Array(2048);
-  fft.getByteFrequencyData(bins);fft.getFloatTimeDomainData(wave);detail.getByteFrequencyData(details);
+  lastSample=performance.now();
+  const inputLevel=state.running&&!state.muted?liveAnalysis.read(context,source,wave):undefined;
+  fft.getByteFrequencyData(bins);
+  if(!inputLevel)fft.getFloatTimeDomainData(wave);
+  detail.getByteFrequencyData(details);
   if(!state.running||state.muted){bins.fill(0);wave.fill(0);details.fill(0);}
-  channel.postMessage({...state,type:'data',sampleRate:context.sampleRate,binMaxDb:fft.maxDecibels,minDb:detail.minDecibels,maxDb:detail.maxDecibels,bins,wave,details,stereo:state.running&&!state.muted?stereo.read():{available:false}});
+  channel.postMessage({...state,type:'data',inputLevel,sampleRate:context.sampleRate,binMaxDb:fft.maxDecibels,minDb:detail.minDecibels,maxDb:detail.maxDecibels,bins,wave,details,stereo:state.running&&!state.muted?stereo.read():{available:false}});
 };
 const monitorWave=new Float32Array(512);
 setInterval(()=>{
+  if(lastSample&&performance.now()-lastSample>2000){
+    liveAnalysis.stop();lastSample=0;
+  }
   if(stateLabel.dataset.live!=='true')return;
   fft.getFloatTimeDomainData(monitorWave);
   let power=0;

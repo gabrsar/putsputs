@@ -47,3 +47,29 @@ test('new lens profiles leave the raw GLSL path intact when quality drops',()=>{
   assert.deepEqual(f.hdr,[1,0,1,0],name);
  }
 });
+
+test('temporal bloom reuses only far light for one frame and refreshes on cuts',()=>{
+ const f=fixture();
+ let time=0;
+ const draw=(model=0,onset=0,width=960)=>{
+  f.calls.length=0;
+  window.drawFinishedShader(f.surface,width,540,{time:time+=1/60,analysisDt:1/60,
+   temporalBloom:true,shaderTier:3,presetParams:{model},rhythm:{onset}},'shader-opal');
+  return f.calls.length;
+ };
+ assert.deepEqual([draw(),draw(),draw(),draw(1),draw(1,1),draw(1,0,800)],[6,4,6,6,6,6]);
+});
+
+test('compact bloom keeps the original HDR scene and retires idle large targets',()=>{
+ const f=fixture();
+ const draw=(shaderTier,compactBloom)=>window.drawFinishedShader(f.surface,3840,2160,
+  {shaderTier,compactBloom,renderBudgetBytes:256*1024*1024},'shader-opal');
+ draw(3,false);draw(3,true);draw(3,true);
+ assert.deepEqual(f.sizes.slice(5),[[960,540],[480,270],[240,135],[120,67]]);
+ for(let i=0;i<60;i++)draw(0,false);
+ assert.ok(f.surface.lens);
+ draw(0,false);
+ assert.equal(f.surface.lens,undefined);
+ draw(3,false);
+ assert.deepEqual(f.sizes.slice(-5),f.sizes.slice(0,5));
+});

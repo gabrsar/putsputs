@@ -20,6 +20,10 @@
   credit:`${name} — ${author} (incompetech.com) · ${license}`
  }]));
  window.PutsTracks={
+  'pulso-v11':{
+   name:'Pulso',genre:'Trilha original do PutsPuts',duration:76.190476,
+   file:'./assets/audio/pulso-v11.flac',loop:true
+  },
   'visual-huricane':{
    name:'See Your Music - Demo',duration:60.952381,
    file:'./assets/audio/visual-huricane.flac',loop:true

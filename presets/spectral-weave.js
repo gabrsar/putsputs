@@ -78,6 +78,8 @@ if(t-s.sample>=1/rate){
  s.rows.push(row);s.pending=[];s.sample=t;renderStrip(row);
 }
 
+const ageFade=(a.presetParams?.ageFade??.65);
+const meterLength=(a.presetParams?.meterLength??1);
 ctx.save();
 ctx.globalCompositeOperation='source-over';
 ctx.globalAlpha=1;
@@ -88,13 +90,13 @@ for(const row of s.rows){
  const depth=((model&1)!==0)?(1-age)/(1+age*1.45):1-age;
  const width=((model&1)!==0)?w*(.17+.83*depth):w;
  const thickness=((model&1)!==0)?Math.max(.65,stripHeight*(.52+.75*depth)):stripHeight;
- ctx.globalAlpha=Math.pow(1-age,.65);
+ ctx.globalAlpha=Math.pow(1-age,ageFade);
  ctx.drawImage(s.atlas,0,(row.serial%slots)*stripHeight,w,stripHeight,(w-width)/2,depth*historyHeight,width,thickness);
 }
 for(let k=0;k<bands.length;k++){
  ctx.fillStyle=paletteAt(k,bands[k].color);
  ctx.globalAlpha=strengths[k];
- ctx.fillRect(k*cellW+1,h-17,Math.max(.5,cellW-2),strengths[k]*12);
+ ctx.fillRect(k*cellW+1,h-17,Math.max(.5,cellW-2),strengths[k]*12*meterLength);
 }
 ctx.globalAlpha=1;
 ctx.strokeStyle='rgba(150,175,200,.118)';ctx.lineWidth=.7;

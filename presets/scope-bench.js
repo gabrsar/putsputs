@@ -13,7 +13,7 @@ glass.addColorStop(0, '#030906');
 glass.addColorStop(.74, '#020503');
 glass.addColorStop(1, '#000201');
 c.fillStyle=glass;c.fillRect(0,0,w,h);
-const bend=x=>1-.09*(2*x/w-1)**2;
+const bend=x=>1-(a.presetParams?.glassBend??0.09)*(2*x/w-1)**2;
 c.beginPath();
 for (let i=0; i<=50; i++) {
   const xx=x+width*i/50, major=i%5===0;
@@ -43,7 +43,7 @@ const stereo=a.stereo?.available&&left?.length>2&&right?.length>2;
 const samples=((model&1)!==0)&&stereo?left:a.waveform;
 const curves=((model&1)!==0)?[samples,stereo?right:samples]:[samples];
 const available=Math.min(...curves.map(curve=>curve?.length??0));
-const span=Math.min(Math.floor(available*(((model&2)!==0)?.92:.62)),Math.max(2,Math.round((a.sampleRate||48000)*(((model&2)!==0)?.03:.01))));
+const span=Math.min(Math.floor(available*(((model&2)!==0)?.92:.62)),Math.max(2,Math.round((a.sampleRate||48000)*(((model&2)!==0)?.03:.01)*(a.presetParams?.scopeTimebase??1))));
 let start = 0;
 for (let i=1; i<available-span; i++) {
   if (samples[i-1]<0 && samples[i]>=0) {
@@ -56,7 +56,7 @@ const trace=new Path2D();
 for(const [channel,curve] of curves.entries()){
  let lastY=0;
  const offset=((model&1)!==0)?(channel===0?-.24:.24):0;
- const gain=((model&1)!==0)?.22:.48;
+ const gain=(((model&1)!==0)?.22:.48)*(a.presetParams?.scopeGain??1);
  for(let i=0;i<span&&span>1;i++){
   const pos=start+i,j=Math.floor(pos);
   const v=curve[j]+(pos-j)*(curve[j+1]-curve[j]);

@@ -4,7 +4,9 @@
 // Diffraction holograms: one lead rosette, quiet conjugate orders, slow symmetry mutation.
 const fragment = `#version 300 es
 precision highp float;
+// @element-color 202
 uniform int iQuality;
+uniform vec2 iLaserTuning;
 uniform vec4 iLook;
 bool hasOption(int id){return (int(iLook.x)&(1<<(id-1)))!=0;}
 uniform bool iLensHDR;
@@ -78,9 +80,9 @@ void mainImage(out vec4 color,in vec2 pixel){
   float target=.51+.17*iLook.y+petals*(.12+breathing*.09+noteHere*.22);
   float silhouette=abs(r-target);
   float skirt=exp(-silhouette*(90.-19.*wander));
-  vec3 tint=spectrum(.6+k*1.7+clock*.24+noteHere*1.5);
+  vec3 tint=elementColor(k,spectrum(.6+k*1.7+clock*.24+noteHere*1.5));
   float protagonist=head==0?.95:.16;
-  c+=tint*skirt*protagonist*(.52+iLook.w*.85+iBands.y*.62+kick*.39+noteHere*.56);
+  c+=iLaserTuning.x*tint*skirt*protagonist*(.52+iLook.w*.85+iBands.y*.62+kick*.39+noteHere*.56);
   // A narrow diffracted edge catches the upper register on the main rosette.
   if(head==0){
    float split=abs(r-target-.014-.009*iBands.z);
@@ -106,7 +108,7 @@ void mainImage(out vec4 color,in vec2 pixel){
     float lobeSquared=lobe*lobe;
     float aperture=.18+.82*lobeSquared*lobeSquared*lobe;
     float detailWeight=(head==0?2.20:.24)/(1.+j*.8);
-    c+=spectrum(k*1.7+j*.8+clock*.24)*(point+halo*.08)*opening*aperture*detailWeight*(.40+note*.70+noteHere*1.10);
+    c+=elementColor(3.+k*2.+j,spectrum(k*1.7+j*.8+clock*.24))*(point+halo*.08)*iLaserTuning.y*opening*aperture*detailWeight*(.40+note*.70+noteHere*1.10);
    }
   }
   // A transient writes one thin arc of the actual rosette, never a full ring.
@@ -140,7 +142,7 @@ if (!s.surface) {
   const program = gl.createProgram();
   const compile = (kind, code) => {
     const shader = gl.createShader(kind);
-    gl.shaderSource(shader, code);
+    gl.shaderSource(shader, ShaderStudio.elementShader(code));
     gl.compileShader(shader);
     if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
       const error = gl.getShaderInfoLog(shader);
@@ -198,6 +200,8 @@ if (canvas.width !== width) canvas.width = width;
 if (canvas.height !== height) canvas.height = height;
 gl.viewport(0, 0, width, height);
 gl.useProgram(program);
+s.laserTuningUniform??=gl.getUniformLocation(program,'iLaserTuning');
+gl.uniform2f(s.laserTuningUniform,(a.presetParams?.rosetteLight??1),(a.presetParams?.diffractionLight??1));
 gl.uniform3f(resolution, width, height, 1);
 gl.uniform1f(time, a.time || 0);
 const audio=window.avsShaderUniforms(a,s,s.surface);

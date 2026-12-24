@@ -22,17 +22,17 @@ const present=(g,ttl=.7,bloom=4)=>window.avsCompositeFeedback(p,a,s,g,ttl,bloom,
 p.blendMode(p.BLEND);p.colorMode(p.RGB,255);
 
 
-s.rotation=(s.rotation||0)+dt*(.22+low*1.8+trend*.38);
+s.rotation=(s.rotation||0)+dt*(.22+low*(a.presetParams?.bassTorque??1.8)+trend*.38);
 s.unfold??=0;
 s.unfold+=(clamp(.24+mid*.6+high*.43-low*.2)-s.unfold)*(1-Math.exp(-dt/.63));
 s.impact=Math.max(hit?loud:0,(s.impact||0)*Math.exp(-dt/.20));
 const options=a.presetParams?.model??0;
 const blades=options&1?4:options&2?9:6;
-const g=fresh(),R=Math.hypot(w,h)*.66;
+const g=fresh(),R=Math.hypot(w,h)*(a.presetParams?.bladeReach??0.66);
 g.translate(w/2,h/2);
 g.colorMode(p.HSB,360,100,100,255);
 for(let layer=0;layer<4;layer++){
- const hue=(360+208+layer*31+67*Math.sin(t*.11+mid*1.6)+high*45)%360;
+ const hue=(360+(a.presetParams?.bladeHue??208)+layer*31+67*Math.sin(t*.11+mid*1.6)+high*45)%360;
  const energy=layer===0?low:layer===3?high:mid;
  g.push();
  g.rotate(s.rotation*(layer%2?-1:1)*(1+layer*.12)+layer*.4);

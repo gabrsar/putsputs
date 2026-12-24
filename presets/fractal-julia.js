@@ -3,6 +3,7 @@
 // @putsputs-native-host-v1
 // FRACTAL / escape-time sets and instanced recursive curves.
 /* global p, a, s */
+const framing=(a.presetParams?.fractalScale??1);
 const model=a.presetParams?.model??0,shape=model&1020,response=model&523264;
 const channels=response||(1024|2048|4096|16384|32768|65536|131072|262144);
 const formula=channels&1024,paint=channels&2048,depth=channels&4096;
@@ -44,7 +45,7 @@ if(shape>4){
  const blend=order%1;
  const smoothOrder=Math.floor(order)+blend*blend*(3-2*blend);
  const zoom=model&2?1+.85*Math.pow(.5-.5*Math.cos(s.curveTime*.42),3):1;
- s.curves.draw(p,a,model,shape,smoothOrder,formula?s.drive:0,hue+(paint?s.drive*3.6:0),s.curveTime,zoom,turn);
+ s.curves.draw(p,a,model,shape,smoothOrder,formula?s.drive:0,hue+(paint?s.drive*3.6:0),s.curveTime,zoom*framing,turn);
  return;
 }
 if(s.curves){s.curves.dispose();s.curves=null;}
@@ -278,7 +279,7 @@ const route=JULIA?[[0,.02],[-.50,.13],[.42,-.13],[-.25,-.30],[.18,.32],[-.61,-.0
   [[-.55,.02],[-.74,.15],[-.32,.52],[.18,.36],[-1.05,.04],[-.70,-.32],[-.16,.71],[-1.23,.08]];
 if(cam.clock>cam.next){cam.waypoint=(cam.waypoint+1)%route.length;cam.next=cam.clock+24+audio.center*18;}
 const target=route[cam.waypoint],zoom=Math.exp(cam.logZoom);
-const desiredZoom=1.2+audio.phrase*.65+(.5+.5*Math.sin(cam.clock*.09))*.5;
+const desiredZoom=1.2+audio.phrase*(a.presetParams?.audioZoom??0.65)+(.5+.5*Math.sin(cam.clock*.09))*.5;
 const desiredLog=Math.log(Math.min(4.2,desiredZoom));
 // No máximo ~4,5% de zoom por segundo; sem rotação ou pulsação por batida.
 cam.logZoom+=Math.max(-dt*.045,Math.min(dt*.045,(desiredLog-cam.logZoom)*(1-Math.exp(-dt/4))));
@@ -296,7 +297,7 @@ for(const [name,value]of Object.entries({
   orbitPalette:[audio.center*.32,audio.journey*.23],
   resolution:[rw,rh],time:cam.clock,juliaParameter:[-.73+Math.sin(cam.clock*.025)*.012+cam.low*.009,.245+cam.high*.016],
   reaction:[formula?s.drive:0,paint?s.drive*(response?1:.28):0,paint?1:0],
-  isJulia:JULIA?1:0,cameraCenter:view.slice(0,2),cameraZoom:Math.exp(view[2])*(depth?1+(response?1.35:.48)*s.drive:1)
+  isJulia:JULIA?1:0,cameraCenter:view.slice(0,2),cameraZoom:Math.exp(view[2])*framing*(depth?1+(response?1.35:.48)*s.drive:1)
 }))s.shader.setUniform(name,value);
 s.shader.setUniform('quality',a.shaderTier??3);
 s.shader.setUniform('model',model&1);

@@ -5,6 +5,7 @@
 const fragment = `#version 300 es
 precision highp float;
 uniform int iQuality;
+uniform vec2 iFireTuning;
 uniform vec4 iLook;
 bool hasOption(int id){return (int(iLook.x)&(1<<(id-1)))!=0;}
 uniform sampler2D iHeatField;
@@ -62,9 +63,9 @@ void mainImage(out vec4 color,in vec2 pixel){
    vec2 cell=field*vec2(126.,70.)-vec2(0.,time*21.);
    float seed=hash(floor(cell));
    float spark=step(.975-.012*iAttack.z,seed)*(1.-smoothstep(.04,.27,length(fract(cell)-.5)));
-   flame+=spark*iCombustion.y*(hasOption(3)?vec3(.23,.72,1.):vec3(1.,.52,.12));
+   flame+=iFireTuning.y*spark*iCombustion.y*(hasOption(3)?vec3(.23,.72,1.):vec3(1.,.52,.12));
   }
-  color=vec4((vec3(.009,.006,.014)+flame)*(1.-smoothstep(.85,1.,field.y)),1.);
+  color=vec4((vec3(.009,.006,.014)+flame*iFireTuning.x)*(1.-smoothstep(.85,1.,field.y)),1.);
   return;
  }
  float bed=hasOption(4)?1.18:1.;
@@ -163,10 +164,10 @@ void mainImage(out vec4 color,in vec2 pixel){
    spark=mix(spark,bokeh,.56);
   }
   vec3 ember=hasOption(3)?vec3(.12,.64,1.):vec3(.82,.28+k*.035,.045);
-  light+=ember*spark*presence*sparkFade*(.17+k*.15+.23*iAttack.z);
+  light+=iFireTuning.y*ember*spark*presence*sparkFade*(.17+k*.15+.23*iAttack.z);
  }
  float veil=1.-.17*smoothstep(.65,1.15,length(vec2((uv.x-.5)*1.2,uv.y-.45)));
- color=vec4(1.-exp(-light*veil*1.35),1.);
+ color=vec4(1.-exp(-light*veil*1.35*iFireTuning.x),1.);
 }
 
 out vec4 outputColor;
@@ -226,6 +227,8 @@ if (canvas.width !== width) canvas.width = width;
 if (canvas.height !== height) canvas.height = height;
 gl.viewport(0, 0, width, height);
 gl.useProgram(program);
+s.fireTuningUniform??=gl.getUniformLocation(program,'iFireTuning');
+gl.uniform2f(s.fireTuningUniform,(a.presetParams?.flameLight??1),(a.presetParams?.emberLight??1));
 gl.uniform3f(resolution, width, height, 1);
 const audio=window.avsShaderUniforms(a,s,s.surface);
 const dt=Math.max(0,Math.min(.1,a.analysisDt??a.dt??1/60));

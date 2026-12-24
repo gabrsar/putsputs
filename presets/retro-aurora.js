@@ -1,4 +1,5 @@
 // @putsputs-sharp-canvas
+// @putsputs-native-host-v1
 /* global p, a */
 const ctx = p.drawingContext;
 const {width: w, height: h} = p;

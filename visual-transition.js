@@ -205,6 +205,7 @@
  }
  window.visualTransition={
   get active(){return !!active;},
+  get canRecover(){return !!active?.previous;},
   capture(canvas,layers=[]){
    const frame=surface(canvas);
    const overlay=layers.some(layer=>layer.classList.contains('direct-webgl-overlay'));

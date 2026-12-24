@@ -272,7 +272,7 @@ const ease=(value,target,rise,fall)=>value+(target-value)*(1-Math.exp(-dt/(targe
 fluid.energy=ease(fluid.energy,Math.min(1,1.7*(.50*bass+.35*mid+.15*treble)),.28,.75);
 fluid.bass=ease(fluid.bass,Math.min(1,1.55*bass+.85*audio.attack[0]),.11,.36);
 fluid.upper=ease(fluid.upper,Math.min(1,1.4*mid+1.5*treble+.65*audio.attack[2]),.19,.54);
-const slosh=a.reducedMotion?.32:1;
+const slosh=(a.reducedMotion?.32:1)*(a.presetParams?.glassSlosh??1);
 const targetX=(audio.pan*.08+(bass-mid)*.24)*slosh;
 const targetY=((mid-treble)*.18+.005*Math.sin((a.time??0)*.26))*slosh;
 const targetTwist=((mid-bass)*.32+(a.rhythm?.energyTrend||0)*.04)*slosh;
@@ -316,12 +316,12 @@ for(let j=0;j<30;j++){
  const dx=-.13*Math.sin(phaseAngle+n*2.1)-fluid.x*response+(spiral?Math.cos(turn)*.22:0);
  const dy=-.065*Math.cos(phaseAngle*.7+n)-fluid.y*response+(spiral?Math.sin(turn)*.15:0);
  const dz=3.8-(.40-n*2.88);
- const growth=Math.pow(Math.max(0,age),1.65)*(1+pulse*.052*response);
+ const growth=Math.pow(Math.max(0,age),(a.presetParams?.glassGrowth??1.65))*(1+pulse*.052*response);
  const bw=Math.max(.0002,(((model&2)!==0)?1.28:1.75)*growth),bh=Math.max(.0002,(((model&2)!==0)?1.36:.95)*growth);
  const rim=Math.min(bw,bh)*.18;
  const radius=Math.min(.038+.008*Math.sin(n*Math.PI),rim);
  const width=Math.min(.010+.008*(1-n),rim);
- const absorption=-.36*visibility;
+ const absorption=-(a.presetParams?.glassTint??0.36)*visibility;
  const copperMix=.5+.5*Math.sin(serial*.42+calm*.14);
  railData.set([xx,xy,xz,xx*dx+xy*dy+xz*dz,yx,yy,yz,yx*dx+yy*dy+yz*dz,
    zx,zy,zz,zx*dx+zy*dy+zz*dz,bw,bh,radius,width,smoothstep(.78,1.63,age),visibility,serial,n,

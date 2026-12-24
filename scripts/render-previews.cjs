@@ -21,7 +21,7 @@ const chrome=spawn(browser,[
  '--no-first-run','--no-default-browser-check',
  '--window-size=1600,1000','about:blank'
 ],{windowsHide:true,stdio:['ignore','ignore','pipe']});
-const watchdog=setTimeout(()=>{console.error('Preview generation timed out');chrome.kill();process.exit(1);},180000);
+const watchdog=setTimeout(()=>{console.error('Preview generation timed out');chrome.kill();process.exit(1);},900000);
 let stderr='';let next=0;const pending=new Map();
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
 (async()=>{
@@ -47,17 +47,59 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
  await c('Page.navigate',{url:'http://localhost:7777/?intro=1'});
  const deadline=Date.now()+30000;
  while(!await evaluate("Boolean(window.AvsPreviews && document.getElementById('intro-skip'))")){if(Date.now()>deadline)throw Error('App did not initialize');await delay(200);}
- await evaluate("document.getElementById('intro-skip').click();document.getElementById('library-toggle').click()");await delay(700);
-
- const expected=await evaluate("presetLibrary.entries().filter(e=>e.value.startsWith('file:')).map(({value,staticPreview})=>({value,staticPreview}))");
- const snapshots=await evaluate('AvsPreviews.exportSnapshots()');
- for(const {value,staticPreview} of expected){
-  if(staticPreview){
-   const preview=path.join(root,'assets/previews',value.slice(5).replaceAll('/','_').replace(/\.(?:js|frag)$/,'')+'.webp');
-   if(!fs.existsSync(preview)||!fs.statSync(preview).size)throw Error('Missing static preview: '+value);
-  }else if(!snapshots[value]?.startsWith('data:image/webp;base64,'))throw Error('Missing render: '+value);
+ await evaluate("document.getElementById('intro-skip').click();document.getElementById('watch-script').checked=false;true");
+ await evaluate(fs.readFileSync(path.join(root,'scripts/preview-renderer.js'),'utf8'));
+ const catalog=await evaluate(`presetLibrary.entries({includeMerged:true}).filter(e=>e.value.startsWith('file:')).map(({value,staticPreview})=>({
+  value,staticPreview,variants:PresetSettings.cardVariants(value,true).map(({model,params})=>({model,params}))
+ }))`);
+ if(!catalog.length)throw Error('Empty catalog');
+ const {createHash}=require('node:crypto');
+ const dir=path.join(root,'assets/previews');
+ fs.mkdirSync(path.join(dir,'variants'),{recursive:true});
+ const manifest=path.join(dir,'renders.json');
+ const previous=fs.existsSync(manifest)?JSON.parse(fs.readFileSync(manifest,'utf8')):{};
+ const updated={},choices={},errors=[];
+ const settings=fs.readFileSync(path.join(root,'scripts/preview-renderer.js'));
+ const adopt=process.argv.includes('--keep-existing');
+ let rendered=0,variants=0;
+ for(const {value,staticPreview,variants:models} of catalog){
+  const name=value.slice(5).replaceAll('/','_').replace(/\.(?:js|frag)$/,'');
+  const code=await evaluate('presetLibrary.getCode('+JSON.stringify(value)+')');
+  if(value.endsWith('.frag')){
+   const sliders=await evaluate('ShaderStudio.parameters('+JSON.stringify(code)+').filter(s=>s.labels)');
+   if(sliders.length)choices[value]=sliders.map(({name,min,max})=>[name,min,max]);
+   for(const {name,min,max} of sliders)for(let id=min;id<=max;id++)
+    models.push({model:'u-'+name+'-'+id,params:{uniform:name,value:id}});
+  }
+  const hash=createHash('sha256').update(settings).update(code);
+  for(const file of await evaluate('window.PresetDependencies?.files('+JSON.stringify(code)+')||[]'))
+   hash.update(fs.readFileSync(path.join(root,file)));
+  if(value.includes('milkdrop-'))hash.update(fs.readFileSync(path.join(root,'milkdrop.js')));
+  const source=hash.digest('hex');
+  for(const {model,params} of [{},...models]){
+   const variant=model!=null;
+   if(variant)variants++;
+   const file=(variant?'variants/'+name+'--'+model:name)+'.webp';
+   const dest=path.join(dir,file);
+   const key=createHash('sha256').update(source+JSON.stringify(params)).digest('hex').slice(0,16);
+   const exists=fs.existsSync(dest)&&fs.statSync(dest).size>0;
+   if(!variant&&staticPreview&&!exists)throw Error('Missing curated image: '+file);
+   const keepBase=!variant&&(staticPreview||adopt);
+   if(!exists||(!keepBase&&key!==previous[file])){
+    try{
+     const data=await evaluate('renderPreview('+JSON.stringify(value)+','+JSON.stringify(params)+')');
+     if(!data?.startsWith('data:image/webp;base64,'))throw Error('Invalid WebP');
+     fs.writeFileSync(dest,Buffer.from(data.split(',')[1],'base64'));
+     rendered++;
+    }catch(e){errors.push(file);console.warn(file,e.message.slice(0,400));continue;}
+   }
+   updated[file]=key;
+  }
+  if(rendered)fs.writeFileSync(manifest,JSON.stringify({...previous,...updated},null,1)+'\n');
  }
- if(!expected.length)throw Error('No presets found');fs.mkdirSync(path.join(root,'assets/previews'),{recursive:true});
- for(const [key,data] of Object.entries(snapshots)){if(!key.startsWith('file:')||!data.startsWith('data:'))continue;const name=key.slice(5).replaceAll('/','_').replace(/\.(?:js|frag)$/,'')+'.webp';fs.writeFileSync(path.join(root,'assets/previews',name),Buffer.from(data.split(',')[1],'base64'));}console.log('SNAPSHOTS',Object.keys(snapshots).length);
+ if(errors.length)throw Error('Missing '+errors.length+' previews: '+errors.slice(0,8).join(', '));
+ fs.writeFileSync(manifest,JSON.stringify(updated,null,1)+'\n');
+ fs.writeFileSync(path.join(dir,'choices.json'),JSON.stringify(choices,null,1)+'\n');
+ console.log({presets:catalog.length,variants,rendered});
  await call('Browser.close');ws.close();clearTimeout(watchdog);
 })().catch(e=>{console.error(e);clearTimeout(watchdog);chrome.kill();process.exitCode=1;});

@@ -1,5 +1,6 @@
 #version 300 es
 precision highp float;
+// @element-color 18
 uniform vec4 iLook;
 bool hasOption(int id){return (int(iLook.x)&(1<<(id-1)))!=0;}
 // @optics shader-space-ring
@@ -10,6 +11,9 @@ uniform sampler2D iAudio,iStereoAudio;
 uniform float iStereoAvailable;
 uniform float iTime;
 uniform float relevo; // @slider 0 2 0.05 1
+uniform float sceneZoom; // @slider 0.65 1.8 0.01 1
+uniform float ringFlatten; // @slider 0.6 2.5 0.01 1.48
+uniform float ringSwing; // @slider 0 1.5 0.01 0.18
 out vec4 color;
 
 float spectrum(float x){
@@ -24,11 +28,12 @@ float channel(float frequency,float side){
 void main(){
     float px=1./iResolution.y;
     vec2 p=(gl_FragCoord.xy-.5*iResolution.xy)*px;
+  p /= sceneZoom;
     vec3 light=vec3(.004,.007,.022);
     p.y+=.055;
-    float angle=.18*sin(.4*iTime);
+    float angle=ringSwing*sin(.4*iTime);
     p=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*p;
-    p.y*=1.48;
+    p.y*=ringFlatten;
     float r=length(p);
     float azimuth=atan(p.x,p.y+1e-7);
     if(hasOption(2)) r*=1.+.18*cos(8.*azimuth);
@@ -41,12 +46,13 @@ void main(){
     bool inward=hasOption(3);
     vec3 tint=mix(vec3(1.,.27,.045),vec3(.04,.95,.85),f);
     if(trace){
-        tint=mix(vec3(.91,.38,.12),vec3(.18,.74,1.),f);
+        tint=elementColor(floor(u/8.),mix(vec3(.91,.38,.12),vec3(.18,.74,1.),f));
         float contour=abs(r-base-(inward?-.2:.2)*a*relevo);
         float echo=abs(r-base+(inward?-.12:.12)*a*relevo);
         light+=tint*(.8*exp(-contour/max(px,.0015))+.32*exp(-echo/max(px,.0015))
             +.24*exp(-50.*contour)+.11*exp(-54.*abs(r-base)));
     }else{
+        tint=elementColor(floor(u),tint);
         float tip=inward?max(.038,base-.025-.17*a*relevo):base+.018+.23*a*relevo;
         float inner=min(base,tip),outer=max(base,tip);
         // Widen the antialiasing transition for thin inward bars. Using

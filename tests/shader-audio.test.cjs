@@ -102,3 +102,22 @@ test('shader geometry follows each band independently and releases more slowly t
   assert.ok(data[i+1]<peak&&data[i+1]>peak*.7);
  }
 });
+
+test('tower strikes move on attacks and preserve the previous wave on the audio clock',()=>{
+ const uniforms={};
+ const surface={gl:{getUniformLocation:(_,name)=>name,uniform4fv:(name,v)=>{uniforms[name]=Array.from(v)}}};
+ const frame=(bass,onset=0)=>{
+  context.window.avsShaderLook({bass,rhythm:{onset},analysisDt:.1,dt:.01},surface);
+  return uniforms['iStrikes[0]'];
+ };
+ assert.equal(frame(0)[1],0);
+ const first=frame(.6);
+ assert.ok(first[1]>0);
+ assert.equal(frame(.6,.8)[2],first[2]);
+ const next=frame(.6,.8);
+ assert.notEqual(next[2],first[2]);
+ assert.equal(next[6],first[2]);
+ assert.ok(Math.abs(next[4]-.2)<.001);
+ for(let i=0;i<12;i++)frame(0);
+ assert.ok(frame(0)[0]>1);
+});

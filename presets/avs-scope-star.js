@@ -22,7 +22,7 @@ if(g.width!==w||g.height!==h)g.resizeCanvas(w,h);
 g.clear();g.resetMatrix();
 g.translate(w/2,h/2);g.rotate(Math.sin(t*.29)*.17);
 g.noFill();g.colorMode(p.HSB,360,100,100,255);
-const R=Math.hypot(w,h)*.41,waveform=a.waveform||[],n=waveform.length;
+const R=Math.hypot(w,h)*(a.presetParams?.starScale??0.41),waveform=a.waveform||[],n=waveform.length;
 const energy=region(25,4000);
 s.spacing??=.50;
 const target=clamp(.53+high*.66-low*.63+(a.music?.trend??0)*.24);
@@ -47,7 +47,7 @@ for(let strand=5;strand>=0;strand--){
   const position=v*Math.max(0,strengths.length-1),bin=Math.floor(position),f=position-bin;
   const note=valueAt(bin)*(1-f)+valueAt(bin+1)*f;
   const lobe=(1-morph)*Math.cos(theta*petals+yaw)+morph*Math.cos(theta*nextPetals+yaw);
-  const radius=R*(.49+lobe*(.16+energy*.12)+wave*(.29+high*.23)+note*.12+strand*(.008+s.spacing*.030));
+  const radius=R*(.49+lobe*(.16+energy*.12)+wave*(a.presetParams?.starWaveGain??1)*(.29+high*.23)+note*.12+strand*(.008+s.spacing*.030));
   // The second harmonic crosses the center twice. Twist each strand by its radius.
   const angle=theta+(options&2?(radius/R-.45)*1.35+strand*.075:0);
   const x=Math.cos(angle)*radius,y=options&1?Math.sin(2*angle)*radius*.64:Math.sin(angle)*radius;
@@ -56,4 +56,4 @@ for(let strand=5;strand>=0;strand--){
  }
  g.endShape(p.CLOSE);
 }
-window.avsCompositeFeedback(p,a,s,g,1.65,9,dt,.62,{rotation:.14+low*.30,x:.25+low*.14,y:.12+high*.16},true);
+window.avsCompositeFeedback(p,a,s,g,(a.presetParams?.starTrail??1.65),9,dt,.62,{rotation:.14+low*.30,x:.25+low*.14,y:.12+high*.16},true);

@@ -7,6 +7,9 @@ uniform vec3 iBands;
 uniform float iTime;
 uniform sampler2D iAudio;
 uniform float depth; // @slider 0 1 0.01 0.72
+uniform float sceneZoom; // @slider 0.65 1.8 0.01 1
+uniform float orbitDrift; // @slider 0 3 0.05 1
+uniform float orbitStretch; // @slider 0.5 2.5 0.01 1.21
 out vec4 color;
 
 float band(float hz) {
@@ -15,12 +18,13 @@ float band(float hz) {
 
 void main() {
   vec2 p = (gl_FragCoord.xy * 2. - iResolution.xy) / iResolution.y;
+  p /= sceneZoom;
   float t = iTime;
   vec3 audio = vec3(band(.004), band(.042), band(.28));
   // Soften peaks while retaining the response to quieter passages.
   audio *= 1. - .45 * audio;
-  p -= vec2(.19 * sin(t * .16), .12 * cos(t * .21));
-  p.y *= 1.21;
+  p -= orbitDrift * vec2(.19 * sin(t * .16), .12 * cos(t * .21));
+  p.y *= orbitStretch;
   float r = max(length(p), .001);
   float a = atan(p.y, p.x);
   if(hasOption(2)) r*=1.+(.15+.13*iLook.z)*cos(6.*a);

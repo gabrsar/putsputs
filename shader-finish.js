@@ -83,27 +83,28 @@
   const blend=fraction*fraction*(3-2*fraction);
   return hash(index)*(1-blend)+hash(index+1)*blend;
  }
- function setLook(gl,finish,a,name,quality){
+ function setLook(gl,finish,a,name,quality,state){
   const [exposure,tint,glow,contrast]=looks[name]??[0,0,.18,.08];
   const rhythm=a?.rhythm,dt=Math.min(.1,Math.max(0,a?.analysisDt??a?.dt??1/60));
   const energy=clamp(rhythm?.energy??a?.music?.energy??0);
   const center=clamp(a?.music?.spectralCenter??.5);
-  finish.energy=(finish.energy??0)+(energy-(finish.energy??0))*(1-Math.exp(-dt/1.25));
-  finish.center=(finish.center??.5)+(center-(finish.center??.5))*(1-Math.exp(-dt/2.8));
+  state.energy=(state.energy??0)+(energy-(state.energy??0))*(1-Math.exp(-dt/1.25));
+  state.center=(state.center??.5)+(center-(state.center??.5))*(1-Math.exp(-dt/2.8));
   const time=a?.time??0,seed=a?.seed??1337;
   const tempo=clamp(rhythm?.confidence??0)*(rhythm?.energyTrend??0);
-  const warmth=tint*(valueNoise(time*.047,seed+47)*.70+(finish.center-.5)*.6);
-  const light=1+exposure*(valueNoise(time*.083,seed)*.5+finish.energy*.65+tempo*.12);
+  const warmth=tint*(valueNoise(time*.047,seed+47)*.70+(state.center-.5)*.6);
+  const light=1+exposure*(valueNoise(time*.083,seed)*.5+state.energy*.65+tempo*.12);
   const u=finish.uniforms;
   gl.uniform1i(u.quality,quality);
   gl.uniform3f(u.grade,light*(1+warmth),light,light*(1-warmth));
-  gl.uniform1f(u.bloom,glow*(.83+finish.energy*.34));
+  gl.uniform1f(u.bloom,glow*(.83+state.energy*.34));
   gl.uniform1f(u.contrast,contrast);
  }
 
  // HDR profiles: transfer curve, barrel, lateral color (px at 2160p), sagittal blur,
  // bloom, red halation, diffraction, highlight threshold in scene units.
  const lenses={
+  'shader-symbol-rain':   [2,0,.24,.16,.105,.004,.035,.85],
   'shader-space-grid':    [2,0,.26,.35,.21,.014,0,.30],
   'shader-space-planes':  [2,0,.32,.45,.27,.008,0,.39],
   'shader-space-ring':    [2,0,.56,.32,.24,.03,.16,.42],
@@ -234,14 +235,33 @@
  }
  function drawLens(surface,width,height,a,name,profile,drawScene){
   const {gl}=surface;
+  // A user edit can retain @optics while removing HDR support. That
+  // program must not disable or inherit the other scene's HDR pipeline.
+  if(surface.pool){
+   if(surface.hdr===undefined)surface.hdr=gl.getUniformLocation(surface.program,'iLensHDR');
+   if(surface.hdr===null)return false;
+  }
   gl.activeTexture(gl.TEXTURE0+7);
-  if(surface.lens===undefined)surface.lens=makeLens(surface);
-  const fx=surface.lens;
+  const pool=surface.pool??surface;
+  if(pool.lens===undefined)pool.lens=makeLens(surface);
+  const fx=pool.lens;
   if(!fx){gl.activeTexture(gl.TEXTURE0);return false;}
+  // Only the render targets and post programs are shared. The musical
+  // envelope and the HDR uniform belong to the scene being drawn.
+  if(surface.pool){
+   fx.hdr=surface.hdr;
+   fx.pulse=surface.pulse??0;
+  }
   const {layers,down,up}=fx;
-  if(fx.width!==width||fx.height!==height){
+  // The rain shader already draws its narrow halos at full resolution.
+  const compact=!!a.compactBloom||(name==='shader-symbol-rain'&&width*height>=1920*1080);
+  if(fx.width!==width||fx.height!==height||fx.compact!==compact){
    let w=width,h=height;
    for(const layer of layers){
+    // Only resize the glow pyramid when pressure changes. Keep the HDR
+    // scene at its native resolution and preserve its existing storage.
+    if(layer===layers[1]&&compact){w=Math.max(1,w>>1);h=Math.max(1,h>>1);}
+    if(layer.w===w&&layer.h===h){w=Math.max(1,w>>1);h=Math.max(1,h>>1);continue;}
     layer.w=w;layer.h=h;
     gl.bindTexture(gl.TEXTURE_2D,layer.texture);
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA16F,w,h,0,gl.RGBA,gl.HALF_FLOAT,null);
@@ -251,11 +271,11 @@
      gl.bindFramebuffer(gl.FRAMEBUFFER,null);
      for(const l of layers){gl.deleteTexture(l.texture);gl.deleteFramebuffer(l.framebuffer);}
      gl.deleteProgram(fx.reduce);gl.deleteProgram(fx.compose);
-     surface.lens=null;gl.activeTexture(gl.TEXTURE0);return false;
+     pool.lens=null;gl.activeTexture(gl.TEXTURE0);return false;
     }
     w=Math.max(1,w>>1);h=Math.max(1,h>>1);
    }
-   fx.width=width;fx.height=height;
+   fx.width=width;fx.height=height;fx.compact=compact;fx.history=null;
   }
   gl.activeTexture(gl.TEXTURE0);
   gl.bindFramebuffer(gl.FRAMEBUFFER,layers[0].framebuffer);
@@ -268,12 +288,21 @@
   const crest=clamp(((a.input?.crestDb??6)-6)/12);
   const hit=a.reducedMotion?0:clamp((a.rhythm?.beatPulse??0)*.55+(a.rhythm?.onset??0)*(.55+.45*crest));
   fx.pulse+=(hit-fx.pulse)*-Math.expm1(-dt/(hit>fx.pulse?.024:.26));
+  if(surface.pool)surface.pulse=fx.pulse;
   gl.useProgram(fx.reduce);
   gl.activeTexture(gl.TEXTURE0+7);
   gl.uniform1i(down.src,7);
   const flare=name==='shader-club-fog'||name==='shader-laser';
   gl.uniform1f(down.streak,flare?1.6+clamp(a.stereo?.width??0):0);
-  for(let i=1;i<layers.length;i++){
+  // Only the two broadest glow layers are eligible for one frame of reuse.
+  // Never borrow another model's light, even on the shared transition device.
+  const model=a.presetParams?.model??0;
+  const reuse=a.temporalBloom&&fx.history===surface&&fx.lastModel===model&&
+   hit<.18&&dt>0&&dt<.025&&a.time>=fx.lastTime&&a.time-fx.lastTime<.05&&
+   Math.abs((a.level??0)-fx.lastLevel)<.06;
+  fx.history=a.temporalBloom&&!reuse?surface:null;
+  fx.lastModel=model;fx.lastTime=a.time;fx.lastLevel=a.level??0;
+  for(let i=1;i<(reuse?3:layers.length);i++){
    const {w,h,framebuffer}=layers[i];
    gl.bindFramebuffer(gl.FRAMEBUFFER,framebuffer);
    gl.viewport(0,0,w,h);
@@ -329,21 +358,58 @@
   return {program,texture,framebuffer,uniforms,width:0,height:0};
  }
 
+ function releaseLens(gl,pool){
+  const {lens}=pool;
+  if(lens){
+   for(const layer of lens.layers){
+    gl.deleteFramebuffer(layer.framebuffer);gl.deleteTexture(layer.texture);
+   }
+   gl.deleteProgram(lens.reduce);gl.deleteProgram(lens.compose);
+  }
+  pool.lens=undefined;
+ }
+ function releaseFinish(gl,pool){
+  const {finish}=pool;
+  if(finish){
+   if(finish.depth)gl.deleteRenderbuffer(finish.depth);
+   gl.deleteProgram(finish.program);gl.deleteTexture(finish.texture);
+   gl.deleteFramebuffer(finish.framebuffer);
+  }
+  pool.finish=undefined;
+ }
+ window.releaseShaderPost=(gl,pool)=>{
+  releaseLens(gl,pool);releaseFinish(gl,pool);
+ };
  window.drawFinishedShader=(surface,width,height,a,name)=>{
   const {gl}=surface;
   const drawScene=()=>surface.renderScene?surface.renderScene():gl.drawArrays(gl.TRIANGLES,0,3);
   const quality=a?.shaderTier??3;
+  const pool=surface.pool??surface,profile=lenses[name];
+  const useLens=profile&&quality>=3;
+  const useFinish=!useLens&&quality>0&&(!profile||profile[0]===2&&!name.startsWith('shader-space-'));
+  if(!useLens&&pool.lens)pool.lens.history=null;
+  // Do not evict between two sides of a transition or on a short probe.
+  if(a?.renderBudgetBytes){
+   const {lens,finish}=pool,threshold=a.renderBudgetBytes/4;
+   if(lens&&lens.width*lens.height*10>threshold){
+    lens.idle=useLens?0:(lens.idle||0)+1;
+    if(lens.idle>60)releaseLens(gl,pool);
+   }
+   if(finish&&finish.width*finish.height*(finish.depth?6:4)>threshold){
+    finish.idle=useFinish?0:(finish.idle||0)+1;
+    if(finish.idle>60)releaseFinish(gl,pool);
+   }
+  }
   if(quality===0){drawScene();return;}
-  const profile=lenses[name];
   if(profile&&quality>=3&&drawLens(surface,width,height,a,name,profile,drawScene))return;
   if(profile&&(profile[0]!==2||name.startsWith('shader-space-'))){drawScene();return;}
   const finishUnit=gl.TEXTURE0+7;
-  if(surface.finish===undefined){
+  if(pool.finish===undefined){
    gl.activeTexture(finishUnit);
-   surface.finish=createFinish(gl);
+   pool.finish=createFinish(gl);
    gl.activeTexture(gl.TEXTURE0);
   }
-  const finish=surface.finish;
+  const finish=pool.finish;
   if(!finish){drawScene();return;}
   const {program,texture,framebuffer}=finish;
   gl.bindFramebuffer(gl.FRAMEBUFFER,framebuffer);
@@ -363,7 +429,7 @@
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);
     if(finish.depth)gl.deleteRenderbuffer(finish.depth);
     gl.deleteFramebuffer(framebuffer);gl.deleteTexture(texture);gl.deleteProgram(program);
-    surface.finish=null;
+    pool.finish=null;
     drawScene();
     return;
    }
@@ -373,7 +439,7 @@
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);
   gl.useProgram(program);
   gl.uniform1i(finish.uniforms.scene,7);
-  setLook(gl,finish,a,name,quality);
+  setLook(gl,finish,a,name,quality,surface.pool?surface:finish);
   gl.activeTexture(finishUnit);
   gl.bindTexture(gl.TEXTURE_2D,texture);
   gl.drawArrays(gl.TRIANGLES,0,3);

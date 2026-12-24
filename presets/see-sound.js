@@ -117,8 +117,9 @@ const bands=groups.map(g=>({
   power:g.magnitude*g.magnitude
 }));
 const dt=Math.max(.001,Math.min(.1,a.analysisDt||a.dt||1/60));
-const attack=1-Math.exp(-dt/.018);
-const release=1-Math.exp(-dt/.065);
+const attack=1-Math.exp(-dt/(a.presetParams?.riseTime??.018));
+const release=1-Math.exp(-dt/(a.presetParams?.fallTime??.065));
+const curveLift=(a.presetParams?.curveLift??7);
 let peak=0;
 for(let i=0;i<256;i++){
   const x=i/255;
@@ -127,7 +128,7 @@ for(let i=0;i<256;i++){
     const distance=(x-band.center)/band.width;
     power+=band.power*Math.exp(-.5*distance*distance);
   }
-  const target=Math.min(1,Math.pow(Math.sqrt(power)*7,.72));
+  const target=Math.min(1,Math.pow(Math.sqrt(power)*curveLift,.72));
   s.curve[i]+=(target-s.curve[i])*(target>s.curve[i]?attack:release);
   peak=Math.max(peak,s.curve[i]);
 }

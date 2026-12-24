@@ -173,3 +173,53 @@ test('Every VFD camera route has five distinct, bounded regions and multiple pan
   }
  }
 });
+
+test('Usual camera fields retain neighbours; extreme detail is rare and requires an emitter',()=>{
+ for(const id of V.models){
+  const face=V.faces[id];
+  for(const point of V.cameraMap[id]){
+   let tight=0;
+   for(let shot=1;shot<=18;shot++){
+    if(shot%3===0)continue;
+    const span=V.shotSpan(point,face,shot);
+    assert.ok(span>=point.span);
+    if(span<face[1]*.62)tight++;
+    if(shot%18!==17||point.band===undefined||point.band>=40)
+     assert.ok(span>=face[1]*.62,id);
+   }
+   assert.ok(tight<=1,id);
+  }
+ }
+});
+test('A monochrome plate receives spatial palette stops independent of audio and keeps original colors',()=>{
+ const g=V.makePlate('azure',42),hw=V.hardware(g.cells,42),f=V.signals();
+ const options={age:0,instability:0,calm:true,persistence:1,vibration:0,palette:V.palettes[6]};
+ hw.update(f,.1,options);
+ const cells=g.cells.filter(c=>c.role===0);
+ assert.ok(cells.length>3);
+ assert.ok(new Set(cells.map(c=>c.paletteRGB.join(','))).size>2);
+ const left=cells.reduce((a,b)=>a.palettePosition<b.palettePosition?a:b);
+ const right=cells.reduce((a,b)=>a.palettePosition>b.palettePosition?a:b);
+ assert.ok(left.paletteRGB[2]>left.paletteRGB[0]);
+ assert.ok(right.paletteRGB[0]>right.paletteRGB[2]);
+ const before=cells.map(c=>c.paletteRGB);
+ frames(f,50,1);hw.update(f,.1,options);
+ assert.ok(cells.every((c,i)=>c.paletteRGB===before[i]));
+ const colors=g.cells.map(c=>c.color.join(','));
+ hw.update(f,.1,{...options,palette:V.palettes[1]});
+ hw.update(f,.1,{...options,palette:null});
+ assert.deepEqual(g.cells.map(c=>c.color.join(',')),colors);
+});
+
+test('Spatial palettes also cover monochrome phosphor assigned a secondary color role',()=>{
+ let covered=0;
+ for(const id of V.models){
+  const g=V.makePlate(id,42),cells=g.cells.filter(c=>c.paletteSpatial&&c.role!==0);
+  if(!cells.length)continue;
+  const f=V.signals(),hw=V.hardware(g.cells,42);
+  hw.update(f,.1,{...options,palette:V.palettes[5]});
+  assert.ok(cells.every(c=>c.paletteRGB?.every(Number.isFinite)),id);
+  covered++;
+ }
+ assert.ok(covered>0);
+});

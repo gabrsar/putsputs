@@ -2,8 +2,9 @@
 // Each new thread travels away from the center, retaining its channel's dynamics.
 const {width:w,height:h,drawingContext:c}=p;
 const model=a.presetParams?.model??0;
-const size=96, duration=4.8;
+const size=96, duration=(a.presetParams?.weaveMemory??4.8);
 const sliceHeight=h*.92;
+const sliceRelief=(a.presetParams?.sliceRelief??.105);
 const now=a.analysisTime??a.time;
 const stereo=Boolean(a.stereo?.available&&a.stereo.left?.spectrum&&a.stereo.right?.spectrum);
 if(!s.sides||s.stereo!==stereo||now<s.last){
@@ -55,7 +56,7 @@ for(let side=0;side<2;side++){
   const {values,gain}=thread;
   const distance=w*.48*age;
   const strength=gain*(1-age)**1.35;
-  const offset=i=>distance+w*.105*values[i]*strength;
+  const offset=i=>distance+w*sliceRelief*values[i]*strength;
   c.beginPath();c.moveTo(0,offset(0));
   const dx=sliceHeight/(size-1);
   for(let i=1;i<size-1;i++){

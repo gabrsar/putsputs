@@ -143,9 +143,34 @@
   scope:[spot(260,270,243,14),fanShot(646,398,32,103,124,169),spot(260,270,135,-28),fanShot(978,398,33,108,145,16),spot(260,270,318,193)],
   trilogy:[spot(224,271,123,9),track(429,94,125,176,36,700,0),spot(595,273,149,-17),spot(209,534,121,5),spot(410,272,132,194)]
  };
+ // Vertical field in plate units. Only a tracked emissive subject merits a
+ // rare close detail; the usual shots retain neighbouring components.
+ // Engraved targets have their own framing, independent of band tracking.
+ V.inscriptions={
+  stereo:[spot(978,160,69,-8)],
+  prototype:[spot(1038,126,86,9),spot(745,120,176,7)],
+  trilogy:[spot(1023,28,79,6),spot(966,162,88,-6),spot(306,485,71,8)]
+ };
+ for(const targets of Object.values(V.inscriptions))for(const p of targets)p.inscription=true;
+ V.shotSpan=(point,face,shot)=>{
+  if(point.inscription)return point.span;
+  const height=face[1],slot=shot%18;
+  if(slot===17&&point.band!==undefined&&point.band<40)
+   return Math.max(point.span,height*.22);
+  return Math.max(point.span,height*(shot%3===1?.92:.62));
+ };
  V.makePlate=(id,seed)=>{
   const g=V.plate(seed);
   V.plates[id](g);
+  const [w,h]=V.faces[id],vertical=h>w;
+  const counts=[0,0,0,0];
+  for(const c of g.cells)counts[c.role]++;
+  const primary=counts.indexOf(Math.max(...counts));
+  for(const c of g.cells){
+   c.paletteSpatial=c.role===0||(counts[primary]>counts[0]*4&&c.role===primary);
+   const [x,y,dx,dy]=c.bounds;
+   c.palettePosition=V.clamp(vertical?.5-(y+dy/2-270)/h:.5+(x+dx/2-600)/w);
+  }
   return g;
  };
  // An instrument's auxiliary register shares its scale and phosphor.

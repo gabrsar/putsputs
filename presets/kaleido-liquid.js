@@ -1,3 +1,4 @@
+// @element-color 169
 // Caleidoscópio · mandala líquida — A música conduz a mutação entre espelhos líquidos e pétalas.
 /* global p, a, s */
 const dt=Math.max(0,Math.min(a.dt??1/60,.08)),t=a.time||0,w=p.width,h=p.height;
@@ -26,7 +27,7 @@ const present=(g,ttl=.7,bloom=4)=>{
  const c=trail.drawingContext;c.save();try{c.setTransform(trail.pixelDensity(),0,0,trail.pixelDensity(),0,0);c.globalCompositeOperation='copy';c.filter='blur(.35px)';c.drawImage(trail.canvas,0,0,w,h);}finally{c.restore();}
  trail.background(3,6,12,255*(1-Math.exp(-dt/ttl)));window.avsDecayHistory?.(trail,dt);trail.image(g,0,0,w,h);
  p.blendMode(p.BLEND);p.colorMode(p.RGB,255);p.background(3,6,12);p.imageMode(p.CORNER);
- const ctx=p.drawingContext;ctx.save();try{ctx.filter='blur('+bloom+'px)';ctx.globalAlpha=.45*glow;p.image(trail,0,0,w,h);ctx.filter='none';ctx.globalAlpha=1;p.image(trail,0,0,w,h);}finally{ctx.restore();}
+ const ctx=p.drawingContext;ctx.save();try{p.image(trail,0,0,w,h);if(glow>0){ctx.globalCompositeOperation='lighter';ctx.filter='blur('+bloom+'px)';ctx.globalAlpha=Math.min(1,.135*glow);ctx.drawImage(trail.canvas,0,0,w,h);}}finally{ctx.restore();}
 };
 p.blendMode(p.BLEND);p.colorMode(p.RGB,255);
 
@@ -34,10 +35,10 @@ s.mutationPhase=(s.mutationPhase??0)+dt*mutation*(.13+low*.21);
 const target=(model&1)?0:(model&2)?1:clamp(.5+.7*Math.sin(s.mutationPhase)+mid*.16);
 s.petalMix=(s.petalMix??0)+(target-(s.petalMix??0))*(1-Math.exp(-dt/.45));
 // As viradas da frase invertem gradualmente a corrente da tinta.
-s.flowAngle=((s.flowAngle??t*.08)+dt*(model&4?-.18:.08-.21*undertow))%(Math.PI*2);
+s.flowAngle=((s.flowAngle??t*.08)+dt*(a.presetParams?.flowRate??1)*(model&4?-.18:.08-.21*undertow))%(Math.PI*2);
 const g=fresh();g.translate(w/2,h/2);g.rotate(s.flowAngle);g.colorMode(p.HSB,360,100,100,255);g.noFill();
-const radius=Math.hypot(w,h)*(.60+low*.04+loud*.02);
-const shared={radius,time:t,value,mids:mid,highs:high,wave,silk:false,petals:s.petalMix};
-if(s.petalMix<.995)window.avsNestedKaleido(g,p,{...shared,count:8,frameAlpha:1-s.petalMix});
-if(s.petalMix>.005)window.avsNestedKaleido(g,p,{...shared,count:12,frameAlpha:s.petalMix});
-present(g,(1.4+weather*2.2)*trail*(model&8?.55:1+.34*undertow),5+high*3+(model&8?5:0));
+const radius=Math.hypot(w,h)*(.60+low*.04+loud*.02)*(a.presetParams?.foldScale??1);
+const shared={...window.avsFoldPulse(a,s,low),elementHue:a.elementHue,radius,time:t,value,mids:mid,highs:high,wave,silk:false,petals:s.petalMix};
+if(s.petalMix<.995)window.avsNestedKaleido(g,p,{...shared,count:8,frameAlpha:(1-s.petalMix)*Math.min(1,dt*60)});
+if(s.petalMix>.005)window.avsNestedKaleido(g,p,{...shared,count:12,frameAlpha:s.petalMix*Math.min(1,dt*60)});
+present(g,Math.max(.001,(.24+weather*.32)*trail*(model&8?1.65:1+.48*undertow)),5+high*3+(model&8?5:0));

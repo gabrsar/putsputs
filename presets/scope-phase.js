@@ -2,11 +2,11 @@
 // @putsputs-native-host-v1
 /* global p, a, s */
 const c=p.drawingContext, w=p.width, h=p.height;
-const size=Math.min(w,h), r=size*.445, cx=w/2, cy=h*.5;
+const size=Math.min(w,h), r=size*(a.presetParams?.phaseGridSize??0.445), cx=w/2, cy=h*.5;
 const left=a.stereo?.left?.waveform, right=a.stereo?.right?.waveform;
 const stereo=Boolean(a.stereo?.available && left?.length && right?.length);
 const l=stereo ? left : a.waveform, rr=stereo ? right : l;
-const delay=stereo ? 0 : Math.min(16,Math.floor(l.length/8));
+const delay=stereo ? 0 : Math.min(Math.round(a.presetParams?.phaseDelay??16),Math.floor(l.length/8));
 c.save();
 c.fillStyle='#171817';
 c.fillRect(0,0,w,h);
@@ -39,7 +39,7 @@ const path=new Path2D();
 let peak=0,travel=0,lastX=0,lastY=0;
 for (let i=delay;i<Math.min(l.length,rr.length);i++) {
   const lv=l[i], rv=rr[i-delay];
-  const gain=r*.88/Math.sqrt(1+.32*(lv*lv+rv*rv));
+  const gain=r*(a.presetParams?.phaseGain??0.88)/Math.sqrt(1+.32*(lv*lv+rv*rv));
   const xx=cx+(rv-lv)*gain, yy=cy-(rv+lv)*gain;
   peak=Math.max(peak,Math.abs(lv),Math.abs(rv));
   if (i===delay) path.moveTo(xx,yy);

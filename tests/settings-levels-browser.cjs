@@ -1,0 +1,326 @@
+// Run against the canonical development server with a fresh Chrome profile.
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const {chromium}=require('../lab-src/node_modules/playwright');
+const url='http://localhost:7777/';
+(async()=>{
+ const browser=await chromium.launch({channel:'chrome',args:['--mute-audio','--enable-gpu']});
+ try{
+  const errors=[];
+  const page=await browser.newPage({viewport:{width:1280,height:720},locale:'pt-BR',reducedMotion:'reduce'});
+  page.on('pageerror',error=>errors.push(error.message));
+  page.setDefaultTimeout(7000);
+  await page.context().addCookies([{name:'putsputs-intro-v1',value:'done',url}]);
+  await page.addInitScript(()=>localStorage.setItem('putsputs-analytics','no'));
+  const click=selector=>page.locator(selector).first().click();
+  const visible=selector=>page.locator(selector).first().isVisible();
+  const cycle=()=>click('#settings-toggle');
+  const level=async n=>assert.equal(await page.getAttribute('#settings-toggle','data-settings-level'),String(n));
+  await page.goto(url+'?preset=shader-storm');
+  await page.waitForSelector('#model-picker button',{state:'attached'});
+  await level(0);
+  assert(!await visible('#quick-look')&&!await visible('#model-picker')&&!await visible('#play-panel'));
+  await cycle();
+  await level(1);
+  assert(await visible('#model-picker')&&!await visible('#play-panel'));
+  const quickModel='#quick-model .variant-choice';
+  const quick=page.locator(quickModel).nth(1);
+  if(!await quick.isVisible())await click('#model-picker .model-summary');
+  const choice=await quick.getAttribute('aria-label');
+  await quick.click();
+  const chosen='.cs-body button[aria-label="'+choice+'"]';
+  const pressed=async selector=>assert.equal(await page.getAttribute(selector,'aria-pressed'),'true',selector);
+  await cycle();
+  await level(2);
+  assert(await visible('#play-panel #control-studio')&&!await visible('#quick-look'));
+  assert(await visible('#cs-welcome'));
+  const title=page.getByRole('heading',{name:'Configurações avançadas',exact:true});
+  assert(await title.isVisible());
+  const welcome=page.locator('#cs-welcome');
+  const explore=welcome.getByRole('button',{name:'Quero fuçar!',exact:true});
+  assert(await explore.evaluate(el=>el===document.activeElement));
+  assert(await welcome.evaluate(el=>el.getBoundingClientRect().bottom<=document.querySelector('.cs-header').getBoundingClientRect().top));
+  await explore.click();
+  await level(2);
+  assert(await visible('#control-studio')&&!await visible('#cs-welcome'));
+  await pressed(chosen);
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await page.getAttribute(chosen,'aria-pressed'),'false');
+  await click('.cs-header [aria-label="Desfazer"]');
+  await pressed(chosen);
+  await click('.cs-header [aria-label="Refazer"]');
+  await page.keyboard.press('ArrowUp');
+  await pressed(chosen);
+  for(const tab of ['mode','palette','sound','motion','filter','color'])await click('[data-tab="'+tab+'"]');
+  const light=page.locator('[data-param=light] .cs-input');
+  await light.fill('1,6');await light.press('Enter');
+  await click('[data-tab=palette]');
+  await click('[data-option=dither]');
+  assert.match(await page.locator('#stage').evaluate(el=>el.style.getPropertyValue('--stage-filter')),/stage-dither/);
+  await click('[data-tab=shader]');
+  const rain='.cs-body button[aria-label="Chuva forte"]';
+  await click(rain);
+  await pressed(rain);
+  await click('#studio-reset');
+  assert.equal(await page.getAttribute(chosen,'aria-pressed'),'false');
+  assert.equal(await page.getAttribute(rain,'aria-pressed'),'false');
+  assert.equal(await page.inputValue('#stage-palette'),'dither');
+  await click('[data-tab=color]');
+  assert.equal(await light.inputValue(),'1');
+  await click('.cs-header [aria-label="Desfazer"]');
+  assert.equal(await light.inputValue(),'1,6');
+  await click('[data-tab=shader]');
+  await pressed(rain);
+  await pressed(chosen);
+  const grip=page.locator('.cs-resize');
+  const start=await grip.boundingBox();
+  await page.mouse.move(start.x+6,180);await page.mouse.down();
+  await page.mouse.move(720,180,{steps:6});await page.mouse.up();
+  const width=async()=>page.locator('#control-studio').evaluate(el=>el.clientWidth);
+  assert(await width()>=710);
+  assert.equal(await page.locator('.cs-body').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),2);
+  assert(await title.isVisible());
+  await page.getByRole('button',{name:'mudar para configurações básicas',exact:true}).click();
+  await level(1);
+  await pressed(quickModel+'[aria-label="'+choice+'"]');
+  assert(await visible('#model-picker')&&!await visible('#play-panel'));
+  await cycle();
+  await level(2);
+  assert(!await visible('#cs-welcome'));
+  await page.reload();
+  await page.waitForSelector(rain);
+  await level(2);
+  assert(await width()>=710);
+  await grip.press('Enter');
+  assert(await width()<600);
+  assert(!await visible('#cs-welcome'));
+  await pressed(rain);
+  await pressed(chosen);
+  // Stage settings travel with the user. A shader's light and variant stay behind.
+  await click('[data-tab=sound]');await click('[data-sound=response]');
+  const response=page.locator('[data-param=reactivity] .cs-input');
+  await response.fill('1,5');await response.press('Enter');
+  await page.goto(url+'?preset=shader-opal');
+  await click('[data-tab=color]');
+  assert.equal(await light.inputValue(),'1');
+  assert.equal(await page.inputValue('#stage-palette'),'dither');
+  await click('[data-tab=sound]');await click('[data-sound=response]');
+  assert.equal(await response.inputValue(),'1,5');
+  await page.goto(url+'?preset=shader-storm');
+  await click('[data-tab=color]');
+  assert.equal(await light.inputValue(),'1,6');
+  await click('[data-tab=shader]');
+  await pressed(chosen);
+  await cycle();
+  await level(0);
+  await page.setViewportSize({width:390,height:844});
+  await cycle();
+  await level(1);
+  await click('#segment-list');
+  await click('#segment-menu [popovertarget]');
+  assert(await visible('#quick-filters'));
+  await page.keyboard.press('Escape');
+  await cycle();
+  await level(2);
+  assert(await visible('#play-panel')&&await page.getAttribute('#play-panel','aria-modal')==='true');
+  const height=async()=>page.locator('#control-studio').evaluate(el=>el.clientHeight);
+  const before=await height();
+  await grip.press('ArrowUp');assert(await height()>before);
+  await click('#studio-basic');
+  await level(1);
+  assert(await visible('#compact-bar')&&!await visible('#play-panel'));
+  await cycle();
+  await level(2);
+  await click('#studio-close');
+  await level(0);
+  await page.setViewportSize({width:1280,height:720});
+
+  // Effects operate on the current drawing. Dithering belongs to the stage palette.
+  const zen=1024,charcoal=1<<20,color=1<<22;
+  await page.goto(url+'?preset=zen-string-spiral&zen-model='+zen+'&controls=quick');
+  const rendered=model=>page.waitForFunction(n=>a.presetParams?.model===n,model);
+  const savedLook=()=>page.evaluate(()=>localStorage.getItem('avs-preset-looks-v1'));
+  await rendered(zen);
+  const initialLook=await savedLook(),initialLink=page.url();
+  assert.equal(new URL(initialLink).searchParams.get('zen-model'),String(zen));
+  const charcoalButton=page.locator('#model-picker .effect-switch[aria-label="Carvão granulado"]');
+  assert.equal(await page.inputValue('#stage-palette'),'dither');
+  assert.equal(await charcoalButton.getAttribute('aria-keyshortcuts'),'T 4');
+  await charcoalButton.hover();
+  await rendered(zen|charcoal);
+  assert.equal(await charcoalButton.getAttribute('aria-pressed'),'false');
+  await page.locator('#model-picker .effect-switch[aria-label="Colorido"]').hover();
+  await rendered(zen|color);
+  await page.mouse.move(950,200);
+  await rendered(zen);
+  assert.equal(await savedLook(),initialLook);
+  assert.equal(page.url(),initialLink);
+  await charcoalButton.hover();
+  await rendered(zen|charcoal);
+  await charcoalButton.click();
+  await page.mouse.move(950,200);
+  await rendered(zen|charcoal);
+  assert.equal(new URL(page.url()).searchParams.get('zen-model'),String(zen|charcoal));
+  await cycle();
+  const studioEffect=page.locator('.cs-body button[aria-label="Carvão granulado"]');
+  await studioEffect.hover();
+  await rendered(zen);
+  assert.equal(await studioEffect.getAttribute('aria-pressed'),'true');
+  await studioEffect.click();
+  await page.waitForTimeout(300);
+  await rendered(zen);
+  await click('.cs-header [aria-label="Desfazer"]');
+  await rendered(zen|charcoal);
+  await page.keyboard.press('t');
+  await rendered(zen);
+  await page.keyboard.press('4');
+  await rendered(zen|charcoal);
+  assert.equal(await page.inputValue('#stage-palette'),'dither');
+
+  // A quick choice stays next to its trigger, and a preview never writes the URL.
+  await page.goto(url+'?preset=vfd&vfd-model=scope&controls=quick');
+  await level(1);
+  const variant=page.locator('[aria-controls="quick-model"].model-summary');
+  const options=page.locator('#quick-model');
+  const preview=options.locator('button').first();
+  await variant.waitFor();
+  // A collapsed effects group also opens without a click. Clicking the
+  // summary keeps it open for the existing keyboard and touch interactions.
+  const effects=page.locator('.model-summary:has(+ [data-multiple])');
+  const lens=page.locator('.effect-switch[data-field="tubeAstigmatism"]');
+  await effects.hover();
+  await lens.hover();
+  await page.waitForFunction(()=>a.presetParams?.tubeAstigmatism===1);
+  await page.mouse.move(1100,220);
+  await lens.waitFor({state:'hidden'});
+  await page.waitForFunction(()=>a.presetParams.tubeAstigmatism===0);
+  await effects.hover();
+  await lens.waitFor();
+  await effects.click();
+  await page.mouse.move(1100,220);
+  await page.waitForTimeout(300);
+  assert(await lens.isVisible());
+  await page.keyboard.press('Escape');
+  const startBox=await variant.boundingBox();
+  await variant.click();
+  const tray=await options.boundingBox();
+  assert.deepEqual(await variant.boundingBox(),startBox);
+  assert(Math.abs(startBox.y-tray.y-tray.height-8)<1);
+  await page.waitForSelector('#quick-look',{state:'hidden'});
+  assert(!await visible('#settings-toggle'));
+  await preview.hover();
+  await preview.locator('img.model-thumb').evaluate(img=>img.decode());
+  await page.waitForTimeout(300);
+  assert.ok(await page.evaluate(()=>a.presetParams.model===PutsVFD.models.indexOf('scope')));
+  assert.match(page.url(),/vfd-model=scope/);
+  await page.mouse.click(1100,220);
+  await page.waitForFunction(()=>a.presetParams.model===PutsVFD.models.indexOf('scope'));
+  assert(!await options.isVisible());
+  await page.waitForSelector('#quick-look');
+  await variant.click();
+  await variant.click();
+  assert(!await options.isVisible());
+  await variant.click();
+  await page.keyboard.press('ArrowUp');
+  assert(await options.locator('[aria-pressed=true]').evaluate(el=>el===document.activeElement));
+  await page.keyboard.press('Escape');
+  assert(!await options.isVisible());
+  assert(await variant.evaluate(el=>el===document.activeElement));
+  await variant.click();
+  await preview.hover();
+  await preview.click();
+  await page.waitForFunction(()=>a.presetParams.model===0);
+  assert.match(page.url(),/vfd-model=observatory/);
+  assert(!await options.isVisible());
+  await pressed('#quick-model button:first-child');
+  await click('#filter-toggle');
+  assert(await visible('#quick-filters'));
+  await page.keyboard.press('Escape');
+  assert(!await visible('#quick-filters'));
+  await page.waitForSelector('#settings-toggle');
+
+  // A field-based effect must not leak its temporary value into undo history.
+  await cycle();
+  const studioLens=page.locator('.cs-body button[aria-label="Astigmatismo"]');
+  await studioLens.hover();
+  await page.waitForFunction(()=>a.presetParams.tubeAstigmatism===1);
+  await studioLens.click();
+  await pressed('.cs-body button[aria-label="Astigmatismo"]');
+  await click('.cs-header [aria-label="Desfazer"]');
+  await page.waitForFunction(()=>a.presetParams.tubeAstigmatism===0);
+  await click('#studio-basic');
+
+  // Exercise every control definition without starting a WebGL renderer per preset.
+  const shaders={};
+  for(const file of fs.readdirSync('presets').filter(file=>file.endsWith('.frag'))){
+   shaders['file:presets/'+file]=fs.readFileSync('presets/'+file,'utf8');
+  }
+  const results=await page.evaluate(sources=>{
+   const presets=new Set([...presetLibrary.entries({includeMerged:true}).map(entry=>entry.value),...Object.keys(sources)]);
+   const issues=[],groups={};
+   const check=(key,ok,reason)=>{if(!ok)issues.push(key+' '+reason);};
+   for(const key of presets){
+    const sliders=sources[key]?ShaderStudio.parameters(sources[key]):[];
+    const look=PresetSettings.bind(key,{sliders});
+    PresetSettings.activate(look);
+    const picker=document.querySelector('#model-picker');
+    const rows=[...picker.querySelectorAll('.look-row:not([hidden])')];
+    groups[key]=rows.map(row=>row.querySelector('.model-options').ariaLabel);
+    const effects=rows.flatMap(row=>[...row.querySelectorAll('.effect-switch:not([hidden])')]);
+    const keys=effects.map(b=>b.ariaKeyShortcuts?.split(' ')[0]);
+    check(key,keys.every(Boolean)&&new Set(keys).size===effects.length,'missing or duplicate effect shortcut');
+    check(key,!picker.querySelector('.look-row[hidden] .effect-switch[aria-keyshortcuts]'),'hidden effect shortcut');
+    check(key,document.querySelectorAll('#quick-variation button').length===look.variations.length,'styles');
+    check(key,document.querySelector('.visual-heading').getBoundingClientRect().top>=0,'overflow');
+    for(const row of rows){
+     const summary=row.querySelector('.model-summary'),options=row.querySelector('.model-options');
+     check(key,summary.offsetWidth||options.offsetWidth,'inaccessible '+options.ariaLabel);
+     if(!options.offsetWidth)summary.click();
+     check(key,options.offsetWidth&&options.querySelector('button:enabled'),'empty '+options.ariaLabel);
+     if(!options.hasAttribute('data-multiple'))check(key,options.querySelectorAll('[aria-pressed=true]').length===1,'selection '+options.ariaLabel);
+     if(summary.ariaExpanded==='true')summary.click();
+    }
+    for(const slider of sliders.filter(field=>field.labels)){
+     check(key,!!picker.querySelector('button[aria-label="'+CSS.escape(slider.labels[0])+'"]'),'missing '+slider.name);
+    }
+    const pick=(group,label)=>{
+     const button=picker.querySelector('.model-options[aria-label="'+group+'"] button[aria-label="'+label+'"]');
+     check(key,button,'missing '+label);
+     button?.click();
+    };
+    if(key.endsWith('/shader-saturn.js')){
+     pick('Plano Cassini','Pandora');
+     check(key,look.values.cassiniScene===3&&look.values.saturnTrip===2,'Cassini');
+     pick('Rota da expedição','Luas');
+     check(key,look.values.route===3&&look.values.saturnTrip===0,'expedition');
+    }
+    if(key.endsWith('/travessia.js')){
+     pick('Paisagem','Cidade neon');
+     check(key,look.values.journey.world==='neon','landscape');
+    }
+    if(key.endsWith('/analog-rhythm.js')){
+     pick('Efeitos','Movimento reduzido');
+     check(key,look.values.still===1,'switch without a model');
+    }
+    if(key.endsWith('/relativistic-odyssey.js')){
+     pick('Paleta do disco','Âmbar');
+     check(key,look.values.diskPalette===1,'palette');
+    }
+    const buttons=[...picker.querySelectorAll('.look-row:not([hidden]) .model-options button')];
+    document.getElementById('settings-toggle').click();
+    check(key,!picker.offsetWidth,'quick models still visible');
+    const panel=document.querySelector('#control-studio');
+    check(key,panel.offsetWidth&&panel.querySelectorAll('.cs-nav button').length===7,'inspector navigation');
+    check(key,document.querySelector('#play-panel').scrollWidth<=document.querySelector('#play-panel').clientWidth+1,'panel width');
+    document.getElementById('settings-toggle').click();
+    check(key,buttons.every(button=>!button.offsetWidth),'visible in level zero');
+    document.getElementById('settings-toggle').click();
+   }
+   return {issues,groups};
+  },shaders);
+  if(process.env.SHOW_GROUPS)console.log(JSON.stringify(results.groups));
+  assert.deepEqual(results.issues,[]);
+  assert.deepEqual(errors,[]);
+  console.log(Object.keys(results.groups).length+' presets, three levels, saved choices, resizing, reset, global palette and mobile controls passed');
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

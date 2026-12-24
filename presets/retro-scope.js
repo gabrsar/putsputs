@@ -1,7 +1,9 @@
 // @putsputs-sharp-canvas
+// @putsputs-native-host-v1
 /* global p, a, s */
 const ctx=p.drawingContext, {width:w,height:h}=p;
 const wave=a.waveform??[];
+const scopeGain=(a.presetParams?.scopeGain??1);
 const model=a.presetParams?.model??0;
 
 function risingEdge(samples,limit){
@@ -35,7 +37,7 @@ function radarBeep(){
  const state=s.radar,ink=state.ink;
  const old=state.turn,target=dt>0?Math.min(4,(a.dt??dt)/dt):state.speed;
  state.speed+=(target-state.speed)*(-Math.expm1(-dt/.44));
- state.turn+=dt*state.speed*.40;
+ state.turn+=dt*state.speed*(a.presetParams?.radarSweep??0.4);
  state.bleepAge+=dt;
  state.time+=dt;
 
@@ -137,7 +139,7 @@ function radarBeep(){
 
  // Redraw from timestamps so rounding in an 8-bit alpha buffer cannot
  // leave a permanent bright residue, even at high refresh rates.
- const lifetime=persistent?4.6:2.25;
+ const lifetime=(persistent?4.6:2.25)*(a.presetParams?.radarEchoTime??1);
  const pixels=state.pixels.data;
  pixels.fill(0);
  if(!state.scatter)state.scatter=Array.from({length:256},(_,i)=>{
@@ -307,7 +309,7 @@ function blueCRT() {
  for(let j=0;j<span;j++){
   const t=j/(span-1),value=wave[offset+j];
   peak=Math.max(peak,Math.abs(value));
-  const x=margin+t*width,y=h*(.5-value*.43*(1-.08*(2*t-1)**2));
+  const x=margin+t*width,y=h*(.5-value*.43*scopeGain*(1-.08*(2*t-1)**2));
   if(j>0)travel+=Math.abs(y-lastY);
   lastY=y;
   if(j===0)path.moveTo(x,y);else path.lineTo(x,y);
@@ -370,7 +372,7 @@ function analogBench(model) {
    const pos=start+i,j=Math.floor(pos);
    const v=curve[j]+(pos-j)*(curve[j+1]-curve[j]);
    peak=Math.max(peak,Math.abs(v));
-   const xx=x+width*i/(span-1),yy=mid+height*offset-v*height*gain*bend(xx);
+   const xx=x+width*i/(span-1),yy=mid+height*offset-v*height*gain*scopeGain*bend(xx);
    if(i){travel+=Math.abs(yy-lastY);trace.lineTo(xx,yy);}
    else trace.moveTo(xx,yy);
    lastY=yy;
@@ -419,7 +421,7 @@ function phaseMonitor() {
  let peak=0,travel=0,lastX=0,lastY=0;
  for (let i=delay;i<Math.min(l.length,rr.length);i++) {
    const lv=l[i], rv=rr[i-delay];
-   const gain=r*.88/Math.sqrt(1+.32*(lv*lv+rv*rv));
+   const gain=r*.88*scopeGain/Math.sqrt(1+.32*(lv*lv+rv*rv));
    const xx=cx+(rv-lv)*gain, yy=cy-(rv+lv)*gain;
    peak=Math.max(peak,Math.abs(lv),Math.abs(rv));
    if (i===delay) path.moveTo(xx,yy);

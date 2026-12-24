@@ -22,7 +22,9 @@ function branch(band){
  return place({band,credit:0,gain:.03+random()*.07,
   pigment:s.palette[Math.floor(random()*s.palette.length)]});
 }
-if(!s.layer||s.w!==w||s.h!==h||s.darkPaper!==darkPaper||a.mouse?.clicked){
+if(!s.layer||s.w!==w||s.h!==h||s.darkPaper!==darkPaper||a.mouse?.clicked||s.freshPaper){
+ s.freshPaper=false;
+ s.clearDrawing=()=>{s.freshPaper=true;};
  s.w=w;s.h=h;s.darkPaper=darkPaper;s.amplitude=0;
  // First 512 unique pixels of Substrate/Data/pollock.jpg, sampled column by column as in takecolor().
  const palette=[
@@ -120,7 +122,7 @@ if(!s.layer||s.w!==w||s.h!==h||s.darkPaper!==darkPaper||a.mouse?.clicked){
  s.cracks=[2,8,14].map(band=>branch(band));
  s.dispose=()=>{s.layer.width=0;};
 }
-s.ink.lineWidth=model&8?.90:model&2?.23:.43;
+s.ink.lineWidth=(model&8?.90:model&2?.23:.43)*(a.presetParams?.veinWidth??1);
 const ink=s.ink;
 const dt=Math.min(.05,a.dt??1/60);
 const analysisDt=a.analysisDt??dt;
@@ -142,6 +144,7 @@ function bandLevel(band){
  const response=target>s.levels[band] ? .18 : .85;
  s.levels[band]+=(target-s.levels[band])*(1-Math.exp(-analysisDt/response));
 }
+const washReach=(a.presetParams?.washReach??1);
 function advance(q,energy){
  const x=q.x+.42*q.u,y=q.y+.42*q.v;
  if(x<0||y<0||x>=screenW||y>=screenH)return false;
@@ -163,7 +166,7 @@ function advance(q,energy){
   if(at!==cell&&Number.isFinite(s.grid[at]))break;
  }
  q.gain=Math.min(1,Math.max(.01,q.gain+(random()-.5)*.10));
- const extent=reach*Math.sin(Math.sin(q.gain))/20;
+ const extent=reach*Math.sin(Math.sin(q.gain))*washReach/20;
  if(extent>.03){
   // Merge grains closer than a screen pixel and compound their opacity.
   ink.fillStyle=q.pigment;
@@ -173,7 +176,7 @@ function advance(q,energy){
    const first=Math.floor(i*24/samples);
    const last=Math.floor((i+1)*24/samples)-1;
    const f=(first+last)/46;
-   const distance=reach*Math.sin(Math.sin(f*q.gain))/20;
+   const distance=reach*Math.sin(Math.sin(f*q.gain))*washReach/20;
    ink.globalAlpha=1-Math.pow(1-opacity*(1-f),last-first+1);
    ink.fillRect(x+distance*q.v,y-distance*q.u,.48,.48);
   }

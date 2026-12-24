@@ -61,9 +61,9 @@ for (let column = 0; column < columns; column++) {
   const end = Math.min(a.spectrum.length, Math.max(start + 1, Math.ceil(34 * 440 ** ((column + 1) / columns) / a.binHz)));
   let value = 0;
   for (let bin = start; bin < end; bin++) value = Math.max(value, a.spectrum[bin] || 0);
-  const response = Math.min(1, value * 1.24);
-  const level = s.levels[column] = Math.max(response, s.levels[column] - dt * 2.5);
-  const afterglow = s.afterglow[column] = Math.max(level, s.afterglow[column] - dt * .88);
+  const response = Math.min(1, value * (a.presetParams?.spectrumGain??1.24));
+  const level = s.levels[column] = Math.max(response, s.levels[column] - dt * (a.presetParams?.barRelease??2.5));
+  const afterglow = s.afterglow[column] = Math.max(level, s.afterglow[column] - dt * (a.presetParams?.phosphorFade??0.88));
   if (level >= s.peaks[column]) {
     s.peaks[column] = level;
     s.holds[column] = .46;

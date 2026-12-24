@@ -268,7 +268,7 @@ void main(){
 }
 `;
 if(!s.surface){
- const canvas=document.createElement('canvas'),gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false});
+ const canvas=typeof document==='undefined'?new OffscreenCanvas(1,1):document.createElement('canvas'),gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false});
  if(!gl)throw new Error('WebGL 2 indisponível.');
  const program=gl.createProgram();
  const compile=(target,kind,code)=>{
@@ -332,7 +332,7 @@ void main(){
   gl.disable(gl.BLEND);gl.bindVertexArray(null);
  };
  s.dispose=()=>{
-  canvas.remove();gl.deleteProgram(program);gl.deleteProgram(scanProgram);
+  canvas.remove?.();gl.deleteProgram(program);gl.deleteProgram(scanProgram);
   gl.deleteBuffer(scanBuffer);gl.deleteVertexArray(scanVAO);
   gl.getExtension('WEBGL_lose_context')?.loseContext();
  };
@@ -352,7 +352,7 @@ const fract=x=>x-Math.floor(x);
 const snapshot=(born,serial,values)=>{
  const [low,mid,high,attack,center]=values;
  const seed=fract(Math.sin(serial*127.13+tunnel.seed*.731)*43758.5453);
- const hue=center*2.6+low*.45+seed*.85;
+ const hue=a.elementHue?-a.elementHue(serial)*Math.PI/180:center*2.6+low*.45+seed*.85;
  const rgb=[.4,2.5,4.5].map(offset=>.34+.28*Math.cos(offset+hue));
  return Object.freeze({born,serial,
   geometry:Object.freeze([Math.sin(born*.17)*.16+(low-mid)*.13,Math.cos(born*.13)*.12+(high-low)*.10,(mid-low)*.07+Math.sin(born*.11)*.025,serial]),

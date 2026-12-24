@@ -122,7 +122,7 @@ window.avsShaderAudio=(a,state)=>{
 // iLook = model index, low, mid, high. Keep the envelope per rendering surface.
 window.avsShaderLook=(a,surface,bands)=>{
  const {gl,program}=surface;
- const look=surface.look??={location:gl.getUniformLocation(program,'iLook'),levels:new Float32Array(4)};
+ const look=surface.look??={location:gl.getUniformLocation(program,'iLook'),tint:gl.getUniformLocation(program,'iPulseTint'),strikes:gl.getUniformLocation(program,'iStrikes[0]'),levels:new Float32Array(4)};
  if(look.location==null)return;
  const levels=look.levels,dt=Math.min(.1,a.analysisDt??a.dt??1/60);
  levels[0]=a.presetParams?.model??0;
@@ -131,6 +131,49 @@ window.avsShaderLook=(a,surface,bands)=>{
   const target=Math.min(1,Math.max(0,(raw||0)*(bands?1.18:i===1?1.18:i===2?1.8:2.6)));
   levels[i]+=(target-levels[i])*(-Math.expm1(-dt/(target>levels[i]?.028:.155)));
  }
+ // Track the strongest audible FFT bin once per frame, only for opted-in shaders.
+ if(look.tint!=null){
+  const bins=a.spectrum, count=bins?.length||0;
+  const hz=a.binHz||((a.sampleRate||48000)/(2*Math.max(1,count)));
+  let peak=0,bin=0;
+  for(let i=Math.max(1,Math.ceil(25/hz));i<count&&i*hz<=20000;i++){
+   if(bins[i]>peak){peak=bins[i];bin=i;}
+  }
+  const rgba=look.pulseTint??=new Float32Array(4);
+  if(peak>.035){
+   // Keep the previous peak when neighbouring notes trade a near tie.
+   if(look.binHz===hz&&bins[look.bin]>=peak*.955)bin=look.bin;
+   look.bin=bin;look.binHz=hz;
+   const octave=Math.min(1,Math.max(0,Math.log2(bin*hz/45)/8));
+   const hue=.015+.805*octave;
+   const blend=rgba[3]<.01?1:-Math.expm1(-dt/.085);
+   for(let j=0;j<3;j++){
+    const channel=.09+.91*Math.max(0,Math.min(1,Math.abs((6*hue+6-2*j)%6-3)-1));
+    rgba[j]+=(channel-rgba[j])*blend;
+   }
+  }
+  const rise=Math.max(0,peak-(look.lastPeak||0));
+  look.lastPeak=peak;
+  const energy=Math.max(0,Math.min(1,(peak-.035)*1.4));
+  const strength=energy*(.34+.66*Math.min(1,4*rise+(a.rhythm?.onset||0)));
+  rgba[3]+=(strength-rgba[3])*(-Math.expm1(-dt/(strength>rgba[3]?.018:.18)));
+  gl.uniform4fv(look.tint,rgba);
+ }
+ // Two overlapping wavefronts, stored as age, strength, position and dominant band.
+ if(look.strikes!=null){
+  const hits=look.hits??=new Float32Array(8);
+  hits[0]+=dt;hits[4]+=dt;
+  const bass=a.bass||0,mid=a.mid||0,high=a.treble||0;
+  const kick=bass-(look.bass||0),snare=mid-(look.mid||0),hat=high-(look.high||0);
+  look.bass=bass;look.mid=mid;look.high=high;
+  const attack=Math.max(a.rhythm?.onset||0,3*kick,4*snare,5*hat);
+  if(attack>.14 && (!hits[1]||hits[0]>.18) && Math.max(bass,mid,high)>.025){
+   hits.copyWithin(4,0,4);
+   const position=((hits[2]||0)+.34+.075*Math.min(1,attack))%1;
+   hits.set([0,Math.min(1,.32+attack),position,kick>snare&&kick>hat?0:snare>hat?1:2]);
+  }
+  gl.uniform4fv(look.strikes,hits);
+ }
  gl.uniform4fv(look.location,levels);
 };
 window.avsShaderUniforms=(a,state,surface)=>{
@@ -138,7 +181,8 @@ window.avsShaderUniforms=(a,state,surface)=>{
  const v=window.avsShaderAudio(a,state),{gl,program}=surface;
  window.avsShaderLook(a,surface,v.previous);
  v.rhythm=a.rhythm||null;
- const u=surface.audioUniforms??=Object.fromEntries(['iAttack','iPhrase','iMotion','iEvents[0]','iSpectrum[0]','iJourney','iRhythm'].map(k=>[k,gl.getUniformLocation(program,k)]));
+ const u=surface.audioUniforms??=Object.fromEntries(['iAttack','iPhrase','iMotion','iEvents[0]','iSpectrum[0]','iJourney','iRhythm','iElementHue'].map(k=>[k,gl.getUniformLocation(program,k)]));
+ if(u.iElementHue!=null)gl.uniform1f(u.iElementHue,a.elementHue?a.elementHue(0)/360:-1);
  gl.uniform3fv(surface.bands,v.body);
  gl.uniform3fv(u.iAttack,v.attack);
  gl.uniform4f(u.iPhrase,v.phrase,v.center,v.pan,Math.max(-1,Math.min(1,a.music?.trend||0)));

@@ -1,4 +1,5 @@
 // @putsputs-full-resolution
+// @element-color 327
 // Polar · rosas luminosas — Rosas harmônicas com nervuras, bloom, centelhas e respiração musical. Detalhes surgem e somem com as frases.
 /* global p, a, s */
 const dt=Math.max(0,Math.min(a.dt??1/60,.08)),t=a.time||0,w=p.width,h=p.height,TAU=Math.PI*2;
@@ -14,9 +15,14 @@ const audioDt=Math.min(.08,Math.max(0,a.analysisDt??dt));
 const target=clamp(a.rhythm?.energy??a.music?.energy??loud);
 s.saturation=(s.saturation??0)+(target-(s.saturation??0))*(1-Math.exp(-audioDt/1.05));
 const wave=u=>{const v=a.waveform||[],at=clamp(u)*Math.max(0,v.length-1),i=Math.floor(at);return (v[i]||0)*(1-at+i)+(v[i+1]||0)*(at-i);};
+// Taper only the ends of the waveform where the closed contour joins.
+const closedWave=u=>{
+ const f=Math.min(1,Math.min(u,1-u)*18);
+ return wave(u)*f*f*(3-2*f);
+};
 const model=a.presetParams?.model??0;
 const clean=((model&1)!==0),spiral=((model&2)!==0),short=((model&4)!==0);
-const memory=short?1.65:8;
+const memory=(short?1.65:8)*(a.presetParams?.roseMemory??1);
 const weather=Math.max(0,Math.sin(t*.11+(a.seed||1337)*.001));
 const layer=key=>{
  s.layers??={};let g=s.layers[key];
@@ -30,21 +36,23 @@ p.blendMode(p.BLEND);p.colorMode(p.RGB,255);
 
 
 const g=fresh();g.translate(w/2,h/2);g.rotate(t*.035+Math.sin(t*.13)*mid*.15);g.colorMode(p.HSB,360,100,100,255);g.noFill();
-const R=Math.hypot(w,h)*.62;
+const R=Math.hypot(w,h)*(a.presetParams?.roseScale??.62);
 const sampleBand=u=>{
  const at=u*bands.length,left=Math.floor(at),f=at-left;
  return value(left)*(1-f)+value(left+1)*f;
 };
 if(s.roseModel!==model){s.roseModel=model;s.rings=[];s.sparks=[];s.lastRing=-1;}
+s.roseSerial??=0;
 if(!clean&&!spiral&&t-s.lastRing>(short?.115:.16)){
  s.lastRing=t;
  const profile=Array.from({length:256},(_,i)=>{
   const u=i/256,angle=u*TAU;
   return 1+Math.cos(angle*5+t*.22)*(.12+low*.16)+Math.sin(angle*9-t*.13)*high*.09
-      +sampleBand(u)*.12+wave(u)*.045;
+      +sampleBand(u)*.12+closedWave(u)*.045;
  });
  // Flowers drawn in a quiet phrase dry sooner than well-pigmented ones.
- s.rings.push({born:t,profile,hue:(180+t*11)%360,power:loud,wetness:s.saturation});
+ const ringId=s.roseSerial++;
+ s.rings.push({born:t,profile,hue:a.elementHue?.(ringId)??(180+t*11)%360,power:loud,wetness:s.saturation});
 }
 while(s.rings.length&&t-s.rings[0].born>memory)s.rings.shift();
 for(const ring of s.rings){
@@ -61,7 +69,7 @@ for(const ring of s.rings){
  g.endShape(p.CLOSE);
 }
 for(let layerIndex=0;layerIndex<(clean?7:spiral?3:short?10:18);layerIndex++){
- const v=value(layerIndex*3),radius=R*(.035+layerIndex*(clean?.106:.056)),hue=(175+layerIndex*10+t*.7)%360;
+ const v=value(layerIndex*3),radius=R*(.035+layerIndex*(clean?.106:.056)),hue=a.elementHue?.(-1-layerIndex)??(175+layerIndex*10+t*.7)%360;
  const pigment=.87+.26*Math.sin(layerIndex*.58+t*.8)*s.saturation;
  g.stroke(hue,55,65+v*35,44+v*140);g.strokeWeight((layerIndex%4===0?1.5:.6)*pigment);g.beginShape();
  const samples=model===0?720:384;
@@ -69,11 +77,30 @@ for(let layerIndex=0;layerIndex<(clean?7:spiral?3:short?10:18);layerIndex++){
   const u=j/samples,angle=u*TAU*(spiral?3.5:1)+layerIndex*(spiral?TAU/3:0),frequency=sampleBand(u);
   const center=spiral?R*(.026+u*.91):radius;
   const r=center*(1+Math.cos(angle*5+t*.20)*(.12+low*.20)+Math.sin(angle*9-t*.12)*high*.10+frequency*.18)
-    +wave(u)*R*(clean?.019:.06);
+    +(spiral?wave(u):closedWave(u))*R*(clean?.019:.06);
   g.vertex(Math.cos(angle)*r,Math.sin(angle)*r*.86);
  }
  if(spiral)g.endShape();else g.endShape(p.CLOSE);
 }
-s.sparks??=[];if(!model&&hit&&s.sparks.length<100)for(let i=0;i<8;i++){const angle=rand(0,TAU);s.sparks.push({angle,r:R*rand(.2,.8),speed:rand(10,60),age:0,hue:rand(170,320)});}
-for(const spark of s.sparks){spark.r+=spark.speed*dt;spark.angle+=dt*(.12+high*.4);spark.age+=dt;g.noStroke();g.fill(spark.hue,35,100,clamp(1-spark.age/2)*200);g.circle(Math.cos(spark.angle)*spark.r,Math.sin(spark.angle)*spark.r*.86,1.5+high*2);}s.sparks=s.sparks.filter(v=>v.age<2);
+// A band releases droplets from its own live contour, in local coordinates.
+if(!model&&hit&&!a.reducedMotion){
+ for(let i=0;i<bands.length&&s.sparks.length<96;i++){
+  if(!bands[i].enabled||!bands[i].hit||s.previousHits?.[i])continue;
+  const u=i/bands.length,angle=u*TAU;
+  const shape=1+Math.cos(angle*5+t*.20)*(.12+low*.20)+Math.sin(angle*9-t*.12)*high*.10+strengths[i]*.18;
+  for(let j=0;j<3;j++){
+   const layer=2+j*2;
+   s.sparks.push({angle,r:(.035+layer*.056)*shape+closedWave(u)*.06,
+    speed:rand(.05,.17),age:0,hue:a.elementHue?.(i,true)??(175+layer*10+t*.7)%360});
+  }
+ }
+}
+s.previousHits=bands.map(g=>g.enabled&&g.hit);
+g.noStroke();
+for(const spark of s.sparks){
+ spark.r+=spark.speed*dt;spark.angle+=dt*(.12+high*.4);spark.age+=dt;
+ g.fill(spark.hue,35,100,clamp(1-spark.age/2)*200);
+ g.circle(Math.cos(spark.angle)*spark.r*R,Math.sin(spark.angle)*spark.r*R*.86,1.5+high*2);
+}
+s.sparks=s.sparks.filter(v=>v.age<2);
 present(g,clean?.07:spiral?.38:short?.20:.7+weather*1.2,clean?1.2:short?2.5:5+high*4);

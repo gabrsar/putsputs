@@ -1,3 +1,4 @@
+// @element-color 248
 // CALEIDOSCÓPIO / seda espectral, simetria e reflexões.
 /* global p, a, s */
 const dt=Math.min(a.dt||1/60,.06),t=a.time,w=p.width,h=p.height;
@@ -15,8 +16,9 @@ p.blendMode(p.BLEND);p.colorMode(p.RGB,255);
 
 if(!s.surface){s.surface=p.createGraphics(w,h);s.surface.pixelDensity(Math.max(a.pixelDensity??1,(a.renderScale??1)>.6?Math.min(1.65,Math.sqrt(2000000/(w*h))):1));s.dispose=()=>s.surface.remove();}
 const g=s.surface;if(g.width!==w||g.height!==h)g.resizeCanvas(w,h);
+s.clearDrawing??=()=>s.surface.clear();
 if(s.silkMode!==silkMode){g.clear();s.silkMode=silkMode;}
-g.resetMatrix();g.blendMode(p.BLEND);g.colorMode(p.RGB,255);g.background(3,3,12,255*(1-Math.exp(-dt/.48)));window.avsDecayHistory?.(g,dt);
+g.resetMatrix();g.blendMode(p.BLEND);g.colorMode(p.RGB,255);g.background(3,3,12,255*(1-Math.exp(-dt/(a.presetParams?.silkMemory??.36))));window.avsDecayHistory?.(g,dt);
 p.background(3,3,12);
 g.translate(w/2,h/2);g.rotate(t*[.035,-.07,.105,.022,.042][silkMode]+Math.sin(t*.045)*.12);
 g.colorMode(p.HSB,360,100,100,255);g.blendMode(p.ADD);g.noFill();
@@ -32,11 +34,12 @@ if(s.symmetryHold===0&&Math.abs(desired-s.sectors)>.69){
 }
 const waveform=a.waveform??[];
 // O tecido estica antes de recuperar a abertura.
-const aperture=Math.min(w,h)*[.051,.108,.064,.082,.075][silkMode]*(1+.42*s.tension);
+const aperture=Math.min(w,h)*[.051,.108,.064,.082,.075][silkMode]*(1+.42*s.tension)*(a.presetParams?.silkOpening??1);
 const sectorCount=[s.sectors,9,5,12,Math.floor(desired)][silkMode];
 const blend=silkMode===4?desired-sectorCount:0;
+const pulse=window.avsFoldPulse(a,s,mid);
 const drawSectors=(count,weight)=>window.avsNestedKaleido(g,p,{
- silkMode,aperture,
+ ...pulse,silkMode,aperture,elementHue:a.elementHue,
  count,radius:Math.hypot(w,h)*.66,time:t,value:valueAt,
  mids:mid*.55+s.tension*.45,highs:high,silk:true,petals:false,frameAlpha:weight*Math.min(1,dt*60),
  wave:u=>waveform[Math.floor(u*Math.max(0,waveform.length-1))]||0,
@@ -52,6 +55,6 @@ try{
   ctx.drawImage(g.canvas,0,0,w,h);
   ctx.globalCompositeOperation='lighter';
   ctx.filter='blur(3px)';
-  ctx.globalAlpha=.45;
+  ctx.globalAlpha=(a.presetParams?.silkHalo??.31);
   ctx.drawImage(g.canvas,0,0,w,h);
 }finally{ctx.restore();}

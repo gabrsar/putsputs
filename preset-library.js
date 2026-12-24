@@ -1,18 +1,54 @@
 (() => {
   const select=document.getElementById('preset');
   const description=document.getElementById('preset-description');
+  // Retired visuals keep their catalog positions but cannot be opened by link either.
+  const retiredPresets=new Set([
+    'file:presets/couch-velvet-waves.js','file:presets/prism-tunnel.js','file:presets/shader-ruin-flight.js',
+    'file:presets/mograph.js','file:presets/arrays.js'
+  ]);
   const hiddenPresets=new Set([
+    ...retiredPresets,
+    'file:presets/motion-study-03.frag', 'file:presets/motion-study-25.frag',
+    'file:visual.js', // Keep shared links and the external editor available.
     'file:presets/fire-pilot.js','file:presets/fft-playground.js',
     'file:presets/scope-bench.js','file:presets/scope-phase.js',
-    'file:presets/shader-neon-district.js','file:presets/cloud-creatures.js','file:presets/aurora.js'
+    'file:presets/shader-neon-district.js','file:presets/cloud-creatures.js','file:presets/aurora.js',
+    'file:presets/shader-nebular-afterglow.js','file:presets/shader-nebula-mandala.js','file:presets/shader-fractal-halo.js'
   ]);
   const library=[
     {name:'Zen · Ondas harmônicas',path:'presets/zen-harmonics.frag',text:'Ondas suaves em camadas. Escolha Banho de cor para uma transição lenta de tons com luzes sincronizadas à tela.'},
     {name:'Zen · Arte com fios',path:'presets/zen-string-spiral.frag',text:'Desenhe espirais, leques e curvas ao ritmo da música.'},
+    {name:'Zen · Atlas de linhas',path:'presets/zen-line-atlas.frag',text:'Explore 23 desenhos de luz, tinta e movimento ao ritmo da música.'},
+    {name:'Estudos de movimento',path:'presets/motion-studies.frag',text:'Escolha entre 24 cenas de luz, matéria e movimento que reagem à música.'},
+    {"name": "Farol de Plasma", "path": "presets/motion-study-01.frag", "text": "Farol de Plasma · luz e movimento que reagem à música."},
+    {"name": "Bilhar Orbital", "path": "presets/motion-study-02.frag", "text": "Bilhar Orbital · luz e movimento que reagem à música."},
+    {"name": "Recife Estelar", "path": "presets/motion-study-03.frag", "text": "Recife Estelar · luz e movimento que reagem à música."},
+    {name:"Carnaval Cósmico",path:"presets/cosmic-pop.frag",text:"Flores, discos voadores, aliens, cogumelos e planetas giram em uma estampa 3D ao ritmo da música."},
+    {"name": "Areia Suspensa", "path": "presets/motion-study-05.frag", "text": "Areia Suspensa · luz e movimento que reagem à música."},
+    {"name": "Maré de Latão", "path": "presets/motion-study-06.frag", "text": "Maré de Latão · luz e movimento que reagem à música."},
+    {"name": "Véu de Ametista", "path": "presets/motion-study-07.frag", "text": "Véu de Ametista · luz e movimento que reagem à música."},
+    {"name": "Escrita de Vento", "path": "presets/motion-study-08.frag", "text": "Escrita de Vento · luz e movimento que reagem à música."},
+    {"name": "Monção de Glifos", "path": "presets/motion-study-09.frag", "text": "Monção de Glifos · luz e movimento que reagem à música."},
+    {"name": "Rente ao Mar", "path": "presets/motion-study-11.frag", "text": "Rente ao Mar · luz e movimento que reagem à música."},
+    {"name": "Fios de Aurora", "path": "presets/motion-study-12.frag", "text": "Escolha entre três cascatas. Os graves abrem os fios, os médios aceleram a queda e os agudos acendem as pontas."},
+    {"name": "Ninho de Néon", "path": "presets/motion-study-13.frag", "text": "Ninho de Néon · luz e movimento que reagem à música."},
+    {"name": "Seda ao Luar", "path": "presets/motion-study-14.frag", "text": "Seda ao Luar · luz e movimento que reagem à música."},
+    {"name": "Pontes de Fótons", "path": "presets/motion-study-15.frag", "text": "Pontes de Fótons · luz e movimento que reagem à música."},
+    {"name": "Vitral Submerso", "path": "presets/motion-study-16.frag", "text": "Vitral Submerso · luz e movimento que reagem à música."},
+    {"name": "Pétalas de Nanquim", "path": "presets/motion-study-17.frag", "text": "Pétalas de Nanquim · luz e movimento que reagem à música."},
+    {"name": "Pista de Saturno", "path": "presets/motion-study-18.frag", "text": "Pista de Saturno · luz e movimento que reagem à música."},
+    {"name": "Eco Pirata", "path": "presets/motion-study-20.frag", "text": "Eco Pirata · luz e movimento que reagem à música."},
+    {"name": "Asas de Cobalto", "path": "presets/motion-study-21.frag", "text": "Asas de Cobalto · luz e movimento que reagem à música."},
+    {"name": "Cristais Errantes", "path": "presets/motion-study-22.frag", "text": "Cristais Errantes · luz e movimento que reagem à música."},
+    {"name": "Nó de Gravidade", "path": "presets/motion-study-23.frag", "text": "Nó de Gravidade · luz e movimento que reagem à música."},
+    {"name": "Raízes de Luz", "path": "presets/motion-study-24.frag", "text": "Raízes de Luz · luz e movimento que reagem à música."},
+    {"name": "Chuva de Âmbar", "path": "presets/motion-study-25.frag", "text": "Chuva de Âmbar · luz e movimento que reagem à música."},
+    {"name": "Rastros de Mercúrio", "path": "presets/motion-study-26.frag", "text": "Rastros de Mercúrio · luz e movimento que reagem à música."},
+    {"name": "Catedral Infinita", "path": "presets/motion-study-27.frag", "text": "Catedral Infinita · luz e movimento que reagem à música."},
     {name:'Zen · Jardim japonês',path:'presets/zen-pond-garden.frag',text:'Nuvens passam sobre um lago tranquilo. Pétalas e folhas caem perto da margem, entre reflexos e ondulações.'},
     {name:'Veja o som · primeira escuta',path:'presets/see-sound.js',text:'Uma linha de luz revela a música: graves à esquerda, agudos à direita; a altura acompanha a intensidade.'},
     {name:'★ Histórico 3D · visual.js',path:'visual.js',text:'Histórico de 30 segundos com bandas agrupadas e órbita automática no eixo Z.'},
-    {name:'Caleidoscópio · pintura sonora',path:'presets/kaleido-pintura.js',text:'O espectro desenha os traços, e a música alterna pinceladas e efeitos nos espelhos. S muda os eixos; N limpa a tinta.'},
+    {name:'Caleidoscópio · pintura sonora',path:'presets/kaleido-pintura.js',text:'O espectro desenha os traços, e a música alterna pinceladas e efeitos nos espelhos. S muda os eixos e C limpa a tinta.'},
     {"name": "Caleidoscópio · mandala líquida", "path": "presets/kaleido-liquid.js", "text": "A mandala se transforma suavemente entre oito espelhos líquidos e doze pétalas, acompanhando a música."},
     {name:'Substrate · tinta mineral',path:'presets/perlin-current.js',text:'Adaptação musical inspirada no Substrate de Jared Tarbell e baseada no código original. A música move as fissuras, que renascem ao encontrar outra fissura ou atingir uma borda. Clique para recomeçar.'},
     {name:'Mandala · tinta e luz',path:'presets/ink-mandala.js',text:'Anéis de tinta branca se abrem e fecham em simetrias harmônicas sobre fundo preto.'},
@@ -20,7 +56,7 @@
     {name:'Tapeçaria · blocos laterais',path:'presets/spectral-weave-lateral.js',text:'As células da Tapeçaria original fluem do centro para as bordas. Clique no palco para inverter o fluxo.'},
     {name:'Tapestry 2 · Wow!',path:'presets/spectral-wow.js',text:'Traços brancos empilhados sobre fundo preto, com picos que respondem às frequências da música.'},
     {"name": "Violão · madeira e ressonância", "path": "presets/guitar-resonance.js", "text": "Violão deitado, seis cordas excitadas pelo áudio. Passe o mouse pressionado sobre as cordas para dedilhar."},
-    {"name": "Handdrawing · sismógrafo à mão", "path": "presets/handdrawn-garden.js", "text": "A caneta vai e volta sobre a textura de papel que cobre o palco; o histórico fica imóvel e apaga devagar. Frequência e amplitude desenham os arcos. P pausa o traço; N limpa."},
+    {"name": "Handdrawing · sismógrafo à mão", "path": "presets/handdrawn-garden.js", "text": "A caneta vai e volta sobre o papel. Os traços antigos somem aos poucos. Frequência e amplitude desenham os arcos. P pausa o traço e C limpa o papel."},
     {"name": "Infinity · desenho por frequência", "path": "presets/infinity-ribbon.js", "text": "Uma linha por faixa, com centro e tamanho em Perlin. O rastro gira e se expande aos poucos enquanto desaparece atrás do traço novo."},
     {"name": "Sofá · trama setentista", "path": "presets/couch-jacquard.js", "text": "Tecido retro de chevrons entrelaçados, fios e cores de estofado. Ondulações suaves e reflexos passam pelos fios; clique troca a paleta."},
     {name:'Bordado · bastidor musical',path:'presets/embroidery-hoop.js',text:'Linhas costuram um desenho botânico conectado ao longo de minutos. Cada faixa de áudio tem seu ponto e sua cor. Clique troca o pano.'},
@@ -30,6 +66,9 @@
     {"name": "Sound Waves · matéria em interferência", "path": "presets/sound-wave-field.js", "text": "Campo amplo de interferência com duas fontes, waveform no relevo e vinheta suave; clique move a fonte e W alterna linhas/pontos."},
     {name:'Moiré Fluido · zoom e metamorfose',path:'presets/moire-fluid.js',text:'Moiré com espessura, cores, ângulos, zoom e proporções seguindo alvos aleatórios independentes e suaves.'},
     {name:'Relativistic Odyssey',path:'presets/relativistic-odyssey.js',text:'Atravesse um cinturão de destroços, mergulhe no plasma e veja a música ecoar em torno de um buraco negro.'},
+    {name:'Aurum Vivo',path:'presets/aurum-vivo.js',text:'Cidade nas copas. Arraste para olhar, WASD para voar, Q/E para descer/subir, G para seguir uma ponte e R para retomar o passeio.'},
+    {name:'Travessia · Mundos em movimento',path:'presets/travessia.js',text:'Percorra doze paisagens. O viajante passeia, caminha ou corre conforme a intensidade da música. Escolha o ritmo em Filtros ou clique na cena para avançar.'},
+    {name:'Saturno · Viagem pelos anéis',path:'presets/shader-saturn.js',text:'Voe entre fragmentos de gelo e atravesse a divisão de Cassini com um scanner musical e um HUD de voo. Arraste para olhar ao redor e use a roda ou a pinça para ajustar o zoom.'},
     {name:'Shader · Distrito neon',path:'presets/shader-neon-district.js',text:'Viagem entre prédios e letreiros de neon refletidos no asfalto molhado.'},
     {name:'Shader · Ruínas em trânsito',path:'presets/shader-ruin-flight.js',text:'Sobrevoe uma cidade em ruínas com tráfego ao ritmo da música.'},
     {name:'Shader · Aurora',path:'presets/aurora.js',text:'Cortinas de luz ondulam no céu com as frequências da música.'},
@@ -55,11 +94,9 @@
     {name:"Fractal · Galerias de Menger",path:"presets/shader-menger.frag",text:"Viagem por um labirinto de cubos. Graves aceleram o voo, médios guiam as curvas e agudos iluminam as juntas."},
     {name:"Fractal · Opala",path:"presets/shader-opal.frag",text:"Uma órbita entre cristais octaédricos. A música conduz a câmera e muda os reflexos do cristal."},
     {name:"Shader · Jardim fractal",path:"presets/shader-bulb-atlas.js",text:"Jardim fractal com filamentos e braços perturbados suavemente por doze regiões do espectro."},
-    {name:"Mandala · nebulosa fractal",path:"presets/shader-nebula-mandala.js",text:"Nuvens cromáticas em 4 a 12 pétalas espelhadas. Graves mudam a simetria, médios deformam as dobras e agudos iluminam o fractal.",credit:"Espelhar as nuvens criou uma mandala de 4 a 12 pétalas guiadas pelos graves. As pétalas têm cores vivas e o miolo é mais suave para dar profundidade."},
-    {name:"Nebular Afterglow · versão musical",path:"presets/shader-nebular-afterglow.js",text:"Adaptação próxima do original de Geckoo1337. Graves impulsionam a viagem, médios acendem as nuvens e agudos iluminam o halo.",credit:"Mantivemos a composição próxima do original. Os graves impulsionam a viagem, os médios realçam as nuvens e os agudos acendem o halo. Limitamos os passos do shader para evitar manchas pretas."},
-    {name:"Nebulosa · halo fractal",path:"presets/shader-fractal-halo.js",text:"Nuvens cromáticas e um halo de dobras fractais. Graves iluminam o núcleo, médios acendem o gás e agudos realçam o halo.",credit:"Criamos um percurso que curva por bolsões na névoa, com avanço guiado pelos graves. Os desvios trazem trepidação e desfoque, e o halo fica mais discreto no centro."},
-    {name:"Shader · Deriva estelar",path:"presets/shader-nebula-drift.js",text:"Universo em camadas de estrelas, gigantes, gás emissivo e poeira oclusiva; frequências ionizam regiões diferentes."},
-    {name:"Shader · Laser na fumaça",path:"presets/shader-club-fog.js",text:"Projetores com abertura e mira independentes, varreduras, oclusões e raros feixes direcionados ao espectador."},
+    {name:"Nebula Fall",path:"presets/shader-nebula-family.js",text:"Escolha entre Mandala e Fractal Halo no controle Modelo. Nuvens, dobras fractais e saltos de queda acompanham a música.",credit:"Nebula Fall é uma criação do PutsPuts. Nos inspiramos bastante no trabalho de Geckoo1337, que é maravilhoso, para criar nossa própria experiência visual e musical."},
+    {name:"Shader · Deriva estelar",path:"presets/shader-nebula-drift.js",text:"Voe entre nuvens de gás e poeira. Cada faixa de frequência acende estrelas diferentes. Clique perto de uma delas para lançar um eco de luz."},
+    {name:"Shader · Laser na fumaça",path:"presets/shader-club-fog.js",text:"Lâminas de luz, leques cruzados e cortinas de laser na fumaça, em sincronia com a música."},
     {name:'Shader · Corredor de luz',path:'presets/shader-luminous-corridor.js',text:'Barras luminosas em um corredor curvo profundo; doze regiões do espectro e ecos musicais. Base: Jan Mróz (jaszunio15), CC BY 3.0; adaptação putsputs.'},
     {name:'Shader · Dobra estelar',path:'presets/shader-warp-stars.js',text:'Dobra suave. A música aproxima estrelas e os picos fortes acendem um brilho.'},
     {name:'Caleidoscópio · seda',path:'presets/kaleido-silk.js',text:'Seda espelhada com rastros luminosos. A média de faixas ativas muda a simetria.'},
@@ -100,6 +137,7 @@
   for(const entry of library){
     const option=new Option(entry.name,'file:'+entry.path);
     option.hidden=hiddenPresets.has(option.value);
+    option.disabled=retiredPresets.has(option.value);
     group.append(option);
   }
   // Butterchurn's default MilkDrop pack, version 2.4.7.
@@ -157,7 +195,13 @@
     library.push({value,name:record.name,code:MilkDrop.labCode(record.preset),milkdrop:true,text:'Criado no MilkDrop Lab'});
     labGroup.append(new Option(record.name,value));
   }
-  select.replaceChildren(group,classicsGroup,labGroup);select.value='file:visual.js';description.textContent=library[0].text;
+  const factory={name:'A Fábrica',path:'presets/fabrica.js',sourcePath:'presets/travessia.js',
+    text:'Uma fábrica automatizada muda com a música e atravessa o dia e a noite.'};
+  // Append the new scene without changing existing catalog or option indices.
+  library.push(factory);
+  select.replaceChildren(group,classicsGroup,labGroup,new Option(factory.name,'file:'+factory.path));
+  const initial=library.find(entry=>'file:'+entry.path===window.PutsOnboarding?.homeVisual)??library[0];
+  select.value='file:'+initial.path;description.textContent=initial.text;
   const legacyChange=select.onchange;
   let disabled=new Set();
   try{const stored=JSON.parse(localStorage.getItem('avs-disabled-presets-v1')||'[]');if(Array.isArray(stored))disabled=new Set(stored);}catch{}
@@ -168,25 +212,29 @@
   const modes=['all','zen','intense'];
   let mode='all';
   try{const stored=localStorage.getItem(modeKey);if(modes.includes(stored))mode=stored;}catch{}
-  const zen=new Set(('wireframe-orbital wireframe-peaks see-sound terrain-history aurora cloud-creatures couch-jacquard dog-friendly embroidery-hoop fft-playground guitar-resonance handdrawn-garden ink-mandala kaleido-silk lorenz-silk negroni-amber organic-mycelium painting-drying perlin-current permanent-points polar-loom polar-rose retro-aurora shader-nebula-drift shader-nebular-afterglow sound-wave-field waiting-room wine-velvet').split(' '));
-  for(const slug of ['zen-harmonics','zen-string-spiral','zen-pond-garden'])zen.add(slug);
-  const intense=new Set(('arrays shader-arrays avs-bass-spin avs-roto-feedback avs-scope-star couch-dancing-weave doom-fire fire-pilot hyperdrive kaleido-glass kaleido-pintura prism-tunnel psychedelic-liquid psychedelic-tunnel retro-vortex shader-aperture-run shader-storm shader-club-fog shader-electric-estuary shader-fire shader-laser shader-luminous-corridor shader-neon-district shader-octogram shader-ruin-flight shader-warp-stars spectral-prisms spectral-wow').split(' '));
+  // Classify the default scene by motion and contrast changes. Unlisted visuals stay in Bright.
+  const zen=new Set([
+    'zen-harmonics','zen-string-spiral','zen-line-atlas','zen-pond-garden',
+    'motion-study-03','motion-study-05','motion-study-06','motion-study-07','motion-study-08',
+    'motion-study-11','motion-study-21','motion-study-22','motion-study-23','motion-study-26',
+    'aurora','aurum-vivo','cloud-creatures','dog-friendly','travessia','terrain-history',
+    'wireframe-orbital','wireframe-peaks','avs-dot-plane','shader-bulb-atlas',
+    'shader-chromatic-tide','shader-nebula-drift','shader-nebula-family','shader-opal',
+    'couch-jacquard','couch-velvet-waves','embroidery-hoop','handdrawn-garden','ink-mandala',
+    'infinity-ribbon','lorenz-silk','moire-fluid','negroni-amber','organic-mycelium',
+    'painting-drying','perlin-current','permanent-points','polar-loom','waiting-room','wine-velvet',
+    'analog-rhythm','fft-playground','guitar-resonance','retro-aurora','retro-scope',
+    'scope-bench','scope-phase','see-sound','science-chladni','sound-wave-field',
+    'spectral-stereo','spectral-weave','spectral-weave-lateral','vfd'
+  ]);
   function allows(value,modeFilter=mode){
     if(modeFilter==='all')return true;
     const slug=value.replace(/^file:presets\//,'').replace(/\.(js|frag)$/,'');
     return modeFilter==='zen'?zen.has(slug):!zen.has(slug);
   }
-  function isIntense(value){
-    const slug=value.replace(/^file:presets\//,'').replace(/\.(js|frag)$/,'');
-    return intense.has(slug)||slug==='relativistic-odyssey'||slug.startsWith('milkdrop-')||value.startsWith('milkdrop:')||
-      (value.startsWith('local:')||value.startsWith('lab-'))&&!!findEntry(value)?.milkdrop;
-  }
+  const isIntense=value=>allows(value,'intense');
   const included=value=>allows(value)&&!disabled.has(value)&&!hiddenPresets.has(value);
-  const gardenPath='presets/zen-pond-garden.frag',gardenValue='file:'+gardenPath;
-  const gardenOption=[...select.options].find(option=>option.value===gardenValue);
-  let gardenPreparing=true,preparedGarden;
-  gardenOption.disabled=true;
-  const available=value=>value!==gardenValue||!gardenPreparing;
+  const gardenValue='file:presets/zen-pond-garden.frag';
   function setMode(next){
     if(!modes.includes(next))return;
     mode=next;
@@ -286,11 +334,12 @@
   function announceSequence(){
     document.dispatchEvent(new CustomEvent('avs-sequence-changed',{detail:{shuffle}}));
   }
-  let sequenceFilter=null;
+  let sequenceFilter=null,warmCandidate=null;
   const inSequence=value=>included(value)&&(!sequenceFilter||sequenceFilter.has(value));
   function stopShuffle(){
     sequenceFilter=null;
     shuffle=false;
+    warmCandidate=null;
     pausedAt=null;
     updateProgress(performance.now());
     announceSequence();
@@ -316,14 +365,41 @@
   for(const [id,event]of [['run','click'],['codefile','change'],['reload-script','click'],['watch-script','change']]){
     document.getElementById(id).addEventListener(event,stopShuffle,true);
   }
-  function nextRandom(){
-    bag=bag.filter(value=>value!==select.value&&inSequence(value)&&available(value));
+  function nextCandidate(){
+    bag=bag.filter(value=>value!==select.value&&inSequence(value));
     if(!bag.length){
-      bag=library.map(entryValue).filter(value=>value!==select.value&&inSequence(value)&&available(value));
+      bag=library.map(entryValue).filter(value=>value!==select.value&&inSequence(value));
       for(let i=bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]];}
     }
-    const value=bag.pop();if(!value){schedule();return;}
+    return bag[bag.length-1];
+  }
+  function nextRandom(){
+    const value=nextCandidate();if(!value){schedule();return;}
+    bag.pop();warmCandidate=null;
     varyReading();load(value,{randomizeLook:true,selectionKind:'sequence'});
+  }
+  function spareCapacity(){
+    return !loading&&pausedAt===null&&!document.hidden&&!window.avsPlayer?.isPaused&&
+      !window.visualTransition?.active&&!window.navigator?.connection?.saveData&&
+      !(typeof libraryDialog!=='undefined'&&libraryDialog?.open)&&
+      !(typeof a!=='undefined'&&(a.gpuFrameMs>13.5||a.workerCpuMs>10||a.renderFrameMs>10||a.presentationLimit));
+  }
+  const canWarm=()=>shuffle&&spareCapacity();
+  async function warmNext(){
+    if(!canWarm())return;
+    if(warmCandidate&&warmCandidate===bag.at(-1)&&inSequence(warmCandidate))return;
+    const value=nextCandidate();
+    if(!value?.startsWith('file:')||warmCandidate===value)return;
+    warmCandidate=value;
+    const ticket=revision;
+    // Only the immediate cue may warm a program. Other hints are text only.
+    try{
+      const code=await (window.presetLibrary?.prepareSequence?.(bag.slice(-3).reverse())??getCode(value));
+      if(ticket!==revision||warmCandidate!==value||!canWarm()||!inSequence(value))return;
+      if(MilkDrop.isPreset(code))await MilkDrop.preload(code);
+      else if(ShaderStudio.isShader(code))await StageRenderer.warm(code);
+      else if(!code.includes('// @putsputs-native-host-v1'))await loadP5();
+    }catch{} // Best effort. Normal loading owns error reporting.
   }
   setInterval(()=>{
     const now=performance.now();
@@ -331,6 +407,7 @@
     if(!shuffle||pausedAt!==null)return;
     const turn=interval.value==='song' ? songBoundary(now) : now>=nextAt || (interval.value==='dynamic'&&musicalTurn());
     if(turn)nextRandom();
+    else if(now-lastSwitch>1500&&(nextAt-now<=4000||interval.value==='song'||interval.value==='dynamic'))warmNext();
   },500);
   setInterval(()=>{
     if(!shuffle)return;
@@ -346,6 +423,11 @@
   sourceCredit.setAttribute('data-i18n-skip','');
   creditDialog.append(sourceCredit);
   credit.addEventListener('click',()=>creditDialog.showModal());
+  creditDialog.addEventListener('click',event=>{
+    if(event.target!==creditDialog)return;
+    const r=creditDialog.getBoundingClientRect();
+    if(event.clientX<r.left||event.clientX>r.right||event.clientY<r.top||event.clientY>r.bottom)creditDialog.close();
+  });
   document.addEventListener('avs-preset-loaded',event=>{
     const current=findEntry(event.detail.value);
     const changes=current?.credit;
@@ -355,9 +437,16 @@
       current?.path==='presets/shader-luminous-corridor.js'?'Jan Mróz (jaszunio15) · CC BY 3.0 · Adaptação PutsPuts':
       current?.path==='presets/perlin-current.js'?'Substrate · Jared Tarbell · Adaptação PutsPuts':'';
     credit.hidden=!changes&&!source;
-    credit.title=source||originalTitle;
     for(const child of creditDialog.children)if(!child.matches('.dialog-header'))child.hidden=child===sourceCredit?!source:!!source;
-    document.getElementById('visual-credit-title').textContent=source?current.name:'Nebular Afterglow';
+    const nebula=current?.path==='presets/shader-nebula-family.js';
+    credit.title=source||originalTitle;
+    creditDialog.querySelector('.eyebrow').textContent=nebula?'Concept Credit':'CRÉDITOS DO VISUAL';
+    credit.setAttribute('aria-label',nebula?'Concept Credit':'Créditos do visual');
+    if(nebula)credit.title='Concept Credit · Geckoo1337';
+    creditDialog.querySelector('.visual-credit-author').hidden=nebula;
+    creditDialog.querySelector('.visual-credit-author + p').hidden=nebula;
+    creditDialog.querySelector('.visual-credit-changes h3').textContent=nebula?'Inspiração e criação':'O que mudou no PutsPuts';
+    document.getElementById('visual-credit-title').textContent=source||nebula?current.name:'Nebular Afterglow';
     sourceCredit.textContent=source;
     if(changes)creditChanges.textContent=changes;
     else if(creditDialog.open)creditDialog.close();
@@ -365,7 +454,7 @@
   for(const event of ['avs-preset-draft','avs-editor-user-edit']){
     document.addEventListener(event,()=>{if(creditDialog.open)creditDialog.close();credit.hidden=true;});
   }
-  const invalidate=()=>{revision++;loading=false};
+  const invalidate=()=>{revision++;loading=false;cancelReads();};
   document.addEventListener('avs-editor-user-edit',()=>{stopShuffle();invalidate();});
   for(const [id,event]of [['run','click'],['codefile','change'],['reload-script','click'],['watch-script','change']]){
     document.getElementById(id).addEventListener(event,invalidate,true);
@@ -391,18 +480,34 @@
     displayed={value,archive:selectedArchive?.value===value?selectedArchive:null};
   });
   const findEntry=value=>selectedArchive?.value===value?selectedArchive:library.find(entry=>entryValue(entry)===value);
-  async function readCode(path){
-    const response=await fetch('./'+path,{cache:'no-store'});
-    if(!response.ok)throw Error('HTTP '+response.status);
-    return response.text();
+  // The watcher and editor bypass navigation snapshots and see fresh files.
+  const reading=new Map();
+  function readCode(path,signal,priority='auto'){
+    const existing=reading.get(path);
+    if(existing&&!existing.signal?.aborted)return existing.promise;
+    const request={signal};
+    request.promise=fetch('./'+path,{cache:'no-store',signal,priority}).then(response=>{
+      if(!response.ok)throw Error('HTTP '+response.status);
+      return response.text();
+    }).finally(()=>{if(reading.get(path)===request)reading.delete(path);});
+    reading.set(path,request);
+    return request.promise;
   }
-  async function getCode(value){
+  async function getCode(value,signal,priority){
+    const read=path=>readCode(path,signal,priority);
     if(value.startsWith('milkdrop:'))return MilkDrop.archivePreset(value);
     const entry=findEntry(value);
     if(!entry)throw Error('Visual indisponível');
     if(typeof entry.code==='string')return entry.code;
-    if(entry.path!=='presets/shader-aperture-run.js')return readCode(entry.path);
-    const [iris,solid]=await Promise.all([readCode(entry.path),readCode('presets/shader-tunnel.js')]);
+    if(entry===factory){
+      const code=await read(factory.sourcePath);
+      const defaults=JSON.stringify(PresetSettings.factoryOptions());
+      // Keep the host declarations first and the editor source self-contained.
+      return code.replace(/^(?:\/\/[^\n]*\n)*/,header=>header+
+        'if(!a.presetParams?.factory)a={...a,presetParams:{...a.presetParams,factory:'+defaults+'}};\n');
+    }
+    if(entry.path!=='presets/shader-aperture-run.js')return read(entry.path);
+    const [iris,solid]=await Promise.all([read(entry.path),read('presets/shader-tunnel.js')]);
     return [
       iris.split('\n',3).join('\n'),
       'const solidRoute=Boolean(a.presetParams?.model&2048);',
@@ -417,70 +522,149 @@
       '}'
     ].join('\n');
   }
-  // Keep the compiled program on its original WebGL context until the first selection.
-  const gardenPreparation=readCode(gardenPath)
-    .then(code=>ShaderStudio.compile(code,{background:true}))
-    .then(shader=>{preparedGarden=shader;})
-    .catch(error=>console.warn('Zen · Jardim japonês:',error.message))
-    .finally(()=>{
-      gardenPreparing=false;
-      gardenOption.disabled=false;
-      bag=[];
-      announceLibrary();
-    });
-  // Keep only the next cue in memory. Ordinary selections and live edits
-  // always read fresh source, even after the tutorial is interrupted.
-  let upcoming;
-  function prepareCue(value){
-    upcoming=value ? {value,source:getCode(value).then(async code=>{
-      if(MilkDrop.isPreset(code))await MilkDrop.preload(code);
-      return code;
-    }).catch(()=>null)} : null;
+  // Navigation hints never instantiate a scene. A direct link or a random
+  // pick has no predictable successor, so it starts with an empty queue.
+  const ahead=new Map(),behind=new Map();
+  const small=(navigator.deviceMemory??8)<=4;
+  const maxChars=small?128*1024:512*1024;
+  let activeRead,hint,idleTimer,idleCallback,queue=[],lastSource;
+  function stopQueue(){
+    clearTimeout(idleTimer);
+    if(idleCallback!=null)window.cancelIdleCallback?.(idleCallback);
+    idleCallback=null;
   }
+  function cancelReads(keep){
+    stopQueue();queue=[];
+    if(activeRead?.value!==keep){activeRead?.controller.abort();activeRead=null;}
+    if(hint?.value!==keep){hint?.controller.abort();hint=null;}
+  }
+  function remember(map,value,code,limit){
+    if(!value.startsWith('file:')||code.length>maxChars)return;
+    map.delete(value);map.set(value,{code,time:performance.now()});
+    let chars=0;
+    for(const entry of map.values())chars+=entry.code.length;
+    while(map.size>limit||chars>maxChars){
+      const key=map.keys().next().value;
+      chars-=map.get(key).code.length;map.delete(key);
+    }
+  }
+  function recent(map,value){
+    const record=map.get(value);
+    if(record&&performance.now()-record.time<30000)return record.code;
+    map.delete(value);
+  }
+  function prepare(value){
+    const cached=recent(ahead,value);
+    if(cached)return Promise.resolve(cached);
+    if(hint?.value===value)return hint.promise;
+    hint?.controller.abort();
+    const item=hint={value,controller:new AbortController()};
+    item.promise=getCode(value,item.controller.signal,'low').then(code=>{
+      if(hint===item&&!item.controller.signal.aborted)remember(ahead,value,code,small?1:3);
+      return code;
+    }).finally(()=>{if(hint===item)hint=null;});
+    return item.promise;
+  }
+  function deferNext(){
+    if(!queue.length||document.hidden||navigator.connection?.saveData)return;
+    const ticket=revision;
+    idleTimer=setTimeout(()=>{
+      const run=async()=>{
+        if(ticket!==revision||!queue.length||document.hidden)return;
+        if(!spareCapacity()||hint){deferNext();return;}
+        const value=queue.shift();
+        if(included(value)&&(!shuffle||inSequence(value))){
+          try{await prepare(value);}catch{} // Foreground load owns errors.
+        }
+        if(ticket===revision)deferNext();
+      };
+      if(window.requestIdleCallback)idleCallback=window.requestIdleCallback(run);else run();
+    },650);
+  }
+  function plan(values,immediate=false){
+    stopQueue();
+    const next=values.filter(v=>v?.startsWith('file:')&&v!==select.value).slice(0,small?1:3);
+    for(const key of ahead.keys())if(!next.includes(key))ahead.delete(key);
+    queue=next;
+    const first=immediate&&queue.shift();
+    deferNext();
+    if(first)return prepare(first);
+  }
+  function prepareCue(value){
+    if(hint&&hint.value!==value)hint.controller.abort();
+    if(!value){stopQueue();queue=[];return;}
+    if(document.hidden||navigator.connection?.saveData)return;
+    if(loading){plan([value]);return;}
+    if(!spareCapacity())return;
+    prepare(value).then(code=>{
+      if(!ahead.has(value)||!spareCapacity())return;
+      if(MilkDrop.isPreset(code))return MilkDrop.preload(code);
+      return StageRenderer.warm(code);
+    }).catch(()=>{});
+  }
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden){hint?.controller.abort();stopQueue();}
+    else deferNext();
+  });
+  let sourcePreset,sourceCode;
   select.onchange=async event=>{
-    window.putsMetrics?.select(select.value,event.isTrusted?'manual':event.detail?.selectionKind);
-    const randomizeLook=event.detail?.randomizeLook===true;
+    // Invalidate pending compiles before waiting for the new source.
+    invalidatePendingVisual();
+    const origin=event.isTrusted?'manual':event.detail?.selectionKind;
+    const freePlay=document.getElementById('settings-toggle')?.dataset?.settingsLevel==='0';
+    const randomizeLook=freePlay&&(event.detail?.randomizeLook??origin==='manual')&&
+      !event.detail?.backTo&&!Number.isInteger(event.detail?.requestedModel);
     const ticket=++revision;loading=true;schedule();
+    cancelReads(select.value);
+    StageRenderer.cancelPending?.();
     const entry=findEntry(select.value);
     if(!entry){loading=false;description.textContent='Preset clássico · código editável';legacyChange();return;}
     description.textContent='Carregando '+entry.name+'…';
     try{
       const value=entryValue(entry);
-      if(value===gardenValue&&gardenPreparing){
-        await gardenPreparation;
-        if(ticket!==revision)return;
-      }
-      const prepared=upcoming?.value===value ? upcoming.source : null;
-      upcoming=null;
-      const code=(prepared && await prepared) || await getCode(value);
+      const controller=activeRead?.controller??new AbortController();
+      activeRead={value,controller};
+      const waiting=hint?.value===value?hint.promise:null;
+      const cached=recent(ahead,value)||(event.detail?.backTo&&recent(behind,value));
+      const code=cached||(waiting&&await waiting.catch(()=>null))||
+        await getCode(value,controller.signal,'high');
+      ahead.delete(value);
+      if(ticket===revision)activeRead=null;
+      if(ticket!==revision)return;
       if(MilkDrop.isPreset(code))await MilkDrop.preload(code);
       if(ticket!==revision)return;
       if(!ShaderStudio.isShader(code))new Function('p','a','s',code);
       if(entry.seed!==undefined)document.getElementById('preset-seed').value=String(entry.seed);
       if(Number.isInteger(event.detail?.requestedModel))PresetSettings.requestModel(entryValue(entry),event.detail.requestedModel);
+      GeometryStage.remember(value,code);
       codeEditor.setValue(code);
-      let compiledShader;
-      if(value===gardenValue&&preparedGarden){
-        if(preparedGarden.source===code&&!preparedGarden.contextLost)compiledShader=preparedGarden;
-        else preparedGarden.dispose();
-        preparedGarden=null;
-      }
-      if(apply({randomizeLook,compiledShader})){
+      sourcePreset=value;
+      sourceCode=codeEditor.getValue();
+      if(apply({randomizeLook})){
+        if(lastSource&&lastSource.value!==value)remember(behind,lastSource.value,lastSource.code,small?1:2);
+        behind.delete(value);
+        lastSource=entry.path?{value,code}:null;
+        if(event.detail?.step){
+          const ordered=library.map(entryValue).filter(included),index=ordered.indexOf(value);
+          plan([1,2,3].map(n=>ordered[(index+n)%ordered.length]));
+        }else if(origin!=='sequence')ahead.clear();
+        window.putsMetrics?.select(value,origin);
         if(classics.includes(entry))entry.originalName=code.match(/^\/\/ (.+)\r?\n\/\/ Source: butterchurn-presets/m)?.[1];
         if(entry.path)window.followScript(entry.path,code,()=>getCode(entryValue(entry)));
         else document.getElementById('watch-script').checked=false;
         description.textContent=entry.text;
-        document.getElementById('script-status').textContent=entry.path?'Preset: '+entry.path+' · acompanhando alterações no WebStorm':entry===selectedArchive?'MilkDrop · acervo do projectM':'Preset local · salvo neste navegador';
+        document.getElementById('script-status').textContent=entry.path?'Preset: '+(entry.sourcePath??entry.path)+' · acompanhando alterações no WebStorm':entry===selectedArchive?'MilkDrop · acervo do projectM':'Preset local · salvo neste navegador';
         document.dispatchEvent(new CustomEvent('avs-preset-loaded',{detail:{value:select.value,name:entry.name,backTo:event.detail?.backTo}}));
       }else description.textContent='Erro ao aplicar · consulte o editor';
     }catch(error){if(ticket===revision){
-      window.putsMetrics?.failure('visual_load');
+      window.putsMetrics?.failure('visual_load',select.value,error);
       description.textContent='Não foi possível carregar: '+error.message;
       if(entry===selectedArchive)document.getElementById('error').textContent=description.textContent;
     }}
-    finally{if(ticket===revision)loading=false;}
+    finally{if(ticket===revision){activeRead=null;loading=false;}}
   };
   function load(value,detail){
+    if(retiredPresets.has(value))return;
     if(value==='file:presets/fractal-mandelbrot.js'){
       value='file:presets/fractal-julia.js';
       detail={requestedModel:4,...detail};
@@ -493,22 +677,23 @@
       while(previousVisuals.length){
         const backTo=previousVisuals.at(-1);
         if(backTo.archive)selectArchive(backTo.archive);
-        if(findEntry(backTo.value))return load(backTo.value,{backTo});
+        if(findEntry(backTo.value))return load(backTo.value,{backTo,selectionKind:'manual'});
         previousVisuals.pop(); // Local preset removed since it was shown.
       }
       return;
     }
-    const eligible=library.map(entryValue).filter(value=>included(value)&&available(value));
+    const eligible=library.map(entryValue).filter(value=>included(value));
     if(!eligible.length)return;
     const index=eligible.indexOf(select.value);
     const next=(index+1)%eligible.length;
-    load(eligible[next]);
+    load(eligible[next],{selectionKind:'manual',step:true});
   }
   for(const [id,direction]of [['preset-prev',-1],['preset-next',1]]){
     document.getElementById(id).onclick=()=>step(direction);
   }
   let localGroup;
   window.presetLibrary={
+    matchesSource:(value,code)=>sourcePreset===value&&sourceCode===code,
     setLocals(records){
       for(let i=library.length-1;i>=0;i--)if(library[i].value?.startsWith('local:'))library.splice(i,1);
       localGroup?.remove();localGroup=document.createElement('optgroup');localGroup.label='Meus presets · somente neste navegador';
@@ -518,26 +703,33 @@
       }
       select.append(localGroup);bag=[];announceLibrary();
     },
-    getCode,allows,isIntense,setMode,get mode(){return mode;},
+    async getCode(value){
+      const code=await getCode(value);
+      await window.PresetDependencies?.load(code);
+      return code;
+    },allows,isIntense,setMode,get mode(){return mode;},
     entries({includeMerged=false}={}){
-      const bundled=library.filter(entry=>includeMerged||!hiddenPresets.has(entryValue(entry))).map(entry=>({value:entryValue(entry),name:entry.name,text:entry.text,
+      const excluded=includeMerged?retiredPresets:hiddenPresets;
+      const bundled=library.filter(entry=>!excluded.has(entryValue(entry))).map(entry=>({value:entryValue(entry),name:entry.name,text:entry.text,
         milkdrop:entry.milkdrop||entry.path?.startsWith('presets/milkdrop-')||typeof entry.code==='string'&&MilkDrop.isPreset(entry.code),enabled:included(entryValue(entry)),blocked:!allows(entryValue(entry)),
-        originalName:entry.originalName,preparing:!available(entryValue(entry)),
+        originalName:entry.originalName,
         staticPreview:[gardenValue,'file:presets/relativistic-odyssey.js'].includes(entryValue(entry))}));
       return selectedArchive&&select.value===selectedArchive.value?[...bundled,selectedArchive]:bundled;
     },
     loadArchive(entry){
       stopShuffle();
       selectArchive(entry);
-      load(entry.value);
+      load(entry.value,{selectionKind:'manual'});
     },
     setEnabled(value,enabled){if(enabled)disabled.delete(value);else disabled.add(value);persistEnabled();if(library.filter(entry=>inSequence(entryValue(entry))).length<2)stopShuffle();},
     setAllEnabled(enabled){disabled=new Set(enabled?[]:library.map(entryValue));persistEnabled();if(!enabled)stopShuffle();},
     load,step,prepareCue,
+    prepareSequence:values=>plan(values,true),
+    navigationStats:()=>({ahead:[...ahead.keys()],behind:[...behind.keys()],pending:reading.size,queued:queue.length}),
     random(){
-      const eligible=library.filter(entry=>included(entryValue(entry))&&available(entryValue(entry))&&entryValue(entry)!==select.value);
+      const eligible=library.filter(entry=>included(entryValue(entry))&&entryValue(entry)!==select.value);
       if(!eligible.length)return;
-      load(entryValue(eligible[Math.floor(Math.random()*eligible.length)]),{randomizeLook:true});
+      load(entryValue(eligible[Math.floor(Math.random()*eligible.length)]),{selectionKind:'manual'});
     },
     get shuffling(){return shuffle;},
     startSequence(values){
@@ -579,5 +771,5 @@
   }
   window.addEventListener('storage',event=>{if(event.key===labStorageKey||event.key===null)void refreshLabDrafts();});
   void refreshLabDrafts();
-  document.getElementById('reload-script').addEventListener('click',()=>{select.value='file:visual.js';description.textContent=library[0].text;});
+  document.getElementById('reload-script').addEventListener('click',()=>{select.value='file:visual.js';description.textContent=findEntry(select.value).text;});
 })();

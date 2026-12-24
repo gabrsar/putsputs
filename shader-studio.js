@@ -19,6 +19,50 @@ void main() {
   cor = vec4(luz * (0.55 + 0.45 * cos(fase + vec3(0, 2, 4))), 1);
 }`;
   const isShader = source => /^\s*#version\s+300\s+es\b/.test(source);
+  // Each visual chooses a central hue in degrees. Keep adjacent IDs close,
+  // and use the opposite side of the wheel only for explicit accents.
+  const elementMarker = /^[ \t]*\/\/ @element-color((?:[ \t]+\d{1,3})*)[ \t]*\r?$/m;
+  // A collection can specify one hue per model. The first also acts as fallback.
+  function elementBases(source){
+    const list=elementMarker.exec(source)?.[1].trim();
+    return list ? list.split(/[ \t]+/).map(Number) : [210];
+  }
+  const supportsElementColors = source => elementMarker.test(source) || /\ba\.elementHue\b/.test(source);
+  function elementHue(seed, id, base=210, accent=false) {
+    const phase = id/16 + .25;
+    const shade = 4*Math.abs(phase-Math.floor(phase)-.5)-1;
+    const center = base + (seed??1337)%41 - 20;
+    return (center + (accent ? 180+12*shade : 24*shade) + 360)%360;
+  }
+  function createElementPalette(source='') {
+    const bases=elementBases(source);
+    let next=0,seed,base;
+    const hue=(id=next++,accent=false)=>elementHue(seed,id,base,accent);
+    return frame=>{
+      if(!frame.presetParams?.dynamicColor)return undefined;
+      if(seed!==frame.seed){seed=frame.seed;next=0;}
+      base=bases[frame.presetParams.model]??bases[0];
+      return hue;
+    };
+  }
+  // Expand just the opt-in line so compiler errors retain their editor line numbers.
+  const elementLibrary = `
+      uniform float iElementHue;
+      bool dynamicColors(){ return iElementHue >= 0.; }
+      vec3 elementColor(float id, bool accent){
+        float shade = 4.*abs(fract(id/16.+.25)-.5)-1.;
+        float hue = iElementHue + (accent ? 180.+12.*shade : 24.*shade)/360.;
+        vec3 ramp = abs(fract(hue + vec3(0.,2./3.,1./3.))*6.-3.);
+        return .17 + .83 * clamp(ramp-1.,0.,1.);
+      }
+      vec3 elementColor(float id){ return elementColor(id,false); }
+      vec3 elementColor(float id, vec3 original, bool accent){
+        return dynamicColors() ? elementColor(id,accent) : original;
+      }
+      vec3 elementColor(float id, vec3 original){
+        return elementColor(id,original,false);
+      }`.replace(/\s+/g,' ');
+  const elementShader = source => source.replace(elementMarker,elementLibrary);
   const annotation = /^(\s*uniform\s+float\s+(\w+)\s*;\s*\/\/\s*@slider\s+)(\S+)\s+(\S+)\s+(\S+)\s+(\S+)[ \t]*$/gm;
   function parameters(source) {
     const lines = source.split(/\r?\n/);
@@ -42,23 +86,357 @@ void main() {
       return labels ? {name,min,max,step,value,labels} : {name,min,max,step,value};
     });
   }
-  function compile(source,{isCurrent,background=false} = {}) {
+  // One device for the live GLSL stage. Programs in use are never handed to
+  // another scene, even if both halves of a blend use identical source.
+  const createCanvas=()=>typeof document==='undefined'?new OffscreenCanvas(1,1):document.createElement('canvas');
+  // The WebGL linker fixes locations for the lifetime of a program. Never
+  // retain textures, slider values or audio histories in this metadata.
+  const layouts=new WeakMap(),textureLimits=new WeakMap();
+  let stageDevice;
+  // Only linked programs survive a switch. Active/transition scenes own their buffers.
+  const smallDevice=(globalThis.navigator?.deviceMemory??8)<=4;
+  const programLimit=smallDevice?2:5,sourceLimit=(smallDevice?128:512)*1024;
+  function deviceForStage(){
+    if(stageDevice&&!stageDevice.gl.isContextLost())return stageDevice;
+    const canvas=createCanvas();
+    const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false});
+    if(!gl)return null;
+    const idle=new Map();
+    let chars=0,users=0,timer,hits=0,misses=0,evictions=0;
+    const device={
+      canvas,gl,owner:null,post:{users:0},
+      acquire(source){
+        clearTimeout(timer);users++;
+        const program=idle.get(source);
+        if(program){
+          hits++;idle.delete(source);chars-=source.length;
+        }else misses++;
+        return program;
+      },
+      release(source,program,reusable){
+        if(!gl.isContextLost()){
+          if(program&&reusable&&source.length<=sourceLimit&&!idle.has(source)){
+            idle.set(source,program);chars+=source.length;
+            while(idle.size>programLimit||chars>sourceLimit){
+              const key=idle.keys().next().value;
+              gl.deleteProgram(idle.get(key));idle.delete(key);
+              chars-=key.length;evictions++;
+            }
+          }else if(program)gl.deleteProgram(program);
+        }
+        if(--users)return;
+        canvas.remove?.();
+        if(gl.isContextLost())return;
+        // Drop large backing stores immediately. Keep linked programs briefly
+        // for a round trip through a JS or MilkDrop preset.
+        canvas.width=canvas.height=1;
+        timer=setTimeout(()=>{
+          if(users||device!==stageDevice)return;
+          stageDevice=null;
+          gl.getExtension('WEBGL_lose_context')?.loseContext();
+        },30000);
+      },
+      stats:()=>({users,idle:idle.size,chars,hits,misses,evictions})
+    };
+    canvas.addEventListener('webglcontextlost',()=>{
+      idle.clear();chars=0;
+      if(stageDevice===device)stageDevice=null;
+    });
+    return stageDevice=device;
+  }
+  // Each scene owns at most one query. Poll only on sampled frames and
+  // never request a result until the driver has marked it available.
+  function createGpuTimer(gl){
+    const ext=gl.getExtension('EXT_disjoint_timer_query_webgl2');
+    if(!ext)return;
+    let query,pending=false,draws=0,ms;
+    return {
+      get ms(){return ms;},
+      begin(){
+        if(draws++%8!==0||gl.isContextLost())return false;
+        if(pending){
+          if(!gl.getQueryParameter(query,gl.QUERY_RESULT_AVAILABLE))return false;
+          if(gl.getParameter(ext.GPU_DISJOINT_EXT))ms=undefined;
+          else{
+            const value=gl.getQueryParameter(query,gl.QUERY_RESULT)/1e6;
+            if(value>0&&Number.isFinite(value))ms=ms===undefined?value:ms+.2*(value-ms);
+          }
+          pending=false;
+        }
+        query??=gl.createQuery();
+        if(!query)return false;
+        gl.beginQuery(ext.TIME_ELAPSED_EXT,query);
+        return true;
+      },
+      end(){gl.endQuery(ext.TIME_ELAPSED_EXT);pending=true;},
+      dispose(){if(query)gl.deleteQuery(query);}
+    };
+  }
+  // The loop and its twist coast independently. Integrating pen speed keeps
+  // both phases continuous when the user moves the slider mid-phrase.
+  function createFoldMotion(gl,fold,waves){
+    let travel=0,turn=0,low=0;
+    let age=2,force=0,previousAge=2,previousForce=0;
+    return (a,ink,dt,speed)=>{
+      const motion=a.reducedMotion ? .12 : 1;
+      const step=Math.max(0,a.dt??dt)*speed/.035*motion;
+      travel+=step*(.15+.24*ink[1]+.12*ink[2]);
+      turn+=step*(.10+.23*ink[2]+.08*ink[3]);
+      // At most two plucks can overlap. Each clears the sheet within 1.58s.
+      // Age them in audio seconds, independent of the visual clock.
+      const bass=Math.max(0,Math.min(1,a.bass||0));
+      const kick=Math.max(0,bass-low);
+      low+=(bass-low)*(-Math.expm1(-dt/.17));
+      age=Math.min(2,age+dt);
+      previousAge=Math.min(2,previousAge+dt);
+      if(dt>0&&age>.82&&kick>.055){
+        previousAge=age;
+        previousForce=force;
+        age=0;
+        force=Math.min(1,3*kick+.45*(a.rhythm?.onset||0));
+      }
+      gl.uniform3f(fold,travel,turn,ink[2]*motion);
+      gl.uniform4f(waves,age,force*motion,previousAge,previousForce*motion);
+    };
+  }
+  // The HDR composite uses texture units 7 through 11.
+  const rainAtlasUnit=12;
+  let rainFont;
+  // Rasterize once per rain surface, including on the offscreen stage worker.
+  function createSymbolRain(gl,atlas,events,slots){
+    const sheet=typeof OffscreenCanvas==='function'?new OffscreenCanvas(2048,1536):document.createElement('canvas');
+    sheet.width=2048;sheet.height=1536;
+    const ctx=sheet.getContext('2d');
+    ctx.fillStyle='#fff';
+    const rows=[
+      '✦✧✳✴✵✶✷✸','✹✺✻✼✽✾❀❖',
+      '∞∇∫∑⊕⊗≋∴','⇌⇄↯↗↘↔⇧⇩',
+      '☾☼♢♧♤♡☯☮','♄♆♅♃♁☿♀♂',
+      '◉◎◈◇◐◒◍◬','⊞⊛⌘⌖⌬⌗⌁⌂'
+    ];
+    // Bootstrap Icons 1.13.1: navigation, status, backups, music, playback,
+    // devices, files and desktop actions. Use system symbols until ready.
+    const icons=[
+      '\uf116\uf117\uf12f\uf138\uf130\uf131\uf132\uf12b',
+      '\uf623\uf33b\uf336\uf1dc\uf26b\uf505\uf431\uf567',
+      '\uf297\uf295\uf299\uf292\uf7d8\uf8b0\uf412\uf6f2',
+      '\uf4a0\uf49e\uf49f\uf377\uf684\uf413\uf490\uf608',
+      '\uf4f3\uf4c2\uf551\uf55d\uf544\uf813\uf611\uf60d',
+      '\uf4ff\uf3e5\uf61c\uf682\uf187\uf451\uf499\uf2e1',
+      '\uf3d8\uf78b\uf30a\uf603\uf4b3\uf470\uf528\uf290',
+      '\uf47b\uf600\uf32f\uf18a\uf52a\uf425\uf620\uf5c3'
+    ];
+    const classics=['♠♣♦♜♞♝♛♚','♫♬♩♭♮♯♪♨','★☆☂☃☄☢☣☤','◀▶▲▼◆●■□','╬╳╱╲░▒▓█','±÷×≠≈≤≥√','§¶©®™†‡※'];
+    // Unicode frequency ranks 1–200 (2021). Keep variation selectors with their base.
+    // https://www.kaggle.com/datasets/mcpenguin/unicode-emoji-frequency-ranks
+    const emoji=[
+      '😂 ❤️ 🤣 👍 😭 🙏 😘 🥰',
+      '😍 😊 🎉 😁 💕 🥺 😅 🔥',
+      '☺️ 🤦 ♥️ 🤷 🙄 😆 🤗 😉',
+      '🎂 🤔 👏 🙂 😳 🥳 😎 👌',
+      '💜 😔 💪 ✨ 💖 👀 😋 😏',
+      '😢 👉 💗 😩 💯 🌹 💞 🎈',
+      '💙 😃 😡 💐 😜 🙈 🤞 😄',
+      '🤤 🙌 🤪 ❣️ 😀 💋 💀 👇',
+      '💔 😌 💓 🤩 🙃 😬 😱 😴',
+      '🤭 😐 🌞 😒 😇 🌸 😈 🎶',
+      '✌️ 🎊 🥵 😞 💚 ☀️ 🖤 💰',
+      '😚 👑 🎁 💥 🙋 ☹️ 😑 🥴',
+      '👈 💩 ✅ 👋 🤮 😤 🤢 🌟',
+      '❗ 😥 🌈 💛 😝 😫 😲 🖕',
+      '‼️ 🔴 🌻 🤯 💃 👊 🤬 🏃',
+      '😕 👁️ ⚡ ☕ 🍀 💦 ⭐ 🦋',
+      '🤨 🌺 😹 🤘 🌷 💝 💤 🤝',
+      '🐰 😓 💘 🍻 😟 😣 🧐 😠',
+      '🤠 😻 🌙 😛 🤙 🙊 🧡 🤡',
+      '🤫 🌼 🥂 😷 🤓 ☠️ 🥶 😶',
+      '😖 🎵 🚶 😙 🍆 🤑 💅 😗',
+      '🐶 🍓 ✋ 👅 👄 🌿 🚨 ➡️',
+      '📣 🤟 🍑 🍃 😮 💎 📢 🌱',
+      '⚠️ 🙁 🍷 😪 🌚 🏆 🍒 ✔️',
+      '💉 ❌ 💢 🛒 😸 🐾 👎 🚀'
+    ];
+    // Atlas slots 384–767. Keep ranges in sync with pickGlyph in motion-study-09.
+    const characters=[
+      'ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz',
+      'ÁÀÂÃÄÇÉÈÊËÍÎÏÑÓÔÕÖÚÛÜÝáàâãäçéèêëíîïñóôõöúûüý',
+      'АБВГДЕЁЖЗИЙКЛМНОПРСТУФХЦЧШЩЪЫЬЭЮЯабвгдеёжзийклмнопрстуфхцчшщъыьэюя',
+      'ΑΒΓΔΕΖΗΘΙΚΛΜΝΞΟΠΡΣΤΥΦΧΨΩαβγδεζηθικλμνξοπρστυφχψω',
+      'あいうえおかきくけこさしすせそたちつてとなにぬねのはひふへほまみむめもやゆよらりるれろわをん',
+      '天地玄黄宇宙洪荒日月星辰山川河海风雨雷电云雪冰火水木金土光影梦心花鸟鱼龙马虎猫犬夜空春夏秋冬东西南北红蓝青白黑绿紫人手目耳口大中小上下左右前后远近长短高低明暗新旧城市音乐声舞飞行林森竹石沙浪潮',
+      '0123456789!?@#$%&*+-=<>/()[]{}:;'
+    ].join('');
+    // Four eight-symbol groups per atlas row.
+    function drawRow(row,y){
+      const family=y<2?'Zapf Dingbats':y<4?'Cambria Math':'Apple Symbols';
+      ctx.font='72px "'+family+'", "Apple Symbols", "Segoe UI Symbol", "Noto Sans Symbols 2", sans-serif';
+      if(y>=8&&y<16)ctx.font='72px RainIcons';
+      if(y>=23)ctx.font='72px "Apple Color Emoji", "Segoe UI Emoji", "Noto Color Emoji", sans-serif';
+      if(y>=48)ctx.font='600 64px system-ui, sans-serif';
+      const symbols=y>=23&&y<48?row.split(' '):[...row];
+      symbols.forEach((symbol,x)=>{
+        const glyph=(y>=8&&y<16)||y>=23?symbol:symbol+'\uFE0E',m=ctx.measureText(glyph);
+        const scale=50/Math.max(y>=48?40:1,m.actualBoundingBoxLeft+m.actualBoundingBoxRight,m.actualBoundingBoxAscent+m.actualBoundingBoxDescent);
+        ctx.save();
+        ctx.translate(64*(x+8*(y%4))+32,64*Math.floor(y/4)+32);
+        ctx.scale(scale,scale);
+        ctx.fillText(glyph,(m.actualBoundingBoxLeft-m.actualBoundingBoxRight)/2,(m.actualBoundingBoxAscent-m.actualBoundingBoxDescent)/2);
+        ctx.restore();
+      });
+    }
+    rows.forEach(drawRow);
+    classics.forEach((row,i)=>drawRow(row,i+16));
+    emoji.forEach((row,i)=>drawRow(row,i+23));
+    for(let i=0;i<characters.length;i+=8)drawRow(characters.slice(i,i+8),48+i/8);
+    const fonts=globalThis.fonts??globalThis.document?.fonts;
+    if(fonts&&!rainFont){
+      rainFont=new FontFace('RainIcons','url("/assets/fonts/bootstrap-icons.woff2")');
+      fonts.add(rainFont);
+      rainFont.load().catch(()=>console.warn('Digital Rain: using system symbols'));
+    }
+    let ready=false;
+    function upload(){
+      ready=rainFont?.status==='loaded';
+      if(ready){
+        ctx.clearRect(0,128,2048,128);
+        icons.forEach((row,i)=>drawRow(row,i+8));
+      }else ctx.drawImage(sheet,0,0,2048,128,0,128,2048,128);
+      gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,sheet);
+      gl.generateMipmap(gl.TEXTURE_2D);
+    }
+    upload();
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+    gl.uniform1i(atlas,rainAtlasUnit);
+    // Compact survivors within each lane, so the shader can stop at the
+    // first empty slot. Density changes never truncate an existing trail.
+    const lanes=40,drops=new Float32Array(lanes*slots*4);
+    const edges=new Uint32Array(lanes+1),baseline=new Float32Array(lanes);
+    const peak=new Float32Array(lanes),cooldown=new Float32Array(lanes);
+    let lastBins,lastHz;
+    const sequence=new Uint32Array(lanes);
+    let lastTime,serial=0;
+    return a=>{
+      if(!ready&&rainFont?.status==='loaded'){
+        gl.activeTexture(gl.TEXTURE0+rainAtlasUnit);
+        upload();
+        gl.activeTexture(gl.TEXTURE0);
+      }
+      const dt=Math.max(0,Math.min(.1,a.analysisDt??a.dt??1/60));
+      const travel=Math.max(0,a.time-(lastTime??a.time));
+      lastTime=a.time;
+      for(let start=0;start<drops.length;start+=slots*4){
+        let next=start;
+        for(let i=start;i<start+slots*4&&drops[i+1];i+=4){
+          const power=drops[i+1],depth=drops[i+2];
+          drops[i]+=travel*(1+1.45*power)*(1.08-.25*depth);
+          // Include the offscreen start and the last glyph at maximum zoom.
+          if(drops[i]<=2.24+1.48+1.15*power){
+            if(i!==next)drops.copyWithin(next,i,i+4);
+            next+=4;
+          }
+          if(i>=next)drops[i+1]=0;
+        }
+      }
+      const bins=a.spectrum?.length||0,hz=a.binHz||24000/bins;
+      if(bins && (bins!==lastBins||hz!==lastHz)){
+        // Logarithmic spacing with at least one FFT bin per lane.
+        const end=Math.min(bins,Math.ceil(18000/hz));
+        const first=Math.max(1,Math.round(25/hz));
+        for(let b=0;b<=lanes;b++){
+          const edge=Math.round(first*Math.pow(end/first,b/lanes));
+          edges[b]=Math.min(end,Math.max(edge,b?edges[b-1]+1:first));
+        }
+        lastBins=bins;lastHz=hz;
+        baseline.fill(0);peak.fill(0);
+      }
+      for(let b=0;b<lanes;b++){
+        let level=0;
+        if(bins)for(let k=edges[b];k<edges[b+1];k++)level=Math.max(level,a.spectrum[k]);
+        level=Math.min(1,level);
+        cooldown[b]-=dt;
+        const rise=level-baseline[b];
+        baseline[b]+=rise*(-Math.expm1(-dt/.15));
+        // Rearm only after a dip. Sustained notes cannot retrigger on a timer.
+        if(peak[b]){
+          peak[b]=Math.max(peak[b],level);
+          if(peak[b]-level<.045)continue;
+          peak[b]=0;
+        }
+        if(cooldown[b]>0||level<.065||rise<.042+.045*baseline[b])continue;
+        peak[b]=level;
+        cooldown[b]=.28;
+        // Spread fractional layers evenly over the spectrum (17 and 40 are coprime).
+        const limit=a.rainLimit??160;
+        const capacity=Math.min(slots,Math.floor(limit/lanes)+Number(b*17%lanes<limit%lanes));
+        for(let i=b*slots*4;i<(b*slots+capacity)*4;i+=4){
+          if(drops[i+1])continue;
+          const power=Math.min(1,.78*level+.45*rise);
+          drops[i]=0;
+          drops[i+1]=power;
+          // Independent depth per strike: 0 at the front, 1 at the back.
+          const depth=sequence[b]*.414213562+b*.569840291+((a.seed??0)%997)*.173;
+          drops[i+2]=depth-Math.floor(depth);
+          // The fractional seed steps through the full lane independently
+          // of other frequencies. Consecutive hits stay well separated.
+          const phase=((a.seed??0)%997)*.397+b*.754877666+sequence[b]++*.618033989;
+          drops[i+3]=(++serial%4096)+(phase-Math.floor(phase));
+          break;
+        }
+      }
+      gl.uniform4fv(events,drops);
+    };
+  }
+  function compile(source,{isCurrent,background=false,stage=false,measure=false} = {}) {
     const sliders = parameters(source);
-    const canvas = document.createElement('canvas');
-    const gl = canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false});
+    const spatialSand=/^\/\/ @geometry chladni$/m.test(source);
+    let sandStage;
+    const device=stage?deviceForStage():null;
+    const canvas=device?.canvas??createCanvas();
+    const gl=device?.gl??canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false});
     if (!gl) throw Error('WebGL 2 indisponível.');
-    const dispose = () => {canvas.remove();gl.getExtension('WEBGL_lose_context')?.loseContext();};
-    let program;
+    let program=device?.acquire(source),ready=false,disposed=false,sceneFramebuffer,tileFramebuffer,surface;
+    let timer;
+    const textures=[];
+    const texture=unit=>textures[unit]=gl.createTexture();
+    function select(){
+      if(!device||device.owner===textures)return;
+      device.owner=textures;
+      gl.useProgram(program);
+      gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+      for(let i=0;i<textures.length;i++)if(textures[i]){
+        gl.activeTexture(gl.TEXTURE0+i);
+        gl.bindTexture(gl.TEXTURE_2D,textures[i]);
+      }
+      gl.activeTexture(gl.TEXTURE0);
+    }
+    function dispose(){
+      if(disposed)return;
+      disposed=true;
+      timer?.dispose();
+      sandStage?.dispose();
+      if(!device){canvas.remove?.();gl.getExtension('WEBGL_lose_context')?.loseContext();return;}
+      if(device.owner===textures){device.owner=null;gl.useProgram(null);}
+      for(const t of textures)if(t)gl.deleteTexture(t);
+      if(sceneFramebuffer)gl.deleteFramebuffer(sceneFramebuffer);
+      if(tileFramebuffer)gl.deleteFramebuffer(tileFramebuffer);
+      if(surface?.pool&&!--surface.pool.users)window.releaseShaderPost?.(gl,surface.pool);
+      device.release(source,program,ready);
+    }
     try {
+      if(program){
+        if(isCurrent&&!isCurrent()){ready=true;dispose();return null;}
+        const shader=setup();ready=true;return shader;
+      }
       const parallel = (background || isCurrent) && gl.getExtension('KHR_parallel_shader_compile');
       if (background && !parallel) {dispose();return null;}
       program = gl.createProgram();
-      const vertex = '#version 300 es\nvoid main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0.,1.);}';
+      const vertex = spatialSand?source.trimStart().replace('#version 300 es','#version 300 es\n#define CHLADNI_VERTEX 1'):'#version 300 es\nvoid main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0.,1.);}';
       const shaders = [];
-      for (const [type,code] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,source.trimStart()]]) {
+      for (const [type,code] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,elementShader(source.trimStart())]]) {
         const shader = gl.createShader(type);
         gl.shaderSource(shader,code);gl.compileShader(shader);
         gl.attachShader(program,shader);
+        if(device)gl.deleteShader(shader);
         shaders.push(shader);
       }
       gl.linkProgram(program);
@@ -67,8 +445,11 @@ void main() {
           const errors = shaders.map(shader => gl.getShaderInfoLog(shader)).filter(Boolean);
           throw Error(errors.join('\n') || gl.getProgramInfoLog(program) || 'Falha ao compilar o shader.');
         }
-        for (const shader of shaders) gl.deleteShader(shader);
-        return setup();
+        for (const shader of shaders){
+          if(device)gl.detachShader(program,shader);
+          else gl.deleteShader(shader);
+        }
+        const shader=setup();ready=true;return shader;
       };
       if (!parallel) return finish();
       return new Promise((resolve,reject) => {
@@ -77,7 +458,7 @@ void main() {
             if (isCurrent && !isCurrent()) {dispose();resolve(null);return;}
             if (gl.isContextLost()) throw Error('O contexto WebGL foi perdido durante a compilação.');
             if (gl.getProgramParameter(program,parallel.COMPLETION_STATUS_KHR)) resolve(finish());
-            else setTimeout(poll,50);
+            else setTimeout(poll,background?50:12);
           } catch(error) {dispose();reject(error);}
         }
         poll();
@@ -85,22 +466,58 @@ void main() {
     } catch(error){dispose();throw error;}
 
     function setup() {
-      gl.useProgram(program);
-      const location = name => gl.getUniformLocation(program,name);
-      const resolution=location('iResolution'), time=location('iTime'), audio=location('iAudio');
-      for (const slider of sliders) {
-        slider.location=location(slider.name);gl.uniform1f(slider.location,slider.value);
+      if(device)select();else gl.useProgram(program);
+      let layout=layouts.get(program);
+      if(!layout){
+        layout={locations:new Map()};
+        layouts.set(program,layout);
       }
-      gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+      const {locations}=layout;
+      const location=name=>{
+        if(!locations.has(name))locations.set(name,gl.getUniformLocation(program,name));
+        return locations.get(name);
+      };
+      const resolution=location('iResolution'), time=location('iTime'), audio=location('iAudio');
+      // Integrate FFT speed per band. Changing audioAmount affects only future motion.
+      const advanceLocation=location('iBandAdvance[0]');
+      const bases=elementBases(source);
+      const elementLocation=elementMarker.test(source)?location('iElementHue'):null;
+      const advance=advanceLocation==null?null:new Float32Array(18);
+      const amount=advance&&sliders.find(slider=>slider.name==='audioAmount');
+      let previousTime;
+      function updateBandAdvance(a){
+        const dt=Math.max(0,a.time-(previousTime??a.time));
+        previousTime=a.time;
+        const bins=a.spectrum?.length||0;
+        if(dt>0&&bins>=20){
+          const step=dt*6*Math.max(0,amount?.applied??1);
+          let start=Math.max(1,Math.round(bins/512));
+          for(let band=0;band<18;band++){
+            const end=Math.max(band+2,Math.round(bins/512*(512*.55)**((band+1)/18)));
+            let power=0;
+            for(let j=0;j<8;j++){
+              const bin=start+Math.floor((2*j+1)*(end-start)/16);
+              power+=a.spectrum[bin]**2;
+            }
+            advance[band]+=step*Math.min(1,Math.sqrt(power/8)*(1.4+.085*band));
+            start=end;
+          }
+        }
+        gl.uniform1fv(advanceLocation,advance);
+      }
+      for (const slider of sliders) {
+        slider.applied=slider.value;slider.location=location(slider.name);gl.uniform1f(slider.location,slider.value);
+      }
+      gl.bindTexture(gl.TEXTURE_2D,texture(0));
       for (const key of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER]) gl.texParameteri(gl.TEXTURE_2D,key,gl.NEAREST);
       gl.uniform1i(audio,0);
       // Optional textures. Only allocate and sample them for presets that use them.
       function signalTexture(name,unit,width,height,format){
         const loc=location(name);
         if(loc==null)return null;
-        const texture=gl.createTexture();
+        const signal=texture(unit);
         gl.activeTexture(gl.TEXTURE0+unit);
-        gl.bindTexture(gl.TEXTURE_2D,texture);
+        gl.bindTexture(gl.TEXTURE_2D,signal);
         gl.texStorage2D(gl.TEXTURE_2D,1,format,width,height);
         for(const key of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])
           gl.texParameteri(gl.TEXTURE_2D,key,gl.LINEAR);
@@ -113,6 +530,16 @@ void main() {
           gl.activeTexture(gl.TEXTURE0);
         };
       }
+      const atlas=location('iSymbols');
+      let updateRain;
+      if(atlas!=null){
+        gl.activeTexture(gl.TEXTURE0+rainAtlasUnit);
+        gl.bindTexture(gl.TEXTURE_2D,texture(rainAtlasUnit));
+        // Saved edits may still index five slots per frequency lane.
+        const slots=location('iRain[199]')==null?4:5;
+        updateRain=createSymbolRain(gl,atlas,location('iRain[0]'),slots);
+        gl.activeTexture(gl.TEXTURE0);
+      }
       const uploadWave=signalTexture('iWaveLR',5,512,2,gl.R8);
       // Travelling stereo envelopes, newest sample first. Four seconds at 48 Hz.
       const uploadPulse=signalTexture('iPulseLR',7,192,2,gl.R8);
@@ -124,7 +551,7 @@ void main() {
       const historyHead=location('iHistoryHead');
       let head=0,elapsed=1;
       const stereoAudio=location('iStereoAudio'), stereoAvailable=location('iStereoAvailable');
-      const stereoTexture=stereoAudio==null?null:gl.createTexture();
+      const stereoTexture=stereoAudio==null?null:texture(1);
       if(stereoTexture){
         gl.activeTexture(gl.TEXTURE1);
         gl.bindTexture(gl.TEXTURE_2D,stereoTexture);
@@ -140,8 +567,8 @@ void main() {
       if (sceneSeed != null) gl.uniform4f(sceneSeed,Math.random(),Math.random(),Math.random(),Math.random());
       const scenePass = location('iScenePass');
       const sceneSampler = location('iScene');
-      const sceneTexture = scenePass != null && sceneSampler != null ? gl.createTexture() : null;
-      const sceneFramebuffer = sceneTexture ? gl.createFramebuffer() : null;
+      const sceneTexture = scenePass != null && sceneSampler != null ? texture(2) : null;
+      sceneFramebuffer = sceneTexture ? gl.createFramebuffer() : null;
       let sceneWidth = 0, sceneHeight = 0, sceneReady = false;
       if (sceneFramebuffer) {
         gl.activeTexture(gl.TEXTURE2);
@@ -151,23 +578,78 @@ void main() {
         gl.uniform1i(sceneSampler,2);
         gl.activeTexture(gl.TEXTURE0);
       }
+      // Opt-in spatial index for the garden's stable branch layout. Independent
+      // of the animated painting, it survives frames but never layout changes.
+      const tileSampler=sceneFramebuffer?location('iGardenTiles'):null;
+      const tileEnabled=tileSampler!=null?location('iGardenIndexed'):null;
+      const gardenSize=tileEnabled!=null?location('iGardenSize'):null;
+      let tileTexture,tileDirty=true,indexWidth=0,indexHeight=0;
+      if(tileEnabled!=null){
+        tileTexture=texture(5);
+        gl.activeTexture(gl.TEXTURE5);
+        gl.bindTexture(gl.TEXTURE_2D,tileTexture);
+        gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA8,256,32);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+        tileFramebuffer=gl.createFramebuffer();
+        gl.bindFramebuffer(gl.FRAMEBUFFER,tileFramebuffer);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tileTexture,0);
+        if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE){
+          gl.deleteFramebuffer(tileFramebuffer);tileFramebuffer=null;
+        }
+        gl.uniform1i(tileSampler,5);gl.uniform1i(tileEnabled,tileFramebuffer?1:0);
+        gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.activeTexture(gl.TEXTURE0);
+      }
+      const sandLocation=location('iSandBed');
+      const sand=sandLocation==null?null:Chladni.create();
+      const sandLevels=sand&&location('iPlates[0]'),sandCamera=sand&&location('iSandCamera');
+      const sandLens=sand&&location('iSandLens');
+      const sandOptions=sand&&{};
+      if(spatialSand&&sand)sandStage=ChladniStage.create(gl,location);
+      if(sand){
+        gl.activeTexture(gl.TEXTURE0+8);
+        gl.bindTexture(gl.TEXTURE_2D,texture(8));
+        gl.texStorage2D(gl.TEXTURE_2D,1,gl.R8,Chladni.width,Chladni.height);
+        for(const key of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])
+          gl.texParameteri(gl.TEXTURE_2D,key,gl.LINEAR);
+        for(const key of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])
+          gl.texParameteri(gl.TEXTURE_2D,key,gl.CLAMP_TO_EDGE);
+        gl.uniform1i(sandLocation,8);
+        gl.activeTexture(gl.TEXTURE0);
+      }
       const waterMotion = location('iWaterMotion');
       const skyMotion = location('iSkyMotion');
       let waterEnergy = 0, waterTravel = 0;
       let skyEnergy = 0, skyTreble = 0, cloudTravel = 0;
       let stereoBins=1;
-      const uniformSetters=new Map();
-      const methods=new Map([[gl.FLOAT,'uniform1fv'],[gl.FLOAT_VEC2,'uniform2fv'],[gl.FLOAT_VEC3,'uniform3fv'],[gl.FLOAT_VEC4,'uniform4fv']]);
-      for(let i=0;i<gl.getProgramParameter(program,gl.ACTIVE_UNIFORMS);i++){
-        const info=gl.getActiveUniform(program,i),key=info.name.replace(/\[0\]$/,'');
-        const method=methods.get(info.type),loc=location(info.name);
-        if(method)uniformSetters.set(key,v=>typeof v==='number'?gl.uniform1f(loc,v):gl[method](loc,v));
+      // Only presets setting custom uniforms need reflection.
+      function setUniform(name,value){
+        if(disposed)return;
+        if(!layout.setters){
+          const setters=layout.setters=new Map();
+          const methods=new Map([[gl.FLOAT,'uniform1fv'],[gl.FLOAT_VEC2,'uniform2fv'],[gl.FLOAT_VEC3,'uniform3fv'],[gl.FLOAT_VEC4,'uniform4fv']]);
+          const count=gl.getProgramParameter(program,gl.ACTIVE_UNIFORMS);
+          for(let i=0;i<count;i++){
+            const info=gl.getActiveUniform(program,i),method=methods.get(info.type);
+            if(method)setters.set(info.name.replace(/\[0\]$/,''),{method,loc:location(info.name)});
+          }
+        }
+        const setter=layout.setters.get(name);
+        if(!setter)return;
+        tileDirty=true;select();
+        if(typeof value==='number')gl.uniform1f(setter.loc,value);
+        else gl[setter.method](setter.loc,value);
       }
       const bands=location('iBands'),travel=location('iTravel');
+      const reduction=location('iDetailReduction');
+      let lastTier=-1;
       let forward=0,heading=0;
       const sheetLocation=location('iInkSheet');
-      const sheetTexture=sheetLocation==null?null:gl.createTexture();
-      let sheet,sheetKey,needsUpload,needsStorage;
+      const sheetTexture=sheetLocation==null?null:texture(3);
+      let sheet,sheetKey,heldSheet,needsUpload,needsStorage;
+      const fallTime=location('iFallTime');
+      const fallReactivity=fallTime&&sliders.find(s=>s.name==='audioAmount');
+      let fallClock=0,lastFallTime;
       const velocity=sliders.find(s=>s.name==='velocidade');
       let penSpeed=velocity?.value??.035;
       if(sheetTexture){
@@ -182,8 +664,11 @@ void main() {
       const inkLocation=location('iInk');
       const ink=new Float32Array(4);
       let inkTime=0;
+      const foldLocation=location('iFold');
+      const advanceFold=foldLocation==null?null:createFoldMotion(gl,foldLocation,location('iFoldWave'));
       const threadLocation=location('iThreadTime');
-      let threadTime=0, pulse=0;
+      const inkAge=threadLocation&&location('iInkAge');
+      let threadTime=0, pulse=0, clearedAt=-64;
       // Analytic ink uses the pen clock as the address of a circular
       // spectrum history. 64 clock units cover even the slowest ribbon.
       const traceLocation=location('iInkTrace');
@@ -192,7 +677,7 @@ void main() {
       let traceIndex=-1;
       if(trace){
         gl.activeTexture(gl.TEXTURE4);
-        gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+        gl.bindTexture(gl.TEXTURE_2D,texture(4));
         gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
         gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
         gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1024,1,0,gl.RGBA,gl.UNSIGNED_BYTE,trace);
@@ -201,25 +686,72 @@ void main() {
       }
       const paletteLocation=location('iCellInk[0]');
       const palette=paletteLocation==null?null:new Float32Array(24*2);
+      if(palette)gl.uniform2fv(paletteLocation,palette);
       let energy=0, hue=0, lastCell=-1;
       const envelopes=new Float32Array(3);
-      const surface={gl,program};
-      const optics=source.match(/^\/\/ @optics (shader-(?:opal|menger|space-grid|space-planes|space-ring))\s*$/m)?.[1];
+      surface={gl,program};
+      const optics=source.match(/^\/\/ @optics (shader-(?:opal|menger|space-grid|space-planes|space-ring|symbol-rain))\s*$/m)?.[1];
+      if(device&&optics){
+        surface.pool=device.post;
+        surface.pool.users++;
+      }
       const seasonMotion=location('iSeasonMotion');
       let seasonTarget=sliders.find(slider=>slider.name==='Estacao')?.value??0;
       let leafGrowth=null,fallAge=0,fallAmount=0,previousSeason=seasonTarget;
-      let bins=0;
-      return {source,sliders,dispose,get contextLost(){return gl.isContextLost();},
-        initialPixels:sceneFramebuffer?1280*720:undefined,setUniform(name,value){uniformSetters.get(name)?.(value);},set(slider,value){
+      let bins=0,lastSignal,screenFilter='';
+      if(measure)timer=createGpuTimer(gl);
+      return {source,sliders,dispose,
+        clearDrawing:sheetTexture?()=>{
+          // Discard the dry page and any hover copy. Analytic strokes use
+          // their deposition time so the pen can continue along its path.
+          sheet=sheetKey=heldSheet=undefined;
+          clearedAt=threadTime;
+        }:undefined,
+        get textureLimit(){
+          if(!textureLimits.has(gl)&&!gl.isContextLost())textureLimits.set(gl,gl.getParameter(gl.MAX_TEXTURE_SIZE));
+          return textureLimits.get(gl);
+        },
+        get gpuFrameMs(){return timer?.ms;},
+        get screenFilter(){return screenFilter;},get contextLost(){return gl.isContextLost();},
+        initialPixels:sceneFramebuffer?1280*720:undefined,setUniform,set(slider,value){
+        if(disposed||slider.applied===value)return;
+        tileDirty=true;select();slider.applied=value;
         if(slider===velocity)penSpeed=value;
         if(seasonMotion!=null&&slider.name==='Estacao')seasonTarget=value;
         gl.uniform1f(slider.location,value);
       },draw(p,a,present=true){
+        if(disposed)return;
+        select();
+        const timing=timer?.begin();
+        try{return paint(p,a,present);}finally{if(timing)timer.end();}
+      }};
+      function paint(p,a,present){
+        if(device&&!travel&&canvas.style?.filter)canvas.style.filter='';
         const w=Math.max(1,Math.round(p.width*a.shaderScale)),h=Math.max(1,Math.round(p.height*a.shaderScale));
         if(canvas.width!==w)canvas.width=w;
         if(canvas.height!==h)canvas.height=h;
         gl.viewport(0,0,w,h);gl.uniform3f(resolution,w,h,a.shaderScale);gl.uniform1f(time,a.time);
+        if(elementLocation!=null){
+          const base=bases[a.presetParams?.model]??bases[0];
+          gl.uniform1f(elementLocation,a.presetParams?.dynamicColor ? elementHue(a.seed,0,base)/360 : -1);
+        }
+        if(advance)updateBandAdvance(a);
+        if(reduction!=null&&lastTier!==a.shaderTier){
+          lastTier=a.shaderTier;
+          gl.uniform1i(reduction,Math.max(0,2-(lastTier??3)));
+        }
         if(typeof window!=='undefined')window.avsShaderLook?.(a,surface);
+        updateRain?.(a);
+        if(fallTime!=null){
+          // Integrate the already tempo-scaled clock so changes in energy never jump the strands.
+          const levels=surface.look?.levels;
+          const drive=levels?Math.min(1,.85*levels[1]+.95*levels[2]+.32*levels[3]):0;
+          const rate=1+(fallReactivity?.applied??1)*(1.9*drive-.96);
+          if(lastFallTime==null)fallClock=a.time;
+          else fallClock+=(a.time-lastFallTime)*rate;
+          lastFallTime=a.time;
+          gl.uniform1f(fallTime,fallClock);
+        }
         if(seasonMotion!=null){
           const dt=Math.min(.1,Math.max(0,a.analysisDt??a.dt??1/60));
           const bare=seasonTarget>=.5;
@@ -238,14 +770,28 @@ void main() {
         }
         // Integrate pen speed so changes in volume never relocate a stroke.
         if(sheetTexture){
-          const bits=(a.presetParams?.model??0)&131071&~240;
+          const model=a.presetParams?.model??0;
+          const bits=model&131071&~240;
           const mode=bits===256?7:bits===0?0:31-Math.clz32(bits)-8;
+          // Fading, smudging, pen width and color write to the paper. Draw a
+          // temporary sheet for those previews so leaving restores the pen too.
+          const preview=a.presetParams?.inkPreview&(131072|262144|524288|4194304);
+          if(heldSheet&&preview!==heldSheet.preview){
+            // A click confirms the preview without starting its drawing over.
+            if(model!==heldSheet.model){
+              ({sheet,sheetKey}=heldSheet);
+              needsStorage=needsUpload=true;
+            }
+            heldSheet=null;
+          }
           if(mode>=0&&(mode<=6||bits===256||bits===65536)){
-            const key=[a.seed,mode].join('/');
-            const fresh=key!==sheetKey||sheet.width!==p.width||sheet.height!==p.height;
+            const key=[a.seed,mode,model&4194304].join('/');
+            const fork=preview&&!heldSheet&&!!sheet;
+            if(fork)heldSheet={sheet,sheetKey,preview,model};
+            const fresh=fork||key!==sheetKey||sheet.width!==p.width||sheet.height!==p.height;
             if(fresh){
               const previous=key===sheetKey?sheet:null;
-              sheet=createInkSheet(p.width,p.height,a.seed??1337,mode,previous?.canvas);
+              sheet=createInkSheet(p.width,p.height,a.seed??1337,mode,previous?.canvas,a.presetParams?.dynamicColor);
               if(previous?.pen)Object.assign(sheet.pen,previous.pen);
               needsUpload=true;
               sheet.width=p.width;sheet.height=p.height;
@@ -274,12 +820,14 @@ void main() {
           inkTime+=(a.dt??1/60)*(.83+.43*ink[1]+.28*ink[2]+.11*ink[3]);
           ink[0]=inkTime;
           gl.uniform4fv(inkLocation,ink);
+          if(advanceFold&&((a.presetParams?.model??0)&14))advanceFold(a,ink,dt,penSpeed);
           if(threadLocation!=null){
             const bass=Math.min(1,Math.max(0,a.bass||0));
             const attack=Math.max(0,bass-ink[1]);
             pulse=Math.max(attack,pulse*Math.exp(-dt/.16));
             threadTime+=(a.dt??1/60)*(.95+1.4*bass+.8*ink[2]+3.5*pulse);
             gl.uniform1f(threadLocation,threadTime);
+            if(inkAge)gl.uniform1f(inkAge,threadTime-clearedAt);
             if(trace&&((a.presetParams?.model??0)&32783)){
               const sound=traceSound.update(a);
               const head=Math.floor(threadTime*16);
@@ -328,32 +876,51 @@ void main() {
             gl.uniform2f(travel,forward,heading);
             const blur=Math.round(Math.max(0,envelopes[0]-.48)*15)/10;
             const filter=blur ? 'blur('+blur+'px)' : 'none';
-            if(canvas.style.filter!==filter)canvas.style.filter=filter;
+            screenFilter=filter;
+            if(canvas.style&&canvas.style.filter!==filter)canvas.style.filter=filter;
           }
         }
-        if(audio && a.spectrum.length){
+        // Live textures track the analyser, not the display refresh. History
+        // and feedback below still advance on every presentation.
+        const fresh=a.analysisSequence==null||lastSignal!==a.analysisSequence;
+        lastSignal=a.analysisSequence;
+        if(sand){
+          for(const slider of sliders)sandOptions[slider.name]=slider.applied;
+          sandOptions.model=a.presetParams?.model??0;
+          sandOptions.aspect=w/h;
+          if(sand.update(a,sandOptions,fresh)){
+            gl.activeTexture(gl.TEXTURE0+8);
+            gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,Chladni.width,Chladni.height,gl.RED,gl.UNSIGNED_BYTE,sand.pixels);
+            gl.activeTexture(gl.TEXTURE0);
+          }
+          gl.uniform4fv(sandLevels,sand.levels);
+          gl.uniform4fv(sandCamera,sand.camera.view);
+          gl.uniform4fv(sandLens,sand.camera.lens);
+          if(!present)return;
+        }
+        if(audio && a.spectrum.length && (fresh||bins!==a.spectrum.length)){
           if(bins!==a.spectrum.length){
             bins=a.spectrum.length;gl.texImage2D(gl.TEXTURE_2D,0,gl.R32F,bins,1,0,gl.RED,gl.FLOAT,null);
           }
           gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,bins,1,gl.RED,gl.FLOAT,a.spectrum);
         }
-        if(uploadWave||uploadPulse){
+        if((uploadWave&&fresh)||uploadPulse){
           const stereo=a.stereo;
           const split=stereo?.available&&stereo.left?.waveform?.length&&stereo.right?.waveform?.length;
           pulseClock+=48*Math.min(.1,Math.max(0,a.analysisDt??a.dt??1/60));
           const steps=Math.floor(pulseClock);
           pulseClock-=steps;
           if(uploadPulse)gl.uniform1f(pulseFraction,pulseClock);
-          for(let channel=0;channel<2;channel++){
+          if((uploadWave&&fresh)||(uploadPulse&&steps))for(let channel=0;channel<2;channel++){
             const samples=split?(channel?stereo.right:stereo.left).waveform:a.waveform;
             const offset=Math.max(0,(samples?.length||0)-512);
             let power=0;
             for(let i=0;i<512;i++){
               const value=samples?.[offset+i]||0;
               power+=value*value;
-              if(uploadWave)waveRow[i]=Math.round(128+127*Math.max(-1,Math.min(1,value)));
+              if(uploadWave&&fresh)waveRow[i]=Math.round(128+127*Math.max(-1,Math.min(1,value)));
             }
-            if(uploadWave)uploadWave(channel,waveRow);
+            if(uploadWave&&fresh)uploadWave(channel,waveRow);
             if(uploadPulse&&steps){
               const row=pulseRows[channel];
               const rms=samples?.length?Math.sqrt(power/Math.min(512,samples.length)):(a.bass||0)*.2;
@@ -379,7 +946,7 @@ void main() {
           }
           gl.uniform1f(historyHead,(head+.5)/128);
         }
-        if(stereoTexture){
+        if(stereoTexture&&fresh){
           const left=a.stereo?.left?.spectrum,right=a.stereo?.right?.spectrum;
           const ready=Boolean(a.stereo?.available&&left?.length&&left.length===right?.length);
           gl.uniform1f(stereoAvailable,Number(ready));
@@ -417,21 +984,42 @@ void main() {
           }
         }
         if (sceneFramebuffer) {
-          const height = Math.ceil(h * .8);
+          // The quality controller may trim the landscape independently of
+          // the animated foreground. Don't downsample already small surfaces.
+          const ratio=gardenSize!=null&&w*h>2100000 ? (a.shaderTier===0?.625:a.shaderTier===1?.8:1) : 1;
+          const width=Math.ceil(w*ratio),height=Math.ceil(Math.ceil(h*.8)*ratio);
+          if(gardenSize!=null)gl.uniform2f(gardenSize,width,height);
+          if(indexWidth!==w||indexHeight!==h){tileDirty=true;indexWidth=w;indexHeight=h;}
           gl.activeTexture(gl.TEXTURE2);
-          if (sceneWidth !== w || sceneHeight !== height) {
+          if (sceneWidth !== width || sceneHeight !== height) {
             gl.bindTexture(gl.TEXTURE_2D,sceneTexture);
-            gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+            gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,width,height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
             gl.bindFramebuffer(gl.FRAMEBUFFER,sceneFramebuffer);
             gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,sceneTexture,0);
             sceneReady = gl.checkFramebufferStatus(gl.FRAMEBUFFER) === gl.FRAMEBUFFER_COMPLETE;
-            sceneWidth = w;
+            sceneWidth = width;
             sceneHeight = height;
           }
           if (sceneReady) {
             gl.bindTexture(gl.TEXTURE_2D,null);
+            if(tileFramebuffer){
+              gl.activeTexture(gl.TEXTURE5);
+              gl.bindTexture(gl.TEXTURE_2D,null);
+              gl.bindFramebuffer(gl.FRAMEBUFFER,tileFramebuffer);
+              gl.disable(gl.DITHER);
+              if(tileDirty){
+                gl.viewport(0,0,192,32);gl.uniform1f(scenePass,3);
+                gl.drawArrays(gl.TRIANGLES,0,3);
+              }
+              // Only the last 64 columns track moving leaves and ripples.
+              gl.viewport(192,0,64,32);gl.uniform1f(scenePass,4);
+              gl.drawArrays(gl.TRIANGLES,0,3);
+              gl.enable(gl.DITHER);
+              gl.bindTexture(gl.TEXTURE_2D,tileTexture);
+              gl.activeTexture(gl.TEXTURE2);tileDirty=false;
+            }
             gl.bindFramebuffer(gl.FRAMEBUFFER,sceneFramebuffer);
-            gl.viewport(0,0,w,height);
+            gl.viewport(0,0,width,height);
             gl.uniform1f(scenePass,1);
             gl.drawArrays(gl.TRIANGLES,0,3);
           }
@@ -441,13 +1029,14 @@ void main() {
           gl.viewport(0,0,w,h);
           gl.uniform1f(scenePass,sceneReady ? 2 : 0);
         }
-        if(optics&&a.drawFinishedShader){
+        if(sandStage)sandStage.draw(w,h,sand,sandOptions);
+        else if(optics&&a.drawFinishedShader){
           a.drawFinishedShader(surface,w,h,a,optics);
           gl.useProgram(program);
         }else gl.drawArrays(gl.TRIANGLES,0,3);
         if(a.directWebGL)a.presentWebGL(canvas);
         else p.drawingContext.drawImage(canvas,0,0,p.width,p.height);
-      }};
+      }
     }
   }
   function controls(shader,onChange){
@@ -485,5 +1074,5 @@ void main() {
       };
     }
   }
-  return {template,isShader,compile,parameters,controls};
+  return {template,isShader,compile,parameters,controls,supportsElementColors,elementHue,elementShader,createElementPalette,stageStats:()=>stageDevice?.stats()??null};
 })();

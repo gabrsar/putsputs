@@ -2,17 +2,21 @@
   const KEY='avs-local-presets-v1';
   const $=id=>document.getElementById(id),status=$('local-preset-status');
   let records=[];
-  function validate(record){
+  function validate(record,checkCode=true){
     if(!record||typeof record.name!=='string'||!record.name.trim()||typeof record.code!=='string')throw Error('Preset inválido: faltam nome ou código.');
     if(record.code.length>1000000)throw Error('Código muito grande (limite: 1 MB por preset).');
-    if(ShaderStudio.isShader(record.code))ShaderStudio.parameters(record.code);
-    else new Function('p','a','s',record.code);
+    // Stored records were validated on import. Recheck code when selected,
+    // so a large personal library never parses every shader at startup.
+    if(checkCode){
+      if(ShaderStudio.isShader(record.code))ShaderStudio.parameters(record.code);
+      else new Function('p','a','s',record.code);
+    }
     return {name:record.name.trim().slice(0,100),code:record.code,seed:String(record.seed??'1337').slice(0,80)};
   }
   try{
     const saved=JSON.parse(localStorage.getItem(KEY)||'[]');
     if(!Array.isArray(saved))throw Error('Biblioteca inválida.');
-    records=saved.map(record=>({...validate(record),id:String(record.id),createdAt:record.createdAt,updatedAt:record.updatedAt}));
+    records=saved.map(record=>({...validate(record,false),id:String(record.id),createdAt:record.createdAt,updatedAt:record.updatedAt}));
   }catch(error){status.textContent='Não foi possível ler a biblioteca local: '+error.message;}
   const id=()=>crypto.randomUUID();
   const pause=()=>document.dispatchEvent(new Event('avs-editor-user-edit'));
@@ -70,7 +74,7 @@ if(a.keyboard.pressed('Space'))s.phase=0;
         if(file.name.toLowerCase().endsWith('.json')){
           const data=JSON.parse(text);const list=Array.isArray(data)?data:data.presets;
           if(!Array.isArray(list))throw Error('JSON sem uma lista presets.');
-          incoming.push(...list.map(validate));
+          incoming.push(...list.map(record=>validate(record)));
         }else incoming.push(validate({name:file.name.replace(/\.[^.]+$/,''),code:text,seed:$('preset-seed').value}));
       }
       if(!incoming.length)return;

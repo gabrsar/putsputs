@@ -119,13 +119,14 @@
      }else m=(i/n<.31?a.bass:i/n<.72?a.mid:a.treble)||0;
      return clamp(m*gain);
     }
+    const release=a.presetParams?.tubeRelease??1;
     let flux=0,mean=0;
     for(let i=0;i<32;i++){
      const m=band(i,32);mean+=m/32;flux+=max(0,m-last[i])/32;last[i]=m;
-     bands[i]=follow(bands[i],m,dt,calm?.19:.037,calm?.42:.19);
+     bands[i]=follow(bands[i],m,dt,calm?.19:.037,calm?.42:.19*release);
     }
     if(f.useMatrix)for(let i=0;i<78;i++){
-     f.matrix[i]=follow(f.matrix[i],band(i,78),dt,calm?.19:.028,calm?.42:.15);
+     f.matrix[i]=follow(f.matrix[i],band(i,78),dt,calm?.19:.028,calm?.42:.15*release);
     }
     const stereo=a.stereo?.available?a.stereo:null;
     for(let i=32;i<34;i++){
@@ -133,10 +134,10 @@
      const k=i-32;
      f.vu[k]=deflection(rms*gain,vuMarks);
      const v=clamp(Math.log1p(rms*gain*83)/3.95);
-     bands[i]=follow(bands[i],v,dt,calm?.2:.023,.29);
+     bands[i]=follow(bands[i],v,dt,calm?.2:.023,.29*release);
     }
     for(let i=0;i<34;i++){
-     if(bands[i]>=peak[i]){peak[i]=bands[i];hold[i]=.48;}
+     if(bands[i]>=peak[i]){peak[i]=bands[i];hold[i]=a.presetParams?.tubePeakHold??.48;}
      else if((hold[i]-=dt)<0)peak[i]=max(bands[i],peak[i]-.44*dt);
      if(i>=32){
       f.bar[i-32]=deflection(Math.expm1(bands[i]*3.95)/83,barMarks);
@@ -206,7 +207,20 @@
     const heat=temperature*.58+c.heat*.42;
     const value=c.level*(.9+.12*heat)*voltage*c.limit*(1-clamp(age*(c.wear+.19*c.duty))*.89);
     sum+=c.level;
-    const rgb=o.palette?.[c.role]||o.palette?.[0]||o.override||c.color;
+    let rgb=o.palette?.[c.role]||o.palette?.[0]||o.override||c.color;
+    // Spatial stops also reach plates whose phosphor has only one role.
+    // Positions belong to the artwork, so audio and camera never recolor it.
+    if(o.palette?.length>1&&(c.paletteSpatial??c.role===0)){
+     if(c.paletteSource!==o.palette){
+      const pos=c.palettePosition??.5;
+      const stops=[o.palette[0],o.palette[1],o.palette[3]||o.palette[2]];
+      const k=pos<.52?0:1;
+      const t=clamp(k===0?(pos-.24)/.28:(pos-.70)/.18);
+      c.paletteRGB=[0,1,2].map(channel=>stops[k][channel]*(1-t)+stops[k+1][channel]*t);
+      c.paletteSource=o.palette;
+     }
+     rgb=c.paletteRGB;
+    }
     output[3*i]=value*rgb[0]*(.9+.2*heat+c.error*.1)+value*rgb[1]*.033*heat;
     output[3*i+1]=value*rgb[1];
     output[3*i+2]=value*rgb[2]*(1.09-.18*heat-c.error*.11-age*.085);

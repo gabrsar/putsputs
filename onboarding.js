@@ -3,10 +3,19 @@ const root=document.documentElement,params=new URLSearchParams(location.search),
 const seen=document.cookie.split(';').some(p=>p.trim()===cookie+'=done');
 const labId=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const labVisit=labId.test(params.get('lab')||'')||labId.test((params.get('preset')||'').replace(/^lab-/,''))&&params.get('preset')?.startsWith('lab-');
-// A shared Odyssey flight should land on its selected camera even on a first visit.
-const sharedFlight=params.get('preset')==='relativistic-odyssey'&&/^[0-8]$/.test(params.get('odyssey-model'));
-const api=window.PutsOnboarding={track:'visual-huricane',offset:0,firstVisit:!seen,active:params.get('intro')==='1'||(!seen&&!labVisit&&!sharedFlight)};
-api.homeVisual='file:presets/analog-rhythm.js';
+// Shared journeys open directly even on a first visit.
+const sharedJourney=(params.has('preset')&&['1','quick'].includes(params.get('controls')))||params.get('preset')==='aurum-vivo'||params.get('preset')==='travessia'||params.get('preset')==='shader-saturn'||
+ (params.get('preset')==='relativistic-odyssey'&&/^(?:[0-9]|1[0-5])$/.test(params.get('odyssey-model')));
+const api=window.PutsOnboarding={track:'pulso-v11',offset:0,firstVisit:!seen,active:params.get('intro')==='1'||(!seen&&!labVisit&&!sharedJourney)};
+const terrain='file:presets/terrain-history.js',vfd='file:presets/vfd.js';
+api.homeVisual=terrain;
+api.chooseHomeVisual=(entries,favorites)=>{
+ const available=new Set(entries.filter(entry=>entry.enabled).map(entry=>entry.value));
+ const favorite=[...favorites].reverse().find(value=>available.has(value));
+ if(favorite)return favorite;
+ const defaults=[terrain,vfd].filter(value=>available.has(value));
+ return defaults[Math.floor(Math.random()*defaults.length)]??terrain;
+};
 api.proximity=(button,event)=>{
  const r=button.getBoundingClientRect();
  const distance=Math.hypot(Math.max(r.left-event.clientX,0,event.clientX-r.right),
@@ -163,7 +172,7 @@ $('intro-replay').onclick=()=>{
 animateSound(document.querySelector('.sound-story canvas'));
 if(!api.active)return;
 presetLibrary.hold();
-document.querySelector('#settings-toggle[data-settings-level="2"]')?.click();
+document.querySelector('#play-panel:not([hidden]) [data-close-panel]')?.click();
 const t=(source,values)=>PutsI18n.t(source,values);
 const alternate='neon-128';
 const panel=document.createElement('section');
@@ -255,7 +264,7 @@ function releaseBed(){
  return current;
 }
 const beatSeconds=60/126;
-// See Your Music: land halfway through each dissolve on the accented beat.
+// Pulso at 126 BPM. Centre each dissolve on the accented beat.
 // The stereo pair leads into the 27-band display, then two depth studies
 // before Cauldron catches the fill and the bass-only passage at beat 32.
 const demo=[
@@ -269,8 +278,25 @@ const demo=[
  return {plate,at:Math.max(0,beat*beatSeconds-fade/2),fade,value:'file:presets/'+slug+'.js'};
 });
 presetLibrary.prepareCue(demo[0].value);
+// Let the welcome screen cycle through scenes until the visitor starts the tutorial.
+const preview=[
+ 'wireframe-peaks.js','shader-phosphor-current.frag','shader-electric-estuary.frag',
+ 'science-chladni.frag','zen-harmonics.frag','shader-laser.js','shader-space-planes.frag',
+ 'science-duet.frag','see-sound.js','shader-chromatic-tide.frag','shader-space-ring.frag',
+ 'shader-space-grid.frag','terrain-history.js'
+].map(file=>'file:presets/'+file).filter(value=>value!==api.homeVisual);
+preview.push(api.homeVisual);
+let previewIndex=0;
+const previewTimer=setInterval(()=>{
+ if(stage!=='welcome'||start.disabled||document.hidden||reducedMotion.matches||$('reduce-stage-motion').checked)return;
+ api.demoFade=.8;
+ presetLibrary.load(preview[previewIndex],{selectionKind:'auto'});
+ previewIndex=(previewIndex+1)%preview.length;
+ presetLibrary.prepareCue(preview[previewIndex]);
+},5*beatSeconds*1000);
 let demoFrame;
 function stopDemo(){
+ clearInterval(previewTimer);
  cancelAnimationFrame(demoFrame);
  presetLibrary.prepareCue(null);
  delete api.demoFade;
@@ -394,6 +420,7 @@ window.addEventListener('pointermove',guideProximity);
 function stopListening(){
  clearTimeout(listeningTimer);
  window.removeEventListener('mousemove',beginVisual);
+ window.removeEventListener('pointerdown',beginVisual,true);
  window.removeEventListener('keydown',beginVisual);
 }
 async function advanceTo(step){
@@ -436,6 +463,7 @@ function show(step){
   fade.onfinish=()=>{start.hidden=true;};
   window.addEventListener('keydown',beginVisual);
   window.addEventListener('mousemove',beginVisual);
+  window.addEventListener('pointerdown',beginVisual,true);
  }
  if(step==='visual'){
   targets=[$('deck-prev'),$('deck-next')];
@@ -473,6 +501,9 @@ $('track-picker').addEventListener('click',event=>{
  advanceTo('choose');
 },true);
 const finalVisual=api.homeVisual;
+function returnHome(){
+ presetLibrary.load(finalVisual,{selectionKind:'auto',requestedModel:window.PresetLinks.initialModel});
+}
 let selectedAudio=false;
 function audioSelected(){
  if(stage!=='choose'||selectedAudio||!api.active||!avsPlayer.isPlaying)return;
@@ -481,7 +512,7 @@ function audioSelected(){
  if(!$('source-panel').hidden)$('source-close').click();
  $('intro-skip').hidden=true;
  api.demoFade=.8;
- presetLibrary.load(finalVisual,{selectionKind:'auto'});
+ returnHome();
  listeningTimer=setTimeout(()=>{
   if(!api.active)return;
   selectedAudio=false;
@@ -497,6 +528,7 @@ function sourceChanged(event){
 document.addEventListener('puts-audio-selected',audioSelected);
 document.addEventListener('puts-source-panel',sourceChanged);
 function finish(skipped=false){
+ const restoreScene=skipped&&(stage!=='welcome'||$('preset').value!==finalVisual);
  avsPlayer.releaseIntroMedia();
  document.removeEventListener('puts-audio-selected',audioSelected);
  document.removeEventListener('puts-source-panel',sourceChanged);
@@ -508,19 +540,23 @@ function finish(skipped=false){
  if(stage!=='done')show('done');
  api.activated=false;
  api.active=false;
- if(skipped)panel.remove();
- else{
+ if(skipped){
+  panel.remove();
+  if(restoreScene)returnHome();
+ }else{
   shade.hidden=true;
   panel.replaceChildren(guide);
   done.textContent=t('É isso!');
   const hidden=reducedMotion.matches?{opacity:0}:{opacity:0,filter:'blur(8px)',scale:'.96'};
   const visible={opacity:1,filter:'blur(0px)',scale:'1'};
   const notice=guide.animate([
-   {...hidden,easing:'ease-out'},{...visible,offset:.22},
-   {...visible,offset:.72,easing:'ease-in-out'},hidden
-  ],{duration:4200,fill:'both'});
+   {...hidden,easing:'ease-out'},{...visible,offset:.035},
+   {...visible,offset:.965,easing:'ease-in-out'},hidden
+  ],{duration:10000,fill:'both'});
+  const dismiss=event=>{if(!guide.contains(event.target))notice.finish()};
+  document.addEventListener('click',dismiss,true);
   api.notice=notice;
-  notice.onfinish=()=>{panel.remove();delete api.notice;};
+  notice.onfinish=()=>{document.removeEventListener("click",dismiss,true);panel.remove();delete api.notice;};
  }
  window.removeEventListener('resize',point);
  window.removeEventListener('pointermove',guideProximity);
@@ -547,9 +583,11 @@ start.onclick=async()=>{
   const current=bed?releaseBed():null;
   // The quiet hover preview may have been playing for several bars.
   if(current)current.currentTime=api.offset;
-  await avsPlayer.selectExample(api.track,api.offset,false,1,beatSeconds*2,current);
+  // Fade the quiet preview into Pulso without losing its first kick.
+  await avsPlayer.selectExample(api.track,api.offset,false,1,.012,current);
   if(!api.active)return;
   if(avsPlayer.isPlaying){
+   clearInterval(previewTimer);
    api.activated=true;
    show('listening');
    playDemo();

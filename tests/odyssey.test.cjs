@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const source=fs.readFileSync(require.resolve('../presets/relativistic-odyssey.js'),'utf8');
 const simulation=()=>new Function('s',source.slice(0,source.indexOf(' const common='))+
-  'return {particleVelocity,sceneScale,pose,flightFrame,warningOpacity,rangeScale,ergoBand,advanceClearTime,annunciator,listen,audio,paths,routes,populate,stabilize,interference,receive,occasionalLoss,fallingRock,fallTime,beginFall(cam){model=6;updateBurst(cam,{},1)},advance(dt){time+=dt},get travel(){return travel}}}')({});
+  'return {nextPass,get closest(){return closest},get captured(){return captured},samplePolicy,dustWake,advanceFronts,waveRadii,wavePower,landmarks,cinemaPose,signalAt,spacetime,particleVelocity,sceneScale,pose,flightFrame,warningOpacity,rangeScale,ergoBand,advanceClearTime,annunciator,listen,audio,paths,routes,populate,stabilize,interference,receive,occasionalLoss,fallingRock,fallTime,beginFall(cam){model=6;updateBurst(cam,{},1)},advance(dt){time+=dt},get travel(){return travel}}}')({});
 
 test('Observer aberration stays smooth across uneven frames, kicks and belt crossings',()=>{
  const sim=simulation();
@@ -78,6 +78,41 @@ test('Silence keeps travelling, onsets emit once, and echo history stays bounded
  assert.ok(sim.audio.index>100);
 });
 
+test('Bass fronts travel independently, expire, and respect the music switch at different frame rates',()=>{
+ for(const fps of [30,60,120]){
+  const s=simulation(),dt=1/fps;
+  function play(seconds,volume,diskMusic=1){
+   for(let i=0;i<Math.round(seconds*fps);i++){
+    s.advance(dt);
+    s.listen({energy:()=>volume},dt,dt,12,{diskMusic});
+    s.advanceFronts(1);
+   }
+  }
+  play(.5,0);
+  assert.ok(s.wavePower.every(x=>x===0));
+  play(.2,.7);
+  const first=s.waveRadii[0];
+  assert.ok(first>3.7&&first<4.1&&s.wavePower[0]>.95);
+  play(.2,0);
+  play(.2,.7);
+  assert.ok(s.waveRadii[0]>s.waveRadii[1]&&s.wavePower[0]>0&&s.wavePower[1]>0);
+  play(1.3,0);
+  play(.2,.8,0);
+  assert.ok(s.wavePower.every(x=>x===0));
+ }
+});
+
+test('The dust wake follows the crossing, contracts at reversal, and fades with the received signal',()=>{
+ const {dustWake}=simulation();
+ const wake=(u,o={})=>dustWake(12,u,o,1);
+ assert.ok(wake(0)[0]>0&&wake(.5)[0]<0);
+ assert.equal(wake(.25)[3],0);
+ for(const o of [{ship:1},{dust:0},{opticalFilter:1},{flightPath:4}])assert.equal(wake(0,o)[3],0);
+ assert.equal(dustWake(9,0,{},1)[3],0);
+ assert.ok(dustWake(15,0,{},1)[3]>0);
+ assert.equal(dustWake(15,.9,{},.001)[3],0);
+});
+
 test('Juno crosses both poles without a camera flip and returns from the distant arc',()=>{
  const sim=simulation(),period=2*Math.PI;
  const start=sim.pose(0,7,0);
@@ -95,7 +130,7 @@ test('Juno crosses both poles without a camera flip and returns from the distant
   }
   previous=cam;
  }
- assert.ok(near>3 && near<4 && far>40);
+ assert.ok(near>1.3 && near<1.35 && far>40);
  assert.ok(south<-.99 && north>.99);
  assert.ok(Math.hypot(...previous.eye.map((x,i)=>x-start.eye[i]))<1e-8);
 });
@@ -331,7 +366,186 @@ test('Visor zoom keeps the horizon fixed, expands close clearance and sheds deta
  }
 });
 
-test('Kerr comparison band vanishes at zero spin and on axis, and narrows with latitude',()=>{
+test('Odyssey horizons and equatorial ISCO recover the neutral, charged and spinning limits',()=>{
+ const {spacetime,ergoBand,rangeScale}=simulation();
+ for(const [spin,charge,horizon,isco] of [[0,0,1,3],[0,1,.5,2],[1,0,.5,.5],[-1,0,.5,4.5],[.9,0,.71794495,1.16044152]]){
+  const m=spacetime({spin,charge});
+  assert.ok(Math.abs(m.horizon-horizon)<1e-6);
+  assert.ok(Math.abs(m.orbit[0]-isco)<1e-5);
+  assert.ok(m.orbit.every(Number.isFinite));
+  const scale=rangeScale(1.055,m.horizon);
+  assert.equal(scale.x(m.horizon),scale.boundary);
+ }
+ const m=spacetime({spin:-.8,charge:1});
+ assert.ok(Math.abs(m.charge-.6)<1e-9);
+ assert.ok(Math.abs(m.horizon-.5)<1e-8);
+ const [h,limit]=ergoBand(m.spin,0,m.charge);
+ assert.ok(Math.abs(h-m.horizon)<1e-8&&Math.abs(limit-.9)<1e-8);
+ assert.equal(spacetime({model:5}).spin,.84);
+ assert.equal(spacetime({model:5,spin:0}).spin,0);
+});
+
+test('The new fall crosses the outer horizon once, without reversing or stopping the onboard clock',()=>{
+ const {spacetime,pose}=simulation();
+ for(const [spin,charge] of [[0,0],[0,1],[.7,.3],[-.8,.6],[1,0]]){
+  const metric=spacetime({spin,charge});
+  let prev=pose(0,9,0,metric);
+  // Sample at the same 60 Hz cadence as playback.
+  const frames=72*60;
+  for(let i=1;i<frames;i++){
+   const cam=pose(i/frames,9,0,metric);
+   const r=Math.hypot(...cam.eye);
+   assert.ok(r<Math.hypot(...prev.eye));
+   assert.ok(cam.proper>prev.proper);
+   // Ingoing v is a coordinate, not a proper clock. In Kerr it can
+   // decrease on the innermost segment even along a future timelike path.
+   assert.ok(Number.isFinite(cam.advanced)&&Math.abs(cam.advanced-prev.advanced)<.1);
+   if(!spin||r>=metric.horizon)assert.ok(cam.advanced>prev.advanced);
+   assert.ok(cam.fade>=0&&cam.fade<=1);
+   for(const v of [cam.forward,cam.right,cam.up])assert.ok(Math.abs(Math.hypot(...v)-1)<1e-8);
+   if(i<frames/4)assert.ok(Number.isFinite(cam.rate)&&cam.rate>1);
+   else assert.equal(cam.rate,null);
+   if(i===frames/4)assert.ok(Math.abs(r-metric.horizon)<1e-8);
+   prev=cam;
+  }
+  assert.ok(Math.hypot(...prev.eye)<metric.horizon);
+  assert.equal(pose(1,9,0,metric).fade,0);
+ }
+});
+
+test('The plunge spends 54 seconds inside, widens its view steadily and changes heading on replay',()=>{
+ const sim=simulation(),metric=sim.spacetime({});
+ const tick=()=>sim.listen({energy:()=>.8},1/30,1/30,9,{},undefined,metric);
+ for(let i=0;i<18*30;i++)tick();
+ assert.ok(Math.abs(sim.travel-.25)<1e-8);
+ let last=sim.pose(sim.travel,9,0,metric);
+ assert.ok(Math.abs(Math.hypot(...last.eye)-1)<1e-8);
+ for(let i=0;i<54*30-1;i++){
+  tick();
+  const cam=sim.pose(sim.travel,9,0,metric);
+  assert.ok(cam.lens>=last.lens&&cam.projection>=last.projection);
+  assert.ok(cam.forward.reduce((acc,v,j)=>acc+v*last.forward[j],0)>.9999);
+  last=cam;
+ }
+ assert.equal(last.projection,1);
+ assert.ok(last.lens>100&&last.fade===0);
+ assert.notDeepEqual(sim.pose(1.5,9,0).eye,sim.pose(.5,9,0).eye);
+});
+
+test('Fall duration scales both sides of the crossing and can hold on black',()=>{
+ for(const [fallDuration,length] of [72,120,180,300].entries()){
+  const sim=simulation(),metric=sim.spacetime({spin:.72,charge:.6});
+  const tick=holdEnd=>sim.listen({},.05,.05,9,{fallDuration,holdEnd},undefined,metric);
+  for(let i=0;i<length*5;i++)tick(1);
+  assert.ok(Math.abs(sim.travel-.25)<1e-9);
+  for(let i=0;i<length*15+40;i++)tick(1);
+  assert.ok(sim.travel>.9999&&sim.travel<1);
+  assert.equal(sim.pose(sim.travel,9,0,metric).fade,0);
+  tick(0);
+  assert.ok(sim.travel>1);
+ }
+});
+
+test('Cinematic flights keep an orthonormal view and continuous motion across laps',()=>{
+ const sim=simulation();
+ for(let model=10;model<=15;model++){
+  let prior;
+  for(let i=0;i<=3600;i++){
+   const cam=sim.pose(i/1200,model,0);
+   const axes=[cam.forward,cam.up,cam.right];
+   assert.ok(Math.hypot(...cam.eye)>1&&cam.lens>.1);
+   for(const x of axes)for(const y of axes){
+    const dot=x.reduce((sum,v,j)=>sum+v*y[j],0);
+    assert.ok(Math.abs(dot-Number(x===y))<1e-9);
+   }
+   if(prior)assert.ok(Math.hypot(...cam.forward.map((v,j)=>v-prior[j]))<.012);
+   prior=cam.forward;
+  }
+ }
+});
+
+test('The small ship keeps the giant pass and the redshift shot, with no extra escort on the skim',()=>{
+ const {landmarks,cinemaPose,pose}=simulation();
+ const ship=(cam,m,u=0)=>landmarks(cam,u,m,{},1,(_,enabled)=>enabled).craft;
+ const giant=cinemaPose(0,12);
+ const [x,y,z,r]=ship(giant,12);
+ const offset=[x,y,z].map((value,i)=>value-giant.eye[i]);
+ const depth=offset.reduce((sum,v,i)=>sum+v*giant.forward[i],0);
+ const side=offset.reduce((sum,v,i)=>sum+v*giant.right[i],0);
+ assert.ok(Math.abs(side/(depth*giant.lens)+.29)<1e-8);
+ assert.ok(Math.abs(r/(depth*giant.lens)-.077)<1e-8);
+ assert.equal(ship(cinemaPose(.1,15),15,.1)[3],.195);
+ for(const u of [0,1.65,Math.PI,5]){
+  assert.equal(ship(pose(u,8,0),9,u)[3],0);
+ }
+});
+
+test('Last Light decreases received frequency as onboard time approaches its limit',()=>{
+ const {signalAt}=simulation();
+ for(const horizon of [1,.85,.5]){
+  let prior=signalAt(0,horizon);
+  for(let j=1;j<=1000;j++){
+   const s=signalAt(j/1000,horizon);
+   assert.ok(s.radius>horizon&&s.radius<prior.radius);
+   const rate=(s.proper-prior.proper)/(s.elapsed-prior.elapsed);
+   assert.ok(rate<prior.shift+1e-8&&rate>s.shift-1e-8);
+   prior=s;
+  }
+  assert.ok(prior.shift<.0001);
+ }
+});
+
+test('The plunge cursor crosses the horizon into the hatched region and stays on the scale',()=>{
+ const {rangeScale}=simulation();
+ for(const h of [.5,.8,1]){
+  let previous=Infinity;
+  for(let i=0;i<=68;i++){
+   const r=h-i*.01;
+   if(r<.32)break;
+   const {x,boundary}=rangeScale(r,h,true);
+   assert.equal(x(h),boundary);
+   assert.ok(x(r)<=boundary&&x(r)>=-280&&x(r)<previous);
+   previous=x(r);
+  }
+ }
+});
+
+test('Schwarzschild free-fall proper time and exterior dilation match the analytic solution',()=>{
+ const {pose}=simulation(),start=Math.hypot(...pose(0,9,0).eye);
+ for(const u of [.1,.2,.24999,.25,.4,.6,.85]){
+  const cam=pose(u,9,0),r=Math.hypot(...cam.eye);
+  assert.ok(Math.abs(cam.proper-2/3*(start**1.5-r**1.5))<.002);
+  if(u<.25)assert.ok(Math.abs(cam.rate*(1-1/r)-1)<1e-8);
+  else assert.equal(cam.rate,null);
+ }
+});
+
+test('The local camera stays timelike with frame dragging, including at the poles',()=>{
+ const {spacetime,flightFrame}=simulation();
+ for(const spin of [-1,-.8,0,.8,1]){
+  const m=spacetime({spin,charge:.6});
+  for(const eye of [[1.055,0,0],[0,4,0],[1,2,3]]){
+   const {velocity,elapsed}=flightFrame(eye,[.04,.02,-.08],.05,m);
+   assert.ok(elapsed>0&&Number.isFinite(elapsed));
+   assert.ok(Math.hypot(...velocity)<1);
+  }
+ }
+ const eye=[2,0,0],delta=[0,0,0];
+ const left=flightFrame(eye,delta,1,spacetime({spin:-.9}));
+ const right=flightFrame(eye,delta,1,spacetime({spin:.9}));
+ assert.ok(right.velocity[2]<0);
+ assert.equal(left.velocity[2],-right.velocity[2]);
+ assert.equal(left.elapsed,right.elapsed);
+});
+
+test('Magnetic collimation narrows the polar interference zone and respects the jet switch',()=>{
+ const {interference}=simulation(),eye=[1,10,0];
+ const noise=opts=>interference(eye,eye,opts).noise;
+ assert.ok(noise({magnetism:1})<noise({magnetism:0}));
+ assert.equal(noise({magnetism:1,jets:0}),0);
+});
+
+test('Kerr band vanishes at zero spin and on axis, and narrows with latitude',()=>{
  const {ergoBand}=simulation();
  assert.equal(ergoBand(0,0),null);
  assert.equal(ergoBand(.8,-1),null);
@@ -395,4 +609,34 @@ test('Proper time dilation, radial stretching and the timelike limit hold along 
   assert.ok(beta<1 && elapsed>0);
   assert.ok(Math.abs(elapsed**2*(1-1/Math.hypot(...eye))*(1-beta*beta)-.05**2)<1e-10);
  }
+});
+
+test('Cinematic and explicit supersampling retain the requested sample grid',()=>{
+ const {samplePolicy}=simulation();
+ assert.deepEqual(samplePolicy({},2,1),{ss:1,adaptive:true,ceiling:1});
+ assert.deepEqual(samplePolicy({adaptive:1},4,1.55),{ss:1,adaptive:false,ceiling:1});
+ assert.deepEqual(samplePolicy({resolution:.8,supersample:1},2,1),{ss:1.25,adaptive:false,ceiling:1});
+ assert.deepEqual(samplePolicy({supersample:2},4,1.55),{ss:1.5,adaptive:false,ceiling:1.5});
+});
+
+test('Odyssey ignores a temporary library frame cap',()=>{
+ const {sceneScale}=simulation();
+ const frame=(suspended=false)=>sceneScale(3840,2160,1,true,1/24,false,suspended);
+ sceneScale(3840,2160,1,true,1/60,true);
+ for(let i=0;i<240;i++)assert.equal(frame(true),.5);
+ for(let i=0;i<24;i++)frame();
+ assert.ok(frame()<.5);
+});
+
+test('Bear alternates safe and close passes and holds a captured flight at its end',()=>{
+ const sim=simulation();
+ sim.nextPass(.9);
+ assert.equal(sim.closest,1.18);
+ sim.nextPass(.3);
+ assert.equal(sim.closest,1.012);
+ assert.equal(sim.captured,false);
+ sim.nextPass(.05);
+ assert.equal(sim.captured,true);
+ for(let i=0;i<1000;i++)sim.listen({energy:()=>0,rhythm:{}},.1,.1,9,{});
+ assert.equal(sim.travel,.999999);
 });

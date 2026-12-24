@@ -15,7 +15,7 @@
    if(hovered?.closest('button,[role=button],input:is([type=button],[type=submit],[type=reset])'))return true;
   }
   if(intervalPicker&&intervalPicker.matches(':open'))return true;
-  if(document.querySelector('#play-panel:not([hidden])'))return true;
+  if(body.dataset.choiceFocus||document.querySelector('#play-panel:not([hidden]),.preset-deck[data-compact=choices]'))return true;
   const active=document.activeElement;
   // A copied title or a focused button/slider/select is not ongoing editing.
   return document.querySelector('dialog[open]')||!document.getElementById('source-panel').hidden||(active?.checkVisibility()&&active.matches('input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):focus,textarea:focus,[contenteditable]:not([contenteditable=false]):focus,.ace_text-input:focus'));
@@ -34,9 +34,8 @@
  document.addEventListener('puts-intro-finished',wake);
  if(document.createElement){
  const hideButton=document.createElement('button');hideButton.id='hide-ui';hideButton.className='icon-button';hideButton.innerHTML='<svg class="icon" aria-hidden="true"><use href="#i-eye-off"/></svg>';hideButton.title='Esconder controles · H';hideButton.setAttribute('aria-label','Esconder controles');document.getElementById('full').before(hideButton);
- const hideNow=()=>{clearTimeout(timer);body.classList.add('chrome-idle');stage.classList.add('ui-idle');};
+ const hideNow=()=>{if(body.dataset.choiceFocus)PresetSettings.closeChoices();clearTimeout(timer);body.classList.add('chrome-idle');stage.classList.add('ui-idle');};
  hideButton.addEventListener('click',event=>{event.stopPropagation();hideNow();});
- document.addEventListener('keydown',event=>{if(event.code==='KeyH'&&!event.target.closest('input,textarea,select,[contenteditable],.ace_editor'))setTimeout(hideNow,0);});
  }
 
  for(const id of ['full']){
@@ -63,9 +62,11 @@
  function paintLight(){
   lightFrame=0;if(!pointerPosition||!hoverPointer.matches)return;
   const {x,y}=pointerPosition;
+  const changes=[],modal=document.querySelector('dialog[open]');
   for(const panel of document.querySelectorAll('.app-header,.preset-deck,.side-panel,#source-panel,dialog[open]')){
    const r=panel.getBoundingClientRect();
    const near=r.width&&r.height&&!panel.hidden&&x>=r.left-200&&x<=r.right+200&&y>=r.top-200&&y<=r.bottom+200;
+   changes.push(()=>{
    panel.classList.toggle('cursor-lit',Boolean(near));
    if(near){
     const relativeX=Math.max(0,Math.min(1,(x-r.left)/r.width));
@@ -73,15 +74,19 @@
     panel.style.setProperty('--cursor-x',(34+relativeX*32)+'%');
     panel.style.setProperty('--cursor-y',(38+relativeY*24)+'%');
    }
+   });
   }
   const next=new Set();
-  for(const element of document.querySelectorAll('button:not(:disabled),select:not(:disabled),input:not([type=hidden]):not(:disabled)')){
+  const root=modal||document;
+  for(const element of root.querySelectorAll(':is(button,select,input:not([type=hidden])):not(:disabled)')){
+   if(element.closest('[hidden],dialog:not([open])'))continue;
    const r=element.getBoundingClientRect();if(!r.width||!r.height||!element.checkVisibility())continue;
    const distance=Math.hypot(Math.max(r.left-x,0,x-r.right),Math.max(r.top-y,0,y-r.bottom));
    if(distance>=220)continue;
    const strength=.28*(1-distance/220)**1.6;
-   element.style.setProperty('--proximity',strength.toFixed(3));element.style.setProperty('--edge-light-x',((x-(r.left+r.width/2))/Math.max(r.width,1)*2).toFixed(2)+'px');element.style.setProperty('--edge-light-y',((y-(r.top+r.height/2))/Math.max(r.height,1)*2).toFixed(2)+'px');element.classList.add('cursor-near');next.add(element);
+   changes.push(()=>{element.style.setProperty('--proximity',strength.toFixed(3));element.style.setProperty('--edge-light-x',((x-(r.left+r.width/2))/Math.max(r.width,1)*2).toFixed(2)+'px');element.style.setProperty('--edge-light-y',((y-(r.top+r.height/2))/Math.max(r.height,1)*2).toFixed(2)+'px');element.classList.add('cursor-near');});next.add(element);
   }
+  for(const apply of changes)apply();
   for(const element of lit)if(!next.has(element)){element.style.removeProperty('--proximity');element.classList.remove('cursor-near');}
   lit.clear();for(const element of next)lit.add(element);
  }

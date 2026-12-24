@@ -59,6 +59,7 @@ float radiance(float wavelength,float kelvin){
 const starVertex = `#version 300 es
 precision highp float;
 precision highp int;
+// @element-color 215
 uniform vec4 iLook;
 bool hasOption(int id){return (int(iLook.x)&(1<<(id-1)))!=0;}
 uniform vec3 iResolution,iBands;
@@ -102,7 +103,8 @@ void main(){
   float aspect=iResolution.x/iResolution.y;
   vec2 star=vec2(cos(angle)*max(1.,aspect*.73),sin(angle))*radius;
   float speed=range.z*mix(.86,1.15,hash(seed+3u));
-  float phase=fract(hash(seed+4u)-iTravel*speed);
+  float journey=hash(seed+4u)-iTravel*speed;
+  float phase=fract(journey);
   float depth=range.x+range.y*phase;
   float fade=1.-smoothstep(.88,1.,phase);
   int frequency=id%12;
@@ -146,6 +148,10 @@ void main(){
   // White-balance the three broad channels at 6500 K.
   samples/=vec3(0.01608312,0.01819665,0.02006067);
   photosphere=samples/max(samples.r,max(samples.g,samples.b));
+  if(dynamicColors()){
+    float generation=eventStar?floor(event.w*4096.):floor(journey);
+    photosphere=elementColor(float(id)+457.*generation);
+  }
 
   float size=(layer==0.?.00172:layer==1.?.00258:.00405)*mix(.74,1.38,brightness)*(1.+note+.65*iLook.w+(hasOption(3)?1.2:0.));
   size*=mix(1.30,.68,phase);
@@ -245,7 +251,7 @@ if (!s.surface) {
     try {
       for (const [kind, source] of [[gl.VERTEX_SHADER, vertex], [gl.FRAGMENT_SHADER, fragment]]) {
         const shader = gl.createShader(kind);
-        gl.shaderSource(shader, source);
+        gl.shaderSource(shader, ShaderStudio.elementShader(source));
         gl.compileShader(shader);
         const compiled = gl.getShaderParameter(shader, gl.COMPILE_STATUS);
         const error = compiled ? null : gl.getShaderInfoLog(shader);
@@ -315,8 +321,8 @@ const lift=Math.max(0,Math.min(1,a.rhythm?.energyTrend??0));
 const dt=Math.max(0,Math.min(.1,a.analysisDt??a.dt??1/60));
 s.flareExposure??=0;
 s.flareExposure+=(lift-s.flareExposure)*(1-Math.exp(-dt/(lift>s.flareExposure?.19:.85)));
-gl.uniform1f(s.flare,a.reducedMotion?0:.19+.67*s.flareExposure);
-s.travelClock = (s.travelClock || 0) + Math.max(0, a.dt ?? 1/60);
+gl.uniform1f(s.flare,a.reducedMotion?0:(.19+.67*s.flareExposure)*(a.presetParams?.flareGain??1));
+s.travelClock = (s.travelClock || 0) + Math.max(0, a.dt ?? 1/60)*(a.presetParams?.warpPace??1);
 gl.uniform1f(travel, s.travelClock);
 if (a.drawFinishedShader) a.drawFinishedShader(s.surface,width,height,a,'shader-warp-stars');
 else renderScene();

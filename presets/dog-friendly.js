@@ -1,4 +1,5 @@
 // @putsputs-sharp-canvas
+// @putsputs-native-host-v1
 // Ruby · Brinquedos no palco azul. Clique para lançar o próximo.
 const {width:w,height:h}=p;
 const ctx=p.drawingContext, size=Math.min(w,h), tau=Math.PI*2;
@@ -164,7 +165,7 @@ function advance(){
   }
 }
 
-s.ambientTime=(s.ambientTime??0)+dt*(a.reducedMotion?.35:1);
+s.ambientTime=(s.ambientTime??0)+dt*(a.reducedMotion?.35:1)*(a.presetParams?.ambientPace??1);
 if(a.mouse?.clicked)launch((a.mouse.nx??.5)>.5?-1:1);
 s.carry+=dt;
 while(s.carry>=step){advance();s.carry-=step;}
@@ -335,7 +336,7 @@ ctx.fillStyle=sky;ctx.fillRect(0,0,w,h);
 const poolX=w*(.5+.014*Math.sin(s.ambientTime*.17));
 const poolY=h*(.54+.009*Math.sin(s.ambientTime*.11+1.2));
 const pool=ctx.createRadialGradient(poolX,poolY,0,poolX,poolY,Math.max(w,h)*.54);
-pool.addColorStop(0,'rgba(106,163,252,'+(.19+s.glow*.065)+')');
+pool.addColorStop(0,'rgba(106,163,252,'+Math.min(1,(.19+s.glow*.065)*(a.presetParams?.poolLight??1))+')');
 pool.addColorStop(1,'rgba(106,163,252,0)');
 ctx.fillStyle=pool;ctx.fillRect(0,0,w,h);
 

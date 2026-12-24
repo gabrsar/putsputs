@@ -5,6 +5,7 @@
 const fragment = `#version 300 es
 precision highp float;
 uniform int iQuality;
+uniform vec2 iCloudTuning;
 uniform vec3 iResolution;
 uniform float iTime;
 uniform vec4 iPhrase; // energy, spectral center, stereo pan, trend
@@ -75,12 +76,12 @@ void mainImage(out vec4 color,in vec2 pixel){
   float center=.69-k*.145;
   float rolling=.035*sin(uv.x*3.2+iTime*.025+k*2.3);
   float envelope=exp(-square((uv.y-center-rolling)/(.16+k*.035+note*.012)));
-  float coverage=1.-exp(-body*envelope*(2.1+k*.8));
+  float coverage=1.-exp(-body*envelope*(2.1+k*.8)*iCloudTuning.x);
   vec3 normal=normalize(vec3(-slope*.55,1.));
   float diffuse=max(0.,dot(normal,lightDirection));
   float shade=exp(-body*(1.15+k*.16));
   float upperLight=smoothstep(center-.12,center+.19,uv.y);
-  float silver=4.*body*(1.-body)*(.30+.70*diffuse);
+  float silver=iCloudTuning.y*4.*body*(1.-body)*(.30+.70*diffuse);
   vec3 ambient=mix(vec3(.36,.46,.59),vec3(.42,.48,.59),shade);
   vec3 warm=vec3(1.,.91,.76)*(diffuse*.39+shade*.25+upperLight*.13);
   vec3 cloud=ambient*(.70+.18*shade)+warm;
@@ -156,6 +157,8 @@ if (canvas.width !== width) canvas.width = width;
 if (canvas.height !== height) canvas.height = height;
 gl.viewport(0, 0, width, height);
 gl.useProgram(program);
+s.cloudTuningUniform??=gl.getUniformLocation(program,'iCloudTuning');
+gl.uniform2f(s.cloudTuningUniform,(a.presetParams?.cloudCoverage??1),(a.presetParams?.silverLining??1));
 gl.uniform1i(quality,a.shaderTier??3);
 gl.uniform3f(resolution, width, height, 1);
 gl.uniform1f(time, a.time || 0);
@@ -171,7 +174,7 @@ const rise=1-Math.exp(-analysisDt/.85);
 const fall=1-Math.exp(-analysisDt/1.6);
 for(let i=0;i<3;i++){
  wind[i]+=(body[i]-wind[i])*(body[i]>wind[i]?rise:fall);
- offsets[i]+=visualDt*(.024+i*.014+wind[i]*.065+.006*Math.sin((a.time??0)*.12+i*1.7));
+ offsets[i]+=visualDt*(a.presetParams?.windPace??1)*(.024+i*.014+wind[i]*.065+.006*Math.sin((a.time??0)*.12+i*1.7));
 }
 gl.uniform3fv(drift,offsets);
 if (a.drawFinishedShader) a.drawFinishedShader(s.surface,width,height,a,'cloud-creatures');

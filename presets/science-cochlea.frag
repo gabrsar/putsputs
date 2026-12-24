@@ -12,16 +12,19 @@ uniform float torcao; // @slider 0 1 0.01 0.32
 uniform float prisma; // @slider 0 1 0.01 0.18
 out vec4 color;
 uniform float voltas; // @slider 2 7 0.1 4
+uniform float sceneZoom; // @slider 0.65 1.8 0.01 1
+uniform float coilSpin; // @slider -0.1 0.1 0.001 0.027
 
 void main(){
     float shortSide=min(iResolution.x,iResolution.y);
     vec2 p=(gl_FragCoord.xy-.5*iResolution.xy)/shortSide;
+  p /= sceneZoom;
     float r=max(.003,length(p));
     float theta=atan(p.y,p.x+1e-7)/6.2831853;
     int m=int(iLook.x);
     if((m&1)!=0)r*=1.+.26*cos(6.2831853*theta+.19*iTime);
     if((m&2)!=0)r*=1.12+.16*cos(50.26548*theta+.32*iTime+2.*r);
-    float turn=theta+.027*iTime+torcao*.19*sin(11.*r-.55*iTime+1.4*iBands.y);
+    float turn=theta+coilSpin*iTime+torcao*.19*sin(11.*r-.55*iTime+1.4*iBands.y);
     float pitch=voltas/2.7;
     float level=log(r/.036)*pitch;
     vec3 c=vec3(.012,.005,.027);

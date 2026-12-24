@@ -1,0 +1,292 @@
+{
+ "file:presets/motion-studies.frag": [
+  [
+   "Arranjo",
+   0,
+   2
+  ]
+ ],
+ "file:presets/motion-study-01.frag": [
+  [
+   "Arranjo",
+   0,
+   2
+  ]
+ ],
+ "file:presets/motion-study-02.frag": [
+  [
+   "Arranjo",
+   0,
+   2
+  ]
+ ],
+ "file:presets/motion-study-03.frag": [
+  [
+   "Arranjo",
+   0,
+   2
+  ]
+ ],
+ "file:presets/cosmic-pop.frag": [
+  [
+   "Arranjo",
+   0,
+   2
+  ]
+ ],
+ "file:presets/motion-study-05.frag": [
+  [
+   "Arranjo",
+   0,
+   2
+  ]
+ ],
+ "file:presets/motion-study-06.frag": [
+  [
+   "Arranjo",
+   0,
+   2
+  ]
+ ],
+ "file:presets/motion-study-07.frag": [
+  [
+   "Arranjo",
+   0,
+   2
+  ]
+ ],
+ "file:presets/motion-study-08.frag": [
+  [
+   "Arranjo",
+   0,
+   2
+  ]
+ ],
+ "file:presets/motion-study-09.frag": [
+  [
+   "Glifos",
+   0,
+   3
+  ]
+ ],
+ "file:presets/motion-study-11.frag": [
+  [
+   "Arranjo",
+   0,
+   2
+  ]
+ ],
+ "file:presets/motion-study-12.frag": [
+  [
+   "Arranjo",
+   0,
+   2
+  ]
+ ],
+ "file:presets/motion-study-13.frag": [
+  [
+   "Arranjo",
+   0,
+   2
+  ]
+ ],
+ "file:presets/motion-study-14.frag": [
+  [
+   "Arranjo",
+   0,
+   2
+  ]
+ ],
+ "file:presets/motion-study-15.frag": [
+  [
+   "Arranjo",
+   0,
+   2
+  ]
+ ],
+ "file:presets/motion-study-16.frag": [
+  [
+   "Lente",
+   0,
+   2
+  ],
+  [
+   "Luzes",
+   0,
+   2
+  ],
+  [
+   "Arranjo",
+   0,
+   2
+  ]
+ ],
+ "file:presets/motion-study-17.frag": [
+  [
+   "Arranjo",
+   0,
+   2
+  ]
+ ],
+ "file:presets/motion-study-18.frag": [
+  [
+   "Arranjo",
+   0,
+   2
+  ]
+ ],
+ "file:presets/motion-study-20.frag": [
+  [
+   "Arranjo",
+   0,
+   2
+  ]
+ ],
+ "file:presets/motion-study-21.frag": [
+  [
+   "Arranjo",
+   0,
+   2
+  ]
+ ],
+ "file:presets/motion-study-22.frag": [
+  [
+   "Arranjo",
+   0,
+   2
+  ],
+  [
+   "Geometria",
+   0,
+   4
+  ],
+  [
+   "Optica",
+   0,
+   4
+  ]
+ ],
+ "file:presets/motion-study-23.frag": [
+  [
+   "Arranjo",
+   0,
+   2
+  ]
+ ],
+ "file:presets/motion-study-24.frag": [
+  [
+   "Arranjo",
+   0,
+   2
+  ]
+ ],
+ "file:presets/motion-study-25.frag": [
+  [
+   "Arranjo",
+   0,
+   2
+  ]
+ ],
+ "file:presets/motion-study-26.frag": [
+  [
+   "Arranjo",
+   0,
+   2
+  ]
+ ],
+ "file:presets/motion-study-27.frag": [
+  [
+   "Arranjo",
+   0,
+   2
+  ]
+ ],
+ "file:presets/zen-pond-garden.frag": [
+  [
+   "Cenario",
+   0,
+   1
+  ],
+  [
+   "Estacao",
+   0,
+   1
+  ],
+  [
+   "Arvores",
+   0,
+   1
+  ],
+  [
+   "Ceu",
+   0,
+   6
+  ],
+  [
+   "Agua",
+   0,
+   3
+  ],
+  [
+   "Ondulacoes",
+   0,
+   2
+  ],
+  [
+   "Pintura",
+   0,
+   3
+  ],
+  [
+   "Filtro",
+   0,
+   5
+  ],
+  [
+   "Vento",
+   0,
+   3
+  ]
+ ],
+ "file:presets/science-chladni.frag": [
+  [
+   "Placa",
+   0,
+   2
+  ],
+  [
+   "Escuta",
+   0,
+   2
+  ],
+  [
+   "Palco",
+   0,
+   2
+  ],
+  [
+   "Camera",
+   0,
+   2
+  ]
+ ],
+ "file:presets/science-duet.frag": [
+  [
+   "Fontes",
+   0,
+   2
+  ],
+  [
+   "Luz",
+   0,
+   2
+  ]
+ ],
+ "file:presets/science-cochlea.frag": [
+  [
+   "Memoria",
+   0,
+   2
+  ]
+ ]
+}

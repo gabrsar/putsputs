@@ -65,6 +65,8 @@ if(t-s.sample>=1/rate){
  s.rows.push(row);s.pending=[];s.sample=t;renderStrip(row);
 }
 
+const ageFade=(a.presetParams?.ageFade??.65);
+const meterLength=(a.presetParams?.meterLength??1);
 ctx.save();
 ctx.globalCompositeOperation='source-over';
 ctx.globalAlpha=1;
@@ -83,13 +85,13 @@ for(const side of [-1,1]){
  ctx.save();ctx.translate(0,meter);ctx.stroke(s.grid);ctx.restore();
  for(const row of s.rows){
   const age=(t-row.born)/duration,y=meter+age*travel;
-  ctx.globalAlpha=Math.pow(1-age,.65);
+  ctx.globalAlpha=Math.pow(1-age,ageFade);
   ctx.drawImage(s.atlas,0,(row.serial%slots)*stripHeight,h,stripHeight,0,y,h,stripHeight);
  }
  for(let k=0;k<bands.length;k++){
   ctx.fillStyle=bands[k].color;
   ctx.globalAlpha=strengths[k];
-  const length=strengths[k]*meter*12/21;
+  const length=strengths[k]*meter*12/21*meterLength;
   ctx.fillRect(k*cellW+1,meter*.81-length,Math.max(.5,cellW-2),length);
  }
  ctx.globalAlpha=1;

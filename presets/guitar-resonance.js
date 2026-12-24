@@ -98,6 +98,8 @@ if(s.until<=0&&fft&&hz>0){
   Object.assign(s.strings[choice],{pitchActive:true,frequency:peak.freq});
  }
 }
+const stringTravel=(a.presetParams?.stringTravel??1);
+const stringDecay=(a.presetParams?.stringDecay??1);
 let plucked=-1;
 for(let i=0;i<6;i++){
  const string=s.strings[i],band=groups[Math.floor(i/6*groups.length)];
@@ -109,7 +111,7 @@ for(let i=0;i<6;i++){
  const hit=band?Boolean(band.hit):clamp(a.music?.pulse)>.35;
  const attack=picked?1:hit&&!string.wasHit?strength:0;
  string.wasHit=hit;
- string.attack=Math.max(attack,string.attack*Math.exp(-dt/(.33-i*.022)));
+ string.attack=Math.max(attack,string.attack*Math.exp(-dt/((.33-i*.022)*stringDecay)));
  const target=Math.max(strength*.66,string.pitchActive ? .32 : 0);
  const response=target>string.energy ? .09 : .48;
  string.energy+=(target-string.energy)*(1-Math.exp(-dt/response));
@@ -118,7 +120,7 @@ for(let i=0;i<6;i++){
  const displayHz=model&2?.4+strobed*.10:model&1?frequency*.007:3+i*.68;
  string.phase=(string.phase+dt*TAU*displayHz)%(TAU*18);
  // Let each attack ring out around the steady vibration. Both ends stay pinned.
- const amplitude=.00025+(string.energy*.009+string.attack*.008)*(1-i*.037)*(model&3?2.7:1);
+ const amplitude=(.00025+(string.energy*.009+string.attack*.008)*(1-i*.037)*(model&3?2.7:1))*stringTravel;
  const x=(i-2.5)*.034,points=[];
  for(let j=0;j<=64;j++){
   const u=j/64,envelope=Math.sin(u*Math.PI);

@@ -4,7 +4,9 @@
 // Original áudio-reativo inspirado em https://www.shadertoy.com/view/tlVGDt.
 const fragment = `#version 300 es
 precision highp float;
+// @element-color 251
 uniform int iQuality;
+uniform vec2 iOctogramTuning;
 uniform vec4 iLook;
 bool hasOption(int id){return (int(iLook.x)&(1<<(id-1)))!=0;}
 uniform bool iLensHDR;
@@ -74,6 +76,7 @@ vec3 ancestralGallery(vec3 ro,vec3 rd,float chapter){
   // the others recede. No global flash, rings, zoom or camera displacement.
   float attention=.30+.70*pow(.5+.5*sin(chapter*.31+identity*6.+k*2.3),2.);
   vec3 tint=.5+.5*cos(vec3(.4,2.45,4.6)+identity*2.8+chapter*.20+k*.8);
+  tint=elementColor(id.x+37.*id.y+601.*k,tint);
   float hierarchy=(.040+note*.13)*attention/(1.+k*.65);
   gallery+=tint*(parentInk*.75+childInk*childMask*.35)*hierarchy;
   // Thin ghost bevels separate stacked planes without filling their interiors.
@@ -111,7 +114,7 @@ void mainImage(out vec4 color,in vec2 pixel){
    cellRotation=sin(chapter*.39+cell*.4)*.22;
    frameBand=spectral(mod(abs(cell),12.));
    polish=smoothstep(.16,.86,.5+.5*sin(chapter*.57-cell*.93))*(.39+.61*frameBand);
-   frameTint=.5+.5*cos(vec3(.3,2.45,4.65)+cell*.59+chapter*.42);
+   frameTint=elementColor(cell,.5+.5*cos(vec3(.3,2.45,4.65)+cell*.59+chapter*.42));
   }
   float twist=world.z*.09+rotationPhase;
   vec2 p=turn(twist+cellRotation)*world.xy;
@@ -154,7 +157,7 @@ void mainImage(out vec4 color,in vec2 pixel){
   // Alternating bevels catch the moving light while the frame spacing stays fixed.
   float outerFrame=smoothstep(-.045,.045,inner-outer);
   float bevel=mix(1.12+.18*polish,.68+.28*polish,outerFrame);
-  float density=ink*(.036+frameBand*.058)*(1.+etch*.3+gilding*.32)*bevel;
+  float density=iOctogramTuning.x*ink*(.036+frameBand*.058)*(1.+etch*.3+gilding*.32)*bevel;
   float highlight=ink*ink*(.08+.16*frameBand+.30*gilding);
   vec3 facet=mix(vec3(.56,.82,1.),vec3(1.,.66,.32),etch*(.58+.42*polish));
   vec3 tint=mix(frameTint,facet,clamp(highlight*1.6,0.,1.));
@@ -177,7 +180,7 @@ void mainImage(out vec4 color,in vec2 pixel){
  // The bass makes the receding apertures momentarily show their etched faces.
  float rings=exp(-(24.-6.*iBands.x)*abs(fract(phase)-.5))*tailDetail;
  float fade=exp(-r*3.)*smoothstep(0.,2./iResolution.y,r);
- farLight+=(.5+.5*cos(vec3(.4,2.3,4.5)+phase*.12+chapter*.2))*rings*fade*.12;
+ farLight+=elementColor(floor(phase),.5+.5*cos(vec3(.4,2.3,4.5)+phase*.12+chapter*.2))*rings*fade*.12;
  if(hasOption(4)){
   float folded=abs(fract(a/1.04719755+.5)-.5);
   vec2 tile=vec2(folded*7.,r*9.+chapter*.37);
@@ -186,7 +189,7 @@ void mainImage(out vec4 color,in vec2 pixel){
  }
  // The far aperture contains only the continuing architecture.
  light+=transmission*farLight;
- color=vec4(iLensHDR?max(light*1.35,vec3(0.)):1.-exp(-light*1.35),1.);
+ color=vec4(iLensHDR?max(light*1.35*iOctogramTuning.y,vec3(0.)):1.-exp(-light*1.35*iOctogramTuning.y),1.);
 }
 
 out vec4 outputColor;
@@ -199,7 +202,7 @@ if (!s.surface) {
   const program = gl.createProgram();
   const compile = (kind, code) => {
     const shader = gl.createShader(kind);
-    gl.shaderSource(shader, code);
+    gl.shaderSource(shader, ShaderStudio.elementShader(code));
     gl.compileShader(shader);
     if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
       const error = gl.getShaderInfoLog(shader);
@@ -245,6 +248,8 @@ if (canvas.width !== width) canvas.width = width;
 if (canvas.height !== height) canvas.height = height;
 gl.viewport(0, 0, width, height);
 gl.useProgram(program);
+s.octogramTuningUniform??=gl.getUniformLocation(program,'iOctogramTuning');
+gl.uniform2f(s.octogramTuningUniform,(a.presetParams?.inkDensity??1),(a.presetParams?.volumeLight??1));
 gl.uniform3f(resolution, width, height, 1);
 gl.uniform1f(time, a.time || 0);
 window.avsShaderUniforms(a,s,s.surface);

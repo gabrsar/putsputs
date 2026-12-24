@@ -1,8 +1,10 @@
 const createStageHover=()=>{
- let current;
+ let current,needsMovement=false;
  const clear=()=>current?.();
+ // Revealing a control under a stationary mouse also fires pointerenter.
+ const resumeOnMove=()=>{clear();needsMovement=true;};
  window.addEventListener('blur',clear);
- return {clear,bind(button,preview,restore){
+ return {clear,resumeOnMove,bind(button,preview,restore,{immediate=false}={}){
   let anchorX,anchorY,timer,previewing=false;
   function stop(){
    if(current!==stop)return;
@@ -27,11 +29,15 @@ const createStageHover=()=>{
    if(event.pointerType!=='mouse'||event.buttons)return;
    clear();
    current=stop;
-   wait(event);
+   if(immediate){previewing=true;preview();}
+   else if(!needsMovement)wait(event);
   });
   button.addEventListener('pointermove',event=>{
    if(current!==stop||previewing||event.pointerType!=='mouse'||event.buttons)return;
-   if(Math.hypot(event.clientX-anchorX,event.clientY-anchorY)>5)wait(event);
+   if(needsMovement||Math.hypot(event.clientX-anchorX,event.clientY-anchorY)>5){
+    needsMovement=false;
+    wait(event);
+   }
   });
   button.addEventListener('pointerdown',()=>{if(!previewing)stop();});
   button.addEventListener('pointerleave',stop);

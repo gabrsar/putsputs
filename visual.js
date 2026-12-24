@@ -5,8 +5,8 @@ const relief=options&1?.22:1;
 const MAX_HISTORY=30, MIN_RENDER_TAIL=6, SAMPLE_RATE=12, TRAIL=.07;
 const TAIL_FADE_SECONDS=4; // dissolve só a ponta antiga, sem mover o histórico
 const TARGET_FPS=60;
-const FOV_DEGREES=85;
-const ORBIT_SWEEP=Math.PI/3, ORBIT_PERIOD=26;
+const FOV_DEGREES=a.presetParams?.historyFov??85;
+const ORBIT_SWEEP=Math.PI/3, ORBIT_PERIOD=a.presetParams?.orbitPeriod??26;
 const END_WIDTH=.30;     // passado converge a 30% da largura no horizonte
 const OPACITY_START_DB=-90, OPACITY_END_DB=-60;
 const WIDTH_END_DB=-55, THICKNESS_END_DB=-19, GLOW_END_DB=0;

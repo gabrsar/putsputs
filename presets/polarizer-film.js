@@ -20,17 +20,19 @@ p.blendMode(p.BLEND);p.colorMode(p.RGB,255);p.rectMode(p.CORNER);p.ellipseMode(p
 
 const rw=Math.max(48,Math.min(230,Math.round(w/5))),rh=Math.max(40,Math.round(rw*h/Math.max(w,1)));
 if(!s.film){s.film=p.createGraphics(rw,rh);s.film.pixelDensity(1);s.dispose=()=>s.film.remove();s.offset=rand(0,TAU);s.tick=0;}
-if(s.film.width!==rw||s.film.height!==rh)s.film.resizeCanvas(rw,rh);
+if(s.film.width!==rw||s.film.height!==rh){s.film.resizeCanvas(rw,rh);s.rendered=false;}
+if(!s.rendered)s.film.loadPixels();
 if(mouse.clicked||keys.pressed('KeyN'))s.offset=rand(0,TAU);
 s.tick+=dt;
-if(s.tick>=1/24||!s.rendered){s.tick=0;s.rendered=true;const g=s.film;g.loadPixels();const angle=(mouse.inside?mouse.nx*Math.PI:t*.045)+s.offset,stretch=1+low*.20;
+if(s.tick>=1/24||!s.rendered){s.tick%=1/24;s.rendered=true;const g=s.film;const angle=(mouse.inside?mouse.nx*Math.PI:t*.045)+s.offset,stretch=1+low*.20;
+ const ca=Math.cos(angle),sa=Math.sin(angle),wavelengths=[2.7,3.5,4.6];
  for(let y=0;y<rh;y++)for(let x=0;x<rw;x++){
   const X=(x/rw-.5)*w/Math.max(h,1)*2,Y=(y/rh-.5)*2;
-  const u=X*Math.cos(angle)-Y*Math.sin(angle),v=X*Math.sin(angle)+Y*Math.cos(angle);
+  const u=X*ca-Y*sa,v=X*sa+Y*ca;
   const r1=Math.hypot(u+.40,v*.85),r2=Math.hypot(u-.42,v+.18),stress=(r1*3.2-r2*1.7+Math.sin(u*3+t*.08)*.45)*stretch;
   const axis=Math.atan2(v,u+.3)+Math.sin(v*3+u*2)*.45,transmission=Math.sin(2*(axis-angle))**2;
   const i=(x+y*rw)*4;
-  for(let channel=0;channel<3;channel++){const retardation=stress*[2.7,3.5,4.6][channel]+channel*.3+high*.20;g.pixels[i+channel]=10+Math.pow(Math.sin(retardation)**2*transmission,.65)*220;}
+  for(let channel=0;channel<3;channel++){const retardation=stress*wavelengths[channel]+channel*.3+high*.20;g.pixels[i+channel]=10+Math.pow(Math.sin(retardation)**2*transmission,.65)*220;}
   g.pixels[i+3]=255;
  }g.updatePixels();
 }

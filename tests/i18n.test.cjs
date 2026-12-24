@@ -6,7 +6,9 @@ const read = file => fs.readFileSync(require.resolve('../' + file),'utf8');
 const catalog = read('i18n.js').replace('window.PutsI18n={','window.PutsI18n={messages,translate,');
 const presets = read('preset-library.js').split('const library=[')[1].split('];')[0];
 const labels = [...presets.matchAll(/(?:name|text|credit)"?:\s*(['"])(.*?)\1/g)].map(m=>m[2]);
-const literal = /^(?:AVS · (Dot Plane|Scope Star|Roto Feedback)|\d+ kHz|Ctrl ↵|Esc|F|p|puts|putsputs|PutsPuts|MilkDrop|Gabriel Saraiva|ChatGPT|Geckoo1337|Nebular Afterglow|Radio Browser|See Your Music - Demo|CC BY-NC-SA 4.0|Butterchurn|butterchurn-presets( 2.4.7)?|p5\.js|projectM)$/;
+labels.push('Trocar variante','Diminuir ou aumentar a velocidade','Modo noturno','Limpar traços nos visuais de desenho',
+  'Traços apagados','Favoritar ou desfavoritar o visual','Fixar ou soltar os controles');
+const literal = /^(?:AVS · (Dot Plane|Scope Star|Roto Feedback)|\d+ kHz|Ctrl ↵|Esc|F|p|puts|putsputs|PutsPuts|MilkDrop|Gabriel Saraiva|ChatGPT|Geckoo1337|Nebular Afterglow|Radio Browser|Pulso|CC BY-NC-SA 4.0|Butterchurn|butterchurn-presets( 2.4.7)?|p5\.js|projectM)$/;
 const modelRows = read('preset-settings.js').split('const models={')[1].split('};')[0];
 for (const row of modelRows.matchAll(/\['[^']+'(?:,'[^']+')+\]/g)) {
   labels.push(...[...row[0].matchAll(/'([^']+)'/g)].slice(1).map(m=>m[1]).filter(label=>!/^\d+×$/.test(label)));
@@ -48,8 +50,8 @@ for (const lang of ['pt-BR','en','zh-CN','hi','es','ar']) test('UI, capture and 
     }
   }
   for (const [source,keys] of [
-    ['O espectro desenha os traços, e a música alterna pinceladas e efeitos nos espelhos. S muda os eixos; N limpa a tinta.',['S','N']],
-    ['A caneta vai e volta sobre a textura de papel que cobre o palco; o histórico fica imóvel e apaga devagar. Frequência e amplitude desenham os arcos. P pausa o traço; N limpa.',['P','N']],
+    ['O espectro desenha os traços, e a música alterna pinceladas e efeitos nos espelhos. S muda os eixos e C limpa a tinta.',['S','C']],
+    ['A caneta vai e volta sobre o papel. Os traços antigos somem aos poucos. Frequência e amplitude desenham os arcos. P pausa o traço e C limpa o papel.',['P','C']],
     ['Campo amplo de interferência com duas fontes, waveform no relevo e vinheta suave; clique move a fonte e W alterna linhas/pontos.',['W']]
   ]) {
     assert.ok(messages.has(source),source);

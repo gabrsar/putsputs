@@ -472,8 +472,8 @@ if(dynamicSky){
   s.wind=(s.wind??0)+musicDt*(1.65*low+2.1*mid+1.35*audio.attack[2]);
 }
 if(birds){
-  s.fly=(s.fly??.24)+musicDt*(.041+.028*mid+.013*high);
-  s.wings=(s.wings??0)+musicDt*(8.+7.*mid+10.*audio.attack[2]);
+  s.fly=(s.fly??.24)+musicDt*(.041+.028*mid+.013*high)*(a.presetParams?.flockTravel??1);
+  s.wings=(s.wings??0)+musicDt*(8.+7.*mid+10.*audio.attack[2])*(a.presetParams?.wingRate??1);
 }
 // Measure attacks against the recent level in each band. A sustained note
 // should not re-trigger when the cooldown expires.

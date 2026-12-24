@@ -1,4 +1,5 @@
 // @putsputs-sharp-canvas
+// @element-color 186
 // HANDDRAWING / sismógrafo à mão em uma folha de sulfite.
 // Uma única linha: a caneta percorre a folha nos dois sentidos; a tinta fica no lugar, desfoca e depois desaparece.
 // A portadora representa o pico espectral dominante em câmera lenta (não é pitch detection).
@@ -10,9 +11,14 @@ const groups=Object.values(a.groups||{}),enabled=groups.filter(g=>g.enabled);
 const level=g=>clamp(a.visualLevel?a.visualLevel(g.db??-120):((g.db??-120)+80)/55);
 const keys=a.keyboard||{pressed:()=>false},mouse=a.mouse||{};
 const init=()=>({time:0,phase:0,angle:0,hz:60,amplitude:0,dominantHz:0,peakBin:0,accumulator:0,serial:0,points:[],paused:false,travel:rhythmic?.30:.09,direction:1,tempo:110,x:.4,y:.5,heading:0,branch:0});
-if(!s.seismograph||s.routeModel!==model||keys.pressed('KeyN')||mouse.clicked)s.seismograph=init();
+if(!s.seismograph||s.routeModel!==model||mouse.clicked)s.seismograph=init();
 s.routeModel=model;
 const pen=s.seismograph;
+s.clearDrawing??=()=>{
+ const pen=s.seismograph;
+ pen.points.length=0;
+ if(pen.flight)pen.flight.start=pen.serial;
+};
 const capacity=180*24;
 if(floating&&!pen.flight){
  pen.flight={position:[-.14,0,0],camera:[0,0,0],forward:[.8,0,.6],normal:[0,1,0],side:[-.6,0,.8],
@@ -64,6 +70,8 @@ if(binHz>0&&spectrum.length){
 const mid=a.mid||0,high=a.treble||0;
 const RATE=180,STEP=1/RATE,HISTORY=38,LENGTH=rhythmic?.125:.25,INK_BLOCK=2*RATE;
 const left=rhythmic?.30:.09,right=rhythmic?.65:.79;
+const nibPressure=(a.presetParams?.nibPressure??1);
+const penDeflection=(a.presetParams?.penDeflection??1);
 if(!pen.paused){
  if(rhythmic&&a.rhythm?.confidence>.4&&a.rhythm.bpm>0)pen.tempo+=(clamp(a.rhythm.bpm,60,180)-pen.tempo)*(1-Math.exp(-dt/.8));
  pen.branch=Math.max((pen.branch??0)*Math.exp(-dt*3),a.reducedMotion?0:a.rhythm?.onset??0);
@@ -77,7 +85,7 @@ if(!pen.paused){
  let samples=0;
  while(pen.accumulator>=STEP&&samples++<20){
   pen.accumulator-=STEP;pen.time+=STEP;pen.phase=(pen.phase+Math.PI*2*visibleHz*STEP)%(Math.PI*2);
-  const targetAngle=Math.sin(pen.phase)*pen.amplitude*.74+mid*.21*Math.sin(pen.phase*3.1)+high*.15*Math.sin(pen.time*62);
+  const targetAngle=(Math.sin(pen.phase)*pen.amplitude*.74+mid*.21*Math.sin(pen.phase*3.1)+high*.15*Math.sin(pen.time*62))*penDeflection;
   pen.angle+=(targetAngle-pen.angle)*(1-Math.exp(-STEP/.009));
   // Imperfections belong to the recorded sample; old ink never jitters.
   const n=pen.serial++,tremor=(Math.sin(n*.731)+Math.sin(n*.173)*.45)*.00036*pen.amplitude;
@@ -162,8 +170,9 @@ try{
   c.strokeStyle='hsla(192,68%,39%,.74)';
   // Stable quarter-second strokes. The oldest samples fade before ring reuse.
   const block=RATE/4;
-  for(let start=Math.max(0,pen.serial-capacity);start<pen.serial-1;){
+  for(let start=Math.max(pen.flight.start??0,pen.serial-capacity);start<pen.serial-1;){
    const end=Math.min(pen.serial-1,start+block-start%block);
+   if(a.elementHue)c.strokeStyle='hsla('+a.elementHue(Math.floor(start/block))+',81%,35%,.82)';
    let depth=0;
    c.beginPath();
    for(let j=start;j<=end;j++){
@@ -176,7 +185,7 @@ try{
    depth/=end-start+1;
    const life=1-(pen.serial-end)/capacity;
    c.globalAlpha=clamp(life*life*1.2*depth);
-   c.lineWidth=clamp(h*.0025,1.1,2.25)*depth;
+   c.lineWidth=clamp(h*.0025,1.1,2.25)*depth*nibPressure;
    c.stroke();
    start=end;
   }
@@ -202,8 +211,8 @@ try{
   const blurIndex=Math.floor(blur), mix=blur-blurIndex;
   const fade=clamp((age/HISTORY-2/3)*3);
   const opacity=1-fade*fade;
-  c.lineWidth=nibWidth*(pen.points[first].nib??1);
-  c.strokeStyle=direction===-1?'hsla(20,58%,33%,.74)':'hsla(192,68%,39%,.74)';
+  c.lineWidth=nibWidth*(pen.points[first].nib??1)*nibPressure;
+  c.strokeStyle=a.elementHue?'hsla('+a.elementHue(Math.floor(serial/batch))+',81%,35%,.82)':direction===-1?'hsla(20,58%,33%,.74)':'hsla(192,68%,39%,.74)';
   c.beginPath();
   const previous=first&&pen.points[first-1].direction===direction?first-1:first;
   c.moveTo(px+pen.points[previous].x*pw,py+pen.points[previous].y*ph);
@@ -222,4 +231,4 @@ try{
   first=end;
  }
 }finally{c.restore();}
-// P pausa a folha e a caneta. N ou clique começa uma folha nova.
+// P pausa a folha e a caneta. C limpa o traço. Um clique começa uma folha nova.

@@ -143,11 +143,11 @@
       mouse.ax=(mouse.vx-oldVX)/dt;mouse.ay=(mouse.vy-oldVY)/dt;mouse.speed=Math.hypot(mouse.vx,mouse.vy);
       mouse.nx=mouse.x/Math.max(1,p.width);mouse.ny=mouse.y/Math.max(1,p.height);mouse.inside=hover;
       mouse.clicked=click;mouse.released=release;mouse.wheel=wheel;click=false;release=false;wheel=0;
-      const justPressed=new Set(pressed),justReleased=new Set(released);pressed.clear();released.clear();
+      const justPressed=pressed.size?new Set(pressed):null,justReleased=released.size?new Set(released):null;pressed.clear();released.clear();
       if(p.canvas===orbit)advanceOrbit();
       a.orbitDrag=p.canvas===orbit?{x:dx,y:dy,zoom}:null;
       dx=dy=0;
-      a.mouse=mouse;a.keyboard={down:key=>held.has(normalize(key)),pressed:key=>justPressed.has(normalize(key)),released:key=>justReleased.has(normalize(key))};
+      a.mouse=mouse;a.keyboard={down:key=>held.has(normalize(key)),pressed:key=>!!justPressed?.has(normalize(key)),released:key=>!!justReleased?.has(normalize(key))};
       const date=new Date();a.clock={timestamp:date.getTime(),hour:date.getHours(),minute:date.getMinutes(),second:date.getSeconds(),day:date.getDate(),month:date.getMonth()+1,year:date.getFullYear(),weekday:date.getDay()};
       a.elapsed=(performance.now()-started)/1000;a.frame=p.frameCount;a.fps=p.frameRate();a.seed=seed;a.rand=random;
     }

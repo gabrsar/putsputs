@@ -73,8 +73,10 @@
  }
  function plan(s){
   const c=s.camera,shot=c.shot+1,id=c.single?c.origin:nextId(c);
+  const targets=V.inscriptions[id];
+  if(targets && shot%6===2)return {id,point:targets[Math.floor(shot/6)%targets.length]};
   const points=V.cameraMap[id];
-  if(shot%6===0)return {id,point:null};
+  if(shot%3===0)return {id,point:null};
   const used=c.visits[id]||[];
   const viable=points.filter(p=>p.band===undefined||p.band>=40||c.energy[p.band]>.018);
   const fresh=viable.filter(p=>!used.includes(p));
@@ -145,6 +147,8 @@
  };
  // Keep navigation separate from the selected plate and the signal history.
  // Step by a coprime stride so every instrument appears once before repeating.
+ // Keep the three legacy option indices stable in saved looks.
+ const zoomFactors=[1,.5,.25,1.5,2,3];
  function camera(s,a,id,v,dt,calm){
   const mode=v.tubeCamera||0;
   if(!mode){s.camera=null;return id}
@@ -224,7 +228,8 @@
   if(previous!==s.camera)s.next=null;
   mount(s,id,a.seed??1337);
   const casing=v.tubeFace===6?0:(v.tubeRim??.55)*((id==='observatory'||id==='pixel-matrix')?.65:1);
-  const o={scale,camera:s.camera,magnify:v.tubeMagnify??1,zoom:2**-(v.tubeZoom??0),calm,casing,backlight:v.tubeBacklight??0,face:V.faces[id],material:v.tubeFace,
+  const o={scale,id,camera:s.camera,magnify:v.tubeMagnify??1,zoom:zoomFactors[v.tubeZoom]??1,calm,casing,backlight:v.tubeBacklight??0,face:V.faces[id],material:v.tubeFace,
+   controls:v.tubeControls??1,focus:v.tubeFocus??0,mesh:v.tubeMesh||1+V.models.indexOf(id)%3,
    age:(v.tubeWorn?1.15:wear)*(v.tubeAge??1),
    loose:!!v.tubeLoose,instability:(v.tubeLoose?1.2:fault)*(v.tubeFault??1),
    vibration:coupling*(v.tubeVibration??1),persistence:v.tubePersistence??1,

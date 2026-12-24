@@ -7,12 +7,12 @@ const rowCount=46;
 const pointCount=97;
 const sampleInterval=1/12;
 const black='#0d0d0d';
-const fieldWidth=w*.94;
+const fieldWidth=w*(a.presetParams?.fieldWidth??.94);
 const left=(w-fieldWidth)/2;
 const top=h*.13;
 const bottom=h*.95;
 const spacing=(bottom-top)/(rowCount-1);
-const relief=Math.min(h*.125,fieldWidth*.19);
+const relief=Math.min(h*.125,fieldWidth*.19)*(a.presetParams?.traceRelief??1);
 
 function makeTrace(id,spectrum,binHz){
   const trace=new Float32Array(pointCount);

@@ -6,6 +6,14 @@ const assert=require('node:assert/strict');
  const page=await b.newPage({viewport:{width:1280,height:720}});
  const url='http://localhost:7777/';
  await page.context().addCookies([{name:'putsputs-intro-v1',value:'done',url}]);
+ // A retired alias must not apply its model to the home visual.
+ await page.goto(url+'?preset=mograph-radial-bloom');
+ await page.waitForFunction(()=>window.PresetLinks&&drawCode?.analyticsPreset===PutsOnboarding.homeVisual);
+ assert.deepEqual(await page.evaluate(()=>[PresetLinks.initialPreset,PresetLinks.initialModel]),[null,undefined]);
+ const retired=['couch-velvet-waves','prism-tunnel','shader-ruin-flight','mograph','arrays'];
+ const catalog=await page.evaluate(()=>presetLibrary.entries({includeMerged:true}).map(entry=>entry.value));
+ for(const slug of retired)assert.ok(!catalog.includes('file:presets/'+slug+'.js'),slug);
+ assert.ok(catalog.includes('file:presets/shader-arrays.js'));
  await page.goto(url+'?preset=terrain-history');
  await page.waitForFunction(()=>typeof state!=='undefined'&&state.rows?.length);
  // Deliberate compile failure must leave the previous scene alive.
@@ -14,7 +22,7 @@ const assert=require('node:assert/strict');
  assert.equal(await page.evaluate(()=>drawCode.analyticsPreset),'file:presets/terrain-history.js');
  const cdp=await page.context().newCDPSession(page);
  for(let i=0;i<7;i++){
- for(const name of ['fft-playground','prism-tunnel','terrain-history']){
+ for(const name of ['fft-playground','hyperdrive','terrain-history']){
  const key='file:presets/'+name+'.js';
  await page.evaluate(key=>presetLibrary.load(key),key);
  await page.waitForFunction(key=>drawCode.analyticsPreset===key&&!visualTransition.active,key,{timeout:8000});

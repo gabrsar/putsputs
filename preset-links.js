@@ -9,6 +9,9 @@
    :entry.value==='file:visual.js'?'visual':entry.value.replace(/^file:presets\//,'').replace(/\.(?:js|frag)$/,'');
   byKey.set(key,entry.value);byValue.set(entry.value,key);
  }
+ for(const key of ['shader-nebular-afterglow','shader-nebula-mandala','shader-fractal-halo'])byKey.set(key,byKey.get('shader-nebula-family'));
+ byKey.set('motion-study-03',byKey.get('shader-nebula-drift'));
+ byKey.set('motion-study-25',byKey.get('motion-study-12'));
  byKey.set('zen-line-studies',byKey.get('zen-string-spiral'));
  byKey.set('fractal-mandelbrot',byKey.get('fractal-julia'));
  byKey.set('kaleido-petals',byKey.get('kaleido-liquid'));
@@ -23,7 +26,11 @@
  const settings=['visual-speed','visual-brightness','render-quality','preset-seed'];
  const buttons=[$('share-current'),$('share-visual')].filter(Boolean);
  let current=null,resetTimer;
- const readKey=()=>new URL(location.href).searchParams.get('preset');
+ const readKey=()=>{
+  const params=new URL(location.href).searchParams,key=params.get('preset');
+  if(key==='motion-study-04'||(key==='motion-studies'&&/^0?4$/.test(params.get('study'))))return 'cosmic-pop';
+  return key;
+ };
  const read=()=>byKey.get(readKey())||null;
  const legacyLook=()=>{
   const key=readKey(),model=new URL(location.href).searchParams.get('fractal-model');
@@ -31,7 +38,7 @@
   if(tube>=0)return tube;
   if(key==='relativistic-odyssey'){
    const journey=new URL(location.href).searchParams.get('odyssey-model');
-   if(/^[0-8]$/.test(journey))return Number(journey);
+   if(/^(?:[0-9]|1[0-5])$/.test(journey))return Number(journey);
   }
   if(oldMoGraph.includes(key)){
    const index=oldMoGraph.indexOf(key);
@@ -42,6 +49,13 @@
    if(/^(0|[1-9]\d{0,5})$/.test(raw)&&value<524288&&[4064|262144,14,12288,49152].every(mask=>{
     const group=value&mask;return !(group&(group-1));
    }))return value;
+  }
+  if(key==='shader-nebular-afterglow')return 0;
+  if(key==='shader-nebula-mandala')return 1;
+  if(key==='shader-fractal-halo')return 2;
+  if(key==='shader-nebula-family'){
+   const model=new URL(location.href).searchParams.get('nebula-model');
+   if(/^[0-2]$/.test(model))return Number(model);
   }
   if(key==='zen-line-studies')return 2;
   if(key==='mandelbrot-dive'){
@@ -55,8 +69,26 @@
     const group=value&mask;return !(group&(group-1));
    }))return value;
   }
+  if(key==='motion-study-03')return 4;
+  if(key==='shader-nebula-drift'){
+   const drift=new URL(location.href).searchParams.get('drift-model');
+   if(/^[0246]$/.test(drift))return Number(drift);
+  }
+  if(key==='motion-study-25')return 2;
+  if(key==='motion-study-12'){
+   const variant=new URL(location.href).searchParams.get('falls');
+   return /^[12]$/.test(variant)?Number(variant):0;
+  }
+  if(key==='motion-studies'){
+   const study=new URL(location.href).searchParams.get('study');
+   if(/^(?:0?[1-9]|1[1-8]|2[0-8])$/.test(study))return Number(study)-1;
+  }
+  if(key==='zen-line-atlas'){
+   const drawing=new URL(location.href).searchParams.get('line-model');
+   if(/^(?:[0-35-9]|1[1-6]|2[1-79])$/.test(drawing))return Number(drawing);
+  }
   const variant=new URL(location.href).searchParams.get('zen-model');
-  if(key==='zen-string-spiral'&&/^[0-9]{1,7}$/.test(variant)&&Number(variant)<2**22){
+  if(key==='zen-string-spiral'&&/^[0-9]{1,7}$/.test(variant)&&Number(variant)<2**23){
    const drawing=Number(variant)&131071;
    if(drawing<=65535||(drawing&~240)===65536)return Number(variant);
   }
@@ -68,6 +100,7 @@
  };
  function restoreSettings(){
   const params=new URL(location.href).searchParams;
+  if(typeof PresetSettings!=='undefined')PresetSettings.restorePalette?.(params.get('stage-palette'));
   for(const id of settings){
    const field=$(id),value=params.get(id);
    if(!field||value===null||value.length>80)continue;
@@ -78,8 +111,31 @@
  }
  function address(){
   const url=new URL(location.href),key=byValue.get(current);
+  const journey=typeof PresetSettings!=='undefined'&&PresetSettings.journey;
+  const actorFields=['traveler','pace','character','action'];
+  for(const name of ['world','travel','stay','journey-route',...actorFields]){
+   if(key!=='travessia'&&!(key==='fabrica'&&actorFields.includes(name)))url.searchParams.delete(name);
+   else if(journey?.[name]!=null)url.searchParams.set(name,journey[name]);
+  }
+  if(typeof PresetSettings!=='undefined'){
+   const factory=key==='fabrica'&&PresetSettings.factory;
+   for(const name of Object.keys(PresetSettings.factoryOptions())){
+    const param='factory-'+name;
+    if(factory)url.searchParams.set(param,factory[name]);
+    else if(key!=='fabrica')url.searchParams.delete(param);
+   }
+  }
+  if(key==='shader-nebula-family'&&typeof PresetSettings!=='undefined')url.searchParams.set('nebula-model',String(PresetSettings.modelFor(current)??0));
+  else url.searchParams.delete('nebula-model');
+  if(key==='shader-nebula-drift'&&typeof PresetSettings!=='undefined')url.searchParams.set('drift-model',PresetSettings.modelFor(current)??0);
+  else url.searchParams.delete('drift-model');
   if(key==='vfd'&&typeof PresetSettings!=='undefined')url.searchParams.set('vfd-model',tubes[PresetSettings.modelFor(current)??0]);
   else url.searchParams.delete('vfd-model');
+  const sand=key==='science-chladni'&&typeof PresetSettings!=='undefined'?PresetSettings:null;
+  if(sand?.sandCamera)url.searchParams.set('sand-camera',sand.sandCamera);
+  else if(key!=='science-chladni')url.searchParams.delete('sand-camera');
+  if(sand?.sandStage)url.searchParams.set('sand-stage',sand.sandStage);
+  else if(key!=='science-chladni')url.searchParams.delete('sand-stage');
   const camera=key==='vfd'&&typeof PresetSettings!=='undefined'&&PresetSettings.tubeCamera;
   if(camera){
    url.searchParams.set('vfd-camera','rithym');
@@ -90,10 +146,23 @@
   }
   if(key==='relativistic-odyssey'&&typeof PresetSettings!=='undefined')url.searchParams.set('odyssey-model',PresetSettings.modelFor(current)??0);
   else url.searchParams.delete('odyssey-model');
+  const view=key==='relativistic-odyssey'&&typeof PresetSettings!=='undefined'&&PresetSettings.odysseyView;
+  for(const part of ['cabin','hud']){
+   if(view?.[part])url.searchParams.set('odyssey-'+part,view[part]);
+   else if(view||key!=='relativistic-odyssey')url.searchParams.delete('odyssey-'+part);
+  }
   if(key==='mandelbrot-dive'&&typeof PresetSettings!=='undefined')url.searchParams.set('dive-model',String(PresetSettings.model||0));
   else url.searchParams.delete('dive-model');
-  if(key==='zen-string-spiral'&&typeof PresetSettings!=='undefined')url.searchParams.set('zen-model',PresetSettings.model);
+  if(key==='zen-string-spiral'&&typeof PresetSettings!=='undefined')url.searchParams.set('zen-model',PresetSettings.modelFor(current)??0);
   else url.searchParams.delete('zen-model');
+  if(key==='zen-line-atlas'&&typeof PresetSettings!=='undefined')url.searchParams.set('line-model',PresetSettings.modelFor(current)??0);
+  else url.searchParams.delete('line-model');
+  const falls=key==='motion-study-12'&&typeof PresetSettings!=='undefined'&&PresetSettings.modelFor(current);
+  if(falls)url.searchParams.set('falls',falls);
+  else url.searchParams.delete('falls');
+  if(key==='motion-studies'&&typeof PresetSettings!=='undefined'){
+   url.searchParams.set('study',String(1+(PresetSettings.modelFor(current)??0)).padStart(2,'0'));
+  }else url.searchParams.delete('study');
   if(key==='mograph'&&typeof PresetSettings!=='undefined')url.searchParams.set('mog-model',PresetSettings.modelFor(current)??0);
   else url.searchParams.delete('mog-model');
   if(key==='arrays'&&typeof PresetSettings!=='undefined')url.searchParams.set('array-model',PresetSettings.model);
@@ -101,6 +170,8 @@
   const model=key==='fractal-julia'&&typeof PresetSettings!=='undefined'?PresetSettings.model:undefined;
   if(key==='fractal-julia'&&Number.isInteger(model))url.searchParams.set('fractal-model',model);
   else url.searchParams.delete('fractal-model');
+  if(key&&$('stage-palette')?.value==='dynamic')url.searchParams.set('stage-palette','dynamic');
+  else url.searchParams.delete('stage-palette');
   if(key){
    url.searchParams.set('preset',key);
    for(const id of settings)url.searchParams.set(id,$(id).value);
@@ -111,6 +182,8 @@
   return url;
  }
  function sync(){
+  // A preview behind the tutorial must not replace the visitor's original link.
+  if(window.PutsOnboarding?.active)return;
   const url=address();
   // Shuffle and arrows update in place without flooding browser Back history.
   if(url.href!==location.href)history.replaceState(history.state,'',url.href);
@@ -128,30 +201,35 @@
  async function share(){
   if(!byValue.has(current))return;
   sync();
-  const url=address().href;
+  const url=address().href,sharedVisual=current;
   const entry=window.presetLibrary.entries({includeMerged:true}).find(item=>item.value===current);
   if(navigator.share){
-   try{await navigator.share({title:entry?.name||'putsputs',url});window.putsMetrics?.event('visual_share','shared');return;}
-   catch(error){if(error.name==='AbortError'){window.putsMetrics?.event('visual_share','cancelled');return;}}
+   try{await navigator.share({title:entry?.name||'putsputs',url});window.putsMetrics?.share(sharedVisual,'shared');return;}
+   catch(error){if(error.name==='AbortError'){window.putsMetrics?.share(sharedVisual,'cancelled');return;}}
   }
-  try{await navigator.clipboard.writeText(url);window.putsMetrics?.event('visual_share','copied');status('Link copiado');}
-  catch{window.putsMetrics?.event('visual_share','manual');window.prompt('Copie o link do visual:',url);}
+  try{await navigator.clipboard.writeText(url);window.putsMetrics?.share(sharedVisual,'copied');status('Link copiado');}
+  catch{window.putsMetrics?.share(sharedVisual,'manual');window.prompt('Copie o link do visual:',url);}
  }
  for(const button of buttons){button.disabled=true;button.onclick=share;}
  document.addEventListener('avs-preset-loaded',event=>{current=event.detail.value;sync();});
- document.addEventListener('avs-preset-model-change',()=>{if(current)sync();});
+ document.addEventListener('puts-intro-finished',()=>{
+  if(current===window.PutsOnboarding.homeVisual)sync();
+ });
+ for(const event of ['avs-preset-model-change','avs-palette-ready'])document.addEventListener(event,()=>{if(current)sync();});
+ document.addEventListener('avs-factory-change',()=>{if(byValue.get(current)==='fabrica')sync();});
  const clear=()=>{current=null;sync();};
  document.addEventListener('avs-preset-draft',clear);
  document.addEventListener('avs-editor-user-edit',clear);
  $('codefile')?.addEventListener('change',event=>{if(event.target.files?.length)clear();});
- for(const id of settings)$(id)?.addEventListener('change',()=>{if(current)sync();});
+ for(const id of [...settings,'stage-palette','stage-tint'])$(id)?.addEventListener('change',()=>{if(current)sync();});
  // New-seed applies synchronously in the app, so read the resulting field value.
  $('new-seed')?.addEventListener('click',()=>{if(current)sync();});
  window.addEventListener('popstate',()=>{
   const value=read();if(!value)return;
   restoreSettings();
   $('visual-speed').oninput?.();$('visual-brightness').oninput?.();
-  window.presetLibrary.hold();window.presetLibrary.load(value,{requestedModel:legacyLook()});
+  window.presetLibrary.hold();window.presetLibrary.load(value,{selectionKind:'link',requestedModel:legacyLook()});
  });
- window.PresetLinks={initialPreset:read(),initialModel:legacyLook(),restoreSettings,share};
+ const initialPreset=read();
+ window.PresetLinks={initialPreset,initialModel:initialPreset?legacyLook():undefined,restoreSettings,share};
 })();

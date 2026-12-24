@@ -7,6 +7,7 @@
 const fragment = `#version 300 es
 precision highp float;
 uniform int iQuality;
+uniform vec2 iCorridorTuning;
 precision highp int;
 uniform vec4 iLook;
 bool hasOption(int id){return (int(iLook.x)&(1<<(id-1)))!=0;}
@@ -130,7 +131,7 @@ void mainImage(out vec4 color,in vec2 pixel){
   if(sampleField.a<=.42){
    float density=exp(-d*17.);
    float core=exp(-d*82.);
-   float fog=exp(-distance*.027);
+   float fog=exp(-distance*iCorridorTuning.y);
    light+=transmission*sampleField.rgb*(density*scattering+core*.16)*fog*gain;
    transmission*=1.-density*.038;
   }
@@ -147,7 +148,7 @@ void mainImage(out vec4 color,in vec2 pixel){
  float scattered=(1.-transmission)*smoothstep(.09,.72,r);
  light+=light.brg*(.12*scattered);
  light*=1.-.18*smoothstep(.8,2.2,r);
- color=vec4(1.-exp(-light*(hasOption(3)?.82:1.6)),1.);
+ color=vec4(1.-exp(-light*(hasOption(3)?.82:1.6)*iCorridorTuning.x),1.);
 }
 void main(){mainImage(outputColor,gl_FragCoord.xy);}
 `;
@@ -206,6 +207,8 @@ if (canvas.width !== width) canvas.width = width;
 if (canvas.height !== height) canvas.height = height;
 gl.viewport(0, 0, width, height);
 gl.useProgram(program);
+s.corridorTuningUniform??=gl.getUniformLocation(program,'iCorridorTuning');
+gl.uniform2f(s.corridorTuningUniform,(a.presetParams?.beamExposure??1),(a.presetParams?.fogDepth??0.027));
 gl.uniform3f(resolution, width, height, 1);
 const audio = window.avsShaderUniforms(a, s, s.surface);
 for (let i = 0; i < beamLevels.length; i++) beamLevels[i] = Math.pow(audio.spectrum[i], .85);
@@ -226,7 +229,7 @@ s.presence = ease(s.presence ?? 0, presence, presence > (s.presence ?? 0) ? .13 
 s.drive = ease(s.drive ?? 0, drive, .78);
 // The shared visual delta already includes the live tempo and visual speed control.
 const speed = .60 + .82 * s.presence;
-s.travelClock = (s.travelClock ?? 0) + visualDt * speed;
+s.travelClock = (s.travelClock ?? 0) + visualDt * speed * (a.presetParams?.corridorPace??1);
 gl.uniform1f(travel, s.travelClock);
 gl.uniform2f(response, s.presence, s.drive);
 if (a.drawFinishedShader) a.drawFinishedShader(s.surface,width,height,a,'shader-luminous-corridor');

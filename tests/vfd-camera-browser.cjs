@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 (async()=>{
  const browser=await chromium.launch({channel:'chrome',args:['--mute-audio','--enable-gpu']});
  try{
-  const page=await browser.newPage({viewport:{width:1120,height:630}});
+  const page=await browser.newPage({locale:'pt-BR',viewport:{width:1120,height:630}});
   const url='http://localhost:7777/';
   await page.context().addCookies([{name:'putsputs-intro-v1',value:'done',url}]);
   await page.goto(url+'?preset=vfd&vfd-model=prototype&vfd-camera=macro');
@@ -16,7 +16,105 @@ const assert=require('node:assert/strict');
   assert.doesNotMatch(page.url(),/vfd-route=single/);
   await page.evaluate(()=>document.querySelector('button[title="Manter componente"]').click());
   assert.match(page.url(),/vfd-route=single/);
+  const picker=page.locator('#model-picker');
+  const click=selector=>page.locator(selector).first().click({timeout:3000});
+  const current=page.locator('#segment-current strong');
+  const notice=page.locator('#analytics-notice button[value=no]');
+  if(await notice.isVisible())await notice.click();
+  for(const [width,height] of [[844,390],[568,320],[320,568],[390,844]]){
+   await page.setViewportSize({width,height});
+   await page.waitForSelector('#settings-toggle',{timeout:3000});
+   assert.ok(await page.locator('.preset-deck').evaluate(el=>el.offsetHeight<=56&&el.scrollWidth<=el.clientWidth));
+   assert.equal(await picker.isVisible(),false);
+   await click('#settings-toggle');
+   assert.ok(await page.locator('#compact-bar').isVisible());
+   await click('#segment-close');
+  }
+  await click('#settings-toggle');
+  const initialValue=await current.textContent();
+  await click('#segment-next');
+  assert.notEqual(await current.textContent(),initialValue);
+  await click('#segment-prev');
+  assert.equal(await current.textContent(),initialValue);
+  await click('#segment-current');
+  assert.equal(await picker.locator('.model-options:visible').count(),1);
+  assert.ok(await page.locator('#quick-model').isVisible());
+  await page.keyboard.press('Escape');
+  assert.ok(await page.locator('#compact-bar').isVisible());
+  await click('#segment-list');
+  await click('#segment-menu button:text-is("Zoom")');
+  await click('#segment-current');
+  const zoom=picker.locator('[data-vfd-zoom] button');
+  assert.equal(await zoom.count(),6);
+  assert.equal(await zoom.locator('svg').count(),0);
+  assert.equal(await zoom.evaluateAll(buttons=>new Set(buttons.map(b=>b.offsetTop)).size),1);
+  await click('[data-vfd-zoom] [title="150%"]');
+  assert.equal(await current.textContent(),'150%');
+  await click('#segment-close');
+  await click('#settings-toggle');
+  assert.equal(await current.textContent(),'150%');
+  await click('#segment-list');
+  await click('#segment-menu button:text-is("Efeitos")');
+  assert.equal(await page.locator('#segment-next').isVisible(),false);
+  const count=Number(await current.textContent());
+  await click('.effect-switch[aria-label="HDR"]');
+  assert.equal(Math.abs(Number(await current.textContent())-count),1);
+  assert.equal(await picker.locator('.model-options:visible').count(),1);
+  await click('#segment-close');
+  await click('#settings-toggle');
+  for(const id of ['quick-variation','quick-colors']){
+   await click('#segment-list');
+   const name=await page.locator('#'+id).getAttribute('aria-label');
+   await click('#segment-menu button:text-is("'+name+'")');
+   await click('#segment-current');
+   assert.ok(await page.locator('#'+id+' button').first().isVisible());
+  }
+  await click('#segment-close');
+  await click('#deck-more');
+  assert.ok(await page.locator('#full').isVisible());
+  await page.keyboard.press('Escape');
+  await page.setViewportSize({width:1120,height:630});
+  await page.waitForSelector('.visual-tools #full',{timeout:3000});
   await page.goto(url+'tests/vfd.html');
+  const pan=await page.evaluate(()=>{
+   p.width=640;p.height=360;
+   a.presetParams.tubeCamera=0;
+   plate('azure');
+   function step(zoom,x,dt=1/60,inside=true){
+    a.analysisDt=dt;a.presetParams.tubeZoom=zoom;
+    a.mouse={nx:x,ny:.5,inside};
+    draw();
+    return s.renderer.pick(.5,.5)[0];
+   }
+   const initial=[0,1,2].map(z=>step(z,1));
+   const response=[];
+   for(const hz of [30,60,120]){
+    step(0,.5);
+    for(let i=0;i<hz/5;i++)step(5,1,1/hz);
+    response.push(s.renderer.pick(.5,.5)[0]);
+   }
+   const end=step(5,1),left=[];
+   for(let i=0;i<14;i++)left.push(step(5,0,.1));
+   const held=step(5,.5,.1,false);
+   const extents=[];
+   for(const z of [3,4,5]){
+    for(let i=0;i<14;i++)step(z,1,.1);
+    extents.push(s.renderer.pick(.5,.5)[0]);
+   }
+   a.presetParams.tubeCalm=1;
+   const calm=step(5,0);
+   a.presetParams.tubeCalm=0;step(0,.5);a.mouse=null;
+   return {initial,response,end,left,held,extents,calm};
+  });
+  assert(pan.initial.every(x=>Math.abs(x-600)<5));
+  assert(Math.max(...pan.response)-Math.min(...pan.response)<3);
+  assert(pan.response[0]>630&&pan.end<pan.extents[2]);
+  assert(pan.left.every((x,i)=>!i||x<=pan.left[i-1]+1));
+  assert(Math.abs(pan.held-pan.left.at(-1))<2);
+  assert(pan.extents[0]>700&&pan.extents[0]<pan.extents[1]&&pan.extents[1]<pan.extents[2]);
+  // Picking includes glass parallax (up to 3.5 units in each direction).
+  assert(Math.abs(pan.calm-pan.held)<7);
+  console.log('Zoom pan at 30/60/120 Hz',pan.response,'limits',pan.extents);
   const stats=await page.evaluate(async()=>{
    const gl=s.renderer.gl,seen=[],times=[];
    p.width=640;p.height=360;
@@ -55,7 +153,7 @@ const assert=require('node:assert/strict');
    a.mouse=null;
    const macros=new Set();
    const hardware=s.hardware;
-   for(let j=0;j<6;j++){
+   for(let j=0;j<12;j++){
     s.camera.age=30;step();
     s.camera.elapsed=s.camera.span;step();
     s.camera.elapsed=s.camera.span;step();

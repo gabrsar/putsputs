@@ -6,6 +6,37 @@ const section=source.slice(source.indexOf(' const meters='),source.indexOf(' con
 const {models,layouts,modelOptions,restoreModel}=new Function(section+';return {models,layouts,modelOptions,restoreModel}')();
 const options=(key,record)=>modelOptions(key,models[key].slice(1),record,false);
 
+test('Factory parameters are bounded, link-aware and independent of Travessia styling',()=>{
+ const definitions=source.slice(source.indexOf(' const slider='),source.indexOf(' function refreshFilter'));
+ const sceneSettings=source.slice(source.indexOf(' const worlds='),source.indexOf(' // Named choices are variants by default.'));
+ const binding=source.slice(source.indexOf(' function bind('),source.indexOf(' const defaultTint='));
+ const key='file:presets/fabrica.js',saved={[key]:{factory:{bots:.5},edits:{}}};
+ const stageLook={style:0};
+ const location={search:'?preset=fabrica&factory-density=0&factory-attacks=2&factory-pollution=NaN&factory-cycle=0&factory-events=4'};
+ const bind=new Function('saved','stageLook','location',definitions+sceneSettings+binding+';return bind')(saved,stageLook,location);
+ const look=bind(key);
+ assert.deepEqual(look.values.journey,{traveler:'1',character:'male',pace:'walk',action:'auto'});
+ location.search='?preset=fabrica&pace=music';
+ assert.equal(bind(key).values.journey.pace,'walk');
+ const factory={density:0,attacks:2,bots:.5,pollution:1,cycle:0,events:3};
+ assert.deepEqual(look.values.factory,factory);
+ assert.deepEqual(look.fields.filter(field=>field.factory).map(field=>field.name),Object.keys(factory));
+ stageLook.style=1;look.load();
+ assert.equal(look.fieldValue('bots'),.5);
+ assert.deepEqual(look.values.factory,factory);
+ location.search='?preset=fabrica&world=jade&travel=shuffle&character=alien&pace=jog&action=push&traveler=0';
+ assert.deepEqual(bind(key).values.journey,{traveler:'0',character:'alien',pace:'jog',action:'push'});
+ saved[key].journey={traveler:'1',character:'neutral',pace:'sprint',action:'carry'};
+ location.search='?preset=travessia&world=fabrica&character=female&pace=walk&action=think';
+ assert.deepEqual(bind(key).values.journey,saved[key].journey);
+ const journey=bind('file:presets/travessia.js');
+ assert.equal(journey.values.journey.world,'fabrica');
+ assert.equal(journey.values.journey.character,'female');
+ assert.equal(journey.values.journey.action,'think');
+ assert.equal(journey.values.journey.travel,'auto');
+ assert.equal(journey.values.factory,undefined);
+});
+
 test('Every model has one control and older single selections survive',()=>{
  const seen=new Set();
  for(const [key,[field,...labels]] of Object.entries(models)){
@@ -13,13 +44,29 @@ test('Every model has one control and older single selections survive',()=>{
    const {packed,value,rows,effects}=options(key,key.endsWith("shader-storm.js")?{mods:model?1<<(model-1):0}:{model});
    if(packed)seen.add(key.slice(5).split('/').pop().split('.')[0]);
    const ids=rows.flat().filter(Boolean).concat(effects).sort((a,b)=>a-b);
+   if(key.endsWith('/relativistic-odyssey.js')){
+    assert.deepEqual(ids,[7,9,12,13,15]);
+    assert.equal(value,model||12);
+    continue;
+   }
    assert.deepEqual(ids,labels.flatMap((label,i)=>i&&label?[i]:[]),key);
-   if(!packed)assert.equal(value,model);
+   // Nebula Fall opens Mandala for the legacy Nebular Afterglow selection (0).
+   if(!packed)assert.equal(value,key.endsWith('/shader-nebula-family.js')&&model===0?1:model,key);
    else if(model&&labels[model])assert.ok(value&(1<<(model-1)),key);
    else assert.equal(value,key.endsWith("shader-aperture-run.js")?240:0);
   }
  }
  assert.deepEqual(seen,new Set(Object.keys(layouts)));
+});
+
+test('Zen retires local dithering without shifting variants or effects',()=>{
+ const key='file:presets/zen-string-spiral.frag';
+ const drawing=65536,effects=131072|4194304;
+ const result=options(key,{mods:drawing|effects|240});
+ assert.deepEqual(result.rows,[[0,10,11,12,13,14,15,16,17,1,2,9]]);
+ assert.deepEqual(result.effects,[18,19,20,21,22,23]);
+ assert.equal(result.value,drawing|effects);
+ assert.equal(options(key,{mods:65552}).value,65536);
 });
 
 test('Orbital peaks discard retired weather flags and preserve the saved look',()=>{
@@ -70,6 +117,33 @@ test('Odyssey effect switches default on and preserve the saved visor and camera
  assert.equal(restored.values.vignette,0);
  assert.equal(restored.values.visor,1);
  assert.equal(restored.values.model,8);
+});
+
+test('Odyssey keeps legacy cabin links outside the five journeys',()=>{
+ const key='file:presets/relativistic-odyssey.js',labels=models[key].slice(1);
+ const record={model:14};
+ restoreModel(key,labels,record);
+ const {rows,value}=options(key,record);
+ assert.equal(value,14);
+ assert.equal(rows[0].includes(14),false);
+ assert.deepEqual(rows[0],[12,9,15,7,13]);
+ assert.equal(labels[15],'Black hole scenery');
+});
+
+test('Odyssey keeps the metric independent of styling and supports overriding Ergosphere spin',()=>{
+ const key='file:presets/relativistic-odyssey.js';
+ const definitions=source.slice(source.indexOf(' const slider='),source.indexOf(' function refreshFilter'));
+ const binding=source.slice(source.indexOf(' function bind('),source.indexOf(' const defaultTint='));
+ const saved={[key]:{model:5,edits:{}}};
+ const {bind,limitPartner}=new Function('saved','stageLook',definitions+binding+';return {bind,limitPartner}')(saved,{style:2,levels:{}});
+ const look=bind(key);
+ assert.deepEqual([look.values.spin,look.values.charge,look.values.magnetism],[.84,0,0]);
+ saved[key].edits[2]={spin:0,charge:.6,magnetism:.75};
+ look.load();
+ assert.deepEqual([look.values.spin,look.values.charge,look.values.magnetism],[0,.6,.75]);
+ assert.equal(limitPartner(.6,-.95),-.8);
+ assert.equal(limitPartner(-.8,.95),.6);
+ assert.equal(limitPartner(1,.95),0);
 });
 
 test('Style, intensity and common edits carry across presets',()=>{
@@ -134,16 +208,18 @@ test('Shuffle picks one look on load and keeps it until the next selection',()=>
  assert.equal(bind(key).values.model,2);
 });
 
-test('Fixed shuffle intervals ignore musical changes and only randomize at the boundary',()=>{
+test('Shuffle warms only the next eligible preset and waits for the fixed boundary',async()=>{
  const vm=require('node:vm');
  const librarySource=fs.readFileSync(require.resolve('../preset-library.js'),'utf8');
  const clock=librarySource.slice(librarySource.indexOf('  let revision=0,loading='),librarySource.indexOf("  const credit=document.getElementById('visual-credit')"));
  let now=0;
- const events=[],timers=new Map(),picker={value:'15',style:{setProperty(){}}};
+ const events=[],hints=[],timers=new Map(),picker={value:'15',style:{setProperty(){}}};
  const features={revision:1,db:-15,shape:[0,1]};
  const context={
-  performance:{now:()=>now},window:{},a:{features},select:{value:'a'},
-  library:['a','b','c'],entryValue:value=>value,included:()=>true,available:()=>true,
+  performance:{now:()=>now},window:{navigator:{connection:{}}},a:{features},select:{value:'file:a'},
+  library:['file:a','file:b','file:c'],entryValue:value=>value,included:()=>true,available:()=>true,
+  getCode:async value=>value,MilkDrop:{isPreset:()=>false},ShaderStudio:{isShader:()=>true},
+  StageRenderer:{warm:code=>hints.push([now,code])},
   matchMedia:()=>({matches:false}),CustomEvent:class{},setInterval:(fn,ms)=>timers.set(ms,fn),
   document:{hidden:false,addEventListener(){},dispatchEvent(){},
    getElementById:id=>id==='shuffle-interval'?picker:{checked:false,addEventListener(){}}},
@@ -154,10 +230,14 @@ test('Fixed shuffle intervals ignore musical changes and only randomize at the b
  for(now=500;now<=30500;now+=500){
   features.db=now%4000<2000?-12:-90;
   features.shape.reverse();
+  context.a.gpuFrameMs=now<12000?17:5;
+  context.window.navigator.connection.saveData=now>=25000;
   timers.get(500)();
+  await new Promise(resolve=>setImmediate(resolve));
  }
  assert.deepEqual(events.map(([time,,randomized])=>[time,randomized]),[[0,true],[15000,true],[30000,true]]);
  assert.notEqual(events[0][1],events[1][1]);
+ assert.deepEqual(hints,[[12000,events[1][1]]]);
 });
 
 test('musical switches stack, mute and restore without changing geometry',()=>{
@@ -221,4 +301,37 @@ test('The unified music wall restores both old offsets, route and instrument swi
   assert.equal(record.model,9);
   assert.equal(options(key,record).value,2048|128|8|256);
  }
+});
+
+test('Stellar Drift removes the planet while preserving the saved galaxy bit',()=>{
+ const key='file:presets/shader-nebula-drift.js';
+ assert.deepEqual(options(key,{mods:3}).effects,[2]);
+ const {rows,choose}=options(key,{mods:2});
+ assert.deepEqual(rows,[[0,3]]);
+ assert.equal(choose(2,rows[0],3),6);
+ assert.equal(choose(6,rows[0],0),2);
+ for(const mods of [0,1,2,3,4,5,6,7])assert.equal(options(key,{mods}).value,mods&6);
+});
+
+test('Travessia restores and validates character, performance and all paces',()=>{
+ const definitions=source.slice(source.indexOf(' const worlds='),source.indexOf(' function journeyControls('));
+ const options=new Function(definitions+';return journeyOptions')();
+ const defaults=options();
+ assert.equal(defaults.character,'male');
+ assert.equal(defaults.action,'auto');
+ assert.equal(defaults.traveler,'1');
+ const characters=['male','female','neutral','alien'];
+ const actions=['auto','contemplate','despair','pull','push','carry','think','fear','escape','recover','tired','stumble','relief','second'];
+ const paces=['music','slow','walk','run','jog','sprint'];
+ for(const [name,values] of Object.entries({character:characters,action:actions,pace:paces})){
+  for(const value of values){
+   const params=new URLSearchParams({[name]:value,traveler:'0'});
+   const restored=options({},params);
+   assert.equal(restored[name],value);
+   assert.equal(restored.traveler,'0');
+   assert.equal(options(restored)[name],value);
+  }
+  assert.equal(options({[name]:'invalid'},new URLSearchParams({[name]:'invalid'}))[name],defaults[name]);
+ }
+ assert.equal(options({character:'female'},new URLSearchParams('character=alien')).character,'alien');
 });

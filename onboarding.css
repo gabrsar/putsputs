@@ -100,7 +100,7 @@ html[data-intro] :is(.app-header,.preset-deck){opacity:1!important;filter:none!i
 html[data-intro] :is(.app-header,.preset-deck,.viewer-top,.side-panel,.status-line){
  visibility:hidden!important;
 }
-html[data-intro] :is(button,select,input,textarea,summary,a[href],[role=button]):not(.intro-highlight,.intro-highlight *,#intro-panel *,html[data-intro=choose] #source-panel *,#capture-guide[open] *){
+html[data-intro] :is(button,select,input,textarea,summary,a[href],[role=button]):not(.intro-highlight,.intro-highlight *,#intro-panel *,html[data-intro=choose] #source-panel *,#capture-guide[open] *,#missing-track[open] *){
  visibility:hidden!important;pointer-events:none!important;
 }
 html[data-intro] .intro-highlight{visibility:visible!important;pointer-events:auto!important}

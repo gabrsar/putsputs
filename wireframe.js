@@ -1,4 +1,5 @@
 const Wireframe = (() => {
+  const makeCanvas=()=>typeof document==='undefined'?new OffscreenCanvas(1,1):document.createElement('canvas');
   const tau = 2 * Math.PI;
   const frequencies = [32, 75, 180, 460, 1200, 3600, 15000];
   const hues = [16, 43, 145, 184, 226, 291];
@@ -105,13 +106,13 @@ const Wireframe = (() => {
     return normals.map(normal => ordered.find(face => dot(face.normal,normal) > .99));
   }
 
-  function build(shape, detailed, kind = 'solid') {
+  function build(shape, detailed, kind = 'solid', sparse = false) {
     const pointsOnly = kind === 'points', linesOnly = kind === 'lines';
     const mesh = {vertices: [], edges: pointsOnly ? null : [], tiles: kind === 'solid' ? [] : null};
     if (shape === 'sphere' || shape === 'rounded-cube') {
       const band = (_,v) => v*(hues.length-1)/hues.length;
-      const columns = pointsOnly ? (detailed ? 192 : 112)
-        : linesOnly ? (detailed ? 112 : 64) : (detailed ? 60 : 40);
+      const columns = pointsOnly ? (sparse ? 64 : detailed ? 192 : 112)
+        : linesOnly ? (sparse ? 40 : detailed ? 112 : 64) : (sparse ? 24 : detailed ? 60 : 40);
       patch(mesh, columns, columns/2, (u,v) => {
         const latitude = Math.PI*v;
         const direction = [Math.sin(latitude)*Math.cos(tau*u),Math.cos(latitude),Math.sin(latitude)*Math.sin(tau*u)];
@@ -123,9 +124,9 @@ const Wireframe = (() => {
     } else if (shape === 'torus' || shape === 'mobius') {
       const mobius = shape === 'mobius';
       const band = u => u;
-      const columns = pointsOnly ? (detailed ? 216 : 120)
-        : linesOnly ? (detailed ? 120 : 72) : (detailed ? 72 : 48);
-      const rows = pointsOnly ? (detailed ? 72 : 40)
+      const columns = pointsOnly ? (sparse ? 72 : detailed ? 216 : 120)
+        : linesOnly ? (sparse ? 48 : detailed ? 120 : 72) : (sparse ? 30 : detailed ? 72 : 48);
+      const rows = pointsOnly ? (sparse ? 24 : detailed ? 72 : 40)
         : linesOnly ? (mobius ? (detailed ? 24 : 14) : (detailed ? 42 : 26))
         : (mobius ? 8 : 20);
       patch(mesh, columns, rows, (u,v) => {
@@ -147,7 +148,7 @@ const Wireframe = (() => {
     } else {
       const faces = polyhedron(shape);
       const sides = faces.reduce((total,face) => total+face.points.length,0);
-      const steps = pointsOnly ? Math.floor(Math.sqrt((detailed ? 20500 : 6200)/sides))
+      const steps = pointsOnly ? Math.floor(Math.sqrt((sparse ? 2400 : detailed ? 20500 : 6200)/sides))
         : linesOnly ? (detailed ? 9 : 6) : (detailed ? 5 : 3);
       faces.forEach((face,index) => {
         const band = (index % hues.length)/hues.length;
@@ -185,7 +186,7 @@ const Wireframe = (() => {
         const overlap = Math.max(0, Math.log(Math.min(high, group.high) / Math.max(low, group.low)));
         if (!overlap) continue;
         const db = group.db ?? -120;
-        const volume = a.visualLevel ? a.visualLevel(db) : (db + 80) / 55;
+        const volume = group.recordedLevel ?? (a.visualLevel ? a.visualLevel(db) : (db + 80) / 55);
         total += (group.enabled ? Math.max(0, Math.min(1, volume)) : 0) * overlap;
         weight += overlap;
       }
@@ -287,7 +288,7 @@ const Wireframe = (() => {
     const scale = Math.min(.5,720/Math.max(w,h));
     const width = Math.max(1,Math.round(w*scale)), height = Math.max(1,Math.round(h*scale));
     if (!s.optics || s.optics.frame.width !== width || s.optics.frame.height !== height) {
-      s.optics = {frame:document.createElement('canvas')};
+      s.optics = {frame:makeCanvas()};
       s.optics.frame.width = width;
       s.optics.frame.height = height;
     }
@@ -295,7 +296,7 @@ const Wireframe = (() => {
     const {frame} = optics;
     function buffer(name) {
       if (!optics[name]) {
-        const canvas = document.createElement('canvas');
+        const canvas = makeCanvas();
         canvas.width = width;
         canvas.height = height;
         optics[name] = canvas.getContext('2d');
@@ -351,6 +352,135 @@ const Wireframe = (() => {
     ctx.restore();
   }
 
+  // One premultiplied layer, in the same depth and frequency order as Canvas.
+  // The two vec4s describe a quad, a segment (radius > 0), or a disc (< 0).
+  function orbitalLayer(){
+    const canvas=makeCanvas();
+    const gl=canvas.getContext('webgl2',{alpha:true,depth:false,stencil:false,antialias:true,premultipliedAlpha:true});
+    if(!gl)return null;
+    const program=gl.createProgram(),buffer=gl.createBuffer();
+    function dispose(){
+      gl.deleteProgram(program);gl.deleteBuffer(buffer);
+      gl.getExtension('WEBGL_lose_context')?.loseContext();
+    }
+    function attach(type,source){
+      const shader=gl.createShader(type);
+      gl.shaderSource(shader,source);gl.compileShader(shader);
+      gl.attachShader(program,shader);gl.deleteShader(shader);
+    }
+    attach(gl.VERTEX_SHADER,`#version 300 es
+      layout(location=0) in vec4 ab;
+      layout(location=1) in vec4 cd;
+      layout(location=2) in vec4 tint;
+      layout(location=3) in float radius;
+      uniform vec2 extent;
+      uniform float pixel;
+      flat out vec4 ink;
+      flat out float r;
+      out vec2 local;
+      void main(){
+        int i=gl_VertexID;
+        vec2 q=vec2((i&1)*2-1,i-1-(i&1)),p;
+        ink=tint;r=radius;local=vec2(0.);
+        if(radius<0.){
+          local=q*(pixel-radius);
+          p=ab.xy+local;
+        }else if(radius>0.){
+          vec2 delta=ab.zw-ab.xy;
+          vec2 dir=delta/max(length(delta),.00001);
+          local.y=q.y*(radius+pixel);
+          p=(q.x<0.?ab.xy:ab.zw)+vec2(-dir.y,dir.x)*local.y;
+        }else{
+          p=i==0?ab.xy:i==1?ab.zw:i==2?cd.zw:cd.xy;
+          // Overlap adjacent faces by the half-width of the original stroke.
+          vec2 outwards=p-.25*(ab.xy+ab.zw+cd.xy+cd.zw);
+          p+=.36*outwards/max(length(outwards),.00001);
+        }
+        gl_Position=vec4(p*extent,0.,1.);
+      }`);
+    attach(gl.FRAGMENT_SHADER,`#version 300 es
+      precision highp float;
+      flat in vec4 ink;
+      flat in float r;
+      in vec2 local;
+      uniform float pixel;
+      out vec4 color;
+      void main(){
+        float d=r<0.?length(local):abs(local.y);
+        float a=ink.a;
+        if(r>0.)a*=clamp(.5+(r-d)/pixel,0.,min(1.,2.*r/pixel));
+        if(r<0.)a*=clamp(.5+(-r-d)/pixel,0.,1.)*min(1.,-2.*r/pixel);
+        color=vec4(ink.rgb*a,a);
+      }`);
+    gl.linkProgram(program);
+    if(!gl.getProgramParameter(program,gl.LINK_STATUS)){
+      const message=gl.getProgramInfoLog(program);dispose();throw Error(message);
+    }
+    gl.useProgram(program);
+    const extent=gl.getUniformLocation(program,'extent'),pixel=gl.getUniformLocation(program,'pixel');
+    const stride=10;
+    gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+    for(let i=0;i<4;i++){
+      gl.enableVertexAttribArray(i);
+      gl.vertexAttribPointer(i,i===3?1:4,i===2?gl.UNSIGNED_BYTE:gl.FLOAT,i===2,stride*4,i===3?36:i*16);
+      gl.vertexAttribDivisor(i,1);
+    }
+    gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
+    let data=new Float32Array(8192*stride),used=0,capacity=0;
+    let color,colors=new Uint32Array(data.buffer);
+    function tint(h,s,l,a){
+      h=((h%360)+360)%360/30;l=Math.max(0,Math.min(1,l*.01));
+      const c=s*.01*Math.min(l,1-l);
+      function channel(k){return l-c*Math.max(-1,Math.min(1,k-3,9-k));}
+      color=Math.round(255*channel(h))|(Math.round(255*channel((h+8)%12))<<8)
+        |(Math.round(255*channel((h+4)%12))<<16)|(Math.round(255*Math.min(1,a))<<24);
+    }
+    function append(x,y,u,v,r,points){
+      if(used===data.length){
+        const next=new Float32Array(used*2);next.set(data);data=next;colors=new Uint32Array(data.buffer);
+      }
+      data[used]=x;data[used+1]=y;data[used+2]=u;data[used+3]=v;
+      if(points){
+        data[used+4]=points[2][0];data[used+5]=points[2][1];
+        data[used+6]=points[3][0];data[used+7]=points[3][1];
+      }
+      colors[used+8]=color;data[used+9]=r;used+=stride;
+    }
+    return {dispose,
+      tile(points,h,s,l){
+        tint(h,s,l,1);append(points[0][0],points[0][1],points[1][0],points[1][1],0,points);
+      },
+      lines(values,h,l,a,width){
+        tint(h,90,l,a);
+        for(let i=0;i<values.length;i+=4)append(values[i],values[i+1],values[i+2],values[i+3],width*.5);
+      },
+      discs(values,h,l,a,r){
+        tint(h,100,l,a);
+        for(let i=0;i<values.length;i+=2)append(values[i],values[i+1],0,0,-r);
+      },
+      present(ctx,w,h,stats){
+        const allocate=canvas.width!==ctx.canvas.width||canvas.height!==ctx.canvas.height||capacity<data.byteLength;
+        if(canvas.width!==ctx.canvas.width)canvas.width=ctx.canvas.width;
+        if(canvas.height!==ctx.canvas.height)canvas.height=ctx.canvas.height;
+        gl.viewport(0,0,canvas.width,canvas.height);gl.clear(gl.COLOR_BUFFER_BIT);
+        gl.uniform2f(extent,2/w,-2/h);gl.uniform1f(pixel,w/canvas.width);
+        if(capacity<data.byteLength){
+          gl.bufferData(gl.ARRAY_BUFFER,data.byteLength,gl.DYNAMIC_DRAW);
+          capacity=data.byteLength;
+        }
+        stats.uploadBytes=used*4;
+        if(used){
+          gl.bufferSubData(gl.ARRAY_BUFFER,0,data,0,used);
+          gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,used/stride);
+        }
+        used=0;
+        if(gl.isContextLost()||(allocate&&gl.getError()!==gl.NO_ERROR))return false;
+        ctx.drawImage(canvas,-w/2,-h/2,w,h);
+        return true;
+      }
+    };
+  }
+
   function draw(p, a, s, legacyShape) {
     const model = a.presetParams?.model ?? 0;
     const effects = legacyShape ? 0 : model;
@@ -367,26 +497,29 @@ const Wireframe = (() => {
     const meshVisible = !(effects & hideMesh);
     const showPoints = meshVisible && (pointsOnly || pointsAccent);
     const showLines = meshVisible && (!pointsOnly || linesAccent);
-    const detailed = (a.renderScale ?? 1) >= .85 && Math.min(p.width,p.height) >= 600;
+    const tier = a.shaderTier ?? 3;
+    const sparse = tier === 0;
+    const detailed = tier >= 2 && (a.renderScale ?? 1) >= .85 && Math.min(p.width,p.height) >= 600;
     const detailedSolid = detailed && !pointsOnly;
-    if (!s.mesh || s.shape !== shape || s.detailedSolid !== detailedSolid) {
-      s.mesh = build(shape, detailedSolid);
+    if (!s.mesh || s.shape !== shape || s.detailedSolid !== detailedSolid || s.sparse !== sparse) {
+      s.mesh = build(shape, detailedSolid, 'solid', sparse);
       s.detailedSolid = detailedSolid;
-      if (s.shape !== shape) {
+      if (s.shape !== shape || s.sparse !== sparse) {
+        s.sparse = sparse;
         s.points = null;
         s.lineMesh = null;
       }
       s.shape = shape;
     }
     if (showPoints && (!s.points || s.detailedPoints !== detailed)) {
-      s.points = build(shape,detailed,'points');
+      s.points = build(shape,detailed,'points',sparse);
       s.detailedPoints = detailed;
     }
     if (showLines && (!s.lineMesh || s.detailedLines !== detailed)) {
-      s.lineMesh = build(shape,detailed,'lines');
+      s.lineMesh = build(shape,detailed,'lines',sparse);
       s.detailedLines = detailed;
     }
-    const {vertices, edges, tiles} = s.mesh;
+    const {edges, tiles} = s.mesh;
     const levels = readLevels(a, s);
     const energy = Math.max(...levels);
     const t = a.time ?? 0;
@@ -407,6 +540,8 @@ const Wireframe = (() => {
     const hue = band => sampleSpectrum(hues,band,true);
     const spectrum = showPoints ? readSpectrum(a,s) : null;
     const ctx = p.drawingContext, w = p.width, h = p.height, size = Math.min(w, h);
+    const projectionScale = size*(a.presetParams?.orbitalScale??1)*(pointsOnly ? .35 : .34)*4;
+    const reliefStrength = a.presetParams?.reliefStrength??1;
     const automaticYaw = .57 + t * (shape === 'cube' ? .40 : .23);
     const automaticPitch = (shape === 'torus' || shape === 'mobius' ? .66 : .27) + .13 * Math.sin(t * .37);
     const drag = !legacyShape && a.orbitDrag;
@@ -421,13 +556,26 @@ const Wireframe = (() => {
     const pitch = s.orbitView?.pitch ?? automaticPitch;
     const cy = Math.cos(yaw), sy = Math.sin(yaw), cp = Math.cos(pitch), sp = Math.sin(pitch);
 
-    function project([x,y,z]) {
+    // Avoid building intermediate displacement and inset vectors for
+    // every vertex. Project into stable storage for the lifetime of a mesh.
+    function project(vertex, motion, inset, out) {
+      const {point,normal,center}=vertex;
+      let x=point[0]+normal[0]*motion;
+      let y=point[1]+normal[1]*motion;
+      let z=point[2]+normal[2]*motion;
+      if(inset){
+        if(center){
+          x=center[0]+(x-center[0])*.89;
+          y=center[1]+(y-center[1])*.89;
+          z=center[2]+(z-center[2])*.89;
+        }else{x*=.955;y*=.955;z*=.955;}
+      }
       const away = z*cy - x*sy;
       const depth = away*cp - y*sp;
-      const scale = size*(pointsOnly ? .35 : .34)*4/(4-depth);
+      const scale = projectionScale/(4-depth);
       const px = (x*cy+z*sy)*scale, py = -(y*cp+away*sp)*scale;
       const lens = shape === 'sphere' ? 1+.24*(px*px+py*py)/Math.max(1,size*size) : 1;
-      return [px*lens*zoom,py*lens*zoom,depth];
+      out[0]=px*lens*zoom;out[1]=py*lens*zoom;out[2]=depth;return out;
     }
     function direction(band) {
       if (legacyShape || effects & expandOnly) return 1;
@@ -439,48 +587,70 @@ const Wireframe = (() => {
       return strength*(.78+.22*Math.cos(t*4+band*tau));
     }
 
-    const wire = showLines ? s.lineMesh.vertices.map(({point,normal,band,weight}) => {
-      const motion = weight*direction(band)*relief(band,power(band));
-      return project(add(point,mul(normal,motion)));
-    }) : [];
-    const solid = coreHidden ? [] : vertices.map(({point,normal,band,weight,center}) => {
-      const motion = weight*direction(band)*relief(band,power(band));
-      const moved = add(point,mul(normal,motion));
-      // Keep the gap small, including around the hole in the torus.
-      const inset = center ? add(center,mul(sub(moved,center),.89)) : mul(moved,.955);
-      return project(inset);
-    });
+    function projectMesh(mesh, inset){
+      const points=mesh.projected??=mesh.vertices.map(()=>[0,0,0]);
+      for(let i=0;i<points.length;i++){
+        const vertex=mesh.vertices[i],band=vertex.band;
+        project(vertex,vertex.weight*direction(band)*relief(band,power(band))*reliefStrength,inset,points[i]);
+      }
+      return points;
+    }
+    const wire=showLines?projectMesh(s.lineMesh,false):null;
+    const solid=coreHidden?null:projectMesh(s.mesh,true);
 
     ctx.save();
     drawBackground(ctx,w,h,t,levels,s,!legacyShape);
     ctx.translate(w/2,h/2);
 
-    const layers = Array.from({length:80}, () => ({tiles:[], dots:new Map(), lines:new Map()}));
-    const bucket = depth => layers[Math.max(0,Math.min(layers.length-1,Math.floor((depth+1.6)*25)))];
+    // Low tiers group more depths into one path, retaining painter order
+    // between the front, back and solid core.
+    const layerCount = sparse ? 24 : tier === 1 ? 48 : 80;
+    // Keep bucket storage, but rebuild map insertion order each frame so
+    // overlapping paths retain their original painter order.
+    if(s.layers?.length!==layerCount)
+      s.layers=Array.from({length:layerCount},()=>({tiles:[],dots:new Map(),lines:new Map()}));
+    const layers=s.layers,paths=s.paths??=[],faces=s.faces??=[];
+    let pathCount=0,faceCount=0;
+    for(const layer of layers){
+      layer.tiles.length=0;layer.dots.clear();layer.lines.clear();
+    }
+    function batch(map,key){
+      let path=map.get(key);
+      if(!path){
+        path=paths[pathCount++]??=[];
+        path.length=0;map.set(key,path);
+      }
+      return path;
+    }
+    const bucket = depth => layers[Math.max(0,Math.min(layers.length-1,Math.floor((depth+1.6)*(layerCount/3.2))))];
     for (const [a,b,c,d,band] of coreHidden || coreWire ? [] : tiles) {
-      const points = [solid[a],solid[b],solid[c],solid[d]];
-      const normal = cross(sub(points[2],points[0]),sub(points[3],points[1]));
-      const length = Math.hypot(...normal);
-      if (!length) continue;
-      const light = Math.min(1,Math.abs(normal[2])/length*.65+.35);
-      bucket(points.reduce((sum,point) => sum+point[2],0)/4).tiles.push({points,band,light});
+      const A=solid[a],B=solid[b],C=solid[c],D=solid[d];
+      const x=C[0]-A[0],y=C[1]-A[1],z=C[2]-A[2];
+      const u=D[0]-B[0],v=D[1]-B[1],w=D[2]-B[2],nz=x*v-y*u;
+      const length=Math.hypot(y*w-z*v,z*u-x*w,nz);
+      if(!length)continue;
+      const face=faces[faceCount++]??={points:[]};
+      face.points[0]=A;face.points[1]=B;face.points[2]=C;face.points[3]=D;
+      face.band=band;face.light=Math.min(1,Math.abs(nz)/length*.65+.35);
+      bucket((A[2]+B[2]+C[2]+D[2])/4).tiles.push(face);
     }
     if (showPoints) {
       const paletteSteps = 24;
       const crest = t*4;
-      for (const {point,normal,band,weight,ridge,texture} of s.points) {
+      const scratch=[0,0,0];
+      for (const vertex of s.points) {
+        const {band,weight,ridge,texture}=vertex;
         const strength = power(band);
         const detailBand = band + .078 + .07*Math.sin(texture*.11-crest*.18);
         const fine = sampleSpectrum(spectrum,detailBand)*Math.sqrt(strength);
         const wave = .5+.5*Math.sin(ridge-crest+1.8*Math.sin(texture*.3+crest*.35));
-        const motion = weight*direction(band)*(relief(band,strength)+(.18*strength+.76*fine)*wave**2);
-        const [x,y,depth] = project(add(point,mul(normal,motion)));
+        const motion = weight*direction(band)*(relief(band,strength)+(.18*strength+.76*fine)*wave**2)*reliefStrength;
+        const [x,y,depth] = project(vertex,motion,false,scratch);
         const frequency = Math.round((band+.04*wave)*paletteSteps)%paletteSteps;
         const shine = Math.min(4,Math.floor((strength*.32+fine*.43+wave*strength*.52)*5));
         const marks = bucket(depth).dots;
         const key = frequency*5+shine;
-        if (!marks.has(key)) marks.set(key,[]);
-        marks.get(key).push(x,y);
+        batch(marks,key).push(x,y);
       }
     }
     if (showLines || coreWire) {
@@ -488,84 +658,126 @@ const Wireframe = (() => {
         for (const [from,to,band,direction] of segments) {
           if (!inner && meshMode && meshMode !== fullMesh && direction && !(meshMode & direction)) continue;
           const fromPoint = points[from], toPoint = points[to];
-          const paths = bucket((fromPoint[2]+toPoint[2])/2).lines;
-          const key = Math.round(band*24)%24+(inner ? 24 : 0);
-          if (!paths.has(key)) paths.set(key,[]);
-          paths.get(key).push([fromPoint,toPoint]);
+          const lines=bucket((fromPoint[2]+toPoint[2])/2).lines;
+          const key=Math.round(band*24)%24+(inner?24:0);
+          batch(lines,key).push(fromPoint[0],fromPoint[1],toPoint[0],toPoint[1]);
         }
       }
       if (coreWire) collectLines(solid,edges,true);
       if (showLines) collectLines(wire,s.lineMesh.edges,false);
     }
 
-    const lineWidth = Math.max(.38,size/(detailed ? 1570 : 1200));
+    const lineWidth = (a.presetParams?.orbitalLineWidth??1)*Math.max(.38,size/(detailed ? 1570 : 1200));
     const pointSize = Math.max(.58,size/(detailed ? 850 : 590));
-    layers.forEach(({tiles,dots,lines},depth) => {
-      for (const {points,band,light} of tiles) {
-        const shine = power(band);
-        ctx.fillStyle = ctx.strokeStyle = `hsl(${hue(band)}, ${42+24*shine}%, ${pointsOnly ? 3+light*(4+2*shine) : 6+light*(11+9*shine)}%)`;
-        ctx.beginPath();
-        ctx.moveTo(points[0][0],points[0][1]);
-        for (const [x,y] of points.slice(1)) ctx.lineTo(x,y);
-        ctx.closePath();
-        ctx.fill();
-        ctx.lineWidth = .6;
-        ctx.stroke();
-      }
-      const front = depth/(layers.length-1);
-      // Approximate defocus with concentric passes on each batched path.
-      // Preserve painter order and avoid a canvas filter per frequency.
-      const rear = Math.min(1,Math.max(0,(39.5-depth)/25));
-      const blur = rear*rear*(3-2*rear);
-      for (const [key,segments] of lines) {
-        const inner = key >= 24;
-        const band = (key%24)/24, shine = power(band);
-        const accent = !inner && linesAccent;
-        const opacity = inner ? .14+.38*front : .20+front*.65+shine*.14;
-        ctx.beginPath();
-        for (const [[x,y],[u,v]] of segments) {
-          ctx.moveTo(x,y);
-          ctx.lineTo(u,v);
-        }
-        ctx.strokeStyle = `hsla(${hue(band)}, 90%, ${44+front*23+shine*18+(accent ? 13 : 0)}%, ${Math.min(1,opacity*(accent ? 1.35 : 1))})`;
-        ctx.lineWidth = lineWidth*(.78+front*.46+shine*.44)*(accent ? 1.65 : inner ? .66 : 1);
-        if (blur) {
-          const width = ctx.lineWidth;
-          ctx.lineWidth = width+pointSize*3.6*blur;
-          ctx.globalAlpha = .14*blur;
-          ctx.stroke();
-          ctx.lineWidth = width+pointSize*1.5*blur;
-          ctx.globalAlpha = (1-.8*blur)/(1+blur);
-        }
-        ctx.stroke();
-        ctx.globalAlpha = 1;
-      }
-      for (const [key,positions] of dots) {
-        const band = Math.floor(key/5)/24, brightness = key%5;
-        const color = hue(band), radius = pointSize*(.65+.45*front+.25*brightness)*(pointsAccent ? 1.35 : 1);
-        const glow = brightness >= (pointsAccent ? 1 : 2);
-        const light = 49+brightness*10+front*5;
-        const alpha = .32+.34*front+.08*brightness;
-        // Spread the highlight and fade its sharp center as it recedes.
-        function discs(scale,lightness,opacity) {
-          const r = radius*scale;
-          ctx.fillStyle = `hsla(${color},100%,${lightness}%,${opacity})`;
+    // Keep previews, editable local sketches and the fallback on Canvas 2D.
+    // Very thin hairlines lose too much contrast with analytic coverage.
+    const useLayer=s.orbitalGPU && (!(showLines||coreWire)||lineWidth*ctx.canvas.width/w>=.65);
+    if(useLayer && s.layer===undefined){
+      try{s.layer=orbitalLayer();}catch(error){console.warn('Wireframe using Canvas',error);s.layer=null;}
+      if(s.layer)s.dispose=()=>s.layer?.dispose();
+    }
+    const stats=s.renderStats??={};
+    stats.uploadBytes=0;
+    function paint(layer){
+      layers.forEach(({tiles,dots,lines},depth) => {
+        for (const {points,band,light} of tiles) {
+          const shine = power(band);
+          const tone=pointsOnly ? 3+light*(4+2*shine) : 6+light*(11+9*shine);
+          if(layer){layer.tile(points,hue(band),42+24*shine,tone);continue;}
+          ctx.fillStyle = ctx.strokeStyle = `hsl(${hue(band)}, ${42+24*shine}%, ${tone}%)`;
           ctx.beginPath();
-          for (let i = 0; i < positions.length; i += 2) {
-            const x = positions[i], y = positions[i+1];
-            ctx.moveTo(x+r,y);
-            ctx.arc(x,y,r,0,tau);
-          }
+          ctx.moveTo(points[0][0],points[0][1]);
+          for (let i=1;i<points.length;i++) ctx.lineTo(points[i][0],points[i][1]);
+          ctx.closePath();
           ctx.fill();
+          ctx.lineWidth = .6;
+          ctx.stroke();
         }
-        if (glow) discs(2.4+blur,58,(.075+brightness*.025)*(1-.81*blur));
-        if (blur) discs(1+1.35*blur,light,.15*alpha*blur);
-        discs(1+.48*blur,light,alpha*(1-.91*blur)**2);
-      }
-    });
+        const front = depth/(layers.length-1);
+        // Approximate defocus with concentric passes on each batched path.
+        // Preserve painter order and avoid a canvas filter per frequency.
+        const rear = Math.min(1,Math.max(0,(39.5-front*79)/25));
+        const blur = rear*rear*(3-2*rear);
+        for (const [key,segments] of lines) {
+          const inner = key >= 24;
+          const band = (key%24)/24, shine = power(band);
+          const accent = !inner && linesAccent;
+          const opacity = inner ? .14+.38*front : .20+front*.65+shine*.14;
+          const color=hue(band),light=44+front*23+shine*18+(accent ? 13 : 0);
+          const alpha=Math.min(1,opacity*(accent ? 1.35 : 1));
+          const width=lineWidth*(.78+front*.46+shine*.44)*(accent ? 1.65 : inner ? .66 : 1);
+          if(layer){
+            if(blur)layer.lines(segments,color,light,alpha*.14*blur,width+pointSize*3.6*blur);
+            layer.lines(segments,color,light,alpha*(1-.8*blur)/(1+blur),width+pointSize*1.5*blur);
+            continue;
+          }
+          ctx.beginPath();
+          for(let i=0;i<segments.length;i+=4){
+            ctx.moveTo(segments[i],segments[i+1]);
+            ctx.lineTo(segments[i+2],segments[i+3]);
+          }
+          ctx.strokeStyle = `hsla(${color}, 90%, ${light}%, ${alpha})`;
+          ctx.lineWidth = width;
+          if (blur) {
+            ctx.lineWidth = width+pointSize*3.6*blur;
+            ctx.globalAlpha = .14*blur;
+            ctx.stroke();
+            ctx.lineWidth = width+pointSize*1.5*blur;
+            ctx.globalAlpha = (1-.8*blur)/(1+blur);
+          }
+          ctx.stroke();
+          ctx.globalAlpha = 1;
+        }
+        for (const [key,positions] of dots) {
+          const band = Math.floor(key/5)/24, brightness = key%5;
+          const color = hue(band), radius = (sparse?1.25:1)*pointSize*(.65+.45*front+.25*brightness)*(pointsAccent ? 1.35 : 1);
+          const glow = brightness >= (pointsAccent ? 1 : 2);
+          const light = 49+brightness*10+front*5;
+          const alpha = .32+.34*front+.08*brightness;
+          // Spread the highlight and fade its sharp center as it recedes.
+          function discs(scale,lightness,opacity) {
+            const r = radius*scale;
+            if(layer)return layer.discs(positions,color,lightness,opacity,r);
+            ctx.fillStyle = `hsla(${color},100%,${lightness}%,${opacity})`;
+            ctx.beginPath();
+            for (let i = 0; i < positions.length; i += 2) {
+              const x = positions[i], y = positions[i+1];
+              ctx.moveTo(x+r,y);
+              ctx.arc(x,y,r,0,tau);
+            }
+            ctx.fill();
+          }
+          if (glow && (a.shaderTier ?? 3)>0) discs(2.4+blur,58,(.075+brightness*.025)*(1-.81*blur));
+          if (blur) discs(1+1.35*blur,light,.15*alpha*blur);
+          discs(1+.48*blur,light,alpha*(1-.91*blur)**2);
+        }
+      });
+    }
+    paint(useLayer?s.layer:null);
+    if(useLayer&&s.layer&&!s.layer.present(ctx,w,h,stats)){
+      s.layer.dispose();s.layer=null;stats.uploadBytes=0;paint(null);
+    }
     ctx.restore();
     applyOptics(ctx,w,h,a,s,effects,effects & ~opticsMask);
   }
 
-  return {draw, readLevels};
+  // Shared between the editable Peaks preset and the worker input sampler.
+  const boundaries=Float64Array.from({length:97},(_,i)=>35*430**(i/96));
+  function peakBands(a,out){
+    const spectrum=a.detailMagnitude,bin=a.detailBinHz||a.binHz||12;
+    if(!spectrum?.length)return null;
+    for(let i=0;i<96;i++){
+      const end=Math.min(spectrum.length,Math.ceil(boundaries[i+1]/bin));
+      let peak=0;
+      for(let k=Math.floor(boundaries[i]/bin);k<end;k++)peak=Math.max(peak,spectrum[k]||0);
+      const db=20*Math.log10(peak+1e-7);
+      out[i]=a.visualLevel?a.visualLevel(db):Math.min(1,Math.max(0,(db+80)/60));
+    }
+    return out;
+  }
+  function hasLines(model){
+    return Boolean((model & wireCore) && !(model & hideCore) ||
+      (model & (concentricMesh|radialMesh|fullMesh|accentLines)) && !(model & hideMesh));
+  }
+  return {draw,readLevels,peakBands,hasLines};
 })();

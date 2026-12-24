@@ -41,7 +41,7 @@
   return [...existing, ...added].reduce((total, track) => total + track.size, 0) <= maxBytes;
  }
 
- async function add(files) {
+ async function add(files, queue) {
   if (!fits([], files)) return false;
   const db = await open();
   return new Promise((resolve, reject) => {
@@ -49,16 +49,23 @@
    const tracks = transaction.objectStore('tracks');
    const audio = transaction.objectStore('audio');
    const existing = tracks.getAll();
+   const ids = [];
    let saved = false;
    existing.onsuccess = () => {
     if (!fits(existing.result, files)) return;
     for (const file of files) {
      const insert = tracks.add({name: file.name, path: file.webkitRelativePath, size: file.size});
-     insert.onsuccess = () => audio.add(file, insert.result);
+     insert.onsuccess = () => {
+      ids.push(insert.result);
+      audio.add(file, insert.result);
+     };
     }
     saved = true;
    };
-   transaction.oncomplete = () => resolve(saved);
+   transaction.oncomplete = () => {
+    if (saved && queue) ids.forEach((id, index) => { queue[index].id = id; });
+    resolve(saved);
+   };
    transaction.onabort = () => reject(transaction.error);
   });
  }

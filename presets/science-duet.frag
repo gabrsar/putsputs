@@ -12,6 +12,8 @@ uniform float distancia; // @slider 0.12 0.8 0.01 0.56
 uniform float refracao; // @slider 0 1 0.01 0.36
 uniform float ganho; // @slider 0.2 5 0.1 1.6
 uniform float frequencia; // @slider 3 19 0.5 8
+uniform float sceneZoom; // @slider 0.65 1.8 0.01 1
+uniform float duetHeight; // @slider 0 1 0.01 0.27
 out vec4 color;
 
 vec2 channels(sampler2D tex,vec2 u){
@@ -28,6 +30,7 @@ void main(){
     float t=iTime;
     float aspect=iResolution.x/iResolution.y;
     vec2 p=(gl_FragCoord.xy-.5*iResolution.xy)/iResolution.y;
+  p /= sceneZoom;
     int m=int(iLook.x);
     vec2 screen=p;
     if((m&1)!=0)p.y=abs(p.y)-.235;
@@ -35,7 +38,7 @@ void main(){
         float a=2.8*exp(-4.*dot(p,p))+.27*sin(.65*t);
         p=mat2(cos(a),sin(a),-sin(a),cos(a))*p;
     }
-    vec2 source=.5*distancia*vec2(min(1.,aspect)*(1.+.085*sin(.19*t)),.27*sin(.31*t));
+    vec2 source=.5*distancia*vec2(min(1.,aspect)*(1.+.085*sin(.19*t)),duetHeight*sin(.31*t));
     vec2 r=vec2(length(p+source),length(p-source));
     vec2 age=(.5+142.*r-iPulseFraction)/192.;
     vec2 pulse=channels(iPulseLR,age);

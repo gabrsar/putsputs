@@ -1,0 +1,123 @@
+// ./dev.sh && node tests/advanced-controls-browser.cjs [slug ...] > /tmp/controls.jsonl
+// Each row describes an actual stage load and the mounted advanced controls.
+const {chromium}=require('../lab-src/node_modules/playwright');
+const url='http://localhost:7777/';
+const args=process.argv.slice(2),only=args.filter(arg=>!arg.startsWith('--'));
+const model=args.find(arg=>arg.startsWith('--model='))?.slice(8);
+const cabin=args.includes('--cabin');
+(async()=>{
+ const browser=await chromium.launch({channel:'chrome',args:['--enable-gpu','--mute-audio','--enable-unsafe-swiftshader']});
+ try{
+  const page=await browser.newPage({locale:'pt-BR',viewport:{width:980,height:640},reducedMotion:'reduce'});
+  const errors=[];
+  page.on('pageerror',e=>errors.push(e.message.slice(0,220)));
+  await page.context().addCookies([{name:'putsputs-intro-v1',value:'done',url}]);
+  await page.addInitScript(()=>localStorage.setItem('putsputs-analytics','no'));
+  await page.goto(url+'?preset=terrain-history&controls=1');
+  await page.locator('#control-studio [data-tab="shader"]').waitFor();
+  const entries=await page.evaluate(()=>{
+   const attach=ControlStudio.attach;
+   ControlStudio.attach=look=>{window.testLook=look;attach(look);};
+   $('watch-script').checked=false;
+   const begin=visualTransition.begin;
+   visualTransition.begin=function(...args){begin.apply(this,args);this.cancel();};
+   const visible=new Set(presetLibrary.entries().map(x=>x.value));
+   return presetLibrary.entries({includeMerged:true}).map(({name,value})=>({name,key:value,visible:visible.has(value)}));
+  });
+  for(const entry of entries){
+   const {key}=entry;
+   const slug=key.replace(/^file:(presets\/)?/,'').replace(/\.(frag|js)$/,'');
+   if(only.length&&!only.includes(slug))continue;
+   try{
+    await page.evaluate(({key,model,cabin})=>{
+     $('error').textContent='';window.testLook=null;
+     const variants={'shader-storm':256,'wireframe-orbital':2048,'psychedelic-liquid':2,'retro-scope':16};
+     const slug=key.split('/').pop().replace(/\.js$/,'');
+     if(model!=null)variants[slug]=Number(model);
+     if(cabin)history.replaceState(null,'','?preset=relativistic-odyssey&odyssey-cabin=on&controls=1');
+     if(variants[slug]!=null)PresetSettings.requestModel(key,variants[slug]);
+     presetLibrary.load(key);
+    },{key,model,cabin});
+    await page.waitForFunction(key=>{
+     if($('error').textContent)throw Error($('error').textContent);
+     const look=window.testLook;
+     if(look?.key!==key||drawCode?.analyticsPreset!==key||a.presetParams!==look.values)return false;
+     if(look.milkdrop&&!MilkDrop.liveControls.get(look.values)?.frame)return false;
+     const worker=state.geometry??state.stageShader;
+     return worker?.completed==null||worker.completed>0;
+    },key,{timeout:18000});
+    const report=await page.evaluate(()=>{
+     const look=window.testLook,root=$('control-studio'),fail=[],tests={},tabs={};
+     const det=look.fields.filter(f=>f.detail);
+     const milk=look.milkdrop?MilkDrop.controlRanges.map(f=>({...f,name:'milk:'+f.key,group:'shader'})):[];
+     const fields=[...det,...milk];
+     const odyssey=look.key.endsWith('/relativistic-odyssey.js')?look.fields.filter(f=>
+      !['motion','light','saturation','hue','reactivity','spin','charge','cockpit','diskPalette','visor','vignette','bloom','blur','grain','exposure','astigmatism','retention','flight','diskMusic'].includes(f.name)):[];
+     const hidden=odyssey.filter(f=>!PresetDetails.odysseyVisible(f.name,look.values));
+     for(const f of hidden)tests[f.name]='conditional';
+     const selectors=new Set(odyssey.filter(f=>!hidden.includes(f)&&(f.options||['adaptive','syncEcho','jets'].includes(f.name))).map(f=>f.name));
+     const all=look.fields.map(f=>f.name);
+     if(new Set(all).size!==all.length)fail.push('duplicate registered key');
+     const get=f=>f.key?look.values.milkAdjustments[f.key]:look.fieldValue(f.name);
+     for(const tab of ['shader','color','motion','filter','sound']){
+      root.querySelector('[data-tab="'+tab+'"]').click();
+      if(tab==='sound')root.querySelector('[data-sound="response"]').click();
+      if(tab==='shader'&&milk.length){
+       Object.assign(look.values.milkAdjustments,{wave_a:.85,echo_alpha:.45,zoom:1.025,rot:.022,warp:1.2});
+       root.querySelector('[data-tab="motion"]').click();
+       root.querySelector('[data-tab="shader"]').click();
+      }
+      const boxes=[...root.querySelectorAll('[data-param]')].filter(box=>!box.hidden);
+      tabs[tab]=boxes.map(box=>box.dataset.param);
+      const local=odyssey.filter(f=>!selectors.has(f.name)&&tabs[tab].includes(f.name));
+      for(const field of [...fields.filter(f=>f.group===tab),...local]){
+       const {name,min,max}=field;
+       const group=boxes.filter(box=>box.dataset.param===name);
+       if(!group.length){
+        const radar=look.key.endsWith('/retro-scope.js')&&(name==='scopeGain'?!!(look.values.model&16):name.startsWith('radar')&&!(look.values.model&16));
+        const omitted=field.key&&!PresetDetails.milkVisible(look.controls.slug,field.key,look.values.milkAdjustments);
+        if(!radar&&!omitted)fail.push('inaccessible '+name);
+        tests[name]='conditional';continue;
+       }
+       if(group.length>1)fail.push('duplicate '+name);
+       const box=group[0],input=box.querySelector('.cs-input');
+       if(!input||!input.getAttribute('aria-label')||!box.querySelector('input[type=range]'))throw Error('incomplete '+name);
+       const original=get(field);
+       for(const v of [min-1,max+1,min,max]){
+        input.value=String(v).replace('.',',');
+        input.dispatchEvent(new Event('input',{bubbles:true}));
+        input.dispatchEvent(new Event('blur'));
+        if(get(field)!==Math.min(max,Math.max(min,v)))fail.push(name+' value '+get(field)+' at '+v);
+       }
+       box.querySelector('.cs-line button:last-of-type').click();
+       if(get(field)!==original)fail.push(name+' reset '+get(field)+' expected '+original);
+       tests[name]='ok';
+      }
+     }
+     for(const name of selectors){
+      const group=()=>root.querySelector('[data-group="'+name+'"]');
+      for(const tab of ['shader','color','motion','filter','sound']){
+       root.querySelector('[data-tab="'+tab+'"]').click();
+       if(tab==='sound')root.querySelector('[data-sound="response"]').click();
+       if(group())break;
+      }
+      if(!group()){fail.push('missing '+name);continue;}
+      const original=look.fieldValue(name);
+      const buttons=[...group().querySelectorAll('button:not(:disabled)')].map(b=>Number(b.dataset.option));
+      for(const id of [...buttons,original]){
+       group().querySelector('[data-option="'+id+'"]').click();
+       if(look.fieldValue(name)!==id)fail.push('selection '+name+' '+id);
+      }
+      tests[name]='ok';
+     }
+     for(const field of odyssey)if(!tests[field.name])fail.push('unverified '+field.name);
+     if($('error').textContent)fail.push($('error').textContent.slice(0,180));
+     return {tests,tabs,fail,model:look.values.model,models:look.models,original:look.fields.filter(f=>!f.detail).map(f=>f.name),
+      choices:look.fields.filter(f=>f.options).map(f=>[f.name,f.options]),worker:!!(state.geometry??state.stageShader)};
+    });
+    if(report.fail.length||errors.length)process.exitCode=1;
+    console.log(JSON.stringify({...entry,slug,...report,errors:errors.splice(0)}));
+   }catch(e){console.log(JSON.stringify({...entry,slug,error:e.message.slice(0,230),errors:errors.splice(0)}));process.exitCode=1;}
+  }
+ }finally{await browser.close();}
+})().catch(e=>{console.error(e);process.exitCode=1;});

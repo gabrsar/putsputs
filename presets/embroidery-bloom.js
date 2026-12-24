@@ -18,7 +18,8 @@ const spoolLength = 4.6;
 const stepTime = 1 / 40;
 const stitchLife = 59;
 
-if (!s.raster || a.mouse?.clicked || a.keyboard?.pressed('KeyN')) {
+if (!s.raster || a.mouse?.clicked) {
+  s.clearDrawing=()=>{s.raster.stitches.length=0;};
   s.raster = {
     time: 0, accumulator: 0, row: 0, across: 1, down: 1, distance: 0,
     x: left, y: top, serial: 0, used: 0, energy: 0, color: 0, stitches: [],

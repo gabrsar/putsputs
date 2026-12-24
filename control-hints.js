@@ -2,7 +2,7 @@
 (() => {
   const delay = 550;
   const id = 'puts-control-hint';
-  const controls = 'button,summary,select,textarea,input:not([type=hidden]),a[href],meter,canvas[aria-label],[role=button],[role=switch],[contenteditable=true],.ace_editor,#stage-color-plane';
+  const controls = '[data-choice-hint],button,summary,select,textarea,input:not([type=hidden]),a[href],meter,canvas[aria-label],[role=button],[role=switch],[contenteditable=true],.ace_editor,#stage-color-plane';
   const pressed = el => el.getAttribute('aria-pressed') === 'true';
   const touchControls = matchMedia('(pointer: coarse)');
   const editKeys = [/Mac|iPhone|iPad|iPod/.test(navigator.platform) ? '⌘' : 'Ctrl', 'Enter'];
@@ -11,6 +11,7 @@
       detail: el => el.dataset.choiceHint
     }],
     ['.icon-summary', el => el.querySelector('span').textContent+' · '+el.querySelector('strong').textContent, 'open'],
+    ['#party','Modo festa','open',{detail:'Luzes piscantes e movimento rápido'}],
     ['#about-toggle', 'Abrir informações e atalhos', 'open'],
     ['#track-picker,#fullscreen-track-picker', 'Escolher a fonte de áudio', 'sound', {
       detail: 'Use música do aparelho, rádios, microfone ou áudio do computador.'
@@ -20,11 +21,9 @@
     }],
     ['#music-volume', 'Ajustar o volume', 'range'],
     ['#local-progress', 'Avançar ou voltar na faixa', 'range'],
-    ['#system,#share,#pick-tab,#capture-start', 'Compartilhar o áudio do computador', 'sound', {
-      detail: 'Escolha uma aba com som e marque “Compartilhar áudio” no seletor.'
-    }],
-    ['#mic', 'Usar o microfone', 'sound'],
-    ['#local-files-toggle', 'Abrir opções de música local', 'open'],
+    ['#share,#pick-tab,#capture-start', 'Compartilhar o áudio do computador', 'sound'],
+    ['#mic,#capture-guide-mic', 'Usar o microfone', 'sound'],
+    ['#capture-guide-file', 'Abrir opções de música local', 'open'],
     ['#radio-random', 'Sintonizar uma rádio aleatória', 'sound'],
     ['#radio-star', el => el.getAttribute('aria-pressed') === 'true' ? 'Remover dos favoritos' : 'Favoritar rádio', null],
     ['#relaxation-list button', el => el.getAttribute('aria-label'), 'sound'],
@@ -51,7 +50,7 @@
       keys: ['Espaço']
     }],
     ['#settings-toggle', el => el.getAttribute('aria-label'), null, {
-      detail: 'Alterne entre ajustes ocultos, variações e filtros, e painel completo.'
+      detail: el => ['As variantes são sorteadas ao trocar de visual. Clique para escolher variantes e cores.', 'Clique para abrir todos os controles do visual e do som.', 'Clique para fechar os ajustes e voltar ao palco livre.'][el.dataset.settingsLevel]
     }],
     ['#pin-ui', el => el.getAttribute('aria-label'), null, {
       detail: el => pressed(el) ? 'Os controles voltam a sumir quando você para de interagir.' : 'Mantém os controles na tela enquanto você assiste.'
@@ -68,7 +67,9 @@
     ['#about-close,#library-close,#source-close,#capture-guide-close,#stage-color-close,#visual-credit-dialog button,[data-close-panel]',
       el => el.getAttribute('aria-label'), null, {keys: ['Esc']}],
     ['#visual-credit', 'Ver créditos do visual', 'open'],
-    ['#stage-color-settings', 'Escolher a cor do palco', 'open'],
+    ['#record-visual,#record-stop', el => el.getAttribute('aria-label'), null, {
+      detail: el => el.getAttribute('aria-description') || 'O vídeo inclui o áudio ativo e a marca putsputs. Os controles ficam de fora.'
+    }],
     ['#stage-color-plane', 'Escolher saturação e brilho', 'range'],
     ['#stage-tempo,#visual-speed', 'Ajustar a velocidade do movimento', 'range'],
     ['#render-quality', 'Ajustar qualidade e desempenho', 'open', {
@@ -81,7 +82,7 @@
       detail: 'Valores altos suavizam as mudanças rápidas no espectro. Valores baixos acompanham melhor as batidas.'
     }],
     ['#scope', 'Ver onda e frequências do áudio', 'sound'],
-    ['#demo', 'Testar com som sintético', 'sound'],
+    ['#demo', 'Sinal sintético', null, {detail:'Animação sem som'}],
     ['#run', 'Executar o código do visual', null, {
       detail: 'As alterações do editor aparecem no palco.',
       keys: editKeys
@@ -138,6 +139,9 @@
   }
 
   function describe(el) {
+    const binding = el.getAttribute('aria-keyshortcuts');
+    const keys = binding === '- +' ? ['− / +'] :
+      binding?.split(' ')[0].split('+').map(key => key === 'Control' ? editKeys[0] : key);
     const rule = descriptions.find(([selector]) => el.matches(selector));
     if (rule) {
       const [, source, drawing, options = {}] = rule;
@@ -145,15 +149,14 @@
       const explanation = resolve(options.detail);
       const activeDetail = options.active?.(el) ? options.activeDetail : '';
       const description = [explanation, activeDetail].filter(Boolean).map(line => translate(line)).join(' ');
-      return [translate(resolve(source)), drawing, description, resolve(options.keys), translate(resolve(options.extra))];
+      return [translate(resolve(source)), drawing, description, resolve(options.keys) ?? keys, translate(resolve(options.extra))];
     }
-    // Named icon buttons still need a visible label. Text buttons and fields
-    // already explain themselves unless they have a specific description above.
-    if (!el.matches('button,[role=button],summary') || /[\p{L}\p{N}]/u.test(el.innerText)) return null;
+    // Show shortcuts even on controls whose captions are already visible.
+    if (!el.matches('button,[role=button],summary') || (!binding && /[\p{L}\p{N}]/u.test(el.innerText))) return null;
     const name = el.getAttribute('aria-label') || el.title || (nativeTitle?.node === el ? nativeTitle.value : '');
     if (!name) return null;
     const drawing = el.matches('[aria-expanded],[aria-haspopup],summary') ? 'open' : null;
-    return [translate(name), drawing];
+    return [translate(name), drawing, '', keys];
   }
 
   function describeTarget(add) {
@@ -194,7 +197,11 @@
     picture.hidden = !Object.hasOwn(drawings, drawing);
     picture.textContent = drawings[drawing] ?? '';
     popup.dir = document.documentElement.dir || 'ltr';
-    const anchor = target.getBoundingClientRect();
+    const studio = target.closest('#control-studio');
+    const group = target.closest('.cs-number');
+    popup.toggleAttribute('data-inspector', !!studio);
+    if (studio) picture.hidden = true;
+    let anchor = (group || target).getBoundingClientRect();
     const viewport = window.visualViewport;
     const viewLeft = viewport?.offsetLeft ?? 0;
     const viewTop = viewport?.offsetTop ?? 0;
@@ -205,7 +212,12 @@
     const top = viewTop + inset('top');
     const bottom = viewTop + (viewport?.height ?? window.innerHeight) - inset('bottom');
     const gap = 10;
-    popup.style.setProperty('--hint-available-width', Math.max(0, right - left) + 'px');
+    const panel = studio?.getBoundingClientRect();
+    const widthLimit = panel ? Math.min(right - left, panel.width - 24) : right - left;
+    popup.style.setProperty('--hint-available-width', Math.max(0, widthLimit) + 'px');
+    if (group && Math.max(anchor.top - top, bottom - anchor.bottom) < popup.offsetHeight + gap) {
+      anchor = target.getBoundingClientRect();
+    }
     const spaceAbove = anchor.top - gap - top;
     const spaceBelow = bottom - anchor.bottom - gap;
     const availableHeight = Math.max(spaceAbove, spaceBelow);
@@ -219,7 +231,7 @@
     const {width, height} = popup.getBoundingClientRect();
     const below = spaceBelow >= height || (spaceAbove < height && spaceBelow >= spaceAbove);
     const y = below ? anchor.bottom + gap : anchor.top - gap - height;
-    const x = anchor.left + (anchor.width - width) / 2;
+    const x = panel ? panel.left + (panel.width - width) / 2 : anchor.left + (anchor.width - width) / 2;
     popup.style.left = Math.max(left, Math.min(x, right - width)) + 'px';
     popup.style.top = Math.max(top, Math.min(y, bottom - height)) + 'px';
     popup.dataset.side = below ? 'below' : 'above';
@@ -275,6 +287,11 @@
   document.addEventListener('pointerdown', event => {
     blockedClick = press = null;
     if (event.pointerType === 'mouse' || !event.isPrimary || event.button !== 0) {
+      close();
+      return;
+    }
+    // Long presses on live surfaces already have a continuous action.
+    if (event.target.closest('#control-studio :is(.cs-compare,.cs-band button:last-child,.cs-pad,.cs-track)')) {
       close();
       return;
     }

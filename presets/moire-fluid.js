@@ -1,3 +1,4 @@
+// @element-color 193
 // MOIRÉ FLUIDO / cópia independente: zoom, blur e proporções em metamorfose.
 /* global p, a, s */
 const dt=Math.min(a.dt||1/60,.06),t=a.time;
@@ -14,7 +15,10 @@ p.blendMode(p.BLEND);p.colorMode(p.RGB,255);
 
 // Cada parâmetro escolhe seu próprio alvo e tempo de transição.
 // A aleatoriedade acontece entre alvos, nunca como ruído a cada frame.
-const SPEED=.65, BLUR_MAX=1.7;
+const speed=(a.presetParams?.phaseRate??.65);
+const blurStrength=(a.presetParams?.blurStrength??1);
+const spacingScale=(a.presetParams?.spacingScale??1);
+const BLUR_MAX=1.7;
 if(!s.layer){
   s.layer=p.createGraphics(w,h);s.layer.pixelDensity(a.pixelDensity??1);
   s.dispose=()=>s.layer.remove();
@@ -29,7 +33,7 @@ const drift=(name,initial,lo,hi,minSeconds,maxSeconds)=>{
   if(u>=1){track.from=value;track.to=random(lo,hi);track.start=t;track.duration=random(minSeconds,maxSeconds);}
   return value;
 };
-s.phase+=dt*SPEED*(.45+loud*.55);
+s.phase+=dt*speed*(.45+loud*.55);
 s.low+=(low-s.low)*(1-Math.exp(-dt/.45));
 s.high+=(high-s.high)*(1-Math.exp(-dt/.25));
 const phase=s.phase;
@@ -39,7 +43,7 @@ s.wake=(s.wake??0)+(wakeTarget-(s.wake??0))*(1-Math.exp(-audioDt/(wakeTarget>(s.
 const zoom=drift('zoom',1,.65,1.65,5,14)+s.low*.12;
 const stretch=drift('stretch',1,.72,1.4,7,18);
 const tilt=drift('shear',0,-.28,.28,6,17);
-const blur=drift('blur',.3,0,BLUR_MAX,4,11);
+const blur=drift('blur',.3,0,BLUR_MAX,4,11)*blurStrength;
 const trail=drift('trail',.09,.035,.20,5,13);
 const bendFrequency=drift('bendFrequency',.19,.11,.29,9,22);
 p.background(3,4,12,255*(1-Math.exp(-dt/trail)));window.avsDecayHistory?.(p,dt);
@@ -53,7 +57,7 @@ for(let mesh=0;mesh<2;mesh++){
   const id='mesh'+mesh;
   const speed=drift(id+'speed',mesh?-.025:.025,-.10,.10,6,18);
   s.angles[mesh]+=speed*dt;
-  const spacing=drift(id+'spacing',11,7,19,5,16)+s.low*3;
+  const spacing=(drift(id+'spacing',11,7,19,5,16)+s.low*3)*spacingScale;
   const width=drift(id+'width',.75,.30,2.6,3,10);
   const hue=drift(id+'hue',mesh?290:185,0,720,8,24);
   const saturation=drift(id+'saturation',75,50,100,6,18);
@@ -63,6 +67,7 @@ for(let mesh=0;mesh<2;mesh++){
   const offset=drift(id+'offset',0,-35,35,7,17);
   const driftCenter=.61*Math.sin(phase*.22+mesh*2.7);
   g.push();g.rotate(s.angles[mesh]);g.scale(ratio,1/ratio);g.translate(0,offset);
+  const meshHue=a.elementHue?.(mesh,mesh===1);
   for(let line=-58;line<=58;line++){
     const index=(line+58+mesh*7)%Math.max(1,strengths.length);
     const value=strengths[index]||0;
@@ -76,7 +81,7 @@ for(let mesh=0;mesh<2;mesh++){
     if(rings&&(radius<5||radius>Math.hypot(w,h)*.9))continue;
     // A espessura evolui por malha, com uma resposta pequena aos agudos.
     g.strokeWeight(width*(.85+.15*Math.sin(line*.12+phase*.2))+.25*s.high);
-    const colorHue=((hue+line/58*gradient)%360+360)%360;
+    const colorHue=meshHue??((hue+line/58*gradient)%360+360)%360;
     g.stroke(colorHue,saturation,brightness,value*(95+21*pinch)/Math.sqrt(Math.max(.7,width)));
     g.beginShape();
     const samples=rings?104:52;

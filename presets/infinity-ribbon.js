@@ -1,4 +1,5 @@
 // @putsputs-full-resolution
+// @element-color 326
 // Infinity · desenho por frequência — Inspirado no seu Infinity Hand Drawer: uma linha por faixa, centro e tamanho em Perlin, traços acumulados e reversão de sentido.
 /* global p, a, s */
 const dt=Math.max(0,Math.min(a.dt??1/60,.08)),t=a.time||0,w=p.width,h=p.height,TAU=Math.PI*2;
@@ -16,11 +17,15 @@ if(!s.buffers){
   return layer;
  });
  s.front=0;s.dispose=()=>s.buffers.forEach(layer=>layer.remove());
+ s.clearDrawing=()=>{
+  s.live=[];
+  for(const pen of s.pens??[])pen.x=null;
+  for(const layer of s.buffers){layer.resetMatrix();layer.background(0);}
+ };
 }
 const front=s.buffers[s.front],back=s.buffers[1-s.front];
 if(s.model!==model){
- s.model=model;s.pens=null;s.live=[];
- for(const layer of s.buffers){layer.resetMatrix();layer.background(0);}
+ s.model=model;s.pens=null;s.clearDrawing();
 }
 if(s.width!==w||s.height!==h){
  if(s.pens)for(const pen of s.pens)pen.x=null;
@@ -35,25 +40,26 @@ const bass=strengths[0]??0;
 // Move only the previous frame, with a gentler version of the Roto Feedback transform.
 ctx.save();
 ctx.translate(hw*.5,hh*.5);
-ctx.rotate(historyDt*(.022+.030*bass));
+ctx.rotate(historyDt*(a.presetParams?.historySpin??1)*(.022+.030*bass));
 ctx.scale(Math.exp(historyDt*.027),Math.exp(historyDt*.043));
-ctx.globalAlpha=Math.exp(-historyDt/6);
+ctx.globalAlpha=Math.exp(-historyDt/(a.presetParams?.ribbonMemory??6));
 ctx.drawImage(front.canvas,-hw*.5,-hh*.5,hw,hh);
 ctx.restore();
 if(!s.pens||s.pens.length!==bands.length)s.pens=bands.map((g,i)=>({phase:i*.03,x:null,y:null,seed:rand(0,1000)}));
 const strokes=[];
+s.strokeSerial??=0;
 const maxJumpSquared=(w*w+h*h)*.09;
 p.push();
 p.colorMode(p.HSB,360,100,100,255);
 const color=(hue,saturation,brightness)=>p.color(hue,saturation,brightness).toString('#rrggbb');
 for(let i=0;i<s.pens.length;i++){
- const pen=s.pens[i],v=strengths[i];if(!bands[i].enabled||v<.018){pen.x=null;pen.hit=false;pen.pressure=0;continue;}
+ const pen=s.pens[i],v=strengths[i];if(!bands[i].enabled||v<.018){pen.x=null;pen.strokeId=null;pen.hit=false;pen.pressure=0;continue;}
  const hit=Boolean(bands[i].hit);
  const accent=hit&&!pen.hit&&!a.reducedMotion?v:0;
  pen.hit=hit;
  pen.pressure=Math.max(accent,(pen.pressure??0)*Math.exp(-historyDt/.34));
  const rate=.7+v*2.4+i/Math.max(1,bands.length)*.5;
- pen.phase+=dt*rate;const direction=Math.floor(pen.phase/TAU)%2?-1:1;
+ pen.phase+=dt*rate;
  const rx=w*(.26+v*.12+(p.noise(pen.seed+10,t*.08)-.5)*.11),ry=h*(.20+v*.10);
  // O ruído segue movendo a figura toda. A margem disponível acompanha o tamanho do laço.
  const travelX=Math.min(w*.19,Math.max(0,w*.483-rx));
@@ -61,7 +67,13 @@ for(let i=0;i<s.pens.length;i++){
  const cx=w*.5+(2*p.noise(pen.seed,t*.055)-1)*travelX;
  const cy=h*.5+(2*p.noise(pen.seed+40,t*.07)-1)*travelY;
  const theta=pen.phase;
- let x=cx+direction*rx*Math.cos(theta),y=cy+direction*ry*Math.sin(theta*2);
+ // Reverse along the same curve. Ease the turn so the pen never jumps
+ // from one lobe to the other at the end of a revolution.
+ const arc=TAU-Math.abs(theta%(2*TAU)-TAU);
+ const end=Math.min(arc,TAU-arc),u=Math.min(1,end/.42);
+ const eased=end*u*(2-u);
+ const travel=arc>Math.PI?TAU-eased:eased;
+ let x=cx+rx*Math.cos(travel),y=cy+ry*Math.sin(travel*2);
  if(model===1){
   const phase=theta+i*.078,petal=.45+.55*Math.cos(5.*phase+t*.24);
   x=w*.5+rx*1.44*petal*Math.cos(phase);
@@ -71,9 +83,11 @@ for(let i=0;i<s.pens.length;i++){
   x=w*(.06+.88*(Math.floor(at)%2?1-u:u));
   y=h*.5+ry*.91*Math.sin(3.*theta+i*.24+t*.19);
  }
- const hue=(185+i/Math.max(1,bands.length)*220+trend*15)%360;
+
  const dx=x-pen.x,dy=y-pen.y;
  const connected=pen.x!==null&&dx*dx+dy*dy<maxJumpSquared;
+ if(!connected||pen.strokeId==null)pen.strokeId=s.strokeSerial++;
+ const hue=a.elementHue?.(pen.strokeId)??(185+i/Math.max(1,bands.length)*220+trend*15)%360;
  if(connected){
   // A slower hand leaves more ink per unit of travel.
   const pace=Math.hypot(dx,dy)/Math.max(1,Math.min(w,h)*dt);

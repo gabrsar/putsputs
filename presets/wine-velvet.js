@@ -4,7 +4,7 @@ const dt=Math.max(0,Math.min(a.dt??1/60,.06)),w=p.width,h=p.height;
 const analysisDt=Math.max(0,Math.min(a.analysisDt??dt,.1));
 const model=a.presetParams?.model??0;
 const counterflow=((model&1)!==0),loops=((model&2)!==0);
-const response=.1;
+const response=(a.presetParams?.velvetResponse??0.1);
 const original=1-response;
 const clamp=v=>Math.max(0,Math.min(1,v));
 const bands=Object.values(a.groups||{}).sort((x,y)=>x.low-y.low);
@@ -67,7 +67,7 @@ if(paintDt>0){
  s.baseBass+=(low-s.baseBass)*ease;
  s.baseMid+=(mid-s.baseMid)*ease;
  s.energy??=Array(11).fill(0);
- s.phase+=paintDt*(.19+original*s.baseBass*.09+response*(s.bass*.58+s.mid*.33)+kick*1.7+(counterflow?s.mid*.21:0));
+ s.phase+=paintDt*((a.presetParams?.velvetTempo??0.19)+original*s.baseBass*.09+response*(s.bass*.58+s.mid*.33)+kick*1.7+(counterflow?s.mid*.21:0));
 
  g.blendMode(p.BLEND);g.colorMode(p.RGB,255);
  g.background(13,3,5,255*(1-Math.exp(-paintDt/(.20-kick*.12))));window.avsDecayHistory?.(g,paintDt);
@@ -93,7 +93,7 @@ if(paintDt>0){
   reflection.addColorStop(1,'rgba(124,23,63,.32)');
   const sweepSize=.073+baseEnergy*.04+energy*.056+kick*.095
    +billow*(.012+.028*s.bass)*(.55+.45*depth);
-  const foldSize=(.017+baseEnergy*.012+response*s.mid*.044+accent*.030)*(.4+depth*.6)*(1+.13*billow*s.mid);
+  const foldSize=(a.presetParams?.velvetFolds??1)*(.017+baseEnergy*.012+response*s.mid*.044+accent*.030)*(.4+depth*.6)*(1+.13*billow*s.mid);
   const rippleSize=kick*(.026+depth*.034)*(1+.32*billow);
   const path=new Path2D();
   for(let j=0;j<=100;j++){

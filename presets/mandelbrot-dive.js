@@ -518,8 +518,9 @@ const squeeze=glide('squeeze',ramp(t/3)*(1-ramp((t-3-rush)/3))*(.86+.14*pick(4))
   *(1-(pick(6)>.52 ? .37 : .06)*pulse*pulse),.68);
 const turnPhase=(t-6-rush)/turnTime;
 const aligned=glide('alignment',maze ? 0 : 1-ramp(t/3)+ramp((turnPhase-.76)/.24),.92);
-const fallSpeed=glide('speed',(maze ? 1.72+2.6*s.energy : .36+1.58*s.energy+.43*weight)*(1-.58*aligned)
-  +squeeze*squeeze*(2.6+2.4*pick(5)+3*s.energy),.77);
+const descent=(maze ? 1.72+2.6*s.energy : .36+1.58*s.energy+.43*weight)*(1-.58*aligned)
+  +squeeze*squeeze*(2.6+2.4*pick(5)+3*s.energy);
+const fallSpeed=glide('speed',descent*(a.presetParams?.descentPace??1),.77);
 const advance=step*fallSpeed;
 // Airflow follows the actual descent. The lens also responds to acceleration.
 s.gust+=step*.48+advance*.91;
@@ -543,7 +544,7 @@ const noise=(t)=>{
 // Continuous turbulence in screen space, shared by the walls and wind.
 const turbulence=a.reducedMotion ? 0 : ramp((fallSpeed-1.65)/5.1);
 s.shakeTime=(s.shakeTime??0)+step*(8+7*turbulence);
-const amplitude=.006*turbulence;
+const amplitude=.006*turbulence*(a.presetParams?.turbulenceShake??1);
 const shakeX=amplitude*(.72*noise(s.shakeTime)+.28*noise(1.61*s.shakeTime+91));
 const shakeY=amplitude*(.76*noise(1.13*s.shakeTime+33)+.24*noise(1.77*s.shakeTime+61));
 s.cycle=2*Math.PI*Math.max(0,Math.min(1,turnPhase));

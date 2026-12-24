@@ -2,6 +2,7 @@
 // @putsputs-blendable
 // @putsputs-native-host-v1
 // @putsputs-prepare-program
+// @adaptive-blur
 // Analog Rhythm • continuous 3200 × 960 panel artwork, viewed through a moving lens.
 if(!s.draw){
  const {min,max,round,exp,sin,cos,PI}=Math;
@@ -172,11 +173,13 @@ if(!s.draw){
   return c.canvas;
  }
  const program=gl.createProgram();
+ const parallel=gl.getExtension("KHR_parallel_shader_compile");
+ const deferred=s.deferSetup&&parallel;
  function compile(type,src){
   const shader=gl.createShader(type);
   gl.shaderSource(shader,'#version 300 es\nprecision highp float;\n'+src);
   gl.compileShader(shader);
-  if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
+  if(!deferred&&!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
   gl.attachShader(program,shader);gl.deleteShader(shader);
  }
  compile(gl.VERTEX_SHADER,`void main(){
@@ -189,6 +192,7 @@ if(!s.draw){
  uniform vec3 relief;
  uniform vec4 drive;
  uniform vec3 shutter;
+ uniform int taps;
  uniform mat3 lens;
  uniform vec2 res,needle,band[34];
  uniform vec4 cam,optics;
@@ -406,18 +410,26 @@ if(!s.draw){
   vec3 c;
   if(abs(cam.w)>1.){
    c=vec3(0);
-   for(int i=0;i<12;i++)c+=panel(p+(float(i)+grain-6.)*(shutter.xy*cam.w+uv*shutter.z)/12.,max(lod,1.7+optics.w),slope,pixel)/12.;
+   float n=float(taps);
+   vec2 stride=(shutter.xy*cam.w+uv*shutter.z)/n;
+   for(int i=0;i<taps;i++)c+=panel(p+(float(i)+grain-.5*n)*stride,max(lod,1.7+optics.w),slope,pixel);
+   c/=n;
   }else c=panel(p,lod,slope,pixel);
   c+=optics.z*((grain-.5)*.025+.014*(noise(floor(p*vec2(.025,3.)))-.5));
   c*=max(.25,1.-.27*dot(st,st));
   color=vec4(c,1.);
  }`);
  gl.linkProgram(program);
- s.linked={gl,program,parallel:gl.getExtension("KHR_parallel_shader_compile")};
+ s.linked={gl,program,parallel};
+ // Avoid synchronous shader status and uniform queries while linking.
+ if(deferred){s.finishLink=setup;return;}
+ setup();
+ function setup(){
+ s.finishLink=null;
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
  gl.useProgram(program);
  const loc=name=>gl.getUniformLocation(program,name);
- const uniforms=['cam','optics','res','needle','band','drive','shutter','lens','crop','relief'].map(loc);
+ const uniforms=['cam','optics','res','needle','band','drive','shutter','lens','crop','relief','taps'].map(loc);
  const T=gl.TEXTURE_2D;
  function texture(name,unit,img){
   gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(T,gl.createTexture());
@@ -645,7 +657,7 @@ if(!s.draw){
   const depth=o.parallax??1;
   gl.uniform4fv(uniforms[8],patch);
   gl.uniform3f(uniforms[9],depth*Math.tan(view[3]),depth*Math.tan(view[4]),depth);
-  reel=(reel+dt*signal.activity*1.65)%(100*PI);
+  reel=(reel+dt*signal.activity*(a.presetParams?.reelRate??1.65))%(100*PI);
   elapsed+=dt;xyElapsed+=dt;
   if(bounds.right>2400&&bounds.bottom>480){
    vectorscope(a,xyElapsed,(o.trail??48)/1000,gain);xyElapsed=0;
@@ -659,10 +671,13 @@ if(!s.draw){
   gl.uniform4f(uniforms[1],o.bloom??1,o.focus??1,o.wear??1,soft);
   gl.uniform4f(uniforms[5],clamp(signal.bass*1.2),clamp(signal.mid*1.4),clamp(signal.high*1.7),reel);
   gl.uniform3fv(uniforms[6],shutter);
+  const tier=a.shaderTier??3;
+  gl.uniform1i(uniforms[10],tier===3?12:tier===2?8:tier===1?5:3);
   gl.uniform2f(uniforms[2],w,h);gl.uniform2fv(uniforms[3],angle);gl.uniform2fv(uniforms[4],bands);
   gl.drawArrays(gl.TRIANGLES,0,3);
   if(a.directWebGL&&a.presentWebGL)a.presentWebGL(canvas);
   else p.drawingContext.drawImage(canvas,0,0,p.width,p.height);
  };
+ }
 }
 if(!s.preparing)s.draw(p,a);

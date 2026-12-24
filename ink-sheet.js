@@ -699,7 +699,7 @@ function inkBrush(ctx,style,run,segment,pressure,weight){
   const shade=style.gradient ? .28+1.52*run.v : 1;
   const flex=1+run.flex*Math.sin(u*5.6+run.phase);
   let width=style.width*shade*(.48+.86*pressure)*weight*nib.size*flex;
-  ctx.strokeStyle=style.negative?'white':'black';
+  ctx.strokeStyle=style.negative?'white':run.paint??'black';
   if(style.shape==='wash'&&style.negative){
     ctx.globalAlpha=1;
     inkLine(ctx,segment,Math.max(run.gap*1.56,width));
@@ -1062,8 +1062,8 @@ function inkErase(ctx,eraser,progress){
   ctx.restore();
 }
 
-// Persistent monochrome drawing. Keep only the sheet and the current gesture.
-function createInkSheet(width,height,seed,mode,previousSheet) {
+// Keep the sheet and the current gesture. Palette changes affect only new marks.
+function createInkSheet(width,height,seed,mode,previousSheet,dynamic=false) {
   const canvas=document.createElement('canvas');
   const maxSide=mode===2||mode===4?3200:2560;
   const scale=Math.min(2,maxSide/Math.max(width,height));
@@ -1089,9 +1089,25 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
   // Zen option bits 18–20. Age the dry canvas before the next pen
   // segment. Keep the live overlay and playing area out of the blur pass.
   let fade=false,smudge=false,weight=1,age=0,soft;
+  // Keep hue independent of the geometry RNG and of the number of preview frames.
+  const hueSeed=seed%360,sceneSeed=seed;
+  // Arcs, ribbons, mosaic, dry brush, sketches, frames, cables, spiral, fans.
+  const inkHue=[184,220,186,205,199,341,201,225,179][mode];
+  let colorful=dynamic,serial=0,paint='black';
+  function pigmentFor(id,pale=false,accent=false){
+    if(dynamic){
+      const hue=ShaderStudio.elementHue(sceneSeed,id*3,inkHue,accent);
+      const light=pale?91:accent?46:28+id%4*5;
+      return 'hsl('+hue+' '+(accent?72:61)+'% '+light+'%)';
+    }
+    if(id%13===0)return '#141419';
+    return 'hsl('+((hueSeed+id*137.508)%360)+' 88% '+(39+id%5*3)+'%)';
+  }
   function preparePaper(a){
     sound.update(a);
     const flags=a.presetParams?.model??0;
+    dynamic=!!a.presetParams?.dynamicColor;
+    colorful=dynamic||!!(flags&4194304);
     fade=!!(flags&131072);
     smudge=!!(flags&262144);
     weight=flags&524288?1+sound.level*(.22+1.5*sound.center):1;
@@ -1129,22 +1145,26 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
       +(5+amplitude*.4)*(spectrum+sound.change)*sin(phase*.6+tau*u*harmonic));
   }
   function line(path,size=2,color='black'){
-    c.strokeStyle=color;
+    if(colorful && color==='white' && [0,1,6,7].includes(mode))return;
+    const mix=colorful && color!=='white' && mode!==3;
+    if(mix)c.globalCompositeOperation='multiply';
+    c.strokeStyle=mix?paint:color;
     c.lineWidth=size*weight;
     c.stroke(path);
+    if(mix)c.globalCompositeOperation="source-over";
   }
   if(mode===8){
     // Length is measured in phase travelled, density in strokes per radian.
     // Speed can change without stretching every gap already in the trail.
     const voices=Array.from({length:3},(_,k)=>{
       const phase=random()*tau;
-      const count=[88,76,68][k];
+      const count=[72,62,56][k];
       const history=Array.from({length:count},(_,i)=>({
-        phase:phase-i*.047*(k===1?-1:1),level:0,folds:k,weight:1,bend:0
+        phase:phase-i*(.047/2.1)*(k===1?-1:1),level:0,folds:k,weight:1,bend:0
       }));
       return {phase,history,offset:k*tau/3+phase*.25,credit:0,level:0,
-        impulse:0,drift:0,folds:k,bend:0,velocity:.4+k*.18,
-        span:.65-.09*k,density:21,sustain:0};
+        impulse:0,pluck:0,elapsed:1,drift:0,folds:k,bend:0,velocity:.4+k*.18,
+        span:(.65-.09*k)*.8,density:27.3,sustain:0};
     });
     // Split a segment from its midpoint. New joints start on the existing
     // line and move out from it, preserving continuity across vertex counts.
@@ -1165,6 +1185,8 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
         ys[0]=.5+.44*sin(1.21*left+offset);
         xs[8]=.5+.46*cos(right);
         ys[8]=.5+.45*sin(right*1.37-offset);
+        // A pluck runs down the string, then across the neighbouring strokes.
+        const travel=voice.elapsed*.9-u*.46;
         const folds=Math.ceil(s.folds-.005);
         for(let j=0;j<folds;j++){
           const n=joints[j],step=n&-n;
@@ -1175,10 +1197,20 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
           xs[n]=mx+(.5+.47*cos(a)-mx)*pull;
           ys[n]=my+(.5+.46*sin(a*1.31+offset)-my)*pull;
         }
+        if(folds&&travel>-.2&&travel<1.2){
+          const dx=xs[8]-xs[0],dy=ys[8]-ys[0];
+          for(let j=0;j<folds;j++){
+            const n=joints[j],d=travel-(k===1?8-n:n)/8;
+            const displacement=voice.pluck*Math.max(0,1-16*d*d)**2*
+              Math.min(1,s.folds-j)*Math.sin(n*Math.PI/8)*(1-u)*.105;
+            xs[n]=Math.max(0,Math.min(1,xs[n]-dy*displacement));
+            ys[n]=Math.max(0,Math.min(1,ys[n]+dx*displacement));
+          }
+        }
         const spread=smudge?11*u*u:0;
         const crowd=Math.min(1,Math.max(0,((s.density??21)-24)/24));
         const width=(1.45+(1.55-.4*k)*s.level+.75*(1-u))*s.weight*(1-.24*crowd);
-        const opacity=(.64+.29*s.level)*(1-.16*crowd)/(1+.105*s.folds);
+        const opacity=(.64+.29*s.level)*(1-.31*crowd)/(1+.105*s.folds);
         const taper=Math.min(1,(1-u)*3.5);
         c.globalAlpha=opacity*taper*taper*(3-2*taper)*Math.min(1,i+credit)
           *(fade?Math.exp(-4*u):1)*width/(width+spread);
@@ -1189,13 +1221,16 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
           if(joints.indexOf(n)<folds)c.lineTo(W*xs[n],H*ys[n]);
         }
         c.lineTo(W*xs[8],H*ys[8]);
+        c.strokeStyle=dynamic?(voice.paint??=pigmentFor(k,false,k===2)):colorful&&s.paint?s.paint:'black';
         c.stroke();
       }
     }
     return {canvas,preview:canvas,advance(a,speed,present=true){
       preparePaper(a);
-      const dt=Math.min(.12,Math.max(0,a.dt??1/60))*Math.min(4,Math.max(0,speed));
-      const real=Math.min(.12,Math.max(0,a.analysisDt??dt));
+      // Give each fan time to unfold while keeping audio envelopes on real time.
+      const frameDt=Math.min(.12,Math.max(0,a.dt??1/60));
+      const dt=frameDt*Math.min(4,Math.max(0,speed))*.3;
+      const real=Math.min(.12,Math.max(0,a.analysisDt??frameDt));
       const beat=Math.min(1,a.rhythm?.onset||0);
       const levels=[a.bass||0,a.mid||0,a.treble||0];
       const presence=[0,0,0];
@@ -1207,6 +1242,11 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
       voices.forEach((v,k)=>{
         const level=Math.min(1,levels[k]);
         const rise=Math.max(0,level-v.level);
+        v.elapsed+=real;
+        if(a.reducedMotion)v.pluck=0;
+        else if(v.elapsed>.56&&Math.max(rise,beat*level)>.16){
+          v.elapsed=0;v.pluck=Math.max(rise,beat*level);
+        }
         v.impulse=Math.max(v.impulse*Math.exp(-real/(.34-.08*k)),rise,beat*level);
         v.level+=(level-v.level)*(-Math.expm1(-real/(rise?.052:.32)));
         const accent=v.impulse;
@@ -1221,12 +1261,12 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
         // Bass leaves long arcs. Sustained chords build close parallel
         // strokes. Attacks open a gap followed by a denser afterimage.
         v.sustain+=(v.level-v.sustain)*(-Math.expm1(-real/(v.level>v.sustain?.46:1.08)));
-        const reach=.48-.065*k+(1.62-.34*k)*v.sustain+
-          (.75+.36*k)*accent+.57*v.level*sound.change+.32*v.level*swing;
+        const reach=(.48-.065*k+(1.62-.34*k)*v.sustain+
+          (.75+.36*k)*accent+.57*v.level*sound.change+.32*v.level*swing)*.8;
         v.span+=(reach-v.span)*(-Math.expm1(-real/(reach>v.span?.115:.78)));
         const packing=21+v.sustain*(9+6*k)+13*presence[k]+
           13*v.level*(1-swing)+9*sound.high*v.level-16*accent;
-        v.density+=(Math.max(10,packing)-v.density)*(-Math.expm1(-real/(accent>.45?.06:.24)));
+        v.density+=(Math.max(10,packing)*(1.3+.8*v.level)-v.density)*(-Math.expm1(-real/(accent>.45?.06:.24)));
         const delta=dt*v.velocity*(k===1?-1:1);
         const steps=Math.abs(delta)*v.density;
         v.credit+=steps;
@@ -1241,12 +1281,15 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
           sample.turn=a.reducedMotion?0:sin(phase)*cos(.37*v.phrase+v.offset);
           const pressure=a.reducedMotion?1:1+.31*sin(phase+.6)+.12*sin(sample.phase*2.3+phase);
           sample.weight=weight*pressure;sample.bend=v.bend;
+          if(colorful&&!dynamic)sample.paint=pigmentFor(++serial);
           v.history.unshift(sample);
         }
       });
       if(!present)return false;
       c.fillStyle='white';c.fillRect(0,0,W,H);
+      if(colorful)c.globalCompositeOperation='multiply';
       voices.forEach(drawFan);
+      if(colorful)c.globalCompositeOperation='source-over';
       c.globalAlpha=1;
       return true;
     }};
@@ -1254,7 +1297,7 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
   if(mode===7){
     // Integrate pitch along the pen's path. Only the new arc responds to
     // sound. Angles and radii stay bounded even across repeated passes.
-    const pen={radius:15,angle:random()*tau,direction:1,bass:0,mid:0,high:0,passes:0,wave:0,offset:0};
+    const pen={radius:15,angle:random()*tau,direction:1,bass:0,mid:0,high:0,passes:0,turns:0,wave:0,offset:0};
     function point(){
       const r=pen.radius,t=pen.angle;
       const sweep=pen.direction>0?(r-15)/375:(390-r)/375;
@@ -1270,7 +1313,7 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
     function trace(turns,pitch,width){
       const steps=Math.ceil(turns*420);
       if(!steps)return;
-      const path=new Path2D();
+      let path=new Path2D(),turn=Math.floor(pen.turns);
       path.moveTo(...point());
       for(let i=0;i<steps;i++){
         pen.angle=(pen.angle+tau*turns/steps)%tau;
@@ -1284,9 +1327,16 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
           pen.passes++;
         }
         path.lineTo(...point());
+        // A preview can cover several revolutions in one draw.
+        const end=i===steps-1;
+        if(end||(dynamic&&pen.turns+turns*(i+1)/steps>=turn+1)){
+          if(colorful)paint=pigmentFor(dynamic?Math.floor(turn/5):pen.passes+1);
+          if(pen.passes)line(path,width+2.5,'white');
+          line(path,width);
+          if(!end){turn++;path=new Path2D();path.moveTo(...point());}
+        }
       }
-      if(pen.passes)line(path,width+2.5,'white');
-      line(path,width);
+      pen.turns+=turns;
     }
     if(!previousSheet)trace(7,6,2.2);
     return {canvas,preview:canvas,pen,advance(a,speed){
@@ -1616,6 +1666,14 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
         for(const [x,y,h] of back)points.push([x,y+.6*jitter(),h]);
       }
       const run=inkRun(points,start,end);
+      // All hatch marks and crossed passes share the region's ink.
+      if(dynamic&&!s.tool&&!s.negative){
+        if(!p.slot.paint){
+          const id=++serial;
+          p.slot.paint=pigmentFor(id,false,id%7===3);
+        }
+        run.paint=p.slot.paint;
+      }
       run.slip=slip;
       run.nib=v>=s.changeAt?s.second:s.nib;
       run.flex=broad?0:.04+.19*haste;
@@ -1701,6 +1759,7 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
       if(!dt)return false;
       // Age only the paper under a working tool, never the entire drawing.
       sound.update(a);
+      dynamic=!!a.presetParams?.dynamicColor;
       const flags=a.presetParams?.model??0;
       let changed=false;
       const follow=-Math.expm1(-Math.min(.12,Math.max(0,a.analysisDt??a.dt??1/60))/.85);
@@ -1838,7 +1897,7 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
           c.translate(-w*.08,-w*.15);line(path,w*.48,pale?'white':'#454443');
           c.translate(-w*.06,-w*.1);line(path,w*.12,'#93908a');
         }else{
-          if(previous){
+          if(previous&&!colorful){
             const strip=new Path2D(previous.path);
             strip.closePath();
             const next=new Path2D(path);next.closePath();strip.addPath(next);
@@ -1861,13 +1920,14 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
   // Independent pens share the dry sheet. A new accent starts another
   // spiral without advancing, relocating or restarting the others.
   const frames=[];
+  let framesDrawn=0;
   let beatAge=Infinity,previousBass=0,previousBeat=0,beatImpulse=0;
   function startFrame(primary){
     const [x,y]=primary?[W/2,H/2]:site(245);
     const radius=primary?262:110+random()*78+45*pressure;
     const angle=tau/8+(primary?0:jitter()*.85);
     const inverted=!primary&&random()<.18;
-    const frame={x,y,radius,angle,inverted,primary,direction:random()<.5?-1:1,
+    const frame={x,y,radius,angle,inverted,primary,inkId:framesDrawn++,direction:random()<.5?-1:1,
       progress:0,turnSum:0,duration:0,outer:true,pace:primary?1:.85+.38*random()};
     frames.push(frame);
     return frame;
@@ -1893,6 +1953,8 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
       line(p,4.7,'white');
     }
     const width=f.outer?2.85:Math.min(1.1+1.35*pressure+.42*beatImpulse,.86+r*.046);
+    if(dynamic)paint=f.ink??=pigmentFor(f.inkId,false,!f.primary&&f.inkId%4===1);
+    else if(colorful)paint=f.paint??=pigmentFor(++serial);
     line(p,width,f.inverted?'white':'#101010');
     c.restore();
   }
@@ -1900,6 +1962,7 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
     // Place each corner exactly on the preceding side.
     f.angle+=f.direction*Math.atan2(gap,1-gap);
     f.radius*=Math.hypot(1-gap,gap);
+    f.paint=null;
     f.outer=false;
     f.progress=f.turnSum=f.duration=0;
   }
@@ -1961,12 +2024,14 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
       const size=14+random()**2*(90+power*170);
       // Estimate coverage from painted area without reading pixels back from the GPU.
       const white=started&&random()<Math.min(.95,Math.max(.05,.42+inkBalance*1.5));
-      const pigment=white?'white':'black';
+      // One load of paint covers the whole gesture, including stray bristles.
+      const id=colorful?++serial:0;
+      const pigment=dynamic?pigmentFor(id,white,id%6===3):
+        colorful?(id%7===0?'white':pigmentFor(id)):white?'white':'black';
       const point=t=>[span*(2*t-1)+sin(t*12+phase)*120,
         180*sin(t*7+phase)+60*sin(t*16+phase)];
       const count=Math.ceil(span/5);
       let b=point(0),bristlePhase=0,untilStamp=0,lastBrush=-1;
-      const contrast=white?'#171719':'white';
       for(let i=0;i<count;i++){
         const t=i/count,a=b;
         b=point((i+1)/count);
@@ -1978,7 +2043,9 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
         const w=size*(.55+energy*.6+attack*.45+.65*sound.low)*(.08+.92*sin(Math.PI*t)**.7)*(.68+.3*sin(13*t+phase));
         c.save();c.translate(x,y);c.rotate(angle);
         c.translate(...a);c.rotate(Math.atan2(b[1]-a[1],b[0]-a[0]));
+        if(colorful)c.globalAlpha=.78;
         const d=Math.hypot(b[1]-a[1],b[0]-a[0]);
+        const contrast=pigment==='white'?'#171719':'white';
         const breadth=Math.min(104,Math.max(16,w*.85+10*energy));
         const coverage=[1,.82,.38,.31,.32,.28,.19][brush];
         inkBalance=inkBalance*.998+(white?-1:1)*coverage*breadth*d/(W*H);
@@ -2067,10 +2134,17 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
   let active,stroke,elapsed=0,credit=0,started=false,lastOnset=0;
   function next(){
     do{
-      active??=gesture(energy);
+      if(!active){
+        active=gesture(energy);
+        if(dynamic&&strings&&mode!==1)paint=pigmentFor(++serial,false,serial%5===3);
+      }
       const part=active.next();
       if(part.done)active=null;
-      else {stroke=part.value;return;}
+      else {
+        if(dynamic&&mode===1)paint=pigmentFor(Math.floor(serial++/10));
+        else if(colorful&&!dynamic&&mode!==3)paint=pigmentFor(++serial);
+        stroke=part.value;return;
+      }
     }while(true);
   }
   function commit(){

@@ -2,6 +2,7 @@
 precision highp float;
 // @optics shader-menger
 uniform bool iLensHDR;
+uniform int iDetailReduction; // 0 keeps full detail in standalone GLSL hosts.
 uniform float foco; // @slider 0.2 2 0.02 0.82
 uniform float desfoque; // @slider 0 1.5 0.05 0.65
 uniform float polimento; // @slider 0 1.5 0.05 0.8
@@ -12,6 +13,8 @@ uniform vec2 iTravel;
 uniform vec3 iBands;
 uniform float abertura; // @slider 0.22 0.44 0.01 0.32
 uniform float giro; // @slider 0 1.5 0.05 1
+uniform float sceneZoom; // @slider 0.65 1.8 0.01 1
+uniform float lookAhead; // @slider 0.09 0.32 0.01 0.18
 out vec4 color;
 
 // A continuous central shaft runs through repeated Menger cells.
@@ -26,7 +29,7 @@ float stone(vec3 p, float footprint) {
         distanceToWall = max(distanceToWall,cut);
         cell /= 3.;
         // Smaller cuts can only reach cell*opening, even on their centerline.
-        if (cell < footprint*1.5 || distanceToWall >= cell*opening) break;
+        if (cell < footprint*(1.5+float(iDetailReduction)) || distanceToWall >= cell*opening) break;
     }
     return distanceToWall;
 }
@@ -75,13 +78,14 @@ vec3 followOpening(float travel){
 
 void main(){
     vec2 uv = (gl_FragCoord.xy-.5*iResolution.xy)/iResolution.y;
+  uv /= sceneZoom;
     float travel = .23*iTravel.x;
     float turn = fract(travel);
     // Accelerate down the straight, bank and look into the next opening.
     float phase = travel - .044*sin(6.2831853*turn);
     vec3 eye = flight(phase);
 
-    vec3 target = flight(phase + .18 + .05*iBands.y);
+    vec3 target = flight(phase + lookAhead + .05*iBands.y);
     if(hasOption(1)){
         float fall=mod(iTravel.x*1.35,6.2831853);
         eye=vec3(.085*cos(fall),-1.55*iTravel.x,.085*sin(fall));
@@ -89,7 +93,7 @@ void main(){
     }
     if(hasOption(2)){
         eye=followOpening(travel*2.2);
-        target=followOpening(travel*2.2+.28);
+        target=followOpening(travel*2.2+.28+(lookAhead-.18));
     }
     if(hasOption(5)){
         float cycle=iTravel.y*.23,phase=fract(cycle);
@@ -137,30 +141,34 @@ void main(){
         float galleryLight = sin(dot(p,vec3(.75,1.15,.65))-.42*iTravel.x);
         vec3 light = normalize(vec3(.6+.22*galleryLight,.85,-.48-.16*galleryLight));
         float diffuse = .2+.8*max(0.,dot(n,light));
-        vec3 metal = mix(vec3(.12,.42,.52),vec3(.82,.46,.19),smoothstep(-.55,.55,n.z+n.x*.62));
-        float rim = pow(1.-clamp(facing,0.,1.),3.);
+        float grazing = 1.-clamp(facing,0.,1.);
+        float rim = grazing*grazing*grazing;
         vec3 seams = abs(fract(4.5*p)-.5)/4.5;
         // Cross-sections light in sequence toward the next portal.
         float seam = 1.-smoothstep(.001,.004+epsilon,min(seams.x,min(seams.y,seams.z)));
-        float pulse = pow(.5+.5*cos(8.*z-5.*iTravel.x),5.);
-        if(tidal)metal=mix(vec3(.021,.16,.26),vec3(.16,.49,.31),smoothstep(-.55,.55,n.y+n.z*.62));
-        metal *= vec3(1.+.42*iBands.x,1.+.22*iBands.y,1.+.45*iBands.z);
-        rgb = metal*(diffuse+.32*facing)*occlusion*exp(-.022*shadow);
-        rgb += vec3(.13,.65,.94)*rim*.35*occlusion;
-        // Grazing reflections reveal the recessed side of each gallery.
-        float bounce=(1.-occlusion)*(.35+.65*facing);
-        rgb+=mix(mist,metal,.35)*bounce*(.09+.24*iBands.y)*(.38+.62*pulse);
-        rgb += (tidal?vec3(.29,1.,.62):vec3(1.,.42,.11))*seam*(.09+.64*iBands.z)*(.45+pulse);
-        // Elongated reflection of the gallery lights in brushed metal.
-        vec3 reflected=reflect(dir,n);
-        float strip=exp(-65.*pow(abs(reflected.y-.38),2.));
-        float sheen=strip*(.15+.85*rim)*occlusion;
-        float edgeTint=seam*rim*occlusion;
-        rgb+=mix(metal,vec3(.88,.95,1.),.38)*edgeTint*polimento*.32;
-        rgb+=mix(metal,vec3(.78,.94,1.),.55)*sheen*polimento*(.52+.28*iBands.y);
+        float wave = .5+.5*cos(8.*z-5.*iTravel.x),wave2=wave*wave;
+        float pulse = wave2*wave2*wave;
         if(diagram){
             vec3 ink=mix(vec3(.04,.31,.70),vec3(.38,.84,1.),smoothstep(-.6,.6,n.y));
             rgb=mist+ink*(.058*diffuse+.25*rim+seam*(.28+.46*iBands.z)*(.52+pulse))*occlusion;
+        }else{
+            vec3 metal = mix(vec3(.12,.42,.52),vec3(.82,.46,.19),smoothstep(-.55,.55,n.z+n.x*.62));
+            if(tidal)metal=mix(vec3(.021,.16,.26),vec3(.16,.49,.31),smoothstep(-.55,.55,n.y+n.z*.62));
+            metal *= vec3(1.+.42*iBands.x,1.+.22*iBands.y,1.+.45*iBands.z);
+            rgb = metal*(diffuse+.32*facing)*occlusion*exp(-.022*shadow);
+            rgb += vec3(.13,.65,.94)*rim*.35*occlusion;
+            // Grazing reflections reveal the recessed side of each gallery.
+            float bounce=(1.-occlusion)*(.35+.65*facing);
+            rgb+=mix(mist,metal,.35)*bounce*(.09+.24*iBands.y)*(.38+.62*pulse);
+            rgb += (tidal?vec3(.29,1.,.62):vec3(1.,.42,.11))*seam*(.09+.64*iBands.z)*(.45+pulse);
+            // Elongated reflection of the gallery lights in brushed metal.
+            vec3 reflected=reflect(dir,n);
+            float offset=reflected.y-.38;
+            float strip=exp(-65.*offset*offset);
+            float sheen=strip*(.15+.85*rim)*occlusion;
+            float edgeTint=seam*rim*occlusion;
+            rgb+=mix(metal,vec3(.88,.95,1.),.38)*edgeTint*polimento*.32;
+            rgb+=mix(metal,vec3(.78,.94,1.),.55)*sheen*polimento*(.52+.28*iBands.y);
         }
         rgb = mix(rgb,mist,1.-exp(-.6*z*z));
     }

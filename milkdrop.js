@@ -113,9 +113,12 @@ const MilkDrop = (() => {
   }
   if(slug==='what-is-the-matrix'&&changes.length){
    const start=preset.comp.indexOf('  vec3 tmpvar_11;');
-   const life=changes.includes('life')?'texture(sampler_pc_main,uv).r*vec3(.37,1.,.58)':'vec3(0.)';
-   const fluid=changes.includes('matrixFluid')?'texture(sampler_pc_main,uv).g*vec3(.13,.48,1.)':'vec3(0.)';
-   const wave=changes.includes('matrixWave')?'texture(sampler_pc_main,uv).b*vec3(.63,.41,1.)':'vec3(0.)';
+   // The lens changes coordinates. With no explicit layers it refracts
+   // the composite instead of multiplying every channel by zero.
+   const composite=changes.length===1&&changes[0]==='moebius';
+   const life=composite||changes.includes('life')?'texture(sampler_pc_main,uv).r*vec3(.37,1.,.58)':'vec3(0.)';
+   const fluid=composite||changes.includes('matrixFluid')?'texture(sampler_pc_main,uv).g*vec3(.13,.48,1.)':'vec3(0.)';
+   const wave=composite||changes.includes('matrixWave')?'texture(sampler_pc_main,uv).b*vec3(.63,.41,1.)':'vec3(0.)';
    const lens=changes.includes('moebius')?'uv=moebius_1;':'';
    preset.comp=preset.comp.slice(0,start)+`vec2 matrixUV=${lens?'moebius_1':'uv'};
     ret=${[life,fluid,wave].join('+').replaceAll(',uv)',',matrixUV)')};}`;
@@ -160,13 +163,15 @@ const MilkDrop = (() => {
 
  function drawLook(p,a,s,preset,slug){
   const model=a.presetParams?.model??looks[slug].defaults??0;
-  const changes=looks[slug].changes.filter((_,index)=>model&(1<<index));
   const variants=s.milkdropLooks??=new Map();
-  if(!variants.has(model)){
-   variants.set(model,applyLook(preset,slug,changes));
+  let variant=variants.get(model);
+  if(!variant){
+   const changes=looks[slug].changes.filter((_,index)=>model&(1<<index));
+   variant={preset:applyLook(preset,slug,changes),speed:changes.includes('slow')?.42:1};
+   variants.set(model,variant);
    if(variants.size>8)variants.delete(variants.keys().next().value);
   }
-  draw(p,changes.includes('slow')?{...a,dt:(a.dt||1/60)*.42}:a,s,variants.get(model),model);
+  draw(p,a,s,variant.preset,model,variant.speed);
  }
 
  function load(file,global){
@@ -255,13 +260,66 @@ const MilkDrop = (() => {
   if(!response.ok)throw Error('Arquivo MilkDrop indisponível (HTTP '+response.status+').');
   return importFile(await response.blob());
  }
- function copySamples(target,samples){
+ function copySamples(target,samples,gain){
+  if(!samples?.length){target.fill(128);return;}
+  const stride=samples.length/target.length;
   for(let i=0;i<target.length;i++){
-   const sample=samples?.[Math.floor(i*samples.length/target.length)]??0;
-   target[i]=128+Math.round(Math.max(-1,Math.min(1,sample))*127);
+   const sample=samples[Math.floor(i*stride)]??0;
+   target[i]=128+Math.round(Math.max(-1,Math.min(1,sample*gain))*127);
   }
  }
- function draw(p,a,s,preset,variant){
+ // The JS and EEL runners return their frame in different ways. Apply
+ // explicit user overrides after the equations, without editing their source.
+ // Only explicit edits override an equation. Unedited values remain animated.
+ const controlRanges=[
+  ['dx','Deslocamento horizontal',-.08,.08,.001,'Move o quadro anterior para os lados. Cruze zero para inverter a direção.'],
+  ['dy','Deslocamento vertical',-.08,.08,.001,'Desliza o rastro para cima ou para baixo a cada quadro.'],
+  ['sx','Escala horizontal',.8,1.2,.001,'Estica ou comprime o rastro em torno do centro horizontal.'],
+  ['sy','Escala vertical',.8,1.2,.001,'Estica ou comprime o rastro em torno do centro vertical.'],
+  ['cx','Centro horizontal',0,1,.01,'Desloca o pivô da rotação e da escala para os lados.'],
+  ['cy','Centro vertical',0,1,.01,'Desloca o pivô da rotação e da escala na vertical.'],
+  ['warpscale','Tamanho das ondulações',.1,12,.01,'Altera o tamanho das curvas quando há distorção.'],
+  ['warpanimspeed','Movimento da distorção',-4,4,.01,'Inverte ou acelera as ondulações do rastro. Requer distorção.'],
+  ['wave_x','Posição horizontal da onda',0,1,.01,'Desloca o traço padrão nos modos de onda que usam posição horizontal.'],
+  ['wave_y','Posição vertical da onda',0,1,.01,'Desloca o traço padrão nos modos de onda que usam posição vertical.']
+ ].map(([key,label,min,max,step,hint])=>({key,label,min,max,step,hint}));
+ function normalizeControls(values){
+  const result={};
+  for(const [key,v] of Object.entries(values??{})){
+   if(!Number.isFinite(v)||!Object.hasOwn(values,key))continue;
+   const range=controlRanges.find(f=>f.key===key);
+   if(range)result[key]=Math.max(range.min,Math.min(range.max,v));
+   else if(/^(?:decay|zoom|rot|warp|echo_zoom|echo_alpha|echo_orient|wave_[argb]|wave_scale|wave_smoothing|gammaadj)$/.test(key))result[key]=v;
+  }
+  return result;
+ }
+ const liveControls=new WeakMap();
+ function connectControls(render,params,preset){
+  const runner=render.visualizer.renderer?.presetEquationRunner;
+  if(!params||!runner?.runFrameEquations||render.controlsRunner===runner)return;
+  render.controlsRunner=runner;
+  const controls={computed:{},base:{...preset.baseVals},warpSource:preset.warp,customWarp:!!preset.warp?.trim(),customComp:!!preset.comp?.trim()};
+  liveControls.set(params,controls);
+  const evaluate=runner.runFrameEquations;
+  runner.runFrameEquations=function(...args){
+   const result=evaluate.apply(this,args),frame=result??this.mdVSFrame;
+   if(frame){
+    controls.frame=frame;
+    const edits=params.milkAdjustments;
+    if(edits)for(const key of Object.keys(edits)){
+     if(Object.hasOwn(frame,key)&&Number.isFinite(edits[key])){
+      controls.computed[key]=frame[key];
+      frame[key]=edits[key];
+     }
+    }
+   }
+   return result;
+  };
+ }
+ function draw(p,a,s,preset,variant,speed=1){
+  // Only the bundled Butterchurn looks opt in. Imported and EEL presets
+  // retain their own mesh settings. Preserve the feedback texture on changes.
+  const mesh=!s.bundledMilkDrop?48:a.shaderTier===0?32:a.shaderTier===1?40:48;
   const scale=a.shaderScale??1;
   const width=Math.max(1,Math.round(p.width*scale)),height=Math.max(1,Math.round(p.height*scale));
   if(!s.milkdrop){
@@ -281,8 +339,10 @@ const MilkDrop = (() => {
    };
    try{
     const engine=native?nativeRuntime.butterchurn:(window.butterchurn.default??window.butterchurn);
-    visualizer=engine.createVisualizer(null,canvas,{width,height,pixelRatio:1,textureRatio:1});
-    const render=s.milkdrop={canvas,visualizer,audioLevels,width,height,variant,ready:!native,error:null};
+    const options={width,height,pixelRatio:1,textureRatio:1};
+    if(s.bundledMilkDrop&&!native){options.meshWidth=mesh;options.meshHeight=mesh*3/4;}
+    visualizer=engine.createVisualizer(null,canvas,options);
+    const render=s.milkdrop={canvas,visualizer,mesh,native,audioLevels,options:{audioLevels,elapsedTime:0},width,height,variant,ready:!native,error:null};
     const result=visualizer.loadPreset(preset,0);
     if(native)loading=Promise.resolve(result).then(()=>{if(!disposed)render.ready=true;})
       .catch(error=>{if(!disposed)render.error=error;});
@@ -297,15 +357,29 @@ const MilkDrop = (() => {
    render.visualizer.setRendererSize(width,height);
    render.width=width;render.height=height;
   }
+  if(!render.native&&mesh!==render.mesh&&render.visualizer.setInternalMeshSize){
+   render.visualizer.setInternalMeshSize(mesh,mesh*3/4);
+   render.mesh=mesh;
+  }
   const {audioLevels}=render;
   const left=a.stereo?.left?.waveform??a.waveform;
   const right=a.stereo?.right?.waveform??a.waveform;
-  copySamples(audioLevels.timeByteArray,a.waveform);
-  copySamples(audioLevels.timeByteArrayL,left);
-  copySamples(audioLevels.timeByteArrayR,right);
-  render.visualizer.render({audioLevels,elapsedTime:Math.max(.001,a.dt||1/60)});
+  // Keep the feedback clock advancing between new analyser packets.
+  const gain=a.presetParams?.milkInput??1;
+  if(a.analysisSequence==null||render.sequence!==a.analysisSequence||render.inputGain!==gain){
+   render.inputGain=gain;
+   render.sequence=a.analysisSequence;
+   copySamples(audioLevels.timeByteArray,a.waveform,gain);
+   if(left===a.waveform)audioLevels.timeByteArrayL.set(audioLevels.timeByteArray);
+   else copySamples(audioLevels.timeByteArrayL,left,gain);
+   if(right===a.waveform)audioLevels.timeByteArrayR.set(audioLevels.timeByteArray);
+   else copySamples(audioLevels.timeByteArrayR,right,gain);
+  }
+  render.options.elapsedTime=Math.max(.001,(a.dt||1/60)*speed);
+  connectControls(render,a.presetParams,preset);
+  render.visualizer.render(render.options);
   if(a.directWebGL&&a.presentWebGL)a.presentWebGL(render.canvas);
   else p.drawingContext.drawImage(render.canvas,0,0,p.width,p.height);
  }
- return {isPreset,ready,preload,labCode,labDrafts,importFile,archiveCatalog,archivePreset,draw,drawLook,looks,finish};
+ return {liveControls,controlRanges,normalizeControls,isPreset,ready,preload,labCode,labDrafts,importFile,archiveCatalog,archivePreset,draw,drawLook,looks,finish};
 })();

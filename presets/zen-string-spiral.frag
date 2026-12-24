@@ -1,15 +1,19 @@
 #version 300 es
 precision highp float;
 precision highp int;
-precision highp int;
+// @element-color 203
 uniform vec3 iResolution;
 uniform sampler2D iInkSheet;
 uniform highp sampler2D iInkTrace;
 uniform vec4 iInk;
+uniform vec3 iFold;
+uniform vec4 iFoldWave;
 uniform float iThreadTime;
+uniform float iInkAge;
 uniform vec4 iLook;
 uniform float velocidade; // @slider 0.008 0.1 0.001 0.035
 uniform float grafite; // @slider 0.2 1 0.01 0.76
+uniform float paperTexture; // @slider 0 3 0.05 1
 out vec4 color;
 
 // Each successive square is rotated and fits strictly inside its parent.
@@ -62,6 +66,7 @@ void spiral() {
   vec2 q = rotation((level + phase) * turn + .18 + drift) * p;
   mat2 next = rotation(-turn);
   float line = 0.;
+  vec3 threadInk = vec3(0.);
   for (int i = 0; i < 8; i++) {
     vec2 side = abs(q);
     float accent = 1. - step(.5, mod(level, 4.));
@@ -82,12 +87,16 @@ void spiral() {
     float width = pixel * mix(.57, .92, accent) * (1. + 1.7*note.z + .8*note.x)*penWidth(note);
     float spread = effect(262144) ? pixel*.36*max(0.,age-u) : 0.;
     float stroke = 1. - smoothstep(max(0.,width*.36-spread),width+pixel*.52+spread,distance);
+    stroke *= step((age-u)/1.48,iInkAge);
     stroke *= width/(width+.6*spread);
     if(effect(131072))stroke *= exp(-.26*max(0.,age-u));
-    line = max(line, stroke * (.10 + .90 * strength));
+    float coverage = stroke * (.10 + .90 * strength);
+    if (dynamicColors() && coverage > line) threadInk = elementColor(thread);
+    line = max(line, coverage);
     float pigment = stroke * drawn * (1. - smoothstep(.0, .64, age - u));
     vec3 tint = mix(vec3(.62,.16,.075), vec3(.04,.32,.33),
                     mix(.5 + .5 * sin(thread * .47 + clock * .1),note.y,note.x));
+    if (dynamicColors() && pigment > 0.) tint = .75 * elementColor(thread);
     fresh += pigment * tint;
     wet += pigment;
     q = next * q;
@@ -105,22 +114,16 @@ void spiral() {
   vec3 paper = base * (1. - .19 * smoothstep(.4, 1.8, radius))
     + (grain * .035 + .058 * exp(-1.6 * dot(p, p)));
   float cover = mix(.16, line, detail) * edge * grafite;
+  if (dynamicColors()) tint = night ? .25 + .69 * threadInk : .54 * threadInk;
   vec3 ink = fresh / max(wet, .001);
   if (night) ink = ink * .85 + vec3(.38,.39,.35);
   color = vec4(mix(mix(paper, tint, cover), ink, min(1.,wet) * detail), 1.);
 }
 
-const float TAU = 6.2831853;
-
-mat2 rotate(float angle) {
-  float c = cos(angle), s = sin(angle);
-  return mat2(c, s, -s, c);
-}
-
-float grain(vec2 p) {
-  vec3 q = fract(vec3(p.xyx) * .1031);
-  q += dot(q, q.yzx + 33.33);
-  return fract((q.x + q.y) * q.z);
+// A pluck takes a little over a second to reach the far end of the sheet.
+float pluck(float x, vec2 hit) {
+  float d = (x+1.37-2.*hit.x)*3.45;
+  return hit.y * exp(-d*d) * smoothstep(0.,.12,hit.x) * (1.-smoothstep(1.1,1.58,hit.x));
 }
 
 // Integrate subpixel threads toward their average coverage. Thin details
@@ -133,97 +136,125 @@ float hatch(float phase, float width) {
   return mix(ink, 2. * width, smoothstep(.35, .95, footprint));
 }
 
-float ribbon(vec2 p, float index, float time, float style) {
-  float phase = index * 2.39 + time;
-  float angle = .17 * sin(phase * .91) + (index - 1.4) * .39;
-  vec2 offset = vec2(.25 * sin(index * 2.6) + .09 * cos(phase),
-                    (index - 1.5) * .31 + .07 * sin(phase));
-  vec2 q = rotate(angle) * (p - offset);
-  float x = q.x / (.94 - .055 * index);
-  float bend = x * 3.7 + phase;
-  float angular = 1. - 4. * abs(fract(bend / TAU + .25) - .5);
-  float axis = .29 * mix(sin(bend), angular, style) + .09 * sin(x * 7.4 - phase);
-  float pinch = sin(x * 2.65 + phase * .51 + .8);
-  float cap = max(0., 1. - x * x);
-  float capShape = mix(sqrt(cap), cap, style);
-  float span = max(.001, capShape * (.043 + .36 * (pinch * pinch)));
-  float v = (q.y - axis) / span;
-  float edge = 1. - abs(v);
-  float aa = max(fwidth(v), .002);
-  float mask = smoothstep(-aa, aa, edge) * (1. - smoothstep(.97, 1., abs(x)));
+// Average complete and partial lines inside one pixel. This keeps the
+// tone continuous as a tight turn crosses the resolution limit.
+float graphiteLines(float n, float radius, float pixel) {
+  float duty = 2.*radius;
+  vec2 ends = n+radius+vec2(-.5,.5)*pixel;
+  vec2 area = floor(ends)*duty+min(fract(ends),vec2(duty));
+  return mix((area.y-area.x)/pixel,duty,smoothstep(.55,1.,pixel));
+}
 
-  // Longitudinal curve lines are overlaid with a sparse ruled fan. Both
-  // are analytic, so the shader carries the same workload indefinitely.
-  float curve = v * 14.5 + x * mix(2.4, 4.8, style) + .6 * sin(x * 5.4 + phase);
-  float ray = x * 12. + v * (2.6 + 4.8 * x) + .45 * cos(phase);
-  // Alternate the pen direction on successive threads of each fan.
-  float thread = floor(curve + .5);
-  float u = .5 + .5 * x;
-  if (mod(thread, 2.) > .5) u = 1. - u;
-  float age = mod(iThreadTime * velocidade * 72. + index * 9. - thread, 36.);
-  vec4 note = inkAt((age-u)/max(.01,velocidade*72.));
-  float wave = sin(6.28318*u*(2.+8.*note.y)+index);
-  float fold = mix(wave,abs(wave)*2.-1.,style);
-  float traced = curve + note.x*(.12+.26*note.y)*fold;
-  float deposit = smoothstep(-.015,.015,age-u) * (1. - smoothstep(24.,36.,age));
-  float width = min(.43,(mix(.085,.14,style)+.105*note.z+.05*note.x)*penWidth(note));
-  float spread = effect(262144) ? .31*smoothstep(1.,22.,age) : 0.;
-  float silk = hatch(traced,width)*deposit;
-  if(effect(262144)){
-    silk = mix(silk,2.*width*deposit,spread*2.8);
-  }
-  if(effect(131072))silk *= exp(-.145*max(0.,age-u));
-  float wash = smoothstep(0.,.8,age) * (1. - smoothstep(15.,36.,age));
-  float fan = hatch(ray+note.y*note.x*.35, mix(.035, .07, style)+.08*note.w);
-  float rim = exp(-max(edge, 0.) * mix(23., 34., style));
-  return mask * min(1., .018 + .83 * silk + mix(.19, .37, style) * fan * (.35 + .65 * wash) + mix(.12, .39, style) * rim);
+// v identifies the same thread through both sides of the turn. The
+// unequal spacing leaves a channel for one continuous sanguine pencil line.
+vec4 pencil(float v, float x, float side, float valid, float fibre) {
+  float u = clamp(v,-1.,1.);
+  float n = 16.*(u-.23*u*(1.-u*u));
+  float footprint = max(.0001,fwidth(n));
+  float border = clamp(fwidth(v),.0001,.18);
+  float cover = valid*(1.-smoothstep(1.-.5*border,1.+.5*border,abs(v)));
+  float strand = floor(n+.5);
+  float age = 2.45+1.38*x+.04*strand+.18*side;
+  cover *= step(age,iInkAge);
+  vec4 note = inkAt(max(0.,age));
+  float pressure = .5+.5*sin(1.51*strand+.6+2.8*x);
+  float sheen = .5+.5*cos(4.2*x+3.3*u+iFold.y+side);
+  // Density belongs to the paper, independent of the render scale.
+  float density = footprint*min(iResolution.x,iResolution.y)/720.;
+  float fold = smoothstep(.05,.42,density);
+  float weight = .036+.043*pressure+.066*smoothstep(10.,16.,abs(n));
+  weight += .028*note.z+.032*note.w+.14*fold+.011*note.x*note.y;
+  weight = min(.42,weight*penWidth(note));
+  float tone = graphiteLines(n,weight,footprint);
+  if(effect(262144))tone = mix(tone,2.*weight,.68*smoothstep(.3,3.4,age));
+  float strength = (.74+.22*sheen+.1*side)*(1.+.12*fibre);
+  if(effect(131072))strength *= exp(-.41*max(0.,age));
+  float shade = .016+(.045+.12*fold)*(1.-sheen)+.11*fold;
+  float groove = abs(n+4.);
+  float graphite = shade+strength*tone*smoothstep(.36,1.3,groove);
+  float radius = .108+.088*note.w+.13*min(1.,density);
+  float red = (1.-smoothstep(max(0.,radius-.55*footprint),radius+.55*footprint,groove))
+            *min(1.,2.*radius/footprint)*strength;
+  return vec4(graphite*cover,cover,side,red*cover);
 }
 
 void threads() {
-  vec2 p = (2. * gl_FragCoord.xy - iResolution.xy) / min(iResolution.x, iResolution.y);
-  float time = iInk.x * velocidade * 2.63;
-  // One continuous gesture lingers at both graphite and angular extremes.
-  float style = smoothstep(-.88, .88, sin(time * .84 - .43 + .46 * sin(.31 * time)));
-  p = rotate(.11 * sin(time * .63)) * p / (1.05 + .05 * iInk.z);
+  vec2 screen = (2.*gl_FragCoord.xy-iResolution.xy)/min(iResolution.x,iResolution.y);
+  vec2 p = screen;
+  if(iResolution.y>iResolution.x)p=vec2(p.y,-p.x);
+  float aspect = max(iResolution.x,iResolution.y)/min(iResolution.x,iResolution.y);
+  // Linger in the turn while the second arc catches up.
+  float t = iFold.x+.42*sin(iFold.x);
+  float b = iFold.y-.37*sin(1.21*iFold.y);
+  float breath = .5+.5*sin(.68*b+.7*sin(.54*t)+.84);
+  float spread = .148+.048*sin(b*.82);
+  float swing = sin(.61*b+.6);
+  float drift = .24*swing+.058*cos(.84*t);
+  // Ease the outer arcs back into the sheet near its margins.
+  vec2 margin = p/vec2(aspect,1.);
+  vec2 r2 = margin*margin;
+  p += .49*p*r2*r2*r2;
+  float curl = sin(.51*b-.7)*smoothstep(-.76,.82,cos(.59*t-.3));
+  float whorl = 2.5*curl*exp(-1.24*dot(p,p));
+  p = rotation(drift+whorl)*p;
+  float scale = .92-.06*abs(swing)+.052*sin(.83*t);
+  p /= scale;
+  p.x /= min(1.53,.89*aspect);
+  p.x += .165*sin(3.6*p.y-.81*b)+.06*p.y;
+  float x = p.x;
+  float wave = pluck(x,iFoldWave.xy)+pluck(x,iFoldWave.zw);
+  float sweep = 3.08*x-1.08*t+.55*sin(.73*b);
+  float crease = smoothstep(.05,.99,sin(.71*b-1.8*x+.42*wave));
+  float arch = sin(sweep);
+  float edge = 1.-2.*sqrt(.5003-.5*arch);
+  float spine = (.19+.15*breath)*mix(arch,edge,crease)+.083*sin(6.4*x+.91*b)+.052*wave;
+  float y = p.y-spine;
+  float gap = .15+.33*sin(.77*b+.28)+.26*cos(3.7*x+.97*b)+.12*iFold.z;
+  float lean = (.24+.21*breath+.045*wave)*sin((2.2+1.95*breath)*x-1.31*t+.8*cos(b)+.37*wave)
+             + .058*cos(6.1*x+1.44*b);
 
-  float light = 1.;
-  for (int i = 0; i < 4; i++) {
-    light *= 1. - ribbon(p, float(i), time, style) * min(1., grafite * 1.19 + .12 * iInk.w);
+  // Every thread is a distorted oval. Solve its implicit equation
+  // x² + ((y - lean*v)/gap)² = (1 + spread*v)² for the two visible sheets.
+  // The conjugate root avoids cancellation where the ribbon turns edge-on.
+  float g = gap*gap;
+  float A = lean*lean-g*spread*spread;
+  float B = y*lean+g*spread;
+  float C = y*y+g*(x*x-1.);
+  // Factor out gap² before the square root. The sign change of gap
+  // then exchanges front and back continuously through a figure eight.
+  float h = lean+y*spread;
+  float D = h*h-x*x*A;
+  float disc = max(1.e-10,fwidth(D));
+  float valid = smoothstep(-.5*disc,.5*disc,D);
+  float root = sqrt(max(0.,D));
+  float q = B+(B<0.?-1.:1.)*abs(gap)*root;
+  float outer = q/(abs(A)<1.e-8?1.e-8:A);
+  float inner = C/(abs(q)<1.e-8?1.e-8:q);
+  bool swap = (B<0.)!=(gap<0.);
+  float v0 = clamp(swap?inner:outer,-2.,2.);
+  float v1 = clamp(swap?outer:inner,-2.,2.);
+  float grain = paperTexture*(paperGrain(floor(gl_FragCoord.xy))-.5);
+  vec2 side = abs(gap)>.01 ? (y-lean*vec2(v0,v1))/gap
+              : (-gap*spread*h+vec2(-1.,1.)*lean*root)/(abs(A)<1.e-8?1.e-8:A);
+  side = clamp(side,-1.,1.);
+  vec4 a = pencil(v0,x,side.x,valid,grain);
+  vec4 c = pencil(v1,x,side.y,valid,grain);
+  float front = smoothstep(-.28,.28,a.z-c.z);
+  vec2 ink = a.xw+c.xw-.82*mix(c.y*a.xw,a.y*c.xw,front);
+  float wash = .964-.016*min(4.,dot(screen,screen));
+  vec3 paper = vec3(1.,.971,.912)*wash+.038*grain;
+  vec3 lead = vec3(.084,.092,.105)+.045*grain;
+  if (dynamicColors()) {
+    // Both sides of a fold refer to the same strand. Blend by visible ink,
+    // preserving the overlap order and the paper between neighbouring lines.
+    vec2 v = clamp(vec2(v0,v1),-1.,1.);
+    vec2 ids = floor(16.*(v-.23*v*(1.-v*v))+.5);
+    vec2 weights = vec2(a.x,c.x)*(1.-.82*vec2(c.y*(1.-front),a.y*front));
+    lead = .64*(elementColor(ids.x)*weights.x+elementColor(ids.y)*weights.y)/max(.0001,ink.x);
   }
-  vec3 paper = mix(vec3(.82, .789, .728), vec3(.91, .889, .839),
-                   1. - smoothstep(.32, 1.6, length(p)));
-  paper += .026 * (grain(floor(gl_FragCoord.xy)) - .5);
-  vec3 graphite = mix(vec3(.175, .183, .195), vec3(.12, .119, .114), style);
-  color = vec4(mix(graphite, paper, light), 1.);
-}
-
-// Anchor the screens to physical pixels so the paper never crawls.
-vec3 engraving(vec3 source, int screen) {
-  const float bayer[16] = float[16](
-    0.,8.,2.,10., 12.,4.,14.,6., 3.,11.,1.,9., 15.,7.,13.,5.);
-  vec2 p = floor(gl_FragCoord.xy / max(1.,floor(iResolution.y / 680.)));
-  ivec2 cell = ivec2(p) % 4;
-  float threshold = (bayer[cell.y*4+cell.x]+.5)/16.;
-  if (screen==2) {
-    vec2 tile = fract((p+vec2(.5, .5)+vec2(3.*mod(floor(p.y/6.),2.),0.))/6.)-.5;
-    threshold = min(.99,3.14159*dot(tile,tile));
-  } else if (screen==4) {
-    threshold = (mod(p.x+2.*p.y,7.)+.5)/7.;
-  } else if (screen==8) {
-    threshold = fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));
-  }
-  float shade = smoothstep(.15,.89,dot(source,vec3(.299,.587,.114)));
-  if (screen==4 && (int(iLook.x)&5120)!=0) {
-    // Smooth both edges of the engraved stripe. Keep a continuous tone
-    // under the screen so a fine pencil line cannot fall between stripes.
-    vec2 q = gl_FragCoord.xy / max(1.,iResolution.y/800.);
-    float stripe = abs(fract((q.x+2.*q.y)/7.)-.5)*2.;
-    float aa = .32 / max(1.,iResolution.y/800.);
-    float hatch = smoothstep(-aa,aa,shade*(1.+2.*aa)-aa-stripe);
-    float paper = clamp((dot(source,vec3(.299,.587,.114))-.025)/.96,0.,1.);
-    return vec3(mix(paper,hatch,.48));
-  }
-  return vec3(step(threshold,shade));
+  vec3 pigment = mix(paper,lead,clamp(ink.x*grafite*1.32,0.,1.));
+  vec3 sanguine = (dynamicColors() ? .81*elementColor(-4.,true) : vec3(.68,.17,.055))+.075*grain;
+  color = vec4(mix(pigment,sanguine,clamp(ink.y*grafite*1.36,0.,1.)),1.);
 }
 
 void paperDrawing(bool thread) {
@@ -235,10 +266,10 @@ void paperDrawing(bool thread) {
   bool sketch = (int(iLook.x) & 5120) != 0;
   vec2 d = px * (sketch ? vec2(.125,.375) : vec2(.25));
   vec2 e = px * (sketch ? vec2(.375,-.125) : vec2(.25,-.25));
-  float light = .25 * (texture(iInkSheet,uv+d).r + texture(iInkSheet,uv-d).r
-    + texture(iInkSheet,uv+e).r + texture(iInkSheet,uv-e).r);
-  float shadow = 1. - texture(iInkSheet,uv-px*vec2(.8,1.4)).r;
-  float grain = paperGrain(floor(gl_FragCoord.xy))-.5;
+  vec3 light = .25 * (texture(iInkSheet,uv+d).rgb + texture(iInkSheet,uv-d).rgb
+    + texture(iInkSheet,uv+e).rgb + texture(iInkSheet,uv-e).rgb);
+  vec3 shadow = 1. - texture(iInkSheet,uv-px*vec2(.8,1.4)).rgb;
+  float grain = paperTexture*(paperGrain(floor(gl_FragCoord.xy))-.5);
   vec3 paper = vec3(.994,.988,.967) - .054*shadow + .024*grain;
   vec3 ink = vec3(.023,.022,.026) + .037*grain;
   if(thread){
@@ -276,6 +307,5 @@ void main() {
     }
     color.rgb=clamp(color.rgb,0.,1.);
   }
-  int screen = (model >> 4) & 15;
-  if (screen != 0) color.rgb = engraving(color.rgb,screen);
+  if (!dynamicColors() && !effect(4194304)) color.rgb = vec3(dot(color.rgb,vec3(.299,.587,.114)));
 }

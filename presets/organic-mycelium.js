@@ -1,6 +1,7 @@
 // @putsputs-direct-webgl
 // @putsputs-blendable
 // @putsputs-native-host-v1
+// @element-color 166
 // Micélio · cada faixa do FFT alimenta uma família de raízes.
 const dt=Math.min(.08,a.dt??1/60),analysisDt=Math.min(.1,a.analysisDt??dt);
 const {width:w,height:h}=p,t=a.time??0,tau=Math.PI*2,size=Math.max(1,Math.min(w,h));
@@ -150,6 +151,7 @@ if(!s.gl){
  gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_COLOR);
  s.births=new Float64Array(capacity);
  s.count=s.head=0;s.segments=new Float32Array(64*12);s.tips=new Float32Array(64*6);
+ s.clearDrawing=()=>{s.head=s.count=0;};
  s.dispose=()=>{canvas.remove();gl.getExtension('WEBGL_lose_context')?.loseContext();};
  s.bands=Array.from({length:bandCount},(_,i)=>({lo:28*Math.pow(620,i/bandCount),hi:28*Math.pow(620,(i+1)/bandCount),level:0,slow:0,hit:false}));
  const heading=rand(0,tau);
@@ -159,9 +161,9 @@ if(!s.gl){
 }
 if(s.resetDrawing!==a.presetParams?.resetDrawing){
  s.resetDrawing=a.presetParams?.resetDrawing;
- s.head=s.count=0;
+ s.clearDrawing();
  s.roots=s.roots.filter(root=>!root.child);
- for(const root of s.roots)Object.assign(root,{x:rand(.05,.95),y:rand(.05,.95),angle:rand(0,tau),z:0,anchor:null});
+ for(const root of s.roots)Object.assign(root,{x:rand(.05,.95),y:rand(.05,.95),angle:rand(0,tau),z:0,anchor:null,pigment:null});
 }
 const gl=s.gl,canvas=gl.canvas;
 const W=Math.max(1,Math.round(w*a.shaderScale)),H=Math.max(1,Math.round(h*a.shaderScale));
@@ -242,7 +244,7 @@ for(const root of s.roots){
  const incline=.88*Math.sin(root.seed+root.heading*.53)-root.z*2.8;
  root.pitch+=(incline-root.pitch)*(1-Math.exp(-dt*1.6));
  const amplitude=Math.sqrt(v);
- let distance=(.52*v+.94*amplitude)*(56+rank*45)*dt;
+ let distance=(.52*v+.94*amplitude)*(56+rank*45)*dt*(a.presetParams?.rootSpeed??1);
  if(constantPace)distance=(18+rank*22)*analysisDt;
  if(musicalDrift){
   const current=perlin(root.heading*.58,root.seed+109);
@@ -266,8 +268,13 @@ for(const root of s.roots){
  const zoom=1.55/(1.8+root.z);
  // New growth carries a swell behind the bright tip. The old branch stays in the buffer.
  const swell=band.pressure??0;
- const width=(.025+amplitude*amplitude*(thickRoots?.87:.52+.36*swell))*(root.child?.56:1);
- const point=[(root.x*2-1)*(wrap?1:zoom*1.14),(1-root.y*2)*(wrap?1:zoom*1.14),zoom,t,root.band+width,amplitude];
+ // Keep the width below the next band index in the packed vertex attribute.
+ const width=Math.min(.999,(.025+amplitude*amplitude*(thickRoots?.87:.52+.36*swell))*(a.presetParams?.rootWidth??1)*(root.child?.56:1));
+ // A new root or fork picks one of the existing GPU pigments. Keep its
+ // frequency band separate so the colour never changes the motion.
+ if(a.elementHue&&root.pigment==null)root.pigment=Math.floor(a.elementHue()*bandCount/360);
+ const color=a.elementHue?root.pigment:root.band;
+ const point=[(root.x*2-1)*(wrap?1:zoom*1.14),(1-root.y*2)*(wrap?1:zoom*1.14),zoom,t,color+width,amplitude];
  const tipOffset=tips++*6;
  s.tips.set(point,tipOffset);
  const accent=Math.max(0,v-band.slow);
@@ -280,7 +287,7 @@ for(const root of s.roots){
  }
  if(band.hit&&!root.child&&root.cooldown<=0&&!forks.has(root.band)&&pressure<.82){
   const sign=next.level>=prev.level?1:-1;
-  children.push({...root,angle:root.angle+sign*rand(.48,.88),seed:root.seed+17,anchor:null,child:true,age:0,weak:0});
+  children.push({...root,angle:root.angle+sign*rand(.48,.88),seed:root.seed+17,anchor:null,pigment:null,child:true,age:0,weak:0});
   root.angle-=sign*(.11+swell*.25);
   root.cooldown=2.4;forks.add(root.band);
  }

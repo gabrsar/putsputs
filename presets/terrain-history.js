@@ -2,14 +2,18 @@
 // @putsputs-blendable
 // @putsputs-native-host-v1
 // @putsputs-prepare-stage
+// @element-color 203
 // TERRENO MUSICAL / faces opacas, arestas e objetos low poly esparsos.
 /* global p, a, s */
 const dt=Math.min(a.dt||1/60,.06),t=a.time,w=p.width,h=p.height;
 const clamp=v=>Math.max(0,Math.min(1,v));
 const HISTORY=24,RATE=12,COLS=48,WIDTH=Math.max(1500,2*(1180-400)*Math.tan(Math.PI*.20)*(w/h)*1.18),LENGTH=12600,FRONT=400;
+const centerSegments=32,sideSegments=22;
 if(!s.g){
   s.noise=createTerrainNoise(a.seed??1337);
-  s.g=createTerrainRenderer();s.dispose=()=>{s.g.canvas.remove();s.g.remove();};
+  s.g=createTerrainRenderer();s.dispose=()=>{s.g.remove();};
+  // Compile the grid during worker preparation, before its first visible frame.
+  if(!a.terrainLegacy)s.g.prepareRows(centerSegments+2*sideSegments+1);
   s.rows=[];s.objects=[];s.lastSample=-Infinity;s.lastSpawn=-10;s.nextSpawn=t+6;s.previous=0;
 }
 // Resolução da malha independente das bandas: sem colunas demarcando frequências.
@@ -119,8 +123,13 @@ if(!s.rows.length&&a.visualHistory?.length){
 }
 if(s.preparing)return;
 const {audioDt,bands,inputLevels,loud,musicEnergy,heat,introPulse,groundLight,hue,values,rowLift,bandAt,terrainSample}=sampleStrip(a);
-if(t-s.lastSample>=1/RATE){s.rows.push({born:t,values,hue,lift:rowLift,light:groundLight});s.lastSample=t;}
-s.rows=s.rows.filter(row=>t-row.born<HISTORY);
+if(t-s.lastSample>=1/RATE){
+  // Lay down the hue gradually across a bank of rows, then keep it fixed.
+  const pigment=heat==null&&!a.introActivated?a.elementHue?.(t*.65)??hue:hue;
+  s.rows.push({born:t,values,hue:pigment,lift:rowLift,light:groundLight});
+  s.lastSample=t;
+}
+while(s.rows.length&&t-s.rows[0].born>=HISTORY)s.rows.shift();
 const strongBeat=bands.some((g,i)=>g.enabled&&g.hit&&(inputLevels[i]||0)>.72);
 // Stable non-musical foothills fill only the missing past. The join inherits
 // the oldest real contour and scrolls out naturally with the recorded rows.
@@ -145,7 +154,7 @@ if(loud>.10&&t-s.lastSpawn>3&&((strongBeat||abnormal)||t>s.nextSpawn)){
     kind:Math.floor(Math.random()*6),turn:Math.random()*Math.PI*2,seed:Math.random()});
   s.lastSpawn=t;s.nextSpawn=t+5+Math.random()*10;
 }
-s.objects=s.objects.filter(o=>t-o.born<HISTORY).slice(-12);
+while(s.objects.length&&(s.objects.length>12||t-s.objects[0].born>=HISTORY))s.objects.shift();
 const scale=a.shaderScale??1;
 const g=s.g,rw=Math.max(1,Math.round(w*scale)),rh=Math.max(1,Math.round(h*scale));
 if(g.width!==rw||g.height!==rh)g.resizeCanvas(rw,rh);
@@ -167,7 +176,8 @@ const ease=v=>{v=clamp(v);return v*v*(3-2*v);};
 const bassLevels=inputLevels.filter((_,i)=>bands[i].low<180);
 const bassEnergy=bassLevels.reduce((sum,v)=>sum+v,0)/Math.max(1,bassLevels.length);
 const calmStarBoost=1+.55*(1-s.sceneActivity);
-const skyDt=Math.max(0,Math.min(.2,t-(s.skyTime??t)));s.skyTime=t;
+const sky=a.presetParams??{};
+const skyDt=Math.max(0,Math.min(.2,t-(s.skyTime??t)))*(sky.skyDrift??1);s.skyTime=t;
 const skyScale=Math.max(.7,scale),starBuckets=32;
 // Bucket centers stay fixed in Hz when the audio groups change or are muted.
 const starBucket=i=>Math.floor(hash(i+2071)*starBuckets);
@@ -176,13 +186,19 @@ const starLevels=Array.from({length:starBuckets},(_,i)=>{
   return inputLevels[bands.findIndex(band=>band.low<=hz&&hz<band.high)]??0;
 });
 const starReach=2*Math.tan(fov*.5)/rh;
-s.stars??=Array.from({length:120},(_,i)=>({
+// Keep stars alive when thinning the sky so existing points never jump.
+const starCount=Math.min(360,Math.max(0,Math.round(sky.starCount??120)));
+s.stars??=[];
+while(s.stars.length<starCount){
+ const i=s.stars.length;
+ s.stars.push({
   travel:hash(i+11)*11500,cycle:0,bucket:starBucket(i),
   speed:(85+hash(i+41)*260)*(.65+musicEnergy*.9),
   x:(hash(i+301)-.5)*14500,y:-900-hash(i+601)*4500,
   size:1.2+hash(i+71)*1.4,phase:hash(i+81)*Math.PI*2,
   frequency:1.4+hash(i+91)*4
-}));
+ });
+}
 g.noFill();g.beginSky();
 // Broad, faint lobes recede along Z in the same light batch as the stars.
 const nebulaDistance=14500;
@@ -203,19 +219,19 @@ for(const cloud of s.nebulas){
   const width=Math.min(.45*rh,cloud.width/(starReach*depth));
   for(const [dx,dy,extent,thickness,opacity]of [[0,0,1,1,3.4],[-.38,-.22,.67,.82,2.7],[.35,.18,.61,.76,2.5]]){
     const x=cloud.x+dx*cloud.span,y=cloud.y+dy*cloud.width,span=cloud.span*extent;
-    g.stroke(cloud.hue,57,83,alpha*opacity);
+    g.stroke(cloud.hue,57,83,alpha*opacity*(sky.nebulaGlow??1));
     g.strokeWeight(width*thickness);
     g.line(x-span,y-span*.10,z,x+span,y+span*.10,z);
   }
 }
-for(let i=0;i<s.stars.length;i++){
+for(let i=0;i<starCount;i++){
   const star=s.stars[i];star.travel+=skyDt*star.speed;
-  if((a.shaderTier??3)<2&&i%2!==0)continue;
   star.bucket??=starBucket(i);
   if(star.travel>=11500){
     star.travel%=11500;star.cycle++;
     star.speed=(85+hash(i+41+star.cycle*151)*260)*(.65+musicEnergy*.9);
   }
+  if((a.shaderTier??3)<2&&i%2!==0)continue;
   const depth=star.travel/11500,z=600-star.travel,x=star.x,y=star.y;
   const fade=(1-depth)**.64,sizing=1-depth*.52,signal=starLevels[star.bucket];
   const wave=Math.sin(t*star.frequency+star.phase)*Math.sin(t*star.frequency*.63+star.phase*1.7);
@@ -227,7 +243,7 @@ for(let i=0;i<s.stars.length;i++){
   const horizon=1-ease(Math.abs(y-cameraY)/(skyDepth*.30));
   const tint=215+(hash(i+101)-.5)*54;
   const color=tint+horizon*(wave*(13+signal*21)+(hue-tint)*.15);
-  const size=star.size*sizing*Math.max(1,scale);
+  const size=star.size*sizing*Math.max(1,scale)*(sky.starSize??1);
   if(glint>.05){
     g.stroke(color,42,100,alpha*glint*.16);
     g.strokeWeight(size+1.5*glint*sizing*skyScale);g.point(x,y,z);
@@ -273,7 +289,7 @@ s.highPrevious=highPeak;s.highFloor+=(highPeak-s.highFloor)*(1-Math.exp(-dt/2));
 s.meteors=s.meteors.filter(m=>t-m.born<m.duration);
 for(const meteor of s.meteors){
   const age=t-meteor.born,life=age/meteor.duration;
-  const fade=ease(life/.10)*(1-ease((life-.59)/.41)),tail=Math.min(age,meteor.fire?.68:.42);
+  const fade=ease(life/.10)*(1-ease((life-.59)/.41)),tail=Math.min(age,(meteor.fire?.68:.42)*(sky.meteorTrail??1));
   const headX=meteor.x+meteor.vx*age,headY=meteor.y+meteor.vy*age;
   for(const [width,opacity]of meteor.fire?[[34,34],[16,91],[7,175],[2.5,255]]:[[13,40],[5,106],[1.6,238]]){
     g.strokeWeight(width*skyScale);g.beginShape();
@@ -374,13 +390,21 @@ const rowDetail=(age,tick)=>{
   const cutoff=tick%2?.53:tick%4?.72:tick%8?.89:1;
   return 1-smooth((age-(cutoff-.07))/.07);
 };
-const rows=[far,...ghostRows].map(row=>({row,edge:0}));
-for(const row of s.foothills.concat(s.rows)){
+const rows=s.visibleRows??=[];
+let visibleCount=0;
+function include(row,edge){
+  const slot=rows[visibleCount++]??={};
+  slot.row=row;slot.edge=edge;
+}
+include(far,0);
+for(const row of ghostRows)include(row,0);
+for(const sequence of [s.foothills,s.rows])for(const row of sequence){
   const seconds=t-row.born;
   if(seconds<=1/RATE)continue;
-  rows.push({row,edge:rowDetail(seconds/HISTORY,Math.round(row.born*RATE))});
+  include(row,rowDetail(seconds/HISTORY,Math.round(row.born*RATE)));
 }
-rows.push({row:current,edge:1});
+include(current,1);
+rows.length=visibleCount;
 // New strips stand out through radiance, with their original musical hue intact.
 const freshAt=age=>Math.exp(-Math.max(0,age)*HISTORY/5.5);
 const rowHue=base=>(base+360)%360;
@@ -388,7 +412,7 @@ const rowHue=base=>(base+360)%360;
 const fogAt=age=>Math.exp(-Math.max(0,age-.22)*3.4)*(1-smooth((age-.87)/.13));
 const gridSaturation=80,gridWeight=age=>.95-.55*smooth((age-.16)/.76);
 // Lateral spacing matches the main strip at each seam, then opens up gradually.
-const centerSegments=32,sideSegments=22,seamTangent=sideSegments/centerSegments;
+const seamTangent=sideSegments/centerSegments;
 // Preserve the original curve as the main strip grows to fill wider viewports.
 const bend=x=>Math.pow(Math.max(0,Math.abs(x)/WIDTH-.30)*1500,2)*.000085;
 // Only unrecorded space fluctuates; recorded slices remain geometrically fixed.
@@ -418,41 +442,55 @@ const position=(tile,i,row)=>{
   return [x,30+drop-heightAt(row,sample)*350*relief-bend(x)+uncertainty(row,x),FRONT-age*LENGTH];
 };
 // Both tapered sides share seam vertices with the center in one continuous strip.
-const columns=[];
-for(let i=sideSegments;i>0;i--)columns.push([-1,i*COLS/sideSegments]);
-for(let i=0;i<=centerSegments;i++)columns.push([0,i*COLS/centerSegments]);
-for(let i=1;i<=sideSegments;i++)columns.push([1,i*COLS/sideSegments]);
-const lastColumn=columns.length-1;
+const columns=s.columns??=[];
+if(!columns.length){
+  for(let i=sideSegments;i>0;i--)columns.push([-1,i*COLS/sideSegments]);
+  for(let i=0;i<=centerSegments;i++)columns.push([0,i*COLS/centerSegments]);
+  for(let i=1;i<=sideSegments;i++)columns.push([1,i*COLS/sideSegments]);
+}
 // Only depth changes as archived rows travel. Rebuild their coordinates on resize.
 if(s.pointWidth!==WIDTH){s.pointWidth=WIDTH;s.recordedPoints=new WeakMap();}
-const points=rows.map(({row})=>{
-  if(row.empty||row===current)return columns.map(([tile,i])=>position(tile,i,row));
+// Fixed grazing light. Bake a slope response once per recorded vertex.
+function shadeSlice(slice){
+  for(let i=0;i<slice.length;i++){
+    const l=slice[Math.max(0,i-1)],r=slice[Math.min(slice.length-1,i+1)];
+    const slope=(r[1]-l[1])/(r[0]-l[0]);
+    const crest=clamp((l[1]+r[1]-2*slice[i][1])/32);
+    slice[i][3]=1+.55*slope/Math.sqrt(1+slope*slope)+.68*crest;
+  }
+  return slice;
+}
+const points=s.slices??=[];
+points.length=rows.length;
+const resident=g.beginRows(columns.length,rows.length,!a.terrainLegacy);
+for(let j=0;j<rows.length;j++){
+  const row=rows[j].row;
+  if(row.empty||row===current){
+    points[j]=shadeSlice(columns.map(([tile,i])=>position(tile,i,row)));continue;
+  }
   let slice=s.recordedPoints.get(row);
   if(!slice){
-    slice=columns.map(([tile,i])=>position(tile,i,row));
+    slice=shadeSlice(columns.map(([tile,i])=>position(tile,i,row)));
     s.recordedPoints.set(row,slice);
   }
   const z=FRONT-(t-row.born)/HISTORY*LENGTH;
-  for(const point of slice)point[2]=z;
-  return slice;
-});
+  if(resident)slice[0][2]=z;
+  else for(const point of slice)point[2]=z;
+  points[j]=slice;
+}
 // Opaque faces hide the triangulation: only rectangular mesh edges are drawn.
 g.fadeTerrainEdges(true);
 gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,1);g.noStroke();
-g.beginShape('triangle_strip');
+if(resident)g.stageRows(points);
 for(let j=0;j<rows.length-1;j++){
   const newer=rows[j+1].row,age=(t-newer.born)/HISTORY;
   const fog=fogAt(age),fresh=freshAt(age),from=points[j],to=points[j+1];
   if(newer.empty)g.fill(rowHue(hue),38,(3+fog*2.5)*groundLight,255);
   else g.fill(rowHue(newer.hue),65,(3+fog*(4+fresh*5))*(newer.light??groundLight),255);
-  // Degenerate connectors batch all strips without visible diagonal bridges.
-  if(j>0){g.vertex(...from[lastColumn]);g.vertex(...from[0]);}
-  for(let i=0;i<=lastColumn;i++){g.vertex(...from[i]);g.vertex(...to[i]);}
+  g.surfaceStrip(from,to,j);
 }
-g.endShape();
 gl.disable(gl.POLYGON_OFFSET_FILL);g.noFill();
 const gridScale=Math.max(1,scale);
-g.beginShape('lines');
 for(let j=0;j<rows.length-1;j++){
   const {row:newer,edge}=rows[j+1];
   if(newer.empty)continue;
@@ -460,17 +498,21 @@ for(let j=0;j<rows.length-1;j++){
   const color=rowHue(newer.hue),brightness=(55+fresh*35)*fogAt(age)*(newer.light??groundLight);
   g.strokeWeight(gridWeight(age)*gridScale);
   g.stroke(color,gridSaturation,brightness,255);
-  for(let i=0;i<=lastColumn;i++){g.vertex(...from[i]);g.vertex(...to[i]);}
+  g.gridLines(from,to,false,j);
   if(edge>0){
     g.stroke(color,gridSaturation,brightness,255*edge);
-    for(let i=0;i<lastColumn;i++){g.vertex(...to[i]);g.vertex(...to[i+1]);}
+    g.gridLines(to,to,true,j);
   }
 }
-g.endShape();
 // Defocused probability contours replace the rigid ghost grid with soft wisps.
 // Two sparse glow layers avoid a full-screen blur or feedback buffer.
 if(ghostRows.length){
   g.push();gl.depthMask(false);g.blendMode('add');g.noFill();
+  const field=s.ghostField??=new Float64Array(61*(Math.ceil(HISTORY/.75)+1));
+  for(let j=0;j<ghostRows.length;j++)for(let i=0;i<=60;i++){
+    const x=(i/60-.5)*WIDTH*5;
+    field[61*j+i]=-130-bend(x)+uncertainty(ghostRows[j],x);
+  }
   for(const [width,opacity]of [[11,.12],[4,.24]]){
     g.strokeWeight(width*strokeScaleForField());g.beginShape('lines');
     for(let j=0;j<ghostRows.length;j++){
@@ -481,12 +523,12 @@ if(ghostRows.length){
       for(let i=0;i<60;i++){
         const x=(i/60-.5)*WIDTH*5,nx=((i+1)/60-.5)*WIDTH*5;
         const z=FRONT-age*LENGTH;
-        g.vertex(x,-130-bend(x)+uncertainty(row,x),z);
-        g.vertex(nx,-130-bend(nx)+uncertainty(row,nx),z);
+        g.vertex(x,field[61*j+i],z);
+        g.vertex(nx,field[61*j+i+1],z);
         if(j>0&&i%6===0){
           const previous=ghostRows[j-1],pz=FRONT-(t-previous.born)/HISTORY*LENGTH;
-          g.vertex(x,-130-bend(x)+uncertainty(row,x),z);
-          g.vertex(x,-130-bend(x)+uncertainty(previous,x),pz);
+          g.vertex(x,field[61*j+i],z);
+          g.vertex(x,field[61*(j-1)+i],pz);
         }
       }
     }
@@ -638,10 +680,11 @@ try{
     g.strokeWeight(width*(1+emitter*.35+pulse*.22+charge*.35)*strokeScale);
     g.beginShape();
     for(let i=0;i<=centerSegments;i++){
-      const localGain=LINE_GAIN*(1+lineAmplitudes[i]*2);
+      // Leave a narrow white core. The wider halo follows local energy.
+      const localGain=LINE_GAIN*(width<2?1:.58+lineAmplitudes[i]*1.28);
       const radiance=alpha*(.90+emitter*1.4+pulse*.90+charge*1.4)*localGain*(.55+.45*s.sceneActivity);
       g.stroke(rowHue(hue),saturation,100,Math.min(255,radiance));
-      const point=generationLine[sideSegments+i];g.vertex(point[0],point[1]-.7,point[2]);
+      const point=generationLine[sideSegments+i];g.vertex(point[0],point[1]-.7,generationLine[0][2]);
     }
     g.endShape();
   }
@@ -654,10 +697,11 @@ try{
     const fade=linger*Math.exp(-seconds/2.85)*(1-smooth((seconds-5.7)/1.8));
     const color=rowHue(row.hue),slice=points[j];
     for(const [width,opacity]of [[4.8,38],[1.4,122]]){
-      g.stroke(color,gridSaturation,100,opacity*fade*(row.light??groundLight));
       g.strokeWeight(width*strokeScale);g.beginShape();
       for(let i=sideSegments;i<=sideSegments+centerSegments;i++){
-        const [x,y,z]=slice[i];g.vertex(x,y-.7,z);
+        const [x,y,,light]=slice[i],z=slice[0][2];
+        g.stroke(color,gridSaturation,100,opacity*fade*(row.light??groundLight)*(.48+.42*light));
+        g.vertex(x,y-.7,z);
       }
       g.endShape();
     }
@@ -672,7 +716,7 @@ g.clock=t;
 g.roll=(g.roll??0)+dt*(.14+.32*g.drive);
 g.flush();s.renderStats=g.stats;s.gpuFrameMs=g.gpuMs;
 const overlay=p.drawingContext;
-overlay.clearRect(0,0,w,h);
+overlay?.clearRect(0,0,w,h);
 if(a.directWebGL && a.presentWebGL)a.presentWebGL(g.canvas,true);
 else overlay.drawImage(g.canvas,0,0,w,h);
 if(a.showHUD){
@@ -682,10 +726,10 @@ if(a.showHUD){
 
 // Native WebGL2 backend. All storage/programs are created once per preset lifecycle.
 function createTerrainRenderer(){
-  const canvas=document.createElement('canvas');
+  const canvas=typeof document==='undefined'?new OffscreenCanvas(1,1):document.createElement('canvas');
   const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:true,stencil:false,premultipliedAlpha:false,preserveDrawingBuffer:false,powerPreference:'high-performance'});
   if(!gl)throw new Error('Terreno musical requer WebGL 2.');
-  const resources={programs:[],buffers:[],vaos:[],queries:[]};
+  const resources={programs:[],textures:[],buffers:[],vaos:[],queries:[]};
   const vignette=`float vignette(){
     vec2 p=(gl_FragCoord.xy/uResolution-vec2(.5,.54))*vec2(1.,.94);
     return 1.-.88*smoothstep(.23,.72,length(p));
@@ -699,7 +743,7 @@ function createTerrainRenderer(){
     const result=gl.createProgram();resources.programs.push(result);
     for(const [type,source]of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){
       const shader=gl.createShader(type);gl.shaderSource(shader,source);gl.compileShader(shader);
-      if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw new Error(gl.getShaderInfoLog(shader));
+      if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)){const error=gl.getShaderInfoLog(shader);gl.deleteShader(shader);throw new Error(error);}
       gl.attachShader(result,shader);gl.deleteShader(shader);
     }
     gl.linkProgram(result);if(!gl.getProgramParameter(result,gl.LINK_STATUS))throw new Error(gl.getProgramInfoLog(result));
@@ -717,28 +761,65 @@ function createTerrainRenderer(){
     }
     return pos;
   }`;
-  const triangleProgram=program(`#version 300 es
-  precision highp float;layout(location=0)in vec3 aPosition;layout(location=1)in vec4 aColor;
+  const triangleVertex=`#version 300 es
+  precision highp float;
+  #ifdef ROWS
+  uniform highp sampler2D uSlices;
+  layout(location=0)in vec4 pair;
+  layout(location=1)in vec4 baseColor;
+  #else
+  layout(location=0)in vec3 aPosition;layout(location=1)in vec4 aColor;
+  #endif
   uniform mat4 uMatrix;out vec4 vColor;out float vWorldX;
   ${perspectiveWarp}
-  void main(){gl_Position=projectPoint(aPosition);vColor=aColor;vWorldX=aPosition.x;}`,
-  `#version 300 es
+  void main(){
+    #ifdef ROWS
+    int side=gl_VertexID&1;
+    vec3 p=texelFetch(uSlices,ivec2(gl_VertexID/2,int(pair[side])),0).xyz;
+    vec3 aPosition=vec3(p.xy,pair[side+2]);
+    vec4 aColor=baseColor;
+    aColor.rgb*=p.z;
+    #endif
+    gl_Position=projectPoint(aPosition);vColor=aColor;vWorldX=aPosition.x;}`;
+  const triangleFragment=`#version 300 es
   precision highp float;uniform vec2 uResolution;uniform vec3 uBackground;
   in vec4 vColor;in float vWorldX;out vec4 color;${vignette}${edgeFade}${dither}
   void main(){
     vec3 rgb=vColor.a<0.?mix(uBackground,vColor.rgb,terrainVisibility(vWorldX)):vColor.rgb;
     float alpha=abs(vColor.a);
     color=vec4(max(rgb+vec3(dither(gl_FragCoord.xy)/max(alpha,.08)),0.)*vignette(),alpha);
-  }`);
-  const lineProgram=program(`#version 300 es
+  }`;
+  const triangleProgram=program(triangleVertex,triangleFragment);
+  const lineVertex=`#version 300 es
   precision highp float;
+
+  #ifdef ROWS
+  uniform highp sampler2D uSlices;
+  layout(location=0)in vec4 pair;
+  layout(location=2)in vec4 gridColor;
+  layout(location=3)in vec4 style;
+  #else
   layout(location=0)in vec3 aStart;layout(location=1)in vec4 aStartColor;
   layout(location=2)in vec3 aEnd;layout(location=3)in vec4 aEndColor;layout(location=4)in float aWidth;
+  #endif
   uniform mat4 uMatrix;uniform vec2 uResolution;
   out vec4 vColor;out vec2 vLocal;out float vWorldX;flat out float vLength;flat out float vRadius;
   ${perspectiveWarp}
-  const vec2 corners[6]=vec2[6](vec2(-1,-1),vec2(1,-1),vec2(-1,1),vec2(-1,1),vec2(1,-1),vec2(1,1));
+  const vec2 corners[4]=vec2[4](vec2(-1,-1),vec2(1,-1),vec2(-1,1),vec2(1,1));
   void main(){
+    #ifdef ROWS
+    const int n=ROW_WIDTH;
+    int k=gl_InstanceID%(n*2-1);
+    bool across=k>=n;
+    if(style.x==0.||(across&&style.y==0.)){gl_Position=vec4(2.,2.,2.,1.);return;}
+    float aWidth=style.x;
+    vec4 aStartColor=gridColor;
+    if(across)aStartColor.a=style.y;
+    vec4 aEndColor=aStartColor;
+    int col=across?k-n:k;
+    vec3 aStart=vec3(texelFetch(uSlices,ivec2(col,int(across?pair.y:pair.x)),0).xy,across?pair.w:pair.z);
+    vec3 aEnd=vec3(texelFetch(uSlices,ivec2(col+int(across),int(pair.y)),0).xy,pair.w);
+    #endif
     vec4 c0=projectPoint(aStart),c1=projectPoint(aEnd);
     float d0=c0.z+c0.w,d1=c1.z+c1.w;
     if(d0<=0.&&d1<=0.){gl_Position=vec4(2.,2.,2.,1.);vColor=vec4(0);vLocal=vec2(0);vWorldX=0.;vLength=0.;vRadius=0.;return;}
@@ -751,7 +832,8 @@ function createTerrainRenderer(){
     gl_Position=vec4(pixel*2./uResolution,mix(c0.z/c0.w,c1.z/c1.w,end),1.);
     vLocal=vec2(end*len+corner.x*extent,corner.y*extent);vLength=len;vRadius=aWidth<0.?-radius:radius;
     vColor=mix(aStartColor,aEndColor,end);vWorldX=mix(aStart.x,aEnd.x,end);
-  }`, `#version 300 es
+  }`;
+  const lineFragment=`#version 300 es
   precision highp float;uniform vec2 uResolution;in vec4 vColor;in vec2 vLocal;in float vWorldX;
   flat in float vLength;flat in float vRadius;out vec4 color;${vignette}${edgeFade}${dither}
   void main(){
@@ -769,7 +851,8 @@ function createTerrainRenderer(){
     if(coverage<=0.)discard;
     float alpha=abs(vColor.a)*coverage;
     vec3 rgb=max(vColor.rgb+vec3(dither(gl_FragCoord.xy)/max(alpha,.08)),0.)*vignette();
-    color=vec4(rgb,alpha);}`);
+    color=vec4(rgb,alpha);}`;
+  const lineProgram=program(lineVertex,lineFragment);
   const backgroundProgram=program(`#version 300 es
   void main(){vec2 q=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(q*2.-1.,1.,1.);}`,
   `#version 300 es
@@ -815,8 +898,8 @@ function createTerrainRenderer(){
   const strikeLoc=gl.getUniformLocation(backgroundProgram,'uStrike');
   const skyLoc=gl.getUniformLocation(backgroundProgram,'uSky');
   const bgLoc=gl.getUniformLocation(backgroundProgram,'uBackground'),faceBgLoc=gl.getUniformLocation(triangleProgram,'uBackground');
-  function batch(stride,lines){
-    const result={data:new Float32Array(stride*(lines?32768:65536)),count:0,stride,slots:[],slot:0};
+  function batch(stride,lines,capacity){
+    const result={data:new Float32Array(stride*capacity),count:0,stride,slots:[],slot:0};
     for(let i=0;i<3;i++){
       const buffer=gl.createBuffer(),vao=gl.createVertexArray();resources.buffers.push(buffer);resources.vaos.push(vao);
       gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
@@ -826,7 +909,73 @@ function createTerrainRenderer(){
     }
     gl.bindVertexArray(null);return result;
   }
-  const faces=batch(7,false),normalLines=batch(15,true),lightLines=batch(15,true),skyLines=batch(15,true);
+  // Immutable (x,y,light) per archived sample. Each adjacent pair has only
+  // four instanced attributes: slots/depths, face, grid, width/cross alpha.
+  const maxRows=512,styles=new Float32Array(maxRows*16);
+  let cache,activePairs=0,rowBytes=0,gridCount=0;
+  function rowCache(cols){
+    const buffer=gl.createBuffer();resources.buffers.push(buffer);
+    gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
+    gl.bufferData(gl.ARRAY_BUFFER,styles.byteLength,gl.DYNAMIC_DRAW);
+    const handle=gl.createTexture();resources.textures.push(handle);
+    gl.activeTexture(gl.TEXTURE0);gl.bindTexture(gl.TEXTURE_2D,handle);
+    gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA32F,cols,maxRows);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);
+    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+    function pass(vertex,fragment,indices,divisor){
+      const pr=program(vertex.replace('#version 300 es','#version 300 es\n#define ROWS\n#define ROW_WIDTH '+cols),fragment);
+      gl.useProgram(pr);gl.uniform1i(gl.getUniformLocation(pr,'uSlices'),0);
+      const vao=gl.createVertexArray();resources.vaos.push(vao);gl.bindVertexArray(vao);
+      for(const i of indices){
+        gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,4,gl.FLOAT,false,64,i*16);
+        gl.vertexAttribDivisor(i,divisor);
+      }
+      gl.bindVertexArray(null);
+      return {...locations(pr),pr,vao,bg:gl.getUniformLocation(pr,'uBackground')};
+    }
+    // All segments from a strip share a single record, even in the mirrored pass.
+    const surface=pass(triangleVertex,triangleFragment,[0,1],1);
+    const grid=pass(lineVertex,lineFragment,[0,2,3],2*cols-1);
+    if(gl.getError()!==gl.NO_ERROR)throw Error('Terrain row cache unavailable');
+    const owners=new Map(),used=new Set(),free=Array.from({length:maxRows},(_,i)=>maxRows-i-1);
+    const data=new Float32Array(cols*4*maxRows);
+    function stage(points){
+      used.clear();
+      for(const slice of points)used.add(slice);
+      for(const slice of owners.keys())if(!used.has(slice)){free.push(owners.get(slice));owners.delete(slice);}
+      gl.activeTexture(gl.TEXTURE0);
+      let lo=maxRows,hi=-1;
+      function send(){
+        if(hi<lo)return;
+        gl.texSubImage2D(gl.TEXTURE_2D,0,0,lo,cols,hi-lo+1,gl.RGBA,gl.FLOAT,data,lo*cols*4);
+        rowBytes+=(hi-lo+1)*cols*16;
+      }
+      for(let i=0;i<points.length;i++){
+        const slice=points[i];
+        let slot=owners.get(slice);
+        if(slot===undefined){
+          slot=free.pop();owners.set(slice,slot);
+          if(slot<lo-1||slot>hi+1){send();lo=hi=slot;}
+          lo=Math.min(lo,slot);hi=Math.max(hi,slot);
+          let at=slot*cols*4;
+          for(const p of slice){data[at]=p[0];data[at+1]=p[1];data[at+2]=p[3];at+=4;}
+        }
+        const at=i*16,z=slice[0][2];
+        if(i){styles[at-15]=slot;styles[at-13]=z;}
+        if(i<activePairs){styles[at]=slot;styles[at+2]=z;}
+      }
+      send();
+    }
+    return {cols,surface,grid,stage,buffer};
+  }
+  const faces=batch(7,false,512),normalLines=batch(15,true,512),lightLines=batch(15,true,2048),skyLines=batch(15,true,1024);
+  let stripCount=0,stripTriangles=0;
+  function surfacePoint(point){
+    const offset=faces.count++*7,data=faces.data;
+    data[offset]=point[0];data[offset+1]=point[1];data[offset+2]=point[2];
+    const light=point[3];
+    data[offset+3]=fill[0]*light;data[offset+4]=fill[1]*light;data[offset+5]=fill[2]*light;data[offset+6]=fill[3]*edgeSign;
+  }
   const matrix=new Float32Array(16),projection=new Float32Array(16),view=new Float32Array(16),model=new Float32Array(16);
   const stack=new Float32Array(32*27),ring=new Float64Array(33),direct=new Float64Array(22),fill=new Float32Array(4),stroke=new Float32Array(4),background=new Float32Array(4);
   let depth=0,transform=false,fillOn=true,strokeOn=true,weight=1,additive=false,kind=null,shapeCount=0,queue=normalLines,frameIndex=0,edgeSign=1;
@@ -892,7 +1041,7 @@ function createTerrainRenderer(){
     fill(...c){fillOn=true;hsb(fill,...c);},stroke(...c){strokeOn=true;hsb(stroke,...c);},strokeWeight(v){weight=v;},strokeJoin(){},strokeCap(){},
     blendMode(mode){additive=mode==='add';queue=additive?lightLines:normalLines;},
     beginSky(){additive=true;queue=skyLines;},
-    clear(){faces.count=normalLines.count=lightLines.count=skyLines.count=0;depth=0;additive=false;queue=normalLines;shapeCount=0;edgeSign=1;},
+    clear(){stripCount=stripTriangles=faces.count=normalLines.count=lightLines.count=skyLines.count=0;depth=0;additive=false;queue=normalLines;shapeCount=0;edgeSign=1;},
     fadeTerrainEdges(enabled){edgeSign=enabled?-1:1;},
     background(...c){hsb(background,...c);},resetMatrix(){identity(model);transform=false;},
     resizeCanvas(w,h){if(canvas.width===w&&canvas.height===h)return;canvas.width=this.width=w;canvas.height=this.height=h;},
@@ -908,6 +1057,50 @@ function createTerrainRenderer(){
     pop(){const at=--depth*27;model.set(stack.subarray(at,at+16));fill.set(stack.subarray(at+16,at+20));stroke.set(stack.subarray(at+20,at+24));weight=stack[at+24];const flags=stack[at+25];fillOn=!!(flags&1);strokeOn=!!(flags&2);additive=!!(flags&4);transform=!!stack[at+26];queue=additive?lightLines:normalLines;},
     translate(x,y,z=0){for(let r=0;r<4;r++)model[12+r]+=model[r]*x+model[4+r]*y+model[8+r]*z;transform=true;},
     rotateX(a){rotate(0,a);},rotateY(a){rotate(1,-a);},rotateZ(a){rotate(2,a);},
+    // The terrain grid is already in world coordinates. Bypass transforms,
+    // per-vertex style copies and CPU triangle expansion for these rows.
+    prepareRows(cols){
+      try{cache=rowCache(cols);}catch(error){cache=null;console.warn('Terrain using streamed vertices',error);}
+    },
+    beginRows(cols,count,enabled){
+      rowBytes=gridCount=activePairs=0;
+      if(!enabled||count<2||count>maxRows||cache?.cols!==cols)return false;
+      activePairs=count-1;styles.fill(0,0,activePairs*16);return true;
+    },
+    stageRows(points){cache.stage(points);},
+    surfaceStrip(from,to,j){
+      if(activePairs){
+        styles.set(fill,j*16+4);styles[j*16+7]*=edgeSign;
+        stripTriangles+=2*(from.length-1);return;
+      }
+      reserve(faces,2*from.length+2);
+      if(stripCount){surfacePoint(from[from.length-1]);surfacePoint(from[0]);}
+      for(let i=0;i<from.length;i++){surfacePoint(from[i]);surfacePoint(to[i]);}
+      stripCount=faces.count;stripTriangles+=2*(from.length-1);
+    },
+    gridLines(from,to,across,j){
+      if(activePairs){
+        const at=j*16;
+        if(across)styles[at+13]=stroke[3]*edgeSign;
+        else{styles.set(stroke,at+8);styles[at+11]*=edgeSign;styles[at+12]=weight;}
+        gridCount+=from.length-(across?1:0);return;
+      }
+      const skip=across?1:0,count=from.length-skip;
+      reserve(normalLines,count);
+      const data=normalLines.data;
+      let offset=normalLines.count*15;
+      for(let i=0;i<count;i++,offset+=15){
+        const start=from[i],end=to[i+skip];
+        data[offset]=start[0];data[offset+1]=start[1];data[offset+2]=start[2];
+        data[offset+7]=end[0];data[offset+8]=end[1];data[offset+9]=end[2];
+        data[offset+3]=data[offset+10]=stroke[0];
+        data[offset+4]=data[offset+11]=stroke[1];
+        data[offset+5]=data[offset+12]=stroke[2];
+        data[offset+6]=data[offset+13]=stroke[3]*edgeSign;
+        data[offset+14]=weight;
+      }
+      normalLines.count+=count;
+    },
     beginShape(type){kind=type;shapeCount=0;},
     vertex(x,y,z){const slot=shapeCount%3,at=slot*11;writeVertex(ring,at,x,y,z);if(kind==='triangle_strip'){if(shapeCount>=2&&fillOn)triangle(ring,((shapeCount-2)%3)*11,((shapeCount-1)%3)*11,at);}else if(kind==='lines'){if(shapeCount%2)segment(ring,((shapeCount-1)%3)*11,at);}else if(shapeCount)segment(ring,((shapeCount-1)%3)*11,at,true);shapeCount++;},
     endShape(){kind=null;shapeCount=0;},
@@ -943,17 +1136,35 @@ function createTerrainRenderer(){
         }
       }
       gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1,1);
-      if(upload(faces,triangleProgram,tl)){gl.uniform3fv(faceBgLoc,background.subarray(0,3));paint(tl,()=>gl.drawArrays(gl.TRIANGLES,0,faces.count));}
+      function drawRows(loc,vertices,instances){
+        gl.bindVertexArray(loc.vao);gl.useProgram(loc.pr);
+        gl.uniformMatrix4fv(loc.matrix,false,matrix);gl.uniform2f(loc.resolution,canvas.width,canvas.height);
+        gl.uniform1f(loc.terrain,1/g.terrainWidth);
+        if(loc.bg)gl.uniform3fv(loc.bg,background.subarray(0,3));
+        paint(loc,()=>gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,vertices,instances));
+      }
+      if(activePairs){
+        gl.bindBuffer(gl.ARRAY_BUFFER,cache.buffer);
+        gl.bufferSubData(gl.ARRAY_BUFFER,0,styles,0,activePairs*16);
+        uploads+=rowBytes+activePairs*64;
+        drawRows(cache.surface,cache.cols*2,activePairs);
+      }
+      if(upload(faces,triangleProgram,tl)){
+        gl.uniform3fv(faceBgLoc,background.subarray(0,3));
+        if(stripCount)paint(tl,()=>gl.drawArrays(gl.TRIANGLE_STRIP,0,stripCount));
+        if(faces.count>stripCount)paint(tl,()=>gl.drawArrays(gl.TRIANGLES,stripCount,faces.count-stripCount));
+      }
       gl.disable(gl.POLYGON_OFFSET_FILL);gl.depthMask(false);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
-      if(upload(normalLines,lineProgram,ll)){paint(ll,()=>gl.drawArraysInstanced(gl.TRIANGLES,0,6,normalLines.count));}
+      if(gridCount)drawRows(cache.grid,4,activePairs*(2*cache.cols-1));
+      if(upload(normalLines,lineProgram,ll)){paint(ll,()=>gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,normalLines.count));}
       gl.blendFunc(gl.SRC_ALPHA,gl.ONE);
-      if(upload(skyLines,lineProgram,ll)){paint(ll,()=>gl.drawArraysInstanced(gl.TRIANGLES,0,6,skyLines.count),false);}
-      if(upload(lightLines,lineProgram,ll)){paint(ll,()=>gl.drawArraysInstanced(gl.TRIANGLES,0,6,lightLines.count));}
+      if(upload(skyLines,lineProgram,ll)){paint(ll,()=>gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,skyLines.count),false);}
+      if(upload(lightLines,lineProgram,ll)){paint(ll,()=>gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,lightLines.count));}
       gl.depthMask(true);gl.disable(gl.BLEND);gl.bindVertexArray(null);
       if(query){gl.endQuery(timer.TIME_ELAPSED_EXT);pending.push(query);}
-      frameIndex++;g.stats.drawCalls=draws;g.stats.uploadBytes=uploads;g.stats.triangles=faces.count/3;g.stats.lineInstances=normalLines.count+lightLines.count+skyLines.count;
+      frameIndex++;g.stats.drawCalls=draws;g.stats.uploadBytes=uploads;g.stats.triangles=stripTriangles+(faces.count-stripCount)/3;g.stats.lineInstances=gridCount+normalLines.count+lightLines.count+skyLines.count;
     },
-    remove(){for(const q of resources.queries)gl.deleteQuery(q);for(const vao of resources.vaos)gl.deleteVertexArray(vao);for(const buffer of resources.buffers)gl.deleteBuffer(buffer);for(const pr of resources.programs)gl.deleteProgram(pr);canvas.remove();gl.getExtension('WEBGL_lose_context')?.loseContext();}
+    remove(){for(const texture of resources.textures)gl.deleteTexture(texture);for(const q of resources.queries)gl.deleteQuery(q);for(const vao of resources.vaos)gl.deleteVertexArray(vao);for(const buffer of resources.buffers)gl.deleteBuffer(buffer);for(const pr of resources.programs)gl.deleteProgram(pr);canvas.remove?.();gl.getExtension('WEBGL_lose_context')?.loseContext();}
   };
   canvas.width=canvas.height=64;return g;
 }

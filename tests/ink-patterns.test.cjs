@@ -5,7 +5,7 @@ const source=fs.readFileSync(require.resolve('../ink-sheet.js'),'utf8');
 
 // Record the nib and the start of each physical pass separately. A split
 // brush can draw several bristles for a single pass.
-function paper(mode,seed=1337,onGuide=()=>{},onStep=()=>{}){
+function paper(mode,seed=1337,onGuide=()=>{},onStep=()=>{},dynamicColor=false){
   class Path2D {lineTo(){} closePath(){}}
   function context(){
     let pen,points;
@@ -31,7 +31,7 @@ function paper(mode,seed=1337,onGuide=()=>{},onStep=()=>{}){
       onStep(pen,delta);
       return delta;
     };
-    createInkSheet`,{document,Path2D,onGuide,onStep});
+    createInkSheet`,{document,Path2D,onGuide,onStep,ShaderStudio:{elementHue:(_,id)=>id}});
   const sheet=create(1280,800,seed,mode);
   assert.equal(sheet.preview,sheet.canvas);
   const ctx=sheet.canvas.getContext(),spectrum=new Float32Array(512);
@@ -39,7 +39,7 @@ function paper(mode,seed=1337,onGuide=()=>{},onStep=()=>{}){
     spectrum.fill(0);
     for(const [bin,level] of Object.entries(bins))spectrum[bin]=level;
     ctx.lines=[];
-    sheet.advance({dt,analysisDt:dt,spectrum,binHz:24000/512},speed);
+    sheet.advance({dt,analysisDt:dt,spectrum,binHz:24000/512,presetParams:{dynamicColor}},speed);
     assert.equal(ctx.pages,1);
     return ctx.lines;
   };
@@ -48,6 +48,20 @@ function paper(mode,seed=1337,onGuide=()=>{},onStep=()=>{}){
 const notes=Object.fromEntries([2,4,9,20,44,94,200].map(bin=>[bin,.55]));
 for(const mode of [2,4]){
   const name=mode===2?'Mosaic':'Sketches';
+  test(name+' keeps one pigment for all hatch passes in a region',()=>{
+    const regions=new Map();
+    const tick=paper(mode,3881873095,undefined,pen=>{
+      const {slot,run}=pen;
+      if(!run?.paint)return;
+      if(!regions.has(slot))regions.set(slot,{paint:run.paint,passes:new Set()});
+      const region=regions.get(slot);
+      assert.equal(run.paint,region.paint);
+      region.passes.add(run);
+    },true);
+    for(let i=0;i<150;i++)tick(notes,1/60);
+    assert.ok([...regions.values()].some(r=>r.passes.size>=3));
+    assert.ok(new Set([...regions.values()].map(r=>r.paint)).size>=2);
+  });
   test(name+' draws seven incremental, independent strokes',()=>{
     const tick=paper(mode);
     let prev=tick(notes);

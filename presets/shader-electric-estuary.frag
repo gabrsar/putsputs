@@ -8,6 +8,9 @@ uniform float iTime;
 uniform sampler2D iAudio;
 uniform float relief; // @slider 0 1.5 0.05 0.8
 uniform float causticas; // @slider 0 1.5 0.05 0.8
+uniform float sceneZoom; // @slider 0.65 1.8 0.01 1
+uniform float waterline; // @slider -0.7 0.6 0.01 -0.12
+uniform float waterChop; // @slider 0 2 0.01 1
 out vec4 color;
 
 float gridLine(float coordinate, float footprint) {
@@ -19,8 +22,9 @@ float gridLine(float coordinate, float footprint) {
 
 void main() {
   vec2 p = (2. * gl_FragCoord.xy - iResolution.xy) / iResolution.y;
+  p /= sceneZoom;
   float t = iTime;
-  float horizon = -.12 + .14 * sin(p.x * 1.1 + t * .23) + p.x * .11;
+  float horizon = waterline + .14 * sin(p.x * 1.1 + t * .23) + p.x * .11;
   float delta = hasOption(3) ? smoothstep(-.9,1.1,p.x) : 0.;
   horizon += delta * .08 * sin(t * .31 + p.x * 2.6);
   float bankDistance = p.y - horizon;
@@ -29,7 +33,7 @@ void main() {
   float ripple = 0.;
   if (reflected > 0.) {
     float swell = sin(reflectionDepth*39. - t*1.6 + p.x*2.8);
-    ripple = swell + (.23 + .13*swell)*sin(reflectionDepth*85. + t*1.1 - p.x*5.);
+    ripple = waterChop*(swell + (.23 + .13*swell)*sin(reflectionDepth*85. + t*1.1 - p.x*5.));
   }
   p.x += reflected * (.007+.046*smoothstep(.03,1.,reflectionDepth)) * ripple;
   float water = .074 + .025 * sin(p.x * 2.3 + t * .4);

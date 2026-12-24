@@ -55,7 +55,7 @@ class AudioGroups {
     ]);
     this.groups = {};
     for (const [key,label,low,high,color,type] of definitions) {
-      const group = {label,low,high,color,type,gain:1,enabled:true};
+      const group = {label,low,high,color,type,gain:1,enabled:true,defaultLow:low,defaultHigh:high};
       this.groups[key] = group;
       const row = document.createElement('div');
       row.className = 'group-row';
@@ -97,7 +97,9 @@ class AudioGroups {
     if(!this.previous || this.previous.length!==spectrum.length){
       this.previous=new Float32Array(spectrum.length);
     }
-    const paintMeters=time-this.lastMeterPaint>=.08;
+    const checkMeters=time-this.lastMeterPaint>=.08;
+    const paintMeters=checkMeters&&
+      (this.container?.checkVisibility?.()??true);
     for(const g of Object.values(this.groups)) {
       const start=Math.max(1,Math.ceil(g.low/binHz));
       const end=Math.min(spectrum.length-1,Math.ceil(g.high/binHz)-1);
@@ -131,9 +133,9 @@ class AudioGroups {
       target=g.enabled?Math.min(1,target*g.gain):0;
       g.level+=(target-g.level)*(1-Math.exp(-dt/(target>g.level?.012:.12)));
       if(!g.enabled){g.attack=0;g.hit=false}
-      if(paintMeters)g.meter.value=g.level;
+      if(paintMeters&&g.meter.value!==g.level)g.meter.value=g.level;
     }
-    if(paintMeters)this.lastMeterPaint=time;
+    if(checkMeters)this.lastMeterPaint=time;
     this.previous.set(spectrum);
     return this.groups;
   }

@@ -1,6 +1,6 @@
 <!doctype html><meta charset="utf-8">
 <script src="../music-window.js"></script>
-<script src="../ink-sheet.js"></script><script src="../shader-studio.js"></script>
+<script src="../ink-sheet.js"></script><script src="../chladni.js"></script><script src="../chladni-3d.js"></script><script src="../shader-studio.js"></script>
 <body><script type="module">
 const params = new URLSearchParams(location.search);
 const result = document.createElement('pre');
@@ -20,7 +20,7 @@ try {
   for(const ch of params.get('seed'))seed=Math.imul(seed^ch.charCodeAt(0),16777619);
   const sceneSeed=seed>>>0;
   Math.random = () => ((seed = (Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
-  const shader = ShaderStudio.compile(source);
+  const shader = ShaderStudio.compile(source,{stage:params.get('stage')==='1'});
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -42,7 +42,7 @@ try {
   if(audio==='sweep'&&name==='zen-string-spiral'){
     const screens=[0,16,32,64,128];
     const run=moving=>{
-      const instance=ShaderStudio.compile(source);
+      const instance=ShaderStudio.compile(source,{stage:params.get('stage')==='1'});
       const images=[];
       for(let frame=0;frame<=fps*6;frame++){
         const time=frame/fps,dt=frame?1/fps:0;

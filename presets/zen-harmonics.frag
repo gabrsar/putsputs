@@ -1,5 +1,6 @@
 #version 300 es
 precision highp float;
+// @element-color 192
 
 uniform vec3 iResolution;
 uniform vec4 iInk;
@@ -7,6 +8,8 @@ uniform vec4 iLook;
 uniform float waveDepth; // @slider 0 1 0.01 0.68
 uniform float colorDrift; // @slider 0 1 0.01 1
 uniform float audioAmount; // @slider 0 1 0.01 0.54
+uniform float sceneZoom; // @slider 0.65 1.8 0.01 1
+uniform float silkHue; // @slider -180 180 1 0
 out vec4 color;
 
 const float TAU = 6.2831853;
@@ -16,6 +19,11 @@ vec3 hueWash(vec2 uv, float phase) {
   vec3 amberToTeal = vec3(.82, -.27, .28);
   vec3 violetToGold = vec3(-.18, -.05, 1.);
   float turn = phase + dot(uv, vec2(.53, -.24));
+  if (dynamicColors()) {
+    float band = turn/TAU;
+    vec3 dye = mix(elementColor(floor(band)),elementColor(floor(band)+1.),smoothstep(0.,1.,fract(band)));
+    return .25 + .48*dye - .012*dot(uv,uv);
+  }
   vec3 moving = .175 * (amberToTeal * cos(turn) + violetToGold * sin(turn));
   vec3 still = .175 * amberToTeal;
   float light = .225 - .012 * dot(uv, uv);
@@ -31,7 +39,8 @@ float silk(float phase) {
 
 void main() {
   vec2 uv = 2. * gl_FragCoord.xy / iResolution.xy - 1.;
-  float palettePhase = TAU * fract(iInk.x / 180. + .155);
+  uv /= sceneZoom;
+  float palettePhase = TAU * fract(iInk.x / 180. + .155) + radians(silkHue);
   int options = int(iLook.x);
   if (options == 1) {
     color = vec4(hueWash(uv, palettePhase), 1.);
@@ -80,6 +89,12 @@ void main() {
   vec3 teal = mix(vec3(.126, .42, .43), vec3(.29, .57, .62), glow);
   vec3 rose = mix(vec3(.36, .21, .43), vec3(.63, .40, .53), glow);
   vec3 light = mix(teal, rose, mix(.30, tint, colorDrift));
+  if (dynamicColors()) {
+    // Let each new crest emerge from the previous one through the valley.
+    float strand = fold/TAU;
+    vec3 dye = mix(elementColor(floor(strand)),elementColor(floor(strand)+1.),smoothstep(.22,.78,fract(strand)));
+    light = (.48+.22*glow)*dye;
+  }
   vec3 shade = mix(vec3(.029, .071, .098), vec3(.079, .098, .147), glow);
   vec3 painted = shade + light * veil * (.27 + .13 * valley + (.45 + .18 * mid) * bands);
   // Softly light just one shoulder of each silk fold.
@@ -88,7 +103,8 @@ void main() {
   painted*=1.-.11*veil*(1.-bands)*valley;
   if ((options & 2) != 0) {
     float crossFold = 14. * (p.y - .38 * p.x) + 1.8 * sin(1.65 * p.x + .32 * t) + .31 * t;
-    painted += light * silk(crossFold) * .22 * (1. - .58 * bands);
+    vec3 crossLight = dynamicColors() ? .64*elementColor(floor(crossFold/TAU+.5),true) : light;
+    painted += crossLight * silk(crossFold) * .22 * (1. - .58 * bands);
   }
   float lead = fract((p.x + 2.4) * .19 - t * .18 + .12 * floor(fold / TAU + .5));
   float lace = exp(-lead * 9.) * smoothstep(0.,.025,lead);

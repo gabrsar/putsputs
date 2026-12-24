@@ -13,6 +13,7 @@ vec2 cameraShift(float z){return vec2(.064*cos(z*.43),.075);}
 const fragment = `#version 300 es
 precision highp float;
 uniform int iQuality;
+uniform vec2 iCityTuning;
 const bool TRAFFIC_SIGNALS=true;
 const int CAR_COUNT=${carCount};
 const ivec2 TILES=ivec2(${tileColumns},${tileRows});
@@ -894,9 +895,9 @@ void main(){
  vec3 city=renderCity(eye,ray,lights,depth);
  city=pedestrians(eye,ray,depth,iTraffic.x,city);
  city+=vec3(.47,.62,.78)*worldRain(eye,ray,depth,iTraffic.x);
- outputLights=vec4(1.-exp(-lights*1.4),1.);
+ outputLights=vec4(1.-exp(-lights*1.4*iCityTuning.y),1.);
  float encodedDepth=log2(1.+16.*depth)/log2(1.+16.*FAR);
- outputColor=vec4(pow(1.-exp(-city*1.30),vec3(.83)),encodedDepth);
+ outputColor=vec4(pow(1.-exp(-city*1.30*iCityTuning.x),vec3(.83)),encodedDepth);
 }
 `;
 if (!s.surface) {
@@ -1142,6 +1143,8 @@ if (canvas.height !== height) canvas.height = height;
 gl.viewport(0, 0, width, height);
 gl.useProgram(program);
 gl.uniform3f(resolution, width, height, 1);
+s.cityTuningUniform??=gl.getUniformLocation(program,'iCityTuning');
+gl.uniform2f(s.cityTuningUniform,(a.presetParams?.cityExposure??1),(a.presetParams?.neonLight??1));
 const audio=window.avsShaderUniforms(a,s,s.surface);
 const dt=Math.max(.001,Math.min(.1,a.dt||1/60));
 const audioDt=Math.max(0,Math.min(.1,a.analysisDt??dt));

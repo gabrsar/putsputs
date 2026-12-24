@@ -50,3 +50,11 @@ test('a stationary mouse over a button postpones fading until the mouse leaves',
  b.tick(1);
  assert(b.idle());
 });
+
+test('an open quick choice holds the deck until the user dismisses it',()=>{
+ const b=boot();
+ b.document.body.dataset.choiceFocus='quick-model';
+ b.tick(6000);assert(!b.idle());
+ delete b.document.body.dataset.choiceFocus;
+ b.fire('click');b.tick(3000);assert(b.idle());
+});

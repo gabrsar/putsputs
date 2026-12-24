@@ -22,6 +22,7 @@ uniform vec4 iLook;
 bool hasOption(int id){return (int(iLook.x)&(1<<(id-1)))!=0;}
 uniform vec3 iResolution;
 uniform float iPetalAccent;
+uniform vec2 iFront;
 uniform vec3 iLightBands; // Smoothed shared envelopes for the cloud and halo.
 uniform vec3 iControls;  // Slower envelopes for geometry.
 uniform float iTime;    // Already scaled by the shared rhythm clock.
@@ -276,7 +277,12 @@ void mainImage(out vec4 color, vec2 pixel) {
     float hatch = .5+.5*cos(screenRadius*210.+angle*21.+4.*sin(angle*32.));
     light *= mix(vec3(1.),vec3(.71,.92,1.19)*(.58+.48*hatch),crown);
   }
-  light*=1.+.22*iPetalAccent*accent*smoothstep(.08,.32,screenRadius);
+  // Light travels through the folded cloud, following its internal relief.
+  float distanceToFront = screenRadius - iFront.x + .025*cos(24.*angle);
+  float rim = max(0.,1.-abs(distanceToFront)*10.);
+  float reveal = rim*rim*(3.-2.*rim)*max(0.,accent*iFront.y);
+  light*=1.+.19*iPetalAccent*accent*smoothstep(.08,.32,screenRadius);
+  light+=light.bgr*vec3(.28,.40,.51)*reveal;
   // Interference follows the mirrored sector angle, not screen position.
   vec3 pearl=.5+.5*cos(vec3(.1,2.2,4.3)+screenRadius*15.+cos(angle*16.)*2.);
   light*=1.+(pearl-.5)*(.28+.14*iPetalAccent)*smoothstep(.07,.26,screenRadius);
@@ -399,14 +405,18 @@ for (let band = 0; band < 3; band++) {
 }
 s.cooldown=Math.max(0,s.cooldown-dt);
 s.accent*=Math.exp(-dt/.24);
+s.front=(s.front??2)+dt*1.42;
 const hit=Math.min(1,(a.rhythm?.onset??0)*.7+audio.attack[1]*.8);
 if(!s.cooldown && hit>.34 && audio.attack[1]>.16 && !a.reducedMotion){
   s.side*=-1;
   s.accent=s.side*hit;
+  s.front=.08;s.frontStrength=s.accent;
   s.cooldown=.30;
 }
 s.petalAccent??=gl.getUniformLocation(program,'iPetalAccent');
 gl.uniform1f(s.petalAccent,s.accent);
+s.frontLocation??=gl.getUniformLocation(program,'iFront');
+gl.uniform2f(s.frontLocation,s.front,a.reducedMotion?0:(s.frontStrength??0)*Math.max(0,1-s.front));
 s.shapeTime = now;
 gl.uniform3fv(controls, s.shapeBands);
 gl.uniform3fv(lightBands, s.lightBands);

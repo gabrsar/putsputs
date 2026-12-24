@@ -42,7 +42,11 @@
    const dt=this.lastTime===null?Math.min(.1,Math.max(0,a.dt||0)):clamp(time-this.lastTime,0,.1);
    if(this.lastTime===time)return this.state;
    this.lastTime=time;
-   const groups=Object.values(a.groups||{}),vector=[];
+   const groups=Object.values(a.groups||{});
+   // Reuse both sides of the spectral difference. The previous vector stays
+   // intact until every region in the new sample has been measured.
+   const vector=this.spare??new Float64Array(24);
+   let power=0;
    for(let region=0;region<24;region++){
     const lo=25*Math.pow(800,region/24),hi=25*Math.pow(800,(region+1)/24);
     let sum=0,weight=0;
@@ -52,11 +56,11 @@
      const fft=a.spectrum||[],binHz=a.binHz||23.4375;
      for(let bin=Math.ceil(lo/binHz);bin<Math.min(fft.length,Math.ceil(hi/binHz));bin++){sum+=clamp(fft[bin]);weight++;}
     }
-    vector.push(weight?sum/weight:0);
+    vector[region]=weight?sum/weight:0;power+=vector[region]*vector[region];
    }
-   const energy=Math.sqrt(vector.reduce((sum,v)=>sum+v*v,0)/24);
+   const energy=Math.sqrt(power/24);
    let flux=0;if(this.previous)for(let i=0;i<24;i++)flux+=Math.max(0,vector[i]-this.previous[i]);
-   flux=energy>.012?clamp(flux/24*8):0;this.previous=vector;
+   flux=energy>.012?clamp(flux/24*8):0;this.spare=this.previous;this.previous=vector;
    const state=this.state;state.onset=flux;
    // Peak-pool into fixed 30 Hz buckets; render fps does not set the beat period.
    this.pendingFlux=Math.max(this.pendingFlux||0,flux);
@@ -64,11 +68,17 @@
    while(time+1e-7>=this.next){
     this.rows.push({time:this.next,flux:this.pendingFlux,energy});this.next+=1/30;this.pendingFlux=0;
    }
-   this.rows=this.rows.filter(r=>time-r.time<=12).slice(-362);
+   while(this.rows.length>362||this.rows.length&&time-this.rows[0].time>12)this.rows.shift();
    if(time-this.lastEstimate>=.5){this.estimate(time);this.lastEstimate=time;}
-   const recent=this.rows.filter(r=>time-r.time<=2.5),older=this.rows.filter(r=>time-r.time>2.5&&time-r.time<=8);
-   const mean=rows=>rows.reduce((sum,r)=>sum+r.energy,0)/Math.max(1,rows.length);
-   const average=mean(recent),energyTrend=older.length>15?clamp((average-mean(older))*3,-1,1):0;
+   let recentSum=0,recentCount=0,olderSum=0,olderCount=0;
+   for(let i=this.rows.length-1;i>=0;i--){
+    const row=this.rows[i],age=time-row.time;
+    if(age>8)break;
+    if(age<=2.5){recentSum+=row.energy;recentCount++;}
+    else{olderSum+=row.energy;olderCount++;}
+   }
+   const average=recentSum/Math.max(1,recentCount);
+   const energyTrend=olderCount>15?clamp((average-olderSum/olderCount)*3,-1,1):0;
    const smooth=(current,target,seconds)=>current+(target-current)*(1-Math.exp(-dt/seconds));
    state.energy=smooth(state.energy,average,.9);state.energyTrend=smooth(state.energyTrend,energyTrend,1.5);
    state.activity=smooth(state.activity,flux*3,.8);

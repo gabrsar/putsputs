@@ -1,4 +1,5 @@
-// ACUMULAÇÃO / tinta de pontos: nunca limpa o desenho enquanto este preset estiver ativo.
+// @element-color 278
+// ACUMULAÇÃO / tinta de pontos. C limpa o papel sem mover a caneta.
 /* global p, a, s */
 const dt=Math.max(0,Math.min(a.dt??1/60,.06)),t=a.time,w=p.width,h=p.height;
 const bands=Object.values(a.groups||{}).sort((x,y)=>x.low-y.low);
@@ -17,6 +18,7 @@ const music=a.music||{energy:loud,trend:0,brightness:high,volatility:0,pulse:0,h
 const random=(lo,hi)=>a.rand?a.rand(lo,hi):lo+Math.random()*(hi-lo);
 if(!s.paper){
   s.paper=p.createGraphics(w,h);s.paper.pixelDensity(a.pixelDensity??1);s.paper.clear();s.dispose=()=>s.paper.remove();
+  s.clearDrawing=()=>s.paper.clear();
   s.phase=0;s.carry=180;s.center={x:w/2,y:h/2};s.breath=random(0,6);
 }
 const g=s.paper;
@@ -38,6 +40,7 @@ s.spray=Math.max((s.spray||0)*Math.exp(-dt/.14),peak>.55&&!a.reducedMotion?peak:
 // Alternate dry marks and small pools on newly deposited ink only.
 const saturation=.5+.5*Math.sin(s.breath*.62+.4);
 const soak=.5+.5*Math.sin(s.breath*.46-1.1);
+const pigmentSize=(a.presetParams?.pigmentSize??1);
 g.colorMode(p.HSB,360,100,100,255);g.noStroke();
 if(loud>.01)for(let i=0;i<count;i++){
   const u=random(0,1),theta=s.phase+u*Math.PI*2;
@@ -46,9 +49,9 @@ if(loud>.01)for(let i=0;i<count;i++){
   const spread=(.05+value*.31+music.energy*.10+music.trend*.035)*Math.min(w,h)*breathing;
   const x=s.center.x+Math.sin(theta*3+s.phase*.13)*spread+random(-1,1)*music.volatility*7;
   const y=s.center.y+Math.cos(theta*2-s.phase*.11)*spread;
-  const hue=(150+u*290+music.trend*15+360)%360;
+  const hue=a.elementHue?.(s.phase*2,s.spray>.30&&i%3===0)??(150+u*290+music.trend*15+360)%360;
   const brightness=40+value*35+music.brightness*15+music.pulse*10;
-  const size=(1+value*value*10+music.pulse*4)*(.94+.12*saturation);
+  const size=(1+value*value*10+music.pulse*4)*(.94+.12*saturation)*pigmentSize;
   g.fill(hue,55+music.energy*30,Math.min(100,brightness),25+value*65+music.energy*35);
   if(s.spray>.30&&i%3===0){
     const direction=theta+.65+s.phase*.2,reach=(8+52*s.spray)*(.35+value);
@@ -59,7 +62,7 @@ if(loud>.01)for(let i=0;i<count;i++){
     g.noStroke();
     for(let drop=0;drop<5;drop++){
       const drift=random(.45,1.6),scatter=random(-.24,.24);
-      g.circle(x+dx*drift-dy*scatter,y+dy*drift+dx*scatter,random(.6,2.8));
+      g.circle(x+dx*drift-dy*scatter,y+dy*drift+dx*scatter,random(.6,2.8)*pigmentSize);
     }
   }else{
     g.fill(hue,68,brightness,(8+value*18)*(.82+.29*soak));
@@ -68,7 +71,7 @@ if(loud>.01)for(let i=0;i<count;i++){
     g.circle(x,y,size);
   }
 }
-// Nunca apaga a camada durante a execução deste preset.
+// A composição preserva a tinta depositada.
 p.blendMode(p.BLEND);p.background(3,4,12);p.imageMode(p.CORNER);
 const ctx=p.drawingContext,density=a.pixelDensity??1;
 const driftX=Math.sin(t*.074)*w*.018,driftY=Math.sin(t*.063+.8)*h*.018;
@@ -79,7 +82,7 @@ try{
  ctx.globalAlpha=.56;
  ctx.filter='blur('+(3.2*density)+'px)';
  ctx.drawImage(g.canvas,driftX-w*spread,driftY-h*spread,w*(1+spread*2),h*(1+spread*2));
- ctx.globalAlpha=.32;
+ ctx.globalAlpha=(a.presetParams?.chromaFringe??.32);
  ctx.filter='sepia(1) saturate(4) hue-rotate(306deg) blur('+density+'px)';
  ctx.drawImage(g.canvas,2+driftX*.16,-2,w,h);
  ctx.filter='sepia(1) saturate(3) hue-rotate(164deg) blur('+density+'px)';

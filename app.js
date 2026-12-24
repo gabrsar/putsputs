@@ -70,7 +70,7 @@ let raw=new Uint8Array(1024),wave=new Float32Array(2048),demoMagnitude=new Float
 const a={spectrum:new Float32Array(1024),waveform:wave,bass:0,mid:0,treble:0,level:0,time:0,dt:0,sampleRate:48000,binHz:48000/2048};
 // Radar tones use the output device directly so they cannot enter the FFT.
 function playRadarBleep(pitch,strength,delay){
- if(!context||context.state!=='running'||document.hidden)return;
+ if(mode==='demo'||!context||context.state!=='running'||document.hidden)return;
  if((media||mode==='preview')&&window.avsPlayer?.isMuted)return;
  const volume=Number($('music-volume').value)/100;
  if(!(volume>0))return;
@@ -88,7 +88,7 @@ function playRadarBleep(pitch,strength,delay){
  tone.start(start);tone.stop(start+length+.012);
 }
 $('stage').addEventListener('pointerdown',()=>{
- if($('preset').value!=='file:presets/retro-scope.js'||!(a.presetParams?.model&16))return;
+ if(mode==='demo'||$('preset').value!=='file:presets/retro-scope.js'||!(a.presetParams?.model&16))return;
  const AudioEngine=window.AudioContext||window.webkitAudioContext;
  if(!AudioEngine)return;
  context??=new AudioEngine();
@@ -111,11 +111,12 @@ a.visualLevel=db=>{
 };
 a.energy=(lo,hi)=>{let start=Math.max(0,Math.ceil(lo/a.binHz)),end=Math.min(a.spectrum.length-1,Math.floor(hi/a.binHz)),sum=0;for(let i=start;i<=end;i++)sum+=a.spectrum[i];return sum/Math.max(1,end-start+1)};
 function message(t){$('status').textContent=t}
-function resizeFFT(){const n=+$('fft').value;if(analyser)analyser.fftSize=n;if(wave.length!==n){raw=new Uint8Array(n/2);wave=new Float32Array(n);a.spectrum=new Float32Array(n/2);demoMagnitude=new Float32Array(n/2);a.waveform=wave;}a.binHz=a.sampleRate/n}
-function disconnect({preserveRemote=false}={}){window.avsPlayer?.onDisconnect();$('example-player').replaceChildren();$('example-player').hidden=true;window.avsMusic?.reset();window.avsRhythm?.reset();if(!preserveRemote)window.remoteAudio?.detach();generation++;groupEngine.reset();visualGain=1;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;if(source)source.disconnect();source=null;if(media){media.pause();media.removeAttribute('src');media.load();media=null}if(url)URL.revokeObjectURL(url);url=null;mode='silence'}
+const liveAnalysis=createLiveAnalysis(a);
+function resizeFFT(){const n=+$('fft').value;if(analyser)analyser.fftSize=n;if(wave.length!==n){liveAnalysis.stop();raw=new Uint8Array(n/2);wave=new Float32Array(n);a.spectrum=new Float32Array(n/2);demoMagnitude=new Float32Array(n/2);a.waveform=wave;}a.binHz=a.sampleRate/n}
+function disconnect({preserveRemote=false}={}){liveAnalysis.stop();window.avsPlayer?.onDisconnect();$('example-player').replaceChildren();$('example-player').hidden=true;window.avsMusic?.reset();window.avsRhythm?.reset();if(!preserveRemote)window.remoteAudio?.detach();generation++;groupEngine.reset();visualGain=1;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;if(source)source.disconnect();source=null;if(media){media.pause();media.removeAttribute('src');media.load();media=null}if(url)URL.revokeObjectURL(url);url=null;mode='silence'}
 async function init(){const AudioEngine=window.AudioContext||window.webkitAudioContext;context ||= new AudioEngine();if(!outputGain){outputGain=context.createGain();outputGain.connect(context.destination);}if(!analyser){analyser=context.createAnalyser();analyser.maxDecibels=0;}if(!detailAnalyser){detailAnalyser=context.createAnalyser();detailAnalyser.fftSize=4096;detailAnalyser.smoothingTimeConstant=0.05;detailAnalyser.minDecibels=-110;detailAnalyser.maxDecibels=0;}stereoAnalysis ||= new StereoAnalysis(context);a.sampleRate=context.sampleRate;resizeFFT();await context.resume();}
 let captureRequest=0;
-async function capture(kind){
+async function capture(kind,preferredSurface){
  window.putsMetrics?.request(kind);
  const request=++captureRequest;
  let ticket=generation,captured,nextSource;
@@ -125,7 +126,7 @@ async function capture(kind){
   if(blocked){window.putsMetrics?.event('capture_result','unsupported');message(blocked);return;}
   if(kind==='system'&&!devices?.getDisplayMedia){window.putsMetrics?.event('capture_result','unsupported');message('O compartilhamento de áudio precisa de um navegador compatível e uma conexão segura.');return;}
   if(kind==='mic'&&!devices?.getUserMedia){window.putsMetrics?.event('capture_result','unsupported');message('O acesso ao microfone precisa de um navegador compatível e uma conexão segura.');return;}
-  const pending=kind==='system'?devices.getDisplayMedia({video:{frameRate:{ideal:1,max:1}},audio:{suppressLocalAudioPlayback:false},systemAudio:'include',surfaceSwitching:'include'}):devices.getUserMedia({audio:true});
+  const pending=kind==='system'?window.captureBrowser.shareDisplay(preferredSurface,true):devices.getUserMedia({audio:true});
   let engineError;
   init().catch(error=>{engineError=error;});
   captured=await pending;
@@ -143,20 +144,34 @@ async function capture(kind){
   const ended=()=>{if(ticket===generation){window.putsMetrics?.event('capture_result','ended');disconnect();message('Captura encerrada.');}};
   tracks.forEach(track=>track.addEventListener('ended',ended,{once:true}));
   $('source-close').click();document.dispatchEvent(new Event('puts-audio-selected'));
-  window.avsPlayer?.refresh();message(kind==='system'?'Áudio compartilhado conectado nesta página.':'Microfone conectado.');
+  window.avsPlayer?.externalStarted();message(kind==='system'?'Áudio compartilhado conectado nesta página.':'Microfone conectado.');
  }catch(error){
-  if(ticket===generation&&request===captureRequest)window.putsMetrics?.event('capture_result',error.name==='NotAllowedError'?'cancel_or_denied':error.code==='no-audio-track'?'no_audio':'failed');
-  if(ticket===generation&&request===captureRequest)message(window.captureGuide?.describeError(error,kind)||'Captura não iniciada: '+error.message);
+  if(ticket!==generation||request!==captureRequest)return;
+  const canceled=error.name==='NotAllowedError';
+  window.putsMetrics?.event('capture_result',canceled?'cancel_or_denied':error.code==='no-audio-track'?'no_audio':'failed');
+  if(kind==='system'&&error.code==='no-audio-track'){
+   message('');
+   window.showMissingTrack(captured.getVideoTracks()[0]?.getSettings().displaySurface,surface=>capture('system',surface));
+  }else if(kind==='system'&&canceled)message('');
+  else message(window.captureGuide?.describeError(error,kind)||'Captura não iniciada: '+error.message);
  }finally{
   nextSource?.disconnect();captured?.getTracks().forEach(track=>track.stop());
  }
 }
-$('mic').onclick=()=>capture('mic');
-$('demo').onclick=()=>{disconnect();mode='demo';message('Demo sintética visual · sem áudio real.')};
 // Saved tracks are listed by metadata. Read the audio and create a URL only for playback.
 let localMusic=[];
 let temporaryMusic=[];
 let localPlayback;
+const localRows=new WeakMap();
+function syncLocalSelection(){
+ const current=localPlayback?.ticket===generation?localPlayback.track:null;
+ for(const row of document.querySelectorAll('.local-track')){
+  const track=localRows.get(row);
+  if(current&&(track===current||(current.id!=null&&track?.id===current.id)))row.setAttribute('aria-current','true');
+  else row.removeAttribute('aria-current');
+ }
+}
+document.addEventListener('puts-source-panel',event=>{if(event.detail.open)syncLocalSelection();});
 const savedMusic=window.PutsLocalMusic;
 const storageStatus=$('local-storage-status');
 const isAudioFile=f=>f.type.startsWith('audio/')||/\.(mp3|wav|ogg|oga|m4a|aac|flac|opus|weba|aiff?|wma)$/i.test(f.name);
@@ -167,32 +182,60 @@ function updateLocalNavigation(track){
  $('local-prev').onclick=()=>playLocalFile(index-1);
  $('local-next').onclick=()=>playLocalFile(index+1);
 }
+function localMusicState(live){
+ const track=localPlayback?.ticket===generation&&localPlayback.track;
+ if(!track)return;
+ if(track.id!=null)return {id:track.id};
+ if(live)return {queue:localMusic,index:localMusic.indexOf(track)};
+}
+async function restoreLocalFile(state,ticket){
+ const tracks=state.queue??await savedMusic.list();
+ if(ticket!==generation)return;
+ const track=state.queue?tracks[state.index]:tracks.find(item=>item.id===state.id);
+ if(!track)throw Error('Saved track unavailable');
+ localMusic=tracks;
+ if(state.queue){
+  temporaryMusic=tracks;
+  renderLocalMusic($('local-track-list'),tracks);
+ }
+ await prepareLocalFile(track,ticket);
+ return track;
+}
+async function prepareLocalFile(track,ticket){
+ localPlayback={track,ticket};
+ const audio=track.file??await savedMusic.audio(track.id);
+ if(ticket!==generation)return;
+ url=URL.createObjectURL(audio);media=new Audio(url);media.loop=false;
+ media.onended=()=>{
+  if(ticket!==generation||window.avsPlayer?.visualPaused)return;
+  const next=localMusic.indexOf(track)+1;
+  if(next<localMusic.length)playLocalFile(next);
+  else stopLocalPlayback('Sua lista chegou ao fim.');
+ };
+ media.onerror=()=>{if(ticket===generation){stopLocalPlayback('Não foi possível tocar este arquivo. Escolha outro formato ou outra música.');$('audio-list-status').textContent='Não foi possível tocar: '+track.name;}};
+ source=context.createMediaElementSource(media);source.connect(analyser);source.connect(detailAnalyser);stereoAnalysis.connect(source);source.connect(outputGain);
+ outputGain.gain.cancelScheduledValues(context.currentTime);
+ outputGain.gain.setValueAtTime(0,context.currentTime);
+ updateLocalNavigation(track);
+ syncLocalSelection();
+ $('audio-list-status').textContent=localMusic.length>1?localMusic.length+' músicas · reprodução em sequência':'';
+}
 async function playLocalFile(index){
  const track=localMusic[index];if(!track)return;
  disconnect();const ticket=generation;
- localPlayback={track,ticket};
  window.putsMetrics?.request('local');
  try{
   await init();if(ticket!==generation)return;
-  const audio=track.file??await savedMusic.audio(track.id);
-  if(ticket!==generation)return;
-  url=URL.createObjectURL(audio);media=new Audio(url);media.loop=false;
-  media.onended=()=>{
-   if(ticket!==generation)return;
-   const next=localMusic.indexOf(track)+1;
-   if(next<localMusic.length)playLocalFile(next);
-   else stopLocalPlayback('Sua lista chegou ao fim.');
-  };
-  media.onerror=()=>{if(ticket===generation){stopLocalPlayback('Não foi possível tocar este arquivo. Escolha outro formato ou outra música.');$('audio-list-status').textContent='Não foi possível tocar: '+track.name;}};
-  source=context.createMediaElementSource(media);source.connect(analyser);source.connect(detailAnalyser);stereoAnalysis.connect(source);source.connect(outputGain);
+  await prepareLocalFile(track,ticket);if(ticket!==generation)return;
   await media.play();if(ticket!==generation)return;
-  updateLocalNavigation(track);
   mode='live';window.putsMetrics?.connected('local');window.avsPlayer?.fileStarted(track.name);message('');
   $('source-close').click();document.dispatchEvent(new Event('puts-audio-selected'));
- }catch(err){if(ticket===generation){window.putsMetrics?.failure('local_read');disconnect();message('Não foi possível tocar: '+track.name);$('audio-list-status').textContent='Não foi possível tocar: '+track.name;}}
+ }catch(err){if(ticket===generation){window.putsMetrics?.failure('local_read',undefined,err);disconnect();syncLocalSelection();message('Não foi possível tocar: '+track.name);$('audio-list-status').textContent='Não foi possível tocar: '+track.name;}}
 }
 function stopLocalPlayback(status){
+ window.avsPlayer?.forgetMusic();
  disconnect();
+ syncLocalSelection();
  window.avsPlayer?.refresh();
  message(status);
 }
@@ -206,6 +249,7 @@ function renderLocalMusic(container,tracks,{saved=false}={}){
    const path=document.createElement('small');path.textContent=track.path;path.dataset.i18nIgnore='';
    play.append(path);
   }
+  localRows.set(play,track);
   play.onclick=()=>{localMusic=tracks;playLocalFile(index);};
   if(!saved){fragment.append(play);continue;}
   const row=document.createElement('div');row.className='saved-track-row';
@@ -223,7 +267,7 @@ function renderLocalMusic(container,tracks,{saved=false}={}){
     }
     const focus=container.contains(document.activeElement)||document.activeElement===document.body;
     await restoreSavedMusic();
-    if(focus&&!$('source-panel').hidden)(container.querySelector('.local-track')||$('local-files-toggle')).focus();
+    if(focus&&$('capture-guide').open)(container.querySelector('.local-track')||$('file')).focus();
     storageStatus.textContent='Música removida do navegador.';
    }catch{
     remove.disabled=false;
@@ -233,6 +277,7 @@ function renderLocalMusic(container,tracks,{saved=false}={}){
   row.append(play,remove);fragment.append(row);
  }
  container.replaceChildren(fragment);
+ syncLocalSelection();
 }
 async function restoreSavedMusic(){
  const tracks=await savedMusic.list();
@@ -242,10 +287,11 @@ async function restoreSavedMusic(){
 async function saveLocalFiles(files,tracks){
  storageStatus.textContent='Salvando músicas…';
  try{
-  if(!await savedMusic.add(files)){
+  if(!await savedMusic.add(files,tracks)){
    storageStatus.textContent='Limite de músicas salvas atingido. Os arquivos desta seleção ficam disponíveis só nesta sessão.';
    return;
   }
+  window.avsPlayer?.saveMusic();
   await restoreSavedMusic();
   if(temporaryMusic===tracks){
    temporaryMusic=[];
@@ -262,7 +308,7 @@ function importLocalFiles(files,save){
  const tracks=selected.map(file=>({file,name:file.name,path:file.webkitRelativePath}));
  localMusic=temporaryMusic=tracks;
  renderLocalMusic($('local-track-list'),tracks);
- $('audio-list-status').textContent=selected.length+' músicas · reprodução em sequência';
+ $('audio-list-status').textContent='Carregando…';
  playLocalFile(0);
  if(save)saveLocalFiles(selected,tracks);
 }
@@ -298,14 +344,25 @@ document.addEventListener('drop',event=>{
  if(!musicDrop(event))return;
  event.preventDefault();
  if(!Array.from(event.dataTransfer.files).some(isAudioFile)){
-  if($('source-panel').hidden)$('track-picker').click();
-  $('personal-options').open=true;
+  window.captureGuide.openFiles();
  }else if(!$('source-panel').hidden)$('source-close').click();
  importLocalFiles(event.dataTransfer.files,false);
 });
-restoreSavedMusic().catch(()=>{window.putsMetrics?.failure('storage');storageStatus.textContent='O armazenamento de músicas está indisponível neste navegador.';});
+restoreSavedMusic().catch(error=>{window.putsMetrics?.failure('storage',undefined,error);storageStatus.textContent='O armazenamento de músicas está indisponível neste navegador.';});
 $('fft').onchange=resizeFFT;
-let drawCode,state={},sketch;
+let drawCode,state={},sketch,displayedPreset;
+// A drawing owns its marks. Clearing them must never reapply the preset.
+function clearDrawing(){
+ const clear=state.clearDrawing??state.stageShader?.clearDrawing;
+ if(typeof clear!=='function')return false;
+ clear();
+ return true;
+}
+function markPresented(value){
+ if(displayedPreset===value)return;
+ displayedPreset=value;
+ document.dispatchEvent(new CustomEvent('avs-preset-presented',{detail:{value}}));
+}
 const defaultRenderMode={directWebGL:false,canBlend:true,sharpCanvas:false,nativeShader:false,fullResolutionCanvas:false};
 let renderMode=defaultRenderMode;
 a.presentWebGL=(canvas,overlay=false)=>{
@@ -324,7 +381,8 @@ function disposeCurrentState(){
  if(typeof dispose==='function')try{dispose()}catch(error){console.warn('Preset cleanup:',error.message)}
 }
 
-const frameRenderSamples = [];
+const frameRenderSamples=new Float64Array(120);
+let renderTotal=0,renderIndex=0,renderCount=0;
 let measuredState;
 let shaderHost,legacyHost,legacyLoading,p5Loading,applyRevision=0;
 function loadP5(){
@@ -361,24 +419,44 @@ function activateHost(host,keepOutgoing=false){
  }
  sketch=host;sketch.canvas.hidden=false;resizeStage();sketch.loop();
 }
-function apply({randomizeLook=false,compiledShader=null,frame=null,prepared=null}={}){
+function invalidatePendingVisual(){
+ applyRevision++;
  pendingPresentation?.cancel();
  pendingPresentation=null;
- const revision=++applyRevision;
+ $('visual-loading').hidden=true;
+}
+function apply({randomizeLook=false,compiledShader=null,frame=null,prepared=null,skipGeometry=false}={}){
+ invalidatePendingVisual();
+ const revision=applyRevision;
  const loading=$('visual-loading');
- loading.hidden=true;
+ const failed=(error,kind='shader_compile')=>{
+  const value=$('preset').value;
+  const id=window.presetLibrary?.matchesSource(value,codeEditor.getValue())?value:'';
+  window.putsMetrics?.failure(kind,id,error,drawCode?'fallback':'stopped');
+ };
  let pendingShader;
  try{
   const code=codeEditor.getValue();
+  const dependencies=window.PresetDependencies?.load(code);
+  if(dependencies){
+   loading.hidden=!!drawCode;
+   dependencies.then(()=>{
+    if(revision===applyRevision&&code===codeEditor.getValue())apply({randomizeLook});
+   }).catch(error=>{
+    if(revision!==applyRevision)return;
+    loading.hidden=true;failed(error,'visual_load');$('error').textContent=error.message;
+   });
+   return true;
+  }
   if(MilkDrop.isPreset(code)&&!MilkDrop.ready(code)){
     MilkDrop.preload(code).then(()=>{
      if(revision===applyRevision&&code===codeEditor.getValue())apply({randomizeLook});
-    }).catch(error=>{if(revision===applyRevision)$('error').textContent=error.message;});
+    }).catch(error=>{if(revision===applyRevision){failed(error,'visual_load');$('error').textContent=error.message;}});
     return true;
   }
   const isCurrent=()=>revision===applyRevision&&code===codeEditor.getValue();
   const compiled=compiledShader??(ShaderStudio.isShader(code)
-   ?ShaderStudio.compile(code,{isCurrent:(drawCode||/^\/\/ @putsputs-parallel-compile\s*$/m.test(code))?isCurrent:undefined})
+   ?StageRenderer.compile(code,{stage:true,measure:true,isCurrent:(drawCode||/^\/\/ @putsputs-parallel-compile\s*$/m.test(code))?isCurrent:undefined})
    :null);
   if(compiled?.then){
    $('error').textContent='';
@@ -392,12 +470,29 @@ function apply({randomizeLook=false,compiledShader=null,frame=null,prepared=null
    }).catch(error=>{
     if(revision!==applyRevision)return;
     loading.hidden=true;
-    if(isCurrent()){window.putsMetrics?.failure('shader_compile');$('error').textContent=error.message;}
+    if(isCurrent()){failed(error);$('error').textContent=error.message;}
    });
    return true;
   }
   const shader=pendingShader=compiled;
-  const render=shader?.draw??new Function('p','a','s',code);
+  const render=shader?.draw??prepared?.geometry?.draw??new Function('p','a','s',code);
+  if(!prepared&&!shader&&!skipGeometry){
+   const feed=GeometryStage.create($('preset').value,code,render,{
+    width:sketch.width,height:sketch.height,seed:window.avsInputs?.selectedSeed(),time:visualTime,visualHistory
+   });
+   const task=feed&&StageRenderer.compile(code,{geometry:feed,isCurrent});
+   if(task){
+    loading.hidden=!!drawCode;
+    task.then(geometry=>{
+     if(!isCurrent()){geometry?.dispose();return;}
+     if(!geometry){apply({randomizeLook,skipGeometry:true});return;}
+     const candidate={geometry,directBitmap:feed.kind==='peaks'||feed.kind==='wire',dispose:geometry.dispose,
+      get rows(){return feed.rows;},get mesh(){return feed.mesh;},get renderStats(){return feed.stats;}};
+     apply({randomizeLook,prepared:candidate});
+    }).catch(()=>{if(isCurrent())apply({randomizeLook,skipGeometry:true});});
+    return true;
+   }
+  }
   // Warm up a native stage offscreen while its predecessor keeps drawing.
   if(!prepared&&!shader&&/^\/\/ @putsputs-prepare-stage\s*$/m.test(code)){
    const look=PresetSettings.bind($('preset').value,null,randomizeLook);
@@ -409,15 +504,15 @@ function apply({randomizeLook=false,compiledShader=null,frame=null,prepared=null
     apply({randomizeLook,prepared:candidate});
    }).catch(error=>{
     candidate.dispose?.();
-    if(isCurrent()){loading.hidden=true;$('error').textContent=error.message;}
+    if(isCurrent()){failed(error);loading.hidden=true;$('error').textContent=error.message;}
    });
    return true;
   }
   // Link the heavy city programs while the current scene keeps playing.
   // Defer capturing its last frame until the new program is actually ready.
   if(!prepared&&!shader&&/^\/\/ @putsputs-prepare-program\s*$/m.test(code)){
-   const candidate={preparing:true};
-   render(sketch,a,candidate);
+   const candidate={preparing:true,deferSetup:true};
+   try{render(sketch,a,candidate);}catch(error){candidate.dispose?.();throw error;}
    candidate.preparing=false;
    const {gl,program,parallel}=candidate.linked;
    loading.hidden=!!drawCode;
@@ -435,8 +530,12 @@ function apply({randomizeLook=false,compiledShader=null,frame=null,prepared=null
     if(gl.isContextLost()||!gl.getProgramParameter(program,gl.LINK_STATUS)){
      loading.hidden=true;
      $('error').textContent=gl.getProgramInfoLog(program)||'Falha ao preparar o programa WebGL.';
+     failed(new Error($('error').textContent),gl.isContextLost()?'context_lost':'shader_compile');
      candidate.dispose();
      return;
+    }
+    try{candidate.finishLink?.();}catch(error){
+     failed(error);candidate.dispose?.();loading.hidden=true;$('error').textContent=error.message;return;
     }
     apply({randomizeLook,prepared:candidate});
    };
@@ -446,18 +545,24 @@ function apply({randomizeLook=false,compiledShader=null,frame=null,prepared=null
   const renderer=new URLSearchParams(location.search).get('renderer');
   const nextHost=shader||code.includes('// @putsputs-native-host-v1')?shaderHost:legacyHost;
   if(!nextHost){
-    loadLegacyHost().then(()=>{if(revision===applyRevision&&code===codeEditor.getValue())apply({randomizeLook});}).catch(error=>{if(revision===applyRevision)$('error').textContent=error.message;});
+    loadLegacyHost().then(()=>{if(revision===applyRevision&&code===codeEditor.getValue())apply({randomizeLook});}).catch(error=>{if(revision===applyRevision){failed(error,'visual_load');$('error').textContent=error.message;}});
     return true;
   }
-  const direct=shader?renderer!=='canvas':renderer==='webgl'&&code.startsWith('// @putsputs-canvas-webgl')||renderer!=='canvas'&&code.startsWith('// @putsputs-direct-webgl');
+  // A complete worker bitmap can be displayed as soon as it arrives.
+  // Keep the 2D host for model snapshots, transitions and local fallback.
+  const directBitmap=!!prepared?.directBitmap;
+  const direct=shader?renderer!=='canvas':directBitmap||renderer==='webgl'&&code.startsWith('// @putsputs-canvas-webgl')||renderer!=='canvas'&&code.startsWith('// @putsputs-direct-webgl');
   const milkdrop=MilkDrop.isPreset(code);
   const shaderSource=!!shader||milkdrop||/a\.shaderScale\b/.test(code);
   const usesWebGL=shaderSource||/^\/\/ @putsputs-(?:direct|canvas)-webgl/.test(code);
-  const blendable=!!shader||!direct||/^\/\/ @putsputs-(?:direct|canvas)-webgl\r?\n\/\/ @putsputs-blendable/.test(code);
+  const blendable=!!shader||directBitmap||!direct||/^\/\/ @putsputs-(?:direct|canvas)-webgl\r?\n\/\/ @putsputs-blendable/.test(code);
   const transition=window.visualTransition;
-  const canTransition=blendable&&sketch?.canvas&&drawCode&&transition;
+  const canTransition=blendable&&sketch?.canvas&&drawCode&&transition&&!state?.stageShader?.contextLost;
+  // Capture the outgoing MilkDrop buffer after its normal draw as well.
+  // Avoid running two feedback simulations while the new context initializes.
+  const milkSwap=milkdrop&&renderMode.milkdrop;
   const freeze=canTransition&&(PresetSettings.switchingModel||sketch!==nextHost||!renderMode.canBlend||
-   ((usesWebGL||renderMode.usesWebGL)&&!(milkdrop&&renderMode.milkdrop)));
+   directBitmap||renderMode.directWebGL||usesWebGL||renderMode.usesWebGL);
   if(freeze&&!frame&&renderMode.directWebGL&&!transition.active){
    // Capture after the outgoing draw, while its WebGL drawing buffer is valid.
    pendingPresentation={
@@ -465,43 +570,68 @@ function apply({randomizeLook=false,compiledShader=null,frame=null,prepared=null
     commit:()=>{
      if(!isCurrent()){shader?.dispose();prepared?.dispose();return;}
      const layers=[...$('stage').querySelectorAll('.direct-webgl-stage')];
-     apply({randomizeLook,compiledShader:shader,prepared,frame:transition.capture(sketch.canvas,layers)});
+     apply({randomizeLook,compiledShader:shader,prepared,skipGeometry,frame:transition.capture(sketch.canvas,layers)});
     }
    };
    return true;
   }
   const look=prepared?.preparedLook??PresetSettings.bind($('preset').value,shader,randomizeLook);
-  const fn=(p,a,s)=>{a.playRadarBleep=drawCode===fn?playRadarBleep:undefined;a.presetParams=look.values;look.updateShader();render(p,a,s);};
+  look.elementColors=ShaderStudio.supportsElementColors(code);
+  // The sequence belongs to this scene, including during a crossfade.
+  const elementPalette=look.elementColors&&!shader?ShaderStudio.createElementPalette(code):null;
+  const fn=(p,a,s)=>{
+   a.playRadarBleep=drawCode===fn?playRadarBleep:undefined;
+   a.presetParams=look.values;
+   a.elementHue=elementPalette?.(a);
+   look.updateShader();
+   render(p,a,s);
+  };
   const outgoing=freeze?(frame||transition.capture(sketch.canvas)):null;
   if(outgoing)PresetSettings.compositeModel(outgoing);
   const oldHost=sketch;
   const previous=canTransition?{fn:drawCode,state,mode:renderMode,host:oldHost,
-   animateOutgoing:!!outgoing&&!PresetSettings.switchingModel&&renderMode.canBlend,
+   animateOutgoing:!!outgoing&&!milkSwap&&!PresetSettings.switchingModel&&renderMode.canBlend&&
+    a.shaderTier!==0&&!(a.renderFrameMs>12||a.gpuFrameMs>12),
    releaseHost:oldHost===nextHost?null:()=>{if(sketch!==oldHost)releaseHost(oldHost);}}:null;
   if(previous){
    if(renderMode.directWebGL)$('stage').querySelectorAll('.direct-webgl-stage').forEach(canvas=>canvas.remove());
    activateHost(nextHost,!!previous.animateOutgoing);
    transition.begin(sketch.canvas,previous,outgoing,$('preset').value,a);
+   if(transition.active)window.putsErrors?.note('transition_started');
   }else{
    transition?.cancel();
    disposeCurrentState();
    activateHost(nextHost);
   }
+  look.milkdrop=milkdrop;
   ShaderStudio.controls(shader,field=>look.applyShaderDefault(field));
   PresetSettings.activate(look);
+  const geometryKind=milkdrop?'milkdrop':code.includes('Wireframe.draw(')?'orbital':
+   code.includes('Wireframe.peakBands(')?'peaks':false;
+  // Approximate bytes per internal pixel, including presentation, color,
+  // depth, feedback and the extra surfaces used during a transition.
+  const adaptiveBloom=code.includes('// @optics ')||code.includes('iLensHDR');
+  const bytes=milkdrop?32:adaptiveBloom?28:usesWebGL?24:geometryKind?20:12;
+  const syncQuality=renderQuality.scene($('preset').value,code,look,shader??prepared?.geometry,
+   shader?.initialPixels,bytes,geometryKind);
   renderMode={
    directWebGL:direct,canBlend:blendable,nativeShader:shaderSource,usesWebGL,milkdrop,
-   initialPixels:shader?.initialPixels,
+   syncQuality,adaptiveGeometry:!!geometryKind,adaptiveBloom,
+   adaptiveEffects:code.includes('drawFinishedShader')||code.includes('// @optics ')||code.includes('// @adaptive-blur'),
    sharpCanvas:code.startsWith('// @putsputs-sharp-canvas'),
    fullResolutionCanvas:code.startsWith('// @putsputs-full-resolution')
   };
   fn.analyticsPreset=$('preset').value;
+  // Applying edited or imported code can leave the original option selected.
+  fn.usagePreset=window.presetLibrary?.matchesSource(fn.analyticsPreset,code)?fn.analyticsPreset:'';
   drawCode=fn;
-  state=shader?{dispose:shader.dispose}:(prepared??{});
+  state=shader?{stageShader:shader,dispose:shader.dispose}:(prepared??{});
+  if(milkdrop)state.bundledMilkDrop=fn.analyticsPreset.startsWith('file:presets/milkdrop-');
   pendingShader=null;
-  frameRenderSamples.length=0;
-  a.renderFrameMs=a.gpuFrameMs=undefined;
-  renderQuality.reset(sketch,renderMode.initialPixels);
+  renderTotal=renderIndex=renderCount=0;
+  a.workerCpuMs=a.workerFps=a.renderFrameMs=a.gpuFrameMs=undefined;
+  a.deliveredAnalysisSequence=a.audioToImageMs=a.workerDeliveryMs=undefined;
+  syncQuality(sketch,true);
   window.avsInputs?.reset(sketch);
   window.avsInputs?.setOrbit?.(code.includes('// @putsputs-orbit-drag')?sketch.canvas:null);
   sketch.canvas.setAttribute('aria-label','Animação que reage ao áudio. Clique para usar mouse e teclado.');
@@ -511,7 +641,7 @@ function apply({randomizeLook=false,compiledShader=null,frame=null,prepared=null
   try{localStorage.setItem('avs-code',codeEditor.getValue());}catch{}
   return true;
  }catch(error){
-  window.putsMetrics?.failure('shader_compile');
+  failed(error);
   pendingShader?.dispose();
   prepared?.dispose();
   $('error').textContent=error.message;
@@ -534,12 +664,13 @@ async function importPreset(e){
   if(revision!==applyRevision||previous!==codeEditor.getValue())return;
   codeEditor.setValue(code);
   apply();
- }catch(error){if(revision===applyRevision)$('error').textContent=error.message;}
+ }catch(error){if(revision===applyRevision){window.putsMetrics?.failure('visual_load','',error,drawCode?'fallback':'stopped');$('error').textContent=error.message;}}
 }
 $('codefile').onchange=importPreset;
 function syncFullscreen(){
   const active=Boolean(document.fullscreenElement)||$('visual-screen').classList.contains('immersive');
-  const audioControls=$('local-player');
+  window.putsErrors?.note(active?'fullscreen_enter':'fullscreen_exit');
+ const audioControls=$('local-player');
   const destination=$(active?'fullscreen-audio':'header-controls');
   if(audioControls.parentElement!==destination)destination.append(audioControls);
   const volumeControl=$('music-volume-control');
@@ -547,6 +678,7 @@ function syncFullscreen(){
   const volumeDestination=active?destination:playbackStatus.parentElement;
   if(volumeControl.parentElement!==volumeDestination){
     volumeDestination.insertBefore(volumeControl,active?audioControls:playbackStatus);
+    $(active?'fullscreen-track-picker':'track-picker').before($('record-visual'));
     volumeControl.after($('party'));
   }
   const button=$('full');
@@ -580,7 +712,7 @@ $('full').onclick=async()=>{
   }catch(e){message(e.message);}
 };
 $('full-lab').onclick=()=>enterFullscreen(document.documentElement);
-document.addEventListener('keydown',event=>{if(event.code==='Escape'&&$('visual-screen').classList.contains('immersive')&&!$('library-dialog').open&&!$('stage-color-picker').open&&$('source-panel').hidden)$('full').click();});
+document.addEventListener('keydown',event=>{if(event.code==='Escape'&&$('visual-screen').classList.contains('immersive')&&!document.querySelector('dialog[open]')&&$('source-panel').hidden)$('full').click();});
 document.addEventListener('fullscreenchange',syncFullscreen);
 let lastSignal=-Infinity;
 setInterval(()=>{
@@ -624,7 +756,9 @@ function softLimit(value,knee){
   const excess=value-knee,headroom=1-knee;
   return knee+headroom*excess/(headroom+excess);
 }
-function update(p){a.time=performance.now()/1000;a.dt=Math.min(.1,p.deltaTime/1000);if(lastAnalysisTime!==undefined && a.time-lastAnalysisTime>.5)groupEngine.reset();lastAnalysisTime=a.time;const gain=+$('gain').value*PresetSettings.reactivity,live=mode==='live'&&audioAvailable(),remote=mode==='remote'?window.remoteAudio.read():null;let silent=false;
+function analyseAudio(now,dt,mode){
+ a.time=now;a.dt=dt;
+ if(lastAnalysisTime!==undefined && a.time-lastAnalysisTime>.5)groupEngine.reset();lastAnalysisTime=a.time;const gain=+$('gain').value*PresetSettings.reactivity,live=mode==='live'&&audioAvailable(),remote=mode==='remote'?window.remoteAudio.read():null;let measuredInput,silent=false;
 if(mode==='preview'){
  const packet=window.avsPlayer?.read();
  if(packet){
@@ -643,6 +777,7 @@ if(mode==='preview'){
 }
 else if(mode==='remote'){
 const packet=remote;
+a.audioBackend=packet?.inputLevel?'worklet':'analyser';
 if(packet){
   a.sampleRate=packet.sampleRate;
   if(wave.length!==packet.wave.length){$('fft').value=String(packet.wave.length);resizeFFT();}
@@ -657,7 +792,9 @@ if(packet){
     a.spectrum[i]=Math.max(0,(db+100)/85);
   }
   wave.set(packet.wave);
-  silent=Math.sqrt(wave.reduce((sum,x)=>sum+x*x,0)/wave.length)<.0001;
+  // Older capture windows have no worklet metadata.
+  measuredInput=packet.inputLevel??AudioGroups.measureInput(wave);
+  silent=measuredInput.rms<.0001;
   const magnitudes=magnitudeByByte(packet.minDb??-100,packet.maxDb??-30);
   for(let i=0;i<detailSpectrum.length;i++){
     const byte=packet.details[i];detailSpectrum[i]=silent?0:Math.min(1,byte/255*gain);
@@ -668,12 +805,17 @@ if(packet){
 else if(live){
   analyser.smoothingTimeConstant=+$('smooth').value;
   analyser.getByteFrequencyData(raw);
-  analyser.getFloatTimeDomainData(wave);
+  measuredInput=liveAnalysis.read(context,source,wave);
+  if(!measuredInput)analyser.getFloatTimeDomainData(wave);
   for(let i=0;i<raw.length;i++)a.spectrum[i]=raw[i]/255*(100/85);
 }
-else if(mode==='demo'){for(let i=0;i<raw.length;i++)a.spectrum[i]=(.3+.25*Math.sin(i*.03+a.time*3))*Math.exp(-i/raw.length*4)*(.6+.4*Math.sin(a.time*6));for(let i=0;i<wave.length;i++)wave[i]=Math.sin(i*.04+a.time*5)*(.15+.2*Math.sin(a.time*3))}
+else if(mode==='demo'){
+  const spectrumGain=.6+.4*Math.sin(a.time*6),waveGain=.15+.2*Math.sin(a.time*3);
+  for(let i=0;i<raw.length;i++)a.spectrum[i]=(.3+.25*Math.sin(i*.03+a.time*3))*Math.exp(-i/raw.length*4)*spectrumGain;
+  for(let i=0;i<wave.length;i++)wave[i]=Math.sin(i*.04+a.time*5)*waveGain;
+}
 else{a.spectrum.fill(0);wave.fill(0)}
-const input=AudioGroups.measureInput(wave);
+const input=measuredInput??AudioGroups.measureInput(wave);
 const inputLevel=input.rms;
 silent=inputLevel<.0001;
 const targetGain=.35/Math.max(.35,inputLevel*gain);
@@ -687,6 +829,7 @@ for(let i=0;i<wave.length;i++){
   displayPower+=wave[i]*wave[i];
 }
 for(let i=0;i<a.spectrum.length;i++)a.spectrum[i]=silent?0:softLimit(a.spectrum[i]*displayGain,.75);
+ControlStudio.spectrum(a,groupEngine);
 a.bass=a.energy(20,250);a.mid=a.energy(250,4000);a.treble=a.energy(4000,16000);
 a.level=Math.sqrt(displayPower/wave.length);a.sequenceLevel=inputLevel;
 if(live){
@@ -703,13 +846,13 @@ if(live){
   if(mode==='demo')for(let i=0;i<demoMagnitude.length;i++)demoMagnitude[i]=a.spectrum[i]*.03;
   a.groups=groupEngine.update(a.spectrum,a.binHz,a.dt,a.time,mode==='demo'?demoMagnitude:null);
 }
-a.showHUD=document.body.dataset.mode==='studio';
 a.detailMagnitude=(live||mode==='remote'||mode==='preview')?detailMagnitude:mode==='demo'?demoMagnitude:null;
 a.input=input;
 a.timbre=!silent&&a.detailMagnitude===detailMagnitude?AudioGroups.timbre(inputMagnitude,a.sampleRate/4096):null;
 a.detailBinHz=a.detailMagnitude===detailMagnitude?a.sampleRate/4096:a.binHz;
 a.stereo=live?stereoAnalysis.read(gain):remote?.stereo||{available:false};a.features=groupEngine.features();a.music=window.avsMusic?.update(a);a.rhythm=window.avsRhythm?.update(a);
-window.avsInputs?.update(p,a);
+}
+function paintScope(){
 if(!$('settings-diagnostics').open||$('play-panel').hidden||libraryDialog?.open||a.time-lastScopePaint<1/30)return;
 lastScopePaint=a.time;
 const c=$('scope'),g=c.getContext('2d'),ratio=Math.min(2,window.devicePixelRatio||1);
@@ -730,7 +873,7 @@ function resizeStage(){
   frozen.getContext('2d').drawImage(p.canvas,0,0);
  }
  p.resizeCanvas(w,h,true);
- renderQuality.reset(p,renderMode.initialPixels);
+ if(renderMode.syncQuality)renderMode.syncQuality(p,true);else renderQuality.reset(p);
  if(frozen){
   const ctx=p.drawingContext;
   ctx.save();ctx.setTransform(1,0,0,1,0,0);
@@ -739,6 +882,54 @@ function resizeStage(){
   frozen.width=frozen.height=0;
  }
 }
+// The analyser owns the mutable audio buffers. Publishing and consuming them
+// are synchronous on the main thread. Nothing queues up behind a slow draw.
+function createAnalysisClock(signal,read){
+ const period=1000/60;
+ let due=0,last=-Infinity,source,consumed=-Infinity,peak=0;
+ function sample(now,id){
+  const reset=id!==source||now-last>500;
+  if(!reset&&now<due-.5)return;
+  if(reset){source=id;due=now;consumed=-Infinity;peak=0;}
+  const dt=reset?period/1000:Math.min(.1,(now-last)/1000);
+  due+=Math.max(1,Math.floor((now+.5-due)/period)+1)*period;
+  last=now;
+  const started=performance.now();
+  read(now/1000,dt);
+  const cost=performance.now()-started;
+  signal.analysisCpuMs=reset?cost:signal.analysisCpuMs+(cost-signal.analysisCpuMs)*.1;
+  signal.analysisSequence=(signal.analysisSequence||0)+1;
+  signal.sampleTime=now/1000;
+  peak=Math.max(peak,signal.rhythm?.onset||0);
+ }
+ function consume(){
+  // A group's refractory period exceeds the longest normal presentation
+  // interval. Keep hits between frames, never replay them on faster displays.
+  for(const key in signal.groups){
+   const group=signal.groups[key];
+   group.hit=group.enabled&&group.lastHit>=0&&group.lastHit>consumed;
+  }
+  consumed=signal.sampleTime;
+  if(signal.rhythm)signal.rhythm.onset=peak;
+  peak=0;
+ }
+ return {sample,consume,delay:now=>Math.max(1,Math.ceil(due-now))};
+}
+// Preview a beat in the controls without disconnecting or replacing the source.
+const analysisClock=createAnalysisClock(a,(now,dt)=>analyseAudio(now,dt,ControlStudio.testSignal?'demo':mode));
+let analysisTimer;
+function pumpAnalysis(){
+ clearTimeout(analysisTimer);
+ if(document.hidden){liveAnalysis.stop();return;}
+ if(window.avsPlayer?.visualPaused){
+  liveAnalysis.stop();
+  analysisTimer=setTimeout(pumpAnalysis,100);
+  return;
+ }
+ try{analysisClock.sample(performance.now(),generation);}
+ finally{analysisTimer=setTimeout(pumpAnalysis,analysisClock.delay(performance.now()));}
+}
+document.addEventListener('visibilitychange',pumpAnalysis);
 function configureHost(p){
  const stage=$('stage');
  let targetFps=1000;
@@ -748,66 +939,119 @@ function configureHost(p){
   p.smooth();p.background(0);
  };
  p.draw=()=>{
-  if(sketch!==p)return;
+  if(sketch!==p||document.hidden)return;
+  // Context recovery must not apply uncommitted editor changes.
+  if(state?.stageShader?.contextLost&&!state.restarting&&!pendingPresentation&&
+     state.stageShader.source===codeEditor.getValue()){
+   window.putsMetrics?.failure('context_lost',drawCode?.usagePreset,undefined,'retrying');
+   state.restarting=true;
+   apply();
+   return;
+  }
+  const renderer=state.stageShader??state.geometry;
+  if(!PresetSettings.switchingModel)renderMode.syncQuality?.(p);
   const limitShader=p===shaderHost&&['balanced','performance'].includes(qualityControl?.value);
-  const desiredFps=libraryDialog?.open?24:limitShader?60:1000;
+  const desiredFps=limitShader?60:renderQuality.cadence||1000;
   if(desiredFps!==targetFps){targetFps=desiredFps;p.frameRate(targetFps);renderQuality.resetSlowFrames();}
   const player=window.avsPlayer, visualPaused=player?.visualPaused;
-  if(!visualPaused){renderQuality.observe(p,renderMode.nativeShader);renderQuality.apply(p,renderMode);update(p);}
+  if(!visualPaused){
+   renderQuality.observe(p,renderMode.nativeShader,renderMode.adaptiveEffects,PresetSettings.switchingModel,renderMode.adaptiveGeometry,renderer?.completed);
+   renderQuality.apply(p,renderMode);
+   // First frame, source changes or a late timer. Never sample twice per deadline.
+   analysisClock.sample(performance.now(),generation);
+   analysisClock.consume();
+   paintScope();
+  }
   const muted=mode!=='demo'&&!!player?.isMuted;
   if(stage.hasAttribute('data-audio-muted')!==muted)stage.toggleAttribute('data-audio-muted',muted);
-  if(visualPaused){renderQuality.warmUp();return;}
-  const analysisTime=a.time,analysisDt=a.dt,speed=Number($('visual-speed')?.value)||1;
+  if(visualPaused){window.VisualRecorder?.pause();renderQuality.warmUp();return;}
+  const sampleDt=a.dt,analysisTime=performance.now()/1000,analysisDt=Math.min(.1,p.deltaTime/1000),speed=Number($('visual-speed')?.value)||1;
   a.analysisTime=analysisTime;a.analysisDt=analysisDt;
-  const intro=window.PutsOnboarding;
-  a.introHeat=intro?.intensity;
-  a.introActivated=!!intro?.activated;
-  a.introBeat=intro?.beat||0;
-  if(a.introBeat)intro.beat*=Math.exp(-analysisDt/.15);
-  const introSpeed=a.introHeat==null?1:.32+1.7*a.introHeat;
-  a.reducedMotion=$('reduce-stage-motion').checked;
-  const motionScale=a.reducedMotion ? .45 : 1;
-  const musicalSpeed=(a.rhythm?.speed??1)*PresetSettings.speed*introSpeed*motionScale;
-  visualTime+=analysisDt*speed*musicalSpeed;a.time=visualTime;a.dt=analysisDt*speed*musicalSpeed;
-  rememberMusic(a);
-  const frameStarted=performance.now(), frameState=state, blending=window.visualTransition.active;
-  if(drawCode){
-   try{
-    if(renderMode.directWebGL&&!blending){
-     a.directWebGL=true;
-     try{drawCode(p,a,state);}finally{a.directWebGL=false;}
-    }else window.visualTransition.render(p,a,()=>{
-     p.push();try{drawCode(p,a,state);}finally{p.pop();}
-    });
-    window.putsMetrics?.frame(drawCode,drawCode.analyticsPreset,analysisDt,
-      !muted && (mode==='live'||mode==='remote') && a.sequenceLevel>=.001,p.width);
-   }catch(error){
-    window.putsMetrics?.failure('draw');
-    $('error').textContent=error.stack||error.message;
-    disposeCurrentState();
-    const previous=window.visualTransition.recover();
-    drawCode=previous?.fn??null;
-    state=previous?.state??{};
-    renderMode=previous?.mode??defaultRenderMode;
-    if(previous?.host)activateHost(previous.host);
+  a.dt=analysisDt;
+  try{
+   window.avsInputs?.update(p,a);
+   const intro=window.PutsOnboarding;
+   a.introHeat=intro?.intensity;
+   a.introActivated=!!intro?.activated;
+   a.introBeat=intro?.beat||0;
+   if(a.introBeat)intro.beat*=Math.exp(-analysisDt/.15);
+   const introSpeed=a.introHeat==null?1:.32+1.7*a.introHeat;
+   a.reducedMotion=$('reduce-stage-motion').checked;
+   a.showHUD=document.body.dataset.mode==='studio'&&!window.VisualRecorder?.active;
+   const motionScale=a.reducedMotion ? .45 : 1;
+   const musicalSpeed=(a.rhythm?.speed??1)*PresetSettings.speed*introSpeed*motionScale;
+   visualTime+=analysisDt*speed*musicalSpeed;a.time=visualTime;a.dt=analysisDt*speed*musicalSpeed;
+   rememberMusic(a);
+   const frameStarted=performance.now(), frameState=state, blending=window.visualTransition.active;
+   if(drawCode){
+    try{
+     if(blending&&renderer?.completed===0){
+      // Keep the captured outgoing image until the first bitmap arrives.
+      drawCode(p,a,state);
+     }else if(renderMode.directWebGL&&!blending){
+      a.directWebGL=true;
+      try{drawCode(p,a,state);}finally{a.directWebGL=false;}
+     }else window.visualTransition.render(p,a,()=>{
+      p.push();try{drawCode(p,a,state);}finally{p.pop();}
+     });
+     // Worker submission and async MilkDrop setup can precede the first image.
+     if(renderer?.completed!==0 && state.milkdrop?.ready!==false){
+      const value=drawCode.usagePreset;
+      markPresented(value);
+      window.putsMetrics?.frame(value,!muted && !player?.previewing && (mode==='live'||mode==='remote') &&
+       a.sequenceLevel>=.001,p.width,renderer?.completed);
+     }
+    }catch(error){
+     window.putsMetrics?.failure('draw',drawCode.usagePreset,error,window.visualTransition.canRecover?'fallback':'stopped');
+     $('error').textContent=error.stack||error.message;
+     disposeCurrentState();
+     const previous=window.visualTransition.recover();
+     drawCode=previous?.fn??null;
+     if(!drawCode){markPresented('');window.putsMetrics?.stopped();}
+     state=previous?.state??{};
+     renderMode=previous?.mode??defaultRenderMode;
+     renderMode.syncQuality?.(previous?.host??p,true);
+     if(previous?.host)activateHost(previous.host);
+    }
    }
-  }
-  if(drawCode&&!blending&&state===frameState&&measuredState===frameState){
-   frameRenderSamples.push(performance.now()-frameStarted);
-   if(frameRenderSamples.length>120)frameRenderSamples.shift();
-   a.renderFrameMs=frameRenderSamples.reduce((sum,ms)=>sum+ms,0)/frameRenderSamples.length;
-   a.gpuFrameMs=state.gpuFrameMs;
-  }
-  if(drawCode&&state===frameState)PresetSettings.afterDraw(p.canvas,renderMode.directWebGL&&!blending);
-  measuredState=state;
-  a.time=analysisTime;a.dt=analysisDt;
+   if(drawCode&&!blending&&state===frameState&&measuredState===frameState){
+    const cost=performance.now()-frameStarted+(renderer?.presentCpuMs??0);
+    if(renderer?.offscreen)renderer.presentCpuMs=0;
+    if(renderCount===frameRenderSamples.length)renderTotal-=frameRenderSamples[renderIndex];
+    else renderCount++;
+    renderTotal+=cost;
+    frameRenderSamples[renderIndex]=cost;
+    renderIndex=(renderIndex+1)%frameRenderSamples.length;
+    a.renderFrameMs=renderTotal/renderCount;
+    a.gpuFrameMs=renderer?.gpuFrameMs??state.gpuFrameMs;
+    a.workerCpuMs=renderer?.workerCpuMs;
+    a.workerFps=renderer?.workerFps;
+    if(renderer?.offscreen){
+     a.deliveredAnalysisSequence=renderer.presentedSequence;
+     a.audioToImageMs=renderer.audioToImageMs;
+     a.workerDeliveryMs=renderer.workerDeliveryMs;
+    }else{
+     a.deliveredAnalysisSequence=a.analysisSequence;
+     a.audioToImageMs=Math.max(0,performance.now()-1000*a.sampleTime);
+     a.workerDeliveryMs=undefined;
+    }
+   }
+   if(drawCode&&state===frameState){
+    const direct=renderMode.directWebGL&&!blending;
+    // Read direct WebGL before presentation discards its drawing buffer.
+    if(window.VisualRecorder?.active&&renderer?.completed!==0&&state.milkdrop?.ready!==false)
+     window.VisualRecorder.capture(p.canvas,direct);
+    PresetSettings.afterDraw(p.canvas,direct,a.shaderTier);
+   }
+   measuredState=state;
+  }finally{a.time=a.sampleTime;a.dt=sampleDt;}
   const presentation=pendingPresentation;
   pendingPresentation=null;
   presentation?.commit();
  };
 }
 shaderHost=createShaderHost($('stage'));configureHost(shaderHost);shaderHost.setup();
-sketch=shaderHost;resizeStage();shaderHost.loop();
+sketch=shaderHost;resizeStage();pumpAnalysis();shaderHost.loop();
 new ResizeObserver(resizeStage).observe($('stage'));
 // The library selects the initial preset after loading its saved selection.
 

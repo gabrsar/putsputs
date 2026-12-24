@@ -20,7 +20,7 @@ const model=a.presetParams?.model??0;
 const palette=((model&1)!==0)?['255,140,42','153,73,255']:['255,35,65','50,115,255'];
 const g=fresh();g.noStroke();g.blendMode(p.ADD);
 const glide=(.5+.5*Math.sin(t*.16))**2,contrast=a.reducedMotion?.26:1;
-const tempo=2.4+low*.42+glide*.48;
+const tempo=(2.4+low*.42+glide*.48)*(a.presetParams?.sirenRate??1);
 s.sirenPhase=(s.sirenPhase??0)+dt*tempo;
 for(let side=0;side<2;side++){
  const phase=s.sirenPhase+side*Math.PI,v=side?high:low;
@@ -34,7 +34,7 @@ for(let side=0;side<2;side++){
  const refraction=Math.sin(t*.19+side*2.3)*contrast;
  const x=w*((side?.70:.30)+contrast*drift*.13*Math.sin(t*.24+side)+refraction*.023);
  const y=h*(.48+contrast*drift*.17*Math.sin(t*.31+side));
- const c=g.drawingContext,rad=Math.hypot(w,h)*(.44+v*.26),gradient=c.createRadialGradient(x,y,0,x,y,rad);
+ const c=g.drawingContext,rad=Math.hypot(w,h)*(.44+v*.26)*(a.presetParams?.sirenSpread??1),gradient=c.createRadialGradient(x,y,0,x,y,rad);
  gradient.addColorStop(0,'rgba('+palette[side]+','+(flash*.8)+')');gradient.addColorStop(.18,'rgba('+palette[side]+','+(flash*.40)+')');gradient.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=gradient;c.fillRect(0,0,w,h);
  // As manchas do desenho original viram reflexos que chegam a zero antes das bordas.
  for(let k=0;k<5;k++){

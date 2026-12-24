@@ -6,6 +6,8 @@ uniform vec3 iResolution;
 uniform float iTime;
 uniform sampler2D iAudio;
 uniform float pigment; // @slider 0 1 0.01 0.73
+uniform float sceneZoom; // @slider 0.65 1.8 0.01 1
+uniform float tideBend; // @slider 0 3 0.05 1
 out vec4 color;
 
 float hash(vec2 p) {
@@ -16,6 +18,7 @@ float hash(vec2 p) {
 
 void main() {
   vec2 p = (2. * gl_FragCoord.xy - iResolution.xy) / iResolution.y;
+  p /= sceneZoom;
   if(hasOption(1)) p.y+=.42*p.x*p.x;
   if(hasOption(2)) {
     float r = length(p);
@@ -27,7 +30,7 @@ void main() {
   float bass = textureLod(iAudio, vec2(.004,.5), 0.).r;
   float mids = textureLod(iAudio, vec2(.053,.5), 0.).r;
   float treble = textureLod(iAudio, vec2(.26,.5), 0.).r;
-  p.y+=.22*iLook.y+.13*iLook.z*sin(6.*p.x)+.045*iLook.w*sin(23.*p.x);
+  p.y+=tideBend*(.22*iLook.y+.13*iLook.z*sin(6.*p.x)+.045*iLook.w*sin(23.*p.x));
   float t = iTime * .23;
   float crossCurrent = sin(p.y * 4.2 - t * .91);
   p.x += (.036 + .052 * mids) * crossCurrent;
