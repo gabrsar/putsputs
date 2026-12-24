@@ -3,15 +3,15 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm');
 const source=fs.readFileSync(require.resolve('../ink-sheet.js'),'utf8');
 
-// Capture actual pen commands. No filled symbols, image stamps, erasers or
-// animated masks are needed to draw an outline or any of its passes.
-function paper(mode,seed=1337){
+// Record the nib and the start of each physical pass separately. A split
+// brush can draw several bristles for a single pass.
+function paper(mode,seed=1337,onGuide=()=>{}){
   class Path2D {lineTo(){} closePath(){}}
   function context(){
     let pen,points;
     return {
       lines:[],pages:0,
-      save(){},restore(){},rotate(){},scale(){},clip(){},setLineDash(){},
+      save(){},restore(){},rotate(){},scale(){},clip(){},setLineDash(){},arc(){},drawImage(){},
       fillRect(){this.pages++},
       translate(x,y){pen=x+','+y},
       beginPath(){points=[]},
@@ -21,7 +21,10 @@ function paper(mode,seed=1337){
     };
   }
   const document={createElement(){const ctx=context();return {getContext:()=>ctx}}};
-  const create=vm.runInNewContext(source+'\ncreateInkSheet',{document,Path2D});
+  const create=vm.runInNewContext(source+`
+    const guide=inkGuide;
+    inkGuide=(...args)=>{onGuide(args[0]);return guide(...args)};
+    createInkSheet`,{document,Path2D,onGuide});
   const sheet=create(1280,800,seed,mode);
   assert.equal(sheet.preview,sheet.canvas);
   const ctx=sheet.canvas.getContext(),spectrum=new Float32Array(512);
@@ -68,21 +71,37 @@ for(const mode of [2,4]){
     function count(bin){
       let total=0;
       for(let seed=1;seed<=5;seed++){
-        const tick=paper(mode,seed);
-        // Compare the same complete polygon, independent of its duration.
-        let last,pen;
-        passes: for(let frame=0;frame<105;frame++){
-          for(const line of tick({[bin]:.8},.1)){
-            pen??=line.pen;
-            if(pen!==line.pen)break passes;
-            if(last&&line.points[0].some((x,i)=>x!==last[i]))total++;
-            last=line.points.at(-1);
-          }
+        const tick=paper(mode,seed,()=>total++);
+        let pen;
+        for(let frame=0;frame<220;frame++){
+          const [line]=tick({[bin]:.8},.1);
+          pen??=line.pen;
+          if(pen!==line.pen)break;
         }
       }
       return total;
     }
     assert.ok(count(390)>1.3*count(145));
+  });
+  test(name+' reuses existing regions without clearing the sheet',()=>{
+    const regions=new Set(),styles=new Set(),tools=new Set();
+    const tick=paper(mode,1337,s=>{
+      if(s.id)styles.add(s.id);
+      if(s.tool)tools.add(s.tool);
+    });
+    let revisited=0;
+    for(let i=0;i<900;i++){
+      for(const line of tick(notes,.1,3)){
+        if(i<320)regions.add(line.pen);
+        else {
+          assert.ok(regions.has(line.pen));
+          revisited++;
+        }
+      }
+    }
+    assert.ok(revisited>1000);
+    assert.equal(styles.size,28);
+    assert.ok(tools.has('stump')&&tools.has('drag')&&tools.has('rubber'));
   });
   test(name+' staggers pen changes and leaves finished regions alone',()=>{
     const tick=paper(mode),slots=new Set(),changes=new Set();

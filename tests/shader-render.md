@@ -30,9 +30,11 @@ Com pulse, o Zen também roda uma sequência de 60 passos em um segundo a 120 BP
 
 Use os modelos 1088 e 4160 para incluir a hachura diagonal. Cada ponta escuta uma das sete faixas. A amplitude altera a largura e a altura apenas do próximo trecho. Em Rabiscos, a primeira nota também define o tamanho do polígono. A frequência regula a distância entre as passadas e o número de voltas do pincel.
 
-As pontas percorrem o contorno e depois o interior da área. Cada trecho começa no último ponto já desenhado. A ponta só se levanta para mudar de passada. Em silêncio o papel fica intacto, inclusive quando ainda está em branco. Quando acabam as áreas livres e as pontas com sinal terminam, a próxima pincelada abre uma folha nova.
+Cada ponta percorre o contorno uma vez e desenha o interior passada por passada. As 28 técnicas combinam gestos lentos de caligrafia, rabiscos rápidos, hachuras finas, pontilhado, carvão e cerdas secas. As áreas pretas ganham tinta em passadas largas e sobrepostas. Os traços brancos aparecem depois do fundo escuro. A densidade, a pressão e o espaço entre os riscos dão os tons de cinza.
 
-Rode `node --test tests/ink-patterns.test.cjs` para conferir a continuidade dos traços, o isolamento das faixas e as trocas independentes. Com o servidor local ativo, `node tests/ink-patterns-browser.cjs` compara a tinta depositada quadro a quadro no Chrome. Compare também `pulse`, `silent` e `sweep` em 0, 8, 60 e 180 segundos. A [galeria](http://localhost:7777/tests/mosaic-gallery.html) mostra os 57 movimentos de pincel com duas amplitudes.
+Quando todas as regiões já têm uma ponta ou um desenho pronto, a próxima ponta livre revisita o desenho concluído há mais tempo. Ela conserva o contorno e muda de técnica. Pode usar borracha, esfuminho, arrasto ou pincel branco, repintar enquanto apaga, corrigir só uma parte, inverter claro e escuro ou deixar vestígios. Só muda a tinta por onde a ferramenta passa. Em silêncio a ponta para imediatamente, mesmo no meio de uma correção.
+
+Rode `node --test tests/ink-patterns.test.cjs` para conferir a continuidade dos traços, o isolamento das faixas e a reutilização das regiões. Com o servidor local ativo, `node tests/ink-patterns-browser.cjs` compara 1.200 quadros por modelo no Chrome. O teste verifica se a tinta clareou fora do caminho das ferramentas ou mudou no silêncio. Compare também `pulse`, `silent` e `sweep` em 0, 8, 60 e 180 segundos. A [galeria](http://localhost:7777/tests/mosaic-gallery.html) mostra os 57 movimentos de pincel com duas amplitudes.
 
 ### Varredura de frequência
 
@@ -65,4 +67,4 @@ No modelo 2048 com áudio pulse, o teste também alterna os cinco efeitos com o 
 | Carvão granulado | 1048576 |
 | Hachura cruzada | 2097152 |
 
-Nas folhas persistentes, apagar e esfumar alteram a tinta seca antes de receber novos traços. Desativar esses efeitos interrompe o envelhecimento e conserva o estado atual da folha. As variantes que reconstroem os fios a cada quadro simulam o efeito pela idade do fio. Carvão e hachura são acabamentos reversíveis.
+Em Mosaico à mão e Rabiscos, apagar e esfumar selecionam a ferramenta da próxima repintura. Nas demais folhas persistentes, apagar e esfumar alteram a tinta seca antes de receber novos traços. Desativar esses efeitos interrompe o envelhecimento e conserva o estado atual da folha. As variantes que reconstroem os fios a cada quadro simulam o efeito pela idade do fio. Carvão e hachura são acabamentos reversíveis.

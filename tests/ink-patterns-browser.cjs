@@ -1,4 +1,4 @@
-// With ./dev.sh running, verify actual Canvas pixels under changing pressure.
+// With ./dev.sh running, verify the actual ink through several rounds of reuse.
 const {chromium}=require('../lab-src/node_modules/playwright');
 const assert=require('node:assert/strict');
 (async()=>{
@@ -10,30 +10,71 @@ const assert=require('node:assert/strict');
       const result=await page.evaluate(mode=>{
         const sheet=createInkSheet(320,180,3881873095,mode);
         const {canvas}=sheet,ctx=canvas.getContext('2d');
-        const pixels=()=>ctx.getImageData(0,0,canvas.width,canvas.height).data;
+        const {width,height}=canvas;
+        const pixels=c=>c.getImageData(0,0,width,height).data;
         const spectrum=new Float32Array(512);
-        let prev=pixels(),activeFrames=0,lightened=0,silentChanges=0;
-        for(let n=0;n<300;n++){
-          const silent=n>=85&&n<103||n>=286;
+        // Only a white stroke or a rubbing tool may lighten old ink. Record
+        // their actual footprints independently of the drawing's slot masks.
+        const mask=document.createElement('canvas');
+        mask.width=width;mask.height=height;
+        const tip=mask.getContext('2d',{willReadFrequently:true});
+        tip.lineCap=tip.lineJoin='round';
+        const stroke=ctx.stroke.bind(ctx),blit=ctx.drawImage.bind(ctx);
+        let path,rubs=0;
+        for(const method of ['beginPath','moveTo','lineTo','arc']){
+          const draw=ctx[method].bind(ctx);
+          ctx[method]=(...args)=>{
+            if(method==='beginPath')path=new Path2D();
+            else path[method](...args);
+            draw(...args);
+          };
+        }
+        ctx.stroke=()=>{
+          if(ctx.strokeStyle==='#ffffff'){
+            tip.setTransform(ctx.getTransform());
+            // Allow one antialiased pixel on either edge of the stroke.
+            tip.lineWidth=ctx.lineWidth+2.5/Math.hypot(ctx.getTransform().a,ctx.getTransform().b);
+            tip.stroke(path);
+          }
+          stroke();
+        };
+        ctx.drawImage=(...args)=>{
+          tip.setTransform(ctx.getTransform());
+          tip.fill(path);tip.lineWidth=2.5/Math.hypot(ctx.getTransform().a,ctx.getTransform().b);tip.stroke(path);
+          rubs++;
+          blit(...args);
+        };
+        let prev=pixels(ctx),activeFrames=0,outside=0,silentChanges=0,renewed=0,largest=0;
+        for(let n=0;n<1200;n++){
+          tip.resetTransform();tip.clearRect(0,0,width,height);
+          const silent=n>=85&&n<103||n>=880&&n<912||n>=1186;
           spectrum.fill(0);
           if(!silent)for(const k of [2,4,9,20,44,94,200])spectrum[k]=n%18<8?.96:.12;
-          sheet.advance({spectrum,binHz:46.875,dt:1/30,presetParams:{model:mode===2?1088:4160}},1,n%2===0);
-          const next=pixels();
-          let changed=false;
+          const effects=n>870?131072|262144:0;
+          sheet.advance({spectrum,binHz:46.875,dt:1/15,presetParams:{model:(mode===2?1088:4160)|effects}},2.5,n%2===0);
+          const next=pixels(ctx),touch=pixels(tip);
+          let changed=0;
           for(let i=0;i<prev.length;i+=4){
-            if(next[i]<prev[i])changed=true;
-            if(next[i]>prev[i])lightened++;
-            if(silent&&next[i]!==prev[i])silentChanges++;
+            if(next[i]===prev[i])continue;
+            changed++;
+            if(silent)silentChanges++;
+            if(next[i]>prev[i]){
+              if(!touch[i+3])outside++;
+              if(n>500)renewed++;
+            }
           }
           if(changed)activeFrames++;
+          largest=Math.max(largest,changed/(width*height));
           prev=next;
         }
-        return {activeFrames,lightened,silentChanges};
+        return {activeFrames,outside,silentChanges,renewed,largest,rubs};
       },mode);
-      assert.equal(result.lightened,0);
-      assert.equal(result.silentChanges,0);
-      assert.ok(result.activeFrames>255);
       console.log(mode,result);
+      assert.equal(result.outside,0);
+      assert.equal(result.silentChanges,0);
+      assert.ok(result.activeFrames>1100);
+      assert.ok(result.renewed>1000&&result.rubs>0);
+      assert.ok(result.largest<.2);
     }
   }finally{await browser.close()}
 })().catch(error=>{console.error(error);process.exitCode=1});
