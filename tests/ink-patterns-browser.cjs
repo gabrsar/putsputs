@@ -6,6 +6,24 @@ const assert=require('node:assert/strict');
   try{
     const page=await browser.newPage();
     await page.goto('http://localhost:7777/tests/mosaic-gallery.html');
+    // Red and blue paper share one fixed green value. A white eraser or
+    // black underpainting would immediately corrupt that channel.
+    const drag=await page.evaluate(()=>{
+      const canvas=document.createElement('canvas');
+      canvas.width=canvas.height=140;
+      const ctx=canvas.getContext('2d');
+      ctx.fillStyle='rgb(215,70,35)';ctx.fillRect(0,0,70,140);
+      ctx.fillStyle='rgb(35,70,215)';ctx.fillRect(70,0,70,140);
+      const paper=document.createElement('canvas');
+      paper.width=paper.height=140;
+      paper.getContext('2d').drawImage(canvas,0,0);
+      const stage={...inkBlur,sample:{paper,radius:0,scale:1}};
+      inkRub(ctx,stage,{dab:0},[[42,70],[104,70]],.8);
+      const pixel=(x,y)=>[...ctx.getImageData(x,y,1,1).data];
+      return [pixel(78,70),pixel(78,12)];
+    });
+    assert.ok(drag[0][0]>100&&Math.abs(drag[0][1]-70)<3);
+    assert.deepEqual(drag[1],[35,70,215,255]);
     for(const mode of [2,4]){
       const result=await page.evaluate(mode=>{
         const sheet=createInkSheet(320,180,3881873095,mode);

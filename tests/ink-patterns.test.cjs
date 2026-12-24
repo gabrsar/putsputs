@@ -11,7 +11,8 @@ function paper(mode,seed=1337,onGuide=()=>{},onStep=()=>{}){
     let pen,points;
     return {
       lines:[],pages:0,
-      save(){},restore(){},rotate(){},scale(){},clip(){},setLineDash(){},arc(){},drawImage(){},
+      save(){},restore(){},rotate(){},scale(){},clip(){},setLineDash(){},drawImage(){},
+      arc(x,y,r,a,b){points.push([x+r*Math.cos(b),y+r*Math.sin(b)])},
       fillRect(){this.pages++},
       translate(x,y){pen=x+','+y},
       beginPath(){points=[]},
@@ -92,13 +93,29 @@ for(const mode of [2,4]){
   });
   test(name+' rebuilds shapes under moving tools and revisits them without clearing',()=>{
     const styles=new Set(),tools=new Set(),outlines=new Set(),revisited=new Set();
-    let direct=0,renewals=0,switched=0,slips=0,pauses=0;
+    let direct=0,renewals=0,switched=0,slips=0,pauses=0,divides=0,merges=0,smears=0;
     const tick=paper(mode,1337,s=>{
       if(s.id)styles.add(s.id);
       if(s.tool)tools.add(s.tool);
     },(pen,step)=>{
       const {slot,stage,run}=pen;
       if(!step)pauses++;
+      if(stage.divide){
+        assert.equal(slot.operation,'split');
+        assert.equal(run.points.length,2);
+        divides++;
+      }
+      if(slot.operation==='merge'&&pen.progress===0){
+        assert.ok(stage.rebuild&&stage.tool==='rubber');
+        assert.ok(pen.stages[0].outline);
+        merges++;
+      }
+      if(slot.tool==='blur'){
+        assert.equal(stage.id,'blurStroke');
+        assert.ok(stage.sample&&slot.style);
+        assert.equal(pen.stages.length,0);
+        smears++;
+      }
       if(run?.slip)slips++;
       if(run?.nib&&run.nib!==stage.nib)switched++;
       if(pen.progress===0&&slot.generation>0){
@@ -123,7 +140,8 @@ for(const mode of [2,4]){
     assert.ok(outlines.size>25&&revisited.size>10);
     assert.ok(renewals>100&&direct/renewals>.02&&direct/renewals<.08);
     assert.ok(pauses&&switched&&slips);
-    assert.equal(styles.size,28);
+    assert.equal(styles.size,40);
+    assert.ok(divides&&merges&&smears);
     assert.ok(tools.has('stump')&&tools.has('drag')&&tools.has('rubber')&&tools.has('ghost'));
   });
   test(name+' spreads the seven hands across the full tempo range without skipping stages',()=>{
@@ -186,4 +204,44 @@ test('all brush movements join end to end when amplitude changes mid-pass',()=>{
     assert.ok(Math.abs(tip[0]-210)<1e-6);
     assert.ok(Math.abs(tip[1]-points.at(-1)[1])<1e-6);
   }
+});
+
+test('splitting and joining conserves the parent polygon and its area',()=>{
+  const {inkCell,inkDivide,inkVertices,inkHull,inkOverlap}=vm.runInNewContext(source+
+    '\n({inkCell,inkDivide,inkVertices,inkHull,inkOverlap})');
+  const area=points=>Math.abs(points.reduce((sum,[x,y],i)=>{
+    const [a,b]=points[(i+1)%points.length];
+    return sum+x*b-a*y;
+  },0)/2);
+  const polygon=[[10,0],[240,10],[224,185],[40,170],[5,124]];
+  for(const count of [2,3]){
+    const cells=inkDivide(inkCell(polygon,9),count,()=>.63);
+    assert.equal(cells.length,count);
+    assert.equal(cells.filter(c=>c.divider).length,count-1);
+    const pieces=cells.map(inkVertices);
+    for(let i=1;i<count;i++)assert.ok(!inkOverlap(pieces[i-1],pieces[i]));
+    assert.ok(Math.abs(pieces.reduce((total,cell)=>total+area(cell),0)-area(polygon))<1e-6);
+    assert.ok(Math.abs(area(inkHull(pieces.flat()))-area(polygon))<1e-6);
+  }
+});
+
+test('two sketches can join across clear paper but cannot engulf a resting pen',()=>{
+  const {inkCell,inkRevisions}=vm.runInNewContext(source+'\n({inkCell,inkRevisions})');
+  const box=x=>inkCell([[x,0],[x+48,0],[x+48,48],[x,48]],1);
+  const pair=[box(0),box(100)];
+  const free=inkRevisions(pair,[],false,()=>.5);
+  assert.equal(free.length,1);
+  assert.equal(free[0].operation,'merge');
+  assert.deepEqual([...free[0].box],[0,0,148,48]);
+  assert.ok(!inkRevisions(pair,[box(50)],false,()=>.5).some(s=>s.operation==='merge'));
+});
+
+test('stars lift between figures and a deeper Koch pass keeps its endpoints',()=>{
+  const {inkMarks,inkFractal}=vm.runInNewContext(source+'\n({inkMarks,inkFractal})');
+  const stars=inkMarks('star',0,450,10,38,.7,()=>.4);
+  assert.ok(stars.filter(point=>point[3]).length>=8);
+  const wave=inkFractal(0,140,25,24,()=>.5);
+  assert.equal(wave.length,3*4**3+1);
+  assert.equal(wave[0][0],0);
+  assert.ok(Math.abs(wave.at(-1)[0]-140)<1e-6);
 });

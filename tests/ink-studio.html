@@ -1,0 +1,142 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Caderno de traços · PutsPuts</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;background:#f4f2ed;color:#1b1a18;font:15px system-ui,sans-serif}
+main{max-width:1392px;margin:auto;padding:40px 4% 64px}
+header{display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid;padding-bottom:16px}
+strong,small{font:600 12px ui-monospace,monospace;letter-spacing:.09em}
+strong:before{content:"";display:inline-block;background:#ee5328;width:11px;height:11px;border-radius:50%;margin-right:9px}
+h1{font:normal clamp(36px,5vw,68px)/1.1 Georgia,serif;letter-spacing:-.055em;margin:25px 0 7px}
+p{color:#625f5b;margin:0 0 26px}
+button{font:inherit;cursor:pointer;background:none;color:inherit;border:0;padding:0;text-align:left}
+#replay{border:1px solid;border-radius:22px;padding:8px 15px;font-size:13px}
+section{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:26px 16px}
+section button{display:flex;flex-direction:column;gap:10px;font-weight:530}
+section button.wide{grid-column:span 2}
+canvas{display:block;width:100%;flex:1;min-height:0;outline:1px solid #211d181a;object-fit:cover;background:white}
+span{display:flex;gap:10px;align-items:baseline;width:100%}
+small{color:#80786d}
+span:after{content:'↻';margin-left:auto;color:#8a857c}
+button:hover span:after,button:hover small{color:#db441d}
+button:hover canvas,button:focus-visible{outline:2px solid #ee5328}
+#replay:hover{background:#211f1c;color:#fff}
+@media(max-width:920px){section{grid-template-columns:repeat(2,minmax(0,1fr))}main{padding-top:22px}}
+@media(max-width:500px){section{gap:20px 10px;font-size:13px}span{gap:6px}small{font-size:10px}p{font-size:14px}}
+</style>
+<main>
+<header><strong>PUTSPUTS / ZEN</strong><button id="replay">↻ Repetir todos</button></header>
+<h1>Caderno de traços</h1>
+<p>14 estudos de desenho. Toque em uma amostra para repetir o gesto.</p>
+<section></section>
+</main>
+<script src="../ink-sheet.js"></script>
+<script>
+const samples=[
+  ['whiteScratches','Riscos no preto'],['blackScratches','Riscos no branco'],
+  ['fractal','Linha fractal'],['stars','Estrelas à mão'],
+  ['split','Divisão'],['merge','Fusão'],
+  ['polisher','Disco e espuma'],['spray','Spray'],['laser','Gravação a laser'],
+  ['chisel','Cinzel'],['hydromarker','Hidromarcador'],['crayon','Giz de cera'],
+  ['coal','Carvão'],['blurStroke','Arrasto da tinta']
+];
+const studio=Object.fromEntries([...inkStudio.flat(),inkBlur].map(s=>[s.id,s]));
+const ground={shape:'wash',nib:'broad',width:25,gap:16};
+const pencil={shape:'reed',nib:'ink',width:2.1,gap:8};
+const sheet=document.querySelector('section');
+const demos=samples.map(([id,name],index)=>{
+  const button=document.createElement('button'),canvas=document.createElement('canvas');
+  const wide=id==='split'||id==='merge';
+  const w=wide?616:300,h=165;
+  canvas.width=w*2;canvas.height=h*2;
+  if(wide)button.className='wide';
+  button.innerHTML='<span><small>'+String(index+1).padStart(2,'0')+'</small>'+name+'</span>';
+  button.prepend(canvas);sheet.append(button);
+  const ctx=canvas.getContext('2d');
+  ctx.scale(2,2);ctx.lineCap=ctx.lineJoin='round';
+  let frame;
+  function replay(instant=false){
+    cancelAnimationFrame(frame);
+    ctx.clearRect(0,0,w,h);
+    ctx.fillStyle='white';ctx.fillRect(0,0,w,h);
+    let seed=1337+index;
+    const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+    const jobs=[];
+    function paint(style,start,end,vertices){
+      const path=new Path2D();
+      if(vertices){for(const p of vertices)path.lineTo(...p);path.closePath()}
+      const xs=vertices?.map(p=>p[0])||[0,w],left=Math.min(...xs),right=Math.max(...xs);
+      const rows=Math.max(1,Math.round(h/style.gap)),gap=h/rows;
+      const s={...style};
+      for(let i=0;i<rows;i++){
+        const a=i%2?right:left,b=i%2?left:right;
+        const points=inkGuide(s,null,a,b,(i+.5)*gap,gap,(i+.5)/rows,random,.72);
+        const run=inkRun(points,start+(end-start)*i/rows,start+(end-start)*(i+1)/rows);
+        Object.assign(run,{gap,nib:s.nib,v:(i+.5)/rows,phase:i,flex:.13,dab:0,noise:i*3781,spacing:7});
+        jobs.push(time=>{
+          const part=inkSegment(run,time,.91);
+          if(!part)return;
+          ctx.save();
+          if(vertices)ctx.clip(path);
+          if(s.nib==='drag'){
+            if(!s.sample){
+              const paper=document.createElement('canvas');
+              paper.width=w;paper.height=h;
+              paper.getContext('2d').drawImage(canvas,0,0,w,h);
+              s.sample={paper,radius:0,scale:1};
+            }
+            inkRub(ctx,s,run,part,.83);
+          }else inkBrush(ctx,s,run,part,.72,1);
+          ctx.restore();
+        });
+      }
+    }
+    function stroke(points,start,end){
+      const run=inkRun(points.map(([x,y])=>[x,y,0]),start,end);
+      jobs.push(time=>traceInk(ctx,run,time,0,3,false));
+    }
+    if(wide){
+      const base=inkCell([[10,10],[w-12,8],[w-22,h-10],[22,h-9]],0);
+      const cells=inkDivide(base,3,random);
+      const hull=inkHull(cells.flatMap(inkVertices));
+      const split=id==='split';
+      const edge=[...hull,hull[0]];
+      const striped=()=>cells.forEach((cell,i)=>{
+        paint([studio.stars,studio.coal,studio.fractal][i],split ? .52 : 0,split?1:.28,inkVertices(cell));
+      });
+      stroke(edge,0,.12);
+      if(split)paint(pencil,.12,.28,hull);else striped();
+      for(let i=0;i<2;i++)stroke(cells[i].divider,split ? .28+i*.08 : .1,split ? .36+i*.08 : .24);
+      if(split){
+        cells.forEach(cell=>paint({...ground,negative:true},.44,.52,inkVertices(cell)));
+        striped();
+        for(let i=0;i<2;i++)stroke(cells[i].divider,.52,.61);
+      }else{
+        paint({...ground,negative:true},.29,.61,hull);
+        paint(studio.hydromarker,.65,1,hull);
+      }
+      stroke(edge,.61,.8);
+    }else{
+      const s=studio[id],blur=s===inkBlur;
+      if(s.negative)paint(ground,0,.18);
+      if(blur)paint({...pencil,width:5,gap:13},0,.23);
+      paint(s,blur ? .23 : s.negative ? .18 : 0,1);
+    }
+    const start=performance.now();
+    function draw(now){
+      const progress=instant?1:Math.min(1,(now-start)/(wide?6500:4600));
+      for(const job of jobs)job(progress);
+      if(progress<1)frame=requestAnimationFrame(draw);
+    }
+    draw(start);
+  }
+  button.onclick=()=>replay();
+  replay(matchMedia('(prefers-reduced-motion: reduce)').matches);
+  return replay;
+});
+document.querySelector('#replay').onclick=()=>demos.forEach(play=>play());
+</script>
+</html>

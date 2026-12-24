@@ -178,6 +178,7 @@ function inkSegment(run,progress,height){
     const t=reach<=target?1:(target-distance[i-1])/(reach-distance[i-1]);
     const [x,y,h]=points[i-1],[nx,ny,nh]=points[i];
     run.tip=[x+t*(nx-x),y+t*(ny-y)+height*(h+t*(nh-h))];
+    if(points[i][3])run.tip[3]=true;
     segment.push(run.tip);
     if(t<1)break;
     run.index++;
@@ -191,7 +192,11 @@ function inkLine(ctx,segment,width,offset=0){
   ctx.lineWidth=width;
   ctx.beginPath();
   ctx.moveTo(segment[0][0],segment[0][1]+offset);
-  for(let i=1;i<segment.length;i++)ctx.lineTo(segment[i][0],segment[i][1]+offset);
+  for(let i=1;i<segment.length;i++){
+    const [x,y,,lift]=segment[i];
+    if(lift)ctx.moveTo(x,y+offset);
+    else ctx.lineTo(x,y+offset);
+  }
   ctx.stroke();
 }
 
@@ -253,15 +258,88 @@ const inkTechniques=[
     {id:'pleats',nib:'marker',shape:'pleat',gap:18,width:2.4}
   ]
 ];
+// These marks need their own tool for the whole pass. A white scratch and
+// the rotary brush lay down a dark ground, one broad stroke at a time.
+const inkStudio=[
+  [
+    {id:'whiteScratches',nib:'needle',shape:'scratch',gap:4.6,width:1.65,negative:true},
+    {id:'blackScratches',nib:'needle',shape:'scratch',gap:4.9,width:1.55},
+    {id:'fractal',nib:'ink',shape:'koch',gap:24,width:1.8},
+    {id:'laser',nib:'laser',shape:'etch',gap:6.3,width:1.25,angle:0}
+  ],[
+    {id:'stars',nib:'ink',shape:'star',gap:39,width:2.15},
+    {id:'polisher',nib:'foam',shape:'orbit',gap:44,width:2.9,negative:true},
+    {id:'spray',nib:'spray',shape:'curve',gap:31,width:16},
+    {id:'chisel',nib:'chisel',shape:'pleat',gap:27,width:11}
+  ],[
+    {id:'hydromarker',nib:'water',shape:'curve',gap:17,width:16},
+    {id:'crayon',nib:'wax',shape:'scrawl',gap:26,width:7.3},
+    {id:'coal',nib:'coal',shape:'reed',gap:23,width:16}
+  ]
+];
+const inkBlur={id:'blurStroke',nib:'drag',shape:'smear',gap:27,width:23};
+for(const family of inkStudio)inkTechniques.push(family);
+
+// A lifted tip still travels to the next mark. The fourth coordinate
+// distinguishes these short moves from the lines that actually carry ink.
+function inkMarks(shape,from,to,y,gap,level,random){
+  const stars=shape==='star',span=to-from;
+  const count=Math.max(1,Math.round(Math.abs(span)/(gap*(stars?1.16:2.15))));
+  const step=span/count,points=[];
+  for(let j=0;j<count;j++){
+    const cx=from+step*(j+.5+.19*(random()-.5));
+    const cy=y+gap*(random()-.5)*(stars ? .22 : .85);
+    if(!stars){
+      const dx=step*(.19+.21*random()),dy=gap*(random()-.5)*.73;
+      points.push([cx-dx,cy-dy,0,true],[cx,cy+.5*random(),0],[cx+dx,cy+dy,0]);
+      continue;
+    }
+    const rays=[4,5,5,6,7,8][Math.floor(6*random())];
+    const crossed=rays%2&&random()<.62;
+    const angle=-Math.PI/2+(random()-.5)*1.3;
+    const radius=Math.min(gap,Math.abs(step))*(.3+.2*level)*(.8+.34*random());
+    const inner=.24+.32*random();
+    const first=points.length,n=crossed?rays:rays*2;
+    for(let i=0;i<n;i++){
+      const a=angle+Math.PI*2*i*(crossed?2:1)/n+.095*(random()-.5);
+      const r=radius*(!crossed&&i%2?inner:1)*(.88+.24*random());
+      points.push([cx+r*Math.cos(a),cy+r*Math.sin(a),0,i===0]);
+    }
+    points.push([points[first][0]+.44*random(),points[first][1],0]);
+  }
+  return points;
+}
+
+// Koch line. Each third is recursively replaced by four connected edges.
+function inkFractal(from,to,y,gap,random){
+  const parts=Math.max(1,Math.ceil(Math.abs(to-from)/(gap*1.96)));
+  const span=(to-from)/parts;
+  y+=Math.abs(span)*Math.sqrt(3)/12;
+  const points=[[from,y,0]];
+  function edge(x,y,dx,dy,depth){
+    if(!depth){points.push([x+dx,y+dy,0]);return;}
+    const a=dx/3,b=dy/3,h=Math.sign(span)*Math.sqrt(3)/2;
+    edge(x,y,a,b,depth-1);
+    edge(x+a,y+b,a/2+b*h,b/2-a*h,depth-1);
+    edge(x+dx/2+b*h,y+dy/2-a*h,a/2-b*h,b/2+a*h,depth-1);
+    edge(x+2*a,y+2*b,a,b,depth-1);
+  }
+  for(let i=0;i<parts;i++)edge(from+i*span,y,span,0,Math.abs(span)>38?3:2);
+  for(let i=1;i<points.length-1;i++)points[i][1]+=.55*(random()-.5);
+  return points;
+}
+
 const inkRenewals=['rubber','stump','drag','whiteBrush','overpaint','repair','invert','ghost'];
 
 // The guide defines the gesture, not a bitmap. Each row gets hand pressure,
 // spacing and drift at the time the nib reaches it.
-function inkGuide(style,gesture,from,to,y,gap,v,random){
+function inkGuide(style,gesture,from,to,y,gap,v,random,level=.5){
+  if(style.shape==='scratch'||style.shape==='star')return inkMarks(style.shape,from,to,y,gap,level,random);
+  if(style.shape==='koch')return inkFractal(from,to,y,gap,random);
   if(style.shape==='gesture')return inkPass(gesture,from,to,y,gap,random);
   const width=to-from,phase=random()*6.283185;
-  const turns=Math.max(1,Math.round(Math.abs(width)/(gap*1.35)));
-  const loop=['scrawl','loops','vine','pleat'].includes(style.shape);
+  const turns=Math.max(1,Math.round(Math.abs(width)/(gap*(style.shape==='orbit' ? .36 : 1.35))));
+  const loop=['scrawl','loops','vine','pleat','orbit','smear','etch'].includes(style.shape);
   const count=loop?turns*28:Math.max(6,Math.ceil(Math.abs(width)/5));
   const points=[];
   for(let i=0;i<=count;i++){
@@ -269,6 +347,14 @@ function inkGuide(style,gesture,from,to,y,gap,v,random){
     const jitter=random()-.5;
     let x=from+t*width,h=0;
     switch(style.shape){
+      case 'orbit':{
+        const radius=gap*(.35+.23*level+.054*Math.sin(.31*a+phase));
+        x+=radius*Math.cos(a+phase);
+        h=radius*Math.sin(a+phase);
+        break;
+      }
+      case 'smear':x+=gap*.39*Math.sin(a);h=gap*.79*Math.sin(a*.5+phase);break;
+      case 'etch':h=gap*.45*Math.round(2*Math.sin(t*12.56+v*5));break;
       case 'wash':h=1.2*Math.sin(13*t+phase);break;
       case 'rub':h=gap*.13*Math.sin(19*t+phase);x+=Math.sign(width)*gap*.34*Math.sin(39*t);break;
       case 'reed':h=gap*(.16*Math.sin(9*t+phase)+.17*jitter);break;
@@ -280,8 +366,9 @@ function inkGuide(style,gesture,from,to,y,gap,v,random){
       case 'scrawl':x+=gap*(.98+.12*Math.sin(3*t+phase))*Math.sin(2*a);
         h=gap*(.75*Math.cos(2*a)+.2*Math.sin(2.3*a+phase)+.09*jitter);break;
     }
-    const drift=.68*jitter+.66*Math.sin(7*t+phase);
-    points.push([x,y+drift,h]);
+    const drift=style.shape==='etch'?0:.68*jitter+.66*Math.sin(7*t+phase);
+    if(style.shape==='orbit'||style.shape==='smear')points.push([x,y+drift+h,0]);
+    else points.push([x,y+drift,h]);
   }
   points[0][2]=points[count][2]=0;
   return points;
@@ -305,8 +392,152 @@ const inkNibs={
   marker:  {size:1.26,flow:.97,speed:1.04,slant:1.1},
   side:    {size:1.3,flow:.7,speed:1.08,hairs:8},
   frayed:  {size:1,flow:.91,speed:1.15,hairs:5},
-  fork:    {size:1,flow:1,speed:1}
+  fork:    {size:1,flow:1,speed:1},
+  laser:   {size:1,flow:1,speed:1.14,material:true},
+  chisel:  {size:1,flow:1,speed:.91,material:true},
+  water:   {size:1,flow:1,speed:.94,material:true},
+  wax:     {size:1,flow:1,speed:1.06,material:true},
+  coal:    {size:1,flow:1,speed:.89,material:true},
+  spray:   {size:1,flow:1,speed:1.18,material:true},
+  foam:    {size:1,flow:1,speed:.83,material:true},
+  drag:    {size:1,flow:1,speed:.82}
 };
+
+// Meter particles along the travelled distance. A fast pass deposits the
+// same density of pigment as a slow pass without scattering new dots on a
+// stationary stroke. Keep this noise separate from the layout generator.
+function inkScatter(ctx,run,segment,spread,step,grain,kind){
+  const random=()=>{
+    run.noise=(Math.imul(run.noise,1664525)+1013904223)>>>0;
+    return run.noise/4294967296;
+  };
+  let marks=0;
+  ctx.beginPath();
+  for(let i=1;i<segment.length;i++){
+    const [x,y]=segment[i-1],dx=segment[i][0]-x,dy=segment[i][1]-y;
+    const length=Math.hypot(dx,dy);
+    if(!length)continue;
+    while(run.dab<length){
+      const angle=random()*6.283185,r=spread*random()**(kind==='wax' ? .5 : 1.35);
+      const px=x+dx*run.dab/length+Math.cos(angle)*r;
+      const py=y+dy*run.dab/length+Math.sin(angle)*r;
+      if(kind==='foam'){
+        const radius=grain*(.23+1.45*random()**2);
+        ctx.moveTo(px+radius,py);
+        ctx.arc(px,py,radius,0,Math.PI*2);
+      }else{
+        const size=grain*(.06+random()**3);
+        ctx.moveTo(px,py);
+        ctx.lineTo(px+size*dx/length,py+size*dy/length);
+      }
+      marks++;
+      run.dab+=step*(.5+random());
+    }
+    run.dab-=length;
+  }
+  if(marks){
+    ctx.lineWidth=kind==='foam' ? .87 : grain*.74;
+    ctx.stroke();
+  }
+}
+
+// Smearing copies only the local sample. The blur brush has no stroke
+// colour, so even on coloured paper it can only redistribute pigment.
+function inkRub(dry,stage,run,segment,level){
+  const {paper,radius,scale}=stage.sample;
+  const smear=stage.nib==='drag',drag=stage.tool==='drag';
+  const r=smear?stage.width*(.34+.48*level):run.gap*(.79+.21*level);
+  const shift=drag?run.direction*(10+12*level):0;
+  for(let i=1;i<segment.length;i++){
+    const [ax,ay]=segment[i-1],[bx,by]=segment[i];
+    const length=Math.hypot(bx-ax,by-ay);
+    if(!length)continue;
+    while(run.dab<length){
+      const x=ax+(bx-ax)*run.dab/length,y=ay+(by-ay)*run.dab/length;
+      dry.save();
+      if(smear){
+        // A soft fingertip carries pigment through a turn. Blend the rim
+        // less than the centre so the individual contacts disappear.
+        run.dx=.62*(run.dx||0)+.38*(bx-ax)*r*1.25/length;
+        run.dy=.62*(run.dy||0)+.38*(by-ay)*r*1.25/length;
+      }
+      const sx=radius+x-r-(smear?run.dx:shift),sy=radius+y-r-(smear?run.dy:0);
+      const layers=smear?3:1;
+      for(let j=0;j<layers;j++){
+        dry.beginPath();dry.arc(x,y,r*(1-.26*j),0,Math.PI*2);dry.clip();
+        dry.globalAlpha=smear ? .085+.1*j : drag ? .53 : .67;
+        dry.drawImage(paper,sx*scale,sy*scale,2*r*scale,2*r*scale,x-r,y-r,2*r,2*r);
+      }
+      dry.restore();
+      run.dab+=r*(smear ? .26 : .37);
+    }
+    run.dab-=length;
+  }
+}
+
+function inkMaterial(ctx,run,segment,width,pressure){
+  const line=(w,alpha,offset=0)=>{
+    ctx.globalAlpha=alpha;
+    inkLine(ctx,segment,w,offset);
+  };
+  // Rounded translucent caps would darken every frame join.
+  if(['water','wax','coal'].includes(run.nib))ctx.lineCap='butt';
+  switch(run.nib){
+    case 'foam':
+      line(width*2.65,.22);
+      line(width,.88);
+      line(width*.32,.92,2.2+width);
+      ctx.globalAlpha=.86;
+      inkScatter(ctx,run,segment,width*2.7,4.1,1.45+pressure,'foam');
+      break;
+    case 'spray':
+      ctx.globalAlpha=.48+.4*pressure;
+      inkScatter(ctx,run,segment,width*1.55,.52-.28*pressure,1.2+pressure,'spray');
+      break;
+    case 'laser':
+      // The thin burn and its intermittent perforations share one path.
+      line(width*2.5,.17);
+      line(width,.96);
+      ctx.globalAlpha=1;
+      inkDots(ctx,run,segment,width*1.75);
+      break;
+    case 'chisel':
+      // Sweep a flat bevel along the stroke. The cut narrows when the hand
+      // travels in the direction of the edge.
+      for(let i=-4;i<=4;i++){
+        const d=i*width/8;
+        const bevel=segment.map(([x,y])=>[x+.65*d,y+d]);
+        ctx.globalAlpha=i===4?.34:1;
+        inkLine(ctx,bevel,width*.18);
+      }
+      break;
+    case 'water':
+      line(width*1.09,.12);
+      line(width,.35);
+      line(width*.86,.18);
+      for(const side of [-1,1])line(width*.085,.56,side*width*.46);
+      break;
+    case 'wax':
+      line(width,.21);
+      for(let i=0;i<4;i++){
+        ctx.setLineDash([2.2+i,1.3+i*.3]);
+        ctx.lineDashOffset=run.travel+i*3;
+        line(width*.19,.57,(i-1.5)*width*.24);
+      }
+      ctx.setLineDash([]);
+      ctx.globalAlpha=.77;
+      inkScatter(ctx,run,segment,width*.57,.48,1.5,'wax');
+      break;
+    case 'coal':
+      line(width*1.63,.12);
+      line(width*1.26,.27);
+      line(width*.76,.58);
+      line(width*.48,.76,-.16*width);
+      ctx.globalAlpha=.68;
+      inkScatter(ctx,run,segment,width*1.21,.39,1.9,'coal');
+      break;
+  }
+}
 
 function inkBrush(ctx,style,run,segment,pressure,weight){
   const u=run.travel/run.distance.at(-1),nib=inkNibs[run.nib];
@@ -316,7 +547,9 @@ function inkBrush(ctx,style,run,segment,pressure,weight){
   ctx.strokeStyle=style.negative?'white':'black';
   const load=(style.alpha??1)*nib.flow;
   ctx.globalAlpha=load;
-  if(style.shape==='wash'){
+  if(nib.material){
+    inkMaterial(ctx,run,segment,width,pressure);
+  }else if(style.shape==='wash'){
     inkLine(ctx,segment,Math.max(run.gap*1.56,width));
   }else if(style.dots||run.dotted){
     inkDots(ctx,run,segment,width);
@@ -399,6 +632,114 @@ function inkPatternBand({bands,peaks},k){
   }
   const pitch=(total?moment/total:(lo+hi-1)*.5)/31;
   return {level,pitch,raw};
+}
+
+// Keep the actual polygon in the coordinate system of the hand. Splitting
+// and joining are performed in sheet coordinates before assigning a pen.
+function inkCell(vertices,generation){
+  const xs=vertices.map(v=>v[0]),ys=vertices.map(v=>v[1]);
+  const x=xs.reduce((a,b)=>a+b)/vertices.length;
+  const y=ys.reduce((a,b)=>a+b)/vertices.length;
+  const points=vertices.map(([u,v])=>[u-x,v-y]);
+  const r=Math.max(...points.map(([u,v])=>Math.hypot(u,v)));
+  return {generation,x,y,r,points,box:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]};
+}
+
+function inkVertices(slot){
+  return slot.points.map(([x,y])=>[x+slot.x,y+slot.y]);
+}
+
+function inkCut(vertices,project,mid){
+  const halves=[[],[]],seam=[];
+  vertices.forEach((a,i)=>{
+    const b=vertices[(i+1)%vertices.length],u=project(a)-mid,v=project(b)-mid;
+    halves[+(u>0)].push(a);
+    if((u>0)!==(v>0)){
+      const cut=a.map((x,k)=>x+(b[k]-x)*u/(u-v));
+      halves[0].push(cut);halves[1].push(cut);seam.push(cut);
+    }
+  });
+  return {halves,seam};
+}
+
+function inkDivide(slot,parts,random){
+  const [l,t,r,b]=slot.box;
+  const angle=(r-l>b-t?0:Math.PI/2)+(random()-.5)*1.09;
+  const project=([x,y])=>x*Math.cos(angle)+y*Math.sin(angle);
+  let rest=inkVertices(slot);
+  const low=Math.min(...rest.map(project)),span=Math.max(...rest.map(project))-low;
+  const pieces=[];
+  for(let i=1;i<=parts;i++){
+    let vertices=rest,divider;
+    if(i<parts){
+      const cut=inkCut(rest,project,low+span*(i+.18*(random()-.5))/parts);
+      [vertices,rest]=cut.halves;
+      divider=cut.seam;
+    }
+    const cell=inkCell(vertices,slot.generation);
+    pieces.push({...cell,style:slot.style,negative:slot.negative,operation:'split',divider});
+  }
+  return pieces;
+}
+
+// The two final siblings in the mosaic have a convex parent. On the sketch
+// sheet the same hull also bridges the white gap between nearby drawings.
+function inkHull(vertices){
+  const sorted=vertices.slice().sort((a,b)=>a[0]-b[0]||a[1]-b[1]);
+  function chain(points){
+    const side=[];
+    for(const p of points){
+      while(side.length>1){
+        const a=side.at(-2),b=side.at(-1);
+        if((b[0]-a[0])*(p[1]-a[1])-(b[1]-a[1])*(p[0]-a[0])>1e-6)break;
+        side.pop();
+      }
+      side.push(p);
+    }
+    return side.slice(0,-1);
+  }
+  return [...chain(sorted),...chain(sorted.reverse())];
+}
+
+function inkOverlap(a,b){
+  function separated(p,q){
+    return p.some(([x,y],i)=>{
+      const [u,v]=p[(i+1)%p.length];
+      const normal=([s,t])=>(s-x)*(v-y)-(t-y)*(u-x);
+      return Math.max(...p.map(normal))<=Math.min(...q.map(normal))+1e-6;
+    });
+  }
+  return !separated(a,b)&&!separated(b,a);
+}
+
+function inkRevisions(finished,active,mosaic,random){
+  const open=new Set(finished),jobs=[];
+  const target=Math.ceil(open.size/7);
+  const occupied=[...finished,...active];
+  const distance=(a,b)=>Math.hypot(a.x-b.x,a.y-b.y);
+  for(const a of finished){
+    if(!open.has(a)||jobs.length>=target)continue;
+    const candidates=[...open].filter(b=>a!==b&&(mosaic?a.pair===b.pair:distance(a,b)<a.r+b.r+78));
+    candidates.sort((p,q)=>distance(a,p)-distance(a,q));
+    for(const b of candidates){
+      const hull=inkHull([...inkVertices(a),...inkVertices(b)]);
+      if(!mosaic&&occupied.some(s=>s!==a&&s!==b&&inkOverlap(hull,inkVertices(s))))continue;
+      const merged={...inkCell(hull,a.generation),operation:'merge'};
+      jobs.push(merged);
+      occupied.push(merged);
+      open.delete(a);open.delete(b);
+      break;
+    }
+  }
+  let splits=0;
+  for(const slot of open){
+    if(splits<target&&slot.r>48){
+      const n=slot.r>80&&random()<.48?3:2;
+      jobs.push(...inkDivide(slot,n,random));
+      splits++;
+    }else jobs.push(slot);
+  }
+  return jobs;
 }
 
 // Persistent monochrome drawing. Keep only the sheet and the current gesture.
@@ -673,16 +1014,7 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
         const angle=(Math.max(...xs)-Math.min(...xs)>Math.max(...ys)-Math.min(...ys)?0:tau/4)+jitter()*1.65;
         const projection=([x,y])=>x*cos(angle)+y*sin(angle);
         const mid=points.reduce((sum,v)=>sum+projection(v),0)/points.length;
-        const halves=[[],[]];
-        points.forEach((a,i)=>{
-          const b=points[(i+1)%points.length],u=projection(a)-mid,v=projection(b)-mid;
-          halves[+(u>0)].push(a);
-          if((u>0)!==(v>0)){
-            const cut=a.map((x,k)=>x+(b[k]-x)*u/(u-v));
-            halves.forEach(h=>h.push(cut));
-          }
-        });
-        return halves;
+        return inkCut(points,projection,mid).halves;
       });
     }
     return cells;
@@ -692,19 +1024,15 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
     const pens=Array(inkBandEdges.length-1).fill(null),averages=[];
     const slots=[],finished=[],families=[],techniques=inkTechniques.map(()=>[]);
     const ranks=[],layouts=[];
-    let gestures=[],renewals=[],generation=-1,revisiting=false,untilDirect=20;
+    let gestures=[],renewals=[],generation=-1,revisiting=false,untilDirect=20,untilBlur=4;
     const pick=list=>list.splice(Math.floor(random()*list.length),1)[0];
 
     function newLayout(){
       generation++;
       if(mosaic){
-        for(const vertices of subdivide()){
-          const x=vertices.reduce((s,v)=>s+v[0],0)/vertices.length;
-          const y=vertices.reduce((s,v)=>s+v[1],0)/vertices.length;
-          const points=vertices.map(v=>[v[0]-x,v[1]-y]);
-          const xs=vertices.map(v=>v[0]),ys=vertices.map(v=>v[1]);
-          slots.push({generation,x,y,points,box:[Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]});
-        }
+        subdivide().forEach((vertices,i)=>{
+          slots.push({...inkCell(vertices,generation),pair:Math.floor(i/2)});
+        });
       }else{
         // Alternate two packings. The new figures can straddle old ones
         // while open space survives even after hours of drawing.
@@ -727,9 +1055,11 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
       // partition may cross completed ink but never an active neighbour.
       for(let round=0;round<2;round++){
         if(!slots.length){
-          revisiting=generation>0&&!revisiting&&finished.length>0;
-          if(revisiting)slots.push(...finished);
-          else newLayout();
+          revisiting=!revisiting&&finished.length>0;
+          if(revisiting){
+            const active=pens.filter(Boolean).map(p=>p.slot);
+            slots.push(...inkRevisions(finished,active,mosaic,random));
+          }else newLayout();
           finished.length=0;
         }
         const start=Math.floor(random()*slots.length);
@@ -765,8 +1095,13 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
       if(!ranks.length)ranks.push(0,1,2,3,4,5,6);
       const hand=inkHand(pick(ranks),random);
       if(!gestures.length)gestures=inkGestures.slice();
-      const first=generation===0,rebuild=!first&&!slot.style;
-      const style=chooseTechnique(slot);
+      const first=generation===0&&!revisiting,rebuild=!first&&!slot.style;
+      // A dry finger needs existing pigment. Reserve it for completed,
+      // unsplit drawings and skip every clearing and background pass.
+      const blur=slot.style&&!slot.operation&&--untilBlur===0;
+      if(blur)untilBlur=4+Math.floor(4*random());
+      const style=blur?inkBlur:chooseTechnique(slot);
+      const dedicated=inkStudio.some(group=>group.includes(style))||blur;
       const gesture=style.shape==='gesture'?pick(gestures):null;
       const angle=style.angle??random()*tau;
       if(!slot.points){
@@ -778,18 +1113,22 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
         });
       }
       const stages=[];
-      if(!first){
+      if(slot.divider)stages.push({divide:true,time:.2});
+      if(blur)slot.tool='blur';
+      else if(!first){
         if(!renewals.length)renewals=inkRenewals.slice();
         let tool=pick(renewals);
         // A new boundary needs a full preparation pass before the outline.
         if(rebuild&&['overpaint','repair','invert'].includes(tool))tool='rubber';
         if(tool==='overpaint'&&(slot.negative||style.negative||style.cross))tool='whiteBrush';
-        if(flags&262144)tool='stump';
+        if(slot.operation==='merge'||style.id==='blackScratches')tool='rubber';
+        else if(flags&262144)tool='stump';
         else if(flags&131072)tool='ghost';
         else if(--untilDirect===0){
           tool='direct';
           untilDirect=16+Math.floor(9*random());
         }
+        if(dedicated&&(tool==='invert'||tool==='overpaint'))tool='whiteBrush';
         slot.tool=tool;
         if(tool!=='direct'&&tool!=='overpaint'&&!(tool==='invert'&&!slot.negative)){
           stages.push({tool,rebuild,shape:tool==='rubber'?'rub':'wash',time:.36,gap:tool==='rubber'?17:23});
@@ -798,7 +1137,7 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
       if(first||rebuild)stages.push({outline:true,time:.21});
       const negative=slot.tool==='invert' ? !slot.negative : !!style.negative;
       const paint={...style,negative};
-      if(style.shape!=='wash'&&!style.dots&&random()<.38){
+      if(!dedicated&&style.shape!=='wash'&&!style.dots&&random()<.38){
         const options=style.width<3?['needle','hb','ink','quill','soft6b']:['marker','side','stump','soft','dry','hard'];
         paint.changeAt=.32+.43*random();
         paint.second=pick(options.filter(nib=>nib!==style.nib));
@@ -815,7 +1154,7 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
       }
       stages.at(-1).end=1;
       const duration=(mosaic?4.65:3.9)*total;
-      const pen={slot,style,negative,angle,gesture,stages,duration,hand,wait:0,progress:0,
+      const pen={slot,style,negative:blur?slot.negative:negative,angle,gesture,stages,duration,hand,wait:0,progress:0,
         reverse:false,keepTop:random()>.5};
       startStage(pen);
       return pen;
@@ -830,7 +1169,7 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
       const boundary=offset=>polygon(points.map(([x,y])=>[x*(1+offset/radius),y*(1+offset/radius)]));
       // Erase right up to a new edge. Subsequent strokes protect its contour.
       p.path=boundary(stage.rebuild?0:-1.28);
-      p.bleed=stage.id&&!stage.negative&&stage.shape!=='wash'?boundary(1.8+2.5*p.hand.haste):null;
+      p.bleed=stage.id&&stage.nib!=='drag'&&!stage.negative&&stage.shape!=='wash'?boundary(1.8+2.5*p.hand.haste):null;
       const ys=points.map(v=>v[1]);
       p.top=Math.min(...ys);
       p.span=Math.max(...ys)-p.top;
@@ -839,6 +1178,13 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
         p.span*=.62;
       }
       p.run=null;
+      if(stage.divide){
+        const ends=p.slot.divider.map(([x,y])=>{
+          x-=p.slot.x;y-=p.slot.y;
+          return [ca*x+sa*y,ca*y-sa*x,0];
+        });
+        p.run=inkRun(ends,stage.start,stage.end);
+      }
       if(stage.outline){
         const outline=[];
         for(let i=0;i<points.length;i++){
@@ -852,7 +1198,7 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
         outline.push(outline[0]);
         p.run=inkRun(outline,stage.start,stage.end);
       }
-      if(['stump','drag','ghost'].includes(stage.tool))stage.sample=sampleGraphite(p);
+      if(stage.nib==='drag'||['stump','drag','ghost'].includes(stage.tool))stage.sample=sampleGraphite(p);
     }
 
     // Sample only this region, once per visit, at the resolution of the
@@ -860,7 +1206,7 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
     function sampleGraphite(p){
       const radius=Math.ceil(Math.max(...p.points.map(([x,y])=>Math.hypot(x,y))))+64;
       const paper=document.createElement('canvas');
-      const scale=p.stage.tool==='drag'?.54:.17;
+      const scale=p.stage.nib==='drag' ? .27 : p.stage.tool==='drag' ? .54 : .17;
       paper.width=paper.height=Math.ceil(2*radius*scale);
       const ctx=paper.getContext('2d');
       ctx.scale(scale,scale);
@@ -872,29 +1218,7 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
       return {paper,radius,scale};
     }
 
-    function rub(stage,run,segment,level){
-      const {paper,radius,scale}=stage.sample;
-      const drag=stage.tool==='drag';
-      const r=run.gap*(.79+.21*level);
-      const shift=drag?run.direction*(10+12*level):0;
-      for(let i=1;i<segment.length;i++){
-        const [ax,ay]=segment[i-1],[bx,by]=segment[i];
-        const length=Math.hypot(bx-ax,by-ay);
-        if(!length)continue;
-        while(run.dab<length){
-          const x=ax+(bx-ax)*run.dab/length,y=ay+(by-ay)*run.dab/length;
-          dry.save();
-          dry.beginPath();dry.arc(x,y,r,0,tau);dry.clip();
-          dry.globalAlpha=drag?.53:.67;
-          dry.drawImage(paper,(radius+x-r-shift)*scale,(radius+y-r)*scale,2*r*scale,2*r*scale,x-r,y-r,2*r,2*r);
-          dry.restore();
-          run.dab+=r*.37;
-        }
-        run.dab-=length;
-      }
-    }
-
-    function nextPass(p,start,pitch){
+    function nextPass(p,start,pitch,level){
       const s=p.stage;
       const broad=s.tool||s.shape==='wash';
       const size=mosaic?1:Math.min(1,p.slot.r/96);
@@ -926,8 +1250,8 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
       }
       if(p.reverse)[left,right]=[right,left];
       p.reverse=!p.reverse;
-      const points=inkGuide(s,p.gesture,left,right,y,gap,v,random);
-      if(!broad&&!s.dots&&random()<.06&&points.length>5){
+      const points=inkGuide(s,p.gesture,left,right,y,gap,v,random,level);
+      if(!broad&&!s.dots&&s.shape!=='star'&&s.shape!=='scratch'&&random()<.06&&points.length>5){
         // Retrace a short section of the line with a slight displacement.
         const back=points.slice(-5,-1).reverse();
         for(const [x,y,h] of back)points.push([x,y+.6*jitter(),h]);
@@ -937,6 +1261,7 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
       run.nib=v>=s.changeAt?s.second:s.nib;
       run.flex=broad?0:.04+.19*haste;
       run.phase=tau*random();
+      run.noise=Math.floor(run.phase*1e8);
       run.v=v;run.gap=gap;run.direction=right>left?1:-1;run.dab=0;
       run.spacing=(s.dots??8)*(.7+.3*gap/s.gap);
       run.dotted=s.shape==='gesture'&&p.gesture.dotted;
@@ -954,19 +1279,28 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
 
     function drawPen(p,level,pitch,weight){
       while(p.stage){
-        const s=p.stage,run=p.run??=nextPass(p,s.start,pitch);
+        const s=p.stage,run=p.run??=nextPass(p,s.start,pitch,level);
         dry.save();
         dry.translate(p.slot.x,p.slot.y);
         dry.rotate(p.rotation);
         dry.strokeStyle='black';
-        if(s.outline){
+        if(s.divide){
+          const cut=inkSegment(run,p.progress,0);
+          if(cut){
+            dry.strokeStyle='white';
+            inkLine(dry,cut,4+3*level);
+            dry.strokeStyle='black';
+            inkLine(dry,cut,1.15+2.2*level);
+          }
+        }else if(s.outline){
           traceInk(dry,run,p.progress,0,(1.9+3.6*level)*weight*(.68+.54*p.hand.haste),false);
         }else{
           dry.clip(run.slip?p.bleed:p.path);
           const section=inkSegment(run,p.progress,.22+.86*level);
           if(section){
-            if(s.tool){
-              if(s.sample)rub(s,run,section,level);
+            if(s.nib==='drag')inkRub(dry,s,run,section,level);
+            else if(s.tool){
+              if(s.sample)inkRub(dry,s,run,section,level);
               dry.strokeStyle='white';
               dry.globalAlpha=s.tool==='ghost'?.7:s.sample?.23:s.tool==='whiteBrush'?.91:1;
               inkLine(dry,section,run.gap*(1.53+.32*level));
@@ -984,7 +1318,7 @@ function createInkSheet(width,height,seed,mode,previousSheet) {
         }
         dry.restore();
         if(p.progress<run.end)break;
-        if(run.end<s.end)p.run=nextPass(p,run.end,pitch);
+        if(run.end<s.end)p.run=nextPass(p,run.end,pitch,level);
         else if(p.stages.length)startStage(p);
         else break;
         if(p.progress===run.end)break;

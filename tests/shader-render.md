@@ -30,7 +30,11 @@ Com pulse, o Zen também roda uma sequência de 60 passos em um segundo a 120 BP
 
 Use os modelos 1088 e 4160 para incluir a hachura diagonal. Cada ponta escuta uma das sete faixas. A amplitude altera a largura e a altura apenas do próximo trecho. Em Rabiscos, a primeira nota também define o tamanho do polígono. A frequência regula a distância entre as passadas e o número de voltas do pincel.
 
-Cada ponta percorre o contorno uma vez e desenha o interior passada por passada. As 28 técnicas combinam gestos lentos de caligrafia, rabiscos rápidos, hachuras finas, pontilhado, carvão e cerdas secas. As áreas pretas ganham tinta em passadas largas e sobrepostas. Os traços brancos aparecem depois do fundo escuro. A densidade, a pressão e o espaço entre os riscos dão os tons de cinza.
+Cada ponta percorre o contorno uma vez e desenha o interior passada por passada. As 40 técnicas combinam gestos lentos de caligrafia, rabiscos rápidos, hachuras finas, pontilhado, carvão e cerdas secas. As áreas pretas ganham tinta em passadas largas e sobrepostas. Os traços brancos aparecem depois do fundo escuro. A densidade, a pressão e o espaço entre os riscos dão os tons de cinza.
+
+O [Caderno de traços](http://localhost:7777/tests/ink-studio.html) deixa repetir as 14 novas amostras, individualmente ou em conjunto. Os micro-riscos levantam a ponta entre marcas. A linha fractal percorre uma curva de Koch e as estrelas variam de quatro a oito pontas. O disco espalha espuma em órbitas sucessivas. Compare os grãos de spray, giz de cera e carvão com a gravação a laser, o cinzel e o hidromarcador. O arrasto trabalha apenas com a tinta já depositada.
+
+Ao revisitar a folha, uma ponta pode dividir o desenho em duas ou três partes. As novas regiões recebem traços independentes. A fusão apaga a divisória interna e cria um único contorno. No mosaico, as regiões vêm do mesmo polígono original. Em Rabiscos, a união atravessa o espaço entre duas formas próximas quando o caminho está livre.
 
 A cada sete desenhos, as pontas sorteiam sete ritmos, do mais detalhista ao mais apressado, com variação contínua de até 20 vezes na velocidade de preenchimento. Cada gesto tem aceleração, pausas e pressão próprias. Compare a lapiseira ultrafina com o carvão, a pena e os pincéis de cerdas soltas. A ferramenta pode mudar entre passadas. Pequenas correções e riscos que ultrapassam o contorno são intencionais. A folha usa amostras fixas em quatro posições por pixel para suavizar os traços.
 
