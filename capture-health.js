@@ -21,7 +21,7 @@
     silentSince = quiet ? silentSince ?? performance.now() : undefined;
     const quietLongEnough = silentSince !== undefined && performance.now() - silentSince > 1500;
     const caption = reconnect ? text('Captura interrompida.') : needsResume ? '' : quietLongEnough
-      ? text('Áudio conectado. Aguardando som na fonte.') : connected ? text('Recebendo áudio da fonte.') : '';
+      ? text('Áudio conectado. Aguardando som na fonte.') : '';
     if (notice.textContent !== caption) notice.textContent = caption;
     notice.hidden = !caption;
     const action = text(reconnect ? 'Reconectar' : 'Retomar áudio');
@@ -70,7 +70,7 @@
       try {
         await context.resume();
       } catch {
-        message(text('Não foi possível retomar o áudio. Selecione a fonte para reconectar.'));
+        message(text('Não foi possível retomar o áudio. Selecione a fonte para reconectar.'), 'error');
       }
     }
     report();

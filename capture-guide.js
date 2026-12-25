@@ -80,7 +80,8 @@
     describeError,
     refresh: updateNote,
     open() {
-      document.getElementById('source-close').click();
+      // Keep the tutorial choices in place behind the modal, including on cancel.
+      if (document.documentElement.dataset.intro !== 'choose') document.getElementById('source-close').click();
       showFiles(false);
       updateNote();
       guide.showModal();

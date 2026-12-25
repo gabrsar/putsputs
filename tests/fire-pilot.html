@@ -23,12 +23,15 @@
       ctx.drawImage(target,0,0);
       return ctx.getImageData(0,0,240,144).data;
     }
-    const expected=replay(gl),actual=replay(gpu);
-    if(!expected.some((v,i)=>i%4===0&&v>0))throw Error('Campo de calor vazio');
     let max=0;
-    for(let i=0;i<actual.length;i++)max=Math.max(max,Math.abs(expected[i]-actual[i]));
-    if(max>1)throw Error('Diferença máxima entre imagens: '+max);
-    result.textContent=JSON.stringify({pass:true,steps:160,maxChannelDifference:max});
+    for(const model of [128,132,136]){
+      audio.presetParams={model,flameLight:model===128?1:.75};
+      const expected=replay(gl),actual=replay(gpu);
+      if(!expected.some((v,i)=>i%4!==3&&v>0))throw Error('Campo de calor vazio');
+      for(let i=0;i<actual.length;i++)max=Math.max(max,Math.abs(expected[i]-actual[i]));
+      if(max>1)throw Error('Diferença máxima entre imagens: '+max);
+    }
+    result.textContent=JSON.stringify({pass:true,steps:480,maxChannelDifference:max});
   }catch(error){result.textContent=JSON.stringify({pass:false,error:error.message});}
   finally{gl.dispose();gpu.dispose();}
 })();

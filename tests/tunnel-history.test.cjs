@@ -11,7 +11,7 @@ function renderer(file){
  vm.createContext(context);vm.runInContext(fs.readFileSync(path.join(root,'music-window.js'),'utf8'),context);
  const draw=vm.runInContext('(function(p,a,s){'+fs.readFileSync(path.join(root,'presets',file),'utf8')+'\n})',context);
  const p={width:960,height:540,drawingContext:{drawImage(){}}},state={};
- const step=(time,level,dt=1/60)=>draw(p,{time,dt,seed:1337,renderScale:.5,directWebGL:true,presentWebGL(){},groups:{low:{low:25,high:250,level,enabled:true,hit:time%1<dt},mid:{low:250,high:4000,level:level*.7,enabled:true},high:{low:4000,high:20000,level:level*.4,enabled:true}},music:{energy:level,spectralCenter:level,trend:level*.2}},state);
+ const step=(time,level,dt=1/60,visualHistory=[])=>draw(p,{time,dt,visualHistory,seed:1337,renderScale:.5,directWebGL:true,presentWebGL(){},groups:{low:{low:25,high:250,level,enabled:true,hit:time%1<dt},mid:{low:250,high:4000,level:level*.7,enabled:true},high:{low:4000,high:20000,level:level*.4,enabled:true}},music:{energy:level,spectralCenter:level,trend:level*.2}},state);
  return {state,p,step};
 }
 for(const [file,key,count]of [['prism-tunnel.js','prismHistory',96],['shader-tunnel.js','tunnel',64],['hyperdrive.js','hyper',128]]){
@@ -30,6 +30,22 @@ for(const [file,key,count]of [['prism-tunnel.js','prismHistory',96],['shader-tun
   f.state.dispose();
  });
 }
+
+test('Hyperdrive opens with relief, retains real history and leaves new silent rows dark',()=>{
+ const f=renderer('hyperdrive.js');
+ f.step(24,0,0,[{time:12,groups:[{low:25,high:13000,recordedLevel:.8}]}]);
+ const levels=i=>f.state.hyper.records[i].colors.filter((_,k)=>k%4===3);
+ assert.ok(Math.min(...levels(50))>.8);
+ assert.ok(Math.max(...levels(80))-Math.min(...levels(80))>.25);
+ const wall=levels(80);
+ f.step(25,0,.1);
+ f.step(0,0,0);
+ assert.deepEqual(levels(80),wall);
+ assert.ok(Math.max(...levels(50))<.8);
+ for(let i=1;i<=310;i++)f.step(i/10,0,.1);
+ assert.ok(f.state.hyper.records.every(row=>row.born>=0&&row.colors.every((v,k)=>k%4!==3||v===0)));
+ f.state.dispose();
+});
 
 test('Hyperdrive wraps two mirrored spectra without a seam',()=>{
  const f=renderer('hyperdrive.js');f.step(0,.8);

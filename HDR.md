@@ -40,7 +40,7 @@ Arquivo | Tratamento recomendado
 [cloud-creatures.js](presets/cloud-creatures.js) | Retirar o recorte do céu apenas para a luz nas bordas das nuvens.
 [couch-velvet-waves.js](presets/couch-velvet-waves.js) | Separar o brilho rasante das fibras antes da raiz e do clamp.
 [fft-playground.js](presets/fft-playground.js) | Manter a linha branca de referência e o fundo preto.
-[fire-pilot.js](presets/fire-pilot.js) | Modificar a paleta em fire-pilot.js para destacar as brasas. Preservar o campo inteiro da simulação.
+[fire-pilot.js](fire-pilot.js) | Modificar a paleta em fire-pilot.js para destacar as brasas. Preservar o campo inteiro da simulação.
 [fractal-julia.js](presets/fractal-julia.js) | Preservar tinta e opacidade. Reservar emissão para contornos em modos luminosos.
 [hyperdrive.js](presets/hyperdrive.js) | RGBA16F armazena dados das pistas. Criar alvo de luz próprio antes da exponencial.
 [kaleido-pintura.js](presets/kaleido-pintura.js) | Tratar a textura de papel como refletância. Manter SDR por padrão.

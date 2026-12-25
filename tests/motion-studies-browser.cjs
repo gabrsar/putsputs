@@ -10,6 +10,10 @@ const {chromium} = require('../lab-src/node_modules/playwright');
     const errors = [];
     page.on('pageerror',error=>errors.push(error.message));
     await page.addInitScript(()=>localStorage.setItem('putsputs-analytics','no'));
+    await page.goto('http://localhost:7777/?preset=motion-study-24&visual-speed=1&visual-brightness=1&render-quality=auto&preset-seed=1337&stage-palette=dynamic');
+    await page.waitForFunction(()=>window.PresetLinks&&window.presetLibrary);
+    assert.equal(await page.evaluate(()=>PresetLinks.initialPreset),null);
+    assert.equal(await page.evaluate(()=>presetLibrary.entries({includeMerged:true}).some(e=>e.value==='file:presets/motion-study-24.frag')),false);
     const active = n=>page.waitForFunction(id=>
       document.querySelector('#preset')?.value==='file:presets/motion-studies.frag' &&
       typeof PresetSettings!=='undefined' && PresetSettings.model===id-1 &&
@@ -17,7 +21,7 @@ const {chromium} = require('../lab-src/node_modules/playwright');
     await page.goto(base+'02');
     await active(2);
     const ids=await page.evaluate(()=>PresetSettings.cardVariants('file:presets/motion-studies.frag').map(v=>v.params.model));
-    assert.deepEqual(ids.sort((a,b)=>a-b),Array.from({length:27},(_,i)=>i).filter(id=>id!==3&&id!==9&&id!==18));
+    assert.deepEqual(ids.sort((a,b)=>a-b),Array.from({length:27},(_,i)=>i).filter(id=>id!==3&&id!==9&&id!==18&&id!==23));
     await page.getByRole('button',{name:/^27 · /}).first().click();
     await active(27);
     await page.reload();
@@ -70,7 +74,37 @@ const {chromium} = require('../lab-src/node_modules/playwright');
       assert.ok(result.reaction>.025,'No audio response in study '+result.study);
       assert.ok(result.phone,'Blank portrait in study '+result.study);
     }
+    // The standalone study has its own framing. Freeze the clock to isolate
+    // the response to a hit from the normal travel of the streaks.
+    const streaks=await page.evaluate(async()=>{
+      const source=await (await fetch('../presets/motion-study-26.frag')).text();
+      const shader=ShaderStudio.compile(source,{stage:true});
+      const canvas=document.createElement('canvas');
+      const width=canvas.width=640,height=canvas.height=360;
+      const drawingContext=canvas.getContext('2d',{willReadFrequently:true});
+      const coverage=level=>{
+        shader.draw({width,height,drawingContext},{
+          time:2.31,dt:0,analysisDt:.06,shaderScale:1,seed:1337,presetParams:{dynamicColor:true},
+          spectrum:new Float32Array(512).fill(level),rhythm:{onset:level},
+          bass:level,mid:level*.5,treble:level*.25
+        });
+        const pixels=drawingContext.getImageData(0,0,width,height).data;
+        const counts=[0,0,0,0];
+        for(let i=0;i<pixels.length;i+=4){
+          const x=(i/4)%width;
+          if(Math.max(pixels[i],pixels[i+1],pixels[i+2])>60)counts[Math.floor(x*4/width)]++;
+        }
+        return counts.map(n=>n/(width*height/4));
+      };
+      const quiet=coverage(0),hit=coverage(.7);
+      shader.set(shader.sliders.find(s=>s.name==='audioAmount'),0);
+      const disabled=coverage(.7);
+      shader.dispose();
+      return {quiet,hit,disabled};
+    });
+    assert.ok(streaks.hit.every((n,i)=>n>.02&&n>1.5*streaks.quiet[i]),'Weak or missing streaks across the stage');
+    assert.deepEqual(streaks.disabled,streaks.quiet);
     assert.deepEqual(errors,[]);
-    console.log('24 studies, selection, reload and original Atlas link OK');
+    console.log('23 studies, selection, reload and original Atlas link OK');
   } finally { await browser.close(); }
 })().catch(error=>{console.error(error);process.exitCode=1});

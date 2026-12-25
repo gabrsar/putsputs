@@ -6,6 +6,80 @@ const assert=require('node:assert/strict');
  try{
   const page=await browser.newPage({locale:'pt-BR',viewport:{width:1120,height:630}});
   const url='http://localhost:7777/';
+  // Start with a fresh profile. A shared camera must survive both hover and
+  // commit, while an intentional change to Fixed must override the link.
+  const linked=await browser.newPage({locale:'pt-BR',viewport:{width:1280,height:720},reducedMotion:'no-preference'});
+  await linked.addInitScript(()=>localStorage.setItem('putsputs-analytics','no'));
+  const rithym=model=>url+'?preset=vfd&visual-speed=1&visual-brightness=1&render-quality=auto&preset-seed=1337&vfd-model='+model+'&vfd-camera=rithym';
+  await linked.goto(rithym('azure'));
+  await linked.waitForFunction(()=>typeof state!=='undefined'&&state.camera?.origin==='azure');
+  await linked.evaluate(()=>$('demo').click());
+  // Measure the rendered field, not just the selected mode or shot number.
+  const fieldHeight=(tab=linked)=>tab.evaluate(()=>{
+   const a=state.renderer.pick(.5,.45),b=state.renderer.pick(.5,.55);
+   return 10*Math.hypot(b[0]-a[0],b[1]-a[1]);
+  });
+  const wide=await fieldHeight();
+  await linked.waitForFunction(()=>state.camera?.shot===1&&!state.camera.pass&&state.camera.progress>.05);
+  const close=await fieldHeight();
+  assert(close<wide*.5,'first take must be a real close-up');
+  const before=await linked.evaluate(()=>state.camera.clock);
+  await linked.mouse.move(1100,220);
+  await linked.locator('#settings-toggle').click();
+  await linked.locator('#quick-model .variant-choice').first().hover();
+  await linked.waitForTimeout(250);
+  assert(await linked.evaluate(t=>state.camera?.clock>t&&state.camera.origin==='azure',before));
+  assert.match(linked.url(),/vfd-model=azure/);
+  console.log('Azure → first close-up, vertical field',Math.round(wide),Math.round(close));
+  const styles=linked.locator('#quick-variation button');
+  await styles.nth(1).hover();
+  await linked.waitForFunction(()=>PresetSettings.styleIndex===1&&a.presetParams.light<.71);
+  await linked.mouse.move(1100,220);
+  await linked.waitForFunction(()=>PresetSettings.styleIndex===0&&a.presetParams.light>.99);
+  await linked.waitForFunction(()=>state.camera?.age>0);
+  for(const index of [1,0]){
+   await styles.nth(index).click();
+   assert.equal(await linked.evaluate(()=>PresetSettings.tubeCamera),1);
+   assert.match(linked.url(),/vfd-camera=rithym/);
+  }
+  await linked.locator('button[title="Fixa"]').click();
+  await linked.waitForFunction(()=>!state.camera);
+  assert.doesNotMatch(linked.url(),/vfd-camera=/);
+  await linked.locator('button[title="VFD Rithym"]').click();
+  await linked.waitForFunction(()=>state.camera?.age>0);
+  await linked.getByRole('button',{name:'Manter componente',exact:true}).click({timeout:5000});
+  await linked.waitForFunction(()=>state.camera?.single);
+  await styles.nth(1).click();
+  await linked.waitForFunction(()=>state.camera?.age>0);
+  assert.match(linked.url(),/vfd-camera=rithym/);
+  await linked.goto(url+'?preset=analog-rhythm');
+  await linked.waitForSelector('#stage canvas');
+  await linked.goto(url+'?preset=vfd&vfd-model=azure');
+  await linked.waitForFunction(()=>typeof state!=='undefined'&&state.camera?.origin==='azure'&&state.camera.age>0);
+  assert(await linked.evaluate(()=>state.camera.single&&PresetSettings.styleIndex===1));
+  await linked.close();
+
+  // A saved stage reduction used to leave Rithym selected while both the
+  // director and the optical projection stayed frozen on the first view.
+  const saved=await browser.newPage({locale:'en-US',viewport:{width:1100,height:620},reducedMotion:'no-preference'});
+  await saved.addInitScript(()=>{
+   localStorage.setItem('putsputs-analytics','no');
+   localStorage.setItem('putsputs-stage-motion','reduced');
+   localStorage.setItem('avs-preset-looks-v1',JSON.stringify({'file:presets/vfd.js':{edits:{0:{tubeMagnify:1.9,tubeFace:6}}}}));
+  });
+  await saved.goto(rithym('trilogy'));
+  await saved.waitForFunction(()=>typeof state!=='undefined'&&state.camera?.origin==='trilogy'&&a.presetParams);
+  assert(await saved.evaluate(()=>$('reduce-stage-motion').checked&&!a.presetParams.tubeCalm&&a.presetParams.tubeMagnify===1.9));
+  await saved.evaluate(()=>$('demo').click());
+  const total=await fieldHeight(saved);
+  await saved.waitForFunction(()=>state.camera?.shot===1&&!state.camera.pass&&state.camera.age>.2);
+  const start=await fieldHeight(saved);
+  await saved.waitForFunction(()=>state.camera?.shot===1&&state.camera.age>3);
+  const end=await fieldHeight(saved);
+  assert(start<total*.5&&Math.abs(end/start-1)>.02,'stage reduction must preserve the macro and its slow movement');
+  assert(await saved.evaluate(()=>$('reduce-stage-motion').checked));
+  console.log('Trilogy → reduced stage, vertical fields',[total,start,end].map(Math.round));
+  await saved.close();
   await page.context().addCookies([{name:'putsputs-intro-v1',value:'done',url}]);
   await page.goto(url+'?preset=vfd&vfd-model=prototype&vfd-camera=macro');
   await page.waitForSelector('#stage canvas.direct-webgl-stage',{timeout:10000});
@@ -18,58 +92,57 @@ const assert=require('node:assert/strict');
   assert.match(page.url(),/vfd-route=single/);
   const picker=page.locator('#model-picker');
   const click=selector=>page.locator(selector).first().click({timeout:3000});
-  const current=page.locator('#segment-current strong');
   const notice=page.locator('#analytics-notice button[value=no]');
   if(await notice.isVisible())await notice.click();
   for(const [width,height] of [[844,390],[568,320],[320,568],[390,844]]){
    await page.setViewportSize({width,height});
-   await page.waitForSelector('#settings-toggle',{timeout:3000});
+   await page.waitForSelector('.preset-deck[data-compact] #settings-toggle',{timeout:3000});
    assert.ok(await page.locator('.preset-deck').evaluate(el=>el.offsetHeight<=56&&el.scrollWidth<=el.clientWidth));
    assert.equal(await picker.isVisible(),false);
    await click('#settings-toggle');
-   assert.ok(await page.locator('#compact-bar').isVisible());
-   await click('#segment-close');
+   assert.ok(await page.locator('#filter-toggle').isVisible());
+   const variant='[aria-controls="quick-model"].model-summary';
+   await click(variant);
+   assert.ok(await page.locator('#quick-model').isVisible());
+   assert.ok(await page.locator('#settings-toggle').isVisible());
+   assert.ok(await page.locator('.visual-heading').evaluate(el=>el.getBoundingClientRect().top>=0&&el.scrollWidth<=el.clientWidth+1));
+   await page.locator(variant).press('ArrowUp');
+   assert.ok(await page.locator('#quick-model button[aria-pressed=true]').evaluate(el=>el===document.activeElement));
+   await page.keyboard.press('Escape');
+   assert.equal(await page.getAttribute(variant,'aria-expanded'),'false');
+   assert.ok(await page.locator(variant).evaluate(el=>el===document.activeElement));
+   await page.keyboard.press('Escape');
   }
   await click('#settings-toggle');
-  const initialValue=await current.textContent();
-  await click('#segment-next');
-  assert.notEqual(await current.textContent(),initialValue);
-  await click('#segment-prev');
-  assert.equal(await current.textContent(),initialValue);
-  await click('#segment-current');
-  assert.equal(await picker.locator('.model-options:visible').count(),1);
-  assert.ok(await page.locator('#quick-model').isVisible());
-  await page.keyboard.press('Escape');
-  assert.ok(await page.locator('#compact-bar').isVisible());
-  await click('#segment-list');
-  await click('#segment-menu button:text-is("Zoom")');
-  await click('#segment-current');
+  await click('.model-summary:has(+ [data-vfd-zoom])');
   const zoom=picker.locator('[data-vfd-zoom] button');
-  assert.equal(await zoom.count(),6);
+  assert.equal(await zoom.count(),10);
+  const selectedZoom=()=>zoom.evaluateAll(items=>items.find(item=>item.ariaPressed==='true').textContent);
+  let previous=await selectedZoom();
+  assert.equal(previous,'85%');
+  for(let i=0;i<4;i++){
+   await click('[data-vfd-zoom] [aria-label="Zoom aleatório"]');
+   const value=await selectedZoom();
+   assert.ok(['65%','75%','85%'].includes(value)&&value!==previous);
+   previous=value;
+   await click('.model-summary:has(+ [data-vfd-zoom])');
+  }
   assert.equal(await zoom.locator('svg').count(),0);
-  assert.equal(await zoom.evaluateAll(buttons=>new Set(buttons.map(b=>b.offsetTop)).size),1);
   await click('[data-vfd-zoom] [title="150%"]');
-  assert.equal(await current.textContent(),'150%');
-  await click('#segment-close');
-  await click('#settings-toggle');
-  assert.equal(await current.textContent(),'150%');
-  await click('#segment-list');
-  await click('#segment-menu button:text-is("Efeitos")');
-  assert.equal(await page.locator('#segment-next').isVisible(),false);
-  const count=Number(await current.textContent());
-  await click('.effect-switch[aria-label="HDR"]');
-  assert.equal(Math.abs(Number(await current.textContent())-count),1);
+  assert.equal(await page.getAttribute('[data-vfd-zoom] [title="150%"]','aria-pressed'),'true');
+  const effects='.model-summary:has(+ [data-multiple])';
+  await click(effects);
+  const count=Number(await page.locator(effects+' strong').textContent());
+  const hdr=await page.evaluate(()=>matchMedia('(dynamic-range: high)').matches&&!!navigator.gpu);
+  assert.equal(await page.locator('.effect-switch[aria-label="HDR"]').isVisible(),hdr);
+  await click('.effect-switch[data-field="tubeAstigmatism"]');
+  assert.equal(Math.abs(Number(await page.locator(effects+' strong').textContent())-count),1);
   assert.equal(await picker.locator('.model-options:visible').count(),1);
-  await click('#segment-close');
-  await click('#settings-toggle');
+  await page.keyboard.press('Escape');
   for(const id of ['quick-variation','quick-colors']){
-   await click('#segment-list');
-   const name=await page.locator('#'+id).getAttribute('aria-label');
-   await click('#segment-menu button:text-is("'+name+'")');
-   await click('#segment-current');
    assert.ok(await page.locator('#'+id+' button').first().isVisible());
   }
-  await click('#segment-close');
+  await page.keyboard.press('Escape');
   await click('#deck-more');
   assert.ok(await page.locator('#full').isVisible());
   await page.keyboard.press('Escape');
@@ -125,6 +198,11 @@ const assert=require('node:assert/strict');
     if(gl.getError()||gl.isContextLost())throw Error('Failed on '+s.id);
    }
    step();
+   const initialAge=s.camera.age,initialClock=s.camera.clock;
+   a.dt=.04;a.analysisDt=.01;step();
+   if(Math.abs(s.camera.age-initialAge-.01)>1e-6)throw Error('Cut timing must follow audio');
+   if(Math.abs(s.camera.clock-initialClock-.04)>1e-6)throw Error('Visual speed ignored');
+   a.dt=a.analysisDt=1/60;
    const sync=()=>gl.readPixels(0,0,1,1,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));
    for(let j=0;j<PutsVFD.models.length;j++){
     seen.push(s.id);
@@ -137,35 +215,46 @@ const assert=require('node:assert/strict');
     s.camera.elapsed=s.camera.span;step();
    }
    if(s.id!==key||new Set(seen).size!==PutsVFD.models.length)throw Error('Incomplete tour');
-   key='mirror';a.presetParams.tubeRoute=1;step();
+   key='prism';a.presetParams.tubeRoute=1;step();
    const info=s.signals.info;
    for(const [side,x] of [[0,144],[1,1056]]){
     for(const row of [1,2,3,0,0]){
-     const [gw,gh,,rim]=PutsVFD.faces.mirror;
-     const fit=Math.min(p.width/(gw+2*rim+44),p.height/(gh+2*rim+44));
-     const fw=p.width/fit,fh=p.height/fit;
-     a.mouse={clicked:true,inside:true,nx:.5+(x-600)/fw,ny:.5+(101+row*45-270)/fh};
+     // Project from the actual resting shot, independent of the chassis width.
+     const [nx,ny]=s.renderer.project(x-600,196+row*48-270,7);
+     a.mouse={clicked:true,inside:true,nx,ny};
      step();
-     const value=s.signals[side?'mirrorDSP':'mirrorEQ'];
+     const value=s.signals[side?'prismDSP':'prismEQ'];
      if(row&&value!==row||s.signals.info!==info)throw Error('Selector missed');
     }
    }
    a.mouse=null;
    const macros=new Set();
+   const field=()=>{
+    const a=s.renderer.pick(.5,.45),b=s.renderer.pick(.5,.55);
+    return 10*Math.hypot(a[0]-b[0],a[1]-b[1]);
+   };
+   const full=field();
    const hardware=s.hardware;
    for(let j=0;j<12;j++){
     s.camera.age=30;step();
     s.camera.elapsed=s.camera.span;step();
     s.camera.elapsed=s.camera.span;step();
-    if(s.camera.point)macros.add(s.camera.point);
+    if(s.camera.shot%6===0){
+     if(s.camera.point||field()<.8*full)throw Error('Missing wide shot');
+    }else{
+     if(!s.camera.point||field()>.45*full)throw Error('Missing macro on take '+s.camera.shot);
+     macros.add(s.camera.point);
+    }
     if(s.id!==key||s.hardware!==hardware||s.next&&s.next.id!==key)throw Error('Single instrument escaped');
    }
    if(macros.size!==5)throw Error('Automatic close-ups missing');
    const age=s.camera.age,progress=s.camera.progress;
-   a.level=0;s.signals.activity=0;a.detailMagnitude.fill(0);
+   a.audioMode='live';a.level=0;s.signals.activity=0;a.detailMagnitude.fill(0);
    draw();
    if(s.camera.age!==age||s.camera.progress!==progress)throw Error('Motion during silence');
-   if(s.signals.mirrorDSP!==3||s.signals.mirrorEQ!==3)throw Error('Mirror selection lost');
+   a.audioMode='silence';draw();
+   if(s.camera.age<=age||s.camera.progress<=progress)throw Error('Disconnected preview stalled');
+   if(s.signals.prismDSP!==3||s.signals.prismEQ!==3)throw Error('Prism selection lost');
    a.presetParams.tubeCamera=1;a.presetParams.tubeCalm=1;
    step();s.camera.age=30;step();
    if(s.camera.pass||s.camera.clock)throw Error('Reduced motion');

@@ -12,9 +12,11 @@ function setup(href='http://127.0.0.1:8791/?other=kept#stage',navigator={},Prese
  entries.push({value:'file:presets/mograph.js',name:'Procedural MoGraph'});
  entries.push({value:'file:presets/cosmic-pop.frag',name:'Cosmic Pop'});
  entries.push({value:'file:presets/motion-studies.frag',name:'Motion Studies'});
+ entries.push({value:'file:presets/shader-fire.js',name:'Fire'});
  entries.push({value:'file:presets/mandelbrot-dive.js',name:'Mandelbrot'});
  entries.push({value:'file:presets/shader-nebula-drift.js',name:'Stellar Drift'});
  entries.push({value:'file:presets/shader-nebula-family.js',name:'Nebular Afterglow'});
+ entries.push({value:'file:presets/asas-de-luz.js',name:'Asas de luz'});
  entries.push({value:'file:presets/fabrica.js',name:'A Fábrica'},{value:'file:presets/travessia.js',name:'Travessia'});
  for(const slug of ['shader-nebular-afterglow','shader-nebula-mandala','shader-fractal-halo'])entries.push({value:'file:presets/'+slug+'.js',name:slug});
  const location={href};const history={state:{keep:true},replaceState(state,title,url){this.state=state;location.href=url;replaced.push(url);}};
@@ -24,6 +26,18 @@ function setup(href='http://127.0.0.1:8791/?other=kept#stage',navigator={},Prese
  const announce=value=>document.dispatchEvent(new CustomEvent('avs-preset-loaded',{detail:{value}}));
  return {window,document,elements,location,history,events,loaded,copied,prompts,replaced,announce};
 }
+test('Wings of light legacy links open the single preset and discard model parameters',()=>{
+ const key='file:presets/asas-de-luz.js';
+ const href='http://localhost:7777/?preset=asas-de-luz';
+ for(const model of ['0','1','2','','-1','3','01','1.0']){
+  const f=setup(href+'&asas-model='+model,{}, {modelFor:()=>2,factoryOptions:()=>({})});
+  assert.equal(f.window.PresetLinks.initialPreset,key);
+  assert.equal(f.window.PresetLinks.initialModel,undefined);
+  f.announce(key);
+  assert.equal(new URL(f.location.href).searchParams.get('preset'),'asas-de-luz');
+  assert.equal(new URL(f.location.href).searchParams.has('asas-model'),false);
+ }
+});
 test('Factory links preserve zero settings and clear them when leaving for Travessia',()=>{
  const factory={density:0,attacks:2,bots:.5,pollution:1,cycle:0,events:1};
  const journey={world:'fabrica',travel:'auto',traveler:'1',character:'neutral',pace:'jog',action:'carry'};
@@ -52,12 +66,30 @@ test('Factory links preserve zero settings and clear them when leaving for Trave
 test('Study links match one-based recording numbers and reject out-of-range values',()=>{
  const read=id=>setup('http://localhost:7777/?preset=motion-studies&study='+id).window.PresetLinks;
  assert.equal(read('01').initialPreset,'file:presets/motion-studies.frag');
- for(let i=1;i<=28;i++)if(i!==4&&i!==10&&i!==19)for(const id of [String(i),String(i).padStart(2,'0')])assert.equal(read(id).initialModel,i-1);
+ for(let i=1;i<=28;i++)if(i!==4&&i!==10&&i!==19&&i!==24)for(const id of [String(i),String(i).padStart(2,'0')])assert.equal(read(id).initialModel,i-1);
  for(const link of [read('4'),read('04'),setup('http://localhost:7777/?preset=motion-study-04').window.PresetLinks]){
   assert.equal(link.initialPreset,'file:presets/cosmic-pop.frag');
   assert.equal(link.initialModel,undefined);
  }
- for(const invalid of ['0','00','10','19','29','001','-1','2.0',''])assert.equal(read(invalid).initialModel,undefined);
+ for(const invalid of ['0','00','10','19','24','29','001','-1','2.0',''])assert.equal(read(invalid).initialModel,undefined);
+});
+test('Both brazier links open the unified fire and round-trip the simulation and temperature',()=>{
+ const key='file:presets/shader-fire.js';
+ for(const [slug,model] of [['doom-fire',64],['fire-pilot',128]]){
+  const f=setup('http://localhost:7777/?preset='+slug+'&fire=gpu',{},{modelFor:()=>model|4,factoryOptions:()=>({})});
+  assert.equal(f.window.PresetLinks.initialPreset,key);
+  assert.equal(f.window.PresetLinks.initialModel,model);
+  f.announce(key);
+  const url=new URL(f.location.href);
+  assert.equal(url.searchParams.get('preset'),'shader-fire');
+  assert.equal(url.searchParams.get('fire'),'gpu');
+  assert.equal(setup(url.href).window.PresetLinks.initialModel,model|4);
+  f.announce('file:presets/negroni-amber.js');
+  assert.equal(new URL(f.location.href).searchParams.has('fire-model'),false);
+ }
+ for(const invalid of [3,12,16,32,65,192,256,'01','']){
+  assert.equal(setup('http://localhost:7777/?preset=shader-fire&fire-model='+invalid).window.PresetLinks.initialModel,undefined);
+ }
 });
 test('Odyssey links open the horizon crossing and reject unknown routes',()=>{
  const read=id=>setup('http://localhost:7777/?preset=relativistic-odyssey&odyssey-model='+id).window.PresetLinks;

@@ -26,9 +26,19 @@ const document={documentElement:root,createTreeWalker:()=>({nextNode:()=>null}),
 for (const lang of ['pt-BR','en','zh-CN','hi','es','ar']) test('UI, capture and built-in presets in '+lang,()=>{
   const window={addEventListener(){}};
   vm.runInNewContext(catalog,{window,document,navigator:{language:lang},Node:{ELEMENT_NODE:1},NodeFilter:{},CustomEvent:class{},MutationObserver:class{observe(){}}});
-  const {messages,language,t,translate,introQuestion}=window.PutsI18n;
+  const {messages,language,t,translate,introHeadline,introQuestion}=window.PutsI18n;
   assert.equal(language,lang);
   assert.equal(root.dir,lang==='ar'?'rtl':'ltr');
+  const {before,emphasis,after,label}=introHeadline();
+  assert.ok(before && emphasis);
+  assert.equal(label,before+emphasis+after);
+  assert.match(label,/[.。।]$/);
+  if (lang==='pt-BR') assert.deepEqual([before,emphasis,after,label],['Olha o ','som.','','Olha o som.']);
+  if (lang==='en') {
+    assert.deepEqual([before,emphasis,after,label],['Watch your music ','play.','','Watch your music play.']);
+    assert.equal(t('Tocar demo'),'Play demo');
+    assert.equal(t('Asas de luz'),'Wings of light');
+  }
   for (let step=0;step<3;step++) {
     const question=introQuestion(step);
     assert.ok(question.before && question.verb && question.after);
@@ -37,10 +47,12 @@ for (const lang of ['pt-BR','en','zh-CN','hi','es','ar']) test('UI, capture and 
     if (lang!=='en') assert.doesNotMatch(question.label,/Can you|But can you/);
   }
   for (const source of [
-    'Pular','Próximo','Começar','Entendi','Começar tutorial','Toque para tentar de novo',
+    'Pular','Próximo','Começar','Entendi','Começar tutorial','Toque para tentar de novo','Tocar demo',
+    'Asas de luz','O som abre asas, desenha montanhas e vira um cardume de luz.',
     'Use as setas para trocar de visual','Toque no nome da faixa','Experimente com seu som',
     'Agora é com você','Todos os direitos reservados','Atalhos de teclado','Como escolho o som?',
     'Atalhos de teclado. Clique para não mostrar novamente.','Editor de código do preset','Amplitude RMS',
+    'Distância de foco','Expansão do depósito','Escala do medidor',
     'Vários estilos!','Escolha um som!','Trocar estilo','Mandala','Ondas','Terreno','Partículas','Anéis',
     'Nesta simulação, graves, médios e agudos alteram a forma, a cor e o movimento do visual.'
   ]) {

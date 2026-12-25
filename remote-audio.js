@@ -53,13 +53,13 @@
     get sourceType() { return connected ? sourceType : null; },
     open() {
       if (!channel) {
-        message(text('A conexão com a janela de captura está indisponível. Compartilhe áudio diretamente nesta página.'));
+        message(text('A conexão com a janela de captura está indisponível. Compartilhe áudio diretamente nesta página.'), 'error');
         return;
       }
       const target = window.open('', popupName, 'popup,width=620,height=720');
       if (!target) {
         window.putsMetrics?.event('capture_result','blocked');
-        message(text('Permita a abertura da janela de captura no navegador.'));
+        message(text('Permita a abertura da janela de captura no navegador.'), 'error');
         return;
       }
       if (mode !== 'remote') disconnect({preserveRemote:true});

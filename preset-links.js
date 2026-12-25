@@ -12,6 +12,7 @@
  for(const key of ['shader-nebular-afterglow','shader-nebula-mandala','shader-fractal-halo'])byKey.set(key,byKey.get('shader-nebula-family'));
  byKey.set('motion-study-03',byKey.get('shader-nebula-drift'));
  byKey.set('motion-study-25',byKey.get('motion-study-12'));
+ for(const key of ['doom-fire','fire-pilot'])byKey.set(key,byKey.get('shader-fire'));
  byKey.set('zen-line-studies',byKey.get('zen-string-spiral'));
  byKey.set('fractal-mandelbrot',byKey.get('fractal-julia'));
  byKey.set('kaleido-petals',byKey.get('kaleido-liquid'));
@@ -21,7 +22,7 @@
  for(const shape of ['sphere','torus','cube'])byKey.set('wireframe-'+shape,byKey.get('wireframe-orbital'));
  const oldMoGraph=["mograph-recursive-array","mograph-cubic-ocean","mograph-helical-machine","mograph-radial-bloom","mograph-kinetic-lattice","mograph-infinite-corridor","mograph-morphing-swarm","mograph-mechanical-mandala"];
  for(const name of oldMoGraph)byKey.set(name,byKey.get('mograph'));
- const tubes=window.PutsVFD?.models??[];
+ const tubes=window.PutsVFD?.modelSlots??[];
  if(byKey.has('vfd'))for(const id of tubes)byKey.set('vfd-'+id,byKey.get('vfd'));
  const settings=['visual-speed','visual-brightness','render-quality','preset-seed'];
  const buttons=[$('share-current'),$('share-visual')].filter(Boolean);
@@ -34,8 +35,14 @@
  const read=()=>byKey.get(readKey())||null;
  const legacyLook=()=>{
   const key=readKey(),model=new URL(location.href).searchParams.get('fractal-model');
-  const tube=tubes.indexOf(key==='vfd'?new URL(location.href).searchParams.get('vfd-model'):key?.startsWith('vfd-')?key.slice(4):null);
+  const plate=key==='vfd'?new URL(location.href).searchParams.get('vfd-model'):key?.startsWith('vfd-')?key.slice(4):null;
+  const tube=plate?tubes.indexOf(window.PutsVFD?.canonicalModel(plate)):-1;
   if(tube>=0)return tube;
+  if(key==='pipes'){
+   const finish=new URL(location.href).searchParams.get('pipes-model');
+   return /^[0-2]$/.test(finish)?Number(finish):null;
+  }
+  if(key==='permanent-points')return new URL(location.href).searchParams.get('points-model')==='1'?1:0;
   if(key==='relativistic-odyssey'){
    const journey=new URL(location.href).searchParams.get('odyssey-model');
    if(/^(?:[0-9]|1[0-5])$/.test(journey))return Number(journey);
@@ -75,13 +82,20 @@
    if(/^[0246]$/.test(drift))return Number(drift);
   }
   if(key==='motion-study-25')return 2;
+  if(key==='doom-fire')return 64;
+  if(key==='fire-pilot')return 128;
+  if(key==='shader-fire'){
+   const raw=new URL(location.href).searchParams.get('fire-model'),value=Number(raw);
+   const simulation=value&~(4|8);
+   if(/^(0|[1-9]\d{0,2})$/.test(raw)&&[0,1,2,64,128].includes(simulation)&&(value&12)!==12)return value;
+  }
   if(key==='motion-study-12'){
    const variant=new URL(location.href).searchParams.get('falls');
    return /^[12]$/.test(variant)?Number(variant):0;
   }
   if(key==='motion-studies'){
    const study=new URL(location.href).searchParams.get('study');
-   if(/^(?:0?[1-9]|1[1-8]|2[0-8])$/.test(study))return Number(study)-1;
+   if(/^(?:0?[1-9]|1[1-8]|2[0-35-8])$/.test(study))return Number(study)-1;
   }
   if(key==='zen-line-atlas'){
    const drawing=new URL(location.href).searchParams.get('line-model');
@@ -125,6 +139,11 @@
     else if(key!=='fabrica')url.searchParams.delete(param);
    }
   }
+  if(key==='pipes'&&typeof PresetSettings!=='undefined')url.searchParams.set('pipes-model',PresetSettings.modelFor(current)??0);
+  else url.searchParams.delete('pipes-model');
+  url.searchParams.delete('asas-model');
+  if(key==='permanent-points'&&typeof PresetSettings!=='undefined'&&PresetSettings.modelFor(current)===1)url.searchParams.set('points-model','1');
+  else url.searchParams.delete('points-model');
   if(key==='shader-nebula-family'&&typeof PresetSettings!=='undefined')url.searchParams.set('nebula-model',String(PresetSettings.modelFor(current)??0));
   else url.searchParams.delete('nebula-model');
   if(key==='shader-nebula-drift'&&typeof PresetSettings!=='undefined')url.searchParams.set('drift-model',PresetSettings.modelFor(current)??0);
@@ -160,6 +179,8 @@
   const falls=key==='motion-study-12'&&typeof PresetSettings!=='undefined'&&PresetSettings.modelFor(current);
   if(falls)url.searchParams.set('falls',falls);
   else url.searchParams.delete('falls');
+  if(key==='shader-fire'&&typeof PresetSettings!=='undefined')url.searchParams.set('fire-model',PresetSettings.modelFor(current)??0);
+  else url.searchParams.delete('fire-model');
   if(key==='motion-studies'&&typeof PresetSettings!=='undefined'){
    url.searchParams.set('study',String(1+(PresetSettings.modelFor(current)??0)).padStart(2,'0'));
   }else url.searchParams.delete('study');

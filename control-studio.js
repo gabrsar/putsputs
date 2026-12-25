@@ -61,11 +61,25 @@ globalThis.ControlStudio=(()=>{
  const closePanel=()=>root.dispatchEvent(new Event('close-studio'));
  const close=action('close','Fechar ajustes','Deixa o palco inteiro visível.',closePanel);
  close.id='studio-close';close.dataset.closePanel='';
- const reset=action('reset','Restaurar padrão','Volta à variante, cores e ajustes originais deste visual. Mantém modo, cor do palco e som. Você pode desfazer.',()=>{
+ const quickReset=$('preset-reset');
+ function resetLook(fromStage){
   if(!look||comparing)return;
-  change(()=>{api.reset();if(look.milkdrop)look.values.milkAdjustments={};});
+  change(()=>{
+   api.reset(fromStage);
+   if(look.milkdrop)look.values.milkAdjustments={};
+   if(fromStage)for(const [id,value] of Object.entries(entryMotion)){
+    if($(id).value!==value)dispatch($(id),value);
+   }
+  });
   announce('Visual restaurado');
- });
+ }
+ const reset=action('reset','Restaurar padrão','Volta à variante, cores e ajustes originais deste visual. Mantém modo, cor do palco e som. Você pode desfazer.',()=>resetLook(false));
+ quickReset.onclick=()=>{
+  const focus=quickReset===document.activeElement;
+  PresetSettings.closeChoices(true);
+  resetLook(true);
+  if(focus)$('settings-toggle').focus({preventScroll:true});
+ };
  reset.id='studio-reset';reset.append(node('span','','Padrão'));
  reset.setAttribute('aria-keyshortcuts','R');
  const intro=node('div','cs-intro'),heading=node('div','cs-heading');
@@ -74,7 +88,7 @@ globalThis.ControlStudio=(()=>{
  title.prepend(icon('filter'));
  const basic=button('mudar para configurações básicas','Volta às variantes e cores sem perder seus ajustes.',null);
  basic.id='studio-basic';
- basic.setAttribute('aria-controls','quick-look model-picker compact-bar');
+ basic.setAttribute('aria-controls','quick-look model-picker');
  heading.append(title,basic);
  const welcome=node('section','cs-welcome');
  const welcomeActions=node('div','cs-welcome-actions');
@@ -213,7 +227,7 @@ globalThis.ControlStudio=(()=>{
   }
   bandIndex=data.bandIndex??0;
   data.bands?.forEach((row,i)=>{if(bands()[i])writeBand(i,...row);});
-  if(persist)persistMilk();
+  if(persist){persistMilk();syncReset();}
  }
  function begin(){
   if(!gesture&&!comparing)gesture=snapshot();
@@ -225,7 +239,12 @@ globalThis.ControlStudio=(()=>{
    undo.push(before);if(undo.length>100)undo.shift();
    if(before.globals['stage-tempo']!==$('stage-tempo').value)$('stage-tempo').dispatchEvent(new Event('change',{bubbles:true}));
    redo=[];api.persist();persistMilk();
+   // A slider can reveal another control in this tab. Rebuild on release,
+   // never while dragging or typing in the input.
+   if(slug==='shader-saturn'&&tab==='filter')redraw||=!!before.values.iceDust!==!!look.values.iceDust;
+   if(slug==='analog-rhythm'&&tab==='motion')redraw||=!!before.values.activity!==!!look.values.activity;
   }
+  syncReset();
   redraw?build():sync();
  }
  function cancel(){
@@ -343,10 +362,22 @@ globalThis.ControlStudio=(()=>{
  hold(compare,preview);
  window.addEventListener('blur',()=>{preview(false);isolate(false);});
  function persistMilk(){if(look.milkdrop)store(scopeKey()+':milk',look.values.milkAdjustments||{});}
+ let entryMotion;
+ function syncReset(){
+  if(!look||comparing)return;
+  const dirty=api.modified()||Object.keys(look.values.milkAdjustments??{}).length||
+   Object.entries(entryMotion).some(([id,value])=>$(id).value!==value);
+  quickReset.hidden=!dirty;
+ }
+ for(const id of ['visual-speed','visual-brightness','stage-lighting','stage-palette','stage-tint','stage-tempo']){
+  $(id).addEventListener('change',()=>queueMicrotask(syncReset));
+ }
  function attach(nextLook){
   preview(false);isolate(false);gesture=null;pendingShot=null;testSignal=false;
   look=nextLook;api=look.controls;slug=api.slug;
+  entryMotion={'visual-speed':$('visual-speed').value,'visual-brightness':$('visual-brightness').value};
   if(look.milkdrop)look.values.milkAdjustments=MilkDrop.normalizeControls(read(scopeKey()+':milk',{}));
+  syncReset();
   undo=[];redo=[];locked=new Set();scrolls={};soundView='band';tab=read(scopeKey()+':tab','shader');
   if(!panels.includes(tab))tab='shader';
   saved=read(scopeKey(),[]);selected=saved.length-1;
@@ -585,8 +616,8 @@ globalThis.ControlStudio=(()=>{
   }
   if(key==='reactivity')return 'sound';
   if(/^(light|hue|saturation|prisma|iridescencia|colorDrift|tubeColor|palette|cor|colors|paleta|tint|matiz|lighting)$/i.test(key))return 'color';
-  if(/^(foco|desfoque|bloom|focus|blur|grain|glow|exposure|trail|retention|tubeFX|tubeRim|tubeGain|tubeBoost|tubeSDR|tubeBacklight|tubeHDR|quality|resolution|adaptive|supersample|samples|lighting)$/i.test(key))return 'filter';
-  if(/^(motion|still|duration|Duracao|speed|delay|transition|flight|holdEnd|fallDuration|shotDuration|camera|tubeCamera|tubeShot|tubeRoute|tubeMagnify|tubeZoom|pan|panRange|activity|pace|stitchSpeed|drift|growth|mutation|propagation)$/i.test(key))return 'motion';
+  if(/^(foco|desfoque|bloom|focus|focalPlane|focusDistance|tubeFocus|tubeFocusDistance|tubeAperture|tubeMesh|tubeInkSpread|mesh|inkSpread|blur|grain|glow|exposure|trail|retention|tubeFX|tubeRim|tubeGain|tubeBoost|tubeSDR|tubeBacklight|tubeHDR|quality|resolution|adaptive|supersample|samples|lighting)$/i.test(key))return 'filter';
+  if(/^(motion|still|duration|Duracao|speed|delay|transition|flight|holdEnd|fallDuration|shotDuration|camera|tubeCamera|analogInspect|tubeInspect|tubeShot|tubeRoute|tubeMagnify|tubeZoom|pan|panRange|activity|pace|stitchSpeed|drift|growth|mutation|propagation)$/i.test(key))return 'motion';
   return 'shader';
  }
  function navigation(){
@@ -619,12 +650,13 @@ globalThis.ControlStudio=(()=>{
    nav.append(row);
   }
  }
- function optionRows(){
+ function optionRows(selectedValues){
   const groups=$('model-picker').querySelectorAll('.model-options');
   for(const group of groups){
    const host=group.closest('.look-row');
    if(host?.hidden&&!host.hasAttribute('data-saturn-detail'))continue;
    const key=group.dataset.field||'',title=group.getAttribute('aria-label');
+   if(key&&!PresetDetails.visible(slug,key,selectedValues))continue;
    if(saturn()&&((key==='route'&&![0,5].includes(look.values.saturnTrip))||(key==='cassiniScene'&&look.values.saturnTrip!==2)))continue;
    const field=look.fields.find(f=>f.name===key);
    const rows=[];
@@ -660,7 +692,16 @@ globalThis.ControlStudio=(()=>{
   const label=titleFor(f),tip=description(f);
   const get=()=>look.fieldValue(f.name),write=v=>api.set(f,v);
   if(f.options){
-   choices(label,f.options.map((label,i)=>({label,value:i+f.min})),get,write,tip).dataset.group=f.name;
+   const options=f.options.map((label,i)=>({label,value:i+f.min}));
+   if(f.name==='tubeInfo'){
+    const readout=v=>PresetDetails.vfdReadout(look.options.value,v);
+    choices(label,options.filter(({value})=>readout(value)===value),()=>readout(get()),write,tip).dataset.group=f.name;
+   }else if(f.name==='tubeFocus'||f.name==='focalPlane'){
+    const labels=PresetDetails.focusLabels(slug,{...look.values,model:look.options.value,shot:look.fieldValue('shot')});
+    const targets=options.filter(({value})=>labels[value]!==null)
+     .map(option=>({...option,label:labels[option.value]??option.label}));
+    choices(label,targets,()=>labels[get()]===null?1:get(),write,tip).dataset.group=f.name;
+   }else choices(label,options,get,write,tip).dataset.group=f.name;
   }else if(f.name==='adaptive'){
    const disabled=look.fieldValue('quality')===4||look.fieldValue('supersample')>0;
    choices(label,[{label:'Desligada',value:0},{label:'Ligada',value:1,disabled}],()=>disabled?0:get(),write,disabled?'Desative o supersampling e saia de Cinematic para usar resolução dinâmica.':tip).dataset.group=f.name;
@@ -1034,20 +1075,20 @@ globalThis.ControlStudio=(()=>{
   }
   const showFields=localPanels.includes(tab)||tab==='sound'&&soundView==='response';
   if(showFields){
-   optionRows();
+   const selectedValues={...look.values,model:look.options.value};
+   optionRows(selectedValues);
    const localSound=tab==='sound'&&(slug==='relativistic-odyssey'||look.fields.some(f=>f.detail&&f.group==='sound'));
    if(localSound)section('Reação deste visual');
    // Use the same look, history and persistence without adding a second set
    // of controls to the quick deck.
    for(const field of look.fields){
     if(!field.detail||field.group!==tab)continue;
-    if(slug==='shader-storm'&&['flockTravel','wingRate'].includes(field.name)&&!(look.values.model&256))continue;
-    if(field.name==='uniform:lookAhead'&&(look.values.model&1))continue;
-    if(slug==='retro-scope'&&field.name.startsWith('radar')&&!(look.values.model&16))continue;
-    if(field.name==='liquidTrail'&&!(look.values.model&2))continue;
-    if(field.name==='orbitalLineWidth'&&typeof Wireframe!=='undefined'&&!Wireframe.hasLines(look.values.model))continue;
-    if(slug==='retro-scope'&&field.name==='scopeGain'&&(look.values.model&16))continue;
-    if(field.name==='reelRate'&&look.values.shot&&look.values.shot!==5)continue;
+    if(slug==='shader-storm'&&['flockTravel','wingRate'].includes(field.name)&&!(selectedValues.model&256))continue;
+    if(!PresetDetails.visible(slug,field.name,selectedValues))continue;
+    if(slug==='retro-scope'&&field.name.startsWith('radar')&&!(selectedValues.model&16))continue;
+    if(field.name==='liquidTrail'&&!(selectedValues.model&2))continue;
+    if(field.name==='orbitalLineWidth'&&typeof Wireframe!=='undefined'&&!Wireframe.hasLines(selectedValues.model))continue;
+    if(slug==='retro-scope'&&field.name==='scopeGain'&&(selectedValues.model&16))continue;
     simpleField(field);
    }
    if(slug==='relativistic-odyssey'){
@@ -1066,6 +1107,10 @@ globalThis.ControlStudio=(()=>{
   for(const {field} of controls||[]){
    if(tab==='sound'&&field.name==='reactivity'&&(slug==='relativistic-odyssey'||look.fields.some(f=>f.detail&&f.group==='sound')))section('Reação global');
    simpleField(field);
+  }
+  if(tab==='motion'&&!body.childElementCount){
+   body.append(node('small','','Este visual acompanha o sinal em tempo real.'),
+    button('Resposta à música','Ajuste a resposta ao sinal de áudio.',()=>navigate('sound','response')));
   }
   if(saturn()&&tab==='motion'){
    const lens=body.querySelector('[data-param="lensZoom"]');
@@ -1099,5 +1144,5 @@ globalThis.ControlStudio=(()=>{
   if(bodyFocus)[...body.querySelectorAll('button')].find(el=>el.ariaLabel===focusLabel)?.focus({preventScroll:true});
  }
  document.addEventListener('puts-language-change',()=>build());
- return {show,attach,chooseVariant,setStageControl,spectrum,afterFrame,get busy(){return !!(gesture||comparing);},get testSignal(){return testSignal;},get pendingShot(){return !!pendingShot;}};
+ return {show,attach,syncReset,chooseVariant,setStageControl,spectrum,afterFrame,get busy(){return !!(gesture||comparing);},get testSignal(){return testSignal;},get pendingShot(){return !!pendingShot;}};
 })();

@@ -225,7 +225,7 @@
    const demoFade=window.PutsOnboarding?.demoFade;
    const plan=direction(previous.fn?.analyticsPreset,destination,audio.rhythm,reducedMotion,interrupted);
    if(!destination&&frozen&&!reducedMotion)Object.assign(plan,{reveal:true,duration:1.4});
-   if(demoFade&&!reducedMotion)Object.assign(plan,{handoff:true,iris:false,reveal:false,duration:demoFade});
+   if(demoFade&&!reducedMotion)Object.assign(plan,{handoff:false,iris:false,reveal:false,duration:demoFade});
    active={canvas,old,next,previous,frozen:!!frozen,...plan,elapsed:0,
     oldFailed:false,interrupted,oldPainted:!!frozen||interrupted};
    active.cheap=!!audio.renderTransitionCheap&&canvas.width*canvas.height>2073600;

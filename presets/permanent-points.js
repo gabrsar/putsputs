@@ -1,93 +1,205 @@
+// @putsputs-native-host-v1
 // @element-color 278
-// ACUMULAÇÃO / tinta de pontos. C limpa o papel sem mover a caneta.
+// Pontos · tinta permanente. C limpa o papel sem mover a caneta.
 /* global p, a, s */
-const dt=Math.max(0,Math.min(a.dt??1/60,.06)),t=a.time,w=p.width,h=p.height;
-const bands=Object.values(a.groups||{}).sort((x,y)=>x.low-y.low);
-const clamp=v=>Math.max(0,Math.min(1,v));
-const strengths=bands.map(g=>g.enabled?(a.visualLevel?a.visualLevel(g.db??-120):clamp(((g.db??-120)+80)/55)):0);
-const loud=strengths.length?Math.max(...strengths):0;
-const region=(lo,hi)=>{const selected=strengths.filter((_,i)=>bands[i].low<hi&&bands[i].high>lo);return selected.reduce((n,x)=>n+x,0)/Math.max(1,selected.length);};
-const low=region(25,250);
-const high=region(4000,22000);
-const valueAt=i=>strengths[((i%strengths.length)+strengths.length)%strengths.length]||0;
-p.blendMode(p.BLEND);p.colorMode(p.RGB,255);
+const {sin,cos,PI}=Math,clamp=v=>Math.max(0,Math.min(1,v));
+const dt=Math.min(.18,Math.max(0,a.dt??1/60)),elapsed=Math.min(.1,a.analysisDt??dt);
+const w=p.width,h=p.height,portrait=h>w,long=Math.max(w,h),short=Math.min(w,h);
+// Each model keeps its own sheet, including during quick previews.
+const free=a.presetParams?.model===1,owner=s;
+if(free)s=owner.free??={};
+const W=s.span??=Math.round(1000*Math.max(1.35,Math.min(2.25,long/short))),H=1000,cols=128,rows=80;
+const size=a.presetParams?.pigmentSize??1,fringe=a.presetParams?.chromaFringe??.32;
 
-
-
-const music=a.music||{energy:loud,trend:0,brightness:high,volatility:0,pulse:0,hue:190,flow:{x:0,y:0}};
-const random=(lo,hi)=>a.rand?a.rand(lo,hi):lo+Math.random()*(hi-lo);
+// The same sheet survives quality changes and phone rotation. Only its projection changes.
 if(!s.paper){
-  s.paper=p.createGraphics(w,h);s.paper.pixelDensity(a.pixelDensity??1);s.paper.clear();s.dispose=()=>s.paper.remove();
-  s.clearDrawing=()=>s.paper.clear();
-  s.phase=0;s.carry=180;s.center={x:w/2,y:h/2};s.breath=random(0,6);
+ const scale=Math.max(1,Math.min(2,long*(a.pixelDensity??1)/W));
+ function sheet(resolution){
+  const canvas=document.createElement('canvas');
+  canvas.width=Math.round(W*resolution);canvas.height=Math.round(H*resolution);
+  const ctx=canvas.getContext('2d');
+  ctx.scale(canvas.width/W,canvas.height/H);
+  return ctx;
+ }
+ s.paper=sheet(scale);s.fringe=sheet(scale*.5);
+ s.load=new Float32Array(cols*rows);
+ s.wet=[];s.phase=1.12;s.next=s.phase;s.clock=0;s.bend=0;s.voice=0;s.pressure=0;
+ s.seed=a.seed??1337;
+ s.direction=s.seed%997;
+ s.tilt=((s.seed%97)/96-.5)*.62;
+ s.erase=()=>{
+  for(const ctx of [s.paper,s.fringe])ctx.clearRect(0,0,W,H);
+  s.load.fill(0);s.wet.length=0;
+ };
+ s.release=()=>{
+  for(const ctx of [s.paper,s.fringe])ctx.canvas.width=ctx.canvas.height=1;
+  s.wet.length=0;
+ };
 }
-const g=s.paper;
-if(g.width!==w||g.height!==h){
- const oldWidth=g.width,oldHeight=g.height,copy=g.get();
- g.resizeCanvas(w,h);g.clear();g.image(copy,0,0,w,h);
- s.center.x*=w/oldWidth;s.center.y*=h/oldHeight;
+owner.clearDrawing=s.erase;
+owner.dispose??=()=>{owner.release?.();owner.free?.release?.();};
+const random=()=>((s.seed=(Math.imul(s.seed,1664525)+1013904223)>>>0)/4294967296);
+const groups=Object.values(a.groups||{}),bands=[0,0,0],power=[0,0,0],weights=[0,0,0];
+let hit=0;
+for(const g of groups){
+ if(!g.enabled)continue;
+ const strength=Number.isFinite(g.db)?(a.visualLevel?.(g.db)??clamp((g.db+80)/55)):clamp(g.level??0);
+ const i=g.low<250?0:g.low<4000?1:2;
+ bands[i]=Math.max(bands[i],strength);
+ power[i]+=strength*strength;weights[i]++;
+ if(g.hit)hit=Math.max(hit,strength);
 }
-s.phase+=dt*(.10+music.energy*.8+music.volatility*.3);
-s.breath+=dt*(.09+music.energy*.12);
-// A frase crescente abre e sobe o desenho; a decrescente recolhe e desce.
-const desiredX=w*(.08+p.noise(s.phase*.08,13)*.84);
-const desiredY=h*(.08+p.noise(s.phase*.09,71)*.84);
-s.center.x+=(desiredX-s.center.x)*(1-Math.exp(-dt/2));s.center.y+=(desiredY-s.center.y)*(1-Math.exp(-dt/2));
-s.carry+=dt*(140+music.energy*1100+music.pulse*400);
-const count=Math.min(120,Math.floor(s.carry));s.carry-=count;
-const peak=bands.reduce((power,band,i)=>band.hit?Math.max(power,strengths[i]):power,0);
-s.spray=Math.max((s.spray||0)*Math.exp(-dt/.14),peak>.55&&!a.reducedMotion?peak:0);
-// Alternate dry marks and small pools on newly deposited ink only.
-const saturation=.5+.5*Math.sin(s.breath*.62+.4);
-const soak=.5+.5*Math.sin(s.breath*.46-1.1);
-const pigmentSize=(a.presetParams?.pigmentSize??1);
-g.colorMode(p.HSB,360,100,100,255);g.noStroke();
-if(loud>.01)for(let i=0;i<count;i++){
-  const u=random(0,1),theta=s.phase+u*Math.PI*2;
-  const band=Math.floor(u*strengths.length),value=valueAt(band);
-  const breathing=.84+.16*Math.sin(s.breath);
-  const spread=(.05+value*.31+music.energy*.10+music.trend*.035)*Math.min(w,h)*breathing;
-  const x=s.center.x+Math.sin(theta*3+s.phase*.13)*spread+random(-1,1)*music.volatility*7;
-  const y=s.center.y+Math.cos(theta*2-s.phase*.11)*spread;
-  const hue=a.elementHue?.(s.phase*2,s.spray>.30&&i%3===0)??(150+u*290+music.trend*15+360)%360;
-  const brightness=40+value*35+music.brightness*15+music.pulse*10;
-  const size=(1+value*value*10+music.pulse*4)*(.94+.12*saturation)*pigmentSize;
-  g.fill(hue,55+music.energy*30,Math.min(100,brightness),25+value*65+music.energy*35);
-  if(s.spray>.30&&i%3===0){
-    const direction=theta+.65+s.phase*.2,reach=(8+52*s.spray)*(.35+value);
-    const dx=Math.cos(direction)*reach,dy=Math.sin(direction)*reach;
-    g.stroke(hue,70,Math.min(100,brightness+20),35+s.spray*130);
-    g.strokeWeight(.8+value*3);
-    g.line(x,y,x+dx,y+dy);
-    g.noStroke();
-    for(let drop=0;drop<5;drop++){
-      const drift=random(.45,1.6),scatter=random(-.24,.24);
-      g.circle(x+dx*drift-dy*scatter,y+dy*drift+dx*scatter,random(.6,2.8)*pigmentSize);
-    }
-  }else{
-    g.fill(hue,68,brightness,(8+value*18)*(.82+.29*soak));
-    g.circle(x,y,size*(2.5+.5*soak));
-    g.fill(hue,55+music.energy*30,Math.min(100,brightness),25+value*65+music.energy*35);
-    g.circle(x,y,size);
+if(groups.length){
+ for(let i=0;i<3;i++)bands[i]=.45*bands[i]+.55*Math.sqrt(power[i]/Math.max(1,weights[i]));
+}else{bands[0]=a.bass||0;bands[1]=a.mid||0;bands[2]=a.treble||0;}
+const [bass,mid,high]=bands,loud=Math.max(...bands);
+const color=(hue,light)=>'hsl('+Math.round(hue)+' 78% '+Math.round(light)+'%)';
+function dot(ctx,x,y,r,fill,alpha){
+ ctx.globalAlpha=alpha;ctx.fillStyle=fill;
+ ctx.beginPath();ctx.arc(x,y,r,0,2*PI);ctx.fill();
+}
+
+// Dry pigment never fades. In busy areas leave more gaps between the new grains.
+function deposit(x,y,r,hue,accent=false,spine=false){
+ if(x<0||x>=W||y<0||y>=H)return;
+ const cell=Math.floor(x*cols/W)+cols*Math.floor(y*rows/H);
+ const load=s.load[cell],absorb=1/(1+load*(free ? 2.2 : .7));
+ if(!accent&&!spine&&random()>.18+.82*absorb)return;
+ r*=size;
+ // Wet highlights stay visible even after several minutes of overprinting.
+ if(accent||spine||r>1.25&&random()<.54){
+  s.wet.push({x,y,r,glow:color(hue,58),core:color(hue,accent?89:spine?87:77),time:s.clock});
+ }
+ r*=accent?.47+.53*absorb:.52+.48*absorb;
+ const alpha=accent?.48+.41*absorb:free?.13+.67*absorb:.29+.54*absorb;
+ const ink=color(hue,accent?25+35*absorb:16+37*absorb);
+ s.load[cell]=Math.min(18,load+r*r*.034);
+ if(r>1.75){
+  const offset=r*.55+1.45;
+  dot(s.fringe,x-offset,y+.4,r*1.08,'#009fbf',alpha*.72);
+  dot(s.fringe,x+offset,y-.4,r*1.08,'#ea4469',alpha*.72);
+  dot(s.paper,x,y,r*2.35,ink,alpha*.09);
+ }
+ dot(s.paper,x,y,r,ink,alpha);
+ if(accent)dot(s.paper,x-r*.12,y-r*.14,r*.64,color(hue,30+49*absorb),.8);
+}
+
+// One narrow brush travels through the crossing. Its bristles fold and fan out locally.
+function originalPath(t){
+ const bend=.097*sin(t*.247+s.tilt)+.062*sin(t*.51)+s.bend;
+ const angle=3*t+1.45+bend+.32*s.voice;
+ const reach=293+18*cos(t*.47)+49*s.bend-80*Math.abs(s.voice);
+ // Blend seeded headings over several strokes. Rotate only the incoming ink.
+ const turn=t/3.4,k=Math.floor(turn),u=turn-k;
+ const heading=i=>sin((i+s.direction)*78.233+4.7*sin(i*11.3+s.direction));
+ const roll=(heading(k)*(1-u*u*(3-2*u))+heading(k+1)*u*u*(3-2*u))*(a.reducedMotion?.045:.15);
+ const c=cos(roll),d=sin(roll),stretch=W/1600;
+ const width=578-46*s.voice;
+ const px=width*sin(2*t)+122*sin(t-.2)+24*sin(t*.26);
+ const py=112*s.voice+reach*sin(angle)+96*sin(t+.6);
+ const vertical=d*px+c*py;
+ // Ease into the margin, leaving room for the outer bristles.
+ const y=500+(Math.abs(vertical)<348?vertical:Math.sign(vertical)*(348+68*Math.tanh((Math.abs(vertical)-348)/68)));
+ const x=W/2+stretch*(c*px-d*py);
+ const vx=2*width*cos(2*t)+122*cos(t-.2),vy=3*reach*cos(angle)+96*cos(t+.6);
+ const dx=stretch*(c*vx-d*vy),dy=d*vx+c*vy;
+ return {x,y,dx,dy};
+}
+
+// Separate horizontal and vertical phases let a new phrase change the next crossing.
+// Interpolate the pen between samples so every bristle follows the same smooth curve.
+function freePath(t){
+ const u=clamp((t-s.start)/(s.phase-s.start));
+ const a=s.ax+s.stepX*u,b=s.ay+s.stepY*u;
+ // Pull the corners inward so wide screens keep the rounded turns of a narrow stage.
+ const sx=sin(a),sy=sin(b),vx=cos(a)*s.stepX,vy=cos(b)*s.stepY;
+ const x=W*(.5+.398*sx*(1-.23*sy*sy)+.036*sin(2*b+.7));
+ const y=500+383*sy*(1-.29*sx*sx)+53*cos(2*a-.4);
+ const dx=W*(.398*(vx*(1-.23*sy*sy)-.46*sx*sy*vy)+.072*cos(2*b+.7)*s.stepY);
+ const dy=383*(vy*(1-.29*sx*sx)-.58*sx*sy*vx)-106*sin(2*a-.4)*s.stepX;
+ return {x,y,dx,dy};
+}
+function stroke(t,attack){
+ const {x,y,dx,dy}=free?freePath(t):originalPath(t);
+ const length=Math.max(.00001,Math.hypot(dx,dy)),nx=-dy/length,ny=dx/length;
+ const fan=(.18+.82*(.5+.5*sin(t*5+.35)))*(26+66*mid+21*high+14*s.pressure);
+ const hue=a.elementHue?.(t*1.7)??(246+66*sin(t-.32)+17*mid-16*high);
+ if(attack){
+  const warm=a.elementHue?.(t*1.7,true)??(bass>=high?22+14*bass:hue+39);
+  const r=(3.6+8.6*bass+2.8*mid)*(.75+.5*attack)*(a.reducedMotion?.72:1);
+  deposit(x,y,r,warm,true);
+  if(!a.reducedMotion)for(let j=1;j<=3;j++){
+   const side=j%2?1:-1,spread=side*r*(1.25+.74*j),trail=r*j*.56;
+   deposit(x+nx*spread-ny*trail,y+ny*spread+nx*trail,r*(.47-.06*j),warm+side*10);
   }
+  return;
+ }
+ const radius=1.94+2.83*bass+1.55*mid+.29*high+1.03*s.pressure;
+ const grains=a.reducedMotion?2:4;
+ for(let j=-grains;j<=grains;j++){
+  const v=j/grains,edge=Math.abs(v);
+  if(j&&random()>.25+.76*mid+.21*high-.15*edge)continue;
+  const spread=fan*v*(.87+.17*sin(5*t+j*.55))+(random()-.5)*(1.6+edge*(2.8+high*9));
+  const trail=v*v*fan*.42+(random()-.5)*4;
+  const r=radius*(1-.57*edge)*(.68+random()*.57);
+  deposit(x+nx*spread-ny*trail,y+ny*spread+nx*trail,r,hue+v*24+6*sin(t*4+j),false,j===0);
+ }
+ if(high>.06&&!a.reducedMotion&&random()<high*.68){
+  const distance=(random()>.5?1:-1)*(fan+high*(7+random()*38));
+  deposit(x+nx*distance,y+ny*distance,.78+high*1.6,hue-38);
+ }
 }
-// A composição preserva a tinta depositada.
-p.blendMode(p.BLEND);p.background(3,4,12);p.imageMode(p.CORNER);
-const ctx=p.drawingContext,density=a.pixelDensity??1;
-const driftX=Math.sin(t*.074)*w*.018,driftY=Math.sin(t*.063+.8)*h*.018;
-const spread=.019+.024*(.5+.5*Math.sin(t*.067));
+
+if(dt>0&&loud>.012&&a.level!==0){
+ const energy=clamp(.65*loud+.35*(a.music?.energy??loud));
+ const pulse=Math.max(hit,a.rhythm?.onset??0);
+ const attack=pulse>.24&&!s.struck&&s.clock>=(s.ready??0)?pulse:0;
+ s.struck=pulse>(s.struck ? .19 : .24);
+ if(attack)s.ready=s.clock+.13;
+ s.clock+=elapsed;
+ s.pressure=Math.max(attack,s.pressure*Math.exp(-elapsed/.16));
+ s.bend+=((a.music?.trend||0)*.155-s.bend)*-Math.expm1(-dt/.82);
+ // A sustained bass phrase sits lower and closer. Treble opens the return arc.
+ const register=(bass-high)/Math.max(.42,bass+mid+high);
+ s.voice+=(register-s.voice)*-Math.expm1(-dt/1.05);
+ const travel=dt*(.56+energy*.65+.16*s.pressure);
+ if(free){
+  s.start=s.phase;
+  s.ax=(s.ax??1.07)+(s.stepX||0);
+  s.ay=(s.ay??3.42)+(s.stepY||0);
+  // Only real attacks choose a new bias. Approach it gradually, even on hard cuts.
+  if(attack)s.bias=(random()*2-1)*attack*(a.reducedMotion?.22:.78);
+  const ease=-Math.expm1(-dt/.42);
+  s.swing??=0;
+  s.swing+=((s.bias||0)+s.voice*.9-s.swing)*ease;
+  s.stepX=travel*(1.66+.4*mid+.46*s.swing);
+  s.stepY=travel*(2.18+.92*high-.68*s.swing+1.2*s.bend);
+ }
+ s.phase+=travel;
+ while(s.next<s.phase){stroke(s.next,0);s.next+=.006;}
+ if(attack)stroke(s.phase,attack);
+ let expired=Math.max(0,s.wet.length-480);
+ while(expired<s.wet.length&&s.clock-s.wet[expired].time>1.15)expired++;
+ if(expired)s.wet.splice(0,expired);
+}else if(loud<=.012||a.level===0){
+ s.struck=false;s.ready=0;
+}
+
+const ctx=p.drawingContext;
 ctx.save();
 try{
- ctx.globalCompositeOperation='screen';
- ctx.globalAlpha=.56;
- ctx.filter='blur('+(3.2*density)+'px)';
- ctx.drawImage(g.canvas,driftX-w*spread,driftY-h*spread,w*(1+spread*2),h*(1+spread*2));
- ctx.globalAlpha=(a.presetParams?.chromaFringe??.32);
- ctx.filter='sepia(1) saturate(4) hue-rotate(306deg) blur('+density+'px)';
- ctx.drawImage(g.canvas,2+driftX*.16,-2,w,h);
- ctx.filter='sepia(1) saturate(3) hue-rotate(164deg) blur('+density+'px)';
- ctx.drawImage(g.canvas,-2,2+driftY*.16,w,h);
- ctx.filter='none';
- ctx.globalAlpha=.86;
- ctx.drawImage(g.canvas,0,0,w,h);
+ ctx.fillStyle='#03040c';ctx.fillRect(0,0,w,h);
+ if(portrait){ctx.translate(w,0);ctx.rotate(PI/2);}
+ const scale=Math.min(long/W,short/H);
+ ctx.translate((long-W*scale)/2,(short-H*scale)/2);
+ ctx.scale(scale,scale);
+ if(fringe>0){ctx.globalAlpha=fringe;ctx.drawImage(s.fringe.canvas,0,0,W,H);}
+ ctx.globalAlpha=1;ctx.drawImage(s.paper.canvas,0,0,W,H);
+ // Only the fresh glints settle. Both clocks stop on the last audible sample.
+ for(const mark of s.wet){
+  const {x,y,r,core,glow,time}=mark;
+  const shine=(1-(s.clock-time)/1.15)**1.6*(a.reducedMotion?.38:1);
+  dot(ctx,x,y,r*2.45,glow,shine*.20);
+  dot(ctx,x,y,r*.91,core,shine*.95);
+ }
 }finally{ctx.restore();}

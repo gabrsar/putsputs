@@ -5,8 +5,14 @@ const labId=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const labVisit=labId.test(params.get('lab')||'')||labId.test((params.get('preset')||'').replace(/^lab-/,''))&&params.get('preset')?.startsWith('lab-');
 // Shared journeys open directly even on a first visit.
 const sharedJourney=(params.has('preset')&&['1','quick'].includes(params.get('controls')))||params.get('preset')==='aurum-vivo'||params.get('preset')==='travessia'||params.get('preset')==='shader-saturn'||
+ (params.get('preset')==='vfd'&&(params.has('vfd-model')||params.has('vfd-camera')))||
  (params.get('preset')==='relativistic-odyssey'&&/^(?:[0-9]|1[0-5])$/.test(params.get('odyssey-model')));
-const api=window.PutsOnboarding={track:'pulso-v11',offset:0,firstVisit:!seen,active:params.get('intro')==='1'||(!seen&&!labVisit&&!sharedJourney)};
+const syntheticDefault=location.origin==='http://localhost:7777'&&params.get('audio')!=='auto';
+const api=window.PutsOnboarding={
+ track:'pulso-v11',offset:0,firstVisit:!seen,syntheticDefault,
+ openingVisual:'file:presets/asas-de-luz.js',
+ active:params.get('intro')==='1'||(!syntheticDefault&&!seen&&!labVisit&&!sharedJourney)
+};
 const terrain='file:presets/terrain-history.js',vfd='file:presets/vfd.js';
 api.homeVisual=terrain;
 api.chooseHomeVisual=(entries,favorites)=>{
@@ -180,11 +186,9 @@ panel.id='intro-panel';
 panel.setAttribute('data-i18n-ignore','');
 panel.innerHTML=`
  <button id="intro-start">
+  <span class="intro-mark" dir="ltr" aria-hidden="true">puts<b>puts</b></span>
   <span id="intro-question"></span>
-  <strong><span></span>
-   <span class="intro-spectrum" aria-hidden="true"></span>
-  </strong><span class="intro-end"></span>
-  <small>▶　${t('Toque para ouvir')}</small>
+  <small><svg viewBox="0 0 12 14" width="12" height="14" aria-hidden="true"><path d="M1 1.6Q1 0 2.5.9L11 6Q12.5 7 11 8L2.5 13.1Q1 14 1 12.4Z" fill="currentColor"/></svg>${t('Tocar demo')}</small>
  </button>
  <div id="intro-shade"></div>
  <svg id="intro-arrow" aria-hidden="true">
@@ -210,6 +214,45 @@ const arrow=$('intro-arrow'),shade=$('intro-shade');
 const arrowLine=arrow.querySelector('.intro-arrow-line'),arrowTip=arrow.querySelector('.intro-arrow-tip');
 let stage='welcome',targets=[];
 const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+// Each note shares a grid row with its source, including when the lists expand.
+const sourcePanel=$('source-panel'),sourceLayout=document.createElement('div');
+sourceLayout.id='intro-sources';
+const sourceNotes=[
+ ['sample-audio','Experimente uma faixa pronta!','M6 8 C44 6 57 36 93 44 S139 49 156 56',22],
+ ['radio-options','Sintonize uma rádio ao vivo!','M6 61 C63 25 96 75 156 56',-18],
+ ['personal-options','Ou use sua própria música!','M6 102 C63 106 73 56 156 56',0]
+];
+function mountSourceNotes(){
+ sourcePanel.before(sourceLayout);
+ sourceLayout.append(sourcePanel);
+ $('radio-options').after($('personal-options'));
+ sourceNotes.forEach(([id,label,line,angle],index)=>{
+  const group=$(id),note=document.createElement('div');
+  note.className='intro-note';
+  note.id='intro-note-'+id;
+  note.style.setProperty('--delay',index*320+'ms');
+  note.innerHTML=`<span></span>
+   <svg viewBox="0 0 164 112" aria-hidden="true">
+    <path d="${line}" pathLength="1"/>
+    <path d="M-17-12 Q-10-8 0 0 Q-11 5-19 10" transform="translate(156 56) rotate(${angle})" pathLength="1"/>
+   </svg>
+   <svg viewBox="0 0 54 34" aria-hidden="true">
+    <path d="M3 4 Q40 2 45 29" pathLength="1"/>
+    <path d="M34 23 Q40 25 45 29 L51 18" pathLength="1"/>
+   </svg>`;
+  note.firstElementChild.textContent=label;
+  group.before(note);
+  group.querySelector('.audio-section-heading').setAttribute('aria-describedby',note.id);
+ });
+}
+function unmountSourceNotes(){
+ for(const [id] of sourceNotes){
+  $('intro-note-'+id).remove();
+  $(id).querySelector('.audio-section-heading').removeAttribute('aria-describedby');
+ }
+ $('radio-options').before($('personal-options'));
+ sourceLayout.replaceWith(sourcePanel);
+}
 const cta=start.querySelector('small');
 let bed=api.bed=new Audio(window.PutsTracks[api.track].file);
 bed.loop=true;
@@ -238,11 +281,7 @@ function energize(now){
  const intensity=Math.abs(difference)<.002?visualTarget:current+difference*smoothing;
  if(intensity!==current){
   api.intensity=intensity;
-  cta.style.backgroundColor='color-mix(in srgb, var(--mint), #ff8265 '+(100*intensity)+'%)';
-  cta.style.boxShadow='0 0 '+(35*intensity)+'px rgba(255,74,44,'+(.76*intensity)+')';
-  cta.style.transform='scale('+(1+.055*intensity)+')';
-  start.style.setProperty('--heat',intensity);
-  spectrum.style.opacity=Math.max(0,(intensity-.09)/.91);
+  cta.style.setProperty('--heat',intensity);
  }
  frame=requestAnimationFrame(energize);
 }
@@ -260,116 +299,39 @@ function releaseBed(){
  const current=bed;
  bed=api.bed=null;
  delete api.intensity;
- delete api.beat;
  return current;
 }
-const beatSeconds=60/126;
-// Pulso at 126 BPM. Centre each dissolve on the accented beat.
-// The stereo pair leads into the 27-band display, then two depth studies
-// before Cauldron catches the fill and the bass-only passage at beat 32.
-const demo=[
- [0,'vfd',2.5,'stereo'],
- [6,'vfd',3,'observatory'],
- [12,'terrain-history',3.5],
- [20,'wireframe-peaks',3.5],
- [28,'milkdrop-cauldron-painterly-2',4],
-].map(([beat,slug,beats,plate])=>{
- const fade=reducedMotion.matches ? .35 : beats*beatSeconds*1.18;
- return {plate,at:Math.max(0,beat*beatSeconds-fade/2),fade,value:'file:presets/'+slug+'.js'};
-});
-presetLibrary.prepareCue(demo[0].value);
-// Let the welcome screen cycle through scenes until the visitor starts the tutorial.
-const preview=[
- 'wireframe-peaks.js','shader-phosphor-current.frag','shader-electric-estuary.frag',
- 'science-chladni.frag','zen-harmonics.frag','shader-laser.js','shader-space-planes.frag',
- 'science-duet.frag','see-sound.js','shader-chromatic-tide.frag','shader-space-ring.frag',
- 'shader-space-grid.frag','terrain-history.js'
-].map(file=>'file:presets/'+file).filter(value=>value!==api.homeVisual);
-preview.push(api.homeVisual);
-let previewIndex=0;
-const previewTimer=setInterval(()=>{
- if(stage!=='welcome'||start.disabled||document.hidden||reducedMotion.matches||$('reduce-stage-motion').checked)return;
- api.demoFade=.8;
- presetLibrary.load(preview[previewIndex],{selectionKind:'auto'});
- previewIndex=(previewIndex+1)%preview.length;
- presetLibrary.prepareCue(preview[previewIndex]);
-},5*beatSeconds*1000);
+// Pulso used to have five holds of half a second. Keep the guide on the
+// same cue regardless of how many scenes the opening draws.
+const beatSeconds=60/126,guideAt=36*beatSeconds+2.5;
 let demoFrame;
 function stopDemo(){
- clearInterval(previewTimer);
  cancelAnimationFrame(demoFrame);
  presetLibrary.prepareCue(null);
+ delete api.demoMedia;
+ delete api.analysis;
  delete api.demoFade;
- delete api.plate;
 }
 function playDemo(){
  const media=avsPlayer.sequenceTrack;
  if(!media||avsPlayer.currentTrack!==window.PutsTracks[api.track])return beginVisual();
- let next=0;
+ // One renderer keeps the same vertices from the first line to the last spark.
+ api.demoMedia=media;
  function tick(){
   if(!api.active||avsPlayer.sequenceTrack!==media){
    stopDemo();
    return beginVisual();
   }
-  // Follow the transport through buffering and skip stale cues on tab resume.
-  const time=media.currentTime;
-  if(next===demo.length){
-   // Give Cauldron eight beats, through the bass-only passage.
-   if(stage!=='listening')return;
-   if(time>=36*beatSeconds&&!window.visualTransition?.active)return beginVisual();
-  }else if(time>=demo[next].at){
-   while(next+1<demo.length&&time>=demo[next+1].at)next++;
-   const cue=demo[next++];
-   api.demoFade=cue.fade;
-   api.plate=cue.plate;
-   presetLibrary.load(cue.value,{selectionKind:'auto'});
-   if(next<demo.length)presetLibrary.prepareCue(demo[next].value);
-  }
+  if(stage!=='listening')return;
+  if(media.currentTime>=guideAt)return beginVisual();
   demoFrame=requestAnimationFrame(tick);
  }
  tick();
 }
-const verb=start.querySelector('strong');
-const spectrum=verb.querySelector('.intro-spectrum');
-const bars=Array.from({length:64},(_,i)=>{
- const bar=document.createElement('i');
- const band=Math.abs(i-31.5)-.5;
- const from=Math.round(3*Math.pow(500,band/32));
- const to=Math.round(3*Math.pow(500,(band+1)/32));
- spectrum.append(bar);
- return {bar,from,to:Math.max(from+1,to),level:0};
-});
-let lastBeat=-1,lastSpectrum=-1;
-api.previewBeat=(seconds,rms,bins)=>{
- if(stage!=='welcome'||reducedMotion.matches)return;
- if(Math.abs(seconds-lastSpectrum)>=1/30){
-  lastSpectrum=seconds;
-  for(const band of bars){
-   let peak=0;
-   for(let k=band.from;k<band.to;k++)peak=Math.max(peak,bins[k]);
-   const target=Math.max(0,(peak-48)/207);
-   band.level=Math.max(target,band.level*.82);
-   band.bar.style.transform='scaleY('+(.025+band.level*1.18)+')';
-  }
- }
- const beat=Math.floor(seconds/beatSeconds);
- if(beat===lastBeat)return;
- lastBeat=beat;
- if(rms<.008)return;
- const strength=Math.min(1,rms*4);
- const heat=api.intensity||0;
- api.beat=strength;
- const pulse=heat*strength;
- if(pulse>.1)verb.animate([{transform:'none'},{transform:'scale('+(1+.045*pulse)+','+(1-.025*pulse)+') skewX('+(-2*pulse)+'deg)',offset:.18},{transform:'none'}],{duration:390,easing:'ease-out'});
- cta.animate([{scale:'1'},{scale:String(1+(.008+.055*heat)*strength),offset:.15},{scale:'1'}],{duration:390,easing:'ease-out'});
-};
-const question=PutsI18n.introQuestion(2);
-const display=value=>['pt-BR','en','es'].includes(PutsI18n.language)?value.toLocaleUpperCase(PutsI18n.language):value;
-$('intro-question').textContent=display(question.before);
-verb.firstElementChild.textContent=display(question.verb);
-start.querySelector('.intro-end').textContent=display(question.after);
-start.setAttribute('aria-label',question.label+' '+t('Toque para ouvir'));
-verb.classList.add('answer');
+const headline=PutsI18n.introHeadline(),emphasis=document.createElement('strong');
+emphasis.textContent=headline.emphasis;
+$('intro-question').append(headline.before,emphasis,headline.after);
+start.setAttribute('aria-label',headline.label+' '+t('Tocar demo'));
 
 function point(){
  if(!targets.length){
@@ -437,7 +399,6 @@ function show(step){
  if(step!=='done')window.putsMetrics?.event('tutorial_step',step);
  const previous=stage;
  stopListening();
- delete api.previewBeat;
  stage=root.dataset.intro=step;
  observer.disconnect();
  for(const el of targets)el.classList.remove('intro-highlight');
@@ -445,7 +406,10 @@ function show(step){
  shade.getAnimations().forEach(animation=>animation.cancel());
  if(step==='done'&&!$('source-panel').hidden)$('source-close').click();
  start.hidden=step!=='listening';
- if(previous==='choose'&&step!=='choose')api.resetSources();
+ if(previous==='choose'&&step!=='choose'){
+  unmountSourceNotes();
+  api.resetSources();
+ }
  done.hidden=more.hidden=step!=='done';
  guide.hidden=shade.hidden=step==='listening'||step==='choose';
  $('intro-skip').hidden=step==='listening'||step==='done';
@@ -490,6 +454,8 @@ function show(step){
  }
  if(step==='choose'){
   presetLibrary.prepareCue(finalVisual);
+  if(previous!=='choose')mountSourceNotes();
+  sourceLayout.scrollTop=0;
   api.openSources();
   song.focus({preventScroll:true});
  }
@@ -505,8 +471,12 @@ function returnHome(){
  presetLibrary.load(finalVisual,{selectionKind:'auto',requestedModel:window.PresetLinks.initialModel});
 }
 let selectedAudio=false;
+// Shared audio feeds the analyser directly, without a playing media element.
+function audioReady(){
+ return avsPlayer.isPlaying||(mode==='live'&&stream?.active)||(mode==='remote'&&window.remoteAudio?.connected);
+}
 function audioSelected(){
- if(stage!=='choose'||selectedAudio||!api.active||!avsPlayer.isPlaying)return;
+ if(stage!=='choose'||selectedAudio||!api.active||!audioReady())return;
  selectedAudio=true;
  avsPlayer.releaseIntroMedia();
  if(!$('source-panel').hidden)$('source-close').click();
@@ -516,7 +486,7 @@ function audioSelected(){
  listeningTimer=setTimeout(()=>{
   if(!api.active)return;
   selectedAudio=false;
-  if(avsPlayer.isPlaying)finish();
+  if(audioReady())finish();
   else {api.prepareAudio(alternate);show('choose');}
  },1000);
 }
@@ -528,7 +498,7 @@ function sourceChanged(event){
 document.addEventListener('puts-audio-selected',audioSelected);
 document.addEventListener('puts-source-panel',sourceChanged);
 function finish(skipped=false){
- const restoreScene=skipped&&(stage!=='welcome'||$('preset').value!==finalVisual);
+ const restoreScene=skipped&&(stage!=='welcome'||$('preset').value!==finalVisual||finalVisual===api.openingVisual);
  avsPlayer.releaseIntroMedia();
  document.removeEventListener('puts-audio-selected',audioSelected);
  document.removeEventListener('puts-source-panel',sourceChanged);
@@ -587,7 +557,6 @@ start.onclick=async()=>{
   await avsPlayer.selectExample(api.track,api.offset,false,1,.012,current);
   if(!api.active)return;
   if(avsPlayer.isPlaying){
-   clearInterval(previewTimer);
    api.activated=true;
    show('listening');
    playDemo();
@@ -595,7 +564,11 @@ start.onclick=async()=>{
   }
  }finally{
   start.disabled=false;
-  if(stage==='welcome'){avsPlayer.releaseIntroMedia();start.querySelector('small').textContent=t('Toque para tentar de novo');}
+  if(stage==='welcome'){
+   avsPlayer.releaseIntroMedia();
+   cta.textContent=t('Toque para tentar de novo');
+   start.setAttribute('aria-label',headline.label+' '+cta.textContent);
+  }
  }
 };
 // The deck buttons and keyboard shortcuts share this hook in studio-ui.

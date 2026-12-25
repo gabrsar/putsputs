@@ -58,10 +58,13 @@
     ['#full', el => pressed(el) ? 'Sair da tela cheia' : 'Tela cheia', null, {
       keys: el => [pressed(el) ? 'Esc' : 'F']
     }],
+    ['#preset-reset', 'Restaurar padrão', null, {
+      detail: 'Restaura o padrão do visual e os ajustes de palco usados ao abri-lo. O som não muda.'
+    }],
     ['#hide-ui', 'Esconder controles', null, {
       detail: () => touchControls.matches
-        ? 'Com a interface desafixada, os controles somem após alguns segundos sem tocar na tela. Toque no visual para trazê-los de volta.'
-        : 'Com a interface desafixada, os controles somem se você deixar o mouse parado fora dos botões por um tempo. Mova o mouse para trazê-los de volta.',
+        ? 'Toque no visual para mostrar os controles de novo.'
+        : 'Para mostrar os controles de novo, clique, mova o mouse um pouco mais ou pressione H.',
       keys: () => touchControls.matches ? [] : ['H']
     }],
     ['#about-close,#library-close,#source-close,#capture-guide-close,#stage-color-close,#visual-credit-dialog button,[data-close-panel]',

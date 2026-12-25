@@ -10,10 +10,11 @@ fs.mkdirSync('.dev/performance',{recursive:true});
  try{
  const page=await b.newPage({viewport:{width:960,height:540}});
  await page.context().addCookies([{name:'putsputs-intro-v1',value:'done',url}]);
- await page.goto(url+'?preset=doom-fire');
+ // The merged fire preset uses the native host. Load a p5 canvas for comparisons.
+ await page.goto(url+'?preset=kaleido-glass');
  await page.waitForFunction(()=>typeof sketch!=='undefined'&&sketch?.noise&&drawCode);
  await page.evaluate(async()=>{sketch.noLoop();await PresetDependencies.load('Wireframe.draw()');});
- for(const name of ['terrain-history','avs-dot-plane','doom-fire','polarizer-film','analog-rhythm','wireframe-orbital']){
+ for(const name of ['terrain-history','avs-dot-plane','shader-fire','polarizer-film','analog-rhythm','wireframe-orbital']){
  const file='presets/'+name+'.js';
  const base=cp.execFileSync('git',['show','HEAD:'+file],{encoding:'utf8'}),now=fs.readFileSync(file,'utf8');
  const other=name==='wireframe-orbital'?cp.execFileSync('git',['show','HEAD:wireframe.js'],{encoding:'utf8'}):null;

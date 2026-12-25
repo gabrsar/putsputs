@@ -7,7 +7,7 @@ if (!s.aurum) {
  if(!gl)throw Error('Aurum requires WebGL 2');
  const program=(v,f)=>{const q=gl.createProgram();for(const [type,src] of [[gl.VERTEX_SHADER,v],[gl.FRAGMENT_SHADER,f]]){const sh=gl.createShader(type);gl.shaderSource(sh,src);gl.compileShader(sh);if(!gl.getShaderParameter(sh,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(sh));gl.attachShader(q,sh);gl.deleteShader(sh);}gl.linkProgram(q);if(!gl.getProgramParameter(q,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(q));return q;};
  const head='#version 300 es\nprecision highp float;precision highp int;\n';
- const full=head+`out vec2 uv;void main(){uv=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(uv*2.-1.,0.,1.);}`;
+ const full=head+`out vec2 uv;void main(){uv=vec2(float((gl_VertexID<<1)&2),float(gl_VertexID&2));gl_Position=vec4(uv*2.-1.,1.,1.);}`;
  const {sin,cos,PI,sqrt,exp,min,max,abs}=Math, tau=2*PI;
  let seed=(Number(a.seed)||1337)^12386;
  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -23,51 +23,124 @@ if (!s.aurum) {
  }
  const wood=[],foliage=[],leaves=[],dust=[],solid=[],trees=[],roads=[];
  // Parallel transport keeps the ribs continuous around bends.
- function tube(points,r,end,id,offset=0,steps=12){
+ function tube(points,r,end,id,offset=0,steps=12,profile=null){
   let p,U,total=offset,prev,ring;
   const path=[];
   const at=u=>curve(points,clamp(u)*(points.length-1));
   for(let j=0;j<=steps;j++){
    const t=j/steps,q=at(t),dir=unit(sub(at(t+.002),at(t-.002)));
    U=U?unit(add(U,dir,-dot(U,dir))):unit(cross(dir,abs(dir[1])>.9?[1,0,0]:up));
-   const R=(r+(end-r)*t)*(1+.075*sin(15*t+id));
+   const f=t*(points.length-1),i=min(points.length-2,Math.floor(f));
+   const R=(profile?r*(profile[i]+(profile[i+1]-profile[i])*(f-i)):r+(end-r)*t)*(1+.045*sin(18*t+id));
    if(j)total+=len(sub(q,p));
    const row=[...q,R,...U,total,...cross(dir,U),id];
    if(j){
     wood.push(...prev,...row);
     solid.push({p,q,r:max(R,ring),d:sub(q,p)});
    }
-   path.push({q,total});p=q;prev=row;ring=R;
+   path.push({q,total,r:R});p=q;prev=row;ring=R;
   }
   return {total,path};
  }
+ // Integer key = tree/bridge. The fractional part keeps a conductor's voice
+ // through every fork. Every leaf samples the distance of its own stem.
+ const conductors=[],junctions=[];
  function tree(pos,size,rich=true){
   const id=trees.length,node={pos,size,id,links:[]};trees.push(node);
-  const phase=rand()*tau,lean=rand()*.28-.14;
-  const point=(x,y,z)=>add(pos,[x+lean*y,y,z],size);
-  const trunk=[pos,point(-.085,.24,.02),point(.035,.52,0),point(.06,.71,.01),point(0,.93,0)];
-  tube(trunk,size*.144,size*.037,id,0,rich?27:7);
-  for(let k=0;k<(rich?7:3);k++){
-   const angle=phase+k*2.4;
-   const fiber=Array.from({length:8},(_,j)=>{
-    const t=j/7,a=angle+t*4,r=.113-.075*t;
-    return add(curve(trunk,4*t),[cos(a),0,sin(a)],size*r);
-   });
-   tube(fiber,size*.061,size*.012,id,0,rich?19:7);
-   const root=(r,y,b=0)=>point(r*cos(angle+b),y,r*sin(angle+b));
-   tube([fiber[1],root(.24,.005),root(.39,-.055,.24),root(.53,-.26,.36),root(.68,-.39,.17)],size*.089,.002*size,id,0,rich?15:6);
-  }
-  for(let k=0;k<(rich?23:10);k++){
-   const a=k*2.4+phase,h=rand(),w=(.96-.58*h)*(.78+.33*rand()),y=.74+.44*h;
-   const side=(r,v,b=0)=>point(w*r*cos(a+b),v,w*r*sin(a+b));
-   const start=curve(trunk,1.65+1.83*h),tip=side(1,y);
-   const branch=tube([start,side(.32,y-.19,.24),side(.72,y-.13,-.08),tip],size*.045,size*.006,id,size*(.43+.4*h),rich?12:4);
-   for(let i=0;i<(rich?10:4);i++){
-    const q=side(.61+.56*rand(),y+.107*rand()-.06,rand()*.68-.34);
-    if(rich&&i<5)tube([branch.path[7+i].q,mix(q,branch.path[7+i].q,.44),q],size*.013,.001*size,id,branch.path[7+i].total,4);
-    foliage.push(...q,size*(.13+.15*rand()),rand(),branch.total,id,0);
-    if(rich)for(let l=0;l<24;l++)leaves.push(...add(q,[rand()-.5,(rand()-.5)*.54,rand()-.5],size*.34),min(.6,size*.019),rand(),branch.total,id,1);
+  const point=(x,y,z)=>add(pos,[x,y,z],size);
+  const phase=rand()*tau;
+  function foliageTip(tip,key,r){
+   const {q,total}=tip;
+   foliage.push(...q,r,rand(),total,key,0);
+   if(!rich)return;
+   const a=rand()*tau;
+   for(let i=0;i<10;i++){
+    const theta=a+i*2.4,spread=r*(.08+.37*rand());
+    const p=add(q,[cos(theta),.5*rand()-.25,sin(theta)],spread);
+    leaves.push(...p,min(.63,r*.12)*(.5+.6*rand()),rand(),total,key,1);
    }
+  }
+  if(!rich){
+   const w=.06*sin(phase),base=tube([point(0,-.31,0),pos,point(w,.36,0),point(-w,.7,0),point(w,1,0)],.118*size,.013*size,id,0,9);
+   for(let k=0;k<7;k++){
+    const theta=phase+k*2.4,x=cos(theta),z=sin(theta),j=5+k%4,b=base.path[j],r=.6+rand()*.4-.11*(j-5);
+    const tip=tube([b.q,point(.31*x,(b.q[1]-pos[1])/size+.17,.3*z),point(x*r,.84+.12*(j-5),z*r)],.038*size,.004*size,id,b.total,5).path.at(-1);
+    foliageTip(tip,id,size*(.19+rand()*.14));
+   }
+   return node;
+  }
+  // Root foot, exit angle, shoulder height, reach, tip height and sweep.
+  // Deliberately unequal cantilevers leave sky between the upper masses.
+  const limbs=[
+   [-1.04,-3.28,.43,1.61,.71,-.19],[-2.64,-.46,.57,1.08,.91,.15],
+   [.52,2.48,.66,.93,1.14,.28],[2.45,.73,.46,1.03,.71,-.24],
+   [-.14,-1.67,.69,.65,1.23,.45],[1.55,3.02,.56,1.27,1.04,.32],
+   [-1.87,2.09,.68,.83,1.07,-.17],[3.18,.02,.73,.78,1.14,-.21],
+   [.98,-2.13,.49,.95,.68,.22]
+  ];
+  const spine=y=>.049*sin(9*y-1.15)+.042*y;
+  // A dark heart closes gaps behind the interlaced buttresses.
+  tube([point(-.03,-.18,0),point(spine(.12),.12,0),point(spine(.34),.34,0),point(spine(.56),.56,0),point(spine(.84),.84,0)],size*.117,size*.014,id+9/16,0,37);
+  for(const [k,[foot,out,h,reach,top,bend]] of limbs.entries()){
+   const key=id+k/16,scale=k<3?1:k<6?.83:.66;
+   const yaw=id===2?(phase-PI)*.024:phase;
+   const rootAngle=foot+yaw,theta=out+yaw;
+   const radial=(a,r,y,x=0)=>point(x+r*cos(a),y,r*sin(a));
+   const shoulder=spine(h);
+   function braid(y,turn,r){return radial(rootAngle+turn,r,y,spine(y));}
+   const root=radial(rootAngle+.1,.315,-.046);
+   // Extend the buttress down into the fog. Its attached end shares x=0.
+   const below=[radial(rootAngle-.35,1.53,-.87),radial(rootAngle+.10,1.02,-.235+.042*sin(k*3)),
+    radial(rootAngle+.19,.67,-.11+.051*sin(k*2)),radial(rootAngle+.12,.43,-.068),root];
+   tube(below.reverse(),.085*size*scale,0,key,0,28,[1.08,1.21,1.04,.6,.15]);
+   const side=(r,y,b=0)=>radial(theta+b,r,y,shoulder);
+   const points=[root,braid(.016,.20,.18),braid(.14,.59,.104),braid(h*.61,1.32+.31*sin(k),.092),
+    braid(h*.86,2.11+.44*sin(k),.079),side(.16,h,.09),side(reach*.43,h+(top-h)*(.49+.16*sin(k*3.8)),bend),
+    side(reach*.69,h+(top-h)*(k===0?.38:.66+.07*cos(k*2.7)),bend*.76),side(reach*.84,h+(top-h)*.86,-.04),side(reach,top)];
+   const main=tube(points,size*.085*scale,0,key,0,81,[1.08,1.19,1.02,.84,.81,.71,.53,.34,.19,.026]);
+   if(id===2)conductors.push(main.path);
+   // Secondary roots share the fork and disappear behind the main load.
+   for(const j of [6,11]){
+    const b=main.path[j],a=rootAngle+(j===6?-.55:.63);
+    tube([b.q,radial(a,.28,-.024),radial(a+.14,.52,-.13),radial(a+.3,.85,-.46)],b.r*.58,.003*size,key,b.total,19);
+   }
+   if(id===2){
+    // Hanging branchlets sit below the dense lobes, so the afterglow has
+    // a silhouette of its own. Each petiole is fixed to its actual node.
+    for(let j=0;j<6;j++){
+     const base=main.path[57+j*4],a=theta+.52*sin(k*17+j*11);
+     const length=6+10*(.5+.5*sin(47*j+k*3)),dx=cos(a)*length,dz=sin(a)*length;
+     const twig=tube([base.q,add(base.q,[dx*.4,-.6,dz*.4]),
+      add(base.q,[dx*.8,-length*.32,dz*.8]),add(base.q,[dx,-length*.86,dz])],
+      min(.37,base.r*.31),.026,key,base.total,13);
+     for(let u=5;u<=13;u++){
+      const petiole=twig.path[u],h=.5+.48*sin(u*13.5+j*4+k);
+      leaves.push(...petiole.q,(.35+.66*h)*(1.24-.029*u),h,petiole.total,key,3);
+     }
+    }
+   }
+   for(let j=0;j<10;j++){
+    const index=43+j*4,base=main.path[index],odd=j%2?1:-1;
+    const direction=theta+odd*(.44+rand()*.91),u=.16+rand()*.28,dy=.086+rand()*.18;
+    const at=(t,angle,y)=>add(base.q,[cos(angle)*u*t,y,sin(angle)*u*t],size);
+    const branch=tube([base.q,at(.23,theta+.27*odd,dy*.44),at(.56,direction,dy*.71),
+     at(.77,direction+.14*odd,dy*.76),at(1,direction,dy)],base.r*.51,0,key,base.total,16,[1,.77,.49,.29,.064]);
+    junctions.push([base.total,branch.path[0].total]);
+    for(let l=0;l<6;l++){
+     const c=branch.path[5+2*l],ang=direction+(l%2?-1:1)*(.58+rand()),r=.065+rand()*.105;
+     const p=add(c.q,[r*cos(ang),.024+rand()*.107,r*sin(ang)],size);
+     const end=tube([c.q,add(mix(c.q,p,.45),[.016*sin(ang),.022,0],size),p],
+      max(c.r*.48,size*.0017),.00046*size,key,c.total,6).path.at(-1);
+     foliageTip(end,key,size*(.045+rand()*.052));
+     if(id===2){
+      const off=add(end.q,[.05*cos(ang),.016+rand()*.04,.052*sin(ang)],size);
+      const twig=tube([end.q,mix(end.q,off,.55),off],size*.00095,size*.00016,key,end.total,3).path.at(-1);
+      foliageTip(twig,key,size*(.034+.042*rand()));
+     }
+    }
+    foliageTip(branch.path.at(-1),key,size*.064);
+   }
+   foliageTip(main.path.at(-1),key,size*.078);
   }
   return node;
  }
@@ -81,96 +154,101 @@ if (!s.aurum) {
   }
   Object.assign(road,{id,a,b,r});roads.push(road);a.links.push(road);b.links.push(road);
  }
- const home=tree([-5,0,0],34),next=tree([9,-4,-60],29),mother=tree([0,-13,-390],130);
- // Reserve the long sightline through the terraces.
+ const home=tree([-93,-51,-114],31),next=tree([111,-50,-221],35),mother=tree([0,-13,-390],130);
  const farStart=wood.length;
- for(let row=-3;row<=9;row++)for(let col=-7;col<=7;col++){
-  const x=col*49+rand()*29-14,z=-row*49+rand()*28-14;
-  if(abs(x)<39&&z>-95||Math.hypot(x,z+390)<105)continue;
-  const low=abs(x)<60&&z<0;
-  tree([x,low?-62-rand()*43:rand()*56-51,z],low?14+rand()*17:15+rand()*27,false);
+ // Low terraces frame the abyss without cutting across the silhouette.
+ for(let row=-3;row<=10;row++)for(let col=-7;col<=7;col++){
+  const x=col*55+rand()*32-16,z=-row*54+rand()*31-15;
+  if(Math.hypot(x,z+390)<177||abs(x)<99&&z<0)continue;
+  const h=14+rand()*23;
+  tree([x,-54-h*.5-rand()*63,z],h,false);
  }
  const farEnd=wood.length;
- // Individual blades gradually emerge from the mid-distance crown.
- for(let j=0;j<foliage.length;j+=8){
-  const [x,y,z,r,h,d,id]=foliage.slice(j,j+7);
-  if(id<3)continue;
-  for(let k=0;k<5;k++)leaves.push(x+r*(rand()-.5),y+r*(rand()-.65)*.7,z+r*(rand()-.5),.45+rand()*.44,rand(),d,id,1);
- }
- bridge(home,next,6,2.35);bridge(next,mother,28,3);
+ bridge(home,next,27,2.35);bridge(next,mother,44,3);
  for(const n of trees.slice(3)){
   const closest=trees.slice(0,n.id).filter(q=>q!==mother).sort((a,b)=>len(sub(n.pos,a.pos))-len(sub(n.pos,b.pos)));
-  for(const q of closest.slice(0,rand()<.28?2:1)){
-   if(abs(q.pos[1]-n.pos[1])>55&&n.links.length)continue;
-   bridge(n,q,5+rand()*10,1+rand()*1.6);
-  }
+  for(const q of closest.slice(0,rand()<.21?2:1))bridge(n,q,8+rand()*13,1+rand()*.86);
  }
- // A second, slightly lower arbor in front of the first opening.
- for(let j=0;j<6;j++){
-  const tip=[j*1.85-4,8.5+sin(j),7-j*1.6];
-  tube([[-7,11,1],[-4,9,tip[2]],tip],.43,.04,0,9,9);
-  for(let k=0;k<22;k++)leaves.push(...add(tip,[rand()-.5,rand()-.77,rand()-.5],3.7),.44+rand()*.69,rand(),13,0,1);
- }
- for(let i=0;i<38;i++){
-  const t=i*.59;leaves.push(-1+cos(t)*2,6+sin(t)*1.9,7-i*.29,.46+rand()*.64,rand(),5,0,1);
- }
- for(let i=0;i<4000;i++)dust.push(rand()*160-80,rand()*90-45,rand()*160-80,.012+.034*rand(),rand(),0,0,2);
+ for(let i=0;i<1700;i++)dust.push(rand()*160-80,rand()*90-45,rand()*160-80,.009+.019*rand(),rand(),0,0,2);
  const common=`
  uniform vec3 eye,F,X,Y;uniform float aspect,t,light,density,pan,mistLevel;
- uniform vec3 low,high;uniform vec4 front;uniform sampler2D grain,events;
+ uniform vec3 low,high;uniform vec4 front,lamps[3];uniform sampler2D grain,events,storm,sap;
  uniform highp sampler2DShadow shade;
- uniform bool baking;vec3 sun=normalize(vec3(.42,.54,-1.));
+ uniform bool baking,cloudReady;
+ vec3 sun=normalize(vec3(-.58,.78,-.57));
  vec3 lightSpace(vec3 p){
   vec3 x=normalize(cross(sun,vec3(0,1,0)));
-  vec3 d=p-vec3(0,0,-140);
-  return vec3(dot(d,x),dot(d,cross(x,sun)),-dot(d,sun))/520.;
+  vec3 d=p-vec3(0,30,-350);
+  return vec3(dot(d,x),dot(d,cross(x,sun)), -dot(d,sun))/vec3(285.,285.,820.);
  }
  float n(vec2 p){return texture(grain,p/256.).r;}
- float fb(vec2 p){return .5*n(p)+.26*n(p*2.16)+.14*n(p*4.7)+.1*n(p*10.4);}
- vec3 gold=vec3(1.,.365,.034);
+ float fb(vec2 p){return .5*n(p)+.27*n(p*2.16+17.3)+.15*n(p*4.7)+.08*n(p*10.4);}
+ const vec3 gold=vec3(1.,.385,.057);
  vec3 tone(vec3 c){
-  c=max(c*light,0.);
-  return pow(c/(1.+c),vec3(.51,.55,.59));
+  c=max(vec3(0.),light*c);
+  return sqrt(c/(1.+c));
+ }
+ float lamp(vec3 p,vec3 norm){
+  float energy=0.;
+  for(int i=0;i<3;i++){
+   vec3 v=lamps[i].xyz-p;
+   float d=dot(v,v);
+   energy+=lamps[i].w*max(0.,.25+dot(v,norm)*inversesqrt(1.+d))/(1.+d*.009);
+  }
+  return min(2.,energy);
+ }
+ vec3 background(vec3 ray){
+  vec2 q=vec2(atan(ray.x,-ray.z)*.425+.5,.565-asin(clamp(ray.y,-1.,1.))*.67);
+  vec3 clouds=texture(storm,q).rgb;
+  vec2 u=ray.xy*6.+ray.z*3.+eye.xz*.001;
+  float f=fb(u+vec2(.012*t,0.));
+  float veil=fb(u*2.8+f*3.7-vec2(t*.026,t*.01));
+  if(!cloudReady)clouds=vec3(.47,.64,.79)*pow(.35+veil,2.1);
+  vec3 c=clouds*clouds*vec3(1.18,.98,1.13)*(.61+.64*veil);
+  c+=vec3(.017,.032,.057)*veil;
+  float lowBank=1.-smoothstep(-.57,-.02,ray.y+(veil-.5)*.27);
+  c=mix(c,vec3(.016,.032,.053)*pow(.58+veil,2.),lowBank*.84);
+  return c;
  }
  vec3 air(vec3 c,float d,vec3 p){
-  float mist=smoothstep(2.,40.,-p.y+18.*(n(p.xz*.068+t*.012)-.5));
-  mist*=mistLevel*smoothstep(3.,105.,d)*(.25+.7*fb(p.xz*.087+t*.018));
-  float veil=1.-exp(-d*.0025-mist*.74);
-  c+=vec3(.36,.14,.04)*mist*fb(p.xz*.16+vec2(t*.027,0.));
-  return mix(c,vec3(.123,.036,.011)+mist*vec3(.43,.165,.066)*(.46+.95*max(0.,dot(normalize(p-eye),sun))),veil);
+  float v=fb(p.xz*.031+vec2(t*.021,.005*t)+p.y*.013);
+  float bank=1.-smoothstep(-59.,16.,p.y+47.*(v-.48));
+  float fall=1.-exp(-max(0.,d-22.)*.0011);
+  vec3 fog=mix(vec3(.003,.008,.016),vec3(.058,.107,.156),v*v);
+  float w=mistLevel*bank*smoothstep(2.,96.,d);
+  c=mix(c,fog,clamp(fall*.52+w*(.36+.32*v),0.,.94));
+  if(d>126.)c=mix(c,background(normalize(p-eye)),smoothstep(126.,258.,d)*.96);
+  return c;
  }`;
- const sky=program(full,head+common+`in vec2 uv;out vec4 o;
+ const sky=program(full,head+common+`
+ in vec2 uv;out vec4 o;
  void main(){
- vec3 ray=normalize(F+((uv.x*2.-1.)*aspect*X+(uv.y*2.-1.)*Y)*.58);
- vec2 q=ray.xy*5.+ray.z*vec2(2.,3.)+eye.xz*.004+vec2(t*.009,0.);
- float f=fb(q);float cloud=fb(q*3.+3.*f);
- float s=max(0.,dot(ray,sun));
- float below=smoothstep(.025,.42,-ray.y);
- vec3 toHeart=normalize(vec3(0.,87.,-390.)-eye);
- float halo=pow(max(0.,dot(ray,toHeart)),18.);
- vec2 sea=(eye.xz+ray.xz*max(10.,eye.y+45.)/max(.065,-ray.y))*.052;
- float banks=fb(sea+fb(sea*3.)+t*.018);
- vec3 c=vec3(.019,.006,.003)+vec3(1.,.49,.19)*(.125+pow(s,9.)*2.5+5.*pow(s,95.))*pow(.22+cloud,3.);
- c+=gold*pow(s,5.)*n(vec2(100.*(ray.x-.41)/(ray.y-1.3),.3))*.29;
- c=mix(c,vec3(1.,.43,.18)*pow(banks,3.)*2.8,below);
- c+=vec3(1.,.35,.056)*halo*pow(cloud+.29,4.)*1.67;
- c+=gold*pow(n(q*151.),32.)*.79;
- vec3 beacon=front.xyz-eye;
- float spread=length(cross(ray,beacon));
- if(dot(ray,beacon)>0.)c+=gold*front.w*exp(-spread*.21)*.33;
- o=vec4(tone(c),1.);
+  vec3 ray=normalize(F+((uv.x*2.-1.)*aspect*X+(uv.y*2.-1.)*Y)*.535);
+  vec3 c=background(ray);
+  o=vec4(tone(c),1.);
  }`);
  const view=common+`
  uniform sampler2D crown;
  out vec3 P,N;out vec4 info;out vec2 uv;
- vec4 project(vec3 p){if(baking)return vec4(lightSpace(p),1.);vec3 d=p-eye;float z=dot(d,F);return vec4(dot(d,X)/(.58*aspect),dot(d,Y)/.58,z*1.0001-.1,z);}
- float pulse(int id,float x){
+ vec4 project(vec3 p){if(baking)return vec4(lightSpace(p),1.);vec3 d=p-eye;float z=dot(d,F);return vec4(dot(d,X)/(.535*aspect),dot(d,Y)/.535,z*1.0001-.1,z);}
+ // Distances are world units from the root, including all upstream wood.
+ // A leaf holds the same arrival with a slower phosphorescent decay.
+ float pulse(float key,float x,float memory){
+  if(baking)return 0.;
+  int id=int(key);
+  float lane=fract(key)*16.;
   float v=0.;
   for(int i=0;i<4;i++){
    vec4 e=texelFetch(events,ivec2(id,i),0);
    float d=(e.x-x)*e.y;
-   v+=e.z*exp(-abs(d)*(d<0.?.92:.17));
-  }return min(2.,v);
+   float weight=id==2?(.19+.81*pow(.5+.5*cos(lane*2.08+e.w),2.)):.7;
+   v+=e.z*weight*exp(-abs(d)*(d<0.?.53:mix(.061,.008,memory)));
+  }
+  if(id==2){
+   vec2 pair=textureLod(sap,(vec2(x,lane)+.5)/vec2(512.,10.),0.).rg;
+   v+=mix(pair.r,pair.g,memory)*1.8;
+  }
+  return min(2.6,v);
  }`;
  const woodVertex=`
  layout(location=0)in vec4 A;layout(location=1)in vec4 B;layout(location=2)in vec4 C;
@@ -180,97 +258,157 @@ if (!s.aurum) {
  bool b=gl_VertexID%2==1;vec4 R=b?D:A,U=b?E:B,V=b?G:C;
  float x=float(gl_VertexID/2)/sides,ang=x*6.283185;
  N=cos(ang)*U.xyz+sin(ang)*V.xyz;
- P=R.xyz+R.w*N*(1.+.063*sin(ang*5.+U.w*.46)+.035*sin(ang*9.-U.w));
- uv=vec2(x,U.w);info=vec4(R.w,pulse(int(C.w),U.w),C.w,0.);
+ P=R.xyz+R.w*N*(1.+.049*sin(ang*5.+U.w*.23)+.031*sin(ang*8.-U.w*.39));
+ uv=vec2(x,U.w);info=vec4(R.w,pulse(C.w,U.w,0.),C.w,0.);
  gl_Position=project(P);
  }`;
  const bark=program(head+view+woodVertex,head+common+`
  in vec3 P,N;in vec4 info;in vec2 uv;out vec4 o;
  void main(){
- float d=length(P-eye),u=uv.x,v=uv.y;
- vec2 q=vec2(u*64.+v*1.4+info.z*7.,v*.85);
- q.x+=9.*fb(q*.29)+1.54*fb(q*2.);
- float f=fb(q*vec2(3.,2.)),groove=abs(fract(q.x*.125)-.5);
- float core=(1.-smoothstep(.004,.018+min(.045,fwidth(groove)),groove))*smoothstep(.31,.7,fb(q*.39));
- core+=pow(f,7.)*.76;
- float plasma=exp(-groove*14.)*(.16+low.z+info.y*3.);
- vec3 norm=normalize(N);
- float rim=pow(1.-abs(dot(normalize(eye-P),norm)),3.);
+ float d=length(P-eye),u=uv.x,v=uv.y,key=info.z,lane=fract(key)*16.;
+ float heart=1.-step(.1,abs(floor(key)-2.));
+ vec3 norm=normalize(N),eyeDir=normalize(eye-P);
+ float rim=pow(1.-abs(dot(eyeDir,norm)),3.);
  vec3 st=lightSpace(P)*.5+.5;
- float shadow=texture(shade,st-vec3(0,0,.00052));
- float lit=max(0.,dot(norm,sun)+.44*(f-.5))*(.16+.84*shadow);
- float flow=.45+.55*sin(v*.78-t*1.5+info.z);
- vec3 c=vec3(.105,.039,.015)*(.22+lit*3.5+rim)*pow(1.85*f,5.);
- c+=gold*(plasma*.075+core*(.23+flow+low.x+high.x*.35)*(.28+f)+info.y*(.14+core*4.));
- c+=vec3(1.,.84,.46)*info.y*core*4.;
- float fissure=abs(fract(u*3.+v*.053+.17*fb(q*.43)+.043*f)-.5);
- float lava=exp(-fissure*61.)*(.43+flow+low.x*.58+info.y*3.);
- c+=vec3(1.,.32,.018)*lava*2.7+vec3(1.,.78,.34)*pow(lava,2.);
- vec3 offset=front.xyz-P;
- float bounce=front.w*exp(-length(offset)*.32);
- c+=vec3(1.,.29,.022)*bounce*(.27+max(0.,dot(norm,normalize(offset))));
- float heart=1.-step(.1,abs(info.z-2.));
- float ember=pow(f,4.)*(.6+rim*2.)+core*1.3;
- c+=gold*ember*(.32+heart*6.8+low.y*.24);
- c+=vec3(1.,.7,.32)*pow(max(0.,ember-.35),2.)*heart;
- o=vec4(tone(air(c,d*(1.-heart*.67),P)),1.);
+ float shadow=texture(shade,st-vec3(0,0,.00024));
+ float w=fb(vec2(v*.084+lane*7.,u*8.));
+ vec2 q=vec2(u*51.+v*.09+key*13.+w*4.6,v*.24);
+ float ridge=fb(q),f=fb(vec2(q.x*4.+ridge*4.,q.y*2.6));
+ float fiber=smoothstep(.16,.84,.61*f+.39*ridge);
+ float lit=max(0.,dot(norm,sun)+.68*(fiber-.45))*(.14+.86*shadow);
+ vec3 c=(vec3(.0024,.0042,.0072)+vec3(.047,.084,.121)*lit*lit+vec3(.026,.046,.066)*rim)*(.27+1.64*fiber*fiber);
+ float a=u*3.+.58*w+.18*ridge+.055*f+sin(v*.076+lane)*.11+lane*.37;
+ float crack=abs(fract(a)-.5);
+ float aa=clamp(fwidth(a)*.39,.001,.16);
+ float core=1.-smoothstep(.006,.016+aa,crack);
+ float hair=exp(-abs(fract(q.x*.45+.21*f)-.5)*49.);
+ float thin=1.-smoothstep(.12,1.95,info.x);
+ float alive=info.y;
+ float remnant=heart*(.026+pow(max(0.,.5+.5*cos(lane*2.54+1.1)),3.)*.84);
+ remnant*=smoothstep(.06,.57,ridge)*(.32+.68*smoothstep(.27,.71,w));
+ float heat=remnant+alive*(3.16+1.32*f);
+ float split=abs(fract(a+.31*sin(12.*w+v*.15)+f*.085)-.5);
+ float beside=(1.-smoothstep(.003,.008+aa*.6,split))*smoothstep(.27,.62,ridge);
+ float veins=core*(.32+1.49*fiber)+.19*exp(-crack*15.)+.26*beside+.09*hair;
+ float glow=heat*(veins+thin*(.09+.09*ridge));
+ c+=gold*glow*1.7+vec3(1.,.72,.26)*glow*glow*.65;
+ c+=vec3(1.,.29,.034)*(lamp(P,norm)*.74*(.18+fiber)+alive*.049);
+ o=vec4(tone(air(c,d*(1.-heart*.68),P)),1.);
  }`);
  const leaf=program(head+view+`
  layout(location=0)in vec4 A;layout(location=1)in vec4 B;
  void main(){
  int i=gl_VertexID;uv=vec2(i%2,i/2)*2.-1.;
  P=A.xyz;float d=length(P-eye),k=B.w,r=A.w;
- float angle=(B.x-.5)*(k==0.?.42:5.)+.09*sin(t+B.x*37.);
+ float angle=(B.x-.5)*(k==0.?1.14:5.)+.09*sin(t+B.x*37.);
  vec3 x=X,y=Y;
  if(k==1.){
-  r*=1.-smoothstep(17.,36.,d);
+  r*=1.-smoothstep(30.,79.,d);
   x=normalize(vec3(cos(B.x*51.),.12,sin(B.x*51.)));y=normalize(cross(x,vec3(-x.z,.43,x.x)));
  }
+ if(k==0.)r*=(.14+.99*smoothstep(16.,52.,d));
+ if(k==3.){
+  float phase=32.*B.x+.17*sin(t*.76+B.x*18.);
+  x=normalize(vec3(cos(phase),-.36-.62*B.x,sin(phase)));
+  y=normalize(cross(x,vec3(.2,1.,-.25)));
+  P+=x*r;angle=0.;
+ }
  if(k==2.)P=eye+mod(A.xyz-eye+vec3(0.,t*.29,0.)+60.,120.)-60.;
- vec2 w=uv*vec2(1.,k==0.?.47:k==1.?.42:1.);
+ vec2 w=uv*vec2(1.,k==0.?.63:k==2.?1.:.42);
  w=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*w;
  P+=(x*w.x+y*w.y)*r;
- info=vec4(B.x,pulse(int(B.z),B.y),B.z,k);
+ info=vec4(B.x,k==2.?0.:pulse(B.z,B.y,.95+.05*B.x),B.z,k);
  gl_Position=project(P);
  }`,head+common+`
  uniform sampler2D crown;in vec3 P,N;in vec4 info;in vec2 uv;out vec4 o;
  void main(){
  float d=length(P-eye),k=info.w,h=info.x;
- float flare=high.y*smoothstep(.35,.99,sin(h*42.+t*2.+pan*sign(P.x)));
+ float carried=info.y;
+ float hero=1.-step(.1,abs(floor(info.z)-2.));
  vec3 c;float alpha=1.;
  if(k<.5){
+  if(h>density)discard;
   vec4 a=texture(crown,uv*.5+.5);
-  if(a.a<.43||h>density)discard;
-  float v=a.r*(.42+uv.y*.49+h*.54);
-  v*=.54+.89*fb(uv*5.+h*74.);
-  if(dot(uv,uv)>.63+.67*(fb(uv*8.+h*34.)-.32))discard;
-  c=vec3(1.,.35,.032)*(.012+v*v*3.9)*(1.+flare+info.y+high.x*.31);
-  c+=vec3(1.,.84,.3)*pow(v,5.)*2.;
-  if(info.z==2.)c*=vec3(6.7,4.7,2.7)*(.65+.75*smoothstep(60.,125.,P.y));
- }else if(k<1.5){
+  if(a.a<.4)discard;
+  float edge=dot(uv,uv);
+  float leaf=a.r*(.8+uv.y*.41)*(.29+1.03*h);
+  float lightness=leaf*leaf+edge*.041;
+  c=vec3(.002,.004,.006)+vec3(.073,.132,.183)*lightness;
+  float pollen=pow(a.r,3.)*smoothstep(.33,.78,h);
+  float charge=carried*(.025*leaf+pollen*2.4);
+  c+=gold*(charge+.027*hero*pollen)+vec3(.56,.32,.028)*charge*charge;
+ }else if(k<1.5||k==3.){
   float x=uv.x,y=abs(uv.y+.11*sin(3.*x)),edge=1.-x*x-y*y-.73*abs(x*y)-.09*abs(x);
-  edge+=.023*sin(52.*x+h*24.);
+  edge+=.017*sin(52.*x+h*24.);
   if(edge<0.)discard;
-  float grainy=fb(uv*14.+h*43.);
-  float veins=abs(fract(5.*x-y*2.4-y*y*.77+grainy*.12)-.5);
-  float vein=exp(-y*69.)+.62*exp(-veins*41.)+.13*exp(-abs(fract(x*17.+y*5.+grainy)-.5)*18.);
-  float run=exp(-abs(fract(.3*x-.55*t+h*.32)-.5)*10.);
-  c=vec3(1.,.29,.027)*pow(grainy,4.)*3.2+vec3(1.,.57,.125)*((.46+run*2.+flare*2.+info.y*4.)*vein+(.41+high.z)*exp(-edge*37.));
-  alpha=.72+grainy*.24;
+  float noise=fb(uv*13.+h*43.);
+  float veins=abs(fract(5.*x-y*2.+.34*noise)-.5);
+  float vein=exp(-y*69.)+.62*exp(-veins*34.)+.13*exp(-abs(fract(x*17.+y*5.+noise)-.5)*18.);
+  float phosphor=carried*(.23+.78*h)*(k==3.?2.7:1.);
+  c=vec3(.011,.027,.042)*(.3+noise+vein)+gold*(.012+phosphor)*(.2+vein*2.3+exp(-edge*28.));
+  alpha=.61+noise*.31;
+  if(k==3.)c+=gold*(.042+.32*vein)*(.12+h*h*.51);
  }else{
   if(length(uv)>1.)discard;
-  c=gold*(1.+high.z*4.);alpha=(1.-length(uv))*(.64+.35*sin(t*2.+h*89.));
+  c=mix(vec3(.11,.22,.36),gold,step(.77,h))*(.55+high.z*1.3);
+  alpha=(1.-length(uv))*(.31+.18*sin(t*.41+h*89.));
  }
- o=vec4(tone(air(c,info.z==2.?d*.41:d,P)),alpha);
+ o=vec4(tone(air(c,d*(1.-hero*.68),P)),alpha);
+ }`);
+ // Isolate only warm radiance. Two low-resolution convolutions leave the
+ // unlit edge detail intact. The sky never contributes to the amber halo.
+ const glow=program(full,head+`
+ in vec2 uv;out vec4 o;uniform sampler2D source;uniform vec2 axis;uniform bool extract;uniform vec4 eddies[9];uniform float aspect;
+ vec3 pick(vec2 u){
+  vec3 c=texture(source,u).rgb;
+  return extract?c*smoothstep(.085,.46,c.r-c.b):c;
+ }
+ void main(){
+  vec3 c=pick(uv)*.227;
+  c+=(pick(uv+1.385*axis)+pick(uv-1.385*axis))*.316;
+  c+=(pick(uv+3.231*axis)+pick(uv-3.231*axis))*.0705;
+  float opening=0.;
+  if(!extract){
+   for(int i=0;i<9;i++){
+    vec2 v=(uv-eddies[i].xy)*vec2(aspect,1.)*eddies[i].z;
+    opening=max(opening,eddies[i].w/(1.+dot(v,v)));
+   }
+  }
+  o=vec4(c,opening);
+ }`);
+ const finish=program(full,head+`
+ in vec2 uv;out vec4 o;uniform sampler2D scene,halo,grain;uniform float t,mistLevel;
+ void main(){
+  vec4 scattered=texture(halo,uv);
+  vec3 base=texture(scene,uv).rgb,hot=scattered.rgb;
+  vec2 q=uv*vec2(.037,.022)+vec2(t*.00038,-t*.00018);
+  float curl=texture(grain,q*.59).r;
+  float fog=.6*texture(grain,q+curl*.008).r+.4*texture(grain,q*2.7+curl*.015).r;
+  float eddy=scattered.a*(.48+1.19*fog);
+  float mist=1.-smoothstep(.035,.415,uv.y+.255*(fog-.5));
+  float bank=mistLevel*(mist*(.33+.86*fog)+.06*fog);
+  float hole=smoothstep(.02,.64,eddy+.83*hot.r);
+  vec3 c=mix(base,vec3(.149,.245,.337)*(.43+1.04*fog),min(.94,bank*(1.-hole)));
+  c+=vec3(1.,.53,.145)*eddy*(1.-.65*hole)*fog*.40*mistLevel;
+  c+=hot*(.85+1.04*fog)*(1.-c);
+  c*=1.-.38*dot(uv-.5,uv-.5);
+  o=vec4(c,1.);
  }`);
  // Procedural leaf clusters with overlapping shadowed sprays.
  const atlas=document.createElement('canvas');atlas.width=atlas.height=512;
  const ctx=atlas.getContext('2d');
- for(let i=0;i<175;i++){
-  let a=tau*rand(),r=sqrt(rand()),x=256+194*r*cos(a),y=256+181*r*sin(a);
-  for(let j=0;j<215;j++){
-   const b=rand()*tau,u=rand()**.45,v=u*sin(b),l=Math.floor(255*(.19+.8*rand())*(.72+.48*v));
-   ctx.fillStyle='rgb('+l+',0,0)';ctx.beginPath();ctx.ellipse(x+u*cos(b)*54,y+v*68,2+rand()*6,1+rand()*3,b,0,tau);ctx.fill();
+ // Several off-centre lobes and torn negative spaces break up the skyline.
+ for(let i=0;i<32;i++){
+  const a=i*2.4,r=.29+.65*rand(),x=252+150*r*cos(a),y=259+132*r*sin(a);
+  for(let j=0;j<10;j++){
+   const b=rand()*tau,u=rand(),cx=x+u*cos(b)*68,cy=y+u*sin(b)*91;
+   const shade=.26+.67*rand();
+   for(let l=0;l<51;l++){
+    const angle=rand()*tau,v=sqrt(rand()),dx=cos(angle)*v,dy=sin(angle)*v;
+    const light=Math.floor(255*min(1,(.25+.75*rand())*shade*(.74+.5*dy)));
+    ctx.fillStyle='rgb('+light+',0,0)';
+    ctx.beginPath();ctx.ellipse(cx+dx*33,cy+dy*39,2+rand()*6,1.5+rand()*3,angle,0,tau);ctx.fill();
+   }
   }
  }
  const textures=[],buffers=[],arrays=[];
@@ -311,6 +449,67 @@ if (!s.aurum) {
  gl.uniform1f(gl.getUniformLocation(shadowProgram,'sides'),5);distant(12);
  gl.deleteProgram(shadowProgram);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.deleteFramebuffer(fb);
  gl.activeTexture(gl.TEXTURE2);
+ // Color attachments are allocated only when the host actually resizes.
+ const target=(unit,withDepth=false)=>{
+  const tex=gl.createTexture(),buffer=gl.createFramebuffer(),depthBuffer=withDepth?gl.createRenderbuffer():null;
+  textures.push(tex);gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,tex);
+  for(const f of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,f,gl.LINEAR);
+  for(const f of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,f,gl.CLAMP_TO_EDGE);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,buffer);
+  gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);
+  if(depthBuffer){gl.bindRenderbuffer(gl.RENDERBUFFER,depthBuffer);gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,depthBuffer);}
+  let w=0,h=0;
+  return {unit,buffer,depthBuffer,bind(x,y){
+   gl.bindFramebuffer(gl.FRAMEBUFFER,buffer);gl.viewport(0,0,x,y);
+   if(w===x&&h===y)return;
+   w=x;h=y;gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(gl.TEXTURE_2D,tex);
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+   if(depthBuffer){
+    gl.bindRenderbuffer(gl.RENDERBUFFER,depthBuffer);gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT24,w,h);
+   }
+  }};
+ };
+ const scene=target(5,true),horizontal=target(6),halo=target(7);
+ const clouds=gl.createTexture(),image=new Image();textures.push(clouds);
+ gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,clouds);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array([0,0,0,255]));
+ for(const f of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,f,gl.MIRRORED_REPEAT);
+ gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+ let cloudReady=false;
+ image.onload=()=>{
+  gl.activeTexture(gl.TEXTURE4);gl.bindTexture(gl.TEXTURE_2D,clouds);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,image);
+  gl.generateMipmap(gl.TEXTURE_2D);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+  gl.activeTexture(gl.TEXTURE2);
+  cloudReady=true;
+ };
+ image.src=new URL('/assets/aurum/tempest.webp',location.href).href;
+ // Horizontal address is arc length, row is the root family. Both channels
+ // are sampled with the same coordinates at a fork, even on the last twig.
+ const sap=gl.createTexture(),current=new Uint8Array(512*10*2);
+ textures.push(sap);gl.activeTexture(gl.TEXTURE8);gl.bindTexture(gl.TEXTURE_2D,sap);
+ gl.texImage2D(gl.TEXTURE_2D,0,gl.RG8,512,10,0,gl.RG,gl.UNSIGNED_BYTE,null);
+ for(const f of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,f,gl.LINEAR);
+ for(const f of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,f,gl.CLAMP_TO_EDGE);
+ gl.activeTexture(gl.TEXTURE2);
+ const lamps=new Float32Array(12),notes=[],lastNote=Array(3).fill(-100);
+ // The R channel fades quickly. G stores light in the phosphor after arrival.
+ function illuminate(note,now){
+  const age=now-note.born,x=age*note.velocity;
+  const start=min(511,Math.floor(x)),elapsed=age-start/note.velocity;
+  const loss=note.velocity*(.043+.012*note.band);
+  const barkStep=exp(-loss/note.velocity),petalStep=exp(-1.01/note.velocity);
+  for(let lane=0;lane<10;lane++){
+   const affinity=.027+.973*(.5+.5*cos(lane*2.18-note.phase))**5;
+   const power=note.gain*affinity*141;
+   let wood=power*exp(-elapsed*loss),petal=power*exp(-elapsed*1.01);
+   for(let i=(lane*512+start)*2,j=start;j>=0&&petal>.6;j--,i-=2){
+    current[i]=max(current[i],Math.round(wood));
+    current[i+1]=max(current[i+1],Math.round(petal));
+    wood*=barkStep;petal*=petalStep;
+   }
+  }
+ }
  const waves=[],front=new Float32Array(4);let branchIndex=0;
  function strike(origin,now,force,large){
   const dist=new Map([[origin,0]]),queue=[origin],paths=[],visited=new Set(),reached=new Map();
@@ -338,12 +537,47 @@ if (!s.aurum) {
  const bands=Array(6).fill(0),peak=bands.slice(),hz=[20,60,180,500,2000,6000,16000];
  let baseline=0,last=-100,global=-100,quiet=0;
  function music(a,dt,now,o,eye){
+  const onsets=[];
   for(let i=0;i<6;i++){
    const v=a.energy?.(hz[i],hz[i+1])||0;
    peak[i]=max(.16,v,peak[i]*exp(-dt*.32));
    const goal=clamp(v/peak[i])*(o.response??1);
+   const since=now-lastNote[i>>1];
+   if(v>.026&&since>(i<2?.19:.15)){
+    if(goal-bands[i]>.21)onsets.push([i,goal-bands[i]]);
+    else if(goal>.39&&since>1.12)onsets.push([i,goal*.47]);
+   }
    bands[i]+=(goal-bands[i])*(1-exp(-dt*(goal>bands[i]?22+i*5:[3,6,4,3,9,16][i])));
   }
+  // Keep per-band attacks separate from the bridge wave scheduler. Nearby
+  // partials in a single analysis frame share one launch per family.
+  onsets.sort((x,y)=>y[1]-x[1]);
+  const groups=new Set();
+  for(const [band,gain] of onsets){
+   const family=band>>1;
+   if(groups.has(family))continue;
+   groups.add(family);lastNote[family]=now;
+   notes.push({band,born:now,velocity:113+band*26,gain:min(1.55,gain*1.65),phase:family*2.094+band*.13});
+  }
+  while(notes.length&&(now<notes[0].born||now-notes[0].born>9))notes.shift();
+  current.fill(0);lamps.fill(0);
+  function sourceAt(path,d,force,index){
+   if(d<0||d>path.at(-1).total)return;
+   let j=1;while(j<path.length-1&&path[j].total<d)j++;
+   const a=path[j-1],b=path[j];
+   lamps.set(mix(a.q,b.q,(d-a.total)/(b.total-a.total)),index*4);
+   lamps[index*4+3]=force;
+  }
+  let lit=0;
+  for(let k=0;k<notes.length;k++){
+   const note=notes[notes.length-1-k],d=(now-note.born)*note.velocity;
+   illuminate(note,now);
+   const path=conductors[(note.band>>1)+3*(note.band%2)];
+   if(lit<3&&d>=0&&d<=path.at(-1).total)sourceAt(path,d,note.gain,lit++);
+  }
+  gl.activeTexture(gl.TEXTURE8);
+  gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,512,10,gl.RG,gl.UNSIGNED_BYTE,current);
+  gl.activeTexture(gl.TEXTURE2);
   const bass=.3*bands[0]+.7*bands[1],attack=bass-baseline,r=a.rhythm||{};
   const rawBass=max(a.energy?.(20,60)||0,a.energy?.(60,180)||0);
   if(rawBass<.035)quiet+=dt;
@@ -360,7 +594,8 @@ if (!s.aurum) {
    const x=(now-start)*speed;
    for(const [id,d,dir,v,l] of paths){
     const j=(i*width+id)*4;
-    field[j]=dir>0?x-d:l-x+d;field[j+1]=dir;field[j+2]=v;
+    field[j]=dir>0?x-d:l-x+d;field[j+1]=dir;field[j+2]=v;field[j+3]=start*.44;
+    if(id===mother.id&&lit<3)sourceAt(conductors[3],x-d,v,lit++);
     if(l&&x>=d&&x<=d+l){
      const path=roads[id-trees.length].path;
      let k=1;while(k<path.length-1&&path[k].total<field[j])k++;
@@ -392,10 +627,24 @@ if (!s.aurum) {
   }
   return point;
  }
- const route=[[.6,6.1,9],[2,5,4],[2.6,3.2,-1],[.4,1.8,-8],[1,.2,-16],[2,-3.6,-30],[5,-2,-44],[1,2,-55],[-6,8,-66],[-13,12,-80],[-15,12,-98],[-21,6,-119]];
- const z=s.aurum={front,canvas,gl,phase:0,eye:route[0],bands,waves,trees,roads};
+ // The first pass keeps one fork in sight as the scale changes. Then a
+ // continuous camera spline drifts below the boughs and back over the abyss.
+ const route=[
+  [18,28,-90],[-14,31,-116],[-41,27,-161],[-70,15,-211],[-88,7,-247],
+  [-90,15,-293],[-64,27,-316],[-44,40,-321],[-22,46,-311],[15,45,-293],
+  [55,72,-279],[99,59,-240],[107,49,-192],[76,47,-161],[40,48,-144]
+ ];
+ const looks=[
+  [-5,68,-390],[-2,64,-390],[-3,55,-390],[-6,48,-390],[-12,40,-390],
+  [-10,31,-390],[0,38,-390],[-5,47,-390],[-21,52,-395],[-10,61,-390],
+  [6,76,-390],[0,63,-390],[0,58,-390],[0,55,-390],[0,55,-390]
+ ];
+ const count=route.length;
+ const closed=(path,t)=>curve([path.at(-1),...path,path[0],path[1]],t+1);
+ const z=s.aurum={front,canvas,gl,phase:0,eye:[...route[0]],bands,waves,trees,roads,conductors,junctions,current,lamps,
+  get cloudReady(){return cloudReady;}};
  const abort=new AbortController(),keys=new Set();
- let opening=true,mode=0,setting=0,drag=null,yaw=0,pitch=0,forward=[0,0,-1],velocity=[0,0,0],road,index,sign,drive=0;
+ let mode=0,setting=0,drag=null,yaw=0,pitch=0,forward=unit(sub(looks[0],route[0])),velocity=[0,0,0],road,index,sign,drive=0;
  function change(m){
   mode=m;keys.clear();drive=0;
   yaw=Math.atan2(forward[0],-forward[2]);pitch=Math.asin(forward[1]);
@@ -408,7 +657,8 @@ if (!s.aurum) {
    sign=index>(road.path.length-1)/2?-1:1;
   }
   if(!m){
-   opening=false;route.splice(0,route.length,z.eye,add(z.eye,forward,8));z.phase=0;
+   let closest=Infinity;
+   route.forEach((pt,j)=>{const d=len(sub(z.eye,pt));if(d<closest){closest=d;z.phase=j;}});
   }
  }
  function listen(event,fn){window.addEventListener(event,fn,{signal:abort.signal});}
@@ -447,38 +697,10 @@ if (!s.aurum) {
     if(index<=0||index>=road.path.length-1)change(0);
    }else look=sub(target,z.eye);
   }else{
-   while(route.length<z.phase+4){
-    if(route.length%8===0){
-     const end=route.at(-1),nearby=roads.filter(edge=>edge.r<3&&edge.b.pos[1]>-48&&edge.a.pos[1]>-48&&len(sub(edge.path[Math.floor(edge.path.length/2)].q,end))<84);
-     if(nearby.length){
-      const edge=nearby[Math.floor(rand()*nearby.length)],mid=edge.path[Math.floor(edge.path.length/2)].q;
-      const under=add(mid,up,-edge.r-3),side=unit(cross(sub(edge.b.pos,edge.a.pos),up));
-      route.push(avoid(add(under,side,8)),avoid(under),avoid(add(under,side,-10)),avoid(add(edge.b.pos,[.44,.84,.15],edge.b.size)));
-      continue;
-     }
-    }
-    if(route.length%8===0){
-     const n=trees[3+Math.floor(rand()*(trees.length-3))];
-     const destination=add(n.pos,[.6,.73,0],n.size),end=route.at(-1);
-     route.push(avoid(add(end,unit(sub(destination,end)),19)));continue;
-    }
-    const end=route.at(-1),dir=unit(sub(end,route.at(-2)));
-    const candidate=trees.slice(0,3).concat(trees.slice(3).filter(n=>len(sub(n.pos,end))<106&&n.pos[1]>-45));
-    const n=candidate[Math.floor(rand()*candidate.length)],v=rand()*tau;
-    const dest=add(n.pos,[cos(v)*.65,rand()*1.1-.14,sin(v)*.65],n.size);
-    const heading=unit(add(dir,unit(sub(dest,end)),1.25));
-    const q=add(end,heading,15+rand()*9);
-    q[1]=max(-38,min(37,q[1]));route.push(avoid(q));
-   }
-   if(z.phase>24){opening=false;route.splice(0,16);z.phase-=16;}
-   const gap=len(sub(route[Math.floor(z.phase)+1],route[Math.floor(z.phase)]));
-   z.phase+=min(.18,step*min(.43,(4.3+drive*2.8)/max(1,gap)));
-   target=curve(route,z.phase);
-   look=sub(curve(route,z.phase+1.35),target);
-   if(opening&&z.phase<12){
-    look=add(look,[0,0,-5]);
-    look=mix(unit(look),unit(sub([0,56,-390],target)),clamp((z.phase-6.5+drive)*.44)*clamp((12-z.phase)*.65));
-   }else if(drive>.62)look=mix(unit(look),unit(sub([0,56,-390],target)),clamp((drive-.62)*2.4));
+   const k=Math.floor(z.phase),gap=len(sub(route[(k+1)%count],route[k]));
+   z.phase=(z.phase+step*(3.65+min(1,drive)*1.65)/max(16,gap))%count;
+   target=closed(route,z.phase);
+   look=sub(closed(looks,z.phase),target);
   }
   // Look ahead along the path and start sliding before contact.
   if(mode!==1){
@@ -500,6 +722,26 @@ if (!s.aurum) {
   z.mode=mode;
   return forward;
  }
+ // Project a short history of the actual paths. The mist follows the wood
+ // through camera turns, rather than leaving a trail in screen coordinates.
+ const eddies=new Float32Array(36);
+ function projectMist(now,F,X,Y,aspect){
+  eddies.fill(0);let count=0;
+  for(let i=notes.length-1;i>=0&&count<9;i--){
+   const note=notes[i],age=now-note.born;
+   if(age<0||age>4.8)continue;
+   const path=conductors[(note.band>>1)+3*(note.band%2)];
+   for(const j of [1,24,50,70,80]){
+    const point=path[j],elapsed=age-point.total/note.velocity;
+    if(elapsed<0||elapsed>2.7)continue;
+    const rel=sub(point.q,z.eye),depth=dot(rel,F);
+    if(depth<1)continue;
+    const amount=note.gain*(1-exp(-elapsed*10))*exp(-elapsed*1.32);
+    eddies.set([.5+dot(rel,X)/(depth*1.07*aspect),.5+dot(rel,Y)/(depth*1.07),depth/(21+elapsed*17),amount],count*4);
+    if(++count===9)break;
+   }
+  }
+ }
  function frame(p,a){
   const dt=min(.1,a.analysisDt??.016),now=a.analysisTime??a.time,o=a.presetParams||{};
   music(a,dt,now,o,z.eye);
@@ -507,28 +749,51 @@ if (!s.aurum) {
   const X=unit(cross(F,up)),Y=cross(X,F);
   const scale=(a.shaderScale??1)*(o.detail??1),w=max(1,Math.round(p.width*scale)),h=max(1,Math.round(p.height*scale));
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
-  const sides=14;
+  const sides=18;
   function use(pr){
    gl.useProgram(pr);
    const loc=k=>gl.getUniformLocation(pr,k);
    for(const [k,v] of Object.entries({eye:z.eye,F,X,Y,low:bands.slice(0,3),high:bands.slice(3)}))gl.uniform3fv(loc(k),v);
    for(const [k,v] of Object.entries({sides,aspect:w/h,t:a.time,light:o.radiance??1,density:o.groves??1,mistLevel:o.goldenMist??1,pan:a.stereo?.available?a.stereo.balance||0:0}))gl.uniform1f(loc(k),v);
-   gl.uniform4fv(loc('front'),front);gl.uniform1i(loc('shade'),3);gl.uniform1i(loc('crown'),1);gl.uniform1i(loc('events'),2);
+   gl.uniform4fv(loc('front'),front);
+   gl.uniform4fv(loc('lamps[0]'),lamps);gl.uniform1i(loc('sap'),8);
+   gl.uniform1i(loc('storm'),4);gl.uniform1i(loc('cloudReady'),cloudReady?1:0);
+   gl.uniform1i(loc('shade'),3);gl.uniform1i(loc('crown'),1);gl.uniform1i(loc('events'),2);
   }
-  gl.viewport(0,0,w,h);gl.clear(gl.DEPTH_BUFFER_BIT);gl.disable(gl.DEPTH_TEST);
-  use(sky);gl.drawArrays(gl.TRIANGLES,0,3);
-  gl.enable(gl.DEPTH_TEST);use(bark);timber((sides+1)*2);gl.uniform1f(gl.getUniformLocation(bark,"sides"),5);distant(12);
-  use(leaf);crowns(4);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+  scene.bind(w,h);gl.clear(gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);
+  use(bark);timber((sides+1)*2);gl.uniform1f(gl.getUniformLocation(bark,"sides"),5);distant(12);
+  use(leaf);crowns(4);gl.bindVertexArray(null);
+  gl.depthFunc(gl.LEQUAL);use(sky);gl.drawArrays(gl.TRIANGLES,0,3);gl.depthFunc(gl.LESS);
+  gl.useProgram(leaf);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
   close(4);pollen(4);gl.disable(gl.BLEND);gl.bindVertexArray(null);
+  gl.disable(gl.DEPTH_TEST);
+  const bw=max(1,Math.ceil(w/5)),bh=max(1,Math.ceil(h/5));
+  gl.useProgram(glow);
+  projectMist(now,F,X,Y,w/h);
+  gl.uniform4fv(gl.getUniformLocation(glow,'eddies[0]'),eddies);
+  gl.uniform1f(gl.getUniformLocation(glow,'aspect'),w/h);
+  function blur(to,from,x,y,extract){
+   to.bind(bw,bh);gl.uniform1i(gl.getUniformLocation(glow,'source'),from.unit);
+   gl.uniform2f(gl.getUniformLocation(glow,'axis'),x,y);gl.uniform1i(gl.getUniformLocation(glow,'extract'),extract);
+   gl.drawArrays(gl.TRIANGLES,0,3);
+  }
+  blur(horizontal,scene,1/bw,0,1);blur(halo,horizontal,0,1/bh,0);
+  gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);
+  gl.useProgram(finish);
+  gl.uniform1i(gl.getUniformLocation(finish,'scene'),scene.unit);gl.uniform1i(gl.getUniformLocation(finish,'halo'),halo.unit);
+  gl.uniform1i(gl.getUniformLocation(finish,'grain'),0);gl.uniform1f(gl.getUniformLocation(finish,'t'),a.time);
+  gl.uniform1f(gl.getUniformLocation(finish,'mistLevel'),o.goldenMist??1);
+  gl.drawArrays(gl.TRIANGLES,0,3);gl.activeTexture(gl.TEXTURE2);
   if(a.directWebGL&&a.presentWebGL)a.presentWebGL(canvas);else p.drawingContext.drawImage(canvas,0,0,p.width,p.height);
  }
  z.frame=frame;
  s.dispose=()=>{
-  abort.abort();
+  abort.abort();image.onload=null;
+  for(const b of [scene,horizontal,halo]){gl.deleteFramebuffer(b.buffer);if(b.depthBuffer)gl.deleteRenderbuffer(b.depthBuffer);}
   for(const b of buffers)gl.deleteBuffer(b);
   for(const v of arrays)gl.deleteVertexArray(v);
   for(const t of textures)gl.deleteTexture(t);
-  for(const pr of [sky,bark,leaf])gl.deleteProgram(pr);
+  for(const pr of [sky,bark,leaf,glow,finish])gl.deleteProgram(pr);
   gl.getExtension('WEBGL_lose_context')?.loseContext();
  };
 }

@@ -6,6 +6,8 @@ uniform vec3 iResolution;
 uniform float iTime;
 uniform sampler2D iAudio;
 uniform vec4 iLook;
+uniform float iBandAdvance[18];
+uniform vec4 iStrikes[2]; // age, strength, position, dominant band
 uniform vec4 iPulseTint; // dominant frequency RGB + attack envelope
 uniform float espessura; // @slider 0.45 2 0.01 1
 uniform float audioAmount; // @slider 0 1 0.01 0.72
@@ -46,68 +48,78 @@ float stroke(float d,float halfWidth){
   float w=halfWidth*espessura;
   return sat((w-abs(d))/px+.5)*min(1.,2.*w/px);
 }
-// Paired polished wires and frosted tracks. Each pair crosses the frame
-// together once every five source seconds, with a slight depth parallax.
-// Top intercept, packet midpoint, axial pitch, diffusion of the emulsion.
-const vec4 s26Tracks[24] = vec4[24](
-  vec4(102, 626,2470,1.), vec4(152, 557,2580,0.),
-  vec4(126,-140,2470,.91),vec4(175,-242,2580,0.),
-  vec4(212,-453,2460,.78),vec4(257,-547,2560,0.),
-  vec4(228, 643,2470,.88),vec4(290, 563,2570,0.),
-  vec4(323, 844,2470,.94),vec4(373, 795,2560,0.),
-  vec4(339, 167,2460,.85),vec4(396,  75,2580,0.),
-  vec4(384,-1018,2460,1.),vec4(431,-1075,2570,0.),
-  vec4(410, 870,2480,.87),vec4(449, 848,2580,0.),
-  vec4(418, 189,2460,1.), vec4(459, 128,2570,0.),
-  vec4(431,-526,2460,.84),vec4(481,-611,2580,0.),
-  vec4(472, 470,2460,.95),vec4(518, 379,2580,0.),
-  vec4(504,-596,2470,.93),vec4(552,-691,2580,0.)
-);
+// A moving highlight runs from the tail towards the tip on each attack.
+float s26Glint(vec4 hit,float along){
+  return hit.y*(1.-smoothstep(.18,.42,hit.x))*bell(6.*(along-.08-2.7*hit.x));
+}
+
+// Parallel pairs of polished and frosted wires, in a sheared coordinate system.
 vec3 scene26(vec2 p){
   float aspect=iResolution.x/iResolution.y;
-  float h=651./max(.8,min(1.,aspect)), pixel=px*h;
+  float h=651./max(.8,min(1.,aspect)), pixel=px*h/sceneZoom;
   float y=651.-p.y*h;
-  float x=(p.x-min(.79,aspect*.44*smoothstep(.47,1.2,aspect)))*h+628.-.57025*y;
-  float clock26=(t*.82-.05)/5.;
+  float x=(p.x+.57025*p.y)*h;
   float grit=hash(floor(gl_FragCoord.xy));
   vec3 film=vec3(.027,.018,.028)+.006*(grit-.5);
-  if(x<33.||x>650.)return film;
   float intensity=0.;
   vec3 coloured=vec3(0.);
-  for(int j=0;j<24;j++){
-    vec4 track=s26Tracks[j];
-    float d=.868*(x-track.x-(track.x-257.)*.000057*y);
-    if(abs(d)>55.)continue;
-    float phase=track.y+track.z*(clock26+0.0016*sin(3.2*clock26+float(j)));
-    float s=(fract((y+.43*d-phase)/track.z+.5)-.5)*track.z;
-    float rough=track.w;
-    float span=track.z*(.131+.012*low);
-    float endBlur=.48*pixel+1.+8.*rough;
-    if(abs(s)>span+2.*endBlur)continue;
-    float head=1.-smoothstep(span-endBlur,span+endBlur,abs(s));
-    float cloud=0.;
-    float frost=0.;
-    if(rough>.1){
-      vec2 uv=vec2(d,s);
-      float fleck=hash(floor(uv*.38));
-      float grain=hash(floor(uv*.16));
-      float dust=hash(floor(uv*.064));
-      frost=.58*rough*(.43*fleck+.34*grain+.23*dust-.5);
-      cloud=rough*(.57+.43*pulse(.021*s+float(j))+.5*frost);
-      d+=frost*1.9;
-      head*=1.-.86*smoothstep(.963,1.,fleck)*smoothstep(.5,.86,grain);
+
+  // Only the nearest five pairs can reach this pixel, including their halos.
+  const float spacing=68.;
+  float nearest=floor(x/spacing+.5);
+  for(int i=-2;i<=2;i++){
+    float id=nearest+float(i);
+    float depth=hash(vec2(id,7.3));
+    float offset=hash(vec2(id,3.1))-.5;
+    float centre=spacing*id+44.*offset+.016*(depth-.5)*(y-651.);
+    float gap=19.+11.*depth+6.*midSwing*mid;
+    if(abs(x-centre)>gap+64.)continue;
+
+    // Interleave registers across the frame. The host integrates each band's
+    // travel so that a changing note changes velocity without jumping a wire.
+    float bin=mod(7.*id+3.,18.);
+    float drive=bin<6.?low:bin<14.?mid:high;
+    float pitch=2360.+260.*depth;
+    float phase=hash(vec2(id,1.8))+.126*t+.037*iBandAdvance[int(bin)];
+    // Grow mostly at the tail so the tip keeps moving forward on release.
+    float extension=pitch*min(.18,.058*bassScale*low+.065*drive);
+    float span=pitch*(.082+.034*depth)+extension;
+    for(int j=0;j<2;j++){
+      float side=float(j);
+      float d=.868*(x-centre+(1.-2.*side)*gap);
+      if(abs(d)>55.)continue;
+      float s=(fract((y+.43*d+side*(78.+48.*offset))/pitch-phase+.5)-.5)*pitch;
+      float rough=(1.-side)*(.89+.22*offset);
+      float endBlur=.48*pixel+1.+8.*rough;
+      float axial=s+.8*extension;
+      if(abs(axial)>span+endBlur)continue;
+      float head=1.-smoothstep(span-endBlur,span+endBlur,abs(axial));
+      float cloud=0.;
+      float frost=0.;
+      if(j==0){
+        vec2 uv=vec2(d,s);
+        float fleck=hash(floor(uv*.38));
+        float grain=hash(floor(uv*.16));
+        float dust=hash(floor(uv*.064));
+        frost=.58*rough*(.43*fleck+.34*grain+.23*dust-.5);
+        cloud=rough*(.57+.43*pulse(.021*s+id)+.5*frost);
+        d+=frost*1.9;
+        head*=1.-.86*smoothstep(.963,1.,fleck)*smoothstep(.5,.86,grain);
+      }
+      float along=.5+.5*axial/span;
+      float glint=audioAmount*(s26Glint(iStrikes[0],along)+s26Glint(iStrikes[1],along));
+      float spectral=audioAmount*textureLod(iAudio,vec2(exp2(-8.8+.46*bin),.5),0.).r;
+      float w=(1.31+1.17*cloud)*espessura*(1.+.26*drive+.48*glint);
+      float sigma=sqrt(w*w+.105*pixel*pixel);
+      float core=exp2(-.72*sq(d/sigma))*w/sigma;
+      float halo=bell(d/(4.2+5.*cloud+3.*glint));
+      float mist=bell(d/17.)*(1.-smoothstep(26.,52.,abs(d)));
+      float shine=(.766-.32*rough+.42*frost)*core+
+        (.089+.19*cloud+.31*frost)*halo+(.023+.08*cloud+.105*frost)*mist;
+      float lit=max(0.,shine)*head*(.50+.33*depth+.69*drive+.56*spectral+.48*high+1.15*glint);
+      if(dynamicColors())coloured+=elementColor(2.*id+side)*lit;
+      else intensity+=lit;
     }
-    float w=(1.31+1.17*cloud)*espessura;
-    float sigma=sqrt(w*w+.105*pixel*pixel);
-    float core=exp2(-.72*sq(d/sigma))*w/sigma;
-    float halo=bell(d/(4.2+5.*cloud));
-    float mist=bell(d/17.)*(1.-smoothstep(26.,52.,abs(d)));
-    float shine=(.766-.32*rough+.42*frost)*core+
-      (.089+.19*cloud+.31*frost)*halo+(.023+.08*cloud+.105*frost)*mist;
-    float spectral=audioAmount*textureLod(iAudio,vec2(.01+.03*float(j),.5),0.).r;
-    float lit=max(0.,shine)*head*(1.+.29*high+.46*spectral+.1*mid);
-    if(dynamicColors())coloured+=elementColor(float(j))*lit;
-    else intensity+=lit;
   }
   return film+(dynamicColors()?coloured:vec3(.998,.99,1.)*intensity);
 }

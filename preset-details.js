@@ -14,7 +14,7 @@ globalThis.PresetDetails=(()=>{
   ["curtainHeight","Altura das cortinas",0.5,1.75,0.05,1,"Estende ou comprime verticalmente as cortinas da aurora.","shader"],
  ]);
  define('file:presets/aurum-vivo.js',[
-  ["goldenMist","Névoa dourada",0,2,0.05,1,"Regula a névoa que cobre as árvores e pontes distantes.","filter","×"],
+  ["goldenMist","Névoa",0,2,0.05,1,"Regula a névoa que cobre as árvores e pontes distantes.","filter","×"],
  ]);
  define('file:presets/avs-bass-spin.js',[
   ["bladeReach","Alcance das lâminas",0.3,0.9,0.01,0.66,"Amplia o alcance das pontas a partir do núcleo.","shader"],
@@ -54,11 +54,6 @@ globalThis.PresetDetails=(()=>{
   ["ambientPace","Velocidade do fundo",0.25,1.5,0.05,1.0,"Ajusta o ritmo dos pássaros distantes, das formigas e da luz de fundo.","motion"],
   ["poolLight","Luminosidade do fundo",0,1.4,0.05,1.0,"Aumenta a intensidade da mancha azul de luz sobre o piso.","color"],
  ]);
- define('file:presets/doom-fire.js',[
-  ["flameTurbulence","Turbulência das chamas",0,2,0.05,1,"Altera o desvio lateral dos filamentos de fogo.","motion"],
-  ["heatLoss","Perda de calor",0.35,2,0.05,1,"Controla a velocidade com que o fogo esfria durante a subida.","shader"],
-  ["emberRate","Quantidade de brasas",0,2,0.05,1,"Altera a frequência com que novas brasas se desprendem.","shader"],
- ]);
  define('file:presets/embroidery-hoop.js',[
   ["threadWidth","Espessura da linha",0.45,2,0.05,1.0,"Altera a espessura do fio costurado e do fio junto à agulha.","shader"],
  ]);
@@ -66,13 +61,20 @@ globalThis.PresetDetails=(()=>{
   ["traceWidth","Espessura da linha",0.15,4,0.05,0.65,"Aumenta a meia largura da linha branca em pixels.","shader"," px"],
   ["traceGain","Altura do espectro",0.1,3,0.05,1,"Amplifica a altura dos picos da FFT mantendo a base fixa.","sound","×"],
  ]);
- define('file:presets/fire-pilot.js',[
-  ["emberFuel","Combustível das brasas",0,120,1,80,"Ajusta a intensidade de combustão na ausência de graves.","shader"],
-  ["emberBass","Combustível pelos graves",0,255,1,175,"Ajusta quanto os graves intensificam a chama.","sound"],
- ]);
  define('file:presets/fractal-julia.js',[
   ["fractalScale","Escala do fractal",0.55,1.6,0.05,1,"Amplia ou reduz o enquadramento das curvas e dos conjuntos.","shader"],
   ["audioZoom","Zoom musical",0,1.5,0.05,0.65,"Altera quanto a energia musical aproxima a câmera em Julia e Mandelbrot.","sound"],
+  ["hilbertJitter","Deslocamento por frequência",0,100,1,50,"Cada frequência tem um lugar na curva. Em 0% a emissão fica no centro da subfaixa. Em 100% ela acompanha a frequência em todo o trecho.","sound","%"],
+ ]);
+ define('file:presets/pipes.js',[
+  ["pipeRate","Crescimento",0.25,3,0.05,1,"Ajusta a velocidade de construção dos canos.","motion","×"],
+  ["pipeBends","Frequência de curvas",0,1,0.05,0.35,"Aumenta a chance de virar a cada trecho livre.","shader"],
+ ]);
+ define('file:presets/frente-de-choque.js',[
+  ["force","Força do impacto",0.2,2,0.05,1,"Ajusta a força com que cada batida desloca as gotas e levanta respingos.","sound","×"],
+  ["propagation","Velocidade da onda",0.5,2,0.05,1,"Ajusta a velocidade de expansão da onda de pressão.","motion","×"],
+  ["rainfall","Chuva",0,2,0.05,1,"Regula a quantidade de gotas que caem na cena.","shader","×"],
+  ["condensation","Condensação",0,2,0.05,1,"Regula a intensidade da névoa de condensação.","shader","×"],
  ]);
  define('file:presets/guitar-resonance.js',[
   ["stringTravel","Amplitude das cordas",0.25,2.4,0.05,1.0,"Controla o quanto as cordas se desviam da posição de repouso.","sound"],
@@ -98,7 +100,7 @@ globalThis.PresetDetails=(()=>{
  define('file:presets/kaleido-glass.js',[
   ["glassMemory","Persistência do vitral",0.25,2,0.05,1.0,"Altera o tempo de desaparecimento das peças registradas.","motion"],
   ["glassSpin","Amplitude da oscilação",0,2,0.05,1.0,"Altera o balanço do vitral ao redor do centro.","motion"],
-  ["glassHalo","Intensidade do halo",0,0.8,0.01,0.38,"Ajusta a luminosidade difusa sobre o vidro.","filter"],
+  ["glassHalo","Intensidade do halo",0,0.8,0.01,0.68,"Ajusta a luminosidade difusa sobre o vidro.","filter"],
  ]);
  define('file:presets/kaleido-liquid.js',[
   ["flowRate","Velocidade da corrente",0,2,0.05,1.0,"Multiplica a velocidade do giro da tinta, incluindo a corrente invertida na variante.","motion"],
@@ -213,6 +215,11 @@ globalThis.PresetDetails=(()=>{
  define('file:presets/shader-fire.js',[
   ["flameLight","Luz do fogo",0,2,0.05,1,"Ajusta a intensidade luminosa das chamas nos diferentes modos.","shader"],
   ["emberLight","Luz das fagulhas",0,2,0.05,1,"Realça ou apaga as partículas brilhantes que sobem.","shader"],
+  ["flameTurbulence","Turbulência das chamas",0,2,0.05,1,"Altera o desvio lateral dos filamentos de fogo.","motion"],
+  ["heatLoss","Perda de calor",0.35,2,0.05,1,"Controla a velocidade com que o fogo esfria durante a subida.","shader"],
+  ["emberRate","Quantidade de brasas",0,2,0.05,1,"Altera a frequência com que novas brasas se desprendem.","shader"],
+  ["emberFuel","Combustível das brasas",0,120,1,80,"Ajusta a intensidade de combustão na ausência de graves.","shader"],
+  ["emberBass","Combustível pelos graves",0,255,1,175,"Ajusta quanto os graves intensificam a chama.","sound"],
  ]);
  define('file:presets/shader-laser.js',[
   ["rosetteLight","Luz dos contornos",0,2,0.05,1,"Altera o brilho do contorno principal e dos feixes laterais.","shader"],
@@ -340,7 +347,7 @@ globalThis.PresetDetails=(()=>{
   ['milkdrop-mashup-431','cx cy dx dy rot sx sy warp warpanimspeed warpscale wave_a zoom','wave_scale wave_smoothing wave_x wave_y'],
   ['milkdrop-mig-304','cx cy dx dy echo_alpha gammaadj rot sx sy warp warpanimspeed warpscale wave_a wave_scale wave_smoothing zoom','echo_zoom wave_x wave_y'],
   ['milkdrop-neon-mindblob-grafitti','rot sx sy warp warpanimspeed warpscale wave_a zoom','cx cy wave_scale wave_smoothing wave_x wave_y'],
-  ['milkdrop-oozing-resistance','wave_a','wave_scale wave_x wave_y'],
+  ['milkdrop-oozing-resistance','cx cy decay echo_alpha echo_zoom gammaadj sx sy warp wave_a','warpanimspeed warpscale wave_scale wave_x wave_y'],
   ['milkdrop-rewop','cx cy decay dx dy echo_alpha echo_zoom gammaadj sx sy warp wave_a wave_scale wave_smoothing wave_x wave_y zoom','warpanimspeed warpscale'],
   ['milkdrop-sawtooth-grin-roam','rot sx sy warp warpanimspeed warpscale wave_a zoom','cx cy wave_scale wave_smoothing wave_x wave_y'],
   ['milkdrop-skylight-stained-glass-majesty','decay dx dy echo_alpha gammaadj rot sx sy warp warpanimspeed warpscale wave_a zoom','cx cy echo_zoom wave_scale wave_smoothing wave_x wave_y'],
@@ -403,6 +410,143 @@ globalThis.PresetDetails=(()=>{
   ["waterChop",["Ondas no reflexo","Altere a ondulação da água sem deformar o céu.","shader",""]],
   ["waterline",["Nível da água","Desloque a linha entre a margem e seu reflexo.","shader",""]],
  ]);
+ // A fixed clock already shows the time in automatic mode. Keep the stored
+ // choice when visiting a plate without a calendar or a second readout.
+ function vfdReadout(model,mode){
+  const plate=vfdPlate({model});
+  if(plate&&globalThis.PutsVFD?.readoutModes)return globalThis.PutsVFD.readoutModes(plate).includes(mode)?mode:0;
+  if(mode===3&&model>14)return 0;
+  if(mode===2&&!['stereo','deck','cathedral','reactor','iso','orbital','aquarium','magnetic','tunnel','terrain'].includes(plate))return 0;
+  return mode;
+ }
+ const vuFocus=['Escala do medidor','Agulha'];
+ const analogFocus=[
+  [],vuFocus,vuFocus,['Fósforo','Grade elétrica'],['Traço luminoso','Escala da tela'],
+  ['Inscrições','Carretéis'],['Escala do medidor','Barras'],['Fósforo','Aro metálico'],
+  ['Traço luminoso','Escala da tela']
+ ];
+ // Temporarily keep the app in glass-only mode without losing saved cabinet styles.
+ const vfdHousing=false;
+ function vfdPlate(o){
+  const vfd=globalThis.PutsVFD;
+  return (vfd?.modelSlots??vfd?.models)?.[o.model??0];
+ }
+ // Only override the named layer slots. The numeric choices belong to the saved look.
+ function focusLabels(slug,o){
+  const plate=slug==='vfd'?vfdPlate(o):'';
+  const [back,front]=slug==='analog-rhythm'?analogFocus[o.shot]??[]:
+   vfdHousing&&plate==='deck'&&o.tubeInspect===5&&(!o.tubeCamera||o.tubeCalm)&&o.tubeFace!==6&&o.tubeControls!==0&&o.tubeRim!==0?['Inscrições','Face da tecla']:
+   plate==='amber'?['Máscara LCD',null]:
+   plate==='studio'||plate==='nocturne'?vuFocus:[];
+  return {1:back,2:front};
+ }
+ // Only offer controls that the current path actually draws. Hiding an
+ // inactive field leaves saved edits intact for when its parent is re-enabled.
+ function visible(slug,name,o){
+  const model=o.model??0;
+  if(name==='hue'||name==='saturation'){
+   if(slug==='zen-string-spiral')return !!o.dynamicColor||!!(model&4194304);
+   if(slug==='motion-study-02')return !!o.dynamicColor||o['uniform:Arranjo']>0;
+   if(slug==='spectral-wow')return model===1;
+   if(slug==='milkdrop-thumb-drum')return !!(model&3);
+  }
+  switch(slug){
+   case 'shader-fire':
+    if(['flameTurbulence','heatLoss','emberRate'].includes(name))return !!(model&64);
+    if(['emberFuel','emberBass'].includes(name))return !!(model&128);
+    if(name==='emberLight')return !(model&128);
+    break;
+   // These history plots record real analysis time, independent of stage speed.
+   case 'scope-bench':case 'scope-phase':case 'see-sound':
+   case 'spectral-stereo':case 'spectral-wow':case 'spectral-weave':case 'spectral-weave-lateral':return name!=='motion';
+   case 'fft-playground':return !['motion','saturation','hue'].includes(name);
+   case 'milkdrop-mandelbox-explorer':return name!=='reactivity';
+   case 'retro-scope':return name!=='motion'||!!(model&16)||!(model&9);
+   case 'science-duet':
+    if(name==='uniform:ganho')return o['uniform:Fontes']>0;
+    if(name==='uniform:frequencia')return o['uniform:Fontes']!==2;
+    break;
+   case 'science-chladni':
+    if(name==='uniform:Sintonia')return o['uniform:Escuta']===2;
+    if(['uniform:Duracao','uniform:Ampliacao'].includes(name))return o['uniform:Camera']!==0;
+    break;
+   case 'zen-pond-garden':
+    if(name==='uniform:Intensidade')return o['uniform:Filtro']>0;
+    if(name==='uniform:Arvores')return o['uniform:Cenario']===1;
+    break;
+   case 'shader-menger':
+    if(['uniform:desfoque','uniform:foco'].includes(name)&&model&8)return false;
+    if(name==='uniform:lookAhead')return !(model&1);
+    break;
+   case 'fractal-julia':
+    if(name==='delay')return (model&1020)>4&&(!(model&523264)||!!(model&16384));
+    if(name==='audioZoom')return (model&1020)<=4&&!(model&523264);
+    if(name==='hilbertJitter')return (model&1020)===64&&!(model&8192)&&(!(model&523264)||!!(model&32768));
+    break;
+   case 'analog-rhythm':
+    if(name==='analogInspect')return !!o.shot;
+    if(o.shot&&o.analogInspect&&['still','duration','pan','blur','transition','activity','macro','orbit','panRange'].includes(name))return false;
+    if(name==='focusDistance')return o.focalPlane===4;
+    if(name==='mesh')return !o.shot||o.shot===3;
+    if(name==='trail')return !o.shot||o.shot===4||o.shot===8;
+    if(name==='reelRate')return !o.shot||o.shot===5;
+    if(name==='duration')return !o.still&&o.activity!==0;
+    if(['pan','blur','transition','activity','macro','orbit','panRange'].includes(name))return !o.still;
+    break;
+   case 'vfd':{
+    const plate=vfdPlate(o);
+    const frame=vfdHousing&&o.tubeFace!==6&&o.tubeRim>0;
+    const moving=!!o.tubeCamera&&!o.tubeCalm;
+    switch(name){
+     case 'motion':return moving||['orbital','aquarium','magnetic','tunnel','fine'].includes(plate);
+     case 'tubeInspect':return !moving;
+     case 'tubeMagnify':return moving||!!o.tubeInspect;
+     case 'tubeRoute':case 'tubeShot':return moving;
+     case 'tubeBars':return model<2;
+     case 'tubeInfo':return plate&&globalThis.PutsVFD?.readoutModes?globalThis.PutsVFD.readoutModes(plate).length>1:model<=14||['receiver','amber','tuner','wide','trilogy'].includes(plate);
+     case 'tubePeakHold':return ['stereo','cathedral','prototype','studio','nocturne','tower','bank','duplex','silver','receiver','tuner','surround','wide','azure','prism','trilogy'].includes(plate);
+     case 'tubeControls':return frame&&!!globalThis.PutsVFD?.panels?.[plate];
+     case 'tubeFocusDistance':return o.tubeFocus===4;
+     case 'tubeMesh':return !['amber','studio','nocturne'].includes(plate);
+     case 'tubeInkSpread':return plate!=='amber';
+     case 'tubeFace':return vfdHousing;
+     case 'tubeRim':return vfdHousing&&o.tubeFace!==6;
+     case 'tubeSDR':case 'tubeBoost':case 'tubeHDR':
+      return (name==='tubeSDR'||!o.tubeSDR)&&!!globalThis.matchMedia?.('(dynamic-range: high)').matches&&!!globalThis.navigator?.gpu;
+     case 'tubeAge':return !!o.tubeProfile||!!o.tubeWorn;
+     case 'tubeFault':return !o.tubeCalm&&(!!o.tubeProfile||!!o.tubeLoose);
+     case 'tubeVibration':return !o.tubeCalm&&!!o.tubeProfile;
+     case 'tubeLoose':case 'tubeBurst':case 'tubeWave':return !o.tubeCalm;
+     case 'tubeFX':return !o.tubeCalm&&(o.tubeProfile>=4||o.tubeBurst>0||o.tubeWave>0);
+    }
+    break;
+   }
+   case 'shader-saturn':{
+    const trip=o.saturnTrip,ship=!model&&!!o.ship&&o.craftCamera!==4&&trip!==4;
+    const rings=[1,3,4,5].includes(trip)||!trip&&o.route<=1;
+    const scans=rings&&!model&&trip!==3&&o.musicMode===1;
+    switch(name){
+     case 'ringSpeed':return rings&&trip!==4;
+     case 'ringDrive':return rings&&(trip===0||trip===1);
+     case 'warp':return !model&&!trip&&!o.route;
+     case 'saturnRaw':return trip===2||trip===5;
+     case 'saturnNotes':return !model&&(trip===2||trip===5);
+     case 'musicMode':return !model&&trip!==3;
+     case 'scans':return scans;
+     case 'scanStyle':case 'deepRate':return scans&&!!o.scans;
+     case 'cameraShield':return rings&&!model&&trip!==3&&trip!==4&&o.iceDust>0;
+     case 'vehicle':return ship;
+     case 'headlight':return ship&&rings&&(o.vehicle===2||!o.vehicle&&trip!==3);
+     case 'ship':return !model&&trip!==4&&o.craftCamera!==4;
+     case 'visor':return !model;
+     case 'targets':return !model&&o.visor>0&&o.visor!==3&&(
+      !trip&&o.route!==1||trip===2&&!o.cassiniScene&&(!!o.craftCamera||o.visor===2)||trip===5&&o.visor===2);
+     case 'rockDetail':case 'density':case 'fragments':case 'iceDust':case 'iceFog':return rings;
+    }
+   }
+  }
+  return true;
+ }
  // The automatic fall starts with a skim. A manual flight path overrides both.
  function odysseyVisible(name,o){
   const route=o.flightPath||0,model=o.model??12;
@@ -425,7 +569,7 @@ globalThis.PresetDetails=(()=>{
   }
  }
  return {
-  odysseyVisible,
+  visible,odysseyVisible,vfdHousing,vfdReadout,focusLabels,
   fieldsFor:key=>fields.get(key)??(key.startsWith('file:presets/milkdrop-')&&key!=='file:presets/milkdrop-mandelbox-explorer.js'?milkInput:[]),
   milkVisible,
   describe(key,name){

@@ -47,7 +47,7 @@ As fontes do Lab ficam em `lab-src/`. Para atualizar o build estático em `lab/`
 
 ## Fluorescent instruments
 
-Open [VFD](http://localhost:7777/?preset=vfd) and select one of 15 variants. See the [engine guide](VFD.md) for profiles, plate authoring, HDR output and repeatable tests.
+Open [VFD](http://localhost:7777/?preset=vfd) and select one of 33 variants. See the [engine guide](VFD.md) for profiles, plate authoring, HDR output and repeatable tests.
 
 ## Project layout
 
@@ -104,6 +104,10 @@ It analyzes audio locally and uses a same-origin BroadcastChannel to supply FFT 
 Reloading the main window preserves this connection; closing/reloading capture ends it.
 Microphone and local audio-file playback are also available. Choose **Synthetic signal**
 in the audio selector to animate the current visual without playback or capture.
+
+On localhost:7777 the visualizer starts with **Synthetic signal** and skips the
+intro and saved playback. Use [`?audio=auto`](http://localhost:7777/?audio=auto)
+to test the public site's startup behavior. Explicit track and tutorial links still work.
 
 The player remembers the last track, station, ambient mix or synthetic signal in this browser,
 along with the playback position, volume, mute and pause settings. Stations
@@ -291,7 +295,9 @@ o contexto 2D do palco, e `a` e `s` seguem o contrato de áudio e estado.
 Scripts p5 usam o runtime legado carregado sob demanda. Recursos criados pelo
 preset devem ser liberados em `s.dispose`.
 
-O Braseiro experimental permite comparar a mesma simulação inteira de calor
+O visual **Fogo** reúne fogo volumétrico, pixels, vórtices e dois braseiros.
+O link `/?preset=doom-fire` abre o Braseiro. O Braseiro experimental
+permite comparar a mesma simulação inteira de calor
 (240 × 144, 30 passos por segundo visual) em WebGL 2 e WebGPU. Abra
 `/?preset=fire-pilot` ou `/?preset=fire-pilot&fire=gpu`. O segundo caminho
 usa WebGL 2 enquanto inicializa o dispositivo ou se WebGPU estiver indisponível.

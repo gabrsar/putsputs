@@ -34,7 +34,7 @@ test('Bundled creative fields have safe ranges, a source consumer and an exact o
   const look=bind(key,{sliders});
   const names=look.fields.map(f=>f.name);
   assert.equal(new Set(names).size,names.length,file);
-  const helper={'wireframe-orbital':'wireframe.js','fire-pilot':'fire-pilot.js',vfd:'vfd-core.js'}[path.basename(file,'.js')];
+  const helper={'wireframe-orbital':'wireframe.js','shader-fire':'fire-pilot.js',vfd:'vfd-core.js'}[path.basename(file,'.js')];
   const drawing=source+(helper?read(helper):'')+(file.includes('milkdrop-')?read('milkdrop.js'):'');
   for(const field of look.fields.filter(f=>f.detail)){
    verify(field);
@@ -86,4 +86,122 @@ test('Odyssey follows the selected scene, flight path, cabin and optical filter'
  assert.equal(show('holdEnd',{model:9,flightPath:3}),false);
  assert.equal(show('syncEcho',{diskMusic:0}),false);
  assert.equal(show('jetLight',{jets:0}),false);
+});
+
+test('URL settings survive style previews without changing stored looks or shader defaults',()=>{
+ for(const [slug,query,expected] of [
+  ['vfd','vfd-model=azure&vfd-camera=rithym',{tubeCamera:1,tubeRoute:0}],
+  ['vfd','vfd-camera=macro',{tubeCamera:1,tubeRoute:1}],
+  ['shader-saturn','saturn-trip=cassini&saturn-speed=15',{saturnTrip:2,ringSpeed:15}],
+  ['relativistic-odyssey','odyssey-cabin=on&odyssey-hud=4',{cockpit:2,visor:1,hudMode:4}],
+  ['science-chladni','sand-stage=lab&sand-camera=macro',{'uniform:Palco':2,'uniform:Camera':2}],
+  ['motion-study-22','crystal-geometria=1',{'uniform:Geometria':1}]
+ ]){
+  const key='file:presets/'+slug+(/^(science|motion)/.test(slug)?'.frag':'.js');
+  const sliders=shader.parameters(read(key.slice(5))),defaults=structuredClone(sliders);
+  const saved={},bind=bindWith(saved,{style:0},milk,{search:'?preset='+slug+'&'+query});
+  const look=bind(key,{sliders});
+  for(const style of [undefined,1,2,undefined]){
+   look.previewStyle(style);
+   for(const [name,value] of Object.entries(expected))assert.equal(look.values[name],value,slug+' '+name);
+  }
+  assert.deepEqual(saved[key].edits,{});
+  assert.equal(JSON.stringify(sliders),JSON.stringify(defaults));
+ }
+});
+
+test('Inactive controls follow the selected source, camera, palette and flight',()=>{
+ const show=PresetDetails.visible;
+ for(const [slug,name,off,on] of [
+  ['vfd','tubeMagnify',{tubeCamera:0},{tubeCamera:1}],
+  ['vfd','tubeShot',{tubeCamera:1,tubeCalm:1},{tubeCamera:1,tubeCalm:0}],
+  ['vfd','tubeBars',{model:32},{model:1}],
+  ['vfd','tubeInfo',{model:32},{model:0}],
+  ['vfd','tubeFX',{tubeProfile:1},{tubeProfile:1,tubeBurst:.5}],
+  ['science-chladni','uniform:Sintonia',{'uniform:Escuta':1},{'uniform:Escuta':2}],
+  ['science-duet','uniform:ganho',{'uniform:Fontes':0},{'uniform:Fontes':1}],
+  ['zen-pond-garden','uniform:Intensidade',{'uniform:Filtro':0},{'uniform:Filtro':1}],
+  ['zen-string-spiral','hue',{model:0},{model:4194304}],
+  ['motion-study-02','saturation',{'uniform:Arranjo':0},{dynamicColor:true}],
+  ['shader-fire','heatLoss',{model:0},{model:68}],
+  ['shader-fire','emberFuel',{model:64},{model:136}],
+  ['shader-fire','emberLight',{model:128},{model:64}],
+  ['shader-saturn','warp',{saturnTrip:0,route:1},{saturnTrip:0,route:0}],
+  ['shader-saturn','targets',{saturnTrip:1,visor:2},{saturnTrip:0,route:4,visor:2}],
+  ['shader-saturn','scanStyle',{saturnTrip:2,musicMode:1,scans:1},{saturnTrip:1,musicMode:1,scans:1}],
+  ['analog-rhythm','trail',{shot:5},{shot:4}]
+ ]){
+  assert.equal(show(slug,name,off),false,slug+' '+name);
+  assert.equal(show(slug,name,on),true,slug+' '+name);
+ }
+ for(const key of ['fft-playground','see-sound','spectral-stereo','spectral-weave','spectral-weave-lateral','spectral-wow','scope-bench','scope-phase']){
+  assert.equal(show(key,'motion',{}),false,key);
+  assert.equal(show(key,'light',{}),true,key);
+ }
+});
+
+test('Optical fields preserve saved focus indices and keep defaults in every style',()=>{
+ const vfd='file:presets/vfd.js',analog='file:presets/analog-rhythm.js';
+ const saved={
+  [vfd]:{edits:{0:{tubeFocus:2,tubeMesh:3},1:{tubeFocus:4,tubeFocusDistance:0.64}}},
+  [analog]:{edits:{0:{focus:0.4},1:{focalPlane:4,focusDistance:1.31,mesh:2}}}
+ };
+ const style={style:0};
+ const bind=bindWith(saved,style,milk,{search:''});
+ const tube=bind(vfd),rack=bind(analog);
+ assert.deepEqual(tube.fields.find(f=>f.name==='tubeFocus').options,
+  ['Automático','Fósforo','Grade elétrica','Vidro','Manual']);
+ assert.equal(tube.values.tubeFocus,2);
+ assert.equal(tube.values.tubeMesh,3);
+ assert.equal(rack.values.focus,0.4);
+ style.style=1;
+ tube.load();
+ rack.load();
+ assert.equal(tube.values.tubeFocus,4);
+ assert.equal(tube.values.tubeFocusDistance,.64);
+ assert.equal(rack.values.focalPlane,4);
+ assert.equal(rack.values.focusDistance,1.31);
+ assert.equal(rack.values.mesh,2);
+ for(const [look,names] of [[tube,['tubeAperture','tubeInkSpread']],[rack,['inkSpread']]]){
+  for(const name of names){
+   const field=look.fields.find(f=>f.name===name);
+   assert.equal(ControlScale.create(field).normalize(3),2);
+   assert.equal(look.values[name],1);
+  }
+ }
+});
+
+test('The focus target and mesh follow each module without changing the stored choice',()=>{
+ const {visible,focusLabels}=PresetDetails;
+ const models=['scope','amber','studio','nocturne','trilogy','deck'];
+ const previous=globalThis.PutsVFD;
+ globalThis.PutsVFD={models,panels:{deck:{}}};
+ try{
+  const look={model:0,tubeFocus:2,tubeFace:0,tubeRim:.55};
+  assert.equal(visible('vfd','tubeMesh',look),true);
+  assert.equal(visible('vfd','tubeFocusDistance',look),false);
+  for(const model of [1,2,3])assert.equal(visible('vfd','tubeMesh',{...look,model}),false);
+  assert.equal(visible('vfd','tubeInkSpread',{...look,model:1}),false);
+  assert.deepEqual(focusLabels('vfd',{...look,model:1}),{1:'Máscara LCD',2:null});
+  assert.deepEqual(focusLabels('vfd',{...look,model:2}),{1:'Escala do medidor',2:'Agulha'});
+  assert.equal(visible('vfd','tubeControls',{...look,model:4}),false);
+  for(const name of ['tubeFace','tubeRim','tubeControls']){
+   assert.equal(visible('vfd',name,{...look,model:5}),false);
+  }
+  assert.equal(visible('vfd','tubeControls',{...look,model:5,tubeFace:6}),false);
+  assert.equal(visible('vfd','tubeFocusDistance',{...look,tubeFocus:4}),true);
+  assert.equal(look.tubeFocus,2);
+ }finally{
+  globalThis.PutsVFD=previous;
+ }
+ assert.deepEqual(focusLabels('analog-rhythm',{shot:1}),{1:'Escala do medidor',2:'Agulha'});
+ assert.deepEqual(focusLabels('analog-rhythm',{shot:3}),{1:'Fósforo',2:'Grade elétrica'});
+ for(const shot of [1,2,4,5,6,7,8])assert.equal(visible('analog-rhythm','mesh',{shot}),false);
+ for(const shot of [0,3])assert.equal(visible('analog-rhythm','mesh',{shot}),true);
+ assert.equal(visible('analog-rhythm','analogInspect',{shot:0}),false);
+ assert.equal(visible('analog-rhythm','analogInspect',{shot:3}),true);
+ assert.equal(visible('analog-rhythm','orbit',{shot:3,analogInspect:1}),false);
+ assert.equal(visible('analog-rhythm','orbit',{shot:0,analogInspect:1}),true);
+ assert.equal(visible('analog-rhythm','focusDistance',{focalPlane:0}),false);
+ assert.equal(visible('analog-rhythm','focusDistance',{focalPlane:4}),true);
 });

@@ -143,7 +143,7 @@ Arquivo | 4K em ms | Identidade ou referência | Polimento a testar
 [cloud-creatures.js](presets/cloud-creatures.js) | 1 / 1 | Volumes claros sobre azul|Dar ao estéreo uma deriva lenta das bordas. Preservar o branco das nuvens sem pulsar a exposição.
 [couch-velvet-waves.js](presets/couch-velvet-waves.js) | <1 / 1 | Faixas de veludo terrosas|Separar a ondulação larga dos graves do brilho rasante dos médios. Vigiar serrilhado nas dobras.
 [fft-playground.js](presets/fft-playground.js) | <1 / 4 | Linha branca em preto|Manter como referência de latência e silêncio. Comparar os ataques de cada preset com essa linha.
-[fire-pilot.js](presets/fire-pilot.js) | <1 / 1 | Fogo em pixels|Preservar a grade inteira ao escalar. Fazer o grave alimentar a base e deixar a chama subir depois do ataque.
+[fire-pilot.js](fire-pilot.js) | <1 / 1 | Fogo em pixels|Preservar a grade inteira ao escalar. Fazer o grave alimentar a base e deixar a chama subir depois do ataque.
 [fractal-julia.js](presets/fractal-julia.js) | 3 / 7 | Filigrana clara em fundo profundo|Conter o zoom nos ataques. Medir a saída antecipada nos dois laços de até 100 iterações antes de reduzir detalhe.
 [hyperdrive.js](presets/hyperdrive.js) | 1 / 2 | Vórtice verde quase monocromático|Guardar a abertura do centro para mudanças de seção. Dar inércia à câmera quando o bumbo para.
 [kaleido-pintura.js](presets/kaleido-pintura.js) | <1 / 1 | Pétalas com textura de tinta|Alternar grupos de pétalas por registro. Evitar que todas renovem a cor ao mesmo tempo.

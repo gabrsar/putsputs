@@ -12,7 +12,7 @@ const url='http://localhost:7777/';
   const click=selector=>page.locator(selector).click();
   const key=code=>page.keyboard.press(code);
   const intro=step=>page.waitForFunction(step=>document.documentElement.dataset.intro===step,step);
-  await page.goto(url,{waitUntil:'domcontentloaded'});
+  await page.goto(url+'?intro=1',{waitUntil:'domcontentloaded'});
   await page.tap('#intro-start');
   await intro('listening');
   await page.touchscreen.tap(150,300);

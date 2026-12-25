@@ -13,7 +13,7 @@ strong:before{content:"";display:inline-block;background:#ee5328;width:11px;heig
 h1{font:normal clamp(36px,5vw,68px)/1.1 Georgia,serif;letter-spacing:-.055em;margin:25px 0 7px}
 p{color:#625f5b;margin:0 0 26px}
 button{font:inherit;cursor:pointer;background:none;color:inherit;border:0;padding:0;text-align:left}
-nav{display:flex;gap:8px;flex-wrap:wrap}
+nav{display:flex;align-items:center;gap:12px;flex-wrap:wrap}nav a{font-size:13px;color:inherit;text-underline-offset:4px}
 nav button{border:1px solid;border-radius:22px;padding:8px 15px;font-size:13px}
 section{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:26px 16px}
 section button{display:flex;flex-direction:column;gap:10px;font-weight:530}
@@ -32,12 +32,12 @@ nav button:hover{background:#211f1c;color:#fff}
 @media(max-width:500px){header{align-items:start;flex-direction:column;gap:14px}nav button{padding:8px 11px}section{gap:20px 10px;font-size:13px}span{gap:6px}small{font-size:10px}p{font-size:14px}}
 </style>
 <main>
-<header><strong>PUTSPUTS / ZEN</strong><nav><button id="erase">Apagar e recomeçar</button><button id="replay">↻ Repetir todos</button></nav></header>
+<header><strong>PUTSPUTS / ZEN</strong><nav><a href="ink-sketchbook.html">Caderno de desenho</a><button id="erase">Apagar e recomeçar</button><button id="replay">↻ Repetir todos</button></nav></header>
 <h1>Caderno de traços</h1>
 <p>19 estudos de desenho. Toque nas amostras para repetir os gestos. Nas subdivisões, nos micro-riscos e nos preenchimentos pretos, cada toque revela outra variação.</p>
 <section></section>
 </main>
-<script src="../ink-sheet.js?v=3867de59dafb"></script>
+<script src="../ink-sheet.js?v=97a92c64acb0"></script>
 <script>
 const samples=[
   ['subdivisions','Subdivisões'],
@@ -86,6 +86,20 @@ const demos=samples.map(([id,name,medium],index)=>{
       if(s.shape==='scratch'){
         const kind=inkFields[(index-1+variation++)%inkFields.length];
         s.field={kind,x:w/2,y:h/2,scale:h*.5};
+      }
+      if(s.field?.kind==='dunes'){
+        const waves=inkDunePasses(s.field,[vertices??[[0,0],[w,0],[w,h],[0,h]]],gap,.72,random);
+        const length=waves.reduce((n,line)=>n+line.length,0);
+        let cursor=start;
+        for(const points of waves){
+          const run=inkRun(points,cursor,cursor+=(end-start)*points.length/length);
+          Object.assign(run,{gap,nib:s.nib,v:(cursor-start)/(end-start),phase:1,flex:.07});
+          jobs.push(time=>{
+            const segment=inkSegment(run,time,0);
+            if(segment){ctx.save();inkBrush(ctx,s,run,segment,.72,1);ctx.restore()}
+          });
+        }
+        return;
       }
       for(let i=0;i<rows;i++){
         const a=i%2?right:left,b=i%2?left:right;

@@ -90,6 +90,12 @@ const fs=require('node:fs');
  });
  // Test a real library switch with a fresh, muted browser context.
  await page.context().addCookies([{url:'http://localhost:7777/',name:'putsputs-intro-v1',value:'done'}]);
+ for(const query of ['vfd&vfd-model=canopy','vfd&vfd-model=mirror','vfd-mirror','vfd-canopy']){
+  await page.goto('http://localhost:7777/?preset='+query+'&preset-seed=1337');
+  await page.waitForFunction(()=>typeof state!=='undefined'&&state.id==='prism'&&a.presetParams);
+  const params=new URL(page.url()).searchParams;
+  if(params.get('vfd-model')!=='prism'||params.get('preset-seed')!=='1337')throw Error('Retired link '+query);
+ }
  await page.goto('http://localhost:7777/?preset=vfd-prototype',{waitUntil:'domcontentloaded'});
  await page.waitForSelector('#stage .direct-webgl-stage');
  if(!page.url().includes('vfd-model=prototype'))throw Error('Legacy link lost');
@@ -99,7 +105,7 @@ const fs=require('node:fs');
  const zoom=page.locator('#model-picker .model-options[aria-label="Zoom"] .zoom-choice');
  if(await page.locator('#model-picker .model-options:not([data-vfd-zoom]) button:not(:has(svg))').count())throw Error('Missing VFD icon');
  if(await zoom.locator('svg').count())throw Error('Zoom must use percentages only');
- for(const size of ['50%','25%','150%','200%','300%','100%']){
+ for(const size of ['50%','25%','65%','75%','85%','150%','200%','300%','100%']){
   await zoom.and(page.locator('[title="'+size+'"]')).evaluate(b=>b.click());
   if(!(await zoom.evaluateAll(bs=>bs.find(b=>b.getAttribute('aria-pressed')==='true').textContent)).endsWith(size))throw Error('Zoom cycle failed at '+size);
  }
@@ -130,7 +136,7 @@ const fs=require('node:fs');
  const hardware=page.locator('#preset-filters select').filter({has:page.locator('option',{hasText:'Loose Contact'})});
  await hardware.selectOption('3',{force:true});
  const count=await page.locator('#model-picker .variant-choice').count();
- if(count!==33)throw Error('Unexpected variants '+count);
+ if(count!==31)throw Error('Unexpected variants '+count);
  await page.evaluate(()=>{window.firstTube=document.querySelector('#stage .direct-webgl-stage');});
  await page.locator('#model-picker .variant-choice').nth(6).evaluate(b=>b.click());
  await page.waitForFunction(()=>location.search.includes('vfd-model=horizon'));
@@ -138,7 +144,7 @@ const fs=require('node:fs');
  if(!await page.evaluate(()=>firstTube===document.querySelector('#stage .direct-webgl-stage')))throw Error('Stage replaced');
  if(await selector.inputValue()!=='1')throw Error('Lost SDR selection');
  if(await palettes.nth(6).getAttribute('aria-pressed')!=='true')throw Error('Palette lost on switch');
- for(const [index,id] of [[15,'tower'],[16,'studio'],[31,'scope'],[32,'trilogy'],[16,'studio']]){
+ for(const [index,id] of [[15,'tower'],[16,'studio'],[29,'scope'],[30,'trilogy'],[16,'studio']]){
   await page.locator('#model-picker .variant-choice').nth(index).evaluate(b=>b.click());
   await page.waitForFunction(id=>location.search.includes('vfd-model='+id),id,{timeout:2500});
   if(id==='tower'){

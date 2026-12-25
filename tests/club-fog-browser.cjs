@@ -23,7 +23,7 @@ const url='http://localhost:7777/?preset=shader-club-fog&controls=1&visual-speed
   await page.waitForFunction(()=>a.presetParams.model===(4096|39));
   await click('Automático');
   await page.waitForFunction(()=>state.show?.selected===-1&&a.presetParams.model===39);
-  for(const [label,mask] of [['Vai e vem',8192],['Passos no grave',16384],['Órbita',32768],['Intenso',131072],['Dança livre',524288],['Pulso no grave',1048576],['Pisca no tempo',2097152]]){
+  for(const [label,mask] of [['Vai e vem',8192],['Passos no grave',16384],['Órbita',32768],['Intenso',131072],['Giro suave',262144],['Dança livre',524288],['Pulso no grave',1048576],['Pisca no tempo',2097152]]){
    await click(label);
    await page.waitForFunction(mask=>!!(a.presetParams.model&mask),mask);
   }
@@ -72,6 +72,26 @@ const url='http://localhost:7777/?preset=shader-club-fog&controls=1&visual-speed
     return {core:at(80,row,0),side:at(128,row,0),halo:at(80,row-2,1),dark:at(80,row-14,1)};
    }
    const center=edgeAt(45),offAxis=edgeAt(22);
+   // Compare the same projection with and without a scanner dropout.
+   // A wide sheet loses a strip, a focused beam and individual rays do not.
+   function blankedPixels(scene,spread,bars){
+    gl.uniform4f(cue,scene,1,0,1);
+    gl.uniform4f(motor,-.38,0,1.8,0);
+    gl.uniform4f(s.surface.left,0,spread,bars,1);
+    const pass=strength=>{
+     gl.uniform4f(s.surface.blankL,.24,.05,strength,0);
+     gl.drawArrays(gl.TRIANGLES,0,3);
+     return pixels();
+    };
+    const full=pass(0),gap=pass(.91);
+    let count=0;
+    for(let j=0;j<full.length;j+=4){
+     const channel=j+(scene===0?1:2);
+     if(full[channel]-gap[channel]>12)count++;
+    }
+    return count;
+   }
+   const cuts=[blankedPixels(0,0,0),blankedPixels(5,.72,0),blankedPixels(5,.15,0),blankedPixels(5,.72,1)];
    let movement=0,steered=false,blackout=false,clock=0,wake=0;
    const history=gl.createFramebuffer();
    function inspectWake(){
@@ -94,7 +114,8 @@ const url='http://localhost:7777/?preset=shader-club-fog&controls=1&visual-speed
     }
    }
    const cues=[],previous=initialBody.slice();
-   let wraps=0,left=0,right=0;
+   let left=0,right=0,blankFrames=0;
+   const paths=Array.from({length:3},()=>({minX:0,maxX:0,minY:0,maxY:0,turn:0,near:false}));
    const overlaps=new Set();
    for(let i=1;i<=106*20;i++){
     a.analysisTime=i/20;a.analysisDt=.05;
@@ -102,11 +123,20 @@ const url='http://localhost:7777/?preset=shader-club-fog&controls=1&visual-speed
     a.rhythm.beatPhase=(i%10)/10;
     render(p,a,s);
     const {body,spin}=s.room;
+    if(gl.getUniform(program,s.surface.blankL)[2]>.5)blankFrames++;
     for(let id=0;id<3;id++){
-     const k=4*id+1,dy=body[k]-previous[k];
+     const k=4*id,x=body[k],y=body[k+1],dx=x-previous[k],dy=y-previous[k+1];
+     const path=paths[id],other=4*((id+1)%3);
+     const separation=Math.hypot(x-body[other],y-body[other+1]);
+     if(separation<[.30,.251,.281][id])throw Error('Polygons overlap at '+i);
+     if(separation<.46)path.near=true;
+     if(Math.abs(x)>p.width/p.height-.16||Math.abs(y)>.89)throw Error('Piece off screen at '+i);
+     if(Math.hypot(dx,dy)>1.25*a.dt)throw Error('Piece jumped at '+i);
+     if(Math.hypot(dx/s.room.dt-body[k+2],dy/s.room.dt-body[k+3])>.001)throw Error('Smoke velocity detached at '+i);
      if(Math.abs(spin[id])>3.5)throw Error('Rapid spin');
-     if(previous[k]<-1.2&&body[k]>1.2)wraps++;
-     else if(!(dy<0&&dy>-.026))throw Error('Discontinuous descent at '+i);
+     path.turn+=Math.abs(spin[id])*s.room.dt;
+     path.minX=Math.min(path.minX,x);path.maxX=Math.max(path.maxX,x);
+     path.minY=Math.min(path.minY,y);path.maxY=Math.max(path.maxY,y);
     }
     previous.set(body);
     if(s.show.scene===6&&s.show.count===1){
@@ -121,7 +151,7 @@ const url='http://localhost:7777/?preset=shader-club-fog&controls=1&visual-speed
     }
     if(i===36){
      const nextPose=gl.getUniform(program,motor);
-     steered=pose.some((v,j)=>Math.abs(v-nextPose[j])>.02)&&initialBody[1]-body[1]>.3;
+     steered=pose.some((v,j)=>Math.abs(v-nextPose[j])>.02)&&Math.hypot(initialBody[0]-body[0],initialBody[1]-body[1])>.3;
      inspectWake();
      const next=pixels();
      for(let j=1;j<first.length;j+=4)movement+=Math.abs(first[j]-next[j]);
@@ -158,11 +188,25 @@ const url='http://localhost:7777/?preset=shader-club-fog&controls=1&visual-speed
    a.groups.mid.enabled=false;
    for(let i=0;i<3;i++)tone(135);
    const muted=Math.max(...s.room.strip);
+   a.reducedMotion=true;
+   for(let i=0;i<180;i++){
+    a.time+=a.dt;render(p,a,s);
+    if(gl.getUniform(program,s.surface.blankL)[2]||gl.getUniform(program,s.surface.blankR)[2])throw Error('Dropout in reduced motion');
+    for(let k=0;k<12;k+=4){
+     if(Math.hypot(s.room.body[k+2],s.room.body[k+3])*s.room.dt>.2*a.dt)throw Error('Fast drift in reduced motion');
+    }
+   }
    const error=gl.getError();s.dispose();
-   return {steered,movement,shadow,wake,bands,muted,cues,blackout,error,center,offAxis,wraps,overlaps:overlaps.size,left,right};
+   return {steered,movement,shadow,wake,bands,muted,cues,blackout,error,center,offAxis,paths,blankFrames,cuts,overlaps:overlaps.size,left,right};
   });
   assert.equal(result.error,0);
-  assert.ok(result.wraps>=9,'All three pieces should re-enter above the frame');
+  for(const path of result.paths){
+   assert.ok(path.near&&path.turn>2*Math.PI,'Every piece should spin and approach a neighbour');
+   assert.ok(path.maxX-path.minX>1.5&&path.maxY-path.minY>1,'Each piece should cross the stage on both axes');
+  }
+  assert.ok(result.blankFrames>100&&result.blankFrames<700,'Dropouts should be intermittent');
+  assert.ok(result.cuts[0]>20&&result.cuts[0]<800&&result.cuts[1]>20&&result.cuts[1]<800,'Only a slice of each wide scan should dim');
+  assert.deepEqual(result.cuts.slice(2),[0,0],'Leave narrow beams and discrete rays alone');
   assert.ok(result.overlaps>=11,'Adjacent scenes should overlap through half brightness');
   assert.ok(result.left<-.95&&result.right>.95,'Colored projectors trade sides');
   assert.ok(result.steered&&result.movement>15000,'The opening should move before the first cue change');

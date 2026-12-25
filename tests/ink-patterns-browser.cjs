@@ -57,47 +57,49 @@ const assert=require('node:assert/strict');
     assert.ok(drag[0][0]>100&&Math.abs(drag[0][1]-70)<3);
     assert.deepEqual(drag[1],[35,70,215,255]);
     for(const mode of [2,4]){
-      // The first eligible lottery draw wins for this seed. Test a real
-      // sheet through the wipe, including silence and the first new lines.
-      const wipe=await page.evaluate(mode=>{
-        const width=mode===2?280:160,height=mode===2?160:280;
-        const sheet=createInkSheet(width,height,941,mode);
-        const ctx=sheet.canvas.getContext('2d',{willReadFrequently:true});
-        const pixels=()=>ctx.getImageData(0,0,sheet.canvas.width,sheet.canvas.height).data;
-        const spectrum=new Float32Array(512).fill(.65);
-        const tick=()=>sheet.advance({spectrum,dt:.1,binHz:46.875},3);
-        let progress=0,steps=0,paused=false,changedInSilence=false;
-        const original=inkErase;
-        inkErase=(ctx,eraser,t)=>{steps++;progress=t;original(ctx,eraser,t)};
-        try{
-          for(let i=0;i<1100&&progress===0;i++)tick();
-          if(!progress)throw Error('No wipe on a mature page');
-          const count=()=>pixels().reduce((n,v,i)=>n+Number(i%4===0&&v<255),0);
-          const before=count();
-          let last=before,increases=0;
-          for(let i=0;i<160&&progress<1;i++){
-            if(!paused&&progress>.38){
-              paused=true;
-              const still=pixels();
-              spectrum.fill(0);
-              for(let i=0;i<14;i++)tick();
-              changedInSilence=pixels().some((v,i)=>v!==still[i]);
-              spectrum.fill(.65);
+      if(mode===2){
+        // The first eligible lottery draw wins for this seed. Test a real
+        // sheet through the wipe, including silence and the first new lines.
+        const wipe=await page.evaluate(mode=>{
+          const width=mode===2?280:160,height=mode===2?160:280;
+          const sheet=createInkSheet(width,height,941,mode);
+          const ctx=sheet.canvas.getContext('2d',{willReadFrequently:true});
+          const pixels=()=>ctx.getImageData(0,0,sheet.canvas.width,sheet.canvas.height).data;
+          const spectrum=new Float32Array(512).fill(.65);
+          const tick=()=>sheet.advance({spectrum,dt:.1,binHz:46.875},3);
+          let progress=0,steps=0,paused=false,changedInSilence=false;
+          const original=inkErase;
+          inkErase=(ctx,eraser,t)=>{steps++;progress=t;original(ctx,eraser,t)};
+          try{
+            for(let i=0;i<1100&&progress===0;i++)tick();
+            if(!progress)throw Error('No wipe on a mature page');
+            const count=()=>pixels().reduce((n,v,i)=>n+Number(i%4===0&&v<255),0);
+            const before=count();
+            let last=before,increases=0;
+            for(let i=0;i<160&&progress<1;i++){
+              if(!paused&&progress>.38){
+                paused=true;
+                const still=pixels();
+                spectrum.fill(0);
+                for(let i=0;i<14;i++)tick();
+                changedInSilence=pixels().some((v,i)=>v!==still[i]);
+                spectrum.fill(.65);
+              }
+              tick();
+              const now=count();
+              if(now>last)increases++;
+              last=now;
             }
-            tick();
-            const now=count();
-            if(now>last)increases++;
-            last=now;
-          }
-          for(let i=0;i<4;i++)tick();
-          return {before,last,steps,paused,changedInSilence,increases,after:count()};
-        }finally{inkErase=original}
-      },mode);
-      console.log('Eraser',mode,wipe);
-      assert.ok(wipe.before>500&&wipe.after>0&&wipe.steps>30&&wipe.steps<160);
-      assert.ok(wipe.paused&&!wipe.changedInSilence);
-      assert.equal(wipe.increases,0);
-      assert.equal(wipe.last,0);
+            for(let i=0;i<4;i++)tick();
+            return {before,last,steps,paused,changedInSilence,increases,after:count()};
+          }finally{inkErase=original}
+        },mode);
+        console.log('Eraser',mode,wipe);
+        assert.ok(wipe.before>500&&wipe.after>0&&wipe.steps>30&&wipe.steps<160);
+        assert.ok(wipe.paused&&!wipe.changedInSilence);
+        assert.equal(wipe.increases,0);
+        assert.equal(wipe.last,0);
+      }
       const result=await page.evaluate(mode=>{
         const sheet=createInkSheet(320,180,3881873095,mode);
         const {canvas}=sheet,ctx=canvas.getContext('2d');
@@ -164,7 +166,8 @@ const assert=require('node:assert/strict');
       assert.equal(result.outside,0);
       assert.equal(result.silentChanges,0);
       assert.ok(result.activeFrames>1100);
-      assert.ok(result.renewed>1000&&result.rubs>0);
+      if(mode===2)assert.ok(result.renewed>1000&&result.rubs>0);
+      else assert.equal(result.rubs,0);
       assert.ok(result.largest<.2);
     }
   }finally{await browser.close()}

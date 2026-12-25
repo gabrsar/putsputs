@@ -9,6 +9,7 @@ const firstFavorite=preset('analog-rhythm');
 const latestFavorite=preset('perlin-current');
 const retired=preset('couch-velvet-waves');
 const stale=preset('permanent-points');
+const opening=preset('asas-de-luz');
 
 async function visit(browser,{favorites,lastPreset,seen=false,query='',reducedMotion='no-preference'}={},check){
  const context=await browser.newContext({viewport:{width:1000,height:700},locale:'pt-BR',reducedMotion});
@@ -43,29 +44,69 @@ async function expectDefault(page){
 async function expectStableVisual(page,expected){
  await page.waitForFunction(value=>window.loadedHomeVisuals.at(-1)===value,expected);
  const stableAt=(await loaded(page)).length;
- // Observe through one full welcome rotation interval to catch a lingering timer.
+ // Observe beyond the former welcome rotation interval to catch a lingering timer.
  await page.waitForTimeout(3300);
  assert.ok((await loaded(page)).slice(stableAt).every(value=>value===expected),'visual rotated after it should have stopped');
  assert.equal(await page.inputValue('#preset'),expected);
+}
+
+async function expectWelcome(page){
+ assert.equal(await intro(page),'welcome');
+ assert.equal((await loaded(page))[0],opening);
+ await expectStableVisual(page,opening);
+}
+
+async function skipToHome(page,expected){
+ assert.equal(await page.evaluate(()=>window.PutsOnboarding.homeVisual),expected);
+ await page.locator('#intro-skip').click();
+ await page.waitForFunction(()=>document.documentElement.dataset.intro===undefined);
+ await page.waitForFunction(value=>window.loadedHomeVisuals.at(-1)===value,expected);
+ assert.equal(await page.inputValue('#preset'),expected);
+ assert.ok((await page.context().cookies()).some(cookie=>cookie.name==='putsputs-intro-v1'&&cookie.value==='done'));
 }
 
 (async()=>{
  const browser=await chromium.launch({channel:'chrome',args:['--mute-audio','--enable-gpu']});
  try{
   await visit(browser,{},async page=>{
-   const initial=await expectDefault(page);
-   assert.equal(await intro(page),'welcome');
-   await page.waitForFunction(value=>window.loadedHomeVisuals.some(loaded=>loaded!==value),initial);
-   await page.locator('#intro-skip').click();
-   await page.waitForFunction(()=>document.documentElement.dataset.intro===undefined);
-   await expectStableVisual(page,initial);
-   assert.ok((await page.context().cookies()).some(cookie=>cookie.name==='putsputs-intro-v1'&&cookie.value==='done'));
+   await expectDefault(page);
+   assert.equal(await intro(page),undefined);
+   const synthetic=()=>page.waitForFunction(()=>mode==='demo'&&$('synthetic').ariaCurrent==='true'&&a.level>0&&!media&&!context);
+   await synthetic();
+   const saved=JSON.stringify({kind:'example',key:'pulso-v11',volume:.4});
+   await page.evaluate(state=>{
+    document.cookie='putsputs-intro-v1=done; Path=/';
+    localStorage.setItem('putsputs-playback-v1',state);
+   },saved);
+   await page.goto(url+'?preset=fft-playground',{waitUntil:'domcontentloaded'});
+   await synthetic();
+   assert.equal(await page.evaluate(()=>localStorage.getItem('putsputs-playback-v1')),saved);
   });
-  await visit(browser,{reducedMotion:'reduce'},async page=>{
-   const initial=await expectDefault(page);
-   assert.equal(await intro(page),'welcome');
-   await expectStableVisual(page,initial);
-   assert.equal(await intro(page),'welcome');
+  await visit(browser,{query:'?audio=auto'},async page=>{
+   await expectWelcome(page);
+   const home=await page.evaluate(()=>window.PutsOnboarding.homeVisual);
+   assert.ok(defaults.includes(home));
+   await skipToHome(page,home);
+   await expectStableVisual(page,home);
+  });
+  await visit(browser,{query:'?intro=1',reducedMotion:'reduce'},async page=>{
+   await expectWelcome(page);
+   const home=await page.evaluate(()=>window.PutsOnboarding.homeVisual);
+   assert.ok(defaults.includes(home));
+   await skipToHome(page,home);
+  });
+  await visit(browser,{query:'?intro=1',favorites:[firstFavorite,latestFavorite,retired],lastPreset:stale},async page=>{
+   await expectWelcome(page);
+   await skipToHome(page,latestFavorite);
+  });
+  await visit(browser,{query:'?intro=1&preset=analog-rhythm',favorites:[latestFavorite]},async page=>{
+   await expectWelcome(page);
+   await skipToHome(page,firstFavorite);
+  });
+  await visit(browser,{query:'?intro=1&preset=asas-de-luz&asas-model=2'},async page=>{
+   await skipToHome(page,opening);
+   await page.waitForFunction(()=>!new URL(location.href).searchParams.has('asas-model'));
+   assert.equal(new URL(page.url()).searchParams.get('preset'),'asas-de-luz');
   });
   await visit(browser,{seen:true,favorites:[firstFavorite,latestFavorite,retired],lastPreset:stale},async page=>{
    assert.equal(await intro(page),undefined);

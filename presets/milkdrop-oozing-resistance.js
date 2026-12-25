@@ -27,7 +27,8 @@ MilkDrop.draw(p,a,s,s.milkdropPreset ??= {
     "wave_r": 0.65,
     "wave_g": 0.65,
     "wave_b": 0.65,
-    "ob_size": 0.005,
+    // This border is the only source of colour for the feedback loop.
+    "ob_size": Math.max(.005,2/Math.max(1,Math.min(p.width,p.height)*(a.shaderScale??1))),
     "ob_r": 0.01,
     "ob_a": 1,
     "ib_size": 0.26,

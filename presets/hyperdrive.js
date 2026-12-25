@@ -45,7 +45,9 @@ float terrainVertex(vec2 grid){
  float row=rowAt(iClock-born);
  float energy=textureLod(iWall,vec2(u,(row+.5)/128.),0.).a;
  float ridge=sin(theta*3.+born*.13)+.45*sin(theta*5.-born*.21);
- return .10+.16*pow(.5+.5*sin(born*.31+sin(theta*2.)*.65),3.)*(.6+.4*ridge)+.34*pow(energy,1.45);
+ // A shallow relief keeps the closely spaced opening ribs from folding over.
+ float depth=born<0.?.125:.34;
+ return .10+.16*pow(.5+.5*sin(born*.31+sin(theta*2.)*.65),3.)*(.6+.4*ridge)+depth*pow(energy,1.45);
 }
 float relief(float theta,float born){
  float weight=smoothstep(3.,9.,iClock-born);
@@ -140,19 +142,35 @@ const dt=Math.max(0,Math.min(.1,a.dt??1/60));
 const analysisDt=Math.max(0,Math.min(.1,a.analysisDt??dt));
 const clamp=v=>Math.max(0,Math.min(1,Number(v)||0));
 const hsv=(h,sat,v)=>{const k=n=>(n+h*6)%6;return [5,3,1].map(n=>v-v*sat*Math.max(0,Math.min(k(n),4-k(n),1)));};
-if(!s.hyper||a.time<s.hyper.lastTime)s.hyper={clock:0,next:SAMPLE,serial:0,lastTime:a.time,records:[],colors:new Float32Array(COUNT*LANES*4)};
+if(!s.hyper||a.time<s.hyper.lastTime){
+ s.hyper={clock:0,next:SAMPLE,serial:0,lastTime:a.time,records:[],colors:new Float32Array(COUNT*LANES*4)};
+ if(s.surface)s.surface.uploaded=null;
+}
 const tube=s.hyper;tube.lastTime=a.time;
-const snapshot=(born,serial)=>{
+const snapshot=(born,serial,history)=>{
  const values=[],rotation=born*.012*Math.PI;
  const ringHue=a.elementHue?.(Math.floor(serial/5));
+ const seed=(a.seed??1337)*.013;
  for(let i=0;i<LANES;i++){
-  // Two complete mirrored frequency copies: 0â†’1â†’0, 0â†’1â†’0.
+  // Two complete mirrored frequency copies: 0 → 1 → 0, 0 → 1 → 0.
   const phase=(i/LANES-rotation/(Math.PI*2))*2,f=1.-Math.abs(2.*(phase-Math.floor(phase))-1.);
-  const at=f*10.999,lo=Math.floor(at),blend=at-lo;
-  const note=audio.spectrum[lo]*(1-blend)+audio.spectrum[Math.min(11,lo+1)]*blend;
-  const hz=25*Math.pow(480,f),bin=hz/Math.max(1,a.binHz||23.4375),spectrum=a.spectrum||[];
-  const index=Math.min(spectrum.length-1,Math.max(0,Math.floor(bin)));
-  const value=clamp(note*.65+(spectrum[index]||0)*.35);
+  const hz=25*Math.pow(480,f);
+  let value;
+  if(born<0){
+   // Only fill the unseen past. These luminous ribs leave with the wall,
+   // without raising the noise floor of any incoming music.
+   const band=history?.groups.find(g=>g.low<=hz&&hz<g.high);
+   const ridge=.5+.5*Math.cos(f*13.-born*.83+seed);
+   const arch=.5+.5*Math.cos(born*3.4+1.8*ridge+seed);
+   const opening=.14+.30*ridge**3+.31*arch**5;
+   value=clamp(opening+(band?.recordedLevel??0)*(1-opening));
+  }else{
+   const at=f*10.999,lo=Math.floor(at),blend=at-lo;
+   const note=audio.spectrum[lo]*(1-blend)+audio.spectrum[Math.min(11,lo+1)]*blend;
+   const bin=hz/Math.max(1,a.binHz||23.4375),spectrum=a.spectrum||[];
+   const index=Math.min(spectrum.length-1,Math.max(0,Math.floor(bin)));
+   value=clamp(note*.65+(spectrum[index]||0)*.35);
+  }
   const hue=ringHue==null?((.57+born*.006+f*.035)%1+1)%1:ringHue/360;
   values.push(...hsv(hue,.62,.85),value);
  }
@@ -160,12 +178,21 @@ const snapshot=(born,serial)=>{
   (audio.body[0]-audio.body[1])*.08,(audio.body[1]-audio.body[2])*.06,
   Math.sin(born*.07)*.025,serial])});
 };
-if(!tube.records.length)for(let i=0;i<COUNT;i++)tube.records.push(snapshot(-i*SAMPLE,-i));
+if(!tube.records.length){
+ const history=a.visualHistory??[];
+ let j=history.length-1;
+ for(let i=0;i<COUNT;i++){
+  const born=-i*SAMPLE,time=a.time+born;
+  while(j>=0&&history[j].time>time)j--;
+  const sample=j>=0&&time-history[j].time<SAMPLE?history[j]:null;
+  tube.records.push(snapshot(born,-i,sample));
+ }
+}
 tube.clock+=dt;
 while(tube.clock+1e-8>=tube.next){tube.records.unshift(snapshot(tube.next,++tube.serial));tube.records.length=COUNT;tube.next+=SAMPLE;}
 if(!s.surface){
  const canvas=document.createElement('canvas'),gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false});
- if(!gl)throw Error('WebGL 2 indisponÃ­vel.');
+ if(!gl)throw Error('WebGL 2 indisponível.');
  const program=gl.createProgram();
  const compile=(kind,source)=>{const shader=gl.createShader(kind);gl.shaderSource(shader,source);gl.compileShader(shader);if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)){const message=gl.getShaderInfoLog(shader);gl.deleteShader(shader);throw Error(message);}gl.attachShader(program,shader);gl.deleteShader(shader);};
  try{

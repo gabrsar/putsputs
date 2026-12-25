@@ -48,6 +48,7 @@ const cabin=args.includes('--cabin');
     },key,{timeout:18000});
     const report=await page.evaluate(()=>{
      const look=window.testLook,root=$('control-studio'),fail=[],tests={},tabs={};
+     const stageTests={},nativeTests={};
      const det=look.fields.filter(f=>f.detail);
      const milk=look.milkdrop?MilkDrop.controlRanges.map(f=>({...f,name:'milk:'+f.key,group:'shader'})):[];
      const fields=[...det,...milk];
@@ -67,16 +68,50 @@ const cabin=args.includes('--cabin');
        root.querySelector('[data-tab="motion"]').click();
        root.querySelector('[data-tab="shader"]').click();
       }
-      const boxes=[...root.querySelectorAll('[data-param]')].filter(box=>!box.hidden);
+      const mounted=()=>[...root.querySelectorAll('[data-param]')].filter(box=>!box.hidden);
+      const boxes=mounted();
       tabs[tab]=boxes.map(box=>box.dataset.param);
+      for(const [name,value] of Object.entries({light:.63,saturation:.5,hue:85,motion:1.5,reactivity:1.3})){
+       const box=boxes.find(b=>b.dataset.param===name);
+       if(!box)continue;
+       const input=box.querySelector('.cs-input'),initial=look.fieldValue(name);
+       const output=()=>name==='motion'?PresetSettings.speed:name==='reactivity'?PresetSettings.reactivity:$('stage').style.getPropertyValue('--stage-filter');
+       const before=output();
+       for(const v of [value,initial]){
+        input.value=String(v);
+        input.dispatchEvent(new Event('input',{bubbles:true}));
+        input.dispatchEvent(new Event('blur'));
+        if(look.fieldValue(name)!==v||(v===initial)!==(before===output()))fail.push('stage '+name+' at '+v);
+       }
+       stageTests[name]='ok';
+      }
+      // Exercise the mounted numeric controls through the same editing path
+      // a person uses. Open ranges may legitimately extend beyond the ticks.
+      for(const {field} of look.controls.controls){
+       const {name,min,max}=field;
+       if(field.options||name in stageTests||odyssey.includes(field))continue;
+       // Releasing a slider may rebuild the tab to reveal a related field.
+       const editor=()=>mounted().find(b=>b.dataset.param===name)?.querySelector('.cs-input');
+       if(!editor()||name in nativeTests)continue;
+       const initial=get(field);
+       for(const v of [min,max,initial]){
+        const input=editor();
+        input.value=String(v);
+        input.dispatchEvent(new Event('input',{bubbles:true}));
+        input.dispatchEvent(new Event('blur'));
+        if(Math.abs(get(field)-v)>1e-6)fail.push(name+' read '+get(field)+' at '+v);
+        if(name==='activity'&&look.controls.slug==='analog-rhythm'&&!!v!==!!root.querySelector('[data-param="duration"]'))fail.push('duration visibility at '+v);
+       }
+       nativeTests[name]='ok';
+      }
       const local=odyssey.filter(f=>!selectors.has(f.name)&&tabs[tab].includes(f.name));
       for(const field of [...fields.filter(f=>f.group===tab),...local]){
        const {name,min,max}=field;
-       const group=boxes.filter(box=>box.dataset.param===name);
+       const group=mounted().filter(box=>box.dataset.param===name);
        if(!group.length){
         const radar=look.key.endsWith('/retro-scope.js')&&(name==='scopeGain'?!!(look.values.model&16):name.startsWith('radar')&&!(look.values.model&16));
         const omitted=field.key&&!PresetDetails.milkVisible(look.controls.slug,field.key,look.values.milkAdjustments);
-        if(!radar&&!omitted)fail.push('inaccessible '+name);
+        if(!radar&&!omitted&&PresetDetails.visible(look.controls.slug,name,look.values))fail.push('inaccessible '+name);
         tests[name]='conditional';continue;
        }
        if(group.length>1)fail.push('duplicate '+name);
@@ -112,7 +147,10 @@ const cabin=args.includes('--cabin');
      }
      for(const field of odyssey)if(!tests[field.name])fail.push('unverified '+field.name);
      if($('error').textContent)fail.push($('error').textContent.slice(0,180));
-     return {tests,tabs,fail,model:look.values.model,models:look.models,original:look.fields.filter(f=>!f.detail).map(f=>f.name),
+     for(const name of ['light','saturation','hue','motion','reactivity']){
+      if(!stageTests[name]&&PresetDetails.visible(look.controls.slug,name,look.values))fail.push('missing '+name);
+     }
+     return {tests,stageTests,nativeTests,tabs,fail,model:look.values.model,models:look.models,original:look.fields.filter(f=>!f.detail).map(f=>f.name),
       choices:look.fields.filter(f=>f.options).map(f=>[f.name,f.options]),worker:!!(state.geometry??state.stageShader)};
     });
     if(report.fail.length||errors.length)process.exitCode=1;

@@ -1,6 +1,16 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm');
+const path=require('node:path');
+test('every preview-eligible track has local analysis',()=>{
+ const window={};
+ vm.runInNewContext(fs.readFileSync(require.resolve('../tracks.js'),'utf8'),{window});
+ for(const [key,track] of Object.entries(window.PutsTracks)){
+  if(track.preview===false)continue;
+  const analysis=path.join(__dirname,'../assets/audio',key+'-analysis.bin.gz');
+  assert.ok(fs.existsSync(analysis),`Missing preview analysis for ${key}`);
+ }
+});
 function setup(){
  const elements=new Map(),listeners={},timers=new Map(),audios=[],levels=[];
  const element=()=>({dataset:{},textContent:'',setAttribute(){},getAttribute(){},toggleAttribute(){},addEventListener(){},replaceChildren(){}});

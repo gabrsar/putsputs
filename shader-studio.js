@@ -19,6 +19,8 @@ void main() {
   cor = vec4(luz * (0.55 + 0.45 * cos(fase + vec3(0, 2, 4))), 1);
 }`;
   const isShader = source => /^\s*#version\s+300\s+es\b/.test(source);
+  const inkDrawingBits=model=>model&131071&~240;
+  const isDoodleModel=model=>inkDrawingBits(model)===4096;
   // Each visual chooses a central hue in degrees. Keep adjacent IDs close,
   // and use the opposite side of the wheel only for explicit accents.
   const elementMarker = /^[ \t]*\/\/ @element-color((?:[ \t]+\d{1,3})*)[ \t]*\r?$/m;
@@ -646,7 +648,7 @@ void main() {
       let forward=0,heading=0;
       const sheetLocation=location('iInkSheet');
       const sheetTexture=sheetLocation==null?null:texture(3);
-      let sheet,sheetKey,heldSheet,needsUpload,needsStorage;
+      let sheet,sheetKey,heldSheet,needsUpload,needsStorage,pageTurnRequested=false;
       const fallTime=location('iFallTime');
       const fallReactivity=fallTime&&sliders.find(s=>s.name==='audioAmount');
       let fallClock=0,lastFallTime;
@@ -701,6 +703,12 @@ void main() {
       let bins=0,lastSignal,screenFilter='';
       if(measure)timer=createGpuTimer(gl);
       return {source,sliders,dispose,
+        turnInkPage:sheetTexture?()=>{
+          if(disposed||pageTurnRequested||sheet?.manualPageTurning)return false;
+          pageTurnRequested=true;
+          return true;
+        }:undefined,
+        get manualPageTurning(){return !disposed&&(pageTurnRequested||!!sheet?.manualPageTurning);},
         clearDrawing:sheetTexture?()=>{
           // Discard the dry page and any hover copy. Analytic strokes use
           // their deposition time so the pen can continue along its path.
@@ -771,7 +779,7 @@ void main() {
         // Integrate pen speed so changes in volume never relocate a stroke.
         if(sheetTexture){
           const model=a.presetParams?.model??0;
-          const bits=model&131071&~240;
+          const bits=inkDrawingBits(model);
           const mode=bits===256?7:bits===0?0:31-Math.clz32(bits)-8;
           // Fading, smudging, pen width and color write to the paper. Draw a
           // temporary sheet for those previews so leaving restores the pen too.
@@ -785,10 +793,11 @@ void main() {
             heldSheet=null;
           }
           if(mode>=0&&(mode<=6||bits===256||bits===65536)){
-            const key=[a.seed,mode,model&4194304].join('/');
+            const key=[a.seed,mode,mode===4?0:model&4194304].join('/');
             const fork=preview&&!heldSheet&&!!sheet;
             if(fork)heldSheet={sheet,sheetKey,preview,model};
-            const fresh=fork||key!==sheetKey||sheet.width!==p.width||sheet.height!==p.height;
+            const resized=sheet&&(sheet.width!==p.width||sheet.height!==p.height);
+            const fresh=fork||key!==sheetKey||(resized&&!sheet.turning);
             if(fresh){
               const previous=key===sheetKey?sheet:null;
               sheet=createInkSheet(p.width,p.height,a.seed??1337,mode,previous?.canvas,a.presetParams?.dynamicColor);
@@ -797,6 +806,10 @@ void main() {
               sheet.width=p.width;sheet.height=p.height;
               needsStorage=true;
               sheetKey=key;
+            }
+            if(pageTurnRequested){
+              pageTurnRequested=false;
+              if(isDoodleModel(model)&&sheet.turnPage?.())needsUpload=true;
             }
             if(sheet.advance(a,penSpeed/.035,present))needsUpload=true;
             if(!present)return;
@@ -1074,5 +1087,5 @@ void main() {
       };
     }
   }
-  return {template,isShader,compile,parameters,controls,supportsElementColors,elementHue,elementShader,createElementPalette,stageStats:()=>stageDevice?.stats()??null};
+  return {template,isShader,isDoodleModel,compile,parameters,controls,supportsElementColors,elementHue,elementShader,createElementPalette,stageStats:()=>stageDevice?.stats()??null};
 })();

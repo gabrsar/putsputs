@@ -1,12 +1,12 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm');
-const source=fs.readFileSync(require.resolve('../ink-sheet.js'),'utf8');
+const source=['ink-sketches.js','ink-sheet.js'].map(file=>fs.readFileSync(require.resolve('../'+file),'utf8')).join('\n');
 
 // Record the nib and the start of each physical pass separately. A split
 // brush can draw several bristles for a single pass.
 function paper(mode,seed=1337,onGuide=()=>{},onStep=()=>{},dynamicColor=false){
-  class Path2D {lineTo(){} closePath(){}}
+  class Path2D {moveTo(){} lineTo(){} closePath(){}}
   function context(){
     let pen,points;
     return {
@@ -46,8 +46,24 @@ function paper(mode,seed=1337,onGuide=()=>{},onStep=()=>{},dynamicColor=false){
 }
 
 const notes=Object.fromEntries([2,4,9,20,44,94,200].map(bin=>[bin,.55]));
+test('A full chord shares five drawing places without interrupting a sketch between parts',()=>{
+  const select=vm.runInNewContext(source+'\ncreateSketchVoices()');
+  const pens=Array(7).fill(null),jobs=pens.map(()=>[]);
+  const play=(...levels)=>[...select(levels.map(level=>({level})),pens,jobs,.1)];
+  const chord=[.9,.8,.7,.6,.5,.4,.3];
+  assert.deepEqual(play(...chord),[0,1,2,3,4]);
+  pens.fill({},0,4);
+  jobs[4].push({pass:'paint'});
+  for(let i=0;i<25;i++)assert.deepEqual(play(...chord),[0,1,2,3,4]);
+  jobs[4].pop();
+  assert.deepEqual(play(...chord),[0,1,2,3,5]);
+  pens[5]={};
+  assert.deepEqual(play(0,...chord.slice(1)),[1,2,3,5,6]);
+  assert.deepEqual(play(0,0,0,0,.2,0,0),[4]);
+});
 for(const mode of [2,4]){
   const name=mode===2?'Mosaic':'Sketches';
+  const simultaneous=mode===2?7:5;
   test(name+' keeps one pigment for all hatch passes in a region',()=>{
     const regions=new Map();
     const tick=paper(mode,3881873095,undefined,pen=>{
@@ -58,13 +74,14 @@ for(const mode of [2,4]){
       assert.equal(run.paint,region.paint);
       region.passes.add(run);
     },true);
-    for(let i=0;i<150;i++)tick(notes,1/60);
+    // With fewer simultaneous sketches the first few can all be line studies.
+    for(let i=0;i<(mode===2?150:540);i++)tick(notes,1/60);
     assert.ok([...regions.values()].some(r=>r.passes.size>=3));
     assert.ok(new Set([...regions.values()].map(r=>r.paint)).size>=2);
   });
-  test(name+' draws seven incremental, independent strokes',()=>{
+  test(name+' resumes each of the seven registers from its own last point',()=>{
     const tick=paper(mode);
-    let prev=tick(notes);
+    const prev=Object.keys(notes).map(bin=>tick({[bin]:.55})[0]);
     assert.equal(new Set(prev.map(line=>line.pen)).size,7);
     for(const bin of Object.keys(notes)){
       const next=tick({[bin]:.96});
@@ -73,7 +90,7 @@ for(const mode of [2,4]){
       assert.ok(first);
       assert.deepEqual(first.points.at(-1),next[0].points[0]);
       assert.ok(next[0].width>first.width);
-      prev=prev.filter(line=>line!==first);
+      prev.splice(prev.indexOf(first),1);
     }
     assert.equal(prev.length,0);
   });
@@ -105,7 +122,29 @@ for(const mode of [2,4]){
     }
     assert.ok(count(390)>1.3*count(145));
   });
-  test(name+' rebuilds shapes under moving tools and revisits them without clearing',()=>{
+  if(mode===4)test('Sketches give each register its own idea and never start a scheduled cleaning pass',()=>{
+    const first=[],shapes=new Set(),studies=new Set(),tools=new Set(),moving=new Set();
+    let returns=0;
+    const tick=paper(mode,1337,undefined,p=>{
+      moving.add(p);
+      if(p.progress)return;
+      const {slot}=p;
+      if(first.length<simultaneous)first.push(slot.figure);
+      shapes.add(slot.figure.kind);
+      if(slot.lineOnly&&!slot.fur)studies.add(slot.figure);
+      if(slot.tool)tools.add(slot.tool);
+      if(slot.retrace)returns++;
+    });
+    for(let i=0;i<1500;i++){
+      moving.clear();
+      tick(notes,.1,3);
+      assert.ok(moving.size<=simultaneous);
+    }
+    assert.equal(new Set(first).size,simultaneous);
+    assert.ok(shapes.size>25&&studies.size>2&&returns>0);
+    assert.equal(tools.size,0);
+  });
+  else test(name+' rebuilds shapes under moving tools and revisits them without clearing',()=>{
     const styles=new Set(),tools=new Set(),outlines=new Set(),revisited=new Set();
     const grounds=new Set(),underprints=new Set();
     let direct=0,renewals=0,switched=0,slips=0,pauses=0,divides=0,merges=0,smears=0;
@@ -180,14 +219,15 @@ for(const mode of [2,4]){
       assert.ok(step<=(pen.stage.end-pen.stage.start)*.2);
     });
     tick(notes,.12,4);
+    assert.equal(rates.size,simultaneous);
+    if(mode===4)for(const bin of Object.keys(notes))tick({[bin]:.55},1/60);
     assert.equal(rates.size,7);
     const ratio=Math.max(...rates)/Math.min(...rates);
     assert.ok(ratio>=16&&ratio<=20);
   });
   test(name+' protects a paused hand while other regions are rebuilt',()=>{
     let resting,rebuilds=0;
-    // Seed 72 keeps this page through the entire pause. The browser test
-    // uses seed 941 to exercise the separate whole-page eraser.
+    // The bass hand must own the same stroke across this entire pause.
     const tick=paper(mode,72,()=>{},pen=>{
       resting??=pen;
       if(!pen.slot.generation||pen.progress!==0)return;

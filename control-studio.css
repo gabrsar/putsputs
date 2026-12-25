@@ -302,3 +302,17 @@ html:not([data-intro]) body[data-mode=play]:has(#play-panel:not([hidden])){
 @media(max-width:759px) and (max-height:720px){
  #control-studio .cs-header{padding-top:14px}
 }
+
+/* Increase type within the available inspector width. Preserve the size
+   and coordinates of the slider tracks and the panel resize handle. */
+@media(min-width:1024px) and (min-height:600px){
+ @container inspector (min-width:380px){
+  #control-studio :is(.cs-nav button,.cs-grid button,.cs-gallery button,.cs-picks button,.cs-segments button,
+    .cs-welcome-actions button,.cs-footer button,.cs-header button,.cs-group small,.cs-value input),
+  #control-studio #studio-basic{font-size:min(var(--ui-label),3.4cqw)}
+  #control-studio :is(.cs-line strong,.cs-group h3,.cs-welcome p,.cs-explain){
+   font-size:min(calc(var(--ui-label) + 1px),3.75cqw);
+  }
+  #control-studio .cs-nav>span{font-size:clamp(10px,2.5cqw,12px);width:4.5em}
+ }
+}

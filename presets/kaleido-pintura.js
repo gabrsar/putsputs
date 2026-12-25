@@ -112,27 +112,28 @@ const perlin=(x,y)=>{
 };
 const {bands,readBands}=window.avsSpectralDraw;
 const dt=Math.max(0,Math.min(.05,a.analysisDt??a.dt??0));
+const travel=Math.max(0,Math.min(.1,a.dt??dt));
 const random=a.random||Math.random;
 readBands(a,state.levels,dt);
 const energy=Math.max(...state.levels);
 const wetnessTarget=a.reducedMotion?0:energy;
 state.wetness=(state.wetness??0)+(wetnessTarget-(state.wetness??0))*(1-Math.exp(-dt/.64));
-state.time+=dt;
+state.time+=travel;
 state.timbreClock=(state.timbreClock??0)+dt*(.074+energy*.33);
 const low=state.levels[0]*.68+state.levels[1]*.32;
 const upper=state.levels[4]*.45+state.levels[5]*.55;
 const colorShift=perlin(state.timbreClock*.63,3.7+upper*.31)*(a.presetParams?.pigmentShift??185);
 const fiber=perlin(state.timbreClock*.71,9.3+low*.47);
 const dye=perlin(state.timbreClock*.44,20.1+energy*.50);
-state.rotation=(state.rotation+dt*(a.presetParams?.rotationRate??1)*(.08+energy*.3))%(Math.PI*2);
-state.dwell+=dt;
+state.rotation=(state.rotation+travel*(a.presetParams?.rotationRate??1)*(.08+energy*.3))%(Math.PI*2);
+state.dwell+=travel;
 if(state.mix===1&&(a.keyboard?.pressed('KeyS')||(state.dwell>10&&energy>.13))){
   state.axes=state.nextAxes;
   const choices=[5,6,8,10,12,16].filter(n=>n!==state.axes);
   state.nextAxes=choices[Math.min(choices.length-1,Math.floor(random()*choices.length))];
   state.mix=0;state.dwell=0;
 }
-state.mix=Math.min(1,state.mix+dt*.65);
+state.mix=Math.min(1,state.mix+travel*.65);
 s.clearDrawing??=()=>{
   pen.fillStyle='#000';pen.fillRect(0,0,1024,1024);
   state.ink=0;state.tips=[];state.dirty=true;

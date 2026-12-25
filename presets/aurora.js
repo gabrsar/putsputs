@@ -1,6 +1,7 @@
 // @putsputs-direct-webgl
 // @putsputs-blendable
 // @putsputs-native-host-v1
+// @putsputs-prepare-program
 // Aurora: atmospheric curtains, silver hems and spectral ray fibers.
 const fragment = `#version 300 es
 precision highp float;
@@ -88,15 +89,15 @@ void mainImage(out vec4 color,in vec2 pixel){
 void main(){mainImage(outputColor,gl_FragCoord.xy);}
 `;
 if (!s.surface) {
-  const canvas = document.createElement('canvas');
+  const canvas = s.linked?.canvas ?? document.createElement('canvas');
   const gl = canvas.getContext('webgl2',{antialias:false,depth:false});
   if (!gl) throw new Error('WebGL 2 indisponível.');
-  const program = gl.createProgram();
+  const program = s.linked?.program ?? gl.createProgram();
   const compile = (kind, code) => {
     const shader = gl.createShader(kind);
     gl.shaderSource(shader, code);
     gl.compileShader(shader);
-    if (!gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
+    if (!s.preparing && !gl.getShaderParameter(shader, gl.COMPILE_STATUS)) {
       const error = gl.getShaderInfoLog(shader);
       gl.deleteShader(shader);
       throw new Error(error);
@@ -105,13 +106,22 @@ if (!s.surface) {
     gl.deleteShader(shader);
   };
   try {
-    compile(gl.VERTEX_SHADER, `#version 300 es
+    if (!s.linked) {
+      const parallel=s.preparing && gl.getExtension('KHR_parallel_shader_compile');
+      compile(gl.VERTEX_SHADER, `#version 300 es
 void main(){
   vec2 corner=vec2(float((gl_VertexID << 1) & 2),float(gl_VertexID & 2));
   gl_Position=vec4(corner*2.0-1.0,0.0,1.0);
 }`);
-    compile(gl.FRAGMENT_SHADER, fragment);
-    gl.linkProgram(program);
+      compile(gl.FRAGMENT_SHADER, fragment);
+      gl.linkProgram(program);
+      if (s.preparing) {
+        s.linked={canvas,program,gl,parallel};
+        s.dispose=()=>gl.getExtension('WEBGL_lose_context')?.loseContext();
+        return;
+      }
+    }
+    delete s.linked;
     if (!gl.getProgramParameter(program, gl.LINK_STATUS)) throw new Error(gl.getProgramInfoLog(program));
   } catch (error) {
     gl.deleteProgram(program);

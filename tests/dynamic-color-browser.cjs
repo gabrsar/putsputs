@@ -73,6 +73,53 @@ const zen='?preset=zen-string-spiral&visual-speed=1&visual-brightness=1&render-q
   });
   assert(ink.gray&&ink.stable&&ink.cool>ink.warm&&ink.warm>50&&ink.other<.05*ink.cool,JSON.stringify(ink));
   console.log('Palette, compatibility, link and dry ink passed',ink);
+  // A translucent bend must have one coat of ink on both sides of the
+  // centreline. Individual rectangles leave white slits and dark overlaps.
+  const bend=await page.evaluate(()=>{
+   const paper=document.createElement('canvas');
+   paper.width=paper.height=240;
+   const ctx=paper.getContext('2d');
+   ctx.fillStyle='white';ctx.fillRect(0,0,240,240);
+   const sweep=inkBrushSweep(120,120,0,.5);
+   const point=t=>[80*Math.cos(t),80*Math.sin(t)];
+   const step=Math.PI/16;
+   for(let i=0;i<16;i++){
+    const a=point(i*step),b=point((i+1)*step);
+    const strand=sweep.segment(a,b,a,b,point((i+2)*step),1);
+    strand(0,48,'black');
+   }
+   sweep.draw(ctx);
+   const pixels=ctx.getImageData(0,0,240,240).data;
+   const tones=[];
+   for(let y=130;y<230;y++)for(let x=10;x<230;x++){
+    if(Math.abs(Math.hypot(x-120,y-120)-80)<16)tones.push(pixels[(y*240+x)*4]);
+   }
+   return [Math.min(...tones),Math.max(...tones)];
+  });
+  assert(bend[0]>=126&&bend[1]<=129,'Uneven ink through a turn: '+bend);
+  // Change registers abruptly on a curved path. The ink should widen
+  // and narrow continuously, with no vertical cut where the tool changed.
+  const widths=await page.evaluate(()=>{
+   const paper=document.createElement('canvas');
+   paper.width=400;paper.height=160;
+   const ctx=paper.getContext('2d'),sweep=inkBrushSweep(0,80,0,1);
+   const point=x=>[x,18*Math.sin(x/64)];
+   for(let x=0;x<400;x+=8){
+    const wide=x>=64&&x<224;
+    const a=point(x),b=point(x+8);
+    const strand=sweep.segment(a,b,a,b,point(x+16),1,wide?0:2,wide?80:10);
+    strand(0,wide?80:10,'black',true);
+   }
+   sweep.draw(ctx);
+   const pixels=ctx.getImageData(0,0,400,160).data;
+   return Array.from({length:380},(_,x)=>{
+    let width=0;
+    for(let y=0;y<160;y++)width+=pixels[(y*400+x+10)*4+3]/255;
+    return width;
+   });
+  });
+  assert(Math.min(...widths)>8&&Math.max(...widths)>75&&widths.at(-1)<14);
+  assert(widths.every((w,i)=>!i||Math.abs(w-widths[i-1])<3),'Sudden change in brush width');
   const presets=path.join(__dirname,'../presets');
   const candidates=fs.readdirSync(presets).filter(name=>/\.(frag|js)$/.test(name)&&
    /@element-color\b|\ba\.elementHue\b/.test(fs.readFileSync(path.join(presets,name),'utf8')));

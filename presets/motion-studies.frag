@@ -2181,219 +2181,122 @@ vec3 scene22(vec2 p){
   return clamp(sum,0.,1.);
 }
 
-// ── 23 · Gravity Knot ──
-// Small luminous trails advect along the funnel. Wrap the cell ID as well
-// as its position so a particle crosses the angular seam without respawning.
-float s23Trails(float theta,float depth,float clock,float pixel){
+// ── 23 · Orbital Braid ──
+// Short, tapered flecks follow the same diagonal flow as the fibres.
+vec3 s23Dust(float x,float y,float phase,float air,float pixel){
   float dust=0.;
   for(int j=0;j<3;j++){
-    float layer=float(j),count=37.+37.*layer;
-    float travel=clock*(.57+.22*layer);
-    float across=depth+.24*travel;
-    vec2 grid=vec2((theta-travel+.32*sin(3.4*across+layer))/TAU*count,across*(6.+5.*layer));
-    vec2 cell=floor(grid);
-    cell.x=mod(cell.x,count);
-    float h=hash(cell+layer*17.),v=hash(cell+39.);
-    vec2 local=fract(grid)-.5;
-    vec2 d=local+vec2(.27*(h-.5),.62*(v-.5));
-    d.y+=.22*d.x;
-    float width=.006+.016*v,blur=pixel*(3.1+2.6*layer);
-    float w=sqrt(width*width+blur*blur);
-    float streak=exp2(-sq(d.x/(.036+.15*v*v))-sq(d.y/w));
-    streak*=1.-smoothstep(.4,.5,max(abs(local.x),abs(local.y)));
-    dust+=streak*width/w*(.016+1.95*sq(h*h*h));
+    float layer=float(j);
+    float scale=3.6+1.45*layer;
+    float a=2.35*x+phase*(.51+.13*layer)+2.1*layer;
+    vec2 uv=vec2(x+.064*phase*(1.+.34*layer),y-.13*sin(a))*scale;
+    vec2 cell=floor(uv);
+    float h=hash(cell+layer),v=hash(cell+36.);
+    vec2 local=fract(uv)-.5;
+    vec2 q=local+vec2(.53*(h-.5),.64*(v-.5));
+    q.y+=q.x*(.42*h-.2);
+    float size=.036+.135*v*v;
+    float w=.007+.017*h;
+    float blur=.5*pixel*scale+.005*layer;
+    float width=sqrt(w*w+blur*blur);
+    float fleck=exp2(-sq(q.x/size)-sq(q.y/width))*w/width;
+    fleck*=1.-smoothstep(.42,.5,max(abs(local.x),abs(local.y)));
+    dust+=fleck*(.14+1.35*sq(h*h))*(.8+.2*cos(a)+.55*air);
   }
-  return dust;
+  return vec3(.19,.39,.34)*dust;
 }
 
-vec3 scene23(vec2 p){
+// Orthographic projection of a flaring, pitched bundle. An eye ray cuts
+// each fibre's cone twice. Test both branches, including the returning arc.
+vec3 scene23(vec2 p) {
   float aspect=iResolution.x/iResolution.y;
-  float fit=min(1.,aspect);
-  vec2 q=rot(-.21)*p/fit;
-  q*=mix(vec2(1.04,.81),vec2(.79,1.08),smoothstep(.73,1.37,aspect));
-  float r=max(length(q),.001),depth=log(r),theta=atan(q.y,q.x+1e-7);
-  float pixel=px/(fit*sceneZoom*r);
-
-  // Band advance is integrated by the host, including audioAmount.
-  // Sound changes angular velocity, never the origin or the camera scale.
+  float scale=min(1.,aspect/1.6);
+  float pixel=px*(.87+.13/scale)/sceneZoom;
+  vec3 bands=iBands*audioAmount;
+  // The host integrates the spectrum with audioAmount. A kick changes the
+  // speed of rotation without resetting the phase or moving the camera.
   float bass=(iBandAdvance[0]+iBandAdvance[1]+iBandAdvance[2]+
               iBandAdvance[3]+iBandAdvance[4]+iBandAdvance[5])/6.;
   float body=(iBandAdvance[6]+iBandAdvance[7]+iBandAdvance[8]+iBandAdvance[9]+
               iBandAdvance[10]+iBandAdvance[11]+iBandAdvance[12]+iBandAdvance[13])/8.;
   float air=(iBandAdvance[14]+iBandAdvance[15]+iBandAdvance[16]+iBandAdvance[17])/4.;
-  float spin=.22*t+.138*bass;
-  float flow=.49*t+.18*body;
-  vec3 bands=iBands*audioAmount;
-  float swell=bassScale*bands.x;
-  float swing=midSwing*bands.y;
-  float arms=3.,pitch=3.8;
-  if(Arranjo>.5 && Arranjo<1.5){arms=2.;pitch=5.4;}
-  if(Arranjo>1.5){arms=6.;pitch=2.55;}
-
-  float z=depth+.095*spin;
-  float wave=sin(3.1*z+.53*flow+sin(theta-.19*t));
-  float bend=.29*sin(theta+1.83*z-.26*t)+.13*sin(2.*theta-2.2*z+.31*flow);
-  float offset=-pitch*depth+.85*r-spin+bend+(.15+.08*swing)*wave;
-  if(Arranjo>1.5)offset+=.21*sin(6.*theta-1.2*spin);
-  float unit=arms/TAU;
-  float bundle=(theta+offset)*unit;
-  // The direction vector has continuous derivatives across the atan seam.
-  vec2 tangent=vec2(-q.y,q.x)/(r*r);
-  vec2 gradient=vec2(dot(tangent,dFdx(q)),dot(tangent,dFdy(q)));
-  float envelope=.5+.5*cos(TAU*bundle);
-  float lightSide=.5+.5*cos(theta-1.45*depth-.74*spin);
-  float openEye=smoothstep(.069,.205,r);
-  float rim=exp2(-sq((depth+1.54)*1.87));
-  vec3 light=vec3(0.);
-  float braid=3.42*z+.71*flow+.49*wave;
-  float pitchAtRadius=max(1.35,pitch-.85*r);
-  float flare=.75+.25*cos(2.*theta-3.2*z+flow);
-  for(int j=0;j<20;j++){
-    float i=float(j),h=hash(vec2(i,8.1)),k=hash(vec2(5.8,i)),v=hash(vec2(i,.77));
-    float phase=TAU*h;
-    float spread=(.105+.67*k*k)*(1.+.34*swell)*flare;
-    float drift=sin(braid*(.61+.63*v)+phase+.24*flow*k);
-    float winding=spread*(drift+.27*sin(phase+5.7*z+.74*flow));
-    float lane=bundle+(winding+.16*(h-.5))*unit;
-    float distanceToFibre=abs(fract(lane+.5)-.5)/unit;
-    float shift=offset+winding;
-    float footprint=.57*length(gradient+vec2(dFdx(shift),dFdy(shift)));
-    float width=(.0016+.0028*v*v)*espessura*pitchAtRadius*(.79+.27/r);
-    float halo=width*5.+footprint;
-    if(distanceToFibre>4.*halo)continue;
-    float w=sqrt(width*width+footprint*footprint);
-    float ray=exp2(-sq(distanceToFibre/w))*width/w;
-    ray+=.058*exp2(-sq(distanceToFibre/halo));
-    float sheen=.5+.5*cos(phase+3.2*z+flow+.63*drift+theta);
-    float bright=(.19+2.04*sq(sheen))*(.23+.77*v)*(.43+.57*lightSide);
-    vec3 dye=mix(vec3(.11,.48,.99),vec3(.17,.96,.78),h);
-    dye=mix(dye,vec3(.89,.98,1.),smoothstep(.60,.97,v));
-    dye=elementColor(i,dye);
-    light+=dye*dye*ray*bright;
+  float phase=.46*t+.08*sin(.47*t)+.14*bass;
+  float twist=.32*t+.17*body;
+  bool vortex=Arranjo>.5 && Arranjo<1.5;
+  if(Arranjo>1.5){
+    float sector=abs(mod(atan(p.y,p.x+1e-6)+.12*t,TAU/6.)-TAU/12.);
+    p=length(p)*rot(.6*sin(.34*t))*vec2(cos(sector),sin(sector));
   }
-  float veil=.5+.5*cos(2.*theta+5.8*z+.53*flow+2.*wave);
-  float haze=.012+.45*sq(envelope)*(.27+.73*veil)+.48*rim;
-  float trails=s23Trails(theta,depth,.35*t+.14*bass+.24*air,pixel);
-  light+=vec3(.002,.097,.13)*haze*(.32+.68*lightSide);
-  light+=vec3(.43,.88,.94)*trails*(.39+1.25*bands.z);
-  light*=openEye*(.90+.65*rim);
-  return vec3(.002,.009,.015)+sqrt(1.-exp(-light));
-}
-
-// ── 24 · Optical Fiber ──
-// Oblique projection of the control ribs of a rolling optical-fibre sheet.
-// Defocus and perspective vary with both the station and the transverse rib.
-const vec4 s24back[11]=vec4[11](
- vec4(-.59,-.36,-.065,.160),vec4(-.36,-.049,.104,.308),
- vec4(-.25,.139,.204,.392),vec4(-.115,.185,.227,.390),
- vec4(-.061,.147,.192,.478),vec4(.016,.268,.345,.502),
- vec4(.086,.245,.408,.512),vec4(.164,.186,.452,.578),
- vec4(.094,.151,.549,.711),vec4(.069,.184,.636,.801),
- vec4(.113,.255,.705,.858));
-const vec4 s24front[11]=vec4[11](
- vec4(.311,.454,.716,.984),vec4(.390,.569,.878,1.16),
- vec4(.463,.707,.966,1.27),vec4(.533,.796,1.04,1.38),
- vec4(.550,.864,1.17,1.58),vec4(.587,1.04,1.39,1.84),
- vec4(.713,1.25,1.6,2.03),vec4(.852,1.41,1.75,2.13),
- vec4(.970,1.53,1.84,2.26),vec4(1.06,1.60,1.96,2.33),
- vec4(1.13,1.69,2.0,2.42));
-vec4 s24spline(vec4 a,vec4 b,vec4 c,vec4 d,float u){
- return b+.5*u*(c-a+u*(2.*a-5.*b+4.*c-d+u*(3.*(b-c)+d-a)));
-}
-vec3 scene24(vec2 p){
- vec2 uv=vec2(.5)+vec2(.28125,-.5)*p;
- float x=uv.x;
- float phase=.77*t;
- float swell=.5-.5*cos(phase*1.51);
- float u=clamp(10.*x-.10*sin(phase),0.,9.999);
- int i=int(u);
- int l=max(0,i-1),r=min(i+2,10);
- vec4 farR=s24spline(s24back[l],s24back[i],s24back[i+1],s24back[r],fract(u));
- vec4 nearR=s24spline(s24front[l],s24front[i],s24front[i+1],s24front[r],fract(u));
- float endX=10.*x-.10*sin(phase)-u;
- if(i==0||i==9){
-   vec4 slopeB=i==0?s24back[1]-s24back[0]:s24back[10]-s24back[9];
-   vec4 slopeF=i==0?s24front[1]-s24front[0]:s24front[10]-s24front[9];
-   float k=(i==0?.5*fract(u)*sq(1.-fract(u)):-.5*sq(fract(u))*(1.-fract(u)))+endX;
-   farR+=slopeB*k;
-   nearR+=slopeF*k;
- }
- float wave=sin(14.*x+phase);
- float peak=exp(-sq((x-.386)/.12));
- farR-=swell*vec4(.025,.036,.046,.032)*(.52+peak);
- farR.xy+=.017*wave+.019*sin(22.*x-phase)*mid;
- farR.zw+=.014*vec2(sin(22.*x-phase),sin(14.*x-phase))+mid*.024*wave;
- nearR+=vec4(.019,.044,.033,.025)*sin(16.*x+phase*1.35);
- farR.y=max(farR.x+.012,farR.y);
- farR.z=max(farR.y+.014,farR.z);
- farR.w=max(farR.z+.016,farR.w);
- nearR.x=max(farR.w+.018,nearR.x);
- float h[8]=float[8](farR.x,farR.y,farR.z,farR.w,nearR.x,nearR.y,nearR.z,nearR.w);
- vec4 df=dFdx(farR)*3.55556/px,dn=dFdx(nearR)*3.55556/px;
- float dh[8]=float[8](df.x,df.y,df.z,df.w,dn.x,dn.y,dn.z,dn.w);
- int k=0;
- for(int j=1;j<7;j++){if(uv.y>h[j]) k=j;}
- float z=float(k)+clamp((uv.y-h[k])/(h[k+1]-h[k]),0.,1.);
- float center=floor(z*7.+.5);
- vec3 outC=vec3(.002,.003,.016)+vec3(.011,.019,.090)*bell((uv.y-.37)/.38);
- float focus=4.62-3.16*x+.15*sin(phase);
- for(int n=-5;n<=5;n++){
-   float id=center+float(n);
-   if(id<0.||id>=49.)continue;
-   float rnd=hash(vec2(id,18.1));
-   float a=(id+.5*rnd)/7.;
-   int j=int(a);
-   float v=fract(a);
-   float y=mix(h[j],h[j+1],v);
-   float slope=mix(dh[j],dh[j+1],v)*.5625;
-   float norm=inversesqrt(1.+sq(slope));
-   float dist=(uv.y-y)*norm;
-   float blur=smoothstep(.085,1.60,abs(a-focus));
-   float radius=(.00152+.00145*rnd+.0116*blur)*espessura;
-   float aa=.00045+px*.34+.0099*blur;
-   float halo=.015+.014*blur;
-   if(abs(dist)>halo*3.2+radius)continue;
-   float seed=hash(vec2(7.1,id));
-   float travel=x+dist*slope*norm*.5625-t*(.095+.07*seed+.012*a)+seed*8.;
-   float period=.55+.44*rnd;
-   float cell=floor(travel/period);
-   float along=fract(travel/period);
-   float hue=hash(vec2(id+51.,cell));
-   float lengthP=.59+.36*hash(vec2(id+31.,cell+37.));
-   float head=(along-lengthP)*period*1.7778/norm;
-   float tail=along*period*1.7778/norm;
-   float d=length(vec2(dist,max(0.,head)));
-   float beam=1.-smoothstep(max(0.,radius-aa),radius+aa,d);
-   float glow=exp(-sq(d/halo))+.29*exp(-sq(d/(2.36*halo)));
-   float hot=exp(-sq(head/(.012+.008*blur)));
-   float fade=smoothstep(0.,.184,tail)*(.37+.63*sat(along/lengthP));
-   float caustic=bell((a-2.)/.63)*bell((x-.429)/.121)+bell((a-3.8)/.53)*bell((x-.41)/.11);
-   float weight=(1.-smoothstep(4.41,5.47,abs(z*7.-id)))*(1.-smoothstep(2.61,3.2,abs(dist)/halo));
-   float light=(.80+.19*seed+.26*low)*fade*weight;
-   light*=.96+.28*(1.-blur)+.18*caustic;
-   vec3 pigment=hue<.214?vec3(1.38,.007,.593):hue<.30?vec3(1.21,.42,.56):
-      hue<.51?vec3(.019,.112,.694):mix(vec3(.009,.39,1.),vec3(.018,1.31,.97),smoothstep(.51,.81,hue));
-   pigment=elementColor(cell,pigment,hue<.16);
-   float sharp=1.-blur;
-   vec3 core=vec3(.59,.8,1.)*(.25*sharp*sharp+.59*hot)*smoothstep(.54,.81,hue+high*.13);
-   core+=vec3(.34,.42,.57)*caustic;
-   float lens=1.-.27*blur;
-   vec3 body=(pigment*(.79+.21*sqrt(sat(1.-sq(d/radius))))+core)*lens;
-   outC+=light*(body*beam+glow*(pigment*.085+vec3(.003,.020,.098))*(.8+.54*sharp+.87*hot));
- }
- // Defocused motes suspended slightly above the mantle.
- vec2 field=vec2(uv.x*11.-.21*t,uv.y*6.+.18*t);
- vec2 tile=floor(field);
- vec2 centerP=.15+.7*vec2(hash(tile),hash(tile+3.83));
- float size=.007+.018*smoothstep(.3,1.,abs(uv.y-.34));
- float d=length((fract(field)-centerP)*vec2(.162,.1667));
- float strength=hash(tile+7.9);
- vec3 glint=mix(vec3(.03,.28,1.),vec3(.01,1.,.71),hash(tile+2.04));
- outC+=glint*(1.-smoothstep(.56,1.14,d/size)+.28*exp(-sq(d/(size*1.95))))*
-     smoothstep(.25,.95,strength)*(.69+.18*sin(3.*t+13.*strength)+.32*high);
- // Soft shoulder preserves the colour inside overlapping bright cores.
- vec3 shoulder=max(outC-.83,vec3(0.));
- return min(outC,vec3(.83))+.175*(1.-exp(-5.8*shoulder));
+  vec2 uv=p/vec2(scale,.69+.31*scale);
+  vec2 axis=normalize(vec2(1.,.37));
+  vec2 q=uv+vec2(1.78,.817);
+  float x=dot(q,axis);
+  float w=2.29*x-1.88;
+  float y=dot(q,vec2(-axis.y,axis.x))-.101*sin(w)-.051;
+  x+=.32;
+  vec3 bg=vec3(.003,.032,.009)+vec3(.006,.056,.014)*smoothstep(-2.,1.,p.x);
+  bg+=s23Dust(x,y,phase+.12*air,bands.z,pixel);
+  if(x<.03 || abs(y)>.426*x+.057) return bg;
+  float d=vortex?.49:.46;
+  float braid=vortex?.82:.39;
+  vec3 light=vec3(0.);
+  float size=.00163*espessura;
+  float width2=size*size+.28*pixel*pixel;
+  float gain=size*inversesqrt(width2);
+  float halo2=sq(.006+pixel);
+  float radiusScale=1.+.04*bassScale*bands.x;
+  float minRadius=max(0.,abs(y)-2.8*sqrt(width2));
+  minRadius*=inversesqrt(x*x+sq(d*minRadius))/radiusScale;
+  for(int j=0;j<73;j++){
+    float i=float(j);
+    float a=hash(vec2(i,3.2));
+    float r=.021+.282*a*a;
+    if(r<minRadius)continue;
+    r*=radiusScale;
+    float b=hash(vec2(9.7,i)),h=hash(vec2(i,8.1)),c=hash(vec2(i,.77));
+    float k=mix(2.7,6.8,b)*(1.-.25*a*a);
+    float dr=d*r;
+    float g=1.-dr*dr;
+    float delta=r*r*x*x-g*y*y;
+    float root=sqrt(max(delta,0.));
+    vec2 s=(x+d*vec2(root,-root))/g;
+    vec2 radius=s*r;
+    // The strands orbit the original diagonal spine. Group their phases
+    // loosely into two intertwined strands, tighter in the vortex arrangement.
+    k=mix(k,vortex?7.45:5.5,braid);
+    float start=(h-.5)*(6.28-.40*a);
+    start=mix(start,sign(start)*TAU*.25,braid);
+    float sway=(.16+.16*midSwing*bands.y)*sin(twist+TAU*c);
+    vec2 phi=k*(.69*log(s/2.87)+.218*(s-2.87))+3.01+
+       start+phase+sway;
+    vec2 cs=cos(phi),sn=sin(phi);
+    vec2 ex=x-s-d*radius*cs,ey=y-radius*sn;
+    vec2 omegaR=k*r*(.69+.218*s);
+    vec2 tx=1.+dr*cs-d*omegaR*sn;
+    vec2 ty=r*sn+omegaR*cs;
+    // Refine the nearest point on the helix itself at the two silhouettes.
+    // Both roots can hit the same fold, so count that light only once.
+    vec2 stepS=(ex*tx+ey*ty)/max(vec2(.03),tx*tx+ty*ty);
+    vec2 angle=stepS*omegaR/radius;
+    vec2 cx=cs-sn*angle-.5*cs*angle*angle;
+    vec2 sy=sn+cs*angle-.5*sn*angle*angle;
+    s+=stepS;
+    vec2 dx=x-s-d*r*s*cx,dy=y-r*s*sy;
+    vec2 err2=dx*dx+dy*dy;
+    if(min(err2.x,err2.y)>8.*halo2)continue;
+    vec2 strength=gain*exp2(-err2/width2)+.012*exp2(-err2/halo2);
+    strength*=(.72+.34*cs)*(1.-smoothstep(.65,1.15,abs(angle)));
+    float bright=max(strength.x,strength.y);
+    vec3 dye=mix(vec3(.36,.57,.89),vec3(.68,.84,.94),smoothstep(.35,.61,c));
+    dye=mix(dye,vec3(.89,.96,.84),smoothstep(.74,.9,c));
+    dye=elementColor(i,dye);
+    float glint=1.+.24*bands.y+.48*bands.z*(.5+.5*cos(3.6*x+TAU*h+air*.4+t));
+    light+=dye*dye*bright*glint*(.57+.34*h);
+  }
+  float core=y/(.055*x);
+  float bloom=.019*exp2(-core*core);
+  light*=smoothstep(.12,1.51,x)*.48+.13;
+  return bg+sqrt(1.-exp(-light-vec3(.11,.6,1.)*bloom));
 }
 
 // ── 25 · Golden Falls ──
@@ -2497,68 +2400,78 @@ vec3 scene25(vec2 p) {
 }
 
 // ── 26 · Silver Streaks ──
-// Paired polished wires and frosted tracks. Each pair crosses the frame
-// together once every five source seconds, with a slight depth parallax.
-// Top intercept, packet midpoint, axial pitch, diffusion of the emulsion.
-const vec4 s26Tracks[24] = vec4[24](
-  vec4(102, 626,2470,1.), vec4(152, 557,2580,0.),
-  vec4(126,-140,2470,.91),vec4(175,-242,2580,0.),
-  vec4(212,-453,2460,.78),vec4(257,-547,2560,0.),
-  vec4(228, 643,2470,.88),vec4(290, 563,2570,0.),
-  vec4(323, 844,2470,.94),vec4(373, 795,2560,0.),
-  vec4(339, 167,2460,.85),vec4(396,  75,2580,0.),
-  vec4(384,-1018,2460,1.),vec4(431,-1075,2570,0.),
-  vec4(410, 870,2480,.87),vec4(449, 848,2580,0.),
-  vec4(418, 189,2460,1.), vec4(459, 128,2570,0.),
-  vec4(431,-526,2460,.84),vec4(481,-611,2580,0.),
-  vec4(472, 470,2460,.95),vec4(518, 379,2580,0.),
-  vec4(504,-596,2470,.93),vec4(552,-691,2580,0.)
-);
+// A moving highlight runs from the tail towards the tip on each attack.
+float s26Glint(vec4 hit,float along){
+  return hit.y*(1.-smoothstep(.18,.42,hit.x))*bell(6.*(along-.08-2.7*hit.x));
+}
+
+// Parallel pairs of polished and frosted wires, in a sheared coordinate system.
 vec3 scene26(vec2 p){
   float aspect=iResolution.x/iResolution.y;
-  float h=651./max(.8,min(1.,aspect)), pixel=px*h;
+  float h=651./max(.8,min(1.,aspect)), pixel=px*h/sceneZoom;
   float y=651.-p.y*h;
-  float x=(p.x-min(.79,aspect*.44*smoothstep(.47,1.2,aspect)))*h+628.-.57025*y;
-  float clock26=(t*.82-.05)/5.;
+  float x=(p.x+.57025*p.y)*h;
   float grit=hash(floor(gl_FragCoord.xy));
   vec3 film=vec3(.027,.018,.028)+.006*(grit-.5);
-  if(x<33.||x>650.)return film;
   float intensity=0.;
   vec3 coloured=vec3(0.);
-  for(int j=0;j<24;j++){
-    vec4 track=s26Tracks[j];
-    float d=.868*(x-track.x-(track.x-257.)*.000057*y);
-    if(abs(d)>55.)continue;
-    float phase=track.y+track.z*(clock26+0.0016*sin(3.2*clock26+float(j)));
-    float s=(fract((y+.43*d-phase)/track.z+.5)-.5)*track.z;
-    float rough=track.w;
-    float span=track.z*(.131+.012*low);
-    float endBlur=.48*pixel+1.+8.*rough;
-    if(abs(s)>span+2.*endBlur)continue;
-    float head=1.-smoothstep(span-endBlur,span+endBlur,abs(s));
-    float cloud=0.;
-    float frost=0.;
-    if(rough>.1){
-      vec2 uv=vec2(d,s);
-      float fleck=hash(floor(uv*.38));
-      float grain=hash(floor(uv*.16));
-      float dust=hash(floor(uv*.064));
-      frost=.58*rough*(.43*fleck+.34*grain+.23*dust-.5);
-      cloud=rough*(.57+.43*pulse(.021*s+float(j))+.5*frost);
-      d+=frost*1.9;
-      head*=1.-.86*smoothstep(.963,1.,fleck)*smoothstep(.5,.86,grain);
+
+  // Only the nearest five pairs can reach this pixel, including their halos.
+  const float spacing=68.;
+  float nearest=floor(x/spacing+.5);
+  for(int i=-2;i<=2;i++){
+    float id=nearest+float(i);
+    float depth=hash(vec2(id,7.3));
+    float offset=hash(vec2(id,3.1))-.5;
+    float centre=spacing*id+44.*offset+.016*(depth-.5)*(y-651.);
+    float gap=19.+11.*depth+6.*midSwing*mid;
+    if(abs(x-centre)>gap+64.)continue;
+
+    // Interleave registers across the frame. The host integrates each band's
+    // travel so that a changing note changes velocity without jumping a wire.
+    float bin=mod(7.*id+3.,18.);
+    float drive=bin<6.?low:bin<14.?mid:high;
+    float pitch=2360.+260.*depth;
+    float phase=hash(vec2(id,1.8))+.126*t+.037*iBandAdvance[int(bin)];
+    // Grow mostly at the tail so the tip keeps moving forward on release.
+    float extension=pitch*min(.18,.058*bassScale*low+.065*drive);
+    float span=pitch*(.082+.034*depth)+extension;
+    for(int j=0;j<2;j++){
+      float side=float(j);
+      float d=.868*(x-centre+(1.-2.*side)*gap);
+      if(abs(d)>55.)continue;
+      float s=(fract((y+.43*d+side*(78.+48.*offset))/pitch-phase+.5)-.5)*pitch;
+      float rough=(1.-side)*(.89+.22*offset);
+      float endBlur=.48*pixel+1.+8.*rough;
+      float axial=s+.8*extension;
+      if(abs(axial)>span+endBlur)continue;
+      float head=1.-smoothstep(span-endBlur,span+endBlur,abs(axial));
+      float cloud=0.;
+      float frost=0.;
+      if(j==0){
+        vec2 uv=vec2(d,s);
+        float fleck=hash(floor(uv*.38));
+        float grain=hash(floor(uv*.16));
+        float dust=hash(floor(uv*.064));
+        frost=.58*rough*(.43*fleck+.34*grain+.23*dust-.5);
+        cloud=rough*(.57+.43*pulse(.021*s+id)+.5*frost);
+        d+=frost*1.9;
+        head*=1.-.86*smoothstep(.963,1.,fleck)*smoothstep(.5,.86,grain);
+      }
+      float along=.5+.5*axial/span;
+      float glint=audioAmount*(s26Glint(iStrikes[0],along)+s26Glint(iStrikes[1],along));
+      float spectral=audioAmount*textureLod(iAudio,vec2(exp2(-8.8+.46*bin),.5),0.).r;
+      float w=(1.31+1.17*cloud)*espessura*(1.+.26*drive+.48*glint);
+      float sigma=sqrt(w*w+.105*pixel*pixel);
+      float core=exp2(-.72*sq(d/sigma))*w/sigma;
+      float halo=bell(d/(4.2+5.*cloud+3.*glint));
+      float mist=bell(d/17.)*(1.-smoothstep(26.,52.,abs(d)));
+      float shine=(.766-.32*rough+.42*frost)*core+
+        (.089+.19*cloud+.31*frost)*halo+(.023+.08*cloud+.105*frost)*mist;
+      float lit=max(0.,shine)*head*(.50+.33*depth+.69*drive+.56*spectral+.48*high+1.15*glint);
+      if(dynamicColors())coloured+=elementColor(2.*id+side)*lit;
+      else intensity+=lit;
     }
-    float w=(1.31+1.17*cloud)*espessura;
-    float sigma=sqrt(w*w+.105*pixel*pixel);
-    float core=exp2(-.72*sq(d/sigma))*w/sigma;
-    float halo=bell(d/(4.2+5.*cloud));
-    float mist=bell(d/17.)*(1.-smoothstep(26.,52.,abs(d)));
-    float shine=(.766-.32*rough+.42*frost)*core+
-      (.089+.19*cloud+.31*frost)*halo+(.023+.08*cloud+.105*frost)*mist;
-    float spectral=audioAmount*textureLod(iAudio,vec2(.01+.03*float(j),.5),0.).r;
-    float lit=max(0.,shine)*head*(1.+.29*high+.46*spectral+.1*mid);
-    if(dynamicColors())coloured+=elementColor(float(j))*lit;
-    else intensity+=lit;
   }
   return film+(dynamicColors()?coloured:vec3(.998,.99,1.)*intensity);
 }
@@ -2645,7 +2558,6 @@ vec3 study(int model,vec2 p){
   if(model==19)return scene20(p);
   if(model==20)return scene21(p);
   if(model==21)return scene22(p);
-  if(model==23)return scene24(p);
   if(model==24)return scene25(p);
   if(model==25)return scene26(p);
   if(model==26)return scene27(p);
@@ -2660,7 +2572,7 @@ void main(){
   high=iLook.w*audioAmount;
   vec2 p=(gl_FragCoord.xy-.5*iResolution.xy)*px;
   p /= sceneZoom;
-  // The whirlpool has its own arrangements and a fixed eye and palette.
+  // Keep the braid on its own axis and preserve the dye of each fibre.
   int model=int(iLook.x+.5);
   if(model==22){
     color=vec4(scene23(p),1.);

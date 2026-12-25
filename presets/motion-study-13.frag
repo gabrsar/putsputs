@@ -13,8 +13,8 @@ uniform float audioAmount; // @slider 0 1 0.01 0.72
 uniform float Arranjo; // @slider 0 2 1 0
 uniform float sceneZoom; // @slider 0.65 1.8 0.01 1
 uniform float pulseColor; // @slider 0 1 0.01 1
-uniform float bassScale; // @slider 0 3 0.05 1
-uniform float midSwing; // @slider -3 3 0.05 1
+uniform float bassScale; // @slider 0 3 0.05 0
+uniform float midSwing; // @slider -3 3 0.05 0
 out vec4 color;
 
 // Motion Studies. Each numbered section defines a complete scene. The host integrates tempo and smooths the three bands.

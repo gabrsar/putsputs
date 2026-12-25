@@ -123,8 +123,10 @@ if(!variants[model]){
  const waves=preset.waves.filter(wave=>wave.baseVals.enabled);
  for(const [index,wave] of waves.entries()){
   if(band){
-   wave.point_eqs_str=wave.point_eqs_str.replace(/a\.(bass|mid|treb)\b/g,'a.'+band);
-   wave.point_eqs_str+=`a.x+=.026*Math.min(a.${band},2)*Math.sin(a.ma+a.sample*12.566+ ${index});`;
+   // The positive and negative turns cancel if both read the same band.
+   // Keep their counter-rotation and give the selected band its own fold.
+   const cycles=band==='bass'?1:band==='mid'?2:4;
+   wave.point_eqs_str+=`a.x+=.047*Math.min(a.${band},2)*Math.sin(a.ma+a.sample*6.2831853*${cycles}+${index});`;
   }
   if(model&24)wave.point_eqs_str+=`
    a.fold=a.sample*6.2831853*${model&8?2+index:5+index}+a.ma;

@@ -8,12 +8,12 @@ window.PresetDependencies=(()=>{
  }
  function files(code){
   const names=[];
-  if(/\bPutsVFD\b(?!\.(?:clamp|signals)\b)/.test(code))names.push('vfd-glass.js','vfd-plates.js','vfd-optics.js','vfd-output.js');
+  if(/\bPutsVFD\b(?!\.(?:clamp|signals|opticalGLSL)\b)/.test(code))names.push('vfd-glass.js','vfd-plates.js','vfd-optics.js','vfd-output.js');
   else if(/\bavs(?:ScopeTrace|Vfd\w+)\b/.test(code))names.push('vfd-glass.js');
   if(/\bWireframe\s*\./.test(code))names.push('wireframe.js');
   if(/\bavsNestedKaleido\b/.test(code))names.push('kaleido-folds.js');
   if(/\bdrawMoGraph\b/.test(code))names.push('mograph.js');
-  if(/\b(?:iInkSheet|iInkTrace|createInk\w+)\b/.test(code))names.push('ink-sheet.js');
+  if(/\b(?:iInkSheet|iInkTrace|createInk\w+)\b/.test(code))names.push('ink-sketches.js','ink-sheet.js');
   if(/\biSandBed\b/.test(code))names.push('chladni.js','chladni-3d.js');
   return names;
  }

@@ -30,7 +30,7 @@ const historyKey = 'putsputs-playback-v1';
           return play.call(this);
         };
       });
-      await page.goto(url+'?preset=fft-playground'+extra,{waitUntil:'domcontentloaded'});
+      await page.goto(url+'?preset=fft-playground&audio=auto'+extra,{waitUntil:'domcontentloaded'});
       return page;
     }
     const playing = p => p.waitForFunction(()=>window.avsPlayer?.isPlaying);

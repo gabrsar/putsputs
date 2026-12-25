@@ -10,6 +10,18 @@ const assert=require('node:assert/strict');
   const errors=[];
   p.on('pageerror',e=>errors.push(e.message.slice(0,130)));
   p.on('response',r=>{if(r.status()>=400&&/fabrica|travessia/.test(r.url()))errors.push(r.url())});
+  // Reopening the same held Travessia link must change the first district.
+  const openings=new Set();
+  for(let i=0;i<3;i++){
+   if(i)await p.reload();
+   else await p.goto('http://localhost:7777/?preset=travessia&world=fabrica&travel=hold&preset-seed=1337');
+   await p.waitForFunction(()=>state.world===8&&state.works?.elapsed>.2);
+   openings.add(await p.evaluate(()=>state.works.route.stretches.get(0)[0]));
+   const params=new URL(p.url()).searchParams;
+   for(const [key,value] of Object.entries({world:'fabrica',travel:'hold','preset-seed':'1337'}))
+    assert.equal(params.get(key),value);
+  }
+  assert.deepEqual(openings,new Set(['forest','assembly','mine']));
   await p.goto('http://localhost:7777/?preset=fabrica');
   await p.waitForFunction(()=>state.world===8&&state.works?.elapsed>1);
   assert.equal(await p.evaluate(()=>document.getElementById('preset').value),'file:presets/fabrica.js');

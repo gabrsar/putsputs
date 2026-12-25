@@ -1,7 +1,7 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const vm=require('node:vm'),fs=require('node:fs');
 const context=vm.createContext({window:{},Path2D:class{ellipse(){}}});
-for(const file of ['core','plates'])vm.runInContext(fs.readFileSync(require.resolve('../vfd-'+file+'.js'),'utf8'),context);
+for(const file of ['core','plates','output'])vm.runInContext(fs.readFileSync(require.resolve('../vfd-'+file+'.js'),'utf8'),context);
 const V=context.window.PutsVFD;
 const options={age:.4,instability:1,vibration:1,persistence:1,calm:false};
 function frames(f,n,level,rate=60){
@@ -56,7 +56,7 @@ test('All VFD plates have finite artwork and respond without changing geometry',
 test('VFD has one library entry and compact variants, with a labeled FPS and date cycle',()=>{
  const library=fs.readFileSync(require.resolve('../preset-library.js'),'utf8');
  assert.equal(library.match(/"path": "presets\/vfd[^"]*\.js"/g).length,1);
- assert.equal(V.models.length,35);
+ assert.equal(V.models.length,33);
  const f=V.signals(),a={clock:{hour:8,minute:9,day:4,month:3,year:2027},fps:60,sourceName:'Água'};
  const scan=()=>f.update(a,1/60,1,false);
  scan();assert.equal(f.digits,'08:09');assert.equal(f.caption,'AGUA');
@@ -139,23 +139,98 @@ test('Thermal memory changes emission, then cools under low load',()=>{
  g.cells[0].drive=0;run(400);
  assert.ok(h.temperature<warm&&g.cells[0].heat<.15);
 });
-test('Mirror lamps latch per bank and ignore spectral peaks',()=>{
- const f=V.signals(),g=V.makePlate('mirror',12);
+test('Prism lamps latch per bank and ignore spectral peaks',()=>{
+ const f=V.signals(),g=V.makePlate('prism',12);
  const lamps=g.cells.filter(c=>c.bounds[2]===11&&c.bounds[3]===11);
  assert.equal(lamps.length,8);
  const read=()=>lamps.map(c=>+(c.drive(f,c)>.5));
  frames(f,60,1);
  assert.deepEqual(Array.from(read()),[0,0,0,0,0,0,0,0]);
- assert.equal(V.mirrorSelect(f,600,270),false);
- V.mirrorSelect(f,144,146);V.mirrorSelect(f,1056,191);
+ assert.equal(V.prismSelect(f,600,270),false);
+ V.prismSelect(f,144,244);V.prismSelect(f,1056,292);
  frames(f,90,0);
  assert.deepEqual(Array.from(read()),[1,1,0,0,1,0,1,0]);
- V.mirrorSelect(f,144,191);V.mirrorSelect(f,1056,101);
+ V.prismSelect(f,144,292);V.prismSelect(f,1056,196);
  frames(f,60,1);
  assert.deepEqual(Array.from(read()),[1,0,1,0,0,0,0,0]);
- V.mirrorSelect(f,1056,101);V.mirrorSelect(f,144,191);
+ V.prismSelect(f,1056,196);V.prismSelect(f,144,292);
  assert.deepEqual(Array.from(read()),[0,0,0,0,1,0,1,0]);
 });
+test('Glass area is measured against the complete chassis, independently of camera crop',()=>{
+ const ranges={deck:[.12,.2],tuner:[.15,.25],receiver:[.15,.25],amber:[.15,.25],
+  wide:[.15,.25],azure:[.2,.35],'pixel-matrix':[.25,.26],prism:[.30,.32],trilogy:[.35,.45]};
+ for(const id of V.models){
+  const [w,h,r,,,cut]=V.faces[id],box=V.cabinets[id];
+  assert.ok(w+2*Math.abs(box.x)<box.w&&h+2*Math.abs(box.y)<box.h,id);
+  const ratio=(w*h-(cut?2:4-Math.PI)*r*r)/(box.w*box.h-(4-Math.PI)*9*9);
+  const [lo,hi]=ranges[id]||[.25,.4];
+  assert.ok(ratio>=lo&&ratio<=hi,id+' '+ratio);
+ }
+});
+
+test('Rithym parks on recurring peaks, releases on sustained change and never zooms to each beat',()=>{
+ for(const hz of [30,60,120]){
+  const c={point:V.cameraMap.prism[0]};
+  let last=0,top=0;
+  for(let i=0;i<8*hz;i++){
+   const level=i<3*hz?(i%(hz/2)<hz*.1?.88:.15):.12;
+   V.followMeter(c,level,1/hz,190);
+   assert.ok(c.follow.open>=last);last=c.follow.open;
+   if(i===3*hz-1)top=c.tracking;
+   if(i<3*hz)assert.ok(c.tracking>.7);
+  }
+  assert.ok(top>.7&&last>.85&&c.tracking<.34&&c.follow.rest===0);
+  const held=c.tracking;
+  V.followMeter(c,.99,0,190);
+  assert.equal(c.tracking,held);
+ }
+});
+
+test('VFD control caps and their legends fit the opaque chassis without overlaps',()=>{
+ assert.deepEqual(Object.keys(V.panels).sort(),['azure','deck','pixel-matrix','prism','prototype','receiver','stereo','tuner']);
+ for(const [id,panel] of Object.entries(V.panels)){
+  const [w,h]=V.faces[id],box=V.cabinets[id];
+  const right=box.x+box.w/2,bottom=box.y+box.h/2;
+  assert.ok(panel.groups.length<=V.panelSlots,id+' shader capacity');
+  const caps=panel.groups.flatMap(k=>Array.from({length:k.count||1},(_,i)=>[
+   k.x+i*Math.max(k.pitch||0,0),k.y-i*Math.min(k.pitch||0,0),k.w,k.h,k.icon,k.onCap
+  ]));
+  assert.deepEqual(caps,panel.parts.map(k=>[k.x,k.y,k.w,k.h,k.icon,k.onCap]),id+' row projection');
+  const boxes=[];
+  for(const [i,k] of panel.parts.entries()){
+   const name=id+' '+k.label;
+   const pad=k.ticks?16:0;
+   const left=k.x-k.w/2-pad,top=k.y-k.h/2;
+   const legend=k.onCap?top:top-(k.ticks?40:27);
+   const x2=k.x+k.w/2+pad,y2=k.y+k.h/2+pad;
+   assert.ok(left>box.x-box.w/2+25&&x2<right-25&&legend>box.y-box.h/2&&y2<bottom-31,name);
+   assert.ok(left>w/2+5||x2< -w/2-5||legend>h/2+5,name+' over the glass');
+   if(id==='deck')assert.ok(left> -730||legend>289,name+' in door');
+   for(const b of boxes)assert.ok(x2<=b.left||left>=b.x2||y2<=b.legend||legend>=b.y2,name+' legend touches '+b.name);
+   boxes.push({name,left,x2,legend,y2});
+   for(const other of panel.parts.slice(0,i)){
+    assert.ok(Math.abs(k.x-other.x)>=(k.w+other.w)/2+3||
+     Math.abs(k.y-other.y)>=(k.h+other.h)/2+3,name+' overlaps '+other.label);
+   }
+  }
+ }
+ assert.equal(V.panelSlots,8);
+ assert.equal(V.panels.trilogy,undefined);
+ for(const [id,min] of Object.entries({'pixel-matrix':18,prism:20,receiver:15,deck:13})){
+  const {parts,pilot}=V.panels[id];
+  assert.ok(parts.length>=min,id+' missing keys');
+  if(pilot){
+   assert.ok(Math.abs(pilot[0])>V.faces[id][0]/2+8);
+   for(const k of parts)assert.ok(Math.abs(k.x-pilot[0])>k.w/2+7||Math.abs(k.y-pilot[1])>k.h/2+7,id+' pilot');
+  }
+ }
+ const volume=V.panels.receiver.parts.find(k=>k.label==='VOLUME');
+ const ratio=volume.w/V.cabinets.receiver.w;
+ assert.ok(ratio>.09&&ratio<.11&&volume.w===volume.h);
+ const play=V.panels.deck.parts.find(k=>k.label==='PLAY');
+ assert.ok(play.h/play.w>.55&&play.h/play.w<.8);
+});
+
 test('Every VFD camera route has five distinct, bounded regions and multiple pan directions',()=>{
  assert.deepEqual(Object.keys(V.cameraMap).sort(),Array.from(V.models).sort());
  for(const id of V.models){
@@ -165,6 +240,13 @@ test('Every VFD camera route has five distinct, bounded regions and multiple pan
   assert.ok(new Set(points.map(p=>p.bearing)).size>=3,id);
   for(const p of points){
    assert.ok(p.span>0&&Number.isFinite(p.bearing),id);
+   if(p.panel){
+    assert.equal(id,'deck');
+    const play=V.panels.deck.parts.find(k=>k.label==='PLAY');
+    assert.equal(p.x,600+play.x);
+    assert.equal(p.y,270+play.y);
+    continue;
+   }
    for(const t of [0,.25,.5,.75,1]){
     const x=p.x+(p.r?p.r*Math.cos(p.start+t*p.sweep):(p.dx||0)*t);
     const y=p.y+(p.r?p.r*Math.sin(p.start+t*p.sweep):(p.dy||0)*t);
@@ -174,23 +256,64 @@ test('Every VFD camera route has five distinct, bounded regions and multiple pan
  }
 });
 
-test('Usual camera fields retain neighbours; extreme detail is rare and requires an emitter',()=>{
- for(const id of V.models){
-  const face=V.faces[id];
-  for(const point of V.cameraMap[id]){
-   let tight=0;
-   for(let shot=1;shot<=18;shot++){
-    if(shot%3===0)continue;
-    const span=V.shotSpan(point,face,shot);
-    assert.ok(span>=point.span);
-    if(span<face[1]*.62)tight++;
-    if(shot%18!==17||point.band===undefined||point.band>=40)
-     assert.ok(span>=face[1]*.62,id);
-   }
-   assert.ok(tight<=1,id);
+test('Rithym visits the five authored close-ups before returning to a wide shot on each instrument',()=>{
+ const a={analysisDt:.1,dt:.1,reducedMotion:false,
+  presetParams:{tubeCamera:1,tubeRoute:1,tubeShot:4}};
+ for(const level of [.45,.01])for(const id of V.models){
+  a.level=a.bass=a.mid=a.treble=level;
+  const s={id,seed:1337,signals:V.signals(),hardware:V.hardware([],1337),
+   renderer:{gl:{isContextLost:()=>false},render(){}}};
+  const shots=[];
+  for(let i=0;i<400&&shots.length<7;i++){
+   V.draw({},a,s,id,1);
+   if(s.camera.shot===shots.length)shots.push(s.camera.point);
   }
+  assert.equal(shots.length,7,id);
+  assert.equal(shots[0],null,id);
+  assert.equal(shots[6],null,id);
+  assert.deepEqual(new Set(shots.slice(1,6)),new Set(V.cameraMap[id]),id);
  }
 });
+
+test('Rithym keeps the cut cadence at low speed and respects each motion setting',()=>{
+ const id='azure';
+ function run(reducedMotion,system,dt,tubeCalm=0){
+  const a={analysisDt:.1,dt,audioMode:'silence',reducedMotion,presetParams:{tubeCamera:1,tubeRoute:1,tubeShot:8,tubeCalm}};
+  let optics;
+  const s={id,seed:1337,signals:V.signals(),hardware:V.hardware([],1337),motion:{matches:system},
+   renderer:{gl:{isContextLost:()=>false},render(p,a,f,o){optics=o;}}};
+  for(let i=0;i<126;i++)V.draw({},a,s,id,1);
+  assert.equal(optics.calm,reducedMotion||!!tubeCalm);
+  return s.camera;
+ }
+ const normal=run(false,false,.1),slow=run(true,false,.00675),still=run(true,true,.045);
+ for(const camera of [normal,slow,still]){
+  assert.equal(camera.shot,1);
+  assert.ok(camera.point);
+  assert.equal(camera.age,normal.age);
+ }
+ assert.ok(slow.progress>0&&slow.progress<normal.progress);
+ assert.equal(still.progress,0);
+ const fixed=run(false,false,.1,1);
+ assert.equal(fixed.shot,0);
+ assert.equal(fixed.clock,0);
+});
+
+test('Rithym counts the new exposure from the cut and stays on the same beat',()=>{
+ const id='trilogy',hz=30;
+ const a={analysisDt:1/hz,dt:1/hz,audioMode:'silence',reducedMotion:false,
+  rhythm:{bpm:120,confidence:1},presetParams:{tubeCamera:1,tubeRoute:1,tubeShot:6}};
+ const s={id,seed:1337,signals:V.signals(),hardware:V.hardware([],1337),
+  renderer:{gl:{isContextLost:()=>false},render(){}}};
+ const cuts=[];
+ for(let i=0;i<=49*hz;i++){
+  a.rhythm.nextBeatIn=.5-(i%(hz/2))/hz;
+  V.draw({},a,s,id,1);
+  if(s.camera.shot>cuts.length)cuts.push(i/hz);
+ }
+ assert.deepEqual(cuts,[8,16,24,32,40,48]);
+});
+
 test('A monochrome plate receives spatial palette stops independent of audio and keeps original colors',()=>{
  const g=V.makePlate('azure',42),hw=V.hardware(g.cells,42),f=V.signals();
  const options={age:0,instability:0,calm:true,persistence:1,vibration:0,palette:V.palettes[6]};
@@ -222,4 +345,32 @@ test('Spatial palettes also cover monochrome phosphor assigned a secondary color
   covered++;
  }
  assert.ok(covered>0);
+});
+
+test('VFD only offers readouts, bars and peak hold that drive cells on the chosen plate',()=>{
+ vm.runInContext('globalThis.PutsVFD=window.PutsVFD;',context);
+ vm.runInContext(fs.readFileSync(require.resolve('../preset-details.js'),'utf8'),context);
+ const {visible,vfdReadout}=context.PresetDetails;
+ for(const id of V.models){
+  const model=V.modelSlots.indexOf(id);
+  const {cells}=V.makePlate(id,1337);
+  function scan(values={}){
+   const f=V.signals();
+   f.useMatrix=id==='pixel-matrix';
+   f.update({level:.7,dt:1/60,mid:.7,treble:.5,bass:1,
+    clock:{day:21,month:8,hour:15,minute:37,year:2026},presetParams:values},1/60,1,false);
+   f.bands.fill(.18);f.bar.fill(.19);f.peak.fill(values.peak??.96);f.barPeak.fill(values.peak??.96);
+   f.peakDb.fill(-14);f.holdDb.fill(values.peak===undefined?5:-26);
+   for(const bank of Object.values(f.panel))bank.peaks.fill(values.peak??.96);
+   f.prismDSP=1;
+   return cells.map(c=>typeof c.drive==='function'?Number(c.drive(f,c)):c.drive);
+  }
+  const initial=scan(),time=scan({tubeInfo:2});
+  const changes=(values,reference=initial)=>scan(values).some((v,i)=>v!==reference[i]);
+  assert.equal(visible('vfd','tubeInfo',{model}),changes({tubeInfo:1}),id+' display');
+  assert.equal(vfdReadout(model,2)===2,changes({tubeInfo:2}),id+' clock');
+  assert.equal(vfdReadout(model,3)===3,changes({tubeInfo:3},time),id+' date');
+  assert.equal(visible('vfd','tubeBars',{model}),changes({tubeBars:1}),id+' bars');
+  assert.equal(visible('vfd','tubePeakHold',{model}),changes({peak:.12}),id+' peak');
+ }
 });

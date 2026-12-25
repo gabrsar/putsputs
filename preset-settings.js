@@ -5,6 +5,17 @@ const PresetSettings=(()=>{
  const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}};
  const save=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));}catch{}};
  const saved=read(storageKey,{});
+ // Carry the two braziers' own sliders into the shared fire preset once.
+ for(const [slug,names] of [['doom-fire',['flameTurbulence','heatLoss','emberRate']],['fire-pilot',['emberFuel','emberBass']]]){
+  const legacy=saved['file:presets/'+slug+'.js'];
+  if(!legacy?.edits)continue;
+  const fire=saved['file:presets/shader-fire.js']??={edits:{}};
+  if(fire[slug+'Imported'])continue;
+  for(const [style,edits] of Object.entries(legacy.edits)){
+   for(const name of names)if(edits[name]!=null)(fire.edits[style]??={})[name]??=edits[name];
+  }
+  fire[slug+'Imported']=true;
+ }
  const stageLook=read(stageKey,{});
  for(const style of Object.values(stageLook.edits||{})){
   if(style?.tubeCamera===2){style.tubeCamera=1;style.tubeRoute=1}
@@ -203,6 +214,14 @@ const PresetSettings=(()=>{
     clearTimeout(closeTimer);
     if(!open&&(ditherPreview!==undefined||modePreview!==undefined)&&wrap.matches(':hover'))clearQuickPreview();
     wrap.hidden=!open;
+    if(open){
+     const box=trigger.parentElement.getBoundingClientRect();
+     // Convert viewport distances to the picker's local layout units.
+     const scale=wrap.currentCSSZoom||1;
+     const above=(box.top-8)/scale,below=(innerHeight-box.bottom-8)/scale;
+     wrap.classList.toggle('below',above<wrap.scrollHeight+2&&below>above);
+     wrap.style.maxHeight=Math.max(above,below)+'px';
+    }
     trigger.setAttribute('aria-expanded',String(open));
    };
    show(false);
@@ -333,8 +352,12 @@ const PresetSettings=(()=>{
   slider('reactivity','Resposta à música',.35,1.75,.05,1)
  ];
  const tubeChoice=(name,label,options,value=0)=>({name,label,options,min:0,max:options.length-1,step:1,value});
+ const opticalSlider=(name,label,step=.05)=>({...slider(name,label,0,2,step,1),bounded:true,fixedDefault:true});
+ const meshPatterns=['Automática','Losangos','Retangular','Hexagonal'];
+ const contextualFocus=new Set(['tubeFocus','focalPlane']);
  const tubeFields=[
   tubeChoice('tubeCamera','Câmera',['Fixa','VFD Rithym']),
+  tubeChoice('tubeInspect','Detalhe fixo',['Plano geral','1','2','3','4','5']),
   tubeChoice('tubeRoute','VFD Rithym',['Variar','Manter componente']),
   slider('tubeMagnify','Ampliação da câmera',.7,2,.05,1),
   slider('tubeShot','Duração do plano (s)',4,22,1,8),
@@ -346,7 +369,7 @@ const PresetSettings=(()=>{
   {...tubeChoice('tubeBoost','Brilho HDR intenso',['Não','Sim'],1),effectSwitch:true},
   {...tubeChoice('tubeAstigmatism','Astigmatismo',['Não','Sim']),effectSwitch:true},
   {...tubeChoice('tubeGlassBlur','Desfoque do vidro',['Não','Sim']),effectSwitch:true},
-  tubeChoice('tubeZoom','Zoom',['100%','50%','25%','150%','200%','300%']),
+  tubeChoice('tubeZoom','Zoom',['100%','50%','25%','150%','200%','300%','65%','75%','85%'],8),
   tubeChoice('tubeSDR','HDR',['Ativar HDR','Usar SDR']),
   tubeChoice('tubeFace','Carcaça',['Original','Aço escovado','Madeira','Plástico','Acrílico','Metal pintado','Sem carcaça']),
   slider('tubeBacklight','Luz de fundo',0,1,.05,0),
@@ -357,8 +380,11 @@ const PresetSettings=(()=>{
   slider('tubeGain','Sensibilidade',.1,2.5,.05,1),
   slider('tubePersistence','Persistência',.25,4,.05,1),
   tubeChoice('tubeControls','Controles do aparelho',['Ocultos','Visíveis'],1),
-  tubeChoice('tubeFocus','Plano focal',['Automático','Fósforo','Grade elétrica']),
-  tubeChoice('tubeMesh','Malha da grade',['Automática','Losangos','Retangular','Hexagonal']),
+  tubeChoice('tubeFocus','Plano focal',['Automático','Fósforo','Grade elétrica','Vidro','Manual']),
+  opticalSlider('tubeFocusDistance','Distância de foco',.01),
+  opticalSlider('tubeAperture','Abertura'),
+  tubeChoice('tubeMesh','Malha da grade',meshPatterns),
+  opticalSlider('tubeInkSpread','Expansão do depósito'),
   slider('tubeDetail','Grade e textura',0,1.5,.05,1),
   slider('tubeBloom','Dispersão da luz',0,2,.05,1),
   slider('tubeGlass','Reflexos',0,2,.05,1),
@@ -525,7 +551,7 @@ const PresetSettings=(()=>{
    slider('stars','Campo estelar',0,2,.05,1),
    slider('dust','Poeira interestelar',0,2,.05,1),
    slider('emission','Brilho do gás',0,2,.05,1),
-   slider('echo','Ecos de luz',0,2,.05,1)
+   slider('echo','Ecos de luz',0,6,.05,1)
   ],
   'file:presets/mograph.js':moGraphFields(),
   'file:presets/fractal-julia.js':[slider('delay','Atraso do giro (s)',0,2,.05,.8)],
@@ -563,7 +589,12 @@ const PresetSettings=(()=>{
    slider('orbit','Rotação durante o plano',0,1.5,.05,1),
    slider('panRange','Amplitude da panorâmica',0,1.5,.05,1),
    slider('parallax','Paralaxe',0,1.5,.05,1),
-   slider('focus','Profundidade de campo',0,2,.1,1),
+   tubeChoice('analogInspect','Supermacro',['Não','Sim']),
+   tubeChoice('focalPlane','Plano focal',['Automático','Plano de fundo','Plano frontal','Vidro','Manual']),
+   opticalSlider('focusDistance','Distância de foco',.01),
+   {...slider('focus','Abertura',0,2,.1,1),bounded:true},
+   tubeChoice('mesh','Malha da grade',meshPatterns),
+   opticalSlider('inkSpread','Expansão do depósito'),
    slider('trail','Persistência (ms)',15,400,1,48),
    slider('bloom','Halo',0,2,.1,1),
    slider('wear','Imperfeições',0,2,.1,1),
@@ -582,10 +613,12 @@ const PresetSettings=(()=>{
    {name:'darkPaper',label:'Papel',options:['Claro','Escuro'],min:0,max:1,step:1,value:0}
   ],
   'file:presets/embroidery-hoop.js':[slider('stitchSpeed','Velocidade do preenchimento',.25,3,.05,1)],
-  'file:presets/terrain-history.js':[slider('lineGain','Altura da linha musical',.25,2.5,.05,1.25)]
+  'file:presets/terrain-history.js':[slider('lineGain','Brilho da linha musical',.25,2.5,.05,1.25)]
  };
  const meters=['meterMode','Barras','Linha','Espelhado'];
  const models={
+  'file:presets/pipes.js':['model','Clássico','Neon','Cromado'],
+  'file:presets/permanent-points.js':['model','Original','Livre'],
   'file:presets/shader-saturn.js':['model','Expedição','Observação'],
   'file:presets/relativistic-odyssey.js':['model','Relativistic Odyssey','Event Horizon','Accretion Storm','Tidal Graveyard','Photon Echoes','Ergosphere','Colossal','Polar orbiter + skim','Rasante no horizonte','Poking the bear with the short stick','Oceano Relativístico','Eclipse','A far away monster','Disk surfer',null,'Black hole scenery'],
   'file:presets/mograph.js':['model','Recursive Array','Contrafase','Metal','Fosco','Vidro','Monocromático',
@@ -603,7 +636,7 @@ const PresetSettings=(()=>{
     '09 · Monção de Glifos', null, '11 · Rente ao Mar', '12 · Fios de Aurora',
     '13 · Ninho de Néon', '14 · Seda ao Luar', '15 · Pontes de Fótons', '16 · Vitral Submerso',
     '17 · Pétalas de Nanquim', '18 · Pista de Saturno', null, '20 · Eco Pirata',
-    '21 · Asas de Cobalto', '22 · Cristais Errantes', '23 · Nó de Gravidade', '24 · Raízes de Luz',
+    '21 · Asas de Cobalto', '22 · Cristais Errantes', '23 · Nó de Gravidade', null,
     '25 · Chuva de Âmbar', '26 · Rastros de Mercúrio', '27 · Catedral Infinita'
   ],
   'file:presets/zen-line-atlas.frag':['model', 'Seda âmbar', 'Cidade vertical', 'Órbitas de opala', 'Maré estelar', null, 'Meridianos', 'Fitas solares', 'Ponte de pérolas', 'Pincel de vento', 'Chuva de vidro', null, 'Mar de cobre', 'Cascata elétrica', 'Jardim de circuitos', 'Lâminas de seda', 'Dueto no lago', 'Vitrais de som', null, null, null, null, 'Nó de luz', 'Prisma aberto', 'Caligrafia do ar', 'Rios de néon', 'Chuva de ouro', 'Corte de luar', 'Arcos de maré', null, 'Cascata suspensa'],
@@ -626,7 +659,7 @@ const PresetSettings=(()=>{
   'file:presets/kaleido-liquid.js':['model','Original','Espelhos fixos','Pétalas fixas','Contrarrotação',null],
   'file:presets/perlin-current.js':['model','Original','Papel escuro','Veios finos','Lavagem forte','Fissuras largas'],
   'file:presets/terrain-history.js':['terrainMode','Original','Aurora','Tempestade','Espiral','Espelhado'],
-  'file:presets/vfd.js':['model','Observatório','Matriz','Monitor','Fita','Catedral','Fase','Horizonte','Iso','Órbita','Aquário','Campo','Túnel','Relevo','Pontos','Proto 07','Torre','VU Studio','VU Nocturne','Torre 10','Dome 99','Fan 78','Dual 88','Silver 80','Mirror 95','Mini 5','RX 90','UX 46','Quartz 50','DSP 90','Prism 70','DIN 80','Red X','Blue 14','Scope 76','Trilogy 19'],
+  'file:presets/vfd.js':['model','Observatório','Matriz','Monitor','Fita','Catedral','Fase','Horizonte','Iso','Órbita','Aquário','Campo','Túnel','Relevo','Pontos','Proto 07','Torre','VU Studio','VU Nocturne','Torre 10',null,'Fan 78','Dual 88','Silver 80',null,'Mini 5','RX 90','UX 46','Quartz 50','DSP 90','Prism 70','DIN 80','Red X','Blue 14','Scope 76','Trilogy 19'],
   'file:presets/kaleido-silk.js':['silkMode','Original','9×','5×','12×','Simetria fluida'],
   'file:presets/embroidery-hoop.js':['stitchMode','Original','Costura de picos','Rosa bordada','Jardim bordado','Rosácea bordada','Linha arco-íris','Contorno contrastante',null,null],
   'file:presets/guitar-resonance.js':['model','Original','Câmera lenta','Aliasing estroboscópico',null],
@@ -635,9 +668,9 @@ const PresetSettings=(()=>{
   'file:presets/kaleido-pintura.js':['model','Original','Reflexo interno','Prisma torcido','Rosácea de seis eixos','Vitral de doze eixos','Leque de cinco eixos',null],
   'file:presets/shader-bulb-atlas.js':['model','Original','Mergulho','Jardim curvo',null,null,'Bungee Jump'],
   'file:presets/shader-chromatic-tide.frag':['model','Original','Arco','Espiral','Cascata vertical','Quatro espelhos',null],
-  'file:presets/shader-club-fog.js':['model','Automático','Névoa densa','Reflexo fosco','Canhões giratórios',null,null,'Varredura na fumaça','Mar de laser','Leques','Ampulheta','Cortina de luz','Cilindro de luz','Leque azul','Lasers móveis','Vai e vem','Passos no grave','Órbita','Sutil','Intenso','Queda suave','Dança livre','Pulso no grave','Pisca no tempo'],
+  'file:presets/shader-club-fog.js':['model','Automático','Névoa densa','Reflexo fosco','Canhões giratórios',null,null,'Varredura na fumaça','Mar de laser','Leques','Ampulheta','Cortina de luz','Cilindro de luz','Leque azul','Lasers móveis','Vai e vem','Passos no grave','Órbita','Sutil','Intenso','Giro suave','Dança livre','Pulso no grave','Pisca no tempo'],
   'file:presets/shader-electric-estuary.frag':['model','Original','Facetas coloridas',null,'Delta refletido','Circuito âmbar'],
-  'file:presets/shader-fire.js':['model','Original','Fogo em pixels','Vórtices de ar','Fogo frio','Fogo quente',null,null],
+  'file:presets/shader-fire.js':['model','Fogo volumétrico','Fogo em pixels','Vórtices de ar','Fogo frio','Fogo quente',null,null,'Braseiro','Braseiro experimental'],
   'file:presets/shader-laser.js':['model','Original',null,'Lóbulos fixos','Céu estelar',null,'Rastro torcido'],
   'file:presets/shader-luminous-corridor.js':['model','Original','Espiral','Voo inverso','Luz baixa'],
   'file:presets/mandelbrot-dive.js':['model','Original','Labirinto','Colossal'],
@@ -695,7 +728,7 @@ const PresetSettings=(()=>{
   'wireframe-orbital':[[1,2,3,4,5,6,7,8],[10,11,12,21],[13,14],[22,23]], 'wireframe-peaks':[[5],[3,9],[10,11]], 'terrain-history':[], 'kaleido-pintura':[[3,4,5]], 'kaleido-liquid':[[1,2]], 'perlin-current':[[1,2]],
   'shader-bulb-atlas':[], 'shader-chromatic-tide':[],
   'shader-club-fog':[[7,8,9,10,11,12,13],[14,15,16],[17,18],[19,20],[21,22]], 'shader-electric-estuary':[],
-  'shader-fire':[[1,2],[3,4]], 'shader-laser':[[2]],
+  'shader-fire':[[1,2,7,8],[3,4]], 'shader-laser':[[2]],
   'mandelbrot-dive':[[1,2]],
   'shader-luminous-corridor':[], 'shader-menger':[[1,2],[3,4]],
   'shader-nebula-drift':[[3]], 'shader-nebula-mandala':[[3,4]],
@@ -708,6 +741,7 @@ const PresetSettings=(()=>{
   'milkdrop-infused-with-the-spiral':[[1,5,6,7],[3,4]],
   'milkdrop-thumb-drum':[[1,2],[4,5,6]], 'milkdrop-tokamak-witchery':[[1,2,3],[4,5],[6,7],[8,9]],
   'milkdrop-ghost-city':[[1,2]], 'negroni-amber':[[2,5,6]], 'wine-velvet':[],
+  'permanent-points':[[1]],
   'organic-mycelium':[[2,3,4]], 'psychedelic-tunnel':[], 'psychedelic-liquid':[],
   'retro-scope':[[1,4,5],[6,7],[11,12]], 'shader-warp-stars':[[3]],
   'guitar-resonance':[[1,2]], 'handdrawn-garden':[], 'embroidery-hoop':[[1,2,3,4]],
@@ -732,6 +766,8 @@ const PresetSettings=(()=>{
    if(record.mods&1536)record.mods=(record.mods&~1536)|256;
   }
   if(key==='file:presets/relativistic-odyssey.js'&&record.model===14)return;
+  // The two retired perspective displays now share Prism's original slot.
+  if(key==='file:presets/vfd.js'&&(record.model===19||record.model===23))record.model=29;
   if(!labels[record.model])record.model=0;
  }
  function modelOptions(key,labels,record,shuffle,look){
@@ -1071,6 +1107,11 @@ const PresetSettings=(()=>{
  symbol('Radar Beep',ring+' M12 6A6 6 0 1 0 18 12M12 12 20 4M8 13h1','spin');
  symbol('Projeção cilíndrica','M3 6C3 1 21 1 21 6V18C21 23 3 23 3 18ZM3 6C3 11 21 11 21 6');
  symbol('Galáxias','M12 10a2 2 0 1 0 .01 0ZM3 11C6 2 19 1 22 7S16 17 12 16M21 13C18 22 5 23 2 17S8 7 12 8','spin');
+ symbol('Original','M12 2 22 12 12 22 2 12Z M12 9 15 12 12 15 9 12Z');
+ symbol('Recife Estelar','M2 18Q7 12 12 17T22 16M4 22Q8 17 13 21M8 15V8M8 12 4 9M8 10 11 6M17 16V9M17 12 14 9M17 10 20 7M12 2v4m-2-2h4');
+ symbol('Cinemática','M3 8h18v13H3zM3 8 2 4 19 2 20 6ZM7 4l3 3m3-4 3 3M9 12l6 3-6 3Z');
+ symbol('Emissão','M12 8a4 4 0 1 0 .01 0ZM12 2v3m0 14v3M2 12h3m14 0h3M5 5l3 3m8 8 3 3M5 19l3-3M16 8l3-3','pulse');
+ symbol('Violeta','M12 21V11M12 13C3 14 2 8 5 6c3-2 6 1 7 5M12 13C21 14 22 8 19 6c-3-2-6 1-7 5M12 9C7 5 10 2 12 2s5 3 0 7');
  symbol('Rosácea facetada','M12 2 15 7 21 7 19 12 21 17 15 17 12 22 9 17 3 17 5 12 3 7 9 7Z M12 2V22M3 7 21 17M3 17 21 7','spin');
  symbol('Tempestade','M4 14A4 4 0 0 1 6 6A6 6 0 0 1 17 7A4 4 0 0 1 19 15H15M12 12 8 18H12L10 22','pulse');
  symbol('Aurora|Aurora boreal','M2 15Q7 4 12 10T22 5M2 19Q7 8 12 14T22 9M2 22Q7 12 12 18T22 13');
@@ -1111,41 +1152,39 @@ const PresetSettings=(()=>{
  symbol('Hachura diagonal','M3 10 10 3M3 16 16 3M4 21 21 4M10 21 21 10M16 21 21 16');
  symbol('Grão de tinta','M4 5h1M10 3v1M17 6h2M7 10v2M14 10h.1M20 13v1M3 16h.1M11 15h2M7 20h1M16 19v2M21 18h.1');
  // Keep plate silhouettes scoped to VFD, even for shared model names.
- symbol('VFD:Observatório','M2 16a10 10 0 0 1 20 0M6 16a6 6 0 0 1 12 0M12 16l5-9M4 20h16');
- symbol('VFD:Matriz','M3 5h18v14H3z M7 9h1m3 0h1m3 0h1M7 12h1m3 0h1m3 0h1M7 15h1m3 0h1m3 0h1');
- symbol('VFD:Monitor','M2 6h20M2 13h20M2 9h11m3 0h1M2 16h16m2 0h1');
- symbol('VFD:Fita','M2 5h20v14H2z M5 11a2 2 0 1 0 4 0a2 2 0 1 0-4 0M15 11a2 2 0 1 0 4 0a2 2 0 1 0-4 0M7 13h10M6 19l2-3h8l2 3');
- symbol('VFD:Catedral','M3 20v-6m3 6V9m3 11V6m3 14V3m3 17V6m3 14V9m3 11v-6');
- symbol('VFD:Fase',ring+' M12 6a6 6 0 1 0 6 6M12 12l7-7');
- symbol('VFD:Horizonte','M2 9h20M3 20l7-11m11 11L14 9M5 16h14M8 12h8M9 6a3 3 0 0 1 6 0');
- symbol('VFD:Iso',cube+' M3 12l9 5 9-5');
- symbol('VFD:Órbita','M5 12a7 7 0 1 0 14 0a7 7 0 1 0-14 0M5 12C-9 26 24 11 22 6Q21 4 17 6');
+ symbol('VFD:Observatório','M2 5h5m3 0h12M3 19v-5m3 5V9m3 10v-7m3 7v-5m3 5V8m3 11v-8m3 8v-4');
+ symbol('VFD:Matriz','M3 5h4m3 0h11M3 18h.5m3 0H7m3 0h.5m3 0h.5m3 0h.5m3 0h.5M3 15h.5M6.5 15H7m3 0h.5m3 0h.5m3 0h.5M6.5 12H7m3 0h.5m6.5 0h.5M6.5 9H7');
+ symbol('VFD:Monitor','M2 6h20M2 9h11m4 0h1M2 14h20M2 17h15m3 0h1');
+ symbol('VFD:Fita','M2 6h20v12H2zM4 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0M16 12a2 2 0 1 0 4 0a2 2 0 1 0-4 0M10 10h4m-4 4h4');
+ symbol('VFD:Catedral','M3 19v-7m3 7V9m3 10V7m3 12V4m3 15V7m3 12V9m3 10v-7M2 22h20');
+ symbol('VFD:Fase','M5 19a10 10 0 1 1 14 0M8 16a6 6 0 1 1 8 0M9 20h6M10 12h4');
+ symbol('VFD:Horizonte','M2 11h20M2 20l8-9m12 9-8-9M5 17h14M8 14h8M12 11v9M9 5h6');
+ symbol('VFD:Iso','M2 10l2 2 2-2m0-3 2 2 2-2m0-2 2 2 2-2m0 3 2 2 2-2m0-2 2 2 2-2M2 14l2 2 2-2 2 2 2-2 2 2 2-2 2 2 2-2 2 2 2-2M4 19h16');
+ symbol('VFD:Órbita','M2 12a4 6 0 1 0 8 0a4 6 0 1 0-8 0M14 12a4 6 0 1 0 8 0a4 6 0 1 0-8 0M6 10v4m12-4v4M10 12h4');
  symbol('VFD:Aquário','M2 12Q9 3 16 11L22 7V17L16 13Q9 21 2 12ZM7 11h.2M4 5h.4');
- symbol('VFD:Campo','M3 4Q18 12 3 20M21 4Q6 12 21 20M2 8Q8 12 2 16M22 8Q16 12 22 16');
- symbol('VFD:Túnel','M2 4h20v16H2zM6 7h12v10H6zM10 10h4v4h-4zM2 4l4 3m12 10 4 3');
- symbol('VFD:Relevo','M2 18l6-8 4 5 4-8 6 11M2 12l6-8 4 5 2-4M4 21h16');
- symbol('VFD:Pontos','M3 12h.1M6 9h.1M6 15h.1M9 6h.1M9 12h.1M9 18h.1M12 9h.1M12 15h.1M15 12h.1M18 9h.1M18 15h.1M21 12h.1');
- symbol('VFD:Proto 07','M2 5h20v14H2zM5 15v-4m3 4V8m3 7v-5M15 9h4l-3 6');
- symbol('VFD:Torre 10','M3 4v16m4-16v16m5-16v16m5-16v16m4-16v16');
- symbol('VFD:Dome 99','M3 18Q1 9 6 5h12q5 4 3 13zM8 6l-1 12M16 6l1 12M3 11h18');
- symbol('VFD:Fan 78','M12 20L2 8m10 12L7 5m5 15V4m0 16 5-15m-5 15L22 8');
- symbol('VFD:Dual 88','M2 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0M14 12a4 4 0 1 0 8 0a4 4 0 1 0-8 0M12 5v14');
- symbol('VFD:Silver 80','M2 10Q12 0 22 10M6 15q6-6 12 0M12 19l6-12');
- symbol('VFD:Mirror 95','M3 4h18l-5 5H8zM3 20h18l-5-5H8z');
+ symbol('VFD:Campo','M2 12a4 7 0 1 0 8 0a4 7 0 1 0-8 0M14 12a4 7 0 1 0 8 0a4 7 0 1 0-8 0M1 12h22');
+ symbol('VFD:Túnel','M6 3h12l4 5v8l-4 5H6l-4-5V8zM9 9h6v6H9zM6 3l3 6m9-6-3 6M6 21l3-6m9 6-3-6');
+ symbol('VFD:Relevo','M2 18l4-3 4 2 5-5 7 4M4 13l4-4 3 2 4-4 5 3M7 6l3-2 3 1M3 21h18');
+ symbol('VFD:Pontos','M2 9h4m-4 6h4M9 5v14M11 12q3-10 6 0t5 0M11 12q3 10 6 0t5 0');
+ symbol('VFD:Proto 07','M2 5h6m5 0h9M3 18v-5m3 5V9m3 9v-7M13 12l2-2 2 4 2-4 3 2M13 18h9');
+ symbol('VFD:Torre 10','M4 20V8m4 12V4m4 16V6m4 14V3m4 17V7M2 22h20');
+ symbol('VFD:Fan 78','M6 16 1 9q5-5 10 0l-5 7V7M18 16l-5-7q5-5 10 0l-5 7V7');
+ symbol('VFD:Dual 88','M2 12a3.5 6 0 1 0 7 0a3.5 6 0 1 0-7 0M15 12a3.5 6 0 1 0 7 0a3.5 6 0 1 0-7 0M11 15v-4m2 4V9');
+ symbol('VFD:Silver 80','M1 10q5-6 10 0M3 15q3-4 6 0M13 10q5-6 10 0M15 15q3-4 6 0M5 18h2m10 0h2');
  symbol('VFD:Mini 5','M3 18V9m4 9V6m5 12V4m5 14V8m4 10v-5');
- symbol('VFD:RX 90','M2 6h20v12H2zM5 14v-3m3 3V9m4 1h7m-7 4h4');
- symbol('VFD:UX 46','M3 4h18v16H3zM8 8h8M7 16v-2m5 2v-5m5 5v-3');
- symbol('VFD:Quartz 50','M2 7h20M4 7v4m4-4v2m4-2v4m4-4v2m4-2v4M8 16h8');
- symbol('VFD:DSP 90','M2 12a6 6 0 1 0 12 0a6 6 0 1 0-12 0M17 7h4m-4 5h4m-4 5h4');
- symbol('VFD:Prism 70','M2 20l4-13h12l4 13zM5 12h14M4 16h16M12 7v13');
- symbol('VFD:DIN 80','M1 7h22v10H1zM4 10v4m4-4v4m4-4h8m-8 4h4');
- symbol('VFD:Red X','M3 4l18 16M3 20L21 4M3 10v4m18-4v4');
+ symbol('VFD:RX 90','M2 18v-6m3 6V7m3 11V9m3 9v-7M14 8h8m-8 4h6m-6 4h8');
+ symbol('VFD:UX 46','M4 3h16v18H4zM8 7h8M7 17v-4m3 4V10m4 7v-5m3 5v-3');
+ symbol('VFD:Quartz 50','M2 6h20M3 6v3m3-3v2m3-2v3m3-3v2m3-2v3m3-3v2m3-2v3M3 17v-4m3 4v-4m4 0h8m-8 4h11');
+ symbol('VFD:DSP 90','M2 12a5 6 0 1 0 10 0a5 6 0 1 0-10 0M5 12h4m6-5h7M15 17v-5m3 5v-7m3 7v-4');
+ symbol('VFD:Prism 70','M2 7h2m16 0h2M7 5h10M5 9Q2 13 3 18q9 3 18 0 1-5-2-9M8 19l1-8m3 9V9m4 10-1-6M3 15q9 2 18 0');
+ symbol('VFD:DIN 80','M2 6h20v12H2zM5 10v4m3-4v4m3-4h6m-6 4h5m3-2h.1');
+ symbol('VFD:Red X','M2 4l7 5v6l-7 5m20-16-7 5v6l7 5M1 8q3 4 0 8m22-8q-3 4 0 8M11 12h2');
  symbol('VFD:Blue 14','M3 19V9m3 10V4m3 15V6m3 13V9m3 10v-6m5 6V5');
  symbol('VFD:Trilogy 19','M2 4h7m3 0h10M2 8h20M3 12v4m4-4v2m4-2v4m4-4v3m4-3v4M2 20h10m4 0h6');
- symbol('VFD:Scope 76','M2 12a7 7 0 1 0 14 0a7 7 0 1 0-14 0M4 12l3-3 4 6 3-3M19 6v12m3-12v12');
- symbol('VFD:Torre','M6 3v18M18 3v18M10 5h4m-4 5h4m-4 5h4m-4 5h4');
- symbol('VFD:VU|VFD:VU Studio','M2 5h20v14H2zM5 11Q12 5 19 11M12 16l4-8');
- symbol('VFD:VU Nocturne','M2 16a10 10 0 0 1 20 0M12 17L6 8M8 20h8M12 6v3M18 8l-2 2');
+ symbol('VFD:Scope 76','M1 12a5 7 0 1 0 10 0a5 7 0 1 0-10 0M2 12l2-2 3 4 3-3M13 12q2-4 4 0m1 0q2-4 4 0M15 16l1-4m4 4 1-4');
+ symbol('VFD:Torre','M6 4v16m12-16v16M10 6h4m-4 4h4m-4 4h4m-4 4h4');
+ symbol('VFD:VU|VFD:VU Studio','M1 6h22v12H1zM12 6v12M3 11q3-3 6 0M7 16l-2-5m9 0q3-3 6 0M17 16l2-5');
+ symbol('VFD:VU Nocturne','M1 11q5-7 10 0M3 13q3-4 6 0M6 18l-2-7m9 0q5-7 10 0M15 13q3-4 6 0m-3 5 2-7');
  symbol('VFD:HDR',ring+' M12 2v20M15 6v12M18 8v8');
  symbol('VFD:Brilho HDR intenso','M12 2l2 8 8 2-8 2-2 8-2-8-8-2 8-2zM4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2');
  symbol('VFD:Astigmatismo','M2 18L22 6M6 19L20 10M4 14L18 5M9 12a3 3 0 1 0 6 0a3 3 0 1 0-6 0');
@@ -1232,150 +1271,46 @@ const PresetSettings=(()=>{
  }
 
  const modelPicker=$('model-picker');
- let focusedChoices=null;
-
- // Keep the original buttons (and their live previews) in the picker. The
- // popover layer lets the list grow past its scroll container without moving
- // the summary or changing the layout of the deck behind it.
- function placeChoices(){
-  if(!focusedChoices)return;
-  const {anchor,group}=focusedChoices;
-  const box=anchor.getBoundingClientRect();
-  if(!box.width||!box.height){closeModels();return;}
-  const gap=8,edge=12,available=innerWidth-2*edge;
-  const above=box.top-gap-edge,below=innerHeight-box.bottom-gap-edge;
-  const up=above>=below;
-  const style=group.style;
-  let width=320;
-  if(group!==$('quick-filters')){
-   const n=group.childElementCount,zoom=group.hasAttribute('data-vfd-zoom');
-   const dense=n>12&&(available<760||Math.max(above,below)<365)&&
-    !group.querySelector('button:not(:has(svg))');
-   group.toggleAttribute('data-dense',dense);
-   const cell=dense?44:zoom?66:n>20?96:110;
-   // Fit common groups in complete rows, leaving space for the visual.
-   let target=n;
-   if(dense)target=Math.ceil(n/3);
-   else if(!zoom&&n>4){
-    if(n<=6||n===9)target=3;
-    else if(n<=12)target=4;
-    else target=n<=20?5:7;
-   }
-   if(!dense)anchor.querySelector('strong')?.removeAttribute('data-preview');
-   const columns=Math.max(1,Math.min(target,Math.floor((available-14)/cell)));
-   style.setProperty('--choice-columns',columns);
-   width=Math.max(210,columns*cell+14);
-  }
-  width=Math.min(width,available);
-  const center=box.left+box.width/2;
-  const start=center-width/2,end=innerWidth-width-edge;
-  const aligned=start<edge?box.left:start>end?box.right-width:start;
-  const left=clamp(aligned,edge,end);
-  style.setProperty('--choice-width',width+'px');
-  style.setProperty('--choice-left',left+'px');
-  style.setProperty('--choice-height',Math.max(above,below)+'px');
-  style.setProperty('--choice-top',up?'auto':box.bottom+gap+'px');
-  style.setProperty('--choice-bottom',up?innerHeight-box.top+gap+'px':'auto');
-  style.setProperty('--choice-origin',(center-left)+'px '+(up?'bottom':'top'));
- }
+ // The same summary buttons serve crowded decks and small screens.
+ // Close a disclosure when resizing back into the inline layout.
+ matchMedia('(max-width:700px), (max-height:500px) and (max-width:1000px)')
+  .addEventListener('change',()=>closeModels());
  function closeModels(restoreFocus=false){
-  if(!focusedChoices)return;
-  const {anchor,group,previous}=focusedChoices;
-  clearTimeout(focusedChoices.leaveTimer);
-  focusedChoices=null;
+  const open=modelPicker.querySelector('.model-summary[aria-expanded=true]');
+  if(!open)return;
   quickHover.resumeOnMove();
-  anchor.querySelector('strong')?.removeAttribute('data-preview');
-  group.removeAttribute('data-dense');
-  if(group.matches(':popover-open'))group.hidePopover();
-  group.popover=previous;
-  delete group.dataset.choiceTray;
-  for(const key of ['columns','width','height','top','bottom','left','origin'])group.style.removeProperty('--choice-'+key);
-  anchor.setAttribute('aria-expanded','false');
-  delete anchor.dataset.choiceAnchor;
+  open.setAttribute('aria-expanded','false');
+  modelPicker.removeAttribute('data-expanded');
   delete document.body.dataset.choiceFocus;
-  if(restoreFocus&&anchor.isConnected)anchor.focus({preventScroll:true});
+  if(restoreFocus)open.focus({preventScroll:true});
  }
- function toggleChoices(anchor,group,hover=false){
-  const same=focusedChoices?.anchor===anchor;
-  if(same&&focusedChoices.hover){focusedChoices.hover=false;return;}
-  closeModels();
-  if(same)return;
-  clearQuickPreview();
-  focusedChoices={anchor,group,previous:group.popover,hover};
-  group.popover='manual';
-  group.dataset.choiceTray='';
-  anchor.dataset.choiceAnchor='';
-  anchor.setAttribute('aria-expanded','true');
-  document.body.dataset.choiceFocus=group.id;
-  group.showPopover();
-  placeChoices();
-  group.scrollTop=0;
-  const selected=group.querySelector('button[aria-pressed=true]');
-  if(selected&&selected.offsetTop+selected.offsetHeight>group.clientHeight)
-   group.scrollTop=selected.offsetTop-(group.clientHeight-selected.offsetHeight)/2;
- }
- $('filter-toggle').onclick=event=>{
-  event.preventDefault();
-  toggleChoices(event.currentTarget,$('quick-filters'));
- };
- // Allow the pointer to cross the gap between an effect summary and its tray.
- modelPicker.addEventListener('pointerleave',event=>{
-  const tray=focusedChoices;
-  if(!tray?.hover||event.target!==tray.anchor&&event.target!==tray.group)return;
-  clearTimeout(tray.leaveTimer);
-  tray.leaveTimer=setTimeout(()=>{
-   if(tray.hover&&!tray.anchor.matches(':hover')&&!tray.group.matches(':hover,:focus-within'))closeModels();
-  },220);
- },true);
- // For large icon sets on small screens the trigger doubles as a live caption.
- function captionChoice(event){
-  if(!focusedChoices?.group.hasAttribute('data-dense'))return;
-  const {anchor,group}=focusedChoices;
-  const button=event.target.closest('button');
-  const label=anchor.querySelector('strong');
-  if(button&&group.contains(button))label.dataset.preview=button.getAttribute('aria-label');
-  else label.removeAttribute('data-preview');
- }
- modelPicker.addEventListener('pointerover',captionChoice);
- modelPicker.addEventListener('focusin',captionChoice);
- modelPicker.addEventListener('pointerout',event=>{
-  if(focusedChoices?.group.hasAttribute('data-dense')&&!focusedChoices.group.contains(event.relatedTarget))
-   focusedChoices.anchor.querySelector('strong').removeAttribute('data-preview');
- });
  modelPicker.addEventListener('click',event=>{
-  if(focusedChoices?.group.contains(event.target)&&event.target.closest('button'))closeModels(true);
+  const choice=event.target.closest('.model-options:not([data-multiple]) button');
+  if(choice)closeModels(true);
  });
  document.addEventListener('click',event=>{
-  if(!focusedChoices)return;
-  const {anchor,group}=focusedChoices;
-  if(anchor.contains(event.target)||group.contains(event.target))return;
-  closeModels(true);
-  // A dismissal must not also activate a control behind the fading deck.
-  if(event.isTrusted){event.preventDefault();event.stopImmediatePropagation();}
- },true);
- document.addEventListener('focusin',event=>{
-  if(focusedChoices&&!focusedChoices.group.contains(event.target)&&!focusedChoices.anchor.contains(event.target))closeModels();
+  if(!modelPicker.contains(event.target))closeModels();
  });
  document.addEventListener('keydown',event=>{
-  if(!focusedChoices)return;
-  const {group}=focusedChoices;
-  if(event.key==='Escape'){
-   event.preventDefault();event.stopImmediatePropagation();closeModels(true);return;
-  }
-  if(group===$('quick-filters')||event.altKey||event.ctrlKey||event.metaKey)return;
-  const cols=Number(group.style.getPropertyValue('--choice-columns'));
+  if(event.key==='Escape')closeModels(true);
+ });
+ document.addEventListener('keydown',event=>{
+  if(event.altKey||event.ctrlKey||event.metaKey||!event.key.startsWith('Arrow'))return;
+  const group=modelPicker.querySelector('.model-summary[aria-expanded=true]+.model-options');
+  if(!group||!group.parentElement.contains(event.target))return;
+  const items=[...group.querySelectorAll('button:enabled:not([hidden])')];
+  const index=items.indexOf(event.target);
   const dir=getComputedStyle(group).direction==='rtl'?-1:1;
-  const step={ArrowLeft:-dir,ArrowRight:dir,ArrowDown:cols,ArrowUp:-cols}[event.key];
-  if(!step)return;
+  const step={ArrowLeft:-dir,ArrowRight:dir,ArrowUp:-1,ArrowDown:1}[event.key];
+  const next=index<0?items.find(button=>button.ariaPressed==='true')||items[0]:items[clamp(index+step,0,items.length-1)];
   event.preventDefault();event.stopImmediatePropagation();
-  const items=[...group.children],index=items.indexOf(document.activeElement);
-  const next=index<0?group.querySelector('[aria-pressed=true]')||items[0]:items[clamp(index+step,0,items.length-1)];
-  next?.focus({preventScroll:true});
-  next?.scrollIntoView({block:'nearest',inline:'nearest'});
+  next?.focus();
  },true);
- window.addEventListener('resize',placeChoices);
- modelPicker.addEventListener('scroll',placeChoices);
  window.addEventListener('blur',()=>closeModels());
+ $('quick-filters').addEventListener('toggle',event=>{
+  if(event.newState==='open')document.body.dataset.choiceFocus='quick-filters';
+  else if(document.body.dataset.choiceFocus==='quick-filters')delete document.body.dataset.choiceFocus;
+ });
 
  // Travel options describe the route, independently of the color variation.
  const worlds={bruma:'Floresta na neblina',bosque:'Floresta bioluminescente',forja:'Complexo industrial',
@@ -1407,6 +1342,13 @@ const PresetSettings=(()=>{
  }
  function journeyControls(look,addRow){
   const trip=look.values.journey,fields={};
+  // Count actual visits only. Thumbnails and shared links keep their own seed.
+  look.values.nextFactoryTrip=()=>{
+   const key='avs-factory-trip-v1',last=read(key,null);
+   const next=Number.isSafeInteger(last)?last+1:Math.floor(Math.random()*0x1000000);
+   save(key,next);
+   return next;
+  };
   const group=document.createElement('div'),routeBox=document.createElement('div');
   const route=()=>trip['journey-route'].split(',');
   function update(saveChanges){
@@ -1571,6 +1513,7 @@ const PresetSettings=(()=>{
   const filters=$('preset-filters');
   filters.replaceChildren();
   const slug=look.key.replace(/^file:presets\//,'').replace(/\.(js|frag)$/,'');
+  const entryStage=structuredClone(stageLook),entryPalette=palette.value;
   const quickFields=new Set(filterFields[slug]?.split(' '));
   const isFilter=field=>quickFields.has(field.name.replace(/^uniform:/,''))||['light','hue','saturation'].includes(field.name);
   const shaderPanel=$('shader-parameters');
@@ -1671,13 +1614,13 @@ const PresetSettings=(()=>{
   }
   const switched=new Set(switches.map(field=>field.name));
   const shaderChoices=visibleFields.filter(field=>field.options&&!switched.has(field.name)&&
-   !tubeFields.includes(field)&&!detailedChoices.has(field.name)&&!isFilter(field));
+   !tubeFields.includes(field)&&!contextualFocus.has(field.name)&&!detailedChoices.has(field.name)&&!isFilter(field));
   const split=garden&&shaderChoices.length>=6;
   modelPicker.toggleAttribute('data-split-choices',split);
   modelPicker.prepend(host);
   modelPicker.querySelectorAll('.shader-choice-bank').forEach(node=>node.remove());
   host.hidden=false;
-  host.querySelectorAll('.model-summary,.model-step').forEach(node=>node.remove());
+  host.querySelector('.model-summary')?.remove();
   modelPicker.querySelectorAll('.model-extra').forEach(node=>node.remove());
   const options=look.options;
   const {rows,effects,selected,choose,bench}=options;
@@ -1717,6 +1660,7 @@ const PresetSettings=(()=>{
     if(field)return field.options[id-field.min];
     if(slug==='relativistic-odyssey'&&id===14)return 'Câmera de bordo';
     if(id!==0)return look.models[id];
+    if(slug==='shader-fire'&&ids[1]===3)return 'Natural';
     if(slug==='shader-club-fog')return {14:'Fluxo musical',17:'Natural',19:'Balanço',21:'Desligado'}[ids[1]]??look.models[id];
     if(look.key==='file:presets/mograph.js')return {2:'Cerâmica',13:'Articulações',15:'Anfiteatro'}[ids[1]]??look.models[id];
     if(look.key==='file:presets/arrays.js')return {7:'Quadrado',10:'Iridescente'}[ids[1]]??look.models[id];
@@ -1751,35 +1695,31 @@ const PresetSettings=(()=>{
     summary.setAttribute('aria-labelledby',label.id+' '+value.id);
    }
    group.before(summary);
-   if(!toggles&&ids.length>1&&field?.name!=='tubeZoom'){
-    function step(direction){
-     const button=document.createElement('button');
-     button.type='button';
-     button.className='model-step';
-     button.setAttribute('aria-label',direction<0?'Anterior':'Próximo');
-     button.setAttribute('aria-describedby',group.id);
-     button.textContent=direction<0?'‹':'›';
-     button.onclick=()=>{
-      const index=ids.indexOf(field?fieldValue():current());
-      group.children[(index+direction+ids.length)%ids.length].click();
-     };
-     return button;
+   summary.onclick=()=>{
+    const expand=summary.getAttribute('aria-expanded')==='false';
+    closeModels();
+    if(expand){
+     summary.setAttribute('aria-expanded','true');
+     modelPicker.setAttribute('data-expanded','');
+     document.body.dataset.choiceFocus=group.id;
+     const selected=group.querySelector('button[aria-pressed=true]:not([hidden])');
+     (selected||group).scrollIntoView({block:'nearest',inline:'nearest'});
     }
-    summary.before(step(-1));
-    group.after(step(1));
-   }
-   summary.onclick=()=>toggleChoices(summary,group);
-   if(toggles)quickHover.bind(summary,()=>{
-    if(!focusedChoices)toggleChoices(summary,group,true);
-   });
+   };
    summaries.push(()=>{
-    const count=toggles?ids.filter(enabled).length:0;
+    const count=toggles?ids.filter((id,i)=>!group.children[i].hidden&&enabled(id)).length:0;
     value.textContent=field?optionLabel(fieldValue()):
      toggles?String(count):optionLabel(current());
+    if(vfd&&field&&field.name!=='tubeZoom'){
+     summary.querySelector('svg')?.remove();
+     const icon=palette?paletteIcon(fieldValue()):modelIcon('VFD:'+value.textContent);
+     if(icon)summary.prepend(icon);
+    }
     if(compact){
      summary.querySelector('svg')?.remove();
      const glyph=toggles?(ids.includes(16)?16:20):selected(options.value,ids);
-     summary.prepend(modelIcon(vfd?'VFD:'+(toggles?title:value.textContent):fractal?'Fractal:'+glyph:zenEffects?'Zen: efeitos':value.textContent));
+     const icon=modelIcon(vfd?'VFD:'+(toggles?title:value.textContent):fractal?'Fractal:'+glyph:zenEffects?'Zen: efeitos':value.textContent);
+     if(icon)summary.prepend(icon);
     }
     summary.classList.toggle('has-effects',count>0);
    });
@@ -1794,6 +1734,7 @@ const PresetSettings=(()=>{
     const name=optionLabel(id);
     if(family)button.className='instrument-style';
     if(fractal||vfd)button.title=name;
+    if(field?.name==='tubeCamera'&&id)button.dataset.choiceHint=window.PutsFieldHint?.('vfd','tubeCamera')||'';
     if(field?.name==='tubeRoute')button.dataset.choiceHint=id?'A câmera explora apenas o mostrador selecionado.':'A câmera percorre os mostradores ao ritmo da música.';
     if(vfd&&field)button.className=palette?'palette-choice icon-option':'zoom-choice';
     const icon=palette?paletteIcon(id):vfd?modelIcon('VFD:'+name):fractal?modelIcon('Fractal:'+id):field?.hint&&gardenPalettes.has(name)?gardenPainting(name):
@@ -1856,7 +1797,7 @@ const PresetSettings=(()=>{
      document.dispatchEvent(new Event('avs-preset-model-change'));
     };
     controlsById.push({button,active,row,toggles});
-    // The compact picker and the detailed studio share one static image.
+    // The studio uses thumbnails. The stage uses symbols with live previews.
     let preview;
     if(field?.name?.startsWith('uniform:')&&field.labels)preview='u-'+field.name.slice(8)+'-'+id;
     else if(!field&&typeof id==='number'&&catalog.length){
@@ -1866,17 +1807,10 @@ const PresetSettings=(()=>{
     }
     if(preview!=null&&look.key.startsWith('file:')&&slug!=='zen-string-spiral'){
      const src=window.AvsPreviews?.url(look.key,preview);
-     if(src){
-      button.dataset.previewImage=src;
-      const img=document.createElement('img');
-      img.alt='';img.className='model-thumb';img.decoding='async';img.loading='lazy';
-      img.onerror=()=>img.remove();img.src=src;button.prepend(img);
-      // An effect needs to be seen on top of the user's current combination.
-      if(!toggles)return button;
-     }
+     if(src)button.dataset.previewImage=src;
     }
-    // Routes and journeys restart the simulation. Never preview them on hover.
-    if(field?.choose||['saturnTrip','cassiniScene','route'].includes(field?.name))return button;
+    // Do not restart a journey or a running camera on accidental pointer entry.
+    if(field?.choose||['saturnTrip','cassiniScene','route','tubeCamera','tubeRoute'].includes(field?.name))return button;
     let show,restore;
     const commit=button.onclick;
     if(field||id.effectSwitch){
@@ -1890,7 +1824,10 @@ const PresetSettings=(()=>{
      restore=()=>{Object.assign(look.values,fieldsBeforePreview);fieldsBeforePreview=undefined;};
      button.onclick=()=>{clearQuickPreview();commit();};
     }else{
-     show=()=>look.previewModel(next(),toggles);
+     show=()=>{
+      if(vfd&&look.values.tubeCamera)return;
+      look.previewModel(next(),toggles);
+     };
      restore=()=>look.previewModel(undefined,toggles);
      button.onclick=()=>{commit();clearQuickPreview();};
     }
@@ -1901,15 +1838,37 @@ const PresetSettings=(()=>{
    }));
   }
   function sync(){
-   if(look.key==='file:presets/vfd.js'){
-    const camera=look.fieldValue('tubeCamera');
-    for(const {field,input} of controls){
-     if(field.name==='tubeBars')input.parentElement.hidden=options.value>1;
-     if(field.name==='tubeMagnify')input.parentElement.hidden=!camera;
-     if(field.name==='tubeShot')input.parentElement.hidden=camera!==1;
+   if(look.controls)window.ControlStudio?.syncReset();
+   const selectedValues={...look.values,model:options.value};
+   if(slug==='vfd')selectedValues.tubeFocus=look.fieldValue('tubeFocus');
+   if(slug==='analog-rhythm'){
+    selectedValues.shot=look.fieldValue('shot');
+    selectedValues.focalPlane=look.fieldValue('focalPlane');
+   }
+   const visible=name=>PresetDetails.visible(slug,name,selectedValues);
+   for(const {field,input} of controls){
+    input.parentElement.hidden=!visible(field.name);
+    if(field.name==='tubeInfo'){
+     const readout=mode=>PresetDetails.vfdReadout(options.value,mode);
+     for(const option of input.options)option.hidden=readout(+option.value)!==+option.value;
+     input.value=readout(look.fieldValue(field.name));
+    }
+    if(contextualFocus.has(field.name)){
+     const labels=PresetDetails.focusLabels(slug,selectedValues);
+     for(const option of input.options){
+      const title=labels[+option.value]??field.options[+option.value];
+      option.hidden=labels[+option.value]===null;
+      if(option.dataset.label!==title){
+       option.dataset.label=title;
+       option.textContent=title;
+      }
+     }
+     const value=look.fieldValue(field.name);
+     input.value=labels[value]===null?1:value;
     }
    }
    for(const control of treeControls)control.hidden=look.fieldValue('uniform:Cenario')!==1;
+   for(const {button} of controlsById)if(button.dataset.field)button.hidden=!visible(button.dataset.field);
    for(const update of summaries)update();
    for(const {row,mode} of scopedRows)row.hidden=!(options.value&mode);
    // Keep the same order in the deck, the inspector and keyboard help.
@@ -1996,12 +1955,26 @@ const PresetSettings=(()=>{
      const route=look.fields.find(field=>field.name==='tubeRoute');
      addRow(route.label,[0,1],false,0,route);
      const routeRow=last;
-     summaries.push(()=>{routeRow.hidden=!look.fieldValue('tubeCamera')});
+     summaries.push(()=>{routeRow.hidden=!PresetDetails.visible(slug,'tubeRoute',look.values)});
     }
     const colors=look.fields.find(field=>field.name==='tubeColor');
     if(colors)addRow(colors.label,colors.options.map((_,i)=>i),false,0,colors);
     const zoom=look.fields.find(field=>field.name==='tubeZoom');
-    if(zoom)addRow(zoom.label,[2,1,0,3,4,5],false,0,zoom);
+    if(zoom){
+     const intermediate=[6,7,8];
+     addRow(zoom.label,[2,1,...intermediate,0,3,4,5],false,0,zoom);
+     const shuffle=quickButton('Aleatório');
+     shuffle.className='zoom-choice';
+     shuffle.title='Zoom aleatório';
+     shuffle.setAttribute('aria-label',shuffle.title);
+     shuffle.onclick=()=>{
+      clearQuickPreview();
+      editField(zoom,randomItem(intermediate.filter(id=>id!==look.fieldValue(zoom.name))));
+      look.persist();
+      syncFields();
+     };
+     last.querySelector('[data-vfd-zoom]').append(shuffle);
+    }
    }
   }else{
    modelGroup.replaceChildren();
@@ -2013,8 +1986,11 @@ const PresetSettings=(()=>{
   }
   if(!look.models.length&&switches.length)addRow('Efeitos',switches,true);
   host.hidden=first;
-  const rowCount=modelPicker.querySelectorAll('.look-row').length;
-  modelPicker.toggleAttribute('data-shader-choices',rowCount>=4||slug==='travessia');
+  // Keep typical rows of shortcuts inline. A long bank or four or more
+  // groups use the disclosures even with detailed settings turned off.
+  const deckItems=controlsById.filter(item=>!item.row.hidden);
+  modelPicker.toggleAttribute('data-grouped',deckItems.length>15||new Set(deckItems.map(item=>item.row)).size>=4);
+  modelPicker.toggleAttribute('data-shader-choices',!look.models.length&&shaderChoices.length>0);
   if(split){
    const half=Math.ceil(shaderChoices.length/2);
    modelPicker.style.setProperty('--shader-bank-rows',half);
@@ -2035,11 +2011,19 @@ const PresetSettings=(()=>{
     return;
    }
    if(odyssey&&['flightPath','opticalFilter'].includes(field.name))look.record.routesEdited=true;
+   // A manual camera or route choice belongs to the instrument across
+   // styles, including when returning from another visual in the library.
+   if(field.name==='tubeCamera'||field.name==='tubeRoute'){
+    look.record[field.name]=look.linked[field.name]=look.values[field.name]=value;
+    return;
+   }
    const store=sharedFields.has(field.name)?(stageLook.edits??={}):look.record.edits;
    const overrides=store[stageLook.style]??={};
    if(garden&&field.name==='uniform:Cenario'&&value===1)look.randomizeGarden();
+   delete look.linked[field.name];
    look.values[field.name]=overrides[field.name]=value;
    if(slug==='shader-saturn'&&['cassiniScene','route'].includes(field.name)){
+    delete look.linked.saturnTrip;
     look.values.saturnTrip=overrides.saturnTrip=field.name==='cassiniScene'?2:0;
    }
    if(['hue','saturation'].includes(field.name))look.introColors=false;
@@ -2130,9 +2114,10 @@ const PresetSettings=(()=>{
       other.input.value=other.output.value=limited;
      }
     }
+    window.ControlStudio?.syncReset();
     if(output)output.value=input.value+(field.unit??(field.name==='growth'?'×':''));
     if(odyssey&&['quality','supersample'].includes(field.name))syncFields();
-    if(['tubeSDR','tubeFace','tubeRim','tubeBacklight'].includes(field.name))sync();
+    if(field.options||['tubeRim','tubeBacklight','tubeBurst','tubeWave','iceDust'].includes(field.name))sync();
     refreshFilter();
    };
    input.onchange=()=>{
@@ -2172,14 +2157,52 @@ const PresetSettings=(()=>{
    sync();
    refreshFilter();
   }
+  function restoreStage(){
+   palette.value=stageLook.palette||'original';tint.value=stageLook.tint||defaultTint;
+   lighting.value=stage.dataset.lighting=stageLook.lighting||'normal';
+   tempo.value=stageLook.tempo??1;
+   ditherSelect.value=stageLook.ditherPattern||'bayer';
+   if(palette.value==='dither')syncDither();
+   updateStage();updatePalette(false);
+  }
+  // Compare committed controls only. Hover previews mutate the live renderer
+  // temporarily and must never reveal a reset action or change its baseline.
+  function modified(){
+   if(options.value!==look.defaultModel||stageLook.style!==entryStage.style||
+      palette.value!==entryPalette||lighting.value!==(entryStage.lighting??'normal')||
+      +tempo.value!==+(entryStage.tempo??1)||tint.value!==entryStage.tint)return true;
+   if(intensity(stageLook.style)!==((entryStage.levels?.[look.variations[stageLook.style].level]??100)/100))return true;
+   if(palette.value==='dither'&&['ditherCount','ditherPattern',...inks[inkCount()].map(([name])=>name)]
+    .some(name=>stageLook[name]!==entryStage[name]))return true;
+   const journey=look.values.journey;
+   if(journey&&Object.entries(journeyOptions(undefined,undefined,!!look.values.factory))
+    .some(([key,value])=>journey[key]!==value))return true;
+   const edits=look.record.edits[stageLook.style];
+   return look.fields.some(({name,factory})=>{
+    if(sharedFields.has(name))return false;
+    const value=factory?look.values.factory[name]:look.linked[name]??edits?.[name];
+    return value!=null&&value!==(factory?1:look.defaults[name]);
+   });
+  }
   // Keep the compact deck and the editor on the same preset and style record.
   look.controls={
    slug,controls,sharedFields,applyVariation,refreshVariation,limitPartner,modelIcon,
    bindEffectPreview(source,target){effectPreviews.get(source)?.(target);},
    resumeOnMove:quickHover.resumeOnMove,
-   reset(){
+   modified,
+   reset(fromStage=false){
     clearQuickPreview();look.finishStyle();
+    if(fromStage){
+     // Preserve the user's incoming stage preferences and shared audio edits.
+     const edits=stageLook.edits;
+     for(const key of Object.keys(stageLook))delete stageLook[key];
+     Object.assign(stageLook,structuredClone(entryStage));
+     if(edits)stageLook.edits=edits;
+     restoreStage();
+    }
+    for(const name of Object.keys(look.linked))delete look.linked[name];
     look.record.edits={};
+    if(slug==='vfd'){delete look.record.tubeCamera;delete look.record.tubeRoute;}
     if(odyssey)delete look.record.routesEdited;
     look.record.localEdits=true;
     delete look.record.mods;
@@ -2231,12 +2254,12 @@ const PresetSettings=(()=>{
     const values=Object.fromEntries(look.fields.map(f=>[f.name,look.fieldValue(f.name)]));
     // Undo and saved versions must start from the committed field values.
     Object.assign(values,fieldsBeforePreview);
-    return structuredClone({record:look.record,stage:stageLook,model:options.value,values,journey:look.values.journey});
+    return structuredClone({record:look.record,stage:stageLook,linked:look.linked,model:options.value,values,journey:look.values.journey});
    },
    restore(snapshot,persist){
     clearQuickPreview();look.finishStyle();
     const copy=structuredClone(snapshot);
-    for(const [target,source] of [[stageLook,copy.stage],[look.record,copy.record]]){
+    for(const [target,source] of [[stageLook,copy.stage],[look.record,copy.record],[look.linked,copy.linked??{}]]){
      for(const k of Object.keys(target))delete target[k];
      Object.assign(target,source);
     }
@@ -2253,10 +2276,7 @@ const PresetSettings=(()=>{
      Object.assign(look.values.journey,copy.journey);
      look.syncJourney?.();
     }
-    palette.value=stageLook.palette||'original';tint.value=stageLook.tint||defaultTint;
-    lighting.value=stage.dataset.lighting=stageLook.lighting||'normal';
-    tempo.value=stageLook.tempo??1;
-    updateStage();refreshVariation();updatePalette(false);
+    restoreStage();refreshVariation();
     if(persist)this.persist();
     document.dispatchEvent(new Event('avs-preset-model-change'));
    }
@@ -2342,8 +2362,11 @@ const PresetSettings=(()=>{
   const intro=globalThis.PutsOnboarding;
   if(intro?.active){
    if(key==='file:presets/terrain-history.js')options.value=0;
-   if(key==='file:presets/vfd.js'&&intro.plate)options.value=Math.max(0,window.PutsVFD.models.indexOf(intro.plate));
+   if(key==='file:presets/vfd.js'&&intro.plate)options.value=Math.max(0,window.PutsVFD.modelSlots.indexOf(window.PutsVFD.canonicalModel(intro.plate)));
   }
+  // A shared link belongs to this scene, independent of look previews. Keep
+  // its fields out of saved styles until the user actually edits a control.
+  const linked={};
   let renderedModel=options.value,modelPreview,stylePreview;
   let styleFrame=0,styleTarget,night=0,nightMix=0,prismOffset=0;
   const visibleStyle=()=>stylePreview??stageLook.style;
@@ -2356,14 +2379,9 @@ const PresetSettings=(()=>{
    ({night,nightMix}=styleTarget);
    prismOffset=0;
   }
-  function load(){
-   finishStyle();
-   const selected=visibleStyle();
+  function resolveFields(values,record,renderedModel,selected){
    const variation=choices[selected]??choices[0];
-   if(modelKey)values[modelKey]=renderedModel;
    const amount=intensity(selected);
-   night=variation.level==='night'?amount:0;
-   nightMix=Number(night>0);
    fields.forEach((field,index)=>{
     // Additional inspector fields have no legacy style offsets. Keep all five
     // starting looks unchanged and restore typed precision within hard limits.
@@ -2377,11 +2395,12 @@ const PresetSettings=(()=>{
      values[field.name]=clamp(record.edits?.[selected]?.[field.name]??fallback,field.min,field.max);
      return;
     }
-    const baseline=['tubeRim','tubeBacklight','uniform:Sintonia','uniform:Duracao','uniform:Ampliacao'].includes(field.name)?field.value:variation.common[index]??variation.native?.[field.name]??(field.options?field.value:field.value+variation.shape*(field.max-field.min));
+    const baseline=field.fixedDefault||['tubeRim','tubeBacklight','uniform:Sintonia','uniform:Duracao','uniform:Ampliacao'].includes(field.name)?field.value:variation.common[index]??variation.native?.[field.name]??(field.options?field.value:field.value+variation.shape*(field.max-field.min));
     const edits=sharedFields.has(field.name)?stageLook.edits:record.edits;
     const original=edits?.[0]?.[field.name]??field.value;
     // Manual field edits take precedence over the style mix.
-    const value=edits?.[selected]?.[field.name]??(amount===1?baseline:original+(baseline-original)*amount);
+    // Zoom IDs preserve saved slots and are not ordered by magnification.
+    const value=edits?.[selected]?.[field.name]??(amount===1||field.name==='tubeZoom'?baseline:original+(baseline-original)*amount);
     // Manual continuous edits can exceed a preset's suggested range.
     if(!field.options&&Number.isFinite(edits?.[selected]?.[field.name])&&
        globalThis.ControlScale?.free(field)){
@@ -2391,6 +2410,7 @@ const PresetSettings=(()=>{
     const useUniformDefault=selected===0&&field.name.startsWith('uniform:')&&edits?.[0]?.[field.name]===undefined;
     values[field.name]=useUniformDefault?field.value:clamp(Number((field.min+steps*field.step).toFixed(8)),field.min,field.max);
    });
+   if(key==='file:presets/vfd.js'&&!PresetDetails.vfdHousing)values.tubeFace=6;
    if(key==='file:presets/relativistic-odyssey.js'){
     values.spin=limitPartner(values.charge,values.spin);
     // These controls used to be forced off even after a manual change.
@@ -2398,6 +2418,19 @@ const PresetSettings=(()=>{
      if(!record.routesEdited||record.edits?.[selected]?.[name]==null)values[name]=0;
     }
    }
+  }
+  // Use exactly the same quantization and per-style defaults as reset.
+  const defaultValues={};
+  resolveFields(defaultValues,defaults,defaultModel,stageLook.style);
+  function load(){
+   finishStyle();
+   const selected=visibleStyle();
+   const variation=choices[selected]??choices[0];
+   if(modelKey)values[modelKey]=renderedModel;
+   night=variation.level==='night'?intensity(selected):0;
+   nightMix=Number(night>0);
+   resolveFields(values,record,renderedModel,selected);
+   Object.assign(values,linked);
   }
   function previewStyle(index,animate){
    const previous=visibleStyle();
@@ -2436,44 +2469,42 @@ const PresetSettings=(()=>{
    }
    tick(start);
   }
-  load();
-  if(key==='file:presets/motion-study-22.frag'&&globalThis.location){
+  if(key==='file:presets/motion-study-22.frag'&&typeof location!=='undefined'){
    const params=new URLSearchParams(location.search);
    for(const field of shader?.sliders??[]){
     const raw=params.get('crystal-'+field.name.toLowerCase());
     if(raw && /^\d+$/.test(raw) && field.labels && Number(raw)>=field.min && Number(raw)<=field.max){
-     field.value=Number(raw);
-     values['uniform:'+field.name]=field.value;
+     linked['uniform:'+field.name]=Number(raw);
     }
    }
   }
-  if(key==='file:presets/relativistic-odyssey.js'&&globalThis.location){
+  if(key==='file:presets/relativistic-odyssey.js'&&typeof location!=='undefined'){
    const params=new URLSearchParams(location.search);
    const cabin=params.get('odyssey-cabin'),hud=params.get('odyssey-hud');
-   if(cabin==='on'||cabin==='off')values.cockpit=cabin==='on'?2:1;
-   if(/^[0-4]$/.test(hud)){values.visor=1;values.hudMode=Number(hud);}
-   if(hud==='off')values.visor=0;
+   if(cabin==='on'||cabin==='off')linked.cockpit=cabin==='on'?2:1;
+   if(/^[0-4]$/.test(hud)){linked.visor=1;linked.hudMode=Number(hud);}
+   if(hud==='off')linked.visor=0;
   }
   if(key==='file:presets/shader-saturn.js'){
    const params=new URLSearchParams(location.search);
    const speed=params.get('saturn-speed');
-   if(speed?.trim()&&Number.isFinite(Number(speed)))values.ringSpeed=Math.min(26,Math.max(1,Math.round(Number(speed)*2)/2));
+   if(speed?.trim()&&Number.isFinite(Number(speed)))linked.ringSpeed=Math.min(26,Math.max(1,Math.round(Number(speed)*2)/2));
    const travel=params.get('saturn-trip');
    const trip=travel==='chase'?1:travel==='calm'?3:
     ['expedition','racing','cassini','drift','ice-rider','amaze'].indexOf(travel);
    const scene=cassiniScenes.findIndex(([id])=>id===params.get('saturn-scene'));
    if(scene>=0){
-    values.cassiniScene=scene;
-    values.saturnTrip=2;
+    linked.cassiniScene=scene;
+    linked.saturnTrip=2;
    }else if(trip>=0){
-    values.saturnTrip=trip;
-    values.cassiniScene=0;
-    values.route=0;
+    linked.saturnTrip=trip;
+    linked.cassiniScene=0;
+    linked.route=0;
     if(travel==='chase'){
-     values.model=renderedModel=options.value=0;
-     values.ship=1;values.craftCamera=0;values.vehicle=0;
+     renderedModel=options.value=0;
+     linked.ship=1;linked.craftCamera=0;linked.vehicle=0;
     }
-   }else if(params.has('saturn-route'))values.saturnTrip=0;
+   }else if(params.has('saturn-route'))linked.saturnTrip=0;
    for(const [param,field,choices] of [
     ['saturn-route','route',['auto','rings','polar','moons','eclipse','skim','aurora','storm']],
     ['saturn-drive','ringDrive',['manual','music']],
@@ -2486,28 +2517,34 @@ const PresetSettings=(()=>{
     ['saturn-camera','craftCamera',['auto','external','free','chase','onboard']]
    ]){
     const choice=choices.indexOf(params.get(param));
-    if(choice>=0)values[field]=choice;
+    if(choice>=0)linked[field]=choice;
    }
   }
   if(key==='file:presets/science-chladni.frag'){
    const params=new URLSearchParams(location.search);
    const stage=['solo','ensemble','lab'].indexOf(params.get('sand-stage'));
    const camera=['fixed','cinematic','macro'].indexOf(params.get('sand-camera'));
-   if(stage>=0)values['uniform:Palco']=stage;
-   if(camera>=0)values['uniform:Camera']=camera;
+   if(stage>=0)linked['uniform:Palco']=stage;
+   if(camera>=0)linked['uniform:Camera']=camera;
   }
   if(key==='file:presets/vfd.js'){
+   // Read legacy style-specific choices without saving a shared link.
+   for(const name of ['tubeCamera','tubeRoute']){
+    const choice=record[name]??record.edits?.[stageLook.style]?.[name]??record.edits?.[0]?.[name];
+    if(choice===0||choice===1)linked[name]=choice;
+   }
    const camera=new URLSearchParams(location.search).get('vfd-camera');
    if(camera==='rithym'||camera==='macro'){
-    values.tubeCamera=1;
-    values.tubeRoute=Number(camera==='macro'||new URLSearchParams(location.search).get('vfd-route')==='single');
+    linked.tubeCamera=1;
+    linked.tubeRoute=Number(camera==='macro'||new URLSearchParams(location.search).get('vfd-route')==='single');
    }
   }
+  load();
   if(intro?.active&&key==='file:presets/vfd.js'&&intro.plate){
    Object.assign(values,{tubeCamera:0,tubeColor:0,tubeBars:0,tubeInfo:0});
   }
   const introColors=!randomizeLook&&stageLook.style===0&&(stageLook.palette??'original')==='original'&&key==='file:presets/terrain-history.js'&&document.documentElement.dataset.intro==='welcome';
-  return {key,introColors,record,fields:values.factory?[...fields,...factoryFields]:fields,values,defaultModel,models:labels,options,drawingReset:key==='file:presets/organic-mycelium.js',applyModel(){this.previewModel();},variations:choices,load,
+  return {key,introColors,record,linked,defaults:defaultValues,fields:values.factory?[...fields,...factoryFields]:fields,values,defaultModel,models:labels,options,drawingReset:key==='file:presets/organic-mycelium.js',applyModel(){this.previewModel();},variations:choices,load,
   get visibleStyle(){return visibleStyle();},
   get previewingStyle(){return stylePreview!==undefined;},
   get night(){return night;},
@@ -2525,6 +2562,7 @@ const PresetSettings=(()=>{
     overrides[name]=field.value;
     this.persist();
    }
+   delete linked[name];
    values[name]=field.value;
    this.syncFields?.();
   },
@@ -2546,7 +2584,6 @@ const PresetSettings=(()=>{
   persist(){
    // A generated variant is temporary until the user actually edits it.
    if(randomizeLook){
-    if($('settings-toggle').dataset.settingsLevel==='0')return;
     record[options.packed?'mods':'model']=options.value;
     saved[key]=record;
    }
@@ -2612,7 +2649,10 @@ const PresetSettings=(()=>{
   }
   if(active){
    if(!active.elementColors&&palette.value==='dynamic')palette.value='original';
-   active.values.dynamicColor=palette.value==='dynamic';
+   const dynamic=palette.value==='dynamic';
+   const changed=dynamic!==active.values.dynamicColor;
+   active.values.dynamicColor=dynamic;
+   if(changed&&colorInput)active.syncFields?.();
   }
   for(const button of colors.querySelectorAll('button[data-palette]'))button.setAttribute('aria-pressed',button.dataset.palette===palette.value);
 
@@ -2629,7 +2669,7 @@ const PresetSettings=(()=>{
   });
  }
  updateStage();
- const directModel=key=>key==='file:presets/motion-study-12.frag'||key==='file:presets/shader-nebula-family.js'||key==='file:presets/relativistic-odyssey.js'||key==='file:presets/vfd.js'||key==='file:presets/zen-line-atlas.frag'||key==='file:presets/motion-studies.frag';
+ const directModel=key=>key==='file:presets/pipes.js'||key==='file:presets/motion-study-12.frag'||key==='file:presets/shader-nebula-family.js'||key==='file:presets/relativistic-odyssey.js'||key==='file:presets/vfd.js'||key==='file:presets/zen-line-atlas.frag'||key==='file:presets/motion-studies.frag';
  function requestModel(key,mods){
   const record=saved[key]??={model:0,edits:{}};
   if(directModel(key))record.model=mods;
@@ -2638,7 +2678,11 @@ const PresetSettings=(()=>{
  }
  return {bind,activate,compositeModel,restorePalette(value){
   if(value==='dynamic')stageLook.palette=palette.value=value;
- },factoryOptions,get factory(){return active?.values.factory;},closeChoices(){clearQuickPreview();closeModels();},
+ },factoryOptions,get factory(){return active?.values.factory;},closeChoices(restoreModel=false){
+  clearQuickPreview();closeModels();
+  if(restoreModel)active?.previewModel(undefined,true);
+  if($('quick-filters').matches(':popover-open'))$('quick-filters').hidePopover();
+ },
   showIntensity:open=>active?.showLevel?.(open),get journey(){return active?.values.journey;},get tubeCamera(){return active?.values.tubeCamera;},get tubeRoute(){return active?.values.tubeRoute;},get styleIndex(){return active?.visibleStyle;},
   get sandStage(){return ['solo','ensemble','lab'][active?.values['uniform:Palco']];},
   get sandCamera(){return ['fixed','cinematic','macro'][active?.values['uniform:Camera']];},

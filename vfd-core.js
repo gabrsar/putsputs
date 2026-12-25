@@ -3,12 +3,99 @@
 (()=>{
  const V=window.PutsVFD={}, {sin,cos,exp,min,max,abs,PI,round,floor}=Math;
  const clamp=V.clamp=x=>min(1,max(0,x));
- const follow=(a,b,dt,rise,fall=rise)=>a+(b-a)*-Math.expm1(-dt/(b>a?rise:fall));
+ const follow=(a,b,dt,rise,fall=rise)=>{
+  if(dt<=0)return a;
+  const response=b>a?rise:fall;
+  return response<=0?b:a+(b-a)*-Math.expm1(-dt/response);
+ };
  function random(seed){
   let n=seed|0;
   return ()=>((n=Math.imul(n,1664525)+1013904223|0)>>>0)/4294967296;
  }
- V.models='observatory pixel-matrix stereo deck cathedral reactor horizon iso orbital aquarium magnetic tunnel terrain fine prototype tower studio nocturne bank canopy fan duplex silver mirror five receiver amber tuner surround prism wide crimson azure scope trilogy'.split(' ');
+ // Numeric slots also identify saved looks and gallery images. Keep old
+ // slots addressable without offering duplicate instruments in the tour.
+ V.modelSlots='observatory pixel-matrix stereo deck cathedral reactor horizon iso orbital aquarium magnetic tunnel terrain fine prototype tower studio nocturne bank canopy fan duplex silver mirror five receiver amber tuner surround prism wide crimson azure scope trilogy'.split(' ');
+ V.canonicalModel=id=>id==='canopy'||id==='mirror'?'prism':id;
+ V.models=V.modelSlots.filter(id=>V.canonicalModel(id)===id);
+ const captionWidths=V.captionWidths=Object.freeze({
+  observatory:17,'pixel-matrix':17,receiver:9,tuner:12,surround:16,prism:15,wide:10,crimson:9,trilogy:6
+ });
+ const allReadouts=Object.freeze([0,1,2,3]),clockDate=Object.freeze([0,1,3]),clock=Object.freeze([0,1]),noReadout=Object.freeze([0]);
+ const readoutModes=Object.fromEntries([
+  [['stereo','deck','cathedral','reactor','iso','orbital','aquarium','magnetic','tunnel','terrain'],allReadouts],
+  [['observatory','pixel-matrix','horizon','fine','prototype'],clockDate],
+  [['receiver','amber','tuner','wide','trilogy'],clock]
+ ].flatMap(([models,modes])=>models.map(id=>[id,modes])));
+ V.readoutModes=id=>id?readoutModes[id]??noReadout:allReadouts;
+ // Mechanical parts share the glass origin (+Y down) and stay fixed when cropped.
+ const button=(label,x,y,w,h,icon=null)=>({label,x,y,w,h,icon});
+ const knob=(label,x,y,d,angle,ticks,ends)=>({label,x,y,w:d,h:d,angle,ticks,ends});
+ // One uniform slot per machined row, including vertical banks (negative pitch).
+ // Keep individual keys for typography, hit exclusion, inspection and measurements.
+ V.panelSlots=8;
+ const bank=(labels,x,y,w,h,pitch,onCap=true)=>labels.map((label,i)=>({
+  ...button(label,x+i*max(0,pitch),y-i*min(0,pitch),w,h),onCap,pitch,
+  count:i===0?labels.length:0
+ }));
+ const roundKey=(label,x,y,d)=>button(label,x,y,d,d,-3);
+ V.panels={
+  'pixel-matrix':{pilot:[-771,-68],parts:[
+   roundKey('POWER',-771,14,83),
+   ...bank(['SPECTRUM','BAR','DOT','PEAK'],-496,287,148,45,154),
+   ...bank(['SLOW','FAST','HOLD','RESET'],195,287,102,45,108),
+   ...bank(['FLAT','ROCK','JAZZ','VOCAL','LIVE','USER'],-508,386,124,62,130),
+   ...bank(['LEVEL −','LEVEL +'],334,386,153,62,159),
+   ...bank(['RANGE','DISPLAY'],746,-45,128,49,-69)
+  ]},
+  prism:{pilot:[863,-133],parts:[
+   ...bank(['EQ','POP','ROCK','CLASSIC'],-676,-74,108,39,-48),
+   ...bank(['DSP','LIVE','HALL','STAGE'],676,-74,108,39,-48),
+   knob('EQ LEVEL',863,9,158,.47,17,'−+'),
+   ...bank(['BAND ◀','BAND ▶'],-479,359,112,55,118),
+   ...bank(['1','2','3','4','5','6'],-206,359,76,47,82),
+   ...bank(['MEMORY','RECALL','BYPASS'],368,359,103,47,109),
+   roundKey('POWER',-842,9,68)
+  ]},
+  deck:{parts:[
+   button('EJECT',-633,342,106,62,5),
+   button('REW',-284,342,134,106,0),button('STOP',-132,342,162,106,3),
+   button('PLAY',36,342,162,106,1),button('FF',188,342,134,106,4),
+   button('PAUSE',356,342,102,73,2),
+   ...bank(['COUNTER','MEMORY','NR OFF','B','C','REC MUTE'],-321,488,122,42,129),
+   knob('REC LEVEL',743,8,214,.27,21,['0','10'])
+  ]},
+  tuner:{parts:[
+   button('BAND',-532,255,101,45),button('MEMORY',-390,255,101,45),
+   ...[1,2,3,4].map(n=>({...button(String(n),(n-2.5)*70,255,66,30),onCap:true})),
+   button('TUNE −',344,255,104,54),button('TUNE +',454,255,104,54)
+  ]},
+  receiver:{pilot:[-766,-76],parts:[
+   roundKey('STANDBY',-766,8,92),
+   ...bank(['PHONO','CD','TUNER','AUX','TAPE 1','TAPE 2'],-506,242,163,68,170),
+   ...bank(['SPEAKERS A','SPEAKERS B'],-757,242,128,52,-73),
+   knob('BASS',-475,385,87,0,11,'−+'),knob('TREBLE',-310,385,87,.46,11,'−+'),
+   knob('BALANCE',-145,385,87,0,11,'LR'),
+   ...bank(['DIRECT','LOUDNESS','MUTE'],149,379,116,44,123),
+   knob('VOLUME',880,39,258,-.95,41,'−+')
+  ]},
+  azure:{parts:[
+   button('EQ',-487,365,83,43),button('BYPASS',-381,365,83,43),
+   button('RANGE',174,365,85,43),button('PEAK HOLD',302,365,110,43),
+   button('RESET',494,365,49,31)
+  ]},
+  prototype:{parts:[
+   button('MODE',731,-143,106,48),button('RANGE',731,-50,106,48),
+   button('PEAK HOLD',731,92,106,42),button('RESET',731,183,48,32)
+  ]},
+  stereo:{parts:[
+   button('RANGE',721,-100,90,39),button('PEAK HOLD',721,-3,90,39),
+   button('RESET',721,116,46,30)
+  ]}
+ };
+ for(const panel of Object.values(V.panels)){
+  panel.groups=panel.parts.filter(k=>k.count!==0);
+  if(panel.groups.length>V.panelSlots)throw Error('VFD panel exceeds shader capacity');
+ }
  V.colors={ice:[.085,.85,1],mint:[.065,1,.56],lime:[.55,1,.15],gold:[1,.44,.046],
   coral:[1,.095,.04],blue:[.08,.35,1],white:[.68,.94,1],amber:[1,.24,.022]};
  // Body, secondary markings, peak and overload, all in linear light.
@@ -21,7 +108,7 @@
   function segment(bounds,paint,color='mint',drive=1,options={}){
    const fault=rnd(),wear=rnd(),error=rnd()-.5;
    cells.push({bounds,paint,role:options.role??({ice:0,mint:0,lime:0,blue:1,white:1,gold:2,amber:2,coral:3}[color]??0),color:V.colors[color]||color,drive,group:Math.floor(bounds[0]/100),
-    limit:.92+.16*rnd(),attack:.012+rnd()*.008,decay:.045+.025*rnd(),
+    limit:.92+.16*rnd(),attack:.012+rnd()*.008,decay:.029+.017*rnd(),
     wear:fault<.022?.95:.12+.35*wear,error,phase:rnd()*6.28,
     level:0,heat:0,duty:0,contact:1,...options});
   }
@@ -68,34 +155,124 @@
     poly([[inset,0],[inset+d,-d],[l-inset-d,-d],[l-inset,0],[l-inset-d,d],[inset+d,d]].map(([s,t])=>{
      const v=b+(s*(e-b)+t*(c-a))/l;
      return [x+u*(a+(s*(c-a)-t*(e-b))/l+.08*(4-v)),y+u*v];
-    }),color,f=>{const k=value(f);return +(glyphs[k]||alpha[k]||'').includes('abcdefghijklmn'[i]);});
+    }),color,f=>{const k=value(f);return +(glyphs[k]||alpha[k]||'').includes('abcdefghijklmn'[i]);},{digital:true});
    }
   }
   return {cells,segment,path,poly,box,arc,label,character};
  };
- // Relative scale, with 0 at 0.18 RMS after sensitivity. Interpolate
- // between the engraved marks instead of applying a linear angle to dB.
- const vuMarks=[-20,-10,-7,-5,-3,-1,0,1,3],barMarks=[-60,-40,-30,-20,-12,-6,0,3,6];
- function deflection(level,marks){
-  const db=20*Math.log10(max(1e-6,level)/.18);
+ // 0 dB is relative to the normalized input amplitude of 0.18.
+ // The moving coil uses RMS. The peak scales use the sample peak when supplied.
+ V.referenceLevel=.18;
+ V.vuMarks=Object.freeze([-20,-10,-7,-5,-3,-1,0,1,3]);
+ V.barMarks=Object.freeze([-60,-40,-30,-20,-12,-6,0,3,6]);
+ const toDb=V.toDb=level=>level>0?20*Math.log10(level/V.referenceLevel):-Infinity;
+ function deflection(db,marks){
   for(let i=1;i<marks.length;i++)if(db<=marks[i]){
    const t=clamp((db-marks[i-1])/(marks[i]-marks[i-1]));
-   return (i-1+t)/8;
+   return (i-1+t)/(marks.length-1);
   }
   return 1;
+ }
+ V.dbThresholds=(marks,count)=>{
+  const indexes=marks.map((_,i)=>round(i*(count-1)/(marks.length-1)));
+  const thresholds=Array.from({length:count},(_,j)=>{
+   const i=indexes.findIndex(index=>index>=j);
+   if(indexes[i]===j)return marks[i];
+   return marks[i-1]+(marks[i]-marks[i-1])*(j-indexes[i-1])/(indexes[i]-indexes[i-1]);
+  });
+  return {indexes,thresholds};
+ };
+ const panelCenters={
+  bank:[50,100,160,315,630,1000,2000,4000,8000,16000],
+  five:[100,400,1000,4000,12000],
+  receiver:[63,160,400,1000,2500,6300,16000],
+  amber:[63,333,1000,3300,10000],
+  azure:[40,63,100,160,250,400,630,1000,1600,2500,4000,6300,10000,16000],
+  prism:[60,90,120,175,250,350,500,710,850,1000,1400,2000,2800,4000,5700,8000,10000,12500,16000],
+  trilogy:[63,80,100,160,200,315,400,630,800,1000,1600,2000,2500,4000,5000,6300,8000,12500,16000]
+ };
+ panelCenters.iso=panelCenters.azure;
+ panelCenters.cathedral=panelCenters.azure.flatMap((hz,i,a)=>i===a.length-1?[hz]:[hz,Math.sqrt(hz*a[i+1])]);
+ V.panelCenters=Object.freeze(panelCenters);
+ const regionRanges=[[36,250],[250,4000],[4000,36*460]];
+ const regionWeights=regionRanges.map(([lo,hi])=>Array.from({length:32},(_,i)=>{
+  const start=36*460**(i/32),end=36*460**((i+1)/32);
+  const overlap=Math.min(hi,end)/Math.max(lo,start);
+  return max(0,Math.log(overlap))/Math.log(hi/lo);
+ }));
+ const panelEdges=Object.fromEntries(Object.entries(panelCenters).map(([name,centres])=>{
+  Object.freeze(centres);
+  return [name,centres.slice(1).map((hz,i)=>Math.sqrt(centres[i]*hz))];
+ }));
+ V.frequencyLabel=(hz,unit=false)=>{
+  const number=hz<1000?hz:hz/1000;
+  return unit?number+(hz<1000?' Hz':' kHz'):number+(hz<1000?'':'k');
+ };
+ function panelMagnitudes(out,edges,fft,hz,detail,a){
+  out.fill(0);
+  if(fft?.length&&hz>0){
+   let band=0;
+   for(let i=1;i<fft.length;i++){
+    const frequency=i*hz,v=max(0,fft[i]-(detail?.00009:0));
+    while(band<edges.length&&frequency>=edges[band])band++;
+    out[band]+=v*v;
+   }
+   for(let i=0;i<out.length;i++){
+    const magnitude=Math.sqrt(out[i]);
+    out[i]=detail?Math.log1p(magnitude*1600)/5.4:magnitude;
+   }
+  }else for(let i=0;i<out.length;i++){
+   const centre=i===0?edges[0]:i===edges.length?edges[i-1]:Math.sqrt(edges[i-1]*edges[i]);
+   out[i]=(centre<250?a.bass:centre<4000?a.mid:a.treble)||0;
+  }
+  return out;
  }
  V.signals=()=>{
   const array=()=>new Float32Array(34),bands=array(),peak=array(),hold=array(),last=array();
   const history=Array.from({length:16},array);
-  let sample=0,quiet=0,recentPeak=0,levelFloor=0;
-  const f={vu:new Float32Array(2),bar:new Float32Array(2),barPeak:new Float32Array(2),matrix:new Float32Array(78),frames:0,interval:0,info:0,digits:'00:00',caption:'',date:'',bands,peak,history,time:0,phase:0,transport:0,bass:0,mid:0,high:0,pulse:0,energy:0,activity:0,correlation:0,
+  const panel=Object.fromEntries(Object.entries(panelCenters).map(([name,centres])=>{
+   const levels=()=>new Float32Array(centres.length);
+   return [name,{bands:levels(),peaks:levels(),holds:levels(),
+    magnitudes:new Float64Array(centres.length),history:name==='trilogy'||name==='prism'?Array.from({length:name==='prism'?10:3},levels):null}];
+  }));
+  const peakInput=new Float64Array(2),peakHoldLevel=new Float64Array(2),peakTime=new Float64Array(2);
+  let sample=0,quiet=0,recentPeak=0,levelFloor=0,transportSource;
+  const peakDb=new Float64Array(2).fill(-Infinity),holdDb=new Float64Array(2).fill(-Infinity);
+  const channelLevel=new Float64Array(2);
+  let leftPower=0,rightPower=0,crossPower=0;
+  const updateHold=(peak,current,hold,i,fall,dt,duration)=>{
+   if(current>=peak[i]){peak[i]=current;hold[i]=duration;}
+   else if((hold[i]-=dt)<0)peak[i]=max(current,peak[i]-fall*dt);
+  };
+  const f={vu:new Float32Array(2),bar:new Float32Array(2),barPeak:new Float32Array(2),matrix:new Float32Array(78),panel,peakDb,holdDb,channelLevel,frames:0,interval:0,info:0,digits:'00:00',caption:'',date:'',bands,peak,history,time:0,phase:0,transport:0,bass:0,mid:0,high:0,pulse:0,energy:0,activity:0,correlation:0,
+   setModel(id){
+    if(f.model===id)return;
+    f.model=id;
+    f.setting=undefined;
+    const entry=panel[id];
+    if(entry){
+     entry.bands.fill(0);entry.peaks.fill(0);entry.holds.fill(0);
+     entry.history?.forEach(row=>row.fill(0));
+    }
+   },
    update(a,dt,gain,calm){
     const mode=a.presetParams?.tubeInfo??0;
-    if(mode!==f.setting){f.setting=mode;f.info=mode;}
-    if(a.mouse?.clicked&&a.mouse.inside)f.info=(f.info+1)%4;
+    const readouts=V.readoutModes(f.model);
+    if(mode!==f.setting){
+     f.setting=mode;f.info=readouts.includes(mode)?mode:0;
+    }
+    if(a.mouse?.clicked&&a.mouse.inside)f.info=readouts[(readouts.indexOf(f.info)+1)%readouts.length];
     f.bars=a.presetParams?.tubeBars??0;
-    f.stereo=!!a.stereo?.available;
-    f.frames++;f.interval+=dt;
+    const stereo=a.stereo?.available?a.stereo:null;
+    f.stereo=!!(stereo?.left&&stereo?.right);
+    const player=window.avsPlayer;
+    const modeName=a.audioMode??a.mode;
+    const local=modeName==='live'&&player&&!!(player.sequenceTrack||player.isPlaying||player.isPaused);
+    const preview=modeName==='preview'&&player&&Number.isFinite(player.playbackTime);
+    f.transportState=local||preview?(player.isPaused?'paused':'playing'):'idle';
+    const monoSource=modeName==='remote'||modeName==='preview'||modeName==='demo';
+    if(dt>0)f.frames++;
+    f.interval+=dt;
     if(f.interval>=1){f.fps=round(f.frames/f.interval);f.interval=f.frames=0;}
     const stamp=a.clock||{},two=x=>String(x??0).padStart(2,'0');
     const time=two(stamp.hour)+':'+two(stamp.minute);
@@ -107,7 +284,8 @@
      f.title=(f.source||'').normalize('NFD').replace(/\p{M}/gu,'').toUpperCase();
     }
     const title=f.title&&f.title!=='UNKNOWN'?f.title:'PUTSPUTS';
-    const run=title+'    ',offset=calm||title.length<=17?0:floor((f.time-(f.start||0))*.95)%run.length;
+    const width=captionWidths[f.model]??17;
+    const run=title+'    ',offset=calm||title.length<=width?0:floor((f.time-(f.start||0))*.95)%run.length;
     f.caption=offset?(run+title).slice(offset):title;
     const fft=a.detailMagnitude?.length?a.detailMagnitude:a.spectrum,hz=a.detailMagnitude?.length?a.detailBinHz:a.binHz;
     function band(i,n){
@@ -120,6 +298,16 @@
      return clamp(m*gain);
     }
     const release=a.presetParams?.tubeRelease??1;
+    const holdDuration=a.presetParams?.tubePeakHold??.48;
+    f.peakHold=holdDuration>0;
+    for(const [name,edges] of Object.entries(panelEdges)){
+     if(f.model&&f.model!==name)continue;
+     const entry=panel[name],magnitudes=panelMagnitudes(entry.magnitudes,edges,fft,hz,!!a.detailMagnitude?.length,a);
+     for(let i=0;i<magnitudes.length;i++){
+      entry.bands[i]=follow(entry.bands[i],clamp(magnitudes[i]*gain),dt,calm?.19:.037,calm?.42:.19*release);
+      updateHold(entry.peaks,entry.bands[i],entry.holds,i,.44,dt,holdDuration);
+     }
+    }
     let flux=0,mean=0;
     for(let i=0;i<32;i++){
      const m=band(i,32);mean+=m/32;flux+=max(0,m-last[i])/32;last[i]=m;
@@ -128,26 +316,55 @@
     if(f.useMatrix)for(let i=0;i<78;i++){
      f.matrix[i]=follow(f.matrix[i],band(i,78),dt,calm?.19:.028,calm?.42:.15*release);
     }
-    const stereo=a.stereo?.available?a.stereo:null;
-    for(let i=32;i<34;i++){
-     const rms=stereo?.[i===32?'left':'right']?.rms??a.level??0;
-     const k=i-32;
-     f.vu[k]=deflection(rms*gain,vuMarks);
-     const v=clamp(Math.log1p(rms*gain*83)/3.95);
-     bands[i]=follow(bands[i],v,dt,calm?.2:.023,.29*release);
-    }
-    for(let i=0;i<34;i++){
-     if(bands[i]>=peak[i]){peak[i]=bands[i];hold[i]=a.presetParams?.tubePeakHold??.48;}
-     else if((hold[i]-=dt)<0)peak[i]=max(bands[i],peak[i]-.44*dt);
-     if(i>=32){
-      f.bar[i-32]=deflection(Math.expm1(bands[i]*3.95)/83,barMarks);
-      f.barPeak[i-32]=deflection(Math.expm1(peak[i]*3.95)/83,barMarks);
+    for(let k=0;k<2;k++){
+     const channel=stereo?.[k?'right':'left'];
+     const wave=channel?.waveform??(!stereo?a.waveform:null);
+     let samplePeak=0,power=0;
+     if(wave?.length){
+      for(let i=0;i<wave.length;i++){
+       samplePeak=max(samplePeak,abs(wave[i]));
+       power+=wave[i]*wave[i];
+      }
      }
+     const waveRms=wave?.length?Math.sqrt(power/wave.length):0;
+     const rms=max(0,(stereo?channel?.rms??waveRms:a.level??waveRms))*gain;
+     channelLevel[k]=rms;
+     f.vu[k]=deflection(toDb(rms),V.vuMarks);
+     const v=clamp(Math.log1p(rms*83)/3.95);
+     bands[32+k]=follow(bands[32+k],v,dt,calm?.2:.023,.29*release);
+     // The stereo packet's RMS already includes upstream sensitivity.
+     // Its time-domain samples retain the original crest factor.
+     const crestPeak=stereo&&waveRms>0?samplePeak/waveRms*rms:samplePeak*gain;
+     const target=max(rms,channel?.peak!=null?channel.peak*gain:crestPeak);
+     const level=follow(peakInput[k],target,dt,0,.29*release);
+     peakInput[k]=abs(level-target)<1e-10?target:level;
+     updateHold(peakHoldLevel,peakInput[k],peakTime,k,.19,dt,holdDuration);
+     peakDb[k]=toDb(peakInput[k]);
+     holdDb[k]=toDb(peakHoldLevel[k]);
+     f.bar[k]=deflection(peakDb[k],V.barMarks);
+     f.barPeak[k]=deflection(holdDb[k],V.barMarks);
     }
-    const avg=(i,n)=>{let sum=0;for(let k=i;k<i+n;k++)sum+=bands[k];return sum/n;};
-    f.bass=avg(0,10);f.mid=avg(10,13);f.high=avg(23,9);
+    const [left,right]=channelLevel,total=left+right;
+    f.hasSignal=total>.0001||mean>.005;
+    f.channelMode=f.stereo?'STEREO':f.hasSignal||monoSource?'MONO':'';
+    f.balance=total>.0001?(right-left)/total:0;
+    f.scopeMode=modeName==='silence'?'':stereo?.left?.waveform?.length&&stereo?.right?.waveform?.length?'xy':
+     a.waveform?.length?'time':'';
+    // Average the powers over the same interval. A quiet tail should not
+    // reverse the indication from a loud transient in the preceding block.
+    f.phaseValid=!!(modeName!=='silence'&&f.stereo&&min(left,right)>.0001&&Number.isFinite(stereo.correlation));
+    if(f.phaseValid){
+     const rho=max(-1,min(1,stereo.correlation));
+     leftPower=follow(leftPower,left*left,dt,.16);
+     rightPower=follow(rightPower,right*right,dt,.16);
+     crossPower=follow(crossPower,left*right*rho,dt,.16);
+     const reference=Math.sqrt(leftPower*rightPower);
+     f.correlation=reference?max(-1,min(1,crossPower/reference)):rho;
+    }else leftPower=rightPower=crossPower=f.correlation=0;
+    for(let i=0;i<34;i++)updateHold(peak,bands[i],hold,i,.44,dt,holdDuration);
+    const spectralRegion=weights=>weights.reduce((sum,weight,i)=>sum+weight*bands[i],0);
+    f.bass=spectralRegion(regionWeights[0]);f.mid=spectralRegion(regionWeights[1]);f.high=spectralRegion(regionWeights[2]);
     f.energy=follow(f.energy,mean,dt,.16,.6);
-    f.correlation=follow(f.correlation,stereo?.correlation??0,dt,.16);
     if(mean>.008||a.level>.001)quiet=0;else quiet+=dt;
     f.activity=follow(f.activity,+(quiet<.3&&mean>.003),dt,.16,.65);
     // Leave regular beats to the meters. Only an unusually loud, abrupt
@@ -158,11 +375,25 @@
     f.pulse=calm||f.time<.3?0:max(f.pulse*exp(-dt/.065),attack);
     recentPeak=max(rms,recentPeak*exp(-dt/8));
     levelFloor=follow(levelFloor,rms,dt,.07,.35);
-    const elapsed=window.avsPlayer?.playbackTime;
-    f.transport=elapsed>0?elapsed:f.transport+dt*f.activity;
+    const elapsed=player?.playbackTime;
+    const simulated=modeName==='demo'||!modeName;
+    const nextTransport=simulated?'simulated':local||preview?'player':'none';
+    if(transportSource!==nextTransport)f.transport=0;
+    transportSource=nextTransport;
+    f.transportVisual=simulated||f.transportState!=='idle';
+    if(nextTransport==='player'&&Number.isFinite(elapsed))f.transport=max(0,elapsed);
+    else if(simulated)f.transport+=dt*f.activity;
     f.time+=dt;f.phase+=(a.dt??dt)*(calm?.09:.055+.25*f.activity+f.energy*1.9+f.pulse*.025);
     sample+=dt;
-    while(sample>=.105){sample-=.105;history.unshift(history.pop());history[0].set(bands);}
+    while(sample>=.105){
+     sample-=.105;
+     history.unshift(history.pop());history[0].set(bands);
+     for(const name of ['trilogy','prism']){
+      if(f.model&&f.model!==name)continue;
+      const entry=panel[name];
+      entry.history.unshift(entry.history.pop());entry.history[0].set(entry.bands);
+     }
+    }
    }};
   return f;
  };
@@ -201,7 +432,11 @@
     const bad=fault&&(group?c.group===cells[index].group:i===index);
     c.contact=follow(c.contact,bad?depth+.05*sin(26*t):1,dt,.077,.034);
     const target=max(0,raw*c.contact*(1+start*.23*sin(29*t+c.phase))+(fault&&i===((index+1)%cells.length)?.042:0));
-    c.level=follow(c.level,target,dt,calm?.16:c.attack,(calm?.26:c.decay)*persistence);
+    // Registers switch their selected electrodes together. Long afterglow
+    // belongs to moving traces and meters, where it leaves the values legible.
+    const attack=c.digital?.004:calm?.16:c.attack;
+    const decay=c.digital?.002:calm?.26:c.decay;
+    c.level=follow(c.level,target,dt,attack,decay*persistence);
     c.duty=follow(c.duty,c.level,dt,35);
     c.heat=follow(c.heat,clamp(c.level),dt,2.7,8);
     const heat=temperature*.58+c.heat*.42;
@@ -245,3 +480,107 @@
   }};
  };
 })();
+
+// The compact Analog rack and the full-sized instruments share the same
+// etched metal and print model. All distances are in artwork units.
+window.PutsVFD.opticalGLSL=`
+ // Reconstruct a 4x4 neighbourhood with four bilinear taps. The cubic
+ // B-spline has continuous slopes across texel boundaries and no negative
+ // lobes. Filter all four channels together, including coverage.
+ vec4 lensCubic(sampler2D img,vec2 p,int level){
+  vec2 size=vec2(textureSize(img,level));
+  vec2 coord=p*size-.5, f=fract(coord),g=1.-f;
+  vec2 a=g*g*g/6., b=(4.-6.*f*f+3.*f*f*f)/6.;
+  vec2 d=f*f*f/6., c=(4.-6.*g*g+3.*g*g*g)/6.;
+  vec2 lo=a+b, hi=c+d;
+  vec2 left=(floor(coord)+.5-a/lo)/size;
+  vec2 right=(floor(coord)+1.5+d/hi)/size;
+  float lod=float(level);
+  return mix(mix(textureLod(img,left,lod),textureLod(img,vec2(right.x,left.y),lod),hi.x),
+             mix(textureLod(img,vec2(left.x,right.y),lod),textureLod(img,right,lod),hi.x),hi.y);
+ }
+ // Printed layers have a conventional mip chain. Reconstruct each level
+ // on its own texel grid before blending, including non-power-of-two art.
+ vec4 lensPrint(sampler2D img,vec2 p,float lod,float coc,float pixel){
+  float weight=smoothstep(1.,3.,coc/max(.001,pixel));
+  if(weight<=0.)return textureLod(img,p,lod);
+  vec2 dim=vec2(textureSize(img,0));
+  int top=int(floor(log2(max(dim.x,dim.y))));
+  float l=clamp(lod-.36,0.,float(top));
+  int i=int(l);
+  vec4 soft=mix(lensCubic(img,p,i),lensCubic(img,p,min(i+1,top)),fract(l));
+  if(weight>=1.)return soft;
+  return mix(textureLod(img,p,lod),soft,weight);
+ }
+ float depositHash(vec2 p){
+  vec3 a=fract(p.xyx*vec3(.1031,.1030,.0973));
+  a+=dot(a,a.yzx+33.33);
+  return fract((a.x+a.y)*a.z);
+ }
+ float depositNoise(vec2 p){
+  vec2 i=floor(p),f=fract(p);
+  f=f*f*(3.-2.*f);
+  return mix(mix(depositHash(i),depositHash(i+vec2(1.,0.)),f.x),
+             mix(depositHash(i+vec2(0.,1.)),depositHash(i+1.),f.x),f.y);
+ }
+ float depositEdge(vec2 p,float spread){
+  // Ragged edge, with small voids and a few grains separated from the core.
+  float clumps=depositNoise(p*3.8);
+  float grains=depositNoise(p*17.2);
+  float powder=depositHash(floor(p*39.));
+  return spread*clamp(.58+1.35*(clumps-.5)+2.55*(grains-.5)+
+    1.06*(powder-.5)+.94*smoothstep(.76,.96,grains),-1.3,2.55);
+ }
+ float tubeEdge(vec2 p,float kind){
+  if(kind<1.5){
+   vec2 b=abs(mod(vec2(p.x+.39*p.y,p.x-.39*p.y)+2.5,5.)-2.5);
+   return min(b.x,b.y)*.9317;
+  }
+  if(kind<2.5){
+   vec2 period=vec2(6.,9.);
+   vec2 b=abs(mod(p+.5*period,period)-.5*period);
+   return min(b.x,b.y);
+  }
+  // Nearest of two staggered rows. Round the three-way junction inside
+  // the opening, keeping the web shared by neighbouring apertures.
+  vec2 size=vec2(6.,10.39230485);
+  vec2 a=mod(p,size)-.5*size,b=mod(p+.5*size,size)-.5*size;
+  vec2 h=abs(dot(a,a)<dot(b,b)?a:b);
+  float u=3.-h.x,v=3.-dot(h,vec2(.5,.8660254));
+  float d=max(.33-abs(u-v),0.);
+  float crown=max(.32-h.x,0.)*smoothstep(2.8,3.29,h.y);
+  return min(u,v)-.76*d*d-.88*crown*crown;
+ }
+ vec3 tubeGrid(vec2 p,float kind,float coc,vec2 slope,float gauge){
+  float pixel=max(.0001,max(length(dFdx(p)),length(dFdy(p))));
+  float wide=(kind>2.5?.211:kind>1.5?.138:.113)*gauge;
+  // Unresolved coverage is one minus the open area of the cell. The
+  // honeycomb also has a small rounded fillet at each three-way joint.
+  vec2 halfPitch=kind>2.5?vec2(3.):kind>1.5?vec2(3.,4.5):vec2(2.32925);
+  vec2 opening=1.-wide/halfPitch;
+  float average=1.-opening.x*opening.y+(kind>2.5?.005:0.);
+
+  float resolve=1.-smoothstep(1.35,3.9,pixel);
+  if(resolve<.001)return vec3(average,0.,average);
+  float dist=tubeEdge(p,kind);
+  float sigma=sqrt(.30*pixel*pixel+coc*coc+.00024);
+  float r=max(wide,sigma),opacity=wide/r;
+  float metal=opacity*(1.-smoothstep(r-sigma,r+sigma,dist));
+  // A grazing highlight follows the light-facing etched lip. It must
+  // disappear as this plane falls out of focus.
+  float spec=0.,shadow=metal;
+  if(pixel<1.6){
+   vec2 lightDir=(vec2(.072,.105)+slope*.16)*sqrt(gauge);
+   float back=tubeEdge(p-lightDir,kind);
+   float litSide=opacity*(1.-smoothstep(r-sigma,r+sigma,back));
+   spec=max(0.,litSide-metal)*(1.-smoothstep(.04,.48,coc));
+   float castEdge=tubeEdge(p+lightDir*2.4,kind);
+   shadow=.52*(1.-smoothstep(0.,.64+sigma+wide*(1.-1./gauge),castEdge));
+  }
+  return vec3(mix(average,metal,resolve),spec*resolve,mix(average,shadow,resolve));
+ }
+ // Analog Rhythm uses the original gauge.
+ vec3 tubeGrid(vec2 p,float kind,float coc,vec2 slope){
+  return tubeGrid(p,kind,coc,slope,1.);
+ }
+`;

@@ -128,7 +128,7 @@ void main(){
   wake=max(wake,rim);
   dye+=dt*3.6*rim;
   // Shed counter-rotating vortices and let them carry a little mist
-  // away from both shoulders of the descending piece.
+  // away from both shoulders as the piece turns.
   vec2 travel=iBody[i].zw/(.08+length(iBody[i].zw));
   vec2 offset=vec2(-travel.y,travel.x)*.117;
   vec2 aft=q+.135*travel;
@@ -148,6 +148,7 @@ precision highp sampler2D;
 ${geometry}
 uniform sampler2D iFlow,iAir;
 uniform vec4 iDrive,iStrip[4];
+uniform vec4 iBlankL,iBlankR;
 float strip(float n){
  int k=int(clamp(floor(n*16.),0.,15.));
  return iStrip[k/4][k%4];
@@ -277,6 +278,17 @@ vec3 lensContact(vec2 axis,float front,vec2 q,vec3 tint){
  float glint=facing*exp(-sq(x/.125)-sq(d/.017));
  return gain*(mix(tint,vec3(1.),.16+.52*focus)*core+tint*glow+mix(tint,ice,.61)*1.42*glint);
 }
+// A scanner can blank a short stretch of its path. Keep it attached to
+// the same rays all the way from the aperture to the projected edge.
+float transmission(float lane,float radius,vec4 gap){
+ if(gap.z<=0.)return 1.;
+ float feather=.006+px/max(.02,radius);
+ float d=abs(lane-gap.x)-gap.y;
+ float second=abs(lane-gap.x-2.95*gap.y)-.44*gap.y;
+ float cut=1.-smoothstep(-feather,feather,d);
+ cut+=gap.w*(1.-smoothstep(-feather,feather,second));
+ return 1.-gap.z*min(1.,cut)*smoothstep(.045,.19,radius);
+}
 // Projection of a finite plane. t is distance along the sheet in world space.
 // Its perspective narrows to a line at zero tilt, then reveals its back face.
 vec3 sky(vec2 p){
@@ -292,15 +304,17 @@ vec3 sky(vec2 p){
  float end=reach*h-y;
  float sd=min(end,edge);
  vec3 tint=mix(green,aqua,iMotor.w);
- vec3 c=lens(p-origin,tint);
+ vec3 source=lens(p-origin,tint);
+ vec3 reflection=vec3(0.);
  float halo=exp(-abs(sd)*43.);
- c+=tint*(.052*halo+.026*exp(-abs(sd)*9.))*exp(-length(q)*.32);
+ vec3 c=tint*(.052*halo+.026*exp(-abs(sd)*9.))*exp(-length(q)*.32);
  if(abs(end)<.45){
   float spanMask=1.-smoothstep(span*reach,span*reach+.12,abs(q.x));
-  c+=lensContact(turn(-origin,iMotor.y),face*reach*h,q,tint)*spanMask;
+  float contact=transmission(q.x/reach,reach,iBlankL);
+  reflection=lensContact(turn(-origin,iMotor.y),face*reach*h,q,tint)*spanMask*contact;
  }
  // The optical halo spills past the sheet without lighting a polygon there.
- if(sd<-.022)return abs(end)<.45?intercept(c,p,origin,tint,0.):c;
+ if(sd<-.022)return abs(end)<.45?intercept(source+reflection+c,p,origin,tint,0.):source+c;
  vec2 world=turn(q*z,-iMotor.y);
  float density=smoke(vec3(world.x,world.y,t*2.55),p);
  if(iQuality>0){
@@ -335,18 +349,19 @@ vec3 sky(vec2 p){
  float mask=smoothstep(-px,px,edge)*smoothstep(-px,max(px,min(.034,h*.32)),end);
  c+=tint*(mask*exposure+rim*(.29+density)*smoothstep(-.005,0.,sd+.004));
  c+=mix(tint,vec3(1.),.18)*line(edge,.0016)*(.38+.46*density);
- return intercept(c,p,origin,tint,smoothstep(-.022,0.,sd));
+ float light=transmission(u,depth,iBlankL);
+ return intercept(source+reflection+c*light,p,origin,tint,smoothstep(-.022,0.,sd)*light);
 }
 // Scanner coordinate is angular. The distance to a tooth is evaluated in
 // screen space, keeping long rays as fine as those beside the projector.
-vec3 fan(vec2 p,vec2 src,vec4 motor,vec3 tint,float count){
+vec3 fan(vec2 p,vec2 src,vec4 motor,vec3 tint,float count,vec4 blank){
  if(motor.w<.002)return vec3(0.);
  vec2 q=turn(p-src,motor.x);
  float d=q.y,side=q.x,wide=motor.y;
- vec3 c=lens(p-src,tint);
- if(d<=0.)return intercept(c,p,src,tint)*motor.w;
+ vec3 source=lens(p-src,tint);
+ if(d<=0.)return intercept(source,p,src,tint)*motor.w;
  float edge=(wide*d-abs(side))*inversesqrt(1.+wide*wide);
- if(edge<-.085)return intercept(c,p,src,tint)*motor.w;
+ if(edge<-.085)return intercept(source,p,src,tint)*motor.w;
  float a=atan(side,max(.001,d)),angle=atan(wide);
  float lane=a/angle;
  float slide=.39*iDrive.w*sin(iDrive.x*1.81+lane*3.2)*(1.-lane*lane);
@@ -369,7 +384,7 @@ vec3 fan(vec2 p,vec2 src,vec4 motor,vec3 tint,float count){
  stripe*=.76+.87*bin+iDrive.w*(1.24*chase+.24*cos(1.33*tooth-iDrive.x*3.));
  float dart=abs(a-angle*run)*radius;
  float scanner=(line(dart,.0022)+.16*exp(-dart*108.))*(1.-bars);
- c+=mix(tint,ice,.24)*scanner*(.39+.94*bin+.37*iDrive.y)*stripe*iDrive.w;
+ vec3 c=mix(tint,ice,.24)*scanner*(.39+.94*bin+.37*iDrive.y)*stripe*iDrive.w;
  float ray=2.45*line(dist,.0024)+.32*exp(-110.*dist)+.065*exp(-27.*dist);
  float plane=(.14+1.35*fog)*mistGain()*filament*(.54+.38*iBands.y);
  float border=line(edge,.0024)+.14*exp(-abs(edge)*104.);
@@ -377,24 +392,26 @@ vec3 fan(vec2 p,vec2 src,vec4 motor,vec3 tint,float count){
  float light=fall*cut*plane*(1.-.95*bars)*sweep;
  c+=tint*(light+core*stripe+.025*exp(-abs(edge)*24.));
  c+=mix(tint,ice,.51)*bars*line(dist,.0014)*stripe*.86;
- return intercept(c,p,src,tint)*motor.w;
+ float open=smoothstep(.26,.51,wide)*(1.-smoothstep(.35,.87,bars));
+ float pass=mix(1.,transmission(lane,radius*angle,blank),open);
+ return intercept(source+c*pass,p,src,tint,pass)*motor.w;
 }
 vec3 pair(vec2 p){
  float base=min(aspect*.42,.73);
  vec3 tint=mix(aqua,green,iMotor.x);
- vec3 c=fan(p,turn(vec2(-base,-.48),-iSwing.y),iLeft,tint,7.);
- c+=fan(p,turn(vec2(base,-.48),-iSwing.y),iRight,tint,7.);
+ vec3 c=fan(p,turn(vec2(-base,-.48),-iSwing.y),iLeft,tint,7.,iBlankL);
+ c+=fan(p,turn(vec2(base,-.48),-iSwing.y),iRight,tint,7.,iBlankR);
  return c;
 }
 vec3 movingPair(vec2 p){
  // Their colors follow the projectors, not their current side of the room.
- vec3 left=fan(p,iMotor.xy,iLeft,vec3(.016,.72,1.),6.);
- vec3 right=fan(p,iMotor.zw,iRight,vec3(.87,.046,.63),6.);
+ vec3 left=fan(p,iMotor.xy,iLeft,vec3(.016,.72,1.),6.,iBlankL);
+ vec3 right=fan(p,iMotor.zw,iRight,vec3(.87,.046,.63),6.,iBlankR);
  return left+right;
 }
 vec3 solo(vec2 p){
  vec2 src=turn(vec2(0.,-.69),-iSwing.y);
- vec3 beam=fan(p,src,iLeft,blue,9.);
+ vec3 beam=fan(p,src,iLeft,blue,9.,iBlankL);
  float spill=length((p-src)*vec2(1.25,9.));
  return beam*1.72+blue*.145*exp(-3.8*spill);
 }
@@ -416,8 +433,10 @@ vec3 sectorFan(vec2 v,float dir,float fog){
  beam*=.88+.57*strip(.5+tooth*.21)+.24*cos(iDrive.x*2.+tooth*1.7)*iDrive.w;
  vec3 color=mix(red,ice,iAccent.w);
  vec3 c=color*beam*gain;
- c+=red*(.055+.7*fill)*smoothstep(-px,px,(1.-abs(unit))*r)*gain*mistGain();
- c+=red*.42*exp(-abs(sector)*90.)*gain;
+ float pass=transmission((unit-iMotor.w)/.235,r*w*.235,dir>0.?iBlankL:iBlankR);
+ pass=mix(1.,pass,smoothstep(.43,.72,w));
+ c+=red*(.055+.7*fill*pass)*smoothstep(-px,px,(1.-abs(unit))*r)*gain*mistGain();
+ c+=red*.42*exp(-abs(sector)*90.)*gain*pass;
  return source+c*mask;
 }
 vec3 hourglass(vec2 p){
@@ -509,6 +528,7 @@ vec3 sculpture(vec2 p){
  vec3 c=ice*(wall*iAccent.y+shine+ground)+vec3(.87,.94,1.)*hit;
  if(open<1.)c=mix(ribbon(p,u,radius,t,side,jitter)+ice*ground,c,open);
  if(option(32))c*=.41+1.37*exp(-sq(5.*(u-.76*sin(clock))));
+ c*=mix(1.,transmission(u,radius,iBlankL),cone);
  c+=cone*lens(p-vec2(0.,.75),ice);
  return intercept(c,stage,vec2(top*p.x,.75),ice);
 }
@@ -521,7 +541,7 @@ vec3 facets(vec2 p){
   vec3 face=solid(p,i);
   float mask=1.-smoothstep(-px,px,face.z);
   float lobe=max(0.,dot(face.xy,vec2(-.42,.907)));
-  c+=vec3(.34,.59,.81)*mask*(.014+.062*lobe+.048*exp(-abs(face.z)*110.));
+  c+=vec3(.34,.59,.81)*mask*(.019+.094*lobe+.105*exp(-abs(face.z)*110.));
  }
  return c;
 }
@@ -660,6 +680,7 @@ function setup(){
   gl.uniform1i(uniform('iFlow'),5);gl.uniform1i(uniform('iAir'),4);
   s.surface={canvas,gl,program,flow,air,body:uniform('iBody[0]'),hull:uniform('iHull[0]'),
    drive:uniform('iDrive'),strip:uniform('iStrip[0]'),bands:uniform('iBands'),resolution:uniform('iResolution'),
+   blankL:uniform('iBlankL'),blankR:uniform('iBlankR'),
    swing:uniform('iSwing'),quality:uniform('iQuality'),cue:uniform('iCue'),motor:uniform('iMotor'),
    left:uniform('iLeft'),right:uniform('iRight'),accent:uniform('iAccent')};
   s.dispose=()=>{
@@ -792,59 +813,70 @@ function followSpectrum(room){
  room.pitch+=(pitch-room.pitch)*(-Math.expm1(-dt/.074));
  room.flux=Math.max(clamp(flux*.72),room.flux*Math.exp(-dt/.115));
 }
-// The suspension moves independently of the audio. Falling pieces start at
-// different heights, sway slowly and recycle completely outside the stage.
-function updateRoom(){
- if(!s.room||time<s.room.last)s.room={time:0,drive:0,fall:0,last:time,reset:true,
-  body:new Float32Array(12),hull:new Float32Array(45),spin:new Float32Array(3),
-  strip:new Float32Array(16),peaks:new Float32Array(16),pitch:.5,flux:0};
- const room=s.room;
- room.last=time;
- followSpectrum(room);
- const excite=reduced?0:clamp(.63*audio.body[0]+.45*audio.body[1]+.35*strength+.65*kick);
- const mdt=Math.min(.10,visualDt*(reduced?.52:1.85));
- room.dt=mdt;
- room.time+=mdt*(1+.52*excite+.26*glint);
- room.drive+=mdt*(2.72+2.94*excite+2.35*room.pitch+2.5*room.flux);
- room.fall+=mdt;
- room.pulse=(room.pulse??0)+advance;
- const phase=room.pulse*Math.PI*.5;
- const gain=live*(.34+.53*strength+.66*kick+.32*glint+.25*room.flux);
- room.energy=((room.energy??0)-gain)*Math.exp(-dt*10)+gain;
- const beat=Math.floor(room.pulse);
- const step=Math.sin(beat*2.4);
- const target=scan===1?1.3*Math.sin(phase):scan===2?step*1.5:
-  scan===4?Math.sin(phase*.5)*1.45:Math.sin(phase)+.43*Math.sin(phase*2+room.pitch*3);
- room.aim=(room.aim??0)+(target*room.energy-(room.aim??0))*(-Math.expm1(-dt*(scan===2?24:12)));
- room.dance??=new Float32Array(3);
- room.tilt??=new Float32Array(3);
- const t=room.fall,scale=Math.min(1,width/height*1.18);
+// Steer towards looping paths. The pieces trade partners as they pass,
+// curving around a close neighbour and picking up a little extra spin.
+function movePieces(room){
+ const aspect=width/height,scale=Math.min(1,aspect*1.18);
+ const span=Math.min(1.32,aspect*.78);
+ const pieces=room.pieces??=[[-.46,-.25],[.52,-.34],[.08,.55]].map(([x,y],id)=>({
+  x:x*scale,y,vx:0,vy:0,angle:.26+id*.63,roll:0,
+  radius:[.165,.135,.116][id]
+ }));
+ const resize=span/(room.span??span);
+ room.span=span;
+ for(const b of pieces){
+  b.r=Math.min(b.radius*Math.sqrt(scale),aspect*.26);
+  b.x=clamp(b.x*resize,b.r-aspect,aspect-b.r);b.vx*=resize;
+  b.x0=b.x;b.y0=b.y;b.angle0=b.angle;
+ }
+ const pace=reduced?.12:.56+.28*dance+.18*dance*Math.min(1.4,room.energy);
+ const elapsed=Math.min(visualDt,.12)*pace;
+ const steps=Math.ceil(elapsed*60),h=steps?elapsed/steps:0;
+ const follow=-Math.expm1(-h*6);
+ for(let j=0;j<steps;j++){
+  room.play+=h;
+  const t=room.play;
+  for(let id=0;id<3;id++){
+   const b=pieces[id],side=id===1?-1:1;
+   const arc=3.7+id*2.08+side*t*(.68+.055*id)+.88*Math.sin(.91*t+id*3.2);
+   const tx=span*(.73*Math.cos(arc)+.23*Math.sin(1.36*t+id));
+   const ty=.58*Math.sin(arc)+.18*Math.cos(t*1.19+id*2.6);
+   const leader=pieces[(id+1)%3];
+   const chase=.21+.19*Math.sin(.96*t+id*2.1);
+   let vx=1.65*(tx+(leader.x-tx)*chase-b.x);
+   let vy=1.65*(ty+(leader.y-ty)*chase-b.y);
+   let roll=side*(.48+.4*Math.cos(arc*1.7)+.32*dance*room.energy);
+   const limit=.69/Math.max(.69,Math.hypot(vx,vy));
+   vx*=limit;vy*=limit;
+   for(const other of pieces){
+    if(other===b)continue;
+    const dx=b.x-other.x,dy=b.y-other.y,d=Math.max(.001,Math.hypot(dx,dy));
+    const near=1-fade(b.r+other.r,b.r+other.r+.31,d);
+    const push=near*near*1.12,swerve=near*.53;
+    vx+=(dx*push-dy*swerve)/d;
+    vy+=(dy*push+dx*swerve)/d;
+    roll+=side*near*1.14;
+   }
+   b.vx+=(vx-b.vx)*follow;b.vy+=(vy-b.vy)*follow;
+   // Ease out before a wall, including on a narrow phone screen.
+   const edge=aspect-b.r;
+   b.vx=clamp(b.vx,(-edge-b.x)*6,(edge-b.x)*6);
+   b.vy=clamp(b.vy,(b.r-1-b.y)*6,(1-b.r-b.y)*6);
+   b.roll+=(roll-b.roll)*follow;
+  }
+  for(const b of pieces){
+   b.x+=h*b.vx;b.y+=h*b.vy;b.angle+=h*b.roll;
+  }
+ }
+ // Smoke is advected in simulation seconds. Resizing the stage is not motion.
+ const invDt=room.dt>0?1/room.dt:0;
  for(let id=0,offset=0;id<3;offset+=3*(4+id),id++){
-  const n=4+id,k=id*4;
-  // Offset the slow drift but keep the long-term spacing between pieces.
-  const sway=.48*t+id*2.36;
-  const descent=.232+.016*Math.cos(sway);
-  const travel=t*.232+1.68-id*.96+(.016/.48)*Math.sin(sway);
-  const lap=Math.floor(travel/2.88);
-  const cy=1.44-(travel-lap*2.88);
-  // Changing lanes only on re-entry avoids an upward impulse on the fluid.
-  const lane=(id+lap+3)%3;
-  const base=lane===0?-.49:lane===1?.53:.055;
-  const drift=.40*t+id*2.23+lap;
-  const groove=phase+id*2.1;
-  const swing=dance*room.energy;
-  const follow=-Math.expm1(-dt*7);
-  const dx=(swing*.19*Math.sin(groove)-room.dance[id])*follow;
-  const da=(swing*.44*Math.sin(groove+.84)-room.tilt[id])*follow;
-  room.dance[id]+=dx;
-  room.tilt[id]+=da;
-  const cx=scale*(base+.108*Math.sin(drift)+room.dance[id]);
-  const theta=.26+id*.63+.29*Math.sin(sway)+room.tilt[id];
-  const r=(id===0?.165:id===1?.135:.116)*Math.sqrt(scale);
+  const n=4+id,k=id*4,b=pieces[id];
+  const cx=b.x,cy=b.y,theta=b.angle,r=b.r;
   const squash=id===0?.71:id===1?.92:.78;
   room.body[k]=cx;room.body[k+1]=cy;
-  room.body[k+2]=scale*(.0432*Math.cos(drift)+dx/Math.max(dt,.001));room.body[k+3]=-descent;
-  room.spin[id]=.1392*Math.cos(sway)+da/Math.max(dt,.001);
+  room.body[k+2]=(cx-b.x0)*invDt;room.body[k+3]=(cy-b.y0)*invDt;
+  room.spin[id]=(theta-b.angle0)*invDt;
   const cs=Math.cos(theta),sn=Math.sin(theta);
   for(let j=0;j<n;j++){
    const a=(j+.5)*2*Math.PI/n;
@@ -856,6 +888,29 @@ function updateRoom(){
    room.hull[at+2]=-cx*nx-cy*ny-r*Math.cos(Math.PI/n)*inv;
   }
  }
+}
+function updateRoom(){
+ if(!s.room||time<s.room.last)s.room={time:0,drive:0,play:0,last:time,reset:true,
+  body:new Float32Array(12),hull:new Float32Array(45),spin:new Float32Array(3),
+  strip:new Float32Array(16),peaks:new Float32Array(16),pitch:.5,flux:0};
+ const room=s.room;
+ room.last=time;
+ followSpectrum(room);
+ const excite=reduced?0:clamp(.63*audio.body[0]+.45*audio.body[1]+.35*strength+.65*kick);
+ const mdt=Math.min(.10,visualDt*(reduced?.52:1.85));
+ room.dt=mdt;
+ room.time+=mdt*(1+.52*excite+.26*glint);
+ room.drive+=mdt*(2.72+2.94*excite+2.35*room.pitch+2.5*room.flux);
+ room.pulse=(room.pulse??0)+advance;
+ const phase=room.pulse*Math.PI*.5;
+ const gain=live*(.34+.53*strength+.66*kick+.32*glint+.25*room.flux);
+ room.energy=((room.energy??0)-gain)*Math.exp(-dt*10)+gain;
+ const beat=Math.floor(room.pulse);
+ const step=Math.sin(beat*2.4);
+ const target=scan===1?1.3*Math.sin(phase):scan===2?step*1.5:
+  scan===4?Math.sin(phase*.5)*1.45:Math.sin(phase)+.43*Math.sin(phase*2+room.pitch*3);
+ room.aim=(room.aim??0)+(target*room.energy-(room.aim??0))*(-Math.expm1(-dt*(scan===2?24:12)));
+ movePieces(room);
  surface.air.step(width/height,a.shaderTier??3,room,reduced?0:kick+.22*room.flux);
  gl.useProgram(program);gl.viewport(0,0,width,height);
  gl.uniform3fv(surface.hull,room.hull);gl.uniform4fv(surface.body,room.body);
@@ -864,6 +919,19 @@ function updateRoom(){
  return room;
 }
 const room=updateRoom();
+// Each scanner has its own quiet intervals. Change gap position and width
+// only while the beam is whole, with short ramps instead of flickering.
+function blanking(uniform,t,offset){
+ const cycle=Math.floor(t/2.65),key=cycle*2.37+offset+(Number(a.seed)||1337)*.013;
+ const age=t-cycle*2.65-.89-.38*Math.cos(key*1.73);
+ const end=.68+.24*Math.sin(key*1.23);
+ const amount=reduced?0:.91*fade(0,.095,age)*(1-fade(end-.17,end,age));
+ const lane=.52*Math.sin(key)+.055*(age-.3)*Math.cos(key*3.);
+ const halfWidth=.038+.014*Math.cos(key*.73);
+ gl.uniform4f(uniform,lane,halfWidth,amount,Math.sin(key*3.7)>.16?.86:0);
+}
+blanking(surface.blankL,show.clock,0);
+blanking(surface.blankR,show.clock*.87,3.85);
 room.orbit??=0;
 if(scan===4&&!reduced)room.orbit+=advance*Math.PI/8;
 else room.orbit=Math.atan2(Math.sin(room.orbit),Math.cos(room.orbit))*Math.exp(-dt*6);

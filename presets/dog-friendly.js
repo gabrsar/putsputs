@@ -165,9 +165,10 @@ function advance(){
   }
 }
 
-s.ambientTime=(s.ambientTime??0)+dt*(a.reducedMotion?.35:1)*(a.presetParams?.ambientPace??1);
+const travel=Math.max(0,Math.min(.15,a.dt??dt));
+s.ambientTime=(s.ambientTime??0)+travel*(a.reducedMotion?.35:1)*(a.presetParams?.ambientPace??1);
 if(a.mouse?.clicked)launch((a.mouse.nx??.5)>.5?-1:1);
-s.carry+=dt;
+s.carry+=travel;
 while(s.carry>=step){advance();s.carry-=step;}
 
 function ellipse(x,y,rx,ry,color,angle=0){

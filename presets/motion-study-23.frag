@@ -25,102 +25,122 @@ float hash(vec2 p){
 }
 mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
 
-// Small luminous trails advect along the funnel. Wrap the cell ID as well
-// as its position so a particle crosses the angular seam without respawning.
-float s23Trails(float theta,float depth,float clock,float pixel){
+// ── 23 · Orbital Braid ──
+// Short, tapered flecks follow the same diagonal flow as the fibres.
+vec3 s23Dust(float x,float y,float phase,float air,float pixel){
   float dust=0.;
   for(int j=0;j<3;j++){
-    float layer=float(j),count=37.+37.*layer;
-    float travel=clock*(.57+.22*layer);
-    float across=depth+.24*travel;
-    vec2 grid=vec2((theta-travel+.32*sin(3.4*across+layer))/TAU*count,across*(6.+5.*layer));
-    vec2 cell=floor(grid);
-    cell.x=mod(cell.x,count);
-    float h=hash(cell+layer*17.),v=hash(cell+39.);
-    vec2 local=fract(grid)-.5;
-    vec2 d=local+vec2(.27*(h-.5),.62*(v-.5));
-    d.y+=.22*d.x;
-    float width=.006+.016*v,blur=pixel*(3.1+2.6*layer);
-    float w=sqrt(width*width+blur*blur);
-    float streak=exp2(-sq(d.x/(.036+.15*v*v))-sq(d.y/w));
-    streak*=1.-smoothstep(.4,.5,max(abs(local.x),abs(local.y)));
-    dust+=streak*width/w*(.016+1.95*sq(h*h*h));
+    float layer=float(j);
+    float scale=3.6+1.45*layer;
+    float a=2.35*x+phase*(.51+.13*layer)+2.1*layer;
+    vec2 uv=vec2(x+.064*phase*(1.+.34*layer),y-.13*sin(a))*scale;
+    vec2 cell=floor(uv);
+    float h=hash(cell+layer),v=hash(cell+36.);
+    vec2 local=fract(uv)-.5;
+    vec2 q=local+vec2(.53*(h-.5),.64*(v-.5));
+    q.y+=q.x*(.42*h-.2);
+    float size=.036+.135*v*v;
+    float w=.007+.017*h;
+    float blur=.5*pixel*scale+.005*layer;
+    float width=sqrt(w*w+blur*blur);
+    float fleck=exp2(-sq(q.x/size)-sq(q.y/width))*w/width;
+    fleck*=1.-smoothstep(.42,.5,max(abs(local.x),abs(local.y)));
+    dust+=fleck*(.14+1.35*sq(h*h))*(.8+.2*cos(a)+.55*air);
   }
-  return dust;
+  return vec3(.19,.39,.34)*dust;
 }
 
-vec3 scene23(vec2 p){
+// Orthographic projection of a flaring, pitched bundle. An eye ray cuts
+// each fibre's cone twice. Test both branches, including the returning arc.
+vec3 scene23(vec2 p) {
   float aspect=iResolution.x/iResolution.y;
-  float fit=min(1.,aspect);
-  vec2 q=rot(-.21)*p/fit;
-  q*=mix(vec2(1.04,.81),vec2(.79,1.08),smoothstep(.73,1.37,aspect));
-  float r=max(length(q),.001),depth=log(r),theta=atan(q.y,q.x+1e-7);
-  float pixel=px/(fit*sceneZoom*r);
-
-  // Band advance is integrated by the host, including audioAmount.
-  // Sound changes angular velocity, never the origin or the camera scale.
+  float scale=min(1.,aspect/1.6);
+  float pixel=px*(.87+.13/scale)/sceneZoom;
+  vec3 bands=iBands*audioAmount;
+  // The host integrates the spectrum with audioAmount. A kick changes the
+  // speed of rotation without resetting the phase or moving the camera.
   float bass=(iBandAdvance[0]+iBandAdvance[1]+iBandAdvance[2]+
               iBandAdvance[3]+iBandAdvance[4]+iBandAdvance[5])/6.;
   float body=(iBandAdvance[6]+iBandAdvance[7]+iBandAdvance[8]+iBandAdvance[9]+
               iBandAdvance[10]+iBandAdvance[11]+iBandAdvance[12]+iBandAdvance[13])/8.;
   float air=(iBandAdvance[14]+iBandAdvance[15]+iBandAdvance[16]+iBandAdvance[17])/4.;
-  float spin=.22*t+.138*bass;
-  float flow=.49*t+.18*body;
-  vec3 bands=iBands*audioAmount;
-  float swell=bassScale*bands.x;
-  float swing=midSwing*bands.y;
-  float arms=3.,pitch=3.8;
-  if(Arranjo>.5 && Arranjo<1.5){arms=2.;pitch=5.4;}
-  if(Arranjo>1.5){arms=6.;pitch=2.55;}
-
-  float z=depth+.095*spin;
-  float wave=sin(3.1*z+.53*flow+sin(theta-.19*t));
-  float bend=.29*sin(theta+1.83*z-.26*t)+.13*sin(2.*theta-2.2*z+.31*flow);
-  float offset=-pitch*depth+.85*r-spin+bend+(.15+.08*swing)*wave;
-  if(Arranjo>1.5)offset+=.21*sin(6.*theta-1.2*spin);
-  float unit=arms/TAU;
-  float bundle=(theta+offset)*unit;
-  // The direction vector has continuous derivatives across the atan seam.
-  vec2 tangent=vec2(-q.y,q.x)/(r*r);
-  vec2 gradient=vec2(dot(tangent,dFdx(q)),dot(tangent,dFdy(q)));
-  float envelope=.5+.5*cos(TAU*bundle);
-  float lightSide=.5+.5*cos(theta-1.45*depth-.74*spin);
-  float openEye=smoothstep(.069,.205,r);
-  float rim=exp2(-sq((depth+1.54)*1.87));
-  vec3 light=vec3(0.);
-  float braid=3.42*z+.71*flow+.49*wave;
-  float pitchAtRadius=max(1.35,pitch-.85*r);
-  float flare=.75+.25*cos(2.*theta-3.2*z+flow);
-  for(int j=0;j<20;j++){
-    float i=float(j),h=hash(vec2(i,8.1)),k=hash(vec2(5.8,i)),v=hash(vec2(i,.77));
-    float phase=TAU*h;
-    float spread=(.105+.67*k*k)*(1.+.34*swell)*flare;
-    float drift=sin(braid*(.61+.63*v)+phase+.24*flow*k);
-    float winding=spread*(drift+.27*sin(phase+5.7*z+.74*flow));
-    float lane=bundle+(winding+.16*(h-.5))*unit;
-    float distanceToFibre=abs(fract(lane+.5)-.5)/unit;
-    float shift=offset+winding;
-    float footprint=.57*length(gradient+vec2(dFdx(shift),dFdy(shift)));
-    float width=(.0016+.0028*v*v)*espessura*pitchAtRadius*(.79+.27/r);
-    float halo=width*5.+footprint;
-    if(distanceToFibre>4.*halo)continue;
-    float w=sqrt(width*width+footprint*footprint);
-    float ray=exp2(-sq(distanceToFibre/w))*width/w;
-    ray+=.058*exp2(-sq(distanceToFibre/halo));
-    float sheen=.5+.5*cos(phase+3.2*z+flow+.63*drift+theta);
-    float bright=(.19+2.04*sq(sheen))*(.23+.77*v)*(.43+.57*lightSide);
-    vec3 dye=mix(vec3(.11,.48,.99),vec3(.17,.96,.78),h);
-    dye=mix(dye,vec3(.89,.98,1.),smoothstep(.60,.97,v));
-    dye=elementColor(i,dye);
-    light+=dye*dye*ray*bright;
+  float phase=.46*t+.08*sin(.47*t)+.14*bass;
+  float twist=.32*t+.17*body;
+  bool vortex=Arranjo>.5 && Arranjo<1.5;
+  if(Arranjo>1.5){
+    float sector=abs(mod(atan(p.y,p.x+1e-6)+.12*t,TAU/6.)-TAU/12.);
+    p=length(p)*rot(.6*sin(.34*t))*vec2(cos(sector),sin(sector));
   }
-  float veil=.5+.5*cos(2.*theta+5.8*z+.53*flow+2.*wave);
-  float haze=.012+.45*sq(envelope)*(.27+.73*veil)+.48*rim;
-  float trails=s23Trails(theta,depth,.35*t+.14*bass+.24*air,pixel);
-  light+=vec3(.002,.097,.13)*haze*(.32+.68*lightSide);
-  light+=vec3(.43,.88,.94)*trails*(.39+1.25*bands.z);
-  light*=openEye*(.90+.65*rim);
-  return vec3(.002,.009,.015)+sqrt(1.-exp(-light));
+  vec2 uv=p/vec2(scale,.69+.31*scale);
+  vec2 axis=normalize(vec2(1.,.37));
+  vec2 q=uv+vec2(1.78,.817);
+  float x=dot(q,axis);
+  float w=2.29*x-1.88;
+  float y=dot(q,vec2(-axis.y,axis.x))-.101*sin(w)-.051;
+  x+=.32;
+  vec3 bg=vec3(.003,.032,.009)+vec3(.006,.056,.014)*smoothstep(-2.,1.,p.x);
+  bg+=s23Dust(x,y,phase+.12*air,bands.z,pixel);
+  if(x<.03 || abs(y)>.426*x+.057) return bg;
+  float d=vortex?.49:.46;
+  float braid=vortex?.82:.39;
+  vec3 light=vec3(0.);
+  float size=.00163*espessura;
+  float width2=size*size+.28*pixel*pixel;
+  float gain=size*inversesqrt(width2);
+  float halo2=sq(.006+pixel);
+  float radiusScale=1.+.04*bassScale*bands.x;
+  float minRadius=max(0.,abs(y)-2.8*sqrt(width2));
+  minRadius*=inversesqrt(x*x+sq(d*minRadius))/radiusScale;
+  for(int j=0;j<73;j++){
+    float i=float(j);
+    float a=hash(vec2(i,3.2));
+    float r=.021+.282*a*a;
+    if(r<minRadius)continue;
+    r*=radiusScale;
+    float b=hash(vec2(9.7,i)),h=hash(vec2(i,8.1)),c=hash(vec2(i,.77));
+    float k=mix(2.7,6.8,b)*(1.-.25*a*a);
+    float dr=d*r;
+    float g=1.-dr*dr;
+    float delta=r*r*x*x-g*y*y;
+    float root=sqrt(max(delta,0.));
+    vec2 s=(x+d*vec2(root,-root))/g;
+    vec2 radius=s*r;
+    // The strands orbit the original diagonal spine. Group their phases
+    // loosely into two intertwined strands, tighter in the vortex arrangement.
+    k=mix(k,vortex?7.45:5.5,braid);
+    float start=(h-.5)*(6.28-.40*a);
+    start=mix(start,sign(start)*TAU*.25,braid);
+    float sway=(.16+.16*midSwing*bands.y)*sin(twist+TAU*c);
+    vec2 phi=k*(.69*log(s/2.87)+.218*(s-2.87))+3.01+
+       start+phase+sway;
+    vec2 cs=cos(phi),sn=sin(phi);
+    vec2 ex=x-s-d*radius*cs,ey=y-radius*sn;
+    vec2 omegaR=k*r*(.69+.218*s);
+    vec2 tx=1.+dr*cs-d*omegaR*sn;
+    vec2 ty=r*sn+omegaR*cs;
+    // Refine the nearest point on the helix itself at the two silhouettes.
+    // Both roots can hit the same fold, so count that light only once.
+    vec2 stepS=(ex*tx+ey*ty)/max(vec2(.03),tx*tx+ty*ty);
+    vec2 angle=stepS*omegaR/radius;
+    vec2 cx=cs-sn*angle-.5*cs*angle*angle;
+    vec2 sy=sn+cs*angle-.5*sn*angle*angle;
+    s+=stepS;
+    vec2 dx=x-s-d*r*s*cx,dy=y-r*s*sy;
+    vec2 err2=dx*dx+dy*dy;
+    if(min(err2.x,err2.y)>8.*halo2)continue;
+    vec2 strength=gain*exp2(-err2/width2)+.012*exp2(-err2/halo2);
+    strength*=(.72+.34*cs)*(1.-smoothstep(.65,1.15,abs(angle)));
+    float bright=max(strength.x,strength.y);
+    vec3 dye=mix(vec3(.36,.57,.89),vec3(.68,.84,.94),smoothstep(.35,.61,c));
+    dye=mix(dye,vec3(.89,.96,.84),smoothstep(.74,.9,c));
+    dye=elementColor(i,dye);
+    float glint=1.+.24*bands.y+.48*bands.z*(.5+.5*cos(3.6*x+TAU*h+air*.4+t));
+    light+=dye*dye*bright*glint*(.57+.34*h);
+  }
+  float core=y/(.055*x);
+  float bloom=.019*exp2(-core*core);
+  light*=smoothstep(.12,1.51,x)*.48+.13;
+  return bg+sqrt(1.-exp(-light-vec3(.11,.6,1.)*bloom));
 }
 
 void main(){

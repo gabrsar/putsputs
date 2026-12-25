@@ -2074,7 +2074,7 @@ if(!s.draw){
   }
   color=vec4(sky,1.);
  }`));
- s.linked={gl,parallel,program:links[0]};
+ s.linked={gl,parallel,program:links[0],programs:links};
  let programs;
  const T=gl.TEXTURE_2D,V=gl.TEXTURE_3D,F=gl.FRAMEBUFFER;
  const textures=[];

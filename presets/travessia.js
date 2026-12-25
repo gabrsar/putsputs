@@ -150,21 +150,62 @@ const center=!visible?W*.5:pull?min(W-scale*100,max(300*scale,cargoFrame)):
 const controls=plant??{};
 const density=controls.density??1,attacks=controls.attacks??1,bots=controls.bots??1;
 const events=controls.events??1,pollution=controls.pollution??1;
-const millPitch=440,traction=.62;
-const districtNames=['assembly','construction','forest','frontier','mine','smelter','refinery','rail',
- 'science','energy','defense','space','waste','forest','frontier','smelter'];
+const millPitch=440,traction=.62,lane=millPitch/traction;
+const districtSize=4,railInterval=7,stretchSize=2*railInterval;
+// Each stretch has twelve different districts and two rail yards. Pick the
+// opening once on entry, even when the URL keeps the same scenery seed.
+function factoryRoute(){
+ const visit=a.presetParams?.nextFactoryTrip?.()??s.edits??0;
+ const seed=(a.seed??1337)^Math.imul(visit,198721);
+ const origin=s.edits?Math.round((s.distance??0)/lane):0;
+ const rail=2+floor(generator(seed)()*3);
+ return {visit,seed,origin,rail,stretches:new Map()};
+}
+const worksState=factory?(s.works??={day:0,elapsed:0,nextCrash:0,shots:0,nextWave:4,
+ logistics:0,defense:0,launch:0,route:factoryRoute()}):null;
+if(!factory)s.works=null;
+const route=worksState?.route;
+function stretch(index){
+ const cache=route.stretches;
+ if(cache.has(index))return cache.get(index);
+ const r=generator(route.seed^Math.imul(index,371993));
+ const zones=['assembly','forest','mine','construction','frontier','smelter','refinery',
+  'science','energy','defense','space','waste'];
+ const first=wrap(route.visit+index,3),nextOpening=zones[(first+1)%3];
+ [zones[0],zones[first]]=[zones[first],zones[0]];
+ for(let i=zones.length-1;i>1;i--){
+  const j=1+floor(r()*i);
+  [zones[i],zones[j]]=[zones[j],zones[i]];
+ }
+ zones.splice(route.rail,0,'rail');
+ zones.splice(route.rail+railInterval,0,'rail');
+ // Keep an entire district between a drill field and either tunnel.
+ const mine=zones.indexOf('mine');
+ if(zones[mine-1]==='rail'||zones[mine+1]==='rail')
+  [zones[mine],zones[railInterval]]=[zones[railInterval],zones[mine]];
+ const last=zones.length-1;
+ if(zones[last]===nextOpening)[zones[last],zones[railInterval]]=[zones[railInterval],zones[last]];
+ for(const i of cache.keys())if(abs(i-index)>1)cache.delete(i);
+ cache.set(index,zones);
+ return zones;
+}
 function district(i){
  if(!density)return 'forest';
- const block=floor((i+2)/4),name=districtNames[wrap(block,districtNames.length)];
- if(block===0&&density>=1)return name;
+ const block=floor((i-route.origin+1)/districtSize);
+ const name=stretch(floor(block/stretchSize))[wrap(block,stretchSize)];
+ if(density===1||block===0&&density>1)return name;
  const toss=generator(Math.imul(block,371993)^(a.seed??1337))();
  if(density<1&&toss>density)return 'forest';
  if(density>1&&name==='forest'&&toss<(density-1)*.45)return 'assembly';
  return name;
 }
-const lane=millPitch/traction;
-const railSpacing=16*lane,railOrigin=13.5*lane;
-const crossingAt=u=>railOrigin+railSpacing*Math.round((u-railOrigin)/railSpacing);
+const railSpacing=railInterval*districtSize*lane,railOrigin=factory?(route.origin+districtSize*route.rail)*lane:0;
+// The two central lots form an open approach between the loading cranes.
+const railApproach=i=>wrap(i-route.origin,districtSize)<2&&district(i)==='rail';
+function crossingAt(u){
+ const crossing=railOrigin+railSpacing*Math.round((u-railOrigin)/railSpacing);
+ return district(Math.round(crossing/lane))==='rail'?crossing:Infinity;
+}
 function pavement(u){
  const i=floor(u/lane+.5),zone=district(i);
  if(zone==='forest')return wrap(i,4)===3?0:2;
@@ -181,9 +222,6 @@ function pavementSpeed(u){
   ramp(u-start,lane*.5-seam,lane*.5+seam));
 }
 const footU=(s.distance??(W*.5-center))+center-W*.5;
-const worksState=factory?(s.works??={day:0,elapsed:0,nextCrash:0,shots:0,nextWave:4,
- logistics:0,defense:0,launch:0}):null;
-if(!factory)s.works=null;
 if(factory){
  worksState.day+=realDt*(controls.cycle??1)/480;
  worksState.elapsed+=realDt*events;
@@ -1838,7 +1876,7 @@ function wagon(kind,serial){
  for(let y=-59;y<=-25;y+=8)rect(-35,y,17,2,edge);
  worn(-141,-55,99,28);
 }
-function freight(){
+function freight(industry){
  const offset=distance*.295,rail=318,iron='#282329';
  rect(0,rail+4,W,350,gradient(rail,490,'#4e4141','#866449','#c1915f'));
  for(let k=floor(offset/28)-1;k*28<offset+W+24;k++){
@@ -1848,8 +1886,12 @@ function freight(){
   poly(k%2?'#665555':'#392d30',x-7,rail+12,x+19,rail+9,x+29,rail+17+salt(k,473)%11,x+2,rail+21);
  }
  rect(0,rail,W,6,iron);rect(0,rail,W,1.8,'#e4bf94');
- const motion=390*t+gust*17;
- for(let i=floor((offset-motion-220)/5350);i*5350+motion-offset<W+1460;i++){
+ // After the woods, let the track come into view first. A new consist
+ // enters from off screen, even if the next district is a mine.
+ const drive=390*t+gust*17;
+ if(industry>=.999)worksState.freightStart??=drive-offset+220;
+ const motion=worksState.freightStart==null?offset-220:drive-worksState.freightStart;
+ for(let i=floor((offset-motion-220)/5350);i<=0&&i*5350+motion-offset<W+1460;i++){
   const nose=i*5350+motion-offset;
   for(let j=7;j>=0;j--){
    const x=nose-j*174;
@@ -1870,7 +1912,7 @@ function freight(){
   for(const h of [46,63]){
    oval(x,rail-h,7,7,'#12131b');rect(x-11,rail-h-9,22,3,'#6f6960');
   }
-  const stop=wrap(motion-810*k+180,5350)<1710;
+  const stop=motion-810*k>=-180&&wrap(motion-810*k+180,5350)<1710;
   const y=rail-(stop?63:46),signal=stop?'#ff5937':'#adff73';
   oval(x,y,6,6,signal);glow(x,y,20,signal+'b0');
  }
@@ -2593,9 +2635,9 @@ function productionLine(){
   factorySky();
   c.save();c.translate(0,58-66*camera.f);headlands();
   if(events)launchPads();
-  perimeter();powerGrid();freight();c.restore();
+  perimeter();powerGrid();freight(industry);c.restore();
   rect(0,0,W,661,gradient(0,667,'#3e555528','#8a64403d','#a4805778'));
- }
+ }else worksState.freightStart=null;
  if(industry<1){
   c.save();c.globalAlpha=1-industry;
   rect(0,0,W,679,gradient(0,655,'#394952','#bfc59d','#455337','#263525'));
@@ -2612,6 +2654,20 @@ function productionLine(){
  for(let i=start;i<=end;i++){
   if(wild(i))continue;
   const x=i*millPitch-millOffset,top=322+salt(i,423)%65;
+  if(railApproach(i)){
+   // Retaining wall and safety fence behind the tunnel cut.
+   rect(x-220,517,441,162,gradient(517,679,'#796654','#3c3534','#27232a'));
+   for(let j=-220;j<220;j+=88){
+    const u=x+j;
+    rect(u,521,4,149,'#29242a');
+    strut(u,524,u,467,6);
+    for(const h of [472,493])line(u,h,u+88,h,3,'#463638');
+    line(u,522,u+87,522,3,'#b6a083');
+    worn(u,534,86,108);
+   }
+   strut(x+220,524,x+220,467,6);
+   continue;
+  }
   if(i%2){
    line(x-178,656,x-178,top,13,shore);line(x-181,651,x-181,top,3,'#98735a');
    for(let v=top+28;v<633;v+=80)rect(x-186,v,16,6,'#272329');
@@ -2630,7 +2686,7 @@ function productionLine(){
    const u=x-198+j*19;
    const v=322+salt(i+1,423)%65;
    insulator(u,top,16);
-   if(wild(i+1))continue;
+   if(wild(i+1)||railApproach(i+1))continue;
    cable(u,top-9,u+440,v-9,90+21*j,3.7,'#30232c');
    cable(u,top-10,u+440,v-10,90+21*j,1.8,'#e39343');
    // Follow the same quadratic as the copper wire, behind the conveyor.
@@ -2649,7 +2705,7 @@ function productionLine(){
   cable(x-178,top,x+86,436,123,4,'#38232a');
   cable(x-178,top,x+86,436,119,2,'#e3a24a');
   box(x-193,401,30,36,3,'#24202b');
-  if(wrap(i,3)!==0&&!wild(i-1)){
+  if(wrap(i,3)!==0&&!wild(i-1)&&!railApproach(i-1)){
    for(let k=0;k<2;k++){
     const col=k?'#60dd98':'#f85642';
     const y=410+k*13;
@@ -2685,7 +2741,7 @@ function productionLine(){
  }
  belts(true);
  for(let i=start;i<=end;i++){
-  if(wild(i))continue;
+  if(wild(i)||railApproach(i))continue;
   const x=i*440-millOffset,zone=district(i);
   place(x,0);
   if(lineCell(i)){
@@ -4141,10 +4197,23 @@ function engineFront(car){
 }
 // A sleeper, the two rails and the train use the same vanishing point.
 // The tunnel cuts into the bank behind the road, hiding the far rail ends.
+const tunnelDepth=.3;
+function tunnelOpening(px,py){
+ c.beginPath();c.roundRect(px(tunnelDepth)-47,py(tunnelDepth)-102,94,134,14);
+}
 function railBed(px,py){
- const far=.3,near=max(1.71,1+(camera.road.bottom-ground)/385+.06);
+ const far=tunnelDepth,near=max(1.71,1+(camera.road.bottom-ground)/385+.06);
  const u=px(far),y=py(far),dark='#211c22';
- poly(gradient(y-152,670,'#927157','#4e423b','#2c2726'),u-220,670,u-133,y+38,u-78,y-117,u-42,y-152,u+67,y-159,u+118,y-65,u+223,670);
+ poly(gradient(y-192,670,'#927157','#4e423b','#2c2726'),u-355,670,u-229,y+31,
+  u-162,y-73,u-134,y-81,u-85,y-160,u-39,y-171,u+18,y-200,u+81,y-179,
+  u+136,y-109,u+174,y-80,u+202,y+7,u+319,670);
+ poly('#34272a77',u+18,y-200,u+81,y-179,u+136,y-109,u+174,y-80,u+202,y+7,u+319,670,
+  u+157,670,u+89,y+26,u+117,y-35,u+69,y-142);
+ for(let j=0;j<52;j++){
+  const v=y-157+salt(j,86)%384,span=54+(v-y+157)*.47;
+  const x=u+(j%2?1:-1)*span*(.15+(salt(j,87)%70)*.01),w=12+salt(j,88)%43;
+  poly(j%3?'#281e233f':'#ffd69836',x-w,v+5,x-.38*w,v-12,x+.44*w,v-7,x+w,v+4,x+.13*w,v);
+ }
  for(let j=0;j<35;j++){
   const d=j%2?1:-1,v=y-57+salt(j,53)%253,x=u+d*(74+salt(j,664)%44+(v-y)*.21);
   poly(j%3?'#604c3d':'#332a27',x-33,v+23,x-14,v-18,x+26,v-22,x+42,v+14,x+13,v+37);
@@ -4154,11 +4223,18 @@ function railBed(px,py){
   const w=3+salt(j,409)%21;
   poly(j%3?'#3426247a':'#bb946054',x-w,v,x+w*.5,v-w*.2,x+w,v+4,x,v+w*.42);
  }
- box(u-69,y-122,138,147,20,dark);box(u-63,y-117,126,140,17,'#7b6954');
- box(u-47,y-102,94,134,14,'#121118');flange(u-75,y-126,150);
+ box(u-78,y-135,156,165,20,dark);box(u-72,y-129,144,153,17,gradient(y-129,y+24,'#ac9170','#655449','#3b302d'));
+ flange(u-84,y-138,168);
+ for(let j=-6;j<6;j++)poly('#292429',u+j*11,y-115,u+j*11+6,y-125,u+j*11+12,y-125,u+j*11+6,y-115);
+ tunnelOpening(px,py);c.fillStyle='#121118';c.fill();
+ c.save();c.clip();
+ for(const d of [-65,65])line(px(.17,d),py(.17),px(far,d),y,1.5,'#6a5751');
+ c.restore();
  for(const d of [-1,1]){
-  for(let i=0;i<7;i++)rect(u+d*55-8,y-92+17*i,16,3,dark);
-  oval(u+d*52,y-107,4,4,'#ff9e36');glow(u+d*52,y-107,14,'#ff8323ba');
+  for(let i=0;i<7;i++)rect(u+d*60-12,y-88+17*i,24,3,dark);
+  oval(u+d*59,y-104,5,5,dark);oval(u+d*59,y-104,3,3,'#ffcb65');glow(u+d*59,y-104,18,'#ff8323ba');
+  casing(u+d*86-8,y-103,16,158);
+  for(const v of [-96,-50,0,42])flange(u+d*86-13,y+v,26);
  }
  const bed=gradient(y,880,'#14141b','#493f3b','#403534','#211c22');
  poly(bed,px(far,-145),y,px(far,145),y,px(near,145),py(near),px(near,-145),py(near));
@@ -4224,7 +4300,7 @@ function crossingView(){
  if(!factory||!density)return null;
  const u=collision?.u??crossingAt(roadU),dx=u-roadU,x=center+dx;
  if(x<camera.road.left-760||x>camera.road.right+1160)return null;
- const clock=collision?collision.age:worksState.danger?.u===u?-dx/145:null;
+ const clock=collision?collision.age:worksState.danger?.u===u?-dx/240:null;
  const px=(f,d=0)=>x-(f-1)*510+d*f;
  const py=f=>ground+385*(f-1);
  const depth=z=>1/max(.036,1-z*1.39);
@@ -4253,7 +4329,7 @@ function levelCrossing(frontPass){
   for(const d of [-1,1]){
    line(-27*d,-223,27*d,-264,12,'#e7d2ae');
    line(-19*d,-229,19*d,-258,6,'#a53327');
-   const warn=clock!==null&&clock> -3.4&&clock<1.95;
+   const warn=clock!==null&&clock> -4.5&&clock<1.95;
    const on=warn?d*sin(t*12)>0:d===1;
    const color=warn?'#ff4128':'#87ee7f';
    oval(d*17,-186,12,12,on?color:'#462e27');
@@ -4261,19 +4337,27 @@ function levelCrossing(frontPass){
   }
   c.restore();
  }
- if(clock===null||clock< -1.68||clock>2.1)return;
+ if(clock===null||clock< -4.5||clock>2.1)return;
  if(!frontPass&&clock<0){
   const f=depth(clock);
-  c.save();c.globalAlpha=ramp(clock,-1.68,-1.18);
+  c.save();c.globalAlpha=ramp(f,.23,tunnelDepth);
+  glow(px(tunnelDepth),py(tunnelDepth)-39,88,'#ffbd5561');
+  c.globalAlpha=ramp(f,tunnelDepth,.48);
   poly('#fff2b83a',px(f,-62),py(f)-116*f,px(f,62),py(f)-116*f,
    x+82,ground+16,x-136,ground+15);
   glow(x,ground-12,122,'#ffce7959');c.restore();
  }
  for(let k=4;k>=0;k--){
   const z=clock-k*.27;
-  if(z< -1.68||z>=.956||(z>=0)!==frontPass)continue;
-  c.save();c.globalAlpha=ramp(z,-1.68,-1.29);
-  carriage(k,depth(z),max(.3,depth(z-.263)),px,py);c.restore();
+  if(z< -4.5||z>=.956||(z>=0)!==frontPass)continue;
+  const f=depth(z);
+  if(f<tunnelDepth){
+   // The nose is still inside the bore. The portal masks it until the
+   // wheels reach the outside track, where the side of the car is visible.
+   c.save();tunnelOpening(px,py);c.clip();
+   c.globalAlpha=ramp(f,.15,.27);
+   place(px(f),py(f));c.scale(f,f);engineFront(k);c.restore();c.restore();
+  }else carriage(k,f,max(tunnelDepth,depth(z-.263)),px,py);
  }
  if(frontPass&&collision&&clock<.68)trainImpact(clock,depth(clock),py);
 }
@@ -4406,7 +4490,7 @@ function factoryLighting(){
  beginPlane(camera.mill);
  for(let i=floor((millOffset+camera.mill.left)/440)-1;i*440<millOffset+camera.mill.right+285;i++){
   const zone=district(i);
-  if(['forest','waste','frontier'].includes(zone))continue;
+  if(['forest','waste','frontier'].includes(zone)||railApproach(i))continue;
   const x=i*440-millOffset,y=322+salt(i,423)%65;
   const hall=['assembly','smelter','construction'].includes(zone);
   const cool=zone==='science'||hall&&i%2&&zone!=='smelter';

@@ -19,7 +19,7 @@ const url='http://localhost:7777/';
   await page.goto(url+'?preset=shader-storm');
   await page.waitForSelector('#model-picker button',{state:'attached'});
   await level(0);
-  assert(!await visible('#quick-look')&&!await visible('#model-picker')&&!await visible('#play-panel'));
+  assert(!await visible('#quick-look')&&await visible('#quick-model button')&&!await visible('#play-panel'));
   await cycle();
   await level(1);
   assert(await visible('#model-picker')&&!await visible('#play-panel'));
@@ -116,8 +116,7 @@ const url='http://localhost:7777/';
   await page.setViewportSize({width:390,height:844});
   await cycle();
   await level(1);
-  await click('#segment-list');
-  await click('#segment-menu [popovertarget]');
+  await click('#filter-toggle');
   assert(await visible('#quick-filters'));
   await page.keyboard.press('Escape');
   await cycle();
@@ -128,7 +127,7 @@ const url='http://localhost:7777/';
   await grip.press('ArrowUp');assert(await height()>before);
   await click('#studio-basic');
   await level(1);
-  assert(await visible('#compact-bar')&&!await visible('#play-panel'));
+  assert(await visible('#quick-look')&&!await visible('#play-panel'));
   await cycle();
   await level(2);
   await click('#studio-close');
@@ -177,67 +176,39 @@ const url='http://localhost:7777/';
   await rendered(zen|charcoal);
   assert.equal(await page.inputValue('#stage-palette'),'dither');
 
-  // A quick choice stays next to its trigger, and a preview never writes the URL.
+  // On desktop the symbols sit below the title. Neither a hover nor a
+  // filter should hide the other groups, reset the link or save a preview.
   await page.goto(url+'?preset=vfd&vfd-model=scope&controls=quick');
   await level(1);
-  const variant=page.locator('[aria-controls="quick-model"].model-summary');
   const options=page.locator('#quick-model');
   const preview=options.locator('button').first();
-  await variant.waitFor();
-  // A collapsed effects group also opens without a click. Clicking the
-  // summary keeps it open for the existing keyboard and touch interactions.
-  const effects=page.locator('.model-summary:has(+ [data-multiple])');
   const lens=page.locator('.effect-switch[data-field="tubeAstigmatism"]');
-  await effects.hover();
+  await preview.waitFor();
+  assert.equal(await page.locator('#model-picker .variant-choice').count(),31);
+  assert.equal(await page.locator('#model-picker .instrument-style').count(),4);
+  assert.equal(await options.locator('img').count(),0);
+  assert(await preview.locator('svg').isVisible());
+  assert(await lens.isVisible());
   await lens.hover();
   await page.waitForFunction(()=>a.presetParams?.tubeAstigmatism===1);
   await page.mouse.move(1100,220);
-  await lens.waitFor({state:'hidden'});
   await page.waitForFunction(()=>a.presetParams.tubeAstigmatism===0);
-  await effects.hover();
-  await lens.waitFor();
-  await effects.click();
-  await page.mouse.move(1100,220);
-  await page.waitForTimeout(300);
-  assert(await lens.isVisible());
-  await page.keyboard.press('Escape');
-  const startBox=await variant.boundingBox();
-  await variant.click();
-  const tray=await options.boundingBox();
-  assert.deepEqual(await variant.boundingBox(),startBox);
-  assert(Math.abs(startBox.y-tray.y-tray.height-8)<1);
-  await page.waitForSelector('#quick-look',{state:'hidden'});
-  assert(!await visible('#settings-toggle'));
+  const original=await savedLook();
   await preview.hover();
-  await preview.locator('img.model-thumb').evaluate(img=>img.decode());
-  await page.waitForTimeout(300);
-  assert.ok(await page.evaluate(()=>a.presetParams.model===PutsVFD.models.indexOf('scope')));
+  await page.waitForFunction(()=>a.presetParams.model===0);
   assert.match(page.url(),/vfd-model=scope/);
-  await page.mouse.click(1100,220);
-  await page.waitForFunction(()=>a.presetParams.model===PutsVFD.models.indexOf('scope'));
-  assert(!await options.isVisible());
-  await page.waitForSelector('#quick-look');
-  await variant.click();
-  await variant.click();
-  assert(!await options.isVisible());
-  await variant.click();
-  await page.keyboard.press('ArrowUp');
-  assert(await options.locator('[aria-pressed=true]').evaluate(el=>el===document.activeElement));
-  await page.keyboard.press('Escape');
-  assert(!await options.isVisible());
-  assert(await variant.evaluate(el=>el===document.activeElement));
-  await variant.click();
-  await preview.hover();
+  assert(await visible('#quick-look')&&await visible('#settings-toggle'));
+  await page.mouse.move(1100,220);
+  await page.waitForFunction(()=>a.presetParams.model===PutsVFD.modelSlots.indexOf('scope'));
+  assert.equal(await savedLook(),original);
   await preview.click();
   await page.waitForFunction(()=>a.presetParams.model===0);
   assert.match(page.url(),/vfd-model=observatory/);
-  assert(!await options.isVisible());
   await pressed('#quick-model button:first-child');
   await click('#filter-toggle');
-  assert(await visible('#quick-filters'));
+  assert(await visible('#quick-filters')&&await visible('#settings-toggle')&&await options.isVisible());
   await page.keyboard.press('Escape');
   assert(!await visible('#quick-filters'));
-  await page.waitForSelector('#settings-toggle');
 
   // A field-based effect must not leak its temporary value into undo history.
   await cycle();
@@ -306,14 +277,34 @@ const url='http://localhost:7777/';
      pick('Paleta do disco','Âmbar');
      check(key,look.values.diskPalette===1,'palette');
     }
-    const buttons=[...picker.querySelectorAll('.look-row:not([hidden]) .model-options button')];
+    const compactRows=[...picker.querySelectorAll('.look-row:not([hidden])')];
     document.getElementById('settings-toggle').click();
     check(key,!picker.offsetWidth,'quick models still visible');
     const panel=document.querySelector('#control-studio');
     check(key,panel.offsetWidth&&panel.querySelectorAll('.cs-nav button').length===7,'inspector navigation');
     check(key,document.querySelector('#play-panel').scrollWidth<=document.querySelector('#play-panel').clientWidth+1,'panel width');
     document.getElementById('settings-toggle').click();
-    check(key,buttons.every(button=>!button.offsetWidth),'visible in level zero');
+    for(const row of compactRows){
+     const summary=row.querySelector('.model-summary'),group=row.querySelector('.model-options');
+     if(!group.offsetWidth){
+      check(key,summary.offsetWidth&&summary.ariaExpanded==='false','missing compact disclosure');
+      summary.click();
+      check(key,summary.ariaExpanded==='true'&&compactRows.every(other=>other===row||
+       !other.querySelector('.model-summary').offsetWidth&&!other.querySelector('.model-options').offsetWidth),'unrelated group still visible');
+     }
+     check(key,[...group.children].every(button=>button.hidden||button.offsetWidth),'unreachable compact choice '+group.ariaLabel);
+     check(key,group.scrollWidth<=group.clientWidth+1,'expanded width '+group.ariaLabel);
+     if(summary.ariaExpanded==='true')summary.click();
+    }
+    check(key,picker.scrollWidth<=picker.clientWidth+1,'compact width');
+    const reset=document.getElementById('preset-reset');
+    const light=look.controls.controls.find(item=>item.field.name==='light');
+    light.input.value=.41;
+    light.input.oninput();light.input.onchange();
+    check(key,reset.offsetWidth&&look.fieldValue('light')===.41,'no quick reset after editing light');
+    reset.click();
+    check(key,reset.hidden&&look.options.value===look.defaultModel&&look.fieldValue('light')===look.defaults.light,
+     'quick reset did not restore defaults');
     document.getElementById('settings-toggle').click();
    }
    return {issues,groups};

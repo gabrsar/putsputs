@@ -18,7 +18,17 @@ window.createFirePilot = function(preferGPU) {
     const step=program(`out uint heat;void main(){uvec2 p=uvec2(gl_FragCoord.xy);uint n=(p.x*1664525u+tick*1013904223u);n^=n>>16u;
       if(p.y==0u){heat=fuel*(80u+n%176u)/255u;return;}
       int x=clamp(int(p.x)+int(n%3u)-1,0,239);uint h=texelFetch(field,ivec2(x,int(p.y)-1),0).r;heat=h-min(h,1u+n%3u);}`);
-    const show=program(`out vec4 color;void main(){ivec2 p=ivec2(gl_FragCoord.xy/size*vec2(240,144));float v=float(texelFetch(field,p,0).r)/255.;color=vec4(clamp(vec3(v*3.,(v-.18)*1.6,(v-.65)*3.),0.,1.),1.);}`);
+    const show=program(`uniform vec2 look;
+    out vec4 color;
+    void main(){
+      ivec2 p=ivec2(gl_FragCoord.xy/size*vec2(240,144));
+      float v=float(texelFetch(field,p,0).r)/255.;
+      vec3 c=clamp(vec3(v*3.,(v-.18)*1.6,(v-.65)*3.),0.,1.);
+      if(look.x==4.)c=c.bgr*vec3(.55,.94,1.25);
+      if(look.x==8.)c*=vec3(1.5,1.12,.65);
+      color=vec4(c*look.y,1.);
+    }`);
+    const look=gl.getUniformLocation(show,'look');
     const textures=[],buffers=[];
     for(let i=0;i<2;i++){
       const t=gl.createTexture();textures.push(t);gl.bindTexture(gl.TEXTURE_2D,t);
@@ -30,7 +40,7 @@ window.createFirePilot = function(preferGPU) {
     const clock=gl.getUniformLocation(step,'tick'),fuel=gl.getUniformLocation(step,'fuel'),size=gl.getUniformLocation(show,'size');
     let front=0;
     return {canvas,step(t,f){gl.useProgram(step);gl.viewport(0,0,width,height);gl.bindTexture(gl.TEXTURE_2D,textures[front]);front^=1;gl.bindFramebuffer(gl.FRAMEBUFFER,buffers[front]);gl.uniform1ui(clock,t);gl.uniform1ui(fuel,f);gl.drawArrays(gl.TRIANGLES,0,3);},
-      show(){gl.useProgram(show);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindTexture(gl.TEXTURE_2D,textures[front]);gl.viewport(0,0,canvas.width,canvas.height);gl.uniform2f(size,canvas.width,canvas.height);gl.drawArrays(gl.TRIANGLES,0,3);},
+      show(temp,light){gl.useProgram(show);gl.uniform2f(look,temp,light);gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindTexture(gl.TEXTURE_2D,textures[front]);gl.viewport(0,0,canvas.width,canvas.height);gl.uniform2f(size,canvas.width,canvas.height);gl.drawArrays(gl.TRIANGLES,0,3);},
       dispose(){canvas.remove();gl.getExtension('WEBGL_lose_context')?.loseContext();}};
   }
   async function webgpu(){
@@ -53,15 +63,26 @@ window.createFirePilot = function(preferGPU) {
       const display=module(`struct Out{@builtin(position) pos:vec4f,@location(0) uv:vec2f};
         @vertex fn vert(@builtin(vertex_index) i:u32)->Out{let p=vec2f(f32((i<<1u)&2u),f32(i&2u));return Out(vec4f(p*2.-1.,0.,1.),p);}
         @group(0) @binding(0) var<storage,read> field:array<u32>;
-        @fragment fn frag(in:Out)->@location(0) vec4f{let p=vec2u(in.uv*vec2f(240,144));let v=f32(field[p.y*240u+p.x])/255.;return vec4f(clamp(vec3f(v*3.,(v-.18)*1.6,(v-.65)*3.),vec3f(0),vec3f(1)),1);}`);
+        @group(0) @binding(1) var<uniform> look:vec2f;
+        @fragment fn frag(in:Out)->@location(0) vec4f{
+          let p=vec2u(in.uv*vec2f(240,144));
+          let v=f32(field[p.y*240u+p.x])/255.;
+          var c=clamp(vec3f(v*3.,(v-.18)*1.6,(v-.65)*3.),vec3f(0),vec3f(1));
+          if(look.x==4.){c=c.bgr*vec3f(.55,.94,1.25);}
+          if(look.x==8.){c*=vec3f(1.5,1.12,.65);}
+          return vec4f(c*look.y,1);
+        }`);
       const show=await device.createRenderPipelineAsync({layout:'auto',vertex:{module:display,entryPoint:'vert'},fragment:{module:display,entryPoint:'frag',targets:[{format}]},primitive:{topology:'triangle-list'}});
       const fields=[0,1].map(()=>device.createBuffer({size:width*height*4,usage:GPUBufferUsage.STORAGE}));
       const params=device.createBuffer({size:8,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST});
       function bind(pipeline,buffers){return device.createBindGroup({layout:pipeline.getBindGroupLayout(0),entries:buffers.map((buffer,binding)=>({binding,resource:{buffer}}))});}
-      const compute=fields.map((f,i)=>bind(step,[f,fields[1-i],params])),render=fields.map(f=>bind(show,[f]));
+      const look=device.createBuffer({size:8,usage:GPUBufferUsage.UNIFORM|GPUBufferUsage.COPY_DST}),tuning=new Float32Array(2);
+      const compute=fields.map((f,i)=>bind(step,[f,fields[1-i],params])),render=fields.map(f=>bind(show,[f,look]));
       let front=0;const values=new Uint32Array(2);
       return {canvas,step(t,f){values[0]=t;values[1]=f;device.queue.writeBuffer(params,0,values);const enc=device.createCommandEncoder(),pass=enc.beginComputePass();pass.setPipeline(step);pass.setBindGroup(0,compute[front]);pass.dispatchWorkgroups(30,18);pass.end();device.queue.submit([enc.finish()]);front^=1;},
-        show(){const enc=device.createCommandEncoder(),pass=enc.beginRenderPass({colorAttachments:[{view:ctx.getCurrentTexture().createView(),loadOp:'clear',storeOp:'store',clearValue:[0,0,0,1]}]});pass.setPipeline(show);pass.setBindGroup(0,render[front]);pass.draw(3);pass.end();device.queue.submit([enc.finish()]);},
+        show(temp,light){
+          tuning[0]=temp;tuning[1]=light;device.queue.writeBuffer(look,0,tuning);
+          const enc=device.createCommandEncoder(),pass=enc.beginRenderPass({colorAttachments:[{view:ctx.getCurrentTexture().createView(),loadOp:'clear',storeOp:'store',clearValue:[0,0,0,1]}]});pass.setPipeline(show);pass.setBindGroup(0,render[front]);pass.draw(3);pass.end();device.queue.submit([enc.finish()]);},
         dispose(){canvas.remove();device.destroy();}};
     }catch(error){device.destroy();throw error;}
   }
@@ -74,6 +95,7 @@ window.createFirePilot = function(preferGPU) {
     const baseFuel=a.presetParams?.emberFuel??80,bassFuel=a.presetParams?.emberBass??175;
     const fuel=Math.min(255,Math.round(baseFuel+bassFuel*Math.min(1,a.bass||0)));
     while(accumulator>=1/30){accumulator-=1/30;backend.step(ticks++,fuel);}
-    backend.show();if(a.directWebGL)a.presentWebGL(canvas);else p.drawingContext.drawImage(canvas,0,0,p.width,p.height);
+    backend.show((a.presetParams?.model??0)&12,a.presetParams?.flameLight??1);
+    if(a.directWebGL)a.presentWebGL(canvas);else p.drawingContext.drawImage(canvas,0,0,p.width,p.height);
   },dispose(){disposed=true;backend.dispose();}};
 };

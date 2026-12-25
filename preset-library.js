@@ -10,7 +10,7 @@
     ...retiredPresets,
     'file:presets/motion-study-03.frag', 'file:presets/motion-study-25.frag',
     'file:visual.js', // Keep shared links and the external editor available.
-    'file:presets/fire-pilot.js','file:presets/fft-playground.js',
+    'file:presets/fft-playground.js',
     'file:presets/scope-bench.js','file:presets/scope-phase.js',
     'file:presets/shader-neon-district.js','file:presets/cloud-creatures.js','file:presets/aurora.js',
     'file:presets/shader-nebular-afterglow.js','file:presets/shader-nebula-mandala.js','file:presets/shader-fractal-halo.js'
@@ -19,7 +19,7 @@
     {name:'Zen · Ondas harmônicas',path:'presets/zen-harmonics.frag',text:'Ondas suaves em camadas. Escolha Banho de cor para uma transição lenta de tons com luzes sincronizadas à tela.'},
     {name:'Zen · Arte com fios',path:'presets/zen-string-spiral.frag',text:'Desenhe espirais, leques e curvas ao ritmo da música.'},
     {name:'Zen · Atlas de linhas',path:'presets/zen-line-atlas.frag',text:'Explore 23 desenhos de luz, tinta e movimento ao ritmo da música.'},
-    {name:'Estudos de movimento',path:'presets/motion-studies.frag',text:'Escolha entre 24 cenas de luz, matéria e movimento que reagem à música.'},
+    {name:'Estudos de movimento',path:'presets/motion-studies.frag',text:'Escolha entre 23 cenas de luz, matéria e movimento que reagem à música.'},
     {"name": "Farol de Plasma", "path": "presets/motion-study-01.frag", "text": "Farol de Plasma · luz e movimento que reagem à música."},
     {"name": "Bilhar Orbital", "path": "presets/motion-study-02.frag", "text": "Bilhar Orbital · luz e movimento que reagem à música."},
     {"name": "Recife Estelar", "path": "presets/motion-study-03.frag", "text": "Recife Estelar · luz e movimento que reagem à música."},
@@ -41,7 +41,6 @@
     {"name": "Asas de Cobalto", "path": "presets/motion-study-21.frag", "text": "Asas de Cobalto · luz e movimento que reagem à música."},
     {"name": "Cristais Errantes", "path": "presets/motion-study-22.frag", "text": "Cristais Errantes · luz e movimento que reagem à música."},
     {"name": "Nó de Gravidade", "path": "presets/motion-study-23.frag", "text": "Nó de Gravidade · luz e movimento que reagem à música."},
-    {"name": "Raízes de Luz", "path": "presets/motion-study-24.frag", "text": "Raízes de Luz · luz e movimento que reagem à música."},
     {"name": "Chuva de Âmbar", "path": "presets/motion-study-25.frag", "text": "Chuva de Âmbar · luz e movimento que reagem à música."},
     {"name": "Rastros de Mercúrio", "path": "presets/motion-study-26.frag", "text": "Rastros de Mercúrio · luz e movimento que reagem à música."},
     {"name": "Catedral Infinita", "path": "presets/motion-study-27.frag", "text": "Catedral Infinita · luz e movimento que reagem à música."},
@@ -62,11 +61,11 @@
     {name:'Bordado · bastidor musical',path:'presets/embroidery-hoop.js',text:'Linhas costuram um desenho botânico conectado ao longo de minutos. Cada faixa de áudio tem seu ponto e sua cor. Clique troca o pano.'},
     {name:'Ruby · visuais para cães',path:'presets/dog-friendly.js',text:'Passarinhos cruzam o fundo devagar e formiguinhas passam em fila. De vez em quando, um passarinho leva uma bolinha no bico. Clique para lançar o próximo brinquedo.'},
     {name:'Analog Rhythm',path:'presets/analog-rhythm.js',text:'Do ponteiro ao fósforo. A câmera percorre um aparelho estéreo no ritmo da música.'},
-    {"name": "VFD", "path": "presets/vfd.js", "text": "Quinze mostradores fluorescentes. Clique no visor para alternar FPS, hora e data."},
+    {"name": "VFD", "path": "presets/vfd.js", "text": "33 variantes de mostradores fluorescentes. Clique no visor para alternar FPS, hora e data."},
     {"name": "Sound Waves · matéria em interferência", "path": "presets/sound-wave-field.js", "text": "Campo amplo de interferência com duas fontes, waveform no relevo e vinheta suave; clique move a fonte e W alterna linhas/pontos."},
     {name:'Moiré Fluido · zoom e metamorfose',path:'presets/moire-fluid.js',text:'Moiré com espessura, cores, ângulos, zoom e proporções seguindo alvos aleatórios independentes e suaves.'},
     {name:'Relativistic Odyssey',path:'presets/relativistic-odyssey.js',text:'Atravesse um cinturão de destroços, mergulhe no plasma e veja a música ecoar em torno de um buraco negro.'},
-    {name:'Aurum Vivo',path:'presets/aurum-vivo.js',text:'Cidade nas copas. Arraste para olhar, WASD para voar, Q/E para descer/subir, G para seguir uma ponte e R para retomar o passeio.'},
+    {name:'Aurum Vivo',path:'presets/aurum-vivo.js',text:'A música corre das raízes à copa de uma árvore colossal. Arraste para olhar, WASD para voar, Q/E para descer/subir, G para seguir uma ponte e R para retomar o passeio.'},
     {name:'Travessia · Mundos em movimento',path:'presets/travessia.js',text:'Percorra doze paisagens. O viajante passeia, caminha ou corre conforme a intensidade da música. Escolha o ritmo em Filtros ou clique na cena para avançar.'},
     {name:'Saturno · Viagem pelos anéis',path:'presets/shader-saturn.js',text:'Voe entre fragmentos de gelo e atravesse a divisão de Cassini com um scanner musical e um HUD de voo. Arraste para olhar ao redor e use a roda ou a pinça para ajustar o zoom.'},
     {name:'Shader · Distrito neon',path:'presets/shader-neon-district.js',text:'Viagem entre prédios e letreiros de neon refletidos no asfalto molhado.'},
@@ -75,7 +74,6 @@
     {name:'Shader · Nuvens',path:'presets/cloud-creatures.js',text:'Camadas de nuvens se movem com o vento, iluminadas pelo sol.'},
     {name:'Shader · Ondas de veludo',path:'presets/couch-velvet-waves.js',text:'Uma trama de sofá em veludo ondula com a música. Clique para trocar a paleta.'},
     {name:'Shader · Túnel de prismas',path:'presets/prism-tunnel.js',text:'Viagem por um túnel que guarda o histórico do espectro musical.'},
-    {name:'Shader · Braseiro experimental',path:'presets/fire-pilot.js',text:'Simulação de fogo musical na GPU.'},
     {name:'Shader · FFT Playground',path:'presets/fft-playground.js',text:'Uma linha branca sobre fundo preto mostra o espectro ao vivo. Ponto de partida para editar seu próprio shader.'},
     {name:'Shader · Corrente de fósforo',path:'presets/shader-phosphor-current.frag',text:'Pontos de fósforo percorrem anéis deformados. Graves alargam as células e agudos acendem os pontos.'},
     {name:'Shader · Arrays',path:'presets/shader-arrays.js',text:'Íris de vidro com doze camadas de lâminas e giro em cascata.'},
@@ -84,7 +82,7 @@
     {name:'Shader · Maré cromática',path:'presets/shader-chromatic-tide.frag',text:'Pigmentos quentes e frios se dobram como tinta. Médios curvam as faixas e agudos revelam centelhas no grão.'},
     {name:'MilkDrop · Vórtice de vidro',path:'presets/milkdrop-glass-eddy.js',text:'Um pentágono de vidro e a onda do áudio deixam espirais que se torcem a cada quadro. Importe seus próprios arquivos .milk pelo editor.'},
     {name:'Shader · Túnel de íris',path:'presets/shader-aperture-run.js',text:'Voo em primeira pessoa por túneis com janelas musicais, armadilhas e portas recortadas. O HUD projeta a rota e destrava portas. Use as setas para escolher saídas dos discos e F ou clique no palco para disparar.'},
-    {"name": "Shader · fogo turbulento", "path": "presets/shader-fire.js", "text": "Fogo volumétrico sobre um leito amplo de brasas, fumaça oclusiva e plumas térmicas geradas pelos ataques."},
+    {name:'Fogo',path:'presets/shader-fire.js',text:'Escolha entre chamas volumétricas, fogo em pixels, vórtices e dois braseiros. Os graves alimentam o fogo.'},
     {"name": "Shader · difração de pista", "path": "presets/shader-laser.js", "text": "Uma roseta de difração protagonista, ordens secundárias discretas e simetrias que sofrem mutações lentas."},
     {name:"Shader · Octogramas orbitais",path:"presets/shader-octogram.js",text:"Arquitetura transparente com galerias e cópias recursivas do octograma; a música alterna os planos em destaque."},
     {name:"Shader · Grade de pressão",path:"presets/shader-space-grid.frag",text:"Graves curvam o piso e o teto. Cada coluna acende com uma frequência, dos graves no centro aos agudos nas bordas."},
@@ -101,7 +99,6 @@
     {name:'Shader · Dobra estelar',path:'presets/shader-warp-stars.js',text:'Dobra suave. A música aproxima estrelas e os picos fortes acendem um brilho.'},
     {name:'Caleidoscópio · seda',path:'presets/kaleido-silk.js',text:'Seda espelhada com rastros luminosos. A média de faixas ativas muda a simetria.'},
     {name:'Caleidoscópio · vitral',path:'presets/kaleido-glass.js',text:'Peças de vidro colorido com histórico, bordas suavizadas e bloom.'},
-    {"name": "Braseiro · fogo vivo", "path": "presets/doom-fire.js", "text": "Fogo em resolução reduzida com advecção longa, combustível por frequência, rajadas Perlin e brasas que sobem."},
     {name:'Polar · tear espectral',path:'presets/polar-loom.js',text:'Observatório polar facetado, amostragem espelhada e oito segundos de memória.'},
     {"name": "Polar · rosas luminosas", "path": "presets/polar-rose.js", "text": "Rosas harmônicas com nervuras, bloom, centelhas e respiração musical. Detalhes surgem e somem com as frases."},
     {"name": "Color Mix · sirenes na noite", "path": "presets/color-additive.js", "text": "Reflexos vermelhos e azuis como luzes de polícia através de vidro, alternância musical e manchas de luz."},
@@ -109,7 +106,7 @@
     {name:'Procedural MoGraph',path:'presets/mograph.js',text:'Nove esculturas articuladas. Combine geometria, ramificações, materiais e cenários.'},
     {name:'Arrays',path:'presets/arrays.js',text:'Repita uma peça em 3D. Combine trajetórias, materiais e torção com a música.'},
     {name:'Fractal',path:'presets/fractal-julia.js',text:'Escolha a geometria e deixe a música alterar a fórmula, a cor ou a profundidade.'},
-    {name:'Pontos · tinta permanente',path:'presets/permanent-points.js',text:'A música deposita pigmentos no palco. A tinta antiga se estica, borra e deixa franjas cromáticas.'},
+    {name:'Pontos · tinta permanente',path:'presets/permanent-points.js',text:'A música desenha curvas de pontos. Cada batida deixa uma gota e, no silêncio, a tinta fica onde caiu. C limpa o papel.'},
     {name:'Terreno · mundo musical',path:'presets/terrain-history.js',text:'Mundo musical com grade quadrada sem diagonais, faces opacas, antialiasing e 24 segundos de histórico.'},
     {"name": "AVS · Bass Spin néon", "path": "presets/avs-bass-spin.js", "text": "Lâminas guiadas pelos graves, memória de rotação, bloom e pequenos ecos nas viradas."},
     {name:'Wireframe · Orbital',path:'presets/wireframe-orbital.js',text:'Formas giratórias com resposta musical por face ou segmento.'},
@@ -117,6 +114,7 @@
     {name:'AVS · Dot Plane',path:'presets/avs-dot-plane.js',text:'Releitura do horizonte pontilhado modulado por ondas e espectro.'},
     {name:'AVS · Scope Star',path:'presets/avs-scope-star.js',text:'Roseta em perspectiva, pétalas e cores em transição, com ecos que se abrem e se dissipam.'},
     {name:'AVS · Roto Feedback',path:'presets/avs-roto-feedback.js',text:'Fitas espectrais com rotação, distorção e rastros luminosos em expansão.'},
+    {name:'Retrô · Canos 3D',path:'presets/pipes.js',text:'Canos coloridos crescem no escuro. Os graves aceleram as pontas, as batidas sugerem curvas e os agudos iluminam os reflexos.'},
     {name:'Retrô · Spectrum 98',path:'presets/retro-spectrum.js',text:'Barras de fósforo e picos em queda numa tela CRT com curvatura, scanlines e vinheta.'},
     {name:'Osciloscópio · bancada analógica',path:'presets/scope-bench.js',text:'Tubo verde com retícula gravada e persistência de fósforo. O disparo na subida estabiliza a forma de onda do áudio.'},
     {name:'Osciloscópio · monitor de fase',path:'presets/scope-phase.js',text:'Um feixe âmbar desenha a relação entre os canais. Em mono, compara a onda com uma cópia atrasada.'},
@@ -197,9 +195,12 @@
   }
   const factory={name:'A Fábrica',path:'presets/fabrica.js',sourcePath:'presets/travessia.js',
     text:'Uma fábrica automatizada muda com a música e atravessa o dia e a noite.'};
-  // Append the new scene without changing existing catalog or option indices.
-  library.push(factory);
-  select.replaceChildren(group,classicsGroup,labGroup,new Option(factory.name,'file:'+factory.path));
+  const shock={name:'Frente de Choque',path:'presets/frente-de-choque.js',text:'A cada batida, uma onda de pressão esférica afasta as gotas, distorce as luzes e levanta respingos do piso molhado.'};
+  // Append new scenes without changing existing catalog or option indices.
+  const wings={name:'Asas de luz',path:'presets/asas-de-luz.js',text:'O som abre asas, desenha montanhas e vira um cardume de luz.'};
+  const additions=[factory,shock,wings];
+  library.push(...additions);
+  select.replaceChildren(group,classicsGroup,labGroup,...additions.map(entry=>new Option(entry.name,'file:'+entry.path)));
   const initial=library.find(entry=>'file:'+entry.path===window.PutsOnboarding?.homeVisual)??library[0];
   select.value='file:'+initial.path;description.textContent=initial.text;
   const legacyChange=select.onchange;
@@ -214,7 +215,7 @@
   try{const stored=localStorage.getItem(modeKey);if(modes.includes(stored))mode=stored;}catch{}
   // Classify the default scene by motion and contrast changes. Unlisted visuals stay in Bright.
   const zen=new Set([
-    'zen-harmonics','zen-string-spiral','zen-line-atlas','zen-pond-garden',
+    'asas-de-luz','zen-harmonics','zen-string-spiral','zen-line-atlas','zen-pond-garden',
     'motion-study-03','motion-study-05','motion-study-06','motion-study-07','motion-study-08',
     'motion-study-11','motion-study-21','motion-study-22','motion-study-23','motion-study-26',
     'aurora','aurum-vivo','cloud-creatures','dog-friendly','travessia','terrain-history',
@@ -418,6 +419,7 @@
   const credit=document.getElementById('visual-credit');
   const creditDialog=document.getElementById('visual-credit-dialog');
   const creditChanges=document.getElementById('visual-credit-changes');
+  const vfdCredit=document.getElementById('visual-credit-vfd');
   const originalTitle=credit.title;
   const sourceCredit=document.createElement('p');
   sourceCredit.setAttribute('data-i18n-skip','');
@@ -430,26 +432,33 @@
   });
   document.addEventListener('avs-preset-loaded',event=>{
     const current=findEntry(event.detail.value);
+    const vfd=current?.path==='presets/vfd.js';
     const changes=current?.credit;
     const source=current?.archive?'projectM · '+current.name:
       current?.originalName?'Butterchurn Presets 2.4.7 · '+current.originalName:
       current?.milkdrop&&/\s[-–—]\s/.test(current.name)?current.name:
       current?.path==='presets/shader-luminous-corridor.js'?'Jan Mróz (jaszunio15) · CC BY 3.0 · Adaptação PutsPuts':
       current?.path==='presets/perlin-current.js'?'Substrate · Jared Tarbell · Adaptação PutsPuts':'';
-    credit.hidden=!changes&&!source;
-    for(const child of creditDialog.children)if(!child.matches('.dialog-header'))child.hidden=child===sourceCredit?!source:!!source;
+    if(!vfd && !vfdCredit.hidden && creditDialog.open)creditDialog.close();
+    credit.hidden=!vfd&&!changes&&!source;
+    for(const child of creditDialog.children){
+      if(child.matches('.dialog-header'))continue;
+      child.hidden=child===vfdCredit?!vfd:child===sourceCredit?!source:vfd||!!source;
+    }
     const nebula=current?.path==='presets/shader-nebula-family.js';
-    credit.title=source||originalTitle;
+    credit.title=vfd?'Créditos do visual':source||originalTitle;
     creditDialog.querySelector('.eyebrow').textContent=nebula?'Concept Credit':'CRÉDITOS DO VISUAL';
     credit.setAttribute('aria-label',nebula?'Concept Credit':'Créditos do visual');
     if(nebula)credit.title='Concept Credit · Geckoo1337';
-    creditDialog.querySelector('.visual-credit-author').hidden=nebula;
-    creditDialog.querySelector('.visual-credit-author + p').hidden=nebula;
+    const legacyAuthor=creditDialog.querySelector(':scope > .visual-credit-author');
+    const hideLegacyAuthor=vfd||nebula||!!source;
+    legacyAuthor.hidden=hideLegacyAuthor;
+    legacyAuthor.nextElementSibling.hidden=hideLegacyAuthor;
     creditDialog.querySelector('.visual-credit-changes h3').textContent=nebula?'Inspiração e criação':'O que mudou no PutsPuts';
-    document.getElementById('visual-credit-title').textContent=source||nebula?current.name:'Nebular Afterglow';
+    document.getElementById('visual-credit-title').textContent=vfd?'VFD · PutsPuts':source||nebula?current.name:'Nebular Afterglow';
     sourceCredit.textContent=source;
     if(changes)creditChanges.textContent=changes;
-    else if(creditDialog.open)creditDialog.close();
+    else if(!vfd && creditDialog.open)creditDialog.close();
   });
   for(const event of ['avs-preset-draft','avs-editor-user-edit']){
     document.addEventListener(event,()=>{if(creditDialog.open)creditDialog.close();credit.hidden=true;});
@@ -609,14 +618,13 @@
   let sourcePreset,sourceCode;
   select.onchange=async event=>{
     // Invalidate pending compiles before waiting for the new source.
-    invalidatePendingVisual();
+    const loadRevision=beginVisualLoad();
     const origin=event.isTrusted?'manual':event.detail?.selectionKind;
     const freePlay=document.getElementById('settings-toggle')?.dataset?.settingsLevel==='0';
     const randomizeLook=freePlay&&(event.detail?.randomizeLook??origin==='manual')&&
       !event.detail?.backTo&&!Number.isInteger(event.detail?.requestedModel);
     const ticket=++revision;loading=true;schedule();
     cancelReads(select.value);
-    StageRenderer.cancelPending?.();
     const entry=findEntry(select.value);
     if(!entry){loading=false;description.textContent='Preset clássico · código editável';legacyChange();return;}
     description.textContent='Carregando '+entry.name+'…';
@@ -640,7 +648,7 @@
       codeEditor.setValue(code);
       sourcePreset=value;
       sourceCode=codeEditor.getValue();
-      if(apply({randomizeLook})){
+      if(apply({randomizeLook,revision:loadRevision})){
         if(lastSource&&lastSource.value!==value)remember(behind,lastSource.value,lastSource.code,small?1:2);
         behind.delete(value);
         lastSource=entry.path?{value,code}:null;
@@ -657,14 +665,22 @@
         document.dispatchEvent(new CustomEvent('avs-preset-loaded',{detail:{value:select.value,name:entry.name,backTo:event.detail?.backTo}}));
       }else description.textContent='Erro ao aplicar · consulte o editor';
     }catch(error){if(ticket===revision){
+      finishVisualLoad(loadRevision);
       window.putsMetrics?.failure('visual_load',select.value,error);
       description.textContent='Não foi possível carregar: '+error.message;
       if(entry===selectedArchive)document.getElementById('error').textContent=description.textContent;
     }}
-    finally{if(ticket===revision){activeRead=null;loading=false;}}
+    finally{
+      if(ticket===revision){activeRead=null;loading=false;}
+      else finishVisualLoad(loadRevision);
+    }
   };
   function load(value,detail){
     if(retiredPresets.has(value))return;
+    if(value==='file:presets/doom-fire.js'||value==='file:presets/fire-pilot.js'){
+      detail={...detail,requestedModel:value.endsWith('/doom-fire.js')?64:128};
+      value='file:presets/shader-fire.js';
+    }
     if(value==='file:presets/fractal-mandelbrot.js'){
       value='file:presets/fractal-julia.js';
       detail={requestedModel:4,...detail};
@@ -713,7 +729,7 @@
       const bundled=library.filter(entry=>!excluded.has(entryValue(entry))).map(entry=>({value:entryValue(entry),name:entry.name,text:entry.text,
         milkdrop:entry.milkdrop||entry.path?.startsWith('presets/milkdrop-')||typeof entry.code==='string'&&MilkDrop.isPreset(entry.code),enabled:included(entryValue(entry)),blocked:!allows(entryValue(entry)),
         originalName:entry.originalName,
-        staticPreview:[gardenValue,'file:presets/relativistic-odyssey.js'].includes(entryValue(entry))}));
+        staticPreview:[gardenValue,'file:presets/relativistic-odyssey.js','file:presets/frente-de-choque.js'].includes(entryValue(entry))}));
       return selectedArchive&&select.value===selectedArchive.value?[...bundled,selectedArchive]:bundled;
     },
     loadArchive(entry){

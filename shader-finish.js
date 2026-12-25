@@ -164,7 +164,8 @@
  // Alpha carries a signed circle of confusion in the two depth-aware scenes.
  // Reject samples from the opposite side of a silhouette.
  vec3 defocus(vec2 uv,vec2 size,vec4 center){
-  float radius=abs(center.a)*min(size.x,size.y)/2160.*3.6;
+  // Keep focus visible when adaptive resolution would shrink it below a texel.
+  float radius=abs(center.a)*max(1.65,min(size.x,size.y)/2160.*3.6);
   if(radius<.32)return center.rgb;
   vec3 sum=center.rgb;float total=1.;
   for(int i=0;i<8;i++){

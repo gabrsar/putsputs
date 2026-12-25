@@ -7,6 +7,8 @@
  const s={},p={width:480,height:270},a={time:0,dt:0,renderScale:.75,groups:{low:{low:25,high:250,level:0,enabled:true},mid:{low:250,high:4000,level:0,enabled:true},hi:{low:4000,high:20000,level:0,enabled:true}},music:{energy:0,spectralCenter:.5,trend:0},directWebGL:true,presentWebGL(){},drawFinishedShader:window.drawFinishedShader};
  const pixels=()=>{const {gl,canvas}=s.surface;gl.finish();const data=new Uint8Array(canvas.width*canvas.height*4);gl.readPixels(0,0,canvas.width,canvas.height,gl.RGBA,gl.UNSIGNED_BYTE,data);assert(gl.getError()===gl.NO_ERROR,'WebGL frame valid');return data;};
  draw(p,a,s);const first=pixels(),{gl}=s.surface;
+ const wall=first.filter((_,i)=>i%4===1);
+ assert(wall.filter(g=>g>45).length>wall.length*.15,'Wall is already lit on the first silent frame');
  assert(!s.surface.mesh&&!s.surface.needsDepth&&!gl.isEnabled(gl.DEPTH_TEST),'Single wall pass has no overlapping spawned surfaces');
  draw(p,a,s);const repeat=pixels();assert(repeat.every((v,i)=>v===first[i]),'Frozen scene has deterministic depth and color');
  for(let i=1;i<=16;i++){a.time=i/30;a.dt=1/30;draw(p,a,s);}pixels();

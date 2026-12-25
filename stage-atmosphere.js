@@ -1,6 +1,9 @@
 // Fade chrome unless the mouse is on a button or a control needs to stay visible.
 (() => {
  const stage=document.getElementById('visual-screen'),body=document.body;let timer;
+ const hideSurfaces='.app-header,.preset-deck,.side-panel,.visual-heading,.unmute-stage,.fullscreen-audio,#quick-filters';
+ const previewDistance=24,revealDistance=110,gesturePause=750;
+ let manuallyHidden=false,gestureTimer,gesturePoint,gestureDistance=0,hiddenSurfaces=[];
  const pin=document.getElementById('pin-ui');let pinned=false;
  try{pinned=localStorage.getItem('putsputs-ui-pinned')==='yes';}catch{}
  function renderPin(){pin.setAttribute('aria-pressed',String(pinned));const label=pinned?'Desafixar interface':'Fixar interface';pin.setAttribute('aria-label',window.PutsI18n?.t(label)??label);pin.title=window.PutsI18n?.t(label)??label;}
@@ -15,27 +18,83 @@
    if(hovered?.closest('button,[role=button],input:is([type=button],[type=submit],[type=reset])'))return true;
   }
   if(intervalPicker&&intervalPicker.matches(':open'))return true;
-  if(body.dataset.choiceFocus||document.querySelector('#play-panel:not([hidden]),.preset-deck[data-compact=choices]'))return true;
+  if(body.dataset.choiceFocus||document.querySelector('#play-panel:not([hidden])'))return true;
   const active=document.activeElement;
   // A copied title or a focused button/slider/select is not ongoing editing.
   return document.querySelector('dialog[open]')||!document.getElementById('source-panel').hidden||(active?.checkVisibility()&&active.matches('input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):focus,textarea:focus,[contenteditable]:not([contenteditable=false]):focus,.ace_text-input:focus'));
  };
- function wake(){body.classList.remove('chrome-idle');stage.classList.remove('ui-idle');clearTimeout(timer);if(!pinned||body.classList.contains('party-active'))timer=setTimeout(rest,3000);}
- function rest(){if(pinned&&!body.classList.contains('party-active'))return;if(busy()){timer=setTimeout(rest,1000);return;}body.classList.add('chrome-idle');stage.classList.add('ui-idle');clearLight();}
+ function resetGesture(){
+  clearTimeout(gestureTimer);
+  gestureDistance=0;
+  body.classList.remove('chrome-preview');
+ }
+ function wake(){
+  if(manuallyHidden){
+   manuallyHidden=false;
+   resetGesture();
+   body.classList.remove('chrome-manual');
+   body.classList.add('chrome-revealing');
+   for(const surface of hiddenSurfaces)surface.inert=false;
+   hiddenSurfaces=[];
+  }
+  body.classList.remove('chrome-idle');
+  stage.classList.remove('ui-idle');
+  clearTimeout(timer);
+  if(!pinned||body.classList.contains('party-active'))timer=setTimeout(rest,3000);
+ }
+ function rest(){
+  if(pinned&&!body.classList.contains('party-active'))return;
+  if(busy()){timer=setTimeout(rest,1000);return;}
+  body.classList.remove('chrome-revealing');
+  body.classList.add('chrome-idle');
+  stage.classList.add('ui-idle');
+  clearLight();
+ }
+ function trackRevealGesture(event){
+  if(event.pointerType!=='mouse'&&event.pointerType!=='pen')return;
+  const point={x:event.clientX,y:event.clientY};
+  const distance=gesturePoint?Math.hypot(point.x-gesturePoint.x,point.y-gesturePoint.y):0;
+  if(!gesturePoint)gesturePoint=point;
+  if(distance<3)return;
+  gesturePoint=point;
+  gestureDistance+=distance;
+  if(gestureDistance>=revealDistance){wake();return;}
+  if(gestureDistance>=previewDistance)body.classList.add('chrome-preview');
+  clearTimeout(gestureTimer);
+  gestureTimer=setTimeout(resetGesture,gesturePause);
+ }
  function activity(event){
   // Preset changes dispatch a synthetic change on the hidden library selector.
   if(event.type==='change'&&['preset','band-layout'].includes(event.target.id)&&!event.isTrusted)return;
   if(event.type==='keydown'&&['ArrowLeft','ArrowRight'].includes(event.code)&&!event.target.closest('input,textarea,select,[contenteditable],.ace_editor'))return;
+  if(manuallyHidden){
+   if(event.type==='pointermove'){trackRevealGesture(event);return;}
+   if(!['pointerdown','touchstart','focusin','keydown','click'].includes(event.type))return;
+  }
   wake();
  }
  for(const event of ['pointermove','pointerdown','wheel','touchstart','focusin','keydown','click','input','change'])document.addEventListener(event,activity,{passive:true});
- document.addEventListener('selectionchange',()=>{const selection=window.getSelection();if(selection?.anchorNode&&document.getElementById('visual-title').contains(selection.anchorNode))wake();});
+ document.addEventListener('selectionchange',()=>{const selection=window.getSelection();if(!manuallyHidden&&selection?.anchorNode&&document.getElementById('visual-title').contains(selection.anchorNode))wake();});
  document.addEventListener('fullscreenchange',wake);
  document.addEventListener('puts-intro-finished',wake);
  if(document.createElement){
  const hideButton=document.createElement('button');hideButton.id='hide-ui';hideButton.className='icon-button';hideButton.innerHTML='<svg class="icon" aria-hidden="true"><use href="#i-eye-off"/></svg>';hideButton.title='Esconder controles · H';hideButton.setAttribute('aria-label','Esconder controles');document.getElementById('full').before(hideButton);
- const hideNow=()=>{if(body.dataset.choiceFocus)PresetSettings.closeChoices();clearTimeout(timer);body.classList.add('chrome-idle');stage.classList.add('ui-idle');};
- hideButton.addEventListener('click',event=>{event.stopPropagation();hideNow();});
+ hideButton.addEventListener('click',event=>{
+  event.stopPropagation();
+  if(manuallyHidden){wake();return;}
+  if(body.dataset.choiceFocus)PresetSettings.closeChoices();
+  manuallyHidden=true;
+  gesturePoint=event.detail>0?{x:event.clientX,y:event.clientY}:pointerPosition;
+  clearTimeout(timer);
+  body.classList.remove('chrome-revealing');
+  body.classList.add('chrome-idle');
+  body.classList.add('chrome-manual');
+  stage.classList.add('ui-idle');
+  // Keep the fading controls out of hit testing and keyboard navigation.
+  hiddenSurfaces=[...document.querySelectorAll(hideSurfaces)].filter(surface=>!surface.inert);
+  for(const surface of hiddenSurfaces)surface.inert=true;
+  clearLight();
+ });
  }
 
  for(const id of ['full']){
@@ -48,7 +107,8 @@
  const feedbackTimers=new WeakMap();
  document.addEventListener('click',event=>{
   const button=event.target.closest('button');if(!button||button.disabled)return;
-  wake();button.classList.remove('action-feedback');
+  if(button.id!=='hide-ui')wake();
+  button.classList.remove('action-feedback');
   void button.offsetWidth;
   button.classList.add('action-feedback');
   clearTimeout(feedbackTimers.get(button));
@@ -60,7 +120,7 @@
  const lit=new Set();
  function clearLight(){for(const element of lit){element.style.removeProperty('--proximity');element.classList.remove('cursor-near');}lit.clear();document.querySelectorAll('.cursor-lit').forEach(element=>element.classList.remove('cursor-lit'));}
  function paintLight(){
-  lightFrame=0;if(!pointerPosition||!hoverPointer.matches)return;
+  lightFrame=0;if(manuallyHidden||!pointerPosition||!hoverPointer.matches)return;
   const {x,y}=pointerPosition;
   const changes=[],modal=document.querySelector('dialog[open]');
   for(const panel of document.querySelectorAll('.app-header,.preset-deck,.side-panel,#source-panel,dialog[open]')){
@@ -93,10 +153,11 @@
  document.addEventListener('pointermove',event=>{
   if(event.pointerType!=='mouse')return;
   pointerPosition={x:event.clientX,y:event.clientY};
-  if(hoverPointer.matches&&!lightFrame)lightFrame=requestAnimationFrame(paintLight);
+  if(!manuallyHidden&&hoverPointer.matches&&!lightFrame)lightFrame=requestAnimationFrame(paintLight);
  },{passive:true});
- document.documentElement.addEventListener('pointerleave',()=>{pointerPosition=null;if(lightFrame)cancelAnimationFrame(lightFrame);lightFrame=0;clearLight();});
- window.addEventListener('blur',()=>{pointerPosition=null;clearLight();});
+ function leaveStage(){pointerPosition=null;gesturePoint=null;resetGesture();if(lightFrame)cancelAnimationFrame(lightFrame);lightFrame=0;clearLight();}
+ document.documentElement.addEventListener('pointerleave',leaveStage);
+ window.addEventListener('blur',leaveStage);
  hoverPointer.addEventListener('change',clearLight);
  wake();
 })();

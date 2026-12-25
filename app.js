@@ -110,7 +110,15 @@ a.visualLevel=db=>{
   return a.amplitude(Math.max(0,Math.min(1,(Math.pow(10,db/20)-floor)/(reference-floor))));
 };
 a.energy=(lo,hi)=>{let start=Math.max(0,Math.ceil(lo/a.binHz)),end=Math.min(a.spectrum.length-1,Math.floor(hi/a.binHz)),sum=0;for(let i=start;i<=end;i++)sum+=a.spectrum[i];return sum/Math.max(1,end-start+1)};
-function message(t){$('status').textContent=t}
+// One transient message at a time. Recovery controls stay available independently.
+let messageTimer;
+function message(text,level='info'){
+ clearTimeout(messageTimer);
+ const error=level==='error';
+ $('stage-alert').textContent=error?text:'';
+ $('status').textContent=error?'':text;
+ if(text)messageTimer=setTimeout(()=>message(''),error?9000:3000);
+}
 const liveAnalysis=createLiveAnalysis(a);
 function resizeFFT(){const n=+$('fft').value;if(analyser)analyser.fftSize=n;if(wave.length!==n){liveAnalysis.stop();raw=new Uint8Array(n/2);wave=new Float32Array(n);a.spectrum=new Float32Array(n/2);demoMagnitude=new Float32Array(n/2);a.waveform=wave;}a.binHz=a.sampleRate/n}
 function disconnect({preserveRemote=false}={}){liveAnalysis.stop();window.avsPlayer?.onDisconnect();$('example-player').replaceChildren();$('example-player').hidden=true;window.avsMusic?.reset();window.avsRhythm?.reset();if(!preserveRemote)window.remoteAudio?.detach();generation++;groupEngine.reset();visualGain=1;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;if(source)source.disconnect();source=null;if(media){media.pause();media.removeAttribute('src');media.load();media=null}if(url)URL.revokeObjectURL(url);url=null;mode='silence'}
@@ -123,9 +131,9 @@ async function capture(kind,preferredSurface){
  try{
   const devices=navigator.mediaDevices;
   const blocked=window.captureGuide?.blockedReason(kind);
-  if(blocked){window.putsMetrics?.event('capture_result','unsupported');message(blocked);return;}
-  if(kind==='system'&&!devices?.getDisplayMedia){window.putsMetrics?.event('capture_result','unsupported');message('O compartilhamento de áudio precisa de um navegador compatível e uma conexão segura.');return;}
-  if(kind==='mic'&&!devices?.getUserMedia){window.putsMetrics?.event('capture_result','unsupported');message('O acesso ao microfone precisa de um navegador compatível e uma conexão segura.');return;}
+  if(blocked){window.putsMetrics?.event('capture_result','unsupported');message(blocked,'error');return;}
+  if(kind==='system'&&!devices?.getDisplayMedia){window.putsMetrics?.event('capture_result','unsupported');message('O compartilhamento de áudio precisa de um navegador compatível e uma conexão segura.','error');return;}
+  if(kind==='mic'&&!devices?.getUserMedia){window.putsMetrics?.event('capture_result','unsupported');message('O acesso ao microfone precisa de um navegador compatível e uma conexão segura.','error');return;}
   const pending=kind==='system'?window.captureBrowser.shareDisplay(preferredSurface,true):devices.getUserMedia({audio:true});
   let engineError;
   init().catch(error=>{engineError=error;});
@@ -153,7 +161,7 @@ async function capture(kind,preferredSurface){
    message('');
    window.showMissingTrack(captured.getVideoTracks()[0]?.getSettings().displaySurface,surface=>capture('system',surface));
   }else if(kind==='system'&&canceled)message('');
-  else message(window.captureGuide?.describeError(error,kind)||'Captura não iniciada: '+error.message);
+  else message(window.captureGuide?.describeError(error,kind)||'Captura não iniciada: '+error.message,'error');
  }finally{
   nextSource?.disconnect();captured?.getTracks().forEach(track=>track.stop());
  }
@@ -212,7 +220,7 @@ async function prepareLocalFile(track,ticket){
   if(next<localMusic.length)playLocalFile(next);
   else stopLocalPlayback('Sua lista chegou ao fim.');
  };
- media.onerror=()=>{if(ticket===generation){stopLocalPlayback('Não foi possível tocar este arquivo. Escolha outro formato ou outra música.');$('audio-list-status').textContent='Não foi possível tocar: '+track.name;}};
+ media.onerror=()=>{if(ticket===generation){stopLocalPlayback('');reportLocalFailure(track);}};
  source=context.createMediaElementSource(media);source.connect(analyser);source.connect(detailAnalyser);stereoAnalysis.connect(source);source.connect(outputGain);
  outputGain.gain.cancelScheduledValues(context.currentTime);
  outputGain.gain.setValueAtTime(0,context.currentTime);
@@ -222,6 +230,7 @@ async function prepareLocalFile(track,ticket){
 }
 async function playLocalFile(index){
  const track=localMusic[index];if(!track)return;
+ message('');
  disconnect();const ticket=generation;
  window.putsMetrics?.request('local');
  try{
@@ -230,7 +239,20 @@ async function playLocalFile(index){
   await media.play();if(ticket!==generation)return;
   mode='live';window.putsMetrics?.connected('local');window.avsPlayer?.fileStarted(track.name);message('');
   $('source-close').click();document.dispatchEvent(new Event('puts-audio-selected'));
- }catch(err){if(ticket===generation){window.putsMetrics?.failure('local_read',undefined,err);disconnect();syncLocalSelection();message('Não foi possível tocar: '+track.name);$('audio-list-status').textContent='Não foi possível tocar: '+track.name;}}
+ }catch(err){
+  if(ticket!==generation)return;
+  window.putsMetrics?.failure('local_read',undefined,err);
+  disconnect();
+  syncLocalSelection();
+  reportLocalFailure(track);
+ }
+}
+function reportLocalFailure(track){
+ const status=$('audio-list-status');
+ status.textContent='Não foi possível tocar: '+track.name;
+ if($('capture-guide').open&&!$('personal-audio').hidden){
+  status.scrollIntoView({block:'nearest'});
+ }else message('Não foi possível tocar este arquivo. Escolha outro formato ou outra música.','error');
 }
 function stopLocalPlayback(status){
  window.avsPlayer?.forgetMusic();
@@ -351,8 +373,18 @@ document.addEventListener('drop',event=>{
 restoreSavedMusic().catch(error=>{window.putsMetrics?.failure('storage',undefined,error);storageStatus.textContent='O armazenamento de músicas está indisponível neste navegador.';});
 $('fft').onchange=resizeFFT;
 let drawCode,state={},sketch,displayedPreset;
+function canTurnInkPage(){
+ return drawCode?.usagePreset==='file:presets/zen-string-spiral.frag'&&
+  ShaderStudio.isDoodleModel(PresetSettings.model)&&typeof state.stageShader?.turnInkPage==='function';
+}
+function turnInkPage(){
+ if(!canTurnInkPage())return false;
+ PresetSettings.closeChoices(true);
+ return state.stageShader.turnInkPage();
+}
 // A drawing owns its marks. Clearing them must never reapply the preset.
 function clearDrawing(){
+ if(canTurnInkPage())return false;
  const clear=state.clearDrawing??state.stageShader?.clearDrawing;
  if(typeof clear!=='function')return false;
  clear();
@@ -419,17 +451,29 @@ function activateHost(host,keepOutgoing=false){
  }
  sketch=host;sketch.canvas.hidden=false;resizeStage();sketch.loop();
 }
-function invalidatePendingVisual(){
- applyRevision++;
- pendingPresentation?.cancel();
- pendingPresentation=null;
+// A selection owns the indicator from the source request through its first
+// presented frame. The previous scene may keep drawing during that whole time.
+let loadingTimer,awaitingFrame;
+function finishVisualLoad(revision){
+ if(revision!==applyRevision)return;
+ clearTimeout(loadingTimer);
+ awaitingFrame=null;
  $('visual-loading').hidden=true;
 }
-function apply({randomizeLook=false,compiledShader=null,frame=null,prepared=null,skipGeometry=false}={}){
- invalidatePendingVisual();
- const revision=applyRevision;
- const loading=$('visual-loading');
+function beginVisualLoad(){
+ finishVisualLoad(applyRevision);
+ pendingPresentation?.cancel();
+ pendingPresentation=null;
+ StageRenderer.cancelPending?.();
+ const revision=++applyRevision;
+ loadingTimer=setTimeout(()=>{$('visual-loading').hidden=false;},180);
+ return revision;
+}
+function apply({randomizeLook=false,compiledShader=null,frame=null,prepared=null,skipGeometry=false,revision=beginVisualLoad()}={}){
+ if(revision!==applyRevision)return false;
+ const resume=options=>apply({randomizeLook,revision,...options});
  const failed=(error,kind='shader_compile')=>{
+  finishVisualLoad(revision);
   const value=$('preset').value;
   const id=window.presetLibrary?.matchesSource(value,codeEditor.getValue())?value:'';
   window.putsMetrics?.failure(kind,id,error,drawCode?'fallback':'stopped');
@@ -437,39 +481,55 @@ function apply({randomizeLook=false,compiledShader=null,frame=null,prepared=null
  let pendingShader;
  try{
   const code=codeEditor.getValue();
+  const isCurrent=()=>{
+   if(revision!==applyRevision)return false;
+   if(code===codeEditor.getValue())return true;
+   finishVisualLoad(revision);
+   return false;
+  };
+  // Native presets may link several passes. Querying LINK_STATUS or uniform
+  // locations before completion can stall both navigation and the old scene.
+  async function waitForPrograms({gl,program,parallel,programs=[program]}){
+   do{
+    await new Promise(requestAnimationFrame);
+    if(!isCurrent())return false;
+    if(gl.isContextLost())throw Error('O contexto WebGL foi perdido durante a compilação.');
+   }while(parallel&&programs.some(item=>!gl.getProgramParameter(item,parallel.COMPLETION_STATUS_KHR)));
+   for(const item of programs){
+    if(gl.getProgramParameter(item,gl.LINK_STATUS))continue;
+    const log=gl.getAttachedShaders(item)?.map(shader=>gl.getShaderInfoLog(shader)).filter(Boolean).join('\n');
+    throw Error(log||gl.getProgramInfoLog(item)||'Falha ao preparar o programa WebGL.');
+   }
+   return true;
+  }
   const dependencies=window.PresetDependencies?.load(code);
   if(dependencies){
-   loading.hidden=!!drawCode;
    dependencies.then(()=>{
-    if(revision===applyRevision&&code===codeEditor.getValue())apply({randomizeLook});
+    if(isCurrent())resume();
    }).catch(error=>{
     if(revision!==applyRevision)return;
-    loading.hidden=true;failed(error,'visual_load');$('error').textContent=error.message;
+    failed(error,'visual_load');$('error').textContent=error.message;
    });
    return true;
   }
   if(MilkDrop.isPreset(code)&&!MilkDrop.ready(code)){
     MilkDrop.preload(code).then(()=>{
-     if(revision===applyRevision&&code===codeEditor.getValue())apply({randomizeLook});
+     if(isCurrent())resume();
     }).catch(error=>{if(revision===applyRevision){failed(error,'visual_load');$('error').textContent=error.message;}});
     return true;
   }
-  const isCurrent=()=>revision===applyRevision&&code===codeEditor.getValue();
   const compiled=compiledShader??(ShaderStudio.isShader(code)
-   ?StageRenderer.compile(code,{stage:true,measure:true,isCurrent:(drawCode||/^\/\/ @putsputs-parallel-compile\s*$/m.test(code))?isCurrent:undefined})
+   ?StageRenderer.compile(code,{stage:true,measure:true,isCurrent})
    :null);
   if(compiled?.then){
    $('error').textContent='';
-   loading.hidden=!!drawCode;
    compiled.then(shader=>{
-    if(shader&&isCurrent())apply({randomizeLook,compiledShader:shader});
+    if(shader&&isCurrent())resume({compiledShader:shader});
     else {
      shader?.dispose();
-     if(revision===applyRevision)loading.hidden=true;
+     finishVisualLoad(revision);
     }
    }).catch(error=>{
-    if(revision!==applyRevision)return;
-    loading.hidden=true;
     if(isCurrent()){failed(error);$('error').textContent=error.message;}
    });
    return true;
@@ -482,70 +542,56 @@ function apply({randomizeLook=false,compiledShader=null,frame=null,prepared=null
    });
    const task=feed&&StageRenderer.compile(code,{geometry:feed,isCurrent});
    if(task){
-    loading.hidden=!!drawCode;
     task.then(geometry=>{
      if(!isCurrent()){geometry?.dispose();return;}
-     if(!geometry){apply({randomizeLook,skipGeometry:true});return;}
+     if(!geometry){resume({skipGeometry:true});return;}
      const candidate={geometry,directBitmap:feed.kind==='peaks'||feed.kind==='wire',dispose:geometry.dispose,
       get rows(){return feed.rows;},get mesh(){return feed.mesh;},get renderStats(){return feed.stats;}};
-     apply({randomizeLook,prepared:candidate});
-    }).catch(()=>{if(isCurrent())apply({randomizeLook,skipGeometry:true});});
+     resume({prepared:candidate});
+    }).catch(()=>{if(isCurrent())resume({skipGeometry:true});});
     return true;
    }
   }
   // Warm up a native stage offscreen while its predecessor keeps drawing.
   if(!prepared&&!shader&&/^\/\/ @putsputs-prepare-stage\s*$/m.test(code)){
    const look=PresetSettings.bind($('preset').value,null,randomizeLook);
-   const candidate={preparing:true,preparedLook:look};
-   loading.hidden=!!drawCode;
+   const candidate={preparing:true,preparedLook:look,waitForPrograms,isCurrent};
    Promise.resolve().then(()=>render(sketch,{...a,time:visualTime,seed:window.avsInputs?.selectedSeed(),presetParams:look.values},candidate)).then(()=>{
     if(!isCurrent()){candidate.dispose?.();return;}
     candidate.preparing=false;
-    apply({randomizeLook,prepared:candidate});
+    delete candidate.waitForPrograms;delete candidate.isCurrent;
+    resume({prepared:candidate});
    }).catch(error=>{
     candidate.dispose?.();
-    if(isCurrent()){failed(error);loading.hidden=true;$('error').textContent=error.message;}
+    if(isCurrent()){failed(error);$('error').textContent=error.message;}
    });
    return true;
   }
-  // Link the heavy city programs while the current scene keeps playing.
+  // Link native programs while the current scene keeps playing.
   // Defer capturing its last frame until the new program is actually ready.
   if(!prepared&&!shader&&/^\/\/ @putsputs-prepare-program\s*$/m.test(code)){
    const candidate={preparing:true,deferSetup:true};
    try{render(sketch,a,candidate);}catch(error){candidate.dispose?.();throw error;}
    candidate.preparing=false;
-   const {gl,program,parallel}=candidate.linked;
-   loading.hidden=!!drawCode;
+   const {gl}=candidate.linked;
    $('error').textContent='';
-   const poll=()=>{
-    if(!isCurrent()){
-     candidate.dispose();
-     if(revision===applyRevision)loading.hidden=true;
-     return;
+   waitForPrograms(candidate.linked).then(ready=>{
+    if(!ready||!isCurrent()){candidate.dispose();return;}
+    candidate.finishLink?.();
+    resume({prepared:candidate});
+   }).catch(error=>{
+    if(isCurrent()){
+     failed(error,gl.isContextLost()?'context_lost':'shader_compile');
+     $('error').textContent=error.message;
     }
-    if(!gl.isContextLost()&&parallel&&!gl.getProgramParameter(program,parallel.COMPLETION_STATUS_KHR)){
-     requestAnimationFrame(poll);
-     return;
-    }
-    if(gl.isContextLost()||!gl.getProgramParameter(program,gl.LINK_STATUS)){
-     loading.hidden=true;
-     $('error').textContent=gl.getProgramInfoLog(program)||'Falha ao preparar o programa WebGL.';
-     failed(new Error($('error').textContent),gl.isContextLost()?'context_lost':'shader_compile');
-     candidate.dispose();
-     return;
-    }
-    try{candidate.finishLink?.();}catch(error){
-     failed(error);candidate.dispose?.();loading.hidden=true;$('error').textContent=error.message;return;
-    }
-    apply({randomizeLook,prepared:candidate});
-   };
-   requestAnimationFrame(poll);
+    candidate.dispose?.();
+   });
    return true;
   }
   const renderer=new URLSearchParams(location.search).get('renderer');
   const nextHost=shader||code.includes('// @putsputs-native-host-v1')?shaderHost:legacyHost;
   if(!nextHost){
-    loadLegacyHost().then(()=>{if(revision===applyRevision&&code===codeEditor.getValue())apply({randomizeLook});}).catch(error=>{if(revision===applyRevision){failed(error,'visual_load');$('error').textContent=error.message;}});
+    loadLegacyHost().then(()=>{if(isCurrent())resume();}).catch(error=>{if(revision===applyRevision){failed(error,'visual_load');$('error').textContent=error.message;}});
     return true;
   }
   // A complete worker bitmap can be displayed as soon as it arrives.
@@ -570,7 +616,7 @@ function apply({randomizeLook=false,compiledShader=null,frame=null,prepared=null
     commit:()=>{
      if(!isCurrent()){shader?.dispose();prepared?.dispose();return;}
      const layers=[...$('stage').querySelectorAll('.direct-webgl-stage')];
-     apply({randomizeLook,compiledShader:shader,prepared,skipGeometry,frame:transition.capture(sketch.canvas,layers)});
+     resume({compiledShader:shader,prepared,skipGeometry,frame:transition.capture(sketch.canvas,layers)});
     }
    };
    return true;
@@ -625,6 +671,7 @@ function apply({randomizeLook=false,compiledShader=null,frame=null,prepared=null
   // Applying edited or imported code can leave the original option selected.
   fn.usagePreset=window.presetLibrary?.matchesSource(fn.analyticsPreset,code)?fn.analyticsPreset:'';
   drawCode=fn;
+  awaitingFrame=fn;
   state=shader?{stageShader:shader,dispose:shader.dispose}:(prepared??{});
   if(milkdrop)state.bundledMilkDrop=fn.analyticsPreset.startsWith('file:presets/milkdrop-');
   pendingShader=null;
@@ -657,14 +704,14 @@ $('import').onclick=()=>$('codefile').click();
 async function importPreset(e){
  const file=e.target.files[0];e.target.value='';
  if(!file)return;
- const revision=++applyRevision;
+ const revision=beginVisualLoad();
  const previous=codeEditor.getValue();
  try{
   const code=/\.milk$/i.test(file.name)?await MilkDrop.importFile(file):await file.text();
-  if(revision!==applyRevision||previous!==codeEditor.getValue())return;
+  if(revision!==applyRevision||previous!==codeEditor.getValue())return finishVisualLoad(revision);
   codeEditor.setValue(code);
-  apply();
- }catch(error){if(revision===applyRevision){window.putsMetrics?.failure('visual_load','',error,drawCode?'fallback':'stopped');$('error').textContent=error.message;}}
+  apply({revision});
+ }catch(error){if(revision===applyRevision){finishVisualLoad(revision);window.putsMetrics?.failure('visual_load','',error,drawCode?'fallback':'stopped');$('error').textContent=error.message;}}
 }
 $('codefile').onchange=importPreset;
 function syncFullscreen(){
@@ -697,7 +744,7 @@ async function enterFullscreen(target){
       $('visual-screen').classList.add('immersive');
       syncFullscreen();
       window.dispatchEvent(new Event('resize'));
-    }else message('Não foi possível abrir tela cheia: '+e.message);
+    }else message('Não foi possível abrir tela cheia: '+e.message,'error');
   }
 }
 $('full').onclick=async()=>{
@@ -709,7 +756,7 @@ $('full').onclick=async()=>{
       window.dispatchEvent(new Event('resize'));
     }else if(document.fullscreenElement)await document.exitFullscreen();
     else await enterFullscreen(document.documentElement);
-  }catch(e){message(e.message);}
+  }catch(e){message(e.message,'error');}
 };
 $('full-lab').onclick=()=>enterFullscreen(document.documentElement);
 document.addEventListener('keydown',event=>{if(event.code==='Escape'&&$('visual-screen').classList.contains('immersive')&&!document.querySelector('dialog[open]')&&$('source-panel').hidden)$('full').click();});
@@ -932,6 +979,7 @@ function pumpAnalysis(){
 document.addEventListener('visibilitychange',pumpAnalysis);
 function configureHost(p){
  const stage=$('stage');
+ const emptySpectrum=new Float32Array(0);
  let targetFps=1000;
 
  p.setup=()=>{
@@ -964,7 +1012,11 @@ function configureHost(p){
   }
   const muted=mode!=='demo'&&!!player?.isMuted;
   if(stage.hasAttribute('data-audio-muted')!==muted)stage.toggleAttribute('data-audio-muted',muted);
-  if(visualPaused){window.VisualRecorder?.pause();renderQuality.warmUp();return;}
+  if(visualPaused){
+   if(awaitingFrame===drawCode)finishVisualLoad(applyRevision);
+   window.VisualRecorder?.pause();renderQuality.warmUp();
+   if(!canTurnInkPage()||!renderer?.manualPageTurning)return;
+  }
   const sampleDt=a.dt,analysisTime=performance.now()/1000,analysisDt=Math.min(.1,p.deltaTime/1000),speed=Number($('visual-speed')?.value)||1;
   a.analysisTime=analysisTime;a.analysisDt=analysisDt;
   a.dt=analysisDt;
@@ -976,32 +1028,37 @@ function configureHost(p){
    a.introBeat=intro?.beat||0;
    if(a.introBeat)intro.beat*=Math.exp(-analysisDt/.15);
    const introSpeed=a.introHeat==null?1:.32+1.7*a.introHeat;
+   a.audioMode=mode;
    a.reducedMotion=$('reduce-stage-motion').checked;
    a.showHUD=document.body.dataset.mode==='studio'&&!window.VisualRecorder?.active;
    const motionScale=a.reducedMotion ? .45 : 1;
    const musicalSpeed=(a.rhythm?.speed??1)*PresetSettings.speed*introSpeed*motionScale;
-   visualTime+=analysisDt*speed*musicalSpeed;a.time=visualTime;a.dt=analysisDt*speed*musicalSpeed;
-   rememberMusic(a);
+   a.dt=visualPaused?0:analysisDt*speed*musicalSpeed;
+   visualTime+=a.dt;a.time=visualTime;
+   if(!visualPaused)rememberMusic(a);
+   const frame=visualPaused?{...a,audioMode:'silence',spectrum:emptySpectrum,bass:0,mid:0,treble:0,level:0,rhythm:null}:a;
    const frameStarted=performance.now(), frameState=state, blending=window.visualTransition.active;
    if(drawCode){
     try{
      if(blending&&renderer?.completed===0){
       // Keep the captured outgoing image until the first bitmap arrives.
-      drawCode(p,a,state);
+      drawCode(p,frame,state);
      }else if(renderMode.directWebGL&&!blending){
-      a.directWebGL=true;
-      try{drawCode(p,a,state);}finally{a.directWebGL=false;}
-     }else window.visualTransition.render(p,a,()=>{
-      p.push();try{drawCode(p,a,state);}finally{p.pop();}
+      frame.directWebGL=true;
+      try{drawCode(p,frame,state);}finally{frame.directWebGL=false;}
+     }else window.visualTransition.render(p,frame,()=>{
+      p.push();try{drawCode(p,frame,state);}finally{p.pop();}
      });
      // Worker submission and async MilkDrop setup can precede the first image.
      if(renderer?.completed!==0 && state.milkdrop?.ready!==false){
       const value=drawCode.usagePreset;
+      if(awaitingFrame===drawCode)finishVisualLoad(applyRevision);
       markPresented(value);
-      window.putsMetrics?.frame(value,!muted && !player?.previewing && (mode==='live'||mode==='remote') &&
+      window.putsMetrics?.frame(value,!visualPaused && !muted && !player?.previewing && (mode==='live'||mode==='remote') &&
        a.sequenceLevel>=.001,p.width,renderer?.completed);
      }
     }catch(error){
+     if(awaitingFrame===drawCode)finishVisualLoad(applyRevision);
      window.putsMetrics?.failure('draw',drawCode.usagePreset,error,window.visualTransition.canRecover?'fallback':'stopped');
      $('error').textContent=error.stack||error.message;
      disposeCurrentState();
@@ -1039,7 +1096,7 @@ function configureHost(p){
    if(drawCode&&state===frameState){
     const direct=renderMode.directWebGL&&!blending;
     // Read direct WebGL before presentation discards its drawing buffer.
-    if(window.VisualRecorder?.active&&renderer?.completed!==0&&state.milkdrop?.ready!==false)
+    if(!visualPaused&&window.VisualRecorder?.active&&renderer?.completed!==0&&state.milkdrop?.ready!==false)
      window.VisualRecorder.capture(p.canvas,direct);
     PresetSettings.afterDraw(p.canvas,direct,a.shaderTier);
    }

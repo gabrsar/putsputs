@@ -31,6 +31,7 @@
   const next = $('music-next');
   const text = (source) => window.PutsI18n?.t(source) ?? source;
   let preview, previewLoad, clock = performance.now(), position = 0;
+  let introAnalysisLoad;
   let paused = false, muted = true, visualPaused = false, starting = false;
   let volume = .4, lastVolume = volume, kind = 'none', trackKey, fileName = '';
   let station, displayedStation = null, radioUnavailable = false;
@@ -438,7 +439,7 @@
     function failed() {
       if (layers.get(key) !== layer) return;
       removeLayer(key);
-      message(text('Não foi possível tocar. Escolha outra música de exemplo.'));
+      message(text('Não foi possível tocar este som. Tente outro.'), 'error');
     }
     window.putsMetrics?.request('ambient');
     audio.onerror = failed;
@@ -464,6 +465,8 @@
     radioNotice = '';
     previewLoad?.abort();
     previewLoad = null;
+    introAnalysisLoad?.load.abort();
+    introAnalysisLoad = null;
     kind = 'none';
     trackKey = null;
     fileName = '';
@@ -569,6 +572,7 @@
     const request = radioRequest = new AbortController();
     const discovering = typeof selection === 'function';
     pendingStation = discovering ? null : selection;
+    message('');
     radioNotice = 'Sintonizando…';
     updateUI();
 
@@ -603,8 +607,9 @@
     pendingStation = null;
     if (!element) {
       window.putsMetrics?.failure('radio',undefined,radioError);
-      radioNotice = discovering ? 'Nenhuma rádio do sorteio respondeu. Tente de novo.'
-        : 'Esta rádio está indisponível. Tente outra estação.';
+      radioNotice = '';
+      message(text(discovering ? 'Nenhuma rádio do sorteio respondeu. Tente de novo.'
+        : 'Esta rádio está indisponível. Tente outra estação.'), 'error');
       updateUI();
       return false;
     }
@@ -616,7 +621,7 @@
       disconnect();
       window.putsMetrics?.failure('radio');
       radioUnavailable = true;
-      radioNotice = 'Esta rádio está indisponível. Tente outra estação.';
+      message(text('Esta rádio está indisponível. Tente outra estação.'), 'error');
       updateUI();
     }
     try {
@@ -655,7 +660,13 @@
   async function liveExample(key, seek = 0, keepMuted = false, attempts = 1, fadeSeconds = 0, introMedia = null, autoplay = null) {
     if (!Object.hasOwn(tracks, key)) return;
     window.putsMetrics?.request(autoplay?'auto':'example');
+    const intro = window.PutsOnboarding;
+    // The welcome bed becomes the demo, so its pending preview analysis still applies.
+    const introLoad = intro?.active && introMedia && kind === 'preview' && key === trackKey && key === intro.track
+      ? previewLoad : null;
+    if (introLoad) previewLoad = null;
     disconnect(autoplay ?? undefined);
+    if (introLoad) introAnalysisLoad = {load:introLoad, media:introMedia};
     const ticket = generation;
     kind = 'example';
     trackKey = key;
@@ -698,7 +709,7 @@
       element.onerror = () => {
         if (ticket !== generation) return;
         disconnect();
-        message(text('Não foi possível tocar. Escolha outra música de exemplo.'));
+        message(text('Não foi possível tocar. Escolha outra música de exemplo.'), 'error');
         updateUI();
       };
     } catch (error) {
@@ -713,7 +724,7 @@
         updateUI();
       }
       if (!autoplayBlocked) {
-        message(text('Não foi possível tocar. Escolha outra música de exemplo.'));
+        message(text('Não foi possível tocar. Escolha outra música de exemplo.'), 'error');
       }
     }
   }
@@ -733,21 +744,29 @@
     muted = true;
     mode = 'demo';
     if(tracks[initialKey].preview === false){mode='silence';updateUI();return;}
-    previewLoad = new AbortController();
+    const load = previewLoad = new AbortController();
     updateUI();
     try {
-      const response = await fetch('./assets/audio/' + trackKey + '-analysis.bin.gz', { signal: previewLoad.signal });
+      const response = await fetch('./assets/audio/' + trackKey + '-analysis.bin.gz', { signal: load.signal });
       if (!response.ok) throw Error('Preview unavailable');
       const data = await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
+      const intro = window.PutsOnboarding;
+      const introDemo = intro?.active && introAnalysisLoad?.load === load && media === introAnalysisLoad.media &&
+        (intro.demoMedia === media || document.documentElement.dataset.intro === 'welcome');
+      if (ticket !== generation && !introDemo) return;
+      const analysis = new PreviewAnalysis(data);
+      // The opening can recover missed terrain rows after a seek or a hidden tab.
+      if (intro?.active && trackKey === intro.track) intro.analysis = analysis;
       if (ticket !== generation) return;
-      preview = new PreviewAnalysis(data);
+      preview = analysis;
       position = Math.min(seek, preview.duration - .1);
       clock = performance.now();
       mode = 'preview';
       groupEngine.reset();
     } catch {
-      if (ticket === generation) message(text('Prévia visual. Clique em Ligar som para ouvir o exemplo.'));
+      // The demo signal keeps the stage moving. The sound button already offers the sample.
     } finally {
+      if (introAnalysisLoad?.load === load) introAnalysisLoad = null;
       if (ticket === generation) {
         previewLoad = null;
         updateUI();
@@ -755,20 +774,18 @@
     }
   }
 
-  // The preview also uses demo analysis while loading. Only an explicit
-  // synthetic source should replace the saved track and stay silent on reload.
-  function startSynthetic(manual, paused = false) {
+  function startSynthetic(paused = false) {
     kind = 'synthetic';
     mode = 'demo';
     visualPaused = paused;
-    session?.take(manual);
     message('');
     updateUI();
   }
 
   $('synthetic').onclick = $('demo').onclick = () => {
     disconnect();
-    startSynthetic(true);
+    startSynthetic();
+    session?.take(true);
     if (!$('source-panel').hidden) $('source-close').click();
     document.dispatchEvent(new Event('puts-audio-selected'));
   };
@@ -850,7 +867,11 @@
     lastVolume = state.lastVolume;
     volumeChosen = true;
     muted = state.muted;
-    if (state.kind === 'synthetic') return startSynthetic(manual, state.paused);
+    if (state.kind === 'synthetic') {
+      startSynthetic(state.paused);
+      session?.take(manual);
+      return;
+    }
     kind = state.kind;
     resumeState = state;
     starting = true;
@@ -884,7 +905,8 @@
         media.onerror = () => {
           if (ticket !== generation) return;
           disconnect({preserveRemote});
-          message(text('Não foi possível tocar. Escolha outra música de exemplo.'));
+          message(text(state.kind === 'radio' ? 'Esta rádio está indisponível. Tente outra estação.'
+            : 'Não foi possível tocar. Escolha outra música de exemplo.'), 'error');
           updateUI();
         };
         if (kind === 'radio') media.onended = media.onerror;
@@ -903,7 +925,7 @@
     } catch {
       if (ticket !== generation) return;
       disconnect({preserveRemote});
-      message(text('Não foi possível retomar a reprodução. Selecione uma música para tentar novamente.'));
+      message(text('Não foi possível retomar a reprodução. Selecione uma música para tentar novamente.'), 'error');
       updateUI();
     }
   }
@@ -933,14 +955,19 @@
       starting = false;
       visualPaused = true;
       if (error.name !== 'NotAllowedError') {
-        message(text('Não foi possível retomar a reprodução. Selecione uma música para tentar novamente.'));
+        message(text('Não foi possível retomar a reprodução. Selecione uma música para tentar novamente.'), 'error');
       }
     }
     updateUI();
   }
 
   async function startOpeningPreview(seek = 0, preserveRemote = false) {
-    if (!initialKey || mode === 'remote' || standby) return;
+    if (mode === 'remote' || standby) return;
+    // A local preview leaves the saved session and other tabs' playback alone.
+    if (window.PutsOnboarding?.syntheticDefault && !Object.hasOwn(tracks, requestedTrack)) {
+      return startSynthetic();
+    }
+    if (!initialKey) return;
     const discovering = window.remoteAudio?.waitingForHost;
     if (session && !window.PutsOnboarding?.active && !window.PutsOnboarding?.firstVisit && !silentVisual()) {
       const ticket = generation;
@@ -1000,7 +1027,7 @@
         if (ticket !== generation) return;
         muted = true;
         gain();
-        message(text('Não foi possível retomar a reprodução. Selecione uma música para tentar novamente.'));
+        message(text('Não foi possível retomar a reprodução. Selecione uma música para tentar novamente.'), 'error');
       }
       updateUI();
     }
@@ -1213,9 +1240,7 @@
         clock=performance.now();
         groupEngine.reset();
       }
-      const packet=preview.read(seconds);
-      window.PutsOnboarding?.previewBeat?.(seconds,packet.rms,packet.bins);
-      return packet;
+      return preview.read(seconds);
     },
     refresh: updateUI
   };

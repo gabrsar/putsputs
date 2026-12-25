@@ -277,6 +277,13 @@ function radarBeep(){
   const span=Math.sqrt(36*36-y*y);
   ctx.fillRect(-span,y,2*span,.72);
  }
+ // The blind spot doubles as a cue when the radar beeps are muted.
+ if(model&512){
+  ctx.strokeStyle='#74e8b2';ctx.lineWidth=2;ctx.lineJoin='round';
+  ctx.beginPath();ctx.moveTo(-12,-4);ctx.lineTo(-7,-4);ctx.lineTo(-1,-9);
+  ctx.lineTo(-1,9);ctx.lineTo(-7,4);ctx.lineTo(-12,4);ctx.closePath();
+  ctx.moveTo(4,-4);ctx.lineTo(12,4);ctx.moveTo(4,4);ctx.lineTo(12,-4);ctx.stroke();
+ }
  ctx.restore();
 }
 function blueCRT() {

@@ -9,10 +9,10 @@
   ['bossa-antigua','Bossa Antigua',283,'USUAN1700069','Bossa nova',false],
   ['itty-bitty-8-bit','Itty Bitty 8 Bit',194,'USUAN1100764','8-bit · keygen',false],
   ['easy-jam','Easy Jam',0,'USUAN1100245','Reggae suave',false],
-  ['local-forecast','Local Forecast',165.224,'USUAN1300010'],
-  ['the-descent','The Descent',191.765,'USUAN1200094'],
-  ['funkorama','Funkorama',201.456,'USUAN1100474'],
-  ["night-of-the-owl", "Night of the Owl", 233, "USUAN1100597"]
+  ['local-forecast','Local Forecast',165.224,'USUAN1300010',undefined,false],
+  ['the-descent','The Descent',191.765,'USUAN1200094',undefined,false],
+  ['funkorama','Funkorama',201.456,'USUAN1100474',undefined,false],
+  ["night-of-the-owl", "Night of the Owl", 233, "USUAN1100597",undefined,false]
  ];
  const macLeodTracks=Object.fromEntries(entries.map(([key,name,duration,isrc,genre,preview])=>[key,{
   name,duration,author,license,licenseUrl,genre,preview,

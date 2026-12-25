@@ -87,6 +87,9 @@ test('Fire keeps temperature and simulation when retiring wind and sparks',()=>{
  assert.equal(hot,1|8);
  assert.equal(options(key,{mods:hot|16|32,model:0}).value,hot);
  assert.equal(choose(hot,rows[0],0),8);
+ assert.deepEqual(rows,[[0,1,2,7,8],[0,3,4]]);
+ assert.equal(choose(hot,rows[0],7),64|8);
+ assert.equal(choose(64|4,rows[0],8),128|4);
 });
 
 test('Camera and material have independent defaults in Menger',()=>{
@@ -334,4 +337,16 @@ test('Travessia restores and validates character, performance and all paces',()=
   assert.equal(options({[name]:'invalid'},new URLSearchParams({[name]:'invalid'}))[name],defaults[name]);
  }
  assert.equal(options({character:'female'},new URLSearchParams('character=alien')).character,'alien');
+});
+
+test('Retired perspective displays restore Prism without renumbering other VFD looks',()=>{
+ const key='file:presets/vfd.js',labels=models[key].slice(1);
+ for(const model of [19,23,29,30,33,34]){
+  const record={model};
+  restoreModel(key,labels,record);
+  assert.equal(record.model,model===19||model===23?29:model);
+  const row=options(key,record).rows[0];
+  assert.equal(row.length,33);
+  assert.ok(!row.includes(19)&&!row.includes(23)&&row.includes(29));
+ }
 });

@@ -540,6 +540,8 @@ const Chladni = (() => {
      z=overhead?.655+(.015+.084*landscape)*path:
        start+(.64+.02*landscape-start)*path-.025*sweep;
     }
+    // Let the zoom control respond during the opening wide shot too.
+    z*=1+.32*(magnify-1);
     bank=hand*.035*sweep;
     height=-.046*size/z;
     if(!stage&&shot===0){

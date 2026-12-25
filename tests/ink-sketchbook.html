@@ -1,0 +1,335 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Caderno de desenho · PutsPuts</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#f2f0e9;color:#242a29;font:15px system-ui,sans-serif}
+main{margin:auto;max-width:1360px;padding:22px 4% 56px}
+header,nav,.tools,.bar,footer{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+header,footer,.bar{justify-content:space-between}
+header{padding-bottom:17px;border-bottom:1px solid #212d2b}
+b,small,output{font:600 12px ui-monospace,monospace;letter-spacing:.07em}
+b:before{content:"";display:inline-block;width:12px;height:12px;border-radius:50%;background:#d64d33;margin-right:9px}
+a{color:inherit;text-underline-offset:4px}
+h1,h2{font:normal clamp(40px,5.4vw,71px)/1.1 Georgia,serif;letter-spacing:-.055em;margin:23px 0}
+h2{font-size:38px;margin:12px 0 24px}
+article{display:grid;grid-template-columns:minmax(0,1fr) minmax(260px,27%);gap:4%;align-items:center}
+figure{margin:0;background:white;transform:rotate(-.45deg);box-shadow:0 1px 2px #26190312,0 9px 17px #39260d0b}
+canvas{display:block;width:100%;height:auto;background:white}
+#page{background:white}
+button,select{font:inherit;cursor:pointer;color:inherit;border:1px solid #797970;background:transparent;padding:9px 15px;border-radius:24px}
+select{width:100%;border-radius:6px;margin:7px 0 16px;min-width:0;padding:11px 10px}
+label,p,footer{color:#565c56}p{font-size:14px;line-height:1.5;margin:14px 0}
+button:hover,button[aria-pressed=true],#play{color:white;background:#22483e;border-color:#22483e}
+button:focus-visible,select:focus-visible,a:focus-visible{outline:3px solid #ca4d32;outline-offset:3px}
+button:disabled,select:disabled{opacity:.56;cursor:default}
+.bar{border-top:1px solid #babcb2;margin:38px 0 19px;padding-top:20px}
+section{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:23px 16px}
+section button{border:0;border-radius:0;padding:0;text-align:left;font-weight:500}
+section button:hover,section button[aria-pressed=true]{color:#b3412b;background:none}
+section button:hover canvas,section button[aria-pressed=true] canvas{outline:2px solid #bd4229;outline-offset:2px}
+section span{display:block;margin-top:8px}
+small,output{color:#716c60}footer{border-top:1px solid #b3b5aa;margin-top:28px;padding-top:16px;font-size:13px}
+@media(max-width:900px){section{grid-template-columns:repeat(3,minmax(0,1fr))}article{grid-template-columns:minmax(0,1fr) 230px}.tools button{padding:8px 10px}}
+@media(max-width:740px){article{display:block}aside{margin-top:19px}h2{margin:6px 0 15px;font-size:32px}section{grid-template-columns:repeat(2,minmax(0,1fr))}header{font-size:13px}.bar{margin-top:24px}h1{font-size:42px}nav button{font-size:14px;padding:8px 12px}.tools{justify-content:flex-start}}
+</style>
+<main>
+<header><b>PUTSPUTS / ZEN</b>
+<a href="/?preset=zen-string-spiral&amp;visual-speed=1&amp;visual-brightness=1&amp;render-quality=auto&amp;preset-seed=1337&amp;zen-model=4198400&amp;stage-palette=dynamic">Abrir Rabiscos no player ↗</a></header>
+<h1>Caderno de desenho</h1>
+<article>
+<figure><canvas id="page" width="1520" height="855"></canvas></figure>
+<aside>
+<output id="counter"></output><h2 id="title"></h2>
+<label>Quem desenha
+<select id="hand">
+<option value="free">Escolha livre</option>
+<option value="school">Primeiros traços</option>
+<option value="practice">Mão treinada</option>
+<option value="master">Mestre</option>
+<option value="takeover">Criança começa, mestre termina</option>
+<option value="reverse">Mestre começa, criança termina</option>
+</select></label>
+<div class="tools"><button id="play">Ver o traço</button><button id="next">Outra versão</button></div>
+<p id="caption"></p>
+</aside>
+</article>
+<div class="bar">
+<nav aria-label="Amostras"><button data-set="session">Improviso</button><button data-set="series">Séries</button><button data-set="attempts">Tentativas</button><button data-set="studies">Exercícios</button><button data-set="variations">Variações</button><button data-set="scenes">Cenários</button><button data-set="subjects">Figuras</button><button data-set="pencil">Ondas de lápis</button></nav>
+<small id="total"></small>
+</div>
+<section aria-label="Folhas do caderno"></section>
+<footer>Prévia silenciosa com as mesmas pontas do visualizador.<a href="ink-studio.html">Explorar pincéis e texturas ↗</a></footer>
+</main>
+<script src="../ink-sketches.js"></script>
+<script src="../ink-sheet.js"></script>
+<script src="../shader-studio.js"></script>
+<script>
+const variations={
+  slab:['Casa de laje','house'],townhouse:['Sobrado estreito','house'],chalet:['Chalé','house'],
+  porch:['Casa com varanda','house'],stilt:['Palafita','house'],'l-plan':['Casa em L','house'],
+  canoe:['Canoa','boat'],rowboat:['Bote a remo','boat'],motorboat:['Lancha','boat'],fishing:['Pesqueiro','boat'],
+  tug:['Rebocador','boat'],sailboat:['Veleiro','boat'],window:['A janela esquecida','house','window'],
+  leg:['Uma perna a menos','cow','leg'],wheel:['Faltou pintar uma roda','car','wheel'],
+  spots:['As bolinhas da vaquinha','cow'],manes:['Três crinas','horse'],coats:['Pelos e franjas','cow']
+};
+const attempts={
+  hound:['Focinho e patas','dog','hound'],shepherd:['Orelhas de pastor','dog','shepherd','ears'],
+  dachshund:['O salsicha','dog','dachshund'],terrier:['Barbinha de terrier','dog','terrier'],
+  cat:['Bigodes de gato','cat','arched'],kitten:['Um olho maior','cat','portrait'],
+  pony:['Pônei de patas curtas','horse','pony'],cow:['A vaquinha','cow','dairy'],
+  pig:['Focinho de leitão','pig','piglet'],bird:['Bico comprido','bird','songbird'],
+  fish:['Cauda de peixe','fish','angelfish'],snail:['O peso da concha','snail','dome'],
+  butterfly:['Asas desiguais','butterfly','swallowtail'],
+  house:['Portinha, janelão','house','chalet'],car:['Rodas desiguais','car'],
+  cube:['O vértice perdido','cube'],fix:['Tentando acertar','cube']
+};
+const groups={
+  series:{fish:'Cardume',bird:'Em revoada',butterfly:'Pares de asas',cloud:'Nuvens ao vento',
+    star:'Constelação',leaf:'Folhas soltas',flower:'Pétala por pétala',smile:'Sorrisos',planet:'Em órbita',
+    tree:'Copas das árvores',pine:'Pinheiros',bottle:'Garrafas na mesa',house:'Casas vizinhas',
+    boat:'Barcos no cais',car:'No trânsito',cow:'Vaquinhas',horse:'Cavalos a passo',
+    dog:'Uma ninhada',cat:'Gatos da rua',snail:'Corrida de caracóis'},
+  attempts:Object.fromEntries(Object.entries(attempts).map(([k,[title]])=>[k,title])),
+  session:{free:'Rabiscos soltos',turn:'Virar a folha',rub:'Só um pouco de borracha',harbor:'O porto e a pipa',portrait:'Dois olhares',redo:'Refazendo o focinho',horseStudy:'O mesmo cavalo, duas poses'},
+  studies:{aim:'Mira e direção',graphite:'Pressão do lápis','rail-circles':'Círculos entre linhas',
+    wheels:'Duas rodas viram carro','negative-space':'Entre os círculos','continuous-motion':'Espirais e laçadas',
+    textures:'Caderno de texturas','planar-volume':'Do plano ao volume',rotation:'Volumes em rotação',
+    pawn:'Peão no eixo',hands:'Estudo de mãos'},
+  variations:Object.fromEntries(Object.entries(variations).map(([k,[title]])=>[k,title])),
+  scenes:{village:'No quintal',pasture:'Na fazenda',street:'Rua de casa',coast:'À beira do lago',
+    playground:'Hora do recreio',party:'Aniversário',orbit:'Planetinhas',studio:'Luz e sombra'},
+  subjects:{house:'Casinha',pig:'Porquinho de letras',dog:'Cachorro',cat:'Gato',bird:'Passarinho',
+    cow:'Vaquinha',horse:'Cavalo',person:'Gente de palito',plane:'Aviãozinho',cloud:'Nuvem',tree:'Árvore',
+    mountains:'Montanhas',sun:'Solzinho',rainbow:'Arco-íris',boat:'Barco',car:'Carro',planet:'Planeta',
+    bottle:'Garrafa',iceCream:'Sorvete',cake:'Bolo',sneaker:'Tênis',chocolate:'Chocolate',soccer:'Futebol',
+    basketball:'Basquete',smile:'Sorriso',cube:'Cubo',sphere:'Esfera',cylinder:'Cilindro',cone:'Cone',
+    pyramid:'Pirâmide',prism:'Prisma',octahedron:'Octaedro'},
+  pencil:{dunes:'Lápis sobre papel',reverseWave:'Riscos no escuro'}
+};
+const hands={free:[],school:[.07,.07],practice:[.52,.52],master:[.97,.97],takeover:[.06,.95],reverse:[.95,.06]};
+const $=id=>document.getElementById(id);
+const params=new URLSearchParams(location.search),page=$('page'),ctx=page.getContext('2d',{willReadFrequently:true});
+const buttons=document.querySelectorAll('nav button'),grid=document.querySelector('section');
+let group=Object.hasOwn(groups,params.get('grupo'))?params.get('grupo'):'session';
+let subject=Object.hasOwn(groups[group],params.get('folha'))?params.get('folha'):Object.keys(groups[group])[0];
+let variation=Number(params.get('v'))>>>0;
+if(Object.hasOwn(hands,params.get('mao')))$('hand').value=params.get('mao');
+let drawing,frame,playing=false;
+function wave(w,h,seed,negative){
+  const canvas=document.createElement('canvas'),pen=canvas.getContext('2d');
+  canvas.width=w*2;canvas.height=h*2;pen.scale(2,2);pen.lineCap='round';
+  pen.fillStyle=negative?'#253a42':'white';pen.fillRect(0,0,w,h);
+  const rand=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
+  const scale=.36*h+.25*h*rand(),gap=Math.max(1.5,scale/56);
+  const passes=inkDunePasses({x:rand()*w,y:h*.5,scale},[[[0,0],[w,0],[w,h],[0,h]]],gap,.76,rand);
+  const total=passes.reduce((n,line)=>n+line.length,0);
+  let cursor=0,now=0,i=0;
+  const runs=passes.map(points=>{
+    const start=cursor/total;
+    cursor+=points.length;
+    return Object.assign(inkRun(points,start,cursor/total),{nib:'needle',phase:rand(),v:start,flex:.08,paint:'#b53c3b'});
+  });
+  return {canvas,get complete(){return i===runs.length},advance(a,speed){
+    now=Math.min(1,now+a.dt*speed/14);
+    while(i<runs.length){
+      const run=runs[i],segment=inkSegment(run,now,0);
+      if(segment)inkBrush(pen,{shape:'scratch',width:gap*.72,negative},run,segment,.78,1);
+      if(now<run.end)break;
+      i++;
+    }
+  }};
+}
+// The preview supplies control values only. No audio files or playback.
+function sessionStudy(w,h,seed,flip,poster){
+  const sheet=createInkSheet(w,h,seed,4,null,true);
+  let time=0,requested=false;
+  const spectrum=new Float32Array(512);
+  return {get canvas(){return sheet.preview},get complete(){return time>=(flip?(poster?15:20):30)},
+    advance(a,speed){
+      time+=a.dt*speed;
+      if(flip&&!requested&&time>=14){sheet.turnPage();requested=true}
+      [2,4,9,20,44,94,200].forEach((bin,i)=>{
+        const phase=(time*(1+i*.07)+i*.35)%3;
+        spectrum[bin]=phase<.15?.94:phase<2?.44:0;
+      });
+      sheet.advance({...a,spectrum,analysisDt:a.dt*speed},speed);
+    }
+  };
+}
+function shadedPaper(w,h){
+  const paper=document.createElement('canvas');
+  paper.width=w*2;paper.height=h*2;
+  const ctx=paper.getContext('2d');
+  ctx.scale(w/380,h/214);ctx.fillStyle='#fff';ctx.fillRect(0,0,760,428);
+  ctx.lineWidth=2.6;ctx.lineCap='round';ctx.strokeStyle='#3a5165';
+  for(let i=0;i<95;i++){
+    const t=i/94,reach=Math.sqrt(4*t*(1-t))*(112+i%5);
+    ctx.beginPath();ctx.moveTo(379-reach,95+i*2.4);
+    ctx.quadraticCurveTo(355,92+i*2.4+i%9,381+reach,99+i*2.4);ctx.stroke();
+  }
+  ctx.lineWidth=1.3;ctx.strokeStyle='#a73d28';
+  for(let i=0;i<5;i++){
+    ctx.beginPath();ctx.ellipse(78+i*9,295,24,39,i*.15,0,2*Math.PI);ctx.stroke();
+  }
+  return paper;
+}
+function make(id,w,h,poster=false){
+  const seed=(3881873095+variation*273631+Object.keys(groups[group]).indexOf(id)*532291)>>>0;
+  if(group==='pencil')return wave(w,h,seed,id==='reverseWave');
+  const [skill,finish]=hands[$('hand').value];
+  const options={theme:group==='scenes'?id:'sample',skill,finish};
+  if(group==='series'){
+    options.kind=id;
+    options.series=[3,2,4][variation%3];
+  }
+  if(group==='session'&&(id==='free'||id==='turn'))return sessionStudy(w,h,seed,id==='turn',poster);
+  if(group==='subjects'||group==='studies'||id==='harbor'||id==='portrait')options.kind=id;
+  if(group==='attempts'){
+    const [,kind,variant,feature='muzzle']=attempts[id];
+    options.kind=kind;
+    options.artist={variant,feature,view:'front'};
+    options.attempts=id==='fix'?[{error:0},{error:.88},{error:.88,correct:true}]:
+      [{error:0},{error:.47},{error:1}];
+  }
+  if(group==='variations'){
+    const [,kind,omission=false]=variations[id];
+    options.kind=kind;options.artist={variant:omission?undefined:id,omission};
+  }
+  if(id==='wheels'){options.kind='rail-circles';options.artist={connect:true}}
+  if(id==='spots'){
+    options.artist={variant:'dairy'};
+    options.attempts=[1,2,0].map(i=>({error:.08,pose:{coatSeed:(seed+i*532291)>>>0}}));
+  }
+  if(id==='manes'||id==='coats'){
+    options.artist={variant:id==='manes'?'stallion':'highland'};
+    options.attempts=['match','colour','both'].map(furStyle=>({error:.08,pose:{furStyle}}));
+  }
+  if(id==='horseStudy'){
+    options.kind='horse';options.artist={variant:'stallion'};
+    const gesture=inkPoseRandom(seed);
+    const tails=['swept','dropped','raised','hooked','flicked','curled'];
+    options.attempts=[0,1].map(i=>({error:.07,pose:{mirror:i===0,stepping:i===variation%2,
+      phase:gesture()*2*Math.PI,tailPose:tails[(variation+2*i)%tails.length]}}));
+  }
+  if(id==='redo'){
+    options.kind='dog';options.skill??=.32;options.finish??=.46;
+    options.artist={variant:'hound',feature:'muzzle',error:.94,correct:true,guided:false,gesture:'single'};
+  }
+  if(id==='rub'){options.kind='star';options.artist={gesture:'ruler',guided:false};options.scale=.44}
+  return createInkSheet(w,h,seed,4,id==='rub'?shadedPaper(w,h):null,true,options);
+}
+const signal={dt:.075,spectrum:new Float32Array(512).fill(.65),binHz:46.875,presetParams:{model:4198400,dynamicColor:true}};
+function finish(sheet){
+  for(let i=0;i<2500&&!sheet.complete;i++)sheet.advance(signal,3);
+  if(!sheet.complete)throw Error('A folha não terminou no tempo previsto.');
+}
+function show(){
+  ctx.drawImage(drawing.canvas,0,0,page.width,page.height);
+}
+function stop(){
+  cancelAnimationFrame(frame);playing=false;
+  $('play').textContent=drawing?.complete?'Ver o traço':'Continuar';
+}
+function animate(){
+  playing=true;
+  $('play').textContent='Pausar';
+  let last=performance.now();
+  function step(time){
+    const dt=Math.max(.001,Math.min(.08,(time-last)/1000));last=time;
+    drawing.advance({...signal,dt},group==='subjects'?1.21:2);
+    show();
+    if(drawing.complete)stop();
+    else frame=requestAnimationFrame(step);
+  }
+  frame=requestAnimationFrame(step);
+}
+function render(){
+  stop();
+  drawing=make(subject,page.width/2,page.height/2,true);
+  finish(drawing);show();stop();
+  $('counter').textContent='VERSÃO '+String(variation+1).padStart(2,'0');
+  $('title').textContent=page.ariaLabel=groups[group][subject];
+  $('hand').disabled=group==='pencil'||group==='session'&&!['rub','redo','horseStudy'].includes(subject)||group==='studies'&&subject!=='hands';
+  const notes={free:'As sete faixas da música se revezam. Até cinco pontas desenham ao mesmo tempo, cada uma no seu ritmo.',
+    turn:'Veja a folha se dobrar com os traços intactos e os primeiros rabiscos brotarem na próxima página.',
+    horseStudy:'Clique em “Ver o traço”. Os dois cavalos ganham olhos, crina e cauda antes da primeira cor. Repare quando o lápis volta para reforçar o focinho.',
+    spots:'A mesma pose, três pelagens. Compare quantas manchas aparecem e onde elas ficam. “Outra versão” muda a distribuição.',
+    manes:'A crina e a cauda começam com o lápis do corpo. No segundo cavalo muda só a cor. No terceiro mudam a cor e o traço.',
+    coats:'Olhe a franja, o lombo e a cauda. Na primeira vaca, a mão usa a cor do corpo. Na segunda, troca a cor. Na terceira, troca também a ponta.',
+    redo:'Clique em “Ver o traço” e repare no focinho. O primeiro oval sai grande demais. A mão passa a borracha e tenta de novo.',
+    rub:'A borracha alivia só o grafite que atrapalha o próximo traço. Os anéis ao lado ficam intactos.',
+    harbor:'As últimas varetas da pipa aproveitam duas linhas claras que ficaram no céu.',
+    portrait:'Um olho de frente, outro de perfil. A mão desenha o rosto inteiro, colore cada plano e retoma os traços finos.',
+    wheels:'As primeiras circunferências do exercício ficam no papel e viram as rodas.'};
+  $('caption').textContent=group==='series'?
+    'A mesma mão repete a ideia. Repare nas diferenças de forma, tamanho e gesto. “Outra versão” muda também a quantidade.':
+    group==='attempts'?(subject==='fix'?
+    'No último cubo, a mão apaga parte das três arestas e tenta acertar o vértice. Sobra um vestígio do primeiro risco.':
+    'Três tentativas da mesma mão. Da esquerda para a direita, o erro de proporção aumenta. Outra versão muda o modelo das três juntas.'):
+    notes[subject]??(group==='studies'?'Acompanhe o gesto e as linhas de construção que ficam na folha.':
+    group==='pencil'?'A ponta acompanha a curva e reforça cada crista. Entre as ondas, o papel fica à vista.':
+    group==='scenes'?'Escolha uma mão para mudar o traço da cena ou experimente outra composição.':
+    'A mesma figura muda de proporção, gesto e acabamento a cada versão.');
+  for(const button of grid.children)button.setAttribute('aria-pressed',button.dataset.id===subject);
+  history.replaceState(null,'','?'+new URLSearchParams({grupo:group,folha:subject,v:variation,mao:$('hand').value}));
+}
+// Spread preview work over frames. A quick change of subject drops the
+// old queue instead of finishing offscreen studies on the UI thread.
+const queue=new Set();
+let thumbFrame=0,activeThumb;
+function preview(){
+  thumbFrame=0;
+  if(!activeThumb){
+    const [canvas]=queue;
+    if(!canvas)return;
+    queue.delete(canvas);
+    activeThumb={canvas,sheet:make(canvas.parentElement.dataset.id,268,156,true)};
+  }
+  const {sheet,canvas}=activeThumb,end=performance.now()+7;
+  while(!sheet.complete&&performance.now()<end)sheet.advance(signal,3);
+  if(sheet.complete){
+    canvas.getContext('2d').drawImage(sheet.canvas,0,0,canvas.width,canvas.height);
+    activeThumb=null;
+  }
+  if(activeThumb||queue.size)thumbFrame=requestAnimationFrame(preview);
+}
+const visible=new IntersectionObserver(entries=>{
+  for(const {target,isIntersecting} of entries){
+    if(!isIntersecting||!target.isConnected)continue;
+    visible.unobserve(target);
+    queue.add(target);
+  }
+  if(!thumbFrame&&queue.size)thumbFrame=requestAnimationFrame(preview);
+},{rootMargin:'180px'});
+function gallery(){
+  visible.disconnect();queue.clear();activeThumb=null;
+  cancelAnimationFrame(thumbFrame);thumbFrame=0;grid.replaceChildren();
+  for(const button of buttons)button.setAttribute('aria-pressed',button.dataset.set===group);
+  const list=Object.entries(groups[group]);
+  $('total').textContent=list.length+' AMOSTRAS';
+  for(const [id,label] of list){
+    const button=document.createElement('button'),canvas=document.createElement('canvas'),text=document.createElement('span');
+    button.dataset.id=id;canvas.width=536;canvas.height=312;text.textContent=label;
+    button.append(canvas,text);grid.append(button);visible.observe(canvas);
+    button.onclick=()=>{
+      subject=id;render();
+      if(page.getBoundingClientRect().top<0)page.scrollIntoView({block:'start'});
+    };
+  }
+  render();
+}
+$('play').onclick=()=>{
+  if(playing){stop();return}
+  if(drawing.complete)drawing=make(subject,page.width/2,page.height/2);
+  animate();
+};
+$('next').onclick=()=>{variation=(variation+1)>>>0;gallery()};
+$('hand').onchange=gallery;
+for(const button of buttons)button.onclick=()=>{
+  group=button.dataset.set;subject=Object.keys(groups[group])[0];gallery();
+};
+gallery();
+</script>
+</html>

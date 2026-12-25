@@ -5,7 +5,12 @@
 // @element-color 203
 // TERRENO MUSICAL / faces opacas, arestas e objetos low poly esparsos.
 /* global p, a, s */
-const dt=Math.min(a.dt||1/60,.06),t=a.time,w=p.width,h=p.height;
+// Accumulate only the extra travel so leaving the tutorial never rewinds the grid.
+if(a.introActivated||a.introHeat!=null){
+  s.extraTravel=(s.extraTravel??0)+.5*Math.max(0,a.time-(s.lastTerrainTime??a.time));
+}
+s.lastTerrainTime=a.time;
+const dt=Math.min(a.dt||1/60,.06),t=a.time+(s.extraTravel??0),w=p.width,h=p.height;
 const clamp=v=>Math.max(0,Math.min(1,v));
 const HISTORY=24,RATE=12,COLS=48,WIDTH=Math.max(1500,2*(1180-400)*Math.tan(Math.PI*.20)*(w/h)*1.18),LENGTH=12600,FRONT=400;
 const centerSegments=32,sideSegments=22;
@@ -77,7 +82,7 @@ function sampleStrip(a){
   s.hue??=targetHue;
   if(total>.001)s.hue=(s.hue+hueDelta(s.hue,targetHue)*(1-Math.exp(-audioDt/5.2))+360)%360;
   // Only new rows take the pointer color. Recorded rows retain their own hue.
-  // The eight-beat terrain phrase travels from green through cyan to blue.
+  // The tutorial terrain travels from green through cyan to blue.
   if(a.introActivated)s.introAge=(s.introAge??0)+audioDt;
   const hue=a.introActivated?142+76*clamp((s.introAge-.65)/3.3):heat==null?s.hue:222+138*heat;
   // Fixed logarithmic axis shared by the relief and generation line.

@@ -139,7 +139,7 @@
     morph: 'Intensifica a transformação das formas.',
     spacing: 'Aumenta ou reduz o espaço entre as peças.',
     pieceScale: 'Muda o tamanho de cada peça.',
-    lineGain: 'Amplifica a altura da linha que gera o terreno.',
+    lineGain: 'Ajusta o brilho da linha que gera o terreno.',
     waveDepth: 'Aumenta a profundidade aparente das ondas.',
     colorDrift: 'Intensifica a variação das cores ao longo das ondas.',
     audioAmount: 'Muda a influência do áudio sobre as ondas.',
@@ -192,6 +192,8 @@
     voltas: 'Muda o número de voltas da espiral.'
   };
 
+  const aperture = 'Valores menores mantêm mais camadas nítidas. Valores maiores desfocam mais as camadas fora do plano focal.';
+  const gridPattern = 'Escolhe o desenho da malha metálica nos módulos VFD. No modo automático, cada aparelho usa sua própria malha.';
   const specific = {
     'perlin-current': {
       growth: 'Acelera ou desacelera a expansão das fissuras.',
@@ -199,7 +201,8 @@
       darkPaper: 'Alterna entre papel claro e escuro.'
     },
     'vfd': {
-      tubeCamera: 'Alterna a câmera fixa e os planos em movimento pelo aparelho.',
+      tubeCamera: 'O Rithym alterna um plano geral e cinco closes. Sem fonte de áudio, a câmera mostra uma prévia do percurso.',
+      tubeInspect: 'Com a câmera fixa, escolha um dos cinco detalhes para examinar o foco sem interromper os medidores.',
       tubeRoute: 'Varia os planos ou mantém a câmera no componente escolhido.',
       tubeMagnify: 'Aproxima a câmera dos componentes do aparelho.',
       tubeShot: 'Define quanto dura cada plano da câmera.',
@@ -222,8 +225,11 @@
       tubeGain: 'Amplifica a resposta das barras ao áudio.',
       tubePersistence: 'Prolonga ou encurta o brilho deixado pelo fósforo.',
       tubeControls: 'Mostra ou esconde os controles físicos do aparelho.',
-      tubeFocus: 'Escolhe a superfície em que a câmera foca.',
-      tubeMesh: 'Escolhe o desenho da grade elétrica.',
+      tubeFocus: 'Escolhe a camada que fica nítida. Vidro foca a face externa do aparelho. O modo manual fixa a distância.',
+      tubeFocusDistance: 'No modo manual, 0 foca a camada do fundo, 1 a camada intermediária e 2 o vidro.',
+      tubeAperture: aperture,
+      tubeMesh: gridPattern,
+      tubeInkSpread: 'Aumenta a irregularidade e a expansão das bordas do depósito de fósforo e das inscrições impressas.',
       tubeDetail: 'Realça a grade e a textura do display.',
       tubeBloom: 'Espalha a luz dos pontos brilhantes pelo vidro.',
       tubeGlass: 'Realça os reflexos na superfície do vidro.',
@@ -240,8 +246,8 @@
     'aurum-vivo': {
       flight: 'Escolhe passeio, voo livre ou acompanhamento da ponte.',
       travel: 'Muda a velocidade de avanço pelo cenário.',
-      groves: 'Altera a densidade dos sulcos na superfície.',
-      response: 'Amplifica a reação dos sulcos à música.',
+      groves: 'Altera a densidade da folhagem distante.',
+      response: 'Controla a intensidade e o disparo das ondas musicais nos galhos.',
       radiance: 'Realça a luz emitida pelo cenário.',
       detail: 'Muda o nível de detalhe do cenário.'
     },
@@ -277,6 +283,12 @@
       deepRate: 'Muda a frequência dos eventos distantes.'
     },
     'analog-rhythm': {
+      analogInspect: 'Fixa a câmera no detalhe do instrumento selecionado. Os medidores continuam ativos.',
+      focalPlane: 'Escolhe a camada nítida de cada módulo. Na rota automática, o alvo acompanha a peça e o modo manual mantém a distância fixa.',
+      focusDistance: 'No modo manual, 0 foca a camada do fundo, 1 a camada intermediária e 2 o vidro.',
+      focus: aperture,
+      mesh: gridPattern,
+      inkSpread: 'Aumenta a irregularidade e a expansão das bordas da tinta impressa e do depósito de fósforo.',
       echo: 'Realça a presença das imagens repetidas.',
       blur: 'Suaviza os detalhes durante a passagem da câmera.',
       zoom: 'Aproxima ou afasta a câmera do aparelho.',

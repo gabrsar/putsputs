@@ -9,6 +9,7 @@
 ## Single local server
 - The ONLY development port is **7777**. The ONLY user-facing local origin is **http://localhost:7777/**. Never fall back to another port or switch hostname to 127.0.0.1 in links.
 - Use the canonical root's `dev.ps1` from any terminal directory. No arguments reuses a healthy server or starts one. `-Restart` restarts; `-Stop` stops; `-Status` reports URL/PID/health; `-Open` starts/reuses and opens the browser.
+- Use headless Google Chrome by default for browser tests, visual checks, screenshots and error checks. Open a visible window only when the user requests a preview or the check requires one. On macOS, use `./dev.sh` without `-Open` for headless checks.
 - Open PutsPuts and its user-facing previews in Google Chrome by default, preserving the full URL and preset parameters. On macOS, use `./dev.sh -Open` for the home page or `./dev.sh && open -a "Google Chrome" "<full URL>"` for a specific preview. Keep the system default browser unchanged.
 - Do not launch `python -m http.server`, Node, IDE preview servers or parallel development servers. Do not revive old launchers or ports.
 - The manager identifies its own server by the absolute `dev-server.py` command line and verifies its HTTP health identity. Never kill by port alone, generic executable name or an unverified stored PID. Never stop another project's process.

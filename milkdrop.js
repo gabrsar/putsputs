@@ -147,8 +147,16 @@ const MilkDrop = (() => {
     }`);
   }
   if(changes.includes('trail')){
-   preset.baseVals.decay=Math.min(.996,(preset.baseVals.decay??.96)+.026);
-   if(preset.frame_eqs_str)preset.frame_eqs_str+='a.decay=Math.min(.996,a.decay+.026);';
+   if(preset.warp?.trim()){
+    // A custom feedback shader bypasses Butterchurn's decay. Hold a fading
+    // copy of the previous frame behind the moving pattern.
+    const end=preset.warp.lastIndexOf('}');
+    preset.warp=preset.warp.slice(0,end)+
+     'ret=mix(ret,max(ret,.97*texture(sampler_main,uv_orig).rgb),.64);'+preset.warp.slice(end);
+   }else{
+    preset.baseVals.decay=Math.min(.996,(preset.baseVals.decay??.96)+.026);
+    if(preset.frame_eqs_str)preset.frame_eqs_str+='a.decay=Math.min(.996,a.decay+.026);';
+   }
   }
   if(slug==='alien-fish-pond'){
    const square=changes.includes('fishSquare'),circle=changes.includes('fishCircle');

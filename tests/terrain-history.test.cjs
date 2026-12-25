@@ -39,3 +39,15 @@ test('history replays only past samples, then stable foothills fill the missing 
  strip(frame(33,.2),state,p);
  assert.equal(state.foothills.length,0);
 });
+
+test('tutorial terrain travels 50% faster and resumes normal speed without a jump',()=>{
+ const state={g:{},rows:[],lastSample:-Infinity,noise:()=>.6};
+ const render=(time,intro={})=>{
+  strip({time,analysisDt:.1,groups:[],...intro},state,{width:960,height:540});
+  return state.rows.at(-1).born;
+ };
+ assert.equal(render(10,{introHeat:0}),10);
+ assert.equal(render(11,{introHeat:0}),11.5);
+ assert.equal(render(12,{introActivated:true}),13);
+ assert.equal(render(13),14);
+});

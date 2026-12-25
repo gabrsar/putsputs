@@ -648,6 +648,55 @@ test('Direct factory stays on its own route and uses the paving under the boots'
  assert.equal(factoryStep({},0,{density:0}).district(0),'forest');
 });
 
+test('Held factory visits vary the route once on entry, including after another landscape',()=>{
+ const openings=[],orders=new Set();
+ let visits=0;
+ const journey={world:'fabrica',travel:'hold',pace:'music'};
+ const a={seed:1337,presetParams:{journey,nextFactoryTrip:()=>visits++}};
+ for(let visit=0;visit<6;visit++){
+  const s=visit<3?{}:{edits:2,distance:31700};
+  const frame=factoryStep(s,0,{},a);
+  const origin=Math.round(frame.roadU/frame.lane);
+  const order=k=>Array.from({length:14},(_,i)=>k.district(origin+4*i));
+  const districts=order(frame);
+  openings.push(districts[0]);orders.add(districts.join());
+  assert.equal(new Set(districts).size,13);
+  for(const dt of [.1,0,.07])assert.deepEqual(order(factoryStep(s,dt,{},a)),districts);
+  assert.equal(visits,visit+1);
+ }
+ assert.equal(orders.size,6);
+ for(let i=0;i<=3;i++)assert.deepEqual(new Set(openings.slice(i,i+3)),new Set(['assembly','mine','forest']));
+});
+
+test('Every active crossing has a rail yard, with no drills on either side or train in a mine',()=>{
+ for(const visit of [0,1,2,7,97,12801])for(const density of [0,.45,1,3]){
+  const s={},a={seed:1337,presetParams:{factory:{density},nextFactoryTrip:()=>visit}};
+  const {lane,district,crossingAt,center,W}=factoryStep(s,0,{},a);
+  const tracks=new Set();
+  let mines=0;
+  // Five whole stretches. The opening block spans lots -1 through 2.
+  for(let i=-113;i<167;i++){
+   const u=crossingAt(i*lane);
+   if(Number.isFinite(u))tracks.add(Math.round(u/lane));
+   if(district(i)!=='mine')continue;
+   mines++;
+   s.distance=i*lane+W*.5-center;
+   assert.equal(factoryStep(s,0,{},a).crossingView(),null);
+   assert.ok(!s.works.danger);
+  }
+  for(const i of tracks){
+   for(let j=-1;j<=2;j++)assert.equal(district(i+j),'rail');
+   for(let j=-5;j<=6;j++)assert.notEqual(district(i+j),'mine');
+  }
+  if(density===0)assert.equal(tracks.size,0);
+  if(density===1){
+   assert.ok(tracks.size>=10);
+   assert.equal(mines,20);
+  }
+  assert.ok(s.works.route.stretches.size<=3);
+ }
+});
+
 test('Inserter lifts a matching belt item, drops into the opposite hatch, returns empty',()=>{
  const {feed,inserterPose}=factoryStep({},0);
  for(const i of [-4,0,1,7,13])for(const n of [2,3,135]){
@@ -772,10 +821,13 @@ test('Construction halls enter fully drawn and never acquire a camera-relative c
  const ctx=new Proxy({createLinearGradient:()=>g,createRadialGradient:()=>g,
   save(){stack.push(clipped)},restore(){clipped=stack.pop()},clip(){clipped=true}},
   {get:(obj,key)=>obj[key]??noop});
+ const {district}=factoryStep({},0);
+ const station=Array.from({length:64},(_,i)=>i).find(i=>district(i)==='construction');
+ assert.ok(Number.isInteger(station));
  for(const x of [1410,1150,805,400]){
-  const distance=(3*440+800-x)/.62;
+  const distance=(station*440+800-x)/.62;
   inspect({width:1600,height:900,drawingContext:ctx},{dt:0,presetParams:{factory:{}}},{distance},i=>{
-   if(i===3){assert.equal(clipped,false);halls++;}
+   if(i===station){assert.equal(clipped,false);halls++;}
   });
   assert.equal(stack.length,0);
  }

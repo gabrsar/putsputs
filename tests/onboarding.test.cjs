@@ -81,3 +81,12 @@ test('Pulso has a looping audio file and a matching silent entrance',()=>{
  assert.ok(preview.read(0).rms>.01);
  assert.ok(preview.read(46).bins.some(value=>value>100));
 });
+
+test('A shared VFD opens on the selected instrument without intercepting its controls',()=>{
+ for(const query of ['vfd-model=azure','vfd-camera=rithym','vfd-model=azure&vfd-camera=rithym']){
+  const link='?preset=vfd&'+query;
+  assert.equal(boot('',link).active,false);
+  assert.equal(boot('',link+'&intro=1').active,true);
+ }
+ assert.equal(boot('','?preset=vfd').active,true);
+});
