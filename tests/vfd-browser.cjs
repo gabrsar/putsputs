@@ -83,9 +83,22 @@ const fs=require('node:fs');
   return {status,extended,sdr};
  }));
  await page.evaluate(()=>{
+  function background(){
+   a.presetParams={tubeSDR:1,tubeFace:6,tubeProfile:0,tubePower:0};
+   key='observatory';draw();
+   const gl=s.renderer.gl,pixels=new Uint8Array(p.width*p.height*4);
+   gl.readPixels(0,0,p.width,p.height,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+   let sum=0;
+   for(let i=1;i<pixels.length;i+=4)sum+=pixels[i];
+   return sum/(p.width*p.height);
+  }
+  const normal=background();
   const get=WebGL2RenderingContext.prototype.getExtension;
   WebGL2RenderingContext.prototype.getExtension=function(name){return name==='EXT_color_buffer_float'?null:get.call(this,name);};
-  s.dispose();s.renderer=null;s.dispose=null;plate('deck');
+  s.dispose();s.renderer=null;s.dispose=null;
+  const fixed=background();
+  if(normal<1||Math.abs(normal-fixed)>1)throw Error('Glass brightness changed in RGBA8 '+normal+' vs '+fixed);
+  a.presetParams={tubeSDR:1};plate('deck');
   if(s.renderer.floating)throw Error('Fixed-point fallback not exercised');
  });
  // Test a real library switch with a fresh, muted browser context.

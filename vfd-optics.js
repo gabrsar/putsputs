@@ -90,7 +90,8 @@
   color=.25*(texture(src,uv+d)+texture(src,uv-d)+
              texture(src,uv+vec2(d.x,-d.y))+texture(src,uv+vec2(-d.x,d.y)));
  }`;
- const optics=`uniform sampler2D src,nearField,scatter,farField,halfField,quarterField,midField;
+ const optics=floating=>`const float radianceScale=${floating?'1.':'8.'};
+ uniform sampler2D src,nearField,scatter,farField,halfField,quarterField,midField;
  uniform float hdrBoost;
  uniform vec2 lens,smudgeSeed;
  uniform vec2 lensControl; // aperture, manual focus override
@@ -505,7 +506,12 @@
    }
    fire=mix(fire,streak/42.,.32);
   }
-  vec3 haze=hazeField.rgb,spill=spillField.rgb;
+  // RGBA8 stores one eighth of the emission. Decode just those samples
+  // before mixing in glass, the unlit deposit, ambient light and reflections.
+  source.rgb*=radianceScale;
+  fire*=radianceScale;
+  contact*=radianceScale;
+  vec3 haze=hazeField.rgb*radianceScale,spill=spillField.rgb*radianceScale;
   // CRT and mechanical movements have no VFD electrode in front of them.
   bool tube=movement.z<.5&&special.y<.5&&(special.x<.5||plate.x>-140.);
   vec2 grid=plate+shift*.49;
@@ -539,7 +545,7 @@
   reflectance*=cornerFade;
   float fresnel=.039+.084*angle;
   vec3 trans=exp(-vec3(.52,.19,.24)*tint*(1.+angle*.42));
-  vec3 c=dark+fire+reflectance*ghost*(.77+5.*fresnel)*trans*mix(1.,.19,closeView);
+  vec3 c=dark+fire+reflectance*ghost*radianceScale*(.77+5.*fresnel)*trans*mix(1.,.19,closeView);
   c+=density*web.y*closeView*(vec3(.013,.017,.019)+.065*contact);
   float leak=mix(1.,.035+.965*occlusion,closeView);
   c+=mix(.84,.54,closeView)*leak*light.x*(.145*contact+.045*haze+.019*spill);
@@ -660,7 +666,7 @@
   // Edge light collected from the nearest strip of phosphor. A long
   // scattering path carries some of the light through the dark bezel.
   vec2 edgeUV=clamp(tex,vec2(.11,.23),vec2(.89,.77));
-  vec3 bounced=texture(farField,edgeUV).rgb*trans;
+  vec3 bounced=texture(farField,edgeUV).rgb*radianceScale*trans;
   float gasket=exp(-abs(d+5.)*.16);
   c+=real*(.011*leak*spill+cornerFade*bounced*(.008+.043*gasket)*smoothstep(-58.,-6.,d));
   if(body.y>0.&&d>-32.){
@@ -935,7 +941,7 @@
    else uniforms(target);
    return target;
   }
-  const emit=program(vertex,mask),downsample=program(full,down),finish=program(full,optics);
+  const emit=program(vertex,mask),downsample=program(full,down),finish=program(full,optics(floating));
   function texture(){
    const t=gl.createTexture();gl.bindTexture(T,t);
    for(const k of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(T,k,gl.CLAMP_TO_EDGE);
@@ -1466,7 +1472,7 @@
    gl.uniform4f(finish.face,gw/2,gh/2,radius,cut);
    gl.uniform3f(finish.body,o.material||finishId,rim,+!o.material);
    gl.uniform4f(finish.cabinet,mx,my,outerW/2,outerH/2);
-   gl.uniform4f(finish.frame,w/z,h/z,z,o.casing*(floating?1:.125));
+   gl.uniform4f(finish.frame,w/z,h/z,z,o.casing);
    gl.uniform4f(finish.pose,s[0][2],s[1][2],s[2][2],0);
    const distance=macro?Math.max(200,2.7*Math.max(w/z,h/z)):
     Math.max(2.05*Math.max(outerW,outerH),1.45*Math.max(w/z,h/z));
@@ -1506,7 +1512,7 @@
    gl.uniform2f(finish.lens,o.astigmatism,o.glassBlur);
    gl.uniform2f(finish.smudgeSeed,(a.seed??1337)%997,V.modelSlots.indexOf(o.id)*13.7+19.);
    gl.uniform1f(finish.hdrBoost,o.boost);
-   gl.uniform4f(finish.light,o.bloom,o.exposure*(floating?1:8),active?o.headroom:1,+active);
+   gl.uniform4f(finish.light,o.bloom,o.exposure,active?o.headroom:1,+active);
    gl.uniform4f(finish.fx,Math.min(.035,o.wave*.035)*f.pulse,f.time*9,Math.min(.06,o.burst*.06)*f.pulse,o.backlight);
    gl.drawArrays(gl.TRIANGLES,0,3);
    const out=active?hdr.show():canvas;
