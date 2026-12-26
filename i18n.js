@@ -1487,6 +1487,7 @@ Agora é com você|Now it’s your turn|现在轮到你了|अब आपकी �
 
   const languageKey='putsputs-language';
   const languageSelect=document.getElementById?.('language-select');
+  let urlLanguage = window.location && resolveLanguage(new URLSearchParams(window.location.search).get('lang'));
   let preferredLanguage;
   try { preferredLanguage=resolveLanguage(localStorage.getItem(languageKey)); } catch {}
   if(languageSelect){
@@ -1498,8 +1499,14 @@ Agora é com você|Now it’s your turn|现在轮到你了|अब आपकी �
       option.setAttribute('data-i18n-ignore','');
       languageSelect.add(option);
     }
-    languageSelect.value=preferredLanguage||'';
+    languageSelect.value=urlLanguage||preferredLanguage||'';
     languageSelect.addEventListener('change',()=>{
+      if (urlLanguage) {
+        const address = new URL(window.location.href);
+        address.searchParams.delete('lang');
+        window.history.replaceState(window.history.state, '', address);
+        urlLanguage = undefined;
+      }
       preferredLanguage=resolveLanguage(languageSelect.value);
       try {
         if(preferredLanguage)localStorage.setItem(languageKey,preferredLanguage);
@@ -1510,6 +1517,7 @@ Agora é com você|Now it’s your turn|现在轮到你了|अब आपकी �
   }
 
   function detectLanguage() {
+    if (urlLanguage) return urlLanguage;
     if(preferredLanguage)return preferredLanguage;
     const browserLanguages = [...(navigator.languages || []), navigator.language];
     return browserLanguages.map(resolveLanguage).find(Boolean) ?? 'en';
@@ -6361,7 +6369,7 @@ Gira as cores do visual.|Rotate the colors of the visual.|旋转视觉元素的�
     if (event.key !== languageKey && event.key !== null) return;
     if (event.storageArea && event.storageArea !== window.localStorage) return;
     preferredLanguage = resolveLanguage(event.newValue);
-    if (languageSelect) languageSelect.value = preferredLanguage || '';
+    if (languageSelect) languageSelect.value = urlLanguage || preferredLanguage || '';
     if (activeLanguage !== detectLanguage()) refreshLanguage();
   });
 })();
