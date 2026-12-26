@@ -12,7 +12,8 @@ out vec4 color;
 void main(){color=vec4(.04,.24,.6+.12*sin(iTime*4.),1.);}`;
 
 (async()=>{
- const browser=await chromium.launch({channel:'chrome',args:['--mute-audio','--enable-gpu']});
+ // Chrome's silent output keeps the recording clock alive on unattended hosts.
+ const browser=await chromium.launch({channel:'chrome',args:['--mute-audio','--disable-audio-output','--enable-gpu']});
  try{
   const errors=[];
   async function openPage(capability='normal'){

@@ -7,7 +7,8 @@ const url = 'http://localhost:7777/';
 (async () => {
   const browser = await chromium.launch({
     channel:'chrome',
-    args:['--mute-audio','--autoplay-policy=no-user-gesture-required']
+    // Keep the Web Audio clock running when the host has no active output device.
+    args:['--mute-audio','--disable-audio-output','--autoplay-policy=no-user-gesture-required']
   });
   try {
     for (const blockWorklet of [false,true]) {

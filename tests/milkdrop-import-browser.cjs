@@ -90,7 +90,7 @@ async function playPreset(page, name) {
     chrome = await chromium.launchPersistentContext(profile, {
       channel: 'chrome', headless: true, locale: 'pt-BR', serviceWorkers: 'block',
       reducedMotion: 'reduce', viewport: { width: 1000, height: 640 },
-      args: ['--disable-background-networking', '--mute-audio', '--autoplay-policy=no-user-gesture-required']
+      args: ['--disable-background-networking', '--mute-audio', '--disable-audio-output', '--autoplay-policy=no-user-gesture-required']
     });
     await chrome.route('**/*', route => route.request().url().startsWith(url) ? route.continue() : route.abort());
     await chrome.addCookies([{ name: 'putsputs-intro-v1', value: 'done', url }]);
