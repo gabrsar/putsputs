@@ -1,5 +1,15 @@
 #version 300 es
 precision highp float;
+uniform float fieldAxisRate; // @slider -6 6 0.01 0.46
+uniform float fieldTwistRate; // @slider -6 6 0.01 0.32
+uniform float fieldTwistMid; // @slider -2 2 0.01 0.17
+uniform float fieldTwistAmp; // @slider -1.6 1.6 0.01 0.16
+uniform float fieldBackdropR; // @slider -1.5 2.5 0.01 0.003
+uniform float fieldBackdropG; // @slider -1.5 2.5 0.01 0.032
+uniform float fieldBackdropB; // @slider -1.5 2.5 0.01 0.009
+uniform float fieldGradientR; // @slider -1.5 2.5 0.01 0.006
+uniform float fieldGradientG; // @slider -1.5 2.5 0.01 0.056
+uniform float fieldGradientB; // @slider -1.5 2.5 0.01 0.014
 precision highp int;
 // @element-color 179
 uniform vec3 iResolution;
@@ -64,8 +74,8 @@ vec3 scene23(vec2 p) {
   float body=(iBandAdvance[6]+iBandAdvance[7]+iBandAdvance[8]+iBandAdvance[9]+
               iBandAdvance[10]+iBandAdvance[11]+iBandAdvance[12]+iBandAdvance[13])/8.;
   float air=(iBandAdvance[14]+iBandAdvance[15]+iBandAdvance[16]+iBandAdvance[17])/4.;
-  float phase=.46*t+.08*sin(.47*t)+.14*bass;
-  float twist=.32*t+.17*body;
+  float phase=fieldAxisRate*t+.08*sin(.47*t)+.14*bass;
+  float twist=fieldTwistRate*t+fieldTwistMid*body;
   bool vortex=Arranjo>.5 && Arranjo<1.5;
   if(Arranjo>1.5){
     float sector=abs(mod(atan(p.y,p.x+1e-6)+.12*t,TAU/6.)-TAU/12.);
@@ -78,7 +88,7 @@ vec3 scene23(vec2 p) {
   float w=2.29*x-1.88;
   float y=dot(q,vec2(-axis.y,axis.x))-.101*sin(w)-.051;
   x+=.32;
-  vec3 bg=vec3(.003,.032,.009)+vec3(.006,.056,.014)*smoothstep(-2.,1.,p.x);
+  vec3 bg=vec3(fieldBackdropR,fieldBackdropG,fieldBackdropB)+vec3(fieldGradientR,fieldGradientG,fieldGradientB)*smoothstep(-2.,1.,p.x);
   bg+=s23Dust(x,y,phase+.12*air,bands.z,pixel);
   if(x<.03 || abs(y)>.426*x+.057) return bg;
   float d=vortex?.49:.46;
@@ -110,7 +120,7 @@ vec3 scene23(vec2 p) {
     k=mix(k,vortex?7.45:5.5,braid);
     float start=(h-.5)*(6.28-.40*a);
     start=mix(start,sign(start)*TAU*.25,braid);
-    float sway=(.16+.16*midSwing*bands.y)*sin(twist+TAU*c);
+    float sway=(fieldTwistAmp+.16*midSwing*bands.y)*sin(twist+TAU*c);
     vec2 phi=k*(.69*log(s/2.87)+.218*(s-2.87))+3.01+
        start+phase+sway;
     vec2 cs=cos(phi),sn=sin(phi);

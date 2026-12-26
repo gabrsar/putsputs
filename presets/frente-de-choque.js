@@ -550,7 +550,7 @@ if (!s.shock) {
   const q=use(scene);
   gl.uniform1i(q.yard,0);gl.uniform1i(q.noiseMap,1);
   gl.uniform3fv(q.residue,residue);
-  gl.uniform1f(q.flash,flash*(a.reducedMotion?.28:1));
+  gl.uniform1f(q.flash,flash*(a.reducedMotion?(a.presetParams?.shockReducedFlash??.28):1));
   gl.uniform1f(q.vapor,o.condensation??1);
   gl.uniform1f(q.plateReady,z.ready?1:0);
   gl.drawArrays(gl.TRIANGLES,0,3);

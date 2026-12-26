@@ -14,7 +14,7 @@ const audioDt=Math.min(.08,Math.max(0,a.analysisDt??dt));
 s.current=(s.current??0)+(Math.max(-1,Math.min(1,trend))-(s.current??0))*(1-Math.exp(-audioDt/.58));
 const undertow=a.reducedMotion?0:Math.max(0,-s.current);
 const wave=u=>{const v=a.waveform||[];return v.length?v[Math.min(v.length-1,Math.floor(clamp(u)*v.length))]||0:0;};
-const weather=Math.max(0,Math.sin(t*.11+(a.seed||1337)*.001));
+const weather=Math.max(0,Math.sin(t*(a.presetParams?.weatherPace??.11)+(a.seed||1337)*.001));
 const layer=key=>{
  s.layers??={};let g=s.layers[key];
  if(!g){g=s.layers[key]=p.createGraphics(w,h);g.pixelDensity(a.pixelDensity??1);g.clear();s.dispose=()=>{for(const v of Object.values(s.layers))v.remove();};}
@@ -33,7 +33,7 @@ p.blendMode(p.BLEND);p.colorMode(p.RGB,255);
 
 s.mutationPhase=(s.mutationPhase??0)+dt*mutation*(.13+low*.21);
 const target=(model&1)?0:(model&2)?1:clamp(.5+.7*Math.sin(s.mutationPhase)+mid*.16);
-s.petalMix=(s.petalMix??0)+(target-(s.petalMix??0))*(1-Math.exp(-dt/.45));
+s.petalMix=(s.petalMix??0)+(target-(s.petalMix??0))*(1-Math.exp(-dt/(a.presetParams?.petalTransition??.45)));
 // As viradas da frase invertem gradualmente a corrente da tinta.
 s.flowAngle=((s.flowAngle??t*.08)+dt*(a.presetParams?.flowRate??1)*(model&4?-.18:.08-.21*undertow))%(Math.PI*2);
 const g=fresh();g.translate(w/2,h/2);g.rotate(s.flowAngle);g.colorMode(p.HSB,360,100,100,255);g.noFill();

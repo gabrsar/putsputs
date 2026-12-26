@@ -24,6 +24,8 @@ if(!s.atlas){
  s.atlasContext=s.atlas.getContext('2d');
  s.dispose=()=>{s.atlas.width=s.atlas.height=0;};
 }
+const tileHeight=a.presetParams?.weaveCellHeight??.78;
+const weavePace=a.presetParams?.weaveHighlightPace??.52;
 function renderStrip(row){
  const ink=s.atlasContext,y=(row.serial%slots)*stripHeight;
  ink.clearRect(0,y,h,stripHeight);
@@ -32,14 +34,14 @@ function renderStrip(row){
   if(value<.01)continue;
   const strength=Math.sqrt(value);
   const inset=(1-strength)*cellW*.40;
-  const x=k*cellW+inset,width=Math.max(.5,cellW-2*inset-1),height=Math.max(.8,cellH*.78);
+  const x=k*cellW+inset,width=Math.max(.5,cellW-2*inset-1),height=Math.max(.8,cellH*.78)*tileHeight/.78;
   ink.fillStyle=row.colors[k];
   ink.globalAlpha=strength;ink.fillRect(x,y,width,height);
   // The alternating stitch pattern is baked with the captured amplitude and color.
   ink.fillStyle='#03040a';ink.globalAlpha=85/255;
   const threads=Math.max(2,Math.min(18,Math.floor(width/9))),step=width/threads;
   for(let j=0;j<threads;j++)if((j+row.serial+k)%2===0)ink.fillRect(x+j*step,y,Math.max(.6,step*.18),height);
-  const reflection=.5+.5*Math.sin(row.born*.52-k*.37);
+  const reflection=.5+.5*Math.sin(row.born*weavePace-k*.37);
   ink.fillStyle='#d2e6ff';ink.globalAlpha=strength*(.23+reflection*.20);
   ink.fillRect(x,y,width,Math.min(1.2,height*(.18+reflection*.13)));
   if(row.hits[k]){
@@ -48,7 +50,8 @@ function renderStrip(row){
   }
  }
 }
-if(s.width!==w||s.height!==h||s.columns!==columns||s.model!==model){
+if(s.width!==w||s.height!==h||s.columns!==columns||s.model!==model||s.tileHeight!==tileHeight||s.weavePace!==weavePace){
+ s.tileHeight=tileHeight;s.weavePace=weavePace;
  s.width=w;s.height=h;s.columns=columns;s.model=model;
  s.atlas.width=Math.max(1,Math.ceil(h));s.atlas.height=slots*stripHeight;
  s.grid=new Path2D();

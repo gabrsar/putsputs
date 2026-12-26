@@ -568,7 +568,7 @@ function factorySound(){
  return fx;
 }
 const sound=factory?factorySound():null;
-const wind=(a.presetParams?.windForce??1)*(follow('airflow',.11+.42*energy+.35*high+.48*pulse+.28*music.crest,.23,1.24)+(sound?.wind??0)*.79);
+const wind=(a.presetParams?.windForce??1)*(follow('airflow',(a.presetParams?.journeyAmbientWind??.11)+.42*energy+.35*high+.48*pulse+.28*music.crest,.23,1.24)+(sound?.wind??0)*(a.presetParams?.journeySpatialWind??.79));
 const gust=s.wind=(s.wind??0)+dt*(.31+wind*1.74);
 const storm=follow('storm',clamp(.62*music.climate+.32*music.growth+.35*music.crest),3.8,7.4);
 const wave=s.wave=(s.wave??0)+dt*(.54+wind+sub*.83);

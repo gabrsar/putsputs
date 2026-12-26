@@ -7,7 +7,7 @@ const fragment = `#version 300 es
 precision highp float;
 // @element-color 251
 uniform int iQuality;
-uniform vec2 iOctogramTuning;
+uniform vec4 iOctogramTuning;
 uniform vec4 iLook;
 bool hasOption(int id){return (int(iLook.x)&(1<<(id-1)))!=0;}
 uniform bool iLensHDR;
@@ -144,7 +144,7 @@ void mainImage(out vec4 color,in vec2 pixel){
    if(travel>48.)break;
    continue;
   }
-  float ink=exp(-distanceToFrame*37.);
+  float ink=exp(-distanceToFrame*iOctogramTuning.z);
   float etch=.5,gilding=0.;
   if(iQuality>=1){
    // Attach the highlights to a depth cell so they stay put between samples.
@@ -180,7 +180,7 @@ void mainImage(out vec4 color,in vec2 pixel){
  float tailDetail=1.-smoothstep(.25,1.2,fwidth(phase));
  // The bass makes the receding apertures momentarily show their etched faces.
  float rings=exp(-(24.-6.*iBands.x)*abs(fract(phase)-.5))*tailDetail;
- float fade=exp(-r*3.)*smoothstep(0.,2./iResolution.y,r);
+ float fade=exp(-r*iOctogramTuning.w)*smoothstep(0.,2./iResolution.y,r);
  farLight+=elementColor(floor(phase),.5+.5*cos(vec3(.4,2.3,4.5)+phase*.12+chapter*.2))*rings*fade*.12;
  if(hasOption(4)){
   float folded=abs(fract(a/1.04719755+.5)-.5);
@@ -259,7 +259,8 @@ if (canvas.height !== height) canvas.height = height;
 gl.viewport(0, 0, width, height);
 gl.useProgram(program);
 s.octogramTuningUniform??=gl.getUniformLocation(program,'iOctogramTuning');
-gl.uniform2f(s.octogramTuningUniform,(a.presetParams?.inkDensity??1),(a.presetParams?.volumeLight??1));
+gl.uniform4f(s.octogramTuningUniform,(a.presetParams?.inkDensity??1),(a.presetParams?.volumeLight??1),
+  (a.presetParams?.octogramFrameSharpness??37.),(a.presetParams?.octogramOuterFalloff??3.));
 gl.uniform3f(resolution, width, height, 1);
 gl.uniform1f(time, a.time || 0);
 window.avsShaderUniforms(a,s,s.surface);

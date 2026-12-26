@@ -99,7 +99,7 @@ if(paintDt>0){
   for(let j=0;j<=100;j++){
    const u=j/100,x=u*w,center=Math.sin(Math.PI*u);
    const sweep=Math.sin(u*5+layerPhase+layer*.18);
-   const fold=Math.sin(u*11-layerPhase*.72+layer*.37)*center;
+   const fold=Math.sin(u*(a.presetParams?.velvetFoldFrequency??11)-layerPhase*.72+layer*.37)*center;
    const ripple=Math.sin(u*13-ripplePhase*direction-layer*.36)*center;
    let px=x,py=h*(.25+layer*.045+sweep*sweepSize+fold*foldSize+ripple*rippleSize);
    if(loops){
@@ -129,7 +129,7 @@ if(paintDt>0){
   const u=j/100;
   if(loops){
    const angle=u*Math.PI*2;
-   g.vertex(w*(.5+.37*Math.cos(angle)),h*(.5+.287*Math.sin(angle)+.085*Math.cos(angle)+.045*Math.sin(angle*3+s.phase)));
+   g.vertex(w*(.5+.37*Math.cos(angle)),h*(.5+.287*Math.sin(angle)+.085*Math.cos(angle)+.045*Math.sin(angle*(a.presetParams?.velvetClosedShape??3)+s.phase)));
   }else{
    const amplitude=.1+kick*.068+billow*.024;
    g.vertex(u*w,h*(.6+Math.sin(u*5+s.phase*.8)*amplitude+Math.sin(u*10-s.phase*.43)*(.007+response*s.mid*.033)*Math.sin(Math.PI*u)));

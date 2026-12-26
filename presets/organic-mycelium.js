@@ -238,11 +238,11 @@ for(const root of s.roots){
   const desired=Math.atan2(edgeY,edgeX);
   let turn=Math.atan2(Math.sin(desired-root.angle),Math.cos(desired-root.angle));
   if(Math.abs(turn)>Math.PI-.035)turn=(yaw<0?-1:1)*Math.PI;
-  root.angle+=turn*(1-Math.exp(-dt*pressure*6.8));
+  root.angle+=turn*(1-Math.exp(-dt*pressure*(a.presetParams?.rootTurnResponse??6.8)));
  }
  // A continuous inclination lets forks inherit depth without jumping at birth.
  const incline=.88*Math.sin(root.seed+root.heading*.53)-root.z*2.8;
- root.pitch+=(incline-root.pitch)*(1-Math.exp(-dt*1.6));
+ root.pitch+=(incline-root.pitch)*(1-Math.exp(-dt*(a.presetParams?.rootDepthResponse??1.6)));
  const amplitude=Math.sqrt(v);
  let distance=(.52*v+.94*amplitude)*(56+rank*45)*dt*(a.presetParams?.rootSpeed??1);
  if(constantPace)distance=(18+rank*22)*analysisDt;

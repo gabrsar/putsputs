@@ -20,14 +20,14 @@ const scenes={
  turret:[{flightPace:1.6},'flightPace',242],
  arches:[{},'uniform:floorSpill',24],
  orbit:[{},'orbitSweep orbitPeriod',32],
- vortices:[{},'vortexGain',52],
- opal:[{model:2},'uniform:opalSpectralGain',24],
+ vortices:[{},'vortexGain vortexOpening vortexQ16Gain vortexQ18Gain',52],
+ opal:[{model:2},'uniform:opalSpectralGain uniform:ringDensity uniform:ringSpeed uniform:ringProfile uniform:ringTwist uniform:ringFloor uniform:ringResponse uniform:ringTintR uniform:ringTintG uniform:ringTintB uniform:ringBin uniform:ringFadeStart uniform:ringFadeSpan uniform:ringOctaves',24],
  trace:[{model:0},'scopeGain',22],
  folds:[{},'wingSurge',182],
  mesh:[{},'terrainCool waveLight nodeLight',121],
  print:[{model:0,shot:1,zoom:1.65,macro:1.3,still:1,tubeInspect:1,tubeMagnify:1.6,tubeCamera:1,tubeRoute:1,tubeFocus:2},'inkSpread tubeInkSpread',8],
  meter:[{shot:2,activity:1},'inkSpread blur pan',2],
- wings:[{},'wingStrands wingStretch wingTwist wingBass wingTreble wingSurge wingLight wingPersistence wingEcho wingNeon wingStreak wingAngle wingRadius wingSplit wingExposure waveLight nodeLight terrainCool',163],
+ wings:[{},'silkTwistSpan silkTwistSpeed silkWobble silkRollAmplitude silkRollCycles silkRollSpeed silkSway silkSwaySpeed silkRipple silkRippleSpeed wingStrands wingStretch wingTwist wingBass wingTreble wingSurge wingLight wingPersistence wingEcho wingNeon wingStreak wingAngle wingRadius wingSplit wingExposure waveLight nodeLight terrainCool',163],
  glitter:[{},'releaseSweep releaseLight glitterSpeed glitterFreedom glitterRadius glitterLight glitterGold sparkDensity sparkSpeed sparkLight sparkAccent',198],
  transition:[{shot:4},'pan blur',2],
  macro:[{model:2,tubeCamera:1,tubeRoute:1,tubeFocus:0},'tubeAperture tubeInkSpread',16],
@@ -68,6 +68,11 @@ const scenes={
  disk:[{model:2,flight:4,visor:1,hudMode:4,diskMusic:1,quality:3},'diskMusic diskPalette astigmatism blur retention visor',20],
  sky:[{},'meteorTrail phaseRate spacingScale blurStrength',15]
 };
+// A manifest maps preset IDs to field IDs needing a second sampling pass.
+const file=args.find(x=>x.startsWith('--targets='))?.slice(10);
+const targets=file?JSON.parse(fs.readFileSync(file,'utf8')):null;
+const pulse=args.includes('--pulse');
+const conditioned=args.includes('--conditioned');
 const sceneName=args.find(x=>x.startsWith('--scene='))?.slice(8);
 if(sceneName&&!scenes[sceneName])throw Error('Unknown scene '+sceneName);
 const scene=scenes[sceneName],isolated=!!scene||args.includes('--isolated');
@@ -136,6 +141,16 @@ const only=args.filter(x=>!x.startsWith('--'));
       frame.stereo={available:true,left:{spectrum:Uint8Array.from(frame.spectrum,x=>x*255)},right:{spectrum:Uint8Array.from(frame.spectrum,x=>x*35)}};
      }
      frame.reducedMotion=false;frame.visualHistory=[];frame.introHeat=undefined;
+     if(${pulse}){
+      // Include a full attack followed by near silence and stereo imbalance.
+      const loud=i%12<5,gain=loud?.95:.02;
+      frame.bass=frame.mid=frame.treble=frame.level=gain;
+      for(let bin=0;bin<frame.spectrum.length;bin++)frame.spectrum[bin]=gain*(.5+.49*Math.sin(bin*.271+i));
+      frame.stereo={available:true,left:{energy:.1,spectrum:new Uint8Array(1024).fill(25)},right:{energy:.9,spectrum:new Uint8Array(1024).fill(220)}};
+      for(const band of Object.values(frame.groups)){band.level=band.energy=gain;band.db=loud?-6:-75;band.hit=i%12===0;}
+      if(value.endsWith('frequencia-materia.js'))frame.reducedMotion=true;
+      if(value.endsWith('.frag'))frame.time+=13;
+     }
      frame.visualLevel=db=>Math.min(1,Math.max(0,(db+80)/55));
      if(value.endsWith('terrain-history.js')&&i===0){
       state.nextMeteor=0;state.nextFireMeteor=0;state.boomPrevious=0;state.boomFloor=0;
@@ -169,15 +184,18 @@ const only=args.filter(x=>!x.startsWith('--'));
   const entries=await page.evaluate(()=>presetLibrary.entries({includeMerged:true}).map(e=>e.value));
   for(const key of entries){
    const slug=key.replace(/^file:(presets\/)?/,'').replace(/\.(js|frag)$/,'');
-   if(only.length&&!only.includes(slug))continue;
+   if((targets&&!targets[slug])||(only.length&&!only.includes(slug)))continue;
    if(!variants&&!shared&&!filters&&milk!==slug.startsWith('milkdrop-'))continue;
    try{
-    const result=await page.evaluate(async({key,variants,slug,inputs,legacy,extended,activated,scene,original,shared,compare,filters,choices,seedValue})=>{
+    const result=await page.evaluate(async({key,variants,slug,inputs,legacy,extended,activated,scene,original,shared,compare,filters,choices,seedValue,conditioned,target,pulse})=>{
      const code=await presetLibrary.getCode(key);
      const sliders=ShaderStudio.isShader(code)?ShaderStudio.parameters(code):[];
      const look=PresetSettings.bind(key,{sliders});
      const fields=look.fields.filter(f=>shared?['motion','reactivity'].includes(f.name):original?!f.detail&&!['motion','light','saturation','hue','reactivity'].includes(f.name):f.detail);
      const base={...look.values};
+     if(conditioned)for(let j=fields.length-1;j>=0;j--){
+      if(!PutsPerformance.conditionFor(slug,fields[j].name))fields.splice(j,1);
+     }
      if(slug==='shader-storm')base.model|=256;
      if(slug==='retro-scope')base.model=extended?0:16;
      if(slug==='wireframe-orbital')base.model=2048;
@@ -212,6 +230,8 @@ const only=args.filter(x=>!x.startsWith('--'));
       Object.assign(base,scene[0]);
       for(let i=fields.length-1;i>=0;i--)if(!scene[1].split(' ').includes(fields[i].name))fields.splice(i,1);
      }
+     if(target)for(let j=fields.length-1;j>=0;j--)if(!target.includes(fields[j].name))fields.splice(j,1);
+     if(pulse&&slug==='embroidery-hoop')base.stitchMode=1;
      async function render(params){
       let seed=seedValue;
       const old=Math.random;
@@ -279,18 +299,31 @@ const only=args.filter(x=>!x.startsWith('--'));
      const tests={};
      for(const f of fields){
       const mode=slug==='shader-fire'?[0,64,128].find(model=>PresetDetails.visible(slug,f.name,{model})):undefined;
-      const active=mode?{...base,model:mode}:base;
+      let active=mode?{...base,model:mode}:base;
+      const condition=PutsPerformance.conditionFor(slug,f.name);
+      if(condition&&!PutsPerformance.visible(slug,f.name,active)){
+       active={...active};
+       for(const [key,value] of Object.entries(condition)){
+        if(key==='exceptModel'){if(active.model===value)active.model=0;}
+        else if(key==='mask'||key==='requires')active.model|=value&-value;
+        else if(key==='without')active.model&=~value;
+        else if(key==='models')active.model=value[0];
+        else active[key]=Array.isArray(value)?value.at(-1):value;
+       }
+      }
+      if(slug==='embroidery-hoop'&&condition)active={...active,stitchMode:active.model};
+      if(pulse&&slug==='cosmic-pop')active={...active,'uniform:comicPaperSpeed':(f.name.includes('Peach')?1.2:f.name.includes('Pink')?2.2:3.2)/14};
       const run=v=>render({...active,...(f.name==='metricModel'?{spin:v?.78:0,charge:v?.58:0}:f.name.startsWith('uniform:')?{uniform:f.name.slice(8),value:v}:
        f.key==='wave_color'?{milkAdjustments:{...base.milkAdjustments,wave_r:v,wave_g:1-v,wave_b:.2}}:
        f.factory?{factory:{...base.factory,[f.name]:v}}:f.name.startsWith('milk:')?{milkAdjustments:{...base.milkAdjustments,[f.key]:v}}:{[f.name]:v})});
       const low=await run(f.min),high=await run(f.max);
       const span=diff(low,high);
       // Cyclic parameters can have identical endpoints.
-      const fromDefault=diff(low,mode?await render(active):reference);
+      const fromDefault=diff(low,active!==base?await render(active):reference);
       tests[f.name]=span[1]>fromDefault[1]||span[1]===fromDefault[1]&&span[0]>fromDefault[0]?span:fromDefault;
      }
      return {repeat:diff(reference,await render(base)),tests};
-    },{key,variants,slug,inputs,legacy,extended,activated,scene,original,shared,compare,filters,choices,seedValue});
+    },{key,variants,slug,inputs,legacy,extended,activated,scene,original,shared,compare,filters,choices,seedValue,conditioned,target:targets?.[slug],pulse});
     // At the end of Odyssey's fall, 'holdEnd' intentionally holds a black frame.
     if(errors.length||Object.entries(result.tests).some(([key,v])=>typeof v==='string'||
      v===0&&!(slug==='relativistic-odyssey'&&key==='holdEnd=1'&&sceneName==='dive')))process.exitCode=1;

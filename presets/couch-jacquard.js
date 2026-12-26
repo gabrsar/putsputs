@@ -38,7 +38,7 @@ const foldDepth=(a.presetParams?.foldDepth??1);
 const weave=(row,edge)=>{
  for(let i=0;i<samples.length;i++){
   const {u,chevron}=samples[i];
-  const fold=Math.sin(u*1.7+row*.48-t*.47)*unit*(.025+crease*.043)
+  const fold=Math.sin(u*(a.presetParams?.jacquardFoldFrequency??1.7)+row*.48-t*(a.presetParams?.jacquardFoldPace??.47))*unit*(.025+crease*.043)
    +Math.sin(u*2.6-row*.29+t*.58)*unit*mid*.027;
   const pull=Math.cos(u*.88+row*.17+t*.24)*unit*energy*.018;
   const compression=Math.sin(u*.74-row*.29+settle*1.4)*stripe*.16*tension;
@@ -58,7 +58,7 @@ for(let row=-9;row<h/stripe+10;row++){
 
  ctx.beginPath();ctx.moveTo(samples[0].x,upper[0]+1);
  for(let i=1;i<samples.length;i++)ctx.lineTo(samples[i].x,upper[i]+1);
- const sheen=(27+19*Math.pow(.5+.5*Math.sin(row*.51-t*.65+settle*.64*tension),3)+mid*35+m.pulse*15)/255;
+ const sheen=(27+19*Math.pow(.5+.5*Math.sin(row*.51-t*(a.presetParams?.jacquardSheenPace??.65)+settle*.64*tension),3)+mid*35+m.pulse*15)/255;
  ctx.strokeStyle='rgba(240,217,171,'+sheen+')';ctx.lineWidth=.8;ctx.stroke();
  [upper,lower]=[lower,upper];
 }
@@ -85,4 +85,4 @@ grazing.addColorStop(.5,'rgba(255,210,161,'+(.035+energy*.10+high*.08)+')');
 grazing.addColorStop(1,'rgba(255,210,161,0)');
 ctx.fillStyle=grazing;ctx.fillRect(0,0,w,h);
 ctx.restore();
-hint('C / clique: paleta do estofado');
+hint((globalThis.PutsI18n?.t('C / clique: paleta do estofado')??'C / clique: paleta do estofado'));

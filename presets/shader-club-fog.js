@@ -155,6 +155,7 @@ float strip(float n){
 }
 uniform vec3 iResolution,iBands;
 uniform vec2 iSwing; // lateral shear and projector orbit
+uniform vec4 iRig; // projector center in the room, cosine and sine of its roll
 uniform vec4 iLook, iCue, iMotor, iLeft, iRight, iAccent;
 uniform bool iLensHDR;
 uniform int iQuality;
@@ -172,8 +173,19 @@ vec2 turn(vec2 p,float theta){
  float c=cos(theta),s=sin(theta);
  return vec2(c*p.x+s*p.y,-s*p.x+c*p.y);
 }
+// Move the projectors, keeping the smoke simulation, floor and solid faces
+// in room coordinates. The same transform applies to both overlapping cues.
+vec2 toRig(vec2 p){
+ vec2 d=p-iRig.xy;
+ return iRig.z*d+iRig.w*vec2(d.y,-d.x);
+}
+vec2 toRoom(vec2 p){
+ return iRig.xy+iRig.z*p+iRig.w*vec2(-p.y,p.x);
+}
 vec4 flow(vec2 p){return textureLod(iFlow,p,0.);}
 float smoke(vec3 pos,vec2 p){
+ p=toRoom(p);
+ pos.xy=toRoom(pos.xy);
  vec2 uv=.5+.5*p/vec2(aspect,1.);
  vec4 air=textureLod(iAir,uv,0.);
  vec2 velocity=air.xy*2.-1.;
@@ -220,6 +232,8 @@ vec3 lens(vec2 q,vec3 tint){
 // Clip the segment from each individual laser to this point against the
 // rotating faces. Only light past a hit is blocked. Other emitters can fill it.
 vec3 intercept(vec3 light,vec2 p,vec2 src,vec3 tint,float coverage){
+ p=toRoom(p);
+ src=toRoom(src);
  vec2 ray=p-src;
  for(int i=0;i<pieces;i++){
   vec2 axis=iBody[i].xy-src;
@@ -311,7 +325,7 @@ vec3 sky(vec2 p){
  if(abs(end)<.45){
   float spanMask=1.-smoothstep(span*reach,span*reach+.12,abs(q.x));
   float contact=transmission(q.x/reach,reach,iBlankL);
-  reflection=lensContact(turn(-origin,iMotor.y),face*reach*h,q,tint)*spanMask*contact;
+  reflection=lensContact(turn(toRig(vec2(0.))-origin,iMotor.y),face*reach*h,q,tint)*spanMask*contact;
  }
  // The optical halo spills past the sheet without lighting a polygon there.
  if(sd<-.022)return abs(end)<.45?intercept(source+reflection+c,p,origin,tint,0.):source+c;
@@ -546,6 +560,7 @@ vec3 facets(vec2 p){
  return c;
 }
 vec3 project(vec2 p,int cue){
+ p=toRig(p);
  if(cue==0)return sky(p);
  if(cue==1)return pair(p);
  if(cue==2)return hourglass(p);
@@ -681,7 +696,7 @@ function setup(){
   s.surface={canvas,gl,program,flow,air,body:uniform('iBody[0]'),hull:uniform('iHull[0]'),
    drive:uniform('iDrive'),strip:uniform('iStrip[0]'),bands:uniform('iBands'),resolution:uniform('iResolution'),
    blankL:uniform('iBlankL'),blankR:uniform('iBlankR'),
-   swing:uniform('iSwing'),quality:uniform('iQuality'),cue:uniform('iCue'),motor:uniform('iMotor'),
+   swing:uniform('iSwing'),rig:uniform('iRig'),quality:uniform('iQuality'),cue:uniform('iCue'),motor:uniform('iMotor'),
    left:uniform('iLeft'),right:uniform('iRight'),accent:uniform('iAccent')};
   s.dispose=()=>{
    canvas.remove();air.dispose();gl.deleteTexture(flow);gl.deleteProgram(program);
@@ -900,7 +915,9 @@ function updateRoom(){
  const mdt=Math.min(.10,visualDt*(reduced?.52:1.85));
  room.dt=mdt;
  room.time+=mdt*(1+.52*excite+.26*glint);
- room.drive+=mdt*(2.72+2.94*excite+2.35*room.pitch+2.5*room.flux);
+ const scanTuning=a.presetParams;
+ room.drive+=mdt*((scanTuning?.scanCruise??2.72)+(scanTuning?.scanEnergy??2.94)*excite+
+  (scanTuning?.scanPitch??2.35)*room.pitch+(scanTuning?.scanFlux??2.5)*room.flux);
  room.pulse=(room.pulse??0)+advance;
  const phase=room.pulse*Math.PI*.5;
  const gain=live*(.34+.53*strength+.66*kick+.32*glint+.25*room.flux);
@@ -919,6 +936,25 @@ function updateRoom(){
  return room;
 }
 const room=updateRoom();
+// Independent world axes: adding roll never rotates a horizontal sweep into
+// a vertical one. Fade in each excursion without resetting the musical phase.
+const axes=a.presetParams;
+const ramp=visualDt*3;
+room.horizontal=reduced?0:clamp((room.horizontal??0)+(axes?.laserHorizontal?ramp:-ramp));
+room.vertical=reduced?0:clamp((room.vertical??0)+(axes?.laserVertical?ramp:-ramp));
+const shiftX=.21*Math.min(1.45,width/height)*room.horizontal*Math.sin(room.pulse*Math.PI/8);
+const shiftY=.14*room.vertical*Math.sin(room.pulse*Math.PI/6);
+let roll=room.roll??0;
+if(reduced)roll=0;
+else if(axes?.laserSpin){
+ roll+=advance*Math.PI/16;
+ if(roll>Math.PI)roll-=Math.PI*2;
+}else{
+ // Return by the shorter arc, also after a temporary hover preview.
+ roll-=clamp(roll,-visualDt*2.4,visualDt*2.4);
+}
+room.roll=roll;
+gl.uniform4f(surface.rig,shiftX,shiftY,Math.cos(roll),Math.sin(roll));
 // Each scanner has its own quiet intervals. Change gap position and width
 // only while the beam is whole, with short ramps instead of flickering.
 function blanking(uniform,t,offset){

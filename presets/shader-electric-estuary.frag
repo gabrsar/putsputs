@@ -1,5 +1,32 @@
 #version 300 es
 precision highp float;
+uniform float estuaryBankSwell; // @slider -1.275 1.325 0.01 0.14
+uniform float estuaryBankFreq; // @slider -6 10 0.1 1.1
+uniform float estuaryBankSpeed; // @slider -4 4 0.01 0.23
+uniform float estuaryBankSlope; // @slider -2 2 0.01 0.11
+uniform float estuarySwellFreq; // @slider -110 210 0.1 39
+uniform float estuarySwellSpeed; // @slider -16 16 0.1 1.6
+uniform float estuaryRippleFreq; // @slider -177.5 362.5 0.1 85
+uniform float estuaryRippleSpeed; // @slider -16 16 0.1 1.1
+uniform float estuaryCurrentSpeed; // @slider -8 8 0.1 0.82
+uniform float estuaryFog; // @slider -0.225 0.375 0.001 0.029
+uniform float estuaryReflectionFade; // @slider -4.5 7.5 0.01 0.6
+uniform float estuaryCausticFade; // @slider -6 10 0.1 1.65
+uniform float estuaryBankCoolR; // @slider -1.5 2.5 0.01 0.19
+uniform float estuaryBankCoolG; // @slider -1.5 2.5 0.01 0.08
+uniform float estuaryBankCoolB; // @slider -1.5 2.5 0.01 0.51
+uniform float estuaryBankBrightR; // @slider -1.5 2.5 0.01 0.16
+uniform float estuaryBankBrightG; // @slider -1.5 2.5 0.01 0.78
+uniform float estuaryBankBrightB; // @slider -1.5 2.5 0.01 0.84
+uniform float estuaryCircuitR; // @slider -1.5 2.5 0.01 0.42
+uniform float estuaryCircuitG; // @slider -1.5 2.5 0.01 0.18
+uniform float estuaryCircuitB; // @slider -1.5 2.5 0.01 0.04
+uniform float estuarySeamR; // @slider -1.5 2.5 0.01 1
+uniform float estuarySeamG; // @slider -1.5 2.5 0.01 0.45
+uniform float estuarySeamB; // @slider -1.5 2.5 0.01 0.3
+uniform float estuaryBackdropR; // @slider -1.5 2.5 0.01 0.014
+uniform float estuaryBackdropG; // @slider -1.5 2.5 0.01 0.009
+uniform float estuaryBackdropB; // @slider -1.5 2.5 0.01 0.041
 uniform vec4 iLook;
 bool hasOption(int id){return (int(iLook.x)&(1<<(id-1)))!=0;}
 uniform vec3 iResolution;
@@ -24,7 +51,7 @@ void main() {
   vec2 p = (2. * gl_FragCoord.xy - iResolution.xy) / iResolution.y;
   p /= sceneZoom;
   float t = iTime;
-  float horizon = waterline + .14 * sin(p.x * 1.1 + t * .23) + p.x * .11;
+  float horizon = waterline + estuaryBankSwell * sin(p.x * estuaryBankFreq + t * estuaryBankSpeed) + p.x * estuaryBankSlope;
   float delta = hasOption(3) ? smoothstep(-.9,1.1,p.x) : 0.;
   horizon += delta * .08 * sin(t * .31 + p.x * 2.6);
   float bankDistance = p.y - horizon;
@@ -32,8 +59,8 @@ void main() {
   float reflected = 1. - smoothstep(-.035,.0,bankDistance);
   float ripple = 0.;
   if (reflected > 0.) {
-    float swell = sin(reflectionDepth*39. - t*1.6 + p.x*2.8);
-    ripple = waterChop*(swell + (.23 + .13*swell)*sin(reflectionDepth*85. + t*1.1 - p.x*5.));
+    float swell = sin(reflectionDepth*estuarySwellFreq - t*estuarySwellSpeed + p.x*2.8);
+    ripple = waterChop*(swell + (.23 + .13*swell)*sin(reflectionDepth*estuaryRippleFreq + t*estuaryRippleSpeed - p.x*5.));
   }
   p.x += reflected * (.007+.046*smoothstep(.03,1.,reflectionDepth)) * ripple;
   float water = .074 + .025 * sin(p.x * 2.3 + t * .4);
@@ -45,7 +72,7 @@ void main() {
   float bass = textureLod(iAudio, vec2(.005,.5), 0.).r;
   float mids = textureLod(iAudio, vec2(.08,.5), 0.).r;
   float treble = textureLod(iAudio, vec2(.29,.5), 0.).r;
-  vec2 q = vec2(x * 1.9, z * .92 + t * .82);
+  vec2 q = vec2(x * 1.9, z * .92 + t * estuaryCurrentSpeed);
   // The reflected current lags behind the upper mesh in the midrange.
   q.x += relief * .23 * iBands.y * sin(.41*q.y - t*.53 - reflected*.85);
   q += relief * vec2(.74 * sin(q.y * .46 + q.x * .48 + 1.),
@@ -68,10 +95,10 @@ void main() {
   float pulse = .5 + .5 * sin(q.x * .35 - q.y * .44 + t * .69);
   float pulseSquared = pulse * pulse;
   float current = pulseSquared * pulseSquared;
-  vec3 bank = mix(vec3(.19,.08,.51), vec3(.16,.78,.84), .80);
-  if(circuit)bank=vec3(.42,.18,.040);
-  vec3 seam = mix(bank, vec3(1.,.45,.30), current * .78);
-  float fog = smoothstep(0., .16, shoreDistance) * exp(-.029 * z);
+  vec3 bank = mix(vec3(estuaryBankCoolR,estuaryBankCoolG,estuaryBankCoolB), vec3(estuaryBankBrightR,estuaryBankBrightG,estuaryBankBrightB), .80);
+  if(circuit)bank=vec3(estuaryCircuitR,estuaryCircuitG,estuaryCircuitB);
+  vec3 seam = mix(bank, vec3(estuarySeamR,estuarySeamG,estuarySeamB), current * .78);
+  float fog = smoothstep(0., .16, shoreDistance) * exp(-estuaryFog * z);
   vec3 light = seam * (mesh * (.33 + .51 * current + .18 * mids) + node * (.35 + .45 * treble)) * fog;
   if(circuit){
     float gates=.5+.5*sin(dot(floor(q+.5),vec2(1.3,.73))-t*2.);
@@ -89,7 +116,7 @@ void main() {
     vec3 enamel = mix(bank * .4, mix(bank, vec3(1.,.48,.23), .58), facet);
     light = light * .56 + enamel * (.31 + .22 * current + .17 * mids) * fog * detail;
   }
-  light *= mix(vec3(1.),vec3(.49,.70,.79),reflected) * exp(-reflectionDepth*.6);
+  light *= mix(vec3(1.),vec3(.49,.70,.79),reflected) * exp(-reflectionDepth*estuaryReflectionFade);
   // Two crossing wave fronts concentrate light in the reflected grid.
   vec2 phase=vec2(p.x*12.+ripple*1.7-t*.46,reflectionDepth*24.+p.x*4.+t*.71);
   float fold=sin(phase.x+.8*sin(phase.y))+sin(phase.y+.62*cos(phase.x));
@@ -100,8 +127,8 @@ void main() {
   float glimmer=abs(reflectionDepth-water-.021*ripple);
   float ribbonWidth=45.+8.*ripple;
   light+=bank*reflected*exp(-glimmer*ribbonWidth)*(.048+.14*current)*causticas;
-  float surface=reflected*causticas*exp(-reflectionDepth*1.65);
+  float surface=reflected*causticas*exp(-reflectionDepth*estuaryCausticFade);
   light*=1.+surface*(.34*fresnel-.10);
   light+=mix(bank,vec3(.80,.95,1.),.32)*surface*caustic*(.11+.31*fresnel+.09*treble);
-  color = vec4(vec3(.014,.009,.041) + light + bank * shore, 1.);
+  color = vec4(vec3(estuaryBackdropR,estuaryBackdropG,estuaryBackdropB) + light + bank * shore, 1.);
 }

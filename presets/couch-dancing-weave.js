@@ -41,4 +41,4 @@ p.strokeWeight(.65);
 for(let y=0;y<h;y+=5){p.stroke(18,17,15,38);p.line(0,y,w,y);}
 for(let x=0;x<w;x+=6){p.stroke(251,228,184,25);p.line(x,0,x,h);}
 for(let y=0;y<h;y+=12)for(let x=0;x<w;x+=12){p.stroke(253,235,200,24);const shift=(Math.floor(y/12)%2)*6;p.line(x+shift,y,x+shift+5,y-4);}
-hint('C / clique: paleta do estofado');
+hint((globalThis.PutsI18n?.t('C / clique: paleta do estofado')??'C / clique: paleta do estofado'));

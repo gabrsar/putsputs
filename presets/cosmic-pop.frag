@@ -1,5 +1,32 @@
 #version 300 es
 precision highp float;
+uniform float motionVortexAmp; // @slider -6 6 0.01 0.84
+uniform float motionVortexFreq; // @slider -12 20 0.1 2.6
+uniform float motionVortexRate; // @slider -8 8 0.1 0.75
+uniform float motionRosetteRate; // @slider -2 2 0.01 0.12
+uniform float motionRosetteSway; // @slider -2.25 3.75 0.01 0.6
+uniform float motionRosetteSwayRate; // @slider -4 4 0.01 0.34
+uniform float comicPaperSpeed; // @slider -1.6 1.6 0.01 0.105
+uniform float comicSparkSize; // @slider -0.3325 0.6795 0.001 0.112
+uniform float comicSparkAmp; // @slider -0.12 0.2 0.001 0.047
+uniform float comicSparkRate; // @slider -32 32 0.1 3
+uniform float comicFloatAmp; // @slider -0.43 0.45 0.001 0.028
+uniform float comicFloatRate; // @slider -20 20 0.1 1.83
+uniform float comicSizeBase; // @slider -1.15 2.45 0.01 0.912
+uniform float comicPulseSize; // @slider -0.3 0.5 0.001 0.056
+uniform float comicGrain; // @slider -0.225 0.375 0.001 0.052
+uniform float comicPaperLemonR; // @slider -1.5 2.5 0.01 0.977
+uniform float comicPaperLemonG; // @slider -1.5 2.5 0.01 0.976
+uniform float comicPaperLemonB; // @slider -1.5 2.5 0.01 0.394
+uniform float comicPaperPeachR; // @slider -1.5 2.5 0.01 1
+uniform float comicPaperPeachG; // @slider -1.5 2.5 0.01 0.789
+uniform float comicPaperPeachB; // @slider -1.5 2.5 0.01 0.55
+uniform float comicPaperPinkR; // @slider -1.5 2.5 0.01 1
+uniform float comicPaperPinkG; // @slider -1.5 2.5 0.01 0.644
+uniform float comicPaperPinkB; // @slider -1.5 2.5 0.01 0.733
+uniform float comicPaperGoldR; // @slider -1.5 2.5 0.01 1
+uniform float comicPaperGoldG; // @slider -1.5 2.5 0.01 0.879
+uniform float comicPaperGoldB; // @slider -1.5 2.5 0.01 0.465
 // @element-color 344
 precision highp int;
 uniform vec3 iResolution;
@@ -30,10 +57,10 @@ float hash(vec2 p){
 }
 vec3 paper(float i){
  i=mod(i,4.);
- if(i<1.)return vec3(.977,.976,.394);
- if(i<2.)return vec3(1.,.789,.55);
- if(i<3.)return vec3(1.,.644,.733);
- return vec3(1.,.879,.465);
+ if(i<1.)return vec3(comicPaperLemonR,comicPaperLemonG,comicPaperLemonB);
+ if(i<2.)return vec3(comicPaperPeachR,comicPaperPeachG,comicPaperPeachB);
+ if(i<3.)return vec3(comicPaperPinkR,comicPaperPinkG,comicPaperPinkB);
+ return vec3(comicPaperGoldR,comicPaperGoldG,comicPaperGoldB);
 }
 // Orthographic rays in toy space. Keep just the front intersection and
 // its gradient, so even the small parts occlude one another as they turn.
@@ -146,31 +173,31 @@ void main(){
   float radius=length(p);
   p*=1.-.078*bassScale*sound.x;
   float turn=.055*midSwing*sound.y;
-  if(Arranjo>.5 && Arranjo<1.5)turn+=.84*sin(2.6*radius-.75*iTime);
+  if(Arranjo>.5 && Arranjo<1.5)turn+=motionVortexAmp*sin(motionVortexFreq*radius-motionVortexRate*iTime);
   else if(Arranjo>1.5){
-    float sector=abs(mod(atan(p.y,p.x+1e-6)+.12*iTime,1.047198)-.523599);
+    float sector=abs(mod(atan(p.y,p.x+1e-6)+motionRosetteRate*iTime,1.047198)-.523599);
     p=radius*(1.-.078*bassScale*sound.x)*vec2(cos(sector),sin(sector));
-    turn+=.6*sin(.34*iTime);
+    turn+=motionRosetteSway*sin(motionRosetteSwayRate*iTime);
   }
   p=mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*p;
  float row=floor((-p.y+42.)/109.);
  p.x+=mix(-8.,60.,mod(row,2.));
  vec2 id=vec2(floor(p.x/141.+.5),row);
  vec2 q=(p-vec2(id.x*141.,-row*109.-12.))/unit;
- float beat=t*.105;
+ float beat=t*comicPaperSpeed;
  vec3 bg=mix(paper(floor(beat)),paper(floor(beat)+1.),smoothstep(.62,1.,fract(beat)));
  float phase=TAU*hash(id+17.);
  float kind=figura>.5?round(figura)-1.:mod(id.x+2.*id.y,5.);
  vec2 star=abs(q-vec2(.87,.82));
- float sparkle=.112+.047*sin(t*3.+phase)+.075*audio.z;
+ float sparkle=comicSparkSize+comicSparkAmp*sin(t*comicSparkRate+phase)+.075*audio.z;
  float crossShape=sqrt(star.x)+sqrt(star.y);
- vec3 col=mix(bg,cream,1.-smoothstep(sqrt(sparkle),sqrt(sparkle)+pixel*2.,crossShape));
- q.y+=.028*sin(1.83*t+phase);
+ vec3 col=mix(bg,cream,1.-smoothstep(sqrt(max(0.,sparkle)),sqrt(max(0.,sparkle))+pixel*2.,crossShape));
+ q.y+=comicFloatAmp*sin(comicFloatRate*t+phase);
  // Scale about the toy's center, keeping grid spacing and paper fixed.
  float drive=mix(audio.x,audio.y,.35*hash(id+9.));
- float size=.912+.036*sin(3.2*t+phase)+.056*drive*(2.-drive);
- q/=size;
- pixel/=size;
+ float size=comicSizeBase+.036*sin(3.2*t+phase)+comicPulseSize*drive*(2.-drive);
+ q/=max(.001,size);
+ pixel/=max(.001,size);
  if(dot(q,q)<1.01){
   // Ease into the rotation independently, then maintain a steady speed.
   float grit=hash(floor(q*58.));
@@ -219,7 +246,7 @@ void main(){
   }
   if(edge>=0.)col=mix(col,ink,1.-smoothstep(.006,.006+pixel,edge));
  }
- color=vec4(col+.052*(hash(gl_FragCoord.xy)-.5),1.);
+ color=vec4(col+comicGrain*(hash(gl_FragCoord.xy)-.5),1.);
   if(dynamicColors())return;
   vec3 lit=max(color.rgb,vec3(0.));
   float gleam=max(lit.r,max(lit.g,lit.b));

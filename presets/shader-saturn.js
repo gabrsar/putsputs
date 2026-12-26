@@ -2985,7 +2985,7 @@ const brightStars = [
   const unitPx=pw<ph?min(pw/538,ph/788):min(pw/980,ph/640),W=pw/unitPx,H=ph/unitPx;
   ctx.setTransform(unitPx,0,0,unitPx,0,0);ctx.clearRect(0,0,W,H);
   const white='#fff1d9',ice='#8ee9ff',amber='#ffbb59',red='#ff5841',green='#77ffbf';
-  const pt=!document.documentElement.lang||document.documentElement.lang.startsWith('pt');
+  const tr=globalThis.PutsI18n?.t??(value=>value);
   const {info,eye,region,u,f}=cam;
   const label=(str,x,y,size,col,align='center')=>{
    ctx.fillStyle=col;ctx.textAlign=align;ctx.font='600 '+size+'px Space, monospace';
@@ -3011,25 +3011,25 @@ const brightStars = [
    if(!mode||opacity<=0||o.model===1)return;
    const facts=[
     null,
-    ['DÁFNIS','DAPHNIS','O gelo da borda interna ultrapassa Dáfnis.','Ice on the inner edge overtakes Daphnis.','PIA17212  /  KEELER   42 km'],
-    ['EQUINÓCIO','EQUINOX','A sombra revela ondas de até 1,5 km de altura.','The shadows reveal waves up to 1.5 km tall.','KEELER  /  2009'],
-    ['PANDORA','PANDORA','Pandora orbita logo além do anel F.','Pandora orbits just outside the F ring.','PIA21055  /  ISS NAC   240 m/px'],
-    ['PROMETEU','PROMETHEUS','A gravidade de Prometeu abre canais no anel F.','Prometheus carves channels in the F ring.','F RING PATTERNS  /  2009'],
-    ['HIPÉRION','HYPERION','Muitas crateras de Hipérion têm o fundo escuro.','Many of Hyperion’s craters have dark floors.','PIA07740  /  2005'],
-    ['ENCÉLADO','ENCELADUS','O gelo escapa por fraturas no polo sul.','Ice escapes from fractures near the south pole.','ISS  /  149° – 155°'],
-    ['ANEL E','E RING','A luz refletida por Saturno revela a face escura.','Reflected light from Saturn reveals the night side.','PIA08337  /  ISS'],
-    ['JANO','JANUS','Estas faixas guardam décadas de órbitas.','The wave records decades of orbital history.','PIA21627  /  2:1   96 233 km'],
-    ['ANEL C','C RING','O interior de Saturno faz o anel ondular.','Oscillations inside Saturn send waves into its rings.','W84.64  /  84 644 km   ·   90×'],
-    ['BLÉRIOT','BLÉRIOT','A hélice revela uma lua escondida no anel.','The moonlet leaves a trace larger than itself.','A  /  BLÉRIOT'],
-    ['ALDEBARÃ','ALDEBARAN','A luz da estrela revela a concentração de gelo.','Starlight reveals concentrations of ice.','ISS  /  2006'],
-    ['POLO NORTE','NORTH POLE','O jato mantém seis lados enquanto as nuvens circulam.','Clouds stream around the six sides of the polar jet.','ISS  /  2013  ·  '+(pt?'LAPSO DE TEMPO':'TIME LAPSE')],
-    ['TERRA','EARTH','A Terra é um ponto de luz além dos anéis.','Earth is a point of light beyond the rings.','HORIZONS  /  2013-07-19'],
-    ['DESPEDIDA','FAREWELL','Saturno vai ocultar Encélado.','Enceladus is about to pass behind Saturn.','ISS NAC  /  2017'],
-    ['TRÂNSITO','TRANSIT','Anéis estreitos projetam sombras largas.','Thin rings cast wide shadows.','ISS  /  SATURN'],
-    ['EQUINÓCIO','EQUINOX','Uma perturbação em 1983 pode ter deixado estas ondas.','A disturbance in 1983 may have left these ripples.','PIA11664  /  2009'],
-    ['ENCKE','ENCKE','Três anéis finos ocupam esta divisão.','Three ringlets thread the Encke gap.','ISS  /  2013'],
-    ['ANEL B','B RING','O contraste das marcas radiais depende da luz.','The contrast of spokes depends on the viewing angle.','ISS  /  SPOKES'],
-    ['TRANSMISSÃO','TRANSMISSION','Por baixo, as faixas mais opacas ficam escuras.','From the unlit side, dense bands look dark.','ISS  /  2005']
+    ['DÁFNIS','O gelo da borda interna ultrapassa Dáfnis.','PIA17212  /  KEELER   42 km'],
+    ['EQUINÓCIO','A sombra revela ondas de até 1,5 km de altura.','KEELER  /  2009'],
+    ['PANDORA','Pandora orbita logo além do anel F.','PIA21055  /  ISS NAC   240 m/px'],
+    ['PROMETEU','A gravidade de Prometeu abre canais no anel F.','F RING PATTERNS  /  2009'],
+    ['HIPÉRION','Muitas crateras de Hipérion têm o fundo escuro.','PIA07740  /  2005'],
+    ['ENCÉLADO','O gelo escapa por fraturas no polo sul.','ISS  /  149° – 155°'],
+    ['ANEL E','A luz refletida por Saturno revela a face escura.','PIA08337  /  ISS'],
+    ['JANO','Estas faixas guardam décadas de órbitas.','PIA21627  /  2:1   96 233 km'],
+    ['ANEL C','O interior de Saturno faz o anel ondular.','W84.64  /  84 644 km   ·   90×'],
+    ['BLÉRIOT','A hélice revela uma lua escondida no anel.','A  /  BLÉRIOT'],
+    ['ALDEBARÃ','A luz da estrela revela a concentração de gelo.','ISS  /  2006'],
+    ['POLO NORTE','O jato mantém seis lados enquanto as nuvens circulam.','ISS  /  2013  ·  '+tr('LAPSO DE TEMPO')],
+    ['TERRA','A Terra é um ponto de luz além dos anéis.','HORIZONS  /  2013-07-19'],
+    ['DESPEDIDA','Saturno vai ocultar Encélado.','ISS NAC  /  2017'],
+    ['TRÂNSITO','Anéis estreitos projetam sombras largas.','ISS  /  SATURN'],
+    ['EQUINÓCIO','Uma perturbação em 1983 pode ter deixado estas ondas.','PIA11664  /  2009'],
+    ['ENCKE','Três anéis finos ocupam esta divisão.','ISS  /  2013'],
+    ['ANEL B','O contraste das marcas radiais depende da luz.','ISS  /  SPOKES'],
+    ['TRANSMISSÃO','Por baixo, as faixas mais opacas ficam escuras.','ISS  /  2005']
    ];
    // Keep the lower third clear of the player while its controls are up.
    const ui=document.body?.classList.contains('chrome-idle')||!document.getElementById('visual-screen')?0:1;
@@ -3039,20 +3039,22 @@ const brightStars = [
    const grad=ctx.createLinearGradient(0,y-69,0,H);
    grad.addColorStop(0,'rgba(0,0,0,0)');grad.addColorStop(1,'rgba(0,2,7,.60)');
    ctx.fillStyle=grad;ctx.fillRect(0,y-69,W,H-y+69);
-   const title=entry[pt?0:1];
-   label(title,x,y-21,10.8,'#e5c49a','left');
-   ctx.fillStyle='#fffaf4';ctx.textAlign='left';ctx.shadowColor='#030609';ctx.shadowBlur=4;
+   const title=tr(entry[0]);
+   const rtl=document.documentElement.dir==='rtl',edge=rtl?W-x:x,align=rtl?'right':'left';
+   ctx.direction=rtl?'rtl':'ltr';
+   label(title,edge,y-21,10.8,'#e5c49a',align);
+   ctx.fillStyle='#fffaf4';ctx.textAlign=align;ctx.shadowColor='#030609';ctx.shadowBlur=4;
    ctx.font='400 16px -apple-system, BlinkMacSystemFont, sans-serif';
-   ctx.fillText(entry[pt?2:3],x,y+2,W*.77);
+   ctx.fillText(tr(entry[1]),edge,y+2,mode===2&&id===11?W-2*x-174:W*.85);
    if(mode===2){
     const miles=o.units===2||(!o.units&&/^en-US/i.test(document.documentElement.lang||navigator.language));
-    const data=(miles?entry[4].replace('42 km','26 mi').replace('96 233 km','59 796 mi').replace('84 644 km','52 595 mi').replace('240 m/px','787 ft/px'):entry[4])+(o.saturnRaw===1?'  ·  RAW':'');
-    label(data+'  /  '+(pt?'INTERPRETAÇÃO':'INTERPRETATION'),x,y+25,10.7,'#ccced1','left');
+    const data=(miles?entry[2].replace('42 km','26 mi').replace('96 233 km','59 796 mi').replace('84 644 km','52 595 mi').replace('240 m/px','787 ft/px'):entry[2])+(o.saturnRaw===1?'  ·  RAW':'');
+    label(data+'  /  '+tr('INTERPRETAÇÃO'),edge,y+25,10.7,'#ccced1',align);
     if(id===11){
-     const curve=[];
-     for(let k=0;k<=160;k++)curve.push(W*.76+k,y-37*exp(-starTau((k/160-.5)*114.36)/.326));
+     const curve=[],left=rtl?x:W-x-160;
+     for(let k=0;k<=160;k++)curve.push(left+k,y-37*exp(-starTau((k/160-.5)*114.36)/.326));
      line(curve,'#9bbac8',1.4);
-     const offset=W*.76+160*f;
+     const offset=left+160*f;
      line([offset,y+2,offset,y-42],'#ffdfae');
     }
    }
@@ -3090,8 +3092,7 @@ const brightStars = [
   };
   const distance=hypot(...eye),speed=sqrt(mu/(distance*R));
   const alt=distance*(R-1/hypot(eye[2]/R,eye[1]/polar));
-  const place=cam.kind==='squall'?(pt?'GRANDE TEMPESTADE':'GREAT STORM'):cam.kind==='aurora'?(pt?'AURORA BOREAL':'NORTHERN AURORA'):cam.k>=0?(pt?moonTitles[cam.k]:region):
-    pt?region:region.replace('ANEL','RING').replace('POLO NORTE','NORTH POLE').replace('SATURNO','SATURN');
+  const place=cam.kind==='squall'?tr('GRANDE TEMPESTADE'):cam.kind==='aurora'?tr('AURORA BOREAL'):tr(cam.k>=0?moonTitles[cam.k]:region);
   // Arc lengths, tick marks and the two engraved readouts share one
   // visor radius. World-locked brackets below use the true camera projection.
   const reveal=isArrival(cam.kind)?max(
@@ -3101,7 +3102,7 @@ const brightStars = [
    smooth(470,509,u)*(1-smooth(1545,1575,u))):1-smooth(6,13,u);
   const glance=clamp(abs(yaw)*2+abs(pitch)*2+abs(cam.zoom-1));
   const opacity=full?.91:risk?.92:local?small?.48:.76:max(reveal,glance)*(small?.55:.79);
-  const family=cam.journey===1?'RING CHASE':cam.journey===3?'RING CALM':cam.journey===4?'ICE RIDER':'SATURN  /  VI';
+  const family=cam.journey===1?'RING CHASE':cam.journey===3?'RING CALM':cam.journey===4?'ICE RIDER':tr('SATURNO')+'  /  VI';
   const arcH=min(H*.255,193),radius=arcH*4.5,mid=H*.478;
   const ink='#01111e',narrow=W<730;
   function trace(points,col,alpha,width=1){
@@ -3139,13 +3140,13 @@ const brightStars = [
    ctx.save();ctx.globalAlpha=opacity;
    ctx.translate(7*sin(yaw)+3*sin(cam.bank),-6*sin(pitch));
    const high=local?cam.eyeM[1]/6:Math.log10(max(1,alt))/3-1;
-   rail(false,family,warp>.01?(pt?'TRANSFERÊNCIA':'TRANSFER'):place,
-    local?[pt?'PLANO DO ANEL':'RING PLANE',units(cam.eyeM[1],true,false,1)]:
-     [pt?'ALTITUDE  ·  SATURNO':'ALTITUDE  ·  SATURN',units(alt)],-high);
-   rail(true,local?(pt?'VEL. RELATIVA':'REL. VELOCITY'):(pt?'VEL. CIRCULAR':'CIRCULAR SPEED'),
+   rail(false,family,warp>.01?tr('TRANSFERÊNCIA'):place,
+    local?[tr('PLANO DO ANEL'),units(cam.eyeM[1],true,false,1)]:
+     [tr('ALTITUDE  ·  SATURNO'),units(alt)],-high);
+   rail(true,local?tr('VEL. RELATIVA'):tr('VEL. CIRCULAR'),
     local?units(info.speed,true,true):units(speed,false,true),
-    local?[pt?'ALTITUDE  ·  SATURNO':'ALTITUDE  ·  SATURN',units(alt)]:
-     [pt?'RAIO ORBITAL':'ORBITAL RADIUS',units(distance*R)],
+    local?[tr('ALTITUDE  ·  SATURNO'),units(alt)]:
+     [tr('RAIO ORBITAL'),units(distance*R)],
     1-2*clamp(local?info.speed/30:speed/31));
    if(full||local&&!small){
     const span=narrow?78:122;
@@ -3157,8 +3158,8 @@ const brightStars = [
     }
     trace([-6,-4,0,1,6,-4],amber,.92,1.55);
     if(full){
-     const motion=local?(pt?'ÓRBITA   ':'ORBIT   ')+units(speed,false,true):
-       (pt?'TEMPO VISUAL   ':'VISUAL TIME   ')+new Date(1000*cam.seconds).toISOString().slice(11,19);
+     const motion=local?(tr('ÓRBITA')+'   ')+units(speed,false,true):
+       (tr('TEMPO VISUAL')+'   ')+new Date(1000*cam.seconds).toISOString().slice(11,19);
      label('FOV  '+fmt(2*Math.atan(cam.lens*w/h)*180/PI)+'°    '+fmt(cam.zoom,1)+'×    /    '+motion,0,21,11,ice);
     }
    }
@@ -3188,7 +3189,7 @@ const brightStars = [
   if(risk&&(!small||risk===2)){
    const p=screen(cam,add(info.obstacle||info.rock,cam.eyeM,-1),W,H);
    if(!p||p[0]<0||p[0]>W||p[1]<0||p[1]>H)return;
-   const title=evasive?(pt?'DESVIO':'EVASION'):risk===2?(pt?'RISCO DE IMPACTO':'IMPACT RISK'):(pt?'ATENÇÃO':'CAUTION');
+   const title=evasive?tr('DESVIO'):risk===2?tr('RISCO DE IMPACTO'):tr('ATENÇÃO');
    const delta=risk===2?max(0,info.contact):info.closest;
    ctx.save();ctx.globalAlpha=smooth(.14,.49,info.closest)*(1-smooth(2.68,3.2,info.closest));
    mark(p,title,fmt(delta,1)+' s  ·  '+units(info.closing,true,true),accent,29);
@@ -3218,7 +3219,7 @@ const brightStars = [
     smooth(.65,1.35,age)*(1-smooth(5.5,6.5,age));
    if(alpha>0){
     ctx.save();ctx.globalAlpha=alpha;
-    const name=pt?titles[i]:catalog[i].name.toUpperCase();
+    const name=tr(titles[i]);
     mark(p,name,units(km,false,false,0),ice);
     ctx.restore();
    }
@@ -3436,7 +3437,7 @@ const brightStars = [
   cam.planets=catalog.map((m,i)=>{
    const v=add(turn(add(m.position,m.velocity,cam.seconds),-angle),eye,-R);
    const d=unit(v),km=hypot(...v);
-   const gain=cam.kind==='earth'?1.85:1;
+   const gain=cam.kind==='earth'?(a.presetParams?.saturnEarthStarGain??1.85):1;
    lights.set([...d,min(1.6,2.55*gain*10**(-m.mag*.24))],4*i);
    return {d,km};
   });
@@ -3462,7 +3463,7 @@ const brightStars = [
    const z=unit(add(add(mul(dir,cos(angle)),lateral,sin(angle)),vertical,lift));
    const x=unit(cross(z,axis)),y=cross(x,z);
    frame=[...x,...y,...z];
-   const d=(camera===3?10.5:15)+3.3*sin(.15*u);
+   const d=(camera===3?10.5:15)+(a.presetParams?.saturnSurveyCraftDrift??3.3)*sin(.15*u);
    const depth=d*.56/max(.09,cam.lens);
    const offset=.74+.33*sin(.13*u);
    cam.shipM=add(add(mul(dir,depth),lateral,-depth*cam.lens*offset),vertical,-depth*cam.lens*.23);

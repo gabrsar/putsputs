@@ -1,5 +1,16 @@
 #version 300 es
 precision highp float;
+uniform float ribbonOrbit; // @slider -0.875 0.925 0.01 0.092
+uniform float ribbonDolly; // @slider -1.55 1.65 0.01 0.174
+uniform float ribbonDollyCross; // @slider -0.75 1.25 0.01 0.16
+uniform float ribbonAmbientBase; // @slider -0.45 0.75 0.001 0.032
+uniform float ribbonAmbientRange; // @slider -3 5 0.01 1.13
+uniform float ribbonBlueR; // @slider -1.5 2.5 0.01 0.136
+uniform float ribbonBlueG; // @slider -1.5 2.5 0.01 0.33
+uniform float ribbonBlueB; // @slider -1.5 2.5 0.01 1
+uniform float ribbonMagentaR; // @slider -1.5 2.5 0.01 0.5
+uniform float ribbonMagentaG; // @slider -1.5 2.5 0.01 0.042
+uniform float ribbonMagentaB; // @slider -1.5 2.5 0.01 1
 // @element-color 264
 precision highp int;
 uniform vec3 iResolution;
@@ -69,7 +80,7 @@ vec3 s07Ribbon(vec3 ray, float eye, float left, float right, float depth,
   d=max(d,exterior);
   float bloom=.256*bell(d/.008)+.114*bell(d/.024)+.039*bell(d/.074);
   float field=bell(exterior/.15);
-  vec3 tintRGB=mix(vec3(.136,.33,1.),vec3(.50,.042,1.),smoothstep(.05,.58,tint));
+  vec3 tintRGB=mix(vec3(ribbonBlueR,ribbonBlueG,ribbonBlueB),vec3(ribbonMagentaR,ribbonMagentaG,ribbonMagentaB),smoothstep(.05,.58,tint));
   tintRGB=mix(tintRGB,vec3(1.,.038,.69),smoothstep(.53,.96,tint));
   tintRGB=elementColor(floor(n+.5),tintRGB);
   float shine=sat((power-.27)*.88);
@@ -90,8 +101,8 @@ vec3 scene07(vec2 p) {
   float magenta=smoothstep(3.25,4.46,time)*(1.-smoothstep(7.61,9.86,time));
   float quiet=smoothstep(6.57,7.66,time)*(1.-smoothstep(7.66,8.65,time));
   float twist=turn+.055*mid;
-  float orbit=.092*sin(phase)+.08*mid;
-  float dolly=.174*sin(phase)+.16*crossOver;
+  float orbit=ribbonOrbit*sin(phase)+.08*mid;
+  float dolly=ribbonDolly*sin(phase)+ribbonDollyCross*crossOver;
   vec3 ray=vec3(p,1.86);
   ray.xy=rot(-.038*sin(phase))*ray.xy;
   ray.xz=rot(orbit)*ray.xz;
@@ -109,7 +120,7 @@ vec3 scene07(vec2 p) {
   float throat=1.62*bend+.48*h+1.11*h*abs(h);
   float span=mix(openSpan,throat,twist);
   float z=1.+1.96*bell(h*3.7);
-  float light=.032+1.13*smoothstep(-.18,.64,h);
+  float light=ribbonAmbientBase+ribbonAmbientRange*smoothstep(-.18,.64,h);
   light=mix(light,.30+.25*abs(h)+.065*bell(5.*h),crossOver);
   light=mix(light,.45+.82*bell((h-.19)*2.7),turn);
   light+=.65*low*bell(7.*h);

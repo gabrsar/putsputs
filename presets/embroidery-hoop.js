@@ -307,7 +307,7 @@ function drawBloom(){
     fallbackEnergy = Math.max(fallbackEnergy, a.visualLevel ? a.visualLevel(db) : clamp((db + 80) / 55));
   }
   const music = a.music || {};
-  const response = 1 - Math.exp(-dt / .24);
+  const response = 1 - Math.exp(-dt / (a.presetParams?.stitchResponse??.24));
   raster.energy += (clamp(music.energy ?? fallbackEnergy) - raster.energy) * response;
   raster.color += (frequency * 124 + (music.trend ?? 0) * 15 - raster.color) * response;
   const threadHue = length => a.elementHue?.(Math.floor(length/spoolLength)*3) ?? ((model&16?length*470:390) + raster.color + length * 132 + Math.sin(length * 7) * 20) % 360;
@@ -414,7 +414,7 @@ function drawBloom(){
   for (let i = 0; i < segments; i++) {
     const u = (i + .5) / segments;
     const angle = heading + Math.sin(u * 8 - raster.time * 3.2) * (.24 + (.28 + envelope * .30) * u)
-      + Math.sin(u * 4.8) * .65 * u;
+      + Math.sin(u * 4.8) * (a.presetParams?.stitchTailCurl??.65) * u;
     const nextX = tailX + Math.cos(angle) * tailLength / segments;
     const nextY = tailY + Math.sin(angle) * tailLength / segments;
     strand.push({ x0: tailX, y0: tailY, x1: nextX, y1: nextY, hue: threadHue(raster.used + u * remaining) });
@@ -468,7 +468,7 @@ function drawBloom(){
   p.ellipse(nx, ny, 2.6, 2.6);
 
   if (a.showHUD) {
-    const hint = 'N / clique: outro pano · a agulha puxa o fio a cada ponto';
+    const hint = (globalThis.PutsI18n?.t('N / clique: outro pano · a agulha puxa o fio a cada ponto')??'N / clique: outro pano · a agulha puxa o fio a cada ponto');
     p.push();
     p.resetMatrix();
     p.colorMode(p.RGB, 255);

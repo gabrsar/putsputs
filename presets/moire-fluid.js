@@ -65,7 +65,7 @@ for(let mesh=0;mesh<2;mesh++){
   const gradient=drift(id+'gradient',20,-70,70,8,20);
   const ratio=drift(id+'ratio',1,.82,1.24,8,19);
   const offset=drift(id+'offset',0,-35,35,7,17);
-  const driftCenter=.61*Math.sin(phase*.22+mesh*2.7);
+  const driftCenter=.61*Math.sin(phase*(a.presetParams?.moireCenterPace??.22)+mesh*2.7);
   g.push();g.rotate(s.angles[mesh]);g.scale(ratio,1/ratio);g.translate(0,offset);
   const meshHue=a.elementHue?.(mesh,mesh===1);
   for(let line=-58;line<=58;line++){
@@ -92,7 +92,7 @@ for(let mesh=0;mesh<2;mesh++){
       const arch=Math.sin(x/extent*Math.PI+phase*.15)*s.low*18;
       if(rings){
         const angle=j/samples*Math.PI*2;
-        const r=radius+Math.sin(angle*3+phase*.63+line*.13)*value*(8+s.high*15);
+        const r=radius+Math.sin(angle*3+phase*.63+line*.13)*value*((a.presetParams?.moirePetalRelief??8)+s.high*15);
         const eccentricity=mesh?1.06:.93;
         g.vertex(Math.cos(angle)*r+(mesh?1:-1)*extent*.095,Math.sin(angle)*r*eccentricity);
       }else if(fan){

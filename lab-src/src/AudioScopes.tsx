@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { useEffect, useRef, useState, useSyncExternalStore } from 'react';
 import { bands } from './engine';
 import type { Telemetry } from './telemetry';
@@ -79,8 +80,8 @@ export function AudioScopes({ feed }: { feed: Telemetry['audio'] }) {
   }, [feed]);
 
   return <div className="scopes">
-    <div><span>WAVEFORM</span><canvas ref={waveform} aria-label="Forma de onda"/></div>
-    <div><span>ESPECTRO</span><canvas ref={spectrum} aria-label="Espectro de frequências"/></div>
+    <div><span>{t('Forma de onda')}</span><canvas ref={waveform} aria-label={t('Forma de onda')}/></div>
+    <div><span>{t('Espectro')}</span><canvas ref={spectrum} aria-label={t('Espectro de frequências')}/></div>
   </div>;
 }
 
@@ -98,7 +99,7 @@ export function AudioBands({ feed, manualMode, onManual, onBand }: BandsProps) {
   return <div className="bands">{bands.map((band, i) => {
     const value = levels[i];
     return <div className={'band band-' + i} key={band}>
-      <button className="band-name" onClick={() => onBand(band)}>{band}</button>
+      <button className="band-name" title={t(['Graves','Médios','Agudos'][i])} onClick={() => onBand(band)}>{band}</button>
       <strong>{Number.isFinite(value) ? value.toFixed(2) : '—'}</strong>
       {manualMode
         ? <input aria-label={band} type="range" min="0" max="3" step=".01" value={manual[i]} onChange={event => {

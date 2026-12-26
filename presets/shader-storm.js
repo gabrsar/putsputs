@@ -503,7 +503,7 @@ if(dynamicSky && flashes){
 const elapsed=now-(s.lastStrike??-5);
 const sinceMain=now-(s.lastMain??-5);
 // Track the upper envelope of attacks, with a lower bound for quiet passages.
-s.recentPeak=Math.max(strongest,s.recentPeak*Math.exp(-dt/5.5));
+s.recentPeak=Math.max(strongest,s.recentPeak*Math.exp(-dt/(a.presetParams?.stormPeakMemory??5.5)));
 const threshold=Math.max(.32,.89*s.recentPeak)/Math.sqrt(sensitivity);
 // Thunder onsets (seconds) and relative low-band strength in storm.mp3 v2.
 // Follow this layer even when another sound leads the mix or playback seeks.
@@ -665,7 +665,7 @@ for(let i=0;i<2;i++){
   const elapsed=age-e.delay;
   s.companions[k+1]=(s.origin-s.travel)*(.17+.44*e.plane);
   s.companions[k+2]=e.center;
-  s.companions[k+3]=elapsed<0?0:.52*Math.exp(-Math.abs(elapsed-e.duration)*12);
+  s.companions[k+3]=elapsed<0?0:.52*Math.exp(-Math.abs(elapsed-e.duration)*(a.presetParams?.stormCompanionFade??12));
 }
 gl.uniform4fv(uniforms['companions[0]'],s.companions);
 gl.uniform3f(uniforms.flight,s.wind??0,s.fly??0,s.wings??0);

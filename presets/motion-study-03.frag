@@ -1,5 +1,25 @@
 #version 300 es
 precision highp float;
+uniform float gasStartRadius; // @slider -2 3.6 0.01 0.77
+uniform float gasExpansion; // @slider -1.5 1.7 0.01 0.192
+uniform float gasOrbitAmp; // @slider -0.825 1.375 0.01 0.21
+uniform float gasOrbitSpeed; // @slider -4 4 0.01 0.18
+uniform float gasVignette; // @slider -2.25 3.75 0.01 0.47
+uniform float gasStarCoolR; // @slider -1.5 2.5 0.01 0.19
+uniform float gasStarCoolG; // @slider -1.5 2.5 0.01 0.99
+uniform float gasStarCoolB; // @slider -1.5 2.5 0.01 0.89
+uniform float gasStarWhiteR; // @slider -1.5 2.5 0.01 0.89
+uniform float gasStarWhiteG; // @slider -1.5 2.5 0.01 0.96
+uniform float gasStarWhiteB; // @slider -1.5 2.5 0.01 1
+uniform float gasHaloR; // @slider -1.5 2.5 0.01 1
+uniform float gasHaloG; // @slider -1.5 2.5 0.01 0.76
+uniform float gasHaloB; // @slider -1.5 2.5 0.01 0.27
+uniform float motionVortexAmp; // @slider -6 6 0.01 0.84
+uniform float motionVortexFreq; // @slider -12 20 0.1 2.6
+uniform float motionVortexRate; // @slider -8 8 0.1 0.75
+uniform float motionRosetteRate; // @slider -2 2 0.01 0.12
+uniform float motionRosetteSway; // @slider -2.25 3.75 0.01 0.6
+uniform float motionRosetteSwayRate; // @slider -4 4 0.01 0.34
 precision highp int;
 uniform vec3 iResolution;
 uniform float iTime;
@@ -66,7 +86,7 @@ vec2 s03dust(vec3 p) {
 // Integrate the near and far walls of an expanding, hollow ellipsoid.
 // Dust stretches along shear lines, while smaller eddies curl its edge.
 void s03shell(inout vec3 gas,inout float trans,vec2 p,float age,float serial) {
-  float radius=.77*exp2(.192*age);
+  float radius=gasStartRadius*exp2(gasExpansion*age);
   float life=smoothstep(.18,.35,radius)*(1.-smoothstep(1.35,2.75,radius));
   if(life<.001) return;
   float young=1.-smoothstep(.37,.81,radius);
@@ -80,7 +100,7 @@ void s03shell(inout vec3 gas,inout float trans,vec2 p,float age,float serial) {
   uv+=.23*tide+.085*filament;
   uv.x+=.12*sin(4.5*uv.y-1.2);
   uv.y+=.22*cos(4.1*uv.x+1.35);
-  float orbit=.21*sin(.18*age);
+  float orbit=gasOrbitAmp*sin(gasOrbitSpeed*age);
   float motion=age+.14*mid*sin(.85*t);
   vec3 drift=vec3(.033*motion,-.031*motion,serial*13.+.022*motion);
   float gain=life*(1.+.28*low);
@@ -138,7 +158,7 @@ vec3 s03stars(vec2 p,float index,float scale) {
   float twinkle=1.+(.09+.4*high)*sin(seed*71.+t*(1.+seed*3.));
   float luma=sq(focus)/(.28*px*px+sq(focus))*fade*twinkle;
   float shape=exp(-.86*r2)+.21*exp(-r2*.105)+.026*exp(-r2*.018);
-  vec3 tint=mix(vec3(.19,.99,.89),vec3(.89,.96,1.),smoothstep(.6,.98,hash(cell+31.)));
+  vec3 tint=mix(vec3(gasStarCoolR,gasStarCoolG,gasStarCoolB),vec3(gasStarWhiteR,gasStarWhiteG,gasStarWhiteB),smoothstep(.6,.98,hash(cell+31.)));
   return tint*(luma*shape*(.12+1.82*seed*seed));
 }
 
@@ -162,7 +182,7 @@ vec3 s03belt(vec2 p) {
     }
   }
   vec3 dust=mix(vec3(.83,.76,.87),vec3(1.,.82,.39),exp(-7.*x));
-  vec3 glow=vec3(1.,.76,.27)*(.32*halo+.38*exp(-x*23.-y*51.));
+  vec3 glow=vec3(gasHaloR,gasHaloG,gasHaloB)*(.32*halo+.38*exp(-x*23.-y*51.));
   glow+=vec3(1.,.87,.35)*exp(-sq(x/.032)-sq(y/.016))*.88;
   glow+=vec3(1.,1.,.8)*exp(-sq(x/.017)-sq(y/.009))*1.12;
   return glow+dust*(belt*2.45*exp(-.94*x*x));
@@ -186,7 +206,7 @@ vec3 scene03(vec2 p) {
   nebula+=vec3(.42,.12,.11)*smoothstep(1.65,4.5,d);
   vec3 stars=vec3(0.);
   for(int j=0;j<7;j++) stars+=s03stars(p,float(j),10.4);
-  float vignette=exp(-.47*dot(p,p));
+  float vignette=exp(-gasVignette*dot(p,p));
   return (nebula+stars*(1.29+.47*d))*vignette+s03belt(p);
 }
 void main(){
@@ -198,11 +218,11 @@ void main(){
   float radius=length(p);
   p*=1.-.078*bassScale*sound.x;
   float turn=.055*midSwing*sound.y;
-  if(Arranjo>.5 && Arranjo<1.5)turn+=.84*sin(2.6*radius-.75*iTime);
+  if(Arranjo>.5 && Arranjo<1.5)turn+=motionVortexAmp*sin(motionVortexFreq*radius-motionVortexRate*iTime);
   else if(Arranjo>1.5){
-    float sector=abs(mod(atan(p.y,p.x+1e-6)+.12*iTime,1.047198)-.523599);
+    float sector=abs(mod(atan(p.y,p.x+1e-6)+motionRosetteRate*iTime,1.047198)-.523599);
     p=radius*(1.-.078*bassScale*sound.x)*vec2(cos(sector),sin(sector));
-    turn+=.6*sin(.34*iTime);
+    turn+=motionRosetteSway*sin(motionRosetteSwayRate*iTime);
   }
   p=mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*p;
  color=vec4(clamp(scene03(p),0.,1.),1.);

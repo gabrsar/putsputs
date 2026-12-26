@@ -1,5 +1,15 @@
 #version 300 es
 precision highp float;
+uniform float copperWidth; // @slider -0.135 0.625 0.001 0.244
+uniform float copperLightFreq; // @slider -13.5 22.5 0.1 3.97
+uniform float copperLightSwell; // @slider -9.5 10.5 0.1 1.18
+uniform float copperBackFreq; // @slider -27 45 0.1 9
+uniform float copperBackR; // @slider -1.5 2.5 0.01 0.005
+uniform float copperBackG; // @slider -1.5 2.5 0.01 0.037
+uniform float copperBackB; // @slider -1.5 2.5 0.01 0.044
+uniform float copperBackdropGlowR; // @slider -1.5 2.5 0.01 0.095
+uniform float copperBackdropGlowG; // @slider -1.5 2.5 0.01 0.175
+uniform float copperBackdropGlowB; // @slider -1.5 2.5 0.01 0.04
 // @element-color 33
 precision highp int;
 uniform vec3 iResolution;
@@ -69,14 +79,14 @@ vec3 scene06(vec2 p) {
   // Rounded metal flutes, with a narrow white strip reflected in the
   // curved face and a dimmer secondary reflection on the return bevel.
   float focus=exp(-sq((xr-.15*b+.055-.22*mid)/.244));
-  float thick=clamp(.244*sqrt(espessura),.15,.34);
+  float thick=clamp(copperWidth*sqrt(espessura),.15,.34);
   float face=1.-smoothstep(thick-blur-.025,thick+blur+.025,abs(v));
   float lip=exp(-sq((v-thick)/(.048+.018*high+blur)));
   float crest=exp(-sq((v+.08)/(.07+blur)));
   float hair=exp(-sq((v+.36)/(.03+blur)));
   vec2 normal=normalize(vec2(v/thick,1.));
   float lobe=1.-smoothstep(max(0.,.164-3.2*blur),.24+3.2*blur,abs(normal.x+.245));
-  float light=.5+.5*cos(3.97*xr+1.18*swell+.6*b+z*1.2);
+  float light=.5+.5*cos(copperLightFreq*xr+copperLightSwell*swell+.6*b+z*1.2);
   float cold=smoothstep(.03,.345,z);
   vec3 shade=vec3(.006,.024,.029)+vec3(.012,.052,.065)*(1.-cold);
   vec3 green=mix(vec3(.045,.16,.178),vec3(.365,.428,.212),light);
@@ -113,7 +123,7 @@ vec3 scene06(vec2 p) {
   float dist=abs(offset);
   float facing=.5+.5*cos(TAU*hv);
   float envelope=exp(-sq((h-.8)/4.));
-  vec3 back=vec3(.005,.037,.044)+vec3(.095,.175,.04)*envelope*(.15+.66*facing)*(.78+.22*sin(x*9.));
+  vec3 back=vec3(copperBackR,copperBackG,copperBackB)+vec3(copperBackdropGlowR,copperBackdropGlowG,copperBackdropGlowB)*envelope*(.15+.66*facing)*(.78+.22*sin(x*copperBackFreq));
   back+=vec3(.014,.043,.08)*exp(-sq((h+3.)/1.35));
   float panel=(1.-smoothstep(.462,.553,dist))*(1.-smoothstep(2.07,2.16,abs(h-.37)));
   float spark=exp(-sq((offset+.04)/.104));

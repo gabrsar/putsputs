@@ -91,6 +91,21 @@ per_frame_1=rot=0.01*sin(time*2);
   assert.deepEqual(await page.evaluate(()=>probe.values.milkAdjustments),{'offset:rot':.04});
   await fixtures();
   await open(milk);await delta();
+  await mode.selectOption('factor');await edit('milk:rot',3.5);
+  await page.waitForFunction(()=>{
+   const info=MilkDrop.liveControls.get(probe.values);
+   return info?.frame&&Math.abs(info.computed.rot)>.002&&Math.abs(info.frame.rot-info.computed.rot*3.5)<1e-6;
+  });
+  await rot.evaluate(el=>{
+   const info=MilkDrop.liveControls.get(probe.values),mode=el.querySelector('select');
+   const before=info.frame.rot-info.computed.rot;
+   mode.value='delta';mode.dispatchEvent(new Event('change'));
+   if(Math.abs(probe.values.milkAdjustments['offset:rot']-before)>1e-7)throw Error('lost product');
+  });
+  await mode.selectOption('fixed');await edit('milk:rot',-1.25);
+  await page.waitForFunction(()=>MilkDrop.liveControls.get(probe.values).frame.rot===-1.25);
+  await mode.selectOption('delta');
+  assert.ok(await page.evaluate(()=>probe.values.milkAdjustments['offset:rot']<-1.2));
   await mode.selectOption('fixed');await edit('milk:rot',-.05);
   await page.waitForFunction(()=>MilkDrop.liveControls.get(probe.values).frame.rot===-.05);
   await mode.selectOption('auto');

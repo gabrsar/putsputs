@@ -52,7 +52,7 @@ for(let layer=0;layer<12;layer++){
   const u=j*Math.PI/240;
   const wave=(1-f)*Math.cos(k*(u-spin))+f*Math.cos(next*(u-spin));
   const lobe=(.05+energy*.28+mid*.08)*lobeDepth*wave*(model&256?direction:1);
-  const hatching=model&1?(.005+treble*.009)*Math.cos(u*72+layer*1.4):0;
+  const hatching=model&1?(.005+treble*.009)*Math.cos(u*(a.presetParams?.hatchFrequency??72)+layer*1.4):0;
   const radius=unit*r*(1+lobe+(.03+treble*.08+energy*.09)*(2*wave*wave-1)+bass*.12+hatching+front*(model&128?.135:.05)*(.65+.35*wave));
   const x=radius*Math.cos(u),y=radius*Math.sin(u);
   if(nib){
@@ -81,7 +81,7 @@ for(let layer=0;layer<12;layer++){
  }
  c.strokeStyle=hue==null?`rgba(171,203,255,${.14+energy*.54+front*.31})`:
   `hsl(${hue} 93% 63% / ${.76+energy*.21+front*.15})`;
- c.lineWidth=Math.max(.65,unit*(.0025+energy*.006+front*.003));
+ c.lineWidth=Math.max(.65,unit*((a.presetParams?.inkContourWidth??.0025)+energy*.006+front*.003));
  c.stroke(ring);
 }
 if(model&64){

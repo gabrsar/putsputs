@@ -1,5 +1,17 @@
 #version 300 es
 precision highp float;
+uniform float printStationSway; // @slider -2.4 2.4 0.01 0.26
+uniform float printPoreStart; // @slider -0.55 1.85 0.01 0.807
+uniform float printPoreContrast; // @slider 0.3 1.9 0.01 0.988
+uniform float printPaperR; // @slider -1.5 2.5 0.01 0.996
+uniform float printPaperG; // @slider -1.5 2.5 0.01 0.996
+uniform float printPaperB; // @slider -1.5 2.5 0.01 0.996
+uniform float motionVortexAmp; // @slider -6 6 0.01 0.84
+uniform float motionVortexFreq; // @slider -12 20 0.1 2.6
+uniform float motionVortexRate; // @slider -8 8 0.1 0.75
+uniform float motionRosetteRate; // @slider -2 2 0.01 0.12
+uniform float motionRosetteSway; // @slider -2.25 3.75 0.01 0.6
+uniform float motionRosetteSwayRate; // @slider -4 4 0.01 0.34
 // @element-color 353
 precision highp int;
 uniform vec3 iResolution;
@@ -59,7 +71,7 @@ vec3 scene17(vec2 p){
     vec2 q=aspect>=1.?p*vec2(224./aspect,126.):vec2(-p.y,p.x)*vec2(224.,126./aspect);
     q-=vec2(1.45,-.45);
     float r=length(q), aa=px*(aspect>=1.?max(126.,224./aspect):max(224.,126./aspect));
-    vec3 paper=vec3(.996);
+    vec3 paper=vec3(printPaperR,printPaperG,printPaperB);
     if(r<55.) return paper;
 
     float theta=atan(q.y,q.x)*16./TAU;
@@ -86,7 +98,7 @@ vec3 scene17(vec2 p){
         size*=smoothstep(dotStart-35.,dotStart-14.,station);
         size*=1.-smoothstep(dotEnd-1.,dotEnd+10.,station);
         if(size>.03 && index>=0. && abs(across)<size+aa*.6){
-            float dist=length(vec2(r-station,across+.26*sin(station)))-size;
+            float dist=length(vec2(r-station,across+printStationSway*sin(station)))-size;
             dist+=.58*(s17Noise(q*1.3)-.5);
             return mix(paper,vec3(.68,.862,.824),sat(.5-dist/aa));
         }
@@ -163,7 +175,10 @@ vec3 scene17(vec2 p){
     vec2 tooth=rot(.52)*fibre*vec2(.81,1.56);
     float pores=s17Noise(tooth);
     float falloff=sat(1.6-aa);
-    float holes=smoothstep(.807,.988,pores)*falloff;
+    float poresMask=printPoreStart<printPoreContrast
+      ? smoothstep(printPoreStart,printPoreContrast,pores)
+      : printPoreStart>printPoreContrast ? 1.-smoothstep(printPoreContrast,printPoreStart,pores) : step(printPoreStart,pores);
+    float holes=poresMask*falloff;
     ink=elementColor(mod(sector,32.),ink,mod(sector,8.)==0.);
     ink+=.049*(s17Noise(fibre*.57)-.5)+.042*(pores-.5);
     return mix(paper,ink,coat*(1.-holes));
@@ -177,11 +192,11 @@ void main(){
   float radius=length(p);
   p*=1.-.078*bassScale*sound.x;
   float turn=.055*midSwing*sound.y;
-  if(Arranjo>.5 && Arranjo<1.5)turn+=.84*sin(2.6*radius-.75*iTime);
+  if(Arranjo>.5 && Arranjo<1.5)turn+=motionVortexAmp*sin(motionVortexFreq*radius-motionVortexRate*iTime);
   else if(Arranjo>1.5){
-    float sector=abs(mod(atan(p.y,p.x+1e-6)+.12*iTime,1.047198)-.523599);
+    float sector=abs(mod(atan(p.y,p.x+1e-6)+motionRosetteRate*iTime,1.047198)-.523599);
     p=radius*(1.-.078*bassScale*sound.x)*vec2(cos(sector),sin(sector));
-    turn+=.6*sin(.34*iTime);
+    turn+=motionRosetteSway*sin(motionRosetteSwayRate*iTime);
   }
   p=mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*p;
  color=vec4(clamp(scene17(p),0.,1.),1.);

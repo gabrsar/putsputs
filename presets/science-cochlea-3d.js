@@ -171,7 +171,7 @@ for(let i=0;i<bins;i++){
 }
 const model=a.presetParams?.model??0;
 if(!(model&64))s.spin+=(a.dt??1/60)*((a.presetParams?.cochleaOrbit??0.085)+.13*(a.bass||0));
-const tilt=model&32?1.46:model&64?.62:.62+.09*Math.sin(.16*a.time);
+const tilt=model&32?1.46:model&64?.62:.62+(a.presetParams?.cochleaTiltDepth??.09)*Math.sin((a.presetParams?.cochleaTiltPace??.16)*a.time);
 gl.uniform1i(s.model,model);
 gl.uniform2f(s.sky,a.time*.19,a.mid||0);
 gl.uniform4f(s.view,s.spin,w/h,Math.cos(tilt),Math.sin(tilt));

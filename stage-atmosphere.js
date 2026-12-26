@@ -64,6 +64,7 @@
   gestureTimer=setTimeout(resetGesture,gesturePause);
  }
  function activity(event){
+  if(event.target?.closest?.('#quality-indicator'))return;
   // Preset changes dispatch a synthetic change on the hidden library selector.
   if(event.type==='change'&&['preset','band-layout'].includes(event.target.id)&&!event.isTrusted)return;
   if(event.type==='keydown'&&['ArrowLeft','ArrowRight'].includes(event.code)&&!event.target.closest('input,textarea,select,[contenteditable],.ace_editor'))return;

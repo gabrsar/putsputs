@@ -34,7 +34,7 @@ test('keeps the rendered preset after EEL and GLSL errors, then recovers',async(
   await replaceCode(page,'zoom = 1.02;\nq1 = bass;');
   await apply(page);
   await expect(status(page)).toContainText('Renderizando');
-  await page.getByRole('tab',{name:'Composite shader'}).click();
+  await page.getByRole('tab',{name:'Shader Composite'}).click();
   const previous=await pixels();
   await replaceCode(page,'shader_body {\n  ret = unknown_color;\n}');
   await apply(page);
@@ -73,12 +73,12 @@ test('uses actual manual band inputs, renders the mesh and maximizes the preview
   await page.getByRole('slider',{name:'bass',exact:true}).focus();
   await page.keyboard.press('End');
   await expect(page.locator('.band-0 strong')).toHaveText('3.00');
-  await page.getByRole('button',{name:'Alternar malha per-pixel'}).click();
+  await page.getByRole('button',{name:'Alternar malha por pixel'}).click();
   await expect(page.locator('.mesh-canvas')).toBeVisible();
-  await page.getByRole('button',{name:'Maximizar preview'}).click();
+  await page.getByRole('button',{name:'Maximizar prévia'}).click();
   await expect(page.getByRole('region',{name:'Editor',exact:true})).toHaveCount(0);
   await page.getByRole('button',{name:'Restaurar painéis'}).click();
-  await expect(page.getByRole('tab',{name:'Per-frame equations'})).toBeVisible();
+  await expect(page.getByRole('tab',{name:'Equações por quadro'})).toBeVisible();
 });
 
 test('loads examples, persists edits and opens the lessons with the solution collapsed',async({page})=>{
@@ -101,7 +101,7 @@ test('loads examples, persists edits and opens the lessons with the solution col
   await page.getByText('Solução',{exact:true}).click();
   await expect(page.getByRole('button',{name:'Carregar solução'})).toBeVisible();
   await page.getByRole('button',{name:'Carregar preset inicial'}).click();
-  await expect(page.getByRole('tab',{name:'Base parameters'})).toHaveAttribute('aria-selected','true');
+  await expect(page.getByRole('tab',{name:'Parâmetros base'})).toHaveAttribute('aria-selected','true');
 });
 
 test('imports HLSL and exports native JSON without requesting external assets',async({page})=>{
@@ -116,7 +116,7 @@ test('imports HLSL and exports native JSON without requesting external assets',a
   await page.locator('input[accept=".milk,.json"]').setInputFiles({name:'cor.milk',mimeType:'text/plain',buffer:Buffer.from(milk)});
   await expect(page.locator('.preset-link')).toContainText('cor');
   await expect(status(page)).toContainText('Renderizando');
-  await page.getByRole('tab',{name:'Composite shader'}).click();
+  await page.getByRole('tab',{name:'Shader Composite'}).click();
   await expect.poll(()=>page.locator('.frame-canvas').evaluate((e:HTMLCanvasElement)=>e.getContext('2d')!.getImageData(20,20,1,1).data[1])).toBeGreaterThan(140);
   await page.getByRole('button',{name:'Exportar',exact:true}).click();
   const download=page.waitForEvent('download');
@@ -204,8 +204,8 @@ test('edits the same preset in the single-page view and folds each section indep
   const unified = page.getByLabel('Código do preset em página única');
   await expect(unified.locator(':scope > .code-section')).toHaveCount(8);
 
-  const base = unified.getByRole('button', { name: 'Base parameters', exact: true });
-  const frame = unified.getByRole('button', { name: 'Per-frame equations', exact: true });
+  const base = unified.getByRole('button', { name: 'Parâmetros base', exact: true });
+  const frame = unified.getByRole('button', { name: 'Equações por quadro', exact: true });
   await base.click();
   await expect(base).toHaveAttribute('aria-expanded', 'false');
   await expect(frame).toHaveAttribute('aria-expanded', 'true');
@@ -228,15 +228,15 @@ test('edits the same preset in the single-page view and folds each section indep
 
   await page.getByRole('button', { name: 'Expandir seções', exact: true }).click();
   const shapes = unified.locator('[data-section="shapes"]');
-  const slot = shapes.getByRole('button', { name: 'Slot 1', exact: true });
+  const slot = shapes.getByRole('button', { name: 'Camada 1', exact: true });
   await slot.click();
   const shapeBody = shapes.locator('[data-section="shapes/0"]');
-  await expect(shapeBody.getByRole('button', { name: 'Base parameters', exact: true })).toHaveAttribute('aria-expanded', 'true');
-  await shapeBody.getByRole('button', { name: 'Per-frame equations', exact: true }).click();
-  await expect(shapeBody.getByRole('button', { name: 'Per-frame equations', exact: true })).toHaveAttribute('aria-expanded', 'true');
+  await expect(shapeBody.getByRole('button', { name: 'Parâmetros base', exact: true })).toHaveAttribute('aria-expanded', 'true');
+  await shapeBody.getByRole('button', { name: 'Equações por quadro', exact: true }).click();
+  await expect(shapeBody.getByRole('button', { name: 'Equações por quadro', exact: true })).toHaveAttribute('aria-expanded', 'true');
 
   await page.getByRole('button', { name: 'Abas', exact: true }).click();
-  await page.getByRole('tab', { name: 'Per-frame equations', exact: true }).click();
+  await page.getByRole('tab', { name: 'Equações por quadro', exact: true }).click();
   await expect(page.locator('.monaco-editor .view-lines')).toContainText('zoom = 1.024;');
 });
 
@@ -274,7 +274,7 @@ test('scrubs a literal, restores it, and swaps compatible functions directly in 
 test('changes GLSL values and functions while preserving manual application',async({page})=>{
   await open(page);
   await page.getByRole('switch').click();
-  await page.getByRole('tab',{name:'Composite shader'}).click();
+  await page.getByRole('tab',{name:'Shader Composite'}).click();
   await replaceCode(page,'shader_body {\n  ret = vec3(sin(time) * 0.2);\n}');
   const lines=page.locator('.monaco-editor .view-lines');
   await lines.getByText('0.2',{exact:true}).hover();
@@ -328,7 +328,7 @@ test('copies and downloads the complete source including collapsed blocks and dr
 
 test('materializes a clicked inherited parameter and selects its value for editing',async({page})=>{
   await open(page);
-  await page.getByRole('tab',{name:'Base parameters'}).click();
+  await page.getByRole('tab',{name:'Parâmetros base'}).click();
   const defaults=page.getByLabel('Lista de parâmetros base',{exact:true});
   const inherited=defaults.getByRole('button',{name:'Editar valor herdado: echo_zoom = 2',exact:true});
   await expect(inherited).toBeVisible();
@@ -342,8 +342,8 @@ test('materializes a clicked inherited parameter and selects its value for editi
 
   await page.getByRole('button',{name:'Página única',exact:true}).click();
   const shapes=page.locator('[data-section="shapes"]');
-  await shapes.getByRole('button',{name:'Custom shapes',exact:true}).click();
-  await shapes.getByRole('button',{name:'Slot 1',exact:true}).click();
+  await shapes.getByRole('button',{name:'Formas personalizadas',exact:true}).click();
+  await shapes.getByRole('button',{name:'Camada 1',exact:true}).click();
   const shape=shapes.locator('[data-section="shapes/0/base"]');
   await shape.getByRole('button',{name:'Editar valor herdado: sides = 4',exact:true}).click();
   await page.keyboard.insertText('6');
@@ -353,7 +353,7 @@ test('materializes a clicked inherited parameter and selects its value for editi
 test('filters out zero parameters and applies neutral values as a single undoable edit',async({page})=>{
   await open(page);
   await page.getByRole('switch').click();
-  await page.getByRole('tab',{name:'Base parameters'}).click();
+  await page.getByRole('tab',{name:'Parâmetros base'}).click();
   const list=page.getByLabel('Lista de parâmetros base',{exact:true});
   const definedZero=list.getByRole('button',{name:'Editar valor definido: wave_a = 0',exact:true});
   const inheritedZero=list.getByRole('button',{name:'Editar valor herdado: echo_alpha = 0',exact:true});
@@ -373,7 +373,7 @@ test('filters out zero parameters and applies neutral values as a single undoabl
   const modifier=await page.evaluate(()=>/mac/i.test(navigator.platform)?'Meta':'Control');
   await page.keyboard.press(modifier+'+z');
   await expect(list.getByRole('button',{name:'Editar valor definido: zoom = 1.012',exact:true})).toHaveCount(1);
-  await page.getByRole('tab',{name:'Per-frame equations',exact:true}).click();
+  await page.getByRole('tab',{name:'Equações por quadro',exact:true}).click();
   await expect(page.locator('.view-lines')).toContainText('phase = time * 0.35;');
 });
 
@@ -416,7 +416,7 @@ test('mutar trecho preserva o código e permite reativar pelo teclado',async({pa
   await page.keyboard.press('End');
   await page.keyboard.press('ArrowLeft');
   for(let i=0;i<4;i++) await page.keyboard.press('Shift+ArrowLeft');
-  await page.getByRole('button',{name:'Mutar',exact:true}).click();
+  await page.getByRole('button',{name:'Desativar',exact:true}).click();
   await expect(page.locator('.muted-code')).toHaveText('bass');
   await page.waitForTimeout(650);
   await expect(page.getByRole('button',{name:'Reativar',exact:true})).toBeVisible();
@@ -434,7 +434,7 @@ test('mutar trecho pela margem em abas e página única',async({page})=>{
   await replaceCode(page,'zoom = 1;\nq1 = bass;');
   await expect(status(page)).toContainText('Renderizando');
   await page.locator('.view-lines').getByText('zoom',{exact:true}).hover();
-  await page.getByRole('button',{name:'Mutar linha 1',exact:true}).click();
+  await page.getByRole('button',{name:'Desativar linha 1',exact:true}).click();
   await expect(page.locator('.muted-code').first()).toContainText('zoom');
   await expect(page.locator('.muted-code').filter({hasText:'bass'})).toHaveCount(0);
   await page.getByRole('button',{name:'Reativar trecho'}).click();
@@ -448,7 +448,7 @@ test('mutar trecho pela margem em abas e página única',async({page})=>{
   await page.mouse.down();
   await page.mouse.move(box.x+box.width-1,y,{steps:8});
   await page.mouse.up();
-  await frame.getByRole('button',{name:'Mutar seleção'}).click();
+  await frame.getByRole('button',{name:'Desativar seleção'}).click();
   await expect(frame.locator('.muted-code')).toHaveText('bass');
   await frame.getByRole('button',{name:'Reativar trecho'}).click();
   await expect(frame.locator('.muted-code')).toHaveCount(0);

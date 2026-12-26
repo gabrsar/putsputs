@@ -28,7 +28,7 @@ for (let i=0; i<=40; i++) {
   }else{c.moveTo(w/2-unit*.005,yy);c.lineTo(w/2+unit*.005,yy);}
 }
 c.strokeStyle = '#11221b';
-c.lineWidth = Math.max(.7, unit*.0011);
+c.lineWidth = Math.max(.7, unit*(a.presetParams?.scopeGridThickness??.0011));
 c.stroke();
 if(((model&1)!==0)){
  c.beginPath();

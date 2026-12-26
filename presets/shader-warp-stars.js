@@ -320,7 +320,7 @@ s.flare??=gl.getUniformLocation(program,'iFlare');
 const lift=Math.max(0,Math.min(1,a.rhythm?.energyTrend??0));
 const dt=Math.max(0,Math.min(.1,a.analysisDt??a.dt??1/60));
 s.flareExposure??=0;
-s.flareExposure+=(lift-s.flareExposure)*(1-Math.exp(-dt/(lift>s.flareExposure?.19:.85)));
+s.flareExposure+=(lift-s.flareExposure)*(1-Math.exp(-dt/(lift>s.flareExposure?(a.presetParams?.warpFlareAttack??.19):(a.presetParams?.warpFlareRelease??.85))));
 gl.uniform1f(s.flare,a.reducedMotion?0:(.19+.67*s.flareExposure)*(a.presetParams?.flareGain??1));
 s.travelClock = (s.travelClock || 0) + Math.max(0, a.dt ?? 1/60)*(a.presetParams?.warpPace??1);
 gl.uniform1f(travel, s.travelClock);

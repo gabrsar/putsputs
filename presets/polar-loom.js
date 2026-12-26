@@ -56,13 +56,14 @@ s.phase+=dt*(a.presetParams?.loomSpin??.049);
 p.translate(w*.5,h*(sunset?.53:.5));p.rotate(sunset?Math.sin(s.phase)*.14:s.phase);
 p.colorMode(p.HSB,360,100,100,255);p.noStroke();
 const R=Math.hypot(w,h)*(a.presetParams?.loomScale??.58),TAU=Math.PI*2,segments=96;
+const historySpread=a.presetParams?.loomHistorySpread??1.24;
 // Perspectiva elíptica e torção por idade dão profundidade sem círculos pulsantes.
 for(const row of s.rows){
   const age=(t-row.born)/duration;if(age>=1)continue;
   const fade=smoothstep(0,.095,age)*(1-smoothstep(long?.80:row.hold??.71,1,age));
-  const radius=R*(.055+age*1.24),radialStep=R*1.24/(duration*10)*.84;
+  const radius=R*(.055+age*historySpread),radialStep=R*historySpread/(duration*10)*.84;
   const sheen=(row.sheen??0)*(1-age);
-  const twist=age*(.72+row.low*.33)+(torsion?age*age*(.8+row.low*3)*Math.sin(row.born*.63):0);
+  const twist=age*((a.presetParams?.loomAgeTwist??.72)+row.low*.33)+(torsion?age*age*(.8+row.low*3)*Math.sin(row.born*.63):0);
   for(let j=0;j<segments;j++){
     const u=j/segments,v=sample(row.values,u);if(v<=0)continue;
     const angle=u*TAU+twist,span=TAU/segments*.85;
@@ -70,7 +71,7 @@ for(const row of s.rows){
     const power=v**(superLive?.43:.69);
     const raised=(power*(superLive?.087:.043)+crown)*R,r1=radius+raised,r2=r1+radialStep*(.4+power*1.35);
     const hue=row.hue??(sunset?12+reflected(u)*38+age*35:(cold?182+reflected(u)*87+row.high*18:(168+reflected(u)*184+age*57+row.born*.9+row.high*39)%360));
-    const point=(r,a)=>{const f=facets?1-.26*Math.abs(Math.cos(4*a)):1;return [Math.cos(a)*r*f,Math.sin(a)*r*.78*f-age*R*.08];};
+    const point=(r,theta)=>{const f=facets?1-.26*Math.abs(Math.cos(4*theta)):1;return [Math.cos(theta)*r*f,Math.sin(theta)*r*(a.presetParams?.loomRingAspect??.78)*f-age*R*.08];};
     p.fill(hue,superLive?96:88,55+power*(42+sheen*16),power*fade*(superLive?216+row.energy*39:190+row.energy*47));
     p.quad(...point(r1,angle),...point(r1,angle+span),...point(r2,angle+span),...point(r2,angle));
     if(j%3===0&&v>.55){p.stroke(hue,45,100,fade*(v-.55)*79);p.strokeWeight(.6);p.line(...point(r2,angle),...point(r2,angle+span));p.noStroke();}

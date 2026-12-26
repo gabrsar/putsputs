@@ -88,7 +88,7 @@ function radarBeep(){
  }
  // Trigger once per attack so sustained sound cannot hold the zoom open.
  const hit=Math.min(1,Math.max(onset*2.4,bassAttack*3,threat>=0?.8:0));
- state.pulse*=Math.exp(-dt/.20);
+ state.pulse*=Math.exp(-dt/(a.presetParams?.radarPulseDecay??.20));
  if(hit>.14&&hit>(state.lastHit??0)+.035&&state.time>=(state.nextPulse??0)){
   state.pulse=Math.sqrt(hit);
   state.nextPulse=state.time+.18;
@@ -291,7 +291,7 @@ function blueCRT() {
  ctx.fillRect(0, 0, w, h);
  const margin = w * .035, width = w - 2 * margin;
  ctx.lineWidth = 1;
- const reflection=.5+.5*Math.sin(a.time*.32);
+ const reflection=.5+.5*Math.sin(a.time*(a.presetParams?.retroGlassReflectionPace??.32));
  const glass=ctx.createLinearGradient(0,0,w,h);
  glass.addColorStop(0,'#0a1726');
  glass.addColorStop(.26+reflection*.44,'#122b40');

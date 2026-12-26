@@ -1,3 +1,4 @@
+import { getLocale, t } from './i18n';
 import * as monaco from 'monaco-editor/esm/vs/editor/editor.api';
 import { expressionAt } from './expressionValues';
 import type { Telemetry } from './telemetry';
@@ -9,7 +10,6 @@ export function installExpressionOverlay(
 ) {
   const box=document.createElement('div');
   box.className='expression-overlay';
-  box.setAttribute('aria-label','Valores da expressão');
   const decorations=editor.createDecorationsCollection();
   let position:monaco.IPosition|null=null;
   let unsubscribe:(()=>void)|undefined;
@@ -29,6 +29,8 @@ export function installExpressionOverlay(
   }
   function refresh(){
     clear();
+    box.dir=getLocale()==='ar'?'rtl':'ltr';
+    box.setAttribute('aria-label',t('Valores da expressão'));
     const cursor=editor.getPosition(), model=editor.getModel();
     if(!enabled()||!cursor||!model||!editor.hasTextFocus()) return;
     const found=expressionAt(model.getValue(),model.getOffsetAt(cursor));
@@ -37,7 +39,7 @@ export function installExpressionOverlay(
     const items=[...path.slice(0,5),...focus.children].slice(0,6);
     box.replaceChildren();
     const header=document.createElement('small');
-    header.textContent='Estimativa · fim do frame';
+    header.textContent=t('Estimativa no fim do quadro');
     box.append(header);
     const cells=items.map((node,index)=>{
       const row=document.createElement('div');
@@ -46,7 +48,7 @@ export function installExpressionOverlay(
       code.textContent=node.text;
       code.title=node.text;
       const value=document.createElement('span');
-      value.title='— indica um valor indisponível no fim do frame';
+      value.title=t('O traço indica que o valor não está disponível no fim do quadro.');
       row.append(code,value);
       box.append(row);
       return {node,value};

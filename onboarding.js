@@ -165,6 +165,7 @@ function animateSound(canvas){
   }
  });
  motion.addEventListener('change',update);
+ document.addEventListener('puts-language-change',update);
  observer.observe(canvas);
 }
 document.addEventListener('DOMContentLoaded',()=>{
@@ -385,10 +386,22 @@ function playDemo(){
  }
  tick();
 }
-const headline=PutsI18n.introHeadline(),emphasis=document.createElement('strong');
-emphasis.textContent=headline.emphasis;
-$('intro-question').append(headline.before,emphasis,headline.after);
-start.setAttribute('aria-label',headline.label+' '+t('O que vem depois?'));
+const titles={visual:'Use as setas para trocar de visual',music:'Troque a música aqui'};
+let retry=false;
+function renderIntro(){
+ const headline=PutsI18n.introHeadline(),emphasis=document.createElement('strong');
+ emphasis.textContent=headline.emphasis;
+ $('intro-question').replaceChildren(headline.before,emphasis,headline.after);
+ const action=t(retry?'Toque para tentar de novo':'O que vem depois?');
+ cta.lastChild.textContent=action;
+ start.setAttribute('aria-label',headline.label+' '+action);
+ $('intro-skip').textContent=t('Pular');
+ more.textContent=t('Wow, me conta mais');
+ guide.querySelector('h2').textContent=t(titles[stage]||'');
+ if(targets.length)point();
+}
+renderIntro();
+document.addEventListener('puts-language-change',renderIntro);
 
 function point(){
  if(!targets.length){
@@ -477,12 +490,8 @@ function show(step){
  guide.hidden=shade.hidden=step==='listening'||step==='choose';
  $('intro-skip').hidden=step==='listening'||step==='done';
  guide.removeAttribute('style');
- const titles={
-  visual:t('Use as setas para trocar de visual'),
-  music:t('Troque a música aqui'),
- };
  guide.querySelector('h2').hidden=step==='done';
- guide.querySelector('h2').textContent=titles[step]||'';
+ guide.querySelector('h2').textContent=t(titles[step]||'');
  if(step==='listening'){
   guideReadyAt=performance.now()+minimumPreviewMs;
   start.inert=true;
@@ -593,6 +602,7 @@ function finish(skipped=false){
   api.notice=notice;
   notice.onfinish=()=>{document.removeEventListener("click",dismiss,true);panel.remove();delete api.notice;};
  }
+ document.removeEventListener('puts-language-change',renderIntro);
  window.removeEventListener('resize',point);
  window.removeEventListener('pointermove',guideProximity);
  delete root.dataset.intro;
@@ -631,8 +641,8 @@ start.onclick=async()=>{
   start.disabled=false;
   if(stage==='welcome'){
    avsPlayer.releaseIntroMedia();
-   cta.textContent=t('Toque para tentar de novo');
-   start.setAttribute('aria-label',headline.label+' '+cta.textContent);
+   retry=true;
+   renderIntro();
   }
  }
 };

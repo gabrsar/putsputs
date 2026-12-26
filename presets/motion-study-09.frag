@@ -2,6 +2,20 @@
 // @optics shader-symbol-rain
 uniform bool iLensHDR;
 precision highp float;
+uniform float glyphFocusCenter; // @slider -1.5 2.5 0.01 0.46
+uniform float glyphFocusRate; // @slider -8 8 0.1 0.62831853
+uniform float glyphEchoBase; // @slider -0.525 0.875 0.01 0.085
+uniform float glyphEchoFade; // @slider -1.5 2.5 0.01 0.24
+uniform float glyphColumnSplit; // @slider -3.2 3.2 0.01 0.43
+uniform float glyphRoseR; // @slider -1.5 2.5 0.01 0.92
+uniform float glyphRoseG; // @slider -1.5 2.5 0.01 0.075
+uniform float glyphRoseB; // @slider -1.5 2.5 0.01 0.27
+uniform float glyphIndigoR; // @slider -1.5 2.5 0.01 0.27
+uniform float glyphIndigoG; // @slider -1.5 2.5 0.01 0.19
+uniform float glyphIndigoB; // @slider -1.5 2.5 0.01 0.95
+uniform float glyphBackdropR; // @slider -1.5 2.5 0.01 0.003
+uniform float glyphBackdropG; // @slider -1.5 2.5 0.01 0.005
+uniform float glyphBackdropB; // @slider -1.5 2.5 0.01 0.011
 // @element-color 193
 precision highp int;
 uniform vec3 iResolution;
@@ -75,7 +89,7 @@ vec3 rain(vec2 p,float id,float spacing,vec4 event,float focus){
     float scatter=.20+.17*size;
     if(abs(x)>.49+scatter)return vec3(0.);
     vec3 opt=seed(vec2(id-8.5,event.w+4.17));
-    vec3 tint=mix(vec3(.92,.075,.27),vec3(.27,.19,.95),smoothstep(.19,.45,opt.z));
+    vec3 tint=mix(vec3(glyphRoseR,glyphRoseG,glyphRoseB),vec3(glyphIndigoR,glyphIndigoG,glyphIndigoB),smoothstep(.19,.45,opt.z));
     tint=mix(tint,vec3(.05,.72,1.),smoothstep(.52,.8,opt.z));
     // event.w stays with the drop when older hits shift slots in the lane.
     tint=elementColor(id+40.*floor(4096.*fract(event.w)),tint);
@@ -90,7 +104,7 @@ vec3 rain(vec2 p,float id,float spacing,vec4 event,float focus){
     float u=x/(width*spread);
     float core=exp2(-2.7*u*u);
     float edge=abs(u)-1.03;
-    float split=.43*sin(8.*back+key.y*6.28);
+    float split=glyphColumnSplit*sin(8.*back+key.y*6.28);
     vec3 fringe=vec3(u+split,u-.27,u);
     vec3 halo=exp2(-1.18*fringe*fringe);
     vec3 light=tint*(.55*core+Halo*(.67*halo+.26*exp2(-16.*x*x)));
@@ -134,7 +148,7 @@ vec3 rain(vec2 p,float id,float spacing,vec4 event,float focus){
             wire=mix(wire*luma,sampleInk.rgb,.58)*(.62+.22*min(n,1.));
             light*=1.-.94*ink*exp2(-n*.28);
         }
-        float echo=n==0.?1.:(.085+.54*exp2(-n*.24))*(1.-smoothstep(.38,1.,row*h/trail));
+        float echo=n==0.?1.:(glyphEchoBase+.54*exp2(-n*glyphEchoFade))*(1.-smoothstep(.38,1.,row*h/trail));
         light+=wire*ink*echo*(1.15+power);
     }
     return light*gain;
@@ -148,9 +162,9 @@ void main(){
     float col=20.*(1.+x);
     float spacing=min(.15,2.*iResolution.x/(40.*iResolution.y));
     vec2 p=vec2(fract(col)-.5,(screen.y-Perspectiva)/(1.-Perspectiva*screen.y));
-    vec3 c=vec3(.003,.005,.011);
+    vec3 c=vec3(glyphBackdropR,glyphBackdropG,glyphBackdropB);
     // The shared visual clock already follows tempo and the speed control.
-    float focus=.46-rainFocus*cos(.62831853*iTime);
+    float focus=glyphFocusCenter-rainFocus*cos(glyphFocusRate*iTime);
     int lane=int(col);
     spacing*=(1.+.04*audioAmount*iLook.y)*Zoom;
     // Draw across lane boundaries, keeping the direction of the source lane.

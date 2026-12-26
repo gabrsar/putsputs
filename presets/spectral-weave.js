@@ -27,6 +27,8 @@ if(!s.atlas){
  s.atlasContext=s.atlas.getContext('2d');
  s.dispose=()=>{s.atlas.width=s.atlas.height=0;};
 }
+const tileHeight=a.presetParams?.weaveCellHeight??.78;
+const weavePace=a.presetParams?.weaveTensionPace??.36;
 function renderStrip(row){
  const ink=s.atlasContext,y=(row.serial%slots)*stripHeight;
  ink.clearRect(0,y,w,stripHeight);
@@ -44,11 +46,11 @@ function renderStrip(row){
   }
   const strength=Math.sqrt(value);
   const inset=(1-strength)*cellW*.40;
-  const x=k*cellW+inset,width=Math.max(.5,cellW-2*inset-1),height=Math.max(.8,cellH*.78);
+  const x=k*cellW+inset,width=Math.max(.5,cellW-2*inset-1),height=Math.max(.8,cellH*.78)*tileHeight/.78;
   ink.fillStyle=paletteAt(k,row.colors[k]);
   ink.globalAlpha=strength;ink.fillRect(x,y,width,height);
   // The alternating stitch pattern is baked with the captured amplitude and color.
-  const tension=.5+.5*Math.sin(row.born*.36+k*.61);
+  const tension=.5+.5*Math.sin(row.born*weavePace+k*.61);
   ink.fillStyle='#03040a';ink.globalAlpha=.26+tension*.14;
   const threads=Math.max(2,Math.min(18,Math.floor(width/9))),step=width/threads;
   for(let j=0;j<threads;j++)if((j+row.serial+k)%2===0)ink.fillRect(x+j*step,y,Math.max(.6,step*(.12+tension*.12)),height);
@@ -60,7 +62,8 @@ function renderStrip(row){
   }
  }
 }
-if(s.width!==w||s.height!==h||s.columns!==columns||s.model!==model){
+if(s.width!==w||s.height!==h||s.columns!==columns||s.model!==model||s.tileHeight!==tileHeight||s.weavePace!==weavePace){
+ s.tileHeight=tileHeight;s.weavePace=weavePace;
  s.model=model;
  s.width=w;s.height=h;s.columns=columns;
  s.atlas.width=Math.max(1,w);s.atlas.height=slots*stripHeight;
@@ -102,5 +105,5 @@ ctx.globalAlpha=1;
 ctx.strokeStyle='rgba(150,175,200,.118)';ctx.lineWidth=.7;
 ctx.beginPath();ctx.moveTo(0,h-21);ctx.lineTo(w,h-21);ctx.stroke();
 ctx.fillStyle='rgba(170,190,210,.47)';ctx.font='9px sans-serif';ctx.textAlign='left';ctx.textBaseline='top';
-ctx.fillText('AGORA',5,h-16);
+ctx.fillText((globalThis.PutsI18n?.t('AGORA')??'AGORA'),5,h-16);
 ctx.restore();

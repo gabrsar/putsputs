@@ -1,5 +1,23 @@
 #version 300 es
 precision highp float;
+uniform float lightCueCollapse; // @slider 0.310001 1.975 0.01 0.565
+uniform float lightCueApproach; // @slider -1.275 -0.130001 0.01 -0.26
+uniform float lightCueWidth; // @slider -0.925 1.675 0.01 0.275
+uniform float lightCueGrowth; // @slider -1.35 2.25 0.01 0.37
+uniform float lightCueGoldR; // @slider -1.5 2.5 0.01 1
+uniform float lightCueGoldG; // @slider -1.5 2.5 0.01 0.9
+uniform float lightCueGoldB; // @slider -1.5 2.5 0.01 0.215
+uniform float lightCueWhiteR; // @slider -1.5 2.5 0.01 0.94
+uniform float lightCueWhiteG; // @slider -1.5 2.5 0.01 0.96
+uniform float lightCueWhiteB; // @slider -1.5 2.5 0.01 1
+uniform float lightCueRedR; // @slider -1.5 2.5 0.01 1
+uniform float lightCueRedG; // @slider -1.5 2.5 0.01 0.22
+uniform float lightCueRedB; // @slider -1.5 2.5 0.01 0.235
+uniform float motionVortexAmp; // @slider -6 6 0.01 0.84
+uniform float motionVortexFreq; // @slider -12 20 0.1 2.6
+uniform float motionVortexRate; // @slider -8 8 0.1 0.75
+uniform float motionRosetteRate; // @slider -2 2 0.01 0.12
+uniform float motionRosetteSwayRate; // @slider -4 4 0.01 0.34
 precision highp int;
 // @element-color 18
 uniform vec3 iResolution;
@@ -63,9 +81,9 @@ vec3 s18Hoop(vec2 q,vec4 lens,float phase,float aa,float row,float id){
     if(lit<.002) return vec3(0.);
     float cue=mod(floor((phase+.32)/1.201),3.);
     vec3 white=cue<.5?vec3(1.,1.,.87):(cue<1.5?vec3(.99,.99,1.):vec3(1.,.875,.87));
-    vec3 tint=cue<.5?vec3(1.,.90,.215):(cue<1.5?vec3(.94,.96,1.):vec3(1.,.22,.235));
-    float collapse=smoothstep(.31,.565,age);
-    float approach=1.-smoothstep(-.26,-.13,age);
+    vec3 tint=cue<.5?vec3(lightCueGoldR,lightCueGoldG,lightCueGoldB):(cue<1.5?vec3(lightCueWhiteR,lightCueWhiteG,lightCueWhiteB):vec3(lightCueRedR,lightCueRedG,lightCueRedB));
+    float collapse=smoothstep(.31,lightCueCollapse,age);
+    float approach=1.-smoothstep(lightCueApproach,-.13,age);
     float size=(1.-.94*collapse)*(1.+.075*approach);
     d.y-=.32*lens.w*(collapse-approach);
     d.y-=d.x*(.087*sq(lens.z/33.)+.007*row);
@@ -107,7 +125,7 @@ vec3 scene18(vec2 p){
         float base=floor(run)-6.;
         float intensity=0.;
         vec3 rays=vec3(0.);
-        float width=(.275+.37*(1.-smoothstep(9.,99.,radius)))*espessura;
+        float width=(lightCueWidth+lightCueGrowth*(1.-smoothstep(9.,99.,radius)))*espessura;
         float spread=.52*aa+.085;
         for(int k=0;k<8;k++){
             float j=base+float(k);
@@ -170,11 +188,11 @@ void main(){
   float radius=length(p);
   p*=1.-.078*bassScale*sound.x;
   float turn=.055*midSwing*sound.y;
-  if(Arranjo>.5 && Arranjo<1.5)turn+=.84*sin(2.6*radius-.75*iTime);
+  if(Arranjo>.5 && Arranjo<1.5)turn+=motionVortexAmp*sin(motionVortexFreq*radius-motionVortexRate*iTime);
   else if(Arranjo>1.5){
-    float sector=abs(mod(atan(p.y,p.x+1e-6)+.12*iTime,1.047198)-.523599);
+    float sector=abs(mod(atan(p.y,p.x+1e-6)+motionRosetteRate*iTime,1.047198)-.523599);
     p=radius*(1.-.078*bassScale*sound.x)*vec2(cos(sector),sin(sector));
-    turn+=.38+.16*sin(.34*iTime);
+    turn+=.38+.16*sin(motionRosetteSwayRate*iTime);
   }
   p=mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*p;
   if(Arranjo>1.5)p.y-=.733333;

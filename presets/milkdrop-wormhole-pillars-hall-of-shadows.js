@@ -91,8 +91,10 @@ MilkDrop.draw(p,a,s,s.milkdropPreset ??= {
     }
   ],
   "init_eqs_str": "a.q1=0;a.thresh=0;a.dx_r=0;a.dy_r=0;",
-  "frame_eqs_str": "a.warp=0;a.wave_r=.5+.5*Math.sin(.894*a.time);a.wave_g=.5+.5*Math.sin(1.14*a.time);a.wave_b=.5+.5*Math.sin(3-a.bass_att);a.thresh=2*above(a.bass_att,a.thresh)+(1-above(a.bass_att,a.thresh))*((a.thresh-1.3)*(.9+.1*Math.sin(2.8*a.time))+1.3);a.dx_r=.004*equal(a.thresh,2)*Math.sin(5*a.time)+(1-equal(a.thresh,2))*a.dx_r;a.dy_r=.004*equal(a.thresh,2)*Math.sin(6*a.time)+(1-equal(a.thresh,2))*a.dy_r;a.q1=a.thresh;a.dx=1.1*a.dx_r;a.dy=1.1*a.dy_r;a.dx+=.00001<Math.abs(above(a.bass,1.35))?\n31*a.dx_r:0;a.dy=.00001<Math.abs(above(a.bass,1.3))?0:a.dy;a.decay=.995+.004*Math.sin(.369*a.time)+.001*Math.sin(1.54*a.time);",
-  "pixel_eqs_str": "a.zoom-=.01*a.q1*a.rad;a.zoomexp=1+.2*(a.rad-.2*a.q1);a.sx-=Math.cos(a.y*(6.28+3.14*Math.sin(a.time)))*(.009+.003*Math.sin(2.18*a.time))*Math.sin(.3*a.time);a.rot=.001*Math.sin(3.14*a.x)*Math.sin(.67*a.time);",
+  "putsFrameInputs": ["frameHueRRate", "frameHueGRate"],
+  "frame_eqs_str": "a.warp=0;a.wave_r=.5+.5*Math.sin((a.puts_frameHueRRate??.894)*a.time);a.wave_g=.5+.5*Math.sin((a.puts_frameHueGRate??1.14)*a.time);a.wave_b=.5+.5*Math.sin(3-a.bass_att);a.thresh=2*above(a.bass_att,a.thresh)+(1-above(a.bass_att,a.thresh))*((a.thresh-1.3)*(.9+.1*Math.sin(2.8*a.time))+1.3);a.dx_r=.004*equal(a.thresh,2)*Math.sin(5*a.time)+(1-equal(a.thresh,2))*a.dx_r;a.dy_r=.004*equal(a.thresh,2)*Math.sin(6*a.time)+(1-equal(a.thresh,2))*a.dy_r;a.q1=a.thresh;a.dx=1.1*a.dx_r;a.dy=1.1*a.dy_r;a.dx+=.00001<Math.abs(above(a.bass,1.35))?\n31*a.dx_r:0;a.dy=.00001<Math.abs(above(a.bass,1.3))?0:a.dy;a.decay=.995+.004*Math.sin(.369*a.time)+.001*Math.sin(1.54*a.time);",
+  "putsPixelInputs": ["pixelHoleZoom", "pixelHoleBands", "pixelHoleBandRate", "pixelHoleStretchRate", "pixelHoleTwist", "pixelHoleTwistFreq", "pixelHoleTwistRate"],
+  "pixel_eqs_str": "a.zoom-=(a.puts_pixelHoleZoom??.01)*a.q1*a.rad;a.zoomexp=1+.2*(a.rad-.2*a.q1);a.sx-=Math.cos(a.y*((a.puts_pixelHoleBands??6.28)+3.14*Math.sin(a.time)))*(.009+.003*Math.sin((a.puts_pixelHoleBandRate??2.18)*a.time))*Math.sin((a.puts_pixelHoleStretchRate??.3)*a.time);a.rot=(a.puts_pixelHoleTwist??.001)*Math.sin((a.puts_pixelHoleTwistFreq??3.14)*a.x)*Math.sin((a.puts_pixelHoleTwistRate??.67)*a.time);",
   "warp": "",
   "comp": ""
 });

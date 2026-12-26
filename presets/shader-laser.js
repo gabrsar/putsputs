@@ -7,7 +7,7 @@ const fragment = `#version 300 es
 precision highp float;
 // @element-color 202
 uniform int iQuality;
-uniform vec2 iLaserTuning;
+uniform vec4 iLaserTuning;
 uniform vec4 iLook;
 bool hasOption(int id){return (int(iLook.x)&(1<<(id-1)))!=0;}
 uniform bool iLensHDR;
@@ -36,7 +36,7 @@ void mainImage(out vec4 color,in vec2 pixel){
  // Every spectral note is at most one. Reject points outside the largest aperture.
  float maxRadius=1.18*(expansion+.20);
  float maxRadiusSquared=maxRadius*maxRadius;
- float petalPhase=sin(era*.21)*.4;
+ float petalPhase=sin(era*iLaserTuning.z)*.4;
  float channelSplit=.047*iPhrase.z;
  vec3 c=vec3(.003,.005,.013);
  float radius=length(p),theta=atan(p.y,p.x+1e-7);
@@ -103,7 +103,7 @@ void mainImage(out vec4 color,in vec2 pixel){
     float radial=sin(r*frequency+petals*.8-clock*(1.15+j*.44));
     float d=length(vec2(angular*r/8.,radial/frequency));
     float point=1.-smoothstep(.0032,.0048+aa/scale,d);
-    float halo=exp(-d*135.);
+    float halo=exp(-d*iLaserTuning.w);
     // Open lobes breathe independently; half the field stays dark for legibility.
     float lobe=.5+.5*cos(spin*3.-era*.27+j);
     float lobeSquared=lobe*lobe;
@@ -211,7 +211,8 @@ if (canvas.height !== height) canvas.height = height;
 gl.viewport(0, 0, width, height);
 gl.useProgram(program);
 s.laserTuningUniform??=gl.getUniformLocation(program,'iLaserTuning');
-gl.uniform2f(s.laserTuningUniform,(a.presetParams?.rosetteLight??1),(a.presetParams?.diffractionLight??1));
+gl.uniform4f(s.laserTuningUniform,(a.presetParams?.rosetteLight??1),(a.presetParams?.diffractionLight??1),
+  (a.presetParams?.laserPetalOscillation??.21),(a.presetParams?.laserDiffractionHaloProfile??135.));
 gl.uniform3f(resolution, width, height, 1);
 gl.uniform1f(time, a.time || 0);
 const audio=window.avsShaderUniforms(a,s,s.surface);
@@ -228,7 +229,7 @@ if((a.presetParams?.model&16)!==0){
  data.fill(0);
  ghosts.forEach(({born,expansion,strength},index)=>{
   const age=now-born;
-  data.set([age,born*.144,expansion,strength*Math.exp(-age*2.3)*Math.min(1,age*5.)],index*4);
+  data.set([age,born*(a.presetParams?.laserGhostTwist??.144),expansion,strength*Math.exp(-age*(a.presetParams?.laserGhostDecay??2.3))*Math.min(1,age*5.)],index*4);
  });
  s.ghostUniform??=gl.getUniformLocation(program,'iGhosts[0]');
  gl.uniform4fv(s.ghostUniform,data);

@@ -1143,7 +1143,7 @@ for (let i = 0; i < s.localStars.length; i++) {
   const age = timeNow - star.boostAt;
   const tail = Math.max(0, Math.min(1, (8 - age) / 2));
   const boost = age < 8
-    ? (1 - Math.exp(-age / .32)) * Math.exp(-age / 1.65) * tail * tail * (3 - 2 * tail)
+    ? (1 - Math.exp(-age / (a.presetParams?.nebulaStarAttack??.32))) * Math.exp(-age / (a.presetParams?.nebulaStarDecay??1.65)) * tail * tail * (3 - 2 * tail)
     : 0;
   const waveAge = Math.min(1, (timeNow - star.pulseAt) / (.82 + star.pulse));
   s.pulses[2*i] = .035 + (.12 + .43*star.pulse)*waveAge;

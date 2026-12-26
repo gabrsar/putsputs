@@ -336,39 +336,53 @@ function importLocalFiles(files,save){
 }
 $('file').onclick=()=>$('upload').click();$('folder').onclick=()=>$('upload-folder').click();
 for(const id of ['upload','upload-folder'])$(id).onchange=e=>{importLocalFiles(e.target.files,$('save-local-music').checked);e.target.value='';};
-// Only accept files on the player. Leave editor and dialog drops alone.
+// The stage accepts music and presets. The gallery also accepts MilkDrop files.
 const dropHint=document.createElement('div');
 dropHint.id='music-drop';dropHint.hidden=true;
 $('visual-screen').append(dropHint);
+const dropLibrary=$('library-dialog');
 function musicDrop(event){
- return event.dataTransfer?.types.includes('Files')&&document.body.dataset.mode!=='studio'&&
-  !window.PutsOnboarding?.active&&!document.querySelector('dialog[open]')&&!event.target.closest('input,textarea,.ace_editor');
+ return document.body.dataset.mode!=='studio'&&!window.PutsOnboarding?.active&&
+  !document.querySelector('dialog[open]')&&!event.target.closest('input,textarea,.ace_editor');
+}
+function clearDropHint(){
+ dropHint.hidden=true;
+ dropLibrary.removeAttribute('data-file-drag');
 }
 document.addEventListener('dragover',event=>{
- if(event.dataTransfer?.types.includes('Files'))event.preventDefault();
- if(!musicDrop(event)){dropHint.hidden=true;return;}
+ if(!event.dataTransfer?.types.includes('Files'))return;
  event.preventDefault();
- if(dropHint.hidden){
-  dropHint.textContent=window.PutsI18n.t('Solte aqui sua música ou presets .milk');
-  dropHint.hidden=false;
- }
+ if(dropLibrary.open){
+  dropLibrary.setAttribute('data-file-drag','');
+  event.dataTransfer.dropEffect='copy';
+ }else if(musicDrop(event)){
+  event.dataTransfer.dropEffect='copy';
+  if(dropHint.hidden){
+   dropHint.textContent=window.PutsI18n.t('Solte aqui sua música ou presets .milk');
+   dropHint.hidden=false;
+  }
+ }else clearDropHint();
 });
-document.addEventListener('dragleave',event=>{if(!event.relatedTarget)dropHint.hidden=true;});
+document.addEventListener('dragleave',event=>{if(!event.relatedTarget)clearDropHint();});
+document.addEventListener('dragend',clearDropHint);
 document.addEventListener('drop',event=>{
- dropHint.hidden=true;
- const presets=Array.from(event.dataTransfer?.files||[]).filter(file=>/\.milk$/i.test(file.name));
- if(presets.length){
-  event.preventDefault();
-  if(!$('library-dialog').open)$('library-toggle').click();
+ clearDropHint();
+ const files=Array.from(event.dataTransfer?.files||[]);
+ if(!files.length)return;
+ event.preventDefault();
+ const presets=files.filter(file=>/\.milk$/i.test(file.name));
+ if(presets.length&&!document.querySelector('dialog[open]:not(#library-dialog)')){
+  // A deliberate preset drop starts the gallery, whose controls the intro hides.
+  if(window.PutsOnboarding?.active)$('intro-skip')?.click();
+  if(!dropLibrary.open)$('library-toggle').click();
   window.localPresets.importMilkDrop(presets);
   return;
  }
  if(!musicDrop(event))return;
- event.preventDefault();
- if(!Array.from(event.dataTransfer.files).some(isAudioFile)){
+ if(!files.some(isAudioFile)){
   window.captureGuide.openFiles();
  }else if(!$('source-panel').hidden)$('source-close').click();
- importLocalFiles(event.dataTransfer.files,false);
+ importLocalFiles(files,false);
 });
 restoreSavedMusic().catch(error=>{window.putsMetrics?.failure('storage',undefined,error);storageStatus.textContent='O armazenamento de músicas está indisponível neste navegador.';});
 $('fft').onchange=resizeFFT;
@@ -734,7 +748,7 @@ function syncFullscreen(){
   const volumeDestination=active?destination:playbackStatus.parentElement;
   if(volumeControl.parentElement!==volumeDestination){
     volumeDestination.insertBefore(volumeControl,active?audioControls:playbackStatus);
-    $(active?'fullscreen-track-picker':'track-picker').before($('record-visual'));
+    $(active?'fullscreen-track-picker':'track-picker').before($('record-visual').parentElement);
     volumeControl.after($('party'));
   }
   const button=$('full');

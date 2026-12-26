@@ -1,5 +1,20 @@
 #version 300 es
 precision highp float;
+uniform float trackHeadOffset; // @slider -3.2 3.2 0.01 0.175
+uniform float trackHeadWobble; // @slider -0.48 0.48 0.001 0.028
+uniform float trackHeadRate; // @slider -20 20 0.1 2.51327
+uniform float trackBackdropR; // @slider -1.5 2.5 0.01 0.053
+uniform float trackBackdropG; // @slider -1.5 2.5 0.01 0.006
+uniform float trackBackdropB; // @slider -1.5 2.5 0.01 0.019
+uniform float trackFloorInkR; // @slider -1.5 2.5 0.01 0.089
+uniform float trackFloorInkG; // @slider -1.5 2.5 0.01 0.015
+uniform float trackFloorInkB; // @slider -1.5 2.5 0.01 0.026
+uniform float motionVortexAmp; // @slider -6 6 0.01 0.84
+uniform float motionVortexFreq; // @slider -12 20 0.1 2.6
+uniform float motionVortexRate; // @slider -8 8 0.1 0.75
+uniform float motionRosetteRate; // @slider -2 2 0.01 0.12
+uniform float motionRosetteSway; // @slider -2.25 3.75 0.01 0.6
+uniform float motionRosetteSwayRate; // @slider -4 4 0.01 0.34
 precision highp int;
 // @element-color 245
 uniform vec3 iResolution;
@@ -70,7 +85,7 @@ vec3 scene15(vec2 p){
   float framing=max(1.,1.365*iResolution.y/iResolution.x);
   p=p*framing-vec2(.011,-.003);
   float aa=px*framing;
-  float head=.175+mod(t,2.50)*TAU*.20+.028*sin(2.51327*t);
+  float head=trackHeadOffset+mod(t,2.50)*TAU*.20+trackHeadWobble*sin(trackHeadRate*t);
   float headCycle=mod(floor(t/2.50),2.);
   float height=.244*(1.+.035*low);
   float gloss=1.32+.18*mid;
@@ -178,7 +193,7 @@ vec3 scene15(vec2 p){
     mirror+=blue*.25*bell(length(v*vec2(1.4,1.))/(.045+.28*abs(tip.y+.273*tip.z)));
   }
   float shine=smoothstep(.095,.363,-p.y);
-  vec3 base=vec3(.053,.006,.019)+vec3(.089,.015,.026)*shine;
+  vec3 base=vec3(trackBackdropR,trackBackdropG,trackBackdropB)+vec3(trackFloorInkR,trackFloorInkG,trackFloorInkB)*shine;
   base+=fog*shine*(1.+.12*mid);
   vec3 air=veil*(.62-.19*floorMask);
   vec3 radiance=base+air+mirror*(floorMask*gloss)+wire;
@@ -193,11 +208,11 @@ void main(){
   float radius=length(p);
   p*=1.-.078*bassScale*sound.x;
   float turn=.055*midSwing*sound.y;
-  if(Arranjo>.5 && Arranjo<1.5)turn+=.84*sin(2.6*radius-.75*iTime);
+  if(Arranjo>.5 && Arranjo<1.5)turn+=motionVortexAmp*sin(motionVortexFreq*radius-motionVortexRate*iTime);
   else if(Arranjo>1.5){
-    float sector=abs(mod(atan(p.y,p.x+1e-6)+.12*iTime,1.047198)-.523599);
+    float sector=abs(mod(atan(p.y,p.x+1e-6)+motionRosetteRate*iTime,1.047198)-.523599);
     p=radius*(1.-.078*bassScale*sound.x)*vec2(cos(sector),sin(sector));
-    turn+=.6*sin(.34*iTime);
+    turn+=motionRosetteSway*sin(motionRosetteSwayRate*iTime);
   }
   p=mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*p;
  color=vec4(clamp(scene15(p),0.,1.),1.);

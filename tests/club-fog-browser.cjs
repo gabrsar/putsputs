@@ -19,6 +19,20 @@ const url='http://localhost:7777/?preset=shader-club-fog&controls=1&visual-speed
    await page.waitForFunction(i=>state.show?.scene===i&&state.show.selected===i,index);
    assert.equal(await page.evaluate(()=>state.surface.gl.getError()),0);
   }
+  // Visit every subset by changing just one axis at a time. The projector
+  // choice is still exclusive and keeps running through the edits.
+  const axes=page.locator('#model-picker .model-options[aria-label="Eixos do laser"] button');
+  assert.deepEqual(await axes.evaluateAll(nodes=>nodes.map(b=>[b.ariaLabel,b.ariaKeyShortcuts,b.ariaPressed])),
+   [['Vertical','A 5','false'],['Horizontal','S 6','false'],['Spin','D 7','false']]);
+  const activeAxes=()=>page.evaluate(()=>['laserVertical','laserHorizontal','laserSpin'].map(k=>a.presetParams[k]));
+  assert.deepEqual(await activeAxes(),[0,0,0]);
+  for(const [name,mask] of [['Vertical',1],['Horizontal',3],['Vertical',2],['Spin',6],['Vertical',7],['Horizontal',5],['Vertical',4],['Spin',0]]){
+   await click(name);
+   const expected=[1,2,4].map(bit=>Number(!!(mask&bit)));
+   assert.deepEqual(await activeAxes(),expected);
+   assert.deepEqual(await axes.evaluateAll(nodes=>nodes.map(b=>Number(b.ariaPressed==='true'))),expected);
+   assert.equal(await page.evaluate(()=>a.presetParams.model),4096);
+  }
   for(const label of ['Névoa densa','Reflexo fosco','Canhões giratórios','Varredura na fumaça'])await click(label);
   await page.waitForFunction(()=>a.presetParams.model===(4096|39));
   await click('Automático');
@@ -188,9 +202,26 @@ const url='http://localhost:7777/?preset=shader-club-fog&controls=1&visual-speed
    a.groups.mid.enabled=false;
    for(let i=0;i<3;i++)tone(135);
    const muted=Math.max(...s.room.strip);
+   // Compare each combination with the same frame at rest. Let translations
+   // settle between changes, and keep the rotation cases together.
+   const poseOfRig=()=>gl.getUniform(program,s.surface.rig);
+   const atRest=()=>poseOfRig().every((value,i)=>value===(i===2?1:0));
+   if(!atRest())throw Error('Unexpected motion by default');
+   for(let mask=1;mask<=7;mask++){
+    const [laserVertical,laserHorizontal,laserSpin]=[1,2,4].map(bit=>Number(!!(mask&bit)));
+    Object.assign(a.presetParams,{laserVertical,laserHorizontal,laserSpin});
+    for(let i=0;i<24;i++){a.time+=a.dt;render(p,a,s);}
+    const [x,y,c,sn]=poseOfRig();
+    if(!!y!==!!laserVertical||!!x!==!!laserHorizontal||!!sn!==!!laserSpin||Math.abs(c*c+sn*sn-1)>.00001)
+     throw Error('Coupled axes at mask '+mask);
+    const shifted=pixels();
+    gl.uniform4f(s.surface.rig,0,0,1,0);gl.drawArrays(gl.TRIANGLES,0,3);
+    if(!pixels().some((v,i)=>Math.abs(v-shifted[i])>30))throw Error('No visible motion at mask '+mask);
+   }
    a.reducedMotion=true;
    for(let i=0;i<180;i++){
     a.time+=a.dt;render(p,a,s);
+    if(!atRest())throw Error('Extra rig motion in reduced mode');
     if(gl.getUniform(program,s.surface.blankL)[2]||gl.getUniform(program,s.surface.blankR)[2])throw Error('Dropout in reduced motion');
     for(let k=0;k<12;k+=4){
      if(Math.hypot(s.room.body[k+2],s.room.body[k+3])*s.room.dt>.2*a.dt)throw Error('Fast drift in reduced motion');

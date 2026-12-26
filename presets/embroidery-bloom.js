@@ -203,7 +203,7 @@ p.fill(35, 40, 20, 145);
 p.ellipse(nx, ny, 2.6, 2.6);
 
 if (a.showHUD) {
-  const hint = 'N / clique: outro pano · a agulha puxa o fio a cada ponto';
+  const hint = (globalThis.PutsI18n?.t('N / clique: outro pano · a agulha puxa o fio a cada ponto')??'N / clique: outro pano · a agulha puxa o fio a cada ponto');
   p.push();
   p.resetMatrix();
   p.colorMode(p.RGB, 255);

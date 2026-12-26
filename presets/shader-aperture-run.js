@@ -843,10 +843,10 @@ void main(){
     const pass=Math.max(0,Math.round((t-first)/interval));
     const phase=t-eventTime(pass);
     const spin=pass%4===1 ? smooth((phase+1.68)/2.05)*Math.PI*2*(pass%8===1?1:-1) : 0;
-    const shake=(.0013+.004*attack+.006*Math.exp(-phase*phase*18))*(input.presetParams?.cameraShake??1);
+    const shake=(.0013+.004*attack+.006*Math.exp(-phase*phase*(input.presetParams?.aperturePassageShakeProfile??18)))*(input.presetParams?.cameraShake??1);
     cx+=h*shake*noise(t*23,71);
     cy+=h*shake*noise(t*29,72);
-    const roll=spin+.15*Math.sin(pos[2])+.45*shake*noise(t*14,73);
+    const roll=spin+(input.presetParams?.apertureRollDepth??.15)*Math.sin(pos[2])+.45*shake*noise(t*14,73);
     rollCos=Math.cos(roll);rollSin=Math.sin(roll);
     lookX=(ahead[0]-camera[0])/16;lookY=(ahead[1]-camera[1])/16;
     tunnel();

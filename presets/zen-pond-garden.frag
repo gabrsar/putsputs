@@ -1,6 +1,45 @@
 #version 300 es
 // @putsputs-parallel-compile
 precision highp float;
+uniform float pondCalmFrequency; // @slider -550 1050 0.1 242
+uniform float pondCalmSpeed; // @slider -12 12 0.1 0.82
+uniform float pondCalmDisplacement; // @slider -0.046 0.05 0.0001 0.0027
+uniform float pondMediumFrequency; // @slider -475 925 0.1 205
+uniform float pondMediumSpeed; // @slider -13.5 14.5 0.1 1.28
+uniform float pondCrossFrequency; // @slider -700 1300 0.1 304
+uniform float pondCrossSpeed; // @slider -12 12 0.1 0.81
+uniform float pondWindFrequency; // @slider -362.5 697.5 0.1 117
+uniform float pondWindSpeed; // @slider -16 16 0.1 1.63
+uniform float pondCurrentSpeed; // @slider -4.8 4.8 0.01 0.45
+uniform float pondMirrorStretch; // @slider -4 7.2 0.01 1.45
+uniform float pondNearReflect; // @slider -1.5 2.5 0.01 0.76
+uniform float pondFarReflect; // @slider -1.05 1.75 0.01 0.12
+uniform float pondNearGlint; // @slider -0.45 0.75 0.001 0.091
+uniform float pondFarGlint; // @slider -0.375 0.625 0.001 0.041
+uniform float pondDistantReflectionR; // @slider -1.5 2.5 0.01 0.61
+uniform float pondDistantReflectionG; // @slider -1.5 2.5 0.01 0.69
+uniform float pondDistantReflectionB; // @slider -1.5 2.5 0.01 0.65
+uniform float pondShallowsDayR; // @slider -1.5 2.5 0.01 0.64
+uniform float pondShallowsDayG; // @slider -1.5 2.5 0.01 0.72
+uniform float pondShallowsDayB; // @slider -1.5 2.5 0.01 0.64
+uniform float pondDeepDayR; // @slider -1.5 2.5 0.01 0.23
+uniform float pondDeepDayG; // @slider -1.5 2.5 0.01 0.39
+uniform float pondDeepDayB; // @slider -1.5 2.5 0.01 0.41
+uniform float pondShallowsNightR; // @slider -1.5 2.5 0.01 0.2
+uniform float pondShallowsNightG; // @slider -1.5 2.5 0.01 0.32
+uniform float pondShallowsNightB; // @slider -1.5 2.5 0.01 0.47
+uniform float pondDeepNightR; // @slider -1.5 2.5 0.01 0.075
+uniform float pondDeepNightG; // @slider -1.5 2.5 0.01 0.17
+uniform float pondDeepNightB; // @slider -1.5 2.5 0.01 0.32
+uniform float pondShallowsWarmR; // @slider -1.5 2.5 0.01 0.67
+uniform float pondShallowsWarmG; // @slider -1.5 2.5 0.01 0.49
+uniform float pondShallowsWarmB; // @slider -1.5 2.5 0.01 0.43
+uniform float pondDeepWarmR; // @slider -1.5 2.5 0.01 0.36
+uniform float pondDeepWarmG; // @slider -1.5 2.5 0.01 0.29
+uniform float pondDeepWarmB; // @slider -1.5 2.5 0.01 0.38
+uniform float pondRippleGlintR; // @slider -1.5 2.5 0.01 0.033
+uniform float pondRippleGlintG; // @slider -1.5 2.5 0.01 0.04
+uniform float pondRippleGlintB; // @slider -1.5 2.5 0.01 0.034
 // @element-color 162
 precision highp int;
 uniform highp sampler2D iGardenTiles;
@@ -1464,17 +1503,17 @@ vec2 shorelineRipples(vec2 p, float depth, float flow, float t, float mode) {
   if (Ondulacoes == 0.) {
     // Small waves around the stones, with long calm gaps.
     float thin = smoothstep(.29,.81,rough);
-    float phase = depth * 242. + flow * 11. + rough * 1.8 - t * .82;
+    float phase = depth * pondCalmFrequency + flow * 11. + rough * 1.8 - t * pondCalmSpeed;
     float packet = amplitude * thin * mix(.38,1.,bank);
-    return packet * vec2(.0027 * sin(phase),.58 * cos(phase));
+    return packet * vec2(pondCalmDisplacement * sin(phase),.58 * cos(phase));
   }
 
   // Unequal waves run out from the bank while the current carries them sideways.
-  float phase = depth * (205. + 24. * rough) + flow * 14. - t * (1.28 + .19 * mode);
-  float crossed = depth * 304. - flow * 9. + 2.5 * rough - t * .81;
+  float phase = depth * (pondMediumFrequency + 24. * rough) + flow * 14. - t * (pondMediumSpeed + .19 * mode);
+  float crossed = depth * pondCrossFrequency - flow * 9. + 2.5 * rough - t * pondCrossSpeed;
   if (Ondulacoes == 2.) {
     // A broader third wake breaks up the smaller crests as wind catches the water.
-    float wake = depth * (117. + 27. * rough) + flow * 22. + 2.8 * rough - t * 1.63;
+    float wake = depth * (pondWindFrequency + 27. * rough) + flow * 22. + 2.8 * rough - t * pondWindSpeed;
     float breeze = .70 + .39 * windStrength();
     float coverage = mix(.49,1.,smoothstep(.19,.74,rough));
     float height = .48 * sin(phase) + .25 * sin(crossed) + .27 * sin(wake);
@@ -1547,11 +1586,11 @@ void main() {
     float lane = mix(.27,1.15,smoothstep(.014,.44,depth))
       * mix(.81,1.18,noise(vec2(depth * 15.,6.2)));
     // Integrate travel so energy changes do not move the reflection itself.
-    flow -= .45 * mode * lane * ((Vento == 3. ? .347 : .268) * t + iWaterMotion.y);
+    flow -= pondCurrentSpeed * mode * lane * ((Vento == 3. ? .347 : .268) * t + iWaterMotion.y);
     ripple = lakeRipples * shorelineRipples(p,depth,flow,t * .55,mode);
     float depthShape = noise(vec2(p.x * 9.,depth * 26.)) - .5;
     mirror = vec2(p.x - mode * (.002 + .015 * depth),
-      shore + depth * (1.45 + .047 * depthShape) + ripple.x);
+      shore + depth * (pondMirrorStretch + .047 * depthShape) + ripple.x);
   }
   // Keep one call site for the painting so drivers can inline it only once.
   bool scenePass = iScenePass == 1.;
@@ -1578,7 +1617,7 @@ void main() {
     float washShift = noise(vec2(flow * 3.7,depth * 24.));
     // The underlying reflected picture stays anchored. Passing water redistributes
     // the ink into fixed downstream samples instead of shifting the whole image.
-    vec3 reflection = vec3(.61,.69,.65);
+    vec3 reflection = vec3(pondDistantReflectionR,pondDistantReflectionG,pondDistantReflectionB);
     if (depth < .62) {
       vec3 mirrored;
       if (iScenePass == 2.) {
@@ -1595,27 +1634,27 @@ void main() {
       reflection = mix(mirrored,reflection,smoothstep(.43,.62,depth));
     }
     float sky = sceneSky;
-    vec3 shallows = sky == 2. ? vec3(.42,.56,.64) : vec3(.64,.72,.64);
-    vec3 deepWater = vec3(.23,.39,.41);
+    vec3 shallows = sky == 2. ? vec3(.42,.56,.64) : vec3(pondShallowsDayR,pondShallowsDayG,pondShallowsDayB);
+    vec3 deepWater = vec3(pondDeepDayR,pondDeepDayG,pondDeepDayB);
     if (sky == 5.) {
-      shallows = vec3(.20,.32,.47);
-      deepWater = vec3(.075,.17,.32);
+      shallows = vec3(pondShallowsNightR,pondShallowsNightG,pondShallowsNightB);
+      deepWater = vec3(pondDeepNightR,pondDeepNightG,pondDeepNightB);
     }
     if (sky == 6.) {
-      shallows = vec3(.67,.49,.43);
-      deepWater = vec3(.36,.29,.38);
+      shallows = vec3(pondShallowsWarmR,pondShallowsWarmG,pondShallowsWarmB);
+      deepWater = vec3(pondDeepWarmR,pondDeepWarmG,pondDeepWarmB);
     }
     vec3 water = mix(shallows,deepWater,smoothstep(.015,.44,depth));
     water = mix(water, vec3(.14,.27,.31), smoothstep(.47,1.34,depth));
     float bandDepth = 134. * depth / (1. + .59 * depth);
     float ribbons = draggedPigment(vec2(flow * 11.8,bandDepth + 2.3 * washShift));
     float ribbonBreaks = smoothstep(.23,.80,noise(vec2(flow * 4.6,depth * 26.)));
-    float reflectance = mix(.76,.12,smoothstep(0.,.57,depth)) * mix(.86,1.09,current);
+    float reflectance = mix(pondNearReflect,pondFarReflect,smoothstep(0.,.57,depth)) * mix(.86,1.09,current);
     if (sceneWater == 0.) reflectance = min(.93,reflectance * 1.23);
     vec3 filtered = mix(reflection,reflection * vec3(.86,.96,1.06),iWaterMotion.x * .26);
     pigment = mix(water,filtered,reflectance);
     pigment = paintFish(pigment,p,t,aa,viewWidth);
-    float glint = mix(.091,.041,smoothstep(.4,1.2,depth)) * (.46 + .68 * ribbonBreaks);
+    float glint = mix(pondNearGlint,pondFarGlint,smoothstep(.4,1.2,depth)) * (.46 + .68 * ribbonBreaks);
     // A long breeze breaks the reflected ink into shorter, drier strokes.
     // Keep the mirror setting and the sampled shoreline still.
     float dry = sceneWater == 0. ? 0. : (.5 + .5 * sin(.23*t + 3.6*flow + 2.*depth)) * windStrength();
@@ -1627,7 +1666,7 @@ void main() {
     float glints=smoothstep(.66,.88,ribbons)*ribbonBreaks*smoothstep(.01,.14,depth);
     pigment+=mix(shallows,vec3(1.,.87,.64),.54)*glints*.105;
     pigment*=1.-.075*(1.-ribbonBreaks)*smoothstep(.38,.70,reflectance);
-    pigment += ripple.y * vec3(.033,.040,.034);
+    pigment += ripple.y * vec3(pondRippleGlintR,pondRippleGlintG,pondRippleGlintB);
     pigment += exp(-depth * 173.) * vec3(.094,.090,.058);
     if (sceneWater == 2.) pigment = rainMarks(pigment,p,t,aa);
     vec2 padCenter = vec2(-.28,-.341);

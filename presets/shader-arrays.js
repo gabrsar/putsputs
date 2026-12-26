@@ -110,8 +110,8 @@ gl.clearColor(.006,.009,.024,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT
 const count=Math.max(6,Math.min(32,Math.round(opts.copies??18)));
 for(let i=0;i<12;i++){
  const q=i/11,j=i*4,note=audio.spectrum[i]||0;
- const flutter=(a.reducedMotion?0:.06)*Math.sin(t*.56-i*.81);
- s.rings[j]=i*(a.presetParams?.layerOffset??0.47)+t*.12+(spin(q*(opts.delay??1.15)))*(model&16&&i%2?-1:1)+flutter;
+ const flutter=(a.reducedMotion?0:(a.presetParams?.arrayFlutterDepth??.06))*Math.sin(t*(a.presetParams?.arrayFlutterPace??.56)-i*.81);
+ s.rings[j]=i*(a.presetParams?.layerOffset??0.47)+t*(a.presetParams?.arrayBaseSpin??.12)+(spin(q*(opts.delay??1.15)))*(model&16&&i%2?-1:1)+flutter;
  s.rings[j+1]=.91*Math.pow((a.presetParams?.layerFalloff??0.815),i)*(1+.06*hit);
  s.rings[j+2]=note;
  s.rings[j+3]=.12*note+.046*hit+flutter*.32;

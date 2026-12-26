@@ -426,7 +426,7 @@ function createRenderer(m){
     gl.uniform2f(u.size,w,h);gl.uniform1i(u.head,m.head);
     gl.uniform1f(u.age,m.age);gl.uniform1f(u.decay,m.decay);
     gl.uniform1f(u.drift,m.drift);gl.uniform1f(u.spin,m.spin);
-    gl.uniform1f(u.motion,a.reducedMotion ? .32 : 1);
+    gl.uniform1f(u.motion,a.reducedMotion ? (a.presetParams?.matterReducedMotion??.32) : 1);
     gl.uniform1f(u.seed,a.seed??1337);
     const bass=a.presetParams?.matterBass??1,spark=a.presetParams?.matterSpark??1;
     gl.uniform4f(u.audio,m.low*bass,m.bass*bass,m.mid,m.high*spark);

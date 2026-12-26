@@ -1,5 +1,14 @@
 #version 300 es
 precision highp float;
+uniform float lighthouseCoreEdge; // @slider 0.011001 0.229 0.001 0.033
+uniform float lighthouseWhiteLevel; // @slider -1.95 2.019999 0.01 1.27
+uniform float lighthouseLensSoft; // @slider 0.210001 2.625 0.01 0.52
+uniform float lighthouseVioletR; // @slider -1.5 2.5 0.01 0.37
+uniform float lighthouseVioletG; // @slider -1.5 2.5 0.01 0.036
+uniform float lighthouseVioletB; // @slider -1.5 2.5 0.01 1
+uniform float lighthouseBlueR; // @slider -1.5 2.5 0.01 0.014
+uniform float lighthouseBlueG; // @slider -1.5 2.5 0.01 0.235
+uniform float lighthouseBlueB; // @slider -1.5 2.5 0.01 1
 // @element-color 226
 precision highp int;
 uniform vec3 iResolution;
@@ -133,7 +142,7 @@ vec3 scene16(vec2 p) {
 
     float n=2.*(fract(flute+.5)-.5), n2=n*n;
     float aa=fwidth(flute);
-    float lens=1.-smoothstep(.21,.52,aa);
+    float lens=1.-smoothstep(.21,lighthouseLensSoft,aa);
     float seam=coverage(flute+.5,.063,aa);
     float jitter=hash(vec2(floor(flute+.5),16.));
     float rim= n2*n2*n;
@@ -151,7 +160,7 @@ vec3 scene16(vec2 p) {
         float id=float(i);
         d.x+=.004*sin(tm*3.+id*2.2);
         float h=s.z*.005;
-        float bar=1.-smoothstep(.011,.033,h);
+        float bar=1.-smoothstep(.011,lighthouseCoreEdge,h);
         vec2 q=d+axis*bend*(Luzes<1.5?.62:1.);
         float tube;
         float radius=.034+.82*h;
@@ -172,9 +181,9 @@ vec3 scene16(vec2 p) {
         }
         float tick=fract(tm*5.8+id*.381);
         float power=abs(s.w)*v*(.90+.12*exp2(-4.*tick))*(1.+.12*low+.13*mid+.09*high+.13*mix(fft,air,fract(id*.38)));
-        vec3 hue=s.w<0.?vec3(.37,.036,1.):vec3(.014,.235,1.);
+        vec3 hue=s.w<0.?vec3(lighthouseVioletR,lighthouseVioletG,lighthouseVioletB):vec3(lighthouseBlueR,lighthouseBlueG,lighthouseBlueB);
         if (h>.09 && s.w<0.) hue=mix(vec3(.046,.13,1.),hue,smoothstep(-.65,1.,d.y/h));
-        float white=smoothstep(1.27,2.02,power);
+        float white=smoothstep(lighthouseWhiteLevel,2.02,power);
         hue=mix(hue,s.w<0.?vec3(.76,.67,1.):vec3(.67,.79,1.),white);
         float lum=tube*power;
         vec3 tint=mix(vec3(.018,.026,1.),hue,smoothstep(.03,.93,lum));

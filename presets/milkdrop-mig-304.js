@@ -88,7 +88,8 @@ MilkDrop.draw(p,a,s,s.milkdropPreset ??= {
     }
   ],
   "init_eqs_str": "a.movement=0;a.q1=0;",
-  "frame_eqs_str": "a.movement=a.movement+.01*(a.bass+a.bass_att)+.001*pow(a.bass+1,3);a.q1=a.movement;a.monitor=a.q1;a.rot=.04*Math.cos(.27*a.time);",
+  "putsFrameInputs": ["frameBassGain", "frameBassBoost", "frameRotAmp", "frameRotRate"],
+  "frame_eqs_str": "a.movement=a.movement+(a.puts_frameBassGain??.01)*(a.bass+a.bass_att)+(a.puts_frameBassBoost??.001)*pow(a.bass+1,3);a.q1=a.movement;a.monitor=a.q1;a.rot=(a.puts_frameRotAmp??.04)*Math.cos((a.puts_frameRotRate??.27)*a.time);",
   "pixel_eqs_str": "",
   "warp": " shader_body { \n  vec3 ret_1;\n  ret_1 = texture (sampler_main, uv).xyz;\n  vec2 tmpvar_2;\n  tmpvar_2 = (normalize((uv - uv_orig)) * texsize.zw);\n  vec4 tmpvar_3;\n  tmpvar_3.w = 0.0;\n  tmpvar_3.xyz = ret_1;\n  vec4 tmpvar_4;\n  tmpvar_4.w = 0.0;\n  tmpvar_4.xyz = max (tmpvar_3, (texture (sampler_main, (uv - tmpvar_2)) * 0.9)).xyz;\n  vec4 tmpvar_5;\n  tmpvar_5.w = 0.0;\n  tmpvar_5.xyz = max (tmpvar_4, (texture (sampler_main, (uv + tmpvar_2)) * 0.97)).xyz;\n  vec4 tmpvar_6;\n  tmpvar_6.w = 0.0;\n  tmpvar_6.xyz = max (tmpvar_5, (texture (sampler_main, (uv + \n    (tmpvar_2 * 2.0)\n  )) * 0.97)).xyz;\n  ret_1 = (max (tmpvar_6, (texture (sampler_main, \n    (uv + (tmpvar_2 * 3.0))\n  ) * 0.9)).xyz * 0.92);\n  vec4 tmpvar_7;\n  tmpvar_7.w = 1.0;\n  tmpvar_7.xyz = ret_1;\n  ret = tmpvar_7.xyz;\n }",
   "comp": ""

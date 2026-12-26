@@ -54,7 +54,7 @@
  window.addEventListener('pageshow',()=>{last=performance.now();visible=!document.hidden});
  function render(){
   if(!get('about-dialog').open||document.querySelector('[data-about-panel="stats"]').hidden)return;
-  const names=new Map(presetLibrary.entries({includeMerged:true}).map(e=>[e.value,e.name]));
+  const names=new Map(presetLibrary.entries({includeMerged:true}).map(e=>[e.value,/^(local|lab-local|lab-published):/.test(e.value)?e.name:t(e.name)]));
   const name=id=>names.get(id)||id;
   const rows=Object.entries(stats.times).sort((a,b)=>b[1]-a[1]);
   const saved=read('putsputs-visual-favorites',[]);
@@ -96,5 +96,6 @@
  };
  const observer=new MutationObserver(title);
  for(const id of ['source-label','visual-title'])observer.observe(get(id),{subtree:true,characterData:true,childList:true});
+ document.addEventListener('puts-language-change',()=>{render();title();});
  title();
 })();

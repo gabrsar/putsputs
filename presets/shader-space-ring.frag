@@ -1,5 +1,33 @@
 #version 300 es
 precision highp float;
+uniform float ringHeight; // @slider -1.2 1.2 0.01 0.055
+uniform float ringSwingRate; // @slider -6 6 0.01 0.4
+uniform float ringRadiusBase; // @slider -0.65 1.19 0.01 0.22
+uniform float ringFlexFrequency; // @slider -18 30 0.1 3
+uniform float ringFlexSpeed; // @slider -8 8 0.1 0.54
+uniform float ringFlexAmp; // @slider -0.06 0.1 0.001 0.012
+uniform float ringEchoFrequency; // @slider -110 210 0.1 41
+uniform float ringEchoSpeed; // @slider -12 12 0.1 0.85
+uniform float ringEchoAngle; // @slider -28 28 0.1 2.9
+uniform float ringEchoProfile; // @slider 0.001 33.5 0.1 5
+uniform float ringWarmR; // @slider -1.5 2.5 0.01 1
+uniform float ringWarmG; // @slider -1.5 2.5 0.01 0.27
+uniform float ringWarmB; // @slider -1.5 2.5 0.01 0.045
+uniform float ringCoolR; // @slider -1.5 2.5 0.01 0.04
+uniform float ringCoolG; // @slider -1.5 2.5 0.01 0.95
+uniform float ringCoolB; // @slider -1.5 2.5 0.01 0.85
+uniform float ringTraceWarmR; // @slider -1.5 2.5 0.01 0.91
+uniform float ringTraceWarmG; // @slider -1.5 2.5 0.01 0.38
+uniform float ringTraceWarmB; // @slider -1.5 2.5 0.01 0.12
+uniform float ringTraceCoolR; // @slider -1.5 2.5 0.01 0.18
+uniform float ringTraceCoolG; // @slider -1.5 2.5 0.01 0.74
+uniform float ringTraceCoolB; // @slider -1.5 2.5 0.01 1
+uniform float ringBarTipR; // @slider -1.5 2.5 0.01 1
+uniform float ringBarTipG; // @slider -1.5 2.5 0.01 0.88
+uniform float ringBarTipB; // @slider -1.5 2.5 0.01 0.6
+uniform float ringBackgroundR; // @slider -1.5 2.5 0.01 0.004
+uniform float ringBackgroundG; // @slider -1.5 2.5 0.01 0.007
+uniform float ringBackgroundB; // @slider -1.5 2.5 0.01 0.022
 // @element-color 18
 uniform vec4 iLook;
 bool hasOption(int id){return (int(iLook.x)&(1<<(id-1)))!=0;}
@@ -29,9 +57,9 @@ void main(){
     float px=1./iResolution.y;
     vec2 p=(gl_FragCoord.xy-.5*iResolution.xy)*px;
   p /= sceneZoom;
-    vec3 light=vec3(.004,.007,.022);
-    p.y+=.055;
-    float angle=ringSwing*sin(.4*iTime);
+    vec3 light=vec3(ringBackgroundR,ringBackgroundG,ringBackgroundB);
+    p.y+=ringHeight;
+    float angle=ringSwing*sin(ringSwingRate*iTime);
     p=mat2(cos(angle),sin(angle),-sin(angle),cos(angle))*p;
     p.y*=ringFlatten;
     float r=length(p);
@@ -41,12 +69,12 @@ void main(){
     bool trace=hasOption(1);
     float f=abs(trace?u:floor(u)+.5)/80.;
     float a=channel(.001*exp2(9.8*f),u);
-    float flex=sin(3.*azimuth-iTime*.54);
-    float base=.22+.083*iLook.y*relevo+.012*flex;
+    float flex=sin(ringFlexFrequency*azimuth-iTime*ringFlexSpeed);
+    float base=ringRadiusBase+.083*iLook.y*relevo+ringFlexAmp*flex;
     bool inward=hasOption(3);
-    vec3 tint=mix(vec3(1.,.27,.045),vec3(.04,.95,.85),f);
+    vec3 tint=mix(vec3(ringWarmR,ringWarmG,ringWarmB),vec3(ringCoolR,ringCoolG,ringCoolB),f);
     if(trace){
-        tint=elementColor(floor(u/8.),mix(vec3(.91,.38,.12),vec3(.18,.74,1.),f));
+        tint=elementColor(floor(u/8.),mix(vec3(ringTraceWarmR,ringTraceWarmG,ringTraceWarmB),vec3(ringTraceCoolR,ringTraceCoolG,ringTraceCoolB),f));
         float contour=abs(r-base-(inward?-.2:.2)*a*relevo);
         float echo=abs(r-base+(inward?-.12:.12)*a*relevo);
         light+=tint*(.8*exp(-contour/max(px,.0015))+.32*exp(-echo/max(px,.0015))
@@ -62,13 +90,13 @@ void main(){
         float edge=abs(r-base);
         light+=tint*bar*smoothstep(inner-px,inner+px,r)*(1.-smoothstep(outer-px,outer+px,r))*(.32+a);
         light+=tint*(.22*exp(-36.*edge)+exp(-edge/max(px,.002)));
-        light+=vec3(1.,.88,.6)*bar*exp(-abs(r-tip-(inward?-.010:.013))/max(px,.003))*(.5+iBands.z);
+        light+=vec3(ringBarTipR,ringBarTipG,ringBarTipB)*bar*exp(-abs(r-tip-(inward?-.010:.013))/max(px,.003))*(.5+iBands.z);
     }
     float rim=abs(r-base);
     light+=mix(tint,vec3(1.),.35)*exp(-rim*180.)*(.095+.025*flex+.19*a);
     if(hasOption(5)){
-        float wave=r*41.-iTime*.85-f*2.9;
-        float echo=pow(.5+.5*cos(wave),5.)*(1.-smoothstep(.12,.95,r));
+        float wave=r*ringEchoFrequency-iTime*ringEchoSpeed-f*ringEchoAngle;
+        float echo=pow(.5+.5*cos(wave),ringEchoProfile)*(1.-smoothstep(.12,.95,r));
         light+=tint*echo*(.04+.41*a)*smoothstep(.19,.32,r);
     }
     color=vec4(iLensHDR?max(1.65*light,vec3(0.)):1.-exp(-1.65*light),1.);

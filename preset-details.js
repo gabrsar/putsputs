@@ -40,6 +40,16 @@ globalThis.PresetDetails=(()=>{
   ["wingLight","Luz dos fios",0,2,0.01,1,"Intensidade dos fios antes da difusão.","shader","","Asas",-100000,100000,""],
   ["wingPersistence","Persistência das asas",0,0.5,0.005,0.14,"Tempo de decaimento do rastro luminoso. Zero desliga a memória.","motion"," s","Óptica das asas",0,14000.0,"Esta grandeza não pode ser negativa."],
   ["wingEcho","Luz do rastro",0,2,0.01,0.68,"Intensidade da persistência luminosa entre quadros.","shader","","Óptica das asas",-68000.0,68000.0,""],
+  ["silkTwistSpan","Densidade das dobras",-9,9,0.01,5.4,"Junte as dobras ao longo da asa. Inverta o sinal para espelhar a torção.","motion","","Asas",-10000,10000,""],
+  ["silkTwistSpeed","Velocidade das dobras",-4,4,0.01,1.81,"Controle o avanço da torção da raiz à ponta.","motion","","Asas",-10000,10000,""],
+  ["silkWobble","Ritmo da assimetria",-3,3,0.01,1.3,"Alterne a inclinação entre as duas asas.","motion","","Asas",-10000,10000,""],
+  ["silkRollAmplitude","Amplitude da onda",-0.5,0.5,0.001,0.225,"Faça a seda ondular mais alto sem alterar a abertura.","motion","","Asas",-10000,10000,""],
+  ["silkRollCycles","Ondas por asa",-12,12,0.01,6.8,"Aproxime as cristas que percorrem cada asa.","motion","","Asas",-10000,10000,""],
+  ["silkRollSpeed","Velocidade da onda",-5,5,0.01,1.52,"Inverta o deslocamento das cristas da seda.","motion","","Asas",-10000,10000,""],
+  ["silkSway","Balanço lateral",-0.4,0.4,0.001,0.19,"Abra a diferença de altura entre as pontas.","motion","","Asas",-10000,10000,""],
+  ["silkSwaySpeed","Ritmo do balanço",-3,3,0.01,1.14,"Cruze zero para parar e inverter o balanço.","motion","","Asas",-10000,10000,""],
+  ["silkRipple","Ondulação da silhueta",-0.09,0.09,0.001,0.034,"Dê um contorno ondulado às pontas dos fios.","motion","","Asas",-10000,10000,""],
+  ["silkRippleSpeed","Ritmo da silhueta",-3,3,0.01,0.68,"Mova a ondulação ao longo da borda da asa.","motion","","Asas",-10000,10000,""],
   ["wingNeon","Halo neon",0,2,0.01,0.83,"Realça a luz que escapa das dobras.","shader","","Óptica das asas",-83000.0,83000.0,""],
   ["wingStreak","Astigmatismo",0,2,0.01,0.81,"Intensidade dos reflexos alongados nas partes brilhantes.","shader","","Óptica das asas",-81000.0,81000.0,""],
   ["wingAngle","Ângulo dos reflexos",-180,180,1,-12,"Inclinação dos reflexos ópticos.","shader","°","Óptica das asas",-180,180,"Uma volta completa."],
@@ -168,7 +178,8 @@ globalThis.PresetDetails=(()=>{
    }
    let v=base+wave*m.amplitude;
    if(f.rotary&&(v>f.max||v<f.min))v=((v-f.min)%360+360)%360+f.min;
-   if(f.step===1)v=Math.round(v);
+   if(f.openMin||f.openMax)return ControlScale.constrain(f,v)??base;
+   if(f.integer??(f.step===1))v=Math.round(v);
    return Math.min(f.max,Math.max(f.min,v));
   }
   function sample(dt,elapsed=dt){
@@ -564,7 +575,7 @@ globalThis.PresetDetails=(()=>{
   [slug,{active:new Set(active.split(' ')),conditional:new Set(conditional.split(' '))}]));
  function milkVisible(slug,key,edits){
   const profile=milkFields.get(slug);
-  if(Object.hasOwn(edits,key)||Object.hasOwn(edits,'offset:'+key))return true;
+  if(Object.hasOwn(edits,key)||Object.hasOwn(edits,'offset:'+key)||Object.hasOwn(edits,'factor:'+key))return true;
   const wave=key.startsWith('wave_')&&key!=='wave_a';
   const warp=key==='warpscale'||key==='warpanimspeed';
   if(wave&&edits.wave_a===0||warp&&edits.warp===0||key==='echo_zoom'&&edits.echo_alpha===0)return false;
@@ -644,7 +655,7 @@ globalThis.PresetDetails=(()=>{
  function visible(slug,name,o){
   const model=o.model??0;
   if(globalThis.PutsPerformance?.visible(slug,name,o)===false)return false;
-  if(slug==='shader-opal'&&name==='uniform:opalSpectralGain')return !!(model&2);
+  if(slug==='shader-opal'&&(name==='uniform:opalSpectralGain'||name.startsWith('uniform:ring')))return !!(model&2);
   if(slug==='shader-aperture-run'&&(name==='flightPace'||name==='cameraShake'))return !(model&2048);
   if(name==='hue'||name==='saturation'){
    if(slug==='zen-string-spiral')return !!o.dynamicColor||!!(model&4194304);
@@ -653,6 +664,9 @@ globalThis.PresetDetails=(()=>{
    if(slug==='milkdrop-thumb-drum')return !!(model&3);
   }
   switch(slug){
+   case 'shader-nebula-family':
+    if(name==='gasOrbitX'||name==='gasOrbitY')return model===2;
+    break;
    case 'shader-fire':
     if(['flameTurbulence','heatLoss','emberRate'].includes(name))return !!(model&64);
     if(['emberFuel','emberBass'].includes(name))return !!(model&128);

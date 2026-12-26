@@ -238,7 +238,7 @@ for(let i=0;i<starCount;i++){
   }
   if((a.shaderTier??3)<2&&i%2!==0)continue;
   const depth=star.travel/11500,z=600-star.travel,x=star.x,y=star.y;
-  const fade=(1-depth)**.64,sizing=1-depth*.52,signal=starLevels[star.bucket];
+  const fade=(1-depth)**(a.presetParams?.terrainStarFade??.64),sizing=1-depth*.52,signal=starLevels[star.bucket];
   const wave=Math.sin(t*star.frequency+star.phase)*Math.sin(t*star.frequency*.63+star.phase*1.7);
   const treble=i%3===0?ease((star.bucket-18)/13):0;
   const glint=i%9===0||treble>.36?signal*Math.max(0,wave)**4:0;
@@ -246,7 +246,7 @@ for(let i=0;i<starCount;i++){
   const alpha=Math.min(255,fade*(62+proximity*110+signal*(138+wave*42+treble*78)+glint*24)*calmStarBoost);
   const skyDepth=cameraZ-z;
   const horizon=1-ease(Math.abs(y-cameraY)/(skyDepth*.30));
-  const tint=215+(hash(i+101)-.5)*54;
+  const tint=(a.presetParams?.terrainStarHue??215)+(hash(i+101)-.5)*54;
   const color=tint+horizon*(wave*(13+signal*21)+(hue-tint)*.15);
   const size=star.size*sizing*Math.max(1,scale)*(sky.starSize??1);
   if(glint>.05){
@@ -726,7 +726,7 @@ if(a.directWebGL && a.presentWebGL)a.presentWebGL(g.canvas,true);
 else overlay.drawImage(g.canvas,0,0,w,h);
 if(a.showHUD){
   overlay.save();overlay.font='10px sans-serif';overlay.textBaseline='top';
-  overlay.fillStyle='rgba(130,185,180,.667)';overlay.fillText('MUNDO MUSICAL',12,12);overlay.restore();
+  overlay.fillStyle='rgba(130,185,180,.667)';overlay.fillText((globalThis.PutsI18n?.t('MUNDO MUSICAL')??'MUNDO MUSICAL'),12,12);overlay.restore();
 }
 
 // Native WebGL2 backend. All storage/programs are created once per preset lifecycle.

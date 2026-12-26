@@ -82,7 +82,7 @@ if(onset>.26&&(m.previousOnset??0)<=.26&&m.crestAge>.46){
 }
 m.previousOnset=onset;
 const crestFront=m.crestAge*2.8,crestImpulse=a.reducedMotion?0:m.crestImpulse??0;
-const secondaryPhase=-phase*.87+.28*Math.sin(t*.11);
+const secondaryPhase=-phase*(a.presetParams?.secondaryWavePace??.87)+.28*Math.sin(t*.11);
 const nodalX=Math.cos(source.x*12.5),nodalY=Math.sin(source.x*12.5);
 const meshContext=ink.drawingContext;
 if(s.style&&s.pointRenderer===undefined){
@@ -189,7 +189,7 @@ for(let row=0;row<rows;row++){
  const target=levels.length?levels[Math.min(levels.length-1,Math.floor(v*levels.length))]:energy;
  const rowEnergy=rowLevels[row]=follow(rowLevels[row],target,.36);
  const secondaryRate=10.2+rowEnergy*1.8;
- const standing=Math.cos((Y-source.y)*7.4)*Math.cos(phase);
+ const standing=Math.cos((Y-source.y)*(a.presetParams?.standingWaveSpacing??7.4))*Math.cos(phase);
  const waveWeight=(.009+rowEnergy*.018)*Math.sin(Y*1.52+phase*.43);
  const crossPhase=Y*8.2+phase*.39;
  const crossX=Math.cos(crossPhase)*high*.026,crossY=Math.sin(crossPhase)*high*.026;
@@ -300,4 +300,4 @@ ctx.save();try{
  }
  ctx.fillStyle=s.vignette.gradient;ctx.fillRect(0,0,cw,ch);
 }finally{ctx.restore();}
-if(a.showHUD)hint('clique: move a fonte · W: linhas / pontos · waveform: relevo');
+if(a.showHUD)hint((globalThis.PutsI18n?.t('clique: move a fonte · W: linhas / pontos · waveform: relevo')??'clique: move a fonte · W: linhas / pontos · waveform: relevo'));

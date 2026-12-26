@@ -1,5 +1,17 @@
 #version 300 es
 precision highp float;
+uniform float beamBurstFade; // @slider -6 10 0.1 1.25
+uniform float beamLengthDecay; // @slider -1.5 2.5 0.01 0.25
+uniform float beamLengthBoost; // @slider -7.5 12.5 0.1 1.7
+uniform float beamCoolR; // @slider -1.5 2.5 0.01 0.119
+uniform float beamCoolG; // @slider -1.5 2.5 0.01 0.389
+uniform float beamCoolB; // @slider -1.5 2.5 0.01 0.97
+uniform float beamWarmR; // @slider -1.5 2.5 0.01 0.288
+uniform float beamWarmG; // @slider -1.5 2.5 0.01 0.99
+uniform float beamWarmB; // @slider -1.5 2.5 0.01 0.083
+uniform float beamBackdropR; // @slider -1.5 2.5 0.01 0.001
+uniform float beamBackdropG; // @slider -1.5 2.5 0.01 0.009
+uniform float beamBackdropB; // @slider -1.5 2.5 0.01 0.014
 precision highp int;
 // @element-color 173
 uniform vec3 iResolution;
@@ -103,7 +115,7 @@ vec3 scene13(vec2 p){
   float clock=(t<1.18?(t-.33)*7.8:(t-5.405)*16.48);
   vec3 phase=mod(vec3(0.,42.7,129.24)+clock,198.)+198.;
   vec3 since=mod(phase+vec3(4.,8.,2.),18.);
-  vec3 len=vec3(25.,28.,26.)+1.7*exp(-since*.25);
+  vec3 len=vec3(25.,28.,26.)+beamLengthBoost*exp(-since*beamLengthDecay);
   ivec2 cell=clamp(ivec2(round(grid)),ivec2(0),ivec2(18,10));
   int k=s13Visit[cell.y*19+cell.x];
   vec3 nearD=vec3(20.),age=vec3(30.);
@@ -113,10 +125,10 @@ vec3 scene13(vec2 p){
     s13Edge(grid,prev,v-prev,float(k-1),phase,len,nearD,age);
     s13Edge(grid,v,s13Point(k+1)-v,float(k),phase,len,nearD,age);
   }
-  vec3 result=vec3(.001,.009,.014);
+  vec3 result=vec3(beamBackdropR,beamBackdropG,beamBackdropB);
   float audio=.13*low+.09*mid+.085*band(.36);
   for(int i=0;i<3;i++){
-    vec3 ink=elementColor(float(i),i==1?vec3(.119,.389,.97):vec3(.288,.99,.083),i==1);
+    vec3 ink=elementColor(float(i),i==1?vec3(beamCoolR,beamCoolG,beamCoolB):vec3(beamWarmR,beamWarmG,beamWarmB),i==1);
     vec3 core=dynamicColors()?mix(ink,vec3(1.),.35):(i==1?vec3(.64,.94,1.):vec3(.8,1.,.49));
     float h=phase[i], f=age[i]/len[i], dist=sqrt(nearD[i]);
     float hot=pow(max(0.,1.-f),1.01);
@@ -126,7 +138,7 @@ vec3 scene13(vec2 p){
     vec2 head=s13Pose(h);
     vec2 delta=grid-head;
     float dh=dot(delta,delta);
-    float burst=exp(-since[i]*1.25);
+    float burst=exp(-since[i]*beamBurstFade);
     float hazy=0.,soft=0.;
     for(int j=0;j<8;j++){
       vec2 v=grid-s13Pose(h-(float(j)+.5)*2.75);

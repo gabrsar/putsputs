@@ -35,7 +35,7 @@ const present=(g,ttl=.7,bloom=4)=>window.avsCompositeFeedback(p,a,s,g,ttl,bloom,
 p.blendMode(p.BLEND);p.colorMode(p.RGB,255);
 
 
-const g=fresh();g.translate(w/2,h/2);g.rotate(t*.035+Math.sin(t*.13)*mid*.15);g.colorMode(p.HSB,360,100,100,255);g.noFill();
+const g=fresh();g.translate(w/2,h/2);g.rotate(t*(a.presetParams?.roseBaseSpin??.035)+Math.sin(t*(a.presetParams?.roseSwayPace??.13))*mid*.15);g.colorMode(p.HSB,360,100,100,255);g.noFill();
 const R=Math.hypot(w,h)*(a.presetParams?.roseScale??.62);
 const sampleBand=u=>{
  const at=u*bands.length,left=Math.floor(at),f=at-left;
@@ -64,7 +64,7 @@ for(const ring of s.rings){
  g.beginShape();
  for(let i=0;i<ring.profile.length;i++){
   const angle=i/ring.profile.length*TAU+twist,r=radius*ring.profile[i];
-  g.vertex(Math.cos(angle)*r,Math.sin(angle)*r*.89+age*h*.075);
+  g.vertex(Math.cos(angle)*r,Math.sin(angle)*r*.89+age*h*(a.presetParams?.roseHistoryShift??.075));
  }
  g.endShape(p.CLOSE);
 }

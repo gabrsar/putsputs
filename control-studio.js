@@ -3,15 +3,21 @@ globalThis.ControlStudio=(()=>{
  'use strict';
  const $=id=>document.getElementById(id),root=$('control-studio');
  const {clamp,create:scaleFor}=ControlScale;
- const tr=text=>window.PutsI18n?.t(text)??text;
+ const tr=(text,values)=>window.PutsI18n?.t(text,values)??text;
+ // The toolbar survives language changes. Give the DOM translator its source
+ // strings. Rebuilt fields need their localized labels immediately for search.
+ let buildingToolbar=true;
+ const caption=text=>buildingToolbar?text:tr(text);
+ const unitLabel=unit=>unit?unit.replace(/\S.*$/,label=>tr(label)):'';
+ const unitValue=(value,unit)=>fmt(value)+unitLabel(unit);
  const store=(key,v)=>{try{localStorage.setItem(key,JSON.stringify(v));return true;}catch{return false;}};
  const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}};
  const node=(tag,cls='',text='')=>{
-  const el=document.createElement(tag);if(cls)el.className=cls;if(text)el.textContent=tr(text);return el;
+  const el=document.createElement(tag);if(cls)el.className=cls;if(text)el.textContent=caption(text);return el;
  };
  const hint=(el,title,tip)=>{
-  el.setAttribute('aria-label',tr(title));
-  if(tip)el.dataset.choiceHint=tr(tip);
+  el.setAttribute('aria-label',caption(title));
+  if(tip)el.dataset.choiceHint=tip;
   return el;
  };
  const button=(title,tip,fn,cls='')=>{
@@ -207,6 +213,7 @@ globalThis.ControlStudio=(()=>{
   return layout;
  }
  const resizePanel=installResize();
+ buildingToolbar=false;
 
  let look,api,slug,open=false,tab,undo=[],redo=[],updaters=[],randoms=[],locked=new Set(),saved=[],selected=-1;
  let comparing=null,gesture=null,signal=null,engine=null,bandIndex=2,solo=null,lastPaint=0,plot=null,watchMilk=null;
@@ -214,7 +221,52 @@ globalThis.ControlStudio=(()=>{
  const panels=[...globalPanels,...localPanels];
  let scrolls={},soundView='band',testSignal=false;
  const locationKey=()=>tab==='sound'?tab+soundView:tab;
+ const search=node('input','cs-search');
+ search.type='search';search.autocomplete='off';
+ const foldText=s=>s.normalize('NFD').replace(/[\u0300-\u036f]/g,'').toLowerCase();
+ function filterFields(reset=false){
+  const query=foldText(search.value.trim());
+  const items=body.querySelectorAll('[data-param],.cs-group[data-group],.cs-color-card,[data-axes]');
+  // Keep the selector that reveals a matching field reachable in the results.
+  const parents=new Set();
+  if(query&&look){
+   const selected={...look.values,model:look.options.value};
+   for(const f of look.fields){
+    const labels=[titleFor(f),f.colorGroup,f.folder,f.section,...(f.options||[])].filter(Boolean);
+    if(!foldText([f.name,...labels,...labels.map(label=>tr(label))].join(' ')).includes(query))continue;
+    const rule=PutsPerformance.conditionFor(slug,f.name);
+    if(!rule||PutsPerformance.visible(slug,f.name,selected))continue;
+    for(const key of Object.keys(rule))parents.add(['mask','model','models','without','exceptModel','requires'].includes(key)?'':key);
+   }
+  }
+  let count=0;
+  for(const el of items){
+   const text=el.dataset.searchText??=foldText([el.dataset.param,el.dataset.group,el.dataset.axes,el.closest('[data-color]')?.dataset.color,
+    ...Array.from(el.querySelectorAll('[data-param]'),b=>b.dataset.param),
+    el.closest('[data-section]')?.dataset.section,el.closest('[data-section]')?.querySelector('summary strong')?.textContent,
+    el.closest('[data-color]')?.querySelector('strong')?.textContent,el.querySelector('strong,h3')?.textContent,
+    ...Array.from(el.querySelectorAll('[data-option]'),b=>b.textContent)].join(' '));
+   const hit=!query||text.includes(query)||parents.has(el.dataset.group??el.dataset.param);
+   el.classList.toggle('cs-no-match',!hit);
+   if(hit&&!el.hidden)count++;
+  }
+  for(const el of body.children){
+   if(el.matches('[data-param],.cs-group[data-group],.cs-color-card,[data-axes]'))continue;
+   const match=el.querySelector('[data-param]:not(.cs-no-match),[data-group]:not(.cs-no-match),[data-color]:not(.cs-no-match),[data-axes]:not(.cs-no-match)');
+   el.classList.toggle('cs-no-match',!!query&&!match);
+   if(query&&match&&el.tagName==='DETAILS')el.open=true;
+   const total=el.querySelector('summary .cs-count');
+   if(total&&el.querySelector('[data-param]'))total.textContent=el.querySelectorAll('[data-param]:not([hidden]):not(.cs-no-match)').length;
+  }
+  body.classList.toggle('cs-searching',!!query);
+  body.dataset.empty=query&&!count?tr('Nenhum ajuste encontrado'):'';
+  vary.disabled=!randoms.some(canVary);
+  if(reset)body.scrollTop=0;
+ }
+ search.oninput=()=>filterFields(true);
+ search.onkeydown=e=>{if(e.key==='Escape'){e.stopPropagation();e.preventDefault();search.value='';filterFields(true);}};
  function navigate(key,view=soundView){
+  search.value='';
   finish();scrolls[locationKey()]=body.scrollTop;
   if(key!=='sound')testSignal=false;
   tab=key;soundView=view;store(scopeKey()+':tab',tab);
@@ -278,8 +330,8 @@ globalThis.ControlStudio=(()=>{
    redo=[];api.persist();persistMilk();
    // A slider can reveal another control in this tab. Rebuild on release,
    // never while dragging or typing in the input.
-   if(slug==='shader-saturn'&&tab==='filter')redraw||=!!before.values.iceDust!==!!look.values.iceDust;
-   if(slug==='analog-rhythm'&&tab==='motion')redraw||=!!before.values.activity!==!!look.values.activity;
+   if(slug==='shader-saturn'&&(tab==='filter'||tab==='shader'))redraw||=!!before.values.iceDust!==!!look.values.iceDust;
+   if(slug==='analog-rhythm'&&(tab==='motion'||tab==='shader'))redraw||=!!before.values.activity!==!!look.values.activity;
    const when=globalThis.PutsPerformance?.profileFor(look.key)?.when;
    if(when)redraw||=Object.values(when).some(rule=>Object.keys(rule).some(k=>before.values[k]!==look.fieldValue(k)));
   }
@@ -361,9 +413,11 @@ globalThis.ControlStudio=(()=>{
   versions.replaceChildren();
   saved.forEach((v,i)=>{
    const cell=node('div','cs-shot');
-   const b=button(v.name,'Restaura esta versão, incluindo os ajustes globais. Desfazer recupera o estado anterior.',()=>{
+   const b=button('','Restaura esta versão, incluindo os ajustes globais. Desfazer recupera o estado anterior.',()=>{
     change(()=>{apply(v.data);selected=i;});drawVersions();
    });
+   b.dataset.i18nIgnore='';
+   b.textContent=v.name;b.setAttribute('aria-label',v.name);
    if(v.thumb?.startsWith('data:image/webp;base64,')){
     const img=node('img');img.src=v.thumb;img.alt='';b.prepend(img);
    }
@@ -378,7 +432,7 @@ globalThis.ControlStudio=(()=>{
    cell.append(rename);versions.append(cell);
   });
   compare.disabled=!saved.length;
-  hint(compare,'Comparar',saved.length?'Segure para ver '+saved[selected].name+'. Solte para voltar aos seus ajustes.':'Salve a primeira versão para poder comparar.');
+  hint(compare,'Comparar',saved.length?tr('Segure para ver {name}. Solte para voltar aos seus ajustes.',{name:saved[selected].name}):'Salve a primeira versão para poder comparar.');
   showShelf();
  }
  function preview(on){
@@ -415,6 +469,7 @@ globalThis.ControlStudio=(()=>{
  function attach(nextLook){
   releaseCue?.();
   preview(false);isolate(false);gesture=null;pendingShot=null;testSignal=false;
+  search.value='';
   look=nextLook;api=look.controls;slug=api.slug;
   entryMotion={'visual-speed':$('visual-speed').value,'visual-brightness':$('visual-brightness').value};
   if(look.milkdrop)look.values.milkAdjustments=MilkDrop.normalizeControls(read(scopeKey()+':milk',{}));
@@ -444,7 +499,7 @@ globalThis.ControlStudio=(()=>{
   for(const update of updaters)update();
   vary.disabled=!randoms.some(canVary);
  }
- function canVary(r){return !r.box.hidden&&!locked.has(r.name)&&!r.box.closest('details:not([open])');}
+ function canVary(r){return !r.box.closest('.cs-no-match')&&!r.box.hidden&&!locked.has(r.name)&&!r.box.closest('details:not([open])');}
  function randomize(){
   change(()=>{
    for(const entry of randoms)if(canVary(entry))entry.apply();
@@ -472,6 +527,28 @@ globalThis.ControlStudio=(()=>{
    b.disabled=!!item.disabled;grid.append(b);
    updaters.push(()=>pressed(b,item.isOn?item.isOn():current()===value));
   }
+  // A horizontal sweep makes a single undo entry. Pointer capture keeps
+  // the gesture alive across gaps. Native clicks remain available to keys.
+  if(items.length>1&&!items.some(item=>item.source?.parentElement?.hasAttribute('data-multiple'))){
+   let pointer,last;
+   function pick(e){
+    const b=document.elementFromPoint(e.clientX,e.clientY)?.closest('button[data-option]');
+    if(!b||b.parentNode!==grid||b.disabled||b===last)return;
+    const item=items[Array.prototype.indexOf.call(grid.children,b)];
+    last=b;
+    if(item.isOn?item.isOn():current()===item.value)return;
+    write(item.value);sync();
+   }
+   grid.classList.add('cs-sweep');
+   grid.onpointerdown=e=>{
+    if(e.button||pointer!=null||comparing||!e.target.closest('button:enabled'))return;
+    e.preventDefault();pointer=e.pointerId;last=null;grid.setPointerCapture(pointer);
+    begin();pick(e);
+   };
+   grid.onpointermove=e=>{if(e.pointerId===pointer&&gesture)pick(e);};
+   grid.onpointercancel=e=>{if(pointer===e.pointerId){pointer=null;cancel();}};
+   grid.onlostpointercapture=e=>{if(pointer===e.pointerId){pointer=null;finish(true);}};
+  }
   wrap.append(grid);return wrap;
  }
  function selectControl(title,el,tip,extras=()=>({})){
@@ -493,30 +570,59 @@ globalThis.ControlStudio=(()=>{
   canvas.onlostpointercapture=()=>{pointer=null;finish();};
   canvas.onpointercancel=()=>{pointer=null;cancel();};
  }
- const fmt=v=>String(+v.toPrecision(9)).replace('.',',');
+ const fmt=v=>{
+  const value=String(+v.toPrecision(9));
+  return ['pt-BR','es'].includes(window.PutsI18n?.language??'pt-BR')?value.replace('.',','):value;
+ };
  // Favor familiar cutoffs around the selected band, including its original edge.
  function frequencyPicks(min,max,center){
   const cutoffs=[20,30,40,50,60,80,100,120,160,200,250,320,400,500,630,800,1000,1250,1600,2000,2500,3150,4000,5000,6300,8000,10000,12500,16000,20000];
   return [center,...cutoffs.filter(v=>v>=min&&v<=max&&v!==center)
    .sort((a,b)=>Math.abs(Math.log(a/center))-Math.abs(Math.log(b/center))).slice(0,4)];
  }
+ const axisEditors=new WeakMap();
+ // Reuse the two numeric editors, including their active equation modes and
+ // scales. Editing X alone never changes Y. The pad writes both in one gesture.
+ function mountAxisPads(){
+  const boxes=new Map([...body.querySelectorAll('[data-param]')].map(b=>[b.dataset.param,b]));
+  for(const [key,box] of boxes){
+   const second=SceneControls.partner(key);
+   if(!second)continue;
+   const other=boxes.get(second),x=axisEditors.get(box),y=axisEditors.get(other);
+   if(!x||!y)continue;
+   const title=tr(x.label)+' · '+tr(y.label);
+   const row=node('div','cs-axes'),caption=node('strong','',title);
+   row.dataset.axes=key+' '+second+' '+title;
+   const pad=hint(node('div','cs-xy-pad'),title,'Arraste para ajustar os dois eixos. Edite cada número para precisão.');
+   const point=node('i');pad.append(point);row.append(caption,pad);box.before(row);
+   dragSurface(pad,(u,v)=>{x.set(u);y.set(1-v);});
+   updaters.push(()=>{
+    row.hidden=box.hidden||other.hidden;
+    point.style.left=x.position()*100+'%';point.style.top=(1-y.position())*100+'%';
+   });
+  }
+ }
  function numeric(f,get,write,tip,group=body){
-  const {name,label,step,min,max}=f,unit=f.unit||'';
+  const {name,label,step,min,max}=f,unit=unitLabel(f.unit);
   const rotary=f.rotary;
+  f=globalThis.SceneControls?.range(slug,f)??f;
   let scale=scaleFor(f);
   const display=v=>f.computed?.()?fmt(+v.toFixed(4)):fmt(v);
   const box=node('div','cs-number'),head=node('div','cs-line');
-  if(!f.child)box.dataset.param=name;
+  if(!f.child){
+   box.dataset.param=name;
+   axisEditors.set(box,{label,position:()=>scale.position(get()),set:u=>write(scale.value(u))});
+  }
   const title=hint(node('strong','',label),label,tip);
   const text=hint(node('input','cs-input'),label,tip);text.type='text';text.inputMode='decimal';text.autocomplete='off';
   const entry=node('label','cs-value');entry.append(text,node('span','',unit),icon('pencil'));
   const osc=!f.child&&look.modulator?.accepts(name)?look.modulator:null;
   const initial=()=>f.defaultForSelection?.()??(osc?look.defaults[name]:f.value);
-  const reset=action('reset','Restaurar '+label,'',()=>change(()=>{
+  const reset=action('reset',tr('Restaurar {label}',{label:tr(label)}),'',()=>change(()=>{
    write(scale.normalize(initial()));
    if(osc)osc.set(name,osc.defaults()[name]);
   },false));
-  const lock=action('unlock','Bloquear '+label,'Protege este valor ao usar Variar.',()=>{
+  const lock=action('unlock',tr('Bloquear {label}',{label:tr(label)}),'Protege este valor ao usar Variar.',()=>{
    if(locked.has(name))locked.delete(name);else locked.add(name);
    sync();
   });
@@ -544,7 +650,7 @@ globalThis.ControlStudio=(()=>{
    if(bounds){
     const [min,max]=bounds;
     const value=clamp(initial(),min,max);
-    scale=scaleFor({...f,min,max,value,suggestions:frequencyPicks(min,max,value)});
+    scale=scaleFor({...f,min,max,value,rail:undefined,suggested:undefined,suggestions:frequencyPicks(min,max,value)});
    }
    picks.replaceChildren();
    for(const mark of track.querySelectorAll('i'))mark.remove();
@@ -554,15 +660,19 @@ globalThis.ControlStudio=(()=>{
     const mark=node('i');mark.style.left=scale.position(v)*100+'%';track.append(mark);
     return [b,v];
    });
-   const [lo,hi]=bounds??(f.yolo?[f.yolo.min,f.yolo.max]:[min,max]);
-   const range=(scale.open?'Faixa sugerida de ':'De ')+fmt(lo)+unit+' a '+fmt(hi)+unit+'.';
-   const limit=f.yolo?' Limites de '+fmt(min)+unit+' a '+fmt(max)+unit+'.':'';
-   rail.dataset.choiceHint=tip+' '+range+limit+' Segure Shift para ajuste fino.';
-   if(f.section||osc)text.dataset.choiceHint=rail.dataset.choiceHint;
+   const recommended=f.suggested??f.yolo??f;
+   const [lo,hi]=bounds??[recommended.min,recommended.max];
+   if(f.suggested&&!f.rotary){
+    rule.style.background='linear-gradient(90deg,#ffbb74 0%,#77e3d5 '+(scale.position(lo)*100)+'%,var(--cs-accent) '+(scale.position(lo)*100)+'% '+(scale.position(hi)*100)+'%,#77e3d5 '+(scale.position(hi)*100)+'%,#ffbb74 100%)';
+   }
+   const range=tr(scale.open?'Faixa sugerida de {min} a {max}.':'De {min} a {max}.',{min:fmt(lo)+unit,max:fmt(hi)+unit});
+   const limit=f.yolo?tr('Limites de {min} a {max}.',{min:fmt(min)+unit,max:fmt(max)+unit}):'';
+   rail.dataset.choiceHint=[tr(tip),range,tr(f.reason),limit,tr('Segure Shift para ajuste fino.')].filter(Boolean).join(' ');
+   text.dataset.choiceHint=rail.dataset.choiceHint;
   }
   function update(){
    const v=get();if(!Number.isFinite(v))return;
-   updateScale();
+   updateScale();scale.include?.(v);
    if(document.activeElement!==text)text.value=display(v);
    text.style.width=clamp(text.value.length+1,4,11)+'ch';
    rail.value=Math.round(scale.position(v)*10000);
@@ -572,14 +682,16 @@ globalThis.ControlStudio=(()=>{
    const z=scale.zone(v),message=z===2?'YOLO':z===1?tr('Aceitável'):'';
    if(message!==zone.textContent)zone.textContent=message;
    box.dataset.zone=z;reset.disabled=v===scale.normalize(initial())&&(!osc||osc.matchesField(name));
-   if(!name.startsWith('milk:'))reset.dataset.choiceHint='Volta a '+fmt(scale.normalize(initial()))+unit+' sem alterar os demais controles.';
+   if(!name.startsWith('milk:'))reset.dataset.choiceHint=tr('Volta a {value} sem alterar os demais controles.',{value:fmt(scale.normalize(initial()))+unit});
    const held=locked.has(name);
    if(lock.getAttribute('aria-pressed')!==String(held)){pressed(lock,held);lock.replaceChildren(icon(held?'lock':'unlock'));}
    for(const [b,pick] of suggestions)pressed(b,Math.abs(pick-v)<1e-8);
   }
   updaters.push(update);
   if(!f.child)randoms.push({name,box,apply:()=>{
-   let value=scale.value((min<0?.15:.1)+Math.random()*.65);
+   const recommended=f.suggested;
+   let value=recommended?scale.normalize(+(recommended.min+Math.random()*(recommended.max-recommended.min)).toPrecision(5)):
+    scale.value((min<0?.15:.1)+Math.random()*.65);
    const other=name==='spin'?'charge':name==='charge'?'spin':null;
    if(other&&slug==='relativistic-odyssey'&&locked.has(other))value=api.limitPartner(look.fieldValue(other),value);
    write(value);
@@ -598,16 +710,28 @@ globalThis.ControlStudio=(()=>{
    if(safe==null&&text.isConnected){
     text.value=display(get());announce('Valor inválido');cancel();return;
    }
-   if(gesture&&v!==safe)announce('Aplicado '+fmt(safe)+unit);
+   if(gesture&&v!==safe)announce(tr('Aplicado {value}',{value:fmt(safe)+unit})+(f.reason?' · '+tr(f.reason):''));
    finish();text.value=display(get());
   };
   text.onkeydown=e=>{
    e.stopPropagation();
    if(e.key==='Escape'){cancel();text.blur();}
    if(e.key==='Enter')text.blur();
-   if(['ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();send(+(get()+(e.key==='ArrowUp'?step:-step)*(e.shiftKey&&step!==1?.1:1)).toPrecision(11));text.value=fmt(get());}
+   if(['ArrowUp','ArrowDown'].includes(e.key)){e.preventDefault();send(+(get()+(e.key==='ArrowUp'?step:-step)*(e.shiftKey&&!(f.integer??(step===1))?.1:1)).toPrecision(11));text.value=fmt(get());}
   };
-  let pointer,start,origin,touch;
+  let pointer,start,origin,edge=0,repeat;
+  function edgeDrag(dir){
+   if(dir===edge)return;
+   clearTimeout(repeat);edge=dir;
+   if(!edge)return;
+   const advance=()=>{
+    if(pointer==null||!gesture||!rail.isConnected||!edge)return;
+    const v=scale.expand?.(edge);
+    if(v==null)return;
+    send(v);repeat=setTimeout(advance,90);
+   };
+   repeat=setTimeout(advance,400);
+  }
   function slide(e){
    const r=rail.getBoundingClientRect(),x=(e.clientX-r.left-6)/(r.width-12);
    if(rotary){
@@ -619,7 +743,8 @@ globalThis.ControlStudio=(()=>{
     return send(Math.round(degrees/tick)*tick);
    }
    let pos=e.shiftKey?start+(x-origin)*.1:x;
-   if(!e.shiftKey){
+   edgeDrag(pos>=1&&f.openMax?1:pos<=0&&f.openMin?-1:0);
+   if(!e.shiftKey&&pos>0&&pos<1){
     const snap=scale.picks.find(p=>Math.abs(scale.position(p)-pos)<.007);
     if(snap!=null)return send(snap);
    }
@@ -630,30 +755,19 @@ globalThis.ControlStudio=(()=>{
    e.preventDefault();rail.focus({preventScroll:true});
    pointer=e.pointerId;rail.setPointerCapture(pointer);
    const r=rail.getBoundingClientRect();origin=(e.clientX-r.left-6)/(r.width-12);
-   start=scale.position(get());touch=e.pointerType==='touch';
-   if(rotary){begin();slide(e);return;}
-   if(touch)return;
-   begin();if(Math.abs(origin-start)>.016)slide(e);
+   start=scale.position(get());
+   begin();
+   if(rotary||Math.abs(origin-start)>.008||origin<=0||origin>=1)slide(e);
   };
-  rail.onpointermove=e=>{
-   if(pointer!==e.pointerId)return;
-   if(touch&&!gesture){
-    if(Math.abs(e.clientX-rail.getBoundingClientRect().left-6-origin*(rail.clientWidth-12))<6)return;
-    begin();
-   }
-   if(gesture)slide(e);
-  };
-  rail.onpointerup=e=>{
-   if(touch&&pointer===e.pointerId&&!gesture&&Math.abs(origin-start)>.016)slide(e);
-  };
-  rail.onpointercancel=()=>{pointer=null;if(gesture)cancel();else update();};
-  rail.onlostpointercapture=()=>{pointer=null;finish();};
+  rail.onpointermove=e=>{if(pointer===e.pointerId&&gesture)slide(e);};
+  rail.onpointercancel=()=>{pointer=null;edgeDrag(0);if(gesture)cancel();else update();};
+  rail.onlostpointercapture=()=>{pointer=null;edgeDrag(0);finish();};
   rail.oninput=()=>{if(pointer==null)send(scale.value(+rail.value/10000));else update();};
   rail.onchange=()=>{if(pointer==null)finish();};
   rail.onkeydown=e=>{
    if(!e.key.startsWith('Arrow'))return;
    e.preventDefault();e.stopPropagation();
-   let next=get()+(/Up|Right/.test(e.key)?step:-step)*(e.shiftKey&&step!==1?.1:1);
+   let next=get()+(/Up|Right/.test(e.key)?step:-step)*(e.shiftKey&&!(f.integer??(step===1))?.1:1);
    if(rotary&&(next>max||next<min))next+=next<min?360:-360;
    send(+next.toPrecision(10));finish();
   };
@@ -668,7 +782,7 @@ globalThis.ControlStudio=(()=>{
  let motionMeters=[],meterTime=0;
  function motionControl(f,box){
   const osc=look.modulator,{name,label}=f;
-  const row=node('div','cs-motion-row'),select=hint(node('select','cs-motion-mode'),'Movimento de '+label,
+  const row=node('div','cs-motion-row'),select=hint(node('select','cs-motion-mode'),tr('Movimento de {label}',{label:tr(label)}),
    'O controle principal define a base. Escolha uma onda ou use iTime para avançar continuamente.');
   for(const [value,caption] of Object.entries({fixed:'Fixo',...PresetDetails.motionModes})){
    const option=node('option','',caption);option.value=value;select.append(option);
@@ -701,13 +815,13 @@ globalThis.ControlStudio=(()=>{
     const field={...item,name:name+'-'+key,child:true,section:f.section||'motion',bounded:true,value:base[key]};
     const child=numeric(field,()=>get()?.[key]??base[key],v=>{
      if(get())osc.set(name,{...get(),[key]:v});
-    },item.label+' · '+label,panel);
+    },tr(item.label)+' · '+tr(label),panel);
     child.dataset.motion=key;
    }
    panel.append(help);
    motionMeters.push(()=>{
     if(panel.hidden||box.closest('details:not([open])'))return;
-    const text='→ '+fmt(+osc.value(name).toFixed(5))+(f.unit||'');
+    const text='→ '+unitValue(+osc.value(name).toFixed(5),f.unit);
     if(live.textContent!==text)live.textContent=text;
    });
   }
@@ -719,14 +833,14 @@ globalThis.ControlStudio=(()=>{
    if(!m)return;
    previous=m;
    if(!built)buildMotion();
-   live.textContent='→ '+fmt(+osc.value(name).toFixed(5))+(f.unit||'');
+   live.textContent='→ '+unitValue(+osc.value(name).toFixed(5),f.unit);
    const grid=name==='terrainRate'||name==='terrainBands';
    help.textContent=tr(m.mode==='iTime'?'iTime soma a amplitude à base a cada período, sem repetir.':'O valor oscila em torno da base. O período define a duração de uma volta.')+(grid?' '+tr('A grade do terreno é atualizada a até 10 Hz.'):'');
   });
  }
  const shortNames={cintilancia:'Cintilação',dobra:'Dobra',orbita:'Órbita',iridescencia:'Iridescência',foco:'Foco',desfoque:'Desfoque',torcao:'Torção',Memoria:'Memória',escala:'Escala',tensao:'Tensão',Ampliacao:'Ampliação',Sintonia:'Sintonia',Duracao:'Duração do plano'};
  const fieldName=f=>f.name.replace(/^uniform:/,'');
- const titleFor=f=>shortNames[fieldName(f)]||f.label.replace(/([a-z])([A-Z])/g,'$1 $2').replace(/^./,x=>x.toUpperCase());
+ const titleFor=f=>shortNames[fieldName(f)]||(f.label===fieldName(f)?f.label.replace(/([a-z])([A-Z])/g,'$1 $2'):f.label).replace(/^./,x=>x.toUpperCase());
  const description=f=>f.simulationHint||f.hint||window.PutsFieldHint?.(slug,fieldName(f))||tr('Parâmetro do autor')+' · '+fieldName(f);
  const saturn=()=>slug==='shader-saturn';
  function category(name){
@@ -776,7 +890,7 @@ globalThis.ControlStudio=(()=>{
   return update;
  }
 
- function visualSection(title,expanded=tab!=='shader'||title==='Asas'){
+ function visualSection(title,expanded=title!=='Padrões'){
   const key=slug+'/'+tab+'/'+title;
   const wrap=node('details','cs-visual-section');
   wrap.dataset.section=title;
@@ -796,7 +910,7 @@ globalThis.ControlStudio=(()=>{
  }
  function asasControls(fields){
   // Common speed and grade controls are part of the same visual reference.
-  const order=['Tempo','Asas','Óptica das asas','Terreno','Névoa','Ondas','Vértices e malha','Dissolução e glitter','Cintilância','Cor e luz'];
+  const order=['Asas','Tempo','Óptica das asas','Terreno','Névoa','Ondas','Vértices e malha','Dissolução e glitter','Cintilância','Cor e luz'];
   for(const title of order){
    const entries=fields.filter(field=>field.section===title);
    if(!entries.length)continue;
@@ -824,12 +938,12 @@ globalThis.ControlStudio=(()=>{
    return values;
   };
   const factory=Object.fromEntries(fields.map(f=>[f.name,f.factoryValue]));
-  const matches=values=>!!values&&look.modulator.matches(values.modulations)&&fields.every(f=>look.fieldValue(f.name)===values[f.name]);
+  const matches=values=>!!values&&look.modulator.matches(values.modulations)&&fields.every(f=>look.fieldValue(f.name)===(values[f.name]??f.factoryValue));
   const status=node('small','cs-profile-status');
   status.setAttribute('role','status');
   const options=node('div','cs-profile-grid');
   const restore=(label,tip,values)=>{
-   const b=button(label,tip,()=>change(()=>api.applyReference(values()),false));
+   const b=button(label,tip,()=>change(()=>api.applyReference({...factory,...values()}),false));
    b.dataset.profile=label;
    options.append(b);
    updaters.push(()=>{
@@ -940,7 +1054,7 @@ globalThis.ControlStudio=(()=>{
    const field=look.fields.find(f=>f.name===key);
    const rows=[];
    for(const [i,source] of [...group.children].entries()){
-    if(source.hidden||category(source.dataset.field||key)!==tab)continue;
+    if(source.hidden||tab!=='shader'&&category(source.dataset.field||key)!==tab)continue;
     const label=source.getAttribute('aria-label')||source.textContent;
     const f=source.dataset.field?look.fields.find(f=>f.name===source.dataset.field):field;
     const opal=slug==='shader-opal'&&[
@@ -965,6 +1079,53 @@ globalThis.ControlStudio=(()=>{
    const block=choices(title,rows,null,i=>rows.find(r=>r.value===i).source.click(),null,key==='saturnTrip'?'cs-gallery cs-saturn-trips':key==='route'||rows.some(r=>r.image)?'cs-gallery':'');
    block.dataset.group=key;
    if(key==='saturnTrip')block.append(node('small','cs-trip-tip',rows.find(r=>r.isOn())?.tip));
+  }
+ }
+ // One shared hue/saturation surface per linear RGB triplet. Preserve peak
+ // intensity (including HDR). The three numbers remain independently editable.
+ function mountColorCards(){
+  const boxes=new Map([...body.querySelectorAll('[data-param]')].map(b=>[b.dataset.param,b]));
+  const colors=new Map();
+  for(const f of look.fields){
+   if(!f.colorGroup||!f.channel||!boxes.has(f.name))continue;
+   if(!colors.has(f.colorGroup))colors.set(f.colorGroup,{});
+   colors.get(f.colorGroup)[f.channel.toLowerCase()]=f;
+  }
+  for(const [label,channels] of colors){
+   const fields=[channels.r,channels.g,channels.b];
+   if(!fields.every(Boolean))continue;
+   const card=node('section','cs-color-card'),head=node('div','cs-line');
+   card.dataset.color=label;
+   const chip=node('span','cs-swatch');
+   head.append(chip,node('strong','',label));
+   const plane=hint(node('div','cs-spectrum-color'),label,'Arraste para escolher a cor. Desça para reduzir a saturação.');
+   const point=node('i');plane.append(point);
+   const rgb=()=>fields.map(f=>look.fieldValue(f.name));
+   const write=values=>fields.forEach((f,i)=>api.set(f,values[i]));
+   head.append(action('reset',tr('Restaurar {label}',{label:tr(label)}),'',()=>change(()=>write(fields.map(f=>look.defaults[f.name]??f.value)),false)));
+   card.append(head,plane);
+   boxes.get(fields[0].name).before(card);
+   for(const f of fields){
+    const box=boxes.get(f.name);
+    box.querySelector('strong').textContent=f.channel.toUpperCase();
+    card.append(box);
+   }
+   let intensity,hue=0;
+   dragSurface(plane,(x,y,initial)=>{
+    if(initial)intensity=Math.max(...rgb())||1;
+    hue=x;
+    const vals=[5,3,1].map(offset=>{
+     const k=(x*6+offset)%6;
+     return +(intensity*(1-(1-y)*clamp(Math.min(k,4-k)))).toPrecision(8);
+    });
+    write(vals);
+   });
+   updaters.push(()=>{
+    const values=rgb(),[r,g,b]=values,hi=Math.max(...values),d=hi-Math.min(...values);
+    if(d)hue=(((r===hi?(g-b)/d:g===hi?2+(b-r)/d:4+(r-g)/d)/6)%1+1)%1;
+    chip.style.background='rgb('+values.map(c=>Math.round(255*clamp(c))).join(' ')+')';
+    point.style.left=hue*100+'%';point.style.top=(hi?1-d/hi:1)*100+'%';
+   });
   }
  }
  function simpleField(f,group=body){
@@ -1130,7 +1291,7 @@ globalThis.ControlStudio=(()=>{
     if(!target&&!look.modulator?.canHold(lead?.name))continue;
     const label=tr(titleFor(lead)),action=profile.accent?.[lead.name];
     const osc=target??look.modulator;
-    const value=Number.isFinite(action)?fmt(action)+(lead.unit??''):
+    const value=Number.isFinite(action)?unitValue(action,lead.unit):
      action?.delta!=null?(action.delta>0?'+':'')+fmt(action.delta):action?.invert?tr('Inverter o giro'):'';
     const instruction=tr('Segure')+(value?' · '+value:'');
     const cue=button('', 'Solte para voltar ao valor anterior sem gravar o gesto.',()=>{},'cs-cue');
@@ -1163,7 +1324,7 @@ globalThis.ControlStudio=(()=>{
    group.content.append(...chosen);
    updaters.push(()=>{
     const n=chosen.filter(box=>!box.hidden).length;
-    wrap.hidden=!n;group.count.textContent=n;
+    wrap.hidden=!n;group.count.textContent=chosen.filter(b=>!b.hidden&&!b.classList.contains('cs-no-match')).length;
    });
   }
   if(!look.milkdrop)return;
@@ -1177,11 +1338,11 @@ globalThis.ControlStudio=(()=>{
    buckets.get(title).push(box);
   }
   for(const [title,items] of buckets){
-   const {content,count}=visualSection(title,title==='Rastro e luz');
+   const {content,count}=visualSection(title,true);
    content.append(...items);
    updaters.push(()=>{
     const n=items.filter(box=>!box.hidden).length;
-    content.parentNode.hidden=!n;count.textContent=n;
+    content.parentNode.hidden=!n;count.textContent=items.filter(b=>!b.hidden&&!b.classList.contains('cs-no-match')).length;
    });
   }
  }
@@ -1203,7 +1364,7 @@ globalThis.ControlStudio=(()=>{
    ['zoom','Zoom',.9,1.1,.001,'Expande ou contrai o desenho que volta a cada quadro.',[.95,1,1.01,1.05]],
    ['rot','Rotação',-.2,.2,.001,'Gira o rastro a cada quadro. Cruze zero para inverter o giro.'],
    ['warp','Distorção',0,2,.01,'Ondula as coordenadas do quadro anterior.'],
-   ...MilkDrop.controlRanges.map(({key,label,min,max,step,hint})=>[key,label,min,max,step,hint]),
+   ...MilkDrop.controlRanges.map(({key,label,suggested,step,hint})=>[key,label,suggested.min,suggested.max,step,hint]),
    ['echo_zoom','Zoom do eco',.5,2,.01,'Amplia a cópia sobreposta à imagem atual.'],
    ['echo_alpha','Opacidade do eco',0,1,.01,'Mistura a cópia espelhada com a imagem atual.'],
    ['wave_a','Opacidade da onda',0,1,.01,'Em zero o traço padrão desaparece.'],
@@ -1221,14 +1382,17 @@ globalThis.ControlStudio=(()=>{
    if(!Number.isFinite(info.frame[key]))continue;
    if(key==='decay'&&info.customWarp&&!/\bdecay\b/.test(info.warpSource||''))continue;
    if((key.startsWith('echo_')||key==='gammaadj')&&info.customComp)continue;
-   const delta='offset:'+key,relative=edits[delta]!=null;
+   const delta='offset:'+key,factor='factor:'+key,multiply=edits[factor]!=null;
+   const relative=multiply||edits[delta]!=null,editKey=multiply?factor:relative?delta:key;
    const computed=()=>info.computed[key]??info.frame[key];
-   const get=()=>relative?edits[delta]??0:edits[key]??info.frame[key];
-   const write=v=>{edits[relative?delta:key]=v;};
+   const get=()=>edits[editKey]??(relative?(multiply?1:0):info.frame[key]);
+   const write=v=>{edits[editKey]=v;};
    const span=+((max-min)/2).toPrecision(6);
-   const field={name:'milk:'+key,bounded:true,computed:()=>edits[key]==null&&!relative,label,min,max,step,value:info.base[key]??get(),suggestions};
-   if(relative)Object.assign(field,{min:-span,max:span,value:0,suggestions:undefined});
-   const box=numeric(field,get,write,relative?tr('Soma este valor ao resultado da fórmula a cada quadro.'):tip);
+   const field={name:'milk:'+key,bounded:true,computed:()=>edits[key]==null&&!relative,label,...MilkDrop.domain(key,min,max),step,value:info.base[key]??get(),suggestions};
+   if(relative)Object.assign(field,{min:-2*span,max:2*span,value:0,suggested:{min:-span,max:span},
+    openMin:true,openMax:true,suggestions:undefined,reason:''});
+   if(multiply)Object.assign(field,{min:-4,max:6,step:.01,value:1,unit:'×',suggested:{min:0,max:2}});
+   const box=numeric(field,get,write,multiply?tr('Multiplica o resultado da fórmula a cada quadro.'):relative?tr('Soma este valor ao resultado da fórmula a cada quadro.'):tip);
    milkCues.set(box,{
     field:{name:'milk:'+key,label,min,max,step},
     value:()=>info.frame[key],
@@ -1236,18 +1400,19 @@ globalThis.ControlStudio=(()=>{
    });
    const reset=box.querySelectorAll('button')[1];
    hint(reset,'Voltar à fórmula','A equação volta a definir este valor a cada quadro.');
-   const release=()=>{delete edits[key];delete edits[delta];};
+   const release=()=>{delete edits[key];delete edits[delta];delete edits[factor];};
    reset.onclick=()=>change(release,relative);
-   const mode=hint(node('select','cs-motion-mode cs-formula-mode'),label+' · '+tr('Fórmula'),
+   const mode=hint(node('select','cs-motion-mode cs-formula-mode'),tr(label)+' · '+tr('Fórmula'),
     'Soma este valor ao resultado da fórmula a cada quadro.');
-   for(const [id,text] of [['auto','Fórmula'],['delta','Somar'],['fixed','Fixar']]){
+   for(const [id,text] of [['auto','Fórmula'],['delta','Somar'],['factor','Multiplicar'],['fixed','Fixar']]){
     const option=node('option','',text);option.value=id;mode.append(option);
    }
    mode.onchange=()=>change(()=>{
-    const fixed=edits[key],raw=computed(),current=info.frame[key];
+    const raw=computed(),current=info.frame[key];
     release();
-    if(mode.value==='delta')edits[delta]=fixed==null?0:clamp(fixed-raw,-span,span);
-    if(mode.value==='fixed')edits[key]=clamp(current,min,max);
+    if(mode.value==='delta')edits[delta]=Number.isFinite(current-raw)?current-raw:0;
+    if(mode.value==='factor')edits[factor]=Number.isFinite(current/raw)?current/raw:1;
+    if(mode.value==='fixed')edits[key]=ControlScale.constrain(MilkDrop.domain(key,min,max),current);
    });
    const status=hint(node('small','cs-formula'),label,'A base é o ponto de partida. A fórmula calcula o valor de cada quadro. Edite o número para fixar o resultado.');
    const row=node('div','cs-motion-row cs-equation');
@@ -1260,10 +1425,10 @@ globalThis.ControlStudio=(()=>{
    }
    updaters.push(()=>{
     box.hidden=!visible(key);
-    mode.value=relative?'delta':edits[key]!=null?'fixed':'auto';
+    mode.value=multiply?'factor':relative?'delta':edits[key]!=null?'fixed':'auto';
     reset.disabled=edits[key]==null&&!relative;box.classList.toggle('cs-override',!reset.disabled);
     const raw=reset.disabled?info.frame[key]:info.computed[key];
-    const base=Number.isFinite(info.base[key])?'Base '+fmt(info.base[key])+' · ':'';
+    const base=Number.isFinite(info.base[key])?tr('Base')+' '+fmt(info.base[key])+' · ':'';
     const computed=Number.isFinite(raw)?fmt(+raw.toPrecision(4)):'…';
     const line=relative?tr('Fórmula')+' '+computed+' → '+fmt(+info.frame[key].toPrecision(4)):
      base+tr('Fórmula')+' '+computed+(reset.disabled?'':' · '+tr('Fixado'));
@@ -1337,8 +1502,8 @@ globalThis.ControlStudio=(()=>{
   const following=button('›','Selecione a região vizinha mais aguda.',()=>select(bandIndex+1));
   const label=node('strong');
   function select(i){bandIndex=clamp(i,0,bands().length-1);sync();}
-  previous.setAttribute('aria-label','Faixa anterior');
-  following.setAttribute('aria-label','Próxima faixa');
+  previous.setAttribute('aria-label',tr('Banda anterior'));
+  following.setAttribute('aria-label',tr('Próxima banda'));
   line.append(previous,label,following,soloBtn);
   const resolution=node('small');
   const c=hint(node('canvas','cs-pad cs-audio'),'Espectro','Selecione uma banda. Arraste o ponto para mudar a faixa e o ganho. As barras verticais ajustam as bordas.');
@@ -1358,7 +1523,8 @@ globalThis.ControlStudio=(()=>{
    const b=band();if(!b||!signal)return;
    const width=signal.detailBinHz||signal.binHz;
    const bins=Math.max(0,Math.min(Math.ceil(b.high/width),Math.floor(signal.sampleRate/(2*width)))-Math.max(1,Math.ceil(b.low/width)));
-   const message=bins?bins+' '+(bins===1?'ponto':'pontos')+' · '+fmt(+width.toFixed(1))+' Hz por ponto':'Sem pontos. Amplie a faixa.';
+   const message=bins?tr(bins===1?'{count} ponto · {width} Hz por ponto':'{count} pontos · {width} Hz por ponto',
+    {count:bins,width:fmt(+width.toFixed(1))}):tr('Sem pontos. Amplie a faixa.');
    if(resolution.textContent!==message)resolution.textContent=message;
    g.setTransform(2,0,0,2,0,0);g.clearRect(0,0,330,150);
    const x=pos(b.low)*330,y=pos(b.high)*330,top=118-24*b.gain;
@@ -1382,7 +1548,7 @@ globalThis.ControlStudio=(()=>{
     label.dataset.range=range;
     label.replaceChildren(node('small','',region),range);
    }
-   hint(label,region+' · '+range,help+' Segure “Isolar faixa” para ver a reação só a essa região.');
+   hint(label,tr(region)+' · '+range,tr(help)+' '+tr('Segure “{action}” para ver a reação só a essa região.',{action:tr('Isolar faixa')}));
    previous.disabled=bandIndex===0;
    following.disabled=bandIndex===bands().length-1;
    plot();
@@ -1410,7 +1576,7 @@ globalThis.ControlStudio=(()=>{
   if(soundView==='input'){audioInput();return;}
   const on=button('Faixa ativa','Desative para retirar esta banda do agrupamento, sem silenciar a música.',()=>change(()=>{const b=band();writeBand(bandIndex,b.low,b.high,b.gain,!b.enabled);},false),'cs-toggle');
   on.classList.add('cs-enable');wrap.append(on);
-  updaters.push(()=>{pressed(on,band().enabled);on.textContent=band().enabled?'Faixa ativa':'Faixa desativada';});
+  updaters.push(()=>{pressed(on,band().enabled);on.textContent=tr(band().enabled?'Faixa ativa':'Faixa desativada');on.setAttribute('aria-label',on.textContent);});
   for(const key of ['low','high','gain']){
    const gain=key==='gain',low=key==='low';
    numeric({name:'band-'+key,label:gain?'Sensibilidade da banda':low?'Início da faixa':'Fim da faixa',unit:gain?'×':' Hz',step:gain?.05:1,
@@ -1450,7 +1616,7 @@ globalThis.ControlStudio=(()=>{
   const focused=document.activeElement;
   const navFocus=nav.contains(focused),bodyFocus=body.contains(focused)&&focused.matches('button:focus-visible');
   const focusLabel=bodyFocus&&focused.getAttribute('aria-label');
-  const expanded=!resetScroll&&body.querySelector('.cs-saturn-details')?.open;
+  const expanded=resetScroll?undefined:body.querySelector('.cs-saturn-details')?.open;
   updaters=[];randoms=[];motionMeters=[];updateSections=null;
   body.replaceChildren();nav.replaceChildren();
   navigation();
@@ -1483,20 +1649,27 @@ globalThis.ControlStudio=(()=>{
    }
    // Use the same look, history and persistence without adding a second set
    // of controls to the quick deck.
+   const groups=new Map();
    for(const field of look.fields){
-    if(!field.detail||field.section||field.group!==tab)continue;
+    if(!field.detail||slug==='asas-de-luz'&&field.section||tab!=='shader'&&field.group!==tab)continue;
     if(slug==='shader-storm'&&['flockTravel','wingRate'].includes(field.name)&&!(selectedValues.model&256))continue;
     if(!PresetDetails.visible(slug,field.name,selectedValues))continue;
     if(slug==='retro-scope'&&field.name.startsWith('radar')&&!(selectedValues.model&16))continue;
     if(field.name==='liquidTrail'&&!(selectedValues.model&2))continue;
     if(field.name==='orbitalLineWidth'&&typeof Wireframe!=='undefined'&&!Wireframe.hasLines(selectedValues.model))continue;
     if(slug==='retro-scope'&&field.name==='scopeGain'&&(selectedValues.model&16))continue;
-    simpleField(field);
+    const title=field.section??field.folder;
+    if(title){
+     if(!groups.has(title))groups.set(title,visualSection(title,true));
+     const group=groups.get(title);
+     simpleField(field,group.content);
+     group.count.textContent=group.content.childElementCount;
+    }else simpleField(field);
    }
    if(slug==='relativistic-odyssey'){
     for(const field of look.fields){
      if(['spin','charge','cockpit','visor','vignette','diskMusic','diskPalette'].includes(field.name)||
-       api.controls.some(c=>c.field===field)||category(field.name)!==tab)continue;
+       api.controls.some(c=>c.field===field)||field.detail||tab!=='shader'&&category(field.name)!==tab)continue;
      if(!PresetDetails.odysseyVisible(field.name,look.values))continue;
      const toggle=field.name==='syncEcho'||field.name==='jets';
      simpleField({...field,bounded:true,options:toggle?['Não','Sim']:field.options});
@@ -1505,7 +1678,7 @@ globalThis.ControlStudio=(()=>{
   }
   if(tab==='shader'&&look.values.journey)journey();
   if(tab==='shader'&&look.milkdrop)milkControls();
-  const controls=showFields&&api.controls.filter(({input,field})=>!input.parentElement.hidden&&category(field.name)===tab);
+  const controls=showFields&&api.controls.filter(({input,field})=>!input.parentElement.hidden&&(tab==='shader'||category(field.name)===tab));
   for(const {field} of controls||[]){
    if(field.section)continue;
    if(tab==='sound'&&field.name==='reactivity'&&(slug==='relativistic-odyssey'||look.fields.some(f=>f.detail&&f.group==='sound')))section('Reação global');
@@ -1521,6 +1694,7 @@ globalThis.ControlStudio=(()=>{
   }
   if(tab==='filter'){
    selectControl('Renderização',$('render-quality'),'Mais resolução exige mais da GPU. Trocar a qualidade reinicia o visual e mantém a música.');
+   switchControl('quality-notices','Mostrar aviso de qualidade reduzida','Ocultar o aviso mantém a adaptação de qualidade ativa.');
   }
   if(tab==='shader'){
    for(const b of document.querySelectorAll('#preset-parameters .text-button,#preset-filters .text-button')){
@@ -1532,7 +1706,7 @@ globalThis.ControlStudio=(()=>{
    const trips=body.querySelector('[data-group="saturnTrip"]');
    if(trips){
     const detail=node('details','cs-saturn-details'),content=node('div','cs-saturn-options');
-    detail.open=!!expanded;detail.ontoggle=()=>{if(detail.isConnected)sync();};
+    detail.open=expanded??true;detail.ontoggle=()=>{if(detail.isConnected)sync();};
     const trip=look.values.saturnTrip;
     const caption=trip===2?'Planos de Cassini e controles de voo':[0,5].includes(trip)?'Rotas e controles de voo':'Velocidade e controles de voo';
     detail.append(hint(node('summary','',caption),caption,'Escolha o trajeto e como a nave responde à música.'),content);
@@ -1543,10 +1717,21 @@ globalThis.ControlStudio=(()=>{
    }
   }
   if(tab==='shader')performanceSection();
-  sync();body.scrollTop=scroll;
+  if(tab==='shader'){
+   mountColorCards();mountAxisPads();
+   search.placeholder=tr('Buscar ajuste');search.setAttribute('aria-label',search.placeholder);
+   nav.querySelector('[data-scope=shader] .cs-scope-head').insertBefore(search,reset);
+  }
+  sync();filterFields();body.scrollTop=scroll;
   if(navFocus)(focused.isConnected?focused:nav.querySelector('[aria-pressed=true]'))?.focus({preventScroll:true});
   if(bodyFocus)[...body.querySelectorAll('button')].find(el=>el.ariaLabel===focusLabel)?.focus({preventScroll:true});
  }
- document.addEventListener('puts-language-change',()=>build());
+ document.addEventListener('puts-language-change',()=>{
+  clearTimeout(saveSnapshot.timer);
+  saveVersion.lastChild.textContent='Salvar';
+  note.textContent='';
+  if(open&&look)drawVersions();
+  build();
+ });
  return {show,attach,feedbackSettings,syncReset,resetLook,chooseVariant,setStageControl,spectrum,afterFrame,get busy(){return !!(gesture||comparing||releaseCue);},get testSignal(){return testSignal;},get pendingShot(){return !!pendingShot;}};
 })();

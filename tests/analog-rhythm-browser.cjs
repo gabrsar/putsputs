@@ -158,13 +158,14 @@ const assert=require('node:assert/strict');
    }
    a.detailMagnitude.fill(0);draw(p,a,s);
    const [lower,held]=readLevels()[28];
-   if(!(held>lower))throw Error('Analyzer peak should remain above a falling column');
+   if(!(held<1&&held>lower))throw Error('Analyzer peak should remain above a falling column');
    // The red section begins at the engraved 0 dB mark. A one-sample
    // right-only transient reaches that mark without waking the left channel.
    const left=new Float32Array(512),right=new Float32Array(512);
    a.stereo={available:true,left:{waveform:left,rms:0},right:{waveform:right,rms:0}};
    for(let j=0;j<80;j++)draw(p,a,s);
-   right[200]=.18*Math.SQRT2;
+   const reference=window.PutsVFD.referenceLevel;
+   right[200]=reference*Math.SQRT2;
    draw(p,a,s);
    const [leftLevel,leftHold]=readLevels()[32],[rightLevel,rightHold]=readLevels()[33];
    if(!(leftLevel<0&&leftHold<0&&Math.abs(rightLevel-.875)<.0001&&rightLevel===rightHold))
@@ -176,7 +177,7 @@ const assert=require('node:assert/strict');
    // its exposure. A moving pointer must never paint over the front shield.
    a.presetParams={still:1,shot:2,angles:0,parallax:0};
    p.width=520;p.height=440;
-   a.stereo.right.rms=.18;
+   a.stereo.right.rms=reference;
    draw(p,a,s);
    const sweep=uniform('needleSweep');
    const [leftSweep,rightSweep]=gl.getUniform(program,sweep);
@@ -211,6 +212,23 @@ const assert=require('node:assert/strict');
    for(let i=2;i<25;i++)draw(p,a,s);
    const resting=Array.from(gl.getUniform(program,uniform('needle')));
    if(resting.some(v=>Math.abs(v+.9)>.005))throw Error('Stale VU after disconnect '+resting);
+   // A sustained loud channel still leaves room for a stronger transient.
+   a.audioMode='remote';
+   right[200]=.8;
+   a.stereo.right.peak=.8;
+   a.stereo.right.rms=.30;
+   for(let i=0;i<30;i++)draw(p,a,s);
+   const loudPeak=readLevels()[33][0];
+   if(!(loudPeak>.875&&loudPeak<1))throw Error('Sustained PPM pinned '+loudPeak);
+   a.audioMode='live';
+   const player=window.avsPlayer;
+   window.avsPlayer={sequenceTrack:{},isPaused:true};
+   for(let i=0;i<110;i++)draw(p,a,s);
+   if(readLevels()[33].some(level=>level>=0))throw Error('Paused PPM retained stale samples');
+   window.avsPlayer.isPaused=false;
+   draw(p,a,s);
+   if(Math.abs(readLevels()[33][0]-loudPeak)>.0001)throw Error('PPM did not recover on resume');
+   window.avsPlayer=player;
    // Read the CRT texture before lens, glow and camera projection.
    const framebuffer=gl.createFramebuffer();
    function traceMoments(unit){

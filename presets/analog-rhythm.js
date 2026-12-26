@@ -19,8 +19,8 @@ if(!s.draw){
  });
  const edges=Array.from({length:33},(_,i)=>i===0?centers[0]*Math.sqrt(centers[0]/centers[1]):
   i===32?centers[31]*Math.sqrt(centers[31]/centers[30]):Math.sqrt(centers[i-1]*centers[i]));
- const referencePeak=.18*Math.SQRT2;
- const analyzerReference=.2;
+ const referencePeak=V.referenceLevel*Math.SQRT2;
+ const analyzerReference=V.referenceLevel;
  const canvas=document.createElement('canvas');
  const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false});
  if(!gl)throw Error('Analog Rhythm requer WebGL 2');
@@ -637,7 +637,7 @@ if(!s.draw){
   }
   return 1;
  }
- function updateMeters(a,stereo,dt,gain){
+ function updateMeters(a,dt,gain){
   const detail=a.detailMagnitude?.length;
   const fft=detail?a.detailMagnitude:a.spectrum;
   const hz=detail?a.detailBinHz:a.binHz;
@@ -663,12 +663,8 @@ if(!s.draw){
    bands[i*2]=segment(analyzer[i]);bands[i*2+1]=segment(analyzerPeak[i]);
   }
   for(let i=0;i<2;i++){
-   const channel=stereo?.[i?'right':'left'];
-   const wave=channel?.waveform??(!stereo?a.waveform:null);
-   let peak=0;
-   if(wave?.length){for(const sample of wave)peak=max(peak,Math.abs(sample));}
-   else if(!stereo)peak=a.input?.peak??0;
-   peak*=gain;
+   const peak=!a.stereo?.available&&!a.waveform?.length
+    ?(a.input?.peak??0)*gain:signal.channelPeak[i];
    ppm[i]=max(peak,ppm[i]*exp(-dt*2.25));
    if(ppm[i]>=ppmPeak[i]){
     ppmPeak[i]=ppm[i];ppmHold[i]=.56;
@@ -840,14 +836,14 @@ if(!s.draw){
   signal.update(input,dt,gain,false);
   const stereo=connected&&a.stereo?.available?a.stereo:null;
   const wave=connected?a.waveform:null;
-  updateMeters(input,stereo,dt,gain);
+  updateMeters(input,dt,gain);
   const steps=Math.ceil(dt*160);
   for(let i=0;i<2;i++)for(let j=0;j<steps;j++){
    const d=dt/steps;
    velocity[i]+=d*(620*(1.8*signal.vu[i]-.9-angle[i])-36*velocity[i]);
    angle[i]=min(.93,max(-.93,angle[i]+velocity[i]*d));
   }
-  const follow=1-exp(-dt/2.4);
+  const follow=1-exp(-dt/(a.presetParams?.analogFramingResponse??2.4));
   const subjects=[angle[0],angle[1],signal.bass,max(signal.bands[32],signal.bands[33])];
   for(let i=0;i<4;i++)framing[i]+=follow*(subjects[i]-framing[i]);
   const travel=max(0,a.dt??dt);

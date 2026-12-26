@@ -1,3 +1,4 @@
+import { t, sectionLabel } from './i18n';
 import { useEffect, useRef, useState, type ReactNode } from 'react';
 import { ChevronRight } from 'lucide-react';
 import Editor, { format } from './Editor';
@@ -17,7 +18,7 @@ function Disclosure({ label, section, open, errors, onToggle, children }: {
     <h3><button className="code-section-toggle" type="button" aria-expanded={open} onClick={onToggle}>
       <ChevronRight size={15} className="section-chevron"/>
       <span>{label}</span>
-      {errors>0&&<small className="section-errors" title={`${errors} erro(s)`}>{errors}</small>}
+      {errors>0&&<small className="section-errors" title={t('Erros')+' · '+errors}>{errors}</small>}
     </button></h3>
     {(open||visited)&&<div className="code-section-body" hidden={!open}>{children}</div>}
   </section>;
@@ -85,25 +86,26 @@ export default function UnifiedEditor(props: Props) {
 
   return <div className="unified-editor">
     <div className="unified-toolbar">
-      <button type="button" onClick={()=>setFolds(Object.fromEntries(tabs.map(([tab])=>[tab,true])))}>Expandir seções</button>
-      <button type="button" onClick={()=>{setFolds(Object.fromEntries(tabs.map(([tab])=>[tab,false])));if(scroll.current)scroll.current.scrollTop=0;}}>Recolher tudo</button>
+      <button type="button" onClick={()=>setFolds(Object.fromEntries(tabs.map(([tab])=>[tab,true])))}>{t('Expandir seções')}</button>
+      <button type="button" onClick={()=>{setFolds(Object.fromEntries(tabs.map(([tab])=>[tab,false])));if(scroll.current)scroll.current.scrollTop=0;}}>{t('Recolher tudo')}</button>
     </div>
-    <div className="unified-scroll" ref={scroll} aria-label="Código do preset em página única">
-      {tabs.map(([tab,label])=>{
+    <div className="unified-scroll" ref={scroll} aria-label={t('Código do preset em página única')}>
+      {tabs.map(([tab,source])=>{
+        const label=sectionLabel(source);
         const custom = tab==='shapes'||tab==='waves';
         const open = isOpen(tab,custom?layerSlots.some(slot=>hasContent(tab,slot)):true);
         return <Disclosure key={tab} label={label} section={tab} open={open} errors={count(tab)} onToggle={()=>toggle(tab,open)}>
           {custom ? layerSlots.map(slot=>{
             const key=`${tab}/${slot}`;
-            const slotLabel=`Slot ${slot+1}`;
+            const slotLabel=t('Camada {n}',{n:slot+1});
             const slotOpen=isOpen(key,Boolean(hasContent(tab,slot)));
             return <Disclosure key={slot} section={key} label={slotLabel} open={slotOpen} errors={count(key)} onToggle={()=>toggle(key,slotOpen)}>
               {(tab==='waves'?waveParts:shapeParts).map(part=>{
                 const address={tab,slot,part};
                 const page=addressKey(address);
                 const partOpen=isOpen(page,part==='base'||Boolean(pages[page]?.trim()));
-                return <Disclosure key={part} section={page} label={partLabels[part]} open={partOpen} errors={count(page)} onToggle={()=>toggle(page,partOpen)}>
-                  {block(address,`${label} · ${slotLabel} · ${partLabels[part]}`)}
+                return <Disclosure key={part} section={page} label={sectionLabel(partLabels[part])} open={partOpen} errors={count(page)} onToggle={()=>toggle(page,partOpen)}>
+                  {block(address,`${label} · ${slotLabel} · ${sectionLabel(partLabels[part])}`)}
                 </Disclosure>;
               })}
             </Disclosure>;

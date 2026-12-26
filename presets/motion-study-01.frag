@@ -1,5 +1,13 @@
 #version 300 es
 precision highp float;
+uniform float cityOrbitRate; // @slider -2 2 0.01 0.139
+uniform float cityDistance; // @slider -27.5 72.5 0.1 19
+uniform float cityDistanceAmp; // @slider -6 10 0.1 1.2
+uniform float cityDistanceRate; // @slider -4 4 0.01 0.24
+uniform float cityTowerBass; // @slider -3.75 4.65 0.01 0.59
+uniform float cityPavementBaseR; // @slider -1.5 2.5 0.01 0.015
+uniform float cityPavementBaseG; // @slider -1.5 2.5 0.01 0.023
+uniform float cityPavementBaseB; // @slider -1.5 2.5 0.01 0.035
 // @element-color 209
 precision highp int;
 uniform vec3 iResolution;
@@ -77,7 +85,7 @@ vec3 pavement(vec2 p,float d){
   float sidewalk=smoothstep(halfBlock-curb-fw,halfBlock-curb+fw,boundary);
   float joint=tube(boundary-(halfBlock-curb),.009,fw);
   float rail=tube(boundary,.014,fw);
-  vec3 col=vec3(.015,.023,.035)+steel*.095*sidewalk;
+  vec3 col=vec3(cityPavementBaseR,cityPavementBaseG,cityPavementBaseB)+steel*.095*sidewalk;
   col+=steel*joint*.34+mix(steel,ice,wave)*rail*(.23+3.1*wave);
   col+=blue*bell(boundary/.29)*(.07+.52*wave);
   // A single square foundation follows the same axes as the streets.
@@ -202,7 +210,7 @@ vec3 tower(float axis,float miss,float y,float stop){
     float phase=level*1.16-t*.87;
     float breath=.14*sin(phase)+.11*cos(level*.72+t*.46);
     float taper=1.-.44*smoothstep(.74,1.,f);
-    float radius=1.34+breath+.59*bass+.32*spec+.26*body*cos(phase)+1.18*wave;
+    float radius=1.34+breath+cityTowerBass*bass+.32*spec+.26*body*cos(phase)+1.18*wave;
     radius=min(radius,2.98)*taper;
     vec2 a=abs(pos);
     float edge=square(pos)-radius;
@@ -254,8 +262,8 @@ void main(){
   float aspect=iResolution.x/iResolution.y;
   float lens=3.28*min(1.,max(.58,aspect*1.54));
   pixel=2./(lens*iResolution.y);
-  float az=.56+towerOrbit*sin(.139*t);
-  float range=19.+1.2*sin(t*.24);
+  float az=.56+towerOrbit*sin(cityOrbitRate*t);
+  float range=cityDistance+cityDistanceAmp*sin(t*cityDistanceRate);
   eye=vec3(sin(az)*range,towerHeight+1.9*sin(t*.19),cos(az)*range);
   vec3 forward=normalize(vec3(0.,5.25,0.)-eye);
   vec3 right=normalize(cross(forward,vec3(0.,1.,0.)));

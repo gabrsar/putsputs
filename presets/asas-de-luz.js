@@ -47,6 +47,16 @@ function createConfig(){
   sparkSpeed:1,
   // Geometria e luz
   wingStrands:40,
+  silkTwistSpan:5.4,
+  silkTwistSpeed:1.81,
+  silkWobble:1.3,
+  silkRollAmplitude:0.225,
+  silkRollCycles:6.8,
+  silkRollSpeed:1.52,
+  silkSway:0.19,
+  silkSwaySpeed:1.14,
+  silkRipple:0.034,
+  silkRippleSpeed:0.68,
   wingLight:1,
   wingNeon:0.83,
   wingStreak:0.81,
@@ -113,19 +123,19 @@ function createConfig(){
    main:.46,neighbor:.27,low:.37,high:.92,snapLow:.22,
    snapHigh:.88,damping:.54,arc:.89,rootStart:.0,rootEnd:.36,
    still:.88,base:.65,bass:.36,impact:.48,voice:.15,
-   twist:1.17,twistSpan:5.4,twistSpeed:1.81,asymmetry:.32,wobble:1.3,
+   twist:1.17,asymmetry:.32,
    snap:.78,push:.65,turn:1.12,curl:.34,bias:.18,
    inner:.34,outer:.66,lift:.52,slope:.98,bend:.51,
    roll:.32,plume:.30,plumeCount:3.5,rollPush:.28,rollSpan:3.1,
-   rollPhase:.4,rollSnap:.32,rollAmplitude:.225,rollCycles:6.8,rollSpeed:1.52,
-   rollOffset:3.6,sway:.19,swaySpeed:1.14,swayPhase:.7,swayImpact:.39,
+   rollPhase:.4,rollSnap:.32,
+   rollOffset:3.6,swayPhase:.7,swayImpact:.39,
    swayLift:.13,swayOffset:.075,pulseOffset:.7,pulse:.094,pulseBass:.225,
    pulseHigh:.086,waveform:.038,height:.363,
    pulseStart:.08,pulseTravel:.69,pulseDelay:.05,
    pulseWidth:.104,stretchMin:.02,stretchMax:.97,pinchX:.27,pinchCenter:.54,
    pinchY:.115,pinchBase:.44,pinchPulse:.16,compression:1.39,width:.472,
-   taper:.16,ripple:.034,rippleX:3.9,rippleY:5.4,
-   rippleSpeed:.68,pushX:.016,turnX:.057,snapX:.015,depth:.023,
+   taper:.16,rippleX:3.9,rippleY:5.4,
+   pushX:.016,turnX:.057,snapX:.015,depth:.023,
    depthSlope:.25,depthBend:.083,edgeCenter:.17,edgePush:.095,edgeSway:.05,
    edgeWidth:.048,fireCenter:.81,fireSway:.11,fireWidth:.068,red:.05,
    redHue:.15,redViolet:.49,redFire:.38,rimRed:.74,green:.94,
@@ -587,7 +597,8 @@ function createStage(){
   let aura=layer(4),previousAura=layer(5),lastOpticalTime=-Infinity,frameDelta=Infinity;
   // A frozen trail belongs to the original pose. Reusing it after moving
   // the threads would overlay their old silhouette on the edited wings.
-  const poseKeys=['wingStretch','wingTwist','wingStrands','wingBass','wingTreble','wingSurge'];
+  const poseKeys=['wingStretch','wingTwist','wingStrands','wingBass','wingTreble','wingSurge',
+   'silkTwistSpan','silkTwistSpeed','silkWobble','silkRollAmplitude','silkRollCycles','silkRollSpeed','silkSway','silkSwaySpeed','silkRipple','silkRippleSpeed'];
   const pose={};
   gl.blendFunc(gl.ONE,gl.ONE);gl.depthFunc(gl.LEQUAL);
   function render(p,a,warmth,wings,time,quiet,opacity){
@@ -886,13 +897,13 @@ function createStage(){
     const power=quiet?silkShape.still:silkShape.base+silkShape.bass*attack+silkShape.impact*impact+silkShape.voice*voice;
     // One section of silk can still be accelerating while the other folds
     // underneath it. Bass sets the depth of the fold; a snare turns it over.
-    const twist=config.wingTwist*(silkShape.twist*sin(silkShape.twistSpan*d-silkShape.twistSpeed*time)+silkShape.asymmetry*side*sin(time*silkShape.wobble)+silkShape.snap*snap+silkShape.push*push);
+    const twist=config.wingTwist*(silkShape.twist*sin(config.silkTwistSpan*d-config.silkTwistSpeed*time)+silkShape.asymmetry*side*sin(time*config.silkWobble)+silkShape.snap*snap+silkShape.push*push);
     const turn=silkShape.turn*twist+silkShape.curl*sin(silkShape.turnCount*v+time)+silkShape.bias*side;
     const curl=cos(PI*v+turn);
     const wing=(silkShape.inner+silkShape.outer*d)*root;
     const throwY=wing*(silkShape.lift-silkShape.slope*v+silkShape.bend*curl)+arch*(silkShape.roll*curl+silkShape.plume*plume*sin(twist+silkShape.plumeCount*v));
-    const roll=arch*(silkShape.rollPush*push*cos(silkShape.rollSpan*v-silkShape.rollPhase)+silkShape.rollSnap*snap*side+silkShape.rollAmplitude*sin(silkShape.rollCycles*d-silkShape.rollSpeed*time+v*silkShape.rollOffset));
-    const sway=(silkShape.sway*side*sin(silkShape.swaySpeed*time+silkShape.swayPhase)+impact*silkShape.swayImpact+lift*silkShape.swayLift-silkShape.swayOffset)*root;
+    const roll=arch*(silkShape.rollPush*push*cos(silkShape.rollSpan*v-silkShape.rollPhase)+silkShape.rollSnap*snap*side+config.silkRollAmplitude*sin(config.silkRollCycles*d-config.silkRollSpeed*time+v*silkShape.rollOffset));
+    const sway=(config.silkSway*side*sin(config.silkSwaySpeed*time+silkShape.swayPhase)+impact*silkShape.swayImpact+lift*silkShape.swayLift-silkShape.swayOffset)*root;
     const pulse=sin(q*silkShape.pulseCount-silkShape.pulseSpeed*time+v*silkShape.pulseOffset)*exp(-d*silkShape.attenuation)*sin(d*silkShape.beats);
     const waveform=lastWave[floor(u*(lastWave.length-1))]||0;
     const string=(silkShape.pulse+silkShape.pulseBass*near+silkShape.pulseHigh*bands[2])*pulse+silkShape.waveform*live*waveform*exp(-d*silkShape.dampingWave);
@@ -902,7 +913,7 @@ function createStage(){
     const surge=fold<1?config.wingSurge*live*exp(-(((1-fold-silkShape.pulseStart-silkShape.pulseTravel*(1-d)-silkShape.pulseDelay*v)/silkShape.pulseWidth)**2)):0;
     const stretch=quiet?gate:smooth(silkShape.stretchMin,silkShape.stretchMax,gate+4*gate*(1-gate)*(silkShape.pinchX*(silkShape.pinchCenter-d)+silkShape.pinchY*(silkShape.pinchBase-v)-silkShape.pinchPulse*surge));
     const y=base-stretch*bound*tanh(y0*silkShape.compression/bound);
-    const x=q*silkShape.width*(1-stretch*(silkShape.taper*v*v+silkShape.ripple*sin(silkShape.rippleX*d+silkShape.rippleY*v+silkShape.rippleSpeed*time)))
+    const x=q*silkShape.width*(1-stretch*(silkShape.taper*v*v+config.silkRipple*sin(silkShape.rippleX*d+silkShape.rippleY*v+config.silkRippleSpeed*time)))
      +stretch*arch*(silkShape.pushX*push*side+silkShape.turnX*sin(PI*v+turn)*side+silkShape.snapX*snap);
     const z=stretch*(silkShape.depth+silkShape.depthSlope*v+silkShape.depthBend*arch*plume*sin(twist+silkShape.curlCount*v));
     const edge=exp(-(((v-silkShape.edgeCenter-silkShape.edgePush*push-silkShape.edgeSway*sin(silkShape.edgeCount*d+time))/silkShape.edgeWidth)**2))*arch;

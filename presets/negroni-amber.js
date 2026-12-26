@@ -317,8 +317,8 @@ for(let j=0;j<30;j++){
  const turn=serial*.34+seedAngle;
  const angle=.12*seedAngle+.33*Math.sin(serial*.24+seedAngle)*(1-smoothstep(.12,1.12,age))+fluid.twist*.30*response
    +(spiral?Math.sin(turn)*.52+age*.63:0);
- const tilt=.08*Math.sin(calm*.27+n*2)+fluid.y*.35;
- const yaw=.10*Math.cos(calm*.23+n*2.3)+fluid.x*.3;
+ const tilt=(a.presetParams?.negroniTiltDepth??.08)*Math.sin(calm*.27+n*2)+fluid.y*.35;
+ const yaw=(a.presetParams?.negroniYawDepth??.10)*Math.cos(calm*.23+n*2.3)+fluid.x*.3;
  const ca=Math.cos(angle),sa=Math.sin(angle),ct=Math.cos(tilt),st=Math.sin(tilt),cy=Math.cos(yaw),sy=Math.sin(yaw);
  const xx=ca*cy-sa*st*sy,xy=sa*cy+ca*st*sy,xz=-ct*sy;
  const yx=-sa*ct,yy=ca*ct,yz=st;

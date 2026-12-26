@@ -1,5 +1,30 @@
 #version 300 es
 precision highp float;
+uniform float pencilSpiralRipple; // @slider -0.0525 0.0875 0.001 0.009
+uniform float pencilSpiralPressure; // @slider -6 10 0.1 1.7
+uniform float pencilSpiralSpread; // @slider -1.5 2.5 0.01 0.36
+uniform float pencilSpiralFade; // @slider -1.5 2.5 0.01 0.26
+uniform float pencilSpiralGrain; // @slider -0.18 0.3 0.001 0.035
+uniform float pencilThreadsGrain; // @slider -0.195 0.325 0.001 0.038
+uniform float pencilPaperShadow; // @slider -0.285 0.475 0.001 0.054
+uniform float pencilDayPaperR; // @slider -1.5 2.5 0.01 0.85
+uniform float pencilDayPaperG; // @slider -1.5 2.5 0.01 0.8
+uniform float pencilDayPaperB; // @slider -1.5 2.5 0.01 0.72
+uniform float pencilNightPaperR; // @slider -1.5 2.5 0.01 0.084
+uniform float pencilNightPaperG; // @slider -1.5 2.5 0.01 0.102
+uniform float pencilNightPaperB; // @slider -1.5 2.5 0.01 0.113
+uniform float pencilDayInkR; // @slider -1.5 2.5 0.01 0.15
+uniform float pencilDayInkG; // @slider -1.5 2.5 0.01 0.114
+uniform float pencilDayInkB; // @slider -1.5 2.5 0.01 0.088
+uniform float pencilNightInkR; // @slider -1.5 2.5 0.01 0.61
+uniform float pencilNightInkG; // @slider -1.5 2.5 0.01 0.69
+uniform float pencilNightInkB; // @slider -1.5 2.5 0.01 0.7
+uniform float pencilThreadPaperR; // @slider -1.5 2.5 0.01 1
+uniform float pencilThreadPaperG; // @slider -1.5 2.5 0.01 0.971
+uniform float pencilThreadPaperB; // @slider -1.5 2.5 0.01 0.912
+uniform float pencilFinishInkR; // @slider -1.5 2.5 0.01 0.023
+uniform float pencilFinishInkG; // @slider -1.5 2.5 0.01 0.022
+uniform float pencilFinishInkB; // @slider -1.5 2.5 0.01 0.026
 precision highp int;
 // @element-color 203
 uniform vec3 iResolution;
@@ -80,16 +105,16 @@ void spiral() {
     float age = mod(iThreadTime * 1.48 - thread + 3., 13.);
     vec4 note = inkAt((age-u)/1.48);
     float ripple = sin(3.14159*u)*sin(6.28318*u*(2.+7.*note.y));
-    float relief = note.x * (.009 + .012*note.w) * ripple;
+    float relief = note.x * (pencilSpiralRipple + .012*note.w) * ripple;
     float distance = abs(max(side.x, side.y) - scale*(1.+relief));
     float drawn = smoothstep(-.008, .008, age - u);
     float strength = drawn * (1. - smoothstep(8., 13., age));
-    float width = pixel * mix(.57, .92, accent) * (1. + 1.7*note.z + .8*note.x)*penWidth(note);
-    float spread = effect(262144) ? pixel*.36*max(0.,age-u) : 0.;
+    float width = pixel * mix(.57, .92, accent) * (1. + pencilSpiralPressure*note.z + .8*note.x)*penWidth(note);
+    float spread = effect(262144) ? pixel*pencilSpiralSpread*max(0.,age-u) : 0.;
     float stroke = 1. - smoothstep(max(0.,width*.36-spread),width+pixel*.52+spread,distance);
     stroke *= step((age-u)/1.48,iInkAge);
     stroke *= width/(width+.6*spread);
-    if(effect(131072))stroke *= exp(-.26*max(0.,age-u));
+    if(effect(131072))stroke *= exp(-pencilSpiralFade*max(0.,age-u));
     float coverage = stroke * (.10 + .90 * strength);
     if (dynamicColors() && coverage > line) threadInk = elementColor(thread);
     line = max(line, coverage);
@@ -109,10 +134,10 @@ void spiral() {
   float edge = 1. - .63 * smoothstep(.86, 1.83, radius);
   float grain = paperGrain(floor(gl_FragCoord.xy)) - .5;
   bool night = (int(iLook.x) & 1) != 0;
-  vec3 base = night ? vec3(.084, .102, .113) : vec3(.85, .80, .72);
-  vec3 tint = night ? vec3(.61, .69, .70) : vec3(.15, .114, .088);
+  vec3 base = night ? vec3(pencilNightPaperR,pencilNightPaperG,pencilNightPaperB) : vec3(pencilDayPaperR,pencilDayPaperG,pencilDayPaperB);
+  vec3 tint = night ? vec3(pencilNightInkR,pencilNightInkG,pencilNightInkB) : vec3(pencilDayInkR,pencilDayInkG,pencilDayInkB);
   vec3 paper = base * (1. - .19 * smoothstep(.4, 1.8, radius))
-    + (grain * .035 + .058 * exp(-1.6 * dot(p, p)));
+    + (grain * pencilSpiralGrain + .058 * exp(-1.6 * dot(p, p)));
   float cover = mix(.16, line, detail) * edge * grafite;
   if (dynamicColors()) tint = night ? .25 + .69 * threadInk : .54 * threadInk;
   vec3 ink = fresh / max(wet, .001);
@@ -242,7 +267,7 @@ void threads() {
   float front = smoothstep(-.28,.28,a.z-c.z);
   vec2 ink = a.xw+c.xw-.82*mix(c.y*a.xw,a.y*c.xw,front);
   float wash = .964-.016*min(4.,dot(screen,screen));
-  vec3 paper = vec3(1.,.971,.912)*wash+.038*grain;
+  vec3 paper = vec3(pencilThreadPaperR,pencilThreadPaperG,pencilThreadPaperB)*wash+pencilThreadsGrain*grain;
   vec3 lead = vec3(.084,.092,.105)+.045*grain;
   if (dynamicColors()) {
     // Both sides of a fold refer to the same strand. Blend by visible ink,
@@ -270,8 +295,8 @@ void paperDrawing(bool thread) {
     + texture(iInkSheet,uv+e).rgb + texture(iInkSheet,uv-e).rgb);
   vec3 shadow = 1. - texture(iInkSheet,uv-px*vec2(.8,1.4)).rgb;
   float grain = paperTexture*(paperGrain(floor(gl_FragCoord.xy))-.5);
-  vec3 paper = vec3(.994,.988,.967) - .054*shadow + .024*grain;
-  vec3 ink = vec3(.023,.022,.026) + .037*grain;
+  vec3 paper = vec3(.994,.988,.967) - pencilPaperShadow*shadow + .024*grain;
+  vec3 ink = vec3(pencilFinishInkR,pencilFinishInkG,pencilFinishInkB) + .037*grain;
   if(thread){
     float radius=length((2.*gl_FragCoord.xy-iResolution.xy)/min(iResolution.x,iResolution.y));
     paper=vec3(.91,.873,.805)-.055*radius+.03*grain;

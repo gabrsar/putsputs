@@ -8,7 +8,7 @@
 const fragment = `#version 300 es
 precision highp float;
 uniform int iQuality;
-uniform vec2 iCorridorTuning;
+uniform vec4 iCorridorTuning;
 precision highp int;
 uniform vec4 iLook;
 bool hasOption(int id){return (int(iLook.x)&(1<<(id-1)))!=0;}
@@ -130,8 +130,8 @@ void mainImage(out vec4 color,in vec2 pixel){
   // Cross empty space faster while keeping the smaller steps around beam edges.
   float stepSize=clamp(d*(d>.42?max(.86,stepFactor):stepFactor),minStep,1.5);
   if(sampleField.a<=.42){
-   float density=exp(-d*17.);
-   float core=exp(-d*82.);
+   float density=exp(-d*iCorridorTuning.z);
+   float core=exp(-d*iCorridorTuning.w);
    float fog=exp(-distance*iCorridorTuning.y);
    light+=transmission*sampleField.rgb*(density*scattering+core*.16)*fog*gain;
    transmission*=1.-density*.038;
@@ -218,7 +218,8 @@ if (canvas.height !== height) canvas.height = height;
 gl.viewport(0, 0, width, height);
 gl.useProgram(program);
 s.corridorTuningUniform??=gl.getUniformLocation(program,'iCorridorTuning');
-gl.uniform2f(s.corridorTuningUniform,(a.presetParams?.beamExposure??1),(a.presetParams?.fogDepth??0.027));
+gl.uniform4f(s.corridorTuningUniform,(a.presetParams?.beamExposure??1),(a.presetParams?.fogDepth??0.027),
+  (a.presetParams?.corridorBeamSoftness??17.),(a.presetParams?.corridorBeamCore??82.));
 gl.uniform3f(resolution, width, height, 1);
 const audio = window.avsShaderUniforms(a, s, s.surface);
 for (let i = 0; i < beamLevels.length; i++) beamLevels[i] = Math.pow(audio.spectrum[i], .85);

@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import * as monaco from 'monaco-editor/esm/vs/editor/editor.api';
 import { controlTokens, renderNumber, signalChoices, sliderDomain, type ControlToken } from './controlTokens';
 import type { Address } from './preset';
@@ -6,6 +7,16 @@ import { showHelp } from './formulaHelp';
 
 export type ExperimentPhase = 'change' | 'commit';
 let dismissActive: (()=>void)|undefined;
+
+function labeled<K extends keyof HTMLElementTagNameMap>(tag:K,key:string) {
+  const node=element(tag,t(key));
+  node.dataset.label=key;
+  return node;
+}
+function ariaLabel(node:HTMLElement,key:string) {
+  node.dataset.aria=key;
+  node.setAttribute('aria-label',t(key));
+}
 
 function element<K extends keyof HTMLElementTagNameMap>(tag:K,text?:string) {
   const node=document.createElement(tag);
@@ -154,25 +165,26 @@ export function installCodeControls(editor:monaco.editor.IStandaloneCodeEditor,o
     root.classList.toggle('formula-picker',token.kind==='function');
     const title=element('div');
     title.className='code-control-heading';
-    const label=element('span',token.kind==='number'?(token.assignment??'Valor'):token.kind==='variable'?token.text:'Função');
-    const restore=element('button','Restaurar');
+    const label=token.kind==='variable'?element('span',token.text):
+      token.kind==='number'&&token.assignment?element('span',token.assignment):labeled('span',token.kind==='number'?'Valor':'Função');
+    const restore=labeled('button','Restaurar');
     restore.type='button';
     title.append(label,restore);
     root.append(title);
-    root.setAttribute('aria-label',token.kind==='number'?'Editar valor no código':token.kind==='variable'?'Editar variável no código':'Trocar função no código');
+    ariaLabel(root,token.kind==='number'?'Editar valor no código':token.kind==='variable'?'Editar variável no código':'Trocar função no código');
 
     if(token.kind==='function') {
       const grid=element('div');
       grid.className='formula-choices';
       grid.setAttribute('role','group');
-      grid.setAttribute('aria-label','Substituir função');
-      const hint=element('p','Passe o mouse para testar. Clique para escolher.');
+      ariaLabel(grid,'Substituir função');
+      const hint=labeled('p','Passe o mouse para testar. Clique para escolher.');
       hint.className='formula-picker-hint';
       const help=element('div');
       let current=token.text;
       function describe(name:string) {
         const item=entryFor(name,options.address());
-        if(item) showHelp(help,item);
+        if(item) {help.dataset.help=item.name; showHelp(help,item);}
       }
       function markChoice(name:string) {
         for(const button of grid.querySelectorAll('button')){
@@ -228,7 +240,7 @@ export function installCodeControls(editor:monaco.editor.IStandaloneCodeEditor,o
       const slider=element('input');
       slider.type='range';
       slider.dataset.primary='';
-      slider.setAttribute('aria-label','Ajustar valor no código');
+      ariaLabel(slider,'Ajustar valor no código');
       slider.min=String(domain.min);
       slider.max=String(domain.max);
       slider.step=String(domain.step);
@@ -236,7 +248,7 @@ export function installCodeControls(editor:monaco.editor.IStandaloneCodeEditor,o
       const field=element('input');
       field.type='number';
       field.step='any';
-      field.setAttribute('aria-label','Valor exato');
+      ariaLabel(field,'Valor exato');
       field.value=String(token.value);
       let value=token.value;
 
@@ -280,10 +292,10 @@ export function installCodeControls(editor:monaco.editor.IStandaloneCodeEditor,o
 
       if(token.modulatable) {
         const mod=element('select');
-        mod.setAttribute('aria-label','Modular valor');
-        mod.append(element('option','Modular valor…'));
+        ariaLabel(mod,'Modular valor');
+        mod.append(labeled('option','Modular valor'));
         for(const [signal,name] of [['sin(time)','Pulso senoidal'],['bass - 1','Graves'],['mid - 1','Médios'],['treb - 1','Agudos']]) {
-          const option=element('option',name);
+          const option=labeled('option',name);
           option.value=signal;
           mod.append(option);
         }
@@ -300,6 +312,7 @@ export function installCodeControls(editor:monaco.editor.IStandaloneCodeEditor,o
       const entry=entryFor(token.text,options.address());
       if(entry) {
         const help=element('div');
+        help.dataset.help=entry.name;
         showHelp(help,entry);
         root.append(help);
       }
@@ -311,8 +324,8 @@ export function installCodeControls(editor:monaco.editor.IStandaloneCodeEditor,o
       if(choices.length) {
         const select=element('select');
         if(token.kind==='variable') select.dataset.primary='';
-        select.setAttribute('aria-label','Substituir por variável');
-        const placeholder=element('option','Trocar por variável…');
+        ariaLabel(select,'Substituir por variável');
+        const placeholder=labeled('option','Trocar por variável…');
         placeholder.value='';
         select.append(placeholder);
         for(const name of choices) {
@@ -391,7 +404,7 @@ export function installCodeControls(editor:monaco.editor.IStandaloneCodeEditor,o
     editor.onDidScrollChange(anchor),
     editor.onDidLayoutChange(anchor),
     editor.addAction({
-      id:'milk-code-control',label:'Ajustar valor ou função',
+      id:'milk-code-control',get label(){return t('Ajustar valor ou função');},
       keybindings:[monaco.KeyMod.Alt|monaco.KeyCode.Enter],
       contextMenuGroupId:'navigation',
       run:()=>{
@@ -404,6 +417,17 @@ export function installCodeControls(editor:monaco.editor.IStandaloneCodeEditor,o
   ];
   return {
     close,tokenAt,
+    translateLabels() {
+      if(!active)return;
+      ariaLabel(root,root.dataset.aria!);
+      root.querySelectorAll<HTMLElement>('[data-label]').forEach(node=>node.textContent=t(node.dataset.label!));
+      root.querySelectorAll<HTMLElement>('[data-aria]').forEach(node=>ariaLabel(node,node.dataset.aria!));
+      root.querySelectorAll<HTMLElement>('[data-help]').forEach(node=>{
+        const item=entryFor(node.dataset.help!,options.address());
+        if(item)showHelp(node,item);
+      });
+      anchor();
+    },
     openAt(position:monaco.IPosition) {
       const model=editor.getModel();
       if(!model||!options.enabled()) return;

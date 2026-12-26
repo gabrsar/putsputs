@@ -20,7 +20,7 @@ s.clearDrawing??=()=>s.surface.clear();
 if(s.silkMode!==silkMode){g.clear();s.silkMode=silkMode;}
 g.resetMatrix();g.blendMode(p.BLEND);g.colorMode(p.RGB,255);g.background(3,3,12,255*(1-Math.exp(-dt/(a.presetParams?.silkMemory??.36))));window.avsDecayHistory?.(g,dt);
 p.background(3,3,12);
-g.translate(w/2,h/2);g.rotate(t*[.035,-.07,.105,.022,.042][silkMode]+Math.sin(t*.045)*.12);
+g.translate(w/2,h/2);g.rotate(t*[.035,-.07,.105,.022,.042][silkMode]+Math.sin(t*(a.presetParams?.silkSwayPace??.045))*(a.presetParams?.silkSway??.12));
 g.colorMode(p.HSB,360,100,100,255);g.blendMode(p.ADD);g.noFill();
 const active=bands.reduce((count,band,i)=>count+(band.enabled&&strengths[i]>.14?1:0),0);
 s.activeAverage??=active;

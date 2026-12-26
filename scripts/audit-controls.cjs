@@ -2,6 +2,7 @@
 // Read the effective catalog in an empty Chrome profile. Never save a look.
 const fs=require('node:fs');
 const path=require('node:path');
+const {analyze,additions}=require('./parameter-sources.cjs');
 const {chromium}=require('../lab-src/node_modules/playwright');
 process.chdir(path.join(__dirname,'..'));
 const source=file=>fs.readFileSync(file,'utf8');
@@ -49,7 +50,17 @@ const url='http://localhost:7777/';
       keys.add(name);
       if(!label||f.detail&&!f.hint)issues.push('Texto ausente '+name);
       if(![min,max,value,step].every(Number.isFinite)||min>=max||step<=0||value<min||value>max)issues.push('Faixa inválida '+name);
+      const ui=SceneControls.range(id,f);
       const range=f.suggested??f;
+      const {suggested,openMin,openMax,rail,reason,colorGroup,channel,integer,log}=ui;
+      if(suggested){
+       const scale=ControlScale.create(ui);
+       if(!(suggested.max>suggested.min))issues.push('Sugestão vazia '+name);
+       for(const [side,v,open] of [['min',suggested.min-step,openMin],['max',suggested.max+step,openMax]]){
+        const probe=scale.normalize(v);
+        if(open&&!(side==='min'?probe<suggested.min:probe>suggested.max))issues.push('Sugestão bloqueada '+name+' '+side);
+       }
+      }
       const valid=v=>Number.isFinite(v)&&v>=range.min&&v<=range.max;
       if(f.suggestions?.some(v=>!Number.isFinite(v)||v<min||v>max))issues.push('Sugestão inválida '+name);
       if(profile?.accent?.[name]!==undefined&&!valid(profile.accent[name]))issues.push('Acento fora da faixa '+name);
@@ -60,7 +71,11 @@ const url='http://localhost:7777/';
        if(uses<(uniform?2:1))review.push('Confirmar consumidor de '+name);
       }
       return {name,label,group,unit,value,min,max,step,options,help:f.hint||window.PutsFieldHint?.(id,name.replace(/^uniform:/,'')),
-       animate:!!look.modulator?.accepts(name),rotary:!!PutsPerformance.rotary(f),suggested:f.suggested,suggestions:f.suggestions,accent:profile?.accent?.[name],visible:PresetDetails.visible(id,name,{...look.values,model:look.options.value})};
+       animate:!!look.modulator?.accepts(name),rotary:!!PutsPerformance.rotary(f),detail:!!f.detail,
+       suggested,openMin,openMax,rail,reason,integer,log,colorGroup,channel,section:f.section??f.folder,
+       axisPartner:SceneControls.partner(name)??undefined,
+       component:options||f.labels||f.effectSwitch?'opções':colorGroup?'cor + RGB':PutsPerformance.rotary(f)?'dial':'trilho',
+       when:PutsPerformance.conditionFor(id,name),suggestions:f.suggestions,accent:profile?.accent?.[name],visible:PresetDetails.visible(id,name,{...look.values,model:look.options.value})};
      });
      if(milk){
       row.milk={};
@@ -93,10 +108,23 @@ const url='http://localhost:7777/';
    const status=retired.includes('presets/'+name)?'retired':links.includes("'"+slug+"'")?'redirect':name==='lab-catalog.js'||name.startsWith('foundry-')||name==='tide-mesh.js'?'module':'unlisted';
    return {name,status};
   });
+  const sources=analyze(rows);
   const failures=rows.filter(r=>r.issues.length);
-  const totals={presets:rows.length,curated:rows.filter(r=>r.curated).length,fields:rows.reduce((sum,r)=>sum+(r.fields?.length||0),0),
+  const totals={candidates:sources.candidates,presets:rows.length,curated:rows.filter(r=>r.curated).length,fields:rows.reduce((sum,r)=>sum+(r.fields?.length||0),0),
    issues:failures.length,review:rows.filter(r=>r.review.length).length,unlisted:unlisted.length};
-  if(process.argv[2])fs.writeFileSync(process.argv[2],JSON.stringify({totals,errors,rows,unlisted},null,1)+'\n');
+  const output=process.argv.slice(2).find(v=>!v.startsWith('--'));
+  const baseline=process.argv.slice(2).find(v=>v.startsWith('--since='))?.slice(8);
+  if(baseline){
+   const snapshot=JSON.parse(source(baseline));
+   sources.newCandidates=additions(snapshot.sources??snapshot,sources);
+   totals.newCandidates=sources.newCandidates.length;
+   if(totals.newCandidates){
+    for(const item of sources.newCandidates.slice(0,12))console.error(item.file+':'+item.line+':'+item.column,'Revisar coeficiente',item.literal);
+    process.exitCode=1;
+   }
+  }
+  if(process.argv.includes('--strict-source')&&sources.candidates)process.exitCode=1;
+  if(output)fs.writeFileSync(output,JSON.stringify({totals,errors,rows,unlisted,sources})+'\n');
   console.log(totals);
   for(const {id,issues} of failures)console.error(id,issues.join(', '));
   for(const error of errors)console.error(error);

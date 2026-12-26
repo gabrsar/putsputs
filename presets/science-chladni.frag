@@ -1,6 +1,31 @@
 #version 300 es
 // @geometry chladni
 precision highp float;
+uniform float sandKeyStrip; // @slider -4.5 7.5 0.01 1.45
+uniform float sandFillStrip; // @slider -3 5 0.01 0.82
+uniform float sandRimStrip; // @slider -2.25 3.75 0.01 0.53
+uniform float sandWarmStrip; // @slider -4.5 7.5 0.01 1.32
+uniform float sandTableShadow; // @slider -1.5 2.5 0.01 0.69
+uniform float sandTableGrain; // @slider -0.105 0.175 0.001 0.016
+uniform float sandLensVignette; // @slider -2.25 3.75 0.01 0.75
+uniform float sandConeWeave; // @slider -875 1565 0.1 320
+uniform float sandConeGrooves; // @slider -6500 11900 0.1 2580
+uniform float sandCopperWinding; // @slider -8050 14750 0.1 3100
+uniform float sandBenchLightR; // @slider -1.5 2.5 0.01 0.055
+uniform float sandBenchLightG; // @slider -1.5 2.5 0.01 0.104
+uniform float sandBenchLightB; // @slider -1.5 2.5 0.01 0.139
+uniform float sandBenchBaseR; // @slider -1.5 2.5 0.01 0.016
+uniform float sandBenchBaseG; // @slider -1.5 2.5 0.01 0.02
+uniform float sandBenchBaseB; // @slider -1.5 2.5 0.01 0.029
+uniform float sandLiquidInkR; // @slider -1.5 2.5 0.01 0.008
+uniform float sandLiquidInkG; // @slider -1.5 2.5 0.01 0.117
+uniform float sandLiquidInkB; // @slider -1.5 2.5 0.01 0.166
+uniform float sandFerroInkR; // @slider -1.5 2.5 0.01 0.011
+uniform float sandFerroInkG; // @slider -1.5 2.5 0.01 0.017
+uniform float sandFerroInkB; // @slider -1.5 2.5 0.01 0.028
+uniform float sandCopperInkR; // @slider -1.5 2.5 0.01 0.48
+uniform float sandCopperInkG; // @slider -1.5 2.5 0.01 0.18
+uniform float sandCopperInkB; // @slider -1.5 2.5 0.01 0.052
 uniform vec3 iResolution;
 uniform vec4 iLook;
 uniform highp sampler2D iSandBed;
@@ -244,7 +269,7 @@ vec3 studio(vec3 r,float rough){
     float b=band(r.y-.62,.12+rough)*smoothstep(-.82,-.3,r.x);
     float c=band(r.z-.12,.034+rough)*smoothstep(-.25,.65,-r.x);
     float d=band(r.x-.77,.063+rough)*smoothstep(-.42,.35,r.y);
-    return vec3(.025,.036,.053)+cold*(.2*max(0.,r.z)+a*1.45+b*.82+c*.53)+warm*(d*1.32+.18*max(0.,-r.z));
+    return vec3(.025,.036,.053)+cold*(.2*max(0.,r.z)+a*sandKeyStrip+b*sandFillStrip+c*sandRimStrip)+warm*(d*sandWarmStrip+.18*max(0.,-r.z));
 }
 float box(vec2 p,vec2 b){
     vec2 d=abs(p)-b;
@@ -254,7 +279,7 @@ vec3 bench(vec2 p){
     float k=dust(floor(p*1300.));
     float m=dust(floor(p*vec2(15.,870.)));
     float light=.13+.56*exp(-sq((p.y-.4)*1.35)-sq(p.x+.54))+.2*exp(-sq(p.x*1.8-p.y*2.));
-    vec3 c=vec3(.055,.104,.139)*light+vec3(.016,.02,.029)+.016*(k+m);
+    vec3 c=vec3(sandBenchLightR,sandBenchLightG,sandBenchLightB)*light+vec3(sandBenchBaseR,sandBenchBaseG,sandBenchBaseB)+sandTableGrain*(k+m);
     c+=vec3(.08,.092,.10)*exp(-sq((p.x+p.y*.47+.62)*4.5)-sq(p.y-.58));
     c+=vec3(.075,.044,.016)*exp(-sq((p.x-.79)*4.)-sq(p.y+.28));
     for(int i=0;i<3;i++){
@@ -262,7 +287,7 @@ vec3 bench(vec2 p){
         vec2 q=(p-centre(i))/(plateSize()*(i==0?1.:.476));
         float dist=i>0&&Palco>1.5?length(q)-.46:box(q,vec2(.38));
         float castShadow=box(q+key.xy*.31,vec2(.49));
-        c*=1.-.69*(1.-smoothstep(-.09,.20,dist));
+        c*=1.-sandTableShadow*(1.-smoothstep(-.09,.20,dist));
         c*=.52+.48*smoothstep(-.04,.11,castShadow);
         c*=.31+.69*smoothstep(.154,.28,length(q));
         float scatter=exp(-8.*abs(dist-.14));
@@ -358,7 +383,7 @@ vec3 finish(vec2 p){
         vec2 axis=vec2(sin(iSandOptics.y),cos(iSandOptics.y));
         vec2 offset=axis*(.5-pixel.a)*3.1*span()/1080./iResolution.xy;
         c=.36*c+.32*(texture(iImage,p-offset).rgb+texture(iImage,p+offset).rgb);
-        return c*(1.-.75*dot(p-.5,p-.5));
+        return c*(1.-sandLensVignette*dot(p-.5,p-.5));
     }
     float radius=(pixel.a*2.-1.)*min(7.,span()*.006);
     if(radius>.45){
@@ -370,7 +395,7 @@ vec3 finish(vec2 p){
         }
         c=mix(c,sum*.125,smoothstep(.45,1.6,radius)*.91);
     }
-    return c*(1.-.75*dot(p-.5,p-.5));
+    return c*(1.-sandLensVignette*dot(p-.5,p-.5));
 }
 void main(){
     if(iPart==6){color=bakePowder(gl_FragCoord.xy/8.);return;}
@@ -398,10 +423,10 @@ void main(){
             float grain=dust(floor(vec2(a*154.,radial*3800.)));
             float fresnel=pow(1.-clamp(dot(n,view),0.,1.),3.);
             if(matID<6.5){
-                float thread=a*320.+radial*1750.;
+                float thread=a*sandConeWeave+radial*1750.;
                 float weave=sin(thread)*sin(thread-3500.*radial);
                 weave*=1.-smoothstep(.65,2.8,fwidth(thread));
-                float flutes=cos(radial*2580.)*(1.-smoothstep(.35,2.,fwidth(radial)*2580.));
+                float flutes=cos(radial*sandConeGrooves)*(1.-smoothstep(.35,2.,fwidth(radial)*2580.));
                 float rings=band(radial-.213,.0015)+band(radial-.206,.0015)+band(radial-.199,.0015);
                 c=vec3(.10,.124,.146)*(.71+.55*grain+.21*weave+.11*flutes);
                 c+=studio(r,.245)*.17+cold*.1*fresnel;
@@ -412,8 +437,8 @@ void main(){
             }else if(matID<8.5){
                 c=vec3(.055,.063,.08)*(.78+.38*grain)+studio(r,.18)*.32+cold*.12*fresnel;
             }else if(matID<9.5){
-                float winding=cos((z-iCone[iInstrument])*3100.);
-                c=vec3(.48,.18,.052)*(.7+.28*winding)+studio(r,.093)*vec3(.87,.51,.23);
+                float winding=cos((z-iCone[iInstrument])*sandCopperWinding);
+                c=vec3(sandCopperInkR,sandCopperInkG,sandCopperInkB)*(.7+.28*winding)+studio(r,.093)*vec3(.87,.51,.23);
             }else{
                 c=vec3(.045,.06,.074)+studio(r,.09)*.38;
                 c+=vec3(.54,.26,.084)*band(z-iCone[iInstrument]+.206,.002);
@@ -434,7 +459,7 @@ void main(){
         vec3 r=reflect(-view,n);
         float fresnel=pow(1.-clamp(dot(view,n),0.,1.),4.);
         float ao=1.-.73*smoothstep(.36,.463,length(localPos.xy));
-        vec3 base=ferro?vec3(.011,.017,.028):vec3(.008,.117,.166);
+        vec3 base=ferro?vec3(sandFerroInkR,sandFerroInkG,sandFerroInkB):vec3(sandLiquidInkR,sandLiquidInkG,sandLiquidInkB);
         c=base+studio(r,ferro?.005:.015)*((ferro?.76:.34)+.38*fresnel);
         if(!ferro)c+=cold*.12*max(0.,dot(n,key));
         c*=ao;

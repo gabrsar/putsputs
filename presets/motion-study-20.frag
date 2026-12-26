@@ -1,5 +1,11 @@
 #version 300 es
 precision highp float;
+uniform float tapeHeadAmp; // @slider -0.1 0.1 0.001 0.006
+uniform float tapeHeadFreq; // @slider -48 80 0.1 12
+uniform float tapeChromaRipple; // @slider -0.8 0.8 0.01 0.061
+uniform float tapeChromaRippleFreq; // @slider -48 80 0.1 13
+uniform float tapeChromaRippleSpeed; // @slider -32 32 0.1 3
+uniform float tapeCarrierGain; // @slider -0.3 0.5 0.001 0.05
 // @element-color 29
 precision highp int;
 uniform vec3 iResolution;
@@ -87,7 +93,7 @@ vec3 scene20(vec2 p){
   float grain=hash(gl_FragCoord.xy+frame)-.5;
   float jitter=s20noise(vec2(x*.011+frame,y*38.));
   float v=y+.008*jitter+.002*col;
-  float head=k.x+.006*sin(12.*t)+.004*mid;
+  float head=k.x+tapeHeadAmp*sin(tapeHeadFreq*t)+.004*mid;
   float filled=smoothstep(head-.006,head+.004,v);
   float wrap=max(1.-smoothstep(.08,.18,u),smoothstep(1.96,2.08,u));
   float remnant=wrap*(1.-smoothstep(.036,.081,v));
@@ -95,7 +101,7 @@ vec3 scene20(vec2 p){
   float gap=mix(.76,.586,smoothstep(.08,.44,u))-.043*bell((u-.95)*11.);
   float dropout=s20zone(v,gap-.056,gap+.05,.022+.033*(1.-k.z));
   float end=bell((u-1.25)*13.)*smoothstep(.82,1.03,v);
-  float gain=k.y+.064*bell((u-1.25)*12.)+.047*bell((u-1.83)*14.)*smoothstep(.5,.72,y)-.061*cos((v-head)*13.+t*3.)-.37*k.z*dropout-.42*end;
+  float gain=k.y+.064*bell((u-1.25)*12.)+.047*bell((u-1.83)*14.)*smoothstep(.5,.72,y)-tapeChromaRipple*cos((v-head)*tapeChromaRippleFreq+t*tapeChromaRippleSpeed)-.37*k.z*dropout-.42*end;
   gain-=.055+.095*bell((u-.62)*11.)*smoothstep(.65,.99,y);
   gain+=.055*low+.05*band(y)+.05*s20noise(vec2(y*17.,t*4.));
   gain=mix(gain,.31,remnant);
@@ -121,7 +127,7 @@ vec3 scene20(vec2 p){
   float base=mix(blank+(1.-blank)*fleck*.93,.078+.815*snow,lock);
   float cut=smoothstep(.32,.65,k.z)*dropout;
   base=mix(base,.241+.23*dust+.09*lineGain,cut*.91);
-  float carrier=.05*cos(1.03*x)*smoothstep(350.,1120.,iResolution.y)+.06*col;
+  float carrier=tapeCarrierGain*cos(1.03*x)*smoothstep(350.,1120.,iResolution.y)+.06*col;
   base+=(carrier+.135*grain+.074*lineGain+.078*dust)*(lock+fringe*.5);
   vec3 rgb=vec3(base)+vec3(.13,-.034,-.06)*tint+vec3(.002,.002,.014)*lock;
   if(dynamicColors())rgb=mix(rgb,base*elementColor(floor(strip/14.)),.64);

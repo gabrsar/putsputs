@@ -1,11 +1,31 @@
 // Resolution and shader detail adapt to the measured render cadence.
 function createRenderQuality(qualityControl,libraryDialog,a){
  let probeBase=0,scaleLimit=2,scaleFloor=.25,failedScale=Infinity,retryMs=0,sampleMs=0,sampleFrames=0;
- let autoScale=1,slowFrameTime=0,shaderTier=3,fastFrameTime=0,qualityWarmup=650,recoveryWait=7500,lastUpgrade=0,shaderFrameMs=1000/60;
+ let autoScale=1,shaderTier=3,fastFrameTime=0,qualityWarmup=650,recoveryWait=7500,lastUpgrade=0;
  let cadence=0,limitedMs=0,retryCadence=6000,probingCadence=false;
  let reason='initial',shortest=Infinity,longest=0,detailLimit=3,detailWait=0;
  const scaleTier=()=>autoScale<=.35?0:autoScale<=.6?1:autoScale<.9?2:3;
  let profile,previousCompleted,delivered=0,temporal=false;
+ let restoreScale=0,restoreRain=0,notified=false,changedAt;
+ // Compare against the level that was actually shed. A cold pixel cap, a
+ // rejected supersampling probe or a manual preset isn't an overload.
+ function reduction(){
+  if(cadence)return 'cadence';
+  if(a.internalResolutionCut||restoreScale&&autoScale<restoreScale*.999)return 'resolution';
+  if(detailLimit<3||qualityControl?.value!=='auto'&&shaderTier<shaderQualityLimit()||
+     rain&&a.rainLimit<restoreRain)return 'effects';
+  return compactBloom||temporal?'bloom':'';
+ }
+ function notice(now){
+  if(a.qualitySuspended){changedAt=undefined;return notified;}
+  const reduced=!!reduction();
+  if(reduced===notified)changedAt=undefined;
+  else if(now-(changedAt??=now)>=(reduced?1500:3000)){
+   notified=reduced;
+   changedAt=undefined;
+  }
+  return notified;
+ }
  let bytesPerPixel=0,geometryKind=false,compactBloom=false;
  const memory=window.navigator?.deviceMemory;
  // Conservative working set for Auto. Browser-managed resources are estimates,
@@ -23,6 +43,7 @@ function createRenderQuality(qualityControl,libraryDialog,a){
    return false;
   }
   if(!steady50&&fps<55&&a.rainLimit>40&&rainWait<=rainRetry-rainDrain){
+   restoreRain=Math.max(restoreRain,a.rainLimit);
    a.rainLimit=Math.max(40,Math.floor(a.rainLimit*.7));
    rainStable=fastFrameTime=0;
    rainWait=rainRetry;
@@ -65,6 +86,8 @@ function createRenderQuality(qualityControl,libraryDialog,a){
   };
  }
  function reset(p,initialPixels=Infinity,qualityProfile,bytes=0,kind=false){
+  notified=false;changedAt=undefined;restoreScale=restoreRain=0;
+  a.internalResolutionCut=false;
   a.rainLimit=rain?120:undefined;
   rainStable=rainWait=0;
   bytesPerPixel=bytes;geometryKind=kind;compactBloom=false;
@@ -78,7 +101,7 @@ function createRenderQuality(qualityControl,libraryDialog,a){
   cadence=limitedMs=detailWait=0;retryCadence=6000;probingCadence=false;
   reason='initial';shortest=Infinity;longest=0;detailLimit=3;
   failedScale=Infinity;probeBase=retryMs=sampleMs=sampleFrames=0;
-  slowFrameTime=fastFrameTime=0;shaderTier=qualityControl?.value==='auto'?scaleTier():shaderQualityLimit();qualityWarmup=650;recoveryWait=7500;lastUpgrade=0;shaderFrameMs=1000/60;
+  fastFrameTime=0;shaderTier=qualityControl?.value==='auto'?scaleTier():shaderQualityLimit();qualityWarmup=650;recoveryWait=7500;lastUpgrade=0;
   // Remember only stable results for the same viewport, DPR and variant.
   // Never carry emergency frame caps or failed probes into a new scene.
   previousCompleted=undefined;delivered=0;temporal=false;
@@ -88,6 +111,7 @@ function createRenderQuality(qualityControl,libraryDialog,a){
    // initialPixels protects a cold start. A proven setting may exceed it.
    autoScale=Math.max(scaleFloor,Math.min(scaleLimit,profile.scale));
    detailLimit=profile.detail;
+   restoreScale=profile.restoreScale||0;
    detailWait=detailLimit<3?6000:0;
    shaderTier=Math.min(detailLimit,scaleTier());
    reason='remembered';
@@ -138,104 +162,102 @@ function createRenderQuality(qualityControl,libraryDialog,a){
   previousCompleted=completed;
   a.qualitySuspended=!!(document.hidden||libraryDialog?.open||window.visualTransition?.active||switchingModel||!(ms>0&&ms<1000));
   if(a.qualitySuspended){
-   rainStable=delivered=sampleMs=sampleFrames=fastFrameTime=slowFrameTime=0;shortest=Infinity;longest=0;qualityWarmup=350;return;
+   rainStable=delivered=sampleMs=sampleFrames=fastFrameTime=0;shortest=Infinity;longest=0;qualityWarmup=350;return;
   }
-  if(qualityControl?.value==='auto'){
-   if(qualityWarmup>0){qualityWarmup-=ms;return;}
-   // Average complete frames to tolerate isolated missed refreshes.
-   delivered+=frames;sampleMs+=ms;sampleFrames++;shortest=Math.min(shortest,ms);longest=Math.max(longest,ms);
-   if(sampleMs<550||sampleFrames<4)return;
-   const fps=1000*Math.min(sampleFrames,delivered)/sampleMs;
-   const host=a.renderFrameMs||0,worker=a.workerCpuMs||0,gpu=a.gpuFrameMs||0;
-   const cpu=Math.max(host,worker);
-   delivered=0;
-   // A stable 50 Hz display has no missed refreshes. Distinguish it
-   // from uneven 60 Hz delivery before cutting quality.
-   const steady50=fps>=49&&fps<=51&&shortest>19&&longest-shortest<2;
-   a.renderBottleneck=fps>=57||steady50?'none':gpu>=12&&gpu>=cpu?'gpu':cpu>=12?(worker>host?'worker':'main'):'unknown';
-   shortest=Infinity;longest=0;
-   const elapsed=sampleMs;
-   fastFrameTime=fps>=57||steady50?fastFrameTime+elapsed:0;
-   retryMs=Math.max(0,retryMs-sampleMs);
-   sampleMs=sampleFrames=0;
-   if(rain&&tuneRain(fps,steady50,elapsed))return;
-   if(cadence){
-    // At the pixel floor, give the main thread regular idle slots. Probe
-    // uncapped periodically: a capped frame time cannot prove headroom.
-    limitedMs+=elapsed;
-    if(limitedMs<retryCadence&&fps<45)return;
-    probingCadence=true;cadence=limitedMs=0;qualityWarmup=350;reason='cadence-probe';
-    if(fps<45)return;
-   }
-   if(profile&&!probeBase&&!probingCadence&&fastFrameTime>=1100){
-    Object.assign(profile,{width:p.width,height:p.height,dpr:Math.max(1,window.devicePixelRatio||1),
-     at:performance.now(),scale:autoScale,detail:detailLimit});
-   }
-   if(fps<53&&!steady50){
-    if(probingCadence)retryCadence=Math.min(60000,retryCadence*2);
-    probingCadence=false;
-    if(autoScale<=scaleFloor){
-     if(fps<40){cadence=fps<26?24:30;reason='cadence';limitedMs=0;}
-     return;
-    }
-    // Pixel cuts cannot remove the cost of projecting thousands of
-    // vertices on the CPU. Reduce mesh density before shrinking the canvas.
-    if(adaptiveGeometry&&shaderTier>0&&!probeBase&&cpu>12&&cpu>gpu){
-     detailLimit=shaderTier=shaderTier>=2?1:0;
-     detailWait=Math.min(30000,Math.max(4000,detailWait*2));
-     qualityWarmup=600;reason='geometry';return;
-    }
-    // At minimum mesh density a CPU-bound renderer gets a longer deadline.
-    // Keep a previously useful resolution instead of chasing subpixel gains.
-    if(geometryKind&&shaderTier===0&&cpu>20&&cpu>gpu*1.5&&fps<40&&!probeBase){
-     cadence=fps<26?24:30;limitedMs=0;reason='cpu-cadence';return;
-    }
-    // On effect-heavy scenes try shedding the most expensive pass first.
-    if(adaptiveEffects&&shaderTier===3&&!probeBase&&fps>=40){
-     detailLimit=shaderTier=2;detailWait=Math.min(60000,Math.max(6000,detailWait*2));qualityWarmup=350;reason='effects';return;
-    }
-    reason=probeBase?'rollback':'scale-down';
-    // A failed upward probe is evidence for a ceiling. A forced cut
-    // under severe load is not, so allow a faster recovery after it ends.
-    failedScale=autoScale;retryMs=probeBase?20000:4000;
-    // Undo an unsuccessful upgrade before cutting a previously stable resolution.
-    autoScale=probeBase||Math.max(scaleFloor,autoScale*(fps<40 ? .5 : .9));
-    probeBase=0;
-   }else if(detailLimit<3&&fastFrameTime>=detailWait&&scaleTier()>detailLimit){
-    detailLimit=shaderTier=adaptiveGeometry&&detailLimit===0?1:3;
-    shaderTier=Math.min(detailLimit,scaleTier());
-    qualityWarmup=350;fastFrameTime=0;probeBase=0;
-    reason=adaptiveGeometry?'geometry-probe':'effects-probe';return;
-   }else if(detailLimit<3&&autoScale>=1){
-    // Restore native detail before spending any surplus on supersampling.
-    probeBase=0;return;
-   }else if(fastFrameTime>=1800&&autoScale<scaleLimit){
-    // Approach the last slow scale from below, then wait before retesting it.
-    if(!retryMs)failedScale=Infinity;
-    const next=Math.min(scaleLimit,autoScale*1.2,(autoScale+failedScale)/2);
-    if(next<autoScale*1.04&&next!==scaleLimit)return;
-    probeBase=autoScale;autoScale=next;reason='scale-up';
-   }else{probeBase=0;return;}
-   shaderTier=Math.min(detailLimit,scaleTier());
-   probingCadence=false;
-   fastFrameTime=0;qualityWarmup=350;
-   return;
-  }
-  if(nativeShader){
-   const ms=Math.min(p.deltaTime,100);
-   if(qualityWarmup>0){qualityWarmup-=ms;return;}
-   shaderFrameMs+=(ms-shaderFrameMs)*(1-Math.exp(-ms/240));
-   slowFrameTime=shaderFrameMs>18.5?slowFrameTime+ms:0;
-   fastFrameTime=shaderFrameMs<17.5?fastFrameTime+ms:0;
-   if(slowFrameTime>=340&&shaderTier>0){
+  const automatic=qualityControl?.value==='auto';
+  if(!automatic&&!nativeShader)return;
+  if(qualityWarmup>0){qualityWarmup-=ms;return;}
+  // Average complete frames to tolerate isolated missed refreshes.
+  delivered+=frames;sampleMs+=ms;sampleFrames++;shortest=Math.min(shortest,ms);longest=Math.max(longest,ms);
+  if(sampleMs<550||sampleFrames<4)return;
+  const fps=1000*Math.min(sampleFrames,delivered)/sampleMs;
+  const host=a.renderFrameMs||0,worker=a.workerCpuMs||0,gpu=a.gpuFrameMs||0;
+  const cpu=Math.max(host,worker);
+  delivered=0;
+  // A stable 50 Hz display has no missed refreshes. Distinguish it
+  // from uneven 60 Hz delivery before cutting quality.
+  const steady50=fps>=49&&fps<=51&&shortest>19&&longest-shortest<2;
+  a.renderBottleneck=fps>=57||steady50?'none':gpu>=12&&gpu>=cpu?'gpu':cpu>=12?(worker>host?'worker':'main'):'unknown';
+  shortest=Infinity;longest=0;
+  const elapsed=sampleMs;
+  fastFrameTime=fps>=57||steady50?fastFrameTime+elapsed:0;
+  retryMs=Math.max(0,retryMs-sampleMs);
+  sampleMs=sampleFrames=0;
+  // The manual resolution stays fixed. Only shed effects after measuring
+  // complete frames, with the same worker and refresh-rate checks as Auto.
+  if(!automatic){
+   if(!steady50&&fps<53&&shaderTier>0){
     if(lastUpgrade&&performance.now()-lastUpgrade<2500)recoveryWait=Math.min(60000,recoveryWait*2);
-    shaderTier--;slowFrameTime=fastFrameTime=0;qualityWarmup=280;
+    shaderTier--;fastFrameTime=0;qualityWarmup=280;
    }else if(fastFrameTime>=recoveryWait&&shaderTier<shaderQualityLimit()){
-    shaderTier++;lastUpgrade=performance.now();slowFrameTime=fastFrameTime=0;qualityWarmup=450;
+    shaderTier++;lastUpgrade=performance.now();fastFrameTime=0;qualityWarmup=450;
    }
    return;
   }
+  if(rain&&tuneRain(fps,steady50,elapsed))return;
+  if(cadence){
+   // At the pixel floor, give the main thread regular idle slots. Probe
+   // uncapped periodically: a capped frame time cannot prove headroom.
+   limitedMs+=elapsed;
+   if(limitedMs<retryCadence&&fps<45)return;
+   probingCadence=true;cadence=limitedMs=0;qualityWarmup=350;reason='cadence-probe';
+   if(fps<45)return;
+  }
+  if(profile&&!probeBase&&!probingCadence&&fastFrameTime>=1100){
+   Object.assign(profile,{width:p.width,height:p.height,dpr:Math.max(1,window.devicePixelRatio||1),
+    at:performance.now(),scale:autoScale,detail:detailLimit,restoreScale});
+  }
+  if(fps<53&&!steady50){
+   if(probingCadence)retryCadence=Math.min(60000,retryCadence*2);
+   probingCadence=false;
+   if(autoScale<=scaleFloor){
+    if(fps<40){cadence=fps<26?24:30;reason='cadence';limitedMs=0;}
+    return;
+   }
+   // Pixel cuts cannot remove the cost of projecting thousands of
+   // vertices on the CPU. Reduce mesh density before shrinking the canvas.
+   if(adaptiveGeometry&&shaderTier>0&&!probeBase&&cpu>12&&cpu>gpu){
+    detailLimit=shaderTier=shaderTier>=2?1:0;
+    detailWait=Math.min(30000,Math.max(4000,detailWait*2));
+    qualityWarmup=600;reason='geometry';return;
+   }
+   // At minimum mesh density a CPU-bound renderer gets a longer deadline.
+   // Keep a previously useful resolution instead of chasing subpixel gains.
+   if(geometryKind&&shaderTier===0&&cpu>20&&cpu>gpu*1.5&&fps<40&&!probeBase){
+    cadence=fps<26?24:30;limitedMs=0;reason='cpu-cadence';return;
+   }
+   // On effect-heavy scenes try shedding the most expensive pass first.
+   if(adaptiveEffects&&shaderTier===3&&!probeBase&&fps>=40){
+    detailLimit=shaderTier=2;detailWait=Math.min(60000,Math.max(6000,detailWait*2));qualityWarmup=350;reason='effects';return;
+   }
+   reason=probeBase?'rollback':'scale-down';
+   // A failed upward probe is evidence for a ceiling. A forced cut
+   // under severe load is not, so allow a faster recovery after it ends.
+   failedScale=autoScale;retryMs=probeBase?20000:4000;
+   // Undo an unsuccessful upgrade before cutting a previously stable resolution.
+   if(!probeBase)restoreScale=Math.max(restoreScale,Math.min(autoScale,Math.max(1,window.devicePixelRatio||1)));
+   autoScale=probeBase||Math.max(scaleFloor,autoScale*(fps<40 ? .5 : .9));
+   probeBase=0;
+  }else if(detailLimit<3&&fastFrameTime>=detailWait&&scaleTier()>detailLimit){
+   detailLimit=shaderTier=adaptiveGeometry&&detailLimit===0?1:3;
+   shaderTier=Math.min(detailLimit,scaleTier());
+   qualityWarmup=350;fastFrameTime=0;probeBase=0;
+   reason=adaptiveGeometry?'geometry-probe':'effects-probe';return;
+  }else if(detailLimit<3&&autoScale>=1){
+   // Restore native detail before spending any surplus on supersampling.
+   probeBase=0;return;
+  }else if(fastFrameTime>=1800&&autoScale<scaleLimit){
+   // Approach the last slow scale from below, then wait before retesting it.
+   if(!retryMs)failedScale=Infinity;
+   const next=Math.min(scaleLimit,autoScale*1.2,(autoScale+failedScale)/2);
+   if(next<autoScale*1.04&&next!==scaleLimit)return;
+   probeBase=autoScale;autoScale=next;reason='scale-up';
+  }else{probeBase=0;return;}
+  shaderTier=Math.min(detailLimit,scaleTier());
+  probingCadence=false;
+  fastFrameTime=0;qualityWarmup=350;
+  return;
  }
 
- return {scene,reset,apply,observe,get cadence(){return cadence;},resetSlowFrames(){slowFrameTime=0;},warmUp(){qualityWarmup=650;}};
+ return {scene,reset,apply,observe,notice,get reduction(){return reduction();},get cadence(){return cadence;},resetSlowFrames(){sampleMs=sampleFrames=delivered=0;shortest=Infinity;longest=0;},warmUp(){qualityWarmup=650;}};
 }

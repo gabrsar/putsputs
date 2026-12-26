@@ -119,7 +119,7 @@ for (let column = 0; column < columns; column++) {
 }
 
 const step=Math.max(2.6,h/390);
-const scanline=.5+.5*Math.sin(a.time*.42);
+const scanline=.5+.5*Math.sin(a.time*(a.presetParams?.spectrumScanPace??.42));
 ctx.fillStyle=`rgba(0,12,4,${.25+.085*scanline})`;
 for(let y=0;y<h;y+=step)ctx.fillRect(0,y,w,step*.36);
 ctx.save();

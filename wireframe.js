@@ -542,8 +542,8 @@ const Wireframe = (() => {
     const ctx = p.drawingContext, w = p.width, h = p.height, size = Math.min(w, h);
     const projectionScale = size*(a.presetParams?.orbitalScale??1)*(pointsOnly ? .35 : .34)*4;
     const reliefStrength = a.presetParams?.reliefStrength??1;
-    const automaticYaw = .57 + t * (shape === 'cube' ? .40 : .23);
-    const automaticPitch = (shape === 'torus' || shape === 'mobius' ? .66 : .27) + .13 * Math.sin(t * .37);
+    const automaticYaw = .57 + t * (shape === 'cube' ? .40 : .23) * (a.presetParams?.orbitYawSpeed??1);
+    const automaticPitch = (shape === 'torus' || shape === 'mobius' ? .66 : .27) + (a.presetParams?.orbitPitchDepth??.13) * Math.sin(t * (a.presetParams?.orbitPitchRate??.37));
     const drag = !legacyShape && a.orbitDrag;
     if ((drag?.x || drag?.y) && s.orbitDrag !== drag) {
       s.orbitDrag = drag;

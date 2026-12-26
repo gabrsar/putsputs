@@ -1,5 +1,28 @@
 #version 300 es
 precision highp float;
+uniform float phosphorOrbitX; // @slider -1.6 1.6 0.01 0.19
+uniform float phosphorOrbitY; // @slider -1.6 1.6 0.01 0.12
+uniform float phosphorOrbitRateX; // @slider -4 4 0.01 0.16
+uniform float phosphorOrbitRateY; // @slider -4 4 0.01 0.21
+uniform float phosphorRingSpeed; // @slider -8 8 0.1 0.77
+uniform float phosphorSpiralSpeed; // @slider -8 8 0.1 0.78
+uniform float phosphorCrestFreq; // @slider -24 40 0.1 6
+uniform float phosphorCrestSpeed; // @slider -8 8 0.1 0.64
+uniform float phosphorHalo; // @slider -8.5 14.7 0.1 2.4
+uniform float phosphorAfterlight; // @slider -0.9 1.5 0.01 0.12
+uniform float phosphorDotRadius; // @slider 0.001 2.9 0.01 0.77
+uniform float phosphorBaseInkR; // @slider -1.5 2.5 0.01 0.09
+uniform float phosphorBaseInkG; // @slider -1.5 2.5 0.01 0.34
+uniform float phosphorBaseInkB; // @slider -1.5 2.5 0.01 0.68
+uniform float phosphorCrestInkR; // @slider -1.5 2.5 0.01 0.36
+uniform float phosphorCrestInkG; // @slider -1.5 2.5 0.01 0.92
+uniform float phosphorCrestInkB; // @slider -1.5 2.5 0.01 0.77
+uniform float phosphorAmberInkR; // @slider -1.5 2.5 0.01 1
+uniform float phosphorAmberInkG; // @slider -1.5 2.5 0.01 0.48
+uniform float phosphorAmberInkB; // @slider -1.5 2.5 0.01 0.21
+uniform float phosphorBackgroundR; // @slider -1.5 2.5 0.01 0.007
+uniform float phosphorBackgroundG; // @slider -1.5 2.5 0.01 0.011
+uniform float phosphorBackgroundB; // @slider -1.5 2.5 0.01 0.028
 uniform vec4 iLook;
 bool hasOption(int id){return (int(iLook.x)&(1<<(id-1)))!=0;}
 uniform vec3 iResolution;
@@ -23,7 +46,7 @@ void main() {
   vec3 audio = vec3(band(.004), band(.042), band(.28));
   // Soften peaks while retaining the response to quieter passages.
   audio *= 1. - .45 * audio;
-  p -= orbitDrift * vec2(.19 * sin(t * .16), .12 * cos(t * .21));
+  p -= orbitDrift * vec2(phosphorOrbitX * sin(t * phosphorOrbitRateX), phosphorOrbitY * cos(t * phosphorOrbitRateY));
   p.y *= orbitStretch;
   float r = max(length(p), .001);
   float a = atan(p.y, p.x);
@@ -34,8 +57,8 @@ void main() {
   float bend = .12 * sin(3. * a + t * .55 + r * 3.);
   float rings = mix(r * 10., log(1. + r * 10.) * 7., depth);
   float compression = sin(r * 9. - t * .73) * exp(-r * 1.64);
-  float track = rings - t * .77 + bend * (1. + audio.y * 1.8) + .5;
-  if (hasOption(1)) track = r * 5.2 - t * .78 - a / 6.2831853 + bend;
+  float track = rings - t * phosphorRingSpeed + bend * (1. + audio.y * 1.8) + .5;
+  if (hasOption(1)) track = r * 5.2 - t * phosphorSpiralSpeed - a / 6.2831853 + bend;
   track += compression * (.24 + .36 * audio.x);
   float density=hasOption(4)?4.:hasOption(3)?3.:hasOption(2)?2.:(hasOption(1)?1.:0.);
   float lane = a / 6.2831853 * (113.+density*11.) + 7. * log(1. + r) + 2. * sin(r * 4. - t * .45);
@@ -44,22 +67,22 @@ void main() {
   vec2 cell = vec2(track - row - .5, laneOffset);
   vec2 dotPosition = cell * vec2(3.7 - audio.x * .8 + .30 * compression, 2.55-.85*iLook.w);
   float dotDistanceSq = dot(dotPosition, dotPosition);
-  const float dotRadius = .77;
+  float dotRadius = phosphorDotRadius;
   // Convert the squared-distance derivative to distance at the dot edge.
   float edge = clamp(fwidth(dotDistanceSq) * (.72 / (2. * dotRadius)), .02, .34);
   vec2 edgeRadii = vec2(dotRadius - edge, dotRadius + edge);
   vec2 edgeLimits = edgeRadii * edgeRadii;
   float core = 1. - smoothstep(edgeLimits.x, edgeLimits.y, dotDistanceSq);
-  float halo = exp(-dotDistanceSq * 2.4);
-  float crestWave = .5 + .5 * cos(a * 3. + r * 6. - t * .64);
+  float halo = exp(-dotDistanceSq * phosphorHalo);
+  float crestWave = .5 + .5 * cos(a * 3. + r * phosphorCrestFreq - t * phosphorCrestSpeed);
   float crest = crestWave * crestWave * crestWave;
   if (hasOption(1)) crest = .5 + .5 * cos(a - r * 8.17 + t * 1.23);
-  vec3 ink = mix(vec3(.09,.34,.68), vec3(.36,.92,.77), crest);
+  vec3 ink = mix(vec3(phosphorBaseInkR,phosphorBaseInkG,phosphorBaseInkB), vec3(phosphorCrestInkR,phosphorCrestInkG,phosphorCrestInkB), crest);
   float amberWave = .5 + .5 * cos(row * .96 + a * 2.);
   float amberSquared = amberWave * amberWave;
   float amberFourth = amberSquared * amberSquared;
   float amber = amberFourth * amberFourth * amberWave;
-  ink = mix(ink, vec3(1.,.48,.21), amber * .72);
+  ink = mix(ink, vec3(phosphorAmberInkR,phosphorAmberInkG,phosphorAmberInkB), amber * .72);
   float visibility = smoothstep(.075,.23,r) * (1. - smoothstep(1.15,2.25,r) * .68);
   // Keep the immediate treble hit on the dot and let its edge decay separately.
   float afterlight = max(0.,iBands.z-audio.z);
@@ -69,6 +92,6 @@ void main() {
   float coverage=1.-smoothstep(.045,.18,length(fwidth(cell)));
   vec3 triad=cos(cell.x*13.+vec3(0.,2.0944,4.1888));
   glow*=1.+triad*coverage*.16;
-  glow+=ink.zxy*afterlight*halo*visibility*.12;
-  color = vec4(vec3(.007,.011,.028) + glow, 1.);
+  glow+=ink.zxy*afterlight*halo*visibility*phosphorAfterlight;
+  color = vec4(vec3(phosphorBackgroundR,phosphorBackgroundG,phosphorBackgroundB) + glow, 1.);
 }

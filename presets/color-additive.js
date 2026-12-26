@@ -24,15 +24,15 @@ const tempo=(2.4+low*.42+glide*.48)*(a.presetParams?.sirenRate??1);
 s.sirenPhase=(s.sirenPhase??0)+dt*tempo;
 for(let side=0;side<2;side++){
  const phase=s.sirenPhase+side*Math.PI,v=side?high:low;
- let flash=.26+.74*Math.pow(Math.max(0,Math.sin(phase)),3);
+ let flash=.26+.74*Math.pow(Math.max(0,Math.sin(phase)),(a.presetParams?.sirenFlashProfile??3));
  if(((model&2)!==0)){
   const cycle=(s.sirenPhase*.18+side*.5)%1;
   flash=.15+.84*Math.max(0,1.-Math.abs(cycle-.08)/.067,1.-Math.abs(cycle-.27)/.074);
  }
  flash=.5+(flash-.5)*contrast;
  const drift=.94+.16*glide;
- const refraction=Math.sin(t*.19+side*2.3)*contrast;
- const x=w*((side?.70:.30)+contrast*drift*.13*Math.sin(t*.24+side)+refraction*.023);
+ const refraction=Math.sin(t*(a.presetParams?.sirenRefractionPace??.19)+side*2.3)*contrast;
+ const x=w*((side?.70:.30)+contrast*drift*(a.presetParams?.sirenHorizontalDrift??.13)*Math.sin(t*.24+side)+refraction*.023);
  const y=h*(.48+contrast*drift*.17*Math.sin(t*.31+side));
  const c=g.drawingContext,rad=Math.hypot(w,h)*(.44+v*.26)*(a.presetParams?.sirenSpread??1),gradient=c.createRadialGradient(x,y,0,x,y,rad);
  gradient.addColorStop(0,'rgba('+palette[side]+','+(flash*.8)+')');gradient.addColorStop(.18,'rgba('+palette[side]+','+(flash*.40)+')');gradient.addColorStop(1,'rgba(0,0,0,0)');c.fillStyle=gradient;c.fillRect(0,0,w,h);

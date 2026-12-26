@@ -160,9 +160,9 @@
   }
   return {cells,segment,path,poly,box,arc,label,character};
  };
- // 0 dB is relative to the normalized input amplitude of 0.18.
+ // 0 dB is relative to the normalized input amplitude of 0.35.
  // The moving coil uses RMS. The peak scales use the sample peak when supplied.
- V.referenceLevel=.18;
+ V.referenceLevel=.35;
  V.vuMarks=Object.freeze([-20,-10,-7,-5,-3,-1,0,1,3]);
  V.barMarks=Object.freeze([-60,-40,-30,-20,-12,-6,0,3,6]);
  const toDb=V.toDb=level=>level>0?20*Math.log10(level/V.referenceLevel):-Infinity;
@@ -256,18 +256,21 @@
   const number=hz<1000?hz:hz/1000;
   return unit?number+(hz<1000?' Hz':' kHz'):number+(hz<1000?'':'k');
  };
+ const spectrumFloor=.00009;
+ const spectrumRange=Math.log1p(V.referenceLevel*1600);
+ const spectrumLevel=(magnitude,gain)=>Math.log1p(magnitude*gain*1600)/spectrumRange;
+ const legacyMagnitude=value=>value>0?10**((85*value-100)/20):0;
  function panelMagnitudes(out,edges,fft,hz,detail,a){
   out.fill(0);
   if(fft?.length&&hz>0){
    let band=0;
    for(let i=1;i<fft.length;i++){
-    const frequency=i*hz,v=max(0,fft[i]-(detail?.00009:0));
+    const frequency=i*hz,v=max(0,(detail?fft[i]:legacyMagnitude(fft[i]))-spectrumFloor);
     while(band<edges.length&&frequency>=edges[band])band++;
     out[band]+=v*v;
    }
    for(let i=0;i<out.length;i++){
-    const magnitude=Math.sqrt(out[i]);
-    out[i]=detail?Math.log1p(magnitude*1600)/5.4:magnitude;
+    out[i]=Math.sqrt(out[i]);
    }
   }else for(let i=0;i<out.length;i++){
    const centre=i===0?edges[0]:i===edges.length?edges[i-1]:Math.sqrt(edges[i-1]*edges[i]);
@@ -286,13 +289,13 @@
   const peakInput=new Float64Array(2),peakHoldLevel=new Float64Array(2),peakTime=new Float64Array(2);
   let sample=0,quiet=0,recentPeak=0,levelFloor=0,transportSource;
   const peakDb=new Float64Array(2).fill(-Infinity),holdDb=new Float64Array(2).fill(-Infinity);
-  const channelLevel=new Float64Array(2);
+  const channelLevel=new Float64Array(2),channelPeak=new Float64Array(2);
   let leftPower=0,rightPower=0,crossPower=0;
   const updateHold=(peak,current,hold,i,fall,dt,duration)=>{
    if(current>=peak[i]){peak[i]=current;hold[i]=duration;}
    else if((hold[i]-=dt)<0)peak[i]=max(current,peak[i]-fall*dt);
   };
-  const f={vu:new Float32Array(2),bar:new Float32Array(2),barPeak:new Float32Array(2),matrix:new Float32Array(78),panel,peakDb,holdDb,channelLevel,frames:0,interval:0,info:0,digits:'00:00',caption:'',date:'',bands,peak,history,time:0,phase:0,transport:0,bass:0,mid:0,high:0,pulse:0,energy:0,activity:0,correlation:0,
+  const f={vu:new Float32Array(2),bar:new Float32Array(2),barPeak:new Float32Array(2),matrix:new Float32Array(78),panel,peakDb,holdDb,channelLevel,channelPeak,frames:0,interval:0,info:0,digits:'00:00',caption:'',date:'',bands,peak,history,time:0,phase:0,transport:0,bass:0,mid:0,high:0,pulse:0,energy:0,activity:0,correlation:0,
    setModel(id){
     if(f.model===id)return;
     f.model=id;
@@ -335,31 +338,35 @@
     const width=captionWidths[f.model]??17;
     const run=title+'    ',offset=calm||title.length<=width?0:floor((f.time-(f.start||0))*.95)%run.length;
     f.caption=offset?(run+title).slice(offset):title;
-    const fft=a.detailMagnitude?.length?a.detailMagnitude:a.spectrum,hz=a.detailMagnitude?.length?a.detailBinHz:a.binHz;
+    const detail=!!a.detailMagnitude?.length;
+    const fft=detail?a.detailMagnitude:a.spectrum,hz=detail?a.detailBinHz:a.binHz;
     function band(i,n){
      let m=0;
      if(fft&&hz){
       const low=max(1,Math.round(36*460**(i/n)/hz)),high=max(low+1,Math.round(36*460**((i+1)/n)/hz));
       for(let j=low;j<min(high,fft.length);j++)m=max(m,fft[j]);
-      m=a.detailMagnitude?.length?Math.log1p(max(0,m-.00009)*1600)/5.4:m;
+      return clamp(spectrumLevel(max(0,(detail?m:legacyMagnitude(m))-spectrumFloor),gain));
      }else m=(i/n<.31?a.bass:i/n<.72?a.mid:a.treble)||0;
      return clamp(m*gain);
     }
     const release=a.presetParams?.tubeRelease??1;
+    const attackTime=a.presetParams?.tubeAttackTime??.037;
+    const fallRate=a.presetParams?.tubePeakFall??.44;
     const holdDuration=a.presetParams?.tubePeakHold??.48;
     f.peakHold=holdDuration>0;
     for(const [name,edges] of Object.entries(panelEdges)){
      if(f.model&&f.model!==name)continue;
-     const entry=panel[name],magnitudes=panelMagnitudes(entry.magnitudes,edges,fft,hz,!!a.detailMagnitude?.length,a);
+     const entry=panel[name],magnitudes=panelMagnitudes(entry.magnitudes,edges,fft,hz,detail,a);
      for(let i=0;i<magnitudes.length;i++){
-      entry.bands[i]=follow(entry.bands[i],clamp(magnitudes[i]*gain),dt,calm?.19:.037,calm?.42:.19*release);
-      updateHold(entry.peaks,entry.bands[i],entry.holds,i,.44,dt,holdDuration);
+      const level=fft?.length&&hz>0?spectrumLevel(magnitudes[i],gain):magnitudes[i]*gain;
+      entry.bands[i]=follow(entry.bands[i],clamp(level),dt,calm?.19:attackTime,calm?.42:.19*release);
+      updateHold(entry.peaks,entry.bands[i],entry.holds,i,fallRate,dt,holdDuration);
      }
     }
     let flux=0,mean=0;
     for(let i=0;i<32;i++){
      const m=band(i,32);mean+=m/32;flux+=max(0,m-last[i])/32;last[i]=m;
-     bands[i]=follow(bands[i],m,dt,calm?.19:.037,calm?.42:.19*release);
+     bands[i]=follow(bands[i],m,dt,calm?.19:attackTime,calm?.42:.19*release);
     }
     if(f.useMatrix)for(let i=0;i<78;i++){
      f.matrix[i]=follow(f.matrix[i],band(i,78),dt,calm?.19:.028,calm?.42:.15*release);
@@ -378,12 +385,13 @@
      const rms=max(0,(stereo?channel?.rms??waveRms:a.level??waveRms))*gain;
      channelLevel[k]=rms;
      f.vu[k]=deflection(toDb(rms),V.vuMarks);
-     const v=clamp(Math.log1p(rms*83)/3.95);
+     const v=clamp(Math.log1p(rms*83)/Math.log1p(83));
      bands[32+k]=follow(bands[32+k],v,dt,calm?.2:.023,.29*release);
      // The stereo packet's RMS already includes upstream sensitivity.
      // Its time-domain samples retain the original crest factor.
-     const crestPeak=stereo&&waveRms>0?samplePeak/waveRms*rms:samplePeak*gain;
-     const target=max(rms,channel?.peak!=null?channel.peak*gain:crestPeak);
+     const crestPeak=stereo&&waveRms>0&&channel?.rms>0?samplePeak/waveRms*rms:samplePeak*gain;
+     channelPeak[k]=channel?.peak!=null?channel.peak*gain:crestPeak;
+     const target=max(rms,channelPeak[k]);
      const level=follow(peakInput[k],target,dt,0,.29*release);
      peakInput[k]=abs(level-target)<1e-10?target:level;
      updateHold(peakHoldLevel,peakInput[k],peakTime,k,.19,dt,holdDuration);
@@ -409,7 +417,7 @@
      const reference=Math.sqrt(leftPower*rightPower);
      f.correlation=reference?max(-1,min(1,crossPower/reference)):rho;
     }else leftPower=rightPower=crossPower=f.correlation=0;
-    for(let i=0;i<34;i++)updateHold(peak,bands[i],hold,i,.44,dt,holdDuration);
+    for(let i=0;i<34;i++)updateHold(peak,bands[i],hold,i,fallRate,dt,holdDuration);
     const spectralRegion=weights=>weights.reduce((sum,weight,i)=>sum+weight*bands[i],0);
     f.bass=spectralRegion(regionWeights[0]);f.mid=spectralRegion(regionWeights[1]);f.high=spectralRegion(regionWeights[2]);
     f.energy=follow(f.energy,mean,dt,.16,.6);

@@ -86,9 +86,9 @@ if(!pen.paused){
  while(pen.accumulator>=STEP&&samples++<20){
   pen.accumulator-=STEP;pen.time+=STEP;pen.phase=(pen.phase+Math.PI*2*visibleHz*STEP)%(Math.PI*2);
   const targetAngle=(Math.sin(pen.phase)*pen.amplitude*.74+mid*.21*Math.sin(pen.phase*3.1)+high*.15*Math.sin(pen.time*62))*penDeflection;
-  pen.angle+=(targetAngle-pen.angle)*(1-Math.exp(-STEP/.009));
+  pen.angle+=(targetAngle-pen.angle)*(1-Math.exp(-STEP/(a.presetParams?.penAngleResponse??.009)));
   // Imperfections belong to the recorded sample; old ink never jitters.
-  const n=pen.serial++,tremor=(Math.sin(n*.731)+Math.sin(n*.173)*.45)*.00036*pen.amplitude;
+  const n=pen.serial++,tremor=(Math.sin(n*.731)+Math.sin(n*.173)*.45)*(a.presetParams?.penTremor??.00036)*pen.amplitude;
   // Paper retains the pressure of the nib when each section was made.
   if(n%INK_BLOCK===0)pen.nib=.84+.31*pen.amplitude+.23*pen.branch;
   if(floating){

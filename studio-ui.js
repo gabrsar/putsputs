@@ -1,9 +1,16 @@
 (() => {
  const $=id=>document.getElementById(id),body=document.body;
+ // Keep each translatable field independent of artist names and license codes.
+ function trackInfo(element, fields, separator){
+  for(const value of fields.filter(Boolean)){
+   if(element.childNodes.length)element.append(separator);
+   element.append(document.createTextNode(value));
+  }
+ }
  const sampleCredits=$('sample-credits');
  if(sampleCredits)for(const track of Object.values(window.PutsTracks||{})){const row=document.createElement('li'),link=document.createElement(track.source?'a':'span');
   if(track.source){link.href=track.source;link.target='_blank';link.rel='noopener noreferrer';}
-  link.textContent=track.author?track.name+' — '+track.author:track.name;
+  trackInfo(link,[track.name,track.author],' — ');
   row.append(link);
   if(track.license){
    const license=document.createElement('small');
@@ -128,7 +135,7 @@
    const parts=raw.split(' · ');
    label=galleryNames[slug]||(entry.milkdrop?parts[1]?.split(' (')[0]:parts.at(-1))||raw;
    label=label[0].toUpperCase()+label.slice(1);
-  }else if(entry.archive||entry.milkdrop){
+  }else if(entry.archive||(entry.milkdrop&&!entry.value.startsWith('local:'))){
    const parts=raw.replace(/\.milk$/i,'').replaceAll('_',' ').split(/\s+[-–—]\s+/);
    label=/^A Bit Storm Effected/i.test(raw)?'Bit Storm':(parts[1]||parts[0]).replace(/\s+[[(].*$/,'').trim()||raw;
   }
@@ -776,7 +783,7 @@
   const name=document.createElement('strong'),detail=document.createElement('small');
   const credits=document.createElement('bdi');
   name.textContent=track.name;
-  credits.textContent=[track.genre,track.author,track.license].filter(Boolean).join(' · ');
+  trackInfo(credits,[track.genre,track.author,track.license],' · ');
   detail.append(credits);
   button.append(name,detail);
   const spectrum=document.createElement('span');
@@ -837,6 +844,15 @@
    if(active)bars.forEach((bar,i)=>bar.style.setProperty('--bin-level',avsPlayer.sampleEnergy(key,spectrumEdges[i],spectrumEdges[i+1])));
   }
  },50);
+ aboutDialog.querySelector('[data-faq-milkdrop]').onclick=()=>{
+  aboutDialog.close();
+  $('preset-search').value='';
+  $('preset-category').value='local';
+  $('library-toggle').click();
+  $('panel-explore').scrollTop=0;
+  $('milkdrop-import').focus({preventScroll:true});
+  $('milkdrop-import').click();
+ };
  const touchLibrary=matchMedia('(pointer:coarse)');
  const groupByStyle=$('group-by-style'),groupByStyleKey='putsputs-group-by-style';
  try{groupByStyle.ariaPressed=String(localStorage.getItem(groupByStyleKey)!=='false');}catch{}
@@ -1476,16 +1492,37 @@
   document.addEventListener('keydown',dismiss);
   place();
  }
+ // Gallery strings also form the search index. Never translate a user title,
+ // an artist's MilkDrop title or the name of an archive folder.
+ const authoredEntry=entry=>entry.milkdrop||entry.value.startsWith('local:')||entry.value.startsWith('lab-');
+ const displayName=entry=>authoredEntry(entry)?title(entry.name):translateAction(title(entry.name));
+ function displayDescription(entry){
+  if(entry.archive||entry.value.startsWith('local:'))return entry.text;
+  if(/^((MilkDrop clássico|Fractais MilkDrop|Geometria das ondas) · )/.test(entry.text)){
+   return entry.text.split(' · ').map((part,index)=>index===1?part:translateAction(part)).join(' · ');
+  }
+  return translateAction(entry.text);
+ }
  function searchText(value){
   return value.toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g,'');
+ }
+ function confirmImportedVisual(value){
+  confirmMode('Mudar para All?', 'Este visual está fora do Zen Mode. Pode ter movimentos frenéticos e cores piscantes que causam desconforto visual.',
+   'Mudar para All',()=>{
+    changeMode('all');
+    library.load(value,{selectionKind:'manual'});
+    $('library-dialog').close('selected');
+   });
  }
  function renderLibrary(opening=false){
   if(opening!==true&&!$('library-dialog').open)return;
   const {mode,allows}=window.presetLibrary;
   for(const button of $('mode-options').children)button.setAttribute('aria-pressed',String(button.dataset.mode===mode));
   const ranked=[];
-  const entries=window.presetLibrary.entries().filter(entry=>!entry.archive&&!entry.blocked);
-  $('resume-visual').hidden=lastVisual===$('preset').value||!entries.some(entry=>entry.value===lastVisual);
+  // Saved MilkDrop files stay discoverable in Zen. Ask before playing one.
+  const entries=window.presetLibrary.entries().filter(entry=>!entry.archive&&
+   (!entry.blocked||(entry.milkdrop&&entry.value.startsWith('local:'))));
+  $('resume-visual').hidden=lastVisual===$('preset').value||!entries.some(entry=>entry.value===lastVisual&&!entry.blocked);
   const query=searchText($('preset-search').value.trim()),filter=$('preset-category').value;
   if(filter==='recent')entries.sort((first,second)=>recentPresets.indexOf(first.value)-recentPresets.indexOf(second.value));
   $('library-dialog').dataset.category=filter;
@@ -1497,9 +1534,11 @@
    if(!item)continue;
    const chip=document.createElement('button');
    chip.type='button';
+   chip.toggleAttribute('data-i18n-skip',!!authoredEntry(item));
    chip.textContent=galleryLabel(item).label;
    chip.setAttribute('aria-current',String(value===activeVisual));
    chip.onclick=()=>{
+    if(item.blocked&&item.milkdrop&&value.startsWith('local:'))return confirmImportedVisual(value);
     if(item.blocked)changeMode('all');
     if(item.archive)library.loadArchive(item);
     else library.load(value,{selectionKind:'manual'});
@@ -1526,12 +1565,13 @@
    const family=category(entry);
    const inCollection=filter==='favorites'?favoritePresets.has(entry.value)
     :filter==='recent'?recentPresets.includes(entry.value)
+    :filter==='local'?entry.value.startsWith('local:')
     :filter==='calm'?allows(entry.value,'zen')
     :filter==='intense'?library.isIntense(entry.value)
     :filter==='all'||family===filter;
    if(!inCollection)continue;
    const {label:caption,kind}=galleryLabel(entry);
-   const matches=!query||entry.archive||searchText([caption,kind,entry.name,entry.text,translateAction(caption),translateAction(title(entry.name)),translateAction(entry.text)].join(' ')).includes(query);
+   const matches=!query||entry.archive||searchText([caption,kind,entry.name,entry.text,authoredEntry(entry)?caption:translateAction(caption),displayName(entry),displayDescription(entry),translateAction(kind),translateAction(categories[family])].join(' ')).includes(query);
    let variants=grouped&&matches?[]:window.AvsPreviews?.variantsFor(entry.value)??[];
    if(!matches){
     variants=variants.filter(v=>searchText([v.context,v.label,translateAction(v.context),translateAction(v.label)].join(' ')).includes(query));
@@ -1544,21 +1584,23 @@
   function addCard(entry,family,caption,kind,stars,variant){
    const card=document.createElement('article');card.className='preset-card';card.dataset.preset=entry.value;card.dataset.enabled=String(entry.enabled);
    if(variant)card.dataset.variant=variant.model;
-   const pick=document.createElement('button');pick.className='preview-pick';pick.setAttribute('aria-description',entry.text);
+   const pick=document.createElement('button');pick.className='preview-pick';pick.setAttribute('aria-description',displayDescription(entry));
    const art=document.createElement('div');art.className='preset-art';art.style.setProperty('--art-color',palette[family]);art.setAttribute('aria-hidden','true');
    const selectVariant=window.AvsPreviews?.register(art,entry,card,variant);
    const name=document.createElement('span');name.className='preset-card-name';
    const captionText=document.createElement('span');
-   if(entry.milkdrop||entry.value.startsWith('local:')||entry.value.startsWith('lab-'))captionText.setAttribute('data-i18n-skip','');
+   if(authoredEntry(entry))captionText.setAttribute('data-i18n-skip','');
    const baseName=captionText.hasAttribute('data-i18n-skip')?caption:translateAction(caption);
    const context=variant?.context?translateAction(variant.context)+' · ':'';
    const suffix=variant?' · '+context+translateAction(variant.label):'';
    captionText.textContent=baseName+suffix;
    name.append(captionText);
-   pick.title=translateAction(kind)+' · '+title(entry.name)+suffix;
-   pick.setAttribute('aria-label','Ver '+captionText.textContent+' · '+translateAction(kind));
+   pick.title=translateAction(kind)+' · '+displayName(entry)+suffix;
+   const labelText=captionText.textContent+' · '+translateAction(kind);
+   pick.setAttribute('aria-label',PutsI18n.t('Ver {name}',{name:labelText}));
    const tag=document.createElement('span');tag.className='preset-card-tag';tag.textContent=categories[family];pick.append(art,name,tag);
    const choose=event=>{
+    if(entry.blocked)return confirmImportedVisual(entry.value);
     if(entry.archive)window.presetLibrary.loadArchive(entry);
     else {
      const exact=(variant||event.detail)&&selectVariant?.();
@@ -1567,7 +1609,9 @@
     $('library-dialog').close('selected');
    };
    pick.onclick=choose;
-   const label=document.createElement('label');label.className='preset-enable';const check=document.createElement('input');check.type='checkbox';check.checked=entry.enabled;check.setAttribute('aria-label','Incluir '+entry.name+' na sessão');check.onchange=()=>window.presetLibrary.setEnabled(entry.value,check.checked);label.title='Incluir '+entry.name+' na sessão';label.append(check);
+   const label=document.createElement('label');label.className='preset-enable';const check=document.createElement('input');check.type='checkbox';check.checked=entry.enabled;label.title=PutsI18n.t('Incluir {name} na sessão',{name:displayName(entry)});
+   check.setAttribute('aria-label',label.title);
+   check.onchange=()=>window.presetLibrary.setEnabled(entry.value,check.checked);label.append(check);
    card.append(pick);
    if(!entry.archive){
     const star=document.createElement('button');
@@ -1578,7 +1622,7 @@
      star.textContent=saved?'★':'☆';
      star.setAttribute('aria-pressed',String(saved));
      const action=saved?'Remover dos favoritos':'Favoritar visual';
-     star.setAttribute('aria-label',(window.PutsI18n?.t(action)||action)+' · '+title(entry.name));
+     star.setAttribute('aria-label',(window.PutsI18n?.t(action)||action)+' · '+displayName(entry));
      star.title=window.PutsI18n?.t(action)||action;
     };
     stars.push(syncFavorite);
@@ -1658,7 +1702,7 @@
   if(!selected)return;
   setPresetAccent(selected.value);
   const heading=$('visual-title');
-  heading.toggleAttribute('data-i18n-skip',!!selected.milkdrop||selected.value.startsWith('local:'));
+  heading.toggleAttribute('data-i18n-skip',!!authoredEntry(selected));
   heading.textContent=selected.originalName||title(selected.name);
   heading.toggleAttribute('data-full-name',!!selected.milkdrop);
   if($('library-dialog').open)syncLibrarySelection(selected.value);
@@ -1709,13 +1753,50 @@
  window.addEventListener('pagehide',()=>{if(dirty)stashDraft();});
  let fps;
  const fpsReadout=$('fps-pill');
+ const notice=$('quality-indicator'),noticeSetting=$('quality-notices'),noticeCopy=$('quality-details');
+ const noticeKey='putsputs-quality-notices';
+ try{noticeSetting.checked=localStorage.getItem(noticeKey)!=='off';}catch{}
+ let dismissNotice;
+ function collapseNotice(){
+  clearTimeout(dismissNotice);
+  notice.setAttribute('aria-expanded','false');
+ }
+ notice.onclick=()=>{
+  if(notice.getAttribute('aria-expanded')==='true'){collapseNotice();return;}
+  notice.setAttribute('aria-expanded','true');
+  dismissNotice=setTimeout(collapseNotice,5000);
+ };
+ notice.onblur=collapseNotice;
+ notice.onkeydown=event=>{
+  if(event.key==='Escape'){collapseNotice();notice.blur();event.stopPropagation();}
+ };
+ const reasons={resolution:'Resolução',effects:'Efeitos reduzidos',bloom:'Brilho suavizado',cadence:'Limite de quadros'};
+ function updateNotice(){
+  const visible=noticeSetting.checked&&renderQuality.notice(performance.now());
+  if(!visible){
+   if(!notice.hidden){notice.hidden=true;collapseNotice();}
+   return;
+  }
+  const reason=renderQuality.reduction;
+  const label=PutsI18n.t('Qualidade reduzida para manter a fluidez');
+  const level=reason==='cadence'?a.presentationLimit+' FPS':'Q'+a.shaderTier;
+  const copy=label+(reason?' · '+PutsI18n.t(reasons[reason])+' · '+level:'');
+  if(noticeCopy.textContent!==copy)noticeCopy.textContent=copy;
+  notice.toggleAttribute('data-still',stageMotion.checked||motionPreference.matches);
+  if(notice.hidden)notice.hidden=false;
+ }
+ noticeSetting.onchange=()=>{
+  try{localStorage.setItem(noticeKey,noticeSetting.checked?'on':'off');}catch{}
+  updateNotice();
+ };
  setInterval(()=>{
+  if(!document.hidden)updateNotice();
   if(!document.hidden&&!settingsPanel.hidden&&Number.isFinite(a.fps)){
    const current=Math.max(0,a.workerFps??a.fps);
    fps??=current;
    fps+=(current-fps)*.25;
    const readings=[Math.round(fps)+' FPS'];
-   const reduced=a.qualityReason!=='manual'&&(a.shaderTier<3||a.compactBloom||a.temporalBloom||a.presentationLimit>0||a.renderScale<.999);
+   const reduced=!!renderQuality.reduction;
    const status=readings[0]+' · '+PutsI18n.t(reduced?'Efeitos reduzidos':'Sem redução automática')+(reduced?' · Q'+a.shaderTier:'');
    if($('live-quality').textContent!==status)$('live-quality').textContent=status;
    if(Number.isFinite(a.renderFrameMs))readings.push('CPU '+a.renderFrameMs.toFixed(2)+' ms');

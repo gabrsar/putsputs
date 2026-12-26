@@ -124,15 +124,15 @@ for(let i=0;i<6;i++){
  const x=(i-2.5)*.034,points=[];
  for(let j=0;j<=64;j++){
   const u=j/64,envelope=Math.sin(u*Math.PI);
-  const vibration=(model&3)?envelope*Math.sin(string.phase-u*TAU*(1.2+4*Math.min(1,frequency/900)))*amplitude:envelope*(Math.sin(string.phase)*Math.sin(u*Math.PI)+.30*Math.sin(string.phase*2.003)*Math.sin(u*TAU)+.10*Math.sin(string.phase*3.007)*Math.sin(u*TAU*1.5))*amplitude;
+  const vibration=(model&3)?envelope*Math.sin(string.phase-u*TAU*(1.2+4*Math.min(1,frequency/900)))*amplitude:envelope*(Math.sin(string.phase)*Math.sin(u*Math.PI)+.30*Math.sin(string.phase*2.003)*Math.sin(u*TAU)+(a.presetParams?.guitarThirdHarmonic??.10)*Math.sin(string.phase*3.007)*Math.sin(u*TAU*1.5))*amplitude;
   points.push([x+vibration,-1.71+u*2.046]);
  }
  p.stroke(14,9,7,95);p.strokeWeight(.0036+(5-i)*.00018);p.beginShape();for(const [xx,yy]of points)p.vertex(xx+.002,yy+.002);p.endShape();
  // The metal catches a slow-moving studio reflection, brightened by the pluck.
- const reflection=.5+.5*Math.cos(a.time*.43-i*.52);
+ const reflection=.5+.5*Math.cos(a.time*(a.presetParams?.guitarReflectionPace??.43)-i*.52);
  const shine=8*reflection+17*string.attack;
  p.stroke((i<3?226:211)+shine,(i<3?185:213)+shine,(i<3?112:203)+shine,207+reflection*20+string.attack*22);
  p.strokeWeight(.0010+(5-i)*.00023);p.beginShape();for(const [xx,yy]of points)p.vertex(xx,yy);p.endShape();
 }
 s.lastPlucked=plucked;
-if(a.showHUD){p.push();p.resetMatrix();p.noStroke();p.fill(210,192,157,180);p.textSize(10);p.textAlign(p.LEFT,p.BOTTOM);p.text('mouse pressionado: dedilhar · seis faixas excitam seis cordas',14,h-13);p.pop();}
+if(a.showHUD){p.push();p.resetMatrix();p.noStroke();p.fill(210,192,157,180);p.textSize(10);p.textAlign(p.LEFT,p.BOTTOM);p.text((globalThis.PutsI18n?.t('mouse pressionado: dedilhar · seis faixas excitam seis cordas')??'mouse pressionado: dedilhar · seis faixas excitam seis cordas'),14,h-13);p.pop();}

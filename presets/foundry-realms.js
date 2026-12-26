@@ -1,7 +1,7 @@
 // One message per encounter. Keep telemetry fixed while the pilot reads it.
 function scheduleSign(s,a,m,unit){
  if(m.dt>0)s.fps=s.fps==null?1/m.dt:s.fps+(1/m.dt-s.fps)*-Math.expm1(-m.dt/.8);
- if(s.sign&&s.sign.depth!==s.depth){s.previousSign=s.sign.label;s.sign=null;}
+ if(s.sign&&s.sign.depth!==s.depth){s.previousDepthSign=s.sign.isDepth;s.sign=null;}
  if(!s.sign&&s.depth>=s.nextSign){
   const index=s.signCount++,layout=(index+(s.signOffset??0))%5;
   s.sign={depth:s.depth,index,layout,arrival:s.embers,label:''};
@@ -12,23 +12,34 @@ function scheduleSign(s,a,m,unit){
  const player=globalThis.avsPlayer;
  const station=player?.currentStation?.name;
  const source=station||((player?.sequenceTrack||player?.currentTrack)&&a.sourceName)||'';
- if(board.label&&board.source===source)return;
+ const lang=globalThis.PutsI18n?.language;
+ if(board.label&&board.source===source&&board.language===lang)return;
+ board.language=lang;
+ const textFor=(key,english)=>globalThis.PutsI18n?.t(key)??english;
  board.source=source;
  const title=source&&source!=='UNKNOWN'?String(source).replace(/\.(mp3|wav|m4a|ogg|flac|opus|aiff?|aac|webm)$/i,'').trim().toUpperCase():'';
- const credits=title?(station?'RADIO  ':'')+title:'';
+ const credits=title?(station?textFor('RÁDIO','RADIO')+'  ':'')+title:'';
  // The first sign can already be in view when playback starts.
  const bpm=a.rhythm?.confidence>.4&&a.rhythm.bpm>0?Math.round(a.rhythm.bpm)+' BPM':'';
- const depth='FRACTAL LEVEL '+String(s.depth+1).padStart(3,'0');
- const first=({1:depth,5:'USE HOTKEYS!',18:'TURN IT TO 11!',19:'MIND THE GAP',25:'WATCH YOUR MUSIC'})[s.root.world];
- const labels=[credits||first||'WATCH YOUR MUSIC',s.previousSign?.startsWith('FRACTAL LEVEL')?'WATCH YOUR MUSIC':depth,
-  bpm||'USE HOTKEYS!','TURN IT TO 11!',credits||'MIND THE GAP',
-  s.fps?Math.round(s.fps)+' FPS':'LOOK DOWN',bpm?'USE HOTKEYS!':'WATCH YOUR MUSIC',
-  'WATCH YOUR MUSIC','ONE MORE TUNNEL','NO BRAKES IN SPACE',
-  'ARE WE THERE YET?',depth,'TRY THE SMALL ONE',credits||'LISTEN CLOSER',
-  'FLOOR NOT FOUND','GO SMALL OR GO HOME',bpm||'KEEP THE BEAT',
-  'INFINITY AHEAD','THE BASS HAS LANDED','MIND THE TURBINE'];
- const text=Array.from(labels[board.index%labels.length]);
- board.label=text.length>23?text.slice(0,22).join('')+'…':text.join('');
+ const level=String(s.depth+1).padStart(3,'0');
+ const depth=globalThis.PutsI18n?.t('NÍVEL FRACTAL {level}',{level})??'FRACTAL LEVEL '+level;
+ const first=({1:depth,5:textFor('USE OS ATALHOS!','USE HOTKEYS!'),18:textFor('AUMENTE ATÉ 11!','TURN IT TO 11!'),19:textFor('CUIDADO COM O VÃO','MIND THE GAP'),25:textFor('VEJA SUA MÚSICA','WATCH YOUR MUSIC')})[s.root.world];
+ const labels=[credits||first||textFor('VEJA SUA MÚSICA','WATCH YOUR MUSIC'),s.previousDepthSign?textFor('VEJA SUA MÚSICA','WATCH YOUR MUSIC'):depth,
+  bpm||textFor('USE OS ATALHOS!','USE HOTKEYS!'),textFor('AUMENTE ATÉ 11!','TURN IT TO 11!'),credits||textFor('CUIDADO COM O VÃO','MIND THE GAP'),
+  s.fps?Math.round(s.fps)+' FPS':textFor('OLHE PARA BAIXO','LOOK DOWN'),bpm?textFor('USE OS ATALHOS!','USE HOTKEYS!'):textFor('VEJA SUA MÚSICA','WATCH YOUR MUSIC'),
+  textFor('VEJA SUA MÚSICA','WATCH YOUR MUSIC'),textFor('MAIS UM TÚNEL','ONE MORE TUNNEL'),textFor('SEM FREIOS NO ESPAÇO','NO BRAKES IN SPACE'),
+  textFor('JÁ CHEGAMOS?','ARE WE THERE YET?'),depth,textFor('TENTE O MENOR','TRY THE SMALL ONE'),credits||textFor('ESCUTE BEM','LISTEN CLOSER'),
+  textFor('PISO NÃO ENCONTRADO','FLOOR NOT FOUND'),textFor('OU ENCOLHE OU VOLTA','GO SMALL OR GO HOME'),bpm||textFor('SIGA A BATIDA','KEEP THE BEAT'),
+  textFor('INFINITO À FRENTE','INFINITY AHEAD'),textFor('OS GRAVES POUSARAM','THE BASS HAS LANDED'),textFor('CUIDADO COM A TURBINA','MIND THE TURBINE')];
+ const value=labels[board.index%labels.length];
+ board.isDepth=value===depth;
+ board.label=value;
+ // Only shorten long track names. Never cut a diacritic or a conjunct in half.
+ if(credits&&value===credits&&value.length>23){
+  const glyphs=typeof Intl.Segmenter==='function'
+   ?Array.from(new Intl.Segmenter(lang).segment(value),item=>item.segment):Array.from(value);
+  if(glyphs.length>23)board.label=glyphs.slice(0,22).join('')+'…';
+ }
 }
 function foundryVertex(){return `
 void buildRealm(){

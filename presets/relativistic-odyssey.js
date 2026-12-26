@@ -725,7 +725,7 @@ if(!s.draw){
   return {velocity:mul(local,1/duration),elapsed:duration/lapse};
  }
  // Keep a pixel budget independent of the host's changing presentation scale.
- const budget={limit:1,elapsed:0,frames:0,stable:0,retry:0,probe:0};
+ const budget={limit:1,elapsed:0,frames:0,stable:0,retry:0,probe:0,restore:0};
  function samplePolicy(o,tier,q){
   const ss=[1,1.25,1.5][o.supersample??0]??1;
   return {ss,adaptive:o.adaptive!==0&&tier!==4&&ss===1,
@@ -736,7 +736,7 @@ if(!s.draw){
   const maximum=min(2,ceiling/fullHD);
   if(reset||!adaptive){
    budget.limit=min(1,maximum);
-   budget.elapsed=budget.frames=budget.stable=budget.retry=budget.probe=0;
+   budget.elapsed=budget.frames=budget.stable=budget.retry=budget.probe=budget.restore=0;
    return adaptive?min(ceiling,fullHD):ceiling;
   }
   // A smaller host surface or manual cap invalidates a pending upgrade.
@@ -757,6 +757,7 @@ if(!s.draw){
    budget.retry=max(0,budget.retry-budget.elapsed);
    budget.stable=fps>=58?budget.stable+budget.elapsed:0;
    if(fps<54||(budget.probe&&fps<57)){
+    if(!budget.probe)budget.restore=max(budget.restore,budget.limit);
     const reduced=budget.limit*max(.65,sqrt(fps/62));
     budget.limit=budget.probe||max(min(maximum,.35),reduced);
     budget.retry=budget.probe?12:3;
@@ -2129,7 +2130,7 @@ if(!s.draw){
   const {spin,charge,horizon,magnetism}=metric;
   const falling=cam.inside!==undefined,signal=cam.signal;
   const r=signal?.radius??Math.hypot(...cam.eye),inside=falling&&cam.rate===null;
-  const pt=(document.documentElement.lang||navigator.language||'pt').startsWith('pt');
+  const tr=globalThis.PutsI18n?.t??(value=>value);
   const bearing=(Math.atan2(cam.forward[0],-cam.forward[2])*180/PI+360)%360;
   const roll=Math.atan2(cam.right[1],cam.up[1]);
   const pitch=Math.asin(max(-1,min(1,cam.forward[1])));
@@ -2139,7 +2140,7 @@ if(!s.draw){
    const sheet=document.createElement('canvas');
    hud={ctx:sheet.getContext('2d'),tex:texture(T,gl.LINEAR_MIPMAP_LINEAR)};
   }
-  const stamp=[tick,w,h,mode,cam.cockpit,spin,charge,magnetism].join('/');
+  const stamp=[tick,w,h,mode,cam.cockpit,spin,charge,magnetism,document.documentElement.lang].join('/');
   if(stamp===hud.stamp)return hud.tex;
   hud.stamp=stamp;
   const c=hud.ctx,aspect=w/h,tall=aspect<1.25;
@@ -2167,10 +2168,10 @@ if(!s.draw){
   }
   const seat=cam.cockpit;
   const bottom=high*(seat?.685:.785),top=-high*(seat?.78:.86);
-  const msg=signal?(pt?'SINAL RECEBIDO':'RECEIVED SIGNAL'):inside?(pt?'ALÉM DO HORIZONTE':'BEYOND HORIZON'):
-   falling?(pt?'QUEDA LIVRE':'FREE FALL'):alarm?(safe?(pt?'ÓRBITA SEGURA':'ORBIT CLEAR'):cam.outbound?(pt?'EM FUGA':'ESCAPING'):
-    r<1.25?(pt?'TRAÇÃO DE EMERGÊNCIA':'EMERGENCY THRUST'):(pt?'PROXIMIDADE':'PROXIMITY')):
-   (pt?'NAVEGAÇÃO':'NAVIGATION');
+  const msg=signal?tr('SINAL RECEBIDO'):inside?tr('ALÉM DO HORIZONTE'):
+   falling?tr('QUEDA LIVRE'):alarm?(safe?tr('ÓRBITA SEGURA'):cam.outbound?tr('EM FUGA'):
+    r<1.25?tr('TRAÇÃO DE EMERGÊNCIA'):tr('PROXIMIDADE')):
+   tr('NAVEGAÇÃO');
   const statusAlpha=alarm&&blink?.38+.62*pulse:1;
   // Bearing scale slides behind a stationary course pointer.
   if(!minimal){
@@ -2196,8 +2197,8 @@ if(!s.draw){
   const xAxis=half*(tall?.54:seat?.635:.765),sideY=tall?high*.18:high*.27;
   const ratio=cam.rate==null?'—':(cam.rate>9999?'>9999':cam.rate.toFixed(3))+'×';
   const first=signal?signal.proper:cam.proper;
-  const left=signal?(pt?'TEMPO A BORDO':'SHIP TIME'):(pt?'RAIO ORBITAL':'ORBITAL RADIUS');
-  const right=signal?(pt?'TEMPO DISTANTE':'DISTANT TIME'):(inside?(pt?'HORIZONTE':'HORIZON'):(pt?'DILATAÇÃO':'TIME DILATION'));
+  const left=signal?tr('TEMPO A BORDO'):tr('RAIO ORBITAL');
+  const right=signal?tr('TEMPO DISTANTE'):(inside?tr('HORIZONTE'):tr('DILATAÇÃO'));
   const values=signal?[first.toFixed(3),signal.elapsed.toFixed(2)]:[r.toFixed(3),inside?horizon.toFixed(3):ratio];
   if(!minimal)for(const s of [-1,1]){
    const x=s*xAxis,y=sideY,k=s<0?0:1;
@@ -2336,7 +2337,7 @@ if(!s.draw){
   const dilation=o.dilation??1;
   const cam=bear&&!captured?skimPose(travel,closest):path>=ocean?cinemaPose(travel,path,o):pose(travel,path,audio.dolly*proximity,metric);
   if(o.flightPath===3)cam.lens*=.83+.21*cos(tau*travel);
-  if(o.flightPath===5)cam.lens*=1.45;
+  if(o.flightPath===5)cam.lens*=(a.presetParams?.odysseyEclipseMagnification??1.45);
   const scenePhase=path===polar?travel/tau:path>=plunge?travel:time/(o.shotDuration??90);
   const cinema=m>=ocean,style=physical?0:o.cinematic??1;
   const enabled=(value,defaultOn)=>value===2||!value&&defaultOn;
@@ -2433,6 +2434,7 @@ if(!s.draw){
   const automatic=sceneScale(w,h,ceiling,adaptive,dt,!old||lastAdaptive!==adaptive,a.qualitySuspended||a.presentationLimit);
   const floor=min(ceiling,[400,540,864,1080,1440][tier]/min(w,h));
   const ratio=adaptive?max(floor,automatic):ceiling;
+  a.internalResolutionCut=adaptive&&ratio<min(ceiling,budget.restore*min(1920/max(w,h),1080/min(w,h)))*.999;
   lastAdaptive=adaptive;
   if(W!==Math.ceil(w*ratio)||H!==Math.ceil(h*ratio)){
    W=Math.ceil(w*ratio);H=Math.ceil(h*ratio);old=null;

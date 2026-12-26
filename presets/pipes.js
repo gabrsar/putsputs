@@ -188,8 +188,8 @@ if(!s.pipes){
   clock+=dt;
   if(onset>.15&&last<=.15){attack=Math.min(1,onset*1.6);z.turn=true;}
   last=onset;
-  attack*=Math.exp(-dt*4);
-  shine+=((a.treble||0)-shine)*(1-Math.exp(-dt*14));
+  attack*=Math.exp(-dt*(a.presetParams?.pipesImpactDecay??4));
+  shine+=((a.treble||0)-shine)*(1-Math.exp(-dt*(a.presetParams?.pipesShineResponse??14)));
   const step=dt*(o.pipeRate??1)*(2.5+4*(a.bass||0)+1.8*attack);
   if(used.size>=capacity||!heads.length){
    fade+=dt;

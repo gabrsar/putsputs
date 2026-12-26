@@ -1,4 +1,6 @@
-import type { Entry } from './reference';
+import { localEntry, type Entry } from './reference';
+import { translate } from './i18n';
+import { referenceText } from './referenceText';
 
 // Illustrative plots, sampled over a useful input range and scaled to fit the thumbnail.
 const curves:Record<string,(x:number)=>number> = {
@@ -12,7 +14,7 @@ const curves:Record<string,(x:number)=>number> = {
   min:x=>Math.min(.3,x), max:x=>Math.max(-.3,x), above:x=>Number(x>0), below:x=>Number(x<0),
 };
 export function curvePath(item:Entry) {
-  const fn=item.name==='sqrt' && item.group==='Funções EEL' ? (x:number)=>Math.sqrt(Math.abs(x)) : curves[item.name];
+  const fn=item.name==='sqrt' && item.address.tab==='frame' ? (x:number)=>Math.sqrt(Math.abs(x)) : curves[item.name];
   if(!fn) return '';
   const values=Array.from({length:81},(_,i)=>fn(i/40-1));
   const lo=Math.min(...values), scale=24/(Math.max(...values)-lo);
@@ -20,14 +22,17 @@ export function curvePath(item:Entry) {
 }
 
 export function showHelp(root:HTMLElement,item:Entry) {
+  const localized = localEntry(item);
   root.replaceChildren();
   root.className='formula-help';
   const title=document.createElement('strong');
-  title.textContent=item.syntax;
+  title.dir = 'auto';
+  title.textContent=localized.syntax;
   const text=document.createElement('p');
-  text.textContent=item.description;
+  text.textContent=localized.description;
   const sample=document.createElement('code');
-  sample.textContent=item.call ?? item.typical;
+  sample.dir = item.call ? 'ltr' : 'auto';
+  sample.textContent=localized.call ?? localized.typical;
   const path=curvePath(item);
   if(path) {
     const ns='http://www.w3.org/2000/svg';
@@ -58,7 +63,7 @@ export function showHelp(root:HTMLElement,item:Entry) {
     chart.className='formula-chart';
     chart.append(svg);
     const axes=document.createElement('span');
-    axes.textContent='Entrada → saída';
+    axes.textContent=translate(referenceText.group.axes);
     chart.append(axes);
     root.append(title,chart);
   }

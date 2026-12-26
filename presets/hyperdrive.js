@@ -265,13 +265,13 @@ targetLights.fill(0);
 targetTints.fill(0);
 for(let i=0;i<chosen.length;i++){
  const {record,lane,z,power}=chosen[i],born=record.born;
- const angle=lane/LANES*Math.PI*2-Math.PI+born*.065+.20*Math.sin(born*.11),envelope=z/(z+5.);
+ const angle=lane/LANES*Math.PI*2-Math.PI+born*(a.presetParams?.driveLampTwist??.065)+.20*Math.sin(born*.11),envelope=z/(z+5.);
  targetLights.set([Math.cos(angle)*1.62+(Math.sin(born*.19)*.70+Math.sin(born*.083)*.22)*envelope,Math.sin(angle)*1.62+Math.cos(born*.157)*.62*envelope,z,power*3.5],i*4);
  const color=lane*4;
  targetTints.set([record.colors[color],record.colors[color+1],record.colors[color+2]],i*3);
 }
 // Retain local illumination but remove abrupt hotspot changes and sparkling cores.
-const smoothing=surface.lightsReady?1.-Math.exp(-analysisDt/.85):1.;
+const smoothing=surface.lightsReady?1.-Math.exp(-analysisDt/(a.presetParams?.driveLampResponse??.85)):1.;
 for(let i=0;i<16;i++)surface.lightData[i]+=(targetLights[i]-surface.lightData[i])*smoothing;
 for(let i=0;i<12;i++)surface.lightTints[i]+=(targetTints[i]-surface.lightTints[i])*smoothing;
 surface.lightsReady=true;

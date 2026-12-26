@@ -83,6 +83,26 @@ const PresetSettings=(()=>{
   // Shared ink goes to K. Where all channels are bright, leave the paper bare.
   return [k,multiply(c,m),multiply(c,y),c,multiply(m,y),m,y,'#ffffff'];
  }
+ const ditherPreviewImages=new Map(),ditherCanvasPalettes=new WeakMap();
+ let ditherPreviewPalette='',ditherPreviewColors=[];
+ function createDitherPreview(ctx,kind,count){
+  const size=tileSize(kind),image=ctx.createImageData(40,32);
+  const {data}=image;
+  for(let y=0;y<32;y++)for(let x=0;x<40;x++){
+   const t=threshold(kind,x%size,y%size,size,0),light=.08+.84*x/39;
+   let index=Math.floor(light*(count-1)+t);
+   if(count===4){
+    const r=light+t>=1,g=y/32+t>=1,b=1-light+t>=1;
+    index=4*r+2*g+Number(b);
+   }
+   const color=ditherPreviewColors[index],pixel=(y*40+x)*4;
+   data[pixel]=color>>>16;
+   data[pixel+1]=(color>>>8)&255;
+   data[pixel+2]=color&255;
+   data[pixel+3]=255;
+  }
+  return image;
+ }
  function syncDither(){
   const count=inkCount(),tones=inks[count],cmyk=count===4;
   const colors=tones.map(([key,fallback])=>stageLook[key]||fallback);
@@ -97,6 +117,14 @@ const PresetSettings=(()=>{
   Array.from(transfer.children).forEach((channel,i)=>{
    channel.setAttribute('tableValues',table.map(hex=>parseInt(hex.slice(1+i*2,3+i*2),16)/255).join(' '));
   });
+  // Both pickers share the same thumbnails. Pattern selection only changes
+  // the pressed state because the thumbnail colors depend on the ink table.
+  const previewPalette=count+':'+table.join(',');
+  if(previewPalette!==ditherPreviewPalette){
+   ditherPreviewPalette=previewPalette;
+   ditherPreviewColors=table.map(hex=>parseInt(hex.slice(1),16));
+   ditherPreviewImages.clear();
+  }
   for(const picker of document.querySelectorAll('.dither-picker')){
    for(const mode of picker.querySelectorAll('[data-inks]')){
     mode.setAttribute('aria-pressed',String(+mode.dataset.inks===(stageLook.ditherCount??2)));
@@ -108,17 +136,18 @@ const PresetSettings=(()=>{
     input.setAttribute('aria-label',tones[i][2]);
    });
    for(const button of picker.querySelectorAll('[data-pattern]')){
-    const kind=button.dataset.pattern,size=tileSize(kind);
+    const kind=button.dataset.pattern;
     button.setAttribute('aria-pressed',String(kind===ditherSelect.value));
-    const ctx=button.firstChild.getContext('2d');
-    for(let y=0;y<32;y++)for(let x=0;x<40;x++){
-     const t=threshold(kind,x%size,y%size,size,0),light=.08+.84*x/39;
-     if(cmyk){
-      const r=light+t>=1,g=y/32+t>=1,b=1-light+t>=1;
-      ctx.fillStyle=table[4*r+2*g+Number(b)];
-     }else ctx.fillStyle=colors[Math.floor(light*(count-1)+t)];
-     ctx.fillRect(x,y,1,1);
+    const canvas=button.firstChild;
+    if(ditherCanvasPalettes.get(canvas)===previewPalette)continue;
+    const ctx=canvas.getContext('2d');
+    let image=ditherPreviewImages.get(kind);
+    if(!image){
+     image=createDitherPreview(ctx,kind,count);
+     ditherPreviewImages.set(kind,image);
     }
+    ctx.putImageData(image,0,0);
+    ditherCanvasPalettes.set(canvas,previewPalette);
    }
   }
  }
@@ -569,6 +598,11 @@ const PresetSettings=(()=>{
    slider('pieceScale','Escala da peça',.4,1.6,.025,1),
    slider('thickness','Espessura do perfil',.35,2,.05,1)
   ],
+  'file:presets/shader-club-fog.js':[
+   {...tubeChoice('laserVertical','Vertical',['Não','Sim']),effectSwitch:true,hint:'Sobe e desce a projeção. Combine com os outros eixos se quiser.'},
+   {...tubeChoice('laserHorizontal','Horizontal',['Não','Sim']),effectSwitch:true,hint:'Desloca a projeção de um lado para o outro.'},
+   {...tubeChoice('laserSpin','Spin',['Não','Sim']),effectSwitch:true,hint:'Gira a projeção inteira em torno do próprio centro.'}
+  ],
   'file:presets/shader-storm.js':[
    slider('drift','Movimento da paisagem',0,3,.1,1),
    slider('growth','Velocidade da descarga',.65,2,.05,1),
@@ -768,7 +802,10 @@ const PresetSettings=(()=>{
   const [modelKey,...labels]=models[key]??(milkdrop?['model','Original',...milkdrop.labels]:[]);
   return {modelKey,labels,milkdrop};
  }
+ const rhythmIndex=labels=>labels.findIndex(label=>/^(rhythm|ritmo)$/i.test(label));
+ const initialModel=labels=>Math.max(0,rhythmIndex(labels));
  function restoreModel(key,labels,record){
+  if(record.model==null&&record.mods==null)record.model=initialModel(labels);
   // Soft graphite and angular strokes are the two ends of one gesture.
   // Restore old links and saved drawings without touching the paper effects.
   if(key==='file:presets/zen-string-spiral.frag'){
@@ -1314,6 +1351,9 @@ const PresetSettings=(()=>{
  symbol('Luz baixa','M5 18h14M7 15a5 5 0 0 1 10 0M12 4v3M4 8l2 2m14-2-2 2M2 15h2m16 0h2');
 
  // The beam outline and its motion are independent controls.
+ symbol('laserVertical','M12 2v20M7 7l5-5 5 5M7 17l5 5 5-5M2 12h4m12 0h4');
+ symbol('laserHorizontal','M2 12h20M7 7l-5 5 5 5M17 7l5 5-5 5M12 2v4m0 12v4');
+ symbol('laserSpin','M20 9a8.5 8.5 0 1 0 .2 6M20 3v6h-6'+core,'spin');
  symbol('Mar de laser','M2 8l20 8M2 12l20 4M2 16h20M2 20l20-4M2 4l20 12');
  symbol('Leques','M2 6l5 15 5-15ZM7 6v15M12 6l5 15 5-15ZM17 6v15');
  symbol('Ampulheta','M4 3h16L4 21h16ZM12 3v18');
@@ -1898,6 +1938,11 @@ const PresetSettings=(()=>{
   'motion-studies':'espessura',
   'zen-string-spiral':'grafite'
  };
+ const uniformNames={
+  audioAmount:'Reatividade musical',velocidade:'Velocidade',zoom:'Zoom',giro:'Giro',figura:'Figura',
+  foco:'Foco',abertura:'Abertura',dobra:'Dobra',orbita:'Órbita',tensao:'Tensão',harmonia:'Harmonia',
+  ganho:'Ganho',frequencia:'Frequência',voltas:'Voltas',Memoria:'Memória',Optica:'Óptica'
+ };
  const filterLabels={
   escala:'Escala',prisma:'Prisma',torcao:'Torção',refracao:'Refração',distancia:'Distância',
   pigment:'Pigmento',relief:'Relevo',causticas:'Cáusticas',desfoque:'Desfoque',polimento:'Polimento',
@@ -1926,7 +1971,7 @@ const PresetSettings=(()=>{
    }
    if(levelBar.hidden)return;
    levelBar.dataset.level=style.level;
-   levelBar.querySelector('span').textContent=window.PutsI18n?.t(style.label)??style.label;
+   levelBar.querySelector('span').textContent=style.label;
    range.value=Math.round(intensity(index)*100);
    paintLevel();
   }
@@ -2134,6 +2179,7 @@ const PresetSettings=(()=>{
    group.replaceChildren(...ids.map(id=>{
     const button=quickButton(optionLabel(id));
     if(id.name)button.dataset.field=id.name;
+    if(id.effectSwitch&&id.hint)button.dataset.choiceHint=id.hint;
     button.className=toggles?'effect-switch':'variant-choice';
     const name=optionLabel(id);
     if(family)button.className='instrument-style';
@@ -2146,7 +2192,7 @@ const PresetSettings=(()=>{
     if(field?.name==='tubeRoute')button.dataset.choiceHint=id?'A câmera explora apenas o mostrador selecionado.':'A câmera percorre os mostradores ao ritmo da música.';
     if(vfd&&field)button.className=palette?'palette-choice icon-option':'zoom-choice';
     const icon=field===vuMask?modelIcon('VU:'+name):palette?paletteIcon(id):vfd?modelIcon('VFD:'+name):fractal?modelIcon('Fractal:'+id):field?.hint&&gardenPalettes.has(name)?gardenPainting(name):
-     modelIcon(drawingName(name));
+     (id.effectSwitch&&modelIcon(id.name))||modelIcon(drawingName(name));
     if(field?.hint)button.dataset.choiceHint=name==='Variável'?
      (title==='Céu'?'A seed escolhe uma das seis iluminações do céu.':'A seed escolhe entre espelho, correnteza e chuva.'):gardenOptionHints[name]??field.hint;
     if(icon){
@@ -2336,6 +2382,11 @@ const PresetSettings=(()=>{
    if(bench){
     addRow('Efeitos',effects.filter(id=>id<5),true,1);
     addRow('Efeitos do radar',effects.filter(id=>id>5),true,16);
+   }else if(slug==='shader-club-fog'){
+    // Keep the existing effect shortcuts and scene IDs. Axes are opt-in,
+    // including when the library chooses a random scene.
+    addRow('Efeitos',effects,true);
+    addRow('Eixos do laser',switches,true);
    }else if(look.key==='file:presets/wireframe-orbital.js'){
     addRow('Destaques',[15,16],true);
     addRow('Efeitos ópticos',[17,18,19,20],true);
@@ -2670,7 +2721,8 @@ const PresetSettings=(()=>{
     // The two-axis control also works in layouts that hide the physics inputs.
     if(field.detail||field.section){
      if(!Number.isFinite(value))return;
-     value=clamp(field.step===1?Math.round(value):value,field.min,field.max);
+     value=ControlScale.constrain(field,value);
+     if(value==null)return;
     }
     if(!control&&odyssey&&field.name==='metricModel'){
      editField(field,value);
@@ -2714,7 +2766,7 @@ const PresetSettings=(()=>{
      const v=copy.values[field.name];
      if(Number.isFinite(v)){
       const values=field.factory?look.values.factory:look.values;
-      values[field.name]=field.detail||field.section?clamp(field.step===1?Math.round(v):v,field.min,field.max):v;
+      values[field.name]=field.detail||field.section?ControlScale.constrain(field,v)??field.value:v;
      }
     }
     if(copy.journey&&look.values.journey){
@@ -2740,7 +2792,7 @@ const PresetSettings=(()=>{
  function cardVariants(key,catalog=false,{includeEffects=true}={}){
   const {modelKey,labels,milkdrop}=modelDefinition(key);
   if(!modelKey)return [];
-  const record=catalog?{model:0}:{model:0,...saved[key]};
+  const record=catalog?{}:{...saved[key]};
   restoreModel(key,labels,record);
   if((catalog||!saved[key])&&key==='file:presets/wireframe-peaks.js')record.mods=32;
   const options=modelOptions(key,labels,record,false,milkdrop);
@@ -2799,10 +2851,15 @@ const PresetSettings=(()=>{
     Duracao:['Duração do plano (s)'],Ampliacao:['Ampliação da câmera']
    }:{};
   const uniformFields=(shader?.sliders??[]).map(field=>({
-   ...field,name:'uniform:'+field.name,label:uniformLabels[field.name]?.[0]??field.name,
+   ...field,name:'uniform:'+field.name,label:uniformLabels[field.name]?.[0]??filterLabels[field.name]??uniformNames[field.name]??field.name,
    hint:uniformLabels[field.name]?.[1],options:field.labels,
    ...globalThis.PresetDetails?.describe(key,field.name)
   }));
+  for(const field of uniformFields){
+   if(!field.options)continue;
+   const index=rhythmIndex(field.options);
+   if(index>=0)field.value=field.min+index;
+  }
   const details=globalThis.PresetDetails?.fieldsFor(key)??[];
   const baseFields=key==='file:presets/asas-de-luz.js'&&globalThis.PresetDetails?.asasCommon
    ?[...PresetDetails.asasCommon,...common.filter(f=>sharedFields.has(f.name))]:common;
@@ -2824,7 +2881,7 @@ const PresetSettings=(()=>{
    if(factory)values.factory=factoryOptions(record.factory,own);
   }
   const choices=variations;
-  const defaults={model:0};
+  const defaults={model:initialModel(labels)};
   if(key==='file:presets/wireframe-peaks.js')defaults.mods=32;
   const defaultModel=modelOptions(key,labels,defaults,false,milkdrop).value;
   const options=modelOptions(key,labels,record,randomizeLook,milkdrop);
@@ -2857,7 +2914,7 @@ const PresetSettings=(()=>{
     // starting looks unchanged and restore typed precision within hard limits.
     if(field.detail||field.section&&(selected===0||record.edits?.[selected]?.[field.name]!=null)){
      const edit=record.edits?.[selected]?.[field.name];
-     values[field.name]=Number.isFinite(edit)?clamp(field.step===1?Math.round(edit):edit,field.min,field.max):field.value;
+     values[field.name]=Number.isFinite(edit)?ControlScale.constrain(field,edit)??field.value:field.value;
      return;
     }
     if(field.simulationHint||key==='file:presets/relativistic-odyssey.js'&&['shotDuration','fallDuration','flight','holdEnd','fov','cinematic','adaptation','resolution','adaptive','quality','supersample','flightPath','metricModel','hudMode','hudLight','projectionLevel','mountains','oceanDistance','collimation','strands','jetLight','cockpit'].includes(field.name)){

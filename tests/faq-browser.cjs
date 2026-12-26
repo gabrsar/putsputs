@@ -47,7 +47,7 @@ const url = 'http://localhost:7777/';
     await page.click('#about-toggle');
     const faq = page.locator('.about-faq');
     const questions = faq.locator('summary');
-    assert.equal(await questions.count(), 16);
+    assert.equal(await questions.count(), 17);
     assert.equal(await faq.locator('details[open]').count(), 0);
     await page.click('#faq-jump');
     assert.equal(await page.evaluate(() => document.activeElement.id), 'faq-title');
@@ -90,7 +90,7 @@ const url = 'http://localhost:7777/';
       for (const language of ['en','es','zh-CN','hi','ar','pt-BR']) {
         await page.selectOption('#language-select', language);
         const texts = await questions.allTextContents();
-        assert.equal(new Set(texts).size, 16);
+        assert.equal(new Set(texts).size, 17);
         if (language === 'pt-BR') assert.deepEqual(texts, original);
         else assert(texts.every((text, i) => text !== original[i]), 'Missing FAQ translation in ' + language);
         assert.equal(await page.getAttribute('html','dir'), language === 'ar' ? 'rtl' : 'ltr');
@@ -103,12 +103,23 @@ const url = 'http://localhost:7777/';
           'Horizontal overflow at ' + width + ' in ' + language);
       }
     }
-    await page.keyboard.press('Escape');
+    const [chooser] = await Promise.all([
+      page.waitForEvent('filechooser'), faq.locator('[data-faq-milkdrop]').click()
+    ]);
+    assert(chooser.isMultiple());
+    assert.equal(await chooser.element().getAttribute('accept'), '.milk');
+    assert(await page.isVisible('#library-dialog'));
     assert(!await page.isVisible('#about-dialog'));
+    await chooser.setFiles([{name:'FAQ.milk', mimeType:'text/plain', buffer:Buffer.from('[preset00]\nfDecay=0.95\nzoom=1.01\n')}]);
+    await page.waitForSelector('.preset-card[data-preset^="local:"]');
+    assert.equal(await page.inputValue('#preset-category'), 'local');
+    assert.equal(await page.locator('.preset-card-name').first().textContent(), 'FAQ');
+    await page.keyboard.press('Escape');
+    assert(!await page.isVisible('#library-dialog'));
     assert.equal(new URL(page.url()).searchParams.get('preset'), 'fft-playground');
     assert.equal(new URL(page.url()).searchParams.get('visual-speed'), '0.8');
     assert.deepEqual(errors, []);
-    console.log('FAQ passed: keyboard, 16 questions, 6 languages, 2 layouts, links, manifest and simulated install offers.');
+    console.log('FAQ passed: keyboard, 17 questions, 6 languages, 2 layouts, links, manifest and simulated install offers.');
   } finally {
     await context.close();
   }

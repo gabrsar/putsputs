@@ -68,7 +68,7 @@ const sunAngle=s.yaw-(s.sunYaw ?? s.yaw), sunDepth=Math.cos(sunAngle);
 if (synth && sunDepth>.3) {
   // Project a fixed direction in world space through the orbiting camera.
   const x = center-focal*Math.sin(sunAngle)/sunDepth;
-  const radius = .135*h, y = horizon-focal*(.025+.09*s.mouseHeight)/sunDepth;
+  const radius = (a.presetParams?.peaksSunSize??.135)*h, y = horizon-focal*(.025+.09*s.mouseHeight)/sunDepth;
   if (glow) halo(x,y,radius*2.4,323,.56);
   ctx.save();
   ctx.beginPath();

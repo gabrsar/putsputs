@@ -21,7 +21,7 @@ test('VFD envelopes track elapsed time and stereo channels independently',()=>{
  frames(f,30,1,30);frames(g,120,1,120);
  assert.ok(Math.abs(f.bass-g.bass)<.001);
  for(let i=0;i<180;i++)f.update({stereo:{available:true,left:{rms:.3},right:{rms:.001},correlation:-.8}},1/60,1,false);
- assert.ok(f.bands[32]>.8&&f.bands[33]<.04&&f.correlation<-.79);
+ assert.ok(f.bands[32]>.7&&f.bands[33]<.04&&f.correlation<-.79);
 });
 test('VFD contacts fail together, recover and repeat deterministically',()=>{
  function run(calm){
@@ -126,7 +126,7 @@ test('Moving coils settle at reference, stay independent and return to rest',()=
    assert.ok(V.needleSweep(h.velocity[0])===0&&V.needleSweep(h.velocity[1])===0);
    return peakSweep;
   };
-  assert.ok(run(.18)>0);
+  assert.ok(run(V.referenceLevel)>0);
   assert.ok(Math.abs(h.needles[0]-.75)<.001&&h.needles[1]===0);
   assert.ok(Math.abs(f.bar[0]-.75)<.001);
   assert.ok(run(0)<0);

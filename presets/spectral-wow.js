@@ -37,7 +37,7 @@ function makeTrace(id,spectrum,binHz){
     const envelope=Math.max(0,1-Math.abs(x-.5)/.32)**.85;
     let ridge=0;
     for(const [center,width,height] of peaks){
-      ridge+=height*Math.exp(-(Math.abs((x-center)/width)**1.65));
+      ridge+=height*Math.exp(-(Math.abs((x-center)/width)**(a.presetParams?.wowRidgeProfile??1.65)));
     }
     const nearLeft=levels[Math.max(0,i-1)];
     const nearRight=levels[Math.min(pointCount-1,i+1)];
@@ -89,7 +89,7 @@ for(let i=1;i<rowCount;i++,c.translate(0,spacing)){
 
   const fade=Math.min(1,i/9);
   const age=rowCount-1-i;
-  const brightness=.64+.36*Math.exp(-age/5);
+  const brightness=.64+.36*Math.exp(-age/(a.presetParams?.wowGlintDecay??5));
   const ink=previous.ink+(next.ink-previous.ink)*blend;
   if(ribbons){
     const hue=192+age*2.6;

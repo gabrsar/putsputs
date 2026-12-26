@@ -38,4 +38,4 @@ if(s.tick>=1/24||!s.rendered){s.tick%=1/24;s.rendered=true;const g=s.film;const 
 }
 p.background(7,9,13);p.image(s.film,0,0,w,h);
 p.noFill();p.stroke(224,238,242,45);p.strokeWeight(1);const r=Math.min(w,h)*.38;p.circle(w/2,h/2,r*2);
-hint('mouse: gira o polarizador · N / clique: outra tensão');
+hint((globalThis.PutsI18n?.t('mouse: gira o polarizador · N / clique: outra tensão')??'mouse: gira o polarizador · N / clique: outra tensão'));

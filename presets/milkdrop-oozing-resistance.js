@@ -89,8 +89,10 @@ MilkDrop.draw(p,a,s,s.milkdropPreset ??= {
     }
   ],
   "init_eqs_str": "a.q8=0;a.oldq8=0;",
-  "frame_eqs_str": "a.ob_r=.5+.5*Math.sin(2*a.time);a.ob_g=.5+.5*Math.sin(1.23*a.time);a.ob_b=.5+.5*Math.sin(1.321*a.time);a.wave_a=0;a.q8=a.oldq8+.003*div(pow(1.2*a.bass+.4*a.bass_att+.1*a.treb+.1*a.treb_att+.1*a.mid+.1*a.mid_att,6),a.fps);a.oldq8=a.q8;a.warp=0;",
-  "pixel_eqs_str": "a.rot=.1*(a.rad+Math.cos(5+5*Math.sin(1.211*a.q8)*a.x-.5)-Math.sin((5+5*Math.sin(.973*a.q8))*a.y-.5));a.dx=.005*(Math.cos(5+5*Math.sin(1.311*a.q8)*a.x-.5)-Math.sin((5+5*Math.sin(.9431*a.q8))*a.y-.5));a.dy=.005*(Math.cos(5+5*Math.sin(1.021*a.q8)*a.x-.5)-Math.sin((5+5*Math.sin(.987*a.q8))*a.y-.5));a.zoom=1-.005*(a.rad+Math.cos(5+5*Math.sin(.943*a.q8)*a.x-.5)-Math.sin((5+5*Math.sin(1.0961*a.q8))*a.y-.5));",
+  "putsFrameInputs": ["frameHueRRate", "frameHueGRate", "frameHueBRate"],
+  "frame_eqs_str": "a.ob_r=.5+.5*Math.sin((a.puts_frameHueRRate??2)*a.time);a.ob_g=.5+.5*Math.sin((a.puts_frameHueGRate??1.23)*a.time);a.ob_b=.5+.5*Math.sin((a.puts_frameHueBRate??1.321)*a.time);a.wave_a=0;a.q8=a.oldq8+.003*div(pow(1.2*a.bass+.4*a.bass_att+.1*a.treb+.1*a.treb_att+.1*a.mid+.1*a.mid_att,6),a.fps);a.oldq8=a.q8;a.warp=0;",
+  "putsPixelInputs": ["pixelOozeRot", "pixelOozeDriftX", "pixelOozeDriftY", "pixelOozeZoom", "pixelOozeRotRateX", "pixelOozeRotRateY", "pixelOozeDriftRateXx", "pixelOozeDriftRateXy", "pixelOozeDriftRateYx", "pixelOozeDriftRateYy", "pixelOozeZoomRateX", "pixelOozeZoomRateY"],
+  "pixel_eqs_str": "a.rot=(a.puts_pixelOozeRot??.1)*(a.rad+Math.cos(5+5*Math.sin((a.puts_pixelOozeRotRateX??1.211)*a.q8)*a.x-.5)-Math.sin((5+5*Math.sin((a.puts_pixelOozeRotRateY??.973)*a.q8))*a.y-.5));a.dx=(a.puts_pixelOozeDriftX??.005)*(Math.cos(5+5*Math.sin((a.puts_pixelOozeDriftRateXx??1.311)*a.q8)*a.x-.5)-Math.sin((5+5*Math.sin((a.puts_pixelOozeDriftRateXy??.9431)*a.q8))*a.y-.5));a.dy=(a.puts_pixelOozeDriftY??.005)*(Math.cos(5+5*Math.sin((a.puts_pixelOozeDriftRateYx??1.021)*a.q8)*a.x-.5)-Math.sin((5+5*Math.sin((a.puts_pixelOozeDriftRateYy??.987)*a.q8))*a.y-.5));a.zoom=1-(a.puts_pixelOozeZoom??.005)*(a.rad+Math.cos(5+5*Math.sin((a.puts_pixelOozeZoomRateX??.943)*a.q8)*a.x-.5)-Math.sin((5+5*Math.sin((a.puts_pixelOozeZoomRateY??1.0961)*a.q8))*a.y-.5));",
   "warp": "",
   "comp": ""
 });

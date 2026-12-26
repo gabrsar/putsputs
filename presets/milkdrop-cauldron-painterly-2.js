@@ -68,7 +68,8 @@ MilkDrop.drawLook(p,a,s,s.milkdropPreset ??= {
     }
   ],
   "init_eqs_str": "",
-  "frame_eqs_str": "a.wave_r+=.35*(.6*Math.sin(3.98*a.time)+.4*Math.sin(11.047*a.time));a.wave_g+=.35*(.6*Math.sin(.835*a.time)+.4*Math.sin(1.081*a.time));a.wave_b+=.35*(.6*Math.sin(.814*a.time)+.4*Math.sin(1.011*a.time));a.cx+=.11*(.6*Math.sin(.374*a.time)+.4*Math.sin(.294*a.time));a.cy+=.11*(.6*Math.sin(.393*a.time)+.4*Math.sin(.223*a.time));a.dx+=.005*(.6*Math.sin(.173*a.time)+.4*Math.sin(.223*a.time));a.decay-=.01*equal(mod(a.frame,20),0);",
+  "putsFrameInputs": ["frameHueRRate", "frameHueGRate", "frameHueBRate"],
+  "frame_eqs_str": "a.wave_r+=.35*(.6*Math.sin((a.puts_frameHueRRate??3.98)*a.time)+.4*Math.sin(11.047*a.time));a.wave_g+=.35*(.6*Math.sin((a.puts_frameHueGRate??.835)*a.time)+.4*Math.sin(1.081*a.time));a.wave_b+=.35*(.6*Math.sin((a.puts_frameHueBRate??.814)*a.time)+.4*Math.sin(1.011*a.time));a.cx+=.11*(.6*Math.sin(.374*a.time)+.4*Math.sin(.294*a.time));a.cy+=.11*(.6*Math.sin(.393*a.time)+.4*Math.sin(.223*a.time));a.dx+=.005*(.6*Math.sin(.173*a.time)+.4*Math.sin(.223*a.time));a.decay-=.01*equal(mod(a.frame,20),0);",
   "pixel_eqs_str": "",
   "pixel_eqs": "",
   "warp": " shader_body { \n  vec4 tmpvar_1;\n  tmpvar_1.w = 1.0;\n  tmpvar_1.xyz = (texture (sampler_main, (uv + (\n    (texture (sampler_main, (mix (uv, uv_orig, vec2(-1.0, -1.0)) + texsize.zw)).xy - 0.37)\n   * 0.01))).xyz - 0.004);\n  ret = tmpvar_1.xyz;\n }",

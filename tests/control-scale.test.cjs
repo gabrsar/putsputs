@@ -43,7 +43,7 @@ test('suggestions on bipolar controls stay inside the central range',()=>{
 test('Asas carries precise signed YOLO values through both finite rail ends',()=>{
  require('../preset-details.js');
  const fields=[...PresetDetails.asasCommon,...PresetDetails.fieldsFor('file:presets/asas-de-luz.js')];
- assert.equal(fields.length,58);
+ assert.equal(fields.length,68);
  for(const f of fields){
   const s=ControlScale.create(f);
   assert.equal(s.normalize(1e100),f.max,f.name);

@@ -118,7 +118,8 @@ MilkDrop.draw(p,a,s,s.milkdropPreset ??= {
     }
   ],
   "init_eqs_str": "a.speedinv=0;a.q1=0;a.q5=0;a.flux=0;a.q4=0;a.q2=0;a.qb=0;a.speed=0;a.qc=0;a.q3=0;a.qa=0;a.mv_x=64;a.mv_y=48;a.nut=0;a.stp=0;a.stq=0;a.rtp=0;a.rtq=0;a.wvr=0;a.decay=0;a.dcsp=0;a.q1=0;a.q2=0;a.q3=0;",
-  "frame_eqs_str": "a.decay=1;a.zoom=1;a.speed=.8;a.speedinv=1-a.speed;a.q1=a.qa*a.speed+a.bass*a.speedinv;a.q2=a.qb*a.speed+a.mid*a.speedinv;a.q3=a.qc*a.speed+a.treb*a.speedinv;a.qa=a.q1;a.qb=a.q2;a.qc=a.q3;a.flux=Math.sin(div(a.time,2));a.q4=.5*a.flux+.5;a.q5=a.flux;",
+  "putsFrameInputs": ["frameGlassFlux", "frameGlassFluxOffset", "frameGlassFluxPeriod"],
+  "frame_eqs_str": "a.decay=1;a.zoom=1;a.speed=.8;a.speedinv=1-a.speed;a.q1=a.qa*a.speed+a.bass*a.speedinv;a.q2=a.qb*a.speed+a.mid*a.speedinv;a.q3=a.qc*a.speed+a.treb*a.speedinv;a.qa=a.q1;a.qb=a.q2;a.qc=a.q3;a.flux=Math.sin(div(a.time,(a.puts_frameGlassFluxPeriod??2)));a.q4=(a.puts_frameGlassFlux??.5)*a.flux+(a.puts_frameGlassFluxOffset??.5);a.q5=a.flux;",
   "pixel_eqs_str": "",
   "pixel_eqs": "",
   "warp": "",

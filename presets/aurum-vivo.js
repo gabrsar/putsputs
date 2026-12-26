@@ -540,7 +540,7 @@ if (!s.aurum) {
   const onsets=[];
   for(let i=0;i<6;i++){
    const v=a.energy?.(hz[i],hz[i+1])||0;
-   peak[i]=max(.16,v,peak[i]*exp(-dt*.32));
+   peak[i]=max(.16,v,peak[i]*exp(-dt*(a.presetParams?.aurumPeakDecay??.32)));
    const goal=clamp(v/peak[i])*(o.response??1);
    const since=now-lastNote[i>>1];
    if(v>.026&&since>(i<2?.19:.15)){
@@ -557,7 +557,7 @@ if (!s.aurum) {
    const family=band>>1;
    if(groups.has(family))continue;
    groups.add(family);lastNote[family]=now;
-   notes.push({band,born:now,velocity:113+band*26,gain:min(1.55,gain*1.65),phase:family*2.094+band*.13});
+   notes.push({band,born:now,velocity:113+band*(a.presetParams?.aurumWaveBandSpeed??26),gain:min(1.55,gain*1.65),phase:family*2.094+band*.13});
   }
   while(notes.length&&(now<notes[0].born||now-notes[0].born>9))notes.shift();
   current.fill(0);lamps.fill(0);

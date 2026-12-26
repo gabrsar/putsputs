@@ -65,8 +65,7 @@ export function emptyPreset(): Preset {
   };
 }
 
-export const orbitWarp = `// Trama orbital sobre o framebuffer anterior.
-shader_body {
+export const orbitWarp = `shader_body {
   vec2 p = (uv_orig - 0.5) * vec2(resolution.x / resolution.y, 1.0);
   p = mat2(0.955, 0.296, -0.296, 0.955) * p;
   vec3 trail = texture(sampler_main, uv).rgb * decay * 0.68;
@@ -93,29 +92,30 @@ shader_body {
   ret = max(trail, 1.0 - exp(-light * 1.38)) + aura * vec3(0.38, 1.0, 0.23);
 }`;
 
-export function orbitPreset(): Preset {
+// Translate only the comments of a newly created sample. Saved pages remain user code.
+export function orbitPreset(t:(text:string)=>string=text=>text): Preset {
   return {
     ...emptyPreset(),
     baseVals: { ...emptyPreset().baseVals, decay: .96, zoom: 1.012, warp: .015 },
     init_eqs_eel: 'phase = 0;',
     frame_eqs_eel: `// Órbita fosforescente
-// Movimento e resposta ao áudio
+// ${t('Movimento e resposta ao áudio')}
 
-// Fase da animação em radianos
+// ${t('Fase da animação em radianos')}
 phase = time * 0.35;
 
-// Transforma o feedback do frame anterior
+// ${t('Transforma a imagem do quadro anterior')}
 zoom  = 1.012 + 0.008 * sin(phase);
 rot   = 0.015 * cos(phase);
 decay = 0.96;
 
-// O warp shader recebe q1 a cada frame
+// ${t('O shader Warp recebe q1 a cada quadro')}
 q1 = bass;
 q2 = mid;
 q3 = treb;
 `,
-    pixel_eqs_eel: '// Deforma a amostragem do feedback na malha.\nrot = rot + 0.012 * sin(6 * rad - time);\n',
-    warp: orbitWarp,
+    pixel_eqs_eel: '// '+t('Deforma a amostragem da imagem anterior na malha.')+'\nrot = rot + 0.012 * sin(6 * rad - time);\n',
+    warp: '// '+t('Trama orbital sobre a imagem anterior.')+'\n'+orbitWarp,
   };
 }
 

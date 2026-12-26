@@ -36,7 +36,7 @@ if(((model&4)!==0)){
   }finally{history.restore();}
 }
 p.background(3,3,12);
-g.translate(w/2,h/2);g.rotate(t*.012+Math.sin(t*.045)*.25*(a.presetParams?.glassSpin??1));
+g.translate(w/2,h/2);g.rotate(t*(a.presetParams?.glassBaseSpin??.012)+Math.sin(t*.045)*.25*(a.presetParams?.glassSpin??1));
 g.colorMode(p.HSB,360,100,100,255);g.noStroke();
 const motion=4.+8.*clamp(.5+.34*Math.sin(t*.42)+low*.16);
 const lowCount=((model&1)!==0)?Math.floor(motion):10;
@@ -54,7 +54,7 @@ function renderSectors(sectors,weight){
       const ring=((model&2)!==0)&&mirror<0?15-cell:cell;
       const inner=R*(ring/18),outer=inner+R/20*(.4+value);
       // A reflexão atravessa as peças do centro para a borda.
-      const arrival=s.glintAge-ring*.028,phase=clamp(arrival/.24);
+      const arrival=s.glintAge-ring*(a.presetParams?.glassGlintSpacing??.028),phase=clamp(arrival/(a.presetParams?.glassGlintDuration??.24));
       const glint=(a.reducedMotion?0:s.glintStrength??0)*4*phase*(1-phase);
       const angle=step*(.12+.10*Math.sin(t*.22+cell*.5)-.038*glint);
       const a1=angle,a2=step*.47;

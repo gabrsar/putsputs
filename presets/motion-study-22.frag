@@ -1,5 +1,24 @@
 #version 300 es
 precision highp float;
+uniform float opticStripeFreq; // @slider -375 705 0.1 155
+uniform float opticStripeRate; // @slider -32 32 0.1 3
+uniform float opticStripeAlong; // @slider -48 48 0.1 5
+uniform float opticGlintRate; // @slider -24 24 0.1 2
+uniform float opticBlueR; // @slider -1.5 2.5 0.01 0.006
+uniform float opticBlueG; // @slider -1.5 2.5 0.01 0.421
+uniform float opticBlueB; // @slider -1.5 2.5 0.01 1
+uniform float opticRoseR; // @slider -1.5 2.5 0.01 1
+uniform float opticRoseG; // @slider -1.5 2.5 0.01 0.004
+uniform float opticRoseB; // @slider -1.5 2.5 0.01 0.27
+uniform float opticGoldR; // @slider -1.5 2.5 0.01 1
+uniform float opticGoldG; // @slider -1.5 2.5 0.01 0.74
+uniform float opticGoldB; // @slider -1.5 2.5 0.01 0.002
+uniform float motionVortexAmp; // @slider -6 6 0.01 0.84
+uniform float motionVortexFreq; // @slider -12 20 0.1 2.6
+uniform float motionVortexRate; // @slider -8 8 0.1 0.75
+uniform float motionRosetteRate; // @slider -2 2 0.01 0.12
+uniform float motionRosetteSway; // @slider -2.25 3.75 0.01 0.6
+uniform float motionRosetteSwayRate; // @slider -4 4 0.01 0.34
 // @element-color 211
 precision highp int;
 uniform vec3 iResolution;
@@ -81,14 +100,14 @@ vec3 s22Edge(vec2 p,vec2 a,vec2 b,vec3 hue,float power,float flare,float gaps){
     hue+=dispersion*vec3(bell((side-split)/w),.12,bell((side+split)/w))*1.45;
   }
   if(fringes>.001){
-    float waves=cos(155.*d-3.*t+5.*u);
+    float waves=cos(opticStripeFreq*d-opticStripeRate*t+opticStripeAlong*u);
     radiance+=fringes*haze*(.26+.24*waves)*tip;
   }
   return power*(1.-smoothstep(.105+4.*w,.27+4.*w,d))*(hue*radiance+vec3(.40*hot+.16*rim)*gate+
          flare*(.25*hue*haze*tip+(.57*hot+.13*body)*gate));
 }
 vec3 s22Blue(vec2 p,float o){
-  vec3 sum=vec3(0),blue=elementColor(0.,vec3(.006,.421,1.));
+  vec3 sum=vec3(0),blue=elementColor(0.,vec3(opticBlueR,opticBlueG,opticBlueB));
   for(int i=0;i<16;i++){
     if(dynamicColors())blue=elementColor(float(i));
     float a=float(i)*TAU/16.+o;
@@ -107,7 +126,7 @@ vec3 s22Blue(vec2 p,float o){
   return sum;
 }
 vec3 s22Pink(vec2 p,float o,float fft){
-  vec3 sum=vec3(0),pink=elementColor(17.,vec3(1.,.004,.27),true);
+  vec3 sum=vec3(0),pink=elementColor(17.,vec3(opticRoseR,opticRoseG,opticRoseB),true);
   float sn=sin(o),cs=cos(o),boost=pow(max(0.,cs),11.);
   vec2 a=s22Project(vec3(1.385*sn,0.,.57*cs));
   vec2 b=s22Project(vec3(.27*sin(o+1.18),.412+.082*cos(2.*o),-.079*cs));
@@ -149,7 +168,7 @@ vec3 s22Point(vec3 a,vec3 b,vec3 c,vec3 d,float s){
   return s<1.?mix(a,b,s):s<2.?mix(b,c,s-1.):s<3.?mix(c,d,s-2.):mix(d,a,s-3.);
 }
 vec3 s22Gold(vec2 p,float s,float fft){
-  vec3 gold=elementColor(18.,vec3(1.,.74,.002),true),sum=vec3(0);
+  vec3 gold=elementColor(18.,vec3(opticGoldR,opticGoldG,opticGoldB),true),sum=vec3(0);
   vec2 a=s22Project(s22Point(vec3(0,.49,.125),vec3(-.12,.31,.18),vec3(.23,.43,-.03),vec3(.35,.32,.2),s));
   vec2 b=s22Project(s22Point(vec3(-.38,-.29,.09),vec3(-.47,-.41,-.06),vec3(-.42,.046,.14),vec3(-.353,-.399,.14),s));
   vec2 c=s22Project(s22Point(vec3(.53,-.29,-.23),vec3(.42,-.33,-.13),vec3(.236,-.35,-.05),vec3(.547,-.55,.07),s));
@@ -208,7 +227,7 @@ vec3 crystal(vec2 p,float kind){
     float k=float(i+1);
     vec2 c=crystalPoint(k,0.,kind,float(n));
     vec2 d=crystalPoint(k,1.,kind,float(n));
-    float glint=pow(pulse(TAU*k/float(n)-2.*t),8.);
+    float glint=pow(pulse(TAU*k/float(n)-opticGlintRate*t),8.);
     vec3 ice=mix(vec3(.02,.83,1.),vec3(.45,.06,1.),pulse(k*.8+t));
     vec3 fire=mix(vec3(1.,.05,.38),vec3(1.,.7,.04),glint);
     ice=elementColor(k,ice);
@@ -265,11 +284,11 @@ void main(){
   fringes=mode==4.?strength:0.;
   if(mode==3.)p*=1.+strength*(.23+.07*sin(t))*(radius*radius-1.)/(1.+radius*radius);
   float turn=.055*midSwing*sound.y;
-  if(Arranjo>.5 && Arranjo<1.5)turn+=.84*sin(2.6*radius-.75*iTime);
+  if(Arranjo>.5 && Arranjo<1.5)turn+=motionVortexAmp*sin(motionVortexFreq*radius-motionVortexRate*iTime);
   else if(Arranjo>1.5){
-    float sector=abs(mod(atan(p.y,p.x+1e-6)+.12*iTime,1.047198)-.523599);
+    float sector=abs(mod(atan(p.y,p.x+1e-6)+motionRosetteRate*iTime,1.047198)-.523599);
     p=length(p)*vec2(cos(sector),sin(sector));
-    turn+=.6*sin(.34*iTime);
+    turn+=motionRosetteSway*sin(motionRosetteSwayRate*iTime);
   }
   p=mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*p;
  color=vec4(clamp(scene22(p),0.,1.),1.);

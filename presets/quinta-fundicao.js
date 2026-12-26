@@ -403,7 +403,7 @@ if(!s.root||s.limit!==limit){
  s.parents=[outer];s.travel=(a.reducedMotion||opt.descent===0)?0:s.root.world===29?.025:.27;s.depth=0;s.route=[];s.pace=.344;s.gears=0;s.rotor=0;s.embers=0;s.transit=0;
  s.nextFault=1;s.nextCore=2;s.heading=0;s.look=new Float32Array([1,0,1,0]);
  s.bankTime=-1.8-unit(s.root.id+41);s.sweep=0;s.bankDuration=0;
- s.roll=0;s.tilt=0;s.lean=0;s.bass=0;s.air=0;s.glide=null;s.sign=null;s.previousSign=null;s.signCount=0;s.nextSign=mix((a.seed??1337)+411)%20;s.signOffset=mix((a.seed??1337)+189)%5;s.fps=null;s.broadcast=null;s.stationBands=new Float32Array(17);
+ s.roll=0;s.tilt=0;s.lean=0;s.bass=0;s.air=0;s.glide=null;s.sign=null;s.previousDepthSign=false;s.signCount=0;s.nextSign=mix((a.seed??1337)+411)%20;s.signOffset=mix((a.seed??1337)+189)%5;s.fps=null;s.broadcast=null;s.stationBands=new Float32Array(17);
  s.events=[];s.t=0;s.last=-8;s.store=0;s.count=0;s.gate=-30;s.saved=0;
 }
 // Reserve the complete path in local coordinates. Only one new kiln
@@ -638,7 +638,7 @@ if(m.dt&&s.t-s.last>2.3&&(m.hit||m.sustain&&s.store>1.24)){
 s.events=s.events.filter(e=>s.t-e.start<14.5);
 const bell=(x,a,b)=>smooth((x-a)/.34)*smooth((b-x)/.45);
 const aspect=p.width/p.height;
-const focal=2.62*Math.min(1,aspect*1.19);
+const focal=(a.presetParams?.foundryFocal??2.62)*Math.min(1,aspect*1.19);
 const pixels=.5*focal*Math.min(p.height*(a.shaderScale??1),Math.sqrt(2376000/aspect));
 const mark=.36+.64*smooth(t/.35);
 

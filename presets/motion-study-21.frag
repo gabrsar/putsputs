@@ -1,5 +1,19 @@
 #version 300 es
 precision highp float;
+uniform float prismSceneRate; // @slider -6 6 0.01 0.51
+uniform float prismTwistRate; // @slider -12 12 0.1 1.17
+uniform float prismTwistDepth; // @slider -8 8 0.1 0.84
+uniform float prismGateFreq; // @slider -30 50 0.1 8.7
+uniform float prismGateRate; // @slider -16 16 0.1 1.52
+uniform float prismBackdropR; // @slider -1.5 2.5 0.01 0.002
+uniform float prismBackdropG; // @slider -1.5 2.5 0.01 0.008
+uniform float prismBackdropB; // @slider -1.5 2.5 0.01 0.042
+uniform float prismGlowBlueR; // @slider -1.5 2.5 0.01 0.004
+uniform float prismGlowBlueG; // @slider -1.5 2.5 0.01 0.068
+uniform float prismGlowBlueB; // @slider -1.5 2.5 0.01 0.14
+uniform float prismGlowVioletR; // @slider -1.5 2.5 0.01 0.062
+uniform float prismGlowVioletG; // @slider -1.5 2.5 0.01 0.019
+uniform float prismGlowVioletB; // @slider -1.5 2.5 0.01 0.15
 precision highp int;
 // @element-color 218
 uniform vec3 iResolution;
@@ -55,11 +69,11 @@ vec3 scene21(vec2 p){
   float pixel=2.*scale/iResolution.y;
   vec2 pivot=vec2(.24*sin(.52*t-.57)+.08*sin(1.24*t),
                   .21*sin(.79*t)+.09*sin(1.57*t+.8));
-  float angle=.51*t+.68*sin(.78*t)+.29*sin(1.49*t+.5)
+  float angle=prismSceneRate*t+.68*sin(.78*t)+.29*sin(1.49*t+.5)
              +.14*low*sin(1.85*t);
   vec2 q=rot(-angle)*(p*vec2(1.,-1.)-pivot*vec2(aspect,1.))*scale;
   float swell=pulse(.63*t+.68*sin(.29*t));
-  float twist=sin(1.17*t+.84*sin(.48*t));
+  float twist=sin(prismTwistRate*t+prismTwistDepth*sin(.48*t));
   float x=q.x;
   float r=x/760.;
   // The two arms lead and trail independently, blending across the hinge.
@@ -69,10 +83,10 @@ vec3 scene21(vec2 p){
   float y=q.y-r*(105.*twist+swing+(52.+88.*mid)*bend);
   float lobe=exp2(-sq(y/260.));
   float violet=pulse(.47*t+2.6*r+1.);
-  vec3 bg=vec3(.002,.008,.042)+mix(vec3(.004,.068,.14),vec3(.062,.019,.15),violet)
+  vec3 bg=vec3(prismBackdropR,prismBackdropG,prismBackdropB)+mix(vec3(prismGlowBlueR,prismGlowBlueG,prismGlowBlueB),vec3(prismGlowVioletR,prismGlowVioletG,prismGlowVioletB),violet)
           *lobe*(.22+abs(r)*(.64+.49*low));
   float phase=.274*t+.115*sin(1.57*t)+.082;
-  float gate=sin(8.7*r+1.52*t);
+  float gate=sin(prismGateFreq*r+prismGateRate*t);
   float spread=.67+.49*swell+.14*sin(1.91*t+.4)+.36*low;
   spread+=.32*sq(sin(angle))+.16*arm*sin(1.67*t);
   float curl=.34+1.08*pulse(.81*t+1.9)+.35*low;

@@ -9,10 +9,23 @@ globalThis.PutsPerformance=(()=>{
   profiles.set(slug,profile);
  }
  const profileFor=key=>profiles.get(slugOf(key));
+ function conditionFor(slug,name){
+  if(slug==='shader-opal'&&/^uniform:(ring|opalSpectralGain)/.test(name))return {mask:2};
+  if(slug==='shader-nebula-family'&&/^gasOrbit[XY]$/.test(name))return {model:2};
+  const rule=profiles.get(slug)?.when?.[name]??globalThis.ControlVariants?.[slug]?.[name];
+  if(slug==='motion-studies'&&/^uniform:motion(Vortex|Rosette)/.test(name))return {...rule,exceptModel:22};
+  return rule;
+ }
  function visible(slug,name,values){
-  const condition=profiles.get(slug)?.when?.[name];
+  const condition=conditionFor(slug,name);
   if(!condition)return true;
-  return Object.entries(condition).every(([key,v])=>values[key]===v);
+  return Object.entries(condition).every(([key,v])=>{
+   if(key==='exceptModel')return values.model!==v;
+   if(key==='mask'||key==='requires')return !!(values.model&v);
+   if(key==='without')return !(values.model&v);
+   if(key==='models')return v.includes(values.model);
+   return Array.isArray(v)?v.includes(values[key]):values[key]===v;
+  });
  }
  const common=new Set(['motion','light','hue','saturation','reactivity']);
  // A mode, a buffer size, a coupled physics constraint or a switch must not
@@ -29,11 +42,16 @@ globalThis.PutsPerformance=(()=>{
  function fieldsFor(key,source){
   if(key==='file:presets/asas-de-luz.js')return source;
   const profile=profileFor(key),overrides=profile?.controls;
+  const slug=slugOf(key),scene=globalThis.SceneControls;
   const fields=source.map(f=>{
    const options=overrides?.[f.name];
-   return options?{...f,...options}:f;
+   const field=options?{...f,...options}:f;
+   return scene?.decorate(slug,field)??field;
   });
-  for(const f of profile?.fields??[])fields.push({...f,detail:true,bounded:true});
+  for(const f of [...profile?.fields??[],...scene?.fields(slug)??[]]){
+   const field={...f,detail:true,bounded:true};
+   fields.push(scene?.decorate(slug,field)??field);
+  }
   // Quick controls use object identity to recognize the common and VFD fields.
   return fields;
  }
@@ -71,5 +89,5 @@ globalThis.PutsPerformance=(()=>{
   const tip=profile?.tip?.[index]??profile?.tip?.[1]??profile?.tip?.[0];
   return {lead,tip,accent:profile?.accent};
  }
- return {register,profileFor,selection,fieldsFor,slugOf,motionFields,holdFields,rotary,visible,accent};
+ return {register,profileFor,selection,fieldsFor,slugOf,conditionFor,motionFields,holdFields,rotary,visible,accent};
 })();

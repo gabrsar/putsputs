@@ -44,7 +44,12 @@ def asas_fields():
 
 def valid_asas_values(values):
     fields = asas_fields()
-    if not isinstance(values, dict) or set(values) - {"modulations"} != set(fields):
+    # Profiles saved before the additional silk controls use their factory values.
+    if not isinstance(values, dict):
+        return False
+    names = set(values) - {"modulations"}
+    legacy = {name for name in fields if not name.startswith("silk")}
+    if names != set(fields) and names != legacy:
         return False
     for name, v in values.items():
         if name == "modulations":

@@ -54,17 +54,18 @@ void main(){color=vec4(.04,.24,.6+.12*sin(iTime*4.),1.);}`;
    if(renderer==='worker')assert(await page.locator('#stage [data-renderer=worker]').count());
    await page.setInputFiles('#upload','assets/audio/stream.mp3');
    await page.waitForFunction(()=>mode==='live'&&a.level>.001);
-   assert(await record.evaluate(el=>el.nextElementSibling.id==='track-picker'&&el.getBoundingClientRect().right<=innerWidth));
+   assert(await record.evaluate(el=>el.parentElement.nextElementSibling.id==='track-picker'&&el.getBoundingClientRect().right<=innerWidth));
    if(renderer==='worker'){
     await page.click('#full');
     await page.waitForSelector('#fullscreen-audio #record-visual');
-    assert(await record.evaluate(el=>el.nextElementSibling.id==='fullscreen-track-picker'));
+    assert(await record.evaluate(el=>el.parentElement.nextElementSibling.id==='fullscreen-track-picker'));
    }
    if(renderer==='canvas')await page.evaluate(()=>document.getElementById('stage').style.filter='grayscale(1)');
    assert.equal(await record.getAttribute('aria-label'),'Gravar visual com áudio em '+format);
    await record.click();
    await page.waitForFunction(()=>document.querySelector('#record-time').textContent==='00:01');
    assert.equal(await record.getAttribute('aria-pressed'),'true');
+   assert(await record.evaluate(el=>{const timer=document.getElementById('record-stop');const a=timer.getBoundingClientRect(),b=el.getBoundingClientRect();return timer.nextElementSibling===el&&a.width>0&&a.right<=b.left&&Math.abs(a.y-b.y)<2;}));
    assert.equal(await record.getAttribute('aria-label'),'Parar e baixar '+format);
    assert.equal(await page.locator('#record-stop').getAttribute('aria-label'),'Parar e baixar '+format);
    const [download]=await Promise.all([page.waitForEvent('download'),page.click(mobile?'#record-stop':'#record-visual')]);

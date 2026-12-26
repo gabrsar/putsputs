@@ -1306,9 +1306,9 @@ for(let sub=0;sub<steps;sub++){
   if(car.axis===0)car.z+=car.dir*distance;else car.x+=car.dir*distance;
  }
 }
-const eyeX=.011+.033*Math.sin(city.cameraZ*.54);
-const eyeY=.167+.005*Math.sin(city.cameraZ*5);
-const yaw=.064*Math.cos(city.cameraZ*.43);
+const eyeX=.011+(a.presetParams?.cityLateralSway??.033)*Math.sin(city.cameraZ*.54);
+const eyeY=.167+(a.presetParams?.cityVerticalSway??.005)*Math.sin(city.cameraZ*5);
+const yaw=(a.presetParams?.cityHeadingSway??.064)*Math.cos(city.cameraZ*.43);
 const aspect=width/height;
 const tiles=city.tiles;
 for(let row=0;row<tileColumns*tileRows;row++)tiles[row*tileStride]=0;

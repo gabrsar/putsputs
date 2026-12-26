@@ -1,3 +1,4 @@
+import { getLocale, t, diagnostic } from './i18n';
 import { useCallback, useContext, useEffect, useMemo, useRef, useState } from 'react';
 import { CodeMute, mutedSource } from './codeMute';
 import { Volume2, VolumeX } from 'lucide-react';
@@ -10,7 +11,7 @@ import Worker from 'monaco-editor/esm/vs/editor/editor.worker?worker';
 import { addressKey, baseValueRange, inheritedBaseParameters, isBaseAddress, parseBase, neutralBaseValue, applyNeutralBaseParameters, type Address, type Diagnostic } from './preset';
 import BaseParameters, { type ParameterRow } from './BaseParameters';
 import { installCodeControls, type ExperimentPhase } from './codeControls';
-import { entryFor, reference, type Entry } from './reference';
+import { entryFor, localEntry, reference, type Entry } from './reference';
 import { installExpressionOverlay } from './expressionOverlay';
 import type { Telemetry } from './telemetry';
 
@@ -56,7 +57,7 @@ for (const id of ['milk-eel', 'milk-glsl']) {
         const fun = !!item.family;
         if (fun && isBaseAddress(context)) return [];
         return [{ label: name, kind: fun ? monaco.languages.CompletionItemKind.Function : monaco.languages.CompletionItemKind.Variable,
-          detail: item.syntax, documentation: [item.description,item.call].filter(Boolean).join('\n'), range,
+          detail: localEntry(item).syntax, documentation: [localEntry(item).description,item.call].filter(Boolean).join('\n'), range,
           insertText: fun ? name + '(${1})' : name,
           insertTextRules: fun ? monaco.languages.CompletionItemInsertTextRule.InsertAsSnippet : undefined }];
       }) };
@@ -66,7 +67,8 @@ for (const id of ['milk-eel', 'milk-glsl']) {
     provideHover(model, position) {
       const word = model.getWordAtPosition(position);
       const context = modelAddresses.get(model);
-      const item = word && context && entryFor(word.word, context);
+      const original = word && context && entryFor(word.word, context);
+      const item = original && localEntry(original);
       if (!item || !word) return null;
       // Hide the native tooltip only if this exact call has an interactive replacement.
       if (item.family && widgetModels.get(model)?.tokenAt(model,model.getOffsetAt(position))?.kind==='function') return null;
@@ -128,6 +130,7 @@ type Props = { id:string; address:Address; value:string; errors:Diagnostic[]; fo
   onAudition:(text:string|null)=>void;
   onChange:(value:string)=>void; onEntry:(entry:Entry)=>void; onApply:()=>void; onCursor:(line:number,col:number)=>void };
 export default function Editor(props: Props) {
+  const locale=getLocale();
   const mute=useContext(CodeMute);
   const muteRef=useRef(mute);
   muteRef.current=mute;
@@ -154,7 +157,7 @@ export default function Editor(props: Props) {
       fontFamily:'JetBrains Mono Variable, monospace', lineHeight:25, padding:inline ? {top:8,bottom:8} : {top:16,bottom:16},
       scrollBeyondLastLine:false, lineNumbersMinChars:3, glyphMargin:true, tabSize:2,
       renderLineHighlight:'all', guides:{indentation:false}, folding:false, wordWrap:'on',
-      ariaLabel:latest.current.inlineLabel ?? 'Editor de preset', bracketPairColorization:{enabled:false},
+      ariaLabel:latest.current.inlineLabel ?? t('Editor de preset'), bracketPairColorization:{enabled:false},
       scrollbar:{verticalScrollbarSize:8,horizontalScrollbarSize:8,alwaysConsumeMouseWheel:!inline},
     });
     editor.current = instance;
@@ -192,7 +195,7 @@ export default function Editor(props: Props) {
       setSelectionLine(0);
       muteRef.current?.cancel();
     });
-    instance.addAction({id:'mute-code',label:'Mutar ou reativar trecho',
+    instance.addAction({id:'mute-code',get label(){return t('Desativar ou reativar trecho');},
       keybindings:[monaco.KeyMod.Alt|monaco.KeyCode.KeyM],run:()=>toggleMute()});
     const widgets = installCodeControls(instance,{
       address:()=>latest.current.address,
@@ -206,7 +209,7 @@ export default function Editor(props: Props) {
     if (inline) instance.onDidContentSizeChange(event => {
       if (event.contentHeightChanged) setHeight(Math.max(53, Math.min(event.contentHeight, 1500)));
     });
-    instance.addAction({ id:'apply-milk', label:'Aplicar preset', keybindings:[monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter], run:()=>latest.current.onApply() });
+    instance.addAction({ id:'apply-milk', get label(){return t('Aplicar preset');}, keybindings:[monaco.KeyMod.CtrlCmd | monaco.KeyCode.Enter], run:()=>latest.current.onApply() });
     instance.onDidChangeModelContent(() => {
       const text = instance.getValue();
       if (text !== latest.current.value) latest.current.onChange(text);
@@ -242,7 +245,7 @@ export default function Editor(props: Props) {
   },[buttonLine]);
 
   const key = props.id + '/' + addressKey(props.address);
-  useEffect(()=>{expressionRef.current?.refresh();},[props.expressionValues,key]);
+  useEffect(()=>{expressionRef.current?.refresh();},[props.expressionValues,key,locale]);
   useEffect(() => {
     const instance = editor.current;
     if (!instance) return;
@@ -284,11 +287,16 @@ export default function Editor(props: Props) {
     const currentPage = addressKey(props.address);
     monaco.editor.setModelMarkers(model, 'milkdrop', props.errors.filter(e => e.page === currentPage).map(e => {
       const line = Math.min(e.line, model.getLineCount());
-      return { severity:monaco.MarkerSeverity.Error, message:e.message,
+      return { severity:monaco.MarkerSeverity.Error, message:diagnostic(e.message),
         startLineNumber:line, startColumn:Math.min(e.column,model.getLineMaxColumn(line)),
         endLineNumber:line,endColumn:model.getLineMaxColumn(line) };
     }));
-  }, [key, props.errors]);
+  }, [key, props.errors, locale]);
+
+  useEffect(()=>{
+    editor.current?.updateOptions({ariaLabel:props.inlineLabel??t('Editor de preset')});
+    controlRef.current?.translateLabels();
+  },[locale,props.inlineLabel]);
 
   const lastFormat = useRef(props.formatSignal);
   const lastUndo = useRef({key,signal:props.undoSignal});
@@ -361,9 +369,9 @@ export default function Editor(props: Props) {
     instance.focus();
   },[]);
 
-  const action=mutedLine?'Reativar trecho':selectionLine?'Mutar seleção':'Mutar linha '+buttonLine;
+  const action=mutedLine?t('Reativar trecho'):selectionLine?t('Desativar seleção'):t('Desativar linha {n}',{n:buttonLine});
   return <div className={'editor-code-block'+(inline?' editor-code-inline':'')} onPointerLeave={()=>setHoverLine(0)}>
-    <div className={inline?'monaco-host monaco-inline':'monaco-host'} style={inline?{height:Math.min(height,1500)}:undefined} ref={div}/>
+    <div dir="ltr" className={inline?'monaco-host monaco-inline':'monaco-host'} style={inline?{height:Math.min(height,1500)}:undefined} ref={div}/>
     {!!buttonLine&&buttonTop!==null&&<button type="button" className="line-mute" style={{top:buttonTop}}
       title={action} aria-label={action} aria-pressed={!!mutedLine}
       onMouseDown={event=>event.preventDefault()} onClick={()=>{

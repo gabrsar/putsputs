@@ -31,7 +31,7 @@ for(let side=0;side<2;side++){
    for(let j=lo;j<hi;j++)energy+=(fft[j]*scale)**2;
    const level=Math.min(1,Math.sqrt(energy/Math.max(1,hi-lo)));
    const attack=Math.max(0,level-floor[i]);
-   floor[i]+=(level-floor[i])*(1-Math.exp(-elapsed/.44));
+   floor[i]+=(level-floor[i])*(1-Math.exp(-elapsed/(a.presetParams?.stereoFloorResponse??.44)));
    values[i]=Math.min(1,level**2*.55+attack*1.6);
    sum+=values[i];
   }
@@ -63,13 +63,13 @@ for(let side=0;side<2;side++){
    c.quadraticCurveTo(i*dx,offset(i),(i+.5)*dx,(offset(i)+offset(i+1))*.5);
   }
   c.lineTo(sliceHeight,offset(size-1));
-  const brightness=Math.sqrt(gain)*(1-age)*(.52+.48*Math.exp(-age*24));
+  const brightness=Math.sqrt(gain)*(1-age)*(.52+.48*Math.exp(-age*(a.presetParams?.stereoSheenDecay??24)));
   c.globalAlpha=brightness;
   c.lineWidth=Math.max(1.1,h*.0022);
   c.stroke();
   if(age<.045){
    c.globalAlpha=brightness*(.15+thread.sheen*.16)*(1-age/.045);
-   c.lineWidth=h*(.007+thread.sheen*.004);c.stroke();
+   c.lineWidth=h*((a.presetParams?.stereoShineWidth??.007)+thread.sheen*.004);c.stroke();
   }
  }
  c.restore();

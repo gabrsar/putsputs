@@ -30,15 +30,15 @@
   },
   'neon-128':{
    name:'Neon 128',genre:'Synth-pop · 128 BPM',
-   author:'autoral - Gabriel Saraiva',duration:60,file:'./assets/audio/neon-128.wav',loop:true
+   author:'Composição de Gabriel Saraiva',duration:60,file:'./assets/audio/neon-128.wav',loop:true
   },
   'neon-baile-128':{
    name:'Neon Baile 128',genre:'Funk · synth-pop · 128 BPM',
-   author:'autoral - Gabriel Saraiva',duration:60,file:'./assets/audio/neon-baile-128.wav',loop:true
+   author:'Composição de Gabriel Saraiva',duration:60,file:'./assets/audio/neon-baile-128.wav',loop:true
   },
   'fosforo-ignicao':{
    name:'Fósforo (Ignição)',genre:'Trilha original do PutsPuts',
-   author:'autoral - Gabriel Saraiva',duration:64,file:'./assets/audio/fosforo-ignicao.mp3',loop:true
+   author:'Composição de Gabriel Saraiva',duration:64,file:'./assets/audio/fosforo-ignicao.mp3',loop:true
   },
   'see-sound':{
    name:'Twinkle Twinkle Little Star',translate:true,
@@ -91,9 +91,9 @@
   ['wind','Vento','M2 8h10a3 3 0 1 0-3-3M2 12h17a3 3 0 1 0-3-3M3 16h10a3 3 0 1 1-3 3'],
   ['boat','Barco','M12 2v13H3ZM15 6l6 9h-6ZM2 18h20l-4 4H6Z'],
   ['fire','Fogueira','M12 2c1 6-7 8-7 13a7 7 0 0 0 14 0c0-3-1-6-3-7l-1 4Q16 6 12 2ZM12 14q-6 7 0 8 6-1 0-8Z'],
-  ['brown-noise','Brown Noise','M2 12Q7 1 12 12T22 12'],
-  ['pink-noise','Pink Noise','M2 12Q4 2 7 12T12 12T17 12T22 12'],
-  ['white-noise','White Noise','M2 12h2l2-7 2 14 2-12 2 10 2-14 2 18 2-14 2 5h2']
+  ['brown-noise','Ruído marrom','M2 12Q7 1 12 12T22 12'],
+  ['pink-noise','Ruído rosa','M2 12Q4 2 7 12T12 12T17 12T22 12'],
+  ['white-noise','Ruído branco','M2 12h2l2-7 2 14 2-12 2 10 2-14 2 18 2-14 2 5h2']
  ];
  window.PutsAmbiences=Object.fromEntries(sounds.map(([id,name,icon])=>[
   id,{name,icon,file:'./assets/audio/'+id+'.mp3?v='+(id==='cafe'?3:2)}

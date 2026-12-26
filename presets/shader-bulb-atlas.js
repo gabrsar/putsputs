@@ -6,7 +6,7 @@
 const fragment = `#version 300 es
 precision highp float;
 uniform int iQuality;
-uniform vec2 iAtlasTuning;
+uniform vec4 iAtlasTuning;
 uniform vec4 iLook;
 bool hasOption(int id){return (int(iLook.x)&(1<<(id-1)))!=0;}
 uniform bool iLensHDR;
@@ -96,7 +96,7 @@ void mainImage(out vec4 color,in vec2 pixel){
   float star=exp(-dot(local,local)*(170.+k*60.))*step(.985,hash(id+k*27.));
   sky+=palette(k*1.8+era*.1)*star*(.12+spectral(7.+k)*.3)/(1.+k*.4);
  }
- float nebula=pow(.5+.5*sin(p.x*4.+p.y*3.+sin(p.y*7.+era*.2)),3.)*exp(-abs(p.y)*.94);
+ float nebula=pow(.5+.5*sin(p.x*4.+p.y*3.+sin(p.y*7.+era*iAtlasTuning.z)),3.)*exp(-abs(p.y)*iAtlasTuning.w);
  sky+=vec3(.10,.045,.19)*nebula*iAtlasTuning.y;
  // Musical detail is carried by the iterated veins and petal traps below.
  float contour=exp(-trap*(24.+iMaterialAudio.z*8.+3.5*sin(era*.35)));
@@ -188,7 +188,8 @@ if (canvas.height !== height) canvas.height = height;
 gl.viewport(0, 0, width, height);
 gl.useProgram(program);
 s.atlasTuningUniform??=gl.getUniformLocation(program,'iAtlasTuning');
-gl.uniform2f(s.atlasTuningUniform,(a.presetParams?.fractalLight??1),(a.presetParams?.nebulaLight??1));
+gl.uniform4f(s.atlasTuningUniform,(a.presetParams?.fractalLight??1),(a.presetParams?.nebulaLight??1),
+  (a.presetParams?.atlasNebulaPace??.2),(a.presetParams?.atlasNebulaFalloff??.94));
 gl.uniform3f(resolution, width, height, 1);
 gl.uniform1f(time, a.time || 0);
 const audio=window.avsShaderUniforms(a,s,s.surface);

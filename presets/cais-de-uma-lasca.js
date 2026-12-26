@@ -189,7 +189,7 @@ const initial=first.n===0?1-lean:0;
 const x=X-.76*initial+.44*dip*Math.sin(first.n*2.1);
 const margin=(1-t)*(first.side?.25:1)+t*(next.side?.25:1);
 const y=Y-3.87*initial-margin*(1.42-.41*Math.sin(.37*z))-.48*dip;
-const yaw=.036+.165*dip*Math.sign(next.goal[0]-first.goal[0]);
+const yaw=.036+(a.presetParams?.shardCameraTurn??.165)*dip*Math.sign(next.goal[0]-first.goal[0]);
 // Reach past vertical without a roll. The lit underside of the old
 // crescent reappears in the same direction as the new entrance.
 const pitch=1.26-.46*initial+.19*Math.cos(z*.39)*(.91-.56*initial)

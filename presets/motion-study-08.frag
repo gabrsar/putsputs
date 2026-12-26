@@ -1,5 +1,13 @@
 #version 300 es
 precision highp float;
+uniform float paperGrainGain; // @slider -0.225 0.375 0.001 0.047
+uniform float paperGrainScale; // @slider -16.75 29.25 0.1 4
+uniform float paperFineWidth; // @slider -1.675 2.925 0.01 0.44
+uniform float paperFineTreble; // @slider -1.8 3 0.01 0.44
+uniform float paperBoldWidth; // @slider -1.9 3.7 0.01 0.84
+uniform float paperBaseR; // @slider -1.5 2.5 0.01 0.985
+uniform float paperBaseG; // @slider -1.5 2.5 0.01 0.968
+uniform float paperBaseB; // @slider -1.5 2.5 0.01 0.919
 precision highp int;
 // @element-color 331
 uniform vec3 iResolution;
@@ -136,11 +144,11 @@ vec3 scene08(vec2 p) {
   float aspect=iResolution.x/iResolution.y;
   if(aspect<1.) { p=vec2(-p.y,p.x)/aspect; aspect=1./aspect; }
   vec2 gate=p*vec2(160./aspect,-86.);
-  vec2 paperUV=gate*4.;
+  vec2 paperUV=gate*paperGrainScale;
   float tooth=hash(floor(gl_FragCoord.xy))-.5;
   float fiber=hash(floor(paperUV*vec2(.29,1.3)))-.5;
   float grain=tooth+.65*fiber;
-  vec3 paper=vec3(.985,.968,.919)+.047*grain;
+  vec3 paper=vec3(paperBaseR,paperBaseG,paperBaseB)+paperGrainGain*grain;
   vec3 density=vec3(0.),carried=vec3(0.);
   vec4 strongest=vec4(0.);
   int penId=-1;
@@ -159,7 +167,7 @@ vec3 scene08(vec2 p) {
       float pixel=320./max(iResolution.x,iResolution.y)*abs(scale);
       vec2 q=vec2(160.,86.)+scale*gate;
       float time=fine?clock*1.17+.83:clock;
-      float width=pow(espessura,.72)*(fine?.44+.44*high:.84+.52*low);
+      float width=pow(espessura,.72)*(fine?paperFineWidth+paperFineTreble*high:paperBoldWidth+.52*low);
       float trail=(fine?.72+.67*high:1.+.85*mid);
       float hue=.021*clock+(fine?.47:0.);
       vec4 mark;

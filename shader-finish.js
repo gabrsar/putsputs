@@ -292,7 +292,7 @@
   if(surface.pool)surface.pulse=fx.pulse;
   gl.useProgram(fx.reduce);
   gl.activeTexture(gl.TEXTURE0+7);
-  gl.uniform1i(down.src,7);
+  if(!fx.samplersReady)gl.uniform1i(down.src,7);
   const flare=name==='shader-club-fog'||name==='shader-laser';
   gl.uniform1f(down.streak,flare?1.6+clamp(a.stereo?.width??0):0);
   // Only the two broadest glow layers are eligible for one frame of reuse.
@@ -316,10 +316,13 @@
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);
   gl.viewport(0,0,width,height);
   gl.useProgram(fx.compose);
+  if(!fx.samplersReady){
+   for(let i=0;i<layers.length;i++)gl.uniform1i(layers[i].location,7+i);
+   fx.samplersReady=true;
+  }
   for(let i=0;i<layers.length;i++){
    gl.activeTexture(gl.TEXTURE0+7+i);
    gl.bindTexture(gl.TEXTURE_2D,layers[i].texture);
-   gl.uniform1i(layers[i].location,7+i);
   }
   gl.uniform1i(up.useDepth,curve===0||curve===3?1:0);
   gl.uniform4f(up.lens,curve,warp,color*(1+.23*fx.pulse),blur);
@@ -439,7 +442,10 @@
   drawScene();
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);
   gl.useProgram(program);
-  gl.uniform1i(finish.uniforms.scene,7);
+  if(!finish.samplerReady){
+   gl.uniform1i(finish.uniforms.scene,7);
+   finish.samplerReady=true;
+  }
   setLook(gl,finish,a,name,quality,surface.pool?surface:finish);
   gl.activeTexture(finishUnit);
   gl.bindTexture(gl.TEXTURE_2D,texture);

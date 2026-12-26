@@ -67,3 +67,38 @@ node tests/vfd-macro-browser.cjs
 Para gerar um inventário em JSON, passe o caminho de saída como argumento de `scripts/audit-controls.cjs`. O comando compara os registros da biblioteca com os perfis, procura nomes repetidos, intervalos inválidos, dependências ausentes, textos incompletos e indícios de consumidores ausentes. A busca por nome é uma triagem. Confirme o efeito por imagem. Os estados de MilkDrop indicam elegibilidade e podem ser restringidos pela composição e pelo quadro atual.
 
 O teste `dj-controls-browser.cjs` cria exemplos inéditos de GLSL, JS e MilkDrop em memória, verifica a edição, o retorno ao padrão, a persistência e o isolamento. O teste `advanced-controls-browser.cjs` percorre o catálogo. Use `--variants --compare`, `--choices` ou `--activated` com `advanced-effects-browser.cjs` para explorar modelos e condições. Uma opção automática pode coincidir com uma opção fixa no primeiro quadro. Repita com outra fase ou semente.
+
+## Explorar com uma pressão
+
+Na aba do visual, procure pelo nome ou pela chave de código. Pressione qualquer ponto do trilho e arraste sem soltar. A região central é a faixa sugerida. Nos campos abertos, segure na ponta para ir mais longe. A entrada numérica aceita vírgula ou ponto e pode ter mais casas do que o passo do gesto. Use **Desfazer** uma vez por arrasto.
+
+- Na [Opala](http://localhost:7777/?preset=shader-opal&controls=1), busque “anéis”, ative **Fundo espectral** e leve a velocidade de um lado a outro do zero. Busque “halo” para mover os dois eixos juntos.
+- Na [Aurora](http://localhost:7777/?preset=aurora&controls=1), busque “base das cortinas”. Arraste na superfície de cor para mudar o matiz e a saturação. Os canais R, G e B mantêm a edição independente da intensidade.
+- Em [Asas de luz](http://localhost:7777/?preset=asas-de-luz&controls=1), tente 96 fios. O intervalo sugerido é de 12 a 80. As duas fileiras mínimas abrem a malha e o máximo de 160 corresponde às fileiras disponíveis.
+- Em [Bouncing Balls](http://localhost:7777/?preset=milkdrop-bouncing-balls-double-mindblob-neon&controls=1), busque “vórtice”. Inverta só o ganho do primeiro. Para uma equação de quadro, **Multiplicar** acompanha o valor calculado, **Somar** muda seu deslocamento e **Fórmula** remove o ajuste.
+
+### Manutenção e verificação
+
+Mantenha o valor original no cálculo. Para GLSL, declare o `@slider` e associe a chave `uniform:nome` aos metadados de `controls-fragments.js`. Para JS use `controls-native.js` e leia `a.presetParams?.nome ?? padrao` no cálculo. As condições de variante ficam em `controls-variants.js`. Para coeficientes MilkDrop, declare a entrada em `putsFrameInputs` ou `putsPixelInputs`, use `a.puts_nome ?? padrao` na equação correspondente e descreva o campo em `controls-milk-pixels.js`. Os ajustes sobre o resultado da equação são separados desses coeficientes.
+
+- `suggested` delimita a faixa útil. Com `openMin` ou `openMax` a ponta respectiva do trilho pode ser ultrapassada. Uma extremidade fechada precisa de um motivo em `reason`. Para passo de arrasto 1 com decimais válidos, use `integer: false`.
+- `options` descreve as alternativas, `rotary` o ângulo, `colorGroup` e `channel` os canais de uma cor. Chaves pareadas terminadas em X e Y recebem um plano de edição. O plano e os canais usam os editores individuais e o mesmo histórico.
+- Teste o sinal, a restauração e o resultado no lugar onde a imagem é calculada. Confirme o comportamento em movimento e em cada modo que ativa o campo.
+
+Com o servidor local ativo, salve uma fotografia antes de alterar as equações.
+
+```sh
+mkdir -p .dev/controle
+node scripts/audit-controls.cjs .dev/controle/antes.json
+```
+
+Depois das alterações, compare a origem e teste os gestos.
+
+```sh
+node scripts/audit-controls.cjs .dev/controle/depois.json --since=.dev/controle/antes.json
+node tests/parameter-conditions-browser.cjs .dev/controle/depois.json
+node tests/parameter-gestures-browser.cjs
+node --test tests/parameter-coverage.test.cjs
+```
+
+A comparação sinaliza novas ocorrências de literais no mesmo arquivo, mesmo quando a lista de campos permanece igual. O processo também acusa controles de detalhe sem referência textual e sugestões que bloqueiam uma ponta indicada como aberta. `--strict-source` reprova se ainda houver candidatos brutos. As ocorrências incluem itens técnicos e repetições. A análise lexical pode perder uma mudança que reutilize o mesmo literal em outro cálculo, ou confundir uma referência com um uso efetivo. A revisão da expressão e do render continua necessária.

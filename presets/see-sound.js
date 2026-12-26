@@ -126,7 +126,7 @@ for(let i=0;i<256;i++){
   let power=0;
   for(const band of bands){
     const distance=(x-band.center)/band.width;
-    power+=band.power*Math.exp(-.5*distance*distance);
+    power+=band.power*Math.exp(-(a.presetParams?.bandProfile??.5)*distance*distance);
   }
   const target=Math.min(1,Math.pow(Math.sqrt(power)*curveLift,.72));
   s.curve[i]+=(target-s.curve[i])*(target>s.curve[i]?attack:release);

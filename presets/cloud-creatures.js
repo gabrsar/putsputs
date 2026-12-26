@@ -180,8 +180,8 @@ const analysisDt=Math.min(.06,Math.max(0,a.analysisDt??visualDt));
 s.sunsetMix+=((s.sunsetMode?1:0)-s.sunsetMix)*(1-Math.exp(-analysisDt*1.4));
 gl.uniform1f(s.surface.sunset,s.sunsetMix);
 const {body}=window.avsShaderUniforms(a,s,s.surface);
-const rise=1-Math.exp(-analysisDt/.85);
-const fall=1-Math.exp(-analysisDt/1.6);
+const rise=1-Math.exp(-analysisDt/(a.presetParams?.cloudWindAttack??.85));
+const fall=1-Math.exp(-analysisDt/(a.presetParams?.cloudWindRelease??1.6));
 for(let i=0;i<3;i++){
  wind[i]+=(body[i]-wind[i])*(body[i]>wind[i]?rise:fall);
  offsets[i]+=visualDt*(a.presetParams?.windPace??1)*(.024+i*.014+wind[i]*.065+.006*Math.sin((a.time??0)*.12+i*1.7));

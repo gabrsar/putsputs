@@ -480,6 +480,7 @@ void main() {
         return locations.get(name);
       };
       const resolution=location('iResolution'), time=location('iTime'), audio=location('iAudio');
+      let resolutionWidth,resolutionHeight,resolutionScale;
       // Integrate FFT speed per band. Changing audioAmount affects only future motion.
       const advanceLocation=location('iBandAdvance[0]');
       const bases=elementBases(source);
@@ -638,6 +639,7 @@ void main() {
         }
         const setter=layout.setters.get(name);
         if(!setter)return;
+        if(name==='iResolution')resolutionWidth=undefined;
         tileDirty=true;select();
         if(typeof value==='number')gl.uniform1f(setter.loc,value);
         else gl[setter.method](setter.loc,value);
@@ -735,10 +737,16 @@ void main() {
       }};
       function paint(p,a,present){
         if(device&&!travel&&canvas.style?.filter)canvas.style.filter='';
-        const w=Math.max(1,Math.round(p.width*a.shaderScale)),h=Math.max(1,Math.round(p.height*a.shaderScale));
+        const scale=a.shaderScale;
+        const w=Math.max(1,Math.round(p.width*scale)),h=Math.max(1,Math.round(p.height*scale));
         if(canvas.width!==w)canvas.width=w;
         if(canvas.height!==h)canvas.height=h;
-        gl.viewport(0,0,w,h);gl.uniform3f(resolution,w,h,a.shaderScale);gl.uniform1f(time,a.time);
+        gl.viewport(0,0,w,h);
+        if(resolution!=null&&(resolutionWidth!==w||resolutionHeight!==h||resolutionScale!==scale)){
+          gl.uniform3f(resolution,w,h,scale);
+          resolutionWidth=w;resolutionHeight=h;resolutionScale=scale;
+        }
+        gl.uniform1f(time,a.time);
         if(elementLocation!=null){
           const base=bases[a.presetParams?.model]??bases[0];
           gl.uniform1f(elementLocation,a.presetParams?.dynamicColor ? elementHue(a.seed,0,base)/360 : -1);

@@ -1,5 +1,10 @@
 import { expect, test } from '@playwright/test';
 
+test.beforeEach(async({context,baseURL})=>{
+  await context.addCookies([{name:'putsputs-intro-v1',value:'done',url:baseURL!}]);
+  await context.addInitScript(()=>localStorage.setItem('putsputs-analytics','no'));
+});
+
 test('opens Lab from the canonical origin and plays a saved EEL preset in PutsPuts', async ({ page }) => {
   const errors: string[] = [];
   page.on('pageerror', error => errors.push(error.message));
@@ -19,6 +24,7 @@ test('opens Lab from the canonical origin and plays a saved EEL preset in PutsPu
     return pixels && pixels.some((value, index) => index % 4 !== 3 && value > 100);
   })).toBe(true);
   expect(errors).toEqual([]);
+  await page.mouse.move(200,20);
   await page.getByRole('banner').getByRole('link',{name:'MilkDrop Lab',exact:true}).click();
   await expect(page).toHaveURL(/localhost:7777\/lab\/$/);
   await expect(page.locator('footer')).toContainText('Renderizando');

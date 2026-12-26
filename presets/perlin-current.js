@@ -151,7 +151,7 @@ function advance(q,energy){
  const cell=Math.floor(y)*cols+Math.floor(x),other=s.grid[cell];
  // Let the new vein cross its own launch cell without replacing the parent.
  if(cell!==q.originCell){
-  if(Number.isFinite(other)&&Math.cos(other-q.angle)<.9962)return false;
+  if(Number.isFinite(other)&&Math.cos(other-q.angle)<(a.presetParams?.perlinBranchSpacing??.9962))return false;
   if(!Number.isFinite(other))s.occupied.push(cell);
   s.grid[cell]=q.angle;
   s.pointX[cell]=x;s.pointY[cell]=y;

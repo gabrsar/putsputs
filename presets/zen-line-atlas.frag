@@ -1,5 +1,29 @@
 #version 300 es
 precision highp float;
+uniform float atlasTowerBackdropR; // @slider -1.5 2.5 0.01 0.003
+uniform float atlasTowerBackdropG; // @slider -1.5 2.5 0.01 0.009
+uniform float atlasTowerBackdropB; // @slider -1.5 2.5 0.01 0.025
+uniform float atlasSolarSatinR; // @slider -1.5 2.5 0.01 1
+uniform float atlasSolarSatinG; // @slider -1.5 2.5 0.01 0.81
+uniform float atlasSolarSatinB; // @slider -1.5 2.5 0.01 0.58
+uniform float atlasWarmSatinR; // @slider -1.5 2.5 0.01 1
+uniform float atlasWarmSatinG; // @slider -1.5 2.5 0.01 0.52
+uniform float atlasWarmSatinB; // @slider -1.5 2.5 0.01 0.29
+uniform float atlasNebulaInkR; // @slider -1.5 2.5 0.01 0.008
+uniform float atlasNebulaInkG; // @slider -1.5 2.5 0.01 0.087
+uniform float atlasNebulaInkB; // @slider -1.5 2.5 0.01 0.21
+uniform float atlasOceanBackdropR; // @slider -1.5 2.5 0.01 0.002
+uniform float atlasOceanBackdropG; // @slider -1.5 2.5 0.01 0.031
+uniform float atlasOceanBackdropB; // @slider -1.5 2.5 0.01 0.049
+uniform float atlasDuetBackdropR; // @slider -1.5 2.5 0.01 0.1
+uniform float atlasDuetBackdropG; // @slider -1.5 2.5 0.01 0.008
+uniform float atlasDuetBackdropB; // @slider -1.5 2.5 0.01 0.031
+uniform float atlasBladeBackdropR; // @slider -1.5 2.5 0.01 0.003
+uniform float atlasBladeBackdropG; // @slider -1.5 2.5 0.01 0.002
+uniform float atlasBladeBackdropB; // @slider -1.5 2.5 0.01 0.009
+uniform float atlasCurrentBackdropR; // @slider -1.5 2.5 0.01 0.002
+uniform float atlasCurrentBackdropG; // @slider -1.5 2.5 0.01 0.014
+uniform float atlasCurrentBackdropB; // @slider -1.5 2.5 0.01 0.067
 precision highp int;
 // @element-color 23 211 185 193 210 256 36 202 334 175 210 169 216 265 324 210 225 210 210 210 210 218 32 172 278 26 18 196 210 204
 uniform vec3 iResolution;
@@ -70,7 +94,7 @@ vec3 satin(vec2 p,bool solar){
   float rib=pow(sin(3.141593*u),.65/espessura);
   float glint=pow(gleam,5.)*(.83+.45*low+.55*band(id*.061));
   vec3 cloth=solar?mix(iris,coral,pulse(.29*id+.37*t)):mix(vec3(.025,.18,.26),sea,.45*pulse(.32*id-.4*t));
-  vec3 light=solar?vec3(1.,.81,.58):vec3(1.,.52,.29);
+  vec3 light=solar?vec3(atlasSolarSatinR,atlasSolarSatinG,atlasSolarSatinB):vec3(atlasWarmSatinR,atlasWarmSatinG,atlasWarmSatinB);
   float edge=bell((u-.24)*27.)*(.24+gleam+high*.35);
   vec3 ribDye=materialColor(id,cloth);
   return (ribDye*(.24+.44*gleam)+light*glint*1.46)*rib*(1.18-.51*u)
@@ -81,7 +105,7 @@ vec3 satin(vec2 p,bool solar){
 // facade obscures the previous street, except for its luminous mullions.
 vec3 towers(vec2 p){
   float x=p.x+.065*sin(.32*t),y=p.y+.33;
-  vec3 c=vec3(.003,.009,.025);
+  vec3 c=vec3(atlasTowerBackdropR,atlasTowerBackdropG,atlasTowerBackdropB);
   for(int i=0;i<7;i++){
     float f=float(i)/7.;
     float travel=f+.036*t;
@@ -176,7 +200,7 @@ vec3 nebula(vec2 p){
   float shell=bell((r-.84+.48*flow.x)*2.91);
   float ridge=pow(sat(1.-abs(n-.67)*2.9),3.);
   vec3 cyan=vec3(.04,.92,.87);
-  vec3 c=mix(vec3(.008,.087,.21),cyan,ridge)*shell*(.17+1.27*ridge+.29*mid);
+  vec3 c=mix(vec3(atlasNebulaInkR,atlasNebulaInkG,atlasNebulaInkB),cyan,ridge)*shell*(.17+1.27*ridge+.29*mid);
   for(int j=0;j<3;j++){
     float k=float(j);
     vec2 g=(p+.085*flow*(1.-k*.35))*(31.+23.*k)+vec2(.18*t*(k+1.),0.);
@@ -323,7 +347,7 @@ vec3 rain(vec2 p,bool seam){
 // keep the nearest crests in front while the horizon stays stationary.
 vec3 ocean(vec2 p){
   float y=.29-p.y;
-  vec3 c=vec3(.002,.031,.049)*bell(1.41*(y-.1));
+  vec3 c=vec3(atlasOceanBackdropR,atlasOceanBackdropG,atlasOceanBackdropB)*bell(1.41*(y-.1));
   if(y<-.14)return c;
   float z=1./max(y+.28,.24);
   float h=0.,x=0.,signal=0.;
@@ -398,7 +422,7 @@ vec3 circuits(vec2 p){
 // The two selvages follow the same spline. The tangent controls projected
 // width, while the turning cross-section carries a moving satin highlight.
 vec3 blades(vec2 p){
-  vec3 c=vec3(.003,.002,.009);
+  vec3 c=vec3(atlasBladeBackdropR,atlasBladeBackdropG,atlasBladeBackdropB);
   for(int i=-4;i<=4;i++){
     float k=float(i);
     float a=p.y*2.01+.52*t+.31*k;
@@ -425,7 +449,7 @@ vec3 duet(vec2 p){
   // Three light pens. The floor's luminous footprint widens with the
   // pen's height, and contracts to a hot contact when it grazes the plane.
   float y=p.y+.43;
-  vec3 c=vec3(.10,.008,.031)*bell(1.4*y);
+  vec3 c=vec3(atlasDuetBackdropR,atlasDuetBackdropG,atlasDuetBackdropB)*bell(1.4*y);
   for(int i=0;i<3;i++){
     float k=float(i),a=t*1.15+2.094*k;
     float span=1.01+.26*cos(a);
@@ -545,7 +569,7 @@ vec3 helix(vec2 p){
 // Independent planes of optical fibres cross and defocus. Evaluate adjacent
 // lanes as well, so a wide strand never clips its neighbours' halos.
 vec3 currents(vec2 p){
-  vec3 c=vec3(.002,.014,.067);
+  vec3 c=vec3(atlasCurrentBackdropR,atlasCurrentBackdropG,atlasCurrentBackdropB);
   for(int i=0;i<3;i++){
     float k=float(i);
     float x=p.x+.047*k;

@@ -68,7 +68,7 @@ test('auditions a shader formula on hover, restores on exit and edits only on cl
   await page.goto('/lab/');
   await expect(page.locator('footer')).toContainText('Renderizando');
   await page.getByRole('switch').click();
-  await page.getByRole('tab',{name:'Composite shader'}).click();
+  await page.getByRole('tab',{name:'Shader Composite'}).click();
   const lines=page.locator('.view-lines');
   await lines.click({position:{x:20,y:12}});
   await page.context().grantPermissions(['clipboard-read','clipboard-write']);
@@ -83,7 +83,7 @@ test('auditions a shader formula on hover, restores on exit and edits only on cl
   await lines.getByText('sin',{exact:true}).hover();
   await cos.hover();
   const picker=await page.locator('.formula-picker').boundingBox();
-  const preview=await page.getByRole('region',{name:'Preview',exact:true}).boundingBox();
+  const preview=await page.getByRole('region',{name:'Prévia',exact:true}).boundingBox();
   expect(picker!.x+picker!.width).toBeLessThanOrEqual(preview!.x);
   await expect.poll(red).toBeGreaterThan(220);
   await expect(lines).toContainText('sin(0.0)');
@@ -98,10 +98,10 @@ test('auditions a shader formula on hover, restores on exit and edits only on cl
 });
 
 test('documents overloaded calls and compiles catalog examples in a WebGL shader',async({page})=>{
-  await page.getByRole('tab',{name:'Warp shader'}).click();
+  await page.getByRole('tab',{name:'Shader Warp'}).click();
   await page.locator('.view-lines').getByText('atan',{exact:true}).hover();
   await expect(page.locator('.monaco-hover:visible').first()).toContainText('quadrante');
-  await page.getByRole('tab',{name:'Composite shader'}).click();
+  await page.getByRole('tab',{name:'Shader Composite'}).click();
   const examples=reference.filter(item=>item.group==='GLSL'&&item.call)
     .map(item=>item.example!.split('\n')[1]).join('\n');
   await page.getByRole('switch').click();

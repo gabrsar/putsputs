@@ -453,15 +453,17 @@
     }
     const nebula=current?.path==='presets/shader-nebula-family.js';
     credit.title=vfd?'Créditos do visual':source||originalTitle;
-    creditDialog.querySelector('.eyebrow').textContent=nebula?'Concept Credit':'CRÉDITOS DO VISUAL';
-    credit.setAttribute('aria-label',nebula?'Concept Credit':'Créditos do visual');
-    if(nebula)credit.title='Concept Credit · Geckoo1337';
+    creditDialog.querySelector('.eyebrow').textContent=nebula?'Crédito pela ideia original':'CRÉDITOS DO VISUAL';
+    credit.setAttribute('aria-label',nebula?'Crédito pela ideia original':'Créditos do visual');
+    if(nebula)credit.title='Crédito pela ideia original · Geckoo1337';
     const legacyAuthor=creditDialog.querySelector(':scope > .visual-credit-author');
     const hideLegacyAuthor=vfd||nebula||!!source;
     legacyAuthor.hidden=hideLegacyAuthor;
     legacyAuthor.nextElementSibling.hidden=hideLegacyAuthor;
     creditDialog.querySelector('.visual-credit-changes h3').textContent=nebula?'Inspiração e criação':'O que mudou no PutsPuts';
     document.getElementById('visual-credit-title').textContent=vfd?'VFD · PutsPuts':source||nebula?current.name:'Nebular Afterglow';
+    // Keep authored credits intact, but translate the two adaptation notes.
+    sourceCredit.toggleAttribute('data-i18n-skip',!source.endsWith(' · Adaptação PutsPuts'));
     sourceCredit.textContent=source;
     if(changes)creditChanges.textContent=changes;
     else if(!vfd && creditDialog.open)creditDialog.close();
@@ -727,13 +729,16 @@
   window.presetLibrary={
     matchesSource:(value,code)=>sourcePreset===value&&sourceCode===code,
     setLocals(records){
+      const selected=select.value;
       for(let i=library.length-1;i>=0;i--)if(library[i].value?.startsWith('local:'))library.splice(i,1);
       localGroup?.remove();localGroup=document.createElement('optgroup');localGroup.label='Meus presets · somente neste navegador';
       for(const record of records){
         library.push({name:record.name,value:'local:'+record.id,code:record.code,milkdrop:MilkDrop.isPreset(record.code),seed:record.seed,text:'Preset local: '+record.name});
         localGroup.append(new Option(record.name,'local:'+record.id));
       }
-      select.append(localGroup);bag=[];announceLibrary();
+      select.append(localGroup);
+      if(selected.startsWith('local:')&&findEntry(selected))select.value=selected;
+      bag=[];announceLibrary();
     },
     async getCode(value){
       const code=await getCode(value);

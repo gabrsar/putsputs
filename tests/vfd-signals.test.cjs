@@ -68,12 +68,34 @@ test('Spectral filters add bin power in their own range and clear local state on
  assert.ok(f.panel.five.peaks.every(v=>v===0));
 });
 
+test('Sustained signals retain headroom across spectrum, RMS and peak displays',()=>{
+ const f=V.signals();
+ f.setModel('five');
+ f.useMatrix=true;
+ const input=tone(400);
+ input.level=.30;
+ const gain=1.5;
+ for(let i=0;i<90;i++)f.update(input,dt,gain,false);
+ const hotBand=f.panel.five.bands[1],hotMatrix=Math.max(...f.matrix);
+ assert.ok(hotBand>.9&&hotBand<.99);
+ assert.ok(hotMatrix>.9&&hotMatrix<.99);
+ assert.ok(f.vu[0]>.9&&f.vu[0]<1);
+ update(f,input);
+ assert.ok(f.panel.five.bands[1]<hotBand);
+ assert.ok(Math.max(...f.matrix)<hotMatrix);
+ assert.ok(f.vu[0]>.5&&f.vu[0]<.75);
+ assert.ok(f.bar[0]>.5&&f.bar[0]<1);
+ assert.ok(f.bands[32]>.65&&f.bands[32]<1);
+ update(f,{},240);
+ assert.ok(f.panel.five.peaks[1]<.001&&f.bar[0]<.001&&f.vu[0]===0);
+});
+
 test('Trilogy lights the correct signed threshold at reference and holds a right-channel peak',()=>{
  const trilogy=art('trilogy');
  const zero=sample(trilogy,869,64),rightZero=sample(trilogy,869,115);
  const rightPeak=sample(trilogy,874,131),leftPeak=sample(trilogy,874,80);
  const hold=mark(trilogy,'HOLD');
- for(const [level,on] of [[.17999,0],[.18,1],[.18001,1]]){
+ for(const [level,on] of [[V.referenceLevel-.00001,0],[V.referenceLevel,1],[V.referenceLevel+.00001,1]]){
   const f=V.signals();
   f.setModel('trilogy');
   update(f,stereo(level,0),300);
@@ -81,7 +103,7 @@ test('Trilogy lights the correct signed threshold at reference and holds a right
   assert.equal(rightZero(f),0);
  }
  const f=V.signals();
- update(f,stereo(0,.18),1);
+ update(f,stereo(0,V.referenceLevel),1);
  assert.equal(rightZero(f),1);
  update(f,stereo(0,0),14);
  assert.equal(zero(f),0);

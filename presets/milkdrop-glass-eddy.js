@@ -37,8 +37,10 @@ MilkDrop.draw(p,a,s,presets[model]??={
     {"baseVals": {"enabled": 0}}
   ],
   "init_eqs_str": "",
-  "frame_eqs_str": "a['zoom']=((1.016+(0.012*Math.sin((a['time']*0.93))))+(0.007*Math.min(a['bass_att'], 2))); a['rot']=((0.014*Math.sin((a['time']*0.41)))+0.009); a['wave_r']=(0.56+(0.4*Math.sin((a['time']*0.41)))); a['wave_g']=(0.56+(0.4*Math.sin(((a['time']*0.41)+2.1)))); a['wave_b']=(0.56+(0.4*Math.sin(((a['time']*0.41)+4.2))));",
-  "pixel_eqs_str": "a['rot']=(a['rot']+((0.045*Math.sin(((a['rad']*8)-a['time'])))*a['rad'])); a['zoom']=(a['zoom']+(a['rad']*0.027));",
+  "putsFrameInputs": ["frameHueRRate", "frameHueGRate", "frameHueBRate"],
+  "frame_eqs_str": "a['zoom']=((1.016+(0.012*Math.sin((a['time']*0.93))))+(0.007*Math.min(a['bass_att'], 2))); a['rot']=((0.014*Math.sin((a['time']*0.41)))+0.009); a['wave_r']=(0.56+(0.4*Math.sin((a['time']*(a.puts_frameHueRRate??0.41))))); a['wave_g']=(0.56+(0.4*Math.sin(((a['time']*(a.puts_frameHueGRate??0.41))+2.1)))); a['wave_b']=(0.56+(0.4*Math.sin(((a['time']*(a.puts_frameHueBRate??0.41))+4.2))));",
+  "putsPixelInputs": ["pixelEddyAmp", "pixelEddyRings", "pixelEddyRate", "pixelEddyZoom"],
+  "pixel_eqs_str": "a['rot']=(a['rot']+(((a.puts_pixelEddyAmp??0.045)*Math.sin(((a['rad']*(a.puts_pixelEddyRings??8))-(a.puts_pixelEddyRate??1)*a['time'])))*a['rad'])); a['zoom']=(a['zoom']+(a['rad']*(a.puts_pixelEddyZoom??0.027)));",
   "baseVals": {
     "decay": 0.966,
     "gammaadj": 1.45,

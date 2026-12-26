@@ -158,11 +158,16 @@ const cabin=args.includes('--cabin');
        const box=group[0],input=box.querySelector('.cs-input');
        if(!input||!input.getAttribute('aria-label')||!box.querySelector('input[type=range]'))throw Error('incomplete '+name);
        const original=get(field);
-       for(const v of [min-1,max+1,min,max]){
+       const domain=field.rail??field;
+       const targets=[domain.min-1,domain.max+1,min,max];
+       if(field.suggested)targets.push(field.suggested.min,field.suggested.max);
+       for(const v of targets){
         input.value=String(v).replace('.',',');
         input.dispatchEvent(new Event('input',{bubbles:true}));
         input.dispatchEvent(new Event('blur'));
-        if(get(field)!==Math.min(max,Math.max(min,v)))fail.push(name+' value '+get(field)+' at '+v);
+        const raw=(field.integer??(field.step===1))?Math.round(v):v;
+        const expected=Math.min(field.openMax?Infinity:domain.max,Math.max(field.openMin?-Infinity:domain.min,raw));
+        if(get(field)!==expected)fail.push(name+' value '+get(field)+' at '+v+' expected '+expected);
        }
        box.querySelector('.cs-line button:last-of-type').click();
        if(get(field)!==original)fail.push(name+' reset '+get(field)+' expected '+original);

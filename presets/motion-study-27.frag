@@ -1,5 +1,21 @@
 #version 300 es
 precision highp float;
+uniform float greenTubeTravel; // @slider -10 10 0.1 1.005
+uniform float greenTubeOffset; // @slider -6.75 7.25 0.1 0.395
+uniform float greenTubeMid; // @slider -1.2 2 0.01 0.22
+uniform float greenTubeLocal; // @slider -1.5 2.5 0.01 0.27
+uniform float greenTubeCoolR; // @slider -1.5 2.5 0.01 0.2
+uniform float greenTubeCoolG; // @slider -1.5 2.5 0.01 0.47
+uniform float greenTubeCoolB; // @slider -1.5 2.5 0.01 0.235
+uniform float greenTubeWarmR; // @slider -1.5 2.5 0.01 0.26
+uniform float greenTubeWarmG; // @slider -1.5 2.5 0.01 0.37
+uniform float greenTubeWarmB; // @slider -1.5 2.5 0.01 0.16
+uniform float motionVortexAmp; // @slider -6 6 0.01 0.84
+uniform float motionVortexFreq; // @slider -12 20 0.1 2.6
+uniform float motionVortexRate; // @slider -8 8 0.1 0.75
+uniform float motionRosetteRate; // @slider -2 2 0.01 0.12
+uniform float motionRosetteSway; // @slider -2.25 3.75 0.01 0.6
+uniform float motionRosetteSwayRate; // @slider -4 4 0.01 0.34
 precision highp int;
 // @element-color 274
 uniform vec3 iResolution;
@@ -50,11 +66,11 @@ float stroke(float d,float halfWidth){
 // A procession of standing arcs. All radii and ground contacts are projected
 // from one eye height. The clock travels one bay in just under a second.
 vec3 scene27(vec2 p){
-  float travel=t*1.005-.395;
+  float travel=t*greenTubeTravel-greenTubeOffset;
   float first=fract(-travel);
   float warm=smoothstep(.0,.35,low-.87*high);
   vec3 white=mix(vec3(.42,.14,.025),vec3(.04,.16,.44),warm);
-  vec3 tube=mix(vec3(.20,.47,.235),vec3(.26,.37,.16),warm);
+  vec3 tube=mix(vec3(greenTubeCoolR,greenTubeCoolG,greenTubeCoolB),vec3(greenTubeWarmR,greenTubeWarmG,greenTubeWarmB),warm);
   vec3 haze=mix(vec3(.078,.28,.54),vec3(.52,.232,.054),warm);
   vec3 air=mix(vec3(.017,.132,.268),vec3(.28,.097,.02),warm);
   float thickness=sqrt(espessura);
@@ -79,7 +95,7 @@ vec3 scene27(vec2 p){
     float farFade=1.-smoothstep(4.24,4.99,z);
     float id=floor(-travel)-float(i);
     float local=band(.07+.86*fract(id*.618));
-    float gain=nearFade*farFade*(1.+.22*mid*smoothstep(1.,4.,z)+.27*local);
+    float gain=nearFade*farFade*(1.+greenTubeMid*mid*smoothstep(1.,4.,z)+greenTubeLocal*local);
     float rad=.01*r*thickness+.00039;
     float u=d/rad;
     float w=.0035*r*espessura;
@@ -115,11 +131,11 @@ void main(){
   float radius=length(p);
   p*=1.-.078*bassScale*sound.x;
   float turn=.055*midSwing*sound.y;
-  if(Arranjo>.5 && Arranjo<1.5)turn+=.84*sin(2.6*radius-.75*iTime);
+  if(Arranjo>.5 && Arranjo<1.5)turn+=motionVortexAmp*sin(motionVortexFreq*radius-motionVortexRate*iTime);
   else if(Arranjo>1.5){
-    float sector=abs(mod(atan(p.y,p.x+1e-6)+.12*iTime,1.047198)-.523599);
+    float sector=abs(mod(atan(p.y,p.x+1e-6)+motionRosetteRate*iTime,1.047198)-.523599);
     p=radius*(1.-.078*bassScale*sound.x)*vec2(cos(sector),sin(sector));
-    turn+=.6*sin(.34*iTime);
+    turn+=motionRosetteSway*sin(motionRosetteSwayRate*iTime);
   }
   p=mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*p;
  color=vec4(clamp(scene27(p),0.,1.),1.);

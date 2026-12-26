@@ -5,6 +5,11 @@
 
   // Each row gives the original Portuguese, then English, Chinese, Hindi, Spanish, and Arabic.
   const messages = new Map(`
+Multiplicar|Multiply|相乘|गुणा करें|Multiplicar|ضرب
+Multiplica o resultado da fórmula a cada quadro.|Multiply the formula result on each frame.|逐帧乘以公式结果。|हर फ़्रेम में सूत्र के नतीजे को गुणा करें।|Multiplica el resultado de la fórmula en cada fotograma.|يضرب نتيجة المعادلة في كل إطار.
+Buscar ajuste|Find a control|查找控件|कंट्रोल खोजें|Buscar ajuste|ابحث عن إعداد
+Nenhum ajuste encontrado|No controls found|没有找到控件|कोई कंट्रोल नहीं मिला|No se encontraron ajustes|لم يُعثر على إعدادات
+Arraste para escolher a cor. Desça para reduzir a saturação.|Drag to pick a color. Move down to reduce saturation.|拖动选色。向下拖动可降低饱和度。|रंग चुनने के लिए खींचें। संतृप्ति घटाने के लिए नीचे खींचें।|Arrastra para elegir el color. Baja para reducir la saturación.|اسحب لاختيار لون. حرّك لأسفل لتقليل التشبع.
 Amplitude da órbita|Orbit sweep|环绕幅度|परिक्रमा का विस्तार|Amplitud de la órbita|مدى المدار
 Em zero a câmera para de balançar. Abra o ângulo para ver o histórico de lado.|At zero, the camera stops swinging. Increase the angle for a side view of the history.|设为零时镜头停止摆动。增大角度，从侧面观察历史轨迹。|शून्य पर कैमरे का झूलना बंद होता है। इतिहास को बगल से देखने के लिए कोण बढ़ाएँ।|En cero, la cámara deja de oscilar. Abre el ángulo para ver el historial de lado.|عند الصفر تتوقف الكاميرا عن التأرجح. وسّع الزاوية لترى السجل من الجانب.
 Luz no piso|Floor glow|地面光晕|फ़र्श की चमक|Luz en el suelo|وهج الأرضية
@@ -189,8 +194,8 @@ Gelo e fogo|Ice and fire|冰与火|बर्फ़ और आग|Hielo y fuego|�
 Vista aérea|Aerial view|鸟瞰图|हवाई दृश्य|Vista aérea|منظر جوي
 Aurora polar|Polar aurora|极光|ध्रुवीय ज्योति|Aurora polar|شفق قطبي
 Troque a música aqui|Change the music here|在这里切换音乐|यहाँ संगीत बदलें|Cambia la música aquí|غيّر الموسيقى هنا
-Experimente uma faixa pronta!|Quick demos! Give one a try!|试试内置曲目！|कोई तैयार ट्रैक आज़माएँ!|¡Prueba una pista incluida!|جرّب مقطعًا جاهزًا!
-Sintonize uma rádio ao vivo!|Tune in to a live radio station!|收听电台直播！|लाइव रेडियो सुनें!|¡Sintoniza una radio en vivo!|استمع إلى إذاعة مباشرة!
+Experimente uma faixa pronta!|Try a sample track!|试试内置曲目！|कोई सैंपल ट्रैक सुनें!|¡Prueba una pista de ejemplo!|جرّب مقطعًا جاهزًا!
+Sintonize uma rádio ao vivo!|Tune in to a live radio station!|收听电台直播！|लाइव रेडियो सुनें!|¡Escucha la radio en directo!|استمع إلى إذاعة مباشرة!
 Ou use sua própria música!|Or play your own music!|或播放自己的音乐！|या अपना संगीत चलाएँ!|¡O reproduce tu propia música!|أو شغّل موسيقاك الخاصة!
 Escolha uma faixa pronta|Pick a built-in track|选择内置曲目|तैयार ट्रैक चुनें|Elige una pista incluida|اختر مقطعًا جاهزًا
 Spotify, YouTube, arquivos ou microfone|Spotify, YouTube, files or microphone|Spotify、YouTube、文件或麦克风|Spotify, YouTube, फ़ाइलें या माइक्रोफ़ोन|Spotify, YouTube, archivos o micrófono|Spotify أو YouTube أو ملفات أو ميكروفون
@@ -341,6 +346,12 @@ Aumenta a irregularidade e a expansão das bordas do depósito de fósforo e das
 Escolhe a camada nítida de cada módulo. Na rota automática, o alvo acompanha a peça e o modo manual mantém a distância fixa.|Selects the layer in focus on each module. On the automatic route, the target follows the device. Manual mode locks the distance.|选择每个模块的清晰层。自动路线中焦点随设备变化，手动模式会锁定距离。|हर मॉड्यूल की साफ़ दिखने वाली परत चुनता है। स्वचालित मार्ग में लक्ष्य उपकरण के साथ बदलता है। मैनुअल मोड दूरी स्थिर रखता है।|Selecciona la capa nítida de cada módulo. En la ruta automática, el objetivo sigue al aparato. El modo manual fija la distancia.|يحدد الطبقة التي تظهر بوضوح في كل وحدة. يتغير الهدف حسب الجهاز في المسار التلقائي، ويثبّت الوضع اليدوي المسافة.
 Aumenta a irregularidade e a expansão das bordas da tinta impressa e do depósito de fósforo.|Makes the edges of the printed ink and phosphor deposit spread and become more irregular.|让印刷墨迹和荧光粉沉积的边缘扩散并变得更不规则。|मुद्रित स्याही और फ़ॉस्फ़र के जमाव के किनारों को फैलाता है और अधिक अनियमित बनाता है।|Extiende e irregulariza los bordes de la tinta impresa y del depósito de fósforo.|يوسّع حواف الحبر المطبوع وطبقة الفوسفور ويزيد عدم انتظامها.
 Efeitos reduzidos|Effects reduced|特效已降低|प्रभाव कम किए गए|Efectos reducidos|تأثيرات مخفّضة
+Qualidade reduzida para manter a fluidez|Quality reduced to keep motion smooth|已降低画质以保持流畅|गति सुचारु रखने के लिए गुणवत्ता घटाई गई|Calidad reducida para mantener la fluidez|خُفّضت الجودة للحفاظ على سلاسة الحركة
+Mostrar aviso de qualidade reduzida|Show reduced quality indicator|显示画质降低提示|गुणवत्ता घटने का संकेत दिखाएँ|Mostrar aviso de calidad reducida|إظهار مؤشر انخفاض الجودة
+Ocultar o aviso mantém a adaptação de qualidade ativa.|Quality still adapts when the indicator is hidden.|隐藏提示后仍会自动调整画质。|संकेत छिपाने पर भी गुणवत्ता अपने आप बदलती रहेगी।|La calidad se sigue adaptando al ocultar el aviso.|يستمر ضبط الجودة تلقائيًا عند إخفاء المؤشر.
+Resolução|Resolution|分辨率|रिज़ॉल्यूशन|Resolución|الدقة
+Brilho suavizado|Reduced glow|辉光已减弱|चमक घटाई गई|Resplandor reducido|توهج مخفّض
+Limite de quadros|Frame rate limit|帧率限制|फ़्रेम दर सीमा|Límite de fotogramas|حدّ معدل الإطارات
 Análise → imagem|Analysis → image|分析 → 图像|विश्लेषण → छवि|Análisis → imagen|التحليل ← الصورة
 Sem redução automática|No automatic reduction|无自动降低|कोई स्वचालित कमी नहीं|Sin reducción automática|بلا تخفيض تلقائي
 Automático|Automatic|自动|स्वचालित|Automático|تلقائي
@@ -369,7 +380,6 @@ Compartilhar o áudio de uma aba ou tela exige sua permissão. A captura acontec
 Feito com p5.js. Inspirado no AVS do Winamp.|Built with p5.js. Inspired by Winamp AVS.|使用 p5.js 制作，灵感来自 Winamp AVS。|p5.js से बनाया गया। Winamp AVS से प्रेरित।|Hecho con p5.js. Inspirado en AVS de Winamp.|صُنع باستخدام p5.js، واستُوحي من AVS في Winamp.
 Iluminação do palco|Stage lighting|舞台照明|मंच की रोशनी|Iluminación del escenario|إضاءة المسرح
 Normal|Normal|正常|सामान्य|Normal|عادي
-DARK|DARK|DARK|DARK|DARK|DARK
 Noturno|Night|夜间|रात्रि|Nocturno|ليلي
 Dia / noite|Day / night|日间 / 夜间|दिन / रात|Día / noche|نهار / ليل
 Ativar modo dia|Switch to day mode|切换到日间模式|दिन का मोड चालू करें|Activar modo de día|تفعيل الوضع النهاري
@@ -397,9 +407,9 @@ Eclética|Eclectic|多元音乐|मिश्रित संगीत|Ecléctica
 Seu áudio|Your audio|你的音频|आपका ऑडियो|Tu audio|صوتك
 Compartilhamento sem áudio|Sharing without audio|未共享音频|बिना ऑडियो के साझाकरण|Compartiendo sin audio|مشاركة بدون صوت
 Compartilhar novamente|Share again|重新共享|फिर से साझा करें|Volver a compartir|مشاركة مجددًا
-Meu som|From my device|我的音频|मेरा ऑडियो|Mi audio|صوتي
-Rádios|Online Radio|电台|रेडियो|Radios|إذاعات
-Músicas de amostra|Sample musics|示例音乐|उदाहरण संगीत|Música de ejemplo|موسيقى تجريبية
+Meu som|My audio|我的音频|मेरा ऑडियो|Mi audio|صوتي
+Rádios|Online radio|电台|रेडियो|Radios|إذاعات
+Músicas de amostra|Sample tracks|示例音乐|उदाहरण संगीत|Música de ejemplo|موسيقى تجريبية
 Mostrar todas as músicas de amostra|Show all sample tracks|显示所有示例曲目|सभी उदाहरण गीत दिखाएँ|Mostrar todas las canciones de ejemplo|عرض كل المقاطع التجريبية
 Músicas de exemplo|Sample music|示例音乐|उदाहरण संगीत|Música de ejemplo|موسيقى تجريبية
 Rádio ao vivo|Live radio|电台直播|लाइव रेडियो|Radio en directo|إذاعة مباشرة
@@ -777,7 +787,7 @@ Sua música|Your music|你的音乐|आपका संगीत|Tu música|مو
 Posso colocar a minha música?|Can I play my own music?|可以播放我自己的音乐吗？|क्या मैं अपना संगीत चला सकता हूँ?|¿Puedo poner mi propia música?|هل يمكنني تشغيل موسيقاي؟
 Sim! Se quiser, eu te mostro como, passo a passo.|Yes! I can walk you through it step by step.|当然！我可以一步步教你。|हाँ! अगर चाहें तो मैं आपको एक-एक कदम दिखा सकता हूँ।|¡Sí! Si quieres, te enseño paso a paso.|نعم! يمكنني إرشادك خطوة بخطوة.
 Me mostre como colocar minha música|Show me how to play my music|教我播放自己的音乐|मेरा संगीत चलाना सिखाएँ|Enséñame a poner mi música|أرني كيف أشغّل موسيقاي
-Ou toque no nome da faixa, escolha “Meu som” e siga um destes caminhos.|Or tap the track name, choose “From my device,” and follow one of these options.|也可以点按曲名，选择“我的音频”，然后使用以下任一方式。|या गाने के नाम पर टैप करें, “मेरा ऑडियो” चुनें और इनमें से कोई तरीका अपनाएँ।|O toca el nombre de la pista, elige «Mi audio» y sigue una de estas opciones.|أو اضغط على اسم المقطع، واختر «صوتي»، واتبع إحدى هذه الطرق.
+Ou toque no nome da faixa, escolha “Meu som” e siga um destes caminhos.|Or tap the track name, choose “My audio,” and follow one of these options.|也可以点按曲名，选择“我的音频”，然后使用以下任一方式。|या गाने के नाम पर टैप करें, “मेरा ऑडियो” चुनें और इनमें से कोई तरीका अपनाएँ।|O toca el nombre de la pista, elige «Mi audio» y sigue una de estas opciones.|أو اضغط على اسم المقطع، واختر «صوتي»، واتبع إحدى هذه الطرق.
 Som do computador|Computer audio|电脑音频|कंप्यूटर ऑडियो|Audio del ordenador|صوت الكمبيوتر
 Escolha “Compartilhar áudio” e selecione a aba da música com o áudio ativado.|Choose “Share audio,” select the tab playing music, and make sure audio sharing is on.|选择“共享音频”，选中正在播放音乐的标签页，并确认已开启音频共享。|“ऑडियो साझा करें” चुनें, संगीत वाला टैब चुनें और ऑडियो शेयरिंग चालू रखें।|Elige «Compartir audio», selecciona la pestaña donde suena la música y activa el audio.|اختر «مشاركة الصوت»، وحدد علامة التبويب التي تشغّل الموسيقى، وتأكّد من تفعيل مشاركة الصوت.
 Arquivos do aparelho|Files on your device|设备上的文件|डिवाइस की फ़ाइलें|Archivos del dispositivo|ملفات الجهاز
@@ -785,9 +795,9 @@ Em “Arquivo de áudio”, escolha “Um ou vários arquivos” ou “Pasta int
 Som do ambiente|Sound around you|周围的声音|आस-पास की आवाज़|Sonido ambiente|الصوت من حولك
 Escolha “Microfone” e permita o acesso quando o navegador pedir.|Choose “Microphone” and allow access when your browser asks.|选择“麦克风”，然后在浏览器询问时允许访问。|“माइक्रोफ़ोन” चुनें और ब्राउज़र के पूछने पर अनुमति दें।|Elige «Micrófono» y permite el acceso cuando te lo pida el navegador.|اختر «الميكروفون» واسمح بالوصول عندما يطلب المتصفح ذلك.
 O seletor aceita MP3, WAV, OGG/OGA, M4A, AAC, FLAC, Opus e WebM de áudio (.weba). Ao arrastar arquivos ou abrir uma pasta, o PutsPuts também reconhece AIF, AIFF e WMA. A reprodução depende do navegador e da codificação do arquivo. Se uma faixa não tocar, tente uma cópia em MP3.|The file picker accepts MP3, WAV, OGG/OGA, M4A, AAC, FLAC, Opus and WebM audio (.weba). PutsPuts also recognizes AIF, AIFF and WMA when you drag files in or open a folder. Playback depends on your browser and how the file was encoded. If a track won’t play, try an MP3 copy.|文件选择器支持 MP3、WAV、OGG/OGA、M4A、AAC、FLAC、Opus 和 WebM 音频（.weba）。拖入文件或打开文件夹时，PutsPuts 也能识别 AIF、AIFF 和 WMA。能否播放取决于浏览器和文件编码。如果某首曲目无法播放，请尝试使用 MP3 版本。|फ़ाइल चयनकर्ता MP3, WAV, OGG/OGA, M4A, AAC, FLAC, Opus और WebM ऑडियो (.weba) स्वीकार करता है। फ़ाइलें खींचकर छोड़ने या फ़ोल्डर खोलने पर PutsPuts AIF, AIFF और WMA भी पहचानता है। फ़ाइल चलेगी या नहीं, यह ब्राउज़र और फ़ाइल की एन्कोडिंग पर निर्भर है। अगर कोई गाना न चले, तो उसकी MP3 कॉपी आज़माएँ।|El selector acepta MP3, WAV, OGG/OGA, M4A, AAC, FLAC, Opus y audio WebM (.weba). Al arrastrar archivos o abrir una carpeta, PutsPuts también reconoce AIF, AIFF y WMA. La reproducción depende del navegador y de la codificación del archivo. Si una pista no suena, prueba con una copia en MP3.|يقبل منتقي الملفات صيغ MP3 وWAV وOGG/OGA وM4A وAAC وFLAC وOpus وصوت WebM بامتداد .weba. عند سحب الملفات أو فتح مجلد، يتعرّف PutsPuts أيضًا على AIF وAIFF وWMA. يعتمد التشغيل على المتصفح وترميز الملف. إذا تعذّر تشغيل مقطع، فجرّب نسخة بصيغة MP3.
-Pra testar, toque no nome da faixa e escolha “Músicas de amostra” ou “Rádios”.|To try it out, tap the track name and choose “Sample musics” or “Online Radio.”|想试试效果？点按曲名，然后选择“示例音乐”或“电台”。|आज़माने के लिए गाने के नाम पर टैप करें और “उदाहरण संगीत” या “रेडियो” चुनें।|Para probarlo, toca el nombre de la pista y elige «Música de ejemplo» o «Radios».|للتجربة، اضغط على اسم المقطع واختر «موسيقى تجريبية» أو «إذاعات».
+Pra testar, toque no nome da faixa e escolha “Músicas de amostra” ou “Rádios”.|To try it out, tap the track name and choose “Sample tracks” or “Online radio.”|想试试效果？点按曲名，然后选择“示例音乐”或“电台”。|आज़माने के लिए गाने के नाम पर टैप करें और “उदाहरण संगीत” या “रेडियो” चुनें।|Para probarlo, toca el nombre de la pista y elige «Música de ejemplo» o «Radios».|للتجربة، اضغط على اسم المقطع واختر «موسيقى تجريبية» أو «إذاعات».
 Dá pra usar Spotify ou YouTube?|Can I use Spotify or YouTube?|能用 Spotify 或 YouTube 吗？|क्या मैं Spotify या YouTube चला सकता हूँ?|¿Puedo usar Spotify o YouTube?|هل يمكنني استخدام Spotify أو YouTube؟
-Sim! No computador, dê o play no Spotify ou no YouTube em outra aba. No PutsPuts, escolha “Meu som” → “Compartilhar áudio”. Selecione a aba da música e marque a opção de compartilhar o áudio.|Yes! On your computer, play Spotify or YouTube in another tab. In PutsPuts, choose “From my device” → “Share audio.” Select the tab playing music and enable audio sharing.|可以！在电脑的另一个标签页播放 Spotify 或 YouTube。在 PutsPuts 中选择“我的音频”→“共享音频”，选中播放音乐的标签页并开启音频共享。|हाँ! कंप्यूटर पर किसी दूसरे टैब में Spotify या YouTube चलाएँ। PutsPuts में “मेरा ऑडियो” → “ऑडियो साझा करें” चुनें। संगीत वाला टैब चुनें और ऑडियो शेयरिंग चालू करें।|¡Sí! En el ordenador, pon Spotify o YouTube en otra pestaña. En PutsPuts, elige «Mi audio» → «Compartir audio». Selecciona la pestaña donde suena la música y activa la opción de compartir audio.|نعم! على الكمبيوتر، شغّل Spotify أو YouTube في علامة تبويب أخرى. في PutsPuts، اختر «صوتي» ثم «مشاركة الصوت». حدّد علامة التبويب التي تشغّل الموسيقى وفعّل مشاركة الصوت.
+Sim! No computador, dê o play no Spotify ou no YouTube em outra aba. No PutsPuts, escolha “Meu som” → “Compartilhar áudio”. Selecione a aba da música e marque a opção de compartilhar o áudio.|Yes! On your computer, play Spotify or YouTube in another tab. In PutsPuts, choose “My audio” → “Share audio.” Select the tab playing music and enable audio sharing.|可以！在电脑的另一个标签页播放 Spotify 或 YouTube。在 PutsPuts 中选择“我的音频”→“共享音频”，选中播放音乐的标签页并开启音频共享。|हाँ! कंप्यूटर पर किसी दूसरे टैब में Spotify या YouTube चलाएँ। PutsPuts में “मेरा ऑडियो” → “ऑडियो साझा करें” चुनें। संगीत वाला टैब चुनें और ऑडियो शेयरिंग चालू करें।|¡Sí! En el ordenador, pon Spotify o YouTube en otra pestaña. En PutsPuts, elige «Mi audio» → «Compartir audio». Selecciona la pestaña donde suena la música y activa la opción de compartir audio.|نعم! على الكمبيوتر، شغّل Spotify أو YouTube في علامة تبويب أخرى. في PutsPuts، اختر «صوتي» ثم «مشاركة الصوت». حدّد علامة التبويب التي تشغّل الموسيقى وفعّل مشاركة الصوت.
 Se estiver usando o app do Spotify, selecione a janela do app ou a tela inteira quando o navegador oferecer áudio nessa opção.|If you’re using the Spotify app, select its window or your entire screen if the browser offers audio sharing for that option.|如果你使用的是 Spotify 应用，可以在浏览器支持共享音频的情况下选择应用窗口或整个屏幕。|अगर Spotify ऐप इस्तेमाल कर रहे हैं, तो ब्राउज़र में ऑडियो शेयरिंग का विकल्प मिलने पर ऐप की विंडो या पूरी स्क्रीन चुनें।|Si usas la app de Spotify, selecciona su ventana o toda la pantalla si el navegador permite compartir el audio con esa opción.|إذا كنت تستخدم تطبيق Spotify، فاختر نافذته أو الشاشة كاملة إذا أتاح المتصفح مشاركة الصوت مع ذلك الخيار.
 Confira se a música está tocando e se a aba está com som. Compartilhe de novo, escolhendo a aba da música e ativando o áudio no seletor. Se a opção não aparecer, tente pelo Chrome ou Edge no computador. No celular, experimente “Arquivo de áudio” ou “Microfone”.|Check that the music is playing and the tab isn’t muted. Share again, select the tab playing music, and enable audio in the browser picker. If the option is missing, try Chrome or Edge on a computer. On your phone, try “Audio file” or “Microphone.”|确认音乐正在播放且标签页未静音。重新共享，选择播放音乐的标签页，并在浏览器选择器中开启音频。如果找不到这个选项，请在电脑上试试 Chrome 或 Edge。在手机上，可以试试“音频文件”或“麦克风”。|देखें कि संगीत चल रहा है और टैब म्यूट नहीं है। फिर से शेयर करें, संगीत वाला टैब चुनें और चयनकर्ता में ऑडियो चालू करें। विकल्प न दिखे तो कंप्यूटर पर Chrome या Edge आज़माएँ। फ़ोन पर “ऑडियो फ़ाइल” या “माइक्रोफ़ोन” आज़माएँ।|Comprueba que la música esté sonando y que la pestaña no esté silenciada. Vuelve a compartir, elige la pestaña de la música y activa el audio en el selector. Si la opción no aparece, prueba con Chrome o Edge en el ordenador. En el móvil, prueba «Archivo de audio» o «Micrófono».|تأكّد من تشغيل الموسيقى ومن أن علامة التبويب ليست مكتومة. شارك مجددًا واختر علامة التبويب التي تشغّل الموسيقى وفعّل الصوت في المنتقي. إذا لم يظهر الخيار، جرّب Chrome أو Edge على الكمبيوتر. على الهاتف، جرّب «ملف صوتي» أو «الميكروفون».
 O PutsPuts grava ou envia o que estou ouvindo?|Does PutsPuts record or send what I’m listening to?|PutsPuts 会录制或发送我正在听的内容吗？|क्या PutsPuts मेरे सुने जा रहे ऑडियो को रिकॉर्ड करता है या कहीं भेजता है?|¿PutsPuts graba o envía lo que escucho?|هل يسجّل PutsPuts ما أستمع إليه أو يرسله؟
@@ -799,7 +809,7 @@ Sim! Toque no botão de configurações até abrir “Configurações avançadas
 Gostei do resultado. Posso mandar esse visual pra alguém?|I like the result. Can I send this visual to someone?|我很喜欢这个效果，可以发给别人吗？|मुझे नतीजा पसंद आया। क्या मैं यह दृश्य किसी को भेज सकता हूँ?|Me gusta cómo quedó. ¿Puedo enviarle este visual a alguien?|أعجبني المشهد. هل يمكنني إرساله إلى أحد؟
 Sim! Quando “Compartilhar visual” estiver disponível, use o botão pra enviar ou copiar o link com os ajustes do visual. A música fica com você. Quem abrir o link pode colocar o próprio som.|Yes! When “Share visual” is available, use it to send or copy a link with your visual settings. Your music stays with you. Anyone who opens the link can play their own audio.|可以！当“分享视觉效果”按钮可用时，点按即可发送或复制包含当前设置的链接。你的音乐会留在自己的设备上。打开链接的人可以播放自己的音频。|हाँ! “दृश्य साझा करें” उपलब्ध हो, तो उससे दृश्य की सेटिंग्स वाला लिंक भेजें या कॉपी करें। आपका संगीत आपके पास रहता है। लिंक खोलने वाला अपना ऑडियो चला सकता है।|¡Sí! Cuando esté disponible «Compartir visual», usa el botón para enviar o copiar un enlace con los ajustes del visual. Tu música se queda contigo. Quien abra el enlace puede poner su propio audio.|نعم! عندما يظهر زر «مشاركة المشهد»، استخدمه لإرسال رابط يتضمن إعدادات المشهد أو لنسخه. تبقى موسيقاك معك. ويمكن لمن يفتح الرابط تشغيل صوته الخاص.
 Posso criar um estilo do zero?|Can I create a style from scratch?|可以从零开始创建一种风格吗？|क्या मैं शुरू से अपनी शैली बना सकता हूँ?|¿Puedo crear un estilo desde cero?|هل يمكنني إنشاء نمط من الصفر؟
-Pode! No MilkDrop Lab, abra “Painéis” → “Exercícios”. Escolha um exercício, carregue o visual inicial e veja como cada mudança aparece na tela.|Yes! In MilkDrop Lab, open “Painéis” (Panels) → “Exercícios” (Exercises). Pick an exercise, load the starter visual, and see how each change appears on screen.|可以！在 MilkDrop Lab 中打开“Painéis”（面板）→“Exercícios”（练习）。选择一项练习，加载初始效果，看看每次修改如何体现在屏幕上。|हाँ! MilkDrop Lab में “Painéis” (पैनल) → “Exercícios” (अभ्यास) खोलें। कोई अभ्यास चुनें, शुरुआती दृश्य लोड करें और देखें कि हर बदलाव स्क्रीन पर कैसा दिखता है।|¡Claro! En MilkDrop Lab, abre «Painéis» (Paneles) → «Exercícios» (Ejercicios). Elige un ejercicio, carga el visual inicial y mira cómo se refleja cada cambio en la pantalla.|نعم! في MilkDrop Lab، افتح «Painéis» (اللوحات) ثم «Exercícios» (التمارين). اختر تمرينًا، وحمّل المشهد الأولي، وانظر كيف يظهر كل تغيير على الشاشة.
+Pode! No MilkDrop Lab, abra “Painéis” → “Exercícios”. Escolha um exercício, carregue o visual inicial e veja como cada mudança aparece na tela.|Yes! In MilkDrop Lab, open “Panels” → “Exercises”. Pick an exercise, load the starter visual, and see how each change appears on screen.|可以！在 MilkDrop Lab 中打开“面板”→“练习”。选择一项练习，加载初始效果，看看每次修改如何体现在屏幕上。|हाँ! MilkDrop Lab में “पैनल” → “अभ्यास” खोलें। कोई अभ्यास चुनें, शुरुआती दृश्य लोड करें और देखें कि हर बदलाव स्क्रीन पर कैसा दिखता है।|¡Claro! En MilkDrop Lab, abre «Paneles» → «Ejercicios». Elige un ejercicio, carga el visual inicial y mira cómo se refleja cada cambio en la pantalla.|نعم! في MilkDrop Lab، افتح «اللوحات» ثم «التمارين». اختر تمرينًا، وحمّل المشهد الأولي، وانظر كيف يظهر كل تغيير على الشاشة.
 Criei um estilo. Posso publicar no PutsPuts?|I made a style. Can I publish it on PutsPuts?|我创建了一个风格，可以发布到 PutsPuts 吗？|मैंने एक शैली बनाई है। क्या उसे PutsPuts पर प्रकाशित कर सकता हूँ?|He creado un estilo. ¿Puedo publicarlo en PutsPuts?|أنشأت نمطًا. هل يمكنني نشره على PutsPuts؟
 Pode mandar pelo Feedback! Prepare o código e os ajustes do seu visual, confira o conteúdo e envie pelo formulário. Se for viável, a gente publica na biblioteca do PutsPuts.|Send it through Feedback! Get your visual’s code and settings ready, review the contents, and submit them through the form. If possible, we’ll publish it in the PutsPuts library.|可以通过“反馈”发送！准备好视觉效果的代码和设置，检查内容后通过表单提交。如果可行，我们会把它发布到 PutsPuts 库中。|इसे “प्रतिक्रिया” से भेजें! अपने दृश्य का कोड और सेटिंग्स तैयार करें, सामग्री की जाँच करें और फ़ॉर्म से भेजें। अगर मुमकिन हुआ, तो हम इसे PutsPuts लाइब्रेरी में प्रकाशित करेंगे।|¡Envíalo desde «Comentarios»! Prepara el código y los ajustes del visual, revisa el contenido y envíalo por el formulario. Si es posible, lo publicaremos en la biblioteca de PutsPuts.|أرسله عبر «ملاحظات»! جهّز كود المشهد وإعداداته، وراجع المحتوى ثم أرسله عبر النموذج. سننشره في مكتبة PutsPuts إن أمكن.
 Enviar visual pelo Feedback|Send a visual through Feedback|通过反馈发送视觉效果|प्रतिक्रिया के ज़रिए दृश्य भेजें|Enviar un visual desde Comentarios|إرسال مشهد عبر الملاحظات
@@ -820,8 +830,8 @@ Passo {step} de 3|Step {step} of 3|第 {step} 步，共 3 步|चरण {step} /
 Sair do tutorial|Exit tutorial|退出教程|ट्यूटोरियल से बाहर निकलें|Salir del tutorial|الخروج من الشرح
 Abra o seletor de áudio|Open the audio picker|打开音频选择器|ऑडियो चयनकर्ता खोलें|Abre el selector de audio|افتح منتقي الصوت
 Clique no nome da faixa para ver as fontes de áudio.|Click the track name to see your audio sources.|点击曲名查看可用的音频来源。|ऑडियो स्रोत देखने के लिए गाने के नाम पर क्लिक करें।|Haz clic en el nombre de la pista para ver las fuentes de audio.|انقر على اسم المقطع لعرض مصادر الصوت.
-Abra Meu som|Open From my device|打开“我的音频”|“मेरा ऑडियो” खोलें|Abre Mi audio|افتح «صوتي»
-Selecione Meu som na lista de fontes de áudio.|Select “From my device” in the list of audio sources.|在音频来源列表中选择“我的音频”。|ऑडियो स्रोतों की सूची में “मेरा ऑडियो” चुनें।|Selecciona «Mi audio» en la lista de fuentes de audio.|اختر «صوتي» من قائمة مصادر الصوت.
+Abra Meu som|Open “My audio”|打开“我的音频”|“मेरा ऑडियो” खोलें|Abre Mi audio|افتح «صوتي»
+Selecione Meu som na lista de fontes de áudio.|Select “My audio” in the list of audio sources.|在音频来源列表中选择“我的音频”。|ऑडियो स्रोतों की सूची में “मेरा ऑडियो” चुनें।|Selecciona «Mi audio» en la lista de fuentes de audio.|اختر «صوتي» من قائمة مصادر الصوت.
 Escolha como usar seu áudio|Choose how to play your audio|选择使用音频的方式|चुनें कि अपना ऑडियो कैसे चलाएँ|Elige cómo usar tu audio|اختر كيفية استخدام صوتك
 No seletor do navegador, escolha a aba em que a música está tocando e deixe a opção de compartilhar áudio ligada.|In the browser picker, choose the tab playing music and leave audio sharing turned on.|在浏览器选择器中选中播放音乐的标签页，并保持音频共享开启。|ब्राउज़र के चयनकर्ता में संगीत वाला टैब चुनें और ऑडियो शेयरिंग चालू रखें।|En el selector del navegador, elige la pestaña donde suena la música y deja activada la opción de compartir audio.|في منتقي المتصفح، اختر علامة التبويب التي تشغّل الموسيقى وأبقِ مشاركة الصوت مفعّلة.
 Abra músicas do seu dispositivo. Você pode escolher um ou vários arquivos, ou uma pasta inteira.|Open music from your device. You can choose one or more files, or an entire folder.|打开设备上的音乐。可以选择一个或多个文件，也可以选择整个文件夹。|अपने डिवाइस से संगीत खोलें। आप एक या कई फ़ाइलें या पूरा फ़ोल्डर चुन सकते हैं।|Abre música de tu dispositivo. Puedes elegir uno o varios archivos, o una carpeta completa.|افتح الموسيقى الموجودة على جهازك. يمكنك اختيار ملف واحد أو أكثر، أو مجلد كامل.
@@ -847,7 +857,7 @@ O arquivo ultrapassa o limite de 5 MB.|The file exceeds the 5 MB limit.|文件�
 Este arquivo não contém um preset compatível.|This file doesn’t contain a compatible preset.|此文件不包含兼容的预设。|इस फ़ाइल में कोई संगत प्रीसेट नहीं है।|Este archivo no contiene un preset compatible.|لا يحتوي هذا الملف على إعداد مسبق متوافق.
 Não foi possível ler o arquivo.|Couldn’t read the file.|无法读取文件。|फ़ाइल पढ़ी नहीं जा सकी।|No se pudo leer el archivo.|تعذّرت قراءة الملف.
 O formulário de feedback está indisponível.|The feedback form is unavailable.|反馈表单暂不可用。|प्रतिक्रिया फ़ॉर्म उपलब्ध नहीं है।|El formulario de comentarios no está disponible.|نموذج الملاحظات غير متاح.
-No MilkDrop Lab, use Exportar → Butterchurn JSON.|In MilkDrop Lab, choose “Exportar” (Export) → “Butterchurn JSON.”|在 MilkDrop Lab 中，选择“Exportar”（导出）→“Butterchurn JSON”。|MilkDrop Lab में “Exportar” (एक्सपोर्ट) → “Butterchurn JSON” चुनें।|En MilkDrop Lab, elige «Exportar» → «Butterchurn JSON».|في MilkDrop Lab، اختر «Exportar» (تصدير) ثم «Butterchurn JSON».
+No MilkDrop Lab, use Exportar → Butterchurn JSON.|In MilkDrop Lab, choose “Export” → “Butterchurn JSON.”|在 MilkDrop Lab 中，选择“导出”→“Butterchurn JSON”。|MilkDrop Lab में “एक्सपोर्ट करें” → “Butterchurn JSON” चुनें।|En MilkDrop Lab, elige «Exportar» → «Butterchurn JSON».|في MilkDrop Lab، اختر «تصدير» ثم «Butterchurn JSON».
 Ver código-fonte|View source code|查看源代码|सोर्स कोड देखें|Ver código fuente|عرض الكود المصدري
 Cookies e Estatísticas|Cookies and statistics|Cookie 和统计|कुकी और आँकड़े|Cookies y estadísticas|ملفات تعريف الارتباط والإحصاءات
 O PutsPuts transforma sua música em imagens que acompanham o ritmo, as frequências e a intensidade do som.|PutsPuts turns your music into images that follow the rhythm, frequencies and intensity of the sound.|PutsPuts 将音乐变成随节奏、频率和音量变化的画面。|PutsPuts संगीत को लय, आवृत्ति और तीव्रता के साथ बदलते दृश्यों में बदलता है।|PutsPuts convierte tu música en imágenes que siguen el ritmo, las frecuencias y la intensidad del sonido.|يحوّل PutsPuts موسيقاك إلى صور تتبع إيقاع الصوت وتردداته وشدته.
@@ -1245,7 +1255,6 @@ O áudio é analisado neste navegador. Não é gravado nem enviado para servidor
 Selecione compartilhar áudio.|Select Share audio.|请选择共享音频。|ऑडियो साझा करें चुनें।|Selecciona Compartir audio.|اختر مشاركة الصوت.
 “Cipher”, “Local Forecast” e “Dream Culture” — Kevin MacLeod (|“Cipher”, “Local Forecast” and “Dream Culture” — Kevin MacLeod (|《Cipher》《Local Forecast》和《Dream Culture》— Kevin MacLeod（|“Cipher”, “Local Forecast” और “Dream Culture” — Kevin MacLeod (|«Cipher», «Local Forecast» y «Dream Culture» — Kevin MacLeod (|«Cipher» و«Local Forecast» و«Dream Culture» — Kevin MacLeod (
 {enabled} de {total} na sessão|{enabled} of {total} in session|已有 {enabled}/{total} 个加入会话|सत्र में {total} में से {enabled}|{enabled} de {total} en la sesión|{enabled} من {total} في الجلسة
-{count} preset(s) carregado(s) e salvo(s) localmente.|{count} preset(s) loaded and saved locally.|已加载并在本地保存 {count} 个预设。|{count} प्रीसेट लोड हुए और स्थानीय रूप से सहेजे गए।|{count} preset(s) cargado(s) y guardado(s) localmente.|تم تحميل الإعدادات وحفظها محليًا. العدد: {count}.
 Carregando {name}…|Loading {name}…|正在加载 {name}…|{name} लोड हो रहा है…|Cargando {name}…|جارٍ تحميل {name}…
 Ver {name}|View {name}|查看 {name}|{name} देखें|Ver {name}|شاهد {name}
 Incluir {name} na sessão|Include {name} in session|将 {name} 加入会话|सत्र में {name} शामिल करें|Incluir {name} en la sesión|أضف {name} إلى الجلسة
@@ -1479,7 +1488,7 @@ Começar|Start|开始|शुरू करें|Empezar|ابدأ
 Entendi|Got it|明白了|समझ गया|Entendido|فهمت
 Começar tutorial|Start tutorial|开始教程|ट्यूटोरियल शुरू करें|Iniciar tutorial|ابدأ الشرح
 Toque para tentar de novo|Tap to retry|点按重试|फिर कोशिश करने के लिए टैप करें|Toca para reintentar|اضغط للمحاولة مجددًا
-Use as setas para trocar de visual|Use the arrows to switch visuals|按方向键切换视觉效果|दृश्य बदलने के लिए तीर कुंजियाँ दबाएँ|Pulsa las flechas del teclado para cambiar de visual|اضغط على مفاتيح الأسهم لتبديل العرض البصري
+Use as setas para trocar de visual|Use the arrows to switch visuals|用箭头切换视觉效果|दृश्य बदलने के लिए तीरों का इस्तेमाल करें|Usa las flechas para cambiar de visual|استخدم الأسهم لتغيير المشهد
 Toque no nome da faixa|Tap the track name|点按曲名|गाने के नाम पर टैप करें|Toca el nombre de la pista|اضغط على اسم المقطع
 Experimente com seu som|Try your own audio|试试自己的音频|अपना ऑडियो आज़माएँ|Prueba tu propio audio|جرّب صوتك الخاص
 É isso!|That’s it!|就是这样！|बस इतना ही!|¡Eso es todo!|هذا كل شيء!
@@ -1592,12 +1601,13 @@ Agora é com você|Now it’s your turn|现在轮到你了|अब आपकी �
 
   const dynamicText = [
     ['enabled-count', /^(\d+) de (\d+) na sessão$/, '{enabled} de {total} na sessão', ['enabled', 'total']],
-    ['local-preset-status', /^(\d+) preset\(s\) carregado\(s\) e salvo\(s\) localmente\.$/, '{count} preset(s) carregado(s) e salvo(s) localmente.', ['count']],
+    ['local-preset-status', /^Presets carregados e salvos neste navegador: (\d+)\.$/, 'Presets carregados e salvos neste navegador: {count}.', ['count']],
     ['local-preset-status', /^Salvo neste navegador: (.+)$/s, 'Salvo neste navegador: {name}', ['name']],
     ['preset-description', /^Carregando (.+)…$/s, 'Carregando {name}…', ['name']],
     ['script-status', /^Erro ao aplicar (.+) · consulte o editor$/, 'Erro ao aplicar {path} · consulte o editor', ['path']],
     ['script-status', /^(.+) aplicado às (.+)$/, '{path} aplicado às {time}', ['path', 'time']],
     ['script-status', /^Preset: (.+) · acompanhando alterações no WebStorm$/, 'Preset: {path} · acompanhando alterações no WebStorm', ['path']],
+    ['meters', /^(\w+) · GRAVE (\S+) · MÉDIO (\S+) · AGUDO (\S+) · RMS (\S+)$/, '{source} · GRAVE {bass} · MÉDIO {mid} · AGUDO {treble} · RMS {rms}', ['source', 'bass', 'mid', 'treble', 'rms']],
     ['meters', /^(\w+) · GRAVE (\S+) · MÉDIO (\S+) · AGUDO (\S+) · RMS (\S+) · (\d+) FPS$/, '{source} · GRAVE {bass} · MÉDIO {mid} · AGUDO {treble} · RMS {rms} · {fps} FPS', ['source', 'bass', 'mid', 'treble', 'rms', 'fps']]
   ];
 
@@ -1620,6 +1630,13 @@ Agora é com você|Now it’s your turn|现在轮到你了|अब आपकी �
       if (part.startsWith('motor ')) return t('Captura conectada · motor {state}', { state: t(part.slice(6)) });
       return part;
     }).join(' · ');
+  }
+
+  // Only translate diagnostics authored here. Preserve raw compiler output and user code.
+  function editorDiagnostic(detail) {
+    const invalid = /^(Intervalo inválido em|Opções inválidas em) (\w+)$/.exec(detail);
+    if (invalid) return t(invalid[1] + ' {name}', {name: invalid[2]});
+    return t(detail);
   }
 
   function translate(source, element, attribute) {
@@ -1656,6 +1673,7 @@ Agora é com você|Now it’s your turn|现在轮到你了|अब आपकी �
     if (id === 'state' && source.startsWith('Captura conectada · motor ')) {
       return translateDiagnostic(source.replace('Captura conectada · ', ''));
     }
+    if (id === 'error') return editorDiagnostic(source);
     if (element.matches('pre')) return source.split('\n').map(line => t(line)).join('\n');
 
     for (const [target, parse, template, parameters] of dynamicText) {
@@ -1672,7 +1690,7 @@ Agora é com você|Now it’s your turn|现在轮到你了|अब आपकी �
           const detail = source.slice(prefix.length + 2);
           const oversizedFile = /^Arquivo maior que 5 MB: (.+)$/s.exec(detail);
           return t(prefix + ': {detail}', {
-            detail: oversizedFile ? t('Arquivo maior que 5 MB: {name}', {name: oversizedFile[1]}) : t(detail)
+            detail: oversizedFile ? t('Arquivo maior que 5 MB: {name}', {name: oversizedFile[1]}) : prefix === 'Não foi possível tocar' ? detail : editorDiagnostic(detail)
           });
         }
       }
@@ -2089,7 +2107,15 @@ Shader · FFT Playground|Shader · FFT Playground|着色器 · FFT 实验场|श
 Uma linha branca sobre fundo preto mostra o espectro ao vivo. Ponto de partida para editar seu próprio shader.|A white line on black shows the live spectrum. Start here to edit your own shader.|黑底白线显示实时频谱。从这里开始编辑自己的着色器。|काली पृष्ठभूमि पर सफ़ेद रेखा लाइव स्पेक्ट्रम दिखाती है। अपना शेडर यहीं से संपादित करें।|Una línea blanca sobre fondo negro muestra el espectro en vivo. Empieza aquí a editar tu propio shader.|يعرض خط أبيض على خلفية سوداء الطيف المباشر. ابدأ هنا لتعديل التظليل الخاص بك.
 Brilhantes|Bright|明亮|चमकीले|Brillantes|ساطعة
 Cores e movimentos intensos|Bold colors and motion|强烈的色彩和动态|तेज़ रंग और गति|Colores y movimientos intensos|ألوان وحركات قوية
-Arraste arquivos .milk para qualquer lugar da tela para importar presets MilkDrop.|Drop .milk files anywhere on the screen to import MilkDrop presets.|将 .milk 文件拖到屏幕任意位置即可导入 MilkDrop 预设。|MilkDrop प्रीसेट आयात करने के लिए .milk फ़ाइलें स्क्रीन पर कहीं भी छोड़ें।|Arrastra archivos .milk a cualquier parte de la pantalla para importar presets de MilkDrop.|أسقط ملفات .milk في أي مكان على الشاشة لاستيراد إعدادات MilkDrop.
+Importar .milk|Import .milk|导入 .milk|.milk इम्पोर्ट करें|Importar .milk|استيراد ‎.milk
+Arraste presets do MilkDrop aqui pra salvar neste navegador.|Drop MilkDrop presets here to save them in this browser.|把 MilkDrop 预设拖到这里，即可保存在此浏览器中。|MilkDrop प्रीसेट को इस ब्राउज़र में सहेजने के लिए यहाँ खींचकर छोड़ें।|Arrastra aquí tus presets de MilkDrop para guardarlos en este navegador.|اسحب إعدادات MilkDrop المسبقة إلى هنا لحفظها في هذا المتصفح.
+Salvos em Meus presets: {count}|Saved to My presets: {count}|已保存到“我的预设”：{count}|मेरे प्रीसेट में सहेजे गए: {count}|Guardados en Mis presets: {count}|تم الحفظ في إعداداتي المسبقة: {count}
+Já na biblioteca: {count}|Already in your library: {count}|已在库中：{count}|लाइब्रेरी में पहले से मौजूद: {count}|Ya en la biblioteca: {count}|موجودة في المكتبة مسبقًا: {count}
+Sem espaço neste navegador. Os presets anteriores foram mantidos.|This browser is out of storage. Your existing presets are safe.|此浏览器的存储空间已满。原有预设已保留。|इस ब्राउज़र में जगह नहीं है। आपके पुराने प्रीसेट सुरक्षित हैं।|No queda espacio en este navegador. Se han conservado tus presets anteriores.|لا توجد مساحة كافية في هذا المتصفح. احتفظنا بالإعدادات المسبقة السابقة.
+Não foi possível salvar os presets neste navegador.|Couldn’t save the presets in this browser.|无法在此浏览器中保存预设。|इस ब्राउज़र में प्रीसेट सहेजे नहीं जा सके।|No se pudieron guardar los presets en este navegador.|تعذّر حفظ الإعدادات المسبقة في هذا المتصفح.
+Posso importar meus presets do MilkDrop?|Can I import my MilkDrop presets?|我能导入自己的 MilkDrop 预设吗？|क्या मैं अपने MilkDrop प्रीसेट इम्पोर्ट कर सकता हूँ?|¿Puedo importar mis presets de MilkDrop?|هل يمكنني استيراد إعدادات MilkDrop المسبقة الخاصة بي؟
+Sim! Arraste um ou mais arquivos .milk pro visual ou pra biblioteca. Se preferir, toque em “Importar .milk” e escolha os arquivos.|Yes! Drag one or more .milk files onto the visual or into the library. You can also tap “Import .milk” and choose the files.|可以！将一个或多个 .milk 文件拖到视觉效果上或库中。也可以点按“导入 .milk”并选择文件。|हाँ! एक या एक से ज़्यादा .milk फ़ाइलें विज़ुअल या लाइब्रेरी में खींचकर छोड़ें। आप “.milk इम्पोर्ट करें” पर टैप करके भी फ़ाइलें चुन सकते हैं।|¡Sí! Arrastra uno o varios archivos .milk al visual o a la biblioteca. También puedes tocar «Importar .milk» y elegir los archivos.|نعم! اسحب ملف ‎.milk واحدًا أو أكثر إلى المؤثر أو المكتبة. يمكنك أيضًا الضغط على «استيراد ‎.milk» واختيار الملفات.
+O PutsPuts salva os visuais neste navegador. Quando voltar, abra a biblioteca e escolha “Meus presets” ou “MilkDrop”. Guarde os arquivos originais pra usar em outro aparelho ou recuperar os visuais se limpar os dados do site.|PutsPuts saves the visuals in this browser. Next time, open the library and choose “My presets” or “MilkDrop”. Keep the original files to use on another device or restore your visuals after clearing site data.|PutsPuts 会在此浏览器中保存视觉效果。下次打开库，选择“我的预设”或“MilkDrop”即可找到。请保留原文件，以便在其他设备上使用或清除网站数据后恢复。|PutsPuts इस ब्राउज़र में आपके विज़ुअल सहेजता है। अगली बार लाइब्रेरी खोलें और “मेरे प्रीसेट” या “MilkDrop” चुनें। मूल फ़ाइलें संभालकर रखें ताकि दूसरे डिवाइस पर उनका इस्तेमाल कर सकें या साइट का डेटा मिटाने के बाद फिर से इम्पोर्ट कर सकें।|PutsPuts guarda los visuales en este navegador. Cuando vuelvas, abre la biblioteca y elige «Mis presets» o «MilkDrop». Conserva los archivos originales para usarlos en otro dispositivo o recuperar los visuales si borras los datos del sitio.|يحفظ PutsPuts المؤثرات في هذا المتصفح. عند العودة، افتح المكتبة واختر «إعداداتي المسبقة» أو «MilkDrop». احتفظ بالملفات الأصلية لاستخدامها على جهاز آخر أو لاستعادة المؤثرات إذا مسحت بيانات الموقع.
 Solte aqui sua música ou presets .milk|Drop music or .milk presets here|将音乐或 .milk 预设拖到这里|संगीत या .milk प्रीसेट यहाँ छोड़ें|Suelta aquí música o presets .milk|أفلت الموسيقى أو ملفات .milk هنا
 Movimentos suaves|Gentle motion|柔和动态|धीमी गति|Movimientos suaves|حركة هادئة
 Modo visual|Visual mode|视觉模式|दृश्य मोड|Modo visual|الوضع المرئي
@@ -2230,6 +2256,13 @@ Cisalhamento radial|Radial shear|径向剪切|रेडियल कर्तन
 Varredura na fumaça|Smoke scan|烟雾扫描|धुएँ की स्कैनिंग|Barrido en humo|مسح الدخان
 Leque azul|Blue fan|蓝色扇形|नीला पंखा|Abanico azul|مروحة زرقاء
 Movimento do laser|Laser motion|激光运动|लेज़र की गति|Movimiento del láser|حركة الليزر
+Eixos do laser|Laser axes|激光运动轴|लेज़र के अक्ष|Ejes del láser|محاور الليزر
+Vertical|Vertical|垂直|लंबवत|Vertical|رأسي
+Horizontal|Horizontal|水平|क्षैतिज|Horizontal|أفقي
+Spin|Spin|旋转|घुमाव|Giro|دوران
+Sobe e desce a projeção. Combine com os outros eixos se quiser.|Moves the projection up and down. Combine it with other axes if you like.|让投影上下移动。也可以与其他轴自由组合。|प्रक्षेपण को ऊपर और नीचे ले जाता है। चाहें तो इसे दूसरे अक्षों के साथ मिलाएँ।|Mueve la proyección hacia arriba y abajo. Puedes combinarlo con los otros ejes.|يحرك الإسقاط لأعلى ولأسفل. يمكنك دمجه مع المحاور الأخرى.
+Desloca a projeção de um lado para o outro.|Moves the projection from side to side.|让投影左右移动。|प्रक्षेपण को दाएँ-बाएँ ले जाता है।|Mueve la proyección de un lado a otro.|يحرك الإسقاط من جانب إلى آخر.
+Gira a projeção inteira em torno do próprio centro.|Rotates the whole projection around its center.|使整个投影绕自身中心旋转。|पूरे प्रक्षेपण को उसके केंद्र के चारों ओर घुमाता है।|Gira toda la proyección alrededor de su centro.|يدير الإسقاط بالكامل حول مركزه.
 Fluxo musical|Musical flow|音乐律动|संगीत का प्रवाह|Flujo musical|تدفق موسيقي
 Vai e vem|Back and forth|往返|आगे-पीछे|Vaivén|ذهاب وإياب
 Passos no grave|Bass steps|低音步进|बास पर कदम|Pasos con los graves|خطوات الجهير
@@ -2716,6 +2749,171 @@ Remover da rota|Remove from route|从路线移除|मार्ग से हट�
     messages.set(source, translations);
   }
 
+  // Music credits, live diagnostics and stage prompts.
+  for (const row of `
+Ruído marrom|Brown noise|棕噪声|ब्राउन नॉइज़|Ruido marrón|ضوضاء بنية
+Ruído rosa|Pink noise|粉红噪声|पिंक नॉइज़|Ruido rosa|ضوضاء وردية
+Ruído branco|White noise|白噪声|व्हाइट नॉइज़|Ruido blanco|ضوضاء بيضاء
+Composição de Gabriel Saraiva|Composed by Gabriel Saraiva|Gabriel Saraiva 作曲|संगीतकार Gabriel Saraiva|Composición de Gabriel Saraiva|من تأليف Gabriel Saraiva
+Funk · synth-pop · 128 BPM|Funk · synth-pop · 128 BPM|放克 · 合成器流行 · 128 BPM|फ़ंक · सिंथ-पॉप · 128 BPM|Funk · synth-pop · 128 BPM|فانك · سينث بوب · 128 BPM
+Rock|Rock|摇滚|रॉक|Rock|روك
+SILENCE|SILENCE|静音|मौन|SILENCIO|صمت
+{source} · GRAVE {bass} · MÉDIO {mid} · AGUDO {treble} · RMS {rms}|{source} · BASS {bass} · MIDS {mid} · TREBLE {treble} · RMS {rms}|{source} · 低频 {bass} · 中频 {mid} · 高频 {treble} · RMS {rms}|{source} · बास {bass} · मिड {mid} · ट्रेबल {treble} · RMS {rms}|{source} · GRAVES {bass} · MEDIOS {mid} · AGUDOS {treble} · RMS {rms}|{source} · جهير {bass} · متوسط {mid} · حاد {treble} · RMS {rms}
+Preset carregado e salvo neste navegador.|Preset loaded and saved in this browser.|已加载预设并保存在此浏览器中。|प्रीसेट लोड करके इस ब्राउज़र में सहेजा गया।|Preset cargado y guardado en este navegador.|تم تحميل الإعداد المسبق وحفظه في هذا المتصفح.
+Presets carregados e salvos neste navegador: {count}.|Presets loaded and saved in this browser: {count}.|已加载并在此浏览器中保存 {count} 个预设。|इस ब्राउज़र में लोड और सहेजे गए प्रीसेट की संख्या: {count}।|Presets cargados y guardados en este navegador: {count}.|عدد الإعدادات المسبقة التي حُمّلت وحُفظت في هذا المتصفح: {count}.
+O contexto WebGL foi perdido durante a compilação.|The WebGL context was lost during compilation.|编译时丢失了 WebGL 上下文。|कंपाइल करते समय WebGL कॉन्टेक्स्ट खो गया।|Se perdió el contexto de WebGL durante la compilación.|فُقد سياق WebGL أثناء التجميع.
+Falha ao preparar o programa WebGL.|Couldn’t set up the WebGL program.|无法初始化 WebGL 程序。|WebGL प्रोग्राम तैयार नहीं हो सका।|No se pudo preparar el programa WebGL.|تعذّر إعداد برنامج WebGL.
+Falha ao compilar o shader.|Couldn’t compile the shader.|着色器编译失败。|शेडर कंपाइल नहीं हो सका।|No se pudo compilar el shader.|تعذّر تجميع المظلّل.
+Intervalo inválido em {name}|Invalid range for {name}|{name} 的范围无效|{name} की सीमा अमान्य है|Intervalo no válido para {name}|نطاق غير صالح للمتغيّر {name}
+Opções inválidas em {name}|Invalid options for {name}|{name} 的选项无效|{name} के विकल्प अमान्य हैं|Opciones no válidas para {name}|خيارات غير صالحة للمتغيّر {name}
+Use uniform float nome; // @slider mínimo máximo passo valor|Use uniform float name; // @slider min max step value|使用 uniform float name; // @slider 最小值 最大值 步长 当前值|इस प्रारूप का इस्तेमाल करें: uniform float name; // @slider न्यूनतम अधिकतम चरण मान|Usa uniform float nombre; // @slider mínimo máximo paso valor|استخدم ‎uniform float name; // @slider‎ ثم الحد الأدنى والأقصى والخطوة والقيمة
+AGORA|NOW|现在|अभी|AHORA|الآن
+MUNDO MUSICAL|MUSICAL WORLD|音乐世界|संगीत की दुनिया|MUNDO MUSICAL|عالم الموسيقى
+mouse: gira o polarizador · N / clique: outra tensão|Move the mouse to rotate the polarizer · N or click to change the stress|移动鼠标旋转偏振片 · 按 N 或点击改变应力|माउस से पोलराइज़र घुमाएँ · तनाव बदलने के लिए N दबाएँ या क्लिक करें|Ratón para girar el polarizador · N o clic para cambiar la tensión|حرّك الماوس لتدوير المستقطب · اضغط N أو انقر لتغيير الإجهاد
+N / clique: outro pano · a agulha puxa o fio a cada ponto|N or click for new fabric · The needle pulls the thread with every stitch|按 N 或点击更换布料 · 每缝一针，针都会拉动线|कपड़ा बदलने के लिए N दबाएँ या क्लिक करें · हर टाँके के साथ सुई धागा खींचती है|N o clic para cambiar la tela · La aguja tira del hilo en cada puntada|اضغط N أو انقر لتغيير القماش · تسحب الإبرة الخيط مع كل غرزة
+clique: move a fonte · W: linhas / pontos · waveform: relevo|Click to move the source · W for lines or dots · The waveform shapes the surface|点击移动波源 · 按 W 切换线条和点 · 波形决定起伏|क्लिक से स्रोत खिसकाएँ · W से रेखाएँ या बिंदु चुनें · तरंग से सतह बदलती है|Clic para mover la fuente · W alterna líneas y puntos · La onda da forma al relieve|انقر لتحريك المصدر · بدّل بين الخطوط والنقاط بمفتاح W · الموجة تشكّل التضاريس
+mouse pressionado: dedilhar · seis faixas excitam seis cordas|Hold the mouse button to strum · Six frequency bands drive six strings|按住鼠标拨弦 · 六个频段分别带动六根琴弦|तार छेड़ने के लिए माउस दबाए रखें · छह फ़्रीक्वेंसी बैंड छह तारों को हिलाते हैं|Mantén pulsado el ratón para rasguear · Seis bandas hacen vibrar seis cuerdas|اضغط مطولًا بالماوس للعزف · ستة نطاقات ترددية تحرّك ستة أوتار
+C / clique: paleta do estofado|C or click to change the upholstery colors|按 C 或点击切换面料配色|कपड़े के रंग बदलने के लिए C दबाएँ या क्लिक करें|C o clic para cambiar los colores del tapizado|اضغط C أو انقر لتغيير ألوان التنجيد
+`.trim().split('\n')) {
+    const [source, ...translations] = row.split('|');
+    messages.set(source, translations);
+  }
+
+  // Additional visuals and credits.
+  for (const row of `
+Qualidade reduzida para manter a fluidez|Quality reduced for smoother playback|已降低画质以保持流畅|दृश्य को सुचारू रखने के लिए गुणवत्ता घटाई गई|Se ha reducido la calidad para mantener la fluidez|خُفّضت الجودة للحفاظ على سلاسة العرض
+Cais de uma lasca|A splinter’s landing|木片的码头|एक किरच का घाट|El muelle de una astilla|رصيف شظيّة
+Uma lasca salta antes da queda. O som escolhe a passagem entre os cais de cobre.|A splinter leaps before it falls. The music picks a path between the copper piers.|木片在坠落前跃起。音乐在铜制码头间选出一条路。|एक किरच गिरने से पहले उछलती है। संगीत ताँबे के घाटों के बीच रास्ता चुनता है।|Una astilla salta antes de caer. La música elige el camino entre los muelles de cobre.|تقفز شظيّة قبل سقوطها. تختار الموسيقى طريقها بين الأرصفة النحاسية.
+A quinta fundição|The fifth foundry|第五铸造厂|पाँचवीं ढलाईशाला|La quinta fundición|المسبك الخامس
+82 mundos nas bocas de uma máquina planetária. Siga o aro de cobre.|82 worlds lie inside the openings of a planetary machine. Follow the copper ring.|行星机器的入口通往 82 个世界。跟着铜环前进。|एक विशाल ग्रहीय मशीन के द्वारों में 82 दुनिया छिपी हैं। ताँबे के छल्ले का पीछा करें।|82 mundos se abren en las bocas de una máquina planetaria. Sigue el aro de cobre.|عند فتحات آلة كوكبية تجد 82 عالمًا. اتبع الحلقة النحاسية.
+MilkDrop Lab · catálogo|MilkDrop Lab · catalog|MilkDrop Lab · 目录|MilkDrop Lab · कैटलॉग|MilkDrop Lab · catálogo|MilkDrop Lab · الكتالوج
+Criado no MilkDrop Lab|Created in MilkDrop Lab|在 MilkDrop Lab 中创建|MilkDrop Lab में बनाया गया|Creado en MilkDrop Lab|أُنشئ في MilkDrop Lab
+Rascunho local do MilkDrop Lab|Local MilkDrop Lab draft|MilkDrop Lab 本地草稿|MilkDrop Lab का स्थानीय ड्राफ़्ट|Borrador local de MilkDrop Lab|مسوّدة محلية من MilkDrop Lab
+Jan Mróz (jaszunio15) · CC BY 3.0 · Adaptação PutsPuts|Jan Mróz (jaszunio15) · CC BY 3.0 · Adapted by PutsPuts|Jan Mróz (jaszunio15) · CC BY 3.0 · PutsPuts 改编|Jan Mróz (jaszunio15) · CC BY 3.0 · रूपांतरण PutsPuts|Jan Mróz (jaszunio15) · CC BY 3.0 · Adaptación de PutsPuts|Jan Mróz (jaszunio15) · CC BY 3.0 · إعداد PutsPuts
+Substrate · Jared Tarbell · Adaptação PutsPuts|Substrate · Jared Tarbell · Adapted by PutsPuts|Substrate · Jared Tarbell · PutsPuts 改编|Substrate · Jared Tarbell · रूपांतरण PutsPuts|Substrate · Jared Tarbell · Adaptación de PutsPuts|Substrate · Jared Tarbell · إعداد PutsPuts
+Crédito pela ideia original|Original concept|原始创意|मूल अवधारणा|Idea original|الفكرة الأصلية
+Crédito pela ideia original · Geckoo1337|Original concept · Geckoo1337|原始创意 · Geckoo1337|मूल अवधारणा · Geckoo1337|Idea original · Geckoo1337|الفكرة الأصلية · Geckoo1337
+Inspiração e criação|Inspiration and creation|灵感与创作|प्रेरणा और रचना|Inspiración y creación|الإلهام والإبداع
+`.trim().split('\n')) {
+    const [source, ...translations] = row.split('|');
+    messages.set(source, translations);
+  }
+
+  // Foundry signs and local drafts.
+  for (const row of `
+MilkDrop Lab · neste navegador|MilkDrop Lab · in this browser|MilkDrop Lab · 此浏览器|MilkDrop Lab · इस ब्राउज़र में|MilkDrop Lab · en este navegador|MilkDrop Lab · في هذا المتصفح
+NÍVEL FRACTAL {level}|FRACTAL LEVEL {level}|分形层级 {level}|फ्रैक्टल स्तर {level}|NIVEL FRACTAL {level}|مستوى الكسيريات {level}
+USE OS ATALHOS!|USE HOTKEYS!|试试快捷键！|शॉर्टकट आज़माएँ!|¡USA LOS ATAJOS!|جرّب الاختصارات!
+AUMENTE ATÉ 11!|TURN IT TO 11!|音量开到 11！|आवाज़ 11 तक बढ़ाएँ!|¡SÚBELO HASTA 11!|ارفع الصوت إلى 11!
+CUIDADO COM O VÃO|MIND THE GAP|小心间隙|खाई से बचें|CUIDADO CON EL HUECO|انتبه للفجوة
+OLHE PARA BAIXO|LOOK DOWN|往下看|नीचे देखें|MIRA ABAJO|انظر إلى الأسفل
+MAIS UM TÚNEL|ONE MORE TUNNEL|又一条隧道|एक और सुरंग|OTRO TÚNEL|نفق آخر
+SEM FREIOS NO ESPAÇO|NO BRAKES IN SPACE|太空里没有刹车|अंतरिक्ष में ब्रेक नहीं|SIN FRENOS EN ÓRBITA|لا مكابح في الفضاء
+JÁ CHEGAMOS?|ARE WE THERE YET?|到了吗？|पहुँच गए क्या?|¿YA LLEGAMOS?|هل وصلنا؟
+TENTE O MENOR|TRY THE SMALL ONE|试试小的|छोटा वाला आज़माएँ|PRUEBA EL PEQUEÑO|جرّب الأصغر
+ESCUTE BEM|LISTEN CLOSER|仔细听|ध्यान से सुनें|ESCUCHA BIEN|أنصت جيدًا
+PISO NÃO ENCONTRADO|FLOOR NOT FOUND|未找到地面|फ़र्श नहीं मिला|SUELO NO ENCONTRADO|لم نجد الأرضية
+OU ENCOLHE OU VOLTA|GO SMALL OR GO HOME|变小才能通过|छोटे बनो या घर जाओ|ENCOGE O VUELVE|صغّر حجمك أو عُد
+SIGA A BATIDA|KEEP THE BEAT|跟上节拍|ताल बनाए रखें|SIGUE EL RITMO|حافظ على الإيقاع
+INFINITO À FRENTE|INFINITY AHEAD|前方无穷远|आगे अनंत है|INFINITO A LA VISTA|اللانهاية أمامك
+OS GRAVES POUSARAM|THE BASS HAS LANDED|低音已着陆|बास उतर चुका है|ATERRIZÓ EL BAJO|هبط الجهير
+CUIDADO COM A TURBINA|MIND THE TURBINE|小心涡轮|टरबाइन से बचें|OJO CON LA TURBINA|احذر التوربين
+RÁDIO|RADIO|电台|रेडियो|RADIO|إذاعة
+`.trim().split('\n')) {
+    const [source, ...translations] = row.split('|');
+    messages.set(source, translations);
+  }
+
+  // Saturn and Odyssey instruments and captions.
+  for (const row of `
+SINAL RECEBIDO|SIGNAL RECEIVED|已收到信号|सिग्नल मिला|SEÑAL RECIBIDA|تم استلام الإشارة
+ALÉM DO HORIZONTE|BEYOND THE HORIZON|视界之外|क्षितिज के पार|MÁS ALLÁ DEL HORIZONTE|وراء الأفق
+QUEDA LIVRE|FREE FALL|自由落体|मुक्त पतन|CAÍDA LIBRE|سقوط حر
+ÓRBITA SEGURA|SAFE ORBIT|安全轨道|सुरक्षित कक्षा|ÓRBITA SEGURA|مدار آمن
+EM FUGA|ESCAPING|正在逃逸|पलायन|EN ESCAPE|إفلات
+TRAÇÃO DE EMERGÊNCIA|EMERGENCY THRUST|紧急推进|आपातकालीन प्रणोदन|EMPUJE DE EMERGENCIA|دفع طارئ
+PROXIMIDADE|PROXIMITY|接近警报|निकटता|PROXIMIDAD|اقتراب
+NAVEGAÇÃO|NAVIGATION|导航|नेविगेशन|NAVEGACIÓN|الملاحة
+TEMPO A BORDO|SHIP TIME|船上时间|यान का समय|TIEMPO A BORDO|زمن المركبة
+RAIO ORBITAL|ORBITAL RADIUS|轨道半径|कक्षीय त्रिज्या|RADIO ORBITAL|نصف قطر المدار
+TEMPO DISTANTE|DISTANT TIME|远方时间|दूरस्थ समय|TIEMPO DISTANTE|الزمن البعيد
+HORIZONTE|HORIZON|视界|क्षितिज|HORIZONTE|الأفق
+DILATAÇÃO|TIME DILATION|时间膨胀|समय फैलाव|DILATACIÓN|تمدّد الزمن
+SOL|SUN|太阳|सूर्य|SOL|الشمس
+MERCÚRIO|MERCURY|水星|बुध|MERCURIO|عطارد
+VÊNUS|VENUS|金星|शुक्र|VENUS|الزهرة
+TERRA|EARTH|地球|पृथ्वी|TIERRA|الأرض
+LUA|MOON|月球|चंद्रमा|LUNA|القمر
+MARTE|MARS|火星|मंगल|MARTE|المريخ
+JÚPITER|JUPITER|木星|बृहस्पति|JÚPITER|المشتري
+SATURNO|SATURN|土星|शनि|SATURNO|زحل
+URANO|URANUS|天王星|अरुण|URANO|أورانوس
+NETUNO|NEPTUNE|海王星|वरुण|NEPTUNO|نبتون
+TITÃ|TITAN|土卫六|टाइटन|TITÁN|تيتان
+ENCÉLADO|ENCELADUS|土卫二|एन्सेलाडस|ENCÉLADO|إنسيلادوس
+MIMAS|MIMAS|土卫一|माइमस|MIMAS|ميماس
+TÉTIS|TETHYS|土卫三|टेथिस|TETIS|تيثيس
+DIONE|DIONE|土卫四|डायोनी|DIONE|ديون
+REIA|RHEA|土卫五|रीया|REA|ريا
+PÃ|PAN|土卫十八|पैन|PAN|بان
+DÁFNIS|DAPHNIS|土卫三十五|डैफ़निस|DAFNE|دافنيس
+PROMETEU|PROMETHEUS|土卫十六|प्रोमीथियस|PROMETEO|بروميثيوس
+PANDORA|PANDORA|土卫十七|पैंडोरा|PANDORA|باندورا
+HIPÉRION|HYPERION|土卫七|हाइपीरियन|HIPERIÓN|هايبريون
+JANO|JANUS|土卫十|जेनस|JANO|يانوس
+BLÉRIOT|BLÉRIOT|布莱里奥|ब्लेरियो|BLÉRIOT|بليريو
+ALDEBARÃ|ALDEBARAN|毕宿五|रोहिणी|ALDEBARÁN|الدبران
+ENCKE|ENCKE|恩克环缝|एन्के|ENCKE|إنكه
+EQUINÓCIO|EQUINOX|昼夜平分|विषुव|EQUINOCCIO|الاعتدال
+POLO NORTE|NORTH POLE|北极|उत्तरी ध्रुव|POLO NORTE|القطب الشمالي
+GRANDE TEMPESTADE|GREAT STORM|大风暴|विशाल तूफ़ान|GRAN TORMENTA|العاصفة الكبرى
+AURORA BOREAL|NORTHERN LIGHTS|北极光|उत्तर ध्रुवीय ज्योति|AURORA BOREAL|الشفق الشمالي
+TEMPESTADE|STORM|风暴|तूफ़ान|TORMENTA|عاصفة
+UMBRA|UMBRA|本影|प्रच्छाया|UMBRA|الظل التام
+ECLIPSE|ECLIPSE|食|ग्रहण|ECLIPSE|كسوف
+ANEL A|A RING|A 环|A वलय|ANILLO A|الحلقة A
+ANEL B|B RING|B 环|B वलय|ANILLO B|الحلقة B
+ANEL C|C RING|C 环|C वलय|ANILLO C|الحلقة C
+ANEL E|E RING|E 环|E वलय|ANILLO E|الحلقة E
+DESPEDIDA|FAREWELL|告别|विदाई|DESPEDIDA|وداع
+TRÂNSITO|TRANSIT|凌日|पारगमन|TRÁNSITO|عبور
+TRANSMISSÃO|TRANSMISSION|透射|प्रसारण|TRANSMISIÓN|نفاذ الضوء
+LAPSO DE TEMPO|TIME LAPSE|延时摄影|टाइम-लैप्स|CÁMARA RÁPIDA|تصوير متسارع
+INTERPRETAÇÃO|INTERPRETATION|模拟重现|कलात्मक चित्रण|INTERPRETACIÓN|تصوّر فني
+TRANSFERÊNCIA|TRANSFER|转移|स्थानांतरण|TRANSFERENCIA|انتقال
+PLANO DO ANEL|RING PLANE|环平面|वलय का तल|PLANO DEL ANILLO|مستوى الحلقة
+ALTITUDE  ·  SATURNO|ALTITUDE  ·  SATURN|高度  ·  土星|ऊँचाई  ·  शनि|ALTITUD  ·  SATURNO|الارتفاع  ·  زحل
+VEL. RELATIVA|REL. VELOCITY|相对速度|सापेक्ष वेग|VEL. RELATIVA|السرعة النسبية
+VEL. CIRCULAR|CIRCULAR SPEED|圆周速度|वृत्तीय चाल|VEL. CIRCULAR|السرعة الدائرية
+ÓRBITA|ORBIT|轨道|कक्षा|ÓRBITA|المدار
+TEMPO VISUAL|VISUAL TIME|画面时间|दृश्य का समय|TIEMPO VISUAL|زمن المشهد
+DESVIO|EVASION|避让|बचाव|EVASIÓN|مناورة تفادٍ
+RISCO DE IMPACTO|IMPACT RISK|碰撞风险|टक्कर का ख़तरा|RIESGO DE IMPACTO|خطر اصطدام
+ATENÇÃO|CAUTION|注意|सावधान|ATENCIÓN|تنبيه
+O gelo da borda interna ultrapassa Dáfnis.|Ice on the inner edge overtakes Daphnis.|内缘的冰块超过了土卫三十五。|भीतरी किनारे की बर्फ़ डैफ़निस से आगे निकलती है।|El hielo del borde interior adelanta a Dafne.|يتجاوز جليد الحافة الداخلية دافنيس.
+A sombra revela ondas de até 1,5 km de altura.|Shadows reveal waves up to 1.5 km high.|阴影显露出高达 1.5 公里的波浪。|छाया से 1.5 किमी तक ऊँची लहरें दिखती हैं।|La sombra revela olas de hasta 1,5 km de altura.|يكشف الظل عن أمواج يصل ارتفاعها إلى 1.5 كم.
+Pandora orbita logo além do anel F.|Pandora orbits just outside the F ring.|土卫十七紧贴 F 环外侧运行。|पैंडोरा F वलय के ठीक बाहर परिक्रमा करता है।|Pandora orbita justo fuera del anillo F.|تدور باندورا بمحاذاة الحافة الخارجية للحلقة F.
+A gravidade de Prometeu abre canais no anel F.|Prometheus’s gravity carves channels in the F ring.|土卫十六的引力在 F 环中划出沟槽。|प्रोमीथियस का गुरुत्व F वलय में रास्ते बनाता है।|La gravedad de Prometeo abre canales en el anillo F.|تشقّ جاذبية بروميثيوس قنوات في الحلقة F.
+Muitas crateras de Hipérion têm o fundo escuro.|Many of Hyperion’s craters have dark floors.|土卫七上许多陨石坑的底部都很暗。|हाइपीरियन के कई गड्ढों का तल गहरा काला है।|Muchos cráteres de Hiperión tienen el fondo oscuro.|قاع كثير من فوهات هايبريون داكن.
+O gelo escapa por fraturas no polo sul.|Ice escapes through cracks at the south pole.|冰粒从南极的裂缝中喷出。|दक्षिणी ध्रुव की दरारों से बर्फ़ निकलती है।|El hielo escapa por las grietas del polo sur.|يندفع الجليد من شقوق القطب الجنوبي.
+A luz refletida por Saturno revela a face escura.|Light reflected by Saturn reveals the dark side.|土星反射的光照亮了背光面。|शनि से परावर्तित रोशनी अँधेरे हिस्से को उजागर करती है।|La luz reflejada por Saturno revela la cara oscura.|يكشف الضوء المنعكس عن زحل الجانب المظلم.
+Estas faixas guardam décadas de órbitas.|These bands record decades of orbital motion.|这些条带记录了数十年的轨道运动。|इन पट्टियों में दशकों की कक्षीय गति दर्ज है।|Estas franjas guardan décadas de movimiento orbital.|تسجّل هذه الأشرطة عقودًا من الحركة المدارية.
+O interior de Saturno faz o anel ondular.|Oscillations inside Saturn send waves through the ring.|土星内部的振动在环中激起波纹。|शनि के भीतर के कंपन वलय में लहरें उठाते हैं।|Las oscilaciones dentro de Saturno crean ondas en el anillo.|تُحدث الاهتزازات داخل زحل تموّجات في الحلقة.
+A hélice revela uma lua escondida no anel.|A propeller-shaped wake reveals a moon hidden in the ring.|螺旋桨状的尾迹暴露了藏在环中的小卫星。|पंखे जैसा निशान वलय में छिपे चंद्रमा का पता देता है।|La estela en forma de hélice delata una luna oculta en el anillo.|يكشف أثر يشبه المروحة عن قمر مختبئ في الحلقة.
+A luz da estrela revela a concentração de gelo.|Starlight reveals how densely the ice is packed.|星光显现出冰粒的疏密。|तारे की रोशनी से बर्फ़ का घनत्व पता चलता है।|La luz de la estrella revela la concentración de hielo.|يكشف ضوء النجم عن كثافة الجليد.
+O jato mantém seis lados enquanto as nuvens circulam.|The jet stream keeps its six sides as clouds swirl around it.|云层旋转，急流仍保持六边形。|बादलों के घूमने पर भी वायु धारा का षट्कोण बना रहता है।|La corriente conserva sus seis lados mientras giran las nubes.|يحافظ التيار النفّاث على أضلاعه الستة بينما تدور السحب.
+A Terra é um ponto de luz além dos anéis.|Earth is a point of light beyond the rings.|光环之外的那个亮点就是地球。|वलयों के पार रोशनी का एक बिंदु है पृथ्वी।|La Tierra es un punto de luz más allá de los anillos.|الأرض نقطة ضوء خلف الحلقات.
+Saturno vai ocultar Encélado.|Enceladus is about to pass behind Saturn.|土卫二即将被土星遮住。|एन्सेलाडस अब शनि के पीछे छिपने वाला है।|Saturno está a punto de ocultar a Encélado.|يوشك زحل أن يحجب إنسيلادوس.
+Anéis estreitos projetam sombras largas.|Narrow rings cast wide shadows.|狭窄的光环投下宽阔的阴影。|पतले वलय चौड़ी परछाइयाँ डालते हैं।|Los anillos estrechos proyectan sombras anchas.|تلقي الحلقات الضيقة ظلالًا عريضة.
+Uma perturbação em 1983 pode ter deixado estas ondas.|A disturbance in 1983 may have left these ripples.|这些波纹可能是 1983 年的一次扰动留下的。|ये लहरें शायद 1983 की एक हलचल से बनी थीं।|Una perturbación en 1983 pudo dejar estas ondas.|ربما خلّف اضطراب عام 1983 هذه التموّجات.
+Três anéis finos ocupam esta divisão.|Three thin rings run through this gap.|这条环缝中有三道细环。|इस खाली जगह में तीन पतले वलय हैं।|Tres anillos finos atraviesan esta división.|تمر ثلاث حلقات رفيعة عبر هذه الفجوة.
+O contraste das marcas radiais depende da luz.|The contrast of the radial streaks depends on the lighting.|放射状条纹的对比度取决于光照。|त्रिज्यीय धारियों का कंट्रास्ट रोशनी पर निर्भर करता है।|El contraste de las marcas radiales depende de la luz.|يتغيّر تباين الخطوط الشعاعية بحسب الإضاءة.
+Por baixo, as faixas mais opacas ficam escuras.|Seen from below, the more opaque bands look dark.|从下方看，越不透明的条带越暗。|नीचे से देखने पर अधिक अपारदर्शी पट्टियाँ गहरी दिखती हैं।|Desde abajo, las franjas más opacas se ven oscuras.|تبدو الأشرطة الأكثر عتامة داكنة من الأسفل.
+`.trim().split('\n')) {
+    const [source, ...translations] = row.split('|');
+    messages.set(source, translations);
+  }
+
   for (const template of ['Gravar visual com áudio em {format}', 'Parar e baixar {format}', 'Baixar {format}']) {
     for (const format of ['MP4', 'WebM', 'MKV', 'Ogg']) {
       messages.set(template.replace('{format}', format),
@@ -2738,9 +2936,9 @@ Remover da rota|Remove from route|从路线移除|मार्ग से हट�
 
   const textState = new WeakMap();
   const attributeState = new WeakMap();
-  const observedAttributes = ['aria-label', 'aria-description', 'placeholder', 'title', 'label', 'content'];
+  const observedAttributes = ['aria-label', 'aria-description', 'aria-valuetext', 'alt', 'placeholder', 'title', 'label', 'content'];
   const trackedAttributes = new Set(observedAttributes);
-  const blockedText = 'script,style,textarea,svg,.ace_editor,[contenteditable],#error,#stage';
+  const blockedText = 'script,style,textarea,svg,.ace_editor,[contenteditable],#stage';
   const blockedAttributes = 'script,style,svg,.ace_editor,[contenteditable],#error,[data-i18n-ignore]';
 
   function authoredText(node) {
@@ -2762,7 +2960,7 @@ Remover da rota|Remove from route|从路线移除|मार्ग से हट�
     const significant = source.trim();
     if (!significant || /^[\d\s.:%×]+$/.test(significant)) return;
     const exampleOption = element.matches('option') ? element.closest('select')?.id : '';
-    if (exampleOption === 'preset' && element.value.startsWith('local:')) return;
+    if (exampleOption === 'preset' && /^(local|lab-local|lab-published):/.test(element.value)) return;
 
     const translated = translate(significant, element);
     const rendered = translated === significant ? source : source.replace(significant, () => translated);
@@ -2773,7 +2971,7 @@ Remover da rota|Remove from route|从路线移除|मार्ग से हट�
   function updateAttribute(element, name) {
     const value = element.getAttribute(name);
     if (!value || element.closest(blockedAttributes)) return;
-    if (name === 'content' && !element.matches('meta[name="description"]')) return;
+    if (name === 'content' && !element.matches('meta[name="description"],meta[property="og:description"],meta[name="twitter:description"]')) return;
     if (name === 'label' && !element.matches('optgroup')) return;
     if (name === 'title' && element.matches('.preview-pick') && element.closest('.preset-card')?.querySelector('.preset-card-tag')?.textContent === t('Seus presets')) return;
 
@@ -2840,4 +3038,12 @@ Remover da rota|Remove from route|从路线移除|मार्ग से हट�
     attributeFilter: observedAttributes
   });
   window.addEventListener('languagechange', refreshLanguage);
+  // The player, the capture window and the Lab share one language preference.
+  window.addEventListener('storage', event => {
+    if (event.key !== languageKey && event.key !== null) return;
+    if (event.storageArea && event.storageArea !== window.localStorage) return;
+    preferredLanguage = resolveLanguage(event.newValue);
+    if (languageSelect) languageSelect.value = preferredLanguage || '';
+    if (activeLanguage !== detectLanguage()) refreshLanguage();
+  });
 })();

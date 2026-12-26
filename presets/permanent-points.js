@@ -86,7 +86,7 @@ function deposit(x,y,r,hue,accent=false,spine=false){
 
 // One narrow brush travels through the crossing. Its bristles fold and fan out locally.
 function originalPath(t){
- const bend=.097*sin(t*.247+s.tilt)+.062*sin(t*.51)+s.bend;
+ const bend=(a.presetParams?.pigmentMajorBend??.097)*sin(t*.247+s.tilt)+.062*sin(t*.51)+s.bend;
  const angle=3*t+1.45+bend+.32*s.voice;
  const reach=293+18*cos(t*.47)+49*s.bend-80*Math.abs(s.voice);
  // Blend seeded headings over several strokes. Rotate only the incoming ink.
@@ -157,7 +157,7 @@ if(dt>0&&loud>.012&&a.level!==0){
  s.struck=pulse>(s.struck ? .19 : .24);
  if(attack)s.ready=s.clock+.13;
  s.clock+=elapsed;
- s.pressure=Math.max(attack,s.pressure*Math.exp(-elapsed/.16));
+ s.pressure=Math.max(attack,s.pressure*Math.exp(-elapsed/(a.presetParams?.pigmentPressureDecay??.16)));
  s.bend+=((a.music?.trend||0)*.155-s.bend)*-Math.expm1(-dt/.82);
  // A sustained bass phrase sits lower and closer. Treble opens the return arc.
  const register=(bass-high)/Math.max(.42,bass+mid+high);

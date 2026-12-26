@@ -48,7 +48,7 @@ const ringPhase=drift*68-Math.floor(drift*68);
 for(let k=0;k<68;k++){
  const z=(k+ringPhase)/68,depth=Math.exp(depthRange*(z-1));
  const r=R*depth,twist=(a.presetParams?.tunnelTwist??1.22)*(1-z)+t*.095;
- const cx=Math.sin(t*.32+z*2)*w*.115*(1-z),cy=Math.cos(t*.23+z)*h*.13*(1-z);
+ const cx=Math.sin(t*.32+z*2)*w*(a.presetParams?.tunnelYawReach??.115)*(1-z),cy=Math.cos(t*.23+z)*h*(a.presetParams?.tunnelPitchReach??.13)*(1-z);
  const path=new Path2D();
  for(let j=0;j<144;j++){
   const u=j*TAU/144;
@@ -57,7 +57,7 @@ for(let k=0;k<68;k++){
   path.lineTo(x,y);if(j%6===0)rails[j/6].lineTo(x,y);
  }
  path.closePath();
- const flare=(.5+.5*Math.cos(26*(z-drift)))**6*breadth;
+ const flare=(.5+.5*Math.cos((a.presetParams?.tunnelFlareSpacing??26)*(z-drift)))**(a.presetParams?.tunnelFlareProfile??6)*breadth;
  paint(path,178+z*158+t*3,Math.min(1,z*11)*(.27+.33*z+flare*.28+high*.12),.52+depth*1.2+flare*.32);
 }
 for(const [i,rail] of rails.entries())paint(rail,(a.presetParams?.railHue??185)+i*6,.14+value(i)*.23,.76);

@@ -1,5 +1,20 @@
 #version 300 es
 precision highp float;
+uniform float goldSweepRate; // @slider -6 6 0.01 0.49
+uniform float goldSweepCenter; // @slider -6.75 11.25 0.1 2.19
+uniform float goldSweepWobble; // @slider -0.8 0.8 0.01 0.057
+uniform float goldSweepWobbleRate; // @slider -12 12 0.1 0.94
+uniform float goldMainReflect; // @slider -1.2 2 0.01 0.32
+uniform float goldSideReflect; // @slider -1.05 1.75 0.01 0.19
+uniform float goldBackdropR; // @slider -1.5 2.5 0.01 0.045
+uniform float goldBackdropG; // @slider -1.5 2.5 0.01 0.008
+uniform float goldBackdropB; // @slider -1.5 2.5 0.01 0.009
+uniform float goldBeamR; // @slider -1.5 2.5 0.01 0.89
+uniform float goldBeamG; // @slider -1.5 2.5 0.01 0.55
+uniform float goldBeamB; // @slider -1.5 2.5 0.01 0.205
+uniform float goldHazeR; // @slider -2.19 3.65 0.01 1.46
+uniform float goldHazeG; // @slider -1.5 2.5 0.01 0.49
+uniform float goldHazeB; // @slider -1.5 2.5 0.01 0.083
 precision highp int;
 uniform vec3 iResolution;
 uniform float iTime;
@@ -69,7 +84,7 @@ vec3 scene25(vec2 p) {
   float aspect=iResolution.x/iResolution.y;
   float framing=min(1.,.62+.22*aspect);
   p.x/=framing;
-  float drift=t*.49-2.19+.057*cos(t*.94)-.39*sq(pulse((t-2.1)*.937));
+  float drift=t*goldSweepRate-goldSweepCenter+goldSweepWobble*cos(t*goldSweepWobbleRate)-.39*sq(pulse((t-2.1)*.937));
   float gold=0., haze=0., glint=0.;
   float floorMask=smoothstep(.48,.60,-p.y);
   for(int k=0;k<8;k++) {
@@ -124,14 +139,14 @@ vec3 scene25(vec2 p) {
   // A brushed floor scatters the light over a wider, flattened footprint.
   float ray=p.x*.051/max(.051,-p.y-.465);
   float projected=mod(ray-drift+1.65,3.27)-1.65;
-  float reflection=.32*exp(-sq(projected/.22))+.19*exp(-sq((projected-.72)/.19));
+  float reflection=goldMainReflect*exp(-sq(projected/.22))+goldSideReflect*exp(-sq((projected-.72)/.19));
   float slit=smoothstep(.009,.20,abs(ray));
   float mirror=mod(p.x*.88-drift+1.65,3.27)-1.65;
   float sheen=exp(-sq(mirror/.27))+.34*exp(-sq((mirror-.72)/.21));
   haze+=floorMask*slit*(.136+reflection+.09*gold)*(1.+.65*low);
   haze+=floorMask*(.66*sheen+gold*.16)*(1.+.44*low);
-  vec3 exposure=vec3(.045,.008,.009)+gold*vec3(.89,.55,.205)
-                +haze*vec3(1.46,.49,.083)+glint*vec3(.8,.78,.26);
+  vec3 exposure=vec3(goldBackdropR,goldBackdropG,goldBackdropB)+gold*vec3(goldBeamR,goldBeamG,goldBeamB)
+                +haze*vec3(goldHazeR,goldHazeG,goldHazeB)+glint*vec3(.8,.78,.26);
   return 1.-exp(-exposure);
 }
 void main(){

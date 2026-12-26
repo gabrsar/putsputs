@@ -1,3 +1,4 @@
+import { t } from './i18n';
 import { useRef, useState } from 'react';
 import { ArrowDown, ArrowUp, Braces, Copy, GripVertical, Plus, Power, Trash2, Waves, RotateCw, ZoomIn, MoveHorizontal, AudioLines, Orbit, type LucideIcon } from 'lucide-react';
 import { appendBlock, blockLine, curves, equation, readBlocks, recipe, sources, targets, type Block, type Stage } from './blocks';
@@ -56,23 +57,23 @@ export default function BlockEditor({stage,code,onStage,onChange,onExperiment,on
   return <div className="block-editor">
     <div className="block-nav">
       <div className="editor-mode">
-        <button aria-pressed={stage==='frame'} onClick={()=>onStage('frame')}>Por frame</button>
-        <button aria-pressed={stage==='pixel'} onClick={()=>onStage('pixel')}>Na malha</button>
+        <button aria-pressed={stage==='frame'} onClick={()=>onStage('frame')}>{t('Por quadro')}</button>
+        <button aria-pressed={stage==='pixel'} onClick={()=>onStage('pixel')}>{t('Na malha')}</button>
       </div>
-      <button onClick={onCode}><Braces size={14}/> Ver código</button>
+      <button onClick={onCode}><Braces size={14}/> {t('Ver código')}</button>
     </div>
     <div className="block-scroll">
-      <h3>Adicionar efeito</h3>
+      <h3>{t('Adicionar efeito')}</h3>
       <div className="block-palette">
         {starters[stage].map(([Icon,label,target,source,curve])=>
           <button key={target} disabled={comment} onClick={()=>add(recipe(stage,target,source,curve))}>
-            <Icon size={16}/>{label}<Plus size={13}/>
+            <Icon size={16}/>{t(label)}<Plus size={13}/>
           </button>)}
       </div>
-      {comment&&<p>Feche o comentário aberto no código para inserir blocos.</p>}
-      {manual.length>0&&<p>Fórmulas personalizadas preservadas no código (linhas {manual.join(', ')}). Use “Ver código” para editá-las.</p>}
-      <h3>Sequência <span>{blocks.length}</span></h3>
-      {!blocks.length&&<p className="block-empty">Escolha um efeito acima e ajuste a intensidade. Os blocos rodam de cima para baixo, depois do código existente.</p>}
+      {comment&&<p>{t('Feche o comentário aberto no código para inserir blocos.')}</p>}
+      {manual.length>0&&<p>{t(manual.length===1?'Linha':'Linhas')} <bdi>{manual.join(', ')}</bdi> · {t('As fórmulas personalizadas foram preservadas. Use “Ver código” para editá-las.')}</p>}
+      <h3>{t('Sequência')} <span>{blocks.length}</span></h3>
+      {!blocks.length&&<p className="block-empty">{t('Escolha um efeito acima e ajuste a intensidade. Os blocos rodam de cima para baixo, depois do código existente.')}</p>}
       {blocks.map((block,i)=>{
         const {amount,target,source,curve,rate,enabled,mode}=block;
         const limit=mode==='set'?Math.max(1,options[target].amount*3):Number((options[target].amount*3).toPrecision(4));
@@ -84,33 +85,33 @@ export default function BlockEditor({stage,code,onStage,onChange,onExperiment,on
               onKeyUp={()=>onExperiment(code,'commit')} onBlur={()=>onExperiment(code,'commit')}/>
             <output>{value}</output>
           </label>;
-        return <section className="effect" key={i} aria-label={'Bloco '+(i+1)} data-active={enabled} data-over={over===i}
+        return <section className="effect" key={i} aria-label={t('Bloco {n}',{n:i+1})} data-active={enabled} data-over={over===i}
           onDragOver={e=>{if(drag!==undefined){e.preventDefault();setOver(i);}}}
           onDrop={e=>{e.preventDefault();if(drag!==undefined)reorder(drag,i);setDrag(undefined);setOver(undefined);}}>
           <header>
             <span className="block-grip" draggable onDragStart={e=>{e.dataTransfer.setData('text/plain',String(i));setDrag(i);}} onDragEnd={()=>{setDrag(undefined);setOver(undefined);}}><GripVertical size={15}/>{String(i+1).padStart(2,'0')}</span>
-            <button title="Ativar bloco" aria-pressed={enabled} onClick={()=>update(i,{enabled:!enabled})}><Power size={14}/></button>
-            <select aria-label="Parâmetro" value={target} onChange={e=>update(i,{target:e.target.value,amount:options[e.target.value].amount})}>
-              {Object.entries(options).map(([key,t])=><option key={key} value={key}>{t.label}</option>)}
+            <button title={t('Ativar bloco')} aria-pressed={enabled} onClick={()=>update(i,{enabled:!enabled})}><Power size={14}/></button>
+            <select aria-label={t('Parâmetro')} value={target} onChange={e=>update(i,{target:e.target.value,amount:options[e.target.value].amount})}>
+              {Object.entries(options).map(([key,targetOption])=><option key={key} value={key}>{t(targetOption.label)}</option>)}
             </select>
-            <button title="Mover para cima" disabled={!i} onClick={()=>reorder(i,i-1)}><ArrowUp size={14}/></button>
-            <button title="Mover para baixo" disabled={i===blocks.length-1} onClick={()=>reorder(i,i+1)}><ArrowDown size={14}/></button>
-            <button title="Duplicar bloco" disabled={comment} onClick={()=>add(block)}><Copy size={13}/></button>
-            <button title="Remover bloco" onClick={()=>{lines.splice(block.line,1);onChange(lines.join('\n'));}}><Trash2 size={14}/></button>
+            <button title={t('Mover para cima')} disabled={!i} onClick={()=>reorder(i,i-1)}><ArrowUp size={14}/></button>
+            <button title={t('Mover para baixo')} disabled={i===blocks.length-1} onClick={()=>reorder(i,i+1)}><ArrowDown size={14}/></button>
+            <button title={t('Duplicar bloco')} disabled={comment} onClick={()=>add(block)}><Copy size={13}/></button>
+            <button title={t('Remover bloco')} onClick={()=>{lines.splice(block.line,1);onChange(lines.join('\n'));}}><Trash2 size={14}/></button>
           </header>
           <div className="block-fields">
-            <label>Sinal<select value={source} onChange={e=>update(i,{source:e.target.value})}>
-              {Object.entries(sources[stage]).map(([key,name])=><option key={key} value={key}>{name}</option>)}
+            <label>{t('Sinal')}<select value={source} onChange={e=>update(i,{source:e.target.value})}>
+              {Object.entries(sources[stage]).map(([key,name])=><option key={key} value={key}>{t(name)}</option>)}
             </select></label>
-            <label>Curva<select value={curve} onChange={e=>update(i,{curve:e.target.value})}>
-              {Object.entries(curves).map(([key,name])=><option key={key} value={key}>{name}</option>)}
+            <label>{t('Curva')}<select value={curve} onChange={e=>update(i,{curve:e.target.value})}>
+              {Object.entries(curves).map(([key,name])=><option key={key} value={key}>{t(name)}</option>)}
             </select></label>
-            <label>Operação<select value={mode} onChange={e=>update(i,{mode:e.target.value as Block['mode']})}>
-              <option value="add">Somar</option><option value="multiply">Multiplicar</option><option value="set">Definir</option>
+            <label>{t('Operação')}<select value={mode} onChange={e=>update(i,{mode:e.target.value as Block['mode']})}>
+              <option value="add">{t('Somar')}</option><option value="multiply">{t('Multiplicar')}</option><option value="set">{t('Definir')}</option>
             </select></label>
           </div>
-          {slider('Intensidade','amount',amount,limit,mode==='set' ? .001 : limit/300)}
-          {source!=='1'&&slider(source==='time'?'Velocidade':'Ganho','rate',rate,10,.05)}
+          {slider(t('Intensidade'),'amount',amount,limit,mode==='set' ? .001 : limit/300)}
+          {source!=='1'&&slider(t(source==='time'?'Velocidade':'Ganho'),'rate',rate,10,.05)}
           <code><FormulaCode code={equation(block)} address={{tab:stage}} onSelect={onEntry}/></code>
         </section>;
       })}

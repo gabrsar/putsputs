@@ -1,5 +1,16 @@
 #version 300 es
 precision highp float;
+uniform float laserBowFalloff; // @slider -3 5 0.01 0.86
+uniform float laserFarBlur; // @slider -0.09 0.15 0.001 0.015
+uniform float laserNearBlur; // @slider -0.09 0.15 0.001 0.013
+uniform float laserFogFade; // @slider -4.5 7.5 0.01 0.7
+uniform float laserBeamGain; // @slider -0.015 0.025 0.0001 0.00265
+uniform float laserSkyLeftR; // @slider -1.5 2.5 0.01 0.009
+uniform float laserSkyLeftG; // @slider -1.5 2.5 0.01 0.1
+uniform float laserSkyLeftB; // @slider -1.5 2.5 0.01 0.099
+uniform float laserSkyRightR; // @slider -1.5 2.5 0.01 0.078
+uniform float laserSkyRightG; // @slider -1.5 2.5 0.01 0.004
+uniform float laserSkyRightB; // @slider -1.5 2.5 0.01 0.037
 // @element-color 166
 precision highp int;
 uniform vec3 iResolution;
@@ -53,7 +64,7 @@ vec3 s11Wave(vec2 v, vec4 phase, float bow, float swell) {
   vec4 theta = a*v.x + b*v.y + phase;
   vec4 amp = vec4(.056,.037,.025,.013);
   vec4 slope = amp*cos(theta);
-  float crown = bow*exp(-.86*v.x*v.x);
+  float crown = bow*exp(-laserBowFalloff*v.x*v.x);
   vec2 axis=vec2(-3.45,10.7);
   vec2 r=v-vec2(-.70,1.);
   float phase2=dot(axis,r)+3.14+.65*sin(1.365*t-1.24);
@@ -64,7 +75,7 @@ vec3 s11Wave(vec2 v, vec4 phase, float bow, float swell) {
 }
 vec3 scene11(vec2 p) {
   float lateral = smoothstep(-1.9,1.9,p.x);
-  vec3 sky = mix(vec3(.009,.100,.099),vec3(.078,.004,.037),lateral);
+  vec3 sky = mix(vec3(laserSkyLeftR,laserSkyLeftG,laserSkyLeftB),vec3(laserSkyRightR,laserSkyRightG,laserSkyRightB),lateral);
   float d = .585-p.y;
   if(d<.102)return sky;
   float u = t*1.365;
@@ -75,14 +86,14 @@ vec3 scene11(vec2 p) {
   float pitch=.069;
   float depth=1./d;
   float focus = smoothstep(.53,1.15,d);
-  float blur=.00155+.015*focus+.013*(1.-smoothstep(.19,.460,d));
+  float blur=.00155+laserFarBlur*focus+laserNearBlur*(1.-smoothstep(.19,.460,d));
   float radius=sqrt(sq(.00185*espessura)+sq(.43*px)+sq(blur));
   vec3 light=vec3(0.);
   float aura=0.;
   // Perspective projection of short tangent segments. Window the segment
   // endpoints to integrate the lens footprint over each strand.
   float dz=.48*depth/25.;
-  float start=.76-bow*exp(-.86*sq(p.x*depth));
+  float start=.76-bow*exp(-laserBowFalloff*sq(p.x*depth));
   for(int i=0;i<25;i++) {
     float z=depth*start+(float(i)+.5)*dz;
     float x=p.x*z;
@@ -106,13 +117,13 @@ vec3 scene11(vec2 p) {
     float power=mask*sparkle*(.4+.6*clamp(1.2/len,.35,2.2));
     power*=1.+focus*(.23+.8*exp(-x*x));
     power*=.91+.22*pulse(29.3*(x-dx)+3.5*z-u);
-    float beam = exp(-sq(dist/radius))*.00265*espessura/radius;
+    float beam = exp(-sq(dist/radius))*laserBeamGain*espessura/radius;
     float glow = bell(dist/(.008+1.24*radius))*(1.-smoothstep(.034,.076,dist));
     light+=elementColor(floor(x/pitch),vec3(.124,.61,.425))*(power*(beam+.10*glow)*(.64+mid*.4));
     aura+=power*glow*(1.+1.4*crest*focus);
     aura+=2.9*mask*glow*focus*crest*exp(-5.8*sq(x+.55))*swell/.093;
   }
-  float fog=smoothstep(.146,.52,d)*exp(-.70*max(d-.73,0.));
+  float fog=smoothstep(.146,.52,d)*exp(-laserFogFade*max(d-.73,0.));
   vec3 floorColor = mix(vec3(.033,.099,.159),vec3(.109,.049,.135),lateral);
   vec3 bg=mix(sky,floorColor,smoothstep(.108,.368,d));
   bg+=vec3(.016,.019,.022)*smoothstep(.40,.97,d);

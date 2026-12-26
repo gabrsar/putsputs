@@ -41,7 +41,7 @@ const direction=options&4?-.72:1;
 const swing=a.presetParams?.rotoSwing??.32;
 s.swing??=swing;
 s.swing+=(swing-s.swing)*-Math.expm1(-dt/.12);
-const angleAt=(time,amplitude)=>amplitude*Math.sin(time*.22)+.10*Math.sin(time*.49);
+const angleAt=(time,amplitude)=>amplitude*Math.sin(time*(a.presetParams?.rotoSwingPace??.22))+.10*Math.sin(time*.49);
 const angle=angleAt(t,s.swing),turn=angle-angleAt(t-dt,s.previousSwing??s.swing);
 s.previousSwing=s.swing;
 back.resetMatrix();back.colorMode(p.RGB,255);back.blendMode(p.BLEND);back.background(0);
@@ -64,7 +64,7 @@ const drawRibbons=(g,core,age=0)=>{
  for(let ribbon=0;ribbon<9;ribbon++){
   const value=valueAt(ribbon*7);
   const hue=(545+ribbon*32+time*8+40*Math.sin(time*.12))%360;
-  if(core)g.strokeWeight(2.45+.26*Math.cos(time*.37-ribbon*.58));
+  if(core)g.strokeWeight((a.presetParams?.rotoCoreWidth??2.45)+.26*Math.cos(time*.37-ribbon*.58));
   // Only dim, saturated color enters history. The bright live core never feeds back.
   const alpha=age?60*Math.exp(-age/lifetime):core?50+value*180:255*(1-Math.exp(-dt*(5+value*11)));
   const start=.035+(ribbon/6)*.18+.05*(1+Math.sin(time*.47+ribbon*.92));

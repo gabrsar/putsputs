@@ -46,8 +46,8 @@ const batch=!mesh&&!(options&8)&&s.batch&&!s.batch.gl.isContextLost()?s.batch:nu
 let count=0;
 const prev=s.meshRow??=new Float32Array(cols*2);
 if(mesh)prev.fill(NaN);
-const turn=Math.sin(t*.24)*.52;
-const yawCos=Math.cos(turn),yawSin=Math.sin(turn),roll=Math.sin(t*.18)*.15;
+const turn=Math.sin(t*.24)*(a.presetParams?.planeYaw??.52);
+const yawCos=Math.cos(turn),yawSin=Math.sin(turn),roll=Math.sin(t*.18)*(a.presetParams?.planeRoll??.15);
 const dot=(x,y,rx,ry,paint,alpha)=>{
  ctx.fillStyle=paint;ctx.globalAlpha=alpha;
  ctx.beginPath();ctx.ellipse(x,y,rx,ry,0,0,Math.PI*2);ctx.fill();
@@ -75,7 +75,7 @@ for(let row=rows-1;row>=0;row--){
   if(zz< -280)continue;
   const perspective=500/(zz+500),px=w/2+(x*yawCos-offsetX)*perspective;
   if(px< -18||px>w+18)continue;
-  const ripple=Math.sin((mirrored?waveRow:row)*.32+phase)*(.16+low);
+  const ripple=Math.sin((mirrored?waveRow:row)*(a.presetParams?.planeRippleFrequency??.32)+phase)*(.16+low);
   const y=72-v*(54+fade*98)-ripple*rippleDepth;
   const py=h*.37+(y+R*.35)*perspective;
   if(py< -18||py>h+18)continue;

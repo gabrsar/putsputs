@@ -47,7 +47,7 @@ export function fromJson(text: string): Preset {
   const native = typeof source.init_eqs_eel === 'string';
   const list = (key: 'shapes' | 'waves') => {
     const raw = native ? source[key] : parts?.[key];
-    if (raw != null && (!Array.isArray(raw) || raw.length > 4)) throw new Error('São aceitos até quatro slots de cada tipo.');
+    if (raw != null && (!Array.isArray(raw) || raw.length > 4)) throw new Error('Você pode usar até quatro camadas de cada tipo.');
     return raw as unknown[] | undefined;
   };
   return {

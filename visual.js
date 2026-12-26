@@ -3,11 +3,11 @@
 const options=a.presetParams?.model??0;
 const relief=options&1?.22:1;
 const MAX_HISTORY=30, MIN_RENDER_TAIL=6, SAMPLE_RATE=12, TRAIL=.07;
-const TAIL_FADE_SECONDS=4; // dissolve só a ponta antiga, sem mover o histórico
+const TAIL_FADE_SECONDS=a.presetParams?.historyFade??4; // dissolve só a ponta antiga, sem mover o histórico
 const TARGET_FPS=60;
 const FOV_DEGREES=a.presetParams?.historyFov??85;
 const ORBIT_SWEEP=Math.PI/3*((a.presetParams?.orbitSweep??60)/60), ORBIT_PERIOD=a.presetParams?.orbitPeriod??26;
-const END_WIDTH=.30;     // passado converge a 30% da largura no horizonte
+const END_WIDTH=a.presetParams?.historyWidth??.30;     // passado converge a 30% da largura no horizonte
 const OPACITY_START_DB=-90, OPACITY_END_DB=-60;
 const WIDTH_END_DB=-55, THICKNESS_END_DB=-19, GLOW_END_DB=0;
 const ramp=(lo,hi,v)=>{const x=Math.max(0,Math.min(1,(v-lo)/(hi-lo)));return x*x*(3-2*x);};
@@ -103,7 +103,7 @@ s.tailCut+=Math.max(-dt*.8,Math.min(dt*.35,s.targetTail-s.tailCut));
 const MEMORY=MAX_HISTORY;
 // Vista baixa: o presente fica na frente e o passado vai ao horizonte.
 const worldW=p.width-2*Math.min(30,p.width*.04),worldH=p.height*.88;
-const laneW=worldW/lanes.length,centerY=-p.height*.12;
+const laneW=worldW/lanes.length,centerY=-p.height*(a.presetParams?.historyElevation??.12);
 const aspect=g.width/g.height,fov=FOV_DEGREES*Math.PI/180;
 // Dá margem para os cantos do histórico nas vistas laterais.
 const distance=Math.max(worldW/aspect,worldH)*.5/Math.tan(fov/2)*1.7*s.camera.zoom;

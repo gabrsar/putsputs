@@ -70,7 +70,7 @@ test('MilkDrop discovers imports, unlocks dependent axes and rejects invalid sav
  assert.equal(visible('milkdrop-glass-eddy','warpscale',{warp:0}),false);
  assert.equal(visible('milkdrop-glass-eddy','wave_x',{wave_a:0,wave_x:.4}),true);
  const safe=milk.normalizeControls({sx:0,warpscale:0,wave_x:0,rot:NaN,gammaadj:1.2,bad:25});
- assert.deepEqual({...safe},{sx:.8,warpscale:.1,wave_x:0,gammaadj:1.2});
+ assert.deepEqual({...safe},{sx:.01,warpscale:.001,wave_x:0,gammaadj:1.2});
 });
 
 test('Odyssey follows the selected scene, flight path, cabin and optical filter',()=>{

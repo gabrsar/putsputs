@@ -13,22 +13,33 @@
     }
     return {name:record.name.trim().slice(0,100),code:record.code,seed:String(record.seed??'1337').slice(0,80)};
   }
-  try{
+  function storedRecords(){
     const saved=JSON.parse(localStorage.getItem(KEY)||'[]');
     if(!Array.isArray(saved))throw Error('Biblioteca inválida.');
-    records=saved.map(record=>({...validate(record,false),id:String(record.id),createdAt:record.createdAt,updatedAt:record.updatedAt}));
-  }catch(error){status.textContent='Não foi possível ler a biblioteca local: '+error.message;}
+    return saved.map(record=>({...validate(record,false),id:String(record.id),createdAt:record.createdAt,updatedAt:record.updatedAt}));
+  }
+  function refreshRecords(){
+    try{
+      records=storedRecords();
+      window.presetLibrary.setLocals(records);
+    }catch(error){status.textContent='Não foi possível ler a biblioteca local: '+error.message;}
+  }
   const id=()=>crypto.randomUUID();
   const pause=()=>document.dispatchEvent(new Event('avs-editor-user-edit'));
-  function persist(next){
-    localStorage.setItem(KEY,JSON.stringify(next)); // commit before replacing the in-memory list
+  function persist(next,{showImports=false,changed=true}={}){
+    // Never replace live entries or change the user's filters before the save succeeds.
+    if(changed)localStorage.setItem(KEY,JSON.stringify(next));
+    if(showImports){
+      $('preset-category').value='local';
+      $('preset-search').value='';
+    }
     records=next;window.presetLibrary.setLocals(records);
   }
   function unique(name){let next=name,suffix=2;while(records.some(record=>record.name===next))next=name+' ('+(suffix++)+')';return next;}
   function save(copy){
     pause();
     try{
-      const value=validate({name:$('local-preset-name').value||'Meu preset',code:codeEditor.getValue(),seed:$('preset-seed').value});
+      const value=validate({name:$('local-preset-name').value||window.PutsI18n.t('Meu preset'),code:codeEditor.getValue(),seed:$('preset-seed').value});
       const selected=$('preset').value,existing=!copy&&selected.startsWith('local:')?records.find(record=>'local:'+record.id===selected):null;
       const now=new Date().toISOString();
       const record=existing?{...existing,...value,updatedAt:now}:{...value,name:unique(value.name),id:id(),createdAt:now,updatedAt:now};
@@ -36,15 +47,16 @@
       window.presetLibrary.load('local:'+record.id);status.textContent='Salvo neste navegador: '+record.name;
     }catch(error){status.textContent='Não foi salvo: '+error.message;}
   }
-  window.presetLibrary.setLocals(records);
+  refreshRecords();
+  window.addEventListener('storage',event=>{if(event.key===KEY)refreshRecords();});
   $('local-save').onclick=()=>save(false);$('local-copy').onclick=()=>save(true);
   $('new-shader').onclick=()=>{
-    pause();$('local-preset-name').value=unique('Meu shader');$('preset').value='';
+    pause();$('local-preset-name').value=unique(window.PutsI18n.t('Meu shader'));$('preset').value='';
     codeEditor.setValue(ShaderStudio.template);apply();document.dispatchEvent(new Event('avs-preset-draft'));
     status.textContent='Ajuste os controles e salve o shader na sua biblioteca.';
   };
   $('local-new').onclick=()=>{
-    pause();$('local-preset-name').value=unique('Meu preset');$('preset').value='';
+    pause();$('local-preset-name').value=unique(window.PutsI18n.t('Meu preset'));$('preset').value='';
     codeEditor.setValue(`// Novo preset: p = p5.js, a = áudio + interação, s = estado.
 const dt=a.dt||1/60;
 p.background(4,8,15,255*(1-Math.exp(-dt/.12)));
@@ -81,7 +93,8 @@ if(a.keyboard.pressed('Space'))s.phase=0;
       const now=new Date().toISOString(),next=[...records];
       for(const item of incoming){let name=item.name,n=2;while(next.some(record=>record.name===name))name=item.name+' ('+(n++)+')';next.push({...item,name,id:id(),createdAt:now,updatedAt:now});}
       persist(next);window.presetLibrary.load('local:'+next[records.length-incoming.length].id);
-      status.textContent=incoming.length+' preset(s) carregado(s) e salvo(s) localmente.';
+      status.textContent=incoming.length===1?'Preset carregado e salvo neste navegador.':
+        'Presets carregados e salvos neste navegador: '+incoming.length+'.';
     }catch(error){status.textContent='Importação cancelada: '+error.message;}
     event.target.value='';
   };
@@ -92,35 +105,68 @@ if(a.keyboard.pressed('Space'))s.phase=0;
     const files=Array.from(milkdropInput.files);milkdropInput.value='';
     importMilkDrop(files);
   };
+  let importResult, pendingFiles=[];
+  function reportImport(){
+    if(!importResult)return;
+    const {saved,duplicates,failed=[],message}=importResult;
+    const t=window.PutsI18n.t;
+    const parts=[];
+    if(message)parts.push(t(message));
+    if(saved)parts.push(t('Salvos em Meus presets: {count}',{count:saved}));
+    if(duplicates)parts.push(t('Já na biblioteca: {count}',{count:duplicates}));
+    for(const {name,reason} of failed)parts.push(name+' — '+t(reason));
+    milkdropStatus.textContent=parts.join(' · ');
+    milkdropStatus.hidden=false;
+  }
+  document.addEventListener('puts-language-change',reportImport);
+  $('library-dialog').addEventListener('close',()=>{
+    if(!milkdropButton.disabled){importResult=null;milkdropStatus.hidden=true;}
+  });
   async function importMilkDrop(files){
-    if(!files.length||milkdropButton.disabled)return;
+    if(!files.length)return;
+    // Another drop can arrive while the converter is loading.
+    pendingFiles.push(...files);
+    if(milkdropButton.disabled)return;
     milkdropButton.disabled=true;
-    milkdropStatus.hidden=false;milkdropStatus.textContent='Importando presets MilkDrop…';
+    importResult={message:'Importando presets MilkDrop…'};
+    reportImport();
     const incoming=[],failed=[];
     try{
-      for(const file of files){
+      for(const file of pendingFiles){
         try{
           const code=await MilkDrop.importFile(file);
           incoming.push(validate({name:file.name.replace(/\.milk$/i,''),code,seed:$('preset-seed').value}));
-        }catch(error){failed.push(file.name+' — '+error.message);}
+        }catch(error){failed.push({name:file.name,reason:error.message});}
       }
+      let saved=0;
       if(incoming.length){
-        const next=[...records],names=new Set(next.map(record=>record.name));
+        // Merge with the latest on-disk library after asynchronous conversion.
+        const next=storedRecords(),byName=new Map(next.map(record=>[record.name,record]));
         const now=new Date().toISOString();
         for(const item of incoming){
-          let name=item.name,suffix=2;
-          while(names.has(name))name=item.name+' ('+(suffix++)+')';
-          names.add(name);
-          next.push({...item,name,id:id(),createdAt:now,updatedAt:now});
+          let name=item.name,suffix=1;
+          while(byName.has(name)&&byName.get(name).code!==item.code){
+            const ending=' ('+(++suffix)+')';
+            name=item.name.slice(0,100-ending.length)+ending;
+          }
+          if(byName.has(name))continue;
+          const record={...item,name,id:id(),createdAt:now,updatedAt:now};
+          next.push(record);byName.set(name,record);saved++;
         }
-        const category=$('preset-category');
-        category.value='milkdrop';$('preset-search').value='';
-        persist(next);
+        persist(next,{showImports:true,changed:saved>0});
       }
-      milkdropStatus.textContent=[incoming.length+' / '+files.length+'',...failed].join(' · ');
-    }catch(error){milkdropStatus.textContent='Importação cancelada: '+error.message;}
-    finally{milkdropButton.disabled=false;}
-  };
+      importResult={saved,duplicates:incoming.length-saved,failed};
+    }catch(error){
+      importResult={message:error.name==='QuotaExceededError'?
+        'Sem espaço neste navegador. Os presets anteriores foram mantidos.':
+        'Não foi possível salvar os presets neste navegador.',failed};
+    }finally{
+      pendingFiles=[];
+      milkdropButton.disabled=false;
+      reportImport();
+      $('panel-explore').scrollTop=0;
+    }
+  }
   $('local-export').onclick=()=>{
     const blob=new Blob([JSON.stringify({format:'avs-lab-presets',version:1,presets:records},null,2)],{type:'application/json'});
     const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='meus-presets-avs.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);

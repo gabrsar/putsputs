@@ -41,7 +41,7 @@ const bass=strengths[0]??0;
 ctx.save();
 ctx.translate(hw*.5,hh*.5);
 ctx.rotate(historyDt*(a.presetParams?.historySpin??1)*(.022+.030*bass));
-ctx.scale(Math.exp(historyDt*.027),Math.exp(historyDt*.043));
+ctx.scale(Math.exp(historyDt*(a.presetParams?.ribbonHorizontalSpread??.027)),Math.exp(historyDt*(a.presetParams?.ribbonVerticalSpread??.043)));
 ctx.globalAlpha=Math.exp(-historyDt/(a.presetParams?.ribbonMemory??6));
 ctx.drawImage(front.canvas,-hw*.5,-hh*.5,hw,hh);
 ctx.restore();

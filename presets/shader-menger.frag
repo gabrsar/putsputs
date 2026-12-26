@@ -1,5 +1,27 @@
 #version 300 es
 precision highp float;
+uniform float mengerTravelRate; // @slider -2.4 2.4 0.01 0.23
+uniform float mengerFreefallSpeed; // @slider -12 12 0.1 1.55
+uniform float mengerFreefallRate; // @slider -12 12 0.1 1.35
+uniform float mengerPulseDistance; // @slider -30 50 0.1 8
+uniform float mengerPulseSpeed; // @slider -40 40 0.1 5
+uniform float mengerFogDepth; // @slider -3 5 0.01 0.6
+uniform float mengerRayDistance; // @slider -16 32 0.1 6
+uniform float mengerMistR; // @slider -1.5 2.5 0.01 0.02
+uniform float mengerMistG; // @slider -1.5 2.5 0.01 0.105
+uniform float mengerMistB; // @slider -1.5 2.5 0.01 0.18
+uniform float mengerTidalMistR; // @slider -1.5 2.5 0.01 0.008
+uniform float mengerTidalMistG; // @slider -1.5 2.5 0.01 0.051
+uniform float mengerTidalMistB; // @slider -1.5 2.5 0.01 0.067
+uniform float mengerDiagramMistR; // @slider -1.5 2.5 0.01 0.005
+uniform float mengerDiagramMistG; // @slider -1.5 2.5 0.01 0.016
+uniform float mengerDiagramMistB; // @slider -1.5 2.5 0.01 0.041
+uniform float mengerColdMetalR; // @slider -1.5 2.5 0.01 0.12
+uniform float mengerColdMetalG; // @slider -1.5 2.5 0.01 0.42
+uniform float mengerColdMetalB; // @slider -1.5 2.5 0.01 0.52
+uniform float mengerWarmMetalR; // @slider -1.5 2.5 0.01 0.82
+uniform float mengerWarmMetalG; // @slider -1.5 2.5 0.01 0.46
+uniform float mengerWarmMetalB; // @slider -1.5 2.5 0.01 0.19
 // @optics shader-menger
 uniform bool iLensHDR;
 uniform int iDetailReduction; // 0 keeps full detail in standalone GLSL hosts.
@@ -79,7 +101,7 @@ vec3 followOpening(float travel){
 void main(){
     vec2 uv = (gl_FragCoord.xy-.5*iResolution.xy)/iResolution.y;
   uv /= sceneZoom;
-    float travel = .23*iTravel.x;
+    float travel = mengerTravelRate*iTravel.x;
     float turn = fract(travel);
     // Accelerate down the straight, bank and look into the next opening.
     float phase = travel - .044*sin(6.2831853*turn);
@@ -87,8 +109,8 @@ void main(){
 
     vec3 target = flight(phase + lookAhead + .05*iBands.y);
     if(hasOption(1)){
-        float fall=mod(iTravel.x*1.35,6.2831853);
-        eye=vec3(.085*cos(fall),-1.55*iTravel.x,.085*sin(fall));
+        float fall=mod(iTravel.x*mengerFreefallRate,6.2831853);
+        eye=vec3(.085*cos(fall),-mengerFreefallSpeed*iTravel.x,.085*sin(fall));
         target=eye+vec3(-.21*sin(fall),-1.,.21*cos(fall));
     }
     if(hasOption(2)){
@@ -124,11 +146,11 @@ void main(){
         if(stepSize<epsilon){hit=true;surfaceDistance=stepSize;break;}
         z += stepSize;
         shadow += 1.;
-        if(z>6.) break;
+        if(z>mengerRayDistance) break;
     }
-    vec3 mist = vec3(.02,.105,.18);
-    if(tidal)mist=vec3(.008,.051,.067);
-    if(diagram)mist=vec3(.005,.016,.041);
+    vec3 mist = vec3(mengerMistR,mengerMistG,mengerMistB);
+    if(tidal)mist=vec3(mengerTidalMistR,mengerTidalMistG,mengerTidalMistB);
+    if(diagram)mist=vec3(mengerDiagramMistR,mengerDiagramMistG,mengerDiagramMistB);
     vec3 rgb = mist;
     if(hit){
         vec3 p = eye + dir*z;
@@ -146,13 +168,13 @@ void main(){
         vec3 seams = abs(fract(4.5*p)-.5)/4.5;
         // Cross-sections light in sequence toward the next portal.
         float seam = 1.-smoothstep(.001,.004+epsilon,min(seams.x,min(seams.y,seams.z)));
-        float wave = .5+.5*cos(8.*z-5.*iTravel.x),wave2=wave*wave;
+        float wave = .5+.5*cos(mengerPulseDistance*z-mengerPulseSpeed*iTravel.x),wave2=wave*wave;
         float pulse = wave2*wave2*wave;
         if(diagram){
             vec3 ink=mix(vec3(.04,.31,.70),vec3(.38,.84,1.),smoothstep(-.6,.6,n.y));
             rgb=mist+ink*(.058*diffuse+.25*rim+seam*(.28+.46*iBands.z)*(.52+pulse))*occlusion;
         }else{
-            vec3 metal = mix(vec3(.12,.42,.52),vec3(.82,.46,.19),smoothstep(-.55,.55,n.z+n.x*.62));
+            vec3 metal = mix(vec3(mengerColdMetalR,mengerColdMetalG,mengerColdMetalB),vec3(mengerWarmMetalR,mengerWarmMetalG,mengerWarmMetalB),smoothstep(-.55,.55,n.z+n.x*.62));
             if(tidal)metal=mix(vec3(.021,.16,.26),vec3(.16,.49,.31),smoothstep(-.55,.55,n.y+n.z*.62));
             metal *= vec3(1.+.42*iBands.x,1.+.22*iBands.y,1.+.45*iBands.z);
             rgb = metal*(diffuse+.32*facing)*occlusion*exp(-.022*shadow);
@@ -170,7 +192,7 @@ void main(){
             rgb+=mix(metal,vec3(.88,.95,1.),.38)*edgeTint*polimento*.32;
             rgb+=mix(metal,vec3(.78,.94,1.),.55)*sheen*polimento*(.52+.28*iBands.y);
         }
-        rgb = mix(rgb,mist,1.-exp(-.6*z*z));
+        rgb = mix(rgb,mist,1.-exp(-mengerFogDepth*z*z));
     }
     if(iLensHDR){
         float coc=hit&&!diagram?desfoque*clamp(1.6*(1.-foco/max(.01,z*dot(dir,forward))),-1.,1.):0.;

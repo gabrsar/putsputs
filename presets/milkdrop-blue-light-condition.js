@@ -165,7 +165,8 @@ MilkDrop.draw(p,a,s,s.milkdropPreset ??= {
   ],
   "init_eqs_str": "a.vol=0;a.mtime=0;a.q1=0;a.dt=0;a.mytime=0;a.contvol=0;a.q2=0;a.q3=0;",
   "frame_eqs_str": "a.decay=.999;a.wrap=Math.sin(10*a.time);a.mv_dx=a.bass;a.vol=.55*(a.bass+a.mid+a.treb);a.vol*=a.vol;a.mtime+=.01*a.vol*div(48,a.fps);a.q1=.5*a.mtime;a.dt=div(1,a.fps);a.mytime+=a.dt;a.contvol=Math.min(Math.max(.5,(1-.5*a.dt)*a.contvol+.5*a.dt*(a.bass+a.mid+a.treb)*.133),2);a.q2=a.contvol;a.q3=a.mytime;a.echo_zoom=1+.01*a.vol;a.sx=-.98;a.sy=-.99;a.solarize=above(Math.sin(200*a.time),0);",
-  "pixel_eqs_str": "a.zoom=1.005-div(a.rad,100);a.rot=div(a.rad,100);",
+  "putsPixelInputs": ["pixelRadialDolly", "pixelRadialTwist"],
+  "pixel_eqs_str": "a.zoom=1.005-div(a.rad,(a.puts_pixelRadialDolly??100));a.rot=div(a.rad,(a.puts_pixelRadialTwist??100));",
   "warp": "",
   "comp": ""
 });

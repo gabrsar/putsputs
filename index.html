@@ -35,7 +35,7 @@
     "image": "https://putsputs.com/assets/previews/presets_terrain-history.webp"
   }
 </script>
-<link rel="stylesheet" href="studio.css?v=07886ef1c4c3"><link rel="stylesheet" href="control-studio.css?v=6f37a98c8ad2"><link rel="stylesheet" href="onboarding.css?v=0171df9d0880"><script src="onboarding.js?v=08d86c4e54cf"></script>
+<link rel="stylesheet" href="studio.css?v=82f8dcbbfe7a"><link rel="stylesheet" href="control-studio.css?v=6f37a98c8ad2"><link rel="stylesheet" href="onboarding.css?v=0171df9d0880"><script src="onboarding.js?v=08d86c4e54cf"></script>
 <link rel="stylesheet" href="faq-audio.css?v=fe65e42051d9">
 <link rel="stylesheet" href="faq-feedback.css?v=afab6d43a910">
 </head>
@@ -60,13 +60,13 @@
 <a class="skip-link" href="#visual-screen">Pular para o visual</a>
 <header class="app-header"><div class="brand-menu"><button id="about-toggle" class="brand" type="button" aria-label="Sobre o putsputs" aria-haspopup="dialog" aria-controls="about-dialog" title="Sobre o putsputs"><span class="brand-wordmark" aria-hidden="true"><span class="brand-word">puts</span><span class="brand-word">puts</span></span></button>
 <a class="lab-header-link" href="/lab/" data-lab-link hidden>MilkDrop Lab</a>
-</div><div id="header-controls" class="header-controls"><div class="music-player" aria-label="Reprodução"><span id="source-label">Música de exemplo</span><button id="record-visual" class="icon-button" type="button" aria-label="Gravar visual com áudio" aria-pressed="false">
+</div><div id="header-controls" class="header-controls"><div class="music-player" aria-label="Reprodução"><span id="source-label">Música de exemplo</span><div class="recording-controls"><button id="record-stop" type="button" aria-label="Parar e baixar" hidden><span id="record-time" dir="ltr" data-i18n-ignore></span></button><button id="record-visual" class="icon-button" type="button" aria-label="Gravar visual com áudio" aria-pressed="false">
  <svg width="20" height="20" viewBox="0 0 24 24" aria-hidden="true">
   <circle cx="12" cy="12" r="10" stroke="currentColor" stroke-width="1.6" fill="none"/>
   <rect x="6" y="6" width="12" height="12" rx="6" fill="#ff626c"/>
   <path d="M4 4 20 20" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
  </svg>
-</button>
+</button></div>
 <button id="track-picker" class="track-picker" aria-label="Escolher fonte de áudio" aria-describedby="source-label track-title playback-status" aria-expanded="false" aria-controls="source-panel"><svg class="icon audio-source-icon" aria-hidden="true"><use id="track-source-icon" href="#i-audio-music"/></svg><span id="audio-signal" hidden></span><span class="track-info"><span id="track-title">Pulso</span><small id="track-credit"></small></span><span class="track-picker-demo" aria-hidden="true"><span>Escolha seu áudio</span><span><svg class="icon audio-source-icon"><use href="#i-sound"/></svg><span>Tocando música de exemplo</span></span></span></button>
 <div id="music-volume-control"><button id="music-mute" class="icon-button" type="button" aria-controls="music-volume-popover" aria-label="Ligar som" title="Ligar / desligar som"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mute"/></svg></button><div id="music-volume-popover" class="music-volume-popover" hidden><input id="music-volume" aria-orientation="vertical" type="range" min="0" max="100" value="40" aria-label="Volume"><output id="music-volume-value" for="music-volume" aria-hidden="true">40%</output></div></div><button id="party" type="button" aria-haspopup="dialog" aria-pressed="false" aria-label="Modo festa" title="Modo festa">
 <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -149,6 +149,12 @@
 </section>
 </dialog>
 <span class="fullscreen-wordmark" aria-hidden="true">putsputs</span>
+<button id="quality-indicator" type="button" hidden aria-expanded="false" aria-label="Qualidade reduzida para manter a fluidez" aria-describedby="quality-details">
+ <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+  <path d="M4.2 18a9 9 0 1 1 15.6 0M12 5v2M5.8 8.7l1.4 1.4m9.6 0 1.4-1.4M12 15l-3-3.5"/><circle cx="12" cy="15" r="1"/>
+ </svg>
+ <span id="quality-details" data-i18n-ignore></span>
+</button>
 <div id="fullscreen-audio" class="fullscreen-audio">
 <button id="fullscreen-track-picker" class="fullscreen-audio-source" type="button" aria-label="Escolher fonte de áudio" aria-describedby="fullscreen-source-kind fullscreen-source-title" aria-expanded="false" aria-controls="source-panel">
 <svg class="icon audio-source-icon" aria-hidden="true"><use id="fullscreen-source-icon" href="#i-audio-music"/></svg>
@@ -173,9 +179,6 @@
  <span id="share-status" class="stage-notice" role="status"></span>
  <div id="shortcut-status" class="stage-notice" role="status" data-i18n-ignore></div>
 </div>
-<div class="recording-controls">
- <button id="record-stop" type="button" aria-label="Parar e baixar" hidden><span id="record-time" dir="ltr" data-i18n-ignore></span></button>
-</div>
 <div class="preset-deck">
 <div class="visual-heading" data-settings-level="0"><div class="preset-title-row"><h1 id="visual-title">putsputs · Visualizador de música online</h1>
 <button id="stage-star" class="stage-action" aria-label="Favoritar visual" aria-pressed="false">☆</button>
@@ -197,9 +200,10 @@
 <aside id="play-panel" class="side-panel" aria-labelledby="cs-title" hidden><section id="control-studio" aria-labelledby="cs-title" hidden></section></aside>
 <!-- Live controls shared by the renderer, quick choices and inspector. -->
 <div id="settings-inputs" hidden inert><output id="live-quality"></output>
+ <input id="quality-notices" type="checkbox" checked>
   <div id="quick-filters" role="group" aria-label="Filtros" popover>
   <div id="preset-filters"></div>
-  <label class="field">Iluminação do palco<select id="stage-lighting"><option value="normal">Normal</option><option value="night">Noturno</option><option value="dark">DARK</option></select></label>
+  <label class="field">Iluminação do palco<select id="stage-lighting"><option value="normal">Normal</option><option value="night">Noturno</option><option value="dark">Escuro</option></select></label>
   </div>
   <label class="field">Cores do palco<select id="stage-palette"><option value="original">Originais</option><option value="dynamic">Dinâmica</option><option value="sepia">Sépia</option><option value="gray">Preto e branco</option><option value="dither">Dithering</option><option value="night">Noturno</option><option value="custom">Uma cor</option></select></label>
   <input id="stage-tint" type="hidden" value="#6fdacf">
@@ -339,6 +343,12 @@ Exportar biblioteca cria um backup em JSON.</pre></details></div><span id="draft
         <p>Sim! Quando “Compartilhar visual” estiver disponível, use o botão pra enviar ou copiar o link com os ajustes do visual. A música fica com você. Quem abrir o link pode colocar o próprio som.</p>
       </details>
       <details>
+        <summary>Posso importar meus presets do MilkDrop?</summary>
+        <p>Sim! Arraste um ou mais arquivos .milk pro visual ou pra biblioteca. Se preferir, toque em “Importar .milk” e escolha os arquivos.</p>
+        <p>O PutsPuts salva os visuais neste navegador. Quando voltar, abra a biblioteca e escolha “Meus presets” ou “MilkDrop”. Guarde os arquivos originais pra usar em outro aparelho ou recuperar os visuais se limpar os dados do site.</p>
+        <div class="faq-actions"><button type="button" data-faq-milkdrop>Importar .milk</button></div>
+      </details>
+      <details>
         <summary>Posso criar um estilo do zero?</summary>
         <p>Pode! No MilkDrop Lab, abra “Painéis” → “Exercícios”. Escolha um exercício, carregue o visual inicial e veja como cada mudança aparece na tela.</p>
         <div class="faq-actions"><a href="/lab/" target="_blank" rel="noopener">MilkDrop Lab</a></div>
@@ -456,9 +466,15 @@ Exportar biblioteca cria um backup em JSON.</pre></details></div><span id="draft
    <div class="preset-navigation"><button id="preset-prev" aria-label="Preset anterior"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-visual-back"/></svg></button><select id="preset" aria-label="Preset"></select><button id="preset-next" aria-label="Próximo preset"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-visual-forward"/></svg></button></div>
 
    <button id="resume-visual" class="text-button" hidden>Retomar último visual</button><div id="session-options" class="library-session" hidden><label class="check-field"><input id="shuffle-reading" type="checkbox"> Variar agrupamento e escala</label><div class="library-meta"><small id="enabled-count">Ativos no shuffle</small><div><button class="text-button" id="presets-enable-all">Ativar todos</button><button class="text-button" id="presets-disable-all">Limpar</button></div></div></div>
-   <button type="button" class="text-button" id="milkdrop-import">Arraste arquivos .milk para qualquer lugar da tela para importar presets MilkDrop.</button>
-   <input id="milkdrop-file" type="file" accept=".milk" multiple hidden>
-   <small id="milkdrop-status" role="status" hidden></small>
+   <div class="milkdrop-upload">
+    <button type="button" id="milkdrop-import" aria-describedby="milkdrop-hint">
+     <svg class="icon" aria-hidden="true" viewBox="0 0 24 24"><path d="M12 16V3m-5 5 5-5 5 5M4 15v5h16v-5"/></svg>
+     <span>Importar .milk</span>
+    </button>
+    <small id="milkdrop-hint">Arraste presets do MilkDrop aqui pra salvar neste navegador.</small>
+    <input id="milkdrop-file" type="file" accept=".milk" multiple hidden>
+    <small id="milkdrop-status" role="status" data-i18n-ignore hidden></small>
+   </div>
    <small id="milkdrop-archive-status" role="status" hidden></small>
    <div class="library-meta" id="milkdrop-archive-pages" hidden>
     <button type="button" id="milkdrop-archive-prev">Anterior</button>
@@ -518,8 +534,8 @@ if(new URLSearchParams(location.search).get('from')==='lab'){
 <script src="live-analysis.js?v=001aa86b3848"></script>
 <script src="shader-host.js?v=6189eaadf293"></script>
 <script src="visual-recorder.js?v=9f7e90c7e7b6"></script>
-<script src="editor.js?v=0feb21862c5e"></script><script src="audio-groups.js?v=e88d9f583145"></script><script src="visual-transition.js?v=5e76ed1eaa04"></script><script src="input-parameters.js?v=71d2ae066912"></script><script src="rhythm-analysis.js?v=ec727bc5a6a9"></script><script src="music-window.js?v=c5c5fa598fc7"></script><script src="stereo-analysis.js?v=c7965fb9724f"></script><script src="shader-finish.js?v=d5ce0e73965e"></script><script src="history-decay.js?v=3790685b5ed3"></script><script src="feedback-compositor.js?v=b54b575f6180"></script><script src="fire-pilot.js?v=b380a441eeb0"></script><script type="application/json" data-preset-src="ink-sketches.js?v=ebcd0c586471"></script><script type="application/json" data-preset-src="ink-sheet.js?v=90c00d0fc519"></script><script type="application/json" data-preset-src="chladni.js?v=665a5fb47a54"></script><script type="application/json" data-preset-src="chladni-3d.js?v=52ea8719afcd"></script><script src="shader-studio.js?v=9c7ae6fd1214"></script><script src="local-music.js?v=acd4ab10b122"></script><script src="milkdrop.js?v=94b9873a66c1"></script><script src="stage-color-picker.js?v=c18efe4911f7"></script><script src="control-descriptions.js?v=733fe61de141"></script><script src="control-scale.js?v=4903562f154e"></script><script src="asas-defaults.js"></script><script src="dj-controls.js?v=6d09357ed351"></script><script src="dj-presets.js?v=008ff6f370c0"></script><script src="preset-details.js?v=046fba4bf8d0"></script><script src="control-studio.js?v=ec83e6bd441e"></script><script src="preset-settings.js?v=e8d40b324273"></script><script src="render-quality.js?v=0a0d859dc8d9"></script><script src="app.js?v=6e325e955bc2"></script><script src="preview-analysis.js?v=6a9f4ba38545"></script><script src="remote-audio.js?v=6f0f7a74be1b"></script><script src="capture-health.js?v=d2a48f982b95"></script><script src="external-script.js?v=9dcc06ecb20e"></script><script src="spectral-physics.js?v=e791b443911e"></script><script src="vfd-core.js?v=60a8f13626a1"></script><script type="application/json" data-preset-src="vfd-plates.js?v=598d551a3c8f"></script><script type="application/json" data-preset-src="vfd-optics.js?v=959ad6e85c8b"></script><script type="application/json" data-preset-src="vfd-output.js?v=2f6abc6c9181"></script>
-<script type="application/json" data-preset-src="vfd-glass.js?v=270b0df8da41"></script><script type="application/json" data-preset-src="kaleido-folds.js?v=b85b7eb18f30"></script><script type="application/json" data-preset-src="mograph.js?v=5e10c120e0fb"></script><script type="application/json" data-preset-src="wireframe.js?v=68ba059b6142"></script><script src="presets/lab-catalog.js?v=663e3c20c93e"></script><script src="preset-dependencies.js?v=2a0307233393"></script><script src="preset-library.js?v=7b22dc01d564"></script><script src="local-presets.js?v=d483b6cb9fe9"></script><script src="tracks.js?v=dd4a127602e4"></script><script>if(['localhost','127.0.0.1','[::1]'].includes(location.hostname))document.write('<script src="tracks.local.js?v=9bc32a9e26fa"><\/script>');</script><script src="playback-session.js?v=e4217370958e"></script><script src="pause-transition.js?v=32d24b6b0ab8"></script><script src="player.js?v=c3841548f59b"></script><script src="stage-atmosphere.js?v=8dd424e8bbd2"></script><script src="preset-previews.js?v=165d7031cb66"></script><script src="capture-browser.js?v=e415adc4b539"></script><script src="capture-guide.js?v=5050f8c75a0d"></script><script src="preset-links.js?v=d143008dc436"></script><script src="usage.js?v=249238acdede"></script><script src="studio-ui.js?v=54dbcf403729"></script><script src="i18n.js?v=86f5a2b48a9a"></script><script src="control-hints.js?v=656231426c37"></script><script src="tab-tour.js?v=b0778778c38c"></script>
+<script src="editor.js?v=0feb21862c5e"></script><script src="audio-groups.js?v=e88d9f583145"></script><script src="visual-transition.js?v=5e76ed1eaa04"></script><script src="input-parameters.js?v=71d2ae066912"></script><script src="rhythm-analysis.js?v=ec727bc5a6a9"></script><script src="music-window.js?v=c5c5fa598fc7"></script><script src="stereo-analysis.js?v=c7965fb9724f"></script><script src="shader-finish.js?v=d5ce0e73965e"></script><script src="history-decay.js?v=3790685b5ed3"></script><script src="feedback-compositor.js?v=b54b575f6180"></script><script src="fire-pilot.js?v=b380a441eeb0"></script><script type="application/json" data-preset-src="ink-sketches.js?v=ebcd0c586471"></script><script type="application/json" data-preset-src="ink-sheet.js?v=90c00d0fc519"></script><script type="application/json" data-preset-src="chladni.js?v=665a5fb47a54"></script><script type="application/json" data-preset-src="chladni-3d.js?v=52ea8719afcd"></script><script src="shader-studio.js?v=9c7ae6fd1214"></script><script src="local-music.js?v=acd4ab10b122"></script><script src="milkdrop.js?v=94b9873a66c1"></script><script src="stage-color-picker.js?v=c18efe4911f7"></script><script src="control-descriptions.js?v=733fe61de141"></script><script src="control-scale.js?v=4903562f154e"></script><script src="asas-defaults.js"></script><script src="controls-native.js"></script><script src="controls-milk-pixels.js"></script><script src="controls-fragments.js"></script><script src="controls-variants.js"></script><script src="controls-scenes.js"></script><script src="controls-vortices.js"></script><script src="dj-controls.js?v=6d09357ed351"></script><script src="dj-presets.js?v=008ff6f370c0"></script><script src="preset-details.js?v=046fba4bf8d0"></script><script src="control-studio.js?v=ec83e6bd441e"></script><script src="preset-settings.js?v=9b1c80ad764e"></script><script src="render-quality.js?v=0a0d859dc8d9"></script><script src="app.js?v=031d58c11606"></script><script src="preview-analysis.js?v=6a9f4ba38545"></script><script src="remote-audio.js?v=6f0f7a74be1b"></script><script src="capture-health.js?v=d2a48f982b95"></script><script src="external-script.js?v=9dcc06ecb20e"></script><script src="spectral-physics.js?v=e791b443911e"></script><script src="vfd-core.js?v=60a8f13626a1"></script><script type="application/json" data-preset-src="vfd-plates.js?v=598d551a3c8f"></script><script type="application/json" data-preset-src="vfd-optics.js?v=959ad6e85c8b"></script><script type="application/json" data-preset-src="vfd-output.js?v=2f6abc6c9181"></script>
+<script type="application/json" data-preset-src="vfd-glass.js?v=270b0df8da41"></script><script type="application/json" data-preset-src="kaleido-folds.js?v=b85b7eb18f30"></script><script type="application/json" data-preset-src="mograph.js?v=5e10c120e0fb"></script><script type="application/json" data-preset-src="wireframe.js?v=68ba059b6142"></script><script src="presets/lab-catalog.js?v=663e3c20c93e"></script><script src="preset-dependencies.js?v=2a0307233393"></script><script src="preset-library.js?v=1b829563f421"></script><script src="local-presets.js?v=0d2070109d2e"></script><script src="tracks.js?v=dd4a127602e4"></script><script>if(['localhost','127.0.0.1','[::1]'].includes(location.hostname))document.write('<script src="tracks.local.js?v=9bc32a9e26fa"><\/script>');</script><script src="playback-session.js?v=e4217370958e"></script><script src="pause-transition.js?v=32d24b6b0ab8"></script><script src="player.js?v=c3841548f59b"></script><script src="stage-atmosphere.js?v=8dd424e8bbd2"></script><script src="preset-previews.js?v=165d7031cb66"></script><script src="capture-browser.js?v=e415adc4b539"></script><script src="capture-guide.js?v=5050f8c75a0d"></script><script src="preset-links.js?v=d143008dc436"></script><script src="usage.js?v=249238acdede"></script><script src="studio-ui.js?v=8125ab4a9ad4"></script><script src="i18n.js?v=ac2103d018a9"></script><script src="control-hints.js?v=656231426c37"></script><script src="tab-tour.js?v=b0778778c38c"></script>
 <script src="faq-audio.js?v=755f7e112ac4"></script>
 <script src="faq-feedback.js?v=34290162a8d1"></script>
 </body></html>

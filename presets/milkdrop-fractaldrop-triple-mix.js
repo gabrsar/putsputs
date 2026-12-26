@@ -130,7 +130,8 @@ MilkDrop.draw(p,a,s,s.milkdropPreset ??= {
     }
   ],
   "init_eqs_str": "a.movement=0;a.q1=0;",
-  "frame_eqs_str": "a.movement=a.movement+.1*Math.max(0,a.bass+a.bass_att-2)+.15*pow(a.bass,3)+.005;a.q1=a.movement;a.monitor=a.q1;",
+  "putsFrameInputs": ["frameProgressAttack", "frameProgressThreshold", "frameProgressBass", "frameProgressIdle"],
+  "frame_eqs_str": "a.movement=a.movement+(a.puts_frameProgressAttack??.1)*Math.max(0,a.bass+a.bass_att-(a.puts_frameProgressThreshold??2))+(a.puts_frameProgressBass??.15)*pow(a.bass,3)+(a.puts_frameProgressIdle??.005);a.q1=a.movement;a.monitor=a.q1;",
   "pixel_eqs_str": "",
   "pixel_eqs": "",
   "warp": " shader_body { \n  vec3 ret_1;\n  vec4 tmpvar_2;\n  tmpvar_2 = texture (sampler_main, uv);\n  ret_1 = (tmpvar_2.xyz + ((tmpvar_2.xyz - \n    ((texture (sampler_blur1, uv).xyz * scale1) + bias1)\n  ) * 0.5));\n  ret_1 = (ret_1 * 0.9);\n  ret_1 = (ret_1 + ((\n    ((texture (sampler_noise_lq, ((\n      (uv_orig * texsize.xy)\n     * \n      (texsize_noise_lq.zw * 0.4)\n    ) + rand_frame.xy)).xyz - 0.5) / 256.0)\n   * 12.0) * clamp (\n    (treb_att - 1.0)\n  , 0.0, 1.0)));\n  vec3 tmpvar_3;\n  tmpvar_3 = mix (ret_1, vec3(dot (ret_1, vec3(0.32, 0.49, 0.29))), vec3(0.08, 0.08, 0.08));\n  ret_1 = tmpvar_3;\n  vec4 tmpvar_4;\n  tmpvar_4.w = 1.0;\n  tmpvar_4.xyz = tmpvar_3;\n  ret = tmpvar_4.xyz;\n }",

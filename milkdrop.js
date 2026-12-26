@@ -269,12 +269,29 @@ const MilkDrop = (() => {
  ].map(([key,label,min,max,step,hint])=>({key,label,min,max,step,hint}));
  // An offset is a signed change in the native unit, sampled after this
  // frame's equation. Store it under a separate key so old saves stay fixed.
+ // Preserve hard edges for unit fractions, angles and positive divisors.
+ // A feedback translation or speed may extend beyond its initial rail.
+ const domains={
+  dx:[-.5,.5,true,true],dy:[-.5,.5,true,true],cx:[-1,2,true,true],cy:[-1,2,true,true],
+  sx:[.01,4,false,true],sy:[.01,4,false,true],warpscale:[.001,24,false,true],
+  warpanimspeed:[-10,10,true,true],wave_x:[-1,2,true,true],wave_y:[-1,2,true,true],
+  warp:[-8,8,true,true],wave_scale:[0,8,false,true],zoom:[.1,4,false,true],echo_zoom:[.1,4,false,true]
+ };
  const limits=new Map(controlRanges.map(f=>[f.key,[f.min,f.max]]));
  for(const [key,bounds] of Object.entries({
   decay:[0,1],zoom:[.1,4],rot:[-Math.PI,Math.PI],warp:[-8,8],
   echo_zoom:[.1,4],echo_alpha:[0,1],echo_orient:[0,3],gammaadj:[0,5],
   wave_a:[0,1],wave_r:[0,1],wave_g:[0,1],wave_b:[0,1],wave_scale:[0,8],wave_smoothing:[0,1]
  }))limits.set(key,bounds);
+ function domain(key,lo,hi){
+  const [min,max,openMin=false,openMax=false]=domains[key]??limits.get(key);
+  const suggested={min:lo,max:hi};
+  if(min===lo&&max===hi&&hi-lo===1){suggested.min=.05;suggested.max=.95;}
+  return {min,max,openMin,openMax,suggested,reason:openMin&&openMax?'':openMax?'Escala positiva.':min===0&&max===1?'Fração de 0 a 1.':'Limite do efeito.'};
+ }
+ for(const f of controlRanges)Object.assign(f,domain(f.key,f.min,f.max));
+ for(const [key,[min,max,openMin,openMax]] of Object.entries(domains))
+  limits.set(key,[openMin?-Infinity:min,openMax?Infinity:max]);
  function bounded(key,v){
   const [min,max]=limits.get(key);
   return Math.max(min,Math.min(max,key==='echo_orient'?Math.round(v):v));
@@ -282,13 +299,13 @@ const MilkDrop = (() => {
  function normalizeControls(values){
   const result={};
   for(const [id,v] of Object.entries(values??{})){
-   if(!Number.isFinite(v))continue;
-   const relative=id.startsWith('offset:'),key=relative?id.slice(7):id;
+   if(!Number.isFinite(Math.fround(v))||!Number.isFinite(v))continue;
+   const multiply=id.startsWith('factor:'),relative=multiply||id.startsWith('offset:'),key=relative?id.slice(7):id;
    if(!limits.has(key))continue;
    if(!relative)result[key]=bounded(key,v);
    else if(key!=='echo_orient'&&!Number.isFinite(values[key])){
-    const [min,max]=limits.get(key),span=max-min;
-    result[id]=Math.max(-span,Math.min(span,v));
+    if(multiply&&Number.isFinite(values['offset:'+key]))continue;
+    result[id]=v;
    }
   }
   return result;
@@ -296,12 +313,13 @@ const MilkDrop = (() => {
  function applyControls(frame,edits,computed){
   if(!edits)return;
   for(const id of Object.keys(edits)){
-   const relative=id.startsWith('offset:'),key=relative?id.slice(7):id;
+   const multiply=id.startsWith('factor:'),relative=multiply||id.startsWith('offset:'),key=relative?id.slice(7):id;
    if(!limits.has(key)||!Object.hasOwn(frame,key)||!Number.isFinite(edits[id]))continue;
    computed[key]=frame[key];
    if(relative){
-    if(edits[id]===0||!Number.isFinite(frame[key]))continue;
-    frame[key]=bounded(key,frame[key]+edits[id]);
+    if(edits[id]===(multiply?1:0)||!Number.isFinite(frame[key]))continue;
+    const result=multiply?frame[key]*edits[id]:frame[key]+edits[id];
+    if(Number.isFinite(Math.fround(result)))frame[key]=bounded(key,result);
    }else frame[key]=bounded(key,edits[id]);
   }
  }
@@ -324,15 +342,35 @@ const MilkDrop = (() => {
   // The runner has already saved its frame variables and collision state.
   const scales=Object.entries(preset.putsScales??{}).filter(([,keys])=>
    Array.isArray(keys)&&keys.every(k=>/^q(?:[1-9]|[12][0-9]|3[0-2])$/.test(k)));
+  const inputNames=names=>Array.isArray(names)
+   ?names.filter(name=>typeof name==='string'&&/^[a-z][a-z0-9]*$/i.test(name)).map(name=>[name,'puts_'+name])
+   :[];
+  const pixelInputs=inputNames(preset.putsPixelInputs);
+  const frameInputs=render.native?[]:inputNames(preset.putsFrameInputs);
+  const bindInputs=(target,names)=>{
+   for(const [name,key] of names){
+    const value=render.sampledParams?.[name];
+    if(Number.isFinite(value))target[key]=value;
+   }
+  };
   const evaluate=runner.runFrameEquations;
   runner.runFrameEquations=function(...args){
+   // JS frame inputs arrive with the current globals. The runner's list of
+   // persistent variables was established at init, with these inputs absent.
+   if(frameInputs.length){
+    args[0]={...args[0]};
+    bindInputs(args[0],frameInputs);
+   }
    const result=evaluate.apply(this,args),frame=result??this.mdVSFrame;
    if(frame){
+    for(const [,key] of frameInputs)delete frame[key];
     if(scales.length)for(const [name,keys] of scales){
      const factor=render.sampledParams?.[name];
      if(!Number.isFinite(factor)||factor===1)continue;
      for(const key of keys)if(Number.isFinite(frame[key]))frame[key]*=factor;
     }
+    // Pixel inputs only affect the rendered frame, after the state snapshot.
+    bindInputs(frame,pixelInputs);
     controls.frame=frame;
     applyControls(frame,params.milkAdjustments,controls.computed);
     if(controls.cue){
@@ -411,5 +449,5 @@ const MilkDrop = (() => {
   if(a.directWebGL&&a.presentWebGL)a.presentWebGL(render.canvas);
   else p.drawingContext.drawImage(render.canvas,0,0,p.width,p.height);
  }
- return {liveControls,controlRanges,normalizeControls,applyControls,cueValue,isPreset,ready,preload,labCode,labDrafts,importFile,archiveCatalog,archivePreset,draw,drawLook,looks,finish};
+ return {liveControls,controlRanges,domain,normalizeControls,applyControls,cueValue,isPreset,ready,preload,labCode,labDrafts,importFile,archiveCatalog,archivePreset,draw,drawLook,looks,finish};
 })();

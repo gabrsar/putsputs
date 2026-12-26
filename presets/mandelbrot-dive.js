@@ -638,7 +638,7 @@ s.hue+=step*glide('hueRate',(.13+.09*s.mid+.06*s.energy)
 const hue=s.hue;
 const contrast=1.83+1.12*noise(.69*s.colorTime+71)+.33*weight;
 function pigment(location,angle,gain){
-  const channel=offset=>.028+gain*Math.pow(.5+.5*Math.cos(angle+offset),2.2);
+  const channel=offset=>.028+gain*Math.pow(.5+.5*Math.cos(angle+offset),(a.presetParams?.divePaletteFocus??2.2));
   gl.uniform3f(location,channel(0),channel(-2.0944),channel(2.0944));
 }
 pigment(s.surface.shadow,hue,.78);

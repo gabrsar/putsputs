@@ -1,5 +1,16 @@
 #version 300 es
 precision highp float;
+uniform float electricFallHeight; // @slider -1.05 2.55 0.01 0.772
+uniform float electricFallBass; // @slider -0.6 0.6 0.001 0.046
+uniform float electricFallSway; // @slider -0.48 0.48 0.001 0.023
+uniform float electricFallRate; // @slider -12 12 0.1 0.83
+uniform float electricFiberCount; // @slider -172.5 327.5 0.1 66
+uniform float electricCasBlueR; // @slider -1.5 2.5 0.01 0.25
+uniform float electricCasBlueG; // @slider -1.5 2.5 0.01 0.51
+uniform float electricCasBlueB; // @slider -1.5 2.5 0.01 1
+uniform float electricCasCyanR; // @slider -1.5 2.5 0.01 0.045
+uniform float electricCasCyanG; // @slider -1.71 2.85 0.01 1.14
+uniform float electricCasCyanB; // @slider -1.5 2.5 0.01 1
 precision highp int;
 // @element-color 208 247 27
 uniform vec3 iResolution;
@@ -56,14 +67,14 @@ vec3 scene12(vec2 p) {
   float x=.5*p.x;
   float clock=.64*t;
   float axis=.011*sin(clock*.56)+.009*sin(clock*.91+1.8);
-  float base=.772-.046*low+.023*sin(clock*.83);
+  float base=electricFallHeight-electricFallBass*low+electricFallSway*sin(clock*electricFallRate);
   float slope=1.+.44*low;
   float guess=(x-axis)/(1.+slope*s12flare(y,base,.14));
   float hinge=base+.038*sin(8.1*guess+.6*clock+2.6)+.019*sin(12.7*guess-.36*clock+1.);
   float radius=.115+.023*sin(5.6*guess-.5*clock+3.4);
   float flare=slope*s12flare(y,hinge,radius);
   float u=(x-axis-.011*y*sin(guess*9.+clock*.5))/(1.+flare);
-  float fibre=66.*u+.33*sin(u*33.+.31*clock)+.19*sin(u*72.+.4);
+  float fibre=electricFiberCount*u+.33*sin(u*33.+.31*clock)+.19*sin(u*72.+.4);
   float footprint=max(.0001,length(vec2(dFdx(fibre),dFdy(fibre))));
 
   // Integrate distance along the fall and bend rather than restarting the
@@ -99,7 +110,7 @@ vec3 scene12(vec2 p) {
     power+=beat*(.18+.54*a)*(.5+note);
     float warm=.60*sin(id*.47-1.3)+.33*sin(id*.82+1.)+.43*sin(id*.178+2.7);
     float red=smoothstep(.13,.5,warm+1.68*(r-.54));
-    vec3 tint=mix(vec3(.25,.51,1.),vec3(.045,1.14,1.),a);
+    vec3 tint=mix(vec3(electricCasBlueR,electricCasBlueG,electricCasBlueB),vec3(electricCasCyanR,electricCasCyanG,electricCasCyanB),a);
     tint=mix(tint,vec3(.77,.29,1.),smoothstep(.64,1.,b));
     tint=mix(tint,mix(vec3(1.,.23,.12),vec3(1.,.89,.4),b),red);
     vec3 halo=mix(vec3(.122,.116,.556),vec3(.735,.059,.096),red);

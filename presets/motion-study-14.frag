@@ -1,5 +1,12 @@
 #version 300 es
 precision highp float;
+uniform float velvetBaseSpin; // @slider -12 12 0.1 1.17
+uniform float velvetTwistRate; // @slider -8 8 0.1 0.4
+uniform float velvetBandWidth; // @slider -0.425 0.735 0.001 0.107
+uniform float velvetKneeKick; // @slider -33 55 0.1 9
+uniform float velvetBackdropR; // @slider -1.5 2.5 0.01 0.006
+uniform float velvetBackdropG; // @slider -1.5 2.5 0.01 0.005
+uniform float velvetBackdropB; // @slider -1.5 2.5 0.01 0.018
 precision highp int;
 // @element-color 316
 uniform vec3 iResolution;
@@ -78,15 +85,15 @@ float s14Echo(vec4 hit, float x){
   return audioAmount*hit.y*exp(-4.6*hit.x)*bell(3.2*front);
 }
 vec3 scene14(vec2 p){
-  float phase=1.17*t-1.12+2.*smoothstep(0.,1.72,t)+.65*smoothstep(3.66,5.89,t);
+  float phase=velvetBaseSpin*t-1.12+2.*smoothstep(0.,1.72,t)+.65*smoothstep(3.66,5.89,t);
   float cy=1.4*p.y+phase;
   float sweep=p.x-.33*p.y-.55*sin(cy);
   float echo=s14Echo(iStrikes[0],sweep)+s14Echo(iStrikes[1],sweep);
   vec4 hit=iStrikes[0];
-  float kick=audioAmount*hit.y*exp(-9.*hit.x)*(1.-step(.5,hit.w));
+  float kick=audioAmount*hit.y*exp(-velvetKneeKick*hit.x)*(1.-step(.5,hit.w));
   float wash=pulse(2.1*sweep+.38*t);
   vec3 velvet=mix(vec3(.12,.034,.24),vec3(.018,.13,.24),wash);
-  vec3 col=vec3(.006,.005,.018)+velvet*(.12+.19*mid+.22*low+.56*echo)*bell(.6*p.y);
+  vec3 col=vec3(velvetBackdropR,velvetBackdropG,velvetBackdropB)+velvet*(.12+.19*mid+.22*low+.56*echo)*bell(.6*p.y);
   for(int k=0;k<11;k++){
     float i=float(k)-5.;
     float bend=cy-.049*i+.123*sin(2.87*i+.48*t+.83);
@@ -97,9 +104,9 @@ vec3 scene14(vec2 p){
     float slope=.33+1.4*(a*c+.16*(c*c-s*s));
     float invLen=inversesqrt(1.+slope*slope);
     float d=(p.x-x)*invLen;
-    float halfW=.107*(1.+.14*sin(2.12*i)+.32*low+.24*kick)*espessura;
+    float halfW=velvetBandWidth*(1.+.14*sin(2.12*i)+.32*low+.24*kick)*espessura;
     if(abs(d)>halfW+.012) continue;
-    float twist=1.57-.93*(cos(bend+.39)+.66)+(.91+.28*c)*sin(2.76*i+.73*bend+.53)+.11*sin(1.2*i+.4*t);
+    float twist=1.57-.93*(cos(bend+.39)+.66)+(.91+.28*c)*sin(2.76*i+.73*bend+.53)+.11*sin(1.2*i+velvetTwistRate*t);
     twist+=(.11+.46*mid)*sin(1.72*bend+2.24*i-.58*t);
     float w=halfW*abs(cos(twist))+.006;
     float edge=abs(d)-w;

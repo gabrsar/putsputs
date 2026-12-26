@@ -26,7 +26,7 @@ for (let i=0;i<72;i++) {
   c.moveTo(cx+dx*r*inner,cy+dy*r*inner);
   c.lineTo(cx+dx*r,cy+dy*r);
 }
-c.lineWidth=Math.max(.7,size*.001);
+c.lineWidth=Math.max(.7,size*(a.presetParams?.phaseGridThickness??.001));
 c.strokeStyle='#261c0d';
 c.stroke();
 c.textAlign='center';

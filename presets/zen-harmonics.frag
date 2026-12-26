@@ -1,5 +1,35 @@
 #version 300 es
 precision highp float;
+uniform float silkSwayBase; // @slider -2.225 2.375 0.01 0.18
+uniform float silkSwayFrequency; // @slider -7.5 12.5 0.1 1.65
+uniform float silkSwaySecond; // @slider -0.645 0.675 0.01 0.035
+uniform float silkPlainFoldDensity; // @slider -57.5 106.5 0.1 20
+uniform float silkPlainFoldRate; // @slider -6 6 0.01 0.38
+uniform float silkMirrorDensity; // @slider -62 114 0.1 24
+uniform float silkTiltDensity; // @slider -65 119 0.1 25
+uniform float silkBifocalDensity; // @slider -57.5 106.5 0.1 19
+uniform float silkCrossDensity; // @slider -45 83 0.1 14
+uniform float silkCrossGain; // @slider -1.05 1.75 0.01 0.22
+uniform float silkLaceRate; // @slider -2.8 2.8 0.01 0.18
+uniform float silkVignetteGain; // @slider -1.5 2.5 0.01 0.65
+uniform float silkTealShadeR; // @slider -1.5 2.5 0.01 0.126
+uniform float silkTealShadeG; // @slider -1.5 2.5 0.01 0.42
+uniform float silkTealShadeB; // @slider -1.5 2.5 0.01 0.43
+uniform float silkTealLightR; // @slider -1.5 2.5 0.01 0.29
+uniform float silkTealLightG; // @slider -1.5 2.5 0.01 0.57
+uniform float silkTealLightB; // @slider -1.5 2.5 0.01 0.62
+uniform float silkRoseShadeR; // @slider -1.5 2.5 0.01 0.36
+uniform float silkRoseShadeG; // @slider -1.5 2.5 0.01 0.21
+uniform float silkRoseShadeB; // @slider -1.5 2.5 0.01 0.43
+uniform float silkRoseLightR; // @slider -1.5 2.5 0.01 0.63
+uniform float silkRoseLightG; // @slider -1.5 2.5 0.01 0.4
+uniform float silkRoseLightB; // @slider -1.5 2.5 0.01 0.53
+uniform float silkUnderShadeR; // @slider -1.5 2.5 0.01 0.029
+uniform float silkUnderShadeG; // @slider -1.5 2.5 0.01 0.071
+uniform float silkUnderShadeB; // @slider -1.5 2.5 0.01 0.098
+uniform float silkUnderLightR; // @slider -1.5 2.5 0.01 0.079
+uniform float silkUnderLightG; // @slider -1.5 2.5 0.01 0.098
+uniform float silkUnderLightB; // @slider -1.5 2.5 0.01 0.147
 // @element-color 192
 
 uniform vec3 iResolution;
@@ -38,11 +68,11 @@ float silk(float phase) {
 }
 
 vec3 waves(int options, vec2 p, float t, float palettePhase, float bass, float mid) {
-  float sway = (.18 + .36 * waveDepth) * sin(1.65 * p.x - t);
-  sway += (.038 + .092 * waveDepth + .035 * bass) * sin(3.30 * p.x + .67 * t);
+  float sway = (silkSwayBase + .36 * waveDepth) * sin(silkSwayFrequency * p.x - t);
+  sway += (.038 + .092 * waveDepth + silkSwaySecond * bass) * sin(3.30 * p.x + .67 * t);
   sway += .025 * waveDepth * sin(4.95 * p.x + t + .90 * p.y);
   float sheet = p.y + sway;
-  float fold = sheet * 20. + .64 * sin(2.1 * p.x + .76 * t + 1.3 * p.y) - .38 * t;
+  float fold = sheet * silkPlainFoldDensity + .64 * sin(2.1 * p.x + .76 * t + 1.3 * p.y) - silkPlainFoldRate * t;
   if ((options & 4) != 0) {
     vec2 center = vec2(.30 * sin(.48 * t), .20 * cos(.54 * t));
     vec2 q = p - center;
@@ -51,17 +81,17 @@ vec3 waves(int options, vec2 p, float t, float palettePhase, float bass, float m
   } else if ((options & 8) != 0) {
     float mirroredY = sqrt(p.y * p.y + .004);
     sheet = mirroredY - .34 + (.12 + .27 * waveDepth) * sin(2.4 * p.x - t);
-    fold = 24. * sheet + 1.1 * sin(3.2 * p.x + .8 * t) - .55 * t;
+    fold = silkMirrorDensity * sheet + 1.1 * sin(3.2 * p.x + .8 * t) - .55 * t;
   } else if ((options & 16) != 0) {
     vec2 q = vec2(.82 * p.x + .57 * p.y, -.57 * p.x + .82 * p.y);
     sheet = q.y + (.15 + .34 * waveDepth) * sin(2.2 * q.x + t);
-    fold = 25. * sheet + 1.6 * sin(2.6 * q.x - .72 * t + 2.4 * q.y);
+    fold = silkTiltDensity * sheet + 1.6 * sin(2.6 * q.x - .72 * t + 2.4 * q.y);
   } else if ((options & 32) != 0) {
     float offset = .58 + .18 * sin(.46 * t);
     float left = length(p - vec2(-offset, .18));
     float right = length(p - vec2(offset, -.18));
     sheet = .64 * (left + right) - .83;
-    fold = 19. * sheet + (1. + 3. * waveDepth) * cos(4. * (left - right) - t)
+    fold = silkBifocalDensity * sheet + (1. + 3. * waveDepth) * cos(4. * (left - right) - t)
       - 1.2 * t + 1.8 * bass * sin(3. * sheet);
   }
   float veil = 1. - .58 * smoothstep(.10, 1.23, abs(sheet));
@@ -72,8 +102,8 @@ vec3 waves(int options, vec2 p, float t, float palettePhase, float bass, float m
 
   float glow = (.5 + .5 * cos(1.18 * p.x - 2.1 * sheet + .57 * t)) * veil;
   float tint = .5 + .5 * cos(palettePhase + .54 * p.x - .45 * sheet);
-  vec3 teal = mix(vec3(.126, .42, .43), vec3(.29, .57, .62), glow);
-  vec3 rose = mix(vec3(.36, .21, .43), vec3(.63, .40, .53), glow);
+  vec3 teal = mix(vec3(silkTealShadeR,silkTealShadeG,silkTealShadeB), vec3(silkTealLightR,silkTealLightG,silkTealLightB), glow);
+  vec3 rose = mix(vec3(silkRoseShadeR,silkRoseShadeG,silkRoseShadeB), vec3(silkRoseLightR,silkRoseLightG,silkRoseLightB), glow);
   vec3 light = mix(teal, rose, mix(.30, tint, colorDrift));
   if (dynamicColors()) {
     // Let each new crest emerge from the previous one through the valley.
@@ -81,18 +111,18 @@ vec3 waves(int options, vec2 p, float t, float palettePhase, float bass, float m
     vec3 dye = mix(elementColor(floor(strand)),elementColor(floor(strand)+1.),smoothstep(.22,.78,fract(strand)));
     light = (.48+.22*glow)*dye;
   }
-  vec3 shade = mix(vec3(.029, .071, .098), vec3(.079, .098, .147), glow);
+  vec3 shade = mix(vec3(silkUnderShadeR,silkUnderShadeG,silkUnderShadeB), vec3(silkUnderLightR,silkUnderLightG,silkUnderLightB), glow);
   vec3 painted = shade + light * veil * (.27 + .13 * valley + (.45 + .18 * mid) * bands);
   // Softly light just one shoulder of each silk fold.
   float roll=sin(fold)*bands*(1.-smoothstep(.35,1.4,fwidth(fold)));
   painted+=mix(light,vec3(.94,.84,.68),.36)*roll*veil*.17;
   painted*=1.-.11*veil*(1.-bands)*valley;
   if ((options & 2) != 0) {
-    float crossFold = 14. * (p.y - .38 * p.x) + 1.8 * sin(1.65 * p.x + .32 * t) + .31 * t;
+    float crossFold = silkCrossDensity * (p.y - .38 * p.x) + 1.8 * sin(1.65 * p.x + .32 * t) + .31 * t;
     vec3 crossLight = dynamicColors() ? .64*elementColor(floor(crossFold/TAU+.5),true) : light;
-    painted += crossLight * silk(crossFold) * .22 * (1. - .58 * bands);
+    painted += crossLight * silk(crossFold) * silkCrossGain * (1. - .58 * bands);
   }
-  float lead = fract((p.x + 2.4) * .19 - t * .18 + .12 * floor(fold / TAU + .5));
+  float lead = fract((p.x + 2.4) * .19 - t * silkLaceRate + .12 * floor(fold / TAU + .5));
   float lace = exp(-lead * 9.) * smoothstep(0.,.025,lead);
   painted += light * bands * lace * (.17 + .47 * mid);
 
@@ -240,7 +270,7 @@ void main() {
   else painted = waves(pattern, p, t, palettePhase, bass, mid);
   if ((options & 256) != 0) {
     float vignette = smoothstep(.24, 1.6, dot(uv, uv));
-    painted *= 1. - .65 * vignette;
+    painted *= 1. - silkVignetteGain * vignette;
   }
   color = vec4(painted, 1.);
 }

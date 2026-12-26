@@ -1,5 +1,10 @@
 #version 300 es
 precision highp float;
+uniform float filmGrainGain; // @slider -0.075 0.125 0.001 0.006
+uniform float filmMistReach; // @slider -55 97 0.1 17
+uniform float filmBackdropR; // @slider -1.5 2.5 0.01 0.027
+uniform float filmBackdropG; // @slider -1.5 2.5 0.01 0.018
+uniform float filmBackdropB; // @slider -1.5 2.5 0.01 0.028
 precision highp int;
 // @element-color 205
 uniform vec3 iResolution;
@@ -60,7 +65,7 @@ vec3 scene26(vec2 p){
   float y=651.-p.y*h;
   float x=(p.x+.57025*p.y)*h;
   float grit=hash(floor(gl_FragCoord.xy));
-  vec3 film=vec3(.027,.018,.028)+.006*(grit-.5);
+  vec3 film=vec3(filmBackdropR,filmBackdropG,filmBackdropB)+filmGrainGain*(grit-.5);
   float intensity=0.;
   vec3 coloured=vec3(0.);
 
@@ -113,7 +118,7 @@ vec3 scene26(vec2 p){
       float sigma=sqrt(w*w+.105*pixel*pixel);
       float core=exp2(-.72*sq(d/sigma))*w/sigma;
       float halo=bell(d/(4.2+5.*cloud+3.*glint));
-      float mist=bell(d/17.)*(1.-smoothstep(26.,52.,abs(d)));
+      float mist=bell(d/max(.001,abs(filmMistReach)))*(1.-smoothstep(26.,52.,abs(d)));
       float shine=(.766-.32*rough+.42*frost)*core+
         (.089+.19*cloud+.31*frost)*halo+(.023+.08*cloud+.105*frost)*mist;
       float lit=max(0.,shine)*head*(.50+.33*depth+.69*drive+.56*spectral+.48*high+1.15*glint);

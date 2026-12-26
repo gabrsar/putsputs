@@ -1,5 +1,16 @@
 #version 300 es
 precision highp float;
+uniform float enamelTiltAmp; // @slider -1.5 2.5 0.01 0.38
+uniform float enamelTiltSpeed; // @slider -8 8 0.1 0.51
+uniform float enamelSpinBase; // @slider -4 4 0.01 0.34
+uniform float enamelSpinSpread; // @slider -2 2 0.01 0.17
+uniform float enamelPhaseSpeed; // @slider -4 4 0.01 0.18
+uniform float motionVortexAmp; // @slider -6 6 0.01 0.84
+uniform float motionVortexFreq; // @slider -12 20 0.1 2.6
+uniform float motionVortexRate; // @slider -8 8 0.1 0.75
+uniform float motionRosetteRate; // @slider -2 2 0.01 0.12
+uniform float motionRosetteSway; // @slider -2.25 3.75 0.01 0.6
+uniform float motionRosetteSwayRate; // @slider -4 4 0.01 0.34
 // @element-color 171
 precision highp int;
 uniform vec3 iResolution;
@@ -82,11 +93,11 @@ float s02material(int i,vec2 q,float scale,float shadow){
   float seed=2.39996*depth+.45*(hash(vec2(depth+7.,iSceneSeed.z*53.))-.5);
   // Each FFT band advances its sphere along a continuous rotation.
   float t=iTime+iBandAdvance[(7*i+3)%18];
-  float speed=.34+.17*fract(seed*.73);
+  float speed=enamelSpinBase+enamelSpinSpread*fract(seed*.73);
   float z=sqrt(max(0.,1.-dot(q,q)));
   vec3 n=vec3(q,z);
   float spin=setting.x+speed*t*(i%2==0?1.:-1.);
-  float tilt=setting.y+.38*sin(.51*t-seed);
+  float tilt=setting.y+enamelTiltAmp*sin(enamelTiltSpeed*t-seed);
   n.xy=rot(-spin)*n.xy;
   n.xz=rot(tilt)*n.xz;
   n.xy=rot(seed+.23*t)*n.xy;
@@ -95,7 +106,7 @@ float s02material(int i,vec2 q,float scale,float shadow){
   float paint;
   if(kind<4. || i>=13){
     float cycles=(1.61+.06*sin(depth))*mix(1.,1.35,smoothstep(12.,15.,depth));
-    float phase=acos(clamp(n.z,-1.,1.))*cycles+setting.z+.18*t;
+    float phase=acos(clamp(n.z,-1.,1.))*cycles+setting.z+enamelPhaseSpeed*t;
     paint=coverage(phase,.25,aa*cycles);
   }else{
     float pattern=1.+floor(4.*hash(vec2(depth+3.,iSceneSeed.y*37.)));
@@ -157,11 +168,11 @@ void main(){
   p /= sceneZoom;
   float radius=length(p);
   float turn=radians(tableTilt);
-  if(Arranjo>.5 && Arranjo<1.5)turn+=.84*sin(2.6*radius-.75*iTime);
+  if(Arranjo>.5 && Arranjo<1.5)turn+=motionVortexAmp*sin(motionVortexFreq*radius-motionVortexRate*iTime);
   else if(Arranjo>1.5){
-    float sector=abs(mod(atan(p.y,p.x+1e-6)+.12*iTime,1.047198)-.523599);
+    float sector=abs(mod(atan(p.y,p.x+1e-6)+motionRosetteRate*iTime,1.047198)-.523599);
     p=radius*vec2(cos(sector),sin(sector));
-    turn+=.6*sin(.34*iTime);
+    turn+=motionRosetteSway*sin(motionRosetteSwayRate*iTime);
   }
   p=mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*p;
  color=vec4(clamp(scene02(p),0.,1.),1.);

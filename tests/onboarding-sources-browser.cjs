@@ -54,7 +54,7 @@ const fixture='assets/audio/brown-noise.mp3';
     await step('choose');
     await tap('.intro-sample');
    }else if(choice==='radio'){
-    assert.equal(await page.locator('.intro-note span').first().textContent(),'Quick demos! Give one a try!');
+    assert.equal(await page.locator('.intro-note span').first().textContent(),'Try a sample track!');
     await tap('.radio-station');
    }else{
     await tap('#system');

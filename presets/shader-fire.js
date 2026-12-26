@@ -262,7 +262,7 @@ const dt=Math.max(0,Math.min(.1,a.analysisDt??a.dt??1/60));
 const target=a.reducedMotion?0:Math.min(1,audio.attack[0]*.64+audio.body[0]*.56);
 s.fuel??=0;
 s.loft??=0;
-s.fuel+=(target-s.fuel)*(1-Math.exp(-dt/(target>s.fuel?.052:.29)));
+s.fuel+=(target-s.fuel)*(1-Math.exp(-dt/(target>s.fuel?(a.presetParams?.fireFuelAttack??.052):(a.presetParams?.fireFuelRelease??.29))));
 s.loft+=(s.fuel-s.loft)*(1-Math.exp(-dt/(s.fuel>s.loft?.24:.54)));
 s.combustion??=gl.getUniformLocation(program,'iCombustion');
 gl.uniform2f(s.combustion,s.fuel,s.loft);
@@ -320,7 +320,7 @@ if(pixelFire||fluidFire||brazier){
    }
   }
   for(let y=1;y<rows;y++){
-   const curl=brazier?wind+Math.sin(y*.061+t*1.3)*(1.2+fuel*1.1):0;
+   const curl=brazier?wind+Math.sin(y*.061+t*(a.presetParams?.fireBrazierCurlPace??1.3))*(1.2+fuel*1.1):0;
    for(let x=0;x<columns;x++){
     const at=y*columns+x;
     if(pixelFire){

@@ -17,6 +17,61 @@ uniform float desfoque; // @slider 0 1.5 0.05 0.75
 uniform float sceneZoom; // @slider 0.65 1.8 0.01 1
 uniform float opalSpectralGain; // @slider 0 2.5 0.05 1
 uniform float opalRise; // @slider -0.5 1 0.01 0.38
+uniform float ringDensity; // @slider 0 220 0.5 40
+uniform float ringSpeed; // @slider -8 8 0.01 0.7
+uniform float ringTwist; // @slider -32 32 0.05 3
+uniform float ringProfile; // @slider 0.02 64 0.1 6
+uniform float ringFloor; // @slider 0 0.5 0.001 0.035
+uniform float ringResponse; // @slider 0 4 0.01 0.38
+uniform float orbitBob; // @slider -1.5 1.5 0.01 0.28
+uniform float bobSpeed; // @slider -3 3 0.01 0.21
+uniform float orbitTilt; // @slider -0.8 0.8 0.01 0.12
+uniform float orbitPulse; // @slider -0.8 0.8 0.01 0.13
+uniform float filmDepth; // @slider 1 1800 0.5 355
+uniform float filmWave; // @slider -500 500 0.5 85
+uniform float shinePower; // @slider 0.1 200 0.5 20
+uniform float lightSpin; // @slider -3 3 0.01 0.39
+uniform float lightPitch; // @slider -3 3 0.01 0.76
+uniform float mistDecay; // @slider 1 320 0.5 90
+uniform float twistMovement; // @slider -0.8 0.8 0.001 0.07
+uniform float twistMids; // @slider -0.8 0.8 0.001 0.04
+uniform float ringTintR; // @slider 0 4 0.001 .22
+uniform float ringTintG; // @slider 0 4 0.001 .48
+uniform float ringTintB; // @slider 0 4 0.001 .77
+uniform float opalSkyR; // @slider 0 4 0.001 .009
+uniform float opalSkyG; // @slider 0 4 0.001 .005
+uniform float opalSkyB; // @slider 0 4 0.001 .028
+uniform float opalEdgeR; // @slider 0 4 0.001 .24
+uniform float opalEdgeG; // @slider 0 4 0.001 .79
+uniform float opalEdgeB; // @slider 0 4 0.001 .99
+uniform float ringFadeStart; // @slider 0 2 0.005 .10
+uniform float ringFadeSpan; // @slider 0.001 3 0.005 .35
+uniform float ringBin; // @slider 0 0.2 0.0001 .0012
+uniform float ringOctaves; // @slider -15 18 0.1 9
+uniform float twistSpeed; // @slider -5 5 0.01 .23
+uniform float twistAccent; // @slider -1 1 0.001 .025
+uniform float twistAccentRate; // @slider -5 5 0.01 .39
+uniform float twistBass; // @slider -2 2 0.005 .095
+uniform float orbitTiltRate; // @slider -6 6 0.01 .27
+uniform float orbitBalance; // @slider -2 2 0.005 .045
+uniform float orbitRange; // @slider 0.01 10 0.01 1.76
+uniform float orbitRangeSwing; // @slider -3 3 0.01 .22
+uniform float orbitRangeRate; // @slider -5 5 0.01 .23
+uniform float lightMids; // @slider -5 5 0.01 .95
+uniform float lightBass; // @slider -4 4 0.01 .32
+uniform float filmPitch; // @slider -36 36 0.05 6
+uniform float filmYaw; // @slider -36 36 0.05 4
+uniform float filmFold; // @slider -80 80 0.1 7
+uniform float filmSharpness; // @slider 0 2400 0.5 310
+uniform float haloX; // @slider -3 3 0.01 .31
+uniform float haloY; // @slider -3 3 0.01 .21
+uniform float haloFalloff; // @slider 0 150 0.1 8
+uniform float haloRed; // @slider 0 4 0.001 .03
+uniform float haloGreen; // @slider 0 4 0.001 .12
+uniform float haloBlue; // @slider 0 4 0.001 .17
+uniform float opalMistR; // @slider 0 2 0.001 .016
+uniform float opalMistG; // @slider 0 2 0.001 .008
+uniform float opalMistB; // @slider 0 2 0.001 .036
 out vec4 color;
 
 mat2 turn(float a){
@@ -51,9 +106,9 @@ void main(){
     float bass=smoothstep(.08,.94,iBands.x);
     float mids=smoothstep(.05,.82,iBands.y);
     float treble=smoothstep(.02,.60,iBands.z);
-    float range=1.76+.22*cos(.23*t)-.13*bass;
-    uv=turn(.12*sin(.27*iTravel.y)+.045*(mids-bass))*uv;
-    vec3 eye=range*normalize(vec3(cos(orbit),opalRise+.28*sin(t*.21),sin(orbit)));
+    float range=max(.001,orbitRange+orbitRangeSwing*cos(orbitRangeRate*t)-orbitPulse*bass);
+    uv=turn(orbitTilt*sin(orbitTiltRate*iTravel.y)+orbitBalance*(mids-bass))*uv;
+    vec3 eye=range*normalize(vec3(cos(orbit),opalRise+orbitBob*sin(t*bobSpeed),sin(orbit)));
     vec3 forward=normalize(-eye);
     vec3 side=normalize(cross(forward,vec3(0.,1.,0.)));
     vec3 up=cross(side,forward);
@@ -69,22 +124,22 @@ void main(){
     bool amber=hasOption(5);
     vec3 dir=normalize(.89*forward+uv.x*side+uv.y*up);
     // A small torsion crosses the folded facets over the course of the orbit.
-    float turnAmount=(.07+.04*mids)*sin(t*.23)+.025*sin(t*.39);
+    float turnAmount=(twistMovement+twistMids*mids)*sin(t*twistSpeed)+twistAccent*sin(t*twistAccentRate);
     if(amber)turnAmount+=.10*sin(t*.27)+.12*mids;
-    mat2 twist=turn(dobra+.095*iLook.z+turnAmount);
+    mat2 twist=turn(dobra+twistBass*iLook.z+turnAmount);
     float depth=max(.01,range-1.18);
     float haze=0.;
     float eps=.0004;
-    vec3 bg=vec3(.009,.005,.028)+vec3(.12,.025,.18)*exp(-4.*dot(uv,uv));
-    vec2 haloCenter=vec2(.31*cos(orbit),.21*sin(orbit));
-    bg+=vec3(.03,.12,.17)*bass*exp(-8.*dot(uv-haloCenter,uv-haloCenter));
+    vec3 bg=vec3(opalSkyR,opalSkyG,opalSkyB)+vec3(.12,.025,.18)*exp(-4.*dot(uv,uv));
+    vec2 haloCenter=vec2(haloX*cos(orbit),haloY*sin(orbit));
+    bg+=vec3(haloRed,haloGreen,haloBlue)*bass*exp(-haloFalloff*dot(uv-haloCenter,uv-haloCenter));
     if(hasOption(2)){
         float angle=atan(uv.y,uv.x+1e-7);
         float radius=length(uv);
         float lane=abs(angle)/3.14159265;
-        float amp=textureLod(iAudio,vec2(.0012*exp2(lane*9.),.5),0.).r;
-        float bands=pow(.5+.5*cos(radius*40.-t*.7-lane*3.),6.);
-        bg+=opalSpectralGain*vec3(.22,.48,.77)*bands*(.035+.38*amp)*smoothstep(.10,.45,radius);
+        float amp=textureLod(iAudio,vec2(ringBin*exp2(lane*ringOctaves),.5),0.).r;
+        float bands=pow(.5+.5*cos(radius*ringDensity-t*ringSpeed-lane*ringTwist),ringProfile);
+        bg+=opalSpectralGain*vec3(ringTintR,ringTintG,ringTintB)*bands*(ringFloor+ringResponse*amp)*smoothstep(ringFadeStart,ringFadeStart+ringFadeSpan,radius);
     }
     if(amber)bg=bg*vec3(1.35,.87,.52)+vec3(.017,.009,.002);
     vec3 rgb=bg;
@@ -105,8 +160,8 @@ void main(){
                   +h.yxy*crystal(p+h.yxy,twist,false).x+h.xxx*crystal(p+h.xxx,twist,false).x;
             n/=max(length(n),1e-10);
             float ao=clamp(crystal(p+.035*n,twist,false).x/.035,.07,1.);
-            float azimuth=.39*iTravel.y+.95*mids;
-            vec3 key=normalize(vec3(cos(azimuth),.76-.32*bass,sin(azimuth)));
+            float azimuth=lightSpin*iTravel.y+lightMids*mids;
+            vec3 key=normalize(vec3(cos(azimuth),lightPitch-lightBass*bass,sin(azimuth)));
             // Give each latitude a continuous logarithmic slice of the spectrum.
             float glint=0.;
             if(cintilancia>0.){
@@ -118,13 +173,13 @@ void main(){
                 glint=cintilancia*smoothstep(.12,.95,localEnergy);
             }
             float caustic=1.-smoothstep(.0,.065,abs(trap-.07*bass));
-            float shine=pow(max(0.,dot(reflect(dir,n),key)),20.);
+            float shine=pow(max(0.,dot(reflect(dir,n),key)),shinePower);
             vec3 pearl=.52+.45*cos(vec3(.3,2.1,4.5)+trap*28.+p.y*3.+.1*t+.85*iBands.y-.48*iBands.x);
             float rim=clamp(1.+dot(n,dir),0.,1.);
             rim*=rim;
             if(amber)pearl=mix(pearl,vec3(.96,.51,.18)*(.65+.35*caustic),.74);
             rgb=pearl*(.24+.76*max(0.,dot(n,key)))*ao;
-            vec3 edgeLight=amber?vec3(1.,.55,.12):vec3(.24,.79,.99);
+            vec3 edgeLight=amber?vec3(1.,.55,.12):vec3(opalEdgeR,opalEdgeG,opalEdgeB);
             vec3 sparkle=amber?vec3(1.,.86,.45):vec3(1.,.78,.51);
             vec3 causticLight=amber?mix(vec3(.95,.27,.055),vec3(1.,.64,.23),mids)
                 :mix(vec3(.08,.64,.92),vec3(1.,.28,.44),mids);
@@ -144,10 +199,10 @@ void main(){
             vec3 rayR=refract(dir,normal,1./1.49);
             vec3 rayG=refract(dir,normal,1./1.52);
             vec3 rayB=refract(dir,normal,1./1.56);
-            float thickness=355.+85.*sin(6.*p.y+4.*p.x+trap*7.);
+            float thickness=filmDepth+filmWave*sin(filmPitch*p.y+filmYaw*p.x+trap*filmFold);
             vec3 interference=.5+.5*cos(12.56637*1.52*thickness*(-dot(normal,rayG))/vec3(650.,535.,460.));
             vec3 strip=vec3(dot(rayR,key),dot(rayG,key),dot(rayB,key))+.23;
-            vec3 prism=exp(-strip*strip*310.);
+            vec3 prism=exp(-strip*strip*filmSharpness);
             vec3 coat=amber?mix(sparkle,interference,.18):interference;
             float strength=iridescencia*ao;
             // Absorb more of the short path reflection in deep cavities.
@@ -159,11 +214,11 @@ void main(){
             rgb=mix(rgb,bg,1.-exp(-.009*float(i)));
             break;
         }
-        haze+=exp(-90.*distanceToSurface);
+        haze+=exp(-mistDecay*distanceToSurface);
         depth+=distanceToSurface*.88;
         if(depth>range+1.25)break;
     }
-    rgb+=vec3(.016,.008,.036)*haze*(.32+iBands.z);
+    rgb+=vec3(opalMistR,opalMistG,opalMistB)*haze*(.32+iBands.z);
     if(iLensHDR){color=vec4(max(rgb,vec3(0.)),coc);return;}
     float peak=max(rgb.r,max(rgb.g,rgb.b));
     if(peak>.70)rgb*=(.70+.30*(1.-exp(-3.3333*(peak-.70))))/peak;

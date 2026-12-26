@@ -210,8 +210,8 @@ if(state.paintDt>=1/60&&(state.ink>.002||energy>.01)){
       pen.quadraticCurveTo(Math.cos(bend)*(r+24),Math.sin(bend)*(r+24),Math.cos(angle)*(r+52),Math.sin(angle)*(r+52));pen.stroke();
     }else{
       for(let i=0;i<((a.shaderTier??3)<2?1:3);i++){
-        const a=angle+(random()-.5)*wedge*.65,d=r+(random()-.5)*54;
-        pen.beginPath();pen.arc(Math.cos(a)*d,Math.sin(a)*d,.5+random()*level*3.5,0,Math.PI*2);pen.fill();
+        const theta=angle+(random()-.5)*wedge*.65,d=r+(random()-.5)*54;
+        pen.beginPath();pen.arc(Math.cos(theta)*d,Math.sin(theta)*d,.5+random()*level*(a.presetParams?.paintSplatterSize??3.5),0,Math.PI*2);pen.fill();
       }
     }
   }
@@ -235,7 +235,7 @@ gl.uniform1f(uniforms.symmetryMix,state.mix*state.mix*(3-2*state.mix));
 gl.uniform1f(uniforms.rotation,state.rotation);
 gl.uniform1f(uniforms.model,model);
 gl.uniform1f(uniforms.refraction,upper);
-gl.uniform1f(uniforms.pigmentRings,model&32?.09:state.wetness*.018);
+gl.uniform1f(uniforms.pigmentRings,model&32?.09:state.wetness*(a.presetParams?.paintWetRingDepth??.018));
 gl.drawArrays(gl.TRIANGLE_STRIP,0,4);
 if (a.directWebGL && a.presentWebGL) a.presentWebGL(canvas);
 else p.drawingContext.drawImage(canvas,0,0,p.width,p.height);
