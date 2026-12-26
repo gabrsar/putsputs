@@ -116,15 +116,22 @@ const url='http://localhost:7777/';
    try{await StageRenderer.compile('#version 300 es\ninvalid shader');}catch{return state.stageShader.offscreen;}
    return false;
   }),true);
-  await page.evaluate(()=>{
-   codeEditor.setValue('// uncommitted draft');
-   testStageWorker.dispatchEvent(new Event('error',{cancelable:true}));
-  });
-  await page.waitForFunction(()=>document.querySelector('#stage .direct-webgl-stage:not([data-renderer])')?.width>1);
-  assert.deepEqual(await page.evaluate(()=>[codeEditor.getValue(),$('error').textContent,document.querySelectorAll('#stage .direct-webgl-stage').length]),
-   ['// uncommitted draft','',1]);
-  assert.deepEqual(errors,[]);
-  console.log('Worker recovery and draft retained');
+  for(const type of ['error','messageerror']){
+   // Each failure disables the worker for this page's lifetime.
+   if(type==='messageerror'){
+    await page.goto(url+'?preset=shader-menger');
+    await page.waitForFunction(()=>typeof state!=='undefined'&&state.stageShader?.completed>5);
+   }
+   await page.evaluate(type=>{
+    codeEditor.setValue('// uncommitted draft');
+    testStageWorker.dispatchEvent(type==='error'?new Event(type,{cancelable:true}):new MessageEvent(type));
+   },type);
+   await page.waitForFunction(()=>document.querySelector('#stage .direct-webgl-stage:not([data-renderer])')?.width>1,null,{timeout:5000});
+   assert.deepEqual(await page.evaluate(()=>[codeEditor.getValue(),$('error').textContent,document.querySelectorAll('#stage .direct-webgl-stage').length]),
+    ['// uncommitted draft','',1]);
+   assert.deepEqual(errors,[]);
+   console.log('Worker recovery and draft retained after',type);
+  }
   const unsupported=await browser.newPage();
   await unsupported.context().addCookies([{name:'putsputs-intro-v1',value:'done',url}]);
   await unsupported.addInitScript(()=>window.Worker=undefined);

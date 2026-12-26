@@ -19,7 +19,8 @@ const StageRenderer=(()=>{
   if(worker)return;
   worker=new Worker('./stage-worker.js'+version);
   worker.onerror=e=>{e.preventDefault();fail();};
-  worker.onmessageerror=fail;
+  // Some browsers dispatch messageerror without exposing an onmessageerror property.
+  worker.addEventListener('messageerror',fail);
   worker.onmessage=({data})=>{
    const scene=scenes.get(data.id);
    if(!scene){data.bitmap?.close();return;}
