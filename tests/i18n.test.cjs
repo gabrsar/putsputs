@@ -4,6 +4,16 @@ const fs = require('node:fs');
 const vm = require('node:vm');
 const read = file => fs.readFileSync(require.resolve('../' + file),'utf8');
 const catalog = read('i18n.js').replace('window.PutsI18n={','window.PutsI18n={messages,translate,');
+test('Each source string has one translation across all catalog sections',()=>{
+  const seen=new Set();
+  for(const row of catalog.split('\n')){
+    const fields=row.split('|');
+    if(fields.length!==6 || /^\s/.test(row))continue;
+    assert.ok(!seen.has(fields[0]),'Duplicate translation for '+fields[0]);
+    seen.add(fields[0]);
+  }
+  assert.ok(seen.size>5000);
+});
 const presets = read('preset-library.js').split('const library=[')[1].split('];')[0];
 const labels = [...presets.matchAll(/(?:name|text|credit)"?:\s*(['"])(.*?)\1/g)].map(m=>m[2]);
 labels.push('Trocar variante','Diminuir ou aumentar a velocidade','Modo noturno','Limpar traços nos visuais de desenho',
@@ -32,24 +42,24 @@ for (const lang of ['pt-BR','en','zh-CN','hi','es','ar']) test('UI, capture and 
   const {before,emphasis,after,label}=introHeadline();
   assert.ok(before && emphasis);
   assert.equal(label,before+emphasis+after);
-  assert.match(label,/[.。।]$/);
+  assert.match(label,/[.。।?？؟]$/);
   if (lang==='pt-BR') assert.deepEqual([before,emphasis,after,label],['Olha o ','som.','','Olha o som.']);
   if (lang==='en') {
-    assert.deepEqual([before,emphasis,after,label],['Watch your music ','play.','','Watch your music play.']);
-    assert.equal(t('O que vem depois?'),'What happens next?');
+    assert.deepEqual([before,emphasis,after,label],['See what you ','hear.','','See what you hear.']);
+    assert.equal(t('Dá o play'),'Press play');
     assert.equal(t('Asas de luz'),'Wings of light');
   }
   for (let step=0;step<3;step++) {
     const question=introQuestion(step);
     assert.ok(question.before && question.verb && question.after);
     assert.ok(question.label.includes(question.verb));
-    assert.match(question.label, step===2 ? /[?？؟]$/ : /[!！]$/);
+    assert.match(question.label, step===2 ? /[?？؟]$/ : /[.。।]$/);
     if (lang!=='en') assert.doesNotMatch(question.label,/Can you|But can you/);
   }
   for (const source of [
-    'Pular','Próximo','Começar','Entendi','Começar tutorial','Toque para tentar de novo','O que vem depois?',
+    'Pular','Próximo','Começar','Entendi','Começar tutorial','Tentar de novo','Dá o play',
     'Asas de luz','As barras do espectro formam montanhas, abrem asas e se soltam em partículas de luz.',
-    'Use as setas para trocar de visual','Toque no nome da faixa','Experimente com seu som',
+    'Troca de visual com as setas','Toque no nome da faixa','Experimente com seu som',
     'Agora é com você','Todos os direitos reservados','Atalhos de teclado','Posso colocar a minha música?',
     'Me mostre como colocar minha música','Passo {step} de 3','Escolha como usar seu áudio','Sair do tutorial',
     'Usar visual atual','Copiar pacote','Baixar pacote','Abrir formulário de feedback',
@@ -70,6 +80,22 @@ for (const lang of ['pt-BR','en','zh-CN','hi','es','ar']) test('UI, capture and 
   ]) {
     assert.ok(messages.has(source),source);
     for (const key of keys) assert.match(t(source),new RegExp('(^|[^A-Za-z])'+key+'([^A-Za-z]|$)'),source);
+  }
+  // Text rendered in a canvas never visits the DOM translator.
+  for (const file of ['shader-saturn','relativistic-odyssey','foundry-realms','couch-jacquard',
+    'couch-dancing-weave','polarizer-film','guitar-resonance','sound-wave-field','embroidery-hoop','embroidery-bloom']) {
+    const code=read('presets/'+file+'.js');
+    for (const [,key] of code.matchAll(/(?:\btr\(|\btextFor\(|const instruction=)'([^']+)'/g)) {
+      assert.ok(messages.has(key),file+' — '+key);
+    }
+    if (file==='shader-saturn') {
+      const facts=code.split('const facts=[')[1].split('];')[0];
+      for (const [,title,caption] of facts.matchAll(/\['([^']+)','([^']+)'/g)) {
+        assert.ok(messages.has(title),title);
+        assert.ok(messages.has(caption),caption);
+        if(lang!=='pt-BR')assert.notEqual(t(caption),caption);
+      }
+    }
   }
   // Walkthrough strings are created after the static HTML is localized.
   for (const file of ['tab-tour.js','capture-browser.js']) {
@@ -99,6 +125,9 @@ for (const lang of ['pt-BR','en','zh-CN','hi','es','ar']) test('UI, capture and 
   const card={closest:()=>true};
   assert.equal(translate('Ver Shader · Maré cromática',card,'aria-label'),t('Ver {name}',{name:t('Shader · Maré cromática')}));
   assert.equal(translate('MilkDrop clássico · Geiss',card,'aria-description'),t('MilkDrop clássico')+' · Geiss');
+  const meter='{source} · GRAVE {bass} · MÉDIO {mid} · AGUDO {treble} · RMS {rms}';
+  assert.equal(translate('SILENCE · GRAVE 0.21 · MÉDIO 0.30 · AGUDO 0.15 · RMS 0.07',{id:'meters',matches:()=>false}),
+    t(meter,{source:t('SILENCE'),bass:'0.21',mid:'0.30',treble:'0.15',rms:'0.07'}));
   const largeFile='meu preset.json';
   assert.equal(
     translate('Importação cancelada: Arquivo maior que 5 MB: '+largeFile,{id:'local-preset-status',matches:()=>false}),

@@ -135,4 +135,8 @@ for(let i=0;i<6;i++){
  p.strokeWeight(.0010+(5-i)*.00023);p.beginShape();for(const [xx,yy]of points)p.vertex(xx,yy);p.endShape();
 }
 s.lastPlucked=plucked;
-if(a.showHUD){p.push();p.resetMatrix();p.noStroke();p.fill(210,192,157,180);p.textSize(10);p.textAlign(p.LEFT,p.BOTTOM);p.text((globalThis.PutsI18n?.t('mouse pressionado: dedilhar · seis faixas excitam seis cordas')??'mouse pressionado: dedilhar · seis faixas excitam seis cordas'),14,h-13);p.pop();}
+if(a.showHUD){
+ const instruction='mouse pressionado: dedilhar · seis faixas excitam seis cordas';
+ if(globalThis.PutsI18n?.drawHint)PutsI18n.drawHint(p,instruction,true);
+ else {p.push();p.resetMatrix();p.textSize(10);p.text(instruction,18,p.height-16);p.pop();}
+}

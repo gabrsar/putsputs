@@ -1132,6 +1132,9 @@ function configureHost(p){
      }else window.visualTransition.render(p,frame,()=>{
       p.push();try{drawCode(p,frame,state);}finally{p.pop();}
      });
+     // Outgoing and incoming scenes share audio, but only the active one
+     // can report a cut to its internal rendering resolution.
+     a.internalResolutionCut=!!state.internalResolutionCut;
      // Worker submission and async MilkDrop setup can precede the first image.
      if(renderer?.completed!==0 && state.milkdrop?.ready!==false){
       const value=drawCode.usagePreset;

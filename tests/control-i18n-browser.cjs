@@ -66,19 +66,26 @@ const languages=['pt-BR','en','zh-CN','hi','es','ar'];
    for(const mode of Object.values(PresetDetails.motionModes))collect(mode);
    const slots=s=>(s.match(/\{\w+\}/g)||[]).sort().join('|');
    const scripts={'zh-CN':/\p{Script=Han}/u,hi:/\p{Script=Devanagari}/u,ar:/\p{Script=Arabic}/u};
+   // Aurum Vivo and the VFD faceplate model names are part of the artwork.
+   const faceplate=/^(?:Aurum Vivo|Blue 14|DIN 80|DSP 90|Dual 88|Fan 78|Mini 5|Prism 70|Quartz 50|RX 90|Red X|Scope 76|Silver 80|Torre 10|Trilogy 19|UX 46|VFD)$/;
+   const portuguese=/[ãõç]|\b(?:velocidade|escolha|você|desenho|duração|quando|efeito|tamanho|sem alterar|neste estilo|mude|dois|movimento)\b/i;
    function verify(lang,key,value){
     if(!value?.trim()){issues.add(lang+' empty '+key);return;}
     check(slots(value)===slots(key),lang+' interpolation '+key);
-    if(lang!=='pt-BR'&&value!==key){
-     check(!/[ãõç]|\b(?:ajuste|velocidade|escolha|você|mude|iluminação|desenho|duração|aumente|muda|desloca|quando|efeito|tamanho|agudos da|sem alterar)\b/i.test(value)||lang==='es'&&!/[ãõç]|\b(?:velocidade|escolha|você|desenho|duração|aumente|muda|quando|efeito|tamanho|sem alterar)\b/i.test(value),lang+' Portuguese '+key);
-     for(const [other,script] of Object.entries(scripts))if(lang!==other)check(!script.test(value),lang+' mixed scripts '+key);
-     check(!/[\uac00-\ud7af\u0400-\u04ff]|[?]{2}|♪|[\uFFFD]/u.test(value),lang+' unexpected script '+key);
-    }
+    if(lang==='pt-BR'||faceplate.test(key))return;
+    if(scripts[lang])check(scripts[lang].test(value),lang+' missing script '+key);
+    if(value===key&&!(lang==='en'&&key==='Tapestry 2 · Wow!')){
+     // Short cognates such as "Manual" and Spanish "Luz" are intentional.
+     check(!portuguese.test(value)&&!/[.!?]$/.test(key),lang+' unchanged '+key);
+    }else check(!portuguese.test(value),lang+' Portuguese '+key);
+    for(const [other,script] of Object.entries(scripts))if(lang!==other)check(!script.test(value),lang+' mixed scripts '+key);
+    check(!/[\uac00-\ud7af\u0400-\u04ff]|[?]{2}|♪|[\uFFFD]/u.test(value),lang+' unexpected script '+key);
    }
    for(const key of sources)check(dictionary.has(key),'Missing '+key);
    const field=root.querySelector('[data-param] .cs-input');
    const name=field.closest('[data-param]').dataset.param;
    const before=field.value;
+   field.focus();
    field.dispatchEvent(new KeyboardEvent('keydown',{key:'ArrowUp',bubbles:true}));
    field.blur();
    const number=value=>Number(value.replace(',','.'));
@@ -91,21 +98,52 @@ const languages=['pt-BR','en','zh-CN','hi','es','ar'];
      const tip=PutsPerformance.selection(look).tip;
      check(tip===rows?.[languages.indexOf(lang)],lang+' DJ '+look.key);
      verify(lang,rows?.[0]||'',tip);
+     if(look.key==='file:presets/spectral-weave.js')check(tip.includes(PutsI18n.t('AGORA')),lang+' live marker');
+     if(look.key==='file:presets/zen-harmonics.frag')for(const title of ['Profundidade das ondas','Reatividade musical']){
+      check(tip.includes(PutsI18n.t(title)),lang+' DJ reference '+title);
+     }
     }
     const current=root.querySelector('[data-param="'+name+'"] .cs-input');
     check(current&&number(current.value)===edited,lang+' changed the current value');
-    const key='Tempo de subida';
+    const label=current?.closest('[data-param]').querySelector('strong').textContent;
+    const heading=root.querySelector('h2').textContent.trim();
+    check(heading===PutsI18n.t('Configurações avançadas'),lang+' toolbar');
+    check(current?.getAttribute('aria-label')===label,lang+' input label');
+    const rail=current?.closest('[data-param]').querySelector('input[type=range]');
+    check(rail?.dataset.choiceHint.includes(PutsI18n.t('Segure Shift para ajuste fino.')),lang+' range hint');
     const input=root.querySelector('.cs-search');
     input.value=PutsI18n.t('Asas');input.dispatchEvent(new Event('input'));
     check(!root.querySelector('[data-section="Asas"]').classList.contains('cs-no-match'),lang+' section search');
+    input.value=label;input.dispatchEvent(new Event('input'));
+    check(!current?.closest('[data-param]').classList.contains('cs-no-match'),lang+' label search');
     input.value='';input.dispatchEvent(new Event('input'));
+    $('library-toggle').click();
+    const filter=$('preset-search');
+    // The shortened card name and category differ from the full preset title.
+    const target='[data-preset="file:presets/terrain-history.js"] .preview-pick';
+    for(const term of ['Terreno neon','Espaço sideral']){
+     filter.value=PutsI18n.t(term);filter.dispatchEvent(new Event('input'));
+     const card=document.querySelector(target);
+     check(card?.ariaLabel.includes(filter.value),lang+' gallery search '+term);
+    }
+    filter.value='';filter.dispatchEvent(new Event('input'));
+    $('library-dialog').close();
     check(root.querySelector('#studio-reset').getAttribute('aria-label')===PutsI18n.t('Restaurar este visual'),lang+' reset');
    }
-   // Mount the real inspector once per preset. WebGL remains on the starting
-   // scene, so this checks the controls separately from shader rendering.
-   for(const look of catalog){
-    PresetSettings.activate(look);
-    check(!!root.querySelector('[data-tab="shader"]'),look.key+' shader tab');
+   // Rebuild the open inspector after switching presets in every language.
+   // WebGL stays on the starting scene so this is independent of rendering.
+   for(const lang of [...languages.slice(1),'pt-BR']){
+    change(lang);
+    for(const look of catalog){
+     PresetSettings.activate(look);
+     const where=lang+' '+look.key;
+     check(!!root.querySelector('[data-tab="shader"]'),where+' shader tab');
+     check(root.querySelector('h2').textContent.trim()===PutsI18n.t('Configurações avançadas'),where+' toolbar');
+     for(const field of root.querySelectorAll('[data-param] .cs-input')){
+      const label=field.getAttribute('aria-label');
+      check(!!label?.trim()&&PutsI18n.t(label)===label,where+' input '+label);
+     }
+    }
    }
    return {presets:catalog.length,controls,variants,conditions,strings:sources.size,issues:[...issues]};
   },languages);

@@ -15,7 +15,6 @@ for(const [key,target]of [['low',band(20,250)],['mid',band(250,4000)],['high',ba
 m.pulse=Math.max(music.pulse??0,m.pulse*Math.exp(-dt/.35));
 const t=m.time,low=m.low,mid=m.mid,high=m.high,energy=m.energy,trend=m.trend;
 const wave=u=>{const v=a.waveform||[];return v.length?v[Math.min(v.length-1,Math.floor(clamp(u)*v.length))]||0:0;};
-const hint=text=>{p.push();p.resetMatrix();p.colorMode(p.RGB,255);p.noStroke();p.fill(12,17,25,150);p.rect(10,h-29,Math.min(w-20,text.length*6+18),20,5);p.fill(220,225,230,180);p.textFont('monospace');p.textSize(10);p.textAlign(p.LEFT,p.CENTER);p.text(text,18,h-19);p.pop();};
 p.blendMode(p.BLEND);p.colorMode(p.RGB,255);p.rectMode(p.CORNER);p.ellipseMode(p.CENTER);
 
 const rw=Math.max(48,Math.min(230,Math.round(w/5))),rh=Math.max(40,Math.round(rw*h/Math.max(w,1)));
@@ -38,4 +37,8 @@ if(s.tick>=1/24||!s.rendered){s.tick%=1/24;s.rendered=true;const g=s.film;const 
 }
 p.background(7,9,13);p.image(s.film,0,0,w,h);
 p.noFill();p.stroke(224,238,242,45);p.strokeWeight(1);const r=Math.min(w,h)*.38;p.circle(w/2,h/2,r*2);
-hint((globalThis.PutsI18n?.t('mouse: gira o polarizador · N / clique: outra tensão')??'mouse: gira o polarizador · N / clique: outra tensão'));
+{
+ const instruction='mouse: gira o polarizador · N / clique: outra tensão';
+ if(globalThis.PutsI18n?.drawHint)PutsI18n.drawHint(p,instruction);
+ else {p.push();p.resetMatrix();p.textSize(10);p.text(instruction,18,p.height-16);p.pop();}
+}

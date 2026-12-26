@@ -6,18 +6,25 @@ const assert=require('node:assert/strict');
  const url='http://localhost:7777/';
  const page=await b.newPage({viewport:{width:1540,height:880}});
  await page.context().addCookies([{name:'putsputs-intro-v1',value:'done',url}]);
- await page.goto(url+'?preset=wireframe-orbital');
+ // Throttling the page may leave a dedicated worker at full speed. Exercise
+ // the synchronous path separately with RENDERER=webgl.
+ await page.goto(url+'?preset=wireframe-orbital'+(process.env.RENDERER==='webgl'?'&renderer=webgl':''));
  await page.waitForFunction(()=>typeof state!=='undefined'&&state.mesh);
  await page.evaluate(()=>$('demo').click());
  const cdp=await page.context().newCDPSession(page);
- for(const [rate,seconds]of [[1,4],[6,10],[1,25]]){
+ for(const [rate,seconds]of [[1,4],[4,8],[6,10],[1,30]]){
   await cdp.send('Emulation.setCPUThrottlingRate',{rate});
   for(let i=0;i<seconds;i++){
    const stats=await page.evaluate(async()=>{
-    const t=performance.now(),n=sketch.frameCount,seq=a.analysisSequence;
+    const t=performance.now(),n=sketch.frameCount,seq=a.analysisSequence,done=state.geometry?.completed;
     await new Promise(r=>setTimeout(r,1000));
     const dt=performance.now()-t;
-    return {fps:Math.round(1000*(sketch.frameCount-n)/dt),reads:Math.round(1000*(a.analysisSequence-seq)/dt),scale:+a.renderScale.toFixed(2),quality:a.shaderTier,reason:a.qualityReason,cap:a.presentationLimit,error:$('error').textContent};
+    const delivered=state.geometry?.completed;
+    return {fps:Math.round(1000*(sketch.frameCount-n)/dt),
+     workerFps:done!=null&&delivered!=null?Math.round(1000*(delivered-done)/dt):null,
+     reads:Math.round(1000*(a.analysisSequence-seq)/dt),scale:+a.renderScale.toFixed(2),
+     quality:a.shaderTier,reason:a.qualityReason,cap:a.presentationLimit,reduction:renderQuality.reduction,
+     indicator:!$('quality-indicator').hidden,error:$('error').textContent};
    });
    assert.equal(stats.error,'');console.log(JSON.stringify({rate,...stats}));
   }

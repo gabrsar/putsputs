@@ -106,6 +106,22 @@ const Wireframe = (() => {
     return normals.map(normal => ordered.find(face => dot(face.normal,normal) > .99));
   }
 
+  // A ring, column or face shares one set of motion values per band.
+  function bindMotion(mesh) {
+    const bands = new Map();
+    for (const vertex of mesh.vertices) {
+      const {band} = vertex;
+      let motion = bands.get(band);
+      if (!motion) {
+        motion = {band, strength:0, rootStrength:0, direction:0, relief:0};
+        bands.set(band,motion);
+      }
+      vertex.motion = motion;
+    }
+    mesh.motionBands = Array.from(bands.values());
+    return mesh;
+  }
+
   function build(shape, detailed, kind = 'solid', sparse = false) {
     const pointsOnly = kind === 'points', linesOnly = kind === 'lines';
     const mesh = {vertices: [], edges: pointsOnly ? null : [], tiles: kind === 'solid' ? [] : null};
@@ -162,7 +178,7 @@ const Wireframe = (() => {
         });
       });
     }
-    if (!pointsOnly) return mesh;
+    if (!pointsOnly) return bindMotion(mesh);
     const unique = new Map();
     for (const vertex of mesh.vertices) {
       const key = vertex.point.map(value => Math.round(value*1e5)).join(',');
@@ -172,7 +188,8 @@ const Wireframe = (() => {
       vertex.texture = 41*x-29*y+23*z;
       unique.set(key,vertex);
     }
-    return Array.from(unique.values());
+    mesh.vertices = Array.from(unique.values());
+    return bindMotion(mesh);
   }
 
   function readLevels(a, s) {
@@ -587,11 +604,23 @@ const Wireframe = (() => {
       return strength*(.78+.22*Math.cos(t*4+band*tau));
     }
 
+    function updateMotion(mesh) {
+      for (const motion of mesh.motionBands) {
+        const {band} = motion;
+        const strength = power(band);
+        motion.strength = strength;
+        motion.rootStrength = Math.sqrt(strength);
+        motion.direction = direction(band);
+        motion.relief = relief(band,strength);
+      }
+    }
+
     function projectMesh(mesh, inset){
+      updateMotion(mesh);
       const points=mesh.projected??=mesh.vertices.map(()=>[0,0,0]);
       for(let i=0;i<points.length;i++){
-        const vertex=mesh.vertices[i],band=vertex.band;
-        project(vertex,vertex.weight*direction(band)*relief(band,power(band))*reliefStrength,inset,points[i]);
+        const vertex=mesh.vertices[i], motion=vertex.motion;
+        project(vertex,vertex.weight*motion.direction*motion.relief*reliefStrength,inset,points[i]);
       }
       return points;
     }
@@ -638,13 +667,14 @@ const Wireframe = (() => {
       const paletteSteps = 24;
       const crest = t*4;
       const scratch=[0,0,0];
-      for (const vertex of s.points) {
+      updateMotion(s.points);
+      for (const vertex of s.points.vertices) {
         const {band,weight,ridge,texture}=vertex;
-        const strength = power(band);
+        const {strength, rootStrength, direction, relief} = vertex.motion;
         const detailBand = band + .078 + .07*Math.sin(texture*.11-crest*.18);
-        const fine = sampleSpectrum(spectrum,detailBand)*Math.sqrt(strength);
+        const fine = sampleSpectrum(spectrum,detailBand)*rootStrength;
         const wave = .5+.5*Math.sin(ridge-crest+1.8*Math.sin(texture*.3+crest*.35));
-        const motion = weight*direction(band)*(relief(band,strength)+(.18*strength+.76*fine)*wave**2)*reliefStrength;
+        const motion = weight*direction*(relief+(.18*strength+.76*fine)*wave**2)*reliefStrength;
         const [x,y,depth] = project(vertex,motion,false,scratch);
         const frequency = Math.round((band+.04*wave)*paletteSteps)%paletteSteps;
         const shine = Math.min(4,Math.floor((strength*.32+fine*.43+wave*strength*.52)*5));

@@ -49,8 +49,8 @@ async function welcome(browser){
  });
  await page.goto(url+'?intro=1&audio=auto',{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>PutsOnboarding.analysis&&typeof state!=='undefined'&&state.stage?.time>.15);
- assert.equal(await page.textContent('#intro-question'),'Watch your music play.');
- assert.equal(await page.textContent('#intro-start small'),'What happens next?');
+ assert.equal(await page.textContent('#intro-question'),'See what you hear.');
+ assert.equal(await page.textContent('#intro-start small'),'Press play');
  await page.waitForFunction(()=>{
   const c=document.querySelector('#intro-sparks');
   return c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(v=>v>0);
@@ -179,7 +179,7 @@ async function pausedEdits(browser){
   });
   await page.goto(url+'?intro=1&audio=auto',{waitUntil:'domcontentloaded'});
   await page.waitForSelector('.direct-webgl-stage');
-  assert.equal(await page.getAttribute('#intro-start','aria-label'),'Olha o som. O que vem depois?');
+  assert.equal(await page.getAttribute('#intro-start','aria-label'),'Olha o som. Dá o play');
   await page.evaluate(()=>{window.openingCanvas=document.querySelector('.direct-webgl-stage')});
   await page.locator('#intro-start small').click();
   await page.waitForFunction(()=>document.documentElement.dataset.intro==='listening');

@@ -1495,6 +1495,7 @@
  // Gallery strings also form the search index. Never translate a user title,
  // an artist's MilkDrop title or the name of an archive folder.
  const authoredEntry=entry=>entry.milkdrop||entry.value.startsWith('local:')||entry.value.startsWith('lab-');
+ const galleryKind=kind=>translateAction(kind==='Espaço'?'Espaço sideral':kind);
  const displayName=entry=>authoredEntry(entry)?title(entry.name):translateAction(title(entry.name));
  function displayDescription(entry){
   if(entry.archive||entry.value.startsWith('local:'))return entry.text;
@@ -1571,7 +1572,7 @@
     :filter==='all'||family===filter;
    if(!inCollection)continue;
    const {label:caption,kind}=galleryLabel(entry);
-   const matches=!query||entry.archive||searchText([caption,kind,entry.name,entry.text,authoredEntry(entry)?caption:translateAction(caption),displayName(entry),displayDescription(entry),translateAction(kind),translateAction(categories[family])].join(' ')).includes(query);
+   const matches=!query||entry.archive||searchText([caption,kind,entry.name,entry.text,authoredEntry(entry)?caption:translateAction(caption),displayName(entry),displayDescription(entry),galleryKind(kind),translateAction(categories[family])].join(' ')).includes(query);
    let variants=grouped&&matches?[]:window.AvsPreviews?.variantsFor(entry.value)??[];
    if(!matches){
     variants=variants.filter(v=>searchText([v.context,v.label,translateAction(v.context),translateAction(v.label)].join(' ')).includes(query));
@@ -1595,8 +1596,8 @@
    const suffix=variant?' · '+context+translateAction(variant.label):'';
    captionText.textContent=baseName+suffix;
    name.append(captionText);
-   pick.title=translateAction(kind)+' · '+displayName(entry)+suffix;
-   const labelText=captionText.textContent+' · '+translateAction(kind);
+   pick.title=galleryKind(kind)+' · '+displayName(entry)+suffix;
+   const labelText=captionText.textContent+' · '+galleryKind(kind);
    pick.setAttribute('aria-label',PutsI18n.t('Ver {name}',{name:labelText}));
    const tag=document.createElement('span');tag.className='preset-card-tag';tag.textContent=categories[family];pick.append(art,name,tag);
    const choose=event=>{
@@ -1772,7 +1773,7 @@
  };
  const reasons={resolution:'Resolução',effects:'Efeitos reduzidos',bloom:'Brilho suavizado',cadence:'Limite de quadros'};
  function updateNotice(){
-  const visible=noticeSetting.checked&&renderQuality.notice(performance.now());
+  const visible=renderQuality.notice(performance.now())&&noticeSetting.checked;
   if(!visible){
    if(!notice.hidden){notice.hidden=true;collapseNotice();}
    return;
@@ -1789,6 +1790,7 @@
   try{localStorage.setItem(noticeKey,noticeSetting.checked?'on':'off');}catch{}
   updateNotice();
  };
+ document.addEventListener('visibilitychange',updateNotice);
  setInterval(()=>{
   if(!document.hidden)updateNotice();
   if(!document.hidden&&!settingsPanel.hidden&&Number.isFinite(a.fps)){

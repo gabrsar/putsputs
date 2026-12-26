@@ -951,12 +951,13 @@ globalThis.ControlStudio=(()=>{
     pressed(b,matches(values()));
    });
   };
-  restore('Fábrica','Carrega os valores originais. Não altera as referências salvas.',()=>factory);
+  const factoryLabel=window.PutsI18n?.language==='pt-BR'?'Fábrica':'Configuração de fábrica';
+  restore(factoryLabel,'Carrega os valores originais. Não altera as referências salvas.',()=>factory);
   if(localProject)restore('Gabriel','Carrega a última referência salva neste projeto.',()=>references?.gabriel);
   restore('PutsPuts','Carrega os valores definidos para a próxima publicação.',()=>globalThis.PutsAsasDefaults??factory);
   content.append(options,status);
   function summary(){
-   count.textContent=globalThis.PutsAsasDefaults?'PutsPuts':'Fábrica';
+   count.textContent=globalThis.PutsAsasDefaults?'PutsPuts':tr(factoryLabel);
   }
   summary();
   if(!localProject)return;

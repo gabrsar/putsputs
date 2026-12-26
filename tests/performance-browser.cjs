@@ -41,12 +41,13 @@ const ms=Number(process.env.MS||3500), warm=Number(process.env.WARM||2200);
  await page.evaluate(()=>delete window.previousDraw);
  await page.waitForFunction(()=>!visualTransition.active,null,{timeout:10000});
  await page.waitForTimeout(warm);
- const stats=await page.evaluate(async ms=>{
+ const stats=await page.evaluate(async ({ms,trace})=>{
   const host=sketch,draw=host.draw,interval=[],cpu=[],samples=[],scales=new Set(),seq=a.analysisSequence,completed=(state.stageShader??state.geometry)?.completed;
   const start=performance.now(),worker=[],analysisCpu=[];
   let prev;
   const age=[],uploads=[],longTasks=[],latency=[],delivery=[],limits=new Set(),tiers=new Set(),reductions=new Set();
   let measuredSequence,peakBytes=0;
+  const qualityTimeline=[];
   const observer=new PerformanceObserver(list=>{for(const entry of list.getEntries())longTasks.push(entry.duration)});
   observer.observe({type:'longtask'});
   host.draw=function(){
@@ -69,6 +70,14 @@ const ms=Number(process.env.MS||3500), warm=Number(process.env.WARM||2200);
    scales.add(+a.shaderScale.toFixed(3));
    tiers.add(a.shaderTier);
    if(renderQuality.reduction)reductions.add(renderQuality.reduction);
+   if(trace){
+    const prev=qualityTimeline.at(-1);
+    const scale=+a.shaderScale.toFixed(3),cut=renderQuality.reduction,cap=a.presentationLimit||0;
+    if(!prev||prev.tier!==a.shaderTier||prev.scale!==scale||prev.cut!==cut||prev.cap!==cap){
+     qualityTimeline.push({at:Math.round(t-start),tier:a.shaderTier,scale,cut,cap,frames:0});
+    }
+    qualityTimeline.at(-1).frames++;
+   }
   };
   await new Promise(resolve=>setTimeout(resolve,ms));
   host.draw=draw;observer.disconnect();
@@ -78,11 +87,12 @@ const ms=Number(process.env.MS||3500), warm=Number(process.env.WARM||2200);
   }
   const rendered=(state.stageShader??state.geometry)?.completed;
   return {backend:rendered==null?'main':'worker',workerFps:rendered==null?null:+(1000*(rendered-completed)/(performance.now()-start)).toFixed(1),
+   ...(trace?{qualityTimeline,elapsedMs:Math.round(performance.now()-start)}:{}),
    audioToImageMs:latency.length?stats(latency):null,workerDeliveryMs:delivery.length?stats(delivery):null,
    bottlenecks:[...limits],tiers:[...tiers],reductions:[...reductions],estimatedPeakMiB:+(peakBytes/1048576).toFixed(1),
    worker:worker.length?stats(worker):null,analysisCpu:stats(analysisCpu),age:stats(age),uploadBytes:stats(uploads),longTasks:longTasks.length,
    late:interval.filter(dt=>dt>1250/60).length,frames:cpu.length,fps:+(interval.length*1000/interval.reduce((x,y)=>x+y,0)).toFixed(1),interval:stats(interval),cpu:stats(cpu),gpu:samples.length?stats(samples):null,scales:[...scales],tier:a.shaderTier,analysis:a.analysisSequence-seq,quality:qualityControl.value,error:$('error').textContent,canvases:[...$('stage').querySelectorAll('canvas')].map(c=>[c.width,c.height])};
- },ms);
+ },{ms,trace:process.env.TRACE_QUALITY==='1'});
  console.log(JSON.stringify({key,run:i+1,base:process.env.BASE_PRESETS==='1',commit,...stats}));
  if(stats.error||!stats.frames)process.exitCode=1;
  }catch(e){

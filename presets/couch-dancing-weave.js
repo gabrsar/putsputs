@@ -15,7 +15,6 @@ for(const [key,target]of [['low',band(20,250)],['mid',band(250,4000)],['high',ba
 m.pulse=Math.max(music.pulse??0,m.pulse*Math.exp(-dt/.35));
 const t=m.time,low=m.low,mid=m.mid,high=m.high,energy=m.energy,trend=m.trend;
 const wave=u=>{const v=a.waveform||[];return v.length?v[Math.min(v.length-1,Math.floor(clamp(u)*v.length))]||0:0;};
-const hint=text=>{if(!a.showHUD)return;p.push();p.resetMatrix();p.colorMode(p.RGB,255);p.noStroke();p.fill(12,17,25,150);p.rect(10,h-29,Math.min(w-20,text.length*6+18),20,5);p.fill(220,225,230,180);p.textFont('monospace');p.textSize(10);p.textAlign(p.LEFT,p.CENTER);p.text(text,18,h-19);p.pop();};
 p.blendMode(p.BLEND);p.colorMode(p.RGB,255);p.rectMode(p.CORNER);p.ellipseMode(p.CENTER);
 
 
@@ -41,4 +40,8 @@ p.strokeWeight(.65);
 for(let y=0;y<h;y+=5){p.stroke(18,17,15,38);p.line(0,y,w,y);}
 for(let x=0;x<w;x+=6){p.stroke(251,228,184,25);p.line(x,0,x,h);}
 for(let y=0;y<h;y+=12)for(let x=0;x<w;x+=12){p.stroke(253,235,200,24);const shift=(Math.floor(y/12)%2)*6;p.line(x+shift,y,x+shift+5,y-4);}
-hint((globalThis.PutsI18n?.t('C / clique: paleta do estofado')??'C / clique: paleta do estofado'));
+if(a.showHUD){
+ const instruction='C / clique: paleta do estofado';
+ if(globalThis.PutsI18n?.drawHint)PutsI18n.drawHint(p,instruction);
+ else {p.push();p.resetMatrix();p.textSize(10);p.text(instruction,18,p.height-16);p.pop();}
+}

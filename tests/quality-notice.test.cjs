@@ -19,7 +19,7 @@ function fixture(mode='auto',pixels=Infinity){
   }
   return q.notice(time);
  };
- return {a,q,p,dialog,run};
+ return {a,q,p,dialog,run,env};
 }
 test('initial pixel caps, manual choices, steady 50 Hz and isolated misses stay quiet',()=>{
  for(const mode of ['auto','balanced','performance','detail','ultra']){
@@ -70,4 +70,18 @@ test('an open library never confirms a transient reduction or erases active pres
  assert.equal(run(60,2),true);
  dialog.open=true;
  assert.equal(run(60,5),true);
+});
+test('a pause or hidden tab cannot turn a short dip into an alert',()=>{
+ const {a,q,env}=fixture();
+ a.internalResolutionCut=true;
+ assert.equal(q.notice(1),false);
+ env.window.avsPlayer={visualPaused:true};
+ assert.equal(q.notice(900),false);
+ env.window.avsPlayer.visualPaused=false;
+ assert.equal(q.notice(9000),false);
+ env.document.hidden=true;
+ assert.equal(q.notice(9200),false);
+ env.document.hidden=false;
+ assert.equal(q.notice(60000),false);
+ assert.equal(q.notice(61501),true);
 });

@@ -305,7 +305,7 @@
 
     function localize() {
       dialog.querySelector('h2').textContent = t(native ? 'Ative o áudio do sistema' : 'Ative o áudio da aba');
-      dialog.querySelector('p').textContent = t(!native ? 'Escolha a aba da música e deixe o áudio ligado.'
+      dialog.querySelector('p').textContent = t(!native ? 'No seletor do navegador, escolha a aba da música e ative o compartilhamento de áudio da aba.'
         : isWindow ? 'Ligue o áudio e escolha a janela no macOS.' : 'Ligue o áudio e escolha a tela no macOS.');
       button.textContent = t(!native ? 'Escolher aba' : isWindow ? 'Escolher janela' : 'Escolher tela');
       dialog.querySelector('#dismiss-share').textContent = t('Agora não');

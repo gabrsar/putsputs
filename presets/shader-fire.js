@@ -282,6 +282,7 @@ if(pixelFire||fluidFire||brazier){
  const rand=a.rand??a.random??Math.random;
  if(s.fireGrid?.mode!==mode){
   s.fireGrid={mode,heat:new Float32Array(area),next:new Float32Array(area),bytes:new Uint8Array(area),step:1.8/30};
+  if(!pixelFire)s.fireGrid.phase=new Float64Array(columns*2);
   if(brazier)Object.assign(s.fireGrid,{fuel:new Float32Array(columns),lift:new Float32Array(columns),coals:0,cooling:1});
   for(let y=0;y<rows;y++)for(let x=0;x<columns;x++){
    const lane=audio.spectrum[Math.floor(x*12/columns)]??0;
@@ -292,6 +293,7 @@ if(pixelFire||fluidFire||brazier){
  const field=s.fireGrid;
  const turbulence=a.presetParams?.flameTurbulence??1,loss=a.presetParams?.heatLoss??1;
  field.step+=Math.min(.065,a.dt??1/60);
+ const changed=field.step>=1/30;
  for(let steps=0;field.step>=1/30&&steps<3;steps++){
   field.step-=1/30;
   const t=(a.time??0)-field.step;
@@ -319,7 +321,16 @@ if(pixelFire||fluidFire||brazier){
     next[x]=Math.min(1,(.39+.52*band+.19*fuel)*(.69+.31*Math.sin(x*.38+t*2)**2)+rand()*.10);
    }
   }
+  // Evaluate each axis once. In the brazier sin(u+v) combines the two phases.
+  const phase=field.phase;
+  if(phase)for(let x=0;x<columns;x++){
+   const u=brazier?x*.086-t*1.2:x*.105+t*.47;
+   phase[x*2]=Math.sin(u);phase[x*2+1]=Math.cos(u);
+  }
   for(let y=1;y<rows;y++){
+   const v=brazier?y*.097:y*.098-t*.64;
+   const rowSin=phase?Math.sin(v):0,rowCos=phase?Math.cos(v):0;
+   const rowWave=brazier?Math.cos(y*.17-t*.71):0;
    const curl=brazier?wind+Math.sin(y*.061+t*(a.presetParams?.fireBrazierCurlPace??1.3))*(1.2+fuel*1.1):0;
    for(let x=0;x<columns;x++){
     const at=y*columns+x;
@@ -329,14 +340,13 @@ if(pixelFire||fluidFire||brazier){
     }else{
      let dx,dy,cooling;
      if(brazier){
-      dx=turbulence*(curl+1.45*Math.sin(x*.086+y*.097-t*1.2)*Math.cos(y*.17-t*.71));
+      dx=turbulence*(curl+1.45*(phase[x*2+1]*rowSin+phase[x*2]*rowCos)*rowWave);
       dy=field.lift[x];
       cooling=(.0026+rand()*.0038+y/rows*.001)*field.cooling*loss;
      }else{
       // Backtrace heat through a divergence-free analytic vortex field.
-      const u=x*.105+t*.47,v=y*.098-t*.64;
-      dx=-(.92+mid)*Math.sin(u)*Math.cos(v);
-      dy=1.20-(.64+fuel*.27)*Math.cos(u)*Math.sin(v);
+      dx=-(.92+mid)*phase[x*2]*rowCos;
+      dy=1.20-(.64+fuel*.27)*phase[x*2+1]*rowSin;
       cooling=.007+y*.00007;
      }
      const fromX=Math.max(0,Math.min(columns-1.001,x+dx)),fromY=Math.max(0,y-dy);
@@ -353,8 +363,12 @@ if(pixelFire||fluidFire||brazier){
   s.brazierUniform??=gl.getUniformLocation(program,'iBrazier');
   gl.uniform2f(s.brazierUniform,field.coals,(a.presetParams?.emberRate??1)*(a.reducedMotion?.25:1));
  }
- for(let i=0;i<area;i++)field.bytes[i]=Math.round(field.heat[i]*255);
- gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,columns,rows,gl.RED,gl.UNSIGNED_BYTE,field.bytes);
+ // The field runs at 30 Hz. Reuse the previous texture between simulation steps.
+ if(changed||field.uploadedTo!==heatTexture){
+  for(let i=0;i<area;i++)field.bytes[i]=Math.round(field.heat[i]*255);
+  gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,columns,rows,gl.RED,gl.UNSIGNED_BYTE,field.bytes);
+  field.uploadedTo=heatTexture;
+ }
 }else s.fireGrid=null;
 gl.activeTexture(gl.TEXTURE0);
 if (a.drawFinishedShader) a.drawFinishedShader(s.surface,width,height,a,'shader-fire');

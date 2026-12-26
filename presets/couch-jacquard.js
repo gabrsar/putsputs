@@ -14,7 +14,6 @@ const m=s.motion;m.time+=dt;
 for(const [key,target]of [['low',band(20,250)],['mid',band(250,4000)],['high',band(4000,22000)],['energy',Math.max(music.energy??0,Math.min(1,(a.level??0)*3))]])m[key]+=(target-m[key])*(1-Math.exp(-dt/.24));
 m.pulse=Math.max(music.pulse??0,m.pulse*Math.exp(-dt/.35));
 const t=m.time,low=m.low,mid=m.mid,high=m.high,energy=m.energy;
-const hint=text=>{if(!a.showHUD)return;p.push();p.resetMatrix();p.colorMode(p.RGB,255);p.noStroke();p.fill(12,17,25,150);p.rect(10,h-29,Math.min(w-20,text.length*6+18),20,5);p.fill(220,225,230,180);p.textFont('monospace');p.textSize(10);p.textAlign(p.LEFT,p.CENTER);p.text(text,18,h-19);p.pop();};
 p.blendMode(p.BLEND);p.colorMode(p.RGB,255);p.rectMode(p.CORNER);p.ellipseMode(p.CENTER);
 
 
@@ -85,4 +84,8 @@ grazing.addColorStop(.5,'rgba(255,210,161,'+(.035+energy*.10+high*.08)+')');
 grazing.addColorStop(1,'rgba(255,210,161,0)');
 ctx.fillStyle=grazing;ctx.fillRect(0,0,w,h);
 ctx.restore();
-hint((globalThis.PutsI18n?.t('C / clique: paleta do estofado')??'C / clique: paleta do estofado'));
+if(a.showHUD){
+ const instruction='C / clique: paleta do estofado';
+ if(globalThis.PutsI18n?.drawHint)PutsI18n.drawHint(p,instruction);
+ else {p.push();p.resetMatrix();p.textSize(10);p.text(instruction,18,p.height-16);p.pop();}
+}

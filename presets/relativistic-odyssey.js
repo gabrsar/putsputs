@@ -725,7 +725,7 @@ if(!s.draw){
   return {velocity:mul(local,1/duration),elapsed:duration/lapse};
  }
  // Keep a pixel budget independent of the host's changing presentation scale.
- const budget={limit:1,elapsed:0,frames:0,stable:0,retry:0,probe:0,restore:0};
+ const budget={limit:1,elapsed:0,frames:0,stable:0,retry:0,probe:0,restore:0,regular50:true};
  function samplePolicy(o,tier,q){
   const ss=[1,1.25,1.5][o.supersample??0]??1;
   return {ss,adaptive:o.adaptive!==0&&tier!==4&&ss===1,
@@ -737,6 +737,7 @@ if(!s.draw){
   if(reset||!adaptive){
    budget.limit=min(1,maximum);
    budget.elapsed=budget.frames=budget.stable=budget.retry=budget.probe=budget.restore=0;
+   budget.regular50=true;
    return adaptive?min(ceiling,fullHD):ceiling;
   }
   // A smaller host surface or manual cap invalidates a pending upgrade.
@@ -747,16 +748,20 @@ if(!s.draw){
   // Library, transition and emergency frame caps do not estimate GPU cost.
   if(suspended){
    budget.elapsed=budget.frames=budget.stable=0;
+   budget.regular50=true;
    return min(ceiling,budget.limit*fullHD);
   }
   budget.elapsed+=dt;
   budget.frames++;
+  budget.regular50&&=dt>.019&&dt<.021;
   // Average complete frames to ignore single missed refreshes.
   if(budget.elapsed>=.45&&budget.frames>=5){
    const fps=budget.frames/budget.elapsed;
+   const steady50=budget.regular50&&fps>=49&&fps<=51;
+   budget.regular50=true;
    budget.retry=max(0,budget.retry-budget.elapsed);
-   budget.stable=fps>=58?budget.stable+budget.elapsed:0;
-   if(fps<54||(budget.probe&&fps<57)){
+   budget.stable=fps>=58||steady50?budget.stable+budget.elapsed:0;
+   if(!steady50&&(fps<54||(budget.probe&&fps<57))){
     if(!budget.probe)budget.restore=max(budget.restore,budget.limit);
     const reduced=budget.limit*max(.65,sqrt(fps/62));
     budget.limit=budget.probe||max(min(maximum,.35),reduced);
@@ -2426,6 +2431,7 @@ if(!s.draw){
   }
   if(resized){canvas.width=w;canvas.height=h;}
   if(falling&&(captured||o.holdEnd)&&cam.phase>=.999998){
+   s.internalResolutionCut=false;
    gl.bindFramebuffer(F,null);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT);
    if(a.directWebGL&&a.presentWebGL)a.presentWebGL(canvas);
    else p.drawingContext.drawImage(canvas,0,0,p.width,p.height);
@@ -2434,7 +2440,7 @@ if(!s.draw){
   const automatic=sceneScale(w,h,ceiling,adaptive,dt,!old||lastAdaptive!==adaptive,a.qualitySuspended||a.presentationLimit);
   const floor=min(ceiling,[400,540,864,1080,1440][tier]/min(w,h));
   const ratio=adaptive?max(floor,automatic):ceiling;
-  a.internalResolutionCut=adaptive&&ratio<min(ceiling,budget.restore*min(1920/max(w,h),1080/min(w,h)))*.999;
+  s.internalResolutionCut=adaptive&&ratio<min(ceiling,budget.restore*min(1920/max(w,h),1080/min(w,h)))*.999;
   lastAdaptive=adaptive;
   if(W!==Math.ceil(w*ratio)||H!==Math.ceil(h*ratio)){
    W=Math.ceil(w*ratio);H=Math.ceil(h*ratio);old=null;

@@ -17,7 +17,10 @@ function createRenderQuality(qualityControl,libraryDialog,a){
   return compactBloom||temporal?'bloom':'';
  }
  function notice(now){
-  if(a.qualitySuspended){changedAt=undefined;return notified;}
+  if(a.qualitySuspended||document.hidden||window.avsPlayer?.visualPaused){
+   changedAt=undefined;
+   return notified;
+  }
   const reduced=!!reduction();
   if(reduced===notified)changedAt=undefined;
   else if(now-(changedAt??=now)>=(reduced?1500:3000)){

@@ -176,13 +176,13 @@ vec3 scene08(vec2 p) {
       #define s08Segment(t0,t1,ax,ay,bx,by,cx,cy,dx,dy) s08Sweep(mark,q,pixel,nib,vec2(t0,t1),vec2(ax,ay),vec2(bx,by),vec2(cx,cy),vec2(dx,dy),drag,grain)
       #define s08Deposit(id,offset) { \
         int index=layer*7+id; \
-        if(!pickup){ \
+        if(!pickup && mark.x>0.){ \
           density+=mark.x*s08Dye(hue+offset,float(index)); \
           if(mark.x>strongest.x){ \
             strongest=vec4(mark.x,mark.yz*(fine?1.17:1.)/scale,mark.w/(fine?1.17:1.)); \
             penId=index; \
           } \
-        }else if(index!=penId){ \
+        }else if(pickup && index!=penId && mark.x>0.){ \
           carried+=mark.x*s08Dye(hue+offset,float(index)); \
           amount+=mark.x; \
         } \

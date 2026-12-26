@@ -193,10 +193,10 @@ Arestas de néon|Neon edges|霓虹边缘|नियॉन किनारे|Bord
 Gelo e fogo|Ice and fire|冰与火|बर्फ़ और आग|Hielo y fuego|جليد ونار
 Vista aérea|Aerial view|鸟瞰图|हवाई दृश्य|Vista aérea|منظر جوي
 Aurora polar|Polar aurora|极光|ध्रुवीय ज्योति|Aurora polar|شفق قطبي
-Troque a música aqui|Change the music here|在这里切换音乐|यहाँ संगीत बदलें|Cambia la música aquí|غيّر الموسيقى هنا
-Experimente uma faixa pronta!|Try a sample track!|试试内置曲目！|कोई सैंपल ट्रैक सुनें!|¡Prueba una pista de ejemplo!|جرّب مقطعًا جاهزًا!
-Sintonize uma rádio ao vivo!|Tune in to a live radio station!|收听电台直播！|लाइव रेडियो सुनें!|¡Escucha la radio en directo!|استمع إلى إذاعة مباشرة!
-Ou use sua própria música!|Or play your own music!|或播放自己的音乐！|या अपना संगीत चलाएँ!|¡O reproduce tu propia música!|أو شغّل موسيقاك الخاصة!
+Escolhe a música aqui|Pick your music here|在这里换首歌|यहाँ से गाना बदलें|Elige aquí tu música|اختر موسيقاك من هنا
+Toca uma dessas faixas|Try one of these tracks|先听一首|इनमें से कोई गाना सुनें|Prueba una de estas canciones|جرّب أحد هذه المقاطع
+Sintoniza uma rádio|Tune in to the radio|听听电台直播|रेडियो सुनें|Escucha la radio|استمع إلى الراديو
+Ou põe o seu som|Or play your own music|也可以放自己的歌|या अपना गाना चलाएँ|O pon tu música|أو شغّل موسيقاك
 Escolha uma faixa pronta|Pick a built-in track|选择内置曲目|तैयार ट्रैक चुनें|Elige una pista incluida|اختر مقطعًا جاهزًا
 Spotify, YouTube, arquivos ou microfone|Spotify, YouTube, files or microphone|Spotify、YouTube、文件或麦克风|Spotify, YouTube, फ़ाइलें या माइक्रोफ़ोन|Spotify, YouTube, archivos o micrófono|Spotify أو YouTube أو ملفات أو ميكروفون
 Explore por estilo ou país|Browse by genre or country|按类型或国家浏览|शैली या देश के अनुसार खोजें|Explora por género o país|تصفّح حسب النوع أو البلد
@@ -209,7 +209,7 @@ O MilkDrop e outros visuais têm luzes piscantes, cores brilhantes e movimentos 
 Sim, ver MilkDrop|Yes, show me MilkDrop|好，看看 MilkDrop|हाँ, MilkDrop दिखाएँ|Sí, quiero ver MilkDrop|نعم، أريد رؤية MilkDrop
 Ficar no Zen|Stay in Zen|保持 Zen 模式|Zen में रहें|Seguir en Zen|البقاء في وضع Zen
 Aqui você escolhe variantes e cores. Mais um toque abre todos os ajustes.|Choose variants and colors here. Tap again for all settings.|在这里选择变体和颜色。再点一次即可打开全部设置。|यहाँ रूप और रंग चुनें। सभी सेटिंग के लिए फिर से टैप करें।|Aquí eliges variantes y colores. Toca otra vez para ver todos los ajustes.|هنا تختار التنويعات والألوان. اضغط مرة أخرى لعرض جميع الإعدادات.
-O que vem depois?|What happens next?|接下来会怎样？|आगे क्या होगा?|¿Qué viene después?|ماذا سيحدث بعد ذلك؟
+Dá o play|Press play|听听看|सुनकर देखिए|Dale al play|شغّل الصوت
 Asas de luz|Wings of light|光之翼|रोशनी के पंख|Alas de luz|أجنحة من نور
 Da frequência à matéria|From frequency to matter|从频率到物质|आवृत्ति से पदार्थ तक|De la frecuencia a la materia|من التردد إلى المادة
 O espectro VFD se transforma em terreno 3D e se dispersa em uma nuvem violeta ao ritmo da música.|The VFD spectrum becomes 3D terrain and disperses into a violet cloud to the rhythm of the music.|VFD 频谱随音乐节奏变为三维地形，并散成紫色云团。|VFD स्पेक्ट्रम संगीत की लय पर 3D भूभाग बनता है और बैंगनी बादल में बिखर जाता है।|El espectro VFD se transforma en terreno 3D y se dispersa en una nube violeta al ritmo de la música.|يتحول طيف VFD إلى تضاريس ثلاثية الأبعاد ويتبدد في سحابة بنفسجية على إيقاع الموسيقى.
@@ -223,7 +223,6 @@ Recentes|Recent|最近使用|हाल के|Recientes|الأخيرة
 Calmos|Calm|舒缓|शांत|Tranquilos|هادئة
 Intensos|Intense|强烈|तीव्र|Intensos|مكثفة
 Ouvir exemplo|Play sample|播放示例|नमूना चलाएँ|Reproducir ejemplo|تشغيل عينة
-Favoritar visual|Favorite visual|收藏视觉效果|दृश्य पसंदीदा में जोड़ें|Añadir visual a favoritos|إضافة العرض إلى المفضلة
 Captura interrompida.|Capture interrupted.|捕获已中断。|कैप्चर बाधित हुआ।|Captura interrumpida.|توقف الالتقاط.
 Reconectar|Reconnect|重新连接|फिर से कनेक्ट करें|Reconectar|إعادة الاتصال
 Outros visuais|Other visuals|其他视觉效果|अन्य दृश्य|Otros efectos|مؤثرات أخرى
@@ -313,10 +312,8 @@ Supermacro|Extreme close-up|超微距|सुपर मैक्रो|Supermacro
 Fixa a câmera no detalhe do instrumento selecionado. Os medidores continuam ativos.|Locks the camera on a detail of the selected instrument while its meters keep running.|将相机固定在所选仪表的细节上，仪表仍继续工作。|चुने हुए उपकरण के एक हिस्से पर कैमरा स्थिर करता है। मीटर चलते रहते हैं।|Fija la cámara en un detalle del instrumento seleccionado. Los medidores siguen activos.|يثبّت الكاميرا على جزء من الجهاز المحدد مع استمرار عمل العدادات.
 Plano geral|Wide shot|全景|वाइड शॉट|Plano general|لقطة واسعة
 Plano focal|Focal plane|焦平面|फ़ोकस तल|Plano focal|المستوى البؤري
-Fósforo|Phosphor|荧光粉|फॉस्फर|Fósforo|الفوسفور
 Grade elétrica|Control grid|栅极|नियंत्रण ग्रिड|Rejilla eléctrica|شبكة التحكم
 Malha da grade|Grid pattern|栅格图案|ग्रिड पैटर्न|Patrón de rejilla|نمط الشبكة
-Losangos|Diamonds|菱形|हीरक|Rombos|معينات
 Retangular|Rectangular|矩形|आयताकार|Rectangular|مستطيل
 Hexagonal|Hexagonal|六边形|षट्कोणीय|Hexagonal|سداسي
 Abertura|Aperture|光圈|अपर्चर|Apertura|فتحة العدسة
@@ -346,7 +343,6 @@ Aumenta a irregularidade e a expansão das bordas do depósito de fósforo e das
 Escolhe a camada nítida de cada módulo. Na rota automática, o alvo acompanha a peça e o modo manual mantém a distância fixa.|Selects the layer in focus on each module. On the automatic route, the target follows the device. Manual mode locks the distance.|选择每个模块的清晰层。自动路线中焦点随设备变化，手动模式会锁定距离。|हर मॉड्यूल की साफ़ दिखने वाली परत चुनता है। स्वचालित मार्ग में लक्ष्य उपकरण के साथ बदलता है। मैनुअल मोड दूरी स्थिर रखता है।|Selecciona la capa nítida de cada módulo. En la ruta automática, el objetivo sigue al aparato. El modo manual fija la distancia.|يحدد الطبقة التي تظهر بوضوح في كل وحدة. يتغير الهدف حسب الجهاز في المسار التلقائي، ويثبّت الوضع اليدوي المسافة.
 Aumenta a irregularidade e a expansão das bordas da tinta impressa e do depósito de fósforo.|Makes the edges of the printed ink and phosphor deposit spread and become more irregular.|让印刷墨迹和荧光粉沉积的边缘扩散并变得更不规则。|मुद्रित स्याही और फ़ॉस्फ़र के जमाव के किनारों को फैलाता है और अधिक अनियमित बनाता है।|Extiende e irregulariza los bordes de la tinta impresa y del depósito de fósforo.|يوسّع حواف الحبر المطبوع وطبقة الفوسفور ويزيد عدم انتظامها.
 Efeitos reduzidos|Effects reduced|特效已降低|प्रभाव कम किए गए|Efectos reducidos|تأثيرات مخفّضة
-Qualidade reduzida para manter a fluidez|Quality reduced to keep motion smooth|已降低画质以保持流畅|गति सुचारु रखने के लिए गुणवत्ता घटाई गई|Calidad reducida para mantener la fluidez|خُفّضت الجودة للحفاظ على سلاسة الحركة
 Mostrar aviso de qualidade reduzida|Show reduced quality indicator|显示画质降低提示|गुणवत्ता घटने का संकेत दिखाएँ|Mostrar aviso de calidad reducida|إظهار مؤشر انخفاض الجودة
 Ocultar o aviso mantém a adaptação de qualidade ativa.|Quality still adapts when the indicator is hidden.|隐藏提示后仍会自动调整画质。|संकेत छिपाने पर भी गुणवत्ता अपने आप बदलती रहेगी।|La calidad se sigue adaptando al ocultar el aviso.|يستمر ضبط الجودة تلقائيًا عند إخفاء المؤشر.
 Resolução|Resolution|分辨率|रिज़ॉल्यूशन|Resolución|الدقة
@@ -397,7 +393,6 @@ Mostrar mais músicas|Show more songs|显示更多歌曲|और गाने द
 Mostrar mais rádios|Show more stations|显示更多电台|और स्टेशन दिखाएँ|Mostrar más radios|عرض محطات أخرى
 Rock e indie|Rock and indie|摇滚与独立音乐|रॉक और इंडी|Rock e indie|روك وإندي
 Pop e hits|Pop and hits|流行与热门歌曲|पॉप और हिट गाने|Pop y éxitos|بوب وأغانٍ رائجة
-Eletrônica|Electronic|电子音乐|इलेक्ट्रॉनिक|Electrónica|موسيقى إلكترونية
 Jazz e blues|Jazz and blues|爵士与布鲁斯|जैज़ और ब्लूज़|Jazz y blues|جاز وبلوز
 Soul e funk|Soul and funk|灵魂乐与放克|सोल और फ़ंक|Soul y funk|سول وفانك
 Hip-hop e rap|Hip-hop and rap|嘻哈与说唱|हिप-हॉप और रैप|Hip-hop y rap|هيب هوب وراب
@@ -411,7 +406,6 @@ Meu som|My audio|我的音频|मेरा ऑडियो|Mi audio|صوتي
 Rádios|Online radio|电台|रेडियो|Radios|إذاعات
 Músicas de amostra|Sample tracks|示例音乐|उदाहरण संगीत|Música de ejemplo|موسيقى تجريبية
 Mostrar todas as músicas de amostra|Show all sample tracks|显示所有示例曲目|सभी उदाहरण गीत दिखाएँ|Mostrar todas las canciones de ejemplo|عرض كل المقاطع التجريبية
-Músicas de exemplo|Sample music|示例音乐|उदाहरण संगीत|Música de ejemplo|موسيقى تجريبية
 Rádio ao vivo|Live radio|电台直播|लाइव रेडियो|Radio en directo|إذاعة مباشرة
 Descobertas via|Discoveries via|电台发现来自|स्टेशन खोज का स्रोत|Descubrimientos vía|اكتشاف المحطات عبر
 
@@ -470,8 +464,8 @@ Sem som|Muted|已静音|आवाज़ बंद है|Sin sonido|الصوت �
 Ao vivo|Live|实时|लाइव|En directo|مباشر
 Tocando|Playing|播放中|चल रहा है|Reproduciendo|قيد التشغيل
 Escolher fonte de áudio|Choose an audio source|选择音频来源|ऑडियो स्रोत चुनें|Elegir fuente de audio|اختر مصدر الصوت
-Escolha seu áudio|Choose your audio|选择你的音频|अपना ऑडियो चुनें|Elige tu audio|اختر الصوت
-Tocando música de exemplo|Playing sample audio|正在播放示例音频|नमूना ऑडियो चल रहा है|Reproduciendo audio de ejemplo|يتم تشغيل صوت تجريبي
+Escolha o que ouvir|Choose what to play|想听点什么？|क्या सुनना चाहेंगे?|Elige qué escuchar|ماذا تودّ أن تسمع؟
+Tocando uma faixa de exemplo|Playing a sample track|正在播放示例曲目|सैंपल ट्रैक चल रहा है|Suena una pista de ejemplo|تستمع الآن إلى مقطع تجريبي
 Usar meu áudio|Use my audio|使用我的音频|मेरा ऑडियो इस्तेमाल करें|Usar mi audio|استخدام صوتي
 Escolher áudio|Choose audio|选择音频|ऑडियो चुनें|Elegir audio|اختر الصوت
 Músicas de exemplo|Sample music|示例音乐|उदाहरण संगीत|Música de ejemplo|موسيقى تجريبية
@@ -691,7 +685,6 @@ Copie o link do visual:|Copy the visual link:|复制视觉效果链接：|दृ
 Escolha um visual integrado para compartilhar.|Choose a built-in visual to share.|选择一个内置视觉效果进行分享。|साझा करने के लिए कोई अंतर्निहित दृश्य चुनें।|Elige un visual integrado para compartir.|اختر مشهدًا مدمجًا لمشاركته.
 Escolha a fonte.|Choose a source.|选择来源。|स्रोत चुनें।|Elige la fuente.|اختر المصدر.
 Uma aba com música costuma ser a opção mais simples. Para som do PC, escolha a tela inteira quando o navegador oferecer áudio.|A tab playing music is usually easiest. For computer audio, choose the entire screen if your browser offers audio sharing.|播放音乐的标签页通常是最简单的选择。要共享电脑声音，请在浏览器支持共享音频时选择整个屏幕。|संगीत चलाने वाला टैब आम तौर पर सबसे आसान विकल्प है। कंप्यूटर की आवाज़ के लिए, अगर ब्राउज़र ऑडियो साझा करने देता है तो पूरी स्क्रीन चुनें।|Una pestaña con música suele ser la opción más sencilla. Para el sonido del ordenador, elige la pantalla entera si el navegador permite compartir audio.|غالبًا ما يكون اختيار علامة تبويب تشغّل الموسيقى هو الأبسط. لمشاركة صوت الجهاز اختر الشاشة بأكملها إذا أتاح المتصفح مشاركة الصوت.
-Marque “Compartilhar áudio”.|Check “Share audio”.|勾选“共享音频”。|“ऑडियो साझा करें” चुनें।|Marca «Compartir audio».|فعّل «مشاركة الصوت».
 A opção aparece no seletor do navegador.|You'll find the option in your browser's picker.|该选项在浏览器的共享选择器中。|यह विकल्प ब्राउज़र के चयन संवाद में दिखता है।|La opción aparece en el selector del navegador.|يظهر الخيار في نافذة الاختيار في المتصفح.
 Confirme e curta.|Confirm and enjoy.|确认后即可欣赏。|पुष्टि करें और आनंद लें।|Confirma y disfruta.|أكّد واستمتع.
 O visual recebe o som aqui, na própria página.|The visual gets its sound right here on the page.|视觉效果会在此页面接收音频。|दृश्य को इसी पेज पर आवाज़ मिलती है।|El visual recibe el sonido aquí mismo, en esta página.|يستقبل العرض الصوت هنا في الصفحة نفسها.
@@ -701,7 +694,6 @@ Abrir versão HTTPS|Open HTTPS version|打开 HTTPS 版本|HTTPS संस्क
 Abra o site por HTTPS para compartilhar áudio ou use um arquivo de música.|Open the HTTPS version to share audio, or use a music file.|请通过 HTTPS 打开网站以共享音频，或使用音乐文件。|ऑडियो साझा करने के लिए HTTPS साइट खोलें या संगीत फ़ाइल इस्तेमाल करें।|Abre la versión HTTPS para compartir audio o usa un archivo de música.|افتح الموقع عبر HTTPS لمشاركة الصوت، أو استخدم ملفًا موسيقيًا.
 Este navegador não oferece captura de tela. Use um arquivo ou tente compartilhar uma aba no Chrome ou Edge de computador.|This browser cannot capture a screen. Open a file or try sharing a tab in desktop Chrome or Edge.|此浏览器不支持屏幕捕获。请打开文件，或尝试在桌面版 Chrome 或 Edge 中共享标签页。|यह ब्राउज़र स्क्रीन कैप्चर नहीं कर सकता। फ़ाइल खोलें या डेस्कटॉप Chrome या Edge में टैब साझा करके देखें।|Este navegador no ofrece captura de pantalla. Abre un archivo o intenta compartir una pestaña en Chrome o Edge de escritorio.|لا يدعم هذا المتصفح التقاط الشاشة. افتح ملفًا أو جرّب مشاركة تبويب في Chrome أو Edge على الكمبيوتر.
 Este navegador não oferece captura por microfone. Você pode abrir um arquivo de música.|This browser cannot capture microphone audio. You can open a music file.|此浏览器不支持麦克风录音。你可以打开音乐文件。|यह ब्राउज़र माइक्रोफ़ोन ऑडियो कैप्चर नहीं कर सकता। आप संगीत फ़ाइल खोल सकते हैं।|Este navegador no ofrece captura por micrófono. Puedes abrir un archivo de música.|لا يدعم هذا المتصفح التقاط الصوت من الميكروفون. يمكنك فتح ملف موسيقي.
-A fonte veio sem áudio. Escolha uma aba com som e marque “Compartilhar áudio” no seletor. Para som de todo o PC, use “Tela inteira” se ela oferecer essa opção.|The source came through without audio. Pick a tab playing sound and check “Share audio”. To share all computer sound, select “Entire screen” if it offers audio sharing.|来源未提供音频。请选择正在播放声音的标签页，并勾选“共享音频”。要共享电脑所有声音，请在支持时选择“整个屏幕”。|स्रोत से ऑडियो नहीं मिला। आवाज़ चला रहा टैब चुनें और “ऑडियो साझा करें” चुनें। पूरे कंप्यूटर की आवाज़ के लिए, विकल्प मिलने पर “पूरी स्क्रीन” चुनें।|La fuente llegó sin audio. Elige una pestaña con sonido y marca «Compartir audio». Para compartir todo el sonido del ordenador, elige «Pantalla entera» si ofrece esa opción.|وصل المصدر من دون صوت. اختر تبويبًا يشغّل صوتًا وفعّل خيار «مشاركة الصوت» في نافذة الاختيار. لمشاركة كل أصوات الكمبيوتر، اختر «الشاشة بالكامل» إذا كان خيار مشاركة الصوت متاحًا.
 O microfone não forneceu áudio. Confira o dispositivo de entrada nas configurações do navegador.|The microphone didn't provide audio. Check the input device in your browser settings.|麦克风未提供音频。请在浏览器设置中检查输入设备。|माइक्रोफ़ोन से ऑडियो नहीं मिला। ब्राउज़र की सेटिंग में इनपुट डिवाइस जाँचें।|El micrófono no proporcionó audio. Comprueba el dispositivo de entrada en los ajustes del navegador.|لم يرسل الميكروفون أي صوت. تحقّق من جهاز الإدخال في إعدادات المتصفح.
 O compartilhamento foi cancelado ou bloqueado. Reabra o seletor para tentar novamente.|Sharing was canceled or blocked. Reopen the picker to try again.|共享已取消或被阻止。请重新打开选择器再试。|शेयरिंग रद्द हुई या रोक दी गई। फिर से कोशिश करने के लिए चयन संवाद खोलें।|Se canceló o bloqueó el uso compartido. Vuelve a abrir el selector para intentarlo de nuevo.|أُلغيت المشاركة أو حُجبت. افتح نافذة الاختيار مرة أخرى للمحاولة.
 O acesso ao microfone foi cancelado ou bloqueado. Confira a permissão do site no navegador.|Microphone access was canceled or blocked. Check this site's permissions in your browser.|麦克风访问已取消或被阻止。请检查浏览器中的网站权限。|माइक्रोफ़ोन की अनुमति रद्द हुई या रोकी गई। ब्राउज़र में साइट की अनुमतियाँ जाँचें।|Se canceló o bloqueó el acceso al micrófono. Comprueba los permisos del sitio en tu navegador.|أُلغي الوصول إلى الميكروفون أو حُجب. تحقّق من أذونات هذا الموقع في المتصفح.
@@ -739,7 +731,6 @@ A conexão com a janela está indisponível. Compartilhe áudio na página princ
 Este navegador não oferece acesso ao microfone.|This browser does not offer microphone access.|此浏览器不支持麦克风访问。|यह ब्राउज़र माइक्रोफ़ोन इस्तेमाल करने की अनुमति नहीं देता।|Este navegador no ofrece acceso al micrófono.|لا يتيح هذا المتصفح الوصول إلى الميكروفون.
 Use Chrome ou Edge no computador ou abra um arquivo de música.|Use desktop Chrome or Edge, or open a music file.|请使用桌面版 Chrome 或 Edge，或打开音乐文件。|डेस्कटॉप Chrome या Edge इस्तेमाल करें या संगीत फ़ाइल खोलें।|Usa Chrome o Edge de escritorio o abre un archivo de música.|استخدم Chrome أو Edge على الكمبيوتر، أو افتح ملفًا موسيقيًا.
 Nenhuma entrada de microfone disponível.|No microphone input available.|没有可用的麦克风输入。|माइक्रोफ़ोन इनपुट उपलब्ध नहीं है।|No hay ninguna entrada de micrófono disponible.|لا يوجد جهاز إدخال متاح للميكروفون.
-Escolha uma aba com som e marque “Compartilhar áudio” no seletor.|Pick a tab playing sound and check “Share audio” in the picker.|请选择正在播放声音的标签页，并在选择器中勾选“共享音频”。|आवाज़ चला रहा टैब चुनें और चयन संवाद में “ऑडियो साझा करें” चुनें।|Elige una pestaña con sonido y marca «Compartir audio» en el selector.|اختر تبويبًا يشغّل صوتًا وفعّل خيار «مشاركة الصوت» في نافذة الاختيار.
 Compartilhamento cancelado ou bloqueado. Abra o seletor para tentar novamente.|Sharing canceled or blocked. Open the picker to try again.|共享已取消或被阻止。请打开选择器再试。|शेयरिंग रद्द हुई या रोक दी गई। फिर से कोशिश करने के लिए चयन संवाद खोलें।|Se canceló o bloqueó el uso compartido. Abre el selector para intentarlo de nuevo.|أُلغيت المشاركة أو حُجبت. افتح نافذة الاختيار للمحاولة مرة أخرى.
 O compartilhamento de áudio precisa de um navegador compatível e uma conexão segura.|Audio sharing requires a compatible browser and a secure connection.|共享音频需要兼容浏览器和安全连接。|ऑडियो शेयरिंग के लिए संगत ब्राउज़र और सुरक्षित कनेक्शन चाहिए।|Compartir audio requiere un navegador compatible y una conexión segura.|تتطلب مشاركة الصوت متصفحًا متوافقًا واتصالًا آمنًا.
 O acesso ao microfone precisa de um navegador compatível e uma conexão segura.|Microphone access requires a compatible browser and a secure connection.|使用麦克风需要兼容浏览器和安全连接。|माइक्रोफ़ोन के लिए संगत ब्राउज़र और सुरक्षित कनेक्शन चाहिए।|El acceso al micrófono requiere un navegador compatible y una conexión segura.|يتطلب الوصول إلى الميكروفون متصفحًا متوافقًا واتصالًا آمنًا.
@@ -799,7 +790,7 @@ Pra testar, toque no nome da faixa e escolha “Músicas de amostra” ou “Rá
 Dá pra usar Spotify ou YouTube?|Can I use Spotify or YouTube?|能用 Spotify 或 YouTube 吗？|क्या मैं Spotify या YouTube चला सकता हूँ?|¿Puedo usar Spotify o YouTube?|هل يمكنني استخدام Spotify أو YouTube؟
 Sim! No computador, dê o play no Spotify ou no YouTube em outra aba. No PutsPuts, escolha “Meu som” → “Compartilhar áudio”. Selecione a aba da música e marque a opção de compartilhar o áudio.|Yes! On your computer, play Spotify or YouTube in another tab. In PutsPuts, choose “My audio” → “Share audio.” Select the tab playing music and enable audio sharing.|可以！在电脑的另一个标签页播放 Spotify 或 YouTube。在 PutsPuts 中选择“我的音频”→“共享音频”，选中播放音乐的标签页并开启音频共享。|हाँ! कंप्यूटर पर किसी दूसरे टैब में Spotify या YouTube चलाएँ। PutsPuts में “मेरा ऑडियो” → “ऑडियो साझा करें” चुनें। संगीत वाला टैब चुनें और ऑडियो शेयरिंग चालू करें।|¡Sí! En el ordenador, pon Spotify o YouTube en otra pestaña. En PutsPuts, elige «Mi audio» → «Compartir audio». Selecciona la pestaña donde suena la música y activa la opción de compartir audio.|نعم! على الكمبيوتر، شغّل Spotify أو YouTube في علامة تبويب أخرى. في PutsPuts، اختر «صوتي» ثم «مشاركة الصوت». حدّد علامة التبويب التي تشغّل الموسيقى وفعّل مشاركة الصوت.
 Se estiver usando o app do Spotify, selecione a janela do app ou a tela inteira quando o navegador oferecer áudio nessa opção.|If you’re using the Spotify app, select its window or your entire screen if the browser offers audio sharing for that option.|如果你使用的是 Spotify 应用，可以在浏览器支持共享音频的情况下选择应用窗口或整个屏幕。|अगर Spotify ऐप इस्तेमाल कर रहे हैं, तो ब्राउज़र में ऑडियो शेयरिंग का विकल्प मिलने पर ऐप की विंडो या पूरी स्क्रीन चुनें।|Si usas la app de Spotify, selecciona su ventana o toda la pantalla si el navegador permite compartir el audio con esa opción.|إذا كنت تستخدم تطبيق Spotify، فاختر نافذته أو الشاشة كاملة إذا أتاح المتصفح مشاركة الصوت مع ذلك الخيار.
-Confira se a música está tocando e se a aba está com som. Compartilhe de novo, escolhendo a aba da música e ativando o áudio no seletor. Se a opção não aparecer, tente pelo Chrome ou Edge no computador. No celular, experimente “Arquivo de áudio” ou “Microfone”.|Check that the music is playing and the tab isn’t muted. Share again, select the tab playing music, and enable audio in the browser picker. If the option is missing, try Chrome or Edge on a computer. On your phone, try “Audio file” or “Microphone.”|确认音乐正在播放且标签页未静音。重新共享，选择播放音乐的标签页，并在浏览器选择器中开启音频。如果找不到这个选项，请在电脑上试试 Chrome 或 Edge。在手机上，可以试试“音频文件”或“麦克风”。|देखें कि संगीत चल रहा है और टैब म्यूट नहीं है। फिर से शेयर करें, संगीत वाला टैब चुनें और चयनकर्ता में ऑडियो चालू करें। विकल्प न दिखे तो कंप्यूटर पर Chrome या Edge आज़माएँ। फ़ोन पर “ऑडियो फ़ाइल” या “माइक्रोफ़ोन” आज़माएँ।|Comprueba que la música esté sonando y que la pestaña no esté silenciada. Vuelve a compartir, elige la pestaña de la música y activa el audio en el selector. Si la opción no aparece, prueba con Chrome o Edge en el ordenador. En el móvil, prueba «Archivo de audio» o «Micrófono».|تأكّد من تشغيل الموسيقى ومن أن علامة التبويب ليست مكتومة. شارك مجددًا واختر علامة التبويب التي تشغّل الموسيقى وفعّل الصوت في المنتقي. إذا لم يظهر الخيار، جرّب Chrome أو Edge على الكمبيوتر. على الهاتف، جرّب «ملف صوتي» أو «الميكروفون».
+Confira se a música está tocando e se a aba está com som. Compartilhe de novo, escolhendo a aba da música e ativando o compartilhamento de áudio da aba no navegador. Se a opção não aparecer, tente pelo Chrome ou Edge no computador. No celular, experimente “Arquivo de áudio” ou “Microfone”.|Check that the music is playing and the tab isn’t muted. Share again, select the tab playing music, and turn on tab audio sharing in the browser picker. If the option is missing, try Chrome or Edge on a computer. On your phone, try “Audio file” or “Microphone.”|确认音乐正在播放且标签页未静音。重新共享，选择播放音乐的标签页，并在浏览器的共享窗口中开启标签页音频共享。如果找不到这个选项，请在电脑上试试 Chrome 或 Edge。在手机上，可以试试“音频文件”或“麦克风”。|देखें कि संगीत चल रहा है और टैब म्यूट नहीं है। फिर से शेयर करें, संगीत वाला टैब चुनें और ब्राउज़र में उस टैब का ऑडियो शेयर करने का विकल्प चालू करें। विकल्प न दिखे तो कंप्यूटर पर Chrome या Edge आज़माएँ। फ़ोन पर “ऑडियो फ़ाइल” या “माइक्रोफ़ोन” आज़माएँ।|Comprueba que la música esté sonando y que la pestaña no esté silenciada. Vuelve a compartir, elige la pestaña de la música y activa la opción de compartir el audio de esa pestaña en el navegador. Si la opción no aparece, prueba con Chrome o Edge en el ordenador. En el móvil, prueba «Archivo de audio» o «Micrófono».|تأكّد من تشغيل الموسيقى ومن أن علامة التبويب ليست مكتومة. شارك مجددًا واختر علامة التبويب التي تشغّل الموسيقى وفعّل خيار مشاركة صوتها في المتصفح. إذا لم يظهر الخيار، جرّب Chrome أو Edge على الكمبيوتر. على الهاتف، جرّب «ملف صوتي» أو «الميكروفون».
 O PutsPuts grava ou envia o que estou ouvindo?|Does PutsPuts record or send what I’m listening to?|PutsPuts 会录制或发送我正在听的内容吗？|क्या PutsPuts मेरे सुने जा रहे ऑडियो को रिकॉर्ड करता है या कहीं भेजता है?|¿PutsPuts graba o envía lo que escucho?|هل يسجّل PutsPuts ما أستمع إليه أو يرسله؟
 Seu áudio fica no aparelho. O navegador analisa o som sem enviá-lo pro PutsPuts. O áudio só é gravado quando você escolhe gravar um vídeo pra baixar.|Your audio stays on your device. The browser analyzes it locally. Audio is recorded only when you choose to record a video to download.|音频会留在你的设备上。浏览器会在本地分析声音，不会将它发送给 PutsPuts。只有当你选择录制视频并下载时，才会录制音频。|आपका ऑडियो आपके डिवाइस पर रहता है। ब्राउज़र उसे PutsPuts को भेजे बिना उसका विश्लेषण करता है। ऑडियो तभी रिकॉर्ड होता है जब आप डाउनलोड करने के लिए वीडियो रिकॉर्ड करना चुनते हैं।|Tu audio se queda en el dispositivo. El navegador analiza el sonido sin enviarlo a PutsPuts. El audio solo se graba cuando eliges grabar un vídeo para descargarlo.|يبقى صوتك على جهازك. يحلّله المتصفح محليًا دون إرساله إلى PutsPuts. لا يُسجّل الصوت إلا عندما تختار تسجيل فيديو لتنزيله.
 Se marcar “Guardar neste navegador” ao abrir uma música, uma cópia do arquivo fica salva nesse navegador.|If you turn on “Keep in this browser” when opening a track, a copy of the file is saved in that browser.|打开曲目时，如果勾选“保存在此浏览器中”，浏览器就会保存该文件的副本。|गाना खोलते समय “इस ब्राउज़र में रखें” चुनने पर फ़ाइल की एक कॉपी उसी ब्राउज़र में सहेजी जाती है।|Si marcas «Guardar en este navegador» al abrir una pista, se guarda una copia del archivo en ese navegador.|إذا فعّلت «احفظ في هذا المتصفح» عند فتح مقطع موسيقي، يحفظ المتصفح نسخة من الملف.
@@ -881,7 +872,6 @@ Compartilhei a tela. Cadê o som?|Why is the shared audio silent?|为什么共�
 Como os visuais reagem à música?|How do visuals react to music?|视觉效果如何响应音乐？|दृश्य संगीत पर कैसे प्रतिक्रिया देते हैं?|¿Cómo reaccionan los visuales a la música?|كيف تتفاعل العروض مع الموسيقى؟
 O PutsPuts analisa o som em tempo real. Cada visual usa sinais como graves, volume e ritmo do seu jeito, então vale experimentar a mesma faixa com visuais diferentes.|PutsPuts analyzes sound in real time. Each visual uses signals such as bass, volume, and rhythm in its own way, so try the same track with different visuals.|PutsPuts 实时分析声音。每种视觉效果以不同方式利用低音、音量和节奏等信号，可以用同一首歌尝试不同效果。|PutsPuts रियल टाइम में ध्वनि का विश्लेषण करता है। हर दृश्य बास, वॉल्यूम और लय का अलग तरह से इस्तेमाल करता है। एक ही गीत पर अलग दृश्य आज़माएँ।|PutsPuts analiza el sonido en tiempo real. Cada visual usa señales como los graves, el volumen y el ritmo a su manera. Prueba la misma pista con distintos visuales.|يحلّل PutsPuts الصوت لحظيًا. يستخدم كل عرض إشارات مثل الجهير ومستوى الصوت والإيقاع بطريقته. جرّب المقطع نفسه مع عروض مختلفة.
 Seu som, seu visual.|Your sound, your visual.|你的声音，你的视觉。|आपकी ध्वनि, आपका दृश्य।|Tu sonido, tu visual.|صوتك، وعرضك البصري.
-Para capturar o computador, use HTTPS e marque “Compartilhar áudio” no seletor do navegador. A disponibilidade depende do navegador e do sistema.|To capture computer audio, use HTTPS and enable “Share audio” in the browser picker. Availability depends on your browser and system.|要捕获电脑音频，请使用 HTTPS，并在浏览器选择器中勾选“分享音频”。可用性取决于浏览器和系统。|कंप्यूटर ऑडियो के लिए HTTPS इस्तेमाल करें और ब्राउज़र के चयन में “ऑडियो साझा करें” चालू करें। उपलब्धता ब्राउज़र और सिस्टम पर निर्भर है।|Para capturar el audio del ordenador, usa HTTPS y activa “Compartir audio” en el selector. La disponibilidad depende del navegador y del sistema.|لالتقاط صوت الكمبيوتر، استخدم HTTPS وفعّل «مشاركة الصوت» في منتقي المتصفح. يعتمد التوفر على المتصفح والنظام.
 Atalhos de teclado|Keyboard shortcuts|键盘快捷键|कीबोर्ड शॉर्टकट|Atajos de teclado|اختصارات لوحة المفاتيح
 Atalhos de teclado. Clique para não mostrar novamente.|Keyboard shortcuts. Click to hide this tip permanently.|键盘快捷键。点击后不再显示。|कीबोर्ड शॉर्टकट। यह सुझाव फिर न दिखाने के लिए क्लिक करें।|Atajos de teclado. Haz clic para dejar de mostrar esta ayuda.|اختصارات لوحة المفاتيح. انقر كي لا يظهر هذا التلميح مجددًا.
 Trocar variante|Change variant|切换变体|वेरिएंट बदलें|Cambiar variante|تبديل النمط
@@ -901,7 +891,6 @@ Nos visuais 3D, arraste para mover a câmera.|Drag to move the camera in 3D visu
 Músicas de exemplo e do tutorial|Sample and tutorial music|示例和教程音乐|उदाहरण और ट्यूटोरियल का संगीत|Música de ejemplo y del tutorial|موسيقى الأمثلة والشرح
 Faixas de Kevin MacLeod (|Tracks by Kevin MacLeod (|Kevin MacLeod 的音乐（|Kevin MacLeod के गीत (|Canciones de Kevin MacLeod (|مقاطع من Kevin MacLeod (
 ), sob|), under|），采用|), लाइसेंस|), bajo|)، بترخيص
-. MP3 originais, sem alterações.|. Original, unmodified MP3s.|。原始 MP3，未经修改。|. मूल MP3, बिना बदलाव।|. MP3 originales, sin cambios.|. ملفات MP3 أصلية دون تعديل.
 Feito com|Made with|制作工具|इनसे बनाया गया|Hecho con|صُنع باستخدام
  e| and| 和| और| y| و
 . Inspirado no AVS do Winamp.|. Inspired by Winamp AVS.|。灵感来自 Winamp AVS。|. Winamp AVS से प्रेरित।|. Inspirado en AVS de Winamp.|. مستوحى من AVS في Winamp.
@@ -917,26 +906,20 @@ Em rotação|Rotating|旋转中|घूर्णनशील|En rotación|في د
 Com carga|With charge|带电|आवेश सहित|Con carga|مع شحنة
 Rotação e carga|Rotation and charge|旋转与电荷|घूर्णन और आवेश|Rotación y carga|الدوران والشحنة
 Instrumentação|Instrumentation|仪表显示|उपकरण प्रदर्शन|Instrumentación|عرض الأجهزة
-Minimalista|Minimalist|极简|न्यूनतम|Minimalista|بسيط
 Cinematográfico|Cinematic|电影感|सिनेमाई|Cinematográfico|سينمائي
 Científico|Scientific|科学|वैज्ञानिक|Científico|علمي
-Completo|Full|完整|पूरा|Completo|كامل
 Projeção no vidro|Glass projection|玻璃投影|काँच पर प्रक्षेपण|Proyección en el cristal|الإسقاط على الزجاج
 Intensidade do HUD|HUD intensity|抬头显示强度|HUD की तीव्रता|Intensidad del HUD|شدة شاشة العرض
 Trajetória da câmera|Camera path|相机轨迹|कैमरे का पथ|Trayectoria de cámara|مسار الكاميرا
 Do cenário|From scene|场景默认|दृश्य से|Del escenario|من المشهد
 Sobrevoo orbital|Orbital flyover|轨道飞越|कक्षीय उड़ान|Sobrevuelo orbital|تحليق مداري
-Órbita polar|Polar orbit|极地轨道|ध्रुवीय कक्षा|Órbita polar|مدار قطبي
 Perseguir nave|Follow spacecraft|跟随飞船|अंतरिक्षयान का अनुसरण|Seguir nave|تتبّع المركبة
-Contemplativa|Contemplative|静观|शांत अवलोकन|Contemplativa|تأملي
 Cadeias de montanhas|Mountain ranges|山脉|पर्वत श्रृंखलाएँ|Cadenas montañosas|سلاسل جبلية
 Altura das montanhas|Mountain height|山脉高度|पहाड़ों की ऊँचाई|Altura de las montañas|ارتفاع الجبال
 Distância do buraco negro|Black hole distance|黑洞距离|कृष्ण विवर की दूरी|Distancia del agujero negro|المسافة إلى الثقب الأسود
 Supersampling|Supersampling|超采样|सुपर सैंपलिंग|Supermuestreo|أخذ عينات فائقة
 Desempenho|Performance|性能|प्रदर्शन|Rendimiento|الأداء
 Equilibrado|Balanced|均衡|संतुलित|Equilibrado|متوازن
-Alta|High|高|उच्च|Alta|عالية
-Ultra|Ultra|超高|अति उच्च|Ultra|فائقة
 Colimação dos jatos|Jet collimation|喷流准直|जेट संरेखण|Colimación de los chorros|حصر النفاثات
 Intensidade dos jatos|Jet intensity|喷流强度|जेट की तीव्रता|Intensidad de los chorros|شدة النفاثات
 Filamentos magnéticos|Magnetic filaments|磁性丝状结构|चुंबकीय तंतु|Filamentos magnéticos|الخيوط المغناطيسية
@@ -949,7 +932,6 @@ Sem cabine|No cockpit|无驾驶舱|बिना कॉकपिट|Sin cabina|د
 Com cabine|With cockpit|带驾驶舱|कॉकपिट सहित|Con cabina|مع قمرة
 Câmera de bordo|Onboard camera|机载相机|यान पर कैमरा|Cámara a bordo|كاميرا على متن المركبة
 Voo de aproximação|Approach flight|接近飞行|निकट आने की उड़ान|Vuelo de aproximación|رحلة الاقتراب
-Desligado|Off|关闭|बंद|Desactivado|متوقف
 `.trim().split('\n').map(row => {
     const [source, ...translations] = row.split('|');
     return [source, translations];
@@ -1052,7 +1034,6 @@ Verde|Green|绿色|हरा|Verde|أخضر
 Ciano|Cyan|青色|सियान|Cian|سماوي
 Âmbar|Amber|琥珀色|अंबर|Ámbar|كهرماني
 Vermelho|Red|红色|लाल|Rojo|أحمر
-Pulso de luz|Light pulse|光脉冲|प्रकाश स्पंदन|Pulso de luz|نبضة ضوء
 Onda no vidro|Glass ripple|玻璃波纹|काँच पर लहर|Onda en el cristal|موجة على الزجاج
 Eletrônica e mecânica|Electronics and mechanics|电子和机械|इलेक्ट्रॉनिक्स और यांत्रिकी|Electrónica y mecánica|الإلكترونيات والميكانيكا
 Vidro e saída|Glass and output|玻璃和输出|काँच और आउटपुट|Cristal y salida|الزجاج والإخراج
@@ -1152,7 +1133,6 @@ Hilbert|Hilbert|希尔伯特|हिल्बर्ट|Hilbert|هيلبرت
 Dragão de Heighway|Heighway dragon|海威龙|हाइवे ड्रैगन|Dragón de Heighway|تنين هايواي
 Curva de Lévy|Lévy curve|莱维曲线|लेवी वक्र|Curva de Lévy|منحنى ليفي
 Gosper|Gosper|高斯帕|गोस्पर|Gosper|غوسبر
-Resposta à música|Music response|音乐响应|संगीत की प्रतिक्रिया|Respuesta musical|الاستجابة للموسيقى
 Combinada|Combined|组合|संयुक्त|Combinada|مدمجة
 Fórmula|Formula|公式|सूत्र|Fórmula|المعادلة
 Cor|Color|颜色|रंग|Color|اللون
@@ -1163,7 +1143,6 @@ Atraso do giro (s)|Spin delay (s)|旋转延迟（秒）|घुमाव मे�
 Só fórmula|Formula only|仅公式|केवल सूत्र|Solo fórmula|المعادلة فقط
 Só cor|Color only|仅颜色|केवल रंग|Solo color|اللون فقط
 Só profundidade|Depth only|仅深度|केवल गहराई|Solo profundidad|العمق فقط
-Sem áudio|No audio|无音频|बिना ऑडियो|Sin audio|بدون صوت
 Explore os conjuntos de Julia e Mandelbrot com movimento guiado pela música.|Explore the Julia and Mandelbrot sets with motion driven by the music.|探索随音乐律动的朱利亚集和曼德博集。|संगीत की लय के साथ बदलते जूलिया और मैंडलब्रॉट समुच्चयों को देखें।|Explora los conjuntos de Julia y Mandelbrot con movimiento guiado por la música.|استكشف مجموعتي جوليا وماندلبروت بحركة يقودها إيقاع الموسيقى.
 Julia|Julia|朱利亚集|जूलिया|Julia|جوليا
 Contornos|Contours|轮廓|समोच्च|Contornos|الخطوط الكنتورية
@@ -1487,12 +1466,12 @@ Próximo|Next|下一步|अगला|Siguiente|التالي
 Começar|Start|开始|शुरू करें|Empezar|ابدأ
 Entendi|Got it|明白了|समझ गया|Entendido|فهمت
 Começar tutorial|Start tutorial|开始教程|ट्यूटोरियल शुरू करें|Iniciar tutorial|ابدأ الشرح
-Toque para tentar de novo|Tap to retry|点按重试|फिर कोशिश करने के लिए टैप करें|Toca para reintentar|اضغط للمحاولة مجددًا
-Use as setas para trocar de visual|Use the arrows to switch visuals|用箭头切换视觉效果|दृश्य बदलने के लिए तीरों का इस्तेमाल करें|Usa las flechas para cambiar de visual|استخدم الأسهم لتغيير المشهد
+Tentar de novo|Try again|再试一次|फिर से कोशिश करें|Volver a intentarlo|حاول مرة أخرى
+Troca de visual com as setas|Use the arrows to try another look|点箭头，换个画面|तीरों से नज़ारा बदलें|Cambia de escena con las flechas|غيّر المشهد بالأسهم
 Toque no nome da faixa|Tap the track name|点按曲名|गाने के नाम पर टैप करें|Toca el nombre de la pista|اضغط على اسم المقطع
 Experimente com seu som|Try your own audio|试试自己的音频|अपना ऑडियो आज़माएँ|Prueba tu propio audio|جرّب صوتك الخاص
-É isso!|That’s it!|就是这样！|बस इतना ही!|¡Eso es todo!|هذا كل شيء!
-Wow, me conta mais|Wow, tell me more|哇，告诉我更多|वाह, और बताओ|Guau, cuéntame más|رائع، أخبرني المزيد
+Agora é só curtir.|Enjoy the show.|慢慢听，慢慢看。|बस, हो गया!|¡A disfrutar!|استمتع بالموسيقى!
+Como o som vira imagem?|How does sound turn into visuals?|声音是怎么变成画面的？|आवाज़ से तस्वीर कैसे बनती है?|¿Cómo se convierte el sonido en imágenes?|كيف يتحوّل الصوت إلى صورة؟
 Agora é com você|Now it’s your turn|现在轮到你了|अब आपकी बारी है|Ahora te toca a ti|والآن دورك
 `.trim().split('\n')) {
     const [source, ...translations] = row.split('|');
@@ -1539,13 +1518,14 @@ Agora é com você|Now it’s your turn|现在轮到你了|अब आपकी �
 
   let activeLanguage=detectLanguage();
 
+  // Keep the play on seeing sound; the highlighted words follow each language's own rhythm.
   const introHeadlines = {
     'pt-BR': ['Olha o ', 'som.', ''],
-    en: ['Watch your music ', 'play.', ''],
-    'zh-CN': ['看见你的', '音乐。', ''],
-    hi: ['देखिए, आपका संगीत कैसे ', 'जीवंत', ' होता है।'],
-    es: ['Mira cómo ', 'cobra vida', ' tu música.'],
-    ar: ['شاهد موسيقاك وهي ', 'تنبض بالحياة.', '']
+    en: ['See what you ', 'hear.', ''],
+    'zh-CN': ['音乐长', '什么样？', ''],
+    hi: ['संगीत कैसा ', 'दिखता है?', ''],
+    es: ['Mira cómo ', 'suena.', ''],
+    ar: ['كيف تبدو ', 'الموسيقى؟', '']
   };
 
   function introHeadline() {
@@ -1556,47 +1536,99 @@ Agora é com você|Now it’s your turn|现在轮到你了|अब आपकी �
   // The order of the opening lines varies by language.
   const introQuestions = {
     'pt-BR': [
-      ['Você consegue','ouvir','sua música!'],
-      ['Você consegue','sentir','sua música!'],
-      ['Você já','viu','sua música?']
+      ['Você ', 'ouve', ' a música.'],
+      ['Você ', 'sente', ' a batida.'],
+      ['Mas já ', 'viu', ' a música?']
     ],
     en: [
-      ['You can','hear','your music!'],
-      ['You can','feel','your music!'],
-      ['Have you ever','seen','your music?']
+      ['You ', 'hear', ' the music.'],
+      ['You ', 'feel', ' the beat.'],
+      ['But have you ever ', 'seen', ' the music?']
     ],
     'zh-CN': [
-      ['你能','听见','自己的音乐！'],
-      ['你能','感受到','自己的音乐！'],
-      ['你曾','看见过','自己的音乐吗？']
+      ['你', '听得见', '音乐。'],
+      ['也能', '感受到', '节拍。'],
+      ['可你', '见过', '音乐吗？']
     ],
     hi: [
-      ['आप अपना संगीत','सुन','सकते हैं!'],
-      ['आप अपना संगीत','महसूस कर','सकते हैं!'],
-      ['क्या आप अपने संगीत को','देख','सकते हैं?']
+      ['आप संगीत ', 'सुनते', ' हैं।'],
+      ['उसकी ताल ', 'महसूस', ' करते हैं।'],
+      ['कभी संगीत को ', 'देखा', ' है?']
     ],
     es: [
-      ['¡Puedes','oír','tu música!'],
-      ['¡Puedes','sentir','tu música!'],
-      ['¿Alguna vez has','visto','tu música?']
+      ['La música se ', 'oye', '.'],
+      ['El ritmo se ', 'siente', '.'],
+      ['Pero ¿alguna vez has ', 'visto', ' la música?']
     ],
     ar: [
-      ['يمكنك أن','تسمع','موسيقاك!'],
-      ['يمكنك أن','تشعر','بموسيقاك!'],
-      ['هل سبق لك','أن رأيت','موسيقاك؟']
+      ['أنت ', 'تسمع', ' الموسيقى.'],
+      ['و', 'تشعر', ' بإيقاعها.'],
+      ['لكن هل ', 'رأيتها', ' من قبل؟']
     ]
   };
 
   function introQuestion(index) {
     const [before, verb, after] = introQuestions[activeLanguage][index];
-    return {before, verb, after, label: [before, verb, after].join(activeLanguage === 'zh-CN' ? '' : ' ')};
+    return {before, verb, after, label: before + verb + after};
   }
 
   function t(source, values = {}) {
     if (typeof source !== 'string') return source;
     const column = languageColumns.indexOf(activeLanguage);
     const translated = messages.get(source)?.[column] ?? source;
+    if (!translated.includes('{')) return translated;
     return translated.replace(/\{(\w+)\}/g, (match, key) => values[key] ?? match);
+  }
+
+  // Canvas hints are drawn outside the DOM. Use the measured glyph widths,
+  // including fallback fonts, and wrap between instructions when possible.
+  function drawHint(p, source, plain = false) {
+    const text = t(source);
+    const rtl = activeLanguage === 'ar';
+    const ctx = p.drawingContext;
+    const available = Math.max(1, p.width - 38);
+    p.push();
+    p.resetMatrix();
+    ctx.font = activeLanguage === 'ar' || activeLanguage === 'hi' ? '12px system-ui, sans-serif' : '11px monospace';
+    ctx.direction = rtl ? 'rtl' : 'ltr';
+    ctx.textAlign = rtl ? 'right' : 'left';
+    ctx.textBaseline = 'middle';
+    const measure = value => ctx.measureText(value).width;
+    const lines = [];
+    const phrases = measure(text) <= available ? [text] : text.split(' · ');
+    for (const phrase of phrases) {
+      const combined = lines.length ? lines.at(-1) + ' · ' + phrase : phrase;
+      if (lines.length && measure(combined) <= available) {
+        lines[lines.length - 1] = combined;
+        continue;
+      }
+      if (measure(phrase) <= available) {
+        lines.push(phrase);
+        continue;
+      }
+      let line = '';
+      for (const token of activeLanguage === 'zh-CN' ? Array.from(phrase) : phrase.match(/\S+\s*/g) || []) {
+        if (line && measure(line + token) > available) {
+          lines.push(line.trim());
+          line = '';
+        }
+        line += token;
+      }
+      lines.push(line.trim());
+    }
+    const width = Math.min(available, Math.max(...lines.map(measure))) + 18;
+    const height = 20 + (lines.length - 1) * 15;
+    const top = p.height - 9 - height;
+    if (!plain) {
+      p.rectMode(p.CORNER);
+      p.colorMode(p.RGB, 255);
+      p.noStroke();
+      p.fill(12, 17, 25, 195);
+      p.rect(rtl ? p.width - 10 - width : 10, top, width, height, 5);
+    }
+    ctx.fillStyle = plain ? 'rgba(210,192,157,.71)' : 'rgba(231,237,243,.92)';
+    lines.forEach((line, i) => ctx.fillText(line, rtl ? p.width - 18 : 18, top + 10 + i * 15, available));
+    p.pop();
   }
 
   const dynamicText = [
@@ -1903,7 +1935,7 @@ Janela|Window|窗口|विंडो|Ventana|نافذة
 Compartilhar com áudio da guia|Share with tab audio|同时分享标签页音频|टैब का ऑडियो भी शेयर करें|Compartir también el audio de la pestaña|مشاركة صوت علامة التبويب أيضًا
 Compartilhar com áudio|Share with Audio|共享音频和画面|ऑडियो के साथ शेयर करें|Compartir con audio|مشاركة مع الصوت
 Ative o áudio da aba|Turn on tab audio|开启标签页音频|टैब का ऑडियो चालू करें|Activa el audio de la pestaña|فعّل صوت علامة التبويب
-Escolha a aba da música e deixe o áudio ligado.|Choose your music tab and keep audio on.|选择正在播放音乐的标签页，并保持音频开启。|संगीत वाला टैब चुनें और ऑडियो चालू रखें।|Elige la pestaña que reproduce música y deja el audio activado.|اختر علامة التبويب التي تشغّل الموسيقى وأبقِ الصوت مفعّلًا.
+No seletor do navegador, escolha a aba da música e ative o compartilhamento de áudio da aba.|In the browser picker, choose the tab playing music and turn on tab audio sharing.|在浏览器的共享窗口中，选择正在播放音乐的标签页，并开启该标签页的音频共享。|ब्राउज़र में संगीत वाला टैब चुनें और उस टैब का ऑडियो शेयर करने का विकल्प चालू करें।|En el selector del navegador, elige la pestaña donde suena la música y activa la opción de compartir el audio de esa pestaña.|في نافذة الاختيار بالمتصفح، اختر علامة التبويب التي تشغّل الموسيقى وفعّل خيار مشاركة صوتها.
 Escolher aba|Choose tab|选择标签页|टैब चुनें|Elegir pestaña|اختيار علامة تبويب
 Agora não|Not now|暂时不要|अभी नहीं|Ahora no|ليس الآن
 Ative o áudio do sistema|Turn on system audio|开启系统音频|सिस्टम ऑडियो चालू करें|Activa el audio del sistema|فعّل صوت النظام
@@ -1926,7 +1958,6 @@ Todos os visuais|All visuals|全部视觉效果|सभी दृश्य|Todos 
 Sons para relaxar|Relaxing Sound|放松声音|सुकून देने वाली ध्वनियाँ|Sonidos para relajarse|أصوات للاسترخاء
 Café|Coffee shop|咖啡馆|कैफ़े|Cafetería|مقهى
 Bar|Bar|酒吧|बार|Bar|حانة
-Tempestade|Thunderstorm|雷雨|तूफ़ान|Tormenta|عاصفة رعدية
 Riacho|Stream|溪流|झरना|Arroyo|جدول ماء
 Grilos à noite|Night crickets|夜晚的蟋蟀|रात के झींगुर|Grillos nocturnos|صراصير الليل
 Barco|Boat|小船|नाव|Barco|قارب
@@ -2069,12 +2100,10 @@ Destroços|Debris|碎片|मलबा|Escombros|الحطام
 Turbulência|Turbulence|湍流|विक्षोभ|Turbulencia|الاضطراب
 Precisão do anel|Photon ring accuracy|光子环精度|फ़ोटॉन वलय की सटीकता|Precisión del anillo de fotones|دقة حلقة الفوتونات
 Acumulação temporal|Temporal accumulation|时间累积|समय के साथ संचयन|Acumulación temporal|التراكم الزمني
-Astigmatismo|Astigmatism|散光|दृष्टिवैषम्य|Astigmatismo|اللابؤرية
 Retenção de brilho|Afterglow|余辉|प्रकाश अवशेष|Persistencia del brillo|توهج متبقٍ
 Rastro de movimento|Motion blur|运动模糊|मोशन ब्लर|Desenfoque de movimiento|ضبابية الحركة
 Tremor nas batidas|Beat shake|节拍震动|ताल पर कंपन|Vibración al ritmo|اهتزاز الإيقاع
 Distorção musical do disco|Music-driven disk distortion|音乐驱动的吸积盘扭曲|संगीत से डिस्क का विकृत होना|Distorsión musical del disco|تشوه القرص مع الموسيقى
-Explosões|Explosions|爆炸|विस्फोट|Explosiones|انفجارات
 Velocidade da câmera|Camera speed|相机速度|कैमरे की गति|Velocidad de la cámara|سرعة الكاميرا
 Rotação do buraco negro|Black hole spin|黑洞自旋|ब्लैक होल का घूर्णन|Giro del agujero negro|دوران الثقب الأسود
 Carga elétrica|Electric charge|电荷|विद्युत आवेश|Carga eléctrica|الشحنة الكهربائية
@@ -2914,6 +2943,3296 @@ Por baixo, as faixas mais opacas ficam escuras.|Seen from below, the more opaque
     messages.set(source, translations);
   }
 
+  // Advanced controls and variants.
+  for (const row of `
+Cortinas|Curtains|帷幕|पर्दे|Cortinas|الستائر
+Lago|Lake|湖面|झील|Lago|البحيرة
+Céu e estrelas|Sky and stars|天空与星星|आकाश और तारे|Cielo y estrellas|السماء والنجوم
+Cores das cortinas|Curtain colors|帷幕颜色|पर्दों के रंग|Colores de las cortinas|ألوان الستائر
+Equações do quadro|Per-frame equations|逐帧方程|हर फ़्रेम के समीकरण|Ecuaciones por fotograma|معادلات كل إطار
+Deformação do rastro|Trail distortion|拖尾变形|लकीर की विकृति|Distorsión del rastro|تشويه الأثر
+Facetas|Facets|切面|फ़लक|Facetas|الأوجه
+Luz e cor|Light and color|光线与颜色|रोशनी और रंग|Luz y color|الضوء واللون
+Tempo|Time|时间|समय|Tiempo|الوقت
+Cor e luz|Color and light|颜色与光线|रंग और रोशनी|Color y luz|اللون والضوء
+Asas|Wings|翅膀|पंख|Alas|الأجنحة
+Óptica das asas|Wing optics|翅膀光学效果|पंखों के प्रकाशीय प्रभाव|Óptica de las alas|بصريات الأجنحة
+Vértices e malha|Vertices and mesh|顶点与网格|शीर्ष और जाल|Vértices y malla|الرؤوس والشبكة
+Dissolução e glitter|Dissolve and glitter|消融与闪光|विलय और चमक|Disolución y destellos|التلاشي والبريق
+Cintilância|Shimmer|微光|झिलमिलाहट|Centelleo|التلألؤ
+VU L|VU L|左声道 VU|बायाँ VU|VU izq.|VU الأيسر
+VU R|VU R|右声道 VU|दायाँ VU|VU der.|VU الأيمن
+Osciloscópio|Oscilloscope|示波器|ऑसिलोस्कोप|Osciloscopio|راسم الذبذبات
+Gravador de rolos|Reel-to-reel deck|开盘录音机|रील टेप रिकॉर्डर|Magnetófono de bobina|مسجّل بكرات
+Picos estéreo|Stereo peaks|立体声峰值|स्टीरियो शिखर|Picos estéreo|قمم الستيريو
+Olho mágico|Magic eye|猫眼指示管|मैजिक आई|Ojo mágico|العين السحرية
+Monitor X/Y|X/Y monitor|X/Y 监视器|X/Y मॉनिटर|Monitor X/Y|شاشة X/Y
+Variada|Mixed|混合|मिश्रित|Variada|متنوّع
+Direta|Direct|直接|सीधा|Directa|مباشر
+Em arco|Arc|弧线|चाप में|En arco|على شكل قوس
+Aproximação|Zoom in|拉近|ज़ूम इन|Acercamiento|تقريب
+Desfoque rápido|Quick blur|快速模糊|तेज़ धुंधलापन|Desenfoque rápido|تمويه سريع
+Fixa|Fixed|固定|स्थिर|Fija|ثابتة
+Manter componente|Keep component|保留当前组件|घटक बनाए रखें|Mantener componente|إبقاء المكوّن
+Passeio|Tour|漫游|सैर|Recorrido|جولة
+Voo livre|Free flight|自由飞行|मुक्त उड़ान|Vuelo libre|طيران حر
+Seguir ponte|Follow bridge|沿桥飞行|पुल के साथ चलें|Seguir el puente|تتبّع الجسر
+Redemoinho largo|Wide whirlpool|宽阔漩涡|चौड़ा भँवर|Remolino ancho|دوّامة واسعة
+Poça alongada|Elongated pool|狭长水洼|लंबा पोखर|Charco alargado|بركة مستطيلة
+Pigmento granulado|Grainy pigment|颗粒颜料|दानेदार रंग|Pigmento granulado|صبغة حبيبية
+Núcleo comprimido|Compressed core|压缩核心|संकुचित केंद्र|Núcleo comprimido|نواة مضغوطة
+Braços abertos|Open arms|展开的旋臂|खुली भुजाएँ|Brazos abiertos|أذرع مفتوحة
+Poeira estelar|Stardust|星尘|तारों की धूल|Polvo de estrellas|غبار النجوم
+Luz difusa|Diffuse light|漫射光|फैली रोशनी|Luz difusa|ضوء منتشر
+Circuito ortogonal|Orthogonal circuit|正交电路|समकोण सर्किट|Circuito ortogonal|دائرة متعامدة
+Trama diagonal|Diagonal weave|斜纹|तिरछी बुनाई|Trama diagonal|نسيج مائل
+Contornos neon|Neon outlines|霓虹轮廓|नियॉन की रूपरेखाएँ|Contornos de neón|حدود نيون
+Degraus de cor|Color steps|色阶|रंग के स्तर|Escalones de color|درجات لونية
+Sem bordas|Borderless|无边框|बिना किनारों के|Sin bordes|بلا حدود
+Desfoque progressivo|Progressive blur|渐进模糊|बढ़ता धुंधलापन|Desenfoque progresivo|تمويه تدريجي
+Gravura radial|Radial engraving|放射状雕刻|त्रिज्यीय नक्काशी|Grabado radial|نقش شعاعي
+Gravura em losango|Diamond engraving|菱形雕刻|समचतुर्भुज नक्काशी|Grabado en rombos|نقش مُعيّن
+Relevo gravado|Etched relief|浮雕刻纹|उभरी नक्काशी|Relieve grabado|نقش بارز
+Papel granulado|Grainy paper|颗粒纸纹|दानेदार काग़ज़|Papel granulado|ورق محبّب
+Pétalas alongadas|Elongated petals|细长花瓣|लंबी पंखुड़ियाँ|Pétalos alargados|بتلات طويلة
+Orvalho|Dew|露珠|ओस|Rocío|ندى
+Rastro de tinta|Ink trail|墨迹|स्याही की लकीर|Rastro de tinta|أثر الحبر
+Peixes circulares|Round fish|圆形鱼|गोल मछलियाँ|Peces circulares|أسماك دائرية
+Peixes quadrados|Square fish|方形鱼|चौकोर मछलियाँ|Peces cuadrados|أسماك مربّعة
+Nuvens de cardumes|Clouds of fish|云状鱼群|मछलियों के झुंड|Nubes de peces|سحب من الأسماك
+Órbitas cruzadas|Crossing orbits|交叉轨道|काटती कक्षाएँ|Órbitas cruzadas|مدارات متقاطعة
+Órbita oval|Oval orbit|椭圆轨道|अंडाकार कक्षा|Órbita ovalada|مدار بيضاوي
+Contorno neon|Neon outline|霓虹边线|नियॉन की रूपरेखा|Contorno de neón|إطار نيون
+Corte diagonal|Diagonal cut|斜切|तिरछा कट|Corte diagonal|قطع مائل
+Corte radial|Radial cut|径向切割|त्रिज्यीय कट|Corte radial|قطع شعاعي
+Reflexo original|Original reflection|原始倒影|मूल प्रतिबिंब|Reflejo original|الانعكاس الأصلي
+Textura original|Original texture|原始纹理|मूल बनावट|Textura original|الملمس الأصلي
+Relevo original|Original relief|原始起伏|मूल उभार|Relieve original|التضاريس الأصلية
+Bordas de vidro|Glass edges|玻璃边缘|काँच के किनारे|Bordes de cristal|حواف زجاجية
+Cor facetada|Faceted color|多面色彩|बहुफलकीय रंग|Color facetado|لون متعدّد الأوجه
+Nuvens cruzadas|Crossing clouds|交错云层|एक-दूसरे से गुज़रते बादल|Nubes cruzadas|سحب متقاطعة
+Bolhas ovais|Oval bubbles|椭圆气泡|अंडाकार बुलबुले|Burbujas ovaladas|فقاعات بيضاوية
+Bordas de luz|Glowing edges|发光边缘|चमकते किनारे|Bordes luminosos|حواف مضيئة
+Vetores diagonais|Diagonal vectors|对角向量|तिरछे सदिश|Vectores diagonales|متّجهات مائلة
+Malha radial|Radial mesh|放射状网格|त्रिज्यीय जाल|Malla radial|شبكة شعاعية
+Contorno fino|Thin outline|细轮廓|पतली रूपरेखा|Contorno fino|حدّ رفيع
+Faixas de cor|Color bands|色带|रंगीन पट्टियाँ|Bandas de color|أشرطة لونية
+Coroa radial|Radial crown|放射状花冠|त्रिज्यीय मुकुट|Corona radial|تاج شعاعي
+Coroa oval|Oval crown|椭圆花冠|अंडाकार मुकुट|Corona ovalada|تاج بيضاوي
+Pólen luminoso|Glowing pollen|发光花粉|चमकते परागकण|Polen luminoso|لقاح مضيء
+Pétalas gravadas|Engraved petals|雕刻花瓣|नक्काशीदार पंखुड़ियाँ|Pétalos grabados|بتلات منقوشة
+Explosão radial|Radial burst|放射状爆发|त्रिज्यीय विस्फोट|Explosión radial|انفجار شعاعي
+Cinzas|Ashes|灰烬|राख|Cenizas|رماد
+Halo quente|Warm halo|暖色光晕|गर्म आभा|Halo cálido|هالة دافئة
+Jogo da Vida|Game of Life|生命游戏|जीवन का खेल|Juego de la vida|لعبة الحياة
+Refração Möbius|Möbius refraction|莫比乌斯折射|मोबियस अपवर्तन|Refracción de Möbius|انكسار موبيوس
+Fluido azul|Blue fluid|蓝色流体|नीला तरल|Fluido azul|سائل أزرق
+Rastro de onda|Wave trail|波浪拖尾|लहर की लकीर|Rastro de onda|أثر الموجة
+Dentes diagonais|Diagonal teeth|斜齿|तिरछे दाँत|Dientes diagonales|أسنان مائلة
+Engrenagem radial|Radial gear|径向齿轮|त्रिज्यीय गियर|Engranaje radial|ترس شعاعي
+Cantos luminosos|Glowing corners|发光角落|चमकते कोने|Esquinas luminosas|زوايا مضيئة
+Lente|Lens|镜头|लेंस|Lente|عدسة
+Ondulada|Wavy|波浪形|लहरदार|Ondulada|متموّجة
+Luzes|Lights|灯光|रोशनियाँ|Luces|أضواء
+Discos|Discs|圆盘|चकतियाँ|Discos|أقراص
+Tubos|Tubes|管道|नलियाँ|Tubos|أنابيب
+Bipirâmide|Bipyramid|双锥体|द्विपिरामिड|Bipirámide|هرم مزدوج
+Hélice|Helix|螺旋线|कुंडली|Hélice|لولب
+Coroa|Crown|冠状|मुकुट|Corona|تاج
+Dispersão|Dispersion|色散|विक्षेपण|Dispersión|تشتّت
+Interferência|Interference|干涉|व्यतिकरण|Interferencia|تداخل
+Fixo|Fixed|固定|स्थिर|Fijo|ثابت
+Dinâmico|Dynamic|动态|गतिशील|Dinámico|ديناميكي
+Árvore solitária|Lone tree|孤树|अकेला पेड़|Árbol solitario|شجرة وحيدة
+Bosque|Grove|树林|उपवन|Arboleda|أيكَة
+Poente|Sunset|日落|सूर्यास्त|Atardecer|الغروب
+Alvorada|Dawn|黎明|भोर|Amanecer|الفجر
+Lua|Moon|月亮|चाँद|Luna|القمر
+Encoberto|Overcast|阴天|बादल छाए हुए|Nublado|غائم
+Variável|Changing sky|多变的天空|बदलता आसमान|Cielo cambiante|سماء متغيرة
+Noite estrelada|Starry night|星夜|तारों भरी रात|Noche estrellada|ليلة مرصعة بالنجوم
+Poente rubro|Crimson sunset|绯红落日|सुर्ख़ सूर्यास्त|Atardecer carmesí|غروب قرمزي
+Espelho|Mirror|镜面|दर्पण|Espejo|مرآة
+Correnteza|Current|水流|जलधारा|Corriente|تيار مائي
+Espelho com brisa|Breeze on still water|微风拂镜|शांत पानी पर बयार|Espejo con brisa|نسيم على ماء ساكن
+Margens vivas|Lively shores|灵动湖岸|जीवंत किनारे|Orillas vivas|ضفاف نابضة بالحياة
+Água batida|Choppy water|波涛起伏|उफनता पानी|Agua agitada|مياه مضطربة
+Pintura|Painting|绘画风格|चित्रकारी|Pintura|أسلوب الرسم
+Aguada|Wash|淡彩|हल्के रंग की परत|Aguada|ألوان مائية مخففة
+Sumi-e|Sumi-e|日式水墨画|सुमी-ए|Sumi-e|سومي إي
+Papel molhado|Wet paper|湿纸|गीला कागज़|Papel mojado|ورق مبلل
+Filtro|Filter|滤镜|फ़िल्टर|Filtro|المرشّح
+Sem filtro|No filter|无滤镜|बिना फ़िल्टर|Sin filtro|بلا مرشّح
+Índigo|Indigo|靛蓝|नील|Índigo|نيلي
+Outono|Autumn|秋日|पतझड़|Otoño|الخريف
+Xilogravura|Woodcut|木刻版画|काष्ठछाप|Xilografía|نقش خشبي
+Papel antigo|Aged paper|旧纸|पुराना कागज़|Papel envejecido|ورق عتيق
+Brisa musical|Musical breeze|音乐微风|संगीतमय बयार|Brisa musical|نسيم موسيقي
+Vento de outono|Autumn wind|秋风|पतझड़ की हवा|Viento de otoño|رياح الخريف
+Quase calmo|Nearly calm|近乎无风|लगभग शांत|Casi en calma|شبه ساكن
+Rajadas fortes|Strong gusts|强阵风|तेज़ झोंके|Ráfagas fuertes|هبّات قوية
+Placa|Plate|振动板|प्लेट|Placa|اللوح
+Ouro|Gold|黄金|सोना|Oro|ذهب
+Obsidiana|Obsidian|黑曜石|ऑब्सिडियन|Obsidiana|سبج
+Fontes|Sources|信号源|स्रोत|Fuentes|المصادر
+Ondas L/R|L/R waves|左右声道波形|L/R तरंगें|Ondas L/R|موجات القناتين L/R
+L/R puro|Pure L/R|左右声道原始信号|शुद्ध L/R|L/R puro|إشارتا L/R الأصليتان
+Cobre e índigo|Copper and indigo|铜色与靛蓝|ताँबा और नील|Cobre e índigo|نحاسي ونيلي
+Ecos|Echoes|回声|गूँज|Ecos|أصداء
+Cinco segundos|Five seconds|五秒|पाँच सेकंड|Cinco segundos|خمس ثوانٍ
+Amplitude de base da seda|Base silk amplitude|丝绸基础振幅|रेशम का मूल आयाम|Amplitud base de la seda|السعة الأساسية للحرير
+Frequência da ondulação de seda|Silk ripple frequency|丝绸波纹频率|रेशम की लहरों की आवृत्ति|Frecuencia de las ondas de la seda|تردد تموجات الحرير
+Ondulação pelos graves|Bass-driven ripples|低音驱动的波纹|बास से उठती लहरें|Ondulación con los graves|تموّج مع الجهير
+Densidade das dobras lisas|Smooth fold density|平滑褶皱密度|चिकनी सिलवटों का घनत्व|Densidad de los pliegues lisos|كثافة الطيات الملساء
+Velocidade das dobras lisas|Smooth fold speed|平滑褶皱速度|चिकनी सिलवटों की गति|Velocidad de los pliegues lisos|سرعة الطيات الملساء
+Densidade das dobras espelhadas|Mirrored fold density|镜像褶皱密度|प्रतिबिंबित सिलवटों का घनत्व|Densidad de los pliegues reflejados|كثافة الطيات المتناظرة
+Densidade das dobras diagonais|Diagonal fold density|斜向褶皱密度|तिरछी सिलवटों का घनत्व|Densidad de los pliegues diagonales|كثافة الطيات المائلة
+Densidade das dobras bifocais|Dual-focus fold density|双焦点褶皱密度|दो केंद्रों वाली सिलवटों का घनत्व|Densidad de los pliegues de doble foco|كثافة الطيات ثنائية البؤرة
+Densidade do cruzamento|Crosswave density|交叉波纹密度|आड़ी लहरों का घनत्व|Densidad de las ondas cruzadas|كثافة الموجات المتقاطعة
+Intensidade do cruzamento|Crosswave intensity|交叉波纹强度|आड़ी लहरों की तीव्रता|Intensidad de las ondas cruzadas|شدّة الموجات المتقاطعة
+Velocidade da renda|Lace speed|蕾丝纹速度|लेस की गति|Velocidad del encaje|سرعة الدانتيل
+Intensidade da vinheta|Vignette strength|暗角强度|किनारों का गहरापन|Intensidad del viñeteado|شدّة تعتيم الحواف
+Fase da paleta|Palette phase|调色板相位|रंग पट्टी का चरण|Fase de la paleta|طور لوحة الألوان
+Ondulação básica do traço|Base stroke ripple|笔触基础波动|रेखा की मूल लहर|Ondulación base del trazo|التموّج الأساسي للخط
+Pressão por nota|Pressure per note|每个音符的笔压|हर सुर का दबाव|Presión por nota|ضغط كل نغمة
+Espalhamento da tinta|Ink spread|墨水扩散|स्याही का फैलाव|Expansión de la tinta|انتشار الحبر
+Desbotamento da tinta|Ink fade|墨迹淡化|स्याही का फीका पड़ना|Desvanecimiento de la tinta|تلاشي الحبر
+Grão da espiral|Spiral grain|螺旋颗粒|सर्पिल आकृति के कण|Grano de la espiral|حبيبات الشكل الحلزوني
+Grão do papel dos fios|Paper grain in thread mode|丝线模式纸张颗粒|धागा मोड में कागज़ के कण|Grano del papel en modo hilos|حبيبات الورق في وضع الخيوط
+Sombra do papel da composição|Final paper shadow|合成画面的纸张阴影|अंतिम चित्र में कागज़ की छाया|Sombra del papel en la composición|ظلّ الورق في التركيب النهائي
+Textura do papel|Paper texture|纸张纹理|कागज़ की बनावट|Textura del papel|ملمس الورق
+Amplitude do vórtice|Vortex amplitude|漩涡振幅|भँवर का आयाम|Amplitud del vórtice|سعة الدوامة
+Frequência radial do vórtice|Vortex radial frequency|漩涡径向频率|भँवर की त्रिज्यीय आवृत्ति|Frecuencia radial del vórtice|التردد الشعاعي للدوامة
+Velocidade do vórtice|Vortex speed|漩涡速度|भँवर की गति|Velocidad del vórtice|سرعة الدوامة
+Velocidade da rosácea|Rosette speed|玫瑰纹转速|रोज़ेट के घूमने की गति|Velocidad de la roseta|سرعة الزخرفة الوردية
+Amplitude do balanço da rosácea|Rosette sway amplitude|玫瑰纹摆幅|रोज़ेट के झूलने का आयाम|Amplitud del balanceo de la roseta|سعة تأرجح الزخرفة الوردية
+Velocidade do balanço da rosácea|Rosette sway speed|玫瑰纹摆动速度|रोज़ेट के झूलने की गति|Velocidad del balanceo de la roseta|سرعة تأرجح الزخرفة الوردية
+Raio inicial da nuvem|Initial cloud radius|云团初始半径|बादल की शुरुआती त्रिज्या|Radio inicial de la nube|نصف قطر السحابة الأولي
+Vinheta da nebulosa|Nebula vignette|星云暗角|नीहारिका के किनारों का गहरापन|Viñeteado de la nebulosa|تعتيم حواف السديم
+Amplitude da torção secundária|Secondary twist amplitude|次级扭转幅度|दूसरी मरोड़ का आयाम|Amplitud de la torsión secundaria|سعة الالتواء الثانوي
+Frequência da onda de metal|Metal wave frequency|金属波纹频率|धातु की लहरों की आवृत्ति|Frecuencia de la onda metálica|تردد الموجة المعدنية
+Largura do painel de cobre|Copper panel width|铜板宽度|ताँबे के पैनल की चौड़ाई|Ancho del panel de cobre|عرض اللوح النحاسي
+Frequência do brilho lateral|Side glow frequency|侧光频率|किनारे की चमक की आवृत्ति|Frecuencia del brillo lateral|تردد الوهج الجانبي
+Desvio do brilho lateral|Side glow drift|侧光偏移|किनारे की चमक का खिसकाव|Desplazamiento del brillo lateral|انزياح الوهج الجانبي
+Avanço da passagem|Camera advance at the crossing|交叉处镜头推进量|पार करते समय कैमरे का बढ़ना|Avance de la cámara en el cruce|تقدّم الكاميرا عند التقاطع
+Luz ambiente da fita|Ambient ribbon light|飘带环境光|फ़ीते की परिवेशी रोशनी|Luz ambiental de la cinta|الإضاءة المحيطة بالشريط
+Contraste da luz ambiente|Ambient light contrast|环境光对比度|परिवेशी रोशनी का कंट्रास्ट|Contraste de la luz ambiental|تباين الإضاءة المحيطة
+Escala do grão|Grain scale|颗粒比例|कणों का स्केल|Escala del grano|مقياس الحبيبات
+Espessura das linhas finas|Fine line width|细线宽度|बारीक रेखाओं की मोटाई|Grosor de las líneas finas|سماكة الخطوط الرفيعة
+Espessura fina pelos agudos|Treble effect on fine line width|高音对细线宽度的影响|बारीक रेखाओं की मोटाई पर ऊँचे स्वरों का असर|Grosor de las líneas finas con los agudos|تأثير التردّدات العالية في سماكة الخطوط الرفيعة
+Desfoque de fundo|Background blur|背景模糊|पृष्ठभूमि का धुँधलापन|Desenfoque del fondo|تمويه الخلفية
+Desfoque próximo|Foreground blur|前景模糊|अग्रभूमि का धुँधलापन|Desenfoque del primer plano|تمويه المقدّمة
+Extinção na neblina|Fog attenuation|雾中光线衰减|धुंध में रोशनी का क्षय|Atenuación en la niebla|توهين الضوء في الضباب
+Força do núcleo luminoso|Glow core strength|发光核心强度|चमकीले केंद्र की तीव्रता|Intensidad del núcleo luminoso|شدّة النواة المضيئة
+Amplitude do balanço de altura|Vertical sway amplitude|垂直摆幅|ऊर्ध्वाधर झूल का आयाम|Amplitud del balanceo vertical|سعة التأرجح الرأسي
+Queda após o pulso|Post-pulse decay|脉冲后衰减|स्पंदन के बाद क्षय|Decaimiento tras el pulso|التلاشي بعد النبضة
+Queda da extensão do feixe|Beam extension decay|光束延伸衰减|किरण के विस्तार का क्षय|Decaimiento de la extensión del haz|تلاشي امتداد الشعاع
+Extensão no ataque|Extension on attack|起音时延伸量|ध्वनि की शुरुआत पर विस्तार|Extensión en el ataque|الامتداد عند بداية الصوت
+Amplitude da oscilação do brilho|Brightness oscillation amplitude|亮度波动幅度|चमक के दोलन का आयाम|Amplitud de la oscilación del brillo|سعة تذبذب السطوع
+Alcance do núcleo do feixe|Beam core range|光束核心范围|किरण के केंद्र की पहुँच|Alcance del núcleo del haz|مدى نواة الشعاع
+Início da luz branca|White light threshold|白光阈值|सफ़ेद रोशनी की दहलीज़|Umbral de luz blanca|عتبة الضوء الأبيض
+Suavização da lente|Lens smoothing|镜头柔化|लेंस की स्मूदिंग|Suavizado de la lente|تنعيم العدسة
+Oscilação das marcas|Mark oscillation|印记摆动|निशानों का दोलन|Oscilación de las marcas|تذبذب العلامات
+Início dos poros do papel|Paper pore threshold|纸张孔隙阈值|कागज़ के छिद्रों की दहलीज़|Umbral de los poros del papel|عتبة مسام الورق
+Saturação dos poros do papel|Paper pore saturation|纸张孔隙饱和度|कागज़ के छिद्रों की संतृप्ति|Saturación de los poros del papel|تشبّع مسام الورق
+Fim do colapso|End of collapse|坍缩结束|संकुचन का अंत|Fin del colapso|نهاية الانهيار
+Início da aproximação|Start of approach|接近起点|पास आने की शुरुआत|Inicio del acercamiento|بداية الاقتراب
+Largura inicial do contorno|Initial outline width|初始轮廓宽度|रूपरेखा की शुरुआती मोटाई|Grosor inicial del contorno|سماكة المحيط الأولية
+Crescimento do contorno|Outline growth|轮廓增厚|रूपरेखा की मोटाई में बढ़त|Crecimiento del contorno|زيادة سماكة المحيط
+Contraste da onda de ruído|Noise wave contrast|噪波对比度|नॉइज़ तरंग का कंट्रास्ट|Contraste de la onda de ruido|تباين موجة التشويش
+Frequência do ruído de faixa|Band noise frequency|带状噪声频率|पट्टी के नॉइज़ की आवृत्ति|Frecuencia del ruido de banda|تردد تشويش الشريط
+Força do padrão de portadora|Carrier pattern strength|载波图案强度|वाहक पैटर्न की तीव्रता|Intensidad del patrón de la portadora|شدّة نمط الموجة الحاملة
+Velocidade da torção|Twist speed|扭转速度|मरोड़ की गति|Velocidad de torsión|سرعة الالتواء
+Amplitude de torção em repouso|Resting twist amplitude|静止时扭转幅度|स्थिर अवस्था में मरोड़ का आयाम|Amplitud de torsión en reposo|سعة الالتواء في السكون
+Amplitude da oscilação|Oscillation amplitude|振幅|दोलन का आयाम|Amplitud de oscilación|سعة التذبذب
+Intensidade do reflexo central|Central reflection intensity|中央反射强度|बीच के प्रतिबिंब की तीव्रता|Intensidad del reflejo central|شدّة الانعكاس المركزي
+Intensidade do reflexo lateral|Side reflection intensity|侧面反射强度|बगल के प्रतिबिंब की तीव्रता|Intensidad del reflejo lateral|شدّة الانعكاس الجانبي
+Contraste do grão|Grain contrast|颗粒对比度|कणों का कंट्रास्ट|Contraste del grano|تباين الحبيبات
+Velocidade no corredor|Corridor speed|走廊行进速度|गलियारे में गति|Velocidad en el pasillo|سرعة الحركة في الممر
+Posição inicial no corredor|Corridor start position|走廊初始位置|गलियारे में शुरुआती स्थान|Posición inicial en el pasillo|موضع البداية في الممر
+Brilho pelos médios|Midrange-driven brightness|中音驱动的亮度|मध्य स्वरों से चमक|Brillo con los medios|السطوع مع التردّدات المتوسطة
+Cor nas batidas|Beat color|节拍色彩|बीट पर रंग|Color al ritmo de la música|اللون مع النبضات
+Expansão nos graves|Bass-driven expansion|低音驱动的扩张|बास से विस्तार|Expansión con los graves|التمدّد مع الجهير
+Balanço nos médios|Midrange sway|随中音摆动|मध्य स्वरों पर झूल|Balanceo con los medios|التأرجح مع التردّدات المتوسطة
+Velocidade da órbita|Orbit speed|环绕速度|परिक्रमा की गति|Velocidad orbital|سرعة الدوران المداري
+Distância da câmera|Camera distance|镜头距离|कैमरे की दूरी|Distancia de la cámara|مسافة الكاميرا
+Amplitude da aproximação|Approach amplitude|镜头推近幅度|पास आने का आयाम|Amplitud del acercamiento|مدى الاقتراب
+Frequência da aproximação|Approach frequency|镜头推近频率|पास आने की आवृत्ति|Frecuencia del acercamiento|تردّد الاقتراب
+Expansão da torre pelos graves|Tower expansion with bass|塔身随低音扩张|बास से टॉवर का विस्तार|Expansión de la torre con los graves|تمدّد البرج مع الجهير
+Arco da câmera|Camera arc|镜头弧线|कैमरे का चाप|Arco de la cámara|قوس حركة الكاميرا
+Altura da câmera|Camera height|镜头高度|कैमरे की ऊँचाई|Altura de la cámara|ارتفاع الكاميرا
+Amplitude da inclinação|Tilt amplitude|倾斜幅度|झुकाव का आयाम|Amplitud de inclinación|مدى الميل
+Velocidade da inclinação|Tilt speed|倾斜速度|झुकाव की गति|Velocidad de inclinación|سرعة الميل
+Rotação das peças|Piece rotation|部件旋转|टुकड़ों का घुमाव|Rotación de las piezas|دوران القطع
+Variação da rotação|Rotation variation|转速变化|घुमाव में बदलाव|Variación de la rotación|تفاوت الدوران
+Movimento da pintura|Paint pattern motion|彩绘图案移动|चित्र की गति|Movimiento de la pintura|حركة النقش المرسوم
+Inclinação do bilhar|Billiard table tilt|台球桌倾斜度|बिलियर्ड टेबल का झुकाव|Inclinación de la mesa de billar|ميل طاولة البلياردو
+Expansão da nuvem|Cloud expansion|云团扩张|बादल का फैलाव|Expansión de la nube|تمدّد السحابة
+Amplitude orbital da nuvem|Cloud orbit amplitude|云团轨道振幅|बादल की परिक्रमा का आयाम|Amplitud de la órbita de la nube|سعة مدار السحابة
+Velocidade orbital da nuvem|Cloud orbit speed|云团环绕速度|बादल की परिक्रमा की गति|Velocidad orbital de la nube|السرعة المدارية للسحابة
+Velocidade da paleta de papel|Paper palette speed|纸张变色速度|कागज़ के रंग बदलने की गति|Velocidad de la paleta del papel|سرعة تغيّر ألوان الورق
+Amplitude da cintilação|Twinkle amplitude|闪烁幅度|टिमटिमाहट का आयाम|Amplitud del centelleo|سعة التلألؤ
+Velocidade da cintilação|Twinkle speed|闪烁速度|टिमटिमाहट की गति|Velocidad del centelleo|سرعة التلألؤ
+Amplitude da flutuação|Float amplitude|浮动幅度|तैरने का आयाम|Amplitud de flotación|سعة الطفو
+Velocidade da flutuação|Float speed|浮动速度|तैरने की गति|Velocidad de flotación|سرعة الطفو
+Tamanho das figuras|Shape size|图形大小|आकृतियों का आकार|Tamaño de las figuras|حجم الأشكال
+Expansão das figuras com o áudio|Audio-driven shape expansion|图形随音频扩张|ऑडियो से आकृतियों का विस्तार|Expansión de las figuras con el audio|تمدّد الأشكال مع الصوت
+Grão do papel|Paper grain|纸张颗粒|कागज़ के कण|Grano del papel|حبيبات الورق
+Amplitude da torção principal|Main twist amplitude|主要扭转幅度|मुख्य मरोड़ का आयाम|Amplitud de la torsión principal|سعة الالتواء الرئيسي
+Velocidade da torção principal|Main twist speed|主要扭转速度|मुख्य मरोड़ की गति|Velocidad de la torsión principal|سرعة الالتواء الرئيسي
+Fase da torção principal|Main twist phase|主要扭转相位|मुख्य मरोड़ का चरण|Fase de la torsión principal|طور الالتواء الرئيسي
+Velocidade da onda de metal|Metal wave speed|金属波纹速度|धातु की लहर की गति|Velocidad de la onda metálica|سرعة الموجة المعدنية
+Frequência das luzes de fundo|Background light frequency|背景光频率|पृष्ठभूमि की रोशनी की आवृत्ति|Frecuencia de las luces de fondo|تردّد أضواء الخلفية
+Excursão lateral da fita|Sideways ribbon travel|飘带横移幅度|फ़ीते का पार्श्व विस्थापन|Recorrido lateral de la cinta|الإزاحة الجانبية للشريط
+Avanço da câmera|Camera advance|镜头推进|कैमरे का आगे बढ़ना|Avance de la cámara|تقدّم الكاميرا
+Espessura dos traços grossos|Thick stroke width|粗笔画宽度|मोटी रेखाओं की चौड़ाई|Grosor de los trazos gruesos|سماكة الخطوط العريضة
+Plano de foco|Focal plane|焦平面|फ़ोकस तल|Plano de enfoque|مستوى التركيز
+Ritmo do foco|Focus rate|对焦速度|फ़ोकस बदलने की गति|Ritmo del enfoque|وتيرة التركيز
+Piso do rastro|Minimum trail brightness|拖影最低亮度|लकीर की न्यूनतम चमक|Brillo mínimo de la estela|أدنى سطوع للأثر
+Queda do rastro|Trail decay|拖影衰减|लकीर का क्षय|Desvanecimiento de la estela|تلاشي الأثر
+Amplitude da divisão da chuva|Rain split amplitude|雨幕分离幅度|बारिश के विभाजन का आयाम|Amplitud de la separación de la lluvia|مدى تفرّق المطر
+Zoom|Zoom|缩放|ज़ूम|Zoom|التكبير
+Rastro|Trail|拖影|लकीर|Estela|الأثر
+Oscilação do foco|Focus oscillation|焦点摆动|फ़ोकस का दोलन|Oscilación del enfoque|تذبذب التركيز
+Concentração da curvatura|Curvature concentration|弯曲集中度|वक्रता का संकेंद्रण|Concentración de la curvatura|تركّز الانحناء
+Altura de origem da queda|Drop starting height|下落起始高度|गिरने की शुरुआती ऊँचाई|Altura inicial de la caída|ارتفاع بداية السقوط
+Altura pelos graves|Bass-driven height|低音驱动的高度|बास से ऊँचाई|Altura con los graves|الارتفاع مع الجهير
+Velocidade do balanço de altura|Vertical sway speed|垂直摆动速度|ऊर्ध्वाधर झूल की गति|Velocidad del balanceo vertical|سرعة التأرجح الرأسي
+Densidade de filamentos da cascata|Cascade strand density|瀑布丝线密度|झरने के तंतुओं का घनत्व|Densidad de los filamentos de la cascada|كثافة خيوط الشلّال
+Velocidade de rotação|Rotation speed|旋转速度|घुमाव की गति|Velocidad de rotación|سرعة الدوران
+Velocidade da torção fina|Fine twist speed|细微扭转速度|हल्की मरोड़ की गति|Velocidad de la torsión fina|سرعة الالتواء الدقيق
+Largura das fitas|Ribbon width|飘带宽度|फ़ीतों की चौड़ाई|Ancho de las cintas|عرض الأشرطة
+Queda da torção musical|Music-driven twist decay|音乐驱动的扭转衰减|संगीत से पैदा मरोड़ का क्षय|Decaimiento de la torsión musical|تلاشي الالتواء مع الموسيقى
+Fase inicial do movimento|Initial motion phase|初始运动相位|गति का शुरुआती चरण|Fase inicial del movimiento|الطور الأولي للحركة
+Frequência da oscilação do brilho|Brightness oscillation frequency|亮度波动频率|चमक के दोलन की आवृत्ति|Frecuencia de la oscilación del brillo|تردّد تذبذب السطوع
+Difração|Diffraction|衍射|विवर्तन|Difracción|الحيود
+Amplitude da vibração da fita|Ribbon vibration amplitude|带面振幅|पट्टी के कंपन का आयाम|Amplitud de la vibración de la cinta|سعة اهتزاز الشريط
+Frequência da vibração da fita|Ribbon vibration frequency|带面振动频率|पट्टी के कंपन की आवृत्ति|Frecuencia de la vibración de la cinta|تردّد اهتزاز الشريط
+Velocidade do ruído de faixa|Band noise speed|带状噪声速度|पट्टी के नॉइज़ की गति|Velocidad del ruido de banda|سرعة تشويش الشريط
+Rotação principal|Main rotation|主要旋转|मुख्य घुमाव|Rotación principal|الدوران الرئيسي
+Repetição radial|Radial repetition|径向重复|त्रिज्यीय दोहराव|Repetición radial|التكرار الشعاعي
+Velocidade da onda radial|Radial wave speed|径向波速度|त्रिज्यीय तरंग की गति|Velocidad de la onda radial|سرعة الموجة الشعاعية
+Frequência das franjas|Fringe frequency|条纹频率|धारियों की आवृत्ति|Frecuencia de las franjas|تردّد الأهداب
+Velocidade das franjas|Fringe speed|条纹速度|धारियों की गति|Velocidad de las franjas|سرعة الأهداب
+Torção das franjas|Fringe twist|条纹扭转|धारियों की मरोड़|Torsión de las franjas|التواء الأهداب
+Velocidade das cintilações|Sparkle speed|闪光移动速度|झिलमिलाहट की गति|Velocidad de los destellos|سرعة الومضات
+Rotação do eixo|Axis rotation|轴旋转|अक्ष का घुमाव|Rotación del eje|دوران المحور
+Torção pelos médios|Midrange-driven twist|中音驱动的扭转|मध्य स्वरों से मरोड़|Torsión con los medios|الالتواء مع التردّدات المتوسطة
+Velocidade da varredura|Sweep speed|扫描速度|स्वीप की गति|Velocidad del barrido|سرعة المسح
+Posição inicial da varredura|Sweep start position|扫描起点|स्वीप की शुरुआती स्थिति|Posición inicial del barrido|موضع بداية المسح
+Velocidade da oscilação|Oscillation speed|振荡速度|दोलन की गति|Velocidad de oscilación|سرعة التذبذب
+Alcance da névoa|Mist range|薄雾范围|धुंध की पहुँच|Alcance de la niebla|مدى الضباب
+Brilho pelas bandas locais|Brightness by local band|各局部频段的亮度|हर स्थानीय बैंड के अनुसार चमक|Brillo por banda local|السطوع حسب النطاق المحلي
+Frequência das ondas calmas|Calm wave frequency|平缓波纹频率|शांत लहरों की आवृत्ति|Frecuencia de las ondas suaves|تردّد الموجات الهادئة
+Velocidade das ondas calmas|Calm wave speed|平缓波纹速度|शांत लहरों की गति|Velocidad de las ondas suaves|سرعة الموجات الهادئة
+Distorção das ondas calmas|Calm wave distortion|平缓波纹扭曲度|शांत लहरों की विकृति|Distorsión de las ondas suaves|تشوّه الموجات الهادئة
+Frequência das ondas principais|Main wave frequency|主波频率|मुख्य लहरों की आवृत्ति|Frecuencia de las ondas principales|تردّد الموجات الرئيسية
+Velocidade das ondas principais|Main wave speed|主波速度|मुख्य लहरों की गति|Velocidad de las ondas principales|سرعة الموجات الرئيسية
+Frequência das ondas cruzadas|Crossing wave frequency|交叉波频率|आड़ी लहरों की आवृत्ति|Frecuencia de las ondas cruzadas|تردّد الموجات المتقاطعة
+Velocidade das ondas cruzadas|Crossing wave speed|交叉波速度|आड़ी लहरों की गति|Velocidad de las ondas cruzadas|سرعة الموجات المتقاطعة
+Frequência das ondas de vento|Wind wave frequency|风浪频率|हवा से उठती लहरों की आवृत्ति|Frecuencia de las ondas del viento|تردّد موجات الرياح
+Velocidade das ondas de vento|Wind wave speed|风浪速度|हवा से उठती लहरों की गति|Velocidad de las ondas del viento|سرعة موجات الرياح
+Velocidade da corrente|Current speed|水流速度|जलधारा की गति|Velocidad de la corriente|سرعة التيار
+Alongamento do reflexo|Reflection stretch|倒影拉伸|प्रतिबिंब का खिंचाव|Estiramiento del reflejo|استطالة الانعكاس
+Reflexo junto à margem|Nearshore reflection|近岸倒影|किनारे के पास का प्रतिबिंब|Reflejo junto a la orilla|الانعكاس قرب الضفة
+Reflexo longe da margem|Reflection away from shore|离岸较远处的倒影|किनारे से दूर का प्रतिबिंब|Reflejo lejos de la orilla|الانعكاس بعيدًا عن الضفة
+Brilho perto da margem|Nearshore brightness|近岸亮度|किनारे के पास की चमक|Brillo junto a la orilla|السطوع قرب الضفة
+Brilho longe da margem|Brightness away from shore|离岸较远处的亮度|किनारे से दूर की चमक|Brillo lejos de la orilla|السطوع بعيدًا عن الضفة
+Árvores|Trees|树木|पेड़|Árboles|الأشجار
+Céu|Sky|天空|आसमान|Cielo|السماء
+Água|Water|水面|पानी|Agua|الماء
+Ondulações|Ripples|涟漪|लहरें|Ondulaciones|التموّجات
+Detalhe das árvores|Tree detail|树木细节|पेड़ों की बारीकी|Detalle de los árboles|تفاصيل الأشجار
+Intensidade|Intensity|强度|तीव्रता|Intensidad|الشدّة
+Força das ondulações|Ripple strength|涟漪强度|लहरों की तीव्रता|Intensidad de las ondulaciones|قوّة التموجات
+Tempo de subida (s)|Rise time (s)|上升时间（秒）|बढ़ने का समय (से.)|Tiempo de subida (s)|زمن الارتفاع (ث)
+Tempo de descida (s)|Fall time (s)|下降时间（秒）|गिरने का समय (से.)|Tiempo de bajada (s)|زمن الهبوط (ث)
+Ganho de amplitude da linha|Line amplitude gain|线条振幅增益|रेखा के आयाम का गेन|Ganancia de amplitud de la línea|كسب سعة الخط
+Perfil das faixas|Band profile|频带轮廓|बैंड का आकार|Perfil de las bandas|شكل النطاقات
+Duração da órbita|Orbit duration|环绕周期|परिक्रमा की अवधि|Duración de la órbita|مدة الدورة المدارية
+Largura no horizonte|Width at the horizon|地平线处的宽度|क्षितिज पर चौड़ाई|Anchura en el horizonte|العرض عند الأفق
+Dissolução da cauda|Tail fade|尾迹消退|पूँछ का धुँधलाना|Desvanecimiento de la estela|تلاشي الذيل
+Posição do horizonte|Horizon position|地平线位置|क्षितिज की स्थिति|Posición del horizonte|موضع الأفق
+Variação da cor da tinta|Ink color variation|墨色变化|स्याही के रंग में बदलाव|Variación del color de la tinta|تغيّر لون الحبر
+Velocidade da rotação|Rotation speed|旋转速度|घूमने की गति|Velocidad de rotación|سرعة الدوران
+Secagem da tinta|Ink drying|墨水干燥|स्याही का सूखना|Secado de la tinta|جفاف الحبر
+Profundidade dos anéis úmidos|Wet ring depth|湿润环纹深度|गीले छल्लों की गहराई|Profundidad de los anillos húmedos|عمق الحلقات الرطبة
+Tamanho dos respingos|Splatter size|飞溅墨点大小|छींटों का आकार|Tamaño de las salpicaduras|حجم الرذاذ
+Escala das dobras|Fold scale|褶皱比例|सिलवटों का पैमाना|Escala de los pliegues|مقياس الطيات
+Ritmo da corrente ambiental|Ambient flow speed|环境流速|परिवेश में बहाव की गति|Velocidad de la corriente ambiental|سرعة التيار المحيط
+Transição entre dobras|Fold transition|褶皱过渡|सिलवटों के बीच बदलाव|Transición entre pliegues|الانتقال بين الطيات
+Espessura dos veios|Vein thickness|纹脉粗细|धारियों की मोटाई|Grosor de las vetas|سُمك العروق
+Alcance da lavagem|Wash spread|晕染范围|रंग के फैलाव की सीमा|Extensión de la aguada|مدى انتشار اللون المخفف
+Separação dos veios|Vein spacing|纹脉间距|धारियों के बीच दूरी|Separación entre vetas|تباعد العروق
+Escala da mandala|Mandala scale|曼陀罗比例|मंडल का पैमाना|Escala del mandala|مقياس الماندالا
+Relevo das pétalas|Petal relief|花瓣起伏|पंखुड़ियों का उभार|Relieve de los pétalos|بروز البتلات
+Velocidade de giro|Spin speed|转动速度|घुमाव की गति|Velocidad de giro|سرعة الدوران
+Densidade das hachuras|Hatching density|排线密度|छायांकन रेखाओं का घनत्व|Densidad del rayado|كثافة خطوط التظليل
+Espessura do contorno|Outline thickness|轮廓粗细|बाहरी रेखा की मोटाई|Grosor del contorno|سُمك المحيط
+Memória dos fios (s)|Thread memory (s)|丝线保留时间（秒）|धागों के बने रहने का समय (से.)|Memoria de los hilos (s)|مدة بقاء الخيوط (ث)
+Relevo do espectro|Spectrum relief|频谱起伏|स्पेक्ट्रम का उभार|Relieve del espectro|بروز الطيف
+Tempo da base espectral|Spectral baseline response time|频谱基线响应时间|स्पेक्ट्रम के आधार स्तर का प्रतिक्रिया समय|Tiempo de respuesta de la base espectral|زمن استجابة خط أساس الطيف
+Queda do brilho na trama|Weave brightness falloff|编织纹理亮度衰减|बुनावट की चमक में गिरावट|Atenuación del brillo del tejido|تراجع سطوع النسيج
+Espessura do halo dos fios|Thread halo thickness|丝线光晕厚度|धागों के आभामंडल की मोटाई|Grosor del halo de los hilos|سُمك هالة الخيوط
+Desvanecimento dos fios|Thread fade|丝线淡出|धागों का धुँधलाना|Desvanecimiento de los hilos|تلاشي الخيوط
+Alcance do medidor|Meter length|电平表长度|मीटर की लंबाई|Longitud del medidor|طول المؤشر
+Altura dos ladrilhos|Tile height|砖块高度|टाइल की ऊँचाई|Altura de las baldosas|ارتفاع البلاطات
+Velocidade do reflexo|Reflection speed|反光移动速度|प्रतिबिंब की गति|Velocidad del reflejo|سرعة الانعكاس
+Largura da tapeçaria|Tapestry width|织毯宽度|टेपेस्ट्री की चौड़ाई|Anchura del tapiz|عرض النسيج الجداري
+Relevo das cristas|Crest height|波峰高度|शिखरों की ऊँचाई|Altura de las crestas|ارتفاع القمم
+Perfil das cristas|Crest profile|波峰轮廓|शिखरों का आकार|Perfil de las crestas|شكل القمم
+Duração do realce|Highlight duration|高光持续时间|चमक की अवधि|Duración del realce|مدة الإضاءة البارزة
+Amplitude das cordas|String amplitude|琴弦振幅|तारों का आयाम|Amplitud de las cuerdas|سعة اهتزاز الأوتار
+Duração da ressonância|Resonance duration|共振持续时间|अनुनाद की अवधि|Duración de la resonancia|مدة الرنين
+Ritmo do reflexo nas cordas|String highlight speed|琴弦反光速度|तारों पर चमक की गति|Velocidad del reflejo en las cuerdas|سرعة اللمعان على الأوتار
+Terceiro harmônico da vibração|Third harmonic of the vibration|振动的三次谐波|कंपन का तीसरा हार्मोनिक|Tercer armónico de la vibración|التوافقية الثالثة للاهتزاز
+Espessura da caneta|Pen thickness|笔触粗细|कलम की मोटाई|Grosor del bolígrafo|سُمك القلم
+Desvio da caneta|Pen drift|笔尖偏移|कलम का विचलन|Desvío del bolígrafo|انحراف القلم
+Resposta do bico da pena|Nib response|笔尖响应|निब की प्रतिक्रिया|Respuesta del plumín|استجابة سنّ القلم
+Tremor do traço|Stroke jitter|笔画抖动|रेखा की थरथराहट|Temblor del trazo|ارتعاش الخط
+Persistência da tinta (s)|Ink persistence (s)|墨迹保留时间（秒）|स्याही के बने रहने का समय (से.)|Persistencia de la tinta (s)|مدة بقاء الحبر (ث)
+Giro do histórico|History rotation|历史轨迹旋转|पिछली छवियों का घुमाव|Giro del historial|دوران الآثار السابقة
+Expansão lateral do histórico|Horizontal history expansion|历史轨迹横向扩展|पिछली छवियों का क्षैतिज फैलाव|Expansión horizontal del historial|تمدّد الآثار السابقة أفقيًا
+Expansão vertical do histórico|Vertical history expansion|历史轨迹纵向扩展|पिछली छवियों का लंबवत फैलाव|Expansión vertical del historial|تمدّد الآثار السابقة عموديًا
+Escala da trama|Weave scale|织纹比例|बुनावट का पैमाना|Escala del tejido|مقياس النسيج
+Amplitude das dobras|Fold amplitude|褶皱幅度|सिलवटों का आयाम|Amplitud de los pliegues|سعة الطيات
+Frequência das dobras|Fold frequency|褶皱频率|सिलवटों की आवृत्ति|Frecuencia de los pliegues|تردد الطيات
+Velocidade das dobras principais|Main fold speed|主褶皱速度|मुख्य सिलवटों की गति|Velocidad de los pliegues principales|سرعة الطيات الرئيسية
+Velocidade do brilho do tecido|Fabric sheen speed|布料光泽移动速度|कपड़े की चमक की गति|Velocidad del brillo de la tela|سرعة لمعان القماش
+Espessura da linha|Line thickness|线条粗细|रेखा की मोटाई|Grosor de la línea|سُمك الخط
+Resposta do fio no bastidor|Thread response in the hoop|绣绷上的绣线响应|कढ़ाई के फ्रेम में धागे की प्रतिक्रिया|Respuesta del hilo en el bastidor|استجابة الخيط في طوق التطريز
+Curvatura da sobra de linha|Loose thread curl|线头卷曲度|ढीले धागे का घुमाव|Curvatura del hilo suelto|التفاف طرف الخيط
+Velocidade do fundo|Background speed|背景速度|पृष्ठभूमि की गति|Velocidad del fondo|سرعة الخلفية
+Luminosidade do fundo|Background brightness|背景亮度|पृष्ठभूमि की चमक|Luminosidad del fondo|سطوع الخلفية
+Deslocamento horizontal da luz|Horizontal light offset|光源水平偏移|रोशनी का क्षैतिज विस्थापन|Desplazamiento horizontal de la luz|إزاحة الضوء أفقيًا
+Deslocamento vertical da luz|Vertical light offset|光源垂直偏移|रोशनी का लंबवत विस्थापन|Desplazamiento vertical de la luz|إزاحة الضوء عموديًا
+Transição|Transition|过渡|बदलाव|Transición|الانتقال
+Atividade da câmera|Camera activity|镜头活跃度|कैमरे की सक्रियता|Actividad de la cámara|نشاط الكاميرا
+Duração dos planos (s)|Shot duration (s)|镜头时长（秒）|शॉट की अवधि (से.)|Duración de los planos (s)|مدة اللقطة (ث)
+Travessia (ms)|Pan duration (ms)|横移时长（毫秒）|पैन की अवधि (मि.से.)|Duración del barrido (ms)|مدة التحريك الأفقي (مللي ثانية)
+Borrão de movimento|Motion blur|运动模糊|मोशन ब्लर|Desenfoque de movimiento|ضبابية الحركة
+Ampliação|Magnification|放大倍数|आवर्धन|Ampliación|التكبير
+Variação de zoom|Zoom variation|缩放变化|ज़ूम में बदलाव|Variación del zoom|تغيّر التكبير
+Ângulos da câmera|Camera angles|镜头角度|कैमरे के कोण|Ángulos de cámara|زوايا الكاميرا
+Rotação durante o plano|Rotation during shot|镜头内旋转|शॉट के दौरान घुमाव|Giro durante el plano|الدوران أثناء اللقطة
+Amplitude da panorâmica|Pan range|平移幅度|पैन का दायरा|Amplitud de la panorámica|مدى التحريك الأفقي
+Persistência (ms)|Persistence (ms)|保留时间（毫秒）|बने रहने का समय (मि.से.)|Persistencia (ms)|مدة البقاء (مللي ثانية)
+Imperfeições|Imperfections|瑕疵|खामियाँ|Imperfecciones|العيوب
+Movimento reduzido|Reduced motion|减少动态效果|कम गति|Movimiento reducido|تقليل الحركة
+Velocidade dos rolos|Reel speed|卷盘转速|रील की गति|Velocidad de los carretes|سرعة البكرات
+Resposta do enquadramento|Framing response|构图响应|फ़्रेमिंग की प्रतिक्रिया|Respuesta del encuadre|استجابة التأطير
+Hardware|Hardware|硬件|हार्डवेयर|Hardware|المكوّنات المادية
+Retenção dos picos|Peak hold|峰值保持|पीक होल्ड|Retención de picos|تثبيت القمم
+Resposta na descida|Release response|回落响应|गिरावट की प्रतिक्रिया|Respuesta en el descenso|استجابة الهبوط
+Ataque das barras|Bar attack|条形上升时间|पट्टियों के उठने का समय|Ataque de las barras|زمن صعود الأعمدة
+Queda dos picos|Peak falloff|峰值回落|पीक की गिरावट|Caída de los picos|هبوط القمم
+Relevo das ondas|Wave relief|波浪起伏|तरंगों का उभार|Relieve de las ondas|بروز الموجات
+Relevo da forma de onda|Waveform relief|波形起伏|वेवफ़ॉर्म का उभार|Relieve de la forma de onda|بروز شكل الموجة
+Persistência das ondas|Wave persistence|波浪保留时间|तरंगों की स्थिरता|Persistencia de las ondas|مدة بقاء الموجات
+Espaçamento da onda estacionária|Standing wave spacing|驻波间距|स्थिर तरंगों के बीच दूरी|Separación de la onda estacionaria|تباعد الموجات الواقفة
+Velocidade da onda secundária|Secondary wave speed|次波速度|दूसरी तरंग की गति|Velocidad de la onda secundaria|سرعة الموجة الثانوية
+Ritmo da metamorfose|Morph speed|形态变化速度|रूप बदलने की गति|Ritmo de la metamorfosis|سرعة التحوّل
+Desfoque da trama|Pattern blur|纹理模糊|पैटर्न का धुँधलापन|Desenfoque de la trama|ضبابية النمط
+Espaçamento da trama|Pattern spacing|纹理间距|पैटर्न के बीच दूरी|Espaciado de la trama|تباعد النمط
+Ritmo do centro das tramas|Pattern center oscillation speed|纹理中心摆动速度|पैटर्न के केंद्र के दोलन की गति|Ritmo de oscilación del centro de las tramas|سرعة تذبذب مركز الأنماط
+Relevo dos anéis|Ring relief|圆环起伏|छल्लों का उभार|Relieve de los anillos|بروز الحلقات
+Ampliação na trajetória do eclipse|Zoom along the eclipse path|日食路径放大倍数|ग्रहण के पथ पर ज़ूम|Ampliación en la trayectoria del eclipse|التكبير على مسار الكسوف
+Navegação|Navigation|导航|नेविगेशन|Navegación|التنقّل
+Velocidade|Speed|速度|गति|Velocidad|السرعة
+Névoa|Mist|薄雾|धुंध|Niebla|الضباب
+Memória do nível de referência|Reference level memory|参考电平记忆|संदर्भ स्तर की स्मृति|Memoria del nivel de referencia|ذاكرة المستوى المرجعي
+Diferença de velocidade entre bandas|Speed difference between bands|频带间速度差|बैंडों की गति में अंतर|Diferencia de velocidad entre bandas|فرق السرعة بين النطاقات
+Aproximação da cena|Scene zoom|场景缩放|दृश्य का ज़ूम|Acercamiento a la escena|تقريب المشهد
+Força do vento|Wind strength|风力|हवा की ताकत|Fuerza del viento|قوة الرياح
+Vinheta nas bordas|Edge vignette|边缘暗角|किनारों पर छायांकन|Viñeta en los bordes|تعتيم الحواف
+Vento ambiente|Ambient wind|环境风|परिवेश की हवा|Viento ambiental|الرياح المحيطة
+Contribuição do vento musical|Music-driven wind influence|音乐驱动风的影响|संगीत से चलने वाली हवा का असर|Influencia del viento musical|تأثير الرياح المتزامنة مع الموسيقى
+Compensação de sombras|Shadow compensation|阴影补偿|छाया की भरपाई|Compensación de sombras|تعويض الظلال
+Brilho das estrelas próximas da Terra|Brightness of stars near Earth|地球附近的星光亮度|पृथ्वी के पास के तारों की चमक|Brillo de las estrellas cercanas a la Tierra|سطوع النجوم القريبة من الأرض
+Excursão da nave na observação|Spacecraft drift during observation|观测时飞船的移动幅度|अवलोकन के दौरान यान के हिलने का दायरा|Desplazamiento de la nave durante la observación|مدى حركة المركبة أثناء الرصد
+Luz da cidade|City lights|城市灯光|शहर की रोशनी|Luces de la ciudad|أضواء المدينة
+Luz das luminárias|Lamp brightness|灯具亮度|लैंप की चमक|Brillo de las lámparas|سطوع المصابيح
+Deslocamento lateral da câmera|Lateral camera offset|相机横向偏移|कैमरे का पार्श्व विस्थापन|Desplazamiento lateral de la cámara|إزاحة الكاميرا جانبيًا
+Deslocamento vertical da câmera|Vertical camera offset|相机垂直偏移|कैमरे का लंबवत विस्थापन|Desplazamiento vertical de la cámara|إزاحة الكاميرا عموديًا
+Balanço da direção da câmera|Camera aim sway|镜头朝向摆幅|कैमरे की दिशा का झूलाव|Balanceo de la orientación de la cámara|تأرجح اتجاه الكاميرا
+Luz da aurora|Aurora brightness|极光亮度|ध्रुवीय ज्योति की चमक|Brillo de la aurora|سطوع الشفق القطبي
+Altura das cortinas|Curtain height|光幕高度|पर्दों की ऊँचाई|Altura de las cortinas|ارتفاع الستائر
+Ondulação do lago|Lake ripples|湖面波纹|झील की लहरें|Ondulación del lago|تموّج البحيرة
+Frequência das ondas|Wave frequency|波浪频率|तरंगों की आवृत्ति|Frecuencia de las ondas|تردد الموجات
+Altura da Via Láctea|Milky Way height|银河高度|आकाशगंगा की ऊँचाई|Altura de la Vía Láctea|ارتفاع درب التبانة
+Inclinação da Via Láctea|Milky Way tilt|银河倾角|आकाशगंगा का झुकाव|Inclinación de la Vía Láctea|ميل درب التبانة
+Largura da Via Láctea|Milky Way width|银河宽度|आकाशगंगा की चौड़ाई|Anchura de la Vía Láctea|عرض درب التبانة
+Frequência das curvas|Curve frequency|曲线频率|वक्रों की आवृत्ति|Frecuencia de las curvas|تردد المنحنيات
+Desvio entre camadas|Layer offset|图层间偏移|परतों के बीच विस्थापन|Desplazamiento entre capas|الإزاحة بين الطبقات
+Curva secundária|Secondary curve|次级曲线|दूसरा वक्र|Curva secundaria|المنحنى الثانوي
+Ritmo da curva secundária|Secondary curve speed|次级曲线速度|दूसरे वक्र की गति|Ritmo de la curva secundaria|سرعة المنحنى الثانوي
+Força da curva secundária|Secondary curve strength|次级曲线强度|दूसरे वक्र की तीव्रता|Intensidad de la curva secundaria|شدّة المنحنى الثانوي
+Frequência da trama|Weave frequency|织纹频率|बुनावट की आवृत्ति|Frecuencia de la trama|تردد النسيج
+Frequência das montanhas|Mountain frequency|山峰频率|पहाड़ों की आवृत्ति|Frecuencia de las montañas|تكرار الجبال
+Detalhe da encosta|Slope detail|山坡细节|ढलान की बारीकियाँ|Detalle de la ladera|تفاصيل المنحدر
+Relevo da encosta|Slope relief|山坡起伏|ढलान का उभार|Relieve de la ladera|تضاريس المنحدر
+Posição do reflexo|Reflection position|倒影位置|प्रतिबिंब की स्थिति|Posición del reflejo|موضع الانعكاس
+Sombra nos cantos|Corner shading|四角阴影|कोनों की छाया|Sombra en las esquinas|تظليل الزوايا
+Velocidade das ondas|Wave speed|波速|तरंगों की गति|Velocidad de las ondas|سرعة الموجات
+Velocidade do vento|Wind speed|风速|हवा की गति|Velocidad del viento|سرعة الرياح
+Vento musical|Music-driven wind|音乐驱动的风|संगीत से चलने वाली हवा|Viento musical|رياح متزامنة مع الموسيقى
+Definição das dobras|Fold definition|褶皱清晰度|सिलवटों की स्पष्टता|Definición de los pliegues|وضوح الطيات
+Densidade dos fios|Thread density|丝线密度|धागों का घनत्व|Densidad de los hilos|كثافة الخيوط
+Curvatura dos fios|Thread curvature|丝线曲率|धागों का घुमाव|Curvatura de los hilos|انحناء الخيوط
+Contraste dos fios|Thread contrast|丝线对比度|धागों का कंट्रास्ट|Contraste de los hilos|تباين الخيوط
+Ataque dos reflexos|Highlight attack time|反光上升时间|चमक बढ़ने का समय|Tiempo de ataque de los reflejos|زمن ظهور اللمعان
+Decaimento do pulso|Pulse decay|脉冲衰减|पल्स का क्षय|Decaimiento del pulso|اضمحلال النبضة
+Deslocamento do pulso|Pulse travel|脉冲移动|पल्स का विस्थापन|Recorrido del pulso|حركة النبضة
+Altura em silêncio|Height in silence|静音时的高度|खामोशी में ऊँचाई|Altura en silencio|الارتفاع في الصمت
+Altura por energia|Height by energy|能量对高度的影响|ऊर्जा के अनुसार ऊँचाई|Altura según la energía|الارتفاع حسب الطاقة
+Altura por nota|Height by note|音符对高度的影响|सुर के अनुसार ऊँचाई|Altura por nota|الارتفاع حسب النغمة
+Densidade das estrelas|Star density|星星密度|तारों का घनत्व|Densidad de estrellas|كثافة النجوم
+Cintilação das estrelas|Star twinkle|星光闪烁|तारों की टिमटिमाहट|Centelleo de las estrellas|تلألؤ النجوم
+Ritmo das estrelas|Star twinkle rate|星光闪烁速度|तारों के टिमटिमाने की गति|Ritmo del centelleo de las estrellas|سرعة تلألؤ النجوم
+Nitidez da borda|Edge sharpness|边缘锐度|किनारे की तीक्ष्णता|Nitidez del borde|حدّة الحافة
+Luz por nota|Light by note|音符对亮度的影响|सुर के अनुसार रोशनी|Luz por nota|الإضاءة حسب النغمة
+Luz por ataque|Light on attack|起音时的亮度|सुर की शुरुआत पर रोशनी|Luz al inicio de cada nota|الإضاءة عند بدء النغمة
+Base das cortinas · R|Curtain base · R|光幕底部 · R|पर्दों का निचला हिस्सा · R|Base de las cortinas · R|أسفل الستائر · R
+Base das cortinas · G|Curtain base · G|光幕底部 · G|पर्दों का निचला हिस्सा · G|Base de las cortinas · G|أسفل الستائر · G
+Base das cortinas · B|Curtain base · B|光幕底部 · B|पर्दों का निचला हिस्सा · B|Base de las cortinas · B|أسفل الستائر · B
+Coroa das cortinas · R|Curtain crown · R|光幕顶部 · R|पर्दों का ऊपरी हिस्सा · R|Parte superior de las cortinas · R|أعلى الستائر · R
+Coroa das cortinas · G|Curtain crown · G|光幕顶部 · G|पर्दों का ऊपरी हिस्सा · G|Parte superior de las cortinas · G|أعلى الستائر · G
+Coroa das cortinas · B|Curtain crown · B|光幕顶部 · B|पर्दों का ऊपरी हिस्सा · B|Parte superior de las cortinas · B|أعلى الستائر · B
+Borda prateada · R|Silver edge · R|银色边缘 · R|चाँदी जैसा किनारा · R|Borde plateado · R|الحافة الفضية · R
+Borda prateada · G|Silver edge · G|银色边缘 · G|चाँदी जैसा किनारा · G|Borde plateado · G|الحافة الفضية · G
+Borda prateada · B|Silver edge · B|银色边缘 · B|चाँदी जैसा किनारा · B|Borde plateado · B|الحافة الفضية · B
+Céu no horizonte · R|Sky at the horizon · R|地平线处的天空 · R|क्षितिज पर आकाश · R|Cielo en el horizonte · R|السماء عند الأفق · R
+Céu no horizonte · G|Sky at the horizon · G|地平线处的天空 · G|क्षितिज पर आकाश · G|Cielo en el horizonte · G|السماء عند الأفق · G
+Céu no horizonte · B|Sky at the horizon · B|地平线处的天空 · B|क्षितिज पर आकाश · B|Cielo en el horizonte · B|السماء عند الأفق · B
+Topo do céu · R|Top of the sky · R|天空顶部 · R|आकाश का ऊपरी हिस्सा · R|Parte superior del cielo · R|أعلى السماء · R
+Topo do céu · G|Top of the sky · G|天空顶部 · G|आकाश का ऊपरी हिस्सा · G|Parte superior del cielo · G|أعلى السماء · G
+Topo do céu · B|Top of the sky · B|天空顶部 · B|आकाश का ऊपरी हिस्सा · B|Parte superior del cielo · B|أعلى السماء · B
+Via Láctea · R|Milky Way · R|银河 · R|आकाशगंगा · R|Vía Láctea · R|درب التبانة · R
+Via Láctea · G|Milky Way · G|银河 · G|आकाशगंगा · G|Vía Láctea · G|درب التبانة · G
+Via Láctea · B|Milky Way · B|银河 · B|आकाशगंगा · B|Vía Láctea · B|درب التبانة · B
+Terra e lago · R|Land and lake · R|陆地与湖面 · R|ज़मीन और झील · R|Tierra y lago · R|اليابسة والبحيرة · R
+Terra e lago · G|Land and lake · G|陆地与湖面 · G|ज़मीन और झील · G|Tierra y lago · G|اليابسة والبحيرة · G
+Terra e lago · B|Land and lake · B|陆地与湖面 · B|ज़मीन और झील · B|Tierra y lago · B|اليابسة والبحيرة · B
+Cobertura das nuvens|Cloud cover|云量|बादलों का आवरण|Cobertura de nubes|الغطاء السحابي
+Realce das bordas|Edge highlights|边缘高光|किनारों की चमक|Realce de los bordes|إبراز الحواف
+Ataque do vento musical|Music-driven wind attack|音乐驱动风的起势时间|संगीत के साथ हवा तेज़ होने का समय|Ataque del viento musical|زمن اشتداد الرياح مع الموسيقى
+Relaxamento do vento musical|Music-driven wind release|音乐驱动风的回落时间|संगीत के साथ हवा थमने का समय|Atenuación del viento musical|زمن هدوء الرياح مع الموسيقى
+Altura do espectro|Spectrum height|频谱高度|स्पेक्ट्रम की ऊँचाई|Altura del espectro|ارتفاع الطيف
+Altura de repouso da linha|Line height at rest|线条静止高度|स्थिर रेखा की ऊँचाई|Altura de la línea en reposo|ارتفاع الخط في السكون
+Largura da borda suave|Soft edge width|柔边宽度|मुलायम किनारे की चौड़ाई|Anchura del borde difuminado|عرض الحافة الناعمة
+Excursão horizontal da órbita|Horizontal orbit range|轨道横向幅度|कक्षा का क्षैतिज दायरा|Recorrido horizontal de la órbita|مدى المدار أفقيًا
+Excursão vertical da órbita|Vertical orbit range|轨道纵向幅度|कक्षा का लंबवत दायरा|Recorrido vertical de la órbita|مدى المدار عموديًا
+Velocidade horizontal da órbita|Horizontal orbit speed|轨道横向速度|कक्षा में क्षैतिज गति|Velocidad horizontal de la órbita|سرعة المدار أفقيًا
+Velocidade vertical da órbita|Vertical orbit speed|轨道纵向速度|कक्षा में लंबवत गति|Velocidad vertical de la órbita|سرعة المدار عموديًا
+Velocidade dos anéis|Ring speed|圆环速度|छल्लों की गति|Velocidad de los anillos|سرعة الحلقات
+Velocidade da espiral|Spiral speed|螺旋速度|सर्पिल की गति|Velocidad de la espiral|سرعة اللولب
+Frequência das cristas|Crest frequency|波峰频率|शिखरों की आवृत्ति|Frecuencia de las crestas|تردد القمم
+Velocidade das cristas|Crest speed|波峰速度|शिखरों की गति|Velocidad de las crestas|سرعة القمم
+Concentração do halo|Halo concentration|光晕聚集度|आभामंडल का सघनपन|Concentración del halo|تركيز الهالة
+Luz residual dos agudos|Treble afterglow|高音余辉|ऊँचे स्वरों की बची हुई चमक|Resplandor residual de los agudos|الوهج المتبقي للترددات العالية
+Raio dos pontos|Dot radius|圆点半径|बिंदुओं की त्रिज्या|Radio de los puntos|نصف قطر النقاط
+Passeio do centro|Center drift|中心漂移|केंद्र का खिसकाव|Desplazamiento del centro|انجراف المركز
+Compressão vertical|Vertical compression|垂直压缩|लंबवत संपीड़न|Compresión vertical|الضغط العمودي
+Torção entre camadas|Twist between layers|图层间扭转|परतों के बीच मरोड़|Torsión entre capas|الالتواء بين الطبقات
+Escala entre camadas|Scale between layers|图层间缩放|परतों के बीच पैमाना|Escala entre capas|المقياس بين الطبقات
+Amplitude da vibração das cópias|Copy vibration amplitude|副本振动幅度|प्रतियों के कंपन का आयाम|Amplitud de la vibración de las copias|سعة اهتزاز النسخ
+Velocidade da vibração das cópias|Copy vibration speed|副本振动速度|प्रतियों के कंपन की गति|Velocidad de vibración de las copias|سرعة اهتزاز النسخ
+Rotação contínua das cópias|Continuous copy rotation|副本持续旋转|प्रतियों का लगातार घुमाव|Rotación continua de las copias|الدوران المستمر للنسخ
+Deslocamento da revoada|Flock movement|群体移动|झुंड की चाल|Desplazamiento de la bandada|حركة السرب
+Batida das asas|Wingbeat|扇翅|पंखों की फड़फड़ाहट|Aleteo|رفرفة الأجنحة
+Memória do pico da tempestade|Storm peak memory|风暴峰值记忆|तूफ़ान के चरम की स्मृति|Memoria del pico de la tormenta|مدة تذكّر ذروة العاصفة
+Cauda dos raios acompanhantes|Secondary lightning trails|次级闪电尾迹|गौण बिजली की लकीरें|Estela de los rayos secundarios|أثر ومضات البرق الثانوية
+Curvatura da margem|Shoreline curvature|岸线曲率|किनारे का घुमाव|Curvatura de la orilla|انحناء الضفة
+Frequência da margem|Shoreline ripple frequency|岸线起伏频率|किनारे की लहरों की आवृत्ति|Frecuencia de las ondulaciones de la orilla|تردد تموّجات الضفة
+Velocidade da margem|Shoreline ripple speed|岸线起伏速度|किनारे की लहरों की गति|Velocidad de las ondulaciones de la orilla|سرعة تموّجات الضفة
+Inclinação da margem|Shore slope|岸线倾斜|किनारे का झुकाव|Inclinación de la orilla|ميل الضفة
+Frequência da onda larga|Long wave frequency|长波频率|लंबी तरंग की आवृत्ति|Frecuencia de la onda larga|تردد الموجة الطويلة
+Velocidade da onda larga|Long wave speed|长波速度|लंबी तरंग की गति|Velocidad de la onda larga|سرعة الموجة الطويلة
+Frequência da onda curta|Short wave frequency|短波频率|छोटी तरंग की आवृत्ति|Frecuencia de la onda corta|تردد الموجة القصيرة
+Velocidade da onda curta|Short wave speed|短波速度|छोटी तरंग की गति|Velocidad de la onda corta|سرعة الموجة القصيرة
+Velocidade da malha|Mesh speed|网格速度|जाल की गति|Velocidad de la malla|سرعة الشبكة
+Extinção por neblina|Fog attenuation|雾中衰减|कोहरे में रोशनी की कमी|Atenuación por la niebla|توهين الضوء بفعل الضباب
+Queda do brilho no reflexo|Reflection glow decay|反光衰减|प्रतिबिंब की चमक का क्षय|Caída del brillo del reflejo|تلاشي وهج الانعكاس
+Alcance das cáusticas|Caustic range|焦散范围|प्रकाश की धारियों की सीमा|Alcance de las cáusticas|مدى تركّز الضوء
+Nível da água|Water level|水位|जल स्तर|Nivel del agua|مستوى الماء
+Ondas no reflexo|Reflection ripples|倒影波纹|प्रतिबिंब की लहरें|Ondas en el reflejo|تموّجات الانعكاس
+Velocidade do fluxo|Flow speed|流速|प्रवाह की गति|Velocidad del flujo|سرعة التدفّق
+Frequência transversal|Crosswise frequency|横向频率|अनुप्रस्थ आवृत्ति|Frecuencia transversal|التردد العرضي
+Velocidade transversal|Crosswise speed|横向速度|अनुप्रस्थ गति|Velocidad transversal|السرعة العرضية
+Desvio transversal|Crosswise drift|横向偏移|अनुप्रस्थ विचलन|Desviación transversal|الانحراف العرضي
+Desvio pelos médios|Midrange drift|中音偏移|मध्य स्वरों से विचलन|Desviación con los medios|الانحراف مع الترددات المتوسطة
+Altura da onda principal|Main wave height|主波高度|मुख्य लहर की ऊँचाई|Altura de la onda principal|ارتفاع الموجة الرئيسية
+Frequência da onda principal|Main wave frequency|主波频率|मुख्य लहर की आवृत्ति|Frecuencia de la onda principal|تردد الموجة الرئيسية
+Densidade de dobras|Fold density|褶皱密度|तहों का घनत्व|Densidad de los pliegues|كثافة الطيّات
+Densidade das fibras|Fiber density|纤维密度|रेशों का घनत्व|Densidad de las fibras|كثافة الألياف
+Escala da poeira|Dust scale|尘埃大小|धूल का आकार|Escala del polvo|مقياس الغبار
+Concentração do brilho|Glow concentration|亮光集中度|चमक की सघनता|Concentración del brillo|تركيز الوهج
+Ondas musicais|Musical waves|音乐波动|संगीत की लहरें|Ondas musicales|الموجات الموسيقية
+Ganho de entrada do MilkDrop|MilkDrop input gain|MilkDrop 输入增益|MilkDrop इनपुट गेन|Ganancia de entrada de MilkDrop|كسب دخل MilkDrop
+Velocidade do canal vermelho|Red channel speed|红色通道速度|लाल चैनल की गति|Velocidad del canal rojo|سرعة القناة الحمراء
+Velocidade do canal verde|Green channel speed|绿色通道速度|हरे चैनल की गति|Velocidad del canal verde|سرعة القناة الخضراء
+Velocidade do canal azul|Blue channel speed|蓝色通道速度|नीले चैनल की गति|Velocidad del canal azul|سرعة القناة الزرقاء
+Força da torção radial|Radial twist strength|径向扭转强度|त्रिज्यीय मरोड़ की तीव्रता|Intensidad de la torsión radial|شدة الالتواء الشعاعي
+Frequência dos anéis|Ring frequency|环形频率|छल्लों की आवृत्ति|Frecuencia de los anillos|تردد الحلقات
+Expansão das bordas|Edge expansion|边缘扩张|किनारों का फैलाव|Expansión de los bordes|تمدّد الحواف
+Ritmo do percurso|Travel rate|行进节奏|यात्रा की गति|Ritmo del recorrido|إيقاع المسار
+Vibração da câmera|Camera vibration|相机振动|कैमरे का कंपन|Vibración de la cámara|اهتزاز الكاميرا
+Balanço da cabine|Cabin sway|座舱摆动|केबिन का झूलना|Balanceo de la cabina|تأرجح المقصورة
+Perfil da trepidação nos portais|Portal shake profile|传送门抖动曲线|द्वारों पर कंपन का पैटर्न|Perfil de vibración en los portales|نمط الاهتزاز عند البوابات
+Luz do fogo|Firelight|火光|आग की रोशनी|Luz del fuego|ضوء النار
+Luz das fagulhas|Spark light|火花亮度|चिंगारियों की रोशनी|Luz de las chispas|ضوء الشرر
+Turbulência das chamas|Flame turbulence|火焰湍流|लपटों की हलचल|Turbulencia de las llamas|اضطراب اللهب
+Perda de calor|Heat loss|热量损失|गर्मी की हानि|Pérdida de calor|فقدان الحرارة
+Quantidade de brasas|Ember count|余烬数量|अंगारों की संख्या|Cantidad de brasas|عدد الجمرات
+Combustível das brasas|Ember fuel|余烬燃料|अंगारों का ईंधन|Combustible de las brasas|وقود الجمر
+Combustível pelos graves|Bass-driven fuel|低音供给的燃料|बास से मिलने वाला ईंधन|Combustible con los graves|الوقود مع الجهير
+Ataque do combustível|Fuel attack|燃料上升速度|ईंधन बढ़ने की गति|Ataque del combustible|سرعة زيادة الوقود
+Queda do combustível|Fuel decay|燃料衰减|ईंधन घटने की गति|Caída del combustible|تناقص الوقود
+Ritmo dos redemoinhos do braseiro|Brazier swirl rate|火盆旋涡节奏|अँगीठी में भँवरों की गति|Ritmo de los remolinos del brasero|إيقاع دوّامات الموقد
+Luz dos contornos|Outline light|轮廓光|रूपरेखा की रोशनी|Luz de los contornos|إضاءة الحواف
+Luz da difração|Diffraction light|衍射光|विवर्तन की रोशनी|Luz de difracción|ضوء الحيود
+Decaimento dos fantasmas|Ghost image decay|重影衰减|दोहरे प्रतिबिंबों का क्षय|Desvanecimiento de las imágenes fantasma|تلاشي الصور الشبحية
+Giro entre fantasmas|Rotation between ghost images|重影间旋转|प्रतिबिंबों के बीच घुमाव|Giro entre imágenes fantasma|الدوران بين الصور الشبحية
+Velocidade da oscilação das pétalas|Petal sway speed|花瓣摆动速度|पंखुड़ियों के झूलने की गति|Velocidad de oscilación de los pétalos|سرعة تأرجح البتلات
+Largura dos halos de difração|Diffraction halo width|衍射光晕宽度|विवर्तन के घेरों की चौड़ाई|Anchura de los halos de difracción|عرض هالات الحيود
+Densidade da tinta|Ink density|墨水浓度|स्याही का घनत्व|Densidad de la tinta|كثافة الحبر
+Luz do volume|Volumetric light|体积光|आयतन की रोशनी|Luz volumétrica|الإضاءة الحجمية
+Nitidez das bordas das molduras|Frame edge sharpness|边框清晰度|फ़्रेम के किनारों की तीक्ष्णता|Nitidez de los bordes del marco|وضوح حواف الإطار
+Queda de luz do volume|Volumetric light falloff|体积光衰减|आयतन की रोशनी का क्षय|Atenuación de la luz volumétrica|تلاشي الإضاءة الحجمية
+Altura da ondulação no horizonte|Horizon ripple height|地平线波纹高度|क्षितिज पर लहरों की ऊँचाई|Altura de las ondas del horizonte|ارتفاع تموّجات الأفق
+Frequência no horizonte|Horizon frequency|地平线频率|क्षितिज की आवृत्ति|Frecuencia del horizonte|تردد الأفق
+Movimento do horizonte|Horizon motion|地平线运动|क्षितिज की गति|Movimiento del horizonte|حركة الأفق
+Frequência das ondulações da grade|Grid ripple frequency|网格波纹频率|ग्रिड की लहरों की आवृत्ति|Frecuencia de las ondas de la cuadrícula|تردد تموّجات الشبكة
+Velocidade das ondulações da grade|Grid ripple speed|网格波纹速度|ग्रिड की लहरों की गति|Velocidad de las ondas de la cuadrícula|سرعة تموّجات الشبكة
+Queda da curvatura com a distância|Curvature decay with distance|曲率随距离衰减|दूरी के साथ वक्रता का क्षय|Pérdida de curvatura con la distancia|تناقص الانحناء مع المسافة
+Extinção dentro do túnel|Tunnel attenuation|隧道内衰减|सुरंग के भीतर क्षीणता|Atenuación dentro del túnel|التوهين داخل النفق
+Extinção da grade aberta|Open grid attenuation|开放网格衰减|खुले ग्रिड की क्षीणता|Atenuación de la cuadrícula abierta|توهين الشبكة المفتوحة
+Vinheta da grade|Grid vignette|网格暗角|ग्रिड के किनारों का अँधेरा|Viñeta de la cuadrícula|تعتيم أطراف الشبكة
+Avanço da grade|Grid advance|网格推进|ग्रिड का आगे बढ़ना|Avance de la cuadrícula|تقدّم الشبكة
+Altura do anel|Ring height|环的高度|छल्ले की ऊँचाई|Altura del anillo|ارتفاع الحلقة
+Frequência da inclinação|Tilt frequency|倾斜频率|झुकाव की आवृत्ति|Frecuencia de inclinación|تردد الميل
+Raio base|Base radius|基础半径|मूल त्रिज्या|Radio base|نصف القطر الأساسي
+Frequência da ondulação do contorno|Outline ripple frequency|轮廓波纹频率|रूपरेखा की लहरों की आवृत्ति|Frecuencia de ondulación del contorno|تردد تموّج المحيط
+Velocidade do contorno|Outline speed|轮廓速度|रूपरेखा की गति|Velocidad del contorno|سرعة المحيط
+Amplitude da ondulação|Ripple amplitude|波纹振幅|लहर का आयाम|Amplitud de la ondulación|سعة التموّج
+Frequência dos ecos|Echo frequency|回声频率|प्रतिध्वनियों की आवृत्ति|Frecuencia de los ecos|تردد الأصداء
+Velocidade dos ecos|Echo speed|回声速度|प्रतिध्वनियों की गति|Velocidad de los ecos|سرعة الأصداء
+Torção dos ecos|Echo twist|回声扭转|प्रतिध्वनियों का मरोड़|Torsión de los ecos|التواء الأصداء
+Perfil dos ecos|Echo profile|回声轮廓|प्रतिध्वनियों की रूपरेखा|Perfil de los ecos|شكل الأصداء
+Achatamento do anel|Ring flattening|环的扁平度|छल्ले का चपटापन|Achatamiento del anillo|تسطّح الحلقة
+Balanço do anel|Ring sway|环的摆动|छल्ले का झूलना|Balanceo del anillo|تأرجح الحلقة
+Frequência das ondas radiais|Radial wave frequency|径向波频率|त्रिज्यीय तरंगों की आवृत्ति|Frecuencia de las ondas radiales|تردد الموجات الشعاعية
+Velocidade das ondas radiais|Radial wave speed|径向波速度|त्रिज्यीय तरंगों की गति|Velocidad de las ondas radiales|سرعة الموجات الشعاعية
+Torção da espiral|Spiral twist|螺旋扭转|सर्पिल का मरोड़|Torsión de la espiral|التواء اللولب
+Amplitude do balanço|Sway amplitude|摆动幅度|झूलने का आयाम|Amplitud del balanceo|سعة التأرجح
+Velocidade do balanço|Sway speed|摆动速度|झूलने की गति|Velocidad del balanceo|سرعة التأرجح
+Altura da base|Base height|底部高度|आधार की ऊँचाई|Altura de la base|ارتفاع القاعدة
+Inclinação da base|Base tilt|底部倾斜|आधार का झुकाव|Inclinación de la base|ميل القاعدة
+Velocidade da crista|Ridge speed|波峰速度|चोटी की गति|Velocidad de la cresta|سرعة القمة
+Perfil das ondas radiais|Radial wave profile|径向波轮廓|त्रिज्यीय तरंगों का आकार|Perfil de las ondas radiales|شكل الموجات الشعاعية
+Divisões por plano|Divisions per plane|每个平面的分段数|हर तल में खंड|Divisiones por plano|عدد التقسيمات في كل مستوى
+Separação dos planos|Plane spacing|平面间距|तलों के बीच की दूरी|Separación entre planos|المسافة بين المستويات
+Deslocamento lateral|Horizontal offset|横向位移|क्षैतिज विस्थापन|Desplazamiento lateral|الإزاحة الجانبية
+Velocidade da queda|Fall speed|下落速度|गिरने की गति|Velocidad de caída|سرعة السقوط
+Vibração da turbulência|Turbulence vibration|湍流振动|उथल-पुथल का कंपन|Vibración de la turbulencia|اهتزاز الاضطراب
+Contraste da luz colorida|Colored light contrast|彩光对比度|रंगीन रोशनी का कंट्रास्ट|Contraste de la luz de color|تباين الضوء الملوّن
+Velocidade principal do voo|Main flight speed|主要飞行速度|उड़ान की मुख्य गति|Velocidad principal de vuelo|سرعة الطيران الرئيسية
+Velocidade de queda|Fall speed|下降速度|उतरने की गति|Velocidad de descenso|سرعة الهبوط
+Rotação na queda|Rotation during fall|下落时旋转|गिरते समय घुमाव|Rotación durante la caída|الدوران أثناء السقوط
+Repetição dos pulsos|Pulse repetition|脉冲重复|धड़कनों का दोहराव|Repetición de los pulsos|تكرار النبضات
+Velocidade dos pulsos|Pulse speed|脉冲速度|धड़कनों की गति|Velocidad de los pulsos|سرعة النبضات
+Extinção no túnel|Tunnel attenuation|隧道内衰减|सुरंग में क्षीणता|Atenuación en el túnel|التوهين في النفق
+Limite de visão|View limit|视距上限|दृश्य की सीमा|Límite de visión|حدّ الرؤية
+Antecipação da curva|Curve anticipation|弯道预判|मोड़ का पूर्वानुमान|Anticipación de la curva|استباق المنعطف
+Elevação da órbita|Orbit elevation|轨道抬升|कक्षा की ऊँचाई|Elevación de la órbita|ارتفاع المدار
+Densidade dos anéis|Ring density|环的密度|छल्लों का घनत्व|Densidad de los anillos|كثافة الحلقات
+Torção dos anéis|Ring twist|环的扭转|छल्लों का मरोड़|Torsión de los anillos|التواء الحلقات
+Nitidez dos anéis|Ring sharpness|环的清晰度|छल्लों की तीक्ष्णता|Nitidez de los anillos|وضوح الحلقات
+Luz em silêncio|Light in silence|静音时的光照|खामोशी में रोशनी|Luz en silencio|الإضاءة في الصمت
+Pulso dos anéis|Ring pulse|环的脉动|छल्लों की धड़कन|Pulso de los anillos|نبض الحلقات
+Balanço vertical|Vertical sway|垂直摆动|ऊपर-नीचे झूलना|Balanceo vertical|التأرجح الرأسي
+Ritmo do balanço|Sway rate|摆动节奏|झूलने की लय|Ritmo del balanceo|إيقاع التأرجح
+Inclinação da câmera|Camera tilt|相机倾斜|कैमरे का झुकाव|Inclinación de la cámara|ميل الكاميرا
+Aproximação nos graves|Bass zoom|低音推动的缩放|बास पर ज़ूम|Acercamiento con los graves|التقريب مع الجهير
+Espessura da película|Film thickness|薄膜厚度|परत की मोटाई|Grosor de la película|سماكة الغشاء
+Ondulação da película|Film ripples|薄膜波纹|परत की लहरें|Ondulación de la película|تموّج الغشاء
+Giro da luz|Light rotation|光源旋转|रोशनी का घुमाव|Giro de la luz|دوران الضوء
+Altura da luz|Light height|光源高度|रोशनी की ऊँचाई|Altura de la luz|ارتفاع الضوء
+Queda da névoa|Fog falloff|雾气衰减|धुंध का क्षय|Atenuación de la niebla|تلاشي الضباب
+Torção automática|Automatic twist|自动扭转|अपने आप मरोड़|Torsión automática|الالتواء التلقائي
+Torção nos médios|Midrange twist|中音推动的扭转|मध्य स्वरों से मरोड़|Torsión con los medios|الالتواء مع الترددات المتوسطة
+Cor dos anéis · R|Ring color · R|圆环颜色 · R|छल्लों का रंग · R|Color de los anillos · R|لون الحلقات · R
+Cor dos anéis · G|Ring color · G|圆环颜色 · G|छल्लों का रंग · G|Color de los anillos · G|لون الحلقات · G
+Cor dos anéis · B|Ring color · B|圆环颜色 · B|छल्लों का रंग · B|Color de los anillos · B|لون الحلقات · B
+Cor do céu · R|Sky color · R|天空颜色 · R|आसमान का रंग · R|Color del cielo · R|لون السماء · R
+Cor do céu · G|Sky color · G|天空颜色 · G|आसमान का रंग · G|Color del cielo · G|لون السماء · G
+Cor do céu · B|Sky color · B|天空颜色 · B|आसमान का रंग · B|Color del cielo · B|لون السماء · B
+Borda do cristal · R|Crystal edge · R|晶体边缘 · R|क्रिस्टल का किनारा · R|Borde del cristal · R|حافة البلورة · R
+Borda do cristal · G|Crystal edge · G|晶体边缘 · G|क्रिस्टल का किनारा · G|Borde del cristal · G|حافة البلورة · G
+Borda do cristal · B|Crystal edge · B|晶体边缘 · B|क्रिस्टल का किनारा · B|Borde del cristal · B|حافة البلورة · B
+Início dos anéis|Ring onset|环的起点|छल्लों की शुरुआत|Inicio de los anillos|بداية الحلقات
+Transição dos anéis|Ring transition|环形过渡|छल्लों का बदलाव|Transición de los anillos|انتقال الحلقات
+Primeira frequência|First frequency|起始频率|पहली आवृत्ति|Frecuencia inicial|التردد الأول
+Extensão do espectro|Spectrum range|频谱范围|स्पेक्ट्रम का विस्तार|Extensión del espectro|مدى الطيف
+Torção secundária|Secondary twist|次级扭转|दूसरा मरोड़|Torsión secundaria|الالتواء الثانوي
+Ritmo secundário|Secondary rate|次级节奏|दूसरी लय|Ritmo secundario|الإيقاع الثانوي
+Dobra pelo som|Sound-driven fold|声音驱动的折叠|ध्वनि से मोड़|Pliegue con el sonido|الطيّ مع الصوت
+Ritmo da inclinação|Tilt rate|倾斜节奏|झुकाव की लय|Ritmo de inclinación|إيقاع الميل
+Inclinação pelo som|Sound-driven tilt|声音驱动的倾斜|ध्वनि से झुकाव|Inclinación con el sonido|الميل مع الصوت
+Avanço e recuo|Forward and back|前进与后退|आगे-पीछे|Avance y retroceso|التقدّم والتراجع
+Ritmo do avanço|Advance rate|前进节奏|आगे बढ़ने की लय|Ritmo de avance|إيقاع التقدّم
+Giro pelos médios|Midrange spin|中音推动的旋转|मध्य स्वरों से घुमाव|Giro con los medios|الدوران مع الترددات المتوسطة
+Ondas verticais|Vertical waves|垂直波|ऊर्ध्वाधर तरंगें|Ondas verticales|موجات رأسية
+Ondas horizontais|Horizontal waves|水平波|क्षैतिज तरंगें|Ondas horizontales|موجات أفقية
+Ondas nas dobras|Fold waves|褶皱波纹|तहों की लहरें|Ondas en los pliegues|موجات الطيّات
+Foco do prisma|Prism focus|棱镜焦点|प्रिज़्म का फ़ोकस|Enfoque del prisma|تركيز الموشور
+Órbita horizontal do halo|Horizontal halo orbit|光晕水平轨道|आभा की क्षैतिज कक्षा|Órbita horizontal del halo|مدار الهالة الأفقي
+Órbita vertical do halo|Vertical halo orbit|光晕垂直轨道|आभा की ऊर्ध्वाधर कक्षा|Órbita vertical del halo|مدار الهالة الرأسي
+Cor do halo · R|Halo color · R|光晕颜色 · R|आभामंडल का रंग · R|Color del halo · R|لون الهالة · R
+Cor do halo · G|Halo color · G|光晕颜色 · G|आभामंडल का रंग · G|Color del halo · G|لون الهالة · G
+Cor do halo · B|Halo color · B|光晕颜色 · B|आभामंडल का रंग · B|Color del halo · B|لون الهالة · B
+Cor da névoa · R|Mist color · R|薄雾颜色 · R|धुंध का रंग · R|Color de la niebla · R|لون الضباب · R
+Cor da névoa · G|Mist color · G|薄雾颜色 · G|धुंध का रंग · G|Color de la niebla · G|لون الضباب · G
+Cor da névoa · B|Mist color · B|薄雾颜色 · B|धुंध का रंग · B|Color de la niebla · B|لون الضباب · B
+Luz do fractal|Fractal light|分形光照|फ़्रैक्टल की रोशनी|Luz del fractal|إضاءة الشكل الكسيري
+Luz da nebulosa|Nebula light|星云光照|नीहारिका की रोशनी|Luz de la nebulosa|إضاءة السديم
+Velocidade das nuvens de fundo|Background cloud speed|背景云层速度|पृष्ठभूमि के बादलों की गति|Velocidad de las nubes del fondo|سرعة سحب الخلفية
+Queda vertical da nebulosa|Vertical nebula falloff|星云纵向衰减|नीहारिका का ऊर्ध्वाधर क्षय|Atenuación vertical de la nebulosa|تلاشي السديم رأسيًا
+Luz do gás|Gas light|气体光照|गैस की रोशनी|Luz del gas|ضوء الغاز
+Luz do halo|Halo light|光晕亮度|आभा की रोशनी|Luz del halo|ضوء الهالة
+Movimento do gás|Gas motion|气体运动|गैस की गति|Movimiento del gas|حركة الغاز
+Órbita horizontal|Horizontal orbit|水平轨道|क्षैतिज कक्षा|Órbita horizontal|مدار أفقي
+Órbita vertical|Vertical orbit|垂直轨道|ऊर्ध्वाधर कक्षा|Órbita vertical|مدار رأسي
+Impulso dos graves|Bass boost|低音推力|बास का ज़ोर|Impulso de los graves|دفعة الجهير
+Pulso da lente|Lens pulse|镜头脉动|लेंस की धड़कन|Pulso de la lente|نبض العدسة
+Abertura da luz das estrelas|Starlight spread|星光扩散|तारों की रोशनी का फैलाव|Apertura de la luz estelar|انتشار ضوء النجوم
+Queda da luz das estrelas|Starlight falloff|星光衰减|तारों की रोशनी का क्षय|Atenuación de la luz estelar|تلاشي ضوء النجوم
+Luz da névoa|Fog light|雾中光照|धुंध की रोशनी|Luz de la niebla|إضاءة الضباب
+Luz dos projetores|Spotlight brightness|投射灯亮度|स्पॉटलाइट की चमक|Luz de los proyectores|إضاءة الكشّافات
+Velocidade dos feixes|Beam speed|光束速度|किरणों की गति|Velocidad de los haces|سرعة الأشعة
+Impulso pela energia|Energy boost|能量推力|ऊर्जा से मिलने वाला ज़ोर|Impulso por energía|دفعة الطاقة
+Desvio pelo tom|Pitch shift|音高偏移|सुर से विचलन|Desviación según el tono|الانحراف مع طبقة الصوت
+Impulso pelo ataque|Attack boost|起音推力|अटैक का ज़ोर|Impulso por ataque|الدفعة عند بدء الصوت
+Luz dos feixes|Beam light|光束亮度|किरणों की रोशनी|Luz de los haces|إضاءة الأشعة
+Atenuação da névoa|Fog attenuation|雾气衰减|धुंध की क्षीणता|Atenuación de la niebla|توهين الضباب
+Velocidade da travessia|Crossing speed|穿越速度|पार करने की गति|Velocidad de travesía|سرعة العبور
+Concentração da parte difusa dos feixes|Diffuse beam concentration|光束漫射区集中度|किरणों की फैली रोशनी की सघनता|Concentración de la luz difusa de los haces|تركيز الضوء المنتشر من الأشعة
+Concentração do núcleo dos feixes|Beam core concentration|光束核心集中度|किरणों के केंद्र की सघनता|Concentración del núcleo de los haces|تركيز نواة الأشعة
+Brilho das erupções|Flare brightness|耀斑亮度|विस्फोटों की चमक|Brillo de las erupciones|سطوع التوهّجات
+Velocidade estelar|Star speed|星星速度|तारों की गति|Velocidad de las estrellas|سرعة النجوم
+Ataque do clarão|Flash attack|闪光上升速度|चमक बढ़ने की गति|Ataque del destello|سرعة بدء الوميض
+Decaimento do clarão|Flash decay|闪光衰减|चमक का क्षय|Decaimiento del destello|تلاشي الوميض
+Persistência da seda (s)|Silk persistence (s)|丝绸留存时间（秒）|रेशम टिकने का समय (s)|Persistencia de la seda (s)|مدة بقاء الحرير (ث)
+Abertura da seda|Silk opening|丝绸展开幅度|रेशम का खुलाव|Apertura de la seda|انفتاح الحرير
+Intensidade do halo|Halo intensity|光晕强度|आभा की तीव्रता|Intensidad del halo|شدة الهالة
+Persistência do vitral|Stained glass persistence|彩窗留存时间|रंगीन काँच का ठहराव|Persistencia de la vidriera|مدة بقاء الزجاج الملوّن
+Rotação contínua do vidro|Continuous glass rotation|玻璃持续旋转|काँच का लगातार घुमाव|Rotación continua del vidrio|الدوران المستمر للزجاج
+Intervalo entre lampejos|Flash interval|闪光间隔|चमक के बीच का अंतराल|Intervalo entre destellos|الفاصل بين الومضات
+Duração do lampejo|Flash duration|闪光时长|चमक की अवधि|Duración del destello|مدة الومضة
+Velocidade do tear|Loom speed|织机速度|करघे की गति|Velocidad del telar|سرعة النول
+Escala do tear|Loom scale|织机缩放|करघे का पैमाना|Escala del telar|مقياس النول
+Distância percorrida pelo histórico|History travel distance|历史轨迹移动距离|पिछली रेखाओं की तय दूरी|Distancia recorrida por el historial|المسافة التي يقطعها السجل
+Torção do histórico|History twist|历史轨迹扭转|पिछली रेखाओं का मरोड़|Torsión del historial|التواء السجل
+Proporção dos anéis|Ring aspect ratio|环的宽高比|छल्लों का अनुपात|Proporción de los anillos|نسبة أبعاد الحلقات
+Memória das rosas|Rose memory|玫瑰花纹记忆|गुलाबों की स्मृति|Memoria de las rosas|ذاكرة الورود
+Escala das rosas|Rose scale|玫瑰花纹缩放|गुलाबों का पैमाना|Escala de las rosas|مقياس الورود
+Rotação contínua da rosa|Continuous rose rotation|玫瑰花纹持续旋转|गुलाब का लगातार घुमाव|Rotación continua de la rosa|الدوران المستمر للوردة
+Queda dos anéis antigos|Old ring drop|旧环下落幅度|पुराने छल्लों की गिरावट|Caída de los anillos anteriores|هبوط الحلقات السابقة
+Ritmo das sirenes|Siren rate|警灯节奏|सायरन की लय|Ritmo de las sirenas|إيقاع صفّارات الإنذار
+Perfil dos pulsos|Pulse profile|脉冲轮廓|धड़कनों का आकार|Perfil de los pulsos|شكل النبضات
+Ritmo da refração|Refraction rate|折射节奏|अपवर्तन की लय|Ritmo de refracción|إيقاع الانكسار
+Excursão horizontal|Horizontal travel|水平移动范围|क्षैतिज दूरी|Recorrido horizontal|مدى الحركة الأفقية
+Luz das paredes|Wall light|墙壁光照|दीवारों की रोशनी|Luz de las paredes|إضاءة الجدران
+Luz do ponto de fuga|Vanishing point light|消失点光照|लुप्त बिंदु की रोशनी|Luz del punto de fuga|إضاءة نقطة التلاشي
+Resposta das luzes no tubo|Tube light response|管内灯光响应|ट्यूब में रोशनी की प्रतिक्रिया|Respuesta de las luces del tubo|استجابة أضواء الأنبوب
+Torção das luzes|Light twist|灯光扭转|रोशनी का मरोड़|Torsión de las luces|التواء الأضواء
+Escala do fractal|Fractal scale|分形缩放|फ़्रैक्टल का पैमाना|Escala del fractal|مقياس الشكل الكسيري
+Zoom musical|Musical zoom|音乐缩放|संगीत पर ज़ूम|Zoom musical|التكبير مع الموسيقى
+Deslocamento por frequência|Frequency offset|按频率偏移|आवृत्ति से विस्थापन|Desplazamiento por frecuencia|الإزاحة حسب التردد
+Enquadramento de Julia|Julia framing|朱利亚集取景|जूलिया की फ़्रेमिंग|Encuadre de Julia|تأطير مجموعة جوليا
+Tamanho dos pontos|Dot size|点的大小|बिंदुओं का आकार|Tamaño de los puntos|حجم النقاط
+Intensidade das franjas|Fringe intensity|条纹强度|धारियों की तीव्रता|Intensidad de las franjas|شدة الأهداب
+Queda da pressão sonora|Sound pressure decay|声压衰减|ध्वनि दबाव का क्षय|Caída de la presión sonora|انخفاض ضغط الصوت
+Curva ampla do pincel|Broad brush curve|画笔大幅弯曲|ब्रश का चौड़ा मोड़|Curva amplia del pincel|انحناء الفرشاة الواسع
+Quantidade de estrelas|Star count|星星数量|तारों की संख्या|Cantidad de estrellas|عدد النجوم
+Tamanho das estrelas|Star size|星星大小|तारों का आकार|Tamaño de las estrellas|حجم النجوم
+Velocidade do céu|Sky speed|天空移动速度|आसमान की गति|Velocidad del cielo|سرعة السماء
+Cauda dos meteoros|Meteor trails|流星尾迹|उल्काओं की लकीरें|Estela de los meteoros|ذيول الشهب
+Luz das nebulosas|Nebula light|星云亮度|नीहारिकाओं की रोशनी|Luz de las nebulosas|إضاءة السدم
+Queda de luz das estrelas|Starlight falloff|星光衰减|तारों की रोशनी का क्षय|Atenuación de la luz estelar|تلاشي ضوء النجوم
+Matiz central das estrelas|Central star hue|星星中心色相|तारों के केंद्र की रंगत|Tono central de las estrellas|درجة لون مراكز النجوم
+Alcance das lâminas|Blade reach|叶片伸展范围|ब्लेड की पहुँच|Alcance de las láminas|مدى الشفرات
+Matiz das lâminas|Blade hue|叶片色相|ब्लेड की रंगत|Tono de las láminas|درجة لون الشفرات
+Giro em silêncio|Spin in silence|静音时旋转|खामोशी में घुमाव|Giro en silencio|الدوران في الصمت
+Oscilação das pás|Blade sway|叶片摆动|पंखुड़ियों का दोलन|Oscilación de las aspas|تأرجح الريش
+Relevo sonoro do núcleo|Sound-driven core relief|核心随声音起伏|ध्वनि से केंद्र का उभार|Relieve sonoro del núcleo|بروز النواة مع الصوت
+Escala orbital|Orbit scale|轨道缩放|कक्षा का पैमाना|Escala orbital|مقياس المدار
+Relevo musical|Musical relief|音乐起伏|संगीत से उभार|Relieve musical|البروز مع الموسيقى
+Espessura da malha|Mesh thickness|网格粗细|जाल की मोटाई|Grosor de la malla|سماكة الشبكة
+Balanço automático|Automatic sway|自动摆动|स्वचालित झूल|Balanceo automático|تأرجح تلقائي
+Frequência do balanço|Sway frequency|摆动频率|झूलने की आवृत्ति|Frecuencia del balanceo|تردد التأرجح
+Elevação dos picos|Peak elevation|峰顶高度|चोटियों की ऊँचाई|Elevación de los picos|ارتفاع القمم
+Enquadramento do terreno|Terrain framing|地形取景|भूभाग की फ़्रेमिंग|Encuadre del terreno|تأطير التضاريس
+Tamanho do sol|Sun size|太阳大小|सूरज का आकार|Tamaño del sol|حجم الشمس
+Velocidade da ondulação|Ripple speed|波纹速度|लहर की गति|Velocidad de ondulación|سرعة التموّج
+Profundidade da ondulação|Ripple depth|波纹深度|लहर की गहराई|Profundidad de la ondulación|عمق التموّج
+Matiz da fileira inicial|First row hue|首行色相|पहली पंक्ति की रंगत|Tono de la fila inicial|درجة لون الصف الأول
+Balanço lateral da câmera|Horizontal camera sway|相机左右摆动|कैमरे का दाएँ-बाएँ झूलना|Balanceo lateral de la cámara|التأرجح الجانبي للكاميرا
+Inclinação do horizonte|Horizon tilt|地平线倾斜|क्षितिज का झुकाव|Inclinación del horizonte|ميل الأفق
+Espaçamento das ondulações|Ripple spacing|波纹间距|लहरों का अंतर|Separación entre ondulaciones|المسافة بين التموّجات
+Resposta à forma de onda|Waveform response|波形响应|तरंग रूप पर प्रतिक्रिया|Respuesta a la forma de onda|الاستجابة لشكل الموجة
+Escala da estrela|Star scale|星形缩放|तारे का पैमाना|Escala de la estrella|مقياس النجمة
+Persistência da estrela|Star persistence|星形留存时间|तारे का ठहराव|Persistencia de la estrella|مدة بقاء النجمة
+Balanço da estrela|Star sway|星形摆动|तारे का झूलना|Balanceo de la estrella|تأرجح النجمة
+Rotação das pontas|Tip rotation|尖端旋转|सिरों का घुमाव|Rotación de las puntas|دوران الأطراف
+Profundidade das pontas|Tip depth|尖端深度|सिरों की गहराई|Profundidad de las puntas|عمق الأطراف
+Persistência das fitas|Ribbon persistence|丝带留存时间|फ़ीतों का ठहराव|Persistencia de las cintas|مدة بقاء الأشرطة
+Resposta da fita à onda|Ribbon wave response|丝带对波形的响应|लहर पर फ़ीते की प्रतिक्रिया|Respuesta de la cinta a la onda|استجابة الشريط للموجة
+Amplitude de rotação|Rotation amplitude|旋转幅度|घुमाव का आयाम|Amplitud de rotación|سعة الدوران
+Espessura das fitas|Ribbon thickness|丝带粗细|फ़ीतों की मोटाई|Grosor de las cintas|سماكة الأشرطة
+Decaimento do impacto|Impact decay|冲击衰减|आघात का क्षय|Decaimiento del impacto|تلاشي أثر الصدمة
+Resposta do brilho dos tubos|Tube glow response|灯管亮度响应|ट्यूब की चमक की प्रतिक्रिया|Respuesta del brillo de los tubos|استجابة سطوع الأنابيب
+Ganho das barras|Bar gain|柱条增益|बार का गेन|Ganancia de las barras|كسب الأعمدة
+Queda das barras|Bar decay|柱条回落|बार का गिरना|Caída de las barras|هبوط الأعمدة
+Queda do fósforo|Phosphor decay|荧光衰减|फॉस्फ़र की चमक का क्षय|Decaimiento del fósforo|تلاشي الفوسفور
+Ritmo da varredura|Sweep rate|扫描节奏|स्कैन की लय|Ritmo de barrido|إيقاع المسح
+Ganho vertical|Vertical gain|垂直增益|ऊर्ध्वाधर गेन|Ganancia vertical|الكسب الرأسي
+Duração da janela|Window duration|窗口时长|विंडो की अवधि|Duración de la ventana|مدة النافذة
+Curvatura do vidro|Glass curvature|玻璃曲率|काँच की वक्रता|Curvatura del vidrio|انحناء الزجاج
+Espessura da grade|Grid thickness|网格粗细|ग्रिड की मोटाई|Grosor de la cuadrícula|سماكة الشبكة
+Ganho do monitor de fase|Phase monitor gain|相位监视器增益|फ़ेज़ मॉनिटर का गेन|Ganancia del monitor de fase|كسب شاشة الطور
+Defasagem do sinal mono|Mono signal phase shift|单声道信号相移|मोनो सिग्नल का फ़ेज़ अंतर|Desfase de la señal mono|فرق طور الإشارة الأحادية
+Tamanho do mostrador|Dial size|表盘大小|डायल का आकार|Tamaño de la esfera|حجم القرص
+Espessura da grade de fase|Phase grid thickness|相位网格粗细|फ़ेज़ ग्रिड की मोटाई|Grosor de la cuadrícula de fase|سماكة شبكة الطور
+Ganho do traço|Stroke gain|轨迹增益|रेखा का गेन|Ganancia del trazo|كسب الخط
+Velocidade do radar|Radar speed|雷达速度|रडार की गति|Velocidad del radar|سرعة الرادار
+Persistência do radar|Radar persistence|雷达余辉时间|रडार की चमक का ठहराव|Persistencia del radar|مدة بقاء أثر الرادار
+Duração do pulso do radar|Radar pulse duration|雷达脉冲时长|रडार की धड़कन की अवधि|Duración del pulso de radar|مدة نبضة الرادار
+Ritmo do reflexo do vidro|Glass reflection rate|玻璃反光节奏|काँच के प्रतिबिंब की लय|Ritmo del reflejo del vidrio|إيقاع انعكاس الزجاج
+Deformação pela onda|Wave distortion|波形引起的变形|लहर से विकृति|Deformación por la onda|التشوّه بفعل الموجة
+Persistência do vórtice|Vortex persistence|漩涡留存时间|भँवर का ठहराव|Persistencia del vórtice|مدة بقاء الدوامة
+Profundidade dos lóbulos|Lobe depth|瓣形深度|पालियों की गहराई|Profundidad de los lóbulos|عمق الفصوص
+Velocidade dos lóbulos|Lobe speed|瓣形速度|पालियों की गति|Velocidad de los lóbulos|سرعة الفصوص
+Rotação do líquido|Liquid rotation|液体旋转|तरल का घुमाव|Rotación del líquido|دوران السائل
+Turbulência do líquido|Liquid turbulence|液体湍流|तरल में हलचल|Turbulencia del líquido|اضطراب السائل
+Matiz inicial do líquido|Initial liquid hue|液体初始色相|तरल की शुरुआती रंगत|Tono inicial del líquido|درجة لون السائل الأولية
+Persistência do líquido|Liquid persistence|液体留存时间|तरल का ठहराव|Persistencia del líquido|مدة بقاء السائل
+Ritmo das mudanças de forma|Shape change rate|形变节奏|आकार बदलने की लय|Ritmo de los cambios de forma|إيقاع تغيّر الشكل
+Proporção vertical|Vertical ratio|纵向比例|ऊर्ध्वाधर अनुपात|Proporción vertical|النسبة الرأسية
+Velocidade dos pulsos de cor|Color pulse speed|色彩脉冲速度|रंग की धड़कनों की गति|Velocidad de los pulsos de color|سرعة نبضات اللون
+Velocidade do túnel|Tunnel speed|隧道速度|सुरंग की गति|Velocidad del túnel|سرعة النفق
+Torção do túnel|Tunnel twist|隧道扭转|सुरंग का मरोड़|Torsión del túnel|التواء النفق
+Matiz inicial dos trilhos|Initial rail hue|轨道初始色相|पटरियों की शुरुआती रंगत|Tono inicial de los raíles|درجة لون المسارات الأولية
+Desvio horizontal dos anéis|Horizontal ring drift|环横向偏移|छल्लों का क्षैतिज विचलन|Desviación horizontal de los anillos|الانحراف الأفقي للحلقات
+Desvio vertical dos anéis|Vertical ring drift|环纵向偏移|छल्लों का ऊर्ध्वाधर विचलन|Desviación vertical de los anillos|الانحراف الرأسي للحلقات
+Densidade dos flashes nos anéis|Ring flash density|环上闪光密度|छल्लों पर चमक का घनत्व|Densidad de destellos en los anillos|كثافة الومضات على الحلقات
+Perfil dos flashes|Flash profile|闪光轮廓|चमक का आकार|Perfil de los destellos|شكل الومضات
+Velocidade dos filamentos|Filament speed|光丝速度|तंतुओं की गति|Velocidad de los filamentos|سرعة الخيوط
+Espessura dos filamentos|Filament thickness|光丝粗细|तंतुओं की मोटाई|Grosor de los filamentos|سماكة الخيوط
+Resposta da direção das raízes|Root direction response|根系方向响应|जड़ों की दिशा की प्रतिक्रिया|Respuesta de la dirección de las raíces|استجابة اتجاه الجذور
+Resposta vertical das raízes|Vertical root response|根系纵向响应|जड़ों की ऊर्ध्वाधर प्रतिक्रिया|Respuesta vertical de las raíces|استجابة الجذور الرأسية
+Resposta musical do veludo|Velvet music response|天鹅绒对音乐的响应|संगीत पर मखमल की प्रतिक्रिया|Respuesta del terciopelo a la música|استجابة المخمل للموسيقى
+Velocidade do veludo|Velvet speed|天鹅绒移动速度|मखमल की गति|Velocidad del terciopelo|سرعة المخمل
+Densidade das dobras do veludo|Velvet fold density|天鹅绒褶皱密度|मखमल की तहों का घनत्व|Densidad de los pliegues del terciopelo|كثافة طيّات المخمل
+Frequência do ornamento fechado|Closed ornament frequency|闭合花纹频率|बंद आकृति की आवृत्ति|Frecuencia del adorno cerrado|تردد الزخرفة المغلقة
+Balanço do líquido|Liquid sway|液体晃动|तरल का हिलना|Balanceo del líquido|تأرجح السائل
+Abertura das lâminas|Blade opening|叶片开度|ब्लेड का खुलाव|Apertura de las láminas|فتحة الشفرات
+Densidade da cor do vidro|Glass color density|玻璃色彩浓度|काँच के रंग का घनत्व|Densidad del color del vidrio|كثافة لون الزجاج
+Inclinação das peças de vidro|Glass piece tilt|玻璃片倾斜|काँच के टुकड़ों का झुकाव|Inclinación de las piezas de vidrio|ميل قطع الزجاج
+Balanço lateral das peças de vidro|Horizontal glass sway|玻璃片横向摆动|काँच के टुकड़ों का पार्श्व दोलन|Balanceo lateral de las piezas de vidrio|التأرجح الجانبي لقطع الزجاج
+Brilho do refletor principal|Key light brightness|主光亮度|मुख्य रोशनी की चमक|Brillo de la luz principal|سطوع الضوء الرئيسي
+Brilho do refletor de preenchimento|Fill light brightness|补光亮度|पूरक रोशनी की चमक|Brillo de la luz de relleno|سطوع ضوء التعبئة
+Brilho do refletor de borda|Rim light brightness|轮廓光亮度|किनारे की रोशनी की चमक|Brillo de la luz de contorno|سطوع الإضاءة الجانبية
+Brilho refletido pela bancada|Reflected bench brightness|台面反光亮度|मेज़ से लौटती रोशनी की चमक|Brillo reflejado por la mesa|سطوع الضوء المنعكس عن المنضدة
+Força da sombra da placa|Plate shadow strength|板面阴影强度|प्लेट की छाया की गहराई|Intensidad de la sombra de la placa|شدة ظل اللوحة
+Textura da bancada|Bench texture|台面纹理|मेज़ की बनावट|Textura de la mesa|ملمس المنضدة
+Vinheta da câmera da placa|Plate camera vignette|板面镜头暗角|प्लेट के कैमरे के अँधेरे किनारे|Viñeta de la cámara de la placa|تعتيم أطراف كاميرا اللوحة
+Densidade angular do tecido do cone|Angular cone fabric density|锥盆织物角密度|शंकु के कपड़े का कोणीय घनत्व|Densidad angular del tejido del cono|الكثافة الزاويّة لنسيج المخروط
+Densidade de sulcos do cone|Cone groove density|锥盆沟槽密度|शंकु के खाँचों का घनत्व|Densidad de los surcos del cono|كثافة أخاديد المخروط
+Densidade de enrolamento da bobina|Coil winding density|线圈绕线密度|कुंडली की लपेट का घनत्व|Densidad del bobinado|كثافة لفّات الملف
+Reflexos na placa|Plate reflections|板面反光|प्लेट पर प्रतिबिंब|Reflejos en la placa|الانعكاسات على اللوحة
+Excursão lateral das fontes|Horizontal source travel|波源横向行程|स्रोतों की पार्श्व दूरी|Recorrido lateral de las fuentes|مدى الحركة الجانبية للمصادر
+Velocidade lateral das fontes|Horizontal source speed|波源横向速度|स्रोतों की पार्श्व गति|Velocidad lateral de las fuentes|السرعة الجانبية للمصادر
+Velocidade vertical das fontes|Vertical source speed|波源纵向速度|स्रोतों की ऊर्ध्वाधर गति|Velocidad vertical de las fuentes|السرعة الرأسية للمصادر
+Desvio pelos ataques|Attack drift|起音偏移|अटैक से विचलन|Desviación por los ataques|الانحراف عند بدء الصوت
+Amplitude da defasagem|Phase shift amplitude|相移幅度|फ़ेज़ अंतर का आयाम|Amplitud del desfase|سعة فرق الطور
+Frequência da defasagem|Phase shift frequency|相移频率|फ़ेज़ अंतर की आवृत्ति|Frecuencia del desfase|تردد فرق الطور
+Nível do primeiro filamento|First filament level|第一条光丝强度|पहले तंतु का स्तर|Nivel del primer filamento|مستوى الخيط الأول
+Nível do segundo filamento|Second filament level|第二条光丝强度|दूसरे तंतु का स्तर|Nivel del segundo filamento|مستوى الخيط الثاني
+Raio do anel da fonte|Source ring radius|波源环半径|स्रोत के छल्ले की त्रिज्या|Radio del anillo de la fuente|نصف قطر حلقة المصدر
+Concentração do anel da fonte|Source ring concentration|波源环集中度|स्रोत के छल्ले की सघनता|Concentración del anillo de la fuente|تركيز حلقة المصدر
+Vinheta da interferência|Interference vignette|干涉图暗角|व्यतिकरण के अँधेरे किनारे|Viñeta de la interferencia|تعتيم أطراف نمط التداخل
+Movimento das fontes|Source motion|波源运动|स्रोतों की गति|Movimiento de las fuentes|حركة المصادر
+Frequência do cisalhamento|Shear frequency|剪切频率|कतरन की आवृत्ति|Frecuencia de cizallamiento|تردد القصّ
+Velocidade do cisalhamento|Shear speed|剪切速度|कतरन की गति|Velocidad de cizallamiento|سرعة القصّ
+Amplitude do cisalhamento|Shear amplitude|剪切幅度|कतरन का आयाम|Amplitud de cizallamiento|سعة القصّ
+Largura em repouso|Resting width|静止宽度|स्थिर अवस्था की चौड़ाई|Anchura en reposo|العرض عند السكون
+Abertura pela energia|Energy-driven opening|能量驱动的开度|ऊर्जा से खुलाव|Apertura por energía|الانفتاح مع الطاقة
+Abertura pelos graves|Bass-driven opening|低音驱动的开度|बास से खुलाव|Apertura con los graves|الانفتاح مع الجهير
+Repetição das nervuras|Rib repetition|棱纹重复|धारियों का दोहराव|Repetición de las nervaduras|تكرار الأضلاع
+Distância do rastro|Trail distance|拖尾距离|लकीर की दूरी|Distancia de la estela|مسافة الأثر
+Dispersão do rastro|Trail dispersion|拖尾扩散|लकीर का फैलाव|Dispersión de la estela|انتشار الأثر
+Giro da cóclea|Cochlea rotation|耳蜗旋转|कर्णावर्त का घुमाव|Giro de la cóclea|دوران القوقعة
+Ganho do relevo coclear|Cochlea relief gain|耳蜗起伏增益|कर्णावर्त के उभार का गेन|Ganancia del relieve de la cóclea|كسب بروز القوقعة
+Intervalo entre camadas|Layer interval|层间距|परतों के बीच का अंतराल|Intervalo entre capas|الفاصل بين الطبقات
+Inclinação oscilante da cóclea|Cochlea tilt oscillation|耳蜗倾斜摆动|कर्णावर्त का झूलता झुकाव|Inclinación oscilante de la cóclea|الميل المتأرجح للقوقعة
+Ritmo da inclinação da cóclea|Cochlea tilt rate|耳蜗倾斜节奏|कर्णावर्त के झुकाव की लय|Ritmo de inclinación de la cóclea|إيقاع ميل القوقعة
+Velocidade da ondulação do tecido|Fabric ripple speed|织物波动速度|कपड़े की लहरों की गति|Velocidad de ondulación del tejido|سرعة تموّج النسيج
+Impulso do grave|Bass impulse|低音推力|बास का ज़ोर|Impulso del bajo|دفعة الجهير
+Realce do grave forte|Strong bass boost|强低音增强|तेज़ बास का उभार|Realce de los graves intensos|تعزيز الجهير القوي
+Amplitude da rotação|Rotation amplitude|旋转幅度|घुमाव का आयाम|Amplitud de la rotación|سعة الدوران
+Frequência da rotação|Rotation frequency|旋转频率|घुमाव की आवृत्ति|Frecuencia de rotación|تردد الدوران
+Base da resposta sonora|Audio response baseline|声音响应基准|ध्वनि प्रतिक्रिया का आधार|Base de la respuesta sonora|أساس الاستجابة للصوت
+Ganho da resposta sonora|Audio response gain|声音响应增益|ध्वनि प्रतिक्रिया का गेन|Ganancia de la respuesta sonora|كسب الاستجابة للصوت
+Velocidade guiada pelos graves|Bass-driven speed|低音驱动的速度|बास से गति|Velocidad según los graves|السرعة حسب الجهير
+Velocidade guiada pelos médios|Midrange-driven speed|中音驱动的速度|मध्य स्वरों से गति|Velocidad según los medios|السرعة حسب الترددات المتوسطة
+Velocidade guiada pelos agudos|Treble-driven speed|高音驱动的速度|ऊँचे स्वरों से गति|Velocidad según los agudos|السرعة حسب الترددات العالية
+Suavidade da borda dos focos|Spot edge softness|光斑边缘柔和度|प्रकाश बिंदुओं के किनारों की कोमलता|Suavidad de los bordes de los focos|نعومة حواف البقع الضوئية
+Força dos três focos|Three spot strength|三个光斑的强度|तीनों प्रकाश बिंदुओं की तीव्रता|Intensidad de los tres focos|شدة البقع الضوئية الثلاث
+Alcance dos dois focos móveis|Moving spot range|两个移动光斑的范围|दो चलती रोशनियों की सीमा|Alcance de los dos focos móviles|مدى البقعتين المتحركتين
+Raio do terceiro foco|Third spot radius|第三个光斑半径|तीसरे प्रकाश बिंदु की त्रिज्या|Radio del tercer foco|نصف قطر البقعة الثالثة
+Variação radial do zoom|Radial zoom variation|径向缩放变化|त्रिज्यीय ज़ूम में बदलाव|Variación radial del zoom|تغيّر التكبير الشعاعي
+Torção da borda|Edge twist|边缘扭转|किनारे का मरोड़|Torsión del borde|التواء الحافة
+Velocidade da órbita polar|Polar orbit speed|极地轨道速度|ध्रुवीय कक्षा की गति|Velocidad de la órbita polar|سرعة المدار القطبي
+Fase inicial da órbita polar|Initial polar orbit phase|极地轨道初相位|ध्रुवीय कक्षा का शुरुआती फ़ेज़|Fase inicial de la órbita polar|الطور الأولي للمدار القطبي
+Velocidade do giro dos polos|Pole spin speed|极点旋转速度|ध्रुवों के घुमाव की गति|Velocidad de giro de los polos|سرعة دوران القطبين
+Fase inicial do giro dos polos|Initial pole spin phase|极点旋转初相位|ध्रुवों के घुमाव का शुरुआती फ़ेज़|Fase inicial del giro de los polos|الطور الأولي لدوران القطبين
+Avanço por ataque dos graves|Advance per bass attack|每次低音起音的推进量|हर बास अटैक पर बढ़त|Avance por ataque de los graves|التقدّم مع كل نبضة جهير
+Limiar de avanço no grave|Bass advance threshold|低音推进阈值|बास पर बढ़त की सीमा|Umbral de avance con los graves|عتبة التقدّم مع الجهير
+Avanço contínuo pelos graves|Continuous bass advance|低音持续推进|बास से लगातार बढ़त|Avance continuo con los graves|التقدّم المستمر مع الجهير
+Avanço mesmo em silêncio|Advance in silence|静音时推进|खामोशी में भी बढ़त|Avance incluso en silencio|التقدّم حتى في الصمت
+Amplitude da pulsação do vitral|Stained glass pulse amplitude|彩窗脉动幅度|रंगीन काँच की धड़कन का आयाम|Amplitud del pulso de la vidriera|سعة نبض الزجاج الملوّن
+Centro da pulsação do vitral|Stained glass pulse center|彩窗脉动中心|रंगीन काँच की धड़कन का केंद्र|Centro del pulso de la vidriera|مركز نبض الزجاج الملوّن
+Divisor do período do vitral|Stained glass period divisor|彩窗周期除数|रंगीन काँच की अवधि का भाजक|Divisor del período de la vidriera|مقسوم عليه لدورة الزجاج الملوّن
+Intensidade do desvio horizontal|Horizontal drift strength|水平偏移强度|क्षैतिज विचलन की तीव्रता|Intensidad de la desviación horizontal|شدة الانحراف الأفقي
+Intensidade do desvio vertical|Vertical drift strength|垂直偏移强度|ऊर्ध्वाधर विचलन की तीव्रता|Intensidad de la desviación vertical|شدة الانحراف الرأسي
+Subida do rastro|Trail rise|拖尾上升|लकीर का ऊपर उठना|Ascenso de la estela|صعود الأثر
+Força da ondulação|Ripple strength|波纹强度|लहर की तीव्रता|Intensidad de la ondulación|شدة التموّج
+Frequência horizontal da ondulação|Horizontal ripple frequency|波纹水平频率|लहर की क्षैतिज आवृत्ति|Frecuencia horizontal de la ondulación|التردد الأفقي للتموّج
+Altura da ondulação|Ripple height|波纹高度|लहर की ऊँचाई|Altura de la ondulación|ارتفاع التموّج
+Expansão acima da linha quente|Expansion above the hot line|热线上方的扩张|गर्म रेखा के ऊपर फैलाव|Expansión sobre la línea caliente|التمدّد فوق الخط الساخن
+Pulsação de escala da nebulosa|Nebula scale pulse|星云缩放脉动|नीहारिका के आकार की धड़कन|Pulsación de la escala de la nebulosa|نبض حجم السديم
+Força do giro da nebulosa|Nebula spin strength|星云旋转强度|नीहारिका के घुमाव की तीव्रता|Intensidad del giro de la nebulosa|شدة دوران السديم
+Frequência do giro da nebulosa|Nebula spin frequency|星云旋转频率|नीहारिका के घुमाव की आवृत्ति|Frecuencia del giro de la nebulosa|تردد دوران السديم
+Limiar inicial do disparo|Initial trigger threshold|初始触发阈值|ट्रिगर की शुरुआती सीमा|Umbral inicial de disparo|عتبة التشغيل الأولية
+Pausa entre disparos|Trigger interval|触发间隔|ट्रिगर के बीच का अंतराल|Intervalo entre disparos|الفاصل بين مرات التشغيل
+Onda de escala horizontal|Horizontal scale wave|水平缩放波|क्षैतिज स्केल की तरंग|Onda de escala horizontal|موجة التحجيم الأفقي
+Onda de escala vertical|Vertical scale wave|垂直缩放波|ऊर्ध्वाधर स्केल की तरंग|Onda de escala vertical|موجة التحجيم الرأسي
+Frequência da escala horizontal|Horizontal scale frequency|水平缩放频率|क्षैतिज स्केल की आवृत्ति|Frecuencia de la escala horizontal|تردد التحجيم الأفقي
+Frequência da escala vertical|Vertical scale frequency|垂直缩放频率|ऊर्ध्वाधर स्केल की आवृत्ति|Frecuencia de la escala vertical|تردد التحجيم الرأسي
+Força do zoom ondulado|Zoom ripple strength|波动缩放强度|ज़ूम की लहर की तीव्रता|Intensidad del zoom ondulante|شدة تموّج التكبير
+Frequência do zoom ondulado|Zoom ripple frequency|波动缩放频率|ज़ूम की लहर की आवृत्ति|Frecuencia del zoom ondulante|تردد تموّج التكبير
+Deslocamento lateral com graves|Horizontal bass offset|低音引起的横向偏移|बास से पार्श्व विस्थापन|Desplazamiento lateral con los graves|الإزاحة الجانبية مع الجهير
+Deslocamento lateral com agudos|Horizontal treble offset|高音引起的横向偏移|ऊँचे स्वरों से पार्श्व विस्थापन|Desplazamiento lateral con los agudos|الإزاحة الجانبية مع الترددات العالية
+Deslocamento vertical com o áudio|Vertical audio offset|声音引起的纵向偏移|ध्वनि से ऊर्ध्वाधर विस्थापन|Desplazamiento vertical con el audio|الإزاحة الرأسية مع الصوت
+Amplitude horizontal do movimento|Horizontal motion amplitude|水平运动幅度|क्षैतिज गति का आयाम|Amplitud horizontal del movimiento|سعة الحركة الأفقية
+Velocidade do ciclo das pétalas|Petal cycle speed|花瓣循环速度|पंखुड़ियों के चक्र की गति|Velocidad del ciclo de los pétalos|سرعة دورة البتلات
+Expansão das pétalas novas|New petal expansion|新花瓣展开幅度|नई पंखुड़ियों का फैलाव|Expansión de los pétalos nuevos|تمدّد البتلات الجديدة
+Força da coroa permanente|Permanent crown strength|常驻光冠强度|स्थायी मुकुट की तीव्रता|Intensidad de la corona permanente|شدة التاج الدائم
+Frequência da coroa permanente|Permanent crown frequency|常驻光冠频率|स्थायी मुकुट की आवृत्ति|Frecuencia de la corona permanente|تردد التاج الدائم
+Força do impulso lateral dos peixes|Horizontal fish impulse|鱼群横向推力|मछलियों के पार्श्व धक्के का ज़ोर|Impulso lateral de los peces|قوة الدفع الجانبي للأسماك
+Força da ondulação no cardume|School ripple strength|鱼群波动强度|मछलियों के झुंड में लहर की तीव्रता|Intensidad de la ondulación del banco de peces|شدة التموّج في سرب الأسماك
+Abertura dos vórtices|Vortex opening|漩涡开度|भँवरों का खुलाव|Apertura de los vórtices|فتحة الدوامات
+Ganho do primeiro vórtice|First vortex gain|第一个漩涡增益|पहले भँवर का गेन|Ganancia del primer vórtice|كسب الدوامة الأولى
+Ganho do segundo vórtice|Second vortex gain|第二个漩涡增益|दूसरे भँवर का गेन|Ganancia del segundo vórtice|كسب الدوامة الثانية
+Força das ondas|Wave strength|波浪强度|लहरों की तीव्रता|Intensidad de las ondas|شدة الموجات
+Frequência radial das ondas|Radial wave frequency|波浪径向频率|लहरों की त्रिज्यीय आवृत्ति|Frecuencia radial de las ondas|التردد الشعاعي للموجات
+Frequência angular das ondas|Angular wave frequency|波浪角频率|लहरों की कोणीय आवृत्ति|Frecuencia angular de las ondas|التردد الزاوي للموجات
+Fase angular das ondas|Angular wave phase|波浪角相位|लहरों का कोणीय फ़ेज़|Fase angular de las ondas|الطور الزاوي للموجات
+Força da torção da malha|Mesh twist strength|网格扭转强度|जाल के मरोड़ की तीव्रता|Intensidad de la torsión de la malla|شدة التواء الشبكة
+Força da deriva horizontal|Horizontal drift strength|水平漂移强度|क्षैतिज बहाव की तीव्रता|Intensidad de la deriva horizontal|شدة الانجراف الأفقي
+Força da deriva vertical|Vertical drift strength|垂直漂移强度|ऊर्ध्वाधर बहाव की तीव्रता|Intensidad de la deriva vertical|شدة الانجراف الرأسي
+Variação local do zoom|Local zoom variation|局部缩放变化|स्थानीय ज़ूम में बदलाव|Variación local del zoom|تغيّر التكبير الموضعي
+Frequência horizontal da torção|Horizontal twist frequency|扭转水平频率|मरोड़ की क्षैतिज आवृत्ति|Frecuencia horizontal de la torsión|التردد الأفقي للالتواء
+Frequência vertical da torção|Vertical twist frequency|扭转垂直频率|मरोड़ की ऊर्ध्वाधर आवृत्ति|Frecuencia vertical de la torsión|التردد الرأسي للالتواء
+Frequência horizontal da deriva lateral|Horizontal frequency of lateral drift|侧向漂移的水平频率|पार्श्व बहाव की क्षैतिज आवृत्ति|Frecuencia horizontal de la deriva lateral|التردد الأفقي للانجراف الجانبي
+Frequência vertical da deriva lateral|Vertical frequency of lateral drift|侧向漂移的垂直频率|पार्श्व बहाव की ऊर्ध्वाधर आवृत्ति|Frecuencia vertical de la deriva lateral|التردد الرأسي للانجراف الجانبي
+Frequência horizontal da deriva vertical|Horizontal frequency of vertical drift|纵向漂移的水平频率|ऊर्ध्वाधर बहाव की क्षैतिज आवृत्ति|Frecuencia horizontal de la deriva vertical|التردد الأفقي للانجراف الرأسي
+Frequência vertical da deriva vertical|Vertical frequency of vertical drift|纵向漂移的垂直频率|ऊर्ध्वाधर बहाव की ऊर्ध्वाधर आवृत्ति|Frecuencia vertical de la deriva vertical|التردد الرأسي للانجراف الرأسي
+Frequência horizontal do zoom|Horizontal zoom frequency|缩放水平频率|ज़ूम की क्षैतिज आवृत्ति|Frecuencia horizontal del zoom|التردد الأفقي للتكبير
+Frequência vertical do zoom|Vertical zoom frequency|缩放垂直频率|ज़ूम की ऊर्ध्वाधर आवृत्ति|Frecuencia vertical del zoom|التردد الرأسي للتكبير
+Avanço das facetas pelos graves|Bass facet advance|低音推动的切面|बास से फलकों की बढ़त|Avance de las facetas con los graves|تقدّم الأوجه مع الجهير
+Avanço das facetas pelos médios|Midrange facet advance|中音推动的切面|मध्य स्वरों से फलकों की बढ़त|Avance de las facetas con los medios|تقدّم الأوجه مع الترددات المتوسطة
+Avanço das facetas pelos agudos|Treble facet advance|高音推动的切面|ऊँचे स्वरों से फलकों की बढ़त|Avance de las facetas con los agudos|تقدّم الأوجه مع الترددات العالية
+Abertura dos lóbulos|Lobe opening|瓣形开度|पालियों का खुलाव|Apertura de los lóbulos|فتحة الفصوص
+Ganho dos lóbulos|Lobe gain|瓣形增益|पालियों का गेन|Ganancia de los lóbulos|كسب الفصوص
+Nitidez dos lóbulos|Lobe sharpness|瓣形清晰度|पालियों की तीक्ष्णता|Nitidez de los lóbulos|وضوح الفصوص
+Excursão horizontal do primeiro círculo|First circle horizontal travel|第一个圆的水平行程|पहले वृत्त की क्षैतिज दूरी|Recorrido horizontal del primer círculo|المدى الأفقي للدائرة الأولى
+Excursão vertical do primeiro círculo|First circle vertical travel|第一个圆的垂直行程|पहले वृत्त की ऊर्ध्वाधर दूरी|Recorrido vertical del primer círculo|المدى الرأسي للدائرة الأولى
+Excursão horizontal do segundo círculo|Second circle horizontal travel|第二个圆的水平行程|दूसरे वृत्त की क्षैतिज दूरी|Recorrido horizontal del segundo círculo|المدى الأفقي للدائرة الثانية
+Excursão vertical do segundo círculo|Second circle vertical travel|第二个圆的垂直行程|दूसरे वृत्त की ऊर्ध्वाधर दूरी|Recorrido vertical del segundo círculo|المدى الرأسي للدائرة الثانية
+Força do primeiro círculo|First circle strength|第一个圆的强度|पहले वृत्त की तीव्रता|Intensidad del primer círculo|شدة الدائرة الأولى
+Força do segundo círculo|Second circle strength|第二个圆的强度|दूसरे वृत्त की तीव्रता|Intensidad del segundo círculo|شدة الدائرة الثانية
+Giro do primeiro círculo|First circle spin|第一个圆的旋转|पहले वृत्त का घुमाव|Giro del primer círculo|دوران الدائرة الأولى
+Giro do segundo círculo|Second circle spin|第二个圆的旋转|दूसरे वृत्त का घुमाव|Giro del segundo círculo|دوران الدائرة الثانية
+Velocidade do giro da espiral|Spiral spin speed|螺旋旋转速度|सर्पिल के घुमाव की गति|Velocidad de giro de la espiral|سرعة دوران اللولب
+Raio da região torcida|Twisted area radius|扭转区域半径|मुड़े हुए क्षेत्र की त्रिज्या|Radio de la zona de torsión|نصف قطر منطقة الالتواء
+Força da região torcida|Twisted area strength|扭转区域强度|मुड़े हुए क्षेत्र की तीव्रता|Intensidad de la zona de torsión|شدة منطقة الالتواء
+Nitidez do limite|Boundary sharpness|边界清晰度|सीमा की तीक्ष्णता|Nitidez del límite|وضوح الحدود
+Velocidade horizontal da órbita dos graves|Horizontal bass orbit speed|低音轨道水平速度|बास की कक्षा की क्षैतिज गति|Velocidad horizontal de la órbita de los graves|السرعة الأفقية لمدار الجهير
+Velocidade vertical da órbita dos graves|Vertical bass orbit speed|低音轨道垂直速度|बास की कक्षा की ऊर्ध्वाधर गति|Velocidad vertical de la órbita de los graves|السرعة الرأسية لمدار الجهير
+Velocidade horizontal da órbita dos médios|Horizontal midrange orbit speed|中音轨道水平速度|मध्य स्वरों की कक्षा की क्षैतिज गति|Velocidad horizontal de la órbita de los medios|السرعة الأفقية لمدار الترددات المتوسطة
+Velocidade vertical da órbita dos médios|Vertical midrange orbit speed|中音轨道垂直速度|मध्य स्वरों की कक्षा की ऊर्ध्वाधर गति|Velocidad vertical de la órbita de los medios|السرعة الرأسية لمدار الترددات المتوسطة
+Velocidade horizontal da órbita dos agudos|Horizontal treble orbit speed|高音轨道水平速度|ऊँचे स्वरों की कक्षा की क्षैतिज गति|Velocidad horizontal de la órbita de los agudos|السرعة الأفقية لمدار الترددات العالية
+Velocidade vertical da órbita dos agudos|Vertical treble orbit speed|高音轨道垂直速度|ऊँचे स्वरों की कक्षा की ऊर्ध्वाधर गति|Velocidad vertical de la órbita de los agudos|السرعة الرأسية لمدار الترددات العالية
+Alcance da influência dos graves|Bass influence range|低音影响范围|बास के प्रभाव की सीमा|Alcance de los graves|مدى تأثير الجهير
+Alcance da influência dos médios|Midrange influence range|中音影响范围|मध्य स्वरों के प्रभाव की सीमा|Alcance de los medios|مدى تأثير الترددات المتوسطة
+Alcance da influência dos agudos|Treble influence range|高音影响范围|ऊँचे स्वरों के प्रभाव की सीमा|Alcance de los agudos|مدى تأثير الترددات العالية
+Força orbital dos médios|Midrange orbit strength|中音轨道强度|मध्य स्वरों की कक्षीय तीव्रता|Intensidad orbital de los medios|قوة مدار الترددات المتوسطة
+Força orbital dos agudos|Treble orbit strength|高音轨道强度|ऊँचे स्वरों की कक्षीय तीव्रता|Intensidad orbital de los agudos|قوة مدار الترددات العالية
+Avanço da espiral pelos graves|Bass spiral advance|低音推动的螺旋|बास से सर्पिल की बढ़त|Avance de la espiral con los graves|تقدّم اللولب مع الجهير
+Avanço da espiral pelos médios|Midrange spiral advance|中音推动的螺旋|मध्य स्वरों से सर्पिल की बढ़त|Avance de la espiral con los medios|تقدّم اللولب مع الترددات المتوسطة
+Avanço da espiral pelos agudos|Treble spiral advance|高音推动的螺旋|ऊँचे स्वरों से सर्पिल की बढ़त|Avance de la espiral con los agudos|تقدّم اللولب مع الترددات العالية
+Raio da gelatina|Jelly radius|凝胶半径|जेली की त्रिज्या|Radio de la gelatina|نصف قطر الهلام
+Força da gelatina|Jelly strength|凝胶强度|जेली की तीव्रता|Intensidad de la gelatina|قوة الهلام
+Escala horizontal da coroa|Horizontal crown scale|冠部水平缩放|मुकुट का क्षैतिज पैमाना|Escala horizontal de la corona|مقياس التاج الأفقي
+Escala vertical da coroa|Vertical crown scale|冠部垂直缩放|मुकुट का ऊर्ध्वाधर पैमाना|Escala vertical de la corona|مقياس التاج الرأسي
+Velocidade da flexão vertical|Vertical bend speed|垂直弯曲速度|ऊर्ध्वाधर मोड़ की गति|Velocidad de flexión vertical|سرعة الانحناء الرأسي
+Divisor do giro no grave|Bass spin divisor|低音旋转除数|बास पर घुमाव का भाजक|Divisor del giro con los graves|مقسوم عليه للدوران مع الجهير
+Variação radial de zoom|Radial zoom variation|径向缩放变化|त्रिज्यीय ज़ूम में बदलाव|Variación radial del zoom|تغيّر التكبير الشعاعي
+Frequência das ondulações|Ripple frequency|波纹频率|लहरों की आवृत्ति|Frecuencia de las ondulaciones|تردد التموّجات
+Frequência do pulso secundário|Secondary pulse frequency|次级脉冲频率|दूसरी धड़कन की आवृत्ति|Frecuencia del pulso secundario|تردد النبضة الثانوية
+Velocidade da ondulação de escala|Scale ripple speed|缩放波动速度|पैमाने की लहर की गति|Velocidad de ondulación de la escala|سرعة تموّج التحجيم
+Força do giro transversal|Cross spin strength|横向旋转强度|अनुप्रस्थ घुमाव की तीव्रता|Intensidad del giro transversal|شدة الدوران العرضي
+Frequência espacial do giro|Spatial spin frequency|旋转空间频率|घुमाव की स्थानिक आवृत्ति|Frecuencia espacial del giro|التردد المكاني للدوران
+Velocidade do giro|Spin speed|旋转速度|घुमाव की गति|Velocidad de giro|سرعة الدوران
+Limiar de disparo rítmico|Beat trigger threshold|节拍触发阈值|बीट ट्रिगर की सीमा|Umbral de disparo rítmico|عتبة التشغيل الإيقاعي
+Divisor do zoom radial|Radial zoom divisor|径向缩放除数|त्रिज्यीय ज़ूम का भाजक|Divisor del zoom radial|مقسوم عليه للتكبير الشعاعي
+Divisor do zoom nos agudos|Treble zoom divisor|高音缩放除数|ऊँचे स्वरों पर ज़ूम का भाजक|Divisor del zoom con los agudos|مقسوم عليه للتكبير مع الترددات العالية
+Velocidade do pulso dos agudos|Treble pulse speed|高音脉冲速度|ऊँचे स्वरों की धड़कन की गति|Velocidad del pulso de los agudos|سرعة نبض الترددات العالية
+Velocidade do vermelho|Red speed|红色变化速度|लाल रंग की गति|Velocidad del rojo|سرعة الأحمر
+Velocidade do azul|Blue speed|蓝色变化速度|नीले रंग की गति|Velocidad del azul|سرعة الأزرق
+Velocidade do verde|Green speed|绿色变化速度|हरे रंग की गति|Velocidad del verde|سرعة الأخضر
+Velocidade secundária do vermelho|Secondary red speed|红色次级变化速度|लाल रंग की दूसरी गति|Velocidad secundaria del rojo|السرعة الثانوية للأحمر
+Velocidade secundária do azul|Secondary blue speed|蓝色次级变化速度|नीले रंग की दूसरी गति|Velocidad secundaria del azul|السرعة الثانوية للأزرق
+Velocidade secundária do verde|Secondary green speed|绿色次级变化速度|हरे रंग की दूसरी गति|Velocidad secundaria del verde|السرعة الثانوية للأخضر
+Força da resposta dos graves|Bass response strength|低音响应强度|बास की प्रतिक्रिया की तीव्रता|Intensidad de respuesta de los graves|شدة استجابة الجهير
+Força da resposta dos médios|Midrange response strength|中音响应强度|मध्य स्वरों की प्रतिक्रिया की तीव्रता|Intensidad de respuesta de los medios|شدة استجابة الترددات المتوسطة
+Força da resposta dos agudos|Treble response strength|高音响应强度|ऊँचे स्वरों की प्रतिक्रिया की तीव्रता|Intensidad de respuesta de los agudos|شدة استجابة الترددات العالية
+Velocidade da inclinação da onda|Wave tilt speed|波形倾斜速度|लहर के झुकाव की गति|Velocidad de inclinación de la onda|سرعة ميل الموجة
+Altura da onda|Wave height|波高|लहर की ऊँचाई|Altura de la onda|ارتفاع الموجة
+Altura da refração|Refraction height|折射高度|अपवर्तन की ऊँचाई|Altura de refracción|ارتفاع الانكسار
+Respiração global do zoom|Global zoom breathing|整体呼吸缩放|ज़ूम का समग्र उतार-चढ़ाव|Respiración global del zoom|تدرّج التكبير العام
+Força do giro global|Global spin strength|整体旋转强度|कुल घुमाव की तीव्रता|Intensidad del giro global|شدة الدوران العام
+Frequência do giro rápido|Fast spin frequency|快速旋转频率|तेज़ घुमाव की आवृत्ति|Frecuencia del giro rápido|تردد الدوران السريع
+Zoom nas bordas|Edge zoom|边缘缩放|किनारों पर ज़ूम|Zoom en los bordes|تكبير الحواف
+Força da rotação adicional|Extra rotation strength|额外旋转强度|अतिरिक्त घुमाव की तीव्रता|Intensidad de la rotación adicional|شدة الدوران الإضافي
+Frequência da rotação adicional|Extra rotation frequency|额外旋转频率|अतिरिक्त घुमाव की आवृत्ति|Frecuencia de la rotación adicional|تردد الدوران الإضافي
+Força de desvio horizontal|Horizontal drift strength|水平偏移强度|क्षैतिज विचलन की तीव्रता|Intensidad de la desviación horizontal|شدة الانحراف الأفقي
+Força de desvio vertical|Vertical drift strength|垂直偏移强度|ऊर्ध्वाधर विचलन की तीव्रता|Intensidad de la desviación vertical|شدة الانحراف الرأسي
+Força do núcleo|Core strength|核心强度|केंद्र की तीव्रता|Intensidad del núcleo|شدة النواة
+Abertura do núcleo|Core opening|核心开度|केंद्र का खुलाव|Apertura del núcleo|فتحة النواة
+Respiração do núcleo|Core breathing|核心呼吸起伏|केंद्र का उतार-चढ़ाव|Respiración del núcleo|تمدّد النواة وتقلّصها
+Ganho do clarão com movimento reduzido|Reduced motion flash gain|减少动态效果时的闪光增益|कम गति में चमक का गेन|Ganancia del destello con movimiento reducido|كسب الوميض عند تقليل الحركة
+Duração da animação|Animation duration|动画时长|ऐनिमेशन की अवधि|Duración de la animación|مدة الحركة
+Abertura do terreno|Terrain opening|地形展开|भूभाग का खुलना|Apertura del terreno|انفتاح التضاريس
+Viagem dos pontos|Dot travel|点的行程|बिंदुओं की यात्रा|Recorrido de los puntos|مسار النقاط
+Formação da malha|Mesh formation|网格形成|मेश बनना|Formación de la malla|تشكّل الشبكة
+Varredura da dissolução|Dissolve sweep|消散扫过时间|विलय की लहर की अवधि|Barrido de disolución|مدة مرور موجة التلاشي
+Resfriamento da malha|Mesh cooldown|网格冷却|मेश का ठंडा होना|Enfriamiento de la malla|تبريد الشبكة
+Fios das asas|Wing strands|翼上丝线|पंखों के रेशे|Hilos de las alas|خيوط الأجنحة
+Amplitude das asas|Wingspan|翼展|पंखों का फैलाव|Envergadura de las alas|امتداد الأجنحة
+Torção das asas|Wing twist|翼面扭转|पंखों की मरोड़|Torsión de las alas|التواء الأجنحة
+Torção dos agudos|Treble-driven twist|高音驱动的扭转|ऊँचे स्वरों पर मरोड़|Torsión con los agudos|الالتواء مع الترددات العالية
+Pulso de recolhimento|Wing contraction pulse|收翼脉冲|पंख सिमटने की धड़कन|Pulso de repliegue|نبضة انطواء الأجنحة
+Luz dos fios|Strand brightness|丝线亮度|रेशों की चमक|Brillo de los hilos|سطوع الخيوط
+Persistência das asas|Wing persistence|翼影保留时间|पंखों की छवि की अवधि|Persistencia de las alas|مدة بقاء أثر الأجنحة
+Luz do rastro|Trail brightness|拖尾亮度|लकीर की चमक|Brillo de la estela|سطوع الأثر
+Densidade das dobras|Fold density|褶皱密度|सिलवटों का घनत्व|Densidad de los pliegues|كثافة الطيات
+Velocidade das dobras|Fold speed|褶皱速度|सिलवटों की गति|Velocidad de los pliegues|سرعة الطيات
+Ritmo da assimetria|Asymmetry rate|不对称变化速度|असममिति की गति|Ritmo de la asimetría|وتيرة تغيّر التماثل
+Amplitude da onda|Wave amplitude|波幅|तरंग का आयाम|Amplitud de la onda|سعة الموجة
+Ondas por asa|Waves per wing|每侧翼的波数|हर पंख पर तरंगें|Ondas por ala|عدد الموجات لكل جناح
+Balanço lateral|Side-to-side sway|左右摇摆|दाएँ-बाएँ झूलना|Balanceo lateral|التأرجح الجانبي
+Ondulação da silhueta|Silhouette ripple|轮廓起伏|बाहरी आकृति की लहर|Ondulación de la silueta|تموّج الشكل الخارجي
+Ritmo da silhueta|Silhouette ripple speed|轮廓波动速度|बाहरी आकृति की लहर की गति|Ritmo de la silueta|سرعة تموّج الشكل الخارجي
+Halo neon|Neon halo|霓虹光晕|नियॉन आभामंडल|Halo de neón|هالة النيون
+Ângulo dos reflexos|Reflection angle|反光角度|परावर्तन का कोण|Ángulo de los reflejos|زاوية الانعكاسات
+Raio dos reflexos|Reflection radius|反光半径|परावर्तन की त्रिज्या|Radio de los reflejos|نصف قطر الانعكاسات
+Dispersão cromática|Chromatic dispersion|色散|रंगों का फैलाव|Dispersión cromática|التشتّت اللوني
+Exposição das asas|Wing exposure|翼面曝光|पंखों का एक्सपोज़र|Exposición de las alas|تعريض الأجنحة للضوء
+Amostras por segundo|Samples per second|每秒采样数|प्रति सेकंड सैंपल|Muestras por segundo|العينات في الثانية
+Bandas do terreno|Terrain frequency bands|地形频带数|भूभाग के फ़्रीक्वेंसी बैंड|Bandas de frecuencia del terreno|نطاقات تردد التضاريس
+Ganho do espectro|Spectrum gain|频谱增益|स्पेक्ट्रम गेन|Ganancia del espectro|كسب الطيف
+Resposta dos picos|Peak response|峰值响应|शिखरों की प्रतिक्रिया|Respuesta de los picos|استجابة القمم
+Avanço do terreno|Terrain travel speed|地形前进速度|भूभाग के आगे बढ़ने की गति|Velocidad de avance del terreno|سرعة تقدّم التضاريس
+Altura do relevo|Terrain height|地形高度|भूभाग की ऊँचाई|Altura del relieve|ارتفاع التضاريس
+Largura do terreno|Terrain width|地形宽度|भूभाग की चौड़ाई|Anchura del terreno|عرض التضاريس
+Desvio da perspectiva|Perspective offset|透视偏移|परिप्रेक्ष्य का विस्थापन|Desplazamiento de la perspectiva|إزاحة المنظور
+Início da névoa|Fog onset|雾气起点|धुंध की शुरुआत|Inicio de la niebla|بداية الضباب
+Densidade da névoa|Fog density|雾气密度|धुंध का घनत्व|Densidad de la niebla|كثافة الضباب
+Forma de onda|Waveform|波形|वेवफ़ॉर्म|Forma de onda|شكل الموجة
+Ondulação dos pontos|Dot ripple|点的起伏|बिंदुओं की लहर|Ondulación de los puntos|تموّج النقاط
+Separação das ondas|Wave separation|波间距|तरंगों के बीच दूरी|Separación de las ondas|المسافة بين الموجات
+Alcance dos pontos|Dot travel range|点的移动范围|बिंदुओं की गति का दायरा|Alcance de los puntos|مدى حركة النقاط
+Luz das ondas|Wave brightness|波浪亮度|तरंगों की चमक|Brillo de las ondas|سطوع الموجات
+Persistência mínima|Minimum persistence|最短保留时间|न्यूनतम अवधि|Persistencia mínima|أقصر مدة للبقاء
+Persistência máxima|Maximum persistence|最长保留时间|अधिकतम अवधि|Persistencia máxima|أطول مدة للبقاء
+Tamanho dos vértices|Vertex size|顶点大小|शीर्षों का आकार|Tamaño de los vértices|حجم الرؤوس
+Brilho após o colapso|Post-collapse glow|坍缩后辉光|सिमटने के बाद की चमक|Brillo tras el colapso|الوهج بعد الانهيار
+Brilho da malha|Mesh brightness|网格亮度|मेश की चमक|Brillo de la malla|سطوع الشبكة
+Pulso da dissolução|Dissolve pulse|消散脉冲|विलय की धड़कन|Pulso de disolución|نبضة التلاشي
+Velocidade do glitter|Glitter speed|闪粉速度|चमकीले कणों की गति|Velocidad de la purpurina|سرعة البريق
+Dispersão do glitter|Glitter spread|闪粉扩散|चमकीले कणों का फैलाव|Dispersión de la purpurina|انتشار البريق
+Tamanho do glitter|Glitter size|闪粉大小|चमकीले कणों का आकार|Tamaño de la purpurina|حجم جزيئات البريق
+Luz do glitter|Glitter brightness|闪粉亮度|चमकीले कणों की चमक|Brillo de la purpurina|سطوع البريق
+Dourado do glitter|Gold tint of glitter|闪粉金色调|चमकीले कणों की सुनहरी रंगत|Tono dorado de la purpurina|اللون الذهبي للبريق
+Fração cintilante|Fraction of particles that sparkle|闪烁粒子占比|टिमटिमाते कणों का अनुपात|Proporción de partículas que centellean|نسبة الجزيئات المتلألئة
+Velocidade dos reflexos|Reflection speed|反光速度|परावर्तन की गति|Velocidad de los reflejos|سرعة الانعكاسات
+Brilho dos reflexos|Reflection brightness|反光亮度|परावर्तन की चमक|Brillo de los reflejos|سطوع الانعكاسات
+Cintilância musical|Music-driven sparkle|随音乐闪烁|संगीत के साथ टिमटिमाहट|Destellos al ritmo de la música|التلألؤ مع الموسيقى
+Movimento no modo reduzido|Motion in reduced mode|减弱动态模式下的运动|कम गति मोड में हलचल|Movimiento en modo reducido|الحركة في وضع تقليل الحركة
+Sombra entre dobras|Shading between folds|褶皱间阴影|सिलवटों के बीच छाया|Sombra entre pliegues|الظلال بين الطيات
+Giro da câmera durante a descida|Camera rotation during descent|下降时镜头旋转|उतरते समय कैमरे का घुमाव|Giro de cámara durante el descenso|دوران الكاميرا أثناء الهبوط
+Inclinação musical|Music-driven tilt|随音乐倾斜|संगीत के साथ झुकाव|Inclinación al ritmo de la música|الميل مع الموسيقى
+Velocidade da descida|Descent speed|下降速度|उतरने की गति|Velocidad de descenso|سرعة الهبوط
+Máximo de cópias|Maximum copies|最大副本数|प्रतियों की अधिकतम संख्या|Máximo de copias|الحد الأقصى للنسخ
+Tempo entre fornos|Time between furnaces|熔炉间隔时间|भट्टियों के बीच का समय|Tiempo entre hornos|الوقت بين الأفران
+Sombra da comporta|Gate shadow|闸门阴影|फाटक की छाया|Sombra de la compuerta|ظل البوابة
+Distância focal da câmera|Camera focal length|相机焦距|कैमरे की फ़ोकल दूरी|Distancia focal de la cámara|البعد البؤري للكاميرا
+Sombra turquesa da seda|Turquoise silk shadow|丝绸青绿阴影|रेशम की फ़िरोज़ी छाया|Sombra turquesa de la seda|ظلّ الحرير الفيروزي
+Luz turquesa da seda|Turquoise silk light|丝绸青绿亮部|रेशम पर फ़िरोज़ी रोशनी|Luz turquesa de la seda|ضوء الحرير الفيروزي
+Sombra rosa da seda|Pink silk shadow|丝绸粉色阴影|रेशम की गुलाबी छाया|Sombra rosa de la seda|ظلّ الحرير الوردي
+Luz rosa da seda|Pink silk light|丝绸粉色亮部|रेशम पर गुलाबी रोशनी|Luz rosa de la seda|ضوء الحرير الوردي
+Fundo escuro da seda|Dark silk background|丝绸深色背景|रेशम की गहरी पृष्ठभूमि|Fondo oscuro de la seda|خلفية الحرير الداكنة
+Fundo claro da seda|Light silk background|丝绸浅色背景|रेशम की हल्की पृष्ठभूमि|Fondo claro de la seda|خلفية الحرير الفاتحة
+Papel claro da espiral|Spiral paper in light mode|浅色模式螺旋画纸|लाइट मोड में सर्पिल का काग़ज़|Papel de la espiral en modo claro|ورق اللولب في الوضع الفاتح
+Papel noturno da espiral|Spiral paper in night mode|夜间模式螺旋画纸|नाइट मोड में सर्पिल का काग़ज़|Papel de la espiral en modo nocturno|ورق اللولب في الوضع الليلي
+Grafite claro da espiral|Spiral graphite in light mode|浅色模式螺旋铅笔色|लाइट मोड में सर्पिल का ग्रेफ़ाइट|Grafito de la espiral en modo claro|غرافيت اللولب في الوضع الفاتح
+Grafite noturno da espiral|Spiral graphite in night mode|夜间模式螺旋铅笔色|नाइट मोड में सर्पिल का ग्रेफ़ाइट|Grafito de la espiral en modo nocturno|غرافيت اللولب في الوضع الليلي
+Papel dos fios|Thread drawing paper|丝线画纸|धागों के चित्र का काग़ज़|Papel del dibujo de hilos|ورق رسم الخيوط
+Tinta da composição|Composition ink|画面墨色|रचना की स्याही|Tinta de la composición|حبر التكوين
+Fundo do estudo de torres|Tower study background|高塔习作背景|मीनारों के अध्ययन की पृष्ठभूमि|Fondo del estudio de torres|خلفية دراسة الأبراج
+Seda solar|Solar silk|阳光丝绸|सौर रेशम|Seda solar|الحرير الشمسي
+Sombra da nebulosa|Nebula shadow|星云阴影|नीहारिका की छाया|Sombra de la nebulosa|ظلّ السديم
+Fundo do estudo oceânico|Ocean study background|海洋习作背景|महासागर के अध्ययन की पृष्ठभूमि|Fondo del estudio oceánico|خلفية دراسة المحيط
+Fundo do dueto|Duet background|二重奏背景|युगल की पृष्ठभूमि|Fondo del dúo|خلفية الثنائي
+Fundo do estudo de lâminas|Blade study background|叶片习作背景|ब्लेड के अध्ययन की पृष्ठभूमि|Fondo del estudio de láminas|خلفية دراسة الشفرات
+Fundo das correntes|Currents background|流动背景|धाराओं की पृष्ठभूमि|Fondo de las corrientes|خلفية التيارات
+Asfalto da cidade|City asphalt|城市沥青路面|शहर की डामर सड़क|Asfalto de la ciudad|إسفلت المدينة
+Estrelas turquesa|Turquoise stars|青绿色星星|फ़िरोज़ी तारे|Estrellas turquesa|نجوم فيروزية
+Estrelas claras|Bright stars|明亮星星|चमकीले तारे|Estrellas brillantes|نجوم ساطعة
+Halo dourado|Golden halo|金色光晕|सुनहरा आभामंडल|Halo dorado|هالة ذهبية
+Papel amarelo|Yellow paper|黄色纸张|पीला काग़ज़|Papel amarillo|ورق أصفر
+Papel pêssego|Peach paper|桃色纸张|आड़ू रंग का काग़ज़|Papel color melocotón|ورق خوخي
+Papel rosa|Pink paper|粉色纸张|गुलाबी काग़ज़|Papel rosa|ورق وردي
+Papel dourado|Gold paper|金色纸张|सुनहरा काग़ज़|Papel dorado|ورق ذهبي
+Fundo das lâminas|Blade background|叶片背景|ब्लेड की पृष्ठभूमि|Fondo de las láminas|خلفية الشفرات
+Fundo do painel|Panel background|面板背景|पैनल की पृष्ठभूमि|Fondo del panel|خلفية اللوحة
+Luzes atrás do painel|Lights behind the panel|面板后方灯光|पैनल के पीछे की रोशनी|Luces detrás del panel|الأضواء خلف اللوحة
+Azul da fita|Ribbon blue|飘带蓝色|फ़ीते का नीला रंग|Azul de la cinta|أزرق الشريط
+Magenta da fita|Ribbon magenta|飘带品红色|फ़ीते का मैजेंटा रंग|Magenta de la cinta|اللون الأرجواني للشريط
+Papel do desenho|Drawing paper|绘图纸|चित्र का काग़ज़|Papel de dibujo|ورق الرسم
+Glifos rosa|Pink glyphs|粉色字符|गुलाबी अक्षर|Glifos rosas|رموز وردية
+Glifos índigo|Indigo glyphs|靛蓝字符|नील रंग के अक्षर|Glifos índigo|رموز نيلية
+Fundo da chuva|Rain background|雨幕背景|बारिश की पृष्ठभूमि|Fondo de la lluvia|خلفية المطر
+Horizonte verde|Green horizon|绿色地平线|हरा क्षितिज|Horizonte verde|أفق أخضر
+Horizonte rosa|Pink horizon|粉色地平线|गुलाबी क्षितिज|Horizonte rosa|أفق وردي
+Azul da cascata|Cascade blue|瀑布蓝色|झरने का नीला रंग|Azul de la cascada|أزرق الشلّال
+Ciano da cascata|Cascade cyan|瀑布青色|झरने का सियान रंग|Cian de la cascada|سماوي الشلّال
+Feixe azul|Blue beam|蓝色光束|नीली किरण|Haz azul|شعاع أزرق
+Feixes verdes|Green beams|绿色光束|हरी किरणें|Haces verdes|أشعة خضراء
+Fundo dos feixes|Beam background|光束背景|किरणों की पृष्ठभूमि|Fondo de los haces|خلفية الأشعة
+Fundo do veludo|Velvet background|天鹅绒背景|मखमल की पृष्ठभूमि|Fondo del terciopelo|خلفية المخمل
+Fundo da pista|Track background|轨道背景|ट्रैक की पृष्ठभूमि|Fondo de la pista|خلفية المسار
+Luz no piso da pista|Light on the track floor|轨道路面灯光|ट्रैक की सतह पर रोशनी|Luz en el suelo de la pista|الضوء على أرضية المسار
+Feixe violeta|Violet beam|紫色光束|बैंगनी किरण|Haz violeta|شعاع بنفسجي
+Papel da impressão|Printing paper|印刷纸|छपाई का काग़ज़|Papel de impresión|ورق الطباعة
+Luz dourada do ataque|Golden attack flash|起音金色闪光|सुर की शुरुआत पर सुनहरी चमक|Destello dorado del ataque|وميض ذهبي عند بدء النغمة
+Luz clara do ataque|Bright attack flash|起音亮色闪光|सुर की शुरुआत पर उजली चमक|Destello claro del ataque|وميض ساطع عند بدء النغمة
+Luz vermelha do ataque|Red attack flash|起音红色闪光|सुर की शुरुआत पर लाल चमक|Destello rojo del ataque|وميض أحمر عند بدء النغمة
+Fundo do prisma|Prism background|棱镜背景|प्रिज़्म की पृष्ठभूमि|Fondo del prisma|خلفية المنشور
+Brilho azul difuso|Diffuse blue glow|蓝色漫射光|फैली नीली चमक|Resplandor azul difuso|وهج أزرق منتشر
+Brilho violeta difuso|Diffuse violet glow|紫色漫射光|फैली बैंगनी चमक|Resplandor violeta difuso|وهج بنفسجي منتشر
+Feixe rosa|Pink beam|粉色光束|गुलाबी किरण|Haz rosa|شعاع وردي
+Feixe dourado|Golden beam|金色光束|सुनहरी किरण|Haz dorado|شعاع ذهبي
+Fundo do campo|Field background|粒子场背景|क्षेत्र की पृष्ठभूमि|Fondo del campo|خلفية الحقل
+Gradiente do campo|Field gradient|粒子场渐变|क्षेत्र की रंग प्रवणता|Degradado del campo|تدرّج الحقل
+Fundo da projeção|Projection background|投影背景|प्रक्षेपण की पृष्ठभूमि|Fondo de la proyección|خلفية الإسقاط
+Luz do feixe dourado|Golden beam light|金色光束亮部|सुनहरी किरण की रोशनी|Luz del haz dorado|ضوء الشعاع الذهبي
+Névoa iluminada|Lit mist|受光薄雾|रोशन धुंध|Niebla iluminada|ضباب مضاء
+Fundo do filme|Film background|胶片背景|फ़िल्म की पृष्ठभूमि|Fondo de la película|خلفية الفيلم
+Tubo verde frio|Cool green tube|冷绿色管道|ठंडे हरे रंग की नली|Tubo verde frío|أنبوب أخضر بارد
+Tubo verde quente|Warm green tube|暖绿色管道|गर्म हरे रंग की नली|Tubo verde cálido|أنبوب أخضر دافئ
+Reflexo distante|Distant reflection|远处倒影|दूर का प्रतिबिंब|Reflejo lejano|انعكاس بعيد
+Água rasa de dia|Shallow water by day|白天浅水|दिन में उथला पानी|Agua poco profunda de día|المياه الضحلة نهارًا
+Água funda de dia|Deep water by day|白天深水|दिन में गहरा पानी|Agua profunda de día|المياه العميقة نهارًا
+Água rasa noturna|Shallow water at night|夜间浅水|रात में उथला पानी|Agua poco profunda de noche|المياه الضحلة ليلًا
+Água funda noturna|Deep water at night|夜间深水|रात में गहरा पानी|Agua profunda de noche|المياه العميقة ليلًا
+Água rasa avermelhada|Reddish shallow water|泛红浅水|लालिमा लिए उथला पानी|Agua poco profunda rojiza|المياه الضحلة المحمرّة
+Água funda avermelhada|Reddish deep water|泛红深水|लालिमा लिए गहरा पानी|Agua profunda rojiza|المياه العميقة المحمرّة
+Brilho das ondulações|Ripple highlights|波纹高光|लहरों की चमक|Brillo de las ondulaciones|لمعان التموّجات
+Base das cortinas|Curtain base|光幕底部|पर्दों का निचला हिस्सा|Base de las cortinas|أسفل الستائر
+Coroa das cortinas|Curtain crown|光幕顶部|पर्दों का ऊपरी हिस्सा|Parte superior de las cortinas|أعلى الستائر
+Borda prateada|Silver edge|银色边缘|चाँदी जैसा किनारा|Borde plateado|الحافة الفضية
+Céu no horizonte|Sky at the horizon|地平线处的天空|क्षितिज पर आकाश|Cielo en el horizonte|السماء عند الأفق
+Topo do céu|Top of the sky|天空顶部|आकाश का ऊपरी हिस्सा|Parte superior del cielo|أعلى السماء
+Via Láctea|Milky Way|银河|आकाशगंगा|Vía Láctea|درب التبانة
+Terra e lago|Land and lake|陆地与湖面|ज़मीन और झील|Tierra y lago|اليابسة والبحيرة
+Fósforo azul|Blue phosphor|蓝色荧光粉|नीला फ़ॉस्फ़र|Fósforo azul|مادة فسفورية زرقاء
+Fósforo das cristas|Crest phosphor|波峰荧光粉|शिखरों का फ़ॉस्फ़र|Fósforo de las crestas|المادة الفسفورية للقمم
+Fundo do fósforo|Phosphor background|荧光背景|फ़ॉस्फ़र की पृष्ठभूमि|Fondo del fósforo|خلفية التوهّج الفسفوري
+Margem violeta|Violet shoreline|紫色岸线|बैंगनी किनारा|Orilla violeta|ضفة بنفسجية
+Margem turquesa|Turquoise shoreline|青绿色岸线|फ़िरोज़ी किनारा|Orilla turquesa|ضفة فيروزية
+Margem do circuito|Circuit shoreline|电路岸线|सर्किट का किनारा|Orilla del circuito|ضفة الدارة
+Cristas da corrente|Current crests|水流波峰|धारा के शिखर|Crestas de la corriente|قمم التيار
+Fundo da água|Water background|水面背景|पानी की पृष्ठभूमि|Fondo del agua|خلفية الماء
+Sombra fria|Cool shadow|冷色阴影|ठंडे रंग की छाया|Sombra fría|ظلّ بارد
+Crista fria|Cool crest|冷色波峰|ठंडे रंग का शिखर|Cresta fría|قمّة باردة
+Sombra quente|Warm shadow|暖色阴影|गर्म रंग की छाया|Sombra cálida|ظلّ دافئ
+Crista quente|Warm crest|暖色波峰|गर्म रंग का शिखर|Cresta cálida|قمّة دافئة
+Grade turquesa|Turquoise grid|青绿色网格|फ़िरोज़ी ग्रिड|Cuadrícula turquesa|شبكة فيروزية
+Grade rosa|Pink grid|粉色网格|गुलाबी ग्रिड|Cuadrícula rosa|شبكة وردية
+Base da cúpula|Dome base|穹顶底部|गुंबद का आधार|Base de la cúpula|قاعدة القبّة
+Topo da cúpula|Dome top|穹顶顶部|गुंबद का शीर्ष|Parte superior de la cúpula|أعلى القبّة
+Lado violeta do túnel|Violet side of the tunnel|隧道紫色一侧|सुरंग की बैंगनी तरफ़|Lado violeta del túnel|الجانب البنفسجي من النفق
+Lado ciano do túnel|Cyan side of the tunnel|隧道青色一侧|सुरंग की सियान तरफ़|Lado cian del túnel|الجانب السماوي من النفق
+Luz do horizonte|Horizon light|地平线光芒|क्षितिज की रोशनी|Luz del horizonte|ضوء الأفق
+Fundo da grade|Grid background|网格背景|ग्रिड की पृष्ठभूमि|Fondo de la cuadrícula|خلفية الشبكة
+Faixa laranja|Orange band|橙色条带|नारंगी पट्टी|Franja naranja|شريط برتقالي
+Faixa turquesa|Turquoise band|青绿色条带|फ़िरोज़ी पट्टी|Franja turquesa|شريط فيروزي
+Traço laranja|Orange trace|橙色线条|नारंगी रेखा|Trazo naranja|خط برتقالي
+Traço azul|Blue trace|蓝色线条|नीली रेखा|Trazo azul|خط أزرق
+Ponta das barras|Bar tips|条形顶端|पट्टियों के सिरे|Puntas de las barras|أطراف الأعمدة
+Fundo do anel|Ring background|圆环背景|छल्ले की पृष्ठभूमि|Fondo del anillo|خلفية الحلقة
+Plano próximo|Near plane|近处平面|निकट का तल|Plano cercano|المستوى القريب
+Plano distante|Far plane|远处平面|दूर का तल|Plano lejano|المستوى البعيد
+Ondas radiais|Radial waves|径向波纹|त्रिज्याकार तरंगें|Ondas radiales|موجات شعاعية
+Fundo dos planos|Plane background|平面背景|तलों की पृष्ठभूमि|Fondo de los planos|خلفية المستويات
+Neblina principal|Main mist|主雾层|मुख्य धुंध|Neblina principal|الضباب الرئيسي
+Neblina submarina|Underwater mist|水下薄雾|पानी के भीतर की धुंध|Neblina submarina|الضباب تحت الماء
+Neblina do diagrama|Diagram mist|图示薄雾|आरेख की धुंध|Neblina del diagrama|ضباب المخطّط
+Metal frio|Cool metal|冷色金属|ठंडे रंग की धातु|Metal frío|معدن بارد
+Metal quente|Warm metal|暖色金属|गर्म रंग की धातु|Metal cálido|معدن دافئ
+Cor dos anéis|Ring color|圆环颜色|छल्लों का रंग|Color de los anillos|لون الحلقات
+Cor do céu|Sky color|天空颜色|आसमान का रंग|Color del cielo|لون السماء
+Borda do cristal|Crystal edge|晶体边缘|क्रिस्टल का किनारा|Borde del cristal|حافة البلورة
+Cor do halo|Halo color|光晕颜色|आभामंडल का रंग|Color del halo|لون الهالة
+Cor da névoa|Mist color|薄雾颜色|धुंध का रंग|Color de la niebla|لون الضباب
+Luz da bancada|Workbench light|工作台灯光|कार्य मेज़ की रोशनी|Luz de la mesa de trabajo|إضاءة طاولة العمل
+Fundo da bancada|Workbench background|工作台背景|कार्य मेज़ की पृष्ठभूमि|Fondo de la mesa de trabajo|خلفية طاولة العمل
+Pigmento do líquido|Liquid pigment|液体色素|तरल का रंगद्रव्य|Pigmento del líquido|صبغة السائل
+Pigmento do ferrofluido|Ferrofluid pigment|磁流体色素|फ़ेरोफ़्लुइड का रंगद्रव्य|Pigmento del ferrofluido|صبغة السائل المغناطيسي
+Pigmento da bobina|Coil pigment|线圈色素|कुंडली का रंगद्रव्य|Pigmento de la bobina|صبغة الملفّ
+Maré de vidro à esquerda|Glass tide on the left|左侧琉璃潮汐|बाईं ओर काँच की लहरें|Marea de cristal a la izquierda|مدّ زجاجي على اليسار
+Maré de vidro à direita|Glass tide on the right|右侧琉璃潮汐|दाईं ओर काँच की लहरें|Marea de cristal a la derecha|مدّ زجاجي على اليمين
+Aurora à esquerda|Aurora on the left|左侧极光|बाईं ओर ध्रुवीय ज्योति|Aurora a la izquierda|الشفق القطبي على اليسار
+Aurora à direita|Aurora on the right|右侧极光|दाईं ओर ध्रुवीय ज्योति|Aurora a la derecha|الشفق القطبي على اليمين
+Índigo à esquerda|Indigo on the left|左侧靛蓝色|बाईं ओर नीला जामुनी रंग|Índigo a la izquierda|نيلي على اليسار
+Cobre à direita|Copper on the right|右侧铜色|दाईं ओर ताँबे का रंग|Cobre a la derecha|نحاسي على اليمين
+Fundo da interferência|Interference background|干涉背景|व्यतिकरण की पृष्ठभूमि|Fondo de la interferencia|خلفية التداخل
+Fundo da cóclea|Cochlea background|耳蜗背景|कर्णावर्त की पृष्ठभूमि|Fondo de la cóclea|خلفية القوقعة
+Brilho do centro da cóclea|Cochlea center glow|耳蜗中心辉光|कर्णावर्त के केंद्र की चमक|Brillo del centro de la cóclea|وهج مركز القوقعة
+Brilho das nervuras|Rib glow|肋纹辉光|धारियों की चमक|Brillo de las nervaduras|وهج الأضلاع
+O mínimo é zero.|The minimum is zero.|最小值为零。|न्यूनतम मान शून्य है।|El mínimo es cero.|الحد الأدنى صفر.
+A escala precisa ser positiva.|The scale must be positive.|缩放比例必须为正。|पैमाना धनात्मक होना चाहिए।|La escala debe ser positiva.|يجب أن يكون المقياس موجبًا.
+A borda externa deve permanecer acima da borda interna para a transição do feixe.|The outer edge must exceed the inner edge for the beam to fade smoothly.|要让光束平滑过渡，外边缘值必须大于内边缘值。|किरण के सुचारू बदलाव के लिए बाहरी किनारे का मान भीतरी किनारे से बड़ा होना चाहिए।|El borde exterior debe superar al interior para que el haz cambie de forma gradual.|لتدرّج الشعاع، يجب أن تكون قيمة الحافة الخارجية أكبر من الداخلية.
+O início do branco deve permanecer abaixo do ponto de potência máxima.|White must begin below peak power.|白色的起始值必须低于最大功率点。|सफ़ेद रंग का आरंभ अधिकतम शक्ति से नीचे होना चाहिए।|El blanco debe empezar por debajo de la potencia máxima.|يجب أن يبدأ الأبيض قبل بلوغ القدرة القصوى.
+A borda externa precisa ficar depois da borda interna no cálculo da suavização.|For smoothing, the outer edge must come after the inner edge.|计算平滑过渡时，外边缘必须在内边缘之后。|स्मूदिंग के लिए बाहरी किनारा भीतरी किनारे के बाद आना चाहिए।|Para suavizar la transición, el borde exterior debe ir después del interior.|عند حساب التنعيم، يجب أن تأتي الحافة الخارجية بعد الداخلية.
+O fim do colapso deve ocorrer depois do começo.|The collapse must end after it starts.|塌缩结束时间必须晚于开始时间。|सिमटने का अंत उसकी शुरुआत के बाद होना चाहिए।|El colapso debe terminar después de empezar.|يجب أن ينتهي الانهيار بعد بدايته.
+O início da aproximação precisa ocorrer antes do término.|The approach must start before it ends.|接近的开始时间必须早于结束时间。|पास आने की शुरुआत उसके अंत से पहले होनी चाहिए।|El acercamiento debe empezar antes de terminar.|يجب أن يبدأ الاقتراب قبل نهايته.
+O domínio mantém o perfil finito e preserva sua continuidade quando a entrada se aproxima de zero.|This range keeps the profile finite and continuous as the input approaches zero.|此范围可在输入接近零时保持轮廓有限且连续。|इस सीमा से इनपुट के शून्य के पास पहुँचने पर भी प्रोफ़ाइल परिमित और सतत रहती है।|Este rango mantiene el perfil finito y continuo cuando la entrada se acerca a cero.|يُبقي هذا النطاق المنحنى محدودًا ومتصلًا عندما يقترب الإدخال من الصفر.
+A duração ou escala precisa ser positiva.|Duration or scale must be positive.|时长或缩放比例必须为正。|अवधि या पैमाना धनात्मक होना चाहिए।|La duración o la escala debe ser positiva.|يجب أن تكون المدة أو قيمة المقياس موجبة.
+O limite mantém esta dimensão finita e evita inverter ou ultrapassar a região usada pelo desenho.|This limit keeps the dimension finite and prevents the drawing from flipping or exceeding its bounds.|此限制使尺寸保持有限，避免图形翻转或超出绘制区域。|यह सीमा आकार को परिमित रखती है और चित्र को उलटने या तय जगह से बाहर जाने से रोकती है।|Este límite mantiene la dimensión finita y evita que el dibujo se invierta o se salga de su área.|يُبقي الحدّ هذا البعد محدودًا ويمنع انقلاب الرسم أو تجاوزه المساحة المخصّصة له.
+O limite mantém o traço com largura válida para a API de desenho e dentro da área amostrada.|This keeps the stroke width valid for the drawing API and within the sampled area.|此限制确保线宽符合绘图 API 的要求，且不超出采样区域。|इससे रेखा की चौड़ाई ड्रॉइंग API के लिए मान्य और सैंपल किए गए क्षेत्र के भीतर रहती है।|El límite mantiene el grosor del trazo en el rango válido de la API de dibujo y dentro del área muestreada.|يضمن الحدّ أن يكون عرض الخط صالحًا لواجهة الرسم وداخل منطقة أخذ العيّنات.
+O sinal determina o sentido. Ritmos altos podem produzir aliasing temporal.|The sign sets the direction. High rates can cause temporal aliasing.|正负号决定方向。速率过高可能导致时间混叠。|धन या ऋण चिह्न दिशा तय करता है। ऊँची दरों पर समय संबंधी एलियासिंग हो सकती है।|El signo determina el sentido. Un ritmo alto puede producir aliasing temporal.|تحدّد الإشارة الاتجاه. قد تؤدي السرعات العالية إلى تداخل زمني في العيّنات.
+A constante de tempo precisa ser positiva para manter a interpolação estável.|The time constant must be positive to keep interpolation stable.|时间常数必须为正，才能保持插值稳定。|इंटरपोलेशन स्थिर रखने के लिए समय नियतांक धनात्मक होना चाहिए।|La constante de tiempo debe ser positiva para mantener estable la interpolación.|يجب أن يكون الثابت الزمني موجبًا ليظل الاستيفاء مستقرًا.
+O limite é a faixa do cosseno que compara dois ângulos.|The limit is the range of the cosine used to compare two angles.|范围由比较两个角度时所用的余弦值决定。|सीमा दो कोणों की तुलना करने वाले कोज्या फलन का परिसर है।|El límite corresponde al rango del coseno que compara dos ángulos.|يحدّد المدىَ جيبُ التمام المستخدم لمقارنة زاويتين.
+O contorno tem amostras angulares finitas. Limitar a frequência reduz aliasing das hachuras.|The outline uses a finite number of angular samples. Limiting frequency reduces aliasing in the hatching.|轮廓的角度采样数有限。限制频率可减轻排线混叠。|रूपरेखा के कोणों के नमूने सीमित हैं। आवृत्ति सीमित करने से हैचिंग में एलियासिंग घटती है।|El contorno tiene un número limitado de muestras angulares. Acotar la frecuencia reduce el aliasing del rayado.|عدد العيّنات الزاويّة للمحيط محدود. تقييد التردد يقلّل التعرّج في خطوط التظليل.
+O coeficiente de decaimento não pode ser negativo. O teto evita concentrar toda a transição em menos de uma linha do histórico.|The decay coefficient can’t be negative. The upper limit spreads the transition over at least one row of history.|衰减系数不能为负。上限确保过渡至少占一行历史记录。|क्षय गुणांक ऋणात्मक नहीं हो सकता। ऊपरी सीमा बदलाव को इतिहास की कम से कम एक पंक्ति तक फैलाती है।|El coeficiente de caída no puede ser negativo. El máximo garantiza que la transición ocupe al menos una fila del historial.|لا يمكن أن يكون معامل الاضمحلال سالبًا. يضمن الحد الأعلى امتداد الانتقال على صف واحد على الأقل من السجل.
+O intervalo mantém a coordenada normalizada dentro das dimensões disponíveis.|This range keeps the normalized coordinate within the available dimensions.|此范围可使归一化坐标保持在可用尺寸内。|यह सीमा सामान्यीकृत निर्देशांक को उपलब्ध आयामों के भीतर रखती है।|El intervalo mantiene la coordenada normalizada dentro de las dimensiones disponibles.|يُبقي النطاق الإحداثي المطبّع ضمن الأبعاد المتاحة.
+As escalas se acumulam durante o histórico. O teto limita o crescimento exponencial e a perda de resolução.|Scale factors accumulate over time. The cap limits exponential growth and loss of resolution.|缩放系数会随历史记录累积。上限可抑制指数增长和分辨率损失。|समय के साथ पैमाने के गुणक जुड़ते जाते हैं। ऊपरी सीमा घातीय वृद्धि और रिज़ॉल्यूशन की हानि घटाती है।|Las escalas se acumulan en el historial. El máximo limita el crecimiento exponencial y la pérdida de resolución.|تتراكم معاملات التحجيم في السجل. يحدّ السقف من النمو الأسّي وفقدان الدقة.
+O limite mantém a variação de fase resolvível pela malha ou pela amostragem da cena.|The limit keeps phase changes small enough for the mesh or scene samples to resolve.|此限制让网格或场景采样能够分辨相位变化。|यह सीमा सुनिश्चित करती है कि जाल या दृश्य के नमूने फ़ेज़ के बदलाव को दिखा सकें।|El límite permite que la malla o las muestras de la escena distingan los cambios de fase.|يُبقي الحدّ تغيّر الطور ضمن ما يمكن للشبكة أو عيّنات المشهد تمييزه.
+A multiplicação precisa manter a focal positiva.|The focal length must stay positive after multiplication.|相乘后焦距必须保持为正。|गुणा के बाद फ़ोकस दूरी धनात्मक रहनी चाहिए।|La distancia focal debe seguir siendo positiva tras la multiplicación.|يجب أن يبقى البعد البؤري موجبًا بعد الضرب.
+A onda mais aguda ainda precisa avançar. A velocidade deve permanecer positiva em todas as seis bandas.|Even the highest-frequency wave must move forward. Speed must stay positive in all six bands.|最高频的波也必须向前移动。六个频段的速度都要保持为正。|सबसे ऊँची आवृत्ति वाली तरंग भी आगे बढ़नी चाहिए। सभी छह बैंड की गति धनात्मक रहनी चाहिए।|Incluso la onda más aguda debe avanzar. La velocidad debe ser positiva en las seis bandas.|حتى الموجة الأعلى ترددًا يجب أن تتقدّم. يجب أن تبقى السرعة موجبة في النطاقات الستة.
+Zero retira a contribuição.|Zero removes this contribution.|设为零可移除此项的影响。|शून्य रखने पर इसका असर हट जाता है।|El valor cero elimina esta contribución.|يلغي الصفر أثر هذا العنصر.
+A excursão precisa ser menor que a distância-base mínima de 10,5 para a nave ficar à frente da câmera.|The travel distance must stay below the minimum base distance of 10.5 to keep the ship in front of the camera.|移动幅度必须小于最小基准距离 10.5，飞船才能保持在镜头前。|यान को कैमरे के सामने रखने के लिए विस्थापन न्यूनतम आधार दूरी 10.5 से कम होना चाहिए।|El desplazamiento debe ser menor que la distancia base mínima de 10,5 para que la nave siga delante de la cámara.|يجب أن تقلّ الإزاحة عن المسافة الأساسية الدنيا البالغة 10.5 لتبقى المركبة أمام الكاميرا.
+O valor modula um ângulo. Mudar o sinal inverte a inclinação ou a direção do efeito.|This value modulates an angle. Changing its sign reverses the tilt or direction of the effect.|该值调节角度。改变正负号可反转倾斜或效果的方向。|यह मान कोण बदलता है। चिह्न बदलने पर झुकाव या प्रभाव की दिशा उलट जाती है।|El valor modula un ángulo. Cambiar el signo invierte la inclinación o el sentido del efecto.|تعدّل القيمة زاوية. يعكس تغيير الإشارة الميل أو اتجاه التأثير.
+A intensidade parte de zero.|Intensity starts at zero.|强度从零开始。|तीव्रता शून्य से शुरू होती है।|La intensidad parte de cero.|تبدأ الشدّة من الصفر.
+A altura divide a distância usada para atenuar a luz.|The distance used for light attenuation is divided by the height.|计算光照衰减时，距离要除以高度。|रोशनी का क्षीणन निकालते समय दूरी को ऊँचाई से भाग दिया जाता है।|La distancia usada para atenuar la luz se divide por la altura.|تُقسم المسافة المستخدمة لحساب توهين الضوء على الارتفاع.
+O recorte do céu começa acima do nível da água.|The sky clipping plane starts above the waterline.|天空的裁剪面从水面上方开始。|आकाश की कटाई जल स्तर के ऊपर से शुरू होती है।|El recorte del cielo empieza por encima del nivel del agua.|يبدأ قصّ السماء فوق مستوى الماء.
+Acima de 1 a cor se torna negativa antes da correção de gama.|Above 1, the color value goes negative before gamma correction.|超过 1 时，颜色值在伽马校正之前会变为负数。|1 से ऊपर रंग का मान गामा सुधार से पहले ऋणात्मक हो जाता है।|Por encima de 1, el valor del color se vuelve negativo antes de la corrección gamma.|فوق 1 تصبح قيمة اللون سالبة قبل تصحيح غاما.
+Proporção entre luz contínua e fios.|Ratio of continuous light to strands.|连续光与光丝的比例。|लगातार रोशनी और धागों का अनुपात।|Proporción entre la luz continua y los hilos.|نسبة الضوء المستمر إلى الخيوط.
+Uma taxa negativa faria a luz crescer sem parar.|A negative rate would make the light grow indefinitely.|负速率会让亮度无限增加。|ऋणात्मक दर से रोशनी लगातार बढ़ती रहेगी।|Una tasa negativa haría que la luz aumentara sin parar.|يؤدي المعدّل السالب إلى ازدياد الضوء بلا توقّف.
+Probabilidade por célula do céu.|Probability per sky cell.|天空中每个网格的概率。|आकाश के हर खाने की संभावना।|Probabilidad por celda del cielo.|الاحتمال لكل خلية في السماء.
+O brilho mínimo é 1 menos duas vezes a amplitude.|Minimum brightness is 1 minus twice the amplitude.|最小亮度为 1 减去振幅的两倍。|न्यूनतम चमक 1 में से आयाम का दोगुना घटाने पर मिलती है।|El brillo mínimo es 1 menos el doble de la amplitud.|السطوع الأدنى يساوي 1 ناقص ضعف السعة.
+O intervalo de smoothstep precisa ser positivo.|The smoothstep interval must be positive.|smoothstep 的区间长度必须为正。|smoothstep का अंतराल धनात्मक होना चाहिए।|El intervalo de smoothstep debe ser positivo.|يجب أن يكون طول مجال smoothstep موجبًا.
+O raio divide a derivada no cálculo de antisserrilhado.|The derivative is divided by the radius when calculating anti-aliasing.|抗锯齿计算中，导数要除以半径。|एंटी-एलियासिंग में अवकलज को त्रिज्या से भाग दिया जाता है।|Al calcular el suavizado de bordes, la derivada se divide por el radio.|تُقسم المشتقة على نصف القطر عند حساب تنعيم الحواف.
+A base da potência pode ser zero. O expoente deve ser positivo.|The base can be zero, so the exponent must be positive.|底数可能为零，因此指数必须为正。|आधार शून्य हो सकता है, इसलिए घातांक धनात्मक होना चाहिए।|La base puede ser cero, por lo que el exponente debe ser positivo.|قد يكون الأساس صفرًا، لذا يجب أن يكون الأسّ موجبًا.
+A amostragem divide pelo número de divisões.|Sampling divides by the number of subdivisions.|采样时要除以分段数。|सैंपलिंग में विभाजनों की संख्या से भाग दिया जाता है।|El muestreo divide por el número de divisiones.|تتضمّن عملية أخذ العيّنات القسمة على عدد التقسيمات.
+O atraso precisa ser positivo e seu teto mantém a passagem dentro da janela em que o lampejo é calculado.|The delay must be positive. The cap keeps the effect within the time window used to calculate the flash.|延迟必须为正。上限确保变化发生在闪光的计算时间窗内。|देरी धनात्मक होनी चाहिए। ऊपरी सीमा बदलाव को चमक की गणना के समय अंतराल के भीतर रखती है।|El retardo debe ser positivo. El máximo mantiene el efecto dentro del intervalo en que se calcula el destello.|يجب أن يكون التأخير موجبًا. يضمن الحد الأعلى بقاء المرور ضمن فترة حساب الومضة.
+O teto já está definido na fórmula para preservar o enquadramento no modo Julia.|The formula already limits the maximum to preserve the framing in Julia mode.|公式已设定上限，以保留 Julia 模式的构图。|Julia मोड में फ़्रेम बनाए रखने के लिए ऊपरी सीमा सूत्र में तय है।|La fórmula ya fija el máximo para conservar el encuadre en el modo Julia.|تحدّد المعادلة السقف للحفاظ على التأطير في وضع جوليا.
+Uma rotação completa no círculo de matiz. Zero e 360 representam a mesma cor de base.|One full turn of the hue wheel. Zero and 360 represent the same base color.|色相环转一整圈。0 和 360 表示相同的基础色。|रंग चक्र का एक पूरा चक्कर। 0 और 360 एक ही मूल रंग हैं।|Una vuelta completa al círculo cromático. El 0 y el 360 representan el mismo color base.|دورة كاملة على عجلة الألوان. يمثّل الصفر و360 اللون الأساسي نفسه.
+O espaçamento entre linhas limita a frequência a meia volta por linha, a partir de onde surgem padrões espelhados por aliasing.|Line spacing limits frequency to half a cycle per line. Above that, aliasing creates mirrored patterns.|行距将频率限制在每行半个周期。超过此值，混叠会产生镜像图案。|रेखाओं की दूरी आवृत्ति को प्रति रेखा आधे चक्र तक सीमित रखती है। इससे ऊपर एलियासिंग से प्रतिबिंबित पैटर्न बनते हैं।|El espaciado limita la frecuencia a medio ciclo por línea. Por encima aparecen patrones reflejados por aliasing.|يحدّ تباعد الخطوط من التردد إلى نصف دورة لكل خط. فوق ذلك تظهر أنماط معكوسة بسبب تداخل العيّنات.
+O mínimo mantém o traço positivo durante a oscilação de largura. O teto limita o traço ao orçamento de desenho.|The minimum keeps the line width positive as it oscillates. The maximum limits rendering cost.|下限保证线宽在波动时为正，上限控制绘制开销。|न्यूनतम मान चौड़ाई बदलते समय उसे धनात्मक रखता है। अधिकतम मान चित्रण का ख़र्च सीमित रखता है।|El mínimo mantiene positivo el grosor al oscilar. El máximo limita el coste de dibujo.|يُبقي الحد الأدنى عرض الخط موجبًا أثناء التذبذب. ويحدّ الأعلى من كلفة الرسم.
+A contagem inteira fecha o contorno sem salto angular. A malha limita a frequência que o traço consegue representar.|A whole number closes the outline without an angular jump. The mesh limits the frequency the line can show.|整数计数可让轮廓无角度跳变地闭合。网格限制了线条可显示的频率。|पूर्णांक से रूपरेखा कोण में उछाल के बिना बंद होती है। जाल रेखा की प्रदर्शित आवृत्ति सीमित करता है।|Un número entero cierra el contorno sin salto angular. La malla limita la frecuencia que puede representar el trazo.|يُغلق العدد الصحيح المحيط دون قفزة زاويّة. وتحدّ الشبكة من التردد الذي يمثّله الخط.
+A projeção exige focal positiva para manter a orientação e evitar uma divisão degenerada no cálculo de perspectiva.|Projection needs a positive focal length to keep the orientation and avoid an invalid division in the perspective calculation.|投影需要正焦距来保持方向，并避免透视计算出现无效除法。|दिशा बनाए रखने और परिप्रेक्ष्य की गणना में अमान्य भाग से बचने के लिए फ़ोकस दूरी धनात्मक होनी चाहिए।|La proyección exige una distancia focal positiva para conservar la orientación y evitar una división no válida al calcular la perspectiva.|يتطلّب الإسقاط بعدًا بؤريًا موجبًا للحفاظ على الاتجاه وتجنّب قسمة غير صالحة عند حساب المنظور.
+Volta um gesto inteiro, incluindo as duas dimensões de um ponto.|Undo the whole gesture, including both coordinates of a point.|撤销整个操作，包括点的两个坐标。|पूरा जेस्चर पहले जैसा करें, बिंदु के दोनों निर्देशांकों सहित।|Deshaz todo el gesto, incluidas las dos coordenadas de un punto.|تراجع عن الحركة كاملة، بما فيها إحداثيّا النقطة.
+Recupera o último gesto desfeito.|Redo the last gesture you undid.|重做上次撤销的操作。|पिछली बार पूर्ववत किया गया जेस्चर दोहराएँ।|Rehace el último gesto que deshiciste.|أعد آخر حركة تراجعت عنها.
+Deixa o palco inteiro visível.|Show the entire stage.|显示整个舞台。|पूरा मंच दिखाएँ।|Muestra todo el escenario.|اعرض المسرح بالكامل.
+Sorteia os valores desbloqueados desta aba. Desfaça para voltar.|Randomize the unlocked values in this tab. Use Undo to go back.|随机调整此选项卡中未锁定的值。选择“撤销”即可还原。|इस टैब में अनलॉक किए गए मान बेतरतीब ढंग से बदलें। वापस जाने के लिए पूर्ववत करें।|Asigna valores al azar a los controles desbloqueados de esta pestaña. Pulsa Deshacer para volver.|غيّر القيم غير المقفلة في علامة التبويب هذه عشوائيًا. اضغط على «تراجع» للعودة.
+Guarda este visual e os ajustes globais no navegador.|Save this visual and the global settings in this browser.|将此视觉效果和全局设置保存在浏览器中。|इस दृश्य और सभी दृश्यों की साझा सेटिंग्स को इस ब्राउज़र में सहेजें।|Guarda este visual y los ajustes globales en el navegador.|احفظ هذا المشهد والإعدادات العامة في المتصفح.
+Segure para comparar com a versão selecionada. Solte para voltar.|Hold to compare with the selected version. Release to go back.|按住即可与所选版本比较，松开即可返回。|चुने हुए संस्करण से तुलना करने के लिए दबाकर रखें। लौटने के लिए छोड़ें।|Mantén pulsado para comparar con la versión seleccionada. Suelta para volver.|اضغط مطوّلًا للمقارنة بالإصدار المحدد. ارفع إصبعك للعودة.
+Mostra as miniaturas salvas para este visual. Escolha uma para restaurar seus ajustes.|View saved thumbnails for this visual. Pick one to restore its settings.|查看此视觉效果已保存的缩略图。选择一张即可恢复对应的设置。|इस दृश्य के सहेजे हुए थंबनेल देखें। किसी एक को चुनकर उसकी सेटिंग्स वापस लाएँ।|Muestra las miniaturas guardadas de este visual. Elige una para recuperar sus ajustes.|اعرض الصور المصغّرة المحفوظة لهذا المشهد. اختر إحداها لاستعادة إعداداتها.
+Arraste a borda ou use as setas. Clique duas vezes para voltar ao tamanho inicial.|Drag the edge or use the arrow keys. Double-click to restore the original size.|拖动边缘或使用方向键。双击可恢复原始大小。|किनारा खींचें या तीर कुंजियाँ दबाएँ। मूल आकार में लौटने के लिए डबल-क्लिक करें।|Arrastra el borde o usa las flechas. Haz doble clic para volver al tamaño inicial.|اسحب الحافة أو استخدم مفاتيح الأسهم. انقر مرتين لاستعادة الحجم الأصلي.
+Restaura esta versão, incluindo os ajustes globais. Desfazer recupera o estado anterior.|Restore this version, including global settings. Use Undo to return to the previous state.|恢复此版本及其全局设置。选择“撤销”可返回之前的状态。|साझा सेटिंग्स के साथ इस संस्करण को वापस लाएँ। पिछली स्थिति में लौटने के लिए पूर्ववत करें।|Restaura esta versión con los ajustes globales. Pulsa Deshacer para volver al estado anterior.|استعد هذا الإصدار بإعداداته العامة. اضغط على «تراجع» للعودة إلى الحالة السابقة.
+Escolha um nome para esta versão.|Give this version a name.|为此版本命名。|इस संस्करण का नाम चुनें।|Elige un nombre para esta versión.|اختر اسمًا لهذا الإصدار.
+Salve a primeira versão para poder comparar.|Save a version first so you can compare.|请先保存一个版本，以便比较。|तुलना करने के लिए पहले एक संस्करण सहेजें।|Guarda una primera versión para poder comparar.|احفظ الإصدار الأول لتتمكن من المقارنة.
+Arraste para ajustar os dois eixos. Edite cada número para precisão.|Drag to adjust both axes. Edit each number for finer control.|拖动可同时调整两个轴。编辑具体数值可精确调整。|दोनों अक्ष बदलने के लिए खींचें। सटीक बदलाव के लिए हर मान अलग से लिखें।|Arrastra para ajustar los dos ejes. Edita cada número para mayor precisión.|اسحب لضبط المحورين. عدّل كل رقم على حدة لمزيد من الدقة.
+Protege este valor ao usar Variar.|Keep this value fixed when you randomize.|随机变化时保持此值不变。|बेतरतीब बदलाव करते समय यह मान स्थिर रखें।|Mantiene este valor al usar Variar.|ثبّت هذه القيمة عند التنويع العشوائي.
+Valor inválido|Invalid value|无效值|अमान्य मान|Valor no válido|قيمة غير صالحة
+O controle principal define a base. Escolha uma onda ou use iTime para avançar continuamente.|The main control sets the base value. Choose a waveform or use iTime for continuous motion.|主控件决定基准值。选择波形，或使用 iTime 持续推进。|मुख्य कंट्रोल से आधार मान तय करें। कोई तरंग चुनें या लगातार आगे बढ़ने के लिए iTime इस्तेमाल करें।|El control principal fija el valor base. Elige una onda o usa iTime para avanzar sin pausa.|يحدّد عنصر التحكم الرئيسي القيمة الأساسية. اختر شكل موجة أو استخدم iTime للتقدّم المستمر.
+Amplitude|Amplitude|振幅|आयाम|Amplitud|السعة
+Período|Period|周期|अवधि|Período|مدة الدورة
+O valor oscila em torno da base. O período define a duração de uma volta.|The value oscillates around the base. The period sets the length of one cycle.|数值围绕基准值波动。周期决定一次循环的时长。|मान आधार के आसपास घटता-बढ़ता है। आवर्तकाल एक चक्र की अवधि तय करता है।|El valor oscila alrededor de la base. El período determina cuánto dura un ciclo.|تتذبذب القيمة حول الأساس. يحدّد الزمن الدوري مدة الدورة الواحدة.
+A grade do terreno é atualizada a até 10 Hz.|The terrain grid updates up to 10 times per second.|地形网格每秒最多更新 10 次。|भूभाग की ग्रिड एक सेकंड में 10 बार तक अपडेट होती है।|La malla del terreno se actualiza hasta 10 veces por segundo.|تتحدّث شبكة التضاريس حتى 10 مرات في الثانية.
+Dobra|Fold|折叠|मोड़|Pliegue|الطيّ
+Foco|Focus|焦点|फ़ोकस|Enfoque|التركيز
+Memória|Memory|记忆|स्मृति|Memoria|الذاكرة
+Tensão|Tension|张力|तनाव|Tensión|الشد
+Sintonia|Tuning|调谐|ट्यूनिंग|Sintonía|الضبط
+Duração do plano|Shot duration|镜头时长|शॉट की अवधि|Duración del plano|مدة اللقطة
+Parâmetro do autor|Author parameter|作者参数|रचनाकार का पैरामीटर|Parámetro del autor|معامل المؤلف
+Expandir tudo|Expand all|全部展开|सभी फैलाएँ|Expandir todo|توسيع الكل
+Abre todos os grupos desta aba.|Expand all groups in this tab.|展开此选项卡中的所有分组。|इस टैब के सभी समूह खोलें।|Despliega todos los grupos de esta pestaña.|وسّع كل المجموعات في علامة التبويب هذه.
+Recolher tudo|Collapse all|全部折叠|सभी समेटें|Contraer todo|طيّ الكل
+Fecha todos os grupos desta aba.|Collapse all groups in this tab.|收起此选项卡中的所有分组。|इस टैब के सभी समूह समेटें।|Contrae todos los grupos de esta pestaña.|اطوِ كل المجموعات في علامة التبويب هذه.
+Padrões|Defaults|默认设置|डिफ़ॉल्ट सेटिंग|Valores predeterminados|الإعدادات الافتراضية
+Carrega os valores originais. Não altera as referências salvas.|Load the original values. Saved references stay unchanged.|加载原始值，已保存的参考设置保持不变。|मूल मान लोड करें। सहेजे गए संदर्भ नहीं बदलेंगे।|Carga los valores originales sin cambiar las referencias guardadas.|حمّل القيم الأصلية مع إبقاء الإعدادات المرجعية المحفوظة كما هي.
+Carrega a última referência salva neste projeto.|Load the most recent reference saved in this project.|加载此项目最近保存的参考设置。|इस प्रोजेक्ट में पिछली बार सहेजा गया संदर्भ लोड करें।|Carga la última referencia guardada en este proyecto.|حمّل آخر إعدادات مرجعية حُفظت في هذا المشروع.
+Carrega os valores definidos para a próxima publicação.|Load the values set for the next release.|加载为下次发布设置的值。|अगली रिलीज़ के लिए तय मान लोड करें।|Carga los valores definidos para la próxima publicación.|حمّل القيم المحدّدة للإصدار القادم.
+Salvar Gabriel|Save Gabriel|保存 Gabriel|Gabriel सहेजें|Guardar Gabriel|حفظ Gabriel
+Guarda os ajustes deste visual no projeto local. A versão anterior fica em backup.|Save this visual’s settings in the local project. The previous version is backed up.|将此视觉效果的设置保存到本地项目，并备份上一版本。|इस दृश्य की सेटिंग्स स्थानीय प्रोजेक्ट में सहेजें। पिछले संस्करण का बैकअप रखा जाएगा।|Guarda los ajustes de este visual en el proyecto local y conserva una copia de la versión anterior.|احفظ إعدادات هذا المشهد في المشروع المحلي واحتفظ بنسخة احتياطية من الإصدار السابق.
+Usar Gabriel como padrão|Set Gabriel as default|将 Gabriel 设为默认值|Gabriel को डिफ़ॉल्ट बनाएँ|Usar Gabriel como predeterminado|تعيين Gabriel كإعداد افتراضي
+Grava a referência Gabriel como padrão do projeto. O site só muda na próxima publicação.|Set the Gabriel reference as the project default. The site will change with the next release.|将 Gabriel 参考设置设为项目默认值。网站将在下次发布时更新。|Gabriel संदर्भ को प्रोजेक्ट का डिफ़ॉल्ट बनाएँ। साइट अगली रिलीज़ पर ही बदलेगी।|Usa la referencia Gabriel como predeterminada del proyecto. El sitio cambiará en la próxima publicación.|اجعل إعدادات Gabriel المرجعية افتراضية للمشروع. سيتغيّر الموقع عند النشر القادم فقط.
+Restaurar fábrica no projeto|Restore factory settings in the project|在项目中恢复出厂设置|प्रोजेक्ट की मूल सेटिंग बहाल करें|Restaurar los ajustes de fábrica del proyecto|استعادة إعدادات المصنع في المشروع
+Volta ao padrão original no projeto, mantendo a referência Gabriel.|Restore the original project defaults and keep the Gabriel reference.|恢复项目的原始默认值，保留 Gabriel 参考设置。|Gabriel संदर्भ को बनाए रखते हुए प्रोजेक्ट की मूल डिफ़ॉल्ट सेटिंग्स वापस लाएँ।|Recupera los valores originales del proyecto y conserva la referencia Gabriel.|استعد إعدادات المشروع الأصلية مع الاحتفاظ بإعدادات Gabriel المرجعية.
+Salvando…|Saving…|正在保存…|सहेजा जा रहा है…|Guardando…|جارٍ الحفظ…
+Outra janela alterou os padrões. Recarregue a referência antes de salvar.|Another window changed the defaults. Reload the reference before saving.|其他窗口更改了默认值。请重新加载参考设置后再保存。|दूसरी विंडो में डिफ़ॉल्ट मान बदल गए हैं। सहेजने से पहले संदर्भ फिर से लोड करें।|Otra ventana cambió los valores predeterminados. Vuelve a cargar la referencia antes de guardar.|غيّرت نافذة أخرى الإعدادات الافتراضية. أعد تحميل الإعدادات المرجعية قبل الحفظ.
+Não foi possível acessar os padrões do projeto.|Couldn’t access the project defaults.|无法访问项目默认设置。|प्रोजेक्ट की डिफ़ॉल्ट सेटिंग्स उपलब्ध नहीं हैं।|No se pudo acceder a los valores predeterminados del proyecto.|تعذّر الوصول إلى إعدادات المشروع الافتراضية.
+Gabriel salvo no projeto local.|Gabriel saved in the local project.|Gabriel 已保存到本地项目。|Gabriel को स्थानीय प्रोजेक्ट में सहेजा गया।|Gabriel se guardó en el proyecto local.|حُفظ Gabriel في المشروع المحلي.
+Gabriel definido como padrão do PutsPuts.|Gabriel is now the PutsPuts default.|Gabriel 已设为 PutsPuts 的默认设置。|Gabriel अब PutsPuts का डिफ़ॉल्ट है।|Gabriel es ahora el valor predeterminado de PutsPuts.|أصبح Gabriel الإعداد الافتراضي في PutsPuts.
+Padrão de fábrica restaurado no projeto.|Factory defaults restored for this project.|已恢复此项目的出厂设置。|इस प्रोजेक्ट की फ़ैक्टरी सेटिंग्स बहाल हो गई हैं।|Se han restaurado los valores de fábrica del proyecto.|استُعيدت إعدادات المصنع لهذا المشروع.
+Referência Gabriel disponível.|Gabriel reference available.|Gabriel 参考设置可用。|Gabriel संदर्भ उपलब्ध है।|Referencia Gabriel disponible.|إعدادات Gabriel المرجعية متاحة.
+Gabriel ainda não foi salvo.|Gabriel hasn’t been saved yet.|尚未保存 Gabriel。|Gabriel अभी सहेजा नहीं गया है।|Gabriel aún no se ha guardado.|لم يُحفظ Gabriel بعد.
+Recarregar|Reload|重新加载|फिर से लोड करें|Volver a cargar|إعادة التحميل
+Busca as referências sem alterar o visual.|Fetch the references without changing the visual.|获取参考设置，保持视觉效果不变。|दृश्य बदले बिना संदर्भ प्राप्त करें।|Busca las referencias sin cambiar el visual.|اجلب الإعدادات المرجعية بدون تغيير المشهد.
+Aplique um estilo e ajuste a velocidade de todos os visuais.|Apply a style and adjust the speed of all visuals.|应用样式并调整所有视觉效果的速度。|एक शैली लागू करें और सभी दृश्यों की गति बदलें।|Aplica un estilo y ajusta la velocidad de todos los visuales.|طبّق نمطًا واضبط سرعة كل المشاهد.
+Escolha quais frequências e batidas alimentam os visuais. O áudio ouvido permanece igual.|Choose which frequencies and beats drive the visuals. The sound you hear stays the same.|选择驱动视觉效果的频率和节拍。播放的声音保持不变。|तय करें कि दृश्य किन फ़्रीक्वेंसी और बीट पर बदलें। सुनाई देने वाला ऑडियो वही रहेगा।|Elige qué frecuencias y ritmos controlan los visuales. El sonido que oyes sigue igual.|اختر الترددات والإيقاعات التي تحرّك المشاهد. يبقى الصوت الذي تسمعه كما هو.
+Escolha a variante e combine os efeitos deste visual.|Choose a variant and combine effects for this visual.|选择变体并组合此视觉效果的特效。|इस दृश्य का कोई रूप चुनें और इफ़ेक्ट मिलाएँ।|Elige una variante y combina los efectos de este visual.|اختر نسخة وادمج تأثيرات هذا المشهد.
+Ajuste o movimento e a câmera deste visual.|Adjust motion and camera settings for this visual.|调整此视觉效果的运动和镜头设置。|इस दृश्य की गति और कैमरा सेटिंग्स बदलें।|Ajusta el movimiento y la cámara de este visual.|اضبط الحركة والكاميرا لهذا المشهد.
+Ajuste a luz, a saturação e os tons deste visual antes da cor global.|Adjust this visual’s lighting, saturation and hues before global color settings are applied.|在应用全局颜色设置之前，调整此视觉效果的光照、饱和度和色相。|साझा रंग सेटिंग्स लागू होने से पहले इस दृश्य की रोशनी, संतृप्ति और रंगत बदलें।|Ajusta la luz, la saturación y los tonos de este visual antes de aplicar el color global.|اضبط الإضاءة والتشبّع ودرجات اللون لهذا المشهد قبل تطبيق إعدادات اللون العامة.
+Ajuste o acabamento da imagem e a qualidade da renderização.|Adjust the final look and rendering quality.|调整画面效果和渲染质量。|तस्वीर का अंतिम रूप और रेंडरिंग की गुणवत्ता बदलें।|Ajusta el acabado de la imagen y la calidad de renderizado.|اضبط اللمسات النهائية للصورة وجودة التصيير.
+Troque de viagem e aproxime a câmera dos anéis.|Switch journeys and bring the camera closer to the rings.|切换旅程并将镜头拉近光环。|यात्रा बदलें और कैमरे को वलयों के करीब लाएँ।|Cambia de viaje y acerca la cámara a los anillos.|بدّل الرحلة وقرّب الكاميرا من الحلقات.
+Posicione a câmera e escolha o que aparece no visor.|Position the camera and choose what appears on the display.|调整相机位置，选择显示屏上的内容。|कैमरे की जगह तय करें और चुनें कि डिस्प्ले पर क्या दिखे।|Coloca la cámara y elige qué aparece en el visor.|حدّد موضع الكاميرا واختر ما يظهر على الشاشة.
+Ilumine os anéis e a aurora.|Light up the rings and the aurora.|点亮光环和极光。|वलयों और ध्रुवीय ज्योति को रोशन करें।|Ilumina los anillos y la aurora.|أضئ الحلقات والشفق القطبي.
+Controle a densidade do gelo e a visibilidade entre os fragmentos.|Adjust ice density and visibility between the fragments.|调整冰块密度及碎片之间的能见度。|बर्फ़ का घनत्व और टुकड़ों के बीच की दृश्यता बदलें।|Ajusta la densidad del hielo y la visibilidad entre los fragmentos.|اضبط كثافة الجليد ومدى الرؤية بين الشظايا.
+Saturno|Saturn|土星|शनि|Saturno|زحل
+Aproxime a câmera para acompanhar as facetas do cristal de perto.|Move the camera closer to see the crystal’s facets in detail.|拉近镜头，仔细观察晶体的切面。|क्रिस्टल के फ़लक बारीकी से देखने के लिए कैमरा पास लाएँ।|Acerca la cámara para ver las facetas del cristal en detalle.|قرّب الكاميرا لرؤية تفاصيل أوجه البلّورة.
+Desenhe anéis ao fundo. Cada trecho acende com uma frequência da música.|Draw rings in the background. Each segment lights up at a different frequency in the music.|在背景中绘制圆环。音乐中的不同频率分别点亮各个环段。|पृष्ठभूमि में छल्ले बनाएँ। हर हिस्सा संगीत की अलग आवृत्ति पर जगमगाता है।|Dibuja anillos al fondo. Cada tramo se ilumina con una frecuencia de la música.|ارسم حلقات في الخلفية. يضيء كل جزء مع تردد مختلف من الموسيقى.
+Dobre a imagem no centro para criar dois cristais simétricos.|Fold the image down the middle to create two symmetrical crystals.|将图像从中间对折，形成两个对称的晶体。|दो सममित क्रिस्टल बनाने के लिए चित्र को बीच से मोड़ें।|Dobla la imagen por el centro para crear dos cristales simétricos.|اطوِ الصورة من المنتصف لتكوين بلّورتين متناظرتين.
+Aqueça os reflexos e o fundo com tons de mel e cobre.|Add warmth to the reflections and background with honey and copper tones.|为反光和背景增添蜂蜜色和铜色的暖调。|शहद और ताँबे के रंगों से प्रतिबिंब और पृष्ठभूमि को गर्म रंगत दें।|Da calidez a los reflejos y al fondo con tonos de miel y cobre.|أضف دفئًا إلى الانعكاسات والخلفية بدرجات العسل والنحاس.
+Combine este efeito com os demais. Toque novamente para removê-lo.|Combine this effect with others. Tap again to remove it.|可与其他效果叠加。再次点按即可移除。|इस इफ़ेक्ट को दूसरे इफ़ेक्ट के साथ मिलाएँ। हटाने के लिए फिर टैप करें।|Combina este efecto con otros. Toca de nuevo para quitarlo.|ادمج هذا التأثير مع غيره. اضغط مجددًا لإزالته.
+Substitui a escolha atual deste grupo e preserva os outros efeitos.|Replace the selection in this group and keep the other effects.|替换该组当前选择，保留其他效果。|इस समूह का चयन बदलें और बाकी इफ़ेक्ट बनाए रखें।|Sustituye la selección de este grupo y conserva los demás efectos.|استبدل اختيار هذه المجموعة واحتفظ بالتأثيرات الأخرى.
+Persiga outro caça entre os blocos de gelo. A música controla o ritmo da perseguição.|Chase another fighter through the ice. The music sets the pace.|在冰块间追逐另一架战机。音乐决定追逐的节奏。|बर्फ़ के टुकड़ों के बीच दूसरे लड़ाकू यान का पीछा करें। संगीत आपकी रफ़्तार तय करता है।|Persigue a otro caza entre bloques de hielo. La música marca el ritmo.|طارد مقاتلة أخرى بين كتل الجليد. تحدّد الموسيقى إيقاع المطاردة.
+Voe devagar entre os fragmentos de gelo, com luz natural e sem disparos.|Fly slowly through the ice fragments in natural light, with no gunfire.|在自然光下缓缓飞过碎冰，不开火。|प्राकृतिक रोशनी में बिना गोलीबारी के बर्फ़ के टुकड़ों के बीच धीरे उड़ें।|Vuela despacio entre los fragmentos de hielo, con luz natural y sin disparos.|حلّق ببطء بين شظايا الجليد في ضوء طبيعي ودون إطلاق نار.
+Mergulhe nos anéis e descubra as luas, as ondulações do gelo e a aurora.|Dive into the rings and discover the moons, ice ripples and aurora.|潜入光环，探索卫星、冰面波纹和极光。|वलयों में उतरें और चंद्रमा, बर्फ़ की लहरें और ध्रुवीय ज्योति देखें।|Sumérgete en los anillos y descubre las lunas, las ondas del hielo y la aurora.|اغص بين الحلقات واكتشف الأقمار وتموّجات الجليد والشفق القطبي.
+Veja os anéis de perfil e as luas de perto em uma série de órbitas e rasantes.|See the rings edge-on and the moons up close on a series of orbits and flybys.|在多次环绕和低空飞掠中，从侧面观赏光环，近距离观察卫星。|परिक्रमा और नज़दीकी उड़ानों में वलयों को किनारे से और चंद्रमाओं को पास से देखें।|Observa los anillos de perfil y las lunas de cerca en una serie de órbitas y vuelos rasantes.|شاهد الحلقات من الجانب والأقمار عن قرب في سلسلة من المدارات والتحليقات المنخفضة.
+Desative o supersampling e saia de Cinematic para usar resolução dinâmica.|Turn off supersampling and leave Cinematic mode to use dynamic resolution.|要使用动态分辨率，请关闭超级采样并退出电影模式。|डायनेमिक रिज़ॉल्यूशन के लिए सुपरसैंपलिंग बंद करें और सिनेमैटिक मोड से बाहर निकलें।|Desactiva el supermuestreo y sal del modo Cinemático para usar la resolución dinámica.|أوقف أخذ العيّنات الفائق واخرج من الوضع السينمائي لاستخدام الدقّة الديناميكية.
+Capturar pico|Capture peak|捕获峰值|शिखर दर्ज करें|Capturar pico|التقاط الذروة
+Paleta do palco|Stage palette|舞台调色板|मंच का पैलेट|Paleta del escenario|ألوان المسرح
+Mostra as cores do shader sem aplicar uma tinta ao palco.|Show the shader’s colors without tinting the stage.|显示着色器原色，不给舞台着色。|मंच पर रंग चढ़ाए बिना शेडर के रंग दिखाएँ।|Muestra los colores del shader sin teñir el escenario.|اعرض ألوان المظلّل دون تلوين المسرح.
+Converte as cores em tons de cinza, preservando as transições suaves.|Convert colors to grayscale while keeping transitions smooth.|转为灰度，同时保留平滑过渡。|रंगों को धूसर रंगत में बदलें और बदलाव सहज रखें।|Convierte los colores a tonos de gris y conserva las transiciones suaves.|حوّل الألوان إلى درجات رمادية مع الحفاظ على سلاسة الانتقالات.
+Escolha um padrão e uma paleta de 2, 3 ou 4 cores (CMYK).|Choose a pattern and a palette of 2, 3 or 4 colors (CMYK).|选择图案和含 2、3 或 4 种颜色的调色板（CMYK）。|एक पैटर्न और 2, 3 या 4 रंगों का पैलेट (CMYK) चुनें।|Elige un patrón y una paleta de 2, 3 o 4 colores (CMYK).|اختر نمطًا ولوحة من لونين أو ثلاثة أو أربعة ألوان (CMYK).
+Troca os tons frios por uma escala de marrons e dourados.|Replaces cool tones with shades of brown and gold.|将冷色调换成一系列棕色和金色。|ठंडे रंगों की जगह भूरे और सुनहरे रंगों के शेड दिखाता है।|Sustituye los tonos fríos por una gama de marrones y dorados.|يستبدل الدرجات الباردة بدرجات من البني والذهبي.
+Reduz as áreas muito claras, inclusive o fundo de cenas em papel.|Dims very bright areas, including backgrounds in paper scenes.|压低过亮区域的亮度，包括纸张场景中的背景。|बहुत चमकीले हिस्सों की चमक घटाता है, जिनमें काग़ज़ वाले दृश्यों की पृष्ठभूमि भी शामिल है।|Atenúa las zonas muy claras, incluido el fondo de las escenas de papel.|يخفّف سطوع المناطق شديدة الإضاءة، بما فيها خلفيات المشاهد الورقية.
+Use uma única cor e deixe a luz da cena desenhar os detalhes.|Use a single color and let the light in the scene bring out the details.|只用一种颜色，让场景中的光线勾勒细节。|एक रंग चुनें और दृश्य की रोशनी से बारीकियाँ उभरने दें।|Usa un solo color y deja que la luz de la escena dibuje los detalles.|استخدم لونًا واحدًا ودع إضاءة المشهد تُبرز التفاصيل.
+Escolher cor|Choose color|选择颜色|रंग चुनें|Elegir color|اختيار اللون
+Arraste sobre o plano de cor para tingir a imagem.|Drag across the color field to tint the image.|在选色区域拖动，为图像着色。|छवि को रंगने के लिए रंग वाले क्षेत्र पर खींचें।|Arrastra por el área de color para teñir la imagen.|اسحب على مساحة الألوان لإضفاء لون على الصورة.
+Escurece o palco sem alterar a paleta do preset.|Dims the stage while keeping the preset’s palette.|调暗舞台，保留预设的配色。|प्रीसेट के रंग बरकरार रखते हुए मंच की चमक कम करता है।|Oscurece el escenario sin cambiar la paleta del preset.|يخفّف إضاءة المسرح مع الحفاظ على ألوان الإعداد المسبق.
+Deixa passar toda a luz da cena.|Lets all the light from the scene through.|保留场景的全部亮度。|दृश्य की पूरी रोशनी दिखाता है।|Deja pasar toda la luz de la escena.|يسمح بمرور ضوء المشهد كاملًا.
+Reduz o brilho para 34% e mantém as cores.|Reduces brightness to 34% and keeps the colors intact.|将亮度降至 34%，保留原有色彩。|रंगों को बरकरार रखते हुए चमक घटाकर 34% करता है।|Reduce el brillo al 34% y conserva los colores.|يخفض السطوع إلى 34% ويحافظ على الألوان.
+Deixa o palco com 10% do brilho para ambientes muito escuros.|Sets stage brightness to 10% for very dark rooms.|将舞台亮度调至 10%，适合很暗的环境。|बहुत अँधेरी जगहों के लिए मंच की चमक 10% कर देता है।|Deja el brillo del escenario al 10% para entornos muy oscuros.|يضبط سطوع المسرح على 10% للأماكن شديدة الظلام.
+Brilho do palco|Stage brightness|舞台亮度|मंच की चमक|Brillo del escenario|سطوع المسرح
+Clareia o resultado final. Os pontos mais claros podem perder detalhes.|Brightens the final image. The brightest areas may lose detail.|提亮最终画面。最亮的部分可能会丢失细节。|अंतिम छवि को उजला करता है। सबसे चमकीले हिस्सों की बारीकियाँ खो सकती हैं।|Aclara la imagen final. Las zonas más luminosas pueden perder detalle.|يزيد سطوع الصورة النهائية. قد تضيع بعض التفاصيل في أشدّ المناطق إضاءة.
+Usa o ritmo e as cores naturais de cada visual.|Uses each visual’s original pace and colors.|使用每个视觉效果原有的节奏和配色。|हर दृश्य की मूल लय और रंग इस्तेमाल करता है।|Usa el ritmo y los colores originales de cada visual.|يستخدم الإيقاع والألوان الأصلية لكل مشهد.
+Desacelera movimentos e suaviza a resposta às batidas.|Slows down motion and softens the response to beats.|放慢动作，减弱对节拍的响应。|गति धीमी करता है और बीट की प्रतिक्रिया को हल्का करता है।|Ralentiza el movimiento y suaviza la respuesta a los golpes del ritmo.|يبطئ الحركة ويخفّف الاستجابة للنبضات.
+Realça as cores e acentua os movimentos nas batidas.|Boosts colors and emphasizes movement on each beat.|强化色彩，让每次节拍上的动作更鲜明。|रंगों को उभारता है और हर बीट पर हरकतें तेज़ करता है।|Realza los colores y acentúa el movimiento con cada golpe del ritmo.|يعزّز الألوان ويُبرز الحركة مع كل نبضة.
+Reduz a luz e desacelera o palco para ambientes escuros.|Dims the lights and slows down the stage for dark rooms.|调暗灯光，放慢舞台动作，适合较暗的环境。|अँधेरी जगहों के लिए रोशनी कम करता है और मंच की गति धीमी करता है।|Atenúa la luz y ralentiza el movimiento del escenario para entornos oscuros.|يخفّف الإضاءة ويبطئ حركة المسرح في الأماكن المظلمة.
+Faz os tons girarem continuamente pelo espectro de cores.|Cycles continuously through the color spectrum.|让色调在整个色谱中持续循环。|रंगों के पूरे स्पेक्ट्रम में रंगत लगातार बदलता रहता है।|Hace que los tonos recorran continuamente el espectro de colores.|ينقل درجات اللون باستمرار عبر الطيف اللوني.
+Aplica uma combinação de cor, movimento e resposta à música a todos os visuais.|Applies a mix of color, motion and musical response to all visuals.|将一组配色、动作和音乐响应设置应用到所有视觉效果。|रंग, गति और संगीत की प्रतिक्रिया का मेल सभी दृश्यों पर लागू करता है।|Aplica una combinación de color, movimiento y respuesta a la música a todos los visuales.|يطبّق مزيجًا من اللون والحركة والاستجابة للموسيقى على جميع المشاهد.
+Intensidade do estilo|Style intensity|风格强度|शैली की तीव्रता|Intensidad del estilo|شدّة النمط
+Em 0% você vê o original. Em 100% o estilo aparece por inteiro.|At 0% you see the original. At 100% the style is fully applied.|0% 显示原始效果，100% 完整应用这一风格。|0% पर मूल दृश्य दिखता है। 100% पर शैली पूरी तरह लागू होती है।|Al 0% ves el original. Al 100% se aplica todo el estilo.|عند 0% ترى المشهد الأصلي. وعند 100% يظهر النمط بكامل تأثيره.
+Velocidade geral|Overall speed|整体速度|कुल गति|Velocidad general|السرعة العامة
+Acelera ou desacelera todos os visuais durante esta sessão. A música mantém o andamento original.|Speeds up or slows down all visuals for this session. The music keeps its original tempo.|在本次使用期间加快或放慢所有视觉效果。音乐速度保持不变。|इस सत्र में सभी दृश्यों की गति बढ़ाता या घटाता है। संगीत की मूल गति वही रहती है।|Acelera o ralentiza todos los visuales durante esta sesión. La música mantiene su tempo original.|يسرّع جميع المشاهد أو يبطئها خلال هذه الجلسة. تحتفظ الموسيقى بسرعتها الأصلية.
+Em 0,5×, os movimentos levam o dobro do tempo. Esse ajuste fica salvo ao reabrir o palco.|At 0.5×, movements take twice as long. This setting is saved for the next time you open the stage.|设为 0.5× 时，动作时间延长一倍。下次打开舞台时会保留这项设置。|0.5× पर हरकतों में दोगुना समय लगता है। मंच दोबारा खोलने पर यह सेटिंग बनी रहती है।|A 0,5×, los movimientos duran el doble. El ajuste se conserva al volver a abrir el escenario.|عند ‎0.5×‎ تستغرق الحركات ضعف الوقت. يبقى هذا الإعداد محفوظًا عند فتح المسرح مجددًا.
+Reduzir movimento|Reduce motion|减少动态效果|गति कम करें|Reducir movimiento|تقليل الحركة
+Suaviza a câmera e limita os movimentos rápidos em visuais compatíveis.|Smooths camera movement and limits fast motion in supported visuals.|在支持此功能的视觉效果中，让镜头移动更平稳并限制快速动作。|यह सुविधा देने वाले दृश्यों में कैमरे की चाल को सहज बनाता है और तेज़ हरकतें सीमित करता है।|Suaviza el movimiento de la cámara y limita los movimientos rápidos en los visuales compatibles.|يجعل حركة الكاميرا أكثر سلاسة ويحدّ من الحركات السريعة في المشاهد المتوافقة.
+Escolha a duração das cenas ou o ritmo dos passos do viajante.|Choose how long scenes last or how fast the traveler walks.|选择场景时长或旅人的步伐快慢。|दृश्यों की अवधि या यात्री के क़दमों की चाल चुनें।|Elige la duración de las escenas o el ritmo de los pasos del viajero.|اختر مدة المشاهد أو وتيرة خطوات المسافر.
+Acrescenta uma paisagem ao final do percurso.|Adds a landscape at the end of the journey.|在行程终点添加一处风景。|यात्रा के अंत में एक प्राकृतिक दृश्य जोड़ता है।|Añade un paisaje al final del recorrido.|يضيف منظرًا طبيعيًا في نهاية الرحلة.
+Dobra e órbita|Fold and orbit|折叠与轨道|मोड़ और कक्षा|Pliegue y órbita|الطيّ والمدار
+O ponto divide o limite físico entre rotação e carga.|The point sets how spin and charge share the physical limit.|该点决定自旋和电荷如何分配同一物理上限。|यह बिंदु तय करता है कि घूर्णन और आवेश के बीच भौतिक सीमा कैसे बँटेगी।|El punto reparte el límite físico entre rotación y carga.|تحدّد النقطة كيف يتوزّع الحدّ الفيزيائي بين الدوران والشحنة.
+Mova de lado para torcer as faces e para cima para aumentar a órbita.|Drag sideways to twist the faces and up to widen the orbit.|左右拖动可扭转各面，向上拖动可扩大轨道。|फलकों को मोड़ने के लिए बग़ल में और कक्षा बढ़ाने के लिए ऊपर खींचें।|Arrastra a los lados para torcer las caras y hacia arriba para ampliar la órbita.|اسحب جانبيًا للَوي الأوجه وإلى الأعلى لتوسيع المدار.
+Rotação|Rotation|旋转|घुमाव|Rotación|الدوران
+Cada quadro guarda uma fração da luz anterior. Acima de 1 o rastro pode saturar.|Each frame retains a fraction of the previous frame’s light. Above 1, the trail may saturate.|每帧保留上一帧的部分亮度。超过 1 时，拖影可能会达到亮度上限。|हर फ़्रेम में पिछले फ़्रेम की कुछ रोशनी बची रहती है। 1 से ऊपर लकीर की चमक अपनी सीमा तक पहुँच सकती है।|Cada fotograma conserva parte de la luz del anterior. Por encima de 1, la estela puede saturarse.|يحتفظ كل إطار بجزء من ضوء الإطار السابق. فوق 1 قد يصل سطوع الأثر إلى حدّ التشبّع.
+Expande ou contrai o desenho que volta a cada quadro.|Expands or shrinks the image fed back into each frame.|放大或缩小反馈到每一帧的图像。|हर फ़्रेम में लौटने वाली छवि को बड़ा या छोटा करता है।|Amplía o reduce la imagen que se reutiliza en cada fotograma.|يكبّر الصورة التي تعود في كل إطار أو يصغّرها.
+Gira o rastro a cada quadro. Cruze zero para inverter o giro.|Rotates the trail each frame. Move past zero to reverse the spin.|逐帧旋转拖影。将数值调到零的另一侧可反转方向。|हर फ़्रेम में लकीर घुमाता है। दिशा पलटने के लिए मान को शून्य के पार ले जाएँ।|Gira la estela en cada fotograma. Cruza el cero para invertir el giro.|يدير الأثر في كل إطار. تجاوز الصفر لعكس اتجاه الدوران.
+Ondula as coordenadas do quadro anterior.|Applies a ripple to the previous frame’s coordinates.|让上一帧的坐标产生波动。|पिछले फ़्रेम के निर्देशांकों में लहर पैदा करता है।|Ondula las coordenadas del fotograma anterior.|يُحدث تموّجًا في إحداثيات الإطار السابق.
+Zoom do eco|Echo zoom|回声缩放|प्रतिध्वनि का ज़ूम|Zoom del eco|تكبير الصدى
+Amplia a cópia sobreposta à imagem atual.|Enlarges the copy overlaid on the current image.|放大叠在当前图像上的副本。|मौजूदा छवि के ऊपर रखी कॉपी को बड़ा करता है।|Amplía la copia superpuesta a la imagen actual.|يكبّر النسخة المتراكبة فوق الصورة الحالية.
+Opacidade do eco|Echo opacity|回声不透明度|प्रतिध्वनि की अपारदर्शिता|Opacidad del eco|عتامة الصدى
+Mistura a cópia espelhada com a imagem atual.|Blends the mirrored copy with the current image.|将镜像副本与当前图像混合。|आईने की तरह पलटी हुई कॉपी को मौजूदा छवि में मिलाता है।|Mezcla la copia reflejada con la imagen actual.|يمزج النسخة المعكوسة بالصورة الحالية.
+Opacidade da onda|Wave opacity|波形不透明度|तरंग की अपारदर्शिता|Opacidad de la onda|عتامة الموجة
+Em zero o traço padrão desaparece.|At zero, the default trace disappears.|设为零时，默认波形线消失。|शून्य पर डिफ़ॉल्ट रेखा गायब हो जाती है।|A cero, desaparece el trazo predeterminado.|عند الصفر يختفي الخط الافتراضي.
+Escala da onda|Wave scale|波形比例|तरंग का पैमाना|Escala de la onda|مقياس الموجة
+Aumenta a excursão do traço que acompanha o som.|Increases the range of movement of the audio trace.|增大音频波形线的摆动幅度。|आवाज़ के साथ चलने वाली रेखा की गति का दायरा बढ़ाता है।|Amplía el recorrido del trazo que sigue el sonido.|يزيد مدى حركة الخط الذي يتبع الصوت.
+Suavização da onda|Wave smoothing|波形平滑度|तरंग की स्मूदिंग|Suavizado de la onda|تنعيم الموجة
+Arredonda as oscilações do traço de áudio.|Rounds off the oscillations in the audio trace.|让音频波形线的起伏更圆滑。|ऑडियो की रेखा के उतार-चढ़ाव को मुलायम बनाता है।|Redondea las oscilaciones del trazo de audio.|يجعل تذبذبات خط الصوت أكثر سلاسة.
+Luz de saída|Output brightness|输出亮度|आउटपुट की चमक|Brillo de salida|سطوع الصورة النهائية
+Intensifica a imagem na composição padrão.|Brightens the image in the default composition.|提高默认合成画面的亮度。|डिफ़ॉल्ट संयोजन में छवि की चमक बढ़ाता है।|Aumenta el brillo de la imagen en la composición predeterminada.|يزيد سطوع الصورة في التركيب الافتراضي.
+Usar equações originais|Use original equations|使用原始方程|मूल समीकरण इस्तेमाल करें|Usar ecuaciones originales|استخدام المعادلات الأصلية
+Retira os valores fixados sem editar as fórmulas do preset.|Clears fixed values without editing the preset’s formulas.|清除固定值，保留预设中的公式。|प्रीसेट के सूत्र बदले बिना तय किए गए मान हटाता है।|Quita los valores fijos sin modificar las fórmulas del preset.|يزيل القيم المثبّتة من دون تعديل معادلات الإعداد المسبق.
+Voltar à fórmula|Return to formula|恢复公式计算|सूत्र पर लौटें|Volver a la fórmula|العودة إلى المعادلة
+A equação volta a definir este valor a cada quadro.|The equation sets this value again on every frame.|重新由方程逐帧计算此值。|अब हर फ़्रेम में यह मान फिर से समीकरण तय करता है।|La ecuación vuelve a definir este valor en cada fotograma.|تعود المعادلة إلى تحديد هذه القيمة في كل إطار.
+A base é o ponto de partida. A fórmula calcula o valor de cada quadro. Edite o número para fixar o resultado.|The base is the starting point. The formula calculates the value for each frame. Edit the number to lock in a value.|基础值是起点。公式会计算每一帧的数值。编辑数字即可固定结果。|आधार शुरुआती मान है। सूत्र हर फ़्रेम का मान निकालता है। नतीजा तय रखने के लिए संख्या बदलें।|La base es el punto de partida. La fórmula calcula el valor de cada fotograma. Edita el número para fijar el resultado.|الأساس هو نقطة البداية. تحسب المعادلة قيمة كل إطار. عدّل الرقم لتثبيت النتيجة.
+Cada ponto representa mais cinco quadros de luz acumulada, antes dos filtros.|Each dot represents five more frames of accumulated light before filtering.|每个点代表应用滤镜前又累积了五帧的光。|हर बिंदु फ़िल्टर लगने से पहले पाँच और फ़्रेम की जमा रोशनी दिखाता है।|Cada punto representa cinco fotogramas más de luz acumulada antes de los filtros.|تمثّل كل نقطة ضوء خمسة إطارات إضافية يتراكم قبل تطبيق المرشّحات.
+Espelho do eco|Echo mirroring|回声镜像|प्रतिध्वनि का प्रतिबिंब|Reflejo del eco|انعكاس الصدى
+Direto|No flip|不翻转|बिना पलटे|Sin invertir|بلا قلب
+Ambos|Both axes|水平和垂直|दोनों अक्ष|Ambos ejes|المحوران
+Inverte a cópia visível quando a opacidade do eco está acima de zero.|Flips the visible copy when echo opacity is above zero.|当回声不透明度大于零时，翻转可见的副本。|प्रतिध्वनि की अपारदर्शिता शून्य से ज़्यादा होने पर दिखने वाली कॉपी को पलटता है।|Invierte la copia visible cuando la opacidad del eco es mayor que cero.|يقلب النسخة الظاهرة عندما تكون عتامة الصدى أكبر من الصفر.
+Cor da onda|Wave color|波形颜色|तरंग का रंग|Color de la onda|لون الموجة
+Escolha a cor do traço de áudio padrão. A onda precisa estar visível.|Choose a color for the default audio trace. The wave must be visible.|选择默认音频波形线的颜色。请先确保波形可见。|डिफ़ॉल्ट ऑडियो रेखा का रंग चुनें। तरंग दिखाई देनी चाहिए।|Elige el color del trazo de audio predeterminado. La onda debe estar visible.|اختر لون خط الصوت الافتراضي. يجب أن تكون الموجة ظاهرة.
+Arraste as bordas no espectro para escolher quais frequências entram na banda.|Drag the edges on the spectrum to choose which frequencies the band includes.|在频谱上拖动边界，选择该频带包含的频率。|बैंड में शामिल फ़्रीक्वेंसी चुनने के लिए स्पेक्ट्रम पर किनारे खींचें।|Arrastra los bordes en el espectro para elegir qué frecuencias incluye la banda.|اسحب الحافتين على الطيف لاختيار الترددات التي يشملها النطاق.
+Escolha a intensidade com que os visuais respondem às batidas.|Choose how strongly the visuals respond to beats.|选择视觉效果对节拍的响应强度。|चुनें कि दृश्य बीट पर कितनी तेज़ प्रतिक्रिया दें।|Elige con qué intensidad responden los visuales a los golpes del ritmo.|اختر مدى استجابة المشاهد للنبضات.
+Ajuste ganho, suavização e agrupamento das frequências para todos os visuais.|Adjust gain, smoothing and frequency grouping for all visuals.|为所有视觉效果调整增益、平滑度和频率分组。|सभी दृश्यों के लिए गेन, स्मूदिंग और आवृत्तियों के समूह तय करें।|Ajusta la ganancia, el suavizado y la agrupación de frecuencias de todos los visuales.|اضبط الكسب والتنعيم وتجميع الترددات لكل العروض.
+Graves à esquerda, agudos à direita. Arraste as bordas para recortar uma faixa e suba o ponto para dar mais peso a ela. Só a imagem muda.|Bass is on the left, treble on the right. Drag the edges to narrow the range and move the dot up to give it more weight. Only the image changes.|左侧是低音，右侧是高音。拖动边缘选取频段，向上拖动圆点提高其权重。只有画面会变化。|बाईं ओर बास है और दाईं ओर ऊँचे स्वर। दायरा चुनने के लिए किनारे खींचें और उसका असर बढ़ाने के लिए बिंदु ऊपर ले जाएँ। सिर्फ़ छवि बदलती है।|Los graves están a la izquierda y los agudos a la derecha. Arrastra los bordes para acotar el rango y sube el punto para darle más peso. Solo cambia la imagen.|الجهير على اليسار والترددات العالية على اليمين. اسحب الحافّتين لتحديد النطاق وارفع النقطة لزيادة تأثيره. تتغيّر الصورة فقط.
+A resposta transforma a energia da música em movimento e luz. Aumente para destacar batidas fracas. O volume continua igual.|The response turns the music’s energy into motion and light. Increase it to bring out softer beats. The volume stays the same.|响应会将音乐的能量转化为动态和光效。调高可突出较弱的节拍，音量保持不变。|प्रतिक्रिया संगीत की ऊर्जा को गति और रोशनी में बदलती है। हल्की बीट उभारने के लिए इसे बढ़ाएँ। वॉल्यूम वही रहता है।|La respuesta transforma la energía de la música en movimiento y luz. Auméntala para destacar los pulsos suaves. El volumen se mantiene igual.|تحوّل الاستجابة طاقة الموسيقى إلى حركة وضوء. ارفعها لإبراز النبضات الخافتة. يظل مستوى الصوت كما هو.
+O palco mede a força do som em várias faixas de frequência. Ajuste o ganho se as barras mal se mexem ou a suavização se elas pulam demais.|The stage measures sound intensity across frequency bands. Adjust gain if the bars barely move, or smoothing if they jump too much.|舞台会测量各频段的声音强度。条形几乎不动时调整增益，跳动过大时调整平滑度。|मंच अलग-अलग फ़्रीक्वेंसी बैंड में ध्वनि की तीव्रता मापता है। बार मुश्किल से हिलें तो गेन बदलें, बहुत उछलें तो स्मूदिंग बदलें।|El escenario mide la intensidad del sonido en varias bandas de frecuencia. Ajusta la ganancia si las barras apenas se mueven o el suavizado si saltan demasiado.|يقيس المسرح شدّة الصوت في نطاقات تردّد مختلفة. اضبط الكسب إذا كانت الأعمدة بالكاد تتحرّك، أو التنعيم إذا قفزت كثيرًا.
+Segure para ver esta região sozinha nos visuais que usam as bandas ou o espectro. O áudio ouvido permanece igual.|Hold to isolate this region in visuals that use bands or the spectrum. The sound you hear stays the same.|按住可在使用频段或频谱的视觉效果中单独查看此区域。听到的声音不会改变。|बैंड या स्पेक्ट्रम इस्तेमाल करने वाले दृश्यों में सिर्फ़ यह हिस्सा देखने के लिए दबाकर रखें। सुनाई देने वाली ध्वनि वही रहेगी।|Mantén pulsado para ver solo esta zona en los visuales que usan bandas o el espectro. Seguirás oyendo lo mismo.|اضغط مطوّلًا لرؤية هذه المنطقة وحدها في العروض التي تستخدم النطاقات أو الطيف. لن يتغيّر الصوت الذي تسمعه.
+Selecione a região vizinha mais grave.|Select the next lower frequency range.|选择相邻的较低频段。|पास का निचली आवृत्ति वाला दायरा चुनें।|Selecciona el rango de frecuencias inmediatamente inferior.|اختر نطاق الترددات الأدنى المجاور.
+Selecione a região vizinha mais aguda.|Select the next higher frequency range.|选择相邻的较高频段。|पास का ऊँची आवृत्ति वाला दायरा चुनें।|Selecciona el rango de frecuencias inmediatamente superior.|اختر نطاق الترددات الأعلى المجاور.
+Selecione uma banda. Arraste o ponto para mudar a faixa e o ganho. As barras verticais ajustam as bordas.|Select a band. Drag the dot to change its range and gain. Use the vertical bars to adjust the edges.|选择频段，拖动圆点调整范围和增益。用竖条调整边界。|एक बैंड चुनें। उसका दायरा और गेन बदलने के लिए बिंदु खींचें। खड़ी पट्टियों से किनारे तय करें।|Selecciona una banda. Arrastra el punto para cambiar el rango y la ganancia. Ajusta los límites con las barras verticales.|اختر نطاقًا. اسحب النقطة لتغيير المدى والكسب. اضبط الحدود بالأعمدة الرأسية.
+Simular batida|Simulate beat|模拟节拍|बीट का अनुकरण करें|Simular pulso|محاكاة نبضة
+Use um pulso silencioso para testar o visual. A fonte de áudio continua conectada. Toque de novo ou saia de Som para voltar.|Use a silent pulse to test the visual. Your audio source stays connected. Tap again or leave Sound to return.|用无声脉冲测试画面。音频源会保持连接。再次点按或退出“声音”即可恢复。|दृश्य जाँचने के लिए बिना आवाज़ की बीट चलाएँ। ऑडियो स्रोत जुड़ा रहता है। वापस लौटने के लिए फिर टैप करें या ध्वनि से बाहर जाएँ।|Prueba el visual con un pulso silencioso. La fuente de audio sigue conectada. Vuelve a tocar o sal de Sonido para regresar.|اختبر العرض بنبضة صامتة. يبقى مصدر الصوت متصلًا. اضغط مرة أخرى أو اخرج من قسم الصوت للعودة.
+Parar teste|Stop test|停止测试|टेस्ट रोकें|Detener prueba|إيقاف الاختبار
+Sem pontos. Amplie a faixa.|No points. Widen the range.|没有采样点。请扩大范围。|कोई बिंदु नहीं है। दायरा बढ़ाएँ।|No hay puntos. Amplía el rango.|لا توجد نقاط. وسّع النطاق.
+Subgraves|Sub-bass|超低音|सब-बास|Subgraves|الجهير العميق
+Médios agudos|Upper mids|中高音|ऊपरी मध्य स्वर|Medios agudos|الترددات المتوسطة العليا
+Experimente esta faixa para destacar o peso do bumbo e do baixo.|Try this range to bring out the punch of the kick drum and bass.|试试这个频段，突出底鼓和贝斯的力度。|किक ड्रम और बास का दम उभारने के लिए यह दायरा आज़माएँ।|Prueba este rango para resaltar la pegada del bombo y del bajo.|جرّب هذا النطاق لإبراز قوّة طبل الباس وآلة الباس.
+Aqui aparecem muitos detalhes de vozes e guitarras.|This range captures many details of vocals and guitars.|这里能捕捉到丰富的人声和吉他细节。|यहाँ गायकी और गिटार की कई बारीकियाँ मिलती हैं।|Aquí se aprecian muchos matices de las voces y las guitarras.|تظهر هنا تفاصيل كثيرة من الغناء وأصوات الغيتار.
+É aqui que costuma aparecer o brilho de pratos e consoantes.|This is where cymbals and consonants usually get their sparkle.|镲片和辅音的明亮音色通常集中在这里。|झाँझ और व्यंजन ध्वनियों की चमक आम तौर पर यहाँ मिलती है।|Aquí suele destacar el brillo de los platillos y las consonantes.|هنا يبرز عادةً بريق الصنوج والحروف الساكنة.
+Faixa ativa|Range enabled|频段已启用|दायरा चालू है|Rango activo|النطاق مفعّل
+Desative para retirar esta banda do agrupamento, sem silenciar a música.|Turn this off to exclude the band from the group without muting the music.|关闭可从分组中排除此频段，音乐仍会正常播放。|संगीत को म्यूट किए बिना इस बैंड को समूह से हटाने के लिए इसे बंद करें।|Desactívalo para excluir esta banda de la agrupación sin silenciar la música.|عطّل هذا الخيار لاستبعاد النطاق من المجموعة من دون كتم الموسيقى.
+Faixa desativada|Range disabled|频段已停用|दायरा बंद है|Rango desactivado|النطاق معطّل
+Sensibilidade da banda|Band sensitivity|频段灵敏度|बैंड की संवेदनशीलता|Sensibilidad de la banda|حساسية النطاق
+Início da faixa|Range start|频段起点|दायरे की शुरुआत|Inicio del rango|بداية النطاق
+Fim da faixa|Range end|频段终点|दायरे का अंत|Fin del rango|نهاية النطاق
+Amplifica esta região nos visuais que usam bandas agrupadas.|Boosts this region in visuals that use grouped bands.|在使用分组频段的视觉效果中增强此区域。|समूह वाले बैंड इस्तेमाल करने वाले दृश्यों में इस हिस्से का असर बढ़ाता है।|Amplifica esta zona en los visuales que usan bandas agrupadas.|يعزّز تأثير هذه المنطقة في العروض التي تستخدم نطاقات مجمّعة.
+Suba o início para excluir sons graves desta banda.|Raise the lower limit to exclude bass frequencies from this band.|提高下限可从该频段中排除低音。|इस बैंड से निचली आवृत्तियाँ हटाने के लिए निचली सीमा बढ़ाएँ।|Sube el límite inferior para excluir los graves de esta banda.|ارفع الحدّ الأدنى لاستبعاد التردّدات المنخفضة من هذا النطاق.
+Suba o fim para incluir sons mais agudos nesta banda.|Raise the upper limit to include higher frequencies in this band.|提高上限可将更高频率纳入此频段。|इस बैंड में ऊँची आवृत्तियाँ जोड़ने के लिए ऊपरी सीमा बढ़ाएँ।|Sube el límite superior para incluir frecuencias más agudas en esta banda.|ارفع الحدّ الأعلى لإدراج تردّدات أعلى في هذا النطاق.
+Ganho global|Global gain|全局增益|ग्लोबल गेन|Ganancia global|الكسب العام
+Aumenta a reação do visual sem alterar o volume de reprodução.|Makes the visual more responsive without changing playback volume.|增强视觉效果的响应，播放音量保持不变。|प्लेबैक वॉल्यूम बदले बिना दृश्य की प्रतिक्रिया बढ़ाता है।|Aumenta la reacción del visual sin cambiar el volumen de reproducción.|يزيد استجابة العرض من دون تغيير مستوى صوت التشغيل.
+Prolonga a resposta aos ataques. Diminua para distinguir batidas rápidas.|Prolongs the response to attacks. Lower it to distinguish fast beats.|延长对起音的响应。调低可分辨快速节拍。|ध्वनि की शुरुआत पर प्रतिक्रिया को लंबा करता है। तेज़ बीट अलग-अलग पहचानने के लिए इसे घटाएँ।|Prolonga la respuesta a los ataques. Reduce el valor para distinguir los pulsos rápidos.|يطيل الاستجابة لبداية الأصوات. اخفض القيمة لتمييز النبضات السريعة.
+A raiz e o log destacam sons fracos. Linear mantém a proporção da entrada.|Square root and log bring out quiet sounds. Linear preserves the input proportions.|平方根和对数会突出微弱声音。线性保留输入比例。|वर्गमूल और लॉग धीमी आवाज़ों को उभारते हैं। रैखिक मोड इनपुट का अनुपात बनाए रखता है।|La raíz cuadrada y el logaritmo destacan los sonidos suaves. El modo lineal conserva la proporción de la entrada.|يُبرز الجذر التربيعي واللوغاريتم الأصوات الخافتة. يحافظ الوضع الخطي على نسب الإدخال.
+Reduz a diferença visual entre sons fortes e fracos.|Reduces the visual difference between loud and quiet sounds.|缩小强音和弱音在画面上的差异。|तेज़ और धीमी आवाज़ों के दृश्य असर का अंतर घटाता है।|Reduce la diferencia visual entre sonidos fuertes y suaves.|يقلّل الفرق البصري بين الأصوات القوية والخافتة.
+Redistribui as frequências e reinicia as bandas. Desfazer recupera a seleção anterior.|Redistributes frequencies and resets the bands. Undo restores your previous selection.|重新分配频率并重置频段。使用“撤销”可恢复之前的选择。|आवृत्तियाँ फिर से बाँटता है और बैंड रीसेट करता है। पिछला चयन वापस पाने के लिए “पूर्ववत करें” चुनें।|Redistribuye las frecuencias y restablece las bandas. Deshacer recupera la selección anterior.|يعيد توزيع التردّدات ويضبط النطاقات من جديد. يعيد خيار التراجع التحديد السابق.
+Define o limite da última banda de análise.|Sets the upper limit of the last analysis band.|设置最后一个分析频段的上限。|विश्लेषण के आखिरी बैंड की ऊपरी सीमा तय करता है।|Define el límite superior de la última banda de análisis.|يحدّد الحدّ الأعلى لنطاق التحليل الأخير.
+Veja o efeito da poeira e da névoa entre os blocos de gelo.|See how dust and mist look between the ice blocks.|查看冰块之间的尘埃和薄雾效果。|बर्फ़ के खंडों के बीच धूल और धुंध का असर देखें।|Observa el efecto del polvo y la niebla entre los bloques de hielo.|شاهد تأثير الغبار والضباب بين كتل الجليد.
+Reação deste visual|Response for this visual|此视觉效果的响应|इस दृश्य की प्रतिक्रिया|Reacción de este visual|استجابة هذا العرض
+Reação global|Global response|全局响应|सभी दृश्यों की प्रतिक्रिया|Reacción global|الاستجابة العامة
+Mais resolução exige mais da GPU. Trocar a qualidade reinicia o visual e mantém a música.|Higher resolutions put more load on the GPU. Changing quality restarts the visual while the music keeps playing.|分辨率越高，GPU 负担越大。更改画质会重启视觉效果，音乐继续播放。|ज़्यादा रिज़ॉल्यूशन से GPU पर भार बढ़ता है। क्वालिटी बदलने पर दृश्य फिर शुरू होता है और संगीत चलता रहता है।|Una resolución mayor exige más a la GPU. Cambiar la calidad reinicia el visual y la música sigue sonando.|تزيد الدقّة الأعلى الحمل على وحدة معالجة الرسوم GPU. عند تغيير الجودة يبدأ العرض من جديد وتستمر الموسيقى.
+Retorna à configuração de partida deste visual.|Restores this visual’s initial settings.|恢复此视觉效果的初始设置。|इस दृश्य की शुरुआती सेटिंग वापस लाता है।|Restaura los ajustes iniciales de este visual.|يستعيد الإعدادات الأولية لهذا العرض.
+Planos de Cassini e controles de voo|Cassini shots and flight controls|卡西尼镜头与飞行控制|कैसिनी के शॉट और उड़ान नियंत्रण|Planos de Cassini y controles de vuelo|لقطات كاسيني وعناصر التحكّم في الطيران
+Rotas e controles de voo|Routes and flight controls|航线与飞行控制|मार्ग और उड़ान नियंत्रण|Rutas y controles de vuelo|المسارات وعناصر التحكّم في الطيران
+Velocidade e controles de voo|Speed and flight controls|速度与飞行控制|गति और उड़ान नियंत्रण|Velocidad y controles de vuelo|السرعة وعناصر التحكّم في الطيران
+Troque por tempo, faixa ou viradas da música.|Switch on a timer, with each track, or as the music changes.|按时间、曲目或音乐的变化切换。|समय के हिसाब से, हर नए गाने पर या संगीत में बदलाव के साथ दृश्य बदलें।|Cambia de visual por tiempo, al cambiar de pista o cuando cambie la música.|بدّل العرض بمؤقّت أو مع كل مقطع أو عند تغيّر الموسيقى.
+Alterne entre visual fixado e modo aleatório.|Switch between keeping one visual and shuffle mode.|在固定视觉效果和随机播放模式之间切换。|एक ही दृश्य रखने और शफ़ल मोड के बीच बदलें।|Alterna entre un visual fijo y el modo aleatorio.|بدّل بين تثبيت العرض ووضع التبديل العشوائي.
+As variantes são sorteadas ao trocar de visual. Clique para escolher variantes e cores.|Each time you switch visuals, a variant is picked at random. Click to choose variants and colors.|每次切换视觉效果时都会随机选取一种变体。点击即可选择变体和颜色。|दृश्य बदलने पर कोई एक रूप अपने आप चुना जाता है। रूप और रंग चुनने के लिए क्लिक करें।|Al cambiar de visual se elige una variante al azar. Haz clic para elegir variantes y colores.|عند تبديل العرض يُختار تنويع عشوائيًا. انقر لاختيار التنويعات والألوان.
+Clique para abrir todos os controles do visual e do som.|Click to open all visual and sound controls.|点击打开视觉效果和声音的全部控件。|दृश्य और ध्वनि के सभी नियंत्रण खोलने के लिए क्लिक करें।|Haz clic para abrir todos los controles de imagen y sonido.|انقر لفتح جميع عناصر التحكّم في العرض والصوت.
+Clique para fechar os ajustes e voltar ao palco livre.|Click to close settings and see the full stage.|点击关闭设置，完整查看舞台。|सेटिंग बंद करके पूरा मंच देखने के लिए क्लिक करें।|Haz clic para cerrar los ajustes y volver a ver todo el escenario.|انقر لإغلاق الإعدادات ورؤية المسرح بالكامل.
+Bayer 4×4|Bayer 4×4|拜耳 4×4|बेयर 4×4|Bayer 4×4|باير 4×4
+Bayer fino|Fine Bayer|精细拜耳|बारीक बेयर|Bayer fino|باير دقيق
+Linhas|Lines|线条|रेखाएँ|Líneas|خطوط
+Diagonal|Diagonal|斜线|तिरछी रेखाएँ|Diagonal|قطري
+Ruído fixo|Static noise|静态噪点|स्थिर नॉइज़|Ruido fijo|تشويش ثابت
+Diagonal em movimento|Moving diagonal|移动斜线|चलती तिरछी रेखाएँ|Diagonal en movimiento|خطوط قطرية متحركة
+Chuva de pontos|Dot rain|点阵雨|बिंदुओं की बारिश|Lluvia de puntos|مطر من النقاط
+Grão animado|Animated grain|动态颗粒|चलते कण|Grano animado|حبيبات متحركة
+Sombras|Shadows|阴影|छायाएँ|Sombras|الظلال
+Meios-tons|Midtones|中间调|मध्यम टोन|Tonos medios|الدرجات المتوسطة
+Preto|Black|黑色|काला|Negro|أسود
+Magenta|Magenta|品红|मैजेंटा|Magenta|أرجواني
+Amarelo|Yellow|黄色|पीला|Amarillo|أصفر
+Restaurar cores deste modo|Reset colors for this mode|重置此模式的颜色|इस मोड के रंग रीसेट करें|Restablecer los colores de este modo|استعادة ألوان هذا الوضع
+Desenho|Drawing|绘制|चित्र|Dibujo|الرسم
+Detalhe|Detail|细节|बारीकी|Detalle|التفاصيل
+Ajusta a quantidade de galhos, folhas e traços finos. Essencial é mais leve para renderizar.|Adjusts the number of branches, leaves and fine strokes. Essential takes less processing power to render.|调整树枝、树叶和细线的数量。“精简”模式的渲染负担更小。|शाखाओं, पत्तियों और बारीक रेखाओं की संख्या तय करता है। बुनियादी मोड में रेंडरिंग का भार कम रहता है।|Ajusta la cantidad de ramas, hojas y trazos finos. El modo Esencial requiere menos recursos gráficos.|يضبط عدد الأغصان والأوراق والخطوط الدقيقة. يتطلّب الوضع الأساسي قدرة معالجة أقل.
+Usa a composição original, com uma árvore sobre a ilha e a lanterna na outra margem.|Uses the original composition, with a tree on the island and a lantern on the opposite shore.|使用原始构图，岛上有一棵树，对岸有一盏灯笼。|मूल रचना दिखाता है, जिसमें टापू पर एक पेड़ और सामने वाले किनारे पर लालटेन है।|Usa la composición original, con un árbol en la isla y un farol en la orilla opuesta.|يعرض التكوين الأصلي بشجرة على الجزيرة وفانوس على الضفة المقابلة.
+Sorteia a paisagem, os troncos, os galhos e a densidade da copa ao entrar neste modo.|Randomizes the landscape, trunks, branches and canopy density when you enter this mode.|每次进入此模式时，随机生成景色、树干、树枝和树冠疏密。|इस मोड में आते ही दृश्य, तने, शाखाएँ और पेड़ के ऊपरी हिस्से का घनापन रैंडम तरीके से तय होते हैं।|Al entrar en este modo se eligen al azar el paisaje, los troncos, las ramas y la densidad de las copas.|عند الدخول إلى هذا الوضع، تتغيّر عشوائيًا ملامح المشهد والجذوع والأغصان وكثافة تيجان الأشجار.
+A névoa cobre o bosque e deixa a árvore da ilha em destaque.|Mist covers the grove, making the island tree stand out.|薄雾笼罩树林，衬托出岛上的树。|धुंध पेड़ों के झुरमुट को ढक लेती है, जिससे टापू का पेड़ उभरता है।|La niebla cubre el bosque y destaca el árbol de la isla.|يغطّي الضباب البستان فتبرز شجرة الجزيرة.
+Mantém as árvores do fundo visíveis entre as montanhas.|Keeps the distant trees visible between the mountains.|让远处的树木在群山之间依然可见。|पहाड़ों के बीच दूर के पेड़ दिखाई देते रहते हैं।|Mantiene visibles los árboles del fondo entre las montañas.|تبقى الأشجار البعيدة ظاهرة بين الجبال.
+O sol alaranjado ilumina o lago com tons quentes.|The orange sun bathes the lake in warm tones.|橙色的太阳为湖面洒下暖光。|नारंगी सूरज झील पर गर्म रंगों की रोशनी बिखेरता है।|El sol anaranjado ilumina el lago con tonos cálidos.|تغمر الشمس البرتقالية البحيرة بألوان دافئة.
+O sol nasce perto da linha das montanhas.|The sun rises near the mountain ridge.|太阳从山脊附近升起。|सूरज पर्वतों की धार के पास उगता है।|El sol sale junto a la línea de las montañas.|تشرق الشمس قرب قمم الجبال.
+Troca o sol pela lua e banha o jardim em azul.|Replaces the sun with the moon and bathes the garden in blue.|将太阳换成月亮，让庭院沐浴在蓝光中。|सूरज की जगह चाँद दिखाता है और बगीचे को नीली रोशनी में डुबो देता है।|Sustituye el sol por la luna y baña el jardín de azul.|يحلّ القمر محلّ الشمس ويغمر الحديقة ضوء أزرق.
+Nuvens espalham a luz pelo céu.|Clouds scatter light across the sky.|云层将光线散射到整个天空。|बादल पूरे आसमान में रोशनी बिखेरते हैं।|Las nubes dispersan la luz por el cielo.|تنثر الغيوم الضوء في السماء.
+Intensifica os tons vermelhos do céu e do reflexo.|Deepens the reds in the sky and its reflection.|加深天空及其倒影中的红色。|आसमान और उसके प्रतिबिंब का लाल रंग गहरा करता है।|Intensifica los tonos rojos del cielo y su reflejo.|يزيد عمق الحمرة في السماء وانعكاسها.
+O movimento da água arrasta a tinta do reflexo.|The moving water pulls the ink along in the reflection.|水流牵动倒影中的墨迹。|बहता पानी प्रतिबिंब की स्याही को साथ खींचता है।|El movimiento del agua arrastra la tinta del reflejo.|تسحب حركة الماء حبر الانعكاس معها.
+Gotas formam círculos que se espalham pelo lago.|Drops form rings that spread across the lake.|水滴激起一圈圈涟漪，在湖面扩散开来。|बूँदों से बने छल्ले झील में फैलते जाते हैं।|Las gotas forman círculos que se expanden por el lago.|تشكّل القطرات دوائر تتّسع على سطح البحيرة.
+Pequenas ondas aparecem bem perto da margem.|Small ripples appear right by the shore.|岸边泛起细小的波纹。|किनारे के पास छोटी लहरें उठती हैं।|Aparecen pequeñas ondas junto a la orilla.|تظهر تموّجات صغيرة بمحاذاة الضفة.
+As ondas avançam da margem até o meio do lago.|Waves move from the shore to the middle of the lake.|波浪从岸边涌向湖心。|लहरें किनारे से झील के बीच तक जाती हैं।|Las ondas avanzan desde la orilla hasta el centro del lago.|تتحرّك الموجات من الضفة إلى وسط البحيرة.
+Mantém as camadas de cor translúcidas e a textura suave do papel.|Keeps the layers of color translucent and the paper texture soft.|保留半透明的色层和柔和的纸张纹理。|रंगों की परतों को अर्धपारदर्शी और कागज़ की बनावट को मुलायम रखता है।|Mantiene las capas de color translúcidas y la textura suave del papel.|يحافظ على شفافية طبقات اللون الجزئية ونعومة ملمس الورق.
+Suaviza a granulação e espalha a tinta nas bordas.|Softens the grain and lets the ink spread at the edges.|淡化颗粒，让墨色在边缘晕开。|कणों को हल्का करता है और किनारों पर स्याही फैलाता है।|Suaviza el grano y extiende la tinta por los bordes.|يلطّف الحبيبات ويسمح للحبر بالانتشار عند الحواف.
+Essencial|Essential|精简|बुनियादी|Esencial|أساسي
+Desenha menos ramos e folhas para aliviar a carga gráfica.|Draws fewer branches and leaves to reduce the graphics workload.|减少绘制的枝叶，降低渲染负担。|ग्राफ़िक्स का भार घटाने के लिए कम शाखाएँ और पत्तियाँ बनाता है।|Dibuja menos ramas y hojas para reducir la carga gráfica.|يرسم عددًا أقل من الأغصان والأوراق لتخفيف عبء معالجة الرسوم.
+Médio|Medium|中等|मध्यम|Medio|متوسط
+Acrescenta folhas e flores aos galhos principais.|Adds leaves and blossoms to the main branches.|在主枝上添加叶片和花朵。|मुख्य शाखाओं पर पत्तियाँ और फूल जोड़ता है।|Añade hojas y flores a las ramas principales.|يضيف أوراقًا وأزهارًا إلى الأغصان الرئيسية.
+Inclui os ramos mais finos e as árvores distantes.|Includes the finest twigs and the distant trees.|画出最细的枝条和远处的树木。|सबसे बारीक टहनियाँ और दूर के पेड़ भी दिखाता है।|Incluye las ramas más finas y los árboles lejanos.|يشمل أدقّ الأغصان والأشجار البعيدة.
+Mantém as cores originais da pintura.|Keeps the painting’s original colors.|保留画作的原始色彩。|चित्र के मूल रंग बनाए रखता है।|Conserva los colores originales de la pintura.|يحافظ على ألوان اللوحة الأصلية.
+Tinge as sombras de azul profundo e preserva os vermelhos.|Tints the shadows deep blue while preserving the reds.|将阴影染成深蓝色，同时保留红色。|लाल रंग बनाए रखते हुए छायाओं को गहरा नीला करता है।|Tiñe las sombras de azul profundo y conserva los rojos.|يصْبغ الظلال بالأزرق الداكن ويحافظ على درجات الأحمر.
+Traz tons de cobre e âmbar para a folhagem.|Adds copper and amber tones to the foliage.|为枝叶添上铜色和琥珀色。|पत्तियों में ताँबे और कहरुबा के रंग भरता है।|Añade tonos de cobre y ámbar al follaje.|يضيف درجات النحاس والعنبر إلى أوراق الأشجار.
+Espalha um brilho suave em torno do sol ou da lua.|Adds a soft glow around the sun or moon.|在太阳或月亮周围添上柔和的光晕。|सूरज या चाँद के चारों ओर हल्की आभा बनाता है।|Añade un resplandor suave alrededor del sol o la luna.|ينشر وهجًا ناعمًا حول الشمس أو القمر.
+Aquece a pintura com sépia, fibras e manchas de papel.|Warms the painting with sepia tones, paper fibers and stains.|用棕褐色调、纸张纤维和斑迹为画面增添暖意。|सीपिया रंग, कागज़ के रेशे और धब्बे चित्र में गरमाहट लाते हैं।|Da calidez a la pintura con tonos sepia, fibras y manchas de papel.|يضفي دفئًا على اللوحة بدرجات البني الداكن وألياف الورق وبقعه.
+O balanço dos ramos finos acompanha a intensidade da música.|The fine branches sway with the intensity of the music.|细枝随音乐强弱摆动。|संगीत की तीव्रता के साथ पतली शाखाएँ झूमती हैं।|Las ramas finas se mecen según la intensidad de la música.|تتمايل الأغصان الرفيعة مع شدّة الموسيقى.
+Uma brisa constante leva as folhas mais longe.|A steady breeze carries the leaves farther.|持续的微风把树叶吹得更远。|लगातार बहती बयार पत्तियों को और दूर ले जाती है।|Una brisa constante lleva las hojas más lejos.|يحمل نسيم مستمر الأوراق لمسافة أبعد.
+Reduz o balanço dos ramos e a distância percorrida pelas folhas.|Reduces how far the branches sway and the leaves travel.|减小树枝的摆幅，缩短树叶飘动的距离。|शाखाओं का झूलना और पत्तियों के उड़ने की दूरी कम करता है।|Reduce el balanceo de las ramas y la distancia que recorren las hojas.|يقلّل تأرجح الأغصان والمسافة التي تقطعها الأوراق.
+Escurece o céu e deixa os reflexos em tons de azul.|Darkens the sky and turns reflections blue.|压暗天空，让倒影呈现蓝色调。|आसमान गहरा करता है और प्रतिबिंबों को नीले रंग में रंगता है।|Oscurece el cielo y da tonos azules a los reflejos.|يُعتِم السماء ويُضفي درجات زرقاء على الانعكاسات.
+Deixa o lago mais calmo e destaca o reflexo da paisagem.|Calms the lake and brings out the reflection of the landscape.|让湖面更平静，突出景物的倒影。|झील को शांत करता है और उसमें दिखता दृश्य उभारता है।|Calma el lago y resalta el reflejo del paisaje.|يهدّئ مياه البحيرة ويُبرز انعكاس المنظر الطبيعي.
+Espalha ondas mais largas e irregulares pelo lago.|Spreads broader, more irregular waves across the lake.|让更宽、更不规则的波浪铺满湖面。|झील में चौड़ी और अनियमित लहरें फैलाता है।|Extiende ondas más anchas e irregulares por el lago.|ينشر موجات أعرض وأقل انتظامًا على سطح البحيرة.
+Transforma a pintura em tinta monocromática com contraste marcado.|Turns the painting into a high-contrast ink wash in a single color.|将画面变为对比鲜明的单色水墨画。|चित्र को गहरे कंट्रास्ट वाली एकरंगी स्याही की पेंटिंग में बदलता है।|Convierte la pintura en una obra a tinta monocromática de alto contraste.|يحوّل اللوحة إلى رسم بالحبر بلون واحد وتباين قوي.
+Deixa os traços granulados e realça as fibras do papel.|Makes the strokes grainy and brings out the paper fibers.|让笔触带上颗粒感，凸显纸张纤维。|रेखाओं को दानेदार बनाता है और कागज़ के रेशे उभारता है।|Da una textura granulada a los trazos y resalta las fibras del papel.|يضفي ملمسًا حبيبيًا على الخطوط ويُبرز ألياف الورق.
+Agrupa os tons em faixas e acrescenta textura de impressão.|Groups tones into bands and adds a print texture.|将色调分成色带，并添加版画质感。|रंगों को पट्टियों में बाँटता है और छपाई की बनावट जोड़ता है।|Agrupa los tonos en franjas y añade textura de impresión.|يجمع الدرجات اللونية في أشرطة ويضيف ملمس الطباعة.
+Enverga mais os ramos finos e leva as folhas mais longe.|Bends fine branches further and carries leaves farther.|让细枝弯得更多，把树叶吹得更远。|पतली शाखाओं को ज़्यादा झुकाता है और पत्तियों को और दूर ले जाता है।|Dobla más las ramas finas y lleva las hojas más lejos.|يثني الأغصان الرفيعة أكثر ويحمل الأوراق لمسافة أبعد.
+A câmera explora apenas o mostrador selecionado.|The camera explores only the selected display.|镜头只探索所选的显示屏。|कैमरा सिर्फ़ चुने हुए डिस्प्ले पर घूमता है।|La cámara explora solo el indicador seleccionado.|تستكشف الكاميرا شاشة العرض المحدّدة فقط.
+A câmera percorre os mostradores ao ritmo da música.|The camera moves between displays to the beat of the music.|镜头随音乐节拍在各显示屏间移动。|कैमरा संगीत की ताल पर अलग-अलग डिस्प्ले तक जाता है।|La cámara recorre los indicadores al ritmo de la música.|تتنقّل الكاميرا بين شاشات العرض على إيقاع الموسيقى.
+A seed escolhe uma das seis iluminações do céu.|The seed selects one of six lighting options for the sky.|随机种子从六种天空光照中选择一种。|सीड आसमान की रोशनी के छह विकल्पों में से एक चुनता है।|La semilla elige una de las seis opciones de iluminación del cielo.|تختار البذرة العشوائية أحد أنماط إضاءة السماء الستة.
+A seed escolhe entre espelho, correnteza e chuva.|The seed selects mirror, current or rain.|随机种子从镜面、水流和雨中选择一种。|सीड दर्पण, जलधारा या बारिश में से एक चुनता है।|La semilla elige entre espejo, corriente y lluvia.|تختار البذرة العشوائية بين المرآة والتيار المائي والمطر.
+Reiniciar viagem|Restart journey|重新开始旅程|यात्रा फिर से शुरू करें|Reiniciar viaje|إعادة بدء الرحلة
+Triangular|Triangle|三角波|त्रिकोणीय|Triangular|مثلثية
+Serra|Sawtooth|锯齿波|आरी के दाँत जैसी|Diente de sierra|سنّ المنشار
+Quadrada|Square|方波|वर्गाकार|Cuadrada|مربعة
+Multiplica a velocidade da animação neste estilo. Com 2×, cada movimento leva metade do tempo.|Multiplies animation speed for this style. At 2×, each movement takes half as long.|调整此风格的动画速度倍数。设为 2× 时，每个动作的用时减半。|इस शैली की ऐनिमेशन गति को दिए गए गुणक से बदलता है। 2× पर हर हरकत में आधा समय लगता है।|Multiplica la velocidad de la animación de este estilo. A 2×, cada movimiento dura la mitad.|يضاعف سرعة الحركة في هذا النمط. عند سرعة 2× تستغرق كل حركة نصف الوقت.
+Clareia a imagem neste estilo. Suba para revelar sombras ou baixe para recuperar detalhes nas luzes.|Brightens the image for this style. Raise it to reveal shadows or lower it to recover highlight detail.|调整此风格的画面亮度。调高可看清暗部，调低可恢复高光细节。|इस शैली की छवि को उजला करता है। छायाएँ देखने के लिए बढ़ाएँ या उजले हिस्सों की बारीकियाँ वापस पाने के लिए घटाएँ।|Aclara la imagen en este estilo. Sube el valor para revelar las sombras o bájalo para recuperar detalle en las luces.|يزيد سطوع الصورة في هذا النمط. ارفع القيمة لإظهار الظلال أو اخفضها لاستعادة التفاصيل في المناطق الساطعة.
+Em zero, as cores viram tons de cinza. Acima de 1×, elas ficam mais vivas.|At zero, colors turn to shades of gray. Above 1×, they become more vivid.|设为零时画面变为灰度。高于 1× 时，色彩更鲜艳。|शून्य पर रंग धूसर हो जाते हैं। 1× से ऊपर वे और चटख हो जाते हैं।|A cero, los colores pasan a tonos de gris. Por encima de 1×, se vuelven más vivos.|عند الصفر تتحوّل الألوان إلى درجات رمادية. فوق 1× تصبح أكثر حيوية.
+Desloca as cores ao redor do círculo cromático.|Shifts colors around the color wheel.|沿色环偏移颜色。|रंगों को रंग चक्र पर घुमाता है।|Desplaza los colores por el círculo cromático.|يزيح الألوان على عجلة الألوان.
+Amplifica ou reduz a influência da música sobre o visual.|Increases or reduces how much the music affects the visual.|增强或减弱音乐对画面的影响。|दृश्य पर संगीत का असर बढ़ाता या घटाता है।|Aumenta o reduce la influencia de la música en el visual.|يزيد تأثير الموسيقى في العرض أو يقلّله.
+Controla a ondulação principal quando Profundidade das ondas está em zero.|Controls the main ripple when Wave depth is set to zero.|当“波深”为零时，控制主要波纹。|जब तरंग की गहराई शून्य हो, तब मुख्य लहर को नियंत्रित करता है।|Controla la ondulación principal cuando la profundidad de las ondas está a cero.|يتحكّم في التموّج الرئيسي عند ضبط عمق الموجات على صفر.
+Aumente para criar mais curvas na seda de um lado ao outro.|Increase it to add more curves across the silk.|调高可让丝绸从一侧到另一侧呈现更多曲线。|रेशम पर एक सिरे से दूसरे सिरे तक और मोड़ बनाने के लिए इसे बढ़ाएँ।|Auméntalo para crear más curvas de un lado a otro de la seda.|ارفع القيمة لزيادة عدد الانحناءات على امتداد الحرير.
+Muda quanto os graves ampliam a segunda ondulação da seda.|Adjusts how much the bass amplifies the second ripple in the silk.|调整低音对丝绸第二道波纹的增强幅度。|तय करता है कि बास से रेशम की दूसरी लहर कितनी बढ़े।|Ajusta cuánto amplifican los graves la segunda ondulación de la seda.|يضبط مقدار تضخيم الجهير للتموّج الثاني في الحرير.
+Aumente para aproximar as cristas na seda lisa.|Increase it to bring the ridges of the smooth silk closer together.|调高可让光滑丝绸上的波峰更密集。|चिकने रेशम की लहरों के शिखरों को पास लाने के लिए इसे बढ़ाएँ।|Auméntalo para acercar las crestas de la seda lisa.|ارفع القيمة لتقريب قمم التموجات على الحرير الأملس.
+Inverte ou acelera o deslizamento das dobras da seda lisa.|Reverses or speeds up the sliding folds of smooth silk.|反转光滑丝绸上褶皱的滑动方向或加快滑动。|चिकने रेशम की सिलवटों के खिसकने की दिशा उलटता है या गति बढ़ाता है।|Invierte o acelera el deslizamiento de los pliegues de la seda lisa.|يعكس اتجاه انزلاق طيّات الحرير الأملس أو يزيد سرعتها.
+Ajusta o espaçamento das cristas no padrão espelhado.|Adjusts the spacing between ridges in the mirrored pattern.|调整镜像图案中波峰的间距。|प्रतिबिंबित पैटर्न में शिखरों की दूरी तय करता है।|Ajusta la separación entre las crestas del patrón reflejado.|يضبط المسافة بين القمم في النمط المتناظر.
+Ajusta o espaçamento das cristas no padrão diagonal.|Adjusts the spacing between ridges in the diagonal pattern.|调整斜向图案中波峰的间距。|तिरछे पैटर्न में शिखरों की दूरी तय करता है।|Ajusta la separación entre las crestas del patrón diagonal.|يضبط المسافة بين القمم في النمط القطري.
+Ajusta o espaçamento das cristas no padrão de dois focos.|Adjusts the spacing between ridges in the dual-focus pattern.|调整双焦点图案中波峰的间距。|दो केंद्रों वाले पैटर्न में शिखरों की दूरी तय करता है।|Ajusta la separación entre las crestas del patrón de doble foco.|يضبط المسافة بين القمم في النمط ثنائي البؤرة.
+Ajusta as ondas da camada transversal quando ela está ativa.|Adjusts the waves in the cross layer when it’s active.|调整已启用的交叉图层中的波纹。|आड़ी लेयर चालू होने पर उसकी लहरें बदलता है।|Ajusta las ondas de la capa transversal cuando está activa.|يضبط موجات الطبقة العرضية عند تفعيلها.
+Ajusta a luz da camada transversal sem alterar a primeira camada.|Adjusts the light in the cross layer without affecting the first layer.|调整交叉图层的光照，不影响第一层。|पहली लेयर को बदले बिना आड़ी लेयर की रोशनी बदलता है।|Ajusta la luz de la capa transversal sin alterar la primera capa.|يضبط إضاءة الطبقة العرضية من دون تغيير الطبقة الأولى.
+Inverta ou acelere a passagem do brilho que percorre as cristas.|Reverse or speed up the glow that travels along the ridges.|反转光亮沿波峰移动的方向或加快移动。|शिखरों पर चलती चमक की दिशा उलटें या गति बढ़ाएँ।|Invierte o acelera el brillo que recorre las crestas.|اعكس اتجاه الوهج الذي يسري على القمم أو زِد سرعته.
+Controla o escurecimento da borda quando a vinheta está ligada.|Controls how much the edges darken when the vignette is on.|启用暗角时，控制画面边缘变暗的程度。|विन्येट चालू होने पर किनारों का गहरापन तय करता है।|Controla cuánto se oscurecen los bordes al activar el viñeteado.|يتحكّم في درجة تعتيم الحواف عند تفعيل التأثير.
+Altera a cor turquesa nas regiões menos iluminadas.|Changes the turquoise in darker areas.|调整暗部的青绿色。|कम रोशनी वाले हिस्सों का फ़िरोज़ी रंग बदलता है।|Cambia el turquesa de las zonas menos iluminadas.|يغيّر اللون الفيروزي في المناطق الأقل إضاءة.
+Altera a cor turquesa nas regiões iluminadas.|Changes the turquoise in bright areas.|调整亮部的青绿色。|रोशन हिस्सों का फ़िरोज़ी रंग बदलता है।|Cambia el turquesa de las zonas iluminadas.|يغيّر اللون الفيروزي في المناطق المضيئة.
+Altera a cor rosa nas regiões menos iluminadas.|Changes the pink in darker areas.|调整暗部的粉色。|कम रोशनी वाले हिस्सों का गुलाबी रंग बदलता है।|Cambia el rosa de las zonas menos iluminadas.|يغيّر اللون الوردي في المناطق الأقل إضاءة.
+Altera a cor rosa nas regiões iluminadas.|Changes the pink in bright areas.|调整亮部的粉色。|रोशन हिस्सों का गुलाबी रंग बदलता है।|Cambia el rosa de las zonas iluminadas.|يغيّر اللون الوردي في المناطق المضيئة.
+Tinge as regiões por trás das ondas mais escuras.|Tints the areas behind the darker waves.|为较暗波纹后的区域着色。|गहरी लहरों के पीछे के हिस्सों को रंगता है।|Tiñe las zonas que quedan detrás de las ondas más oscuras.|يلوّن المناطق خلف الموجات الأغمق.
+Tinge as regiões por trás das ondas mais acesas.|Tints the areas behind the brighter waves.|为较亮波纹后的区域着色。|चमकीली लहरों के पीछे के हिस्सों को रंगता है।|Tiñe las zonas que quedan detrás de las ondas más luminosas.|يلوّن المناطق خلف الموجات الأكثر سطوعًا.
+Aumenta a profundidade aparente das ondas.|Makes the waves look deeper.|让波纹看起来更深。|लहरों को और गहरा दिखाता है।|Hace que las ondas parezcan más profundas.|يجعل الموجات تبدو أعمق.
+Intensifica a variação das cores ao longo das ondas.|Makes color changes along the waves more pronounced.|增强沿波纹的色彩变化。|लहरों के साथ बदलते रंगों का अंतर बढ़ाता है।|Intensifica los cambios de color a lo largo de las ondas.|يُبرز تغيّر الألوان على امتداد الموجات.
+Muda a influência do áudio sobre as ondas.|Adjusts how much the audio affects the waves.|调整音频对波纹的影响程度。|लहरों पर ऑडियो का असर तय करता है।|Ajusta la influencia del audio en las ondas.|يضبط مدى تأثير الصوت في الموجات.
+Aproxime a cena pelo centro ou abra o enquadramento.|Zoom in on the center of the scene or widen the view.|以画面中心为基准放大，或缩小以扩大视野。|दृश्य के केंद्र पर ज़ूम इन करें या पूरा नज़ारा देखने के लिए ज़ूम आउट करें।|Acerca la escena desde el centro o amplía el encuadre.|قرّب المشهد من المركز أو وسّع مجال الرؤية.
+Escolha o ponto de partida do ciclo de cor da seda.|Choose where the silk’s color cycle starts.|选择丝绸色彩循环的起点。|रेशम का रंग चक्र कहाँ से शुरू हो, यह चुनें।|Elige el punto de partida del ciclo de color de la seda.|اختر نقطة بداية دورة ألوان الحرير.
+Controla a ondulação que a nota desenha no traço da espiral.|Controls the ripple each note adds to the spiral stroke.|控制每个音符在螺旋笔画上产生的波纹。|हर सुर से सर्पिल रेखा में उठने वाली लहर तय करता है।|Controla la ondulación que dibuja cada nota en el trazo de la espiral.|يتحكّم في التموّج الذي ترسمه كل نغمة على الخط الحلزوني.
+Ajusta quanto as notas engrossam os traços de espiral.|Adjusts how much the notes thicken the spiral strokes.|调整音符让螺旋笔画变粗的幅度。|तय करता है कि सुरों से सर्पिल रेखाएँ कितनी मोटी हों।|Ajusta cuánto engrosan las notas los trazos de la espiral.|يضبط مقدار زيادة سماكة الخطوط الحلزونية مع النغمات.
+Aumenta a expansão da tinta quando a opção de tinta espalhada está ligada.|Increases how far the ink spreads when ink spread is enabled.|启用墨水扩散时，增大墨迹的扩散范围。|स्याही फैलाने का विकल्प चालू हो तो उसका फैलाव बढ़ाता है।|Aumenta la expansión de la tinta cuando está activada la opción de tinta extendida.|يزيد مدى انتشار الحبر عند تفعيل خيار الانتشار.
+Controla a velocidade com que os traços desbotam com a opção ligada.|Controls how fast the strokes fade when this option is on.|启用此选项时，控制笔画淡出的速度。|यह विकल्प चालू होने पर रेखाओं के फीके पड़ने की गति तय करता है।|Controla la rapidez con que se desvanecen los trazos al activar la opción.|يتحكّم في سرعة تلاشي الخطوط عند تفعيل هذا الخيار.
+Ajusta o grão do papel quadrado sem mudar a cor do grafite.|Adjusts the grain of the square sheet of paper without changing the graphite color.|调整方形纸张的颗粒感，不改变石墨的颜色。|ग्रेफ़ाइट का रंग बदले बिना चौकोर कागज़ के कणों की बनावट बदलता है।|Ajusta el grano del papel cuadrado sin cambiar el color del grafito.|يضبط حبيبات الورقة المربّعة من دون تغيير لون الغرافيت.
+Frequência|Frequency|频率|आवृत्ति|Frecuencia|التردد
+Giro|Spin|旋转|घुमाव|Giro|الدوران
+Harmonia|Harmony|和声|सुरों का मेल|Armonía|الانسجام
+Voltas|Turns|圈数|चक्कर|Vueltas|اللفّات
+fração|fraction|比例|अंश|fracción|كسر
+unid. da cena|scene units|场景单位|दृश्य की इकाइयाँ|unid. de escena|وحدات المشهد
+rad/unid.|rad/unit|弧度/单位|रेडियन/इकाई|rad/unidad|راديان/وحدة
+barras|bars|条|बार|barras|أعمدة
+vermelho|red|红色|लाल|rojo|أحمر
+verde|green|绿色|हरा|verde|أخضر
+azul|blue|蓝色|नीला|azul|أزرق
+Segure para ver {name}. Solte para voltar aos seus ajustes.|Hold to preview {name}. Release to return to your settings.|按住可预览 {name}，松开即可恢复当前设置。|{name} का प्रीव्यू देखने के लिए दबाए रखें। अपनी सेटिंग पर लौटने के लिए छोड़ें।|Mantén pulsado para ver {name}. Suelta para volver a tus ajustes.|اضغط مطولًا لمعاينة {name}. ارفع إصبعك للعودة إلى إعداداتك.
+Restaurar {label}|Reset {label}|重置{label}|{label} रीसेट करें|Restablecer {label}|إعادة ضبط {label}
+Bloquear {label}|Lock {label}|锁定{label}|{label} लॉक करें|Bloquear {label}|قفل {label}
+Faixa sugerida de {min} a {max}.|Suggested range from {min} to {max}.|建议范围为 {min} 至 {max}。|सुझाई गई सीमा {min} से {max} तक है।|Rango recomendado de {min} a {max}.|النطاق المقترح من {min} إلى {max}.
+De {min} a {max}.|From {min} to {max}.|范围为 {min} 至 {max}。|{min} से {max} तक।|De {min} a {max}.|من {min} إلى {max}.
+Limites de {min} a {max}.|Limits from {min} to {max}.|上下限为 {min} 和 {max}。|सीमा {min} से {max} तक है।|Límites de {min} a {max}.|الحدود من {min} إلى {max}.
+Segure Shift para ajuste fino.|Hold Shift for fine adjustments.|按住 Shift 键微调。|बारीकी से बदलाव करने के लिए Shift दबाए रखें।|Mantén pulsada la tecla Shift para un ajuste preciso.|اضغط مطولًا على Shift للضبط الدقيق.
+Volta a {value} sem alterar os demais controles.|Reset to {value} and leave the other controls unchanged.|恢复为 {value}，其他控件保持不变。|बाकी सेटिंग बदले बिना {value} पर लौटें।|Vuelve a {value} sin cambiar los demás controles.|العودة إلى {value} دون تغيير بقية عناصر التحكم.
+Aplicado {value}|Applied {value}|已应用 {value}|{value} लागू किया गया|Se aplicó {value}|تم تطبيق {value}
+Movimento de {label}|Motion for {label}|{label}的动态变化|{label} की गति|Movimiento de {label}|حركة {label}
+Base|Base|基准值|आधार|Base|القيمة الأساسية
+Banda anterior|Previous band|上一个频段|पिछला बैंड|Banda anterior|النطاق السابق
+Próxima banda|Next band|下一个频段|अगला बैंड|Banda siguiente|النطاق التالي
+{count} ponto · {width} Hz por ponto|{count} bin · {width} Hz per bin|{count} 个频点 · 每点 {width} Hz|{count} बिन · हर बिन में {width} Hz|{count} punto · {width} Hz por punto|عدد النقاط {count} · {width} هرتز لكل نقطة
+{count} pontos · {width} Hz por ponto|{count} bins · {width} Hz per bin|{count} 个频点 · 每点 {width} Hz|{count} बिन · हर बिन में {width} Hz|{count} puntos · {width} Hz por punto|عدد النقاط {count} · {width} هرتز لكل نقطة
+Segure “{action}” para ver a reação só a essa região.|Hold “{action}” to see the response to this band alone.|按住“{action}”即可只查看此频段的响应。|सिर्फ़ इस बैंड की प्रतिक्रिया देखने के लिए “{action}” दबाए रखें।|Mantén pulsado «{action}» para ver cómo responde solo a esta banda.|اضغط مطولًا على «{action}» لرؤية الاستجابة لهذا النطاق وحده.
+2 cores|2 colors|2 色|2 रंग|2 colores|لونان
+3 cores|3 colors|3 色|3 रंग|3 colores|3 ألوان
+Figura|Shape|图形|आकृति|Figura|الشكل
+Óptica|Optics|光学|प्रकाशिकी|Óptica|البصريات
+Factory New|Factory new|全新出厂|बिलकुल नया|Recién salido de fábrica|جديد من المصنع
+Well Preserved|Well preserved|保养良好|अच्छी हालत में|Bien conservado|بحالة جيدة
+Vintage|Vintage|复古|पुराने अंदाज़ में|Vintage|طراز قديم
+Loose Contact|Loose contact|接触不良|ढीला कनेक्शन|Falso contacto|تلامس متقطع
+Overdrive|Overdrive|过载|ओवरड्राइव|Sobrecarga|تشغيل فوق الطاقة
+Experimental|Experimental|实验性|प्रयोगात्मक|Experimental|تجريبي
+Polar|Polar|极坐标|ध्रुवीय|Polar|قطبي
+Cinematics|Cinematic|电影效果|सिनेमाई|Cinematográfico|سينمائي
+Physical Realism|Physically realistic|物理写实|भौतिक यथार्थवाद|Realismo físico|واقعية فيزيائية
+Polar orbiter + skim|Polar orbit and flyby|极地轨道与掠过|ध्रुवीय कक्षा और पास से उड़ान|Órbita polar y sobrevuelo rasante|مدار قطبي وتحليق منخفض
+Poking the bear with the short stick|Poking the bear with the short stick|用短棍逗熊|छोटी छड़ी से भालू को छेड़ना|Pinchar al oso con un palo corto|استفزاز الدب بعصا قصيرة
+A far away monster|A faraway monster|远方的巨兽|दूर का दैत्य|Un monstruo lejano|وحش بعيد
+Disk surfer|Disk surfer|圆盘冲浪者|डिस्क पर सर्फ़र|Surfista del disco|راكب أمواج القرص
+Black hole scenery|Black hole scenery|黑洞景观|ब्लैक होल का नज़ारा|Paisaje de un agujero negro|مشهد الثقب الأسود
+Ring chase|Ring chase|星环追逐|छल्लों में पीछा|Persecución en los anillos|مطاردة بين الحلقات
+Cassini trip|Cassini trip|卡西尼号之旅|कैसिनी की यात्रा|Viaje de Cassini|رحلة كاسيني
+Ring calm trip|Quiet ride through the rings|静游星环|छल्लों के बीच सुकून भरा सफ़र|Paseo tranquilo entre los anillos|جولة هادئة بين الحلقات
+Amaze trip|Awe-inspiring journey|奇景之旅|अद्भुत सफ़र|Viaje asombroso|رحلة مدهشة
+Tempo de descida|Fall time|下降时间|गिरने का समय|Tiempo de bajada|زمن الهبوط
+Tempo de subida|Rise time|上升时间|उठने का समय|Tiempo de subida|زمن الصعود
+Memória dos fios|Thread memory|丝线记忆|धागों की स्मृति|Memoria de los hilos|ذاكرة الخيوط
+Persistência da tinta|Ink persistence|墨迹留存时间|स्याही टिकने का समय|Persistencia de la tinta|مدة بقاء الحبر
+Travessia|Crossing|穿越|पार करने का समय|Travesía|العبور
+Velocidade nos anéis|Speed through the rings|穿越星环的速度|छल्लों के बीच गति|Velocidad entre los anillos|السرعة بين الحلقات
+Escolha o trajeto e como a nave responde à música.|Choose the route and how the ship reacts to the music.|选择路线以及飞船如何响应音乐。|रास्ता चुनें और तय करें कि संगीत पर जहाज़ कैसे प्रतिक्रिया दे।|Elige la ruta y cómo responde la nave a la música.|اختر المسار وكيفية استجابة المركبة للموسيقى.
+Atraso do giro|Spin delay|旋转延迟|घुमाव में देरी|Retardo del giro|تأخير الدوران
+Persistência da seda|Silk persistence|丝绸留存时间|रेशम टिकने का समय|Persistencia de la seda|مدة بقاء الحرير
+Salvar guarda os ajustes deste visual no computador. Mudar o padrão prepara a próxima publicação do PutsPuts.|Save stores this visual’s settings on your computer. Changing the default prepares the next PutsPuts release.|保存会将此视觉效果的设置存到电脑上。修改默认值将用于下一次发布的 PutsPuts。|सहेजने पर इस दृश्य की सेटिंग आपके कंप्यूटर पर रहती है। डिफ़ॉल्ट बदलने का असर PutsPuts के अगले संस्करण में दिखेगा।|Guardar conserva los ajustes de este visual en tu equipo. El nuevo valor predeterminado se usará en la próxima publicación de PutsPuts.|يحفظ زر الحفظ إعدادات هذا المشهد على جهازك. ويسري تغيير الإعداد الافتراضي عند نشر الإصدار التالي من PutsPuts.
+Ondas harmônicas|Harmonic Waves|谐波|हार्मोनिक तरंगें|Ondas armónicas|موجات توافقية
+Arte com fios|String Art|绕线画|धागों की कला|Arte con hilos|فن الخيوط
+Atlas de linhas|Line Atlas|线条图谱|रेखाओं का मानचित्र|Atlas de líneas|أطلس الخطوط
+Jardim japonês|Japanese Garden|日式庭园|जापानी बगीचा|Jardín japonés|حديقة يابانية
+Primeira escuta|First listen|初次聆听|पहली बार सुनें|Primera escucha|الاستماع الأول
+Pintura sonora|Sound painting|声音绘画|ध्वनि चित्रकारी|Pintura sonora|الرسم بالصوت
+Mandala líquida|Liquid mandala|流体曼陀罗|तरल मंडल|Mandala líquida|ماندالا سائلة
+Tinta mineral|Mineral ink|矿物墨水|खनिज स्याही|Tinta mineral|حبر معدني
+Tinta e luz|Ink and light|墨与光|स्याही और प्रकाश|Tinta y luz|حبر وضوء
+Blocos laterais|Lateral blocks|两侧色块|पार्श्व खंड|Bloques laterales|كتل جانبية
+Violão|Guitar|吉他|गिटार|Guitarra|الغيتار
+Bordado|Embroidery|刺绣|कढ़ाई|Bordado|تطريز
+Mundos em movimento|Worlds in motion|流动的世界|बदलती दुनिया|Mundos en movimiento|عوالم متحركة
+Viagem pelos anéis|A journey through the rings|穿越星环|वलयों की यात्रा|Viaje por los anillos|رحلة عبر الحلقات
+Distrito neon|Neon district|霓虹街区|नीयन इलाका|Distrito de neón|حي النيون
+Corrente de fósforo|Phosphor current|磷光流|फ़ॉस्फ़र धारा|Corriente de fósforo|تيار فسفوري
+Estuário elétrico|Electric estuary|电光河口|विद्युत मुहाना|Estuario eléctrico|مصب كهربائي
+Maré cromática|Chromatic tide|彩色潮汐|रंगों का ज्वार|Marea cromática|مدّ لوني
+Grade de pressão|Pressure grid|压力网格|दबाव ग्रिड|Rejilla de presión|شبكة الضغط
+Órbita espectral|Spectral orbit|频谱轨道|स्पेक्ट्रम कक्षा|Órbita espectral|مدار طيفي
+Planos de som|Sound planes|声音平面|ध्वनि की परतें|Planos de sonido|مستويات الصوت
+Opala|Opal|蛋白石|ओपल|Ópalo|أوبال
+Jardim fractal|Fractal garden|分形花园|फ्रैक्टल उद्यान|Jardín fractal|حديقة كسورية
+Deriva estelar|Stellar drift|星际漂流|तारों का बहाव|Deriva estelar|انجراف نجمي
+Laser na fumaça|Laser in smoke|烟雾激光|धुएँ में लेज़र|Láser en el humo|ليزر في الدخان
+Corredor de luz|Corridor of light|光之长廊|प्रकाश गलियारा|Pasillo de luz|ممر ضوئي
+Dobra estelar|Star warp|星际跃迁|तारकीय मोड़|Curvatura estelar|انحناء نجمي
+Seda|Silk|丝绸|रेशम|Seda|حرير
+Vitral|Stained glass|彩色玻璃|रंगीन काँच|Vitral|زجاج معشّق
+Tear espectral|Spectral loom|频谱织机|स्पेक्ट्रम का करघा|Telar espectral|منسج طيفي
+Rosas luminosas|Luminous roses|发光玫瑰|चमकते गुलाब|Rosas luminosas|ورود مضيئة
+Tinta permanente|Permanent ink|永久墨水|स्थायी स्याही|Tinta permanente|حبر دائم
+Bass Spin néon|Neon Bass Spin|霓虹 Bass Spin|नियॉन Bass Spin|Bass Spin de neón|Bass Spin بالنيون
+Orbital|Orbital|轨道|कक्षीय|Orbital|مدارية
+Picos orbitais|Orbital peaks|环绕群峰|परिक्रमा करती चोटियाँ|Picos orbitales|قمم مدارية
+Canos 3D|3D Pipes|3D 管道|3D पाइप|Tuberías 3D|أنابيب ثلاثية الأبعاد
+Osciloscópio CRT|CRT oscilloscope|CRT 示波器|CRT ऑसिलोस्कोप|Osciloscopio CRT|راسم CRT
+Vórtice de fósforo|Phosphor vortex|磷光漩涡|फ़ॉस्फ़र भँवर|Vórtice de fósforo|دوامة فسفورية
+Plasma líquido|Liquid plasma|流体等离子|तरल प्लाज़्मा|Plasma líquido|بلازما سائلة
+Túnel cromático|Color tunnel|彩色隧道|रंग सुरंग|Túnel de color|نفق لوني
+Micélio|Mycelium|菌丝体|मायसीलियम|Micelio|الغزل الفطري
+Veludo e vinho|Velvet and wine|丝绒与葡萄酒|मखमल और वाइन|Terciopelo y vino|مخمل ونبيذ
+Âmbar e negroni|Amber and Negroni|琥珀与内格罗尼|अंबर और नेग्रोनी|Ámbar y negroni|كهرمان ونيغروني
+Cóclea 3D|3D cochlea|三维耳蜗|3D कर्णावर्त|Cóclea 3D|قوقعة ثلاثية الأبعاد
+Espectrograma|Spectrogram|声谱图|स्पेक्ट्रोग्राम|Espectrograma|مخطط طيفي
+Trama estéreo|Stereo weave|立体声编织|स्टीरियो बुनावट|Trama estéreo|نسيج ستيريو
+Picos de tinta|Ink peaks|墨色山峰|स्याही की चोटियाँ|Picos de tinta|قمم الحبر
+Sismógrafo|Seismograph|地震仪|भूकंपलेखी|Sismógrafo|راسم الزلازل
+Trama 70|’70s weave|七十年代织纹|सत्तर के दशक की बुनावट|Trama de los 70|نسيج السبعينيات
+Íris de vidro|Glass iris|玻璃虹膜|काँच की पुतली|Iris de vidrio|قزحية زجاجية
+Octogramas|Octagrams|八角星|आठ नोक वाले तारे|Octagramas|نجوم ثمانية
+Sirenes|Sirens|警灯|सायरन|Sirenas|صفّارات الإنذار
+Fractais vivos|Living fractals|鲜活分形|जीवंत फ़्रैक्टल|Fractales vivos|أشكال كسيرية حيّة
+Terreno neon|Neon terrain|霓虹地形|नियॉन भूभाग|Terreno de neón|تضاريس النيون
+Geométrico|Geometric|几何|ज्यामितीय|Geométrico|هندسي
+Caleidoscópio|Kaleidoscope|万花筒|बहुरूपदर्शी|Caleidoscopio|مشكال
+Zen|Zen|禅意|ज़ेन|Zen|زين
+Espaço sideral|Outer space|太空|अंतरिक्ष|Espacio exterior|الفضاء الخارجي
+Configuração de fábrica|Factory settings|出厂设置|मूल सेटिंग|Ajustes de fábrica|إعدادات المصنع
+Sombra turquesa da seda · vermelho|Turquoise silk shadow · red|丝绸青绿阴影 · 红色|रेशम की फ़िरोज़ी छाया · लाल|Sombra turquesa de la seda · rojo|ظلّ الحرير الفيروزي · أحمر
+Sombra turquesa da seda · verde|Turquoise silk shadow · green|丝绸青绿阴影 · 绿色|रेशम की फ़िरोज़ी छाया · हरा|Sombra turquesa de la seda · verde|ظلّ الحرير الفيروزي · أخضر
+Sombra turquesa da seda · azul|Turquoise silk shadow · blue|丝绸青绿阴影 · 蓝色|रेशम की फ़िरोज़ी छाया · नीला|Sombra turquesa de la seda · azul|ظلّ الحرير الفيروزي · أزرق
+Luz turquesa da seda · vermelho|Turquoise silk light · red|丝绸青绿亮部 · 红色|रेशम पर फ़िरोज़ी रोशनी · लाल|Luz turquesa de la seda · rojo|ضوء الحرير الفيروزي · أحمر
+Luz turquesa da seda · verde|Turquoise silk light · green|丝绸青绿亮部 · 绿色|रेशम पर फ़िरोज़ी रोशनी · हरा|Luz turquesa de la seda · verde|ضوء الحرير الفيروزي · أخضر
+Luz turquesa da seda · azul|Turquoise silk light · blue|丝绸青绿亮部 · 蓝色|रेशम पर फ़िरोज़ी रोशनी · नीला|Luz turquesa de la seda · azul|ضوء الحرير الفيروزي · أزرق
+Sombra rosa da seda · vermelho|Pink silk shadow · red|丝绸粉色阴影 · 红色|रेशम की गुलाबी छाया · लाल|Sombra rosa de la seda · rojo|ظلّ الحرير الوردي · أحمر
+Sombra rosa da seda · verde|Pink silk shadow · green|丝绸粉色阴影 · 绿色|रेशम की गुलाबी छाया · हरा|Sombra rosa de la seda · verde|ظلّ الحرير الوردي · أخضر
+Sombra rosa da seda · azul|Pink silk shadow · blue|丝绸粉色阴影 · 蓝色|रेशम की गुलाबी छाया · नीला|Sombra rosa de la seda · azul|ظلّ الحرير الوردي · أزرق
+Luz rosa da seda · vermelho|Pink silk light · red|丝绸粉色亮部 · 红色|रेशम पर गुलाबी रोशनी · लाल|Luz rosa de la seda · rojo|ضوء الحرير الوردي · أحمر
+Luz rosa da seda · verde|Pink silk light · green|丝绸粉色亮部 · 绿色|रेशम पर गुलाबी रोशनी · हरा|Luz rosa de la seda · verde|ضوء الحرير الوردي · أخضر
+Luz rosa da seda · azul|Pink silk light · blue|丝绸粉色亮部 · 蓝色|रेशम पर गुलाबी रोशनी · नीला|Luz rosa de la seda · azul|ضوء الحرير الوردي · أزرق
+Fundo escuro da seda · vermelho|Dark silk background · red|丝绸深色背景 · 红色|रेशम की गहरी पृष्ठभूमि · लाल|Fondo oscuro de la seda · rojo|خلفية الحرير الداكنة · أحمر
+Fundo escuro da seda · verde|Dark silk background · green|丝绸深色背景 · 绿色|रेशम की गहरी पृष्ठभूमि · हरा|Fondo oscuro de la seda · verde|خلفية الحرير الداكنة · أخضر
+Fundo escuro da seda · azul|Dark silk background · blue|丝绸深色背景 · 蓝色|रेशम की गहरी पृष्ठभूमि · नीला|Fondo oscuro de la seda · azul|خلفية الحرير الداكنة · أزرق
+Fundo claro da seda · vermelho|Light silk background · red|丝绸浅色背景 · 红色|रेशम की हल्की पृष्ठभूमि · लाल|Fondo claro de la seda · rojo|خلفية الحرير الفاتحة · أحمر
+Fundo claro da seda · verde|Light silk background · green|丝绸浅色背景 · 绿色|रेशम की हल्की पृष्ठभूमि · हरा|Fondo claro de la seda · verde|خلفية الحرير الفاتحة · أخضر
+Fundo claro da seda · azul|Light silk background · blue|丝绸浅色背景 · 蓝色|रेशम की हल्की पृष्ठभूमि · नीला|Fondo claro de la seda · azul|خلفية الحرير الفاتحة · أزرق
+Papel claro da espiral · vermelho|Spiral paper in light mode · red|浅色模式螺旋画纸 · 红色|लाइट मोड में सर्पिल का काग़ज़ · लाल|Papel de la espiral en modo claro · rojo|ورق اللولب في الوضع الفاتح · أحمر
+Papel claro da espiral · verde|Spiral paper in light mode · green|浅色模式螺旋画纸 · 绿色|लाइट मोड में सर्पिल का काग़ज़ · हरा|Papel de la espiral en modo claro · verde|ورق اللولب في الوضع الفاتح · أخضر
+Papel claro da espiral · azul|Spiral paper in light mode · blue|浅色模式螺旋画纸 · 蓝色|लाइट मोड में सर्पिल का काग़ज़ · नीला|Papel de la espiral en modo claro · azul|ورق اللولب في الوضع الفاتح · أزرق
+Papel noturno da espiral · vermelho|Spiral paper in night mode · red|夜间模式螺旋画纸 · 红色|नाइट मोड में सर्पिल का काग़ज़ · लाल|Papel de la espiral en modo nocturno · rojo|ورق اللولب في الوضع الليلي · أحمر
+Papel noturno da espiral · verde|Spiral paper in night mode · green|夜间模式螺旋画纸 · 绿色|नाइट मोड में सर्पिल का काग़ज़ · हरा|Papel de la espiral en modo nocturno · verde|ورق اللولب في الوضع الليلي · أخضر
+Papel noturno da espiral · azul|Spiral paper in night mode · blue|夜间模式螺旋画纸 · 蓝色|नाइट मोड में सर्पिल का काग़ज़ · नीला|Papel de la espiral en modo nocturno · azul|ورق اللولب في الوضع الليلي · أزرق
+Grafite claro da espiral · vermelho|Spiral graphite in light mode · red|浅色模式螺旋铅笔色 · 红色|लाइट मोड में सर्पिल का ग्रेफ़ाइट · लाल|Grafito de la espiral en modo claro · rojo|غرافيت اللولب في الوضع الفاتح · أحمر
+Grafite claro da espiral · verde|Spiral graphite in light mode · green|浅色模式螺旋铅笔色 · 绿色|लाइट मोड में सर्पिल का ग्रेफ़ाइट · हरा|Grafito de la espiral en modo claro · verde|غرافيت اللولب في الوضع الفاتح · أخضر
+Grafite claro da espiral · azul|Spiral graphite in light mode · blue|浅色模式螺旋铅笔色 · 蓝色|लाइट मोड में सर्पिल का ग्रेफ़ाइट · नीला|Grafito de la espiral en modo claro · azul|غرافيت اللولب في الوضع الفاتح · أزرق
+Grafite noturno da espiral · vermelho|Spiral graphite in night mode · red|夜间模式螺旋铅笔色 · 红色|नाइट मोड में सर्पिल का ग्रेफ़ाइट · लाल|Grafito de la espiral en modo nocturno · rojo|غرافيت اللولب في الوضع الليلي · أحمر
+Grafite noturno da espiral · verde|Spiral graphite in night mode · green|夜间模式螺旋铅笔色 · 绿色|नाइट मोड में सर्पिल का ग्रेफ़ाइट · हरा|Grafito de la espiral en modo nocturno · verde|غرافيت اللولب في الوضع الليلي · أخضر
+Grafite noturno da espiral · azul|Spiral graphite in night mode · blue|夜间模式螺旋铅笔色 · 蓝色|नाइट मोड में सर्पिल का ग्रेफ़ाइट · नीला|Grafito de la espiral en modo nocturno · azul|غرافيت اللولب في الوضع الليلي · أزرق
+Papel dos fios · vermelho|Thread drawing paper · red|丝线画纸 · 红色|धागों के चित्र का काग़ज़ · लाल|Papel del dibujo de hilos · rojo|ورق رسم الخيوط · أحمر
+Papel dos fios · verde|Thread drawing paper · green|丝线画纸 · 绿色|धागों के चित्र का काग़ज़ · हरा|Papel del dibujo de hilos · verde|ورق رسم الخيوط · أخضر
+Papel dos fios · azul|Thread drawing paper · blue|丝线画纸 · 蓝色|धागों के चित्र का काग़ज़ · नीला|Papel del dibujo de hilos · azul|ورق رسم الخيوط · أزرق
+Tinta da composição · vermelho|Composition ink · red|画面墨色 · 红色|रचना की स्याही · लाल|Tinta de la composición · rojo|حبر التكوين · أحمر
+Tinta da composição · verde|Composition ink · green|画面墨色 · 绿色|रचना की स्याही · हरा|Tinta de la composición · verde|حبر التكوين · أخضر
+Tinta da composição · azul|Composition ink · blue|画面墨色 · 蓝色|रचना की स्याही · नीला|Tinta de la composición · azul|حبر التكوين · أزرق
+Fundo do estudo de torres · vermelho|Tower study background · red|高塔习作背景 · 红色|मीनारों के अध्ययन की पृष्ठभूमि · लाल|Fondo del estudio de torres · rojo|خلفية دراسة الأبراج · أحمر
+Fundo do estudo de torres · verde|Tower study background · green|高塔习作背景 · 绿色|मीनारों के अध्ययन की पृष्ठभूमि · हरा|Fondo del estudio de torres · verde|خلفية دراسة الأبراج · أخضر
+Fundo do estudo de torres · azul|Tower study background · blue|高塔习作背景 · 蓝色|मीनारों के अध्ययन की पृष्ठभूमि · नीला|Fondo del estudio de torres · azul|خلفية دراسة الأبراج · أزرق
+Seda solar · vermelho|Solar silk · red|阳光丝绸 · 红色|सौर रेशम · लाल|Seda solar · rojo|الحرير الشمسي · أحمر
+Seda solar · verde|Solar silk · green|阳光丝绸 · 绿色|सौर रेशम · हरा|Seda solar · verde|الحرير الشمسي · أخضر
+Seda solar · azul|Solar silk · blue|阳光丝绸 · 蓝色|सौर रेशम · नीला|Seda solar · azul|الحرير الشمسي · أزرق
+Seda âmbar · vermelho|Amber Silk · red|琥珀丝绸 · 红色|अंबर रेशम · लाल|Seda ámbar · rojo|حرير كهرماني · أحمر
+Seda âmbar · verde|Amber Silk · green|琥珀丝绸 · 绿色|अंबर रेशम · हरा|Seda ámbar · verde|حرير كهرماني · أخضر
+Seda âmbar · azul|Amber Silk · blue|琥珀丝绸 · 蓝色|अंबर रेशम · नीला|Seda ámbar · azul|حرير كهرماني · أزرق
+Sombra da nebulosa · vermelho|Nebula shadow · red|星云阴影 · 红色|नीहारिका की छाया · लाल|Sombra de la nebulosa · rojo|ظلّ السديم · أحمر
+Sombra da nebulosa · verde|Nebula shadow · green|星云阴影 · 绿色|नीहारिका की छाया · हरा|Sombra de la nebulosa · verde|ظلّ السديم · أخضر
+Sombra da nebulosa · azul|Nebula shadow · blue|星云阴影 · 蓝色|नीहारिका की छाया · नीला|Sombra de la nebulosa · azul|ظلّ السديم · أزرق
+Fundo do estudo oceânico · vermelho|Ocean study background · red|海洋习作背景 · 红色|महासागर के अध्ययन की पृष्ठभूमि · लाल|Fondo del estudio oceánico · rojo|خلفية دراسة المحيط · أحمر
+Fundo do estudo oceânico · verde|Ocean study background · green|海洋习作背景 · 绿色|महासागर के अध्ययन की पृष्ठभूमि · हरा|Fondo del estudio oceánico · verde|خلفية دراسة المحيط · أخضر
+Fundo do estudo oceânico · azul|Ocean study background · blue|海洋习作背景 · 蓝色|महासागर के अध्ययन की पृष्ठभूमि · नीला|Fondo del estudio oceánico · azul|خلفية دراسة المحيط · أزرق
+Fundo do dueto · vermelho|Duet background · red|二重奏背景 · 红色|युगल की पृष्ठभूमि · लाल|Fondo del dúo · rojo|خلفية الثنائي · أحمر
+Fundo do dueto · verde|Duet background · green|二重奏背景 · 绿色|युगल की पृष्ठभूमि · हरा|Fondo del dúo · verde|خلفية الثنائي · أخضر
+Fundo do dueto · azul|Duet background · blue|二重奏背景 · 蓝色|युगल की पृष्ठभूमि · नीला|Fondo del dúo · azul|خلفية الثنائي · أزرق
+Fundo do estudo de lâminas · vermelho|Blade study background · red|叶片习作背景 · 红色|ब्लेड के अध्ययन की पृष्ठभूमि · लाल|Fondo del estudio de láminas · rojo|خلفية دراسة الشفرات · أحمر
+Fundo do estudo de lâminas · verde|Blade study background · green|叶片习作背景 · 绿色|ब्लेड के अध्ययन की पृष्ठभूमि · हरा|Fondo del estudio de láminas · verde|خلفية دراسة الشفرات · أخضر
+Fundo do estudo de lâminas · azul|Blade study background · blue|叶片习作背景 · 蓝色|ब्लेड के अध्ययन की पृष्ठभूमि · नीला|Fondo del estudio de láminas · azul|خلفية دراسة الشفرات · أزرق
+Fundo das correntes · vermelho|Currents background · red|流动背景 · 红色|धाराओं की पृष्ठभूमि · लाल|Fondo de las corrientes · rojo|خلفية التيارات · أحمر
+Fundo das correntes · verde|Currents background · green|流动背景 · 绿色|धाराओं की पृष्ठभूमि · हरा|Fondo de las corrientes · verde|خلفية التيارات · أخضر
+Fundo das correntes · azul|Currents background · blue|流动背景 · 蓝色|धाराओं की पृष्ठभूमि · नीला|Fondo de las corrientes · azul|خلفية التيارات · أزرق
+Asfalto da cidade · vermelho|City asphalt · red|城市沥青路面 · 红色|शहर की डामर सड़क · लाल|Asfalto de la ciudad · rojo|إسفلت المدينة · أحمر
+Asfalto da cidade · verde|City asphalt · green|城市沥青路面 · 绿色|शहर की डामर सड़क · हरा|Asfalto de la ciudad · verde|إسفلت المدينة · أخضر
+Asfalto da cidade · azul|City asphalt · blue|城市沥青路面 · 蓝色|शहर की डामर सड़क · नीला|Asfalto de la ciudad · azul|إسفلت المدينة · أزرق
+Estrelas turquesa · vermelho|Turquoise stars · red|青绿色星星 · 红色|फ़िरोज़ी तारे · लाल|Estrellas turquesa · rojo|نجوم فيروزية · أحمر
+Estrelas turquesa · verde|Turquoise stars · green|青绿色星星 · 绿色|फ़िरोज़ी तारे · हरा|Estrellas turquesa · verde|نجوم فيروزية · أخضر
+Estrelas turquesa · azul|Turquoise stars · blue|青绿色星星 · 蓝色|फ़िरोज़ी तारे · नीला|Estrellas turquesa · azul|نجوم فيروزية · أزرق
+Estrelas claras · vermelho|Bright stars · red|明亮星星 · 红色|चमकीले तारे · लाल|Estrellas brillantes · rojo|نجوم ساطعة · أحمر
+Estrelas claras · verde|Bright stars · green|明亮星星 · 绿色|चमकीले तारे · हरा|Estrellas brillantes · verde|نجوم ساطعة · أخضر
+Estrelas claras · azul|Bright stars · blue|明亮星星 · 蓝色|चमकीले तारे · नीला|Estrellas brillantes · azul|نجوم ساطعة · أزرق
+Halo dourado · vermelho|Golden halo · red|金色光晕 · 红色|सुनहरा आभामंडल · लाल|Halo dorado · rojo|هالة ذهبية · أحمر
+Halo dourado · verde|Golden halo · green|金色光晕 · 绿色|सुनहरा आभामंडल · हरा|Halo dorado · verde|هالة ذهبية · أخضر
+Halo dourado · azul|Golden halo · blue|金色光晕 · 蓝色|सुनहरा आभामंडल · नीला|Halo dorado · azul|هالة ذهبية · أزرق
+Papel amarelo · vermelho|Yellow paper · red|黄色纸张 · 红色|पीला काग़ज़ · लाल|Papel amarillo · rojo|ورق أصفر · أحمر
+Papel amarelo · verde|Yellow paper · green|黄色纸张 · 绿色|पीला काग़ज़ · हरा|Papel amarillo · verde|ورق أصفر · أخضر
+Papel amarelo · azul|Yellow paper · blue|黄色纸张 · 蓝色|पीला काग़ज़ · नीला|Papel amarillo · azul|ورق أصفر · أزرق
+Papel pêssego · vermelho|Peach paper · red|桃色纸张 · 红色|आड़ू रंग का काग़ज़ · लाल|Papel color melocotón · rojo|ورق خوخي · أحمر
+Papel pêssego · verde|Peach paper · green|桃色纸张 · 绿色|आड़ू रंग का काग़ज़ · हरा|Papel color melocotón · verde|ورق خوخي · أخضر
+Papel pêssego · azul|Peach paper · blue|桃色纸张 · 蓝色|आड़ू रंग का काग़ज़ · नीला|Papel color melocotón · azul|ورق خوخي · أزرق
+Papel rosa · vermelho|Pink paper · red|粉色纸张 · 红色|गुलाबी काग़ज़ · लाल|Papel rosa · rojo|ورق وردي · أحمر
+Papel rosa · verde|Pink paper · green|粉色纸张 · 绿色|गुलाबी काग़ज़ · हरा|Papel rosa · verde|ورق وردي · أخضر
+Papel rosa · azul|Pink paper · blue|粉色纸张 · 蓝色|गुलाबी काग़ज़ · नीला|Papel rosa · azul|ورق وردي · أزرق
+Papel dourado · vermelho|Gold paper · red|金色纸张 · 红色|सुनहरा काग़ज़ · लाल|Papel dorado · rojo|ورق ذهبي · أحمر
+Papel dourado · verde|Gold paper · green|金色纸张 · 绿色|सुनहरा काग़ज़ · हरा|Papel dorado · verde|ورق ذهبي · أخضر
+Papel dourado · azul|Gold paper · blue|金色纸张 · 蓝色|सुनहरा काग़ज़ · नीला|Papel dorado · azul|ورق ذهبي · أزرق
+Fundo das lâminas · vermelho|Blade background · red|叶片背景 · 红色|ब्लेड की पृष्ठभूमि · लाल|Fondo de las láminas · rojo|خلفية الشفرات · أحمر
+Fundo das lâminas · verde|Blade background · green|叶片背景 · 绿色|ब्लेड की पृष्ठभूमि · हरा|Fondo de las láminas · verde|خلفية الشفرات · أخضر
+Fundo das lâminas · azul|Blade background · blue|叶片背景 · 蓝色|ब्लेड की पृष्ठभूमि · नीला|Fondo de las láminas · azul|خلفية الشفرات · أزرق
+Fundo do painel · vermelho|Panel background · red|面板背景 · 红色|पैनल की पृष्ठभूमि · लाल|Fondo del panel · rojo|خلفية اللوحة · أحمر
+Fundo do painel · verde|Panel background · green|面板背景 · 绿色|पैनल की पृष्ठभूमि · हरा|Fondo del panel · verde|خلفية اللوحة · أخضر
+Fundo do painel · azul|Panel background · blue|面板背景 · 蓝色|पैनल की पृष्ठभूमि · नीला|Fondo del panel · azul|خلفية اللوحة · أزرق
+Luzes atrás do painel · vermelho|Lights behind the panel · red|面板后方灯光 · 红色|पैनल के पीछे की रोशनी · लाल|Luces detrás del panel · rojo|الأضواء خلف اللوحة · أحمر
+Luzes atrás do painel · verde|Lights behind the panel · green|面板后方灯光 · 绿色|पैनल के पीछे की रोशनी · हरा|Luces detrás del panel · verde|الأضواء خلف اللوحة · أخضر
+Luzes atrás do painel · azul|Lights behind the panel · blue|面板后方灯光 · 蓝色|पैनल के पीछे की रोशनी · नीला|Luces detrás del panel · azul|الأضواء خلف اللوحة · أزرق
+Azul da fita · vermelho|Ribbon blue · red|飘带蓝色 · 红色|फ़ीते का नीला रंग · लाल|Azul de la cinta · rojo|أزرق الشريط · أحمر
+Azul da fita · verde|Ribbon blue · green|飘带蓝色 · 绿色|फ़ीते का नीला रंग · हरा|Azul de la cinta · verde|أزرق الشريط · أخضر
+Azul da fita · azul|Ribbon blue · blue|飘带蓝色 · 蓝色|फ़ीते का नीला रंग · नीला|Azul de la cinta · azul|أزرق الشريط · أزرق
+Magenta da fita · vermelho|Ribbon magenta · red|飘带品红色 · 红色|फ़ीते का मैजेंटा रंग · लाल|Magenta de la cinta · rojo|اللون الأرجواني للشريط · أحمر
+Magenta da fita · verde|Ribbon magenta · green|飘带品红色 · 绿色|फ़ीते का मैजेंटा रंग · हरा|Magenta de la cinta · verde|اللون الأرجواني للشريط · أخضر
+Magenta da fita · azul|Ribbon magenta · blue|飘带品红色 · 蓝色|फ़ीते का मैजेंटा रंग · नीला|Magenta de la cinta · azul|اللون الأرجواني للشريط · أزرق
+Papel do desenho · vermelho|Drawing paper · red|绘图纸 · 红色|चित्र का काग़ज़ · लाल|Papel de dibujo · rojo|ورق الرسم · أحمر
+Papel do desenho · verde|Drawing paper · green|绘图纸 · 绿色|चित्र का काग़ज़ · हरा|Papel de dibujo · verde|ورق الرسم · أخضر
+Papel do desenho · azul|Drawing paper · blue|绘图纸 · 蓝色|चित्र का काग़ज़ · नीला|Papel de dibujo · azul|ورق الرسم · أزرق
+Glifos rosa · vermelho|Pink glyphs · red|粉色字符 · 红色|गुलाबी अक्षर · लाल|Glifos rosas · rojo|رموز وردية · أحمر
+Glifos rosa · verde|Pink glyphs · green|粉色字符 · 绿色|गुलाबी अक्षर · हरा|Glifos rosas · verde|رموز وردية · أخضر
+Glifos rosa · azul|Pink glyphs · blue|粉色字符 · 蓝色|गुलाबी अक्षर · नीला|Glifos rosas · azul|رموز وردية · أزرق
+Glifos índigo · vermelho|Indigo glyphs · red|靛蓝字符 · 红色|नील रंग के अक्षर · लाल|Glifos índigo · rojo|رموز نيلية · أحمر
+Glifos índigo · verde|Indigo glyphs · green|靛蓝字符 · 绿色|नील रंग के अक्षर · हरा|Glifos índigo · verde|رموز نيلية · أخضر
+Glifos índigo · azul|Indigo glyphs · blue|靛蓝字符 · 蓝色|नील रंग के अक्षर · नीला|Glifos índigo · azul|رموز نيلية · أزرق
+Fundo da chuva · vermelho|Rain background · red|雨幕背景 · 红色|बारिश की पृष्ठभूमि · लाल|Fondo de la lluvia · rojo|خلفية المطر · أحمر
+Fundo da chuva · verde|Rain background · green|雨幕背景 · 绿色|बारिश की पृष्ठभूमि · हरा|Fondo de la lluvia · verde|خلفية المطر · أخضر
+Fundo da chuva · azul|Rain background · blue|雨幕背景 · 蓝色|बारिश की पृष्ठभूमि · नीला|Fondo de la lluvia · azul|خلفية المطر · أزرق
+Horizonte verde · vermelho|Green horizon · red|绿色地平线 · 红色|हरा क्षितिज · लाल|Horizonte verde · rojo|أفق أخضر · أحمر
+Horizonte verde · verde|Green horizon · green|绿色地平线 · 绿色|हरा क्षितिज · हरा|Horizonte verde · verde|أفق أخضر · أخضر
+Horizonte verde · azul|Green horizon · blue|绿色地平线 · 蓝色|हरा क्षितिज · नीला|Horizonte verde · azul|أفق أخضر · أزرق
+Horizonte rosa · vermelho|Pink horizon · red|粉色地平线 · 红色|गुलाबी क्षितिज · लाल|Horizonte rosa · rojo|أفق وردي · أحمر
+Horizonte rosa · verde|Pink horizon · green|粉色地平线 · 绿色|गुलाबी क्षितिज · हरा|Horizonte rosa · verde|أفق وردي · أخضر
+Horizonte rosa · azul|Pink horizon · blue|粉色地平线 · 蓝色|गुलाबी क्षितिज · नीला|Horizonte rosa · azul|أفق وردي · أزرق
+Azul da cascata · vermelho|Cascade blue · red|瀑布蓝色 · 红色|झरने का नीला रंग · लाल|Azul de la cascada · rojo|أزرق الشلّال · أحمر
+Azul da cascata · verde|Cascade blue · green|瀑布蓝色 · 绿色|झरने का नीला रंग · हरा|Azul de la cascada · verde|أزرق الشلّال · أخضر
+Azul da cascata · azul|Cascade blue · blue|瀑布蓝色 · 蓝色|झरने का नीला रंग · नीला|Azul de la cascada · azul|أزرق الشلّال · أزرق
+Ciano da cascata · vermelho|Cascade cyan · red|瀑布青色 · 红色|झरने का सियान रंग · लाल|Cian de la cascada · rojo|سماوي الشلّال · أحمر
+Ciano da cascata · verde|Cascade cyan · green|瀑布青色 · 绿色|झरने का सियान रंग · हरा|Cian de la cascada · verde|سماوي الشلّال · أخضر
+Ciano da cascata · azul|Cascade cyan · blue|瀑布青色 · 蓝色|झरने का सियान रंग · नीला|Cian de la cascada · azul|سماوي الشلّال · أزرق
+Feixe azul · vermelho|Blue beam · red|蓝色光束 · 红色|नीली किरण · लाल|Haz azul · rojo|شعاع أزرق · أحمر
+Feixe azul · verde|Blue beam · green|蓝色光束 · 绿色|नीली किरण · हरा|Haz azul · verde|شعاع أزرق · أخضر
+Feixe azul · azul|Blue beam · blue|蓝色光束 · 蓝色|नीली किरण · नीला|Haz azul · azul|شعاع أزرق · أزرق
+Feixes verdes · vermelho|Green beams · red|绿色光束 · 红色|हरी किरणें · लाल|Haces verdes · rojo|أشعة خضراء · أحمر
+Feixes verdes · verde|Green beams · green|绿色光束 · 绿色|हरी किरणें · हरा|Haces verdes · verde|أشعة خضراء · أخضر
+Feixes verdes · azul|Green beams · blue|绿色光束 · 蓝色|हरी किरणें · नीला|Haces verdes · azul|أشعة خضراء · أزرق
+Fundo dos feixes · vermelho|Beam background · red|光束背景 · 红色|किरणों की पृष्ठभूमि · लाल|Fondo de los haces · rojo|خلفية الأشعة · أحمر
+Fundo dos feixes · verde|Beam background · green|光束背景 · 绿色|किरणों की पृष्ठभूमि · हरा|Fondo de los haces · verde|خلفية الأشعة · أخضر
+Fundo dos feixes · azul|Beam background · blue|光束背景 · 蓝色|किरणों की पृष्ठभूमि · नीला|Fondo de los haces · azul|خلفية الأشعة · أزرق
+Fundo do veludo · vermelho|Velvet background · red|天鹅绒背景 · 红色|मखमल की पृष्ठभूमि · लाल|Fondo del terciopelo · rojo|خلفية المخمل · أحمر
+Fundo do veludo · verde|Velvet background · green|天鹅绒背景 · 绿色|मखमल की पृष्ठभूमि · हरा|Fondo del terciopelo · verde|خلفية المخمل · أخضر
+Fundo do veludo · azul|Velvet background · blue|天鹅绒背景 · 蓝色|मखमल की पृष्ठभूमि · नीला|Fondo del terciopelo · azul|خلفية المخمل · أزرق
+Fundo da pista · vermelho|Track background · red|轨道背景 · 红色|ट्रैक की पृष्ठभूमि · लाल|Fondo de la pista · rojo|خلفية المسار · أحمر
+Fundo da pista · verde|Track background · green|轨道背景 · 绿色|ट्रैक की पृष्ठभूमि · हरा|Fondo de la pista · verde|خلفية المسار · أخضر
+Fundo da pista · azul|Track background · blue|轨道背景 · 蓝色|ट्रैक की पृष्ठभूमि · नीला|Fondo de la pista · azul|خلفية المسار · أزرق
+Luz no piso da pista · vermelho|Light on the track floor · red|轨道路面灯光 · 红色|ट्रैक की सतह पर रोशनी · लाल|Luz en el suelo de la pista · rojo|الضوء على أرضية المسار · أحمر
+Luz no piso da pista · verde|Light on the track floor · green|轨道路面灯光 · 绿色|ट्रैक की सतह पर रोशनी · हरा|Luz en el suelo de la pista · verde|الضوء على أرضية المسار · أخضر
+Luz no piso da pista · azul|Light on the track floor · blue|轨道路面灯光 · 蓝色|ट्रैक की सतह पर रोशनी · नीला|Luz en el suelo de la pista · azul|الضوء على أرضية المسار · أزرق
+Feixe violeta · vermelho|Violet beam · red|紫色光束 · 红色|बैंगनी किरण · लाल|Haz violeta · rojo|شعاع بنفسجي · أحمر
+Feixe violeta · verde|Violet beam · green|紫色光束 · 绿色|बैंगनी किरण · हरा|Haz violeta · verde|شعاع بنفسجي · أخضر
+Feixe violeta · azul|Violet beam · blue|紫色光束 · 蓝色|बैंगनी किरण · नीला|Haz violeta · azul|شعاع بنفسجي · أزرق
+Papel da impressão · vermelho|Printing paper · red|印刷纸 · 红色|छपाई का काग़ज़ · लाल|Papel de impresión · rojo|ورق الطباعة · أحمر
+Papel da impressão · verde|Printing paper · green|印刷纸 · 绿色|छपाई का काग़ज़ · हरा|Papel de impresión · verde|ورق الطباعة · أخضر
+Papel da impressão · azul|Printing paper · blue|印刷纸 · 蓝色|छपाई का काग़ज़ · नीला|Papel de impresión · azul|ورق الطباعة · أزرق
+Luz dourada do ataque · vermelho|Golden attack flash · red|起音金色闪光 · 红色|सुर की शुरुआत पर सुनहरी चमक · लाल|Destello dorado del ataque · rojo|وميض ذهبي عند بدء النغمة · أحمر
+Luz dourada do ataque · verde|Golden attack flash · green|起音金色闪光 · 绿色|सुर की शुरुआत पर सुनहरी चमक · हरा|Destello dorado del ataque · verde|وميض ذهبي عند بدء النغمة · أخضر
+Luz dourada do ataque · azul|Golden attack flash · blue|起音金色闪光 · 蓝色|सुर की शुरुआत पर सुनहरी चमक · नीला|Destello dorado del ataque · azul|وميض ذهبي عند بدء النغمة · أزرق
+Luz clara do ataque · vermelho|Bright attack flash · red|起音亮色闪光 · 红色|सुर की शुरुआत पर उजली चमक · लाल|Destello claro del ataque · rojo|وميض ساطع عند بدء النغمة · أحمر
+Luz clara do ataque · verde|Bright attack flash · green|起音亮色闪光 · 绿色|सुर की शुरुआत पर उजली चमक · हरा|Destello claro del ataque · verde|وميض ساطع عند بدء النغمة · أخضر
+Luz clara do ataque · azul|Bright attack flash · blue|起音亮色闪光 · 蓝色|सुर की शुरुआत पर उजली चमक · नीला|Destello claro del ataque · azul|وميض ساطع عند بدء النغمة · أزرق
+Luz vermelha do ataque · vermelho|Red attack flash · red|起音红色闪光 · 红色|सुर की शुरुआत पर लाल चमक · लाल|Destello rojo del ataque · rojo|وميض أحمر عند بدء النغمة · أحمر
+Luz vermelha do ataque · verde|Red attack flash · green|起音红色闪光 · 绿色|सुर की शुरुआत पर लाल चमक · हरा|Destello rojo del ataque · verde|وميض أحمر عند بدء النغمة · أخضر
+Luz vermelha do ataque · azul|Red attack flash · blue|起音红色闪光 · 蓝色|सुर की शुरुआत पर लाल चमक · नीला|Destello rojo del ataque · azul|وميض أحمر عند بدء النغمة · أزرق
+Fundo do prisma · vermelho|Prism background · red|棱镜背景 · 红色|प्रिज़्म की पृष्ठभूमि · लाल|Fondo del prisma · rojo|خلفية المنشور · أحمر
+Fundo do prisma · verde|Prism background · green|棱镜背景 · 绿色|प्रिज़्म की पृष्ठभूमि · हरा|Fondo del prisma · verde|خلفية المنشور · أخضر
+Fundo do prisma · azul|Prism background · blue|棱镜背景 · 蓝色|प्रिज़्म की पृष्ठभूमि · नीला|Fondo del prisma · azul|خلفية المنشور · أزرق
+Brilho azul difuso · vermelho|Diffuse blue glow · red|蓝色漫射光 · 红色|फैली नीली चमक · लाल|Resplandor azul difuso · rojo|وهج أزرق منتشر · أحمر
+Brilho azul difuso · verde|Diffuse blue glow · green|蓝色漫射光 · 绿色|फैली नीली चमक · हरा|Resplandor azul difuso · verde|وهج أزرق منتشر · أخضر
+Brilho azul difuso · azul|Diffuse blue glow · blue|蓝色漫射光 · 蓝色|फैली नीली चमक · नीला|Resplandor azul difuso · azul|وهج أزرق منتشر · أزرق
+Brilho violeta difuso · vermelho|Diffuse violet glow · red|紫色漫射光 · 红色|फैली बैंगनी चमक · लाल|Resplandor violeta difuso · rojo|وهج بنفسجي منتشر · أحمر
+Brilho violeta difuso · verde|Diffuse violet glow · green|紫色漫射光 · 绿色|फैली बैंगनी चमक · हरा|Resplandor violeta difuso · verde|وهج بنفسجي منتشر · أخضر
+Brilho violeta difuso · azul|Diffuse violet glow · blue|紫色漫射光 · 蓝色|फैली बैंगनी चमक · नीला|Resplandor violeta difuso · azul|وهج بنفسجي منتشر · أزرق
+Feixe rosa · vermelho|Pink beam · red|粉色光束 · 红色|गुलाबी किरण · लाल|Haz rosa · rojo|شعاع وردي · أحمر
+Feixe rosa · verde|Pink beam · green|粉色光束 · 绿色|गुलाबी किरण · हरा|Haz rosa · verde|شعاع وردي · أخضر
+Feixe rosa · azul|Pink beam · blue|粉色光束 · 蓝色|गुलाबी किरण · नीला|Haz rosa · azul|شعاع وردي · أزرق
+Feixe dourado · vermelho|Golden beam · red|金色光束 · 红色|सुनहरी किरण · लाल|Haz dorado · rojo|شعاع ذهبي · أحمر
+Feixe dourado · verde|Golden beam · green|金色光束 · 绿色|सुनहरी किरण · हरा|Haz dorado · verde|شعاع ذهبي · أخضر
+Feixe dourado · azul|Golden beam · blue|金色光束 · 蓝色|सुनहरी किरण · नीला|Haz dorado · azul|شعاع ذهبي · أزرق
+Fundo do campo · vermelho|Field background · red|粒子场背景 · 红色|क्षेत्र की पृष्ठभूमि · लाल|Fondo del campo · rojo|خلفية الحقل · أحمر
+Fundo do campo · verde|Field background · green|粒子场背景 · 绿色|क्षेत्र की पृष्ठभूमि · हरा|Fondo del campo · verde|خلفية الحقل · أخضر
+Fundo do campo · azul|Field background · blue|粒子场背景 · 蓝色|क्षेत्र की पृष्ठभूमि · नीला|Fondo del campo · azul|خلفية الحقل · أزرق
+Gradiente do campo · vermelho|Field gradient · red|粒子场渐变 · 红色|क्षेत्र की रंग प्रवणता · लाल|Degradado del campo · rojo|تدرّج الحقل · أحمر
+Gradiente do campo · verde|Field gradient · green|粒子场渐变 · 绿色|क्षेत्र की रंग प्रवणता · हरा|Degradado del campo · verde|تدرّج الحقل · أخضر
+Gradiente do campo · azul|Field gradient · blue|粒子场渐变 · 蓝色|क्षेत्र की रंग प्रवणता · नीला|Degradado del campo · azul|تدرّج الحقل · أزرق
+Fundo da projeção · vermelho|Projection background · red|投影背景 · 红色|प्रक्षेपण की पृष्ठभूमि · लाल|Fondo de la proyección · rojo|خلفية الإسقاط · أحمر
+Fundo da projeção · verde|Projection background · green|投影背景 · 绿色|प्रक्षेपण की पृष्ठभूमि · हरा|Fondo de la proyección · verde|خلفية الإسقاط · أخضر
+Fundo da projeção · azul|Projection background · blue|投影背景 · 蓝色|प्रक्षेपण की पृष्ठभूमि · नीला|Fondo de la proyección · azul|خلفية الإسقاط · أزرق
+Luz do feixe dourado · vermelho|Golden beam light · red|金色光束亮部 · 红色|सुनहरी किरण की रोशनी · लाल|Luz del haz dorado · rojo|ضوء الشعاع الذهبي · أحمر
+Luz do feixe dourado · verde|Golden beam light · green|金色光束亮部 · 绿色|सुनहरी किरण की रोशनी · हरा|Luz del haz dorado · verde|ضوء الشعاع الذهبي · أخضر
+Luz do feixe dourado · azul|Golden beam light · blue|金色光束亮部 · 蓝色|सुनहरी किरण की रोशनी · नीला|Luz del haz dorado · azul|ضوء الشعاع الذهبي · أزرق
+Névoa iluminada · vermelho|Lit mist · red|受光薄雾 · 红色|रोशन धुंध · लाल|Niebla iluminada · rojo|ضباب مضاء · أحمر
+Névoa iluminada · verde|Lit mist · green|受光薄雾 · 绿色|रोशन धुंध · हरा|Niebla iluminada · verde|ضباب مضاء · أخضر
+Névoa iluminada · azul|Lit mist · blue|受光薄雾 · 蓝色|रोशन धुंध · नीला|Niebla iluminada · azul|ضباب مضاء · أزرق
+Fundo do filme · vermelho|Film background · red|胶片背景 · 红色|फ़िल्म की पृष्ठभूमि · लाल|Fondo de la película · rojo|خلفية الفيلم · أحمر
+Fundo do filme · verde|Film background · green|胶片背景 · 绿色|फ़िल्म की पृष्ठभूमि · हरा|Fondo de la película · verde|خلفية الفيلم · أخضر
+Fundo do filme · azul|Film background · blue|胶片背景 · 蓝色|फ़िल्म की पृष्ठभूमि · नीला|Fondo de la película · azul|خلفية الفيلم · أزرق
+Tubo verde frio · vermelho|Cool green tube · red|冷绿色管道 · 红色|ठंडे हरे रंग की नली · लाल|Tubo verde frío · rojo|أنبوب أخضر بارد · أحمر
+Tubo verde frio · verde|Cool green tube · green|冷绿色管道 · 绿色|ठंडे हरे रंग की नली · हरा|Tubo verde frío · verde|أنبوب أخضر بارد · أخضر
+Tubo verde frio · azul|Cool green tube · blue|冷绿色管道 · 蓝色|ठंडे हरे रंग की नली · नीला|Tubo verde frío · azul|أنبوب أخضر بارد · أزرق
+Tubo verde quente · vermelho|Warm green tube · red|暖绿色管道 · 红色|गर्म हरे रंग की नली · लाल|Tubo verde cálido · rojo|أنبوب أخضر دافئ · أحمر
+Tubo verde quente · verde|Warm green tube · green|暖绿色管道 · 绿色|गर्म हरे रंग की नली · हरा|Tubo verde cálido · verde|أنبوب أخضر دافئ · أخضر
+Tubo verde quente · azul|Warm green tube · blue|暖绿色管道 · 蓝色|गर्म हरे रंग की नली · नीला|Tubo verde cálido · azul|أنبوب أخضر دافئ · أزرق
+Reflexo distante · vermelho|Distant reflection · red|远处倒影 · 红色|दूर का प्रतिबिंब · लाल|Reflejo lejano · rojo|انعكاس بعيد · أحمر
+Reflexo distante · verde|Distant reflection · green|远处倒影 · 绿色|दूर का प्रतिबिंब · हरा|Reflejo lejano · verde|انعكاس بعيد · أخضر
+Reflexo distante · azul|Distant reflection · blue|远处倒影 · 蓝色|दूर का प्रतिबिंब · नीला|Reflejo lejano · azul|انعكاس بعيد · أزرق
+Água rasa de dia · vermelho|Shallow water by day · red|白天浅水 · 红色|दिन में उथला पानी · लाल|Agua poco profunda de día · rojo|المياه الضحلة نهارًا · أحمر
+Água rasa de dia · verde|Shallow water by day · green|白天浅水 · 绿色|दिन में उथला पानी · हरा|Agua poco profunda de día · verde|المياه الضحلة نهارًا · أخضر
+Água rasa de dia · azul|Shallow water by day · blue|白天浅水 · 蓝色|दिन में उथला पानी · नीला|Agua poco profunda de día · azul|المياه الضحلة نهارًا · أزرق
+Água funda de dia · vermelho|Deep water by day · red|白天深水 · 红色|दिन में गहरा पानी · लाल|Agua profunda de día · rojo|المياه العميقة نهارًا · أحمر
+Água funda de dia · verde|Deep water by day · green|白天深水 · 绿色|दिन में गहरा पानी · हरा|Agua profunda de día · verde|المياه العميقة نهارًا · أخضر
+Água funda de dia · azul|Deep water by day · blue|白天深水 · 蓝色|दिन में गहरा पानी · नीला|Agua profunda de día · azul|المياه العميقة نهارًا · أزرق
+Água rasa noturna · vermelho|Shallow water at night · red|夜间浅水 · 红色|रात में उथला पानी · लाल|Agua poco profunda de noche · rojo|المياه الضحلة ليلًا · أحمر
+Água rasa noturna · verde|Shallow water at night · green|夜间浅水 · 绿色|रात में उथला पानी · हरा|Agua poco profunda de noche · verde|المياه الضحلة ليلًا · أخضر
+Água rasa noturna · azul|Shallow water at night · blue|夜间浅水 · 蓝色|रात में उथला पानी · नीला|Agua poco profunda de noche · azul|المياه الضحلة ليلًا · أزرق
+Água funda noturna · vermelho|Deep water at night · red|夜间深水 · 红色|रात में गहरा पानी · लाल|Agua profunda de noche · rojo|المياه العميقة ليلًا · أحمر
+Água funda noturna · verde|Deep water at night · green|夜间深水 · 绿色|रात में गहरा पानी · हरा|Agua profunda de noche · verde|المياه العميقة ليلًا · أخضر
+Água funda noturna · azul|Deep water at night · blue|夜间深水 · 蓝色|रात में गहरा पानी · नीला|Agua profunda de noche · azul|المياه العميقة ليلًا · أزرق
+Água rasa avermelhada · vermelho|Reddish shallow water · red|泛红浅水 · 红色|लालिमा लिए उथला पानी · लाल|Agua poco profunda rojiza · rojo|المياه الضحلة المحمرّة · أحمر
+Água rasa avermelhada · verde|Reddish shallow water · green|泛红浅水 · 绿色|लालिमा लिए उथला पानी · हरा|Agua poco profunda rojiza · verde|المياه الضحلة المحمرّة · أخضر
+Água rasa avermelhada · azul|Reddish shallow water · blue|泛红浅水 · 蓝色|लालिमा लिए उथला पानी · नीला|Agua poco profunda rojiza · azul|المياه الضحلة المحمرّة · أزرق
+Água funda avermelhada · vermelho|Reddish deep water · red|泛红深水 · 红色|लालिमा लिए गहरा पानी · लाल|Agua profunda rojiza · rojo|المياه العميقة المحمرّة · أحمر
+Água funda avermelhada · verde|Reddish deep water · green|泛红深水 · 绿色|लालिमा लिए गहरा पानी · हरा|Agua profunda rojiza · verde|المياه العميقة المحمرّة · أخضر
+Água funda avermelhada · azul|Reddish deep water · blue|泛红深水 · 蓝色|लालिमा लिए गहरा पानी · नीला|Agua profunda rojiza · azul|المياه العميقة المحمرّة · أزرق
+Brilho das ondulações · vermelho|Ripple highlights · red|波纹高光 · 红色|लहरों की चमक · लाल|Brillo de las ondulaciones · rojo|لمعان التموّجات · أحمر
+Brilho das ondulações · verde|Ripple highlights · green|波纹高光 · 绿色|लहरों की चमक · हरा|Brillo de las ondulaciones · verde|لمعان التموّجات · أخضر
+Brilho das ondulações · azul|Ripple highlights · blue|波纹高光 · 蓝色|लहरों की चमक · नीला|Brillo de las ondulaciones · azul|لمعان التموّجات · أزرق
+Fósforo azul · vermelho|Blue phosphor · red|蓝色荧光粉 · 红色|नीला फ़ॉस्फ़र · लाल|Fósforo azul · rojo|مادة فسفورية زرقاء · أحمر
+Fósforo azul · verde|Blue phosphor · green|蓝色荧光粉 · 绿色|नीला फ़ॉस्फ़र · हरा|Fósforo azul · verde|مادة فسفورية زرقاء · أخضر
+Fósforo azul · azul|Blue phosphor · blue|蓝色荧光粉 · 蓝色|नीला फ़ॉस्फ़र · नीला|Fósforo azul · azul|مادة فسفورية زرقاء · أزرق
+Fósforo das cristas · vermelho|Crest phosphor · red|波峰荧光粉 · 红色|शिखरों का फ़ॉस्फ़र · लाल|Fósforo de las crestas · rojo|المادة الفسفورية للقمم · أحمر
+Fósforo das cristas · verde|Crest phosphor · green|波峰荧光粉 · 绿色|शिखरों का फ़ॉस्फ़र · हरा|Fósforo de las crestas · verde|المادة الفسفورية للقمم · أخضر
+Fósforo das cristas · azul|Crest phosphor · blue|波峰荧光粉 · 蓝色|शिखरों का फ़ॉस्फ़र · नीला|Fósforo de las crestas · azul|المادة الفسفورية للقمم · أزرق
+Fósforo âmbar · vermelho|Amber phosphor · red|琥珀色荧光粉 · 红色|अंबर फॉस्फर · लाल|Fósforo ámbar · rojo|فوسفور كهرماني · أحمر
+Fósforo âmbar · verde|Amber phosphor · green|琥珀色荧光粉 · 绿色|अंबर फॉस्फर · हरा|Fósforo ámbar · verde|فوسفور كهرماني · أخضر
+Fósforo âmbar · azul|Amber phosphor · blue|琥珀色荧光粉 · 蓝色|अंबर फॉस्फर · नीला|Fósforo ámbar · azul|فوسفور كهرماني · أزرق
+Fundo do fósforo · vermelho|Phosphor background · red|荧光背景 · 红色|फ़ॉस्फ़र की पृष्ठभूमि · लाल|Fondo del fósforo · rojo|خلفية التوهّج الفسفوري · أحمر
+Fundo do fósforo · verde|Phosphor background · green|荧光背景 · 绿色|फ़ॉस्फ़र की पृष्ठभूमि · हरा|Fondo del fósforo · verde|خلفية التوهّج الفسفوري · أخضر
+Fundo do fósforo · azul|Phosphor background · blue|荧光背景 · 蓝色|फ़ॉस्फ़र की पृष्ठभूमि · नीला|Fondo del fósforo · azul|خلفية التوهّج الفسفوري · أزرق
+Margem violeta · vermelho|Violet shoreline · red|紫色岸线 · 红色|बैंगनी किनारा · लाल|Orilla violeta · rojo|ضفة بنفسجية · أحمر
+Margem violeta · verde|Violet shoreline · green|紫色岸线 · 绿色|बैंगनी किनारा · हरा|Orilla violeta · verde|ضفة بنفسجية · أخضر
+Margem violeta · azul|Violet shoreline · blue|紫色岸线 · 蓝色|बैंगनी किनारा · नीला|Orilla violeta · azul|ضفة بنفسجية · أزرق
+Margem turquesa · vermelho|Turquoise shoreline · red|青绿色岸线 · 红色|फ़िरोज़ी किनारा · लाल|Orilla turquesa · rojo|ضفة فيروزية · أحمر
+Margem turquesa · verde|Turquoise shoreline · green|青绿色岸线 · 绿色|फ़िरोज़ी किनारा · हरा|Orilla turquesa · verde|ضفة فيروزية · أخضر
+Margem turquesa · azul|Turquoise shoreline · blue|青绿色岸线 · 蓝色|फ़िरोज़ी किनारा · नीला|Orilla turquesa · azul|ضفة فيروزية · أزرق
+Margem do circuito · vermelho|Circuit shoreline · red|电路岸线 · 红色|सर्किट का किनारा · लाल|Orilla del circuito · rojo|ضفة الدارة · أحمر
+Margem do circuito · verde|Circuit shoreline · green|电路岸线 · 绿色|सर्किट का किनारा · हरा|Orilla del circuito · verde|ضفة الدارة · أخضر
+Margem do circuito · azul|Circuit shoreline · blue|电路岸线 · 蓝色|सर्किट का किनारा · नीला|Orilla del circuito · azul|ضفة الدارة · أزرق
+Cristas da corrente · vermelho|Current crests · red|水流波峰 · 红色|धारा के शिखर · लाल|Crestas de la corriente · rojo|قمم التيار · أحمر
+Cristas da corrente · verde|Current crests · green|水流波峰 · 绿色|धारा के शिखर · हरा|Crestas de la corriente · verde|قمم التيار · أخضر
+Cristas da corrente · azul|Current crests · blue|水流波峰 · 蓝色|धारा के शिखर · नीला|Crestas de la corriente · azul|قمم التيار · أزرق
+Fundo da água · vermelho|Water background · red|水面背景 · 红色|पानी की पृष्ठभूमि · लाल|Fondo del agua · rojo|خلفية الماء · أحمر
+Fundo da água · verde|Water background · green|水面背景 · 绿色|पानी की पृष्ठभूमि · हरा|Fondo del agua · verde|خلفية الماء · أخضر
+Fundo da água · azul|Water background · blue|水面背景 · 蓝色|पानी की पृष्ठभूमि · नीला|Fondo del agua · azul|خلفية الماء · أزرق
+Sombra fria · vermelho|Cool shadow · red|冷色阴影 · 红色|ठंडे रंग की छाया · लाल|Sombra fría · rojo|ظلّ بارد · أحمر
+Sombra fria · verde|Cool shadow · green|冷色阴影 · 绿色|ठंडे रंग की छाया · हरा|Sombra fría · verde|ظلّ بارد · أخضر
+Sombra fria · azul|Cool shadow · blue|冷色阴影 · 蓝色|ठंडे रंग की छाया · नीला|Sombra fría · azul|ظلّ بارد · أزرق
+Crista fria · vermelho|Cool crest · red|冷色波峰 · 红色|ठंडे रंग का शिखर · लाल|Cresta fría · rojo|قمّة باردة · أحمر
+Crista fria · verde|Cool crest · green|冷色波峰 · 绿色|ठंडे रंग का शिखर · हरा|Cresta fría · verde|قمّة باردة · أخضر
+Crista fria · azul|Cool crest · blue|冷色波峰 · 蓝色|ठंडे रंग का शिखर · नीला|Cresta fría · azul|قمّة باردة · أزرق
+Sombra quente · vermelho|Warm shadow · red|暖色阴影 · 红色|गर्म रंग की छाया · लाल|Sombra cálida · rojo|ظلّ دافئ · أحمر
+Sombra quente · verde|Warm shadow · green|暖色阴影 · 绿色|गर्म रंग की छाया · हरा|Sombra cálida · verde|ظلّ دافئ · أخضر
+Sombra quente · azul|Warm shadow · blue|暖色阴影 · 蓝色|गर्म रंग की छाया · नीला|Sombra cálida · azul|ظلّ دافئ · أزرق
+Crista quente · vermelho|Warm crest · red|暖色波峰 · 红色|गर्म रंग का शिखर · लाल|Cresta cálida · rojo|قمّة دافئة · أحمر
+Crista quente · verde|Warm crest · green|暖色波峰 · 绿色|गर्म रंग का शिखर · हरा|Cresta cálida · verde|قمّة دافئة · أخضر
+Crista quente · azul|Warm crest · blue|暖色波峰 · 蓝色|गर्म रंग का शिखर · नीला|Cresta cálida · azul|قمّة دافئة · أزرق
+Brilho perolado · vermelho|Pearlescent glow · red|珠光 · 红色|मोती जैसी चमक · लाल|Brillo nacarado · rojo|توهج لؤلؤي · أحمر
+Brilho perolado · verde|Pearlescent glow · green|珠光 · 绿色|मोती जैसी चमक · हरा|Brillo nacarado · verde|توهج لؤلؤي · أخضر
+Brilho perolado · azul|Pearlescent glow · blue|珠光 · 蓝色|मोती जैसी चमक · नीला|Brillo nacarado · azul|توهج لؤلؤي · أزرق
+Grade turquesa · vermelho|Turquoise grid · red|青绿色网格 · 红色|फ़िरोज़ी ग्रिड · लाल|Cuadrícula turquesa · rojo|شبكة فيروزية · أحمر
+Grade turquesa · verde|Turquoise grid · green|青绿色网格 · 绿色|फ़िरोज़ी ग्रिड · हरा|Cuadrícula turquesa · verde|شبكة فيروزية · أخضر
+Grade turquesa · azul|Turquoise grid · blue|青绿色网格 · 蓝色|फ़िरोज़ी ग्रिड · नीला|Cuadrícula turquesa · azul|شبكة فيروزية · أزرق
+Grade rosa · vermelho|Pink grid · red|粉色网格 · 红色|गुलाबी ग्रिड · लाल|Cuadrícula rosa · rojo|شبكة وردية · أحمر
+Grade rosa · verde|Pink grid · green|粉色网格 · 绿色|गुलाबी ग्रिड · हरा|Cuadrícula rosa · verde|شبكة وردية · أخضر
+Grade rosa · azul|Pink grid · blue|粉色网格 · 蓝色|गुलाबी ग्रिड · नीला|Cuadrícula rosa · azul|شبكة وردية · أزرق
+Base da cúpula · vermelho|Dome base · red|穹顶底部 · 红色|गुंबद का आधार · लाल|Base de la cúpula · rojo|قاعدة القبّة · أحمر
+Base da cúpula · verde|Dome base · green|穹顶底部 · 绿色|गुंबद का आधार · हरा|Base de la cúpula · verde|قاعدة القبّة · أخضر
+Base da cúpula · azul|Dome base · blue|穹顶底部 · 蓝色|गुंबद का आधार · नीला|Base de la cúpula · azul|قاعدة القبّة · أزرق
+Topo da cúpula · vermelho|Dome top · red|穹顶顶部 · 红色|गुंबद का शीर्ष · लाल|Parte superior de la cúpula · rojo|أعلى القبّة · أحمر
+Topo da cúpula · verde|Dome top · green|穹顶顶部 · 绿色|गुंबद का शीर्ष · हरा|Parte superior de la cúpula · verde|أعلى القبّة · أخضر
+Topo da cúpula · azul|Dome top · blue|穹顶顶部 · 蓝色|गुंबद का शीर्ष · नीला|Parte superior de la cúpula · azul|أعلى القبّة · أزرق
+Lado violeta do túnel · vermelho|Violet side of the tunnel · red|隧道紫色一侧 · 红色|सुरंग की बैंगनी तरफ़ · लाल|Lado violeta del túnel · rojo|الجانب البنفسجي من النفق · أحمر
+Lado violeta do túnel · verde|Violet side of the tunnel · green|隧道紫色一侧 · 绿色|सुरंग की बैंगनी तरफ़ · हरा|Lado violeta del túnel · verde|الجانب البنفسجي من النفق · أخضر
+Lado violeta do túnel · azul|Violet side of the tunnel · blue|隧道紫色一侧 · 蓝色|सुरंग की बैंगनी तरफ़ · नीला|Lado violeta del túnel · azul|الجانب البنفسجي من النفق · أزرق
+Lado ciano do túnel · vermelho|Cyan side of the tunnel · red|隧道青色一侧 · 红色|सुरंग की सियान तरफ़ · लाल|Lado cian del túnel · rojo|الجانب السماوي من النفق · أحمر
+Lado ciano do túnel · verde|Cyan side of the tunnel · green|隧道青色一侧 · 绿色|सुरंग की सियान तरफ़ · हरा|Lado cian del túnel · verde|الجانب السماوي من النفق · أخضر
+Lado ciano do túnel · azul|Cyan side of the tunnel · blue|隧道青色一侧 · 蓝色|सुरंग की सियान तरफ़ · नीला|Lado cian del túnel · azul|الجانب السماوي من النفق · أزرق
+Luz do horizonte · vermelho|Horizon light · red|地平线光芒 · 红色|क्षितिज की रोशनी · लाल|Luz del horizonte · rojo|ضوء الأفق · أحمر
+Luz do horizonte · verde|Horizon light · green|地平线光芒 · 绿色|क्षितिज की रोशनी · हरा|Luz del horizonte · verde|ضوء الأفق · أخضر
+Luz do horizonte · azul|Horizon light · blue|地平线光芒 · 蓝色|क्षितिज की रोशनी · नीला|Luz del horizonte · azul|ضوء الأفق · أزرق
+Fundo da grade · vermelho|Grid background · red|网格背景 · 红色|ग्रिड की पृष्ठभूमि · लाल|Fondo de la cuadrícula · rojo|خلفية الشبكة · أحمر
+Fundo da grade · verde|Grid background · green|网格背景 · 绿色|ग्रिड की पृष्ठभूमि · हरा|Fondo de la cuadrícula · verde|خلفية الشبكة · أخضر
+Fundo da grade · azul|Grid background · blue|网格背景 · 蓝色|ग्रिड की पृष्ठभूमि · नीला|Fondo de la cuadrícula · azul|خلفية الشبكة · أزرق
+Faixa laranja · vermelho|Orange band · red|橙色条带 · 红色|नारंगी पट्टी · लाल|Franja naranja · rojo|شريط برتقالي · أحمر
+Faixa laranja · verde|Orange band · green|橙色条带 · 绿色|नारंगी पट्टी · हरा|Franja naranja · verde|شريط برتقالي · أخضر
+Faixa laranja · azul|Orange band · blue|橙色条带 · 蓝色|नारंगी पट्टी · नीला|Franja naranja · azul|شريط برتقالي · أزرق
+Faixa turquesa · vermelho|Turquoise band · red|青绿色条带 · 红色|फ़िरोज़ी पट्टी · लाल|Franja turquesa · rojo|شريط فيروزي · أحمر
+Faixa turquesa · verde|Turquoise band · green|青绿色条带 · 绿色|फ़िरोज़ी पट्टी · हरा|Franja turquesa · verde|شريط فيروزي · أخضر
+Faixa turquesa · azul|Turquoise band · blue|青绿色条带 · 蓝色|फ़िरोज़ी पट्टी · नीला|Franja turquesa · azul|شريط فيروزي · أزرق
+Traço laranja · vermelho|Orange trace · red|橙色线条 · 红色|नारंगी रेखा · लाल|Trazo naranja · rojo|خط برتقالي · أحمر
+Traço laranja · verde|Orange trace · green|橙色线条 · 绿色|नारंगी रेखा · हरा|Trazo naranja · verde|خط برتقالي · أخضر
+Traço laranja · azul|Orange trace · blue|橙色线条 · 蓝色|नारंगी रेखा · नीला|Trazo naranja · azul|خط برتقالي · أزرق
+Traço azul · vermelho|Blue trace · red|蓝色线条 · 红色|नीली रेखा · लाल|Trazo azul · rojo|خط أزرق · أحمر
+Traço azul · verde|Blue trace · green|蓝色线条 · 绿色|नीली रेखा · हरा|Trazo azul · verde|خط أزرق · أخضر
+Traço azul · azul|Blue trace · blue|蓝色线条 · 蓝色|नीली रेखा · नीला|Trazo azul · azul|خط أزرق · أزرق
+Ponta das barras · vermelho|Bar tips · red|条形顶端 · 红色|पट्टियों के सिरे · लाल|Puntas de las barras · rojo|أطراف الأعمدة · أحمر
+Ponta das barras · verde|Bar tips · green|条形顶端 · 绿色|पट्टियों के सिरे · हरा|Puntas de las barras · verde|أطراف الأعمدة · أخضر
+Ponta das barras · azul|Bar tips · blue|条形顶端 · 蓝色|पट्टियों के सिरे · नीला|Puntas de las barras · azul|أطراف الأعمدة · أزرق
+Fundo do anel · vermelho|Ring background · red|圆环背景 · 红色|छल्ले की पृष्ठभूमि · लाल|Fondo del anillo · rojo|خلفية الحلقة · أحمر
+Fundo do anel · verde|Ring background · green|圆环背景 · 绿色|छल्ले की पृष्ठभूमि · हरा|Fondo del anillo · verde|خلفية الحلقة · أخضر
+Fundo do anel · azul|Ring background · blue|圆环背景 · 蓝色|छल्ले की पृष्ठभूमि · नीला|Fondo del anillo · azul|خلفية الحلقة · أزرق
+Plano próximo · vermelho|Near plane · red|近处平面 · 红色|निकट का तल · लाल|Plano cercano · rojo|المستوى القريب · أحمر
+Plano próximo · verde|Near plane · green|近处平面 · 绿色|निकट का तल · हरा|Plano cercano · verde|المستوى القريب · أخضر
+Plano próximo · azul|Near plane · blue|近处平面 · 蓝色|निकट का तल · नीला|Plano cercano · azul|المستوى القريب · أزرق
+Plano distante · vermelho|Far plane · red|远处平面 · 红色|दूर का तल · लाल|Plano lejano · rojo|المستوى البعيد · أحمر
+Plano distante · verde|Far plane · green|远处平面 · 绿色|दूर का तल · हरा|Plano lejano · verde|المستوى البعيد · أخضر
+Plano distante · azul|Far plane · blue|远处平面 · 蓝色|दूर का तल · नीला|Plano lejano · azul|المستوى البعيد · أزرق
+Ondas radiais · vermelho|Radial waves · red|径向波纹 · 红色|त्रिज्याकार तरंगें · लाल|Ondas radiales · rojo|موجات شعاعية · أحمر
+Ondas radiais · verde|Radial waves · green|径向波纹 · 绿色|त्रिज्याकार तरंगें · हरा|Ondas radiales · verde|موجات شعاعية · أخضر
+Ondas radiais · azul|Radial waves · blue|径向波纹 · 蓝色|त्रिज्याकार तरंगें · नीला|Ondas radiales · azul|موجات شعاعية · أزرق
+Fundo dos planos · vermelho|Plane background · red|平面背景 · 红色|तलों की पृष्ठभूमि · लाल|Fondo de los planos · rojo|خلفية المستويات · أحمر
+Fundo dos planos · verde|Plane background · green|平面背景 · 绿色|तलों की पृष्ठभूमि · हरा|Fondo de los planos · verde|خلفية المستويات · أخضر
+Fundo dos planos · azul|Plane background · blue|平面背景 · 蓝色|तलों की पृष्ठभूमि · नीला|Fondo de los planos · azul|خلفية المستويات · أزرق
+Neblina principal · vermelho|Main mist · red|主雾层 · 红色|मुख्य धुंध · लाल|Neblina principal · rojo|الضباب الرئيسي · أحمر
+Neblina principal · verde|Main mist · green|主雾层 · 绿色|मुख्य धुंध · हरा|Neblina principal · verde|الضباب الرئيسي · أخضر
+Neblina principal · azul|Main mist · blue|主雾层 · 蓝色|मुख्य धुंध · नीला|Neblina principal · azul|الضباب الرئيسي · أزرق
+Neblina submarina · vermelho|Underwater mist · red|水下薄雾 · 红色|पानी के भीतर की धुंध · लाल|Neblina submarina · rojo|الضباب تحت الماء · أحمر
+Neblina submarina · verde|Underwater mist · green|水下薄雾 · 绿色|पानी के भीतर की धुंध · हरा|Neblina submarina · verde|الضباب تحت الماء · أخضر
+Neblina submarina · azul|Underwater mist · blue|水下薄雾 · 蓝色|पानी के भीतर की धुंध · नीला|Neblina submarina · azul|الضباب تحت الماء · أزرق
+Neblina do diagrama · vermelho|Diagram mist · red|图示薄雾 · 红色|आरेख की धुंध · लाल|Neblina del diagrama · rojo|ضباب المخطّط · أحمر
+Neblina do diagrama · verde|Diagram mist · green|图示薄雾 · 绿色|आरेख की धुंध · हरा|Neblina del diagrama · verde|ضباب المخطّط · أخضر
+Neblina do diagrama · azul|Diagram mist · blue|图示薄雾 · 蓝色|आरेख की धुंध · नीला|Neblina del diagrama · azul|ضباب المخطّط · أزرق
+Metal frio · vermelho|Cool metal · red|冷色金属 · 红色|ठंडे रंग की धातु · लाल|Metal frío · rojo|معدن بارد · أحمر
+Metal frio · verde|Cool metal · green|冷色金属 · 绿色|ठंडे रंग की धातु · हरा|Metal frío · verde|معدن بارد · أخضر
+Metal frio · azul|Cool metal · blue|冷色金属 · 蓝色|ठंडे रंग की धातु · नीला|Metal frío · azul|معدن بارد · أزرق
+Metal quente · vermelho|Warm metal · red|暖色金属 · 红色|गर्म रंग की धातु · लाल|Metal cálido · rojo|معدن دافئ · أحمر
+Metal quente · verde|Warm metal · green|暖色金属 · 绿色|गर्म रंग की धातु · हरा|Metal cálido · verde|معدن دافئ · أخضر
+Metal quente · azul|Warm metal · blue|暖色金属 · 蓝色|गर्म रंग की धातु · नीला|Metal cálido · azul|معدن دافئ · أزرق
+Luz da bancada · vermelho|Workbench light · red|工作台灯光 · 红色|कार्य मेज़ की रोशनी · लाल|Luz de la mesa de trabajo · rojo|إضاءة طاولة العمل · أحمر
+Luz da bancada · verde|Workbench light · green|工作台灯光 · 绿色|कार्य मेज़ की रोशनी · हरा|Luz de la mesa de trabajo · verde|إضاءة طاولة العمل · أخضر
+Luz da bancada · azul|Workbench light · blue|工作台灯光 · 蓝色|कार्य मेज़ की रोशनी · नीला|Luz de la mesa de trabajo · azul|إضاءة طاولة العمل · أزرق
+Fundo da bancada · vermelho|Workbench background · red|工作台背景 · 红色|कार्य मेज़ की पृष्ठभूमि · लाल|Fondo de la mesa de trabajo · rojo|خلفية طاولة العمل · أحمر
+Fundo da bancada · verde|Workbench background · green|工作台背景 · 绿色|कार्य मेज़ की पृष्ठभूमि · हरा|Fondo de la mesa de trabajo · verde|خلفية طاولة العمل · أخضر
+Fundo da bancada · azul|Workbench background · blue|工作台背景 · 蓝色|कार्य मेज़ की पृष्ठभूमि · नीला|Fondo de la mesa de trabajo · azul|خلفية طاولة العمل · أزرق
+Pigmento do líquido · vermelho|Liquid pigment · red|液体色素 · 红色|तरल का रंगद्रव्य · लाल|Pigmento del líquido · rojo|صبغة السائل · أحمر
+Pigmento do líquido · verde|Liquid pigment · green|液体色素 · 绿色|तरल का रंगद्रव्य · हरा|Pigmento del líquido · verde|صبغة السائل · أخضر
+Pigmento do líquido · azul|Liquid pigment · blue|液体色素 · 蓝色|तरल का रंगद्रव्य · नीला|Pigmento del líquido · azul|صبغة السائل · أزرق
+Pigmento do ferrofluido · vermelho|Ferrofluid pigment · red|磁流体色素 · 红色|फ़ेरोफ़्लुइड का रंगद्रव्य · लाल|Pigmento del ferrofluido · rojo|صبغة السائل المغناطيسي · أحمر
+Pigmento do ferrofluido · verde|Ferrofluid pigment · green|磁流体色素 · 绿色|फ़ेरोफ़्लुइड का रंगद्रव्य · हरा|Pigmento del ferrofluido · verde|صبغة السائل المغناطيسي · أخضر
+Pigmento do ferrofluido · azul|Ferrofluid pigment · blue|磁流体色素 · 蓝色|फ़ेरोफ़्लुइड का रंगद्रव्य · नीला|Pigmento del ferrofluido · azul|صبغة السائل المغناطيسي · أزرق
+Pigmento da bobina · vermelho|Coil pigment · red|线圈色素 · 红色|कुंडली का रंगद्रव्य · लाल|Pigmento de la bobina · rojo|صبغة الملفّ · أحمر
+Pigmento da bobina · verde|Coil pigment · green|线圈色素 · 绿色|कुंडली का रंगद्रव्य · हरा|Pigmento de la bobina · verde|صبغة الملفّ · أخضر
+Pigmento da bobina · azul|Coil pigment · blue|线圈色素 · 蓝色|कुंडली का रंगद्रव्य · नीला|Pigmento de la bobina · azul|صبغة الملفّ · أزرق
+Maré de vidro à esquerda · vermelho|Glass tide on the left · red|左侧琉璃潮汐 · 红色|बाईं ओर काँच की लहरें · लाल|Marea de cristal a la izquierda · rojo|مدّ زجاجي على اليسار · أحمر
+Maré de vidro à esquerda · verde|Glass tide on the left · green|左侧琉璃潮汐 · 绿色|बाईं ओर काँच की लहरें · हरा|Marea de cristal a la izquierda · verde|مدّ زجاجي على اليسار · أخضر
+Maré de vidro à esquerda · azul|Glass tide on the left · blue|左侧琉璃潮汐 · 蓝色|बाईं ओर काँच की लहरें · नीला|Marea de cristal a la izquierda · azul|مدّ زجاجي على اليسار · أزرق
+Maré de vidro à direita · vermelho|Glass tide on the right · red|右侧琉璃潮汐 · 红色|दाईं ओर काँच की लहरें · लाल|Marea de cristal a la derecha · rojo|مدّ زجاجي على اليمين · أحمر
+Maré de vidro à direita · verde|Glass tide on the right · green|右侧琉璃潮汐 · 绿色|दाईं ओर काँच की लहरें · हरा|Marea de cristal a la derecha · verde|مدّ زجاجي على اليمين · أخضر
+Maré de vidro à direita · azul|Glass tide on the right · blue|右侧琉璃潮汐 · 蓝色|दाईं ओर काँच की लहरें · नीला|Marea de cristal a la derecha · azul|مدّ زجاجي على اليمين · أزرق
+Aurora à esquerda · vermelho|Aurora on the left · red|左侧极光 · 红色|बाईं ओर ध्रुवीय ज्योति · लाल|Aurora a la izquierda · rojo|الشفق القطبي على اليسار · أحمر
+Aurora à esquerda · verde|Aurora on the left · green|左侧极光 · 绿色|बाईं ओर ध्रुवीय ज्योति · हरा|Aurora a la izquierda · verde|الشفق القطبي على اليسار · أخضر
+Aurora à esquerda · azul|Aurora on the left · blue|左侧极光 · 蓝色|बाईं ओर ध्रुवीय ज्योति · नीला|Aurora a la izquierda · azul|الشفق القطبي على اليسار · أزرق
+Aurora à direita · vermelho|Aurora on the right · red|右侧极光 · 红色|दाईं ओर ध्रुवीय ज्योति · लाल|Aurora a la derecha · rojo|الشفق القطبي على اليمين · أحمر
+Aurora à direita · verde|Aurora on the right · green|右侧极光 · 绿色|दाईं ओर ध्रुवीय ज्योति · हरा|Aurora a la derecha · verde|الشفق القطبي على اليمين · أخضر
+Aurora à direita · azul|Aurora on the right · blue|右侧极光 · 蓝色|दाईं ओर ध्रुवीय ज्योति · नीला|Aurora a la derecha · azul|الشفق القطبي على اليمين · أزرق
+Índigo à esquerda · vermelho|Indigo on the left · red|左侧靛蓝色 · 红色|बाईं ओर नीला जामुनी रंग · लाल|Índigo a la izquierda · rojo|نيلي على اليسار · أحمر
+Índigo à esquerda · verde|Indigo on the left · green|左侧靛蓝色 · 绿色|बाईं ओर नीला जामुनी रंग · हरा|Índigo a la izquierda · verde|نيلي على اليسار · أخضر
+Índigo à esquerda · azul|Indigo on the left · blue|左侧靛蓝色 · 蓝色|बाईं ओर नीला जामुनी रंग · नीला|Índigo a la izquierda · azul|نيلي على اليسار · أزرق
+Cobre à direita · vermelho|Copper on the right · red|右侧铜色 · 红色|दाईं ओर ताँबे का रंग · लाल|Cobre a la derecha · rojo|نحاسي على اليمين · أحمر
+Cobre à direita · verde|Copper on the right · green|右侧铜色 · 绿色|दाईं ओर ताँबे का रंग · हरा|Cobre a la derecha · verde|نحاسي على اليمين · أخضر
+Cobre à direita · azul|Copper on the right · blue|右侧铜色 · 蓝色|दाईं ओर ताँबे का रंग · नीला|Cobre a la derecha · azul|نحاسي على اليمين · أزرق
+Fundo da interferência · vermelho|Interference background · red|干涉背景 · 红色|व्यतिकरण की पृष्ठभूमि · लाल|Fondo de la interferencia · rojo|خلفية التداخل · أحمر
+Fundo da interferência · verde|Interference background · green|干涉背景 · 绿色|व्यतिकरण की पृष्ठभूमि · हरा|Fondo de la interferencia · verde|خلفية التداخل · أخضر
+Fundo da interferência · azul|Interference background · blue|干涉背景 · 蓝色|व्यतिकरण की पृष्ठभूमि · नीला|Fondo de la interferencia · azul|خلفية التداخل · أزرق
+Fundo da cóclea · vermelho|Cochlea background · red|耳蜗背景 · 红色|कर्णावर्त की पृष्ठभूमि · लाल|Fondo de la cóclea · rojo|خلفية القوقعة · أحمر
+Fundo da cóclea · verde|Cochlea background · green|耳蜗背景 · 绿色|कर्णावर्त की पृष्ठभूमि · हरा|Fondo de la cóclea · verde|خلفية القوقعة · أخضر
+Fundo da cóclea · azul|Cochlea background · blue|耳蜗背景 · 蓝色|कर्णावर्त की पृष्ठभूमि · नीला|Fondo de la cóclea · azul|خلفية القوقعة · أزرق
+Brilho do centro da cóclea · vermelho|Cochlea center glow · red|耳蜗中心辉光 · 红色|कर्णावर्त के केंद्र की चमक · लाल|Brillo del centro de la cóclea · rojo|وهج مركز القوقعة · أحمر
+Brilho do centro da cóclea · verde|Cochlea center glow · green|耳蜗中心辉光 · 绿色|कर्णावर्त के केंद्र की चमक · हरा|Brillo del centro de la cóclea · verde|وهج مركز القوقعة · أخضر
+Brilho do centro da cóclea · azul|Cochlea center glow · blue|耳蜗中心辉光 · 蓝色|कर्णावर्त के केंद्र की चमक · नीला|Brillo del centro de la cóclea · azul|وهج مركز القوقعة · أزرق
+Brilho das nervuras · vermelho|Rib glow · red|肋纹辉光 · 红色|धारियों की चमक · लाल|Brillo de las nervaduras · rojo|وهج الأضلاع · أحمر
+Brilho das nervuras · verde|Rib glow · green|肋纹辉光 · 绿色|धारियों की चमक · हरा|Brillo de las nervaduras · verde|وهج الأضلاع · أخضر
+Brilho das nervuras · azul|Rib glow · blue|肋纹辉光 · 蓝色|धारियों की चमक · नीला|Brillo de las nervaduras · azul|وهج الأضلاع · أزرق
+`.trim().split('\n')) {
+    const [source, ...translations] = row.split('|');
+    messages.set(source, translations);
+  }
+
+  // Live control descriptions.
+  for (const row of `
+Ajusta a textura no modo de fios.|Adjust the texture in thread mode.|调整丝线模式下的纹理。|धागों वाले मोड में बनावट बदलें।|Ajusta la textura en el modo de hilos.|اضبط الملمس في وضع الخيوط.
+Ajusta a força da sombra na camada final do desenho.|Adjust shadow strength in the final layer of the drawing.|调整画面最后一层的阴影强度。|चित्र की आखिरी परत पर छाया की तीव्रता बदलें।|Regula la intensidad de la sombra en la capa final del dibujo.|اضبط شدة الظل في الطبقة الأخيرة من الرسم.
+Tinge o papel da espiral no modo claro.|Tint the spiral’s paper in light mode.|调整浅色模式下螺旋图案的纸张颜色。|लाइट मोड में सर्पिल आकृति के कागज़ का रंग बदलें।|Tiñe el papel de la espiral en el modo claro.|غيّر لون ورق الرسم الحلزوني في الوضع الفاتح.
+Tinge o papel quando o modo noturno está ligado.|Tint the paper in night mode.|调整夜间模式下的纸张颜色。|नाइट मोड में कागज़ का रंग बदलें।|Tiñe el papel cuando el modo nocturno esté activo.|غيّر لون الورق في الوضع الليلي.
+Tinge os traços secos da espiral no modo claro.|Tint the spiral’s dry strokes in light mode.|调整浅色模式下螺旋干笔笔触的颜色。|लाइट मोड में सर्पिल आकृति के सूखे ब्रश स्ट्रोक का रंग बदलें।|Tiñe los trazos secos de la espiral en el modo claro.|غيّر لون ضربات الفرشاة الجافة في الرسم الحلزوني في الوضع الفاتح.
+Tinge os traços secos da espiral no modo noturno.|Tint the spiral’s dry strokes in night mode.|调整夜间模式下螺旋干笔笔触的颜色。|नाइट मोड में सर्पिल आकृति के सूखे ब्रश स्ट्रोक का रंग बदलें।|Tiñe los trazos secos de la espiral en el modo nocturno.|غيّر لون ضربات الفرشاة الجافة في الرسم الحلزوني في الوضع الليلي.
+Altera o pigmento do papel no desenho de fios.|Change the paper color in the thread drawing.|调整丝线画的纸张颜色。|धागों वाले चित्र में कागज़ का रंग बदलें।|Cambia el pigmento del papel en el dibujo de hilos.|غيّر لون الورق في رسم الخيوط.
+Tinge o grafite composto sobre o papel final.|Tint the graphite layered over the finished paper.|设置最终叠加在纸上的石墨笔迹颜色。|कागज़ पर ग्रेफ़ाइट का रंग बदलें।|Tiñe el grafito de la composición final sobre el papel.|لوّن طبقة الغرافيت على الورق النهائي.
+Acelera o avanço da espiral.|Speed up the spiral’s advance.|加快螺旋形的推进速度。|सर्पिल आकृति की चाल तेज़ करें।|Acelera el avance de la espiral.|سرّع تقدّم اللولب.
+Realça a textura de grafite do traçado.|Bring out the graphite texture in the strokes.|在笔触中表现出石墨般的质感。|रेखाओं में ग्रेफ़ाइट की बनावट उभारें।|Resalta la textura del grafito en el trazo.|أبرز ملمس الغرافيت في الخطوط.
+Realça ou suaviza o grão do papel sem alterar a tinta depositada.|Enhance or soften the paper grain without changing the ink already laid down.|增强或柔化纸张颗粒感，不改变已有墨迹。|लगी हुई स्याही बदले बिना कागज़ का दानेदारपन बढ़ाएँ या घटाएँ।|Resalta o suaviza el grano del papel sin alterar la tinta ya aplicada.|أبرز حبيبات الورق أو نعّمها دون تغيير الحبر المرسوم.
+Tinge o fundo na variante com torres.|Tint the background in the towers variant.|设置高塔变体的背景颜色。|टॉवर वाले रूप में पृष्ठभूमि का रंग बदलें।|Tiñe el fondo en la variante con torres.|لوّن خلفية مشهد الأبراج.
+Altera a cor iluminada do estudo de seda solar.|Change the color of the lit areas in the solar silk study.|调整阳光丝绸习作的亮部颜色。|धूप में चमकते रेशम के रोशन हिस्सों का रंग बदलें।|Cambia el color de las zonas iluminadas del estudio de seda solar.|غيّر لون الأجزاء المضيئة في مشهد الحرير الشمسي.
+Altera a cor iluminada do estudo de seda quente.|Change the color of the lit areas in the warm silk study.|调整暖色丝绸习作的亮部颜色。|गर्म रंगों वाले रेशम के रोशन हिस्सों का रंग बदलें।|Cambia el color de las zonas iluminadas del estudio de seda cálida.|غيّر لون الأجزاء المضيئة في مشهد الحرير الدافئ.
+Tinge a cor de base do estudo de nebulosa.|Tint the base color of the nebula study.|设置星云习作的底色。|नीहारिका के चित्र का मूल रंग बदलें।|Ajusta el tono de base del estudio de la nebulosa.|غيّر اللون الأساسي في مشهد السديم.
+Tinge o fundo apenas na variante oceano.|Tint the background only in the ocean variant.|仅在海洋主题版本中给背景着色。|केवल महासागर वाले रूप में पृष्ठभूमि का रंग बदलें।|Tiñe el fondo solo en la variante del océano.|لوّن الخلفية في مشهد المحيط فقط.
+Tinge o fundo apenas na variante dueto.|Tint the background only in the duet variant.|仅调整二重奏变体的背景颜色。|केवल युगल वाले रूप में पृष्ठभूमि का रंग बदलें।|Tiñe el fondo solo en la variante del dueto.|لوّن الخلفية في المشهد الثنائي فقط.
+Tinge o fundo nas lâminas.|Tint the background behind the blades.|设置叶片后方的背景颜色。|पत्तियों के पीछे की पृष्ठभूमि का रंग बदलें।|Tiñe el fondo de las láminas.|لوّن الخلفية وراء الشفرات.
+Tinge o fundo apenas na variante correntes.|Tint the background only in the currents variant.|仅调整流动变体的背景颜色。|सिर्फ़ धाराओं वाले रूप में पृष्ठभूमि का रंग बदलें।|Tiñe el fondo solo en la variante de corrientes.|لوّن الخلفية في مشهد التيارات فقط.
+Controla quanto o palco torce no arranjo Vórtice.|Set how much the stage twists in the Vortex layout.|调整漩涡布局中舞台的扭曲程度。|भँवर वाले विन्यास में मंच की मरोड़ तय करें।|Controla cuánto se retuerce el escenario en la disposición Vórtice.|حدّد مقدار التواء المسرح في نمط الدوامة.
+Ajusta quantas ondulações radiais aparecem no arranjo Vórtice.|Set the number of radial ripples in the Vortex layout.|设置漩涡布局中的径向波纹数量。|भँवर में केंद्र से बाहर जाती लहरों की संख्या तय करें।|Elige cuántas ondas radiales aparecen en la disposición Vórtice.|حدّد عدد التموّجات الشعاعية في نمط الدوامة.
+Troque o sinal para inverter a direção da onda no arranjo Vórtice.|Reverse the sign to change wave direction in the Vortex layout.|将数值的正负号反转，即可改变漩涡布局中的波纹方向。|भँवर में लहर की दिशा उलटने के लिए चिह्न बदलें।|Cambia el signo para invertir la dirección de la onda en la disposición Vórtice.|اعكس الإشارة لعكس اتجاه الموجة في نمط الدوامة.
+Controle o giro da rosácea. Zero mantém a direção inicial.|Adjust the rosette’s spin. Zero keeps its initial orientation.|调整玫瑰纹的旋转。设为零时保持初始朝向。|रोज़ेट का घुमाव बदलें। शून्य पर शुरुआती दिशा बनी रहती है।|Controla el giro de la roseta. A cero, conserva su orientación inicial.|اضبط دوران الوردة. يحافظ الصفر على اتجاهها الأول.
+Controla quanto o desenho inteiro oscila na opção Rosácea.|Set how much the entire pattern sways in the Rosette layout.|设置玫瑰纹布局中整个图案的摆动幅度。|रोज़ेट में पूरी आकृति का दोलन तय करें।|Controla cuánto oscila el dibujo completo con la opción Roseta.|حدّد مقدار تأرجح الرسم كله في نمط الوردة.
+Ajusta o ritmo do balanço da rosácea sem mudar o giro interno.|Change how fast the rosette sways while keeping its inner spin.|调整玫瑰纹的摆动速度，不改变内部旋转。|रोज़ेट का अंदरूनी घुमाव बदले बिना झूलने की गति बदलें।|Ajusta el ritmo del balanceo de la roseta sin cambiar el giro interno.|غيّر سرعة تأرجح الوردة دون تغيير دورانها الداخلي.
+Muda o tamanho das nuvens quando entram em cena.|Change the size of clouds as they enter the scene.|当云朵进入画面时，调整其大小。|दृश्य में आते समय बादलों का आकार बदलें।|Cambia el tamaño de las nubes al entrar en escena.|غيّر حجم السحب عند دخول المشهد.
+Suba para concentrar a luz no centro da nebulosa.|Increase to concentrate light at the center of the nebula.|调高让光线集中在星云中心。|नीहारिका की रोशनी केंद्र में समेटने के लिए मान बढ़ाएँ।|Sube el valor para concentrar la luz en el centro de la nebulosa.|ارفع القيمة لتركيز الضوء في وسط السديم.
+Controla a contribuição da oscilação mais rápida sobre as lâminas.|Set how much the faster oscillation affects the blades.|设定快速振荡对叶片的影响程度。|पट्टियों पर तेज़ दोलन का असर तय करें।|Regula el efecto de la oscilación más rápida sobre las láminas.|حدّد مدى تأثير التذبذب الأسرع في الشفرات.
+Ajusta o espaçamento das ondas ao longo das lâminas.|Adjust the wave spacing along the blades.|调整沿叶片分布的波纹间距。|पट्टियों पर लहरों के बीच की दूरी बदलें।|Ajusta la separación entre las ondas a lo largo de las láminas.|اضبط تباعد الموجات على طول الشفرات.
+Ajusta a faixa de cobre dentro das proporções do painel.|Fit the copper strip to the panel’s proportions.|根据面板比例调整铜带。|पैनल के अनुपात के अनुसार ताँबे की पट्टी बदलें।|Ajusta la franja de cobre a las proporciones del panel.|اضبط عرض الشريط النحاسي بما يناسب أبعاد اللوحة.
+Controla quantas faixas luminosas varrem o metal.|Set how many bands of light sweep across the metal.|设定有多少条光带在金属表面流动。|तय करें कि रोशनी की कितनी पट्टियाँ धातु पर से गुज़रें।|Elige cuántas franjas de luz recorren el metal.|حدّد عدد أشرطة الضوء التي تمرّ فوق المعدن.
+Ajusta quanto o brilho desliza durante a oscilação.|Adjust how far the glow travels as it oscillates.|调整高光随摆动滑过的距离。|दोलन के दौरान चमक कितनी खिसके, यह तय करें।|Ajusta cuánto se desplaza el brillo durante la oscilación.|اضبط مسافة انتقال الوهج أثناء تذبذبه.
+Muda a aproximação da câmera durante o cruzamento da fita.|Change how close the camera gets as the ribbon crosses over.|调整飘带交叉时镜头靠近的程度。|फ़ीते के चौराहे पर कैमरा कितना पास आए, यह तय करें।|Controla cuánto se acerca la cámara cuando la cinta se cruza.|غيّر مدى اقتراب الكاميرا عند تقاطع الشريط.
+Ilumina as áreas escuras sem alterar o gradiente de luz.|Brighten dark areas while preserving the light gradient.|在保持光线渐变效果的同时，使暗部区域更加明亮。|रोशनी का क्रमिक बदलाव बनाए रखते हुए अँधेरे हिस्से उजले करें।|Ilumina las zonas oscuras sin alterar el degradado de luz.|أضئ المناطق الداكنة مع الحفاظ على تدرّج الضوء.
+Altera a intensidade do gradiente de luz sobre a fita.|Adjust the strength of the light gradient across the ribbon.|调整飘带上明暗渐变的强度。|फ़ीते पर रोशनी के क्रमिक बदलाव की तीव्रता बदलें।|Cambia la intensidad del degradado de luz sobre la cinta.|اضبط شدة تدرّج الضوء على الشريط.
+Aumente para criar grãos mais finos na superfície.|Increase for finer surface grain.|调高让表面颗粒更细。|सतह के कण बारीक करने के लिए मान बढ़ाएँ।|Sube el valor para conseguir un grano más fino en la superficie.|ارفع القيمة لتصغير حبيبات السطح.
+Controla a espessura de repouso dos traços mais finos.|Set the resting width of the thinnest strokes.|设置最细线条在静止时的粗细。|सबसे बारीक रेखाओं की मूल मोटाई तय करें।|Ajusta el grosor de los trazos más finos en reposo.|حدّد سماكة أدق الخطوط عند السكون.
+Ajusta quanto os agudos engrossam os traços finos.|Set how much treble thickens fine strokes.|设置高音让细线条变粗的程度。|तय करें कि ऊँचे स्वरों से बारीक रेखाएँ कितनी मोटी हों।|Regula cuánto engrosan los agudos los trazos finos.|حدّد مقدار زيادة سماكة الخطوط الرفيعة مع الترددات العالية.
+Suba para suavizar os feixes longe da câmera.|Increase to soften beams far from the camera.|调高让远处的光束更柔和。|दूर की किरणों को मुलायम बनाने के लिए मान बढ़ाएँ।|Sube el valor para suavizar los haces alejados de la cámara.|ارفع القيمة لتنعيم الأشعة البعيدة عن الكاميرا.
+Suba para suavizar independentemente os feixes em primeiro plano.|Increase to soften foreground beams independently.|调高可单独柔化前景光束。|सामने की किरणों को अलग से मुलायम बनाने के लिए मान बढ़ाएँ।|Sube el valor para suavizar por separado los haces en primer plano.|ارفع القيمة لتنعيم الأشعة الأمامية وحدها.
+Aumente para limitar a propagação luminosa na distância.|Increase to limit how far the light spreads in the distance.|调高可限制光线向远处扩散。|रोशनी की पहुँच सीमित करने के लिए मान बढ़ाएँ।|Sube el valor para limitar el alcance de la luz a lo lejos.|ارفع القيمة للحدّ من انتشار الضوء في المسافة البعيدة.
+Ajusta o centro de cada feixe sem mudar o halo.|Adjust the center of each beam without changing its halo.|调整每道光束的中心，不改变光晕。|आभा बदले बिना हर किरण का केंद्र बदलें।|Ajusta el centro de cada haz sin cambiar el halo.|اضبط مركز كل شعاع دون تغيير هالته.
+Muda o balanço da origem da cascata mesmo no silêncio.|Change how the source of the cascade sways, even in silence.|调整瀑布源头在静音时也会有的摆动。|ख़ामोशी में भी झरने के स्रोत का झूलना बदलें।|Cambia el balanceo del origen de la cascada incluso cuando no hay sonido.|غيّر تأرجح مصدر الشلال حتى في الصمت.
+Aumente para encurtar a cauda luminosa que segue cada pulso.|Increase to shorten the glowing trail behind each pulse.|增加这个数值可以缩短每个脉冲之后的辉光轨迹。|हर स्पंदन के बाद रोशनी की लकीर छोटी करने के लिए मान बढ़ाएँ।|Sube el valor para acortar la estela luminosa que deja cada pulso.|ارفع القيمة لتقصير الأثر المضيء خلف كل نبضة.
+Aumente para encurtar a extensão extra após cada pulso.|Increase to shorten the extra reach after each pulse.|调高可缩短每次脉冲后的额外延伸距离。|हर स्पंदन के बाद किरण का अतिरिक्त विस्तार जल्दी घटाने के लिए मान बढ़ाएँ।|Sube el valor para acortar la extensión adicional del haz tras cada pulso.|ارفع القيمة لتقليل الامتداد الإضافي بعد كل نبضة.
+Controla quanto o feixe se estende após o pulso.|Set how far the beam extends after the pulse.|设置脉冲之后光束的延伸距离。|स्पंदन के बाद किरण कितनी फैले, यह तय करें।|Controla cuánto se alarga el haz después del pulso.|حدّد مدى امتداد الشعاع بعد النبضة.
+Ajusta quanto o brilho oscila enquanto percorre a pista.|Adjust how much the glow fluctuates as it travels along the track.|调整亮光沿轨道移动时的明暗起伏。|रास्ते पर चलती चमक का उतार-चढ़ाव तय करें।|Ajusta cuánto oscila el brillo al recorrer la pista.|اضبط مقدار تذبذب الوهج أثناء انتقاله على المسار.
+Controla até onde o núcleo do feixe se estende.|Set how far the beam’s core extends.|设置光束核心的延伸距离。|तय करें कि किरण का चमकीला केंद्र कितनी दूर तक फैले।|Controla hasta dónde llega el núcleo del haz.|حدّد مدى امتداد نواة الشعاع.
+Controla a potência em que o feixe começa a ganhar luz branca.|Set the intensity at which the beam begins to turn white.|设置光束开始变白的强度。|वह तीव्रता तय करें जिस पर किरण में सफ़ेद रोशनी दिखने लगे।|Fija la potencia a partir de la cual aparece luz blanca en el haz.|حدّد شدة الضوء التي يبدأ عندها الشعاع بالتحوّل إلى الأبيض.
+Controla a região de desfoque em que as manchas da lente desaparecem.|Set the blur range where lens spots fade away.|设置镜头光斑逐渐消失的模糊范围。|लेंस के धब्बे किस स्तर के धुँधलेपन पर ग़ायब हों, यह तय करें।|Ajusta la zona de desenfoque en la que desaparecen las manchas de la lente.|حدّد نطاق التمويه الذي تختفي فيه بقع العدسة.
+Controla quanto as marcas se desviam de cada raio do desenho.|Set how far marks stray from each spoke of the pattern.|设置印痕偏离图案中各条射线的距离。|तय करें कि निशान आकृति की हर किरण से कितना हटें।|Regula cuánto se desvían las marcas de cada rayo del dibujo.|حدّد مدى ابتعاد العلامات عن كل شعاع في الرسم.
+Em níveis altos aparecem menos poros na superfície impressa.|Higher values show fewer pores on the printed surface.|调高后，印刷表面的孔隙会更少。|मान बढ़ाने पर छपी हुई सतह पर कम छिद्र दिखते हैं।|Con valores altos aparecen menos poros en la superficie impresa.|كلما زادت القيمة قلّت المسام الظاهرة على السطح المطبوع.
+Ajusta o contraste máximo dos poros. Cruze o limiar de início para inverter as marcas.|Adjust the maximum pore contrast. Cross the starting threshold to invert the marks.|调整孔隙的最大对比度。越过起始阈值可反转印痕。|छिद्रों का अधिकतम कंट्रास्ट तय करें। निशान उलटने के लिए शुरुआती सीमा पार करें।|Ajusta el contraste máximo de los poros. Cruza el umbral inicial para invertir las marcas.|اضبط أقصى تباين للمسام. تجاوز عتبة البداية لعكس العلامات.
+Muda o momento em que o ataque luminoso termina de colapsar.|Change when the burst of light finishes collapsing.|调整闪光收缩结束的时刻。|प्रकाश का स्पंदन कब सिकुड़ना बंद करे, यह तय करें।|Elige en qué momento termina de contraerse el destello del ataque.|غيّر توقيت انتهاء انكماش الومضة.
+Adiante ou atrase o início da aproximação antes do ataque.|Start moving closer earlier or later before the attack.|调整起音前开始靠近的时机，可提前或推迟。|ध्वनि की शुरुआत से पहले पास आना जल्दी या देर से शुरू करें।|Adelanta o retrasa el inicio del acercamiento antes del ataque.|قدّم أو أخّر بدء الاقتراب قبل هجمة الصوت.
+Altera o contorno de base que acompanha o ataque.|Change the base outline that follows the attack.|改变随起音变化的基础轮廓。|ध्वनि की शुरुआत के साथ दिखने वाली मूल रूपरेखा बदलें।|Cambia el contorno base que acompaña al ataque.|غيّر المحيط الأساسي الذي يلي هجمة الصوت.
+Muda quanto o contorno engrossa perto do centro.|Set how much the outline thickens near the center.|设置轮廓在中心附近会变粗的程度。|तय करें कि केंद्र के पास रूपरेखा कितनी मोटी हो।|Ajusta cuánto se engrosa el contorno cerca del centro.|حدّد مقدار زيادة سماكة المحيط قرب المركز.
+Ajusta o contraste da ondulação de brilho em torno da faixa.|Adjust the contrast of the rippling glow around the band.|调整光带周围亮度波纹的对比度。|पट्टी के चारों ओर चमक की लहर का कंट्रास्ट बदलें।|Ajusta el contraste de las ondulaciones de brillo alrededor de la franja.|اضبط تباين الوهج المتموّج حول الشريط.
+Muda o espaçamento das ondas de ruído junto da linha de leitura.|Change the spacing of noise waves near the scan line.|调整扫描线附近噪声波的间隔。|स्कैन लाइन के पास नॉइज़ की लहरों का अंतराल बदलें।|Cambia la separación entre las ondas de ruido junto a la línea de lectura.|غيّر تباعد موجات التشويش قرب خط المسح.
+Deixa o padrão de portadora mais visível nas resoluções altas.|Make the carrier pattern more visible at high resolutions.|让高分辨率下的载波图案更清晰。|ऊँचे रिज़ॉल्यूशन पर वाहक तरंग का पैटर्न उभारें।|Haz más visible el patrón de la portadora en resoluciones altas.|أبرز النمط الحامل عند رفع دقة العرض.
+Altera a rapidez da torção em relação ao giro do conjunto.|Change the twisting speed relative to the overall rotation.|调整扭转相对于整体旋转的速度。|पूरे समूह के घुमाव के सापेक्ष मरोड़ की गति बदलें।|Ajusta la velocidad de la torsión respecto al giro del conjunto.|غيّر سرعة الالتواء بالنسبة إلى الدوران العام.
+Controla a deformação menor que modula o giro da torção.|Adjust the smaller distortion that modulates the spin of the twist.|调整影响扭转旋转的细微形变。|मरोड़ के घुमाव को बदलने वाली छोटी विकृति नियंत्रित करें।|Controla la pequeña deformación que modula el giro de la torsión.|اضبط التشوّه الأصغر الذي يغيّر دوران الالتواء.
+Ajusta a oscilação lateral que acontece sem áudio.|Adjust the sideways sway that occurs without audio.|调整无音频时的横向摆动。|ऑडियो के बिना दाएँ-बाएँ का दोलन तय करें।|Ajusta la oscilación lateral que se produce sin audio.|اضبط التأرجح الجانبي عند غياب الصوت.
+Muda a pequena vibração sobre o avanço da luz.|Change the subtle vibration as the light advances.|调整光线前进时的细微振动。|आगे बढ़ती रोशनी का हल्का कंपन बदलें।|Cambia la leve vibración que acompaña al avance de la luz.|غيّر الاهتزاز الخفيف مع تقدّم الضوء.
+Muda o brilho do reflexo central no chão.|Change the brightness of the central reflection on the floor.|调整地面中央反光的亮度。|फ़र्श पर बीच के प्रतिबिंब की चमक बदलें।|Cambia el brillo del reflejo central en el suelo.|غيّر سطوع الانعكاس الأوسط على الأرضية.
+Muda apenas o brilho do reflexo lateral no chão.|Change only the brightness of the side reflection on the floor.|只调整地面侧边反光的亮度。|केवल फ़र्श पर बगल के प्रतिबिंब की चमक बदलें।|Cambia solo el brillo del reflejo lateral en el suelo.|غيّر سطوع الانعكاس الجانبي على الأرضية فقط.
+Controla quanto a granulação aparece no fundo do filme.|Control how much grain appears in the film background.|调整胶片背景的颗粒感。|फ़िल्म की पृष्ठभूमि का दानेदारपन तय करें।|Regula cuánto se nota el grano en el fondo de la película.|حدّد مقدار الحبيبات في خلفية الفيلم.
+Controle quanto o tubo se aproxima. Troque o sinal para inverter o movimento.|Adjust how close the tube gets. Reverse the sign to reverse the motion.|调整管道靠近的程度。切换正负值可反转方向。|तय करें कि ट्यूब कितनी पास आए। गति पलटने के लिए चिह्न बदलें।|Controla cuánto se acerca el tubo. Cambia el signo para invertir el movimiento.|اضبط مدى اقتراب الأنبوب. اعكس الإشارة لعكس الحركة.
+Avance ou recue a posição inicial em relação ao tubo.|Move the starting position forward or back relative to the tube.|将起始位置相对于管道向前或向后移动。|ट्यूब के सापेक्ष शुरुआती जगह आगे या पीछे खिसकाएँ।|Adelanta o retrasa la posición inicial respecto al tubo.|حرّك نقطة البداية إلى الأمام أو الخلف بالنسبة إلى الأنبوب.
+Ajusta a reação dos trechos distantes do tubo aos médios.|Adjust how distant sections of the tube respond to the midrange.|调整管道远端对中音的响应。|मध्य स्वरों पर ट्यूब के दूर के हिस्सों की प्रतिक्रिया बदलें।|Ajusta cómo reaccionan los tramos lejanos del tubo a los medios.|اضبط استجابة أجزاء الأنبوب البعيدة للترددات المتوسطة.
+Mistura a cor da frequência dominante nas regiões iluminadas durante o ataque.|Blend the dominant frequency’s color into the lit areas during the attack.|起音时，将主频对应的颜色混入亮部。|ध्वनि शुरू होते ही प्रमुख आवृत्ति का रंग रोशन हिस्सों में मिलाएँ।|Mezcla el color de la frecuencia dominante con las zonas iluminadas durante el ataque.|امزج لون التردد السائد بالمناطق المضيئة عند بدء الصوت.
+Aumenta a deformação da cena nos graves sem alterar a cor.|Increase bass-driven distortion without changing the color.|加强低音引起的画面形变，不改变颜色。|रंग बदले बिना बास से दृश्य में आने वाली विकृति बढ़ाएँ।|Aumenta la deformación de la escena con los graves sin cambiar el color.|زِد التشوّه الناتج عن الجهير دون تغيير اللون.
+Controla o deslocamento nos médios. Valores negativos invertem o sentido.|Adjust midrange displacement. Negative values reverse the direction.|调整中音引起的位移。负值会反转方向。|मध्य स्वरों से खिसकाव तय करें। ऋणात्मक मान दिशा पलटते हैं।|Controla el desplazamiento con los medios. Los valores negativos invierten el sentido.|اضبط الإزاحة مع الترددات المتوسطة. تعكس القيم السالبة الاتجاه.
+Ajusta a velocidade da câmera ao redor da torre.|Adjust the camera speed around the tower.|调整摄像机在塔周围的移动速度。|टॉवर के चारों ओर कैमरे की गति बदलें।|Ajusta la velocidad de la cámara alrededor de la torre.|اضبط سرعة الكاميرا حول البرج.
+Afasta ou aproxima a câmera da torre central.|Move the camera closer to or farther from the central tower.|将摄像机移近或远离中央塔。|कैमरे को बीच वाले टॉवर के पास या उससे दूर ले जाएँ।|Acerca o aleja la cámara de la torre central.|قرّب الكاميرا من البرج المركزي أو أبعدها عنه.
+Controla quanto a câmera avança e recua durante a órbita.|Set how far the camera moves in and out as it orbits.|设置摄像机在旋转过程中向内和向外的移动距离。|तय करें कि परिक्रमा के दौरान कैमरा कितना आगे-पीछे जाए।|Controla cuánto avanza y retrocede la cámara durante la órbita.|حدّد مدى اقتراب الكاميرا وابتعادها أثناء دورانها.
+Altera o ritmo da aproximação e do recuo da câmera.|Change how fast the camera moves in and out.|调整镜头靠近和远离的速度。|कैमरे के पास आने और दूर जाने की लय बदलें।|Cambia el ritmo al que la cámara se acerca y se aleja.|غيّر سرعة اقتراب الكاميرا وابتعادها.
+Ajusta quanto os graves aumentam o raio da torre.|Set how much the bass increases the tower’s radius.|设置低音使塔身半径增大的幅度。|तय करें कि बास से टॉवर की त्रिज्या कितनी बढ़े।|Ajusta cuánto aumenta el radio de la torre con los graves.|حدّد مقدار زيادة نصف قطر البرج مع الجهير.
+Tinge o chão por trás dos reflexos e metal das calçadas.|Tint the ground behind the reflections and metal sidewalks.|设置反光和金属人行道下方的地面颜色。|प्रतिबिंबों और फ़ुटपाथ की धातु के पीछे की ज़मीन का रंग बदलें।|Tiñe el suelo bajo los reflejos y el metal de las aceras.|لوّن الأرض خلف الانعكاسات والأرصفة المعدنية.
+Regula a amplitude do passeio lateral em torno da torre.|Adjust the range of sideways movement around the tower.|调整镜头绕塔时的横向移动幅度。|टॉवर के चारों ओर दाएँ-बाएँ की गति का दायरा तय करें।|Regula la amplitud del recorrido lateral alrededor de la torre.|اضبط نطاق الحركة الجانبية حول البرج.
+Olhe os andares da torre de cima ou do nível da rua.|View the tower floors from above or from street level.|从高处或街面观察塔楼的各个楼层。|टॉवर की मंज़िलें ऊपर से या सड़क के स्तर से देखें।|Observa las plantas de la torre desde arriba o a pie de calle.|شاهد طوابق البرج من أعلى أو من مستوى الشارع.
+Altera a inclinação dinâmica das peças esmaltadas.|Change the tilt of the enameled pieces as they move.|调整釉面部件的动态倾角。|मीनाकारी वाले टुकड़ों का बदलता झुकाव तय करें।|Cambia la inclinación dinámica de las piezas esmaltadas.|غيّر ميل القطع المطلية بالمينا أثناء حركتها.
+Altera a velocidade da inclinação sem mudar a rotação das peças.|Adjust the tilt speed without changing how the pieces rotate.|调整倾斜速度，而不改变部件的旋转方式。|टुकड़ों का घुमाव बदले बिना उनके झुकने की गति बदलें।|Ajusta la velocidad de inclinación sin cambiar la rotación de las piezas.|اضبط سرعة الميل دون تغيير دوران القطع.
+Muda a velocidade de rotação compartilhada pelas peças.|Set the rotation speed shared by all pieces.|设置所有部件共享的旋转速度。|सभी टुकड़ों के घूमने की साझा गति बदलें।|Cambia la velocidad de giro común a todas las piezas.|حدّد سرعة الدوران المشتركة بين القطع.
+Muda a diferença de velocidade entre as peças.|Change the speed difference between pieces.|改变各个部分之间的速度差异。|टुकड़ों के घूमने की गति का आपसी अंतर बदलें।|Ajusta la diferencia de velocidad entre las piezas.|غيّر فرق السرعة بين القطع.
+Desloca o desenho dos anéis sobre o esmalte.|Shift the ring pattern across the enamel.|平移釉面上的圆环图案。|मीनाकारी पर छल्लों का पैटर्न खिसकाएँ।|Desplaza el dibujo de los anillos sobre el esmalte.|حرّك نمط الحلقات فوق المينا.
+Gira a composição sem alterar a trajetória relativa das esferas.|Rotate the composition while preserving the relative paths of the spheres.|旋转整个画面，保持球体之间的相对轨迹不变。|गोलों के आपसी रास्ते बदले बिना पूरी रचना घुमाएँ।|Gira la composición sin alterar las trayectorias relativas de las esferas.|أدر المشهد مع الحفاظ على مسارات الكرات النسبية.
+Altera a taxa de expansão. Valores negativos fazem as nuvens encolher.|Change the expansion rate. Negative values make clouds shrink.|调整膨胀速度。负值会让云团收缩。|बादलों के फैलने की दर बदलें। ऋणात्मक मान से बादल सिकुड़ते हैं।|Cambia la velocidad de expansión. Los valores negativos encogen las nubes.|غيّر معدل التمدّد. تقلّص القيم السالبة السحب.
+Controla a distância que a nuvem oscila na sua órbita.|Set how far each cloud sways in its orbit.|设置云团在轨道上的摆动幅度。|तय करें कि बादल अपनी कक्षा में कितनी दूर तक झूले।|Controla cuánto oscila la nube en su órbita.|حدّد مدى تأرجح كل سحابة في مدارها.
+Ajusta o movimento orbital da nuvem ao longo de sua vida.|Adjust the cloud’s orbital motion over its lifetime.|在云的生命周期中，调整其轨道运动。|बादल के बनने से मिटने तक उसकी परिक्रमा की गति बदलें।|Ajusta el movimiento orbital de la nube a lo largo de su vida.|اضبط حركة السحابة المدارية طوال فترة ظهورها.
+Tinge a cor fria da poeira estelar.|Tint the cool tones of the stardust.|给星尘中的冷色调上色。|तारों की धूल का ठंडा रंग बदलें।|Ajusta el tono frío del polvo estelar.|لوّن الدرجات الباردة في غبار النجوم.
+Tinge a cor clara da poeira estelar.|Tint the light tones of the stardust.|设置星尘亮部的颜色。|तारों की धूल का हल्का रंग बदलें।|Ajusta el tono claro del polvo estelar.|لوّن الدرجات الفاتحة في غبار النجوم.
+Tinge o halo luminoso em torno do cinturão.|Tint the glowing halo around the belt.|调整星带周围的光晕颜色。|पट्टी के चारों ओर की आभा का रंग बदलें।|Tiñe el halo de luz que rodea el cinturón.|لوّن الهالة المتوهجة حول الحزام.
+Ajusta o tempo entre as cores do fundo impresso.|Adjust the interval between color changes in the printed background.|调整印刷背景切换颜色的时间间隔。|छपी हुई पृष्ठभूमि के रंग बदलने का अंतराल तय करें।|Ajusta el tiempo entre los cambios de color del fondo impreso.|اضبط الفاصل بين تغيّرات ألوان الخلفية المطبوعة.
+Muda o tamanho das estrelas desenhadas entre as figuras.|Change the size of the stars drawn between the figures.|调整图形之间的星星大小。|आकृतियों के बीच बने तारों का आकार बदलें।|Cambia el tamaño de las estrellas dibujadas entre las figuras.|غيّر حجم النجوم المرسومة بين الأشكال.
+Muda a variação de tamanho das estrelas.|Vary the size of the stars.|调整星星大小的变化幅度。|तय करें कि तारों का आकार कितना बदले।|Ajusta cuánto varía el tamaño de las estrellas.|نوّع أحجام النجوم.
+Troca a rapidez da oscilação do tamanho das estrelas.|Change how fast the stars grow and shrink.|调整星星大小变化的速度。|तारों के छोटे-बड़े होने की गति बदलें।|Cambia la rapidez con que oscila el tamaño de las estrellas.|غيّر سرعة نمو النجوم وتقلّصها.
+Aumente a flutuação vertical das figuras sobre o papel.|Increase how far the figures float up and down over the paper.|增加这些图形在纸张上上下浮动的幅度。|कागज़ पर तैरती आकृतियों की ऊपर-नीचे की गति का दायरा बढ़ाएँ।|Aumenta el movimiento vertical de las figuras que flotan sobre el papel.|زِد مدى طفو الأشكال صعودًا وهبوطًا فوق الورق.
+Acelere ou inverta a flutuação de cada figura.|Speed up or reverse each figure’s drift.|加快或反转每个图形的漂浮运动。|हर आकृति के तैरने की गति बढ़ाएँ या दिशा पलटें।|Acelera o invierte el movimiento de cada figura al flotar.|سرّع انجراف كل شكل أو اعكس اتجاهه.
+Aumenta as figuras preservando o espaçamento do papel.|Enlarge the figures while keeping the spacing on the paper.|在保持纸张上图文间距不变的情况下，将图形放大。|कागज़ पर आकृतियों के बीच की दूरी बनाए रखते हुए उन्हें बड़ा करें।|Agranda las figuras sin alterar el espaciado sobre el papel.|كبّر الأشكال مع الحفاظ على تباعدها فوق الورق.
+Muda quanto a música infla as figuras em torno de seus centros.|Set how much the music makes the figures swell outward from their centers.|设置音乐使这些图形从中心向外膨胀的幅度。|तय करें कि संगीत के साथ हर आकृति अपने केंद्र से कितनी फैले।|Ajusta cuánto se expanden las figuras desde el centro con la música.|حدّد مقدار تمدّد الأشكال من مراكزها مع الموسيقى.
+Ajusta a força da textura sobre o papel impresso.|Adjust the strength of the printed paper texture.|调整印刷纸张的纹理强度。|तय करें कि छपे हुए कागज़ की बनावट कितनी उभरे।|Regula la intensidad de la textura del papel impreso.|اضبط بروز ملمس الورق المطبوع.
+Altera a primeira cor do ciclo do papel.|Change the first color in the paper cycle.|设置纸张颜色循环中的第一种颜色。|कागज़ के रंग चक्र का पहला रंग बदलें।|Cambia el primer color del ciclo del papel.|غيّر اللون الأول في دورة ألوان الورق.
+Altera a segunda cor do ciclo do papel.|Change the second color in the paper cycle.|更改纸张循环中的第二种颜色。|कागज़ के रंग चक्र का दूसरा रंग बदलें।|Cambia el segundo color del ciclo del papel.|غيّر اللون الثاني في دورة ألوان الورق.
+Altera a terceira cor do ciclo do papel.|Change the third color in the paper cycle.|更改纸张循环中的第三种颜色。|कागज़ के रंग चक्र का तीसरा रंग बदलें।|Cambia el tercer color del ciclo del papel.|غيّر اللون الثالث في دورة ألوان الورق.
+Altera a última cor do ciclo do papel.|Change the last color in the paper cycle.|更改纸张循环中的最后一种颜色。|कागज़ के रंग चक्र का आखिरी रंग बदलें।|Cambia el último color del ciclo del papel.|غيّر اللون الأخير في دورة ألوان الورق.
+Aproxima ou afasta a visão do cenário.|Zoom in or out on the scene.|放大或缩小场景的显示效果。|दृश्य को पास से या दूर से देखें।|Acerca o aleja la vista del escenario.|قرّب المشهد أو أبعده.
+Altera a rotação durante o percurso.|Change the rotation along the route.|调整沿途的旋转。|रास्ते में होने वाला घुमाव बदलें।|Cambia la rotación durante el recorrido.|غيّر الدوران على طول المسار.
+Altera quanto as lâminas torcem na oscilação principal.|Set how much the blades twist during the main oscillation.|设置主振荡过程中叶片的扭转程度。|मुख्य दोलन में पट्टियों की मरोड़ तय करें।|Ajusta cuánto se retuercen las láminas en la oscilación principal.|حدّد مقدار التواء الشفرات أثناء التذبذب الرئيسي.
+Inverte ou acelera a torção principal das lâminas.|Reverse or speed up the main blade twist.|反转或加快叶片的主要扭转运动。|पट्टियों की मुख्य मरोड़ की दिशा पलटें या गति बढ़ाएँ।|Invierte o acelera la torsión principal de las láminas.|اعكس الالتواء الرئيسي للشفرات أو سرّعه.
+Altera a posição inicial da torção sem tocar na velocidade.|Change where the twist starts without changing its speed.|调整扭转的起始位置，不改变速度。|गति बदले बिना मरोड़ की शुरुआती स्थिति बदलें।|Cambia la posición inicial de la torsión sin tocar la velocidad.|غيّر نقطة بدء الالتواء دون تغيير سرعته.
+Troque o sinal para inverter a onda que percorre as lâminas.|Reverse the sign to reverse the wave traveling along the blades.|切换正负值可反转沿叶片移动的波纹。|पट्टियों पर लहर की दिशा पलटने के लिए चिह्न बदलें।|Cambia el signo para invertir la onda que recorre las láminas.|اعكس الإشارة لعكس اتجاه الموجة على طول الشفرات.
+Tinge o espaço escuro em volta das lâminas.|Tint the dark space around the blades.|设置叶片周围暗部的颜色。|पट्टियों के चारों ओर के अँधेरे हिस्से का रंग बदलें।|Tiñe el espacio oscuro que rodea las láminas.|لوّن المساحة الداكنة حول الشفرات.
+Aumente para aproximar as faixas no fundo atrás do painel.|Increase to bring the background bands closer together behind the panel.|调高可缩小面板后方背景条带的间距。|पैनल के पीछे की पट्टियाँ पास लाने के लिए मान बढ़ाएँ।|Sube el valor para acercar entre sí las franjas que hay detrás del panel.|ارفع القيمة لتقريب أشرطة الخلفية بعضها من بعض خلف اللوحة.
+Tinge a área atrás do painel de cobre.|Tint the area behind the copper panel.|给铜板后面的区域上色。|ताँबे के पैनल के पीछे का रंग बदलें।|Tiñe la zona que queda detrás del panel de cobre.|لوّن المنطقة خلف اللوحة النحاسية.
+Tinge as faixas luminosas que ficam atrás do metal.|Tint the light bands behind the metal.|调整金属后方光带的颜色。|धातु के पीछे की चमकीली पट्टियों का रंग बदलें।|Tiñe las franjas luminosas que hay detrás del metal.|لوّن الأشرطة المضيئة خلف المعدن.
+Aumenta o deslocamento lateral durante a órbita.|Increase sideways movement during the orbit.|在轨道运动过程中增加横向移动。|परिक्रमा के दौरान दाएँ-बाएँ का खिसकाव बढ़ाएँ।|Aumenta el desplazamiento lateral durante la órbita.|زِد الحركة الجانبية أثناء الدوران.
+Altera quanto a câmera avança e recua ao se aproximar da fita.|Set how far the camera moves in and out as it approaches the ribbon.|调整镜头靠近飘带时前后移动的幅度。|फ़ीते के नज़दीक कैमरा कितना आगे-पीछे जाए, यह तय करें।|Ajusta cuánto avanza y retrocede la cámara al acercarse a la cinta.|حدّد مدى التقدّم والتراجع عند اقتراب الكاميرا من الشريط.
+Tinge a cor azul das passagens da fita.|Tint the blue sections of the ribbon.|设置飘带蓝色部分的色调。|फ़ीते के नीले हिस्सों का रंग बदलें।|Cambia el tono azul de los tramos de la cinta.|لوّن الأجزاء الزرقاء من الشريط.
+Tinge a cor magenta das passagens da fita.|Tint the magenta sections of the ribbon.|设置飘带品红色部分的色调。|फ़ीते के मैजेंटा हिस्सों का रंग बदलें।|Cambia el tono magenta de los tramos de la cinta.|لوّن الأجزاء الأرجوانية من الشريط.
+Aumente para evidenciar a textura do papel por trás dos traços.|Increase to bring out the paper texture behind the strokes.|调高可突出线条下方的纸张纹理。|रेखाओं के पीछे कागज़ की बनावट उभारने के लिए मान बढ़ाएँ।|Sube el valor para resaltar la textura del papel detrás de los trazos.|ارفع القيمة لإبراز ملمس الورق خلف الخطوط.
+Controla a espessura de repouso das linhas mais largas.|Set the resting thickness of the wider lines.|设置较宽线条在静止时的粗细。|चौड़ी रेखाओं की मूल मोटाई तय करें।|Ajusta el grosor en reposo de las líneas más anchas.|حدّد سماكة الخطوط العريضة عند السكون.
+Tinge o suporte mantendo a textura do grão.|Tint the surface while preserving its grain.|在保持纹理清晰的同时给表面上色。|दानेदार बनावट बनाए रखते हुए सतह का रंग बदलें।|Tiñe el soporte sin perder la textura del grano.|لوّن السطح مع الحفاظ على حبيباته.
+Move o plano médio de foco na profundidade da chuva.|Shift the average focal plane through the depth of the rain.|调整雨幕中对焦平面的平均深度。|अक्षरों की बारिश में फ़ोकस तल की गहराई बदलें।|Desplaza el plano medio de enfoque hacia el fondo de la lluvia o hacia el frente.|حرّك مستوى التركيز المتوسط داخل مطر الرموز.
+Altera a velocidade com que o foco passa pela chuva de glifos.|Change how fast the focus moves through the rain of glyphs.|调整焦点穿过字符雨的速度。|अक्षरों की बारिश में फ़ोकस बदलने की गति तय करें।|Cambia la velocidad a la que el foco recorre la lluvia de glifos.|غيّر سرعة انتقال التركيز عبر مطر الرموز.
+Clareia o brilho residual das últimas marcas do rastro.|Brighten the afterglow of the last marks in the trail.|提亮拖尾末端的残光。|लकीर के आखिरी निशानों की बची हुई चमक बढ़ाएँ।|Realza el brillo que queda en las últimas marcas de la estela.|زِد سطوع الوهج المتبقي من آخر علامات الأثر.
+Suba para escurecer mais rápido os glifos que ficam para trás.|Increase to make trailing glyphs darken faster.|调高让后方的字符更快变暗。|पीछे छूटे अक्षरों को जल्दी फीका करने के लिए मान बढ़ाएँ।|Sube el valor para oscurecer más rápido los glifos que quedan atrás.|ارفع القيمة لتعتيم الرموز المتأخرة بسرعة أكبر.
+Muda a separação lateral da distorção entre os glifos.|Change the lateral spacing of the distortion between glyphs.|改变字形之间变形效果的横向间距。|अक्षरों के बीच विकृति की पार्श्व दूरी बदलें।|Cambia la separación lateral de la distorsión entre los glifos.|غيّر التباعد الجانبي للتشوّه بين الرموز.
+Tinge as colunas do lado rosa da paleta.|Tint the columns on the pink side of the palette.|调整调色板偏粉一侧的字符列颜色。|पैलेट के गुलाबी हिस्से वाले कॉलम का रंग बदलें।|Tiñe las columnas del lado rosa de la paleta.|لوّن الأعمدة عند الطرف الوردي من لوحة الألوان.
+Tinge as colunas do lado índigo da paleta.|Tint the columns on the indigo side of the palette.|调整调色板偏靛蓝一侧的字符列颜色。|पैलेट के नील रंग वाले कॉलम का रंग बदलें।|Tiñe las columnas del lado índigo de la paleta.|لوّن الأعمدة عند الطرف النيلي من لوحة الألوان.
+Tinge o espaço entre as colunas de glifos.|Tint the space between the columns of glyphs.|设置各列字符之间的背景颜色。|अक्षरों के कॉलम के बीच की जगह का रंग बदलें।|Tiñe el espacio entre las columnas de glifos.|لوّن الفراغ بين أعمدة الرموز.
+Alterna o foco entre as camadas da chuva de glifos. Em zero o foco fica parado.|Shift focus between layers of falling glyphs. Zero keeps the focus fixed.|在字符雨的各层之间切换焦点。设为零时焦点固定。|अक्षरों की बारिश की परतों के बीच फ़ोकस बदलें। शून्य पर फ़ोकस स्थिर रहता है।|Alterna el enfoque entre las capas de la lluvia de glifos. A cero, el foco se queda quieto.|انقل التركيز بين طبقات الرموز المتساقطة. يثبّت الصفر التركيز.
+Muda a largura da curva dos feixes e da sua origem.|Change the width of the curve traced by the beams and their source.|调整光束及其源头的弯曲宽度。|किरणों के मोड़ और उनके स्रोत की चौड़ाई बदलें।|Cambia la anchura de la curva de los haces y de su origen.|غيّر عرض المنحنى الذي ترسمه الأشعة ومصدرها.
+Tinge o fundo de um lado do horizonte.|Tint the background on one side of the horizon.|设置地平线一侧的背景颜色。|क्षितिज के एक तरफ़ पृष्ठभूमि का रंग बदलें।|Tiñe el fondo a un lado del horizonte.|لوّن الخلفية على أحد جانبي الأفق.
+Tinge o fundo no lado oposto do horizonte.|Tint the background on the opposite side of the horizon.|设置地平线另一侧的背景颜色。|क्षितिज की दूसरी तरफ़ पृष्ठभूमि का रंग बदलें।|Tiñe el fondo al otro lado del horizonte.|لوّن الخلفية على الجانب المقابل من الأفق.
+Move a origem da cascata elétrica para cima ou para baixo.|Move the source of the electric cascade up or down.|上下移动电流瀑布的起点。|बिजली के झरने का स्रोत ऊपर या नीचे खिसकाएँ।|Sube o baja el punto de origen de la cascada eléctrica.|حرّك مصدر الشلال الكهربائي إلى أعلى أو أسفل.
+Muda quanto os graves deslocam a origem da cascata.|Set how far the bass moves the source of the cascade.|设置低音使瀑布源头偏移的幅度。|तय करें कि बास से झरने का स्रोत कितना खिसके।|Regula cuánto desplazan los graves el origen de la cascada.|حدّد مدى تحرّك مصدر الشلال مع الجهير.
+Ajusta a velocidade do balanço da origem da cascata.|Adjust how fast the source of the cascade sways.|调整瀑布源头的摆动速度。|झरने के स्रोत के झूलने की गति बदलें।|Ajusta la velocidad a la que se balancea el origen de la cascada.|اضبط سرعة تأرجح مصدر الشلال.
+Suba para criar mais filamentos finos na largura da cascata.|Increase to add more fine strands across the cascade.|调高可在瀑布宽度范围内增加细丝。|झरने में और बारीक तंतु बनाने के लिए मान बढ़ाएँ।|Sube el valor para crear más filamentos finos a lo ancho de la cascada.|ارفع القيمة لإضافة خيوط رفيعة إلى الشلال.
+Tinge as linhas azuis da cascata.|Tint the blue lines in the cascade.|给瀑布中的蓝色线条上色。|झरने की नीली रेखाओं का रंग बदलें।|Tiñe las líneas azules de la cascada.|لوّن الخطوط الزرقاء في الشلال.
+Tinge as linhas ciano, com intensidade acima de 1 no original.|Tint the cyan lines. The original intensity is above 1.|给青色线条上色。原始强度大于1。|सियान रेखाओं का रंग बदलें। मूल तीव्रता 1 से ज़्यादा है।|Tiñe las líneas cian. En el original, su intensidad es superior a 1.|لوّن الخطوط السماوية. الشدة الأصلية أكبر من 1.
+Tinge a linha azul sem alterar seu movimento.|Tint the blue line without changing its motion.|调整蓝线的颜色，不改变其运动。|गति बदले बिना नीली रेखा का रंग बदलें।|Tiñe la línea azul sin alterar su movimiento.|لوّن الخط الأزرق دون تغيير حركته.
+Tinge as linhas verdes sem mexer no feixe azul.|Tint the green lines without affecting the blue beam.|调整绿线的颜色，不影响蓝色光束。|नीली किरण बदले बिना हरी रेखाओं का रंग बदलें।|Tiñe las líneas verdes sin cambiar el haz azul.|لوّن الخطوط الخضراء دون التأثير في الشعاع الأزرق.
+Tinge o espaço escuro entre as linhas.|Tint the dark space between the lines.|设置线条之间暗部的颜色。|रेखाओं के बीच की अँधेरी जगह का रंग बदलें।|Tiñe el espacio oscuro entre las líneas.|لوّن المساحة الداكنة بين الخطوط.
+Ajusta o giro das fitas em relação à coreografia.|Adjust the spin of the ribbons relative to the choreography.|调整飘带相对于整体舞步的旋转。|नृत्य के सापेक्ष फ़ीतों का घुमाव बदलें।|Ajusta el giro de las cintas respecto a la coreografía.|اضبط دوران الأشرطة بالنسبة إلى حركة المشهد.
+Muda a pequena oscilação da fita de veludo em torno do seu eixo.|Change how much the velvet ribbon sways around its axis.|调整天鹅绒飘带绕轴轻摆的幅度。|मखमली फ़ीते का अपनी धुरी पर हल्का दोलन बदलें।|Cambia la leve oscilación de la cinta de terciopelo alrededor de su eje.|غيّر مدى تأرجح الشريط المخملي حول محوره.
+Engrossa ou afina as fitas sem alterar a espessura do contorno liso.|Thicken or thin the ribbons while keeping the smooth outline the same width.|调整飘带粗细，不改变平滑轮廓的宽度。|चिकनी रूपरेखा की मोटाई बदले बिना फ़ीते मोटे या पतले करें।|Engrosa o afina las cintas sin cambiar el grosor del contorno liso.|غيّر سماكة الأشرطة مع تثبيت عرض المحيط الناعم.
+Muda a duração do efeito de cada ataque no balanço das fitas.|Change how long each attack affects the sway of the ribbons.|调整每次起音对飘带摆动的影响时长。|तय करें कि हर ध्वनि की शुरुआत का असर फ़ीतों के झूलने पर कितनी देर रहे।|Cambia cuánto dura el efecto de cada ataque en el balanceo de las cintas.|غيّر مدة تأثير كل هجمة صوتية في تأرجح الأشرطة.
+Tinge as regiões entre as fitas.|Tint the areas between the ribbons.|调整飘带之间的区域颜色。|फ़ीतों के बीच का रंग बदलें।|Tiñe las zonas entre las cintas.|لوّن المساحات بين الأشرطة.
+Move a posição inicial do brilho que percorre a pista.|Move the starting point of the glow that travels along the track.|移动沿轨道前进的亮光起点。|रास्ते पर दौड़ती चमक का शुरुआती बिंदु खिसकाएँ।|Desplaza el punto de partida del brillo que recorre la pista.|حرّك نقطة انطلاق الوهج على المسار.
+Ajusta o ritmo da oscilação sobre a pista.|Adjust the rate of oscillation above the track.|调整轨道上方振荡的频率。|ट्रैक पर दोलन की लय बदलें।|Ajusta el ritmo de la oscilación sobre la pista.|اضبط معدل التذبذب فوق المسار.
+Tinge o piso antes da reflexão da luz.|Tint the floor before it reflects the light.|设置地面反射光线前的底色。|रोशनी के परावर्तन से पहले फ़र्श का रंग बदलें।|Tiñe el suelo antes de que se refleje la luz.|لوّن الأرضية قبل أن تعكس الضوء.
+Tinge o brilho que aparece abaixo das linhas.|Tint the glow below the lines.|调整线条下方辉光的颜色。|रेखाओं के नीचे की चमक का रंग बदलें।|Tiñe el resplandor que aparece bajo las líneas.|لوّن الوهج أسفل الخطوط.
+Tinge o feixe violeta do conjunto de luzes.|Tint the violet beam in the lighting setup.|在照明装置中调整紫光的颜色。|बैंगनी किरण का रंग बदलें।|Tiñe el haz violeta del conjunto de luces.|لوّن الشعاع البنفسجي في نظام الإضاءة.
+Tinge o feixe azul do conjunto de luzes.|Tint the blue beam in the lighting setup.|调整灯组中蓝色光束的颜色。|नीली किरण का रंग बदलें।|Tiñe el haz azul del conjunto de luces.|لوّن الشعاع الأزرق في نظام الإضاءة.
+Tinge o papel por trás das marcas e dos poros.|Tint the paper behind the marks and pores.|调整印痕和孔隙下方的纸张颜色。|निशानों और छिद्रों के पीछे कागज़ का रंग बदलें।|Tiñe el papel detrás de las marcas y los poros.|لوّن الورق خلف العلامات والمسام.
+Tinge as marcas da primeira fase.|Tint the marks in the first phase.|在第一阶段对这些标记进行着色处理。|पहले चरण के निशानों का रंग बदलें।|Tiñe las marcas de la primera fase.|لوّن العلامات في المرحلة الأولى.
+Tinge as marcas da fase intermediária.|Tint the marks in the middle phase.|在中间阶段给这些标记上色。|बीच के चरण के निशानों का रंग बदलें।|Tiñe las marcas de la fase intermedia.|لوّن العلامات في المرحلة الوسطى.
+Tinge as marcas da última fase.|Tint the marks in the final phase.|在最后阶段对这些标记进行着色处理。|आखिरी चरण के निशानों का रंग बदलें।|Tiñe las marcas de la última fase.|لوّن العلامات في المرحلة الأخيرة.
+Muda o quanto a linha de leitura vibra no silêncio.|Change how much the scan line vibrates in silence.|改变扫描线条在静默状态下振动的幅度。|ख़ामोशी में स्कैन लाइन का कंपन तय करें।|Regula cuánto vibra la línea de lectura cuando no hay sonido.|غيّر مقدار اهتزاز خط المسح في الصمت.
+Ajusta a rapidez das oscilações da linha de leitura.|Adjust how fast the scan line oscillates.|调整扫描线的振荡速度。|स्कैन लाइन के दोलन की गति बदलें।|Ajusta la rapidez con que oscila la línea de lectura.|اضبط سرعة تذبذب خط المسح.
+Troque o sinal para inverter o ruído que percorre a imagem.|Reverse the sign to reverse the noise traveling across the image.|反转符号可以逆转在图像中传播的噪声。|छवि पर चलते नॉइज़ की दिशा पलटने के लिए चिह्न बदलें।|Cambia el signo para invertir el sentido del ruido que recorre la imagen.|اعكس الإشارة لعكس حركة التشويش عبر الصورة.
+Muda o ritmo médio de rotação do campo luminoso.|Change the average rotation speed of the light field.|改变光场的平均旋转速度。|रोशनी के पूरे क्षेत्र के घूमने की औसत गति बदलें।|Ajusta la velocidad media de giro del campo luminoso.|غيّر متوسط سرعة دوران حقل الضوء.
+Muda o espaçamento da onda que atravessa os raios.|Change the spacing of the wave that crosses the rays.|改变穿过射线的波的间距。|किरणों को पार करती लहर के शिखरों की दूरी बदलें।|Cambia el espacio entre las crestas de la onda que atraviesa los rayos.|غيّر تباعد الموجة التي تعبر الأشعة.
+Inverte ou acelera o movimento da onda que cruza os raios.|Reverse or speed up the wave crossing the rays.|反转或加速穿过射线的波。|किरणों को पार करती लहर की दिशा पलटें या गति बढ़ाएँ।|Invierte o acelera el movimiento de la onda que cruza los rayos.|اعكس اتجاه الموجة التي تعبر الأشعة أو سرّعها.
+Tinge a região atrás dos feixes e do brilho difuso.|Tint the area behind the beams and diffuse glow.|调整光束和漫射辉光后方的背景颜色。|किरणों और फैली चमक के पीछे का रंग बदलें।|Tiñe la zona que queda detrás de los haces y del brillo difuso.|لوّن المنطقة خلف الأشعة والوهج المنتشر.
+Tinge a região azul em torno dos feixes.|Tint the blue area around the beams.|调整光束周围蓝色区域的色调。|किरणों के आसपास नीले हिस्से का रंग बदलें।|Tiñe la zona azul que rodea los haces.|لوّن المنطقة الزرقاء حول الأشعة.
+Tinge a região violeta em torno dos feixes.|Tint the violet area around the beams.|调整光束周围紫色区域的色调。|किरणों के आसपास बैंगनी हिस्से का रंग बदलें।|Tiñe la zona violeta que rodea los haces.|لوّن المنطقة البنفسجية حول الأشعة.
+Aumente para aproximar as franjas finas nas superfícies ópticas.|Increase to bring fine fringes closer together on the optical surfaces.|调高可缩小光学表面上细条纹的间距。|प्रकाशीय सतहों की बारीक धारियाँ पास लाने के लिए मान बढ़ाएँ।|Sube el valor para acercar las franjas finas de las superficies ópticas.|ارفع القيمة لتقريب الأهداب الدقيقة على الأسطح البصرية.
+Troque o sinal para inverter o movimento das franjas.|Reverse the sign to reverse the motion of the fringes.|切换正负值可反转条纹移动的方向。|धारियों की दिशा पलटने के लिए चिह्न बदलें।|Cambia el signo para invertir el movimiento de las franjas.|اعكس الإشارة لعكس حركة الأهداب.
+Muda a inclinação das franjas ao longo da superfície.|Change the angle of the fringes along the surface.|改变条纹在表面的倾斜角度。|सतह पर धारियों का झुकाव बदलें।|Cambia la inclinación de las franjas a lo largo de la superficie.|غيّر زاوية الأهداب على امتداد السطح.
+Muda a velocidade de percurso das luzes ao redor da forma.|Change how fast the lights travel around the shape.|改变灯光在形状周围移动的快慢。|आकृति के चारों ओर घूमती रोशनी की गति बदलें।|Ajusta la velocidad a la que las luces recorren el contorno de la forma.|غيّر سرعة انتقال الأضواء حول الشكل.
+Tinge a primeira superfície óptica.|Tint the first optical surface.|给第一个光学表面上色。|पहली प्रकाशीय सतह का रंग बदलें।|Tiñe la primera superficie óptica.|لوّن السطح البصري الأول.
+Tinge a segunda superfície óptica.|Tint the second optical surface.|给第二个光学表面上色。|दूसरी प्रकाशीय सतह का रंग बदलें।|Tiñe la segunda superficie óptica.|لوّن السطح البصري الثاني.
+Tinge a terceira superfície óptica.|Tint the third optical surface.|给第三个光学表面上色。|तीसरी प्रकाशीय सतह का रंग बदलें।|Tiñe la tercera superficie óptica.|لوّن السطح البصري الثالث.
+Ajusta a velocidade da rotação principal do campo.|Adjust the field’s main rotation speed.|调整粒子场的主旋转速度。|पूरे क्षेत्र के मुख्य घुमाव की गति बदलें।|Ajusta la velocidad de rotación principal del campo.|اضبط سرعة الدوران الرئيسية للحقل.
+Muda o ritmo da torção em relação ao eixo.|Change the rate of twisting around the axis.|调整绕轴扭转的速度。|अक्ष के सापेक्ष मरोड़ की गति बदलें।|Cambia el ritmo de la torsión respecto al eje.|غيّر معدل الالتواء حول المحور.
+Ajusta a contribuição dos médios na fase da torção.|Adjust how much the midrange affects the phase of the twist.|调整中音对扭转相位的影响。|मरोड़ के फेज़ पर मध्य स्वरों का असर बदलें।|Regula cuánto influyen los medios en la fase de la torsión.|اضبط مدى تأثير الترددات المتوسطة في طور الالتواء.
+Tinge a área por trás das partículas.|Tint the area behind the particles.|给粒子后面的区域上色。|कणों के पीछे का रंग बदलें।|Tiñe la zona detrás de las partículas.|لوّن المنطقة خلف الجسيمات.
+Tinge a luz de fundo em um lado do campo.|Tint the background light on one side of the field.|设置粒子场一侧的背景光颜色。|एक तरफ़ की पृष्ठभूमि की रोशनी का रंग बदलें।|Tiñe la luz de fondo a un lado del campo.|لوّن ضوء الخلفية على أحد جانبي الحقل.
+Muda o avanço da projeção luminosa pela cena.|Change how the projected light moves through the scene.|改变投影光在场景中的移动方式。|दृश्य में प्रकाश के प्रक्षेपण की चाल बदलें।|Cambia el avance de la proyección de luz por la escena.|غيّر حركة الضوء المسلّط عبر المشهد.
+Muda de onde a projeção sai em cada movimento.|Change where the projection starts with each movement.|每次移动时，改变投影的起始位置。|हर बार प्रक्षेपण कहाँ से शुरू हो, यह तय करें।|Elige de dónde parte la proyección en cada movimiento.|غيّر نقطة بدء الإسقاط مع كل حركة.
+Controla a frequência da vibração ao longo da varredura.|Set the vibration frequency along the sweep.|在扫描过程中设置振动频率。|स्वीप के दौरान कंपन की आवृत्ति तय करें।|Controla la frecuencia de la vibración a lo largo del barrido.|حدّد تردد الاهتزاز على امتداد المسح.
+Tinge o palco atrás dos feixes.|Tint the stage behind the beams.|调整光束后方舞台的颜色。|किरणों के पीछे मंच का रंग बदलें।|Tiñe el escenario detrás de los haces.|لوّن المسرح خلف الأشعة.
+Tinge o feixe sem alterar sua trajetória.|Tint the beam without changing its path.|给光束着色，但不改变其路径。|किरण का रास्ता बदले बिना उसका रंग बदलें।|Tiñe el haz sin alterar su trayectoria.|لوّن الشعاع دون تغيير مساره.
+Tinge a luz difusa em torno do feixe.|Tint the diffuse light around the beam.|给光束周围的漫射光着色。|किरण के चारों ओर फैली रोशनी का रंग बदलें।|Tiñe la luz difusa que rodea el haz.|لوّن الضوء المنتشر حول الشعاع.
+Alarga a névoa em torno do feixe no filme.|Widen the haze around the beam in the film.|加宽胶片中光束周围的薄雾。|फ़िल्म में किरण के चारों ओर धुंध फैलाएँ।|Extiende la niebla que rodea el haz en la película.|وسّع الضباب المحيط بالشعاع في الفيلم.
+Tinge a película mantendo o grão e os feixes.|Tint the film while preserving the grain and beams.|调整胶片色调，保留颗粒和光束。|कण और किरणें बनाए रखते हुए फ़िल्म का रंग बदलें।|Tiñe la película sin alterar el grano ni los haces.|لوّن الفيلم مع الحفاظ على الحبيبات والأشعة.
+Altera a reação de cada trecho à faixa de áudio correspondente.|Adjust how each section reacts to its audio band.|调整每个部分对其音频频段的响应方式。|हर हिस्से की अपने ऑडियो बैंड पर प्रतिक्रिया बदलें।|Cambia la respuesta de cada tramo a su banda de audio.|اضبط استجابة كل جزء لنطاقه الصوتي.
+Tinge o tubo em silêncio e em trechos frios.|Tint the tube in silence and in cool sections.|设置静音时和冷色段的管道颜色。|ख़ामोशी और ठंडे रंगों वाले हिस्सों में ट्यूब का रंग बदलें।|Tiñe el tubo en silencio y en los tramos de tonos fríos.|لوّن الأنبوب في الصمت وفي المقاطع الباردة.
+Tinge o tubo na cor quente induzida pelo áudio.|Tint the warm color the tube takes on in response to audio.|设置管道响应音频时呈现的暖色。|ऑडियो से ट्यूब में उभरने वाला गर्म रंग बदलें।|Elige el tono cálido que toma el tubo con el audio.|لوّن الدرجة الدافئة التي يكتسبها الأنبوب استجابة للصوت.
+Muda o número de cristas junto à margem na opção de ondulação calma.|Change the number of crests near the shore in calm ripple mode.|调整平缓波纹模式下岸边的波峰数量。|शांत लहरों के मोड में किनारे के पास शिखरों की संख्या बदलें।|Cambia el número de crestas junto a la orilla con la opción de ondas suaves.|غيّر عدد القمم قرب الشاطئ في وضع التموّج الهادئ.
+Inverte ou acelera as ondulações calmas perto das pedras.|Reverse or speed up the gentle ripples near the rocks.|反转或加快岩石附近的平缓波纹。|पत्थरों के पास शांत लहरों की दिशा पलटें या गति बढ़ाएँ।|Invierte o acelera las ondas suaves cerca de las piedras.|اعكس اتجاه التموّجات الخفيفة قرب الصخور أو سرّعها.
+Muda o quanto as ondulações calmas deslocam a imagem refletida.|Set how far the gentle ripples displace the reflection.|设置平缓波纹引起的倒影偏移量。|तय करें कि शांत लहरें प्रतिबिंब को कितना खिसकाएँ।|Regula cuánto desplazan las ondas suaves la imagen reflejada.|حدّد مدى إزاحة التموّجات الخفيفة للانعكاس.
+Aumente para juntar as cristas das ondulações normais e de vento.|Increase to bring the crests of normal and wind-driven ripples closer together.|调高可让普通波纹和风浪的波峰更密集。|सामान्य और हवा से उठती लहरों के शिखर पास लाने के लिए मान बढ़ाएँ।|Sube el valor para acercar las crestas de las ondas normales y las del viento.|ارفع القيمة لتقريب قمم الأمواج العادية وتلك التي تحرّكها الرياح.
+Ajusta o sentido e o ritmo das ondas normais e de vento.|Adjust the direction and speed of normal and wind-driven waves.|调整正常波浪和风浪的方向与速度。|सामान्य और हवा से उठती लहरों की दिशा और गति बदलें।|Ajusta el sentido y el ritmo de las ondas normales y las del viento.|اضبط اتجاه الأمواج العادية وأمواج الرياح وسرعتها.
+Controla a repetição das cristas menores que atravessam as ondas principais.|Set how often smaller crests cross the main waves.|调整小波峰穿过主波的频率。|मुख्य लहरों को काटती छोटी लहरों की आवृत्ति तय करें।|Controla con qué frecuencia se repiten las pequeñas crestas que cruzan las ondas principales.|حدّد معدل تقاطع القمم الصغيرة مع الأمواج الرئيسية.
+Ajusta a direção e a velocidade das cristas menores.|Adjust the direction and speed of the smaller crests.|调整较小波峰的方向和速度。|छोटे शिखरों की दिशा और गति बदलें।|Ajusta la dirección y la velocidad de las crestas más pequeñas.|اضبط اتجاه القمم الصغيرة وسرعتها.
+Controla o espaçamento da terceira onda quando a ondulação forte está ligada.|Set the spacing of the third wave in strong ripple mode.|设置强波纹模式下第三道波的间距。|तेज़ लहरों के मोड में तीसरी लहर का अंतराल तय करें।|Controla la separación de las crestas de la tercera onda cuando el oleaje fuerte esté activo.|حدّد تباعد الموجة الثالثة في وضع التموّج القوي.
+Inverte ou acelera a terceira onda no modo de ondulação forte.|Reverse or speed up the third wave in strong ripple mode.|反转或加快强波纹模式下的第三道波。|तेज़ लहरों के मोड में तीसरी लहर की दिशा पलटें या गति बढ़ाएँ।|Invierte o acelera la tercera onda en el modo de oleaje fuerte.|اعكس الموجة الثالثة أو سرّعها في وضع التموّج القوي.
+Troque o sinal para inverter o transporte lateral dos reflexos.|Reverse the sign to reverse the sideways drift of reflections.|切换正负值可反转倒影横向漂移的方向。|प्रतिबिंबों की पार्श्व गति पलटने के लिए चिह्न बदलें।|Cambia el signo para invertir el desplazamiento lateral de los reflejos.|اعكس الإشارة لعكس الانجراف الجانبي للانعكاسات.
+Muda o quanto as imagens refletidas se estendem para dentro do lago.|Set how far reflections extend into the lake.|设置倒影向湖中延伸的距离。|तय करें कि प्रतिबिंब झील में कितनी दूर तक फैलें।|Ajusta hasta dónde se extienden las imágenes reflejadas hacia el centro del lago.|حدّد مدى امتداد الانعكاسات داخل البحيرة.
+Ajusta a transparência do reflexo perto da margem sem tocar nas ondas.|Adjust reflection transparency near the shore without changing the waves.|调整岸边倒影的透明度，不改变波浪。|लहरें बदले बिना किनारे के पास प्रतिबिंब की पारदर्शिता बदलें।|Regula la transparencia del reflejo junto a la orilla sin tocar las ondas.|اضبط شفافية الانعكاس قرب الشاطئ دون تغيير الأمواج.
+Ajusta a presença do reflexo na água mais funda.|Adjust the strength of reflections in deeper water.|调整深水区倒影的强度。|गहरे पानी में प्रतिबिंब कितना दिखे, यह तय करें।|Ajusta cuánto se ve el reflejo en las aguas más profundas.|اضبط شدة الانعكاسات في المياه العميقة.
+Clareia ou escurece os traços de brilho mais próximos da margem.|Brighten or darken the glints nearest the shore.|调亮或调暗靠近岸边的反光纹路。|किनारे के पास चमकती लकीरों को उजला या गहरा करें।|Aclara u oscurece los destellos más cercanos a la orilla.|زِد سطوع اللمعان قرب الشاطئ أو خفّفه.
+Clareia ou escurece os traços de brilho na água funda.|Brighten or darken the glints in deep water.|调亮或调暗深水区的反光纹路。|गहरे पानी में चमकती लकीरों को उजला या गहरा करें।|Aclara u oscurece los destellos en aguas profundas.|زِد سطوع اللمعان في المياه العميقة أو خفّفه.
+Tinge a cor em que o reflexo se dissolve longe da margem.|Choose the color the reflection fades into away from shore.|设置远离岸边时倒影逐渐融入的颜色。|किनारे से दूर प्रतिबिंब जिस रंग में घुले, वह चुनें।|Elige el color en el que se funde el reflejo lejos de la orilla.|اختر اللون الذي يتلاشى إليه الانعكاس بعيدًا عن الشاطئ.
+Tinge a água rasa na paleta padrão.|Tint the shallow water in the default palette.|设置默认配色中的浅水区颜色。|डिफ़ॉल्ट पैलेट में उथले पानी का रंग बदलें।|Tiñe el agua poco profunda en la paleta predeterminada.|لوّن المياه الضحلة في لوحة الألوان الافتراضية.
+Tinge a água funda na paleta padrão.|Tint the deep water in the default palette.|设置默认配色中的深水区颜色。|डिफ़ॉल्ट पैलेट में गहरे पानी का रंग बदलें।|Tiñe el agua profunda en la paleta predeterminada.|لوّن المياه العميقة في لوحة الألوان الافتراضية.
+Altera a cor perto da margem no céu noturno.|Change the color near the shore under the night sky.|设置夜空下靠近岸边的水色。|रात के आसमान तले किनारे के पास का रंग बदलें।|Cambia el color junto a la orilla bajo el cielo nocturno.|غيّر اللون قرب الشاطئ تحت سماء الليل.
+Altera a cor distante no céu noturno.|Change the color in the distance under the night sky.|设置夜空下远处的水色。|रात के आसमान तले किनारे से दूर का रंग बदलें।|Cambia el color lejos de la orilla bajo el cielo nocturno.|غيّر اللون في الأفق تحت سماء الليل.
+Tinge a água rasa sob a paleta quente.|Tint the shallow water in the warm palette.|设置暖色配色中的浅水区颜色。|गर्म रंगों वाले पैलेट में उथले पानी का रंग बदलें।|Tiñe el agua poco profunda en la paleta cálida.|لوّن المياه الضحلة في لوحة الألوان الدافئة.
+Tinge a água funda sob a paleta quente.|Tint the deep water in the warm palette.|设置暖色配色中的深水区颜色。|गर्म रंगों वाले पैलेट में गहरे पानी का रंग बदलें।|Tiñe el agua profunda en la paleta cálida.|لوّن المياه العميقة في لوحة الألوان الدافئة.
+Altera a cor das cristas sem alterar sua geometria.|Change the color of the crests without changing their shape.|改变波峰的颜色，而不改变其形状。|आकार बदले बिना लहरों के शिखरों का रंग बदलें।|Cambia el color de las crestas sin alterar su geometría.|غيّر لون القمم من دون تغيير شكلها.
+Use a composição fixa ou sorteie um jardim.|Use the fixed composition or generate a random garden.|使用固定构图，或随机生成一座花园。|तय रचना रखें या कोई बगीचा रैंडम तरीके से चुनें।|Usa la composición fija o genera un jardín al azar.|استخدم التكوين الثابت أو أنشئ حديقة عشوائية.
+Escolha uma árvore na ilha ou um bosque ao fundo.|Choose a tree on the island or a grove in the distance.|在岛上独树和远处树林之间选择。|टापू पर एक पेड़ या पीछे पेड़ों का झुरमुट चुनें।|Elige entre un árbol en la isla y un bosque al fondo.|اختر شجرة على الجزيرة أو أيكةً في الخلفية.
+Muda a luz e a paleta do lago com o horário e o clima escolhidos.|Change the lake’s lighting and colors with the selected time and weather.|根据所选时间和天气调整湖面的光照和配色。|चुने हुए समय और मौसम के हिसाब से झील की रोशनी और रंग बदलें।|Cambia la luz y los colores del lago según la hora y el clima que elijas.|غيّر إضاءة البحيرة وألوانها وفقًا للوقت والطقس المختارين.
+Escolhe como a água se move e reflete a paisagem. Chuva acrescenta marcas de gotas.|Choose how the water moves and reflects the scene. Rain adds ripples from drops.|选择水面运动和倒影的呈现方式。雨天会添上雨滴落下的痕迹。|पानी की चाल और उसमें दिखता प्रतिबिंब चुनें। बारिश में बूँदों के निशान जुड़ते हैं।|Elige cómo se mueve el agua y cómo refleja el paisaje. La opción Lluvia añade las marcas de las gotas.|اختر كيف يتحرّك الماء ويعكس المشهد. يضيف المطر تموّجات عند سقوط القطرات.
+Controla até onde as ondas da margem avançam e quanto elas agitam o reflexo.|Set how far waves travel from shore and how much they disturb the reflection.|设置岸边波浪向前推进的距离及其对倒影的扰动强度。|तय करें कि किनारे की लहरें कितनी दूर जाएँ और प्रतिबिंब को कितना हिलाएँ।|Controla hasta dónde llegan las ondas de la orilla y cuánto agitan el reflejo.|حدّد مدى انتشار الأمواج من الشاطئ، وكذلك مقدار الضرر الذي تسببه الأمواج في الانعكاسات.
+Troca a técnica da ilustração, da transparência da aguada ao contraste do sumi-e.|Change the drawing technique, from transparent washes to high-contrast sumi-e.|切换绘画技法，从透明的淡彩晕染到对比鲜明的水墨画。|पारदर्शी रंगों से लेकर गहरे कंट्रास्ट वाले सुमी-ए तक चित्रण की शैली बदलें।|Cambia la técnica de ilustración, desde la transparencia de la aguada hasta el contraste del sumi-e.|غيّر أسلوب الرسم من شفافية الألوان المائية المخفّفة إلى التباين القوي في أسلوب «سومي إي».
+Escolha de 0 a 2 para aumentar a ramificação e os detalhes da pintura.|Choose a value from 0 to 2 to add branches and detail to the painting.|选择一个介于0到2之间的数值，以增添画作的分枝和细节。|चित्र में शाखाएँ और बारीकियाँ बढ़ाने के लिए 0 से 2 के बीच मान चुनें।|Elige un valor de 0 a 2 para aumentar la ramificación y el detalle de la pintura.|اختر قيمة بين 0 و2 لإضافة فروع وتفاصيل إلى اللوحة.
+Muda a presença de peixes no lago.|Change how many fish appear in the lake.|改变湖中出现的鱼的数量。|झील में कितनी मछलियाँ दिखें, यह तय करें।|Ajusta la presencia de peces en el lago.|غيّر عدد الأسماك التي تظهر في البحيرة.
+Altera as cores e a textura da imagem, como numa impressão em índigo ou xilogravura.|Change the colors and texture to resemble an indigo print or woodcut.|改变颜色和纹理，使其看起来像蓝染或木刻画的风格。|रंग और बनावट बदलकर चित्र को नील की छपाई या लकड़ी के ठप्पे की छाप जैसा बनाएँ।|Cambia los colores y la textura de la imagen para darle el aspecto de una impresión en índigo o una xilografía.|غيّر الألوان والملمس لمحاكاة الطباعة بالنيلة أو الحفر على الخشب.
+Muda a intensidade do tratamento visual do jardim.|Adjust the strength of the garden’s visual effect.|调整花园的视觉效果强度。|बगीचे पर दृश्य प्रभाव की तीव्रता बदलें।|Regula la intensidad del tratamiento visual del jardín.|اضبط شدة التأثير البصري للحديقة.
+Muda a força da brisa nos galhos finos e o movimento das folhas e pétalas que caem.|Change how the breeze moves thin branches, falling leaves and petals.|改变微风吹动细枝、落叶以及花瓣的方式。|पतली शाखाओं पर बयार का असर और गिरती पत्तियों व पंखुड़ियों की चाल बदलें।|Ajusta la fuerza de la brisa en las ramas finas y el movimiento de las hojas y los pétalos al caer.|غيّر طريقة تحريك النسيم للأغصان الرفيعة والأوراق والبتلات المتساقطة.
+Modula a distorção dos reflexos quando há ondulações na água.|Adjust how much ripples distort the reflections.|调整水面波纹对倒影的扭曲程度。|लहरों से प्रतिबिंब में आने वाली विकृति तय करें।|Modula la distorsión de los reflejos cuando hay ondas en el agua.|اضبط مستوى التشويه الذي تسببه هذه الاضطرابات في الانعكاسات.
+Valores menores fazem a linha subir mais rápido com ataques sonoros.|Lower values make the line rise faster when sounds begin.|数值越小，声音开始时线条上升的速度就越快。|मान घटाने पर ध्वनि शुरू होते ही रेखा तेज़ी से ऊपर उठती है।|Con valores más bajos, la línea sube más rápido al inicio de cada sonido.|تجعل القيم الأصغر الخط يرتفع أسرع عند بداية الصوت.
+Aumente para que a linha caia mais devagar depois de cada pico.|Increase to slow the line’s fall after each peak.|调高让线条在每次到达峰值后下降得更慢。|हर शिखर के बाद रेखा धीरे गिराने के लिए मान बढ़ाएँ।|Sube el valor para que la línea baje más despacio después de cada pico.|زِد السرعة لكي يتم إبطاء انخفاض الخط بعد كل قمة.
+Aumenta a altura da linha para a mesma intensidade sonora.|Make the line taller at the same sound level.|在相同声音强度下增大线条高度。|आवाज़ का स्तर बदले बिना रेखा की ऊँचाई बढ़ाएँ।|Eleva la línea sin cambiar la intensidad del sonido.|زِد ارتفاع الخط مع بقاء مستوى الصوت ثابتًا.
+Aumente para estreitar a faixa luminosa que representa cada região de frequência.|Increase to narrow the light band for each frequency range.|调高可让代表各频段的光带变窄。|हर आवृत्ति की चमकीली पट्टी पतली करने के लिए मान बढ़ाएँ।|Sube el valor para estrechar la franja luminosa que representa cada zona de frecuencias.|زِد الفترة المسموح بها للضوء، من أجل تحديد نطاق الترددات المناسب.
+Aumente para ver uma parte maior do histórico.|Increase to see more of the history.|调高可查看更多历史轨迹。|इतिहास का ज़्यादा हिस्सा देखने के लिए मान बढ़ाएँ।|Sube el valor para ver una parte mayor del historial.|زِد الصفحة لعرض المزيد من التاريخ.
+Um período maior deixa o passeio da câmera mais lento.|A longer period slows the camera’s journey.|周期越长，镜头移动越慢。|चक्र लंबा होने पर कैमरे की चाल धीमी होती है।|Con un periodo más largo, la cámara avanza más despacio.|كلما طالت مدة الدورة، تباطأت حركة الكاميرا.
+Ajuste a largura das faixas mais antigas.|Adjust the width of older bands.|调整较早生成的条带宽度。|पुरानी पट्टियों की चौड़ाई बदलें।|Ajusta el ancho de las franjas más antiguas.|اضبط عرض الأنماط القديمة.
+Alongue o desaparecimento das linhas mais antigas.|Make the oldest lines fade more slowly.|让较早生成的线条更慢淡出。|पुरानी रेखाओं को धीरे-धीरे मिटने दें।|Haz que las líneas más antiguas tarden más en desvanecerse.|اجعل الخطوط الأقدم تتلاشى ببطء أكبر.
+Mova a trilha para cima ou para baixo.|Move the trail up or down.|将轨迹向上或向下移动。|लकीर को ऊपर या नीचे खिसकाएँ।|Mueve la estela hacia arriba o hacia abajo.|حرّك الأثر إلى أعلى أو أسفل.
+Amplia a variação de cor da tinta conforme o timbre.|Increase how much the ink color varies with the timbre.|增大墨色随音色变化的幅度。|ध्वनि की रंगत के साथ स्याही के रंग में होने वाला बदलाव बढ़ाएँ।|Amplía la variación del color de la tinta según el timbre.|زِد مقدار تغيّر لون الحبر مع تغيّر طابع الصوت.
+Regula a velocidade com que a pintura gira dentro dos espelhos.|Control how fast the painting rotates inside the mirrors.|可以控制绘画在镜子中的旋转速度。|दर्पणों के भीतर चित्र के घूमने की गति तय करें।|Regula la velocidad a la que gira la pintura dentro de los espejos.|تحكّم في سرعة دوران اللوحة داخل المرايا.
+Valores maiores apagam as marcas depositadas em menos tempo.|Higher values erase existing marks sooner.|数值越高，则更快地擦除现有的标记。|मान बढ़ाने पर पहले से बने निशान जल्दी मिटते हैं।|Los valores más altos borran antes las marcas ya trazadas.|تُزيل القيم الأعلى العلامات الموجودة بسرعة أكبر.
+Muda o contorno dos anéis que respondem à tinta úmida no modo sem anéis fixos.|Shape the rings that respond to wet ink when fixed rings are off.|关闭固定环后，调整随湿墨变化的环纹轮廓。|स्थिर छल्ले बंद हों तो गीली स्याही पर प्रतिक्रिया देने वाले छल्लों की रूपरेखा बदलें।|Cambia el contorno de los anillos que reaccionan a la tinta húmeda en el modo sin anillos fijos.|غيّر شكل الحلقات التي تستجيب للحبر الرطب عند تعطيل الحلقات الثابتة.
+Aumente para engrossar os pontos lançados pela pintura com a música.|Increase to enlarge the dots the painting scatters with the music.|调高可增大画面随音乐溅出的墨点。|संगीत से उछलते रंग के बिंदु बड़े करने के लिए मान बढ़ाएँ।|Sube el valor para engrosar los puntos que la pintura lanza al ritmo de la música.|ارفع القيمة لتكبير النقاط التي تنثرها اللوحة مع الموسيقى.
+Muda a velocidade com que as formas se transformam.|Change how fast the shapes transform.|改变形状变换的速度。|आकृतियों के बदलने की गति तय करें।|Ajusta la velocidad a la que se transforman las figuras.|غيّر سرعة تحوّل الأشكال.
+Prolonga ou encurta a permanência das imagens anteriores.|Change how long previous images remain visible.|改变之前的图像能够保持可见的时间长度。|तय करें कि पिछली छवियाँ कितनी देर दिखें।|Alarga o acorta el tiempo que permanecen visibles las imágenes anteriores.|أطِل مدة ظهور الصور السابقة أو قصّرها.
+Realça as bordas com um halo luminoso.|Highlight the edges with a glowing halo.|用发光的光环突出显示这些边缘。|किनारों को रोशनी की आभा से उभारें।|Resalta los bordes con un halo de luz.|أبرز الحواف بهالة متوهّجة.
+Multiplica a velocidade do giro da tinta, incluindo a corrente invertida na variante.|Scale the ink’s rotation speed, including the variant’s reverse current.|调整墨水的旋转速度，包括该变体的反向流动功能。|उलटी धारा वाले रूप में भी स्याही के घूमने की गति का गुणक बदलें।|Multiplica la velocidad de giro de la tinta, también en la variante con la corriente invertida.|عدّل سرعة دوران الحبر، بما في ذلك التيار المعاكس في هذا النمط.
+Muda a extensão das dobras e das pétalas em relação ao centro.|Change how far folds and petals extend from the center.|调整褶皱和花瓣从中心向外延伸的距离。|केंद्र से सिलवटों और पंखुड़ियों का फैलाव तय करें।|Cambia hasta dónde se extienden los pliegues y los pétalos desde el centro.|غيّر مدى امتداد الطيّات والبتلات من المركز.
+Muda a velocidade da ondulação suave que entra quando a música recua.|Change the speed of the gentle ripple that appears as the music fades.|改变音乐渐弱时出现的柔和涟漪的速度。|संगीत धीमा होने पर उठती हल्की लहर की गति बदलें।|Ajusta la velocidad de la ondulación suave que aparece cuando baja la música.|غيّر سرعة التموج الخفيف الذي يظهر حين تخفت الموسيقى.
+Aumente para as formas do caleidoscópio mudarem com mais suavidade.|Increase for smoother changes in the kaleidoscope shapes.|调高让万花筒中的形状变化更平滑。|बहुरूपदर्शी की आकृतियाँ सहजता से बदलने के लिए मान बढ़ाएँ।|Sube el valor para que las formas del caleidoscopio cambien con más suavidad.|زِد القيمة، حتى تكون التغييرات في أشكال الكاليديسكوب أكثر سلاسة.
+Acelera ou desacelera a expansão das fissuras.|Speed up or slow down the spread of cracks.|加快或减缓裂缝的扩展速度。|दरारें फैलने की गति बढ़ाएँ या घटाएँ।|Acelera o frena la expansión de las grietas.|سرّع انتشار الشقوق أو أبطئه.
+Intensifica a tinta espalhada ao redor das fissuras.|Intensify the ink around the cracks.|加深裂纹周围晕开的墨色。|दरारों के चारों ओर फैली स्याही गहरी करें।|Intensifica la tinta que se extiende alrededor de las grietas.|عزّز كمية الحبر الموجود حول الشقوق.
+Alterna entre papel claro e escuro.|Switch between light and dark paper.|切换浅色和深色纸张。|हल्के या गहरे रंग का कागज़ चुनें।|Alterna entre papel claro y oscuro.|غيّر بين استخدام الورق المضغوط والورق العادي.
+Ajusta a espessura dos novos veios sem alterar as fissuras já pintadas.|Adjust the thickness of new veins without changing existing cracks.|调整新纹脉的粗细，不改变已画出的裂纹。|पुरानी दरारें बदले बिना नई धारियों की मोटाई बदलें।|Ajusta el grosor de las nuevas vetas sin alterar las grietas ya pintadas.|اضبط سُمك الأوعية الدموية الجديدة، دون تغيير الشقوق الموجودة بالفعل.
+Estende as manchas minerais para os lados das novas fissuras.|Extend mineral stains to either side of new cracks.|让矿物色斑沿新裂纹向两侧延伸。|नई दरारों के दोनों ओर खनिजों के धब्बे फैलाएँ।|Extiende las manchas minerales a ambos lados de las nuevas grietas.|مدّد البقع المعدنية على جانبَي الشقوق الجديدة.
+Reduza para exigir mais espaço angular entre dois veios recém-gerados.|Decrease to require a wider angle between two new veins.|调低可增大两条新纹脉之间的最小夹角。|दो नई धारियों के बीच बड़ा कोण रखने के लिए मान घटाएँ।|Baja el valor para dejar más separación angular entre dos vetas nuevas.|خفّض القيمة لزيادة الحد الأدنى للزاوية بين عِرقين جديدين.
+Define o tamanho dos anéis no palco.|Set the size of the rings on stage.|调节舞台上圆环的大小。|मंच पर छल्लों का आकार तय करें।|Define el tamaño de los anillos en el escenario.|حدّد حجم الحلقات الموجودة على المسرح.
+Acentua ou suaviza as pétalas desenhadas pelos harmônicos.|Accentuate or soften the petals drawn by the harmonics.|强调或柔化由谐波绘制的花瓣的轮廓。|हार्मोनिक्स से बनी पंखुड़ियाँ उभारें या नरम करें।|Acentúa o suaviza los pétalos que dibujan los armónicos.|حدّد نقاط الضعف في الأجزاء المُصنوعة من الألمنيترين، أو تخفيفها.
+Controla a velocidade da rotação da mandala e dos anéis alternados.|Control how fast the mandala and alternating rings rotate.|可以控制曼陀罗图案以及交替环的旋转速度。|मंडल और बारी-बारी से घूमते छल्लों की गति तय करें।|Controla la velocidad de giro del mandala y de los anillos alternos.|تحكّم في سرعة دوران الدوائر المختلفة في النمط.
+Muda a quantidade de ondulações finas no modo com hachuras.|Change the number of fine ripples in hatching mode.|调整排线模式下细小波纹的数量。|आड़ी रेखाओं के मोड में बारीक लहरों की संख्या बदलें।|Cambia la cantidad de ondas finas en el modo de rayado.|غيّر عدد التموجات الدقيقة في وضع التهشير.
+Muda a largura dos contornos entre os lampejos de áudio.|Change the outline width between audio-driven flashes.|调整两次音频闪光之间的轮廓宽度。|ऑडियो से उठती चमक के बीच रूपरेखाओं की मोटाई बदलें।|Ajusta el grosor de los contornos entre los destellos que genera el audio.|غيّر عرض الحدود بين الومضات التي يولّدها الصوت.
+Altera o tempo de viagem dos fios desde a fenda central.|Change how long the threads travel from the central slit.|调整丝线从中央缝隙出发后的移动时长。|बीच की दरार से निकलते धागों की यात्रा का समय बदलें।|Cambia el tiempo que tardan los hilos en recorrer su trayectoria desde la ranura central.|غيّر مدة انتقال الخيوط من الشقّ المركزي.
+Controla o deslocamento de cada fio em resposta ao som.|Set how far each thread moves in response to sound.|设置每根丝线随声音偏移的距离。|तय करें कि ध्वनि के साथ हर धागा कितना खिसके।|Controla cuánto se desplaza cada hilo en respuesta al sonido.|حدّد مسافة حركة كل خيط استجابةً للصوت.
+Aumente para os fios levarem mais tempo a se ajustar ao nível sustentado de cada frequência.|Increase so threads take longer to adapt to the sustained level of each frequency.|调高让丝线更慢地适应各频率的持续电平。|हर आवृत्ति के स्थिर स्तर से धागों का तालमेल धीमा करने के लिए मान बढ़ाएँ।|Sube el valor para que los hilos tarden más en adaptarse al nivel sostenido de cada frecuencia.|ارفع القيمة لتستغرق الخيوط وقتًا أطول في التكيّف مع المستوى المستمر لكل تردّد.
+Aumente para o realce dos fios se concentrar perto da frente do histórico.|Increase to concentrate the thread highlights near the front of the history.|调高让丝线的高光更集中在历史轨迹的前端。|धागों की चमक इतिहास में आगे की ओर समेटने के लिए मान बढ़ाएँ।|Sube el valor para concentrar el brillo de los hilos en la parte delantera del historial.|زِد التركيز على النقاط البارزة في بداية السجل التاريخي.
+Ajusta a largura do realce difuso sobre a trama.|Adjust the width of the diffuse highlight over the weave.|调整织纹上柔和高光的宽度。|बुनावट पर फैली हल्की चमक की चौड़ाई बदलें।|Ajusta el ancho del resplandor difuso sobre la trama.|اضبط عرض الضوء المشتت على النسيج.
+Aumente para escurecer os fios conforme se afastam da linha de emissão.|Increase to darken threads as they move away from the emission line.|调高让丝线在远离发射线时变得更暗。|उत्सर्जन रेखा से दूर जाते धागे गहरे करने के लिए मान बढ़ाएँ।|Sube el valor para oscurecer los hilos a medida que se alejan de la línea de emisión.|ارفع القيمة لتصبح الخيوط أغمق كلما ابتعدت عن خط الانبعاث.
+Ajusta o comprimento das barras junto à linha de emissão.|Adjust the length of the bars along the emission line.|调整发射线旁的条形长度。|उत्सर्जन रेखा के पास के बार की लंबाई बदलें।|Ajusta la longitud de las barras junto a la línea de emisión.|اضبط طول الخطوط الموجودة على خط الإنبعاثات.
+Aumente para reduzir o espaço vertical entre ladrilhos da trama.|Increase to reduce vertical spacing between tiles in the weave.|调高可缩小织纹中相邻小块的垂直间距。|बुनावट की टाइलों की लंबवत दूरी घटाने के लिए मान बढ़ाएँ।|Sube el valor para reducir el espacio vertical entre las teselas de la trama.|زِد المسافة الرأسية بين القطع المستخدمة في النسيج.
+Ajusta o ritmo dos reflexos no histórico. As linhas anteriores também mudam durante o arrasto.|Adjust how fast reflections move through the history. Earlier lines also change as you drag.|调整历史轨迹中反光的变化速度。拖动时，之前的线条也会变化。|इतिहास में प्रतिबिंबों की गति बदलें। खींचते समय पिछली रेखाएँ भी बदलती हैं।|Ajusta el ritmo de los reflejos en el historial. Las líneas anteriores también cambian mientras arrastras.|اضبط سرعة حركة الانعكاسات عبر السجلّ. تتغيّر الخطوط السابقة أيضًا أثناء السحب.
+Altera a largura ocupada pelas linhas empilhadas.|Change the width of the stacked lines.|调整堆叠线条占据的宽度。|एक-दूसरे के ऊपर रखी रेखाओं की चौड़ाई बदलें।|Cambia el ancho que ocupan las líneas apiladas.|غيّر عرض الخطوط المتراكمة.
+Altera a altura dos picos nos traços da tapeçaria.|Change the height of peaks along the tapestry’s lines.|调整织毯线条上的波峰高度。|टेपेस्ट्री की रेखाओं के शिखरों की ऊँचाई बदलें।|Cambia la altura de los picos en los trazos del tapiz.|غيّر ارتفاع القمم على امتداد خطوط النسيج.
+Altera a forma das cristas naturais do tecido. Compare após a chegada de novas linhas.|Reshape the fabric’s natural ridges. Compare after new lines appear.|调整织物自然起伏的形状。等新线条出现后再比较。|बुनावट की प्राकृतिक सिलवटों का आकार बदलें। नई पंक्तियाँ आने पर तुलना करें।|Cambia la forma de las crestas naturales del tejido. Compara el resultado cuando aparezcan nuevas líneas.|غيّر شكل النتوءات الطبيعية للنسيج. قارن النتيجة بعد ظهور خطوط جديدة.
+Aumente para o realce continuar visível mais atrás no histórico.|Increase to keep the highlight visible farther back in the history.|调高可让更早的历史轨迹也保留高光。|चमक को इतिहास में और पीछे तक दिखाने के लिए मान बढ़ाएँ।|Sube el valor para que el brillo siga visible más atrás en el historial.|زِد الفترة الزمنية، حتى يكون الخط البارز واضحًا حتى في الجزء الخلفي من التاريخ.
+Controla o quanto as cordas se desviam da posição de repouso.|Set how far the strings move from their resting position.|设定弦从其静止位置能移动的距离。|तय करें कि तार अपनी मूल जगह से कितना हटें।|Controla cuánto se apartan las cuerdas de su posición de reposo.|حدّد مدى ابتعاد الأوتار عن موضع السكون.
+Altera o tempo de vibração após um ataque ou dedilhado.|Change how long the strings vibrate after an attack or pluck.|调整起音或拨弦后琴弦的振动时长。|ध्वनि शुरू होने या तार छेड़ने के बाद कंपन की अवधि बदलें।|Cambia la duración de la vibración tras un ataque o un punteo.|غيّر مدة اهتزاز الأوتار بعد بدء النغمة أو نقر الوتر.
+Muda a velocidade de deslocamento do brilho na superfície das cordas.|Change how fast the highlights travel along the strings.|调整高光沿琴弦移动的速度。|तारों की सतह पर दौड़ती चमक की गति बदलें।|Ajusta la velocidad a la que el brillo recorre la superficie de las cuerdas.|غيّر سرعة انتقال اللمعان على سطح الأوتار.
+Aumente para ressaltar o terceiro padrão de vibração no modo de cordas padrão.|Increase to emphasize the third vibration pattern in default string mode.|调高可在默认琴弦模式下突出第三种振动模式。|डिफ़ॉल्ट तार मोड में कंपन का तीसरा पैटर्न उभारने के लिए मान बढ़ाएँ।|Sube el valor para destacar el tercer patrón de vibración en el modo de cuerdas predeterminado.|زِد هذه الدالة، من أجل تسهيل تطبيق النمط الثالث للإيقاع في وضع السلسلة.
+Altera a espessura dos traços sobre o papel e da caneta flutuante.|Change the thickness of the strokes on paper and the floating pen.|调整纸上笔迹和悬浮画笔的粗细。|कागज़ पर रेखाओं और तैरती कलम की मोटाई बदलें।|Cambia el grosor de los trazos sobre el papel y de la pluma flotante.|غيّر سمك الخطوط المكتوبة على الورق، بالإضافة إلى سمك القلم الذي يتم استخدامه في الكتابة.
+Altera a amplitude dos arcos que a música faz a caneta desenhar.|Change the size of the arcs the pen draws to the music.|调节画笔随音乐描绘的弧线幅度。|संगीत के साथ कलम जो चाप बनाती है, उनका फैलाव बदलें।|Ajusta la amplitud de los arcos que dibuja la pluma al ritmo de la música.|غيّر حجم الأقواس التي يرسمها القلم على إيقاع الموسيقى.
+Aumente para suavizar mudanças bruscas de direção da ponta da pena.|Increase to smooth out abrupt changes in nib direction.|调高数值，让笔尖转向时更平滑。|कलम की नोक के अचानक मुड़ने को सहज बनाने के लिए मान बढ़ाएँ।|Sube el valor para suavizar los cambios bruscos de dirección de la punta de la pluma.|ارفع القيمة لتنعيم التغيّرات المفاجئة في اتجاه سنّ القلم.
+Aumente para acentuar as pequenas irregularidades da pena.|Increase to emphasize slight irregularities in the pen strokes.|增加力度，以突出笔触中那些细微的不规则感。|कलम की नोक की छोटी अनियमितताएँ उभारने के लिए मान बढ़ाएँ।|Sube el valor para acentuar las pequeñas irregularidades de la pluma.|زِد السطوع، من أجل إبراز أي تفاصيل غير منتظمة في خطوط الكتابة.
+Altera quanto tempo a tinta permanece na camada giratória.|Adjust how long the ink remains on the rotating layer.|调整墨水在旋转层上停留的时间长度。|घूमती परत पर स्याही कितनी देर रहे, यह तय करें।|Cambia el tiempo que la tinta permanece en la capa giratoria.|اضبط مدة بقاء الحبر على الطبقة الدوارة.
+Controla o giro da tinta depositada. Valores negativos invertem o sentido.|Control how the deposited ink spins. Negative values reverse the direction.|可以控制沉积的墨水的旋转方式。负值会反转方向。|लगी स्याही का घुमाव तय करें। ऋणात्मक मान दिशा उलटते हैं।|Controla el giro de la tinta ya aplicada. Los valores negativos invierten el sentido.|تحكّم في دوران الحبر المرسوم. تعكس القيم السالبة اتجاه الدوران.
+Aumente para os rastros se afastarem mais para os lados. Valores negativos contraem.|Increase to spread trails farther sideways. Negative values pull them inward.|调高让拖尾向两侧扩展得更远。负值会让拖尾收缩。|लकीरें दाएँ-बाएँ फैलाने के लिए मान बढ़ाएँ। ऋणात्मक मान उन्हें समेटते हैं।|Sube el valor para que las estelas se abran más hacia los lados. Los valores negativos las contraen.|ارفع القيمة لنشر الآثار أفقيًا على مسافة أكبر. تسحبها القيم السالبة إلى الداخل.
+Aumente para os rastros se afastarem mais na vertical. Valores negativos contraem.|Increase to spread trails farther vertically. Negative values pull them inward.|调高让拖尾向上下扩展得更远。负值会让拖尾收缩。|लकीरें ऊपर-नीचे फैलाने के लिए मान बढ़ाएँ। ऋणात्मक मान उन्हें समेटते हैं।|Sube el valor para que las estelas se separen más en vertical. Los valores negativos las contraen.|ارفع القيمة لنشر الآثار عموديًا على مسافة أكبر. تسحبها القيم السالبة إلى الداخل.
+Altera o tamanho dos chevrons e o espaçamento das faixas do tecido.|Change the size of the chevrons and the spacing of the fabric stripes.|调整人字纹的大小和织物条纹的间距。|कपड़े पर V के आकार वाले निशानों का आकार और पट्टियों का अंतराल बदलें।|Cambia el tamaño de los motivos en V y el espacio entre las franjas del tejido.|غيّر حجم الشموع، بالإضافة إلى تغيير المسافة بين خطوط القماش.
+Aumenta ou suaviza a ondulação que corre pelas faixas.|Strengthen or soften the ripple moving through the stripes.|加强或减弱在条纹中传递的波纹效果。|पट्टियों पर दौड़ती लहर तेज़ या हल्की करें।|Intensifica o suaviza la ondulación que recorre las franjas.|عزّز أو تخفيف الإحساس بالتدفق الذي يحدث في الخطوط الموجودة على القماش.
+Aumente para multiplicar as dobras do tecido nos fios horizontais.|Increase to add more folds along the horizontal threads.|调高可增加沿横向丝线分布的褶皱。|क्षैतिज धागों में सिलवटें बढ़ाने के लिए मान बढ़ाएँ।|Sube el valor para crear más pliegues en los hilos horizontales del tejido.|زِد عدد الفتحات لإضافة المزيد من الفتحات على الخيوط الأفقية.
+Altera o deslocamento da dobra larga. Valores negativos invertem o sentido.|Change how the broad fold moves. Negative values reverse the direction.|调整大幅褶皱的移动。负值会反转方向。|चौड़ी सिलवट की चाल बदलें। ऋणात्मक मान दिशा उलटते हैं।|Cambia el desplazamiento del pliegue ancho. Los valores negativos invierten el sentido.|غيّر حركة الطيّة العريضة. تعكس القيم السالبة اتجاه الحركة.
+Ajusta o deslocamento do brilho nos fios sem mover as dobras.|Adjust how highlights move along the threads without moving the folds.|调整丝线上高光的移动，不改变褶皱的位置。|सिलवटें हिलाए बिना धागों पर चमक खिसकाएँ।|Ajusta el desplazamiento del brillo en los hilos sin mover los pliegues.|اضبط حركة اللمعان على امتداد الخيوط من دون تحريك الطيّات.
+Acelera o preenchimento do bordado.|Speed up the embroidery fill.|加快刺绣填充的速度。|कढ़ाई तेज़ी से भरें।|Acelera el relleno del bordado.|سرّع ملء المساحة بالتطريز.
+Altera a espessura do fio costurado e do fio junto à agulha.|Change the thickness of the stitches and the thread by the needle.|调整已缝好的线和针旁线头的粗细。|सिले धागे और सुई के पास के धागे की मोटाई बदलें।|Cambia el grosor del hilo ya cosido y del hilo junto a la aguja.|غيّر سمك الغرز والخيوط المستخدمة في العملية.
+Aumente para suavizar as alterações de cor e força com o áudio no modo de costura em linhas.|Increase to smooth audio-driven changes in color and intensity in line-stitch mode.|在按行缝制模式下，调高可让颜色和强度随音频变化得更平滑。|पंक्ति सिलाई में ऑडियो से रंग और तीव्रता के बदलाव नरम करने के लिए मान बढ़ाएँ।|Sube el valor para suavizar los cambios de color e intensidad que provoca el audio en el modo de costura por líneas.|ارفع القيمة لتنعيم تغيّرات اللون والشدة الناتجة عن الصوت في وضع الغرز الخطية.
+Aumente para enrolar mais o fio que sai da agulha na costura corrida.|Increase to curl the thread coming from the needle more tightly in running stitch mode.|在平针缝制模式下，调高可让穿出针眼的线头更卷曲。|चालू सिलाई में सुई से निकलता धागा और लपेटने के लिए मान बढ़ाएँ।|Sube el valor para que el hilo que sale de la aguja se enrolle más en la puntada continua.|زِد قوة الشد على الخيط القادم من الإبرة، في وضع النقطة المتتالية.
+Ajusta o ritmo dos pássaros distantes, das formigas e da luz de fundo.|Adjust the pace of the distant birds, ants and background light.|调整远处飞鸟、蚂蚁和背景光的变化节奏。|दूर के पक्षियों, चींटियों और पृष्ठभूमि की रोशनी की लय बदलें।|Ajusta el ritmo de las aves lejanas, las hormigas y la luz de fondo.|اضبط وتيرة حركة الطيور البعيدة والنمل وضوء الخلفية.
+Aumenta a intensidade da mancha azul de luz sobre o piso.|Brighten the patch of blue light on the floor.|增强地面蓝色光斑的亮度。|फ़र्श पर नीली रोशनी के धब्बे की चमक बढ़ाएँ।|Aumenta la intensidad de la mancha de luz azul sobre el suelo.|زِد سطوع بقعة الضوء الأزرق على الأرضية.
+Ajusta o quanto a luz ambiente do chão passeia para os lados.|Set how far the ambient light moves sideways across the floor.|设置环境光在地面上的横向移动范围。|फ़र्श की रोशनी का पार्श्व खिसकाव तय करें।|Ajusta cuánto se desplaza hacia los lados la luz ambiental del suelo.|حدّد مسافة الحركة الجانبية للضوء المحيط على الأرضية.
+Ajusta o quanto a luz ambiente do chão passeia para frente e para trás.|Set how far the ambient light moves back and forth across the floor.|设置地面环境光前后移动的幅度。|तय करें कि फ़र्श की परिवेशी रोशनी कितनी आगे-पीछे जाए।|Ajusta cuánto se desplaza hacia delante y hacia atrás la luz ambiental del suelo.|حدّد مسافة حركة الضوء المحيط ذهابًا وإيابًا على الأرضية.
+Escolhe o enquadramento dos planos de câmera.|Choose how the camera frames each shot.|选择各个镜头的取景方式。|हर शॉट में कैमरे का फ़्रेम चुनें।|Elige el encuadre de los planos de cámara.|اختر كيف تؤطّر الكاميرا كل لقطة.
+Muda a passagem entre os planos de câmera.|Change the transition between camera shots.|改变镜头切换的方式。|कैमरे के शॉट बदलने का तरीका चुनें।|Cambia la transición entre los planos de cámara.|غيّر طريقة الانتقال بين لقطات الكاميرا.
+Altera a frequência dos movimentos de câmera.|Change how often the camera moves.|改变相机移动的频率。|कैमरा कितनी बार हिले, यह तय करें।|Ajusta la frecuencia de los movimientos de cámara.|غيّر وتيرة حركة الكاميرا.
+Define quanto tempo cada plano permanece na tela.|Set how long each shot stays on screen.|设置每个镜头在屏幕上停留的时间。|तय करें कि हर शॉट कितनी देर स्क्रीन पर रहे।|Define cuánto tiempo permanece cada plano en pantalla.|حدّد مدة بقاء كل لقطة على الشاشة.
+Define a duração da travessia entre planos, em milissegundos.|Set the transition time between shots in milliseconds.|将镜头之间的过渡时间设置为毫秒单位。|शॉट बदलने का समय मिलीसेकंड में तय करें।|Define la duración de la transición entre planos en milisegundos.|حدّد وقت الانتقال بين اللقطات، بالدقائق المئوية.
+Suaviza os detalhes durante a passagem da câmera.|Soften details while the camera moves.|在相机移动的过程中，让细节变得更加柔和。|कैमरा चलते समय बारीकियाँ नरम करें।|Suaviza los detalles mientras pasa la cámara.|نعّم التفاصيل أثناء حركة الكاميرا.
+Aproxima ou afasta a câmera do aparelho.|Move the camera closer to or farther from the device.|将相机移近或远离设备一些。|कैमरे को उपकरण के पास या उससे दूर ले जाएँ।|Acerca o aleja la cámara del aparato.|قرّب الكاميرا من الجهاز أو أبعدها عنه.
+Amplia a variação de aproximação da câmera.|Increase the range of camera zoom.|扩大相机的变焦范围。|कैमरे के पास आने और दूर जाने का दायरा बढ़ाएँ।|Amplía el margen de acercamiento de la cámara.|وسّع نطاق التقريب والإبعاد في الكاميرا.
+Muda os ângulos disponíveis para a câmera.|Change the available camera angles.|改变可用的拍摄角度。|कैमरे के उपलब्ध कोण बदलें।|Cambia los ángulos disponibles para la cámara.|غيّر زوايا التصوير المتاحة للكاميرا.
+Gira a câmera ao redor da cena durante o plano.|Rotate the camera around the scene during the shot.|在拍摄过程中，将摄像机围绕场景进行旋转。|शॉट के दौरान कैमरे को दृश्य के चारों ओर घुमाएँ।|Haz que la cámara gire alrededor de la escena durante el plano.|أدِر الكاميرا حول المشهد أثناء اللقطة.
+Aumenta a distância percorrida pela panorâmica.|Increase the distance covered by the camera pan.|通过增加相机平移的距离来扩大其覆盖范围。|कैमरे की पैनिंग की दूरी बढ़ाएँ।|Aumenta la distancia que recorre la cámara en la panorámica.|زِد مسافة الحركة الأفقية للكاميرا.
+Acentua a diferença de movimento entre planos próximos e distantes.|Accentuate the difference in motion between near and distant layers.|强调近层与远层在运动方面的差异。|पास और दूर की परतों की गति का अंतर बढ़ाएँ।|Acentúa la diferencia de movimiento entre los planos cercanos y los lejanos.|أبرز الفرق في الحركة بين الطبقات القريبة والبعيدة.
+Prolonga a imagem deixada pelo movimento, em milissegundos.|Extend the afterimage of moving objects in milliseconds.|延长运动残影的保留时间，单位为毫秒。|गति से बची छवि की अवधि मिलीसेकंड में बढ़ाएँ।|Alarga la estela que deja el movimiento. El tiempo se mide en milisegundos.|أطِل مدة بقاء أثر الأجسام المتحرّكة، بالمللي ثانية.
+Espalha a luz das áreas brilhantes pelas bordas.|Spread light beyond the edges of bright areas.|让亮部的光向边缘外扩散。|चमकीले हिस्सों की रोशनी किनारों पर फैलाएँ।|Extiende la luz de las zonas brillantes por los bordes.|انشر الضوء خارج حواف المناطق الساطعة.
+Acrescenta imperfeições à imagem.|Add imperfections to the image.|在图像中添加一些瑕疵。|छवि में हल्की खामियाँ जोड़ें।|Añade imperfecciones a la imagen.|أضف بعض العيوب إلى الصورة.
+Amplifica a resposta visual ao áudio.|Boost the visual response to audio.|增强画面对音频的响应。|दृश्य पर ऑडियो का असर बढ़ाएँ।|Amplifica la respuesta visual al audio.|زِد استجابة المؤثرات البصرية للصوت.
+Reduz os movimentos de câmera.|Reduce camera movement.|减少摄像机的移动。|कैमरे की हलचल घटाएँ।|Reduce los movimientos de cámara.|قلّل حركة الكاميرا.
+Altera a velocidade com que os rolos giram em resposta à atividade da música.|Change how fast the reels spin in response to the music.|调整卷盘随音乐转动的速度。|संगीत के साथ रीलों के घूमने की गति बदलें।|Cambia la velocidad a la que giran las bobinas en respuesta a la música.|غيّر سرعة دوران البكرات استجابةً للموسيقى.
+Aumente para a câmera seguir a atividade dos instrumentos mais lentamente.|Increase to make the camera follow instrument activity more slowly.|调高让镜头更慢地跟随仪表的变化。|कैमरे को उपकरणों की गतिविधि का धीरे पीछा कराने के लिए मान बढ़ाएँ।|Sube el valor para que la cámara siga más despacio la actividad de los instrumentos.|زِد هذا الرقم، حتى يتمكن الكاميرا من متابعة أنشطة الأجهزة ببطء أكبر.
+Varia os planos ou mantém a câmera no componente escolhido.|Vary the shots or keep the camera on the selected component.|可以变换拍摄角度，或者将摄像机固定在选定的组件上。|शॉट बदलते रहें या कैमरा चुने हुए पुर्ज़े पर टिकाएँ।|Alterna entre distintos planos o mantén la cámara en el componente elegido.|غيّر الإعدادات الخاصة بالكاميرا، أو يمكن إبقاء الكاميرا مثبتة على المكون المختار.
+Aproxima a câmera dos componentes do aparelho.|Move the camera closer to the device’s components.|将相机移近设备的各个部件。|कैमरे को उपकरण के पुर्ज़ों के पास लाएँ।|Acerca la cámara a los componentes del aparato.|قرّب الكاميرا من مكوّنات الجهاز.
+Define quanto dura cada plano da câmera.|Set the duration of each camera shot.|设置每个镜头拍摄的持续时间。|कैमरे के हर शॉट की अवधि तय करें।|Define cuánto dura cada plano de cámara.|حدّد مدة كل لقطة من الكاميرا.
+Escolhe entre leitura automática, FPS, hora ou data.|Choose an automatic readout, FPS, time or date.|选择自动读取功能、帧率、时间或日期。|अपने आप पढ़ना, FPS, समय या तारीख चुनें।|Elige entre lectura automática, FPS, hora o fecha.|اختر العرض التلقائي أو اعرض معدل الإطارات أو الوقت أو التاريخ.
+Desenha o espectro como barras, linha ou barras espelhadas.|Draw the spectrum as bars, a line or mirrored bars.|将频谱以条形、线条或镜像条形图的形式呈现出来。|स्पेक्ट्रम को बार, रेखा या दर्पण जैसे बार के रूप में दिखाएँ।|Representa el espectro con barras, una línea o barras reflejadas.|ارسم الطيف على هيئة أعمدة أو خطّ أو أعمدة متناظرة.
+Escolhe um perfil de conservação e resposta do aparelho.|Choose a profile for the device’s condition and response.|选择适用于设备状态与响应的配置。|उपकरण की दशा और प्रतिक्रिया की प्रोफ़ाइल चुनें।|Elige un perfil de conservación y respuesta del aparato.|اختر إعدادًا لحالة الجهاز واستجابته.
+Reduz o movimento da câmera e os flashes.|Reduce camera movement and flashes.|减少镜头移动和闪光。|कैमरे की हलचल और फ्लैश घटाएँ।|Reduce el movimiento de la cámara y los destellos.|قلّل حركة الكاميرا والإضاءات المستخدمة في التصوير.
+Troca a cor da emissão do fósforo.|Change the color of the phosphor glow.|改变荧光体的颜色。|फ़ॉस्फ़र से निकलने वाली रोशनी का रंग बदलें।|Cambia el color de la luz que emite el fósforo.|غيّر لون التوهّج الفوسفوري.
+Realça os picos luminosos no modo HDR.|Enhance peak brightness in HDR mode.|在HDR模式下提高峰值亮度。|HDR मोड में सबसे चमकीले बिंदु उभारें।|Resalta los picos de brillo en modo HDR.|زِد أقصى سطوع في وضع HDR.
+Deforma os pontos luminosos pelo efeito óptico.|Distort points of light with the optical effect.|通过光学效果改变光点的形状。|प्रकाशीय प्रभाव से चमकीले बिंदुओं का आकार बदलें।|Deforma los puntos de luz con el efecto óptico.|شوّه النقاط المضيئة باستخدام التأثير البصري.
+Suaviza a imagem vista através do vidro.|Soften the image seen through the glass.|通过玻璃看到的影像变得柔和一些。|काँच से दिखती छवि को नरम बनाएँ।|Suaviza la imagen que se ve a través del cristal.|نعّم الصورة التي تظهر من خلال الزجاج.
+Muda a escala da imagem dentro do aparelho.|Change the image scale inside the device.|在设备中更改图像的比例大小。|उपकरण के भीतर छवि का आकार बदलें।|Cambia la escala de la imagen dentro del aparato.|غيّر مقياس الصورة داخل الجهاز.
+Alterna a saída entre HDR e SDR.|Switch output between HDR and SDR.|在 HDR 和 SDR 输出之间切换。|आउटपुट के लिए HDR या SDR चुनें।|Alterna entre las salidas HDR y SDR.|بدّل الإخراج بين HDR وSDR.
+Escolhe o material da carcaça ou a remove.|Choose the casing material or remove the casing.|选择设备外壳的材质或移除外壳。|आवरण की सामग्री चुनें या आवरण हटा दें।|Elige el material de la carcasa o quítala.|اختر مادة الغلاف الخارجي أو أزِل الغلاف.
+Ilumina a carcaça por trás.|Light the casing from behind.|从背后照亮设备外壳。|आवरण पर पीछे से रोशनी डालें।|Ilumina la carcasa desde atrás.|أضئ الهيكل من الخلف.
+Realça a luz nas bordas do aparelho.|Highlight the edges of the device.|增强设备边缘的光亮。|उपकरण के किनारों की रोशनी उभारें।|Realza la luz en los bordes del aparato.|أبرز حواف الجهاز.
+Muda a emissão luminosa do fósforo.|Adjust the brightness of the phosphor glow.|调整荧光体的亮度。|फ़ॉस्फ़र से निकलने वाली रोशनी की तीव्रता बदलें।|Cambia la intensidad de la luz que emite el fósforo.|اضبط سطوع التوهّج الفوسفوري.
+Clareia ou escurece a saída pela exposição.|Brighten or darken the output by adjusting exposure.|通过调整曝光度来使输出图像变亮或变暗。|एक्सपोज़र बदलकर आउटपुट उजला या गहरा करें।|Ajusta la exposición para aclarar u oscurecer la imagen final.|عدّل التعريض لتفتيح الصورة النهائية أو تعتيمها.
+Define o pico de brilho da saída HDR.|Set the peak brightness of the HDR output.|设置HDR输出的最高亮度。|HDR आउटपुट की अधिकतम चमक तय करें।|Define el brillo máximo de la salida HDR.|حدّد أقصى سطوع لإخراج HDR.
+Amplifica a resposta das barras ao áudio.|Boost the bars’ response to audio.|增强条形对音频的响应。|ऑडियो पर बार की प्रतिक्रिया बढ़ाएँ।|Amplifica la respuesta de las barras al audio.|زِد استجابة الأعمدة للصوت.
+Prolonga ou encurta o brilho deixado pelo fósforo.|Lengthen or shorten the phosphor afterglow.|延长或缩短荧光体的余辉时间。|तय करें कि फ़ॉस्फ़र की चमक कितनी देर बनी रहे।|Alarga o acorta el resplandor que deja el fósforo.|أطِل مدة بقاء التوهّج الفوسفوري أو قصّرها.
+Mostra ou esconde os controles físicos do aparelho.|Show or hide the device’s physical controls.|显示或隐藏设备的物理控制按钮。|उपकरण के भौतिक नियंत्रण दिखाएँ या छिपाएँ।|Muestra u oculta los controles físicos del aparato.|أظهر أدوات التحكّم المادية للجهاز أو أخفها.
+Realça a grade e a textura do display.|Bring out the display grid and texture.|突出显示屏的网格和纹理。|डिस्प्ले की ग्रिड और बनावट उभारें।|Resalta la cuadrícula y la textura de la pantalla.|أبرز شبكة الشاشة وملمسها.
+Espalha a luz dos pontos brilhantes pelo vidro.|Spread light from bright points across the glass.|让亮点的光在玻璃上扩散。|चमकीले बिंदुओं की रोशनी काँच पर फैलाएँ।|Extiende la luz de los puntos brillantes por el cristal.|انشر ضوء النقاط الساطعة على سطح الزجاج.
+Realça os reflexos na superfície do vidro.|Enhance reflections on the glass surface.|增强玻璃表面的反射效果。|काँच की सतह पर प्रतिबिंब उभारें।|Realza los reflejos en la superficie del cristal.|عزّز الانعكاسات على سطح الزجاج.
+Intensifica o aspecto fumê do vidro.|Deepen the smoky tint of the glass.|加深玻璃表面的烟熏效果。|काँच का धुएँ जैसा रंग गहरा करें।|Intensifica el efecto de cristal ahumado.|اجعل اللون الدخاني للزجاج أغمق.
+Ativa a aparência de display envelhecido.|Give the display an aged appearance.|模拟显示屏老化的外观。|डिस्प्ले को पुराना रूप दें।|Dale a la pantalla un aspecto envejecido.|امنح الشاشة مظهرًا قديمًا.
+Simula falhas intermitentes de contato.|Simulate intermittent contact faults.|模拟间歇性接触故障。|संपर्क बीच-बीच में टूटने जैसा असर बनाएँ।|Simula fallos intermitentes de contacto.|حاكِ انقطاع التلامس الكهربائي من حين إلى آخر.
+Intensifica as marcas de desgaste do display.|Make wear marks on the display more visible.|加深显示屏的磨损痕迹。|डिस्प्ले पर घिसावट के निशान उभारें।|Acentúa las marcas de desgaste de la pantalla.|أبرز آثار الاستهلاك على الشاشة.
+Amplifica a instabilidade do sinal simulado.|Increase the instability of the simulated signal.|增加模拟信号的不稳定性。|सिम्युलेट किए गए सिग्नल की अस्थिरता बढ़ाएँ।|Aumenta la inestabilidad de la señal simulada.|زِد عدم استقرار الإشارة في المحاكاة.
+Amplifica a vibração visual do aparelho.|Increase the device’s visible vibration.|增加设备的可见振动效果。|उपकरण में दिखने वाला कंपन बढ़ाएँ।|Intensifica la vibración visual del aparato.|زِد الاهتزاز المرئي للجهاز.
+Controla a intensidade dos efeitos artísticos no vidro.|Set the strength of artistic effects on the glass.|请设置玻璃上艺术效果的强度。|काँच पर कलात्मक प्रभावों की तीव्रता तय करें।|Controla la intensidad de los efectos artísticos sobre el cristal.|حدّد شدة التأثيرات الفنية على الزجاج.
+Acrescenta pulsos luminosos ao display.|Add pulses of light to the display.|为显示屏添加光脉冲。|डिस्प्ले पर रोशनी के स्पंदन जोड़ें।|Añade pulsos de luz a la pantalla.|أضف نبضات ضوئية إلى الشاشة.
+Acrescenta uma ondulação à imagem no vidro.|Add a ripple to the image on the glass.|在玻璃上增添一丝涟漪。|काँच पर दिखती छवि में लहर जोड़ें।|Añade una ondulación a la imagen del cristal.|أضف تموّجًا إلى الصورة على الزجاج.
+Tempo que o indicador mantém o máximo nas placas com barras de pico.|Set how long the indicator holds its maximum on panels with peak bars.|设置带峰值条的面板上指示器保持最大值的时间。|पीक बार वाले पैनल में संकेतक कितनी देर अधिकतम मान पर रहे, यह तय करें।|Ajusta cuánto tiempo conserva el indicador el valor máximo en los paneles con barras de pico.|حدّد المدة التي يظل فيها المؤشر في الحد الأقصى، في الشاشات التي تحتوي على أعمدة ذات قيمة عالية.
+Alonga a queda das barras e da matriz de pontos depois de um ataque.|Slow the fall of the bars and dot matrix after an attack.|减慢起音后条形和点阵的回落速度。|ध्वनि शुरू होने के बाद बार और बिंदुओं के ग्रिड की गिरावट धीमी करें।|Alarga la caída de las barras y de la matriz de puntos después de un ataque.|أبطئ هبوط الأعمدة ومصفوفة النقاط بعد بداية النغمة.
+Diminua para que as barras subam logo no ataque da música.|Decrease to make the bars rise as soon as a note strikes.|调低让条形在起音时立即上升。|संगीत की शुरुआत पर बार तुरंत ऊपर उठाने के लिए मान घटाएँ।|Baja el valor para que las barras suban en cuanto empiece el ataque musical.|خفّض القيمة لترتفع الأعمدة فور بدء النغمة.
+Acelere a descida das marcas após a retenção.|Speed up the drop of peak markers after the hold period.|加快保持期结束后峰值标记的下降速度。|निशान रुकने के बाद उनके नीचे आने की गति बढ़ाएँ।|Acelera la caída de las marcas una vez terminado el tiempo de retención.|سرّع هبوط مؤشرات الذروة بعد انتهاء مدة الثبات.
+Controla o desnível da superfície desenhada pela interferência.|Adjust the height variation of the surface formed by interference.|调整由干涉效应产生的表面高度变化。|तरंगों के व्यतिकरण से बनी सतह के उतार-चढ़ाव तय करें।|Controla el desnivel de la superficie que dibuja la interferencia.|اضبط التفاوت في الارتفاع الذي يُحدثه التداخل بين الأجزاء المختلفة من السطح.
+Controla a ondulação fina desenhada pela forma de onda do áudio.|Control the fine ripples drawn by the audio waveform.|控制由音频波形产生的细微波动。|ऑडियो के तरंगरूप से बनती बारीक लहरें बदलें।|Regula las pequeñas ondulaciones que dibuja la forma de onda del audio.|تحكّم في التموجات الدقيقة التي يرسمها شكل الموجة الصوتية.
+Altera por quanto tempo o eco da malha permanece no fundo.|Change how long the mesh’s echo lingers in the background.|改变网格在背景中持续保留回声的时间长度。|पृष्ठभूमि में मेश की गूँज कितनी देर रहे, यह तय करें।|Cambia cuánto tiempo permanece el eco de la malla en el fondo.|غيّر مدة بقاء صدى الشبكة في الخلفية.
+Aumente para aproximar as dobras da onda estacionária no campo.|Increase to bring the folds of the standing wave closer together in the field.|调高可缩小波场中驻波褶皱的间距。|स्थिर तरंग की सिलवटें पास लाने के लिए मान बढ़ाएँ।|Sube el valor para acercar los pliegues de la onda estacionaria en el campo.|ارفع القيمة لتتقارب طيّات الموجة الواقفة في المجال.
+Muda o avanço da onda secundária em relação à principal. Cruze zero para inverter.|Change the secondary wave’s advance relative to the main wave. Cross zero to reverse direction.|调整次波相对主波的推进速度。越过零点可反转方向。|मुख्य लहर के सापेक्ष दूसरी लहर की चाल बदलें। दिशा उलटने के लिए शून्य के पार जाएँ।|Cambia el avance de la onda secundaria respecto a la principal. Pasa por cero para invertirlo.|غيّر تقدّم الموجة الثانوية بالنسبة إلى الموجة الرئيسية. تجاوز الصفر لعكس الاتجاه.
+Regula a velocidade das ondulações que percorrem a grade.|Control how fast ripples travel across the grid.|可以控制波纹在网格上传播的速度。|ग्रिड पर दौड़ती लहरों की गति बदलें।|Regula la velocidad de las ondulaciones que recorren la cuadrícula.|تحكّم في سرعة انتقال الاضطرابات عبر الشبكة.
+Multiplica o desfoque suave que varia ao longo do tempo.|Scale the soft blur that varies over time.|按比例调整随时间变化的柔焦强度。|समय के साथ बदलते हल्के धुँधलेपन का गुणक तय करें।|Multiplica el desenfoque suave que varía con el tiempo.|اضبط معامل مضاعفة شدة التمويه الناعم المتغيّر مع الوقت.
+Modifica a distância média entre linhas ou anéis.|Change the average spacing between lines or rings.|调整线条或圆环之间的平均间距。|रेखाओं या छल्लों के बीच की औसत दूरी बदलें।|Cambia la distancia media entre las líneas o los anillos.|غيّر متوسط المسافة بين الخطوط أو الحلقات.
+Muda a velocidade de oscilação do centro de cada malha.|Change how fast the center of each mesh oscillates.|改变每个网格的中心点振动的速度。|हर मेश के केंद्र के दोलन की गति बदलें।|Ajusta la velocidad de oscilación del centro de cada malla.|غيّر سرعة تذبذب مركز كل شبكة.
+Muda a ondulação dos anéis nos modos circulares.|Change the ripples in the rings in circular modes.|改变圆形模式中环形的波纹形态。|वृत्ताकार मोड में छल्लों की लहर बदलें।|Cambia la ondulación de los anillos en los modos circulares.|غيّر تموّج الحلقات في الأوضاع الدائرية.
+Escolhe o modelo físico usado para a cena relativística.|Choose the physics model for the relativistic scene.|选择适用于相对论场景的物理模型。|सापेक्षता वाले दृश्य का भौतिक मॉडल चुनें।|Elige el modelo físico para la escena relativista.|اختر النموذج الفيزيائي المستخدم في مشهد النسبية.
+Muda o tratamento óptico da imagem.|Change the image’s optical treatment.|更改图像的光学处理方式。|छवि पर प्रकाशीय प्रभाव बदलें।|Cambia el tratamiento óptico de la imagen.|غيّر المعالجة البصرية للصورة.
+Altera a diferença aparente entre os ritmos do tempo.|Change the apparent difference between the rates at which time passes.|调整画面中不同时间流速的差异。|समय बीतने की अलग-अलग रफ़्तारों का अंतर कितना दिखे, यह तय करें।|Ajusta la diferencia aparente entre las velocidades a las que pasa el tiempo.|غيّر الفرق الظاهري بين معدّلات مرور الزمن.
+Muda a rotação do buraco negro.|Change the black hole’s spin.|改变黑洞的自转速度。|ब्लैक होल का घुमाव बदलें।|Cambia la rotación del agujero negro.|غيّر دوران الثقب الأسود.
+Altera a carga do buraco negro no modelo físico.|Change the black hole’s electric charge in the physics model.|调整物理模型中黑洞的电荷量。|भौतिक मॉडल में ब्लैक होल का आवेश बदलें।|Cambia la carga del agujero negro en el modelo físico.|غيّر الشحنة الكهربائية للثقب الأسود في النموذج الفيزيائي.
+Muda a influência do campo magnético na cena.|Adjust the magnetic field’s influence on the scene.|调整磁场对场景的影响。|दृश्य पर चुंबकीय क्षेत्र का असर बदलें।|Regula la influencia del campo magnético en la escena.|اضبط تأثير المجال المغناطيسي على المشهد.
+Define o nível de detalhe do cálculo da cena.|Set the level of detail used to calculate the scene.|设置用于计算场景的详细程度。|दृश्य की गणना में बारीकी का स्तर तय करें।|Define el nivel de detalle del cálculo de la escena.|حدّد مستوى التفاصيل المستخدمة في حساب تفاصيل المشهد.
+Muda a resolução interna da imagem.|Change the image’s internal resolution.|更改图像的内部分辨率。|छवि का अंदरूनी रिज़ॉल्यूशन बदलें।|Cambia la resolución interna de la imagen.|غيّر دقة الصورة الداخلية لها.
+Permite variar a resolução interna conforme o desempenho.|Allow the internal resolution to adapt to performance.|允许根据性能自动调整内部分辨率。|प्रदर्शन के हिसाब से अंदरूनी रिज़ॉल्यूशन बदलने दें।|Permite que la resolución interna varíe según el rendimiento.|اسمح بتكييف دقة العرض الداخلية حسب الأداء.
+Aumenta a precisão do cálculo das trajetórias.|Increase the accuracy of trajectory calculations.|提高轨迹计算的准确性。|गतिपथ की गणना की सटीकता बढ़ाएँ।|Aumenta la precisión del cálculo de las trayectorias.|زِد دقة حساب المسارات.
+Muda a quantidade de amostras usadas no cálculo da espessura.|Change the number of samples used to calculate thickness.|更改用于计算厚度的样本数量。|मोटाई की गणना के लिए सैंपल की संख्या बदलें।|Cambia el número de muestras que se usan para calcular el grosor.|غيّر عدد العيّنات المستخدمة لحساب السُّمك.
+Controla a presença de destroços na cena.|Control how much debris appears in the scene.|可以控制场景中出现的碎片数量。|दृश्य में कितना मलबा दिखे, यह तय करें।|Controla la presencia de restos en la escena.|تحكّم في كمية الأنقاض التي تظهر في المشهد.
+Altera a presença de partículas no espaço.|Change how many particles appear in space.|改变空间中出现的粒子数量。|अंतरिक्ष में दिखने वाले कणों की संख्या बदलें।|Ajusta la presencia de partículas en el espacio.|غيّر عدد الجسيمات الظاهرة في الفضاء.
+Intensifica a turbulência visual do disco.|Intensify the visible turbulence of the disk.|增强吸积盘中的湍流效果。|डिस्क में हलचल बढ़ाएँ।|Intensifica la turbulencia visual del disco.|عزّز التدفقات الموجودة في القرص بشكل أكبر.
+Muda a precisão do cálculo do anel.|Change the precision of the ring calculation.|调整圆环的计算精度。|छल्ले की गणना की सटीकता बदलें।|Cambia la precisión del cálculo del anillo.|غيّر دقة حساب الحلقة.
+Acumula imagens anteriores para prolongar os rastros.|Accumulate previous frames to extend trails.|积累之前的帧数据以延长轨迹的持续时间。|पिछली छवियाँ जोड़कर लकीरें लंबी करें।|Acumula imágenes anteriores para alargar las estelas.|راكِم الإطارات السابقة لإطالة الآثار.
+Deforma os pontos de luz em direções diferentes.|Distort points of light in different directions.|让光点沿不同方向变形。|रोशनी के बिंदुओं को अलग-अलग दिशाओं में विकृत करें।|Deforma los puntos de luz en distintas direcciones.|شوّه نقاط الضوء في اتجاهات مختلفة.
+Prolonga a retenção das áreas luminosas.|Make bright areas linger longer.|让明亮的区域能够保持更长时间处于可见状态。|चमकीले हिस्सों की छवि देर तक बनाए रखें।|Haz que las zonas luminosas permanezcan visibles durante más tiempo.|أطِل مدة بقاء المناطق المضيئة.
+Suaviza os detalhes durante o movimento.|Soften details during motion.|在运动过程中，会模糊细节。|गति के दौरान बारीकियाँ नरम करें।|Suaviza los detalles durante el movimiento.|نعّم التفاصيل أثناء الحركة.
+Muda a velocidade de avanço da câmera pela cena.|Change how fast the camera advances through the scene.|改变摄像机在场景中移动的速度。|दृश्य में कैमरे के आगे बढ़ने की गति बदलें।|Ajusta la velocidad a la que la cámara avanza por la escena.|غيّر سرعة تقدّم الكاميرا عبر المشهد.
+Aumenta o tremor de câmera nas batidas.|Increase camera shake on the beat.|增强镜头随节拍产生的抖动。|बीट के साथ कैमरे का कंपन बढ़ाएँ।|Aumenta la sacudida de la cámara al ritmo de la música.|زِد اهتزاز الكاميرا مع كل نبضة إيقاعية.
+Escurece as bordas da visão do visor.|Darken the edges of the view through the visor.|加深目镜视野边缘的暗角。|वाइज़र से दिखने वाले दृश्य के किनारे गहरे करें।|Oscurece los bordes del visor.|عتّم حواف المشهد من خلال واقي الوجه.
+Mostra ou esconde os indicadores do visor.|Show or hide the visor indicators.|显示或隐藏目镜上的指示器。|वाइज़र के संकेतक दिखाएँ या छिपाएँ।|Muestra u oculta los indicadores del visor.|أظهر مؤشرات شاشة العرض أو أخفها.
+Faz o aviso luminoso pulsar.|Make the warning light pulse.|让警示灯有节奏地闪动。|चेतावनी की रोशनी को स्पंदित करें।|Hace que la luz de aviso emita pulsos.|اجعل ضوء التحذير ينبض.
+Realça a sensação visual de aceleração.|Heighten the sense of acceleration.|增强加速度的感觉。|गति बढ़ने का एहसास और गहरा करें।|Refuerza la sensación de aceleración.|عزّز الإحساس بالتسارع.
+Aumenta a deformação do disco em resposta à música.|Increase how much the music distorts the disk.|增强音乐引起的吸积盘形变。|संगीत पर डिस्क की विकृति बढ़ाएँ।|Aumenta la deformación del disco en respuesta a la música.|زِد مقدار تشوّه القرص بفعل الموسيقى.
+Controla a presença dos clarões explosivos na cena.|Control how often explosive flashes appear in the scene.|调整场景中爆炸闪光的可见程度。|तय करें कि दृश्य में विस्फोट जैसी चमक कितनी नज़र आए।|Controla la presencia de destellos explosivos en la escena.|تحكّم في توقيت ظهور الأضواء المتوهجة في اللعبة.
+Altera a espessura do perfil desenhado.|Change the thickness of the drawn profile.|更改所绘制的轮廓的粗细。|खींची गई रूपरेखा की मोटाई बदलें।|Cambia el grosor del perfil dibujado.|غيّر سمك الملف المصور.
+Desloca as cores do disco pela temperatura simulada.|Shift the disk’s colors according to the simulated temperature.|根据模拟温度调整吸积盘的颜色。|सिम्युलेट किए गए तापमान के अनुसार डिस्क के रंग बदलें।|Desplaza los colores del disco según la temperatura simulada.|غيّر ألوان القرص تبعًا لدرجة الحرارة في المحاكاة.
+Realça as imagens secundárias produzidas pela lente gravitacional.|Enhance secondary images produced by gravitational lensing.|增强由引力透镜效应产生的次级图像。|गुरुत्वीय लेंसिंग से बनी अतिरिक्त छवियाँ उभारें।|Realza las imágenes secundarias que produce la lente gravitatoria.|أبرز الصور الثانوية الناتجة عن تأثير عدسة الجاذبية.
+Alinha os ecos visuais aos pulsos da música.|Sync visual echoes with the pulses of the music.|让画面回声与音乐脉冲同步。|दृश्य की गूँज को संगीत की ताल से मिलाएँ।|Sincroniza los ecos visuales con los pulsos de la música.|زامن الأصداء البصرية مع نبضات الموسيقى.
+Controla a presença dos jatos polares.|Control the visibility of the polar jets.|控制两极喷流的可见程度。|तय करें कि ध्रुवीय जेट कितने दिखें।|Controla la presencia de los chorros polares.|تحكّم في مدى وضوح الأشعة القطبية.
+Acrescenta textura granulada à imagem.|Add grain to the image.|为画面添加颗粒纹理。|छवि में दानेदार बनावट जोड़ें।|Añade una textura granulada a la imagen.|أضف حبيبات إلى الصورة.
+Escolhe a escala de cores do disco de plasma.|Choose the color scale for the plasma disk.|选择等离子体盘的配色。|प्लाज़्मा डिस्क के लिए रंगों का पैमाना चुनें।|Elige la escala de colores del disco de plasma.|اختر تدرّج ألوان قرص البلازما.
+Muda a concentração aparente do plasma no disco.|Change the apparent density of plasma in the disk.|改变盘中等离子体的表观密度。|डिस्क में प्लाज़्मा का दिखने वाला घनत्व बदलें।|Cambia la concentración aparente del plasma en el disco.|غيّر الكثافة الظاهرية للبلازما في القرص.
+Muda quanto do fundo aparece através do plasma.|Adjust how much of the background shows through the plasma.|调整透过等离子体看到的背景比例。|तय करें कि प्लाज़्मा के पार पृष्ठभूमि कितनी दिखे।|Ajusta cuánto se ve el fondo a través del plasma.|اضبط مستوى ما يظهر من الخلفية عبر الصورة.
+Altera a luz que destaca o disco.|Change the light that highlights the disk.|调整照亮吸积盘的光线。|डिस्क को उभारने वाली रोशनी बदलें।|Cambia la luz que resalta el disco.|غيّر الإضاءة التي تُبرز القرص.
+Clareia ou escurece a imagem pela exposição.|Adjusts exposure to brighten or darken the image.|调整曝光度以使图像更明亮或更暗淡。|एक्सपोज़र से छवि उजली या गहरी करें।|Aclara u oscurece la imagen mediante la exposición.|عدّل التعريض لتفتيح الصورة أو تعتيمها.
+Muda o tempo de adaptação da exposição à luz.|Sets how long exposure takes to adapt to changes in light.|调节曝光适应光线变化所需的时间。|रोशनी बदलने पर एक्सपोज़र को ढलने में लगने वाला समय बदलें।|Ajusta cuánto tarda la exposición en adaptarse a los cambios de luz.|حدّد الوقت اللازم لتكيّف التعريض مع تغيّرات الإضاءة.
+Define a duração dos planos de câmera.|Sets the duration of each camera shot.|设置每个镜头拍摄的持续时间。|कैमरे के हर शॉट की अवधि तय करें।|Define la duración de los planos de cámara.|حدّد مدة كل لقطة من لقطات الكاميرا.
+Abre ou fecha o campo de visão da câmera.|Widens or narrows the camera’s field of view.|可以扩大或缩小相机的视野范围。|कैमरे का दृश्य क्षेत्र चौड़ा या सँकरा करें।|Amplía o reduce el campo de visión de la cámara.|وسّع أو تقليص مجال رؤية الكاميرا.
+Intensifica os movimentos e enquadramentos cinematográficos.|Makes camera movement and framing more cinematic.|使得摄像机的移动和画面构图更加具有电影感。|कैमरे की चाल और फ़्रेमिंग को और सिनेमाई बनाएँ।|Acentúa el estilo cinematográfico de los movimientos y encuadres.|عزّز الطابع السينمائي لحركة الكاميرا وتأطير اللقطات.
+Define a duração da queda em direção ao buraco negro.|Sets how long the fall toward the black hole lasts.|决定了向黑洞坠落的持续时间。|तय करें कि ब्लैक होल की ओर गिरने में कितना समय लगे।|Define cuánto dura la caída hacia el agujero negro.|حدّد مدة السقوط باتجاه الثقب الأسود.
+Mantém a cena no fim da queda.|Holds the scene at the end of the fall.|保持坠落结束时的画面。|गिरने के अंत में दृश्य रोकें।|Mantiene la escena al final de la caída.|ثبّت المشهد عند نهاية السقوط.
+Controla a presença de planetas e luas.|Controls how prominent the planets and moons are.|控制行星和卫星的显隐程度。|ग्रह और चंद्रमा कितने उभरें, यह तय करें।|Controla la presencia de planetas y lunas.|تحكّم في مدى بروز الكواكب والأقمار.
+Define a presença da nave de exploração.|Sets how prominent the exploration ship is.|设定了探索飞船的显眼程度。|तय करें कि खोजी यान कितना नज़र आए।|Define la presencia de la nave de exploración.|حدّد مدى بروز مركبة الاستكشاف.
+Mostra a cabine da nave.|Shows the ship’s cockpit.|展示了飞船的驾驶舱。|यान का कॉकपिट दिखाएँ।|Muestra la cabina de la nave.|أظهر قمرة قيادة المركبة.
+Escolhe a trajetória percorrida pela câmera.|Selects the camera path.|选择相机路径。|कैमरे का रास्ता चुनें।|Elige la trayectoria de la cámara.|اختر مسار الكاميرا.
+Escolhe a instrumentação mostrada no visor.|Selects which instruments appear on the display.|选择显示屏上要显示的仪表。|वाइज़र में दिखने वाले उपकरण चुनें।|Elige qué instrumentos se muestran en el visor.|اختر أجهزة القياس التي تظهر على الشاشة.
+Muda o brilho dos indicadores do visor.|Adjusts the brightness of the display indicators.|调节显示屏上指示器的亮度。|वाइज़र के संकेतकों की चमक बदलें।|Cambia el brillo de los indicadores del visor.|اضبط سطوع مؤشرات الشاشة.
+Ajusta a visibilidade da projeção no vidro.|Adjusts how clearly the projection appears on the glass.|调节投影在玻璃上显示时的清晰度。|काँच पर प्रक्षेपण कितना साफ़ दिखे, यह तय करें।|Ajusta la visibilidad de la proyección sobre el cristal.|اضبط مدى وضوح الصورة المسقطة على الزجاج.
+Muda a luminosidade dos jatos polares.|Adjusts the brightness of the polar jets.|调整极地喷流的亮度。|ध्रुवीय जेट की चमक बदलें।|Cambia el brillo de los chorros polares.|اضبط سطوع النفاثات القطبية.
+Estreita ou alarga os jatos polares.|Narrows or widens the polar jets.|调节两极喷流的宽度。|ध्रुवीय जेट सँकरे या चौड़े करें।|Estrecha o ensancha los chorros polares.|ضيّق النفاثات القطبية أو وسّعها.
+Altera a presença dos filamentos magnéticos.|Adjusts how prominent the magnetic filaments are.|调整磁丝的显眼程度。|चुंबकीय तंतु कितने दिखें, यह तय करें।|Ajusta la presencia de los filamentos magnéticos.|غيّر مدى بروز الخيوط المغناطيسية.
+Muda a altura das montanhas na paisagem.|Changes the height of the mountains.|改变了山脉的高度。|दृश्य में पहाड़ों की ऊँचाई बदलें।|Cambia la altura de las montañas del paisaje.|غيّر ارتفاع الجبال في المشهد.
+Afasta ou aproxima o buraco negro do horizonte.|Moves the black hole closer to or farther from the horizon.|将黑洞移向或远离地平线。|ब्लैक होल को क्षितिज के पास या दूर ले जाएँ।|Acerca o aleja el agujero negro del horizonte.|قرّب الثقب الأسود من الأفق أو أبعده عنه.
+Suaviza serrilhados com mais amostras por pixel.|Smooths jagged edges by taking more samples per pixel.|增加每个像素的采样数，减少锯齿。|दाँतेदार किनारे नरम करने के लिए प्रति पिक्सेल अधिक सैंपल लें।|Suaviza los bordes dentados con más muestras por píxel.|نعّم الحواف المتعرّجة بزيادة عدد العيّنات لكل بكسل.
+Realça os reflexos no vidro.|Brings out reflections on the glass.|增强玻璃上的反光。|काँच पर प्रतिबिंब उभारें।|Realza los reflejos en el cristal.|أبرز الانعكاسات على الزجاج.
+Aumenta a intensidade das ondas visíveis.|Increases the strength of the visible waves.|增强可见波的强度。|दिखाई देने वाली लहरों की तीव्रता बढ़ाएँ।|Aumenta la intensidad de las ondas visibles.|زِد شدة الموجات المرئية.
+Amplifica a reação do plasma à música.|Makes the plasma react more strongly to the music.|使等离子体的反应对音乐更加强烈。|संगीत पर प्लाज़्मा की प्रतिक्रिया बढ़ाएँ।|Amplifica la reacción del plasma a la música.|زِد استجابة البلازما للموسيقى.
+Ajusta a ampliação da lente durante a trajetória do eclipse.|Adjusts lens magnification along the eclipse path.|调整镜头在日食路径上的放大比例。|ग्रहण के रास्ते पर लेंस का आवर्धन बदलें।|Ajusta el aumento de la lente durante el recorrido del eclipse.|اضبط حجم العدسة على طول مسار الكسوف.
+Escolhe passeio, voo livre ou acompanhamento da ponte.|Choose a guided tour, free flight or a path along the bridge.|选择漫游、自由飞行或沿桥跟拍。|सैर, स्वतंत्र उड़ान या पुल के साथ चलना चुनें।|Elige entre paseo, vuelo libre o un recorrido que sigue el puente.|اختر «جولة» أو «طيران حر» أو «تتبّع الجسر».
+Muda a velocidade de avanço pelo cenário.|Changes how fast you move through the scene.|改变你在场景中移动的速度。|दृश्य में आगे बढ़ने की गति बदलें।|Cambia la velocidad de avance por el escenario.|غيّر سرعة التنقّل عبر المشهد.
+Altera a densidade da folhagem distante.|Adjusts the density of distant foliage.|调整远处叶子的密度。|दूर के पेड़ों की पत्तियों का घनापन बदलें।|Cambia la densidad del follaje lejano.|غيّر كثافة أوراق الأشجار البعيدة.
+Controla a intensidade e o disparo das ondas musicais nos galhos.|Controls the strength and triggering of music-driven waves along the branches.|控制音乐在树枝上激起的波动强度和触发时机。|शाखाओं पर संगीत की लहरें कब और कितनी तेज़ उठें, यह तय करें।|Controla la intensidad de las ondas musicales en las ramas y cuándo se activan.|تحكّم في شدة الموجات التي تطلقها الموسيقى على امتداد الفروع وتوقيت انطلاقها.
+Realça a luz emitida pelo cenário.|Boosts the light emitted by the scenery.|增强了场景所发出的光线。|दृश्य से निकलने वाली रोशनी बढ़ाएँ।|Realza la luz que emite el escenario.|زِد شدة الضوء المنبعث من عناصر المشهد.
+Muda o nível de detalhe do cenário.|Changes the level of detail in the scene.|改变场景中细节的层次。|दृश्य में बारीकी का स्तर बदलें।|Cambia el nivel de detalle del escenario.|غيّر مستوى التفاصيل في المشهد.
+Regula a névoa que cobre as árvores e pontes distantes.|Adjusts the mist covering distant trees and bridges.|调整了覆盖在远处树木和桥梁上的雾气的效果。|दूर के पेड़ों और पुलों को ढकने वाली धुंध बदलें।|Regula la niebla que cubre los árboles y puentes lejanos.|اضبط الضباب الذي يغطّي الأشجار والجسور البعيدة.
+Aumente para o nível de referência cair mais rápido e permitir novas pulsações mais cedo.|Raise it to lower the reference level faster and let new pulses start sooner.|调高此值，让参考电平更快回落，以便更早触发下一次脉冲。|मान बढ़ाएँ ताकि संदर्भ स्तर तेज़ी से गिरे और नए स्पंदन जल्दी शुरू हो सकें।|Sube el valor para que el nivel de referencia baje más rápido y los siguientes pulsos puedan empezar antes.|ارفع القيمة لخفض المستوى المرجعي بسرعة أكبر والسماح ببدء النبضات الجديدة في وقت أبكر.
+Aumente para as pulsações mais agudas percorrerem as estruturas mais rápido que as graves.|Raise it to make high-frequency pulses travel through the structures faster than low-frequency ones.|调高此值，让高音脉冲比低音脉冲更快地穿过这些结构。|ऊँची आवृत्तियों के स्पंदनों को ढाँचों पर निचली आवृत्तियों से तेज़ चलाने के लिए मान बढ़ाएँ।|Sube el valor para que los pulsos agudos recorran las estructuras más rápido que los graves.|ارفع القيمة بحيث تسمح للنبضات ذات التردد العالي بالمرور عبر الهياكل بسرعة أكبر من النبضات ذات التردد المنخفض.
+Aproxime a câmera do caminho sem mudar o passo do viajante.|Move the camera closer to the path without changing the traveler’s pace.|将相机移近路径，同时不改变旅行者的行进速度。|यात्री की चाल बदले बिना कैमरा रास्ते के पास लाएँ।|Acerca la cámara al camino sin cambiar el paso del viajero.|قرّب الكاميرا من المسار من دون تغيير سرعة المسافر.
+Modula as rajadas da paisagem e o movimento do tecido.|Adjusts wind gusts in the landscape and the movement of the fabric.|调节了景观中的风力强度以及织物的运动方式。|हवा के झोंके और कपड़े की हलचल बदलें।|Modula las ráfagas de viento del paisaje y el movimiento de la tela.|اضبط هبّات الرياح في المشهد وحركة النسيج.
+Suaviza o escurecimento dos cantos. Em zero as bordas ficam livres.|Softens the darkening in the corners. At zero, the edges stay clear.|柔化暗角效果。设为零时，边缘不变暗。|कोनों का अँधेरा घटाएँ। शून्य पर किनारे साफ़ रहते हैं।|Suaviza el oscurecimiento de las esquinas. A cero, los bordes quedan despejados.|خفّف التعتيم عند الزوايا. عند الصفر، تبقى الحواف واضحة.
+Ajusta a brisa básica da viagem quando o áudio está quieto.|Adjusts the underlying breeze during quiet passages.|在安静的段落中，调整了背景中的微风效果。|ख़ामोशी में यात्रा की मूल बयार तय करें।|Ajusta la brisa de fondo del viaje cuando apenas se oye el audio.|اضبط شدة النسيم الأساسي خلال المقاطع الهادئة.
+Muda o quanto o vento derivado do áudio afeta os elementos da viagem.|Changes how strongly the audio-driven wind affects objects along the journey.|调节音乐产生的风对沿途景物的影响。|यात्रा के दौरान ऑडियो से चलने वाली हवा का असर बदलें।|Regula cuánto afecta el viento generado por el audio a los elementos del viaje.|غيّر مدى تأثير الرياح التي يولّدها الصوت في الأجسام على طول الرحلة.
+Escolhe a sequência da viagem pelos anéis de Saturno.|Selects the sequence of the journey through Saturn’s rings.|选择了通过土星环的旅程顺序。|शनि के छल्लों के बीच यात्रा का क्रम चुनें।|Elige la secuencia del viaje por los anillos de Saturno.|اختر تسلسل رحلة عبر حلقات زحل.
+Seleciona um plano inspirado nas observações da Cassini.|Selects a shot inspired by Cassini’s observations.|选择灵感源自卡西尼号观测结果的镜头。|कैसिनी के अवलोकनों से प्रेरित शॉट चुनें।|Selecciona un plano inspirado en las observaciones de Cassini.|اختر اللقطة بناءً على الملاحظات التي أجرتها وكالة كاسيني.
+Exibe a imagem com aparência de câmera bruta da ISS.|Gives the image the look of raw footage from the ISS camera.|模拟 ISS 相机拍摄的原始影像。|छवि को ISS कैमरे की मूल तस्वीर जैसा दिखाएँ।|Muestra la imagen con el aspecto de una captura sin procesar de la cámara ISS.|امنح الصورة مظهر اللقطات الخام من كاميرا محطة الفضاء الدولية (ISS).
+Mostra legendas ou a ficha técnica da missão.|Shows captions or technical details about the mission.|展示与任务相关的说明或技术细节。|उपशीर्षक या मिशन की तकनीकी जानकारी दिखाएँ।|Muestra los subtítulos o la ficha técnica de la misión.|أظهر التسميات التوضيحية أو البيانات التقنية للمهمة.
+Escolhe como os elementos da cena acompanham a música.|Chooses how elements in the scene follow the music.|选择场景中的元素如何随音乐变化。|चुनें कि दृश्य के अलग-अलग हिस्से संगीत के साथ कैसे चलें।|Elige cómo siguen la música los elementos de la escena.|اختر كيف تتبع عناصر المشهد الموسيقى.
+Seleciona o percurso pelos anéis, luas ou regiões polares.|Selects a route through the rings, past the moons or over the poles.|选择一条穿过环、经过卫星或跨越极地的路线。|छल्लों के बीच, चंद्रमाओं के पास या ध्रुवों के ऊपर से रास्ता चुनें।|Selecciona el recorrido por los anillos, las lunas o las regiones polares.|اختر مسار عبر الحلقات، أو من خلال القمر، أو فوق القطبين.
+Aproxima os detalhes de Saturno sem mover a nave. Abaixo de 1×, mais dos anéis cabe na tela.|Zooms in on Saturn without moving the ship. Below 1×, more of the rings fit on screen.|无需移动飞船即可放大土星的细节。低于 1× 时，画面可容纳更多土星环。|यान हिलाए बिना शनि पर ज़ूम करें। 1× से नीचे छल्लों का ज़्यादा हिस्सा दिखता है।|Amplía los detalles de Saturno sin mover la nave. Por debajo de 1×, se ve una mayor parte de los anillos.|كبّر صورة زحل من دون تحريك المركبة. عند قيمة أقل من 1×، تظهر مساحة أكبر من الحلقات على الشاشة.
+Acelera a passagem entre os blocos de gelo. A nave ganha velocidade aos poucos e cada percurso tem seu próprio ritmo.|Speeds up the flight between blocks of ice. The ship accelerates gradually, and each route has its own pace.|加快穿过冰块间隙的速度。飞船会逐渐加速，每条路线都有自己的节奏。|बर्फ़ के खंडों के बीच उड़ान तेज़ करें। यान की गति धीरे-धीरे बढ़ती है और हर रास्ते की अपनी रफ़्तार है।|Acelera el paso entre los bloques de hielo. La nave gana velocidad poco a poco y cada recorrido tiene su propio ritmo.|سرّع الطيران بين كتل الجليد. تتسارع المركبة تدريجيًا، ولكل مسار سرعته الخاصة.
+Escolhe velocidade manual ou guiada pela energia da música.|Choose manual speed control or let the energy of the music set the pace.|选择手动调节飞行速度，或让速度随音乐能量变化。|गति ख़ुद तय करें या संगीत की ऊर्जा के साथ बदलने दें।|Elige entre ajustar la velocidad a mano o dejar que la guíe la energía de la música.|تحكّم في السرعة يدويًا أو دع طاقة الموسيقى تحدّدها.
+Escolhe o veículo da expedição.|Selects the expedition vehicle.|选择探险用的载具。|अभियान का वाहन चुनें।|Elige el vehículo de la expedición.|اختر مركبة البعثة.
+Muda o ponto de vista em relação à nave.|Changes the viewpoint relative to the ship.|改变相对于飞船的视角。|यान के सापेक्ष देखने की जगह बदलें।|Cambia el punto de vista respecto a la nave.|غيّر زاوية الرؤية بالنسبة إلى المركبة.
+Mostra a proteção diante da câmera.|Shows the shield in front of the camera.|显示相机前的护盾。|कैमरे के सामने की ढाल दिखाएँ।|Muestra la protección que hay delante de la cámara.|أظهر الدرع الواقي أمام الكاميرا.
+Escolhe quanto da instrumentação aparece no visor.|Sets how much instrumentation appears on the display.|调节显示屏上显示的仪表数量。|तय करें कि वाइज़र में कितने उपकरण दिखें।|Elige cuántos instrumentos aparecen en el visor.|حدّد مقدار ما يظهر على الشاشة من أجهزة القياس.
+Controla a iluminação à frente da nave.|Controls the lighting ahead of the ship.|控制飞船前方的照明。|यान के आगे की रोशनी तय करें।|Controla la iluminación por delante de la nave.|تحكّم في إضاءة الجزء الأمامي من السفينة.
+Escolhe unidades métricas ou imperiais nos indicadores.|Choose metric or imperial units for the instruments.|请选择用于仪器的公制或英制单位。|संकेतकों के लिए मेट्रिक या इम्पीरियल इकाइयाँ चुनें।|Elige unidades métricas o imperiales para los indicadores.|اختر الوحدات المترية أو الإمبراطورية لأجهزة القياس.
+Mostra ou esconde a nave da expedição.|Shows or hides the expedition ship.|显示或隐藏探险飞船。|अभियान का यान दिखाएँ या छिपाएँ।|Muestra u oculta la nave de la expedición.|أظهر مركبة البعثة أو أخفها.
+Mostra varreduras sincronizadas com a música.|Shows scans synchronized with the music.|展示的扫描结果与音乐同步。|संगीत की ताल से मेल खाते स्कैन दिखाएँ।|Muestra barridos sincronizados con la música.|أظهر عمليات المسح المتزامنة مع الموسيقى.
+Ativa a representação visual da dobra espacial.|Turns on the space warp effect.|开启空间扭曲效果。|अंतरिक्ष में मरोड़ का दृश्य प्रभाव चालू करें।|Activa la representación visual de la curvatura del espacio.|فعّل تأثير انحناء الفضاء.
+Mostra os marcadores visuais da expedição.|Shows the expedition markers.|显示探险的标记。|अभियान के दृश्य संकेत दिखाएँ।|Muestra los marcadores visuales de la expedición.|أظهر العلامات المرئية للبعثة.
+Escolhe movimentos contemplativos, de exploração ou cinematográficos.|Choose calm, exploratory or cinematic movement.|选择宁静、探索性或电影般的动态效果。|शांत, खोजपरक या सिनेमाई चाल चुनें।|Elige movimientos contemplativos, de exploración o cinematográficos.|اختر أسلوب الطيران التأمّلي أو الاستكشافي أو السينمائي.
+Escolhe iluminação naturalista, cinematográfica ou de alto contraste.|Choose natural, cinematic or high-contrast lighting.|选择自然、具有电影感或者高对比度的照明方式。|प्राकृतिक, सिनेमाई या ज़्यादा कंट्रास्ट वाली रोशनी चुनें।|Elige una iluminación naturalista, cinematográfica o de alto contraste.|اختر إضاءة طبيعية أو سينمائية أو ذات تباين عالٍ.
+Aumenta a concentração aparente de partículas nos anéis.|Makes the particles in the rings look denser.|使得环中的粒子看起来更加密集。|छल्लों में कणों का घनत्व बढ़ा हुआ दिखाएँ।|Aumenta la concentración aparente de partículas en los anillos.|زِد الكثافة الظاهرية للجسيمات في الحلقات.
+Muda a quantidade visível de fragmentos nos anéis.|Changes how many fragments are visible in the rings.|改变环中可见的碎片数量。|छल्लों में दिखने वाले टुकड़ों की संख्या बदलें।|Cambia la cantidad de fragmentos visibles en los anillos.|غيّر عدد الشظايا المرئية في الحلقات.
+Realça a poeira fina de gelo entre os fragmentos.|Brings out fine ice dust between the fragments.|突出碎片之间细小的冰尘。|टुकड़ों के बीच बर्फ़ की बारीक धूल उभारें।|Resalta el polvo fino de hielo entre los fragmentos.|أبرز غبار الجليد الناعم بين الشظايا.
+Aumenta a névoa de gelo nos anéis.|Thickens the icy mist in the rings.|加浓土星环中的冰雾。|छल्लों में बर्फ़ीली धुंध बढ़ाएँ।|Aumenta la niebla de hielo en los anillos.|زِد كثافة الضباب الجليدي في الحلقات.
+Muda a definição das superfícies dos fragmentos.|Adjusts the surface detail of the fragments.|调整这些碎片的表面细节。|बर्फ़ के टुकड़ों की सतह कितनी साफ़ दिखे, यह तय करें।|Cambia el nivel de detalle de la superficie de los fragmentos.|غيّر وضوح التفاصيل على أسطح الشظايا.
+Escolhe entre aurora apagada, naturalista ou cinematográfica.|Turn off the aurora or choose a natural or cinematic look.|关闭极光，或选择自然风格或电影风格的极光。|ध्रुवीय ज्योति बंद करें या उसका प्राकृतिक या सिनेमाई रूप चुनें।|Elige entre una aurora naturalista, una cinematográfica o un cielo sin aurora.|أطفئ الشفق القطبي أو اختر له مظهرًا طبيعيًا أو سينمائيًا.
+Muda a presença visual das varreduras.|Adjusts how prominent the scans are.|调整扫描的显眼程度。|तय करें कि स्कैन कितना उभरकर दिखे।|Ajusta cuánto se ven los barridos.|غيّر مدى بروز خطوط المسح.
+Muda a frequência dos eventos distantes.|Changes how often distant events occur.|改变遥远事件发生的频率。|दूर की घटनाओं की आवृत्ति बदलें।|Cambia la frecuencia con que se producen los eventos lejanos.|غيّر وتيرة وقوع الأحداث البعيدة.
+Clareia a câmera durante eclipses e trechos na sombra de Saturno.|Brightens the view during eclipses and in Saturn’s shadow.|在发生食现象或飞入土星阴影时提亮画面。|ग्रहण और शनि की छाया में दृश्य की चमक बढ़ाएँ।|Aclara la imagen durante los eclipses y los tramos a la sombra de Saturno.|زِد سطوع الصورة أثناء الكسوف وعند المرور في ظلّ زحل.
+Ajusta o ganho da luz das estrelas no trecho que enquadra a Terra.|Adjusts starlight gain in the shot that frames Earth.|调节地球入镜时的星光增益。|पृथ्वी वाले शॉट में तारों की रोशनी का गेन बदलें।|Ajusta la ganancia de la luz estelar en el plano que encuadra la Tierra.|اضبط كمية الضوء الناتج عن النجوم في الصورة التي تُظهر الأرض.
+Muda o avanço e o recuo da nave na tomada de observação remota.|Changes how far the ship moves forward and back in the distant observation shot.|调节飞船在远距离观测镜头中的前后移动幅度。|दूर से देखने वाले शॉट में यान का आगे-पीछे जाना बदलें।|Cambia cuánto avanza y retrocede la nave en la toma de observación a distancia.|غيّر مسافة حركة المركبة إلى الأمام والخلف في لقطة المراقبة البعيدة.
+Altera a exposição da arquitetura e da rua.|Adjusts the exposure of the buildings and the street.|调整建筑物和街道的曝光度。|इमारतों और सड़क का एक्सपोज़र बदलें।|Ajusta la exposición de los edificios y la calle.|اضبط مستوى التفاصيل في المباني والشوارع.
+Altera a emissão de faróis, letreiros e luzes na composição.|Adjusts the light emitted by headlights, signs and other lights in the scene.|调整场景中大灯、标志灯以及其他光源发出的光线。|हेडलाइट, साइनबोर्ड और दूसरी बत्तियों की चमक बदलें।|Cambia la luz que emiten los faros, los letreros y las demás luces de la composición.|اضبط الإضاءة الناتجة عن أضواء السيارات، والإشارات، وغيرها من الأضواء الموجودة في المشهد.
+Aumente para a câmera atravessar mais espaço para os lados ao seguir a avenida.|Raise it to let the camera travel farther sideways as it follows the avenue.|调高此值，让镜头沿大道前进时左右移动得更远。|सड़क पर कैमरे का पार्श्व खिसकाव बढ़ाने के लिए मान बढ़ाएँ।|Sube el valor para que la cámara se desplace más hacia los lados al seguir la avenida.|ارفع القيمة لتقطع الكاميرا مسافة جانبية أكبر وهي تتبع الجادّة.
+Aumente para notar mais o sobe e desce da câmera sobre a avenida.|Raise it to make the camera’s rise and fall above the avenue more noticeable.|调高此值，让镜头在大道上方的起伏更明显。|सड़क पर कैमरे का ऊपर-नीचे होना और स्पष्ट करने के लिए मान बढ़ाएँ।|Sube el valor para que se note más cómo sube y baja la cámara sobre la avenida.|ارفع القيمة لإبراز صعود الكاميرا وهبوطها فوق الجادّة.
+Muda a variação da direção da câmera ao longo da avenida.|Adjusts how much the camera turns along the avenue.|调整相机在街道上的旋转角度。|सड़क पर कैमरे की दिशा कितनी बदले, यह तय करें।|Ajusta cuánto cambia de dirección la cámara a lo largo de la avenida.|غيّر مدى تبدّل اتجاه الكاميرا على طول الجادّة.
+Clareia as cortinas e seu reflexo no lago.|Brightens the aurora curtains and their reflection in the lake.|提亮极光帘幕及其在湖中的倒影。|ध्रुवीय ज्योति के पर्दों और झील में उनके प्रतिबिंब की चमक बढ़ाएँ।|Aclara las cortinas de la aurora y su reflejo en el lago.|زِد سطوع الستائر وانعكاسها على البحيرة.
+Estende ou comprime verticalmente as cortinas da aurora.|Stretches or compresses the aurora curtains vertically.|将极光帘子垂直拉伸或压缩。|ध्रुवीय ज्योति के पर्दे लंबवत खींचें या दबाएँ।|Estira o comprime las cortinas de la aurora en vertical.|مدّد ستائر الشفق القطبي أو اضغطها عموديًا.
+Mude o desvio horizontal do reflexo. Em zero a água fica lisa.|Adjust the horizontal offset of the reflection. At zero, the water is smooth.|调节倒影的水平偏移量。设为零时，水面平静如镜。|प्रतिबिंब का क्षैतिज खिसकाव बदलें। शून्य पर पानी शांत रहता है।|Cambia el desplazamiento horizontal del reflejo. A cero, el agua queda en calma.|اضبط الإزاحة الأفقية للانعكاس. عند الصفر، يصبح سطح الماء أملس.
+Aproxime as linhas na água. Cruze zero para inverter a onda.|Bring the lines in the water closer together. Move past zero to reverse the wave.|缩小水面纹路的间距。调过零点可反转波动方向。|पानी में रेखाएँ पास लाएँ। लहर पलटने के लिए शून्य के पार जाएँ।|Acerca las líneas del agua entre sí. Pasa por cero para invertir la onda.|قرّب الخطوط على الماء بعضها من بعض. تجاوز الصفر لعكس اتجاه الموجة.
+Desça a faixa de poeira em direção ao lago.|Lower the band of dust toward the lake.|将尘埃带降低到靠近湖泊的位置。|धूल की पट्टी झील की ओर नीचे खिसकाएँ।|Baja la franja de polvo hacia el lago.|اخفض شريط الغبار باتجاه البحيرة.
+Inverta a diagonal do céu cruzando zero.|Move past zero to reverse the diagonal across the sky.|调过零点可反转天空中斜纹的方向。|आसमान की तिरछी रेखा पलटने के लिए शून्य के पार जाएँ।|Pasa por cero para invertir la diagonal del cielo.|تجاوز الصفر لعكس اتجاه الخط القطري في السماء.
+Aumente para espalhar a faixa de poeira.|Raise it to spread out the band of dust.|调高此值，让尘埃带扩散开来。|धूल की पट्टी फैलाने के लिए मान बढ़ाएँ।|Sube el valor para dispersar la franja de polvo.|ارفع القيمة حتى تتسع الفتحة الموجودة فيها، وتسمح بخلق مساحة أكبر لتركيز الغبار.
+Aproxime as grandes ondulações do tecido.|Bring the large ripples in the fabric closer together.|缩小织物上大波纹的间距。|कपड़े की बड़ी लहरें पास लाएँ।|Acerca entre sí las grandes ondulaciones de la tela.|قرّب التموجات الكبيرة في النسيج بعضها من بعض.
+Diferencie a posição das dobras da frente e de trás.|Offset the front folds from the back folds.|错开前后两层褶皱的位置。|सामने की सिलवटें पीछे की सिलवटों के सापेक्ष खिसकाएँ।|Desplaza los pliegues delanteros respecto a los traseros.|أزِح الطيّات الأمامية عن الطيّات الخلفية.
+Enrole as dobras maiores em uma segunda onda.|Curl the larger folds into a second wave.|将较大的褶皱卷成第二个波浪形。|बड़ी सिलवटों को दूसरी लहर में मोड़ें।|Enrolla los pliegues grandes en una segunda onda.|لفّ الطيّات الكبيرة على شكل موجة ثانية.
+Em zero a segunda curva para enquanto o vento continua.|At zero, the second curve stops while the wind keeps blowing.|设为零时，第二条曲线停止移动，风仍在吹。|शून्य पर दूसरा मोड़ रुक जाता है और हवा चलती रहती है।|A cero, la segunda curva se detiene y el viento sigue soplando.|عند الصفر، يتوقف المنحنى الثاني بينما تستمر الرياح في الهبوب.
+Diminua para desfazer as curvas menores.|Lower it to flatten the smaller curves.|将其降低，以使较小的曲线更加平坦。|छोटे मोड़ समतल करने के लिए मान घटाएँ।|Baja el valor para deshacer las curvas más pequeñas.|خفّض القيمة لتسطيح المنحنيات الأصغر.
+Ajuste a ondulação fina que acompanha o vento.|Adjust the fine ripples that follow the wind.|调整随风飘动的细微波纹。|हवा के साथ उठती बारीक लहर बदलें।|Ajusta la ondulación fina que acompaña al viento.|اضبط التموّج الدقيق المصاحب للرياح.
+Aproxime os picos na linha do horizonte.|Bring the peaks along the horizon closer together.|缩小地平线上山峰的间距。|क्षितिज के शिखर एक-दूसरे के पास लाएँ।|Acerca entre sí los picos de la línea del horizonte.|قلّل المسافة بين القمم على امتداد الأفق.
+Eleve o relevo que encobre a base das cortinas.|Raise the terrain that hides the base of the curtains.|抬高遮住极光帘幕底部的地形。|पर्दों के निचले हिस्से को ढकने वाली ज़मीन ऊँची करें।|Eleva el relieve que oculta la base de las cortinas.|ارفع التضاريس التي تحجب أسفل الستائر.
+Aproxime as pequenas saliências do relevo.|Bring the small bumps in the terrain closer together.|缩小地形上细小凸起的间距。|ज़मीन के छोटे उभार एक-दूसरे के पास लाएँ।|Acerca entre sí los pequeños salientes del terreno.|قلّل المسافة بين النتوءات الصغيرة في التضاريس.
+Acentue as saliências menores do horizonte.|Make the smaller ridges along the horizon stand out.|让地平线上那些较小的山脊更加明显地凸显出来。|क्षितिज के छोटे उभार और स्पष्ट करें।|Acentúa los salientes más pequeños del horizonte.|أبرز النتوءات الصغيرة على خط الأفق.
+Escolha que parte do céu aparece refletida na água.|Choose which part of the sky is reflected in the water.|选择水面倒映哪一片天空。|चुनें कि आसमान का कौन-सा हिस्सा पानी में दिखे।|Elige qué parte del cielo se refleja en el agua.|اختر الجزء الذي ينعكس من السماء على الماء.
+Use valores negativos para iluminar os cantos.|Use negative values to brighten the corners.|使用负值来使角落部分更加明亮。|कोने रोशन करने के लिए ऋणात्मक मान रखें।|Usa valores negativos para iluminar las esquinas.|استخدم قيمًا سالبة لتفتيح الزوايا.
+Inverta a direção das ondas cruzando zero.|Move past zero to reverse the waves.|调过零点可反转波动方向。|लहरों की दिशा उलटने के लिए शून्य के पार जाएँ।|Pasa por cero para invertir la dirección de las ondas.|تجاوز الصفر لعكس اتجاه الموجات.
+Arraste para mudar o sentido do vento nas cortinas.|Drag to change the wind direction in the curtains.|拖动以改变吹动极光帘幕的风向。|पर्दों पर हवा की दिशा बदलने के लिए खींचें।|Arrastra para cambiar la dirección del viento en las cortinas.|اسحب لتغيير اتجاه الرياح في الستائر.
+Desloque as dobras com a frase musical.|Shift the folds with the musical phrase.|让褶皱随乐句移动。|संगीत की धुन के साथ सिलवटें खिसकाएँ।|Desplaza los pliegues al ritmo de la frase musical.|حرّك الطيّات مع الجملة الموسيقية.
+Intensifique os vincos para estreitar as lâminas de luz.|Deepen the creases to narrow the blades of light.|加深褶皱，让光带变窄。|रोशनी की धारियाँ पतली करने के लिए सिलवटें गहरी करें।|Acentúa los pliegues para estrechar las láminas de luz.|عمّق الثنيات لتضييق شرائح الضوء.
+Aproxime os fios dentro das cortinas.|Bring the strands inside the curtains closer together.|缩小极光帘幕中光丝的间距。|पर्दों के धागे पास लाएँ।|Acerca entre sí los hilos del interior de las cortinas.|قلّل المسافة بين الخيوط داخل الستائر.
+Faça os fios acompanharem as dobras.|Make the strands follow the folds.|让光丝随褶皱起伏。|धागों को सिलवटों के साथ चलाएँ।|Haz que los hilos sigan los pliegues.|اجعل الخيوط تتبع الطيّات.
+Em zero a lâmina perde as listras.|At zero, the blade loses its stripes.|设为零时，光带上的条纹消失。|शून्य पर ब्लेड की धारियाँ ग़ायब हो जाती हैं।|A cero, la lámina pierde las rayas.|عند الصفر، تختفي الخطوط عن النصل.
+Aumente para acender a borda prateada mais devagar.|Raise it to make the silver edge light up more slowly.|调高此值，银色边缘会亮得更慢。|चाँदी जैसे किनारे को धीरे रोशन करने के लिए मान बढ़ाएँ।|Sube el valor para que el borde plateado se ilumine más despacio.|ارفع القيمة لتضيء الحافة الفضية ببطء أكبر.
+Quanto maior, mais rápido o brilho se apaga.|Higher values make the glow fade faster.|数值越大，光的衰减速度就越快。|मान जितना बड़ा होगा, चमक उतनी जल्दी मिटेगी।|Cuanto más alto sea el valor, más rápido se apagará el brillo.|تجعل القيم الأعلى التوهّج يتلاشى بسرعة أكبر.
+Inverta a viagem da luz ao longo da base.|Reverse the direction of the light traveling along the base.|反转光线沿基底方向传播的方向。|निचले किनारे पर चलती रोशनी की दिशा पलटें।|Invierte el recorrido de la luz a lo largo de la base.|اعكس اتجاه الضوء المتحرّك على طول القاعدة.
+Altere a altura antes da resposta à música.|Adjust the height before the music affects it.|调节极光随音乐变化前的初始高度。|संगीत का असर होने से पहले की ऊँचाई बदलें।|Cambia la altura inicial antes de que actúe la música.|اضبط الارتفاع الأساسي قبل أن تؤثّر فيه الموسيقى.
+Aumente a subida das cortinas nas partes fortes.|Make the curtains rise higher during louder passages.|增大强音段落中极光帘幕的上升幅度。|तेज़ संगीत पर पर्दे और ऊपर उठाएँ।|Haz que las cortinas se eleven más en los pasajes intensos.|اجعل الستائر ترتفع أكثر خلال المقاطع الأعلى صوتًا.
+Aumente a subida de cada faixa do espectro.|Make each frequency band rise higher.|增大各频带对应的上升幅度。|स्पेक्ट्रम का हर बैंड और ऊपर उठाएँ।|Aumenta la altura que alcanza cada banda del espectro.|زِد ارتفاع كل نطاق ترددي.
+Revele mais estrelas sem alterar a aurora.|Reveal more stars without changing the aurora.|在不改变极光效果的情况下，显示更多的星星。|ध्रुवीय ज्योति बदले बिना और तारे दिखाएँ।|Deja ver más estrellas sin alterar la aurora.|أظهر مزيدًا من النجوم من دون تغيير الشفق القطبي.
+Em zero o céu mantém o brilho constante.|At zero, the sky stays at a constant brightness.|设为零时，天空亮度保持不变。|शून्य पर आसमान की चमक स्थिर रहती है।|A cero, el brillo del cielo se mantiene constante.|عند الصفر، يبقى سطوع السماء ثابتًا.
+Acelere ou congele a oscilação da luz no céu.|Speed up or freeze the flickering light in the sky.|加快或停止天空中闪烁的灯光。|आसमान की रोशनी का दोलन तेज़ करें या रोक दें।|Acelera o detén la oscilación de la luz en el cielo.|سرّع وميض الضوء في السماء أو جمّده.
+Concentre a luz prateada junto à base.|Concentrate the silver light near the base.|将银光集中在底部附近。|चाँदी जैसी रोशनी निचले किनारे के पास समेटें।|Concentra la luz plateada junto a la base.|وجّه الضوء الفضي قريبًا من القاعدة.
+Acenda a borda com a energia de cada nota.|Light up the edge with the energy of each note.|用每个音符的能量来点亮这个边缘。|हर सुर की ऊर्जा से किनारा रोशन करें।|Ilumina el borde con la energía de cada nota.|أضئ الحافة بطاقة كل نغمة.
+Realce os pulsos curtos na linha prateada.|Bring out short pulses along the silver line.|突出银线上的短脉冲。|चाँदी की रेखा पर छोटे स्पंदन उभारें।|Resalta los pulsos cortos de la línea plateada.|أبرز النبضات القصيرة على الخط الفضي.
+Regule a luz do canal vermelho. Acima de 1, intensifique a emissão.|Adjust the red channel’s light level. Values above 1 increase emission.|调节红色通道的亮度。高于 1 时增强发光效果。|लाल चैनल की रोशनी बदलें। 1 से ऊपर उत्सर्जन बढ़ता है।|Regula la luz del canal rojo. Usa valores superiores a 1 para intensificar la emisión.|اضبط مستوى الإضاءة في القناة الحمراء. تزيد القيم فوق 1 شدة الانبعاث.
+Regule a luz do canal verde. Acima de 1, intensifique a emissão.|Adjust the green channel’s light level. Values above 1 increase emission.|调节绿色通道的亮度。高于 1 时增强发光效果。|हरे चैनल की रोशनी बदलें। 1 से ऊपर उत्सर्जन बढ़ता है।|Regula la luz del canal verde. Usa valores superiores a 1 para intensificar la emisión.|اضبط مستوى الإضاءة في القناة الخضراء. تزيد القيم فوق 1 شدة الانبعاث.
+Regule a luz do canal azul. Acima de 1, intensifique a emissão.|Adjust the blue channel’s light level. Values above 1 increase emission.|调节蓝色通道的亮度。高于 1 时增强发光效果。|नीले चैनल की रोशनी बदलें। 1 से ऊपर उत्सर्जन बढ़ता है।|Regula la luz del canal azul. Usa valores superiores a 1 para intensificar la emisión.|اضبط مستوى الإضاءة في القناة الزرقاء. تزيد القيم فوق 1 شدة الانبعاث.
+Altera a opacidade das camadas de nuvens.|Changes the opacity of the cloud layers.|改变云层的不透明度。|बादलों की परतों की अपारदर्शिता बदलें।|Cambia la opacidad de las capas de nubes.|غيّر عتامة طبقات السحب.
+Altera quanto as bordas iluminadas refletem luz.|Adjusts how much light the illuminated edges reflect.|调整被照亮的边缘所反射的光量。|रोशन किनारों से परावर्तित रोशनी तय करें।|Ajusta cuánta luz reflejan los bordes iluminados.|غيّر مقدار الضوء الذي تعكسه الحواف المضيئة.
+Altera a deriva das camadas de nuvens.|Changes how the cloud layers drift.|改变云层的移动方式。|बादलों की परतों का बहाव बदलें।|Cambia la deriva de las capas de nubes.|غيّر طريقة انجراف طبقات السحب.
+Aumente para o vento demorar mais a reagir quando o áudio sobe.|Raise it to make the wind respond more slowly when the audio gets louder.|调高此值，让风在音量增大时反应得更慢。|आवाज़ बढ़ने पर हवा की प्रतिक्रिया धीमी करने के लिए मान बढ़ाएँ।|Sube el valor para que el viento tarde más en reaccionar cuando aumente la intensidad del audio.|ارفع القيمة لتستجيب الرياح ببطء أكبر عند ارتفاع الصوت.
+Aumente para o vento manter o movimento por mais tempo depois de o áudio baixar.|Raise it to keep the wind moving longer after the audio gets quieter.|调高此值，让风在音量降低后持续更久。|आवाज़ घटने के बाद हवा को और देर तक चलाने के लिए मान बढ़ाएँ।|Sube el valor para que el viento siga soplando más tiempo cuando baje la intensidad del audio.|ارفع القيمة لتستمر حركة الرياح مدة أطول بعد انخفاض الصوت.
+Aumenta a meia largura da linha branca em pixels.|Increases the half-width of the white line in pixels.|增加白色条形的半宽，以像素为单位表示。|सफ़ेद रेखा के बीच से किनारे तक की दूरी पिक्सेल में बढ़ाएँ।|Aumenta el semiancho de la línea blanca en píxeles.|زِد قيمة نصف عرض الخط الأبيض بالبكسل.
+Amplifica a altura dos picos da FFT mantendo a base fixa.|Raises the FFT peaks while keeping the baseline fixed.|在保持基线不变的情况下，提升FFT的峰值。|आधार रेखा को स्थिर रखते हुए FFT के शिखरों की ऊँचाई बढ़ाएँ।|Amplifica la altura de los picos de la FFT sin mover la base.|ارفع قمم طيف الترددات (FFT) مع إبقاء خط الأساس ثابتًا.
+Posiciona a linha branca quando o espectro está em silêncio.|Sets the white line’s position when the spectrum is silent.|在频谱处于静默状态时，设置白线的位置。|ख़ामोशी में सफ़ेद रेखा की जगह तय करें।|Sitúa la línea blanca cuando no hay señal en el espectro.|حدّد موضع الخط الأبيض على الطيف في غياب الصوت.
+Aumente para suavizar a transição da linha branca para o fundo preto.|Raise it to soften the transition from the white line to the black background.|调高此值，让白线到黑色背景的过渡更柔和。|सफ़ेद रेखा से काली पृष्ठभूमि तक बदलाव सहज करने के लिए मान बढ़ाएँ।|Sube el valor para suavizar la transición de la línea blanca al fondo negro.|ارفع مستوى اللون المستخدم في الصورة، حتى يصبح الانتقال من اللون الأبيض إلى اللون الأسود أكثر سلاسة.
+Aumente a distância que o centro percorre na horizontal.|Increase the horizontal distance traveled by the center.|增加中心所行进的水平距离。|केंद्र के दाएँ-बाएँ खिसकने की दूरी बढ़ाएँ।|Aumenta la distancia que recorre el centro en horizontal.|زِد المسافة التي يقطعها المركز أفقيًا.
+Aumente a distância que o centro percorre na vertical.|Increase the vertical distance traveled by the center.|增加中心所移动的垂直距离。|केंद्र के ऊपर-नीचे खिसकने की दूरी बढ़ाएँ।|Aumenta la distancia que recorre el centro en vertical.|زِد المسافة التي يقطعها المركز عموديًا.
+Ajusta o ritmo horizontal do centro sem mudar o ritmo vertical.|Adjusts the center’s horizontal pace without changing its vertical pace.|调整中心的水平速度，而不改变其垂直速度。|लंबवत गति बदले बिना केंद्र की क्षैतिज गति बदलें।|Ajusta el ritmo horizontal del centro sin cambiar el vertical.|اضبط السرعة الأفقية للمركز، دون تغيير السرعة العمودية له.
+Ajusta o ritmo vertical do centro sem mudar o ritmo horizontal.|Adjusts the center’s vertical pace without changing its horizontal pace.|调整中心的垂直速度，而不改变其水平速度。|क्षैतिज गति बदले बिना केंद्र की लंबवत गति बदलें।|Ajusta el ritmo vertical del centro sin cambiar el horizontal.|اضبط السرعة العمودية للمركز، دون تغيير السرعة الأفقية له.
+Em zero o deslocamento para. O sinal negativo inverte a direção.|At zero, movement stops. Negative values reverse the direction.|设为零时停止移动，负值可反转方向。|शून्य पर गति रुकती है। ऋणात्मक मान दिशा पलटते हैं।|A cero, el desplazamiento se detiene. Los valores negativos invierten la dirección.|عند الصفر، تتوقف الحركة. تعكس القيم السالبة اتجاهها.
+Inverte ou acelera a espiral com a opção de espiral ligada.|Reverses or speeds up the spiral when the spiral option is on.|在“螺旋模式”开启时，可以反转或加速螺旋运动。|सर्पिल मोड में घुमाव उलटें या तेज़ करें।|Invierte o acelera el giro de la espiral cuando la opción está activa.|اعكس اتجاه اللولب أو سرّعه عند تفعيل خيار اللولب.
+Aproxima as cristas de cor que cruzam as fileiras luminosas.|Brings the colored crests crossing the glowing rows closer together.|缩小横穿各排光点的彩色波峰之间的距离。|चमकीली पंक्तियों को पार करते रंगीन शिखर पास लाएँ।|Acerca entre sí las crestas de color que cruzan las filas luminosas.|قلّل المسافة بين القمم الملوّنة التي تعبر الصفوف المتوهّجة.
+Muda a direção e a velocidade da onda colorida.|Changes the direction and speed of the color wave.|改变颜色波的方向和速度。|रंगीन लहर की दिशा और गति बदलें।|Cambia la dirección y la velocidad de la onda de color.|غيّر اتجاه موجة الألوان وسرعتها.
+Em valores altos o halo fica mais próximo de cada ponto.|Higher values keep the halo closer to each point.|数值越大，光环就越靠近各个点。|मान बढ़ाने पर आभा हर बिंदु के ज़्यादा पास रहती है।|Con valores altos, el halo se acerca a cada punto.|تُبقي القيم الأعلى الهالة أقرب إلى كل نقطة.
+Controle o brilho cromático que persiste depois dos ataques.|Control the colored glow that lingers after each attack.|调节起音后残留的彩色辉光。|हर ध्वनि के बाद बची रंगीन चमक तय करें।|Controla el brillo de color que persiste después de los ataques.|تحكّم في التوهّج الملوّن الذي يبقى بعد بداية كل نغمة.
+Engrossa cada ponto nas linhas. O raio participa do cálculo de antisserrilhado.|Thickens each dot along the lines. The radius affects antialiasing.|加粗线上的每个点。半径也用于抗锯齿计算。|रेखाओं के बिंदु मोटे करें। किनारे चिकने करते समय त्रिज्या का इस्तेमाल होता है।|Engrosa los puntos de cada línea. El radio interviene en el cálculo del suavizado de bordes.|كبّر كل نقطة على الخطوط. يدخل نصف القطر في حساب تنعيم الحواف.
+Tinge a cor que fica entre as cristas luminosas.|Tints the areas between the glowing crests.|将那些发光的波峰之间的区域着色。|चमकीले शिखरों के बीच का रंग बदलें।|Tiñe las zonas entre las crestas luminosas.|لوّن المناطق بين القمم المتوهّجة.
+Tinge as cristas da onda sem mudar sua velocidade.|Tints the wave crests without changing their speed.|调节波峰的颜色，保持波速不变。|गति बदले बिना लहर के शिखरों का रंग बदलें।|Tiñe las crestas de la onda sin cambiar su velocidad.|لوّن قمم الموجات من دون تغيير سرعتها.
+Tinge os pontos quentes que atravessam os anéis.|Tints the bright spots moving through the rings.|为穿过各个圆环的亮点着色。|छल्लों से गुज़रते चमकीले बिंदुओं का रंग बदलें।|Tiñe los puntos de luz intensa que atraviesan los anillos.|لوّن البقع المضيئة المتحركة عبر الحلقات.
+Muda o fundo escuro por trás dos pontos.|Changes the dark background behind the dots.|调节光点后方的深色背景。|बिंदुओं के पीछे की गहरी पृष्ठभूमि बदलें।|Cambia el fondo oscuro que hay detrás de los puntos.|غيّر الخلفية الداكنة وراء النقاط.
+Altera a profundidade aparente das camadas.|Changes the apparent depth of the layers.|调节各层的视觉深度。|परतों की दिखने वाली गहराई बदलें।|Cambia la profundidad aparente de las capas.|غيّر العمق الظاهري للطبقات.
+Amplia a órbita do centro luminoso ou fixa o centro em zero.|Widens the orbit of the glowing center. At zero, the center stays still.|扩大发光中心的轨道。设为零时中心固定不动。|चमकीले केंद्र की कक्षा बढ़ाएँ। शून्य पर केंद्र स्थिर रहता है।|Amplía la órbita del centro luminoso. A cero, el centro queda fijo.|وسّع مدار المركز المتوهّج. عند الصفر، يبقى المركز ثابتًا.
+Aumente para achatar os arcos.|Raise it to flatten the arcs.|调高此值，让弧线更平缓。|चाप चपटे करने के लिए मान बढ़ाएँ।|Sube el valor para aplanar los arcos.|ارفع القيمة حتى تصبح الأقواس مستوية.
+Repete a peça em mais posições de cada camada.|Repeats the piece in more positions on each layer.|让每层中更多位置出现相同部件。|हर परत पर टुकड़े को और जगहों पर दोहराएँ।|Repite la pieza en más posiciones de cada capa.|كرّر القطعة في مواضع أكثر على كل طبقة.
+Espaça no tempo o giro das camadas, em segundos.|Sets the delay in seconds between the rotations of successive layers.|设置连续多个层旋转之间的延迟时间，以秒为单位。|परतों के घुमाव के बीच का अंतराल सेकंड में तय करें।|Ajusta el intervalo en segundos entre los giros de las capas.|حدّد التأخير بالثواني بين دورات الطبقات المتتالية.
+Gira progressivamente as peças ao longo do conjunto.|Gradually rotates the pieces across the arrangement.|逐渐将各个部件在排列中旋转。|पूरी रचना में टुकड़े क्रम से घुमाएँ।|Gira las piezas de forma progresiva a lo largo del conjunto.|دوّر القطع تدريجيًا في مكانها المخصص.
+Muda a defasagem angular de uma camada para a próxima.|Changes the angular offset between successive layers.|改变连续各层之间的角度偏移量。|एक परत और अगली परत के बीच का कोणीय अंतर बदलें।|Cambia el desfase angular de una capa a la siguiente.|غيّر فرق الزاوية بين كل طبقة والتالية.
+Altera a proporção de tamanho entre anéis sucessivos.|Changes the size ratio between successive rings.|改变连续环之间的尺寸比例。|लगातार दो छल्लों के आकार का अनुपात बदलें।|Ajusta la proporción de tamaño entre anillos consecutivos.|غيّر نسبة الحجم بين كل حلقة والتالية.
+Ajusta a vibração angular individual das cópias quando o movimento reduzido está desligado.|Adjusts each copy’s angular vibration when reduced motion is off.|关闭“减少动态效果”时，调节各个副本的角度振动。|कम गति का विकल्प बंद हो तो हर प्रति का कोणीय कंपन बदलें।|Ajusta la vibración angular de cada copia cuando el movimiento reducido está desactivado.|اضبط تردد كل نسخة، عندما يكون الحركة المخفية غير موجودة.
+Ajusta a frequência da oscilação que diferencia as cópias.|Adjusts the frequency of the oscillation that makes each copy move differently.|调整了振荡的频率，使得每个副本的运动方式有所不同。|प्रतियों की चाल को अलग-अलग बनाने वाले दोलन की आवृत्ति बदलें।|Ajusta la frecuencia de la oscilación que diferencia a las copias.|اضبط تردّد التذبذب الذي يجعل كل نسخة تتحرك بطريقة مختلفة.
+Ajusta a rotação comum sem alterar o deslocamento entre cópias. Valores negativos invertem o giro.|Adjusts the shared rotation without changing the offset between copies. Negative values reverse the spin.|调节整体旋转，保持副本间的偏移量不变。负值可反转旋转方向。|प्रतियों के बीच का अंतर बदले बिना सबका घुमाव बदलें। ऋणात्मक मान दिशा उलटते हैं।|Ajusta la rotación común sin alterar el desfase entre las copias. Los valores negativos invierten el giro.|اضبط الدوران المشترك مع الحفاظ على الإزاحة بين النسخ. تعكس القيم السالبة اتجاه الدوران.
+Desloca a paisagem durante a tempestade.|Shifts the landscape during the storm.|在风暴中移动景物。|तूफ़ान के दौरान दृश्य खिसकाएँ।|Desplaza el paisaje durante la tormenta.|حرّك المشهد الطبيعي أثناء العاصفة.
+Acelera ou desacelera a expansão das descargas.|Speeds up or slows down the spread of lightning.|可以加快或减缓闪电的传播速度。|बिजली के फैलने की गति बढ़ाएँ या घटाएँ।|Acelera o frena la expansión de las descargas.|سرّع انتشار البرق أو أبطئه.
+Amplifica a reação das descargas ao áudio.|Makes the lightning react more strongly to the audio.|使闪电效果对音频的响应更加强烈。|बिजली की चमक पर ऑडियो का असर बढ़ाएँ।|Amplifica la reacción de las descargas al audio.|زِد استجابة البرق للصوت.
+Muda a intensidade dos clarões.|Changes the intensity of the flashes.|调节闪光强度。|बिजली की चमक की तीव्रता बदलें।|Cambia la intensidad de los relámpagos.|غيّر شدة الومضات.
+Muda a altura aparente da chuva na paisagem.|Changes the apparent height of the rain in the landscape.|改变了降雨在景观中的表观高度。|दृश्य में बारिश कितनी ऊँचाई पर दिखे, यह तय करें।|Cambia la altura aparente de la lluvia en el paisaje.|غيّر الارتفاع الظاهري للمطر في المشهد.
+Altera a densidade das gotas.|Adjusts the density of raindrops.|调整雨滴的密度。|बारिश की बूँदों का घनत्व बदलें।|Cambia la densidad de las gotas.|اضبط كثافة قطرات المطر.
+Altera a velocidade de travessia das aves com Revoada ativada.|Changes how fast the birds cross the scene when the flock is enabled.|启用“鸟群”后，调节飞鸟穿过场景的速度。|झुंड का विकल्प चालू हो तो पक्षियों के दृश्य पार करने की गति बदलें।|Ajusta la velocidad a la que las aves cruzan la escena con la opción Bandada activa.|غيّر سرعة عبور الطيور للمشهد عند تفعيل السرب.
+Altera a velocidade das asas com Revoada ativada.|Changes how fast the birds flap their wings when the flock is enabled.|启用“鸟群”后，调节飞鸟振翅的速度。|झुंड का विकल्प चालू होने पर पंख फड़फड़ाने की गति बदलें।|Ajusta la velocidad de aleteo con la opción Bandada activa.|غيّر سرعة رفرفة الأجنحة عند تفعيل السرب.
+Aumente para a referência de intensidade conservar picos do áudio por mais tempo.|Raise it to keep audio peaks in the reference level longer.|将其提高，以延长音频峰值在参考电平中的持续时间。|संदर्भ स्तर में ऑडियो के शिखर देर तक बनाए रखने के लिए मान बढ़ाएँ।|Sube el valor para que el nivel de referencia conserve más tiempo los picos del audio.|ارفع القيمة لإبقاء قمم الصوت ضمن حساب المستوى المرجعي مدة أطول.
+Aumente para concentrar os raios secundários no instante do clarão.|Raise it to concentrate secondary lightning bolts at the moment of the flash.|调高此值，让次级闪电集中在闪光的瞬间。|चमक के पल में बिजली की छोटी शाखाएँ केंद्रित करने के लिए मान बढ़ाएँ।|Sube el valor para concentrar los rayos secundarios en el instante del relámpago.|ارفع القيمة حتى يتم تركيز البرقيات الثانوية في لحظة الانفجار.
+Muda a altura das ondulações na margem. O sinal troca cristas por vales.|Changes the height of the ripples along the shore. Reversing the sign swaps crests and troughs.|改变了海岸线上涟漪的高度。反转符号会交换高低点。|किनारे पर लहरों की ऊँचाई बदलें। चिह्न बदलने पर शिखर और गर्त आपस में बदल जाते हैं।|Cambia la altura de las ondulaciones de la orilla. Al invertir el signo, las crestas se convierten en valles y viceversa.|غيّر ارتفاع التموجات على الشاطئ. اعكس الإشارة لتتبادل القمم والقيعان مواضعها.
+Aumente para criar mais ondas ao longo da margem.|Raise it to create more waves along the shore.|调高此值，沿岸就会出现更多波浪。|किनारे पर और लहरें बनाने के लिए मान बढ़ाएँ।|Sube el valor para crear más ondas a lo largo de la orilla.|ارفع القيمة لتخلق المزيد من الأمواج على الشاطئ.
+Em zero a margem mantém o desenho. Mude o sinal para inverter a onda.|At zero, the shoreline keeps its shape. Reverse the sign to reverse the wave.|设为零时，岸线保持原状。改变正负号即可反转波形。|शून्य पर किनारे की आकृति स्थिर रहती है। लहर पलटने के लिए चिह्न बदलें।|A cero, la orilla conserva su forma. Cambia el signo para invertir la onda.|عند الصفر، يحافظ الشاطئ على شكله. اعكس الإشارة لعكس اتجاه الموجة.
+Inclina a linha da margem para um lado ou para o outro.|Tilts the shoreline to either side.|将海岸线向两侧倾斜。|किनारे की रेखा बाईं या दाईं ओर झुकाएँ।|Inclina la línea de la orilla hacia un lado o hacia el otro.|أمِل خط الشاطئ إلى أحد الجانبين.
+Aumente para aproximar as ondas largas na água.|Raise it to bring the broad waves on the water closer together.|调高此值，缩小水面大波纹的间距。|पानी की चौड़ी लहरें पास लाने के लिए मान बढ़ाएँ।|Sube el valor para acercar entre sí las ondas anchas del agua.|ارفع القيمة لتتقارب الموجات العريضة على سطح الماء.
+Troque o sinal para inverter o movimento no reflexo.|Reverse the sign to reverse the movement in the reflection.|反转符号可以逆转反射中的运动方向。|प्रतिबिंब की गति उलटने के लिए चिह्न बदलें।|Cambia el signo para invertir el movimiento del reflejo.|اعكس الإشارة لعكس اتجاه الحركة في الانعكاس.
+Controla o espaçamento das ondas finas sobre o reflexo.|Controls the spacing of fine ripples over the reflection.|控制反射面上细波形的间距。|प्रतिबिंब पर बारीक लहरों के बीच की दूरी तय करें।|Controla la separación entre las ondas finas sobre el reflejo.|تحكّم في مسافة الفتحات الدقيقة على سطح الانعكاس.
+Controla só a velocidade das ondas finas na água.|Controls only the speed of the fine ripples on the water.|它仅能控制水面上的细小涟漪的速度。|केवल पानी की बारीक लहरों की गति बदलें।|Controla solo la velocidad de las ondas finas en el agua.|تحكّم في سرعة الموجات الدقيقة على الماء وحدها.
+Ajuste o avanço da grade. Em zero o deslocamento longitudinal para.|Adjust how fast the grid advances. At zero, it stops moving lengthwise.|调节网格前进的速度。设为零时停止纵向移动。|ग्रिड के आगे बढ़ने की गति बदलें। शून्य पर लंबाई की दिशा में गति रुक जाती है।|Ajusta el avance de la cuadrícula. A cero, el desplazamiento longitudinal se detiene.|اضبط سرعة تقدّم الشبكة. عند الصفر، تتوقف حركتها الطولية.
+Suba para ocultar a malha distante ou inverta para clarear o horizonte.|Raise it to hide the distant mesh or reverse the sign to brighten the horizon.|调高此值可隐藏远处的网格，反转符号可提亮地平线。|दूर की मेश छिपाने के लिए मान बढ़ाएँ या क्षितिज उजला करने के लिए चिह्न पलटें।|Sube el valor para ocultar la malla lejana o invierte el signo para aclarar el horizonte.|ارفع القيمة لإخفاء الشبكة البعيدة أو اعكس الإشارة لزيادة سطوع الأفق.
+Em zero o brilho refletido não perde força com a profundidade.|At zero, the reflected glow stays just as strong with depth.|设为零时，反射光不会随深度增加而减弱。|शून्य पर गहराई बढ़ने से प्रतिबिंब की चमक कम नहीं होती।|A cero, el brillo reflejado mantiene su intensidad a cualquier profundidad.|عند الصفر، تبقى شدة التوهّج المنعكس ثابتة مع ازدياد العمق.
+Suba para restringir a luz ondulada à margem.|Raise it to keep the rippling light near the shore.|调高此值，将波光限制在岸边。|लहराती रोशनी को किनारे तक सीमित रखने के लिए मान बढ़ाएँ।|Sube el valor para limitar la luz ondulante a la orilla.|ارفع القيمة بحيث تبقى الأضواء المتلألئة قريبة من الشاطئ.
+Muda o tom de base de um dos lados da paleta da margem.|Changes the base hue at one end of the shoreline palette.|改变了海岸线调色板中某一端的基色调。|किनारे की रंग पट्टी के एक सिरे का मूल रंग बदलें।|Cambia el tono base de un extremo de la paleta de la orilla.|غيّر درجة اللون الأساسية عند أحد طرفي لوحة ألوان الشاطئ.
+Tinge a margem, a malha e os reflexos no modo comum.|Tints the shore, mesh and reflections in standard mode.|在普通模式下为岸边、网格和倒影着色。|सामान्य मोड में किनारे, मेश और प्रतिबिंबों का रंग बदलें।|Tiñe la orilla, la malla y los reflejos en el modo normal.|لوّن الشاطئ والشبكة والانعكاسات في الوضع القياسي.
+Tinge a margem com a opção de circuito ligada.|Tints the shore when the circuit option is on.|启用电路选项时，为岸边着色。|सर्किट चालू हो तो किनारे का रंग बदलें।|Tiñe la orilla cuando la opción de circuito está activa.|لوّن الشاطئ عند تفعيل خيار الدائرة.
+Muda o pigmento nas partes mais intensas da corrente.|Changes the pigment in the strongest parts of the current.|调节水流最强处的颜色。|धारा के सबसे तेज़ हिस्सों का रंग बदलें।|Cambia el pigmento en las zonas más intensas de la corriente.|غيّر الصبغة في أشدّ أجزاء التيار قوةً.
+Tinge o fundo que aparece por trás das linhas.|Tints the background behind the lines.|为线条后方的背景着色。|रेखाओं के पीछे का रंग बदलें।|Tiñe el fondo que se ve detrás de las líneas.|لوّن الخلفية وراء الخطوط.
+Realça o relevo pela luz e pelas sombras.|Brings out surface relief with light and shadow.|通过光线和阴影来营造出立体效果。|रोशनी और छाया से सतह के उभार दिखाएँ।|Realza el relieve con luces y sombras.|أبرز التضاريس بالضوء والظل.
+Realça os desenhos de luz refratada na água.|Brings out patterns of refracted light in the water.|在水面下呈现出折射光线的图案。|पानी में प्रकाश के अपवर्तन से बने पैटर्न उभारें।|Realza los dibujos que forma la luz al refractarse en el agua.|أبرز الأنماط التي يرسمها انكسار الضوء في الماء.
+Desloque a linha entre a margem e seu reflexo.|Move the line between the shore and its reflection.|在海岸与其倒影之间移动那条线。|किनारे और उसके प्रतिबिंब के बीच की रेखा खिसकाएँ।|Desplaza la línea que separa la orilla de su reflejo.|حرّك الخط الفاصل بين الشاطئ وانعكاسه.
+Altere a ondulação da água sem deformar o céu.|Adjust the ripples on the water without distorting the sky.|调整水面上的涟漪，但不要扭曲天空的轮廓。|आसमान को विकृत किए बिना पानी की लहरें बदलें।|Cambia la ondulación del agua sin deformar el cielo.|اضبط تقلبات الماء، دون أن يتغير لون السماء.
+Controle a animação das dobras. Zero congela o fluxo e o sinal negativo inverte seu tempo.|Control the motion of the folds. Zero freezes the flow and negative values reverse it.|控制褶皱的动态效果。设为零时停止流动，设为负值时反向播放。|सिलवटों की गति बदलें। शून्य पर बहाव रुकता है और ऋणात्मक मान पर पलटता है।|Controla la animación de los pliegues. A cero, el flujo se detiene. Los valores negativos invierten su avance.|تحكّم في حركة الطيّات. يوقف الصفر التدفق وتعكس القيم السالبة اتجاهه.
+Controla quantas ondulações laterais atravessam a imagem.|Controls how many sideways ripples cross the image.|控制有多少横向波纹会穿过图像。|छवि पर आड़ी लहरों की संख्या तय करें।|Controla cuántas ondulaciones laterales atraviesan la imagen.|تحكّم في عدد التموجات الجانبية التي تعبر الصورة.
+Move a ondulação lateral em relação às dobras principais.|Shifts the sideways ripple relative to the main folds.|使横向波纹相对于主要褶皱位置发生偏移。|मुख्य सिलवटों के सापेक्ष आड़ी लहर को खिसकाएँ।|Desplaza la ondulación lateral respecto a los pliegues principales.|أزِح التموّج الجانبي بالنسبة إلى الطيّات الرئيسية.
+Aumenta a ondulação lateral mesmo no silêncio.|Increases the sideways ripple even in silence.|即使在寂静中也能增强横向波动的效果。|ख़ामोशी में भी आड़ी लहर बढ़ाएँ।|Aumenta la ondulación lateral incluso cuando no hay sonido.|زِد التموّج الجانبي حتى في غياب الصوت.
+Muda quanto os médios intensificam a ondulação lateral.|Adjusts how much the midrange amplifies the sideways ripple.|调节中音段对横向波动的放大程度。|मध्य स्वरों से आड़ी लहर कितनी बढ़े, यह तय करें।|Regula cuánto intensifican los medios la ondulación lateral.|اضبط مقدار تضخيم الترددات المتوسطة للتموّج الجانبي.
+Suba para acentuar a curvatura do rio.|Raise it to make the river bend more sharply.|调高此值，让河道弯曲得更明显。|नदी का मोड़ और तीखा करने के लिए मान बढ़ाएँ।|Sube el valor para acentuar la curvatura del río.|ارفع القيمة حتى يصبح منعكس النهر أكثر حدة.
+Defina quantas curvas aparecem de um lado a outro.|Set the number of curves from one side to the other.|设置从一侧到另一侧出现的弯道数量。|तय करें कि एक सिरे से दूसरे सिरे तक कितने मोड़ दिखें।|Define cuántas curvas aparecen de un lado a otro.|حدّد عدد الخطوط المنتظمة من جانب إلى آخر.
+Aumente para aproximar as dobras e aprofundar o efeito de tecido.|Raise it to bring the folds closer together and enhance the fabric effect.|调高此值，让褶皱更密，织物质感更强。|सिलवटें पास लाकर कपड़े की बनावट उभारने के लिए मान बढ़ाएँ।|Sube el valor para acercar los pliegues y realzar la textura de la tela.|ارفع القيمة لتقريب الطيّات وإبراز ملمس النسيج.
+Aumente para aproximar os riscos de pigmento no tecido.|Raise it to bring the pigment streaks in the fabric closer together.|调高此值，缩小织物上色纹的间距。|कपड़े पर रंग की बारीक धारियाँ पास लाने के लिए मान बढ़ाएँ।|Sube el valor para acercar las rayas de pigmento en la tela.|ارفع القيمة لتتقارب خطوط الصبغة في النسيج.
+Suba para criar manchas de poeira mais finas e numerosas.|Raise it to create finer, more numerous dust specks.|调高此值，让尘斑更细小、更密集。|धूल के ज़्यादा और बारीक कण बनाने के लिए मान बढ़ाएँ।|Sube el valor para crear motas de polvo más finas y numerosas.|ارفع القيمة لإنتاج كتل رماد أصغر حجمًا، وأكثر عددًا.
+Valores altos estreitam a faixa de brilho ao lado da costura.|Higher values narrow the strip of light beside the seam.|数值越大，接缝旁的光带越窄。|ऊँचे मान सिलाई के पास की चमकीली पट्टी पतली करते हैं।|Los valores altos estrechan la franja de brillo junto a la costura.|تضيّق القيم الأعلى شريط الضوء بجانب الدّرزة.
+Tinge as dobras escuras no lado frio do rio.|Tints the dark folds on the cool-colored side of the river.|为河流冷色一侧的暗部褶皱着色。|नदी की ठंडे रंगों वाली ओर गहरी सिलवटों का रंग बदलें।|Tiñe los pliegues oscuros del lado del río con tonos fríos.|لوّن الطيّات الداكنة على جانب النهر ذي الألوان الباردة.
+Tinge as dobras claras no lado frio do rio.|Tints the light folds on the cool-colored side of the river.|为河流冷色一侧的亮部褶皱着色。|नदी की ठंडे रंगों वाली ओर हल्की सिलवटों का रंग बदलें।|Tiñe los pliegues claros del lado del río con tonos fríos.|لوّن الطيّات الفاتحة على جانب النهر ذي الألوان الباردة.
+Tinge as dobras escuras no lado quente do rio.|Tints the dark folds on the warm-colored side of the river.|为河流暖色一侧的暗部褶皱着色。|नदी की गर्म रंगों वाली ओर गहरी सिलवटों का रंग बदलें।|Tiñe los pliegues oscuros del lado del río con tonos cálidos.|لوّن الطيّات الداكنة على جانب النهر ذي الألوان الدافئة.
+Tinge as dobras claras no lado quente do rio.|Tints the light folds on the warm-colored side of the river.|为河流暖色一侧的亮部褶皱着色。|नदी की गर्म रंगों वाली ओर हल्की सिलवटों का रंग बदलें।|Tiñe los pliegues claros del lado del río con tonos cálidos.|لوّن الطيّات الفاتحة على جانب النهر ذي الألوان الدافئة.
+Tinge os reflexos sem alterar o pigmento do tecido.|Tints the reflections without changing the fabric’s pigment.|为反光着色，保持织物原色不变。|कपड़े का रंग बदले बिना प्रतिबिंबों का रंग बदलें।|Tiñe los reflejos sin alterar el pigmento de la tela.|لوّن الانعكاسات من دون تغيير صبغة النسيج.
+Muda a força dos pigmentos na imagem.|Changes the strength of the pigments in the image.|改变图像中色素的强度。|छवि में रंगों की तीव्रता बदलें।|Cambia la intensidad de los pigmentos en la imagen.|غيّر شدة الأصباغ في الصورة.
+Controla quanto cada banda desloca as faixas de pigmento.|Controls how far each frequency band shifts the pigment stripes.|控制每个频率段对色素条纹的位移幅度。|तय करें कि हर ऑडियो बैंड रंगीन पट्टियों को कितना खिसकाए।|Controla cuánto desplaza cada banda de audio las franjas de pigmento.|تحكّم في مسافة إزاحة كل نطاق ترددي لشرائط الصبغة.
+Ajusta o sinal que alimenta as equações deste visual sem mudar o volume da música.|Adjusts the signal fed into this visual’s equations without changing the music volume.|调节输入此视觉效果计算公式的信号，不改变音乐音量。|संगीत का वॉल्यूम बदले बिना दृश्य के समीकरणों का इनपुट सिग्नल बदलें।|Ajusta la señal que reciben las ecuaciones de este visual sin cambiar el volumen de la música.|اضبط الإشارة المستخدمة في معادلات هذا المؤثر البصري من دون تغيير مستوى صوت الموسيقى.
+Zero para a oscilação. Valores negativos invertem a passagem pela fase.|Zero stops the oscillation. Negative values reverse the phase progression.|零值可以停止振荡现象。负值会逆转相位的变化过程。|शून्य पर दोलन रुकता है। ऋणात्मक मान फेज़ की दिशा पलटते हैं।|A cero, la oscilación se detiene. Los valores negativos invierten el avance de la fase.|يوقف الصفر التذبذب. تعكس القيم السالبة اتجاه تقدّم الطور.
+Zero elimina a torção ondulada nas bordas. Valores negativos invertem a torção.|Zero removes the wavy twist at the edges. Negative values reverse the twist.|设为零可消除边缘的波状扭曲，设为负值可反转扭曲方向。|शून्य पर किनारों की लहरदार मरोड़ मिटती है। ऋणात्मक मान इसे उलटते हैं।|A cero, desaparece la torsión ondulada de los bordes. Los valores negativos invierten la torsión.|يزيل الصفر الالتواء المتموّج عند الحواف. تعكس القيم السالبة اتجاه الالتواء.
+Aumente para aproximar as faixas de vidro. Frequência zero faz os anéis girarem em fase.|Raise it to bring the glass bands closer together. At zero frequency, the rings rotate in phase.|调高此值，缩小玻璃带的间距。频率为零时，各圆环同相旋转。|काँच की पट्टियाँ पास लाने के लिए मान बढ़ाएँ। शून्य आवृत्ति पर छल्ले एक ही फेज़ में घूमते हैं।|Sube el valor para acercar entre sí las franjas de cristal. Con la frecuencia a cero, los anillos giran en fase.|ارفع القيمة لتقريب الأشرطة الزجاجية. عندما يكون التردّد صفرًا، تدور الحلقات بالطور نفسه.
+Zero congela a fase. Valores negativos invertem o avanço.|Zero freezes the phase. Negative values reverse its progression.|零会冻结相位。负值会逆转其发展趋势。|शून्य पर फेज़ स्थिर रहता है। ऋणात्मक मान दिशा उलटते हैं।|A cero, la fase queda fija. Los valores negativos invierten el avance.|يثبّت الصفر الطور. تعكس القيم السالبة اتجاه تقدّمه.
+Muda o quanto o vidro se expande à medida que se afasta do centro.|Changes how much the glass expands with distance from the center.|改变玻璃随着与中心距离的增加而膨胀的程度。|तय करें कि केंद्र से दूर जाने पर काँच कितना फैले।|Regula cuánto se expande el cristal al alejarse del centro.|غيّر مدى تمدّد الزجاج مع الابتعاد عن المركز.
+Altera a progressão do voo e o ritmo de chegada às passagens.|Changes the pace of the flight and how often you reach a passage.|改变飞行的速度，以及你到达那些通道的频率。|उड़ान की गति और रास्तों तक पहुँचने की लय बदलें।|Cambia el avance del vuelo y el ritmo al que llegas a los pasadizos.|غيّر وتيرة الطيران والفاصل الزمني بين الممرات.
+Muda a vibração da câmera na aproximação às passagens.|Changes how much the camera shakes as it approaches each passage.|改变了摄像机在接近每个通道时出现的抖动程度。|रास्तों के पास पहुँचते समय कैमरे का कंपन बदलें।|Cambia la vibración de la cámara al acercarse a los pasadizos.|غيّر شدة اهتزاز الكاميرا عند اقترابها من كل ممر.
+Ajusta a inclinação regular da câmera, independente da trepidação.|Adjusts the camera’s steady tilt independently of the shake.|能够独立于抖动现象来调整相机的稳定倾斜角度。|कैमरे का कंपन बदले बिना उसका मूल झुकाव बदलें।|Ajusta la inclinación de base de la cámara sin afectar a las sacudidas.|اضبط زاوية إطالة الكاميرا بشكل مستقل عن الاهتزازات التي قد تحدث في الكاميرا.
+Aumente para concentrar a vibração mais perto do cruzamento de cada portal.|Raise it to concentrate the vibration around the moment you cross each portal.|调高此值，让振动集中在穿过每道门的瞬间。|पोर्टल पार करते समय कंपन केंद्रित करने के लिए मान बढ़ाएँ।|Sube el valor para concentrar la vibración en el momento de cruzar cada portal.|ارفع القيمة حتى يتم تركيز الاهتزازات في اللحظة التي تمر فيها عبر كل بوابة.
+Ajusta a intensidade luminosa das chamas nos diferentes modos.|Adjusts the brightness of the flames in each mode.|调节每种模式下火焰的亮度。|हर मोड में लपटों की चमक बदलें।|Ajusta la intensidad de la luz de las llamas en los distintos modos.|اضبط درجة سطوع اللهب في كل وضع من الوضعيات الممكنة.
+Realça ou apaga as partículas brilhantes que sobem.|Brightens or dims the glowing particles as they rise.|增强或减弱向上飘动的发光粒子。|ऊपर उठते कणों की चमक बढ़ाएँ या घटाएँ।|Realza o apaga las partículas brillantes que ascienden.|غيّر لون الجسيمات المضيئة، وذلك عندما ترتفع إلى الأعلى.
+Altera o desvio lateral dos filamentos de fogo.|Changes how far the strands of fire drift sideways.|改变火焰的纤维向侧面扩散的幅度。|आग के तंतुओं का पार्श्व खिसकाव बदलें।|Cambia la desviación lateral de los filamentos de fuego.|غيّر مسافة انحراف خيوط النار جانبيًا.
+Controla a velocidade com que o fogo esfria durante a subida.|Controls how fast the fire cools as it rises.|控制火焰上升时冷却的速度。|ऊपर उठती लपटों के ठंडा होने की गति बदलें।|Controla la velocidad a la que se enfría el fuego al subir.|تحكّم في سرعة انخفاض حرارة النار أثناء صعودها.
+Altera a frequência com que novas brasas se desprendem.|Changes how often new embers break away.|调节余烬脱离火焰的频率。|नए अंगारे कितनी बार अलग हों, यह तय करें।|Cambia la frecuencia con que se desprenden nuevas brasas.|غيّر وتيرة انفصال الجمرات الجديدة.
+Ajusta a intensidade de combustão na ausência de graves.|Adjusts the intensity of the fire when there is no bass.|调节没有低音时的燃烧强度。|बास न होने पर आग की तीव्रता बदलें।|Ajusta la intensidad de la combustión cuando no hay graves.|اضبط شدة النار في غياب الجهير.
+Ajusta quanto os graves intensificam a chama.|Adjusts how much the bass intensifies the flame.|调节低音对火焰的增强程度。|तय करें कि बास से लौ कितनी तेज़ हो।|Ajusta cuánto avivan los graves la llama.|اضبط مقدار زيادة شدة اللهب مع الجهير.
+Aumente para a chama levar mais tempo a responder a uma subida do combustível.|Raise it to make the flame respond more slowly to an increase in fuel.|将其提高，以使火焰对燃料量的增加的反应更加缓慢。|ईंधन बढ़ने पर लौ की प्रतिक्रिया धीमी करने के लिए मान बढ़ाएँ।|Sube el valor para que la llama tarde más en reaccionar cuando aumente el combustible.|ارفع القيمة حتى تكون النار قادرة على الاستجابة بشكل أبطأ لزيادة كمية الوقود.
+Aumente para a chama continuar forte depois da queda do combustível.|Raise it to keep the flame strong after the fuel level drops.|将其升高，以便在燃料水平下降后仍能保持火焰的强度。|ईंधन घटने के बाद भी लौ तेज़ रखने के लिए मान बढ़ाएँ।|Sube el valor para que la llama mantenga su intensidad cuando disminuya el combustible.|ارفع القيمة لضمان استمرارية النار بعد انخفاض مستوى الوقود.
+Muda a velocidade das ondulações laterais no modo braseiro.|Changes the speed of the sideways ripples in brazier mode.|改变火盆模式下的横向波纹速度。|अँगीठी मोड में आड़ी लहरों की गति बदलें।|Cambia la velocidad de las ondulaciones laterales en el modo Brasero.|غيّر سرعة التموجات الجانبية في وضع الموقد.
+Altera o brilho do contorno principal e dos feixes laterais.|Adjusts the brightness of the main outline and side beams.|调节主轮廓和两侧光束的亮度。|मुख्य रूपरेखा और बगल की किरणों की चमक बदलें।|Cambia el brillo del contorno principal y de los haces laterales.|اضبط درجة سطوع الخطوط الرئيسية والخطوط الجانبية.
+Realça ou reduz os pontos de difração no interior da rosácea.|Brightens or dims the diffraction spots inside the rosette.|调亮或调暗玫瑰纹内的衍射光点。|रोज़ेट के भीतर विवर्तन के बिंदुओं की चमक बदलें।|Realza o atenúa los puntos de difracción dentro de la roseta.|زِد سطوع بقع الحيود داخل الزخرفة الوردية أو خفّضه.
+Aumente para os ecos de luz apagarem mais rápido no modo com fantasmas.|Raise it to make light echoes fade faster in ghost mode.|调高此值，让重影模式下的光影残像更快消退。|घोस्ट मोड में प्रकाश के प्रतिबिंब जल्दी मिटाने के लिए मान बढ़ाएँ।|Sube el valor para que los ecos de luz se apaguen antes en el modo con imágenes fantasma.|ارفع مستوى ذلك الخيار، حتى تختفي أثرات الضوء بشكل أسرع في وضع “الغسق”.
+Muda o deslocamento angular de cada eco no modo com fantasmas.|Changes the angular offset of each echo in ghost mode.|调节重影模式下每个残像的角度偏移。|घोस्ट मोड में हर प्रतिबिंब का कोणीय खिसकाव बदलें।|Cambia el desplazamiento angular de cada eco en el modo con imágenes fantasma.|غيّر الإزاحة الزاويّة لكل صدى في وضع الأشباح.
+Muda o ritmo da oscilação das pontas da rosácea.|Changes how fast the tips of the rosette oscillate.|调整玫瑰纹尖端的摆动速度。|रोज़ेट के सिरों के दोलन की गति बदलें।|Ajusta el ritmo al que oscilan las puntas de la roseta.|غيّر سرعة تذبذب أطراف الوردة.
+Aumente para a luz difratada ficar mais concentrada ao redor dos pontos.|Raise it to concentrate the diffracted light more tightly around the points.|调高此值，让衍射光更集中在各个光点附近。|विवर्तित प्रकाश को बिंदुओं के पास समेटने के लिए मान बढ़ाएँ।|Sube el valor para concentrar más la luz difractada alrededor de los puntos.|ارفع القيمة بحيث يتم تركيز الضوء المشتت بشكل أفضل حول النقاط المختلفة.
+Altera a presença das camadas de tinta no volume.|Changes how prominent the ink layers are inside the volume.|改变墨层在画面中的突出程度。|तय करें कि त्रिआयामी आकृति के भीतर स्याही की परतें कितनी दिखें।|Regula cuánto se ven las capas de tinta dentro del volumen.|غيّر مدى بروز طبقات الحبر داخل المجسّم.
+Altera a intensidade antes da compressão dos realces.|Adjusts the intensity before highlight compression.|在高光压缩之前，调整该效果的强度。|उजले हिस्सों की चमक को संपीड़ित करने से पहले उसकी तीव्रता बदलें।|Cambia la intensidad antes de comprimir las altas luces.|اضبط الشدة قبل عملية ضغط الألوان.
+Aumente para concentrar a tinta nas arestas do octograma.|Raise it to concentrate the ink along the edges of the octagram.|调高此值，让墨迹集中在八角星的棱边。|आठ नोक वाले तारे के किनारों पर स्याही समेटने के लिए मान बढ़ाएँ।|Sube el valor para concentrar la tinta en las aristas del octagrama.|ارفع القيمة بحيث يتم توجيه الحبر على حواف الرمز الثماني.
+Aumente para o brilho do volume se concentrar perto do centro.|Raise it to concentrate the glow of the volume closer to the center.|调高此值，让体积光更集中在中心附近。|आकृति की चमक केंद्र के पास समेटने के लिए मान बढ़ाएँ।|Sube el valor para concentrar el brillo del volumen cerca del centro.|ارفع القيمة لتركيز التوهّج الحجمي قرب المركز.
+Aumente para curvar a grade na linha do horizonte.|Raise it to bend the grid at the horizon.|调高此值，让网格在地平线处弯曲。|क्षितिज पर ग्रिड को मोड़ने के लिए मान बढ़ाएँ।|Sube el valor para curvar la cuadrícula en la línea del horizonte.|ارفع القيمة حتى يمكنك ثني الشبكة عند الحد الأفقي.
+Ajusta quantas ondas entram no horizonte.|Adjusts how many waves reach the horizon.|调节地平线上出现的波浪数量。|क्षितिज तक पहुँचती लहरों की संख्या तय करें।|Ajusta cuántas ondas llegan al horizonte.|اضبط عدد الموجات التي تصل إلى الأفق.
+Controle a direção e a velocidade da curva do horizonte.|Control the direction and speed of the curve along the horizon.|控制曲线沿地平线的方向和速度。|क्षितिज के मोड़ की दिशा और गति बदलें।|Controla la dirección y la velocidad de la curva del horizonte.|تحكّم في اتجاه المنحنى وسرعته على امتداد الأفق.
+Define o espaçamento das ondulações que deformam as linhas.|Sets the spacing between the ripples that distort the lines.|设置使线条发生畸变时，波纹之间的间距。|रेखाओं को विकृत करने वाली लहरों का अंतराल तय करें।|Define la separación entre las ondulaciones que deforman las líneas.|حدّد المسافة بين التموجات التي تشوّه الخطوط.
+Troque o sinal para inverter a viagem da ondulação.|Reverse the sign to reverse the direction of the ripple.|反转符号即可改变波纹的方向。|लहर की दिशा पलटने के लिए चिह्न बदलें।|Cambia el signo para invertir el sentido de la ondulación.|اعكس الإشارة لعكس اتجاه التموّج.
+Suba para concentrar o movimento lateral mais perto da câmera.|Raise it to concentrate sideways movement closer to the camera.|调高此值，让横向运动更集中在镜头附近。|पार्श्व गति कैमरे के पास केंद्रित करने के लिए मान बढ़ाएँ।|Sube el valor para concentrar el movimiento lateral más cerca de la cámara.|ارفع القيمة لتركيز الحركة الجانبية قرب الكاميرا.
+Ajusta quanto a grade do túnel escurece com a distância.|Adjusts how much the tunnel grid darkens with distance.|调整了隧道网格随着距离的增加而变暗的程度。|दूरी के साथ सुरंग की ग्रिड कितनी गहरी हो, यह तय करें।|Ajusta cuánto se oscurece la cuadrícula del túnel con la distancia.|اضبط مدى تعتيم شبكة النفق مع البعد.
+Ajusta quanto a grade aberta escurece com a distância.|Adjusts how much the open grid darkens with distance.|调整了开放网格随着距离的增加而变暗的程度。|दूरी से खुली ग्रिड का गहरापन कितना बढ़े, यह तय करें।|Ajusta cuánto se oscurece la cuadrícula abierta con la distancia.|اضبط مدى تعتيم الشبكة المفتوحة مع البعد.
+Tinge a metade de baixo da grade aberta.|Tints the lower half of the open grid.|将开放网格的下半部分填充上色调。|खुली ग्रिड के निचले आधे हिस्से का रंग बदलें।|Tiñe la mitad inferior de la cuadrícula abierta.|لوّن النصف السفلي من الشبكة المفتوحة.
+Tinge a metade de cima da grade aberta.|Tints the upper half of the open grid.|将开放网格的上半部分着色。|खुली ग्रिड के ऊपरी आधे हिस्से का रंग बदलें।|Tiñe la mitad superior de la cuadrícula abierta.|لوّن النصف العلوي من الشبكة المفتوحة.
+Muda a cor do lado baixo na opção de cúpula.|Changes the color of the lower side in dome mode.|改变了穹顶模式时下侧的颜色。|गुंबद मोड में निचले हिस्से का रंग बदलें।|Cambia el color de la parte inferior en el modo de cúpula.|غيّر لون الجانب السفلي في وضع القبّة.
+Muda a cor do lado alto na opção de cúpula.|Changes the color of the upper side in dome mode.|改变了穹顶模式时上层的颜色。|गुंबद मोड में ऊपरी हिस्से का रंग बदलें।|Cambia el color de la parte superior en el modo de cúpula.|غيّر لون الجانب العلوي في وضع القبّة.
+Tinge um lado do túnel quando essa opção está ligada.|Tints one side of the tunnel when this option is on.|启用此选项时，为隧道的一侧着色。|यह विकल्प चालू हो तो सुरंग की एक तरफ़ का रंग बदलें।|Tiñe un lado del túnel cuando esta opción está activa.|لوّن أحد جانبَي النفق عند تفعيل هذا الخيار.
+Tinge o lado oposto do túnel.|Tints the opposite side of the tunnel.|为隧道的另一侧着色。|सुरंग की दूसरी तरफ़ का रंग बदलें।|Tiñe el lado opuesto del túnel.|لوّن الجانب المقابل من النفق.
+Tinge o brilho que fica por trás das linhas no horizonte.|Tints the glow behind the lines at the horizon.|为地平线上线条后方的辉光着色。|क्षितिज पर रेखाओं के पीछे की चमक का रंग बदलें।|Tiñe el resplandor que queda detrás de las líneas del horizonte.|لوّن التوهّج خلف الخطوط عند الأفق.
+Tinge a superfície atrás da grade.|Tints the surface behind the grid.|在网格后面的表面上施加了色调。|ग्रिड के पीछे की सतह का रंग बदलें।|Tiñe la superficie detrás de la cuadrícula.|لوّن السطح خلف الشبكة.
+Amplifica a elevação das ondas na grade espacial.|Raises the waves on the space grid.|增大空间网格中波浪的起伏幅度。|अंतरिक्ष की ग्रिड पर लहरों की ऊँचाई बढ़ाएँ।|Aumenta la altura de las ondas en la cuadrícula espacial.|زِد ارتفاع الموجات على الشبكة الفضائية.
+Escurece as linhas que se aproximam das bordas.|Darkens the lines as they approach the edges.|当它们接近边缘时，线条会变得更加暗淡。|किनारों के पास रेखाएँ गहरी करें।|Oscurece las líneas que se acercan a los bordes.|عتّم الخطوط كلما اقتربت من الحواف.
+Escolha o sentido e a velocidade das linhas longitudinais.|Choose the direction and speed of the lengthwise lines.|选择纵向线条的方向和速度。|लंबाई में जाती रेखाओं की दिशा और गति चुनें।|Elige el sentido y la velocidad de las líneas longitudinales.|اختر اتجاه الخطوط الطولية وسرعتها.
+Move todo o anel na vertical.|Moves the entire ring vertically.|将整个环在垂直方向上移动。|पूरा छल्ला ऊपर या नीचे खिसकाएँ।|Desplaza todo el anillo en vertical.|حرّك الحلقة بأكملها عموديًا.
+Altera o ritmo da inclinação sem mudar sua amplitude.|Changes the pace of the tilt without changing its amplitude.|改变了倾斜的速度，但并未改变其振幅。|झुकाव का आयाम बदले बिना उसकी गति बदलें।|Cambia el ritmo de la inclinación sin alterar su amplitud.|غيّر وتيرة الميل من دون تغيير سعته.
+Aumente para afastar o contorno de repouso do centro.|Raise it to move the resting outline farther from the center.|调高此值，使静止时的轮廓远离中心。|मूल रूपरेखा केंद्र से दूर करने के लिए मान बढ़ाएँ।|Aumenta el valor para alejar del centro el contorno en reposo.|ارفع القيمة لإبعاد المحيط عن المركز في حالة السكون.
+Ajusta quantas cristas percorrem a circunferência.|Adjusts how many crests travel around the circumference.|调节沿圆周移动的波峰数量。|परिधि पर लहरों के शिखरों की संख्या तय करें।|Ajusta cuántas crestas recorren la circunferencia.|اضبط عدد القمم التي تتحرّك على محيط الدائرة.
+Inverta o sinal para mandar as cristas na direção oposta.|Reverse the sign to send the crests in the opposite direction.|反转符号，使波峰朝相反的方向移动。|शिखर उलटी दिशा में भेजने के लिए चिह्न बदलें।|Invierte el signo para que las crestas avancen en sentido contrario.|اعكس الإشارة لإرسال القمم في الاتجاه المعاكس.
+Controla a distância que as cristas deslocam o contorno.|Controls how far the crests displace the outline.|控制这些波峰对轮廓的位移程度。|शिखर रूपरेखा को कितना खिसकाएँ, यह तय करें।|Controla cuánto desplazan las crestas el contorno.|تحكّم في مقدار إزاحة القمم للحدّ الخارجي.
+Aumente para aproximar as linhas da opção de eco radial.|Raise it to bring the radial echo lines closer together.|调高此值，缩小径向回波线的间距。|रेडियल इको की रेखाएँ पास लाने के लिए मान बढ़ाएँ।|Sube el valor para acercar entre sí las líneas del eco radial.|ارفع القيمة لتقريب خطوط الصدى الشعاعي.
+Controle movimento e sentido das linhas com o eco radial ligado.|Control the motion and direction of the lines when radial echo is on.|在“径向回波”功能开启时，可以控制线条的移动方向和轨迹。|रेडियल इको चालू हो तो रेखाओं की गति और दिशा बदलें।|Con el eco radial activado, controla el movimiento y la dirección de las líneas.|تحكّم في حركة الخطوط واتجاهها عند تفعيل الصدى الشعاعي.
+Muda quanto a posição angular curva as linhas do eco.|Changes how much the angular position bends the echo lines.|改变角位置对回声线的弯曲程度。|कोण के साथ प्रतिबिंब की रेखाएँ कितनी मुड़ें, यह तय करें।|Cambia cuánto se curvan las líneas del eco según la posición angular.|غيّر مدى تأثير الموضع الزاوي في انحناء خطوط الصدى.
+Suba para estreitar cada linha do eco radial.|Raise it to narrow each radial echo line.|调高此值，让各条径向回波线变细。|रेडियल इको की हर रेखा पतली करने के लिए मान बढ़ाएँ।|Sube el valor para que las líneas del eco radial sean más finas.|ارفع القيمة بحيث تصبح خطوط الاستجابة الشعاعية ضيقة.
+Tinge o lado quente das barras do anel.|Tints the warm side of the bars around the ring.|为圆环上各条柱的暖色一侧着色。|छल्ले की पट्टियों के गर्म हिस्से का रंग बदलें।|Tiñe el lado cálido de las barras del anillo.|لوّن الجانب الدافئ من الأعمدة المحيطة بالحلقة.
+Tinge o lado frio das barras do anel.|Tints the cool side of the bars around the ring.|为圆环上各条柱的冷色一侧着色。|छल्ले की पट्टियों के ठंडे हिस्से का रंग बदलें।|Tiñe el lado frío de las barras del anillo.|لوّن الجانب البارد من الأعمدة المحيطة بالحلقة.
+Tinge o lado quente da opção de traço contínuo.|Tints the warm side of the continuous line.|为连续线条的暖色一侧着色。|सतत रेखा के गर्म हिस्से का रंग बदलें।|Tiñe el lado cálido del trazo continuo.|لوّن الجانب الدافئ من الخط المتصل.
+Tinge o lado frio da opção de traço contínuo.|Tints the cool side of the continuous line.|为连续线条的冷色一侧着色。|सतत रेखा के ठंडे हिस्से का रंग बदलें।|Tiñe el lado frío del trazo continuo.|لوّن الجانب البارد من الخط المتصل.
+Tinge os brilhos nas pontas das barras sem alterar o restante da cor.|Tints the glowing tips of the bars without changing the rest of the color.|只改变条形的发光端点，而其余部分的颜色保持不变。|बार का बाकी रंग बनाए रखते हुए उसके सिरे की चमक का रंग बदलें।|Tiñe los destellos de las puntas de las barras sin alterar el resto del color.|لوّن أطراف الأعمدة المتوهّجة من دون تغيير لون بقيّتها.
+Tinge a superfície escura sob o anel.|Tints the dark surface under the ring.|为圆环下方的深色表面着色。|छल्ले के नीचे की गहरी सतह का रंग बदलें।|Tiñe la superficie oscura bajo el anillo.|لوّن السطح الداكن أسفل الحلقة.
+Comprime o anel no eixo vertical. Em 1, a projeção é circular.|Compresses the ring vertically. At 1, the projection is circular.|沿垂直方向压缩圆环。设为 1 时，投影为正圆。|छल्ला लंबवत दबाएँ। 1 पर प्रक्षेपण गोल होता है।|Comprime el anillo en el eje vertical. Con un valor de 1, la proyección es circular.|اضغط الحلقة عموديًا. عند 1، يكون الإسقاط دائريًا.
+Define até onde o anel oscila para cada lado.|Sets how far the ring swings to each side.|设定了环向两侧摆动的距离。|तय करें कि छल्ला हर तरफ़ कितनी दूर तक झूले।|Define hasta dónde oscila el anillo a cada lado.|حدّد مدى تأرجح الحلقة إلى كل جانب.
+Aumente para aproximar as ondas com as opções radiais ligadas.|Raise it to bring the waves closer together when radial options are on.|启用径向选项时，调高此值可缩小波纹间距。|त्रिज्यीय विकल्प चालू हों तो लहरें पास लाने के लिए मान बढ़ाएँ।|Con las opciones radiales activadas, sube el valor para acercar las ondas entre sí.|ارفع القيمة لتقريب الموجات عند تفعيل الخيارات الشعاعية.
+Controle velocidade e direção das ondas com as opções radiais ligadas.|Control wave speed and direction when radial options are on.|在“径向”选项开启时，可以控制波速和方向。|त्रिज्यीय विकल्प चालू हों तो लहरों की दिशा और गति बदलें।|Con las opciones radiales activadas, controla la velocidad y la dirección de las ondas.|تحكّم في سرعة الموجات واتجاهها عند تفعيل الخيارات الشعاعية.
+Muda quanto o ângulo enrola o relevo radial na opção de espiral.|Adjusts how much the angle twists the radial relief in spiral mode.|调整了在螺旋模式下，角度对径向浮雕的扭曲程度。|सर्पिल मोड में तय करें कि कोण के साथ त्रिज्यीय उभार कितना मुड़े।|Cambia cuánto se enrolla el relieve radial según el ángulo en el modo de espiral.|غيّر مدى التفاف التضاريس الشعاعية بفعل الزاوية عند تفعيل خيار «لولب».
+Muda quanto cada plano inclina na opção de balanço.|Changes how far each plane tilts when sway is on.|改变在摇摆效果开启时，每个平面倾斜的角度。|झूलने के मोड में हर तल का झुकाव बदलें।|Cambia la inclinación de cada plano cuando el balanceo está activado.|غيّر مدى ميل كل مستوى عند تفعيل خيار «تمايل».
+Ajusta o ritmo do balanço sem alterar a intensidade.|Adjusts the pace of the sway without changing its strength.|调整了摇摆的速度，但并未改变其力度。|तीव्रता बदले बिना झूलने की गति बदलें।|Ajusta el ritmo del balanceo sin cambiar su intensidad.|اضبط سرعة الحركة دون تغيير قوتها.
+Move o conjunto de planos para cima ou para baixo.|Moves the entire set of planes up or down.|将所有的平面向上或向下移动。|सभी तल ऊपर या नीचे ले जाएँ।|Desplaza el conjunto de planos hacia arriba o hacia abajo.|حرّك مجموعة المستويات بأكملها إلى أعلى أو أسفل.
+Muda a inclinação lateral de cada camada.|Changes the sideways tilt of each layer.|改变了每一层的横向倾斜度。|हर परत का पार्श्व झुकाव बदलें।|Cambia la inclinación lateral de cada capa.|غيّر الميل الجانبي لكل طبقة.
+Troque o sinal para inverter a onda que percorre os planos.|Reverse the sign to reverse the wave moving across the planes.|反转符号即可逆转在各个平面上移动的波。|तलों पर चलती लहर की दिशा पलटने के लिए चिह्न बदलें।|Invierte el signo para cambiar el sentido de la onda que recorre los planos.|اعكس الإشارة لعكس اتجاه الموجة التي تعبر المستويات.
+Aumente para estreitar os contornos das ondas radiais.|Raise it to narrow the outlines of the radial waves.|调高此值，让径向波的轮廓线变细。|त्रिज्यीय लहरों की रूपरेखा पतली करने के लिए मान बढ़ाएँ।|Sube el valor para afinar los contornos de las ondas radiales.|ارفع القيمة لتضييق محددات الموجات الشعاعية.
+Aumente para mostrar mais barras por plano no modo segmentado.|Raise it to show more bars per plane in segmented mode.|调高此值，在分段模式下每个平面会显示更多条柱。|खंडों वाले मोड में हर तल पर ज़्यादा बार दिखाने के लिए मान बढ़ाएँ।|Aumenta el valor para mostrar más barras por plano en el modo segmentado.|ارفع القيمة لعرض عدد أكبر من الخطوط في كل مستوى، في وضع التقسيم.
+Tinge os primeiros planos sem alterar o desenho.|Tints the foreground planes without changing the pattern.|为前排平面着色，保持图案不变。|पैटर्न बदले बिना सामने के तलों का रंग बदलें।|Tiñe los primeros planos sin alterar el dibujo.|لوّن المستويات الأمامية من دون تغيير النمط.
+Tinge as camadas mais distantes.|Tints the more distant layers.|为较远的图层着色。|दूर की परतों का रंग बदलें।|Tiñe las capas más lejanas.|لوّن الطبقات الأبعد.
+Tinge os contornos com as opções radiais ligadas.|Tints the outlines when radial options are on.|启用径向选项时，为轮廓着色。|त्रिज्यीय विकल्प चालू हों तो रूपरेखाओं का रंग बदलें।|Tiñe los contornos cuando las opciones radiales están activadas.|لوّن الحدود عند تفعيل الخيارات الشعاعية.
+Tinge o fundo dos planos e as áreas entre as linhas.|Tints the background of the planes and the spaces between lines.|为平面的背景和线条之间的区域着色。|तलों की पृष्ठभूमि और रेखाओं के बीच का रंग बदलें।|Tiñe el fondo de los planos y las zonas entre las líneas.|لوّن خلفية المستويات والفراغات بين الخطوط.
+Abre ou comprime a pilha de faixas do espectro.|Spreads out or compresses the stack of spectrum bands.|展开或压缩层叠的频谱带。|स्पेक्ट्रम की पट्टियों की तहें फैलाएँ या समेटें।|Expande o comprime el conjunto de bandas superpuestas del espectro.|وسّع المسافة بين نطاقات الطيف المتراصّة أو ضيّقها.
+Inclina a pilha de planos para a esquerda ou para a direita.|Tilts the stack of planes to the left or right.|将层叠的平面向左或向右倾斜。|तलों का ढेर बाएँ या दाएँ झुकाएँ।|Inclina el conjunto de planos superpuestos hacia la izquierda o la derecha.|أمِل مجموعة المستويات إلى اليسار أو اليمين.
+Modula a descida ao longo do percurso e a pressão do vento.|Adjusts the descent along the route and the wind pressure.|调整了沿路线方向的下降速率以及风压。|रास्ते में नीचे उतरने की गति और हवा का दबाव बदलें।|Modula el descenso a lo largo del recorrido y la presión del viento.|اضبط سرعة الهبوط على طول المسار، بالإضافة إلى ضغط الرياح.
+Altera a vibração da câmera durante a queda rápida.|Changes how much the camera shakes during the rapid fall.|改变了在急速下落过程中相机摇晃的幅度。|तेज़ गिरावट में कैमरे का कंपन बदलें।|Cambia la vibración de la cámara durante la caída rápida.|غيّر شدة اهتزاز الكاميرا أثناء السقوط السريع.
+Aumente para concentrar cada tom da luz do mergulho em uma faixa mais estreita.|Raise it to concentrate each color of the light into a narrower band during the dive.|调高此值，让俯冲时的每种光色集中在更窄的条带内。|गोता लगाते समय हर रंग की पट्टी पतली करने के लिए मान बढ़ाएँ।|Sube el valor para concentrar cada tono de la luz de la inmersión en una franja más estrecha.|ارفع القيمة لتركيز كل لون من ألوان الضوء في نطاق أضيق أثناء الغوص.
+Muda a velocidade e o sentido na rota principal e nas galerias menores.|Changes the speed and direction along the main route and through smaller passages.|调节主路线和小通道中的移动速度和方向。|मुख्य रास्ते और छोटी सुरंगों में दिशा और गति बदलें।|Cambia la velocidad y el sentido del movimiento en la ruta principal y en las galerías menores.|غيّر السرعة والاتجاه على المسار الرئيسي وعبر الممرات الأصغر.
+Ajusta a velocidade vertical quando a opção de queda estiver ligada.|Adjusts vertical speed when the fall option is on.|当“下落”选项启用时，会调整垂直速度。|गिरने के मोड में लंबवत गति बदलें।|Ajusta la velocidad vertical con la opción de caída activada.|اضبط السرعة العمودية عند استخدام خيار “الهبوط”.
+Muda a velocidade de giro da câmera no modo de queda.|Changes the camera’s rotation speed in fall mode.|在“下降模式”下，此功能用于改变摄像机的旋转速度。|गिरने के मोड में कैमरे के घूमने की गति बदलें।|Cambia la velocidad de giro de la cámara en el modo de caída.|غيّر سرعة دوران الكاميرا في وضع السقوط.
+Aumente para aproximar as seções acesas ao longo do túnel.|Raise it to bring the lit sections along the tunnel closer together.|调高此值，缩小隧道中各发光段的间距。|सुरंग के रोशन हिस्से पास लाने के लिए मान बढ़ाएँ।|Sube el valor para acercar entre sí las secciones iluminadas del túnel.|ارفع القيمة لتقريب الأجزاء المضاءة على طول النفق.
+Altera o ritmo e o sentido dos pulsos entre portais.|Changes the pace and direction of the pulses between portals.|调节脉冲在各道门之间移动的节奏和方向。|पोर्टलों के बीच स्पंदनों की दिशा और लय बदलें।|Cambia el ritmo y el sentido de los pulsos entre portales.|غيّر وتيرة النبضات واتجاهها بين البوابات.
+Suba para encobrir as passagens mais próximas com neblina.|Raise it to cover nearby passages in fog.|调高此值，让雾气遮住较近的通道。|पास के रास्ते धुंध से ढकने के लिए मान बढ़ाएँ।|Sube el valor para cubrir de neblina los pasadizos más cercanos.|ارفع القيمة لتغطية الأماكن القريبة منها في الظلام.
+Aumente para enxergar mais fundo no túnel, com custo de renderização maior.|Raise it to see deeper into the tunnel at a higher rendering cost.|调高此值可以看到隧道更深处，同时也会增加渲染开销。|सुरंग में और दूर देखने के लिए मान बढ़ाएँ। इससे रेंडरिंग का भार बढ़ता है।|Sube el valor para ver más lejos en el túnel. El renderizado exigirá más recursos.|ارفع القيمة لرؤية مسافة أبعد داخل النفق، مما يتطلب قدرة معالجة أكبر.
+Tinge o espaço atrás das galerias e a luz dispersa.|Tints the space behind the passages and the scattered light.|为通道后面的空间以及散射的光线添加一些色彩。|रास्तों के पीछे की जगह और बिखरी रोशनी का रंग बदलें।|Tiñe el espacio detrás de las galerías y la luz dispersa.|لوّن المساحة خلف الممرات والضوء المتناثر.
+Tinge a neblina no modo submarino.|Tints the fog in underwater mode.|调整水下模式的雾气颜色。|पानी के नीचे वाले मोड में धुंध का रंग बदलें।|Tiñe la neblina en el modo submarino.|لوّن الضباب في وضع تحت الماء.
+Tinge o fundo no modo de diagrama.|Tints the background in diagram mode.|在图表模式中，会为背景添加色调效果。|आरेख मोड में पृष्ठभूमि का रंग बदलें।|Tiñe el fondo en el modo de diagrama.|لوّن الخلفية في وضع المخطط.
+Tinge as faces frias das galerias no modo principal.|Tints the cool-colored faces of the passages in the main mode.|在主要模式下，该效果会为通道中的冷色调表面增添色彩。|मुख्य मोड में सुरंगों की ठंडी सतहों का रंग बदलें।|Tiñe las caras de tonos fríos de las galerías en el modo principal.|لوّن أوجه الممرات ذات الألوان الباردة في الوضع الرئيسي.
+Tinge as faces iluminadas das galerias no modo principal.|Tints the lit faces of the passages in the main mode.|在默认模式下，会为这些通道的亮面添加色调效果。|मुख्य मोड में सुरंगों की रोशन सतहों का रंग बदलें।|Tiñe las caras iluminadas de las galerías en el modo principal.|لوّن الأوجه المضاءة للممرات في الوضع الرئيسي.
+Desloca a região nítida entre as facetas mais próximas e as mais distantes. Aumente o desfoque para enxergar a diferença.|Shifts the focus between the nearest and farthest facets. Increase the blur to see the difference.|在远近不同的切面之间移动对焦区域。增大模糊程度可看清差别。|नज़दीकी और दूर की सतहों के बीच फ़ोकस बदलें। अंतर देखने के लिए धुँधलापन बढ़ाएँ।|Desplaza la zona nítida entre las facetas más cercanas y las más lejanas. Aumenta el desenfoque para ver la diferencia.|حرّك التركيز بين الجوانب الأقرب والأبعد. زدوا حدة الضباب لترى الفرق.
+Suaviza as facetas fora de foco. Em zero, toda a imagem fica nítida.|Softens out-of-focus facets. At zero, the whole image is sharp.|柔化焦点外的切面。设为零时，整个画面都很清晰。|फ़ोकस से बाहर की सतहें धुँधली करें। शून्य पर पूरी छवि साफ़ रहती है।|Suaviza las facetas desenfocadas. Con el valor en cero, toda la imagen queda nítida.|نعّم الأوجه خارج نطاق التركيز. عند الصفر، تكون الصورة كلها حادّة.
+Realça o acabamento luminoso da superfície.|Brings out the luminous finish of the surface.|展现出表面的发光效果。|सतह की चमक उभारें।|Realza el acabado luminoso de la superficie.|أبرز لمعة السطح.
+Muda a largura das passagens do fractal.|Changes the width of the passages in the fractal.|调整分形通道的宽度。|फ्रैक्टल के रास्तों की चौड़ाई बदलें।|Cambia la anchura de los pasadizos del fractal.|يغيّر عرض الممرات في الشكل الكسيري.
+Direciona o olhar para mais longe na rota normal do fractal.|Points the camera farther ahead along the fractal’s standard route.|在分形的常规路径上，让镜头看向更远处。|फ्रैक्टल के सामान्य रास्ते पर कैमरे को दूर की ओर मोड़ें।|Dirige la mirada más lejos en la ruta normal del fractal.|وجّه الكاميرا إلى نقطة أبعد على المسار العادي للشكل الكسوري.
+A música acende reflexos nas facetas do cristal. Suba para fazê-los brilhar mais ou use zero para tirar as faíscas.|Music lights up reflections on the crystal facets. Raise it for brighter reflections or set it to zero to remove the sparks.|音乐会点亮晶体切面上的反光。调高此值可增强反光，设为零可去除闪光。|संगीत से क्रिस्टल की सतहों पर चमक उठती है। इसे तेज़ करने के लिए मान बढ़ाएँ या चिंगारियाँ हटाने के लिए शून्य रखें।|La música enciende reflejos en las facetas del cristal. Sube el valor para que brillen más o bájalo a cero para quitar las chispas.|تضيء الموسيقى الانعكاسات على أوجه البلورة. ارفع القيمة لزيادة سطوع الانعكاسات أو اضبطها على الصفر لإزالة الشرر.
+Gira cada nova camada em relação à anterior. Quanto maior a dobra, mais as facetas formam uma espiral.|Rotates each new layer relative to the last. Larger folds make the facets form a tighter spiral.|让每一层相对上一层旋转。折叠幅度越大，切面形成的螺旋越明显。|हर नई परत को पिछली परत के सापेक्ष घुमाएँ। मोड़ बढ़ने पर सतहें सर्पिल आकार लेती हैं।|Gira cada capa nueva respecto a la anterior. Cuanto mayor sea el pliegue, más marcada será la espiral de las facetas.|دوّر كل طبقة جديدة بالنسبة للطبقة السابقة. الطيات الأكبر تؤدي إلى تشكيل أشكال دائرية أكثر تشبعًا.
+Determina a rapidez com que a câmera dá a volta no cristal. Em zero, ela para de girar.|Sets how fast the camera orbits the crystal. At zero, the camera stops rotating.|设置镜头绕晶体旋转的速度。设为零时停止旋转。|क्रिस्टल के चारों ओर कैमरे की गति तय करें। शून्य पर उसका घूमना रुकता है।|Determina a qué velocidad la cámara rodea el cristal. En cero, deja de girar.|حدّد سرعة دوران الكاميرا حول البلورة. عند الصفر، تتوقف الكاميرا عن الدوران.
+Intensifica as cores que mudam entre as facetas.|Intensifies the colors that shift from facet to facet.|增强了那些在各个面之间切换时出现的色彩变化。|सतहों के बीच बदलते रंगों को गहरा करें।|Intensifica los colores que cambian de una faceta a otra.|زِد شدة الألوان المتغيّرة من وجه إلى آخر.
+Observe as facetas acima ou abaixo do centro do cristal.|View the facets above or below the center of the crystal.|查看晶体中心上方或下方的各个面。|क्रिस्टल के केंद्र से ऊपर या नीचे की सतहें देखें।|Observa las facetas por encima o por debajo del centro del cristal.|شاهد الأوجه الواقعة فوق مركز البلورة أو تحته.
+Aproxime os anéis aumentando a frequência radial. Em zero restam raios.|Raise the radial frequency to bring the rings closer together. At zero, only the rays remain.|提高径向频率可缩小圆环间距。设为零时只剩射线。|छल्ले पास लाने के लिए त्रिज्यीय आवृत्ति बढ़ाएँ। शून्य पर सिर्फ़ किरणें बचती हैं।|Aumenta la frecuencia radial para acercar los anillos entre sí. En cero, solo quedan los rayos.|ارفع التردّد الشعاعي لتقريب الحلقات. عند الصفر، لا تبقى سوى الأشعة.
+Cruze zero para inverter a viagem entre o cristal e a borda.|Move past zero to reverse the motion between the crystal and the edge.|调过零点可反转晶体与边缘之间的移动方向。|क्रिस्टल और किनारे के बीच गति उलटने के लिए शून्य के पार जाएँ।|Cruza el cero para invertir el sentido del recorrido entre el cristal y el borde.|تجاوز الصفر لعكس اتجاه الحركة بين البلورة والحافة.
+Mude o desvio angular. Em zero os círculos ficam concêntricos.|Change the angular offset. At zero, the circles are concentric.|调节角度偏移。设为零时，各圆环同心。|कोणीय खिसकाव बदलें। शून्य पर सभी वृत्तों का केंद्र एक होता है।|Cambia el desfase angular. En cero, los círculos son concéntricos.|غيّر الإزاحة الزاويّة. عند الصفر، تشترك الدوائر في مركز واحد.
+Aumente para deixar as faixas mais finas.|Raise it to make the bands thinner.|将其提高，以使带子更薄一些。|पट्टियाँ पतली करने के लिए मान बढ़ाएँ।|Sube el valor para afinar las franjas.|ارفع القيمة حتى تصبح الأشرطة أرق.
+Regule a luz de fundo que sobra entre batidas.|Adjust the background light that lingers between beats.|调整那些在节拍之间持续存在的背景光效。|बीट के बीच बची हुई पृष्ठभूमि की रोशनी बदलें।|Regula la luz de fondo que queda entre los golpes del ritmo.|اضبط ضوء الخلفية المتبقي بين النبضات الإيقاعية.
+Amplifique a resposta de cada arco à sua frequência.|Boost each arc’s response to its frequency.|提高每个弧线对频率的响应能力。|हर चाप की अपनी आवृत्ति पर प्रतिक्रिया बढ़ाएँ।|Amplifica la respuesta de cada arco a su frecuencia.|زِد استجابة كل قوس لتردّده.
+Ajuste o quanto a câmera sobe e desce em relação ao cristal.|Adjust how far the camera rises and falls relative to the crystal.|调整相机相对于晶体的上下移动幅度。|क्रिस्टल के सापेक्ष कैमरे का ऊपर-नीचे जाना तय करें।|Ajusta cuánto sube y baja la cámara respecto al cristal.|اضبط مدى ارتفاع الكاميرا وانخفاضها بالنسبة للكريستال.
+Em zero a câmera mantém a altura escolhida.|At zero, the camera stays at the chosen height.|设为零时，镜头保持选定的高度。|शून्य पर कैमरा चुनी हुई ऊँचाई पर रहता है।|En cero, la cámara mantiene la altura elegida.|عند الصفر، تبقى الكاميرا على الارتفاع المختار.
+Incline o horizonte durante a órbita.|Tilt the horizon during the orbit.|让镜头在环绕时倾斜地平线。|परिक्रमा के दौरान क्षितिज झुकाएँ।|Inclina el horizonte durante la órbita.|أمِل الأفق أثناء الدوران في المدار.
+Um valor negativo afasta a câmera na batida.|A negative value moves the camera away on each beat.|设为负值时，镜头会随节拍拉远。|ऋणात्मक मान हर बीट पर कैमरे को दूर ले जाता है।|Un valor negativo aleja la cámara con cada golpe del ritmo.|تُبعد القيمة السالبة الكاميرا مع كل نبضة إيقاعية.
+Desloque as cores refletidas nas facetas.|Shift the colors reflected in the facets.|改变那些在刻面上反射出的颜色。|सतहों पर परावर्तित रंग बदलें।|Desplaza los colores reflejados en las facetas.|غيّر الألوان المنعكسة على الأوجه.
+Controle a variação da camada de cor entre as facetas.|Control how much the color layer varies between facets.|可以控制颜色层在各个切面之间的变化幅度。|अलग-अलग सतहों पर रंग की परत का अंतर तय करें।|Controla cuánto varía la capa de color entre facetas.|تحكّم في مدى اختلاف طبقة اللون بين الأوجه.
+Aumente para reduzir o ponto de luz refletido.|Raise it to shrink the spot of reflected light.|提高这个数值可以缩小反射光所呈现的斑点。|परावर्तित प्रकाश का बिंदु छोटा करने के लिए मान बढ़ाएँ।|Sube el valor para reducir el tamaño del punto de luz reflejada.|ارفع القيمة حتى يتم تقليل حجم النقطة التي يُعكس منها الضوء.
+Inverta o caminho do reflexo em torno do cristal.|Reverse the path of the reflection around the crystal.|反转反光绕晶体移动的方向。|क्रिस्टल के चारों ओर प्रतिबिंब का रास्ता उलटें।|Invierte el recorrido del reflejo alrededor del cristal.|اعكس مسار الانعكاس حول البلورة.
+Ilumine as faces inferiores com valores negativos.|Use negative values to light the lower faces.|使用负值来点亮下方的表面。|निचली सतहें रोशन करने के लिए ऋणात्मक मान रखें।|Usa valores negativos para iluminar las caras inferiores.|استخدم قيمًا سالبة لإضاءة الأوجه السفلية.
+Diminua para afastar a névoa da superfície.|Lower it to move the mist away from the surface.|调低此值，让雾气远离表面。|धुंध को सतह से दूर करने के लिए मान घटाएँ।|Baja el valor para alejar la niebla de la superficie.|خفّض القيمة لإبعاد الضباب عن السطح.
+Controle o giro das dobras que independe da música.|Control how fast the folds rotate independently of the music.|控制褶皱独立于音乐的旋转。|संगीत से स्वतंत्र सिलवटों के घुमाव की गति तय करें।|Controla el giro de los pliegues que se mantiene incluso sin música.|تحكّم في سرعة دوران الطيّات بمعزل عن الموسيقى.
+Observe as pontas do cristal nas notas médias.|Watch the crystal tips respond to midrange notes.|观察晶体尖端如何响应中音。|मध्य स्वरों पर क्रिस्टल के सिरे देखें।|Fíjate en las puntas del cristal cuando suenen las notas medias.|شاهد أطراف البلورة تستجيب للنغمات المتوسطة.
+Aumente o espaço livre em torno do centro.|Increase the open space around the center.|增加中心周围的开放空间。|केंद्र के आसपास की खाली जगह बढ़ाएँ।|Deja más espacio libre alrededor del centro.|زِد المساحة الخالية حول المركز.
+Aumente para revelar as faixas aos poucos.|Raise it to reveal the bands gradually.|逐渐升高它，以显示那些带状结构。|पट्टियाँ धीरे-धीरे दिखाने के लिए मान बढ़ाएँ।|Sube el valor para que las franjas aparezcan poco a poco.|ارفع القيمة لكي تظهر الأشكال المختلفة تدريجيًا.
+Desloque a primeira amostra do espectro. Zero fixa todos os ângulos nos graves.|Shift the first spectrum sample. Zero locks all angles to the bass range.|偏移频谱的首个采样点。设为零时，所有角度都从低频段采样。|स्पेक्ट्रम का पहला सैंपल खिसकाएँ। शून्य पर सभी कोण बास की सीमा में रहते हैं।|Desplaza la primera muestra del espectro. En cero, todos los ángulos quedan fijados en los graves.|أزِح العيّنة الأولى من الطيف. تثبّت القيمة صفر جميع الزوايا في نطاق الجهير.
+Espalhe mais oitavas ao longo dos anéis. O sinal muda o sentido da leitura.|Spread more octaves across the rings. The sign sets the reading direction.|沿圆环分布更多个八度。正负号决定频谱的读取方向。|छल्लों पर ज़्यादा सप्तक फैलाएँ। मान का चिह्न पढ़ने की दिशा तय करता है।|Distribuye más octavas a lo largo de los anillos. El signo cambia el sentido de lectura.|وزّع عددًا أكبر من الأوكتافات على الحلقات. تحدّد الإشارة اتجاه القراءة.
+Mude o ritmo da dobra principal.|Change the pace of the main fold.|改变主折叠的节奏。|मुख्य मोड़ की लय बदलें।|Cambia el ritmo del pliegue principal.|غيّر وتيرة حركة الطيّة الرئيسية.
+Em zero resta o balanço principal.|At zero, only the main sway remains.|设为零时只保留主摆动。|शून्य पर केवल मुख्य झूल बचता है।|En cero, solo queda el balanceo principal.|عند الصفر، لا يبقى سوى التأرجح الرئيسي.
+Combine dois ritmos nas pontas das facetas.|Combine two rhythms at the tips of the facets.|在棱角处结合两种节奏。|सतहों के सिरों पर दो लय मिलाएँ।|Combina dos ritmos en las puntas de las facetas.|اجمع بين إيقاعين عند أطراف الأوجه.
+Mude a abertura instantânea das faces na música.|Change how far the faces open in response to the music at each moment.|调节各切面随音乐瞬间张开的幅度。|संगीत के साथ सतहें हर पल कितनी खुलें, यह तय करें।|Cambia cuánto se abren las caras a cada instante con la música.|غيّر مقدار انفتاح الأوجه استجابةً للموسيقى في كل لحظة.
+Acelere o balanço que inclina a câmera.|Speed up the sway that tilts the camera.|加快使摄像机倾斜的速率。|कैमरे को झुकाने वाला दोलन तेज़ करें।|Acelera el balanceo que inclina la cámara.|سرّع التأرجح الذي يُميل الكاميرا.
+A câmera inclina para lados opostos conforme predominam graves ou médios.|The camera tilts in opposite directions depending on whether bass or mids dominate.|摄像机的倾斜方向取决于是突出低音还是中音。|बास या मध्य स्वर हावी होने पर कैमरा विपरीत दिशाओं में झुकता है।|La cámara se inclina hacia un lado u otro según predominen los graves o los medios.|تميل الكاميرا في اتجاهين متعاكسين تبعًا لغلبة الجهير أو الترددات المتوسطة.
+Aproxime o cristal. Perto demais, a câmera entra nele.|Move closer to the crystal. Get too close and the camera goes inside it.|靠近晶体一点。如果靠得太近，相机就会进入物体内部。|क्रिस्टल के पास जाएँ। बहुत पास जाने पर कैमरा उसके अंदर चला जाएगा।|Acerca el cristal. Si lo acercas demasiado, la cámara entrará en él.|اقترب من البلورة. إذا اقتربت أكثر من اللازم، تدخل الكاميرا إلى داخلها.
+Aumente a distância percorrida pela câmera a cada ciclo.|Increase the distance the camera travels in each cycle.|增加相机在每个周期内的移动距离。|हर चक्र में कैमरा जितनी दूरी तय करता है, उसे बढ़ाएँ।|Aumenta la distancia que recorre la cámara en cada ciclo.|زِد المسافة التي تقطعها الكاميرا في كل دورة.
+Em zero a distância deixa de oscilar.|At zero, the distance stops oscillating.|设为零时，距离不再来回变化。|शून्य पर दूरी का उतार-चढ़ाव रुकता है।|En cero, la distancia deja de oscilar.|عند الصفر، تتوقف المسافة عن التذبذب.
+Mude o desvio da luz com as notas médias.|Change how midrange notes shift the light.|调节中音引起的光线偏移。|मध्य स्वरों से रोशनी का खिसकाव बदलें।|Cambia cuánto se desvía la luz con las notas medias.|غيّر كيفية تحريك النغمات المتوسطة للضوء.
+Faça os graves erguerem ou abaixarem a luz principal.|Make the bass raise or lower the main light.|让低音升高或降低主光源的位置。|बास के साथ मुख्य रोशनी को ऊपर या नीचे ले जाएँ।|Haz que los graves suban o bajen la luz principal.|اجعل الجهير يرفع مصدر الضوء الرئيسي أو يخفضه.
+Aproxime as faixas de cor na vertical.|Bring the bands of color closer together vertically.|缩小彩色条带的垂直间距。|रंगीन पट्टियाँ लंबवत दिशा में पास लाएँ।|Acerca las franjas de color entre sí en vertical.|قرّب أشرطة الألوان عموديًا.
+Aproxime as faixas de cor na horizontal.|Bring the bands of color closer together horizontally.|缩小彩色条带的水平间距。|रंगीन पट्टियाँ क्षैतिज दिशा में पास लाएँ।|Acerca las franjas de color entre sí en horizontal.|قرّب أشرطة الألوان أفقيًا.
+Curve o arco-íris acompanhando o relevo das faces.|Bend the rainbow to follow the contours of the faces.|让彩虹沿着各个切面的起伏弯曲。|सतहों के उभार के साथ इंद्रधनुष मोड़ें।|Curva el arcoíris siguiendo el relieve de las caras.|احنِ قوس قزح ليتبع تضاريس الأوجه.
+Concentre a reflexão em uma faixa estreita.|Concentrate the reflection in a narrow band.|将反光集中在一条窄带内。|प्रतिबिंब को एक पतली पट्टी में समेटें।|Concentra el reflejo en una franja estrecha.|وجّه الانعكاس إلى نطاق ضيق.
+Desloque a mancha que acompanha os graves para os lados.|Move the bass-reactive spot sideways.|将低频反应点向侧面移动。|बास के साथ चलता धब्बा बगल में खिसकाएँ।|Desplaza hacia los lados la mancha que sigue los graves.|حرّك البقعة الضوئية التي تستجيب للجهير جانبًا.
+Aumente o sobe e desce da luz de fundo.|Increase the rise and fall of the background light.|增大背景光上下移动的幅度。|पृष्ठभूमि की रोशनी का ऊपर-नीचे होना बढ़ाएँ।|Aumenta el recorrido vertical de la luz de fondo.|زِد مدى صعود ضوء الخلفية وهبوطه.
+Aumente para concentrar o brilho pulsante em uma área menor.|Raise it to concentrate the pulsing glow in a smaller area.|调高此值，让脉动的辉光集中在更小的区域内。|धड़कती चमक छोटे हिस्से में समेटने के लिए मान बढ़ाएँ।|Sube el valor para concentrar el brillo pulsante en una zona más pequeña.|ارفع القيمة لتركيز التوهّج النابض في مساحة أصغر.
+Altera a emissão da matéria fractal sem mudar o campo estelar.|Changes the light emitted by the fractal matter without affecting the star field.|改变分形物质发出的光线，而不影响星体场的状态。|तारों की पृष्ठभूमि बदले बिना फ्रैक्टल से निकलती रोशनी बदलें।|Cambia la luz que emite la materia fractal sin alterar el campo de estrellas.|غيّر شدة الضوء المنبعث من المادة الكسورية من دون تغيير حقل النجوم.
+Altera o brilho das dobras coloridas atrás dos contornos.|Changes the brightness of the colored folds behind the outlines.|改变轮廓后面那些彩色折边的亮度。|रूपरेखाओं के पीछे रंगीन सिलवटों की चमक बदलें।|Cambia el brillo de los pliegues de colores detrás de los contornos.|غيّر سطوع الطيّات الملوّنة خلف الحدود.
+Altera a velocidade do ondular da nebulosa atrás do fractal.|Changes how fast the nebula ripples behind the fractal.|改变分形背后星云波动的速度。|फ्रैक्टल के पीछे नीहारिका की लहरों की गति बदलें।|Cambia la velocidad de las ondulaciones de la nebulosa detrás del fractal.|غيّر سرعة تموّج السديم خلف الشكل الكسيري.
+Aumente para concentrar a nebulosa de fundo em uma faixa horizontal.|Raise it to concentrate the background nebula in a horizontal band.|调高此值，让背景星云集中在一条水平带内。|पीछे की नीहारिका क्षैतिज पट्टी में समेटने के लिए मान बढ़ाएँ।|Sube el valor para concentrar la nebulosa del fondo en una franja horizontal.|ارفع القيمة بحيث تُشكل شريطة أفقية تُساعد على تركيز السحب في هذه المنطقة.
+Altera o brilho do gás tanto na Mandala quanto no Fractal Halo.|Changes the brightness of the gas in both Mandala and Fractal Halo.|调整曼陀罗和分形光环两种模式的气体亮度。|मंडल और फ्रैक्टल प्रभामंडल दोनों में गैस की चमक बदलें।|Cambia el brillo del gas tanto en Mandala como en Halo fractal.|غيّر سطوع الغاز في وضعَي الماندالا والهالة الكسيرية.
+Realça ou reduz o brilho das dobras fractais nas duas variantes.|Brightens or dims the fractal folds in both variants.|调节两种变体中分形褶皱的亮度。|दोनों रूपों में फ्रैक्टल की सिलवटों की चमक बढ़ाएँ या घटाएँ।|Acentúa o atenúa el brillo de los pliegues fractales en ambas variantes.|غيّر لون الخطوط الفراكتالية، سواء في النسختين.
+Inverta o relógio da névoa nas duas variantes.|Reverse the motion of the mist in both variants.|在两种变体中，都需反转雾气的运动方向。|दोनों रूपों में धुंध की चाल उलटें।|Haz que la niebla se mueva hacia atrás en ambas variantes.|اعكس حركة الضباب في كلا النمطين.
+Alargue o percurso lateral da câmera no halo.|Widen the camera’s sideways path in the halo.|增大镜头在光环中横向移动的范围。|आभा में कैमरे का रास्ता दाएँ-बाएँ फैलाएँ।|Amplía el recorrido lateral de la cámara en el halo.|وسّع المسار الجانبي للكاميرا داخل الهالة.
+Alargue o percurso vertical da câmera no halo.|Extend the camera’s vertical path in the halo.|增大镜头在光环中垂直移动的范围。|आभा में कैमरे का रास्ता ऊपर-नीचे फैलाएँ।|Amplía el recorrido vertical de la cámara en el halo.|مدّد المسار العمودي للكاميرا في الهالة.
+Troca as cores usadas para representar o gás.|Changes the colors used to depict the gas.|改变了用于表示气体的颜色。|गैस दिखाने वाले रंग बदलें।|Cambia los colores que representan el gas.|غيّر الألوان المستخدمة لتمثيل الغاز.
+Muda a velocidade de avanço da câmera pela nebulosa.|Changes how fast the camera moves through the nebula.|改变相机在星云中移动的速度。|नीहारिका में कैमरे के आगे बढ़ने की गति बदलें।|Cambia la velocidad a la que la cámara avanza por la nebulosa.|غيّر سرعة حركة الكاميرا عبر السديم.
+Muda a forma como a câmera percorre a cena.|Changes how the camera moves through the scene.|改变摄像机在场景中的移动方式。|दृश्य में कैमरे के घूमने का ढंग बदलें।|Cambia la forma en que la cámara recorre la escena.|غيّر طريقة حركة الكاميرا عبر المشهد.
+Controla a presença do campo de estrelas.|Controls how prominent the star field is.|控制星域的显眼程度。|तारों की पृष्ठभूमि कितनी दिखे, यह तय करें।|Controla la presencia del campo de estrellas.|تحكّم في مدى بروز حقل النجوم.
+Muda o brilho do gás interestelar.|Adjusts the brightness of the interstellar gas.|调整星际气体的亮度。|तारों के बीच की गैस की चमक बदलें।|Cambia el brillo del gas interestelar.|اضبط درجة سطوع الغازات الموجودة بين النجوم.
+Realça as imagens secundárias luminosas da nebulosa.|Enhances the glowing secondary images of the nebula.|增强了星云中那些发光的次级图像的效果。|नीहारिका की अतिरिक्त चमकीली छवियाँ उभारें।|Realza las imágenes luminosas secundarias de la nebulosa.|أبرز الصور الثانوية المضيئة للسديم.
+Altera a aceleração do voo em passagens com graves sustentados.|Adjusts flight acceleration during passages with sustained bass.|调节持续低音段落中的飞行加速度。|बास देर तक बना रहे तो उड़ान का त्वरण बदलें।|Cambia la aceleración del vuelo en pasajes con graves sostenidos.|اضبط تسارع الطيران خلال المقاطع التي يستمر فيها الجهير.
+Aumenta ou suaviza a variação de abertura da lente durante o voo.|Increases or softens changes in lens aperture during flight.|在飞行过程中，能够增强或平滑镜头光圈的变化。|उड़ान में लेंस के अपर्चर का बदलाव बढ़ाएँ या नरम करें।|Aumenta o suaviza la variación de la apertura del objetivo durante el vuelo.|زِد مدى تغيّر فتحة العدسة أثناء الطيران أو قلّله.
+Aumente para o clarão das estrelas próximas subir com mais suavidade durante o voo.|Raise it to make nearby stars brighten more smoothly during flight.|将其提升，使飞行过程中附近的恒星能够更平滑地变亮。|उड़ान में पास के तारों की चमक धीरे बढ़ाने के लिए मान बढ़ाएँ।|Sube el valor para que el destello de las estrellas cercanas se intensifique con más suavidad durante el vuelo.|ارفع القيمة ليزداد سطوع النجوم القريبة بسلاسة أكبر أثناء الطيران.
+Aumente para a luz das estrelas próximas durar mais durante a passagem.|Raise it to make the light from nearby stars last longer as you pass.|调高此值，让飞越附近恒星时的星光持续更久。|गुज़रते समय नज़दीकी तारों की रोशनी देर तक रखने के लिए मान बढ़ाएँ।|Sube el valor para que la luz de las estrellas cercanas dure más al pasar.|ارفع القيمة حتى تستمر الأضواء الناتجة عن النجوم القريبة في الظهور لفترة أطول، أثناء مرورك بها.
+Altera quanto os feixes iluminam a névoa.|Changes how much the beams illuminate the mist.|改变光束照亮雾气的程度。|तय करें कि किरणें धुंध को कितना रोशन करें।|Cambia cuánto iluminan la niebla los haces de luz.|غيّر شدة إضاءة الحزم الضوئية للضباب.
+Altera a intensidade das projeções ao longo do show.|Changes the intensity of the projections throughout the show.|改变了整个表演过程中投影效果的强度。|पूरे शो में प्रक्षेपण की तीव्रता बदलें।|Cambia la intensidad de las proyecciones a lo largo del espectáculo.|غيّر شدة الصور المسقطة طوال العرض.
+Regule o movimento contínuo dos feixes. Cruze zero para inverter o percurso.|Adjust the continuous movement of the beams. Move past zero to reverse their path.|调节光束的连续运动。调过零点可反转运动方向。|किरणों की निरंतर गति बदलें। दिशा उलटने के लिए शून्य के पार जाएँ।|Regula el movimiento continuo de los haces. Cruza el cero para invertir el recorrido.|اضبط الحركة المستمرة للحزم الضوئية. تجاوز الصفر لعكس مسارها.
+Observe a resposta dos feixes nos trechos intensos.|Watch how the beams respond during intense passages.|观察光束在激烈乐段中的反应。|तेज़ संगीत पर किरणों की प्रतिक्रिया देखें।|Observa cómo responden los haces en los pasajes intensos.|راقب استجابة الحزم الضوئية خلال المقاطع القوية.
+Mude a contribuição da altura das notas para a varredura.|Adjust how much the pitch of each note affects the sweep.|调节音高对光束扫描的影响。|स्वीप पर सुरों की ऊँचाई का असर तय करें।|Cambia cuánto influye la altura de las notas en el barrido.|اضبط مدى تأثير طبقة كل نغمة في حركة المسح.
+Acelere a passagem dos feixes quando surgem novos sons.|Speed up the beams as new sounds come in.|当新声音出现时，加快光束扫过的速度。|नई आवाज़ें आते ही किरणों की गति बढ़ाएँ।|Acelera el paso de los haces cuando aparezcan sonidos nuevos.|سرّع الحزم الضوئية مع ورود أصوات جديدة.
+Altera a intensidade da luz integrada antes da compressão.|Adjusts the intensity of the accumulated light before compression.|调整压缩前累积光强的强度。|संपीड़न से पहले कुल रोशनी की तीव्रता बदलें।|Cambia la intensidad de la luz acumulada antes de la compresión.|اضبط شدة الضوء المتراكم قبل عملية الضغط.
+Altera quanto a névoa apaga os feixes distantes.|Changes how much the mist dims distant beams.|调节雾气对远处光束的衰减程度。|तय करें कि धुंध दूर की किरणों की चमक कितनी घटाए।|Cambia cuánto se atenúan los haces lejanos con la niebla.|غيّر مدى خفوت الحزم الضوئية البعيدة بفعل الضباب.
+Altera a velocidade de avanço ao longo do corredor.|Changes how fast you move down the corridor.|改变你在走廊中移动的速度。|गलियारे में आगे बढ़ने की गति बदलें।|Cambia la velocidad de avance por el pasillo.|غيّر سرعة التنقّل على طول الممر.
+Aumente para afinar a parte suave da luz sem alterar o núcleo claro.|Raise it to narrow the soft glow without changing the bright core.|调高此值，让柔光区域变窄，保持明亮的核心不变。|चमकीला केंद्र बदले बिना मुलायम रोशनी वाली पट्टी पतली करने के लिए मान बढ़ाएँ।|Sube el valor para estrechar la zona de luz suave sin cambiar el núcleo brillante.|ارفع القيمة لتضييق التوهّج الناعم من دون تغيير النواة الساطعة.
+Aumente para afinar a linha mais clara dos feixes sem alterar a luz suave.|Raise it to narrow the brightest line in each beam without changing the soft glow.|调高此值，让光束中最亮的线变细，保持柔光不变。|मुलायम रोशनी बदले बिना किरणों की सबसे चमकीली रेखा पतली करने के लिए मान बढ़ाएँ।|Sube el valor para afinar la línea más brillante de los haces sin alterar la luz suave.|ارفع القيمة لتضييق الخط الأكثر سطوعًا في كل حزمة ضوئية من دون تغيير التوهّج الناعم.
+Altera a força dos clarões produzidos pelas estrelas próximas.|Adjusts the strength of the flashes from nearby stars.|调整附近恒星发出的闪光强度。|नज़दीकी तारों की चमक की तीव्रता बदलें।|Cambia la intensidad de los destellos que producen las estrellas cercanas.|اضبط شدة البريق الناتج عن النجوم القريبة من الأرض.
+Altera o avanço pelo campo de estrelas.|Changes how fast you move through the star field.|改变你在星域中移动的速度。|तारों के बीच आगे बढ़ने की गति बदलें।|Cambia el avance por el campo de estrellas.|غيّر سرعة التنقّل عبر حقل النجوم.
+Aumente para o brilho da passagem de estrelas subir mais devagar.|Raise it to make passing stars brighten more gradually.|调高此值，让掠过的星光更缓慢地变亮。|गुज़रते तारों की चमक धीरे बढ़ाने के लिए मान बढ़ाएँ।|Sube el valor para que el brillo de las estrellas aumente más despacio al pasar.|ارفع القيمة ليزداد سطوع النجوم العابرة تدريجيًا.
+Aumente para o clarão sumir mais devagar depois de um pico.|Raise it to make the flash fade more slowly after a peak.|将其调高，以使峰值后的闪光效果衰减得更慢。|शिखर के बाद चमक धीरे मिटाने के लिए मान बढ़ाएँ।|Sube el valor para que el destello tarde más en desaparecer después de un pico.|ارفع القيمة حتى يصبح تلاشي البكسلات أسرع بعد الذروة.
+Altera o tempo em que as fibras luminosas permanecem no rastro.|Changes how long the glowing fibers remain in the trail.|改变了发光纤维在轨迹中停留的时间长度。|चमकीले तंतु लकीर में कितनी देर दिखें, यह तय करें।|Cambia el tiempo que las fibras luminosas permanecen en la estela.|غيّر مدة بقاء الألياف المتوهّجة في الأثر.
+Altera o tamanho da abertura no centro do tecido espelhado.|Changes the size of the opening at the center of the mirrored fabric.|改变镜像织物中央开口的大小。|दर्पण जैसे कपड़े के बीच के छेद का आकार बदलें।|Cambia el tamaño de la abertura en el centro del tejido reflejado.|غيّر حجم الفتحة في مركز النسيج المتناظر.
+Ajusta o brilho difuso que envolve as fibras.|Adjusts the diffuse glow around the fibers.|调整了纤维周围的漫射光效。|तंतुओं के चारों ओर फैली चमक बदलें।|Ajusta el brillo difuso que rodea las fibras.|اضبط التوهّج المنتشر حول الألياف.
+Aumente para a seda balançar mais sobre a rotação principal.|Raise it to make the silk sway more as it rotates.|调高此值，增大丝绸在主旋转过程中的摆动幅度。|मुख्य घुमाव के साथ रेशम को और झुलाने के लिए मान बढ़ाएँ।|Sube el valor para añadir más balanceo de la seda al giro principal.|ارفع القيمة بحيث تتمكن الحرير من التحرك بشكل أفضل أثناء الدوران.
+Ajusta a frequência do balanço sem alterar a rotação principal.|Adjusts the frequency of the sway without changing the main rotation.|调整了摇摆的频率，但并未改变主旋转的速度。|मुख्य घुमाव बदले बिना झूलने की आवृत्ति बदलें।|Ajusta la frecuencia del balanceo sin cambiar el giro principal.|اضبط تردد الدوران دون تغيير الدوران الرئيسي.
+Altera o tempo de desaparecimento das peças registradas.|Changes how long the recorded pieces take to fade.|调节先前记录的碎片逐渐消失所需的时间。|दर्ज किए गए टुकड़े कितनी देर में ग़ायब हों, यह तय करें।|Cambia el tiempo que tardan en desaparecer las piezas registradas.|غيّر مدة تلاشي القطع المسجّلة.
+Altera o balanço do vitral ao redor do centro.|Changes how much the stained glass sways around the center.|改变了彩绘玻璃在中心处摇晃的幅度。|केंद्र के आसपास रंगीन काँच का झूलना बदलें।|Cambia el balanceo del vitral alrededor del centro.|غيّر مدى تأرجح الزجاج الملوّن حول المركز.
+Ajusta a luminosidade difusa sobre o vidro.|Adjusts the diffuse light on the glass.|调整玻璃上的漫射光效果。|काँच पर फैली हल्की रोशनी की चमक बदलें।|Ajusta la luminosidad difusa sobre el vidrio.|اضبط الإضاءة المشتتة على الزجاج.
+Ajusta o giro contínuo do mosaico. Cruze zero para inverter.|Adjusts the continuous spin of the mosaic. Move past zero to reverse it.|调节马赛克的连续旋转。调过零点可反转方向。|मोज़ेक का निरंतर घुमाव तय करें। दिशा उलटने के लिए शून्य के पार जाएँ।|Ajusta el giro continuo del mosaico. Cruza el cero para invertirlo.|اضبط الدوران المستمر للفسيفساء. تجاوز الصفر لعكس اتجاهه.
+Aumente para atrasar o lampejo entre anéis vizinhos.|Raise it to delay the flash between neighboring rings.|提高这个数值可以延迟相邻环之间的闪光现象。|पास के छल्लों की चमक के बीच देरी बढ़ाने के लिए मान बढ़ाएँ।|Sube el valor para aumentar el intervalo entre los destellos de anillos vecinos.|ارفع القيمة لتأخير وقت الانتقال بين الحلقات المجاورة.
+Aumente para manter a distorção de luz por mais tempo em cada anel.|Raise it to keep the light distortion in each ring longer.|调高此值，延长每个圆环中光线扭曲的持续时间。|हर छल्ले में प्रकाश की विकृति देर तक रखने के लिए मान बढ़ाएँ।|Sube el valor para que la distorsión de la luz dure más en cada anillo.|ارفع القيمة حتى يستمر تشويه الضوء في كل حلقة من الحلقات.
+Controla o giro do tear e o ritmo da oscilação no modelo Poente.|Controls the rotation of the loom and the pace of the oscillation in the Sunset design.|控制日落模式中织机的转速和摆动节奏。|सूर्यास्त वाले रूप में करघे का घुमाव और दोलन की लय बदलें।|Controla el giro del telar y el ritmo de la oscilación en el modelo Atardecer.|تحكّم في دوران النول وإيقاع تأرجحه في نمط «الغروب».
+Define o alcance da trama polar em relação ao centro.|Sets how far the polar weave extends from the center.|设置极坐标纹理从中心向外延伸的距离。|ध्रुवीय बुनावट केंद्र से कितनी दूर तक फैले, यह तय करें।|Define hasta dónde se extiende la trama polar desde el centro.|حدّد مدى امتداد النسيج القطبي من المركز.
+Aumente para os anéis antigos chegarem mais longe do centro.|Raise it to let older rings travel farther from the center.|调高此值，让较早生成的圆环离中心更远。|पुराने छल्लों को केंद्र से और दूर जाने देने के लिए मान बढ़ाएँ।|Sube el valor para que los anillos antiguos lleguen más lejos del centro.|ارفع القيمة حتى تستطيع الحلقات الأكبر حجم أن تقطع مسافة أطول بعيدًا عن المركز.
+Aumente para separar a rotação das camadas novas e antigas. Cruze zero para inverter.|Raise it to increase the difference in rotation between new and old layers. Move past zero to reverse it.|调高此值，增大新旧图层之间的旋转差。调过零点可反转方向。|नई और पुरानी परतों के घुमाव का अंतर बढ़ाने के लिए मान बढ़ाएँ। दिशा उलटने के लिए शून्य के पार जाएँ।|Sube el valor para diferenciar el giro de las capas nuevas y las antiguas. Cruza el cero para invertirlo.|ارفع القيمة لزيادة فرق الدوران بين الطبقات الجديدة والقديمة. تجاوز الصفر لعكسه.
+Achate ou alongue os anéis do histórico na vertical.|Flatten or stretch the previous rings vertically.|沿垂直方向压扁或拉长先前生成的圆环。|पुराने छल्लों को लंबवत दबाएँ या खींचें।|Aplana o estira en vertical los anillos del historial.|سطّح الحلقات السابقة أو مدّدها عموديًا.
+Altera a duração dos anéis que se propagam nas variantes que os desenham.|Changes how long the expanding rings last in variants that draw them.|改变在“绘制环”的变体中，这些扩展的环持续的时间。|जिन रूपों में छल्ले फैलते हैं उनमें छल्लों की अवधि बदलें।|Cambia cuánto duran los anillos que se propagan en las variantes que los dibujan.|غيّر مدة بقاء الحلقات المنتشرة في الأنماط التي ترسمها.
+Altera o tamanho das curvas, das nervuras e das centelhas.|Changes the size of the curves, ribs and sparks.|调节曲线、脉络和火花的大小。|वक्रों, धारियों और चिंगारियों का आकार बदलें।|Cambia el tamaño de las curvas, las nervaduras y las chispas.|غيّر حجم المنحنيات والأضلاع والشرر.
+Ajusta o giro da rosácea. Valores negativos giram no sentido oposto.|Set the rosette’s rotation speed. Negative values reverse the rotation.|调整玫瑰纹的转速。负值可反转方向。|रोज़ेट का घुमाव बदलें। ऋणात्मक मान दिशा पलटते हैं।|Ajusta el giro de la roseta. Los valores negativos invierten el sentido.|حدّد سرعة دوران الوردة. تعكس القيم السالبة اتجاه الدوران.
+Ajusta o ritmo da oscilação que reage aos médios.|Set the rate of oscillation in response to midrange frequencies.|根据中频信号设置振荡频率。|मध्य स्वरों पर प्रतिक्रिया देने वाले दोलन की लय बदलें।|Ajusta el ritmo de la oscilación que responde a los medios.|حدّد سرعة التذبذب استجابةً للترددات المتوسطة.
+Aumente para inclinar o histórico para baixo. Valores negativos puxam para cima.|Increase to tilt the history downward. Negative values tilt it upward.|增加数值以使历史记录向下倾斜。负值会使图形向上倾斜。|इतिहास नीचे झुकाने के लिए मान बढ़ाएँ। ऋणात्मक मान ऊपर झुकाते हैं।|Sube el valor para inclinar el historial hacia abajo. Los valores negativos lo inclinan hacia arriba.|ارفع القيمة لإمالة السجلّ إلى الأسفل. تميله القيم السالبة إلى الأعلى.
+Regula a cadência com que as duas cores alternam.|Set how fast the two colors alternate.|设置两种颜色交替的速度。|दो रंगों के बारी-बारी से बदलने की गति तय करें।|Regula el ritmo al que se alternan los dos colores.|حدّد سرعة التناوب بين اللونين.
+Altera o alcance das duas fontes grandes de luz colorida.|Adjust the reach of the two large colored lights.|调整那两盏大彩灯的光束范围。|रंगीन रोशनी के दोनों बड़े स्रोतों की पहुँच बदलें।|Cambia el alcance de las dos grandes fuentes de luz de color.|اضبط مدى اتساع الأضواء الملونة الكبيرة.
+Aumente para concentrar a luz das sirenes em pulsos mais estreitos.|Increase to focus the siren lights into narrower pulses.|调高此值，让警灯的光脉冲变窄。|सायरन की रोशनी के स्पंदन छोटे करने के लिए मान बढ़ाएँ।|Sube el valor para concentrar la luz de las sirenas en pulsos más breves.|زِد السعة لكي تُصبح أشكال النور أضيق.
+Muda a frequência das manchas que se deslocam ao redor dos refletores.|Change how often spots appear around the moving spotlights.|改变移动式聚光灯周围光斑出现的频率。|स्पॉटलाइट के चारों ओर घूमते धब्बों की आवृत्ति बदलें।|Cambia la frecuencia de las manchas que se desplazan alrededor de los focos.|غيّر وتيرة ظهور البقع التي تتحرّك حول الكشّافات.
+Aumente para dar mais espaço ao deslocamento dos refletores para os lados.|Increase to let the spotlights move farther sideways.|增加这个数值，以便聚光器可以向更侧边的方向移动。|स्पॉटलाइट को दाएँ-बाएँ ज़्यादा जगह देने के लिए मान बढ़ाएँ।|Sube el valor para ampliar el recorrido lateral de los focos.|ارفع القيمة لزيادة مسافة الحركة الجانبية للكشّافات.
+Intensifica a luz das células e da passagem.|Brighten the cells and the passage.|让细胞与通道都变得明亮起来。|कोशिकाओं और रास्ते की रोशनी बढ़ाएँ।|Intensifica la luz de las celdas y del pasadizo.|زِد سطوع الخلايا والممر.
+Realça o ponto luminoso à frente do túnel.|Brighten the point of light ahead in the tunnel.|突出隧道前方的亮点。|सुरंग के आगे चमकीला बिंदु उभारें।|Realza el punto de luz que se ve al frente en el túnel.|زِد سطوع نقطة الضوء أمامك في النفق.
+Aumente para as luzes acompanharem o áudio com mais suavidade durante o voo.|Increase for a smoother response to sound as the lights fly past.|调高此值，让飞行中的灯光更平滑地随音乐变化。|उड़ान में ऑडियो पर रोशनी की प्रतिक्रिया नरम करने के लिए मान बढ़ाएँ।|Sube el valor para que las luces sigan el audio con más suavidad durante el vuelo.|ارفع القيمة لتصبح الاستجابة للصوت أكثر سلاسة عند مرور الأضواء.
+Muda a torção progressiva das luzes ao longo do tubo. Cruze zero para inverter.|Adjust how the lights twist along the tube. Cross zero to reverse the twist.|调节灯光沿管道逐渐扭转的幅度。调过零点可反转扭转方向。|ट्यूब पर फैली रोशनी की मरोड़ बदलें। दिशा पलटने के लिए शून्य के पार जाएँ।|Cambia la torsión progresiva de las luces a lo largo del tubo. Cruza el cero para invertirla.|اضبط التفاف الأضواء على طول الأنبوب. تجاوز الصفر لعكس اتجاه الالتفاف.
+Atrasa o giro do fractal, em segundos.|Delay the fractal’s rotation by this many seconds.|将分形的旋转延迟这么多秒。|फ्रैक्टल के घुमाव में देरी सेकंड में तय करें।|Retrasa el giro del fractal en segundos.|حدّد تأخير دوران الشكل الكسوري بالثواني.
+Amplia ou reduz o enquadramento das curvas e dos conjuntos.|Zoom in or out on the curves and sets.|放大或缩小曲线和集合的画面。|वक्रों और समुच्चयों पर ज़ूम इन या आउट करें।|Amplía o reduce el encuadre de las curvas y los conjuntos.|كبّر أو تصغير حجم الخطوط المنحنية والمجموعات المختلفة.
+Altera quanto a energia musical aproxima a câmera em Julia e Mandelbrot.|Set how far the camera zooms in to the Julia and Mandelbrot sets as the music intensifies.|调节音乐能量在朱莉娅集和曼德布罗集中拉近镜头的幅度。|Julia और Mandelbrot में संगीत की ऊर्जा से कैमरा कितना पास आए, यह तय करें।|Cambia cuánto se acerca la cámara con la energía de la música en Julia y Mandelbrot.|حدّد مدى اقتراب الكاميرا من مجموعتَي جوليا وماندلبروت مع اشتداد الموسيقى.
+Cada frequência tem um lugar na curva. Em 0% a emissão fica no centro da subfaixa. Em 100% ela acompanha a frequência em todo o trecho.|Each frequency has a position on the curve. At 0%, particles appear at the center of each sub-band. At 100%, they follow the frequency across the whole segment.|每个频率在曲线上都有对应位置。设为 0% 时，从子频带中心发射粒子。设为 100% 时，发射位置随频率沿整个区间移动。|हर आवृत्ति की वक्र पर अपनी जगह है। 0% पर उत्सर्जन उप-बैंड के बीच रहता है। 100% पर यह पूरे हिस्से में आवृत्ति के साथ चलता है।|Cada frecuencia tiene su lugar en la curva. Al 0%, la emisión se queda en el centro de la subbanda. Al 100%, sigue la frecuencia en todo el tramo.|لكل تردّد موضع على المنحنى. عند 0%، تظهر الجسيمات في وسط كل نطاق فرعي. عند 100%، تتبع التردّد على امتداد المقطع بأكمله.
+Aumente para ampliar a forma na tela. O efeito varia com a proporção da janela.|Increase to enlarge the shape on screen. The effect depends on the window’s aspect ratio.|调高此值可放大画面中的图形。效果随窗口宽高比而变。|स्क्रीन पर आकृति बड़ी करने के लिए मान बढ़ाएँ। असर विंडो के अनुपात पर निर्भर है।|Sube el valor para ampliar la figura en pantalla. El efecto varía con la proporción de la ventana.|زِد حجم الشكل المراد عرضه على الشاشة. التأثير يعتمد على نسبة العرض إلى الارتفاع في النافذة.
+Muda o tamanho dos novos pontos de pigmento.|Resize new dots of pigment.|重新调整新颜料点的大小。|रंग के नए बिंदुओं का आकार बदलें।|Cambia el tamaño de los nuevos puntos de pigmento.|غيّر نقاط اللون المستخدمة في التصميم.
+Controla a intensidade das cópias coloridas sobre a tinta depositada.|Set the intensity of the colored copies over the existing ink.|控制已有墨迹上方彩色副本的强度。|लगी स्याही पर रंगीन प्रतियों की तीव्रता तय करें।|Controla la intensidad de las copias de color sobre la tinta depositada.|حدّد درجة سطوع النسخ الملونة مقارنة بالحبر الحالي المستخدم في الطباعة.
+Aumente para manter o traço pressionado por mais tempo depois do ataque musical.|Increase to keep the brush pressed down longer after each musical attack.|调高此值，延长起音后画笔按下的时间。|ध्वनि शुरू होने के बाद स्ट्रोक पर दबाव देर तक बनाए रखने के लिए मान बढ़ाएँ।|Sube el valor para mantener la presión del trazo más tiempo tras el ataque musical.|ارفع القيمة لتبقى الفرشاة مضغوطة مدة أطول بعد بداية كل نغمة.
+Muda a inflexão ampla do percurso do pincel.|Adjust the broad curve of the brush path.|调节笔触轨迹的整体弯曲程度。|ब्रश के रास्ते का बड़ा मोड़ बदलें।|Cambia la curvatura general del recorrido del pincel.|اضبط المنحنى العريض في مسار الفرشة.
+Ajusta o brilho da linha que gera o terreno.|Adjust the brightness of the line that generates the terrain.|调整用于生成地形的线条的亮度。|भूभाग बनाने वाली रेखा की चमक बदलें।|Ajusta el brillo de la línea que genera el terreno.|اضبط درجة سطوع الخط الذي يُستخدم لعرض التضاريس.
+Adicione estrelas sem deslocar as que já estão no céu. Em zero, restam as nebulosas e os meteoros.|Add stars without moving the existing ones. At zero, only nebulae and meteors remain in the sky.|添加星星，保持原有星星的位置不变。设为零时只剩下星云和流星。|मौजूदा तारे हिलाए बिना और तारे जोड़ें। शून्य पर नीहारिकाएँ और उल्काएँ बचती हैं।|Añade estrellas sin mover las que ya están en el cielo. En cero, quedan las nebulosas y los meteoros.|أضف نجومًا من دون تحريك النجوم الموجودة. عند الصفر، لا يبقى في السماء سوى السُّدم والشهب.
+Aumenta os pontos de luz sem alterar a quantidade.|Enlarge the points of light without changing their number.|放大这些光点，而不改变它们的数量。|संख्या बदले बिना प्रकाश के बिंदु बड़े करें।|Aumenta el tamaño de los puntos de luz sin cambiar su cantidad.|كبّر نقاط الضوء من دون تغيير عددها.
+Move estrelas e nebulosas sem alterar o terreno. Em zero o céu ainda cintila.|Move the stars and nebulae without changing the terrain. At zero, the sky still twinkles.|移动星星和星云，保持地形不变。设为零时天空仍会闪烁。|भूभाग बदले बिना तारे और नीहारिकाएँ खिसकाएँ। शून्य पर भी आसमान टिमटिमाता है।|Mueve las estrellas y las nebulosas sin alterar el terreno. En cero, el cielo sigue centelleando.|حرّك النجوم والسُّدم من دون تغيير التضاريس. عند الصفر، تظل السماء تتلألأ.
+Encurta ou prolonga o rastro quando uma batida forte dispara um meteoro.|Shorten or lengthen the trail when a strong beat triggers a meteor.|调节强拍触发的流星拖尾长度。|तेज़ बीट पर निकली उल्का की लकीर छोटी या लंबी करें।|Acorta o alarga la estela cuando un golpe fuerte de la música dispara un meteoro.|قصّر الأثر أو أطِله عندما تطلق نبضة قوية شهابًا.
+Realça as nuvens de luz atrás das estrelas ou apaga as nuvens em zero.|Brighten the clouds behind the stars or set this to zero to hide them.|可以照亮星星背后的云层，或者将此参数设置为零以隐藏它们。|तारों के पीछे रोशनी के बादल उभारें या शून्य पर हटाएँ।|Realza las nubes de luz detrás de las estrellas. En cero, las nubes desaparecen.|زِد سطوع السحب خلف النجوم أو اضبط القيمة على الصفر لإخفائها.
+Aumente para escurecer as estrelas distantes, sem tocar o histórico do terreno.|Increase to dim distant stars without changing the terrain history.|调高此值可使远处的星星变暗，保持之前的地形不变。|भूभाग का इतिहास बदले बिना दूर के तारे मंद करने के लिए मान बढ़ाएँ।|Sube el valor para oscurecer las estrellas lejanas sin alterar el historial del terreno.|ارفع القيمة لتعتيم النجوم البعيدة من دون تغيير سجلّ التضاريس.
+Ajusta a cor dominante dos pontos no céu.|Set the dominant color of the points in the sky.|设置天空中点的主要颜色。|आसमान के बिंदुओं का मुख्य रंग बदलें।|Ajusta el color dominante de los puntos del cielo.|حدّد اللون السائد للنقاط في السماء.
+Amplia o alcance das pontas a partir do núcleo.|Extend the tips farther from the core.|让尖端从核心向外伸得更远。|केंद्र से सिरों की पहुँच बढ़ाएँ।|Extiende las puntas más allá del núcleo.|زِد مدى امتداد الأطراف من النواة.
+Determina quanto os graves aceleram o giro.|Set how much the bass speeds up the rotation.|设置低音部分加速旋转的速度。|बास से घुमाव कितना तेज़ हो, यह तय करें।|Determina cuánto aceleran el giro los graves.|حدّد مقدار تسريع الجهير للدوران.
+Desloca o ponto de partida da paleta das lâminas.|Shift the starting color of the blade palette.|移动叶片调色板的起点。|पट्टियों के पैलेट का शुरुआती बिंदु खिसकाएँ।|Desplaza el punto de partida de la paleta de las láminas.|غيّر لون البداية في لوحة ألوان الشفرات.
+Define a rotação de base das pás sem áudio. Cruze zero para inverter.|Set the rotation speed of the blades in silence. Cross zero to reverse the rotation.|设置无音频时叶片的基础转速。调过零点可反转方向。|बिना ऑडियो के पंखों का मूल घुमाव तय करें। दिशा उलटने के लिए शून्य के पार जाएँ।|Define el giro de las aspas sin audio. Cruza el cero para invertirlo.|حدّد سرعة دوران الشفرات في غياب الصوت. تجاوز الصفر لعكس اتجاه الدوران.
+Muda o ritmo com que as pontas das pás se abrem e fecham.|Set how fast the blade tips open and close.|调节叶片尖端开合的节奏。|पंखों के सिरे खुलने और बंद होने की गति बदलें।|Cambia el ritmo al que se abren y se cierran las puntas de las aspas.|حدّد مدى سرعة فتح وإغلاق أطراف الشفرة.
+Muda a deformação provocada pela onda de áudio nos anéis centrais.|Set how much the audio waveform distorts the central rings.|设置音频波形对中心环的扭曲程度。|ऑडियो की तरंग से बीच के छल्लों में आने वाली विकृति बदलें।|Cambia la deformación que provoca la onda de audio en los anillos centrales.|حدّد مقدار تشوّه الحلقات المركزية بفعل الموجة الصوتية.
+Ajusta o tamanho projetado da forma.|Adjust the projected size of the shape.|调整形状的显示大小。|स्क्रीन पर आकृति का आकार बदलें।|Ajusta el tamaño de la figura proyectada.|اضبط حجم الشكل المراد إنشاؤه.
+Amplifica a deformação da superfície em resposta ao espectro.|Amplify the surface distortion in response to the spectrum.|放大表面畸变，以响应频谱的变化。|स्पेक्ट्रम के साथ सतह में आने वाली विकृति बढ़ाएँ।|Amplifica la deformación de la superficie en respuesta al espectro.|زِد مقدار تشوّه السطح استجابةً للطيف.
+Ajusta a espessura dos segmentos nas variantes que exibem linhas.|Set the thickness of the segments in variants that show lines.|设置显示线条的变体中各个片段的厚度。|रेखाओं वाले रूपों में खंडों की मोटाई बदलें।|Ajusta el grosor de los segmentos en las variantes que muestran líneas.|حدّد سمك الأجزاء في النسخ المتنوعة التي تظهر فيها الخطوط.
+Inverta o giro da figura antes de posicioná-la à mão.|Reverse the rotation before positioning the shape by hand.|在手动定位形状之前，先逆转旋转方向。|हाथ से जगह तय करने से पहले आकृति का घुमाव उलटें।|Invierte el giro de la figura antes de colocarla a mano.|اعكس اتجاه الدوران قبل تحديد موضع الشكل يدويًا.
+Aumente a inclinação na órbita automática.|Increase the tilt of the automatic orbit.|增加自动轨道的倾斜度。|स्वचालित परिक्रमा में झुकाव बढ़ाएँ।|Aumenta la inclinación en la órbita automática.|زِد الميل في المدار التلقائي.
+Reduza até zero para nivelar a órbita.|Reduce to zero to level the orbit.|将轨道降为零，以达到水平状态。|कक्षा समतल करने के लिए मान शून्य तक घटाएँ।|Baja el valor a cero para nivelar la órbita.|خفّض القيمة إلى الصفر لجعل المدار أفقيًا.
+Regula o giro da câmera quando a órbita está ativa.|Set the camera’s rotation speed when orbiting.|设置相机在旋转时的转速。|कक्षा चालू होने पर कैमरे का घुमाव बदलें।|Regula el giro de la cámara cuando la órbita está activa.|حدّد سرعة دوران الكاميرا أثناء الحركة الدورانية.
+Ajusta a altura da componente espectral do relevo.|Set the height of the spectral component of the terrain.|设置地形中频谱成分的高度。|सतह के उभार में स्पेक्ट्रम वाले हिस्से की ऊँचाई बदलें।|Ajusta la altura del componente espectral del relieve.|حدّد ارتفاع العناصر الطيفية في التضاريس.
+Aproxima ou afasta o palco e a paisagem.|Zoom in or out on the stage and landscape.|可以放大或缩小舞台与景观的显示效果。|मंच और दृश्य को पास या दूर लाएँ।|Acerca o aleja el escenario y el paisaje.|كبّر أو تصغير حجم المشهد الموجود على الشاشة.
+Altera o disco no horizonte quando o sol está visível.|Adjust the disc on the horizon when the sun is visible.|当太阳可见时，调整地平线上的圆盘位置。|सूरज दिखने पर क्षितिज की डिस्क बदलें।|Cambia el disco del horizonte cuando el sol está visible.|اضبط القرص الموجود على الأفق، عندما يكون الشمس مرئية.
+Ajusta a velocidade com que a ondulação percorre as fileiras.|Set how fast ripples travel along the rows.|设置涟漪沿行方向传播的速度。|पंक्तियों पर दौड़ती लहर की गति बदलें।|Ajusta la velocidad a la que la ondulación recorre las filas.|اضبط سرعة انتقال التموّج عبر الصفوف.
+Ajusta a amplitude do movimento que deforma o plano.|Set the amplitude of the motion that distorts the plane.|设置使平面发生扭曲的运动幅度。|तल को विकृत करने वाली गति का आयाम बदलें।|Ajusta la amplitud del movimiento que deforma el plano.|اضبط مدى الحركة التي تؤثر على تشويه المصفوفة.
+Desloca o início do gradiente de cor das colunas.|Shift the starting color of the gradient across the columns.|移动柱体颜色渐变的起点。|कॉलम में रंगों के क्रमिक बदलाव की शुरुआत खिसकाएँ।|Desplaza el inicio del degradado de color de las columnas.|غيّر لون بداية التدرّج عبر الأعمدة.
+Redimensiona os pontos nas variantes que exibem pontos.|Resize the dots in variants that show them.|在显示这些点的变体中，重新调整这些点的大小。|जिन रूपों में बिंदु दिखते हैं उनमें बिंदुओं का आकार बदलें।|Cambia el tamaño de los puntos en las variantes que los muestran.|غيّر شكل النقاط في الخيارات المختلفة التي تُظهرها.
+Aumente para o plano inclinar mais para os lados.|Increase to tilt the plane farther sideways.|调高此值，增大平面向两侧倾斜的幅度。|तल को दाएँ-बाएँ ज़्यादा झुकाने के लिए मान बढ़ाएँ।|Sube el valor para que el plano se incline más hacia los lados.|ارفع القيمة لزيادة الميل الجانبي للمستوى.
+Ajusta o balanço do horizonte de um lado para o outro.|Adjust how much the horizon sways from side to side.|调整地平线左右摇晃的幅度。|क्षितिज का दाएँ-बाएँ झूलना बदलें।|Ajusta el balanceo del horizonte de un lado a otro.|اضبط مقدار تحرك الأفق من جانب إلى آخر.
+Aumente para aparecerem mais cristas entre o primeiro plano e o horizonte.|Increase to show more crests between the foreground and the horizon.|增加该参数，以在前景与地平线之间显示更多山峰。|सामने और क्षितिज के बीच ज़्यादा शिखर दिखाने के लिए मान बढ़ाएँ।|Sube el valor para que aparezcan más crestas entre el primer plano y el horizonte.|زِد الدالة لعرض المزيد من النقاط بين الخلفية والمسطح الأفقي.
+Determina quanto a forma de onda deforma o raio da estrela.|Set how much the waveform changes the star’s radius.|调节波形对星形半径的影响。|तरंग से तारे की त्रिज्या कितनी बदले, यह तय करें।|Determina cuánto varía el radio de la estrella con la forma de onda.|حدّد مدى تغيّر نصف قطر النجمة تبعًا لشكل الموجة.
+Ajusta o tamanho total das pétalas e das fitas.|Adjust the overall size of the petals and ribbons.|调整花瓣和丝带的整体大小。|पंखुड़ियों और फ़ीतों का कुल आकार बदलें।|Ajusta el tamaño total de los pétalos y las cintas.|اضبط حجم بتلات الأزهار والشرائط بشكل عام.
+Ajusta quanto tempo os traços da estrela permanecem visíveis.|Set how long the star’s trails remain visible.|设置恒星的尾迹能够保持可见的时间长度。|तय करें कि तारे की रेखाएँ कितनी देर दिखें।|Ajusta cuánto tiempo permanecen visibles los trazos de la estrella.|اضبط مدة بقاء آثار النجمة مرئية.
+Aumente para a estrela inteira oscilar mais para os lados.|Increase to make the whole star sway farther sideways.|增加这个数值，使得整个星星在横向方向上的摆动幅度更大。|पूरे तारे को दाएँ-बाएँ ज़्यादा झुलाने के लिए मान बढ़ाएँ।|Sube el valor para que la estrella entera oscile más hacia los lados.|ارفع القيمة لزيادة مدى تأرجح النجمة بأكملها جانبيًا.
+Altera o avanço das pontas da estrela ao longo dos fios.|Adjust how the star’s points travel along the strands.|调节星形尖端沿丝线前进的速度。|धागों पर तारे के सिरों का बढ़ना बदलें।|Cambia el avance de las puntas de la estrella a lo largo de los hilos.|اضبط مقدار النقاط التي تنتقل نحو خيوط النجمة.
+Aumente para alongar as pontas da estrela em relação ao corpo.|Increase to lengthen the star’s points relative to its body.|调高此值，相对于星体拉长各个星角。|तारे के बीच के हिस्से के अनुपात में सिरे लंबे करने के लिए मान बढ़ाएँ।|Sube el valor para alargar las puntas de la estrella en proporción al cuerpo.|زِد عدد نقاط النجمة، من أجل أن يصبح حجم النجمة أكبر نسبيًا مقارنة بحجم الجسم الخاص بها.
+Multiplica a duração dos rastros em cada variante.|Multiply the trail duration in each variant.|按倍数调节各变体中拖尾的持续时间。|हर रूप में लकीरों की अवधि का गुणक बदलें।|Multiplica la duración de las estelas en cada variante.|اضبط معامل مضاعفة مدة بقاء الآثار في كل نمط.
+Ajusta a deflexão das fitas pela forma de onda ao vivo.|Set how much the live waveform bends the ribbons.|调节实时波形引起的丝带弯曲幅度。|लाइव तरंग से फ़ीते कितने मुड़ें, यह तय करें।|Ajusta la desviación de las cintas en respuesta a la forma de onda en tiempo real.|حدّد مدى انحناء الأشرطة بفعل الموجة الصوتية الحية.
+Ajusta a amplitude do componente principal do giro oscilante.|Set the amplitude of the main oscillating rotation.|设置主振荡旋转的振幅。|झूलते घुमाव के मुख्य घटक का आयाम बदलें।|Ajusta la amplitud del componente principal del giro oscilante.|اضبط مدى الحركة الدوارة الرئيسية.
+Muda o ritmo com que a imagem de retorno gira para os lados.|Set how fast the feedback image rotates from side to side.|设置反馈图像在左右方向上旋转的速度。|फ़ीडबैक की छवि के दाएँ-बाएँ घूमने की लय बदलें।|Cambia el ritmo al que la imagen de realimentación gira de un lado a otro.|غيّر سرعة دوران الصورة المرتدّة من جانب إلى آخر.
+Muda a largura dos fios visíveis na frente do rastro.|Adjust the width of the strands at the front of the trail.|调节拖尾前方可见丝线的宽度。|लकीर के अगले हिस्से में दिखते धागों की चौड़ाई बदलें।|Cambia la anchura de los hilos visibles al frente de la estela.|اضبط عرض الخيوط الموجودة في الجزء الأمامي من المسار.
+Aumente para os pulsos de luz sumirem mais rápido dos tubos.|Increase to make the light pulses fade faster inside the tubes.|调高此值，让管内的光脉冲更快消失。|ट्यूब में रोशनी के स्पंदन जल्दी मिटाने के लिए मान बढ़ाएँ।|Sube el valor para que los pulsos de luz de los tubos se apaguen antes.|زِد السعة لكي تختفي النبضات الضوئية بشكل أسرع داخل الأنابيب.
+Aumente para o material acompanhar os agudos mais depressa.|Increase for a faster response to treble.|调高此值，让材质更快地响应高音。|ऊँचे स्वरों पर सामग्री की प्रतिक्रिया तेज़ करने के लिए मान बढ़ाएँ।|Sube el valor para que el material responda más rápido a los agudos.|ارفع القيمة لتسريع الاستجابة للترددات العالية.
+Aumenta a altura das barras e dos picos para o mesmo sinal.|Make bars and peaks taller for the same signal.|在相同的信号强度下，让条状结构和峰状结构的高度更加明显。|उसी सिग्नल पर बार और शिखरों की ऊँचाई बढ़ाएँ।|Aumenta la altura de las barras y los picos con la misma señal.|زِد ارتفاع الأعمدة والقمم مع بقاء الإشارة كما هي.
+Ajusta a velocidade de retorno das barras após um pico de áudio.|Set how fast the bars fall after an audio peak.|设置音频峰值出现后，波形条下降的速度。|ऑडियो के शिखर के बाद बार की वापसी की गति बदलें।|Ajusta la velocidad a la que bajan las barras después de un pico de audio.|حدّد سرعة هبوط الأعمدة بعد بلوغ الصوت ذروته.
+Ajusta a velocidade com que a imagem residual se apaga.|Set how fast the afterimage fades.|设置残影消失的速度。|बची हुई छवि के मिटने की गति बदलें।|Ajusta la velocidad a la que se desvanece la imagen residual.|حدّد مدى سرعة اختفاء البقعة الظلية.
+Muda a velocidade de pulsação do brilho da tela do espectro.|Adjust the pulse rate of the glow on the spectrum display.|调节频谱显示屏上亮光脉动的速度。|स्पेक्ट्रम स्क्रीन की चमक के स्पंदन की गति बदलें।|Cambia el ritmo al que pulsa el brillo de la pantalla del espectro.|اضبط وتيرة نبض التوهّج على شاشة الطيف.
+Ajusta a altura do traço em cada canal.|Set the height of the trace for each channel.|设置每个通道的迹线高度。|हर चैनल में रेखा की ऊँचाई बदलें।|Ajusta la altura del trazo de cada canal.|حدّد ارتفاع كل قناة في الشريط المخصص لها.
+Ajusta o trecho exibido no eixo horizontal dentro da amostragem disponível.|Choose which part of the available sample to show on the horizontal axis.|在可用的采样范围内，选择横轴显示的区间。|उपलब्ध सैंपल का कौन-सा हिस्सा क्षैतिज अक्ष पर दिखे, यह चुनें।|Ajusta qué parte de las muestras disponibles aparece en el eje horizontal.|اختر الجزء الذي يظهر على المحور الأفقي من العيّنات المتاحة.
+Ajusta a curvatura do traço e da grade perto das bordas.|Adjust how the trace and grid curve near the edges.|调整边缘处迹线和网格曲线的形态。|किनारों के पास रेखा और ग्रिड का घुमाव बदलें।|Ajusta la curvatura del trazo y de la cuadrícula cerca de los bordes.|اضبط شكل منحنى الخطوط والمصفوفات القريبة من الحواف.
+Aumente para engrossar as linhas de referência atrás da forma de onda.|Increase to thicken the reference lines behind the waveform.|调高此值，加粗波形后方的参考线。|तरंगरूप के पीछे की संदर्भ रेखाएँ मोटी करने के लिए मान बढ़ाएँ।|Sube el valor para engrosar las líneas de referencia detrás de la forma de onda.|ارفع القيمة لزيادة سُمك الخطوط المرجعية خلف الموجة الصوتية.
+Ajusta a amplitude do traço dentro do mostrador.|Set the amplitude of the trace within the display.|在显示屏上设置曲线的振幅。|डिस्प्ले में रेखा का आयाम बदलें।|Ajusta la amplitud del trazo dentro del indicador.|اضبط مدى السجل المذكور داخل الشاشة.
+Ajusta o atraso, em amostras, do segundo eixo quando só há um canal.|For mono audio, set the delay of the second axis in samples.|对于单声道音频，请将第二轴的延迟设置为采样数。|मोनो ऑडियो में दूसरे अक्ष की देरी सैंपल में तय करें।|Ajusta el retardo del segundo eje en muestras cuando solo hay un canal.|للصوت الأحادي، حدّد تأخير المحور الثاني بعدد العيّنات.
+Redimensiona a grade circular e a área do traço.|Resize the circular grid and the area of the trace.|调节圆形网格和轨迹区域的大小。|गोल ग्रिड और रेखा के क्षेत्र का आकार बदलें।|Cambia el tamaño de la cuadrícula circular y del área de trazado.|غيّر شكل الشبكة الدائرية، بالإضافة إلى مساحة المنطقة المخصصة للحركة.
+Aumente para engrossar a grade circular atrás do traço estéreo.|Increase to thicken the circular grid behind the stereo trace.|调高此值，加粗立体声轨迹后方的圆形网格。|स्टीरियो रेखा के पीछे गोल ग्रिड मोटी करने के लिए मान बढ़ाएँ।|Sube el valor para engrosar la cuadrícula circular detrás del trazo estéreo.|ارفع القيمة لزيادة سُمك خطوط الشبكة الدائرية خلف مسار الاستريو.
+Amplia o traço no CRT, na bancada e no monitor de fase.|Enlarge the trace on the CRT, the workbench and the phase monitor.|放大 CRT、工作台和相位监视器中的轨迹。|CRT, वर्कबेंच और फ़ेज़ मॉनिटर पर रेखा बड़ी करें।|Amplía el trazo en el CRT, la mesa de trabajo y el monitor de fase.|كبّر المسار على شاشة الأشعة المهبطية وطاولة العمل وشاشة الطور.
+Ajusta o ritmo de varredura na variante Radar Beep.|Adjust the sweep rate in Radar Beep mode.|调整雷达哔声变体的扫描速度。|रडार बीप मोड में स्वीप की गति बदलें।|Ajusta el ritmo de barrido en la variante Pitido de radar.|اضبط سرعة المسح في نسخة «نبضة رادار».
+Multiplica o tempo de permanência dos ecos do Radar Beep.|Multiply the time that echoes remain visible in Radar Beep mode.|按倍数调节“雷达哔声”中回波的持续时间。|रडार बीप मोड में गूँज दिखने की अवधि का गुणक बदलें।|Multiplica la duración de los ecos de Pitido de radar.|اضبط معامل مضاعفة مدة ظهور الأصداء في وضع «نبضة رادار».
+Aumente para o pulso musical continuar iluminando o radar depois do ataque.|Increase to keep the radar lit longer after each musical attack.|调高此值，让音乐脉冲在起音后继续照亮雷达。|ध्वनि शुरू होने के बाद भी रडार रोशन रखने के लिए मान बढ़ाएँ।|Sube el valor para que el pulso musical siga iluminando el radar después del ataque.|ارفع القيمة ليبقى الرادار مضاءً مدة أطول بعد بداية كل نغمة.
+Muda a velocidade com que o brilho de fundo oscila na tela.|Set how fast the background glow fluctuates on the screen.|设置背景光在屏幕上闪烁的节奏。|स्क्रीन की पृष्ठभूमि की चमक के दोलन की गति बदलें।|Cambia la velocidad a la que oscila el brillo de fondo de la pantalla.|حدّد سرعة تذبذب توهّج الخلفية على الشاشة.
+Ajusta o giro dos traços em torno do centro.|Adjust the rotation of the lines around the center.|调整线条围绕中心的旋转角度。|केंद्र के चारों ओर रेखाओं का घुमाव बदलें।|Ajusta el giro de los trazos alrededor del centro.|اضبط دوران الخطوط حول المركز.
+Ajusta a ondulação dos laços com a forma de onda.|Set how much the waveform makes the loops ripple.|设置波形使循环产生的波动程度。|तरंग से फंदों में उठती लहर बदलें।|Ajusta cómo se ondulan los bucles según la forma de onda.|حدّد مدى تموّج الحلقات بفعل الموجة الصوتية.
+Ajusta o tempo de rastro do vórtice.|Set how long the vortex trail lasts.|调节旋涡拖尾的持续时间。|भँवर की लकीर की अवधि बदलें।|Ajusta la duración de la estela del vórtice.|اضبط مدة بقاء أثر الدوّامة.
+Aumente para separar as pontas dos vales em cada volta.|Increase the distance between the peaks and valleys of each turn.|增加每个转弯处的高低起伏之间的间距。|हर चक्कर में शिखर और गर्त के बीच दूरी बढ़ाने के लिए मान बढ़ाएँ।|Sube el valor para separar las puntas de los valles en cada vuelta.|ارفع القيمة لزيادة المسافة بين القمم والقيعان في كل دورة.
+Ajusta o deslocamento dos lóbulos dentro das voltas, separado do giro geral.|Adjust how the lobes move within each turn independently of the overall rotation.|单独调节各圈内瓣状部分的位移，不影响整体旋转。|पूरे घुमाव से अलग हर चक्कर में पालियों का खिसकाव बदलें।|Ajusta el desplazamiento de los lóbulos dentro de cada vuelta, independientemente del giro general.|اضبط حركة الفصوص في كل دورة بمعزل عن الدوران العام.
+Ajusta o giro contínuo dos contornos.|Adjust the continuous rotation of the outlines.|调整轮廓的连续旋转效果。|रूपरेखाओं के लगातार घूमने की गति बदलें।|Ajusta el giro continuo de los contornos.|اضبط دورة الدوران المستمر للخطوط الخاصة بالشكل المطلوب.
+Modula a ondulação irregular dos contornos.|Vary the irregular ripples along the outlines.|改变沿着轮廓线分布的不规则波动。|रूपरेखा की अनियमित लहर बदलें।|Modula la ondulación irregular de los contornos.|اضبط التموّج غير المنتظم للحدود.
+Desloca o início da paleta sem alterar a deriva cromática.|Shift the starting color of the palette without changing the color drift.|更改调色板的起始颜色，而不改变颜色偏移值。|रंगों का बहाव बदले बिना पैलेट की शुरुआत बदलें।|Desplaza el inicio de la paleta sin cambiar la deriva cromática.|غيّر لون البداية في لوحة الألوان من دون تغيير حركة الألوان.
+Ajusta quanto tempo os quadros anteriores ficam visíveis na variante com rastro.|Set how long previous frames remain visible in the trail variant.|设置在轨迹视图中，前几帧能够保持可见的时间长度。|लकीर वाले रूप में पिछले फ़्रेम कितनी देर दिखें, यह तय करें।|Ajusta cuánto tiempo se ven los fotogramas anteriores en la variante con estela.|اضبط مدة ظهور الإطارات السابقة في النمط الذي يترك أثرًا.
+Aumente para acelerar a mudança no número de lóbulos do líquido.|Increase to make the number of lobes in the liquid change faster.|增加这个数值可以使得液体中叶片的数量变化更加迅速。|तरल की पालियों की संख्या तेज़ी से बदलने के लिए मान बढ़ाएँ।|Sube el valor para que el número de lóbulos del líquido cambie más rápido.|زِد العدد لكي يتغير عدد الفصوص في السائل بشكل أسرع.
+Ajusta o alongamento vertical da mancha em relação à largura.|Adjust the height of the patch relative to its width.|调节色斑相对于宽度的垂直拉伸程度。|चौड़ाई के अनुपात में धब्बे का लंबवत खिंचाव बदलें।|Ajusta el estiramiento vertical de la mancha respecto a su anchura.|اضبط ارتفاع القطعة النحتية بالنسبة لعرضها.
+Muda o avanço dos pulsos que percorrem o desenho líquido.|Set how fast pulses travel through the liquid pattern.|设置脉冲在液体中传播的速度。|तरल आकृति पर दौड़ते स्पंदनों की चाल बदलें।|Cambia el avance de los pulsos que recorren el dibujo líquido.|حدّد سرعة انتقال النبضات عبر السائل.
+Ajusta a velocidade base de avanço pelos anéis.|Set the base speed of travel through the rings.|调节穿过各圆环的基础速度。|छल्लों में आगे बढ़ने की मूल गति बदलें।|Ajusta la velocidad base de avance a través de los anillos.|اضبط السرعة الأساسية للتنقل عبر الحلقات.
+Altera a diferença de rotação entre a entrada e o fundo.|Adjust the difference in rotation between the entrance and the far end.|调整入口与远端之间的旋转角度差异。|प्रवेश द्वार और पृष्ठभूमि के घुमाव का अंतर बदलें।|Cambia la diferencia de giro entre la entrada y el fondo.|اضبط الفرق في دوران النقطة الموجودة عند المدخل والنقطة الموجودة في الطرف البعيد.
+Desloca o início da paleta dos trilhos luminosos.|Shift the starting color of the glowing rails.|更改发光轨道的起始颜色。|चमकीली पटरियों के पैलेट की शुरुआत बदलें।|Desplaza el inicio de la paleta de los rieles luminosos.|غيّر لون البداية للقضبان المتوهّجة.
+Aumente para deslocar mais os anéis para os lados à frente do túnel.|Increase to move the rings farther sideways at the tunnel entrance.|调高此值，增大隧道前方圆环的横向位移。|सुरंग के सामने छल्ले दाएँ-बाएँ ज़्यादा खिसकाने के लिए मान बढ़ाएँ।|Sube el valor para desplazar más hacia los lados los anillos que se ven al frente en el túnel.|ارفع القيمة لزيادة مدى الحركة الجانبية للحلقات عند مدخل النفق.
+Aumente para deslocar mais os anéis para cima e para baixo.|Increase to move the rings farther up and down.|调高此值，增大圆环上下移动的幅度。|छल्ले ऊपर-नीचे ज़्यादा खिसकाने के लिए मान बढ़ाएँ।|Sube el valor para ampliar el recorrido vertical de los anillos.|ارفع القيمة لزيادة مدى حركة الحلقات إلى أعلى وأسفل.
+Aumente para aproximar os flashes ao longo do túnel.|Increase to bring the flashes closer together along the tunnel.|调高此值，缩小沿隧道分布的闪光间距。|सुरंग में चमक की पट्टियों को पास लाने के लिए मान बढ़ाएँ।|Sube el valor para acercar los destellos entre sí a lo largo del túnel.|ارفع القيمة لتقريب الومضات على امتداد النفق.
+Aumente para concentrar a luz em flashes mais estreitos.|Increase to focus the light into narrower flashes.|调高此值，让光线集中在更窄的闪光带内。|रोशनी को पतली पट्टियों में केंद्रित करने के लिए मान बढ़ाएँ।|Sube el valor para concentrar la luz en destellos más estrechos.|زِد السطح المستخدم لتوجيه الضوء إلى فتحات أصغر.
+Ajusta quanto as pontas avançam enquanto há sinal.|Set how far the tips advance while a signal is present.|调节有信号时尖端前进的距离。|तय करें कि सिग्नल मिलने पर सिरे कितनी दूर बढ़ें।|Ajusta cuánto avanzan las puntas mientras haya señal.|اضبط مدى تقدّم الأطراف أثناء وجود إشارة.
+Ajusta a largura dos novos traços.|Set the width of new lines.|设置新笔触的宽度。|नई रेखाओं की चौड़ाई तय करें।|Ajusta la anchura de los trazos nuevos.|حدّد عرض السطور الجديدة.
+Aumente para as raízes virarem mais rápido em direção ao crescimento seguinte.|Increase so the roots turn faster toward their next growth direction.|增加这个数值后，根系会更快地朝着下一个生长方向延伸。|मान बढ़ाने पर जड़ें बढ़ने की अगली दिशा में तेज़ी से मुड़ती हैं।|Sube el valor para que las raíces giren antes hacia su próxima dirección de crecimiento.|ارفع القيمة لتنعطف الجذور بسرعة أكبر نحو اتجاه نموّها التالي.
+Aumente para as raízes mudarem mais depressa de inclinação e de profundidade.|Increase so the roots change their tilt and depth faster.|增加这个数值后，植物的根系会更快地改变其倾斜方向和深度。|मान बढ़ाने पर जड़ों का झुकाव और गहराई तेज़ी से बदलते हैं।|Sube el valor para que las raíces cambien más rápido de inclinación y profundidad.|زِد ذلك، حتى تتغير زاوية وعمق الجذور بسرعة أكبر.
+Aumenta a influência do áudio sobre as dobras e reflexos.|Make the folds and reflections more responsive to sound.|让折叠和反射效果能更灵敏地响应声音的变化。|तहों और प्रतिबिंबों पर आवाज़ का असर बढ़ाएँ।|Aumenta la influencia del audio sobre los pliegues y los reflejos.|زِد استجابة الطيّات والانعكاسات للصوت.
+Regula a velocidade base de deslocamento do tecido.|Set the base speed of the moving fabric.|设置移动面料的默认速度。|हिलते कपड़े की मूल गति तय करें।|Regula la velocidad base de desplazamiento del tejido.|حدّد السرعة الأساسية للقماش المتحرك.
+Ajusta a profundidade das ondulações finas do tecido.|Adjust the depth of fine ripples in the fabric.|调整织物中细微波纹的深度。|कपड़े की बारीक लहरों की गहराई बदलें।|Ajusta la profundidad de las ondulaciones finas del tejido.|اضبط عمق الرتوش الدقيقة في النسيج.
+Aumente para multiplicar as dobras ao longo de cada camada de tecido.|Increase to add more folds along each layer of fabric.|调高此值，增加每层织物上的褶皱数量。|हर परत में ज़्यादा तहें जोड़ने के लिए मान बढ़ाएँ।|Sube el valor para añadir más pliegues a lo largo de cada capa de tejido.|زِد عدد الغرز لإضافة المزيد من الخيوط على كل طبقة من الأنسجة.
+Altera as ondulações do motivo fechado no modo em laço.|Change the ripples in the closed pattern in loop mode.|修改循环模式下的封闭图案中的波纹效果。|लूप मोड में बंद आकृति की लहरें बदलें।|Cambia las ondulaciones del patrón cerrado en el modo de bucle.|غيّر تموجات الشكل المغلق في وضع الحلقة.
+Ajusta quanto o áudio inclina e desloca as lâminas de vidro.|Set how much the music tilts and shifts the glass blades.|调节音频引起的玻璃片倾斜和移动幅度。|तय करें कि संगीत से काँच की पत्तियाँ कितनी झुकें और खिसकें।|Ajusta cuánto se inclinan y se desplazan las láminas de vidrio con el audio.|حدّد مدى ميل الشفرات الزجاجية وإزاحتها بفعل الموسيقى.
+Altera a curva de crescimento das lâminas ao saírem da profundidade.|Change how the blades grow as they emerge from the depths.|改变叶片从深处生长出来的方式。|गहराई से उभरती पत्तियों के बढ़ने का ढंग बदलें।|Cambia la curva de crecimiento de las láminas al salir del fondo.|غيّر منحنى نمو الشفرات أثناء خروجها من الأعماق.
+Ajusta o quanto as lâminas absorvem luz para realçar sua tonalidade.|Set how much light the blades absorb to bring out their color.|设定叶片吸收光量的比例，以体现其颜色的特点。|तय करें कि रंग उभारने के लिए पत्तियाँ कितनी रोशनी सोखें।|Ajusta cuánta luz absorben las láminas para realzar su tonalidad.|حدّد مقدار الضوء الذي تمتصّه الشفرات لإبراز لونها.
+Ajusta quanto as peças inclinam para frente e para trás.|Set how far the pieces tilt forward and back.|设置碎片向前或向后的倾斜程度。|टुकड़ों का आगे और पीछे की ओर झुकाव तय करें।|Ajusta cuánto se inclinan las piezas hacia delante y hacia atrás.|حدّد مدى ميل القطع إلى الأمام والخلف.
+Ajusta quanto as peças giram para os lados.|Set how far the pieces turn sideways.|设定碎片向侧面翻转的距离。|तय करें कि टुकड़े दाएँ और बाएँ कितना घूमें।|Ajusta cuánto giran las piezas hacia los lados.|حدّد مدى دوران القطع جانبيًا.
+Clareia ou escurece o refletor longo no metal, na areia e no líquido.|Brighten or dim the long reflection on metal, sand and liquid.|调节金属、沙子以及液体表面反射光的强度，使其变亮或变暗。|धातु, रेत और तरल पर लंबे प्रतिबिंब की चमक घटाएँ या बढ़ाएँ।|Aclara u oscurece el reflejo del foco alargado en el metal, la arena y el líquido.|زِد سطوع الانعكاس الطويل على المعدن والرمل والسائل أو خفّضه.
+Ajusta o segundo refletor sem alterar a luz principal.|Adjust the second light without changing the main light.|调整第二盏灯，而不改变主灯的参数。|मुख्य रोशनी को बदले बिना दूसरी रोशनी बदलें।|Ajusta el segundo foco sin cambiar la luz principal.|اضبط الضوء الثاني، دون تغيير الضوء الرئيسي.
+Muda quanto o refletor de borda aparece nas superfícies.|Adjust the visibility of the rim light on surfaces.|调整边缘灯在特定表面的亮度。|सतहों के किनारों पर रोशनी की तीव्रता बदलें।|Cambia cuánto se aprecia el reflejo de la luz de borde en las superficies.|اضبط مستوى الوضوح لإضاءة الحافة على الأسطح المختلفة.
+Aumenta a luz quente que volta da bancada para as superfícies.|Increase the warm light reflected from the workbench onto the surfaces.|增加从工作台反射到各个表面的暖光。|मेज़ से सतहों पर पड़ने वाली गर्म रंग की परावर्तित रोशनी बढ़ाएँ।|Aumenta la luz cálida que rebota en la mesa de trabajo e ilumina las superficies.|زِد شدة الضوء الدافئ المنعكس من المنضدة على الأسطح.
+Ajusta quanto a placa escurece a bancada embaixo dela.|Set how much the plate darkens the workbench underneath.|调节振动板在下方工作台上投下的阴影深浅。|तय करें कि प्लेट के नीचे मेज़ पर कितनी छाया पड़े।|Ajusta cuánto se oscurece la mesa de trabajo bajo la placa.|حدّد مدى تغمض اللوح من الأسفل.
+Controla a granulação da superfície onde estão as placas.|Adjust the grain of the surface under the plates.|控制放置振动板的表面的颗粒感。|प्लेटों के नीचे की सतह का दानेदारपन बदलें।|Controla el grano de la superficie sobre la que descansan las placas.|اضبط درجة سطح الأرضية تحت الألواح.
+Controla o escurecimento nas bordas com e sem desfoque de movimento.|Adjust edge darkening with or without motion blur.|控制边缘的暗化程度，无论是否启用运动模糊都有效。|मोशन ब्लर चालू हो या बंद, किनारों का गहरापन बदलें।|Controla el oscurecimiento de los bordes con o sin desenfoque de movimiento.|اضبط خاصية تغميض الحواف، سواء كان ذلك مع أو بدون ظهور بقع ضبابية في الصورة.
+Altera a trama do diafragma do alto-falante.|Change the weave of the speaker diaphragm.|调节扬声器振膜的编织纹理。|स्पीकर के डायफ़्राम की बुनावट बदलें।|Cambia la trama del diafragma del altavoz.|غيّر نسيج غشاء مكبّر الصوت.
+Ajusta quantos sulcos aparecem no diafragma.|Set the number of grooves on the diaphragm.|设置振膜上的凹槽数量。|डायफ़्राम पर खाँचों की संख्या तय करें।|Ajusta cuántos surcos aparecen en el diafragma.|حدّد عدد الشقوق الموجودة على الغشاء.
+Aproxima as espiras de cobre do alto-falante.|Bring the turns of the speaker’s copper coil closer together.|缩小扬声器铜线圈的匝间距。|स्पीकर की ताँबे की कुंडली के घुमावों को पास लाएँ।|Acerca entre sí las espiras de cobre del altavoz.|قلّل المسافة بين لفّات الملف النحاسي لمكبّر الصوت.
+Tinge a luz que incide sobre a bancada.|Tint the light falling on the workbench.|给照射在工作台上的光线添加一些色彩。|मेज़ पर पड़ने वाली रोशनी का रंग बदलें।|Tiñe la luz que incide sobre la mesa de trabajo.|لوّن الضوء الساقط على طاولة العمل.
+Tinge a cor escura da bancada.|Set the dark color of the workbench.|设置工作台的深色样式。|मेज़ के लिए गहरा रंग चुनें।|Tiñe la zona oscura de la mesa de trabajo.|حدّد اللون الداكن لطاولة العمل.
+Tinge a água quando a configuração mostra líquido.|Tint the water when liquid is visible.|在液体可见时给水加色。|तरल दिखाई देने पर पानी का रंग बदलें।|Tiñe el agua cuando la configuración muestra líquido.|لوّن الماء عندما يكون السائل ظاهرًا.
+Tinge o material na configuração de ferrofluido.|Tint the material in ferrofluid mode.|以铁流体模式对材料进行着色处理。|फ़ेरोफ़्लूइड मोड में पदार्थ का रंग बदलें।|Tiñe el material en la configuración de ferrofluido.|لوّن المادة في وضع السائل المغناطيسي.
+Tinge a bobina de cobre do alto-falante.|Tint the speaker’s copper coil.|给扬声器的铜线圈上色。|स्पीकर की ताँबे की कुंडली का रंग बदलें।|Tiñe la bobina de cobre del altavoz.|لوّن الملف النحاسي لمكبّر الصوت.
+Muda o tamanho aparente das figuras na placa.|Change the apparent size of the patterns on the plate.|调节振动板上图案的显示大小。|प्लेट पर बने पैटर्न का दिखाई देने वाला आकार बदलें।|Cambia el tamaño aparente de las figuras sobre la placa.|غيّر الحجم الظاهري للأشكال على اللوح.
+Escolhe o material da placa vibrante.|Choose the material of the vibrating plate.|选择振动板的材质。|कंपन करने वाली प्लेट की सामग्री चुनें।|Elige el material de la placa vibratoria.|اختر مادة اللوح المهتزّ.
+Muda a tensão simulada na placa.|Change the simulated tension of the plate.|改变板的模拟张力。|सिमुलेशन में प्लेट का तनाव बदलें।|Cambia la tensión simulada de la placa.|غيّر شدّ اللوح في المحاكاة.
+Mistura modos harmônicos nas figuras de areia.|Blend harmonic modes in the sand patterns.|将沙图中的各种谐波模式融合在一起。|रेत के पैटर्न में हार्मोनिक मोड मिलाएँ।|Mezcla modos armónicos en las figuras de arena.|امزج أنماط الاهتزاز التوافقية في الأشكال الرملية.
+Escolhe como a frequência que excita a placa é obtida.|Choose how to determine the frequency that drives the plate.|选择获取振动板激励频率的方式。|चुनें कि प्लेट में कंपन पैदा करने वाली आवृत्ति कैसे तय हो।|Elige cómo se obtiene la frecuencia que hace vibrar la placa.|اختر طريقة تحديد التردّد الذي يحفّز اهتزاز اللوح.
+Fixa a frequência de excitação em hertz.|Set a fixed excitation frequency in hertz.|以赫兹为单位设置固定的激励频率。|कंपन की आवृत्ति हर्ट्ज़ में तय करें।|Fija la frecuencia de excitación en hercios.|ثبّت تردّد التحفيز بالهرتز.
+Alterna entre placa solo, conjunto e laboratório.|Switch between a single plate, a group of plates and the laboratory.|可以在单个板块、多个板块以及实验室之间切换。|एक प्लेट, कई प्लेटों या प्रयोगशाला में से चुनें।|Alterna entre una sola placa, el conjunto y el laboratorio.|اختر لوحًا منفردًا أو مجموعة ألواح أو المختبر.
+Escolhe entre câmera fixa, cinematográfica e macro.|Choose a fixed, cinematic or macro camera.|选择固定、电影或微距镜头。|स्थिर, सिनेमाई या मैक्रो कैमरा चुनें।|Elige entre cámara fija, cinematográfica y macro.|اختر كاميرا ثابتة أو سينمائية أو تصويرًا مقرّبًا.
+Aproxima ou afasta a visão das placas.|Zoom in or out on the plates.|拉近或拉远观察振动板的镜头。|कैमरा प्लेटों के पास या उनसे दूर ले जाएँ।|Acerca o aleja la vista de las placas.|كبّر أو تصغير حجم الصور.
+Altera o reflexo do estúdio sobre a superfície em torno da areia.|Adjust the studio reflection on the surface around the sand.|调节沙粒周围表面映出的摄影棚倒影。|रेत के आसपास की सतह पर स्टूडियो का प्रतिबिंब बदलें।|Cambia el reflejo del estudio en la superficie que rodea la arena.|اضبط انعكاس الضوء على السطح المحيط بالرمال.
+Aumente para que as fontes se aproximem e se afastem mais.|Increase so the two sources move closer together and farther apart.|调高此值，增大两个波源相互靠近和远离的幅度。|मान बढ़ाने पर दोनों स्रोत और पास आते हैं और ज़्यादा दूर जाते हैं।|Sube el valor para que las fuentes se acerquen y se alejen más.|ارفع القيمة لزيادة مدى تقارب المصدرين وتباعدهما.
+Altera o ritmo do movimento lateral sem mexer na altura.|Change the rate of sideways motion without affecting the height.|改变横向运动的速率，而不影响高度。|ऊँचाई बदले बिना दाएँ-बाएँ खिसकने की गति बदलें।|Cambia el ritmo del movimiento lateral sin alterar la altura.|غيّر سرعة الحركة الجانبية من دون التأثير في الارتفاع.
+Altera o ritmo da subida e descida sem mover a base.|Change how fast the sources rise and fall without moving the base.|改变源元素的上升和下降的速度，而无需移动基础元素。|आधार को हिलाए बिना स्रोतों के ऊपर-नीचे होने की गति बदलें।|Cambia el ritmo de subida y bajada sin mover la base.|غيّر وتيرة الصعود والهبوط من دون تحريك القاعدة.
+Inverta o sinal para inverter o avanço das ondas na interferência.|Reverse the sign to reverse the waves in the interference pattern.|反转符号可以反转干涉图中的波。|व्यतिकरण पैटर्न में तरंगों की दिशा पलटने के लिए मान का चिह्न बदलें।|Invierte el signo para invertir el avance de las ondas en la interferencia.|اعكس الإشارة لعكس اتجاه الموجات في نمط التداخل.
+Ajusta quanto cada pulso altera a fase da onda.|Set how much each pulse shifts the phase of the wave.|设置每个脉冲能够改变波相位的幅度。|तय करें कि हर पल्स से तरंग का फ़ेज़ कितना बदले।|Ajusta cuánto cambia la fase de la onda con cada pulso.|اضبط مقدار تغيّر طور الموجة مع كل نبضة.
+Aumente o atraso e avanço alternados entre as duas fontes.|Increase the alternating phase lag and lead between the two sources.|增加两个信号源之间的相位延迟和超前时间。|दोनों स्रोतों के फ़ेज़ में बारी-बारी से आने वाला आगे-पीछे का अंतर बढ़ाएँ।|Aumenta el retraso y el adelanto que se alternan entre las dos fuentes.|زِد مقدار تأخّر الطور وتقدّمه بالتناوب بين المصدرين.
+Ajusta quão rápido as duas fontes passam entre atraso e avanço.|Set how fast the two sources switch between leading and lagging.|调节两个波源在相位滞后与超前之间切换的速度。|तय करें कि दोनों स्रोत कितनी तेज़ी से एक-दूसरे से आगे या पीछे हों।|Ajusta la rapidez con que las dos fuentes alternan entre retraso y adelanto.|حدّد مدى سرعة تغيير المصدرين بين الحالة الرئيسية والحالة المتأخرة.
+Coloca o filamento principal em um contorno diferente de energia.|Move the main filament to a different energy contour.|将主光丝移至另一条等能线。|मुख्य तंतु को ऊर्जा की किसी दूसरी समोच्च रेखा पर ले जाएँ।|Sitúa el filamento principal en un contorno de energía distinto.|انقل الخيط الرئيسي إلى منحنى طاقة آخر.
+Coloca o filamento secundário em um contorno diferente de energia.|Move the secondary filament to a different energy contour.|将次光丝移至另一条等能线。|दूसरे तंतु को ऊर्जा की किसी दूसरी समोच्च रेखा पर ले जाएँ।|Sitúa el filamento secundario en un contorno de energía distinto.|انقل الخيط الثانوي إلى منحنى طاقة آخر.
+Muda o anel ao redor de cada fonte sem tocar nas ondas.|Change the ring around each source without affecting the waves.|改变每个源周围的环形结构，而不影响其他波的传播。|तरंगें बदले बिना हर स्रोत के चारों ओर का छल्ला बदलें।|Cambia el anillo que rodea cada fuente sin alterar las ondas.|غيّر الحلقة المحيطة بكل مصدر من دون تغيير الموجات.
+Suba para afinar os anéis ao redor das fontes.|Increase to make the rings around the sources thinner.|调高此值，让波源周围的圆环变细。|स्रोतों के चारों ओर के छल्ले पतले करने के लिए मान बढ़ाएँ।|Sube el valor para afinar los anillos alrededor de las fuentes.|زِد الكمية لجعل الحلقات المحيطة بالمصادر أرقًا.
+Aumente para escurecer as bordas ou use zero para eliminá-la.|Increase to darken the edges. Set to zero to remove the vignette.|调高此值可加深暗角，设为零可消除暗角。|किनारे गहरे करने के लिए मान बढ़ाएँ। विन्येट हटाने के लिए इसे शून्य करें।|Sube el valor para oscurecer los bordes o bájalo a cero para eliminar la viñeta.|ارفع القيمة لتعتيم الحواف. اضبطها على الصفر لإلغاء التعتيم.
+Tinge a fonte esquerda no modo Maré de vidro.|Tint the left source in Glass Tide mode.|调整琉璃潮汐模式中左侧波源的颜色。|काँच की लहरें मोड में बाएँ स्रोत का रंग बदलें।|Tiñe la fuente izquierda en el modo Marea de cristal.|غيّر لون المصدر الأيسر في وضع «مد زجاجي».
+Tinge a fonte direita no modo Maré de vidro.|Tint the right source in Glass Tide mode.|调整琉璃潮汐模式中右侧波源的颜色。|काँच की लहरें मोड में दाएँ स्रोत का रंग बदलें।|Tiñe la fuente derecha en el modo Marea de cristal.|غيّر لون المصدر الأيمن في وضع «مد زجاجي».
+Tinge a fonte esquerda no modo Aurora.|Tint the left source in Aurora mode.|调整极光模式中左侧波源的颜色。|ध्रुवीय ज्योति मोड में बाएँ स्रोत का रंग बदलें।|Tiñe la fuente izquierda en el modo Aurora.|غيّر لون المصدر الأيسر في وضع «شفق».
+Tinge a fonte direita no modo Aurora.|Tint the right source in Aurora mode.|调整极光模式中右侧波源的颜色。|ध्रुवीय ज्योति मोड में दाएँ स्रोत का रंग बदलें।|Tiñe la fuente derecha en el modo Aurora.|غيّر لون المصدر الأيمن في وضع «شفق».
+Tinge a fonte esquerda no modo Cobre e índigo.|Tint the left source in Copper and Indigo mode.|在“铜色与靛蓝”模式中为左侧波源着色。|ताँबा और नील मोड में बाएँ स्रोत का रंग बदलें।|Tiñe la fuente izquierda en el modo Cobre e índigo.|لوّن المصدر الأيسر في وضع النحاسي والنيلي.
+Tinge a fonte direita no modo Cobre e índigo.|Tint the right source in Copper and Indigo mode.|在“铜色与靛蓝”模式中为右侧波源着色。|ताँबा और नील मोड में दाएँ स्रोत का रंग बदलें।|Tiñe la fuente derecha en el modo Cobre e índigo.|لوّن المصدر الأيمن في وضع النحاسي والنيلي.
+Tinge o fundo por trás da luz das ondas.|Tint the background behind the glowing waves.|给那些发光的波浪背后的背景色上色。|चमकती तरंगों के पीछे की पृष्ठभूमि का रंग बदलें।|Tiñe el fondo detrás de la luz de las ondas.|لوّن الخلفية وراء الموجات المتوهّجة.
+Escolhe como os canais esquerdo e direito formam as ondas.|Choose how the left and right audio channels form waves.|选择左右声道的排列方式，以形成波浪状的效果。|चुनें कि बाएँ और दाएँ ऑडियो चैनल मिलकर तरंगें कैसे बनाएँ।|Elige cómo forman las ondas los canales izquierdo y derecho.|اختر كيفية تكوين الموجات من قناتَي الصوت اليسرى واليمنى.
+Escolhe a paleta de iluminação das ondas.|Choose the lighting palette for the waves.|请选择用于表现波浪的灯光色调。|तरंगों की रोशनी के लिए रंग चुनें।|Elige la paleta de iluminación de las ondas.|اختر لوحة ألوان إضاءة الموجات.
+Muda a separação entre as duas fontes de onda.|Set the distance between the two wave sources.|设定两个波源之间的距离。|तरंगों के दोनों स्रोतों के बीच की दूरी तय करें।|Cambia la distancia entre las dos fuentes de ondas.|حدّد المسافة بين مصدرين للموجات.
+Aumenta a curvatura das linhas de luz.|Increase the curvature of the lines of light.|增加光线所呈现的弯曲度。|रोशनी की रेखाओं का घुमाव बढ़ाएँ।|Aumenta la curvatura de las líneas de luz.|زِد انحناء خطوط الضوء.
+Amplifica a resposta das ondas ao áudio.|Make the waves more responsive to sound.|让波浪对声音的反应更加灵敏。|तरंगों पर आवाज़ का असर बढ़ाएँ।|Amplifica la respuesta de las ondas al audio.|زِد استجابة الموجات للصوت.
+Muda a frequência espacial das ondas.|Change the spatial frequency of the waves.|改变波的空间频率。|तरंगों की स्थानिक आवृत्ति बदलें।|Cambia la frecuencia espacial de las ondas.|غيّر التردّد المكاني للموجات.
+Regula a excursão vertical das duas fontes ao redor do eixo.|Set how far the two sources move vertically around the axis.|调节两个波源围绕轴线的垂直移动幅度。|तय करें कि दोनों स्रोत अक्ष के आसपास कितना ऊपर-नीचे जाएँ।|Regula el recorrido vertical de las dos fuentes alrededor del eje.|حدّد مدى حركة المصدرين عموديًا حول المحور.
+Aumente para aproximar as curvas no fio espiral.|Increase to bring the curves of the spiral strand closer together.|调高此值，缩小螺旋线上各圈的间距。|सर्पिल धागे के घुमावों को पास लाने के लिए मान बढ़ाएँ।|Sube el valor para acercar entre sí las curvas del hilo en espiral.|ارفع القيمة لتقريب منحنيات الخيط الحلزوني.
+Troque o sinal para inverter a onda ao longo da fita.|Change the sign to reverse the wave along the ribbon.|改变符号可以使得波沿着带状结构反向流动。|रिबन पर तरंग की दिशा पलटने के लिए मान का चिह्न बदलें।|Invierte el signo para cambiar el sentido de la onda que recorre la cinta.|غيّر الإشارة لعكس اتجاه الموجة على امتداد الشريط.
+Muda o desvio lateral que acompanha a fita.|Change the sideways offset that follows the ribbon.|更改与光条相关的横向偏移量。|रिबन के साथ चलने वाला पार्श्व खिसकाव बदलें।|Cambia el desplazamiento lateral que acompaña a la cinta.|غيّر الإزاحة الجانبية التي تتبع الشريط.
+Ajusta a espessura da fita antes da reação ao áudio.|Set the ribbon thickness before it reacts to the sound.|在光带对声音产生反应之前，先设定好光带的厚度。|आवाज़ का असर होने से पहले रिबन की मोटाई तय करें।|Ajusta el grosor de la cinta antes de que reaccione al audio.|حدّد سُمك الشريط قبل استجابته للصوت.
+Controla a espessura acrescentada pela energia de cada faixa.|Set how much thickness the energy of each frequency band adds.|设置每个频率段的能量增加的厚度。|तय करें कि हर आवृत्ति बैंड की ऊर्जा से मोटाई कितनी बढ़े।|Controla cuánto grosor añade la energía de cada banda.|حدّد مقدار الزيادة في السُّمك بفعل طاقة كل نطاق ترددي.
+Controla a espessura acrescentada pela energia dos graves.|Set how much thickness the low frequencies add.|设置低频信号增加的厚度。|तय करें कि निचली आवृत्तियों से मोटाई कितनी बढ़े।|Controla cuánto grosor añade la energía de los graves.|حدّد مقدار الزيادة في السُّمك بفعل الترددات المنخفضة.
+Aumente para aproximar as nervuras luminosas.|Increase to bring the glowing ribs closer together.|调高此值，缩小发光脉络之间的距离。|चमकती धारियों को पास लाने के लिए मान बढ़ाएँ।|Sube el valor para acercar entre sí las nervaduras luminosas.|ارفع القيمة لتقريب الأضلاع المتوهّجة.
+Muda o espaço entre a fita e o rastro com memória ligada.|Set the gap between the ribbon and its trail when memory is on.|启用记忆功能时，调节丝带和拖尾之间的距离。|मेमोरी चालू होने पर रिबन और उसके पीछे की लकीर के बीच की दूरी तय करें।|Cambia la distancia entre la cinta y la estela cuando la memoria está activada.|حدّد الفجوة بين الشريط وخطوطه، عندما يكون الذاكرة مفعلة.
+Valores altos fazem a luz difusa sumir mais perto do rastro.|Higher values make the diffuse light fade closer to the trail.|数值越大，漫射光消失的位置就越靠近拖尾。|मान बढ़ाने पर फैली हुई रोशनी लकीर के पास ही फीकी पड़ जाती है।|Con valores altos, la luz difusa se desvanece más cerca de la estela.|تجعل القيم الأعلى الضوء المنتشر يتلاشى على مسافة أقرب إلى الأثر.
+Tinge a região atrás da fita.|Tint the area behind the ribbon.|给丝带后面的区域上色。|रिबन के पीछे का रंग बदलें।|Tiñe la zona detrás de la cinta.|لوّن المنطقة خلف الشريط.
+Muda a cor do brilho próximo ao centro.|Change the color of the glow near the center.|改变中心附近的光晕颜色。|केंद्र के पास की चमक का रंग बदलें।|Cambia el color del brillo cerca del centro.|غيّر لون التوهّج قرب المركز.
+Tinge a luz fina nas bordas da fita.|Tint the thin line of light along the ribbon edges.|为丝带边缘的细光线着色。|रिबन के किनारों पर रोशनी की बारीक रेखा का रंग बदलें।|Tiñe la fina línea de luz de los bordes de la cinta.|لوّن خط الضوء الرفيع على طول حواف الشريط.
+Escolhe entre espectro ao vivo, ecos e histórico de cinco segundos.|Choose the live spectrum, echoes or five seconds of history.|选择实时频谱、回声或最近五秒的历史记录。|लाइव स्पेक्ट्रम, गूँज या पिछले पाँच सेकंड का रिकॉर्ड चुनें।|Elige entre el espectro en tiempo real, los ecos y el historial de cinco segundos.|اختر عرضًا مباشرًا للطيف أو أصداءه أو سجلّ آخر خمس ثوانٍ.
+Acentua a torção da faixa espiral.|Increase the twist of the spiral ribbon.|增加螺旋带状物的扭转程度。|सर्पिल पट्टी की ऐंठन बढ़ाएँ।|Acentúa la torsión de la cinta en espiral.|زِد التواء الشريط الحلزوني.
+Realça a separação das cores na espiral.|Make the color separation in the spiral more pronounced.|使螺旋线中的颜色分离效果更加明显。|सर्पिल में रंगों का अंतर उभारें।|Realza la separación de los colores en la espiral.|أبرز انفصال الألوان في اللولب.
+Muda o número de voltas da espiral.|Change the number of turns in the spiral.|调节螺旋的圈数。|सर्पिल के घुमावों की संख्या बदलें।|Cambia el número de vueltas de la espiral.|غيّر عدد لفّات اللولب.
+Mude o sentido da rotação ou pare a espiral em zero.|Reverse the rotation or set the value to zero to stop the spiral.|反转旋转或将数值设置为零以停止螺旋运动。|घुमाव की दिशा बदलें या सर्पिल को रोकने के लिए मान शून्य करें।|Cambia el sentido del giro o pon el valor en cero para detener la espiral.|اعكس اتجاه الدوران أو اضبط القيمة على الصفر لإيقاف اللولب.
+Aumenta a resposta do relevo da cóclea ao espectro.|Make the surface of the cochlea more responsive to the spectrum.|使耳蜗的表面对不同的频率更加敏感。|कॉक्लिया की उभरी सतह पर स्पेक्ट्रम का असर बढ़ाएँ।|Aumenta la respuesta del relieve de la cóclea al espectro.|زِد استجابة تضاريس القوقعة للطيف.
+Define o giro base da cena fora da variante com câmera fixa.|Set the base rotation of the scene except in the fixed camera variant.|设置场景的基础旋转角度，但固定摄像机模式下的设置除外。|स्थिर कैमरे वाले रूप को छोड़कर दृश्य की मूल घूर्णन गति तय करें।|Define el giro base de la escena, salvo en la variante de cámara fija.|حدّد دورة الدوران الأساسية للعرض، باستثناء حالة الكاميرا الثابتة.
+Define a duração representada pelas camadas sucessivas do histórico.|Set the time span represented by successive layers of history.|设置由连续的历史层所表示的时间跨度。|तय करें कि पिछली परतें कुल कितना समय दिखाएँ।|Define el intervalo de tiempo que representan las capas sucesivas del historial.|حدّد المدة التي تمثّلها طبقات السجلّ المتتالية.
+Ajusta quanto a cóclea balança nas vistas sem ângulo fixo.|Set how far the cochlea sways in views with a variable angle.|通过可变的角度设置耳蜗在视图中摇晃的幅度。|जिन दृश्यों का कोण तय नहीं है, उनमें कॉक्लिया का झूलना घटाएँ या बढ़ाएँ।|Ajusta cuánto se balancea la cóclea en las vistas sin ángulo fijo.|حدّد مدى تحرك القوقعة في الزاوية المختلفة.
+Muda a velocidade da oscilação nas vistas sem ângulo fixo.|Change the sway speed in views with a variable angle.|在具有可变角度的视图中，更改摇曳速度。|जिन दृश्यों का कोण तय नहीं है, उनमें झूलने की गति बदलें।|Cambia la velocidad de oscilación en las vistas sin ángulo fijo.|غيّر سرعة الحركة في الرؤوس، باستخدام زاوية متغيرة.
+Aumente para reduzir o espaço vertical entre os ladrilhos de todo o histórico.|Increase to reduce the vertical gaps between tiles throughout the history.|增加这个数值，以减少历史过程中瓷砖之间的垂直间隙。|सभी पिछली परतों में टाइलों के बीच की लंबवत दूरी घटाने के लिए मान बढ़ाएँ।|Sube el valor para reducir el espacio vertical entre las baldosas de todo el historial.|زِد هذه الفجوة العمودية بين الألواح المختلفة، من أجل تقليل الفجوة بشكل كبير.
+Muda o ritmo do padrão alternado. As linhas anteriores também mudam durante o arrasto.|Change the rhythm of the alternating pattern. Previous rows also change as you drag.|调节交替图案的节奏。拖动时，之前的各行也会随之变化。|बारी-बारी से बदलते पैटर्न की लय बदलें। खींचते समय पिछली पंक्तियाँ भी बदलती हैं।|Cambia el ritmo del patrón alterno. Las líneas anteriores también cambian al arrastrar.|غيّر إيقاع النمط المتناوب. تتغيّر الخطوط السابقة أيضًا أثناء السحب.
+Muda a intensidade da resposta. Zero elimina essa contribuição.|Adjust the response strength. Zero removes this contribution.|调整响应强度。设为零可关闭这项影响。|प्रतिक्रिया की तीव्रता बदलें। मान शून्य करने पर यह असर बंद हो जाता है।|Cambia la intensidad de la respuesta. En cero, se anula esta contribución.|اضبط قوة الاستجابة. يلغي الصفر هذه المساهمة.
+Aumenta ou reduz a amplitude do movimento. Valores negativos invertem o efeito.|Increase or decrease the range of motion. Negative values reverse the effect.|调节运动幅度。负值可反转效果。|गति का आयाम घटाएँ या बढ़ाएँ। ऋणात्मक मान से असर उलट जाता है।|Aumenta o reduce la amplitud del movimiento. Los valores negativos invierten el efecto.|زِد نطاق الحركة أو قلّله. تعكس القيم السالبة التأثير.
+Muda a frequência da rotação do quadro.|Set how often the frame rotates.|调节画面旋转的频率。|फ़्रेम के घूमने की आवृत्ति बदलें।|Cambia la frecuencia de rotación del fotograma.|غيّر تردّد دوران الإطار.
+Valores maiores afinam a transição de cada foco para a rede de fora.|Higher values narrow the transition from each focal point to the outer network.|更高的数值会缩小每个焦点与外部网络之间的过渡范围。|मान बढ़ाने पर हर केंद्र और बाहरी जाल के बीच बदलाव का क्षेत्र पतला हो जाता है।|Los valores altos estrechan la transición entre cada foco y la red exterior.|تُضيّق القيم الأعلى منطقة الانتقال من كل بؤرة إلى الشبكة الخارجية.
+Altera a força comum das três torções. Valores negativos invertem a torção.|Set the strength of all three twists. Negative values reverse the twist.|同时调节三处扭转的强度。负值可反转扭转方向。|तीनों ऐंठनों की तीव्रता एक साथ बदलें। ऋणात्मक मान से दिशा पलट जाती है।|Cambia la intensidad de las tres torsiones a la vez. Los valores negativos invierten su sentido.|حدّد شدة الالتواءات الثلاثة. تعكس القيم السالبة اتجاه الالتواء.
+Abre ou fecha a área que se move nos dois primeiros focos.|Expand or shrink the moving area around the first two focal points.|放大或缩小前两个焦点周围的移动区域。|पहले दो केंद्रों में गतिशील क्षेत्र फैलाएँ या सिकोड़ें।|Amplía o reduce la zona que se mueve en los dos primeros focos.|وسّع أو تقليص المنطقة المحيطة بالنقطتين المحوريتين الأوليين.
+Abre ou fecha a área que se move no terceiro foco.|Expand or shrink the moving area around the third focal point.|扩大或缩小第三个焦点周围的移动区域。|तीसरे केंद्र में गतिशील क्षेत्र फैलाएँ या सिकोड़ें।|Amplía o reduce la zona que se mueve en el tercer foco.|وسّع أو تقليص المنطقة المتحركة حول النقطة الثالثة المستهدفة.
+Quanto menor o divisor, mais o rastro muda de escala nas bordas.|Smaller divisors increase the change in scale of the trail near the edges.|除数越小，拖尾在边缘处的缩放幅度越大。|भाजक जितना छोटा होगा, किनारों पर लकीर का आकार उतना ही बदलेगा।|Cuanto menor sea el divisor, más cambiará de escala la estela en los bordes.|كلما صغر المقسوم عليه، زاد تغيّر مقياس الأثر عند الحواف.
+Quanto menor o divisor, mais a malha gira nas bordas. Valores negativos invertem a torção.|Smaller divisors make the mesh rotate more at the edges. Negative values reverse the twist.|除数越小，网格在边缘处的旋转幅度越大。负值可反转扭转方向。|भाजक जितना छोटा होगा, किनारों पर जाल उतना ही घूमेगा। ऋणात्मक मान से ऐंठन की दिशा पलट जाती है।|Cuanto menor sea el divisor, más girará la malla en los bordes. Los valores negativos invierten la torsión.|تزيد القواسم الأصغر دوران الشبكة عند الحواف. تعكس القيم السالبة اتجاه الالتواء.
+Move o ponto inicial da órbita polar.|Shift the starting point of the polar orbit.|改变极地轨道的起始点。|ध्रुवीय कक्षा का शुरुआती बिंदु खिसकाएँ।|Desplaza el punto de partida de la órbita polar.|أزِح نقطة بداية المدار القطبي.
+Move a posição inicial do giro.|Shift the starting angle of rotation.|改变旋转的起始角度。|घुमाव की शुरुआती स्थिति बदलें।|Desplaza la posición inicial del giro.|غيّر زاوية بدء الدوران.
+Valores maiores exigem um ataque mais forte para disparar o efeito.|Higher values require a stronger audio attack to trigger the effect.|数值越大，触发效果所需的起音就越强。|मान बढ़ाने पर असर शुरू करने के लिए ध्वनि का ज़्यादा तेज़ उभार चाहिए।|Con valores más altos hace falta un ataque más fuerte para activar el efecto.|تتطلب القيم الأعلى بداية صوتية أقوى لتشغيل التأثير.
+Inverte ou acelera a progressão que continua em silêncio.|Reverse or speed up the motion that continues in silence.|逆转或加速那持续无声的运动。|खामोशी में भी जारी रहने वाली गति की दिशा पलटें या गति बढ़ाएँ।|Invierte o acelera el avance que continúa en silencio.|اعكس اتجاه الحركة المستمرة في غياب الصوت أو سرّعها.
+Muda a posição em torno da qual o vitral pulsa.|Change the position around which the stained glass pulses.|改变玻璃彩绘图案的振动位置。|वह बिंदु बदलें जिसके चारों ओर रंगीन काँच धड़कता है।|Cambia el punto alrededor del cual pulsa el vitral.|غيّر الموضع الذي ينبض حوله الزجاج المعشّق.
+Valores altos espaçam os pulsos. Zero desliga a pulsação.|Higher values space the pulses farther apart. Zero stops the pulsing.|数值越大，脉冲间隔越长。设为零可关闭脉动。|मान बढ़ाने पर धड़कनों का अंतर बढ़ता है। शून्य पर धड़कन बंद हो जाती है।|Los valores altos separan los pulsos. En cero, la pulsación se desactiva.|تزيد القيم الأعلى المسافة بين النبضات. يوقف الصفر النبض.
+Observe o desvio horizontal do rastro.|Watch the trail shift horizontally.|观察轨迹在水平方向上的变化。|लकीर का क्षैतिज खिसकाव देखें।|Observa el desplazamiento horizontal de la estela.|راقب إزاحة الأثر أفقيًا.
+Observe o desvio vertical do rastro.|Watch the trail shift vertically.|观察轨迹的垂直变化。|लकीर का लंबवत खिसकाव देखें।|Observa el desplazamiento vertical de la estela.|راقب إزاحة الأثر عموديًا.
+Controla o quanto a ondulação deforma as faixas de calor.|Set how much the ripples distort the heat bands.|调节波动对热浪条纹的扭曲程度。|तय करें कि लहरें गर्मी की पट्टियों का आकार कितना बदलें।|Controla la deformación de las franjas de calor causada por la ondulación.|حدّد مدى تشويه الذي تسببه هذه الاضطرابات في شرائط الحرارة.
+Valores maiores adensam as ondas de calor ao longo da largura.|Increase to fit more heat waves across the width.|数值越大，横向分布的热浪就越密集。|मान बढ़ाने पर चौड़ाई में गर्मी की लहरें पास-पास आती हैं।|Los valores altos concentran más ondas de calor a lo ancho de la imagen.|زِد الحجم لكي يتمكن من التعامل مع موجات الحرارة المختلفة.
+Move a separação vertical da região mais torcida e expandida.|Move the vertical boundary of the area with the most twist and expansion.|移动那个具有最大扭曲和扩张的区域的垂直边界。|सबसे ज़्यादा मुड़े और फैले हिस्से की लंबवत सीमा खिसकाएँ।|Desplaza en vertical el límite de la zona más retorcida y expandida.|حرّك الحدّ العمودي للمنطقة الأشد التواءً وتمدّدًا.
+Expande ou comprime a metade superior das faixas.|Expand or compress the upper half of the bands.|展开或压缩带子的上半部分。|पट्टियों के ऊपरी आधे हिस्से को फैलाएँ या सिकोड़ें।|Expande o comprime la mitad superior de las franjas.|وسّع أو ضغط النصف العلوي من الأربطة.
+Aumenta ou reduz a respiração do rastro.|Adjust how much the trail expands and contracts.|调节拖尾的呼吸起伏幅度。|लकीर के लयबद्ध फैलाव और सिकुड़न की तीव्रता बदलें।|Aumenta o reduce el efecto de respiración de la estela.|اضبط مقدار التمدد والانكماش الذي يحدث في المسار.
+Altera a intensidade da torção da nebulosa. Valores negativos invertem a torção.|Adjust the strength of the twist in the nebula. Negative values reverse the twist.|调节星云扭转的强度。负值可反转扭转方向。|नीहारिका की ऐंठन बदलें। ऋणात्मक मान से दिशा पलट जाती है।|Cambia la intensidad de la torsión de la nebulosa. Los valores negativos invierten su sentido.|اضبط شدة الالتواء في السديم. تعكس القيم السالبة اتجاه الالتواء.
+Altera a fase e a sensibilidade do giro à taxa de quadros.|Change the rotation phase and its sensitivity to the frame rate.|改变旋转相位及其对帧率的敏感度。|घुमाव का फ़ेज़ और फ़्रेम दर के प्रति उसकी संवेदनशीलता बदलें।|Cambia la fase del giro y su sensibilidad a la frecuencia de fotogramas.|غيّر مرحلة الدوران، بالإضافة إلى حساسية هذه المرحلة لسرعة الإطار.
+Muda o intervalo mínimo entre dois disparos.|Set the shortest interval between two triggers.|设置两个触发事件之间的最短时间间隔。|दो बार असर शुरू होने के बीच का न्यूनतम अंतराल बदलें।|Cambia el intervalo mínimo entre dos activaciones.|غيّر أقصر فاصل زمني بين انطلاقين متتاليين للتأثير.
+Intensidade da onda horizontal que deforma a malha.|Strength of the horizontal wave that distorts the mesh.|扭曲网格的水平波的强度。|जाल का आकार बदलने वाली क्षैतिज तरंग की तीव्रता।|Intensidad de la onda horizontal que deforma la malla.|شدة الموجة الأفقية التي تشوّه الشبكة.
+Intensidade da onda vertical que deforma a malha.|Strength of the vertical wave that distorts the mesh.|扭曲网格的垂直波的强度。|जाल का आकार बदलने वाली लंबवत तरंग की तीव्रता।|Intensidad de la onda vertical que deforma la malla.|شدة الموجة العمودية التي تشوّه الشبكة.
+Muda o espaçamento horizontal das ondas da malha.|Change the horizontal spacing of the waves in the mesh.|请调整网格中波浪的水平间距。|जाल की तरंगों के बीच क्षैतिज दूरी बदलें।|Cambia el espaciado horizontal de las ondas de la malla.|غيّر المسافة الأفقية بين موجات الشبكة.
+Muda o espaçamento vertical das ondas da malha.|Change the vertical spacing of the waves in the mesh.|请调整网格中波浪的垂直间距。|जाल की तरंगों के बीच लंबवत दूरी बदलें।|Cambia el espaciado vertical de las ondas de la malla.|غيّر المسافة العمودية بين موجات الشبكة.
+Controla quanto a distância ao centro muda o zoom.|Set how much the zoom changes with distance from the center.|调节距中心的距离对缩放的影响。|तय करें कि केंद्र से दूरी का ज़ूम पर कितना असर हो।|Controla cuánto varía el zoom con la distancia al centro.|تحكّم في مدى تغيّر التكبير تبعًا للمسافة عن المركز.
+Aproxima ou espaça os anéis de zoom.|Move the zoom rings closer together or farther apart.|调节各缩放环的间距。|ज़ूम के छल्लों को पास लाएँ या दूर करें।|Acerca o separa los anillos de zoom.|قرّب حلقات التكبير أو باعد بينها.
+Muda a contribuição dos graves para o passeio lateral.|Adjust how much the low frequencies contribute to sideways motion.|调整低频信号对横向运动的贡献程度。|दाएँ-बाएँ की गति पर बास का असर बदलें।|Cambia cuánto influyen los graves en el recorrido lateral.|اضبط مساهمة الترددات المنخفضة في الحركة الجانبية.
+Muda a contribuição dos agudos para o passeio lateral.|Adjust how much the high frequencies contribute to sideways motion.|调整高频信号对横向运动的贡献程度。|दाएँ-बाएँ की गति पर ऊँची आवृत्तियों का असर बदलें।|Cambia cuánto influyen los agudos en el recorrido lateral.|اضبط مساهمة الترددات العالية في الحركة الجانبية.
+Muda a altura de repouso da figura antes da resposta ao áudio.|Set the resting height of the shape before it reacts to sound.|在物体对声音产生反应之前，先设定其静止状态下的高度。|ऑडियो का असर होने से पहले आकृति की ऊँचाई बदलें।|Cambia la altura de la figura en reposo antes de que responda al audio.|حدّد ارتفاع الشكل في حالة السكون قبل استجابته للصوت.
+Altera a rapidez das mudanças no número de pétalas.|Set how fast the number of petals changes.|设置花瓣数量变化的速率。|पंखुड़ियों की संख्या बदलने की रफ़्तार तय करें।|Cambia la rapidez con que varía el número de pétalos.|غيّر سرعة تبدّل عدد البتلات.
+Muda a expansão radial das pétalas em reação à batida.|Set how far the petals expand outward on each beat.|设定每个节拍时，花瓣向外扩展的距离。|बीट पर पंखुड़ियाँ केंद्र से कितनी फैलें, यह तय करें।|Cambia cuánto se expanden los pétalos en sentido radial con cada golpe del ritmo.|حدّد مدى تمدّد البتلات إلى الخارج مع كل نبضة إيقاعية.
+Muda a profundidade da deformação que permanece entre as batidas.|Set how much distortion remains between beats.|设置节拍之间剩余的失真程度。|बीट के बीच बनी रहने वाली विकृति की गहराई बदलें।|Cambia la profundidad de la deformación que permanece entre los golpes del ritmo.|حدّد مقدار التشوّه المتبقي بين النبضات الإيقاعية.
+Aproxima ou espaça os anéis da coroa que permanece.|Move the rings of the lingering crown closer together or farther apart.|调节常驻光冠中各圆环的间距。|बचे हुए मुकुट के छल्लों को पास लाएँ या दूर करें।|Acerca o separa los anillos de la corona que permanece visible.|قرّب حلقات التاج المتبقي أو باعد بينها.
+Altera a intensidade da oscilação de direção de cada peixe.|Adjust how much each fish sways as it swims.|调整每条鱼在游动时摇晃的幅度。|हर मछली की दिशा में उतार-चढ़ाव की तीव्रता बदलें।|Cambia cuánto oscila la dirección de cada pez.|اضبط مقدار الإزاحة التي تحدثها كل سمكة أثناء السباحة.
+Altera a força que move o cardume na direção de cada peixe.|Set how strongly the school of fish follows each individual fish.|设定“鱼群”对每只个体鱼儿的跟随力度。|हर मछली की दिशा में झुंड को खींचने वाला बल बदलें।|Cambia la fuerza con que cada pez atrae al resto del banco.|حدّد مدى قوة انضباط مدرسة الأسماك في تطبيق القواعد على كل سمكة على حدة.
+Afasta os polos da torção em volta das bolas e alarga a área afetada. Zero junta os polos. Valores negativos amortecem a torção.|Move the centers of the twists around the balls farther apart to widen the affected area. Zero brings the centers together. Negative values dampen the twist.|拉开球体周围的扭转中心，扩大影响范围。设为零时各中心重合，负值会减弱扭转。|गेंदों के आसपास ऐंठन के ध्रुव दूर करके प्रभावित क्षेत्र बढ़ाएँ। शून्य पर ध्रुव मिलते हैं। ऋणात्मक मान ऐंठन घटाते हैं।|Separa los polos de torsión alrededor de las bolas y amplía la zona afectada. En cero, los polos se juntan. Los valores negativos amortiguan la torsión.|باعد بين مراكز الالتواءات حول الكرات لتوسيع المنطقة المتأثرة. يقرّب الصفر المراكز. تخفّف القيم السالبة الالتواء.
+Muda a torção do rastro ao redor de uma das bolas em movimento. Zero apaga essa torção e valores negativos trocam seu sentido.|Adjust the twist of the trail around one moving ball. Zero removes the twist and negative values reverse it.|调节拖尾在其中一个运动小球周围的扭转程度。设为零可消除扭转，负值可反转方向。|एक चलती गेंद के आसपास लकीर की ऐंठन बदलें। शून्य पर ऐंठन रुकती है और ऋणात्मक मान पर दिशा पलटती है।|Cambia la torsión de la estela alrededor de una de las bolas en movimiento. En cero, se anula la torsión. Los valores negativos invierten su sentido.|اضبط التواء الأثر حول إحدى الكرتين المتحركتين. يلغي الصفر الالتواء وتعكس القيم السالبة اتجاهه.
+Muda a torção do rastro ao redor da outra bola em movimento. Zero apaga essa torção e valores negativos trocam seu sentido.|Adjust the twist of the trail around the other moving ball. Zero removes the twist and negative values reverse it.|调节拖尾在另一个运动小球周围的扭转程度。设为零可消除扭转，负值可反转方向。|दूसरी चलती गेंद के आसपास लकीर की ऐंठन बदलें। शून्य पर ऐंठन रुकती है और ऋणात्मक मान पर दिशा पलटती है।|Cambia la torsión de la estela alrededor de la otra bola en movimiento. En cero, se anula la torsión. Los valores negativos invierten su sentido.|اضبط التواء الأثر حول الكرة المتحركة الأخرى. يلغي الصفر الالتواء وتعكس القيم السالبة اتجاهه.
+Muda a força das ondas circulares a partir do centro.|Adjust the strength of the circular waves spreading from the center.|调整从中心扩散出来的圆形波的强度。|केंद्र से निकलने वाली गोल तरंगों की तीव्रता बदलें।|Cambia la intensidad de las ondas circulares que parten del centro.|اضبط شدة الموجات الدائرية التي تنتشر من المركز.
+Muda a distância entre faixas de distorção radial.|Change the spacing between bands of radial distortion.|改变径向畸变各带之间的间距。|केंद्र से फैलती विकृति की पट्टियों के बीच दूरी बदलें।|Cambia la distancia entre las franjas de distorsión radial.|غيّر المسافة بين أشرطة التشوّه الشعاعي.
+Muda quantas dobras do rastro aparecem por volta.|Set how many folds appear in the trail per turn.|调节拖尾每转一圈出现的褶皱数量。|हर चक्कर में लकीर की तहों की संख्या बदलें।|Cambia cuántos pliegues de la estela aparecen en cada vuelta.|غيّر عدد طيّات الأثر التي تظهر في كل دورة.
+Gira a orientação das dobras em torno do centro.|Rotate the folds around the center.|将折痕围绕中心旋转。|केंद्र के चारों ओर तहों की दिशा घुमाएँ।|Gira los pliegues alrededor del centro.|أدِر الطيّات حول المركز لتغيير اتجاهها.
+Muda quanto a malha gira no rastro. Valores negativos invertem a torção.|Change how much the mesh rotates within the trail. Negative values reverse the twist.|调节网格在拖尾中的旋转幅度。负值可反转扭转方向。|लकीर में जाल का घुमाव बदलें। ऋणात्मक मान से ऐंठन की दिशा पलट जाती है।|Cambia cuánto gira la malla en la estela. Los valores negativos invierten la torsión.|غيّر مدى دوران الشبكة داخل الأثر. تعكس القيم السالبة اتجاه الالتواء.
+Muda o quanto as faixas se aproximam ou se afastam.|Set how far the bands move together or apart.|设置带状物之间的间距，即带状物会相互靠近或分离的距离。|पट्टियाँ एक-दूसरे के कितने पास या दूर जाएँ, यह बदलें।|Cambia cuánto se acercan o se separan las franjas.|حدّد مدى تقارب الأشرطة أو تباعدها.
+Muda a velocidade da oscilação horizontal da torção.|Set the speed of the horizontal oscillation of the twist.|调节扭转的水平振荡速度。|ऐंठन के क्षैतिज दोलन की गति बदलें।|Cambia la velocidad de oscilación horizontal de la torsión.|اضبط سرعة الاهتزاز الأفقي للعنصر المُحرك.
+Muda a velocidade da oscilação vertical da torção.|Set the speed of the vertical oscillation of the twist.|调节扭转的垂直振荡速度。|ऐंठन के लंबवत दोलन की गति बदलें।|Cambia la velocidad de oscilación vertical de la torsión.|اضبط سرعة الاهتزاز العمودي للجزء الملتوي.
+Muda a velocidade da oscilação horizontal da deriva lateral.|Set the speed of the horizontal oscillation of the sideways drift.|设置横向漂移的水平振荡速度。|पार्श्व खिसकाव के क्षैतिज दोलन की गति बदलें।|Cambia la velocidad de oscilación horizontal de la deriva lateral.|حدّد سرعة التذبذب الأفقي للانجراف الجانبي.
+Muda a velocidade da oscilação vertical da deriva lateral.|Set the speed of the vertical oscillation of the sideways drift.|设置横向漂移的垂直振荡速度。|पार्श्व खिसकाव के लंबवत दोलन की गति बदलें।|Cambia la velocidad de oscilación vertical de la deriva lateral.|حدّد سرعة التذبذب العمودي للانجراف الجانبي.
+Muda a velocidade da oscilação horizontal da deriva vertical.|Set the speed of the horizontal oscillation of the vertical drift.|设置垂直漂移水平振荡的速度。|लंबवत खिसकाव के क्षैतिज दोलन की गति बदलें।|Cambia la velocidad de oscilación horizontal de la deriva vertical.|حدّد سرعة التذبذب الأفقي للانجراف العمودي.
+Muda a velocidade da oscilação vertical da deriva vertical.|Set the speed of the vertical oscillation of the vertical drift.|设置垂直漂移的垂直振荡速度。|लंबवत खिसकाव के लंबवत दोलन की गति बदलें।|Cambia la velocidad de oscilación vertical de la deriva vertical.|حدّد سرعة التذبذب العمودي للانجراف العمودي.
+Muda a velocidade da oscilação horizontal do zoom.|Set the speed of the horizontal oscillation of the zoom.|设置变焦水平振荡的速度。|ज़ूम के क्षैतिज दोलन की गति बदलें।|Cambia la velocidad de oscilación horizontal del zoom.|حدّد سرعة التذبذب الأفقي للتكبير.
+Muda a velocidade da oscilação vertical do zoom.|Set the speed of the vertical oscillation of the zoom.|设置变焦过程中垂直振荡的速度。|ज़ूम के लंबवत दोलन की गति बदलें।|Cambia la velocidad de oscilación vertical del zoom.|حدّد سرعة التذبذب العمودي للتكبير.
+Afasta os centros das torções e amplia a região afetada.|Move the centers of the twists farther apart to expand the affected area.|将扭转动作的中心位置进一步拉开，以扩大受影响的区域。|ऐंठन के केंद्रों को दूर ले जाकर प्रभावित क्षेत्र बढ़ाएँ।|Separa los centros de torsión y amplía la zona afectada.|باعد بين مراكز الالتواءات لتوسيع المنطقة المتأثرة.
+Muda quanto o rastro se enrola ao redor do centro móvel. Valores negativos invertem a torção.|Change how tightly the trail wraps around the moving center. Negative values reverse the twist.|调节拖尾缠绕移动中心的程度。负值可反转扭转方向。|चलते केंद्र के आसपास लकीर का लिपटाव बदलें। ऋणात्मक मान से ऐंठन की दिशा पलट जाती है।|Cambia cuánto se enrolla la estela alrededor del centro móvil. Los valores negativos invierten la torsión.|غيّر مدى التفاف الأثر حول المركز المتحرك. تعكس القيم السالبة اتجاه الالتواء.
+Muda quão rápida é a transição entre a região torcida e o resto do rastro.|Set how quickly the twisted area blends into the rest of the trail.|调节扭转区域与其余拖尾之间的过渡速度。|मुड़े हिस्से से बाकी लकीर तक बदलाव की रफ़्तार तय करें।|Cambia la rapidez de la transición entre la zona retorcida y el resto de la estela.|حدّد مدى سرعة اندماج المنطقة الملتوية مع باقي المسار.
+Muda a distância que o círculo percorre em relação ao centro.|Change how far the circle travels from the center.|改变圆形从中心到边缘的位移距离。|केंद्र के सापेक्ष वृत्त की तय की गई दूरी बदलें।|Cambia la distancia que recorre el círculo respecto al centro.|غيّر المسافة التي تقطعها الدائرة بالنسبة إلى المركز.
+Muda a força ao redor do primeiro centro móvel.|Adjust the force around the first moving center.|调整第一个移动中心周围的力道。|पहले चलते केंद्र के आसपास का बल बदलें।|Cambia la fuerza alrededor del primer centro móvil.|اضبط القوة المحيطة بالمركز الأول الذي يتحرك.
+Muda a força ao redor do segundo centro móvel.|Adjust the force around the second moving center.|调整第二个移动中心周围的力道。|दूसरे चलते केंद्र के आसपास का बल बदलें।|Cambia la fuerza alrededor del segundo centro móvil.|اضبط القوة المحيطة بالمركز الثاني المتحرك.
+Vira o rastro ao redor do primeiro centro móvel.|Turn the trail around the first moving center.|让拖尾绕第一个移动中心旋转。|पहले चलते केंद्र के चारों ओर लकीर घुमाएँ।|Gira la estela alrededor del primer centro móvil.|أدِر الأثر حول المركز المتحرّك الأول.
+Vira o rastro ao redor do segundo centro móvel.|Turn the trail around the second moving center.|让拖尾绕第二个移动中心旋转。|दूसरे चलते केंद्र के चारों ओर लकीर घुमाएँ।|Gira la estela alrededor del segundo centro móvil.|أدِر الأثر حول المركز المتحرّك الثاني.
+Controla o avanço contínuo da espiral. Zero para o giro.|Set the continuous motion of the spiral. Zero stops the rotation.|控制螺旋连续变化的速度。设为零时停止旋转。|सर्पिल की निरंतर गति बदलें। शून्य पर घुमाव रुकता है।|Controla el avance continuo de la espiral. En cero, el giro se detiene.|حدّد حركة اللولب المستمرة. يوقف الصفر الدوران.
+Aumenta ou reduz a região afetada ao redor do centro móvel.|Expand or shrink the affected area around the moving center.|扩大或缩小移动中心周围的受影响区域。|चलते केंद्र के आसपास प्रभावित क्षेत्र बढ़ाएँ या घटाएँ।|Amplía o reduce la zona afectada alrededor del centro móvil.|وسّع أو تقليص المنطقة المصابة حول مركز الحركة.
+Altera a força com que a região torcida acompanha o centro móvel. Valores negativos invertem a torção.|Set how closely the twisted area follows the moving center. Negative values reverse the twist.|调节扭转区域跟随移动中心的力度。负值可反转扭转方向。|तय करें कि मुड़ा हिस्सा चलते केंद्र के साथ कितनी मजबूती से चले। ऋणात्मक मान से ऐंठन की दिशा पलट जाती है।|Cambia la fuerza con que la zona retorcida sigue al centro móvil. Los valores negativos invierten la torsión.|حدّد مدى تتبّع المنطقة الملتوية للمركز المتحرك. تعكس القيم السالبة اتجاه الالتواء.
+Endurece ou suaviza a transição na borda da região torcida.|Sharpen or soften the transition at the edge of the twisted area.|在扭曲区域的边缘处，调整过渡效果的强度，使其更加柔和或锐利。|मुड़े हिस्से के किनारे पर बदलाव को तीखा या मुलायम बनाएँ।|Hace más brusca o más suave la transición en el borde de la zona retorcida.|اجعل الانتقال عند حافة المنطقة الملتوية أكثر حدّة أو سلاسة.
+Alarga a área que a primeira órbita afeta.|Widen the area affected by the first orbit.|扩大第一轨道所覆盖的区域。|पहली कक्षा का असर बड़े क्षेत्र में फैलाएँ।|Amplía la zona afectada por la primera órbita.|وسّع المنطقة التي يؤثّر فيها المدار الأول.
+Alarga a área que a segunda órbita afeta.|Widen the area affected by the second orbit.|扩大第二轨道所覆盖的区域。|दूसरी कक्षा का असर बड़े क्षेत्र में फैलाएँ।|Amplía la zona afectada por la segunda órbita.|وسّع المنطقة التي يؤثّر فيها المدار الثاني.
+Alarga a área que a terceira órbita afeta.|Widen the area affected by the third orbit.|扩大第三轨道所影响的区域。|तीसरी कक्षा का असर बड़े क्षेत्र में फैलाएँ।|Amplía la zona afectada por la tercera órbita.|وسّع المنطقة التي يؤثّر فيها المدار الثالث.
+Muda a força com que os médios deformam a imagem.|Set how much the midrange frequencies distort the image.|调节中音引起的画面变形程度。|तय करें कि मध्य आवृत्तियाँ तस्वीर का आकार कितना बदलें।|Cambia la intensidad con que los medios deforman la imagen.|حدّد مقدار تشوّه الصورة بفعل الترددات المتوسطة.
+Muda a força com que os agudos deformam a imagem.|Set how much the high frequencies distort the image.|设置高频信号对图像扭曲的程度。|तय करें कि ऊँची आवृत्तियाँ तस्वीर का आकार कितना बदलें।|Cambia la intensidad con que los agudos deforman la imagen.|حدّد مقدار تشوّه الصورة بفعل الترددات العالية.
+Alarga a área onde o rastro acompanha o foco móvel.|Widen the area where the trail follows the moving focal point.|扩大拖尾跟随移动焦点的区域。|वह क्षेत्र बढ़ाएँ जहाँ लकीर चलते केंद्र के साथ चलती है।|Amplía la zona donde la estela sigue al foco móvil.|وسّع المنطقة التي يتبع فيها الأثر البؤرة المتحرّكة.
+Muda a torção em torno do foco móvel. Valores negativos invertem a torção.|Adjust the twist around the moving focal point. Negative values reverse the twist.|调节移动焦点周围的扭转程度。负值可反转扭转方向。|चलते केंद्र के आसपास ऐंठन बदलें। ऋणात्मक मान से दिशा पलट जाती है।|Cambia la torsión alrededor del foco móvil. Los valores negativos invierten su sentido.|اضبط الالتواء حول البؤرة المتحركة. تعكس القيم السالبة اتجاه الالتواء.
+Aproxima ou afasta as dobras laterais em torno do centro.|Move the side folds closer together or farther apart around the center.|调节中心两侧褶皱的间距。|केंद्र के दोनों ओर की तहों को पास लाएँ या दूर करें।|Acerca o aleja del centro los pliegues laterales.|قرّب الطيّات الجانبية حول المركز أو باعد بينها.
+Aproxima ou afasta as dobras verticais em torno do centro.|Move the vertical folds closer together or farther apart around the center.|调节中心上下褶皱的间距。|केंद्र के ऊपर और नीचे की तहों को पास लाएँ या दूर करें।|Acerca o aleja del centro los pliegues verticales.|قرّب الطيّات العمودية حول المركز أو باعد بينها.
+Muda o ritmo da ondulação vertical do rastro.|Change the rate of the vertical ripples in the trail.|调节拖尾纵向起伏的节奏。|लकीर की लंबवत तरंग की लय बदलें।|Cambia el ritmo de la ondulación vertical de la estela.|غيّر وتيرة التموّج العمودي للأثر.
+Quanto menor o divisor, maior o giro no ataque do grave. Valores negativos invertem a torção.|Smaller divisors increase rotation at the start of each bass note. Negative values reverse the twist.|除数越小，低音起音时的旋转幅度越大。负值可反转扭转方向。|भाजक छोटा होने पर बास के उभार से घुमाव बढ़ता है। ऋणात्मक मान से ऐंठन की दिशा पलट जाती है।|Cuanto menor sea el divisor, mayor será el giro con el ataque de los graves. Los valores negativos invierten la torsión.|تزيد القواسم الأصغر الدوران عند بداية كل نغمة جهيرة. وتعكس القيم السالبة اتجاه الالتواء.
+Muda a aproximação radial dos pilares.|Adjust the radial zoom of the pillars.|调整柱子的径向缩放比例。|खंभे केंद्र की ओर कितने पास आएँ, यह तय करें।|Cambia cuánto se acercan los pilares en sentido radial.|اضبط عرض العموديات بشكل دائري.
+Aproxima ou espaça as ondulações nos pilares.|Move the ripples on the pillars closer together or farther apart.|将柱子上产生的波纹移动得更近或更远。|खंभों की लहरों के बीच दूरी बदलें।|Acerca o separa las ondulaciones de los pilares.|قرّب التموجات على الأعمدة أو باعد بينها.
+Muda o quanto a ondulação transversal torce os pilares. Valores negativos invertem a torção.|Adjust how much the transverse wave twists the pillars. Negative values reverse the twist.|调节横波对柱体的扭转程度。负值可反转扭转方向。|आड़ी लहर से खंभों की ऐंठन बदलें। ऋणात्मक मान से दिशा पलट जाती है।|Cambia cuánto retuerce los pilares la ondulación transversal. Los valores negativos invierten la torsión.|اضبط مقدار التواء الأعمدة بفعل الموجة المستعرضة. تعكس القيم السالبة اتجاه الالتواء.
+Muda o espaçamento da torção na direção horizontal.|Change the horizontal spacing of the twists.|请调整这些扭曲部分的水平间距。|क्षैतिज दिशा में ऐंठन के बीच की दूरी बदलें।|Cambia el espaciado horizontal de la torsión.|غيّر التباعد الأفقي بين الالتواءات.
+Quanto menor o divisor, mais o zoom varia longe do centro.|Smaller divisors make the zoom vary more away from the center.|除数越小，远离中心处的缩放变化越大。|भाजक जितना छोटा होगा, केंद्र से दूर ज़ूम उतना ही ज़्यादा बदलेगा।|Cuanto menor sea el divisor, más variará el zoom lejos del centro.|كلما صغر المقسوم عليه، زاد تغيّر التكبير بعيدًا عن المركز.
+Quanto menor o divisor, mais os agudos deformam o rastro.|Smaller divisors let the high frequencies distort the trail more.|除数越小，高音对拖尾的扭曲程度越大。|भाजक जितना छोटा होगा, ऊँची आवृत्तियों से लकीर उतनी ही ज़्यादा बदलेगी।|Cuanto menor sea el divisor, más deformarán los agudos la estela.|تزيد القواسم الأصغر تشوّه الأثر بفعل الترددات العالية.
+Espaça ou aproxima os picos nos agudos. Zero desliga a pulsação.|Move the high-frequency peaks closer together or farther apart. Zero stops the pulsing.|调节高音峰值的间距。设为零可关闭脉动。|ऊँची आवृत्तियों के शिखरों के बीच दूरी बदलें। शून्य पर धड़कन रुक जाती है।|Separa o acerca los picos de los agudos. En cero, la pulsación se desactiva.|قرّب قمم الترددات العالية أو باعد بينها. يوقف الصفر النبض.
+Move verticalmente a transformação da onda.|Shift the wave transformation vertically.|垂直移动波浪变换的位置。|तरंग का रूपांतरण ऊपर या नीचे खिसकाएँ।|Desplaza en vertical la transformación de la onda.|أزِح التحوّل الموجي عموديًا.
+Move verticalmente a refração do fluido.|Shift the refraction of the fluid vertically.|垂直移动流体的折射效果。|तरल में प्रकाश का अपवर्तन ऊपर या नीचे खिसकाएँ।|Desplaza en vertical la refracción del fluido.|أزِح انكسار السائل عموديًا.
+Muda a intensidade da expansão ou contração do rastro.|Set how much the trail expands or contracts.|调节拖尾扩张或收缩的强度。|लकीर के फैलने या सिकुड़ने की तीव्रता बदलें।|Cambia la intensidad de la expansión o contracción de la estela.|غيّر شدة تمدّد الأثر أو انكماشه.
+Altera a intensidade do giro rápido. Valores negativos invertem a torção.|Set the strength of the fast rotation. Negative values reverse the twist.|调节快速旋转的强度。负值可反转扭转方向。|तेज़ घुमाव की तीव्रता बदलें। ऋणात्मक मान से ऐंठन की दिशा पलट जाती है।|Cambia la intensidad del giro rápido. Los valores negativos invierten la torsión.|حدّد شدة الدوران السريع. تعكس القيم السالبة اتجاه الالتواء.
+Muda a sensibilidade do giro rápido à taxa de quadros.|Set how sensitive the fast rotation is to the frame rate.|设置快速旋转功能对帧率的敏感程度。|फ़्रेम दर के प्रति तेज़ घुमाव की संवेदनशीलता बदलें।|Cambia la sensibilidad del giro rápido a la frecuencia de fotogramas.|حدّد مدى حساسية دقة الدوران السريعة مقابل معدل الإطارات.
+Muda a intensidade da contração radial.|Adjust the strength of the radial contraction.|调整径向收缩的强度。|केंद्र की ओर सिकुड़ने की तीव्रता बदलें।|Cambia la intensidad de la contracción radial.|اضبط قوة الانقباضات الشعاعية.
+Muda a intensidade da oscilação na rotação.|Adjust the strength of the oscillation in the rotation.|调整旋转过程中振动的强度。|घुमाव में उतार-चढ़ाव की तीव्रता बदलें।|Cambia la intensidad de la oscilación del giro.|اضبط شدة الاهتزازات في الدوران.
+Muda a sensibilidade da oscilação à taxa de quadros.|Set how sensitive the oscillation is to the frame rate.|设置振荡对帧率的敏感程度。|फ़्रेम दर के प्रति दोलन की संवेदनशीलता बदलें।|Cambia la sensibilidad de la oscilación a la frecuencia de fotogramas.|حدّد مدى حساسية هذه الاهتزازات مقابل معدل الإطار الزمني.
+Muda o quanto a região do núcleo gira. Valores negativos invertem a torção.|Set how far the core rotates. Negative values reverse the twist.|调节核心区域的旋转幅度。负值可反转扭转方向。|केंद्र का घुमाव बदलें। ऋणात्मक मान से ऐंठन की दिशा पलट जाती है।|Cambia cuánto gira la zona del núcleo. Los valores negativos invierten la torsión.|حدّد مدى دوران النواة. تعكس القيم السالبة اتجاه الالتواء.
+Muda o quanto a rotação se concentra no centro.|Set how tightly the rotation is concentrated around the center.|设定旋转中心周围的集中程度。|तय करें कि घुमाव केंद्र में कितना सिमटा रहे।|Cambia cuánto se concentra el giro en el centro.|غيّر مدى تركّز الدوران عند المركز.
+Muda a intensidade da variação de abertura do núcleo.|Set how much the opening of the core varies.|设置核心开启时的变化幅度。|केंद्र के खुलने में बदलाव की तीव्रता तय करें।|Cambia cuánto varía la apertura del núcleo.|حدّد مدى تغير فتحة القلب من حيث الحجم.
+Ajusta a força dos clarões quando o modo de movimento reduzido está ligado.|Adjust the intensity of flashes when reduced motion is on.|开启“减少动态效果”时，调节闪光强度。|गति कम करने वाला मोड चालू होने पर चमक की तीव्रता बदलें।|Ajusta la intensidad de los destellos cuando el modo de movimiento reducido está activado.|اضبط شدة البكسلات، عند تشغيل وضع الحركة المخفية.
+Ajusta o relógio deste visual. O teto evita saltar ciclos ao reduzir a duração.|Adjust the animation clock for this visual. The upper limit prevents skipped cycles when you shorten the duration.|调节此视觉效果的计时。设置上限可避免缩短时长时跳过周期。|इस दृश्य की ऐनिमेशन घड़ी बदलें। ऊपरी सीमा से अवधि घटाते समय कोई चक्र नहीं छूटता।|Ajusta el reloj de este visual. El límite superior evita que se salten ciclos al reducir la duración.|اضبط ساعة الحركة المرئية الخاصة بهذا العرض. الحد الأعلى يمنع تخطي الدورات المطلوبة، عند تقليل مدة الدورة.
+Modula o brilho final. O filtro aceita luminosidade não negativa.|Adjust the final brightness. The filter accepts brightness values of zero or higher.|调整最终的亮度。该过滤器可以接受零或更高的亮度值。|अंतिम चमक बदलें। फ़िल्टर की चमक शून्य या उससे अधिक होनी चाहिए।|Modula el brillo final. El filtro admite valores de luminosidad iguales o superiores a cero.|اضبط السطوع النهائي. يقبل المرشّح قيم سطوع تبدأ من الصفر.
+Ajusta a intensidade das cores. O filtro aceita saturação não negativa.|Adjust the color intensity. The filter accepts saturation values of zero or higher.|调整颜色的强度。该过滤器允许饱和度值为零或更高。|रंगों की तीव्रता बदलें। फ़िल्टर की रंग संतृप्ति शून्य या उससे अधिक होनी चाहिए।|Ajusta la intensidad de los colores. El filtro admite valores de saturación iguales o superiores a cero.|اضبط شدة اللون. يقبل المرشّح قيم تشبّع تبدأ من الصفر.
+Gira as cores do visual. Uma volta completa.|Rotate the colors of the visual. One full turn.|旋转画面的色相。调节范围为一整圈。|दृश्य के रंगों को रंगचक्र पर घुमाएँ। पूरी सीमा एक चक्कर है।|Gira los colores del visual. El intervalo cubre una vuelta completa.|دوّر ألوان المؤثر البصري. دورة كاملة.
+Multiplica a duração do ciclo. Em 4×, cada segundo da animação dura quatro segundos. A música mantém a velocidade. O mínimo de 0,05× limita o avanço por quadro.|Multiply the cycle duration. At 4×, each second of animation takes four seconds. The music keeps its original speed. The minimum of 0.05× limits the advance per frame.|按倍数延长周期。设为 4× 时，动画的每一秒会播放四秒。音乐速度不变。最小值为 0.05×，用于限制每帧的推进量。|चक्र की अवधि को इस गुणक से बढ़ाएँ। 4× पर ऐनिमेशन का हर सेकंड चार सेकंड तक चलता है। संगीत की गति नहीं बदलती। 0.05× की न्यूनतम सीमा तय करती है कि हर फ़्रेम में ऐनिमेशन कितना आगे बढ़ सकता है।|Multiplica la duración del ciclo. A 4×, cada segundo de animación dura cuatro segundos. La música mantiene su velocidad. El mínimo de 0,05× limita el avance por fotograma.|ضاعف مدة الدورة. عند 4× تستغرق كل ثانية من الحركة أربع ثوانٍ. تبقى سرعة الموسيقى كما هي. يحدّ الحد الأدنى البالغ 0.05× من مقدار التقدّم في كل إطار.
+Duração da revelação do histórico. O tempo precisa ser positivo.|Time to reveal the history. The duration must be positive.|历史轨迹逐渐显现所需的时间。时长必须大于零。|पिछला क्रम दिखने में लगने वाला समय। अवधि शून्य से अधिक होनी चाहिए।|Tiempo que tarda en aparecer el historial. El tiempo debe ser mayor que cero.|الوقت اللازم لإظهار السجلّ تدريجيًا. يجب أن تكون المدة أكبر من صفر.
+Tempo de convergência dos pontos até a linha geradora. O tempo precisa ser positivo.|Time for the dots to converge on the generating line. The duration must be positive.|圆点向生成线汇聚所需的时间。时长必须大于零。|बिंदुओं को मूल रेखा पर मिलने में लगने वाला समय। अवधि शून्य से अधिक होनी चाहिए।|Tiempo que tardan los puntos en converger en la línea generadora. El tiempo debe ser mayor que cero.|الوقت اللازم لتجمّع النقاط على خط التوليد. يجب أن تكون المدة أكبر من صفر.
+Ajusta o tempo de conexão das arestas e das faces. O tempo precisa ser positivo.|Set how long it takes to connect edges and faces. The duration must be positive.|设置连接边和面所需的时间。时长必须大于零。|किनारे और फलक जोड़ने का समय तय करें। अवधि शून्य से अधिक होनी चाहिए।|Ajusta el tiempo que tardan en conectarse las aristas y las caras. El tiempo debe ser mayor que cero.|حدّد مدة ربط الحواف والأوجه. يجب أن تكون المدة أكبر من صفر.
+Tempo para o pulso alcançar o horizonte. O último vértice precisa de tempo para se soltar antes do voo.|Time for the pulse to reach the horizon. The last vertex needs time to detach before it takes flight.|脉冲到达地平线所需的时间。最后一个顶点在起飞之前需要时间进行分离操作。|पल्स को क्षितिज तक पहुँचने में लगने वाला समय। उड़ान से पहले आखिरी शीर्ष को अलग होने का समय चाहिए।|Tiempo que tarda el pulso en llegar al horizonte. El último vértice necesita tiempo para soltarse antes del vuelo.|الوقت اللازم لوصول النبضة إلى الأفق. يحتاج الرأس الأخير إلى وقت لينفصل قبل أن يحلّق.
+Tempo para a passagem de ciano a violeta. O tempo precisa ser positivo.|Time for the change from cyan to violet. The duration must be positive.|从青色过渡到紫色所需的时间。时长必须大于零。|फ़िरोज़ी से बैंगनी होने में लगने वाला समय। अवधि शून्य से अधिक होनी चाहिए।|Tiempo de transición del cian al violeta. El tiempo debe ser mayor que cero.|مدة الانتقال من السماوي إلى البنفسجي. يجب أن تكون المدة أكبر من صفر.
+Quantidade de fios visíveis em cada asa. A seda usa até 160 fileiras e precisa de duas para abrir.|Number of visible strands on each wing. The silk uses up to 160 rows and needs two to open.|每侧翅膀上可见的丝线数量。丝绸最多可用 160 行，至少需要两行才能展开。|हर पंख में दिखाई देने वाले धागों की संख्या। रेशम में अधिकतम 160 कतारें होती हैं और खुलने के लिए कम से कम दो चाहिए।|Número de hilos visibles en cada ala. La seda usa hasta 160 filas y necesita dos para abrirse.|عدد الخيوط المرئية على كل جناح. يستخدم الحرير ما يصل إلى 160 صفًا ويحتاج إلى صفّين ليتفتّح.
+Abre ou comprime a seda luminosa.|Spread or compress the glowing silk.|将发光的丝绸展开或压缩。|चमकते रेशम को फैलाएँ या सिकोड़ें।|Abre o comprime la seda luminosa.|افرد الحرير المضيء أو اضغطه.
+Enrola as dobras ao redor do eixo da asa.|Wrap the folds around the axis of the wing.|将褶皱部分围绕翼的轴线进行包裹。|पंख की धुरी के चारों ओर तहों को लपेटें।|Enrolla los pliegues alrededor del eje del ala.|لفّ الطيّات حول محور الجناح.
+Controla a reação das dobras aos ataques.|Control how the folds respond to musical attacks.|控制褶皱对起音的反应。|ध्वनि के अचानक उभार पर तहों की प्रतिक्रिया बदलें।|Controla la reacción de los pliegues a los ataques.|تحكّم في استجابة الطيّات لبدايات النغمات.
+Controla o impulso que atravessa as asas nos agudos.|Control the impulse that travels across the wings at high frequencies.|控制高音触发的脉冲穿过双翼时的强度。|ऊँची आवृत्तियों पर पंखों से गुज़रने वाले आवेग की तीव्रता बदलें।|Controla el impulso que recorre las alas con los agudos.|تحكّم في الدفعة التي تعبر الجناحين عند الترددات العالية.
+Aperta as asas quando se recolhem.|Tighten the wings as they fold inward.|让双翼收拢得更紧。|सिमटते समय पंखों को और कसें।|Aprieta las alas al replegarse.|شُدّ الجناحين أثناء انطوائهما إلى الداخل.
+Intensidade dos fios antes da difusão.|Brightness of the strands before diffusion.|扩散前的纤维的亮度。|रोशनी फैलने से पहले धागों की चमक।|Intensidad de los hilos antes de la difusión.|شدة إضاءة الخيوط قبل انتشار الضوء.
+Tempo de decaimento do rastro luminoso. Zero desliga a memória. Esta grandeza não pode ser negativa.|Time for the light trail to fade. Zero turns off trail memory. This value cannot be negative.|光迹逐渐消失所需的时间。设为零则不保留光迹。这个数值不能为负数。|रोशनी की लकीर को फीका पड़ने में लगने वाला समय। शून्य पर पिछली लकीर नहीं दिखती। यह मान ऋणात्मक नहीं हो सकता।|Tiempo que tarda en apagarse la estela luminosa. En cero, la memoria se desactiva. El valor no puede ser negativo.|مدة تلاشي الأثر الضوئي. اضبطها على صفر لإيقاف الاحتفاظ بالأثر. لا يمكن أن تكون هذه القيمة سالبة.
+Intensidade da persistência luminosa entre quadros.|Strength of the glow that persists between frames.|帧与帧之间持续存在的辉光的强度。|दो फ़्रेमों के बीच बची हुई चमक की तीव्रता।|Intensidad de la luz que persiste entre fotogramas.|شدة التوهّج المتبقي بين الإطارات.
+Junte as dobras ao longo da asa. Inverta o sinal para espelhar a torção.|Bring the folds closer together along the wing. Change the sign to mirror the twist.|缩小翅膀上褶皱的间距。反转符号可镜像翻转扭转效果。|पंख पर तहों को पास लाएँ। ऐंठन उलटने के लिए मान का चिह्न बदलें।|Junta los pliegues a lo largo del ala. Invierte el signo para reflejar la torsión.|قرّب الطيّات على امتداد الجناح. غيّر الإشارة لعكس اتجاه الالتواء.
+Controle o avanço da torção da raiz à ponta.|Control the progression of the twist from the base to the tip.|控制从基部到尖端的扭转过程。|जड़ से सिरे तक ऐंठन बढ़ने की गति बदलें।|Controla el avance de la torsión desde la raíz hasta la punta.|تحكّم في تطور الحركة، من النقطة الأساسية إلى النقطة النهائية.
+Alterne a inclinação entre as duas asas.|Alternate the tilt of the two wings.|交换两个翼的倾斜角度。|दोनों पंखों का झुकाव बारी-बारी से बदलें।|Alterna la inclinación entre las dos alas.|غيّر اتجاه الطبقتين الموجودتين على الجزء الخاص بالطائرة.
+Faça a seda ondular mais alto sem alterar a abertura.|Raise the waves in the silk without changing the wingspan.|在不改变翼展的情况下，提升丝绸中的波浪。|फैलाव बदले बिना रेशम में ऊँची लहरें बनाएँ।|Aumenta la altura de las ondas de la seda sin cambiar la apertura.|زِد ارتفاع تموّجات الحرير من دون تغيير مدى الانفتاح.
+Aproxime as cristas que percorrem cada asa.|Bring the crests traveling along each wing closer together.|将各翼上的波峰拉得更靠近一些。|हर पंख पर बढ़ते तरंग शिखरों को पास लाएँ।|Acerca entre sí las crestas que recorren cada ala.|قرّب القمم المتحرّكة على امتداد كل جناح.
+Inverta o deslocamento das cristas da seda.|Reverse the motion of the crests in the silk.|反转丝绸上那些波峰的走向。|रेशम पर तरंग शिखरों की दिशा पलटें।|Invierte el desplazamiento de las crestas de la seda.|اعكس اتجاه حركة القمم في الحرير.
+Abra a diferença de altura entre as pontas.|Increase the difference in height between the tips.|增加两个尖端之间的高度差。|दोनों सिरों की ऊँचाई का अंतर बढ़ाएँ।|Aumenta la diferencia de altura entre las puntas.|زِد فرق الارتفاع بين الأطراف.
+Cruze zero para parar e inverter o balanço.|Cross zero to stop and reverse the sway.|调到零可停止摆动，调过零点可反转摆动方向。|झूलना रोकने के लिए मान शून्य करें और दिशा पलटने के लिए शून्य के पार जाएँ।|Cruza el cero para detener e invertir el balanceo.|تجاوز الصفر لإيقاف التأرجح وعكس اتجاهه.
+Dê um contorno ondulado às pontas dos fios.|Give the tips of the strands a wavy outline.|在纤维的顶端画出波浪形的轮廓。|धागों के सिरों पर लहरदार किनारा बनाएँ।|Da un contorno ondulado a las puntas de los hilos.|امنح أطراف الخيوط محيطًا متموّجًا.
+Mova a ondulação ao longo da borda da asa.|Move the ripple along the edge of the wing.|将涟漪沿着翼的边缘移动。|पंख के किनारे पर लहर खिसकाएँ।|Desplaza la ondulación por el borde del ala.|حرّك التموّج على امتداد حافة الجناح.
+Realça a luz que escapa das dobras.|Brighten the light escaping from the folds.|让从褶皱中透出的光线变得更加明亮。|तहों से निकलती रोशनी उभारें।|Realza la luz que se escapa de los pliegues.|زِد سطوع الضوء المتسرّب من الطيّات.
+Intensidade dos reflexos alongados nas partes brilhantes.|Intensity of the elongated reflections in bright areas.|亮部条状反光的强度。|चमकदार हिस्सों में लंबे प्रतिबिंबों की तीव्रता।|Intensidad de los reflejos alargados en las zonas brillantes.|شدة الانعكاسات الممتدّة في الأجزاء الساطعة.
+Inclinação dos reflexos ópticos. Uma volta completa.|Angle of the optical reflections. One full turn.|光学反光的倾斜角度。调节范围为一整圈。|प्रकाश के प्रतिबिंबों का कोण। पूरी सीमा एक चक्कर है।|Inclinación de los reflejos ópticos. El intervalo cubre una vuelta completa.|زاوية ميل الانعكاسات الضوئية. دورة كاملة.
+Alcance da difusão direcional. Esta grandeza não pode ser negativa.|Range of the directional diffusion. This value cannot be negative.|方向性扩散的幅度范围。这个数值不能为负数。|एक दिशा में रोशनी के फैलाव की सीमा। यह मान ऋणात्मक नहीं हो सकता।|Alcance de la difusión direccional. El valor no puede ser negativo.|نطاق الانتشار الاتجاهي. لا يمكن أن تكون هذه القيمة سالبة.
+Separa as franjas ciano e violeta nas dobras.|Separate the cyan and violet fringes in the folds.|在褶皱处将青色和紫色边缘分开。|तहों में फ़िरोज़ी और बैंगनी किनारों को अलग करें।|Separa las franjas cian y violeta de los pliegues.|افصل الحواشي السماوية عن البنفسجية في الطيّات.
+Controla a luz das asas antes de comprimir os realces.|Set the brightness of the wings before compressing the highlights.|在压缩高光效果之前，先设置翅膀的亮度。|चमकीले हिस्सों की तीव्रता सीमित करने से पहले पंखों की रोशनी बदलें।|Controla la luz de las alas antes de comprimir las altas luces.|حدّد درجة سطوع الأجنحة قبل الضغط على النقاط المضيئة.
+Linhas de relevo gravadas por segundo. A captura é limitada a 60 linhas/s para controlar o custo da reconstrução e a memória.|Rows of terrain recorded per second. Capture is limited to 60 rows per second to reduce reconstruction cost and memory use.|每秒记录的地形线数。为控制重建开销和内存占用，采集速度上限为每秒 60 行。|हर सेकंड रिकॉर्ड होने वाली भूभाग की पंक्तियाँ। जाल को दोबारा बनाने का काम और मेमोरी का इस्तेमाल घटाने के लिए सीमा 60 पंक्तियाँ प्रति सेकंड है।|Líneas de relieve registradas por segundo. La captura se limita a 60 líneas/s para controlar el coste de reconstrucción y el uso de memoria.|عدد صفوف التضاريس المسجّلة في الثانية. يقتصر الالتقاط على 60 صفًا في الثانية لتقليل كلفة إعادة البناء واستهلاك الذاكرة.
+Divide o espectro em bandas logarítmicas. A malha possui 105 colunas espectrais.|Divide the spectrum into logarithmic bands. The mesh has 105 frequency columns.|将频谱划分为多个对数频段。该网格包含105个频率列。|स्पेक्ट्रम को लघुगणकीय बैंड में बाँटें। जाल में आवृत्तियों के 105 कॉलम हैं।|Divide el espectro en bandas logarítmicas. La malla tiene 105 columnas espectrales.|قسّم الطيف إلى نطاقات لوغاريتمية. تضمّ الشبكة 105 أعمدة للتردّدات.
+Ajusta a sensibilidade das novas cristas.|Set the sensitivity of new crests.|设置新峰值的敏感度。|नए शिखरों की संवेदनशीलता बदलें।|Ajusta la sensibilidad de las crestas nuevas.|اضبط درجة الحساسية للقمم الجديدة.
+Controla quanto da altura nova substitui a anterior por amostra. Fração da nova amostra no filtro.|Set how much of the previous height each new sample replaces. This is the weight of the new sample in the filter.|控制每次采样时新高度取代原高度的比例，即新样本在滤波器中的权重。|तय करें कि हर नए सैंपल की ऊँचाई पिछली ऊँचाई की कितनी जगह ले। यह फ़िल्टर में नए सैंपल का अनुपात है।|Controla qué proporción de la altura anterior se sustituye por la nueva en cada muestra. Es el peso de la nueva muestra en el filtro.|حدّد مقدار ما تستبدله كل عيّنة جديدة من الارتفاع السابق. هذه النسبة هي وزن العيّنة الجديدة في المرشّح.
+Distância percorrida por segundo. Esta grandeza não pode ser negativa.|Distance traveled per second. This value cannot be negative.|每秒行驶的距离。这个数值不能为负数。|हर सेकंड तय की गई दूरी। यह मान ऋणात्मक नहीं हो सकता।|Distancia recorrida por segundo. El valor no puede ser negativo.|المسافة المقطوعة في الثانية. لا يمكن أن تكون هذه القيمة سالبة.
+Ajusta a altura das montanhas gravadas. Picos maiores podem cruzar a câmera e cobrir muitos pixels por triângulo.|Set the height of the recorded mountains. Higher peaks can cross the camera and cover many pixels per triangle.|调节记录的山峰高度。较高的山峰可能穿过镜头，使单个三角形覆盖大量像素。|रिकॉर्ड किए गए पहाड़ों की ऊँचाई बदलें। ऊँचे शिखर कैमरे को पार कर सकते हैं और हर त्रिकोण कई पिक्सेल ढक सकता है।|Ajusta la altura de las montañas registradas. Los picos más altos pueden atravesar la cámara y cubrir muchos píxeles por triángulo.|حدّد ارتفاع الجبال المسجّلة. يمكن أن تعبر القمم الأعلى موضع الكاميرا وتغطّي عددًا كبيرًا من البكسلات لكل مثلث.
+Abre a malha para as laterais da tela.|Extend the mesh toward the sides of the screen.|将网格向屏幕的侧面延伸。|जाल को स्क्रीन के दोनों किनारों की ओर फैलाएँ।|Extiende la malla hacia los lados de la pantalla.|مدّد الشبكة نحو جانبَي الشاشة.
+Desloca o ponto de fuga lateralmente.|Shift the vanishing point sideways.|将消失点向侧面移动。|लुप्त बिंदु को दाएँ या बाएँ खिसकाएँ।|Desplaza el punto de fuga hacia los lados.|أزِح نقطة التلاشي جانبيًا.
+Posição vertical do ponto de fuga.|Vertical position of the vanishing point.|消失点的垂直位置。|लुप्त बिंदु की लंबवत स्थिति।|Posición vertical del punto de fuga.|الموضع العمودي لنقطة التلاشي.
+Fração do histórico em que a malha começa a sumir. Posição normalizada no histórico.|Fraction of the history at which the mesh starts to fade. The position is normalized within the history.|网格在历史记录中开始淡出的位置，以归一化的比例表示。|पिछले रिकॉर्ड के जिस हिस्से से जाल फीका पड़ने लगता है, उसकी सापेक्ष स्थिति।|Fracción del historial donde empieza a desvanecerse la malla. Es una posición normalizada dentro del historial.|الجزء من السجلّ الذي تبدأ عنده الشبكة بالتلاشي. يُقاس الموضع كنسبة من طول السجلّ.
+Intensidade do desaparecimento ao fundo. Fração da luz absorvida pela névoa.|Strength of the fade into the distance. This is the fraction of light absorbed by the fog.|远处的淡出强度，即雾气吸收的光线比例。|दूरी के साथ फीका पड़ने की तीव्रता। यह धुंध में सोखी गई रोशनी का अनुपात है।|Intensidad del desvanecimiento al fondo. Corresponde a la fracción de luz que absorbe la niebla.|شدة التلاشي مع البعد. تمثّل هذه القيمة نسبة الضوء الذي يمتصّه الضباب.
+Aplica o sinal de áudio aos pontos a caminho da linha.|Apply the audio signal to the dots traveling toward the line.|将音频信号应用于朝向线路方向移动的那些点。|रेखा की ओर बढ़ते बिंदुओं पर ऑडियो सिग्नल का असर डालें।|Aplica la señal de audio a los puntos que se dirigen a la línea.|طبّق الإشارة الصوتية على النقاط المتجهة نحو الخط.
+Amplitude das duas ondas que colapsam na crista.|Amplitude of the two waves that collapse at the crest.|在波峰处重合的两列波的振幅。|शिखर पर मिल जाने वाली दोनों तरंगों का आयाम।|Amplitud de las dos ondas que colapsan en la cresta.|سعة الموجتين اللتين تنهاران عند القمّة.
+Quantidade de oscilações ao longo da frente.|Number of oscillations along the wavefront.|沿波前振动的次数。|अग्रभाग की पूरी लंबाई में दोलनों की संख्या।|Número de oscilaciones a lo largo del frente.|عدد التذبذبات على امتداد جبهة الموجة.
+Velocidade das ondulações antes do colapso.|Speed of the ripples before the collapse.|波纹在汇合前的传播速度。|मिल जाने से पहले लहरों की गति।|Velocidad de las ondulaciones antes del colapso.|سرعة التموجات قبل الانهيار.
+Distância lateral entre os dois conjuntos de pontos.|Horizontal distance between the two groups of dots.|两组点之间的水平距离。|बिंदुओं के दोनों समूहों के बीच की पार्श्व दूरी।|Distancia lateral entre los dos conjuntos de puntos.|المسافة الجانبية بين مجموعتَي النقاط.
+Distância que os pontos percorrem antes de virar terreno.|Distance the dots travel before becoming terrain.|各点形成地形之前移动的距离。|भूभाग बनने से पहले बिंदु जितनी दूरी तय करते हैं।|Distancia que recorren los puntos antes de convertirse en terreno.|المسافة التي تقطعها النقاط قبل أن تتحوّل إلى تضاريس.
+Intensidade dos vértices em aproximação.|Brightness of the approaching vertices.|即将到来的顶点的亮度。|पास आते शीर्षों की चमक।|Intensidad de los vértices que se acercan.|سطوع الرؤوس المقتربة.
+Menor duração do brilho após o colapso, em segmentos. O histórico contém 160 segmentos.|Shortest glow duration after the collapse, in segments. The history contains 160 segments.|汇合后发光持续的最短段数。历史记录共含 160 段。|तरंगों के मिलने के बाद चमक की सबसे कम अवधि, खंडों में। रिकॉर्ड में 160 खंड हैं।|Duración mínima del brillo tras el colapso, en segmentos. El historial contiene 160 segmentos.|أقصر مدة للتوهّج بعد الانهيار، بعدد المقاطع. يتكوّن السجلّ من 160 مقطعًا.
+Maior duração do brilho após o colapso, em segmentos. O histórico contém 160 segmentos.|Longest glow duration after the collapse, in segments. The history contains 160 segments.|汇合后发光持续的最长段数。历史记录共含 160 段。|तरंगों के मिलने के बाद चमक की सबसे लंबी अवधि, खंडों में। रिकॉर्ड में 160 खंड हैं।|Duración máxima del brillo tras el colapso, en segmentos. El historial contiene 160 segmentos.|أطول مدة للتوهّج بعد الانهيار، بعدد المقاطع. يتكوّن السجلّ من 160 مقطعًا.
+Diâmetro dos pontos nas cristas recentes. Limita a sobreposição de milhares de pontos na GPU.|Diameter of the dots on recent crests. Limits the overlap of thousands of dots on the GPU.|最近生成的波峰上圆点的直径。限制此值可减少 GPU 上大量圆点重叠带来的开销。|नई चोटियों पर बिंदुओं का व्यास। सीमा तय करने से GPU पर हज़ारों बिंदुओं का ओवरलैप कम होता है।|Diámetro de los puntos en las crestas recientes. Limita la superposición de miles de puntos en la GPU.|قطر النقاط على القمم الحديثة. يحدّ من تراكب آلاف النقاط على وحدة معالجة الرسومات.
+Realça os pontos que acabaram de chegar à malha.|Highlight the dots that have just reached the mesh.|高亮显示那些刚刚到达网格中的点。|अभी-अभी जाल तक पहुँचे बिंदुओं को उभारें।|Realza los puntos que acaban de llegar a la malla.|أبرز النقاط التي وصلت للتوّ إلى الشبكة.
+Luminosidade das arestas do terreno.|Brightness of the terrain edges.|地形边缘的亮度。|भूभाग की किनारी रेखाओं की चमक।|Luminosidad de las aristas del terreno.|سطوع حواف التضاريس.
+Realce luminoso da frente de soltura.|Glow along the line where the particles break free.|在粒子释放的线条上产生发光效果。|अलग होते अग्रभाग की चमक।|Realce luminoso del frente de desprendimiento.|التوهّج على امتداد الخط الذي تنطلق منه الجسيمات.
+Velocidade do fluxo da nuvem.|Speed of the cloud’s flow.|云层流动的速度。|बादल के बहाव की गति।|Velocidad del flujo de la nube.|سرعة تدفّق السحابة.
+Liberdade individual de voo em torno do fluxo.|How freely individual particles move around the flow.|单个粒子围绕主流自由飞行的程度。|बहाव के आसपास हर कण कितनी आज़ादी से उड़ सकता है।|Libertad de vuelo de cada partícula alrededor del flujo.|حدّد مدى حرية حركة كل جسيم حول التدفق.
+Tamanho das partículas livres. Limita a sobreposição de milhares de partículas na GPU.|Size of the free particles. Limits the overlap of thousands of particles on the GPU.|自由粒子的大小。限制此值可减少 GPU 上大量粒子重叠带来的开销。|मुक्त कणों का आकार। सीमा तय करने से GPU पर हज़ारों कणों का ओवरलैप कम होता है।|Tamaño de las partículas libres. Limita la superposición de miles de partículas en la GPU.|حجم الجسيمات الحرّة. يحدّ من تراكب آلاف الجسيمات على وحدة معالجة الرسومات.
+Intensidade geral da nuvem.|Overall intensity of the cloud.|云的整体强度。|पूरे बादल की चमक।|Intensidad general de la nube.|الشدة الإجمالية للسحابة.
+Realça a luz dourada da nuvem.|Enhance the golden light of the cloud.|增强云层的金色光芒。|बादल की सुनहरी रोशनी उभारें।|Realza la luz dorada de la nube.|أبرز الضوء الذهبي للسحابة.
+Fração das partículas que recebem lampejos individuais. Probabilidade de cintilação.|Fraction of particles that flash individually. This is the probability of a sparkle.|单独闪光的粒子占比，即粒子的闪烁概率。|अलग-अलग चमकने वाले कणों का अनुपात। यह टिमटिमाने की संभावना है।|Proporción de partículas que emiten destellos individuales. Determina la probabilidad de centelleo.|نسبة الجسيمات التي تومض منفردة. تحدّد هذه القيمة احتمال التلألؤ.
+Varia a frequência das cintilações.|Vary how often the sparkles appear.|改变这些闪光出现的频率。|टिमटिमाने की आवृत्ति बदलें।|Varía la frecuencia del centelleo.|غيّر توقيت ظهور هذه البقع اللامعة.
+Intensidade dos lampejos da nuvem.|Brightness of the flashes in the cloud.|粒子云中闪光的强度。|बादल में चमक की तीव्रता।|Intensidad de los destellos de la nube.|شدة ومضات السحابة.
+Acentua os reflexos do glitter com os agudos.|Make the glitter sparkle more at high frequencies.|用高音增强亮片的反光。|ऊँची आवृत्तियों पर चमकीले कणों के प्रतिबिंब उभारें।|Acentúa los reflejos de la purpurina con los agudos.|زِد بريق الجسيمات اللامعة عند الترددات العالية.
+Ajusta a animação do campo quando o modo de movimento reduzido está ligado.|Adjust the animation of the field when reduced motion is on.|开启“减少动态效果”时，调节粒子场的动画。|गति कम करने वाला मोड चालू होने पर क्षेत्र का ऐनिमेशन बदलें।|Ajusta la animación del campo cuando el modo de movimiento reducido está activado.|اضبط حركة الإنشاء الخاصة بالحقل، عندما يكون التحكم في الحركة مفقودًا.
+Aumente para a câmera desviar mais para o lado da próxima laje durante a transição.|Increase to shift the camera farther toward the next slab during the transition.|调高此值，让镜头在过渡时更偏向下一块石板所在的一侧。|बदलाव के दौरान कैमरे को अगली पटिया की ओर ज़्यादा मोड़ने के लिए मान बढ़ाएँ।|Sube el valor para que la cámara se desvíe más hacia la siguiente losa durante la transición.|ارفع القيمة لتحريك الكاميرا مسافة أكبر نحو اللوح التالي أثناء الانتقال.
+Espaça no tempo o giro das camadas.|Stagger the rotation of the layers over time.|让各层的旋转在时间上错开。|परतों के घूमने के बीच समय का अंतर बढ़ाएँ।|Escalona en el tiempo el giro de las capas.|غيّر سرعة دوران الطبقات على مر الزمن.
+Aumente para aproximar a perspectiva do túnel da fundição.|Increase to bring the foundry tunnel closer to the camera.|调高此值，拉近铸造厂隧道的视角。|ढलाईघर की सुरंग का दृश्य पास लाने के लिए मान बढ़ाएँ।|Sube el valor para acercar la vista del túnel de la fundición.|ارفع القيمة لتقريب نفق المسبك من الكاميرا.
+Muda a velocidade de avanço da câmera pelo cenário.|Set how fast the camera moves through the scene.|设置相机在场景中移动的速度。|दृश्य में कैमरे के आगे बढ़ने की गति बदलें।|Cambia la velocidad a la que la cámara avanza por el escenario.|حدّد سرعة حركة الكاميرا عبر المشهد.
+Muda a quantidade aparente de elementos por área.|Change the apparent number of elements per unit of area.|改变每单位面积上元素的数量。|किसी क्षेत्र में दिखाई देने वाले तत्वों की संख्या बदलें।|Cambia la cantidad aparente de elementos por unidad de superficie.|غيّر العدد الظاهري للعناصر في وحدة المساحة.
+Muda a velocidade da volta da câmera ao redor da cena.|Set how fast the camera orbits the scene.|设置相机围绕场景旋转的速度。|दृश्य के चारों ओर कैमरे के घूमने की गति बदलें।|Cambia la velocidad a la que la cámara rodea la escena.|غيّر سرعة دوران الكاميرا حول المشهد.
+Muda a riqueza dos detalhes visíveis no cenário.|Change the level of detail visible in the scene.|改变场景中可显示的细节级别。|दृश्य में दिखाई देने वाली बारीकियों का स्तर बदलें।|Cambia el nivel de detalle visible en el escenario.|غيّر مستوى التفاصيل المرئية في المشهد.
+Mostra ou ajusta a instrumentação sobre a imagem.|Show or adjust the instruments overlaid on the image.|显示或调整图像上叠加的仪表。|दृश्य के ऊपर उपकरणों के संकेत दिखाएँ या बदलें।|Muestra o ajusta los instrumentos superpuestos a la imagen.|أظهر أجهزة القياس فوق الصورة أو اضبطها.
+Escolhe a nave usada na cena.|Choose the spacecraft for the scene.|选择适合该场景的宇宙飞船。|दृश्य में इस्तेमाल होने वाला अंतरिक्ष यान चुनें।|Elige la nave que aparece en la escena.|اختر المركبة الفضائية التي تظهر في المشهد.
+Intensifica a tinta visível ao redor das fissuras.|Intensify the ink around the cracks.|突出裂缝周围的墨迹。|दरारों के आसपास स्याही का रंग गहरा करें।|Intensifica la tinta visible alrededor de las grietas.|عزّز كمية الحبر الموجود حول الشقوق.
+Alterna o tom claro ou escuro do papel.|Switch between light and dark paper.|在浅色纸和深色纸之间切换。|कागज़ के लिए हल्का या गहरा रंग चुनें।|Alterna entre papel claro y oscuro.|غيّر بين استخدام الورق المضغوط والورق العادي.
+Define o tempo de travessia entre enquadramentos.|Set the travel time between camera views.|设置相机视图之间的切换时间。|एक दृश्य से दूसरे तक पहुँचने का समय तय करें।|Define el tiempo de transición entre encuadres.|حدّد الوقت اللازم للتنقل بين عدة مناطق في الفيديو.
+Muda a região de nitidez da imagem.|Change which part of the image is in focus.|改变图像的哪部分处于焦点状态。|तस्वीर का फ़ोकस क्षेत्र बदलें।|Cambia la zona nítida de la imagen.|غيّر منطقة التركيز في الصورة.
+Muda a precisão dos detalhes do anel.|Change the precision of the ring details.|调节圆环的细节精度。|वलय की बारीकियों का स्तर बदलें।|Cambia la precisión de los detalles del anillo.|غيّر دقة تفاصيل الحلقة.
+Escurece as bordas como numa visão de dentro do visor.|Darken the edges as if looking through a visor.|使边缘变暗，就像透过护目镜看东西一样。|किनारे गहरे करें ताकि लगे कि आप वाइज़र के अंदर से देख रहे हैं।|Oscurece los bordes como si miraras a través del visor.|عتّم الحواف لمحاكاة الرؤية من خلال واقي الوجه.
+Muda as cores do disco conforme a temperatura simulada.|Change the colors of the disc according to the simulated temperature.|根据模拟温度改变圆盘的颜色。|सिमुलेशन के तापमान के अनुसार डिस्क के रंग बदलें।|Cambia los colores del disco según la temperatura simulada.|غيّر ألوان القرص تبعًا لدرجة الحرارة في المحاكاة.
+Muda a velocidade de deslocamento pelo cenário.|Set how fast you travel through the scene.|设置你在该场景中移动的速度。|दृश्य से गुज़रने की गति बदलें।|Cambia la velocidad de desplazamiento por el escenario.|حدّد سرعة تنقّلك عبر المشهد.
+Altera a densidade dos sulcos visíveis.|Adjust the density of the visible grooves.|调整可见凹槽的密度。|दिखाई देने वाले खाँचों का घनत्व बदलें।|Cambia la densidad de los surcos visibles.|اضبط كثافة الشفرات المرئية.
+Amplifica ou reduz a reação às frequências da música.|Increase or decrease the response to the frequencies in the music.|增强或减弱画面对音乐各频段的响应。|संगीत की आवृत्तियों का असर घटाएँ या बढ़ाएँ।|Amplifica o reduce la reacción a las frecuencias de la música.|زِد الاستجابة لترددات الموسيقى أو خفّضها.
+Realça a emissão de luz do visual.|Enhance the light emitted by the visual.|增强画面的发光效果。|दृश्य से निकलती रोशनी बढ़ाएँ।|Realza la luz que emite el visual.|زِد شدة الضوء المنبعث من المؤثر البصري.
+Escolhe a sequência da viagem por Saturno.|Choose the sequence of the journey around Saturn.|请选择绕土星运行的路径顺序。|शनि की यात्रा का क्रम चुनें।|Elige la secuencia del viaje por Saturno.|اختر تسلسل الرحلة حول زحل.
+Escolhe o enquadramento inspirado na sonda Cassini.|Choose a camera angle inspired by the Cassini spacecraft.|选择一种受卡西尼号航天器启发而设计的拍摄角度。|कैसिनी अंतरिक्ष यान से प्रेरित कैमरा दृश्य चुनें।|Elige el encuadre inspirado en la sonda Cassini.|اختر تأطيرًا مستوحًى من المسبار كاسيني.
+Mostra a imagem da câmera em sua apresentação bruta.|Show the raw camera image.|显示原始相机拍摄的图像。|कैमरे की तस्वीर बिना प्रोसेसिंग के दिखाएँ।|Muestra la imagen de la cámara sin procesar.|اعرض الصورة الخام من الكاميرا.
+Mostra as notas da missão sobre a cena.|Show mission notes over the scene.|在场景中显示任务说明。|दृश्य पर मिशन के नोट दिखाएँ।|Muestra las notas de la misión sobre la escena.|اعرض ملاحظات المهمة فوق المشهد.
+Muda a forma de sincronizar a viagem com a música.|Change how the journey stays in sync with the music.|改变让旅程与音乐同步的方式。|यात्रा को संगीत के साथ मिलाने का तरीका बदलें।|Cambia la forma de sincronizar el viaje con la música.|غيّر كيفية مزامنة الرحلة مع الموسيقى.
+Escolhe o percurso da câmera pelos anéis.|Choose the camera path through the rings.|选择镜头穿过土星环的路径。|वलयों के बीच कैमरे का रास्ता चुनें।|Elige el recorrido de la cámara por los anillos.|اختر مسار الكاميرا عبر الحلقات.
+Define a velocidade de passagem pelos anéis.|Set the speed of travel through the rings.|设置穿过土星环的速度。|वलयों से गुज़रने की गति तय करें।|Define la velocidad de paso por los anillos.|اضبط سرعة الحركة عبر الحلقات.
+Muda como a velocidade nos anéis é controlada.|Change how speed is controlled within the rings.|选择在土星环中控制速度的方式。|वलयों के बीच गति नियंत्रित करने का तरीका बदलें।|Cambia cómo se controla la velocidad en los anillos.|غيّر طريقة التحكّم في السرعة داخل الحلقات.
+Muda a posição da câmera em relação à nave.|Change the camera position relative to the spacecraft.|改变相机相对于航天器的位置。|यान के सापेक्ष कैमरे की स्थिति बदलें।|Cambia la posición de la cámara respecto a la nave.|غيّر موضع الكاميرا بالنسبة إلى المركبة.
+Ilumina a região à frente da nave.|Illuminate the area ahead of the spacecraft.|照亮飞船前方区域。|यान के सामने के हिस्से को रोशन करें।|Ilumina la zona delante de la nave.|أضئ المنطقة التي تقع أمام المركبة الفضائية.
+Troca as unidades exibidas nos indicadores.|Change the units shown on the instruments.|请更改仪表上显示的单位。|संकेतकों पर दिखाई जाने वाली इकाइयाँ बदलें।|Cambia las unidades que muestran los indicadores.|غيّر وحدات القياس الموجودة على الأجهزة.
+Relaciona as varreduras visuais aos pulsos da música.|Synchronize the visual sweeps with the pulses of the music.|让画面中的扫描效果与音乐脉冲同步。|दृश्य के स्कैन को संगीत की धड़कनों से मिलाएँ।|Vincula los barridos visuales a los pulsos de la música.|زامن حركات المسح البصري مع نبضات الموسيقى.
+Intensifica a dobra espacial visível.|Make the visible distortion of space stronger.|使空间中可见的扭曲现象更加明显。|अंतरिक्ष के मुड़ने का असर बढ़ाएँ।|Intensifica la curvatura visible del espacio.|زِد شدة الانحناء المرئي للفضاء.
+Mostra os marcadores de alvos da expedição.|Show markers for the expedition targets.|显示与探险目标相关的标记。|अभियान के लक्ष्यों के निशान दिखाएँ।|Muestra los marcadores de los objetivos de la expedición.|أظهر العلامات التي تحدّد أهداف البعثة.
+Muda o estilo de movimento da nave.|Change how the spacecraft moves.|改变航天器的运动方式。|यान के चलने का अंदाज़ बदलें।|Cambia el estilo de movimiento de la nave.|غيّر طريقة حركة المركبة الفضائية.
+Muda a iluminação da cena.|Change the lighting of the scene.|改变场景的照明效果。|दृश्य की रोशनी बदलें।|Cambia la iluminación de la escena.|غيّر إضاءة المشهد.
+Controla a presença de fragmentos nos anéis.|Set the amount of debris in the rings.|设定环中残留碎片的量。|वलयों में टुकड़ों की मात्रा बदलें।|Controla la presencia de fragmentos en los anillos.|حدّد كمية الأنقاض الموجودة في الحلقات.
+Realça a poeira fina de gelo nos anéis.|Highlight the fine ice dust in the rings.|突出显示环中的细小冰尘。|वलयों में बर्फ़ की महीन धूल उभारें।|Realza el polvo fino de hielo de los anillos.|أبرز غبار الجليد الناعم في الحلقات.
+Acrescenta névoa de gelo entre os fragmentos.|Add icy mist between the fragments.|在这些碎片之间加入冰雾。|टुकड़ों के बीच बर्फ़ की धुंध जोड़ें।|Añade niebla de hielo entre los fragmentos.|أضف ضبابًا جليديًا بين الشظايا.
+Realça a textura dos fragmentos de gelo.|Enhance the texture of the ice fragments.|增强冰块的质感。|बर्फ़ के टुकड़ों की बनावट उभारें।|Realza la textura de los fragmentos de hielo.|أبرز ملمس شظايا الجليد.
+Controla a presença da aurora.|Control the visibility of the aurora.|控制极光的可见度。|ध्रुवीय ज्योति की तीव्रता बदलें।|Controla la presencia de la aurora.|تحكّم في مدى وضوح أضواء الشفق.
+Escolhe a aparência da varredura musical.|Choose the appearance of the musical sweep.|选择随音乐变化的扫描效果样式。|संगीत के साथ चलने वाले स्कैन का रूप चुनें।|Elige el aspecto del barrido musical.|اختر مظهر المسح الموسيقي.
+Muda a frequência de eventos distantes.|Set how often distant events occur.|设置遥远事件发生的频率。|दूर होने वाली घटनाओं की आवृत्ति बदलें।|Cambia la frecuencia de los eventos lejanos.|غيّر وتيرة وقوع الأحداث البعيدة.
+Move a paisagem lateralmente.|Move the landscape sideways.|将景观向侧面移动。|नज़ारा दाएँ या बाएँ खिसकाएँ।|Desplaza el paisaje hacia los lados.|حرّك المشهد الطبيعي جانبيًا.
+Amplifica a reação dos raios ao áudio.|Make lightning more responsive to sound.|让闪电对声音的反应更加灵敏。|बिजली की चमक पर ऑडियो का असर बढ़ाएँ।|Amplifica la reacción de los rayos al audio.|زِد استجابة البرق للصوت.
+Muda o nível visual da chuva.|Adjust the amount of visible rain.|调节画面中的雨量。|दृश्य में बारिश की तीव्रता बदलें।|Cambia la intensidad visual de la lluvia.|اضبط كمية الأمطار الظاهرة في الصورة.
+Realça a luminosidade do núcleo.|Brighten the core.|让核心部分更加明亮。|केंद्र की चमक बढ़ाएँ।|Realza la luminosidad del núcleo.|زِد سطوع النواة.
+Muda o brilho emitido pelo gás.|Adjust the brightness of the glowing gas.|调整发光气体的亮度。|गैस से निकलती रोशनी की चमक बदलें।|Cambia el brillo que emite el gas.|اضبط درجة سطوع الغاز المضيء.
+Acrescenta subdivisões à forma.|Add subdivisions to the shape.|在图形中添加子分区。|आकृति को और छोटे हिस्सों में बाँटें।|Añade subdivisiones a la figura.|أضف تقسيمات فرعية إلى الشكل.
+Muda a velocidade com que a forma se espalha.|Set how fast the shape spreads.|设置形状扩散的速度。|आकृति के फैलने की गति बदलें।|Cambia la velocidad a la que se expande la figura.|غيّر سرعة انتشار الشكل.
+Altera a simetria entre os ramos.|Adjust the symmetry of the branches.|调整分支的对称性。|शाखाओं के बीच सममिति बदलें।|Cambia la simetría entre las ramas.|اضبط تناسب الفروع.
+Muda a massa usada no movimento das peças.|Adjust the mass used to simulate the motion of the pieces.|调整用于模拟物体运动的质量参数。|टुकड़ों की गति तय करने वाला द्रव्यमान बदलें।|Cambia la masa que se usa para calcular el movimiento de las piezas.|اضبط الكتلة المستخدمة لسيناريو حركة الأجزاء المختلفة.
+Estende ou recolhe os ramos.|Extend or retract the branches.|展开或收回这些分支。|शाखाएँ फैलाएँ या समेटें।|Extiende o repliega las ramas.|مدّد الفروع أو قلّصها.
+Intensifica a transformação das formas.|Make the transformation of the shapes more pronounced.|让这些形状的变化更加明显。|आकृतियों के रूपांतरण की तीव्रता बढ़ाएँ।|Intensifica la transformación de las figuras.|زِد شدة تحوّل الأشكال.
+Aumenta ou reduz o espaço entre as peças.|Increase or decrease the space between the pieces.|增加或减少部件之间的间距。|टुकड़ों के बीच दूरी घटाएँ या बढ़ाएँ।|Aumenta o reduce el espacio entre las piezas.|زِد المسافة بين القطع أو قلّلها.
+Muda o tamanho de cada peça.|Resize each piece.|调节每个部件的大小。|हर टुकड़े का आकार बदलें।|Cambia el tamaño de cada pieza.|غيّر شكل كل قطعة من القطع الموجودة.
+Alterna entre cenário fixo e cenário dinâmico.|Switch between a static and a dynamic scene.|在静态场景和动态场景之间切换。|स्थिर या गतिशील दृश्य चुनें।|Alterna entre un escenario fijo y uno dinámico.|بدّل بين مشهد ثابت ومشهد ديناميكي.
+Escolhe copas cheias ou árvores sem folhas.|Choose full tree crowns or bare trees.|选择枝叶茂密或光秃的树冠。|घने पत्तों वाले या बिना पत्तों वाले पेड़ चुनें।|Elige entre copas frondosas y árboles sin hojas.|اختر أشجارًا ذات تيجان كثيفة الأوراق أو أشجارًا بلا أوراق.
+Alterna entre uma árvore solitária e um bosque.|Switch between a lone tree and a grove.|在孤树和树林之间切换。|एक अकेले पेड़ या पेड़ों के झुरमुट में से चुनें।|Alterna entre un árbol solitario y un bosque.|بدّل بين «شجرة وحيدة» و«أيكَة».
+Escolhe a condição do céu e a luz do jardim.|Choose the sky conditions and garden lighting.|选择天空状况和花园的光照。|आसमान का हाल और बगीचे की रोशनी चुनें।|Elige el estado del cielo y la iluminación del jardín.|اختر حالة السماء وإضاءة الحديقة.
+Escolhe entre água espelhada, correnteza, chuva ou variação.|Choose still water, a current, rain or a mix of these effects.|选择镜面静水、流水、降雨或变化模式。|शांत पानी में प्रतिबिंब, बहाव, बारिश या बदलते रूप चुनें।|Elige entre agua con efecto espejo, corriente, lluvia o variación.|اختر «مرآة» لمياه ساكنة، أو «تيار مائي» أو «مطر». اختر «تنويع» للجمع بينها.
+Muda o desenho das ondulações na superfície.|Change the pattern of ripples on the surface.|改变表面上的波纹图案。|सतह पर लहरों का पैटर्न बदलें।|Cambia el patrón de las ondulaciones en la superficie.|غيّر شكل التموجات على السطح.
+Escolhe o acabamento das pinceladas.|Choose the finish of the brushstrokes.|选择笔触的质感。|ब्रश के स्ट्रोक का अंतिम रूप चुनें।|Elige el acabado de las pinceladas.|اختر اللمسة النهائية لضربات الفرشاة.
+Aplica uma paleta de tratamento à pintura.|Apply a color palette to the painting.|为画作应用调色方案。|चित्र पर चुनी हुई रंग योजना लागू करें।|Aplica una paleta de colores a la pintura.|طبّق لوحة ألوان على الرسمة.
+Escolhe o padrão de vento sobre o jardim.|Choose the wind pattern over the garden.|选择适合花园的风向模式。|बगीचे में हवा के बहने का ढंग चुनें।|Elige el patrón del viento en el jardín.|اختر نمط الرياح فوق الحديقة.
+Realça a presença das imagens repetidas.|Make the repeated images more prominent.|让那些重复出现的图像更加突出。|बार-बार दिखने वाली छवियों को उभारें।|Realza las imágenes repetidas.|أبرز الصور المتكرّرة.
+Realça as imagens secundárias luminosas do halo.|Brighten the secondary images in the halo.|增强光环中的发光重影。|प्रभामंडल की चमकती गौण छवियाँ उभारें।|Realza las imágenes luminosas secundarias del halo.|زِد سطوع الصور الثانوية في الهالة.
+Muda o brilho do núcleo da nebulosa.|Set the brightness of the nebula’s core.|请设置星云核心的亮度。|नीहारिका के केंद्र की चमक बदलें।|Cambia el brillo del núcleo de la nebulosa.|اضبط درجة سطوع نواة السديم.
+Espaça no tempo o giro das peças, em segundos.|Set the delay between the rotations of the pieces in seconds.|请设置部件旋转之间的延迟时间，以秒为单位。|टुकड़ों के घूमने के बीच का अंतर सेकंड में तय करें।|Ajusta el intervalo en segundos entre el inicio del giro de cada pieza.|حدّد المدة الزمنية بين دورات تدوير القطع، بوحدات الثانية.
+Muda a quantidade de formas no conjunto.|Change the number of shapes in the group.|更改该组中的形状数量。|समूह में आकृतियों की संख्या बदलें।|Cambia el número de figuras del conjunto.|غيّر عدد الأشكال في المجموعة.
+Aproxima ou afasta a câmera das formas.|Zoom in or out on the shapes.|拉近或拉远镜头，改变与图形的距离。|कैमरे को आकृतियों के पास या उनसे दूर ले जाएँ।|Acerca o aleja la cámara de las figuras.|كبّر أو تصغير حجم الأشكال المختلفة.
+Muda a velocidade de giro da câmera ao redor das formas.|Set how fast the camera orbits the shapes.|设置相机围绕这些形状旋转的速度。|आकृतियों के चारों ओर कैमरे के घूमने की गति बदलें।|Cambia la velocidad a la que la cámara gira alrededor de las figuras.|حدّد السرعة التي تدور بها الكاميرا حول الأشكال المختلفة.
+Deslocamento horizontal|Horizontal offset|水平偏移|क्षैतिज खिसकाव|Desplazamiento horizontal|الإزاحة الأفقية
+Move o quadro anterior para os lados. Cruze zero para inverter a direção.|Move the previous frame sideways. Cross zero to reverse the direction.|左右平移上一帧。切换数值正负可反转方向。|पिछले फ़्रेम को दाएँ या बाएँ खिसकाएँ। दिशा पलटने के लिए मान को शून्य के पार ले जाएँ।|Desplaza el fotograma anterior hacia los lados. Cruza el cero para invertir la dirección.|حرّك الإطار السابق يمينًا أو يسارًا. اعبر الصفر لعكس الاتجاه.
+Deslocamento vertical|Vertical offset|垂直偏移|लंबवत खिसकाव|Desplazamiento vertical|الإزاحة الرأسية
+Desliza o rastro para cima ou para baixo a cada quadro.|Shift the trail up or down with each frame.|让拖影逐帧向上或向下移动。|हर फ़्रेम में लकीर को ऊपर या नीचे खिसकाएँ।|Desliza la estela hacia arriba o hacia abajo en cada fotograma.|حرّك الأثر لأعلى أو لأسفل مع كل إطار.
+Escala horizontal|Horizontal scale|水平缩放|क्षैतिज पैमाना|Escala horizontal|التحجيم الأفقي
+Estica ou comprime o rastro em torno do centro horizontal.|Stretch or compress the trail around the horizontal center.|以中心为基准，沿水平方向拉伸或压缩拖影。|केंद्र से लकीर को क्षैतिज दिशा में फैलाएँ या सिकोड़ें।|Estira o comprime la estela alrededor del centro horizontal.|مدّد الأثر أو اضغطه أفقيًا حول المركز.
+Escala vertical|Vertical scale|垂直缩放|लंबवत पैमाना|Escala vertical|التحجيم الرأسي
+Estica ou comprime o rastro em torno do centro vertical.|Stretch or compress the trail around the vertical center.|以中心为基准，沿垂直方向拉伸或压缩拖影。|केंद्र से लकीर को लंबवत दिशा में फैलाएँ या सिकोड़ें।|Estira o comprime la estela alrededor del centro vertical.|مدّد الأثر أو اضغطه رأسيًا حول المركز.
+Centro horizontal|Horizontal center|水平中心|क्षैतिज केंद्र|Centro horizontal|المركز الأفقي
+Desloca o pivô da rotação e da escala para os lados.|Move the pivot for rotation and scaling sideways.|左右移动旋转和缩放的中心点。|घुमाव और आकार बदलने का केंद्र दाएँ या बाएँ खिसकाएँ।|Desplaza hacia los lados el centro de rotación y escala.|حرّك محور الدوران والتحجيم يمينًا أو يسارًا.
+Centro vertical|Vertical center|垂直中心|लंबवत केंद्र|Centro vertical|المركز الرأسي
+Desloca o pivô da rotação e da escala na vertical.|Move the pivot for rotation and scaling vertically.|上下移动旋转和缩放的中心点。|घुमाव और आकार बदलने का केंद्र ऊपर या नीचे खिसकाएँ।|Desplaza en vertical el centro de rotación y escala.|حرّك محور الدوران والتحجيم لأعلى أو لأسفل.
+Tamanho das ondulações|Ripple size|波纹大小|लहरों का आकार|Tamaño de las ondulaciones|حجم التموجات
+Altera o tamanho das curvas quando há distorção.|Change the size of the curves when distortion is active.|调整扭曲效果开启时曲线的大小。|विकृति चालू होने पर वक्रों का आकार बदलें।|Cambia el tamaño de las curvas cuando hay distorsión.|غيّر حجم المنحنيات عند تفعيل التشوّه.
+Movimento da distorção|Distortion motion|扭曲动态|विकृति की गति|Movimiento de la distorsión|حركة التشوّه
+Inverte ou acelera as ondulações do rastro. Requer distorção.|Reverse or speed up the ripples in the trail. Requires distortion.|反转拖影中的波纹方向或加快波纹运动。需要开启扭曲效果。|लकीर में लहरों की दिशा पलटें या उनकी गति बढ़ाएँ। इसके लिए विकृति चालू करें।|Invierte o acelera las ondulaciones de la estela. Requiere distorsión.|اعكس اتجاه تموجات الأثر أو زد سرعتها. يتطلب ذلك تفعيل التشوّه.
+Posição horizontal da onda|Horizontal wave position|波形水平位置|तरंग की क्षैतिज स्थिति|Posición horizontal de la onda|موضع الموجة الأفقي
+Desloca o traço padrão nos modos de onda que usam posição horizontal.|Move the default trace in wave modes that use horizontal position.|在支持水平定位的波形模式中左右移动默认波形。|क्षैतिज स्थिति वाले तरंग मोड में डिफ़ॉल्ट रेखा को दाएँ या बाएँ खिसकाएँ।|Desplaza el trazo predeterminado en los modos de onda que usan la posición horizontal.|حرّك الخط الافتراضي في أوضاع الموجة التي تدعم تحديد الموضع الأفقي.
+Posição vertical da onda|Vertical wave position|波形垂直位置|तरंग की लंबवत स्थिति|Posición vertical de la onda|موضع الموجة الرأسي
+Desloca o traço padrão nos modos de onda que usam posição vertical.|Move the default trace in wave modes that use vertical position.|在支持垂直定位的波形模式中上下移动默认波形。|लंबवत स्थिति वाले तरंग मोड में डिफ़ॉल्ट रेखा को ऊपर या नीचे खिसकाएँ।|Desplaza el trazo predeterminado en los modos de onda que usan la posición vertical.|حرّك الخط الافتراضي في أوضاع الموجة التي تدعم تحديد الموضع الرأسي.
+Multiplica a duração do ciclo. Em 4×, cada segundo da animação dura quatro segundos. A música mantém a velocidade.|Multiply the cycle duration. At 4×, each second of animation takes four seconds. The music keeps its original speed.|按倍数延长周期。设为 4× 时，动画的每一秒会播放四秒。音乐速度不变。|चक्र की अवधि को इस गुणक से बढ़ाएँ। 4× पर ऐनिमेशन का हर सेकंड चार सेकंड तक चलता है। संगीत की गति नहीं बदलती।|Multiplica la duración del ciclo. A 4×, cada segundo de animación dura cuatro segundos. La música mantiene su velocidad.|ضاعف مدة الدورة. عند 4× تستغرق كل ثانية من الحركة أربع ثوانٍ. تبقى سرعة الموسيقى كما هي.
+O mínimo de 0,05× limita o avanço por quadro.|The minimum of 0.05× limits the advance per frame.|最小值为 0.05×，用于限制每帧的推进量。|0.05× की न्यूनतम सीमा तय करती है कि हर फ़्रेम में ऐनिमेशन कितना आगे बढ़ सकता है।|El mínimo de 0,05× limita el avance por fotograma.|يحدّ الحد الأدنى البالغ 0.05× من مقدار التقدّم في كل إطار.
+Duração da revelação do histórico.|Time to reveal the history.|历史轨迹逐渐显现所需的时间。|पिछला क्रम दिखने में लगने वाला समय।|Tiempo que tarda en aparecer el historial.|الوقت اللازم لإظهار السجلّ تدريجيًا.
+O tempo precisa ser positivo.|The duration must be positive.|时长必须大于零。|अवधि शून्य से अधिक होनी चाहिए।|El tiempo debe ser mayor que cero.|يجب أن تكون المدة أكبر من صفر.
+Tempo de convergência dos pontos até a linha geradora.|Time for the dots to converge on the generating line.|圆点向生成线汇聚所需的时间。|बिंदुओं को मूल रेखा पर मिलने में लगने वाला समय।|Tiempo que tardan los puntos en converger en la línea generadora.|الوقت اللازم لتجمّع النقاط على خط التوليد.
+Ajusta o tempo de conexão das arestas e das faces.|Set how long it takes to connect edges and faces.|设置连接边和面所需的时间。|किनारे और फलक जोड़ने का समय तय करें।|Ajusta el tiempo que tardan en conectarse las aristas y las caras.|حدّد مدة ربط الحواف والأوجه.
+Tempo para o pulso alcançar o horizonte.|Time for the pulse to reach the horizon.|脉冲到达地平线所需的时间。|पल्स को क्षितिज तक पहुँचने में लगने वाला समय।|Tiempo que tarda el pulso en llegar al horizonte.|الوقت اللازم لوصول النبضة إلى الأفق.
+O último vértice precisa de tempo para se soltar antes do voo.|The last vertex needs time to detach before it takes flight.|最后一个顶点在起飞之前需要时间进行分离操作。|उड़ान से पहले आखिरी शीर्ष को अलग होने का समय चाहिए।|El último vértice necesita tiempo para soltarse antes del vuelo.|يحتاج الرأس الأخير إلى وقت لينفصل قبل أن يحلّق.
+Tempo para a passagem de ciano a violeta.|Time for the change from cyan to violet.|从青色过渡到紫色所需的时间。|फ़िरोज़ी से बैंगनी होने में लगने वाला समय।|Tiempo de transición del cian al violeta.|مدة الانتقال من السماوي إلى البنفسجي.
+Quantidade de fios visíveis em cada asa.|Number of visible strands on each wing.|每侧翼上可见的纤维数量。|हर पंख में दिखाई देने वाले धागों की संख्या।|Número de hilos visibles en cada ala.|عدد الخيوط المرئية على كل جناح.
+Tempo de decaimento do rastro luminoso. Zero desliga a memória.|Time for the light trail to fade. Zero turns off trail memory.|光迹逐渐消失所需的时间。设为零则不保留光迹。|रोशनी की लकीर को फीका पड़ने में लगने वाला समय। शून्य पर पिछली लकीर नहीं दिखती।|Tiempo que tarda en apagarse la estela luminosa. En cero, la memoria se desactiva.|مدة تلاشي الأثر الضوئي. اضبطها على صفر لإيقاف الاحتفاظ بالأثر.
+Esta grandeza não pode ser negativa.|This value cannot be negative.|这个数值不能为负数。|यह मान ऋणात्मक नहीं हो सकता।|El valor no puede ser negativo.|لا يمكن أن تكون هذه القيمة سالبة.
+Inclinação dos reflexos ópticos.|Angle of the optical reflections.|光学反射的角度。|प्रकाश के प्रतिबिंबों का कोण।|Inclinación de los reflejos ópticos.|زاوية الانعكاسات الضوئية.
+Uma volta completa.|One full turn.|完整的一圈。|एक पूरा चक्कर।|El intervalo cubre una vuelta completa.|دورة كاملة.
+Alcance da difusão direcional.|Range of the directional diffusion.|方向性扩散的幅度范围。|एक दिशा में रोशनी के फैलाव की सीमा।|Alcance de la difusión direccional.|نطاق الانتشار الاتجاهي.
+Linhas de relevo gravadas por segundo.|Rows of terrain recorded per second.|每秒记录的地形行数。|हर सेकंड रिकॉर्ड होने वाली भूभाग की पंक्तियाँ।|Líneas de relieve registradas por segundo.|عدد صفوف التضاريس المسجّلة في الثانية.
+A captura é limitada a 60 linhas/s para controlar o custo da reconstrução e a memória.|Capture is limited to 60 rows per second to reduce reconstruction cost and memory use.|捕获速率限制为每秒60行，以减少重建所需的成本和内存占用。|जाल को दोबारा बनाने का काम और मेमोरी का इस्तेमाल घटाने के लिए सीमा 60 पंक्तियाँ प्रति सेकंड है।|La captura se limita a 60 líneas/s para controlar el coste de reconstrucción y el uso de memoria.|يقتصر الالتقاط على 60 صفًا في الثانية لتقليل كلفة إعادة البناء واستهلاك الذاكرة.
+Divide o espectro em bandas logarítmicas.|Divide the spectrum into logarithmic bands.|将频谱划分为多个对数频段。|स्पेक्ट्रम को लघुगणकीय बैंड में बाँटें।|Divide el espectro en bandas logarítmicas.|قسّم الطيف إلى نطاقات لوغاريتمية.
+Controla quanto da altura nova substitui a anterior por amostra.|Set how much of the previous height each new sample replaces.|设置每个新样本替代之前的高度的比例。|तय करें कि हर नए सैंपल की ऊँचाई पिछली ऊँचाई की कितनी जगह ले।|Controla qué proporción de la altura anterior se sustituye por la nueva en cada muestra.|حدّد النسبة التي تستبدلها كل عيّنة جديدة من الارتفاع السابق.
+Distância percorrida por segundo.|Distance traveled per second.|每秒行驶的距离。|हर सेकंड तय की गई दूरी।|Distancia recorrida por segundo.|المسافة المقطوعة في الثانية.
+Ajusta a altura das montanhas gravadas.|Set the height of the recorded mountains.|请设置所记录山脉的高度。|रिकॉर्ड किए गए पहाड़ों की ऊँचाई बदलें।|Ajusta la altura de las montañas registradas.|حدّد ارتفاع الجبال المسجّلة.
+Fração do histórico em que a malha começa a sumir.|Fraction of the history at which the mesh starts to fade.|网格开始淡出时，已显示的轨迹占全部历史轨迹的比例。|पिछले रिकॉर्ड का वह हिस्सा जहाँ से जाल फीका पड़ने लगता है।|Fracción del historial donde empieza a desvanecerse la malla.|الجزء من السجلّ الذي تبدأ عنده الشبكة بالتلاشي.
+Intensidade do desaparecimento ao fundo.|Strength of the fade into the distance.|远处的淡出强度。|दूरी के साथ फीका पड़ने की तीव्रता।|Intensidad del desvanecimiento al fondo.|شدة التلاشي مع البعد.
+Menor duração do brilho após o colapso, em segmentos.|Shortest glow duration after the collapse, in segments.|坍缩后发光的最短时长，以分段数计。|तरंगों के मिलने के बाद चमक की सबसे कम अवधि, खंडों में।|Duración mínima del brillo tras el colapso, en segmentos.|أقصر مدة للتوهّج بعد الانهيار، بعدد المقاطع.
+Maior duração do brilho após o colapso, em segmentos.|Longest glow duration after the collapse, in segments.|坍缩后发光的最长时长，以分段数计。|तरंगों के मिलने के बाद चमक की सबसे लंबी अवधि, खंडों में।|Duración máxima del brillo tras el colapso, en segmentos.|أطول مدة للتوهّج بعد الانهيار، بعدد المقاطع.
+Diâmetro dos pontos nas cristas recentes.|Diameter of the dots on recent crests.|近期波峰上点的直径。|नई चोटियों पर बिंदुओं का व्यास।|Diámetro de los puntos en las crestas recientes.|قطر النقاط على القمم الحديثة.
+Tamanho das partículas livres.|Size of the free particles.|自由粒子的大小。|मुक्त कणों का आकार।|Tamaño de las partículas libres.|حجم الجسيمات الحرّة.
+Fração das partículas que recebem lampejos individuais.|Fraction of particles that flash individually.|单独闪烁的粒子所占比例。|अलग-अलग चमकने वाले कणों का अनुपात।|Proporción de partículas que emiten destellos individuales.|نسبة الجسيمات التي تومض بشكل منفرد.
+Ajusta o relógio deste visual.|Adjust the animation clock for this visual.|请调整此视觉元素的动画计时。|इस दृश्य की ऐनिमेशन घड़ी बदलें।|Ajusta el reloj de este visual.|اضبط توقيت الحركة لهذا المؤثر البصري.
+O teto evita saltar ciclos ao reduzir a duração.|The upper limit prevents skipped cycles when you shorten the duration.|当您缩短持续时间时，这个上限可以防止某些周期被跳过。|ऊपरी सीमा से अवधि घटाते समय कोई चक्र नहीं छूटता।|El límite superior evita que se salten ciclos al reducir la duración.|يمنع الحدّ الأعلى تخطّي الدورات عند تقصير المدة.
+Modula o brilho final.|Adjust the final brightness.|调整最终的亮度。|अंतिम चमक बदलें।|Modula el brillo final.|اضبط السطوع النهائي.
+O filtro aceita luminosidade não negativa.|The filter accepts brightness values of zero or higher.|滤镜的亮度值必须大于或等于零。|फ़िल्टर की चमक शून्य या उससे अधिक होनी चाहिए।|El filtro admite valores de luminosidad iguales o superiores a cero.|يقبل المرشّح قيم سطوع تساوي صفرًا أو أكثر.
+Ajusta a intensidade das cores.|Adjust the color intensity.|调整颜色的强度。|रंगों की तीव्रता बदलें।|Ajusta la intensidad de los colores.|اضبط شدة اللون.
+O filtro aceita saturação não negativa.|The filter accepts saturation values of zero or higher.|滤镜的饱和度值必须大于或等于零。|फ़िल्टर की रंग संतृप्ति शून्य या उससे अधिक होनी चाहिए।|El filtro admite valores de saturación iguales o superiores a cero.|يقبل المرشّح قيم تشبّع تساوي صفرًا أو أكثر.
+Gira as cores do visual.|Rotate the colors of the visual.|旋转视觉元素的颜色。|दृश्य के रंगों को रंगचक्र पर घुमाएँ।|Gira los colores del visual.|دوّر ألوان المؤثر البصري.
+`.trim().split('\n')) {
+    const [source, ...translations] = row.split('|');
+    messages.set(source, translations);
+  }
+
   for (const template of ['Gravar visual com áudio em {format}', 'Parar e baixar {format}', 'Baixar {format}']) {
     for (const format of ['MP4', 'WebM', 'MKV', 'Ogg']) {
       messages.set(template.replace('{format}', format),
@@ -3009,7 +6328,7 @@ Por baixo, as faixas mais opacas ficam escuras.|Seen from below, the more opaque
     document.dispatchEvent(new CustomEvent('puts-language-change', {detail:{language:activeLanguage}}));
   }
 
-  window.PutsI18n={t,apply,introHeadline,introQuestion,get language(){return activeLanguage;}};
+  window.PutsI18n={t,apply,drawHint,introHeadline,introQuestion,get language(){return activeLanguage;}};
   refreshLanguage();
   const observer = new MutationObserver(records => {
     const changedNodes = new Set();

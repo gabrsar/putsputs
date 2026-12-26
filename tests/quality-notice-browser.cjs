@@ -16,8 +16,15 @@ if(output)fs.mkdirSync(output,{recursive:true});
    const shot=async suffix=>{if(output)await page.screenshot({path:path.join(output,name+'-'+suffix+'.png')})};
    const badge=page.locator('#quality-indicator'),detail=page.locator('#quality-details');
    const ready=()=>page.waitForFunction(()=>typeof drawCode==='function'&&drawCode.analyticsPreset?.includes('fft-playground')&&!visualTransition.active);
-   const force=()=>page.evaluate(()=>{a.internalResolutionCut=true;});
-   const show=()=>badge.waitFor({state:'visible'});
+   const force=()=>page.evaluate(()=>{state.internalResolutionCut=true;});
+   const show=async()=>{
+    try{await badge.waitFor({state:'visible'});}
+    catch(e){
+     console.error(await page.evaluate(()=>({reason:renderQuality.reduction,enabled:$('quality-notices').checked,
+      suspended:a.qualitySuspended,paused:window.avsPlayer?.visualPaused,hidden:document.hidden})));
+     throw e;
+    }
+   };
    const quiet=()=>badge.waitFor({state:'hidden'});
    await page.goto(root+'?preset=fft-playground&render-quality=performance&track=');
    await ready();await page.waitForTimeout(1800);await quiet();
@@ -40,7 +47,7 @@ if(output)fs.mkdirSync(output,{recursive:true});
     await show();await shot('fullscreen');
     await page.evaluate(()=>document.exitFullscreen?.()).catch(()=>{});
    }
-   await page.evaluate(()=>{a.internalResolutionCut=false;});
+   await page.evaluate(()=>{state.internalResolutionCut=false;});
    await page.waitForTimeout(1500);await show();await quiet();
    await page.goto(root+'?preset=fft-playground&controls=1&track=');
    await ready();
@@ -54,7 +61,7 @@ if(output)fs.mkdirSync(output,{recursive:true});
    await page.reload();await ready();
    await force();await page.waitForTimeout(2400);await quiet();
    assert.ok(!await page.locator('#quality-notices').isChecked());
-   await tab.click();await toggle.click();await show();
+   await tab.click();await toggle.click();assert.ok(await page.locator('#quality-notices').isChecked());await show();
    assert.deepEqual(errors,[]);
    console.log(name,'manual, cut, recovery, motion, details, hide, reload, re-enable OK');
    await page.close();

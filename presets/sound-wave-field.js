@@ -29,7 +29,6 @@ m.pulse=follow(m.pulse,pulse,pulse>m.pulse?.08:.30);
 const t=m.time,low=m.low,mid=m.mid,high=m.high,energy=m.energy,trend=m.trend;
 const model=a.presetParams?.model??0;
 const wave=u=>{const v=a.waveform||[];return v.length?v[Math.min(v.length-1,Math.floor(clamp(u)*v.length))]||0:0;};
-const hint=text=>{p.push();p.resetMatrix();p.colorMode(p.RGB,255);p.noStroke();p.fill(12,17,25,150);p.rect(10,h-29,Math.min(w-20,text.length*6+18),20,5);p.fill(220,225,230,180);p.textFont('monospace');p.textSize(10);p.textAlign(p.LEFT,p.CENTER);p.text(text,18,h-19);p.pop();};
 p.blendMode(p.BLEND);p.colorMode(p.RGB,255);p.rectMode(p.CORNER);p.ellipseMode(p.CENTER);
 
 // Pull the camera back in world units, then generate enough field beyond every
@@ -300,4 +299,8 @@ ctx.save();try{
  }
  ctx.fillStyle=s.vignette.gradient;ctx.fillRect(0,0,cw,ch);
 }finally{ctx.restore();}
-if(a.showHUD)hint((globalThis.PutsI18n?.t('clique: move a fonte · W: linhas / pontos · waveform: relevo')??'clique: move a fonte · W: linhas / pontos · waveform: relevo'));
+if(a.showHUD){
+ const instruction='clique: move a fonte · W: linhas / pontos · waveform: relevo';
+ if(globalThis.PutsI18n?.drawHint)PutsI18n.drawHint(p,instruction);
+ else {p.push();p.resetMatrix();p.textSize(10);p.text(instruction,18,p.height-16);p.pop();}
+}

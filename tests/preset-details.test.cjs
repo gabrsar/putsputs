@@ -11,6 +11,7 @@ const part=(start,end)=>settings.slice(settings.indexOf(start),settings.indexOf(
 const bindWith=new Function('saved','stageLook','MilkDrop','location',
  'const document={documentElement:{dataset:{}}},reducedMotion={matches:false};'+part(' const gardenChoices=', ' const gardenOptionHints=')+
  part(' const slider=',' function refreshFilter')+part(' const worlds=',' // Named choices are variants by default.')+
+ part(' const uniformNames=',' function renderControls(')+
  part(' function bind(',' const defaultTint=')+';return bind;');
 const stage={style:0,levels:{}};
 const entries=vm.runInNewContext(read('presets/lab-catalog.js')+'\n'+

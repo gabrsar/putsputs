@@ -190,7 +190,7 @@ panel.innerHTML=`
   <span class="intro-mark" dir="ltr" aria-hidden="true">puts<b>puts</b></span>
   <span id="intro-question"></span>
   <canvas id="intro-sparks" aria-hidden="true"></canvas>
-  <small><svg viewBox="0 0 12 14" width="12" height="14" aria-hidden="true"><path d="M1 1.6Q1 0 2.5.9L11 6Q12.5 7 11 8L2.5 13.1Q1 14 1 12.4Z" fill="currentColor"/></svg>${t('O que vem depois?')}</small>
+  <small><svg viewBox="0 0 12 14" width="12" height="14" aria-hidden="true"><path d="M1 1.6Q1 0 2.5.9L11 6Q12.5 7 11 8L2.5 13.1Q1 14 1 12.4Z" fill="currentColor"/></svg>${t('Dá o play')}</small>
  </button>
  <div id="intro-shade"></div>
  <svg id="intro-arrow" aria-hidden="true">
@@ -205,7 +205,7 @@ panel.innerHTML=`
  <div id="intro-guide" aria-live="polite">
   <h2></h2>
   <span id="intro-done"></span>
-  <button id="intro-more">${t('Wow, me conta mais')}</button>
+  <button id="intro-more">${t('Como o som vira imagem?')}</button>
  </div>
  <button id="intro-skip">${t('Pular')}</button>`;
 document.body.append(panel);
@@ -220,9 +220,9 @@ const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
 const sourcePanel=$('source-panel'),sourceLayout=document.createElement('div');
 sourceLayout.id='intro-sources';
 const sourceNotes=[
- ['sample-audio','Experimente uma faixa pronta!','M6 8 C44 6 57 36 93 44 S139 49 156 56',22],
- ['radio-options','Sintonize uma rádio ao vivo!','M6 61 C63 25 96 75 156 56',-18],
- ['personal-options','Ou use sua própria música!','M6 102 C63 106 73 56 156 56',0]
+ ['sample-audio','Toca uma dessas faixas','M6 8 C44 6 57 36 93 44 S139 49 156 56',22],
+ ['radio-options','Sintoniza uma rádio','M6 61 C63 25 96 75 156 56',-18],
+ ['personal-options','Ou põe o seu som','M6 102 C63 106 73 56 156 56',0]
 ];
 function mountSourceNotes(){
  sourcePanel.before(sourceLayout);
@@ -242,7 +242,8 @@ function mountSourceNotes(){
     <path d="M3 4 Q40 2 45 29" pathLength="1"/>
     <path d="M34 23 Q40 25 45 29 L51 18" pathLength="1"/>
    </svg>`;
-  note.firstElementChild.textContent=label;
+  note.setAttribute('data-i18n-ignore','');
+  note.firstElementChild.textContent=t(label);
   group.before(note);
   group.querySelector('.audio-section-heading').setAttribute('aria-describedby',note.id);
  });
@@ -386,18 +387,23 @@ function playDemo(){
  }
  tick();
 }
-const titles={visual:'Use as setas para trocar de visual',music:'Troque a música aqui'};
+const titles={visual:'Troca de visual com as setas',music:'Escolhe a música aqui'};
 let retry=false;
 function renderIntro(){
  const headline=PutsI18n.introHeadline(),emphasis=document.createElement('strong');
  emphasis.textContent=headline.emphasis;
  $('intro-question').replaceChildren(headline.before,emphasis,headline.after);
- const action=t(retry?'Toque para tentar de novo':'O que vem depois?');
+ const action=t(retry?'Tentar de novo':'Dá o play');
  cta.lastChild.textContent=action;
  start.setAttribute('aria-label',headline.label+' '+action);
  $('intro-skip').textContent=t('Pular');
- more.textContent=t('Wow, me conta mais');
+ more.textContent=t('Como o som vira imagem?');
  guide.querySelector('h2').textContent=t(titles[stage]||'');
+ if(stage==='choose')for(const [id,label] of sourceNotes){
+  const note=$('intro-note-'+id);
+  if(note)note.firstElementChild.textContent=t(label);
+ }
+ if(stage==='done')done.textContent=t('Agora é só curtir.');
  if(targets.length)point();
 }
 renderIntro();
@@ -590,7 +596,7 @@ function finish(skipped=false){
  }else{
   shade.hidden=true;
   panel.replaceChildren(guide);
-  done.textContent=t('É isso!');
+  done.textContent=t('Agora é só curtir.');
   const hidden=reducedMotion.matches?{opacity:0}:{opacity:0,filter:'blur(8px)',scale:'.96'};
   const visible={opacity:1,filter:'blur(0px)',scale:'1'};
   const notice=guide.animate([
@@ -600,9 +606,14 @@ function finish(skipped=false){
   const dismiss=event=>{if(!guide.contains(event.target))notice.finish()};
   document.addEventListener('click',dismiss,true);
   api.notice=notice;
-  notice.onfinish=()=>{document.removeEventListener("click",dismiss,true);panel.remove();delete api.notice;};
+  notice.onfinish=()=>{
+   document.removeEventListener('click',dismiss,true);
+   document.removeEventListener('puts-language-change',renderIntro);
+   panel.remove();
+   delete api.notice;
+  };
  }
- document.removeEventListener('puts-language-change',renderIntro);
+ if(skipped)document.removeEventListener('puts-language-change',renderIntro);
  window.removeEventListener('resize',point);
  window.removeEventListener('pointermove',guideProximity);
  delete root.dataset.intro;

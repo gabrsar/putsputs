@@ -20,26 +20,68 @@ type LessonSource = Pick<Lesson, 'start' | 'solve' | 'address'> & {title: Text; 
 const definitions: LessonSource[] = [
   {
     title: ["Parâmetros base","Base parameters","基础参数","बुनियादी पैरामीटर","Parámetros base","المعاملات الأساسية"],
-    theory: ["Um preset vazio começa com a tela preta. A onda principal desenha o sinal de áudio.","An empty preset starts with a black screen. The main waveform draws the audio signal.","空预设的画面起初是黑色的。主波形用来绘制音频信号。","खाली प्रीसेट में शुरू में स्क्रीन काली होती है। मुख्य तरंग ऑडियो सिग्नल को दिखाती है।","Un preset vacío empieza con la pantalla en negro. La onda principal dibuja la señal de audio.","تبدأ الشاشة سوداء مع الإعداد المسبق الفارغ. ترسم الموجة الرئيسية إشارة الصوت."],
-    goal: ["Aumente wave_a para mostrar a onda. Use wave_mode = 7 e ajuste a cor para ver uma linha verde acompanhar o áudio do gerador.","Raise wave_a to show the waveform. Set wave_mode = 7 and adjust the color so a green line follows the generated audio.","调高 wave_a 以显示波形。设置 wave_mode = 7 并调整颜色，让绿色线条随生成的音频变化。","तरंग दिखाने के लिए wave_a बढ़ाएँ। wave_mode = 7 रखें और रंग ऐसा चुनें कि जनरेटर की ध्वनि के साथ हरी रेखा हिले।","Aumenta wave_a para ver la onda. Usa wave_mode = 7 y ajusta el color para que una línea verde siga el audio del generador.","ارفع wave_a لإظهار الموجة. اضبط \u2066wave_mode = 7\u2069 وعدّل اللون ليتحرك خط أخضر مع الصوت المولّد."],
+    theory: [
+      "O preset vazio abre com a tela preta porque a forma de onda está invisível. Ao carregar o preset inicial, o editor abre direto em Parâmetros base.",
+      "The starter preset opens to a black preview because its waveform is hidden. Loading it takes you straight to Base parameters.",
+      "初始预设隐藏了波形，所以预览是黑的。加载初始预设后，编辑器会直接打开「基础参数」。",
+      "शुरुआती प्रीसेट में तरंग दिखाई नहीं देती, इसलिए प्रीव्यू काला है। प्रीसेट लोड करने पर एडिटर सीधे बुनियादी पैरामीटर खोलता है।",
+      "La vista previa del preset inicial está en negro porque la forma de onda está oculta. Al cargarlo, se abre la pestaña Parámetros base.",
+      "تظهر المعاينة سوداء في الإعداد الأولي لأن شكل الموجة مخفي. عند تحميله، يفتح المحرّر تبويب المعاملات الأساسية مباشرةً.",
+    ],
+    goal: [
+      "Defina wave_a = 1 para mostrar a forma de onda e wave_mode = 7 para desenhá-la como uma linha. Use wave_r = 0.3, wave_g = 1 e wave_b = 0.2 para deixar a linha verde e clique em Aplicar. Na prévia, a linha se mexe com o sinal de teste.",
+      "Set wave_a = 1 to show the waveform and wave_mode = 7 to draw it as a line. For a green line, set wave_r = 0.3, wave_g = 1 and wave_b = 0.2, then choose Apply. In the preview, the line moves with the test signal.",
+      "设置 wave_a = 1 让波形显示出来，再设置 wave_mode = 7 把波形画成一条线。设置 wave_r = 0.3、wave_g = 1、wave_b = 0.2 将线条调成绿色，然后点击「应用」。预览中的线条会随测试信号起伏。",
+      "तरंग दिखाने के लिए wave_a = 1 रखें और उसे रेखा की तरह दिखाने के लिए wave_mode = 7 रखें। हरी रेखा के लिए wave_r = 0.3, wave_g = 1 और wave_b = 0.2 रखें। फिर लागू करें चुनें। प्रीव्यू में रेखा टेस्ट सिग्नल के साथ हिलेगी।",
+      "Pon wave_a = 1 para mostrar la forma de onda y wave_mode = 7 para dibujarla como una línea. Para que la línea sea verde, pon wave_r = 0.3, wave_g = 1 y wave_b = 0.2. Luego pulsa Aplicar. En la vista previa, la línea se mueve con la señal de prueba.",
+      "اضبط wave_a = 1 لإظهار شكل الموجة، ثم اضبط wave_mode = 7 لرسمها على هيئة خط. لجعل الخط أخضر، اضبط wave_r = 0.3 وwave_g = 1 وwave_b = 0.2، ثم اختر «تطبيق». سترى الخط يتحرّك مع إشارة الاختبار في المعاينة.",
+    ],
     start:emptyPreset, solve:p=>patch(p,{baseVals:{...p.baseVals,wave_a:1,wave_mode:7,wave_r:.3,wave_g:1,wave_b:.2}}), address:{tab:'base'}
   },
   {
     title: ["Duração dos rastros","Trail length","拖影长度","लकीर की लंबाई","Duración de las estelas","طول الأثر"],
-    theory: ["A cada quadro, o shader Warp padrão multiplica o brilho da imagem anterior por decay.","On each frame, the default Warp shader multiplies the previous image’s brightness by decay.","默认的 Warp 着色器在每一帧都将上一帧的亮度乘以 decay。","हर फ़्रेम में डिफ़ॉल्ट Warp शेडर पिछली छवि की चमक को decay से गुणा करता है।","En cada fotograma, el shader Warp predeterminado multiplica el brillo de la imagen anterior por decay.","في كل إطار، يضرب مظلّل Warp الافتراضي سطوع الصورة السابقة في قيمة decay."],
-    goal: ["Aumente decay para 0.985 e veja como muda o comprimento do rastro do ponto.","Raise decay to 0.985 and see how the length of the dot’s trail changes.","将 decay 调高到 0.985，观察圆点的拖影长度如何变化。","decay को बढ़ाकर 0.985 करें और देखें कि बिंदु की लकीर की लंबाई कैसे बदलती है।","Aumenta decay a 0.985 y observa cómo cambia la longitud de la estela del punto.","ارفع decay إلى 0.985 وراقب كيف يتغيّر طول الأثر الذي تتركه النقطة."],
+    theory: [
+      "A cada quadro, o shader Warp multiplica o brilho da imagem anterior por decay. Quanto mais perto de 1, mais devagar a imagem some.",
+      "Each frame, the Warp shader multiplies the brightness of the previous frame by decay. The closer decay is to 1, the more slowly the image fades.",
+      "每一帧，Warp 着色器都会用 decay 乘以上一帧画面的亮度。decay 越接近 1，画面消退得越慢。",
+      "हर फ़्रेम में Warp शेडर पिछली छवि की चमक को decay से गुणा करता है। decay का मान 1 के जितना करीब होगा, छवि उतनी धीरे फीकी पड़ेगी।",
+      "En cada fotograma, el shader Warp multiplica el brillo del fotograma anterior por decay. Cuanto más se acerca decay a 1, más tarda la imagen en desvanecerse.",
+      "يضرب مظلّل Warp سطوع الإطار السابق في قيمة decay عند كل إطار. كلما اقتربت القيمة من 1، تلاشت الصورة ببطء أكبر.",
+    ],
+    goal: [
+      "Em Parâmetros base, mude para decay = 0.985 e aplique. Compare com a prévia inicial. O ponto continua em órbita e deixa um rastro mais longo.",
+      "In Base parameters, set decay = 0.985 and choose Apply. Compare with the starting preview. The dot keeps orbiting and leaves a longer trail.",
+      "在「基础参数」中设置 decay = 0.985，然后点击「应用」。对比初始预览。圆点仍在绕行，但拖影更长。",
+      "बुनियादी पैरामीटर में decay = 0.985 रखें और लागू करें चुनें। शुरुआती प्रीव्यू से तुलना करें। बिंदु पहले की तरह घूमता है और उसके पीछे लंबी लकीर छूटती है।",
+      "En Parámetros base, pon decay = 0.985 y pulsa Aplicar. Compara el resultado con la vista previa inicial. El punto sigue en órbita y deja una estela más larga.",
+      "في «المعاملات الأساسية»، اضبط decay = 0.985 واختر «تطبيق». قارن النتيجة بالمعاينة الأولى. ستواصل النقطة دورانها وتترك أثرًا أطول.",
+    ],
     start:moving, solve:p=>patch(p,{baseVals:{...p.baseVals,decay:.985}}), address:{tab:'base'}
   },
   {
     title: ["Zoom e feedback","Zoom and feedback","缩放与反馈","ज़ूम और फ़ीडबैक","Zoom y realimentación","التكبير والتغذية الراجعة"],
     theory: ["Quando zoom é maior que 1, a imagem anterior se expande a cada quadro.","When zoom is greater than 1, the previous image expands with every frame.","当 zoom 大于 1 时，上一帧的画面会逐帧放大。","जब zoom का मान 1 से ज़्यादा होता है, तो हर फ़्रेम में पिछली छवि फैलती है।","Cuando zoom es mayor que 1, la imagen anterior se expande en cada fotograma.","عندما تتجاوز قيمة zoom العدد 1، تتّسع الصورة السابقة مع كل إطار."],
-    goal: ["Faça o rastro se expandir enquanto o ponto continua em órbita.","Make the trail spread outward while the dot stays in orbit.","让圆点保持绕行，同时使拖影向外扩散。","बिंदु को कक्षा में घूमते रहने दें और उसकी लकीर को बाहर की ओर फैलाएँ।","Haz que la estela se expanda sin que el punto salga de su órbita.","اجعل الأثر يتمدّد إلى الخارج بينما تواصل النقطة دورانها في مدارها."],
+    goal: [
+      "Em Parâmetros base, experimente zoom = 1.035 e decay = 0.975. Depois de aplicar, veja o rastro se abrir para fora enquanto o ponto continua na mesma órbita.",
+      "In Base parameters, try zoom = 1.035 and decay = 0.975. Apply the changes and watch the trail spread outward while the dot stays in the same orbit.",
+      "在「基础参数」中试试 zoom = 1.035 和 decay = 0.975。应用后，观察拖影向外扩散，而圆点仍沿原来的轨道绕行。",
+      "बुनियादी पैरामीटर में zoom = 1.035 और decay = 0.975 आज़माएँ। बदलाव लागू करें और देखें कि लकीर बाहर की ओर फैलती है, जबकि बिंदु उसी रास्ते पर घूमता रहता है।",
+      "En Parámetros base, prueba zoom = 1.035 y decay = 0.975. Aplica los cambios y observa cómo la estela se abre hacia fuera mientras el punto sigue en la misma órbita.",
+      "في «المعاملات الأساسية»، جرّب zoom = 1.035 وdecay = 0.975. طبّق التغييرات وراقب الأثر وهو يمتدّ إلى الخارج بينما تواصل النقطة دورانها في المدار نفسه.",
+    ],
     start:moving, solve:p=>patch(p,{baseVals:{...p.baseVals,zoom:1.035,decay:.975}}), address:{tab:'base'}
   },
   {
     title: ["Rotação e deslocamento","Rotation and offset","旋转与平移","घुमाव और खिसकाव","Rotación y desplazamiento","الدوران والإزاحة"],
     theory: ["rot gira a imagem anterior. dx e dy deslocam o ponto de amostragem.","rot rotates the previous image. dx and dy shift the sampling point.","rot 旋转上一帧画面，dx 和 dy 平移采样点。","rot पिछली छवि को घुमाता है। dx और dy सैंपल लेने की जगह बदलते हैं।","rot gira la imagen anterior. dx y dy desplazan el punto de muestreo.","يدير rot الصورة السابقة، ويزيح dx وdy نقطة أخذ العيّنة."],
-    goal: ["Use rot e dx para criar uma espiral deslocada para o lado.","Use rot and dx to shift a spiral to one side.","用 rot 和 dx 画出偏向一侧的螺旋线。","rot और dx से एक तरफ़ खिसकी हुई सर्पिल आकृति बनाएँ।","Usa rot y dx para crear una espiral desplazada hacia un lado.","استخدم rot وdx لرسم شكل حلزوني مائل إلى أحد الجانبين."],
+    goal: [
+      "Ajuste rot até o rastro virar uma espiral. Depois mexa em dx e veja como a espiral se desloca para o lado.",
+      "Adjust rot until the trail curls into a spiral. Then change dx and watch the spiral shift sideways.",
+      "调整 rot，让拖影卷成螺旋。再改变 dx，看看螺旋怎样向一侧偏移。",
+      "rot बदलें, जब तक लकीर सर्पिल न बन जाए। फिर dx बदलकर देखें कि सर्पिल एक तरफ़ कैसे खिसकता है।",
+      "Ajusta rot hasta que la estela forme una espiral. Luego cambia dx y fíjate en cómo la espiral se desplaza hacia un lado.",
+      "عدّل rot حتى يلتفّ الأثر في شكل حلزوني. ثم غيّر dx وراقب كيف ينزاح الشكل إلى أحد الجانبين.",
+    ],
     start:moving, solve:p=>patch(p,{baseVals:{...p.baseVals,rot:.036,dx:.008,decay:.98}}), address:{tab:'base'}
   },
   {
@@ -51,7 +93,14 @@ const definitions: LessonSource[] = [
   {
     title: ["Ondas e osciloscópios","Waves and oscilloscopes","波形与示波器","तरंगें और ऑसिलोस्कोप","Ondas y osciloscopios","الموجات وراسمات الإشارة"],
     theory: ["Em cada ponto, sample indica a posição na onda. value1 e value2 trazem as amostras dos canais esquerdo e direito.","At each point, sample gives the position along the wave. value1 and value2 hold the left and right channel samples.","对每个点，sample 表示它在波形中的位置。value1 和 value2 分别是左右声道的采样值。","हर बिंदु पर sample तरंग में उसकी जगह बताता है। value1 और value2 में बाएँ और दाएँ चैनल के सैंपल होते हैं।","En cada punto, sample indica la posición en la onda. value1 y value2 contienen las muestras de los canales izquierdo y derecho.","تحدّد sample موضع كل نقطة على الموجة. وتحمل value1 وvalue2 عيّنتي القناتين اليسرى واليمنى."],
-    goal: ["Distribua os pontos na horizontal e use value1 para ajustar a altura de cada um.","Spread the points horizontally and use value1 to set each point’s height.","将各点横向排开，并用 value1 控制每个点的高度。","बिंदुओं को क्षैतिज दिशा में फैलाएँ और value1 से हर बिंदु की ऊँचाई तय करें।","Distribuye los puntos en horizontal y usa value1 para ajustar la altura de cada uno.","وزّع النقاط أفقيًا واضبط ارتفاع كل نقطة باستخدام value1."],
+    goal: [
+      "Nas equações por ponto, use sample para distribuir os pontos na horizontal e value1 para definir a altura de cada um. Na prévia, veja a forma de onda se mexer com o canal esquerdo.",
+      "In the per-point equations, use sample to space the points horizontally and value1 to set their height. In the preview, watch the waveform move with the left channel.",
+      "在逐点方程中，用 sample 横向排开各点，用 value1 设置各点的高度。应用后，观察预览中的波形如何随左声道信号变化。",
+      "हर बिंदु के समीकरणों में sample से बिंदुओं को आड़ा फैलाएँ और value1 से उनकी ऊँचाई तय करें। प्रीव्यू में देखें कि तरंग बाएँ चैनल के साथ कैसे बदलती है।",
+      "En las ecuaciones por punto, usa sample para repartir los puntos en horizontal y value1 para fijar su altura. En la vista previa, fíjate en cómo cambia la forma de onda con el canal izquierdo.",
+      "في معادلات النقاط، استخدم sample لتوزيع النقاط أفقيًا وvalue1 لتحديد ارتفاعها. راقب شكل الموجة في المعاينة وهو يتحرّك مع إشارة القناة اليسرى.",
+    ],
     start:()=>{const p=emptyPreset();p.waves[0].baseVals={enabled:1,samples:256,r:.5,g:1,b:.15,a:1};return p;}, solve:p=>{p.waves[0].point_eqs_eel='x = 0.12 + sample * 0.76;\ny = 0.5 + value1 * 0.4;';return p;}, address:{tab:'waves',slot:0,part:'point'}
   },
   {
@@ -87,7 +136,14 @@ const definitions: LessonSource[] = [
   {
     title: ["Reação ao áudio","Reacting to audio","音频响应","ऑडियो पर प्रतिक्रिया","Reacción al audio","التفاعل مع الصوت"],
     theory: ["Os níveis de áudio são relativos à média. No modo manual, você pode repetir o mesmo sinal.","Audio levels are relative to an average. Manual mode lets you repeat the same signal.","音频电平是相对于平均值计算的。手动模式可以重复同一信号。","ऑडियो के स्तर औसत के सापेक्ष होते हैं। मैन्युअल मोड में आप वही सिग्नल दोहरा सकते हैं।","Los niveles de audio se miden respecto a la media. El modo manual te permite repetir la misma señal.","تُقاس مستويات الصوت بالنسبة إلى المتوسّط. يتيح لك الوضع اليدوي تكرار الإشارة نفسها."],
-    goal: ["Faça o raio crescer com bass. Depois, troque bass por bass_att e compare a resposta suavizada.","Make the radius grow with bass. Then swap bass for bass_att and compare the smoother response.","让半径随 bass 增大，再把 bass 换成 bass_att，比较平滑处理后的变化。","bass के साथ त्रिज्या बढ़ाएँ। फिर bass की जगह bass_att लगाकर देखें कि बदलाव कितना सहज हुआ।","Haz que el radio crezca con bass. Luego cambia bass por bass_att y compara la respuesta suavizada.","اجعل نصف القطر يزداد مع bass. ثم جرّب bass_att بدلًا من bass وقارن الاستجابة بعد التنعيم."],
+    goal: [
+      "Nas equações por quadro da forma, use bass para fazer o raio crescer com os graves. Aplique e observe o círculo. Depois troque bass por bass_att e veja como o tamanho muda com mais suavidade.",
+      "In the shape’s per-frame equations, use bass to make the radius grow with the bass level. Apply and watch the circle. Then replace bass with bass_att and look for smoother changes in size.",
+      "在形状的逐帧方程中，用 bass 让半径随低音增强而变大。应用后观察圆形，再把 bass 换成 bass_att，比较大小变化是否更平缓。",
+      "आकृति के हर फ़्रेम के समीकरणों में bass से ऐसा करें कि बास बढ़ने पर त्रिज्या बढ़े। बदलाव लागू करें और वृत्त देखें। फिर bass की जगह bass_att रखें और देखें कि आकार अब कितनी धीरे बदलता है।",
+      "En las ecuaciones por fotograma de la forma, usa bass para que el radio crezca con los graves. Aplica el cambio y observa el círculo. Luego sustituye bass por bass_att para ver cómo el tamaño cambia con más suavidad.",
+      "في معادلات الشكل لكل إطار، استخدم bass ليزداد نصف القطر مع شدة التردّدات المنخفضة. طبّق التغيير وراقب الدائرة. ثم استبدل bass بـ bass_att ولاحظ كيف يتغيّر الحجم بسلاسة أكبر.",
+    ],
     start:dot, solve:p=>{p.shapes[0].frame_eqs_eel='rad = 0.045 + 0.04 * min(bass, 3);';return p;}, address:{tab:'shapes',slot:0,part:'frame'}
   },
   {

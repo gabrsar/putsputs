@@ -219,6 +219,17 @@ test('Odyssey starts at 1080p, probes up to 4K and rolls back a slow upgrade',()
  assert.equal(sceneScale(3840,2160,.8,false,1/30,false),.8);
 });
 
+test('Odyssey treats a regular 50 Hz display differently from missed frames',()=>{
+ const {sceneScale}=simulation();
+ const draw=(dt,reset=false)=>sceneScale(1920,1080,1,true,dt,reset);
+ assert.equal(draw(.02,true),1);
+ for(let i=0;i<150;i++)assert.equal(draw(.02),1);
+ for(let i=0;i<75;i++)draw(i%5===0?2/60:1/60);
+ assert.ok(draw(.02)<1);
+ for(let i=0;i<1500;i++)draw(.02);
+ assert.equal(draw(.02),1);
+});
+
 test('The incoming rock follows one inclined orbit with conserved angular momentum',()=>{
  const sim=simulation();
  sim.advance(5);

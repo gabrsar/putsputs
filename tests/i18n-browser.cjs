@@ -8,7 +8,7 @@ const fixture = 'assets/audio/brown-noise.mp3';
 
 async function check(browser, locale, mobile) {
   const context = await browser.newContext({
-    locale, hasTouch:mobile, viewport:mobile ? {width:360,height:740} : {width:1280,height:720},
+    locale, hasTouch:mobile, viewport:mobile ? {width:320,height:568} : {width:1280,height:720},
     reducedMotion:mobile ? 'no-preference' : 'reduce'
   });
   const errors = [];
@@ -43,15 +43,21 @@ async function check(browser, locale, mobile) {
       await step('listening');
       await page.touchscreen.tap(120,230);
       await step('visual');
-      assert(await page.evaluate(()=>document.querySelector('#intro-guide h2').textContent===PutsI18n.t('Use as setas para trocar de visual')));
+      assert(await page.evaluate(()=>document.querySelector('#intro-guide h2').textContent===PutsI18n.t('Troca de visual com as setas')));
       await click('#deck-next');
       await step('music');
+      assert(await page.evaluate(() => {
+        const box = document.querySelector('#track-picker').getBoundingClientRect();
+        const labels = document.querySelectorAll('.track-picker-demo > span:first-child,.track-picker-demo > span:last-child > span');
+        return box.left>=0 && box.right<=innerWidth && labels.length===2 &&
+          [...labels].every(label => label.clientWidth>0 && label.scrollWidth<=label.clientWidth+1);
+      }), locale+' clipped demo label');
       await click('#track-picker');
       await step('choose');
       await page.waitForFunction(()=>document.querySelectorAll('.intro-note').length===3);
       await page.waitForTimeout(1400);
       assert(await page.evaluate(() => {
-        const labels=['Experimente uma faixa pronta!','Sintonize uma rádio ao vivo!','Ou use sua própria música!'];
+        const labels=['Toca uma dessas faixas','Sintoniza uma rádio','Ou põe o seu som'];
         return [...document.querySelectorAll('.intro-note')].every((note,i)=>{
           const span=note.querySelector('span'), b=span.getBoundingClientRect();
           return span.textContent===PutsI18n.t(labels[i]) && b.left>=0 && b.right<=innerWidth && b.top>=0 && b.bottom<=innerHeight;
@@ -59,12 +65,15 @@ async function check(browser, locale, mobile) {
       }),locale+' source notes');
       await click('.intro-sample');
       await step(undefined);
+      await page.waitForFunction(()=>avsPlayer.sequenceTrack && avsPlayer.isPlaying);
+      await page.evaluate(()=>{window.testTrack=avsPlayer.sequenceTrack;});
     } else await click('#intro-skip');
     await click('#about-toggle');
     const next = locales[(locales.indexOf(locale)+1)%locales.length];
     for(const lang of [next, locale]){
       await page.selectOption('#language-select',lang);
       await capture.waitForFunction(lang=>document.documentElement.lang===lang,lang);
+      if (mobile) assert(await page.evaluate(()=>avsPlayer.sequenceTrack===window.testTrack && avsPlayer.isPlaying),lang+' interrupted audio');
       assert.equal(await capture.textContent('#pick-mic'),await page.evaluate(()=>PutsI18n.t('Microfone')));
       const issues=await page.evaluate(() => {
         const missing=[];
@@ -87,9 +96,11 @@ async function check(browser, locale, mobile) {
       });
       assert.deepEqual(issues,[],lang+' in '+locale+': '+JSON.stringify(issues));
     }
+    // Reload using a language different from the browser default.
+    await page.selectOption('#language-select',next);
     await page.reload({waitUntil:'domcontentloaded'});
     await page.waitForFunction(()=>window.PutsI18n && window.avsPlayer);
-    assert.equal(await page.inputValue('#language-select'),locale);
+    assert.equal(await page.inputValue('#language-select'),next);
     assert.equal(await page.locator('#intro-panel').count(),0);
     await click('#about-toggle');
     await page.selectOption('#language-select','');

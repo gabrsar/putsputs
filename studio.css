@@ -960,6 +960,10 @@ html:not([data-intro]) #stage[data-audio-muted]::after{opacity:1}
 .audio-sample small{font-size:10px;line-height:1.15;margin-top:1px}
 .audio-sample small.is-scrolling{text-overflow:clip}
 .audio-sample small bdi{display:inline-block}
+@media (hover:none), (max-width:480px), (prefers-reduced-motion:reduce){
+ #source-panel .audio-sample :is(strong,small){white-space:normal;overflow-wrap:anywhere}
+ #source-panel .audio-sample small bdi{max-width:100%}
+}
 #source-panel #sample-track-list{
  max-height:clamp(135px,30dvh,245px);overflow-y:auto;grid-auto-rows:max-content;
  scrollbar-width:thin;scrollbar-color:var(--accent) transparent;padding-inline-end:4px

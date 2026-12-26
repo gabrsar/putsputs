@@ -202,19 +202,8 @@ p.ellipse(eyeX, eyeY, 2.1, 2.1);
 p.fill(35, 40, 20, 145);
 p.ellipse(nx, ny, 2.6, 2.6);
 
-if (a.showHUD) {
-  const hint = (globalThis.PutsI18n?.t('N / clique: outro pano · a agulha puxa o fio a cada ponto')??'N / clique: outro pano · a agulha puxa o fio a cada ponto');
-  p.push();
-  p.resetMatrix();
-  p.colorMode(p.RGB, 255);
-  p.rectMode(p.CORNER);
-  p.noStroke();
-  p.fill(12, 17, 25, 150);
-  p.rect(10, h - 29, Math.min(w - 20, hint.length * 6 + 18), 20, 5);
-  p.fill(220, 225, 230, 180);
-  p.textFont('monospace');
-  p.textSize(10);
-  p.textAlign(p.LEFT, p.CENTER);
-  p.text(hint, 18, h - 19);
-  p.pop();
+if(a.showHUD){
+ const instruction='N / clique: outro pano · a agulha puxa o fio a cada ponto';
+ if(globalThis.PutsI18n?.drawHint)PutsI18n.drawHint(p,instruction);
+ else {p.push();p.resetMatrix();p.textSize(10);p.text(instruction,18,p.height-16);p.pop();}
 }
