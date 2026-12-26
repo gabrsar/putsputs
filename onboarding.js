@@ -190,7 +190,7 @@ panel.innerHTML=`
   <span class="intro-mark" dir="ltr" aria-hidden="true">puts<b>puts</b></span>
   <span id="intro-question"></span>
   <canvas id="intro-sparks" aria-hidden="true"></canvas>
-  <small><svg viewBox="0 0 12 14" width="12" height="14" aria-hidden="true"><path d="M1 1.6Q1 0 2.5.9L11 6Q12.5 7 11 8L2.5 13.1Q1 14 1 12.4Z" fill="currentColor"/></svg>${t('Dá o play')}</small>
+  <small><svg viewBox="0 0 12 14" width="12" height="14" aria-hidden="true"><path d="M1 1.6Q1 0 2.5.9L11 6Q12.5 7 11 8L2.5 13.1Q1 14 1 12.4Z" fill="currentColor"/></svg><span></span></small>
  </button>
  <div id="intro-shade"></div>
  <svg id="intro-arrow" aria-hidden="true">
@@ -393,8 +393,8 @@ function renderIntro(){
  const headline=PutsI18n.introHeadline(),emphasis=document.createElement('strong');
  emphasis.textContent=headline.emphasis;
  $('intro-question').replaceChildren(headline.before,emphasis,headline.after);
- const action=t(retry?'Tentar de novo':'Dá o play');
- cta.lastChild.textContent=action;
+ const action=t(retry?'Tentar de novo':'Começar');
+ cta.querySelector('span').textContent=action;
  start.setAttribute('aria-label',headline.label+' '+action);
  $('intro-skip').textContent=t('Pular');
  more.textContent=t('Como o som vira imagem?');

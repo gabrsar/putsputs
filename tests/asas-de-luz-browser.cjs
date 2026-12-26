@@ -50,7 +50,7 @@ async function welcome(browser){
  await page.goto(url+'?intro=1&audio=auto',{waitUntil:'domcontentloaded'});
  await page.waitForFunction(()=>PutsOnboarding.analysis&&typeof state!=='undefined'&&state.stage?.time>.15);
  assert.equal(await page.textContent('#intro-question'),'See what you hear.');
- assert.equal(await page.textContent('#intro-start small'),'Press play');
+ assert.equal(await page.textContent('#intro-start small'),'Start');
  await page.waitForFunction(()=>{
   const c=document.querySelector('#intro-sparks');
   return c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(v=>v>0);
@@ -165,7 +165,8 @@ async function pausedEdits(browser){
 }
 
 (async()=>{
- const browser=await chromium.launch({channel:'chrome',headless:true,args:['--mute-audio','--enable-gpu']});
+ // Keep the real FLAC and Web Audio clock running even without an output device.
+ const browser=await chromium.launch({channel:'chrome',headless:true,args:['--mute-audio','--disable-audio-output','--enable-gpu']});
  try{
   const page=await browser.newPage({viewport:{width:960,height:576},locale:'pt-BR'});
   const errors=[];
@@ -179,7 +180,7 @@ async function pausedEdits(browser){
   });
   await page.goto(url+'?intro=1&audio=auto',{waitUntil:'domcontentloaded'});
   await page.waitForSelector('.direct-webgl-stage');
-  assert.equal(await page.getAttribute('#intro-start','aria-label'),'Olha o som. Dá o play');
+  assert.equal(await page.getAttribute('#intro-start','aria-label'),'Olha o som. Começar');
   await page.evaluate(()=>{window.openingCanvas=document.querySelector('.direct-webgl-stage')});
   await page.locator('#intro-start small').click();
   await page.waitForFunction(()=>document.documentElement.dataset.intro==='listening');

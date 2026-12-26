@@ -46,7 +46,7 @@ for (const lang of ['pt-BR','en','zh-CN','hi','es','ar']) test('UI, capture and 
   if (lang==='pt-BR') assert.deepEqual([before,emphasis,after,label],['Olha o ','som.','','Olha o som.']);
   if (lang==='en') {
     assert.deepEqual([before,emphasis,after,label],['See what you ','hear.','','See what you hear.']);
-    assert.equal(t('Dá o play'),'Press play');
+    assert.equal(t('Começar'),'Start');
     assert.equal(t('Asas de luz'),'Wings of light');
   }
   for (let step=0;step<3;step++) {
@@ -57,16 +57,16 @@ for (const lang of ['pt-BR','en','zh-CN','hi','es','ar']) test('UI, capture and 
     if (lang!=='en') assert.doesNotMatch(question.label,/Can you|But can you/);
   }
   for (const source of [
-    'Pular','Próximo','Começar','Entendi','Começar tutorial','Tentar de novo','Dá o play',
+    'Pular','Próximo','Começar','Entendi','Começar tutorial','Tentar de novo',
     'Asas de luz','As barras do espectro formam montanhas, abrem asas e se soltam em partículas de luz.',
     'Troca de visual com as setas','Toque no nome da faixa','Experimente com seu som',
     'Agora é com você','Todos os direitos reservados','Atalhos de teclado','Posso colocar a minha música?',
-    'Me mostre como colocar minha música','Passo {step} de 3','Escolha como usar seu áudio','Sair do tutorial',
+    'Ver o passo a passo','Passo {step} de 3','De onde vem o som?','Sair do tutorial',
     'Usar visual atual','Copiar pacote','Baixar pacote','Abrir formulário de feedback',
     'Atalhos de teclado. Clique para não mostrar novamente.','Editor de código do preset','Amplitude RMS',
     'Distância de foco','Expansão do depósito','Escala do medidor',
     'Vários estilos!','Escolha um som!','Trocar estilo','Mandala','Ondas','Terreno','Partículas','Anéis',
-    'Nesta simulação, graves, médios e agudos alteram a forma, a cor e o movimento do visual.'
+    'As barras verdes mostram os graves. Troque o estilo e veja como cada desenho reage à mesma batida.'
   ]) {
     assert.ok(messages.has(source),source);
     if (lang!=='pt-BR' && !['Mandala','Ondas','Terreno','Partículas'].includes(source)) {
@@ -109,7 +109,7 @@ for (const lang of ['pt-BR','en','zh-CN','hi','es','ar']) test('UI, capture and 
   const browserTab = t('Guia do {browser}',{browser:'Edge'});
   assert.ok(browserTab.includes('Edge'));
   for (const tab of [browserTab,t('Janela'),t('Tela inteira'),t('Aba do navegador')]) {
-    assert.ok(t('No seletor, clique em “{tab}”.',{tab}).includes(tab));
+    assert.ok(t('Clique em “{tab}”.',{tab}).includes(tab));
   }
   const action = t('Compartilhar com áudio');
   assert.ok(t('Clique em “{action}” e volte ao PutsPuts.',{action}).includes(action));

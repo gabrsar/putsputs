@@ -17,9 +17,9 @@
   }
   const {t} = window.PutsI18n;
   const examples = {
-    youtube: ['Deixe uma música tocando em outra aba.', 'Selecione a aba que está tocando.'],
-    apps: ['Toque uma música no app {app} e deixe a janela aberta.', 'Selecione a janela do app {app}.'],
-    other: ['Inicie a música. Esta opção compartilha a tela inteira e o som do sistema.', 'Selecione a tela que deseja compartilhar.']
+    youtube: ['Deixe a música tocando em outra aba.', 'Escolha a aba da música.'],
+    apps: ['Dê o play no {app} e deixe a janela aberta.', 'Escolha a janela do {app}.'],
+    other: ['Dê o play. Esta opção compartilha a tela inteira e todo o áudio do computador.', 'Selecione a tela que deseja compartilhar.']
   };
   const pickerMarkup = `
     <div class="tour-picker" aria-hidden="true" inert>
@@ -193,12 +193,12 @@
     const native = browser.mac && source !== 'youtube';
     const action = tour.querySelector(native ? '.tour-native' : '.tour-footer b');
     const switchHint = browser.mac && source === 'youtube' ? 'Deixe o áudio da aba ligado.'
-      : 'Se a chave de áudio estiver cinza, clique para deixá-la azul.';
+      : 'Ligue o áudio aqui. O botão fica azul.';
     const finish = !native ? 'Clique em “{action}” e volte ao PutsPuts.'
       : source === 'apps' ? 'Clique em “{action}” e selecione a janela no macOS.' : 'Clique em “{action}” e selecione a tela no macOS.';
     steps = [];
-    if (!companion.open) steps.push({frame:0, duration:3200, text:t('Primeiro, clique em “{action}”.',{action:t('Compartilhar áudio')})});
-    steps.push({frame:0, duration:2200, target:tab, text:t('No seletor, clique em “{tab}”.',{tab:tab.textContent})});
+    if (!companion.open) steps.push({frame:0, duration:3200, text:t('Comece por “{action}”.',{action:t('Compartilhar áudio')})});
+    steps.push({frame:0, duration:2200, target:tab, text:t('Clique em “{tab}”.',{tab:tab.textContent})});
     if (!native) steps.push({frame:1, duration:2400, target:song, text:t(examples[source][1],{app:apps[appIndex][0]})});
     steps.push(
       {frame:2, duration:3000, target:toggle, text:t(switchHint)},
@@ -305,7 +305,7 @@
 
     function localize() {
       dialog.querySelector('h2').textContent = t(native ? 'Ative o áudio do sistema' : 'Ative o áudio da aba');
-      dialog.querySelector('p').textContent = t(!native ? 'No seletor do navegador, escolha a aba da música e ative o compartilhamento de áudio da aba.'
+      dialog.querySelector('p').textContent = t(!native ? 'Escolha a aba da música e ative a opção de compartilhar o áudio dela.'
         : isWindow ? 'Ligue o áudio e escolha a janela no macOS.' : 'Ligue o áudio e escolha a tela no macOS.');
       button.textContent = t(!native ? 'Escolher aba' : isWindow ? 'Escolher janela' : 'Escolher tela');
       dialog.querySelector('#dismiss-share').textContent = t('Agora não');

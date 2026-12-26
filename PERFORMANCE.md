@@ -315,3 +315,33 @@ Em 12 revisitas pelo caminho síncrono a mediana permaneceu em 32,1 ms. Nas quat
 Depois de 100 trocas rápidas, o ensaio de 15 minutos registrou 30 amostras de cinco cenas alternadas a cada 30 segundos. Não houve erro. O heap JavaScript após coleta ficou entre 8,7 e 9,3 MiB nas primeiras e últimas amostras de cada cena, sem crescimento líquido por cena. Essas amostras não medem a memória do driver. A execução longa começou com as mudanças do palco e da biblioteca. O carregamento e os controles receberam testes separados na revisão final.
 
 Após encerrar o ensaio longo, o Farol de Plasma em tela cheia entregou 59,9 FPS em 1920 × 1080 com supersampling automático de 1,44 e 60,0 FPS em 3840 × 2160 com escala 1. Em janela 4K, os três visuais Farol de Plasma, Cosmic Pop e Menger entregaram entre 59,8 e 59,9 FPS em escala 1. Não houve intervalos acima de 20,83 ms nas janelas de amostragem de três segundos. Os tempos de GPU p95 em 4K passaram de 5,37, 4,40 e 10,59 ms para 7,87, 8,10 e 11,27 ms, respectivamente. Essas amostras não demonstram redução geral do custo dos shaders. A GPU estava abaixo do orçamento de 16,67 ms nos três casos.
+
+## Custo por quadro e aviso de qualidade
+
+Use a cadência de quadros concluídos pelo worker para avaliar a entrega. O navegador pode chamar o desenho 60 vezes por segundo mesmo com um visual atrasado. Em 50 Hz regulares, o motor e a Odisseia mantêm o detalhe. Nos modos manuais a resolução escolhida permanece fixa e o motor só reduz os efeitos após uma janela de quadros completos.
+
+O indicador no canto e o diagnóstico do painel consultam `renderQuality.reduction`. Há uma diferença entre o último ajuste registrado em `a.qualityReason` e um corte ainda ativo em resolução, efeitos, brilho ou cadência. A cena pode informar uma redução interna em `state.internalResolutionCut`. Deixe o sinal na instância do visual para evitar que uma transição afete o próximo. O aviso exige 1,5 s de redução e aguarda 3 s de recuperação. Pausa e aba oculta interrompem a contagem. Desmarcar **Mostrar aviso de qualidade reduzida** em Filtros só oculta o indicador. A preferência é local.
+
+### Como medir
+
+Com o servidor local em execução, rode uma medição por vez no Chrome. Confirme a GPU anunciada no início da saída. Uma suspensão invalida os tempos.
+
+```sh
+node --test tests/quality-notice.test.cjs tests/adaptive-quality.test.cjs tests/performance-clock.test.cjs tests/odyssey.test.cjs tests/fire-grid.test.cjs
+node tests/quality-notice-browser.cjs
+node tests/dither-previews-browser.cjs
+node tests/fire-family-browser.cjs
+node tests/performance-pressure.cjs
+RENDERER=webgl node tests/performance-pressure.cjs
+TRACE_QUALITY=1 SIZE=3840x2160 WARM=5000 MS=30000 RUNS=3 QUALITY=auto node tests/performance-browser.cjs shader-opal zen-pond-garden shader-menger relativistic-odyssey
+SOAK_MS=900000 node tests/performance-stress.cjs
+```
+
+Os vetores de tempo trazem p50, p95, p99 e máximo em ms. CPU, GPU, análise e worker se sobrepõem. Compare cada série separadamente. Com `TRACE_QUALITY=1`, cada trecho de `qualityTimeline` começa em `at` ms e registra nível, escala do shader, redução ativa, limite de cadência e quantidade de chamadas de desenho. Para saber quanto tempo cada nível durou, use o início do trecho seguinte ou `elapsedMs`. Confira também o tamanho real das superfícies. A simulação de CPU no Chrome pode afetar pouco um worker separado.
+
+### Economias e limites
+
+- A resolução é reenviada ao shader quando muda. O acabamento configura as unidades de textura na criação do programa. Na cena mínima estável, a lente HDR passou de 26 para 19 escritas de uniformes por quadro, SDR de 7 para 5 e o caminho direto de 2 para 1. São contagens de chamadas.
+- Na seleção de dither com duas paletas, reutilizar as amostras prontas eliminou 25.600 pinturas de pixel. Trocar a tinta ainda atualiza as prévias.
+- O fogo mantém a simulação a 30 Hz e continua desenhando entre passos. Em 450 desenhos a 60 Hz, as três variantes enviaram 225 mapas de calor cada, com os mesmos dados do ensaio de referência. Recriar a textura exige um novo envio.
+- No Orbital, os pontos da mesma banda reutilizam o movimento dessa banda. Em três pares de 16 s em 1080p, Q3, Chrome 159 no Apple M4 Pro, a mediana do p95 do worker passou de 3,76 para 3,63 ms. Na Escrita de Vento, depósitos sem cobertura dispensam o cálculo de pigmento. Em três pares de 30 s a mediana do p95 da GPU passou de 7,79 para 7,47 ms, com p50 praticamente igual. Compare novamente em outras GPUs antes de extrapolar.

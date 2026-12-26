@@ -29,6 +29,9 @@ async function check(browser, locale, mobile) {
     await page.goto(root+'?audio=auto', {waitUntil:'domcontentloaded'});
     await step('welcome');
     await page.waitForSelector('#intro-start');
+    const action = await page.evaluate(() => PutsI18n.t('Começar'));
+    assert.equal(await page.textContent('#intro-start small'), action);
+    assert.equal(await page.getAttribute('#intro-start','aria-label'), (await page.textContent('#intro-question'))+' '+action);
     assert.equal(await page.getAttribute('html','lang'), locale);
     assert.equal(await page.getAttribute('html','dir'), locale==='ar'?'rtl':'ltr');
     assert(await page.evaluate(() => {
@@ -67,8 +70,23 @@ async function check(browser, locale, mobile) {
       await step(undefined);
       await page.waitForFunction(()=>avsPlayer.sequenceTrack && avsPlayer.isPlaying);
       await page.evaluate(()=>{window.testTrack=avsPlayer.sequenceTrack;});
-    } else await click('#intro-skip');
-    await click('#about-toggle');
+      assert.equal(await page.getAttribute('#track-picker','data-demo-playing'),null);
+      assert.equal(await page.textContent('#intro-done'),await page.evaluate(()=>PutsI18n.t('Agora é só curtir.')));
+      await click('#intro-more');
+      await page.waitForSelector('[data-about-panel=sound]');
+      assert(await page.evaluate(()=>{
+        const plot=document.querySelector('.sound-story canvas');
+        const first=document.querySelector('.sound-labels span:first-child').getBoundingClientRect();
+        const last=document.querySelector('.sound-labels span:last-child').getBoundingClientRect();
+        const transform=getComputedStyle(plot).transform;
+        const mirrored=transform!=='none' && new DOMMatrix(transform).a<0;
+        return (first.left>last.left)===mirrored;
+      }),locale+' waveform and visual labels reversed');
+      await click('[data-about-tab=intro]');
+    } else {
+      await click('#intro-skip');
+      await click('#about-toggle');
+    }
     const next = locales[(locales.indexOf(locale)+1)%locales.length];
     for(const lang of [next, locale]){
       await page.selectOption('#language-select',lang);

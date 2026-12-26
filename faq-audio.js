@@ -14,15 +14,15 @@
   const t = (source, values) => window.PutsI18n?.t(source, values) ?? source;
 
   const content = {
-    track: [1, 'Abra o seletor de áudio', 'Clique no nome da faixa para ver as fontes de áudio.'],
-    personal: [2, 'Abra Meu som', 'Selecione Meu som na lista de fontes de áudio.'],
-    capture: [3, 'Escolha como usar seu áudio', ''],
-    files: [3, 'Escolha seus arquivos', 'Use Um ou vários arquivos ou Pasta inteira para abrir suas músicas.']
+    track: [1, 'Abra o menu de áudio', 'Toque no botão em destaque pra escolher o que ouvir.'],
+    personal: [2, 'Escolha “Meu som”', 'É aqui que você abre suas músicas ou conecta o microfone.'],
+    capture: [3, 'De onde vem o som?', ''],
+    files: [3, 'Quais músicas você quer ouvir?', 'Pra escolher as músicas uma a uma, use “Um ou vários arquivos”. Pra adicionar todas de uma vez, escolha “Pasta inteira”.']
   };
   const choices = [
-    ['capture-start', 'Compartilhar áudio', 'No seletor do navegador, escolha a aba em que a música está tocando e deixe a opção de compartilhar áudio ligada.'],
-    ['capture-guide-mic', 'Microfone', 'Permita o acesso ao microfone para visualizar o som ao seu redor.'],
-    ['capture-guide-file', 'Arquivo de áudio', 'Abra músicas do seu dispositivo. Você pode escolher um ou vários arquivos, ou uma pasta inteira.']
+    ['capture-start', 'Compartilhar áudio', 'Escolha a aba da música e deixe o compartilhamento de áudio ligado.'],
+    ['capture-guide-mic', 'Microfone', 'Permita o acesso pra ver o som ao seu redor.'],
+    ['capture-guide-file', 'Arquivo de áudio', 'Abra uma música, várias ou uma pasta inteira.']
   ];
 
   const card = document.createElement('section');

@@ -44,6 +44,12 @@
   const fadeSeconds = .45;
   const transition = createPauseTransition();
   let pausedBySpace = false, showAudioInvite = true;
+  // Once a source is chosen, keep the track name in the picker, even for a sample.
+  let pickedAudio = false;
+  document.addEventListener('puts-audio-selected', () => {
+    pickedAudio = true;
+    trackPicker.removeAttribute('data-demo-playing');
+  }, {once:true});
   const pulse = $('playback-pulse');
   pulse.onanimationend = event => {
     if (!event.pseudoElement) delete pulse.dataset.action;
@@ -338,7 +344,7 @@
     if (next) next.disabled = layers.size > 0 || external || kind === 'file' || Boolean(station) || trackKeys.length < 2;
     const inviting=stagePreview&&!stagePreview.audio.paused;
     trackPicker.toggleAttribute('data-demo-playing',
-      showAudioInvite && !isPaused && (Boolean(inviting) || (kind === 'example' && !isMuted() && !starting && !media?.ended)));
+      showAudioInvite && !pickedAudio && !isPaused && (Boolean(inviting) || (kind === 'example' && !isMuted() && !starting && !media?.ended)));
     const quiet=(isMuted()||visualPaused)&&!inviting;
     setText('stage-sound-title',text(inviting?'Manter o som ligado':(offerExample||kind==='preview')?'Ouvir exemplo':'Ligar som'));
     setText('stage-sound-tip',text(inviting?'Aproxime o cursor para aumentar o volume':offerExample?'Música de exemplo':'Toque para começar a ouvir'));

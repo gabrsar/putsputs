@@ -156,6 +156,10 @@ html:is([lang="zh-CN"],[lang="hi"],[lang="ar"]) #intro-panel #intro-start strong
  #intro-question{top:65%}
  #intro-start :is(small,#intro-sparks){top:78%}
 }
+@media(max-height:520px) and (orientation:portrait){
+ #intro-question{top:61%}
+ #intro-start :is(small,#intro-sparks){top:80%}
+}
 @media(max-height:480px) and (orientation:landscape){
  #intro-question{top:62%}
  #intro-start :is(small,#intro-sparks){top:83%}
@@ -198,7 +202,7 @@ html:is([lang=hi],[lang=ar]) #intro-guide h2{letter-spacing:normal;line-height:1
   text-shadow:0 2px 0 #197565,0 3px 8px #000,0 0 18px #54ffcf77;
  }
 }
-#intro-guide:has(#intro-done:not([hidden])){pointer-events:none;top:40%}
+#intro-guide:has(#intro-done:not([hidden])){pointer-events:none;top:36%}
 #intro-done{
  display:block;color:#eafff9;font:700 clamp(32px,7vw,72px)/1.2 DM,system-ui,sans-serif;text-wrap:balance;
  text-shadow:0 2px 10px #020916bd,0 0 .35em #76ffdc77,0 0 .8em #379eff55;
@@ -230,6 +234,8 @@ html[data-intro] body:has(#source-panel:not([hidden])) .app-header{z-index:10!im
 .sound-visual{display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:center;gap:clamp(6px,2vw,14px)}
 .sound-plot{min-width:0}
 .sound-story canvas{display:block;width:100%;background:radial-gradient(ellipse at 80% 50%,#201638,#070b17 75%);border-radius:14px}
+/* The plot and both arrows follow the reading order of their labels. */
+.sound-story:dir(rtl) canvas{transform:scaleX(-1)}
 .sound-labels{display:flex;text-align:center;font-size:13px;margin:8px 0 0}
 .sound-labels span{flex:1;min-width:0;overflow-wrap:anywhere}
 .sound-key{display:flex;flex-direction:column;align-items:flex-start;gap:4px;font-size:clamp(11px,2.5vw,13px);max-width:24vw}

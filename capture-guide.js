@@ -32,7 +32,7 @@
     const system = kind === 'system';
     if (error.code === 'no-audio-track' || error.message === 'no-audio-track') {
       return system
-        ? text('No seletor do navegador, escolha a aba da música e ative o compartilhamento de áudio da aba.')
+        ? text('Escolha a aba da música e ative a opção de compartilhar o áudio dela.')
         : text('O microfone não forneceu áudio. Confira o dispositivo de entrada nas configurações do navegador.');
     }
     switch (error.name) {

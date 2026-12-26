@@ -58,6 +58,7 @@ async function check(browser, viewport, locale) {
     await step('personal');
     assert.equal(await page.isVisible('#source-panel'), true);
     assert.equal(await page.getAttribute('#system', 'data-faq-audio-target'), '');
+    assert((await guide.locator('h3').textContent()).includes(await page.textContent('#system b')), locale+' personal audio label');
     await page.click('#system');
     await step('capture');
     assert.equal(await page.isVisible('#capture-guide'), true);
@@ -73,6 +74,9 @@ async function check(browser, viewport, locale) {
     await step('files');
     assert.equal(await page.getAttribute('#file', 'data-faq-audio-target'), '');
     assert.equal(await page.getAttribute('#folder', 'data-faq-audio-target'), '');
+    for (const selector of ['#file','#folder']) {
+      assert((await guide.locator('p').textContent()).includes(await page.textContent(selector)),locale+' file label '+selector);
+    }
     assert.equal(fileChoosers, 0);
     const chooser = page.waitForEvent('filechooser');
     await page.click('#file');
@@ -112,6 +116,9 @@ async function check(browser, viewport, locale) {
   try {
     await check(browser, {width: 1050, height: 700}, 'pt-BR');
     await check(browser, {width: 390, height: 720}, 'en-US');
+    for (const locale of ['pt-BR','en-US','es','zh-CN','hi','ar']) {
+      await check(browser, {width: 320, height: 568}, locale);
+    }
   } finally {
     await browser.close();
   }
