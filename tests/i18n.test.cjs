@@ -36,7 +36,7 @@ for (const lang of ['pt-BR','en','zh-CN','hi','es','ar']) test('UI, capture and 
   if (lang==='pt-BR') assert.deepEqual([before,emphasis,after,label],['Olha o ','som.','','Olha o som.']);
   if (lang==='en') {
     assert.deepEqual([before,emphasis,after,label],['Watch your music ','play.','','Watch your music play.']);
-    assert.equal(t('Tocar demo'),'Play demo');
+    assert.equal(t('O que vem depois?'),'What happens next?');
     assert.equal(t('Asas de luz'),'Wings of light');
   }
   for (let step=0;step<3;step++) {
@@ -47,10 +47,12 @@ for (const lang of ['pt-BR','en','zh-CN','hi','es','ar']) test('UI, capture and 
     if (lang!=='en') assert.doesNotMatch(question.label,/Can you|But can you/);
   }
   for (const source of [
-    'Pular','Próximo','Começar','Entendi','Começar tutorial','Toque para tentar de novo','Tocar demo',
-    'Asas de luz','O som abre asas, desenha montanhas e vira um cardume de luz.',
+    'Pular','Próximo','Começar','Entendi','Começar tutorial','Toque para tentar de novo','O que vem depois?',
+    'Asas de luz','As barras do espectro formam montanhas, abrem asas e se soltam em partículas de luz.',
     'Use as setas para trocar de visual','Toque no nome da faixa','Experimente com seu som',
-    'Agora é com você','Todos os direitos reservados','Atalhos de teclado','Como escolho o som?',
+    'Agora é com você','Todos os direitos reservados','Atalhos de teclado','Posso colocar a minha música?',
+    'Me mostre como colocar minha música','Passo {step} de 3','Escolha como usar seu áudio','Sair do tutorial',
+    'Usar visual atual','Copiar pacote','Baixar pacote','Abrir formulário de feedback',
     'Atalhos de teclado. Clique para não mostrar novamente.','Editor de código do preset','Amplitude RMS',
     'Distância de foco','Expansão do depósito','Escala do medidor',
     'Vários estilos!','Escolha um som!','Trocar estilo','Mandala','Ondas','Terreno','Partículas','Anéis',

@@ -39,6 +39,25 @@ const url='http://localhost:7777/';
   await page.evaluate(()=>presetLibrary.step(-1));
   await ready('motion-study-01');
   assert.ok(!sources.slice(count).includes('/presets/motion-study-01.frag'),'back navigation missed its snapshot');
+  // The history is now empty. Continue backwards through the enabled
+  // catalog instead of stopping or bouncing between the last two entries.
+  await page.mouse.move(400,400);
+  await page.click('#pin-ui');
+  await page.evaluate(()=>presetLibrary.setEnabled('file:presets/motion-studies.frag',false));
+  await page.click('#deck-prev');
+  await ready('zen-line-atlas');
+  await page.keyboard.press('ArrowLeft');
+  await ready('zen-string-spiral');
+  await page.click('#deck-next');
+  await ready('zen-line-atlas');
+  await page.click('#deck-prev');
+  await ready('zen-string-spiral');
+  await page.evaluate(()=>presetLibrary.setEnabled('file:presets/zen-harmonics.frag',false));
+  const last=await page.evaluate(()=>presetLibrary.entries().filter(e=>e.enabled).at(-1).value);
+  await page.click('#deck-prev');
+  await page.waitForFunction(key=>drawCode.analyticsPreset===key&&!visualTransition.active,last);
+  await page.click('#deck-next');
+  await ready('zen-string-spiral');
   // Real asynchronous input with deliberately delayed responses.
   await page.route('**/presets/shader-menger.frag*',async route=>{
    await new Promise(resolve=>setTimeout(resolve,180));await route.continue().catch(()=>{});

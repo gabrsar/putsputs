@@ -15,6 +15,7 @@ uniform float sceneZoom; // @slider 0.65 1.8 0.01 1
 uniform float pulseColor; // @slider 0 1 0.01 1
 uniform float bassScale; // @slider 0 3 0.05 1
 uniform float midSwing; // @slider -3 3 0.05 1
+uniform float floorSpill; // @slider 0 1.5 0.05 1
 out vec4 color;
 
 // Motion Studies. Each numbered section defines a complete scene. The host integrates tempo and smooths the three bands.
@@ -92,7 +93,7 @@ vec3 scene27(vec2 p){
     // Broad grazing spill on dry ground, in world space.
     float dz=floorZ-z;
     float falloff=bell(5.5*floorX)*bell(4.1*dz);
-    col+=air*(1.25+.5*low)*falloff;
+    col+=air*(1.25+.5*low)*falloff*floorSpill;
     if(dynamicColors())col=elementColor(id)*max(col.r,max(col.g,col.b));
     sum+=col*col*gain*gain;
   }

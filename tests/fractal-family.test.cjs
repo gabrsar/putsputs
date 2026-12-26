@@ -209,6 +209,112 @@ test('Hilbert resolves 36 stable FFT regions and follows pitch within each regio
  }
  assert.equal(cells.size,36);
 });
+test('a sustained pitch slide moves the filament while the attack keeps its own address',()=>{
+ const layer=light(17),spectrum=new Float32Array(12),fft=new Float32Array(10000);
+ spectrum[6]=.36;
+ function pitch(f){
+  fft.fill(0);fft[Math.round(25*800**((18+f)/36))]=1;
+  // Isolate the pitch offset by holding the independent orbit clock.
+  layer.advance({spectrum},1/60,1/60,6,true,true,0,1,fft,1,0);
+ }
+ pitch(.12);
+ const from=layer.address[6],to=layer.sites[6][0]+.38/64;
+ for(let n=0;n<90;n++)pitch(.12);
+ assert.ok(alpha(layer,from)>70&&alpha(layer,to)===0);
+ for(let n=0;n<30;n++)pitch(.88);
+ assert.equal(layer.address[6],from);
+ assert.ok(alpha(layer,to)>70&&alpha(layer,from)===0);
+ assert.equal(layer.burst[2],0);
+});
+test('a 30 s orbit rotates each FFT region in quarter turns while keeping bass in the centre',()=>{
+ const grid=refine(64,3),fft=new Float32Array(20001),spectrum=new Float32Array(12);
+ for(let j=0;j<36;j++)fft[Math.round(25*800**((j+.5)/36))]=1;
+ const xy=t=>Array.from(grid.subarray(2*Math.floor(t*64),2*Math.floor(t*64)+2));
+ for(const fps of [30,60,120]){
+  const layer=light(1337),dt=1/fps;
+  let expected;
+  for(let f=0;f<=30*fps;f++){
+   const strike=f%(fps*7.5)===0;
+   spectrum.fill(strike?.9:0);
+   layer.advance({spectrum},dt,dt,6,true,true,0,0,fft,1);
+   if(!strike)continue;
+   const actual=Array.from(layer.address,xy);
+   assert.equal(new Set(layer.address).size,36);
+   if(expected)assert.deepEqual(actual,expected);
+   expected=actual.map(([x,y],i)=>{
+    assert.equal(Math.hypot(x-3.5,y-3.5)<1.75,i%12<4);
+    return [7-y,x];
+   });
+  }
+ }
+});
+test('held light crosses between nearby cells without dragging the attack around the curve',()=>{
+ const layer=light(1337),spectrum=new Float32Array(12);
+ spectrum[0]=.45;
+ const hold=dt=>layer.advance({spectrum},.05,dt,6,true,true);
+ // The innermost ring has four sites. Its first hand-off crosses a long
+ // gap in visit order even though the two cells are spatial neighbours.
+ const first=layer.sites[0][0],next=layer.sites[1][0];
+ for(let i=0;i<75;i++)hold(.05);
+ hold(0);
+ const a=alpha(layer,first),b=alpha(layer,next);
+ assert.ok(a>45&&Math.abs(a-b)<2);
+ assert.equal(alpha(layer,(first+next)/2),0);
+ const frozen=layer.strip.slice();
+ for(let i=0;i<40;i++)hold(0);
+ assert.deepEqual(layer.strip,frozen);
+ for(let i=0;i<75;i++)hold(.05);
+ hold(0);
+ assert.equal(alpha(layer,first),0);
+ assert.ok(alpha(layer,next)>80);
+ assert.equal(layer.address[0],first);
+ assert.equal(layer.burst[2],0);
+ for(let i=0;i<450;i++)hold(.05);
+ hold(0);
+ assert.ok(alpha(layer,first)>80&&alpha(layer,next)===0);
+});
+test('perspective follows the music, accelerates on bass and fades back to silence',()=>{
+ const layer=light(1337),spectrum=new Float32Array(12);
+ function tick(bass,dt=1/60,impact=true){
+  layer.advance({body:[bass,0,0],spectrum},1/60,dt,5,true,impact);
+ }
+ for(let n=0;n<30;n++)tick(0);
+ assert.ok(layer.space.every(x=>!x));
+ spectrum[6]=.5;
+ for(let n=0;n<60;n++)tick(0);
+ const drift=layer.space[0];
+ assert.ok(drift>0);
+ for(let n=0;n<60;n++)tick(.95);
+ assert.ok(layer.space[0]-drift>drift*3);
+ const stop=layer.space[0];
+ tick(.95,0);
+ assert.equal(layer.space[0],stop);
+ spectrum.fill(0);
+ for(let n=0;n<180;n++)tick(0);
+ assert.ok(layer.space[1]<.01);
+ tick(1,0,false);
+ assert.ok(layer.space.every(x=>!x));
+});
+test('ordinary Hilbert notes send visible light in both directions without sparks or flash',()=>{
+ for(const fps of [30,60,120]){
+  const layer=light(1337),grid=refine(64,4),spectrum=new Float32Array(12);
+  const reached=new Set();
+  for(let f=0;f<=fps*.5;f++){
+   spectrum[5]=.22*Math.exp(-f*6/fps);
+   layer.advance({spectrum,attack:[0,f?0:.53,0]},1/fps,1/fps,4,true,true);
+   assert.equal(layer.project(grid,4,false),0);
+   assert.equal(layer.burst[2],0);
+   const at=layer.address[5];
+   if(!f)assert.ok(alpha(layer,at)>95);
+   for(const dir of [-1,1]){
+    const path=at+dir*.012;
+    if(!f)assert.equal(alpha(layer,path),0);
+    if(alpha(layer,path)>45)reached.add(dir);
+   }
+  }
+  assert.equal(reached.size,2);
+ }
+});
 test('Hilbert reserves sparks and optical impacts for the top five percent of distinct strikes',()=>{
  const layer=light(1337),grid=refine(64,4),spectrum=new Float32Array(12);
  const peaks=[];
@@ -223,7 +329,7 @@ test('Hilbert reserves sparks and optical impacts for the top five percent of di
    if(i<20){
     assert.equal(count,0);
     assert.equal(layer.flare[3],0);
-    if(!frame)assert.ok(alpha(layer,layer.address[1])>0&&alpha(layer,layer.address[1])<55);
+    if(!frame)assert.ok(alpha(layer,layer.address[1])>80&&alpha(layer,layer.address[1])<200);
    }
   }
  }

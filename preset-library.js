@@ -197,8 +197,13 @@
     text:'Uma fábrica automatizada muda com a música e atravessa o dia e a noite.'};
   const shock={name:'Frente de Choque',path:'presets/frente-de-choque.js',text:'A cada batida, uma onda de pressão esférica afasta as gotas, distorce as luzes e levanta respingos do piso molhado.'};
   // Append new scenes without changing existing catalog or option indices.
-  const wings={name:'Asas de luz',path:'presets/asas-de-luz.js',text:'O som abre asas, desenha montanhas e vira um cardume de luz.'};
-  const additions=[factory,shock,wings];
+  const wings={name:'Asas de luz',path:'presets/asas-de-luz.js',text:'As barras do espectro formam montanhas, abrem asas e se soltam em partículas de luz.'};
+  const matter={name:'Da frequência à matéria',path:'presets/frequencia-materia.js',text:'O espectro VFD se transforma em terreno 3D e se dispersa em uma nuvem violeta ao ritmo da música.'};
+  const tides=[
+    {name:'Cais de uma lasca',path:'presets/cais-de-uma-lasca.js',text:'Uma lasca salta antes da queda. O som escolhe a passagem entre os cais de cobre.'},
+    {name:'A quinta fundição',path:'presets/quinta-fundicao.js',text:'82 mundos nas bocas de uma máquina planetária. Siga o aro de cobre.'}
+  ];
+  const additions=[factory,shock,wings,matter,...tides];
   library.push(...additions);
   select.replaceChildren(group,classicsGroup,labGroup,...additions.map(entry=>new Option(entry.name,'file:'+entry.path)));
   const initial=library.find(entry=>'file:'+entry.path===window.PutsOnboarding?.homeVisual)??library[0];
@@ -215,6 +220,7 @@
   try{const stored=localStorage.getItem(modeKey);if(modes.includes(stored))mode=stored;}catch{}
   // Classify the default scene by motion and contrast changes. Unlisted visuals stay in Bright.
   const zen=new Set([
+    'quinta-fundicao',
     'asas-de-luz','zen-harmonics','zen-string-spiral','zen-line-atlas','zen-pond-garden',
     'motion-study-03','motion-study-05','motion-study-06','motion-study-07','motion-study-08',
     'motion-study-11','motion-study-21','motion-study-22','motion-study-23','motion-study-26',
@@ -476,12 +482,15 @@
     select.add(archiveOption);
   }
   const previousVisuals=[];
+  const wrapIndex=(index,length)=>((index%length)+length)%length;
   let displayed;
   document.addEventListener('avs-preset-loaded',({detail:{value,backTo}})=>{
     if(value===displayed?.value)return;
     // Commit navigation only after a successful load, including automatic changes.
-    if(backTo && backTo===previousVisuals.at(-1) && value===backTo.value){
-      previousVisuals.pop();
+    if(backTo){
+      // A catalog step after exhausting history must not bounce back to
+      // the same visual the next time the user presses Previous.
+      if(backTo===previousVisuals.at(-1)&&value===backTo.value)previousVisuals.pop();
     }else if(displayed){
       previousVisuals.push(displayed);
       if(previousVisuals.length>100)previousVisuals.shift();
@@ -508,6 +517,12 @@
     const entry=findEntry(value);
     if(!entry)throw Error('Visual indisponível');
     if(typeof entry.code==='string')return entry.code;
+    // Include the mesh helper in the editable source, including local exports.
+    if(tides.includes(entry)){
+      const sources=[entry.path,'presets/tide-mesh.js'];
+      if(entry.path==='presets/quinta-fundicao.js')sources.push('presets/foundry-realms.js','presets/foundry-atlas.js','presets/foundry-workshop.js','presets/foundry-sound.js','presets/foundry-home.js','presets/foundry-outdoors.js');
+      return (await Promise.all(sources.map(read))).join('\n');
+    }
     if(entry===factory){
       const code=await read(factory.sourcePath);
       const defaults=JSON.stringify(PresetSettings.factoryOptions());
@@ -621,7 +636,8 @@
     const loadRevision=beginVisualLoad();
     const origin=event.isTrusted?'manual':event.detail?.selectionKind;
     const freePlay=document.getElementById('settings-toggle')?.dataset?.settingsLevel==='0';
-    const randomizeLook=freePlay&&(event.detail?.randomizeLook??origin==='manual')&&
+    const firstVariant=event.detail?.firstVariant;
+    const randomizeLook=freePlay&&!firstVariant&&(event.detail?.randomizeLook??origin==='manual')&&
       !event.detail?.backTo&&!Number.isInteger(event.detail?.requestedModel);
     const ticket=++revision;loading=true;schedule();
     cancelReads(select.value);
@@ -648,13 +664,14 @@
       codeEditor.setValue(code);
       sourcePreset=value;
       sourceCode=codeEditor.getValue();
-      if(apply({randomizeLook,revision:loadRevision})){
+      if(apply({randomizeLook,firstVariant,revision:loadRevision})){
         if(lastSource&&lastSource.value!==value)remember(behind,lastSource.value,lastSource.code,small?1:2);
         behind.delete(value);
         lastSource=entry.path?{value,code}:null;
         if(event.detail?.step){
           const ordered=library.map(entryValue).filter(included),index=ordered.indexOf(value);
-          plan([1,2,3].map(n=>ordered[(index+n)%ordered.length]));
+          const direction=event.detail.step<0?-1:1;
+          plan([1,2,3].map(n=>ordered[wrapIndex(index+direction*n,ordered.length)]));
         }else if(origin!=='sequence')ahead.clear();
         window.putsMetrics?.select(value,origin);
         if(classics.includes(entry))entry.originalName=code.match(/^\/\/ (.+)\r?\n\/\/ Source: butterchurn-presets/m)?.[1];
@@ -662,7 +679,7 @@
         else document.getElementById('watch-script').checked=false;
         description.textContent=entry.text;
         document.getElementById('script-status').textContent=entry.path?'Preset: '+(entry.sourcePath??entry.path)+' · acompanhando alterações no WebStorm':entry===selectedArchive?'MilkDrop · acervo do projectM':'Preset local · salvo neste navegador';
-        document.dispatchEvent(new CustomEvent('avs-preset-loaded',{detail:{value:select.value,name:entry.name,backTo:event.detail?.backTo}}));
+        document.dispatchEvent(new CustomEvent('avs-preset-loaded',{detail:{value:select.value,name:entry.name,origin,backTo:event.detail?.backTo}}));
       }else description.textContent='Erro ao aplicar · consulte o editor';
     }catch(error){if(ticket===revision){
       finishVisualLoad(loadRevision);
@@ -688,24 +705,23 @@
     select.value=value===mergedPetals?mergedMandala:value;
     select.dispatchEvent(new CustomEvent('change',{bubbles:true,detail}));
   }
-  function step(direction){
+  function step(direction,firstVariant=false){
     if(direction<0){
       while(previousVisuals.length){
         const backTo=previousVisuals.at(-1);
+        if(!allows(backTo.value)){previousVisuals.pop();continue;}
         if(backTo.archive)selectArchive(backTo.archive);
         if(findEntry(backTo.value))return load(backTo.value,{backTo,selectionKind:'manual'});
         previousVisuals.pop(); // Local preset removed since it was shown.
       }
-      return;
     }
-    const eligible=library.map(entryValue).filter(value=>included(value));
+    const eligible=library.map(entryValue).filter(included);
     if(!eligible.length)return;
     const index=eligible.indexOf(select.value);
-    const next=(index+1)%eligible.length;
-    load(eligible[next],{selectionKind:'manual',step:true});
-  }
-  for(const [id,direction]of [['preset-prev',-1],['preset-next',1]]){
-    document.getElementById(id).onclick=()=>step(direction);
+    const start=index<0&&direction<0?0:index;
+    const value=eligible[wrapIndex(start+direction,eligible.length)];
+    if(value===select.value)return;
+    load(value,{selectionKind:'manual',step:direction,firstVariant,backTo:direction<0?{value}:undefined});
   }
   let localGroup;
   window.presetLibrary={

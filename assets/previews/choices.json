@@ -3,283 +3,520 @@
   [
    "Arranjo",
    0,
-   2
+   2,
+   [
+    "Original",
+    "Vórtice",
+    "Rosácea"
+   ]
   ]
  ],
  "file:presets/motion-study-01.frag": [
   [
    "Arranjo",
    0,
-   2
+   2,
+   [
+    "Original",
+    "Contracorrente",
+    "Tear de luz"
+   ]
   ]
  ],
  "file:presets/motion-study-02.frag": [
   [
    "Arranjo",
    0,
-   2
+   2,
+   [
+    "Original",
+    "Vórtice",
+    "Rosácea"
+   ]
   ]
  ],
  "file:presets/motion-study-03.frag": [
   [
    "Arranjo",
    0,
-   2
+   2,
+   [
+    "Original",
+    "Vórtice",
+    "Rosácea"
+   ]
   ]
  ],
  "file:presets/cosmic-pop.frag": [
   [
    "Arranjo",
    0,
-   2
+   2,
+   [
+    "Original",
+    "Vórtice",
+    "Rosácea"
+   ]
   ]
  ],
  "file:presets/motion-study-05.frag": [
   [
    "Arranjo",
    0,
-   2
+   2,
+   [
+    "Original",
+    "Vórtice",
+    "Rosácea"
+   ]
   ]
  ],
  "file:presets/motion-study-06.frag": [
   [
    "Arranjo",
    0,
-   2
+   2,
+   [
+    "Original",
+    "Mercúrio",
+    "Dobra de coral"
+   ]
   ]
  ],
  "file:presets/motion-study-07.frag": [
   [
    "Arranjo",
    0,
-   2
+   2,
+   [
+    "Original",
+    "Contracorrente",
+    "Tear de luz"
+   ]
   ]
  ],
  "file:presets/motion-study-08.frag": [
   [
    "Arranjo",
    0,
-   2
+   2,
+   [
+    "Original",
+    "Mercúrio",
+    "Dobra de coral"
+   ]
   ]
  ],
  "file:presets/motion-study-09.frag": [
   [
    "Glifos",
    0,
-   3
+   3,
+   [
+    "Emojis",
+    "Alfabeto",
+    "Hexadecimal",
+    "Binário"
+   ]
   ]
  ],
  "file:presets/motion-study-11.frag": [
   [
    "Arranjo",
    0,
-   2
+   2,
+   [
+    "Original",
+    "Mercúrio",
+    "Dobra de coral"
+   ]
   ]
  ],
  "file:presets/motion-study-12.frag": [
   [
    "Arranjo",
    0,
-   2
+   2,
+   [
+    "Original",
+    "Contracorrente",
+    "Tear de luz"
+   ]
   ]
  ],
  "file:presets/motion-study-13.frag": [
   [
    "Arranjo",
    0,
-   2
+   2,
+   [
+    "Original",
+    "Mercúrio",
+    "Dobra de coral"
+   ]
   ]
  ],
  "file:presets/motion-study-14.frag": [
   [
    "Arranjo",
    0,
-   2
+   2,
+   [
+    "Original",
+    "Mercúrio",
+    "Dobra de coral"
+   ]
   ]
  ],
  "file:presets/motion-study-15.frag": [
   [
    "Arranjo",
    0,
-   2
+   2,
+   [
+    "Original",
+    "Vórtice",
+    "Rosácea"
+   ]
   ]
  ],
  "file:presets/motion-study-16.frag": [
   [
    "Lente",
    0,
-   2
+   2,
+   [
+    "Ondulada",
+    "Concêntrica",
+    "Vertical"
+   ]
   ],
   [
    "Luzes",
    0,
-   2
+   2,
+   [
+    "Anéis",
+    "Discos",
+    "Tubos"
+   ]
   ],
   [
    "Arranjo",
    0,
-   2
+   2,
+   [
+    "Original",
+    "Mercúrio",
+    "Dobra de coral"
+   ]
   ]
  ],
  "file:presets/motion-study-17.frag": [
   [
    "Arranjo",
    0,
-   2
+   2,
+   [
+    "Original",
+    "Vórtice",
+    "Rosácea"
+   ]
   ]
  ],
  "file:presets/motion-study-18.frag": [
   [
    "Arranjo",
    0,
-   2
+   2,
+   [
+    "Original",
+    "Vórtice",
+    "Rosácea"
+   ]
   ]
  ],
  "file:presets/motion-study-20.frag": [
   [
    "Arranjo",
    0,
-   2
+   2,
+   [
+    "Original",
+    "Mercúrio",
+    "Dobra de coral"
+   ]
   ]
  ],
  "file:presets/motion-study-21.frag": [
   [
    "Arranjo",
    0,
-   2
+   2,
+   [
+    "Original",
+    "Contracorrente",
+    "Tear de luz"
+   ]
   ]
  ],
  "file:presets/motion-study-22.frag": [
   [
    "Arranjo",
    0,
-   2
+   2,
+   [
+    "Original",
+    "Vórtice",
+    "Rosácea"
+   ]
   ],
   [
    "Geometria",
    0,
-   4
+   4,
+   [
+    "Automática",
+    "Original",
+    "Bipirâmide",
+    "Hélice",
+    "Coroa"
+   ]
   ],
   [
    "Optica",
    0,
-   4
+   4,
+   [
+    "Automática",
+    "Original",
+    "Dispersão",
+    "Lente",
+    "Interferência"
+   ]
   ]
  ],
  "file:presets/motion-study-23.frag": [
   [
    "Arranjo",
    0,
-   2
+   2,
+   [
+    "Original",
+    "Vórtice",
+    "Rosácea"
+   ]
   ]
  ],
  "file:presets/motion-study-25.frag": [
   [
    "Arranjo",
    0,
-   2
+   2,
+   [
+    "Original",
+    "Contracorrente",
+    "Tear de luz"
+   ]
   ]
  ],
  "file:presets/motion-study-26.frag": [
   [
    "Arranjo",
    0,
-   2
+   2,
+   [
+    "Original",
+    "Mercúrio",
+    "Dobra de coral"
+   ]
   ]
  ],
  "file:presets/motion-study-27.frag": [
   [
    "Arranjo",
    0,
-   2
+   2,
+   [
+    "Original",
+    "Vórtice",
+    "Rosácea"
+   ]
   ]
  ],
  "file:presets/zen-pond-garden.frag": [
   [
    "Cenario",
    0,
-   1
+   1,
+   [
+    "Fixo",
+    "Dinâmico"
+   ]
   ],
   [
    "Estacao",
    0,
-   1
+   1,
+   [
+    "Copa cheia",
+    "Sem folhas"
+   ]
   ],
   [
    "Arvores",
    0,
-   1
+   1,
+   [
+    "Árvore solitária",
+    "Bosque"
+   ]
   ],
   [
    "Ceu",
    0,
-   6
+   6,
+   [
+    "Poente",
+    "Alvorada",
+    "Lua",
+    "Encoberto",
+    "Variável",
+    "Noite estrelada",
+    "Poente rubro"
+   ]
   ],
   [
    "Agua",
    0,
-   3
+   3,
+   [
+    "Espelho",
+    "Correnteza",
+    "Chuva",
+    "Variável"
+   ]
   ],
   [
    "Ondulacoes",
    0,
-   2
+   2,
+   [
+    "Espelho com brisa",
+    "Margens vivas",
+    "Água batida"
+   ]
   ],
   [
    "Pintura",
    0,
-   3
+   3,
+   [
+    "Aguada",
+    "Sumi-e",
+    "Pincel seco",
+    "Papel molhado"
+   ]
   ],
   [
    "Filtro",
    0,
-   5
+   5,
+   [
+    "Sem filtro",
+    "Índigo",
+    "Outono",
+    "Xilogravura",
+    "Luz difusa",
+    "Papel antigo"
+   ]
   ],
   [
    "Vento",
    0,
-   3
+   3,
+   [
+    "Brisa musical",
+    "Vento de outono",
+    "Quase calmo",
+    "Rajadas fortes"
+   ]
   ]
  ],
  "file:presets/science-chladni.frag": [
   [
    "Placa",
    0,
-   2
+   2,
+   [
+    "Ouro",
+    "Porcelana",
+    "Obsidiana"
+   ]
   ],
   [
    "Escuta",
    0,
-   2
+   2,
+   [
+    "Automático",
+    "Seguir linha",
+    "Fixar frequência"
+   ]
   ],
   [
    "Palco",
    0,
-   2
+   2,
+   [
+    "Solo",
+    "Conjunto",
+    "Laboratório"
+   ]
   ],
   [
    "Camera",
    0,
-   2
+   2,
+   [
+    "Câmera fixa",
+    "Cinemática",
+    "Macro"
+   ]
   ]
  ],
  "file:presets/science-duet.frag": [
   [
    "Fontes",
    0,
-   2
+   2,
+   [
+    "Interferência",
+    "Ondas L/R",
+    "L/R puro"
+   ]
   ],
   [
    "Luz",
    0,
-   2
+   2,
+   [
+    "Maré de vidro",
+    "Aurora",
+    "Cobre e índigo"
+   ]
   ]
  ],
  "file:presets/science-cochlea.frag": [
   [
    "Memoria",
    0,
-   2
+   2,
+   [
+    "Ao vivo",
+    "Ecos",
+    "Cinco segundos"
+   ]
   ]
  ]
 }

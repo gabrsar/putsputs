@@ -97,6 +97,7 @@
  uniform vec2 lensControl; // aperture, manual focus override
  uniform vec2 assembly; // focal plane, mesh type
  uniform vec4 movement;
+ ${V.vuGLSL}
  uniform sampler2D trace,detail,controls,finishNoise;
  uniform int partCount;
  uniform vec4 cabinet; // physical chassis centre and half extents, independent of glass
@@ -588,45 +589,29 @@
   if(movement.z>0.){
    bool paper=movement.z<1.5;
    vec2 local=plate-vec2(plate.x<0.?-280.:280.,0.);
-   float well=pane(local,vec2(264.,face.y-14.),7.);
-   float shade=1.-.72*exp(min(0.,well)*.058);
-   float lightPool=.77+.19*cos(local.x*.018)+.13*cos(local.y*.021)-.001*local.y;
-   vec3 stock=mix(vec3(.85,.58,.31),lamp,.32)*(.68+.32*movement.w)*lightPool;
-   stock+=lamp*fx.w*.46;
-   stock*=.95+.10*sand-.08*age;
-   float ink=clamp(source.a,0.,1.);
-   vec2 arm=local-vec2(0.,112.)-view*2.;
-   float a=((plate.x<0.?movement.x:movement.y)-.5)*1.62;
-   vec2 axis=vec2(sin(a),-cos(a)),normal=vec2(-axis.y,axis.x);
-   float reach=dot(arm,axis),across=dot(arm,normal);
-   float softArm=min(maxRadius,abs(defocus(deltaZ,depthStep,4.5,aperture)));
-   float tip=1.-smoothstep(237.-softArm,239.+softArm,reach);
-   float width=mix(1.52,.48,smoothstep(14.,239.,reach))+.98*(1.-smoothstep(29.,53.,reach));
-   float needle=(1.-smoothstep(width-softArm,width+edge+softArm,abs(across)))*tip*step(-17.,reach);
-   float shadowLine=exp(-abs(across-3.-reach*.009)*.53)*tip*step(0.,reach);
-   vec3 base=paper?mix(stock,vec3(.014,.009,.007),ink):c;
-   if(paper){
-    if(local.x>max(0.,(112.-local.y)*.396))base=mix(base,vec3(.46,.023,.009),ink);
-    if(local.y>58.&&local.x>140.)base=mix(base,c,ink);
-    base+=.032*contact;
-    fire=vec3(0.);
+   vec2 lift=view*2.;
+   float well=length(local-1.35*lift)-220.;
+   if(well<edge){
+    vec3 dial=c;
+    if(paper){
+     vec2 offset=(local-vec2(0.,47.))/220.;
+     float pool=exp(-2.15*dot(offset,offset));
+     vec3 stock=mix(vec3(.35,.068,.012),vec3(2.48,1.03,.34),pool);
+     stock*=mix(vec3(1.),lamp,.22)*(.74+.26*movement.w);
+     stock+=lamp*fx.w*.46;
+     stock*=.978+.044*sand-.08*age;
+     vec2 arm=local-vec2(0.,132.);
+     bool red=local.x>-.275*arm.y&&length(arm)>239.;
+     vec3 ink=red?vec3(.46,.012,.005):vec3(.013,.004,.002);
+     dial=mix(stock,ink,clamp(source.a,0.,1.))+.012*contact;
+     fire=vec3(0.);
+    }
+    float a=((plate.x<0.?movement.x:movement.y)-.5)*${V.vuSweep};
+    float sweep=plate.x<0.?needleSweep.x:needleSweep.y;
+    float focus=min(maxRadius,abs(defocus(deltaZ,depthStep,4.5,aperture)));
+    dial=vuMechanism(dial,local,lift,a,sweep,.62*edge,focus,paper?vuStudio:vuNocturne);
+    c=mix(dial,c,smoothstep(-edge,edge,well));
    }
-   base*=shade*(1.-.42*shadowLine);
-   vec3 enamel=paper?vec3(.006,.005,.004):vec3(.87,.28,.052);
-   enamel+=vec3(.063,.054,.042)*exp(-abs(across+.71*width)*3.);
-   base=mix(base,enamel,needle);
-   // Recessed bearing with a conical collar and a slotted brass fastener.
-   float hub=length(arm);
-   base*=1.-.47*(1.-smoothstep(13.,24.,length(arm-vec2(2.,4.))));
-   float lambert=clamp(.47-dot(arm,vec2(.021,.037)),0.,1.);
-   float bevel=exp(-abs(hub-16.)*1.4)+.56*exp(-abs(hub-12.));
-   vec3 collar=vec3(.77,.81,.82)*(.009+.031*lambert+.21*lambert*bevel);
-   float slot=max(abs(dot(arm,vec2(.62,.785)))-.48,abs(dot(arm,vec2(-.785,.62)))-3.6);
-   vec3 brass=vec3(.37,.26,.13)*(.26+.72*lambert+.31*sin(arm.y*.7+arm.x*.3));
-   brass*=.1+.9*smoothstep(-.4,.4,slot);
-   collar=mix(brass,collar,smoothstep(4.2,5.2,hub));
-   base=mix(base,collar,1.-smoothstep(16.-softArm,16.+edge+softArm,hub));
-   c=mix(base,vec3(.003)+.034*exp(-abs(well-3.)),smoothstep(-edge,edge,well));
   }
   c*=trans;
   // A soft strip light reflected in the front surface, in viewer coordinates.
@@ -1326,7 +1311,7 @@
    const moving=!!camera&&!camera.fixed;
    if(moving){
     const {shot,pass,progress}=camera;
-    const t=progress*progress*(3-2*progress),phase=t-.5;
+    const t=V.cameraTravel(progress),phase=t-.5;
     const aspect=w/h,hand=shot%2?1:-1;
     if(macro){
      const detail=framing(macro,o.face,aspect,o);
@@ -1336,9 +1321,11 @@
      const pan=bearing*Math.PI/180+(Math.floor(shot/6)%2?Math.PI:0);
      const orbit=phase*2;
      const following=!!camera.follow;
-     const push=following?1+.32*camera.follow.open:1+hand*phase*.21;
+     // Dolly independently of the meter follower, including its first
+     // half-second of measurement and intervals of sustained level.
+     const push=following?(1+.32*camera.follow.open)*(1+hand*phase*.16):1+hand*phase*.21;
      z=Math.max(fit,h*o.magnify*o.zoom/(detail.span*push));
-     const travel=Math.min(w,h)/z*phase*(following?.022:.14);
+     const travel=Math.min(w,h)/z*phase*(following?.085:.14);
      cx=x-600+dx*path+travel*Math.cos(pan);
      cy=y-270+dy*path+travel*Math.sin(pan);
      if(r){
@@ -1358,7 +1345,7 @@
      eyeY=close*(foreground?.118:macro.panel?.225:.075*Math.sin(pan)-.24*hand);
     }else{
      const side=portrait.yaw<0?-1:1;
-     z*=(1+.027*t)*(1+.24*(o.magnify-1));
+     z*=(1+.24*(o.magnify-1))*(1+(o.instrument?.21:.08)*t);
      eyeX+=side*(.075+.09*phase);
      if(rim&&o.id==='trilogy'&&!wide){
       eyeX=.51+.102*phase;eyeY=.12;roll=.067;
@@ -1366,7 +1353,15 @@
      }
      if(rim&&o.id==='iso'){eyeY=-.28;z*=.88;}
      if(!rim){eyeX=side*(.125+.12*phase);eyeY=-.06;}
-     cx+=phase*.033*Math.min(w,h)/z*side;
+     const field=Math.min(w,h)/z;
+     cx+=phase*(o.instrument?.105:.053)*field*side;
+     if(o.instrument){
+      // Cross the two dials on a shallow diagonal.
+      const arc=Math.sin(Math.PI*t);
+      cy-=field*(.046*t+.017*arc);
+      eyeY+=.105*phase;
+      roll+=side*.055*phase;
+     }
     }
     // A straight cut is the default. Only a rare return to a wide view
     // gets a short shutter streak, with no impulse to the camera pose.
@@ -1496,6 +1491,11 @@
    gl.bindTexture(T,trace??levels[0].t);
    gl.uniform1i(finish.trace,4);
    gl.uniform3f(finish.special,+o.scope,+o.lcd,emission*(o.calm?.44:.64));
+   if(o.instrument){
+    const [left,right]=hardware.velocity;
+    gl.uniform1i(finish.vuMask,o.vuMask??0);
+    gl.uniform2f(finish.needleSweep,o.calm||!dt?0:V.needleSweep(left),o.calm||!dt?0:V.needleSweep(right));
+   }
    gl.uniform4f(finish.movement,hardware.needles[0],hardware.needles[1],o.instrument,hardware.temperature);
    gl.uniform3fv(finish.lamp,o.palette?.[0]||(o.instrument===1||o.lcd?V.colors.gold:V.colors.mint));
    // Hold the musical subject in focus for the entire take. On the transport

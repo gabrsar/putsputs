@@ -105,7 +105,52 @@ const url='http://localhost:7777/';
    assert.equal(await model(),original,preset);
    assert.equal(await page.textContent('#error'),'',preset);
   }
+  // Manual navigation follows the primary choices, including shader uniforms.
+  const currentVariant=()=>page.locator('#quick-model .variant-choice').evaluateAll(
+   buttons=>buttons.findIndex(button=>button.ariaPressed==='true'));
+  const ready=value=>page.waitForFunction(value=>drawCode?.analyticsPreset===value&&$('visual-loading').hidden,value);
+  const toggleVariants=async()=>{
+   assert.equal(await page.locator('.preset-deck #variant-mode').count(),0);
+   await page.click('#library-toggle');
+   const button=page.locator('#library-dialog #variant-mode');
+   assert(await button.innerText());
+   await button.click();
+   await page.click('#library-close');
+  };
+  const aurora='file:presets/motion-study-12.frag',nest='file:presets/motion-study-13.frag';
+  await open('fft-playground');
+  assert.equal(await attr('variant-mode','aria-pressed'),'false');
+  await page.evaluate(value=>presetLibrary.load(value),nest);
+  await ready(nest);
+  await key('ArrowDown');assert.equal(await currentVariant(),1);
+  await toggleVariants();
+  assert.equal(await currentVariant(),1);
+  await page.reload();
+  await ready(nest);
+  assert.equal(await currentVariant(),1);
+  assert.equal(await attr('variant-mode','aria-pressed'),'true');
+  await page.evaluate(value=>presetLibrary.load(value),aurora);
+  await ready(aurora);
+  await page.click('#deck-next');assert.equal(await model(),1);
+  await key('ArrowRight');assert.equal(await model(),2);
+  await key('ArrowLeft');assert.equal(await model(),1);
+  await key('>');assert.equal(await model(),2);
+  await key('ArrowRight');await ready(nest);
+  assert.equal(await currentVariant(),0);
+  await page.click('#deck-prev');await ready(aurora);
+  assert.equal(await model(),2);
+  await page.click('#deck-next');await ready(nest);
+  await key('ArrowRight');assert.equal(await currentVariant(),1);
+  await toggleVariants();
+  await key('ArrowRight');await ready('file:presets/motion-study-14.frag');
+  await open('fft-playground');
+  assert.equal(await currentVariant(),-1);
+  await page.setViewportSize({width:360,height:740});
+  await toggleVariants();
+  await page.click('#deck-next');
+  await ready('file:presets/zen-harmonics.frag');
+  assert.equal(await currentVariant(),0);
   assert.deepEqual(errors,[]);
-  console.log('OK: speed, lighting, effects, guide, controls, undo, focus and drawing shortcuts');
+  console.log('OK: variant navigation, speed, lighting, effects, guide, controls, undo, focus and drawing shortcuts');
  }finally{await browser.close();}
 })();

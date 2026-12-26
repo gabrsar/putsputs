@@ -182,10 +182,12 @@
    if(!physical&&c.point?.panel)c.point=V.cameraMap[c.id][0];
   }
   const f=s.signals,r=a.rhythm||{};
-  // A disconnected stage can preview the route. A pause in a connected
-  // source still holds the shot and leaves the meters at rest.
-  c.idle=a.audioMode==='silence';
-  const playing=!fixed&&(c.idle||f?.activity>.08||a.level>.002);
+  // Start travelling while the input warms up. Once audio has arrived,
+  // a pause in a connected source still holds the shot.
+  const active=f?.activity>.08||a.level>.002;
+  if(active)c.heardAudio=true;
+  c.idle=a.audioMode==='silence'||!c.heardAudio;
+  const playing=!fixed&&(c.idle||active);
   // Cut on the audio clock even in slow motion. Only the movement within
   // each shot follows visual speed, including the stage motion reduction.
   if(playing){
@@ -206,7 +208,8 @@
    if(c.shotSeconds!==shotSeconds||c.age<.45){
     c.duration=hold;c.shotSeconds=shotSeconds;
    }
-   if(playing&&c.pass!==1)c.progress=Math.min(1,c.progress+travel/c.duration);
+   // The outgoing lens keeps moving through the shutter lead.
+   if(playing)c.progress+=travel/c.duration;
    const lead=r.nextBeatIn,locked=period>0&&lead!=null&&lead>.045&&lead<=.145;
    // Once established, a shot's duration cannot be shortened by a spike.
    if(playing&&!c.pass&&(locked&&c.age+lead>=c.duration-.015||
@@ -313,7 +316,7 @@
    loose:!!v.tubeLoose,instability:(v.tubeLoose?1.2:fault)*(v.tubeFault??1),
    vibration:coupling*(v.tubeVibration??1),persistence:v.tubePersistence??1,
    scope:id==='scope',lcd:id==='amber',
-   palette:V.palettes[v.tubeColor],instrument:id==='studio'?1:id==='nocturne'?2:0,
+   vuMask:v.vuMask,palette:V.palettes[v.tubeColor],instrument:id==='studio'?1:id==='nocturne'?2:0,
    power:power*(v.tubePower??2.5),real:v.tubeDetail??1,bloom:v.tubeBloom??1,
    reflections:v.tubeGlass??1,tint:v.tubeTint??.85,exposure:v.tubeExposure??1,
    astigmatism:v.tubeAstigmatism??0,glassBlur:v.tubeGlassBlur??0,

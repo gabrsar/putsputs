@@ -46,6 +46,43 @@ const cabin=args.includes('--cabin');
      const worker=state.geometry??state.stageShader;
      return worker?.completed==null||worker.completed>0;
     },key,{timeout:18000});
+    const performance=await page.evaluate(async()=>{
+     const look=window.testLook,root=$('control-studio');
+     root.querySelector('[data-tab="shader"]').click();
+     const wings=look.key==='file:presets/asas-de-luz.js';
+     const group=root.querySelector(wings?'[data-section="Asas"]':'[data-section="Ao vivo"]');
+     const rows=group?[...(wings?root:group).querySelectorAll('[data-param]')].filter(box=>!box.hidden):[];
+     const keys=rows.map(row=>row.dataset.param);
+     const missing=PutsPerformance.selection(look).lead.filter(key=>!keys.includes(key));
+     const report={keys:wings?PutsPerformance.selection(look).lead.filter(k=>keys.includes(k)):keys,missing,tip:!!group?.querySelector('.cs-gesture')?.textContent};
+     const cues=[...group?.querySelectorAll('.cs-cue:not([hidden])')??[]];
+     report.cues=[];
+     const profile=PutsPerformance.profileFor(look.key);
+     if(profile&&report.keys.some(k=>!cues.some(b=>b.dataset.cue===k)))report.error='missing pad';
+     for(const cue of cues){
+      const name=cue.dataset.cue,milk=name.startsWith('milk:'),key=name.slice(5);
+      const info=milk&&MilkDrop.liveControls.get(look.values);
+      const field=look.fields.find(f=>f.name===name);
+      const read=()=>{const sample=look.sampleMotion(0);return field?.factory?sample.factory[name]:sample[name]};
+      const before=milk?info.frame[key]:read();
+      const action=type=>cue.dispatchEvent(new KeyboardEvent(type,{key:'Enter',bubbles:true}));
+      action('keydown');
+      const active=cue.getAttribute('aria-pressed')==='true';
+      const held=milk?MilkDrop.cueValue(key,before,info.cue?.action):read();
+      const expected=profile?.accent?.[name];
+      action('keyup');
+      const released=milk?!info.cue:read();
+      const result={name,before,held,released};
+      report.cue??=result;
+      report.cues.push(result);
+      const span=field?.suggested;
+      if(span&&(held<span.min||held>span.max))report.error='accent outside suggested range '+name;
+      if(typeof expected==='number'&&held!==expected)report.error='wrong target '+name;
+      if(!active||!Number.isFinite(held)||held===before||cue.getAttribute('aria-pressed')!=='false'||
+       (milk?info.cue:released!==before||look.fieldValue(name)!==before))report.error='hold/release '+name;
+     }
+     return report;
+    });
     const report=await page.evaluate(()=>{
      const look=window.testLook,root=$('control-studio'),fail=[],tests={},tabs={};
      const stageTests={},nativeTests={};
@@ -92,6 +129,9 @@ const cabin=args.includes('--cabin');
        if(field.options||name in stageTests||odyssey.includes(field))continue;
        // Releasing a slider may rebuild the tab to reveal a related field.
        const editor=()=>mounted().find(b=>b.dataset.param===name)?.querySelector('.cs-input');
+       // Activity also has a live shortcut. Exercise its conditional sibling
+       // in the Motion tab where duration is actually mounted.
+       if(name==='activity'&&look.controls.slug==='analog-rhythm'&&tab!=='motion')continue;
        if(!editor()||name in nativeTests)continue;
        const initial=get(field);
        for(const v of [min,max,initial]){
@@ -153,6 +193,9 @@ const cabin=args.includes('--cabin');
      return {tests,stageTests,nativeTests,tabs,fail,model:look.values.model,models:look.models,original:look.fields.filter(f=>!f.detail).map(f=>f.name),
       choices:look.fields.filter(f=>f.options).map(f=>[f.name,f.options]),worker:!!(state.geometry??state.stageShader)};
     });
+    if(performance.error)report.fail.push(performance.error);
+    if(!performance.keys.length||!performance.tip||performance.missing.length)report.fail.push('missing live panel');
+    report.performance=performance;
     if(report.fail.length||errors.length)process.exitCode=1;
     console.log(JSON.stringify({...entry,slug,...report,errors:errors.splice(0)}));
    }catch(e){console.log(JSON.stringify({...entry,slug,error:e.message.slice(0,230),errors:errors.splice(0)}));process.exitCode=1;}

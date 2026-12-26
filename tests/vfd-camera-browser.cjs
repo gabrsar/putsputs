@@ -149,6 +149,28 @@ const assert=require('node:assert/strict');
   await page.setViewportSize({width:1120,height:630});
   await page.waitForSelector('.visual-tools #full',{timeout:3000});
   await page.goto(url+'tests/vfd.html');
+  // Compare the projected image size, not just the director's clock.
+  // The first shot and the incoming macro start moving before audio arrives.
+  const motion=await page.evaluate(()=>{
+   key='studio';p.width=800;p.height=450;sample(0,0);s.signals.activity=0;
+   a.audioMode='live';a.dt=a.analysisDt=1/60;
+   a.presetParams={tubeCamera:1,tubeRoute:1,tubeFace:6,tubeSDR:1};
+   const height=()=>{
+    draw();
+    const top=s.renderer.pick(.5,.45),bottom=s.renderer.pick(.5,.55);
+    return Math.hypot(top[0]-bottom[0],top[1]-bottom[1]);
+   };
+   const first=height(),second=height();
+   s.camera.age=s.camera.duration;
+   const lead=height(),outgoing=height();
+   s.camera.elapsed=s.camera.span;
+   const cut=height(),incoming=height();
+   if(s.camera.shot!==1||!s.camera.point)throw Error('Missing VU macro');
+   const deltas=[second/first-1,outgoing/lead-1,incoming/cut-1];
+   a.presetParams={tubeSDR:1};delete a.audioMode;key='prototype';draw();
+   return deltas;
+  });
+  assert.ok(motion.every(delta=>Math.abs(delta)>.0001),'Static VU frame '+motion);
   const pan=await page.evaluate(()=>{
    p.width=640;p.height=360;
    a.presetParams.tubeCamera=0;

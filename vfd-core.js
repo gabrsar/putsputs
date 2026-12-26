@@ -173,6 +173,54 @@
   }
   return 1;
  }
+ // Enter and leave the nominal shot (0..1) at speed. Longer takes and
+ // accelerated playback round the turn beyond the cut instead of parking.
+ V.cameraTravel=progress=>.5+Math.SQRT1_2*sin((progress-.5)*PI/2);
+ // Both racks use a 220-unit round window. The dial, camera and coil share
+ // a pivot 132 units below centre and the same normalized RMS travel.
+ V.vuSweep=1.2;
+ V.vuScale=(g,x,y,ink)=>{
+  const pivot=y+132,hot='coral';
+  const angle=v=>(v-.5)*V.vuSweep-PI/2;
+  function tick(v,r,len,w,color){
+   const a=angle(v);
+   g.arc(x,pivot,r,a-w/(2*r),a+w/(2*r),len,color,.65);
+  }
+  function numeral(text,v,r,size,color){
+   const a=angle(v),cx=x+r*cos(a),cy=pivot+r*sin(a);
+   const half=size*(.66+.29*text.length);
+   g.segment([cx-half,cy-half,2*half,2*half],c=>{
+    c.save();c.translate(cx,cy);c.rotate(a+PI/2);
+    c.font='bold '+size+'px Arial';c.textAlign='center';c.textBaseline='middle';
+    c.fillText(text,0,0);c.restore();
+   },color,.63);
+  }
+  const zero=deflection(0,V.vuMarks);
+  g.arc(x,pivot,246,angle(0)-.012,angle(zero)-.04,6,ink,.62);
+  g.arc(x,pivot,246,angle(zero)-.012,angle(1)+.012,7,hot,.75);
+  V.vuMarks.forEach((db,i)=>{
+   const v=i/(V.vuMarks.length-1),color=db>=0?hot:ink;
+   tick(v,254,14,6,color);
+   if(db!==-7&&db!==1)numeral(String(abs(db)),v,278,27,color);
+  });
+  const two=deflection(-2,V.vuMarks);
+  tick(two,254,14,5,ink);numeral('2',two,278,25,ink);
+  g.arc(x,pivot,234,angle(0),angle(zero),3.5,ink,.56);
+  for(const percent of [10,20,40,60,80,100]){
+   const v=deflection(20*Math.log10(percent/100),V.vuMarks);
+   tick(v,229,10,3.8,ink);
+   if(percent>10)numeral(percent===100?'100%':String(percent),v,214,15,ink);
+  }
+  g.label('−',x-166,y-58,33,ink,.6);
+  g.label('+',x+166,y-58,33,hot,.6);
+  g.label('VU',x,y-34,34,ink,.56);
+ };
+ // Signed travel during a short exposure, in radians. Gate the effect on
+ // coil speed (full-scale traversals per second), independent of frame rate.
+ V.needleSweep=speed=>{
+  const t=clamp((abs(speed)-2)/4);
+  return Math.sign(speed)*min(.058,abs(speed)*V.vuSweep*.006)*t*t*(3-2*t);
+ };
  V.dbThresholds=(marks,count)=>{
   const indexes=marks.map((_,i)=>round(i*(count-1)/(marks.length-1)));
   const thresholds=Array.from({length:count},(_,j)=>{
@@ -405,7 +453,7 @@
   const output=new Float32Array(cells.length*3);
   const needles=new Float64Array(2),velocity=new Float64Array(2);
   let temperature=0;
-  return {output,springs,needles,get temperature(){return temperature;},update(f,dt,o){
+  return {output,springs,needles,velocity,get temperature(){return temperature;},update(f,dt,o){
    const {age,instability,calm,persistence,vibration}=o,t=f.time;
    const enabled=!!o.loose&&!calm&&instability>0;
    if(enabled!==loose){
@@ -582,5 +630,87 @@ window.PutsVFD.opticalGLSL=`
  // Analog Rhythm uses the original gauge.
  vec3 tubeGrid(vec2 p,float kind,float coc,vec2 slope){
   return tubeGrid(p,kind,coc,slope,1.);
+ }
+`;
+
+// Round glass, moving coil and opaque front shield in dial coordinates.
+// The scales are printed separately so each renderer keeps its own focus plane.
+window.PutsVFD.vuGLSL=`
+ uniform vec2 needleSweep;
+ uniform int vuMask;
+ const int vuStudio=0,vuNocturne=1,vuAnalog=2;
+ // Positive distance exposes the dial. Both channels share one shield.
+ float vuWindow(vec2 p,int model){
+  float x=abs(p.x);
+  // Keep the same pivot and printed scale behind every interchangeable mask.
+  if(vuMask==1)return 43.-.0021*x*x-p.y;
+  if(vuMask==2){
+   // Stepped shoulders with three small corner radii.
+   float steps=smoothstep(42.,48.,x)+smoothstep(82.,88.,x)+smoothstep(122.,128.,x);
+   return 1.+14.*steps-p.y;
+  }
+  if(vuMask==3){
+   // Rounded window set into the circular bezel.
+   vec2 d=abs(p-vec2(0.,-82.))-vec2(156.,67.);
+   return 35.-length(max(d,0.))-min(0.,max(d.x,d.y));
+  }
+  if(vuMask==4)return min(41.-p.y,length(vec2(x-108.,p.y-113.))-117.);
+  if(model==vuStudio){
+   // Broad bridge with swept shoulders returning into the bezel.
+   return -2.+46.*smoothstep(0.,172.,x)-15.*smoothstep(172.,230.,x)-p.y;
+  }
+  if(model==vuNocturne){
+   // A low, chamfered cap with clipped outer corners.
+   return min(clamp((x-45.)*.64,4.,42.),42.-.9*(x-156.))-p.y;
+  }
+  // A fan around the pivot with a small fillet where the sides meet the arc.
+  float arc=length(p-vec2(0.,132.))-132.;
+  float side=dot(vec2(97.-x,42.-p.y),vec2(.6,.8));
+  float blend=max(0.,25.-abs(arc-side));
+  return min(arc,side)-blend*blend/100.;
+ }
+ vec3 vuMechanism(vec3 dial,vec2 p,vec2 lift,float a,float sweep,float aa,float focus,int model){
+  vec2 arm=p-lift-vec2(0.,132.);
+  vec2 across=vec2(cos(a),sin(a));
+  float x=dot(arm,across),r=dot(arm,vec2(across.y,-across.x));
+  float width=mix(2.05,1.13,smoothstep(120.,295.,r));
+  float soft=aa+focus;
+  float tip=1.-smoothstep(293.-soft,295.+soft,r);
+  float body=1.-smoothstep(width-soft,width+soft,abs(x));
+  float shadow=x-3.-.012*r;
+  float shade=exp(-.07*shadow*shadow);
+  if(sweep!=0.&&r>0.){
+   // Integrate the swept strip across the pixel. The tip travels farther
+   // than the base. Keep a sharp leading edge over the short exposure.
+   float travel=sweep*r;
+   float radius=.5*abs(travel);
+   float blur=max(soft,radius);
+   float broad=max(width,blur);
+   float feather=min(width,blur)+.5*soft+.32*radius;
+   float trail=1.-smoothstep(broad-feather,broad+feather,abs(x+.5*travel));
+   float lead=soft+.19*radius;
+   float core=1.-smoothstep(width-lead,width+lead,abs(x));
+   body=mix(core,trail*width/broad,.72*smoothstep(0.,3.,radius));
+   shadow+=.5*travel;
+   shade=exp(-shadow*shadow/(14.+radius*radius))/(1.+.16*radius);
+  }
+  dial*=1.-.29*shade*tip;
+  vec3 enamel=model==vuNocturne?vec3(1.,.19,.037):vec3(.56,.022,.009);
+  enamel+=vec3(.14,.047,.018)*exp(-abs(x+.56*width)*2.);
+  dial=mix(dial,enamel,body*tip);
+
+  // The cover hides the pivot, the bottom of the arm and its shadow.
+  vec2 front=p-1.35*lift;
+  float cut=vuWindow(front,model);
+  float rim=length(front);
+  vec3 bakelite=vec3(.004,.003,.0035)+.004*exp(-abs(cut)*.09);
+  bakelite+=vec3(.13,.036,.008)*exp(-abs(cut)*.62);
+  dial*=1.-.29*exp(-abs(cut)*.23);
+  dial=mix(bakelite,dial,smoothstep(-soft,soft,cut));
+  float light=.5+.5*front.y/220.;
+  dial*=1.-.45*exp(-abs(rim-203.)*.48)-.44*smoothstep(205.,220.,rim);
+  dial+=vec3(.13,.087,.065)*(.4+.6*light)*exp(-abs(rim-201.)/(1.3+aa));
+  dial+=vec3(.12,.1,.1)*(.6+.4*cos(.026*front.x))*exp(-abs(rim-217.)/(1.1+aa));
+  return dial;
  }
 `;

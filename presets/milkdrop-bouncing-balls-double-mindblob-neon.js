@@ -5,6 +5,7 @@
 // flexi - bouncing balls [double mindblob neon mix]
 // Source: butterchurn-presets 2.4.7. See vendor/butterchurn-presets-LICENSE.
 MilkDrop.drawLook(p,a,s,s.milkdropPreset ??= {
+  "putsScales": {"vortexGain":["q16","q18"]},
   "baseVals": {
     "rating": 5,
     "gammaadj": 1,

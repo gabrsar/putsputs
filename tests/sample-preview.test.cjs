@@ -20,7 +20,8 @@ function setup(){
  const context={state:'running',currentTime:0,createMediaElementSource:()=>({connect(){},disconnect(){}}),createGain:()=>{const node={gain:parameter(),connect(){},disconnect(){}};levels.push(node);return node;}};
  class Audio {constructor(){audios.push(this);this.ready=new Promise((resolve,reject)=>{this.resolve=resolve;this.reject=reject;});}play(){return this.ready;}pause(){this.paused=true;}removeAttribute(){}load(){}addEventListener(name,fn){this[name]=fn;}}
  const window={PutsTracks:{},addEventListener(){}};
- vm.runInNewContext(fs.readFileSync(require.resolve('../player.js'),'utf8'),{window,$,Audio,context,outputGain,media:null,stream:null,mode:'live',a:{},performance:{now:()=>0},location:{search:''},URLSearchParams,document:{body:{dataset:{}},addEventListener:(name,fn)=>listeners[name]=fn},setInterval(){},setTimeout(fn){const id=timers.size+1;timers.set(id,fn);return id;},clearTimeout(id){timers.delete(id);}});
+ const scripts=['../pause-transition.js','../player.js'].map(file=>fs.readFileSync(require.resolve(file),'utf8'));
+ vm.runInNewContext(scripts.join('\n'),{window,$,Audio,context,outputGain,media:null,stream:null,mode:'live',a:{},performance:{now:()=>0},location:{search:''},URLSearchParams,document:{body:{dataset:{}},addEventListener:(name,fn)=>listeners[name]=fn},setInterval(){},setTimeout(fn){const id=timers.size+1;timers.set(id,fn);return id;},clearTimeout(id){timers.delete(id);}});
  window.PutsTracks.one={file:'one.mp3'};window.PutsTracks.two={file:'two.mp3'};
  window.avsPlayer.fileStarted('Original');
  return {player:window.avsPlayer,audios,levels,outputGain,listeners,$,tracks:window.PutsTracks};

@@ -6,7 +6,7 @@
 const fragment = `#version 300 es
 precision highp float;
 uniform int iQuality;
-uniform vec2 iAuroraTuning;
+uniform vec4 iAuroraTuning;
 uniform vec3 iResolution;
 uniform float iTime;
 uniform vec4 iPhrase,iJourney,iEvents[8],iSpectrum[3];
@@ -35,7 +35,7 @@ vec3 curtains(vec2 p){
   if(i>=8+4*iQuality)break;
   float n=float(i),depth=2.2+n*.42,x=p.x*depth*.62,y=(p.y+.66)*depth*.54;
   float wave=sin(x*.56+depth*.69+sin(x*.29-iTime*.20)*1.5+wind);
-  float fold=.5+.5*sin(x*.83+depth*.97+wave*1.65);
+  float fold=.5+.5*sin(x*.83+depth*.97+wave*1.65*iAuroraTuning.z);
   float rayPhase=x*53.+wave*2.6+sin(x*7.-wind)*.55;
   float rayDetail=1.-smoothstep(.8,3.0,fwidth(rayPhase));
   // Even the brightest tint contributes less than a display code across all
@@ -77,7 +77,7 @@ void mainImage(out vec4 color,in vec2 pixel){
  // the lake mask edges. The reflection is identically zero outside this strip.
  float pixelHeight=2./iResolution.y;
  if(p.y>-1.-pixelHeight&&p.y<-.68+pixelHeight)
-  ground+=curtains(reflected)*lake*.17;
+  ground+=curtains(reflected)*lake*.17*iAuroraTuning.w;
  // The lowest possible ridge is -.66. Keep adjacent rows in the sky pass
  // so the ray derivatives can read across the opaque terrain boundary.
  vec3 c=ground;
@@ -147,7 +147,8 @@ if (canvas.height !== height) canvas.height = height;
 gl.viewport(0, 0, width, height);
 gl.useProgram(program);
 s.auroraTuningUniform??=gl.getUniformLocation(program,'iAuroraTuning');
-gl.uniform2f(s.auroraTuningUniform,(a.presetParams?.curtainLight??1),(a.presetParams?.curtainHeight??1));
+gl.uniform4f(s.auroraTuningUniform,a.presetParams?.curtainLight??1,a.presetParams?.curtainHeight??1,
+ a.presetParams?.curtainFold??1,a.presetParams?.lakeReflection??1);
 s.effectQuality??=gl.getUniformLocation(program,'iQuality');
 gl.uniform1i(s.effectQuality,a.shaderTier??3);
 gl.uniform3f(resolution, width, height, 1);

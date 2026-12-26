@@ -15,9 +15,8 @@
  stats.visits++;
  let last=performance.now(),active='',visible=!document.hidden,saveAt=last;
  const duration=ms=>[Math.floor(ms/3600000),Math.floor(ms/60000)%60,Math.floor(ms/1000)%60].map(n=>String(n).padStart(2,'0')).join(':');
- const donate=get('donate'),other=get('stats-donate');
- if(donate.href)other.href=donate.href;
  function save(){
+  if(window.putsResetting)return;
   // Merge just this tab's increments with the latest totals from other tabs.
   try{
    const latest=readStats();
@@ -42,8 +41,6 @@
   }
   const external=document.body.dataset.externalAudio==='true';
   if(window.avsPlayer?.isPlaying||external&&!get('audio-signal').hidden&&get('audio-signal').classList.contains('receiving'))stats.listening+=elapsed;
-  if(donate.hidden&&stats.visible>600000&&donate.href)save();
-  donate.hidden=other.hidden=!(stats.visible>600000&&donate.href);
   if(now-saveAt>=10000)save();
  }
  document.addEventListener('avs-preset-presented',({detail:{value}})=>{

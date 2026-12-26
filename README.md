@@ -215,7 +215,9 @@ References are linked in the upper-right About menu; these are not binary AVS pr
 
 ## Immersive stage and sequence
 
-Space pauses/resumes preset switching, without pausing the music. The sequence button
+Space pauses or resumes playback and animation together. The player fades into a stereo
+reverb tail as the visual slows down. For microphone and shared audio, Space controls
+only the visual. Shift + Space toggles automatic preset switching. The sequence button
 shows its current action; Random selects another enabled visual. Fullscreen controls use
 transparent blurred glass and hide after 3.2 seconds without input; pointer movement or
 keyboard input brings them back. Open dialogs and keyboard-focused controls stay usable.
@@ -270,6 +272,10 @@ their first playback in this tab.
 
 The existing `deploy.sh` and `deploy.ps1` launchers still support the
 combined workflow of building, committing, testing, and pushing.
+
+### Painéis para tocar ao vivo
+
+Veja [como tocar, registrar e testar os controles de cada visual](PAINEIS-DJ.md), incluindo os gestos temporários, as modulações e as fórmulas MilkDrop.
 
 ### Shaders GLSL editáveis
 

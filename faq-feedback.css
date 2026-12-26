@@ -1,0 +1,59 @@
+#faq-shader-dialog {
+  width: min(610px, calc(100vw - 24px));
+  max-height: calc(100dvh - 24px);
+  padding: clamp(14px, 4vw, 24px);
+  overscroll-behavior: contain;
+}
+
+#faq-shader-dialog p {margin: 0 0 12px; color: var(--dim)}
+#faq-shader-dialog [data-source-status] {margin-top: 12px}
+#faq-shader-dialog [data-action-status] {margin: 12px 0 0}
+
+.faq-shader-actions {display: flex; flex-wrap: wrap; gap: 8px}
+.faq-shader-actions button {white-space: normal}
+
+.faq-shader-field {
+  display: grid;
+  gap: 5px;
+  margin-block: 14px 6px;
+  color: var(--ink);
+  font-weight: 600;
+}
+
+#faq-shader-payload {
+  display: block;
+  width: 100%;
+  height: clamp(108px, 28dvh, 230px);
+  margin-bottom: 10px;
+  padding: 9px;
+  border: 1px solid var(--edge);
+  border-radius: var(--control-radius);
+  background: var(--well);
+  color: var(--ink);
+  font: 12px/1.55 monospace;
+  resize: vertical;
+}
+
+#faq-shader-dialog :is(textarea, pre):focus-visible {outline: 2px solid var(--accent); outline-offset: 2px}
+
+#faq-shader-dialog pre {
+  max-height: min(30dvh, 240px);
+  overflow: auto;
+  padding: 9px;
+  background: var(--well);
+  border: 1px solid var(--edge);
+  border-radius: var(--control-radius);
+  font: 12px/1.55 monospace;
+}
+
+.faq-shader-form {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  padding: 9px 13px;
+  border: 1px solid var(--accent);
+  border-radius: var(--control-radius);
+  font-weight: 600;
+  text-align: center;
+  text-decoration: none;
+}

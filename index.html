@@ -3,6 +3,9 @@
 <title>putsputs · Visualizador de música online</title>
 <meta name="description" content="Veja sua música ganhar forma em tempo real. Escolha um visual e use o som do computador, o microfone ou um arquivo de áudio direto no navegador.">
 <link rel="canonical" href="https://putsputs.com/">
+<link rel="manifest" href="app.webmanifest">
+<link rel="apple-touch-icon" href="assets/putsputs-192.png">
+<script src="faq-install.js?v=5a7f6e2d002a" defer></script>
 <meta property="og:type" content="website">
 <meta property="og:site_name" content="putsputs">
 <meta property="og:locale" content="pt_BR">
@@ -32,7 +35,10 @@
     "image": "https://putsputs.com/assets/previews/presets_terrain-history.webp"
   }
 </script>
-<link rel="stylesheet" href="studio.css?v=2d82f0043cf9"><link rel="stylesheet" href="control-studio.css?v=8f6cbbd411cb"><link rel="stylesheet" href="onboarding.css?v=0171df9d0880"><script src="onboarding.js?v=08d86c4e54cf"></script></head>
+<link rel="stylesheet" href="studio.css?v=07886ef1c4c3"><link rel="stylesheet" href="control-studio.css?v=6f37a98c8ad2"><link rel="stylesheet" href="onboarding.css?v=0171df9d0880"><script src="onboarding.js?v=08d86c4e54cf"></script>
+<link rel="stylesheet" href="faq-audio.css?v=fe65e42051d9">
+<link rel="stylesheet" href="faq-feedback.css?v=afab6d43a910">
+</head>
 <body data-mode="discover" data-theme="night">
 <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"><defs><filter id="stage-dither" x="0" y="0" width="100%" height="100%" color-interpolation-filters="sRGB">
 <!-- Bayer thresholds repeat every four pixels, independent of the stage size. -->
@@ -61,7 +67,7 @@
   <path d="M4 4 20 20" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
  </svg>
 </button>
-<button id="track-picker" class="track-picker" aria-label="Escolher fonte de áudio" aria-describedby="source-label track-title" aria-expanded="false" aria-controls="source-panel"><svg class="icon audio-source-icon" aria-hidden="true"><use id="track-source-icon" href="#i-audio-music"/></svg><span id="audio-signal" hidden></span><span class="track-info"><span id="track-title">Pulso</span><small id="track-credit"></small></span><span class="track-picker-demo" aria-hidden="true"><span>Escolha seu áudio</span><span><svg class="icon audio-source-icon"><use href="#i-sound"/></svg><span>Tocando música de exemplo</span></span></span></button>
+<button id="track-picker" class="track-picker" aria-label="Escolher fonte de áudio" aria-describedby="source-label track-title playback-status" aria-expanded="false" aria-controls="source-panel"><svg class="icon audio-source-icon" aria-hidden="true"><use id="track-source-icon" href="#i-audio-music"/></svg><span id="audio-signal" hidden></span><span class="track-info"><span id="track-title">Pulso</span><small id="track-credit"></small></span><span class="track-picker-demo" aria-hidden="true"><span>Escolha seu áudio</span><span><svg class="icon audio-source-icon"><use href="#i-sound"/></svg><span>Tocando música de exemplo</span></span></span></button>
 <div id="music-volume-control"><button id="music-mute" class="icon-button" type="button" aria-controls="music-volume-popover" aria-label="Ligar som" title="Ligar / desligar som"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-mute"/></svg></button><div id="music-volume-popover" class="music-volume-popover" hidden><input id="music-volume" aria-orientation="vertical" type="range" min="0" max="100" value="40" aria-label="Volume"><output id="music-volume-value" for="music-volume" aria-hidden="true">40%</output></div></div><button id="party" type="button" aria-haspopup="dialog" aria-pressed="false" aria-label="Modo festa" title="Modo festa">
 <svg width="23" height="23" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
 <path d="M3 21 7.5 8.5 15.5 16.5Z M6 13l5 5 M4.7 17l2.3 2.3 M12 8c3-3-1-4 2-6 M16 12c3-3 4 1 6-2 M16 8l2-2 M8 3v1 M20 16l1 1"/>
@@ -151,6 +157,9 @@
 <svg class="icon fullscreen-source-chevron" aria-hidden="true"><use href="#i-chevron"/></svg>
 </button>
 </div>
+<div id="playback-pulse" aria-hidden="true">
+ <svg viewBox="0 0 24 24"><use id="playback-pulse-icon" href="#i-pause"/></svg>
+</div>
 <button id="unmute-stage" class="unmute-stage"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sound"/></svg><span class="mute-bars" aria-hidden="true"><i></i><i></i><i></i></span><span class="mute-copy"><strong id="stage-sound-title">Ligar som</strong><small id="stage-sound-tip">Toque para começar a ouvir</small></span></button><p id="visual-loading" role="status" hidden><span aria-hidden="true"><i></i><i></i><i></i><i></i></span>Preparando visual…</p></div>
 <div class="visual-overlays">
 <div id="stage-notices">
@@ -176,7 +185,11 @@
 <label id="style-level" hidden><span></span><input type="range" min="0" max="100" step="1" dir="ltr"><output aria-hidden="true"></output></label>
 <div id="quick-look" class="look-row"><span>Cores</span><div class="color-options"><div id="quick-colors" role="group" aria-label="Cores"></div><div id="quick-variation" role="group" aria-label="Estilo"></div>
 <button id="filter-toggle" type="button" popovertarget="quick-filters" aria-label="Filtros"><svg class="icon" aria-hidden="true"><use href="#i-sliders"/></svg><span>Filtros</span></button></div></div>
-<div id="model-picker"><div class="look-row"><span>Modelo</span><div id="quick-model" role="group" aria-label="Modelo"></div></div></div></div>
+<div id="model-picker"><div class="look-row"><span>Modelo</span>
+<button id="variant-prev" class="model-step" type="button" aria-label="Opção anterior" aria-keyshortcuts="ArrowUp"><svg class="icon" aria-hidden="true"><use href="#i-visual-back"/></svg></button>
+<div id="quick-model" role="group" aria-label="Modelo"></div>
+<button id="variant-next" class="model-step" type="button" aria-label="Próxima opção" aria-keyshortcuts="ArrowDown"><svg class="icon" aria-hidden="true"><use href="#i-visual-forward"/></svg></button>
+</div></div></div>
 <div id="deck-actions" class="deck-popup" hidden></div>
 <div class="visual-controls" role="group" aria-label="Visuais"><button id="deck-prev" class="icon-button" title="Visual anterior · ←" aria-label="Visual anterior"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-visual-back"/></svg></button><button id="deck-next" class="icon-button" title="Próximo visual · →" aria-label="Próximo visual"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-visual-forward"/></svg></button><button id="library-toggle" aria-haspopup="dialog" aria-label="Visuais" title="Visuais"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-library"/></svg><span id="compact-title" data-i18n-skip></span></button><button id="preset-random" class="icon-button" aria-label="Próximo visual aleatório" title="Próximo visual aleatório"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-die"/></svg></button><button id="shuffle-mode" class="icon-button cycle-button" type="button" aria-label="Visual fixado" title="Visual fixado" data-sequence="fixed" aria-expanded="false" aria-controls="shuffle-interval"><svg class="icon" aria-hidden="true"><use id="sequence-icon" href="#i-cycle-off"/></svg><span class="cycle-dots" aria-hidden="true"><span></span><span></span></span></button><select id="shuffle-interval" hidden aria-label="Troca automática" title="Troca automática"><button type="button"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-cycle"/></svg><selectedcontent></selectedcontent></button><option value="song">Aleatório · por música</option><option value="dynamic">Dinâmico · seguir a música</option><option value="15">15 segundos</option><option value="30">30 segundos</option><option value="60" selected>1 minuto</option><option value="90">1 min 30</option><option value="300">5 minutos</option><option value="600">10 minutos</option><option value="1800">30 minutos</option></select><button id="turn-ink-page" class="icon-button" type="button" aria-label="Virar a folha" title="Virar a folha" aria-keyshortcuts="C" hidden><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h9l5 5v12a1 1 0 0 1-1 1H6a1 1 0 0 1-1-1V3Zm9 0v5h5m-10 7h6m-3-3 3 3-3 3"/></svg></button><button id="settings-toggle" class="icon-button cycle-button" type="button" title="Configurações" aria-label="Configurações" aria-expanded="false" aria-controls="quick-look model-picker style-level play-panel" data-settings-level="0"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use id="settings-icon" href="#i-gear-off"/></svg><span class="cycle-dots" aria-hidden="true"><span></span><span></span><span></span></span></button><button id="deck-more" aria-label="Mais opções" aria-controls="deck-actions" aria-expanded="false">•••</button><span id="sequence-state" class="sr-only" role="status">Troca automática</span></div><div class="visual-tools"><button id="pin-ui" class="icon-button" aria-label="Fixar interface" title="Fixar interface" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m9 3 6 0-1 6 4 4v2H6v-2l4-4-1-6ZM12 15v7"/></svg></button><button id="full" class="icon-button full-button" title="Tela cheia · F" aria-label="Tela cheia" aria-pressed="false"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use id="full-icon" href="#i-full"/></svg></button></div></div></div></section>
 </section>
@@ -250,29 +263,119 @@ Exportar biblioteca cria um backup em JSON.</pre></details></div><span id="draft
 <dialog id="about-dialog" aria-labelledby="about-title"><div class="dialog-header"><div><p class="eyebrow">VEJA SUA MÚSICA</p><h2 id="about-title">putsputs</h2></div><button id="about-close" class="icon-button" aria-label="Fechar sobre"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close"/></svg></button></div><p class="about-intro">Uma música, infinitos visuais.</p><nav class="about-tabs" aria-label="Informações"><button data-about-tab="intro" aria-pressed="true">Sobre</button><button data-about-tab="sound" aria-pressed="false">Como funciona</button><button data-about-tab="shortcuts" aria-pressed="false">Atalhos</button><button data-about-tab="stats" aria-pressed="false">Cookies e Estatísticas</button><button data-about-tab="credits" aria-pressed="false">Créditos</button></nav><div class="about-body"><section data-about-panel="intro">
     <div class="about-actions">
       <label class="about-language"><span>Idioma</span><select id="language-select"><option value="">Automático</option></select></label>
+      <button id="faq-jump" type="button">Perguntas frequentes</button>
       <a id="feedback-form" target="_blank" rel="noopener noreferrer">Feedback</a>
-      <button id="intro-replay" type="button">Rever tutorial</button> <a id="donate" hidden target="_blank" rel="noopener noreferrer" title="Apoiar pelo PayPal"><span aria-hidden="true">🍻</span> <span data-donation-label>Mandou bem! A próxima é minha!</span><span data-donation-label hidden>Valeu pelo som! Te pago uma breja!</span><span data-donation-label hidden>Que visual! Essa eu pago!</span><span data-donation-label hidden>Show demais! A rodada é minha!</span></a></div>
+      <button id="intro-replay" type="button">Rever tutorial</button>
+    </div>
     <p>O PutsPuts transforma sua música em imagens que acompanham o ritmo, as frequências e a intensidade do som.</p>
     <p>PutsPuts vem do “puts, puts” que a gente faz pra imitar o grave batendo forte no subwoofer. Duas sílabas e já dá pra imaginar a pista de dança.</p>
-    <h3>Perguntas frequentes</h3>
+    <section aria-labelledby="about-creator-title">
+      <h3 id="about-creator-title">Como o PutsPuts nasceu</h3>
+      <p>Fiz o PutsPuts porque adoro ver música. É uma homenagem ao meu pai, que me apresentou à programação, e a quem cria visuais pra gente curtir o som. Meu pai inventava exercícios em Visual Basic 6 pra me cativar. As linhas e os loops daqueles exercícios me vêm à cabeça quando vejo o Zen String Spiral.</p>
+      <p><a href="?preset=zen-string-spiral&amp;visual-speed=1&amp;visual-brightness=1&amp;render-quality=auto&amp;preset-seed=1337&amp;zen-model=327680" target="_blank" rel="noopener">Zen String Spiral, primeira variação</a> · <a href="?preset=zen-string-spiral&amp;visual-speed=1&amp;visual-brightness=1&amp;render-quality=auto&amp;preset-seed=1337&amp;zen-model=294912" target="_blank" rel="noopener">Zen String Spiral, segunda variação</a></p>
+      <p>Até dezembro de 2026, foram umas 200 horas, mais de 850 prompts e 193 commits. A IA escreveu o código. A direção técnica, a curadoria, a interface e a criação de vários shaders são minhas. Os bugs que deixei passar também.</p>
+      <p>Alguns visuais vêm do acervo MilkDrop do projectM. Outros têm inspirações como os displays VFD dos vídeos do Posy. Fui refinando o projeto com o feedback de grupos na internet e de pessoas que conheço. Obrigado por cada dica, comentário e sugestão!</p>
+      <p>Deixa rodando na TV da sala, anima uma festa, cria um clima pra conversar com música de fundo ou frita olhando pra tela, igual a gente fazia no Windows Media Player.</p>
+      <p>O PutsPuts é grátis. Põe um som que você ama e se diverte.</p>
+    </section>
+    <h3 id="faq-title" tabindex="-1">Perguntas frequentes</h3>
     <div class="about-faq">
-      <details open>
-        <summary>Como escolho o som?</summary>
-        <p>Toque no nome da faixa para ouvir uma rádio, escolher um exemplo, abrir músicas do dispositivo ou usar o áudio do microfone ou do computador.</p>
+      <h4>Pra começar</h4>
+      <details>
+        <summary>O PutsPuts é de graça mesmo?</summary>
+        <p>É, tudo aqui é grátis. O PutsPuts é meu hobby. Não tem assinatura, recurso pago nem microtransação.</p>
       </details>
       <details>
-        <summary>Dá para usar Spotify ou YouTube?</summary>
-        <p>Sim. Em Áudio do computador, escolha a aba que está tocando e marque “Compartilhar áudio” no seletor do navegador. Para um app separado, escolha a janela ou a tela inteira se o seletor oferecer áudio para essa opção.</p>
+        <summary>Como o PutsPuts funciona?</summary>
+        <p>O navegador analisa a música enquanto ela toca. Cada visual reage ao ritmo e à força dos graves, médios e agudos de um jeito. O bumbo pode fazer a imagem pulsar e os pratos podem acender pontinhos de luz.</p>
+        <p>Quer ver isso acontecendo? Experimente trocar o estilo na demonstração.</p>
+        <div class="faq-actions"><button type="button" data-faq-sound>Como funciona</button></div>
+      </details>
+      <details>
+        <summary>Tem app pra Android, iPhone ou TV?</summary>
+        <p>Ainda não. A ideia é abrir o putsputs.com e dar o play sem instalar nada. No celular, dá pra deixar um ícone na tela inicial.</p>
+        <div class="faq-actions" hidden id="faq-install-action"><button type="button" id="faq-install">Instalar PutsPuts</button></div>
+        <ul>
+          <li><b>Android com Chrome</b> Abra o menu ⋮ e escolha “Instalar e criar atalho” → “Criar atalho” → “Adicionar”. Em algumas versões, procure “Adicionar à tela inicial”. Se aparecer “Instalar”, você também pode abrir o site como app.</li>
+          <li><b>iPhone com Safari</b> Toque em “Compartilhar” → “Adicionar à Tela de Início”. Se aparecer “Abrir como App da Web”, ative essa opção. Toque em “Adicionar”.</li>
+          <li><b>TV</b> Experimente abrir o site no navegador da TV. Se o visual ficar pesado ou faltar som, conecte o computador à TV por HDMI e use a tela cheia.</li>
+        </ul>
+      </details>
+      <h4>Sua música</h4>
+      <details>
+        <summary>Posso colocar a minha música?</summary>
+        <p>Sim! Se quiser, eu te mostro como, passo a passo.</p>
+        <div class="faq-actions"><button type="button" data-faq-audio>Me mostre como colocar minha música</button></div>
+        <p>Ou toque no nome da faixa, escolha “Meu som” e siga um destes caminhos.</p>
+        <ul>
+          <li><b>Som do computador</b> Escolha “Compartilhar áudio” e selecione a aba da música com o áudio ativado.</li>
+          <li><b>Arquivos do aparelho</b> Em “Arquivo de áudio”, escolha “Um ou vários arquivos” ou “Pasta inteira”. No computador, também dá pra arrastar os arquivos pro visual.</li>
+          <li><b>Som do ambiente</b> Escolha “Microfone” e permita o acesso quando o navegador pedir.</li>
+        </ul>
+        <p>O seletor aceita MP3, WAV, OGG/OGA, M4A, AAC, FLAC, Opus e WebM de áudio (.weba). Ao arrastar arquivos ou abrir uma pasta, o PutsPuts também reconhece AIF, AIFF e WMA. A reprodução depende do navegador e da codificação do arquivo. Se uma faixa não tocar, tente uma cópia em MP3.</p>
+        <p>Pra testar, toque no nome da faixa e escolha “Músicas de amostra” ou “Rádios”.</p>
+      </details>
+      <details>
+        <summary>Dá pra usar Spotify ou YouTube?</summary>
+        <p>Sim! No computador, dê o play no Spotify ou no YouTube em outra aba. No PutsPuts, escolha “Meu som” → “Compartilhar áudio”. Selecione a aba da música e marque a opção de compartilhar o áudio.</p>
+        <p>Se estiver usando o app do Spotify, selecione a janela do app ou a tela inteira quando o navegador oferecer áudio nessa opção.</p>
       </details>
       <details>
         <summary>Compartilhei a tela. Cadê o som?</summary>
-        <p>Confira se a música está tocando. Ao compartilhar, marque “Compartilhar áudio”. Se a opção não aparecer, tente compartilhar uma aba no Chrome ou no Edge pelo computador.</p>
+        <p>Confira se a música está tocando e se a aba está com som. Compartilhe de novo, escolhendo a aba da música e ativando o áudio no seletor. Se a opção não aparecer, tente pelo Chrome ou Edge no computador. No celular, experimente “Arquivo de áudio” ou “Microfone”.</p>
       </details>
-
+      <details>
+        <summary>O PutsPuts grava ou envia o que estou ouvindo?</summary>
+        <p>Seu áudio fica no aparelho. O navegador analisa o som sem enviá-lo pro PutsPuts. O áudio só é gravado quando você escolhe gravar um vídeo pra baixar.</p>
+        <p>Se marcar “Guardar neste navegador” ao abrir uma música, uma cópia do arquivo fica salva nesse navegador.</p>
+      </details>
+      <h4>Do seu jeito</h4>
+      <details>
+        <summary>Consigo mexer nos shaders sem saber programar?</summary>
+        <p>Sim! Toque no botão de configurações até abrir “Configurações avançadas”. Experimente mudar as cores, o movimento ou a reação à música. Os controles variam de um visual pra outro. Use “Restaurar padrão” pra voltar ao original sem parar a música.</p>
+      </details>
+      <details>
+        <summary>Gostei do resultado. Posso mandar esse visual pra alguém?</summary>
+        <p>Sim! Quando “Compartilhar visual” estiver disponível, use o botão pra enviar ou copiar o link com os ajustes do visual. A música fica com você. Quem abrir o link pode colocar o próprio som.</p>
+      </details>
+      <details>
+        <summary>Posso criar um estilo do zero?</summary>
+        <p>Pode! No MilkDrop Lab, abra “Painéis” → “Exercícios”. Escolha um exercício, carregue o visual inicial e veja como cada mudança aparece na tela.</p>
+        <div class="faq-actions"><a href="/lab/" target="_blank" rel="noopener">MilkDrop Lab</a></div>
+      </details>
+      <details>
+        <summary>Criei um estilo. Posso publicar no PutsPuts?</summary>
+        <p>Pode mandar pelo Feedback! Prepare o código e os ajustes do seu visual, confira o conteúdo e envie pelo formulário. Se for viável, a gente publica na biblioteca do PutsPuts.</p>
+        <div class="faq-actions"><button type="button" data-faq-shader>Enviar visual pelo Feedback</button></div>
+      </details>
+      <details>
+        <summary>Quero melhorar o PutsPuts. Posso contribuir?</summary>
+        <p>Pode! O projeto ainda não é de código aberto. Talvez eu abra o código no futuro. Por enquanto, mande ideias, pedidos de recursos ou relatos de bugs pelo Feedback. Ajuda muito saber o que você tentou fazer e o que aconteceu.</p>
+        <div class="faq-actions"><a data-faq-feedback target="_blank" rel="noopener noreferrer">Feedback</a></div>
+      </details>
+      <h4>Gravações e festas</h4>
+      <details>
+        <summary>Posso gravar um vídeo com a minha música?</summary>
+        <p>Sim! Coloque a música pra tocar, escolha um visual e toque em “Gravar visual com áudio”. Quando terminar, toque em “Parar e baixar”. O vídeo inclui o visual e o áudio, sem os menus. A disponibilidade da gravação e o formato dependem do navegador.</p>
+      </details>
+      <details>
+        <summary>Posso usar o PutsPuts em baladas e eventos públicos?</summary>
+        <p>Pode! Ligue o computador à TV ou ao projetor e coloque o visual em tela cheia. Teste o som e a imagem antes de abrir a pista. Confira também as permissões das músicas e as licenças dos visuais de terceiros que escolher.</p>
+      </details>
+      <details>
+        <summary>Como deixo só o visual na tela?</summary>
+        <p>Use “Tela cheia” ou pressione F no computador. Pra tirar os botões da frente, escolha “Esconder controles”. Pra trazer os controles de volta, toque no visual ou mova o mouse.</p>
+      </details>
+      <h4>Desempenho</h4>
+      <details>
+        <summary>O PutsPuts trava no meu celular ou PC. O que eu faço?</summary>
+        <p>Em “Configurações avançadas” → “Filtros” → “Renderização”, escolha “Mais leve”. A imagem reinicia e a música continua. Se ainda travar, tente outro visual e feche abas ou jogos pesados.</p>
+        <p>Se acontecer sempre, mande pelo Feedback o nome do visual, o modelo do aparelho e o navegador que você usou.</p>
+        <div class="faq-actions"><a data-faq-feedback target="_blank" rel="noopener noreferrer">Feedback</a></div>
+      </details>
     </div>
     <div class="about-note">
-      <b>Seu áudio fica aqui.</b>
-      <p>O navegador analisa o áudio localmente. O áudio só é gravado quando você inicia uma gravação de vídeo. Seus presets e preferências ficam neste dispositivo.</p>
+      <b>Seus presets e preferências ficam neste dispositivo.</b>
       <p>Presets personalizados executam o código que você carregar.</p>
     </div>
   </section><section data-about-panel="stats" hidden>
@@ -280,7 +383,7 @@ Exportar biblioteca cria um backup em JSON.</pre></details></div><span id="draft
     <p>Este navegador guarda seu histórico, favoritos, ajustes e estatísticas até você limpar os dados do site. O cookie do tutorial dura um ano.</p>
     <p>Com seu aceite, o Sentry recebe diagnósticos de erros sem gravação da sessão.</p>
     <p>Com seu aceite, o Google Analytics usa cookies de medição. Ao recusar, você interrompe os envios e remove esses cookies. Os dados locais continuam no dispositivo.</p>
-    <div class="about-actions"><button type="button" id="analytics-settings" hidden>Preferências de cookies</button><a id="stats-donate" hidden target="_blank" rel="noopener noreferrer">Apoiar pelo PayPal</a></div>
+    <div class="about-actions"><button type="button" id="analytics-settings" hidden>Preferências de cookies</button></div>
     <dl id="usage-totals" data-i18n-ignore></dl>
     <details><summary>Tempo por visual</summary><dl id="usage-times" data-i18n-ignore></dl></details>
     <details><summary>Dados neste navegador</summary><ul id="storage-items" data-i18n-ignore></ul></details>
@@ -306,9 +409,9 @@ Exportar biblioteca cria um backup em JSON.</pre></details></div><span id="draft
     <h3>Inspiração, visuais e rádios</h3>
     <p>O AVS do Winamp inspirou o projeto. Usamos Butterchurn para exibir presets MilkDrop e milkdrop-preset-converter para converter arquivos .milk. A API do GitHub lista o acervo do projectM. As rádios vêm da API do Radio Browser e de uma seleção própria.</p>
     <p><span>Recomendamos</span> <a href="https://www.youtube.com/watch?v=PkPSDOjhxwM" target="_blank" rel="noopener noreferrer">VFD Displays, de Posy</a>. <span>Vale reparar em como a luz revela a espessura de uma tecla e, bem de perto, a grade sobre as letras acesas.</span></p>
-    <h3>Apoio voluntário</h3>
-    <p>Doar pelo PayPal é totalmente opcional. A doação não dá benefícios, acesso especial ou garantias de suporte, atualizações ou continuidade do projeto.</p>
-    <p>O Google Analytics mede uso, desempenho e erros desde a entrada. Recusar interrompe os envios futuros. Só usamos cookies de medição com aceite. Não enviamos o áudio ao Analytics. Um clique em apoiar não confirma uma doação.</p><h3>Músicas de exemplo e do tutorial</h3><p>O nome da faixa abre a fonte quando há um link. A licença aparece abaixo.</p><ul id="sample-credits" class="sample-credits"></ul><p><a href="./assets/audio/ambiences.txt" target="_blank" rel="noopener">Sons para relaxar</a></p><p class="about-tech"><a href="https://p5js.org/">p5.js</a> · <a href="https://github.com/jberg/butterchurn">Butterchurn</a> · <a href="https://github.com/jberg/butterchurn-presets">butterchurn-presets</a> · <a href="https://github.com/projectM-visualizer/presets-cream-of-the-crop">projectM</a> · <a href="https://www.radio-browser.info/">Radio Browser</a></p></section></div></dialog>
+    <h3>Cookies e Estatísticas</h3>
+    <p>O Google Analytics mede uso, desempenho e erros desde a entrada. Recusar interrompe os envios futuros. Só usamos cookies de medição com aceite. Não enviamos o áudio ao Analytics.</p>
+    <h3>Músicas de exemplo e do tutorial</h3><p>O nome da faixa abre a fonte quando há um link. A licença aparece abaixo.</p><ul id="sample-credits" class="sample-credits"></ul><p><a href="./assets/audio/ambiences.txt" target="_blank" rel="noopener">Sons para relaxar</a></p><p class="about-tech"><a href="https://p5js.org/">p5.js</a> · <a href="https://github.com/jberg/butterchurn">Butterchurn</a> · <a href="https://github.com/jberg/butterchurn-presets">butterchurn-presets</a> · <a href="https://github.com/projectM-visualizer/presets-cream-of-the-crop">projectM</a> · <a href="https://www.radio-browser.info/">Radio Browser</a></p></section></div></dialog>
 <dialog id="mode-warning" aria-labelledby="mode-title" aria-describedby="mode-message">
 <form method="dialog"><h2 id="mode-title"></h2><p id="mode-message"></p>
 <div><button value="cancel" autofocus>Cancelar</button><button value="ok" class="primary" id="mode-accept"></button></div></form></dialog>
@@ -325,8 +428,12 @@ Exportar biblioteca cria um backup em JSON.</pre></details></div><span id="draft
 <dialog id="library-dialog" aria-labelledby="library-title">
   <div class="dialog-header">
    <h2 hidden id="library-title">Escolha seu visual</h2>
-   <div class="library-filters"><label class="search-field"><input id="preset-search" autofocus type="search" placeholder="Buscar um visual…" aria-label="Buscar presets"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.75"/><path d="m16 16 5 5"/></svg></label><select id="preset-category" aria-label="Filtrar coleção"><option value="all">Todas as coleções</option><option value="favorites">Favoritos</option><option value="recent">Recentes</option><option value="calm">Calmos</option><option value="intense">Intensos</option><option value="organic">Orgânicos e psicodélicos</option><option value="geometry">Geometria e moiré</option><option value="worlds">Mundos e viagens</option><option value="lounge">Lounge e ambientes</option><option value="science">Ciência e fractais</option><option value="classic">Clássicos AVS</option><option value="milkdrop">MilkDrop</option><option value="local">Meus presets</option></select></div>
+   <div class="library-filters"><label class="search-field"><input id="preset-search" autofocus type="search" autocomplete="off" placeholder="Buscar um visual…" aria-label="Buscar presets"><svg aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.75"/><path d="m16 16 5 5"/></svg></label><select id="preset-category" aria-label="Filtrar coleção"><option value="all">Todas as coleções</option><option value="favorites">Favoritos</option><option value="recent">Recentes</option><option value="calm">Calmos</option><option value="intense">Intensos</option><option value="organic">Orgânicos e psicodélicos</option><option value="geometry">Geometria e moiré</option><option value="worlds">Mundos e viagens</option><option value="lounge">Lounge e ambientes</option><option value="science">Ciência e fractais</option><option value="classic">Clássicos AVS</option><option value="milkdrop">MilkDrop</option><option value="local">Meus presets</option></select></div>
    <div class="library-actions">
+    <button type="button" id="group-by-style" aria-pressed="true" aria-controls="preset-cards" aria-label="Agrupar por estilo" title="Agrupar por estilo">
+     <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-library"/></svg>
+     <span>Agrupar por estilo</span>
+    </button>
     <button class="icon-button" id="session-toggle" aria-label="Troca automática" title="Troca automática" aria-expanded="false" aria-controls="session-options"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-shuffle"/></svg></button>
     <a class="icon-button" href="/lab/" title="Abrir MilkDrop Lab" aria-label="Abrir MilkDrop Lab">
      <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="M8 3h8M10 3v6L3.7 19a1.3 1.3 0 0 0 1.1 2h14.4a1.3 1.3 0 0 0 1.1-2L14 9V3M7 14c4-2 6 2 10 0"/></svg>
@@ -334,7 +441,14 @@ Exportar biblioteca cria um backup em JSON.</pre></details></div><span id="draft
     <button id="library-close" class="icon-button" aria-label="Fechar biblioteca"><svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><use href="#i-close"/></svg></button>
    </div>
   </div>
-  <div id="visual-recent"><button id="random-result" type="button">Aleatório</button><div id="visual-trail" aria-label="Recentes"></div></div>
+  <div class="library-navigation">
+   <div id="visual-recent"><button id="random-result" type="button">Aleatório</button><div id="visual-trail" aria-label="Recentes"></div></div>
+   <button id="variant-mode" type="button" aria-pressed="false" aria-controls="deck-prev deck-next">
+    <svg class="icon" viewBox="0 0 24 24" aria-hidden="true"><path d="m12 3 10 5-10 5L2 8zM2 12l10 5 10-5M2 16l10 5 10-5"/></svg>
+    <span>Percorrer variantes antes de trocar de visual</span>
+    <span class="variant-switch" aria-hidden="true"></span>
+   </button>
+  </div>
   <div id="visual-feedback" hidden><span>Curtiu o visual atual?</span> <button type="button" value="yes">Sim</button> <button type="button" value="no">Não</button></div>
   <section id="panel-explore" class="panel-content" aria-label="Biblioteca de visuais">
    <div class="panel-heading"><div><p class="eyebrow">VISUAIS</p><h2>Sua sessão.</h2></div><span class="count-badge" id="preset-count">32</span></div>
@@ -398,11 +512,14 @@ if(new URLSearchParams(location.search).get('from')==='lab'){
 }
 </script>
 <script src="error-monitor.js?v=b234e7df1657"></script>
-<script src="integrations.js?v=b442afa3bce2"></script>
+<script src="integrations.js?v=e96912930a1f"></script>
 <script src="geometry-stage.js?v=f06ad66237b7"></script>
 <script src="stage-renderer.js?v=e1d5d1268656"></script>
 <script src="live-analysis.js?v=001aa86b3848"></script>
 <script src="shader-host.js?v=6189eaadf293"></script>
 <script src="visual-recorder.js?v=9f7e90c7e7b6"></script>
-<script src="editor.js?v=0feb21862c5e"></script><script src="audio-groups.js?v=e88d9f583145"></script><script src="visual-transition.js?v=5e76ed1eaa04"></script><script src="input-parameters.js?v=71d2ae066912"></script><script src="rhythm-analysis.js?v=ec727bc5a6a9"></script><script src="music-window.js?v=c5c5fa598fc7"></script><script src="stereo-analysis.js?v=c7965fb9724f"></script><script src="shader-finish.js?v=d5ce0e73965e"></script><script src="history-decay.js?v=3790685b5ed3"></script><script src="feedback-compositor.js?v=b54b575f6180"></script><script src="fire-pilot.js?v=b380a441eeb0"></script><script type="application/json" data-preset-src="ink-sketches.js?v=ebcd0c586471"></script><script type="application/json" data-preset-src="ink-sheet.js?v=90c00d0fc519"></script><script type="application/json" data-preset-src="chladni.js?v=665a5fb47a54"></script><script type="application/json" data-preset-src="chladni-3d.js?v=52ea8719afcd"></script><script src="shader-studio.js?v=9c7ae6fd1214"></script><script src="local-music.js?v=acd4ab10b122"></script><script src="milkdrop.js?v=c00213588d2b"></script><script src="stage-color-picker.js?v=c18efe4911f7"></script><script src="control-descriptions.js?v=c6cf65230f5d"></script><script src="control-scale.js?v=4903562f154e"></script><script src="preset-details.js?v=6511ef619eac"></script><script src="control-studio.js?v=28b52e648d92"></script><script src="preset-settings.js?v=87f781725f5a"></script><script src="render-quality.js?v=0a0d859dc8d9"></script><script src="app.js?v=4669e1bba3bc"></script><script src="preview-analysis.js?v=6a9f4ba38545"></script><script src="remote-audio.js?v=6f0f7a74be1b"></script><script src="capture-health.js?v=d2a48f982b95"></script><script src="external-script.js?v=9dcc06ecb20e"></script><script src="spectral-physics.js?v=e791b443911e"></script><script src="vfd-core.js?v=e88f5885fd8b"></script><script type="application/json" data-preset-src="vfd-plates.js?v=8ad20bb7ea12"></script><script type="application/json" data-preset-src="vfd-optics.js?v=2d18e703a75a"></script><script type="application/json" data-preset-src="vfd-output.js?v=517c24c896f9"></script>
-<script type="application/json" data-preset-src="vfd-glass.js?v=270b0df8da41"></script><script type="application/json" data-preset-src="kaleido-folds.js?v=b85b7eb18f30"></script><script type="application/json" data-preset-src="mograph.js?v=5e10c120e0fb"></script><script type="application/json" data-preset-src="wireframe.js?v=68ba059b6142"></script><script src="presets/lab-catalog.js?v=663e3c20c93e"></script><script src="preset-dependencies.js?v=2a0307233393"></script><script src="preset-library.js?v=1cbfc9c091ab"></script><script src="local-presets.js?v=d483b6cb9fe9"></script><script src="tracks.js?v=dd4a127602e4"></script><script>if(['localhost','127.0.0.1','[::1]'].includes(location.hostname))document.write('<script src="tracks.local.js?v=9bc32a9e26fa"><\/script>');</script><script src="playback-session.js?v=e4217370958e"></script><script src="player.js?v=42e555cd8496"></script><script src="stage-atmosphere.js?v=7618676d077f"></script><script src="preset-previews.js?v=0fad0e1aac41"></script><script src="capture-browser.js?v=e415adc4b539"></script><script src="capture-guide.js?v=5050f8c75a0d"></script><script src="preset-links.js?v=d143008dc436"></script><script src="usage.js?v=cc525eae4c4d"></script><script src="studio-ui.js?v=33679733f32d"></script><script src="i18n.js?v=97725f00fd0b"></script><script src="control-hints.js?v=2e797bbecc83"></script><script src="tab-tour.js?v=b0778778c38c"></script></body></html>
+<script src="editor.js?v=0feb21862c5e"></script><script src="audio-groups.js?v=e88d9f583145"></script><script src="visual-transition.js?v=5e76ed1eaa04"></script><script src="input-parameters.js?v=71d2ae066912"></script><script src="rhythm-analysis.js?v=ec727bc5a6a9"></script><script src="music-window.js?v=c5c5fa598fc7"></script><script src="stereo-analysis.js?v=c7965fb9724f"></script><script src="shader-finish.js?v=d5ce0e73965e"></script><script src="history-decay.js?v=3790685b5ed3"></script><script src="feedback-compositor.js?v=b54b575f6180"></script><script src="fire-pilot.js?v=b380a441eeb0"></script><script type="application/json" data-preset-src="ink-sketches.js?v=ebcd0c586471"></script><script type="application/json" data-preset-src="ink-sheet.js?v=90c00d0fc519"></script><script type="application/json" data-preset-src="chladni.js?v=665a5fb47a54"></script><script type="application/json" data-preset-src="chladni-3d.js?v=52ea8719afcd"></script><script src="shader-studio.js?v=9c7ae6fd1214"></script><script src="local-music.js?v=acd4ab10b122"></script><script src="milkdrop.js?v=94b9873a66c1"></script><script src="stage-color-picker.js?v=c18efe4911f7"></script><script src="control-descriptions.js?v=733fe61de141"></script><script src="control-scale.js?v=4903562f154e"></script><script src="asas-defaults.js"></script><script src="dj-controls.js?v=6d09357ed351"></script><script src="dj-presets.js?v=008ff6f370c0"></script><script src="preset-details.js?v=046fba4bf8d0"></script><script src="control-studio.js?v=ec83e6bd441e"></script><script src="preset-settings.js?v=e8d40b324273"></script><script src="render-quality.js?v=0a0d859dc8d9"></script><script src="app.js?v=6e325e955bc2"></script><script src="preview-analysis.js?v=6a9f4ba38545"></script><script src="remote-audio.js?v=6f0f7a74be1b"></script><script src="capture-health.js?v=d2a48f982b95"></script><script src="external-script.js?v=9dcc06ecb20e"></script><script src="spectral-physics.js?v=e791b443911e"></script><script src="vfd-core.js?v=60a8f13626a1"></script><script type="application/json" data-preset-src="vfd-plates.js?v=598d551a3c8f"></script><script type="application/json" data-preset-src="vfd-optics.js?v=959ad6e85c8b"></script><script type="application/json" data-preset-src="vfd-output.js?v=2f6abc6c9181"></script>
+<script type="application/json" data-preset-src="vfd-glass.js?v=270b0df8da41"></script><script type="application/json" data-preset-src="kaleido-folds.js?v=b85b7eb18f30"></script><script type="application/json" data-preset-src="mograph.js?v=5e10c120e0fb"></script><script type="application/json" data-preset-src="wireframe.js?v=68ba059b6142"></script><script src="presets/lab-catalog.js?v=663e3c20c93e"></script><script src="preset-dependencies.js?v=2a0307233393"></script><script src="preset-library.js?v=7b22dc01d564"></script><script src="local-presets.js?v=d483b6cb9fe9"></script><script src="tracks.js?v=dd4a127602e4"></script><script>if(['localhost','127.0.0.1','[::1]'].includes(location.hostname))document.write('<script src="tracks.local.js?v=9bc32a9e26fa"><\/script>');</script><script src="playback-session.js?v=e4217370958e"></script><script src="pause-transition.js?v=32d24b6b0ab8"></script><script src="player.js?v=c3841548f59b"></script><script src="stage-atmosphere.js?v=8dd424e8bbd2"></script><script src="preset-previews.js?v=165d7031cb66"></script><script src="capture-browser.js?v=e415adc4b539"></script><script src="capture-guide.js?v=5050f8c75a0d"></script><script src="preset-links.js?v=d143008dc436"></script><script src="usage.js?v=249238acdede"></script><script src="studio-ui.js?v=54dbcf403729"></script><script src="i18n.js?v=86f5a2b48a9a"></script><script src="control-hints.js?v=656231426c37"></script><script src="tab-tour.js?v=b0778778c38c"></script>
+<script src="faq-audio.js?v=755f7e112ac4"></script>
+<script src="faq-feedback.js?v=34290162a8d1"></script>
+</body></html>

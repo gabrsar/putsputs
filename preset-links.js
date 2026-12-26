@@ -101,6 +101,14 @@
    const drawing=new URL(location.href).searchParams.get('line-model');
    if(/^(?:[0-35-9]|1[1-6]|2[1-79])$/.test(drawing))return Number(drawing);
   }
+  if(key==='zen-harmonics'){
+   const raw=new URL(location.href).searchParams.get('harmonics-model');
+   // One silk pattern, optionally combined with the vignette (bit 8).
+   if(/^(0|[1-9]\d{0,4})$/.test(raw)){
+    const value=Number(raw),pattern=value&~256;
+    if([0,1,2,4,8,16,32,512,1024,2048,4096,8192,16384].includes(pattern))return value;
+   }
+  }
   const variant=new URL(location.href).searchParams.get('zen-model');
   if(key==='zen-string-spiral'&&/^[0-9]{1,7}$/.test(variant)&&Number(variant)<2**23){
    const drawing=Number(variant)&131071;
@@ -142,6 +150,7 @@
   if(key==='pipes'&&typeof PresetSettings!=='undefined')url.searchParams.set('pipes-model',PresetSettings.modelFor(current)??0);
   else url.searchParams.delete('pipes-model');
   url.searchParams.delete('asas-model');
+  url.searchParams.delete('mundo');
   if(key==='permanent-points'&&typeof PresetSettings!=='undefined'&&PresetSettings.modelFor(current)===1)url.searchParams.set('points-model','1');
   else url.searchParams.delete('points-model');
   if(key==='shader-nebula-family'&&typeof PresetSettings!=='undefined')url.searchParams.set('nebula-model',String(PresetSettings.modelFor(current)??0));
@@ -172,6 +181,8 @@
   }
   if(key==='mandelbrot-dive'&&typeof PresetSettings!=='undefined')url.searchParams.set('dive-model',String(PresetSettings.model||0));
   else url.searchParams.delete('dive-model');
+  if(key==='zen-harmonics'&&typeof PresetSettings!=='undefined')url.searchParams.set('harmonics-model',PresetSettings.modelFor(current)??0);
+  else url.searchParams.delete('harmonics-model');
   if(key==='zen-string-spiral'&&typeof PresetSettings!=='undefined')url.searchParams.set('zen-model',PresetSettings.modelFor(current)??0);
   else url.searchParams.delete('zen-model');
   if(key==='zen-line-atlas'&&typeof PresetSettings!=='undefined')url.searchParams.set('line-model',PresetSettings.modelFor(current)??0);

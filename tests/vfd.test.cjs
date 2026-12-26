@@ -116,15 +116,20 @@ test('Moving coils settle at reference, stay independent and return to rest',()=
  for(const rate of [30,120]){
   const f=V.signals(),h=V.hardware(V.makePlate('studio',3).cells,3);
   const run=rms=>{
+   let peakSweep=0;
    for(let i=0;i<rate*3;i++){
     f.update({stereo:{available:true,left:{rms},right:{rms:0},correlation:0}},1/rate,1,false);
     h.update(f,1/rate,{...options,instrument:1});
+    const sweep=V.needleSweep(h.velocity[0]);
+    if(Math.abs(sweep)>Math.abs(peakSweep))peakSweep=sweep;
    }
+   assert.ok(V.needleSweep(h.velocity[0])===0&&V.needleSweep(h.velocity[1])===0);
+   return peakSweep;
   };
-  run(.18);
+  assert.ok(run(.18)>0);
   assert.ok(Math.abs(h.needles[0]-.75)<.001&&h.needles[1]===0);
   assert.ok(Math.abs(f.bar[0]-.75)<.001);
-  run(0);
+  assert.ok(run(0)<0);
   assert.ok(h.needles[0]<.001);
  }
 });

@@ -12,6 +12,7 @@ function setup(href='http://127.0.0.1:8791/?other=kept#stage',navigator={},Prese
  entries.push({value:'file:presets/mograph.js',name:'Procedural MoGraph'});
  entries.push({value:'file:presets/cosmic-pop.frag',name:'Cosmic Pop'});
  entries.push({value:'file:presets/motion-studies.frag',name:'Motion Studies'});
+ entries.push({value:'file:presets/zen-harmonics.frag',name:'Zen · Ondas harmônicas'});
  entries.push({value:'file:presets/shader-fire.js',name:'Fire'});
  entries.push({value:'file:presets/mandelbrot-dive.js',name:'Mandelbrot'});
  entries.push({value:'file:presets/shader-nebula-drift.js',name:'Stellar Drift'});
@@ -26,6 +27,23 @@ function setup(href='http://127.0.0.1:8791/?other=kept#stage',navigator={},Prese
  const announce=value=>document.dispatchEvent(new CustomEvent('avs-preset-loaded',{detail:{value}}));
  return {window,document,elements,location,history,events,loaded,copied,prompts,replaced,announce};
 }
+test('Harmonic Waves links restore one pattern with an independent vignette',()=>{
+ const key='file:presets/zen-harmonics.frag';
+ const href='http://localhost:7777/?preset=zen-harmonics&mundo=17&preset-seed=1337';
+ assert.equal(setup(href).window.PresetLinks.initialModel,undefined);
+ for(const pattern of [0,1,2,4,8,16,32,512,1024,2048,4096,8192,16384]){
+  for(const value of [pattern,pattern|256]){
+   const f=setup(href,{}, {modelFor:()=>value,factoryOptions:()=>({})});
+   f.announce(key);
+   assert.equal(setup(f.location.href).window.PresetLinks.initialModel,value);
+   f.announce('file:presets/arrays.js');
+   assert(!new URL(f.location.href).searchParams.has('harmonics-model'));
+  }
+ }
+ for(const bad of ['','01','-1','1.5',3,17,64,128,512|1024,32768]){
+  assert.equal(setup(href+'&harmonics-model='+bad).window.PresetLinks.initialModel,undefined);
+ }
+});
 test('Wings of light legacy links open the single preset and discard model parameters',()=>{
  const key='file:presets/asas-de-luz.js';
  const href='http://localhost:7777/?preset=asas-de-luz';

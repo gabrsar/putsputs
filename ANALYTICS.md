@@ -42,7 +42,7 @@ As dimensões são `visual_id`, `result`, `selection_kind`, `audio_kind`, `error
 
 ## Implementação local
 
-integrations.js usa o GTM-PJ3JHMZ6 de produção e comandos gtag de evento com send_to G-CX70ZVEJPF. O contêiner público já inicializa a tag Google. Não criar uma segunda tag por evento sem conferir o DebugView. Isso pode duplicar contagens. O clique PayPal não confirma doação.
+integrations.js usa o GTM-PJ3JHMZ6 de produção e comandos gtag de evento com send_to G-CX70ZVEJPF. O contêiner público já inicializa a tag Google. Não criar uma segunda tag por evento sem conferir o DebugView. Isso pode duplicar contagens.
 
 No [Consent Mode avançado](https://developers.google.com/tag-platform/security/concepts/consent-mode), a configuração inicial nega armazenamento de Analytics e publicidade. Antes da escolha, o Google pode receber pings sem cookies de medição. Não equivale a anonimato nem garante relatórios individuais ou funis completos. O aviso continua após a introdução. Recusar desativa o destino, interrompe eventos, remove os cookies GA padrão e guarda a preferência local. Não há reenvio de lote nem exclusão retroativa. O aceite permite cookies de Analytics. Localhost não envia eventos.
 
@@ -69,7 +69,6 @@ O quadro descreve os critérios de produto. A correlação de tentativas interro
 | Ouvir e visualizar | audio_live, experience_active | Confirmar sinal sustentado no analisador comum por 2 s. Uma vez por tentativa. Contar 30 e 120 s acumulados com página visível, sinal e quadros apresentados, uma vez por marco por carregamento. Excluir tutorial e prévias. Sinal não prova que alguém ouviu. |
 | Personalizar | favorite_change, fullscreen_change, mix_change, editor_apply | studio-ui.js, player.js e app.js. Registrar estado efetivo, tipo de favorito e resultado da aplicação. Evitar eventos por movimento de slider. |
 | Compartilhar visual | visual_share | preset-links.js. Distinguir API resolvida, cópia confirmada, cópia manual oferecida, cancelamento e falha. Nenhum comprova abertura pelo destinatário. |
-| Apoiar | donation_click | Reaproveitar o push existente com provider paypal. Verificar uma ocorrência por clique. |
 | Opinião | feedback_answer | Opcional, pergunta discreta “Curtiu o visual?” com sim ou não. Registrar também feedback_shown. Uma oferta por carregamento, sem interromper tela cheia. |
 
 ## Diagnóstico

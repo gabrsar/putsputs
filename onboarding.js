@@ -188,7 +188,8 @@ panel.innerHTML=`
  <button id="intro-start">
   <span class="intro-mark" dir="ltr" aria-hidden="true">puts<b>puts</b></span>
   <span id="intro-question"></span>
-  <small><svg viewBox="0 0 12 14" width="12" height="14" aria-hidden="true"><path d="M1 1.6Q1 0 2.5.9L11 6Q12.5 7 11 8L2.5 13.1Q1 14 1 12.4Z" fill="currentColor"/></svg>${t('Tocar demo')}</small>
+  <canvas id="intro-sparks" aria-hidden="true"></canvas>
+  <small><svg viewBox="0 0 12 14" width="12" height="14" aria-hidden="true"><path d="M1 1.6Q1 0 2.5.9L11 6Q12.5 7 11 8L2.5 13.1Q1 14 1 12.4Z" fill="currentColor"/></svg>${t('O que vem depois?')}</small>
  </button>
  <div id="intro-shade"></div>
  <svg id="intro-arrow" aria-hidden="true">
@@ -254,6 +255,39 @@ function unmountSourceNotes(){
  sourceLayout.replaceWith(sourcePanel);
 }
 const cta=start.querySelector('small');
+// Draw only around the invitation. A shared clock accelerates the whole
+// field on approach, keeping each spark on its current curved path.
+const sparks=$('intro-sparks'),ink=sparks.getContext('2d');
+let sparkTime=0,halfWidth=0,halfHeight=0;
+const sizeSparks=new ResizeObserver(()=>{
+ const scale=Math.min(2,devicePixelRatio);
+ halfWidth=cta.offsetWidth/2;
+ halfHeight=cta.offsetHeight/2;
+ const w=2*halfWidth+360,h=2*halfHeight+148;
+ sparks.width=Math.round(w*scale);sparks.height=Math.round(h*scale);
+ sparks.style.width=w+'px';sparks.style.height=h+'px';
+ ink.setTransform(scale,0,0,scale,sparks.width/2,sparks.height/2);
+});
+sizeSparks.observe(cta);
+function attract(dt,heat){
+ if(!halfWidth||reducedMotion.matches)return;
+ sparkTime+=dt*(.38+.68*heat);
+ ink.clearRect(-halfWidth-180,-halfHeight-74,2*halfWidth+360,2*halfHeight+148);
+ ink.lineCap='round';
+ const pulse=.5+.5*Math.sin(sparkTime*8);
+ for(let i=0;i<96;i++){
+  const t=(i*.618034+sparkTime*(.72+(i%9)*.068))%1;
+  const a=i*2.39996+(i%2?1:-1)*(.86*t+.2*t*t);
+  const x=Math.cos(a),y=Math.sin(a);
+  const pull=1-t*t,reach=.58+(i%13)*.035;
+  const px=x*(halfWidth-5+pull*174*reach),py=y*(halfHeight+pull*72*reach);
+  const tail=t*(2+heat*9);
+  ink.globalAlpha=Math.min(1,t*4,(1-t)*7)*(.42+.36*heat+.18*pulse);
+  ink.strokeStyle=i%7===0?'#e4d3ff':i%3===0?'#70dbff':'#a1ffe2';
+  ink.lineWidth=(1+i%4*.42)*(.85+.45*heat);
+  ink.beginPath();ink.moveTo(px,py);ink.lineTo(px+x*tail,py+y*tail*.48);ink.stroke();
+ }
+}
 let bed=api.bed=new Audio(window.PutsTracks[api.track].file);
 bed.loop=true;
 bed.volume=.01;
@@ -271,7 +305,8 @@ function approach(event){
 }
 function away(){excitation=0;}
 function energize(now){
- const smoothing=1-Math.exp(-Math.max(0,now-lastTime)/180);
+ const delta=Math.max(0,now-lastTime);
+ const smoothing=1-Math.exp(-delta/180);
  lastTime=now;
  const target=.01+.14*excitation;
  if(!bed.paused)bed.volume+=(target-bed.volume)*smoothing;
@@ -283,6 +318,7 @@ function energize(now){
   api.intensity=intensity;
   cta.style.setProperty('--heat',intensity);
  }
+ attract(Math.min(.06,delta/1000),intensity);
  frame=requestAnimationFrame(energize);
 }
 window.addEventListener('pointermove',approach);
@@ -292,6 +328,7 @@ window.addEventListener('blur',away);
 frame=requestAnimationFrame(energize);
 function releaseBed(){
  cancelAnimationFrame(frame);
+ sizeSparks.disconnect();
  window.removeEventListener('pointermove',approach);
  document.documentElement.removeEventListener('pointerenter',approach);
  document.documentElement.removeEventListener('pointerleave',away);
@@ -301,13 +338,32 @@ function releaseBed(){
  delete api.intensity;
  return current;
 }
-// Pulso used to have five holds of half a second. Keep the guide on the
-// same cue regardless of how many scenes the opening draws.
-const beatSeconds=60/126,guideAt=36*beatSeconds+2.5;
+// Let the sparks finish rebuilding the analyzer before the guide appears.
+const beatSeconds=60/126;
+api.openingDuration=50*beatSeconds;
+// Follow the quiet bed or, when autoplay is blocked, the player's silent
+// analysis. Carry the same clock across the gesture and the audio loop.
+const duration=window.PutsTracks[api.track].duration;
+const welcomeAt=performance.now();
+let lastPosition=0,elapsed=0,connectingAt;
+api.openingMedia={
+ get currentTime(){
+  let position=api.demoMedia?.currentTime??connectingAt;
+  if(position==null){
+   if(bed&&!bed.paused&&bed.currentTime>0)position=bed.currentTime;
+   else if(api.analysis)position=avsPlayer.playbackTime;
+   else position=(performance.now()-welcomeAt)/1000%duration;
+  }
+  if(lastPosition>duration-1&&position<1)elapsed+=duration;
+  lastPosition=position;
+  return elapsed+position;
+ }
+};
 let demoFrame;
-function stopDemo(){
+function stopDemo(nextVisual){
  cancelAnimationFrame(demoFrame);
- presetLibrary.prepareCue(null);
+ if(!nextVisual)presetLibrary.prepareCue(null);
+ delete api.openingMedia;
  delete api.demoMedia;
  delete api.analysis;
  delete api.demoFade;
@@ -317,13 +373,14 @@ function playDemo(){
  if(!media||avsPlayer.currentTrack!==window.PutsTracks[api.track])return beginVisual();
  // One renderer keeps the same vertices from the first line to the last spark.
  api.demoMedia=media;
+ const guideAt=(Math.floor(api.openingMedia.currentTime/api.openingDuration)+1)*api.openingDuration;
  function tick(){
   if(!api.active||avsPlayer.sequenceTrack!==media){
    stopDemo();
    return beginVisual();
   }
   if(stage!=='listening')return;
-  if(media.currentTime>=guideAt)return beginVisual();
+  if(api.openingMedia.currentTime>=guideAt)return beginVisual();
   demoFrame=requestAnimationFrame(tick);
  }
  tick();
@@ -331,7 +388,7 @@ function playDemo(){
 const headline=PutsI18n.introHeadline(),emphasis=document.createElement('strong');
 emphasis.textContent=headline.emphasis;
 $('intro-question').append(headline.before,emphasis,headline.after);
-start.setAttribute('aria-label',headline.label+' '+t('Tocar demo'));
+start.setAttribute('aria-label',headline.label+' '+t('O que vem depois?'));
 
 function point(){
  if(!targets.length){
@@ -367,11 +424,16 @@ function drawArrow(fromX,fromY,toX,toY,direction){
  arrow.style.setProperty('--arrow-nudge',direction*4+'px');
 }
 const observer=new ResizeObserver(point);
-let listeningTimer,leaving=false;
+const minimumPreviewMs=2500;
+let guideReadyAt,listeningTimer,leaving=false;
 function beginVisual(event){
+ if(stage!=='listening'||!api.active||listeningTimer!=null)return;
  if(event?.type==='mousemove'&&!event.movementX&&!event.movementY)return;
  if(event?.repeat)return;
- if(stage==='listening'&&api.active)show('visual');
+ // Keep the first gesture without letting pointer drift rush the opening.
+ const remaining=guideReadyAt-performance.now();
+ if(remaining>0)listeningTimer=setTimeout(()=>show('visual'),remaining);
+ else show('visual');
 }
 function guideProximity(event){
  if(!targets.length||reducedMotion.matches||event.pointerType==='touch')return;
@@ -381,6 +443,7 @@ function guideProximity(event){
 window.addEventListener('pointermove',guideProximity);
 function stopListening(){
  clearTimeout(listeningTimer);
+ listeningTimer=undefined;
  window.removeEventListener('mousemove',beginVisual);
  window.removeEventListener('pointerdown',beginVisual,true);
  window.removeEventListener('keydown',beginVisual);
@@ -421,6 +484,7 @@ function show(step){
  guide.querySelector('h2').hidden=step==='done';
  guide.querySelector('h2').textContent=titles[step]||'';
  if(step==='listening'){
+  guideReadyAt=performance.now()+minimumPreviewMs;
   start.inert=true;
   const duration=reducedMotion.matches?0:350;
   const fade=start.animate([{opacity:1},{opacity:0}],{duration,easing:'ease-out',fill:'forwards'});
@@ -430,6 +494,7 @@ function show(step){
   window.addEventListener('pointerdown',beginVisual,true);
  }
  if(step==='visual'){
+  presetLibrary.prepareCue(nextZen);
   targets=[$('deck-prev'),$('deck-next')];
  }
  if(step==='music'){
@@ -550,11 +615,10 @@ start.onclick=async()=>{
  start.disabled=true;
  try{
   api.prepareAudio(alternate);
+  connectingAt=api.openingMedia.currentTime%duration;
   const current=bed?releaseBed():null;
-  // The quiet hover preview may have been playing for several bars.
-  if(current)current.currentTime=api.offset;
-  // Fade the quiet preview into Pulso without losing its first kick.
-  await avsPlayer.selectExample(api.track,api.offset,false,1,.012,current);
+  // A playing bed is already in sync. Only the silent preview needs a seek.
+  await avsPlayer.selectExample(api.track,current&&!current.paused?0:connectingAt,false,1,.012,current);
   if(!api.active)return;
   if(avsPlayer.isPlaying){
    api.activated=true;
@@ -563,6 +627,7 @@ start.onclick=async()=>{
    return;
   }
  }finally{
+  connectingAt=undefined;
   start.disabled=false;
   if(stage==='welcome'){
    avsPlayer.releaseIntroMedia();
@@ -572,13 +637,15 @@ start.onclick=async()=>{
  }
 };
 // The deck buttons and keyboard shortcuts share this hook in studio-ui.
+const previousZen='file:presets/zen-pond-garden.frag',nextZen='file:presets/zen-harmonics.frag';
 api.stepVisual=step=>{
  if(!api.active||stage!=='visual')return false;
  if(!leaving){
-  stopDemo();
+  const next=step<0?previousZen:nextZen;
+  stopDemo(next);
   // Both directions stay within low-contrast visuals during onboarding.
-  api.demoFade=3.5*beatSeconds;
-  presetLibrary.load(step<0?'file:presets/see-sound.js':'file:presets/zen-harmonics.frag',{selectionKind:'manual'});
+  api.demoFade=2.5*beatSeconds;
+  presetLibrary.load(next,{selectionKind:'manual',randomizeLook:false});
   advanceTo('music');
  }
  return true;

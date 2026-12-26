@@ -67,7 +67,7 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
   const code=await evaluate('presetLibrary.getCode('+JSON.stringify(value)+')');
   if(value.endsWith('.frag')){
    const sliders=await evaluate('ShaderStudio.parameters('+JSON.stringify(code)+').filter(s=>s.labels)');
-   if(sliders.length)choices[value]=sliders.map(({name,min,max})=>[name,min,max]);
+   if(sliders.length)choices[value]=sliders.map(({name,min,max,labels})=>[name,min,max,labels]);
    for(const {name,min,max} of sliders)for(let id=min;id<=max;id++)
     models.push({model:'u-'+name+'-'+id,params:{uniform:name,value:id}});
   }

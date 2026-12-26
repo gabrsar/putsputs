@@ -5,7 +5,6 @@ function setup(data=new Map()){
  let now=0,interval;
  const nodes={},window=new EventTarget(),document=new EventTarget();
  const get=id=>nodes[id]??=Object.assign(new EventTarget(),{textContent:'',hidden:true});
- get('donate').href='https://www.paypal.com/donate/test';
  Object.assign(document,{getElementById:get,body:{dataset:{}},hidden:false});
  window.avsPlayer={isPlaying:false};
  const localStorage={getItem:key=>data.get(key),setItem:(k,v)=>data.set(k,v)};
@@ -15,7 +14,7 @@ function setup(data=new Map()){
  const show=value=>document.dispatchEvent(new CustomEvent('avs-preset-presented',{detail:{value}}));
  const hide=hidden=>{document.hidden=hidden;document.dispatchEvent(new Event('visibilitychange'))};
  const read=()=>{window.dispatchEvent(new Event('pagehide'));return JSON.parse(data.get('putsputs-usage-v1'))};
- return {step,show,hide,get,read,window,data,document};
+ return {step,show,hide,read,window,data,document};
 }
 test('usage excludes hidden time, counts listening separately and resumes across reloads',()=>{
  const {step,show,hide,window,read,data}=setup();
@@ -26,13 +25,9 @@ test('usage excludes hidden time, counts listening separately and resumes across
  assert.deepEqual(state.times,{A:1000,B:3500});
  const next=setup(data);next.show('C');assert.equal(next.read().visits,2);assert.equal(next.read().changes,1);
 });
-test('donation is available in both locations strictly after ten visible minutes',()=>{
- const {step,get,data}=setup();
- for(const [ms,hidden] of [[599000,true],[1000,true],[1000,false]]){
-  step(ms);
-  for(const id of ['donate','stats-donate'])assert.equal(get(id).hidden,hidden);
- }
- const reload=setup(data);reload.step(1);assert.equal(reload.get('donate').hidden,false);
+test('the interface has no donation prompts or links',()=>{
+ const page=fs.readFileSync(require.resolve('../index.html'),'utf8');
+ assert.doesNotMatch(page,/donat|paypal|doaç|\bdoar\b|se quiser apoiar|apoio voluntário/i);
 });
 test('a selected preset that never rendered gets neither time nor a change',()=>{
  const {show,step,read,document}=setup();

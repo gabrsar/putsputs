@@ -6,7 +6,7 @@ const MAX_HISTORY=30, MIN_RENDER_TAIL=6, SAMPLE_RATE=12, TRAIL=.07;
 const TAIL_FADE_SECONDS=4; // dissolve só a ponta antiga, sem mover o histórico
 const TARGET_FPS=60;
 const FOV_DEGREES=a.presetParams?.historyFov??85;
-const ORBIT_SWEEP=Math.PI/3, ORBIT_PERIOD=a.presetParams?.orbitPeriod??26;
+const ORBIT_SWEEP=Math.PI/3*((a.presetParams?.orbitSweep??60)/60), ORBIT_PERIOD=a.presetParams?.orbitPeriod??26;
 const END_WIDTH=.30;     // passado converge a 30% da largura no horizonte
 const OPACITY_START_DB=-90, OPACITY_END_DB=-60;
 const WIDTH_END_DB=-55, THICKNESS_END_DB=-19, GLOW_END_DB=0;
@@ -108,6 +108,9 @@ const aspect=g.width/g.height,fov=FOV_DEGREES*Math.PI/180;
 // Dá margem para os cantos do histórico nas vistas laterais.
 const distance=Math.max(worldW/aspect,worldH)*.5/Math.tan(fov/2)*1.7*s.camera.zoom;
 const c=s.camera,look=[c.panX,c.panY,8];
+// A live tempo change preserves the camera phase, including on release.
+if(s.orbitPeriod&&s.orbitPeriod!==ORBIT_PERIOD)s.orbitTime*=ORBIT_PERIOD/s.orbitPeriod;
+s.orbitPeriod=ORBIT_PERIOD;
 if(!s.drag&&!s.reducedMotion.matches){
   s.orbitTime=(s.orbitTime+Math.min(a.analysisDt??dt,.06))%ORBIT_PERIOD;
 }

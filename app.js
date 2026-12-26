@@ -215,13 +215,13 @@ async function prepareLocalFile(track,ticket){
  if(ticket!==generation)return;
  url=URL.createObjectURL(audio);media=new Audio(url);media.loop=false;
  media.onended=()=>{
-  if(ticket!==generation||window.avsPlayer?.visualPaused)return;
+  if(ticket!==generation||window.avsPlayer?.visualPaused||window.avsPlayer?.pausing)return;
   const next=localMusic.indexOf(track)+1;
   if(next<localMusic.length)playLocalFile(next);
   else stopLocalPlayback('Sua lista chegou ao fim.');
  };
  media.onerror=()=>{if(ticket===generation){stopLocalPlayback('');reportLocalFailure(track);}};
- source=context.createMediaElementSource(media);source.connect(analyser);source.connect(detailAnalyser);stereoAnalysis.connect(source);source.connect(outputGain);
+ window.avsPlayer.connectSource(context.createMediaElementSource(media));
  outputGain.gain.cancelScheduledValues(context.currentTime);
  outputGain.gain.setValueAtTime(0,context.currentTime);
  updateLocalNavigation(track);
@@ -373,6 +373,13 @@ document.addEventListener('drop',event=>{
 restoreSavedMusic().catch(error=>{window.putsMetrics?.failure('storage',undefined,error);storageStatus.textContent='O armazenamento de músicas está indisponível neste navegador.';});
 $('fft').onchange=resizeFFT;
 let drawCode,state={},sketch,displayedPreset;
+// A draft in the editor may no longer match the visual on stage.
+window.PutsShaderFeedbackState=(code,value)=>{
+ // Live slider edits also update the applied shader's source annotations.
+ const source=state?.stageShader?.source??drawCode?.feedbackSource;
+ if(!drawCode||source!==code||drawCode.analyticsPreset!==value)return null;
+ return {seed:drawCode.feedbackSeed,settings:window.ControlStudio?.feedbackSettings()};
+};
 function canTurnInkPage(){
  return drawCode?.usagePreset==='file:presets/zen-string-spiral.frag'&&
   ShaderStudio.isDoodleModel(PresetSettings.model)&&typeof state.stageShader?.turnInkPage==='function';
@@ -469,9 +476,9 @@ function beginVisualLoad(){
  loadingTimer=setTimeout(()=>{$('visual-loading').hidden=false;},180);
  return revision;
 }
-function apply({randomizeLook=false,compiledShader=null,frame=null,prepared=null,skipGeometry=false,revision=beginVisualLoad()}={}){
+function apply({randomizeLook=false,firstVariant=false,compiledShader=null,frame=null,prepared=null,skipGeometry=false,revision=beginVisualLoad()}={}){
  if(revision!==applyRevision)return false;
- const resume=options=>apply({randomizeLook,revision,...options});
+ const resume=options=>apply({randomizeLook,firstVariant,revision,...options});
  const failed=(error,kind='shader_compile')=>{
   finishVisualLoad(revision);
   const value=$('preset').value;
@@ -627,9 +634,9 @@ function apply({randomizeLook=false,compiledShader=null,frame=null,prepared=null
   const elementPalette=look.elementColors&&!shader?ShaderStudio.createElementPalette(code):null;
   const fn=(p,a,s)=>{
    a.playRadarBleep=drawCode===fn?playRadarBleep:undefined;
-   a.presetParams=look.values;
+   a.presetParams=look.sampleMotion?.(a.dt,a.analysisDt)??look.values;
    a.elementHue=elementPalette?.(a);
-   look.updateShader();
+   look.updateShader(a.presetParams);
    render(p,a,s);
   };
   const outgoing=freeze?(frame||transition.capture(sketch.canvas)):null;
@@ -651,7 +658,7 @@ function apply({randomizeLook=false,compiledShader=null,frame=null,prepared=null
   }
   look.milkdrop=milkdrop;
   ShaderStudio.controls(shader,field=>look.applyShaderDefault(field));
-  PresetSettings.activate(look);
+  PresetSettings.activate(look,firstVariant);
   const geometryKind=milkdrop?'milkdrop':code.includes('Wireframe.draw(')?'orbital':
    code.includes('Wireframe.peakBands(')?'peaks':false;
   // Approximate bytes per internal pixel, including presentation, color,
@@ -668,6 +675,8 @@ function apply({randomizeLook=false,compiledShader=null,frame=null,prepared=null
    fullResolutionCanvas:code.startsWith('// @putsputs-full-resolution')
   };
   fn.analyticsPreset=$('preset').value;
+  fn.feedbackSource=code;
+  fn.feedbackSeed=$('preset-seed').value;
   // Applying edited or imported code can leave the original option selected.
   fn.usagePreset=window.presetLibrary?.matchesSource(fn.analyticsPreset,code)?fn.analyticsPreset:'';
   drawCode=fn;
@@ -774,7 +783,7 @@ setInterval(()=>{
 function audioAvailable(){
   if(!context || context.state!=='running')return false;
   if(stream){const track=stream.getAudioTracks()[0];return !!track && track.readyState==='live' && !track.muted;}
-  return !!media && !media.paused && !media.ended;
+  return !!media && (window.avsPlayer?.pausing || (!media.paused && !media.ended));
 }
 // Store analysed features only. Visual time sets the depth of each historical slice.
 const visualHistory=[];
@@ -796,13 +805,64 @@ function rememberMusic(a){
  while(visualHistory.length>290||visualHistory[0].time<a.time-24)visualHistory.shift();
 }
 a.visualHistory=visualHistory;
-let lastAnalysisTime,lastScopePaint=-Infinity,lastMeterLabel=-Infinity,visualTime=0,visualGain=1;
+let previousFrameTime,pausedSeconds=0,lastAnalysisTime,lastScopePaint=-Infinity,lastMeterLabel=-Infinity,visualTime=0,visualGain=1;
 // Keep quiet passages quiet. Attenuate sustained loud input and round off peaks.
 function softLimit(value,knee){
   if(value<=knee)return value;
   const excess=value-knee,headroom=1-knee;
   return knee+headroom*excess/(headroom+excess);
 }
+// Silent analysis only. One sixteenth-note grid keeps the spectrum and
+// waveform in phase through syncopation, a steady pulse, a break and fills.
+const syntheticKicks = [
+  [0,6,8,14], [0,7,10], [0,6,8,11,14], [0,8,14],
+  [0,4,8,12], [0,4,8,12,15], [0,4,8,12], [0,4,8,10,11,14],
+  [0,10], [0,7,12], [0,6,10], [0,3,10,14],
+  [0,3,7,10,14], [0,6,8,11], [0,5,8,10,15], [0,6,8,11,13,14]
+];
+function fillSyntheticSignal(time, binHz, spectrum, waveform) {
+  const beat = time * 124 / 60;
+  const step = Math.floor(beat * 4), slot = step % 16;
+  const bar = Math.floor(step / 16) % syntheticKicks.length;
+  const section = Math.floor(bar / 4);
+  const quarter = (beat - Math.floor(beat)) * 60 / 124;
+  const sixteenth = (beat * 4 - step) * 15 / 124;
+  // Each bar starts on the downbeat, so the previous hit is in this bar.
+  const pattern = syntheticKicks[bar];
+  let hit = pattern.length - 1;
+  while (pattern[hit] > slot) hit--;
+  const kickAge = (slot - pattern[hit]) * 15 / 124 + sixteenth;
+  const kick = Math.min(1, kickAge / .004) * Math.exp(-kickAge / .13);
+  const halfTime = section === 2;
+  const fill = bar % 4 === 3 && slot >= 12;
+  const snareAge = fill ? sixteenth :
+    ((beat + (halfTime ? 2 : 1)) % (halfTime ? 4 : 2)) * 60 / 124;
+  const accent = fill ? .48 + (slot-12) * .17 : 1;
+  const snare = accent * Math.min(1, snareAge / .003) * Math.exp(-snareAge / .095);
+  const hatActive = slot % (halfTime ? 4 : 2) === 0 || fill || (section === 3 && slot % 4 === 3);
+  const hat = hatActive ? Math.min(1, sixteenth / .002) * Math.exp(-sixteenth / .038) * (slot % 4 === 0 ? .65 : 1) : 0;
+  const note = [55, 65.406, 49, 73.416][bar % 4];
+  const bass = (.45 + .55 * Math.exp(-quarter / .24)) * (.8 + .2 * Math.cos(beat * Math.PI / 2));
+  const peak = (hz, center, width) => Math.exp(-Math.pow((hz - center) / width, 2));
+  const thump = 58 + 45 * Math.exp(-kickAge / .025);
+  const shimmer = 5500 + 1800 * Math.sin(.31 * beat);
+  for (let i = 0; i < spectrum.length; i++) {
+    const hz = i * binHz;
+    spectrum[i] = .52 * kick * peak(hz, thump, 30)
+      + .25 * bass * (peak(hz, note * 2, 32) + .5 * peak(hz, note * 3, 45))
+      + .32 * snare * peak(hz, 1800, 1050)
+      + .22 * hat * peak(hz, shimmer, 2400);
+  }
+  const radians = 2 * Math.PI / (binHz * waveform.length);
+  for (let i = 0; i < waveform.length; i++) {
+    const x = i * radians;
+    waveform[i] = .22 * kick * Math.sin(thump * x)
+      + .10 * bass * Math.sin(note * x + beat * Math.PI)
+      + .045 * snare * Math.sin(1800 * x)
+      + .025 * hat * Math.sin(shimmer * x);
+  }
+}
+
 function analyseAudio(now,dt,mode){
  a.time=now;a.dt=dt;
  if(lastAnalysisTime!==undefined && a.time-lastAnalysisTime>.5)groupEngine.reset();lastAnalysisTime=a.time;const gain=+$('gain').value*PresetSettings.reactivity,live=mode==='live'&&audioAvailable(),remote=mode==='remote'?window.remoteAudio.read():null;let measuredInput,silent=false;
@@ -857,9 +917,7 @@ else if(live){
   for(let i=0;i<raw.length;i++)a.spectrum[i]=raw[i]/255*(100/85);
 }
 else if(mode==='demo'){
-  const spectrumGain=.6+.4*Math.sin(a.time*6),waveGain=.15+.2*Math.sin(a.time*3);
-  for(let i=0;i<raw.length;i++)a.spectrum[i]=(.3+.25*Math.sin(i*.03+a.time*3))*Math.exp(-i/raw.length*4)*spectrumGain;
-  for(let i=0;i<wave.length;i++)wave[i]=Math.sin(i*.04+a.time*5)*waveGain;
+  fillSyntheticSignal(a.time,a.binHz,a.spectrum,wave);
 }
 else{a.spectrum.fill(0);wave.fill(0)}
 const input=measuredInput??AudioGroups.measureInput(wave);
@@ -1002,6 +1060,12 @@ function configureHost(p){
   const desiredFps=limitShader?60:renderQuality.cadence||1000;
   if(desiredFps!==targetFps){targetFps=desiredFps;p.frameRate(targetFps);renderQuality.resetSlowFrames();}
   const player=window.avsPlayer, visualPaused=player?.visualPaused;
+  // Scale only the clocks delivered to presets. The FFT and rhythm engine
+  // continue to sample in real time, including the reverb tail.
+  const motion=player?.motionSpeed??1;
+  const frameTime=performance.now()/1000;
+  pausedSeconds+=(frameTime-(previousFrameTime??frameTime))*(1-motion);
+  previousFrameTime=frameTime;
   if(!visualPaused){
    renderQuality.observe(p,renderMode.nativeShader,renderMode.adaptiveEffects,PresetSettings.switchingModel,renderMode.adaptiveGeometry,renderer?.completed);
    renderQuality.apply(p,renderMode);
@@ -1012,16 +1076,21 @@ function configureHost(p){
   }
   const muted=mode!=='demo'&&!!player?.isMuted;
   if(stage.hasAttribute('data-audio-muted')!==muted)stage.toggleAttribute('data-audio-muted',muted);
+  // Opt-in renderers can reproject a frozen frame on an inspector edit.
+  // Leave the FFT, input history, media and both clocks untouched.
+  const repaint=visualPaused&&state.needsPausedRedraw?.(PresetSettings.pausedParams()??a.presetParams);
   if(visualPaused){
    if(awaitingFrame===drawCode)finishVisualLoad(applyRevision);
    window.VisualRecorder?.pause();renderQuality.warmUp();
-   if(!canTurnInkPage()||!renderer?.manualPageTurning)return;
+   if(!repaint&&(!canTurnInkPage()||!renderer?.manualPageTurning))return;
   }
-  const sampleDt=a.dt,analysisTime=performance.now()/1000,analysisDt=Math.min(.1,p.deltaTime/1000),speed=Number($('visual-speed')?.value)||1;
+  // Manual page turns remain interactive while the rest of the scene is frozen.
+  const analysisDt=repaint?0:Math.min(.1,p.deltaTime/1000)*(visualPaused?1:motion);
+  const sampleDt=a.dt,analysisTime=repaint?a.analysisTime:frameTime-pausedSeconds,speed=Number($('visual-speed')?.value)||1;
   a.analysisTime=analysisTime;a.analysisDt=analysisDt;
   a.dt=analysisDt;
   try{
-   window.avsInputs?.update(p,a);
+   if(!repaint)window.avsInputs?.update(p,a);
    const intro=window.PutsOnboarding;
    a.introHeat=intro?.intensity;
    a.introActivated=!!intro?.activated;
@@ -1036,7 +1105,7 @@ function configureHost(p){
    a.dt=visualPaused?0:analysisDt*speed*musicalSpeed;
    visualTime+=a.dt;a.time=visualTime;
    if(!visualPaused)rememberMusic(a);
-   const frame=visualPaused?{...a,audioMode:'silence',spectrum:emptySpectrum,bass:0,mid:0,treble:0,level:0,rhythm:null}:a;
+   const frame=repaint?{...a,pausedRedraw:true}:visualPaused?{...a,audioMode:'silence',spectrum:emptySpectrum,bass:0,mid:0,treble:0,level:0,rhythm:null}:a;
    const frameStarted=performance.now(), frameState=state, blending=window.visualTransition.active;
    if(drawCode){
     try{

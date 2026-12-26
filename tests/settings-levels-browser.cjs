@@ -80,7 +80,7 @@ const url='http://localhost:7777/';
   assert(await width()>=710);
   assert.equal(await page.locator('.cs-body').evaluate(el=>getComputedStyle(el).gridTemplateColumns.split(' ').length),2);
   assert(await title.isVisible());
-  await page.getByRole('button',{name:'mudar para configurações básicas',exact:true}).click();
+  await page.getByRole('button',{name:'Modo simples',exact:true}).click();
   await level(1);
   await pressed(quickModel+'[aria-label="'+choice+'"]');
   assert(await visible('#model-picker')&&!await visible('#play-panel'));
@@ -100,6 +100,22 @@ const url='http://localhost:7777/';
   await click('[data-tab=sound]');await click('[data-sound=response]');
   const response=page.locator('[data-param=reactivity] .cs-input');
   await response.fill('1,5');await response.press('Enter');
+  // Each reset belongs to its own heading and undo restores the whole gesture.
+  assert(await visible('[data-scope=global] #studio-reset-global'));
+  assert(await visible('[data-scope=shader] #studio-reset'));
+  assert.equal(await page.innerText('#cs-shader-title'),await page.locator('#preset').evaluate(el=>el.selectedOptions[0].textContent.split(' · ').at(-1)));
+  await click('#studio-reset-global');
+  assert.equal(await response.inputValue(),'1');
+  assert.equal(await page.inputValue('#stage-palette'),'original');
+  await click('[data-tab=color]');
+  assert.equal(await light.inputValue(),'1,6');
+  await click('[data-tab=shader]');
+  await pressed(rain);
+  await pressed(chosen);
+  await click('.cs-header [aria-label="Desfazer"]');
+  assert.equal(await page.inputValue('#stage-palette'),'dither');
+  await click('[data-tab=sound]');
+  assert.equal(await response.inputValue(),'1,5');
   await page.goto(url+'?preset=shader-opal');
   await click('[data-tab=color]');
   assert.equal(await light.inputValue(),'1');
@@ -248,6 +264,17 @@ const url='http://localhost:7777/';
      check(key,summary.offsetWidth||options.offsetWidth,'inaccessible '+options.ariaLabel);
      if(!options.offsetWidth)summary.click();
      check(key,options.offsetWidth&&options.querySelector('button:enabled'),'empty '+options.ariaLabel);
+     const art=new Set();
+     for(const button of options.querySelectorAll('button:not([hidden])')){
+      const svg=button.querySelector('svg'),img=button.querySelector('img');
+      if(key.startsWith('file:presets/shader-')||key.startsWith('file:presets/motion-study-'))
+       check(key,svg||img,'missing drawing for '+button.ariaLabel);
+      if(!svg&&!img)continue;
+      check(key,button.ariaLabel&&(svg?svg.ariaHidden==='true':img.alt===''),'missing accessible name in '+options.ariaLabel);
+      const drawing=svg?.outerHTML??img.src;
+      check(key,!art.has(drawing),'duplicate drawing for '+button.ariaLabel+' in '+options.ariaLabel);
+      art.add(drawing);
+     }
      if(!options.hasAttribute('data-multiple'))check(key,options.querySelectorAll('[aria-pressed=true]').length===1,'selection '+options.ariaLabel);
      if(summary.ariaExpanded==='true')summary.click();
     }

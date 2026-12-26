@@ -42,12 +42,25 @@
   const localProgress = $('local-progress');
   let sampleSession=null;
   const fadeSeconds = .45;
+  const transition = createPauseTransition();
+  let pausedBySpace = false, showAudioInvite = true;
+  const pulse = $('playback-pulse');
+  pulse.onanimationend = event => {
+    if (!event.pseudoElement) delete pulse.dataset.action;
+  };
+  function flashPlayback(action) {
+    $('playback-pulse-icon').setAttribute('href','#i-'+action);
+    pulse.dataset.action = action;
+    document.dispatchEvent(new Event('puts-playback-toggle'));
+    // A quick reversal also restarts the reduced-motion opacity animation.
+    for (const animation of pulse.getAnimations({subtree:true})) animation.currentTime = 0;
+  }
   let standby = false, pauseTimer, resumeState;
   const session = window.PutsPlaybackSession?.(musicState, yieldPlayback);
   let stagePreview, volumeChosen=false, invitePending=!window.PutsOnboarding?.active;
   // Keep the preview on one media element so switching to Web Audio never restarts the song.
   function inviteAudio(pointer){
-    if(stageMute.hidden||paused||volumeChosen||window.PutsOnboarding?.active||!preview)return;
+    if(stageMute.hidden||paused||transition.pausing||volumeChosen||window.PutsOnboarding?.active||!preview)return;
     const audio=new Audio(tracks[trackKey].file || './assets/audio/'+trackKey+'.mp3');
     audio.volume=.01;
     if(audio.volume>.011)return;
@@ -68,7 +81,8 @@
       if(blocked)away();
       const target=.01+.99*proximity**3;
       level+=Math.max(-dt*2,Math.min(dt/2.5,target-level));
-      if(audio.volume!==(blocked?0:level))audio.volume=blocked?0:level;
+      const audible = blocked ? 0 : level*transition.speed();
+      if(audio.volume!==audible)audio.volume=audible;
       if(Math.abs(proximity-heat)<.0001){
         frame=requestAnimationFrame(tick);
         return;
@@ -190,7 +204,7 @@
     return media?.currentTime || 0;
   }
 
-  const pausedNow = () => visualPaused || (kind === 'preview' ? paused : Boolean(media?.paused));
+  const pausedNow = () => transition.pausing || visualPaused || (kind === 'preview' ? paused : Boolean(media?.paused));
   const isMuted = () => kind === 'synthetic' || muted || volume === 0;
   const hasPlayerAudio = () => kind !== 'none' && kind !== 'synthetic';
 
@@ -250,6 +264,8 @@
     const track = tracks[trackKey] || window.PutsAmbiences?.[trackKey];
     const canUnmute = !external && hasPlayerAudio() && (isMuted() || visualPaused) && !starting;
     const isPaused = pausedNow();
+    const showPause = isPaused && !starting;
+    if (document.body.dataset.playbackPaused !== String(showPause)) document.body.dataset.playbackPaused = String(showPause);
 
     localPlayer.hidden = kind !== 'file' || !media;
     if (!localPlayer.hidden) {
@@ -267,7 +283,10 @@
     if (document.body.dataset.audioMuted !== String(canUnmute)) document.body.dataset.audioMuted = String(canUnmute);
     if (document.body.dataset.visualPaused !== String(visualPaused)) document.body.dataset.visualPaused = String(visualPaused);
     const offerExample = Boolean(initialKey) && mode === 'silence' && !starting && !window.remoteAudio?.waitingForHost;
-    stageMute.hidden = (!canUnmute && !offerExample) || silentVisual();
+    // The central invitation is only for the first silent preview. All paused
+    // sessions, including restored tabs, resume from the stage or audio controls.
+    stageMute.hidden = !showAudioInvite || isPaused || silentVisual() ||
+      !(offerExample || (kind === 'preview' && canUnmute));
     if(stagePreview&&(stageMute.hidden||paused))stagePreview.release().pause();
     const externalSource = mode === 'remote' ? window.remoteAudio?.connected : Boolean(stream);
     const mic = mode === 'remote' ? window.remoteAudio?.sourceType === 'mic'
@@ -275,9 +294,10 @@
     const sourceIcon = layers.size ? 'i-moon' : sample ? 'i-audio-music' : station ? 'i-audio-radio'
       : kind === 'file' ? 'i-audio-file' : mic ? 'i-audio-mic' : externalSource ? 'i-audio-computer'
         : synthetic ? 'i-audio-signal' : 'i-mute';
+    const pickerIcon = showPause ? '#i-pause' : '#' + sourceIcon;
     for (const id of ['track-source-icon', 'fullscreen-source-icon']) {
       const icon = $(id);
-      if (icon.getAttribute('href') !== '#' + sourceIcon) icon.setAttribute('href', '#' + sourceIcon);
+      if (icon.getAttribute('href') !== pickerIcon) icon.setAttribute('href', pickerIcon);
     }
     const sourceTitle = mic ? text('Microfone') : mode === 'remote' && externalSource ? text('Áudio compartilhado')
       : stream ? text('Áudio do computador')
@@ -293,10 +313,12 @@
         : externalSource && !mic ? text('Áudio do computador')
         : synthetic ? text('Animação sem som') : sourceTitle;
     const radioLabel = station ? text(isPaused ? 'Pausado' : 'Tocando agora') : '';
-    const radioStatus = radioRequest ? text('Sintonizando…') : radioLabel;
-    $('track-credit').toggleAttribute('data-radio-status', Boolean(radioStatus));
-    setText('fullscreen-source-kind', radioStatus || playerLabel);
-    setText('track-credit', radioStatus || (track ? [track.author,track.license].filter(Boolean).map(value=>text(value)).join(' · ')
+    const playbackLabel = showPause ? text('Pausado') : radioRequest ? text('Sintonizando…')
+      : starting ? '' : hasPlayerAudio() && isMuted() ? text('Sem som')
+      : radioLabel || (media ? text('Tocando') : '');
+    $('track-credit').toggleAttribute('data-playback-status', Boolean(playbackLabel));
+    setText('fullscreen-source-kind', playbackLabel || playerLabel);
+    setText('track-credit', playbackLabel || (track ? [track.author,track.license].filter(Boolean).map(value=>text(value)).join(' · ')
       : external ? text('O som continua na fonte original')
         : kind === 'file' ? text('Arquivo do seu computador') : ''));
     setText('source-label', playerLabel);
@@ -316,11 +338,12 @@
     if (next) next.disabled = layers.size > 0 || external || kind === 'file' || Boolean(station) || trackKeys.length < 2;
     const inviting=stagePreview&&!stagePreview.audio.paused;
     trackPicker.toggleAttribute('data-demo-playing',
-      Boolean(inviting) || (kind === 'example' && !starting && !isPaused && !media?.ended));
+      showAudioInvite && !isPaused && (Boolean(inviting) || (kind === 'example' && !isMuted() && !starting && !media?.ended)));
     const quiet=(isMuted()||visualPaused)&&!inviting;
-    setText('stage-sound-title',text(visualPaused?'Reproduzir':inviting?'Manter o som ligado':(offerExample||kind==='preview')?'Ouvir exemplo':'Ligar som'));
+    setText('stage-sound-title',text(inviting?'Manter o som ligado':(offerExample||kind==='preview')?'Ouvir exemplo':'Ligar som'));
     setText('stage-sound-tip',text(inviting?'Aproxime o cursor para aumentar o volume':offerExample?'Música de exemplo':'Toque para começar a ouvir'));
-    setButton(mute, quiet ? 'mute' : 'sound', quiet ? text('Ligar som') : text('Silenciar'));
+    if (showPause) setButton(mute, 'play', text('Reproduzir'));
+    else setButton(mute, quiet ? 'mute' : 'sound', quiet ? text('Ligar som') : text('Silenciar'));
     setText('playback-status', starting || previewLoad ? text('Carregando…')
       : isPaused ? text('Pausado')
         : synthetic ? playerLabel
@@ -394,13 +417,13 @@
     }
     const ready = init();
     if (first) {
-      source = context.createGain();
-      connectSource();
+      connectSource(context.createGain());
     }
     const layer = addLayer(key);
     syncLayers();
     try {
-      await Promise.all([ready, visualPaused ? undefined : layer.audio.play()]);
+      const hold = visualPaused || (transition.pausing && media.paused);
+      await Promise.all([ready, hold ? undefined : layer.audio.play()]);
       if (layers.get(key) !== layer || standby) return;
       const started = mode !== 'live';
       if(started)window.putsMetrics?.connected('ambient');
@@ -433,7 +456,7 @@
     const node = context.createMediaElementSource(audio);
     const level = context.createGain();
     level.gain.value = 0;
-    node.connect(level).connect(source);
+    node.connect(level).connect(transition.input);
     const layer = {audio,node,level,name:sound.name};
     layers.set(key, layer);
     function failed() {
@@ -447,6 +470,9 @@
   }
 
   function onDisconnect() {
+    delete pulse.dataset.action;
+    transition.disconnect();
+    pausedBySpace = false;
     clearTimeout(pauseTimer);
     resumeState = null;
     standby = false;
@@ -481,11 +507,11 @@
 
   function connectMedia(element) {
     media = element;
-    source = context.createMediaElementSource(element);
-    connectSource();
+    connectSource(context.createMediaElementSource(element));
   }
 
-  function connectSource() {
+  function connectSource(input) {
+    source = transition.connect(input);
     source.connect(analyser);
     source.connect(detailAnalyser);
     stereoAnalysis.connect(source);
@@ -649,7 +675,7 @@
     if(!introMedia)element.crossOrigin = 'anonymous';
     element.loop = Boolean(tracks[key].loop);
     element.onended = () => {
-      if (ticket !== generation || standby) return;
+      if (ticket !== generation || standby || transition.pausing) return;
       return liveExample(adjacentExample(1), 0, isMuted(), trackKeys.length);
     };
     connectMedia(element);
@@ -688,6 +714,13 @@
       if(fadeSeconds)outputGain.gain.setValueAtTime(initialGain,context.currentTime);
       if (seek > 0) element.currentTime = seek;
       const playing = element.play();
+      // A very early tap can precede the silent preview while capture discovery
+      // is still running. Fetch just the analysis without restarting the player.
+      if (intro?.active && introMedia && key === intro.track && !intro.analysis && !introLoad) {
+        const load = new AbortController();
+        introAnalysisLoad = {load, media:element};
+        loadPreviewAnalysis(key, load);
+      }
       if (autoplay) {
         await playing;
         if (ticket !== generation) return;
@@ -746,8 +779,14 @@
     if(tracks[initialKey].preview === false){mode='silence';updateUI();return;}
     const load = previewLoad = new AbortController();
     updateUI();
+    return loadPreviewAnalysis(trackKey, load, ticket, seek);
+  }
+
+  // Only a current preview ticket may switch the transport into preview mode.
+  // A request owned by the demo supplies the history to its existing renderer.
+  async function loadPreviewAnalysis(key, load, ticket, seek) {
     try {
-      const response = await fetch('./assets/audio/' + trackKey + '-analysis.bin.gz', { signal: load.signal });
+      const response = await fetch('./assets/audio/' + key + '-analysis.bin.gz', { signal: load.signal });
       if (!response.ok) throw Error('Preview unavailable');
       const data = await new Response(response.body.pipeThrough(new DecompressionStream('gzip'))).arrayBuffer();
       const intro = window.PutsOnboarding;
@@ -756,7 +795,7 @@
       if (ticket !== generation && !introDemo) return;
       const analysis = new PreviewAnalysis(data);
       // The opening can recover missed terrain rows after a seek or a hidden tab.
-      if (intro?.active && trackKey === intro.track) intro.analysis = analysis;
+      if (intro?.active && key === intro.track) intro.analysis = analysis;
       if (ticket !== generation) return;
       preview = analysis;
       position = Math.min(seek, preview.duration - .1);
@@ -792,7 +831,7 @@
 
   function musicState(live) {
     if (starting || standby || resumeState) return;
-    if (kind === 'synthetic') return {kind, volume, lastVolume, muted, paused:visualPaused};
+    if (kind === 'synthetic') return {kind, volume, lastVolume, muted, paused:pausedNow()};
     if (mode !== 'live' || !media) return;
     const state = {kind, volume, lastVolume, muted, paused:pausedNow(), time:time()};
     if (kind === 'example') return {...state, key:trackKey};
@@ -832,6 +871,7 @@
       disconnect({preserveRemote:true});
     }
     window.remoteAudio?.leave();
+    transition.clear();
     standby = true;
     visualPaused = true;
     if (kind === 'preview') {
@@ -886,8 +926,7 @@
         fileName = track.name;
         seekMedia(media, state.time);
       } else if (kind === 'ambient') {
-        source = context.createGain();
-        connectSource();
+        connectSource(context.createGain());
         for (const item of state.layers) addLayer(item.key, item.time);
         syncLayers();
       } else if (kind === 'radio') {
@@ -930,7 +969,7 @@
     }
   }
 
-  async function playPrepared(manual, ready = init()) {
+  async function playPrepared(manual, ready = init(), smooth = false) {
     const ticket = generation;
     clearTimeout(pauseTimer);
     standby = false;
@@ -947,7 +986,11 @@
       starting = visualPaused = false;
       resumeState = null;
       session?.take(manual);
-      fadeTo(isMuted() ? 0 : volume);
+      if (smooth) {
+        transition.run(true);
+        gain(true);
+      } else fadeTo(isMuted() ? 0 : volume);
+      if (manual) flashPlayback('play');
       message('');
     } catch (error) {
       if (ticket !== generation) return;
@@ -1003,8 +1046,9 @@
 
   async function unmute() {
     if (window.PutsOnboarding?.active && document.documentElement.dataset.intro === 'welcome') return;
-    if (starting || !hasPlayerAudio()) return;
-    if (visualPaused && media) return toggle();
+    if (starting) return;
+    if (pausedNow()) return toggle();
+    if (!hasPlayerAudio()) return;
     if (!isMuted()) return;
     const fromStage = document.activeElement === stageMute;
     if (volume === 0) volume = lastVolume;
@@ -1034,30 +1078,64 @@
     if (fromStage && stageMute.hidden && !mute.disabled && document.activeElement === document.body) mute.focus();
   }
 
-  async function toggle() {
-    if (starting) return;
+  function finishPause(fromShortcut = false) {
+    pausedBySpace = fromShortcut;
     if (kind === 'preview') {
       position = time();
-      paused = !paused;
-      clock = performance.now();
-      visualPaused = paused;
-      if (position >= duration()) position = 0;
-    } else if (media) {
-      if (media.paused || visualPaused) {
-        if (standby || resumeState?.liveAt) {
-          const ticket = generation;
-          init().catch(()=>{});
-          const latest = await session.latest();
-          if (ticket !== generation) return;
-          if (latest) return restoreMusic({...latest, paused:false}, true, true);
+      paused = true;
+    }
+    if (media) pauseMedia();
+    visualPaused = true;
+    session?.save();
+    updateUI();
+  }
+
+  async function toggle({smooth = false} = {}) {
+    if (starting) return;
+    showAudioInvite = false;
+    smooth ||= pausedBySpace;
+    pausedBySpace = false;
+    if (transition.pausing) {
+      // A second press can arrive before or after the media stopped.
+      transition.run(true);
+      flashPlayback('play');
+      if (media?.paused) {
+        const ticket = generation;
+        try { await resumeMedia(); }
+        catch {
+          if (ticket !== generation || transition.pausing) return;
+          transition.clear();
+          return finishPause();
         }
-        return playPrepared(true);
       }
-      pauseMedia();
-      visualPaused = true;
       session?.save();
+    } else if (!pausedNow()) {
+      flashPlayback('pause');
+      if (!smooth) {
+        transition.clear();
+        return finishPause();
+      }
+      transition.run(false, pauseMedia, ()=>finishPause(true));
+      session?.save();
+    } else if (media) {
+      if (standby || resumeState?.liveAt) {
+        const ticket = generation;
+        init().catch(()=>{});
+        const latest = await session.latest();
+        if (ticket !== generation) return;
+        if (latest) return restoreMusic({...latest, paused:false}, true, true);
+      }
+      return playPrepared(true, init(), smooth);
     } else {
-      visualPaused = !visualPaused;
+      if (kind === 'preview') {
+        if (position >= duration()) position = 0;
+        paused = false;
+        clock = performance.now();
+      }
+      visualPaused = false;
+      if (smooth) transition.run(true);
+      flashPlayback('play');
+      session?.save();
     }
     updateUI();
   }
@@ -1155,7 +1233,7 @@
       updateUI();
       return;
     }
-    if (isMuted() || visualPaused) {
+    if (isMuted() || pausedNow()) {
       unmute();
     } else {
       muted = true;
@@ -1165,7 +1243,6 @@
     }
   };
   stageMute.onclick = () => {
-    if (visualPaused && media) return toggle();
     if (mode === 'silence' && initialKey && !starting && !window.remoteAudio?.waitingForHost) {
       return liveExample(initialKey);
     }
@@ -1186,7 +1263,7 @@
   });
   stage.addEventListener('pointercancel', () => { pointer = null; });
   window.avsPlayer = {
-    onDisconnect, toggle, unmute, startPreview: startOpeningPreview, previewSample, previewRadio, stopSample,
+    onDisconnect, connectSource, toggle, unmute, startPreview: startOpeningPreview, previewSample, previewRadio, stopSample,
     toggleSound, hasSound:key=>layers.has(key),
     get stormTime() {
       return layers.get('storm')?.audio.currentTime;
@@ -1215,6 +1292,8 @@
     get previewing() { return !!sampleSession?.playing; },
     get isPlaying() { return !sampleSession?.playing && hasPlayerAudio() && !pausedNow() && !isMuted() && context?.state === 'running' && mode === 'live'; },
     get visualPaused() { return visualPaused; },
+    get motionSpeed() { return visualPaused ? 0 : transition.speed(); },
+    get pausing() { return transition.pausing; },
     get isPaused() { return pausedNow(); },
     saveMusic: () => session?.save(),
     forgetMusic: () => session?.clear(),

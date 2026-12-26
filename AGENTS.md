@@ -32,6 +32,22 @@
 - Run applicable Node regression tests separately from the server and deploy scripts. Never add tests or a build requirement to normal server startup.
 - Check the running preset in the browser after visual changes. Keep production cache versions in `index.html` aligned with changed static scripts when publishing.
 
+## Quality review on every change
+
+Own the result as a user, QA engineer and art director. Before handing it back, ask “What would Gabriel ask me to fix after trying this?” Look beyond the explicit request. Scale the review to the affected experience, shared dependencies and risk. Start with existing scripts and tests.
+
+1. **Define what success looks like.** Identify what the user should see, hear or be able to do, when it should happen and what must stay unchanged. For a bug, reproduce it first when possible. Keep the URL, seed and inputs fixed for before-and-after comparisons.
+2. **Try the actual experience.** For UI or visual changes, use headless Chrome. Inspect the result yourself. Watch motion through a full relevant transition, including the moments before and after it. A still frame or passing test cannot establish timing. For example, verify a water pulse against the surface crossing in both directions and inspect submerged colors from both sides.
+3. **Look for inconsistencies.** Exercise the most relevant variations, including first use and return, defaults and extremes, rapid changes, interruption and recovery, resizing, touch or keyboard. For audio-reactive work, compare silence, attacks, sustained sound and pause/resume. Check related consumers when a defect comes from shared logic.
+4. **Make a second pass as a reviewer.** Judge what the user experiences. Try to find a concrete reason to reject the result. For substantial work, use an independent review subagent when available and worth the cost. Choose the least expensive model and effort that can reliably assess the evidence, including motion or images when relevant. Give it the goal, constraints and runnable result or evidence without priming it with your verdict. Verify its findings.
+5. **Fix and retest.** Correct confirmed defects, regressions and clear polish issues within scope, including unreported ones. Repeat the failing scenario, inspect the result again and check nearby behavior. Add regression coverage where useful. Continue until no known actionable issue remains within scope. Report extra fixes, checks and any unverified behavior briefly. Reserve the full catalog audit for an explicitly requested review.
+
+### Gabriel's product and art preferences
+
+- Keep the stage immersive. Question whether each control is useful in its current context, deserves its prominence and makes its action obvious. Prefer compact controls and clear visual choices when they improve recognition. Preserve accessible names and discoverability.
+- Give the viewer time to read the scene. Inspect pacing, framing, lighting, material detail, silhouettes, entrances and exits. Look for clipping, abrupt disappearances, implausible support or motion, obvious clones and mechanical repetition across cycles or seeds. Vary objects where it makes sense and preserve intentional group motion.
+- Treat these as preferences. Preserve each preset's artistic intent. Suggest subjective changes in direction, feature removals or larger redesigns separately unless requested. Use repeated feedback to inform future decisions without turning a one-off adjustment into a global rule.
+
 ## Shared live rhythm
 - Reuse `a.rhythm` / `rhythm-analysis.js` for live tempo, confidence, energy and trend; do not create separate per-shader BPM analyzers.
 - The common visual clock already integrates `a.rhythm.speed`. Do not multiply a preset's clock by this speed again. Use `a.analysisTime` / `a.analysisDt` when unscaled audio timing is required.

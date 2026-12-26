@@ -11,7 +11,7 @@
  document.addEventListener('puts-language-change',renderPin);renderPin();
  const intervalPicker=globalThis.CSS?.supports('selector(:open)') && document.getElementById('shuffle-interval');
  const busy=()=>{
-  if(window.PutsOnboarding?.active||body.dataset.mode==='studio')return true;
+  if(window.PutsOnboarding?.active||body.dataset.mode==='studio'||document.querySelector('#settings-discovery'))return true;
   if(pointerPosition&&!body.classList.contains('party-active')){
    const {x,y}=pointerPosition;
    const hovered=document.elementFromPoint(x,y);
@@ -77,6 +77,12 @@
  document.addEventListener('selectionchange',()=>{const selection=window.getSelection();if(!manuallyHidden&&selection?.anchorNode&&document.getElementById('visual-title').contains(selection.anchorNode))wake();});
  document.addEventListener('fullscreenchange',wake);
  document.addEventListener('puts-intro-finished',wake);
+ // Space is handled in capture, before the normal keyboard activity listener.
+ document.addEventListener('puts-playback-toggle',()=>{
+  if(manuallyHidden)return;
+  body.classList.add('chrome-revealing');
+  wake();
+ });
  if(document.createElement){
  const hideButton=document.createElement('button');hideButton.id='hide-ui';hideButton.className='icon-button';hideButton.innerHTML='<svg class="icon" aria-hidden="true"><use href="#i-eye-off"/></svg>';hideButton.title='Esconder controles · H';hideButton.setAttribute('aria-label','Esconder controles');document.getElementById('full').before(hideButton);
  hideButton.addEventListener('click',event=>{

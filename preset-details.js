@@ -3,13 +3,209 @@
 globalThis.PresetDetails=(()=>{
  const fields=new Map();
  function define(key,rows){
-  fields.set(key,rows.map(([name,label,min,max,step,value,hint,group,unit])=>
-   ({name,label,min,max,step,value,hint,group,unit,detail:true,bounded:true})));
+  fields.set(key,rows.map(([name,label,min,max,step,value,hint,group,unit,section,low,high,reason])=>{
+   const field={name,label,min,max,step,value,hint,group,unit,detail:true,bounded:true};
+   if(!section)return field;
+   // Min/max at the beginning of the row are the musical range. Keep the
+   // independent hard limits stable when the project changes its default.
+   field.section=section;
+   field.factoryValue=value;
+   field.min=low;field.max=high;
+   field.suggested={min,max};
+   field.rotary=unit==='°';
+   if(reason)field.hint+=' '+reason;
+   if(high>=max*2&&step!==1){
+    field.yolo={min:low<0?-max:low,max};
+    field.suggestions=low<0?[-max,-max/2,0,value,max]:[min,value,(value+max)/2,max];
+   }
+   return field;
+  }));
  }
  define('file:presets/analog-rhythm.js',[
   ["reelRate","Velocidade dos rolos",0,3.3,0.05,1.65,"Altera a velocidade com que os rolos giram em resposta à atividade da música.","motion"],
  ]);
+ define('file:presets/asas-de-luz.js',[
+  ["animationSpan","Duração da animação",0.25,20,0.25,1,"Multiplica a duração do ciclo. Em 4×, cada segundo da animação dura quatro segundos. A música mantém a velocidade.","motion","×","Tempo",0.05,100000,"O mínimo de 0,05× limita o avanço por quadro."],
+  ["terrainOpen","Abertura do terreno",0.2,1.6,0.01,0.78,"Duração da revelação do histórico.","motion"," s","Tempo",0.001,78000.0,"O tempo precisa ser positivo."],
+  ["waveTransit","Viagem dos pontos",0.12,0.75,0.005,0.34,"Tempo de convergência dos pontos até a linha geradora.","motion"," s","Tempo",0.001,34000.0,"O tempo precisa ser positivo."],
+  ["bondTime","Formação da malha",0.35,2,0.01,1,"Ajusta o tempo de conexão das arestas e das faces.","motion","","Tempo",0.001,100000,"O tempo precisa ser positivo."],
+  ["releaseSweep","Varredura da dissolução",0.5,1.25,0.01,1.12,"Tempo para o pulso alcançar o horizonte.","motion"," s","Tempo",0,1.4,"O último vértice precisa de tempo para se soltar antes do voo."],
+  ["terrainCool","Resfriamento da malha",0.25,9,0.05,4,"Tempo para a passagem de ciano a violeta.","color"," s","Tempo",0.001,400000,"O tempo precisa ser positivo."],
+  ["wingStrands","Fios das asas",12,80,1,40,"Quantidade de fios visíveis em cada asa.","shader","","Asas",2,160,"A seda usa até 160 fileiras e precisa de duas para abrir."],
+  ["wingStretch","Amplitude das asas",0.2,1.6,0.01,1,"Abre ou comprime a seda luminosa.","motion","","Asas",-100000,100000,""],
+  ["wingTwist","Torção das asas",0,2,0.01,1,"Enrola as dobras ao redor do eixo da asa.","motion","","Asas",-100000,100000,""],
+  ["wingBass","Impulso do grave",0,2,0.02,1,"Controla a reação das dobras aos ataques.","sound","","Asas",-100000,100000,""],
+  ["wingTreble","Torção dos agudos",0,2,0.02,1,"Controla o impulso que atravessa as asas nos agudos.","sound","","Asas",-100000,100000,""],
+  ["wingSurge","Pulso de recolhimento",0,2,0.01,1,"Aperta as asas quando se recolhem.","motion","","Asas",-100000,100000,""],
+  ["wingLight","Luz dos fios",0,2,0.01,1,"Intensidade dos fios antes da difusão.","shader","","Asas",-100000,100000,""],
+  ["wingPersistence","Persistência das asas",0,0.5,0.005,0.14,"Tempo de decaimento do rastro luminoso. Zero desliga a memória.","motion"," s","Óptica das asas",0,14000.0,"Esta grandeza não pode ser negativa."],
+  ["wingEcho","Luz do rastro",0,2,0.01,0.68,"Intensidade da persistência luminosa entre quadros.","shader","","Óptica das asas",-68000.0,68000.0,""],
+  ["wingNeon","Halo neon",0,2,0.01,0.83,"Realça a luz que escapa das dobras.","shader","","Óptica das asas",-83000.0,83000.0,""],
+  ["wingStreak","Astigmatismo",0,2,0.01,0.81,"Intensidade dos reflexos alongados nas partes brilhantes.","shader","","Óptica das asas",-81000.0,81000.0,""],
+  ["wingAngle","Ângulo dos reflexos",-180,180,1,-12,"Inclinação dos reflexos ópticos.","shader","°","Óptica das asas",-180,180,"Uma volta completa."],
+  ["wingRadius","Raio dos reflexos",1,72,0.5,28,"Alcance da difusão direcional.","shader","","Óptica das asas",0,2800000,"Esta grandeza não pode ser negativa."],
+  ["wingSplit","Dispersão cromática",0,2,0.01,0.64,"Separa as franjas ciano e violeta nas dobras.","color","","Óptica das asas",-64000.0,64000.0,""],
+  ["wingExposure","Exposição das asas",0.2,2,0.01,1.05,"Controla a luz das asas antes de comprimir os realces.","color","","Óptica das asas",-105000.0,105000.0,""],
+  ["terrainRate","Amostras por segundo",8.4,25.2,0.1,16.8,"Linhas de relevo gravadas por segundo.","sound"," Hz","Terreno",1,60,"A captura é limitada a 60 linhas/s para controlar o custo da reconstrução e a memória."],
+  ["terrainBands","Bandas do terreno",14,96,1,56,"Divide o espectro em bandas logarítmicas.","sound","","Terreno",4,105,"A malha possui 105 colunas espectrais."],
+  ["terrainGain","Ganho do espectro",0,2,0.01,1,"Ajusta a sensibilidade das novas cristas.","sound","","Terreno",-100000,100000,""],
+  ["peakResponse","Resposta dos picos",0.1,1,0.01,0.28,"Controla quanto da altura nova substitui a anterior por amostra.","sound","","Terreno",0,1,"Fração da nova amostra no filtro."],
+  ["terrainTravel","Avanço do terreno",0.1,0.8,0.002,0.362,"Distância percorrida por segundo.","motion","","Terreno",0,36200.0,"Esta grandeza não pode ser negativa."],
+  ["terrainHeight","Altura do relevo",0,2,0.01,1,"Ajusta a altura das montanhas gravadas.","shader","","Terreno",-10,10,"Picos maiores podem cruzar a câmera e cobrir muitos pixels por triângulo."],
+  ["terrainWidth","Largura do terreno",0.5,1.6,0.01,1,"Abre a malha para as laterais da tela.","shader","","Terreno",-100000,100000,""],
+  ["terrainYaw","Desvio da perspectiva",-0.14,0.14,0.001,0.052,"Desloca o ponto de fuga lateralmente.","shader","","Terreno",-5200.0,5200.0,""],
+  ["terrainHorizon","Horizonte",0.02,0.35,0.001,0.133,"Posição vertical do ponto de fuga.","shader","","Terreno",-13300.0,13300.0,""],
+  ["fogStart","Início da névoa",0,0.95,0.01,0.46,"Fração do histórico em que a malha começa a sumir.","shader","","Névoa",0,1,"Posição normalizada no histórico."],
+  ["fogStrength","Densidade da névoa",0,1,0.01,1,"Intensidade do desaparecimento ao fundo.","shader","","Névoa",0,1,"Fração da luz absorvida pela névoa."],
+  ["waveSignal","Forma de onda",0,0.25,0.001,0.098,"Aplica o sinal de áudio aos pontos a caminho da linha.","sound","","Ondas",-9800.0,9800.0,""],
+  ["waveHeight","Ondulação dos pontos",0,0.09,0.001,0.024,"Amplitude das duas ondas que colapsam na crista.","motion","","Ondas",-2400.0,2400.0,""],
+  ["waveFrequency","Frequência das ondas",8,95,0.5,42,"Quantidade de oscilações ao longo da frente.","motion","","Ondas",-4200000,4200000,""],
+  ["waveSpeed","Velocidade das ondas",0,45,0.25,16,"Velocidade das ondulações antes do colapso.","motion","","Ondas",-1600000,1600000,""],
+  ["waveSpread","Separação das ondas",0,0.07,0.001,0.019,"Distância lateral entre os dois conjuntos de pontos.","motion","","Ondas",-1900.0,1900.0,""],
+  ["waveReach","Alcance dos pontos",0,0.32,0.001,0.155,"Distância que os pontos percorrem antes de virar terreno.","motion","","Ondas",-15500.0,15500.0,""],
+  ["waveLight","Luz das ondas",0,2,0.01,0.83,"Intensidade dos vértices em aproximação.","shader","","Ondas",-83000.0,83000.0,""],
+  ["nodeHoldMin","Persistência mínima",1,12,1,3,"Menor duração do brilho após o colapso, em segmentos.","motion","","Vértices e malha",0,160,"O histórico contém 160 segmentos."],
+  ["nodeHoldMax","Persistência máxima",1,18,1,6,"Maior duração do brilho após o colapso, em segmentos.","motion","","Vértices e malha",0,160,"O histórico contém 160 segmentos."],
+  ["nodeRadius","Tamanho dos vértices",0.25,2,0.01,1,"Diâmetro dos pontos nas cristas recentes.","shader","","Vértices e malha",0,5,"Limita a sobreposição de milhares de pontos na GPU."],
+  ["nodeLight","Brilho após o colapso",0,2,0.01,1.05,"Realça os pontos que acabaram de chegar à malha.","shader","","Vértices e malha",-105000.0,105000.0,""],
+  ["wireLight","Brilho da malha",0,2,0.01,0.63,"Luminosidade das arestas do terreno.","shader","","Vértices e malha",-63000.0,63000.0,""],
+  ["releaseLight","Pulso da dissolução",0,2,0.01,1,"Realce luminoso da frente de soltura.","shader","","Dissolução e glitter",-100000,100000,""],
+  ["glitterSpeed","Velocidade do glitter",0.1,3,0.01,1.24,"Velocidade do fluxo da nuvem.","motion","","Dissolução e glitter",-124000.0,124000.0,""],
+  ["glitterFreedom","Dispersão do glitter",0,2.5,0.01,1,"Liberdade individual de voo em torno do fluxo.","motion","","Dissolução e glitter",-100000,100000,""],
+  ["glitterRadius","Tamanho do glitter",0.25,2,0.01,0.89,"Tamanho das partículas livres.","shader","","Dissolução e glitter",0,5,"Limita a sobreposição de milhares de partículas na GPU."],
+  ["glitterLight","Luz do glitter",0,2,0.01,0.82,"Intensidade geral da nuvem.","shader","","Dissolução e glitter",-82000.0,82000.0,""],
+  ["glitterGold","Dourado do glitter",0,2,0.01,1,"Realça a luz dourada da nuvem.","color","","Dissolução e glitter",-100000,100000,""],
+  ["sparkDensity","Fração cintilante",0,0.6,0.005,0.13,"Fração das partículas que recebem lampejos individuais.","shader","","Cintilância",0,1,"Probabilidade de cintilação."],
+  ["sparkSpeed","Velocidade dos reflexos",0.1,3,0.01,1,"Varia a frequência das cintilações.","motion","","Cintilância",-100000,100000,""],
+  ["sparkLight","Brilho dos reflexos",0,3,0.01,1,"Intensidade dos lampejos da nuvem.","shader","","Cintilância",-100000,100000,""],
+  ["sparkAccent","Cintilância musical",0,3,0.05,1.08,"Acentua os reflexos do glitter com os agudos.","sound","","Cintilância",-108000.0,108000.0,""],
+ ]);
+ // These four controls belong to this visual. Global audio reactivity and
+ // the stage palette remain independent of the project reference.
+ define('asas:common',[
+  ["motion","Velocidade do preset",0.25,2,0.05,1,"Ajusta o relógio deste visual.","motion","×","Tempo",0.05,10,"O teto evita saltar ciclos ao reduzir a duração."],
+  ["light","Luminosidade do preset",0.01,1.6,0.01,1,"Modula o brilho final.","color","×","Cor e luz",0,100000,"O filtro aceita luminosidade não negativa."],
+  ["saturation","Saturação",0,1.8,0.05,1,"Ajusta a intensidade das cores.","color","×","Cor e luz",0,100000,"O filtro aceita saturação não negativa."],
+  ["hue","Rotação de matiz",-180,180,5,0,"Gira as cores do visual.","color","°","Cor e luz",-180,180,"Uma volta completa."],
+ ]);
+ const asasCommon=fields.get('asas:common');
+ for(const field of asasCommon)field.detail=false;
+ function setAsasDefaults(values){
+  for(const field of [...asasCommon,...fields.get('file:presets/asas-de-luz.js')]){
+   const n=values?.[field.name];
+   field.value=Number.isFinite(n)&&n>=field.min&&n<=field.max&&(field.step!==1||Number.isInteger(n))
+    ?n:field.factoryValue;
+  }
+ }
+ setAsasDefaults(globalThis.PutsAsasDefaults);
+ // Keep authored values separate from frame samples. Only the oscillator
+ // settings belong in undo, local storage and the project reference.
+ const motionModes={sin:'sin',cos:'cos',iTime:'iTime',triangle:'Triangular',saw:'Serra',square:'Quadrada'};
+ function createAsasMotion(values,record,style){
+  return createMotion(values,record,style,[...asasCommon,...fields.get('file:presets/asas-de-luz.js')],true);
+ }
+ // Sample a single stable frame object. Keep the stored base, automatic
+ // formulas and the controls themselves independent of the animation clock.
+ const originalValues=new WeakMap();
+ function createMotion(values,record,style,targets,opening=false,holdFields=[]){
+  const byName=new Map(targets.map(f=>[f.name,f]));
+  const frame={},empty={};
+  let time=0,gridTime=0,gridElapsed=0,previous,mods=empty,names=[];
+  originalValues.set(frame,values);
+  function defaults(){return (opening&&globalThis.PutsAsasDefaults?.modulations)||empty;}
+  function read(){
+   const source=record.edits[style()]?.modulations??defaults();
+   if(source===previous)return mods;
+   previous=source;
+   mods={};
+   for(const [name,m] of Object.entries(source)){
+    if(!byName.has(name)||!m||!Object.hasOwn(motionModes,m.mode))continue;
+    if(![m.amplitude,m.period,m.phase].every(Number.isFinite)||Math.abs(m.amplitude)>1e7||
+       m.period<.05||m.period>1e5||Math.abs(m.phase)>180)continue;
+    mods[name]=m;
+   }
+   names=Object.keys(mods);
+   return mods;
+  }
+  function replace(next){
+   (record.edits[style()]??={}).modulations=next;
+  }
+  function set(name,m){
+   const next={...read()};
+   if(m)next[name]=m;
+   else delete next[name];
+   replace(next);
+  }
+  function matchesField(name,target=defaults()){
+   const a=read()[name],b=target[name];
+   return a===b||!!(a&&b&&a.mode===b.mode&&a.amplitude===b.amplitude&&a.period===b.period&&a.phase===b.phase);
+  }
+  function matches(target=empty){
+   read();
+   return names.length===Object.keys(target).length&&names.every(name=>matchesField(name,target));
+  }
+  let cue;
+  const momentary=new Map(holdFields.map(f=>[f.name,f]));
+  const factoryFrame={};
+  function hold(name,v){
+   const field=momentary.get(name)??byName.get(name);
+   cue=field&&Number.isFinite(v)?{name,factory:field.factory,value:Math.max(field.min,Math.min(field.max,v))}:null;
+  }
+  function value(name){
+   if(cue?.name===name)return cue.value;
+   const m=read()[name],base=values[name];
+   if(!m)return base;
+   const t=name==='terrainBands'||name==='terrainRate'?gridTime:time;
+   const f=byName.get(name),u=t/m.period+m.phase/360,x=u-Math.floor(u);
+   let wave;
+   switch(m.mode){
+    case 'sin':wave=Math.sin(2*Math.PI*x);break;
+    case 'cos':wave=Math.cos(2*Math.PI*x);break;
+    case 'iTime':wave=u;break;
+    case 'triangle':wave=1-4*Math.abs(x-.5);break;
+    case 'saw':wave=2*x-1;break;
+    case 'square':wave=x<.5?1:-1;break;
+   }
+   let v=base+wave*m.amplitude;
+   if(f.rotary&&(v>f.max||v<f.min))v=((v-f.min)%360+360)%360+f.min;
+   if(f.step===1)v=Math.round(v);
+   return Math.min(f.max,Math.max(f.min,v));
+  }
+  function sample(dt,elapsed=dt){
+   // Use the previous duration for this step, including when it is itself
+   // animated. A frozen redraw evaluates edits at precisely the same time.
+   const step=dt>0?dt/(opening?value('animationSpan'):1):0;
+   time+=step;
+   read();
+   if(!names.length&&!cue)return values;
+   // Changing the spectral grid replays the entire audio history. Sample
+   // these two sources at 10 Hz, or immediately on an edit during pause.
+   gridElapsed+=elapsed;
+   if(gridElapsed>=.1||frame.modulations!==mods){
+    gridTime=time;gridElapsed=0;
+   }
+   Object.assign(frame,values);
+   if(opening){
+    frame.modulations=mods;
+    frame.animationStep=step;
+   }
+   for(const name of names)frame[name]=value(name);
+   if(cue?.factory){
+    frame.factory=Object.assign(factoryFrame,values.factory);
+    frame.factory[cue.name]=cue.value;
+   }else if(cue)frame[cue.name]=cue.value;
+   return frame;
+  }
+  return {read,set,replace,matches,matchesField,defaults,value,sample,hold,accepts:name=>byName.has(name),canHold:name=>byName.has(name)||momentary.has(name)};
+ }
+
+ define('file:presets/frequencia-materia.js',[
+  ["matterBass","Expansão da espiral",0,2,.05,1,"Abre os braços da espiral nos graves depois que a malha vira poeira.","sound","×"],
+  ["matterSpark","Cintilação da poeira",0,2,.05,1,"Aumenta as faíscas nos agudos durante a dispersão dos pontos.","sound","×"],
+ ]);
  define('file:presets/aurora.js',[
+  ["curtainFold","Dobras das cortinas",0,2,.05,1,"Aprofunde as dobras para concentrar a luz em faixas sobre a serra.","shader","×"],
+  ["lakeReflection","Reflexo no lago",0,3,.05,1,"Ilumina o reflexo abaixo da serra sem clarear o céu.","color","×"],
   ["curtainLight","Luz da aurora",0,2,0.05,1,"Clareia as cortinas e seu reflexo no lago.","shader"],
   ["curtainHeight","Altura das cortinas",0.5,1.75,0.05,1,"Estende ou comprime verticalmente as cortinas da aurora.","shader"],
  ]);
@@ -292,6 +488,7 @@ globalThis.PresetDetails=(()=>{
  ]);
  define('file:visual.js',[
   ["historyFov","Campo de visão",55,115,1,85,"Aumente para ver uma parte maior do histórico.","motion","°"],
+  ["orbitSweep","Amplitude da órbita",0,85,.5,60,"Em zero a câmera para de balançar. Abra o ângulo para ver o histórico de lado.","motion","°"],
   ["orbitPeriod","Duração da órbita",8,90,1,26,"Um período maior deixa o passeio da câmera mais lento.","motion"," s"],
  ]);
  define('file:presets/wine-velvet.js',[
@@ -367,16 +564,16 @@ globalThis.PresetDetails=(()=>{
   [slug,{active:new Set(active.split(' ')),conditional:new Set(conditional.split(' '))}]));
  function milkVisible(slug,key,edits){
   const profile=milkFields.get(slug);
-  if(!profile||Object.hasOwn(edits,key))return true;
+  if(Object.hasOwn(edits,key)||Object.hasOwn(edits,'offset:'+key))return true;
   const wave=key.startsWith('wave_')&&key!=='wave_a';
   const warp=key==='warpscale'||key==='warpanimspeed';
   if(wave&&edits.wave_a===0||warp&&edits.warp===0||key==='echo_zoom'&&edits.echo_alpha===0)return false;
-  if(profile.active.has(key))return true;
+  if(!profile||profile.active.has(key))return true;
   if(!profile.conditional.has(key))return false;
-  if(wave)return edits.wave_a>0;
-  if(warp)return !!edits.warp;
-  if(key==='echo_zoom')return edits.echo_alpha>0;
-  return !!edits.rot||['zoom','sx','sy'].some(k=>edits[k]!=null&&edits[k]!==1);
+  if(wave)return edits.wave_a>0||edits['offset:wave_a']>0;
+  if(warp)return !!edits.warp||!!edits['offset:warp'];
+  if(key==='echo_zoom')return edits.echo_alpha>0||edits['offset:echo_alpha']>0;
+  return !!edits.rot||!!edits['offset:rot']||['zoom','sx','sy'].some(k=>!!edits['offset:'+k]||edits[k]!=null&&edits[k]!==1);
  }
  const milkInput=[{name:'milkInput',label:'Ganho de entrada do MilkDrop',min:0,max:3,step:.05,value:1,
   hint:'Ajusta o sinal que alimenta as equações deste visual sem mudar o volume da música.',group:'sound',unit:'×',bounded:true,detail:true}];
@@ -392,6 +589,8 @@ globalThis.PresetDetails=(()=>{
   ["layerSpread",["Separação dos planos","Abre ou comprime a pilha de faixas do espectro.","shader",""]],
   ["lookAhead",["Antecipação da curva","Direciona o olhar para mais longe na rota normal do fractal.","motion",""]],
   ["midSwing",["Balanço nos médios","Controla o deslocamento nos médios. Valores negativos invertem o sentido.","sound","×"]],
+  ["floorSpill",["Luz no piso","Realce o reflexo junto aos pés dos arcos sem clarear o topo. O brilho ainda acompanha o grave.","color","×"]],
+  ["opalSpectralGain",["Luz do fundo espectral","Realce os anéis atrás do cristal com o Fundo espectral ligado.","color","×"]],
   ["opalRise",["Elevação da órbita","Observe as facetas acima ou abaixo do centro do cristal.","motion",""]],
   ["orbitDrift",["Passeio do centro","Amplia a órbita do centro luminoso ou fixa o centro em zero.","motion","×"]],
   ["orbitStretch",["Compressão vertical","Aumente para achatar os arcos.","shader",""]],
@@ -444,6 +643,9 @@ globalThis.PresetDetails=(()=>{
  // inactive field leaves saved edits intact for when its parent is re-enabled.
  function visible(slug,name,o){
   const model=o.model??0;
+  if(globalThis.PutsPerformance?.visible(slug,name,o)===false)return false;
+  if(slug==='shader-opal'&&name==='uniform:opalSpectralGain')return !!(model&2);
+  if(slug==='shader-aperture-run'&&(name==='flightPace'||name==='cameraShake'))return !(model&2048);
   if(name==='hue'||name==='saturation'){
    if(slug==='zen-string-spiral')return !!o.dynamicColor||!!(model&4194304);
    if(slug==='motion-study-02')return !!o.dynamicColor||o['uniform:Arranjo']>0;
@@ -484,6 +686,7 @@ globalThis.PresetDetails=(()=>{
     if(name==='hilbertJitter')return (model&1020)===64&&!(model&8192)&&(!(model&523264)||!!(model&32768));
     break;
    case 'analog-rhythm':
+    if(name==='vuMask')return !o.shot||o.shot===1||o.shot===2;
     if(name==='analogInspect')return !!o.shot;
     if(o.shot&&o.analogInspect&&['still','duration','pan','blur','transition','activity','macro','orbit','panRange'].includes(name))return false;
     if(name==='focusDistance')return o.focalPlane===4;
@@ -499,6 +702,7 @@ globalThis.PresetDetails=(()=>{
     const moving=!!o.tubeCamera&&!o.tubeCalm;
     switch(name){
      case 'motion':return moving||['orbital','aquarium','magnetic','tunnel','fine'].includes(plate);
+     case 'vuMask':return plate==='studio'||plate==='nocturne';
      case 'tubeInspect':return !moving;
      case 'tubeMagnify':return moving||!!o.tubeInspect;
      case 'tubeRoute':case 'tubeShot':return moving;
@@ -569,7 +773,7 @@ globalThis.PresetDetails=(()=>{
   }
  }
  return {
-  visible,odysseyVisible,vfdHousing,vfdReadout,focusLabels,
+  visible,odysseyVisible,vfdHousing,vfdReadout,focusLabels,setAsasDefaults,asasCommon,createAsasMotion,createMotion,originalValues,motionModes,
   fieldsFor:key=>fields.get(key)??(key.startsWith('file:presets/milkdrop-')&&key!=='file:presets/milkdrop-mandelbox-explorer.js'?milkInput:[]),
   milkVisible,
   describe(key,name){

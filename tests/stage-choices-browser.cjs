@@ -136,7 +136,62 @@ const url='http://localhost:7777/';
   await page.locator('#quick-model [aria-label="Scope 76"]').click();
   await checkReset(true);
   assert(await reset.evaluate(el=>el.parentElement.classList.contains('preset-title-row')));
+  assert.equal(await page.locator('.model-step:visible').count(),0);
+
+  // Old links must no longer pin the trip or expose a world picker.
+  await open('quinta-fundicao&mundo=17');
+  await page.waitForFunction(()=>state.route?.length===10);
+  assert(!new URL(page.url()).searchParams.has('mundo'));
+  assert.equal(await page.locator('#model-picker button:visible').count(),0);
+  assert(await page.evaluate(()=>!Object.hasOwn(a.presetParams,'world')&&
+   new Set([state.root,...state.route].map(q=>q.world)).size===11));
+
+  // A long single selection stays compact, even when its label changes.
+  await open('zen-line-atlas');
+  const prev=page.locator('#variant-prev'),next=page.locator('#variant-next');
+  const choice=()=>summary.locator('strong').textContent();
+  assert.equal(await choice(),'Seda âmbar');
+  const left=await prev.boundingBox(),right=await next.boundingBox();
+  assert.equal(left.y,right.y);
+  assert(right.x+right.width-left.x<340);
+  for(const [button,key] of [[prev,'↑'],[summary,'↑ / ↓'],[next,'↓']]){
+   await button.hover();
+   await page.locator('#puts-control-hint:visible kbd').waitFor();
+   assert.equal(await page.locator('#puts-control-hint kbd').textContent(),key);
+  }
+  await next.click();
+  assert.equal(await choice(),'Cidade vertical');
+  assert.equal((await next.boundingBox()).x,right.x);
+  await page.keyboard.press('ArrowUp');
+  assert.equal(await choice(),'Seda âmbar');
+  await summary.click();
+  const variants=page.locator('#quick-model .variant-choice');
+  const silk=variants.first(),still=silk.locator('img');
+  await still.evaluate(img=>img.decode());
+  assert.equal(await silk.getAttribute('aria-label'),'Seda âmbar');
+  assert.equal(await still.getAttribute('alt'),'');
+  assert(!await silk.locator('span').isVisible());
+  await still.dispatchEvent('error');
+  assert(await silk.locator('span').isVisible(),'missing still restores the caption');
+  await variants.first().click();
+  await prev.click();
+  assert.equal(await choice(),await variants.last().getAttribute('aria-label'));
+  await page.keyboard.press('ArrowDown');
+  assert.equal(await choice(),'Seda âmbar');
+  assert.equal(await summary.getAttribute('aria-expanded'),'false');
+  await page.setViewportSize({width:320,height:568});
+  await open('motion-study-27&controls=quick');
+  await summary.click();
+  const rosette=page.locator('#quick-model [aria-label="Rosácea"]');
+  assert(await rosette.locator('svg[aria-hidden=true]').isVisible());
+  assert(!await rosette.locator('span').isVisible());
+  await rosette.click();
+  assert.equal(await choice(),'Rosácea');
+  assert(await summary.locator('strong').evaluate(el=>el.clientWidth>=el.scrollWidth));
+  const mobileRight=await next.boundingBox();
+  assert.equal(mobileRight.y,(await prev.boundingBox()).y);
+  assert(mobileRight.x+mobileRight.width<=320);
   assert.deepEqual(errors,[]);
-  console.log('OK: Opal, hover, persisted edits, filters, style, palette, undo, VFD disclosure, small screens and reset.');
+  console.log('OK: Opal, hover, persisted edits, filters, style, palette, undo, VFD, variant arrows, small screens and reset.');
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

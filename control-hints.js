@@ -16,7 +16,7 @@
     ['#track-picker,#fullscreen-track-picker', 'Escolher a fonte de áudio', 'sound', {
       detail: 'Use música do aparelho, rádios, microfone ou áudio do computador.'
     }],
-    ['#music-mute', 'Silenciar ou ligar o som', 'sound', {
+    ['#music-mute', el => el.dataset.icon==='play' ? 'Reproduzir' : 'Silenciar ou ligar o som', 'sound', {
       detail: 'Arraste no celular ou role a roda do mouse aqui para mudar o volume.'
     }],
     ['#music-volume', 'Ajustar o volume', 'range'],
@@ -27,8 +27,11 @@
     ['#radio-random', 'Sintonizar uma rádio aleatória', 'sound'],
     ['#radio-star', el => el.getAttribute('aria-pressed') === 'true' ? 'Remover dos favoritos' : 'Favoritar rádio', null],
     ['#relaxation-list button', el => el.getAttribute('aria-label'), 'sound'],
-    ['#deck-prev', 'Visual anterior', 'back', {keys: ['←']}],
-    ['#deck-next', 'Próximo visual', 'next', {keys: ['→']}],
+    ['#deck-prev', el => el.ariaLabel, 'back', {keys: ['←']}],
+    ['#deck-next', el => el.ariaLabel, 'next', {keys: ['→']}],
+    ['#variant-prev', el => el.ariaLabel, 'back', {keys: ['↑']}],
+    ['#variant-next', el => el.ariaLabel, 'next', {keys: ['↓']}],
+    ['.look-row:only-child .model-summary[aria-expanded=false]:has(+ #quick-model .variant-choice)', 'Trocar variante', 'open', {keys: ['↑ / ↓']}],
     ['#preset-prev', 'Visual anterior', 'back'],
     ['#preset-next', 'Próximo visual', 'next'],
     ['#quick-variation button[data-prismatic]', 'Prismática', 'prism', {
@@ -47,7 +50,7 @@
     }],
     ['#shuffle-mode', el => el.getAttribute('aria-label'), null, {
       detail: 'Alterne entre visual fixado e modo aleatório.',
-      keys: ['Espaço']
+      keys: ['Shift','Espaço']
     }],
     ['#settings-toggle', el => el.getAttribute('aria-label'), null, {
       detail: el => ['As variantes são sorteadas ao trocar de visual. Clique para escolher variantes e cores.', 'Clique para abrir todos os controles do visual e do som.', 'Clique para fechar os ajustes e voltar ao palco livre.'][el.dataset.settingsLevel]

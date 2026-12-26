@@ -21,7 +21,8 @@ globalThis.ControlStudio=(()=>{
  const pressed=(el,value)=>el.setAttribute('aria-pressed',String(!!value));
  const glyphs={
   undo:'M9 5 3 11l6 6M3 11h11q6 0 6 7',redo:'m15 5 6 6-6 6m6-6H10q-6 0-6 7',
-  close:'M6 6l12 12M18 6 6 18',reset:'M3 4v6h6M4 9a9 9 0 1 1 1 9',
+  global:'M22 12a10 10 0 1 1-20 0 10 10 0 1 1 20 0M2 12h20M12 2c-5 5-5 15 0 20 5-5 5-15 0-20',
+  basic:'M20 12H4m7-7-7 7 7 7',close:'M6 6l12 12M18 6 6 18',reset:'M3 4v6h6M4 9a9 9 0 1 1 1 9',
   mode:'M12 3 22 20H2Z M2 14 10 11 22 12 M10 11 22 16',
   palette:'M12 2C10 6 4 11 4 15a8 8 0 0 0 16 0c0-4-6-9-8-13ZM8 15q0 3 3 4',
   band:'M3 19V9m4 10V4m5 15V8m5 11V3m4 16v-7',
@@ -51,7 +52,7 @@ globalThis.ControlStudio=(()=>{
   if(!caption)b.replaceChildren();
   b.prepend(icon(key));return b;
  }
- const bar=node('div','cs-header'),name=node('strong'),nav=node('nav','cs-navigation'),body=node('div','cs-body'),footer=node('div','cs-footer');
+ const toolbar=node('div','cs-toolbar'),bar=node('div','cs-header'),nav=node('nav','cs-navigation'),body=node('div','cs-body'),footer=node('div','cs-footer');
  const versions=node('div','cs-versions'),note=node('span','cs-note');
  note.setAttribute('role','status');
  const back=action('undo','Desfazer','Volta um gesto inteiro, incluindo as duas dimensões de um ponto.',()=>travel(undo,redo));
@@ -73,23 +74,42 @@ globalThis.ControlStudio=(()=>{
   });
   announce('Visual restaurado');
  }
- const reset=action('reset','Restaurar padrão','Volta à variante, cores e ajustes originais deste visual. Mantém modo, cor do palco e som. Você pode desfazer.',()=>resetLook(false));
+ function resetGlobal(){
+  if(!look||comparing)return;
+  isolate(false);
+  change(()=>{
+   api.resetStage();
+   for(const id of inputIds){
+    const el=$(id);
+    const value=el.options?([...el.options].find(option=>option.defaultSelected)||el.options[0]).value:el.defaultValue;
+    if(el.value!==value)dispatch(el,value);
+   }
+   $('reduce-stage-motion').dispatchEvent(new Event('reset-motion'));
+   bands().forEach((b,i)=>writeBand(i,b.defaultLow,b.defaultHigh,1,true));
+   bandIndex=2;
+  });
+  announce('Ajustes globais restaurados');
+ }
+ const globalReset=action('reset','Restaurar ajustes globais','Restaura modo, cor e som para todos os visuais. Você pode desfazer.',resetGlobal);
+ const reset=action('reset','Restaurar este visual','Restaura apenas a variante e os ajustes deste visual. Você pode desfazer.',()=>resetLook(false));
+ globalReset.id='studio-reset-global';
+ reset.id='studio-reset';
+ for(const b of [globalReset,reset])b.append(node('span','','Restaurar'));
  quickReset.onclick=()=>{
   const focus=quickReset===document.activeElement;
   PresetSettings.closeChoices(true);
   resetLook(true);
   if(focus)$('settings-toggle').focus({preventScroll:true});
  };
- reset.id='studio-reset';reset.append(node('span','','Padrão'));
  reset.setAttribute('aria-keyshortcuts','R');
  const intro=node('div','cs-intro'),heading=node('div','cs-heading');
  const title=node('h2','','Configurações avançadas');
  title.id='cs-title';
  title.prepend(icon('filter'));
- const basic=button('mudar para configurações básicas','Volta às variantes e cores sem perder seus ajustes.',null);
+ const basic=action('basic','Modo simples','Volta às variantes e cores sem perder seus ajustes.',null,true);
  basic.id='studio-basic';
  basic.setAttribute('aria-controls','quick-look model-picker');
- heading.append(title,basic);
+ heading.append(title,close);
  const welcome=node('section','cs-welcome');
  const welcomeActions=node('div','cs-welcome-actions');
  const welcomeKey='putsputs-controls-intro';
@@ -110,7 +130,8 @@ globalThis.ControlStudio=(()=>{
  const vary=action('vary','Variar','Sorteia os valores desbloqueados desta aba. Desfaça para voltar.',randomize,true);
  vary.id='studio-vary';
  const varyKey=node('kbd','','⇧ R');varyKey.setAttribute('aria-hidden','true');vary.append(varyKey);
- bar.append(name,back,next,reset,vary,close);
+ bar.append(back,next,vary);
+ toolbar.append(basic,bar);
  const saveVersion=action('save','Salvar','Guarda este visual e os ajustes globais no navegador.',saveSnapshot,true);
  const compare=action('compare','Comparar','Segure para comparar com a versão selecionada. Solte para voltar.',null,true);
  compare.classList.add('cs-compare');
@@ -131,7 +152,7 @@ globalThis.ControlStudio=(()=>{
  compact.addEventListener('change',()=>{folded=compact.matches;showShelf();});
  versionBar.append(shelf,note,compare,saveVersion);
  footer.append(versionBar,versions);
- root.append(intro,bar,nav,body,footer);
+ root.append(intro,toolbar,nav,body,footer);
  function installResize(){
   const grip=node('div','cs-resize'),sheet=matchMedia('(max-width:759px)');
   grip.setAttribute('role','separator');grip.tabIndex=0;
@@ -199,7 +220,8 @@ globalThis.ControlStudio=(()=>{
   tab=key;soundView=view;store(scopeKey()+':tab',tab);
   build(true);
  }
- const globalIds=['stage-palette','stage-tint','stage-lighting','stage-tempo','visual-brightness','visual-speed','gain','smooth','amplitude-scale','amplitude-curve','band-layout','band-ceiling','reduce-stage-motion'];
+ const inputIds=['visual-brightness','visual-speed','gain','smooth','amplitude-scale','amplitude-curve','band-layout','band-ceiling'];
+ const globalIds=['stage-palette','stage-tint','stage-lighting','stage-tempo',...inputIds,'reduce-stage-motion'];
  const bands=()=>Object.values(engine?.groups||{});
  const scopeKey=()=> 'puts-controls-v1:'+look.key;
  const controlsValue=el=>el.type==='checkbox'?el.checked:el.value;
@@ -211,7 +233,16 @@ globalThis.ControlStudio=(()=>{
  }
  function snapshot(){
   return {...api.capture(),milk:{...look.values.milkAdjustments},globals:Object.fromEntries(globalIds.map(id=>[id,controlsValue($(id))])),
+   followSystemMotion:$('reduce-stage-motion').hasAttribute('data-follow-system'),
    bands:bands().map(b=>[b.low,b.high,b.gain,b.enabled]),bandIndex};
+ }
+ // Only export the settings of the current look, never the saved library or history.
+ function feedbackSettings(){
+  if(!api)return;
+  const {model,values,journey,milk,globals,bands,stage}=snapshot();
+  const controls={...globals,'render-quality':$('render-quality').value,fft:$('fft').value};
+  const {style,levels,ditherPattern,ditherCount}=stage;
+  return {model,parameters:values,journey,milk,controls,bands,stage:{style,levels,ditherPattern,ditherCount}};
  }
  function apply(data,persist=true){
   if(!data)return;
@@ -222,7 +253,13 @@ globalThis.ControlStudio=(()=>{
    Object.assign(values,MilkDrop.normalizeControls(data.milk));
   }
   for(const [id,value] of Object.entries(data.globals)){
-   if(!globalIds.includes(id)||controlsValue($(id))===value)continue;
+   if(!globalIds.includes(id))continue;
+   if(persist&&id==='reduce-stage-motion'&&data.followSystemMotion!=null){
+    if(data.followSystemMotion)$(id).dispatchEvent(new Event('reset-motion'));
+    else dispatch($(id),value);
+    continue;
+   }
+   if(controlsValue($(id))===value)continue;
    dispatch($(id),value,persist||id==='band-layout'||id==='band-ceiling');
   }
   bandIndex=data.bandIndex??0;
@@ -243,6 +280,8 @@ globalThis.ControlStudio=(()=>{
    // never while dragging or typing in the input.
    if(slug==='shader-saturn'&&tab==='filter')redraw||=!!before.values.iceDust!==!!look.values.iceDust;
    if(slug==='analog-rhythm'&&tab==='motion')redraw||=!!before.values.activity!==!!look.values.activity;
+   const when=globalThis.PutsPerformance?.profileFor(look.key)?.when;
+   if(when)redraw||=Object.values(when).some(rule=>Object.keys(rule).some(k=>before.values[k]!==look.fieldValue(k)));
   }
   syncReset();
   redraw?build():sync();
@@ -355,12 +394,13 @@ globalThis.ControlStudio=(()=>{
    if(root.contains(document.activeElement)&&document.activeElement.matches('input'))document.activeElement.blur();
    b.setPointerCapture(e.pointerId);fn(true);
   };
-  b.onlostpointercapture=b.onblur=()=>fn(false);
+  b.onlostpointercapture=b.onpointerup=b.onblur=()=>fn(false);
   b.onkeydown=e=>{if(e.key===' '||e.key==='Enter'){e.preventDefault();fn(true);}};
-  b.onkeyup=()=>fn(false);
+  b.onkeyup=e=>{if(e.key===' '||e.key==='Enter')fn(false);};
  }
  hold(compare,preview);
- window.addEventListener('blur',()=>{preview(false);isolate(false);});
+ let releaseCue;
+ window.addEventListener('blur',()=>{releaseCue?.();preview(false);isolate(false);});
  function persistMilk(){if(look.milkdrop)store(scopeKey()+':milk',look.values.milkAdjustments||{});}
  let entryMotion;
  function syncReset(){
@@ -373,6 +413,7 @@ globalThis.ControlStudio=(()=>{
   $(id).addEventListener('change',()=>queueMicrotask(syncReset));
  }
  function attach(nextLook){
+  releaseCue?.();
   preview(false);isolate(false);gesture=null;pendingShot=null;testSignal=false;
   look=nextLook;api=look.controls;slug=api.slug;
   entryMotion={'visual-speed':$('visual-speed').value,'visual-brightness':$('visual-brightness').value};
@@ -384,6 +425,7 @@ globalThis.ControlStudio=(()=>{
   if(open){drawVersions();build(true);}
  }
  function show(value){
+  if(!value)releaseCue?.();
   if(value)resizePanel();
   if(!value){welcome.hidden=true;document.body.removeAttribute('data-narrow-stage');}
   else if(!open){
@@ -394,7 +436,7 @@ globalThis.ControlStudio=(()=>{
    }
   }
   open=value;
-  if(!open){testSignal=false;preview(false);isolate(false);finish();scrolls[locationKey()]=body.scrollTop;plot=null;clearTimeout(watchMilk);body.replaceChildren();return;}
+  if(!open){testSignal=false;preview(false);isolate(false);finish();scrolls[locationKey()]=body.scrollTop;plot=null;motionMeters=[];clearTimeout(watchMilk);body.replaceChildren();return;}
   if(look){drawVersions();build(true);}
  }
  function sync(){
@@ -460,27 +502,39 @@ globalThis.ControlStudio=(()=>{
  }
  function numeric(f,get,write,tip,group=body){
   const {name,label,step,min,max}=f,unit=f.unit||'';
+  const rotary=f.rotary;
   let scale=scaleFor(f);
   const display=v=>f.computed?.()?fmt(+v.toFixed(4)):fmt(v);
   const box=node('div','cs-number'),head=node('div','cs-line');
-  box.dataset.param=name;
+  if(!f.child)box.dataset.param=name;
   const title=hint(node('strong','',label),label,tip);
   const text=hint(node('input','cs-input'),label,tip);text.type='text';text.inputMode='decimal';text.autocomplete='off';
   const entry=node('label','cs-value');entry.append(text,node('span','',unit),icon('pencil'));
-  const initial=()=>f.defaultForSelection?.()??f.value;
-  const reset=action('reset','Restaurar '+label,'',()=>change(()=>write(scale.normalize(initial())),false));
+  const osc=!f.child&&look.modulator?.accepts(name)?look.modulator:null;
+  const initial=()=>f.defaultForSelection?.()??(osc?look.defaults[name]:f.value);
+  const reset=action('reset','Restaurar '+label,'',()=>change(()=>{
+   write(scale.normalize(initial()));
+   if(osc)osc.set(name,osc.defaults()[name]);
+  },false));
   const lock=action('unlock','Bloquear '+label,'Protege este valor ao usar Variar.',()=>{
    if(locked.has(name))locked.delete(name);else locked.add(name);
    sync();
   });
   const zone=node('span','cs-zone');zone.setAttribute('aria-live','polite');
-  head.append(title,zone,lock,reset,entry);
+  head.append(title,zone);
+  if(!f.child)head.append(lock);
+  head.append(reset,entry);
   const track=node('div','cs-track'),rail=hint(node('input'),label,tip);
   if(name==='visual-speed')rail.setAttribute('aria-keyshortcuts','- +');
   Object.assign(rail,{type:'range',min:0,max:10000,step:1,dir:'ltr'});
   const rule=node('div','cs-ticks');rule.classList.toggle('cs-signed',min<0&&scale.open);
   rule.classList.toggle('cs-bounded',!scale.open);
   track.append(rule,rail);
+  if(rotary){
+   box.classList.add('cs-rotary');
+   track.classList.add('cs-dial');
+   track.append(node('span','cs-needle'));
+  }
   const picks=node('div','cs-picks');
   let suggestions=[],limits;
   function updateScale(){
@@ -494,15 +548,17 @@ globalThis.ControlStudio=(()=>{
    }
    picks.replaceChildren();
    for(const mark of track.querySelectorAll('i'))mark.remove();
-   suggestions=scale.picks.map(v=>{
+   suggestions=(f.child?[]:scale.picks).map(v=>{
     const b=button(fmt(v)+unit,tip,()=>change(()=>write(v),false));
     b.dir='ltr';picks.append(b);
     const mark=node('i');mark.style.left=scale.position(v)*100+'%';track.append(mark);
     return [b,v];
    });
-   const [lo,hi]=bounds??[min,max];
+   const [lo,hi]=bounds??(f.yolo?[f.yolo.min,f.yolo.max]:[min,max]);
    const range=(scale.open?'Faixa sugerida de ':'De ')+fmt(lo)+unit+' a '+fmt(hi)+unit+'.';
-   rail.dataset.choiceHint=tip+' '+range+' Segure Shift para ajuste fino.';
+   const limit=f.yolo?' Limites de '+fmt(min)+unit+' a '+fmt(max)+unit+'.':'';
+   rail.dataset.choiceHint=tip+' '+range+limit+' Segure Shift para ajuste fino.';
+   if(f.section||osc)text.dataset.choiceHint=rail.dataset.choiceHint;
   }
   function update(){
    const v=get();if(!Number.isFinite(v))return;
@@ -511,17 +567,18 @@ globalThis.ControlStudio=(()=>{
    text.style.width=clamp(text.value.length+1,4,11)+'ch';
    rail.value=Math.round(scale.position(v)*10000);
    rule.style.setProperty('--pos',rail.value/100+'%');
+   if(rotary)track.style.setProperty('--angle',v+'deg');
    rail.setAttribute('aria-valuetext',display(v)+unit);
    const z=scale.zone(v),message=z===2?'YOLO':z===1?tr('Aceitável'):'';
    if(message!==zone.textContent)zone.textContent=message;
-   box.dataset.zone=z;reset.disabled=v===scale.normalize(initial());
+   box.dataset.zone=z;reset.disabled=v===scale.normalize(initial())&&(!osc||osc.matchesField(name));
    if(!name.startsWith('milk:'))reset.dataset.choiceHint='Volta a '+fmt(scale.normalize(initial()))+unit+' sem alterar os demais controles.';
    const held=locked.has(name);
    if(lock.getAttribute('aria-pressed')!==String(held)){pressed(lock,held);lock.replaceChildren(icon(held?'lock':'unlock'));}
    for(const [b,pick] of suggestions)pressed(b,Math.abs(pick-v)<1e-8);
   }
   updaters.push(update);
-  randoms.push({name,box,apply:()=>{
+  if(!f.child)randoms.push({name,box,apply:()=>{
    let value=scale.value((min<0?.15:.1)+Math.random()*.65);
    const other=name==='spin'?'charge':name==='charge'?'spin':null;
    if(other&&slug==='relativistic-odyssey'&&locked.has(other))value=api.limitPartner(look.fieldValue(other),value);
@@ -553,6 +610,14 @@ globalThis.ControlStudio=(()=>{
   let pointer,start,origin,touch;
   function slide(e){
    const r=rail.getBoundingClientRect(),x=(e.clientX-r.left-6)/(r.width-12);
+   if(rotary){
+    const dx=e.clientX-r.left-r.width/2,dy=e.clientY-r.top-r.height/2;
+    if(Math.hypot(dx,dy)<4)return;
+    const angle=Math.atan2(dx,-dy)*180/Math.PI;
+    const tick=e.shiftKey?1:step;
+    const degrees=min===0&&angle<0?angle+360:angle;
+    return send(Math.round(degrees/tick)*tick);
+   }
    let pos=e.shiftKey?start+(x-origin)*.1:x;
    if(!e.shiftKey){
     const snap=scale.picks.find(p=>Math.abs(scale.position(p)-pos)<.007);
@@ -566,6 +631,7 @@ globalThis.ControlStudio=(()=>{
    pointer=e.pointerId;rail.setPointerCapture(pointer);
    const r=rail.getBoundingClientRect();origin=(e.clientX-r.left-6)/(r.width-12);
    start=scale.position(get());touch=e.pointerType==='touch';
+   if(rotary){begin();slide(e);return;}
    if(touch)return;
    begin();if(Math.abs(origin-start)>.016)slide(e);
   };
@@ -587,10 +653,76 @@ globalThis.ControlStudio=(()=>{
   rail.onkeydown=e=>{
    if(!e.key.startsWith('Arrow'))return;
    e.preventDefault();e.stopPropagation();
-   send(+(get()+(/Up|Right/.test(e.key)?step:-step)*(e.shiftKey&&step!==1?.1:1)).toPrecision(10));finish();
+   let next=get()+(/Up|Right/.test(e.key)?step:-step)*(e.shiftKey&&step!==1?.1:1);
+   if(rotary&&(next>max||next<min))next+=next<min?360:-360;
+   send(+next.toPrecision(10));finish();
   };
-  box.append(head,track,picks);group.append(box);
+  box.append(head,track);
+  if(!f.child)box.append(picks);
+  if(osc)motionControl(f,box);
+  group.append(box);
   return box;
+ }
+ // Show the authored base on the slider, and the current sample beside
+ // the waveform. Build the extra controls only when they are needed.
+ let motionMeters=[],meterTime=0;
+ function motionControl(f,box){
+  const osc=look.modulator,{name,label}=f;
+  const row=node('div','cs-motion-row'),select=hint(node('select','cs-motion-mode'),'Movimento de '+label,
+   'O controle principal define a base. Escolha uma onda ou use iTime para avançar continuamente.');
+  for(const [value,caption] of Object.entries({fixed:'Fixo',...PresetDetails.motionModes})){
+   const option=node('option','',caption);option.value=value;select.append(option);
+  }
+  const live=node('span','cs-motion-live'),panel=node('div','cs-motion-panel');
+  const help=node('small');
+  const source=node('label');source.append(node('span','','Movimento'),select);
+  row.append(source,live);box.append(row,panel);
+  const get=()=>osc.read()[name];
+  const range=(f.suggested??f).max-(f.suggested??f).min;
+  const amplitude=f.rotary?45:f.step===1?Math.max(1,Math.round(range/8)):
+   +Math.min(range/4,Math.max(f.step,Math.abs(f.factoryValue??f.value)/2)).toPrecision(3);
+  const base={amplitude,period:4,phase:0};
+  let previous,built=false;
+  select.onchange=()=>change(()=>{
+   const mode=select.value;
+   const next=previous??(mode==='iTime'?{...base,amplitude:1,period:1}:base);
+   osc.set(name,mode==='fixed'?null:{...next,mode});
+  },false);
+  function buildMotion(){
+   built=true;
+   const extent=Math.max(range/2,amplitude*2);
+   const inputs=[
+    {key:'amplitude',label:'Amplitude',unit:f.unit,min:-1e7,max:1e7,step:Math.min(.01,f.step),yolo:{min:-extent,max:extent}},
+    {key:'period',label:'Período',unit:' s',min:.05,max:100000,step:.01,yolo:{min:.05,max:12}},
+    {key:'phase',label:'Fase',unit:'°',min:-180,max:180,step:1,rotary:true}
+   ];
+   for(const item of inputs){
+    const key=item.key;
+    const field={...item,name:name+'-'+key,child:true,section:f.section||'motion',bounded:true,value:base[key]};
+    const child=numeric(field,()=>get()?.[key]??base[key],v=>{
+     if(get())osc.set(name,{...get(),[key]:v});
+    },item.label+' · '+label,panel);
+    child.dataset.motion=key;
+   }
+   panel.append(help);
+   motionMeters.push(()=>{
+    if(panel.hidden||box.closest('details:not([open])'))return;
+    const text='→ '+fmt(+osc.value(name).toFixed(5))+(f.unit||'');
+    if(live.textContent!==text)live.textContent=text;
+   });
+  }
+  updaters.push(()=>{
+   const m=get();
+   select.value=m?.mode??'fixed';
+   panel.hidden=live.hidden=!m;
+   row.classList.toggle('is-active',!!m);
+   if(!m)return;
+   previous=m;
+   if(!built)buildMotion();
+   live.textContent='→ '+fmt(+osc.value(name).toFixed(5))+(f.unit||'');
+   const grid=name==='terrainRate'||name==='terrainBands';
+   help.textContent=tr(m.mode==='iTime'?'iTime soma a amplitude à base a cada período, sem repetir.':'O valor oscila em torno da base. O período define a duração de uma volta.')+(grid?' '+tr('A grade do terreno é atualizada a até 10 Hz.'):'');
+  });
  }
  const shortNames={cintilancia:'Cintilação',dobra:'Dobra',orbita:'Órbita',iridescencia:'Iridescência',foco:'Foco',desfoque:'Desfoque',torcao:'Torção',Memoria:'Memória',escala:'Escala',tensao:'Tensão',Ampliacao:'Ampliação',Sintonia:'Sintonia',Duracao:'Duração do plano'};
  const fieldName=f=>f.name.replace(/^uniform:/,'');
@@ -620,6 +752,148 @@ globalThis.ControlStudio=(()=>{
   if(/^(motion|still|duration|Duracao|speed|delay|transition|flight|holdEnd|fallDuration|shotDuration|camera|tubeCamera|analogInspect|tubeInspect|tubeShot|tubeRoute|tubeMagnify|tubeZoom|pan|panRange|activity|pace|stitchSpeed|drift|growth|mutation|propagation)$/i.test(key))return 'motion';
   return 'shader';
  }
+ // Keep the full visual together on Shader, with the usual filtered
+ // shortcuts on the other tabs. Remember expansions during undo and reset.
+ const sectionsOpen=new Map();
+ let updateSections;
+ function sectionActions(){
+  const actions=node('div','cs-section-actions');
+  function toggleAll(open){
+   for(const group of body.querySelectorAll('.cs-visual-section')){
+    group.open=open;
+    sectionsOpen.set(slug+'/'+tab+'/'+group.dataset.section,open);
+   }
+   sync();
+  }
+  const expand=button('Expandir tudo','Abre todos os grupos desta aba.',()=>toggleAll(true));
+  const collapse=button('Recolher tudo','Fecha todos os grupos desta aba.',()=>toggleAll(false));
+  actions.append(expand,collapse);body.append(actions);
+  function update(){
+   expand.disabled=!body.querySelector('.cs-visual-section:not([open])');
+   collapse.disabled=!body.querySelector('.cs-visual-section[open]');
+  }
+  updaters.push(update);
+  return update;
+ }
+
+ function visualSection(title,expanded=tab!=='shader'||title==='Asas'){
+  const key=slug+'/'+tab+'/'+title;
+  const wrap=node('details','cs-visual-section');
+  wrap.dataset.section=title;
+  wrap.open=sectionsOpen.get(key)??expanded;
+  const label=node('summary'),marker=node('i'),caption=node('strong','',title);
+  const count=node('span','cs-count');
+  label.append(marker,caption,count);
+  const content=node('div','cs-section-fields');
+  wrap.append(label,content);body.append(wrap);
+  wrap.ontoggle=()=>{
+   if(!wrap.isConnected)return;
+   sectionsOpen.set(key,wrap.open);
+   updateSections?.();
+   vary.disabled=!randoms.some(canVary);
+  };
+  return {content,count};
+ }
+ function asasControls(fields){
+  // Common speed and grade controls are part of the same visual reference.
+  const order=['Tempo','Asas','Óptica das asas','Terreno','Névoa','Ondas','Vértices e malha','Dissolução e glitter','Cintilância','Cor e luz'];
+  for(const title of order){
+   const entries=fields.filter(field=>field.section===title);
+   if(!entries.length)continue;
+   const group=visualSection(title);
+   group.count.textContent=entries.length;
+   for(const field of entries)simpleField(field,group.content);
+  }
+ }
+ const localProject=location.origin==='http://localhost:7777';
+ const referenceUrl='/__putsputs__/asas-defaults';
+ let references=null,referenceBusy=false;
+ function setProjectReference(values){
+  globalThis.PutsAsasDefaults=values;
+  PresetDetails.setAsasDefaults(values);
+  for(const field of look.fields)if(field.section)look.defaults[field.name]=field.value;
+  syncReset();
+ }
+ function asasReferences(){
+  const {content,count}=visualSection('Padrões');
+  const fields=look.fields.filter(f=>f.section);
+  const current=()=>{
+   const values=Object.fromEntries(fields.map(f=>[f.name,look.fieldValue(f.name)]));
+   const mods=look.modulator.read();
+   if(Object.keys(mods).length)values.modulations=mods;
+   return values;
+  };
+  const factory=Object.fromEntries(fields.map(f=>[f.name,f.factoryValue]));
+  const matches=values=>!!values&&look.modulator.matches(values.modulations)&&fields.every(f=>look.fieldValue(f.name)===values[f.name]);
+  const status=node('small','cs-profile-status');
+  status.setAttribute('role','status');
+  const options=node('div','cs-profile-grid');
+  const restore=(label,tip,values)=>{
+   const b=button(label,tip,()=>change(()=>api.applyReference(values()),false));
+   b.dataset.profile=label;
+   options.append(b);
+   updaters.push(()=>{
+    b.disabled=!values()||referenceBusy;
+    pressed(b,matches(values()));
+   });
+  };
+  restore('Fábrica','Carrega os valores originais. Não altera as referências salvas.',()=>factory);
+  if(localProject)restore('Gabriel','Carrega a última referência salva neste projeto.',()=>references?.gabriel);
+  restore('PutsPuts','Carrega os valores definidos para a próxima publicação.',()=>globalThis.PutsAsasDefaults??factory);
+  content.append(options,status);
+  function summary(){
+   count.textContent=globalThis.PutsAsasDefaults?'PutsPuts':'Fábrica';
+  }
+  summary();
+  if(!localProject)return;
+  const actions=node('div','cs-profile-actions');
+  const save=button('Salvar Gabriel','Guarda os ajustes deste visual no projeto local. A versão anterior fica em backup.',()=>request('save'));
+  const promote=button('Usar Gabriel como padrão','Grava a referência Gabriel como padrão do projeto. O site só muda na próxima publicação.',()=>request('promote'));
+  const original=button('Restaurar fábrica no projeto','Volta ao padrão original no projeto, mantendo a referência Gabriel.',()=>request('factory'));
+  actions.append(save,promote,original);content.append(actions);
+  const help=node('small','','Salvar guarda os ajustes deste visual no computador. Mudar o padrão prepara a próxima publicação do PutsPuts.');
+  content.append(help);
+  updaters.push(()=>{
+   save.disabled=referenceBusy||!references||matches(references.gabriel);
+   promote.disabled=referenceBusy||!references?.gabriel||!matches(references.gabriel)||matches(references.putsputs);
+   original.disabled=referenceBusy||!references?.putsputs;
+   original.hidden=!references?.putsputs;
+  });
+  async function request(action){
+   if(referenceBusy)return;
+   referenceBusy=true;sync();
+   status.textContent=tr(action?'Salvando…':'Carregando…');
+   try{
+    const options=action?{method:'POST',headers:{'Content-Type':'application/json'},
+     body:JSON.stringify({action,revision:references.revision,values:action==='save'?current():undefined})}:{};
+    const response=await fetch(referenceUrl,{...options,cache:'no-store'});
+    if(response.status===409){
+     references=null;
+     throw Error('Outra janela alterou os padrões. Recarregue a referência antes de salvar.');
+    }
+    if(!response.ok)throw Error('Não foi possível acessar os padrões do projeto.');
+    references=await response.json();
+    if(slug!=='asas-de-luz'){
+     globalThis.PutsAsasDefaults=references.putsputs;
+     PresetDetails.setAsasDefaults(references.putsputs);
+     return;
+    }
+    setProjectReference(references.putsputs);
+    summary();
+    status.textContent=tr(action==='save'?'Gabriel salvo no projeto local.':action==='promote'?'Gabriel definido como padrão do PutsPuts.':action==='factory'?'Padrão de fábrica restaurado no projeto.':references.gabriel?'Referência Gabriel disponível.':'Gabriel ainda não foi salvo.');
+    if(action)announce(status.textContent);
+   }catch(error){
+    status.textContent=tr(error.message);
+    status.append(button('Recarregar','Busca as referências sem alterar o visual.',()=>request()));
+   }finally{
+    referenceBusy=false;
+    if(slug==='asas-de-luz')sync();
+   }
+  }
+  if(!references&&!referenceBusy)request();
+  else if(references)status.textContent=tr(references.gabriel?'Referência Gabriel disponível.':'Gabriel ainda não foi salvo.');
+ }
+
  function navigation(){
   const names={mode:'Modo',palette:'Cor',sound:'Som',shader:look.milkdrop?'MilkDrop':'Shader',motion:'Animação',color:'Luz',filter:'Filtros'};
   const tips={
@@ -639,15 +913,20 @@ globalThis.ControlStudio=(()=>{
    names.shader='Fábrica';
    tips.shader='Ajuste a atividade da fábrica e o ciclo de luz.';
   }
-  for(const [title,keys] of [['Global',globalPanels],['Visual',localPanels]]){
+  const name=saturn()?tr('Saturno'):$('preset').selectedOptions?.[0]?.textContent?.split(' · ').at(-1)||slug;
+  for(const [scope,label,keys,restore] of [['global',tr('Global'),globalPanels,globalReset],['shader',name,localPanels,reset]]){
+   const section=node('section','cs-scope'),head=node('div','cs-scope-head'),title=node('h3');
+   section.dataset.scope=scope;
+   title.id='cs-'+scope+'-title';
+   title.append(icon(scope),label);
+   head.append(title,restore);
    const row=node('div','cs-nav');
-   row.setAttribute('role','group');row.setAttribute('aria-label',tr(title));
-   row.append(hint(node('span','',title),title,keys===globalPanels?'Vale para todos os visuais.':'Fica salvo só neste visual.'));
+   row.setAttribute('role','group');row.setAttribute('aria-labelledby',title.id);
    for(const key of keys){
     const b=button(names[key],tips[key],()=>navigate(key));
     b.dataset.tab=key;pressed(b,key===tab);b.prepend(icon(key));row.append(b);
    }
-   nav.append(row);
+   section.append(head,row);nav.append(section);
   }
  }
  function optionRows(selectedValues){
@@ -688,7 +967,7 @@ globalThis.ControlStudio=(()=>{
    if(key==='saturnTrip')block.append(node('small','cs-trip-tip',rows.find(r=>r.isOn())?.tip));
   }
  }
- function simpleField(f){
+ function simpleField(f,group=body){
   const label=titleFor(f),tip=description(f);
   const get=()=>look.fieldValue(f.name),write=v=>api.set(f,v);
   if(f.options){
@@ -706,12 +985,12 @@ globalThis.ControlStudio=(()=>{
    const disabled=look.fieldValue('quality')===4||look.fieldValue('supersample')>0;
    choices(label,[{label:'Desligada',value:0},{label:'Ligada',value:1,disabled}],()=>disabled?0:get(),write,disabled?'Desative o supersampling e saia de Cinematic para usar resolução dinâmica.':tip).dataset.group=f.name;
   }else{
-   const unit=f.unit??(f.name==='ringSpeed'?' m/s':f.name==='hue'?'°':/\(ms\)/.test(label)?' ms':/\(s\)|Duração/.test(label)?' s':/^(lensZoom|motion|light|reactivity|saturation|iceFog|iceDust|uniform:cintilancia|uniform:orbita)$/.test(f.name)?'×':'');
+   const unit=f.unit??(globalThis.PutsPerformance?.rotary(f)?'°':f.name==='ringSpeed'?' m/s':f.name==='hue'?'°':/\(ms\)/.test(label)?' ms':/\(s\)|Duração/.test(label)?' s':/^(lensZoom|motion|light|reactivity|saturation|iceFog|iceDust|uniform:cintilancia|uniform:orbita)$/.test(f.name)?'×':'');
    if(f.name==='uniform:Sintonia'){
     choices('Sintonia',[{label:'Capturar pico',value:0},{label:'Fixar',value:1}],()=>Number(get()>0),v=>write(v?440:0),tip);
     if(!get())return;
     numeric({...f,label,min:1,value:440,log:true,bounded:true,unit:' Hz',suggestions:[60,220,440,1000]},get,write,tip);
-   }else numeric({...f,suggestions:f.suggestions??(['uniform:orbita','uniform:cintilancia'].includes(f.name)?[0,.5,1,1.5]:undefined),label:label.replace(/ \((?:m?s|m\/s)\)$/,''),unit},get,write,tip);
+   }else numeric({...f,rotary:globalThis.PutsPerformance?.rotary(f)??f.rotary,suggestions:f.suggestions??(['uniform:orbita','uniform:cintilancia'].includes(f.name)?[0,.5,1,1.5]:undefined),label:label.replace(/ \((?:m?s|m\/s)\)$/,''),unit},get,write,tip,group);
   }
  }
  function stageField(id,label,tip,unit='×',factor=1){
@@ -813,6 +1092,99 @@ globalThis.ControlStudio=(()=>{
    }
   });updaters.push(paint);
  }
+ // Mount a field only once in the current tab. Move existing widgets with
+ // their handlers intact and reuse the same editing API across all tabs.
+ const milkCues=new WeakMap();
+ function performanceSection(){
+  const profile=globalThis.PutsPerformance?.selection(look);
+  if(!profile)return;
+  const boxes=new Map([...body.querySelectorAll('[data-param]')].map(box=>[box.dataset.param,box]));
+  const values={...look.values,model:look.options.value};
+  const fields=new Map(look.fields.map(f=>[f.name,f]));
+  const chosen=[];
+  for(const name of profile.lead){
+   const f=fields.get(name);
+   let box=boxes.get(name);
+   if(!box&&f&&!f.options&&!f.factory&&name!=='reactivity'){
+    if(!PresetDetails.visible(slug,name,values))continue;
+    if(slug==='relativistic-odyssey'&&!PresetDetails.odysseyVisible(name,values))continue;
+    const quick=api.controls.find(c=>c.field===f);
+    if(quick?.input.parentElement.hidden||!quick&&!f.detail&&slug!=='relativistic-odyssey')continue;
+    simpleField(slug==='relativistic-odyssey'&&!quick?{...f,bounded:true}:f);
+    box=body.lastElementChild;
+    if(box?.dataset.param!==name)continue;
+   }
+   if(box&&!chosen.includes(box))chosen.push(box);
+  }
+  if(chosen.length){
+   const wings=slug==='asas-de-luz'?body.querySelector('[data-section="Asas"] .cs-section-fields'):null;
+   const group=wings?{content:wings}:visualSection('Ao vivo',true);
+   const wrap=group.content.parentNode;
+   if(!wings)body.prepend(wrap);
+   const header=document.createDocumentFragment();
+   if(profile.tip)header.append(node('small','cs-gesture',profile.tip));
+   const pads=node('div','cs-pads');
+   for(const control of chosen){
+    const target=milkCues.get(control);
+    const lead=target?.field??fields.get(control.dataset.param);
+    if(!target&&!look.modulator?.canHold(lead?.name))continue;
+    const label=tr(titleFor(lead)),action=profile.accent?.[lead.name];
+    const osc=target??look.modulator;
+    const value=Number.isFinite(action)?fmt(action)+(lead.unit??''):
+     action?.delta!=null?(action.delta>0?'+':'')+fmt(action.delta):action?.invert?tr('Inverter o giro'):'';
+    const instruction=tr('Segure')+(value?' · '+value:'');
+    const cue=button('', 'Solte para voltar ao valor anterior sem gravar o gesto.',()=>{},'cs-cue');
+    cue.setAttribute('aria-label',tr('Segure')+' · '+label+(value?' · '+value:''));
+    cue.append(node('span','',label),node('b','',instruction));
+    cue.dataset.cue=lead.name;
+    const release=()=>{
+     if(releaseCue!==release)return;
+     osc.hold();releaseCue=null;pressed(cue,false);
+    };
+    updaters.push(()=>{
+     cue.hidden=control.hidden;
+     if(cue.hidden)release();
+    });
+    pressed(cue,false);
+    hold(cue,on=>{
+     if(!on)return release();
+     if(gesture||comparing||releaseCue||!cue.isConnected||cue.hidden)return;
+     const move=target&&action!==undefined?action:PutsPerformance.accent(lead,osc.value(lead.name),look.key);
+     osc.hold(lead.name,move);
+     releaseCue=release;pressed(cue,true);
+    });
+    cue.onpointercancel=release;
+    wrap.addEventListener('toggle',()=>{if(!wrap.open)release();});
+    pads.append(cue);
+   }
+   if(pads.childElementCount)header.append(pads);
+   group.content.prepend(header);
+   if(wings)return;
+   group.content.append(...chosen);
+   updaters.push(()=>{
+    const n=chosen.filter(box=>!box.hidden).length;
+    wrap.hidden=!n;group.count.textContent=n;
+   });
+  }
+  if(!look.milkdrop)return;
+  const buckets=new Map();
+  for(const [name,box] of boxes){
+   if(!name.startsWith('milk:')||chosen.includes(box))continue;
+   const key=name.slice(5);
+   const title=key.startsWith('wave_')?'Onda':key.startsWith('echo_')?'Eco':
+    /^(dx|dy|sx|sy|cx|cy)$/.test(key)?'Posição e escala':key.startsWith('warp')?'Distorção':'Rastro e luz';
+   if(!buckets.has(title))buckets.set(title,[]);
+   buckets.get(title).push(box);
+  }
+  for(const [title,items] of buckets){
+   const {content,count}=visualSection(title,title==='Rastro e luz');
+   content.append(...items);
+   updaters.push(()=>{
+    const n=items.filter(box=>!box.hidden).length;
+    content.parentNode.hidden=!n;count.textContent=n;
+   });
+  }
+ }
  function milkControls(){
   const info=MilkDrop.liveControls.get(look.values);
   if(!info?.frame){watchMilk=setTimeout(()=>{if(open&&tab==='shader')build();},400);return;}
@@ -840,7 +1212,7 @@ globalThis.ControlStudio=(()=>{
    ['gammaadj','Luz de saída',0,3,.01,'Intensifica a imagem na composição padrão.']
   ];
   const heading=section('MilkDrop');
-  const infoText=info.customWarp||info.customComp?'Este preset usa um shader próprio. Alguns controles padrão podem não afetar a imagem.':'As equações continuam rodando. Edite um valor para fixá-lo após o cálculo.';
+  const infoText='Use Somar para acompanhar a fórmula ou Fixar para assumir o controle.';
   heading.append(node('small','',infoText));
   const clear=button('Usar equações originais','Retira os valores fixados sem editar as fórmulas do preset.',()=>change(()=>{look.values.milkAdjustments={};}));
   heading.append(clear);
@@ -849,14 +1221,37 @@ globalThis.ControlStudio=(()=>{
    if(!Number.isFinite(info.frame[key]))continue;
    if(key==='decay'&&info.customWarp&&!/\bdecay\b/.test(info.warpSource||''))continue;
    if((key.startsWith('echo_')||key==='gammaadj')&&info.customComp)continue;
-   const get=()=>edits[key]??info.frame[key];
-   const bounded=MilkDrop.controlRanges.some(field=>field.key===key);
-   const box=numeric({name:'milk:'+key,bounded,computed:()=>edits[key]==null,label,min,max,step,value:info.base[key]??get(),suggestions,accepted:key==='decay'?1:undefined},get,v=>edits[key]=v,tip);
+   const delta='offset:'+key,relative=edits[delta]!=null;
+   const computed=()=>info.computed[key]??info.frame[key];
+   const get=()=>relative?edits[delta]??0:edits[key]??info.frame[key];
+   const write=v=>{edits[relative?delta:key]=v;};
+   const span=+((max-min)/2).toPrecision(6);
+   const field={name:'milk:'+key,bounded:true,computed:()=>edits[key]==null&&!relative,label,min,max,step,value:info.base[key]??get(),suggestions};
+   if(relative)Object.assign(field,{min:-span,max:span,value:0,suggestions:undefined});
+   const box=numeric(field,get,write,relative?tr('Soma este valor ao resultado da fórmula a cada quadro.'):tip);
+   milkCues.set(box,{
+    field:{name:'milk:'+key,label,min,max,step},
+    value:()=>info.frame[key],
+    hold:(name,action)=>{info.cue=name?{key,action}:null;}
+   });
    const reset=box.querySelectorAll('button')[1];
    hint(reset,'Voltar à fórmula','A equação volta a definir este valor a cada quadro.');
-   reset.onclick=()=>change(()=>{delete edits[key];},false);
+   const release=()=>{delete edits[key];delete edits[delta];};
+   reset.onclick=()=>change(release,relative);
+   const mode=hint(node('select','cs-motion-mode cs-formula-mode'),label+' · '+tr('Fórmula'),
+    'Soma este valor ao resultado da fórmula a cada quadro.');
+   for(const [id,text] of [['auto','Fórmula'],['delta','Somar'],['fixed','Fixar']]){
+    const option=node('option','',text);option.value=id;mode.append(option);
+   }
+   mode.onchange=()=>change(()=>{
+    const fixed=edits[key],raw=computed(),current=info.frame[key];
+    release();
+    if(mode.value==='delta')edits[delta]=fixed==null?0:clamp(fixed-raw,-span,span);
+    if(mode.value==='fixed')edits[key]=clamp(current,min,max);
+   });
    const status=hint(node('small','cs-formula'),label,'A base é o ponto de partida. A fórmula calcula o valor de cada quadro. Edite o número para fixar o resultado.');
-   box.append(status);
+   const row=node('div','cs-motion-row cs-equation');
+   row.append(mode,status);box.append(row);
    if(key==='decay'){
     const trail=hint(node('div','cs-trail'),'Rastro','Cada ponto representa mais cinco quadros de luz acumulada, antes dos filtros.');
     for(let i=0;i<22;i++)trail.append(node('i'));
@@ -865,11 +1260,13 @@ globalThis.ControlStudio=(()=>{
    }
    updaters.push(()=>{
     box.hidden=!visible(key);
-    reset.disabled=edits[key]==null;box.classList.toggle('cs-override',!reset.disabled);
+    mode.value=relative?'delta':edits[key]!=null?'fixed':'auto';
+    reset.disabled=edits[key]==null&&!relative;box.classList.toggle('cs-override',!reset.disabled);
     const raw=reset.disabled?info.frame[key]:info.computed[key];
     const base=Number.isFinite(info.base[key])?'Base '+fmt(info.base[key])+' · ':'';
     const computed=Number.isFinite(raw)?fmt(+raw.toPrecision(4)):'…';
-    const line=base+'Fórmula '+computed+(reset.disabled?'':' · Fixado');
+    const line=relative?tr('Fórmula')+' '+computed+' → '+fmt(+info.frame[key].toPrecision(4)):
+     base+tr('Fórmula')+' '+computed+(reset.disabled?'':' · '+tr('Fixado'));
     if(status.textContent!==line)status.textContent=line;
    });
   }
@@ -904,6 +1301,7 @@ globalThis.ControlStudio=(()=>{
  function spectrum(data,groups){
   signal=data;engine=groups;
   if(!open)return;
+  if(motionMeters.length&&performance.now()-meterTime>60){meterTime=performance.now();for(const paint of motionMeters)paint();}
   if(plot&&performance.now()-lastPaint>45){lastPaint=performance.now();plot();}
   if(solo){
    const band=bands()[bandIndex];
@@ -1042,6 +1440,7 @@ globalThis.ControlStudio=(()=>{
  for(const id of ['model-picker','quick-variation','quick-colors'])$(id).addEventListener('click',externalChange);
  document.addEventListener('avs-preset-model-change',externalChange);
  function build(resetScroll=false){
+  releaseCue?.();
   revision++;
   if(!open||!look)return;
   // Rebuilding a clicked effect puts a new button under a stationary pointer.
@@ -1052,10 +1451,8 @@ globalThis.ControlStudio=(()=>{
   const navFocus=nav.contains(focused),bodyFocus=body.contains(focused)&&focused.matches('button:focus-visible');
   const focusLabel=bodyFocus&&focused.getAttribute('aria-label');
   const expanded=!resetScroll&&body.querySelector('.cs-saturn-details')?.open;
-  updaters=[];randoms=[];
+  updaters=[];randoms=[];motionMeters=[];updateSections=null;
   body.replaceChildren();nav.replaceChildren();
-  name.textContent=$('preset').selectedOptions?.[0]?.textContent?.split(' · ').at(-1)||slug;
-  if(saturn())name.textContent=tr('Saturno');
   navigation();
   if(tab==='mode')modes();
   if(tab==='sound')audio();
@@ -1079,10 +1476,15 @@ globalThis.ControlStudio=(()=>{
    optionRows(selectedValues);
    const localSound=tab==='sound'&&(slug==='relativistic-odyssey'||look.fields.some(f=>f.detail&&f.group==='sound'));
    if(localSound)section('Reação deste visual');
+   if(slug==='asas-de-luz'){
+    if(tab==='shader'||look.fields.some(f=>f.section&&f.group===tab))updateSections=sectionActions();
+    if(tab==='shader')asasReferences();
+    asasControls(look.fields.filter(f=>f.section&&(tab==='shader'||f.group===tab)));
+   }
    // Use the same look, history and persistence without adding a second set
    // of controls to the quick deck.
    for(const field of look.fields){
-    if(!field.detail||field.group!==tab)continue;
+    if(!field.detail||field.section||field.group!==tab)continue;
     if(slug==='shader-storm'&&['flockTravel','wingRate'].includes(field.name)&&!(selectedValues.model&256))continue;
     if(!PresetDetails.visible(slug,field.name,selectedValues))continue;
     if(slug==='retro-scope'&&field.name.startsWith('radar')&&!(selectedValues.model&16))continue;
@@ -1105,6 +1507,7 @@ globalThis.ControlStudio=(()=>{
   if(tab==='shader'&&look.milkdrop)milkControls();
   const controls=showFields&&api.controls.filter(({input,field})=>!input.parentElement.hidden&&category(field.name)===tab);
   for(const {field} of controls||[]){
+   if(field.section)continue;
    if(tab==='sound'&&field.name==='reactivity'&&(slug==='relativistic-odyssey'||look.fields.some(f=>f.detail&&f.group==='sound')))section('Reação global');
    simpleField(field);
   }
@@ -1139,10 +1542,11 @@ globalThis.ControlStudio=(()=>{
     body.append(detail);
    }
   }
+  if(tab==='shader')performanceSection();
   sync();body.scrollTop=scroll;
-  if(navFocus)nav.querySelector('[aria-pressed=true]')?.focus({preventScroll:true});
+  if(navFocus)(focused.isConnected?focused:nav.querySelector('[aria-pressed=true]'))?.focus({preventScroll:true});
   if(bodyFocus)[...body.querySelectorAll('button')].find(el=>el.ariaLabel===focusLabel)?.focus({preventScroll:true});
  }
  document.addEventListener('puts-language-change',()=>build());
- return {show,attach,syncReset,chooseVariant,setStageControl,spectrum,afterFrame,get busy(){return !!(gesture||comparing);},get testSignal(){return testSignal;},get pendingShot(){return !!pendingShot;}};
+ return {show,attach,feedbackSettings,syncReset,resetLook,chooseVariant,setStageControl,spectrum,afterFrame,get busy(){return !!(gesture||comparing||releaseCue);},get testSignal(){return testSignal;},get pendingShot(){return !!pendingShot;}};
 })();

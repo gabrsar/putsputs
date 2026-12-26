@@ -4,7 +4,7 @@ const assert=require('node:assert/strict');
 (async()=>{
  const browser=await chromium.launch({channel:'chrome',args:['--mute-audio','--enable-gpu']});
  try{
-  const page=await browser.newPage({viewport:{width:960,height:540}});
+  const page=await browser.newPage({viewport:{width:960,height:540},reducedMotion:'no-preference'});
   const base='http://localhost:7777/';
   await page.context().addCookies([{name:'putsputs-intro-v1',value:'done',url:base}]);
   await page.goto(base+'?preset=analog-rhythm');
@@ -43,7 +43,11 @@ const assert=require('node:assert/strict');
     if(!canvas||gl.getError())throw Error('WebGL failed');
     return {x:gl.getUniform(program,cam)[0],blur};
    }
-   const vu=advance(60),vfd=advance(60),crt=advance(105);
+   advance(1);
+   const opening=gl.getUniform(program,cam)[2];
+   advance(1);
+   if(opening-gl.getUniform(program,cam)[2]<.2)throw Error('VU camera stalled at entry');
+   const vu=advance(58),vfd=advance(60),crt=advance(105);
    const xy=advance(105);
    p.width=160;p.height=90;
    advance(1200);
@@ -168,13 +172,43 @@ const assert=require('node:assert/strict');
    right[200]=0;draw(p,a,s);
    const [release,retained]=readLevels()[33];
    if(!(retained>release))throw Error('Right peak should survive the impulse');
+   // Freeze the lens and compare the same right-hand coil with and without
+   // its exposure. A moving pointer must never paint over the front shield.
+   a.presetParams={still:1,shot:2,angles:0,parallax:0};
+   p.width=520;p.height=440;
    a.stereo.right.rms=.18;
-   for(let i=0;i<22;i++)draw(p,a,s);
+   draw(p,a,s);
+   const sweep=uniform('needleSweep');
+   const [leftSweep,rightSweep]=gl.getUniform(program,sweep);
+   if(leftSweep!==0||rightSweep<=0)throw Error('VU exposure did not follow the active coil');
+   const pixels=()=>{
+    const image=new Uint8Array(p.width*p.height*4);
+    gl.readPixels(0,0,p.width,p.height,gl.RGBA,gl.UNSIGNED_BYTE,image);
+    return image;
+   };
+   const moving=pixels();
+   gl.uniform2f(sweep,0,0);gl.drawArrays(gl.TRIANGLES,0,3);
+   const sharp=pixels();
+   let changed=0;
+   for(let j=1;j<sharp.length;j+=4){
+    if(Math.abs(moving[j]-sharp[j])<4)continue;
+    if(j<170*p.width*4)throw Error('VU pointer visible through lower cover');
+    changed++;
+   }
+   if(changed<100)throw Error('VU motion blur missing');
+   p.width=96;p.height=54;
+   for(let i=1;i<22;i++)draw(p,a,s);
+   if(gl.getUniform(program,sweep).some(v=>v!==0))throw Error('Stationary VU blurred');
    const vuLevels=Array.from(gl.getUniform(program,uniform('needle')));
    if(Math.abs(vuLevels[0]+.9)>.005||Math.abs(vuLevels[1]-.45)>.005)
     throw Error('VU channel/zero mismatch '+vuLevels);
    a.audioMode='silence';
-   for(let i=0;i<25;i++)draw(p,a,s);
+   draw(p,a,s);
+   if(gl.getUniform(program,sweep)[1]>=0)throw Error('Wrong VU return direction');
+   a.reducedMotion=true;draw(p,a,s);
+   if(gl.getUniform(program,sweep)[1]!==0)throw Error('VU blur with reduced motion');
+   a.reducedMotion=false;
+   for(let i=2;i<25;i++)draw(p,a,s);
    const resting=Array.from(gl.getUniform(program,uniform('needle')));
    if(resting.some(v=>Math.abs(v+.9)>.005))throw Error('Stale VU after disconnect '+resting);
    // Read the CRT texture before lens, glow and camera projection.

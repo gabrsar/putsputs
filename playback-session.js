@@ -61,7 +61,7 @@
     const pending = new Map();
     try { channel = new BroadcastChannel(historyKey); } catch {}
     function save(force = true) {
-      if (!owner || (!force && Date.now() - lastSave < 2000)) return;
+      if (window.putsResetting || !owner || (!force && Date.now() - lastSave < 2000)) return;
       lastSave = Date.now();
       const active = read(ownerKey);
       if (active && active.id !== id) return;
@@ -82,6 +82,7 @@
       if (event.key === ownerKey && event.newValue) receive(read(ownerKey));
     });
     if (channel) channel.onmessage = ({data}) => {
+      if (window.putsResetting) return;
       if (data?.ask && owner) {
         const state = snapshot(true);
         if (state) channel.postMessage({to:data.ask, state, at:Date.now()});
@@ -107,6 +108,7 @@
       save,
       clear() { if (owner && read(ownerKey)?.id === id) store(historyKey, null); },
       take(manual = true) {
+        if (window.putsResetting) return;
         if (!owner) {
           owner = true;
           const claim = {id, opened, manual};

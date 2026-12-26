@@ -30,15 +30,15 @@
   },
   'neon-128':{
    name:'Neon 128',genre:'Synth-pop · 128 BPM',
-   author:'ChatGPT',duration:60,file:'./assets/audio/neon-128.wav',loop:true
+   author:'autoral - Gabriel Saraiva',duration:60,file:'./assets/audio/neon-128.wav',loop:true
   },
   'neon-baile-128':{
    name:'Neon Baile 128',genre:'Funk · synth-pop · 128 BPM',
-   author:'ChatGPT',duration:60,file:'./assets/audio/neon-baile-128.wav',loop:true
+   author:'autoral - Gabriel Saraiva',duration:60,file:'./assets/audio/neon-baile-128.wav',loop:true
   },
   'fosforo-ignicao':{
    name:'Fósforo (Ignição)',genre:'Trilha original do PutsPuts',
-   author:'ChatGPT',duration:64,file:'./assets/audio/fosforo-ignicao.mp3',loop:true
+   author:'autoral - Gabriel Saraiva',duration:64,file:'./assets/audio/fosforo-ignicao.mp3',loop:true
   },
   'see-sound':{
    name:'Twinkle Twinkle Little Star',translate:true,

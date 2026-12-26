@@ -2,14 +2,13 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const vm = require('node:vm');
 const source = require('node:fs').readFileSync(require.resolve('../integrations.js'), 'utf8');
-function run(origin='https://putsputs.com', choice=null, paypal='https://www.paypal.com/donate/test', active=false, referrer='') {
+function run(origin='https://putsputs.com', choice=null, active=false, referrer='') {
   const buttons = [{value:'no',focus(){}}, {value:'yes'}];
   const scripts = [];
-  const donate = {hidden:true, setAttribute(k,v){this[k]=v}, addEventListener(k,f){this[k]=f}};
   const notice = {hidden:true,querySelector:()=>buttons[0],querySelectorAll:()=>buttons};
   const settings = {hidden:true};
   const cookie = {hidden:true};
-  const nodes = {donate,'analytics-notice':notice,'analytics-settings':settings,'analytics-cookie':cookie,'about-dialog':{close(){}}};
+  const nodes = {'analytics-notice':notice,'analytics-settings':settings,'analytics-cookie':cookie,'about-dialog':{close(){}}};
   const events = new EventTarget();
   nodes['library-dialog']=new EventTarget();
   nodes['library-toggle']=new EventTarget();
@@ -21,7 +20,7 @@ function run(origin='https://putsputs.com', choice=null, paypal='https://www.pay
   };
   const window = Object.assign(new EventTarget(),{PutsOnboarding:{active}});
   let expireCookie;
-  vm.runInNewContext(source.replace(/paypalUrl = '[^']*'/,"paypalUrl = '"+paypal+"'"),
+  vm.runInNewContext(source,
     {window,document,URL,performance:{now:()=>now},location:Object.assign(new URL(origin),{reload(){window.reloaded=true}}),localStorage:{getItem:()=>choice,setItem(){}},
       setTimeout(callback){expireCookie=callback},clearTimeout(){expireCookie=undefined}});
   const finishIntro = () => {
@@ -34,35 +33,39 @@ function run(origin='https://putsputs.com', choice=null, paypal='https://www.pay
   };
   const hide=hidden=>{document.hidden=hidden;events.dispatchEvent(new Event('visibilitychange'));};
   const collect=name=>Array.from(window.dataLayer).filter(a=>a[1]===name).map(a=>a[2]);
-  return {frame,hide,collect,nodes,scripts,donate,notice,buttons,window,settings,finishIntro,cookie,expireCookie:()=>expireCookie()};
+  return {frame,hide,collect,nodes,scripts,notice,buttons,window,settings,finishIntro,cookie,expireCookie:()=>expireCookie()};
 }
 test('intro starts cookieless and refusal stops collection',()=>{
-  const {buttons,scripts,notice,window,finishIntro,donate}=run(undefined,null,undefined,true);
+  const {buttons,scripts,notice,window,finishIntro}=run(undefined,null,true);
   assert.equal(notice.hidden,true);
   assert.equal(window.dataLayer[0][2].analytics_storage,'denied');
   assert.equal(window.dataLayer.at(-1)[1],'tutorial_begin');
   assert.equal(scripts.length,1);
   finishIntro();
   assert.equal(notice.hidden,false);
+  const metrics=window.putsMetrics;
   buttons[0].onclick();
   assert.equal(window['ga-disable-G-CX70ZVEJPF'],true);
   const count=window.dataLayer.length;
-  donate.click();
+  metrics.request('mic');
   assert.equal(window.dataLayer.length,count);
   assert.equal(window.putsMetrics,undefined);
 });
-test('one tag after opt-in, clicks stop on withdrawal',()=>{
-  const {buttons,scripts,donate,window,settings}=run();
+test('one tag after opt-in, events stop on withdrawal',()=>{
+  const {buttons,scripts,window,settings}=run();
   buttons[0].onclick();
   settings.onclick();
   buttons[1].onclick();
   assert.equal(scripts.length,1);
   assert.match(scripts[0].src,/gtm\.js\?id=GTM-PJ3JHMZ6$/);
   assert.equal(window.dataLayer.at(-1)[2].analytics_storage,'granted');
-  donate.click();
-  assert.equal(window.dataLayer.at(-1)[1],'donation_click');
+  const metrics=window.putsMetrics;
+  metrics.request('mic');
+  assert.equal(window.dataLayer.at(-1)[1],'audio_request');
   buttons[0].onclick();
-  donate.click();
+  const count=window.dataLayer.length;
+  metrics.request('mic');
+  assert.equal(window.dataLayer.length,count);
   assert.equal(window.dataLayer.at(-1)[2].analytics_storage,'denied');
 });
 test('active time requires real signal, deduplicates errors and excludes private values',()=>{
@@ -82,16 +85,15 @@ test('active time requires real signal, deduplicates errors and excludes private
 });
 test('a saved decision suppresses the post-intro invitation',()=>{
   for (const choice of ['yes','no']) {
-    const {notice,scripts,finishIntro,cookie}=run(undefined,choice,undefined,true);
+    const {notice,scripts,finishIntro,cookie}=run(undefined,choice,true);
     finishIntro();
     assert.equal(notice.hidden,true);
     assert.equal(scripts.length,choice==='yes'?1:0);
     assert.equal(cookie.hidden,true);
   }
 });
-test('local preview never loads GTM and missing PayPal link stays hidden in production',()=>{
-  const local=run('http://localhost:7777',null,'',true);
-  assert.equal(local.donate['aria-disabled'],'true');
+test('only production origins load GTM',()=>{
+  const local=run('http://localhost:7777',null,true);
   local.finishIntro();
   assert.equal(local.notice.hidden,false);
   local.buttons[1].onclick();
@@ -100,13 +102,7 @@ test('local preview never loads GTM and missing PayPal link stays hidden in prod
   local.expireCookie();
   assert.equal(local.cookie.hidden,true);
   assert.equal(local.scripts.length,0);
-  const prod=run(undefined,null,'');
-  assert.equal(prod.donate.hidden,true);
-  assert.equal(prod.scripts.length,1);
-});
-test('only PayPal HTTPS links are enabled, independently of analytics',()=>{
-  assert.equal(run().donate.href,'https://www.paypal.com/donate/test');
-  assert.equal(run(undefined,'yes','https://paypal.com.example.org/test').donate.hidden,true);
+  assert.equal(run().scripts.length,1);
   assert.equal(run('https://www.putsputs.com','yes').scripts.length,1);
 });
 test('saved refusal leaves no data layer and stale callbacks cannot send after refusal',()=>{
@@ -122,7 +118,7 @@ test('saved refusal leaves no data layer and stale callbacks cannot send after r
   assert.equal(window.dataLayer.length,count);
 });
 test('previews during tutorial do not activate the experience',()=>{
-  const {window,frame}=run(undefined,null,undefined,true);
+  const {window,frame}=run(undefined,null,true);
   for(let i=0;i<1300;i++)frame('file:presets/terrain-history.js');
   assert.equal(window.dataLayer.some(a=>a[1]==='audio_live'||a[1]==='experience_active'),false);
 });
@@ -158,7 +154,7 @@ test('visible exposure uses wall time even at 4 fps, hidden and pagehide close i
  assert.equal(collect('visual_select').length,1);
 });
 test('tutorial, library and stalled draws cannot create active time or fake high worker FPS',()=>{
- const {window,frame,collect,nodes,finishIntro,hide}=run(undefined,'yes',undefined,true);
+ const {window,frame,collect,nodes,finishIntro,hide}=run(undefined,'yes',true);
  frame(A,0);
  for(let i=0;i<30;i++)frame(A);
  finishIntro();
@@ -203,7 +199,7 @@ test('organic attribution keeps only a known search origin and fixed page metada
   ['https://www.google.com.br/search?q=private','https://www.google.com.br/'],
   ['https://www.google.com.private/path',''],['https://private.example/path','']
  ]){
-  const {window}=run('https://putsputs.com/?lab=private','yes',undefined,false,referrer);
+  const {window}=run('https://putsputs.com/?lab=private','yes',false,referrer);
   const config=window.dataLayer.find(entry=>entry[0]==='set')[1];
   assert.equal(config.page_referrer,expected);
   assert.equal(config.page_location,'https://putsputs.com/');

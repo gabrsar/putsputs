@@ -9,7 +9,7 @@ const milk=vm.runInNewContext(read('milkdrop.js')+'\nMilkDrop');
 const settings=read('preset-settings.js');
 const part=(start,end)=>settings.slice(settings.indexOf(start),settings.indexOf(end,settings.indexOf(start)));
 const bindWith=new Function('saved','stageLook','MilkDrop','location',
- 'const document={documentElement:{dataset:{}}};'+part(' const gardenChoices=', ' const gardenOptionHints=')+
+ 'const document={documentElement:{dataset:{}}},reducedMotion={matches:false};'+part(' const gardenChoices=', ' const gardenOptionHints=')+
  part(' const slider=',' function refreshFilter')+part(' const worlds=',' // Named choices are variants by default.')+
  part(' function bind(',' const defaultTint=')+';return bind;');
 const stage={style:0,levels:{}};
@@ -88,6 +88,21 @@ test('Odyssey follows the selected scene, flight path, cabin and optical filter'
  assert.equal(show('jetLight',{jets:0}),false);
 });
 
+test('VU starts in motion on its own dial unless the camera was explicitly set',()=>{
+ const key='file:presets/vfd.js';
+ for(const model of [16,17]){
+  const record={model,edits:{}},bind=bindWith({[key]:record},stage,milk,{search:''});
+  const look=bind(key);
+  assert.equal(look.values.tubeCamera,1);
+  assert.equal(look.values.tubeRoute,1);
+  assert.equal(record.tubeCamera,undefined);
+  look.options.value=15;look.applyModel();
+  assert.equal(look.values.tubeCamera,0);
+  record.tubeCamera=0;
+  assert.equal(bind(key).values.tubeCamera,0);
+ }
+});
+
 test('URL settings survive style previews without changing stored looks or shader defaults',()=>{
  for(const [slug,query,expected] of [
   ['vfd','vfd-model=azure&vfd-camera=rithym',{tubeCamera:1,tubeRoute:0}],
@@ -143,8 +158,8 @@ test('Inactive controls follow the selected source, camera, palette and flight',
 test('Optical fields preserve saved focus indices and keep defaults in every style',()=>{
  const vfd='file:presets/vfd.js',analog='file:presets/analog-rhythm.js';
  const saved={
-  [vfd]:{edits:{0:{tubeFocus:2,tubeMesh:3},1:{tubeFocus:4,tubeFocusDistance:0.64}}},
-  [analog]:{edits:{0:{focus:0.4},1:{focalPlane:4,focusDistance:1.31,mesh:2}}}
+  [vfd]:{edits:{0:{tubeFocus:2,tubeMesh:3},1:{tubeFocus:4,tubeFocusDistance:0.64,vuMask:2}}},
+  [analog]:{edits:{0:{focus:0.4},1:{focalPlane:4,focusDistance:1.31,mesh:2,vuMask:4}}}
  };
  const style={style:0};
  const bind=bindWith(saved,style,milk,{search:''});
@@ -154,6 +169,8 @@ test('Optical fields preserve saved focus indices and keep defaults in every sty
  assert.equal(tube.values.tubeFocus,2);
  assert.equal(tube.values.tubeMesh,3);
  assert.equal(rack.values.focus,0.4);
+ assert.equal(tube.values.vuMask,0);
+ assert.equal(rack.values.vuMask,0);
  style.style=1;
  tube.load();
  rack.load();
@@ -162,6 +179,8 @@ test('Optical fields preserve saved focus indices and keep defaults in every sty
  assert.equal(rack.values.focalPlane,4);
  assert.equal(rack.values.focusDistance,1.31);
  assert.equal(rack.values.mesh,2);
+ assert.equal(tube.values.vuMask,2);
+ assert.equal(rack.values.vuMask,4);
  for(const [look,names] of [[tube,['tubeAperture','tubeInkSpread']],[rack,['inkSpread']]]){
   for(const name of names){
    const field=look.fields.find(f=>f.name===name);
@@ -179,6 +198,8 @@ test('The focus target and mesh follow each module without changing the stored c
  try{
   const look={model:0,tubeFocus:2,tubeFace:0,tubeRim:.55};
   assert.equal(visible('vfd','tubeMesh',look),true);
+  for(const [model,id] of models.entries())
+   assert.equal(visible('vfd','vuMask',{model}),id==='studio'||id==='nocturne');
   assert.equal(visible('vfd','tubeFocusDistance',look),false);
   for(const model of [1,2,3])assert.equal(visible('vfd','tubeMesh',{...look,model}),false);
   assert.equal(visible('vfd','tubeInkSpread',{...look,model:1}),false);
@@ -198,6 +219,7 @@ test('The focus target and mesh follow each module without changing the stored c
  assert.deepEqual(focusLabels('analog-rhythm',{shot:3}),{1:'Fósforo',2:'Grade elétrica'});
  for(const shot of [1,2,4,5,6,7,8])assert.equal(visible('analog-rhythm','mesh',{shot}),false);
  for(const shot of [0,3])assert.equal(visible('analog-rhythm','mesh',{shot}),true);
+ for(let shot=0;shot<=8;shot++)assert.equal(visible('analog-rhythm','vuMask',{shot}),shot<=2);
  assert.equal(visible('analog-rhythm','analogInspect',{shot:0}),false);
  assert.equal(visible('analog-rhythm','analogInspect',{shot:3}),true);
  assert.equal(visible('analog-rhythm','orbit',{shot:3,analogInspect:1}),false);

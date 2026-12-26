@@ -1,6 +1,7 @@
 // Dicas dos controles do painel de presets.
 (() => {
   const common = {
+    vuMask: 'Muda o recorte da placa que cobre a base das duas agulhas.',
     motion: 'Multiplica a velocidade da animação neste estilo. Com 2×, cada movimento leva metade do tempo.',
     light: 'Clareia a imagem neste estilo. Suba para revelar sombras ou baixe para recuperar detalhes nas luzes.',
     saturation: 'Em zero, as cores viram tons de cinza. Acima de 1×, elas ficam mais vivas.',

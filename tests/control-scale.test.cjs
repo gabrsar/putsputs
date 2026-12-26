@@ -39,3 +39,31 @@ test('suggestions on bipolar controls stay inside the central range',()=>{
  const s=ControlScale.create({...field,min:-1,max:1,value:0});
  assert.deepEqual(s.picks,[-1,-.5,0,.5,1]);
 });
+
+test('Asas carries precise signed YOLO values through both finite rail ends',()=>{
+ require('../preset-details.js');
+ const fields=[...PresetDetails.asasCommon,...PresetDetails.fieldsFor('file:presets/asas-de-luz.js')];
+ assert.equal(fields.length,58);
+ for(const f of fields){
+  const s=ControlScale.create(f);
+  assert.equal(s.normalize(1e100),f.max,f.name);
+  assert.equal(s.normalize(-1e100),f.min,f.name);
+  assert.equal(s.value(0),f.min,f.name);
+  assert.equal(s.value(1),f.max,f.name);
+  if(!f.yolo)continue;
+  assert.equal(s.zone(f.max),2,f.name);
+  assert.equal(s.zone(f.factoryValue),0,f.name);
+  if(f.min<0){
+   assert.equal(s.zone(f.min),2,f.name);
+   assert.equal(s.value(.5),0,f.name);
+   assert.equal(s.position(0),.5,f.name);
+  }
+  let previous=f.min;
+  for(let tick=0;tick<=1000;tick++){
+   const v=s.value(tick/1000);
+   assert.ok(Number.isFinite(v)&&v>=previous&&v<=f.max,f.name+' @ '+tick);
+   assert.ok(Math.abs(s.value(s.position(v))-v)<=f.step+1e-8,f.name);
+   previous=v;
+  }
+ }
+});

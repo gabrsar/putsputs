@@ -34,7 +34,6 @@ const MilkDrop = (() => {
   'sunflower-passion-enlightment-mix':look(['Coroa radial','Coroa oval','Pólen luminoso','Pétalas gravadas'],['sector','stretch','grain','edges']),
   'the-neverending-explosion-of-red-liquid-fire':look(['Explosão radial','Cinzas','Halo quente'],['sector','grain','bloom'],1),
   'what-is-the-matrix':look(['Jogo da Vida','Refração Möbius','Fluido azul','Rastro de onda'],['life','moebius','matrixFluid','matrixWave'],0),
-  'charisma':look(['Estrelas de quatro pontas','Estrelas de cinco pontas','Estrelas de sete pontas','Estrelas grandes','Chuva de estrelas'],['star4','star5','star7','starSize','starCount'],3),
   'sawtooth-grin-roam':look(['Dentes diagonais','Engrenagem radial','Cantos luminosos','Rastro longo'],['diagonal','sector','edges','trail'])
  };
 
@@ -122,29 +121,6 @@ const MilkDrop = (() => {
    const lens=changes.includes('moebius')?'uv=moebius_1;':'';
    preset.comp=preset.comp.slice(0,start)+`vec2 matrixUV=${lens?'moebius_1':'uv'};
     ret=${[life,fluid,wave].join('+').replaceAll(',uv)',',matrixUV)')};}`;
-  }
-  if(slug==='charisma'&&changes.length){
-   const points=Number(changes.find(change=>/^star[457]$/.test(change))?.at(-1)??5);
-   const count=changes.includes('starCount')?29:13;
-   const columns=count===29?7:5;
-   const size=changes.includes('starSize')?.36:.24;
-   output.push(`vec2 field=uv*vec2(${columns}.,${Math.ceil(count/columns)}.);
-    vec2 starCell=floor(field);
-    float starId=starCell.x+starCell.y*${columns}.;
-    if(starId<${count}.){
-      vec2 jitter=.10*sin(vec2(1.61,2.19)*starId+time*vec2(.43,.37));
-      vec2 ray=(fract(field)-.5-jitter)*vec2(texsize.x/texsize.y*${Math.ceil(count/columns)/columns},1.);
-      float angle=atan(ray.y,ray.x+1e-6)+time*.34+starId*1.27;
-      float sector=6.2831853/${points}.;
-      float edge=abs(mod(angle+sector*.5,sector)-sector*.5);
-      float tip=mix(1.,.44,edge/(sector*.5));
-      float boundary=tip*${size}*(1.+.18*clamp(bass_att,0.,2.));
-      float distance=length(ray)-boundary;
-      float rim=exp(-32.*abs(distance));
-      float body=1.-smoothstep(-.009,.009,distance);
-      vec3 color=.58+.42*cos(vec3(.2,2.27,4.35)+starId*.92+time*.45);
-      ret+=color*(.39*body+.66*rim)*(.58+.28*clamp(bass_att+mid_att,0.,2.));
-    }`);
   }
   if(changes.includes('trail')){
    if(preset.warp?.trim()){
@@ -291,15 +267,51 @@ const MilkDrop = (() => {
   ['wave_x','Posição horizontal da onda',0,1,.01,'Desloca o traço padrão nos modos de onda que usam posição horizontal.'],
   ['wave_y','Posição vertical da onda',0,1,.01,'Desloca o traço padrão nos modos de onda que usam posição vertical.']
  ].map(([key,label,min,max,step,hint])=>({key,label,min,max,step,hint}));
+ // An offset is a signed change in the native unit, sampled after this
+ // frame's equation. Store it under a separate key so old saves stay fixed.
+ const limits=new Map(controlRanges.map(f=>[f.key,[f.min,f.max]]));
+ for(const [key,bounds] of Object.entries({
+  decay:[0,1],zoom:[.1,4],rot:[-Math.PI,Math.PI],warp:[-8,8],
+  echo_zoom:[.1,4],echo_alpha:[0,1],echo_orient:[0,3],gammaadj:[0,5],
+  wave_a:[0,1],wave_r:[0,1],wave_g:[0,1],wave_b:[0,1],wave_scale:[0,8],wave_smoothing:[0,1]
+ }))limits.set(key,bounds);
+ function bounded(key,v){
+  const [min,max]=limits.get(key);
+  return Math.max(min,Math.min(max,key==='echo_orient'?Math.round(v):v));
+ }
  function normalizeControls(values){
   const result={};
-  for(const [key,v] of Object.entries(values??{})){
-   if(!Number.isFinite(v)||!Object.hasOwn(values,key))continue;
-   const range=controlRanges.find(f=>f.key===key);
-   if(range)result[key]=Math.max(range.min,Math.min(range.max,v));
-   else if(/^(?:decay|zoom|rot|warp|echo_zoom|echo_alpha|echo_orient|wave_[argb]|wave_scale|wave_smoothing|gammaadj)$/.test(key))result[key]=v;
+  for(const [id,v] of Object.entries(values??{})){
+   if(!Number.isFinite(v))continue;
+   const relative=id.startsWith('offset:'),key=relative?id.slice(7):id;
+   if(!limits.has(key))continue;
+   if(!relative)result[key]=bounded(key,v);
+   else if(key!=='echo_orient'&&!Number.isFinite(values[key])){
+    const [min,max]=limits.get(key),span=max-min;
+    result[id]=Math.max(-span,Math.min(span,v));
+   }
   }
   return result;
+ }
+ function applyControls(frame,edits,computed){
+  if(!edits)return;
+  for(const id of Object.keys(edits)){
+   const relative=id.startsWith('offset:'),key=relative?id.slice(7):id;
+   if(!limits.has(key)||!Object.hasOwn(frame,key)||!Number.isFinite(edits[id]))continue;
+   computed[key]=frame[key];
+   if(relative){
+    if(edits[id]===0||!Number.isFinite(frame[key]))continue;
+    frame[key]=bounded(key,frame[key]+edits[id]);
+   }else frame[key]=bounded(key,edits[id]);
+  }
+ }
+ // Apply momentary changes after any saved offsets, so moving equations
+ // keep evolving under a held button. Never feed the pad into saved edits.
+ function cueValue(key,current,action){
+  if(!limits.has(key)||!Number.isFinite(current))return current;
+  if(Number.isFinite(action?.delta))return bounded(key,current+action.delta);
+  if(key==='rot'&&Number.isFinite(action?.invert))return bounded(key,Math.abs(current)<.0001?-action.invert:-current);
+  return Number.isFinite(action)?bounded(key,action):current;
  }
  const liveControls=new WeakMap();
  function connectControls(render,params,preset){
@@ -308,17 +320,24 @@ const MilkDrop = (() => {
   render.controlsRunner=runner;
   const controls={computed:{},base:{...preset.baseVals},warpSource:preset.warp,customWarp:!!preset.warp?.trim(),customComp:!!preset.comp?.trim()};
   liveControls.set(params,controls);
+  // A bundled look may scale a pair of pixel-equation inputs together.
+  // The runner has already saved its frame variables and collision state.
+  const scales=Object.entries(preset.putsScales??{}).filter(([,keys])=>
+   Array.isArray(keys)&&keys.every(k=>/^q(?:[1-9]|[12][0-9]|3[0-2])$/.test(k)));
   const evaluate=runner.runFrameEquations;
   runner.runFrameEquations=function(...args){
    const result=evaluate.apply(this,args),frame=result??this.mdVSFrame;
    if(frame){
+    if(scales.length)for(const [name,keys] of scales){
+     const factor=render.sampledParams?.[name];
+     if(!Number.isFinite(factor)||factor===1)continue;
+     for(const key of keys)if(Number.isFinite(frame[key]))frame[key]*=factor;
+    }
     controls.frame=frame;
-    const edits=params.milkAdjustments;
-    if(edits)for(const key of Object.keys(edits)){
-     if(Object.hasOwn(frame,key)&&Number.isFinite(edits[key])){
-      controls.computed[key]=frame[key];
-      frame[key]=edits[key];
-     }
+    applyControls(frame,params.milkAdjustments,controls.computed);
+    if(controls.cue){
+     const {key,action}=controls.cue;
+     frame[key]=cueValue(key,frame[key],action);
     }
    }
    return result;
@@ -384,10 +403,13 @@ const MilkDrop = (() => {
    else copySamples(audioLevels.timeByteArrayR,right,gain);
   }
   render.options.elapsedTime=Math.max(.001,(a.dt||1/60)*speed);
-  connectControls(render,a.presetParams,preset);
+  // The inspector follows the authored parameters, including while a
+  // modulated input gain supplies a separate sampled frame to the renderer.
+  render.sampledParams=a.presetParams;
+  connectControls(render,globalThis.PresetDetails?.originalValues?.get(a.presetParams)??a.presetParams,preset);
   render.visualizer.render(render.options);
   if(a.directWebGL&&a.presentWebGL)a.presentWebGL(render.canvas);
   else p.drawingContext.drawImage(render.canvas,0,0,p.width,p.height);
  }
- return {liveControls,controlRanges,normalizeControls,isPreset,ready,preload,labCode,labDrafts,importFile,archiveCatalog,archivePreset,draw,drawLook,looks,finish};
+ return {liveControls,controlRanges,normalizeControls,applyControls,cueValue,isPreset,ready,preload,labCode,labDrafts,importFile,archiveCatalog,archivePreset,draw,drawLook,looks,finish};
 })();

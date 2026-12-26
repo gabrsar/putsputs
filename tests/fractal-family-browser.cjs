@@ -81,6 +81,19 @@ const out=process.env.FRACTAL_SHOTS;
     }
     for(const bit of [1,2,524288])if(!compare(rest,run(8192|bit,0)))failures.push([model,bit,'effect']);
     run(524288|3,.85,true);
+    if(model===64){
+     // Rendering straight to the canvas bypasses the optical pass that
+     // normally combines the two monochrome layers of the image.
+     signal.shaderTier=0;
+     const direct=run(2,.85);
+     for(let n=0;n<direct.length;n+=4){
+      if(direct[n]!==direct[n+1]||direct[n]!==direct[n+2]){
+       failures.push([model,'tinted fallback']);break;
+      }
+     }
+     signal.shaderTier=1;
+     run(2,.85);
+    }
     (gpu.curves??gpu.shader).dispose();
    }
    return failures;

@@ -6,9 +6,11 @@
 // Analog Rhythm • continuous 3200 × 960 panel artwork, viewed through a moving lens.
 if(!s.draw){
  const {min,max,round,exp,sin,cos,PI}=Math;
- const clamp=window.PutsVFD.clamp, signal=window.PutsVFD.signals();
+ const V=window.PutsVFD,clamp=V.clamp,signal=V.signals();
+ const vuPrint=V.plate(0);
+ V.vuScale(vuPrint,0,0,'gold');
  signal.setModel('analog-rhythm');
- const vuMarks=[-20,-10,-7,-5,-3,-1,0,1,3],peakMarks=[-60,-48,-36,-24,-18,-12,-6,0,6];
+ const peakMarks=[-60,-48,-36,-24,-18,-12,-6,0,6];
  const frequencyLabels=['40','86','184','395','850','1.83k','3.94k','8.5k'];
  const frequencyMarks=[40,86,184,395,850,1830,3940,8500];
  const centers=Array.from({length:32},(_,i)=>{
@@ -57,42 +59,26 @@ if(!s.draw){
    }
    c=substrate;
    box(0,0,800,480,0,metal(0,480,['#414349','#232428','#121315','#242527']));
-   box(8,27,784,419,20,metal(27,419,['#777777','#141517','#050605','#404144']));
-   box(11,30,778,413,18,'#050607');
-   box(18,40,764,395,13,metal(40,395,['#08090a','#262627','#080808']));
-   const ink='#301c14',red='#bf3316';
+   if(i>=2){
+    box(8,27,784,419,20,metal(27,419,['#777777','#141517','#050605','#404144']));
+    box(11,30,778,413,18,'#050607');
+    box(18,40,764,395,13,metal(40,395,['#08090a','#262627','#080808']));
+   }
    if(i<2){
-    const g=c.createRadialGradient(400,275,30,400,230,400);
-    ['#ffedbb','#ffda91','#efac56','#9a4a17','#331508'].forEach((v,k)=>g.addColorStop(k/4,v));
-    box(29,55,742,367,9,g);
-    c=pigment;c.save();c.translate(400,441);
-    for(let j=0;j<=80;j++){
-     const t=(j/80-.5)*1.8,col=j>=60?red:ink;
-     c.save();c.rotate(t);
-     line(0,-313,0,j%10===0?-342:j%5===0?-334:-324,j%10===0?3:1.25,col);
-     line(0,-294,0,j%5===0?-284:-290,1.25,col);
-     if(j%10===0)label(vuMarks[j/10].toString().replace('-', '−').replace(/^[13]$/, '+$&'),0,-349,22,col);
-     c.restore();
+    const ink='#30140c',red='#a61b0b';
+    box(0,0,800,449,0,metal(0,449,['#141416','#080709','#0d0c0e']));
+    const g=c.createRadialGradient(400,290,24,400,277,295);
+    ['#ffde97','#f6b977','#c47a40','#884517','#411907'].forEach((v,k)=>g.addColorStop(k/4,v));
+    // End the paper just under the shield to keep the lower rim dark.
+    c.beginPath();c.arc(400,225,198,PI-.24,2*PI+.24);c.fillStyle=g;c.fill();
+    pigment.save();pigment.translate(400,225);pigment.scale(.9,.9);
+    for(const mark of vuPrint.cells){
+     pigment.fillStyle=pigment.strokeStyle=mark.role===3?red:ink;
+     mark.paint(pigment);
     }
-    for(const [start,end,col] of [[-.9,.45,ink],[.45,.9,red]]){
-     for(const [radius,width] of [[310,col===red?11:5],[295,1.5]]){
-      c.beginPath();c.arc(0,0,radius,start-PI/2,end-PI/2);c.strokeStyle=col;c.lineWidth=width;c.stroke();
-     }
-    }
-    c.restore();
-    label('VU',400,261,62,ink,'bold 62px Georgia');
-    label('V O L U M E    U N I T S',400,285,11,ink);
-    label('0 VU    •    RELATIVE RMS',400,325,8,ink);
-    label(i?'M–72   0419 R':'M–72   0419 L',400,337,6,ink);
-    for(const x of [143,657]){
-     line(x-6,327,x+6,327,.48,ink);line(x,321,x,333,.48,ink);
-     c.beginPath();c.arc(x,327,3.6,0,PI*2);c.strokeStyle=ink;c.lineWidth=.45;c.stroke();
-    }
-    label(i?'R':'L',116,362,24,ink);
-    label('AUDIO   •   RMS',667,362,13,ink);
-    c=substrate;
-    box(198,382,404,48,18,metal(382,48,['#625044','#201c19','#080707']));
-    box(364,389,72,14,6,'#0c0a08');
+    pigment.restore();
+    label(i?'CH. B':'CH. A',111,81,25,'#c7c6bd');
+    label('0 VU   •   RELATIVE RMS',681,386,10,'#aba99f');
    }else if(i===2){
     box(26,48,748,377,10,'#081717');
     c=pigment;
@@ -228,7 +214,8 @@ if(!s.draw){
  uniform vec4 focusControl;
  uniform vec4 mechanism;
  uniform vec2 reelLevel;
- ${window.PutsVFD.opticalGLSL}
+ ${V.opticalGLSL}
+ ${V.vuGLSL}
  uniform vec4 crop;
  uniform vec3 relief;
  uniform vec4 drive;
@@ -304,6 +291,8 @@ if(!s.draw){
   float pupil=1.-smoothstep(.92,1.,rim);
   float sheen=1.,artCoC=rearCoC;
   vec2 printAt=sampleAt;
+  // Align the round opening with the front glass, leaving the ink behind it.
+  if(id<2)sampleAt-=10.8*slope;
   float inkCoC=(id==3||id==7)?middleCoC:rearCoC;
   if(id==3||id==7)printAt-=8.*slope;
   if(id==4){
@@ -364,18 +353,15 @@ if(!s.draw){
   c*=sheen;
   float edge=max(abs(q.x),abs(q.y));
   float halo=optics.x;
-  if(id<2&&p.y<402.&&edge<1.){
-   vec2 d=p-vec2(400,441),offset=d-8.*slope;
-   float a=needle[max(0,id)];
-   vec2 across=vec2(cos(a),sin(a)),along=vec2(sin(a),-cos(a));
-   float x=dot(d,across),pointer=dot(offset,across),r=dot(offset,along);
-   float da=sqrt(pow(max(.055,pixel*.58),2.)+middleCoC*middleCoC);
-   c*=1.-.28*exp(-.046*(x-5.)*(x-5.))*(1.-smoothstep(336.,348.,dot(d,along)));
-   float w=mix(3.6,1.05,smoothstep(74.,342.,r));
-   float slot=1.-smoothstep(388.,393.,p.y-8.*slope.y);
-   float body=(1.-smoothstep(w-da,w+da,abs(pointer)))*(1.-smoothstep(340.-da,342.+da,r))*slot;
-   vec3 lacquer=mix(vec3(.065,.022,.013),vec3(.22,.087,.044),smoothstep(-w,w,pointer));
-   c=mix(c,lacquer,body);
+  if(id<2){
+   vec2 dial=(p-vec2(400.,225.))/.9;
+   vec2 lift=8.*slope/.9;
+   float well=length(dial-1.35*lift)-220.;
+   if(well<aa){
+    float a=needle[id]*(${V.vuSweep}/1.8);
+    vec3 faceColor=vuMechanism(c*c,dial,lift,a,needleSweep[id],.65*pixel,middleCoC/.9,vuAnalog);
+    c=mix(sqrt(max(faceColor,vec3(0.))),c,smoothstep(-aa,aa,well));
+   }
   }
   // Sum finite emitters across cell boundaries. Evaluate the halo outside the last cell too.
   if(id==2 && pupil>0.&&face.y>91.&&face.y<380.){
@@ -485,12 +471,13 @@ if(!s.draw){
    float beam=id==3?beamLight(trace,uv,traceLOD,halo):beamLight(phaseTrace,uv,traceLOD,halo);
    c+=(id==3?vec3(.42,1.25,.59):vec3(.39,.87,1.35))*beam*(.96+.04*cos(p.y*4.));
   }
-  c*=1.-.56*smoothstep(.78,1.03,edge)*(1.-smoothstep(1.03,1.09,edge));
+  if(id>=2)c*=1.-.56*smoothstep(.78,1.03,edge)*(1.-smoothstep(1.03,1.09,edge));
   // The lip sits in front of the dial. Optical dirt travels with the cover glass.
   vec2 front=q-16.*slope/vec2(370,185);
   float windowMask=1.-smoothstep(.96,1.03,max(abs(front.x),abs(front.y)));
+  if(id<2)windowMask=1.-smoothstep(194.,199.,length(p-vec2(400.,225.)-10.8*slope));
   if(id==4)windowMask*=1.-smoothstep(.1,.95,length((p-vec2(400.,242.))/vec2(31.,57.)));
-  c*=1.-.38*smoothstep(.89,1.,max(abs(front.x),abs(front.y)))*pupil;
+  if(id>=2)c*=1.-.38*smoothstep(.89,1.,max(abs(front.x),abs(front.y)))*pupil;
   float u=front.x+.24*front.y-.48*slope.x+.18*slope.y;
   float reflection=exp(-6.*pow(abs(u+.59),2.))+.27*exp(-90.*abs(u+.31));
   c+=vec3(.094,.108,.126)*reflection*(1.-smoothstep(-.98,.5,front.y))*windowMask;
@@ -556,7 +543,7 @@ if(!s.draw){
  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
  gl.useProgram(program);
  const loc=name=>gl.getUniformLocation(program,name);
- const uniforms=['cam','optics','res','needle','band','drive','shutter','lens','crop','relief','taps','focusControl','mechanism','reelLevel'].map(loc);
+ const uniforms=['cam','optics','res','needle','band','drive','shutter','lens','crop','relief','taps','focusControl','mechanism','reelLevel','needleSweep','vuMask'].map(loc);
  const T=gl.TEXTURE_2D;
  function texture(name,unit,img){
   gl.activeTexture(gl.TEXTURE0+unit);gl.bindTexture(T,gl.createTexture());
@@ -691,13 +678,13 @@ if(!s.draw){
    reelLevels[i]=signal.bands[32+i];
   }
  }
- const shots=[[400,235,407],[1190,236,405],[2000,238,416],[2800,236,398],
+ const shots=[[400,225,440],[1190,225,440],[2000,238,416],[2800,236,398],
   [400,715,411],[1200,717,430],[2000,706,409],[2800,716,359],
-  [536,181,237],[952,216,270],[1880,262,246],[2690,236,278],[800,226,433],
+  [490,178,237],[1110,180,270],[1880,262,246],[2690,236,278],[800,226,433],
   [245,710,272],[1365,714,209],[1885,705,248],[2800,716,230],[570,734,254],
   [2004,706,181],[2160,231,247],
   // Detail shots: red scale, upper scale with pointer, phosphor cells, sweep, hub, peak lamps, iris and phase.
-  [565,135,143],[1070,138,163],[1790,290,132],[2900,237,166],
+  [486,130,126],[1130,128,135],[1790,290,132],[2900,237,166],
   [573,720,153],[1422,716,164],[1770,705,139],[2800,716,148]];
  // Yaw, pitch, roll (degrees), end magnification, horizontal and vertical travel.
  const moves=[
@@ -730,7 +717,7 @@ if(!s.draw){
  function pose(index,progress,o){
   const [x,y,h]=shots[index], [yaw,pitch,roll,zoom,dx,dy]=moves[index];
   const rad=PI/180*(o.angles??1);
-  const t=progress*progress*(3-2*progress);
+  const t=V.cameraTravel(progress);
   const macro=o.macro??1;
   const height=h<200?h+(1-macro)*(272-h):h;
   const start=index===7?.83:1;
@@ -738,9 +725,9 @@ if(!s.draw){
   let cx=x,cy=y;
   if(!o.still&&!reduced.matches&&o.activity!==0){
    if(index===20||index===21){
-    const a=framing[index-20];
-    cx+=max(-115,min(115,(400+(index-20)*800+315*sin(a)-x)*.64));
-    cy+=(441-315*cos(a)-y)*.48;
+    const a=framing[index-20]*V.vuSweep/1.8;
+    cx+=max(-115,min(115,(400+(index-20)*800+221.4*sin(a)-x)*.64));
+    cy+=(343.8-221.4*cos(a)-y)*.48;
    }
    if(index===22)cy+=max(-46,min(24,356-240*framing[2]-y));
    if(index===25)cx+=max(-160,min(25,(900+600*framing[3]-x)*.8));
@@ -753,7 +740,7 @@ if(!s.draw){
    (roll+side*orbit*(index%3===0?6:3.5))*rad];
  }
  const shutter=[0,0,0],framing=[0,0,0,0];
- let push=0,shot=0,age=0,flight=null,serial=0,progress=0,soft=0;
+ let push=0,shot=0,age=0,flight=null,serial=0,progress=0,soft=0,heardAudio=false;
  const recent=[];
  // Prefer unvisited modules. Different phrases can take different routes through the rack.
  function choose(trend,energy){
@@ -778,21 +765,20 @@ if(!s.draw){
   });
   return next;
  }
- function direct(dt,o,r,level){
+ function direct(dt,o,r,level,disconnected){
   const still=o.still||reduced.matches,activity=o.activity??1;
   const energy=clamp(signal.energy*1.65),trend=r.energyTrend||0;
   push+=(clamp(trend*3)-push)*(1-exp(-dt/1.4));
-  const active=signal.activity>.12||level>.003;
+  const audible=signal.activity>.12||level>.003;
+  if(audible)heardAudio=true;
+  const active=audible||disconnected||!heardAudio;
   if(active&&!flight)age+=dt;
   const beat=r.confidence>.4&&r.bpm>0?60/r.bpm:0;
   const seconds=(o.duration??8)*(1.38-.65*energy)/max(.25,activity);
   const hold=max(4,min(25,beat?round(seconds/(4*beat))*4*beat:seconds));
-  if(active&&!flight&&!still&&activity){
-   progress+=dt/(hold+.3);
-   // A pinned instrument alternates to-and-fro. Free shots settle before departure.
-   if(!o.shot)progress=min(1,progress);
-  }
-  const current=pose(shot,still?0:1-Math.abs(1-progress%2),o);
+  const stride=active&&!still&&activity?dt/(hold+.3):0;
+  if(!flight)progress+=stride;
+  const current=pose(shot,still?0:progress,o);
   const travel=(o.pan??190)*.001;
   const lead=r.nextBeatIn;
   const anticipate=lead!=null&&lead<=travel&&lead>=max(.06,travel-max(.035,dt));
@@ -807,13 +793,16 @@ if(!s.draw){
    const mode=o.transition||[1,2,1,3,2,4,1,3][serial%8];
    if(forced<0){recent.push(shot);if(recent.length>7)recent.shift();serial++}
    const duration=travel*(mode===2?1.24:mode===4?.76:1);
-   flight={from:current,to:next,t:-dt,d:anticipate?lead:duration,mode};
+   flight={from:current,to:next,t:-dt,d:anticipate?lead:duration,mode,progress:0};
   }
   let view=current,blur=0;
   shutter.fill(0);soft=0;
   if(flight){
-   const f=flight,target=pose(f.to,0,o);
+   const f=flight;
    f.t+=dt;
+   // The destination is already moving as the shutter clears.
+   f.progress+=stride;
+   const target=pose(f.to,still?0:f.progress,o);
    const t=still?1:clamp(f.t/f.d);
    const path=u=>{
     const mix=u*u*(3-2*u),arch=sin(PI*mix);
@@ -833,7 +822,7 @@ if(!s.draw){
    blur=min(430,dist*amount);
    shutter[0]=dx/dist;shutter[1]=dy/dist;shutter[2]=(view[2]-prev[2])*amount/view[2];
    if(f.mode===4)soft=3.5*sin(PI*t)*amount;
-   if(t===1){shot=f.to;flight=null;age=0;progress=0;blur=0}
+   if(t===1){shot=f.to;flight=null;age=0;progress=f.progress;blur=0}
   }
   view[2]*=(still?1:1-.04*push*activity)/(o.zoom??1);
   return {view,blur};
@@ -862,7 +851,7 @@ if(!s.draw){
   const subjects=[angle[0],angle[1],signal.bass,max(signal.bands[32],signal.bands[33])];
   for(let i=0;i<4;i++)framing[i]+=follow*(subjects[i]-framing[i]);
   const travel=max(0,a.dt??dt);
-  const {view,blur}=direct(travel,o,input.rhythm||{},input.level||0);
+  const {view,blur}=direct(travel,o,input.rhythm||{},input.level||0,a.audioMode==='silence');
   const scale=a.shaderScale??1,w=max(1,round(p.width*scale)),h=max(1,round(p.height*scale));
   if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h}
   const bounds=project(view,w/h);
@@ -895,6 +884,10 @@ if(!s.draw){
   const xyMode=stereo||!wave?.length?0:1;
   gl.uniform4f(uniforms[12],takeUpAngle,xyMode,o.mesh||3,0.);
   gl.uniform2fv(uniforms[13],reelLevels);
+  gl.uniform1i(uniforms[15],o.vuMask??0);
+  const exposure=dt&&!a.reducedMotion&&!reduced.matches?(o.blur??.65)/.65:0;
+  gl.uniform2f(uniforms[14],exposure*V.needleSweep(velocity[0]/1.8),
+   exposure*V.needleSweep(velocity[1]/1.8));
   const tier=a.shaderTier??3;
   gl.uniform1i(uniforms[10],tier===3?12:tier===2?8:tier===1?5:3);
   gl.uniform2f(uniforms[2],w,h);gl.uniform2fv(uniforms[3],angle);gl.uniform2fv(uniforms[4],bands);

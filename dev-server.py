@@ -3,6 +3,7 @@ from http.server import SimpleHTTPRequestHandler, ThreadingHTTPServer
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
 import json
+import math
 import os
 import re
 import sys
@@ -15,6 +16,112 @@ LAB_ORIGIN = f"http://localhost:{PORT}"
 LAB_CATALOG = ROOT / "presets" / "lab-catalog.js"
 LAB_HEADER = "// Preset snapshots prepared in MilkDrop Lab.\nwindow.PutsPutsLabCatalog = "
 LAB_LOCK = Lock()
+
+
+ASAS_STATE = ROOT / ".dev" / "asas-de-luz.json"
+ASAS_BACKUP = ROOT / ".dev" / "asas-de-luz.backup.json"
+ASAS_DEFAULTS = ROOT / "asas-defaults.js"
+ASAS_DETAILS = ROOT / "preset-details.js"
+ASAS_LOCK = Lock()
+
+
+def asas_fields():
+    source = ASAS_DETAILS.read_text(encoding="utf-8")
+    fields = {}
+    for key in ("file:presets/asas-de-luz.js", "asas:common"):
+        block = source.partition("define('" + key + "',[")[2].partition("\n ]);")[0]
+        if not block:
+            raise ValueError("Controles de Asas de Luz ausentes.")
+        for line in block.splitlines():
+            if not line.strip():
+                continue
+            row = json.loads(line.strip().removesuffix(","))
+            if row[0] in fields:
+                raise ValueError("Controle duplicado.")
+            fields[row[0]] = row
+    return fields
+
+
+def valid_asas_values(values):
+    fields = asas_fields()
+    if not isinstance(values, dict) or set(values) - {"modulations"} != set(fields):
+        return False
+    for name, v in values.items():
+        if name == "modulations":
+            if not isinstance(v, dict):
+                return False
+            for control, modulation in v.items():
+                if (control not in fields or not isinstance(modulation, dict)
+                        or set(modulation) != {"mode", "amplitude", "period", "phase"}
+                        or modulation["mode"] not in ("sin", "cos", "iTime", "triangle", "saw", "square")):
+                    return False
+                for key, low, high in (("amplitude", -10000000, 10000000),
+                                       ("period", 0.05, 100000), ("phase", -180, 180)):
+                    number = modulation[key]
+                    if type(number) not in (int, float) or not low <= number <= high or not math.isfinite(number):
+                        return False
+            continue
+        row = fields[name]
+        if (type(v) not in (int, float) or not row[10] <= v <= row[11]
+                or not math.isfinite(v) or (row[4] == 1 and not float(v).is_integer())):
+            return False
+    return True
+
+
+def atomic_asas_write(path, content):
+    path.parent.mkdir(parents=True, exist_ok=True)
+    temporary = None
+    try:
+        with NamedTemporaryFile(mode="w", encoding="utf-8", dir=path.parent, delete=False) as file:
+            temporary = Path(file.name)
+            file.write(content)
+            file.flush()
+            os.fsync(file.fileno())
+        temporary.replace(path)
+    finally:
+        if temporary:
+            temporary.unlink(missing_ok=True)
+
+
+def read_asas_state():
+    # The tracked file is authoritative even after a checkout or a rollback.
+    state = {"revision": 0, "gabriel": None}
+    if ASAS_STATE.exists():
+        state.update(json.loads(ASAS_STATE.read_text(encoding="utf-8")))
+    script = ASAS_DEFAULTS.read_text(encoding="utf-8").strip()
+    prefix = "globalThis.PutsAsasDefaults = "
+    if not script.startswith(prefix) or not script.endswith(";"):
+        raise ValueError("Formato de referência inválido.")
+    state["putsputs"] = json.loads(script[len(prefix):-1])
+    return state
+
+
+def write_asas_action(request):
+    if not isinstance(request, dict) or type(request.get("revision")) is not int:
+        raise ValueError("Revisão inválida.")
+    action = request.get("action")
+    keys = {"action", "revision", "values"} if action == "save" else {"action", "revision"}
+    if action not in ("save", "promote", "factory") or set(request) != keys:
+        raise ValueError("Ação inválida.")
+    if action == "save" and not valid_asas_values(request["values"]):
+        raise ValueError("Valores inválidos.")
+    with ASAS_LOCK:
+        state = read_asas_state()
+        if request["revision"] != state["revision"]:
+            raise RuntimeError("Revisão em conflito.")
+        if action == "save":
+            if state["gabriel"] is not None:
+                atomic_asas_write(ASAS_BACKUP, json.dumps(state["gabriel"], allow_nan=False) + "\n")
+            state["gabriel"] = request["values"]
+        else:
+            if action == "promote" and not valid_asas_values(state["gabriel"]):
+                raise ValueError("Nenhum valor Gabriel salvo.")
+            state["putsputs"] = state["gabriel"] if action == "promote" else None
+            atomic_asas_write(ASAS_DEFAULTS, "globalThis.PutsAsasDefaults = "
+                              + json.dumps(state["putsputs"], allow_nan=False, ensure_ascii=True) + ";\n")
+        state["revision"] += 1
+        atomic_asas_write(ASAS_STATE, json.dumps(state, allow_nan=False) + "\n")
+        return state
 
 
 def valid_lab_snapshot(record):
@@ -76,8 +183,17 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store, max-age=0")
         super().end_headers()
 
+    def send_asas_json(self, status, value):
+        data = json.dumps(value, allow_nan=False).encode("utf-8")
+        self.send_response(status)
+        self.send_header("Content-Type", "application/json")
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
     def do_POST(self):
-        if urlsplit(self.path).path != "/__lab__/publish":
+        path = urlsplit(self.path).path
+        if path not in ("/__lab__/publish", "/__putsputs__/clear-cache", "/__putsputs__/asas-defaults"):
             self.send_error(404)
             return
         if (self.headers.get("Origin") != LAB_ORIGIN
@@ -86,6 +202,36 @@ class Handler(SimpleHTTPRequestHandler):
             return
         if self.headers.get_content_type() != "application/json":
             self.send_error(415)
+            return
+        if path == "/__putsputs__/asas-defaults":
+            try:
+                size = int(self.headers.get("Content-Length", "0"))
+            except ValueError:
+                self.send_error(400)
+                return
+            if not 0 < size <= 16384:
+                self.send_error(413)
+                return
+            try:
+                request = json.loads(self.rfile.read(size))
+                state = write_asas_action(request)
+            except (ValueError, OverflowError):
+                self.send_error(400)
+                return
+            except RuntimeError:
+                self.send_asas_json(409, {"error": "revision conflict"})
+                return
+            except OSError:
+                self.send_error(500)
+                return
+            self.send_asas_json(200, state)
+            return
+        if path == "/__putsputs__/clear-cache":
+            # Only the requesting browser clears its HTTP cache. Cookies on
+            # localhost can belong to other ports, so leave those to the app.
+            self.send_response(204)
+            self.send_header("Clear-Site-Data", '"cache"')
+            self.end_headers()
             return
         try:
             size = int(self.headers.get("Content-Length", "0"))
@@ -113,6 +259,17 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_GET(self):
         path = unquote(urlsplit(self.path).path)
+        if path == "/__putsputs__/asas-defaults":
+            if self.headers.get("Host") != f"localhost:{PORT}":
+                self.send_error(403)
+                return
+            try:
+                with ASAS_LOCK:
+                    state = read_asas_state()
+                self.send_asas_json(200, state)
+            except (ValueError, OSError):
+                self.send_error(500)
+            return
         if path == "/__putsputs_health__":
             data = json.dumps({"project": "putsputs", "root": str(ROOT), "pid": os.getpid(), "port": PORT}).encode()
             self.send_response(200)

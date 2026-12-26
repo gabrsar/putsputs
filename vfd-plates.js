@@ -99,7 +99,7 @@
   azure:[1130,472,5,40,1],
   trilogy:[1190,706,10,24,3],
   scope:[1180,430,13,39,2],
-  tower:[364,694,9,28,2],studio:[1140,360,9,42,1],nocturne:[1140,340,22,32,3]
+  tower:[364,694,9,28,2],studio:[1140,484,18,42,1],nocturne:[1140,484,22,32,3]
  };
  // Actual faceplates, measured in plate units around the centre of the glass.
  // The resting shot can crop the chassis. Neither zoom nor key visibility
@@ -116,8 +116,8 @@
   magnetic:chassis(1900,898,0,20),tunnel:chassis(1430,884,-50,0),
   terrain:chassis(1880,924,42,48),fine:chassis(1860,607,0,38),
   prototype:chassis(1980,808,148,30,1590,652,91,0),
-  tower:chassis(710,950,0,32,548,880),studio:chassis(1870,626,0,22),
-  nocturne:chassis(1850,630,0,26),bank:chassis(1240,913,-78,44),
+  tower:chassis(710,950,0,32,548,880),studio:chassis(1870,752,0,22),
+  nocturne:chassis(1850,752,0,26),bank:chassis(1240,913,-78,44),
   fan:chassis(1850,703,0,39),
   duplex:chassis(1820,714,-52,40),silver:chassis(1870,702,0,54),
   five:chassis(1620,691,-115,27),
@@ -160,7 +160,7 @@
  const panelTrack=(point,id,column)=>({...point,panelBand:column,
   band:min(31,max(0,floor(32*Math.log(panelCenters[id][column]/36)/Math.log(460))))});
  const ring=(x,y,r,start,sweep,span,bearing,band)=>({...spot(x,y,span,bearing),r,start,sweep,band});
- const vu=(x,channel,r,span,bearing)=>ring(x,382,r,-2.38,1.62,span,bearing,channel);
+ const vu=(x,channel,r,span,bearing)=>ring(x,402,r,-PI/2-V.vuSweep/2,V.vuSweep,span,bearing,channel);
  const fanShot=(x,y,k,r,span,bearing)=>ring(x,y,r,-2.44,1.74,span,bearing,k);
  const sweep=(x,y,r,a,b,span,bearing)=>ring(x,y,r,a,b-a,span,bearing);
  const towers=(x,k,span,angle)=>rise(x,511,491,k,span,angle);
@@ -183,8 +183,8 @@
   fine:[spot(535,269,145,4),spot(946,268,178,167),spot(752,268,124,-12),spot(1020,265,192,208),spot(631,273,162,24)],
   prototype:[rise(192,427,218,7,147,15),spot(845,270,179,177),track(640,402,90,0,32,433,0),rise(451,426,217,25,151,-62),spot(994,269,122,193)],
   tower:[towers(509,36,157,-82),towers(689,37,209,96),towers(538,38,118,73),towers(659,39,135,-65),towers(600,36,249,12)],
-  studio:[vu(320,40,208,143,10),vu(880,41,184,213,168),vu(320,40,112,181,-54),vu(880,41,222,126,-8),vu(320,40,190,264,186)],
-  nocturne:[vu(880,41,213,152,170),vu(320,40,207,196,-10),vu(880,41,133,192,61),vu(320,40,224,119,15),vu(880,41,185,239,198)],
+  studio:[vu(320,40,208,143,10),vu(880,41,184,213,168),vu(320,40,172,181,-54),vu(880,41,222,126,-8),vu(320,40,190,264,186)],
+  nocturne:[vu(880,41,213,152,170),vu(320,40,207,196,-10),vu(880,41,173,192,61),vu(320,40,224,119,15),vu(880,41,185,239,198)],
   bank:[rise(408,512,494,3,176,-78),rise(684,511,492,21,228,154),rise(794,513,487,28,149,82),rise(573,506,487,14,197,24),rise(462,506,486,7,143,168)].map(p=>panelTrack(p,'bank',round((p.x-351.5)/55.2))),
   fan:[fanShot(298,444,32,172,176,-18),fanShot(902,444,33,211,141,165),spot(298,269,230,14),fanShot(902,444,33,167,182,192),fanShot(298,444,32,226,116,8)],
   duplex:[ring(222,275,83,2.36,4.7,168,37,36),rise(558,327,159,13,118,170),ring(978,275,101,2.36,4.7,189,-32,37),rise(719,328,164,27,142,14),spot(222,258,282,194)],
@@ -226,29 +226,12 @@
  // Printed moving-coil scales. Angles match the needle pivots in the glass pass.
  function instrument(g,night){
   each(2,k=>{
-   const x=320+k*560,y=382;
-   const ink=night?'lime':'gold',hot='coral';
-   const angle=v=>-PI/2+1.62*(v-.5);
-   const inkAt=v=>v>=.75?hot:ink;
-   const mark=(v,r,len,w)=>{
-    const a=angle(v);
-    g.arc(x,y,r,a-w/r/2,a+w/r/2,len,inkAt(v),.52);
-   };
-   g.arc(x,y,219,angle(0),angle(.75)-.012,3,ink,.51);
-   g.arc(x,y,219,angle(.75)+.012,angle(1),9,hot,.75);
-   each(41,i=>mark(i/40,234,i%5?8:13,i%5?1.6:3));
-   each(21,i=>mark(i/20,203,i%5?5:10,2));
-   const values=V.vuMarks.map(dbLabel);
-   each(9,i=>{
-    const a=angle(i/8);
-    g.label(values[i],x+255*cos(a),y+255*sin(a),18,inkAt(i/8),.54);
-   });
-   g.label('VU',x,245,32,ink,.48);
-   g.label(k?'RIGHT':'LEFT',x,281,14,ink,.35);
-   g.label('PEAK',x+192,365,14,hot,f=>f.barPeak[k]>.87?1:.05);
-   g.box(x+163,340,58,6,hot,f=>+(f.barPeak[k]>.87));
-   g.label('−',x-196,255,24,ink,.5);
-   g.label('+',x+196,255,22,hot,.6);
+   const x=320+k*560,ink=night?'lime':'gold';
+   V.vuScale(g,x,270,ink);
+   const side=x+(k?1:-1)*222;
+   g.label(k?'RIGHT':'LEFT',side,96,20,'white',.36);
+   g.label('PEAK',side,434,14,'coral',f=>f.barPeak[k]>.87?1:.05);
+   g.box(side-26,410,52,6,'coral',f=>+(f.barPeak[k]>.87));
   });
  }
  // The same instrument families use different masks, scales and channel routing.

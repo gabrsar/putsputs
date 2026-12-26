@@ -1,18 +1,7 @@
 (() => {
   'use strict';
   const containerId = 'GTM-PJ3JHMZ6';
-  const paypalUrl = 'https://www.paypal.com/donate/?hosted_button_id=VHL3RQRFTDFNJ';
-
-  const donate = document.getElementById('donate');
   const local = location.hostname === 'localhost';
-  if (/^https:\/\/(?:www\.)?paypal\.(?:com|me)\/[^\s]+$/i.test(paypalUrl)) {
-    donate.href = paypalUrl;
-    donate.hidden = true;
-  } else if (local) {
-    donate.setAttribute('aria-disabled', 'true');
-    donate.hidden = true;
-  }
-
   const production = ['https://putsputs.com', 'https://www.putsputs.com'].includes(location.origin);
   if (!production && !local) return;
 
@@ -76,8 +65,6 @@
     window.putsMetrics = metrics;
     loaded = true;
     window.dataLayer.push({'gtm.start': Date.now(), event: 'gtm.js'});
-    document.getElementById('stats-donate')?.addEventListener('click',()=>emit('donation_click',{provider:'paypal'}));
-    donate.addEventListener('click', () => emit('donation_click',{provider:'paypal'}));
     const script = document.createElement('script');
     script.async = true;
     script.src = 'https://www.googletagmanager.com/gtm.js?id=' + containerId;

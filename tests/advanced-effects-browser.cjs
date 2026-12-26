@@ -9,10 +9,30 @@ const original=args.includes('--original'),shared=args.includes('--shared');
 const compare=args.includes('--compare'),filters=args.includes('--filters'),choices=args.includes('--choices');
 const count=args.find(x=>x.startsWith('--frames='));
 const frames=Number(count?.slice(9));
+const seedValue=Number(args.find(x=>x.startsWith('--seed='))?.slice(7)??1337);
+if(!Number.isSafeInteger(seedValue)||seedValue<0||seedValue>0xffffffff)throw Error('Invalid seed');
 if(count&&(!Number.isInteger(frames)||frames<1||frames>600))throw Error('Invalid frame count');
 const inputs=args.includes('--inputs'),legacy=args.includes('--legacy');
 const extended=args.includes('--extended'),activated=args.includes('--activated');
 const scenes={
+ // 1.6x at 70 ms per frame reaches a broken door and then the first turrets.
+ gate:[{flightPace:1.6},'flightPace',14],
+ turret:[{flightPace:1.6},'flightPace',242],
+ arches:[{},'uniform:floorSpill',24],
+ orbit:[{},'orbitSweep orbitPeriod',32],
+ vortices:[{},'vortexGain',52],
+ opal:[{model:2},'uniform:opalSpectralGain',24],
+ trace:[{model:0},'scopeGain',22],
+ folds:[{},'wingSurge',182],
+ mesh:[{},'terrainCool waveLight nodeLight',121],
+ print:[{model:0,shot:1,zoom:1.65,macro:1.3,still:1,tubeInspect:1,tubeMagnify:1.6,tubeCamera:1,tubeRoute:1,tubeFocus:2},'inkSpread tubeInkSpread',8],
+ meter:[{shot:2,activity:1},'inkSpread blur pan',2],
+ wings:[{},'wingStrands wingStretch wingTwist wingBass wingTreble wingSurge wingLight wingPersistence wingEcho wingNeon wingStreak wingAngle wingRadius wingSplit wingExposure waveLight nodeLight terrainCool',163],
+ glitter:[{},'releaseSweep releaseLight glitterSpeed glitterFreedom glitterRadius glitterLight glitterGold sparkDensity sparkSpeed sparkLight sparkAccent',198],
+ transition:[{shot:4},'pan blur',2],
+ macro:[{model:2,tubeCamera:1,tubeRoute:1,tubeFocus:0},'tubeAperture tubeInkSpread',16],
+ simulation:[{model:4,magnetism:1,jets:1,diskMusic:1,flight:3,quality:3},'detail strands shake syncEcho',32],
+ matter:[{},'matterBass matterSpark',255],
  wave:[{model:8,milkAdjustments:{wave_a:1,wave_scale:1.7,wave_y:.5}},'milk:wave_a milk:wave_scale milk:wave_smoothing milk:wave_color milk:wave_x milk:wave_y',32],
  fault:[{model:32,tubeLoose:1,tubeProfile:3},'tubeFault',23],
  belt:[{model:3,flight:2,quality:3},'rocks',14],
@@ -37,6 +57,8 @@ const scenes={
  scope:[{shot:4},'trail',24],
  cut:[{shot:4,pan:250},'blur',2],
  garden:[{'uniform:Cenario':1,'uniform:Filtro':2},'uniform:Arvores uniform:Intensidade',12],
+ hilbert:[{model:64},'delay hilbertJitter',48],
+ manual:[{model:2,tubeCamera:1,tubeRoute:1,tubeFocus:4,tubeMagnify:2,tubeAperture:2,shot:2,macro:1.6,focalPlane:4,aperture:2},'focusDistance tubeFocusDistance',18],
  duet:[{'uniform:Fontes':1},'uniform:ganho',12],
  chladni:[{'uniform:Escuta':2,'uniform:Camera':2},'uniform:Sintonia uniform:Ampliacao',20],
  rings:[{saturnTrip:1,vehicle:2,craftCamera:1,visor:2,ringDrive:0,ship:1},'ringSpeed ringDrive vehicle craftCamera cameraShield visor headlight units ship scans targets density fragments iceDust iceFog rockDetail scanStyle deepRate',28],
@@ -64,6 +86,7 @@ const only=args.filter(x=>!x.startsWith('--'));
   // Inspect raw pixels before lossy WebP compression. Keep the production
   // preview sampler, dependencies, disposal and WebGL programs.
   const source=fs.readFileSync(require.resolve('../scripts/preview-renderer.js'),'utf8')
+    .replace('thumbWidth=192,thumbHeight=108,thumbDensity=2',sceneName==='print'?'thumbWidth=3840,thumbHeight=2160,thumbDensity=1':'$&')
     .replace("return p.canvas.toDataURL('image/webp',.79);","return Object.assign(p.drawingContext.getImageData(0,0,p.canvas.width,p.canvas.height).data,{width:p.canvas.width});")
     .replace('if(params?.uniform)shader.set', `if(shader)for(const f of shader.sliders){
       const n='uniform:'+f.name;
@@ -86,12 +109,18 @@ const only=args.filter(x=>!x.startsWith('--'));
       // The preview sampler reuses its frame object, so reset the source clock.
       frame.analysisDt=1/previewFps;
       frame.time*=params.motion;frame.dt=frame.analysisDt*params.motion;
-      const gain=params.reactivity;
+      // The quay only advances once the signal crosses the silence gate.
+      // Let one end of the response range cross it instead of saturating both.
+      const gain=params.reactivity*(value.endsWith('cais-de-uma-lasca.js') ? .075 : 1);
       for(const key of ['bass','mid','treble','level'])frame[key]*=gain;
       for(const series of [frame.spectrum,frame.waveform])for(let k=0;k<series.length;k++)series[k]*=gain;
       for(const g of Object.values(frame.groups)){
        g.level*=gain;g.energy*=gain;g.db+=20*Math.log10(gain);g.magnitude*=gain;
       }
+     }
+     if(${compare}&&value.endsWith('milkdrop-what-is-the-matrix.js')){
+      // A smooth sine barely exercises the waveform smoothing coefficient.
+      for(let j=0;j<frame.waveform.length;j++)frame.waveform[j]+=.35*Math.sin(j*2.17+i);
      }
      if(${compare}&&value.endsWith('milkdrop-tokamak-witchery.js')){
       // A steady waveform normalizes all three relative bands to the same
@@ -119,7 +148,10 @@ const only=args.filter(x=>!x.startsWith('--'));
      if(i%12>=8){frame.spectrum.fill(.001);frame.level=.001;}
      if(i>12&&i%12===4){frame.spectrum.fill(.94);frame.bass=.95;frame.mid=.8;frame.treble=.7;frame.level=.9;}
      frame.rhythm={energy:.54,energyTrend:.2,beatPulse:i%4===0?1:0,onset:i%4===0?.9:0,confidence:.95,bpm:120};
-     if(${compare}&&value.endsWith('shader-aperture-run.js'))frame.mouse.clicked=i<50;
+     if(${compare}&&value.endsWith('shader-aperture-run.js')){
+      frame.mouse.clicked=i<50;
+      if(${['gate','turret'].includes(sceneName)})frame.dt=.07;
+     }
      if(value.endsWith('shader-saturn.js')){
       const mode='${sceneName}';
       if(mode==='scan'||mode==='deep'){
@@ -140,7 +172,7 @@ const only=args.filter(x=>!x.startsWith('--'));
    if(only.length&&!only.includes(slug))continue;
    if(!variants&&!shared&&!filters&&milk!==slug.startsWith('milkdrop-'))continue;
    try{
-    const result=await page.evaluate(async({key,variants,slug,inputs,legacy,extended,activated,scene,original,shared,compare,filters,choices})=>{
+    const result=await page.evaluate(async({key,variants,slug,inputs,legacy,extended,activated,scene,original,shared,compare,filters,choices,seedValue})=>{
      const code=await presetLibrary.getCode(key);
      const sliders=ShaderStudio.isShader(code)?ShaderStudio.parameters(code):[];
      const look=PresetSettings.bind(key,{sliders});
@@ -181,7 +213,7 @@ const only=args.filter(x=>!x.startsWith('--'));
       for(let i=fields.length-1;i>=0;i--)if(!scene[1].split(' ').includes(fields[i].name))fields.splice(i,1);
      }
      async function render(params){
-      let seed=1337;
+      let seed=seedValue;
       const old=Math.random;
       Math.random=()=>((seed=(Math.imul(seed,1664525)+1013904223)>>>0)/4294967296);
       try{return await renderPreview(key,params);}finally{Math.random=old;}
@@ -258,7 +290,7 @@ const only=args.filter(x=>!x.startsWith('--'));
       tests[f.name]=span[1]>fromDefault[1]||span[1]===fromDefault[1]&&span[0]>fromDefault[0]?span:fromDefault;
      }
      return {repeat:diff(reference,await render(base)),tests};
-    },{key,variants,slug,inputs,legacy,extended,activated,scene,original,shared,compare,filters,choices});
+    },{key,variants,slug,inputs,legacy,extended,activated,scene,original,shared,compare,filters,choices,seedValue});
     // At the end of Odyssey's fall, 'holdEnd' intentionally holds a black frame.
     if(errors.length||Object.entries(result.tests).some(([key,v])=>typeof v==='string'||
      v===0&&!(slug==='relativistic-odyssey'&&key==='holdEnd=1'&&sceneName==='dive')))process.exitCode=1;

@@ -122,29 +122,36 @@ html[data-intro] .intro-highlight{visibility:visible!important;pointer-events:au
 }
 #intro-start .intro-mark b,#intro-start strong{font-weight:900;color:var(--mint)}
 #intro-start strong{font-style:italic}
-#intro-question{position:absolute;top:65%;left:3%;width:94%;text-wrap:balance}
+#intro-question{
+ position:absolute;top:65%;left:3%;width:94%;text-wrap:balance;
+ text-shadow:0 0 .045em #000,0 .025em .095em #000,0 0 .2em #000,0 0 .4em #000;
+}
 html:not([lang="pt-BR"]) #intro-panel #intro-start{font-size:clamp(22px,min(6.35vw,8dvh),82px)}
 html:is([lang="hi"],[lang="es"]) #intro-panel #intro-start{font-size:clamp(20px,min(5.4vw,7dvh),72px)}
 html:is([lang="zh-CN"],[lang="hi"],[lang="ar"]) #intro-panel #intro-start{letter-spacing:normal;line-height:1.24}
 html:is([lang="zh-CN"],[lang="hi"],[lang="ar"]) #intro-panel #intro-start strong{font-style:normal}
+#intro-start :is(small,#intro-sparks){position:absolute;top:81%;left:50%;translate:-50% -50%}
+#intro-sparks{pointer-events:none;max-width:none;mask-image:linear-gradient(transparent,#000 29%)}
+@media(prefers-reduced-motion:reduce){#intro-sparks{display:none}}
 #intro-start small{
- position:absolute;top:81%;left:50%;translate:-50% -50%;display:flex;align-items:center;justify-content:center;
+ display:flex;align-items:center;justify-content:center;
  gap:.65em;font:700 clamp(15px,1.5vw,22px)/1.2 system-ui,sans-serif;letter-spacing:-.02em;
  background:color-mix(in srgb,var(--mint),white calc(var(--heat,0)*30%));color:#07141e;
  border-radius:50px;min-height:46px;box-sizing:border-box;padding:.85em 1.6em;white-space:nowrap;
- box-shadow:0 0 calc(30px * var(--heat,0)) rgb(82 255 205 / 24%)
+ box-shadow:0 0 12px #7dffdc38,0 0 calc(18px + 30px * var(--heat,0)) rgb(82 255 205 / calc(.22 + .32 * var(--heat,0)))
 }
 @media(max-aspect-ratio:4/5){
  #intro-panel #intro-start{font-size:min(11vw,8.5dvh)}
  html:not([lang="pt-BR"]) #intro-panel #intro-start{font-size:8vw}
  html:is([lang="hi"],[lang="es"]) #intro-panel #intro-start{font-size:6.2vw}
  #intro-question{top:65%}
- #intro-start small{top:78%}
- html[lang="hi"] #intro-start small{top:83%}
+ #intro-start :is(small,#intro-sparks){top:78%}
+ html[lang="hi"] #intro-start :is(small,#intro-sparks){top:83%}
 }
 @media(max-height:480px) and (orientation:landscape){
  #intro-question{top:62%}
- #intro-start small{top:83%;min-height:40px;padding:.65em 1.35em}
+ #intro-start :is(small,#intro-sparks){top:83%}
+ #intro-start small{min-height:40px;padding:.65em 1.35em}
 }
 #intro-panel #intro-skip{position:absolute;bottom:8px;right:10px;font-size:13px;background:#080c17ad}
 #intro-shade{position:absolute;inset:0;pointer-events:auto}
@@ -354,4 +361,24 @@ html[data-intro=choose] #radio-stations{grid-template-columns:1fr;max-height:cla
  #source-panel .intro-reveal span{transition:opacity .25s}
  #source-panel [data-peek]:is(:hover,:has(.intro-reveal:focus-visible)) .intro-reveal::after{animation:peek-down .65s ease-in-out infinite alternate}
  @keyframes peek-down{to{translate:0 2px}}
+}
+
+/* A single nonmodal hint pointing at the same control on mobile and desktop. */
+#settings-discovery{
+ position:fixed;z-index:50;box-sizing:border-box;width:min(310px,calc(100vw - 20px));display:flex;
+ align-items:flex-start;gap:10px;padding:14px 10px 14px 17px;border-radius:18px;
+ background:#08151bf5;border:1px solid #81ffe064;color:#eefefa;
+ box-shadow:0 6px 30px #0008;font:550 15px/1.45 system-ui,sans-serif;
+}
+#settings-discovery button{
+ flex:none;width:30px;height:30px;padding:0;font:400 22px/1 system-ui;
+ border:0;border-radius:50%;background:#ffffff12;color:#afffe8
+}
+#settings-discovery svg{
+ position:absolute;width:42px;height:40px;top:100%;left:calc(var(--tip) - 22px);
+ fill:none;stroke:#9bffe3;stroke-width:4;stroke-linecap:round;stroke-linejoin:round;
+ filter:drop-shadow(0 1px 3px #000) drop-shadow(0 0 6px #64ffd87a)
+}
+@media(prefers-reduced-motion:no-preference){
+ #settings-discovery svg{animation:intro-arrow-nudge 1.6s ease-in-out infinite}
 }

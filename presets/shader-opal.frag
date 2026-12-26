@@ -15,6 +15,7 @@ uniform float iridescencia; // @slider 0 1.5 0.05 0.85
 uniform float foco; // @slider -0.6 0.6 0.02 0
 uniform float desfoque; // @slider 0 1.5 0.05 0.75
 uniform float sceneZoom; // @slider 0.65 1.8 0.01 1
+uniform float opalSpectralGain; // @slider 0 2.5 0.05 1
 uniform float opalRise; // @slider -0.5 1 0.01 0.38
 out vec4 color;
 
@@ -83,7 +84,7 @@ void main(){
         float lane=abs(angle)/3.14159265;
         float amp=textureLod(iAudio,vec2(.0012*exp2(lane*9.),.5),0.).r;
         float bands=pow(.5+.5*cos(radius*40.-t*.7-lane*3.),6.);
-        bg+=vec3(.22,.48,.77)*bands*(.035+.38*amp)*smoothstep(.10,.45,radius);
+        bg+=opalSpectralGain*vec3(.22,.48,.77)*bands*(.035+.38*amp)*smoothstep(.10,.45,radius);
     }
     if(amber)bg=bg*vec3(1.35,.87,.52)+vec3(.017,.009,.002);
     vec3 rgb=bg;
