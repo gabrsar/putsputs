@@ -203,7 +203,8 @@
     {name:'Cais de uma lasca',path:'presets/cais-de-uma-lasca.js',text:'Uma lasca salta antes da queda. O som escolhe a passagem entre os cais de cobre.'},
     {name:'A quinta fundição',path:'presets/quinta-fundicao.js',text:'82 mundos nas bocas de uma máquina planetária. Siga o aro de cobre.'}
   ];
-  const reator={name:'Reator Ícaro',path:'presets/reator.js',text:'O modo Rhythm troca de câmera nos ataques da música. Escolha também entre oito instrumentos da nave Ícaro, do colisor inspirado no LHC ao espectrômetro de massa.'};
+  const reator={name:'Reator Ícaro',path:'presets/reator.js',text:'O modo Rhythm troca de câmera nos ataques da música. Escolha também entre oito instrumentos da nave Ícaro, do colisor inspirado no LHC ao espectrômetro de massa.',
+    concept:{author:'u/GroundbreakingUse905',url:'https://www.reddit.com/user/GroundbreakingUse905/'}};
   const additions=[factory,shock,wings,matter,...tides,reator];
   library.push(...additions);
   select.replaceChildren(group,classicsGroup,labGroup,...additions.map(entry=>new Option(entry.name,'file:'+entry.path)));
@@ -441,7 +442,8 @@
     const current=findEntry(event.detail.value);
     const vfd=current?.path==='presets/vfd.js';
     const changes=current?.credit;
-    const source=current?.archive?'projectM · '+current.name:
+    const concept=current?.concept;
+    const source=concept?concept.author:current?.archive?'projectM · '+current.name:
       current?.originalName?'Butterchurn Presets 2.4.7 · '+current.originalName:
       current?.milkdrop&&/\s[-–—]\s/.test(current.name)?current.name:
       current?.path==='presets/shader-luminous-corridor.js'?'Jan Mróz (jaszunio15) · CC BY 3.0 · Adaptação PutsPuts':
@@ -453,10 +455,10 @@
       child.hidden=child===vfdCredit?!vfd:child===sourceCredit?!source:vfd||!!source;
     }
     const nebula=current?.path==='presets/shader-nebula-family.js';
-    credit.title=vfd?'Créditos do visual':source||originalTitle;
-    creditDialog.querySelector('.eyebrow').textContent=nebula?'Crédito pela ideia original':'CRÉDITOS DO VISUAL';
-    credit.setAttribute('aria-label',nebula?'Crédito pela ideia original':'Créditos do visual');
-    if(nebula)credit.title='Crédito pela ideia original · Geckoo1337';
+    const label=nebula||concept?'Crédito pela ideia original':'Créditos do visual';
+    credit.title=nebula?'Crédito pela ideia original · Geckoo1337':vfd||concept?label:source||originalTitle;
+    creditDialog.querySelector('.eyebrow').textContent=nebula||concept?label:'CRÉDITOS DO VISUAL';
+    credit.setAttribute('aria-label',label);
     const legacyAuthor=creditDialog.querySelector(':scope > .visual-credit-author');
     const hideLegacyAuthor=vfd||nebula||!!source;
     legacyAuthor.hidden=hideLegacyAuthor;
@@ -465,7 +467,15 @@
     document.getElementById('visual-credit-title').textContent=vfd?'VFD · PutsPuts':source||nebula?current.name:'Nebular Afterglow';
     // Keep authored credits intact, but translate the two adaptation notes.
     sourceCredit.toggleAttribute('data-i18n-skip',!source.endsWith(' · Adaptação PutsPuts'));
-    sourceCredit.textContent=source;
+    if(concept){
+      const profile=document.createElement('a');
+      profile.href=concept.url;
+      profile.target='_blank';
+      profile.rel='noopener noreferrer';
+      profile.dir='ltr';
+      profile.textContent=concept.author+' · Reddit ↗';
+      sourceCredit.replaceChildren(profile);
+    }else sourceCredit.textContent=source;
     if(changes)creditChanges.textContent=changes;
     else if(!vfd && creditDialog.open)creditDialog.close();
   });
