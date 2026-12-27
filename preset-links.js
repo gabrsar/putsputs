@@ -42,6 +42,11 @@
    const finish=new URL(location.href).searchParams.get('pipes-model');
    return /^[0-2]$/.test(finish)?Number(finish):null;
   }
+  if(key==='reator'){
+   const mode=new URL(location.href).searchParams.get('reator-model');
+   if(mode===null)return 0;
+   return /^(?:[01349]|1[1245])$/.test(mode)?Number(mode):1;
+  }
   if(key==='permanent-points')return new URL(location.href).searchParams.get('points-model')==='1'?1:0;
   if(key==='relativistic-odyssey'){
    const journey=new URL(location.href).searchParams.get('odyssey-model');
@@ -149,6 +154,8 @@
   }
   if(key==='pipes'&&typeof PresetSettings!=='undefined')url.searchParams.set('pipes-model',PresetSettings.modelFor(current)??0);
   else url.searchParams.delete('pipes-model');
+  if(key==='reator'&&typeof PresetSettings!=='undefined')url.searchParams.set('reator-model',PresetSettings.modelFor(current)??0);
+  else url.searchParams.delete('reator-model');
   url.searchParams.delete('asas-model');
   url.searchParams.delete('mundo');
   if(key==='permanent-points'&&typeof PresetSettings!=='undefined'&&PresetSettings.modelFor(current)===1)url.searchParams.set('points-model','1');

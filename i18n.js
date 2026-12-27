@@ -2611,6 +2611,21 @@ Tubo verde com retícula gravada e persistência de fósforo. O disparo na subid
 Osciloscópio · monitor de fase|Oscilloscope · phase monitor|示波器 · 相位监视器|ऑसिलोस्कोप · फ़ेज़ मॉनिटर|Osciloscopio · monitor de fase|راسم ذبذبات · مراقب الطور
 Um feixe âmbar desenha a relação entre os canais. Em mono, compara a onda com uma cópia atrasada.|An amber beam draws the relationship between the channels. In mono, compare the waveform to a delayed copy.|琥珀色光束描绘了通道之间的关系。在单声道中，将波形与延迟副本进行比较。|एक एम्बर किरण चैनलों के बीच संबंध बनाती है। मोनो में, तरंगरूप की तुलना विलंबित प्रतिलिपि से करें।|Un haz de color ámbar dibuja la relación entre los canales. En mono, compare la forma de onda con una copia retrasada.|شعاع كهرماني يرسم العلاقة بين القنوات. في الحالة الأحادية، قارن الشكل الموجي بنسخة متأخرة.
 Retrô · Osciloscópio CRT|Retro · CRT oscilloscope|复古 · CRT 示波器|रेट्रो · CRT ऑसिलोस्कोप|Retro · osciloscopio CRT|كلاسيكي · راسم CRT
+Reator Ícaro|Icarus Reactor|伊卡洛斯反应堆|इकारस रिएक्टर|Reactor Ícaro|مفاعل إيكاروس
+O modo Rhythm troca de câmera nos ataques da música. Escolha também entre oito instrumentos da nave Ícaro, do colisor inspirado no LHC ao espectrômetro de massa.|Rhythm cuts between cameras on musical accents. You can also pick any of eight instruments aboard Icarus, from an LHC-inspired collider to a mass spectrometer.|Rhythm 模式跟随音乐重音切换镜头。也可以单独选择伊卡洛斯号上的八台仪器，从以大型强子对撞机（LHC）为灵感的对撞机到质谱仪。|Rhythm मोड में संगीत के ज़ोरदार सुरों पर कैमरा बदलता है। इकारस यान के आठ उपकरणों में से भी चुन सकते हैं, जिनमें LHC से प्रेरित कोलाइडर और मास स्पेक्ट्रोमीटर शामिल हैं।|Rhythm cambia de cámara con los acentos de la música. También puedes elegir entre ocho instrumentos de la nave Ícaro, desde un colisionador inspirado en el LHC hasta un espectrómetro de masas.|يبدّل وضع Rhythm الكاميرا مع النبرات الموسيقية. يمكنك أيضًا اختيار إحدى أدوات إيكاروس الثماني، من مصادم مستوحى من مصادم الهدرونات الكبير (LHC) إلى مطياف الكتلة.
+OSC Reactor|OSC Reactor|OSC 反应堆|OSC रिएक्टर|Reactor OSC|مفاعل OSC
+Ruptura|Rupture|破裂|विच्छेद|Ruptura|الانشقاق
+Leitura hexadecimal|Hexadecimal readout|十六进制读数|हेक्साडेसिमल रीडआउट|Lectura hexadecimal|قراءة سداسية عشرية
+Triangulação|Triangulation|三角测量|त्रिकोणमिति|Triangulación|التثليث
+Fase estéreo|Stereo phase|立体声相位|स्टीरियो फ़ेज़|Fase estéreo|طور الاستريو
+Frequências em fuga|Fugitive frequencies|逃逸频率|भागती आवृत्तियाँ|Frecuencias en fuga|ترددات هاربة
+Colisor de partículas|Particle collider|粒子对撞机|कण कोलाइडर|Colisionador de partículas|مصادم الجسيمات
+Espectrômetro de massa|Mass spectrometer|质谱仪|द्रव्यमान स्पेक्ट्रोमीटर|Espectrómetro de masas|مطياف الكتلة
+Barra lateral|Side rail|侧栏|साइड बार|Barra lateral|الشريط الجانبي
+Pente|Comb|梳状|कंघी|Peine|مشط
+Cascata|Cascade|瀑布|झरना|Cascada|شلال
+Maré|Tide|潮汐|ज्वार|Marea|مد وجزر
+Código|Code|代码|कोड|Código|رمز
 Onda real do áudio com rastros de fósforo. Troque o Modelo para usar a bancada analógica, a janela longa ou o monitor de fase.|The live waveform leaves phosphor trails. Change Model to use the analog bench, long sweep or phase monitor.|实时波形留下荧光余辉。切换模式可使用模拟示波器、长时基或相位监视器。|लाइव ध्वनि तरंग फ़ॉस्फ़र की लकीरें छोड़ती है। एनालॉग बेंच, लंबी स्वीप या फ़ेज़ मॉनिटर के लिए मॉडल बदलें।|La onda en vivo deja rastros de fósforo. Cambia el modelo para usar el banco analógico, el barrido largo o el monitor de fase.|تترك الموجة الحية آثارًا فسفورية. غيّر النموذج لاستخدام راسم الذبذبات التناظري أو المسح الطويل أو مراقب الطور.
 Retrô · Vórtice de fósforo|Retro · phosphor vortex|复古 · 磷光漩涡|रेट्रो · फ़ॉस्फ़र भँवर|Retro · vórtice de fósforo|كلاسيكي · دوامة فسفورية
 Laços puxados pelo grave deixam espirais de cor com realimentação.|Loops pulled by the bass leave spirals of color with feedback.|由低音拉动的循环留下带有反馈的颜色螺旋。|बेस द्वारा खींचे गए लूप फीडबैक के साथ रंग के सर्पिल छोड़ते हैं।|Los loops tirados por el bajo dejan espirales de color con retroalimentación.|الحلقات التي يتم سحبها بواسطة الجهير تترك حلزونات من الألوان مع ردود الفعل.

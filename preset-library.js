@@ -203,7 +203,8 @@
     {name:'Cais de uma lasca',path:'presets/cais-de-uma-lasca.js',text:'Uma lasca salta antes da queda. O som escolhe a passagem entre os cais de cobre.'},
     {name:'A quinta fundição',path:'presets/quinta-fundicao.js',text:'82 mundos nas bocas de uma máquina planetária. Siga o aro de cobre.'}
   ];
-  const additions=[factory,shock,wings,matter,...tides];
+  const reator={name:'Reator Ícaro',path:'presets/reator.js',text:'O modo Rhythm troca de câmera nos ataques da música. Escolha também entre oito instrumentos da nave Ícaro, do colisor inspirado no LHC ao espectrômetro de massa.'};
+  const additions=[factory,shock,wings,matter,...tides,reator];
   library.push(...additions);
   select.replaceChildren(group,classicsGroup,labGroup,...additions.map(entry=>new Option(entry.name,'file:'+entry.path)));
   const initial=library.find(entry=>'file:'+entry.path===window.PutsOnboarding?.homeVisual)??library[0];

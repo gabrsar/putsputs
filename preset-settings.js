@@ -464,6 +464,10 @@ const PresetSettings=(()=>{
   ['transmission','Luz transmitida']
  ];
  const builtIn={
+  'file:presets/reator.js':[
+   {...slider('reactorRail','Barra lateral',0,8,1,0),options:['Automática','Pente','Cascata','Espelho','Fósforo','Maré','Código','Órbita','Sismógrafo'],fixedDefault:true},
+   {...slider('reactorGain','Ganho da resposta sonora',0.25,2.5,0.05,1),unit:'×',fixedDefault:true}
+  ],
   'file:presets/aurum-vivo.js':[
    {...slider('flight','Navegação',0,2,1,0),options:['Passeio','Voo livre','Seguir ponte']},
    slider('travel','Velocidade',.2,3,.1,1),
@@ -747,6 +751,9 @@ const PresetSettings=(()=>{
   'file:presets/moire-fluid.js':['model','Original','Anéis de interferência','Leques'],
   'file:presets/retro-spectrum.js':['model','Original','Espelho CRT','Apenas picos','Projeção cilíndrica','Projeção esférica',null,'Fósforo neon','Fósforo âmbar','Barras contínuas'],
   'file:presets/scope-bench.js':['model','Original','Dois canais','Janela longa'],
+  // Preserve the numbered Ícaro links when a scene leaves the set.
+  'file:presets/reator.js':['model','Rhythm','OSC Reactor',null,'Ruptura','Leitura hexadecimal',
+   null,null,null,null,'Triangulação',null,'Fase estéreo','Frequências em fuga',null,'Colisor de partículas','Espectrômetro de massa'],
   'file:presets/sound-wave-field.js':['model','Original','Fonte única','Ondas estacionárias'],
   'file:presets/spectral-weave.js':['model','Original','Perspectiva','Ataques','Neon ultravioleta','Neon ácido','Neon magenta'],
   'file:presets/spectral-wow.js':['model','Original','Fitas translúcidas'],
@@ -820,7 +827,7 @@ const PresetSettings=(()=>{
   if(key==='file:presets/relativistic-odyssey.js'&&record.model===14)return;
   // The two retired perspective displays now share Prism's original slot.
   if(key==='file:presets/vfd.js'&&(record.model===19||record.model===23))record.model=29;
-  if(!labels[record.model])record.model=0;
+  if(!labels[record.model])record.model=key==='file:presets/reator.js'?1:0;
  }
  function modelOptions(key,labels,record,shuffle,look){
   const name=key.replace(/^file:(?:presets\/)?/,'').replace(/\.(js|frag)$/,'');
@@ -1736,8 +1743,9 @@ const PresetSettings=(()=>{
   if(!group||!group.parentElement.contains(event.target))return;
   const items=[...group.querySelectorAll('button:enabled:not([hidden])')];
   const index=items.indexOf(event.target);
-  const dir=getComputedStyle(group).direction==='rtl'?-1:1;
-  const step={ArrowLeft:-dir,ArrowRight:dir,ArrowUp:-1,ArrowDown:1}[event.key];
+  const style=getComputedStyle(group),dir=style.direction==='rtl'?-1:1;
+  const columns=style.display==='grid'?style.gridTemplateColumns.split(' ').length:1;
+  const step={ArrowLeft:-dir,ArrowRight:dir,ArrowUp:-columns,ArrowDown:columns}[event.key];
   const next=index<0?items.find(button=>button.ariaPressed==='true')||items[0]:items[clamp(index+step,0,items.length-1)];
   event.preventDefault();event.stopImmediatePropagation();
   next?.focus();
@@ -2041,6 +2049,7 @@ const PresetSettings=(()=>{
   }
   const modelGroup=$('quick-model');
   const host=modelGroup.parentElement;
+  modelPicker.toggleAttribute('data-scenes',slug==='reator');
   const garden=look.key==='file:presets/zen-pond-garden.frag';
   const treeControls=[];
   const visibleFields=slug==='relativistic-odyssey'
@@ -2073,6 +2082,7 @@ const PresetSettings=(()=>{
   const tubeFamilies=look.key==='file:presets/vfd.js'?[[15,18],[16,17]]:[];
   function addRow(title,ids,toggles,mode=0,field=null,family=null){
    const group=first?modelGroup:document.createElement('div');
+   const scenes=first&&slug==='reator';
    const row=first?host:document.createElement('div');
    if(!first){
     row.className='look-row model-extra';
@@ -2195,7 +2205,7 @@ const PresetSettings=(()=>{
      (id.effectSwitch&&modelIcon(id.name))||modelIcon(drawingName(name));
     if(field?.hint)button.dataset.choiceHint=name==='Variável'?
      (title==='Céu'?'A seed escolhe uma das seis iluminações do céu.':'A seed escolhe entre espelho, correnteza e chuva.'):gardenOptionHints[name]??field.hint;
-    if(icon){
+    if(icon&&!scenes){
      if(field&&!field.hint&&!palette&&!illustrated)button.classList.add('shader-choice-with-icon');
      else button.classList.add('icon-option');
      button.prepend(icon);
@@ -2265,7 +2275,7 @@ const PresetSettings=(()=>{
       button.dataset.previewImage=src;
       // Named scenes are easier to identify from their composition. Keep the
       // caption in the DOM for translation and as a fallback for a missing still.
-      if(!icon&&!field&&!toggles){
+      if((!icon||scenes)&&!field&&!toggles){
        const img=document.createElement('img');
        img.alt='';img.draggable=false;img.loading='lazy';img.decoding='async';
        img.onerror=()=>img.remove();
@@ -2275,7 +2285,7 @@ const PresetSettings=(()=>{
      }
     }
     // Do not restart a journey or a running camera on accidental pointer entry.
-    if(field?.choose||['saturnTrip','cassiniScene','route','tubeCamera','tubeRoute'].includes(field?.name))return button;
+    if(scenes||field?.choose||['saturnTrip','cassiniScene','route','tubeCamera','tubeRoute'].includes(field?.name))return button;
     let show,restore;
     const commit=button.onclick;
     if(field||id.effectSwitch){
@@ -3228,7 +3238,7 @@ const PresetSettings=(()=>{
   });
  }
  updateStage();
- const directModel=key=>key==='file:presets/pipes.js'||key==='file:presets/motion-study-12.frag'||key==='file:presets/shader-nebula-family.js'||key==='file:presets/relativistic-odyssey.js'||key==='file:presets/vfd.js'||key==='file:presets/zen-line-atlas.frag'||key==='file:presets/motion-studies.frag';
+ const directModel=key=>key==='file:presets/pipes.js'||key==='file:presets/reator.js'||key==='file:presets/motion-study-12.frag'||key==='file:presets/shader-nebula-family.js'||key==='file:presets/relativistic-odyssey.js'||key==='file:presets/vfd.js'||key==='file:presets/zen-line-atlas.frag'||key==='file:presets/motion-studies.frag';
  function requestModel(key,mods){
   const record=saved[key]??={model:0,edits:{}};
   if(directModel(key))record.model=mods;

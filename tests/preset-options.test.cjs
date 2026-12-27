@@ -350,3 +350,16 @@ test('Retired perspective displays restore Prism without renumbering other VFD l
   assert.ok(!row.includes(19)&&!row.includes(23)&&row.includes(29));
  }
 });
+
+test('Ícaro opens in Rhythm, keeps eight fixed scene IDs and restores retired selections to OSC Reactor',()=>{
+ const key='file:presets/reator.js',labels=models[key].slice(1),kept=[0,1,3,4,9,11,12,14,15];
+ assert.equal(labels[0],'Rhythm');
+ for(const model of [undefined,...Array.from({length:26},(_,i)=>i)]){
+  const record={model};
+  restoreModel(key,labels,record);
+  const {rows,value}=options(key,record);
+  assert.deepEqual(rows,[kept]);
+  assert.equal(value,kept.includes(model??0)?model??0:1);
+  assert.ok(labels[value]);
+ }
+});

@@ -18,6 +18,7 @@ function setup(href='http://127.0.0.1:8791/?other=kept#stage',navigator={},Prese
  entries.push({value:'file:presets/shader-nebula-drift.js',name:'Stellar Drift'});
  entries.push({value:'file:presets/shader-nebula-family.js',name:'Nebular Afterglow'});
  entries.push({value:'file:presets/asas-de-luz.js',name:'Asas de luz'});
+ entries.push({value:'file:presets/reator.js',name:'Ícaro'});
  entries.push({value:'file:presets/fabrica.js',name:'A Fábrica'},{value:'file:presets/travessia.js',name:'Travessia'});
  for(const slug of ['shader-nebular-afterglow','shader-nebula-mandala','shader-fractal-halo'])entries.push({value:'file:presets/'+slug+'.js',name:slug});
  const location={href};const history={state:{keep:true},replaceState(state,title,url){this.state=state;location.href=url;replaced.push(url);}};
@@ -42,6 +43,23 @@ test('Harmonic Waves links restore one pattern with an independent vignette',()=
  }
  for(const bad of ['','01','-1','1.5',3,17,64,128,512|1024,32768]){
   assert.equal(setup(href+'&harmonics-model='+bad).window.PresetLinks.initialModel,undefined);
+ }
+});
+test('Ícaro links default to Rhythm, round-trip active scene IDs and restore retired IDs to OSC Reactor',()=>{
+ const key='file:presets/reator.js',href='http://localhost:7777/?preset=reator';
+ const read=url=>setup(url).window.PresetLinks;
+ assert.equal(read(href).initialPreset,key);
+ assert.equal(read(href).initialModel,0);
+ for(const model of [0,1,3,4,9,11,12,14,15]){
+  const f=setup(href,{}, {modelFor:()=>model,factoryOptions:()=>({})});
+  f.announce(key);
+  assert.equal(new URL(f.location.href).searchParams.get('reator-model'),String(model));
+  assert.equal(read(f.location.href).initialModel,model);
+  f.announce('file:presets/arrays.js');
+  assert.equal(new URL(f.location.href).searchParams.has('reator-model'),false);
+ }
+ for(const invalid of ['',2,5,6,7,8,10,13,16,-1,'00','0.0']){
+  assert.equal(read(href+'&reator-model='+invalid).initialModel,1);
  }
 });
 test('Wings of light legacy links open the single preset and discard model parameters',()=>{

@@ -2903,12 +2903,12 @@ body.chrome-idle #quick-filters[popover]{pointer-events:none;opacity:0}
 /* Keep the arrows in place as labels change. Only the open list needs the full width. */
 .model-step{display:none}
 :is(.visual-heading[data-settings-level="0"] #model-picker[data-grouped],
-    .visual-heading[data-settings-level="1"] #model-picker[data-shader-choices]):has(>.look-row:only-child .variant-choice){
+    .visual-heading[data-settings-level="1"] #model-picker[data-shader-choices]):is([data-scenes],:has(>.look-row:only-child .variant-choice)){
  --step-size:36px;
  --picker-size:calc(202px + 2 * var(--step-size));
  column-gap:0;
- &:not([data-expanded]){width:min(100%,var(--picker-size))}
- & .model-summary{
+ &:not([data-expanded],[data-scenes]){width:min(100%,var(--picker-size))}
+ & .look-row:first-child .model-summary{
   display:flex;align-items:center;justify-content:center;gap:5px;
   flex:none;width:calc(min(100%,var(--picker-size)) - 2 * var(--step-size));
   border-radius:0;padding:5px 6px;
@@ -2925,6 +2925,40 @@ body.chrome-idle #quick-filters[popover]{pointer-events:none;opacity:0}
  & .model-step:is(:hover,:focus-visible){color:var(--accent);background:var(--control-hover)}
  & button:focus-visible{outline-offset:-3px}
  @media(pointer:coarse){--step-size:44px}
+}
+/* Ícaro keeps the scene name and its still together, including on touch screens. */
+.visual-heading[data-settings-level="0"] #model-picker[data-scenes]{
+ max-width:min(620px,90vw);width:620px;max-height:min(60dvh,485px);
+ --picker-size:calc(230px + 2 * var(--step-size));
+ & .model-extra .model-summary{margin-inline-start:6px}
+}
+.visual-heading #model-picker[data-scenes] #quick-model{
+ grid-template-columns:repeat(auto-fit,minmax(min(100%,162px),1fr));
+ gap:4px;max-height:min(50dvh,424px);padding:6px;
+ & button.variant-choice{
+  display:grid;grid-template-columns:auto minmax(0,1fr);
+  height:auto;min-height:40px;max-width:none;align-items:center;justify-items:start;
+  text-align:start;padding:4px;gap:0 7px;white-space:normal;overflow-wrap:anywhere;
+  border:1px solid transparent;border-radius:8px;background:var(--well);
+ }
+ & button.variant-choice:is(:hover,:focus-visible){border-color:var(--accent);color:var(--ink);background:var(--control-hover)}
+ & button.variant-choice[aria-pressed=true]{border-color:var(--ink);color:var(--ink);background:var(--control-hover)}
+ & button.variant-choice img{grid-column:1}
+ & button.variant-choice span{display:block;grid-column:2;font:600 12px/1.14 DM,sans-serif}
+}
+.visual-heading #model-picker[data-scenes] [aria-expanded=true]+#quick-model{display:grid}
+@media(max-width:365px){
+ .visual-heading #model-picker[data-scenes] #quick-model{
+  grid-template-columns:repeat(2,minmax(0,1fr));
+  & button.variant-choice{column-gap:4px}
+  & button.variant-choice img{width:37px;height:23px}
+  & button.variant-choice span{font-size:11px}
+ }
+}
+@media(min-width:701px) and (min-height:501px),(min-width:1001px){
+ .visual-heading[data-settings-level="1"] #model-picker[data-scenes] #quick-model{
+  display:grid;width:600px;overflow:auto;overscroll-behavior:contain;
+ }
 }
 .visual-heading[data-settings-level="1"]:not(:has([data-split-choices])){
  flex-wrap:nowrap;max-height:calc(100dvh - 155px);
