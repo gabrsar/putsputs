@@ -4,7 +4,7 @@ const seen=document.cookie.split(';').some(p=>p.trim()===cookie+'=done');
 const labId=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const labVisit=labId.test(params.get('lab')||'')||labId.test((params.get('preset')||'').replace(/^lab-/,''))&&params.get('preset')?.startsWith('lab-');
 // Shared journeys open directly even on a first visit.
-const sharedJourney=(params.has('preset')&&['1','quick'].includes(params.get('controls')))||params.get('preset')==='aurum-vivo'||params.get('preset')==='travessia'||params.get('preset')==='shader-saturn'||
+const sharedJourney=(params.has('preset')&&['1','quick'].includes(params.get('controls')))||params.get('preset')==='reprise'||params.get('preset')==='aurum-vivo'||params.get('preset')==='travessia'||params.get('preset')==='shader-saturn'||
  (params.get('preset')==='vfd'&&(params.has('vfd-model')||params.has('vfd-camera')))||
  (params.get('preset')==='relativistic-odyssey'&&/^(?:[0-9]|1[0-5])$/.test(params.get('odyssey-model')));
 const syntheticDefault=location.origin==='http://localhost:7777'&&params.get('audio')!=='auto';
@@ -22,8 +22,7 @@ api.chooseHomeVisual=(entries,favorites)=>{
  const defaults=[terrain,vfd].filter(value=>available.has(value));
  return defaults[Math.floor(Math.random()*defaults.length)]??terrain;
 };
-api.proximity=(button,event)=>{
- const r=button.getBoundingClientRect();
+api.proximity=(button,event,r=button.getBoundingClientRect())=>{
  const distance=Math.hypot(Math.max(r.left-event.clientX,0,event.clientX-r.right),
                            Math.max(r.top-event.clientY,0,event.clientY-r.bottom));
  return Math.max(0,1-distance/Math.min(240,innerWidth*.36));
@@ -179,19 +178,26 @@ $('intro-replay').onclick=()=>{
 animateSound(document.querySelector('.sound-story canvas'));
 if(!api.active)return;
 presetLibrary.hold();
-document.querySelector('#play-panel:not([hidden]) [data-close-panel]')?.click();
 const t=(source,values)=>PutsI18n.t(source,values);
 const alternate='neon-128';
 const panel=document.createElement('section');
 panel.id='intro-panel';
 panel.setAttribute('data-i18n-ignore','');
 panel.innerHTML=`
- <button id="intro-start">
+ <div id="intro-veil" aria-hidden="true"></div>
+ <div id="intro-welcome">
+  <div id="intro-motes" aria-hidden="true"></div>
   <span class="intro-mark" dir="ltr" aria-hidden="true">puts<b>puts</b></span>
+  <button type="button" id="intro-sound" hidden><svg class="icon" aria-hidden="true"><use href="#i-sound"/></svg><span></span></button>
   <span id="intro-question"></span>
-  <canvas id="intro-sparks" aria-hidden="true"></canvas>
-  <small><svg viewBox="0 0 12 14" width="12" height="14" aria-hidden="true"><path d="M1 1.6Q1 0 2.5.9L11 6Q12.5 7 11 8L2.5 13.1Q1 14 1 12.4Z" fill="currentColor"/></svg><span></span></small>
- </button>
+  <canvas id="intro-sparks" aria-hidden="true" hidden></canvas>
+  <button id="intro-start" hidden>
+   <svg id="intro-hint" aria-hidden="true" viewBox="0 0 92 76">
+    <path d="M5 69Q61 73 77 6M54 20Q68 14 77 6L87 31"/>
+   </svg>
+   <small><svg viewBox="0 0 12 14" width="12" height="14" aria-hidden="true"><path d="M1 1.6Q1 0 2.5.9L11 6Q12.5 7 11 8L2.5 13.1Q1 14 1 12.4Z" fill="currentColor"/></svg><span class="intro-label"></span></small>
+  </button>
+ </div>
  <div id="intro-shade"></div>
  <svg id="intro-arrow" aria-hidden="true">
   <defs>
@@ -256,7 +262,7 @@ function unmountSourceNotes(){
  $('radio-options').before($('personal-options'));
  sourceLayout.replaceWith(sourcePanel);
 }
-const cta=start.querySelector('small');
+const welcome=$('intro-welcome'),cta=start.querySelector('small'),label=cta.querySelector('.intro-label');
 // Draw only around the invitation. A shared clock accelerates the whole
 // field on approach, keeping each spark on its current curved path.
 const sparks=$('intro-sparks'),ink=sparks.getContext('2d');
@@ -265,7 +271,9 @@ const sizeSparks=new ResizeObserver(()=>{
  const scale=Math.min(2,devicePixelRatio);
  halfWidth=cta.offsetWidth/2;
  halfHeight=cta.offsetHeight/2;
- const w=2*halfWidth+360,h=2*halfHeight+148;
+ // Leave room for the longer label so expansion doesn't reset the canvas every frame.
+ const w=Math.max(2*halfWidth,360)+360,h=2*halfHeight+148;
+ if(sparks.width===Math.round(w*scale)&&sparks.height===Math.round(h*scale))return;
  sparks.width=Math.round(w*scale);sparks.height=Math.round(h*scale);
  sparks.style.width=w+'px';sparks.style.height=h+'px';
  ink.setTransform(scale,0,0,scale,sparks.width/2,sparks.height/2);
@@ -290,28 +298,108 @@ function attract(dt,heat){
   ink.beginPath();ink.moveTo(px,py);ink.lineTo(px+x*tail,py+y*tail*.48);ink.stroke();
  }
 }
-let bed=api.bed=new Audio(window.PutsTracks[api.track].file);
-bed.loop=true;
-bed.volume=.01;
-// Some mobile browsers ignore element volume. Never autoplay at full level.
-if(bed.volume<=.011)bed.play().catch(()=>{});
+// Small composited lights can travel beyond the button without repainting
+// a second full-screen canvas. Stagger their launches and return paths.
+const field=$('intro-motes'),hoverDevice=matchMedia('(any-hover: hover)');
+const motes=[];
+let flightTime=0,roamTime=0;
+function drift(dt,origin,follow){
+ if(!origin||reducedMotion.matches||!hoverDevice.matches)return;
+ const cx=origin.left+origin.width/2,cy=origin.top+origin.height/2;
+ flightTime+=dt;
+ // Let the whole group settle at the button before the next launch.
+ roamTime=follow?-.55:roamTime+dt;
+ for(let i=0;i<14;i++){
+  if(!motes[i]){
+   const node=document.createElement('i');
+   field.append(node);
+   motes.push({node,x:cx,y:cy});
+  }
+  const m=motes[i],phase=i*2.39996,side=i%2?1:-1;
+  const angle=phase+flightTime*side*(1.4+.23*(i%5));
+  // Travel in loose arcs, with a pause at home between excursions.
+  const cycle=(roamTime-i*.31)%(5.2+i%4*.49);
+  const roam=cycle>0&&cycle<4?Math.sin(Math.PI*cycle/4)**2:0;
+  const radius=20+(i*31)%76;
+  const x=cx+roam*side*Math.min(420,innerWidth*.39)*(.68+.27*Math.sin(angle*.54))
+            +follow*((pointer?.clientX??cx)-cx+Math.cos(angle)*radius);
+  const y=cy-roam*cy*(.48+.32*Math.cos(phase)+.09*Math.sin(angle))
+            +follow*((pointer?.clientY??cy)-cy+Math.sin(angle)*radius*.78);
+  const chase=1-Math.exp(-dt/(.08+.026*(i%8)));
+  const dx=(x-m.x)*chase,dy=(y-m.y)*chase;
+  m.x+=dx;m.y+=dy;
+  const stretch=1+Math.min(2.6,Math.hypot(dx,dy)/Math.max(.001,dt)/650);
+  const size=.58+.14*(i%4);
+  m.node.style.transform='translate3d('+m.x+'px,'+m.y+'px,0) rotate('+Math.atan2(dy,dx)+'rad) scale('+size*stretch+','+size+')';
+  m.node.style.opacity=Math.min(1,Math.hypot(m.x-cx,m.y-cy)/90)*(.52+.25*follow+.17*Math.sin(angle));
+ }
+}
+const revealSeconds=.75;
+const previewLevel=.18,sound=$('intro-sound');
+let bed,bedOutput;
+function prepareBed(){
+ bed=api.bed=new Audio(window.PutsTracks[api.track].file);
+ bed.loop=true;
+ bedOutput=avsPlayer.prepareIntroBed(bed,previewLevel);
+}
+async function playBed(gesture){
+ const current=bed;
+ if(!current||start.disabled)return;
+ try{
+  if(gesture){
+   bedOutput??=avsPlayer.prepareIntroBed(current,previewLevel);
+   if(current.paused||!current.currentTime)current.currentTime=api.openingMedia.currentTime%duration;
+   await bedOutput?.play();
+  }else if(bedOutput){
+   if(bedOutput.input.context.state==='suspended')sound.hidden=false;
+   await current.play();
+  }
+ }catch{
+  // Autoplay may be denied independently for the media and the AudioContext.
+ }
+ if(current!==bed)return;
+ sound.hidden=!!bedOutput?.playing;
+}
+prepareBed();
+playBed(false);
 api.intensity=0;
+const veil=$('intro-veil');
+const restSpeed=.4,hoverSpeed=.8;
+let pointer,soundPointer,approachAmount=0,welcomeSpeed=restSpeed,visualOffset=0;
 const pointerOnPage=matchMedia('(any-hover: hover)').matches&&root.matches(':hover');
 let excitation=pointerOnPage ? .08 : 0,frame,lastTime=performance.now();
 function approach(event){
  if(event.pointerType==='touch')return;
- const proximity=api.proximity(cta,event);
- const hovering=event.target instanceof Element&&cta.contains(event.target);
- // The distance to the CTA is one third of the approach range at 2/3 proximity.
- excitation=hovering?1:Math.min(.8,.08+1.08*proximity);
+ pointer={clientX:event.clientX,clientY:event.clientY,moved:event.type==='pointermove'?performance.now():-Infinity};
 }
-function away(){excitation=0;}
+function away(){pointer=null;excitation=0;}
 function energize(now){
  const delta=Math.max(0,now-lastTime);
  const smoothing=1-Math.exp(-delta/180);
  lastTime=now;
- const target=.01+.14*excitation;
- if(!bed.paused)bed.volume+=(target-bed.volume)*smoothing;
+ const origin=start.hidden?null:cta.getBoundingClientRect();
+ const nearness=pointer&&origin?api.proximity(cta,pointer,origin):0;
+ const exploring=pointer&&now-pointer.moved<1000?pointer:null;
+ if(pointer)excitation=nearness===1?1:Math.min(.8,.08+1.08*nearness);
+ const target=previewLevel+.12*excitation;
+ if(bedOutput){
+  if(exploring!==soundPointer){
+   soundPointer=exploring;
+   bedOutput.place(exploring?2*exploring.clientX/innerWidth-1:0,exploring?1-2*exploring.clientY/innerHeight:0);
+  }
+  const gain=bedOutput.level.gain;
+  gain.value+=(target-gain.value)*smoothing;
+ }
+ const proximity=reducedMotion.matches?0:nearness;
+ if(proximity!==approachAmount){
+  const remaining=proximity-approachAmount;
+  approachAmount=Math.abs(remaining)<.002?proximity:approachAmount+remaining*smoothing;
+  veil.style.setProperty('--approach',approachAmount);
+  // Preserve the current frame when changing speed. Only future time runs faster.
+  const nextSpeed=restSpeed+(hoverSpeed-restSpeed)*approachAmount;
+  visualOffset+=(welcomeSpeed-nextSpeed)*api.openingMedia.currentTime;
+  welcomeSpeed=nextSpeed;
+ }
  const visualTarget=reducedMotion.matches?0:excitation;
  const current=api.intensity;
  const difference=visualTarget-current;
@@ -320,7 +408,9 @@ function energize(now){
   api.intensity=intensity;
   cta.style.setProperty('--heat',intensity);
  }
- attract(Math.min(.06,delta/1000),intensity);
+ const dt=Math.min(.06,delta/1000);
+ drift(dt,origin,exploring?1:0);
+ attract(dt,intensity);
  frame=requestAnimationFrame(energize);
 }
 window.addEventListener('pointermove',approach);
@@ -336,6 +426,9 @@ function releaseBed(){
  document.documentElement.removeEventListener('pointerleave',away);
  window.removeEventListener('blur',away);
  const current=bed;
+ bedOutput?.detach();
+ bedOutput=null;
+ sound.hidden=true;
  bed=api.bed=null;
  delete api.intensity;
  return current;
@@ -347,7 +440,10 @@ api.openingDuration=50*beatSeconds;
 // analysis. Carry the same clock across the gesture and the audio loop.
 const duration=window.PutsTracks[api.track].duration;
 const welcomeAt=performance.now();
-let lastPosition=0,elapsed=0,connectingAt;
+let lastPosition=0,elapsed=0,connectingAt,revealPosition;
+function revealProgress(position){
+ return revealPosition==null?0:Math.min(1,Math.max(0,(position-revealPosition)/revealSeconds));
+}
 api.openingMedia={
  get currentTime(){
   let position=api.demoMedia?.currentTime??connectingAt;
@@ -359,6 +455,22 @@ api.openingMedia={
   if(lastPosition>duration-1&&position<1)elapsed+=duration;
   lastPosition=position;
   return elapsed+position;
+ },
+ get visualSpeed(){
+  const u=revealProgress(this.currentTime);
+  return welcomeSpeed+(1-welcomeSpeed)*u*u*(3-2*u);
+ },
+ get visualTime(){
+  const position=this.currentTime;
+  if(revealPosition==null||position<=revealPosition)return visualOffset+welcomeSpeed*position;
+  // Integrate smoothstep velocity so even a long wait never skips a frame at Start.
+  const u=revealProgress(position);
+  const lag=revealPosition+revealSeconds*(u-u**3+.5*u**4);
+  return visualOffset+position-(1-welcomeSpeed)*lag;
+ },
+ get analysisOffset(){
+  // Once at full speed, sample the beat at the original song position.
+  return revealPosition==null?0:(1-welcomeSpeed)*(revealPosition+revealSeconds*.5)-visualOffset;
  }
 };
 let demoFrame;
@@ -375,27 +487,28 @@ function playDemo(){
  if(!media||avsPlayer.currentTrack!==window.PutsTracks[api.track])return beginVisual();
  // One renderer keeps the same vertices from the first line to the last spark.
  api.demoMedia=media;
- const guideAt=(Math.floor(api.openingMedia.currentTime/api.openingDuration)+1)*api.openingDuration;
+ const guideAt=(Math.floor(api.openingMedia.visualTime/api.openingDuration)+1)*api.openingDuration;
  function tick(){
   if(!api.active||avsPlayer.sequenceTrack!==media){
    stopDemo();
    return beginVisual();
   }
   if(stage!=='listening')return;
-  if(api.openingMedia.currentTime>=guideAt)return beginVisual();
+  if(api.openingMedia.visualTime>=guideAt)return beginVisual();
   demoFrame=requestAnimationFrame(tick);
  }
  tick();
 }
 const titles={visual:'Troca de visual com as setas',music:'Escolhe a música aqui'};
-let retry=false;
+let retry=false,attempts=0;
 function renderIntro(){
  const headline=PutsI18n.introHeadline(),emphasis=document.createElement('strong');
  emphasis.textContent=headline.emphasis;
  $('intro-question').replaceChildren(headline.before,emphasis,headline.after);
- const action=t(retry?'Tentar de novo':'Começar');
- cta.querySelector('span').textContent=action;
+ const action=t(retry?'Tentar de novo':attempts===2?'Sim… é só clicar aqui.':'Começar');
+ label.textContent=action;
  start.setAttribute('aria-label',headline.label+' '+action);
+ sound.querySelector('span').textContent=t('Ligar som');
  $('intro-skip').textContent=t('Pular');
  more.textContent=t('Como o som vira imagem?');
  guide.querySelector('h2').textContent=t(titles[stage]||'');
@@ -408,6 +521,99 @@ function renderIntro(){
 }
 renderIntro();
 document.addEventListener('puts-language-change',renderIntro);
+
+function animateReply(){
+ const em=parseFloat(getComputedStyle(label).fontSize);
+ const previous=label.textContent,from=label.getBoundingClientRect().width/em;
+ renderIntro();
+ const action=label.textContent,to=label.getBoundingClientRect().width/em;
+ const reply=document.createElement('span'),outgoing=document.createElement('span');
+ reply.className='intro-reply';
+ outgoing.className='intro-outgoing';
+ outgoing.setAttribute('aria-hidden','true');
+ // Keep joined scripts intact and keep the old text out of the accessible name.
+ const letters=/^(ar|hi)$/.test(root.lang)?previous.match(/\S+\s*/gu):[...previous];
+ letters.forEach((letter,i)=>{
+  const glyph=document.createElement('span');
+  glyph.dataset.letter=letter;
+  glyph.style.animationDelay=i*120/Math.max(1,letters.length-1)+'ms';
+  outgoing.append(glyph);
+ });
+ reply.append(outgoing);
+ const words=[];
+ for(const part of action.match(/[^\s…]+…?|\s+/gu)){
+  if(!part.trim()){reply.append(part);continue;}
+  const word=document.createElement('span');
+  word.textContent=part;
+  reply.append(word);
+  words.push(word);
+ }
+ label.replaceChildren(reply);
+ const lead=words[0],direction=root.dir==='rtl'?-1:1;
+ words.at(-1).style.transformOrigin=direction===1?'left':'right';
+ const leadWidth=lead.offsetWidth/em,hold=Math.max(from,leadWidth*1.2);
+ const shift=direction*(hold-leadWidth)/2;
+ // Give the ellipsis a beat before opening space for the rest of the sentence.
+ reply.animate([
+  {width:from+'em'},
+  {width:hold+'em',offset:.3},
+  {width:hold+'em',offset:.54,easing:'cubic-bezier(.22,.18,.12,1.08)'},
+  {width:to+'em'}
+ ],{duration:960});
+ lead.animate([
+  {opacity:0,transform:'translate('+shift+'em,.75em) scale(.65) rotate(8deg)'},
+  {opacity:1,transform:'translate('+shift+'em,-.12em) scale(1.23) rotate(-6deg)',offset:.23},
+  {transform:'translateX('+shift+'em) scale(1.1) rotate(-3deg)',offset:.4},
+  {transform:'translateX('+shift+'em) scale(1.1) rotate(-3deg)',offset:.56},
+  {transform:'none'}
+ ],{delay:192,duration:525,fill:'backwards'});
+ words.slice(1).forEach((word,i)=>{
+  const last=word===words.at(-1);
+  const bounce=word.animate([
+   {opacity:0,transform:'translateY(.72em) scale(.7)'},
+   {opacity:1,transform:last?'translateY(-.18em) rotate(-6deg) scale(1.15)':'translateY(-.12em) scale(1.06)',offset:.46},
+   {transform:'translateY(.05em) scale(1.02,.94)',offset:.73},
+   {transform:'none'}
+  ],{delay:620+i*78,duration:last?360:235,fill:'backwards'});
+  if(last)bounce.onfinish=()=>reply.replaceWith(action);
+ });
+}
+function hintStart(){
+ if(stage!=='welcome'||start.hidden||start.disabled||attempts===2)return;
+ attempts++;
+ if(attempts===1)start.classList.add('show-hint');
+ else if(reducedMotion.matches||retry)renderIntro();
+ else animateReply();
+}
+welcome.addEventListener('click',event=>{
+ if(start.contains(event.target))return;
+ if(!bedOutput?.playing)playBed(true);
+ if(start.hidden)return;
+ start.focus({preventScroll:true});
+ if(sound.contains(event.target))return;
+ hintStart();
+});
+// Trackpad inertia belongs to the same scroll gesture.
+let lastWheel=-Infinity;
+welcome.addEventListener('wheel',event=>{
+ if(event.ctrlKey||(!event.deltaY&&!event.deltaX))return;
+ if(event.timeStamp-lastWheel>350)hintStart();
+ lastWheel=event.timeStamp;
+},{passive:true});
+let touchOrigin;
+welcome.addEventListener('touchstart',event=>{
+ touchOrigin=event.touches.length===1?event.touches[0]:null;
+},{passive:true});
+welcome.addEventListener('touchmove',event=>{
+ if(!touchOrigin)return;
+ const touch=event.touches[0];
+ if(Math.hypot(touch.clientX-touchOrigin.clientX,touch.clientY-touchOrigin.clientY)<16)return;
+ touchOrigin=null;
+ hintStart();
+},{passive:true});
+welcome.addEventListener('keydown',event=>{
+ if(!event.repeat&&['ArrowUp','ArrowDown','PageUp','PageDown','Home','End'].includes(event.key))hintStart();
+});
 
 function point(){
  if(!targets.length){
@@ -487,7 +693,7 @@ function show(step){
  targets=[];
  shade.getAnimations().forEach(animation=>animation.cancel());
  if(step==='done'&&!$('source-panel').hidden)$('source-close').click();
- start.hidden=step!=='listening';
+ welcome.hidden=step!=='listening';
  if(previous==='choose'&&step!=='choose'){
   unmountSourceNotes();
   api.resetSources();
@@ -500,10 +706,10 @@ function show(step){
  guide.querySelector('h2').textContent=t(titles[step]||'');
  if(step==='listening'){
   guideReadyAt=performance.now()+minimumPreviewMs;
-  start.inert=true;
+  welcome.inert=true;
   const duration=reducedMotion.matches?0:350;
-  const fade=start.animate([{opacity:1},{opacity:0}],{duration,easing:'ease-out',fill:'forwards'});
-  fade.onfinish=()=>{start.hidden=true;};
+  const fade=welcome.animate([{opacity:1},{opacity:0}],{duration,easing:'ease-out',fill:'forwards'});
+  fade.onfinish=()=>{welcome.hidden=true;};
   window.addEventListener('keydown',beginVisual);
   window.addEventListener('mousemove',beginVisual);
   window.addEventListener('pointerdown',beginVisual,true);
@@ -550,7 +756,9 @@ const finalVisual=api.homeVisual;
 function returnHome(){
  presetLibrary.load(finalVisual,{selectionKind:'auto',requestedModel:window.PresetLinks.initialModel});
 }
-let selectedAudio=false;
+let selectedAudio=false,keyboardChoice=false;
+sourceLayout.addEventListener('keydown',()=>{keyboardChoice=true;},true);
+sourceLayout.addEventListener('pointerdown',()=>{keyboardChoice=false;},true);
 // Shared audio feeds the analyser directly, without a playing media element.
 function audioReady(){
  return avsPlayer.isPlaying||(mode==='live'&&stream?.active)||(mode==='remote'&&window.remoteAudio?.connected);
@@ -606,6 +814,15 @@ function finish(skipped=false){
   const dismiss=event=>{if(!guide.contains(event.target))notice.finish()};
   document.addEventListener('click',dismiss,true);
   api.notice=notice;
+  // The final button lives after the main app in tab order. Give keyboard
+  // users a chance to activate it before the ten-second invitation fades.
+  more.onfocus=()=>{
+   if(!more.matches(':focus-visible'))return;
+   notice.currentTime=Math.max(350,Math.min(9650,notice.currentTime));
+   notice.pause();
+  };
+  more.onblur=()=>{if(notice.playState==='paused')notice.play();};
+  if(keyboardChoice)more.focus({preventScroll:true});
   notice.onfinish=()=>{
    document.removeEventListener('click',dismiss,true);
    document.removeEventListener('puts-language-change',renderIntro);
@@ -634,15 +851,21 @@ more.onclick=()=>{
 };
 start.onclick=async()=>{
  start.disabled=true;
+ const clickedAt=performance.now();
+ const reveal=veil.animate([{opacity:1},{opacity:0}],{duration:revealSeconds*1000,easing:'ease-in-out',fill:'forwards'});
+ reveal.startTime=clickedAt;
  try{
   api.prepareAudio(alternate);
-  connectingAt=api.openingMedia.currentTime%duration;
-  const current=bed?releaseBed():null;
+  revealPosition=api.openingMedia.currentTime;
+  connectingAt=revealPosition%duration;
+  if(!bed)prepareBed();
+  const current=releaseBed();
   // A playing bed is already in sync. Only the silent preview needs a seek.
-  await avsPlayer.selectExample(api.track,current&&!current.paused?0:connectingAt,false,1,.012,current);
+  await avsPlayer.selectExample(api.track,current.paused?connectingAt:0,false,1,revealSeconds,current);
   if(!api.active)return;
   if(avsPlayer.isPlaying){
    api.activated=true;
+   reveal.finished.then(()=>veil.remove());
    show('listening');
    playDemo();
    return;
@@ -651,6 +874,8 @@ start.onclick=async()=>{
   connectingAt=undefined;
   start.disabled=false;
   if(stage==='welcome'){
+   revealPosition=undefined;
+   reveal.cancel();
    avsPlayer.releaseIntroMedia();
    retry=true;
    renderIntro();
@@ -673,6 +898,10 @@ api.stepVisual=step=>{
 };
 guide.hidden=shade.hidden=true;
 arrow.style.display='none';
-start.focus({preventScroll:true});
+setTimeout(()=>{
+ if(stage!=='welcome'||!api.active)return;
+ start.hidden=sparks.hidden=false;
+ if(document.activeElement===document.body)start.focus({preventScroll:true});
+},1000);
 });
 })();

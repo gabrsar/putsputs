@@ -27,13 +27,15 @@ Em Dobras, **Carregando** coloca uma encomenda nos braços. Na Fábrica o viajan
 
 Para verificar o movimento, rode `node --test tests/travessia.test.cjs tests/travessia-acting.test.cjs`. Para verificar desenho e controles no Chrome, rode `./dev.sh && node tests/travessia-browser.cjs`.
 
-## A Fábrica como preset independente
+## THE FACTORY MUST GROW como preset independente
 
 O preset `fabrica` usa a mesma animação da Travessia. Em **Filtros**, selecione o personagem, o ritmo e a atuação. O painel **Fábrica** mantém os seis ajustes industriais. A escolha do viajante fica salva separadamente em cada preset. No link da Fábrica, `traveler`, `character`, `pace` e `action` acompanham os parâmetros `factory-*`. A câmera permanece na fábrica e a viagem entre paisagens fica disponível na Travessia.
 
 Na Fábrica, a música anima o cenário e o viajante começa em **Caminhada**. Isso vale também para a etapa da Fábrica na Travessia e para links antigos com `pace=music`. O piso, a carga e as atuações escolhidas, como fuga e recuperação de fôlego, ainda influenciam os passos. O ajuste de velocidade visual continua disponível.
 
-Os graves acendem as fornalhas, os agudos iluminam as montadoras e as batidas enviam pulsos pelos cabos. Acentos mais fortes podem trazer estrelas cadentes, rajadas de vento, folhas e disparos das torres. Desative os eventos e os ataques nos controles da Fábrica para manter só a iluminação e o movimento ambiente.
+Nas oficinas, a esteira superior leva as placas do forno à montadora e a inferior retira o produto. Duas placas de ferro rendem uma [engrenagem](https://wiki.factorio.com/Iron_gear_wheel), uma de ferro rende duas [barras](https://wiki.factorio.com/Iron_stick) e uma de cobre rende dois [cabos](https://wiki.factorio.com/Copper_cable). O mostrador acima da máquina identifica a receita. As luzes na entrada indicam quantas placas já chegaram para o lote.
+
+Os subgraves aceleram as máquinas. Os graves acendem as fornalhas, os agudos iluminam as montadoras e as batidas enviam pulsos pelos cabos. Acentos mais fortes podem trazer estrelas cadentes, rajadas de vento, folhas e rajadas das metralhadoras. As torres laser sustentam o feixe até o impacto. Desative os eventos e os ataques nos controles da Fábrica para manter só a iluminação e o movimento ambiente.
 
 - [Caminhada com cenário musical](http://localhost:7777/?preset=fabrica&traveler=1&character=female&pace=walk&action=auto&preset-seed=1337&render-quality=detail)
 - [Fuga e recuperação](http://localhost:7777/?preset=fabrica&traveler=1&character=female&pace=run&action=escape&preset-seed=1337&render-quality=detail)

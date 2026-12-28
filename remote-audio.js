@@ -16,12 +16,50 @@
   let sourceType = null;
   let lastRequest = 0, lastReply = 0;
   let state = 'Captura persistente inativa';
+  let pcmHost = null;
+
+  function selectPCM(host) {
+    if (host === pcmHost) return;
+    pcmHost = host;
+    window.AntesePCM?.setRemote(host === null ? null : (deliver, report) => {
+      if (!host || !crypto.randomUUID) {
+        report({ state: 'limited' });
+        return;
+      }
+      const reader = crypto.randomUUID();
+      const transport = new BroadcastChannel('avs-antese-pcm-v1:' + reader);
+      let lastContact = performance.now();
+      report({ state: 'waiting' });
+      transport.onmessage = ({ data }) => {
+        lastContact = performance.now();
+        if (data?.type === 'status') report(data.status);
+        if (data?.type === 'chunk') {
+          transport.postMessage({ type: 'ack', sequence: data.sequence });
+          const { source, sampleRate } = data.chunk;
+          report({ state: 'live', source, sampleRate });
+          deliver(data.chunk);
+        }
+      };
+      function renew() {
+        if (performance.now() - lastContact > 4000) report({ state: 'unavailable' });
+        channel.postMessage({ type: 'antese-pcm-listen', host, reader });
+      }
+      const interval = setInterval(renew, 1000);
+      renew();
+      return () => {
+        clearInterval(interval);
+        transport.postMessage({ type: 'stop' });
+        transport.close();
+      };
+    });
+  }
 
   function remember(value) {
     try { sessionStorage.setItem(storageKey, value ? 'yes' : 'no'); } catch {}
   }
 
   function clear() {
+    selectPCM(null);
     active = false;
     discovering = false;
     restoring = false;
@@ -96,6 +134,7 @@
       if (connected && now - lastReply > 3000) {
         window.putsMetrics?.failure('capture_stalled');
         connected = false;
+        selectPCM(null);
         state = 'A janela de captura parou de responder. Selecione a fonte para reconectar.';
       }
       return latest && now - latest.received < 750 && latest.wave.length === fft ? latest : null;
@@ -117,7 +156,7 @@
       }
       if ((!active && !discovering) || !['state', 'data'].includes(data?.type)) return;
       // Idle auxiliary windows must not cancel discovery of the active one.
-      if (!data.active && !connected) return;
+      if (!data.active && (!connected || data.pcmHost !== pcmHost)) return;
       if (data.active) active = true;
       restoring = false;
       pending = false;
@@ -141,6 +180,7 @@
         window.avsPlayer?.externalStarted?.(false);
         if (window.PutsOnboarding?.active) document.dispatchEvent(new Event('puts-audio-selected'));
       }
+      selectPCM(connected ? data.pcmHost : null);
       if (data.type === 'data' && data.wave && running && !data.muted) {
         latest = { ...data, received: lastReply };
       } else if (!connected || !running || data.muted) {

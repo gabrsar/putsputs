@@ -4,10 +4,10 @@
  class RollingRhythm {
   constructor(){this.reset();}
   reset(){
-   this.rows=[];this.pendingFlux=0;this.previous=null;this.lastTime=null;this.next=0;this.lastEstimate=-Infinity;this.revision=null;
+   this.rows=[];this.pendingFlux=0;this.pendingBand=-1;this.previous=null;this.lastTime=null;this.next=0;this.lastEstimate=-Infinity;this.revision=null;
    this.targetBpm=0;this.targetConfidence=0;this.tempoHistory=[];
    this.lastAccent=-Infinity;this.phaseLock=0;
-   this.state={beatPhase:0,beatPulse:0,phaseConfidence:0,nextBeatIn:null,bpm:0,confidence:0,tempoTrend:0,direction:'unknown',energy:0,energyTrend:0,onset:0,activity:0,speed:1,windowSeconds:12,sampleCount:0};
+   this.state={beatPhase:0,beatPulse:0,phaseConfidence:0,nextBeatIn:null,bpm:0,confidence:0,tempoTrend:0,direction:'unknown',trendReady:false,energy:0,energyTrend:0,onset:0,activity:0,speed:1,windowSeconds:12,sampleCount:0};
   }
   estimate(time){
    const rows=this.rows.filter(r=>time-r.time<=6.5),n=rows.length;
@@ -59,14 +59,23 @@
     vector[region]=weight?sum/weight:0;power+=vector[region]*vector[region];
    }
    const energy=Math.sqrt(power/24);
-   let flux=0;if(this.previous)for(let i=0;i<24;i++)flux+=Math.max(0,vector[i]-this.previous[i]);
+   let flux=0,peak=0,band=-1;
+   if(this.previous)for(let i=0;i<24;i++){
+    const rise=Math.max(0,vector[i]-this.previous[i]);
+    flux+=rise;
+    if(rise>peak){peak=rise;band=i;}
+   }
    flux=energy>.012?clamp(flux/24*8):0;this.spare=this.previous;this.previous=vector;
    const state=this.state;state.onset=flux;
    // Peak-pool into fixed 30 Hz buckets; render fps does not set the beat period.
-   this.pendingFlux=Math.max(this.pendingFlux||0,flux);
+   // Keep the strongest contributor from the same frame as the pooled flux.
+   // Tempo estimation still uses the sum across all 24 regions.
+   if(flux>this.pendingFlux){this.pendingFlux=flux;this.pendingBand=band;}
    if(!this.rows.length){this.next=time;}
    while(time+1e-7>=this.next){
-    this.rows.push({time:this.next,flux:this.pendingFlux,energy});this.next+=1/30;this.pendingFlux=0;
+    this.rows.push({time:this.next,flux:this.pendingFlux,energy,
+     peakHz:this.pendingBand<0?null:25*800**((this.pendingBand+.5)/24)});
+    this.next+=1/30;this.pendingFlux=0;this.pendingBand=-1;
    }
    while(this.rows.length>362||this.rows.length&&time-this.rows[0].time>12)this.rows.shift();
    if(time-this.lastEstimate>=.5){this.estimate(time);this.lastEstimate=time;}
@@ -109,7 +118,8 @@
    }
    const reliable=this.tempoHistory.filter(r=>time-r.time<=9),newer=reliable.filter(r=>time-r.time<=3),past=reliable.filter(r=>time-r.time>3);
    const tempoMean=rows=>rows.reduce((sum,r)=>sum+r.bpm,0)/Math.max(1,rows.length);
-   const change=newer.length>=3&&past.length>=3&&state.confidence>.4?clamp((tempoMean(newer)-tempoMean(past))/18,-1,1):0;
+   state.trendReady=newer.length>=3&&past.length>=3&&state.confidence>.4;
+   const change=state.trendReady?clamp((tempoMean(newer)-tempoMean(past))/18,-1,1):0;
    state.tempoTrend=smooth(state.tempoTrend,change,2.);
    state.direction=state.confidence<.4?'unknown':state.tempoTrend>.10?'accelerating':state.tempoTrend<-.10?'decelerating':'steady';
    const tempo=state.confidence>.4?clamp((state.bpm-110)/90,-.5,.7)*state.confidence:0;

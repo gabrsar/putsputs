@@ -170,7 +170,7 @@ function stretch(index){
  if(cache.has(index))return cache.get(index);
  const r=generator(route.seed^Math.imul(index,371993));
  const zones=['assembly','forest','mine','construction','frontier','smelter','refinery',
-  'science','energy','defense','space','waste'];
+  'science','energy','defense','machining','waste'];
  const first=wrap(route.visit+index,3),nextOpening=zones[(first+1)%3];
  [zones[0],zones[first]]=[zones[first],zones[0]];
  for(let i=zones.length-1;i>1;i--){
@@ -221,7 +221,7 @@ function pavementSpeed(u){
  return lerp(speeds[pavement(start)],speeds[pavement(start+lane)],
   ramp(u-start,lane*.5-seam,lane*.5+seam));
 }
-const footU=(s.distance??(W*.5-center))+center-W*.5;
+let footU=(s.distance??(W*.5-center))+center-W*.5;
 if(factory){
  worksState.day+=realDt*(controls.cycle??1)/480;
  worksState.elapsed+=realDt*events;
@@ -235,7 +235,17 @@ if(factory){
  if(!visible||!events||!density){worksState.collision=null;worksState.danger=null;}
  if(worksState.collision){
   worksState.collision.age+=dt;
-  if(worksState.collision.age>=3.75)worksState.collision=null;
+  const crash=worksState.collision;
+  // Move the world once under the blackout, before the reconstruction starts.
+  if(!crash.relocated&&crash.age>=1.75){
+   footU=crash.u+districtSize*lane;
+   s.distance=footU+W*.5-center;
+   s.traction=pavementSpeed(footU);
+   worksState.wave=null;worksState.remains=[];worksState.nextWave=4;
+   if(worksState.sound){worksState.sound.bursts=[];worksState.sound.gust=-100;}
+   crash.relocated=true;
+  }
+  if(crash.age>=3.75)worksState.collision=null;
  }
 }
 let collision=worksState?.collision;
@@ -540,8 +550,8 @@ const music=history.phrase??{growth:energy,detail:high,mass:bass,climate:energy,
 // Bounded event tracks on the analysis clock. A predicted beat in silence
 // must not fire a weapon, and a sustained chord only has one leading edge.
 function factorySound(){
- const fx=worksState.sound??={time:0,previous:0,hit:-100,star:-100,gust:-100,volley:-100,
-  flash:0,heat:0,shine:0,wind:0,serial:0};
+ const fx=worksState.sound??={time:0,previous:0,hit:-100,star:-100,gust:-100,
+  volley:-100,bursts:[],flash:0,heat:0,shine:0,wind:0,serial:0};
  if(!realDt)return fx;
  const now=fx.time+=realDt;
  const mid=clamp(a.mid||0),air=clamp((a.treble||0)*3.7);
@@ -549,11 +559,17 @@ function factorySound(){
  const transient=level*max(impact,clamp((air-high)*1.64));
  const hit=transient>.36&&transient>fx.previous+.04&&now-fx.hit>.26;
  fx.previous=transient;
+ const bursts=fx.bursts??=[];
+ while(bursts.length&&now-bursts[0].time>2.8)bursts.shift();
  if(hit){
   fx.hit=now;
   fx.flash=transient;
   if(!a.reducedMotion){
-   if(attacks&&now-fx.volley>max(.52,1.28/attacks))fx.volley=now;
+   if(attacks)fx.volley=now;
+   if(events){
+    const force=clamp(.55*transient+.32*bass+.25*mid+.24*air);
+    bursts.push({time:now,origin:distance,count:Math.ceil(min(48,W/42)*force*force)});
+   }
    if(events&&now-fx.gust>max(2.8,3.6/events)){
     fx.gust=now;fx.origin=distance;fx.serial++;
    }
@@ -1254,8 +1270,9 @@ function feed(index,drive,slot){
  const serial=index*5-floor(drive)+slot;
  return {x:-99+(age-2)*88,iron:serial%2===0};
 }
-function conveyor(y,drive,upper,W,millOffset){
- const pitch=upper?58:88,dx=upper?-drive*2:drive;
+function conveyor(y,drive,upper,W,millOffset,pitch=upper?110:88){
+ c.save();c.beginPath();c.rect(0,y,W,31);c.clip();
+ const dx=upper?-drive:drive;
  rect(0,y,W,31,'#171b27');
  rect(0,y+3,W,21,gradient(y+3,y+24,'#716b62','#494448','#2b2931'));
  rect(0,y+26,W,4,'#4e4341');
@@ -1275,12 +1292,141 @@ function conveyor(y,drive,upper,W,millOffset){
   }
  }
  line(0,y+27,W,y+27,2,'#be6637');
- if(!upper)return;
- for(let x=-wrap(millOffset+99-dx*pitch,pitch);x<W+pitch;x+=pitch){
-  box(x-20,y-13,40,13,2,'#4d261f');
-  rect(x-18,y-12,36,9,gradient(y-12,y-3,'#ffd9a1','#d17043','#9b4126'));
-  rect(x-17,y-8,34,1.6,'#7a3525');glow(x,y-6,24,'#ff782e6a');
+ c.restore();
+}
+// Each four-lot workshop contains two complete furnace/assembler pairs.
+// Pairing is relative to the route, including trips starting mid-landscape.
+const recipes=[
+ {plate:'iron',cost:2,item:'gear',count:1},
+ {plate:'iron',cost:1,item:'stick',count:2},
+ {plate:'copper',cost:1,item:'cable',count:2}
+];
+function isWorkshop(zone){
+ return zone==='machining'||zone==='assembly'||zone==='construction';
+}
+function recipeAt(i,zone=district(i)){
+ if(!isWorkshop(zone))return null;
+ const lot=wrap(i-route.origin+1,districtSize);
+ const first=i-lot%2;
+ const stretchIndex=floor((first-route.origin+1)/(stretchSize*districtSize));
+ const offset=zone==='construction'?1:0;
+ const step=zone==='assembly'?-1:1;
+ const recipe=recipes[wrap(offset+step*floor(lot/2)+stretchIndex,recipes.length)];
+ return {first,recipe,assembling:i!==first};
+}
+// A plate leaves the furnace at .5, rides one revolution and enters the
+// press half a turn later. The last plate in a batch releases the ram.
+function batchTiming(cycle,recipe){
+ const intake=cycle-1.5;
+ const batch=(intake+.15)/recipe.cost;
+ const loaded=wrap(floor(intake-.5),recipe.cost)+1;
+ return {intake,batch,loaded:loaded===recipe.cost&&wrap(intake-.5,1)>=.35?0:loaded};
+}
+function product(index,cycle){
+ return feed(index,cycle-1,2).iron?'iron':'copper';
+}
+function finishedBatch(x,y,recipe){
+ if(recipe.item==='gear'){
+  // Deep teeth and a dark bore keep the silhouette readable at road scale.
+  place(x,y-17);
+  for(let j=0;j<8;j++){
+   rect(-5,-19,10,11,'#171820');rect(-3.5,-18,7,10,'#b5c6cd');
+   rect(-3.5,-18,7,2,'#fff4d0');c.rotate(PI/4);
+  }
+  oval(0,0,14,14,'#242933');
+  oval(0,0,12,12,gradient(-12,12,'#fff9e2','#b7c1c8','#5f727c'));
+  oval(0,0,7,7,'#536071');oval(0,1,5,5,'#141622');c.restore();return;
  }
+ if(recipe.item==='stick'){
+  for(let j=0;j<recipe.count;j++){
+   place(x-3+j*6,y-5-j*9,-.045);
+   box(-22,-4,44,8,2,'#1d222b');
+   rect(-21,-3,41,6,gradient(-3,3,'#e6fbff','#91aab8','#47596a'));
+   oval(20,0,2.5,3,'#d7e7eb');c.restore();
+  }
+  return;
+ }
+ if(recipe.item==='cable'){
+  for(let j=0;j<recipe.count;j++){
+   const u=x-11+j*22;
+   oval(u,y-11,12,12,'#3b1c1b');
+   oval(u,y-11,10,10,gradient(y-21,y-1,'#ffe2a0','#f17734','#9d301b'));
+   oval(u,y-11,7,7,'#973a1d');oval(u,y-11,5,5,'#ffc175');
+   oval(u,y-11,3,3,'#331921');line(u+6,y-6,u+12,y-2,3,'#ffad5e');
+  }
+  return;
+ }
+}
+function plateItem(x,y,kind){
+ const iron=kind==='iron';
+ box(x-20,y-13,40,13,2,iron?'#222f42':'#4d261f');
+ rect(x-18,y-12,36,9,iron?gradient(y-12,y-3,'#fff7e0','#a7c9dd','#566d84'):
+  gradient(y-12,y-3,'#ffd9a1','#d17043','#9b4126'));
+ rect(x-17,y-8,34,1.6,iron?'#516172':'#7a3525');glow(x,y-6,24,'#ff782e6a');
+}
+function outputBelt(index,drive){
+ const last=floor(drive-.5);
+ for(let j=0;j<3;j++){
+  const cycle=last-j,x=-56-110*(drive-.5-cycle);
+  plateItem(x,372,product(index,cycle));
+ }
+}
+// The same joint motion runs in reverse at the receiving end of a belt.
+function plateArm(drive,kind,receiving=false){
+ const phase=wrap(drive,1),swing=ramp(phase,0,.5)-ramp(phase,.57,1);
+ const f=receiving?1-swing:swing;
+ const x=lerp(94,-56,f),y=389-41*f-57*sin(PI*f);
+ casing(30,343,62,47);vents(38,351,46,5);
+ casing(61,391,67,27);rect(67,398,55,16,'#321c1a');
+ const u=22+36*cos(PI*f),v=300-28*sin(PI*f);
+ linkBar(20,381,u,v,17,'#55aab7');linkBar(u,v,x,y,12,'#55aab7');
+ for(const [a,b,r] of [[20,381,14],[u,v,10],[x,y,8]])bearing(a,b,r,true);
+ if(phase<.5)plateItem(x,y+24,kind);
+ const gap=18+8*ramp(phase,.47,.53)*(1-ramp(phase,.92,1));
+ for(const d of [-1,1]){
+  line(x,y,x+d*gap,y+8,5,'#242226');
+  line(x+d*gap,y+8,x+d*gap,y+21,5,'#242226');
+ }
+}
+function workshop(i,cycle,cell){
+ const {recipe,assembling}=cell;
+ if(!assembling){
+  // Ore arrives from below. Only this furnace feeds the adjacent press.
+  casing(-42,594,84,38);
+  place(-220,0);conveyor(600,cycle,false,193,0);c.restore();
+  foundry(i,cycle,true,recipe.plate);
+  casing(-220,541,34,90);vents(-215,552,24,5);
+  place(212,0);
+  conveyor(372,cycle-.5,false,204,0,140);
+  plateItem(32+140*wrap(cycle-.5,1),372,recipe.plate);
+  strut(-17,405,258,405,11);
+  strut(-17,463,41,405,10);strut(258,463,200,405,10);
+  for(const x of [41,200])bearing(x,405,7);
+  c.restore();
+  place(188,0);c.scale(-1,1);plateArm(cycle,recipe.plate);c.restore();
+  return;
+ }
+ const {intake,batch,loaded}=batchTiming(cycle,recipe);
+ assembler(wrap(batch+.36,1),recipe);
+ plateArm(intake,recipe.plate,true);
+ // Lit slots show plates already accepted, including the first of two
+ // during the gear cycle. The press clears them as the batch leaves.
+ for(let j=0;j<recipe.cost;j++){
+  const x=67+j*42;
+  rect(x,419,39,9,'#15171d');
+  if(j<loaded)
+   rect(x+2,420,35,6,recipe.plate==='iron'?'#b6e8ff':'#ff9d46');
+ }
+ // Return the finished batch on the lower belt to a covered output.
+ casing(-42,594,84,38);
+ place(-276,0);
+ conveyor(600,batch-.5,true,244,0);
+ for(let j=0;j<2;j++){
+  const x=177-110*(wrap(batch-.5,1)+j);
+  if(x>0)finishedBatch(x,600,recipe);
+ }
+ casing(-24,550,60,82);vents(-14,563,38,6);c.restore();
+ inserter(i,batch,recipe);
 }
 // Service details sit around the working hatch so the claw can still
 // disappear behind its lip. Each model has a different thermal circuit.
@@ -1336,8 +1482,7 @@ function furnaceFace(model){
  for(const x of [60,158])for(const y of [466,525])bearing(x,y,3.6);
  worn(75,536,118,58,.77);
 }
-function assemblyHead(z,hydraulic){
- const paint=hydraulic?'#6f8427':'#295a82',rim=hydraulic?'#bfc964':'#85b5cc';
+function assemblyHead(z,hydraulic,paint,rim){
  const dark='#19191c';
  // Crosshead slides on guide rails and drives the ram below.
  box(34,329,156,81,9,dark);
@@ -1371,8 +1516,9 @@ function assemblyHead(z,hydraulic){
  worn(41,561,146,35,.85);
 }
 
-function assembler(z,hydraulic){
- const steel='#20212c',paint=hydraulic?'#738331':'#345777',rim=hydraulic?'#bebe66':'#7f9fbc';
+function assembler(z,recipe){
+ const {item}=recipe,hydraulic=item==='gear';
+ const steel='#20212c',paint=hydraulic?'#738331':item==='cable'?'#a34b29':'#345777',rim=hydraulic?'#bebe66':item==='cable'?'#ffb762':'#7f9fbc';
  // Braced housing, coolant loop, counter-rotating gears and stamping ram.
  box(21,390,186,235,8,steel);
  box(28,398,169,186,6,gradient(398,584,paint,'#303434',paint));
@@ -1417,7 +1563,26 @@ function assembler(z,hydraulic){
  vents(42,568,78,4);
  worn(30,401,163,183);
  for(const d of [0,1])worn(41+d*67,301,70,24);
- assemblyHead(z,hydraulic);
+ assemblyHead(z,hydraulic,paint,rim);
+ if(item==='cable'){
+  for(const x of [64,148]){
+   oval(x,354,26,26,steel);oval(x,354,21,21,'#db7842');
+   for(let j=0;j<5;j++){
+    const a=z*tau+j*tau/5;
+    line(x,354,x+20*cos(a),354+20*sin(a),4,'#8f4026');
+   }
+   bearing(x,354,9);
+  }
+  line(64,333,148,333,3,'#ffbf71');
+ }else if(item==='stick'){
+  for(let j=0;j<3;j++)strut(56,343+j*13,159,343+j*13,7,'#829cac','#f2ffff');
+ }
+ // A backlit product sample identifies the tooling between batches.
+ casing(24,240,165,55,paint,rim);
+ box(34,246,144,42,5,steel);
+ for(const d of [-1,1])vents(90+d*44,255,27,5);
+ place(106,287);c.scale(1.17,1.1);finishedBatch(0,0,recipe);c.restore();
+ rect(60,510,91,8,steel);rect(64,511,83,3,'#95fded');
 }
 function furnace(index,z,h,model){
  const metal='#22212b',edge='#a25932';
@@ -1495,19 +1660,16 @@ function furnace(index,z,h,model){
  furnaceFace(model);
  if(model!==1){cog(183,446,24,z*tau);cog(152,420,16,-z*tau*1.5);}
 }
-function foundry(index,drive,first){
+function foundry(index,drive,first,plate){
  const metal='#22212b',edge='#a25932';
  const model=salt(index,732)%3;
- const assembly=district(index)!=='smelter'&&wrap(index,2)===1;
- const z=wrap(drive+index*.37,1);
- if(assembly)assembler(z,wrap(index,4)===3);
- else furnace(index,z,254+salt(index,324)%100,model);
+ furnace(index,wrap(drive+index*.37,1),254+salt(index,324)%100,model);
  // The chute covers the first few pixels of travel. Both rocks slide out
  // from under it, without changing size or switching color at the claw.
  c.save();c.beginPath();c.rect(first?-220:-259,566,first?151:190,34);c.clip();
  for(let slot=0;slot<2;slot++){
   const ore=feed(index,drive,slot);
-  mineral(ore.x,600,16,ore.iron);
+  mineral(ore.x,600,16,plate?plate==='iron':ore.iron);
  }
  c.restore();
  poly(metal,138,521,209,521,198,600,145,600);
@@ -1515,8 +1677,8 @@ function foundry(index,drive,first){
  for(let i=0;i<5;i++)line(151+i*9,545,158+i*9,531,4,metal);
  rect(151,566,41,31,'#10111a');rect(152,565,40,4,edge);
  rect(150,571,6,29,metal);rect(188,571,7,29,metal);
- rect(56,518,91,8,metal);rect(59,518,85,2,assembly?'#81fff3':'#ffcf67');
- inserter(index,drive);
+ rect(56,518,91,8,metal);rect(59,518,85,2,'#ffcf67');
+ inserter(index,drive,null,plate);
 }
 // The base lies between the two tiles. The telescoping end follows a
 // half-turn over the pedestal, with a short dwell at the input hatch.
@@ -1543,8 +1705,16 @@ function linkBar(x,y,u,v,width,paint){
  for(const q of [9,span-10])rect(q,-width*.44,4,width*.83,'#2c241dc9');
  c.restore();
 }
-function inserter(index,drive){
- const {x,y,elbowX:u,elbowY:v,gap,drop,carrying,iron}=inserterPose(index,drive);
+// The product arm picks from the press and opens over the return belt.
+function outputPose(batch){
+ const phase=wrap(batch,1),f=ramp(phase,0,.5)-ramp(phase,.58,1);
+ const x=lerp(104,-99,f),y=480+94*f-89*sin(PI*f);
+ const gap=21+9*ramp(phase,.47,.53)*(1-ramp(phase,.91,1));
+ return {x,y,elbowX:x*.48,elbowY:458+36*f-30*sin(PI*f),gap,carrying:phase<.5};
+}
+function inserter(index,drive,recipe,plate){
+ const pose=recipe?outputPose(drive):inserterPose(index,drive);
+ const {x,y,elbowX:u,elbowY:v,gap,drop,carrying,iron}=pose;
  const dark='#1b1a1c',yellow='#e99d19';
  poly(dark,-42,599,-31,569,-19,550,19,550,31,569,42,599);
  casing(-28,564,56,28,'#806643','#b3a07b');flange(-41,589,82);
@@ -1559,9 +1729,11 @@ function inserter(index,drive){
   bearing(px,py,r,true);
   rect(px-r*.32,py-1,r*.64,2,'#49341a');
  }
- if(carrying){
+ if(recipe){
+  if(carrying)finishedBatch(x,y+26,recipe);
+ }else if(carrying){
   c.save();c.beginPath();c.rect(-138,300,300,218);c.rect(-138,518,178,82);c.clip();
-  mineral(x,y+26+40*drop,16,iron);c.restore();
+  mineral(x,y+26+40*drop,16,plate?plate==='iron':iron);c.restore();
  }
  for(const d of [-1,1]){
   const q=x+d*gap;
@@ -1645,7 +1817,7 @@ function raid(age){
  const x=636-86*min(age,hit);
  const y=-28+2*sin(min(age,hit)*17);
  return {x,y,burstAge:age-hit,
-  beam:max(0,1-abs(age-hit+.46)/.13,1-abs(age-hit)/.16)};
+  beam:age<=hit?ramp(age,hit-.92,hit-.85):0};
 }
 function acidCrawler(age){
  const {x,burstAge}=raid(age);
@@ -1673,25 +1845,14 @@ function sentry(index){
  c.restore();
  poly('#46333a',552,1,562,-21,582,-31,601,-48,632,-38,661,1);
  poly('#796054',562,-21,582,-31,601,-48,625,-38,591,-25);
+ if(wrap(index,2)){
+  const reach=target<3.72?Math.hypot(x,y+59):target>=4.91?Math.hypot(next.x,next.y+59):0;
+  gunTurret(attacks?angle:0,reach,target-3.31);
+  return;
+ }
  battery(attacks?angle:0,attacks?beam:0);
  if(!attacks)return;
  place(0,-59,angle);
- // Short tracer volleys belong to the perimeter batteries, independent of
- // the operator. Once the lead crawler bursts, follow the one behind it.
- const salvo=sound.time-sound.volley;
- if(!a.reducedMotion&&salvo<.39){
-  const reach=target<3.72?Math.hypot(x,y+59):Math.hypot(next.x,next.y+59);
-  c.save();c.globalCompositeOperation='lighter';
-  for(let j=0;j<3;j++){
-   const f=(salvo-.085*j)/.21;
-   if(f<0||f>1)continue;
-   const tip=lerp(46,reach,f),tail=max(46,tip-73);
-   if(f<.5)glow(46,0,64*(1-f*2),'#ffb34af0');
-   line(tail,0,tip,0,10,'#ff752771');line(tail,0,tip,0,3.6,'#fff9bc');
-   glow(tip,0,23,'#ffb234d0');
-  }
-  c.restore();
- }
  const splash=max(0,1-abs(target-3.03)/.19);
  if(splash)glow(0,0,42*splash,'#bdff55d0');
  if(beam>0){
@@ -2279,6 +2440,46 @@ function steamVent(x,y,index){
  }
  c.globalAlpha=1;
 }
+// The origin is the flat foot of the flask, shared by belt, claw and carousel.
+function reagent(x,y,kind,size=1){
+ place(x,y);c.scale(size,size);
+ const [light,body,shade]=[
+  ['#ffac83','#ff392a','#91172e'],['#cbff77','#4fdf43','#197946'],
+  ['#72faff','#119dff','#233495'],['#ffbaff','#c757ff','#682095'],
+  ['#fff8a4','#ffbf15','#bf5512'],['#ffffff','#dceaff','#7192ac']
+ ][wrap(kind,6)];
+ poly('#111927',-8,-42,8,-42,8,-29,20,-8,19,-2,15,0,-15,0,-19,-2,-20,-8,-8,-29);
+ poly(turned(-16,32,'#59818e','#deffff'),-5,-40,5,-40,5,-28,17,-7,15,-3,-15,-3,-17,-7,-5,-28);
+ poly(gradient(-21,-4,light,body,shade),-8,-21,8,-21,15,-7,14,-5,-14,-5,-15,-7);
+ oval(0,-21,8,2,light);oval(5,-12,2,2,light);
+ line(-3,-38,-3,-29,2,'#fff');line(-6,-23,-12,-11,2.6,'#ffffffcf');
+ box(-10,-46,20,7,2,'#14212b');rect(-8,-44,16,3,'#cff9ff');
+ c.restore();
+}
+function labSupply(i,drive){
+ const phase=wrap(drive,1),batch=floor(drive)+i;
+ const f=ramp(phase,0,.46)-ramp(phase,.59,1);
+ const x=lerp(-85,76,f),y=558-108*f-67*sin(PI*f);
+ const u=43*(2*f-1),v=480-77*sin(PI*f);
+ place(-220,600);conveyor(0,drive,false,177,0);
+ c.save();c.beginPath();c.rect(0,-55,177,55);c.clip();
+ for(let k=1;k<=2;k++)reagent(135+(phase-k)*88,0,batch+k);
+ c.restore();c.restore();
+ casing(-220,545,31,86);vents(-214,554,20,5);
+ casing(45,490,62,39);rect(51,492,50,29,'#12232d');
+ glow(76,501,36,'#4affedaa');
+ casing(-32,551,64,40,'#335966');flange(-41,583,82);
+ linkBar(0,557,u,v,21,'#e99d19');linkBar(u,v,x,y,14,'#e99d19');
+ for(const [a,b,r] of [[0,557,17],[u,v,13],[x,y,9]])bearing(a,b,r,true);
+ if(phase<.59){
+  c.save();c.beginPath();c.rect(-140,300,280,221);c.rect(-140,521,175,79);c.clip();
+  reagent(x,y+42+49*ramp(phase,.48,.59),batch);c.restore();
+ }
+ const gap=9+9*ramp(phase,.45,.5)*(1-ramp(phase,.93,1));
+ for(const d of [-1,1]){
+  line(x,y,x+d*gap,y+4,5,'#181b21');line(x+d*gap,y+4,x+d*gap,y+12,5,'#181b21');
+ }
+}
 function glassLab(){
  const dark='#20232a';
  // Three staggered rings of struts form a triangulated glass hemisphere.
@@ -2291,8 +2492,9 @@ function glassLab(){
  poly(glass,-159,483,-150,405,-111,326,0,271,111,326,150,405,159,483,0,521);
  for(let j=0;j<6;j++){
   const a=t*.75+j*tau/6,u=80*cos(a),v=423+32*sin(a);
-  strut(u,v,u,v-19,8);
-  oval(u,v,10,12,j%2?'#cce98a':'#d9734b');
+  strut(0,471,u,v+4,6,'#314550','#92bec4');
+  oval(u,v+2,19,5,dark);oval(u,v,18,3,'#9cb7b2');
+  reagent(u,v,j,.82);
  }
  glow(0,407,52+65*pulse,'#69e8ffbc');
  const edge=(p,q)=>{
@@ -2318,7 +2520,35 @@ function glassLab(){
  }
 }
 
+function solarArray(){
+ // Independent footings on the same ground plane as the utility poles.
+ for(const x of [-155,16]){
+  strut(x,603,x,650,12);
+  strut(x,645,x+27,605,7);
+  casing(x-22,644,44,13);
+ }
+ box(-194,464,244,150,5,'#21212a');
+ for(let j=0;j<4;j++)for(let k=0;k<6;k++){
+  const x=-186+38*k,y=471+34*j;
+  rect(x,y,36,32,gradient(y,y+32,'#62849a','#19344a','#111d35'));
+  for(let m=0;m<4;m++)line(x+4+8*m,y,x+4+8*m,y+32,1,'#afccd74b');
+  line(x,y+15,x+36,y+15,1,'#e6ce8f');
+ }
+ for(let k=0;k<=3;k++)strut(-190+78*k,469,-190+78*k,609,6);
+ poly('#defff626',-186,471,-80,471,-160,605,-186,605);
+ cable(47,593,87,599,58,5,'#252120');
+ casing(69,635,130,22);
+ for(const x of [103,165]){
+  casing(x-23,524,46,111,'#565443');
+  flange(x-28,534,56);flange(x-28,612,56);
+  for(let k=0;k<5;k++)rect(x-14,594-k*10,28,6,k<4.7-3*night?'#b3dc72':'#1e2829');
+  for(const d of [-1,1])insulator(x+12*d,527,23);
+  cable(x-12,507,x+12,507,12,2,'#c9a05d');
+ }
+ cable(115,507,153,507,19,3,'#252120');
+}
 function modulePlant(i,zone,drive){
+ if(zone==='energy'&&i%2===0)return solarArray();
  const metal='#21212a',z=wrap(drive+i*.27,1);
  for(const x of [-166,96]){
   casing(x,498,68,148);flange(x-5,574,79);
@@ -2329,25 +2559,45 @@ function modulePlant(i,zone,drive){
  }
  strut(-185,632,185,632,9);
  if(zone==='refinery'&&i%2===0){
-  oval(0,335,141,65,metal);oval(0,334,135,59,gradient(275,346,'#dad1b7','#877e6c','#544a43'));
-  for(let k=-2;k<=2;k++)line(-12,280,k*60,330,4,'#49423c');
-  casing(-138,324,276,243,'#736a58','#bdb5a0');
-  for(let j=0;j<4;j++)flange(-146,338+j*70,292);
-  rect(-134,393,268,12,'#733b30');worn(-132,327,264,228);
+  // Walking beam, pitman and counterweight share a single crank.
+  const green='#23834d',light='#99dc84',a=tau*z;
+  const pinX=-114+38*cos(a),pinY=474+38*sin(a);
+  // Intersection of the 119-unit rocker and the fixed 161-unit pitman.
+  const span=Math.hypot(pinX,pinY-313);
+  const tilt=Math.atan2(pinY-313,pinX)+Math.acos(clamp((span*span+119**2-161**2)/(238*span)))-PI;
+  const endX=-119*cos(tilt),endY=313-119*sin(tilt);
   for(const d of [-1,1]){
-   conduit(91*d,519,167*d,519,19);conduit(167*d,518,167*d,583,19);
-   oval(91*d,519,24,24,metal);cog(91*d,519,17,.21);
+   strut(76*d,581,0,311,24,green,light);
+   strut(d*55,505,-d*30,410,10,green,light);
+   casing(76*d-22,555,44,28,green,light);
   }
-  for(const u of [42,73])line(u,302,u,582,6,metal);
-  for(let j=0;j<15;j++)line(42,311+18*j,73,311+18*j,4,metal);
-  casing(-68,260,41,61);flange(-73,259,51);
-  strut(-47,255,122,255,14);strut(122,255,122,335,16);
-  bearing(122,255,10);bearing(-47,255,9);vents(-78,433,53,6,8);
-  for(let k=0;k<4;k++)bearing(-118+k*69,364,5);
+  casing(-169,504,99,77,green,light);vents(-157,525,74,6);
+  cog(-114,474,52,a);
+  strut(-114,474,-114-42*cos(a),474-42*sin(a),41,green,light);
+  strut(pinX,pinY,endX,endY,13);bearing(pinX,pinY,10);
+  // The bridle wraps around the curved head to the vertical tangent.
+  const rod=149;
+  c.beginPath();c.arc(0,313,rod,tilt-.44,0);c.lineWidth=6;c.strokeStyle=metal;c.stroke();
+  line(rod,313,rod,567,7,metal);
+  line(rod-1,313,rod-1,567,2,'#ffdfac');
+  casing(141,410+149*tilt,16,18,green,light);
+  place(0,313,tilt);
+  strut(-128,0,130,0,28,green,light);
+  bearing(-119,0,10);
+  c.beginPath();c.arc(0,0,149,-.44,.44);c.lineTo(108,22);c.lineTo(108,-23);c.closePath();
+  c.fillStyle=green;c.fill();c.strokeStyle=metal;c.lineWidth=5;c.stroke();
+  for(const d of [-1,0,1])strut(114,d*14,139,d*38,6,green,light);
+  c.restore();bearing(0,313,21,true);
+  if(district(i+1)==='refinery')conduit(149,540,220,540,19);
+  else conduit(149,540,149,602,23);
+  casing(129,476,40,106,green,light);
+  for(let k=0;k<4;k++)flange(123,479+26*k,52);
  }else if(zone==='refinery'){
+  if(district(i-1)==='refinery')conduit(-220,540,-130,540,19);
+  else conduit(-135,602,-135,540,23);
   for(let k=0;k<3;k++){
    const x=k*115-165,y=246+salt(i+k,344)%171;
-   conduit(x+35,519,x+147,519,22);
+   if(k<2)conduit(x+35,519,x+147,519,22);
    casing(x,y,84,575-y,k===1?'#99512a':'#796b59');
    for(let v=y+22;v<563;v+=48)flange(x-4,v,92);
    casing(x+28,y-37,31,40);steamVent(x+42,y-38,i+k);
@@ -2365,15 +2615,15 @@ function modulePlant(i,zone,drive){
    for(const u of [54,73])line(x+u,y+6,x+u,550,3,metal);
   }
  }else if(zone==='science'){
-  glassLab();
+  glassLab();labSupply(i,drive+i*.27);
  }else if(zone==='mine'){
-  const depth=395+101*(1-cos(tau*z))*.5;
+  const depth=395+101*(1+cos(tau*z))*.5;
   for(const d of [-1,1]){
    conduit(151*d,580,63*d,305,39);
    casing(d*141-26,465,52,113,'#ba7025');
    for(let k=0;k<6;k++)flange(d*141-31,479+k*14,62);
   }
-  casing(-21,322,42,depth-186);casing(-74,281,148,94,'#a45d22','#fbc047');
+  casing(-21,322,42,depth-322);casing(-74,281,148,94,'#a45d22','#fbc047');
   for(let j=0;j<7;j++)line(-61+j*18,343,-49+j*18,319,9,metal);
   strut(-136,294,135,294,22);
   for(const d of [-1,1]){
@@ -2382,34 +2632,27 @@ function modulePlant(i,zone,drive){
    bearing(x,291,13);bearing(d*96,380,16,true);
    vents(d*140-15,489,30,6);
   }
+  // Exposed rock at the lip of the shaft, behind the cutter and discharge.
+  const iron=i%2===0;
+  poly('#221f23',-103,582,-91,548,-51,557,-19,544,17,552,44,567,56,582);
+  for(let j=0;j<4;j++){
+   const x=-83+29*j;
+   poly(iron?'#60747c':'#a55431',x-12,579,x-5,557,x+11,563,x+15,580);
+   line(x-5,559,x+6,565,3,iron?'#bcd2d1':'#fca567');
+  }
   strut(0,depth-20,0,depth+61,61);
   for(let k=0;k<4;k++)strut(-28,depth-7+k*15,28,depth+3+k*15,8);
   cog(0,depth+39,45,z*tau*2);
-  // Rest the fragments on a continuous bed instead of scattering them in air.
-  const iron=i%2===0;
-  poly(iron?'#3c4955':'#703822',-134,583,-95,557,-33,546,22,528,79,553,136,583);
-  for(let row=2;row>=0;row--)for(let j=-5+row;j<=5-row;j++)
-   mineral(j*23+7*sin(j+row),581-row*(11+salt(j,11)%8),14+salt(j,row)%8,iron);
- }else if(zone==='energy'&&i%2===0){
-  // Photovoltaic rack above a bank of accumulator cells.
-  for(const x of [-130,104])casing(x,372,20,164);
-  box(-159,282,318,149,6,metal);
-  for(let j=0;j<4;j++)for(let k=0;k<8;k++){
-   const x=-151+38*k,y=290+34*j;
-   rect(x,y,36,32,gradient(y,y+32,'#62849a','#19344a','#111d35'));
-   for(let m=0;m<4;m++)line(x+4+8*m,y,x+4+8*m,y+32,1,'#afccd74b');
-   line(x,y+15,x+36,y+15,1,'#e6ce8f');
+  // Each drill ejects a fragment directly onto the moving belt.
+  const speed=176;
+  conveyor(582,drive*2,false,220,0);
+  for(let k=0;k<2;k++){
+   const f=z+k,x=f*speed;
+   if(x<202)mineral(x,582-26*(1-ramp(f,0,.17)),16,iron);
   }
-  for(let k=0;k<=4;k++)strut(-155+77*k,283,-155+77*k,428,6);
-  poly('#defff626',-151,288,-45,288,-125,423,-151,423);
-  for(let j=-2;j<=2;j++){
-   casing(j*61-23,463,46,111,'#565443');
-   flange(j*61-28,473,56);flange(j*61-28,551,56);
-   for(let k=0;k<5;k++)rect(j*61-14,533-k*10,28,6,k<4.7-3*night?'#b3dc72':'#1e2829');
-   for(const d of [-1,1])insulator(61*j+12*d,466,23);
-   cable(j*61+12,446,j*61-31,429,33,3,'#252120');
-   cable(j*61-12,446,j*61+13,446,12,2,'#c9a05d');
-  }
+  // The covered belt drops underground before the next drill.
+  conduit(201,604,201,652,27);flange(178,644,46);
+  casing(183,539,37,77);vents(189,549,25,5);
  }else if(zone==='energy'){
   for(let k=-2;k<=2;k++){
    casing(k*65-26,414,52,163,'#566251');
@@ -2428,25 +2671,41 @@ function modulePlant(i,zone,drive){
   casing(-68,448,136,104,'#4b5e68','#a2b2ae');vents(-52,459,104,8,9);
   for(let j=0;j<8;j++)rect(-137+36*j,559,21,9,j<=energy*8?'#e5ff87':'#343331');
  }else{
-  // Station cargo bay, armored outpost and launch service scaffold.
-  const roof=zone==='space'?226:398;
+  // Station cargo bay or armored outpost.
+  const roof=398;
   for(const d of [-1,1]){
    casing(d*149-16,roof,32,583-roof);
    for(let j=roof+20;j<549;j+=41)flange(d*149-24,j,48);
   }
   casing(-181,roof,362,44,'#8e5d30');
   for(let j=-158;j<166;j+=37)line(j,roof+37,j+13,roof+9,14,metal);
-  for(let j=0;j<5;j++){
-   place(-98+49*j,579);scrap(zone==='defense'?5:6);c.restore();
+  if(zone==='defense'&&wrap(i,2)){
+   // A linked ammunition feed runs up from the magazine to the turntable.
+   casing(-93,485,186,96,'#5f6543','#bab27c');
+   for(let j=0;j<8;j++){
+    const x=-76+22*j;
+    casing(x-8,509,16,52,'#987038','#ffd57e');
+    poly('#df9846',x-7,509,x,492,x+7,509);
+   }
+   conduit(-122,roof,-122,539,20);conduit(-122,539,-93,539,20);
+   for(let j=0;j<8;j++)rect(-131,roof+wrap(17*j-68*drive,136),18,8,'#c49952');
+  }else if(zone==='defense'){
+   conduit(-122,roof,-122,520,14);
+   strut(-122,520,98,520,13);
+   for(let j=-1;j<=1;j++){
+    const x=66*j;
+    insulator(x,484,25);cable(x,462,max(-122,x-66),462,23,4,'#ee9d49');
+    casing(x-28,484,56,98,'#35605b','#92b9a2');
+    vents(x-19,493,38,4);
+    for(let k=0;k<4;k++)rect(x-16,565-10*k,32,6,k<3+sin(tau*z)?'#8effce':'#263233');
+   }
+  }else for(let j=0;j<5;j++){
+   place(-98+49*j,579);scrap(6);c.restore();
   }
   for(const d of [-1,1]){
    strut(d*149,roof+104,d*78,roof+41,13);
    bearing(d*149,roof+105,10);
-   if(zone==='space'){
-    strut(d*143,roof+132,d*61,455,21);
-    casing(d*92-16,455,32,75);flange(d*92-21,477,42);
-    cable(d*139,365,d*88,474,69,8,metal);
-   }else if(zone==='defense'){
+   if(zone==='defense'){
     hardware(d*152-34,roof+38,68,138);
     vents(d*152-23,roof+66,46,6);
    }
@@ -2458,7 +2717,11 @@ function modulePlant(i,zone,drive){
    bearing(-151,320,8);bearing(-141,252,8);
    rect(-77,246,21,11,'#e8b053');glow(-67,251,19,'#ff9854aa');
   }
-  if(zone==='defense'){place(-123,roof);c.scale(.82,.82);battery(-.23,0);c.restore();}
+  if(zone==='defense'){
+   place(-123,roof);c.scale(.9,.9);
+   roofDefense(i);
+   c.restore();
+  }
   else for(const d of [-1,1]){
    const x=90*d,h=roof+76+49*(1+sin(tau*z+d));
    line(x,roof+41,x,h,4,metal);box(x-16,h-4,32,16,4,metal);
@@ -2587,6 +2850,78 @@ function port(z,building){
  }
  logisticsChest(provider,sourceOpen,true);logisticsChest(requester,targetOpen,true);
 }
+function roofTarget(index,clock){
+ const age=wrap(clock+index*1.43,4.8),hit=3.4;
+ const x=351-46*min(age,hit),y=-24+sin(age*17);
+ return {age,x,y,alive:age>=.65&&age<hit,remaining:hit-age};
+}
+function roofDefense(index){
+ const {age,x,y,alive,remaining}=roofTarget(index,worksState.defense);
+ const locked=attacks&&alive;
+ const angle=attacks?lerp(-.22,Math.atan2(y+59,x),ramp(age,.08,.62)*(1-ramp(age,3.4,4.1))):-.22;
+ const reach=Math.hypot(x,y+59);
+ if(attacks){
+  c.save();c.beginPath();c.rect(0,-196,337,208);c.clip();
+  if(remaining>0)bug(x,0,2,.46,age);
+  else rupture(x,0,.46,2,-remaining);
+  c.restore();
+ }
+ if(wrap(index,2)){
+  gunTurret(angle,locked?reach:0,.41-remaining);
+ }else{
+  const beam=locked?ramp(age,2.35,2.43):0;
+  battery(angle,beam);
+  if(beam){
+   place(0,-59,angle);c.globalAlpha*=beam;
+   line(46,0,reach,0,12,'#ff303888');line(46,0,reach,0,3,'#fff1cf');
+   glow(reach,0,36,'#ff7323f1');c.restore();
+  }
+ }
+}
+function gunTurret(angle,reach,tracking=Infinity){
+ const dark='#19191d',steel='#546268',brass='#db9d43';
+ const beat=sound.time-(sound.volley??-100);
+ const age=attacks&&reach&&!a.reducedMotion?(beat<.41?beat:tracking):Infinity;
+ const kick=age>=0&&age<.22?1-ramp(wrap(age,.10),0,.083):0;
+ // Armored turntable, ammunition drum and a pair of sliding barrels.
+ for(const d of [-1,1]){
+  strut(d*47,-5,d*21,-29,18,steel);
+  casing(d*43-15,-9,30,9,steel);
+ }
+ casing(-33,-33,66,31,steel);vents(-22,-24,44,4);
+ flange(-42,-36,84);casing(-20,-57,40,21,'#7b492c');
+ place(0,-59,angle);
+ for(const d of [-1,1]){
+  const y=d*8;
+  strut(8,y,79-7*kick,y,12,steel,'#c7d3cf');
+  casing(67-7*kick,y-7,15,14,'#434448');
+  for(let j=0;j<4;j++)rect(32+j*7,y-6,3,12,dark);
+ }
+ casing(-45,-21,75,43,'#ce7915','#ffda5a');vents(-13,-14,33,5,5);
+ casing(-18,-29,32,10,steel);rect(9,-27,6,5,'#ffcc5c');
+ oval(-39,2,23,23,dark);cog(-39,2,20,.2);bearing(-39,2,10,true);
+ for(let j=0;j<8;j++){
+  place(-49+j*6,12+11*sin(j*.42),.67*cos(j*.42));
+  rect(-3,-6,7,15,dark);rect(-2,-5,5,12,brass);rect(-1,-4,2,10,'#ffdf81');c.restore();
+ }
+ bearing(3,20,10,true);
+ for(let j=0;j<3;j++){
+  const f=(age-j*.1)/.21;
+  if(f>=.93&&f<1.25)glow(reach,0,29,'#ffb83bd4');
+  if(f<0||f>=1)continue;
+  const start=82-7*kick,y=j%2?8:-8,tip=lerp(start,reach,f);
+  c.save();
+  if(f<.27){
+   glow(start,y,40,'#ff982adc');
+   poly('#fff3ae',start,y-5,start+17,y-9,start+12,y-3,start+37,y,start+14,y+6,start,y+4);
+  }
+  const tail=max(start,tip-56);
+  line(tail,y*(1-f),tip,y*(1-f),7,'#ff832a83');
+  line(tail,y*(1-f),tip,y*(1-f),2.6,'#fff5b7');
+  glow(tip,y*(1-f),15,'#ff9a34cf');c.restore();
+ }
+ c.restore();
+}
 function battery(angle,beam){
  const dark='#17171c';
  // Low cast base, sprung outriggers and a swivelling, ceramic-lined tube.
@@ -2619,11 +2954,12 @@ const brownout=events?ramp(outage,48,48.55)*(1-ramp(outage,51.5,52.65)):0;
 function productionLine(){
  // During a brownout the entire shaft coasts down together. The independent
  // battery-backed repair pods keep flying and restore the local panel.
- const drive=s.drive=(s.drive??0)+dt*(.46+.26*energy+.28*pulse)*(1-brownout);
+ const load=follow('machineLoad',sub,.11,.42);
+ const drive=s.drive=(s.drive??0)+dt*(.46+.23*energy+.23*pulse+.16*load)*(1-brownout);
  const {left,right}=camera.mill;
  const start=floor((millOffset+left)/millPitch)-1,end=Math.ceil((millOffset+right)/millPitch)+1;
  const wild=i=>['forest','waste','frontier'].includes(district(i));
- const lineCell=i=>['assembly','smelter','construction'].includes(district(i));
+ const lineCell=zone=>zone==='smelter'||isWorkshop(zone);
  // Distant installations vanish behind the tree line as the camera enters
  // wilderness. Use a spatial envelope so the transition never depends on FPS.
  const u=distance/lane,cell=floor(u);
@@ -2716,7 +3052,7 @@ function productionLine(){
   }
   glow(x-178,top,22,'#ff7723cd');rect(x-181,top-4,6,6,'#ffda81');
   rect(x-220,631,441,48,gradient(631,679,shore,groundInk));
-  if(lineCell(i)){
+  if(lineCell(district(i))){
    // Pipe racks bridge the shadowed space behind the arm and the belts.
    for(let k=0;k<2;k++){
     const u=x-220,v=563+19*k;
@@ -2731,28 +3067,36 @@ function productionLine(){
    hardware(u+2,635,105,34);
   }
  }
- // Belts only occupy contiguous processing halls. The end caps conceal
- // arriving ore and outgoing plates at both boundaries.
+ // Smelters share long belts. Workshops use their own short transfers.
+ const smelters=[];
+ for(let i=start;i<=end;i++)if(district(i)==='smelter')smelters.push(i);
  function belts(upper){
+  if(!smelters.length)return;
   c.save();c.beginPath();
-  for(let i=start;i<=end;i++)if(lineCell(i))c.rect(i*440-millOffset-220,0,440.5,640);
+  for(const i of smelters)c.rect(i*440-millOffset-220,0,440.5,640);
   c.clip();c.translate(left,0);
-  conveyor(upper?372:600,drive,upper,right-left,millOffset+left);c.restore();
+  conveyor(upper?372:600,drive,upper,right-left,millOffset+left);
+  if(upper)for(const i of smelters){
+   place(i*440-millOffset-left,0);outputBelt(i,drive+wrap(i*2,5)/5);c.restore();
+  }
+  c.restore();
  }
  belts(true);
  for(let i=start;i<=end;i++){
   if(wild(i)||railApproach(i))continue;
   const x=i*440-millOffset,zone=district(i);
   place(x,0);
-  if(lineCell(i)){
-   // A construction hall is fully built at every camera position. Only its
-   // logistics route differs from the other manufacturing stations.
-   const building=zone==='construction';
-   // Stagger the stations while keeping each claw locked to its own feed.
-   foundry(i,drive+wrap(i*2,5)/5,!lineCell(i-1));
-   if(!lineCell(i-1)){casing(-220,343,34,260);flange(-220,546,35);}
-   if(!lineCell(i+1)){casing(185,343,35,260);flange(184,546,36);}
-   if(building||wrap(i,3)===0)port(wrap(worksState.logistics+i*.57,1),building);
+  if(lineCell(zone)){
+   const building=zone==='construction',cell=recipeAt(i,zone);
+   if(cell)workshop(i,drive+wrap(cell.first*2,5)/5,cell);
+   else{
+    const cycle=drive+wrap(i*2,5)/5;
+    foundry(i,cycle,district(i-1)!=='smelter');
+    plateArm(cycle,product(i,floor(cycle)));
+    if(district(i-1)!=='smelter'){casing(-220,343,34,260);flange(-220,546,35);}
+    if(district(i+1)!=='smelter'){casing(185,343,35,260);flange(184,546,36);}
+   }
+   if(building||(!cell&&wrap(i,3)===0))port(wrap(worksState.logistics+i*.57,1),building);
    if(brownout){
     rect(30,396,176,202,'rgba(15,16,29,'+(.55*brownout)+')');
     c.save();c.globalAlpha=brownout;
@@ -3888,7 +4232,7 @@ function patrol(){
  };
  const range=rangeAt(left,dead);
  const lift=ramp(w.age,.08,open-.05)*(1-ramp(w.age,first+(w.count-1)*.64,first+(w.count-1)*.64+.4));
- const flash=w.age>=open&&dead<w.count?1-ramp(wrap(w.age-open,w.laser?.32:.128),.015,w.laser?.2:.091):0;
+ const flash=w.age>=open&&dead<w.count?(w.laser?1:1-ramp(wrap(w.age-open,.128),.015,.091)):0;
  // Fire the last round right before impact as well.
  const power=dead<w.count?max(flash,1-ramp(left,0,.09)):0;
  // A hinged mount takes over while the operator is working or acting.
@@ -4438,12 +4782,16 @@ function shootingStar(){
 // Each leaf keeps its depth, spin and road position throughout the gust.
 function windfall(){
  const age=sound.time-sound.gust;
- if(!events||a.reducedMotion||age>=2.8)return;
- const r=generator(salt(sound.serial,594));
+ if(!events||a.reducedMotion)return;
+ for(const burst of sound.bursts??[])leafCloud(sound.time-burst.time,burst.origin,burst.count,floor(burst.time*1000));
+ if(age<2.8)leafCloud(age,sound.origin,min(56,12+W/62),sound.serial);
+}
+function leafCloud(age,origin,count,seed){
+ const r=generator(salt(seed,594));
  c.save();
- for(let j=0;j<min(56,12+W/62);j++){
+ for(let j=0;j<count;j++){
   const depth=.32+.68*r(),spin=r()*tau,life=age-r()*.46;
-  const drift=(distance-sound.origin)*.61+life*186+260*(1-Math.exp(-life*2));
+  const drift=(distance-origin)*.61+life*186+260*(1-Math.exp(-life*2));
   const x=r()*(W+540)-depth*drift,y=156+r()*504+48*life*life-97*life+34*sin(life*5+spin);
   if(life<=0||life>=2.32||x< -22||x>W+22)continue;
   place(x,y,spin+life*(1.4+depth)+.64*sin(life*6+spin));
@@ -4473,7 +4821,8 @@ function factorySky(){
 function factoryLighting(){
  const {heat,shine,flash}=sound;
  const power=(1-brownout)*(a.reducedMotion?.36:1);
- const light=power*clamp(.59*heat+.32*shine+.82*flash);
+ const light=power*clamp(.54*heat+.46*shine+.88*flash);
+ const accent=power*clamp(.27*heat+.23*shine+.89*flash);
  if(night){
   c.save();c.globalAlpha=night;
   const shade=gradient(56,H,'#06112700','#081630a0','#08163096','#071126a0');
@@ -4492,8 +4841,8 @@ function factoryLighting(){
   const zone=district(i);
   if(['forest','waste','frontier'].includes(zone)||railApproach(i))continue;
   const x=i*440-millOffset,y=322+salt(i,423)%65;
-  const hall=['assembly','smelter','construction'].includes(zone);
-  const cool=zone==='science'||hall&&i%2&&zone!=='smelter';
+  const cell=recipeAt(i,zone),hall=zone==='smelter'||!!cell;
+  const cool=zone==='science'||cell?.assembling;
   const tint=cool?'#4affee':'#ff882e';
   if(night){
    c.globalAlpha=night;
@@ -4508,10 +4857,20 @@ function factoryLighting(){
   c.globalAlpha=light;
   glow(x-178,y,50+46*shine,'#ffb740bc');
   for(let j=-1;j<=1;j++)oval(x-179+j*19,y-10,4,3,'#ffefa9');
+  // Keep beat accents local to powered equipment, even in full daylight.
+  c.globalAlpha=accent;
+  const base=zone==='science'?'#68eaff':zone==='energy'?'#a5ff75':tint;
+  const solar=zone==='energy'&&i%2===0;
+  glow(x+(solar?134:0),585,solar?75+25*flash:125+75*flash,base+'a6');
+  for(const d of [-1,1]){
+   const u=x+(solar?134+d*31:d*125);
+   glow(u,626,44+35*flash,base+'b8');
+   if(!solar)rect(u-10,624,20,4,base);
+  }
   if(hall||zone==='science'){
    const u=x+(hall?102:0),v=hall?505:412;
-   c.globalAlpha=power*clamp(.84*(cool?shine:heat)+.76*flash);
-   glow(u,v,128+57*heat,tint+'98');
+   c.globalAlpha=power*clamp(.76*(cool?shine:heat)+.96*flash);
+   glow(u,v,144+52*heat+36*flash,tint+(hall?'c2':'79'));
    if(hall)rect(x+58,492,87,24,tint+'66');
    // Reflected spill under the workstation follows its world coordinate.
    place(u,678);c.scale(1,.32);glow(0,0,196,tint+'76');c.restore();
@@ -6038,5 +6397,9 @@ const vignette=c.createRadialGradient(W*.51,418,160,W*.51,418,Math.hypot(W*.54,5
 vignette.addColorStop(0,'#08051900');vignette.addColorStop(.66,'#08051909');vignette.addColorStop(1,'#050311a6');
 c.save();c.globalAlpha*=a.presetParams?.edgeShade??1;
 c.fillStyle=vignette;c.fillRect(0,0,W,H);c.restore();
+if(collision){
+ c.save();c.globalAlpha*=ramp(collision.age,1.36,1.68)*(1-ramp(collision.age,1.82,2.14));
+ rect(0,0,W,H,'#080e15');c.restore();
+}
 if(cut)cutMask(mode,edit);
 c.restore();

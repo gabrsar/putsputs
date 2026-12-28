@@ -11,6 +11,72 @@ uniform float iTime;
 out vec4 color;
 void main(){color=vec4(.04,.24,.6+.12*sin(iTime*4.),1.);}`;
 
+function assertProgressiveMp4(bytes,expectedSeconds){
+ const uint32=offset=>bytes.readUInt32BE(offset);
+ function boxes(start,end){
+  const result=[];
+  for(let offset=start;offset<end;){
+   assert(end-offset>=8,'Incomplete MP4 box header');
+   const size=uint32(offset);
+   const type=bytes.toString('ascii',offset+4,offset+8);
+   const header=size===1?16:8;
+   const length=size===1?Number(bytes.readBigUInt64BE(offset+8)):size||end-offset;
+   assert(length>=header&&length<=end-offset,`Invalid ${type} box size`);
+   result.push({type,start:offset+header,end:offset+length});
+   offset+=length;
+  }
+  return result;
+ }
+ function find(list,type){
+  const box=list.find(box=>box.type===type);
+  assert(box,`Missing ${type} box`);
+  return box;
+ }
+ const children=box=>boxes(box.start,box.end);
+ function version(box){
+  const value=bytes[box.start];
+  assert(value===0||value===1,`Unsupported ${box.type} version ${value}`);
+  return value;
+ }
+ function duration(box,offset,scale){
+  assert(scale>0,`${box.type} timescale must be positive`);
+  const ticks=version(box)?Number(bytes.readBigUInt64BE(offset)):uint32(offset);
+  const seconds=ticks/scale;
+  const maximum=expectedSeconds===1?2:expectedSeconds+.9;
+  assert(seconds>=expectedSeconds-.4&&seconds<maximum,
+   `${box.type} duration ${seconds}s outside the expected range for a ${expectedSeconds}s recording`);
+ }
+ function readClock(box){
+  const offset=box.start+(version(box)?20:12);
+  const scale=uint32(offset);
+  duration(box,offset+4,scale);
+  return scale;
+ }
+ const file=boxes(0,bytes.length);
+ const movie=find(file,'moov');
+ const movieChildren=children(movie);
+ const movieScale=readClock(find(movieChildren,'mvhd'));
+ assert.equal(file[0].type,'ftyp');
+ assert(file.indexOf(movie)<file.indexOf(find(file,'mdat')),'MP4 metadata must precede media data');
+ assert(!file.some(box=>box.type==='moof'),'MP4 contains movie fragments');
+ assert(!movieChildren.some(box=>box.type==='mvex'),'MP4 still declares movie fragments');
+ const tracks=movieChildren.filter(box=>box.type==='trak').map(track=>{
+  const trackChildren=children(track);
+  const header=find(trackChildren,'tkhd');
+  duration(header,header.start+(version(header)?28:20),movieScale);
+  const media=children(find(trackChildren,'mdia'));
+  readClock(find(media,'mdhd'));
+  const table=children(find(children(find(media,'minf')),'stbl'));
+  for(const type of ['stts','stsc'])assert(uint32(find(table,type).start+4)>0,`Empty ${type} table`);
+  assert(uint32(find(table,'stsz').start+8)>0,'Missing MP4 samples');
+  const offsets=table.find(box=>box.type==='co64')||find(table,'stco');
+  assert(uint32(offsets.start+4)>0,'Missing MP4 chunk offsets');
+  const handler=find(media,'hdlr').start+8;
+  return bytes.toString('ascii',handler,handler+4);
+ });
+ assert.deepEqual(tracks.sort(),['soun','vide']);
+}
+
 (async()=>{
  // Chrome's silent output keeps the recording clock alive on unattended hosts.
  const browser=await chromium.launch({channel:'chrome',args:['--mute-audio','--disable-audio-output','--enable-gpu']});
@@ -62,6 +128,25 @@ void main(){color=vec4(.04,.24,.6+.12*sin(iTime*4.),1.);}`;
     assert(await record.evaluate(el=>el.parentElement.nextElementSibling.id==='fullscreen-track-picker'));
    }
    if(renderer==='canvas')await page.evaluate(()=>document.getElementById('stage').style.filter='grayscale(1)');
+   if(renderer!=='canvas')await page.evaluate(blocked=>{
+    window.storedBytes=0;
+    const open=indexedDB.open.bind(indexedDB);
+    indexedDB.open=(name,...args)=>{
+     if(blocked&&name==='putsputs-recording'){
+      window.storageBlocked=true;
+      throw new DOMException('Storage blocked','SecurityError');
+     }
+     return open(name,...args);
+    };
+    const get=IDBObjectStore.prototype.get;
+    IDBObjectStore.prototype.get=function(key){
+     const request=get.call(this,key);
+     if(this.transaction.db.name==='putsputs-recording'){
+      this.transaction.addEventListener('complete',()=>window.storedBytes+=request.result.size);
+     }
+     return request;
+    };
+   },mobile);
    assert.equal(await record.getAttribute('aria-label'),'Gravar visual com áudio em '+format);
    await record.click();
    await page.waitForFunction(()=>document.querySelector('#record-time').textContent==='00:01');
@@ -69,11 +154,29 @@ void main(){color=vec4(.04,.24,.6+.12*sin(iTime*4.),1.);}`;
    assert(await record.evaluate(el=>{const timer=document.getElementById('record-stop');const a=timer.getBoundingClientRect(),b=el.getBoundingClientRect();return timer.nextElementSibling===el&&a.width>0&&a.right<=b.left&&Math.abs(a.y-b.y)<2;}));
    assert.equal(await record.getAttribute('aria-label'),'Parar e baixar '+format);
    assert.equal(await page.locator('#record-stop').getAttribute('aria-label'),'Parar e baixar '+format);
+   // Run past Chrome's first keyframe interval and also test genuinely short clips.
+   const expectedSeconds=renderer==='canvas'?1:5;
+   if(expectedSeconds===5)await page.waitForFunction(()=>document.querySelector('#record-time').textContent==='00:05');
    const [download]=await Promise.all([page.waitForEvent('download'),page.click(mobile?'#record-stop':'#record-visual')]);
    assert.match(download.suggestedFilename(),new RegExp('^putsputs-.*\\.'+format.toLowerCase()+'$'));
    const bytes=await fs.readFile(await download.path());
+   if(renderer==='worker'){
+    assert(await page.evaluate(()=>storedBytes>0),'Expected a completed part before stop');
+    const count=await page.evaluate(()=>new Promise((resolve,reject)=>{
+     const open=indexedDB.open('putsputs-recording');
+     open.onerror=()=>reject(open.error);
+     open.onsuccess=()=>{
+      const db=open.result,request=db.transaction('parts').objectStore('parts').count();
+      request.onsuccess=()=>resolve(request.result);
+      request.onerror=()=>reject(request.error);
+      db.close();
+     };
+    }));
+    assert.equal(count,0,'Temporary recording entries remained after download');
+   }
+   if(mobile)assert(await page.evaluate(()=>window.storageBlocked),'Storage fallback was not exercised');
    if(format==='MP4'){
-    assert.equal(bytes.toString('ascii',4,8),'ftyp');
+    assertProgressiveMp4(bytes,expectedSeconds);
     assert(bytes.includes('avc1'));
     assert(bytes.includes('mp4a'));
    }else{
@@ -95,13 +198,18 @@ void main(){color=vec4(.04,.24,.6+.12*sin(iTime*4.),1.);}`;
    assert.deepEqual(audio,{channels:2,signal:true});
 
    // Decode the video offered by the fallback download link.
-   const frame=await page.evaluate(async()=>{
+   const frame=await page.evaluate(async seekNearEnd=>{
     const video=document.createElement('video');
     video.muted=true;
     video.src=document.querySelector('#record-status a').href;
-    const presented=new Promise(resolve=>video.requestVideoFrameCallback(resolve));
+    if(seekNearEnd){
+     await new Promise((resolve,reject)=>{video.onloadedmetadata=resolve;video.onerror=reject;});
+     video.currentTime=video.duration-.4;
+     await new Promise((resolve,reject)=>{video.onseeked=resolve;video.onerror=reject;});
+    }
+    const presented=new Promise(resolve=>video.requestVideoFrameCallback((_,frame)=>resolve(frame.mediaTime)));
     await video.play();
-    await presented;
+    const mediaTime=await presented;
     video.pause();
     const canvas=document.createElement('canvas');
     const w=canvas.width=video.videoWidth,h=canvas.height=video.videoHeight;
@@ -115,8 +223,9 @@ void main(){color=vec4(.04,.24,.6+.12*sin(iTime*4.),1.);}`;
      else other++;
     }
     const center=4*((h>>1)*w+(w>>1));
-    return {logo,other,w,h,red:pixels[center],blue:pixels[center+2]};
-   });
+    return {logo,other,w,h,mediaTime,red:pixels[center],blue:pixels[center+2]};
+   },expectedSeconds===5);
+   if(expectedSeconds===5)assert(frame.mediaTime>4,'Could not decode a frame near the end of the MP4');
    assert.equal(frame.w,width-width%2);
    assert.equal(frame.h,height-height%2);
    assert(frame.logo>20,JSON.stringify(frame));

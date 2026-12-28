@@ -16,6 +16,16 @@ const PresetSettings=(()=>{
   }
   fire[slug+'Imported']=true;
  }
+ const legacyBoard=saved['file:presets/fenolite.js'];
+ if(legacyBoard?.edits){
+  const vfd=saved['file:presets/vfd.js']??={edits:{}};
+  if(!vfd.fenoliteImported){
+   for(const [style,edits] of Object.entries(legacyBoard.edits)){
+    for(const [name,value] of Object.entries(edits))if(name.startsWith('led'))(vfd.edits[style]??={})[name]??=value;
+   }
+   vfd.fenoliteImported=true;
+  }
+ }
  const stageLook=read(stageKey,{});
  for(const style of Object.values(stageLook.edits||{})){
   if(style?.tubeCamera===2){style.tubeCamera=1;style.tubeRoute=1}
@@ -385,6 +395,22 @@ const PresetSettings=(()=>{
  const meshPatterns=['Automática','Losangos','Retangular','Hexagonal'];
  const contextualFocus=new Set(['tubeFocus','focalPlane']);
  const vuMask=tubeChoice('vuMask','Máscara do VU',['Máscara original','Meia-lua','Degraus','Janela','Arco duplo']);
+ const ledFields=[
+   {...slider('ledGain','Sensibilidade',.1,4,.05,1.4),unit:'×',bounded:true,fixedDefault:true,
+    hint:'Ajusta a resposta dos LEDs ao volume do áudio.'},
+   {...tubeChoice('ledMode','Leitura',['Barra de pico','Ponto · média']),fixedDefault:true,
+    hint:'Mostra os picos como uma barra ou o nível médio como um ponto.'},
+   {...tubeChoice('ledTest','Fonte',['Áudio','Teste manual']),fixedDefault:true,
+    hint:'Use o áudio ao vivo ou escolha um nível para testar os dois canais.'},
+   {...slider('ledDb','Nível de teste',-21,5,1,3),unit:' dB',bounded:true,fixedDefault:true,
+    hint:'Aplica o mesmo nível de teste aos canais L e R.'},
+   {...slider('ledZoom','Ampliação',.65,3,.05,1),unit:'×',bounded:true,fixedDefault:true,
+    hint:'Aproxima ou afasta a placa.'},
+   {...slider('ledAngle','Paralaxe',0,1,.05,.65),bounded:true,fixedDefault:true,
+    hint:'Regula quanto a placa se inclina ao mover o ponteiro.'},
+   {...slider('ledGlow','Halo',0,2,.05,1),unit:'×',bounded:true,fixedDefault:true,
+    hint:'Ajusta a luz difusa em torno dos LEDs acesos.'}
+  ];
  const tubeFields=[
   tubeChoice('tubeCamera','Câmera',['Fixa','VFD Rithym']),
   tubeChoice('tubeInspect','Detalhe fixo',['Plano geral','1','2','3','4','5']),
@@ -463,7 +489,31 @@ const PresetSettings=(()=>{
   ['spokes','Marcas radiais no anel B'],
   ['transmission','Luz transmitida']
  ];
+ const anteseAppearance=name=>name==='palette'||name==='comic';
+ function migrateAnteseAppearance(values){
+  if(values?.palette!==6)return false;
+  values.palette=5;values.comic=1;
+  return true;
+ }
  const builtIn={
+  'file:presets/antese.js':[
+   {...slider('palette','Esquema de cores',0,5,1,0),options:['Ícaro + VFD','Paper Day','Paper Night','P&B','Scientific Article','Legacy Software'],fixedDefault:true},
+   {...slider('comic','Comic Sans',0,1,1,0),options:['Não','Sim'],effectSwitch:true,fixedDefault:true},
+   {...slider('historySec','Memória visível',16,64,16,16),unit:' s',fixedDefault:true,bounded:true,
+    hint:'Ajusta quantos segundos recentes aparecem nas leituras do histórico.'},
+   {...slider('cutoffDb','Limiar espectral',-80,-6,1,-35),unit:' dB',fixedDefault:true,bounded:true,
+    hint:'Marca o nível de corte por banda. Em Predomínio, define o nível total mínimo para votar. Em Sustentação, determina quando uma banda está ativa.'},
+   {...slider('halo','Intensidade do halo',0,1.5,0.05,1),unit:'×',fixedDefault:true,bounded:true,
+    hint:'Ajusta a luz difusa em torno dos traços.'},
+   {...slider('cycles','Referência das voltas',0,1,1,0),options:['Por segundos','Por quatro pulsos'],fixedDefault:true}
+  ],
+  'file:presets/osc-afterimage.js':[
+   {...slider('scopeWaveform','Forma de onda',0,4,1,0),options:['Automática','Quadrada','Triangular','Serra','Senoidal']},
+   {...slider('scopeGain','Ganho vertical',0.25,2.5,0.05,1),unit:'×',fixedDefault:true,hint:'Ajusta a altura do traço do osciloscópio.'}
+  ],
+  'file:presets/overload.js':[{...slider('hudGain','Intensidade',.25,2,.05,1),unit:'×',bounded:true,fixedDefault:true}],
+  'file:presets/black-box.js':[{...slider('hudGain','Intensidade',.25,2,.05,1),unit:'×',bounded:true,fixedDefault:true}],
+  'file:presets/crossfire.js':[{...slider('hudGain','Intensidade',.25,2,.05,1),unit:'×',bounded:true,fixedDefault:true}],
   'file:presets/reator.js':[
    {...slider('reactorRail','Barra lateral',0,8,1,0),options:['Automática','Pente','Cascata','Espelho','Fósforo','Maré','Código','Órbita','Sismógrafo'],fixedDefault:true},
    {...slider('reactorGain','Ganho da resposta sonora',0.25,2.5,0.05,1),unit:'×',fixedDefault:true}
@@ -641,7 +691,7 @@ const PresetSettings=(()=>{
    slider('still','Movimento reduzido',0,1,1,0),
    vuMask
   ],
-  'file:presets/vfd.js':[...tubeFields,vuMask],
+  'file:presets/vfd.js':[...tubeFields,vuMask,...ledFields],
   'file:presets/kaleido-liquid.js':[
    slider('mutation','Velocidade da mutação',.25,2,.05,1),
    slider('trail','Persistência dos rastros',.35,1.8,.05,1),
@@ -679,9 +729,9 @@ const PresetSettings=(()=>{
   'file:presets/science-chladni.frag':['model','Placa plana','Rosácea','Cúpula','Linhas de nível',null,null],
   'file:presets/science-duet.frag':['model','Dueto','Câmara de espelhos','Vórtice','Frentes de pressão',null,null],
   'file:presets/science-cochlea.frag':['model','Espiral','Náutilo','Dália',null,'Pérolas','Eco invertido'],
-  'file:presets/science-cochlea-3d.js':['model','Terreno espiral','Anfiteatro','Flor de cristal','Escadaria helicoidal','Arestas de néon','Gelo e fogo','Vista aérea','Câmera fixa','Aurora polar'],
   'file:presets/zen-harmonics.frag':['model','Original','Banho de cor','Ondas cruzadas','Anéis','Ondas espelhadas','Seda diagonal','Anéis de interferência',null,null,'Vinheta',
     'Dunas de seda','Véus de aurora','Laço de maré','Flor de água','Espiral de névoa','Horizonte lunar'],
+  'file:presets/motion-study-15.frag':['model','Forma de onda','Picos L/R'],
   'file:presets/motion-study-12.frag':['model','Fios de Aurora','Cascata elétrica','Chuva de Âmbar'],
   'file:presets/motion-studies.frag':['model',
     '01 · Farol de Plasma', '02 · Bilhar Orbital', '03 · Recife Estelar', null,
@@ -705,23 +755,22 @@ const PresetSettings=(()=>{
   'file:presets/avs-bass-spin.js':['model','Original','Quatro lâminas','Nove lâminas','Wireframe'],
   'file:presets/retro-vortex.js':['model','Original','Laço de cinco pontas','Espirais opostas'],
   'file:presets/spectral-stereo.js':['model','Original',null,'Graves no alto'],
-  'file:presets/spectral-weave-lateral.js':['model','Original',null,'Ataques em fio'],
   'file:presets/shader-nebula-family.js':['model',null,'Mandala','Fractal Halo'],
   'file:presets/shader-fractal-halo.js':['model','Original','Halo gravado','Nuvem suave','Eclipse','Bungee Jump'],
   'file:presets/shader-nebular-afterglow.js':['model','Original','Nuvem filamentar','Núcleo suave','Torção'],
   'file:presets/kaleido-liquid.js':['model','Original','Espelhos fixos','Pétalas fixas','Contrarrotação',null],
   'file:presets/perlin-current.js':['model','Original','Papel escuro','Veios finos','Lavagem forte','Fissuras largas'],
   'file:presets/terrain-history.js':['terrainMode','Original','Aurora','Tempestade','Espiral','Espelhado'],
-  'file:presets/vfd.js':['model','Observatório','Matriz','Monitor','Fita','Catedral','Fase','Horizonte','Iso','Órbita','Aquário','Campo','Túnel','Relevo','Pontos','Proto 07','Torre','VU Studio','VU Nocturne','Torre 10',null,'Fan 78','Dual 88','Silver 80',null,'Mini 5','RX 90','UX 46','Quartz 50','DSP 90','Prism 70','DIN 80','Red X','Blue 14','Scope 76','Trilogy 19'],
+  'file:presets/vfd.js':['model','Observatório','Matriz','Monitor','Fita','Catedral','Fase','Horizonte','Iso','Órbita','Aquário','Campo','Túnel','Relevo','Pontos','Proto 07','Torre','VU Studio','VU Nocturne','Torre 10',null,'Fan 78','Dual 88','Silver 80',null,'Mini 5','RX 90','UX 46','Quartz 50','DSP 90','Prism 70','DIN 80','Red X','Blue 14','Scope 76','Trilogy 19','Fenolite','Macro','Cobre','Estéreo'],
   'file:presets/kaleido-silk.js':['silkMode','Original','9×','5×','12×','Simetria fluida'],
   'file:presets/embroidery-hoop.js':['stitchMode','Original','Costura de picos','Rosa bordada','Jardim bordado','Rosácea bordada','Linha arco-íris','Contorno contrastante',null,null],
   'file:presets/guitar-resonance.js':['model','Original','Câmera lenta','Aliasing estroboscópico',null],
-  'file:presets/handdrawn-garden.js':['model','Original',null,'Caneta flutuante','Traço em espiral'],
+  'file:presets/handdrawn-garden.js':['model','Papel claro','Papel escuro'],
   'file:presets/shader-aperture-run.js':['model','3×',null,'6×',null,'12×','Inimigos','Aliados','Explosões','HUD','Parede musical',null,null,'Túnel sólido'],
   'file:presets/kaleido-pintura.js':['model','Original','Reflexo interno','Prisma torcido','Rosácea de seis eixos','Vitral de doze eixos','Leque de cinco eixos',null],
   'file:presets/shader-bulb-atlas.js':['model','Original','Mergulho','Jardim curvo',null,null,'Bungee Jump'],
   'file:presets/shader-chromatic-tide.frag':['model','Original','Arco','Espiral','Cascata vertical','Quatro espelhos',null],
-  'file:presets/shader-club-fog.js':['model','Automático','Névoa densa','Reflexo fosco','Canhões giratórios',null,null,'Varredura na fumaça','Mar de laser','Leques','Ampulheta','Cortina de luz','Cilindro de luz','Leque azul','Lasers móveis','Vai e vem','Passos no grave','Órbita','Sutil','Intenso','Giro suave','Dança livre','Pulso no grave','Pisca no tempo'],
+  'file:presets/shader-club-fog.js':['model','Automático','Névoa densa','Reflexo fosco','Canhões giratórios','Figuras a laser','Som em fórmulas','Varredura na fumaça','Mar de laser','Leques','Ampulheta','Cortina de luz','Cilindro de luz','Leque azul','Lasers móveis','Vai e vem','Passos no grave','Órbita','Sutil','Intenso','Giro suave','Dança livre','Pulso no grave','Pisca no tempo','Escrita a laser','Inferno²'],
   'file:presets/shader-electric-estuary.frag':['model','Original','Facetas coloridas',null,'Delta refletido','Circuito âmbar'],
   'file:presets/shader-fire.js':['model','Fogo volumétrico','Fogo em pixels','Vórtices de ar','Fogo frio','Fogo quente',null,null,'Braseiro','Braseiro experimental'],
   'file:presets/shader-laser.js':['model','Original',null,'Lóbulos fixos','Céu estelar',null,'Rastro torcido'],
@@ -746,16 +795,27 @@ const PresetSettings=(()=>{
   'file:presets/shader-arrays.js':['model','Íris',null,null,null,null,'Contrarrotação'],
   'file:presets/arrays.js':['model','Coroa torcida','Espiral','Nó de trevo','Túnel infinito','Onda','Rosácea','Dupla hélice','Triângulo','Hexágono','Círculo','Metal escovado','Porcelana','Neon','Câmera fixa','Contrarrotação','Giro musical','Impacto','Profundidade','Cor'],
   'file:presets/fractal-julia.js':['model','Julia','Contornos','Bungee Jump','Mandelbrot','Estrela · Pentaflake','Neve · Koch','Árvore binária','Hilbert','Dragão de Heighway','Curva de Lévy','Gosper','Fórmula','Cor','Profundidade','Sem áudio','Giro musical','Impacto','Distância','Torção','Orientação','Variação'],
-  'file:presets/infinity-ribbon.js':['model','Original','Rosácea','Trança'],
+  'file:presets/infinity-ribbon.js':['model','Original',null,'Trança'],
   'file:presets/ink-mandala.js':['model','Original','Gravura','Dois giros','Flor de lótus','Estrela de oito pontas','Rosácea de doze eixos',null,'Filigrana','Pulso radial','Pétalas alternadas'],
   'file:presets/moire-fluid.js':['model','Original','Anéis de interferência','Leques'],
   'file:presets/retro-spectrum.js':['model','Original','Espelho CRT','Apenas picos','Projeção cilíndrica','Projeção esférica',null,'Fósforo neon','Fósforo âmbar','Barras contínuas'],
   'file:presets/scope-bench.js':['model','Original','Dois canais','Janela longa'],
+  'file:presets/osc-afterimage.js':['model','Return Path','Phase Aperture','Strata'],
+  'file:presets/antese.js':['model','Rhythm','Antese','Persistência','Varredura','Pontos','Predomínio','Carta estelar','Voltas','Recorrência','Estatísticas da sessão','Balanço de potência','Relatório 95','Grade de pulsos','Cromagrama','Sustentação','FFT aberta'],
+  'file:presets/pista-nadir.js':['model','Rhythm','Massa crítica','Queda lateral','Ecos de gravidade'],
+  'file:presets/pista-polifase.js':['model','Rhythm','Revezamento','Contratempo','Uníssono'],
+  'file:presets/pista-quorum.js':['model','Rhythm','Parentesco','Debandada','Maioria móvel'],
+  'file:presets/pista-avesso.js':['model','Rhythm','Pele dupla','Arrasto','Negativo'],
+  'file:presets/pista-dizima.js':['model','Rhythm','Herança','Fuga','Dízima periódica'],
+  'file:presets/pista-limiar.js':['model','Rhythm','Fio frio','Luz rasante','Terceira cor'],
+  'file:presets/pista-paralaxe.js':['model','Rhythm','Ponto cego','Imagem dupla','Interferência'],
+  'file:presets/pista-pressagio.js':['model','Rhythm','Quase','Vão livre','Desvio'],
+  'file:presets/pista-febre.js':['model','Rhythm','Convecção','Fio de fuga','Sol negro','Depois da luz'],
   // Preserve the numbered Ícaro links when a scene leaves the set.
   'file:presets/reator.js':['model','Rhythm','OSC Reactor',null,'Ruptura','Leitura hexadecimal',
    null,null,null,null,'Triangulação',null,'Fase estéreo','Frequências em fuga',null,'Colisor de partículas','Espectrômetro de massa'],
   'file:presets/sound-wave-field.js':['model','Original','Fonte única','Ondas estacionárias'],
-  'file:presets/spectral-weave.js':['model','Original','Perspectiva','Ataques','Neon ultravioleta','Neon ácido','Neon magenta'],
+  'file:presets/spectral-weave.js':['model','Original','Perspectiva','Ataques','Neon ultravioleta','Neon ácido','Neon magenta','Blocos laterais'],
   'file:presets/spectral-wow.js':['model','Original','Fitas translúcidas'],
   'file:presets/milkdrop-infused-with-the-spiral.js':['model','Original','Núcleo hexagonal','Cisalhamento radial','Mel espesso','Corrente fluida','Núcleo triangular','Estrela de oito pontas','Losango cortante','Sem refração','Sem colar','Contornos luminosos'],
   'file:presets/milkdrop-thumb-drum.js':['model','Original','Cor por densidade','Cor por velocidade','Zoom respirado','Multigiro','Dois rotores','Rotores livres','Gotas de tinta','Convecção nas bordas'],
@@ -767,23 +827,22 @@ const PresetSettings=(()=>{
   'file:presets/psychedelic-tunnel.js':['model','Original','Fluxo inverso',null,null],
   'file:presets/psychedelic-liquid.js':['model','Original','Seis lóbulos','Rastro persistente',null],
   'file:presets/retro-scope.js':['model','Original','Bancada analógica','Dois canais','Janela longa','Monitor de fase','Radar Beep','Anéis por oitava','Mapa de ataques','Persistência longa','Anéis de impacto','Sem bipes','Preencher tela','Radar inteiro','Destacar picos','Cores por frequência','Só graves','Pulso da câmera','Ocultar alvos','Pulso da tela'],
-  'file:presets/shader-warp-stars.js':['model','Original',null,null,'Campo estelar','Rastros transversais']
+  'file:presets/shader-warp-stars.js':['model','Original',null,null,'Campo estelar']
  };
  // Each row is exclusive. Remaining nonzero IDs are independent switches.
  // Preserve label indices so old single-choice looks can be restored.
  const layouts={
   'mograph':[[6,7,8,9,10,11,12,19],[13,14],[2,3,4],[15,16]],
   'science-chladni':[[1,2]], 'science-duet':[[1,2]], 'science-cochlea':[[1,2]],
-  'science-cochlea-3d':[[1,2,3]],
   'zen-harmonics':[[1,2,3,4,5,6,10,11,12,13,14,15]], 'zen-string-spiral':[[10,11,12,13,14,15,16,17,1,2,9]],
   'shader-storm':[[1,2,3,4]],
   'shader-nebular-afterglow':[[1,2]], 'shader-fractal-halo':[[1,2]],
   'visual':[], 'avs-dot-plane':[[2,3]], 'avs-roto-feedback':[[1,2]],
   'avs-scope-star':[], 'avs-bass-spin':[[1,2]],
-  'retro-vortex':[], 'spectral-stereo':[], 'spectral-weave-lateral':[],
+  'retro-vortex':[], 'spectral-stereo':[],
   'wireframe-orbital':[[1,2,3,4,5,6,7,8],[10,11,12,21],[13,14],[22,23]], 'wireframe-peaks':[[5],[3,9],[10,11]], 'terrain-history':[], 'kaleido-pintura':[[3,4,5]], 'kaleido-liquid':[[1,2]], 'perlin-current':[[1,2]],
   'shader-bulb-atlas':[], 'shader-chromatic-tide':[],
-  'shader-club-fog':[[7,8,9,10,11,12,13],[14,15,16],[17,18],[19,20],[21,22]], 'shader-electric-estuary':[],
+  'shader-club-fog':[[7,8,9,10,11,12,13,23,4,5,24],[14,15,16],[17,18],[19,20],[21,22]], 'shader-electric-estuary':[],
   'shader-fire':[[1,2,7,8],[3,4]], 'shader-laser':[[2]],
   'mandelbrot-dive':[[1,2]],
   'shader-luminous-corridor':[], 'shader-menger':[[1,2],[3,4]],
@@ -793,14 +852,14 @@ const PresetSettings=(()=>{
   'shader-space-planes':[[2],[4,5]], 'shader-space-ring':[],
   'kaleido-glass':[], 'polar-loom':[[2,3,4]], 'polar-rose':[],
   'color-additive':[], 'hyperdrive':[], 'shader-arrays':[], 'arrays':[[1,2,3,4,5,6],[7,8,9],[10,11,12]], 'fractal-julia':[[3,4,5,6,7,8,9,10]],
-  'ink-mandala':[[3,4,5]], 'retro-spectrum':[[3,4],[6,7]], 'scope-bench':[], 'spectral-weave':[[3,4,5]], 'spectral-wow':[],
+  'ink-mandala':[[3,4,5]], 'retro-spectrum':[[3,4],[6,7]], 'scope-bench':[], 'spectral-weave':[[1,6],[3,4,5]], 'spectral-wow':[],
   'milkdrop-infused-with-the-spiral':[[1,5,6,7],[3,4]],
   'milkdrop-thumb-drum':[[1,2],[4,5,6]], 'milkdrop-tokamak-witchery':[[1,2,3],[4,5],[6,7],[8,9]],
   'milkdrop-ghost-city':[[1,2]], 'negroni-amber':[[2,5,6]], 'wine-velvet':[],
   'permanent-points':[[1]],
   'organic-mycelium':[[2,3,4]], 'psychedelic-tunnel':[], 'psychedelic-liquid':[],
   'retro-scope':[[1,4,5],[6,7],[11,12]], 'shader-warp-stars':[[3]],
-  'guitar-resonance':[[1,2]], 'handdrawn-garden':[], 'embroidery-hoop':[[1,2,3,4]],
+  'guitar-resonance':[[1,2]], 'handdrawn-garden':[[1]], 'embroidery-hoop':[[1,2,3,4]],
   'shader-aperture-run':[[2,4],[12]]
  };
  const bit=id=>id?1<<(id-1):0;
@@ -810,7 +869,8 @@ const PresetSettings=(()=>{
   return {modelKey,labels,milkdrop};
  }
  const rhythmIndex=labels=>labels.findIndex(label=>/^(rhythm|ritmo)$/i.test(label));
- const initialModel=labels=>Math.max(0,rhythmIndex(labels));
+ const firstModel=labels=>Math.max(0,labels.findIndex(Boolean));
+ const initialModel=labels=>Math.max(firstModel(labels),rhythmIndex(labels));
  function restoreModel(key,labels,record){
   if(record.model==null&&record.mods==null)record.model=initialModel(labels);
   // Soft graphite and angular strokes are the two ends of one gesture.
@@ -827,7 +887,7 @@ const PresetSettings=(()=>{
   if(key==='file:presets/relativistic-odyssey.js'&&record.model===14)return;
   // The two retired perspective displays now share Prism's original slot.
   if(key==='file:presets/vfd.js'&&(record.model===19||record.model===23))record.model=29;
-  if(!labels[record.model])record.model=key==='file:presets/reator.js'?1:0;
+  if(!labels[record.model])record.model=key==='file:presets/reator.js'?1:firstModel(labels);
  }
  function modelOptions(key,labels,record,shuffle,look){
   const name=key.replace(/^file:(?:presets\/)?/,'').replace(/\.(js|frag)$/,'');
@@ -841,7 +901,7 @@ const PresetSettings=(()=>{
   }
   const ids=labels.map((label,i)=>label ? i : 0).filter(Boolean);
   const effects=groups?ids.filter(id=>!groups.some(row=>row.includes(id))):[];
-  const rows=(groups??[ids]).map(row=>[0,...row]);
+  const rows=(groups??[ids]).map(row=>labels[0]===null?row:[0,...row]);
   const mask=row=>row.reduce((bits,id)=>bits|bit(id),0);
   const selected=(value,row)=>groups?row.find(id=>value&bit(id))??0:value;
   const choose=(value,row,id)=>groups?(value&~mask(row))|bit(id):id;
@@ -866,7 +926,7 @@ const PresetSettings=(()=>{
   // The two scope switches belong to the analog bench.
   if(name==='retro-scope'&&(value&6)&&!(value&24))value|=1;
   const secondary={'shader-fire':'Chama','shader-space-planes':'Fundo','milkdrop-infused-with-the-spiral':'Fluxo'};
-  const titles={'shader-club-fog':['Variante','Movimento do laser','Liveness','Polígonos','Pisca-pisca'],'arrays':['Trajetória','Peça','Material'],'fractal-julia':['Geometria','Resposta à música'],'wireframe-orbital':['Geometria','Malha','Núcleo','Deformação'],'wireframe-peaks':['Terreno','Câmera','Altura'],'retro-scope':['Variante','Modo do radar','Enquadramento'],'shader-aperture-run':['Janelas','Percurso'],'embroidery-hoop':['Desenho'],'milkdrop-tokamak-witchery':['Faixa de frequência','Convolução','Densidade dos riscos','Mistura de cores'],'milkdrop-thumb-drum':['Cor','Movimento dos rotores']};
+  const titles={'shader-club-fog':['Variante','Movimento do laser','Liveness','Polígonos','Pisca-pisca'],'arrays':['Trajetória','Peça','Material'],'fractal-julia':['Geometria','Resposta à música'],'wireframe-orbital':['Geometria','Malha','Núcleo','Deformação'],'wireframe-peaks':['Terreno','Câmera','Altura'],'retro-scope':['Variante','Modo do radar','Enquadramento'],'shader-aperture-run':['Janelas','Percurso'],'embroidery-hoop':['Desenho'],'spectral-weave':['Variante','Cor'],'milkdrop-tokamak-witchery':['Faixa de frequência','Convolução','Densidade dos riscos','Mistura de cores'],'milkdrop-thumb-drum':['Cor','Movimento dos rotores']};
   // Legacy fractal links encode all channels as zero and silence as bit 13.
   // Arrays instead store opt-outs so old links keep their musical response.
   const channels=1024|2048|4096|16384|32768|65536|131072|262144;
@@ -938,7 +998,7 @@ const PresetSettings=(()=>{
    }
    case 'file:presets/perlin-current.js':return values.darkPaper||(values.model&1)?0:.63;
    case 'file:presets/handdrawn-garden.js':
-   case 'file:presets/handdrawn-rhythm.js':return .56;
+   case 'file:presets/handdrawn-rhythm.js':return values.model&1?0:.56;
    case 'file:presets/embroidery-bloom.js':
    case 'file:presets/embroidery-hoop.js':return .83;
    case 'file:presets/waiting-room.js':return .89;
@@ -995,6 +1055,11 @@ const PresetSettings=(()=>{
  const cube='M12 2 21 7V17L12 22 3 17V7Z M3 7 12 12 21 7M12 12V22';
  const grid='M3 3H21V21H3Z M9 3V21M15 3V21M3 9H21M3 15H21';
  const pulse='M2 12H6L9 4 13 20 16 9 18 12H22';
+ symbol('Febre:Rhythm',pulse,'pulse');
+ symbol('Febre:Convecção','M3 12c0-10 15-13 17-4 1 5-5 8-8 4M21 12c0 10-15 13-17 4-1-5 5-8 8-4','spin');
+ symbol('Febre:Fio de fuga','M2 12h13M3 6c6 0 6 4 11 4M3 18c6 0 6-4 11-4M19 9a3 3 0 1 0 0 6 3 3 0 1 0 0-6Z','pulse');
+ symbol('Febre:Sol negro','M12 6a6 6 0 1 0 0 12 6 6 0 1 0 0-12ZM12 2v1m0 18v1M2 12h1m18 0h1M5 5l1 1m12 12 1 1M5 19l1-1M18 6l1-1','spin');
+ symbol('Febre:Depois da luz','M10 3Q11 11 18 12Q11 13 10 21Q9 13 2 12Q9 11 10 3ZM19 2v6m-3-3h6M19 16v4m-2-2h4','pulse');
  // Keep the fractal glyphs local to this picker, even for shared captions.
  const fractalGlyphs=[
   'M2 13C3 3 15 2 14 9S4 15 7 10M22 11C21 21 9 22 10 15S20 9 17 14',
@@ -1217,6 +1282,10 @@ const PresetSettings=(()=>{
  symbol('Hachura diagonal','M3 10 10 3M3 16 16 3M4 21 21 4M10 21 21 10M16 21 21 16');
  symbol('Grão de tinta','M4 5h1M10 3v1M17 6h2M7 10v2M14 10h.1M20 13v1M3 16h.1M11 15h2M7 20h1M16 19v2M21 18h.1');
  // Keep plate silhouettes scoped to VFD, even for shared model names.
+ symbol('VFD:Fenolite|VFD:Placa','M2 5h20v14H2Z M5 10h.4m3 0h.4m3 0h.4m3 0h.4m3 0h.4 M5 14h.4m3 0h.4m3 0h.4m3 0h.4m3 0h.4');
+ symbol('VFD:Macro','M16 16l6 6M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M13 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0');
+ symbol('VFD:Cobre','M3 4h18v16H3ZM6 8h6l4 4h2M6 12h4l4 4h4M6 16h3M16 8h2');
+ symbol('VFD:Estéreo','M2 8h2m2 0h2m2 0h2m2 0h2m2 0h2M2 16h2m2 0h2m2 0h2m2 0h2');
  symbol('VFD:Observatório','M2 5h5m3 0h12M3 19v-5m3 5V9m3 10v-7m3 7v-5m3 5V8m3 11v-8m3 8v-4');
  symbol('VFD:Matriz','M3 5h4m3 0h11M3 18h.5m3 0H7m3 0h.5m3 0h.5m3 0h.5m3 0h.5M3 15h.5M6.5 15H7m3 0h.5m3 0h.5m3 0h.5M6.5 12H7m3 0h.5m6.5 0h.5M6.5 9H7');
  symbol('VFD:Monitor','M2 6h20M2 9h11m4 0h1M2 14h20M2 17h15m3 0h1');
@@ -1367,6 +1436,10 @@ const PresetSettings=(()=>{
  symbol('Cortina de luz','M3 3h18M5 6 2 21M9 6 8 21M15 6l1 15M19 6l3 15');
  symbol('Cilindro de luz','M4 6a8 3 0 1 0 16 0 8 3 0 1 0-16 0ZM4 6v12q8 6 16 0V6M9 9v11m6-11v11');
  symbol('Leque azul|Leque de cinco eixos',fan);
+ symbol('Inferno²','M4 3q4 5 8 3 4 2 8-3l-1 11-7 7-7-7ZM7 10l3 2m7-2-3 2m-5 3 3 1 3-1');
+ symbol('Figuras a laser','M12 11C-2-5 0 12 7 13c-9 7 3 10 5 1 2 9 14 6 5-1 7-1 9-18-5-2Zm0-1-2-4m2 4 2-4m-2 5v7');
+ symbol('Som em fórmulas','M12 4H3l6 8-6 8h9m2-11h7m-7 5h7');
+ symbol('Escrita a laser','M3 13 7 3l4 10M5 9h4M14 3h8m-4 0v10M4 16l8 5 8-5M12 21l-2-5');
  symbol('Lasers móveis','M2 21 14 8M2 21 7 6M2 21l17-5M12 3q8 0 9 9l-4-2m4 2 1-5');
  symbol('Fluxo musical|Energia da música|Seguir a música',note,'pulse');
  symbol('Vai e vem','M2 12h20M7 7l-5 5 5 5M17 7l5 5-5 5');
@@ -1539,7 +1612,7 @@ const PresetSettings=(()=>{
  symbol('Mundo glacial','M2 17l6-9 3 5 4-10 7 14ZM5 12l3 2 2-2m3-4 3 3 2-2M6 21h12');
  symbol('Maré de vidro','M2 16l5-9 5 9 4-12 6 12ZM2 20q5-3 10 0t10 0');
  symbol('Cidade neon','M2 21V9h6V3h7v9h6v9ZM5 12v5m6-10v10m7-2v2');
- symbol('Fábrica automatizada','M2 21h20M6 21l4-9-4-5 4-4 8 4M6 7l3 1m7-2-2 6 3 2m2-7 3 4-2 3M6 19h6');
+ symbol('THE FACTORY MUST GROW','M2 21h20M6 21l4-9-4-5 4-4 8 4M6 7l3 1m7-2-2 6 3 2m2-7 3 4-2 3M6 19h6');
  symbol('Observatório abissal','M2 5q3-4 6 0t6 0 6 0M4 20a8 8 0 0 1 16 0ZM12 12V8l5-1M8 20v-3m8 3v-3');
  symbol('Cidade de papel','M2 7l7-4 6 6 7-3v11l-7 4-6-6-7 3ZM9 3v12m6-6v12');
  symbol('Somente paisagem','M2 20l7-11 6 11m-3-6 4-4 6 10ZM17 2a3 3 0 1 0 .01 0Z');
@@ -1710,7 +1783,8 @@ const PresetSettings=(()=>{
   window.ControlStudio?.attach(look);
   // A worker or a lazy dependency may finish after the preset-loaded event.
   if(stageLook.palette==='dynamic')document.dispatchEvent(new Event('avs-palette-ready'));
-  if(look.key==='file:presets/mograph.js'||look.key==='file:presets/science-chladni.frag')document.dispatchEvent(new Event('avs-preset-model-change'));
+  if(look.key==='file:presets/antese.js')document.dispatchEvent(new Event('avs-antese-palette-change'));
+  if(look.key==='file:presets/vfd.js'||look.key==='file:presets/mograph.js'||look.key==='file:presets/science-chladni.frag')document.dispatchEvent(new Event('avs-preset-model-change'));
  }
 
  const modelPicker=$('model-picker');
@@ -1759,7 +1833,7 @@ const PresetSettings=(()=>{
  // Travel options describe the route, independently of the color variation.
  const worlds={bruma:'Floresta na neblina',bosque:'Floresta bioluminescente',forja:'Complexo industrial',
   dunas:'Deserto monumental',jade:'Montanhas chinesas',frente:'Ruínas de guerra',orbita:'Mundo glacial',
-  neon:'Cidade neon',fabrica:'Fábrica automatizada',
+  neon:'Cidade neon',fabrica:'THE FACTORY MUST GROW',
   salina:'Maré de vidro',abissal:'Observatório abissal',dobras:'Cidade de papel'};
  const travelChoices={
   world:['Paisagem',worlds],
@@ -1924,7 +1998,8 @@ const PresetSettings=(()=>{
   'arrays':'twist copies',
   'shader-storm':'rain flash',
   'analog-rhythm':'bloom wear zoom',
-  'vfd':'tubeInfo tubeBars tubeProfile tubeCalm tubeFace tubeControls tubeBacklight',
+  'antese':'historySec cutoffDb halo cycles',
+  'vfd':'ledGain ledMode ledTest ledDb ledZoom ledAngle ledGlow tubeInfo tubeBars tubeProfile tubeCalm tubeFace tubeControls tubeBacklight',
   'kaleido-liquid':'glow trail',
   'perlin-current':'wash',
   'embroidery-hoop':'stitchSpeed',
@@ -1943,6 +2018,7 @@ const PresetSettings=(()=>{
   'zen-harmonics':'waveDepth colorDrift',
   'zen-pond-garden':'Peixes Intensidade',
   'zen-line-atlas':'espessura colorDrift',
+  'motion-study-15':'trackFloor trackCeiling trackShake trackParticles',
   'motion-studies':'espessura',
   'zen-string-spiral':'grafite'
  };
@@ -1952,6 +2028,7 @@ const PresetSettings=(()=>{
   ganho:'Ganho',frequencia:'Frequência',voltas:'Voltas',Memoria:'Memória',Optica:'Óptica'
  };
  const filterLabels={
+  trackFloor:'Chão',trackCeiling:'Teto',trackShake:'Tremer a tela',trackParticles:'Partículas',
   escala:'Escala',prisma:'Prisma',torcao:'Torção',refracao:'Refração',distancia:'Distância',
   pigment:'Pigmento',relief:'Relevo',causticas:'Cáusticas',desfoque:'Desfoque',polimento:'Polimento',
   cintilancia:'Cintilação',iridescencia:'Iridescência',depth:'Profundidade',relevo:'Relevo',
@@ -2049,7 +2126,12 @@ const PresetSettings=(()=>{
   }
   const modelGroup=$('quick-model');
   const host=modelGroup.parentElement;
-  modelPicker.toggleAttribute('data-scenes',slug==='reator');
+  const musicalScenes=slug==='reator'||slug==='antese'||slug.startsWith('pista-');
+  const febre=slug==='pista-febre';
+  modelPicker.toggleAttribute('data-scenes',musicalScenes&&!febre);
+  // Leave the plot available for touch inspection while picking a scene.
+  const instrument=slug==='antese';
+  modelPicker.toggleAttribute('data-instrument',instrument);
   const garden=look.key==='file:presets/zen-pond-garden.frag';
   const treeControls=[];
   const visibleFields=slug==='relativistic-odyssey'
@@ -2079,10 +2161,13 @@ const PresetSettings=(()=>{
   let fieldsBeforePreview;
   const catalog=cardVariants(look.key,true);
   let first=true,last=host;
-  const tubeFamilies=look.key==='file:presets/vfd.js'?[[15,18],[16,17]]:[];
+  const ledViews=[35,36,37,38];
+  const tubeFamilies=look.key==='file:presets/vfd.js'?[[15,18],[16,17],ledViews]:[];
   function addRow(title,ids,toggles,mode=0,field=null,family=null){
    const group=first?modelGroup:document.createElement('div');
-   const scenes=first&&slug==='reator';
+   const scenes=first&&musicalScenes;
+   const iconOnly=first&&febre;
+   group.toggleAttribute('data-icon-only',iconOnly);
    const row=first?host:document.createElement('div');
    if(!first){
     row.className='look-row model-extra';
@@ -2106,6 +2191,7 @@ const PresetSettings=(()=>{
    // Field switches use the existing per-style edits, leaving camera IDs intact.
    const enabled=id=>id.isOn?id.isOn():id.effectSwitch?look.fieldValue(id.name)!==0:options.enabled(options.value,id);
    function optionLabel(id){
+    if(family===ledViews&&id===ledViews[0])return 'Placa';
     if(id.effectSwitch)return id.label;
     if(!field&&!family&&tubeFamilies.length&&id===16)return 'VU';
     if(field)return field.options[id-field.min];
@@ -2130,7 +2216,9 @@ const PresetSettings=(()=>{
    const label=document.createElement('span'),value=document.createElement('strong');
    label.textContent=title;
    summary.append(label,value);
+   const antesePalette=instrument&&field?.name==='palette';
    const vfd=look.key==='file:presets/vfd.js';
+   if(vfd&&(toggles||field?.name.startsWith('tube')))summaries.push(()=>{row.hidden=ledViews.includes(options.value)});
    const groupIcon=!vfd&&field&&((garden&&modelIcon('Jardim: '+title))||modelIcon(title));
    if(groupIcon)summary.prepend(groupIcon);
    if(field?.hint)summary.dataset.choiceHint=field.hint;
@@ -2140,15 +2228,16 @@ const PresetSettings=(()=>{
    // Resolve the original choice before translation. The same words can
    // name a landscape, an optical effect or a palette in different fields.
    function drawingName(name){
+    if(iconOnly)return 'Febre:'+name;
     if(!field?.name)return name;
     const key=(garden?'Jardim: ':field.name+':')+name;
     return hasModelIcon(key)?key:name;
    }
    const illustrated=field?.name?.startsWith('uniform:')&&ids.every(id=>hasModelIcon(drawingName(optionLabel(id))));
-   const compact=vfd?!field:fractal||!field&&(!toggles||zenEffects)&&ids.every(id=>hasModelIcon(optionLabel(id)));
+   const compact=vfd?!field:fractal||!field&&(!toggles||zenEffects)&&ids.every(id=>hasModelIcon(drawingName(optionLabel(id))));
    group.classList.toggle('geometry-options',title==='Geometria');
-   if(compact){
-    summary.classList.add('icon-summary');
+   if(compact||antesePalette){
+    if(compact)summary.classList.add('icon-summary');
     label.id=group.id+'-label';
     value.id=group.id+'-value';
     summary.setAttribute('aria-labelledby',label.id+' '+value.id);
@@ -2177,7 +2266,7 @@ const PresetSettings=(()=>{
     if(compact){
      summary.querySelector('svg')?.remove();
      const glyph=toggles?(ids.includes(16)?16:20):selected(options.value,ids);
-     const icon=modelIcon(vfd?'VFD:'+(toggles?title:value.textContent):fractal?'Fractal:'+glyph:zenEffects?'Zen: efeitos':value.textContent);
+     const icon=modelIcon(vfd?'VFD:'+(toggles?title:value.textContent):fractal?'Fractal:'+glyph:zenEffects?'Zen: efeitos':drawingName(value.textContent));
      if(icon)summary.prepend(icon);
     }
     summary.classList.toggle('has-effects',count>0);
@@ -2192,6 +2281,8 @@ const PresetSettings=(()=>{
     if(id.effectSwitch&&id.hint)button.dataset.choiceHint=id.hint;
     button.className=toggles?'effect-switch':'variant-choice';
     const name=optionLabel(id);
+    if(instrument&&id.name==='comic')button.classList.add('antese-comic');
+    if(slug==='spectral-weave'&&name==='Blocos laterais')button.dataset.choiceHint='As células da Tapeçaria original fluem do centro para as bordas. Clique no palco para inverter o fluxo.';
     if(family)button.className='instrument-style';
     if(fractal||vfd)button.title=name;
     if(field===vuMask){
@@ -2205,7 +2296,8 @@ const PresetSettings=(()=>{
      (id.effectSwitch&&modelIcon(id.name))||modelIcon(drawingName(name));
     if(field?.hint)button.dataset.choiceHint=name==='Variável'?
      (title==='Céu'?'A seed escolhe uma das seis iluminações do céu.':'A seed escolhe entre espelho, correnteza e chuva.'):gardenOptionHints[name]??field.hint;
-    if(icon&&!scenes){
+    if(iconOnly&&id===0)button.dataset.choiceHint='Segure D ou toque e segure a imagem. Solte e espere o grave.';
+    if(icon&&(!scenes||iconOnly)){
      if(field&&!field.hint&&!palette&&!illustrated)button.classList.add('shader-choice-with-icon');
      else button.classList.add('icon-option');
      button.prepend(icon);
@@ -2241,6 +2333,7 @@ const PresetSettings=(()=>{
       if(sharedFields.has(id.name))save(stageKey,stageLook);
       else look.persist();
       syncFields();
+      if(instrument&&id.name==='comic')closeModels(true);
       if(slug==='relativistic-odyssey'&&id.name==='visor')document.dispatchEvent(new Event('avs-preset-model-change'));
       return;
      }
@@ -2269,7 +2362,7 @@ const PresetSettings=(()=>{
      const target=toggles?options.toggle(base,id):choose(base,ids,id);
      preview=catalog.find(v=>v.model===target)?.model;
     }
-    if(preview!=null&&look.key.startsWith('file:')&&slug!=='zen-string-spiral'){
+    if(!iconOnly&&preview!=null&&look.key.startsWith('file:')&&slug!=='zen-string-spiral'){
      const src=window.AvsPreviews?.url(look.key,preview);
      if(src){
       button.dataset.previewImage=src;
@@ -2285,7 +2378,7 @@ const PresetSettings=(()=>{
      }
     }
     // Do not restart a journey or a running camera on accidental pointer entry.
-    if(scenes||field?.choose||['saturnTrip','cassiniScene','route','tubeCamera','tubeRoute'].includes(field?.name))return button;
+    if(scenes||antesePalette||instrument&&id.name==='comic'||field?.choose||['saturnTrip','cassiniScene','route','tubeCamera','tubeRoute'].includes(field?.name))return button;
     let show,restore;
     const commit=button.onclick;
     if(field||id.effectSwitch){
@@ -2300,7 +2393,7 @@ const PresetSettings=(()=>{
      button.onclick=()=>{clearQuickPreview();commit();};
     }else{
      show=()=>{
-      if(vfd&&look.values.tubeCamera)return;
+      if(vfd&&look.values.tubeCamera&&!ledViews.includes(options.value)&&!ledViews.includes(id))return;
       look.previewModel(next(),toggles);
      };
      restore=()=>look.previewModel(undefined,toggles);
@@ -2386,8 +2479,8 @@ const PresetSettings=(()=>{
   }
   if(look.models.length){
    if(tubeFamilies.length){
-    addRow('Variante',rows[0].filter(id=>!tubeFamilies.some(pair=>pair[1]===id)),false);
-    for(const pair of tubeFamilies)addRow('Estilo',pair,false,0,null,pair);
+    addRow('Variante',rows[0].filter(id=>!tubeFamilies.some(pair=>pair.includes(id)&&pair[0]!==id)),false);
+    for(const pair of tubeFamilies)addRow(pair===ledViews?'Vista':'Estilo',pair,false,0,null,pair);
    }else rows.forEach((ids,i)=>addRow(options.titles?.[i]??(i?options.secondary:'Variante'),ids,false,bench&&i?16:0));
    if(bench){
     addRow('Efeitos',effects.filter(id=>id<5),true,1);
@@ -2463,9 +2556,9 @@ const PresetSettings=(()=>{
   for(const field of shaderChoices){
    if(slug==='shader-saturn'&&field.name==='saturnTrip')continue;
    addRow(field.label,field.options.map((_,index)=>field.min+index),false,0,field);
-   if(field===vuMask){
-    const maskRow=last;
-    summaries.push(()=>{maskRow.hidden=!PresetDetails.visible(slug,field.name,{...look.values,model:options.value})});
+   if(field===vuMask||field.name==='scopeWaveform'){
+    const choiceRow=last;
+    summaries.push(()=>{choiceRow.hidden=!PresetDetails.visible(slug,field.name,{...look.values,model:options.value})});
    }
   }
   if(!look.models.length&&switches.length)addRow('Efeitos',switches,true);
@@ -2473,8 +2566,8 @@ const PresetSettings=(()=>{
   // Keep typical rows of shortcuts inline. A long bank or four or more
   // groups use the disclosures even with detailed settings turned off.
   const deckItems=controlsById.filter(item=>!item.row.hidden);
-  modelPicker.toggleAttribute('data-grouped',deckItems.length>15||new Set(deckItems.map(item=>item.row)).size>=4);
-  modelPicker.toggleAttribute('data-shader-choices',!look.models.length&&shaderChoices.length>0);
+  modelPicker.toggleAttribute('data-grouped',instrument||deckItems.length>15||new Set(deckItems.map(item=>item.row)).size>=4);
+  modelPicker.toggleAttribute('data-shader-choices',instrument||!look.models.length&&shaderChoices.length>0);
   if(split){
    const half=Math.ceil(shaderChoices.length/2);
    modelPicker.style.setProperty('--shader-bank-rows',half);
@@ -2499,6 +2592,11 @@ const PresetSettings=(()=>{
    // styles, including when returning from another visual in the library.
    if(field.name==='tubeCamera'||field.name==='tubeRoute'){
     look.record[field.name]=look.linked[field.name]=look.values[field.name]=value;
+    return;
+   }
+   if(instrument&&anteseAppearance(field.name)){
+    delete look.linked[field.name];
+    look.record[field.name]=look.values[field.name]=value;
     return;
    }
    const store=sharedFields.has(field.name)?(stageLook.edits??={}):look.record.edits;
@@ -2572,7 +2670,7 @@ const PresetSettings=(()=>{
    }else{
     output=document.createElement('output');
     Object.assign(input,{type:'range',min:field.suggested?.min??field.min,max:field.suggested?.max??field.max,step:field.step});
-    if(field.name==='iceDust'||field.name==='iceFog')input.setAttribute('aria-label',field.label);
+    if(slug==='antese'&&isFilter(field)||ledFields.includes(field)||field.name==='iceDust'||field.name==='iceFog')input.setAttribute('aria-label',field.label);
     label.append(output);
    }
    if(field.simulationHint){
@@ -2665,7 +2763,7 @@ const PresetSettings=(()=>{
    const edits=look.record.edits[stageLook.style];
    return look.fields.some(({name,factory})=>{
     if(sharedFields.has(name))return false;
-    const value=factory?look.values.factory[name]:look.linked[name]??edits?.[name];
+    const value=factory?look.values.factory[name]:look.linked[name]??(instrument&&anteseAppearance(name)?look.record[name]:edits?.[name]);
     return value!=null&&value!==(factory?1:look.defaults[name]);
    });
   }
@@ -2699,6 +2797,7 @@ const PresetSettings=(()=>{
     }
     for(const name of Object.keys(look.linked))delete look.linked[name];
     look.record.edits={};
+    if(instrument){delete look.record.palette;delete look.record.comic;}
     if(slug==='vfd'){delete look.record.tubeCamera;delete look.record.tubeRoute;}
     if(odyssey)delete look.record.routesEdited;
     look.record.localEdits=true;
@@ -2766,6 +2865,7 @@ const PresetSettings=(()=>{
    restore(snapshot,persist){
     clearQuickPreview();look.finishStyle();
     const copy=structuredClone(snapshot);
+    if(instrument)for(const values of [copy.record,copy.linked,copy.values])migrateAnteseAppearance(values);
     for(const [target,source] of [[stageLook,copy.stage],[look.record,copy.record],[look.linked,copy.linked??{}]]){
      for(const k of Object.keys(target))delete target[k];
      Object.assign(target,source);
@@ -2831,6 +2931,13 @@ const PresetSettings=(()=>{
     variants.delete(model);variants.set(model|(model&6?1:16),info);
    }
   }
+  if(key==='file:presets/vfd.js'){
+   for(const [model,info] of variants){
+    if(!window.PutsVFD?.ledModels?.includes(window.PutsVFD.variantSlots[model]))continue;
+    info.context='Fenolite';
+    if(info.label==='Fenolite')info.label='Placa';
+   }
+  }
   return Array.from(variants,([model,info])=>({
    ...info,model,params:{[modelKey]:model},
    select(){
@@ -2850,6 +2957,7 @@ const PresetSettings=(()=>{
   const stored=saved[key]??{selected:0,edits:{}};
   if(!saved[key] && key==='file:presets/wireframe-peaks.js')stored.mods=32;
   const record=randomizeLook?structuredClone(stored):(saved[key]=stored);
+  if(key==='file:presets/antese.js'&&migrateAnteseAppearance(record)&&!randomizeLook)save(storageKey,saved);
   localEdits(key,record);
   const {modelKey,labels,milkdrop}=modelDefinition(key);
   restoreModel(key,labels,record);
@@ -2920,6 +3028,11 @@ const PresetSettings=(()=>{
    const variation=choices[selected]??choices[0];
    const amount=intensity(selected);
    fields.forEach((field,index)=>{
+    if(key==='file:presets/antese.js'&&anteseAppearance(field.name)){
+     const value=record[field.name];
+     values[field.name]=Number.isInteger(value)&&value>=field.min&&value<=field.max?value:field.value;
+     return;
+    }
     // Additional inspector fields have no legacy style offsets. Keep all five
     // starting looks unchanged and restore typed precision within hard limits.
     if(field.detail||field.section&&(selected===0||record.edits?.[selected]?.[field.name]!=null)){
@@ -3073,6 +3186,15 @@ const PresetSettings=(()=>{
    if(stage>=0)linked['uniform:Palco']=stage;
    if(camera>=0)linked['uniform:Camera']=camera;
   }
+  if(key==='file:presets/antese.js'){
+   const params=new URLSearchParams(location.search);
+   if(params.get('preset')==='antese'){
+    const palette=params.get('antese-palette');
+    linked.palette=/^[0-6]$/.test(palette)?Number(palette):0;
+    linked.comic=Number(params.get('antese-comic')==='1');
+    migrateAnteseAppearance(linked);
+   }
+  }
   if(key==='file:presets/vfd.js'){
    // Read legacy style-specific choices without saving a shared link.
    for(const name of ['tubeCamera','tubeRoute']){
@@ -3157,6 +3279,7 @@ const PresetSettings=(()=>{
     saved[key]=record;
    }
    save(storageKey,saved);
+   if(active===this&&key==='file:presets/antese.js')document.dispatchEvent(new Event('avs-antese-palette-change'));
    if(active===this&&values.factory)document.dispatchEvent(new Event('avs-factory-change'));
   },updateShader(frame=values){
    for(const field of shader?.sliders??[]){
@@ -3238,7 +3361,7 @@ const PresetSettings=(()=>{
   });
  }
  updateStage();
- const directModel=key=>key==='file:presets/pipes.js'||key==='file:presets/reator.js'||key==='file:presets/motion-study-12.frag'||key==='file:presets/shader-nebula-family.js'||key==='file:presets/relativistic-odyssey.js'||key==='file:presets/vfd.js'||key==='file:presets/zen-line-atlas.frag'||key==='file:presets/motion-studies.frag';
+ const directModel=key=>key?.startsWith('file:presets/pista-')||key==='file:presets/pipes.js'||key==='file:presets/osc-afterimage.js'||key==='file:presets/reator.js'||key==='file:presets/antese.js'||key==='file:presets/motion-study-12.frag'||key==='file:presets/motion-study-15.frag'||key==='file:presets/shader-nebula-family.js'||key==='file:presets/relativistic-odyssey.js'||key==='file:presets/vfd.js'||key==='file:presets/zen-line-atlas.frag'||key==='file:presets/motion-studies.frag';
  function requestModel(key,mods){
   const record=saved[key]??={model:0,edits:{}};
   if(directModel(key))record.model=mods;
@@ -3254,6 +3377,8 @@ const PresetSettings=(()=>{
  },
   showIntensity:open=>active?.showLevel?.(open),get journey(){return active?.values.journey;},get tubeCamera(){return active?.values.tubeCamera;},get tubeRoute(){return active?.values.tubeRoute;},get styleIndex(){return active?.visibleStyle;},
   get galleryVariant(){return active?.galleryVariant;},
+ get anteseComic(){return active?.key==='file:presets/antese.js'?active.fieldValue('comic'):undefined;},
+ get antesePalette(){return active?.key==='file:presets/antese.js'?active.fieldValue('palette'):undefined;},
   get sandStage(){return ['solo','ensemble','lab'][active?.values['uniform:Palco']];},
   get sandCamera(){return ['fixed','cinematic','macro'][active?.values['uniform:Camera']];},
   get odysseyView(){

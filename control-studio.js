@@ -523,7 +523,13 @@ globalThis.ControlStudio=(()=>{
    if(item.image){const img=node('img');img.alt='';img.loading='lazy';img.decoding='async';img.onerror=()=>img.remove();img.src=item.image;b.prepend(img);}
    if(item.color){const swatch=node('span','cs-swatch');swatch.style.background=item.color;b.prepend(swatch);}
    const symbol=item.icon||(!item.image&&!item.color&&api.modelIcon(label));
-   if(symbol)b.prepend(symbol.cloneNode(true));
+   if(symbol){
+    if(item.source?.parentElement?.hasAttribute('data-icon-only')){
+     grid.classList.add('cs-icons');
+     b.textContent='';
+    }
+    b.prepend(symbol.cloneNode(true));
+   }
    b.disabled=!!item.disabled;grid.append(b);
    updaters.push(()=>pressed(b,item.isOn?item.isOn():current()===value));
   }

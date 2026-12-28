@@ -1,0 +1,105 @@
+/* Shared picker. Keep the original select's sizing and form semantics. */
+@font-face{font-family:PPFlags;src:url(assets/fonts/twemoji-country-flags.woff2) format('woff2');font-display:swap;unicode-range:U+1F1E6-1F1FF}
+select:not([multiple],#shuffle-interval,[size]){
+ appearance:none;cursor:pointer;text-overflow:ellipsis;white-space:nowrap;
+ padding-inline-end:30px!important;border-radius:9px;
+ background-image:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='m4 6 4 4 4-4' stroke='%23959ba2' stroke-width='1.6' fill='none' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E")!important;
+ background-size:16px!important;background-repeat:no-repeat!important;background-position:right 8px center!important
+}
+select:dir(rtl):not([multiple],#shuffle-interval,[size]){background-position:left 8px center!important}
+select[aria-expanded=true],.pp-multi:has([aria-expanded=true]){outline:2px solid color-mix(in srgb,var(--accent,#a7e5e8) 62%,transparent);outline-offset:1px}
+.pp-icon{width:18px;height:18px;flex:none;stroke:currentColor;stroke-width:1.75;stroke-linecap:round;stroke-linejoin:round;fill:none}
+.pp-flag{font:18px/1 PPFlags,'Apple Color Emoji','Noto Color Emoji',sans-serif;flex:none;text-align:center;min-width:21px}
+.radio-filters .pp-field{display:grid;gap:4px;min-width:0;color:var(--dim);font-size:12px}
+.pp-multi{display:flex;position:relative;min-width:0;align-items:center;gap:0;background:var(--surface);border:1px solid var(--edge);border-radius:10px}
+.pp-multi:focus-within,.pp-multi:hover{border-color:color-mix(in srgb,var(--accent) 48%,var(--edge))}
+.pp-multi select[multiple]{position:absolute;pointer-events:none;opacity:0;min-height:0;width:1px;height:1px;padding:0}
+#source-panel .pp-multi button{display:flex;align-items:center;justify-content:center;background:none;border:0;box-shadow:none;color:var(--ink);margin:0;height:40px;min-width:0}
+#source-panel .pp-multi .pp-trigger{padding:0 9px;flex:1;gap:7px;font-size:13px}
+#source-panel .pp-trigger .pp-label{text-overflow:ellipsis;white-space:nowrap;overflow:hidden;flex:1;text-align:start}
+.pp-trigger .pp-icon:first-child{color:var(--accent)}
+.pp-trigger>.pp-icon:last-child{width:15px;color:var(--dim)}
+#source-panel .pp-multi .pp-clear{width:30px;flex:none;padding:0;color:var(--dim);position:relative}
+#source-panel .pp-clear::before{content:'';position:absolute;inset-inline-start:0;height:16px;width:1px;background:var(--edge)}
+#source-panel .pp-clear .pp-icon{width:14px}
+#source-panel .pp-multi .pp-clear:hover{color:var(--ink);background:var(--control-hover)}
+.pp-pair{display:none}
+.pp-count{padding:2px 5px;background:color-mix(in srgb,var(--accent) 14%,transparent);border-radius:6px;font-size:11px;color:var(--accent);font-weight:600}
+#pp-picker{
+ --pp-ink:var(--ink,var(--text,#f0f1f3));--pp-low:var(--dim,#b1b5bd);--pp-accent:var(--accent,#a7e5e8);
+ --pp-edge:color-mix(in srgb,var(--pp-ink) 14%,transparent);
+ --pp-wash:color-mix(in srgb,var(--pp-accent) 11%,transparent);
+ box-sizing:border-box;position:fixed;inset:auto;margin:0;padding:6px;overflow:hidden;overscroll-behavior:contain;
+ background:var(--panel,#222328);color:var(--pp-ink);border:1px solid var(--pp-edge);border-radius:15px;
+ box-shadow:0 14px 48px #0005,0 2px 7px #0002;
+ font:500 13px/1.35 DM,system-ui,sans-serif;letter-spacing:normal;text-align:start;white-space:normal;
+}
+#pp-picker:popover-open{display:flex;flex-direction:column}
+#pp-picker *{box-sizing:border-box}
+#pp-picker .pp-list{min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:var(--pp-edge) transparent;outline:none;scroll-padding-block:4px}
+#pp-picker .pp-option{display:flex;align-items:center;gap:10px;margin:1px 0;padding:8px 10px;border-radius:9px;min-height:37px;cursor:pointer;user-select:none;overflow-wrap:anywhere}
+#pp-picker .pp-option[aria-disabled]{opacity:.45;cursor:not-allowed}
+#pp-picker .pp-option[aria-selected=true]{color:var(--pp-accent);background:var(--pp-wash);font-weight:650}
+#pp-picker .pp-option.pp-active{box-shadow:inset 0 0 0 1px color-mix(in srgb,var(--pp-accent) 30%,transparent)}
+#pp-picker .pp-option.pp-active:not([aria-selected=true]){background:color-mix(in srgb,var(--pp-ink) 7%,transparent)}
+#pp-picker .pp-text{flex:1;min-width:0}
+#pp-picker .pp-iso{font-size:10px;color:var(--pp-low);letter-spacing:.08em}
+#pp-picker .pp-check{display:grid;place-items:center;width:17px;height:17px;flex:none}
+#pp-picker .pp-check svg{width:15px;height:15px;stroke-width:2.5}
+#pp-picker [aria-selected=false] .pp-check svg{visibility:hidden}
+#pp-picker [aria-multiselectable] .pp-check{border:1px solid color-mix(in srgb,var(--pp-ink) 34%,transparent);border-radius:5px}
+#pp-picker [aria-multiselectable] [aria-selected=true] .pp-check{color:var(--panel,#222328);background:var(--pp-accent);border-color:var(--pp-accent)}
+#pp-picker .pp-group,#pp-picker .pp-empty{color:var(--pp-low);font-size:12px;padding:10px}
+#pp-picker .pp-empty{text-align:center;padding:20px 8px}
+#pp-picker .pp-search{display:flex;align-items:center;gap:8px;background:color-mix(in srgb,var(--pp-ink) 6%,transparent);border-radius:9px;padding:0 10px;color:var(--pp-low);margin-bottom:5px;flex:none}
+#pp-picker .pp-search:focus-within{box-shadow:inset 0 0 0 1px var(--pp-edge)}
+#pp-picker .pp-search input{appearance:auto;flex:1;width:0;min-width:0;height:38px;min-height:0;font:inherit;outline:none;border:0;box-shadow:none;color:var(--pp-ink);background:transparent;margin:0;padding:0}
+#pp-picker .pp-search input::placeholder{color:var(--pp-low)}
+#pp-picker .pp-foot{display:flex;justify-content:space-between;padding:6px 0 0;margin-top:5px;gap:8px;border-top:1px solid var(--pp-edge);flex:none}
+#pp-picker .pp-foot button{width:auto;height:34px;min-height:0;padding:0 13px;border:0;border-radius:9px;box-shadow:none;font:600 12px/1 system-ui;color:var(--pp-ink);background:transparent}
+#pp-picker .pp-foot button:enabled:hover{background:var(--pp-wash)}
+#pp-picker .pp-foot .pp-done{background:var(--pp-accent);color:var(--panel,#222328)}
+#pp-picker .pp-foot .pp-done:hover{filter:brightness(.9);background:var(--pp-accent)}
+#pp-picker button:disabled{opacity:.42}
+@media(pointer:coarse){
+ #pp-picker .pp-option,#pp-picker .pp-foot button{min-height:42px}
+ #pp-picker .pp-search input{font-size:16px}
+}
+@media(prefers-reduced-motion:no-preference){
+ #pp-picker:popover-open{animation:pp-appear 145ms cubic-bezier(.24,.83,.38,1)}
+ @keyframes pp-appear{from{opacity:0;scale:.975}to{opacity:1;scale:1}}
+}
+
+@media(max-width:455px){
+ #source-panel .pp-multi .pp-trigger{gap:5px;padding-inline:7px;font-size:12px}
+ #source-panel .pp-multi .pp-clear{width:26px}
+ #source-panel .pp-trigger:has(.pp-pair) :is(.pp-label,.pp-trigger>.pp-count){display:none}
+ .pp-pair{display:flex;align-items:center;flex:1;gap:4px;color:var(--accent)}
+ .pp-pair .pp-flag{min-width:18px}
+ .pp-trigger>.pp-icon:last-child{width:13px}
+ .pp-pair .pp-count{font-size:10px;padding:2px 3px}
+}
+@media(max-width:365px){
+ #source-panel .pp-trigger:has(.pp-pair)>.pp-icon:last-child{display:none}
+ .pp-multi:has(.pp-clear:not([hidden])) .pp-trigger:not(:has(.pp-pair))>.pp-icon:last-child{display:none}
+}
+
+/* Preserve the existing visual previews and gestures on the custom menus. */
+#model-picker .model-summary[aria-expanded=true]+.model-options,
+#root .popover{
+ border-radius:14px;box-shadow:0 12px 36px #0004;
+ scrollbar-width:thin;overscroll-behavior:contain;
+ border-color:color-mix(in srgb,var(--accent) 23%,transparent)
+}
+#root .popover button{border-radius:8px;padding:8px 10px}
+#root .popover button[aria-pressed=true]{
+ color:var(--accent);background:color-mix(in srgb,var(--accent) 10%,transparent)
+}
+#model-picker .model-summary[aria-expanded=true]+.model-options button[aria-pressed=true]{
+ background-color:color-mix(in srgb,var(--accent) 15%,var(--panel));border-color:var(--accent)
+}
+@media(prefers-reduced-motion:no-preference){
+ #model-picker .model-summary::after{transition:rotate .16s ease-out}
+ #model-picker .model-summary[aria-expanded=true]+.model-options,#root .popover{animation:pp-menu-reveal .15s ease-out}
+ @keyframes pp-menu-reveal{from{opacity:.3}to{opacity:1}}
+}

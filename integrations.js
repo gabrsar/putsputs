@@ -24,6 +24,8 @@
     window['ga-disable-' + destination] = value === 'no';
     if (value === 'no') {
       window.putsMetrics = undefined;
+      reprise=undefined;
+      seenReprise=false;
       if(loaded)gtag('consent','update',{analytics_storage:'denied'});
       if(feedback)feedback.hidden=true;
       requested=startedAt=undefined;
@@ -121,6 +123,207 @@
     emit('visual_end',{visible_seconds:seconds(now-start),active_seconds:seconds(activeMs),
       selection_kind:origin,in_tutorial:tutorial});
   }
+  // Only a presented, unmodified copy may open a visit. Previews, editor
+  // copies and the outgoing renderer during a crossfade are not new visits.
+  const repriseValue='file:presets/reprise.js';
+  let reprise,seenReprise=false,focused=true;
+  function endReprise(reason){
+    if(!reprise)return;
+    reprise.end(reason);
+    reprise=undefined;
+  }
+  if(production)window.PutsRepriseAnalytics={
+    create(){
+      let disposed=false;
+      return {
+        frame(v,a){if(!disposed&&reprise)try{reprise.frame(v,a);}catch{}},
+        action(id,v){if(!disposed&&reprise)try{reprise.action(id,v);}catch{}},
+        dispose(){disposed=true;}
+      };
+    },
+    controls(hidden){reprise?.use('controls',hidden?'hide':'show');}
+  };
+  const chapters={0:'spectrum',1:'attacks',3:'stereo',4:'tempo'};
+  const eqCenters=[32,64,125,250,500,1000,2000,4000,8000,16000];
+  const toggles=['echo','lowpass','muffle','phone'];
+  const measures=['rms','peak','crest','centroid','rolloff','bass','mid','treble','attacks','interval','correlation','side','mono'];
+  const regions=['bass','mid','treble','kick','snare','voice','brightness'];
+  const lanes=['left','side','right','mono'];
+  const concepts=new Set(('help left right pitchPower ring rate attack rhythm tempo confidence median perSecond ms seconds hz '+
+    'octaves linear threeA spectrum bass mid treble brightness kick snare voice pitch harmonics solo band balance stereo '+
+    'fft sum mono side mean correlation phase rms power peak crest dbfs db centroid rolloff khz nyquist bits float bitrate '+
+    'format cancel eq io room history').split(' '));
+  const regionOf=probe=>probe?.lo>0&&probe.hi>=probe.lo?
+    regions[probe.lo*probe.hi<250**2?0:probe.lo*probe.hi<2048**2?1:2]:'other';
+
+  function openReprise(origin){
+    const visited=new Set(),features=new Set(),issues=new Map();
+    let last,chapter,chapterStart=0,activeMs=0,frames=0,adapted=0,manual=0;
+    let voluntary=false,term,hover,hoverAt,lane,probe,pending;
+    let effect=false,compared=false,fault;
+    const send=(event,fields)=>emit('reprise_'+event,{visual_id:'reprise',chapter_id:chapter||'loading',...fields});
+    const available=()=>!document.hidden&&focused&&!library?.open&&!window.PutsOnboarding?.active;
+    const closeChapter=()=>{if(chapter)send('chapter_end',{active_seconds:seconds(activeMs-chapterStart)});};
+    const flush=()=>{
+      if(!pending)return;
+      send('action',pending.fields);
+      pending=undefined;
+    };
+    function use(feature,result,kind='manual',continuous=false){
+      if(!available()||!result)return;
+      const now=performance.now();
+      if(pending){
+        if(continuous&&pending.fields.feature_id===feature&&now-pending.at<400){
+          pending.fields.result=result;
+          pending.at=now;
+          return;
+        }
+        flush();
+      }
+      const fields={feature_id:feature,result,action_kind:kind,first_use:features.has(feature)?0:1};
+      if(!features.size)fields.wait_ms=Math.round(activeMs);
+      features.add(feature);
+      if(continuous)pending={fields,at:now};
+      else send('action',fields);
+    }
+    function issue(code){
+      const now=performance.now();
+      if(!available()||now-issues.get(code)<60000)return;
+      issues.set(code,now);
+      send('error',{error_code:code});
+    }
+    function action(id,v){
+      if(!available()||typeof id!=='string')return;
+      if(/^error:(analysis|pcm|playback|ineffective)$/.test(id))return issue(id.slice(6));
+      if(id.startsWith('term:')){
+        const concept=id.slice(5);
+        if(concepts.has(concept)&&concept!==term)use('term',term=concept);
+        return;
+      }
+      const fx=v.fx||{};
+      if(/^(chapter[0134]|intro|skipIntro|stats|studio|info|explain|guide[0-3]|listenMono|listenStereo|escape)$/.test(id))voluntary=true;
+      if(/^chapter[0134]$/.test(id))return use('chapter',chapters[+id.at(-1)]);
+      if(/^guide[0-3]$/.test(id))return use('region',regions[+id.at(-1)+3]);
+      if(/^stat([0-9]|1[0-2])$/.test(id))return use('metric',measures[+id.slice(4)]);
+      if(/^window(5|30|Total)$/.test(id))
+        return use('window',id.slice(6).toLowerCase());
+      if(/^axis[0-2]$/.test(id)||id==='scaleExample'||id==='compareAxis')
+        return use(id.startsWith('axis')?'scale':'scale_demo',['octaves','linear','bass'][Number(v.axis)]);
+      if(/^floor[01]$/.test(id))return use('contrast',v.floor===48?'contrast':'detail');
+      if(/^lane[01][0-3]$/.test(id)||id==='listenMono'||id==='listenStereo'){
+        const selectedLane=v.hoverLane||v.monitor;
+        lane=null;
+        if(!selectedLane&&!v.pendingStereo&&id.startsWith('lane1')&&v.stereoPoint)
+          return use('stereo_probe',lanes[+id.at(-1)],'manual',true);
+        return use('stereo',v.pendingStereo?'request':lanes.includes(selectedLane)?selectedLane:'restore');
+      }
+      if(toggles.includes(id)){
+        if(v.failed)return issue('ineffective');
+        if(fx[id])effect=true;
+        return use(id,fx[id]?'on':'off');
+      }
+      if(/^eq[0-9]$/.test(id)||/^(room|rate|bits)[0-4]$/.test(id)){
+        const index=+id.at(-1);
+        const result=id.startsWith('eq')?fx.eq?.[index]>0?'boost':fx.eq?.[index]<0?'cut':'flat':
+          id.startsWith('room')?['dry','room','arena','stadium'][index]:
+          id.startsWith('rate')?[0,8000,12000,16000,24000].includes(fx.rate)?String(fx.rate||'player'):null:
+          [0,8,12,16,24].includes(fx.bits)?String(fx.bits||'float'):null;
+        if(!result||v.failed)return issue('ineffective');
+        if(!['flat','dry','player','float'].includes(result))effect=true;
+        const feature=id.startsWith('eq')?'eq_'+eqCenters[index]:id.slice(0,-1);
+        return use(feature,result,'manual',id.startsWith('eq'));
+      }
+      switch(id){
+        case 'intro':return use('intro','open');
+        case 'skipIntro':return use('intro','skip');
+        case 'help':return use('help',v.help?'open':'close');
+        case 'stats':case 'studio':case 'info':return use(id,v.page===id?'open':'close');
+        case 'explain':return use('explain',measures[Number(v.stat)]);
+        case 'nextStats':return use('metric_page',v.stat?'next':'previous');
+        case 'probe':case 'summaryProbe':return use('probe',regionOf(v.probe),'manual',true);
+        case 'releaseProbe':return use('probe','release');
+        case 'zoom':return use('zoom',v.zoom?'focus':'context');
+        case 'isolate':return use('isolate',fx.band?'isolate':'restore');
+        case 'bypass':
+          if(!fx.room&&!fx.bits&&!fx.rate&&!fx.eq?.some(Boolean)&&!fx.band&&!toggles.some(key=>fx[key]))issue('ineffective');
+          else if(effect&&fx.bypass)compared=true;
+          return use('bypass',fx.bypass?'original':'apply');
+        case 'reset':case 'restore':return use('effects','reset');
+        case 'listen':case 'playExample':return use('example','play');
+        case 'unmute':return use('sound','unmute');
+        case 'escape':return use('escape','dismiss');
+      }
+    }
+    function frame(v,a){
+      if(!available()){last=undefined;return;}
+      const now=performance.now(),dt=now-last;
+      last=now;
+      if(dt>0&&dt<=1000&&!a.pausedRedraw&&!a.qualitySuspended&&!window.avsPlayer?.visualPaused){
+        activeMs+=dt;
+        frames++;
+        if(a.qualityReason==='manual')manual++;
+        else if(a.renderScale<.9)adapted++;
+      }
+      if(pending&&now-pending.at>=400)flush();
+      const doc=v.doc;
+      const next=v.page==='anatomy'?chapters[Number(doc?.scene)]:['intro','stats','studio','info'].includes(v.page)?v.page:null;
+      const kind=voluntary?'manual':'automatic';
+      if(next!==chapter){
+        flush();
+        closeChapter();
+        chapter=next;
+        chapterStart=activeMs;
+        if(chapter){
+          send('chapter',{result:visited.has(chapter)?'revisit':'first',action_kind:kind});
+          visited.add(chapter);
+        }
+      }
+      voluntary=false;
+      const failure=v.failed?'conversion':
+        (v.page==='studio'||v.page==='info')&&!v.url&&!window.avsPlayer?.canAudition?'unavailable':null;
+      if(failure&&failure!==fault)issue(failure);
+      fault=failure;
+      const concept=v.guide?.box?.id;
+      if(concept!==term){
+        term=concept;
+        if(concepts.has(term))use('term',term,v.guide.pin?'manual':'hover');
+      }
+      // Crossing the graph is not exploration. Keep only a sustained dwell
+      // in one broad region or channel, never coordinates or measurements.
+      const band=v.probe&&!v.probe.locked?regionOf(v.probe):null;
+      const channel=lanes.includes(v.hoverLane)?v.hoverLane:null;
+      const target=channel||band;
+      if(target!==hover){hover=target;hoverAt=now;}
+      if(!channel&&lane){
+        if(lane.audible)use('stereo',lanes.includes(v.monitor)?v.monitor:'restore','hover');
+        lane=null;
+      }
+      if(!band)probe=null;
+      if(target&&now-hoverAt>=500){
+        if(channel&&channel!==lane?.name){
+          const audible=!!window.avsPlayer?.canAudition&&!window.avsPlayer?.isMuted;
+          lane={name:channel,audible};
+          use(audible?'stereo':'stereo_probe',channel,'hover');
+        }
+        else if(band&&band!==probe)use('probe',probe=band,'hover');
+      }
+    }
+    function suspend(){
+      flush();
+      last=hover=undefined;
+    }
+    function end(result){
+      suspend();closeChapter();
+      send('end',{result,active_seconds:seconds(activeMs),
+        fps_band:activeMs<2000?'short':frames*1000<30*activeMs?'low':frames*1000<55*activeMs?'medium':'high',
+        quality_band:manual>frames/2?'manual':adapted>frames/2?'reduced':adapted?'mixed':'stable',
+        effect_use:compared?'compared':effect?'tried':'none'});
+    }
+    send('open',{selection_kind:origin,result:seenReprise?'return':'first'});
+    seenReprise=true;
+    return {action,frame,use,suspend,end};
+  }
+
   let nextOrigin='initial';
   let lastSelection;
   const metrics={
@@ -128,7 +331,7 @@
       if(Object.hasOwn(categories,name)&&categories[name].includes(result))emit(name,{result});
     },
     failure,
-    stopped(){endExposure();},
+    stopped(){endReprise('stopped');endExposure();},
     select(value,origin) {
       if(value===lastSelection && exposure?.value===value)return;
       window.putsErrors?.note('visual_selected');
@@ -160,6 +363,7 @@
       const now=performance.now(),tutorial=window.PutsOnboarding?.active?1:0;
       if(!exposure || value!==exposure.value || tutorial!==exposure.tutorial){
         const continuing=exposure?.value===value;
+        if(value!==repriseValue||tutorial)endReprise('switch');
         endExposure(now);
         if(feedback)feedback.hidden=true;
         const origin=continuing?'resume':value===lastSelection?nextOrigin:ready?'other':'initial';
@@ -168,6 +372,7 @@
         visual=preset(value);
         if(!ready){ready=true;emit('app_ready',{entry_kind:entry});}
         emit('visual_ready',{selection_kind:origin});
+        if(value===repriseValue&&!tutorial&&!reprise)reprise=openReprise(origin);
         nextOrigin='resume';
       }
       const e=exposure;
@@ -223,9 +428,11 @@
   document.addEventListener('fullscreenchange',()=>emit('fullscreen_change',{result:document.fullscreenElement?'enter':'exit'}));
   document.addEventListener('puts-mix-changed',()=>emit('mix_change'));
   // Mobile browsers can discard a hidden document without firing pagehide.
-  const suspend=()=>{signal=0;endExposure();};
+  const suspend=()=>{signal=0;reprise?.suspend();endExposure();};
   document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();});
-  window.addEventListener?.('pagehide',suspend);
+  window.addEventListener?.('blur',()=>{focused=false;reprise?.suspend();});
+  window.addEventListener?.('focus',()=>{focused=true;});
+  window.addEventListener?.('pagehide',()=>{endReprise('pagehide');suspend();});
 
   function offerChoice() {
     settings.hidden = false;

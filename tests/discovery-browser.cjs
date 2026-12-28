@@ -19,6 +19,10 @@ async function check(browser,accept){
  assert.equal((await progress()).count,0);
  const next=async()=>{
   const before=await page.evaluate(()=>displayedPreset);
+  // Reprise reserves the stage for its charts until the viewer opens the controls.
+  if(before==='file:presets/reprise.js'&&await page.isVisible('#reprise-toggle[aria-expanded=false]')){
+   await page.click('#reprise-toggle');
+  }
   await page.click('#deck-next');
   await page.waitForFunction(old=>displayedPreset&&displayedPreset!==old&&displayedPreset===$('preset').value,before);
  };
@@ -28,6 +32,9 @@ async function check(browser,accept){
   assert.equal(await page.isVisible('#mode-warning'),n===10);
  }
  assert.match(await page.innerText('#mode-message'),/MilkDrop/);
+ assert.match(await page.innerText('#mode-alert'),accept?/strobe effects/:/efeitos estroboscópicos/);
+ assert.equal(await page.evaluate(()=>document.activeElement.value),'cancel');
+ assert.equal(await mode(),'zen');
  if(accept){
   await page.click('#mode-accept');
   await page.waitForFunction(()=>displayedPreset.includes('/milkdrop-')&&state.milkdrop?.ready);

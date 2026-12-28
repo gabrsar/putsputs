@@ -29,19 +29,22 @@
     const [a,b]=pointers.values();
     return Math.max(1,Math.hypot(a.x-b.x,a.y-b.y));
   }
-  let click=false,release=false,wheel=0,hover=false;
+  let click=false,release=false,wheel=0,hover=false,motion=false;
   const held=new Set(),pressed=new Set(),released=new Set();
   const mouse={x:0,y:0,nx:0,ny:0,dx:0,dy:0,vx:0,vy:0,ax:0,ay:0,speed:0,pressed:false,clicked:false,released:false,wheel:0,inside:false};
   const normalize=key=>String(key).toLowerCase();
   const typing=e=>!!e.target?.closest?.('textarea,input,select,[contenteditable="true"],.ace_editor');
   function clearKeys(){for(const key of held)released.add(key);held.clear();mouse.pressed=false;}
   window.addEventListener('keydown',e=>{
-    if(!canvas||canvas.closest('[inert]')||e.defaultPrevented||typing(e)||(!hover&&document.activeElement!==canvas))return;
+    if(!canvas||canvas.closest('[inert]')||e.defaultPrevented||typing(e))return;
+    // Febre can be cued with the mouse parked on the deck. Keep modified shortcuts for the browser.
+    const cue=normalize(e.key)==='d'&&document.getElementById('preset')?.value==='file:presets/pista-febre.js';
+    if(cue?(e.metaKey||e.ctrlKey||e.altKey||document.querySelector('dialog[open]')):(!hover&&document.activeElement!==canvas))return;
     if(document.activeElement===canvas&&['Space','ArrowUp','ArrowDown','ArrowLeft','ArrowRight'].includes(e.code))e.preventDefault();
     for(const key of [normalize(e.key),normalize(e.code)]){if(!held.has(key))pressed.add(key);held.add(key);}
   });
   window.addEventListener('keyup',e=>{for(const key of [normalize(e.key),normalize(e.code)]){held.delete(key);released.add(key);}});
-  window.addEventListener('blur',()=>{clearKeys();stopDrag();});
+  window.addEventListener('blur',()=>{hover=false;motion=true;clearKeys();stopDrag();});
   window.addEventListener('pointerup',()=>{if(mouse.pressed)release=true;mouse.pressed=false;});
   function stopDrag(coast=false){
     if(!coast){
@@ -55,11 +58,16 @@
   }
   function bind(target){
     if(canvas===target)return;canvas=target;if(target.dataset.avsBound)return;target.dataset.avsBound="1";canvas.tabIndex=0;
-    const position=e=>{const r=canvas.getBoundingClientRect();mouse.x=(e.clientX-r.left)*canvas.clientWidth/Math.max(1,r.width);mouse.y=(e.clientY-r.top)*canvas.clientHeight/Math.max(1,r.height);};
-    canvas.addEventListener('pointerenter',()=>{hover=true;});
-    canvas.addEventListener('pointerleave',()=>{hover=false;});
+    const position=e=>{motion=true;mouse.pointerType=e.pointerType;const r=canvas.getBoundingClientRect();mouse.x=(e.clientX-r.left)*canvas.clientWidth/Math.max(1,r.width);mouse.y=(e.clientY-r.top)*canvas.clientHeight/Math.max(1,r.height);};
+    canvas.addEventListener('pointerenter',e=>{position(e);hover=true;});
+    canvas.addEventListener('pointerleave',()=>{motion=true;hover=false;});
     canvas.addEventListener('pointermove',e=>{
       position(e);
+      // A touch ending or a window blur clears hover even if the mouse
+      // never left the canvas. Its next move may have no pointerenter.
+      if(e.pointerType==='mouse'||e.pointerType==='pen'){
+        hover=mouse.x>=0&&mouse.y>=0&&mouse.x<canvas.clientWidth&&mouse.y<canvas.clientHeight;
+      }
       const drag=pointers.get(e.pointerId);
       if(target!==orbit||!drag)return;
       if(pointers.size===2){
@@ -98,7 +106,20 @@
         stopDrag(type==='pointerup');
       });
     }
-    canvas.addEventListener('pointerdown',e=>{position(e);mouse.pressed=true;click=true;if(!typing(e))canvas.focus({preventScroll:true});});
+    // A later pointermove may already be in the queue at the next draw.
+    // Keep both endpoints of a quick drag independent of the hover position.
+    canvas.addEventListener('pointerup',e=>{
+      if(!mouse.pressed)return;
+      position(e);
+      mouse.releaseNX=mouse.x/Math.max(1,canvas.clientWidth);
+      mouse.releaseNY=mouse.y/Math.max(1,canvas.clientHeight);
+    });
+    canvas.addEventListener('pointercancel',()=>{mouse.pressed=false;click=false;motion=true;hover=false;});
+    canvas.addEventListener('pointerdown',e=>{position(e);
+      mouse.releaseNX=mouse.releaseNY=undefined;
+      mouse.pressNX=mouse.x/Math.max(1,canvas.clientWidth);mouse.pressNY=mouse.y/Math.max(1,canvas.clientHeight);
+      if(e.isPrimary&&e.button===0&&document.getElementById('preset')?.value==='file:presets/antese.js'&&e.isTrusted)target.setPointerCapture(e.pointerId);
+      mouse.pressed=true;click=true;if(!typing(e))canvas.focus({preventScroll:true});});
 
     canvas.addEventListener('wheel',e=>{
       wheel+=e.deltaY;
@@ -125,6 +146,15 @@
     return lo===undefined?unit:hi===undefined?unit*lo:lo+unit*(hi-lo);
   }
   window.avsInputs={
+    // Opt-in paused inspectors consume only pending edges. They must not
+    // advance the orbit, timing or pointer velocity, or replay a click later.
+    takePausedInput(){
+      if(!canvas||!click&&!pressed.size&&!motion&&!release)return null;
+      const keys=new Set(pressed);
+      const point={...mouse,inside:hover,moved:motion,clicked:click,released:release,nx:mouse.x/Math.max(1,canvas.clientWidth),ny:mouse.y/Math.max(1,canvas.clientHeight)};
+      click=motion=release=false;pressed.clear();
+      return {mouse:point,keyboard:{pressed:key=>keys.has(normalize(key))}};
+    },
     setOrbit(target){
       stopDrag();
       orbit?.removeAttribute('data-orbit');
@@ -142,7 +172,7 @@
       mouse.vx+=(mouse.dx/dt-mouse.vx)*ease;mouse.vy+=(mouse.dy/dt-mouse.vy)*ease;
       mouse.ax=(mouse.vx-oldVX)/dt;mouse.ay=(mouse.vy-oldVY)/dt;mouse.speed=Math.hypot(mouse.vx,mouse.vy);
       mouse.nx=mouse.x/Math.max(1,p.width);mouse.ny=mouse.y/Math.max(1,p.height);mouse.inside=hover;
-      mouse.clicked=click;mouse.released=release;mouse.wheel=wheel;click=false;release=false;wheel=0;
+      mouse.moved=motion;motion=false;mouse.clicked=click;mouse.released=release;mouse.wheel=wheel;click=false;release=false;wheel=0;
       const justPressed=pressed.size?new Set(pressed):null,justReleased=released.size?new Set(released):null;pressed.clear();released.clear();
       if(p.canvas===orbit)advanceOrbit();
       a.orbitDrag=p.canvas===orbit?{x:dx,y:dy,zoom}:null;

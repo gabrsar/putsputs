@@ -6,6 +6,29 @@ const vm=require('node:vm');
 const source=fs.readFileSync(path.join(__dirname,'../shader-studio.js'),'utf8')+'\nShaderStudio';
 const studio=vm.runInNewContext(source);
 
+test('stereo traces keep signed channels, absolute sample peaks and a mono fallback',()=>{
+  const run=studio.createStereoTrace();
+  const left=new Float32Array(1024).fill(-.125),right=new Float32Array(1024).fill(.25);
+  left[23]=-.875;right[34]=.625;
+  const frame={analysisDt:1/60,stereo:{available:true,left:{waveform:left},right:{waveform:right}}};
+  const row=run(frame);
+  assert.deepEqual(Array.from(row.slice(0,4)),[-.125,.25,.875,.625]);
+  const snapshot=row.slice();
+  left.fill(0);right.fill(0);
+  frame.analysisDt=0;
+  assert.deepEqual(run(frame),snapshot);
+  frame.analysisDt=1/60;
+  for(let i=0;i<60;i++)run(frame);
+  assert.ok(row[16*4+2]>.6 && row[16*4+3]>.4);
+  for(let i=0;i<74;i++)run(frame);
+  assert.ok(row.every(sample=>Math.abs(sample)<1e-6));
+  frame.stereo.available=false;
+  frame.waveform=Float32Array.from(left,(_,i)=>Math.sin(i*.032));
+  const mono=studio.createStereoTrace()(frame);
+  assert.ok(mono.some((x,i)=>i%4===0&&x<-.5));
+  for(let i=0;i<mono.length;i+=2)assert.equal(mono[i],mono[i+1]);
+});
+
 test('dynamic hues follow element IDs or a private sequence for each scene',()=>{
   const palette=studio.createElementPalette();
   const frame={seed:1337,presetParams:{dynamicColor:false}};

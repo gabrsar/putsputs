@@ -1,0 +1,67 @@
+<!doctype html>
+<html lang="pt-BR">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Comparar VUs · PutsPuts</title>
+<script>
+function legacyPanel(){
+ if(location.hash==='#vu')return;
+ const model=location.hash==='#macro'||location.hash==='#memoria'?1:location.hash==='#arcos'||location.hash==='#estereo'?3:location.hash==='#cobre'?2:0;
+ location.replace('/?preset=vfd&vfd-model=fenolite'+['','-macro','-cobre','-estereo'][model]);
+}
+legacyPanel();addEventListener('hashchange',legacyPanel);
+</script>
+<link rel="icon" href="data:,">
+<style>
+*{box-sizing:border-box}
+:root{color-scheme:dark;--fg:#eeeae0;--low:#a5a5a8;--line:#343437;--hot:#ffb663}
+body{background:#101113;color:var(--fg);font:15px system-ui,sans-serif;margin:0;min-height:100svh;display:grid;align-items:center}
+main{margin:auto;width:min(1240px,93vw);padding:28px 0}
+header,nav,footer,.bar,.controls,.legend{display:flex;align-items:center;flex-wrap:wrap;gap:12px}
+header,footer,.bar{justify-content:space-between}
+h1{font-size:clamp(23px,3vw,36px);letter-spacing:-.045em;font-weight:560;margin:7px 0}
+small,.legend,output{font:12px ui-monospace,monospace;letter-spacing:.07em}
+small{color:var(--hot)}
+a,button,select{font:inherit;color:inherit}
+nav{gap:20px}nav a{text-decoration:none;color:var(--low);padding:12px 0;border-bottom:2px solid transparent}
+nav a[aria-current]{border-color:var(--hot);color:var(--fg)}
+button,select{border:1px solid #46464a;border-radius:6px;background:#1b1c20;padding:9px 13px;cursor:pointer}
+button:hover,select:hover{border-color:#aaa}
+a:hover{color:var(--hot)}
+:focus-visible{outline:2px solid var(--hot);outline-offset:3px}
+#stage{margin:22px 0 17px;background:#070809;box-shadow:0 -1px #37373b,0 2px #020203;border:7px solid #202124;border-radius:12px;overflow:hidden}
+canvas{width:100%;aspect-ratio:2.6;display:block}
+h2{font-size:19px;margin:0;font-weight:550;letter-spacing:-.02em}
+p{color:#b4b4b8;line-height:1.5;margin:6px 0 0;max-width:68ch}
+.legend{letter-spacing:0;margin:10px 0 0;gap:18px}
+#scrub{width:100%;accent-color:var(--hot);margin:0 0 16px}
+footer{margin-top:22px;border-top:1px solid var(--line);padding-top:16px;color:var(--low);font-size:13px}
+footer a{color:#d6d6d8;text-underline-offset:4px}
+@media(max-width:850px){.controls{width:100%;gap:8px}nav{gap:15px}body{font-size:14px}#stage{border-width:4px}main{padding:18px 0}canvas{aspect-ratio:1.75}.legend{gap:8px;display:grid;grid-template-columns:1fr}.legend span{display:flex;justify-content:space-between}#stage:fullscreen canvas{aspect-ratio:2.6}}
+</style>
+<link rel="stylesheet" href="../choices.css?v=87acb8e9b2c1">
+<script defer src="../choices.js?v=580b9dac308a"></script>
+
+<main>
+<header>
+<div><small>PUTSPUTS &nbsp; / &nbsp; LAB 01</small><h1>Bancada de áudio</h1></div>
+<nav aria-label="Instrumentos">
+<a href="/?preset=vfd&vfd-model=fenolite">Fenolite ↗</a><a href="#vu" aria-current="page">Comparar VUs</a>
+</nav>
+</header>
+<div id="stage"><canvas width="1560" height="600" aria-label="Simulador de instrumentos"></canvas></div>
+<input type="range" id="scrub" min="0" max="1400" step="1" value="0" aria-label="Tempo do ensaio em milissegundos">
+<div class="bar">
+<div><h2 id="name"></h2><p id="info"></p></div>
+<div class="controls">
+<select id="duration" aria-label="Duração do sinal">
+<option value="600">Degrau de 600 ms</option><option value="100">Pulso de 100 ms</option><option value="50">Pulso de 50 ms</option>
+</select>
+
+<button id="pause">Pausar</button>
+</div>
+</div>
+<div class="legend"><span style="color:#63e3c0">Studio / Nocturne <b></b></span><span style="color:#ff9c65">Analog Rhythm <b></b></span><span style="color:#c4afff">Referência de 300 ms <b></b></span><output></output></div>
+<footer><span id="status"></span><a href="/?preset=analog-rhythm">Abrir Analog Rhythm ↗</a></footer>
+</main>
+<script src="../vfd-core.js"></script><script src="resposta.js"></script><script src="paineis.js"></script>
+</html>

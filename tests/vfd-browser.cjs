@@ -149,7 +149,7 @@ const fs=require('node:fs');
  const hardware=page.locator('#preset-filters select').filter({has:page.locator('option',{hasText:'Loose Contact'})});
  await hardware.selectOption('3',{force:true});
  const count=await page.locator('#model-picker .variant-choice').count();
- if(count!==31)throw Error('Unexpected variants '+count);
+ if(count!==32)throw Error('Unexpected variants '+count);
  await page.evaluate(()=>{window.firstTube=document.querySelector('#stage .direct-webgl-stage');});
  await page.locator('#model-picker .variant-choice').nth(6).evaluate(b=>b.click());
  await page.waitForFunction(()=>location.search.includes('vfd-model=horizon'));

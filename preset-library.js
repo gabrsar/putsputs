@@ -15,6 +15,37 @@
     'file:presets/shader-neon-district.js','file:presets/cloud-creatures.js','file:presets/aurora.js',
     'file:presets/shader-nebular-afterglow.js','file:presets/shader-nebula-mandala.js','file:presets/shader-fractal-halo.js'
   ]);
+  // Only explicitly approved bundled visuals are offered outside development.
+  const development=['localhost','127.0.0.1','[::1]'].includes(location.hostname);
+  const approved=new Set([
+    'shader-nebula-drift','shader-club-fog','shader-luminous-corridor','shader-warp-stars',
+    'kaleido-silk','kaleido-glass','polar-loom','polar-rose','color-additive','hyperdrive','fractal-julia',
+    'permanent-points','terrain-history','avs-bass-spin','wireframe-orbital','wireframe-peaks',
+    'avs-dot-plane','avs-scope-star','avs-roto-feedback','pipes','retro-spectrum','retro-scope','retro-vortex',
+    'psychedelic-liquid','psychedelic-tunnel','organic-mycelium','wine-velvet','negroni-amber',
+    'science-chladni','science-duet','science-cochlea','science-cochlea-3d','spectral-weave',
+    'milkdrop-mig-304','milkdrop-atom-smasher','milkdrop-alien-web-bouncer','milkdrop-blue-light-condition',
+    'milkdrop-artificial-poles','milkdrop-fractaldrop-triple-mix','milkdrop-area-51',
+    'milkdrop-cauldron-painterly-2','milkdrop-magellans-nebula','milkdrop-acid-wiring',
+    'milkdrop-smashing-fractals-acid-etching','milkdrop-alien-fish-pond','milkdrop-ghost-city',
+    'milkdrop-bouncing-balls-double-mindblob-neon','milkdrop-tokamak-witchery','milkdrop-oozing-resistance',
+    'milkdrop-neon-mindblob-grafitti','milkdrop-swing-out-on-the-spiral','milkdrop-infused-with-the-spiral',
+    'milkdrop-infinity-2010-update','milkdrop-jelly-showoff-parade','milkdrop-sunflower-passion-enlightment-mix',
+    'milkdrop-witchcraft-reloaded','milkdrop-glowsticks-v2-05-and-proton-lights',
+    'milkdrop-the-neverending-explosion-of-red-liquid-fire','milkdrop-mandala-chasers','milkdrop-charisma',
+    'milkdrop-leonardo-da-vincis-balloon','milkdrop-enterstate','milkdrop-mandelbox-explorer',
+    'milkdrop-hurricane-nightmare-posterize-mix','milkdrop-sawtooth-grin-roam',
+    'frente-de-choque','asas-de-luz','quinta-fundicao','osc-afterimage','reator','pista-nadir','pista-febre','antese','reprise','zen-harmonics','zen-string-spiral',
+    'motion-studies','motion-study-02','cosmic-pop','motion-study-05','motion-study-06','motion-study-07',
+    'motion-study-09','motion-study-11','motion-study-15','motion-study-22','motion-study-27','zen-pond-garden',
+    'kaleido-pintura','kaleido-liquid','perlin-current','spectral-stereo','spectral-wow','handdrawn-garden',
+    'infinity-ribbon','couch-jacquard','embroidery-hoop','dog-friendly','analog-rhythm','vfd','sound-wave-field',
+    'moire-fluid','relativistic-odyssey','travessia','shader-saturn','shader-phosphor-current','shader-storm',
+    'milkdrop-glass-eddy','shader-aperture-run','shader-fire','shader-laser','shader-octogram','shader-space-ring',
+    'shader-space-planes','mandelbrot-dive','shader-menger','shader-opal','shader-bulb-atlas','shader-nebula-family',
+  ]);
+  const isPublished=value=>value.startsWith('file:presets/')&&approved.has(value.slice('file:presets/'.length).replace(/\.(js|frag)$/,''));
+  const available=entry=>development||isPublished('file:'+entry.path);
   const library=[
     {name:'Zen · Ondas harmônicas',path:'presets/zen-harmonics.frag',text:'Ondas suaves em camadas. Escolha Banho de cor para uma transição lenta de tons com luzes sincronizadas à tela.'},
     {name:'Zen · Arte com fios',path:'presets/zen-string-spiral.frag',text:'Desenhe espirais, leques e curvas ao ritmo da música.'},
@@ -33,7 +64,7 @@
     {"name": "Fios de Aurora", "path": "presets/motion-study-12.frag", "text": "Escolha entre três cascatas. Os graves abrem os fios, os médios aceleram a queda e os agudos acendem as pontas."},
     {"name": "Ninho de Néon", "path": "presets/motion-study-13.frag", "text": "Ninho de Néon · luz e movimento que reagem à música."},
     {"name": "Seda ao Luar", "path": "presets/motion-study-14.frag", "text": "Seda ao Luar · luz e movimento que reagem à música."},
-    {"name": "Pontes de Fótons", "path": "presets/motion-study-15.frag", "text": "Pontes de Fótons · luz e movimento que reagem à música."},
+    {"name": "Pontes de Fótons", "path": "presets/motion-study-15.frag", "text": "Cada rastro desenha a onda de um canal. Em Picos L/R, acompanhe os picos dos últimos dois segundos."},
     {"name": "Vitral Submerso", "path": "presets/motion-study-16.frag", "text": "Vitral Submerso · luz e movimento que reagem à música."},
     {"name": "Pétalas de Nanquim", "path": "presets/motion-study-17.frag", "text": "Pétalas de Nanquim · luz e movimento que reagem à música."},
     {"name": "Pista de Saturno", "path": "presets/motion-study-18.frag", "text": "Pista de Saturno · luz e movimento que reagem à música."},
@@ -52,16 +83,15 @@
     {name:'Substrate · tinta mineral',path:'presets/perlin-current.js',text:'Adaptação musical inspirada no Substrate de Jared Tarbell e baseada no código original. A música move as fissuras, que renascem ao encontrar outra fissura ou atingir uma borda. Clique para recomeçar.'},
     {name:'Mandala · tinta e luz',path:'presets/ink-mandala.js',text:'Anéis de tinta branca se abrem e fecham em simetrias harmônicas sobre fundo preto.'},
     {name:'Tapeçaria · emissão estéreo',path:'presets/spectral-stereo.js',text:'O corte de frequências é vertical. O histórico de cada canal flui do centro para seu lado. Em mono, os canais se espelham.'},
-    {name:'Tapeçaria · blocos laterais',path:'presets/spectral-weave-lateral.js',text:'As células da Tapeçaria original fluem do centro para as bordas. Clique no palco para inverter o fluxo.'},
     {name:'Tapestry 2 · Wow!',path:'presets/spectral-wow.js',text:'Traços brancos empilhados sobre fundo preto, com picos que respondem às frequências da música.'},
     {"name": "Violão · madeira e ressonância", "path": "presets/guitar-resonance.js", "text": "Violão deitado, seis cordas excitadas pelo áudio. Passe o mouse pressionado sobre as cordas para dedilhar."},
-    {"name": "Handdrawing · sismógrafo à mão", "path": "presets/handdrawn-garden.js", "text": "A caneta vai e volta sobre o papel. Os traços antigos somem aos poucos. Frequência e amplitude desenham os arcos. P pausa o traço e C limpa o papel."},
+    {"name": "Handdrawing · sismógrafo à mão", "path": "presets/handdrawn-garden.js", "text": "A caneta vai e volta sobre o papel claro ou escuro. Os traços antigos somem aos poucos. Frequência e amplitude desenham os arcos. P pausa o traço e C limpa o papel."},
     {"name": "Infinity · desenho por frequência", "path": "presets/infinity-ribbon.js", "text": "Uma linha por faixa, com centro e tamanho em Perlin. O rastro gira e se expande aos poucos enquanto desaparece atrás do traço novo."},
     {"name": "Sofá · trama setentista", "path": "presets/couch-jacquard.js", "text": "Tecido retro de chevrons entrelaçados, fios e cores de estofado. Ondulações suaves e reflexos passam pelos fios; clique troca a paleta."},
     {name:'Bordado · bastidor musical',path:'presets/embroidery-hoop.js',text:'Linhas costuram um desenho botânico conectado ao longo de minutos. Cada faixa de áudio tem seu ponto e sua cor. Clique troca o pano.'},
     {name:'Ruby · visuais para cães',path:'presets/dog-friendly.js',text:'Passarinhos cruzam o fundo devagar e formiguinhas passam em fila. De vez em quando, um passarinho leva uma bolinha no bico. Clique para lançar o próximo brinquedo.'},
     {name:'Analog Rhythm',path:'presets/analog-rhythm.js',text:'Do ponteiro ao fósforo. A câmera percorre um aparelho estéreo no ritmo da música.'},
-    {"name": "VFD", "path": "presets/vfd.js", "text": "33 variantes de mostradores fluorescentes. Clique no visor para alternar FPS, hora e data."},
+    {"name": "VFD", "path": "presets/vfd.js", "text": "33 mostradores fluorescentes e a placa Fenolite com duas barras de 12 LEDs. Mova o ponteiro para explorar a placa."},
     {"name": "Sound Waves · matéria em interferência", "path": "presets/sound-wave-field.js", "text": "Campo amplo de interferência com duas fontes, waveform no relevo e vinheta suave; clique move a fonte e W alterna linhas/pontos."},
     {name:'Moiré Fluido · zoom e metamorfose',path:'presets/moire-fluid.js',text:'Moiré com espessura, cores, ângulos, zoom e proporções seguindo alvos aleatórios independentes e suaves.'},
     {name:'Relativistic Odyssey',path:'presets/relativistic-odyssey.js',text:'Atravesse um cinturão de destroços, mergulhe no plasma e veja a música ecoar em torno de um buraco negro.'},
@@ -128,9 +158,9 @@
     {name:'Areia de Chladni',path:'presets/science-chladni.frag',text:'A areia se concentra onde a placa quase não vibra. Misture harmônicos e explore os nós em ouro, porcelana ou obsidiana.'},
     {name:'Dueto de ondas',path:'presets/science-duet.frag',text:'Onde crista e vale se anulam, aparece uma faixa escura. Em Fontes, escolha Ondas L/R para modular a interferência ou L/R puro para desenhar cada canal. Sem estéreo, ambos usam a onda mono.'},
     {name:'Cóclea de luz',path:'presets/science-cochlea.frag',text:'Dos graves no centro aos agudos na borda. Cada traço cresce com uma faixa da FFT. Memória acrescenta ecos ou distribui cinco segundos de som pela espiral.'},
-    {name:'Cóclea 3D · Terreno espiral',path:'presets/science-cochlea-3d.js',text:'O espectro sobe em caixas ao longo da espiral. A aresta acesa mostra o presente e as fileiras atrás dela guardam o relevo das últimas batidas.'},
+    {name:'Cóclea 3D · Terreno espiral',path:'presets/science-cochlea-3d.js',text:'Uma malha de luz forma uma espiral, com os graves no centro e os agudos na borda. A crista acesa mostra o som atual, e o relevo atrás registra as últimas batidas.'},
     {name:'Tapeçaria · espectrograma',path:'presets/spectral-weave.js',text:'Doze segundos em células de cor: frequência × tempo, com ataques destacados.'}
-  ];
+  ].filter(available);
   const group=document.createElement('optgroup');group.label='Biblioteca · editáveis no WebStorm';
   for(const entry of library){
     const option=new Option(entry.name,'file:'+entry.path);
@@ -184,16 +214,16 @@
     ["hurricane-nightmare-posterize-mix","Hurricane Nightmare (Posterize Mix)","MilkDrop clássico · Rovastar + Geiss"],
     ["mashup-431","Mashup (431)","MilkDrop clássico · $$ Royal"],
     ["sawtooth-grin-roam","Sawtooth Grin Roam","MilkDrop clássico"],
-  ].map(([slug,name,text])=>({name:'MilkDrop · '+name,path:'presets/milkdrop-'+slug+'.js',text}));
+  ].map(([slug,name,text])=>({name:'MilkDrop · '+name,path:'presets/milkdrop-'+slug+'.js',text})).filter(available);
   for(const entry of classics)classicsGroup.append(new Option(entry.name,'file:'+entry.path));
   library.push(...classics);
   const labGroup=document.createElement('optgroup');labGroup.label='MilkDrop Lab · catálogo';
-  for(const record of window.PutsPutsLabCatalog||[]){
+  for(const record of development?window.PutsPutsLabCatalog||[]:[]){
     const value='lab-published:'+record.id;
     library.push({value,name:record.name,code:MilkDrop.labCode(record.preset),milkdrop:true,text:'Criado no MilkDrop Lab'});
     labGroup.append(new Option(record.name,value));
   }
-  const factory={name:'A Fábrica',path:'presets/fabrica.js',sourcePath:'presets/travessia.js',
+  const factory={name:'THE FACTORY MUST GROW',path:'presets/fabrica.js',sourcePath:'presets/travessia.js',
     text:'Uma fábrica automatizada muda com a música e atravessa o dia e a noite.'};
   const shock={name:'Frente de Choque',path:'presets/frente-de-choque.js',text:'A cada batida, uma onda de pressão esférica afasta as gotas, distorce as luzes e levanta respingos do piso molhado.'};
   // Append new scenes without changing existing catalog or option indices.
@@ -203,13 +233,32 @@
     {name:'Cais de uma lasca',path:'presets/cais-de-uma-lasca.js',text:'Uma lasca salta antes da queda. O som escolhe a passagem entre os cais de cobre.'},
     {name:'A quinta fundição',path:'presets/quinta-fundicao.js',text:'82 mundos nas bocas de uma máquina planetária. Siga o aro de cobre.'}
   ];
+  const osc={name:'OSC / Afterimage',path:'presets/osc-afterimage.js',text:'Três estudos de osciloscópio com rastros de fósforo: retorno do feixe, fase estéreo e camadas de ondas.'};
   const reator={name:'Reator Ícaro',path:'presets/reator.js',text:'O modo Rhythm troca de câmera nos ataques da música. Escolha também entre oito instrumentos da nave Ícaro, do colisor inspirado no LHC ao espectrômetro de massa.',
     concept:{
       author:'u/GroundbreakingUse905',url:'https://www.reddit.com/user/GroundbreakingUse905/',
       title:'In love with this type of audio visualizers',post:'https://www.reddit.com/r/vjing/comments/1ytrpap/comment/19uqmuw65xb9g/?context=3',
       note:'As ondas de luz que você animou no Blender inspiraram os oito instrumentos da nave Ícaro. Obrigado por dar força à nossa versão!'
     }};
-  const additions=[factory,shock,wings,matter,...tides,reator];
+  const pista=[
+   {name:'Pista · Nadir',path:'presets/pista-nadir.js',text:'Uma chuva de pontos muda de direção. Uma falha na corrente revela onde fica o chão.'},
+   {name:'Pista · Polifase',path:'presets/pista-polifase.js',text:'Três fontes de luz dividem o escuro. O som escolhe quem acende primeiro e quando as três se encontram.'},
+   {name:'Pista · Quórum',path:'presets/pista-quorum.js',text:'Um timbre volta e a multidão reconhece o mesmo gesto. Siga a mudança de uma família à outra.'},
+   {name:'Pista · Avesso',path:'presets/pista-avesso.js',text:'Os ataques rasgam uma pele de luz. A forma aparece por um instante no que ficou escuro.'},
+   {name:'Pista · Dízima',path:'presets/pista-dizima.js',text:'Cada ataque imprime uma geração dentro da anterior. Sete camadas depois, um corte devolve a primeira marca.'},
+   {name:'Pista · Limiar',path:'presets/pista-limiar.js',text:'A luz raspa a névoa. Um agudo põe em foco a linha fina entre duas cores.'},
+   {name:'Pista · Paralaxe',path:'presets/pista-paralaxe.js',text:'Uma escultura desmontada se alinha por um instante. A próxima batida escolhe onde ela se abre.'},
+   {name:'Pista · Presságio',path:'presets/pista-pressagio.js',text:'A imagem toma fôlego antes do impacto. A batida pode abrir a passagem ou deixar a tensão no ar.'},
+   {name:'Pista · 05h47 · Febre',path:'presets/pista-febre.js',text:'Uma estrela se comprime até virar um fio. Siga o ponto azul. Segure D e solte no grave para abrir a órbita.'}
+  ];
+  const antese={name:'Antese',path:'presets/antese.js',text:'Um atlas da distribuição espectral e da memória da música. Explore o mesmo som em quinze leituras ou deixe o modo Rhythm alternar entre elas.'};
+  const reprise={name:'Reprise',path:'presets/reprise.js',text:'Ouça as frequências em destaque e explore o timbre, o pulso e o estéreo. Consulte as medidas da faixa ou experimente equalização e reverberação.'};
+  const instruments=[
+   {name:'Overload',path:'presets/overload.js',text:'O grave carrega a rede. Siga o contato branco até o circuito falhar e a corrente encontrar outro caminho.'},
+   {name:'Black Box',path:'presets/black-box.js',text:'O som perfura uma fita. A luz atravessa os furos que coincidem em duas passagens da música.'},
+   {name:'Crossfire',path:'presets/crossfire.js',text:'Graves e caixas lançam peças em sentidos opostos. O intervalo entre os golpes decide onde as cruzes aparecem.'}
+  ];
+  const additions=[factory,shock,wings,matter,...tides,osc,reator,...pista,antese,reprise,...instruments].filter(available);
   library.push(...additions);
   select.replaceChildren(group,classicsGroup,labGroup,...additions.map(entry=>new Option(entry.name,'file:'+entry.path)));
   const initial=library.find(entry=>'file:'+entry.path===window.PutsOnboarding?.homeVisual)??library[0];
@@ -224,26 +273,51 @@
   const modes=['all','zen','intense'];
   let mode='all';
   try{const stored=localStorage.getItem(modeKey);if(modes.includes(stored))mode=stored;}catch{}
-  // Classify the default scene by motion and contrast changes. Unlisted visuals stay in Bright.
-  const zen=new Set([
-    'quinta-fundicao',
-    'asas-de-luz','zen-harmonics','zen-string-spiral','zen-line-atlas','zen-pond-garden',
-    'motion-study-03','motion-study-05','motion-study-06','motion-study-07','motion-study-08',
-    'motion-study-11','motion-study-21','motion-study-22','motion-study-23','motion-study-26',
-    'aurora','aurum-vivo','cloud-creatures','dog-friendly','travessia','terrain-history',
-    'wireframe-orbital','wireframe-peaks','avs-dot-plane','shader-bulb-atlas',
-    'shader-chromatic-tide','shader-nebula-drift','shader-nebula-family','shader-opal',
-    'couch-jacquard','couch-velvet-waves','embroidery-hoop','handdrawn-garden','ink-mandala',
-    'infinity-ribbon','lorenz-silk','moire-fluid','negroni-amber','organic-mycelium',
-    'painting-drying','perlin-current','permanent-points','polar-loom','waiting-room','wine-velvet',
-    'analog-rhythm','fft-playground','guitar-resonance','retro-aurora','retro-scope',
-    'scope-bench','scope-phase','see-sound','science-chladni','sound-wave-field',
-    'spectral-stereo','spectral-weave','spectral-weave-lateral','vfd'
-  ]);
+  // Review the default scene, including attacks, camera cuts and changes in
+  // contrast. Keep feedback-based MilkDrop and unreviewed imports out of Zen.
+  const visualSlug=value=>value.replace(/^file:(?:presets\/)?/,'').replace(/\.(js|frag)$/,'');
+  const visualModes={
+    zen:[
+      'analog-rhythm','antese','arrays','asas-de-luz','aurora','aurum-vivo','avs-dot-plane','black-box',
+      'cloud-creatures','couch-jacquard','couch-velvet-waves','dog-friendly','embroidery-hoop',
+      'fft-playground','guitar-resonance','handdrawn-garden','infinity-ribbon','ink-mandala',
+      'kaleido-liquid','mograph','moire-fluid','motion-study-01','motion-study-03','motion-study-08',
+      'motion-study-09','motion-study-11','motion-study-15','motion-study-21','motion-study-23',
+      'negroni-amber','organic-mycelium','osc-afterimage','perlin-current','permanent-points','pipes',
+      'pista-limiar','polar-loom','reprise','retro-scope','retro-spectrum','science-chladni',
+      'science-cochlea','scope-bench','scope-phase','see-sound','shader-bulb-atlas','shader-chromatic-tide',
+      'shader-electric-estuary','shader-nebula-drift','shader-opal','shader-space-planes',
+      'sound-wave-field','spectral-stereo','spectral-weave','spectral-wow','terrain-history','travessia',
+      'vfd','visual','wine-velvet','wireframe-orbital','zen-harmonics','zen-line-atlas','zen-pond-garden',
+      'zen-string-spiral',
+    ],
+    intense:[
+      'avs-bass-spin','avs-roto-feedback','avs-scope-star','cais-de-uma-lasca','color-additive',
+      'cosmic-pop','crossfire','fabrica','fractal-julia','frente-de-choque','frequencia-materia',
+      'hyperdrive','kaleido-glass','kaleido-pintura','kaleido-silk','mandelbrot-dive','milkdrop-glass-eddy',
+      'motion-studies','motion-study-02','motion-study-05','motion-study-06','motion-study-07',
+      'motion-study-12','motion-study-13','motion-study-14','motion-study-16','motion-study-17',
+      'motion-study-18','motion-study-20','motion-study-22','motion-study-25','motion-study-26',
+      'motion-study-27','overload','pista-avesso','pista-dizima','pista-febre','pista-nadir',
+      'pista-paralaxe','pista-polifase','pista-pressagio','pista-quorum','polar-rose','prism-tunnel',
+      'psychedelic-liquid','psychedelic-tunnel','quinta-fundicao','reator','relativistic-odyssey',
+      'retro-vortex','science-cochlea-3d','science-duet','shader-aperture-run','shader-arrays',
+      'shader-club-fog','shader-fire','shader-laser','shader-luminous-corridor','shader-menger',
+      'shader-nebula-family','shader-neon-district','shader-octogram','shader-phosphor-current',
+      'shader-ruin-flight','shader-saturn','shader-space-grid','shader-space-ring','shader-storm',
+      'shader-warp-stars','wireframe-peaks',
+      ...classics.map(entry=>visualSlug(entryValue(entry))),
+    ],
+  };
+  const intensityBySlug=new Map();
+  for(const [category,slugs] of Object.entries(visualModes)){
+    for(const slug of slugs)intensityBySlug.set(slug,category);
+  }
+  function intensityOf(value){
+    return intensityBySlug.get(visualSlug(value))??'intense';
+  }
   function allows(value,modeFilter=mode){
-    if(modeFilter==='all')return true;
-    const slug=value.replace(/^file:presets\//,'').replace(/\.(js|frag)$/,'');
-    return modeFilter==='zen'?zen.has(slug):!zen.has(slug);
+    return modeFilter==='all'||intensityOf(value)===modeFilter;
   }
   const isIntense=value=>allows(value,'intense');
   const included=value=>allows(value)&&!disabled.has(value)&&!hiddenPresets.has(value);
@@ -542,7 +616,7 @@
   }
   async function getCode(value,signal,priority){
     const read=path=>readCode(path,signal,priority);
-    if(value.startsWith('milkdrop:'))return MilkDrop.archivePreset(value);
+    if(development&&value.startsWith('milkdrop:'))return MilkDrop.archivePreset(value);
     const entry=findEntry(value);
     if(!entry)throw Error('Visual indisponível');
     if(typeof entry.code==='string')return entry.code;
@@ -731,7 +805,13 @@
       value='file:presets/fractal-julia.js';
       detail={requestedModel:4,...detail};
     }
-    select.value=value===mergedPetals?mergedMandala:value;
+    if(value==='file:presets/spectral-weave-lateral.js'){
+      value='file:presets/spectral-weave.js';
+      detail={requestedModel:32,...detail};
+    }
+    if(value===mergedPetals)value=mergedMandala;
+    if(!findEntry(value))return;
+    select.value=value;
     select.dispatchEvent(new CustomEvent('change',{bubbles:true,detail}));
   }
   function step(direction,firstVariant=false){
@@ -754,6 +834,7 @@
   }
   let localGroup;
   window.presetLibrary={
+    development,isPublished,
     matchesSource:(value,code)=>sourcePreset===value&&sourceCode===code,
     setLocals(records){
       const selected=select.value;
@@ -777,10 +858,11 @@
       const bundled=library.filter(entry=>!excluded.has(entryValue(entry))).map(entry=>({value:entryValue(entry),name:entry.name,text:entry.text,
         milkdrop:entry.milkdrop||entry.path?.startsWith('presets/milkdrop-')||typeof entry.code==='string'&&MilkDrop.isPreset(entry.code),enabled:included(entryValue(entry)),blocked:!allows(entryValue(entry)),
         originalName:entry.originalName,
-        staticPreview:[gardenValue,'file:presets/relativistic-odyssey.js','file:presets/frente-de-choque.js'].includes(entryValue(entry))}));
+        staticPreview:[gardenValue,...instruments.map(entryValue),'file:presets/reprise.js','file:presets/relativistic-odyssey.js','file:presets/frente-de-choque.js'].includes(entryValue(entry))}));
       return selectedArchive&&select.value===selectedArchive.value?[...bundled,selectedArchive]:bundled;
     },
     loadArchive(entry){
+      if(!development)return;
       stopShuffle();
       selectArchive(entry);
       load(entry.value,{selectionKind:'manual'});
@@ -835,5 +917,6 @@
   }
   window.addEventListener('storage',event=>{if(event.key===labStorageKey||event.key===null)void refreshLabDrafts();});
   void refreshLabDrafts();
-  document.getElementById('reload-script').addEventListener('click',()=>{select.value='file:visual.js';description.textContent=findEntry(select.value).text;});
+  if(!development)document.getElementById('reload-script').closest('details').hidden=true;
+  else document.getElementById('reload-script').addEventListener('click',()=>{select.value='file:visual.js';description.textContent=findEntry(select.value).text;});
 })();

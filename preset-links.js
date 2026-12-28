@@ -19,10 +19,12 @@
  byKey.set('shader-laser-direct',byKey.get('shader-laser'));
  byKey.set('shader-tunnel',byKey.get('shader-aperture-run'));
  byKey.set('handdrawn-rhythm',byKey.get('handdrawn-garden'));
+ byKey.set('spectral-weave-lateral',byKey.get('spectral-weave'));
  for(const shape of ['sphere','torus','cube'])byKey.set('wireframe-'+shape,byKey.get('wireframe-orbital'));
  const oldMoGraph=["mograph-recursive-array","mograph-cubic-ocean","mograph-helical-machine","mograph-radial-bloom","mograph-kinetic-lattice","mograph-infinite-corridor","mograph-morphing-swarm","mograph-mechanical-mandala"];
  for(const name of oldMoGraph)byKey.set(name,byKey.get('mograph'));
- const tubes=window.PutsVFD?.modelSlots??[];
+ const tubes=window.PutsVFD?.variantSlots??window.PutsVFD?.modelSlots??[];
+ if(byKey.has('vfd'))byKey.set('fenolite',byKey.get('vfd'));
  if(byKey.has('vfd'))for(const id of tubes)byKey.set('vfd-'+id,byKey.get('vfd'));
  const settings=['visual-speed','visual-brightness','render-quality','preset-seed'];
  const buttons=[$('share-current'),$('share-visual')].filter(Boolean);
@@ -38,9 +40,33 @@
   const plate=key==='vfd'?new URL(location.href).searchParams.get('vfd-model'):key?.startsWith('vfd-')?key.slice(4):null;
   const tube=plate?tubes.indexOf(window.PutsVFD?.canonicalModel(plate)):-1;
   if(tube>=0)return tube;
+  if(key==='shader-club-fog'){
+   const raw=new URL(location.href).searchParams.get('laser-model'),value=Number(raw);
+   if(/^(0|[1-9]\d{0,7})$/.test(raw)&&value<2**24){
+    const exclusive=[24|8128|4194304|8388608,57344,196608,786432,3145728];
+    if(exclusive.every(mask=>{const bits=value&mask;return !(bits&(bits-1));}))return value;
+   }
+   return undefined;
+  }
   if(key==='pipes'){
    const finish=new URL(location.href).searchParams.get('pipes-model');
    return /^[0-2]$/.test(finish)?Number(finish):null;
+  }
+  if(key==='osc-afterimage'){
+   const mode=new URL(location.href).searchParams.get('osc-model');
+   return /^[0-2]$/.test(mode)?Number(mode):null;
+  }
+  if(key==='fenolite'){
+   const model=new URL(location.href).searchParams.get('led-model');
+   return tubes.indexOf(window.PutsVFD.ledModels[/^[0-3]$/.test(model)?Number(model):0]);
+  }
+  if(key==='antese'){
+   const mode=new URL(location.href).searchParams.get('antese-model');
+   return /^(?:[0-9]|1[0-5])$/.test(mode)?Number(mode):0;
+  }
+  if(key?.startsWith('pista-')){
+   const mode=new URL(location.href).searchParams.get('pista-model');
+   return /^[0-3]$/.test(mode)||(key==='pista-febre'&&mode==='4')?Number(mode):0;
   }
   if(key==='reator'){
    const mode=new URL(location.href).searchParams.get('reator-model');
@@ -48,6 +74,11 @@
    return /^(?:[01349]|1[1245])$/.test(mode)?Number(mode):1;
   }
   if(key==='permanent-points')return new URL(location.href).searchParams.get('points-model')==='1'?1:0;
+  if(key==='spectral-weave-lateral')return 32;
+  if(key==='spectral-weave'){
+   const raw=new URL(location.href).searchParams.get('weave-model'),value=Number(raw);
+   if(/^(0|[1-9]\d?)$/.test(raw)&&value<64&&((value&33)!==33)&&[0,4,8,16].includes(value&28))return value;
+  }
   if(key==='relativistic-odyssey'){
    const journey=new URL(location.href).searchParams.get('odyssey-model');
    if(/^(?:[0-9]|1[0-5])$/.test(journey))return Number(journey);
@@ -94,6 +125,7 @@
    const simulation=value&~(4|8);
    if(/^(0|[1-9]\d{0,2})$/.test(raw)&&[0,1,2,64,128].includes(simulation)&&(value&12)!==12)return value;
   }
+  if(key==='motion-study-15')return new URL(location.href).searchParams.get('bridge-model')==='1'?1:0;
   if(key==='motion-study-12'){
    const variant=new URL(location.href).searchParams.get('falls');
    return /^[12]$/.test(variant)?Number(variant):0;
@@ -152,14 +184,30 @@
     else if(key!=='fabrica')url.searchParams.delete(param);
    }
   }
+  if(key==='shader-club-fog'&&typeof PresetSettings!=='undefined')url.searchParams.set('laser-model',PresetSettings.modelFor(current)??0);
+  else url.searchParams.delete('laser-model');
   if(key==='pipes'&&typeof PresetSettings!=='undefined')url.searchParams.set('pipes-model',PresetSettings.modelFor(current)??0);
   else url.searchParams.delete('pipes-model');
+  if(key==='osc-afterimage'&&typeof PresetSettings!=='undefined')url.searchParams.set('osc-model',PresetSettings.modelFor(current)??0);
+  else url.searchParams.delete('osc-model');
+  url.searchParams.delete('led-model');
+  if(key==='antese'&&typeof PresetSettings!=='undefined')url.searchParams.set('antese-model',PresetSettings.modelFor(current)??0);
+  else url.searchParams.delete('antese-model');
+  const antesePalette=key==='antese'&&typeof PresetSettings!=='undefined'?PresetSettings.antesePalette:0;
+  if(antesePalette)url.searchParams.set('antese-palette',antesePalette);
+  else url.searchParams.delete('antese-palette');
+  if(key==='antese'&&typeof PresetSettings!=='undefined'&&PresetSettings.anteseComic===1)url.searchParams.set('antese-comic','1');
+  else url.searchParams.delete('antese-comic');
   if(key==='reator'&&typeof PresetSettings!=='undefined')url.searchParams.set('reator-model',PresetSettings.modelFor(current)??0);
   else url.searchParams.delete('reator-model');
+  if(key?.startsWith('pista-')&&typeof PresetSettings!=='undefined')url.searchParams.set('pista-model',PresetSettings.modelFor(current)??0);
+  else url.searchParams.delete('pista-model');
   url.searchParams.delete('asas-model');
   url.searchParams.delete('mundo');
   if(key==='permanent-points'&&typeof PresetSettings!=='undefined'&&PresetSettings.modelFor(current)===1)url.searchParams.set('points-model','1');
   else url.searchParams.delete('points-model');
+  if(key==='spectral-weave'&&typeof PresetSettings!=='undefined')url.searchParams.set('weave-model',PresetSettings.modelFor(current)??0);
+  else url.searchParams.delete('weave-model');
   if(key==='shader-nebula-family'&&typeof PresetSettings!=='undefined')url.searchParams.set('nebula-model',String(PresetSettings.modelFor(current)??0));
   else url.searchParams.delete('nebula-model');
   if(key==='shader-nebula-drift'&&typeof PresetSettings!=='undefined')url.searchParams.set('drift-model',PresetSettings.modelFor(current)??0);
@@ -171,12 +219,13 @@
   else if(key!=='science-chladni')url.searchParams.delete('sand-camera');
   if(sand?.sandStage)url.searchParams.set('sand-stage',sand.sandStage);
   else if(key!=='science-chladni')url.searchParams.delete('sand-stage');
+  const board=window.PutsVFD?.ledModels?.includes(url.searchParams.get('vfd-model'));
   const camera=key==='vfd'&&typeof PresetSettings!=='undefined'&&PresetSettings.tubeCamera;
-  if(camera){
+  if(camera&&!board){
    url.searchParams.set('vfd-camera','rithym');
    if(PresetSettings.tubeRoute)url.searchParams.set('vfd-route','single');
    else url.searchParams.delete('vfd-route');
-  }else if(key!=='vfd'||camera===0){
+  }else if(key!=='vfd'||board||camera===0){
    url.searchParams.delete('vfd-camera');url.searchParams.delete('vfd-route');
   }
   if(key==='relativistic-odyssey'&&typeof PresetSettings!=='undefined')url.searchParams.set('odyssey-model',PresetSettings.modelFor(current)??0);
@@ -194,6 +243,8 @@
   else url.searchParams.delete('zen-model');
   if(key==='zen-line-atlas'&&typeof PresetSettings!=='undefined')url.searchParams.set('line-model',PresetSettings.modelFor(current)??0);
   else url.searchParams.delete('line-model');
+  if(key==='motion-study-15'&&typeof PresetSettings!=='undefined'&&PresetSettings.modelFor(current)===1)url.searchParams.set('bridge-model','1');
+  else url.searchParams.delete('bridge-model');
   const falls=key==='motion-study-12'&&typeof PresetSettings!=='undefined'&&PresetSettings.modelFor(current);
   if(falls)url.searchParams.set('falls',falls);
   else url.searchParams.delete('falls');
@@ -223,6 +274,8 @@
  function sync(){
   // A preview behind the tutorial must not replace the visitor's original link.
   if(window.PutsOnboarding?.active)return;
+  // Wait for the renderer to resolve Antese's link or saved palette.
+  if(byValue.get(current)==='antese'&&typeof PresetSettings!=='undefined'&&PresetSettings.antesePalette===undefined)return;
   const url=address();
   // Shuffle and arrows update in place without flooding browser Back history.
   if(url.href!==location.href)history.replaceState(history.state,'',url.href);
@@ -255,6 +308,7 @@
   if(current===window.PutsOnboarding.homeVisual)sync();
  });
  for(const event of ['avs-preset-model-change','avs-palette-ready'])document.addEventListener(event,()=>{if(current)sync();});
+ document.addEventListener('avs-antese-palette-change',()=>{if(byValue.get(current)==='antese')sync();});
  document.addEventListener('avs-factory-change',()=>{if(byValue.get(current)==='fabrica')sync();});
  const clear=()=>{current=null;sync();};
  document.addEventListener('avs-preset-draft',clear);

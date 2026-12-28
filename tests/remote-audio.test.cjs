@@ -42,3 +42,12 @@ test('player startup cannot replace a host that replied before player initializa
  vm.createContext(context);vm.runInContext(code.slice(start,end)+'}',context);
  await vm.runInContext('startPreview()',context);assert.equal(disconnected,false);
 });
+
+test('an idle auxiliary window cannot disconnect the selected capture host',()=>{
+ const b=boot();
+ b.reply({type:'state',active:true,running:true,pcmHost:'live'});
+ b.reply({type:'state',active:false,running:false,pcmHost:'idle'});
+ assert.equal(b.remote.connected,true);
+ b.reply({type:'state',active:false,running:false,pcmHost:'live'});
+ assert.equal(b.remote.connected,false);
+});

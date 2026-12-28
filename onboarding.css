@@ -95,6 +95,9 @@ html:not([data-intro]) body[data-mode=studio] #unmute-stage {
  .app-header #intro-replay{width:32px;min-width:32px;height:34px;min-height:34px;flex-basis:32px;padding:5px}
 }
 
+.visual-heading[data-after-intro] #model-picker{display:none!important}
+.intro-embers{position:fixed;translate:-50% -50%;pointer-events:none;z-index:20;max-width:none}
+@media(prefers-reduced-motion:reduce){.intro-embers{display:none}}
 html[data-intro] .unmute-stage{display:none!important}
 html[data-intro] :is(.app-header,.preset-deck){opacity:1!important;filter:none!important;transform:none!important}
 html[data-intro] :is(.app-header,.preset-deck,.viewer-top,.side-panel){
@@ -116,31 +119,77 @@ html[data-intro] .intro-highlight{visibility:visible!important;pointer-events:au
 
 #intro-panel{position:fixed;inset:0;z-index:999;pointer-events:none;color:white;--mint:#81ffe0}
 #intro-panel [hidden]{display:none!important}
+#intro-veil{
+ position:absolute;inset:0;pointer-events:none;
+ background-color:rgb(0 0 0 / calc(43.6% * (1 - var(--approach,0))));
+ background-image:radial-gradient(ellipse 52% 55% at 50% 47%,
+  transparent 8%,rgb(0 0 0 / 15.625%) 48%,
+  rgb(0 0 0 / 51.5625%) 82%,rgb(0 0 0 / 84.375%) 112%);
+}
 #intro-panel button{pointer-events:auto;font:600 15px system-ui;border-radius:40px;padding:12px 20px;height:auto;width:auto;color:white;background:#202535;border:1px solid #ffffff38;cursor:pointer}
 #intro-panel button:hover{filter:brightness(1.2)}
-#intro-panel #intro-start{
- position:absolute;inset:0;width:100%;height:100%;border:0;border-radius:0;background:none;
+#intro-welcome{
+ position:absolute;inset:0;pointer-events:auto;user-select:none;
  font:900 clamp(32px,min(7.3vw,9dvh),96px)/1.06 Arial,sans-serif;letter-spacing:-.061em;
- color:#f8fbff;padding:0;filter:none;text-align:center;white-space:normal;
+ color:#f8fbff;text-align:center;
 }
-#intro-panel #intro-start:focus-visible{outline:none}
+#intro-panel #intro-sound{
+ position:absolute;inset-inline-end:4.2%;top:max(5.8%,env(safe-area-inset-top));transform:translateY(-15%);
+ min-height:40px;padding:8px 14px;font-size:14px;letter-spacing:normal;color:var(--mint);
+ background:#080f19c9;border-color:#81ffe063;
+}
+#intro-panel #intro-start{width:max-content;padding:0;border:0;background:none;filter:none;outline:none}
 #intro-start:focus-visible small{outline:2px solid var(--mint);outline-offset:5px}
-#intro-start .intro-mark{
+#intro-welcome .intro-mark{
  position:absolute;inset-inline-start:4.2%;top:max(5.8%,env(safe-area-inset-top));
  font:900 clamp(22px,3vw,38px)/1 Arial,sans-serif;letter-spacing:-.075em;color:#ecfffa
 }
-#intro-start .intro-mark b,#intro-start strong{font-weight:900;color:var(--mint)}
-#intro-start strong{font-style:italic}
+#intro-welcome .intro-mark b,#intro-welcome strong{font-weight:900;color:var(--mint)}
+#intro-welcome strong{font-style:italic}
 #intro-question{
  position:absolute;top:65%;left:3%;width:94%;text-wrap:balance;
  text-shadow:0 0 .045em #000,0 .025em .095em #000,0 0 .2em #000,0 0 .4em #000;
 }
-html[lang="en"] #intro-panel #intro-start{font-size:clamp(22px,min(8.5vw,9dvh),96px)}
-html:is([lang="zh-CN"],[lang="hi"],[lang="ar"]) #intro-panel #intro-start{letter-spacing:normal;line-height:1.24;font-size:clamp(22px,min(8.5vw,7.6dvh),88px)}
-html:is([lang="zh-CN"],[lang="hi"],[lang="ar"]) #intro-panel #intro-start strong{font-style:normal}
-#intro-start :is(small,#intro-sparks){position:absolute;top:81%;left:50%;translate:-50% -50%}
+html[lang="en"] #intro-welcome{font-size:clamp(22px,min(8.5vw,9dvh),96px)}
+html:is([lang="zh-CN"],[lang="hi"],[lang="ar"]) #intro-welcome{letter-spacing:normal;line-height:1.24;font-size:clamp(22px,min(8.5vw,7.6dvh),88px)}
+html:is([lang="zh-CN"],[lang="hi"],[lang="ar"]) #intro-welcome strong{font-style:normal}
+:is(#intro-start,#intro-sparks){position:absolute;top:81%;left:50%;translate:-50% -50%}
+#intro-hint{
+ display:none;position:absolute;top:calc(100% + 7px);right:50%;translate:16% 0;height:min(10dvh,88px);pointer-events:none;
+ fill:none;stroke:var(--mint);stroke-width:6;stroke-linecap:round;stroke-linejoin:round;
+ filter:drop-shadow(0 2px 3px #000) drop-shadow(0 0 6px #52ffcd66);
+}
+#intro-start.show-hint #intro-hint{display:block}
+.intro-reply{position:relative;display:block;text-align:start;pointer-events:none;white-space:pre}
+.intro-reply span{display:inline-block}
+.intro-outgoing{position:absolute;inset-inline-start:0;top:0}
+.intro-outgoing span::before{content:attr(data-letter)}
+@media(prefers-reduced-motion:no-preference){
+ .intro-outgoing span{animation:letter-away .17s ease-in both}
+ @keyframes letter-away{
+  30%{transform:translateY(.12em) scale(1.1,.85)}
+  to{opacity:0;transform:translateY(-.9em) rotate(-22deg) scale(.55)}
+ }
+ :is(#intro-start,#intro-sparks){animation:start-enter .46s cubic-bezier(.22,1,.36,1) both}
+ @keyframes start-enter{
+  from{opacity:0;transform:translateY(18px) scale(.92)}
+  65%{opacity:1;transform:translateY(-2px) scale(1.015)}
+  to{opacity:1;transform:none}
+ }
+ #intro-hint{animation:hint-enter .25s ease-out,hint-point 1.4s .25s ease-in-out 3}
+ @keyframes hint-enter{from{opacity:0;transform:translate(-6px,7px)}}
+ @keyframes hint-point{50%{transform:translate(-3px,5px)}}
+}
+#intro-motes{position:absolute;inset:0;overflow:hidden;pointer-events:none}
+#intro-motes i{
+ position:absolute;left:-2px;top:-2px;width:4px;height:4px;border-radius:50%;color:#81ffe0;
+ background:#edfffb;box-shadow:0 0 4px 1px currentColor,0 0 12px currentColor;
+}
+#intro-motes i:nth-child(3n){color:#6bcaff}
+#intro-motes i:nth-child(5n){color:#cbacff}
+@media (prefers-reduced-motion:reduce),(any-hover:none){#intro-motes{display:none}}
 #intro-sparks{pointer-events:none;max-width:none;mask-image:linear-gradient(transparent,#000 29%)}
-@media(prefers-reduced-motion:reduce){#intro-sparks{display:none}}
+@media(prefers-reduced-motion:reduce){#intro-sparks,.intro-outgoing{display:none}}
 #intro-start small{
  display:flex;align-items:center;justify-content:center;
  gap:.65em;font:700 clamp(15px,1.5vw,22px)/1.2 system-ui,sans-serif;letter-spacing:-.02em;
@@ -149,21 +198,27 @@ html:is([lang="zh-CN"],[lang="hi"],[lang="ar"]) #intro-panel #intro-start strong
  box-shadow:0 0 12px #7dffdc38,0 0 calc(18px + 30px * var(--heat,0)) rgb(82 255 205 / calc(.22 + .32 * var(--heat,0)))
 }
 @media(max-aspect-ratio:4/5){
- #intro-panel #intro-start{font-size:min(11vw,8.5dvh)}
- html[lang="es"] #intro-panel #intro-start{font-size:9.5vw}
- html[lang="zh-CN"] #intro-panel #intro-start{font-size:10.5vw}
- html:is([lang="hi"],[lang="ar"]) #intro-panel #intro-start{font-size:min(9vw,7.4dvh)}
+ #intro-welcome{font-size:min(11vw,8.5dvh)}
+ html[lang="es"] #intro-welcome{font-size:9.5vw}
+ html[lang="zh-CN"] #intro-welcome{font-size:10.5vw}
+ html:is([lang="hi"],[lang="ar"]) #intro-welcome{font-size:min(9vw,7.4dvh)}
  #intro-question{top:65%}
- #intro-start :is(small,#intro-sparks){top:78%}
+ :is(#intro-start,#intro-sparks){top:78%}
 }
 @media(max-height:520px) and (orientation:portrait){
  #intro-question{top:61%}
- #intro-start :is(small,#intro-sparks){top:80%}
+ :is(#intro-start,#intro-sparks){top:80%}
 }
 @media(max-height:480px) and (orientation:landscape){
  #intro-question{top:62%}
- #intro-start :is(small,#intro-sparks){top:83%}
+ :is(#intro-start,#intro-sparks){top:83%}
  #intro-start small{min-height:40px;padding:.65em 1.35em}
+}
+@media(max-height:480px) and (min-width:420px){
+ #intro-hint{top:50%;right:calc(100% + 12px);height:min(13dvh,54px);translate:0 -50%;rotate:46deg}
+}
+@media(max-height:480px) and (max-width:419px){
+ #intro-hint{height:max(20px,calc(17dvh - 36px))}
 }
 #intro-panel #intro-skip{position:absolute;bottom:8px;right:10px;font-size:13px;background:#080c17ad}
 #intro-shade{position:absolute;inset:0;pointer-events:auto}
@@ -215,7 +270,7 @@ html:is([lang=hi],[lang=ar]) #intro-guide h2{letter-spacing:normal;line-height:1
 @keyframes enable{0%,22%{background:#778194}34%,100%{background:var(--mint)}}
 @keyframes slide{0%,22%{transform:none}34%,100%{transform:translateX(30px)}}
 html[data-intro] .intro-highlight{outline:2px solid #81ffe0!important;outline-offset:1px;animation:none!important}
-@media(prefers-reduced-motion:reduce){#intro-panel *,#intro-panel *::before,#intro-panel *::after{animation:none!important}#intro-start strong::after{display:none}}
+@media(prefers-reduced-motion:reduce){#intro-panel *,#intro-panel *::before,#intro-panel *::after{animation:none!important}#intro-welcome strong::after{display:none}}
 html[data-intro=welcome] .intro-frequencies{visibility:hidden}
 html[data-intro] body:has(#source-panel:not([hidden])) .app-header{z-index:10!important}
 

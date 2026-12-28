@@ -8,7 +8,7 @@ const shader=vm.runInNewContext(read('shader-studio.js')+'\nShaderStudio');
 const milk=vm.runInNewContext(read('milkdrop.js')+'\nMilkDrop');
 const settings=read('preset-settings.js');
 const part=(start,end)=>settings.slice(settings.indexOf(start),settings.indexOf(end,settings.indexOf(start)));
-const bindWith=new Function('saved','stageLook','MilkDrop','location',
+const bindWith=new Function('saved','stageLook','MilkDrop','location','save=()=>{}','storageKey="avs-preset-looks-v1"',
  'const document={documentElement:{dataset:{}}},reducedMotion={matches:false};'+part(' const gardenChoices=', ' const gardenOptionHints=')+
  part(' const slider=',' function refreshFilter')+part(' const worlds=',' // Named choices are variants by default.')+
  part(' const uniformNames=',' function renderControls(')+
@@ -17,7 +17,7 @@ const stage={style:0,levels:{}};
 const entries=vm.runInNewContext(read('presets/lab-catalog.js')+'\n'+
   ((src)=>src.slice(src.indexOf('const retiredPresets='),src.indexOf('select.replaceChildren(')))(read('preset-library.js'))+
   ';library.filter(e=>e.path&&!retiredPresets.has("file:"+e.path))',
-  {window:{},document:{createElement:()=>({append(){}})},Option:class{},MilkDrop:milk});
+  {window:{},location:{hostname:"localhost"},document:{createElement:()=>({append(){}})},Option:class{},MilkDrop:milk});
 function verify(field){
  const {name,label,min,max,step,value,hint,group}=field;
  assert.ok(label&&hint&&['motion','shader','color','sound','filter'].includes(group),name);
@@ -61,6 +61,58 @@ test('Style changes preserve native defaults, hard bounds, explicit zero and per
  assert.equal(bind('file:presets/retro-scope.js').values.starCount,undefined);
  assert.deepEqual(PresetDetails.fieldsFor('local:terrain-history'),[]);
  assert.equal(PresetDetails.describe('local:my-project','sceneZoom'),undefined);
+});
+test('Antese keeps the visualization controls across Rhythm and fifteen readings',()=>{
+ const key='file:presets/antese.js';
+ const values={historySec:64,cutoffDb:-42,halo:0,cycles:1};
+ const initial=bindWith({},stage,milk,{search:''})(key);
+ assert.equal(initial.values.model,0);
+ assert.deepEqual(initial.models,['Rhythm','Antese','Persistência','Varredura','Pontos','Predomínio','Carta estelar',
+  'Voltas','Recorrência','Estatísticas da sessão','Balanço de potência','Relatório 95','Grade de pulsos','Cromagrama','Sustentação','FFT aberta']);
+ assert.deepEqual(Object.fromEntries(Object.keys(values).map(name=>[name,initial.values[name]])),
+  {historySec:16,cutoffDb:-35,halo:1,cycles:0});
+ const look=bindWith({[key]:{model:7,edits:{0:values}}},stage,milk,{search:''})(key);
+ for(const model of [...initial.models.keys(),7]){
+  look.options.value=model;look.applyModel();look.commitModel();
+  assert.equal(look.values.model,model);
+  assert.equal(PresetDetails.visible('antese','cycles',look.values),model===7);
+  for(const [name,value] of Object.entries(values))assert.equal(look.values[name],value);
+ }
+});
+test('Antese migrates Comic Sans to a persistent independent switch across all styles and palettes',()=>{
+ const key='file:presets/antese.js',style={style:0,levels:{}};
+ const saved={[key]:{model:14,palette:6,edits:{}}},writes=[];
+ const bind=search=>bindWith(saved,style,milk,{search},(key,value)=>writes.push([key,structuredClone(value)]))(key);
+ const look=bind(''),field=look.fields.find(field=>field.name==='palette');
+ const comic=look.fields.find(field=>field.name==='comic');
+ assert.deepEqual(field.options,['Ícaro + VFD','Paper Day','Paper Night','P&B','Scientific Article','Legacy Software']);
+ assert.equal(comic.effectSwitch,true);
+ assert.equal(comic.value,0);
+ assert.equal(writes.length,1);
+ assert.equal(writes[0][1][key].palette,5);
+ assert.equal(writes[0][1][key].comic,1);
+ for(const id of [0,1,2,3,4,0]){
+  style.style=id;look.load();
+  assert.equal(look.fieldValue('palette'),5);
+  assert.equal(look.fieldValue('comic'),1);
+ }
+ for(let palette=0;palette<=5;palette++)for(const comic of [0,1]){
+  const linked=bind('?preset=antese&antese-palette='+palette+'&antese-comic='+comic);
+  assert.equal(linked.fieldValue('palette'),palette);
+  assert.equal(linked.fieldValue('comic'),comic);
+ }
+ const legacy=bind('?preset=antese&antese-palette=6');
+ assert.equal(legacy.fieldValue('palette'),5);
+ assert.equal(legacy.fieldValue('comic'),1);
+ for(const value of ['', '7','6.0','03']){
+  const invalid=bind('?preset=antese&antese-palette='+value+'&antese-comic='+value);
+  assert.equal(invalid.fieldValue('palette'),0);
+  assert.equal(invalid.fieldValue('comic'),0);
+ }
+ const other=bind('?preset=arrays&antese-palette=4');
+ assert.equal(other.fieldValue('palette'),5);
+ assert.equal(other.fieldValue('comic'),1);
+ assert.equal(writes.length,1);
 });
 test('MilkDrop discovers imports, unlocks dependent axes and rejects invalid saved overrides',()=>{
  const visible=PresetDetails.milkVisible;
@@ -150,7 +202,7 @@ test('Inactive controls follow the selected source, camera, palette and flight',
   assert.equal(show(slug,name,off),false,slug+' '+name);
   assert.equal(show(slug,name,on),true,slug+' '+name);
  }
- for(const key of ['fft-playground','see-sound','spectral-stereo','spectral-weave','spectral-weave-lateral','spectral-wow','scope-bench','scope-phase']){
+ for(const key of ['fft-playground','see-sound','spectral-stereo','spectral-weave','spectral-wow','scope-bench','scope-phase']){
   assert.equal(show(key,'motion',{}),false,key);
   assert.equal(show(key,'light',{}),true,key);
  }

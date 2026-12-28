@@ -48,7 +48,7 @@ const StageRenderer=(()=>{
   const sliders=geometry?[]:ShaderStudio.parameters(code);
   for(const slider of sliders)slider.applied=slider.value;
   const id=++serial;
-  const wave=/\bi(?:WaveLR|PulseLR)\b/.test(code);
+  const wave=/\bi(?:WaveLR|PulseLR|TraceLR)\b/.test(code);
   const sand=/\biSandBed\b/.test(code);
   const spectrum=sand||/\bi(?:Audio|SpectrumHistory|Rain|PulseTint|BandAdvance)\b/.test(code);
   const stereoAudio=/\biStereoAudio\b/.test(code);
@@ -120,8 +120,8 @@ const StageRenderer=(()=>{
       analysisSequence:a.analysisSequence,compactBloom:a.compactBloom,renderBudgetBytes:a.renderBudgetBytes,temporalBloom:a.temporalBloom,shaderScale:a.shaderScale,shaderTier:a.shaderTier,
       seed:a.seed,bass:a.bass,mid:a.mid,treble:a.treble,level:a.level,reducedMotion:a.reducedMotion,
       input:{crestDb:a.input?.crestDb},rhythm:{onset,beatPulse:beat},presetParams:{model:a.presetParams?.model,dynamicColor:a.presetParams?.dynamicColor},
-      rainLimit:a.rainLimit,binHz:a.binHz,spectrum:!reuseAudio&&spectrum?signal:null,waveform:!reuseAudio&&wave?a.waveform:null,
-      stereo:stereo&&{available:stereo.available,width:stereo.width,
+      rainLimit:a.rainLimit,binHz:a.binHz,sampleRate:a.sampleRate,spectrum:!reuseAudio&&spectrum?signal:null,waveform:!reuseAudio&&wave?a.waveform:null,
+      stereo:stereo&&{available:stereo.available,width:stereo.width,balance:stereo.balance,
        left:reuseAudio?null:channel(stereo.left),right:reuseAudio?null:channel(stereo.right)}};
      if(sand){
       const rhythm=a.rhythm||{};

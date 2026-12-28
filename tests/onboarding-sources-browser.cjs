@@ -23,7 +23,31 @@ const fixture='assets/audio/brown-noise.mp3';
    });
    const step=name=>page.waitForFunction(name=>document.documentElement.dataset.intro===name,name);
    const tap=selector=>page.tap(selector);
+   await page.addInitScript(level=>localStorage.setItem('avs-palco-mode',level),choice==='sample'?'1':'2');
    await page.goto(url,{waitUntil:'domcontentloaded'});
+   if(choice==='sample'){
+    await page.waitForSelector('#intro-start');
+    assert.equal(await page.isVisible('#intro-hint'),false);
+    await page.locator('#intro-welcome').evaluate(el=>{
+     for(const deltaY of [90,55,28,10,1])el.dispatchEvent(new WheelEvent('wheel',{deltaY}));
+    });
+    assert.ok(await page.isVisible('#intro-hint'));
+    assert.equal(await page.textContent('#intro-start small'),'Começar');
+    assert.equal(await page.locator('#intro-hint').evaluate(el=>el.getAnimations().length),0);
+    await page.touchscreen.tap(120,210);
+    assert.equal(await page.getAttribute('html','data-intro'),'welcome');
+    assert.equal(await page.textContent('#intro-start small'),'Sim… é só clicar aqui.');
+    assert.equal(await page.getAttribute('#intro-start','aria-label'),'Olha o som. Sim… é só clicar aqui.');
+    assert.equal(await page.locator('.intro-reply').count(),0);
+   }else if(motion){
+    await page.waitForSelector('#intro-start');
+    await page.touchscreen.tap(120,210);
+    await page.touchscreen.tap(120,210);
+    await page.waitForSelector('.intro-reply');
+    assert.equal(await page.textContent('#intro-start small'),'Yep… just click here.');
+    await page.waitForSelector('.intro-reply',{state:'detached'});
+    assert.equal(await page.textContent('#intro-start small'),'Yep… just click here.');
+   }
    await tap('#intro-start');
    await step('listening');
    await page.touchscreen.tap(150,300);
@@ -72,8 +96,41 @@ const fixture='assets/audio/brown-noise.mp3';
     }
    }
    await step(undefined);
+   assert.equal(await page.getAttribute('#settings-toggle','data-settings-level'),'0');
+   assert.equal(await page.getAttribute('#settings-toggle','aria-expanded'),'false');
+   assert.equal(await page.locator('#play-panel:visible,#quick-look:visible,#model-picker:visible').count(),0);
+   assert.equal(await page.evaluate(()=>localStorage.getItem('avs-palco-mode')),'0');
+   for(const id of ['deck-prev','deck-next','track-picker']){
+    await page.waitForSelector('#'+id,{timeout:1000});
+   }
+   const entrances=await page.evaluate(()=>Object.fromEntries(document.getAnimations()
+    .filter(a=>a.id==='intro-control').map(a=>[a.effect.target.id,a.effect.getTiming().delay])));
+   assert.equal(entrances['library-toggle'],4000);
+   assert.equal(Math.min(...Object.values(entrances)),4000);
+   assert(await page.evaluate(()=>PutsOnboarding.controlsEntering&&PutsOnboarding.notice&&
+    document.getAnimations().filter(a=>a.id==='intro-control').every(a=>a.playState==='paused'&&a.currentTime===0)));
+   assert.equal(await page.isVisible('#library-toggle'),false);
+   assert.equal(await page.locator('.intro-embers').count(),0);
+   assert(!('track-picker' in entrances||'deck-next' in entrances||'deck-prev' in entrances));
+   if(motion){
+    assert(entrances['music-mute']-entrances['library-toggle']>=1000);
+    assert(entrances['settings-toggle']>entrances['music-mute']);
+    assert(entrances.party>=8500);
+   }else assert(Object.values(entrances).every(delay=>delay===4000));
    assert.equal(await page.locator('#intro-sources,.intro-note').count(),0);
    assert.equal(await page.isVisible('#source-panel'),false);
+   await page.evaluate(()=>{
+    window.beforeAbout={mode,media:avsPlayer.sequenceTrack,stream,playing:avsPlayer.isPlaying,track:avsPlayer.currentTrack};
+   });
+   await tap('#intro-more');
+   await page.waitForSelector('#about-dialog[open] [data-about-panel=sound]');
+   assert(await page.evaluate(()=>mode===beforeAbout.mode&&avsPlayer.sequenceTrack===beforeAbout.media&&
+    stream===beforeAbout.stream&&avsPlayer.isPlaying===beforeAbout.playing&&avsPlayer.currentTrack===beforeAbout.track),
+    choice+' changed source on entry');
+   await page.keyboard.press('Escape');
+   await page.waitForFunction(()=>!$('about-dialog').open&&!visualTransition.active);
+   assert(await page.evaluate(()=>mode===beforeAbout.mode&&avsPlayer.sequenceTrack===beforeAbout.media&&
+    stream===beforeAbout.stream&&avsPlayer.isPlaying===beforeAbout.playing),choice+' changed source on exit');
    await tap('#track-picker');
    assert.ok(await page.isVisible('#system'));
    assert.equal(await page.getAttribute('#system','aria-describedby'),null);

@@ -86,3 +86,21 @@ Easy Jam — Kevin MacLeod (incompetech.com)
 License: CC BY 4.0 — https://creativecommons.org/licenses/by/4.0/
 Source: https://incompetech.com/music/royalty-free/index.html?isrc=USUAN1100245
 File: easy-jam.mp3 (original, unmodified; downloaded 2026-12-02)
+
+PutsPuts — Instrumentais originais
+Geração instrumental com Sound (OpenAI), com edição e masterização para o PutsPuts.
+Sem chão — sem-chao.mp3
+Contramão — contramao.mp3
+Mau contato — mau-contato.mp3
+Ferrugem elétrica — ferrugem-eletrica.mp3
+Primeiro contato — primeiro-contato.mp3
+O último degrau — o-ultimo-degrau.mp3
+
+Edvard Grieg — In the Hall of the Mountain King
+Peer Gynt, Suíte nº 1, Op. 46, IV — grieg-mountain-king.mp3
+Composição e partitura em domínio público. Edition Peters, 1888, chapa 7188,
+pp. 24–39 (IMSLP nº 912194). https://imslp.org/wiki/Peer_Gynt_Suite_No.1,_Op.46_(Grieg,_Edvard)#IMSLP912194
+Redução e execução virtual próprias para o PutsPuts, com andamento e dinâmica editados.
+Instrumentos isolados da Versilian Studios Chamber Orchestra 2 Community Edition
+(VSCO 2 CE), CC0. https://versilian-studios.com/vsco-community/
+Nenhum fonograma de terceiros da peça foi utilizado.

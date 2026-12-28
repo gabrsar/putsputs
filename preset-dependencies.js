@@ -8,6 +8,15 @@ window.PresetDependencies=(()=>{
  }
  function files(code){
   const names=[];
+  if(/\bRepriseFormat\b/.test(code))names.push('reprise-format.js');
+  if(/\bRepriseAudio\b/.test(code))names.push('reprise-audio.js');
+  if(/\bRepriseProfile\b/.test(code))names.push('reprise-profile.js');
+  if(/\bRepriseInterface\b/.test(code))names.push('reprise-interface.js');
+  if(/\bRepriseGuide\b/.test(code))names.push('reprise-guide.js');
+  if(/\bPutsFenolite\b/.test(code))names.push('fenolite-circuit.js','fenolite.js');
+  if(/\bAnteseSource\b/.test(code))names.push('antese-analysis.js','antese-source.js','antese-xls.js');
+  if(/\bHudInstruments\b/.test(code))names.push('hud-instruments.js');
+  if(/\bPutsPista\b/.test(code))names.push('pista.js');
   if(/\bPutsVFD\b(?!\.(?:clamp|signals|opticalGLSL)\b)/.test(code))names.push('vfd-glass.js','vfd-plates.js','vfd-optics.js','vfd-output.js');
   else if(/\bavs(?:ScopeTrace|Vfd\w+)\b/.test(code))names.push('vfd-glass.js');
   if(/\bWireframe\s*\./.test(code))names.push('wireframe.js');

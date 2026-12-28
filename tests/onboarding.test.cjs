@@ -38,6 +38,11 @@ test('completion persists, and explicit replay overrides the cookie',()=>{
  assert.equal(boot('putsputs-intro-v1=done','?preset=see-sound').active,false);
 });
 
+test('Reprise links reach the visual on a first visit and still allow replay',()=>{
+ assert.equal(boot('','?preset=reprise').active,false);
+ assert.equal(boot('','?preset=reprise&intro=1').active,true);
+});
+
 test('Travessia links open on the walk and allow explicit onboarding',()=>{
  assert.equal(boot('','?preset=travessia').active,false);
  assert.equal(boot('','?preset=travessia&intro=1').active,true);

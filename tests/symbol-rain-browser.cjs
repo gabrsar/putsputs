@@ -21,12 +21,13 @@ const {chromium}=require('../lab-src/node_modules/playwright');
         window.drawFinishedShader(surface,w,h,a,name);
         hdr||=name==='shader-symbol-rain'&&!!surface.pool?.lens;
       }
-      const frames=[];
+      // Sample at 10 Hz to follow the slower drops through the entire trail exit.
+      const frames=[],dt=1/10;
       for(let i=0;i<=96;i++){
         // A short, quiet bass hit and a sustained, strong high note.
         spectrum[2]=i===1 ? .28 : 0;
         spectrum[500]=((i>=1&&i<88)||i>=94) ? .98 : 0;
-        shader.draw({width,height,drawingContext},{time:i/30,dt:1/30,analysisDt:1/30,
+        shader.draw({width,height,drawingContext},{time:i*dt,dt,analysisDt:dt,
           shaderScale:1,shaderTier:3,drawFinishedShader,seed:1337,rhythm:{},binHz:24000/1024,spectrum},true);
         if(![0,16,31,57,58,59,60,61,62,87,96].includes(i))continue;
         const pixels=drawingContext.getImageData(0,0,width,height).data;
@@ -43,11 +44,14 @@ const {chromium}=require('../lab-src/node_modules/playwright');
       shader.set(shader.sliders.find(s=>s.name==='Perspectiva'),0);
       // Repeated isolated hits at bin 11 (lane 10, center x=252, pitch 24).
       const centers=[];
+      // Leave enough time between isolated hits for the previous trail to clear.
+      let time=10;
       for(let hit=0;hit<12;hit++){
+        time+=8;
         spectrum.fill(0);
         for(const step of [0,.1,.2]){
           spectrum[11]=step===.1 ? .95 : 0;
-          shader.draw({width,height,drawingContext},{time:7+hit*3+step,dt:.1,analysisDt:.1,
+          shader.draw({width,height,drawingContext},{time:time+step,dt,analysisDt:dt,
             shaderScale:1,shaderTier:3,drawFinishedShader,seed:1337,rhythm:{},binHz:24000/1024,spectrum},true);
         }
         const pixels=drawingContext.getImageData(0,0,width,height).data;
@@ -62,10 +66,11 @@ const {chromium}=require('../lab-src/node_modules/playwright');
       shader.set(shader.sliders.find(s=>s.name==='Zoom'),1.3);
       const entries=[];
       for(let mode=0;mode<4;mode++){
+        time+=8;
         shader.set(shader.sliders.find(s=>s.name==='Glifos'),mode);
         for(const step of [0,.1,.2]){
           spectrum.fill(step===.1 ? .95 : 0);
-          shader.draw({width,height,drawingContext},{time:48+mode*5+step,dt:.1,analysisDt:.1,
+          shader.draw({width,height,drawingContext},{time:time+step,dt,analysisDt:dt,
             shaderScale:1,shaderTier:3,drawFinishedShader,seed:1337,rhythm:{},binHz:24000/1024,spectrum},true);
           if(step===0)continue;
           const pixels=drawingContext.getImageData(0,0,width,height).data;
@@ -80,7 +85,8 @@ const {chromium}=require('../lab-src/node_modules/playwright');
     const [silent,falling,fastTrail]=frames;
     const [held,retrigger]=frames.slice(-2);
     assert.deepEqual(silent,[540,-1,540,-1]);
-    assert.ok(falling[1]>0&&falling[3]>falling[1]&&falling[3]<400);
+    // At 1.5 seconds the strong hit should be halfway down the 540px frame.
+    assert.ok(falling[1]>0&&falling[3]>falling[1]&&Math.abs(falling[3]-260)<15,falling.join(', '));
     assert.ok(fastTrail[2]>0&&fastTrail[3]===539&&fastTrail[1]<539);
     // Gaps between staggered glyphs can leave the bottom row dark for a frame.
     assert.ok(frames.slice(3,-2).some(([top,bottom,,right])=>top>0&&bottom===539&&right===-1));

@@ -13,12 +13,14 @@ function setup(href='http://127.0.0.1:8791/?other=kept#stage',navigator={},Prese
  entries.push({value:'file:presets/cosmic-pop.frag',name:'Cosmic Pop'});
  entries.push({value:'file:presets/motion-studies.frag',name:'Motion Studies'});
  entries.push({value:'file:presets/zen-harmonics.frag',name:'Zen · Ondas harmônicas'});
+ entries.push({value:'file:presets/shader-club-fog.js',name:'Laser na fumaça'});
  entries.push({value:'file:presets/shader-fire.js',name:'Fire'});
  entries.push({value:'file:presets/mandelbrot-dive.js',name:'Mandelbrot'});
  entries.push({value:'file:presets/shader-nebula-drift.js',name:'Stellar Drift'});
  entries.push({value:'file:presets/shader-nebula-family.js',name:'Nebular Afterglow'});
  entries.push({value:'file:presets/asas-de-luz.js',name:'Asas de luz'});
  entries.push({value:'file:presets/reator.js',name:'Ícaro'});
+ entries.push({value:'file:presets/antese.js',name:'Antese'});
  entries.push({value:'file:presets/fabrica.js',name:'A Fábrica'},{value:'file:presets/travessia.js',name:'Travessia'});
  for(const slug of ['shader-nebular-afterglow','shader-nebula-mandala','shader-fractal-halo'])entries.push({value:'file:presets/'+slug+'.js',name:slug});
  const location={href};const history={state:{keep:true},replaceState(state,title,url){this.state=state;location.href=url;replaced.push(url);}};
@@ -28,6 +30,21 @@ function setup(href='http://127.0.0.1:8791/?other=kept#stage',navigator={},Prese
  const announce=value=>document.dispatchEvent(new CustomEvent('avs-preset-loaded',{detail:{value}}));
  return {window,document,elements,location,history,events,loaded,copied,prompts,replaced,announce};
 }
+test('Laser links keep one scene and independent settings',()=>{
+ const key='file:presets/shader-club-fog.js',href='http://localhost:7777/?preset=shader-club-fog';
+ const read=url=>setup(url).window.PresetLinks.initialModel;
+ assert.equal(read(href),undefined);
+ for(const value of [0,8,16,128,4096,4194304,8388608,8388608|2097152|1,4194304|39|8192|131072|262144|2097152]){
+  const f=setup(href,{},{modelFor:()=>value,factoryOptions:()=>({})});
+  f.announce(key);
+  assert.equal(read(f.location.href),value);
+  f.announce('file:presets/arrays.js');
+  assert(!new URL(f.location.href).searchParams.has('laser-model'));
+ }
+ for(const bad of ['',-1,24,128|4194304,16|8388608,8192|16384,2**24,'001']){
+  assert.equal(read(href+'&laser-model='+bad),undefined);
+ }
+});
 test('Harmonic Waves links restore one pattern with an independent vignette',()=>{
  const key='file:presets/zen-harmonics.frag';
  const href='http://localhost:7777/?preset=zen-harmonics&mundo=17&preset-seed=1337';
@@ -61,6 +78,48 @@ test('Ícaro links default to Rhythm, round-trip active scene IDs and restore re
  for(const invalid of ['',2,5,6,7,8,10,13,16,-1,'00','0.0']){
   assert.equal(read(href+'&reator-model='+invalid).initialModel,1);
  }
+});
+test('Antese links open all fifteen readings and fall back to Rhythm',()=>{
+ const key='file:presets/antese.js',href='http://localhost:7777/?preset=antese';
+ const read=url=>setup(url).window.PresetLinks;
+ assert.equal(read(href).initialPreset,key);
+ assert.equal(read(href).initialModel,0);
+ let model=0;
+ const f=setup(href,{},{modelFor:()=>model,factoryOptions:()=>({}),antesePalette:0});
+ f.announce(key);
+ for(model=0;model<=15;model++){
+  f.document.dispatchEvent(new Event('avs-preset-model-change'));
+  assert.equal(new URL(f.location.href).searchParams.get('antese-model'),String(model));
+  assert.equal(read(f.location.href).initialModel,model);
+ }
+ for(const invalid of ['',-1,'03','8.0',16,24,'Infinity']){
+  assert.equal(read(href+'&antese-model='+invalid).initialModel,0);
+ }
+ f.announce('file:presets/arrays.js');
+ assert.equal(new URL(f.location.href).searchParams.has('antese-model'),false);
+});
+test('Antese links canonicalize legacy fonts and share Comic Sans independently of the palette',()=>{
+ const key='file:presets/antese.js',href='http://localhost:7777/?preset=antese&antese-model=14';
+ let palette,comic;
+ const f=setup(href+'&antese-palette=6',{},{
+  modelFor:()=>14,factoryOptions:()=>({}),get antesePalette(){return palette;},get anteseComic(){return comic;}
+ });
+ const params=()=>new URL(f.location.href).searchParams;
+ f.announce(key);
+ assert.equal(params().get('antese-palette'),'6');
+ assert.equal(f.replaced.length,0);
+ const change=()=>f.document.dispatchEvent(new Event('avs-antese-palette-change'));
+ palette=5;comic=1;change();
+ assert.equal(params().get('antese-palette'),'5');
+ assert.equal(params().get('antese-comic'),'1');
+ for(palette=0;palette<=5;palette++)for(comic of [0,1]){
+  change();
+  assert.equal(params().get('antese-palette'),palette?String(palette):null);
+  assert.equal(params().get('antese-comic'),comic?'1':null);
+  assert.equal(params().get('antese-model'),'14');
+ }
+ f.announce('file:presets/arrays.js');
+ for(const name of ['antese-palette','antese-comic','antese-model'])assert.equal(params().get(name),null);
 });
 test('Wings of light legacy links open the single preset and discard model parameters',()=>{
  const key='file:presets/asas-de-luz.js';

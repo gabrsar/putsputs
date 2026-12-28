@@ -39,8 +39,61 @@ window.VisualRecorder=(()=>{
   status.append(content);
   noticeTimer=setTimeout(()=>notice(),content instanceof HTMLAnchorElement?15000:5000);
  }
- function download(chunks,format){
-  const file=new Blob(chunks,{type:format.type});
+ // A 1080p recording can add over 100 MB a minute. Let Chrome back completed
+ // Blobs with temporary files. Never wait for storage to paint or to stop.
+ function transaction(db,work){
+  return new Promise((resolve,reject)=>{
+   const tx=db.transaction('parts','readwrite');
+   const request=work(tx.objectStore('parts'));
+   tx.oncomplete=()=>resolve(request.result);
+   tx.onabort=()=>reject(tx.error);
+  });
+ }
+ async function storePart(s,chunks,i){
+  if(s.stopping||s.writing||s.memoryOnly)return;
+  s.writing=true;
+  try{
+   if(!s.db){
+    const db=await new Promise((resolve,reject)=>{
+     const open=indexedDB.open('putsputs-recording',1);
+     open.onupgradeneeded=()=>open.result.createObjectStore('parts');
+     open.onsuccess=()=>resolve(open.result);
+     open.onerror=()=>reject(open.error);
+    });
+    if(session!==s)return db.close();
+    s.db=db;
+    db.onversionchange=()=>db.close();
+    // Only an interruption between the two transactions can leave a record.
+    await transaction(db,store=>store.delete(IDBKeyRange.upperBound([Date.now()-60000])));
+   }
+   const key=[Date.now(),Math.random()];
+   await transaction(s.db,store=>store.add(chunks[i],key));
+   // Read after commit to get a disk-backed Blob. Its reference stays valid
+   // after deleting the entry, including during MP4 indexing and download.
+   const part=await transaction(s.db,store=>{
+    const read=store.get(key);
+    store.delete(key);
+    return read;
+   });
+   if(part?.size===chunks[i].size)chunks[i]=part;
+  }catch{
+   // Private browsing, quota failures or unavailable storage. The original
+   // chunks are already in order, including any currently being written.
+   s.memoryOnly=true;
+  }finally{
+   s.writing=false;
+   if(session!==s)s.db?.close();
+  }
+ }
+ async function download(chunks,format){
+  let file=new Blob(chunks,{type:format.type});
+  if(format.ext==='mp4'){
+   button.disabled=true;
+   // Preserve the original download if another browser uses a different layout.
+   try{file=await window.finalizeRecordingMp4(file);}
+   catch(error){console.warn('Keeping the original MP4 recording.',error);}
+   finally{button.disabled=false;}
+  }
   const link=document.createElement('a');
   const url=URL.createObjectURL(file);
   link.href=url;
@@ -77,6 +130,7 @@ window.VisualRecorder=(()=>{
  function release(s){
   clearInterval(s.clock);
   clearTimeout(s.wait);
+  if(!s.writing)s.db?.close();
   s.track?.stop();
   s.external?.disconnect();
   if(s.audio){
@@ -169,7 +223,11 @@ window.VisualRecorder=(()=>{
   }
   const recorder=s.recorder,format=support.options[0];
   controls(true);
-  recorder.ondataavailable=event=>{if(event.data.size)chunks.push(event.data);};
+  recorder.ondataavailable=event=>{
+   if(session!==s||!event.data.size)return;
+   chunks.push(event.data);
+   storePart(s,chunks,chunks.length-1);
+  };
   recorder.onerror=()=>fail(s);
   recorder.onstop=()=>{
    if(session!==s)return;
@@ -221,7 +279,10 @@ window.VisualRecorder=(()=>{
   ctx.fillRect(0,0,width,height);
   // Apply stage filters once to the combined image, before adding the wordmark.
   let image=source;
-  if(overlay||PresetSettings.switchingModel){
+  const stageFilter=s.style.filter;
+  // Without a group filter or a transition, composite directly onto the
+  // recording surface instead of copying a second full-size canvas.
+  if((overlay&&stageFilter!=='none')||PresetSettings.switchingModel){
    const layers=s.layers??=document.createElement('canvas');
    if(layers.width!==w)layers.width=w;
    if(layers.height!==h)layers.height=h;
@@ -234,10 +295,11 @@ window.VisualRecorder=(()=>{
    PresetSettings.compositeModel(layers);
    image=layers;
   }
-  const filters=[image.style.filter,s.style.filter].filter(value=>value&&value!=='none');
+  const filters=[image.style.filter,stageFilter].filter(value=>value&&value!=='none');
   ctx.filter=filters.join(' ')||'none';
   ctx.drawImage(image,x,y,w,h);
   ctx.filter='none';
+  if(overlay&&image===source)ctx.drawImage(host,x,y,w,h);
   watermark(ctx);
  }
  function capture(host,direct){

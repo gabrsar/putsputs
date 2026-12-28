@@ -1,6 +1,6 @@
 // Condições de ativação dos parâmetros nos fragment shaders.
 globalThis.ControlVariants = {
-  "spectral-weave":{"weaveCellHeight":{"without":2},"weaveTensionPace":{"without":2}},
+  "spectral-weave":{"weaveTensionPace":{"without":34},"weaveHighlightPace":{"mask":32}},
   "shader-laser":{"laserGhostDecay":{"mask":16},"laserGhostTwist":{"mask":16}},
   "embroidery-hoop":{"stitchResponse":{"mask":1},"stitchTailCurl":{"mask":1}},
   "ink-mandala":{"hatchFrequency":{"mask":1}},

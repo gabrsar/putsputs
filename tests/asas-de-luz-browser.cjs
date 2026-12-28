@@ -6,8 +6,8 @@ const url='http://localhost:7777/';
 // Inspect the next rendered frame before WebGL discards its drawing buffer.
 // Sampling a small copy avoids snapshots tied to one GPU or screen size.
 async function sample(page,time){
- await page.evaluate(at=>{avsPlayer.sequenceTrack.currentTime=at-.28},time);
- await page.waitForFunction(at=>avsPlayer.sequenceTrack.currentTime>=at,time);
+ await page.evaluate(at=>{avsPlayer.sequenceTrack.currentTime=at+PutsOnboarding.openingMedia.analysisOffset-.28},time);
+ await page.waitForFunction(at=>PutsOnboarding.openingMedia.visualTime>=at,time);
  return page.evaluate(()=>new Promise((resolve,reject)=>{
   const present=a.presentWebGL;
   const timeout=setTimeout(()=>reject(Error('No opening frame')),2500);
@@ -61,21 +61,24 @@ async function welcome(browser){
   PutsVFD.draw=(p,input,s,...args)=>{
    draw(p,input,s,...args);
    window.displayCaption=s.signals.caption;
+   window.displayDigits=s.signals.digits;
   };
  });
- await page.waitForFunction(()=>window.displayCaption==='PUTSPUTS');
- await page.waitForFunction(()=>state.stage.time>1.5);
+ await page.waitForFunction(()=>window.displayCaption!==undefined&&state.stage.time>.25);
+ assert.deepEqual(await page.evaluate(()=>[displayDigits,displayCaption]),['',''],'only the spectrum lights up before Start');
  assert.equal(await page.getAttribute('html','data-intro'),'welcome');
- const before=await page.evaluate(()=>state.stage.time);
+ const before=await page.evaluate(()=>[state.stage.time,PutsOnboarding.openingMedia.currentTime]);
+ assert.ok(Math.abs(before[0]-.4*before[1])<.03,'welcome moves at 40% of playback speed');
  const clickedAt=await page.evaluate(()=>performance.now());
  await page.tap('#intro-start small');
  await page.waitForFunction(()=>PutsOnboarding.demoMedia&&document.documentElement.dataset.intro==='listening');
  const after=await page.evaluate(()=>[state.stage.time,avsPlayer.playbackTime]);
- assert.ok(after.every(t=>t>=before-.05&&t<before+1),'audio picks up the moving preview');
+ assert.ok(after.every((t,i)=>t>=before[i]-.05&&t<before[i]+1),'both clocks pick up the moving preview');
+ await page.waitForFunction(()=>window.displayCaption==='PUTSPUTS'&&/^\d{2}:\d{2}$/.test(window.displayDigits));
  await page.mouse.move(130,310);
  await page.touchscreen.tap(120,300);
  assert.ok(await page.isHidden('#intro-guide'),'early input keeps the preview clear');
- await page.waitForFunction(()=>document.documentElement.dataset.intro==='visual');
+ await page.waitForFunction(()=>document.documentElement.dataset.intro==='visual',null,{timeout:30000});
  const delay=await page.evaluate(()=>performance.now())-clickedAt;
  assert.ok(delay>=2400,'the first tip waits even after pointer movement and a tap');
  await page.tap('#deck-prev');
@@ -187,6 +190,7 @@ async function pausedEdits(browser){
   await page.waitForFunction(()=>!!PutsOnboarding.analysis);
   assert.equal(analysisRequests,1,'an immediate tap should load the demo analysis exactly once');
   assert.equal(await page.evaluate(()=>mode),'live','the analysis must not replace live playback');
+  await page.waitForFunction(()=>PutsOnboarding.openingMedia.visualSpeed===1);
   const pure=await sample(page,.6);
   const gradient=await sample(page,1.65);
   const slices=await sample(page,3.85);

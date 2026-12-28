@@ -78,10 +78,8 @@ float hash(uint n){
   return float((n^(n>>16u))>>8u)/16777216.;
 }
 vec2 project(vec2 star,float depth,float time){
-  float bank=.033*sin(time*.36);
   vec2 position=(star-.047*vec2(sin(time*.41),cos(time*.38)))/depth;
-  return vec2(cos(bank)*position.x-sin(bank)*position.y,
-              sin(bank)*position.x+cos(bank)*position.y)+heading(time);
+  return position+heading(time);
 }
 void main(){
   int id=gl_InstanceID;
@@ -132,9 +130,8 @@ void main(){
   // The lens resolves approaching heads before their exposure opens into a wake.
   float outer=smoothstep(.09,.64,length(head));
   float wake=mix(.52,.86+.31*iPhrase.x+.19*note,outer);
-  float stretch=hasOption(3)?.08:hasOption(4)?2.:wake;
+  float stretch=hasOption(3)?.08:wake;
   vec2 axis=(head-tail)*stretch*(.78+1.6*iLook.y+note);
-  if(hasOption(4)) axis=vec2(-axis.y,axis.x);
   axis/=1.+length(axis)*2.8;
   float trailLength=length(axis);
   vec2 forward=trailLength>.00001?axis/trailLength:vec2(1.,0.);

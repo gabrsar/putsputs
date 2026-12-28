@@ -72,7 +72,9 @@ async function check(browser, locale, mobile) {
       await page.evaluate(()=>{window.testTrack=avsPlayer.sequenceTrack;});
       assert.equal(await page.getAttribute('#track-picker','data-demo-playing'),null);
       assert.equal(await page.textContent('#intro-done'),await page.evaluate(()=>PutsI18n.t('Agora é só curtir.')));
+      assert.equal(await page.textContent('#intro-more'),await page.evaluate(()=>PutsI18n.t('Como o som vira imagem?')));
       await click('#intro-more');
+      assert(await page.evaluate(()=>avsPlayer.sequenceTrack===testTrack && avsPlayer.isPlaying && $('about-dialog').open));
       await page.waitForSelector('[data-about-panel=sound]');
       assert(await page.evaluate(()=>{
         const plot=document.querySelector('.sound-story canvas');

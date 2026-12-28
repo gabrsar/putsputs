@@ -165,11 +165,16 @@ test('Factory scenery needs audible attacks, honors controls and rests between e
  tick(hit);
  assert.equal(fx.serial,1);
  assert.ok(fx.star>0&&fx.volley>0&&fx.flash>.9);
- const paused={...fx};
+ assert.equal(fx.bursts.length,1);
+ const soft={};
+ factoryTick(soft,{},{bass:.16});
+ assert.ok(soft.works.sound.bursts[0].count<fx.bursts[0].count);
+ const paused=structuredClone(fx);
  tick({},0);assert.deepEqual(fx,paused);
  for(let i=0;i<360;i++)tick(hit);
  assert.equal(fx.serial,1);
  assert.equal(fx.star,paused.star);
+ assert.equal(fx.bursts.length,0);
  assert.ok(fx.heat>.8&&fx.shine>.75&&fx.wind===0);
  for(let i=0;i<120;i++)tick({});
  assert.ok(fx.heat<.01&&fx.shine<.01&&fx.flash<.01);
@@ -179,6 +184,7 @@ test('Factory scenery needs audible attacks, honors controls and rests between e
   const s={};
   factoryTick(s,{traveler:'0'},{...hit,reducedMotion},controls);
   const muted=s.works.sound;
+  assert.equal(muted.bursts.length,0);
   assert.ok(muted.heat>0&&muted.star<0&&muted.gust<0&&muted.volley<0);
  }
 });

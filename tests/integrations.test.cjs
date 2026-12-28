@@ -207,3 +207,118 @@ test('organic attribution keeps only a known search origin and fixed page metada
   assert.ok(!JSON.stringify(window.dataLayer).includes('private'));
  }
 });
+
+const reprise='file:presets/reprise.js';
+function visit(choice='yes',origin='link',page='anatomy'){
+ const session=run(undefined,choice);
+ const {window,frame}=session;
+ const v={page,axis:0,doc:{scene:0},fx:{eq:Array(10).fill(0)},guide:{},url:'private-name.mp3'};
+ const hooks=window.PutsRepriseAnalytics.create();
+ const tick=(ms=100,a={})=>{frame(reprise,ms);hooks.frame(v,a);};
+ const act=id=>hooks.action(id,v);
+ window.putsMetrics?.select(reprise,origin);
+ tick(0);
+ return {...session,v,hooks,tick,act};
+}
+
+test('Reprise counts only actual presentations and distinguishes origin, return and active chapter time',()=>{
+ const {window,frame,hide,nodes,v,tick,act,collect}=visit();
+ assert.deepEqual(collect('reprise_open').map(e=>[e.selection_kind,e.result]),[['link','first']]);
+ tick(400);tick(600);act('axis0');tick(0);
+ tick(500,{pausedRedraw:true});tick(500,{qualitySuspended:true});
+ window.dispatchEvent(new Event('blur'));tick(500);act('help');
+ window.dispatchEvent(new Event('focus'));tick(0);
+ nodes['library-dialog'].open=true;tick(800);nodes['library-dialog'].open=false;tick(0);
+ hide(true);tick(10000);hide(false);tick(0);
+ tick(1100);v.doc.scene=1;act('chapter1');tick(0);
+ for(let i=0;i<60;i++)tick(20,{renderScale:.6});
+ v.doc.scene=0;act('chapter0');tick(0);
+ frame(B,100);window.putsMetrics.select(reprise,'manual');tick(0);
+ window.dispatchEvent(new Event('pagehide'));window.dispatchEvent(new Event('pagehide'));
+ assert.deepEqual(collect('reprise_open').map(e=>[e.selection_kind,e.result]),[['link','first'],['manual','return']]);
+ assert.deepEqual(collect('reprise_chapter').map(e=>[e.chapter_id,e.result,e.action_kind]),[
+  ['spectrum','first','automatic'],['attacks','first','manual'],['spectrum','revisit','manual'],['spectrum','first','automatic']]);
+ assert.deepEqual(collect('reprise_chapter_end').map(e=>e.active_seconds),[1,1.2,0,0]);
+ assert.deepEqual(collect('reprise_end').map(e=>[e.result,e.active_seconds]),[['switch',2.2],['pagehide',0]]);
+ assert.equal(collect('reprise_end')[0].quality_band,'reduced');
+ const actions=collect('reprise_action');
+ assert.deepEqual(actions.map(e=>[e.feature_id,e.first_use,e.wait_ms]),[
+  ['scale',1,1000],['chapter',1,undefined],['chapter',0,undefined]]);
+});
+
+test('Reprise tracks the intro and four visible chapters, including a manual return to the intro',()=>{
+ const {v,tick,act,collect}=visit('yes','link','intro');
+ v.page='anatomy';act('skipIntro');tick();
+ for(const scene of [1,3,4]){v.doc.scene=scene;act('chapter'+scene);tick();}
+ act('chapter2');act('auto');act('pitch0');act('key0');
+ v.page='intro';act('intro');tick();
+ assert.deepEqual(collect('reprise_chapter').map(e=>[e.chapter_id,e.result,e.action_kind]),[
+  ['intro','first','automatic'],['spectrum','first','manual'],
+  ['attacks','first','manual'],['stereo','first','manual'],['tempo','first','manual'],['intro','revisit','manual']]);
+ assert.deepEqual(collect('reprise_action').map(e=>[e.feature_id,e.result]),[
+  ['intro','skip'],['chapter','attacks'],['chapter','stereo'],['chapter','tempo'],['intro','open']]);
+ assert.deepEqual(collect('reprise_tour'),[]);
+});
+
+test('Reprise condenses gestures and hovers, aggregates effects, and never emits file names, samples or arbitrary ids',()=>{
+ const {window,v,tick,act,collect}=visit();
+ v.probe={lo:60,hi:100,db:-42.975};
+ for(let n=0;n<130;n++){v.probe.hi++;tick(10);}
+ v.probe=null;tick(50);
+ v.guide.box={id:'tempo',title:'private-name.mp3'};tick();tick();
+ v.guide.box={id:'private'};tick();act('term:private');act('private');act('error:private');
+ act('error:analysis');act('error:analysis');
+ v.page='studio';act('studio');tick();
+ for(let i=0;i<100;i++){v.fx.eq[5]=i%12;act('eq5');tick(20);}
+ v.fx.bypass=true;act('bypass');tick();v.fx.bypass=false;act('bypass');tick();
+ v.fx.rate=16000;act('rate2');v.fx.bits=8;act('bits4');
+ for(const key of ['echo','lowpass','muffle','phone']){v.fx[key]=true;act(key);v.fx[key]=false;act(key);}
+ for(const id of ['window5','window30','windowTotal','windowCustom','resetStats'])act(id);
+ window.putsMetrics.stopped();
+ assert.deepEqual(collect('reprise_action').map(e=>[e.feature_id,e.result]),[
+  ['probe','bass'],['term','tempo'],['studio','open'],['eq_1000','boost'],['bypass','original'],['bypass','apply'],
+  ['rate','16000'],['bits','8'],
+  ['echo','on'],['echo','off'],['lowpass','on'],['lowpass','off'],['muffle','on'],['muffle','off'],['phone','on'],['phone','off'],
+  ['window','5'],['window','30'],['window','total']]);
+ assert.deepEqual(collect('reprise_error').map(e=>e.error_code),['analysis']);
+ assert.equal(collect('reprise_end')[0].effect_use,'compared');
+ assert.doesNotMatch(JSON.stringify(window.dataLayer),/private|42\.975/);
+});
+
+test('Reprise recognizes a boolean effect alone when comparing processed and original audio',()=>{
+ const {window,v,act,collect}=visit();
+ v.fx.phone=true;act('phone');
+ v.fx.bypass=true;act('bypass');
+ window.putsMetrics.stopped();
+ assert.deepEqual(collect('reprise_error'),[]);
+ assert.equal(collect('reprise_end')[0].effect_use,'compared');
+ assert.equal(Object.hasOwn(collect('reprise_end')[0],'tour_state'),false);
+});
+
+test('Reprise honors cookieless mode, local development, refusal, withdrawal, late consent and a blocked transport',()=>{
+ assert.equal(run('http://localhost:7777','yes').window.PutsRepriseAnalytics,undefined);
+ const denied=visit('no');
+ denied.act('stats');denied.tick();assert.equal(denied.window.dataLayer,undefined);
+ const {window,buttons,act,tick,collect,hooks}=visit(null);
+ assert.equal(collect('reprise_open')[0].measurement_mode,'cookieless');
+ act('eq1');buttons[0].onclick();
+ const count=window.dataLayer.length;
+ tick(600);act('stats');window.PutsRepriseAnalytics.controls(true);
+ assert.equal(window.dataLayer.length,count);
+ buttons[1].onclick();tick(0);tick(600);act('stats');
+ assert.equal(collect('reprise_open').at(-1).measurement_mode,'cookies');
+ assert.deepEqual(collect('reprise_action').map(e=>[e.feature_id,e.wait_ms]),[['stats',600]]);
+ window.dataLayer.push=()=>{throw Error('blocked');};
+ assert.doesNotThrow(()=>{tick();act('intro');hooks.dispose();tick();});
+});
+
+test('Reprise separates silent stereo inspections and audible returns',()=>{
+ const {window,v,tick,collect}=visit();
+ v.doc.scene=3;v.hoverLane='side';tick();tick(520);
+ v.hoverLane=null;tick();tick();
+ window.avsPlayer={canAudition:true,isMuted:false};
+ v.hoverLane='left';tick();tick(100);v.hoverLane='side';tick();tick(520);tick(600);
+ v.hoverLane=null;tick();tick();
+ assert.deepEqual(collect('reprise_action').map(e=>[e.feature_id,e.result,e.action_kind]),[
+  ['stereo_probe','side','hover'],['stereo','side','hover'],['stereo','restore','hover']]);
+});

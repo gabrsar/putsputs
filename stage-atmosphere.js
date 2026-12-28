@@ -4,21 +4,31 @@
  const hideSurfaces='.app-header,.preset-deck,.side-panel,.visual-heading,.unmute-stage,.fullscreen-audio,#quick-filters';
  const previewDistance=24,revealDistance=110,gesturePause=750;
  let manuallyHidden=false,gestureTimer,gesturePoint,gestureDistance=0,hiddenSurfaces=[];
+ const repriseTools=document.getElementById('reprise-tools'),toggle=document.getElementById('reprise-toggle');
+ let reprise=false;
+ function renderControls(){
+  const mode=manuallyHidden?'hidden':'shown';
+  body.dataset.repriseControls=mode;
+  toggle.setAttribute('aria-expanded',String(!manuallyHidden));
+  const label=manuallyHidden?'Mostrar controles':'Ocultar controles';
+  toggle.title=document.getElementById('reprise-toggle-label').textContent=window.PutsI18n?.t(label)??label;
+ }
+ document.addEventListener('puts-language-change',()=>{if(reprise)renderControls();});
  const pin=document.getElementById('pin-ui');let pinned=false;
  try{pinned=localStorage.getItem('putsputs-ui-pinned')==='yes';}catch{}
  function renderPin(){pin.setAttribute('aria-pressed',String(pinned));const label=pinned?'Desafixar interface':'Fixar interface';pin.setAttribute('aria-label',window.PutsI18n?.t(label)??label);pin.title=window.PutsI18n?.t(label)??label;}
- pin.addEventListener('click',()=>{pinned=!pinned;try{localStorage.setItem('putsputs-ui-pinned',pinned?'yes':'no');}catch{}renderPin();wake();});
+ pin.addEventListener('click',()=>{if(reprise)return;pinned=!pinned;try{localStorage.setItem('putsputs-ui-pinned',pinned?'yes':'no');}catch{}renderPin();wake();});
  document.addEventListener('puts-language-change',renderPin);renderPin();
  const intervalPicker=globalThis.CSS?.supports('selector(:open)') && document.getElementById('shuffle-interval');
  const busy=()=>{
-  if(window.PutsOnboarding?.active||body.dataset.mode==='studio'||document.querySelector('#settings-discovery'))return true;
+  if(window.PutsOnboarding?.active||window.PutsOnboarding?.controlsEntering||body.dataset.mode==='studio'||document.querySelector('#settings-discovery'))return true;
   if(pointerPosition&&!body.classList.contains('party-active')){
    const {x,y}=pointerPosition;
    const hovered=document.elementFromPoint(x,y);
    if(hovered?.closest('button,[role=button],input:is([type=button],[type=submit],[type=reset])'))return true;
   }
   if(intervalPicker&&intervalPicker.matches(':open'))return true;
-  if(body.dataset.choiceFocus||document.querySelector('#play-panel:not([hidden])'))return true;
+  if(body.dataset.choicesOpen!==undefined||body.dataset.choiceFocus||document.querySelector('#play-panel:not([hidden])'))return true;
   const active=document.activeElement;
   // A copied title or a focused button/slider/select is not ongoing editing.
   return document.querySelector('dialog[open]')||!document.getElementById('source-panel').hidden||(active?.checkVisibility()&&active.matches('input:not([type=range]):not([type=checkbox]):not([type=radio]):not([type=button]):not([type=submit]):focus,textarea:focus,[contenteditable]:not([contenteditable=false]):focus,.ace_text-input:focus'));
@@ -28,7 +38,8 @@
   gestureDistance=0;
   body.classList.remove('chrome-preview');
  }
- function wake(){
+ function wake(force=false){
+  if(reprise&&manuallyHidden&&force!==true)return;
   if(manuallyHidden){
    manuallyHidden=false;
    resetGesture();
@@ -40,9 +51,11 @@
   body.classList.remove('chrome-idle');
   stage.classList.remove('ui-idle');
   clearTimeout(timer);
+  if(reprise){renderControls();return;}
   if(!pinned||body.classList.contains('party-active'))timer=setTimeout(rest,3000);
  }
  function rest(){
+  if(reprise)return;
   if(pinned&&!body.classList.contains('party-active'))return;
   if(busy()){timer=setTimeout(rest,1000);return;}
   body.classList.remove('chrome-revealing');
@@ -64,6 +77,7 @@
   gestureTimer=setTimeout(resetGesture,gesturePause);
  }
  function activity(event){
+  if(reprise)return;
   if(event.target?.closest?.('#quality-indicator'))return;
   // Preset changes dispatch a synthetic change on the hidden library selector.
   if(event.type==='change'&&['preset','band-layout'].includes(event.target.id)&&!event.isTrusted)return;
@@ -77,21 +91,23 @@
  for(const event of ['pointermove','pointerdown','wheel','touchstart','focusin','keydown','click','input','change'])document.addEventListener(event,activity,{passive:true});
  document.addEventListener('selectionchange',()=>{const selection=window.getSelection();if(!manuallyHidden&&selection?.anchorNode&&document.getElementById('visual-title').contains(selection.anchorNode))wake();});
  document.addEventListener('fullscreenchange',wake);
- document.addEventListener('puts-intro-finished',wake);
+ document.addEventListener('puts-intro-finished',()=>reprise?hideControls():wake());
+ document.addEventListener('puts-intro-controls-ready',()=>{
+  if(!manuallyHidden&&!reprise)wake();
+ });
  // Space is handled in capture, before the normal keyboard activity listener.
  document.addEventListener('puts-playback-toggle',()=>{
   if(manuallyHidden)return;
   body.classList.add('chrome-revealing');
   wake();
  });
- if(document.createElement){
  const hideButton=document.createElement('button');hideButton.id='hide-ui';hideButton.className='icon-button';hideButton.innerHTML='<svg class="icon" aria-hidden="true"><use href="#i-eye-off"/></svg>';hideButton.title='Esconder controles · H';hideButton.setAttribute('aria-label','Esconder controles');document.getElementById('full').before(hideButton);
- hideButton.addEventListener('click',event=>{
-  event.stopPropagation();
-  if(manuallyHidden){wake();return;}
+ function hideControls(event){
+  if(manuallyHidden)return;
   if(body.dataset.choiceFocus)PresetSettings.closeChoices();
   manuallyHidden=true;
-  gesturePoint=event.detail>0?{x:event.clientX,y:event.clientY}:pointerPosition;
+  if(reprise)renderControls();
+  gesturePoint=event?.detail>0?{x:event.clientX,y:event.clientY}:pointerPosition;
   clearTimeout(timer);
   body.classList.remove('chrome-revealing');
   body.classList.add('chrome-idle');
@@ -101,9 +117,43 @@
   hiddenSurfaces=[...document.querySelectorAll(hideSurfaces)].filter(surface=>!surface.inert);
   for(const surface of hiddenSurfaces)surface.inert=true;
   clearLight();
- });
  }
-
+ function toggleControls(event){
+  event.stopPropagation();
+  if(manuallyHidden){
+   if(reprise&&event.currentTarget!==toggle)return;
+   wake(true);
+  }else {
+   if(reprise&&!document.getElementById('play-panel').hidden)document.getElementById('settings-toggle').click();
+   hideControls(event);
+  }
+  if(reprise)window.PutsRepriseAnalytics?.controls(manuallyHidden);
+ }
+ hideButton.addEventListener('click',toggleControls);
+ toggle?.addEventListener('click',toggleControls);
+ document.getElementById('reprise-source')?.addEventListener('click',()=>{
+  // Reuse the player's picker, including its focus return and fullscreen anchor.
+  if(manuallyHidden)return;
+  const full=document.getElementById('fullscreen-track-picker');
+  const trigger=full?.getClientRects().length?full:document.getElementById('track-picker');
+  trigger?.click();
+ });
+ document.getElementById('reprise-exit')?.addEventListener('click',()=>{
+  const preset=document.getElementById('preset'),current=preset.value;
+  window.presetLibrary.step(-1);
+  if(preset.value===current)document.getElementById('library-toggle').click();
+ });
+ // This interactive visual uses the whole stage as a control surface.
+ // A chart gesture should never reopen the player or restart an idle timer.
+ document.addEventListener('avs-preset-presented',({detail})=>{
+  const active=detail.value==='file:presets/reprise.js';
+  if(!repriseTools||active===reprise)return;
+  reprise=active;
+  repriseTools.hidden=!active;
+  if(!active)delete body.dataset.repriseControls;
+  wake(true);
+  if(active&&!window.PutsOnboarding?.active)hideControls();
+ });
  for(const id of ['full']){
   const button=document.getElementById(id),key='putsputs-hint-used-'+id;
   let used=false;try{used=localStorage.getItem(key)==='yes';}catch{}

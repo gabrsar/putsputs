@@ -66,6 +66,7 @@ const inputMagnitude=new Float32Array(2048);
 let detailAnalyser,detailRaw=new Uint8Array(2048),detailSpectrum=new Float32Array(2048);
 let stereoAnalysis;
 let context,analyser,source,stream,media,url,outputGain,mode='silence',generation=0;
+window.AntesePCM?.setFallback(()=>mode==='preview'?'limited':mode==='demo'?'synthetic':'idle');
 let raw=new Uint8Array(1024),wave=new Float32Array(2048),demoMagnitude=new Float32Array(1024);
 const a={spectrum:new Float32Array(1024),waveform:wave,bass:0,mid:0,treble:0,level:0,time:0,dt:0,sampleRate:48000,binHz:48000/2048};
 // Radar tones use the output device directly so they cannot enter the FFT.
@@ -121,7 +122,7 @@ function message(text,level='info'){
 }
 const liveAnalysis=createLiveAnalysis(a);
 function resizeFFT(){const n=+$('fft').value;if(analyser)analyser.fftSize=n;if(wave.length!==n){liveAnalysis.stop();raw=new Uint8Array(n/2);wave=new Float32Array(n);a.spectrum=new Float32Array(n/2);demoMagnitude=new Float32Array(n/2);a.waveform=wave;}a.binHz=a.sampleRate/n}
-function disconnect({preserveRemote=false}={}){liveAnalysis.stop();window.avsPlayer?.onDisconnect();$('example-player').replaceChildren();$('example-player').hidden=true;window.avsMusic?.reset();window.avsRhythm?.reset();if(!preserveRemote)window.remoteAudio?.detach();generation++;groupEngine.reset();visualGain=1;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;if(source)source.disconnect();source=null;if(media){media.pause();media.removeAttribute('src');media.load();media=null}if(url)URL.revokeObjectURL(url);url=null;mode='silence'}
+function disconnect({preserveRemote=false}={}){liveAnalysis.stop();window.AntesePCM?.setLocal();window.avsPlayer?.onDisconnect();$('example-player').replaceChildren();$('example-player').hidden=true;window.avsMusic?.reset();window.avsRhythm?.reset();if(!preserveRemote)window.remoteAudio?.detach();generation++;groupEngine.reset();visualGain=1;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;if(source)source.disconnect();source=null;if(media){media.pause();media.removeAttribute('src');media.load();media=null}if(url)URL.revokeObjectURL(url);url=null;mode='silence'}
 async function init(){const AudioEngine=window.AudioContext||window.webkitAudioContext;context ||= new AudioEngine();if(!outputGain){outputGain=context.createGain();outputGain.connect(context.destination);}if(!analyser){analyser=context.createAnalyser();analyser.maxDecibels=0;}if(!detailAnalyser){detailAnalyser=context.createAnalyser();detailAnalyser.fftSize=4096;detailAnalyser.smoothingTimeConstant=0.05;detailAnalyser.minDecibels=-110;detailAnalyser.maxDecibels=0;}stereoAnalysis ||= new StereoAnalysis(context);a.sampleRate=context.sampleRate;resizeFFT();await context.resume();}
 let captureRequest=0;
 async function capture(kind,preferredSurface){
@@ -147,6 +148,7 @@ async function capture(kind,preferredSurface){
   nextSource.connect(analyser);nextSource.connect(detailAnalyser);stereoAnalysis.connect(nextSource);
   disconnect();ticket=generation;
   stream=captured;captured=null;a.captureKind=kind;source=nextSource;nextSource=null;mode='live';
+  window.AntesePCM?.setLocal(context,source,{tracks:audioTracks});
   window.putsMetrics?.connected(kind);
   window.putsMetrics?.event('capture_result','connected');
   const ended=()=>{if(ticket===generation){window.putsMetrics?.event('capture_result','ended');disconnect();message('Captura encerrada.');}};
@@ -221,7 +223,7 @@ async function prepareLocalFile(track,ticket){
   else stopLocalPlayback('Sua lista chegou ao fim.');
  };
  media.onerror=()=>{if(ticket===generation){stopLocalPlayback('');reportLocalFailure(track);}};
- window.avsPlayer.connectSource(context.createMediaElementSource(media));
+ window.avsPlayer.connectSource(context.createMediaElementSource(media),media);
  outputGain.gain.cancelScheduledValues(context.currentTime);
  outputGain.gain.setValueAtTime(0,context.currentTime);
  updateLocalNavigation(track);
@@ -969,6 +971,8 @@ a.detailMagnitude=(live||mode==='remote'||mode==='preview')?detailMagnitude:mode
 a.input=input;
 a.timbre=!silent&&a.detailMagnitude===detailMagnitude?AudioGroups.timbre(inputMagnitude,a.sampleRate/4096):null;
 a.detailBinHz=a.detailMagnitude===detailMagnitude?a.sampleRate/4096:a.binHz;
+// Live RMS already includes sensitivity. The capture window sends raw stereo.
+a.stereoInputGain=remote?.stereo?.available?gain:1;
 a.stereo=live?stereoAnalysis.read(gain):remote?.stereo||{available:false};a.features=groupEngine.features();a.music=window.avsMusic?.update(a);a.rhythm=window.avsRhythm?.update(a);
 }
 function paintScope(){
@@ -1034,8 +1038,12 @@ function createAnalysisClock(signal,read){
  }
  return {sample,consume,delay:now=>Math.max(1,Math.ceil(due-now))};
 }
+// Feed presets the recorded FFT at normal sensitivity, even for the silent demo.
+function analysisMode(){
+ return mode==='demo'&&window.avsPlayer?.analysisTrack?'preview':mode;
+}
 // Preview a beat in the controls without disconnecting or replacing the source.
-const analysisClock=createAnalysisClock(a,(now,dt)=>analyseAudio(now,dt,ControlStudio.testSignal?'demo':mode));
+const analysisClock=createAnalysisClock(a,(now,dt)=>analyseAudio(now,dt,ControlStudio.testSignal?'demo':analysisMode()));
 let analysisTimer;
 function pumpAnalysis(){
  clearTimeout(analysisTimer);
@@ -1111,7 +1119,7 @@ function configureHost(p){
    a.introBeat=intro?.beat||0;
    if(a.introBeat)intro.beat*=Math.exp(-analysisDt/.15);
    const introSpeed=a.introHeat==null?1:.32+1.7*a.introHeat;
-   a.audioMode=mode;
+   a.audioMode=analysisMode();
    a.reducedMotion=$('reduce-stage-motion').checked;
    a.showHUD=document.body.dataset.mode==='studio'&&!window.VisualRecorder?.active;
    const motionScale=a.reducedMotion ? .45 : 1;

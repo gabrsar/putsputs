@@ -288,7 +288,7 @@ globalThis.PresetDetails=(()=>{
   ["stringDecay","Duração da ressonância",0.35,2.5,0.05,1.0,"Altera o tempo de vibração após um ataque ou dedilhado.","sound"],
  ]);
  define('file:presets/handdrawn-garden.js',[
-  ["nibPressure","Espessura da caneta",0.35,2,0.05,1.0,"Altera a espessura dos traços sobre o papel e da caneta flutuante.","shader"],
+  ["nibPressure","Espessura da caneta",0.35,2,0.05,1.0,"Altera a espessura dos traços sobre o papel.","shader"],
   ["penDeflection","Desvio da caneta",0,1.75,0.05,1.0,"Altera a amplitude dos arcos que a música faz a caneta desenhar.","sound"],
  ]);
  define('file:presets/hyperdrive.js',[
@@ -385,8 +385,8 @@ globalThis.PresetDetails=(()=>{
  ]);
  define('file:presets/science-cochlea-3d.js',[
   ["cochleaGain","Ganho do relevo coclear",0.2,3,0.05,1,"Aumenta a resposta do relevo da cóclea ao espectro.","sound"],
-  ["cochleaOrbit","Velocidade da órbita",0,0.3,0.005,0.085,"Define o giro base da cena fora da variante com câmera fixa.","motion"],
-  ["cochleaHistory","Intervalo entre camadas",0.1,0.5,0.005,0.125,"Define a duração representada pelas camadas sucessivas do histórico.","motion"],
+  ["cochleaOrbit","Velocidade da órbita",0,0.3,0.005,0.055,"Define a velocidade base de rotação da cena.","motion"],
+  ["cochleaHistory","Intervalo entre camadas",0.1,0.5,0.005,0.165,"Define a duração representada pelas camadas sucessivas do histórico.","motion"],
  ]);
  define('file:presets/scope-bench.js',[
   ["scopeGain","Ganho vertical",0.35,1.8,0.05,1,"Ajusta a altura do traço em cada canal.","sound"],
@@ -474,10 +474,6 @@ globalThis.PresetDetails=(()=>{
   ["sliceRelief","Relevo do espectro",0,0.2,0.005,0.105,"Controla o deslocamento de cada fio em resposta ao som.","sound"],
  ]);
  define('file:presets/spectral-weave.js',[
-  ["ageFade","Desvanecimento dos fios",0.1,2.5,0.05,0.65,"Aumente para escurecer os fios conforme se afastam da linha de emissão.","motion"],
-  ["meterLength","Alcance do medidor",0,1.3,0.05,1.0,"Ajusta o comprimento das barras junto à linha de emissão.","sound"],
- ]);
- define('file:presets/spectral-weave-lateral.js',[
   ["ageFade","Desvanecimento dos fios",0.1,2.5,0.05,0.65,"Aumente para escurecer os fios conforme se afastam da linha de emissão.","motion"],
   ["meterLength","Alcance do medidor",0,1.3,0.05,1.0,"Ajusta o comprimento das barras junto à linha de emissão.","sound"],
  ]);
@@ -639,7 +635,7 @@ globalThis.PresetDetails=(()=>{
  const vfdHousing=false;
  function vfdPlate(o){
   const vfd=globalThis.PutsVFD;
-  return (vfd?.modelSlots??vfd?.models)?.[o.model??0];
+  return (vfd?.variantSlots??vfd?.modelSlots??vfd?.models)?.[o.model??0];
  }
  // Only override the named layer slots. The numeric choices belong to the saved look.
  function focusLabels(slug,o){
@@ -664,6 +660,12 @@ globalThis.PresetDetails=(()=>{
    if(slug==='milkdrop-thumb-drum')return !!(model&3);
   }
   switch(slug){
+   case 'antese':
+    if(name==='cycles')return model===7;
+    break;
+   case 'osc-afterimage':
+    if(name==='scopeWaveform')return model!==1;
+    break;
    case 'shader-nebula-family':
     if(name==='gasOrbitX'||name==='gasOrbitY')return model===2;
     break;
@@ -674,7 +676,8 @@ globalThis.PresetDetails=(()=>{
     break;
    // These history plots record real analysis time, independent of stage speed.
    case 'scope-bench':case 'scope-phase':case 'see-sound':
-   case 'spectral-stereo':case 'spectral-wow':case 'spectral-weave':case 'spectral-weave-lateral':return name!=='motion';
+   case 'spectral-weave':return name!=='motion'&&(name!=='weaveCellHeight'||!(model&2)||!!(model&32));
+   case 'spectral-stereo':case 'spectral-wow':return name!=='motion';
    case 'fft-playground':return !['motion','saturation','hue'].includes(name);
    case 'milkdrop-mandelbox-explorer':return name!=='reactivity';
    case 'retro-scope':return name!=='motion'||!!(model&16)||!(model&9);
@@ -712,6 +715,9 @@ globalThis.PresetDetails=(()=>{
     break;
    case 'vfd':{
     const plate=vfdPlate(o);
+    const board=!!globalThis.PutsVFD?.ledModels?.includes(plate);
+    if(name.startsWith('led'))return board&&(name!=='ledDb'||o.ledTest===1);
+    if(board&&(name.startsWith('tube')||name==='vuMask'||name==='motion'))return false;
     const frame=vfdHousing&&o.tubeFace!==6&&o.tubeRim>0;
     const moving=!!o.tubeCamera&&!o.tubeCalm;
     switch(name){

@@ -317,15 +317,15 @@ void main() {
     let lastBins,lastHz;
     const sequence=new Uint32Array(lanes);
     let lastTime,serial=0;
-    return a=>{
+    return (a,time)=>{
       if(!ready&&rainFont?.status==='loaded'){
         gl.activeTexture(gl.TEXTURE0+rainAtlasUnit);
         upload();
         gl.activeTexture(gl.TEXTURE0);
       }
       const dt=Math.max(0,Math.min(.1,a.analysisDt??a.dt??1/60));
-      const travel=Math.max(0,a.time-(lastTime??a.time));
-      lastTime=a.time;
+      const travel=Math.max(0,time-(lastTime??time));
+      lastTime=time;
       for(let start=0;start<drops.length;start+=slots*4){
         let next=start;
         for(let i=start;i<start+slots*4&&drops[i+1];i+=4){
@@ -388,6 +388,55 @@ void main() {
       gl.uniform4fv(events,drops);
     };
   }
+  // A short oscilloscope trace and two seconds of absolute sample peaks.
+  // One instance per surface so previews and crossfades keep independent histories.
+  function createStereoTrace(){
+    const count=32,trace=new Float32Array((count+1)*4);
+    const peaks=[new Float32Array(count+1),new Float32Array(count+1)];
+    let fraction=0,started=false;
+    return (a,elapsed=a.analysisDt??a.dt??1/60)=>{
+      const dt=Math.min(.1,Math.max(0,elapsed));
+      if(started&&!dt)return trace;
+      const stereo=a.stereo;
+      const split=stereo?.available&&stereo.left?.waveform?.length&&stereo.right?.waveform?.length;
+      const left=split?stereo.left.waveform:a.waveform;
+      const right=split?stereo.right.waveform:left;
+      const length=Math.min(left?.length||0,right?.length||0);
+      const width=Math.min(length,Math.round(.016*(a.sampleRate||48000)));
+      // Trigger both channels at the same rising crossing to keep their phase.
+      let start=length-width;
+      const trigger=split&&stereo.balance>0?right:left;
+      for(let i=start;i>Math.max(0,start-width);i--){
+        if(trigger[i-1]<=0&&trigger[i]>0){start=i;break;}
+      }
+      const blend=started?-Math.expm1(-dt/.036):1;
+      fraction+=dt*count/2;
+      const steps=Math.floor(fraction);
+      fraction-=steps;
+      for(let ch=0;ch<2;ch++){
+        const samples=ch?right:left,row=peaks[ch];
+        let peak=0;
+        for(let i=0;i<length;i++)peak=Math.max(peak,Math.abs(samples[i]));
+        if(steps){
+          row.copyWithin(steps,0);
+          row.fill(peak,0,steps);
+        }
+        row[0]=Math.max(peak,row[0]);
+        for(let j=0;j<=count;j++){
+          const index=4*j+ch;
+          const lo=start+Math.floor(width*(count-j)/(count+1));
+          const hi=start+Math.floor(width*(count+1-j)/(count+1));
+          let sum=0;
+          for(let i=lo;i<hi;i++)sum+=samples[i];
+          trace[index]+=blend*(sum/Math.max(1,hi-lo)-trace[index]);
+          trace[index+2]=j?row[j]+fraction*(row[j-1]-row[j]):row[0];
+        }
+      }
+      started=true;
+      return trace;
+    };
+  }
+
   function compile(source,{isCurrent,background=false,stage=false,measure=false} = {}) {
     const sliders = parameters(source);
     const spatialSand=/^\/\/ @geometry chladni$/m.test(source);
@@ -543,6 +592,9 @@ void main() {
         updateRain=createSymbolRain(gl,atlas,location('iRain[0]'),slots);
         gl.activeTexture(gl.TEXTURE0);
       }
+      const stereoTraceLocation=location('iTraceLR[0]');
+      const updateTrace=stereoTraceLocation==null?null:createStereoTrace();
+      let traceElapsed=0;
       const uploadWave=signalTexture('iWaveLR',5,512,2,gl.R8);
       // Travelling stereo envelopes, newest sample first. Four seconds at 48 Hz.
       const uploadPulse=signalTexture('iPulseLR',7,192,2,gl.R8);
@@ -746,7 +798,9 @@ void main() {
           gl.uniform3f(resolution,w,h,scale);
           resolutionWidth=w;resolutionHeight=h;resolutionScale=scale;
         }
-        gl.uniform1f(time,a.time);
+        // Slow the glyphs and focus pull together. Audio attacks still use analysisDt.
+        const shaderTime=updateRain?a.time/3:a.time;
+        gl.uniform1f(time,shaderTime);
         if(elementLocation!=null){
           const base=bases[a.presetParams?.model]??bases[0];
           gl.uniform1f(elementLocation,a.presetParams?.dynamicColor ? elementHue(a.seed,0,base)/360 : -1);
@@ -757,7 +811,7 @@ void main() {
           gl.uniform1i(reduction,Math.max(0,2-(lastTier??3)));
         }
         if(typeof window!=='undefined')window.avsShaderLook?.(a,surface);
-        updateRain?.(a);
+        updateRain?.(a,shaderTime);
         if(fallTime!=null){
           // Integrate the already tempo-scaled clock so changes in energy never jump the strands.
           const levels=surface.look?.levels;
@@ -905,6 +959,13 @@ void main() {
         // and feedback below still advance on every presentation.
         const fresh=a.analysisSequence==null||lastSignal!==a.analysisSequence;
         lastSignal=a.analysisSequence;
+        if(updateTrace){
+          traceElapsed+=a.analysisDt??a.dt??1/60;
+          if(fresh){
+            gl.uniform4fv(stereoTraceLocation,updateTrace(a,traceElapsed));
+            traceElapsed=0;
+          }
+        }
         if(sand){
           for(const slider of sliders)sandOptions[slider.name]=slider.applied;
           sandOptions.model=a.presetParams?.model??0;
@@ -1095,5 +1156,5 @@ void main() {
       };
     }
   }
-  return {template,isShader,isDoodleModel,compile,parameters,controls,supportsElementColors,elementHue,elementShader,createElementPalette,stageStats:()=>stageDevice?.stats()??null};
+  return {template,isShader,createStereoTrace,isDoodleModel,compile,parameters,controls,supportsElementColors,elementHue,elementShader,createElementPalette,stageStats:()=>stageDevice?.stats()??null};
 })();

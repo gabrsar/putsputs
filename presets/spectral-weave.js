@@ -1,3 +1,4 @@
+// @putsputs-native-host-v1
 // TAPEÇARIA / histórico em células, frequência × tempo, ataques em costuras.
 /* global p, a, s */
 const t=a.analysisTime??a.time;
@@ -6,9 +7,13 @@ const clamp=v=>Math.max(0,Math.min(1,v));
 const intensity=g=>g&&g.enabled?(a.visualLevel?a.visualLevel(g.db??-120):clamp(((g.db??-120)+80)/55)):0;
 const strengths=bands.map(intensity);
 const {width:w,height:h,drawingContext:ctx}=p;
-const columns=Math.max(1,bands.length),cellW=w/columns;
-const duration=12,rate=12,slots=duration*rate+2;
 const model=a.presetParams?.model??0;
+const lateral=Boolean(model&32),perspective=Boolean(model&1),attacks=Boolean(model&2);
+const columns=Math.max(1,bands.length),stripWidth=lateral?h:w,cellW=stripWidth/columns;
+const duration=12,rate=12,slots=duration*rate+2;
+const half=w/2,meter=Math.min(21,half*.12);
+const historyHeight=lateral?half-meter:Math.max(1,h-22);
+if(lateral&&a.mouse?.clicked)s.inward=!s.inward;
 const paletteAt=(index,original)=>{
  const fraction=index/Math.max(1,bands.length-1);
  if(model&4)return `hsl(${181+132*fraction} 100% 63%)`;
@@ -16,7 +21,7 @@ const paletteAt=(index,original)=>{
  if(model&16)return `hsl(${277+170*fraction} 100% 64%)`;
  return original;
 };
-const historyHeight=Math.max(1,h-22),cellH=historyHeight/(duration*rate);
+const cellH=historyHeight/(duration*rate);
 const stripHeight=Math.max(2,Math.ceil(cellH)+1);
 const layout=bands.map(g=>`${g.low}:${g.high}`).join('|');
 if(s.layout!==layout||t<s.sample){
@@ -28,15 +33,14 @@ if(!s.atlas){
  s.dispose=()=>{s.atlas.width=s.atlas.height=0;};
 }
 const tileHeight=a.presetParams?.weaveCellHeight??.78;
-const weavePace=a.presetParams?.weaveTensionPace??.36;
+const weavePace=lateral?(a.presetParams?.weaveHighlightPace??.52):(a.presetParams?.weaveTensionPace??.36);
 function renderStrip(row){
  const ink=s.atlasContext,y=(row.serial%slots)*stripHeight;
- ink.clearRect(0,y,w,stripHeight);
+ ink.clearRect(0,y,stripWidth,stripHeight);
  for(let k=0;k<columns;k++){
   const value=row.values[k]||0;
-  if(value<.01)continue;
-  if(((model&2)!==0)){
-   if(!row.hits[k])continue;
+  if(value<.01||(attacks&&!row.hits[k]))continue;
+  if(attacks&&!lateral){
    const glowWidth=cellW*(.40+value*.54);
    ink.fillStyle=paletteAt(k,row.colors[k]);ink.globalAlpha=.30+.66*value;
    ink.fillRect((k+.5)*cellW-glowWidth/2,y,glowWidth,Math.max(1,cellH*.95));
@@ -50,12 +54,13 @@ function renderStrip(row){
   ink.fillStyle=paletteAt(k,row.colors[k]);
   ink.globalAlpha=strength;ink.fillRect(x,y,width,height);
   // The alternating stitch pattern is baked with the captured amplitude and color.
-  const tension=.5+.5*Math.sin(row.born*weavePace+k*.61);
-  ink.fillStyle='#03040a';ink.globalAlpha=.26+tension*.14;
+  const shimmer=.5+.5*Math.sin(row.born*weavePace+k*(lateral ? -.37 : .61));
+  ink.fillStyle='#03040a';ink.globalAlpha=lateral?85/255:.26+shimmer*.14;
   const threads=Math.max(2,Math.min(18,Math.floor(width/9))),step=width/threads;
-  for(let j=0;j<threads;j++)if((j+row.serial+k)%2===0)ink.fillRect(x+j*step,y,Math.max(.6,step*(.12+tension*.12)),height);
-  ink.fillStyle='#d2e6ff';ink.globalAlpha=strength*85/255;
-  ink.fillRect(x,y,width,Math.min(1,height*.24));
+  for(let j=0;j<threads;j++)if((j+row.serial+k)%2===0)ink.fillRect(x+j*step,y,Math.max(.6,step*(lateral ? .18 : .12+shimmer*.12)),height);
+  ink.fillStyle='#d2e6ff';
+  ink.globalAlpha=lateral?strength*(.23+shimmer*.20):strength*85/255;
+  ink.fillRect(x,y,width,lateral?Math.min(1.2,height*(.18+shimmer*.13)):Math.min(1,height*.24));
   if(row.hits[k]){
    ink.fillStyle='#ebf5ff';ink.globalAlpha=value*195/255;
    ink.fillRect(x,y,width,Math.min(1.4,height*.35));
@@ -66,7 +71,7 @@ if(s.width!==w||s.height!==h||s.columns!==columns||s.model!==model||s.tileHeight
  s.tileHeight=tileHeight;s.weavePace=weavePace;
  s.model=model;
  s.width=w;s.height=h;s.columns=columns;
- s.atlas.width=Math.max(1,w);s.atlas.height=slots*stripHeight;
+ s.atlas.width=Math.max(1,Math.ceil(stripWidth));s.atlas.height=slots*stripHeight;
  s.grid=new Path2D();
  for(let k=0;k<columns;k++)for(let j=1;j<5;j++){
   const x=(k+j/5)*cellW;
@@ -87,12 +92,41 @@ ctx.save();
 ctx.globalCompositeOperation='source-over';
 ctx.globalAlpha=1;
 ctx.fillStyle='#03040a';ctx.fillRect(0,0,w,h);
-if(((model&1)===0)){ctx.strokeStyle='rgba(100,130,165,.063)';ctx.lineWidth=.6;ctx.stroke(s.grid);}
+if(lateral){
+ // Mirror the same history around the stage center. A click swaps its origin.
+ for(const side of [-1,1]){
+  ctx.save();
+  const direction=s.inward?-side:side;
+  const sourceX=s.inward?half+side*half:half;
+  ctx.transform(0,1,direction,0,sourceX,0);
+  ctx.beginPath();ctx.rect(0,0,h,half);ctx.clip();
+  ctx.strokeStyle='rgba(100,130,165,.063)';ctx.lineWidth=.6;
+  ctx.save();ctx.translate(0,meter);ctx.stroke(s.grid);ctx.restore();
+  for(const row of s.rows){
+   const age=(t-row.born)/duration,y=meter+age*historyHeight;
+   ctx.globalAlpha=Math.pow(1-age,ageFade);
+   ctx.drawImage(s.atlas,0,(row.serial%slots)*stripHeight,h,stripHeight,0,y,h,stripHeight);
+  }
+  for(let k=0;k<bands.length;k++){
+   ctx.fillStyle=paletteAt(k,bands[k].color);
+   ctx.globalAlpha=strengths[k];
+   const length=strengths[k]*meter*12/21*meterLength;
+   ctx.fillRect(k*cellW+1,meter*.81-length,Math.max(.5,cellW-2),length);
+  }
+  ctx.globalAlpha=1;
+  ctx.strokeStyle='rgba(150,175,200,.118)';ctx.lineWidth=.7;
+  ctx.beginPath();ctx.moveTo(0,meter);ctx.lineTo(h,meter);ctx.stroke();
+  ctx.restore();
+ }
+ ctx.restore();
+ return;
+}
+if(!perspective){ctx.strokeStyle='rgba(100,130,165,.063)';ctx.lineWidth=.6;ctx.stroke(s.grid);}
 for(const row of s.rows){
  const age=(t-row.born)/duration;
- const depth=((model&1)!==0)?(1-age)/(1+age*1.45):1-age;
- const width=((model&1)!==0)?w*(.17+.83*depth):w;
- const thickness=((model&1)!==0)?Math.max(.65,stripHeight*(.52+.75*depth)):stripHeight;
+ const depth=perspective?(1-age)/(1+age*1.45):1-age;
+ const width=perspective?w*(.17+.83*depth):w;
+ const thickness=perspective?Math.max(.65,stripHeight*(.52+.75*depth)):stripHeight;
  ctx.globalAlpha=Math.pow(1-age,ageFade);
  ctx.drawImage(s.atlas,0,(row.serial%slots)*stripHeight,w,stripHeight,(w-width)/2,depth*historyHeight,width,thickness);
 }

@@ -2,6 +2,43 @@
 let channel;
 try{channel=new BroadcastChannel('avs-audio-v1');}catch{}
 let context,stream,source,fft,detail,wave,bins,details,request=0,stereo,sourceType;
+const pcmHost=crypto.randomUUID?.();
+// Each reader has a short lease and acknowledges its own queue. A stalled
+// renderer skips frame indices without blocking other readers or capture.
+const pcmClients=new Map();
+let unsubscribePCM;
+function closePCM(reader){
+  const client=pcmClients.get(reader);
+  if(!client)return;
+  client.channel.close();
+  pcmClients.delete(reader);
+  if(!pcmClients.size){unsubscribePCM?.();unsubscribePCM=null;}
+}
+function listenPCM(reader){
+  if(!/^[a-f0-9-]{36}$/.test(reader)||!window.AntesePCM)return;
+  let client=pcmClients.get(reader);
+  if(!client){
+    const channel=new BroadcastChannel('avs-antese-pcm-v1:'+reader);
+    client={channel,sent:0,ack:0};
+    pcmClients.set(reader,client);
+    channel.onmessage=({data})=>{
+      if(data?.type==='stop')closePCM(reader);
+      if(data?.type==='ack'&&Number.isInteger(data.sequence)&&data.sequence>client.ack&&data.sequence<=client.sent){
+        client.ack=data.sequence;
+      }
+    };
+  }
+  client.expires=performance.now()+5000;
+  unsubscribePCM??=window.AntesePCM.subscribe(chunk=>{
+    for(const client of pcmClients.values()){
+      if(client.sent-client.ack>=8)continue;
+      client.channel.postMessage({type:'chunk',sequence:++client.sent,chunk});
+    }
+  },status=>{
+    for(const client of pcmClients.values())client.channel.postMessage({type:'status',status});
+  });
+  client.channel.postMessage({type:'status',status:window.AntesePCM.status});
+}
 // The opener can read the selected audio track without broadcasting raw audio or screen video.
 window.putsCaptureAudioTrack=()=>stream?.getAudioTracks()[0];
 const stateLabel=document.getElementById('state');
@@ -37,7 +74,7 @@ function showError(message=''){
 function status(){
   const track=stream?.getAudioTracks()[0];
   const active=!!track && track.readyState==='live';
-  return {type:'state',active,running:context?.state==='running',muted:!!track?.muted,sourceType:active?sourceType:null};
+  return {type:'state',active,running:context?.state==='running',muted:!!track?.muted,sourceType:active?sourceType:null,pcmHost};
 }
 function announce(){
   const state=status();
@@ -58,7 +95,7 @@ function announce(){
 }
 const analysisStatus={},liveAnalysis=createLiveAnalysis(analysisStatus);
 let lastSample=0;
-function release(){liveAnalysis.stop();if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;source?.disconnect();source=null;}
+function release(){liveAnalysis.stop();window.AntesePCM?.setLocal();if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;source?.disconnect();source=null;}
 function stop(){request++;release();showError();announce();}
 async function start(mic,preferredSurface){
   const report=result=>channel?.postMessage({type:'capture-result',mic:!!mic,result});
@@ -95,6 +132,7 @@ async function start(mic,preferredSurface){
     stereo ||= new StereoAnalysis(context);stereo.connect(nextSource);
     release();
     stream=captured;source=nextSource;
+    window.AntesePCM?.setLocal(context,source,{tracks:audioTracks});
     const surface=captured.getVideoTracks()[0]?.getSettings().displaySurface;
     sourceType=mic?'mic':Object.hasOwn(sourceDetails,surface)?surface:'shared';
     const current=stream;
@@ -117,6 +155,10 @@ if(channel)channel.onmessage=({data})=>{
   }
   if(data.type==='stop'){stop();return;}
   if(data.type==='resume'){context?.resume().catch(()=>{});return;}
+  if(data.type==='antese-pcm-listen'){
+    if(pcmHost&&data.host===pcmHost&&typeof data.reader==='string')listenPCM(data.reader);
+    return;
+  }
   if(data.type!=='sample')return;
   const state=status();
   if(!state.active){channel.postMessage(state);return;}
@@ -135,6 +177,7 @@ if(channel)channel.onmessage=({data})=>{
 };
 const monitorWave=new Float32Array(512);
 setInterval(()=>{
+  for(const [reader,client] of pcmClients)if(client.expires<performance.now())closePCM(reader);
   if(lastSample&&performance.now()-lastSample>2000){
     liveAnalysis.stop();lastSample=0;
   }
@@ -152,5 +195,5 @@ document.getElementById('share').onclick=()=>selectSource(false);
 document.getElementById('mic').onclick=()=>selectSource(true);
 stopButton.onclick=stop;
 resumeButton.onclick=()=>{showError();context?.resume().catch(error=>showError(error.message));};
-window.addEventListener('pagehide',stop);
+window.addEventListener('pagehide',()=>{stop();for(const reader of pcmClients.keys())closePCM(reader);});
 announce();

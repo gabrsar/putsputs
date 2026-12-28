@@ -37,6 +37,32 @@ The **FFT Playground** reference script (`presets/fft-playground.js`) provides a
 Ace loads from its CDN. Legacy sketches load p5.js on demand. DM Sans and Space Grotesk are self-hosted
 under their SIL Open Font Licenses in assets/fonts/.
 
+## Radio directory
+
+The country filter initially uses the explicit region in the browser locale.
+If there is no region it starts worldwide. Country and genre each accept
+multiple choices. Matches use any selected country and any selected genre.
+No IP lookup or location permission is needed. [Twemoji Country Flags](https://github.com/talkjs/country-flag-emoji-polyfill)
+is served locally with [its license](assets/fonts/twemoji-country-flags-LICENSE.md).
+
+Opening Radios dynamically loads the directory module and country lists from [Radio Browser](https://api.radio-browser.info/)
+and [IPRD](https://iprd-org.github.io/iprd/data_files/). The browser combines
+the selected country's IPRD playlist with local picks and Radio Browser records.
+The scrollable list starts with up to 50 matches and adds up to 50 more
+near the end. It uses cached results before requesting another batch. The
+Show more button remains available for keyboard navigation and retries.
+A + after the count indicates more pages.
+Up to eight recent country lists plus any additional active selections stay in memory.
+No backend, API key or scheduled import is required.
+
+Name searches filter locally and, after 400 ms with at least three characters,
+send the query and selected country to Radio Browser for matches in batches of 50.
+The count reflects matching entries. Playback depends on stream availability,
+browser codec support and CORS permission for Web Audio.
+With the dev server running, `node tests/radio-catalogue-browser.cjs` checks the
+integration in headless Chrome using local fixtures. `node tests/choices-browser.cjs`
+checks the shared pickers in the visualizer, MilkDrop Lab and Instrumentos.
+
 ## MilkDrop Lab
 
 Abra [MilkDrop Lab](http://localhost:7777/lab/) pelo link na biblioteca MilkDrop. As versões válidas salvas no navegador aparecem na biblioteca do PutsPuts sob a coleção MilkDrop. O editor e a biblioteca compartilham o domínio local.
@@ -92,7 +118,13 @@ audio go directly to the recorder without playing through the speakers.
 Pausing the visual or hiding the tab pauses recording.
 
 The recorder targets 30 fps and fits the initial stage into 1920 × 1080
-(1080 × 1920 in portrait). Run `node tests/visual-recorder-browser.cjs` with
+(1080 × 1920 in portrait). While recording, Auto keeps rendering at or below
+the display's native resolution. Manual quality settings stay in effect.
+The recorder uses local IndexedDB storage to reduce memory use on long takes.
+It removes each temporary entry after reading the file reference and keeps
+new data in memory if storage is unavailable.
+
+Run `node tests/visual-recorder-browser.cjs` with
 the development server running to check MP4 and WebM downloads and the
 unavailable state in Chrome.
 

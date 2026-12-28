@@ -138,6 +138,8 @@ html:not([data-intro]) body[data-mode=play]:has(#play-panel:not([hidden])){
 #control-studio .cs-grid button[aria-pressed=true]{color:#d9d1ff}
 #control-studio .cs-grid button:has(svg,.cs-swatch){flex-direction:column}
 #control-studio .cs-grid button svg{width:24px;height:24px}
+#control-studio .cs-grid.cs-icons{gap:4px}
+#control-studio .cs-grid.cs-icons button{flex:1 0 40px;padding:6px}
 #control-studio .cs-swatch{width:100%;height:26px;border-radius:4px}
 #control-studio .cs-gallery{display:grid;grid-template-columns:repeat(4,minmax(0,1fr))}
 #control-studio .cs-gallery:not(.cs-saturn-trips){grid-template-columns:repeat(auto-fit,minmax(min(100%,100px),1fr))}

@@ -40,6 +40,36 @@
    name:'Fósforo (Ignição)',genre:'Trilha original do PutsPuts',
    author:'Composição de Gabriel Saraiva',duration:64,file:'./assets/audio/fosforo-ignicao.mp3',loop:true
   },
+  'sem-chao':{
+   name:'Sem chão',genre:'Acid techno',duration:67.25,
+   author:'PutsPuts · Sound',file:'./assets/audio/sem-chao.mp3'
+  },
+  'contramao':{
+   name:'Contramão',genre:'Rave · breakbeat',duration:70.9,
+   author:'PutsPuts · Sound',file:'./assets/audio/contramao.mp3'
+  },
+  'mau-contato':{
+   name:'Mau contato',genre:'Eletrônica experimental',duration:61.2,
+   author:'PutsPuts · Sound',file:'./assets/audio/mau-contato.mp3'
+  },
+  'ferrugem-eletrica':{
+   name:'Ferrugem elétrica',genre:'Country blues · cyber bass',duration:70.56,
+   author:'PutsPuts · Sound',file:'./assets/audio/ferrugem-eletrica.mp3'
+  },
+  'primeiro-contato':{
+   name:'Primeiro contato',genre:'Ficção científica',duration:76.35,
+   author:'PutsPuts · Sound',file:'./assets/audio/primeiro-contato.mp3'
+  },
+  'o-ultimo-degrau':{
+   name:'O último degrau',genre:'Música de câmara',duration:74.99,
+   author:'PutsPuts · Sound',file:'./assets/audio/o-ultimo-degrau.mp3'
+  },
+  'grieg-mountain-king':{
+   name:'Grieg · In the Hall of the Mountain King',genre:'Peer Gynt · Op. 46, IV',duration:144.768979,
+   author:'Edvard Grieg · Redução do PutsPuts',
+   license:'Obra em domínio público · amostras CC0',source:'https://imslp.org/wiki/Peer_Gynt_Suite_No.1,_Op.46_(Grieg,_Edvard)#IMSLP912194',
+   credit:'Edvard Grieg · Execução virtual do PutsPuts com instrumentos VSCO 2 CE (CC0)',file:'./assets/audio/grieg-mountain-king.mp3'
+  },
   'see-sound':{
    name:'Twinkle Twinkle Little Star',translate:true,
    author:'Alan Sim · transcrição',duration:23.928163,preview:false,

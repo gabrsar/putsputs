@@ -200,8 +200,9 @@ const url='http://localhost:7777/';
   const preview=options.locator('button').first();
   const lens=page.locator('.effect-switch[data-field="tubeAstigmatism"]');
   await preview.waitFor();
-  assert.equal(await page.locator('#model-picker .variant-choice').count(),31);
-  assert.equal(await page.locator('#model-picker .instrument-style').count(),4);
+  // Fenolite adds one family and four board views to the fluorescent instruments.
+  assert.equal(await page.locator('#model-picker .variant-choice').count(),32);
+  assert.equal(await page.locator('#model-picker .instrument-style').count(),8);
   assert.equal(await options.locator('img').count(),0);
   assert(await preview.locator('svg').isVisible());
   assert(await lens.isVisible());

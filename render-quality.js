@@ -69,6 +69,9 @@ function createRenderQuality(qualityControl,libraryDialog,a){
   const prefix=key+'|'+code.length+'|'+hash+'|';
   const choices=look.fields?.filter(f=>(f.options||f.step===1)&&f.name.startsWith('uniform:'))??[];
   const previous=new Array(choices.length);
+  // A measuring instrument draws controls and text into its 2D host.
+  // Drop supersampling and then cadence before making labels subpixel.
+  const readable=code.includes('// @putsputs-readable-canvas');
   let model,active,mode;
   return function sync(p,force=false){
    const current=look.options?.value??0,quality=qualityControl?.value;
@@ -85,10 +88,10 @@ function createRenderQuality(qualityControl,libraryDialog,a){
    if(profiles.size>64)profiles.delete(profiles.keys().next().value);
    if(renderer)renderer.qualityProfile=active;
    rain=code.includes('// @optics shader-symbol-rain')&&quality==='auto';
-   reset(p,initialPixels,active,bytes,kind);
+   reset(p,initialPixels,active,bytes,kind,readable);
   };
  }
- function reset(p,initialPixels=Infinity,qualityProfile,bytes=0,kind=false){
+ function reset(p,initialPixels=Infinity,qualityProfile,bytes=0,kind=false,readable=false){
   notified=false;changedAt=undefined;restoreScale=restoreRain=0;
   a.internalResolutionCut=false;
   a.rainLimit=rain?120:undefined;
@@ -99,7 +102,7 @@ function createRenderQuality(qualityControl,libraryDialog,a){
   const area=Math.max(1,p.width*p.height);
   scaleLimit=Math.min(Math.max(2,native),Math.sqrt(3840*2160/area));
   if(bytesPerPixel)scaleLimit=Math.min(scaleLimit,Math.sqrt(budget/(bytesPerPixel*area)));
-  scaleFloor=Math.min(.25,scaleLimit);
+  scaleFloor=Math.min(readable?1:.25,scaleLimit);
   autoScale=Math.max(scaleFloor,Math.min(native,scaleLimit,Math.sqrt(initialPixels/area)));
   cadence=limitedMs=detailWait=0;retryCadence=6000;probingCadence=false;
   reason='initial';shortest=Infinity;longest=0;detailLimit=3;
@@ -169,6 +172,14 @@ function createRenderQuality(qualityControl,libraryDialog,a){
   }
   const automatic=qualityControl?.value==='auto';
   if(!automatic&&!nativeShader)return;
+  // Keep the encoder's GPU headroom instead of probing supersampling above
+  // the display's native resolution. Resume normal probing after recording.
+  const ceiling=automatic&&window.VisualRecorder?.active?
+   Math.min(scaleLimit,Math.max(1,window.devicePixelRatio||1)):scaleLimit;
+  if(automatic&&autoScale>ceiling){
+   autoScale=ceiling;
+   probeBase=fastFrameTime=0;
+  }
   if(qualityWarmup>0){qualityWarmup-=ms;return;}
   // Average complete frames to tolerate isolated missed refreshes.
   delivered+=frames;sampleMs+=ms;sampleFrames++;shortest=Math.min(shortest,ms);longest=Math.max(longest,ms);
@@ -249,11 +260,11 @@ function createRenderQuality(qualityControl,libraryDialog,a){
   }else if(detailLimit<3&&autoScale>=1){
    // Restore native detail before spending any surplus on supersampling.
    probeBase=0;return;
-  }else if(fastFrameTime>=1800&&autoScale<scaleLimit){
+  }else if(fastFrameTime>=1800&&autoScale<ceiling){
    // Approach the last slow scale from below, then wait before retesting it.
    if(!retryMs)failedScale=Infinity;
-   const next=Math.min(scaleLimit,autoScale*1.2,(autoScale+failedScale)/2);
-   if(next<autoScale*1.04&&next!==scaleLimit)return;
+   const next=Math.min(ceiling,autoScale*1.2,(autoScale+failedScale)/2);
+   if(next<autoScale*1.04&&next!==ceiling)return;
    probeBase=autoScale;autoScale=next;reason='scale-up';
   }else{probeBase=0;return;}
   shaderTier=Math.min(detailLimit,scaleTier());

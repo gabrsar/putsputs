@@ -66,12 +66,15 @@ const languages=['pt-BR','en','zh-CN','hi','es','ar'];
    for(const mode of Object.values(PresetDetails.motionModes))collect(mode);
    const slots=s=>(s.match(/\{\w+\}/g)||[]).sort().join('|');
    const scripts={'zh-CN':/\p{Script=Han}/u,hi:/\p{Script=Devanagari}/u,ar:/\p{Script=Arabic}/u};
-   // Aurum Vivo and the VFD faceplate model names are part of the artwork.
+   // Explicitly check names that stay in the original script in all locales.
+   const fixedNames=new Set(['Reprise','Fenolite','THE FACTORY MUST GROW','Overload','Black Box','Crossfire',
+     'OSC / Afterimage','Antese','Ícaro + VFD','Legacy Software','Comic Sans']);
    const faceplate=/^(?:Aurum Vivo|Blue 14|DIN 80|DSP 90|Dual 88|Fan 78|Mini 5|Prism 70|Quartz 50|RX 90|Red X|Scope 76|Silver 80|Torre 10|Trilogy 19|UX 46|VFD)$/;
    const portuguese=/[ãõç]|\b(?:velocidade|escolha|você|desenho|duração|quando|efeito|tamanho|sem alterar|neste estilo|mude|dois|movimento)\b/i;
    function verify(lang,key,value){
     if(!value?.trim()){issues.add(lang+' empty '+key);return;}
     check(slots(value)===slots(key),lang+' interpolation '+key);
+    if(fixedNames.has(key)){check(value===key,lang+' changed name '+key);return;}
     if(lang==='pt-BR'||faceplate.test(key))return;
     if(scripts[lang])check(scripts[lang].test(value),lang+' missing script '+key);
     if(value===key&&!(lang==='en'&&key==='Tapestry 2 · Wow!')){

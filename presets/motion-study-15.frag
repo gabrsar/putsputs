@@ -19,7 +19,11 @@ precision highp int;
 // @element-color 245
 uniform vec3 iResolution;
 uniform float iTime;
-uniform sampler2D iAudio;
+uniform vec4 iTraceLR[33];
+uniform float trackFloor; // @slider 0 1 0.01 1
+uniform float trackCeiling; // @slider 0 1 0.01 0
+uniform float trackShake; // @slider 0 1 0.01 0
+uniform float trackParticles; // @slider 0 1 0.01 0
 uniform vec4 iLook;
 uniform vec4 iPulseTint; // dominant frequency RGB + attack envelope
 uniform float espessura; // @slider 0.45 2 0.01 1
@@ -32,43 +36,30 @@ uniform float bassScale; // @slider 0 3 0.05 1
 uniform float midSwing; // @slider -3 3 0.05 1
 out vec4 color;
 
-// Motion Studies. Each numbered section defines a complete scene. The host integrates tempo and smooths the three bands.
+// Two light trails on opposite sides of the same ring. The head reads
+// the newest sample. xy = signed waveform, zw = absolute L/R peaks.
 const float TAU=6.2831853;
+const float stepA=2.54/32.;
 float t,px,low,mid,high;
 float sat(float x){return clamp(x,0.,1.);}
 float sq(float x){return x*x;}
+float bell(float d){return 1./(1.+d*d);}
 float hash(vec2 p){
   vec3 q=fract(p.xyx*vec3(.1031,.11369,.13787));
   q+=dot(q,q.yzx+19.19);
   return fract((q.x+q.y)*q.z);
 }
-float band(float u){return audioAmount*texture(iAudio,vec2(.004+.54*sq(fract(u)),.5)).r;}
-mat2 rot(float a){float c=cos(a),s=sin(a);return mat2(c,s,-s,c);}
-float pulse(float a){return .5+.5*cos(a);}
-float bell(float d){return 1./(1.+d*d);}
-float repeatDist(float x){return abs(fract(x+.5)-.5);}
-// Integrate a narrow periodic stroke over the pixel, including partial periods.
-float coverage(float x,float width,float footprint){
-  float w=min(.48,width*espessura);
-  float dx=max(.0001,footprint);
-  vec2 q=x+w+vec2(-.5,.5)*dx;
-  vec2 area=floor(q)*2.*w+min(fract(q),vec2(2.*w));
-  return sat((area.y-area.x)/dx);
-}
-// Screen-space stroke for disconnected paths where adjacent fragments may
-// belong to different primitives. Do not take derivatives across those seams.
-float stroke(float d,float halfWidth){
-  float w=halfWidth*espessura;
-  return sat((w-abs(d))/px+.5)*min(1.,2.*w/px);
-}
-// Two pens run round opposite sides of a standing wave on a tilted ring.
-// Project the wave and its virtual image in the floor through the same lens.
-vec3 s15point(float a,float height){
-  float z=1./(1.-.602*cos(a));
-  return vec3(.974*sin(a),height*(1.+cos(5.*a-.72))-.273,1.)*z;
+
+vec3 pointOnRing(vec2 dir,int channel,int j){
+  float z=1./(1.-.602*dir.x);
+  float v=iTraceLR[j][channel];
+  float peak=iTraceLR[j][channel+2];
+  float y=iLook.x<.5 ? tanh(5.6*v) : 2.*(1.-exp(-2.6*peak))-1.;
+  y*=.26*min(1.,audioAmount/.8);
+  return vec3(.974*dir.y*z,.075+(y-.075)*z,z);
 }
 
-vec3 s15dye(float age){
+vec3 dye(float age){
   vec3 c=mix(vec3(.07,.79,1.),vec3(.12,.25,1.),smoothstep(.035,.215,age));
   c=mix(c,vec3(.72,.014,1.),smoothstep(.165,.46,age));
   c=mix(c,vec3(1.,.055,.28),smoothstep(.40,.79,age));
@@ -77,132 +68,125 @@ vec3 s15dye(float age){
   return mix(c,vec3(1.,.055,.27),smoothstep(1.50,2.20,age));
 }
 
-float s15fade(float age){
-  return 1.-smoothstep(1.97,2.54,age);
+float segment(vec2 p,vec2 a,vec2 b){
+  vec2 v=b-a;
+  return sat(dot(p-a,v)/max(1e-10,dot(v,v)));
+}
+
+// In the upper half, flip the geometry as well as the viewer. Both
+// surfaces use the same projection, contact glow and depth-dependent blur.
+vec3 reflection(vec2 p,vec3 a,vec3 b,float side,float age,float id){
+  vec2 plane=(.075*(1.-vec2(a.z,b.z))) * side+.273*vec2(a.z,b.z);
+  vec2 gap=plane-side*vec2(a.y,b.y);
+  vec2 ma=vec2(a.x,plane.x+gap.x),mb=vec2(b.x,plane.y+gap.y);
+  float u=segment(p,ma,mb);
+  vec2 d=p-mix(ma,mb,u);
+  float height=mix(gap.x,gap.y,u);
+  float blur=.012+.42*height+.28*abs(d.y);
+  float z=mix(a.z,b.z,u);
+  float light=bell(length(d*vec2(1.13,.86))/blur)*(.11/(.065+blur))*(.30+.44*z);
+  float streak=bell(d.y/(.012+.12*abs(d.x)))*bell(d.x/.22)*bell(height/.045);
+  float lag=max(0.,age+(u-.5)*stepA);
+  vec3 tint=elementColor(id,dye(lag),id>.5);
+  return ((tint+vec3(.25)*bell(height/.04))*light+tint*.42*streak)
+        *(1.-smoothstep(1.90,2.54,lag));
 }
 
 vec3 scene15(vec2 p){
   float framing=max(1.,1.365*iResolution.y/iResolution.x);
-  p=p*framing-vec2(.011,-.003);
-  float aa=px*framing;
-  float head=trackHeadOffset+mod(t,2.50)*TAU*.20+trackHeadWobble*sin(trackHeadRate*t);
-  float headCycle=mod(floor(t/2.50),2.);
-  float height=.244*(1.+.035*low);
-  float gloss=1.32+.18*mid;
-  float pen=espessura;
-  vec3 veil=vec3(0.),mirror=vec3(0.),wire=vec3(0.),fog=vec3(0.);
-  float floorMask=smoothstep(.035,.30,-p.y);
-  const float stepA=TAU*.05;
-  vec3 a=s15point(.144,height);
-  for(int j=0;j<20;j++){
-    float base=.144+stepA*float(j);
-    vec3 b=s15point(base+stepA,height);
-    vec2 chord=b.xy-a.xy;
-    float l2=dot(chord,chord);
-    float u=sat(dot(p-a.xy,chord)/l2);
-    float d=length(p-a.xy-u*chord);
-    float age=mod(head-base-.5*stepA,TAU*.5);
-    age-=age>2.82 ? TAU*.5:0.;
-    float hueId=mod(headCycle-floor((head-base-.5*stepA+.60)/(TAU*.5)),2.);
-    vec3 haze=elementColor(hueId,s15dye(age),hueId>.5)*s15fade(age)*smoothstep(-.18,.18,age);
-    vec3 source=s15point(base+.5*stepA,height);
-    vec2 v=p-source.xy;
-    float r=.30+.086*source.z;
-    veil+=haze*(.465*sqrt(l2)*source.z/sq(1.+dot(v,v)/(r*r)));
-
-    if(d<.31){
-      // The chord seeds an orthogonal projection onto the continuous curve.
-      float angle=base+u*stepA;
-      for(int k=0;k<3;k++){
-        vec3 q=s15point(angle,height);
-        vec2 tangent=(vec2(.974*cos(angle),-5.*height*sin(5.*angle-.72))
-                    -.602*sin(angle)*q.xy)*q.z;
-        angle=clamp(angle+dot(p-q.xy,tangent)/max(.002,dot(tangent,tangent)),base,base+stepA);
+  p*=framing;
+  float aa=px*framing/sceneZoom;
+  float head=trackHeadOffset+mod(t,5.)*TAU*.20+trackHeadWobble*sin(trackHeadRate*t);
+  vec3 veil=vec3(0.),mirror=vec3(0.),wire=vec3(0.),sparks=vec3(0.);
+  float side=p.y>0.?1.:-1.;
+  float surface=side>0.?trackCeiling:trackFloor;
+  float mask=surface*smoothstep(.035,.26,abs(p.y));
+  mat2 advance=mat2(cos(stepA),-sin(stepA),sin(stepA),cos(stepA));
+  for(int ch=0;ch<2;ch++){
+    float id=float(ch);
+    vec2 dir=vec2(cos(head),sin(head))*(1.-2.*id);
+    vec3 q=pointOnRing(dir,ch,0),a=q;
+    vec3 blue=elementColor(id,vec3(.19,.78,1.),ch==1);
+    float delta=length(p-q.xy);
+    wire+=blue*(.60+.25*high)*(bell(delta/.017)+.46*bell(delta/.060));
+    for(int j=0;j<=32;j++){
+      dir=advance*dir;
+      vec3 next=pointOnRing(dir,ch,min(32,j+1));
+      if(j==32)next=q;
+      vec3 b=.5*(q+next);
+      vec2 offset=p-q.xy;
+      // The soft veil needs fewer samples than the thin luminous wire.
+      bool nearTrail=abs(offset.x)<.52;
+      if(!nearTrail && j%3!=1){a=b;q=next;continue;}
+      float age=float(j)*stepA;
+      float fade=1.-smoothstep(1.90,2.54,age);
+      vec3 tint=elementColor(id,dye(age),ch==1)*fade;
+      if(j%3==1){
+        float r=.26+.08*q.z;
+        veil+=tint*(.201*q.z/sq(1.+dot(offset,offset)/(r*r)));
       }
-      float lag=mod(head-angle,TAU*.5);
-      float id=mod(headCycle-floor((head-angle)/(TAU*.5))-step(2.82,lag),2.);
-      if(lag>2.82){angle+=lag-TAU*.5;lag=0.;}
-      vec3 q=s15point(angle,height);
-      float dist=length(p-q.xy);
-      float power=s15fade(lag);
-      float depth=.32+.32*q.z;
-      float radius=pen*(.0010+.00160*q.z)*(.32+.68*power);
-      vec3 tint=elementColor(id,s15dye(lag),id>.5);
-      float core=sat(.5+(radius-dist)/aa)*min(1.,2.*radius/aa);
-      float focus=bell(dist/(radius*1.78+.0009));
-      float light=.59*bell(dist/(.008+.006*q.z))+.32*bell(dist/(.035+.013*q.z));
-      vec3 emissive=tint*light*depth+vec3(.84,.91,.89)*(.60*focus+.69*core)
-                     +tint*(.54*core+.60*focus);
-      wire=max(wire,emissive*power*(1.-smoothstep(.18,.245,dist)));
-    }
-    // The virtual image gets wider with separation from the floor.
-    if(p.y<-.04){
-      vec2 spread=p-vec2(source.x,-.273*source.z-.34);
-      fog+=haze*(.077*source.z/sq(1.+dot(spread,spread)/.46));
-      vec2 ma=vec2(a.x,-.546*a.z-a.y);
-      vec2 mb=vec2(b.x,-.546*b.z-b.y);
-      vec2 diff=mb-ma;
-      float f=sat(dot(p-ma,diff)/dot(diff,diff));
-      float angle=base+stepA*f;
-      float dist=length(p-ma-f*diff);
-      if(dist<.44){
-        for(int k=0;k<2;k++){
-          vec3 q=s15point(angle,height);
-          q.y=-.546*q.z-q.y;
-          vec2 tangent=(vec2(.974*cos(angle),5.*height*sin(5.*angle-.72))
-                      -.602*sin(angle)*q.xy)*q.z;
-          angle=clamp(angle+dot(p-q.xy,tangent)/max(.002,dot(tangent,tangent)),base,base+stepA);
+      if(nearTrail){
+        if(mask>0.){
+          vec3 image=reflection(vec2(p.x,abs(p.y)),a,b,side,age,id);
+          mirror=max(mirror,image*(1.-smoothstep(.32,.52,abs(offset.x))));
         }
-        float n=mod(head-angle,TAU*.5);
-        float id=mod(headCycle-floor((head-angle)/(TAU*.5))-step(2.54,n),2.);
-        float fade=1.;
-        if(n>2.54){
-          fade=smoothstep(2.54,3.06,n);
-          angle+=n-TAU*.5;
-          n=0.;
+        // Quadratic B-splines share endpoints and tangents, even where
+        // the projected ring turns back on itself at the sides.
+        vec2 extent=max(abs(a.xy-q.xy),abs(b.xy-q.xy));
+        if(all(lessThan(abs(offset),extent+vec2(.17)))){
+          float best=1.,along=0.;
+          vec2 from=a.xy;
+          for(int k=1;k<=5;k++){
+            float u=float(k)*.2;
+            vec2 to=mix(mix(a.xy,q.xy,u),mix(q.xy,b.xy,u),u);
+            float f=segment(p,from,to);
+            vec2 d=p-mix(from,to,f);
+            if(dot(d,d)<best){
+              best=dot(d,d);
+              along=u+.2*(f-1.);
+            }
+            from=to;
+          }
+          float dist=sqrt(best);
+          float lag=max(0.,age+(along-.5)*stepA);
+          float strength=1.-smoothstep(1.90,2.54,lag);
+          vec3 hue=elementColor(id,dye(lag),ch==1)*strength;
+          float radius=espessura*(.0011+.00165*q.z)*(.32+.68*strength);
+          float core=sat(.5+(radius-dist)/aa)*min(1.,2.*radius/aa);
+          float focus=bell(dist/(radius*1.78+.0009));
+          float halo=.59*bell(dist/(.008+.006*q.z))+.32*bell(dist/(.035+.013*q.z));
+          vec3 lit=hue*(halo*(.32+.32*q.z)+.54*core+.60*focus)
+                   +vec3(.84,.91,.89)*(.60*focus+.69*core)*strength;
+          wire=max(wire,lit*(1.-smoothstep(.10,.17,dist)));
         }
-        vec3 q=s15point(angle,height);
-        float gap=q.y+.273*q.z;
-        q.y=-.546*q.z-q.y;
-        vec3 tint=elementColor(id,s15dye(n),id>.5);
-        float blur=.006+.43*gap+.32*abs(p.y-q.y);
-        vec2 v=p-q.xy;
-        float d=length(v*vec2(1.13,.86));
-        float intensity=bell(d/blur)*(.106/(.057+blur))*(.28+.43*q.z);
-        vec3 light=(tint+vec3(.28)*bell(gap/.034))*s15fade(n)*fade;
-        mirror=max(mirror,light*intensity*(1.-smoothstep(.28,.42,dist)));
+        if(trackParticles>0.){
+          vec2 seed=vec2(float(j),id);
+          float h=hash(seed+.17),life=fract(t*(.52+.48*h)+hash(seed+.81));
+          vec2 drift=vec2(.28*(h-.5),.13+.23*hash(seed+.43));
+          drift.y*=hash(seed+.29)<.5?-1.:1.;
+          // Let older sparks drift free of rapid oscillations.
+          vec2 origin=q.xy;
+          origin.y=mix(origin.y,.075*(1.-q.z),smoothstep(.15,1.,life));
+          float d=length(p-origin-drift*life);
+          float radius=max(.6*aa,(.0018+.003*h)*q.z);
+          float energy=.32+1.7*high+low+.7*iTraceLR[j][ch+2];
+          sparks+=(tint+.4*fade)*energy*sin(3.14159*life)*(bell(d/radius)+.14*bell(d/(4.*radius)));
+        }
       }
-      if(j%4==2){
-        vec2 v=p-a.xy;
-        float streak=bell(v.y/(.013+.12*abs(v.x)))*bell(v.x/.28);
-        float n=mod(head-base,TAU*.5);
-        float reflectedId=mod(headCycle-floor((head-base)/(TAU*.5)),2.);
-        mirror+=elementColor(reflectedId,s15dye(n),reflectedId>.5)*s15fade(n)*smoothstep(0.,.1,n)
-              *(.46+.33*a.z)*(.18*streak+.58*bell(length(v)/.015));
-      }
+      a=b;q=next;
     }
-    a=b;
   }
-  for(int i=0;i<2;i++){
-    vec3 tip=s15point(head+float(i)*TAU*.5,height);
-    float delta=length(p-tip.xy);
-    float tipId=mod(headCycle+float(i),2.);
-    vec3 blue=elementColor(tipId,vec3(.19,.78,1.),tipId>.5);
-    wire+=blue*(.46+.12*high)*(bell(delta/.017)+.46*bell(delta/.060));
-    vec2 v=p-vec2(tip.x,-.546*tip.z-tip.y);
-    mirror+=blue*.25*bell(length(v*vec2(1.4,1.))/(.045+.28*abs(tip.y+.273*tip.z)));
-  }
-  float shine=smoothstep(.095,.363,-p.y);
-  vec3 base=vec3(trackBackdropR,trackBackdropG,trackBackdropB)+vec3(trackFloorInkR,trackFloorInkG,trackFloorInkB)*shine;
-  base+=fog*shine*(1.+.12*mid);
-  vec3 air=veil*(.62-.19*floorMask);
-  vec3 radiance=base+air+mirror*(floorMask*gloss)+wire;
-  return pow(1.-exp(-1.38*radiance),vec3(1.17,1.11,1.03));
+  vec3 base=vec3(trackBackdropR,trackBackdropG,trackBackdropB);
+  base+=vec3(trackFloorInkR,trackFloorInkG,trackFloorInkB)*mask;
+  vec3 radiance=base+veil*(.62-.16*mask)+mirror*mask*(1.32+.18*mid)+wire+sparks*trackParticles;
+  return pow(1.-exp(-1.38*max(radiance,vec3(0.))),vec3(1.17,1.11,1.03));
 }
 void main(){
  px=2./iResolution.y;t=iTime;
  low=iLook.y*audioAmount;mid=iLook.z*audioAmount;high=iLook.w*audioAmount;
  vec2 p=(gl_FragCoord.xy-.5*iResolution.xy)*px;
+  float kick=trackShake*(.026*low*low+.035*audioAmount*iPulseTint.a);
+  p+=kick*vec2(sin(71.*t)+.43*sin(117.*t),cos(57.*t)+.38*sin(93.*t));
   p /= sceneZoom;
   vec3 sound=iLook.yzw*audioAmount;
   float radius=length(p);
@@ -222,6 +206,6 @@ void main(){
   else if(!dynamicColors() && Arranjo>1.5)lit=.32*lit+.68*gleam*mix(vec3(.72,.08,.43),vec3(1.,.76,.42),gleam);
   color.rgb=lit+sound.z*gleam*(1.-lit)*.36;
   float pulseLight=gleam;
-  float tintWeight=pulseColor*audioAmount*iPulseTint.a*smoothstep(.025,.52,pulseLight);
+  float tintWeight=.52*pulseColor*audioAmount*iPulseTint.a*smoothstep(.025,.52,pulseLight);
   if(!dynamicColors())color.rgb=mix(color.rgb,iPulseTint.rgb*pulseLight,tintWeight);
 }

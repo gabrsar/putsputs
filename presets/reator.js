@@ -803,19 +803,19 @@ function dump(){
  const start=x+w*.32,step=(end-start)/8;
  seg(anchor,cy+h,anchor,yy,red,2);seg(anchor,yy,start,yy,red,2);
  writingHead(anchor,cy+h,7,1);
- const bits=digits(val,1),path=new Path2D(),mid=H*.734,range=H*.063,amp=range*val/255;
+ const bits=digits(val,1),path=new Path2D(),mid=H*.734,amp=H*.063;
  const text=readout(val),wide=m.base===1;
  type(['HEX','BIN','DEC'][m.base]+'  /  '+String(col+1).padStart(2,'0'),x,yy,22,steel);
  type(text,x,mid,min(w*(wide?.058:.13),H*.145),white,'left',600);
- type('0x'+digits(val,0)+'  '+bits.slice(0,4)+' '+bits.slice(4)+'  '+digits(val,2),x,mid+range*1.4,port?14:19,red);
+ type('0x'+digits(val,0)+'  '+bits.slice(0,4)+' '+bits.slice(4)+'  '+digits(val,2),x,mid+amp*1.4,port?14:19,red);
  for(let i=0;i<8;i++){
   const xx=start+i*step,b=Number(bits[i]),y=mid+(b?-1:1)*amp;
   if(i)path.lineTo(xx,y);
   else path.moveTo(xx,y);
   path.lineTo(xx+step,y);
-  seg(xx,yy+12,xx,mid+range+38,'#363334',1);
+  seg(xx,yy+12,xx,mid+amp+38,'#363334',1);
   type(bits[i],xx+step*.5,yy,port?20:23,b?white:steel,'center');
-  if(b)box(xx+5,mid+range+20,step-11,6,red);
+  if(b)box(xx+5,mid+amp+20,step-11,6,red);
  }
  beam(path,red,7,.7);beam(path,white,2.4);
  const scan=clamp(shift),u=(floor(scan*8)+.5)/8;

@@ -5,8 +5,10 @@
   const lastStarts = new Map();
   const params = new URLSearchParams(location.search);
   const openingTrack = window.PutsOnboarding?.track;
-  const requestedTrack = window.PutsOnboarding?.active ? openingTrack
-    : params.get('track') || (params.get('preset') === 'see-sound' ? 'see-sound' : null);
+  const repriseTrack = 'visual-huricane'; // See Your Music - Demo
+  const preset = params.get('preset');
+  const defaultTrack = preset === 'reprise' ? repriseTrack : preset === 'see-sound' ? 'see-sound' : null;
+  const requestedTrack = window.PutsOnboarding?.active ? openingTrack : params.get('track') || defaultTrack;
   function randomSample(){
     let previous;
     try { previous = localStorage.getItem('puts-last-sample'); } catch {}
@@ -43,6 +45,31 @@
   let sampleSession=null;
   const fadeSeconds = .45;
   const transition = createPauseTransition();
+  // Only the controlled player output may be auditioned. Mic and remote
+  // capture never use this insert. Leave analysers and volume untouched.
+  let insert;
+  function removeInsert(){
+    if (!insert) return;
+    const {node, rack} = insert;
+    insert = null;
+    node.disconnect(rack.input);
+    rack.output.disconnect(outputGain);
+    node.connect(outputGain);
+    rack.dispose();
+  }
+  function audition(create){
+    if (!transition.input || mode !== 'live' || !source || !outputGain || insert) return null;
+    return installInsert(create(context));
+  }
+  function installInsert(rack){
+    const node = source;
+    node.disconnect(outputGain);
+    node.connect(rack.input);
+    rack.output.connect(outputGain);
+    insert = {node,rack};
+    return {rack, close(){ if (insert?.rack === rack) removeInsert(); },
+      get connected(){ return insert?.rack === rack; }};
+  }
   let pausedBySpace = false, showAudioInvite = true;
   // Once a source is chosen, keep the track name in the picker, even for a sample.
   let pickedAudio = false;
@@ -66,7 +93,7 @@
   let stagePreview, volumeChosen=false, invitePending=!window.PutsOnboarding?.active;
   // Keep the preview on one media element so switching to Web Audio never restarts the song.
   function inviteAudio(pointer){
-    if(stageMute.hidden||paused||transition.pausing||volumeChosen||window.PutsOnboarding?.active||!preview)return;
+    if(kind!=='preview'||stageMute.hidden||paused||transition.pausing||volumeChosen||window.PutsOnboarding?.active||!preview)return;
     const audio=new Audio(tracks[trackKey].file || './assets/audio/'+trackKey+'.mp3');
     audio.volume=.01;
     if(audio.volume>.011)return;
@@ -193,19 +220,22 @@
     if (button.getAttribute('aria-label') !== label) button.setAttribute('aria-label', label);
   }
 
+  const usesPreviewClock = () => kind === 'preview' || kind === 'synthetic';
+
   function duration() {
-    if (kind === 'preview') return preview?.duration || tracks[trackKey]?.duration || 0;
+    if (usesPreviewClock()) return preview?.duration || tracks[trackKey]?.duration || 0;
     if (media && Number.isFinite(media.duration)) return media.duration;
     return tracks[trackKey]?.duration || 0;
   }
 
   function time() {
-    if (kind === 'preview') {
-      if (tracks[trackKey]?.preview === false) return 0;
-      if(!preview)return 0;
+    if (usesPreviewClock()) {
+      if (!preview) return 0;
+      const elapsed = position + (paused ? 0 : (performance.now() - clock) / 1000);
+      if (kind === 'synthetic') return elapsed % preview.duration;
       const bed=stagePreview?.audio||window.PutsOnboarding?.bed;
       if(bed&&!bed.paused&&bed.currentTime>0)return bed.currentTime;
-      return Math.min(duration(), position + (paused ? 0 : (performance.now() - clock) / 1000));
+      return Math.min(duration(), elapsed);
     }
     return media?.currentTime || 0;
   }
@@ -291,7 +321,10 @@
     const offerExample = Boolean(initialKey) && mode === 'silence' && !starting && !window.remoteAudio?.waitingForHost;
     // The central invitation is only for the first silent preview. All paused
     // sessions, including restored tabs, resume from the stage or audio controls.
-    stageMute.hidden = !showAudioInvite || isPaused || silentVisual() ||
+    // Keep the normal audio button for the interactive atlas. A second
+    // invitation over its plot would also start hover audio during inspection.
+    const inspecting = $('preset').value === 'file:presets/antese.js' && kind === 'preview';
+    stageMute.hidden = !showAudioInvite || isPaused || silentVisual() || inspecting ||
       !(offerExample || (kind === 'preview' && canUnmute));
     if(stagePreview&&(stageMute.hidden||paused))stagePreview.release().pause();
     const externalSource = mode === 'remote' ? window.remoteAudio?.connected : Boolean(stream);
@@ -384,6 +417,7 @@
   }
 
   function syncLayers() {
+    if (layers.size) window.AntesePCM?.setLocal(context,transition.input,{media:[...layers.values()].map(layer=>layer.audio)});
     trackKey = layers.keys().next().value;
     media = layers.get(trackKey)?.audio;
     for (const layer of layers.values()) {
@@ -476,6 +510,7 @@
   }
 
   function onDisconnect() {
+    removeInsert();
     delete pulse.dataset.action;
     transition.disconnect();
     pausedBySpace = false;
@@ -511,13 +546,81 @@
     starting = false;
   }
 
+  // A media element can have only one Web Audio source. Hand it and the
+  // low-pass filter to the player when the quiet welcome becomes live.
+  const introBeds=new WeakMap();
+  function prepareIntroBed(element,volume){
+    try{
+      const AudioEngine=window.AudioContext||window.webkitAudioContext;
+      context??=new AudioEngine();
+      const filter=context.createBiquadFilter();
+      filter.type='lowpass';
+      filter.frequency.value=300;
+      filter.Q.value=-3;
+      const input=context.createMediaElementSource(element);
+      // Use Web Audio for level control even when the browser locks media volume.
+      const level=context.createGain();
+      level.gain.value=volume;
+      const panner=context.createStereoPanner?.();
+      const output=panner??filter;
+      input.connect(filter);
+      if(panner)filter.connect(panner);
+      output.connect(level).connect(context.destination);
+      const bed={
+        input,filter,level,panner,output,
+        place(x,y){
+          const now=context.currentTime;
+          panner?.pan.setTargetAtTime(.32*x,now,.11);
+          // Explore a little more of the mids without losing the muffled sound.
+          filter.frequency.setTargetAtTime(300+y*(y>0?220:80),now,.11);
+        },
+        get playing(){return !element.paused&&context.state==='running';},
+        play(){return Promise.all([context.resume(),element.play()]);},
+        detach(){input.disconnect();output.disconnect();level.disconnect();}
+      };
+      introBeds.set(element,bed);
+      return bed;
+    }catch{
+      // Leave the silent preview running until a gesture can start Web Audio.
+      return null;
+    }
+  }
   function connectMedia(element) {
     media = element;
-    connectSource(context.createMediaElementSource(element));
+    const bed=introBeds.get(element);
+    connectSource(bed?.input??context.createMediaElementSource(element),element);
+    if(bed){
+      introBeds.delete(element);
+      // Filter the speakers only. The analysers keep the full spectrum.
+      const {filter,output,panner}=bed;
+      const effect=installInsert({input:filter,output,dispose(){
+        clearTimeout(bed.timer);
+        if(panner)filter.disconnect(panner);
+      }});
+      return (now,seconds)=>{
+        for(const param of [filter.frequency,panner?.pan]){
+          if(!param)continue;
+          const value=param.value;
+          param.cancelScheduledValues(now);
+          param.setValueAtTime(value,now);
+        }
+        panner?.pan.linearRampToValueAtTime(0,now+seconds);
+        filter.frequency.exponentialRampToValueAtTime(context.sampleRate/2,now+seconds);
+        // The wall clock can run ahead of the audio render thread. Leave the
+        // fully open filter connected until the last ramp block has played.
+        const finish=()=>{
+          const left=now+seconds-context.currentTime;
+          if(left<0)effect.close();
+          else bed.timer=setTimeout(finish,Math.max(16,left*1000));
+        };
+        bed.timer=setTimeout(finish,seconds*1000+16);
+      };
+    }
   }
 
-  function connectSource(input) {
+  function connectSource(input, element) {
     source = transition.connect(input);
+    if (element) window.AntesePCM?.setLocal(context,input,{media:[element]});
     source.connect(analyser);
     source.connect(detailAnalyser);
     stereoAnalysis.connect(source);
@@ -684,15 +787,19 @@
       if (ticket !== generation || standby || transition.pausing) return;
       return liveExample(adjacentExample(1), 0, isMuted(), trackKeys.length);
     };
-    connectMedia(element);
+    const reveal=connectMedia(element);
     element.volume=1;
     if(!introMedia)element.src = tracks[key].file || './assets/audio/' + key + '.mp3';
+    return reveal;
   }
 
   async function liveExample(key, seek = 0, keepMuted = false, attempts = 1, fadeSeconds = 0, introMedia = null, autoplay = null) {
     if (!Object.hasOwn(tracks, key)) return;
     window.putsMetrics?.request(autoplay?'auto':'example');
     const intro = window.PutsOnboarding;
+    // Include playback startup in the welcome fade, just like the visual veil.
+    const welcomeBed=introBeds.get(introMedia);
+    const revealEnd=welcomeBed?performance.now()+fadeSeconds*1000:null;
     // The welcome bed becomes the demo, so its pending preview analysis still applies.
     const introLoad = intro?.active && introMedia && kind === 'preview' && key === trackKey && key === intro.track
       ? previewLoad : null;
@@ -715,8 +822,8 @@
         introSample=null;
       }
       const element = introMedia || new Audio();
-      const initialGain = introMedia && !element.paused ? element.volume : 0;
-      prepareExample(element, key, ticket, introMedia);
+      const initialGain = introMedia && !element.paused ? welcomeBed?.level.gain.value??element.volume : 0;
+      const reveal=prepareExample(element, key, ticket, introMedia);
       if(fadeSeconds)outputGain.gain.setValueAtTime(initialGain,context.currentTime);
       if (seek > 0) element.currentTime = seek;
       const playing = element.play();
@@ -737,7 +844,10 @@
       if(fadeSeconds){
         const now=context.currentTime;
         outputGain.gain.setValueAtTime(initialGain,now);
-        outputGain.gain.linearRampToValueAtTime(isMuted()?0:volume,now+fadeSeconds);
+        // Keep a short de-click ramp even if the entire reveal elapsed while buffering.
+        const remaining=revealEnd==null?fadeSeconds:Math.max(.03,(revealEnd-performance.now())/1000);
+        outputGain.gain.linearRampToValueAtTime(isMuted()?0:volume,now+remaining);
+        reveal?.(now,remaining);
       }
       mode = 'live';
       window.putsMetrics?.connected(autoplay?'auto':'example');
@@ -769,7 +879,7 @@
   }
 
   async function startPreview(seek = 0, preserveRemote = false) {
-    if (!initialKey || mode === 'remote' || window.remoteAudio?.waitingForHost) return;
+    if (!initialKey || mode === 'remote' || (window.remoteAudio?.waitingForHost && !preserveRemote)) return;
     disconnect({preserveRemote});
     const ticket = generation;
     kind = 'preview';
@@ -806,7 +916,8 @@
       preview = analysis;
       position = Math.min(seek, preview.duration - .1);
       clock = performance.now();
-      mode = 'preview';
+      // A silent demo uses the same analysis without becoming a playable source.
+      if (kind === 'preview') mode = 'preview';
       groupEngine.reset();
     } catch {
       // The demo signal keeps the stage moving. The sound button already offers the sample.
@@ -819,12 +930,14 @@
     }
   }
 
-  function startSynthetic(paused = false) {
+  function startSynthetic(startPaused = false) {
     kind = 'synthetic';
     mode = 'demo';
-    visualPaused = paused;
+    visualPaused = paused = startPaused;
     message('');
+    const load = previewLoad = new AbortController();
     updateUI();
+    return loadPreviewAnalysis(openingTrack, load, generation, 0);
   }
 
   $('synthetic').onclick = $('demo').onclick = () => {
@@ -880,7 +993,7 @@
     transition.clear();
     standby = true;
     visualPaused = true;
-    if (kind === 'preview') {
+    if (usesPreviewClock()) {
       position = time();
       paused = true;
     }
@@ -1033,9 +1146,11 @@
         return restoreMusic(state, preserveRemote);
       }
     }
-    if (discovering) return;
-    const openingPreview = startPreview(seek, preserveRemote);
     const onboarding = window.PutsOnboarding;
+    // The welcome spectrum can play while the capture host is still replying.
+    // Keep discovery alive so a late host can take over the preview.
+    if (discovering && !onboarding?.active) return;
+    const openingPreview = startPreview(seek, preserveRemote || discovering);
     if (!initialKey || !onboarding || onboarding.firstVisit || onboarding.active) return openingPreview;
     const ticket = generation;
     await openingPreview;
@@ -1086,7 +1201,7 @@
 
   function finishPause(fromShortcut = false) {
     pausedBySpace = fromShortcut;
-    if (kind === 'preview') {
+    if (usesPreviewClock()) {
       position = time();
       paused = true;
     }
@@ -1133,7 +1248,7 @@
       }
       return playPrepared(true, init(), smooth);
     } else {
-      if (kind === 'preview') {
+      if (usesPreviewClock()) {
         if (position >= duration()) position = 0;
         paused = false;
         clock = performance.now();
@@ -1265,19 +1380,28 @@
     if (pointer?.pointerId !== event.pointerId) return;
     const tapped = Math.hypot(event.clientX - pointer.clientX, event.clientY - pointer.clientY) < 6;
     pointer = null;
-    if (tapped && !silentVisual()) unmute();
+    if (tapped && !silentVisual()) {
+      if (typeof state !== 'undefined' && state?.handlesStageTap) {
+        const rect = stage.getBoundingClientRect();
+        if (state.handlesStageTap((event.clientX-rect.left)/rect.width,(event.clientY-rect.top)/rect.height)) return;
+      }
+      unmute();
+    }
   });
   stage.addEventListener('pointercancel', () => { pointer = null; });
   window.avsPlayer = {
+    audition, repriseTrack,
+    get canAudition(){ return mode==='live' && !!transition.input && !!outputGain; },
     onDisconnect, connectSource, toggle, unmute, startPreview: startOpeningPreview, previewSample, previewRadio, stopSample,
     toggleSound, hasSound:key=>layers.has(key),
     get stormTime() {
       return layers.get('storm')?.audio.currentTime;
     },
-    selectExample: liveExample,
+    selectExample: liveExample, prepareIntroBed,
     selectRadio: liveRadio, prepareIntroMedia, releaseIntroMedia,
     get currentStation() { return station; },
     get pendingStation() { return pendingStation; },
+    get analysisTrack() { return preview && tracks[kind === 'synthetic' ? openingTrack : trackKey]; },
     get currentTrack() { return tracks[trackKey] || window.PutsAmbiences?.[trackKey]; },
     sampleEnergy(key, lo, hi) {
       const session=sampleSession;
@@ -1317,7 +1441,7 @@
       updateUI();
     },
     read() {
-      if (!preview || kind !== 'preview') return null;
+      if (!preview || !usesPreviewClock()) return null;
       const at = time();
       let seconds=at;
       if(at>=duration()&&!paused){
@@ -1325,7 +1449,9 @@
         clock=performance.now();
         groupEngine.reset();
       }
-      return preview.read(seconds);
+      const opening=window.PutsOnboarding?.openingMedia;
+      // Slow the welcome spectrum independently of the audible track.
+      return preview.read(opening?opening.visualTime%preview.duration:seconds);
     },
     refresh: updateUI
   };

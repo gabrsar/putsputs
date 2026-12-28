@@ -15,6 +15,9 @@
  // Numeric slots also identify saved looks and gallery images. Keep old
  // slots addressable without offering duplicate instruments in the tour.
  V.modelSlots='observatory pixel-matrix stereo deck cathedral reactor horizon iso orbital aquarium magnetic tunnel terrain fine prototype tower studio nocturne bank canopy fan duplex silver mirror five receiver amber tuner surround prism wide crimson azure scope trilogy'.split(' ');
+ // The etched LED board has its own optics. Keep it out of the fluorescent camera tour.
+ V.ledModels=['fenolite','fenolite-macro','fenolite-cobre','fenolite-estereo'];
+ V.variantSlots=V.modelSlots.concat(V.ledModels);
  V.canonicalModel=id=>id==='canopy'||id==='mirror'?'prism':id;
  V.models=V.modelSlots.filter(id=>V.canonicalModel(id)===id);
  const captionWidths=V.captionWidths=Object.freeze({
@@ -338,6 +341,7 @@
     const width=captionWidths[f.model]??17;
     const run=title+'    ',offset=calm||title.length<=width?0:floor((f.time-(f.start||0))*.95)%run.length;
     f.caption=offset?(run+title).slice(offset):title;
+    if(a.hideReadout)f.digits=f.caption='';
     const detail=!!a.detailMagnitude?.length;
     const fft=detail?a.detailMagnitude:a.spectrum,hz=detail?a.detailBinHz:a.binHz;
     function band(i,n){

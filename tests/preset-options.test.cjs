@@ -341,12 +341,12 @@ test('Travessia restores and validates character, performance and all paces',()=
 
 test('Retired perspective displays restore Prism without renumbering other VFD looks',()=>{
  const key='file:presets/vfd.js',labels=models[key].slice(1);
- for(const model of [19,23,29,30,33,34]){
+ for(const model of [19,23,29,30,33,34,35,36,37,38]){
   const record={model};
   restoreModel(key,labels,record);
   assert.equal(record.model,model===19||model===23?29:model);
   const row=options(key,record).rows[0];
-  assert.equal(row.length,33);
+  assert.equal(row.length,37);
   assert.ok(!row.includes(19)&&!row.includes(23)&&row.includes(29));
  }
 });

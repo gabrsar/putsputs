@@ -19,6 +19,16 @@ const url='http://localhost:7777/?preset=shader-club-fog&controls=1&visual-speed
    await page.waitForFunction(i=>state.show?.scene===i&&state.show.selected===i,index);
    assert.equal(await page.evaluate(()=>state.surface.gl.getError()),0);
   }
+  for(const [name,model,id] of [['Inferno²',8388608,8],['Figuras a laser',8,11],['Som em fórmulas',16,12]]){
+   await click(name);
+   await page.waitForFunction(([m,id])=>state.show.selected===id&&a.presetParams.model===m,[model,id]);
+   assert.equal(new URL(page.url()).searchParams.get('laser-model'),String(model));
+  }
+  await click('Escrita a laser');
+  await page.waitForFunction(()=>state.show.selected===7&&a.presetParams.model===4194304);
+  assert.equal(new URL(page.url()).searchParams.get('laser-model'),'4194304');
+  await click('Lasers móveis');
+  await page.waitForFunction(()=>state.show.selected===6);
   // Visit every subset by changing just one axis at a time. The projector
   // choice is still exclusive and keeps running through the edits.
   const axes=page.locator('#model-picker .model-options[aria-label="Eixos do laser"] button');
@@ -131,7 +141,7 @@ const url='http://localhost:7777/?preset=shader-club-fog&controls=1&visual-speed
    let left=0,right=0,blankFrames=0;
    const paths=Array.from({length:3},()=>({minX:0,maxX:0,minY:0,maxY:0,turn:0,near:false}));
    const overlaps=new Set();
-   for(let i=1;i<=106*20;i++){
+   for(let i=1;i<=186*20;i++){
     a.analysisTime=i/20;a.analysisDt=.05;
     a.dt=.05*(i<=400?.55:1.25);a.time+=a.dt;
     a.rhythm.beatPhase=(i%10)/10;
@@ -227,6 +237,71 @@ const url='http://localhost:7777/?preset=shader-club-fog&controls=1&visual-speed
      if(Math.hypot(s.room.body[k+2],s.room.body[k+3])*s.room.dt>.2*a.dt)throw Error('Fast drift in reduced motion');
     }
    }
+   // Screen-space ink should grow along the path, hold, then change sides.
+   a.reducedMotion=false;a.presetParams={model:4194304};
+   a.dt=a.analysisDt=0;
+   render(p,a,s);
+   function wordAt(phase,verse=0){
+    s.show.beat=16*phase;s.show.verse=verse;
+    render(p,a,s);
+    const rgb=pixels();
+    let count=0,moment=0;
+    for(let y=Math.floor(p.height*.60);y<p.height;y++)for(let x=0;x<p.width;x++){
+     const j=4*(x+y*p.width);
+     if(rgb[j]>85&&rgb[j+1]>140&&rgb[j+2]>140){
+      if(x===0||x===p.width-1||y===p.height-1)throw Error('Clipped writing');
+      count++;moment+=x;
+     }
+    }
+    return {count,x:moment/count,word:s.surface.word};
+   }
+   for(const [w,h] of [[480,270],[240,520]]){
+    p.width=w;p.height=h;
+    const partial=wordAt(.15),full=wordAt(.28),hold=wordAt(.39),reply=wordAt(.68);
+    if(partial.count<5||full.count<partial.count*1.7||hold.count<full.count*.8)throw Error('Missing write or hold');
+    if(full.x<w*.61||reply.x>w*.39)throw Error('Projectors did not trade lines');
+    if(full.word!=='PUTS'||reply.word!=='PUTS'||s.words.length<12)throw Error('Missing phrases');
+    const select=document.getElementById('language-select');
+    const first={en:'SEE',es:'MIRA','zh-CN':'看见',hi:'आवाज़',ar:'شاهد','pt-BR':'VEJA'};
+    const show=s.show;
+    for(const [lang,expected] of Object.entries(first)){
+     select.value=lang;select.dispatchEvent(new Event('change',{bubbles:true}));
+     const early=wordAt(.16,1),complete=wordAt(.3,1);
+     if(complete.word!==expected||s.show!==show||s.show.beat!==4.8)throw Error('Language switch reset the cue '+lang);
+     if(!early.count||early.count>=complete.count)throw Error('Missing partial scan '+lang);
+     if((early.x>complete.x)!==(lang==='ar'))throw Error('Wrong scan direction '+lang);
+     for(let j=0;j<s.words.length;j++)for(const [k,f] of [.28,.68].entries()){
+      const frame=wordAt(f,j);
+      if(frame.count<20||frame.word!==s.words[j][k])throw Error('Unlit word '+lang+' '+frame.word);
+     }
+    }
+    a.reducedMotion=true;wordAt(.14);
+    const [,progress,head]=gl.getUniform(program,s.surface.right);
+    if(progress!==1||head>=0)throw Error('Scanning in reduced motion');
+    a.reducedMotion=false;
+   }
+   // Two passes share the scanner texture during the FFT to wings dissolve.
+   for(const [model,variants] of [[8,4],[16,7]]){
+    a.presetParams.model=model;render(p,a,s);
+    for(let n=0;n<variants;n++){
+     s.show.variant=n;
+     const frameAt=f=>{
+      s.show.beat=16*f;render(p,a,s);
+      const frame=pixels();let count=0;
+      for(let i=0;i<frame.length;i+=4)if(Math.max(frame[i],frame[i+1],frame[i+2])>170)count++;
+      return count;
+     };
+     if(frameAt(.56)<=frameAt(.07)+40)throw Error('Missing scan '+model+' / '+n);
+     if(gl.getError()||gl.isEnabled(gl.BLEND))throw Error('Scanner state leaked');
+    }
+   }
+   a.presetParams.model=8388608;render(p,a,s);
+   for(const id of [10,9,8]){
+    s.show.beat=16;render(p,a,s);
+    if(s.show.scene!==id||!s.show.outgoing)throw Error('Missing Inferno transition');
+    s.show.beat=10;render(p,a,s);
+    if(gl.getError()||gl.isEnabled(gl.BLEND))throw Error('Inferno state leaked');
+   }
    const error=gl.getError();s.dispose();
    return {steered,movement,shadow,wake,bands,muted,cues,blackout,error,center,offAxis,paths,blankFrames,cuts,overlaps:overlaps.size,left,right};
   });
@@ -235,7 +310,7 @@ const url='http://localhost:7777/?preset=shader-club-fog&controls=1&visual-speed
    assert.ok(path.near&&path.turn>2*Math.PI,'Every piece should spin and approach a neighbour');
    assert.ok(path.maxX-path.minX>1.5&&path.maxY-path.minY>1,'Each piece should cross the stage on both axes');
   }
-  assert.ok(result.blankFrames>100&&result.blankFrames<700,'Dropouts should be intermittent');
+  assert.ok(result.blankFrames>100&&result.blankFrames<1000,'Dropouts should be intermittent');
   assert.ok(result.cuts[0]>20&&result.cuts[0]<800&&result.cuts[1]>20&&result.cuts[1]<800,'Only a slice of each wide scan should dim');
   assert.deepEqual(result.cuts.slice(2),[0,0],'Leave narrow beams and discrete rays alone');
   assert.ok(result.overlaps>=11,'Adjacent scenes should overlap through half brightness');
@@ -249,8 +324,8 @@ const url='http://localhost:7777/?preset=shader-club-fog&controls=1&visual-speed
   assert.ok(result.bands[1]-result.bands[0]>=4,'A pitch sweep should move the lit strips');
   assert.ok(result.muted<.01,'Disabled groups must not feed the scanner');
   assert.ok(result.blackout,'The red sequence must reach black');
-  assert.deepEqual(result.cues.slice(0,7).map(row=>row[0]),[0,6,1,2,3,4,5]);
-  assert.deepEqual(result.cues.slice(7,14).map(row=>row[0]).sort(),[0,1,2,3,4,5,6]);
+  assert.deepEqual(result.cues.slice(0,12).map(row=>row[0]),[0,6,1,7,8,12,11,2,3,4,9,5]);
+  assert.deepEqual(result.cues.slice(12,24).map(row=>row[0]).sort((a,b)=>a-b),[0,1,2,3,4,5,6,7,8,9,11,12]);
   for(const [,t] of result.cues.slice(1))assert.ok(Math.abs(t-Math.round(t/8)*8)<.12,'Off beat at '+t);
   console.log('Club fog passed');
  }finally{await browser.close();}

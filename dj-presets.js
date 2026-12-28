@@ -40,7 +40,6 @@
   ["perlin-current",{"growth":3.65,"washReach":1.7},["Na virada, acelere as fissuras e espalhe a tinta para os lados. Olhe junto às pontas.","At the transition, speed up the cracks and spread the ink sideways. Watch near the tips.","乐段转换时，加快裂纹的生长，让颜料向两侧铺开。留意裂纹尖端附近。","धुन के मोड़ पर दरारों की चाल बढ़ाएँ और स्याही बगल में फैलाएँ। सिरों के पास देखें।","En el cambio, acelera las grietas y extiende la tinta hacia los lados. Mira junto a las puntas.","عند الانتقال، سرّع نمو الشقوق ووسّع انتشار الحبر جانبياً. راقب ما حول أطرافها."]],
   ["ink-mandala",{"lobeDepth":0.45,"mandalaSpin":0.25,"mandalaScale":0.42},["Recolha os anéis e freie o giro na subida, depois abra as pétalas no grave de olho nas pontas.","Pull the rings in and slow the spin on the buildup, then open the petals on the bass, watching the tips.","铺垫时收拢圆环、放慢旋转，低音一来就打开花瓣，盯住瓣尖。","चढ़ाव में छल्ले समेटें और घूमना धीमा करें, फिर बास पर पंखुड़ियाँ खोलें और उनके सिरों पर नज़र रखें।","Recoge los anillos y frena el giro en la subida, luego abre los pétalos con el bajo y mira las puntas.","ضمّ الحلقات وأبطئ دورانها مع التصاعد، ثم افتح البتلات مع الجهير وراقب أطرافها."]],
   ["spectral-stereo",{"weaveMemory":7.2,"sliceRelief":0.17},["Alongue a Memória e suba o Relevo na virada para seguir a dobra da fenda para os lados.","Lengthen Memory and raise Relief at the transition to follow the bend out from the seam.","延长记忆，在音乐转折时提高起伏，看弯纹从中缝向两侧滑开。","स्मृति बढ़ाएँ और संगीत के मोड़ पर उभार बढ़ाकर बीच की दरार से लहर को दोनों ओर जाते देखें।","Alarga la Memoria y sube el Relieve en el cambio para seguir el pliegue de la abertura hacia los lados.","أطل الذاكرة وارفع البروز عند التحوّل الموسيقي، وتابع الانثناء وهو يخرج من الشق نحو الجانبين."]],
-  ["spectral-weave-lateral",{"ageFade":1.45,"meterLength":1.2},["Suba o Desvanecimento dos fios na virada e veja a trama se recolher junto às barras.","Turn up Thread Fade at the transition and watch the weave draw in toward the bars.","乐段转换时调高丝线淡出，看看织纹如何向条柱收拢。","संगीत के मोड़ पर धागों का धुंधलापन बढ़ाएँ और बुनावट को पट्टियों की ओर सिमटते देखें।","Sube el Desvanecimiento de los hilos en el cambio y mira cómo la trama se recoge junto a las barras.","زِد تلاشي الخيوط عند انتقال المقطع وراقب النسيج ينكمش قرب الأشرطة."]],
   ["spectral-wow",{"traceRelief":1.65,"fieldWidth":0.98},["Na virada, suba o Relevo das cristas, abra a Largura da tapeçaria e siga os traços de baixo.","On the break, raise Crest Relief, widen Tapestry Width, and follow the bottom traces.","音乐转折时，调高波峰起伏，拉开挂毯宽度，盯住底部的线条。","संगीत के मोड़ पर चोटियों का उभार बढ़ाएँ, टेपेस्ट्री की चौड़ाई फैलाएँ और नीचे की रेखाओं पर नज़र रखें।","En el quiebre, sube el Relieve de las crestas, abre la Anchura del tapiz y sigue los trazos de abajo.","عند التحوّل في الموسيقى، ارفع بروز القمم ووسّع عرض النسيج وتابع الخطوط السفلية."]],
   ["guitar-resonance",{"stringDecay":1.95,"stringTravel":1.7},["Antes da pausa, suba Duração da ressonância e veja o brilho persistir nas cordas sobre a boca.","Before the break, turn up Resonance duration and watch the strings stay bright over the soundhole.","快到间歇时，调高共鸣时长，看音孔上方的琴弦亮得更久。","ठहराव से पहले अनुनाद की अवधि बढ़ाएँ और देखें कि गिटार के ध्वनि छिद्र के ऊपर तार कितनी देर चमकते हैं।","Antes de la pausa, sube Duración de la resonancia y mira cómo las cuerdas siguen brillando sobre la boca.","قبل الوقفة، زِد مدة الرنين وراقب كيف يستمر لمعان الأوتار فوق فتحة الصوت."]],
   ["handdrawn-garden",{"penDeflection":1.5,"nibPressure":1.6},["Abra os arcos na virada e engrosse a tinta no refrão, de olho na ponta do traço.","Open up the arcs at the turnaround and thicken the ink in the chorus. Watch the tip of the line.","在转段时拉开弧线，副歌时加粗笔迹，盯住线条的尖端。","बदलाव पर चाप चौड़े करें और मुखड़े में स्याही की लकीर मोटी करें। नज़र लकीर की नोक पर रखें।","Abre los arcos en la transición y engrosa la tinta en el estribillo. Mira la punta del trazo.","وسّع الأقواس عند الانتقال وزد سماكة الحبر في اللازمة، وراقب طرف الخط."]],
@@ -194,4 +193,136 @@
   }
  };
  for(const [slug,accent,tip] of profiles)PutsPerformance.register(slug,{lead:Object.keys(accent),accent,tip,...performance[slug]});
+ // Playing notes for presets that use the default performance surface.
+ const tips=[
+  ["osc-afterimage",[
+   "Compare o mesmo trecho nos três modos. Na fase estéreo, veja o traço abrir quando os canais divergem.",
+   "Try the same passage in all three modes. In stereo phase, watch the trace open up when the channels diverge.",
+   "用三种模式观察同一段音乐。在立体声相位模式中，留意左右声道不同时轨迹如何展开。",
+   "एक ही अंश तीनों मोड में देखें। स्टीरियो फ़ेज़ में, दोनों चैनलों के अलग होते ही लकीर फैलती है।",
+   "Prueba el mismo fragmento en los tres modos. En fase estéreo, mira cómo se abre el trazo cuando los canales difieren.",
+   "جرّب المقطع نفسه في الأوضاع الثلاثة. في وضع الطور الستيريو، راقب اتّساع الأثر حين تختلف القناتان."
+  ]],
+  ["reator",[
+   "Deixe no modo Rhythm durante uma virada e observe qual instrumento ganha a tela a cada troca de câmera.",
+   "Leave Rhythm mode on through a fill and see which instrument takes the screen at each camera cut.",
+   "过门时保持「节奏」模式，看看每次镜头切换都把哪台仪器带到眼前。",
+   "ड्रम फ़िल के दौरान लय मोड चालू रखें और देखें कि हर कैमरा कट में कौन-सा यंत्र सामने आता है।",
+   "Deja el modo Ritmo durante un redoble y fíjate en qué instrumento ocupa la pantalla con cada cambio de cámara.",
+   "أبقِ وضع الإيقاع أثناء الزخرفة الإيقاعية، وراقب أي جهاز يتصدّر الشاشة مع كل تبديل للكاميرا."
+  ]],
+  ["pista-nadir",[
+   "Quando o grave ceder, siga os pontos que mudam de direção junto ao chão.",
+   "When the bass eases off, follow the points that change direction near the floor.",
+   "低音减弱时，追踪地面附近改变方向的光点。",
+   "जब बास हल्का पड़े, फ़र्श के पास दिशा बदलते बिंदुओं को देखें।",
+   "Cuando afloje el grave, sigue los puntos que cambian de dirección junto al suelo.",
+   "عندما يخفّ الجهير، تابع النقاط التي تغيّر اتجاهها قرب الأرض."
+  ]],
+  ["pista-polifase",[
+   "Num trecho com bumbo e prato, procure qual das três lâminas acende primeiro e quando se alinham.",
+   "In a passage with kick and cymbal, watch which of the three panels lights first and when they line up.",
+   "选一段有底鼓和镲的音乐，看看三片光面哪片先亮，又在什么时候对齐。",
+   "बेस ड्रम और झाँझ वाले अंश में देखें कि तीन पल्लों में कौन-सा पहले चमकता है और तीनों कब एक सीध में आते हैं।",
+   "En un pasaje con bombo y platillo, mira cuál de las tres láminas se enciende primero y cuándo se alinean.",
+   "في مقطع فيه طبل غليظ وصنج، راقب أيّ لوح من الألواح الثلاثة يضيء أولًا ومتى تصطفّ."
+  ]],
+  ["pista-quorum",[
+   "Escolha um trecho com um timbre que se repete. Veja se a formação volta ao mesmo desenho quando ele reaparece.",
+   "Pick a passage with a recurring timbre. See if the formation returns to the same shape when it comes back.",
+   "选一段有重复音色的音乐。听到同一音色再次出现时，看看队形会不会恢复原样。",
+   "ऐसा अंश चुनें जिसमें कोई ख़ास ध्वनि बार-बार लौटती हो। देखें कि उसके लौटते ही समूह फिर वही आकार बनाता है या नहीं।",
+   "Elige un fragmento con un timbre recurrente. Fíjate en si la formación recupera la misma figura cuando vuelve ese timbre.",
+   "اختر مقطعًا يتكرّر فيه جرس معيّن، وانظر إن كان التشكيل يعود إلى شكله السابق عندما يتكرّر الجرس."
+  ]],
+  ["pista-avesso",[
+   "Num golpe seco, olhe para dentro do rasgo. O relevo escuro aparece enquanto a borda ainda brilha.",
+   "On a sharp hit, look inside the tear. Dark relief shows through while the edge is still lit.",
+   "听到短促的一击时，看向裂口内部：边缘还亮着，暗处已经显出浮雕。",
+   "एक तेज़, छोटी चोट पर दरार के भीतर देखें। चमकती धार के पीछे उभरी सतह दिखती है।",
+   "En un golpe seco, mira dentro del desgarro. El relieve oscuro aparece mientras el borde sigue iluminado.",
+   "مع ضربة خاطفة، انظر داخل الشقّ. يظهر النحت الداكن بينما لا تزال الحافّة مضيئة."
+  ]],
+  ["pista-dizima",[
+   "Siga as marcas dentro umas das outras até o corte que devolve a primeira.",
+   "Follow the marks as they nest, up to the cut that brings back the first one.",
+   "顺着层层套叠的印记看下去，直到画面一切，回到第一道印记。",
+   "एक निशान के भीतर उभरते अगले निशान को देखते रहें, जब तक कट के साथ पहला निशान न लौट आए।",
+   "Sigue las marcas que aparecen unas dentro de otras hasta el corte que devuelve la primera.",
+   "تابع العلامات المتداخلة حتى ترى القطع الذي يعيد العلامة الأولى."
+  ]],
+  ["pista-limiar",[
+   "No próximo prato, procure a linha que ganha nitidez entre duas cores da névoa.",
+   "On the next cymbal hit, watch for the line sharpening between two colors in the mist.",
+   "下一声镲响时，留意雾中两种颜色的分界线如何变得清晰。",
+   "अगली बार झाँझ बजे तो देखें कि धुंध में दो रंगों के बीच की रेखा कैसे साफ़ होती है।",
+   "En el siguiente golpe de platillo, fíjate en la línea que se define entre los dos colores de la niebla.",
+   "مع ضربة الصنج التالية، راقب الخط الذي يتّضح بين لونين في الضباب."
+  ]],
+  ["pista-paralaxe",[
+   "Espere as lâminas se alinharem. Na batida seguinte, veja por onde a escultura se abre.",
+   "Wait for the blades to line up. On the next beat, watch where the sculpture opens.",
+   "等薄片对齐，再看下一拍雕塑从哪里张开。",
+   "पत्तियों के एक सीध में आने का इंतज़ार करें। अगली थाप पर देखें कि मूर्ति कहाँ से खुलती है।",
+   "Espera a que las láminas se alineen. En el siguiente golpe, fíjate en por dónde se abre la escultura.",
+   "انتظر اصطفاف الألواح. مع الضربة التالية، لاحظ من أين ينفتح المجسّم."
+  ]],
+  ["pista-pressagio",[
+   "Observe a abertura antes da batida e veja se o impacto faz a luz atravessá-la.",
+   "Watch the gap just before the beat and see whether the impact sends light through it.",
+   "留意落拍前的缝隙，看看冲击到来时光会不会穿过去。",
+   "थाप से ठीक पहले खुली जगह पर नज़र रखें और देखें कि चोट पड़ते ही रोशनी उसके पार जाती है या नहीं।",
+   "Mira la abertura justo antes del golpe y fíjate en si el impacto hace que la luz la atraviese.",
+   "راقب الفتحة قبيل الضربة، وانظر إن كان وقعها يدفع الضوء إلى العبور."
+  ]],
+  ["pista-febre",[
+   "Segure D ou mantenha pressionado o visual. Solte antes de o grave voltar e siga o ponto azul.",
+   "Hold D or press and hold the visual. Release just before the bass returns and follow the blue dot.",
+   "按住 D 键或长按画面。在低音回来前松开，追踪蓝色光点。",
+   "D दबाए रखें या दृश्य पर दबाकर रखें। बास लौटने से पहले छोड़ें और नीले बिंदु को देखें।",
+   "Mantén pulsada D o presiona el visual. Suelta justo antes de que vuelva el grave y sigue el punto azul.",
+   "استمر في الضغط على D أو على المشهد. أفلت قبيل عودة الجهير وتابع النقطة الزرقاء."
+  ]],
+  ["antese",[
+   "Escolha duas leituras num trecho repetido. Compare onde os graves aparecem em cada uma.",
+   "Pick two views during a repeating passage. Compare where the bass appears in each.",
+   "在重复乐段中切换两种视图，比较低频在各自画面里的位置。",
+   "दोहराते अंश के दौरान दो दृश्य चुनें। देखें कि हर दृश्य में बास कहाँ दिखाई देता है।",
+   "Elige dos vistas durante un pasaje que se repite. Compara dónde aparecen los graves en cada una.",
+   "اختر عرضين أثناء مقطع يتكرّر، وقارن موضع ظهور الجهير في كلٍّ منهما."
+  ]],
+  ["reprise",[
+   "No espectro, selecione uma faixa e isole-a. Volte ao som inteiro e perceba o que estava encoberto.",
+   "On the spectrum, select a band and isolate it. Return to the full mix and listen for what was buried.",
+   "在频谱上选一个频段单独试听，再切回完整混音，听听原先被掩盖的细节。",
+   "स्पेक्ट्रम में एक हिस्सा चुनकर अलग सुनें। फिर पूरा मिक्स सुनें और उस ध्वनि को खोजें जो पहले दब गई थी।",
+   "En el espectro, selecciona una banda y aíslala. Vuelve a la mezcla completa y escucha qué quedaba en segundo plano.",
+   "اختر نطاقًا من الطيف واعزله. عُد إلى المزيج الكامل واستمع إلى ما كان محجوبًا."
+  ]],
+  ["overload",[
+   "Numa sequência de graves, siga os contatos brancos. Se a rede cair, veja por onde a corrente volta.",
+   "During a run of bass hits, follow the white contacts. If the grid trips, watch where the current returns.",
+   "低音连续落下时，追踪白色触点。如果电网跳闸，留意电流从哪里回来。",
+   "लगातार बास की चोटों के बीच सफ़ेद संपर्कों को देखें। ग्रिड ट्रिप हो तो देखें कि धारा किस रास्ते लौटती है।",
+   "En una serie de golpes graves, sigue los contactos blancos. Si la red salta, fíjate en por dónde vuelve la corriente.",
+   "مع ضربات الجهير المتتابعة، تابع نقاط التلامس البيضاء. إذا انقطعت الشبكة، فانظر من أين يعود التيار."
+  ]],
+  ["black-box",[
+   "Escolha um trecho com batidas repetidas. Siga a fita até a luz atravessar dois furos alinhados.",
+   "Pick a passage with a repeating beat. Follow the tape until light shines through two aligned holes.",
+   "选一段节拍反复的音乐，追踪纸带，等光穿过对齐的两个孔。",
+   "दोहराती थाप वाला अंश चुनें। फ़ीते को तब तक देखें जब तक एक सीध में आए दो छेदों से रोशनी न गुज़रे।",
+   "Elige un pasaje con un ritmo repetido. Sigue la cinta hasta que la luz atraviese dos perforaciones alineadas.",
+   "اختر مقطعًا تتكرّر فيه الضربات. تابع الشريط حتى ترى الضوء يعبر ثقبين متحاذيين."
+  ]],
+  ["crossfire",[
+   "Num diálogo entre bumbo e caixa, siga as peças que vêm de lados opostos e veja onde formam cruzes.",
+   "When kick and snare answer each other, follow the pieces from opposite sides and see where crosses form.",
+   "底鼓和军鼓一唱一和时，追踪从两侧相向而来的物块，看看交叉出现在什么地方。",
+   "जब बेस ड्रम और स्नेयर बारी-बारी से बजें, दोनों ओर से आते टुकड़ों को देखें और ध्यान दें कि क्रॉस कहाँ बनते हैं।",
+   "Cuando el bombo y la caja se respondan, sigue las piezas que vienen de lados opuestos y mira dónde forman cruces.",
+   "حين يتبادل الطبل الغليظ والسنير الضربات، تابع القطع الآتية من الجانبين وراقب أين تتكوّن علامات التقاطع."
+  ]],
+ ];
+ for(const [slug,tip] of tips)PutsPerformance.register(slug,{tip});
 })();

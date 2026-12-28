@@ -46,3 +46,19 @@ test('a rising then falling tempo produces opposite trend signs',()=>{
   if(sign)assert(extreme*sign>.5);
  }
 });
+
+test('the BPM trace retains the dominant frequency of the pooled onset and gates the trend',()=>{
+ const tracker=new Tracker();
+ const input=(time,lo,hi)=>tracker.update({time,groups:{
+  low:{low:25,high:250,enabled:true,level:lo},high:{low:250,high:20000,enabled:true,level:hi}
+ }});
+ input(0,0,0);input(.015,.4,0);input(.034,.4,.01);
+ const bass=tracker.rows.at(-1);
+ assert(bass.flux>0&&bass.peakHz<250);
+ input(.067,.4,.5);
+ assert(tracker.rows.at(-1).peakHz>250);
+ input(.101,.4,.5);
+ assert.equal(tracker.rows.at(-1).peakHz,null);
+ assert.equal(tracker.state.trendReady,false);
+ assert.equal(drive(tracker,20,120,60,.8,1).trendReady,true);
+});

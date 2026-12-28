@@ -7,7 +7,7 @@ const clamp=(v,lo=0,hi=1)=>Math.max(lo,Math.min(hi,v));
 const rand=(lo=0,hi=1)=>a.rand?a.rand(lo,hi):lo+Math.random()*(hi-lo);
 const bands=Object.values(a.groups||{}).sort((x,y)=>x.low-y.low);
 const strengths=bands.map(g=>g.enabled?clamp(a.visualLevel?a.visualLevel(g.db??-120):((g.db??-120)+80)/55):0);
-const trend=a.music?.trend??0,model=a.presetParams?.model??0;
+const trend=a.music?.trend??0,model=(a.presetParams?.model??0)&~1;
 const historyDt=clamp(a.analysisDt??dt,0,.08);
 const hw=Math.max(1,Math.ceil(w*.5)),hh=Math.max(1,Math.ceil(h*.5));
 if(!s.buffers){
@@ -74,11 +74,7 @@ for(let i=0;i<s.pens.length;i++){
  const eased=end*u*(2-u);
  const travel=arc>Math.PI?TAU-eased:eased;
  let x=cx+rx*Math.cos(travel),y=cy+ry*Math.sin(travel*2);
- if(model===1){
-  const phase=theta+i*.078,petal=.45+.55*Math.cos(5.*phase+t*.24);
-  x=w*.5+rx*1.44*petal*Math.cos(phase);
-  y=h*.5+ry*1.71*petal*Math.sin(phase);
- }else if(model===2){
+ if(model===2){
   const at=theta/(Math.PI*2),u=at-Math.floor(at);
   x=w*(.06+.88*(Math.floor(at)%2?1-u:u));
   y=h*.5+ry*.91*Math.sin(3.*theta+i*.24+t*.19);

@@ -198,10 +198,10 @@ function createConfig(){
    blueGold:.34,blueDepth:.37,blueGlint:.43,light:.12,lightPower:.52,
    lightMarker:.13,edge:.20,edgeGain:.80,edgeStart:.12,edgeEnd:.88,
    shimmer:.43,shimmerRange:.57,shimmerPower:6.5,shimmerSpin:6.28,base:.27,
-   flicker:.55,flash:.59,glint:2.6,kick:.19,size:.39,
+   flicker:.48,flash:.41,glint:1.78,kick:.13,size:.39,
    lilacRed:.36,lilacBlue:.47,
-   sizePower:1.35,sizeGold:1.06,sizeFlash:.78,sizeBase:.61,sizePulse:.68,
-   sizeGlint:1.35,cooling:.72,coolStart:.92,coolEnd:2.35,point:.39,
+   sizePower:1.35,sizeGold:1.06,sizeFlash:.61,sizeBase:.61,sizePulse:.68,
+   sizeGlint:1.08,cooling:.72,coolStart:.92,coolEnd:2.35,point:.39,
    pointPower:.42,pointFade:.51,pointPulse:.26,pointAccent:.38,wire:.6,
    sizeSurge:.64,coreSize:3.24,arc:.083,coreLight:2.35,
   },
@@ -243,7 +243,7 @@ function createStage(){
  }
  let filled=0,previous=-1,lastTick=-Infinity,firstTick=0,sourceAnalysis=null;
  let displayWidth,displayBase,displayHeight;
- let wingClock=0,clock=0,started=false,delayOrigin=0,trackStart=0;
+ let wingClock=0,clock=0,started=false,delayOrigin=0,trackStart=0,trackOffset=0;
  let quietFor=0,gate=1,still=0;
  // Emit the static optical tuning as GLSL constants once per stage.
  const lightConstants=Object.entries(optics).map(([key,value])=>Array.isArray(value)
@@ -485,7 +485,7 @@ function createStage(){
  });
  // Every vertex inherits the color of its original electrode.
  const electrodeColors=Array.from({length:cols},(_,i)=>palette[min(barCount-1,floor(clamp((i-sideCols)/span)*barCount))]);
- function instrument(p,a,time,opacity,returning){
+ function instrument(p,a,time,opacity,returning,welcome){
   if(!gl||gl.isContextLost())return;
   if(!opacity){
    // Follow the actual plate while the glass is off screen. The returning
@@ -512,7 +512,9 @@ function createStage(){
     for(let j=0;j<segments;j++)meter.cells[start+j].color=rgb;
    }
   }
-  const input={...a,presetParams:meterParams,mouse:null,directWebGL:true,presentWebGL:gpu.upload};
+  const input={...a,presetParams:meterParams,hideReadout:welcome,mouse:null,directWebGL:true,presentWebGL:gpu.upload};
+  // Start on the first spectrum sample instead of rising from an empty plate.
+  if(welcome&&!meter.signals)input.presetParams={...meterParams,tubeAttackTime:0};
   if(window.PutsOnboarding?.active)input.sourceName='PUTSPUTS';
   if(a.pausedRedraw)input.analysisDt=0;
   vfd.draw(p,input,meter,'observatory',a.shaderScale??1);
@@ -723,7 +725,7 @@ function createStage(){
  // Sample Pulso at the transport position. All rows of a ridge use the same
  // analysis, including the rows rebuilt after a seek or a suspended tab.
  function readTrack(analysis,time,dest,at){
-  const atTrack=trackStart+time;
+  const atTrack=trackOffset+trackStart+time;
   const packet=analysis.read(analysis.duration?atTrack%analysis.duration:atTrack);
   spectrum(dest,at,packet.bins,packet.sampleRate/analysis.fft,config.terrainGain/audio.fftGain);
   dest[at]=clamp(packet.rms*response.rms+response.sub*dest[at+3]);
@@ -1267,7 +1269,8 @@ function createStage(){
     delayOrigin=Number.isFinite(lastTick)?lastTick/audio.traceHz:0;
     quietFor=0;gate=1;clock=0;
    }
-   clock=media.currentTime;
+   clock=media.visualTime??media.currentTime;
+   trackOffset=media.analysisOffset??0;
   }else if(!repaint&&started){
    // The tutorial releases its transport before the next shader is ready.
    // Advance the same phrase through compilation and the outgoing fade.
@@ -1308,7 +1311,8 @@ function createStage(){
   columnCount=0;
   if(!repaint||rebuild)capture(time,analysis,a,rebuild);
   previous=time;
-  instrument(p,a,time,opacity,returning);
+  const speed=media?.visualSpeed??1;
+  instrument(p,speed===1?a:{...a,dt:dt*speed,analysisDt:dt*speed},time,opacity,returning,welcome);
   // Observatory uses a fixed front lens at 85% zoom, seven units above
   // the plate. Retain its registration even after the glass disappears.
   const screen=meter.renderer;

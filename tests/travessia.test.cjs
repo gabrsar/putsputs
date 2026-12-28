@@ -165,12 +165,86 @@ test('Ore keeps position and material across both belt slots and the claw pickup
  }
 });
 
-test('Perimeter lasers track the crawler, then burst at the second impact',()=>{
+test('Standalone smelters send the previous load to the output arm',()=>{
+ const {district,product,feed}=factoryStep({},0);
+ const seen=new Set();
+ for(let i=0;i<56;i++){
+  if(district(i)!=='smelter')continue;
+  for(let cycle=1;cycle<=4;cycle++){
+   const item=product(i,cycle);
+   seen.add(item);
+   assert.equal(item,feed(i,cycle-1,2).iron?'iron':'copper');
+  }
+ }
+ assert.deepEqual(seen,new Set(['iron','copper']));
+});
+
+test('Workshops alternate recipes in complete pairs, even after changing the route origin',()=>{
+ const expected={gear:['iron',2,1],stick:['iron',1,2],cable:['copper',1,2]};
+ for(const origin of [0,13,-7]){
+  const {lane}=factoryStep({},0);
+  const {district,recipeAt}=factoryStep({edits:1,distance:origin*lane},0);
+  const seen=new Set();
+  for(let i=origin-1;i<origin+55;i+=4){
+   assert.notEqual(district(i),'space');
+   if(!['machining','construction','assembly'].includes(district(i))){
+    assert.equal(recipeAt(i),null);continue;
+   }
+   assert.notEqual(recipeAt(i).recipe.item,recipeAt(i+2).recipe.item);
+   for(const x of [i,i+2]){
+    const left=recipeAt(x),right=recipeAt(x+1);
+    assert.equal(left.assembling,false);assert.equal(right.assembling,true);
+    assert.equal(left.first,x);assert.equal(right.first,x);
+    assert.equal(left.recipe,right.recipe);
+    const {plate,cost,item,count}=left.recipe;
+    assert.deepEqual([plate,cost,count],expected[item]);
+    seen.add(item);
+   }
+  }
+  assert.deepEqual(seen,new Set(Object.keys(expected)));
+ }
+});
+
+test('Plate pickup follows one full belt turn and the press waits for the last input',()=>{
+ const {batchTiming,recipeAt,outputPose}=factoryStep({},0);
+ const release=outputPose(.5);
+ assert.ok(outputPose(.49999).carrying&&!release.carrying);
+ assert.equal(release.x,-99);
+ assert.equal(release.y+26,600);
+ for(let i=-1;i<55;i++){
+  const cell=recipeAt(i);
+  if(!cell?.assembling)continue;
+  const {recipe}=cell;
+  for(let n=0;n<8;n++){
+   const pickup=n+1.5;
+   assert.equal(batchTiming(pickup,recipe).intake,n);
+   assert.equal(batchTiming(pickup+.51,recipe).loaded,1+n%recipe.cost);
+   const before=batchTiming(pickup+.84,recipe),after=batchTiming(pickup+.86,recipe);
+   const complete=(n+1)%recipe.cost===0;
+   assert.equal(Math.floor(after.batch)>Math.floor(before.batch),complete);
+   assert.equal(after.loaded===0,complete);
+  }
+ }
+});
+
+test('Roof defenses acquire an approaching crawler and release it on impact',()=>{
+ const {roofTarget}=factoryStep({},0);
+ for(const i of [0,1,17]){
+  const at=age=>roofTarget(i,age-i*1.43);
+  assert.equal(at(.3).alive,false);
+  assert.ok(at(1).alive&&at(3).alive&&at(1).x>at(3).x);
+  assert.equal(at(3.41).alive,false);
+  assert.equal(at(4.2).x,at(3.41).x);
+ }
+});
+
+test('Perimeter lasers track continuously until impact',()=>{
  const {raid}=route({width:1600,height:900},{dt:0},{world:8});
  assert.ok(raid(2).x>raid(3).x);
- assert.ok(raid(3.26).beam>.99);
+ for(let frame=0;frame<=48;frame++)assert.equal(raid(2.9+frame/60).beam,1);
  assert.ok(raid(3.26).burstAge<0);
  assert.equal(raid(3.72).beam,1);
+ assert.equal(raid(3.73).beam,0);
  assert.equal(raid(3.72).burstAge,0);
  assert.equal(raid(3.72).x,raid(5).x);
  assert.ok(raid(5.35).burstAge>1.55);
@@ -186,6 +260,9 @@ test('Factory machinery responds to a beat and holds still when paused',()=>{
  route(p,{dt:.04},quiet).productionLine();
  route(p,{dt:.04,bass:.9,rhythm:{beatPulse:1}},loud).productionLine();
  assert.ok(loud.drive>quiet.drive);
+ const subOnly={world:8};
+ route(p,{dt:.04,spectrum:[0,0,1]},subOnly).productionLine();
+ assert.ok(subOnly.drive>quiet.drive);
  const held=loud.drive;
  route(p,{dt:0},loud).productionLine();
  assert.equal(loud.drive,held);
@@ -616,7 +693,7 @@ test('Roof clearances use the actual seeded lot centres, including across block 
 // The old per-frame limits are expressed in dirt-road units. Only the factory
 // has a surface multiplier, with a hard ceiling of 1.5 on refined concrete.
 const factoryFrame=new Function('p','a','s',source.slice(0,source.indexOf('const mode=cut?.mode'))+
- 'return {id,roadU,night,position,strideBoost,lane,pavement,district,fight,collision,crossingAt,scale,center,W,camera,feed,inserterPose,transferFlight,provider,requester,pavementSpeed,seam,spill,hillY,nearPass,crossingView};');
+ 'return {id,roadU,night,position,strideBoost,lane,pavement,district,fight,collision,crossingAt,scale,center,W,camera,feed,product,recipeAt,batchTiming,outputPose,roofTarget,inserterPose,transferFlight,provider,requester,pavementSpeed,seam,spill,hillY,nearPass,crossingView};');
 function factoryStep(s,dt=1/60,options={},extra={}){
  return factoryFrame({width:1280,height:720},{dt,presetParams:{factory:options},...extra},s);
 }
@@ -909,7 +986,7 @@ test('First crossing puts the engineer on the rails before the cab reaches the r
 });
 
 
-test('A hazardous crossing holds the camera for one rebuild and resumes with no jump',()=>{
+test('A crash relocates once before rebuilding in the next district',()=>{
  const s={},k=factoryStep(s,0),rail=k.crossingAt(0);
  s.distance=rail+k.W*.5-k.center-1200;
  s.works.elapsed=600;
@@ -918,12 +995,17 @@ test('A hazardous crossing holds the camera for one rebuild and resumes with no 
  assert.ok(s.works.collision);
  assert.ok(Math.abs(frame.roadU-rail)<8);
  const impact=frame.roadU;
- for(let i=0;i<210;i++)assert.equal(factoryStep(s).roadU,impact);
+ for(let i=0;i<90;i++)assert.equal(factoryStep(s).roadU,impact);
+ for(let i=0;i<30;i++)frame=factoryStep(s);
+ const spawn=frame.roadU;
+ assert.ok(spawn-impact>3*k.lane);
+ assert.notEqual(frame.district(Math.round(spawn/k.lane)),'rail');
+ for(let i=0;i<90;i++)assert.equal(factoryStep(s).roadU,spawn);
  const age=s.works.collision.age;
  factoryStep(s,0);
  assert.equal(s.works.collision.age,age);
  for(let i=0;i<30;i++)frame=factoryStep(s);
- assert.ok(frame.roadU>impact&&frame.roadU-impact<130);
+ assert.ok(frame.roadU>spawn&&frame.roadU-spawn<130);
  assert.ok(!s.works.collision);
  assert.ok(s.works.nextCrash-s.works.elapsed>470);
 });
