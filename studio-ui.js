@@ -55,9 +55,8 @@
  const settingsFocus=()=>settingsPanel.querySelector('#cs-welcome:not([hidden]) button')||$('studio-close');
  const settingsToggle=$('settings-toggle'),visualHeading=document.querySelector('.visual-heading');
  const settingsIcons=['#i-gear-off','#i-sliders','#i-gear'];
- const settingsLabels=['Configurações ocultas','Cores, variantes e filtros','Editar visual'];
- const picker=$('model-picker'),filters=$('quick-filters');
- visualScreen.append(filters);
+ const settingsLabels=['Configurações ocultas','Cores, variantes e ajustes','Editar visual'];
+ const picker=$('model-picker');
 
  let settingsLevel=0;
  const stageMotion=$('reduce-stage-motion');
@@ -82,7 +81,7 @@
  motionPreference.addEventListener('change',syncMotion);
  syncMotion();
  const compactSettings=matchMedia('(max-width: 759px)');
- const compactDeck=matchMedia('(max-width:420px), (max-height:500px) and (max-width:1000px)');
+ const compactDeck=matchMedia('(max-width:420px), (pointer:coarse) and (max-width:550px), (max-height:500px) and (max-width:1000px)');
  const settingsBackground=[header,$('studio-main'),$('stage')];
  function updateSettingsAccessibility(){
   const modal=compactSettings.matches&&!settingsPanel.hidden&&!document.documentElement.hasAttribute('data-intro');
@@ -262,7 +261,7 @@
    /organic|cloud|aurora|fire|storm|tide|perlin|dog-|embroidery/.test(slug)?'Orgânico':'Geométrico';
   return {label,kind};
  }
- function setSettingsLevel(level,persist=true){
+ function setSettingsLevel(level,persist=true,changes=false){
   const studio=level===2;
   settingsLevel=level;
   if(level&&visualHeading.hasAttribute('data-after-intro')){
@@ -278,7 +277,7 @@
   settingsToggle.title=translateAction(settingsLabels[level]);
   settingsToggle.setAttribute('aria-label',settingsToggle.title);
   $('settings-icon').setAttribute('href',settingsIcons[level]);
-  ControlStudio.show(studio);
+  ControlStudio.show(studio,changes);
   closeMore();
   updateSettingsAccessibility();
   if(persist)try{localStorage.setItem('avs-palco-mode',String(level));}catch{}
@@ -295,6 +294,11 @@
  }
  $('control-studio').addEventListener('close-studio',()=>leaveStudio(0));
  $('studio-basic').onclick=()=>leaveStudio(1);
+ $('advanced-flag').addEventListener('open-advanced',event=>{
+  sourcePanel(false);
+  setSettingsLevel(2,true,true);
+  ControlStudio.showChanges(event.detail);
+ });
  settingsToggle.onclick=()=>{
   const next=(settingsLevel+1)%settingsLabels.length;
   if(next===2)sourcePanel(false);
@@ -546,7 +550,7 @@
    event.stopImmediatePropagation();
    return;
   }
-  if(filters.matches(':popover-open')||picker.querySelector('.model-summary[aria-expanded=true]'))return;
+  if($('quick-editor').matches(':popover-open')||picker.querySelector('.model-summary[aria-expanded=true]'))return;
   if(!$('play-panel').hidden){
    setSettingsLevel(0);
    settingsToggle.focus();
@@ -557,23 +561,23 @@
   if(!$('source-panel').hidden&&!e.target.closest('#source-panel,#track-picker,#fullscreen-track-picker,#intro-panel,#mode-warning,#capture-guide,#missing-track'))sourcePanel(false);
  });
  const stations = [
-  {name:'Radio Paradise', countryCode:'US', genres:['eclectic','rock'], credit:'Main Mix', site:'https://radioparadise.com/', url:'https://stream.radioparadise.com/mp3-128'},
-  {name:'FIP', countryCode:'FR', genres:['eclectic','jazz'], credit:'Radio France', site:'https://www.radiofrance.fr/fip', url:'https://icecast.radiofrance.fr/fip-midfi.mp3?id=openapi'},
-  {name:'NTS 1', catalogueName:'NTS Radio 1', countryCode:'GB', genres:['eclectic','electronic'], credit:'Londres', site:'https://www.nts.live/', url:'https://streams.radiomast.io/nts1'},
-  {name:'KEXP', countryCode:'US', genres:['rock'], credit:'Seattle', site:'https://www.kexp.org/listen/', url:'https://kexp.streamguys1.com/kexp160.aac'},
-  {name:'Antena 3', catalogueName:'RTP Antena 3', countryCode:'PT', genres:['rock','eclectic'], credit:'RTP', site:'https://antena3.rtp.pt/', url:'https://radiocast.rtp.pt/antena380a.mp3'},
-  {name:'DLF Nova', catalogueName:'Deutschlandfunk Nova', countryCode:'DE', genres:['pop','eclectic'], credit:'Deutschlandfunk Nova', site:'https://www.deutschlandfunknova.de/', url:'https://st03.sslstream.dlf.de/dlf/03/128/mp3/stream.mp3'}
+  {name:'Radio Paradise', countryCode:'US', genres:['eclectic','rock'], credit:'Main Mix', logo:'https://radioparadise.com/apple-touch-icon.png',site:'https://radioparadise.com/', url:'https://stream.radioparadise.com/mp3-128'},
+  {name:'FIP', countryCode:'FR', genres:['eclectic','jazz'], credit:'Radio France', logo:'https://www.radiofrance.fr/external/favicons/fip/favicon.png',site:'https://www.radiofrance.fr/fip', url:'https://icecast.radiofrance.fr/fip-midfi.mp3?id=openapi'},
+  {name:'NTS 1', catalogueName:'NTS Radio 1', countryCode:'GB', genres:['eclectic','electronic'], credit:'Londres', logo:'https://www.nts.live/apple-touch-icon.png',site:'https://www.nts.live/', url:'https://streams.radiomast.io/nts1'},
+  {name:'KEXP', countryCode:'US', genres:['rock'], credit:'Seattle', logo:'https://www.kexp.org/static/assets/img/KEXP_ios_safari_152px.png',site:'https://www.kexp.org/listen/', url:'https://kexp.streamguys1.com/kexp160.aac'},
+  {name:'Antena 3', catalogueName:'RTP Antena 3', countryCode:'PT', genres:['rock','eclectic'], credit:'RTP', logo:'https://antena3.rtp.pt/wp-content/themes/antena3/includes/img/favicon_A3.ico',site:'https://antena3.rtp.pt/', url:'https://radiocast.rtp.pt/antena380a.mp3'},
+  {name:'DLF Nova', catalogueName:'Deutschlandfunk Nova', countryCode:'DE', genres:['pop','eclectic'], credit:'Deutschlandfunk Nova', logo:'https://www.deutschlandfunknova.de/apple-touch-icon.png',site:'https://www.deutschlandfunknova.de/', url:'https://st03.sslstream.dlf.de/dlf/03/128/mp3/stream.mp3'}
  ];
  // Keep the onboarding rotation separate from the regional picks.
  const picks=[...stations,
-  {name:'Antena 1',aliases:['Rádio Antena 1 - São Paulo','Antena 1 94.7 São Paulo'],credit:'São Paulo · 94,7 FM',genres:['pop'],site:'https://www.antena1.com.br/',url:'https://antenaone.crossradio.com.br/stream/1'},
-  {name:'89 FM • A Rádio Rock',genres:['rock'],site:'https://www.radiorock.com.br/',url:'https://playerservices.streamtheworld.com/api/livestream-redirect/RADIO_89FM_ADP.aac?dist=site-89fm'},
-  {name:'Bossa Jazz Brasil',genres:['jazz','world'],site:'https://bossajazzbrasil.com/',url:'https://centova5.transmissaodigital.com:20104/live'},
-  {name:'Mix FM São Paulo',genres:['pop'],site:'https://aovivo.radiomixfm.com.br/',url:'https://playerservices.streamtheworld.com/api/livestream-redirect/MIXFM_SAOPAULOAAC.aac'},
-  {name:'Sertaneja 106.7',genres:['world'],site:'https://www.106sertaneja.com.br/',url:'https://sc4s.cdn.upx.com:8067/stream'},
-  {name:'Kiss FM São Paulo',genres:['rock'],site:'https://kissfm.com.br/',url:'https://playerservices.streamtheworld.com/api/livestream-redirect/RADIO_KISSFMAAC.aac'},
-  {name:'Saudade FM',genres:['pop'],site:'https://www.saudadefm.com.br/',url:'https://playerservices.streamtheworld.com/api/livestream-redirect/SAUDADE_FMAAC.aac'},
-  {name:'Itatiaia 95.7 FM',credit:'Belo Horizonte',genres:[],site:'https://www.itatiaia.com.br/',url:'https://8903.brasilstream.com.br/stream'}
+  {name:'Antena 1',aliases:['Rádio Antena 1 - São Paulo','Antena 1 94.7 São Paulo'],credit:'São Paulo · 94,7 FM',genres:['pop'],logo:'https://a1media.antena1.com.br/image/album/400x400/default-antena1.jpg',site:'https://www.antena1.com.br/',url:'https://antenaone.crossradio.com.br/stream/1'},
+  {name:'89 FM • A Rádio Rock',genres:['rock'],logo:'https://www.radiorock.com.br/favicon-89.png',site:'https://www.radiorock.com.br/',url:'https://playerservices.streamtheworld.com/api/livestream-redirect/RADIO_89FM_ADP.aac?dist=site-89fm'},
+  {name:'Bossa Jazz Brasil',genres:['jazz','world'],logo:'https://bossajazzbrasil.com/wp-content/uploads/2020/12/cropped-bjs-app-192x192.png',site:'https://bossajazzbrasil.com/',url:'https://centova5.transmissaodigital.com:20104/live'},
+  {name:'Mix FM São Paulo',genres:['pop'],logo:'https://radiomixfm.com.br/ao-vivo/apple-touch-icon-mix.png',site:'https://aovivo.radiomixfm.com.br/',url:'https://playerservices.streamtheworld.com/api/livestream-redirect/MIXFM_SAOPAULOAAC.aac'},
+  {name:'Sertaneja 106.7',genres:['world'],logo:'https://assets.clubefm.com.br/uploads/site/favicon_big/2/semfundo.png',site:'https://www.106sertaneja.com.br/',url:'https://sc4s.cdn.upx.com:8067/stream'},
+  {name:'Kiss FM São Paulo',genres:['rock'],logo:'https://kissfm.com.br/wp-content/uploads/2024/05/KISSFMSP.svg',site:'https://kissfm.com.br/',url:'https://playerservices.streamtheworld.com/api/livestream-redirect/RADIO_KISSFMAAC.aac'},
+  {name:'Saudade FM',genres:['pop'],logo:'https://arquivos.cadena.com.br/t3bupyxrkp282ej59hn6pv5vd2nv',site:'https://www.saudadefm.com.br/',url:'https://playerservices.streamtheworld.com/api/livestream-redirect/SAUDADE_FMAAC.aac'},
+  {name:'Itatiaia 95.7 FM',credit:'Belo Horizonte',genres:[],logo:'https://www.itatiaia.com.br/favicon/icon.png',site:'https://www.itatiaia.com.br/',url:'https://8903.brasilstream.com.br/stream'}
  ].map(station=>station.countryCode?station:{...station,countryCode:'BR'});
  const intro=window.PutsOnboarding;
  if(intro?.active){
@@ -770,6 +774,49 @@
   select.replaceChildren(...rows);
   window.PutsChoices?.sync(select);
  }
+ // Downsample and blur once. The small canvas can display cross-origin artwork
+ // without reading pixels or retaining a full-size image for each station.
+ function paintStationLogo(button){
+  const url=button.dataset.logo;
+  if(!url)return;
+  const image=new Image();
+  image.referrerPolicy='no-referrer';
+  image.decoding='async';
+  image.fetchPriority='low';
+  image.onload=()=>{
+   if(!button.isConnected||button.dataset.logo!==url||button.querySelector('.radio-backdrop'))return;
+   const canvas=document.createElement('canvas');
+   canvas.className='radio-backdrop';
+   canvas.setAttribute('aria-hidden','true');
+   canvas.width=16;
+   canvas.height=8;
+   const context=canvas.getContext('2d');
+   if(!context)return;
+   context.imageSmoothingQuality='high';
+   if('filter' in context)context.filter='blur(1.8px) saturate(190%)';
+   else canvas.style.filter='blur(12px) saturate(190%)';
+   context.drawImage(image,-2,-4,20,16);
+   button.prepend(canvas);
+  };
+  image.src=url;
+ }
+ const logoObserver=window.IntersectionObserver&&new IntersectionObserver(entries=>{
+  for(const {target,isIntersecting} of entries){
+   if(!isIntersecting||!target.isConnected)continue;
+   logoObserver.unobserve(target);
+   paintStationLogo(target);
+  }
+ },{rootMargin:'60px 0px'});
+ function queueStationLogo(button,logo){
+  if(button.dataset.logo===logo)return;
+  logoObserver?.unobserve(button);
+  button.querySelector('.radio-backdrop')?.remove();
+  const url=logo&&webAddress(logo);
+  if(!url){delete button.dataset.logo;return;}
+  button.dataset.logo=url.href;
+  if(logoObserver)logoObserver.observe(button);
+  else paintStationLogo(button);
+ }
  // Reveal each new row once, when it reaches the scrollable panel.
  let radioEntrance;
  function queueRadioEntrance(button){
@@ -828,13 +875,15 @@
    if(urls.has(url))continue;
    if(button===document.activeElement)($('radio-genre-trigger')||radioGenre).focus({preventScroll:true});
    radioEntrance?.unobserve(button);
-   button.remove();
+   logoObserver?.unobserve(button);
+   button.parentElement.remove();
    stationButtons.delete(url);
   }
   let previous=null;
   for(const [index,entry] of visible.entries()){
    const existing=stationButtons.get(entry.url);
    const button=existing||makeStationButton(entry);
+   queueStationLogo(button,entry.logo);
    if(!existing&&!choosing&&index>=8)queueRadioEntrance(button);
    const genres=(entry.genres||[]).filter(key=>Object.hasOwn(radioGenres,key)).map(key=>PutsI18n.t(radioGenres[key][0]));
    const country=radioCountry(entry);
@@ -844,12 +893,14 @@
    detail.hidden=!details;
    button.title=[entry.name,entry.credit,country,...genres].filter(Boolean).join(' · ');
    const next=previous?previous.nextElementSibling:radioList.firstElementChild;
-   if(next!==button)radioList.insertBefore(button,next);
-   previous=button;
+   const item=button.parentElement;
+   if(next!==item)radioList.insertBefore(item,next);
+   previous=item;
    button.classList.toggle('pinned',favorites.has(entry.url));
    setRadioState(button,'aria-busy',entry.url===avsPlayer.pendingStation?.url);
    setRadioState(button,'aria-current',entry.url===avsPlayer.currentStation?.url);
   }
+  syncRadioTrack();
   const morePages=hasRadioPages();
   $('radio-empty').hidden=loading||partial||morePages||matches.length>0;
   $('radio-content').setAttribute('aria-busy',String(loading));
@@ -866,6 +917,58 @@
   if(active)button.setAttribute(attribute,'true');
   else button.removeAttribute(attribute);
  }
+ const radioTrack=$('radio-track');
+ let logoUrl,trackStream,stopTrack,trackLabel,trackButton;
+ function syncRadioTrack(){
+  const button=stationButtons.get(trackStream);
+  if(trackButton!==button){
+   trackButton?.removeAttribute('data-no-track');
+   trackButton?.removeAttribute('aria-describedby');
+   trackButton=button;
+   if(button)button.after(radioTrack);
+   else radioList.after(radioTrack);
+  }
+  // A pending request has no label yet. Only a completed, empty result gets the hint.
+  button?.toggleAttribute('data-no-track',trackLabel==='');
+  const label=button?trackLabel||'':'';
+  if(radioTrack.textContent===label)return;
+  const reveal=label&&radioTrack.hidden&&document.activeElement===button;
+  radioTrack.textContent=radioTrack.title=label;
+  radioTrack.hidden=!label;
+  if(label)button.setAttribute('aria-describedby',radioTrack.id);
+  else button?.removeAttribute('aria-describedby');
+  placeSource();
+  if(reveal)button.parentElement.scrollIntoView({block:'nearest'});
+  updateRadioEdges();
+ }
+ function displayTrack(label){
+  trackLabel=label;
+  syncRadioTrack();
+ }
+ function updateRadioMedia(station){
+  const visible=station&&radioGroup.open&&!$('source-panel').hidden&&!document.hidden&&
+   document.documentElement.dataset.intro!=='choose';
+  const pick=visible&&picks.find(item=>item.url===station.url);
+  const logo=visible?webAddress(pick?.logo||station.logo)?.href:undefined;
+  if(logo!==logoUrl){
+   logoUrl=logo;
+   const badge=$('radio-logo');
+   badge.querySelector('img')?.remove();
+   if(logo){
+    const image=new Image();
+    image.alt='';
+    image.referrerPolicy='no-referrer';
+    image.onload=()=>{if(logoUrl===logo&&!badge.querySelector('img'))badge.append(image);};
+    image.src=logo;
+   }
+  }
+  const stream=visible&&directory&&!avsPlayer.isPaused&&!avsPlayer.pendingStation?station.url:null;
+  if(stream===trackStream)return;
+  stopTrack?.();
+  trackStream=stream;
+  displayTrack(null);
+  stopTrack=stream?directory.watchTrack(stream,displayTrack):null;
+ }
  function showRadioCredit(station,updateFilters=false){
   $('radio-random-label').textContent=PutsI18n.t('Me leva pra algum lugar');
   if(station&&!picks.some(entry=>entry.url===station.url)&&!favorites.has(station.url)&&
@@ -881,13 +984,14 @@
   star.title=PutsI18n.t(saved?'Remover dos favoritos':'Favoritar rádio');
   star.setAttribute('aria-label',star.title);
   $('radio-now').hidden=!station;
+  updateRadioMedia(station);
   if(station){
    $('radio-now-label').textContent=PutsI18n.t(avsPlayer.isPaused?'Pausado':'Tocando agora');
    if(station.site)$('radio-site').href=station.site;
    else $('radio-site').removeAttribute('href');
    $('radio-site').textContent=station.name;
    const details=[station.credit,radioCountry(station)].filter(Boolean);
-   $('radio-details').textContent=details.length?' · '+details.join(' · '):'';
+   $('radio-details').textContent=details.join(' · ');
   }
   placeSource();
  }
@@ -912,6 +1016,9 @@
   const button=document.createElement('button');
   button.type='button';
   button.className='audio-choice radio-station';
+  const item=document.createElement('div');
+  item.className='radio-entry';
+  item.append(button);
   const name=document.createElement('span');
   name.className='radio-name';
   name.textContent=station.name;
@@ -952,13 +1059,15 @@
   loading=lists.some(list=>list.requests>0)||!!activeSearch;
   partial=!!(lists.some(list=>list.failed||list.pageFailed)||activeList.searchFailed);
   for(const station of favorites.values()){
-   if(station.genres?.length)continue;
+   if(station.genres?.length&&station.logo)continue;
    const metadata=radioCatalogue.find(row=>row.url===station.url||(row.id&&row.id===station.id));
    if(metadata){
+    station.logo||=metadata.logo;
     station.genres=metadata.genres;
     station.countryCode=metadata.countryCode;
    }
   }
+  updateRadioMedia(avsPlayer.currentStation);
   renderRadios(countryCodes.size!==previousSize);
   if(waitingForPage&&!loading)checkRadioEnd();
  }
@@ -1071,6 +1180,7 @@
   }
  }
  async function openRadios(){
+  updateRadioMedia(avsPlayer.currentStation);
   if(!radioGroup.open||$('source-panel').hidden){
    waitingForPage=false;
    if(activeSearch){cancelSearch();activeList.searchInterrupted=true;}
@@ -1090,6 +1200,7 @@
     directoryImport=import(url.href);
     const module=await directoryImport;
     directory=module.default({webAddress,normalize,pageSize:radioPageSize});
+    updateRadioMedia(avsPlayer.currentStation);
    }catch{
     directoryImport=null;
     loading=false;
@@ -1143,12 +1254,13 @@
   }
   // Only keyboard activation moves focus. Scrolling never tunes a station.
   if(keyboard&&(document.activeElement===radioMore||document.activeElement===body))
-   radioList.children[firstNew]?.focus({preventScroll:true});
+   radioList.children[firstNew]?.querySelector('button').focus({preventScroll:true});
  }
  function loadRadios(){
   for(const select of [radioGenre,radioRegion])window.PutsChoices?.multi(select);
   $('radio-random').onclick=tuneRandom;
   radioGroup.addEventListener('toggle',openRadios);
+  document.addEventListener('visibilitychange',()=>updateRadioMedia(avsPlayer.currentStation));
   document.addEventListener('puts-source-panel',event=>{
    if(!event.detail.open)openRadios();
   });
@@ -1326,18 +1438,18 @@
   if(!compactDeck.matches)$('share-current').after($('preset-reset'));
   // Loading a customized visual must not shift the familiar next arrow on arrival.
   else if(visualHeading.hasAttribute('data-after-intro'))actions.prepend($('preset-reset'));
-  else settingsToggle.before($('preset-reset'));
+  else $('advanced-flag').parentElement.before($('preset-reset'));
  }
  function setupCompactDeck(){
   const deck=visualHeading.closest('.preset-deck');
-  const extras=['stage-star','share-current','visual-credit','preset-random','shuffle-mode','shuffle-interval','pin-ui','hide-ui','full'];
+  const extras=['stage-star','share-current','visual-credit','record-visual','preset-random','shuffle-mode','shuffle-interval','pin-ui','hide-ui','full'];
   const positions=new Map();
   function layout(){
    closeMore();
    PresetSettings.closeChoices();
    deck.toggleAttribute('data-compact',compactDeck.matches);
    if(compactDeck.matches){
-    $('library-toggle').setAttribute('aria-labelledby','compact-title');
+    $('library-toggle').setAttribute('aria-describedby','visual-title');
     for(const id of extras){
      const item=$(id),anchor=document.createComment(id);
      item.before(anchor);
@@ -1345,7 +1457,7 @@
      actions.append(item);
     }
    }else{
-    $('library-toggle').removeAttribute('aria-labelledby');
+    $('library-toggle').removeAttribute('aria-describedby');
     for(const [item,anchor] of positions)anchor.replaceWith(item);
     positions.clear();
    }
@@ -1361,7 +1473,7 @@
    if(!actions.hidden&&!actions.contains(event.target)&&!more.contains(event.target))closeMore();
   });
   document.addEventListener('keydown',event=>{
-   if(!compactDeck.matches||event.key!=='Escape'||filters.matches(':popover-open')||
+   if(!compactDeck.matches||event.key!=='Escape'||$('quick-editor').matches(':popover-open')||
       picker.querySelector('.model-summary[aria-expanded=true]')||document.querySelector('dialog[open]')||
       !settingsPanel.hidden||!$('source-panel').hidden)return;
    if(!actions.hidden){closeMore();more.focus();}
@@ -1370,9 +1482,11 @@
    event.stopImmediatePropagation();
    event.preventDefault();
   },true);
-  const syncTitle=()=>{$('compact-title').textContent=$('visual-title').textContent;};
-  new MutationObserver(syncTitle).observe($('visual-title'),{childList:true,subtree:true,characterData:true});
-  syncTitle();
+  for(const id of ['record-visual','full'])$(id).addEventListener('click',event=>{
+   if(actions.hidden)return;
+   closeMore();
+   if(!event.detail)more.focus({preventScroll:true});
+  });
   document.addEventListener('avs-preset-loaded',closeMore);
   $('hide-ui').addEventListener('click',closeMore);
   compactDeck.addEventListener('change',layout);
@@ -2000,14 +2114,18 @@
   for(const button of $('mode-options').children)button.setAttribute('aria-pressed',String(button.dataset.mode===mode));
   const ranked=[];
   // Saved MilkDrop files stay discoverable in Zen. Ask before playing one.
-  const eligible=window.presetLibrary.entries().filter(entry=>!entry.archive&&
+  const grouped=groupByStyle.ariaPressed==='true';
+  const available=library.entries({expandMandalas:true}).filter(entry=>!entry.archive&&
    (!entry.blocked||(entry.milkdrop&&entry.value.startsWith('local:'))));
+  const models=available.filter(e=>library.mandalas.has(e.value));
+  const representative=models.find(e=>e.enabled)??models[0];
+  const eligible=grouped?available.filter(e=>!library.mandalas.has(e.value)||e===representative):available;
   if(library.development){
    const prod=eligible.filter(entry=>library.isPublished(entry.value)).length;
    const counts={all:eligible.length,prod,dev:eligible.length-prod};
    for(const button of $('release-filter').children)button.querySelector('small').textContent=counts[button.dataset.release];
   }
-  const entries=eligible.filter(entry=>releaseMatches(entry.value));
+  const entries=available.filter(entry=>releaseMatches(entry.value));
   $('resume-visual').hidden=lastVisual===$('preset').value||!entries.some(entry=>entry.value===lastVisual&&!entry.blocked);
   const collection=$('preset-category');
   // A collection cannot widen the current session. Avoid empty intersections.
@@ -2018,9 +2136,18 @@
    window.PutsChoices?.sync(collection);
   }
   const query=searchText($('preset-search').value.trim()),filter=collection.value;
+  if(grouped){
+   // Prefer a model name over a match inside another model's variant list.
+   const priority=new Map(models.map(entry=>{
+    const label=library.mandalas.get(entry.value);
+    const named=query&&searchText(label+' '+translateAction(label)).includes(query);
+    return [entry.value,(named?8:0)+(entry.value===activeVisual?4:0)+(entry.value.endsWith('/kaleido-liquid.js')?2:0)+(entry.enabled?1:0)];
+   }));
+   entries.sort((a,b)=>(priority.get(b.value)??0)-(priority.get(a.value)??0));
+  }
   if(filter==='recent')entries.sort((first,second)=>recentPresets.indexOf(first.value)-recentPresets.indexOf(second.value));
   $('library-dialog').dataset.category=filter;
-  const catalog=new Map(library.entries().map(entry=>[entry.value,entry]));
+  const catalog=new Map(library.entries({expandMandalas:true}).map(entry=>[entry.value,entry]));
   if(archiveCatalog.length)for(const item of archiveCatalog)catalog.set(item.value,item);
   const trail=document.createDocumentFragment();
   for(const value of recentPresets){
@@ -2057,7 +2184,7 @@
    $('milkdrop-archive-prev').disabled=archivePage===0;$('milkdrop-archive-next').disabled=archivePage===last;
    entries.push(...matches.slice(first,end));
   }
-  const grouped=groupByStyle.ariaPressed==='true';
+  let mandalaShown=false;
   const fragment=document.createDocumentFragment();
   for(const entry of entries){
    const family=category(entry);
@@ -2079,6 +2206,12 @@
    }else if(!matches){
     variants=variants.filter(v=>searchText([v.context,v.label,translateAction(v.context),translateAction(v.label)].join(' ')).includes(query));
     if(!variants.length)continue;
+   }
+   if(grouped&&library.mandalas.has(entry.value)){
+    if(mandalaShown)continue;
+    mandalaShown=true;
+    addCard({...entry,enabled:representative.enabled},family,query?caption:'Mandala',kind,[]);
+    continue;
    }
    const stars=[];
    if((grouped&&!boardSearch)||!variants.length)addCard(entry,family,caption,kind,stars);
@@ -2117,7 +2250,10 @@
    pick.onclick=choose;
    const label=document.createElement('label');label.className='preset-enable';const check=document.createElement('input');check.type='checkbox';check.checked=entry.enabled;label.title=PutsI18n.t('Incluir {name} na sessão',{name:displayName(entry)});
    check.setAttribute('aria-label',label.title);
-   check.onchange=()=>window.presetLibrary.setEnabled(entry.value,check.checked);label.append(check);
+   check.onchange=()=>{
+    const keys=grouped&&library.mandalas.has(entry.value)?library.mandalas.keys():[entry.value];
+    for(const key of keys)library.setEnabled(key,check.checked);
+   };label.append(check);
    card.append(pick);
    if(!entry.archive){
     const star=document.createElement('button');
@@ -2220,7 +2356,8 @@
  function syncLibrarySelection(value){
   const model=groupByStyle.ariaPressed==='false'?PresetSettings.galleryVariant:null;
   for(const card of $('preset-cards').children){
-   const current=card.dataset.preset===value&&(!card.dataset.variant||card.dataset.variant===String(model));
+   const sameMandala=groupByStyle.ariaPressed==='true'&&library.mandalas.has(value)&&library.mandalas.has(card.dataset.preset);
+   const current=sameMandala||card.dataset.preset===value&&(!card.dataset.variant||card.dataset.variant===String(model));
    if(card.dataset.active===String(current))continue;
    card.dataset.active=String(current);
    const pick=card.querySelector('.preview-pick');
@@ -2245,7 +2382,7 @@
   const {value}=event.detail;
   activeVisual=value;
   syncStageStar();
-  $('resume-visual').hidden=!lastVisual||lastVisual===value||!library.entries().some(entry=>entry.value===lastVisual&&!entry.blocked);
+  $('resume-visual').hidden=!lastVisual||lastVisual===value||!library.entries({expandMandalas:true}).some(entry=>entry.value===lastVisual&&!entry.blocked);
   dirty=false;clearTimeout(draftTimer);updateSelected();
   if(intro.active&&value!==intro.homeVisual)return;
   recentPresets=[value,...recentPresets.filter(previous=>previous!==value)];
@@ -2263,18 +2400,24 @@
  window.addEventListener('pagehide',()=>{if(dirty)stashDraft();});
  let fps;
  const fpsReadout=$('fps-pill');
- const notice=$('quality-indicator'),noticeSetting=$('quality-notices'),noticeCopy=$('quality-details');
+ const notice=$('quality-indicator'),noticeSetting=$('quality-notices'),noticeCopy=$('quality-state');
  const noticeKey='putsputs-quality-notices';
  try{noticeSetting.checked=localStorage.getItem(noticeKey)!=='off';}catch{}
- let dismissNotice;
+ let dismissNotice,explained=false;
  function collapseNotice(){
   clearTimeout(dismissNotice);
   notice.setAttribute('aria-expanded','false');
  }
- notice.onclick=()=>{
-  if(notice.getAttribute('aria-expanded')==='true'){collapseNotice();return;}
+ function expandNotice(){
+  const light=notice.hasAttribute('data-simplified');
+  if(light)explained=true;
+  clearTimeout(dismissNotice);
   notice.setAttribute('aria-expanded','true');
-  dismissNotice=setTimeout(collapseNotice,5000);
+  dismissNotice=setTimeout(collapseNotice,light?12000:5000);
+ }
+ notice.onclick=()=>{
+  if(notice.getAttribute('aria-expanded')==='true')collapseNotice();
+  else expandNotice();
  };
  notice.onblur=collapseNotice;
  notice.onkeydown=event=>{
@@ -2282,18 +2425,34 @@
  };
  const reasons={resolution:'Resolução',effects:'Efeitos reduzidos',bloom:'Brilho suavizado',cadence:'Limite de quadros'};
  function updateNotice(){
-  const visible=renderQuality.notice(performance.now())&&noticeSetting.checked;
+  const visible=renderQuality.notice(performance.now())&&noticeSetting.checked&&!intro.active&&!intro.notice;
   if(!visible){
-   if(!notice.hidden){notice.hidden=true;collapseNotice();}
+   if(!notice.hidden){
+    notice.hidden=true;
+    collapseNotice();
+    $('quality-announcement').textContent='';
+   }
    return;
   }
   const reason=renderQuality.reduction;
-  const label=PutsI18n.t('Qualidade reduzida para manter a fluidez');
-  const level=reason==='cadence'?a.presentationLimit+' FPS':'Q'+a.shaderTier;
-  const copy=label+(reason?' · '+PutsI18n.t(reasons[reason])+' · '+level:'');
+  // Keep the explanation steady during the three-second recovery check.
+  if(!reason)return;
+  const light=renderQuality.simplified;
+  const level=reason==='cadence'?a.presentationLimit+' FPS':
+   reason==='resolution'&&!a.internalResolutionCut?Math.round(a.shaderScale*100)+'%':'Q'+a.shaderTier;
+  const detail=PutsI18n.t(reasons[reason])+' · '+level;
+  const copy=light?detail:PutsI18n.t('Qualidade reduzida para manter a fluidez')+' · '+detail;
   if(noticeCopy.textContent!==copy)noticeCopy.textContent=copy;
+  notice.toggleAttribute('data-simplified',light);
   notice.toggleAttribute('data-still',stageMotion.checked||motionPreference.matches);
   if(notice.hidden)notice.hidden=false;
+  // Explain once per page. Later reductions still offer the same details
+  // on demand without interrupting a set or taking keyboard focus.
+  if(light&&!explained&&!document.hidden&&!a.qualitySuspended&&!window.avsPlayer?.visualPaused&&
+     !document.querySelector('dialog[open]')&&$('source-panel').hidden){
+   expandNotice();
+   $('quality-announcement').textContent=notice.querySelector('strong').textContent+' '+$('quality-advice').textContent;
+  }
  }
  noticeSetting.onchange=()=>{
   try{localStorage.setItem(noticeKey,noticeSetting.checked?'on':'off');}catch{}
@@ -2344,6 +2503,11 @@
 
 (() => {
  const example=document.getElementById('device-example');
+ if(window.captureBrowser.limited||window.captureGuide.blockedReason()){
+  const label=()=>{example.textContent=window.captureGuide.blockedReason('mic')?'MP3':'MP3 · '+window.PutsI18n.t('Microfone');};
+  document.addEventListener('puts-language-change',label);
+  return;
+ }
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
  let index=0;
  setInterval(()=>{

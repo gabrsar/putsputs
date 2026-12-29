@@ -1,7 +1,7 @@
 // Fade chrome unless the mouse is on a button or a control needs to stay visible.
 (() => {
  const stage=document.getElementById('visual-screen'),body=document.body;let timer;
- const hideSurfaces='.app-header,.preset-deck,.side-panel,.visual-heading,.unmute-stage,.fullscreen-audio,#quick-filters';
+ const hideSurfaces='.app-header,.preset-deck,.side-panel,.visual-heading,.unmute-stage,.fullscreen-audio,#quick-editor,#advanced-preview';
  const previewDistance=24,revealDistance=110,gesturePause=750;
  let manuallyHidden=false,gestureTimer,gesturePoint,gestureDistance=0,hiddenSurfaces=[];
  const repriseTools=document.getElementById('reprise-tools'),toggle=document.getElementById('reprise-toggle');

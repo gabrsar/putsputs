@@ -29,11 +29,11 @@
       if(loaded)gtag('consent','update',{analytics_storage:'denied'});
       if(feedback)feedback.hidden=true;
       requested=startedAt=undefined;
-      exposure=lastSelection=undefined;
+      exposure=lastSelection=audioRun=undefined;
       nextOrigin='initial';
       source='unknown';
       visual='custom';
-      active=signal=0;
+      active=signal=signalClock=quietClock=0;
       live=ready=false;
       for (const item of (document.cookie || '').split(';')) {
         const name = item.trim().split('=')[0];
@@ -116,12 +116,117 @@
   };
   // Use a monotonic clock. The animation delta is deliberately capped and scaled.
   const seconds=ms=>Math.round(Math.max(0,ms))/1000;
-  function endExposure(now=performance.now()) {
+  // Durations use monotonic counters for wall time, accepted signal and
+  // observed silence. No timer or per-effect work per frame.
+  const styles=['original','calm','vivid','night','prismatic'];
+  const kinds=new Set(['mic','system','radio','example','local','ambient','none']);
+  const checkpoint=120000;
+  const durationBand=ms=>ms<10000?'a_under_10':ms<30000?'b_10_29':ms<60000?'c_30_59':
+    ms<120000?'d_60_119':ms<300000?'e_120_299':ms<600000?'f_300_599':'g_600_plus';
+  const stamp=now=>({time:now,signal:signalClock,quiet:quietClock});
+  const elapsed=(since,now)=>({duration_seconds:seconds(now-since.time),signal_seconds:seconds(signalClock-since.signal),
+    quiet_seconds:seconds(quietClock-since.quiet)});
+  const slot=value=>typeof value==='string'&&/^[a-zA-Z][a-zA-Z0-9_.]{0,63}$/.test(value)?value:'default';
+  let audioRun,signalClock=0,quietClock=0;
+  function finishRun(run,now,reason){
+    if(!run||now<=run.time)return;
+    emit('usage_end',{...run.fields,...elapsed(run,now),duration_band:durationBand(now-run.time),
+      end_reason:reason,in_tutorial:0});
+  }
+  function updateAudio(now,kind,start){
+    if(audioRun?.kind===kind&&audioRun.start===start)return;
+    finishRun(audioRun,now,kind==='none'?'disconnect':'source');
+    // One continuous source can span many visuals. Only slices belong to a
+    // visual, so never assign the entire source run to the final shader.
+    audioRun={...stamp(now),kind,start,fields:{use_kind:'audio',visual_id:'all',audio_kind:kind,audio_start_kind:start}};
+  }
+  function flushEffect(detail,id,state,now,reason){
+    if(now>state.since.time)emit('effect_slice',{...detail.context,effect_id:id,effect_state:state.on?'on':'off',use_origin:state.origin,
+      ...elapsed(state.since,now),end_reason:reason});
+    state.since=stamp(now);
+  }
+  function flushContext(detail,now,reason){
+    if(now>detail.since.time)emit('usage_slice',{...detail.context,...elapsed(detail.since,now),end_reason:reason});
+    detail.since=stamp(now);
+    for(const [id,state] of detail.effects)flushEffect(detail,id,state,now,reason);
+  }
+  function closeDetail(e,now,reason){
+    const d=e.detail;
+    if(d){
+      flushContext(d,now,reason);
+      for(const run of d.runs.values())finishRun(run,now,reason);
+    }
+    if(reason!=='visual'){
+      finishRun(audioRun,now,reason);
+      audioRun=undefined;
+    }
+  }
+  function measure(e,now,look,kind,start){
+    if(e.tutorial)return;
+    if(!kinds.has(kind))kind='none';
+    if(kind==='none')start='none';
+    else if(!['auto','restore'].includes(start))start='manual';
+    if(visual==='custom'||visual==='lab')look=undefined;
+    let d=e.detail;
+    if(d&&d.look===look&&audioRun?.kind===kind&&audioRun.start===start){
+      if(now-d.since.time>=checkpoint)flushContext(d,now,'checkpoint');
+      return;
+    }
+    updateAudio(now,kind,start);
+    const model=slot(look?.model),variant=slot(look?.variant),style=styles[look?.style]||'original';
+    const previous=d?.context;
+    const reason=!d?'initial':variant!==previous.variant_id?'variant':model!==previous.model_id?'model':
+      style!==previous.style_id?'style':kind!==previous.audio_kind||start!==previous.audio_start_kind?'source':'';
+    if(!d)d=e.detail={since:stamp(now),effects:new Map(),runs:new Map()};
+    else if(reason)flushContext(d,now,reason);
+    const initial=look?.random?'random':e.origin;
+    const origin=previous?(reason==='variant'?(look?.automatic?'auto':'manual'):previous.variant_origin):initial;
+    const base={selection_kind:e.origin,in_tutorial:0};
+    d.context={...base,model_id:model,variant_id:variant,variant_origin:origin,style_id:style,
+      audio_kind:kind,audio_start_kind:start};
+    const keep=new Set();
+    function run(key,type,id,method){
+      keep.add(key);
+      const old=d.runs.get(key);
+      if(old?.id===id)return;
+      finishRun(old,now,'change');
+      d.runs.set(key,{...stamp(now),id,fields:{...base,use_kind:type,[type+'_id']:id,use_origin:method}});
+    }
+    if(variant!=='default')run('variant','variant',variant,origin);
+    if(model!=='default')run('model','model',model,previous?'manual':initial);
+    if(look)run('style','style',style,previous?'manual':e.origin);
+    for(const [key,value] of Object.entries(look?.choices||{})){
+      run('choice:'+key,'choice',slot(value),previous?'manual':initial);
+    }
+    const effects=look?.effects||{};
+    for(const [id,state] of d.effects){
+      if(Object.hasOwn(effects,id)&&effects[id]===state.on)continue;
+      if(!reason)flushEffect(d,id,state,now,'toggle');
+      d.effects.delete(id);
+    }
+    for(const [id,on] of Object.entries(effects)){
+      if(slot(id)!==id||typeof on!=='boolean')continue;
+      if(!d.effects.has(id)){
+        const origin=previous?(look.manual===id?'manual':'indirect'):
+          look.random?'random':e.origin==='link'?'link':e.origin==='resume'?'resume':'initial';
+        d.effects.set(id,{on,since:stamp(now),origin});
+      }
+      if(on)run('effect:'+id,'effect',id,d.effects.get(id).origin);
+    }
+    for(const [key,old] of d.runs){
+      if(keep.has(key))continue;
+      finishRun(old,now,old.fields.use_kind==='effect'&&Object.hasOwn(effects,old.id)?'disabled':'unavailable');
+      d.runs.delete(key);
+    }
+    d.look=look;
+  }
+  function endExposure(now=performance.now(),reason='stopped') {
     if(!exposure)return;
     const {start,activeMs,origin,tutorial}=exposure;
+    closeDetail(exposure,now,reason);
     exposure=undefined;
     emit('visual_end',{visible_seconds:seconds(now-start),active_seconds:seconds(activeMs),
-      selection_kind:origin,in_tutorial:tutorial});
+      selection_kind:origin,in_tutorial:tutorial,duration_band:durationBand(now-start),end_reason:reason});
   }
   // Only a presented, unmodified copy may open a visit. Previews, editor
   // copies and the outgoing renderer during a crossfade are not new visits.
@@ -358,13 +463,26 @@
       signal=0;
       live=false;
     },
-    frame(value,audible,width,completed) {
+    paused(kind,start){
+      if(document.hidden||!exposure||window.putsMetrics!==metrics)return;
+      const now=performance.now();
+      if(!exposure.tutorial&&!library?.open)quietClock+=now-exposure.last;
+      exposure.last=now;
+      exposure.lastAudible=false;
+      signal=0;
+      measure(exposure,now,exposure.detail?.look,kind,start);
+    },
+    frame(value,audible,width,completed,look,kind=source==='auto'?'example':source,start=source==='auto'?'auto':'manual') {
       if(document.hidden || window.putsMetrics!==metrics)return;
       const now=performance.now(),tutorial=window.PutsOnboarding?.active?1:0;
+      if(kinds.has(kind)&&kind!=='none'&&source!==kind&&!(source==='auto'&&kind==='example')){
+        source=kind;
+        signal=0;live=false;startedAt=undefined;
+      }
       if(!exposure || value!==exposure.value || tutorial!==exposure.tutorial){
         const continuing=exposure?.value===value;
         if(value!==repriseValue||tutorial)endReprise('switch');
-        endExposure(now);
+        endExposure(now,exposure?.tutorial!==tutorial?'tutorial':'visual');
         if(feedback)feedback.hidden=true;
         const origin=continuing?'resume':value===lastSelection?nextOrigin:ready?'other':'initial';
         exposure={value,start:now,last:now,activeMs:0,origin,tutorial,frames:0,elapsed:0};
@@ -379,7 +497,18 @@
       const ms=now-e.last;
       e.last=now;
       // A suspended render loop is not evidence of continuous audio or FPS.
-      if(tutorial || library?.open || ms>1000){signal=0;return;}
+      const excluded=tutorial || library?.open || ms>1000;
+      // The elapsed frame belongs to the previous connection. A new
+      // source's first loud sample cannot make 'none' audible retroactively.
+      const changed=audioRun&&kinds.has(kind)&&kind!==audioRun.kind;
+      const heard=changed?e.lastAudible:audible;
+      e.lastAudible=audible;
+      if(!excluded){
+        if(heard){e.activeMs+=ms;signalClock+=ms;}
+        else quietClock+=ms;
+      }
+      measure(e,now,look,kind,start);
+      if(excluded){signal=0;return;}
       if(e.elapsed<10000){
         e.elapsed+=ms;
         if(completed===undefined || e.completed!==completed)e.frames++;
@@ -388,7 +517,6 @@
           width_band:width>=3800?'4k':width>=2500?'qhd':'standard'});
       }
       if(!audible){signal=0;return;}
-      e.activeMs+=ms;
       let increment=ms;
       if(!live){
         signal+=ms;
@@ -428,11 +556,11 @@
   document.addEventListener('fullscreenchange',()=>emit('fullscreen_change',{result:document.fullscreenElement?'enter':'exit'}));
   document.addEventListener('puts-mix-changed',()=>emit('mix_change'));
   // Mobile browsers can discard a hidden document without firing pagehide.
-  const suspend=()=>{signal=0;reprise?.suspend();endExposure();};
+  const suspend=(reason='hidden')=>{signal=0;reprise?.suspend();endExposure(performance.now(),reason);};
   document.addEventListener('visibilitychange',()=>{if(document.hidden)suspend();});
   window.addEventListener?.('blur',()=>{focused=false;reprise?.suspend();});
   window.addEventListener?.('focus',()=>{focused=true;});
-  window.addEventListener?.('pagehide',()=>{endReprise('pagehide');suspend();});
+  window.addEventListener?.('pagehide',()=>{endReprise('pagehide');suspend('pagehide');});
 
   function offerChoice() {
     settings.hidden = false;

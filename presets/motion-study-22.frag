@@ -13,29 +13,19 @@ uniform float opticRoseB; // @slider -1.5 2.5 0.01 0.27
 uniform float opticGoldR; // @slider -1.5 2.5 0.01 1
 uniform float opticGoldG; // @slider -1.5 2.5 0.01 0.74
 uniform float opticGoldB; // @slider -1.5 2.5 0.01 0.002
-uniform float motionVortexAmp; // @slider -6 6 0.01 0.84
-uniform float motionVortexFreq; // @slider -12 20 0.1 2.6
-uniform float motionVortexRate; // @slider -8 8 0.1 0.75
-uniform float motionRosetteRate; // @slider -2 2 0.01 0.12
-uniform float motionRosetteSway; // @slider -2.25 3.75 0.01 0.6
-uniform float motionRosetteSwayRate; // @slider -4 4 0.01 0.34
 // @element-color 211
 precision highp int;
 uniform vec3 iResolution;
 uniform float iTime;
 uniform sampler2D iAudio;
 uniform vec4 iLook;
-uniform vec4 iPulseTint; // dominant frequency RGB + attack envelope
 uniform float espessura; // @slider 0.45 2 0.01 1
 uniform float audioAmount; // @slider 0 1 0.01 0.72
-// @choices Arranjo Original | Vórtice | Rosácea
-uniform float Arranjo; // @slider 0 2 1 0
 // @choices Geometria Automática | Original | Bipirâmide | Hélice | Coroa
 uniform float Geometria; // @slider 0 4 1 0
 // @choices Optica Automática | Original | Dispersão | Lente | Interferência
 uniform float Optica; // @slider 0 4 1 0
 uniform float sceneZoom; // @slider 0.65 1.8 0.01 1
-uniform float pulseColor; // @slider 0 1 0.01 1
 uniform float bassScale; // @slider 0 3 0.05 1
 uniform float midSwing; // @slider -3 3 0.05 1
 out vec4 color;
@@ -284,21 +274,10 @@ void main(){
   fringes=mode==4.?strength:0.;
   if(mode==3.)p*=1.+strength*(.23+.07*sin(t))*(radius*radius-1.)/(1.+radius*radius);
   float turn=.055*midSwing*sound.y;
-  if(Arranjo>.5 && Arranjo<1.5)turn+=motionVortexAmp*sin(motionVortexFreq*radius-motionVortexRate*iTime);
-  else if(Arranjo>1.5){
-    float sector=abs(mod(atan(p.y,p.x+1e-6)+motionRosetteRate*iTime,1.047198)-.523599);
-    p=length(p)*vec2(cos(sector),sin(sector));
-    turn+=motionRosetteSway*sin(motionRosetteSwayRate*iTime);
-  }
   p=mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*p;
  color=vec4(clamp(scene22(p),0.,1.),1.);
   if(dynamicColors())return;
   vec3 lit=max(color.rgb,vec3(0.));
   float gleam=max(lit.r,max(lit.g,lit.b));
-  if(Arranjo>.5 && Arranjo<1.5)lit=.23*lit+.77*gleam*mix(vec3(.08,.49,.72),vec3(.95,1.,1.),gleam);
-  else if(Arranjo>1.5)lit=.32*lit+.68*gleam*mix(vec3(.72,.08,.43),vec3(1.,.76,.42),gleam);
-  color.rgb=lit+sound.z*gleam*(1.-lit)*.36;
-  float pulseLight=gleam;
-  float tintWeight=pulseColor*audioAmount*iPulseTint.a*smoothstep(.025,.52,pulseLight);
-  color.rgb=mix(color.rgb,iPulseTint.rgb*pulseLight,tintWeight);
+  color.rgb=lit;
 }

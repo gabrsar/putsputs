@@ -11,7 +11,6 @@
  }
  for(const key of ['shader-nebular-afterglow','shader-nebula-mandala','shader-fractal-halo'])byKey.set(key,byKey.get('shader-nebula-family'));
  byKey.set('motion-study-03',byKey.get('shader-nebula-drift'));
- byKey.set('motion-study-25',byKey.get('motion-study-12'));
  for(const key of ['doom-fire','fire-pilot'])byKey.set(key,byKey.get('shader-fire'));
  byKey.set('zen-line-studies',byKey.get('zen-string-spiral'));
  byKey.set('fractal-mandelbrot',byKey.get('fractal-julia'));
@@ -117,7 +116,6 @@
    const drift=new URL(location.href).searchParams.get('drift-model');
    if(/^[0246]$/.test(drift))return Number(drift);
   }
-  if(key==='motion-study-25')return 2;
   if(key==='doom-fire')return 64;
   if(key==='fire-pilot')return 128;
   if(key==='shader-fire'){
@@ -125,14 +123,15 @@
    const simulation=value&~(4|8);
    if(/^(0|[1-9]\d{0,2})$/.test(raw)&&[0,1,2,64,128].includes(simulation)&&(value&12)!==12)return value;
   }
-  if(key==='motion-study-15')return new URL(location.href).searchParams.get('bridge-model')==='1'?1:0;
-  if(key==='motion-study-12'){
-   const variant=new URL(location.href).searchParams.get('falls');
-   return /^[12]$/.test(variant)?Number(variant):0;
+  if(key==='motion-study-15'){
+   const params=new URL(location.href).searchParams;
+   const model=params.get('bridge-model')??params.get('variant');
+   return /^[1245]$/.test(model)?1:0;
   }
   if(key==='motion-studies'){
    const study=new URL(location.href).searchParams.get('study');
-   if(/^(?:0?[1-9]|1[1-8]|2[0-35-8])$/.test(study))return Number(study)-1;
+   if(/^(?:0?[12379]|1[2678]|20|21|23)$/.test(study))return 4; // Retired links open study 05.
+   if(/^(?:0?[568]|1[1345]|2[125-7])$/.test(study))return Number(study)-1;
   }
   if(key==='zen-line-atlas'){
    const drawing=new URL(location.href).searchParams.get('line-model');
@@ -159,7 +158,7 @@
  };
  function restoreSettings(){
   const params=new URL(location.href).searchParams;
-  if(typeof PresetSettings!=='undefined')PresetSettings.restorePalette?.(params.get('stage-palette'));
+  if(typeof PresetSettings!=='undefined')PresetSettings.restoreLink?.(read(),params,legacyLook());
   for(const id of settings){
    const field=$(id),value=params.get(id);
    if(!field||value===null||value.length>80)continue;
@@ -220,6 +219,9 @@
   if(sand?.sandStage)url.searchParams.set('sand-stage',sand.sandStage);
   else if(key!=='science-chladni')url.searchParams.delete('sand-stage');
   const board=window.PutsVFD?.ledModels?.includes(url.searchParams.get('vfd-model'));
+  if(board&&typeof PresetSettings!=='undefined'&&PresetSettings.ledDark!=null)
+   url.searchParams.set('led-light',PresetSettings.ledDark?'dark':'on');
+  else if(!board)url.searchParams.delete('led-light');
   const camera=key==='vfd'&&typeof PresetSettings!=='undefined'&&PresetSettings.tubeCamera;
   if(camera&&!board){
    url.searchParams.set('vfd-camera','rithym');
@@ -243,15 +245,14 @@
   else url.searchParams.delete('zen-model');
   if(key==='zen-line-atlas'&&typeof PresetSettings!=='undefined')url.searchParams.set('line-model',PresetSettings.modelFor(current)??0);
   else url.searchParams.delete('line-model');
-  if(key==='motion-study-15'&&typeof PresetSettings!=='undefined'&&PresetSettings.modelFor(current)===1)url.searchParams.set('bridge-model','1');
+  const bridge=key==='motion-study-15'&&typeof PresetSettings!=='undefined'&&PresetSettings.modelFor(current);
+  if(bridge===1)url.searchParams.set('bridge-model',String(bridge));
   else url.searchParams.delete('bridge-model');
-  const falls=key==='motion-study-12'&&typeof PresetSettings!=='undefined'&&PresetSettings.modelFor(current);
-  if(falls)url.searchParams.set('falls',falls);
-  else url.searchParams.delete('falls');
+  url.searchParams.delete('falls');
   if(key==='shader-fire'&&typeof PresetSettings!=='undefined')url.searchParams.set('fire-model',PresetSettings.modelFor(current)??0);
   else url.searchParams.delete('fire-model');
   if(key==='motion-studies'&&typeof PresetSettings!=='undefined'){
-   url.searchParams.set('study',String(1+(PresetSettings.modelFor(current)??0)).padStart(2,'0'));
+   url.searchParams.set('study',String(1+(PresetSettings.modelFor(current)??4)).padStart(2,'0'));
   }else url.searchParams.delete('study');
   if(key==='mograph'&&typeof PresetSettings!=='undefined')url.searchParams.set('mog-model',PresetSettings.modelFor(current)??0);
   else url.searchParams.delete('mog-model');
@@ -260,8 +261,12 @@
   const model=key==='fractal-julia'&&typeof PresetSettings!=='undefined'?PresetSettings.model:undefined;
   if(key==='fractal-julia'&&Number.isInteger(model))url.searchParams.set('fractal-model',model);
   else url.searchParams.delete('fractal-model');
-  if(key&&$('stage-palette')?.value==='dynamic')url.searchParams.set('stage-palette','dynamic');
-  else url.searchParams.delete('stage-palette');
+  for(const name of [...url.searchParams.keys()]){
+   if(name.startsWith('uniform-')||name.startsWith('adjust-')||name.startsWith('dither-')||
+      ['variant','stage-style','stage-intensity','stage-palette','stage-tint','stage-tempo','stage-lighting'].includes(name))
+    url.searchParams.delete(name);
+  }
+  if(key&&typeof PresetSettings!=='undefined')PresetSettings.writeLink?.(current,url.searchParams);
   if(key){
    url.searchParams.set('preset',key);
    for(const id of settings)url.searchParams.set(id,$(id).value);
@@ -307,14 +312,14 @@
  document.addEventListener('puts-intro-finished',()=>{
   if(current===window.PutsOnboarding.homeVisual)sync();
  });
- for(const event of ['avs-preset-model-change','avs-palette-ready'])document.addEventListener(event,()=>{if(current)sync();});
+ for(const event of ['avs-preset-model-change','avs-palette-ready','avs-look-change','avs-preset-presented'])document.addEventListener(event,()=>{if(current)sync();});
  document.addEventListener('avs-antese-palette-change',()=>{if(byValue.get(current)==='antese')sync();});
  document.addEventListener('avs-factory-change',()=>{if(byValue.get(current)==='fabrica')sync();});
  const clear=()=>{current=null;sync();};
  document.addEventListener('avs-preset-draft',clear);
  document.addEventListener('avs-editor-user-edit',clear);
  $('codefile')?.addEventListener('change',event=>{if(event.target.files?.length)clear();});
- for(const id of [...settings,'stage-palette','stage-tint'])$(id)?.addEventListener('change',()=>{if(current)sync();});
+ for(const id of [...settings,'stage-palette','stage-tint','stage-lighting','stage-tempo'])$(id)?.addEventListener('change',()=>{if(current)sync();});
  // New-seed applies synchronously in the app, so read the resulting field value.
  $('new-seed')?.addEventListener('click',()=>{if(current)sync();});
  window.addEventListener('popstate',()=>{

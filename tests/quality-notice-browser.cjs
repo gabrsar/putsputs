@@ -30,13 +30,24 @@ if(output)fs.mkdirSync(output,{recursive:true});
    await ready();await page.waitForTimeout(1800);await quiet();
    // Inject a scene-level cut, leaving the real render clock and chrome active.
    await force();await page.waitForTimeout(600);await quiet();await show();
+   await detail.waitFor({state:'visible'});
+   assert.equal(await badge.getAttribute('aria-expanded'),'true');
+   assert.equal(await badge.evaluate(el=>el===document.activeElement),false);
+   assert.match(await detail.innerText(),touch?/lighter version/:/versão mais leve/);
+   assert.match(await detail.innerText(),touch?/graphics card.*processor/:/placa de vídeo.*processador/);
+   await shot('warning');
+   if(touch)await detail.tap();
+   else await badge.click();
+   await detail.waitFor({state:'hidden'});
+   await page.waitForTimeout(500);
+   assert.equal(await badge.getAttribute('aria-expanded'),'false');
    await shot('badge');
    const animation=await badge.locator('svg').evaluate(el=>getComputedStyle(el).animationName);
    assert.equal(animation,touch?'none':'quality-pulse');
    if(touch)await badge.tap();
    else{await badge.focus();await badge.press('Enter');}
    await detail.waitFor({state:'visible'});
-   assert.match(await detail.textContent(),/Qualidade reduzida|Quality reduced/);
+   assert.match(await detail.innerText(),/Resolução|Resolution/);
    const box=await detail.boundingBox();
    assert.ok(box.x>=0&&box.x+box.width<=page.viewportSize().width);
    await shot('details');
@@ -48,7 +59,11 @@ if(output)fs.mkdirSync(output,{recursive:true});
     await page.evaluate(()=>document.exitFullscreen?.()).catch(()=>{});
    }
    await page.evaluate(()=>{state.internalResolutionCut=false;});
-   await page.waitForTimeout(1500);await show();await quiet();
+   await page.waitForTimeout(1500);await show();
+   if(touch)assert.equal(await detail.isVisible(),true);
+   await quiet();
+   await force();await show();
+   assert.equal(await badge.getAttribute('aria-expanded'),'false');
    await page.goto(root+'?preset=fft-playground&controls=1&track=');
    await ready();
    const tab=page.locator('#control-studio [data-tab=filter]');

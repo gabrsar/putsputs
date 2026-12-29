@@ -36,17 +36,17 @@ const fixture='assets/audio/brown-noise.mp3';
     assert.equal(await page.locator('#intro-hint').evaluate(el=>el.getAnimations().length),0);
     await page.touchscreen.tap(120,210);
     assert.equal(await page.getAttribute('html','data-intro'),'welcome');
-    assert.equal(await page.textContent('#intro-start small'),'Sim… é só clicar aqui.');
-    assert.equal(await page.getAttribute('#intro-start','aria-label'),'Olha o som. Sim… é só clicar aqui.');
+    assert.equal(await page.textContent('#intro-start small'),'Sim… é só tocar aqui.');
+    assert.equal(await page.getAttribute('#intro-start','aria-label'),'Veja sua música. Sim… é só tocar aqui.');
     assert.equal(await page.locator('.intro-reply').count(),0);
    }else if(motion){
     await page.waitForSelector('#intro-start');
     await page.touchscreen.tap(120,210);
     await page.touchscreen.tap(120,210);
     await page.waitForSelector('.intro-reply');
-    assert.equal(await page.textContent('#intro-start small'),'Yep… just click here.');
+    assert.equal(await page.textContent('#intro-start small'),'Yep… just tap here.');
     await page.waitForSelector('.intro-reply',{state:'detached'});
-    assert.equal(await page.textContent('#intro-start small'),'Yep… just click here.');
+    assert.equal(await page.textContent('#intro-start small'),'Yep… just tap here.');
    }
    await tap('#intro-start');
    await step('listening');

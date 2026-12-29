@@ -6,7 +6,9 @@ const ms=Number(process.env.MS||3500), warm=Number(process.env.WARM||2200);
 (async()=>{
  const browser=await chromium.launch({channel:'chrome',args:['--mute-audio','--enable-gpu']});
  try{
- const page=await browser.newPage({viewport:{width,height},locale:'pt-BR'});
+ const mobile=process.env.MOBILE==='1';
+ const page=await browser.newPage({viewport:{width,height},locale:'pt-BR',
+  ...(mobile?{isMobile:true,hasTouch:true,deviceScaleFactor:Number(process.env.DPR||3)}:{})});
  await page.context().addCookies([{name:'putsputs-intro-v1',value:'done',url}]);
  page.on('pageerror',e=>{console.error(e.message);process.exitCode=1});
  // Optional A/B mode holds the app and browser constant, swapping only
@@ -21,15 +23,16 @@ const ms=Number(process.env.MS||3500), warm=Number(process.env.WARM||2200);
    }
   }
  }
- await page.goto(url+'?preset=terrain-history&renderer='+encodeURIComponent(process.env.RENDERER||''));
+ const quality=process.env.QUALITY||'auto',color=process.env.STAGE_COLOR||'auto';
+ await page.goto(url+'?preset=terrain-history&color='+encodeURIComponent(color)+'&renderer='+encodeURIComponent(process.env.RENDERER||'')+'&render-quality='+encodeURIComponent(quality));
  await page.waitForFunction(()=>typeof state!=='undefined'&&state.rows?.length);
  const info=await (await browser.newBrowserCDPSession()).send('SystemInfo.getInfo');
- console.log(JSON.stringify({version:browser.version(),gpu:info.gpu.auxAttributes.glRenderer,width,height,ms,warm}));
+ console.log(JSON.stringify({version:browser.version(),gpu:info.gpu.auxAttributes.glRenderer,color,width,height,ms,warm,mobile,dpr:await page.evaluate(()=>devicePixelRatio),baseline:await page.evaluate(()=>renderQuality.baseline)}));
  const keys=await page.evaluate(quality=>{
    $('demo').click();
    qualityControl.value=quality;
    return [...$('preset').options].map(o=>o.value).filter(k=>k.startsWith('file:presets/'));
- },process.env.QUALITY||'auto');
+ },quality);
  const names=process.argv.slice(2);
  const list=names[0]==='all'?keys:(names.length?names:['terrain-history','fft-playground','shader-menger','analog-rhythm','relativistic-odyssey','vfd','zen-string-spiral']).map(n=>keys.find(k=>k.split('/').pop().split('.')[0]===n)||'file:presets/'+n+'.js');
  for(let i=0;i<Number(process.env.RUNS||1);i++)for(const key of list){

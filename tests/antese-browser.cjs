@@ -77,17 +77,19 @@ function fixture() {
   await page.keyboard.press('Escape');
   await page.waitForFunction(() => !document.querySelector('#library-dialog').open);
 
-  await page.locator('#settings-toggle').click();
-  const filters = page.locator('#filter-toggle');
-  await filters.click();
-  const panel = page.locator('#preset-filters');
-  const cycles = panel.getByRole('combobox', { name: 'Referência das voltas' });
-  await cycles.selectOption('1');
-  const range = name => panel.getByRole('slider', { name, exact: true });
-  await range('Memória visível').fill('64');
-  await range('Limiar espectral').fill('-42');
-  await range('Intensidade do halo').fill('0');
-  await page.keyboard.press('Escape');
+  while (!await page.locator('#control-studio').isVisible()) await page.locator('#settings-toggle').click();
+  await page.locator('[data-tab=shader]').click();
+  const panel = page.locator('#control-studio');
+  const cycles = panel.locator('[data-group=cycles]');
+  await cycles.locator('[data-option="1"]').click();
+  const fill = async (name,value) => {
+   const input=panel.locator('[data-param="'+name+'"] .cs-input');
+   await input.fill(value); await input.press('Tab');
+  };
+  await fill('historySec','64');
+  await fill('cutoffDb','-42');
+  await fill('halo','0');
+  await page.locator('#studio-basic').click();
   const quick = page.locator('#quick-model');
   assert.equal(await quick.locator('.variant-choice').count(), names.length);
   async function choose(index) {
@@ -105,9 +107,9 @@ function fixture() {
    assert(await historyIntact(), names[index] + ' kept the analysis instance and first frame');
   }
   for (const index of [1, 2, 3, 4, 5, 6, 8, 9, 10, 11, 12, 13, 14, 15, 1]) await choose(index);
-  await filters.click();
+  await page.locator('#settings-toggle').click();
+  await page.locator('#studio-close').click();
   assert(!await cycles.isVisible());
-  await page.keyboard.press('Escape');
 
   await page.locator('#stage canvas[data-avs-bound]').focus();
   await page.keyboard.press('KeyP');
@@ -295,13 +297,15 @@ function fixture() {
   assert(await historyIntact());
 
   await choose(7);
-  await filters.click();
-  assert.equal(await cycles.inputValue(), '1');
+  await page.locator('#settings-toggle').click();
+  await page.locator('#settings-toggle').click();
+  await page.locator('[data-tab=shader]').click();
+  assert.equal(await cycles.locator('[data-option="1"]').getAttribute('aria-pressed'), 'true');
   assert.deepEqual(await values(), { historySec: 64, cutoffDb: -42, halo: 0, cycles: 1 });
 
   // The player's pause normally suppresses all draws. A language change
   // must update both the DOM and the plate without a seek or another sample.
-  await page.keyboard.press('Escape');
+  await page.locator('#studio-close').click();
   await page.locator('#stage canvas[data-avs-bound]').focus();
   await page.keyboard.press('KeyP');
   await page.waitForFunction(() => !!state.antese.held);
@@ -383,7 +387,8 @@ function fixture() {
      v.input.analysis === pausedAntese.analysis && v.input.analysis.frames.at(-1).center === center;
    }, { center: beforeResume, time: pausedTrackTime }), 'mouse and palette choices kept the audio and frozen analysis still');
   }
-  const paletteSummary = page.locator('#model-picker').getByRole('button', { name: /Esquema de cores/ });
+  await page.locator('#settings-toggle').click();
+  const paletteSummary = page.locator('#quick-slots [data-quick=palette]');
   const paletteOptions = page.getByRole('group', { name: 'Esquema de cores' });
   async function choosePalette(index, name) {
    await page.mouse.move(90, 70);
@@ -448,17 +453,15 @@ function fixture() {
   await choose(7);
   assert.equal(await page.evaluate(() => state.antese.palette), 5);
   assert.equal(new URL(page.url()).searchParams.get('antese-palette'), '5');
-  const comic = page.locator('#model-picker .effect-switch[data-field=comic]');
+  const comic = page.locator('#control-studio [data-choice-key=comic]');
   async function toggleComic(enabled) {
-   if (!await comic.isVisible()) {
-    await page.mouse.move(90, 70);
-    await page.mouse.move(110, 85);
-    await page.locator('#model-picker .model-summary').filter({ hasText: 'Efeitos' }).click();
-   }
+   await page.locator('#settings-toggle').click();
+   await page.locator('[data-tab=shader]').click();
    assert.equal(await comic.getAttribute('aria-pressed'), String(!enabled));
    await comic.click();
    await page.waitForFunction(on => a.presetParams.comic === Number(on) && state.antese.comic === on, enabled);
    assert.equal(await comic.getAttribute('aria-pressed'), String(enabled));
+   await page.locator('#studio-basic').click();
    assert.equal(new URL(page.url()).searchParams.get('antese-comic'), enabled ? '1' : null);
    await assertPausedInspection();
   }

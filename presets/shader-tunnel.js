@@ -268,7 +268,7 @@ void main(){
 }
 `;
 if(!s.surface){
- const canvas=typeof document==='undefined'?new OffscreenCanvas(1,1):document.createElement('canvas'),gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false});
+ const canvas=typeof document==='undefined'?new OffscreenCanvas(1,1):document.createElement('canvas'),gl=canvas.getContext('webgl2',{alpha:true,antialias:false,depth:false});
  if(!gl)throw new Error('WebGL 2 indisponível.');
  const program=gl.createProgram();
  const compile=(target,kind,code)=>{
@@ -327,7 +327,7 @@ void main(){
   gl.uniform4fv(surface.scanView,surface.scanCamera);gl.uniform1f(surface.scanPulse,surface.scanAge);
   gl.bindVertexArray(scanVAO);
   gl.bindBuffer(gl.ARRAY_BUFFER,scanBuffer);gl.bufferData(gl.ARRAY_BUFFER,surface.scanLines,gl.DYNAMIC_DRAW);
-  gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+  gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);
   gl.drawArrays(gl.LINES,0,surface.scanCount);
   gl.disable(gl.BLEND);gl.bindVertexArray(null);
  };

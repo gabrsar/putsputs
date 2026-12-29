@@ -31,12 +31,17 @@ const assert=require('node:assert/strict');
   assert.equal(await field('pace').inputValue(),'walk');
   assert.deepEqual(await field('pace').locator('option').evaluateAll(rows=>rows.map(row=>row.value)),
    ['slow','walk','jog','run','sprint']);
-  if(!await p.locator('#filter-toggle').isVisible())await p.locator('#settings-toggle').click();
-  await p.locator('#filter-toggle').click();
+  while(!await p.locator('#control-studio').isVisible())await p.locator('#settings-toggle').click();
+  await p.locator('[data-tab=shader]').click();
+  const choose=async (name,value)=>{
+   const source=p.locator('#journey-'+name);
+   const label=await source.locator('option[value="'+value+'"]').textContent();
+   await p.locator('#control-studio [data-group="journey-'+name+'"]').getByRole('button',{name:label,exact:true}).click();
+  };
   const clock=await p.evaluate(()=>state.time);
-  await field('character').selectOption('alien');
-  await field('pace').selectOption('jog');
-  await field('action').selectOption('push');
+  await choose('character','alien');
+  await choose('pace','jog');
+  await choose('action','push');
   await p.waitForFunction(()=>state.actor.character==='alien'&&state.actor.action==='push'&&state.walk.pace.mode==='jog');
   assert.ok(await p.evaluate(t=>state.time>=t&&state.world===8&&!state.cut,clock));
   const link=new URL(p.url());

@@ -1,5 +1,6 @@
 #version 300 es
 precision highp float;
+uniform float iPaletteMix;
 uniform float gridHorizonSwell; // @slider -0.48 0.48 0.001 0.03
 uniform float gridHorizonFrequency; // @slider -15 25 0.1 3
 uniform float gridHorizonSpeed; // @slider -4 4 0.01 0.32
@@ -90,6 +91,12 @@ void main(){
     vec3 tint=mix(vec3(gridFloorInkR,gridFloorInkG,gridFloorInkB),vec3(gridCeilingInkR,gridCeilingInkG,gridCeilingInkB),smoothstep(-.2,.2,p.y));
     if(dome)tint=mix(vec3(gridDomeLowInkR,gridDomeLowInkG,gridDomeLowInkB),vec3(gridDomeHighInkR,gridDomeHighInkG,gridDomeHighInkB),smoothstep(-.2,.2,p.y));
     if(tunnel)tint=mix(vec3(gridTunnelVioletR,gridTunnelVioletG,gridTunnelVioletB),vec3(gridTunnelCyanR,gridTunnelCyanG,gridTunnelCyanB),smoothstep(-.25,.32,p.x));
+    float solar=smoothstep(0.,1.,iPaletteMix);
+    if(solar>0.){
+        float side=tunnel?p.x:p.y;
+        vec3 wind=mix(vec3(.02,.96,.61),vec3(1.,.28,.035),smoothstep(-.18,.18,side));
+        tint=mix(tint,wind,solar);
+    }
     float falloff=exp(-(tunnel?gridTunnelFade:gridOpenFade)*z);
     float focus=1.-smoothstep(.16,.72,max(w.x,w.y));
     float joint=lines.x*lines.y;
@@ -102,7 +109,8 @@ void main(){
     light+=(.12*tint+wire*(max(lines.x,lines.y)*(.68+.32*focus)+.6*joint))
         *(.15+1.65*a+.38*iLook.z+.21*iLook.w)*falloff;
     light+=mix(tint,vec3(1.),.64)*joint*focus*falloff*(.12+.65*iBands.z);
-    light+=vec3(gridHorizonInkR,gridHorizonInkG,gridHorizonInkB)*exp(-32.*y)*(.45+iBands.y);
+    vec3 horizon=mix(vec3(gridHorizonInkR,gridHorizonInkG,gridHorizonInkB),vec3(.96,.46,.08),solar);
+    light+=horizon*exp(-32.*y)*(.45+iBands.y);
     // Cooler reflected light fades out well before the vanishing point.
     light+=tint.bgr*lines.y*focus*falloff*(.13+.04*nearField*bend);
     float vignette=1.-gridFade*smoothstep(.22,1.42,length(screen));

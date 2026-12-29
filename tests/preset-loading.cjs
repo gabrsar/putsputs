@@ -17,19 +17,19 @@ const url='http://localhost:7777/';
    if(path.startsWith('/presets/')&&!path.includes('lab-catalog'))sources.push(path);
    if(/^\/(?:vfd-plates|vfd-output|vfd-optics|wireframe|mograph|chladni|ink-sheet)\.js$/.test(path))helpers.push(path);
   });
-  await page.goto(url+'?preset=motion-study-01');
+  await page.goto(url+'?preset=cosmic-pop');
   const ready=name=>page.waitForFunction(n=>typeof drawCode==='function'&&drawCode.analyticsPreset?.includes('/'+n+'.')&&!visualTransition.active,name);
-  await ready('motion-study-01');
+  await ready('cosmic-pop');
   await page.evaluate(()=>{
    // Local live reload intentionally bypasses the navigation cache.
    const stopWatch=()=>{$('watch-script').checked=false;};
    stopWatch();document.addEventListener('avs-preset-loaded',stopWatch);$('demo').click();
   });
-  assert.deepEqual(sources,['/presets/motion-study-01.frag']);
+  assert.deepEqual(sources,['/presets/cosmic-pop.frag']);
   assert.deepEqual(helpers,[]);
   assert.equal(await page.locator('.preset-card').count(),0);
   await page.evaluate(()=>presetLibrary.step(1));
-  await ready('motion-study-02');
+  await ready('motion-study-05');
   await page.evaluate(()=>$('watch-script').checked=false);
   await page.waitForFunction(()=>presetLibrary.navigationStats().ahead.length>0&&presetLibrary.navigationStats().queued===0&&presetLibrary.navigationStats().pending===0);
   const stats=await page.evaluate(()=>presetLibrary.navigationStats());
@@ -37,8 +37,8 @@ const url='http://localhost:7777/';
   assert.ok(!stats.ahead.includes('file:presets/motion-study-03.frag'),'preloaded a hidden alias');
   const count=sources.length;
   await page.evaluate(()=>presetLibrary.step(-1));
-  await ready('motion-study-01');
-  assert.ok(!sources.slice(count).includes('/presets/motion-study-01.frag'),'back navigation missed its snapshot');
+  await ready('cosmic-pop');
+  assert.ok(!sources.slice(count).includes('/presets/cosmic-pop.frag'),'back navigation missed its snapshot');
   // The history is now empty. Continue backwards through the enabled
   // catalog instead of stopping or bouncing between the last two entries.
   await page.mouse.move(400,400);

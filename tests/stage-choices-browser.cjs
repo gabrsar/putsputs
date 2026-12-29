@@ -23,23 +23,29 @@ const url='http://localhost:7777/';
   };
   await open('shader-nebula-drift');
   const labels=['Original','Recife Estelar','Galáxias','Cinemática','Emissão','Violeta'];
-  for(const level of ['0','1']){
-   assert.equal(await settings.getAttribute('data-settings-level'),level);
-   const icons=await page.locator('#model-picker .model-options button').evaluateAll(nodes=>nodes.map(node=>{
-    const path=node.querySelector('svg path');
-    return {label:node.ariaLabel,visible:!!path?.getBoundingClientRect().width&&
-     path.getTotalLength()>0&&getComputedStyle(path).stroke!=='none'};
-   }));
-   for(const label of labels)assert(icons.some(icon=>icon.label===label&&icon.visible),label);
-   await settings.click();
-  }
+  assert.equal(await settings.getAttribute('data-settings-level'),'0');
+  assert(await page.locator('#quick-model').isVisible());
+  assert(!await page.locator('#quick-slots [data-quick=stars]').isVisible());
+  await settings.click();
+  assert.equal(await settings.getAttribute('data-settings-level'),'1');
+  const icons=await page.locator('#quick-model button').evaluateAll(nodes=>nodes.map(node=>{
+   const path=node.querySelector('svg path');
+   return {label:node.ariaLabel,visible:!!path?.getBoundingClientRect().width&&
+    path.getTotalLength()>0&&getComputedStyle(path).stroke!=='none'};
+  }));
+  for(const label of labels)assert(icons.some(icon=>icon.label===label&&icon.visible),label);
+  await page.locator('#quick-slots [data-quick=stars]').click();
+  assert(await page.locator('#quick-range').isVisible());
+  await page.keyboard.press('Escape');
+  await settings.click();
   for(const label of labels){
    const button=page.locator('.cs-body button[aria-label="'+label+'"]').first();
    assert(await button.isVisible()&&await button.locator('svg,img').count(),label+' in studio');
   }
   await settings.click();
   await open('shader-opal');
-  const effect=page.locator('#model-picker .effect-switch').first();
+  await settings.click();
+  const effect=page.locator('#quick-slots [data-quick="effect:2"]');
   await checkReset(false);
   await effect.hover();
   await page.waitForFunction(()=>a.presetParams.model!==0);
@@ -54,13 +60,17 @@ const url='http://localhost:7777/';
   await reset.waitFor();
   await reset.click();
   await settings.click();
-  await page.locator('#filter-toggle').click();
-  const light=page.locator('#preset-filters input[type=range]').first();
+  const lightSlot=page.locator('#quick-slots [data-quick="uniform:cintilancia"]');
+  await lightSlot.click();
+  const light=page.locator('#quick-range');
+  const initial=await light.inputValue();
   await light.fill('0.6');
   await page.keyboard.press('Escape');
   await checkReset(true);
   await reset.click();
-  assert.equal(await light.inputValue(),'1');
+  await lightSlot.click();
+  assert.equal(await light.inputValue(),initial);
+  await page.keyboard.press('Escape');
   await checkReset(false);
   await page.locator('#quick-variation button').nth(1).click();
   await page.locator('#quick-colors [data-palette=sepia]').click();
@@ -180,13 +190,13 @@ const url='http://localhost:7777/';
   assert.equal(await choice(),'Seda âmbar');
   assert.equal(await summary.getAttribute('aria-expanded'),'false');
   await page.setViewportSize({width:320,height:568});
-  await open('motion-study-27&controls=quick');
+  await open('motion-study-13&controls=quick');
   await summary.click();
-  const rosette=page.locator('#quick-model [aria-label="Rosácea"]');
-  assert(await rosette.locator('svg[aria-hidden=true]').isVisible());
-  assert(!await rosette.locator('span').isVisible());
-  await rosette.click();
-  assert.equal(await choice(),'Rosácea');
+  const mercury=page.locator('#quick-model [aria-label="Mercúrio"]');
+  assert(await mercury.locator('svg[aria-hidden=true]').isVisible());
+  assert(!await mercury.locator('span').isVisible());
+  await mercury.click();
+  assert.equal(await choice(),'Mercúrio');
   assert(await summary.locator('strong').evaluate(el=>el.clientWidth>=el.scrollWidth));
   const mobileRight=await next.boundingBox();
   assert.equal(mobileRight.y,(await prev.boundingBox()).y);

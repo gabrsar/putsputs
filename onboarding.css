@@ -220,7 +220,36 @@ html:is([lang="zh-CN"],[lang="hi"],[lang="ar"]) #intro-welcome strong{font-style
 @media(max-height:480px) and (max-width:419px){
  #intro-hint{height:max(20px,calc(17dvh - 36px))}
 }
-#intro-panel #intro-skip{position:absolute;bottom:8px;right:10px;font-size:13px;background:#080c17ad}
+#intro-panel #intro-skip{
+ position:absolute;bottom:8px;right:10px;padding:7px 10px;min-width:44px;
+ font:500 12px/1.4 system-ui,sans-serif;color:#a6aeba;text-shadow:0 1px 3px #000;
+ background:none;border:0;border-radius:6px;box-shadow:none
+}
+#intro-panel #intro-skip:is(:hover,:focus-visible,:active){color:white;text-decoration:underline;text-underline-offset:3px}
+#intro-panel #intro-skip:focus-visible{outline:2px solid var(--mint);outline-offset:-2px}
+#intro-big-screen,#intro-mobile-note{display:none}
+@media(pointer:coarse) and (max-width:900px),(pointer:coarse) and (max-height:900px){
+ #intro-veil{background-color:rgb(0 0 0 / 21%)}
+ #intro-panel #intro-skip{
+  right:max(10px,env(safe-area-inset-right));bottom:max(8px,env(safe-area-inset-bottom));min-height:44px
+ }
+ #intro-panel #intro-sound{
+  min-height:44px;top:max(5.8%,calc(env(safe-area-inset-top) + 8px));
+  inset-inline-end:auto;right:max(4.2%,env(safe-area-inset-right))
+ }
+ #intro-welcome .intro-mark{inset-inline-start:max(4.2%,env(safe-area-inset-left))}
+ #intro-question{
+  --side:max(3%,env(safe-area-inset-left),env(safe-area-inset-right));
+  top:25%;translate:0 -50%;left:var(--side);width:calc(100% - 2 * var(--side))
+ }
+ :is(#intro-start,#intro-sparks){top:74%}
+ #intro-hint{top:50%;right:calc(100% + 9px);height:min(11vw,46px);translate:0 -50%;rotate:46deg}
+ #intro-start small{min-height:46px}
+}
+@media(pointer:coarse) and (orientation:landscape) and (max-height:620px){
+ #intro-question{top:61%;translate:none}
+ :is(#intro-start,#intro-sparks){top:82%}
+}
 #intro-shade{position:absolute;inset:0;pointer-events:auto}
 #intro-shade,html[data-intro] #capture-guide::backdrop{background:rgb(0 0 0 / 78%)}
 html[data-intro] #capture-guide::backdrop{backdrop-filter:none}
@@ -264,13 +293,44 @@ html:is([lang=hi],[lang=ar]) #intro-guide h2{letter-spacing:normal;line-height:1
 }
 #intro-panel #intro-more{display:block;max-width:100%;text-wrap:balance;margin:2px auto 0;color:#def9f4;font:500 14px system-ui;background:none;border:0;text-shadow:0 1px 5px #000,0 0 10px #000;text-decoration:underline;text-underline-offset:4px}
 #intro-panel #intro-more:hover{color:var(--mint)}
+@media(pointer:coarse) and (max-width:900px),(pointer:coarse) and (max-height:900px){
+ #intro-guide:has(#intro-done:not([hidden])){top:clamp(41%,260px,50%)}
+ #intro-guide:has(#intro-done:not([hidden])) #intro-big-screen[src]{
+  display:block;width:min(82vw,55dvh,360px);height:auto;margin:0 auto 16px;
+  border-radius:16px;box-shadow:0 0 0 1px #ffffff26,0 8px 30px #02061594;
+ }
+ #intro-guide:has(#intro-done:not([hidden]))::before{
+  content:'';position:absolute;inset:-18% -12%;z-index:-1;
+  background:radial-gradient(ellipse at 50% 63%,#020615e0 18%,#02061588 45%,transparent 70%);
+ }
+ #intro-guide #intro-done{font-size:clamp(26px,7vw,36px)}
+ #intro-done:not([hidden]) + #intro-mobile-note{
+  display:block;width:min(86vw,370px);margin:10px auto 0;
+  font:500 clamp(14px,1.8dvh,16px)/1.45 system-ui,sans-serif;
+  color:#e0ecec;letter-spacing:normal;text-wrap:balance;text-shadow:0 1px 5px #000,0 0 10px #000;
+ }
+ #intro-panel #intro-more{min-height:44px;margin-top:6px}
+}
+@media(pointer:coarse) and (orientation:landscape) and (max-height:900px){
+ #intro-guide:has(#intro-done:not([hidden])){top:50%}
+ #intro-guide:has(#intro-done:not([hidden])):has(#intro-big-screen[src]:not([hidden])){
+  display:grid;grid-template:1fr auto 1fr / 1fr 1fr;column-gap:clamp(16px,3vw,28px);
+  width:760px;max-width:calc(100vw - 2 * max(5vw,env(safe-area-inset-left),env(safe-area-inset-right)));
+ }
+ #intro-guide:has(#intro-done:not([hidden])) #intro-big-screen[src]{
+  grid-row:1/4;width:100%;margin:auto;align-self:center;
+ }
+ #intro-guide #intro-done{align-self:end;font-size:clamp(21px,3.7vw,32px)}
+ #intro-done:not([hidden]) + #intro-mobile-note{width:100%;margin-top:7px}
+ #intro-panel #intro-more{align-self:start;margin-top:2px;padding:8px}
+}
 .share-switch{display:flex;align-items:center;justify-content:center;gap:14px;padding:20px 12px;border-radius:20px;background:#10192c;border:2px solid var(--mint);box-shadow:0 0 42px #52ffd844;font-weight:bold}
 .share-switch i{flex:none;width:66px;border-radius:30px;padding:4px;background:var(--mint);animation:enable 3s infinite}
 .share-switch i::before{content:'';display:block;border-radius:50%;background:#0a1424;width:28px;height:28px;transform:translateX(30px);animation:slide 3s infinite}
 @keyframes enable{0%,22%{background:#778194}34%,100%{background:var(--mint)}}
 @keyframes slide{0%,22%{transform:none}34%,100%{transform:translateX(30px)}}
 html[data-intro] .intro-highlight{outline:2px solid #81ffe0!important;outline-offset:1px;animation:none!important}
-@media(prefers-reduced-motion:reduce){#intro-panel *,#intro-panel *::before,#intro-panel *::after{animation:none!important}#intro-welcome strong::after{display:none}}
+@media(prefers-reduced-motion:reduce){#intro-panel *,#intro-panel *::before,#intro-panel *::after{animation:none!important;transition-duration:0s!important}#intro-welcome strong::after{display:none}}
 html[data-intro=welcome] .intro-frequencies{visibility:hidden}
 html[data-intro] body:has(#source-panel:not([hidden])) .app-header{z-index:10!important}
 
@@ -373,7 +433,7 @@ body[data-theme=day] #intro-sources #source-panel{--accent:#006555}
 }
 @media(max-height:590px){
  #intro-sources{inset-block-end:44px}
- html[data-intro=choose] #intro-panel #intro-skip{bottom:4px;padding:7px 16px}
+ html[data-intro=choose] #intro-panel #intro-skip{bottom:max(4px,env(safe-area-inset-bottom))}
 }
 @media(min-width:540px) and (max-height:520px){
  #intro-sources{--notes-width:clamp(212px,40vw,390px);padding-block:6px 24px}
@@ -390,6 +450,45 @@ body[data-theme=day] #intro-sources #source-panel{--accent:#006555}
 @media(min-width:540px) and (max-height:350px){
  #intro-sources #source-panel :is(.audio-sample,.radio-station) small{display:none}
  #intro-sources #source-panel #radio-stations .radio-station{min-height:34px}
+}
+/* Keep the short prompts and their arrows clear of the playing visual. */
+@media(max-width:550px),(max-width:1000px) and (max-height:500px){
+ #intro-welcome .intro-mark{font-size:clamp(18px,5vw,21px)}
+ #intro-question{font-size:.88em}
+ #intro-panel #intro-sound{font-size:13px;padding:6px 11px}
+ #intro-start small{min-height:44px;padding:9px 19px;font-size:14px;gap:7px}
+ #intro-guide h2{font-size:clamp(21px,5.65vw,25px);line-height:1.13;padding:6px 8px 8px}
+ #intro-sources #source-panel .source-panel-heading{margin-bottom:4px}
+ #intro-sources #source-panel .audio-disclosure[open]{padding-bottom:4px}
+ #intro-sources #source-panel .audio-disclosure>.audio-section-heading{gap:7px}
+ #intro-sources #source-panel .audio-disclosure>.audio-section-heading b{font-size:14px}
+ #intro-sources .intro-note{font-size:clamp(15px,4.1vw,17px)}
+ #intro-guide #intro-done{font-size:clamp(21px,5.9vw,25px)}
+ #intro-done:not([hidden]) + #intro-mobile-note{
+  margin-top:6px;font-size:clamp(13px,3.45vw,14px);line-height:1.36;
+ }
+ #intro-panel #intro-more{font-size:13px;padding:6px 12px;margin-top:0}
+}
+@media(max-width:550px) and (orientation:portrait){
+ #intro-sources{padding:8px 10px}
+ #intro-sources #source-panel{padding:9px 10px}
+ #intro-sources #source-panel .audio-disclosure>.audio-section-heading{padding:6px 9px;min-height:42px}
+ #intro-sources #source-panel .audio-disclosure[open]>summary{margin-bottom:3px}
+ #intro-sources #source-panel .intro-reveal{height:24px;margin-top:1px}
+ #intro-sources .intro-note{margin:8px 0 4px;gap:4px}
+ #intro-sources .intro-note svg:last-child{width:34px}
+ #intro-guide:has(#intro-done:not([hidden])) #intro-big-screen[src]{
+  width:min(78vw,50dvh,320px);margin-bottom:12px;border-radius:13px;
+ }
+ #intro-done:not([hidden]) + #intro-mobile-note{width:min(84vw,340px)}
+}
+@media(max-width:1000px) and (max-height:500px) and (orientation:landscape){
+ #intro-guide:has(#intro-done:not([hidden])):has(#intro-big-screen[src]:not([hidden])){
+  width:min(680px,174dvh);column-gap:18px;
+ }
+ #intro-guide #intro-done{font-size:clamp(20px,3.15vw,24px)}
+ #intro-done:not([hidden]) + #intro-mobile-note{font-size:13px}
+ #intro-sources .intro-note{font-size:clamp(14px,2vw,16px)}
 }
 @media(prefers-reduced-motion:reduce){
  #intro-sources,#intro-sources *{transition-duration:0s!important}

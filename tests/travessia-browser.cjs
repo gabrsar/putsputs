@@ -105,22 +105,27 @@ const assert=require('node:assert/strict');
   await page.goto(url);
   const pace=page.locator('#preset-filters #journey-pace');
   await pace.waitFor({state:'attached'});
-  if(!await page.locator('#filter-toggle').isVisible())await page.locator('#settings-toggle').click();
-  await page.locator('#filter-toggle').click();
-  await pace.waitFor({state:'visible'});
+  while(!await page.locator('#control-studio').isVisible())await page.locator('#settings-toggle').click();
+  await page.locator('[data-tab=shader]').click();
+  const choose=async (name,value)=>{
+   const source=page.locator('#journey-'+name);
+   const label=await source.locator('option[value="'+value+'"]').textContent();
+   await page.locator('#control-studio [data-group="journey-'+name+'"]').getByRole('button',{name:label,exact:true}).click();
+  };
+  await page.locator('#control-studio [data-group=journey-pace]').waitFor();
   assert.equal(await pace.inputValue(),'music');
   for(const mode of ['slow','walk','jog','sprint','run']){
-   await pace.selectOption(mode);
+   await choose('pace',mode);
    await page.waitForFunction(m=>state.walk.pace.mode===m,mode);
    assert.equal(new URL(page.url()).searchParams.get('pace'),mode);
   }
   const character=page.locator('#journey-character'),action=page.locator('#journey-action');
   for(const profile of ['female','neutral','male','alien']){
-   await character.selectOption(profile);
+   await choose('character',profile);
    await page.waitForFunction(value=>state.actor.character===value,profile);
    assert.equal(new URL(page.url()).searchParams.get('character'),profile);
   }
-  await action.selectOption('recover');
+  await choose('action','recover');
   await page.waitForFunction(()=>state.actor.action==='recover'&&state.walk.rest&&state.folded>.85);
   assert.equal(new URL(page.url()).searchParams.get('action'),'recover');
   await page.goto(url);

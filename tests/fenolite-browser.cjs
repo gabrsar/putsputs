@@ -16,7 +16,7 @@ const assert=require('node:assert/strict');
    await page.waitForFunction(m=>typeof state!=='undefined'&&state.fenolite?.model===m&&state.fenolite.gl.canvas.isConnected&&!visualTransition.active,m);
    assert.equal(await page.inputValue('#preset'),key);
    assert.equal(await page.locator('#stage .direct-webgl-stage').count(),1);
-   assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('#model-picker .model-options')].filter(group=>!group.closest('.look-row').hidden).map(group=>group.ariaLabel)),['Variante','Vista']);
+   assert.deepEqual(await page.evaluate(()=>[...document.querySelectorAll('#model-picker .model-options')].filter(group=>!group.closest('.look-row').hidden).map(group=>group.ariaLabel)),['Variante','Vista','Iluminação da placa']);
    assert.equal(new URL(page.url()).searchParams.get('vfd-model'),['fenolite','fenolite-macro','fenolite-cobre','fenolite-estereo'][m]);
    assert.ok(await page.evaluate(()=>state.fenolite.up[0]>.5),'Red LEDs must face the top edge');
    if(m!==2)assert.ok(await page.evaluate(()=>state.fenolite.right[1]<-.5),'L must be left of R');
@@ -43,7 +43,28 @@ const assert=require('node:assert/strict');
    return Array.from(levels);
   });
   assert.ok(counts.length>1);
+  // A half-turn exposes the solder side. Hover must not undo the drag.
+  await page.mouse.move(330,360);await page.mouse.down();
+  await page.mouse.move(970,360,{steps:12});await page.mouse.up();
+  await page.waitForFunction(()=>state.fenolite.forward[2]<-.8);
+  const reverse=await page.evaluate(()=>state.fenolite.forward);
+  await page.mouse.move(585,288,{steps:6});
+  assert.deepEqual(await page.evaluate(()=>state.fenolite.forward),reverse);
+  await page.mouse.click(585,288);
+  await page.waitForFunction(()=>state.fenolite.forward[2]>.8);
+  const lighting=page.locator('#model-picker .model-options[data-field="ledDark"]');
+  const lightButton=lighting.locator('xpath=preceding-sibling::button[1]');
+  const setLight=async i=>{
+   await lightButton.click();
+   await lighting.locator('button').nth(i).click();
+  };
+  assert.equal(await page.locator('#preset-filters select').filter({hasText:'Luzes acesas'}).count(),0);
+  assert.equal(await lighting.locator('button').nth(0).getAttribute('aria-pressed'),'true');
+  await setLight(1);
+  await page.waitForFunction(()=>state.fenolite.dark===1);
+  assert.equal(new URL(page.url()).searchParams.get('led-light'),'dark');
   await model(1);
+  assert.equal(await lighting.locator('button').nth(1).getAttribute('aria-pressed'),'true');
   await page.mouse.move(790,520);
   await page.waitForFunction(()=>state.fenolite.target[0]<-10);
   await page.mouse.down();
@@ -53,6 +74,10 @@ const assert=require('node:assert/strict');
   await page.mouse.up();await page.waitForFunction(()=>state.fenolite.target[0]>10);
   await model(2);assert.ok(await page.evaluate(()=>state.fenolite.forward[2]<0));
   await model(3);
+  await page.waitForFunction(()=>state.fenolite.dark===1);
+  await setLight(0);
+  await page.waitForFunction(()=>state.fenolite.dark===0);
+  assert.equal(new URL(page.url()).searchParams.get('led-light'),'on');
   await page.evaluate(()=>{
    const select=[...document.querySelectorAll('#preset-filters select')].find(el=>el.textContent.includes('Teste manual'));
    select.value='1';select.dispatchEvent(new Event('input',{bubbles:true}));select.dispatchEvent(new Event('change',{bubbles:true}));
@@ -64,11 +89,15 @@ const assert=require('node:assert/strict');
     field.value=db;field.dispatchEvent(new Event('input',{bubbles:true}));
    },db);
    await page.waitForFunction(bits=>state.fenolite.bits===bits,mask);
-   if(db===5)assert.deepEqual(await page.evaluate(()=>Array.from(state.fenolite.ports)),[0x3c00,0x3c00]);
+   if(db===5)assert.deepEqual(await page.evaluate(()=>Array.from(state.fenolite.ports)),[0,0]);
   }
   await page.setViewportSize({width:390,height:844});
   await page.waitForFunction(()=>state.fenolite.gl.canvas.width<state.fenolite.gl.canvas.height);
   await model(0);
+  await page.locator('#board-light-toggle').click();
+  await page.waitForFunction(()=>state.fenolite.dark===1);
+  await page.locator('#board-light-toggle').click();
+  await page.waitForFunction(()=>state.fenolite.dark===0);
   const frames=await page.evaluate(async()=>{
    const draw=new Function('p','a','s',await presetLibrary.getCode('file:presets/vfd.js'));
    const s={preparing:true},p={width:960,height:540};
@@ -90,8 +119,8 @@ const assert=require('node:assert/strict');
     frame.audioMode='silence';for(let j=0;j<8;j++){frame.analysisDt=.1;draw(p,frame,s)}
     const quiet=f.bits;
     // Verify actual top and bottom lens colours at full scale, in both orientations.
-    for(const [width,height] of [[960,540],[390,844]]){
-     p.width=width;p.height=height;
+    for(const [width,height,zoom=1] of [[960,540],[390,844],[360,915],[390,844,.65]]){
+     p.width=width;p.height=height;frame.presetParams.ledZoom=zoom;
      frame.presetParams.ledTest=1;frame.presetParams.ledDb=5;draw(p,frame,s);
      const scale=height/f.width*(f.eye[2]-f.target[2])/(f.eye[2]-9.15);
      for(const side of [-1,1]){
@@ -110,12 +139,57 @@ const assert=require('node:assert/strict');
     frame.presetParams.ledTest=0;
     frame.audioMode='live';[frame.stereo.left,frame.stereo.right]=[frame.stereo.right,frame.stereo.left];
     draw(p,frame,s);
-    return {mask,lit,quiet,swap:f.bits,error:gl.getError()};
+    const swap=f.bits;
+    // Exercise one physical LED at a time through the two independent audio
+    // inputs. Use an ascending sweep after discharging the average detector.
+    p.width=960;p.height=540;
+    frame.presetParams.ledZoom=1;frame.presetParams.ledMode=1;
+    frame.stereo={available:true,left:{rms:0},right:{rms:0}};
+    for(const channel of ['left','right']){
+     for(let j=0;j<12;j++)draw(p,frame,s);
+     for(const [i,db] of FenoliteCircuit.scale.entries()){
+      frame.stereo[channel].rms=.35*10**((db+.4)/20);
+      draw(p,frame,s);
+      const id=i+(channel==='right'?12:0);
+      if(f.bits!==1<<id)throw Error('Dot '+id+' mask '+f.bits);
+      const pixels=new Uint8Array(48*360*4);
+      gl.readPixels(456,90,48,360,gl.RGBA,gl.UNSIGNED_BYTE,pixels);
+      const scale=540/f.width*(f.eye[2]-f.target[2])/(f.eye[2]-9.15);
+      for(const b of FenoliteCircuit.branches){
+       const pos=4*(Math.round(180+scale*b.x)*48+Math.round(24-scale*b.y));
+       const intensity=Math.max(pixels[pos],pixels[pos+1],pixels[pos+2]);
+       if((intensity>162)!==(id===b.id))throw Error('Dot '+id+' lens '+b.id+' intensity '+intensity);
+      }
+     }
+     frame.stereo[channel].rms=0;
+    }
+    // A paused lighting edit must reach the new exposure in one frame.
+    // Keep the same test pattern and compare the board with the emitting die.
+    Object.assign(frame.presetParams,{ledTest:1,ledDb:5,ledMode:0});
+    frame.pausedRedraw=true;frame.analysisDt=0;
+    function exposure(dark){
+     frame.presetParams.ledDark=dark;
+     draw(p,frame,s);
+     const pix=new Uint8Array(4);
+     const sample=x=>{
+      gl.readPixels(x,270,1,1,gl.RGBA,gl.UNSIGNED_BYTE,pix);
+      return pix[0]+pix[1]+pix[2];
+     };
+     const scale=540/f.width*(f.eye[2]-f.target[2])/(f.eye[2]-9.15);
+     gl.readPixels(Math.round(480-scale*4.2),Math.round(270-3.81*scale),1,1,gl.RGBA,gl.UNSIGNED_BYTE,pix);
+     return {led:pix[1],room:sample(254),mask:f.bits};
+    }
+    const on=exposure(0),dark=exposure(1);
+    if(dark.room>=on.room*.5||dark.led<180||dark.mask!==on.mask||dark.mask!==0xffffff)
+     throw Error('Board lighting '+JSON.stringify({on,dark}));
+    return {mask,lit,quiet,swap,error:gl.getError()};
    }finally{s.dispose()}
   });
   assert.deepEqual(frames,{mask:127,lit:[0,1,2,3,4,5,6],quiet:0,swap:127<<12,error:0});
-  await page.goto(base+'?preset=vfd&vfd-model=fenolite-macro');
+  await page.goto(base+'?preset=vfd&vfd-model=fenolite-macro&led-light=dark');
   await ready(1);
+  assert.equal(await lighting.locator('button').nth(1).getAttribute('aria-pressed'),'true');
+  assert.equal(await page.evaluate(()=>state.fenolite.dark),1);
   await page.setViewportSize({width:1280,height:720});
   await page.evaluate(()=>document.getElementById('library-toggle').click());
   await page.fill('#preset-search','Fenolite');

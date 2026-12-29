@@ -40,6 +40,70 @@ Em Explorar, use uma tabela de formato livre com **Visual ou shader** nas linhas
 
 As dimensões são `visual_id`, `result`, `selection_kind`, `audio_kind`, `error_code`, `measurement_mode`, `entry_kind`, `build_id`, `fps_band`, `width_band`, `in_tutorial` e `seconds`. As métricas são `visible_seconds` e `active_seconds` em segundos, além de `wait_ms` em milissegundos.
 
+## Tempo por shader, variação, efeito e fonte
+
+Para ordenar os shaders por tempo, use `usage_slice` e some `duration_seconds`. Para calcular a permanência média, use intervalos completos. Uma pessoa que mantém o mesmo shader e troca o áudio gera dois trechos e uma exposição. **Filtre sempre um evento por vez**. Somar os três eventos novos ou misturá-los com `visual_end` multiplica o tempo.
+
+| Evento | Quando é enviado | O que representa |
+|---|---|---|
+| `visual_end` | Troca de visual, mudança de fase do tutorial, ocultação, saída ou parada | Exposição original com `visible_seconds` e `active_seconds`. Acrescenta `duration_band` e `end_reason`. Para uso normal filtre `in_tutorial=0`. |
+| `usage_slice` | Mudança de modelo, variante principal, estilo, fonte ou forma de início, fim da exposição ou a cada 120 s de configuração estável | Trecho exclusivo de tempo por `visual_id`, `variant_id`, `model_id`, `style_id`, `audio_kind` e suas origens. |
+| `effect_slice` | Mesmos limites e também quando o próprio interruptor muda ou deixa de estar disponível | Trecho de um único `effect_id`. Para tempo ligado filtre `effect_state=on`. Para tempo disponível inclua também `off`. Dois efeitos podem cobrir os mesmos segundos. |
+| `usage_end` | Fim de um uso contínuo | Uma utilização por item de `use_kind`, com seu ID, origem, duração e motivo do encerramento. Os envios periódicos não criam utilizações. A fonte pode atravessar vários shaders e recebe `visual_id=all`. |
+
+Cada evento novo usa três métricas em segundos. `duration_seconds` mede o tempo com aba visível desde a apresentação. `signal_seconds` mede tempo com sinal de áudio elegível. `quiet_seconds` inclui pausa, silêncio, mudo e ausência de áudio efetivo. A biblioteca e lacunas de renderização acima de 1 s podem deixar tempo sem classificação. Para analisar apenas silêncio com uma fonte selecionada, exclua `audio_kind=none`. Uma prévia de áudio não inicia uso de uma nova fonte. O tutorial fica fora dos três eventos. Cada aba tem seu relógio.
+
+O modelo usa os índices das linhas exclusivas, por exemplo `m1.2`, sem os bits dos efeitos. A variante é a escolha principal do palco. Um ID como `m1_por_do_sol` identifica uma posição do catálogo e seu nome de referência. `fx5_chuva` identifica o quinto interruptor codificado na máscara de shader-storm. Outros interruptores usam a chave fixa do parâmetro. Agrupe sempre por shader antes de comparar esses IDs. Escolhas discretas secundárias de campos têm seus próprios intervalos `choice`. O estilo global recebe `original`, `calm`, `vivid`, `night` ou `prismatic`. Presets sem seletor usam `default` nos trechos. Cópias editadas ou importadas ficam sem identificação de controles. Sliders, sementes, passagens de mouse, modulações internas e valores de código editado não geram categorias.
+
+O player distingue `mic`, `system`, `local`, `radio`, `ambient`, `example` e `none`. Uma música de exemplo iniciada automaticamente aparece como `example` com início `auto`. A classificação anterior de `audio_request` e `audio_live` pode conter `auto`. Uma tentativa frustrada não prova uma conexão. O relógio acompanha o estado observado no palco, inclusive durante uma pausa. A troca de uma faixa por outra da mesma categoria e forma de início só separa usos se o app observar uma interrupção. Nenhum evento identifica a faixa, estação, arquivo, dispositivo ou usuário.
+
+### Cadastro no GA4
+
+1. Abra [Definições personalizadas do PutsPuts](https://analytics.google.com/analytics/web/#/a421484575p570872699/admin/customdefinitions/hub) na propriedade 570872699. Compare os **parâmetros** existentes antes de criar qualquer campo. Reutilize `visual_id`, `selection_kind`, `audio_kind`, `build_id`, `measurement_mode`, `in_tutorial`, `visible_seconds` e `active_seconds`.
+2. Em **Dimensões personalizadas → Criar dimensão personalizada**, escolha escopo **Evento**. Use cada parâmetro da tabela uma única vez, com a grafia exata. Não cadastre os valores individuais.
+3. Em **Métricas personalizadas → Criar métrica personalizada**, use escopo **Evento** e unidade **Segundos** para as últimas três linhas. Consulte as [definições e cotas do GA4](https://support.google.com/analytics/answer/14240153?hl=pt-BR). A tag existente já envia os eventos.
+4. Após publicação autorizada, valide os eventos no DebugView e confira o processamento em Explorar. Restrinja a análise às versões instrumentadas. Os novos campos não recuperam períodos anteriores.
+
+| Parâmetro | Nome sugerido | Leitura |
+|---|---|---|
+| `variant_id` | Variante do palco | Escolha principal |
+| `model_id` | Modelo do visual | Linhas exclusivas, sem efeitos |
+| `style_id` | Estilo do palco | Estilo confirmado |
+| `choice_id` | Opção secundária | Campo e valor de catálogo |
+| `effect_id` | Efeito do visual | Interruptor individual |
+| `effect_state` | Estado do efeito | `on` ou `off` |
+| `audio_start_kind` | Início do áudio | `manual`, `auto`, `restore` ou `none` |
+| `variant_origin` | Origem da variante | Origem inicial, sorteio `random` ou alteração no palco |
+| `use_kind` | Tipo de uso | `variant`, `model`, `style`, `choice`, `effect` ou `audio` |
+| `use_origin` | Origem do uso | No efeito, `manual` indica ativação direta, `indirect` indica alteração decorrente de outro controle. Separe `initial`, `link`, `random` e `resume`. |
+| `duration_band` | Faixa de permanência | Limites inferiores inclusivos de 0, 10, 30, 60, 120, 300 e 600 segundos |
+| `end_reason` | Motivo do encerramento | Distingue troca, desativação, desconexão, ocultação, saída, parada e consolidação periódica |
+| `duration_seconds` | Duração de uso | Métrica de tempo visível |
+| `signal_seconds` | Uso com sinal | Métrica de tempo com sinal |
+| `quiet_seconds` | Uso sem sinal ou pausado | Métrica de tempo sem sinal elegível |
+
+### Explorações de formato livre
+
+Em **Explorar → Formato livre**, importe Nome do evento, Usuários totais, Contagem de eventos, as dimensões relevantes e as métricas de tempo. Use uma guia por filtro abaixo, ordene por duração decrescente e compare janelas e versões equivalentes. Para percentuais e médias, calcule as razões dos totais filtrados em uma exportação quando necessário. Usuários totais deduplicam dentro do recorte disponível. Evite somar usuários de linhas distintas.
+
+| Pergunta | Filtro, linhas e cálculo |
+|---|---|
+| Ranking de shaders | `visual_end`, fora do tutorial, linhas por visual. Média = soma de `visible_seconds` / contagem de eventos. Compare com `active_seconds`. |
+| Variantes, estilos e modelos | `usage_end`, um único `use_kind` por guia. Linhas por visual e ID correspondente. Média = soma de `duration_seconds` / contagem. Repita para `choice`. |
+| Efeitos | `effect_slice`, linhas por visual e efeito, colunas por estado. Percentual ligado = segundos on / (segundos on + segundos off). Para ativações diretas use contagem de `usage_end` com `use_kind=effect` e `use_origin=manual`. |
+| Fontes | `usage_end` com `use_kind=audio`, linhas por fonte e início. Compare duração, sinal, silêncio, usuários e média por uso. Para trocas filtre `end_reason=source` e exclua a linha de origem `none`. Veja desconexões separadamente. |
+| Shader × fonte | `usage_slice`, linhas por visual, colunas por fonte. Participação = duração da célula / duração da linha. |
+| Shader × variante × efeito × fonte | `effect_slice` com `effect_state=on`, linhas por visual, variante e efeito, colunas por fonte. Filtre o modelo e o estilo conforme necessário. |
+| Permanência e saída rápida | `visual_end` ou `usage_end` de uma categoria. Distribua contagens por faixa. Para ≥30 s some as faixas a partir de `c_30_59`. Para abandono em menos de 10 s filtre `a_under_10` e separe troca voluntária de ocultação. |
+| Manual × automático | `usage_slice` por `selection_kind`, `variant_origin` e `audio_start_kind`. Separe a home, links, sequência e retornos. |
+| Proporção com áudio | `usage_slice`. Divida a soma de sinal pela duração visível. Repita para silêncio. Use a diferença para identificar tempo sem amostras válidas. |
+| Evolução | Use Data, Ano e semana ou Ano e mês nas linhas. Os segundos são atribuídos ao envio. Para totais em janelas curtas prefira os trechos. |
+
+O limite periódico reduz perdas de tempo em sessões longas. Se o navegador descartar uma página antes do encerramento, a última fração e a informação de uso completo podem faltar. Os trechos são arredondados para milissegundos. A precisão das mudanças depende da cadência de apresentação. O modo sem cookies limita comparações por usuário.
+
+**Regressão** — `node --test tests/integrations.test.cjs` simula 60 s com duas variantes de 30 s, dois efeitos de 40 e 20 s sobrepostos, rádio por 45 s e microfone por 15 s. Deve haver um único `visual_end` de 60 s. Com o servidor oficial ativo, `node tests/analytics-browser.cjs` intercepta a tag e valida também a chuva inicial, a ativação manual, as trocas de estilo e um microfone sintético.
+
+
 ## Implementação local
 
 integrations.js usa o GTM-PJ3JHMZ6 de produção e comandos gtag de evento com send_to G-CX70ZVEJPF. O contêiner público já inicializa a tag Google. Não criar uma segunda tag por evento sem conferir o DebugView. Isso pode duplicar contagens.

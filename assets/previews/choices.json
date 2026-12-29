@@ -1,97 +1,12 @@
 {
- "file:presets/motion-studies.frag": [
-  [
-   "Arranjo",
-   0,
-   2,
-   [
-    "Original",
-    "Vórtice",
-    "Rosácea"
-   ]
-  ]
- ],
- "file:presets/motion-study-01.frag": [
-  [
-   "Arranjo",
-   0,
-   2,
-   [
-    "Original",
-    "Contracorrente",
-    "Tear de luz"
-   ]
-  ]
- ],
- "file:presets/motion-study-02.frag": [
-  [
-   "Arranjo",
-   0,
-   2,
-   [
-    "Original",
-    "Vórtice",
-    "Rosácea"
-   ]
-  ]
- ],
- "file:presets/motion-study-03.frag": [
-  [
-   "Arranjo",
-   0,
-   2,
-   [
-    "Original",
-    "Vórtice",
-    "Rosácea"
-   ]
-  ]
- ],
- "file:presets/cosmic-pop.frag": [
-  [
-   "Arranjo",
-   0,
-   2,
-   [
-    "Original",
-    "Vórtice",
-    "Rosácea"
-   ]
-  ]
- ],
- "file:presets/motion-study-05.frag": [
-  [
-   "Arranjo",
-   0,
-   2,
-   [
-    "Original",
-    "Vórtice",
-    "Rosácea"
-   ]
-  ]
- ],
  "file:presets/motion-study-06.frag": [
   [
    "Arranjo",
    0,
-   2,
+   1,
    [
     "Original",
-    "Mercúrio",
-    "Dobra de coral"
-   ]
-  ]
- ],
- "file:presets/motion-study-07.frag": [
-  [
-   "Arranjo",
-   0,
-   2,
-   [
-    "Original",
-    "Contracorrente",
-    "Tear de luz"
+    "Mercúrio"
    ]
   ]
  ],
@@ -99,24 +14,10 @@
   [
    "Arranjo",
    0,
-   2,
+   1,
    [
     "Original",
-    "Mercúrio",
-    "Dobra de coral"
-   ]
-  ]
- ],
- "file:presets/motion-study-09.frag": [
-  [
-   "Glifos",
-   0,
-   3,
-   [
-    "Emojis",
-    "Alfabeto",
-    "Hexadecimal",
-    "Binário"
+    "Mercúrio"
    ]
   ]
  ],
@@ -124,23 +25,10 @@
   [
    "Arranjo",
    0,
-   2,
+   1,
    [
     "Original",
-    "Mercúrio",
-    "Dobra de coral"
-   ]
-  ]
- ],
- "file:presets/motion-study-12.frag": [
-  [
-   "Arranjo",
-   0,
-   2,
-   [
-    "Original",
-    "Contracorrente",
-    "Tear de luz"
+    "Mercúrio"
    ]
   ]
  ],
@@ -148,11 +36,10 @@
   [
    "Arranjo",
    0,
-   2,
+   1,
    [
     "Original",
-    "Mercúrio",
-    "Dobra de coral"
+    "Mercúrio"
    ]
   ]
  ],
@@ -160,117 +47,14 @@
   [
    "Arranjo",
    0,
-   2,
+   1,
    [
     "Original",
-    "Mercúrio",
-    "Dobra de coral"
-   ]
-  ]
- ],
- "file:presets/motion-study-15.frag": [
-  [
-   "Arranjo",
-   0,
-   2,
-   [
-    "Original",
-    "Vórtice",
-    "Rosácea"
-   ]
-  ]
- ],
- "file:presets/motion-study-16.frag": [
-  [
-   "Lente",
-   0,
-   2,
-   [
-    "Ondulada",
-    "Concêntrica",
-    "Vertical"
-   ]
-  ],
-  [
-   "Luzes",
-   0,
-   2,
-   [
-    "Anéis",
-    "Discos",
-    "Tubos"
-   ]
-  ],
-  [
-   "Arranjo",
-   0,
-   2,
-   [
-    "Original",
-    "Mercúrio",
-    "Dobra de coral"
-   ]
-  ]
- ],
- "file:presets/motion-study-17.frag": [
-  [
-   "Arranjo",
-   0,
-   2,
-   [
-    "Original",
-    "Vórtice",
-    "Rosácea"
-   ]
-  ]
- ],
- "file:presets/motion-study-18.frag": [
-  [
-   "Arranjo",
-   0,
-   2,
-   [
-    "Original",
-    "Vórtice",
-    "Rosácea"
-   ]
-  ]
- ],
- "file:presets/motion-study-20.frag": [
-  [
-   "Arranjo",
-   0,
-   2,
-   [
-    "Original",
-    "Mercúrio",
-    "Dobra de coral"
-   ]
-  ]
- ],
- "file:presets/motion-study-21.frag": [
-  [
-   "Arranjo",
-   0,
-   2,
-   [
-    "Original",
-    "Contracorrente",
-    "Tear de luz"
+    "Mercúrio"
    ]
   ]
  ],
  "file:presets/motion-study-22.frag": [
-  [
-   "Arranjo",
-   0,
-   2,
-   [
-    "Original",
-    "Vórtice",
-    "Rosácea"
-   ]
-  ],
   [
    "Geometria",
    0,
@@ -296,51 +80,38 @@
    ]
   ]
  ],
- "file:presets/motion-study-23.frag": [
-  [
-   "Arranjo",
-   0,
-   2,
-   [
-    "Original",
-    "Vórtice",
-    "Rosácea"
-   ]
-  ]
- ],
- "file:presets/motion-study-25.frag": [
-  [
-   "Arranjo",
-   0,
-   2,
-   [
-    "Original",
-    "Contracorrente",
-    "Tear de luz"
-   ]
-  ]
- ],
  "file:presets/motion-study-26.frag": [
   [
    "Arranjo",
    0,
-   2,
+   1,
    [
     "Original",
-    "Mercúrio",
-    "Dobra de coral"
+    "Mercúrio"
    ]
   ]
  ],
  "file:presets/motion-study-27.frag": [
   [
-   "Arranjo",
+   "tunnelBeat",
    0,
    2,
    [
-    "Original",
-    "Vórtice",
-    "Rosácea"
+    "Desligada",
+    "Só arcos",
+    "Arcos e câmera"
+   ]
+  ],
+  [
+   "flightPalette",
+   0,
+   4,
+   [
+    "Rosa e azul",
+    "Coral e âmbar",
+    "Menta e violeta",
+    "Gelo e turquesa",
+    "Ouro e rubi"
    ]
   ]
  ],

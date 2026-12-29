@@ -4,10 +4,11 @@
   const layers = new Map();
   const lastStarts = new Map();
   const params = new URLSearchParams(location.search);
+  const localPreview = window.PutsOnboarding?.localPreview && !window.PutsOnboarding.active;
   const openingTrack = window.PutsOnboarding?.track;
   const repriseTrack = 'visual-huricane'; // See Your Music - Demo
   const preset = params.get('preset');
-  const defaultTrack = preset === 'reprise' ? repriseTrack : preset === 'see-sound' ? 'see-sound' : null;
+  const defaultTrack = preset === 'reprise' ? repriseTrack : null;
   const requestedTrack = window.PutsOnboarding?.active ? openingTrack : params.get('track') || defaultTrack;
   function randomSample(){
     let previous;
@@ -35,6 +36,7 @@
   let preview, previewLoad, clock = performance.now(), position = 0;
   let introAnalysisLoad;
   let paused = false, muted = true, visualPaused = false, starting = false;
+  let audioStart = 'manual';
   let volume = .4, lastVolume = volume, kind = 'none', trackKey, fileName = '';
   let station, displayedStation = null, radioUnavailable = false;
   let radioRequest, pendingStation = null, radioNotice = '';
@@ -89,6 +91,7 @@
     for (const animation of pulse.getAnimations({subtree:true})) animation.currentTime = 0;
   }
   let standby = false, pauseTimer, resumeState;
+  let handoff, linkedTrack = false;
   const session = window.PutsPlaybackSession?.(musicState, yieldPlayback);
   let stagePreview, volumeChosen=false, invitePending=!window.PutsOnboarding?.active;
   // Keep the preview on one media element so switching to Web Audio never restarts the song.
@@ -144,7 +147,7 @@
     audio.play().catch(()=>{}); // Autoplay may require a click. Keep the visual cue active.
   }
   window.addEventListener('pointermove',event=>{
-    if(!invitePending||!preview||event.pointerType==='touch'||stageMute.hidden||
+    if(localPreview||!invitePending||!preview||event.pointerType==='touch'||stageMute.hidden||
        document.querySelector('dialog[open]')||!$('source-panel').hidden) return;
     const proximity=window.PutsOnboarding?.proximity(stageMute,event)??0;
     if(proximity<.2) return;
@@ -510,6 +513,8 @@
   }
 
   function onDisconnect() {
+    handoff = null;
+    linkedTrack = false;
     removeInsert();
     delete pulse.dataset.action;
     transition.disconnect();
@@ -535,6 +540,7 @@
     introAnalysisLoad?.load.abort();
     introAnalysisLoad = null;
     kind = 'none';
+    audioStart = 'manual';
     trackKey = null;
     fileName = '';
     station = null;
@@ -785,7 +791,7 @@
     element.loop = Boolean(tracks[key].loop);
     element.onended = () => {
       if (ticket !== generation || standby || transition.pausing) return;
-      return liveExample(adjacentExample(1), 0, isMuted(), trackKeys.length);
+      return liveExample(adjacentExample(1), 0, isMuted(), trackKeys.length, 0, null, null, true);
     };
     const reveal=connectMedia(element);
     element.volume=1;
@@ -793,7 +799,7 @@
     return reveal;
   }
 
-  async function liveExample(key, seek = 0, keepMuted = false, attempts = 1, fadeSeconds = 0, introMedia = null, autoplay = null) {
+  async function liveExample(key, seek = 0, keepMuted = false, attempts = 1, fadeSeconds = 0, introMedia = null, autoplay = null, sequence = false) {
     if (!Object.hasOwn(tracks, key)) return;
     window.putsMetrics?.request(autoplay?'auto':'example');
     const intro = window.PutsOnboarding;
@@ -850,6 +856,7 @@
         reveal?.(now,remaining);
       }
       mode = 'live';
+      audioStart = autoplay || sequence ? 'auto' : 'manual';
       window.putsMetrics?.connected(autoplay?'auto':'example');
       starting = false;
       session?.take(!autoplay);
@@ -863,7 +870,7 @@
       };
     } catch (error) {
       if (ticket !== generation) return;
-      if (attempts > 1) return liveExample(adjacentExample(1), 0, keepMuted, attempts - 1);
+      if (attempts > 1) return liveExample(adjacentExample(1), 0, keepMuted, attempts - 1, 0, null, null, sequence);
       window.putsMetrics?.failure('example',undefined,error);
       const autoplayBlocked = autoplay && error?.name === 'NotAllowedError';
       if (key === initialKey && (tracks[key].preview !== false || autoplayBlocked)) {
@@ -979,6 +986,7 @@
   }
 
   function yieldPlayback() {
+    handoff = null;
     if (standby) return;
     radioRequest?.abort();
     radioRequest = pendingStation = null;
@@ -997,7 +1005,10 @@
       position = time();
       paused = true;
     }
-    if (media && !media.paused) {
+    if (localPreview && media) {
+      gain(true);
+      pauseMedia();
+    } else if (media && !media.paused) {
       fadeTo(0);
       pauseTimer = setTimeout(pauseMedia, fadeSeconds * 1000 + 20);
     }
@@ -1019,7 +1030,7 @@
     }
   }
 
-  async function restoreMusic(state, preserveRemote, manual = false) {
+  async function restoreMusic(state, preserveRemote, {manual = false, wait = false, linked = false} = {}) {
     disconnect({preserveRemote});
     const ticket = generation;
     volume = state.volume;
@@ -1028,10 +1039,11 @@
     muted = state.muted;
     if (state.kind === 'synthetic') {
       startSynthetic(state.paused);
-      session?.take(manual);
+      if (!wait) session?.take(manual);
       return;
     }
     kind = state.kind;
+    audioStart = 'restore';
     resumeState = state;
     starting = true;
     // resume() can stay pending until a gesture. Prepare the media graph
@@ -1070,11 +1082,13 @@
         if (kind === 'radio') media.onended = media.onerror;
       }
       mode = 'live';
-      if (state.paused) {
+      if (state.paused || wait) {
         starting = false;
         visualPaused = true;
+        standby = wait;
+        linkedTrack = wait && linked;
         resumeState = null;
-        session.take(manual);
+        if (!standby) session.take(manual);
         updateUI();
         return;
       }
@@ -1091,7 +1105,7 @@
   async function playPrepared(manual, ready = init(), smooth = false) {
     const ticket = generation;
     clearTimeout(pauseTimer);
-    standby = false;
+    standby = linkedTrack = false;
     starting = true;
     outputGain.gain.cancelScheduledValues(context.currentTime);
     outputGain.gain.setValueAtTime(0,context.currentTime);
@@ -1125,25 +1139,26 @@
 
   async function startOpeningPreview(seek = 0, preserveRemote = false) {
     if (mode === 'remote' || standby) return;
-    // A local preview leaves the saved session and other tabs' playback alone.
-    if (window.PutsOnboarding?.syntheticDefault && !Object.hasOwn(tracks, requestedTrack)) {
-      return startSynthetic();
-    }
     if (!initialKey) return;
     const discovering = window.remoteAudio?.waitingForHost;
-    if (session && !window.PutsOnboarding?.active && !window.PutsOnboarding?.firstVisit && !silentVisual()) {
+    if (localPreview && silentVisual()) return startSynthetic();
+    if (session && !window.PutsOnboarding?.active && (localPreview || !window.PutsOnboarding?.firstVisit) && !silentVisual()) {
       const ticket = generation;
       const state = await session.latest();
       if (ticket !== generation || standby || radioRequest) return;
       // A live player can answer immediately, while the independent capture
       // host is still being discovered. A disk checkpoint waits for the host.
+      const hasTrack = Object.hasOwn(tracks, requestedTrack);
+      if (localPreview && !state && !hasTrack) return startSynthetic();
       if (discovering && !state?.liveAt) return;
       if (state) {
         preserveRemote ||= discovering;
-        if (Object.hasOwn(tracks, requestedTrack) && (state.kind !== 'example' || requestedTrack !== state.key)) {
-          return restoreMusic({...state, kind:'example', key:requestedTrack, time:0, liveAt:0, paused:false}, preserveRemote);
+        const wait = localPreview && (document.hidden || Boolean(state.liveAt) || await session.otherPlayer());
+        if (ticket !== generation || standby || radioRequest) return;
+        if (hasTrack && (!localPreview || params.has('track')) && (state.kind !== 'example' || requestedTrack !== state.key)) {
+          return restoreMusic({...state, kind:'example', key:requestedTrack, time:0, liveAt:0, paused:false}, preserveRemote, {wait, linked:true});
         }
-        return restoreMusic(state, preserveRemote);
+        return restoreMusic(state, preserveRemote, {wait});
       }
     }
     const onboarding = window.PutsOnboarding;
@@ -1151,7 +1166,7 @@
     // Keep discovery alive so a late host can take over the preview.
     if (discovering && !onboarding?.active) return;
     const openingPreview = startPreview(seek, preserveRemote || discovering);
-    if (!initialKey || !onboarding || onboarding.firstVisit || onboarding.active) return openingPreview;
+    if (!initialKey || !onboarding || onboarding.firstVisit || onboarding.active || localPreview) return openingPreview;
     const ticket = generation;
     await openingPreview;
     if (ticket !== generation || kind !== 'preview' || paused || silentVisual() ||
@@ -1211,11 +1226,31 @@
     updateUI();
   }
 
+  // A standby tab may still show an older track or even the silent signal.
+  // Ask again inside the gesture, so a switch follows the current playhead.
+  async function followPlayer(explicit) {
+    const ticket = generation;
+    const request = handoff = session.latest();
+    init().catch(()=>{});
+    const latest = await request;
+    if (handoff !== request || ticket !== generation) return;
+    handoff = null;
+    if (latest) {
+      if (!explicit && latest.paused) return;
+      return restoreMusic({...latest, paused:false}, true, {manual:true});
+    }
+    if (media) return playPrepared(true);
+    standby = false;
+    if (kind === 'synthetic') return toggle();
+    if (localPreview && kind === 'none') return startSynthetic();
+  }
+
   async function toggle({smooth = false} = {}) {
     if (starting) return;
     showAudioInvite = false;
     smooth ||= pausedBySpace;
     pausedBySpace = false;
+    if (localPreview && standby && !linkedTrack) return followPlayer(true);
     if (transition.pausing) {
       // A second press can arrive before or after the media stopped.
       transition.run(true);
@@ -1239,13 +1274,7 @@
       transition.run(false, pauseMedia, ()=>finishPause(true));
       session?.save();
     } else if (media) {
-      if (standby || resumeState?.liveAt) {
-        const ticket = generation;
-        init().catch(()=>{});
-        const latest = await session.latest();
-        if (ticket !== generation) return;
-        if (latest) return restoreMusic({...latest, paused:false}, true, true);
-      }
+      if (!localPreview && (standby || resumeState?.liveAt)) return followPlayer(true);
       return playPrepared(true, init(), smooth);
     } else {
       if (usesPreviewClock()) {
@@ -1371,6 +1400,24 @@
   };
   document.addEventListener('avs-preset-loaded', updateUI);
 
+  // Focus, reloads, hover and programmatic events must not steal playback.
+  // Audio controls and shortcuts already handle their own explicit gestures.
+  function interact(event) {
+    if (!event.isTrusted || document.hidden || starting || handoff || silentVisual()) return;
+    if (event.type === 'keydown' && (event.repeat || event.ctrlKey || event.metaKey || event.altKey ||
+        ['Alt','Control','Meta','Shift'].includes(event.key) || ['Space','KeyM'].includes(event.code))) return;
+    if (event.type === 'pointerdown' && (!event.isPrimary || event.button !== 0)) return;
+    if (event.target.closest?.('#music-mute,#local-player,#source-panel,#unmute-stage,#music-prev,#music-next')) return;
+    if (standby && !linkedTrack) return followPlayer(false);
+    if (standby || resumeState) return playPrepared(true);
+    if (kind === 'preview' && !paused && !event.target.closest?.('#track-picker,#fullscreen-track-picker')) unmute();
+  }
+  if (localPreview) {
+    for (const type of ['pointerdown','keydown','wheel']) {
+      window.addEventListener(type, interact, {capture:true, passive:true});
+    }
+  }
+
   let pointer;
   const stage = $('stage');
   stage.addEventListener('pointerdown', event => {
@@ -1380,7 +1427,7 @@
     if (pointer?.pointerId !== event.pointerId) return;
     const tapped = Math.hypot(event.clientX - pointer.clientX, event.clientY - pointer.clientY) < 6;
     pointer = null;
-    if (tapped && !silentVisual()) {
+    if (tapped && !silentVisual() && !handoff) {
       if (typeof state !== 'undefined' && state?.handlesStageTap) {
         const rect = stage.getBoundingClientRect();
         if (state.handlesStageTap((event.clientX-rect.left)/rect.width,(event.clientY-rect.top)/rect.height)) return;
@@ -1399,6 +1446,8 @@
     },
     selectExample: liveExample, prepareIntroBed,
     selectRadio: liveRadio, prepareIntroMedia, releaseIntroMedia,
+    get audioKind() { return kind === 'file' ? 'local' : kind; },
+    get audioStart() { return audioStart; },
     get currentStation() { return station; },
     get pendingStation() { return pendingStation; },
     get analysisTrack() { return preview && tracks[kind === 'synthetic' ? openingTrack : trackKey]; },

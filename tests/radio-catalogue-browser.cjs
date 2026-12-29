@@ -7,15 +7,19 @@ const assert=require('node:assert/strict');
  const browser=await chromium.launch({channel:'chrome',headless:true,args:['--mute-audio']});
  try{
   const page=await browser.newPage({viewport:{width:360,height:780},locale:'pt-BR'});
-  const errors=[],queries=[],batches=[];
+  const errors=[],queries=[],batches=[],images=[];
   let iprdAttempts=0,brLoads=0,mirrors=0,modules=0,pageAttempts=0;
   const station=(name,code='BR',url='https://radio.example/'+encodeURIComponent(name))=>
    ({name,countrycode:code,codec:'AAC+',url_resolved:url,tags:'jazz'});
+  let kexpRequests=0,finishLateTrack;
+  let song={artist:'Artista',title:'Uma faixa'};
+  const lateTrack=new Promise(resolve=>{finishLateTrack=resolve;});
   const brazil=[
    station('Antena 100 FM'),station('Antena 1 100.1 FM Salvador'),
-   station('São José FM'),station('Outro nome','BR','https://antenaone.crossradio.com.br/stream/1;'),
+   {...station('São José FM','BR','https://radio.example/listen/jose/radio.mp3'),favicon:'https://radio.example/logo.png'},station('Outro nome','BR','https://antenaone.crossradio.com.br/stream/1;'),
    {...station('HLS'),hls:1},station('HTTP','BR','http://radio.example/music'),station('Playlist','BR','https://radio.example/live.m3u8'),
-   ...Array.from({length:10},(_,i)=>station('Brasil '+i))
+   ...Array.from({length:9},(_,i)=>station('Brasil '+i)),
+   {...station('Brasil 9'),favicon:'https://radio.example/last.png'}
   ];
   page.on('pageerror',error=>errors.push(error.message));
   page.setDefaultTimeout(9000);
@@ -26,12 +30,31 @@ const assert=require('node:assert/strict');
    if(request.resourceType()==='media')return route.fulfill({path:'assets/audio/brown-noise.mp3',contentType:'audio/mpeg',headers});
    if(url.pathname==='/radio-catalogue.js')modules++;
    if(url.origin==='http://localhost:7777')return route.continue();
+   if(request.resourceType()==='image'){
+    images.push(url.pathname);
+    if(url.pathname==='/a,b.png')return route.abort();
+    return route.fulfill({path:'assets/putsputs-192.png',contentType:'image/png'});
+   }
+   if(url.pathname==='/api/nowplaying/jose')return json({is_online:true,station:{shortcode:'jose'},
+    now_playing:{song}});
+   if(url.hostname==='api.radiofrance.fr'){
+    const start=Date.now()/1000-20;
+    return json({steps:[
+     {embedType:'song',start:start-100,end:start,title:'Anterior'},
+     {embedType:'song',start,end:start+180,authors:'Conjunto',title:'Ao vivo'}
+    ]});
+   }
+   if(url.hostname==='api.kexp.org'){
+    if(++kexpRequests===2)return json({results:[{play_type:'airbreak'}]});
+    if(kexpRequests===3)await lateTrack;
+    return json({results:[{play_type:'trackplay',airdate:new Date().toISOString(),artist:'Banda',song:'Primeira faixa'}]});
+   }
    if(url.hostname==='iprd-org.github.io'){
     if(url.pathname.endsWith('summary.json')){
      if(!iprdAttempts++)return route.fulfill({status:503,headers});
      return json({countries:[{code:'BR'},{code:'CL'}]});
     }
-    return route.fulfill({headers,body:'#EXTM3U\n#EXTINF:-1 tvg-logo="a,b" group-title="Rock;Hits",Banda, FM\nhttps://banda.example/stream\n#EXTINF:-1,Duplicada\nhttps://antenaone.crossradio.com.br/stream/1'});
+    return route.fulfill({headers,body:'#EXTM3U\n#EXTINF:-1 tvg-logo="https://banda.example/a,b.png" group-title="Rock;Hits",Banda, FM\nhttps://banda.example/stream\n#EXTINF:-1,Duplicada\nhttps://antenaone.crossradio.com.br/stream/1'});
    }
    if(!url.hostname.endsWith('.api.radio-browser.info'))return route.abort();
    if(url.pathname==='/json/countries')return json([{iso_3166_1:'BR'},{iso_3166_1:'JP'}]);
@@ -91,9 +114,15 @@ const assert=require('node:assert/strict');
   assert.equal(await page.isVisible('#radio-partial'),false);
   assert.equal(await page.textContent('#radio-count'),'22');
   assert.equal((await names()).length,22);
+  const backdrop='.radio-station canvas.radio-backdrop';
+  await page.waitForSelector(backdrop);
+  assert.deepEqual(await page.locator(backdrop).first().evaluate(c=>[c.width,c.height,c.ariaHidden,getComputedStyle(c).pointerEvents]),[16,8,'true','none']);
+  assert(!images.includes('/last.png'));
   await bottom();
   await page.waitForSelector('.radio-station.radio-enter');
   await page.waitForFunction(()=>!document.querySelector('.radio-station.radio-enter'));
+  await page.locator('.radio-station').filter({hasText:'Brasil 9'}).locator('.radio-backdrop').waitFor();
+  assert(images.includes('/last.png'));
   assert.equal(await page.isVisible('#radio-more'),false);
   await find('Teste');
   assert.equal(await page.textContent('#radio-count'),'50+');
@@ -105,8 +134,10 @@ const assert=require('node:assert/strict');
   assert.deepEqual(queries.at(-1),['BR','Antena 1']);
   await find('sao jose');
   assert.deepEqual(await names(),['São José FM']);
+  await page.waitForSelector(backdrop);
   await find('Banda');
   assert.deepEqual(await names(),['Banda, FM']);
+  assert.equal(await page.locator(backdrop).count(),0);
   await find('Distante');
   assert.deepEqual(await names(),['Distante FM']);
   await find('');
@@ -142,7 +173,7 @@ const assert=require('node:assert/strict');
   await page.focus('#radio-more');
   await page.keyboard.press('Enter');
   await count(102);
-  assert.equal(await page.evaluate(()=>document.activeElement===document.querySelector('#radio-stations').children[100]),true);
+  assert.equal(await page.evaluate(()=>document.activeElement===document.querySelectorAll('#radio-stations .radio-station')[100]),true);
   assert.equal(batches.length,3);
   await set('US');await wait();
   await bottom();
@@ -169,6 +200,66 @@ const assert=require('node:assert/strict');
   await page.click('#radio-star');
   assert.equal(await page.getAttribute('#radio-star','aria-pressed'),'true');
   assert.equal(await page.evaluate(()=>document.querySelector('#source-panel').scrollWidth>document.querySelector('#source-panel').clientWidth),false);
+  const choose=async name=>{
+   await page.locator('.radio-station').filter({has:page.getByText(name,{exact:true})}).evaluate(button=>button.click());
+   await page.waitForFunction(name=>document.getElementById('radio-site').textContent===name,name);
+  };
+  const track=title=>page.waitForFunction(title=>document.getElementById('radio-track').textContent===title,title);
+  const logo=src=>page.waitForFunction(src=>document.querySelector('#radio-logo img')?.src===src,src);
+  await choose('São José FM');
+  await logo('https://radio.example/logo.png');
+  await track('Artista — Uma faixa');
+  const selected=page.locator('.radio-station[aria-current=true]');
+  const caption=page.locator('.radio-station[aria-current=true] + #radio-track');
+  assert(await caption.isVisible());
+  assert((await caption.boundingBox()).y>=(await selected.boundingBox()).y+(await selected.boundingBox()).height);
+  assert.equal(await selected.getAttribute('aria-describedby'),'radio-track');
+  await find('Antena');
+  assert(await page.isHidden('#radio-track'));
+  await find('');
+  await track('Artista — Uma faixa');
+  await choose('Banda, FM');
+  await track('');
+  assert.equal(await page.evaluate(()=>avsPlayer.currentStation.logo),'https://banda.example/a,b.png');
+  assert(await page.isVisible('#radio-logo .icon'));
+  assert.equal(await selected.locator('.radio-backdrop').count(),0);
+  // Let the list settle before hovering. Scrolling dismisses open hints.
+  await selected.scrollIntoViewIfNeeded();
+  await selected.hover();
+  await page.waitForSelector('#puts-control-hint:not([hidden])');
+  assert.match(await page.textContent('#puts-control-hint'),/não informa o artista nem o título/);
+  await page.mouse.move(0,0);
+  for(const [metadata,expected] of [[{artist:'Só artista'},'Só artista'],[{title:'Só música'},'Só música']]){
+   song=metadata;
+   await choose('São José FM');
+   await track(expected);
+   assert(await caption.isVisible());
+   assert.equal(await selected.getAttribute('data-no-track'),null);
+   await choose('Banda, FM');
+   await track('');
+  }
+  await set('');
+  await wait();
+  await choose('KEXP');
+  await track('Banda — Primeira faixa');
+  await page.click('#radio-star');
+  assert.equal(kexpRequests,1);
+  await page.evaluate(()=>avsPlayer.toggle());
+  await track('');
+  const airbreak=page.waitForResponse(response=>response.url().includes('api.kexp.org'));
+  await page.evaluate(()=>avsPlayer.toggle());
+  await airbreak;
+  await page.waitForSelector('.radio-station[aria-current=true][data-no-track]');
+  assert.equal(await page.isVisible('#radio-track'),false);
+  await toggle();
+  const pending=page.waitForRequest(request=>request.url().includes('api.kexp.org'));
+  await toggle();
+  await pending;
+  await choose('FIP');
+  finishLateTrack();
+  await track('Conjunto — Ao vivo');
+  await logo('https://www.radiofrance.fr/external/favicons/fip/favicon.png');
+  assert.equal(await page.locator('#source-panel').evaluate(p=>p.scrollWidth>p.clientWidth),false);
   // Even with neither directory reachable, local picks and favorites remain.
   await page.route(/^https:\/\//,route=>route.abort());
   await page.reload({waitUntil:'domcontentloaded'});

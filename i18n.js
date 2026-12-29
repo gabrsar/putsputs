@@ -6,6 +6,14 @@
   // Each row gives the original Portuguese, then English, Chinese, Hindi, Spanish, and Arabic.
   const messages = new Map(`
 H|H|H|H|H|H
+A música conduz a caneta, o pincel e a areia. S muda os eixos e C limpa a folha.|The music guides the pen, brush and sand. S changes the axes and C clears the page.|音乐引导画笔、毛刷和沙粒。按 S 切换对称轴，按 C 清空画纸。|संगीत कलम, कूची और रेत को दिशा देता है। S से अक्ष बदलें और C से पन्ना साफ़ करें।|La música guía la pluma, el pincel y la arena. S cambia los ejes y C limpia la hoja.|توجّه الموسيقى القلم والفرشاة والرمل. يغيّر S المحاور ويمسح C الصفحة.
+Hipsometria|Elevation map|分层设色|ऊँचाई का नक्शा|Hipsometría|خريطة الارتفاعات
+Infravermelho|Infrared|红外|अवरक्त|Infrarrojo|الأشعة تحت الحمراء
+Jade|Jade|翡翠|जेड|Jade|يشم
+Nanquim|India ink|墨汁|काली स्याही|Tinta china|حبر صيني
+Cianotipia|Cyanotype|蓝晒|सायनोटाइप|Cianotipia|طباعة زرقاء
+Vento solar|Solar wind|太阳风|सौर पवन|Viento solar|الرياح الشمسية
+Enxofre|Sulfur|硫磺|गंधक|Azufre|كبريت
 Navegação do Reprise|Reprise navigation|Reprise 导航|Reprise नेविगेशन|Navegación de Reprise|التنقل في Reprise
 Abra os controles para pausar, ajustar o volume ou trocar de visual.|Show the controls to pause, adjust the volume or switch visuals.|展开控件可暂停、调节音量或切换画面。|रोकने, आवाज़ घटाने-बढ़ाने या दृश्य बदलने के लिए कंट्रोल खोलें।|Abre los controles para pausar, ajustar el volumen o cambiar de visual.|أظهر أدوات التحكم للإيقاف المؤقت أو ضبط الصوت أو تغيير المشهد.
 Mostrar controles|Show controls|显示控件|कंट्रोल दिखाएँ|Ver controles|إظهار الأدوات
@@ -478,6 +486,7 @@ Rádio ao vivo|Live radio|电台直播|लाइव रेडियो|Radio en 
 Descobertas via|Discoveries via|电台发现来自|स्टेशन खोज का स्रोत|Descubrimientos vía|اكتشاف المحطات عبر
 
 Nenhuma rádio do sorteio respondeu. Tente de novo.|No random station responded. Try again.|未能连接到随机电台。请重试。|कोई भी चुना गया स्टेशन नहीं खुला। फिर कोशिश करें।|Ninguna emisora del sorteo respondió. Inténtalo de nuevo.|لم تستجب أي محطة عشوائية. حاول مجددًا.
+Esta rádio não informa o artista nem o título da música no momento.|This station isn’t providing the artist or song title right now.|此电台目前未提供艺人或歌曲名称。|यह रेडियो स्टेशन अभी कलाकार का नाम या गाने का शीर्षक नहीं बता रहा है।|Esta emisora no indica el artista ni el título de la canción en este momento.|لا توفّر هذه المحطة حاليًا اسم الفنان أو عنوان الأغنية.
 Tocando agora|Now playing|正在播放|अभी चल रहा है|Sonando ahora|قيد التشغيل الآن
 Favoritar rádio|Favorite station|收藏电台|रेडियो पसंदीदा में जोड़ें|Marcar radio como favorita|إضافة المحطة للمفضلة
 Remover dos favoritos|Remove from favorites|取消收藏|पसंदीदा से हटाएं|Eliminar de favoritos|إزالة من المفضلة
@@ -879,6 +888,8 @@ Posso gravar um vídeo com a minha música?|Can I record a video with my music?|
 Sim! Coloque a música pra tocar, escolha um visual e toque em “Gravar visual com áudio”. Quando terminar, toque em “Parar e baixar”. O vídeo inclui o visual e o áudio, sem os menus. A disponibilidade da gravação e o formato dependem do navegador.|Yes! Start the music, pick a visual, and tap “Record visual with audio.” When you’re done, tap “Stop and download.” The video captures the visual and audio with the menus hidden. Recording availability and format depend on your browser.|可以！播放音乐，选择视觉效果，然后点按“录制视觉效果和音频”。完成后，点按“停止并下载”。视频包含视觉效果和音频，菜单不会出现在视频里。能否录制以及支持的格式取决于浏览器。|हाँ! संगीत चलाएँ, दृश्य चुनें और “दृश्य को ऑडियो के साथ रिकॉर्ड करें” पर टैप करें। काम हो जाए तो “रोकें और डाउनलोड करें” पर टैप करें। वीडियो में दृश्य और ऑडियो होंगे, मेन्यू नहीं। रिकॉर्डिंग और उसका फ़ॉर्मैट ब्राउज़र पर निर्भर करते हैं।|¡Sí! Pon música, elige un visual y toca «Grabar visual con audio». Cuando termines, toca «Detener y descargar». El vídeo incluye el visual y el audio, sin los menús. La disponibilidad de la grabación y el formato dependen del navegador.|نعم! شغّل الموسيقى واختر مشهدًا واضغط على «تسجيل المشهد مع الصوت». عند الانتهاء، اضغط على «إيقاف التسجيل والتنزيل». يتضمن الفيديو المشهد والصوت وتبقى القوائم مخفية. تعتمد إمكانية التسجيل وصيغته على المتصفح.
 Posso usar o PutsPuts em baladas e eventos públicos?|Can I use PutsPuts at clubs and public events?|可以在夜店和公共活动中使用 PutsPuts 吗？|क्या मैं PutsPuts का इस्तेमाल क्लबों और सार्वजनिक कार्यक्रमों में कर सकता हूँ?|¿Puedo usar PutsPuts en discotecas y eventos públicos?|هل يمكنني استخدام PutsPuts في النوادي والفعاليات العامة؟
 Pode! Ligue o computador à TV ou ao projetor e coloque o visual em tela cheia. Teste o som e a imagem antes de abrir a pista. Confira também as permissões das músicas e as licenças dos visuais de terceiros que escolher.|Yes! Connect your computer to a TV or projector and put the visual in fullscreen. Test the audio and video before the dance floor opens. Check the permissions for your music and the licenses for any third-party visuals you choose.|可以！将电脑连接到电视或投影仪，然后全屏播放视觉效果。在舞池开放前测试声音和画面，并确认所选音乐的使用权限和第三方视觉效果的许可证。|हाँ! कंप्यूटर को टीवी या प्रोजेक्टर से जोड़ें और दृश्य पूरी स्क्रीन में चलाएँ। डांस फ़्लोर खुलने से पहले आवाज़ और तस्वीर जाँच लें। चुने गए संगीत का इस्तेमाल करने की अनुमति और तीसरे पक्ष के दृश्यों के लाइसेंस भी जाँच लें।|¡Sí! Conecta el ordenador a un televisor o proyector y pon el visual a pantalla completa. Prueba el sonido y la imagen antes de abrir la pista. Revisa también los permisos de la música y las licencias de los visuales de terceros que elijas.|نعم! صِل الكمبيوتر بتلفزيون أو جهاز عرض وشغّل المشهد بملء الشاشة. اختبر الصوت والصورة قبل افتتاح ساحة الرقص. راجع أيضًا أذونات الموسيقى وتراخيص المشاهد التي تختارها من أعمال الآخرين.
+Qual é a melhor tela pra ver o PutsPuts?|What’s the best screen for PutsPuts?|用什么屏幕看 PutsPuts 效果最好？|PutsPuts देखने के लिए कौन सी स्क्रीन सबसे अच्छी है?|¿En qué pantalla se ve mejor PutsPuts?|ما أفضل شاشة لمشاهدة PutsPuts؟
+Experimente uma TV grande ou um projetor em tela cheia. Na TV, aumente o brilho até um nível confortável ou ative o HDR, se disponível. Com projetor, diminua a luz do ambiente pra realçar as cores e o contraste.|Try a large TV or a projector in fullscreen. On a TV, turn up the brightness to a comfortable level or enable HDR if available. With a projector, dim the room lights for richer colors and better contrast.|建议用大屏电视或投影仪全屏观看。使用电视时，可将亮度调高到舒适的水平，或在支持的情况下开启 HDR。使用投影仪时，调暗室内灯光能让色彩更鲜艳、对比更明显。|बड़े टीवी या प्रोजेक्टर पर फ़ुल स्क्रीन में देखें। टीवी की चमक उतनी बढ़ाएँ जितनी आँखों को आरामदायक लगे या अगर HDR उपलब्ध है तो उसे चालू करें। प्रोजेक्टर पर बेहतर रंग और कंट्रास्ट के लिए कमरे की रोशनी कम करें।|Prueba el modo de pantalla completa en un televisor grande o con un proyector. En el televisor, sube el brillo hasta un nivel cómodo o activa el HDR si está disponible. Con un proyector, baja la luz de la sala para resaltar los colores y el contraste.|جرّب وضع ملء الشاشة على تلفزيون كبير أو جهاز عرض. على التلفزيون، ارفع السطوع إلى مستوى مريح للعين أو فعّل HDR إذا كان متاحًا. وعند استخدام جهاز عرض، خفّف إضاءة الغرفة لتحسين الألوان والتباين.
 Como deixo só o visual na tela?|How do I show just the visual?|怎样让屏幕只显示视觉效果？|स्क्रीन पर सिर्फ़ दृश्य कैसे दिखाऊँ?|¿Cómo dejo solo el visual en pantalla?|كيف أعرض المشهد وحده على الشاشة؟
 Use “Tela cheia” ou pressione F no computador. Pra tirar os botões da frente, escolha “Esconder controles”. Pra trazer os controles de volta, toque no visual ou mova o mouse.|Use “Fullscreen” or press F on your computer. To clear the buttons from view, choose “Hide controls.” Tap the visual or move the mouse to bring them back.|在电脑上选择“全屏”或按 F。要隐藏按钮，请选择“隐藏控件”。点按画面或移动鼠标即可再次显示控件。|“पूरी स्क्रीन” चुनें या कंप्यूटर पर F दबाएँ। बटन हटाने के लिए “कंट्रोल छिपाएँ” चुनें। कंट्रोल वापस लाने के लिए दृश्य पर टैप करें या माउस हिलाएँ।|Usa «Pantalla completa» o pulsa F en el ordenador. Para quitar los botones, elige «Ocultar controles». Toca el visual o mueve el ratón para que vuelvan a aparecer.|اختر «ملء الشاشة» أو اضغط على F في الكمبيوتر. لإخفاء الأزرار، اختر «إخفاء عناصر التحكم». لإظهارها من جديد، اضغط على المشهد أو حرّك الفأرة.
 O PutsPuts trava no meu celular ou PC. O que eu faço?|PutsPuts freezes on my phone or PC. What can I do?|PutsPuts 在我的手机或电脑上卡住了，怎么办？|मेरे फ़ोन या कंप्यूटर पर PutsPuts अटक जाता है। मैं क्या करूँ?|PutsPuts se queda bloqueado en mi móvil u ordenador. ¿Qué hago?|يتجمّد PutsPuts على هاتفي أو الكمبيوتر. ماذا أفعل؟
@@ -1045,7 +1056,6 @@ Caleidoscópio · mandala líquida|Kaleidoscope · liquid mandala|万花筒 · �
 Sofá · trama pulsante|Couch · pulsing weave|沙发 · 脉动织纹|सोफ़ा · धड़कती बुनावट|Sofá · trama pulsante|الأريكة · نسيج نابض
 Sofá · ondas de veludo|Couch · velvet waves|沙发 · 丝绒波浪|सोफ़ा · मखमली लहरें|Sofá · ondas de terciopelo|الأريكة · أمواج مخملية
 Substrate · tinta mineral|Substrate · mineral ink|裂纹 · 矿物墨水|दरारें · खनिज स्याही|Fracturas · tinta mineral|تشققات · حبر معدني
-Mandala · tinta e luz|Mandala · ink and light|曼陀罗 · 墨与光|मंडल · स्याही और प्रकाश|Mandala · tinta y luz|ماندالا · حبر وضوء
 Tapeçaria · emissão estéreo|Tapestry · stereo emission|织锦 · 立体声|टेपेस्ट्री · स्टीरियो|Tapiz · emisión estéreo|نسيج · انبعاث ستيريو
 O corte de frequências é vertical. O histórico de cada canal flui do centro para seu lado. Em mono, os canais se espelham.|The frequency slice is vertical. Each channel’s history flows outward from the center to its side. In mono, the channels mirror each other.|频率剖面竖直排列，左右声道的历史各自从中心向两侧流动。单声道时两侧互为镜像。|आवृत्ति का कट लंबवत है। हर चैनल का इतिहास बीच से अपनी ओर बहता है। मोनो में दोनों चैनल एक-दूसरे का प्रतिबिंब हैं।|El corte de frecuencias es vertical. El historial de cada canal fluye del centro hacia su lado. En mono, los canales se reflejan.|مقطع الترددات عمودي. يتدفق سجل كل قناة من المركز نحو جانبها. في الوضع الأحادي، تنعكس القناتان إحداهما عن الأخرى.
 Tapeçaria · blocos laterais|Tapestry · lateral blocks|织锦 · 两侧色块|टेपेस्ट्री · पार्श्व खंड|Tapiz · bloques laterales|نسيج · كتل جانبية
@@ -1108,6 +1118,9 @@ Vidro e saída|Glass and output|玻璃和输出|काँच और आउटप
 VFD|VFD|VFD|VFD|VFD|VFD
 33 mostradores fluorescentes e a placa Fenolite com duas barras de 12 LEDs. Mova o ponteiro para explorar a placa.|33 fluorescent displays and the Fenolite board with two 12-LED bars. Move the pointer to explore the board.|33 种荧光显示屏和带有两排各 12 颗 LED 的 Fenolite 电路板。移动指针查看电路板。|33 फ्लोरोसेंट डिस्प्ले और Fenolite बोर्ड पर 12 एलईडी की दो कतारें। बोर्ड को देखने के लिए पॉइंटर घुमाएँ।|33 pantallas fluorescentes y la placa Fenolite con dos barras de 12 LED. Mueve el puntero para explorar la placa.|٣٣ شاشة فلورية ولوحة Fenolite بصفين من ١٢ مصباح LED لكل منهما. حرّك المؤشر لاستكشاف اللوحة.
 Vista|View|视图|दृश्य|Vista|منظر
+Iluminação da placa|Board lighting|电路板照明|बोर्ड की रोशनी|Iluminación de la placa|إضاءة اللوحة
+Luzes acesas|Lights on|开灯|लाइट चालू|Luces encendidas|الأضواء مضاءة
+Apaga a luz do ambiente e mantém os LEDs acesos conforme a música.|Turn off the room lights and let the LEDs follow the music.|关闭环境灯光，让 LED 随音乐亮起。|कमरे की लाइट बंद करें और एलईडी को संगीत के साथ चमकने दें।|Apaga la luz ambiental y deja que los LED sigan la música.|أطفئ إضاءة الغرفة ودع مصابيح LED تتفاعل مع الموسيقى.
 Barra de pico|Peak bar|峰值条|पीक बार|Barra de pico|شريط الذروة
 Ponto · média|Dot · average|点 · 平均值|बिंदु · औसत|Punto · media|نقطة · المتوسط
 Fonte|Source|来源|स्रोत|Fuente|المصدر
@@ -1395,6 +1408,7 @@ Estéreo vertical|Vertical stereo|垂直立体声|लंबवत स्टी�
 Facetas coloridas|Colored facets|彩色切面|रंगीन फलक|Facetas de colores|أوجه ملوّنة
 Fagulhas|Sparks|火花|चिंगारियाँ|Chispas|شرر
 Feixes alternados|Alternating beams|交替光束|बारी-बारी से आती किरणें|Haces alternos|حزم ضوئية متناوبة
+Fio de grafite|Graphite thread|石墨细线|ग्रेफाइट का धागा|Hilo de grafito|خيط الغرافيت
 Fitas translúcidas|Translucent ribbons|半透明飘带|अर्धपारदर्शी फ़ीते|Cintas translúcidas|شرائط شبه شفافة
 Fluxo inverso|Reverse flow|反向流动|उलटा प्रवाह|Flujo inverso|تدفق عكسي
 Fogo|Fire|火焰|आग|Fuego|النار
@@ -1540,11 +1554,19 @@ Núcleo suave|Soft core|柔和核心|मुलायम केंद्र|Núcl
 Todos os direitos reservados|All rights reserved|保留所有权利|सर्वाधिकार सुरक्षित|Todos los derechos reservados|جميع الحقوق محفوظة
 Próximo|Next|下一步|अगला|Siguiente|التالي
 Começar|Start|开始|शुरू करें|Empezar|ابدأ
+No sofá, dois amigos conversam e uma amiga olha para as ondas de luz do PutsPuts na TV à frente.|Two friends chat on the sofa while a third glances at the waves of light from PutsPuts on the TV in front of them.|三位朋友坐在沙发上，两人在聊天，另一位看了一眼正前方电视上 PutsPuts 的光波。|सोफ़े पर दो दोस्त बातें कर रहे हैं और उनकी एक सहेली सामने टीवी पर PutsPuts की रोशनी की लहरों पर एक नज़र डालती है।|En el sofá, dos amigos charlan y una amiga mira de reojo las ondas de luz de PutsPuts en el televisor que tienen enfrente.|يتحدث صديقان على الأريكة بينما تلقي صديقتهما نظرة على موجات الضوء التي يعرضها PutsPuts على شاشة التلفزيون أمامهم.
+Isso é só um gostinho. O PutsPuts brilha mesmo no computador, em tela grande ou num projetor.|That’s just a taste. PutsPuts really shines on a computer with a big screen or a projector.|这只是初体验。用电脑连接大屏幕或投影仪，PutsPuts 更精彩。|ये तो बस एक झलक है। PutsPuts का असली मज़ा कंप्यूटर पर बड़ी स्क्रीन या प्रोजेक्टर के साथ आता है।|Esto es solo un adelanto. PutsPuts brilla de verdad en el ordenador, en pantalla grande o con un proyector.|هذه لمحة صغيرة. يتألق PutsPuts على الكمبيوتر مع شاشة كبيرة أو جهاز عرض.
+Sim… é só tocar aqui.|Yep… just tap here.|对…点这里就好。|हाँ… बस यहाँ टैप करें।|Sí… solo toca aquí.|نعم… فقط اضغط هنا.
 Sim… é só clicar aqui.|Yep… just click here.|对…点这里就好。|हाँ… बस यहाँ क्लिक करें।|Sí… solo haz clic aquí.|نعم… فقط اضغط هنا.
 Entendi|Got it|明白了|समझ गया|Entendido|فهمت
 Começar tutorial|Start tutorial|开始教程|ट्यूटोरियल शुरू करें|Iniciar tutorial|ابدأ الشرح
 Tentar de novo|Try again|再试一次|फिर से कोशिश करें|Volver a intentarlo|حاول مرة أخرى
 Troca de visual com as setas|Use the arrows to try another look|点箭头，换个画面|तीरों से नज़ारा बदलें|Cambia de escena con las flechas|غيّر المشهد بالأسهم
+Escolha uma música, uma rádio ou o microfone.|Choose a song, a radio station or your microphone.|选择歌曲、电台或麦克风。|कोई गाना, रेडियो स्टेशन या माइक्रोफ़ोन चुनें।|Elige una canción, una emisora o el micrófono.|اختر أغنية أو محطة إذاعية أو الميكروفون.
+Arraste para mudar o volume.|Drag to change the volume.|拖动即可调节音量。|आवाज़ बदलने के लिए खींचें।|Arrastra para cambiar el volumen.|اسحب لتغيير مستوى الصوت.
+Toque para escolher variantes e cores.|Tap to choose variants and colors.|轻点选择变体和颜色。|वेरिएंट और रंग चुनने के लिए टैप करें।|Toca para elegir variantes y colores.|اضغط لاختيار الأشكال والألوان.
+Toque para abrir todos os ajustes.|Tap to open all settings.|轻点打开全部设置。|सभी सेटिंग खोलने के लिए टैप करें।|Toca para abrir todos los ajustes.|اضغط لفتح كل الإعدادات.
+Toque para voltar ao palco.|Tap to return to the stage.|轻点返回舞台。|मंच पर लौटने के लिए टैप करें।|Toca para volver al escenario.|اضغط للعودة إلى المسرح.
 Toque no nome da faixa|Tap the track name|点按曲名|गाने के नाम पर टैप करें|Toca el nombre de la pista|اضغط على اسم المقطع
 Experimente com seu som|Try your own audio|试试自己的音频|अपना ऑडियो आज़माएँ|Prueba tu propio audio|جرّب صوتك الخاص
 Agora é só curtir.|Enjoy the show.|慢慢听，慢慢看。|बस, हो गया!|¡A disfrutar!|استمتع بالموسيقى!
@@ -1605,12 +1627,12 @@ Agora é com você|Now it’s your turn|现在轮到你了|अब आपकी �
 
   // Keep the play on seeing sound; the highlighted words follow each language's own rhythm.
   const introHeadlines = {
-    'pt-BR': ['Olha o ', 'som.', ''],
-    en: ['See what you ', 'hear.', ''],
-    'zh-CN': ['音乐长', '什么样？', ''],
-    hi: ['संगीत कैसा ', 'दिखता है?', ''],
-    es: ['Mira cómo ', 'suena.', ''],
-    ar: ['كيف تبدو ', 'الموسيقى؟', '']
+    'pt-BR': ['Veja sua ', 'música.', ''],
+    en: ['See your ', 'music.', ''],
+    'zh-CN': ['看见你的', '音乐。', ''],
+    hi: ['अपना ', 'संगीत', ' देखें।'],
+    es: ['Mira tu ', 'música.', ''],
+    ar: ['شاهد ', 'موسيقاك.', '']
   };
 
   function introHeadline() {
@@ -1948,6 +1970,14 @@ Chopin · Noturno nº 2 em Mi bemol, Op. 9|Chopin · Nocturne No. 2 in E-flat, O
 Eletrônica|Electronic|电子音乐|इलेक्ट्रॉनिक|Electrónica|إلكترونية
 Épica · aventura|Epic · adventure|史诗 · 冒险|महाकाव्य · रोमांच|Épica · aventura|ملحمية · مغامرة
 Reggae suave|Soft reggae|轻柔雷鬼|मधुर रेगे|Reggae suave|ريغي هادئ
+Ramos retos|Straight branches|直线分支|सीधी शाखाएँ|Ramas rectas|فروع مستقيمة
+Ramos curvos|Curved branches|弯曲分支|घुमावदार शाखाएँ|Ramas curvas|فروع منحنية
+Ramos geométricos|Geometric branches|几何分支|ज्यामितीय शाखाएँ|Ramas geométricas|فروع هندسية
+Ramos responsivos|Responsive branches|音乐响应分支|संगीत के अनुरूप शाखाएँ|Ramas reactivas|فروع متفاعلة
+Paleta de tinta|Ink palette|墨水色板|स्याही के रंग|Paleta de tinta|لوحة الحبر
+Pastel|Pastel|柔和色|पेस्टल|Pastel|باستيل
+Brasa|Ember|余烬|अंगारा|Brasa|جمر
+Mineral|Mineral|矿物色|खनिज|Mineral|معدني
 Papel escuro|Dark paper|深色纸|गहरा कागज़|Papel oscuro|ورق داكن
 Papel claro|Light paper|浅色纸|हल्का कागज़|Papel claro|ورق فاتح
 a.visualLevel(db) / a.amplitude(valor)|a.visualLevel(db) / a.amplitude(value)|a.visualLevel(db) / a.amplitude(值)|a.visualLevel(db) / a.amplitude(मान)|a.visualLevel(db) / a.amplitude(valor)|a.visualLevel(db) / a.amplitude(قيمة)
@@ -1989,6 +2019,9 @@ Sensibilidade das barras|Bar sensitivity|柱形灵敏度|बार संवे�
 Velocidade da mutação|Mutation speed|变形速度|बदलाव गति|Velocidad de mutación|سرعة التحول
 Persistência dos rastros|Trail persistence|拖尾持续时间|लकीरों की अवधि|Persistencia de estelas|مدة بقاء الآثار
 Halo|Glow|光晕|आभा|Halo|هالة
+Mixed|Mixed|混合|मिश्रित|Mixto|مختلط
+Taxa de ramificação|Branching rate|分支速率|शाखा दर|Ritmo de ramificación|معدل التفرع
+Define quantas pontas novas surgem por segundo e limita o total ativo. Zero mantém só as três iniciais.|Set new tips per second and limit the active total. Zero keeps only the initial three.|设置每秒新增尖端数并限制活动总数。零仅保留最初三个。|प्रति सेकंड नई शाखाएँ और कुल सक्रिय सीमा तय करें। शून्य पर केवल तीन रहेंगी।|Define cuántas puntas nacen por segundo y limita el total activo. Cero mantiene solo las tres iniciales.|يضبط عدد الأطراف الجديدة في الثانية ويحد عددها النشط. الصفر يبقي الأطراف الثلاثة الأولى فقط.
 Velocidade das fissuras|Crack speed|裂纹速度|दरारों की गति|Velocidad de las grietas|سرعة التشققات
 Intensidade da tinta|Ink intensity|墨色强度|स्याही की तीव्रता|Intensidad de tinta|شدة الحبر
 Papel|Paper|纸张|कागज़|Papel|الورق
@@ -2372,6 +2405,8 @@ Varredura na fumaça|Smoke scan|烟雾扫描|धुएँ की स्कैन
 Leque azul|Blue fan|蓝色扇形|नीला पंखा|Abanico azul|مروحة زرقاء
 Movimento do laser|Laser motion|激光运动|लेज़र की गति|Movimiento del láser|حركة الليزر
 Eixos do laser|Laser axes|激光运动轴|लेज़र के अक्ष|Ejes del láser|محاور الليزر
+Fundo preto|Black background|黑色背景|काली पृष्ठभूमि|Fondo negro|خلفية سوداء
+Oculta a sala e mantém os feixes de laser visíveis.|Hides the room and keeps the laser beams visible.|隐藏房间，保留可见的激光束。|कमरे को छिपाता है और लेज़र किरणों को दिखाता है।|Oculta la sala y mantiene visibles los haces láser.|يخفي القاعة ويُبقي حزم الليزر مرئية.
 Vertical|Vertical|垂直|लंबवत|Vertical|رأسي
 Horizontal|Horizontal|水平|क्षैतिज|Horizontal|أفقي
 Spin|Spin|旋转|घुमाव|Giro|دوران
@@ -2478,7 +2513,6 @@ O espectro desenha os traços, e a música alterna pinceladas e efeitos nos espe
 A mandala se transforma suavemente entre oito espelhos líquidos e doze pétalas, acompanhando a música.|The mandala smoothly transforms between eight liquid mirrors and twelve petals, accompanying the music.|伴随着音乐，曼陀罗在八面液体镜子和十二片花瓣之间平稳变换。|संगीत के साथ मंडल आठ तरल दर्पणों और बारह पंखुड़ियों के बीच आसानी से बदल जाता है।|El mandala se transforma suavemente entre ocho espejos líquidos y doce pétalos, acompañando la música.|تتحول الماندالا بسلاسة بين ثماني مرايا سائلة واثنتي عشرة بتلة، مصاحبة للموسيقى.
 Ondas largas em tons de couro, com dobras locais que respondem a faixas diferentes da música.|Broad leather-toned waves with local folds that respond to different frequency bands in the music.|宽阔的皮革色波浪上，局部褶皱随音乐的不同频段变化。|चमड़े जैसे रंगों की चौड़ी लहरों में स्थानीय सिलवटें संगीत के अलग-अलग आवृत्ति बैंड पर प्रतिक्रिया देती हैं।|Ondas anchas de tonos cuero, con pliegues locales que responden a distintas bandas de frecuencia de la música.|أمواج عريضة بألوان الجلد، تتغير طياتها المحلية مع نطاقات التردد المختلفة في الموسيقى.
 Adaptação musical inspirada no Substrate de Jared Tarbell e baseada no código original. A música move as fissuras, que renascem ao encontrar outra fissura ou atingir uma borda. Clique para recomeçar.|Musical adaptation inspired by Jared Tarbell's Substrate and based on the original code. Music moves the fissures, which are reborn when finding another fissure or reaching an edge. Click to start over.|受 Jared Tarbell 的 Substrate 启发并基于原始代码的音乐改编。音乐移动裂缝，当找到另一个裂缝或到达边缘时，裂缝就会重生。单击重新开始。|जेरेड तारबेल के सबस्ट्रेट से प्रेरित और मूल कोड पर आधारित संगीत रूपांतरण। संगीत उन दरारों को हिलाता है, जो दूसरी दरार ढूंढ़ने या किसी किनारे पर पहुंचने पर पुनर्जन्म लेती हैं। दोबारा शुरू करने के लिए क्लिक करें.|Adaptación musical inspirada en Substrate de Jared Tarbell y basada en el código original. La música mueve las fisuras, que renacen al encontrar otra fisura o alcanzar un borde. Haga clic para empezar de nuevo.|التكيف الموسيقي مستوحى من الركيزة لجاريد تاربيل ويستند إلى الكود الأصلي. تحرك الموسيقى الشقوق التي تولد من جديد عند العثور على شق آخر أو الوصول إلى الحافة. انقر للبدء من جديد.
-Anéis de tinta branca se abrem e fecham em simetrias harmônicas sobre fundo preto.|Rings of white paint open and close in harmonic symmetry on a black background.|白色油漆环在黑色背景上以和谐对称的方式打开和关闭。|सफेद रंग के छल्ले काले पृष्ठभूमि पर हार्मोनिक समरूपता में खुलते और बंद होते हैं।|Anillos de pintura blanca se abren y cierran en simetría armónica sobre un fondo negro.|حلقات من الطلاء الأبيض تفتح وتغلق بتناسق متناغم على خلفية سوداء.
 Traços brancos empilhados sobre fundo preto, com picos que respondem às frequências da música.|White lines stacked on a black background, with peaks that respond to the frequencies of the music.|白线堆叠在黑色背景上，其峰值响应音乐的频率。|काली पृष्ठभूमि पर सफ़ेद रेखाएँ, चोटियों के साथ जो संगीत की आवृत्तियों पर प्रतिक्रिया करती हैं।|Líneas blancas apiladas sobre un fondo negro, con picos que responden a las frecuencias de la música.|خطوط بيضاء مكدسة على خلفية سوداء، ذات قمم تستجيب لترددات الموسيقى.
 Violão deitado, seis cordas excitadas pelo áudio. Passe o mouse pressionado sobre as cordas para dedilhar.|A guitar lies flat, its six strings set vibrating by the audio. Hold down the mouse button and move across the strings to strum.|平放的吉他的六根琴弦随音频振动。按住鼠标键并划过琴弦即可拨弦。|गिटार सपाट रखा है और ऑडियो से उसके छह तार बजते हैं। माउस बटन दबाकर तारों पर घुमाएँ और उन्हें झंकारें।|Una guitarra acostada vibra con el audio en sus seis cuerdas. Mantén pulsado el botón del ratón y deslízalo sobre las cuerdas para rasguearlas.|تستقر غيتارة أفقيًا وتهتز أوتارها الستة مع الصوت. اضغط زر الفأرة باستمرار وحرّك المؤشر فوق الأوتار لعزفها.
 A caneta vai e volta sobre o papel claro ou escuro. Os traços antigos somem aos poucos. Frequência e amplitude desenham os arcos. P pausa o traço e C limpa o papel.|The pen moves back and forth across light or dark paper. Earlier strokes stay in place and slowly fade. Frequency and amplitude draw the arcs. P pauses the stroke and C clears it.|笔在浅色或深色纸面上来回移动。先前的笔迹留在原处并慢慢淡去。频率和振幅绘制弧线。P 暂停描线，C 清除笔迹。|कलम हल्के या गहरे कागज़ पर आगे-पीछे चलती है। पुराने निशान वहीं रहते हैं और धीरे-धीरे मिटते हैं। आवृत्ति और आयाम चाप बनाते हैं। P रेखांकन रोकता है और C निशान मिटाता है।|La pluma va y viene sobre papel claro u oscuro. Los trazos anteriores permanecen en su sitio y se desvanecen poco a poco. La frecuencia y la amplitud dibujan los arcos. P pausa el trazo y C limpia el papel.|يتحرك القلم ذهابًا وإيابًا على ورق فاتح أو داكن. تبقى الخطوط السابقة في مكانها وتتلاشى ببطء. يرسم التردد والسعة الأقواس. يوقف P الرسم مؤقتًا ويمسح C الخطوط.
@@ -2527,17 +2561,27 @@ Rente ao Mar|Sea Skimmer|掠浪|नीची लहर|Ola rasante|موجة من
 Fios de Aurora|Aurora Threads|彩色瀑布|रंगों का झरना|Cascada de color|شلال الألوان
 Ninho de Néon|Neon Nest|光蛇|सर्प|Serpientes|ثعابين
 Seda ao Luar|Moonlit Silk|缎面|साटन|Satén|ساتان
+Filamento incandescente|Incandescent filament|白炽灯丝|तप्त फ़िलामेंट|Filamento incandescente|فتيلة متوهجة
+Centelhas|Sparks|火花|चिंगारियाँ|Chispas|شرارات
 Picos L/R|L/R peaks|左右声道峰值|L/R शिखर|Picos L/R|ذروات اليسار واليمين
 Chão|Floor|地面|फ़र्श|Suelo|الأرضية
 Teto|Ceiling|天花板|छत|Techo|السقف
 Tremer a tela|Screen shake|画面震动|स्क्रीन कंपन|Sacudida de pantalla|اهتزاز الشاشة
-Cada rastro desenha a onda de um canal. Em Picos L/R, acompanhe os picos dos últimos dois segundos.|Each trail draws one channel’s waveform. L/R peaks shows the last two seconds of peaks.|每条光迹描绘一个声道的波形。左右声道峰值显示过去两秒的峰值。|हर लकीर एक चैनल की तरंग दिखाती है। L/R शिखर में पिछले दो सेकंड के शिखर देखें।|Cada estela dibuja la onda de un canal. En Picos L/R se ven los picos de los últimos dos segundos.|يرسم كل مسار موجة قناة واحدة. يعرض وضع ذروات اليسار واليمين ذروات آخر ثانيتين.
+A ponta registra os pulsos da música. O traço se apaga aos poucos. Com giros diferentes, uma ponta ultrapassa a outra.|The tip records the pulses of the music. The trail fades slowly. At different speeds, one tip overtakes the other.|尖端记录音乐脉冲，轨迹逐渐淡去。转速不同时，一个尖端会超越另一个。|सिरा संगीत की धड़कनें दर्ज करता है। लकीर धीरे-धीरे मिटती है। अलग गति में एक सिरा दूसरे से आगे निकलता है।|La punta registra los pulsos de la música. El trazo se desvanece poco a poco. A distintas velocidades, una punta adelanta a la otra.|يسجّل الطرف نبضات الموسيقى ويتلاشى الأثر تدريجيًا. عند اختلاف السرعة يتجاوز أحد الطرفين الآخر.
+Uma minhoca|One worm|一条虫|एक केंचुआ|Una lombriz|دودة واحدة
+Duas minhocas|Two worms|两条虫|दो केंचुए|Dos lombrices|دودتان
+Estilo do traço|Stroke style|线条样式|रेखा की शैली|Estilo del trazo|نمط الخط
+Paleta do traço|Stroke palette|线条配色|रेखा के रंग|Paleta del trazo|ألوان الخط
+Incandescente|Incandescent|白炽|तापदीप्त|Incandescente|متوهج
+Tempo por volta|Time per orbit|每圈用时|प्रति चक्कर समय|Tiempo por vuelta|مدة الدورة
+Tempo por volta da segunda|Second trail orbit time|第二条轨迹每圈用时|दूसरी रेखा का चक्कर समय|Tiempo por vuelta de la segunda|مدة دورة المسار الثاني
+Raio da órbita|Orbit radius|轨道半径|कक्षा की त्रिज्या|Radio de la órbita|نصف قطر المدار
+Distância entre órbitas|Orbit spacing|轨道间距|कक्षाओं के बीच दूरी|Distancia entre órbitas|المسافة بين المدارين
 Pontes de Fótons|Photon Bridges|光弧|प्रकाश चाप|Arcos de luz|أقواس الضوء
 Vitral Submerso|Sunken Glass|蓝玻璃|नीला काँच|Vidrio azul|زجاج أزرق
 Pétalas de Nanquim|Ink Petals|墨花|स्याही की बौछार|Explosión de tinta|دفقة حبر
 Pista de Saturno|Saturn Speedway|光环跑道|छल्लों की राह|Pista de aros|مدرج الحلقات
 Eco Pirata|Pirate Echo|信号丢失|खोया संकेत|Señal perdida|إشارة مفقودة
-Asas de Cobalto|Cobalt Wings|蓝色扇面|नीले पंखे|Abanicos azules|مراوح زرقاء
 Cristais Errantes|Wandering Crystals|多面体|बहुफलक|Poliedros|متعددات السطوح
 Nó de Gravidade|Gravity Knot|轨道编织|कक्षीय चोटी|Trenza orbital|ضفيرة مدارية
 Chuva de Âmbar|Amber Rain|金色瀑布|सुनहरा झरना|Cascada dorada|شلال ذهبي
@@ -2546,7 +2590,7 @@ Catedral Infinita|Endless Cathedral|拱形隧道|मेहराबी सुर
 Estudos de movimento|Motion Studies|动态研究|गति अध्ययन|Estudios de movimiento|دراسات الحركة
 Cosmic Pop|Cosmic Pop|宇宙波普|कॉस्मिक पॉप|Pop cósmico|بوب كوني
 Flores, discos voadores, aliens, cogumelos e planetas giram em uma estampa 3D ao ritmo da música.|Flowers, flying saucers, aliens, mushrooms and planets spin to the beat in a 3D pattern.|花朵、飞碟、外星人、蘑菇和行星在三维图案中随音乐旋转。|फूल, उड़न तश्तरियाँ, एलियन, मशरूम और ग्रह संगीत की ताल पर एक 3D पैटर्न में घूमते हैं।|Flores, platillos volantes, extraterrestres, setas y planetas giran al ritmo de la música en un estampado 3D.|تدور الزهور والأطباق الطائرة والكائنات الفضائية والفطر والكواكب في نمط ثلاثي الأبعاد على إيقاع الموسيقى.
-Escolha entre 23 cenas de luz, matéria e movimento que reagem à música.|Choose from 23 scenes of light, material and motion that respond to music.|选择23种随音乐变化的光影、材质与动态场景。|संगीत पर प्रतिक्रिया देने वाले प्रकाश, पदार्थ और गति के 23 दृश्य चुनें।|Elige entre 23 escenas de luz, materia y movimiento que reaccionan a la música.|اختر من بين 23 مشهدًا من الضوء والمادة والحركة تتفاعل مع الموسيقى.
+Escolha entre 11 cenas de luz, matéria e movimento que reagem à música.|Choose from 11 scenes of light, material and motion that respond to music.|选择11种随音乐变化的光影、材质与动态场景。|संगीत पर प्रतिक्रिया देने वाले प्रकाश, पदार्थ और गति के 11 दृश्य चुनें।|Elige entre 11 escenas de luz, materia y movimiento que reaccionan a la música.|اختر من بين 11 مشهدًا من الضوء والمادة والحركة تتفاعل مع الموسيقى.
 {name} · luz e movimento que reagem à música.|{name} · light and motion that react to music.|{name} · 随音乐变化的光影与动态。|{name} · संगीत पर प्रतिक्रिया देती रोशनी और गति।|{name} · luz y movimiento que reaccionan a la música.|{name} · ضوء وحركة يتفاعلان مع الموسيقى.
 Escolha entre três cascatas. Os graves abrem os fios, os médios aceleram a queda e os agudos acendem as pontas.|Choose from three cascades. Bass spreads the strands apart, mids speed up the fall and treble lights up the tips.|从三种瀑布中选择。低音让光丝散开，中音加快下落，高音点亮丝尖。|तीन जलधाराओं में से चुनें। बास धागों को फैलाता है, मध्यम स्वर गिरने की गति बढ़ाते हैं और ऊँचे स्वर सिरों को रोशन करते हैं।|Elige entre tres cascadas. Los graves separan los hilos, los medios aceleran la caída y los agudos iluminan las puntas.|اختر من بين ثلاثة شلالات. تباعد النغمات المنخفضة بين الخيوط، وتسرّع المتوسطة سقوطها، وتضيء العالية أطرافها.
 01 · Farol de Plasma|01 · Plasma Beacon|01 · 电光塔|01 · विद्युत मीनार|01 · Torre eléctrica|01 · برج كهربائي
@@ -2567,7 +2611,6 @@ Maré turquesa|Turquoise Tide|绿松石潮汐|फ़िरोज़ी ज्व
 17 · Pétalas de Nanquim|17 · Ink Petals|17 · 墨花|17 · स्याही की बौछार|17 · Explosión de tinta|17 · دفقة حبر
 18 · Pista de Saturno|18 · Saturn Speedway|18 · 光环跑道|18 · छल्लों की राह|18 · Pista de aros|18 · مدرج الحلقات
 20 · Eco Pirata|20 · Pirate Echo|20 · 信号丢失|20 · खोया संकेत|20 · Señal perdida|20 · إشارة مفقودة
-21 · Asas de Cobalto|21 · Cobalt Wings|21 · 蓝色扇面|21 · नीले पंखे|21 · Abanicos azules|21 · مراوح زرقاء
 22 · Cristais Errantes|22 · Wandering Crystals|22 · 多面体|22 · बहुफलक|22 · Poliedros|22 · متعددات السطوح
 23 · Nó de Gravidade|23 · Gravity Knot|23 · 轨道编织|23 · कक्षीय चोटी|23 · Trenza orbital|23 · ضفيرة مدارية
 25 · Chuva de Âmbar|25 · Amber Rain|25 · 金色瀑布|25 · सुनहरा झरना|25 · Cascada dorada|25 · شلال ذهبي
@@ -2715,7 +2758,7 @@ Mostra os picos como uma barra ou o nível médio como um ponto.|Shows peaks as 
 Use o áudio ao vivo ou escolha um nível para testar os dois canais.|Use live audio or set a test level for both channels.|使用实时音频，或设置一个电平来测试左右声道。|लाइव ऑडियो इस्तेमाल करें या दोनों चैनलों की जाँच के लिए एक स्तर चुनें।|Usa audio en vivo o elige un nivel para probar ambos canales.|استخدم الصوت المباشر أو اختر مستوى لاختبار القناتين.
 Aplica o mesmo nível de teste aos canais L e R.|Applies the same test level to the left and right channels.|对左右声道应用相同的测试电平。|बाएँ और दाएँ चैनल पर जाँच का एक ही स्तर लागू होता है।|Aplica el mismo nivel de prueba a los canales izquierdo y derecho.|يطبّق مستوى الاختبار نفسه على القناتين اليسرى واليمنى.
 Aproxima ou afasta a placa.|Zooms in or out on the circuit board.|放大或缩小电路板。|सर्किट बोर्ड को पास से या दूर से देखें।|Acerca o aleja la placa.|يقرّب لوحة الدوائر أو يبعدها.
-Regula quanto a placa se inclina ao mover o ponteiro.|Adjusts how far the board tilts as you move the pointer.|调节指针移动时电路板的倾斜幅度。|पॉइंटर हिलाने पर बोर्ड का झुकाव तय करें।|Ajusta cuánto se inclina la placa al mover el puntero.|يضبط مقدار ميل اللوحة عند تحريك المؤشر.
+Regula a inclinação ao mover o ponteiro. Arraste a placa para girar e clique para voltar.|Adjusts tilt as the pointer moves. Drag the board to rotate it and click to reset.|调节指针移动时的倾斜幅度。拖动电路板可旋转，点击可复位。|पॉइंटर हिलाने पर झुकाव तय करें। बोर्ड को घुमाने के लिए खींचें और वापस लाने के लिए क्लिक करें।|Ajusta la inclinación al mover el puntero. Arrastra la placa para girarla y haz clic para volver.|يضبط الميل عند تحريك المؤشر. اسحب اللوحة لتدويرها وانقر لإعادتها.
 Ajusta a luz difusa em torno dos LEDs acesos.|Adjusts the glow around lit LEDs.|调节亮起的 LED 周围的光晕。|जलती हुई LED के चारों ओर चमक घटाएँ या बढ़ाएँ।|Ajusta el halo de luz que rodea a los LED encendidos.|يضبط الهالة الضوئية حول مصابيح LED المضاءة.
 Reprise|Reprise|Reprise|Reprise|Reprise|Reprise
 Fenolite|Fenolite|Fenolite|Fenolite|Fenolite|Fenolite
@@ -3048,6 +3091,9 @@ Ruptura|Rupture|破裂|विच्छेद|Ruptura|الانشقاق
 Leitura hexadecimal|Hexadecimal readout|十六进制读数|हेक्साडेसिमल रीडआउट|Lectura hexadecimal|قراءة سداسية عشرية
 Voo no cânion|Canyon flight|峡谷飞行|घाटी में उड़ान|Vuelo por el cañón|التحليق في الوادي
 Estrobos de palco|Stage strobes|舞台频闪灯|मंच की स्ट्रोब लाइटें|Estrobos de escenario|أضواء المسرح الومّاضة
+Emite flashes brancos intensos. O DJ automático pode prolongar as sequências. Os estrobos ficam inativos com Fundo preto ou movimento reduzido.|Emits intense white flashes. The Automatic DJ can extend the sequences. The strobes stay off with Black background or reduced motion.|发出强烈的白色闪光。自动 DJ 可延长频闪序列。启用黑色背景或减少动态效果时，频闪灯保持关闭。|तेज़ सफ़ेद चमक पैदा करती हैं। ऑटोमैटिक डीजे चमकने की अवधि बढ़ा सकता है। काली पृष्ठभूमि या कम गति चालू होने पर स्ट्रोब लाइटें बंद रहती हैं।|Emite destellos blancos intensos. El DJ automático puede alargar las secuencias. Los estrobos se desactivan con Fondo negro o movimiento reducido.|تطلق ومضات بيضاء شديدة. يمكن لمنسّق الإضاءة التلقائي إطالة تسلسل الومضات. تتوقف الأضواء الومّاضة عند تفعيل الخلفية السوداء أو تقليل الحركة.
+DJ automático|Automatic DJ|自动 DJ|ऑटोमैटिक डीजे|DJ automático|منسّق الإضاءة التلقائي
+Coordena os canhões de laser e as luzes com a música. Pode prolongar o estrobo nos picos.|Coordinates the laser cannons and lights with the music. It can extend the strobe sequences at musical peaks.|让激光炮和灯光随音乐协调变化，并可在音乐达到高潮时延长频闪序列。|लेज़र तोपों और रोशनी को संगीत के साथ तालमेल में चलाता है। संगीत के चरम पर स्ट्रोब की अवधि बढ़ा सकता है।|Coordina los cañones láser y las luces con la música. Puede alargar las secuencias de estrobos en los picos musicales.|ينسّق مدافع الليزر والأضواء مع الموسيقى. يمكنه إطالة تسلسل الومضات عند ذروة الموسيقى.
 Dobra fractal|Fractal fold|分形折叠|फ्रैक्टल तह|Pliegue fractal|طيّ كسيري
 Mergulho fractal|Fractal dive|分形俯冲|फ्रैक्टल में गोता|Inmersión fractal|غوص كسيري
 Turbina em corte|Turbine cutaway|涡轮剖面|टर्बाइन का कटाव दृश्य|Sección de turbina|مقطع التوربين
@@ -3279,6 +3325,8 @@ C / clique: paleta do estofado|C or click to change the upholstery colors|按 C 
   // Additional visuals and credits.
   for (const row of `
 Qualidade reduzida para manter a fluidez|Quality reduced for smoother playback|已降低画质以保持流畅|दृश्य को सुचारू रखने के लिए गुणवत्ता घटाई गई|Se ha reducido la calidad para mantener la fluidez|خُفّضت الجودة للحفاظ على سلاسة العرض
+O PutsPuts está usando uma versão mais leve deste visual.|PutsPuts is using a lighter version of this visual.|PutsPuts 正在使用此视觉效果的轻量版本。|PutsPuts इस दृश्य का हल्का संस्करण इस्तेमाल कर रहा है।|PutsPuts está usando una versión más ligera de este efecto visual.|يستخدم PutsPuts نسخة أخف من هذا المؤثر البصري.
+Alguns shaders exigem mais do aparelho. Para uma experiência mais fluida, recomendamos uma placa de vídeo e um processador de gerações recentes.|Some shaders are more demanding on your device. For a smoother experience, we recommend a recent-generation graphics card and processor.|有些着色器对设备性能要求较高。为了获得更流畅的体验，建议使用较新一代的显卡和处理器。|कुछ शेडर डिवाइस से ज़्यादा क्षमता की माँग करते हैं। ज़्यादा सुचारू अनुभव के लिए हम नई पीढ़ी का ग्राफ़िक्स कार्ड और प्रोसेसर इस्तेमाल करने की सलाह देते हैं।|Algunos shaders exigen más al dispositivo. Para una experiencia más fluida, recomendamos una tarjeta gráfica y un procesador de generaciones recientes.|تتطلب بعض برامج التظليل أداءً أعلى من جهازك. ولتجربة أكثر سلاسة، نوصي ببطاقة رسومات ومعالج من الأجيال الحديثة.
 Cais de uma lasca|A splinter’s landing|木片的码头|एक किरच का घाट|El muelle de una astilla|رصيف شظيّة
 Uma lasca salta antes da queda. O som escolhe a passagem entre os cais de cobre.|A splinter leaps before it falls. The music picks a path between the copper piers.|木片在坠落前跃起。音乐在铜制码头间选出一条路。|एक किरच गिरने से पहले उछलती है। संगीत ताँबे के घाटों के बीच रास्ता चुनता है।|Una astilla salta antes de caer. La música elige el camino entre los muelles de cobre.|تقفز شظيّة قبل سقوطها. تختار الموسيقى طريقها بين الأرصفة النحاسية.
 A quinta fundição|The fifth foundry|第五铸造厂|पाँचवीं ढलाईशाला|La quinta fundición|المسبك الخامس
@@ -3733,11 +3781,6 @@ Transição entre dobras|Fold transition|褶皱过渡|सिलवटों क�
 Espessura dos veios|Vein thickness|纹脉粗细|धारियों की मोटाई|Grosor de las vetas|سُمك العروق
 Alcance da lavagem|Wash spread|晕染范围|रंग के फैलाव की सीमा|Extensión de la aguada|مدى انتشار اللون المخفف
 Separação dos veios|Vein spacing|纹脉间距|धारियों के बीच दूरी|Separación entre vetas|تباعد العروق
-Escala da mandala|Mandala scale|曼陀罗比例|मंडल का पैमाना|Escala del mandala|مقياس الماندالا
-Relevo das pétalas|Petal relief|花瓣起伏|पंखुड़ियों का उभार|Relieve de los pétalos|بروز البتلات
-Velocidade de giro|Spin speed|转动速度|घुमाव की गति|Velocidad de giro|سرعة الدوران
-Densidade das hachuras|Hatching density|排线密度|छायांकन रेखाओं का घनत्व|Densidad del rayado|كثافة خطوط التظليل
-Espessura do contorno|Outline thickness|轮廓粗细|बाहरी रेखा की मोटाई|Grosor del contorno|سُمك المحيط
 Memória dos fios (s)|Thread memory (s)|丝线保留时间（秒）|धागों के बने रहने का समय (से.)|Memoria de los hilos (s)|مدة بقاء الخيوط (ث)
 Relevo do espectro|Spectrum relief|频谱起伏|स्पेक्ट्रम का उभार|Relieve del espectro|بروز الطيف
 Tempo da base espectral|Spectral baseline response time|频谱基线响应时间|स्पेक्ट्रम के आधार स्तर का प्रतिक्रिया समय|Tiempo de respuesta de la base espectral|زمن استجابة خط أساس الطيف
@@ -3747,6 +3790,8 @@ Desvanecimento dos fios|Thread fade|丝线淡出|धागों का धु�
 Alcance do medidor|Meter length|电平表长度|मीटर की लंबाई|Longitud del medidor|طول المؤشر
 Altura dos ladrilhos|Tile height|砖块高度|टाइल की ऊँचाई|Altura de las baldosas|ارتفاع البلاطات
 Velocidade do reflexo|Reflection speed|反光移动速度|प्रतिबिंब की गति|Velocidad del reflejo|سرعة الانعكاس
+Atraso entre fios|Thread delay|线间延迟|धागों के बीच विलंब|Retardo entre hilos|التأخير بين الخيوط
+Reflexo nas pontas|End reflection|端点反射|सिरों पर परावर्तन|Reflexión en los extremos|الانعكاس عند الطرفين
 Largura da tapeçaria|Tapestry width|织毯宽度|टेपेस्ट्री की चौड़ाई|Anchura del tapiz|عرض النسيج الجداري
 Relevo das cristas|Crest height|波峰高度|शिखरों की ऊँचाई|Altura de las crestas|ارتفاع القمم
 Perfil das cristas|Crest profile|波峰轮廓|शिखरों का आकार|Perfil de las crestas|شكل القمم
@@ -4608,7 +4653,6 @@ O limite mantém o traço com largura válida para a API de desenho e dentro da 
 O sinal determina o sentido. Ritmos altos podem produzir aliasing temporal.|The sign sets the direction. High rates can cause temporal aliasing.|正负号决定方向。速率过高可能导致时间混叠。|धन या ऋण चिह्न दिशा तय करता है। ऊँची दरों पर समय संबंधी एलियासिंग हो सकती है।|El signo determina el sentido. Un ritmo alto puede producir aliasing temporal.|تحدّد الإشارة الاتجاه. قد تؤدي السرعات العالية إلى تداخل زمني في العيّنات.
 A constante de tempo precisa ser positiva para manter a interpolação estável.|The time constant must be positive to keep interpolation stable.|时间常数必须为正，才能保持插值稳定。|इंटरपोलेशन स्थिर रखने के लिए समय नियतांक धनात्मक होना चाहिए।|La constante de tiempo debe ser positiva para mantener estable la interpolación.|يجب أن يكون الثابت الزمني موجبًا ليظل الاستيفاء مستقرًا.
 O limite é a faixa do cosseno que compara dois ângulos.|The limit is the range of the cosine used to compare two angles.|范围由比较两个角度时所用的余弦值决定。|सीमा दो कोणों की तुलना करने वाले कोज्या फलन का परिसर है।|El límite corresponde al rango del coseno que compara dos ángulos.|يحدّد المدىَ جيبُ التمام المستخدم لمقارنة زاويتين.
-O contorno tem amostras angulares finitas. Limitar a frequência reduz aliasing das hachuras.|The outline uses a finite number of angular samples. Limiting frequency reduces aliasing in the hatching.|轮廓的角度采样数有限。限制频率可减轻排线混叠。|रूपरेखा के कोणों के नमूने सीमित हैं। आवृत्ति सीमित करने से हैचिंग में एलियासिंग घटती है।|El contorno tiene un número limitado de muestras angulares. Acotar la frecuencia reduce el aliasing del rayado.|عدد العيّنات الزاويّة للمحيط محدود. تقييد التردد يقلّل التعرّج في خطوط التظليل.
 O coeficiente de decaimento não pode ser negativo. O teto evita concentrar toda a transição em menos de uma linha do histórico.|The decay coefficient can’t be negative. The upper limit spreads the transition over at least one row of history.|衰减系数不能为负。上限确保过渡至少占一行历史记录。|क्षय गुणांक ऋणात्मक नहीं हो सकता। ऊपरी सीमा बदलाव को इतिहास की कम से कम एक पंक्ति तक फैलाती है।|El coeficiente de caída no puede ser negativo. El máximo garantiza que la transición ocupe al menos una fila del historial.|لا يمكن أن يكون معامل الاضمحلال سالبًا. يضمن الحد الأعلى امتداد الانتقال على صف واحد على الأقل من السجل.
 O intervalo mantém a coordenada normalizada dentro das dimensões disponíveis.|This range keeps the normalized coordinate within the available dimensions.|此范围可使归一化坐标保持在可用尺寸内。|यह सीमा सामान्यीकृत निर्देशांक को उपलब्ध आयामों के भीतर रखती है।|El intervalo mantiene la coordenada normalizada dentro de las dimensiones disponibles.|يُبقي النطاق الإحداثي المطبّع ضمن الأبعاد المتاحة.
 As escalas se acumulam durante o histórico. O teto limita o crescimento exponencial e a perda de resolução.|Scale factors accumulate over time. The cap limits exponential growth and loss of resolution.|缩放系数会随历史记录累积。上限可抑制指数增长和分辨率损失。|समय के साथ पैमाने के गुणक जुड़ते जाते हैं। ऊपरी सीमा घातीय वृद्धि और रिज़ॉल्यूशन की हानि घटाती है।|Las escalas se acumulan en el historial. El máximo limita el crecimiento exponencial y la pérdida de resolución.|تتراكم معاملات التحجيم في السجل. يحدّ السقف من النمو الأسّي وفقدان الدقة.
@@ -5663,15 +5707,11 @@ Muda a velocidade da ondulação suave que entra quando a música recua.|Change 
 Aumente para as formas do caleidoscópio mudarem com mais suavidade.|Increase for smoother changes in the kaleidoscope shapes.|调高让万花筒中的形状变化更平滑。|बहुरूपदर्शी की आकृतियाँ सहजता से बदलने के लिए मान बढ़ाएँ।|Sube el valor para que las formas del caleidoscopio cambien con más suavidad.|زِد القيمة، حتى تكون التغييرات في أشكال الكاليديسكوب أكثر سلاسة.
 Acelera ou desacelera a expansão das fissuras.|Speed up or slow down the spread of cracks.|加快或减缓裂缝的扩展速度。|दरारें फैलने की गति बढ़ाएँ या घटाएँ।|Acelera o frena la expansión de las grietas.|سرّع انتشار الشقوق أو أبطئه.
 Intensifica a tinta espalhada ao redor das fissuras.|Intensify the ink around the cracks.|加深裂纹周围晕开的墨色。|दरारों के चारों ओर फैली स्याही गहरी करें।|Intensifica la tinta que se extiende alrededor de las grietas.|عزّز كمية الحبر الموجود حول الشقوق.
+Escolhe as cores dos ramos e da lavagem. A troca reinicia o desenho.|Choose the branch and wash colors. Changing palettes restarts the drawing.|选择分支和晕染的颜色。切换色板会重新绘制。|शाखाओं और रंग की परत के रंग चुनें। बदलाव से चित्र फिर शुरू होता है।|Elige los colores de las ramas y la aguada. El cambio reinicia el dibujo.|اختر ألوان الفروع والغسلة اللونية. يؤدي تغيير الألوان إلى إعادة الرسم.
 Alterna entre papel claro e escuro.|Switch between light and dark paper.|切换浅色和深色纸张。|हल्के या गहरे रंग का कागज़ चुनें।|Alterna entre papel claro y oscuro.|غيّر بين استخدام الورق المضغوط والورق العادي.
 Ajusta a espessura dos novos veios sem alterar as fissuras já pintadas.|Adjust the thickness of new veins without changing existing cracks.|调整新纹脉的粗细，不改变已画出的裂纹。|पुरानी दरारें बदले बिना नई धारियों की मोटाई बदलें।|Ajusta el grosor de las nuevas vetas sin alterar las grietas ya pintadas.|اضبط سُمك الأوعية الدموية الجديدة، دون تغيير الشقوق الموجودة بالفعل.
 Estende as manchas minerais para os lados das novas fissuras.|Extend mineral stains to either side of new cracks.|让矿物色斑沿新裂纹向两侧延伸。|नई दरारों के दोनों ओर खनिजों के धब्बे फैलाएँ।|Extiende las manchas minerales a ambos lados de las nuevas grietas.|مدّد البقع المعدنية على جانبَي الشقوق الجديدة.
 Reduza para exigir mais espaço angular entre dois veios recém-gerados.|Decrease to require a wider angle between two new veins.|调低可增大两条新纹脉之间的最小夹角。|दो नई धारियों के बीच बड़ा कोण रखने के लिए मान घटाएँ।|Baja el valor para dejar más separación angular entre dos vetas nuevas.|خفّض القيمة لزيادة الحد الأدنى للزاوية بين عِرقين جديدين.
-Define o tamanho dos anéis no palco.|Set the size of the rings on stage.|调节舞台上圆环的大小。|मंच पर छल्लों का आकार तय करें।|Define el tamaño de los anillos en el escenario.|حدّد حجم الحلقات الموجودة على المسرح.
-Acentua ou suaviza as pétalas desenhadas pelos harmônicos.|Accentuate or soften the petals drawn by the harmonics.|强调或柔化由谐波绘制的花瓣的轮廓。|हार्मोनिक्स से बनी पंखुड़ियाँ उभारें या नरम करें।|Acentúa o suaviza los pétalos que dibujan los armónicos.|حدّد نقاط الضعف في الأجزاء المُصنوعة من الألمنيترين، أو تخفيفها.
-Controla a velocidade da rotação da mandala e dos anéis alternados.|Control how fast the mandala and alternating rings rotate.|可以控制曼陀罗图案以及交替环的旋转速度。|मंडल और बारी-बारी से घूमते छल्लों की गति तय करें।|Controla la velocidad de giro del mandala y de los anillos alternos.|تحكّم في سرعة دوران الدوائر المختلفة في النمط.
-Muda a quantidade de ondulações finas no modo com hachuras.|Change the number of fine ripples in hatching mode.|调整排线模式下细小波纹的数量。|आड़ी रेखाओं के मोड में बारीक लहरों की संख्या बदलें।|Cambia la cantidad de ondas finas en el modo de rayado.|غيّر عدد التموجات الدقيقة في وضع التهشير.
-Muda a largura dos contornos entre os lampejos de áudio.|Change the outline width between audio-driven flashes.|调整两次音频闪光之间的轮廓宽度。|ऑडियो से उठती चमक के बीच रूपरेखाओं की मोटाई बदलें।|Ajusta el grosor de los contornos entre los destellos que genera el audio.|غيّر عرض الحدود بين الومضات التي يولّدها الصوت.
 Altera o tempo de viagem dos fios desde a fenda central.|Change how long the threads travel from the central slit.|调整丝线从中央缝隙出发后的移动时长。|बीच की दरार से निकलते धागों की यात्रा का समय बदलें।|Cambia el tiempo que tardan los hilos en recorrer su trayectoria desde la ranura central.|غيّر مدة انتقال الخيوط من الشقّ المركزي.
 Controla o deslocamento de cada fio em resposta ao som.|Set how far each thread moves in response to sound.|设置每根丝线随声音偏移的距离。|तय करें कि ध्वनि के साथ हर धागा कितना खिसके।|Controla cuánto se desplaza cada hilo en respuesta al sonido.|حدّد مسافة حركة كل خيط استجابةً للصوت.
 Aumente para os fios levarem mais tempo a se ajustar ao nível sustentado de cada frequência.|Increase so threads take longer to adapt to the sustained level of each frequency.|调高让丝线更慢地适应各频率的持续电平。|हर आवृत्ति के स्थिर स्तर से धागों का तालमेल धीमा करने के लिए मान बढ़ाएँ।|Sube el valor para que los hilos tarden más en adaptarse al nivel sostenido de cada frecuencia.|ارفع القيمة لتستغرق الخيوط وقتًا أطول في التكيّف مع المستوى المستمر لكل تردّد.
@@ -5681,6 +5721,8 @@ Aumente para escurecer os fios conforme se afastam da linha de emissão.|Increas
 Ajusta o comprimento das barras junto à linha de emissão.|Adjust the length of the bars along the emission line.|调整发射线旁的条形长度。|उत्सर्जन रेखा के पास के बार की लंबाई बदलें।|Ajusta la longitud de las barras junto a la línea de emisión.|اضبط طول الخطوط الموجودة على خط الإنبعاثات.
 Aumente para reduzir o espaço vertical entre ladrilhos da trama.|Increase to reduce vertical spacing between tiles in the weave.|调高可缩小织纹中相邻小块的垂直间距。|बुनावट की टाइलों की लंबवत दूरी घटाने के लिए मान बढ़ाएँ।|Sube el valor para reducir el espacio vertical entre las teselas de la trama.|زِد المسافة الرأسية بين القطع المستخدمة في النسيج.
 Ajusta o ritmo dos reflexos no histórico. As linhas anteriores também mudam durante o arrasto.|Adjust how fast reflections move through the history. Earlier lines also change as you drag.|调整历史轨迹中反光的变化速度。拖动时，之前的线条也会变化。|इतिहास में प्रतिबिंबों की गति बदलें। खींचते समय पिछली रेखाएँ भी बदलती हैं।|Ajusta el ritmo de los reflejos en el historial. Las líneas anteriores también cambian mientras arrastras.|اضبط سرعة حركة الانعكاسات عبر السجلّ. تتغيّر الخطوط السابقة أيضًا أثناء السحب.
+Separe os fios no tempo. Em zero, todos percorrem a mesma curva.|Stagger the threads in time. At zero, they all follow the same curve.|让各条线依次延迟。设为零时，所有线沿同一条曲线运动。|धागों की गति में समय का अंतर रखें। शून्य पर सभी एक ही वक्र का अनुसरण करते हैं।|Desfasa los hilos en el tiempo. En cero, todos siguen la misma curva.|أضف فارقًا زمنيًا بين الخيوط. عند الصفر تتبع جميعها المنحنى نفسه.
+Ajuste a força da onda que volta invertida após um ataque grave.|Adjust the strength of the inverted wave returning after a bass hit.|调整低音冲击后反向返回的波的强度。|बास की चोट के बाद उलटकर लौटने वाली तरंग की तीव्रता बदलें।|Ajusta la intensidad de la onda que vuelve invertida tras un golpe de graves.|اضبط قوة الموجة التي تعود مقلوبة بعد ضربة جهير.
 Altera a largura ocupada pelas linhas empilhadas.|Change the width of the stacked lines.|调整堆叠线条占据的宽度。|एक-दूसरे के ऊपर रखी रेखाओं की चौड़ाई बदलें।|Cambia el ancho que ocupan las líneas apiladas.|غيّر عرض الخطوط المتراكمة.
 Altera a altura dos picos nos traços da tapeçaria.|Change the height of peaks along the tapestry’s lines.|调整织毯线条上的波峰高度。|टेपेस्ट्री की रेखाओं के शिखरों की ऊँचाई बदलें।|Cambia la altura de los picos en los trazos del tapiz.|غيّر ارتفاع القمم على امتداد خطوط النسيج.
 Altera a forma das cristas naturais do tecido. Compare após a chegada de novas linhas.|Reshape the fabric’s natural ridges. Compare after new lines appear.|调整织物自然起伏的形状。等新线条出现后再比较。|बुनावट की प्राकृतिक सिलवटों का आकार बदलें। नई पंक्तियाँ आने पर तुलना करें।|Cambia la forma de las crestas naturales del tejido. Compara el resultado cuando aparezcan nuevas líneas.|غيّر شكل النتوءات الطبيعية للنسيج. قارن النتيجة بعد ظهور خطوط جديدة.
@@ -6704,6 +6746,35 @@ Gira as cores do visual.|Rotate the colors of the visual.|旋转视觉元素的�
     messages.set(source, translations);
   }
 
+  // Advanced visual settings.
+  for (const row of `
+Cores, variantes e ajustes|Colors, variants and settings|颜色、变体和调整|रंग, रूप और सेटिंग|Colores, variantes y ajustes|الألوان والأنماط والتعديلات
+Ajustes avançados ativos|Active advanced settings|已启用的高级调整|सक्रिय उन्नत सेटिंग|Ajustes avanzados activos|التعديلات المتقدمة النشطة
+1 ajuste avançado ativo|1 active advanced setting|1 项高级调整已启用|1 उन्नत सेटिंग सक्रिय|1 ajuste avanzado activo|تعديل متقدم واحد نشط
+{count} ajustes avançados ativos|{count} active advanced settings|{count} 项高级调整已启用|{count} उन्नत सेटिंग सक्रिय|{count} ajustes avanzados activos|{count} تعديلات متقدمة نشطة
+Abrir configurações avançadas|Open advanced settings|打开高级设置|उन्नत सेटिंग खोलें|Abrir ajustes avanzados|فتح الإعدادات المتقدمة
+Mais {count} ajustes|{count} more settings|另外 {count} 项调整|{count} और सेटिंग|{count} ajustes más|{count} تعديلات أخرى
+Voltar aos ajustes|Back to settings|返回调整|सेटिंग पर वापस जाएँ|Volver a los ajustes|العودة إلى التعديلات
+Ajustes do visual|Visual settings|画面调整|दृश्य की सेटिंग|Ajustes del visual|إعدادات المشهد
+Atual|Current|当前|वर्तमान|Actual|الحالي
+Mostrar alterações|Show changes|显示更改|बदलाव दिखाएँ|Mostrar cambios|إظهار التغييرات
+Sem ajustes avançados ativos|No active advanced settings|没有启用的高级调整|कोई उन्नत सेटिंग सक्रिय नहीं|Sin ajustes avanzados activos|لا توجد تعديلات متقدمة نشطة
+Ajustar {label}|Adjust {label}|调整 {label}|{label} बदलें|Ajustar {label}|ضبط {label}
+Modulação|Modulation|调制|मॉड्यूलेशन|Modulación|التضمين
+Padrão do sistema|System default|系统默认值|सिस्टम का डिफ़ॉल्ट|Valor predeterminado del sistema|الإعداد الافتراضي للنظام
+Mais opções de {label}|More options for {label}|更多 {label} 选项|{label} के और विकल्प|Más opciones de {label}|خيارات أخرى لـ {label}
+Ajustes rápidos|Quick settings|快捷调整|त्वरित सेटिंग|Ajustes rápidos|تعديلات سريعة
+Modo de cálculo|Calculation mode|计算模式|गणना मोड|Modo de cálculo|وضع الحساب
+Ajuste relativo|Relative adjustment|相对调整|सापेक्ष बदलाव|Ajuste relativo|تعديل نسبي
+Ajuste avançado|Advanced adjustment|高级调整|उन्नत बदलाव|Ajuste avanzado|تعديل متقدم
+Editar no painel avançado|Edit in advanced panel|在高级面板中编辑|उन्नत पैनल में संपादित करें|Editar en el panel avanzado|التعديل في اللوحة المتقدمة
+Ativado|Enabled|已启用|चालू|Activado|مفعّل
+Desativado|Disabled|已禁用|बंद|Desactivado|معطّل
+`.trim().split('\n')) {
+    const [source, ...translations] = row.split('|');
+    messages.set(source, translations);
+  }
+
   for (const template of ['Gravar visual com áudio em {format}', 'Parar e baixar {format}', 'Baixar {format}']) {
     for (const format of ['MP4', 'WebM', 'MKV', 'Ogg']) {
       messages.set(template.replace('{format}', format),
@@ -6716,7 +6787,7 @@ Gira as cores do visual.|Rotate the colors of the visual.|旋转视觉元素的�
     'Farol de Plasma', 'Bilhar Orbital', 'Recife Estelar', 'Areia Suspensa', 'Maré de Latão',
     'Véu de Ametista', 'Escrita de Vento', 'Monção de Glifos', 'Rente ao Mar', 'Ninho de Néon',
     'Seda ao Luar', 'Pontes de Fótons', 'Vitral Submerso', 'Pétalas de Nanquim', 'Pista de Saturno',
-    'Eco Pirata', 'Asas de Cobalto', 'Cristais Errantes', 'Nó de Gravidade',
+    'Eco Pirata', 'Cristais Errantes', 'Nó de Gravidade',
     'Chuva de Âmbar', 'Rastros de Mercúrio', 'Catedral Infinita'
   ]) {
     const names = messages.get(name);

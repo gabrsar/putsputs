@@ -59,6 +59,46 @@
     const opened = performance.timeOrigin;
     let channel, owner = false, lastSave = 0;
     const pending = new Map();
+    const local = window.PutsOnboarding?.localPreview && !window.PutsOnboarding.active;
+    let watching;
+    // The dev server only sees a random page ID. One outstanding request
+    // wakes up on a claim from another profile, even in a background tab.
+    async function audio(action) {
+      const response = await fetch('/__putsputs__/audio', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({id, action, automated:navigator.webdriver}),
+        keepalive:action === 'release'
+      });
+      if (!response.ok) throw Error('Local audio coordination unavailable');
+      return response.json();
+    }
+    function release() {
+      if (!watching) return;
+      watching = null;
+      audio('release').catch(()=>{});
+    }
+    async function watch(manual) {
+      const token = watching = {};
+      try {
+        let action = manual ? 'claim' : 'auto';
+        while (watching === token) {
+          const active = await audio(action);
+          if (watching !== token) return;
+          if (!active) {
+            watching = null;
+            save();
+            if (read(ownerKey)?.id === id) store(ownerKey, null);
+            owner = false;
+            yieldPlayer();
+            return;
+          }
+          action = 'watch';
+        }
+      } catch {
+        // Same-profile coordination still works if the server goes away.
+        if (watching === token) watching = null;
+      }
+    }
     try { channel = new BroadcastChannel(historyKey); } catch {}
     function save(force = true) {
       if (window.putsResetting || !owner || (!force && Date.now() - lastSave < 2000)) return;
@@ -76,6 +116,7 @@
       const current = read(ownerKey);
       if (current && current.id !== other.id) return;
       owner = false;
+      release();
       yieldPlayer();
     }
     window.addEventListener('storage', event => {
@@ -94,6 +135,7 @@
     let wasOwner = false;
     window.addEventListener('pagehide', () => {
       wasOwner = owner;
+      release();
       save();
       if (owner && read(ownerKey)?.id === id) store(ownerKey, null);
       owner = false;
@@ -106,7 +148,15 @@
     });
     const session = {
       save,
-      clear() { if (owner && read(ownerKey)?.id === id) store(historyKey, null); },
+      async otherPlayer() {
+        const active = read(ownerKey);
+        if (active && active.id !== id) return true;
+        return local && !await audio('free').catch(()=>true);
+      },
+      clear() {
+        release();
+        if (owner && read(ownerKey)?.id === id) store(historyKey, null);
+      },
       take(manual = true) {
         if (window.putsResetting) return;
         if (!owner) {
@@ -116,6 +166,11 @@
           channel?.postMessage({claim});
         }
         save();
+        if (local) {
+          const state = snapshot(true);
+          if (!state || state.kind === 'synthetic' || state.paused) release();
+          else if (!watching) watch(manual);
+        }
       },
       async latest() {
         // Ask for an up-to-date playhead. Never extrapolate a closed tab's

@@ -13,13 +13,11 @@ uniform sampler2D iAudio;
 uniform vec4 iLook;
 uniform float iBandAdvance[18];
 uniform vec4 iStrikes[2]; // age, strength, position, dominant band
-uniform vec4 iPulseTint; // dominant frequency RGB + attack envelope
 uniform float espessura; // @slider 0.45 2 0.01 1
 uniform float audioAmount; // @slider 0 1 0.01 0.72
-// @choices Arranjo Original | Mercúrio | Dobra de coral
-uniform float Arranjo; // @slider 0 2 1 0
+// @choices Arranjo Original | Mercúrio
+uniform float Arranjo; // @slider 0 1 1 0
 uniform float sceneZoom; // @slider 0.65 1.8 0.01 1
-uniform float pulseColor; // @slider 0 1 0.01 1
 uniform float bassScale; // @slider 0 3 0.05 1
 uniform float midSwing; // @slider -3 3 0.05 1
 out vec4 color;
@@ -139,17 +137,10 @@ void main(){
   if(Arranjo>.5 && Arranjo<1.5){
     p.y+=.16*sin(3.7*p.x-iTime+.65*sin(p.y*3.+iTime));
     p.x+=.11*cos(4.*p.y+.7*iTime);
-  }else if(Arranjo>1.5){
-    p.y=1.48*abs(p.y)-.62;
-    p.y+=.18*cos(3.*p.x+.85*iTime);
   }
  color=vec4(clamp(scene26(p),0.,1.),1.);
   vec3 lit=max(color.rgb,vec3(0.));
   float gleam=max(lit.r,max(lit.g,lit.b));
   if(!dynamicColors() && Arranjo>.5 && Arranjo<1.5)lit=.23*lit+.77*gleam*mix(vec3(.08,.49,.72),vec3(.95,1.,1.),gleam);
-  else if(!dynamicColors() && Arranjo>1.5)lit=.32*lit+.68*gleam*mix(vec3(.72,.08,.43),vec3(1.,.76,.42),gleam);
-  color.rgb=lit+sound.z*gleam*(1.-lit)*.36;
-  float pulseLight=gleam;
-  float tintWeight=pulseColor*audioAmount*iPulseTint.a*smoothstep(.025,.52,pulseLight);
-  if(!dynamicColors())color.rgb=mix(color.rgb,iPulseTint.rgb*pulseLight,tintWeight);
+  color.rgb=lit;
 }

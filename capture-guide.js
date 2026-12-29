@@ -72,7 +72,9 @@
     main.hidden = active;
     files.hidden = back.hidden = !active;
     guide.querySelector('.audio-privacy').open = false;
-    document.getElementById('capture-guide-title').textContent = text(active ? 'Arquivo de áudio' : 'Áudio do computador');
+    const title = limited || blockedReason() ? 'Meu som' : 'Áudio do computador';
+    back.setAttribute('aria-label', text(title));
+    document.getElementById('capture-guide-title').textContent = text(active ? 'Arquivo de áudio' : title);
     guide.scrollTop = 0;
   }
   window.captureGuide = {

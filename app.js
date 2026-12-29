@@ -122,9 +122,9 @@ function message(text,level='info'){
 }
 const liveAnalysis=createLiveAnalysis(a);
 function resizeFFT(){const n=+$('fft').value;if(analyser)analyser.fftSize=n;if(wave.length!==n){liveAnalysis.stop();raw=new Uint8Array(n/2);wave=new Float32Array(n);a.spectrum=new Float32Array(n/2);demoMagnitude=new Float32Array(n/2);a.waveform=wave;}a.binHz=a.sampleRate/n}
-function disconnect({preserveRemote=false}={}){liveAnalysis.stop();window.AntesePCM?.setLocal();window.avsPlayer?.onDisconnect();$('example-player').replaceChildren();$('example-player').hidden=true;window.avsMusic?.reset();window.avsRhythm?.reset();if(!preserveRemote)window.remoteAudio?.detach();generation++;groupEngine.reset();visualGain=1;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;if(source)source.disconnect();source=null;if(media){media.pause();media.removeAttribute('src');media.load();media=null}if(url)URL.revokeObjectURL(url);url=null;mode='silence'}
+function disconnect({preserveRemote=false}={}){interruptedCapture=null;liveAnalysis.stop();window.AntesePCM?.setLocal();window.avsPlayer?.onDisconnect();$('example-player').replaceChildren();$('example-player').hidden=true;window.avsMusic?.reset();window.avsRhythm?.reset();if(!preserveRemote)window.remoteAudio?.detach();generation++;groupEngine.reset();visualGain=1;if(stream)stream.getTracks().forEach(t=>t.stop());stream=null;if(source)source.disconnect();source=null;if(media){media.pause();media.removeAttribute('src');media.load();media=null}if(url)URL.revokeObjectURL(url);url=null;mode='silence'}
 async function init(){const AudioEngine=window.AudioContext||window.webkitAudioContext;context ||= new AudioEngine();if(!outputGain){outputGain=context.createGain();outputGain.connect(context.destination);}if(!analyser){analyser=context.createAnalyser();analyser.maxDecibels=0;}if(!detailAnalyser){detailAnalyser=context.createAnalyser();detailAnalyser.fftSize=4096;detailAnalyser.smoothingTimeConstant=0.05;detailAnalyser.minDecibels=-110;detailAnalyser.maxDecibels=0;}stereoAnalysis ||= new StereoAnalysis(context);a.sampleRate=context.sampleRate;resizeFFT();await context.resume();}
-let captureRequest=0;
+let captureRequest=0,interruptedCapture;
 async function capture(kind,preferredSurface){
  window.putsMetrics?.request(kind);
  const request=++captureRequest;
@@ -151,7 +151,7 @@ async function capture(kind,preferredSurface){
   window.AntesePCM?.setLocal(context,source,{tracks:audioTracks});
   window.putsMetrics?.connected(kind);
   window.putsMetrics?.event('capture_result','connected');
-  const ended=()=>{if(ticket===generation){window.putsMetrics?.event('capture_result','ended');disconnect();message('Captura encerrada.');}};
+  const ended=()=>{if(ticket===generation){window.putsMetrics?.event('capture_result','ended');disconnect();interruptedCapture=kind;message('Captura encerrada.');}};
   tracks.forEach(track=>track.addEventListener('ended',ended,{once:true}));
   $('source-close').click();document.dispatchEvent(new Event('puts-audio-selected'));
   window.avsPlayer?.externalStarted();message(kind==='system'?'Áudio compartilhado conectado nesta página.':'Microfone conectado.');
@@ -162,8 +162,7 @@ async function capture(kind,preferredSurface){
   if(kind==='system'&&error.code==='no-audio-track'){
    message('');
    window.showMissingTrack(captured.getVideoTracks()[0]?.getSettings().displaySurface,surface=>capture('system',surface));
-  }else if(kind==='system'&&canceled)message('');
-  else message(window.captureGuide?.describeError(error,kind)||'Captura não iniciada: '+error.message,'error');
+  }else message(window.captureGuide?.describeError(error,kind)||'Captura não iniciada: '+error.message,'error');
  }finally{
   nextSource?.disconnect();captured?.getTracks().forEach(track=>track.stop());
  }
@@ -233,16 +232,45 @@ async function prepareLocalFile(track,ticket){
 async function playLocalFile(index){
  const track=localMusic[index];if(!track)return;
  message('');
- disconnect();const ticket=generation;
+ // Keep a prepared element after an autoplay denial. A second tap must
+ // start playback before an IndexedDB read can consume the gesture.
+ const pending=localPlayback?.retry&&localPlayback.ticket===generation&&
+  (localPlayback.track===track||track.id!=null&&track.id===localPlayback.track.id);
+ if(!pending)disconnect();
+ const ticket=generation;
  window.putsMetrics?.request('local');
  try{
-  await init();if(ticket!==generation)return;
-  await prepareLocalFile(track,ticket);if(ticket!==generation)return;
-  await media.play();if(ticket!==generation)return;
+  const ready=init();
+  ready.catch(()=>{});
+  if(!pending){
+   await prepareLocalFile(track,ticket);if(ticket!==generation)return;
+  }else{
+   localPlayback={track,ticket};
+   updateLocalNavigation(track);
+   $('audio-list-status').textContent='';
+  }
+  // resume() can remain pending even after play() succeeds. Bound only
+  // context startup, never the time needed to decode the user's file.
+  let timer;
+  const activation=new Promise((_,reject)=>{
+   timer=setTimeout(()=>reject(new DOMException('Playback needs a gesture','NotAllowedError')),1500);
+  });
+  try{
+   await Promise.all([Promise.race([ready,activation]),media.play()]);
+  }finally{clearTimeout(timer);}
+  if(ticket!==generation)return;
   mode='live';window.putsMetrics?.connected('local');window.avsPlayer?.fileStarted(track.name);message('');
   $('source-close').click();document.dispatchEvent(new Event('puts-audio-selected'));
  }catch(err){
   if(ticket!==generation)return;
+  if(err.name==='NotAllowedError'&&media){
+   media.pause();localPlayback.retry=true;
+   const hint=window.PutsI18n.t('Toque no nome da faixa');
+   $('audio-list-status').textContent=hint;
+   if(!$('capture-guide').open)window.captureGuide.openFiles();
+   $('audio-list-status').scrollIntoView({block:'nearest'});
+   return;
+  }
   window.putsMetrics?.failure('local_read',undefined,err);
   disconnect();
   syncLocalSelection();
@@ -421,6 +449,7 @@ function markPresented(value){
 const defaultRenderMode={directWebGL:false,canBlend:true,sharpCanvas:false,nativeShader:false,fullResolutionCanvas:false};
 let renderMode=defaultRenderMode;
 a.presentWebGL=(canvas,overlay=false)=>{
+ if(!overlay)canvas=StageColor.present(canvas);
  if(canvas.parentElement===$('stage')&&canvas.classList.contains('direct-webgl-stage'))return;
  canvas.classList.add('direct-webgl-stage');
  canvas.classList.toggle('direct-webgl-overlay',overlay);
@@ -431,7 +460,7 @@ const qualityControl=$('render-quality'),libraryDialog=$('library-dialog');
 const renderQuality=createRenderQuality(qualityControl,libraryDialog,a);
 function disposeCurrentState(){
  // Some presets release the GL context but leave its opaque canvas on stage.
- if(renderMode.directWebGL)$('stage').querySelectorAll('.direct-webgl-stage').forEach(canvas=>canvas.remove());
+ if(renderMode.directWebGL){StageColor.reset();$('stage').querySelectorAll('.direct-webgl-stage').forEach(canvas=>canvas.remove());}
  const dispose=state.dispose;state.dispose=null;
  if(typeof dispose==='function')try{dispose()}catch(error){console.warn('Preset cleanup:',error.message)}
 }
@@ -472,7 +501,10 @@ function activateHost(host,keepOutgoing=false){
   // Keep the inactive host available without holding a stage-sized backing store.
   if(!keepOutgoing)releaseHost(sketch);
  }
- sketch=host;sketch.canvas.hidden=false;resizeStage();sketch.loop();
+ sketch=host;sketch.canvas.hidden=false;resizeStage();
+ // p5.loop() can draw synchronously. Wait until apply has installed the
+ // incoming state, or the outgoing WebGL canvas gets mounted again.
+ queueMicrotask(()=>{if(sketch===host)host.loop();});
 }
 // A selection owns the indicator from the source request through its first
 // presented frame. The previous scene may keep drawing during that whole time.
@@ -663,7 +695,7 @@ function apply({randomizeLook=false,firstVariant=false,compiledShader=null,frame
     a.shaderTier!==0&&!(a.renderFrameMs>12||a.gpuFrameMs>12),
    releaseHost:oldHost===nextHost?null:()=>{if(sketch!==oldHost)releaseHost(oldHost);}}:null;
   if(previous){
-   if(renderMode.directWebGL)$('stage').querySelectorAll('.direct-webgl-stage').forEach(canvas=>canvas.remove());
+   if(renderMode.directWebGL){StageColor.reset();$('stage').querySelectorAll('.direct-webgl-stage').forEach(canvas=>canvas.remove());}
    activateHost(nextHost,!!previous.animateOutgoing);
    transition.begin(sketch.canvas,previous,outgoing,$('preset').value,a);
    if(transition.active)window.putsErrors?.note('transition_started');
@@ -682,7 +714,7 @@ function apply({randomizeLook=false,firstVariant=false,compiledShader=null,frame
   const adaptiveBloom=code.includes('// @optics ')||code.includes('iLensHDR');
   const bytes=milkdrop?32:adaptiveBloom?28:usesWebGL?24:geometryKind?20:12;
   const syncQuality=renderQuality.scene($('preset').value,code,look,shader??prepared?.geometry,
-   shader?.initialPixels,bytes,geometryKind);
+   shader?.initialPixels,bytes,geometryKind,{nativeShader:shaderSource,adaptiveBloom});
   renderMode={
    directWebGL:direct,canBlend:blendable,nativeShader:shaderSource,usesWebGL,milkdrop,
    syncQuality,adaptiveGeometry:!!geometryKind,adaptiveBloom,
@@ -690,6 +722,9 @@ function apply({randomizeLook=false,firstVariant=false,compiledShader=null,frame
    sharpCanvas:code.startsWith('// @putsputs-sharp-canvas'),
    fullResolutionCanvas:code.startsWith('// @putsputs-full-resolution')
   };
+  fn.usageLook=look;
+  if(shader?.offscreen)shader.usageLook=look;
+  if(prepared?.geometry?.offscreen)prepared.geometry.usageLook=look;
   fn.analyticsPreset=$('preset').value;
   fn.feedbackSource=code;
   fn.feedbackSeed=$('preset-seed').value;
@@ -750,7 +785,9 @@ function syncFullscreen(){
   const volumeDestination=active?destination:playbackStatus.parentElement;
   if(volumeControl.parentElement!==volumeDestination){
     volumeDestination.insertBefore(volumeControl,active?audioControls:playbackStatus);
-    $(active?'fullscreen-track-picker':'track-picker').before($('record-visual').parentElement);
+    // The start action moves into More on compact stages. The stop timer
+    // always travels with the player, including during a recording.
+    $(active?'fullscreen-track-picker':'track-picker').before($('record-stop').parentElement);
     volumeControl.after($('party'));
   }
   const button=$('full');
@@ -821,7 +858,7 @@ function rememberMusic(a){
  while(visualHistory.length>290||visualHistory[0].time<a.time-24)visualHistory.shift();
 }
 a.visualHistory=visualHistory;
-let previousFrameTime,pausedSeconds=0,lastAnalysisTime,lastScopePaint=-Infinity,lastMeterLabel=-Infinity,visualTime=0,visualGain=1;
+let previousFrameTime,pausedSeconds=0,lastAnalysisTime,lastScopePaint=-Infinity,lastMeterLabel=-Infinity,visualTime=0,steadyTime=0,visualGain=1;
 // Keep quiet passages quiet. Attenuate sustained loud input and round off peaks.
 function softLimit(value,knee){
   if(value<=knee)return value;
@@ -1038,6 +1075,13 @@ function createAnalysisClock(signal,read){
  }
  return {sample,consume,delay:now=>Math.max(1,Math.ceil(due-now))};
 }
+// Read the actual connection even after restoring playback or re-enabling
+// measurement. The last request may have failed or left another source live.
+function usageAudio(player){
+ if(mode==='remote')return window.remoteAudio?.sourceType==='mic'?'mic':window.remoteAudio?.connected?'system':'none';
+ if(mode!=='live')return 'none';
+ return stream?a.captureKind:player?.audioKind??'none';
+}
 // Feed presets the recorded FFT at normal sensitivity, even for the silent demo.
 function analysisMode(){
  return mode==='demo'&&window.avsPlayer?.analysisTrack?'preview':mode;
@@ -1063,7 +1107,13 @@ function configureHost(p){
  let targetFps=1000;
 
  p.setup=()=>{
-  p.frameRate(targetFps);p.pixelDensity(1);p.createCanvas(1,1);
+  p.frameRate(targetFps);p.pixelDensity(1);
+  const wide=p.P2D&&StageColor.canvas2D();
+  if(wide){
+   p.createCanvas(1,1,p.P2D,wide);
+   // p5 removes its default canvas but leaves a supplied canvas detached.
+   if(p.canvas.parentElement!==stage)stage.append(p.canvas);
+  }else p.createCanvas(1,1);
   p.smooth();p.background(0);
  };
  p.draw=()=>{
@@ -1103,6 +1153,7 @@ function configureHost(p){
   const repaint=visualPaused&&state.needsPausedRedraw?.(PresetSettings.pausedParams()??a.presetParams);
   if(visualPaused){
    if(awaitingFrame===drawCode)finishVisualLoad(applyRevision);
+   window.putsMetrics?.paused(usageAudio(player),player?.audioStart);
    window.VisualRecorder?.pause();renderQuality.warmUp();
    if(!repaint&&(!canTurnInkPage()||!renderer?.manualPageTurning))return;
   }
@@ -1125,9 +1176,13 @@ function configureHost(p){
    const motionScale=a.reducedMotion ? .45 : 1;
    const musicalSpeed=(a.rhythm?.speed??1)*PresetSettings.speed*introSpeed*motionScale;
    a.dt=visualPaused?0:analysisDt*speed*musicalSpeed;
+   // Constant-rate motion still respects pause, manual speed and reduced motion.
+   if(!visualPaused)steadyTime+=analysisDt*speed*PresetSettings.speed*motionScale;
+   a.steadyTime=steadyTime;
    visualTime+=a.dt;a.time=visualTime;
    if(!visualPaused)rememberMusic(a);
    const frame=repaint?{...a,pausedRedraw:true}:visualPaused?{...a,audioMode:'silence',spectrum:emptySpectrum,bass:0,mid:0,treble:0,level:0,rhythm:null}:a;
+   frame.colorOutput=StageColor.mode();
    const frameStarted=performance.now(), frameState=state, blending=window.visualTransition.active;
    if(drawCode){
     try{
@@ -1149,7 +1204,9 @@ function configureHost(p){
       if(awaitingFrame===drawCode)finishVisualLoad(applyRevision);
       markPresented(value);
       window.putsMetrics?.frame(value,!visualPaused && !muted && !player?.previewing && (mode==='live'||mode==='remote') &&
-       a.sequenceLevel>=.001,p.width,renderer?.completed);
+       a.sequenceLevel>=.001,p.width,renderer?.completed,
+       renderer?.offscreen?renderer.presentedLook:drawCode.usageLook?.journeyUsage?.(state.world)??drawCode.usageLook?.usage,
+       usageAudio(player),player?.audioStart);
      }
     }catch(error){
      if(awaitingFrame===drawCode)finishVisualLoad(applyRevision);

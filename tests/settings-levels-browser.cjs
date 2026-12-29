@@ -132,9 +132,8 @@ const url='http://localhost:7777/';
   await page.setViewportSize({width:390,height:844});
   await cycle();
   await level(1);
-  await click('#filter-toggle');
-  assert(await visible('#quick-filters'));
-  await page.keyboard.press('Escape');
+  await click('#quick-look [data-quick="stage-lighting"]');
+  assert(await visible('#quick-look'));
   await cycle();
   await level(2);
   assert(await visible('#play-panel')&&await page.getAttribute('#play-panel','aria-modal')==='true');
@@ -151,33 +150,33 @@ const url='http://localhost:7777/';
   await page.setViewportSize({width:1280,height:720});
 
   // Effects operate on the current drawing. Dithering belongs to the stage palette.
-  const zen=1024,charcoal=1<<20,color=1<<22;
+  const zen=1024,thickness=1<<19,color=1<<22;
   await page.goto(url+'?preset=zen-string-spiral&zen-model='+zen+'&controls=quick');
   const rendered=model=>page.waitForFunction(n=>a.presetParams?.model===n,model);
   const savedLook=()=>page.evaluate(()=>localStorage.getItem('avs-preset-looks-v1'));
   await rendered(zen);
   const initialLook=await savedLook(),initialLink=page.url();
   assert.equal(new URL(initialLink).searchParams.get('zen-model'),String(zen));
-  const charcoalButton=page.locator('#model-picker .effect-switch[aria-label="Carvão granulado"]');
+  const thicknessButton=page.locator('#quick-slots button[aria-label="Espessura por frequência"]');
   assert.equal(await page.inputValue('#stage-palette'),'dither');
-  assert.equal(await charcoalButton.getAttribute('aria-keyshortcuts'),'T 4');
-  await charcoalButton.hover();
-  await rendered(zen|charcoal);
-  assert.equal(await charcoalButton.getAttribute('aria-pressed'),'false');
-  await page.locator('#model-picker .effect-switch[aria-label="Colorido"]').hover();
+  assert.equal(await thicknessButton.getAttribute('aria-keyshortcuts'),'E 3');
+  await thicknessButton.hover();
+  await rendered(zen|thickness);
+  assert.equal(await thicknessButton.getAttribute('aria-pressed'),'false');
+  await page.locator('#quick-slots button[aria-label="Colorido"]').hover();
   await rendered(zen|color);
   await page.mouse.move(950,200);
   await rendered(zen);
   assert.equal(await savedLook(),initialLook);
   assert.equal(page.url(),initialLink);
-  await charcoalButton.hover();
-  await rendered(zen|charcoal);
-  await charcoalButton.click();
+  await thicknessButton.hover();
+  await rendered(zen|thickness);
+  await thicknessButton.click();
   await page.mouse.move(950,200);
-  await rendered(zen|charcoal);
-  assert.equal(new URL(page.url()).searchParams.get('zen-model'),String(zen|charcoal));
+  await rendered(zen|thickness);
+  assert.equal(new URL(page.url()).searchParams.get('zen-model'),String(zen|thickness));
   await cycle();
-  const studioEffect=page.locator('.cs-body button[aria-label="Carvão granulado"]');
+  const studioEffect=page.locator('.cs-body button[aria-label="Espessura por frequência"]');
   await studioEffect.hover();
   await rendered(zen);
   assert.equal(await studioEffect.getAttribute('aria-pressed'),'true');
@@ -185,11 +184,11 @@ const url='http://localhost:7777/';
   await page.waitForTimeout(300);
   await rendered(zen);
   await click('.cs-header [aria-label="Desfazer"]');
-  await rendered(zen|charcoal);
-  await page.keyboard.press('t');
+  await rendered(zen|thickness);
+  await page.keyboard.press('e');
   await rendered(zen);
-  await page.keyboard.press('4');
-  await rendered(zen|charcoal);
+  await page.keyboard.press('3');
+  await rendered(zen|thickness);
   assert.equal(await page.inputValue('#stage-palette'),'dither');
 
   // On desktop the symbols sit below the title. Neither a hover nor a
@@ -205,11 +204,7 @@ const url='http://localhost:7777/';
   assert.equal(await page.locator('#model-picker .instrument-style').count(),8);
   assert.equal(await options.locator('img').count(),0);
   assert(await preview.locator('svg').isVisible());
-  assert(await lens.isVisible());
-  await lens.hover();
-  await page.waitForFunction(()=>a.presetParams?.tubeAstigmatism===1);
-  await page.mouse.move(1100,220);
-  await page.waitForFunction(()=>a.presetParams.tubeAstigmatism===0);
+  assert(!await lens.isVisible());
   const original=await savedLook();
   await preview.hover();
   await page.waitForFunction(()=>a.presetParams.model===0);
@@ -222,10 +217,13 @@ const url='http://localhost:7777/';
   await page.waitForFunction(()=>a.presetParams.model===0);
   assert.match(page.url(),/vfd-model=observatory/);
   await pressed('#quick-model button:first-child');
-  await click('#filter-toggle');
-  assert(await visible('#quick-filters')&&await visible('#settings-toggle')&&await options.isVisible());
-  await page.keyboard.press('Escape');
-  assert(!await visible('#quick-filters'));
+  const lighting=page.locator('#quick-look [data-quick="stage-lighting"]');
+  assert(await lighting.isVisible()&&await visible('#settings-toggle')&&await options.isVisible());
+  const initial=await page.inputValue('#stage-lighting');
+  await lighting.click();
+  assert.notEqual(await page.inputValue('#stage-lighting'),initial);
+  await lighting.click(); await lighting.click();
+  assert.equal(await page.inputValue('#stage-lighting'),initial);
 
   // A field-based effect must not leak its temporary value into undo history.
   await cycle();
@@ -255,15 +253,17 @@ const url='http://localhost:7777/';
     const rows=[...picker.querySelectorAll('.look-row:not([hidden])')];
     groups[key]=rows.map(row=>row.querySelector('.model-options').ariaLabel);
     const effects=rows.flatMap(row=>[...row.querySelectorAll('.effect-switch:not([hidden])')]);
-    const keys=effects.map(b=>b.ariaKeyShortcuts?.split(' ')[0]);
-    check(key,keys.every(Boolean)&&new Set(keys).size===effects.length,'missing or duplicate effect shortcut');
+    const keyed=effects.filter(b=>look.fields.find(f=>f.name===b.dataset.field)?.shortcut!==false);
+    const keys=keyed.map(b=>b.ariaKeyShortcuts?.split(' ')[0]);
+    check(key,effects.every(b=>keyed.includes(b)||!b.ariaKeyShortcuts),'unexpected shortcut on a manual switch');
+    check(key,keys.every(Boolean)&&new Set(keys).size===keyed.length,'missing or duplicate effect shortcut');
     check(key,!picker.querySelector('.look-row[hidden] .effect-switch[aria-keyshortcuts]'),'hidden effect shortcut');
     check(key,document.querySelectorAll('#quick-variation button').length===look.variations.length,'styles');
     check(key,document.querySelector('.visual-heading').getBoundingClientRect().top>=0,'overflow');
-    for(const row of rows){
+    for(const row of rows.filter(row=>row.hasAttribute('data-basic-row'))){
      const summary=row.querySelector('.model-summary'),options=row.querySelector('.model-options');
-     check(key,summary.offsetWidth||options.offsetWidth,'inaccessible '+options.ariaLabel);
-     if(!options.offsetWidth)summary.click();
+     check(key,summary?.offsetWidth||options.offsetWidth,'inaccessible '+options.ariaLabel);
+     if(!options.offsetWidth)summary?.click();
      check(key,options.offsetWidth&&options.querySelector('button:enabled'),'empty '+options.ariaLabel);
      const art=new Set();
      for(const button of options.querySelectorAll('button:not([hidden])')){
@@ -277,9 +277,12 @@ const url='http://localhost:7777/';
       art.add(drawing);
      }
      if(!options.hasAttribute('data-multiple'))check(key,options.querySelectorAll('[aria-pressed=true]').length===1,'selection '+options.ariaLabel);
-     if(summary.ariaExpanded==='true')summary.click();
+     if(summary?.ariaExpanded==='true')summary.click();
     }
+    const detailed=[];
     for(const slider of sliders.filter(field=>field.labels)){
+     const name='uniform:'+slider.name;
+     if(look.fields.find(f=>f.name===name)?.detail){detailed.push(name);continue;}
      check(key,!!picker.querySelector('button[aria-label="'+CSS.escape(slider.labels[0])+'"]'),'missing '+slider.name);
     }
     const pick=(group,label)=>{
@@ -305,11 +308,15 @@ const url='http://localhost:7777/';
      pick('Paleta do disco','Âmbar');
      check(key,look.values.diskPalette===1,'palette');
     }
-    const compactRows=[...picker.querySelectorAll('.look-row:not([hidden])')];
+    const compactRows=[...picker.querySelectorAll('.look-row[data-basic-row]:not([hidden])')];
     document.getElementById('settings-toggle').click();
     check(key,!picker.offsetWidth,'quick models still visible');
     const panel=document.querySelector('#control-studio');
     check(key,panel.offsetWidth&&panel.querySelectorAll('.cs-nav button').length===7,'inspector navigation');
+    if(detailed.length){
+     panel.querySelector('[data-tab=shader]').click();
+     for(const name of detailed)check(key,!!panel.querySelector('[data-group="'+name+'"] button[data-option]'),'missing inspector choice '+name);
+    }
     check(key,document.querySelector('#play-panel').scrollWidth<=document.querySelector('#play-panel').clientWidth+1,'panel width');
     document.getElementById('settings-toggle').click();
     for(const row of compactRows){
@@ -318,11 +325,11 @@ const url='http://localhost:7777/';
       check(key,summary.offsetWidth&&summary.ariaExpanded==='false','missing compact disclosure');
       summary.click();
       check(key,summary.ariaExpanded==='true'&&compactRows.every(other=>other===row||
-       !other.querySelector('.model-summary').offsetWidth&&!other.querySelector('.model-options').offsetWidth),'unrelated group still visible');
+       !other.querySelector('.model-summary')?.offsetWidth&&!other.querySelector('.model-options').offsetWidth),'unrelated group still visible');
      }
      check(key,[...group.children].every(button=>button.hidden||button.offsetWidth),'unreachable compact choice '+group.ariaLabel);
      check(key,group.scrollWidth<=group.clientWidth+1,'expanded width '+group.ariaLabel);
-     if(summary.ariaExpanded==='true')summary.click();
+     if(summary?.ariaExpanded==='true')summary.click();
     }
     check(key,picker.scrollWidth<=picker.clientWidth+1,'compact width');
     const reset=document.getElementById('preset-reset');

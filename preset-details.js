@@ -299,11 +299,6 @@ globalThis.PresetDetails=(()=>{
   ["ribbonMemory","Persistência da tinta (s)",1,12,0.25,6.0,"Altera quanto tempo a tinta permanece na camada giratória.","motion"],
   ["historySpin","Giro do histórico",-2,2,0.05,1.0,"Controla o giro da tinta depositada. Valores negativos invertem o sentido.","motion"],
  ]);
- define('file:presets/ink-mandala.js',[
-  ["mandalaScale","Escala da mandala",0.21,0.43,0.005,0.365,"Define o tamanho dos anéis no palco.","shader"],
-  ["lobeDepth","Relevo das pétalas",0,1.65,0.05,1.0,"Acentua ou suaviza as pétalas desenhadas pelos harmônicos.","shader"],
-  ["mandalaSpin","Velocidade de giro",0,2,0.05,1.0,"Controla a velocidade da rotação da mandala e dos anéis alternados.","motion"],
- ]);
  define('file:presets/kaleido-glass.js',[
   ["glassMemory","Persistência do vitral",0.25,2,0.05,1.0,"Altera o tempo de desaparecimento das peças registradas.","motion"],
   ["glassSpin","Amplitude da oscilação",0,2,0.05,1.0,"Altera o balanço do vitral ao redor do centro.","motion"],
@@ -314,10 +309,56 @@ globalThis.PresetDetails=(()=>{
   ["foldScale","Escala das dobras",0.65,1.5,0.05,1.0,"Muda a extensão das dobras e das pétalas em relação ao centro.","shader"],
  ]);
  define('file:presets/kaleido-pintura.js',[
+  ["paintFinish","Preenchimento",0,9,1,0,"Mantém o desenho original ou preenche as formas com pigmento sólido.","shader"],
+  ["paintGround","Fundo",0,4,1,0,"Mude o papel sem perder os traços.","shader"],
+  ["paintRed","Fundo · vermelho",0,255,1,30,"Canal vermelho do papel personalizado.","color"],
+  ["paintGreen","Fundo · verde",0,255,1,38,"Canal verde do papel personalizado.","color"],
+  ["paintBlue","Fundo · azul",0,255,1,55,"Canal azul do papel personalizado.","color"],
+  ["mandalaTool","Instrumento",0,10,1,0,"Escolha como a ponta deposita pigmento em cada gesto.","shader"],
+  ["mandalaOrder","Construção",0,9,1,0,"Define a ordem em que os gestos aparecem.","shader"],
+  ["mandalaSymmetry","Simetria",0,9,1,0,"Distribui os gestos pela folha. Fixa mantém a orientação da obra.","shader"],
+  ["mandalaMemory","Memória",0,8,1,0,"Permanente conserva as marcas até C. Renovação substitui uma parte por vez.","motion"],
+  ["mandalaDuration","Duração da obra",0,900,5,0,"Em Permanente, distribui os gestos pelo tempo escolhido. O silêncio pausa a contagem. Zero segue a música.","motion","s"],
+  ["mandalaPressure","Pressão",0.1,2,0.05,1,"Controla a carga de tinta e a largura da ponta.","shader"],
+  ["mandalaTipDrift","Variação do ponto de desenho",0,2,0.05,1,"Desloca suavemente o início de cada novo traço. Zero mantém a ponta fixa.","motion"],
+  ["mandalaHand","Gesto à mão livre",0,2,0.05,0.25,"Irregularidade da linha depositada.","shader"],
+  ["mandalaCorner","Angularidade",0,1,0.05,0,"Aproxima as curvas de segmentos retos.","shader"],
+  ["mandalaPens","Pincéis simultâneos",1,6,1,3,"Quantas camadas podem crescer juntas. Use 1 para desenhar uma por vez.","shader"],
+  ["mandalaSpace","Espaço entre motivos",0,0.6,0.02,0.08,"Deixa mais papel visível entre elementos.","shader"],
+  ["mandalaDepth","Recursão",1,5,1,3,"Número de ramificações sucessivas.","shader"],
+  ["mandalaScale","Escala da obra",0.4,1.1,0.01,1,"Ajusta a composição inteira na folha.","shader"],
+  ["paintMood","Clima",0,2,1,0,"Zen desenha devagar. Fritar acelera as ondas, as cores e a resposta musical.","shader"],
   ["pigmentShift","Variação da cor da tinta",0,250,5,185.0,"Amplia a variação de cor da tinta conforme o timbre.","color"],
   ["rotationRate","Velocidade da rotação",0,2,0.05,1.0,"Regula a velocidade com que a pintura gira dentro dos espelhos.","motion"],
   ["dryingRate","Secagem da tinta",0.25,2,0.05,1.0,"Valores maiores apagam as marcas depositadas em menos tempo.","motion"],
+  ["mandalaLayers","Camadas",3,12,1,6,"Distribui o desenho em faixas concêntricas.","shader"],
+  ["mandalaSegments","Segmentos por volta",0,48,1,0,"Zero deixa cada camada escolher a sua divisão.","shader"],
+  ["mandalaLength","Comprimento dos traços",0.15,1.5,0.05,1,"Regula o alcance dos traços dentro de cada faixa.","shader"],
+  ["mandalaHistory","Histórico",0.05,20,0.05,6,"Janela máxima de memória. Os anéis internos guardam mais tempo.","motion","s"],
+  ["mandalaArchive","Gravura permanente",0,1,1,0,"Conserva os traços até limpar com C.","motion"],
+  ["mandalaDetail","Detalhe ornamental",1,6,1,3,"Número de fios, ecos e subdivisões.","shader"],
+  ["mandalaAxes","Eixos de simetria",0,24,1,0,"Zero usa a simetria do modelo. S transforma a divisão dos próximos gestos.","shader"],
+  ["mandalaWarp","Curvatura do gesto",0,1.5,0.05,1,"Regula o arco dos traços.","shader"],
+  ["mandalaMorph","Velocidade do desenho",0.1,3,0.1,1,"Controla a evolução das formas e a troca de eixos.","motion"],
+  ["mandalaDrift","Independência das camadas",0,1,0.05,0.65,"Desloca as fases e as rotações em sentidos alternados.","motion"],
+  ["mandalaWidth","Espessura do traço",0.25,3,0.05,1,"Regula a pressão do pincel.","shader"],
+  ["mandalaResponse","Resposta à música",0,2,0.05,1,"Regula o efeito do espectro na forma e na luz.","motion"],
+  ["mandalaPalette","Paleta da mandala",0,9,1,0,"Escolha a família de pigmentos.","color"],
+  ["mandalaSignal","O que cada segmento representa",0,5,1,0,"Alterne entre faixas, frequências, memória e ataques.","shader"],
  ]);
+ const paintFields=fields.get('file:presets/kaleido-pintura.js');
+ Object.assign(paintFields.find(f=>f.name==='paintFinish'),{detail:false,options:['Original','Sólida','Contorno','Alternada','Parcial','Hachura','Pontos','Aquarela','Gradiente','Musical']});
+ Object.assign(paintFields.find(f=>f.name==='paintMood'),{detail:false,options:['Normal','Zen','Fritar']});
+ Object.assign(paintFields.find(f=>f.name==='paintGround'),{detail:false,options:['Preto','Branco','Marfim','Papel','Personalizado']});
+ for(const [name,options] of Object.entries({
+  mandalaTool:['Do modelo','Caneta técnica','Esferográfica','Nanquim','Caligrafia','Pincel seco','Aquarela','Marcador','Pontilhismo','Areia','Luz'],
+  mandalaOrder:['Do centro','De fora para dentro','Por setores','Por instrumentos','Por camadas','Simultânea','Espiral','Orgânica','Musical','Livre'],
+  mandalaSymmetry:['Do modelo','Fixa','Espelhada','Bilateral','Quadrangular','Hexagonal','Octogonal','Espiral','Assimétrica','Livre'],
+  mandalaMemory:['Renovar camadas','Instantânea','Rastro curto','Rastro longo','Secagem','Acumular','Permanente','Renovar regiões','Desconstruir'],
+  mandalaArchive:['Desligada','Até limpar']
+ }))paintFields.find(f=>f.name===name).options=options;
+ paintFields.find(f=>f.name==='mandalaPalette').options=['Do modelo','Ouro antigo','Porcelana','Aurora','Jardim noturno','Fogo ritual','Bioluminescência','Monocromática','Espectral','Opala'];
+ paintFields.find(f=>f.name==='mandalaSignal').options=['Do modelo','Banda por camada','Frequência por segmento','Histórico por ângulo','Ataques','Contraste entre frequências'];
  define('file:presets/kaleido-silk.js',[
   ["silkMemory","Persistência da seda (s)",0.08,1,0.02,0.36,"Altera o tempo em que as fibras luminosas permanecem no rastro.","motion"],
   ["silkOpening","Abertura da seda",0.4,1.8,0.05,1.0,"Altera o tamanho da abertura no centro do tecido espelhado.","shader"],
@@ -478,6 +519,8 @@ globalThis.PresetDetails=(()=>{
   ["meterLength","Alcance do medidor",0,1.3,0.05,1.0,"Ajusta o comprimento das barras junto à linha de emissão.","sound"],
  ]);
  define('file:presets/spectral-wow.js',[
+  ["graphiteDelay","Atraso entre fios",0,12,0.5,5,"Separe os fios no tempo. Em zero, todos percorrem a mesma curva.","motion"," ms"],
+  ["graphiteReflection","Reflexo nas pontas",0,60,1,24,"Ajuste a força da onda que volta invertida após um ataque grave.","sound","%"],
   ["fieldWidth","Largura da tapeçaria",0.55,0.98,0.01,0.94,"Altera a largura ocupada pelas linhas empilhadas.","shader"],
   ["traceRelief","Relevo das cristas",0.25,2.2,0.05,1.0,"Altera a altura dos picos nos traços da tapeçaria.","shader"],
  ]);
@@ -649,13 +692,24 @@ globalThis.PresetDetails=(()=>{
  // Only offer controls that the current path actually draws. Hiding an
  // inactive field leaves saved edits intact for when its parent is re-enabled.
  function visible(slug,name,o){
+  if(slug==='motion-study-15'&&['uniform:trackPeriod2','uniform:trackGap'].includes(name))return o.model===1;
+  if(slug==='kaleido-pintura'){
+   const mandala=o.model>=64;
+   if(['paintRed','paintGreen','paintBlue'].includes(name))return o.paintGround===4;
+   if(name==='mandalaArchive')return false;
+   if(name==='mandalaDuration')return mandala&&(o.mandalaMemory===6||o.mandalaArchive===1);
+   if(name==='mandalaDepth')return o.model===8388608;
+   if(name==='mandalaPens')return mandala&&o.mandalaOrder!==2&&o.mandalaOrder!==4;
+   if(name.startsWith('mandala'))return mandala;
+   if(name==='paintWetRingDepth'||name==='paintSplatterSize')return !mandala;
+  }
   const model=o.model??0;
   if(globalThis.PutsPerformance?.visible(slug,name,o)===false)return false;
   if(slug==='shader-opal'&&(name==='uniform:opalSpectralGain'||name.startsWith('uniform:ring')))return !!(model&2);
   if(slug==='shader-aperture-run'&&(name==='flightPace'||name==='cameraShake'))return !(model&2048);
   if(name==='hue'||name==='saturation'){
    if(slug==='zen-string-spiral')return !!o.dynamicColor||!!(model&4194304);
-   if(slug==='motion-study-02')return !!o.dynamicColor||o['uniform:Arranjo']>0;
+   if(slug==='motion-study-02')return !!o.dynamicColor;
    if(slug==='spectral-wow')return model===1;
    if(slug==='milkdrop-thumb-drum')return !!(model&3);
   }
@@ -677,7 +731,8 @@ globalThis.PresetDetails=(()=>{
    // These history plots record real analysis time, independent of stage speed.
    case 'scope-bench':case 'scope-phase':case 'see-sound':
    case 'spectral-weave':return name!=='motion'&&(name!=='weaveCellHeight'||!(model&2)||!!(model&32));
-   case 'spectral-stereo':case 'spectral-wow':return name!=='motion';
+   case 'spectral-stereo':return name!=='motion';
+   case 'spectral-wow':return name!=='motion'||model===2;
    case 'fft-playground':return !['motion','saturation','hue'].includes(name);
    case 'milkdrop-mandelbox-explorer':return name!=='reactivity';
    case 'retro-scope':return name!=='motion'||!!(model&16)||!(model&9);

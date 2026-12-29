@@ -207,7 +207,7 @@ void main(){mainImage(outputColor,gl_FragCoord.xy);}
 `;
 if (!s.surface) {
   const canvas = s.linked?.canvas ?? document.createElement('canvas');
-  const gl = canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false});
+  const gl = canvas.getContext('webgl2',{alpha:true,antialias:false,depth:false});
   if (!gl) throw new Error('WebGL 2 indisponível.');
   const program = s.linked?.program ?? gl.createProgram();
   const compile = (kind, code) => {

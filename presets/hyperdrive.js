@@ -191,7 +191,7 @@ if(!tube.records.length){
 tube.clock+=dt;
 while(tube.clock+1e-8>=tube.next){tube.records.unshift(snapshot(tube.next,++tube.serial));tube.records.length=COUNT;tube.next+=SAMPLE;}
 if(!s.surface){
- const canvas=document.createElement('canvas'),gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false});
+ const canvas=document.createElement('canvas'),gl=canvas.getContext('webgl2',{alpha:true,antialias:false,depth:false});
  if(!gl)throw Error('WebGL 2 indisponível.');
  const program=gl.createProgram();
  const compile=(kind,source)=>{const shader=gl.createShader(kind);gl.shaderSource(shader,source);gl.compileShader(shader);if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS)){const message=gl.getShaderInfoLog(shader);gl.deleteShader(shader);throw Error(message);}gl.attachShader(program,shader);gl.deleteShader(shader);};

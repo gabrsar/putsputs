@@ -1,7 +1,7 @@
 // Classic worker, using the same shader renderer and audio envelopes as the stage.
 self.window=self;
 const version=self.location.search;
-importScripts('./music-window.js'+version,'./shader-finish.js'+version,'./chladni.js'+version,'./chladni-3d.js'+version,'./shader-studio.js'+version);
+importScripts('./stage-color.js'+version,'./music-window.js'+version,'./shader-finish.js'+version,'./chladni.js'+version,'./chladni-3d.js'+version,'./shader-studio.js'+version);
 let shader,host;
 self.onmessage=({data})=>{
  try{

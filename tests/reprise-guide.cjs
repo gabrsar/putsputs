@@ -33,7 +33,7 @@ const captures=process.env.REPRISE_GUIDE_CAPTURES;
   const click=async id=>page.mouse.click(...await point(id));
   const chapter=async index=>{
    await click('chapter'+index);
-   await page.waitForFunction(i=>state.reprise.doc.scene===i&&!state.reprise.doc.outgoing,index);
+   await page.waitForFunction(i=>state.reprise.doc.scene===i&&state.reprise.doc.outgoing==null,index);
   };
   const expect=async key=>page.waitForFunction(key=>state.reprise.guide.box?.key===key,key);
   const hover=async key=>{await page.waitForFunction(key=>state.reprise.guide.targets.some(o=>o.key===key),key);await page.mouse.move(...await point(key,false));await expect(key);};
@@ -107,7 +107,7 @@ const captures=process.env.REPRISE_GUIDE_CAPTURES;
     await hover('oitavas');
    }
    if(lang==='en')for(let i=0;i<6;i++){await capture(lang+'-octaves-'+i);if(captures)await page.waitForTimeout(300);}
-   await chapter(1);await hover('ataques');await capture(lang+'-attack');
+   await chapter(1);await page.mouse.move(2,2);await hover('graves');await capture(lang+'-energy');
    await chapter(3);await hover('fft');await capture(lang+'-fft');
    await page.mouse.move(2,2);
    await chapter(0);
@@ -170,6 +170,8 @@ const captures=process.env.REPRISE_GUIDE_CAPTURES;
     return v.caption?.key?.startsWith('scene4')&&document.querySelector('.reprise-access [role="status"]')
       ?.textContent.includes(RepriseInterface.t(v.caption.id));
    });
+   // Returning visitors may already have audible playback in headless Chrome.
+   await page.evaluate(()=>{if(avsPlayer.canAudition&&!avsPlayer.isMuted)document.getElementById('music-mute').click();});
    assert.equal(await page.locator('.reprise-access [data-action="playExample"]').getAttribute('aria-pressed'),null);
    const editorErrors=await page.evaluate(()=>window.guideTestErrors);
    assert.deepEqual([...new Set(editorErrors)],[],lang+' '+editorErrors.slice(0,2).join(' '));

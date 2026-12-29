@@ -78,6 +78,85 @@ const url='http://localhost:7777/';
   await page.evaluate(()=>{codeEditor.setValue(codeEditor.getValue()+'\n// user edit');$('run').click();});
   await waitForVisual('');
   assert.equal(await page.evaluate(()=>dataLayer.filter(e=>e[1]==='visual_ready').at(-1)[2].visual_id),'custom');
+  // Exercise the real controls and draw/commit ordering, including a worker
+  // preset above and an independently switchable group of effects below.
+  const firstSlice=await page.evaluate(()=>dataLayer.find(a=>a[1]==='usage_slice')[2]);
+  assert.equal(firstSlice.visual_id,'shader-space-grid');
+  assert.match(firstSlice.variant_id,/^m\d/);
+  assert.equal(firstSlice.duration_seconds,seconds);
+  const storm='file:presets/shader-storm.js';
+  await page.goto(url+'?preset=shader-storm',{waitUntil:'domcontentloaded'});
+  await waitForVisual(storm);
+  await page.waitForFunction(()=>!visualTransition.active);
+  const totals=await page.evaluate(async()=>{
+   const next=()=>new Promise(resolve=>requestAnimationFrame(resolve));
+   async function frames(count){for(let i=0;i<count;i++)await next();}
+   const events=name=>dataLayer.filter(a=>a[1]===name).map(a=>a[2]);
+   const rain=document.querySelector('#model-picker .effect-switch');
+   const other=[...$('quick-model').querySelectorAll('.variant-choice')].find(b=>b.ariaPressed!=='true');
+   const samples=[];
+   await frames(5);
+   if(rain.ariaPressed==='true'){rain.click();await frames(6);}
+   rain.click();
+   await frames(8);
+   samples.push(rain.ariaPressed);
+   other.click();
+   await frames(8);
+   samples.push(other.ariaPressed);
+   $('quick-variation').children[2].click();
+   await frames(8);
+   rain.click();
+   await frames(8);
+   samples.push(rain.ariaPressed);
+   window.dispatchEvent(new Event('pagehide'));
+   return {samples,slices:events('usage_slice'),effects:events('effect_slice'),
+    runs:events('usage_end'),visuals:events('visual_end')};
+  });
+  assert.deepEqual(totals.samples,['true','true','false']);
+  assert.equal(totals.visuals.length,1);
+  assert.equal(totals.slices.length,3,JSON.stringify(totals.slices));
+  assert.notEqual(totals.slices[0].variant_id,totals.slices[1].variant_id);
+  assert.equal(totals.slices[2].style_id,'vivid');
+  const manual=totals.runs.filter(e=>e.effect_id==='fx5_chuva'&&e.use_origin==='manual');
+  assert.equal(manual.length,1,JSON.stringify(totals.runs));
+  const sum=rows=>rows.reduce((sum,e)=>sum+e.duration_seconds,0);
+  const activeRain=totals.effects.filter(e=>e.effect_id==='fx5_chuva'&&e.effect_state==='on');
+  assert.equal(activeRain.length,4);
+  assert.equal(activeRain[0].use_origin,'link');
+  assert.ok(activeRain[0].duration_seconds>0);
+  assert.ok(Math.abs(sum(activeRain.filter(e=>e.use_origin==='manual'))-manual[0].duration_seconds)<.003);
+  assert.ok(Math.abs(sum(totals.slices)-totals.visuals[0].visible_seconds)<.003);
+  // Inject a generated test tone into the normal capture path. Never
+  // ask for permission to use a physical microphone or a desktop stream.
+  await page.evaluate(async()=>{
+   const engine=new AudioContext();
+   await engine.resume();
+   const output=engine.createMediaStreamDestination(),tone=engine.createOscillator();
+   tone.connect(output);tone.start();
+   navigator.mediaDevices.getUserMedia=async()=>output.stream;
+   await capture('mic');
+  });
+  await page.waitForFunction(()=>dataLayer.some(a=>a[1]==='audio_live'&&a[2].audio_kind==='mic'),null,{timeout:12000});
+  await page.evaluate(()=>disconnect());
+  await page.waitForFunction(()=>dataLayer.some(a=>a[1]==='usage_end'&&a[2].audio_kind==='mic'));
+  const mic=await page.evaluate(()=>dataLayer.find(a=>a[1]==='usage_end'&&a[2].audio_kind==='mic')[2]);
+  assert.equal(mic.end_reason,'disconnect');
+  assert.ok(mic.signal_seconds>=2&&mic.signal_seconds<=mic.duration_seconds+.001);
+  await page.goto(url+'?preset=travessia&world=bruma&travel=hold',{waitUntil:'domcontentloaded'});
+  await waitForVisual('file:presets/travessia.js');
+  await page.evaluate(()=>$('quick-model').querySelectorAll('.variant-choice')[1].click());
+  await page.waitForFunction(()=>state.cut&&!state.cut.switched);
+  assert.equal(await page.evaluate(()=>dataLayer.filter(a=>a[1]==='usage_slice').length),0);
+  await page.waitForFunction(()=>state.world===1&&!state.cut);
+  const worlds=await page.evaluate(()=>{
+   window.dispatchEvent(new Event('pagehide'));
+   return dataLayer.filter(a=>a[1]==='usage_slice').map(a=>[a[2].variant_id,a[2].variant_origin]);
+  });
+  assert.deepEqual(worlds,[['journey_world_0','link'],['journey_world_1','manual']]);
+  assert.deepEqual(errors,[]);
+  console.log('OK: Travessia waits for the actual cut');
+  console.log('OK: synthetic microphone, active signal and disconnect');
+  console.log('OK: committed effects, model, style, worker and one shader exposure');
   console.log('OK: first frame, reload, favorite +/-, manual switch, local and GA duration',seconds);
  }finally{await browser.close();}
 })().catch(e=>{console.error(e);process.exitCode=1;});

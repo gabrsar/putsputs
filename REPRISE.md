@@ -2,7 +2,7 @@
 
 [Ouvir See Your Music - Demo no PutsPuts](http://localhost:7777/?preset=reprise&visual-speed=1&visual-brightness=1&render-quality=auto&preset-seed=1337)
 
-A primeira aba, **Do som ao shader**, mostra um exemplo animado com três ondas de 110, 220 e 440 Hz. A soma das três aparece à esquerda. A [transformada rápida de Fourier (FFT)](https://pt.wikipedia.org/wiki/Transformada_r%C3%A1pida_de_Fourier) permite medir quanto de cada frequência existe em um trecho do sinal. As três ondas se separam na ilustração e cada uma produz um pico no shader. A altura varia com a força de cada componente. No celular, siga a sequência de cima para baixo. Escolha **Explorar** para abrir o Espectro ou passe diretamente à aba que quiser. Cada aba permanece aberta até você mudar de leitura.
+A primeira aba, **Do som ao shader**, acompanha o áudio da faixa ou da captura. A onda guarda o pico com sinal de cada grupo de oito amostras no bloco atual. A [transformada rápida de Fourier (FFT)](https://pt.wikipedia.org/wiki/Transformada_r%C3%A1pida_de_Fourier) mede as frequências em uma janela maior centrada no mesmo bloco. O número em Hz indica o componente mais forte entre 32 Hz e 16.384 Hz. O relevo reúne os últimos cinco segundos dessas medições. No celular, siga a sequência de cima para baixo. Escolha **Explorar** para abrir o Espectro ou passe diretamente à aba que quiser.
 
 **Estatísticas** compara o intervalo escolhido com a faixa decodificada completa ou com até 60 segundos contínuos da captura. Selecione uma medida para ver o diagrama. **Estúdio** mostra a entrada e a saída antes do volume do player. Espectro, Ritmo, Estéreo, BPM e Estatísticas continuam analisando a entrada original durante a edição.
 
@@ -16,7 +16,7 @@ A escala do relevo e a lente compartilham o mesmo mapeamento de frequências. A 
 
 O sublinhado fino indica onde há uma explicação. Passe o ponteiro sobre a palavra ou unidade. Você pode entrar no quadro para ler o texto e abrir o termo relacionado. O quadro que aparece mostra um exemplo ilustrativo. Use **?** para escurecer o restante da interface e explorar os termos em destaque sem acionar os controles. Na tela sensível ao toque, toque em **?**, escolha a palavra, feche a explicação e saia com **×**.
 
-Em **Ritmo**, passe o ponteiro sobre o subwoofer, o falante de banda larga ou o tweeter para ouvir, respectivamente, graves (32–250 Hz), médios (250–2.048 Hz) ou agudos (2.048–16.384 Hz). Os filtros de quarta ordem atenuam gradualmente as frequências vizinhas. A comparação usa o sinal original. Ao sair, os efeitos do Estúdio voltam. No celular, toque uma vez para isolar e outra para soltar.
+Em **Ritmo**, a pizza mostra como a energia dos últimos cinco segundos se divide entre graves, médios e agudos. A faixa colorida mostra como a proporção mudou ao longo desse tempo, com o presente à direita. Em silêncio, o anel permanece vazio. Passe o ponteiro sobre o subwoofer, o falante de banda larga ou o tweeter para ouvir, respectivamente, graves (32–250 Hz), médios (250–2.048 Hz) ou agudos (2.048–16.384 Hz). Os filtros de quarta ordem atenuam gradualmente as frequências vizinhas. A comparação usa o sinal original. Ao sair, os efeitos do Estúdio voltam. No celular, toque uma vez para isolar e outra para soltar.
 
 Em **Estéreo**, inicie o exemplo com **▶ Estéreo** ou **▶ Mono** se o painel estiver silencioso. Passe o ponteiro sobre uma das caixas ao lado da cabeça para ouvir só esse canal. Ao sair, a escuta anterior volta, inclusive se você tiver selecionado Mono. Os dois gráficos também permitem comparar os canais. Em telas de toque, toque na faixa para fixar a escuta e outra vez para soltá-la.
 
@@ -42,6 +42,8 @@ No **Espectro**, toque em **Três Lás** para alternar entre as réguas. Pause a
 **Oitavas** distribui de 32 a 16.384 Hz em nove espaços iguais. A posição é proporcional a log₂(f / 32). Cada dobra anda uma casa, o que facilita comparar [intervalos musicais](https://www.audiolabs-erlangen.de/resources/MIR/FMP/C3/C3S1_SpecLogFreq-Chromagram.html). **Linear** distribui a mesma região por diferença em hertz. O segundo salto ocupa o dobro da largura do primeiro. Isso dá mais espaço aos agudos e comprime os graves. **Graves** amplia as primeiras quatro oitavas até 512 Hz. Nenhuma dessas réguas acrescenta resolução à análise.
 
 ## Tempo de análise em Estatísticas
+
+No celular, escolha **Níveis**, **Energia** ou **Estéreo** e toque em uma medida. As curvas de nível comparam o pico com o RMS. O gráfico de frequências situa o centroide ou acompanha a soma da energia até o limite de 85%. As medidas de graves, médios e agudos usam a mesma pizza de Ritmo para o período escolhido.
 
 Escolha **5 s** ou **30 s** para acompanhar os últimos segundos. **Analisado** indica quanto áudio já entrou na coluna verde. Quando a barra enche, cada novo bloco substitui o mais antigo.
 
@@ -72,11 +74,9 @@ Os critérios abaixo orientam apenas a escolha das legendas. Foram definidos par
 
 ## Qualidade digital
 
-O mapa compara exemplos em dois eixos. A amostragem conta as leituras por segundo de cada canal. A resolução em bits determina quantos níveis de amplitude um PCM inteiro pode registrar. Passe o ponteiro por um ponto ou nome para ouvir uma prévia, clique ou toque para manter a escolha. O player limita a taxa efetivamente reproduzida. Uma fonte que já perdeu detalhes não os recupera.
+O painel mostra a posição atual na forma de onda da faixa. As hastes externas representam os picos e a parte interna mostra o maior RMS de bloco em cada coluna. A taxa média inclui o cabeçalho do arquivo. O pico é medido no PCM decodificado antes dos efeitos.
 
-O [CD de áudio](https://www.loc.gov/preservation/digital/formats/fdd/fdd000011.shtml) usa PCM estéreo de 44,1 kHz e 16 bits. Para DVD, usamos um exemplo de 48 kHz e 16 bits. Fita e som ao vivo não têm amostragem ou resolução digital próprias. O mapa mostra exemplos de digitalização, com banda limitada na fita e uma gravação de 48 kHz e 24 bits no show.
-
-Em MP3 e streaming, as coordenadas são **simulações de escuta em PCM**. O filtro aproxima a perda de agudos e não reproduz artefatos de codecs específicos. A taxa de dados é independente dessas coordenadas. O tamanho estimado de três minutos usa 128 kb/s no exemplo MP3 e [96, 160 ou 320 kb/s no streaming](https://support.spotify.com/us/article/audio-quality/). Multiplique a taxa em bits/s por 180 e divida por 8 milhões para obter MB decimais. No PCM estéreo, a taxa em bits/s é a amostragem multiplicada pela resolução e por dois.
+Abra **Amostras e bits** para ouvir como a redução da taxa ou da resolução afeta essa música. Passe sobre uma opção para comparar e clique ou toque para manter o ajuste. **Voltar à faixa** fecha a explicação. **Ouvir original** suspende os ajustes. A taxa do player e a precisão interna em Float32 podem ser diferentes das informações do arquivo.
 
 | Pulso | Medição |
 |---|---|
@@ -99,7 +99,7 @@ Os cabeçalhos FLAC e WAV fornecem os parâmetros de origem quando disponíveis.
 
 ## Estéreo e relógio
 
-**Intensidade** mostra cinco segundos de nível RMS e **Frequência** reúne os últimos 250 ms. A esquerda cresce acima da régua, a direita abaixo. O deslocamento da marca de cobre aponta para o lado mais forte. A espessura cresce com a participação da diferença (E − D)/2. Canais de mesma intensidade e fases opostas podem manter a marca no centro e produzir uma diferença forte. Passe sobre o centro para ouvi-la ou use Mono para comparar com (E + D)/2.
+Em **Intensidade**, os últimos cinco segundos descem até o presente. No gráfico da FFT, os graves ficam embaixo e os agudos no topo. Cada lado cresce a partir do centro. A linha de cobre se desloca para o canal mais forte e a largura da região em cobre acompanha a energia de (E − D)/2. Passe sobre o centro para ouvir essa diferença. **Mono** mostra apenas a soma (E + D)/2, em branco. Uma gravação de canal único já aparece em branco.
 
 Somamos ou subtraímos os coeficientes complexos das FFTs de 4.096 amostras antes de calcular a potência. Assim, canais idênticos silenciam Diff e canais opostos silenciam a soma mono. Cada barra reúne a potência dos componentes em uma faixa de frequência. Onde a resolução da FFT é menor que a da régua, juntamos faixas vazias a uma vizinha. Cada componente entra uma vez. A média usa até 250 ms, ponderando os blocos pelo tempo dentro da janela. A barra de porcentagem mono usa até cinco segundos de sinal no tempo.
 
@@ -129,7 +129,7 @@ Batidas por segundo = BPM ÷ 60. Milissegundos por batida = 60.000 ÷ BPM. As tr
 | Diferença | Que parcela da potência está em Side? | Potência de (L − R)/2 dividida pela média das potências de L e R. Um canal sozinho já dá 50%. [Mid e Side](https://izotope.com/community/blog/what-is-midside-processing) |
 | Soma mono | Quanto se perde ao ouvir em mono? | 10 log₁₀ da fração retida pela média (L + R)/2. Canais iguais dão 0 dB, um único ativo dá −3,01 dB e canais iguais em oposição dão −∞. |
 
-Em estéreo, a barra verde representa a fração retida e a parte em cobre representa a diferença. Os traços de intensidade mostram o RMS por canal de −66 a 0 dBFS. A correlação e a retenção usam os canais fornecidos pelo navegador. Uma fonte mono não fornece evidência sobre largura estéreo.
+Em estéreo, as porcentagens indicam a energia preservada em mono e a energia da diferença. Os traços de intensidade mostram o RMS por canal de −66 a 0 dBFS. A correlação e a retenção usam os canais fornecidos pelo navegador. Uma fonte mono não fornece evidência sobre largura estéreo.
 
 ## O que os desenhos medem
 
@@ -150,7 +150,7 @@ Os ambientes usam [convolução](https://developer.mozilla.org/en-US/docs/Web/AP
 
 ## Perfil e limites
 
-Arquivos locais e exemplos de até 12 minutos e 100 MB declarados são decodificados a 48 kHz em um perfil progressivo mono ou estéreo. A prévia usa seu próprio relógio. Na abertura sintética, o exemplo identificado usa o arquivo local de demonstração. Nas demais fontes, a Reprise usa PCM contínuo quando disponível. Lacunas interrompem a janela. Nenhum microfone ou captura externa é monitorado nos alto-falantes.
+Arquivos locais e exemplos de até 12 minutos e 100 MB declarados são decodificados a 48 kHz em um perfil progressivo mono ou estéreo. A prévia usa seu próprio relógio. A abertura usa o perfil do arquivo selecionado, inclusive na prévia silenciosa da demonstração. Nas demais fontes, a Reprise usa PCM contínuo quando disponível. Lacunas interrompem a janela. Nenhum microfone ou captura externa é monitorado nos alto-falantes.
 
 `RepriseProfile.anatomy(profile, RepriseProfile.observedTime(profile, tempo), 5)` retorna as medidas recentes. `RepriseProfile.statistics(profile.rows)` resume um arquivo completo. `profile.query(início, fim, quantidade)` fornece agregados para outros visuais. A FFT Hann de 4.096 amostras avança 1.024 por vez. A janela centrada e a confirmação de ataques exigem recuo de 2.560 amostras, 53,33 ms a 48 kHz. O PCM ao vivo já tem esse recuo, além do transporte e de lotes de três blocos. Essa conta não mede latência acústica.
 

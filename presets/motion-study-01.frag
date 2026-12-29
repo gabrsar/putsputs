@@ -19,8 +19,6 @@ uniform vec4 iPulseTint; // dominant frequency RGB + attack envelope
 uniform vec4 iStrikes[2];
 uniform float espessura; // @slider 0.45 2 0.01 1
 uniform float audioAmount; // @slider 0 1 0.01 0.72
-// @choices Arranjo Original | Contracorrente | Tear de luz
-uniform float Arranjo; // @slider 0 2 1 0
 uniform float sceneZoom; // @slider 0.65 1.8 0.01 1
 uniform float pulseColor; // @slider 0 1 0.01 1
 uniform float towerOrbit; // @slider 0 1 0.01 0.26
@@ -252,13 +250,6 @@ void main(){
   vec2 p=(gl_FragCoord.xy*2.-iResolution.xy)/iResolution.y;
   p /= sceneZoom;
   vec3 sound=iLook.yzw*audioAmount;
-  if(Arranjo>.5 && Arranjo<1.5){
-    p.y*=sign(p.x);
-    p.x+=.115*sin(3.2*p.y-.85*iTime);
-  }else if(Arranjo>1.5){
-    p.x=abs(p.x)*1.24-.74;
-    p.y+=.21*sin(4.*p.x+iTime);
-  }
   float aspect=iResolution.x/iResolution.y;
   float lens=3.28*min(1.,max(.58,aspect*1.54));
   pixel=2./(lens*iResolution.y);
@@ -280,8 +271,6 @@ void main(){
   color=vec4(col+.008*(hash(gl_FragCoord.xy)-.5),1.);
   vec3 lit=max(color.rgb,vec3(0.));
   float gleam=max(lit.r,max(lit.g,lit.b));
-  if(!dynamicColors() && Arranjo>.5 && Arranjo<1.5)lit=.23*lit+.77*gleam*mix(vec3(.08,.49,.72),vec3(.95,1.,1.),gleam);
-  else if(!dynamicColors() && Arranjo>1.5)lit=.32*lit+.68*gleam*mix(vec3(.72,.08,.43),vec3(1.,.76,.42),gleam);
   color.rgb=lit+sound.z*gleam*(1.-lit)*.36;
   float pulseLight=gleam;
   float tintWeight=pulseColor*audioAmount*iPulseTint.a*smoothstep(.025,.52,pulseLight);

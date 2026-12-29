@@ -144,8 +144,18 @@
    row.seconds=length/this.rate;row.stereo=this.channels===2;
    if(this.rate/2<high)row.nyquist=this.rate/2;
    const [L,R]=this.rings;
+   // Keep the signed peak per eight PCM samples for the oscilloscope.
+   // Reuse the level pass, retain neither raw PCM nor extra FFT frames.
+   row.wave=new Int8Array(Math.ceil(length/8));
+   let sample=0;
    for(let i=at;i<at+length;i++){
     const l=L[i&(N-1)],r=row.stereo?R[i&(N-1)]:l;
+    const loud=Math.abs(l)>=Math.abs(r)?l:r;
+    if(Math.abs(loud)>Math.abs(sample))sample=loud;
+    if(((i-at)&7)===7||i===at+length-1){
+     row.wave[(i-at)>>3]=Math.round(Math.max(-1,Math.min(1,sample))*127);
+     sample=0;
+    }
     row.ll+=l*l;row.rr+=r*r;row.lr+=l*r;row.peak=Math.max(row.peak,Math.abs(l),Math.abs(r));
    }
    row.ll/=length;row.rr/=length;row.lr/=length;row.power=(row.ll+row.rr)/2;
@@ -153,9 +163,12 @@
    // E, Side, D and Mid. Combine the complex FFTs before taking power,
    // so the last two derived spectra retain interference between channels.
    if(row.stereo)row.spatial=new Float32Array(4*B);
+   let strongest=spectralFloor;
+   row.peakHz=null;
    for(let i=0;i<this.sum.length;i++){
     const band=this.bin[i];if(band<0)continue;
     const v=this.sum[i],hz=i*this.rate/N;
+    if(v>strongest){strongest=v;row.peakHz=hz;}
     if(row.stereo){
      const k=i*2,l=this.complex[0],r=this.complex[1];
      const sr=l[k]-r[k],si=l[k+1]-r[k+1],mr=l[k]+r[k],mi=l[k+1]+r[k+1];

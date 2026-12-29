@@ -37,9 +37,11 @@ test('report real worker cuts, hold through reduced 60 fps and clear after recov
  assert.equal(run(60,1,23),false);
  assert.equal(run(60,3,23),true);
  assert.ok(a.shaderScale<1);
+ assert.equal(q.simplified,true);
  assert.equal(run(60,2),true);
  assert.equal(run(60,45),false);
  assert.equal(q.reduction,'');
+ assert.equal(q.simplified,false);
  run(60,4,23);
  q.reset(p);
  assert.equal(q.notice(1e6),false);
@@ -57,6 +59,7 @@ test('GPU reductions outlive a transient change, but not a sustained recovery',(
  assert.equal(run(60,1.4),false);
  assert.equal(run(60,.3),true);
  assert.equal(q.reduction,'bloom');
+ assert.equal(q.simplified,false);
  a.gpuFrameMs=5;
  assert.equal(run(60,2.8),true);
  assert.equal(run(60,.4),false);
@@ -84,4 +87,15 @@ test('a pause or hidden tab cannot turn a short dip into an alert',()=>{
  env.document.hidden=false;
  assert.equal(q.notice(60000),false);
  assert.equal(q.notice(61501),true);
+});
+
+test('a small correction stays compact unless the resulting scale is already low',()=>{
+ for(const initial of [1,.8]){
+  const {run,q,a}=fixture('auto',1280*720*initial**2);
+  run(45,1.4);
+  assert.ok(Math.abs(a.shaderScale-initial*.9)<.001);
+  assert.equal(q.reduction,'resolution');
+  assert.equal(q.simplified,initial===.8);
+  assert.equal(run(60,1.6),true);
+ }
 });

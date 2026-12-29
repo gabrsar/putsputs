@@ -107,7 +107,8 @@ async function check(browser,locale){
    await click('echo');await click('bypass');await click('bypass');
    assert.equal(await count('eq_1000'),1,'one event per EQ gesture');
    await click('reset','effects');await click('info');
-   await click('rate2','rate');await click('bits3','bits');
+   await page.mouse.click(...await point('qualityDetail'));
+   await click('rate2','rate');await click('bits2','bits');
    assert.deepEqual((await events('reprise_action')).filter(e=>e.feature_id==='isolate').map(e=>e.result),['isolate','restore']);
   }
   await page.click('#reprise-toggle');

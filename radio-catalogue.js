@@ -42,7 +42,7 @@ export default function createRadioCatalogue({webAddress,normalize,pageSize}){
   const results=await browser('stations/search?'+query,signal);
   const rows=results.filter(row=>row&&!Number(row.hls)&&/^(mp3|aac\+?|ogg|flac)$/i.test(row.codec))
    .map(row=>({name:row.name,url:row.url_resolved,site:row.homepage,countryCode:row.countrycode,
-    tags:row.tags,id:row.stationuuid}));
+    tags:row.tags,id:row.stationuuid,logo:row.favicon}));
   return {rows,next:results.length===pageSize?offset+pageSize:null};
  }
  async function playlist(country,signal){
@@ -54,7 +54,8 @@ export default function createRadioCatalogue({webAddress,normalize,pageSize}){
   for(const line of data.split(/\r?\n/)){
    if(line.startsWith('#EXTINF:')){
     const meta=line.match(/^#EXTINF:((?:"[^"]*"|[^",])*),(.*)$/);
-    info=meta&&{name:meta[2],tags:meta[1].match(/group-title="([^"]*)"/)?.[1]};
+    info=meta&&{name:meta[2],logo:meta[1].match(/tvg-logo="([^"]*)"/i)?.[1],
+     tags:meta[1].match(/group-title="([^"]*)"/)?.[1]};
    }else if(line.trim()&&!line.startsWith('#')){
     if(info)stations.push({...info,url:line.trim(),countryCode:country});
     info=null;
@@ -63,7 +64,7 @@ export default function createRadioCatalogue({webAddress,normalize,pageSize}){
   return stations;
  }
  function merge(picks,rows,genres){
-  const streams=new Set(picks.map(station=>streamKey(new URL(station.url))));
+  const streams=new Map(picks.map(station=>[streamKey(new URL(station.url)),station]));
   const names=new Set(picks.map(station=>station.countryCode+':'+normalize(station.name)));
   const aliases=picks.flatMap(s=>[s.catalogueName,...(s.aliases||[])].filter(Boolean).map(name=>[s.countryCode,normalize(name)]));
   const pool=[];
@@ -73,18 +74,78 @@ export default function createRadioCatalogue({webAddress,normalize,pageSize}){
    if(!name||!url||!code(entry.countryCode)||/\.(m3u8?|pls|asx|mp4|ts)$/i.test(url.pathname))continue;
    if([url,site].some(address=>/(^|\.)somafm\.com$/i.test(address?.hostname)))continue;
    const label=normalize(name),key=entry.countryCode+':'+label,href=url.href,stream=streamKey(url);
-   if(!label||streams.has(stream)||names.has(key)||
+   const duplicate=streams.get(stream);
+   if(duplicate){
+    duplicate.logo||=webAddress(entry.logo)?.href;
+    continue;
+   }
+   if(!label||names.has(key)||
     aliases.some(([country,alias])=>entry.countryCode===country&&(label===alias||label.startsWith(alias+' '))))continue;
-   streams.add(stream);
    names.add(key);
    const tags=normalize(String(entry.tags||''));
-   pool.push({name,url:href,site:site?.href,countryCode:entry.countryCode,id:entry.id,
-    genres:Object.keys(genres).filter(key=>genres[key][1].test(tags))});
+   const station={name,url:href,site:site?.href,logo:webAddress(entry.logo)?.href,countryCode:entry.countryCode,id:entry.id,
+    genres:Object.keys(genres).filter(key=>genres[key][1].test(tags))};
+   streams.set(stream,station);
+   pool.push(station);
   }
   return pool;
+ }
+ // Read public metadata separately from the player. Never reopen the audio stream.
+ function trackSource(stream){
+  const url=webAddress(stream);
+  if(!url)return;
+  if(url.hostname==='kexp.streamguys1.com'&&/^\/kexp\d*\.(aac|mp3)$/.test(url.pathname)){
+   return ['https://api.kexp.org/v2/plays/?limit=1',data=>{
+    const play=data.results?.[0],age=Date.now()-Date.parse(play?.airdate);
+    if(play?.play_type==='trackplay'&&age>=-60000&&age<20*60000)return [play.artist,play.song];
+   }];
+  }
+  if(url.hostname==='icecast.radiofrance.fr'&&/^\/fip-(midfi|hifi|lofi)\./.test(url.pathname)){
+   return ['https://api.radiofrance.fr/livemeta/pull/7',data=>{
+    const now=Date.now()/1000;
+    const song=Object.values(data.steps||{}).find(step=>step.embedType==='song'&&step.start<=now&&now<step.end);
+    if(song)return [song.authors||song.performers,song.title];
+   }];
+  }
+  // AzuraCast publishes a station-specific feed on the same host as /listen/{shortcode}/{mount}.
+  const code=url.pathname.match(/^\/listen\/([\w-]+)\/[^/]+$/)?.[1];
+  if(code)return [url.origin+'/api/nowplaying/'+code,data=>{
+   const song=data.now_playing?.song;
+   if(data.is_online&&data.station?.shortcode===code&&song)return [song.artist,song.title||song.text];
+  }];
+ }
+ function watchTrack(stream,display){
+  const source=trackSource(stream);
+  if(!source){display('');return;}
+  const [url,parse]=source,request=new AbortController();
+  let timer;
+  const clean=value=>typeof value==='string'?value.trim().replace(/\s+/g,' ').slice(0,240):'';
+  async function refresh(){
+   let label='',delay=20000;
+   try{
+    const response=await fetch(url,{signal:AbortSignal.any([request.signal,AbortSignal.timeout(6000)]),
+     credentials:'omit',referrerPolicy:'no-referrer',cache:'no-store',redirect:'error'});
+    if(!response.ok||!response.headers.get('content-type')?.includes('json')){
+     await response.body?.cancel();
+     delay=response.status>=500?60000:0;
+    }else{
+     const fields=(parse(await response.json())||[]).map(clean).filter(value=>
+      value&&!/^(unknown( artist| title)?|now playing info goes here|n\/a)$/i.test(value));
+     label=[...new Set(fields)].join(' — ');
+    }
+   }catch{
+    // A temporary metadata failure must not affect the audio.
+    delay=60000;
+   }
+   if(request.signal.aborted)return;
+   display(label);
+   if(delay)timer=setTimeout(refresh,delay);
+  }
+  refresh();
+  return ()=>{clearTimeout(timer);request.abort();};
  }
  function report(id){
   fetch(mirrors[0]+'url/'+encodeURIComponent(id),{signal:AbortSignal.timeout(4000)}).catch(()=>{});
  }
- return {countries,publicCountries,search,playlist,merge,report};
+ return {countries,publicCountries,search,playlist,merge,report,watchTrack};
 }

@@ -67,9 +67,16 @@ for(let side=0;side<2;side++){
   c.globalAlpha=brightness;
   c.lineWidth=Math.max(1.1,h*.0022);
   c.stroke();
-  if(age<.045){
-   c.globalAlpha=brightness*(.15+thread.sheen*.16)*(1-age/.045);
+  if(age<.06){
+   const flash=brightness*(1-age/.06)**2;
+   c.globalCompositeOperation='lighter';
+   c.globalAlpha=flash*(.3+thread.sheen*.16);
    c.lineWidth=h*((a.presetParams?.stereoShineWidth??.007)+thread.sheen*.004);c.stroke();
+   c.globalAlpha=flash*.48;
+   c.strokeStyle='#fff';
+   c.lineWidth=Math.max(1,h*.0018);c.stroke();
+   c.strokeStyle=dye;
+   c.globalCompositeOperation='source-over';
   }
  }
  c.restore();

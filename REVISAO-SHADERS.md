@@ -4,7 +4,7 @@
 
 Dos 75 visuais autorais visíveis na biblioteca, 67 receberam ajustes e oito ficaram como referências. Saíram 61 opções de 40 visuais. A contagem considera os itens de modelo, incluindo efeitos combináveis. O Túnel sólido é um percurso do Túnel de íris. Os estilos globais e os controles contínuos ficam fora dessa conta.
 
-[Mandala de tinta](http://localhost:7777/?preset=ink-mandala) abre uma segunda ponta nas pétalas, que se fecha nos vales. O gesto começa nos anéis externos e chega ao centro aos poucos. Em [Linhas dançantes](http://localhost:7777/?preset=zen-string-spiral&zen-model=65536), cada traço guarda a pressão e a curva dos extremos no momento em que nasce. Para comparar os dois, mantenha um acorde estável por 30 segundos e depois deixe o som cair.
+Em [Linhas dançantes](http://localhost:7777/?preset=zen-string-spiral&zen-model=65536), cada traço guarda a pressão e a curva dos extremos no momento em que nasce. Para testar, mantenha um acorde estável por 30 segundos e depois deixe o som cair.
 
 ### Critérios para a próxima revisão
 

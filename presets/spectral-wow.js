@@ -1,14 +1,161 @@
 // @putsputs-native-host-v1
-// Stack successive frequency profiles, masking older traces behind each crest.
 const {width:w,height:h,drawingContext:c}=p;
 const now=a.analysisTime??a.time;
+const fieldWidth=w*(a.presetParams?.fieldWidth??.94);
+const left=(w-fieldWidth)/2;
+
+// A string with fixed ends. Each stroke reads the same performance slightly
+// later, including the returning (inverted) pressure waves.
+if(a.presetParams?.model===2){
+  const params=a.presetParams;
+  const count=22;
+  const delay=(params.graphiteDelay??5)*.001;
+  const spread=Math.min(1.45,delay*200);
+  const reflection=(params.graphiteReflection??24)*.01;
+  const seed=a.seed??1337;
+  if(!s.graphite||s.graphite.seed!==seed||now<s.graphite.time||now-s.graphite.time>1){
+    s.graphite={seed,time:-Infinity,bands:new Float32Array(20),samples:[],pulses:[],
+      phase:(seed%101)*.017,center:.5,base:0,threshold:0,peak:0,lastHit:-Infinity};
+  }
+  const g=s.graphite;
+  const smooth=x=>x<=0?0:x>=1?1:x*x*(3-2*x);
+  const mix=(x,y,f)=>x+(y-x)*f;
+  const follow=(x,y,dt,rise,fall)=>mix(x,y,-Math.expm1(-dt/(y>x?rise:fall)));
+  const {samples,pulses,bands}=g;
+  // Compare attacks against the recent low-frequency floor. Use the shared
+  // flux only as corroboration, so a hi-hat cannot launch a bass wave.
+  if(!a.pausedRedraw&&now>g.time){
+    const dt=Math.min(.1,a.analysisDt??a.dt??1/60);
+    const fft=a.spectrum,bin=a.binHz||23.4375,scale=fft instanceof Uint8Array?1/255:1;
+    let bass=0,mid=0,treble=0,weight=0,centroid=0;
+    for(let i=0;i<bands.length;i++){
+      const lo=Math.max(1,Math.ceil(32*2**(.45*i)/bin));
+      const hi=Math.min(fft?.length??0,Math.max(lo+1,Math.ceil(32*2**(.45*(i+1))/bin)));
+      let power=0;
+      for(let j=lo;j<hi;j++)power+=fft[j]*fft[j];
+      const level=Math.sqrt(power/Math.max(1,hi-lo))*scale;
+      const v=bands[i]=follow(bands[i],level,dt,i<6 ? .022 : .036,i<15 ? .12 : .062);
+      if(i<6)bass=Math.max(bass,v);
+      else if(i<15){
+        mid=Math.max(mid,v);
+        centroid+=(i-6)*v*v;
+        weight+=v*v;
+      }else treble=Math.max(treble,v);
+    }
+    if(weight>.0001)g.center=follow(g.center,centroid/(8*weight),dt,.11,.11);
+    const rhythm=a.rhythm;
+    const rise=Math.max(0,bass-g.base);
+    const attack=rise*(1+.36*(rhythm?.onset??0));
+    if(g.rising&&g.peak>attack&&g.peak>Math.max(.026,g.threshold*1.45)&&g.time-g.lastHit>.145){
+      const beat=rhythm?.confidence>.5?(rhythm.beatPulse??0):0;
+      pulses.push({time:g.time,strength:Math.tanh(g.peak*3.2)*(1+.1*beat)});
+      g.lastHit=g.time;
+    }
+    g.rising=attack>=g.peak;
+    g.peak=attack;
+    g.threshold=follow(g.threshold,attack,dt,.3,.5);
+    g.base=follow(g.base,bass,dt,.105,.14);
+    g.phase+=(a.dt??dt)*(3.15+1.65*Math.min(1,rhythm?.energy??bass));
+    g.time=now;
+    samples.push({time:now,phase:g.phase,center:g.center,bass:Math.tanh(3.2*bass),
+      mid:Math.tanh(4*mid),high:Math.tanh(4*treble)});
+    // Retain 21 intervals of up to 12 ms, plus a frame for interpolation.
+    while(samples.length>2&&samples[1].time<now-.252)samples.shift();
+    while(pulses.length&&pulses[0].time<now-1.8)pulses.shift();
+  }
+
+  const span=fieldWidth*.695,x0=(w-span)*.5;
+  const amplitude=Math.min(h*.164,span*.21)*(a.reducedMotion ? .58 : 1)*(params.traceRelief??1);
+  const steps=Math.max(90,Math.min(360,Math.ceil(span/4)));
+  const density=c.getTransform().d||1;
+  const pen=Math.max(.68,Math.min(2.5,Math.min(w/1.3,h)/620));
+  // Align the resting trace to physical pixels. Half-pixel coverage would
+  // otherwise compound into a heavy double line under the delayed strokes.
+  const offset=Math.round(pen*density)%2*.5;
+  const midY=(Math.round(h*density*.5-offset)+offset)/density;
+  c.save();
+  c.fillStyle='#e3e3e5';
+  c.fillRect(0,0,w,h);
+  c.lineWidth=pen;
+  c.lineJoin='round';
+  // The quiet sections are drawn once. Their opacity never depends on the
+  // number of coincident traces, even when delay is set to zero.
+  const tips=c.createLinearGradient(left,0,left+fieldWidth,0);
+  tips.addColorStop(0,'rgba(37,35,34,0)');
+  tips.addColorStop(.035,'#514f50');
+  tips.addColorStop(.965,'#514f50');
+  tips.addColorStop(1,'rgba(37,35,34,0)');
+  c.strokeStyle=tips;
+  c.beginPath();
+  c.moveTo(left,midY);c.lineTo(x0,midY);
+  c.moveTo(x0+span,midY);c.lineTo(w-left,midY);
+  c.stroke();
+
+  let index=samples.length-1;
+  const atRest=index<0||(!pulses.length&&samples.every(v=>v.bass+v.mid+v.high<.001));
+  const strands=atRest||!delay?1:count;
+  c.strokeStyle='#242120';
+  for(let line=0;line<strands;line++){
+    const t=now-line*delay;
+    while(index>0&&samples[index].time>t)index--;
+    const from=samples[index],to=samples[index+1]??from;
+    const f=from===to?0:Math.max(0,(t-from.time)/(to.time-from.time));
+    const phase=atRest?0:mix(from.phase,to.phase,f);
+    const b=atRest?0:mix(from.bass,to.bass,f);
+    const m=atRest?0:mix(from.mid,to.mid,f);
+    const high=atRest?0:mix(from.high,to.high,f);
+    const center=atRest ? .5 : .30+.44*mix(from.center,to.center,f);
+    const waves=[];
+    let activity=b+m+high;
+    for(const pulse of pulses){
+      const age=t-pulse.time;
+      if(age<0||age>1.54)continue;
+      const pos=.16+age*1.36;
+      const power=pulse.strength*smooth(age/.06);
+      if(pos<1.35)waves.push({pos,power});
+      if(pos>.66&&reflection)waves.push({pos:2-pos,power:-power*reflection});
+      activity+=power*(1-smooth((pos-1)/.25)+reflection*(1-smooth((pos-1.93)/.25)));
+    }
+    // A travelling twist opens the two halves of the bundle independently.
+    // Its opposing faces coincide when delay is zero, even on sustained tones.
+    const depth=line/(count-1);
+    const tension=(.42*b+.32*m)*(1-2*depth)*spread;
+    // Let coincident echoes fade into the lead line without a flash at rest.
+    if(line&&activity<.001)continue;
+    c.globalAlpha=line===0 ? .84 : (.14+.56*(1-depth)**1.65)*smooth(activity*20);
+    c.beginPath();
+    for(let k=0;k<=steps;k++){
+      const u=k/steps;
+      const edge=smooth(Math.min(u,1-u)*5.6);
+      const x=u*Math.PI;
+      // Opposing travelling modes exchange their order at the crossings.
+      const body=b*(.40*Math.sin(5.1*x-phase*1.42)+.27*Math.sin(7.4*x+phase*.78));
+      const d=(u-center)*4.4;
+      const fold=m*(.67*Math.exp(-d*d)*Math.sin(8*x+phase*2.4)+.28*Math.cos(5*x-phase*.72));
+      const twist=tension*(.37+.76*u)*Math.sin(6.2*x+.84*Math.sin(3*x-phase*.46)+phase*.57);
+      const fringe=high*.28*Math.sin(11*x+phase*3.5)*Math.abs(Math.cos(x))**3;
+      let pressure=0;
+      for(let i=0;i<waves.length;i++){
+        const z=(u-waves[i].pos)*8;
+        if(Math.abs(z)<3)pressure+=waves[i].power*Math.exp(-z*z)*Math.cos(z*1.9);
+      }
+      const y=midY+amplitude*edge*Math.tanh(body+fold+twist+fringe+1.34*pressure);
+      if(k)c.lineTo(x0+u*span,y);else c.moveTo(x0,y);
+    }
+    c.stroke();
+  }
+  c.restore();
+  return;
+}
+if(s.graphite)delete s.graphite;
+
+// Stack successive frequency profiles, masking older traces behind each crest.
 const ribbons=a.presetParams?.model===1;
 const rowCount=46;
 const pointCount=97;
 const sampleInterval=1/12;
 const black='#0d0d0d';
-const fieldWidth=w*(a.presetParams?.fieldWidth??.94);
-const left=(w-fieldWidth)/2;
+
 const top=h*.13;
 const bottom=h*.95;
 const spacing=(bottom-top)/(rowCount-1);

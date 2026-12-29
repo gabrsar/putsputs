@@ -3,31 +3,6 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const source=id=>fs.readFileSync(require.resolve('../'+id+'.js'),'utf8');
 
-test('Mandala propagates a single attack outward at the same audio time across frame rates',()=>{
- const draw=new Function('p','a','s','Path2D',source('presets/ink-mandala'));
- class Path {moveTo(x,y){this.radius=Math.hypot(x,y)}lineTo(){}closePath(){}addPath(){}}
- function render(fps,hit,reducedMotion=false){
-  const rings=new Map(),s={};
-  const ctx={fillRect(){},translate(){},save(){},rotate(){},restore(){},fill(){},
-    stroke(path){if(path.radius)rings.set(path,path.radius)}};
-  const p={width:700,height:700,drawingContext:ctx};
-  for(let i=0;i<=fps*.5;i++){
-   rings.clear();
-   draw(p,{dt:1/fps,analysisDt:1/fps,presetParams:{model:128},rhythm:{onset:i?0:hit},reducedMotion},s,Path);
-  }
-  return Array.from(rings.values());
- }
- const delta=fps=>{
-  const base=render(fps,0);
-  assert.deepEqual(render(fps,1,true),base);
-  return render(fps,1).map((x,i)=>x-base[i]);
- };
- const slow=delta(24),fast=delta(60);
- assert.equal(slow.length,12);
- assert.ok(slow[1]>10&&slow[11]<.01);
- slow.forEach((v,i)=>assert.ok(Math.abs(v-fast[i])<1e-6));
-});
-
 test('Mirrors share one attack, ignore sustained energy and respect reduced motion',()=>{
  const api={};
  new Function('window',source('kaleido-folds'))(api);

@@ -2,7 +2,7 @@
 // can own different scenes, but neither ever has more than one pending draw.
 self.window=self;
 const version=self.location.search;
-importScripts('./music-window.js'+version,'./shader-finish.js'+version,'./shader-studio.js'+version);
+importScripts('./stage-color.js'+version,'./music-window.js'+version,'./shader-finish.js'+version,'./shader-studio.js'+version);
 let geometryReady=false,wireReady=false,sandReady=false;
 const scenes=new Map();
 let output;
@@ -58,7 +58,7 @@ self.onmessage=async({data})=>{
   if(shader.contextLost)throw Error('WebGL context lost');
   if(!output)throw Error('Frame unavailable');
   const bitmap=output.transferToImageBitmap();
-  self.postMessage({id,op,bitmap,...shader.details?.(),filter:shader.screenFilter,cpu:performance.now()-started,gpu:shader.gpuFrameMs},[bitmap]);
+  self.postMessage({id,op,bitmap,colorOutput:output.colorOutput,colorInternal:output.colorInternal,colorCurve:output.colorCurve,...shader.details?.(),filter:shader.screenFilter,cpu:performance.now()-started,gpu:shader.gpuFrameMs},[bitmap]);
  }catch(error){
   if(op==='open')scenes.delete(id);
   // An invalid edit should leave the currently playing scene untouched.

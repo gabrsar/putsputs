@@ -5,7 +5,7 @@
 // WebGL geometry pass for the tunnel and first-person flight instruments.
 if(!s.iris){
   const canvas=typeof document==='undefined'?new OffscreenCanvas(1,1):document.createElement('canvas');
-  const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:true});
+  const gl=canvas.getContext('webgl2',{alpha:true,antialias:false,depth:true});
   if(!gl)throw Error('WebGL 2 indisponível.');
   const vertex=`#version 300 es
 layout(location=0) in vec3 position;
@@ -806,7 +806,7 @@ void main(){
     gl.enable(gl.DEPTH_TEST);
     gl.depthFunc(gl.LEQUAL);
     gl.enable(gl.BLEND);
-    gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+    gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);
     gl.drawArrays(gl.TRIANGLES,0,used/stride);
     gl.disable(gl.BLEND);
     gl.disable(gl.DEPTH_TEST);

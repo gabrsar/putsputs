@@ -3,25 +3,6 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const code=file=>fs.readFileSync(require.resolve('../'+file),'utf8');
 
-test('A split nib travels into the mandala, without changing the twelve main contours',()=>{
- const draw=new Function('p','a','s','Path2D',code('presets/ink-mandala.js'));
- class Path{moveTo(x,y){this.tip=x}lineTo(){}closePath(){}addPath(){}}
- function frame(brush,reducedMotion=false){
-  const tips=[],rings=[];
-  const ctx={fillRect(){},translate(){},save(){},rotate(){},restore(){},fill(){},
-   stroke(path){if(path.tip)(this.strokeStyle.startsWith('rgba(219,')?tips:rings).push(path.tip)}};
-  draw({width:700,height:700,drawingContext:ctx},{dt:0,reducedMotion},{brush},Path);
-  return {tips,rings};
- }
- const start=frame(0),opening=frame(1.5),open=frame(Math.PI);
- assert.equal(start.rings.length,12);
- assert.equal(start.tips.length,0);
- assert.ok(opening.tips.length>0&&opening.tips.length<12);
- assert.equal(open.tips.length,12);
- assert.deepEqual(open.rings,start.rings);
- assert.deepEqual(frame(Math.PI,true),start);
-});
-
 test('Constant audio still changes pen pressure, with a stable reduced-motion alternative',()=>{
  const create=new Function('document',code('ink-sheet.js')+';return createInkSheet');
  function play(reducedMotion){

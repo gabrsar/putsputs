@@ -666,3 +666,18 @@ test('an out-of-band signal has an RMS level but no usable spectral location', (
   for (const key of ['centroid', 'bass', 'rolloff85', 'shares', 'portions', 'pitch'])
     assert.equal(f[key], null, key);
 });
+
+test('Reprise retains PCM peaks and the dominant FFT bin for the same analysis row', () => {
+  const samples = tone(4*N, 50, .5);
+  const row = read(rate, samples).rows[5];
+  assert.equal(row.wave.length, H/8);
+  assert.equal(row.peakHz, 50*rate/N);
+  const start = Math.round(row.start*rate);
+  for (let i = 0; i < H; i += 8) {
+    const loudest = samples.subarray(start+i, start+i+8).reduce((a,b) => Math.abs(a) >= Math.abs(b) ? a : b);
+    assert.equal(row.wave[i/8], Math.round(127*loudest));
+  }
+  const quiet = read(rate, new Float32Array(4*N)).rows[5];
+  assert.equal(quiet.peakHz, null);
+  assert.ok(quiet.wave.every(x => x === 0));
+});

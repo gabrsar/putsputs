@@ -1,13 +1,14 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
+const modeSource=fs.readFileSync(require.resolve('../preset-modes.js'),'utf8');
 const source=fs.readFileSync(require.resolve('../preset-settings.js'),'utf8');
 const section=source.slice(source.indexOf(' const meters='),source.indexOf(' const variations='));
 const {models,layouts,modelOptions,restoreModel}=new Function(section+';return {models,layouts,modelOptions,restoreModel}')();
 const options=(key,record)=>modelOptions(key,models[key].slice(1),record,false);
 
 test('Factory parameters are bounded, link-aware and independent of Travessia styling',()=>{
- const definitions=source.slice(source.indexOf(' const slider='),source.indexOf(' function refreshFilter'));
+ const definitions=modeSource+source.slice(source.indexOf(' const slider='),source.indexOf(' function refreshFilter'));
  const sceneSettings=source.slice(source.indexOf(' const worlds='),source.indexOf(' // Named choices are variants by default.'));
  const binding=source.slice(source.indexOf(' function bind('),source.indexOf(' const defaultTint='));
  const key='file:presets/fabrica.js',saved={[key]:{factory:{bots:.5},edits:{}}};
@@ -101,7 +102,7 @@ test('Camera and material have independent defaults in Menger',()=>{
 
 test('Odyssey effect switches default on and preserve the saved visor and camera',()=>{
  const key='file:presets/relativistic-odyssey.js';
- const definitions=source.slice(source.indexOf(' const slider='),source.indexOf(' function refreshFilter'));
+ const definitions=modeSource+source.slice(source.indexOf(' const slider='),source.indexOf(' function refreshFilter'));
  const binding=source.slice(source.indexOf(' function bind('),source.indexOf(' const defaultTint='));
  const saved={};
  const bind=new Function('saved','stageLook',definitions+binding+';return bind')(saved,{style:0,levels:{}});
@@ -135,7 +136,7 @@ test('Odyssey keeps legacy cabin links outside the five journeys',()=>{
 
 test('Odyssey keeps the metric independent of styling and supports overriding Ergosphere spin',()=>{
  const key='file:presets/relativistic-odyssey.js';
- const definitions=source.slice(source.indexOf(' const slider='),source.indexOf(' function refreshFilter'));
+ const definitions=modeSource+source.slice(source.indexOf(' const slider='),source.indexOf(' function refreshFilter'));
  const binding=source.slice(source.indexOf(' function bind('),source.indexOf(' const defaultTint='));
  const saved={[key]:{model:5,edits:{}}};
  const {bind,limitPartner}=new Function('saved','stageLook',definitions+binding+';return {bind,limitPartner}')(saved,{style:2,levels:{}});
@@ -150,7 +151,7 @@ test('Odyssey keeps the metric independent of styling and supports overriding Er
 });
 
 test('Style, intensity and common edits carry across presets',()=>{
- const definitions=source.slice(source.indexOf(' const slider='),source.indexOf(' function refreshFilter'));
+ const definitions=modeSource+source.slice(source.indexOf(' const slider='),source.indexOf(' function refreshFilter'));
  const binding=source.slice(source.indexOf(' function bind('),source.indexOf(' const defaultTint='));
  const stageLook={style:0,levels:{}};
  const bind=new Function('saved','stageLook',definitions+binding+';return bind')({},stageLook);
@@ -194,7 +195,7 @@ test('Storm restores the old weather, including a cloud-only sky and flashes wit
 });
 
 test('Shuffle picks one look on load and keeps it until the next selection',()=>{
- const definitions=source.slice(source.indexOf(' const slider='),source.indexOf(' function refreshFilter'));
+ const definitions=modeSource+source.slice(source.indexOf(' const slider='),source.indexOf(' function refreshFilter'));
  const binding=source.slice(source.indexOf(' function bind('),source.indexOf(' const defaultTint='));
  const stageLook={style:0};
  const key='file:presets/polar-loom.js';
@@ -220,7 +221,7 @@ test('Shuffle warms only the next eligible preset and waits for the fixed bounda
  const features={revision:1,db:-15,shape:[0,1]};
  const context={
   performance:{now:()=>now},window:{navigator:{connection:{}}},a:{features},select:{value:'file:a'},
-  library:['file:a','file:b','file:c'],entryValue:value=>value,included:()=>true,available:()=>true,
+  library:['file:a','file:b','file:c'],entryValue:value=>value,included:()=>true,inDeck:()=>true,slot:value=>value,available:()=>true,
   getCode:async value=>value,MilkDrop:{isPreset:()=>false},ShaderStudio:{isShader:()=>true},
   StageRenderer:{warm:code=>hints.push([now,code])},
   matchMedia:()=>({matches:false}),CustomEvent:class{},setInterval:(fn,ms)=>timers.set(ms,fn),
@@ -272,7 +273,7 @@ test('Card previews keep stage settings intact until a variant is selected',()=>
 });
 
 test('style interruption preserves the current hue and speed and lands exactly on target',()=>{
- const definitions=source.slice(source.indexOf(' const slider='),source.indexOf(' function refreshFilter'));
+ const definitions=modeSource+source.slice(source.indexOf(' const slider='),source.indexOf(' function refreshFilter'));
  const binding=source.slice(source.indexOf(' function bind('),source.indexOf(' const defaultTint='));
  let tick,now=0;
  const stageLook={style:0,levels:{},edits:{0:{hue:170},1:{hue:-170}}};

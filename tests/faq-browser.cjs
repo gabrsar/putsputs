@@ -47,7 +47,7 @@ const url = 'http://localhost:7777/';
     await page.click('#about-toggle');
     const faq = page.locator('.about-faq');
     const questions = faq.locator('summary');
-    assert.equal(await questions.count(), 17);
+    assert.equal(await questions.count(), 18);
     assert.equal(await faq.locator('details[open]').count(), 0);
     await page.click('#faq-jump');
     assert.equal(await page.evaluate(() => document.activeElement.id), 'faq-title');
@@ -57,6 +57,11 @@ const url = 'http://localhost:7777/';
     assert(await faq.locator('details').first().evaluate(q => q.open));
     await page.keyboard.press('Space');
     assert.equal(await faq.locator('details[open]').count(), 0);
+
+    const display = faq.locator('details').filter({hasText: 'HDR'});
+    await display.locator('summary').click();
+    assert(await display.locator('p').isVisible());
+    await display.locator('summary').click();
 
     await questions.nth(1).click();
     await faq.locator('[data-faq-sound]').click();
@@ -90,7 +95,7 @@ const url = 'http://localhost:7777/';
       for (const language of ['en','es','zh-CN','hi','ar','pt-BR']) {
         await page.selectOption('#language-select', language);
         const texts = await questions.allTextContents();
-        assert.equal(new Set(texts).size, 17);
+        assert.equal(new Set(texts).size, 18);
         if (language === 'pt-BR') assert.deepEqual(texts, original);
         else assert(texts.every((text, i) => text !== original[i]), 'Missing FAQ translation in ' + language);
         assert.equal(await page.getAttribute('html','dir'), language === 'ar' ? 'rtl' : 'ltr');
@@ -119,7 +124,7 @@ const url = 'http://localhost:7777/';
     assert.equal(new URL(page.url()).searchParams.get('preset'), 'fft-playground');
     assert.equal(new URL(page.url()).searchParams.get('visual-speed'), '0.8');
     assert.deepEqual(errors, []);
-    console.log('FAQ passed: keyboard, 17 questions, 6 languages, 2 layouts, links, manifest and simulated install offers.');
+    console.log('FAQ passed: keyboard, 18 questions, 6 languages, 2 layouts, links, manifest and simulated install offers.');
   } finally {
     await context.close();
   }

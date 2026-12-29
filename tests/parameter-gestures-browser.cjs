@@ -94,13 +94,13 @@ if(dir)fs.mkdirSync(dir,{recursive:true});
    assert.equal(await read('vortexQ18Gain'),25);assert.equal(await read('vortexGain'),1);
    await page.waitForFunction(()=>MilkDrop.liveControls.get(a.presetParams)?.frame?.puts_vortexQ16Gain===-145);
    results.vortex=await read('vortexQ16Gain');
-   await open('motion-study-02');
+   await open('motion-study-13');
    await search.fill('Arranjo');
    const selector=root.locator('[data-group="uniform:Arranjo"] .cs-sweep button');
    await selector.first().waitFor();
    await selector.first().scrollIntoViewIfNeeded();
    const seen=[];
-   for(const n of [1,2,0,2]){
+   for(const n of [1,0,1]){
     const b=await selector.nth(n).boundingBox();
     await pointer(seen.length?'Move':'Start',b.x+b.width/2,b.y+b.height/2);
     await page.waitForFunction(n=>a.presetParams['uniform:Arranjo']===n,n,{timeout:1800});
@@ -108,7 +108,7 @@ if(dir)fs.mkdirSync(dir,{recursive:true});
     seen.push(await read('uniform:Arranjo'));
    }
    await pointer('End');
-   assert.deepEqual(seen,[1,2,0,2]);assert.equal(await read('uniform:Arranjo'),2);
+   assert.deepEqual(seen,[1,0,1]);assert.equal(await read('uniform:Arranjo'),1);
    await undo();assert.equal(await read('uniform:Arranjo'),0);
    results.selector=seen;
    await open('asas-de-luz');

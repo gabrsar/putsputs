@@ -68,6 +68,7 @@ Toque para ouvir e fixar.|Tap to listen and select.|轻触试听并选定。|स
 Tamanho em 3 min|Size for 3 min|3 分钟的文件大小|3 मिनट का फ़ाइल आकार|Tamaño para 3 min|الحجم لمدة 3 دقائق
 Limite do player|Player limit|播放器上限|प्लेयर की सीमा|Límite del reproductor|حدّ المشغّل
 níveis|levels|级|स्तर|niveles|مستويات
+Níveis|Levels|电平|स्तर|Niveles|المستويات
 Personalizado|Custom|自定义|कस्टम|Personalizado|مخصّص
 Neutro|Flat|平直|फ़्लैट|Plano|مسطّح
 Balanço|Balance|平衡|संतुलन|Balance|التوازن
@@ -357,6 +358,52 @@ Pulso da música|Musical pulse|音乐的脉搏|संगीत की ताल|
 Cada batida pode conter vários ataques. Os riscos em cobre mostram onde eles caem.|Each beat can contain several attacks. The copper marks show where they land.|一拍里可以有多次起音。铜色短线标出它们出现的位置。|एक बीट में कई आघात हो सकते हैं। ताँबे के रंग के निशान उनकी जगह दिखाते हैं।|Cada pulso puede contener varios ataques. Las marcas cobrizas señalan dónde caen.|قد تتضمن كل نبضة عدة بدايات صوتية. وتبيّن العلامات النحاسية مواضعها.
 À procura do pulso|Looking for the beat|寻找节拍|बीट की तलाश|Buscando el pulso|البحث عن النبض
 O andamento depende de uma repetição estável. Um ataque isolado não basta.|Tempo needs a steady pattern. One attack is not enough.|速度需要稳定的重复规律才能确定，仅一次起音还不够。|टेम्पो के लिए नियमित दोहराव चाहिए। एक अकेला आघात काफ़ी नहीं है।|El tempo depende de una repetición estable. Un ataque aislado no basta.|تعتمد سرعة الإيقاع على تكرار منتظم. ولا تكفي بداية صوتية واحدة.
+A onda mostra o sinal da música neste instante.|The waveform shows the music signal at this instant.|波形显示音乐此刻的信号。|तरंग इस क्षण संगीत का सिग्नल दिखाती है।|La onda muestra la señal de la música en este instante.|يعرض شكل الموجة إشارة الموسيقى في هذه اللحظة.
+A FFT mede a energia de cada frequência da música.|The FFT measures the energy of each frequency in the music.|FFT 测量音乐中每个频率的能量。|FFT संगीत की हर आवृत्ति की ऊर्जा मापता है।|La FFT mide la energía de cada frecuencia de la música.|يقيس تحويل فورييه السريع طاقة كل تردد في الموسيقى.
+O relevo guarda os últimos cinco segundos do espectro.|The relief stores the last five seconds of the spectrum.|地形图保存频谱最近五秒的数据。|यह उभरा हुआ दृश्य स्पेक्ट्रम के पिछले पाँच सेकंड सहेजता है।|El relieve conserva los últimos cinco segundos del espectro.|يحفظ التضاريس آخر خمس ثوانٍ من الطيف.
+Energia por faixa|Energy by band|各频段能量|बैंड के अनुसार ऊर्जा|Energía por banda|الطاقة حسب النطاق
+Faixa dominante|Dominant band|主导频段|प्रमुख बैंड|Banda dominante|النطاق السائد
+Amostras e bits|Samples and bits|采样与位深|सैंपल और बिट|Muestras y bits|العينات والبتات
+Voltar à faixa|Back to track|返回曲目|ट्रैक पर लौटें|Volver a la pista|العودة إلى المقطوعة
+Sinal da faixa|Track signal|曲目信号|ट्रैक सिग्नल|Señal de la pista|إشارة المقطوعة
+Nível máximo|Peak level|峰值电平|अधिकतम स्तर|Nivel máximo|مستوى الذروة
+Margem até 0 dBFS|Headroom to 0 dBFS|距 0 dBFS 的余量|0 dBFS तक का हेडरूम|Margen hasta 0 dBFS|الهامش حتى 0 dBFS
+Taxa média|Average bitrate|平均比特率|औसत बिटरेट|Tasa media|معدل البت المتوسط
+Tamanho do arquivo|File size|文件大小|फ़ाइल का आकार|Tamaño del archivo|حجم الملف
+Formato|Format|格式|फ़ॉर्मैट|Formato|التنسيق
+Dados da fonte indisponíveis|Source data unavailable|源数据不可用|स्रोत डेटा उपलब्ध नहीं है|Datos de la fuente no disponibles|بيانات المصدر غير متاحة
+Sinal recebido|Received signal|接收信号|प्राप्त सिग्नल|Señal recibida|الإشارة المستقبلة
+Original|Original|原始|मूल|Original|الأصلي
+Comparar formatos|Compare formats|比较格式|फ़ॉर्मैट की तुलना करें|Comparar formatos|مقارنة التنسيقات
+Detalhes do arquivo|File details|文件详情|फ़ाइल का विवरण|Detalles del archivo|تفاصيل الملف
+Sem sinal|No signal|无信号|कोई सिग्नल नहीं|Sin señal|لا توجد إشارة
+Mono|Mono|单声道|मोनो|Mono|أحادي
+Energia|Energy|能量|ऊर्जा|Energía|الطاقة
+Tempo por batida|Time per beat|每拍时长|प्रति बीट समय|Tiempo por pulso|الزمن لكل نبضة
+Na soma mono, os dois lados tocam o mesmo sinal.|In mono sum, both sides play the same signal.|单声道合成时，左右两侧播放相同信号。|मोनो सम में दोनों तरफ़ एक ही सिग्नल बजता है।|En la suma mono, ambos lados reproducen la misma señal.|في الجمع الأحادي، يصدر الجانبان الإشارة نفسها.
+Os canais ocupam lados opostos. No centro, ouça o que muda entre eles.|The channels occupy opposite sides. In the center, hear what changes between them.|两个声道分居两侧。居中聆听它们之间的差异。|चैनल विपरीत तरफ़ हैं। बीच में सुनें कि उनमें क्या बदलता है।|Los canales ocupan lados opuestos. En el centro, escucha lo que cambia entre ellos.|تشغل القناتان جانبين متقابلين. استمع في الوسط إلى ما يختلف بينهما.
+Picos e volume|Peaks and loudness|峰值与响度|पीक और लाउडनेस|Picos y volumen|القمم وعلو الصوت
+Ritmo dos ataques|Attack rhythm|起音节奏|अटैक की लय|Ritmo de los ataques|إيقاع الهجمات
+Tamanho|Size|大小|आकार|Tamaño|الحجم
+Ponto atual|Current point|当前位置|वर्तमान बिंदु|Punto actual|النقطة الحالية
+Nos últimos 5 s|Over the last 5 s|最近 5 秒|पिछले 5 सेकंड में|En los últimos 5 s|خلال آخر 5 ثوانٍ
+Amostras/s|Samples/s|采样/秒|सैंपल/सेकंड|Muestras/s|عينة/ثانية
+Canal único|Single channel|单声道|एकल चैनल|Canal único|قناة واحدة
+Este gráfico mostra a energia de graves, médios e agudos no trecho em reprodução.|This chart shows the energy of bass, mids, and treble in the playing segment.|此图显示正在播放片段中低音、中音和高音的能量。|यह ग्राफ़ चल रहे हिस्से में बास, मिड और ट्रेबल की ऊर्जा दिखाता है।|Este gráfico muestra la energía de graves, medios y agudos en el fragmento que se reproduce.|يعرض هذا الرسم طاقة الترددات المنخفضة والمتوسطة والعالية في المقطع الجاري تشغيله.
+Mais agudos|More treble|更多高音|ज़्यादा ट्रेबल|Más agudos|ترددات عالية أكثر
+Menos agudos|Less treble|更少高音|कम ट्रेबल|Menos agudos|ترددات عالية أقل
+Ouvir em 8 bits|Listen at 8-bit|以 8 位聆听|8-बिट में सुनें|Escuchar en 8 bits|استمع بدقة 8 بت
+Ouvir em 8 kHz|Listen at 8 kHz|以 8 kHz 聆听|8 kHz पर सुनें|Escuchar a 8 kHz|استمع بتردد 8 كيلوهرتز
+Pico da faixa|Track peak|曲目峰值|ट्रैक पीक|Pico de la pista|ذروة المقطوعة
+Somente a parte comum aos dois canais fica no centro.|Only the part common to both channels stays in the center.|只有两个声道共有的部分留在中央。|केवल दोनों चैनलों का साझा हिस्सा बीच में रहता है।|Solo la parte común a ambos canales queda en el centro.|يبقى في الوسط الجزء المشترك بين القناتين فقط.
+Um canal|One channel|一个声道|एक चैनल|Un canal|قناة واحدة
+Dois canais|Two channels|两个声道|दो चैनल|Dos canales|قناتان
+Música em reprodução|Music playing|正在播放的音乐|चलता संगीत|Música en reproducción|الموسيقى قيد التشغيل
+Frequências dominantes|Dominant frequencies|主导频率|प्रमुख आवृत्तियाँ|Frecuencias dominantes|الترددات السائدة
+Intervalo entre batidas|Time between beats|拍间间隔|बीट्स के बीच का अंतराल|Intervalo entre pulsos|الفاصل بين النبضات
+Como o áudio é gravado|How audio is recorded|音频如何录制|ऑडियो कैसे रिकॉर्ड होता है|Cómo se graba el audio|كيفية تسجيل الصوت
+Detalhe|Detail|详情|विवरण|Detalle|التفصيل
+Deslize para comparar|Slide to compare|滑动以比较|तुलना के लिए स्लाइड करें|Desliza para comparar|اسحب للمقارنة
 `.trim().split('\n').map(line=>{const cells=line.split('|');return [cells[0],cells];}));
  const locale=()=>window.PutsI18n?.language||'pt-BR';
  const t=source=>rows.get(source)?.[languages.indexOf(locale())]??source;

@@ -73,14 +73,15 @@ async function skipToHome(page,expected){
    assert.equal(await intro(page),undefined);
    const synthetic=()=>page.waitForFunction(()=>mode==='demo'&&$('synthetic').ariaCurrent==='true'&&a.level>0&&!media&&!context);
    await synthetic();
-   const saved=JSON.stringify({kind:'example',key:'pulso-v11',volume:.4});
+   const saved=JSON.stringify({kind:'synthetic',volume:.23,paused:true});
    await page.evaluate(state=>{
     document.cookie='putsputs-intro-v1=done; Path=/';
     localStorage.setItem('putsputs-playback-v1',state);
    },saved);
    await page.goto(url+'?preset=fft-playground',{waitUntil:'domcontentloaded'});
-   await synthetic();
-   assert.equal(await page.evaluate(()=>localStorage.getItem('putsputs-playback-v1')),saved);
+   await page.waitForFunction(()=>window.avsPlayer?.visualPaused && $('synthetic').ariaCurrent==='true');
+   assert.equal(await page.inputValue('#music-volume'),'23');
+   assert.ok(await page.evaluate(()=>!context&&!media));
   });
   await visit(browser,{query:'?audio=auto'},async page=>{
    await expectWelcome(page);

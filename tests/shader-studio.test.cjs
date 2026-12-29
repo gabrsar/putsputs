@@ -29,6 +29,76 @@ test('stereo traces keep signed channels, absolute sample peaks and a mono fallb
   for(let i=0;i<mono.length;i+=2)assert.equal(mono[i],mono[i+1]);
 });
 
+test('high resolution traces preserve detail and two seconds of peak history',()=>{
+  const run=studio.createStereoTrace(64);
+  const waveform=Float32Array.from({length:780},(_,i)=>i%24<12?.7:-.7);
+  const frame={waveform,sampleRate:48750,analysisDt:1/32};
+  const row=run(frame);
+  assert.equal(row.length,65*4);
+  for(let j=0;j<=64;j++)assert.ok(Math.abs(row[4*j]-(j%2?-.7:.7))<1e-5);
+  waveform.fill(0);
+  for(let i=0;i<64;i++)run(frame);
+  assert.ok(row[64*4+2]>.69);
+  run(frame);
+  assert.equal(row[64*4+2],0);
+});
+
+const bridgeSettings={audioAmount:.72,trackParticles:1,trackHeadOffset:0,trackHeadWobble:0,trackHeadRate:1};
+test('only the tip writes new movement and the tail retains recorded positions',()=>{
+  const flow=studio.createBridgeFlow();
+  const tick=(steadyTime,level)=>flow({steadyTime,level,presetParams:{model:1}},bridgeSettings);
+  tick(0,0);
+  const {line}=tick(.1,1);
+  const recorded=line.slice(4,8),tip=line.slice(0,4);
+  tick(.15,0);
+  assert.deepEqual(line.slice(4,8),recorded);
+  assert.notDeepEqual(line.slice(0,4),tip);
+  tick(.2,0);
+  assert.deepEqual(line.slice(8,12),recorded);
+  const frozen=line.slice();
+  tick(.2,1);
+  assert.deepEqual(line,frozen);
+  for(let i=3;i<=100;i++)tick(i/10,0);
+  assert.ok(line[96*4+3]<recorded[3]);
+});
+
+test('bridge effects are independent of count and period edits keep the tip in place',()=>{
+  for(const model of [0,1]){
+    const flow=studio.createBridgeFlow(),settings={...bridgeSettings,trackPeriod:28,trackPeriod2:21};
+    const tick=t=>flow({steadyTime:t,presetParams:{model}},settings);
+    const {dual,coil,line}=tick(0);
+    assert.equal(dual,model===1);
+    assert.equal(coil,false);
+    const start=line.slice();
+    for(let i=1;i<=28;i++){
+      tick(i);
+      if(i===21&&dual)assert.ok(Math.abs(line[388]-start[388])<1e-6);
+    }
+    assert.ok(Math.abs(line[0]-start[0])<1e-6);
+    if(dual)assert.ok(Math.abs(line[388]-start[388])>.1);
+    const before=line.slice();
+    settings.trackPeriod=16;settings.trackPeriod2=32;settings.trackCoil=1;
+    assert.equal(tick(28).coil,true);
+    assert.deepEqual(line,before);
+  }
+});
+
+test('bridge releases leave hot segments and keep moving after the attack',()=>{
+  const flow=studio.createBridgeFlow();
+  const tick=(time,level,model=0)=>flow({time,level,presetParams:{model}},bridgeSettings);
+  const {drops,motion}=tick(0,.16);
+  assert.ok(motion.every(x=>x===0));
+  for(let j=1;j<=7;j++)tick(j*.14,1);
+  const velocities=Array.from(motion).filter((_,i)=>i%4===1);
+  assert.ok(velocities.some(v=>v<0)&&velocities.some(v=>v>0));
+  const origin=drops.slice(0,4),drift=motion.slice(0,4);
+  tick(1,0);
+  assert.deepEqual(drops.slice(0,4),origin);
+  assert.deepEqual(motion.slice(0,4),drift);
+  tick(1,0,1);
+  assert.ok(motion.every(x=>x===0));
+});
+
 test('dynamic hues follow element IDs or a private sequence for each scene',()=>{
   const palette=studio.createElementPalette();
   const frame={seed:1337,presetParams:{dynamicColor:false}};
@@ -129,4 +199,21 @@ test('background compilation waits for completion before checking link status',a
   ready=true;
   poll();
   await assert.rejects(result,/link failed/);
+});
+
+test('flight history keeps recorded bends fixed through attacks, pauses and skipped frames',()=>{
+  const sample=studio.createFlightHistory();
+  sample(0,[0,0,0,0]);
+  const before=sample(.174,[0,1,.4,.8]).slice();
+  const after=sample(.273,[0,0,1,0]).slice();
+  for(let j=1;j<=30;j++){
+    const prev=j*4,next=(j+2)*4;
+    assert.deepEqual(after.slice(next,next+3),before.slice(prev,prev+3));
+    assert.ok(Math.abs((.273-after[next+3])-(.174-before[prev+3]))<1e-6);
+  }
+  assert.deepEqual(sample(.273,[0,1,0,1]),after);
+  for(const time of [0,5]){
+    const reset=sample(time,[0,0,0,0]);
+    for(let j=0;j<=32;j++)assert.deepEqual(Array.from(reset.slice(4*j,4*j+3)),[0,0,0]);
+  }
 });

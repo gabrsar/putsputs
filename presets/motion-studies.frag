@@ -1,11 +1,5 @@
 #version 300 es
 precision highp float;
-uniform float motionVortexAmp; // @slider -6 6 0.01 0.84
-uniform float motionVortexFreq; // @slider -12 20 0.1 2.6
-uniform float motionVortexRate; // @slider -8 8 0.1 0.75
-uniform float motionRosetteRate; // @slider -2 2 0.01 0.12
-uniform float motionRosetteSway; // @slider -2.25 3.75 0.01 0.6
-uniform float motionRosetteSwayRate; // @slider -4 4 0.01 0.34
 uniform float gasStartRadius; // @slider -2 3.6 0.01 0.77
 uniform float gasVignette; // @slider -2.25 3.75 0.01 0.47
 uniform float steelFineTwistAmp; // @slider -4 4 0.01 0.36
@@ -23,7 +17,6 @@ uniform float laserFarBlur; // @slider -0.09 0.15 0.001 0.015
 uniform float laserNearBlur; // @slider -0.09 0.15 0.001 0.013
 uniform float laserFogFade; // @slider -4.5 7.5 0.01 0.7
 uniform float laserBeamGain; // @slider -0.015 0.025 0.0001 0.00265
-uniform float electricFallSway; // @slider -0.48 0.48 0.001 0.023
 uniform float beamBurstFade; // @slider -6 10 0.1 1.25
 uniform float beamLengthDecay; // @slider -1.5 2.5 0.01 0.25
 uniform float beamLengthBoost; // @slider -7.5 12.5 0.1 1.7
@@ -41,8 +34,6 @@ uniform float lightCueGrowth; // @slider -1.35 2.25 0.01 0.37
 uniform float tapeChromaRipple; // @slider -0.8 0.8 0.01 0.061
 uniform float tapeChromaRippleFreq; // @slider -48 80 0.1 13
 uniform float tapeCarrierGain; // @slider -0.3 0.5 0.001 0.05
-uniform float prismTwistRate; // @slider -12 12 0.1 1.17
-uniform float prismTwistDepth; // @slider -8 8 0.1 0.84
 uniform float fieldTwistAmp; // @slider -1.6 1.6 0.01 0.16
 uniform float goldSweepWobble; // @slider -0.8 0.8 0.01 0.057
 uniform float goldMainReflect; // @slider -1.2 2 0.01 0.32
@@ -59,14 +50,10 @@ uniform sampler2D iAudio;
 uniform vec4 iLook;
 uniform vec3 iBands;
 uniform float iBandAdvance[18];
-uniform vec4 iPulseTint; // dominant frequency RGB + attack envelope
 uniform vec4 iStrikes[2]; // age, strength, position, dominant band
 uniform float espessura; // @slider 0.45 2 0.01 1
 uniform float audioAmount; // @slider 0 1 0.01 0.72
-// @choices Arranjo Original | Vórtice | Rosácea
-uniform float Arranjo; // @slider 0 2 1 0
 uniform float sceneZoom; // @slider 0.65 1.8 0.01 1
-uniform float pulseColor; // @slider 0 1 0.01 1
 uniform float bassScale; // @slider 0 3 0.05 1
 uniform float midSwing; // @slider -3 3 0.05 1
 out vec4 color;
@@ -1193,75 +1180,6 @@ vec3 scene11(vec2 p) {
   return bg + 1.-exp(-rgb) + (hash(gl_FragCoord.xy)-.5)*.012;
 }
 
-// ── 12 · Color Falls ──
-// Silk drawn over a rounded edge. A ray through the curtain maps back to a
-// single ordered fibre coordinate, including the foreshortened part on the floor.
-float s12flare(float y, float hinge, float radius) {
-  float d=y-hinge;
-  return .029*y+2.98*(d+sqrt(d*d+radius*radius));
-}
-
-vec3 scene12(vec2 p) {
-  float y=.5-.5*p.y;
-  float x=.5*p.x;
-  float clock=.64*t;
-  float axis=.011*sin(clock*.56)+.009*sin(clock*.91+1.8);
-  float base=.772+electricFallSway*sin(clock*.83);
-  float slope=1.+.048*low;
-  float guess=(x-axis)/(1.+slope*s12flare(y,base,.14));
-  float hinge=base+.038*sin(8.1*guess+.6*clock+2.6)+.019*sin(12.7*guess-.36*clock+1.);
-  float radius=.115+.023*sin(5.6*guess-.5*clock+3.4);
-  float flare=slope*s12flare(y,hinge,radius);
-  float u=(x-axis-.011*y*sin(guess*9.+clock*.5))/(1.+flare);
-  float fibre=66.*u+.33*sin(u*33.+.31*clock)+.19*sin(u*72.+.4);
-  float footprint=max(.0001,length(vec2(dFdx(fibre),dFdy(fibre))));
-
-  // Integrate distance along the fall and bend rather than restarting the
-  // phase at the floor. Place most chord samples around the changing tangent.
-  float bend=clamp(hinge-.21,0.,y), arc=bend;
-  vec2 last=vec2(s12flare(bend,hinge,radius)*u*slope,bend);
-  for(int j=1;j<=5;j++) {
-    float h=mix(bend,y,float(j)*.2);
-    vec2 k=vec2(s12flare(h,hinge,radius)*u*slope,h);
-    arc+=length(k-last);
-    last=k;
-  }
-
-  vec3 rgb=vec3(.026,.009,.092);
-  float shimmer=band(.37);
-  for(int j=-3;j<=3;j++) {
-    float id=floor(fibre+.5)+float(j);
-    float r=hash(vec2(id,81.2)), a=hash(vec2(27.4,id)), b=hash(vec2(id,-4.2));
-    float d=abs(fibre-id-.77*(r-.5));
-    float width=(.059+.088*b*b)*espessura;
-    float aa=.029+.53*footprint;
-    float core=(1.-smoothstep(max(0.,width-aa),width+aa,d))*min(1.,1.52*width/aa);
-    float glow=bell(d/(width*2.35)), air=bell(d/(width*8.3));
-    float phase=arc*(.66+.53*r)-clock*(.59+.26*a)+6.7*b;
-    float glint=bell((fract(phase*.64+.3*a)-.51)*8.);
-    float tip=fract(phase);
-    float body=smoothstep(.0,.21,tip)*(1.-smoothstep(.94,1.,tip));
-    float flash=bell((tip-.87)*8.);
-    float power=(.22+.65*a+.21*b*b)*(.09+body*(.74+.66*flash)+.20*glint);
-    power*=1.-smoothstep(2.55,3.46,abs(fibre-id));
-    power*=1.+.18*smoothstep(.5,.91,y)+(.28*mid+.31*shimmer)*r+.18*high*flash;
-    float warm=.60*sin(id*.47-1.3)+.33*sin(id*.82+1.)+.43*sin(id*.178+2.7);
-    float red=smoothstep(.13,.5,warm+1.68*(r-.54));
-    vec3 tint=mix(vec3(.25,.51,1.),vec3(.045,1.14,1.),a);
-    tint=mix(tint,vec3(.77,.29,1.),smoothstep(.64,1.,b));
-    tint=mix(tint,mix(vec3(1.,.23,.12),vec3(1.,.89,.4),b),red);
-    vec3 halo=mix(vec3(.122,.116,.556),vec3(.735,.059,.096),red);
-    float bright=sq(sq(a))*(.74+flash);
-    tint=elementColor(id,tint);
-    halo=elementColor(id,halo)*(dynamicColors()?.56:1.);
-    vec3 glass=mix(tint,vec3(1.,.9,1.),.26*b*b);
-    rgb+=power*(core*(glass+.19*bright)+halo*(.40*glow+.166*air)*(1.+bright));
-    rgb+=.118*glow*tint*power;
-    rgb+=vec3(.225,.032,.196)*air*power*smoothstep(.1,.52,abs(u))*smoothstep(.45,.94,y);
-  }
-  return clamp(rgb,0.,1.);
-}
-
 // ── 13 · Serpents ──
 // A collision-free ring on the 19 by 11 grid. Each agent keeps a moving
 // interval on the ring. Inverse indices locate the nearby edges in O(1).
@@ -1390,7 +1308,7 @@ vec3 s14Silk(vec3 normal, float u, float v, vec2 p, float slope, float twist, fl
   float flash=bell(5.4*(normal.x+.8*normal.y+.37*sin(2.2*u+i)));
   return mix(body,vec3(1.,.94,1.),.41*pearl)+vec3(.065,.08,.13)*flash;
 }
-// Each onset sends a soft reflection across the backdrop and the silk.
+// Each onset sends a soft reflection across the silk.
 float s14Echo(vec4 hit, float x){
   float center=3.2*(hit.z-.5);
   float front=abs(x-center)-3.8*hit.x;
@@ -1405,7 +1323,7 @@ vec3 scene14(vec2 p){
   float kick=audioAmount*hit.y*exp(-9.*hit.x)*(1.-step(.5,hit.w));
   float wash=pulse(2.1*sweep+.38*t);
   vec3 velvet=mix(vec3(.12,.034,.24),vec3(.018,.13,.24),wash);
-  vec3 col=vec3(.006,.005,.018)+velvet*(.12+.19*mid+.22*low+.56*echo)*bell(.6*p.y);
+  vec3 col=vec3(.006,.005,.018)+velvet*.12*bell(.6*p.y);
   for(int k=0;k<11;k++){
     float i=float(k)-5.;
     float bend=cy-.049*i+.123*sin(2.87*i+.48*t+.83);
@@ -2019,87 +1937,6 @@ vec3 scene20(vec2 p){
   return clamp(rgb,0.,1.);
 }
 
-// ── 21 · Blue Fans ──
-// The two openings share a ruled surface. As each successive wire changes
-// slope, its tangent slips a little farther down the foreground fold.
-vec3 scene21(vec2 p){
-  float aspect=iResolution.x/iResolution.y;
-  // Rotate in equal units on both axes so the fans can cross every edge.
-  float scale=378./min(1.,aspect);
-  float pixel=2.*scale/iResolution.y;
-  vec2 pivot=vec2(.24*sin(.52*t-.57)+.08*sin(1.24*t),
-                  .21*sin(.79*t)+.09*sin(1.57*t+.8));
-  float angle=.51*t+.68*sin(.78*t)+.29*sin(1.49*t+.5)
-             +.14*low*sin(1.85*t);
-  vec2 q=rot(-angle)*(p*vec2(1.,-1.)-pivot*vec2(aspect,1.))*scale;
-  float swell=pulse(.63*t+.68*sin(.29*t));
-  float twist=sin(prismTwistRate*t+prismTwistDepth*sin(.48*t));
-  float x=q.x;
-  float r=x/760.;
-  // The two arms lead and trail independently, blending across the hinge.
-  float arm=tanh(3.8*r);
-  float bend=sin(4.7*r-1.63*t)+.43*sin(7.9*r+1.07*t);
-  float swing=arm*(126.+62.*mid)*sin(1.32*t+.8*twist);
-  float y=q.y-r*(105.*twist+swing+(52.+88.*mid)*bend);
-  float lobe=exp2(-sq(y/260.));
-  float violet=pulse(.47*t+2.6*r+1.);
-  vec3 bg=vec3(.002,.008,.042)+mix(vec3(.004,.068,.14),vec3(.062,.019,.15),violet)
-          *lobe*(.22+abs(r)*(.64+.49*low));
-  float phase=.274*t+.115*sin(1.57*t)+.082;
-  float gate=sin(8.7*r+1.52*t);
-  float spread=.67+.49*swell+.14*sin(1.91*t+.4)+.36*low;
-  spread+=.32*sq(sin(angle))+.16*arm*sin(1.67*t);
-  float curl=.34+1.08*pulse(.81*t+1.9)+.35*low;
-  float sweep=sin(2.21*t+.72*sin(.73*t));
-  float focus=exp2(-sq(x/109.));
-  vec3 energy=vec3(0.);
-  float opacity=0.;
-  for(int i=0;i<36;i++){
-    float u=float(i)/35., v=u*u, w=v*v;
-    float slope=(-.7184+u*(1.4106+.0496*u))*spread;
-    slope+=(.037+.055*mid)*sin(5.6*u+1.32*t);
-    float fold=-75.19*u+50.81*v+66.85*w+66.34*w*w+14.75*w*w*w*v;
-    fold=fold*curl+(19.+21.*mid)*sin(6.28*u-1.64*t+2.6*r)
-         +41.*twist*(2.*u-1.);
-    float d=abs(y-fold-slope*x);
-    if(d>70.) continue;
-
-    // Travelling troughs open gaps along the wires as well as across them.
-    float wave=u-phase+.138*r+.041*gate+.035*sin(5.*u-3.6*r+1.2*t);
-    float glint=.56+.41*cos(10.8*wave-2.05)+.23*cos(17.3*wave+4.2*r+1.1*t)
-                 +.12*sin(28.*wave-5.*r-.62*t);
-    float nearEdge=smoothstep(.65,1.,u);
-    float strength=smoothstep(.03,.87,glint+.09*nearEdge);
-    float rim=pulse(3.3*t+2.8*r-12.*(1.-u));
-    strength=max(strength,nearEdge*(.68+.32*rim));
-    strength*=1.-.68*smoothstep(.36,.92,r)*smoothstep(.2,.93,cos(20.*u-2.6*r-1.5*t));
-    // A narrow crest moves along the fan, lighting adjacent strands in sequence.
-    float crest=bell((r-1.1*sweep+.46*(u-.5))/(.077+.075*high));
-    strength=mix(strength,1.,crest*(.54+.44*high));
-    float depth=.19+.81*strength;
-    float width=(1.32+1.36*v+4.2*w*w+.60*w)*espessura;
-    width*=mix(.18,1.,strength)*(.94+.26*low+.37*crest);
-    float blur=.96+1.47*w+.31*focus;
-    float sigma=sqrt(sq(blur)+sq(pixel)*.08333*(1.+sq(slope)));
-    float aa=sigma*1.88;
-    float core=smoothstep(-aa,aa,width-d)-smoothstep(-aa,aa,-width-d);
-    float halo=bell(d/(2.1+width*1.38))*.073+bell(d/(11.+width))*.013;
-    float lum=(core+halo*(1.-smoothstep(49.,70.,d)))*depth*(.95+.08*focus+.11*mid);
-    vec3 hue=mix(vec3(.37,.79,1.),vec3(.57,.695,1.),smoothstep(-.34,.3,r));
-    hue+=vec3(.072,.089,0.)*v+vec3(.096,.085,0.)*focus;
-    hue-=vec3(.21,.10,0.)*smoothstep(.58,1.05,r)*(1.-v);
-    float tint=pulse(4.1*u+2.4*r-.87*t);
-    hue=mix(hue,vec3(.12,.96,1.),.74*tint*(1.-violet));
-    hue=mix(hue,vec3(.76,.36,1.),violet*(.23+.54*tint));
-    hue=mix(hue,vec3(.89,1.,1.),crest*(.45+.46*high));
-    hue=elementColor(float(i),hue);
-    energy+=lum*hue*(1.+crest*(.28+.61*high));
-    opacity+=lum;
-  }
-  float transmittance=1./sqrt(1.+.82*opacity*opacity);
-  return bg+energy*transmittance*(1.19+.27*smoothstep(1.,6.,opacity));
-}
-
 // ── 22 · Polyhedra ──
 // Three shutters on the same spinning light sculpture.
 vec2 s22Project(vec3 v){return v.xy/max(.16,1.-v.z);}
@@ -2276,11 +2113,6 @@ vec3 scene23(vec2 p) {
   float air=(iBandAdvance[14]+iBandAdvance[15]+iBandAdvance[16]+iBandAdvance[17])/4.;
   float phase=.46*t+.08*sin(.47*t)+.14*bass;
   float twist=.32*t+.17*body;
-  bool vortex=Arranjo>.5 && Arranjo<1.5;
-  if(Arranjo>1.5){
-    float sector=abs(mod(atan(p.y,p.x+1e-6)+.12*t,TAU/6.)-TAU/12.);
-    p=length(p)*rot(.6*sin(.34*t))*vec2(cos(sector),sin(sector));
-  }
   vec2 uv=p/vec2(scale,.69+.31*scale);
   vec2 axis=normalize(vec2(1.,.37));
   vec2 q=uv+vec2(1.78,.817);
@@ -2291,8 +2123,8 @@ vec3 scene23(vec2 p) {
   vec3 bg=vec3(.003,.032,.009)+vec3(.006,.056,.014)*smoothstep(-2.,1.,p.x);
   bg+=s23Dust(x,y,phase+.12*air,bands.z,pixel);
   if(x<.03 || abs(y)>.426*x+.057) return bg;
-  float d=vortex?.49:.46;
-  float braid=vortex?.82:.39;
+  float d=.46;
+  float braid=.39;
   vec3 light=vec3(0.);
   float size=.00163*espessura;
   float width2=size*size+.28*pixel*pixel;
@@ -2316,8 +2148,8 @@ vec3 scene23(vec2 p) {
     vec2 s=(x+d*vec2(root,-root))/g;
     vec2 radius=s*r;
     // The strands orbit the original diagonal spine. Group their phases
-    // loosely into two intertwined strands, tighter in the vortex arrangement.
-    k=mix(k,vortex?7.45:5.5,braid);
+    // loosely into two intertwined strands.
+    k=mix(k,5.5,braid);
     float start=(h-.5)*(6.28-.40*a);
     start=mix(start,sign(start)*TAU*.25,braid);
     float sway=(fieldTwistAmp+.16*midSwing*bands.y)*sin(twist+TAU*c);
@@ -2539,8 +2371,9 @@ vec3 scene27(vec2 p){
   float warm=smoothstep(.0,.35,low-.87*high);
   vec3 white=mix(vec3(.42,.14,.025),vec3(.04,.16,.44),warm);
   vec3 tube=mix(vec3(.20,.47,.235),vec3(.26,.37,.16),warm);
-  vec3 haze=mix(vec3(.078,.28,.54),vec3(.52,.232,.054),warm);
-  vec3 air=mix(vec3(.017,.132,.268),vec3(.28,.097,.02),warm);
+  // Only the tubes change temperature. Keep the atmosphere and floor cool.
+  vec3 haze=vec3(.078,.28,.54);
+  vec3 air=vec3(.017,.132,.268);
   float thickness=sqrt(espessura);
   float framing=min(1.,iResolution.x/(1.56*iResolution.y));
   p/=framing;
@@ -2585,7 +2418,7 @@ vec3 scene27(vec2 p){
   if(p.y<0.){
     float grain=hash(floor(gl_FragCoord.xy))-.5;
     float ground=smoothstep(0.,.23,-p.y);
-    result+=mix(vec3(.003,.007,.014),vec3(.015,.008,.003),warm)*ground;
+    result+=vec3(.003,.007,.014)*ground;
     result*=1.+grain*.07*ground;
   }
   return result;
@@ -2594,28 +2427,17 @@ vec3 scene27(vec2 p){
 // The study number in links and the panel starts at 01. Internally PutsPuts
 // stores a zero-based model. Each branch is uniform across the frame.
 vec3 study(int model,vec2 p){
-  if(model==1)return scene02(p);
-  if(model==2)return scene03(p);
-  if(model==4)return scene05(p);
   if(model==5)return scene06(p);
-  if(model==6)return scene07(p);
   if(model==7)return scene08(p);
-  if(model==8)return scene09(p);
   if(model==10)return scene11(p);
-  if(model==11)return scene12(p);
   if(model==12)return scene13(p);
   if(model==13)return scene14(p);
   if(model==14)return scene15(p);
-  if(model==15)return scene16(p);
-  if(model==16)return scene17(p);
-  if(model==17)return scene18(p);
-  if(model==19)return scene20(p);
-  if(model==20)return scene21(p);
   if(model==21)return scene22(p);
   if(model==24)return scene25(p);
   if(model==25)return scene26(p);
   if(model==26)return scene27(p);
-  return scene01(p);
+  return scene05(p);
 }
 
 void main(){
@@ -2626,30 +2448,14 @@ void main(){
   high=iLook.w*audioAmount;
   vec2 p=(gl_FragCoord.xy-.5*iResolution.xy)*px;
   p /= sceneZoom;
-  // Keep the braid on its own axis and preserve the dye of each fibre.
   int model=int(iLook.x+.5);
-  if(model==22){
-    color=vec4(scene23(p),1.);
-    return;
-  }
   vec3 sound=iLook.yzw*audioAmount;
   float radius=length(p);
   p*=1.-.078*bassScale*sound.x;
   float turn=.055*midSwing*sound.y;
-  if(Arranjo>.5 && Arranjo<1.5)turn+=motionVortexAmp*sin(motionVortexFreq*radius-motionVortexRate*iTime);
-  else if(Arranjo>1.5){
-    float sector=abs(mod(atan(p.y,p.x+1e-6)+motionRosetteRate*iTime,1.047198)-.523599);
-    p=radius*(1.-.078*bassScale*sound.x)*vec2(cos(sector),sin(sector));
-    turn+=motionRosetteSway*sin(motionRosetteSwayRate*iTime);
-  }
   p=mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*p;
   color=vec4(clamp(study(model,p),0.,1.),1.);
   vec3 lit=max(color.rgb,vec3(0.));
   float gleam=max(lit.r,max(lit.g,lit.b));
-  if(!dynamicColors() && Arranjo>.5 && Arranjo<1.5)lit=.23*lit+.77*gleam*mix(vec3(.08,.49,.72),vec3(.95,1.,1.),gleam);
-  else if(!dynamicColors() && Arranjo>1.5)lit=.32*lit+.68*gleam*mix(vec3(.72,.08,.43),vec3(1.,.76,.42),gleam);
-  color.rgb=lit+sound.z*gleam*(1.-lit)*.36;
-  float pulseLight=gleam;
-  float tintWeight=pulseColor*audioAmount*iPulseTint.a*smoothstep(.025,.52,pulseLight);
-  if(!dynamicColors())color.rgb=mix(color.rgb,iPulseTint.rgb*pulseLight,tintWeight);
+  color.rgb=lit;
 }

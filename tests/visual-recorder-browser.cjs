@@ -121,7 +121,18 @@ function assertProgressiveMp4(bytes,expectedSeconds){
    if(renderer==='worker')assert(await page.locator('#stage [data-renderer=worker]').count());
    await page.setInputFiles('#upload','assets/audio/stream.mp3');
    await page.waitForFunction(()=>mode==='live'&&a.level>.001);
-   assert(await record.evaluate(el=>el.parentElement.nextElementSibling.id==='track-picker'&&el.getBoundingClientRect().right<=innerWidth));
+   const deckActions=page.locator('#deck-actions');
+   const deckMore=page.locator('#deck-more');
+   const stop=page.locator('#record-stop');
+   if(mobile){
+    assert(await deckActions.isHidden());
+    await deckMore.click();
+    await deckActions.waitFor({state:'visible'});
+    assert.equal(await deckMore.getAttribute('aria-expanded'),'true');
+    assert(await deckActions.locator('#record-visual').isVisible());
+   }else{
+    assert(await record.evaluate(el=>el.parentElement.nextElementSibling.id==='track-picker'&&el.getBoundingClientRect().right<=innerWidth));
+   }
    if(renderer==='worker'){
     await page.click('#full');
     await page.waitForSelector('#fullscreen-audio #record-visual');
@@ -151,7 +162,21 @@ function assertProgressiveMp4(bytes,expectedSeconds){
    await record.click();
    await page.waitForFunction(()=>document.querySelector('#record-time').textContent==='00:01');
    assert.equal(await record.getAttribute('aria-pressed'),'true');
-   assert(await record.evaluate(el=>{const timer=document.getElementById('record-stop');const a=timer.getBoundingClientRect(),b=el.getBoundingClientRect();return timer.nextElementSibling===el&&a.width>0&&a.right<=b.left&&Math.abs(a.y-b.y)<2;}));
+   if(mobile){
+    assert(await deckActions.isHidden());
+    assert.equal(await deckMore.getAttribute('aria-expanded'),'false');
+    assert(await record.isHidden());
+    assert(await stop.isVisible());
+    assert(await stop.evaluate(el=>{
+     const picker=document.getElementById('track-picker');
+     const a=el.getBoundingClientRect(),b=picker.getBoundingClientRect();
+     return !el.closest('#deck-actions')&&el.parentElement.nextElementSibling===picker&&
+      a.left>=0&&a.right<=b.left&&b.right<=innerWidth&&a.top>=0&&a.bottom<=innerHeight&&
+      a.top<b.bottom&&b.top<a.bottom;
+    }),'Stop must stay visible beside the track picker with the deck menu closed');
+   }else{
+    assert(await record.evaluate(el=>{const timer=document.getElementById('record-stop');const a=timer.getBoundingClientRect(),b=el.getBoundingClientRect();return timer.nextElementSibling===el&&a.width>0&&a.right<=b.left&&Math.abs(a.y-b.y)<2;}));
+   }
    assert.equal(await record.getAttribute('aria-label'),'Parar e baixar '+format);
    assert.equal(await page.locator('#record-stop').getAttribute('aria-label'),'Parar e baixar '+format);
    // Run past Chrome's first keyframe interval and also test genuinely short clips.

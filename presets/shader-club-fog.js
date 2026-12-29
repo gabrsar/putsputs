@@ -142,11 +142,95 @@ void main(){
 }
 `;
 
+const roomGeometry=`
+// Projector and observer use exactly the same first-hit test. Units are
+// metres. Parameter t=1 reaches the supplied endpoint for a segment ray.
+float blockHit(vec3 o,vec3 inv,vec3 centre,vec3 halfSize){
+ vec3 mid=(centre-o)*inv,r=halfSize*abs(inv);
+ vec3 lo=mid-r,hi=mid+r;
+ float enter=max(lo.x,max(lo.y,lo.z)),leave=min(hi.x,min(hi.y,hi.z));
+ return leave>max(enter,0.)?max(enter,0.):1e4;
+}
+float sight(vec3 o,vec3 d){
+ vec3 signD=mix(vec3(-1.),vec3(1.),greaterThanEqual(d,vec3(0.)));
+ vec3 inv=signD/max(abs(d),vec3(1e-7));
+ vec3 t=(vec3(0.,4.5,6.)+signD*vec3(10.,4.5,10.)-o)*inv;
+ float hit=min(t.x,min(t.y,t.z));
+ // Stage riser, console, support columns, speaker stacks and the deep
+ // returns either side of the recessed projection surface.
+ hit=min(hit,blockHit(o,inv,vec3(0.,.56,14.5),vec3(10.,.56,1.5)));
+ hit=min(hit,blockHit(o,inv,vec3(0.,1.48,14.87),vec3(3.6,.36,1.13)));
+ for(int i=0;i<2;i++){
+  float s=i==0?-1.:1.;
+  hit=min(hit,blockHit(o,inv,vec3(6.5*s,4.5,8.4),vec3(.24,4.5,.35)));
+  hit=min(hit,blockHit(o,inv,vec3(6.4*s,2.21,13.94),vec3(.8,1.09,.76)));
+  hit=min(hit,blockHit(o,inv,vec3(7.4*s,4.5,15.35),vec3(2.6,4.5,.65)));
+ }
+ // The truss is open between the steel members.
+ float tz=(11.9-o.z)*inv.z;
+ if(tz>0.&&tz<hit){
+  vec2 q=o.xy+tz*d.xy;
+  float y=q.y-7.24;
+  float brace=abs(abs(fract(q.x*.8)-.5)*1.12-.28-y);
+  if(abs(y)<.32&&(abs(abs(y)-.275)<.037||brace<.021))hit=tz;
+ }
+ return hit;
+}
+`;
+const slideGeometry=`
+// The virtual slide is spanned by (1,0,pan) and (0,1,pitch). Its image
+// is in scanner coordinates, independent of the camera and room depth.
+uniform vec3 projector;  // aperture
+uniform vec4 partner;    // receiving aperture and its share during a relay
+uniform vec3 slide;      // centre XY on z=16, image radius
+uniform vec2 tilt;
+vec3 scanDirection(vec2 uv){
+ vec2 xy=(uv-vec2(0.,.09))*slide.z;
+ return vec3(slide.xy+xy,16.+dot(tilt,xy))-projector;
+}
+`;
+const mistSource=`
+// The drawing pass and the concert beams sample the same moving air in
+// metres, before projection. Components: time, room haze, age, signed jet.
+uniform vec4 iMist;
+uniform sampler2D iFlow,iAir;
+float roomMist(vec3 pos,float residual){
+ vec4 air=textureLod(iAir,.5+.5*(pos.xy-vec2(0.,4.5))/vec2(11.,5.),0.);
+ vec2 drift=vec2(-.031,.014)*iMist.x;
+ vec2 q=vec2(pos.x+.27*pos.y,pos.z+.66*pos.y)*.135+drift+.12*(air.xy-.5);
+ q+=.24*(textureLod(iFlow,q*.55-drift*.64,0.).rg-.5);
+ vec4 n=textureLod(iFlow,q,0.);
+ vec4 fine=textureLod(iFlow,2.71*q-.27*drift+.12*n.rg,0.);
+ float cloud=smoothstep(.22,.81,.65*n.b+.35*fine.b);
+ float vein=1.-smoothstep(0.,.046,abs(.72*n.a+.28*fine.b-.5));
+ // A bank rolls out of a wing, rises, spreads and breaks up. The
+ // advected eddies disturb its boundary as well as its translucency.
+ float age=iMist.z;
+ vec3 centre=vec3(sign(iMist.w)*(5.1-10.4*age),.92+4.4*age,11.7-3.6*age);
+ vec3 scale=vec3(1.8,1.08,2.2)+vec3(4.6,2.7,3.7)*age;
+ vec3 d=(pos-centre)/scale+.53*(n.rgb-.5)+.22*(air.xyz-.5);
+ float bank=abs(iMist.w)*exp(-dot(d,d));
+ float detail=.13+.92*cloud*cloud+.21*vein+.36*air.z;
+ return detail*(residual+iMist.y+bank*2.35);
+}
+// An observer behind a wall projector sees much less scattered light
+// than one looking back towards the aperture. Ink is resolved separately.
+float scanScatter(vec3 point,vec3 source,vec3 eye){
+ vec3 beam=point-source,view=eye-point;
+ float angle=dot(beam,view)*inversesqrt(max(.0001,dot(beam,beam)*dot(view,view)));
+ float density=roomMist(point,0.);
+ return (.55+.42*max(0.,angle))*min(2.2,density);
+}
+`;
+const fixtureScale=.54;
 const fragment=`#version 300 es
 precision highp float;
 precision highp sampler2D;
 ${geometry}
-uniform sampler2D iFlow,iAir;
+${roomGeometry}
+${slideGeometry}
+uniform bool iBlack;
+${mistSource}
 uniform vec4 iDrive,iStrip[4];
 uniform vec4 iBlankL,iBlankR;
 float strip(float n){
@@ -167,7 +251,12 @@ const vec3 blue=vec3(.018,.052,1.);
 float px,aspect,clock;
 bool option(int mask){return (int(iLook.x)&mask)!=0;}
 float sq(float x){return x*x;}
-float mistGain(){return (option(1)?1.6:1.)*iFogTuning.x;}
+float mistGain(){
+ float gain=(option(1)?1.6:1.)*iFogTuning.x;
+ // The older planar cues use the room envelope, without a world depth.
+ float level=iMist.y+.48*abs(iMist.w);
+ return gain*(iCue.x>=10.?1.:iCue.x==7.?.62*level:.91+.48*level);
+}
 float grain(vec2 p){return fract(52.9829189*fract(dot(p,vec2(.06711056,.00583715))));}
 vec2 turn(vec2 p,float theta){
  float c=cos(theta),s=sin(theta);
@@ -225,9 +314,8 @@ float line(float d,float w){
 vec3 lens(vec2 q,vec3 tint){
  float d=length(q);
  float glow=.013/(d+.009)*exp(-3.6*d)+.60*exp(-48.*d);
- float streak=exp(-abs(q.x)*7.-abs(q.y)*410.);
- return tint*(1.8*glow+.48*streak)+mix(tint,vec3(1.),.72)*
-        (5.*line(d,.006)+.74*exp(-160.*d)+.76*streak);
+ // Soft circular aperture. Only an actual camera crossing gets a flare.
+ return tint*(1.8*glow)+mix(tint,vec3(1.),.72)*(5.*line(d,.006)+.74*exp(-160.*d));
 }
 // Clip the segment from each individual laser to this point against the
 // rotating faces. Only light past a hit is blocked. Other emitters can fill it.
@@ -410,22 +498,24 @@ vec3 fan(vec2 p,vec2 src,vec4 motor,vec3 tint,float count,vec4 blank){
  float pass=mix(1.,transmission(lane,radius*angle,blank),open);
  return intercept(source+c*pass,p,src,tint,pass)*motor.w;
 }
+vec3 eyePos,viewRay,surfaceHit;
+float farHit;
 // The ceiling is parameterized by ray slope and height. Every point on one
 // ray belongs to the same letter, so we only visit that letter's strokes.
 uniform vec4 iStroke[80]; // eight slots of ten line segments, in scan order
 uniform vec2 iInterval[80]; // normalized start and inverse duration
-vec3 lettering(vec2 p,vec2 src,vec3 tint){
+vec3 lettering(vec2 p,vec2 src,vec3 tint,bool contact){
  vec2 q=p-src;
  float pitch=iMotor.x,depth=iMotor.y,cap=iMotor.z;
  float size=iRight.x,progress=iRight.y,head=iRight.z;
- vec3 source=lens(q,tint);
+ vec3 source=contact?vec3(0.):lens(q,tint);
  if(q.y<=.002||q.y>depth+cap+.17)return source;
  float unit=pitch*q.y/depth;
  float column=q.x/unit+.5*size;
  float slot=clamp(floor(column),0.,size-1.);
  float x=column-slot-.5;
  if(abs(x)>.66)return source;
- float dist=10.,sheet=0.,ridge=10.,spark=10.,guide=10.;
+ float dist=10.,sheet=0.,ridge=10.,guide=10.;
  int first=int(slot)*10;
  for(int j=0;j<10;j++){
   int id=first+j;
@@ -452,7 +542,6 @@ vec3 lettering(vec2 p,vec2 src,vec3 tint){
   float write=(head-timing.x)*timing.y;
   if(write>=0.&&write<1.){
    vec2 tip=mix(u,v,write/max(.00001,trace));
-   spark=length(q-tip);
    guide=length(q-tip*clamp(dot(q,tip)/dot(tip,tip),0.,1.));
   }
  }
@@ -467,15 +556,15 @@ vec3 lettering(vec2 p,vec2 src,vec3 tint){
  float width=clamp(pitch*.019,.0026,.0075);
  float halo=.62*exp(-dist/(width*2.4))+.16*exp(-dist/(width*6.));
  vec3 ink=mix(tint,vec3(1.),.67)*line(dist,width)*3.6+tint*halo;
- ink+=mix(tint,vec3(1.),.74)*(2.+iAccent.z)*exp(-spark/(width*2.8));
- return intercept(source+air,p,src,tint)+ink;
+ float revisit=iRight.z<0.?1.:.82+.18*cos(6.283*(column/size-iRight.z));
+ return source+revisit*(contact?ink:air);
 }
 // A shaped run keeps ligatures, combining marks and connected letters on
 // one plane. Each texture column belongs to one ray from the aperture.
 uniform sampler2D iScript;
-vec3 scriptLight(vec2 p,vec2 src,vec3 tint){
+vec3 scriptLight(vec2 p,vec2 src,vec3 tint,bool contact){
  vec2 q=p-src;
- vec3 source=lens(q,tint);
+ vec3 source=contact?vec3(0.):lens(q,tint);
  float span=abs(iMotor.x),base=iMotor.y,h=iMotor.z;
  if(q.y<=.001||q.y>base+h+.06)return source;
  float unit=span*q.y/(base+.5*h);
@@ -494,15 +583,46 @@ vec3 scriptLight(vec2 p,vec2 src,vec3 tint){
  float scan=line((lane-iRight.z)*unit,.003);
  vec3 air=tint*haze*glyph.g*(.55+.48*strip(lane)+scan*3.);
  vec3 ink=mix(tint,vec3(1.),.58)*stroke*2.35+tint*glyph.a*plane*.68;
- float spark=scan*exp(-abs(uv.y-glyph.b)*h*80.)*step(.002,glyph.b);
- return intercept(source+visible*air,p,src,tint)+visible*(ink+ice*spark*2.);
+ float revisit=iRight.z<0.?1.:.82+.18*cos(6.283*(lane-iRight.z));
+ return source+visible*revisit*(contact?ink:air);
+}
+// Reuse the shaped glyph runs and their reading direction. The original
+// lettering basis is a reference view of the ceiling at y=9. A point on
+// another face receives the ray aiming through that same ceiling point.
+vec2 referenceView(vec3 point){
+ return 1.27*(point.xy-vec2(0.,2.65))/max(.01,point.z)-vec2(0.,.22);
+}
+vec3 ceilingWriting(vec2 src,vec3 tint){
+ const float z=6.8;
+ vec3 lamp=vec3(src.x*z/1.27,2.65+(src.y+.22)*z/1.27,z);
+ vec3 ray=surfaceHit-lamp;
+ vec3 c=vec3(0.);
+ if(ray.y>.001&&sight(lamp,ray)>.9999){
+  vec3 target=lamp+ray*((9.-lamp.y)/ray.y);
+  if(target.z>0.){
+   vec2 mark=referenceView(target);
+   c=iRight.x==0.?scriptLight(mark,src,tint,true):lettering(mark,src,tint,true);
+  }
+ }
+ // The haze is a fan from the aperture up to the centre of the line.
+ // Clip it at the nearest solid, independently of the surface lettering.
+ float slope=.69;
+ float t=(z+slope*(eyePos.y-lamp.y))/(viewRay.z-slope*viewRay.y);
+ if(t>0.&&t<farHit){
+  vec3 point=eyePos+t*viewRay;
+  if(sight(lamp,point-lamp)>.9999){
+   vec2 uv=referenceView(point);
+   c+=iRight.x==0.?scriptLight(uv,src,tint,false):lettering(uv,src,tint,false);
+  }
+ }
+ return c;
 }
 vec3 writing(vec2 p){
- float base=min(aspect*.42,.73)*abs(iMotor.w);
+ float base=min(aspect*.42,.46)*abs(iMotor.w);
  vec2 src=vec2(base*sign(iMotor.w),-.48);
  vec3 tint=mix(aqua,vec3(.06,.91,1.),.42);
  vec3 c=vec3(0.);
- if(iRight.w>.001)c=(iRight.x==0.?scriptLight(p,src,tint):lettering(p,src,tint))*iRight.w;
+ if(iRight.w>.001)c=ceilingWriting(src,tint)*iRight.w;
  // A faint glow at both lenses bridges the shutter change.
  c+=.12*(lens(p-vec2(base,-.48),tint)+lens(p-vec2(-base,-.48),tint));
  if(iLeft.w>.001){
@@ -762,45 +882,532 @@ vec3 battery(vec2 p){
 }
 
 uniform sampler2D iDrawing;
-vec3 scanShow(vec2 p,int cue){
- vec2 src=iMotor.xy,tip=iMotor.zw;
- // The mask uses two mirrored scanners. Keep the room and occluders
- // in world coordinates, even when the artwork is exactly symmetric.
- vec2 uv=p;
- if(cue==10){
-  uv.x=abs(p.x);
-  if(p.x<0.){src.x=-src.x;tip.x=-tip.x;}
- }
- // The small gallery cards otherwise sample between strokes and turn
- // continuous outlines into dots. Resolve their footprint before bloom.
- vec2 coord=uv/vec2(3.,2.)+.5;
- vec4 image=textureLod(iDrawing,coord,0.);
- if(iResolution.y<480.){
-  vec2 stepUV=px/vec2(9.,6.);
-  for(int y=-1;y<=1;y++)for(int x=-1;x<=1;x++){
-   if(x!=0||y!=0)image+=textureLod(iDrawing,coord+vec2(x,y)*stepUV,0.);
+// World space in metres. The camera looks into +Z. Projector rays and
+// camera rays share the same opaque room, including the two support posts.
+uniform float iFocal;
+uniform vec4 iView;      // dolly, yaw, pitch, white stage light
+uniform vec4 iBank[12];  // per scanner: xyz + power, aim + spread, hue + teeth
+uniform vec4 iGlass;     // axis contact, image xy, decay of the optical ghost
+uniform vec3 iWash;
+uniform vec4 iStrobe;    // outer truss, inner truss, stage edge, spacing
+uniform sampler2D iTrace;
+uniform float iDecay;
+vec2 cameraPoint(vec3 v){
+ vec3 q=v-eyePos;
+ q.xz=turn(q.xz,-iView.y);
+ return iFocal*q.xy/max(.05,q.z)-vec2(0.,iView.z);
+}
+float seam(float d,float w){return 1.-smoothstep(w,w+.018+px*5.,abs(d));}
+float repeatBar(float p,float period){return abs(fract(p/period+.5)-.5)*period;}
+// The pivot carries the weight. Fast mirror deflections inside the head
+// scan the image about this axis, without spinning the entire enclosure.
+bool onRig=false;
+void fixture(inout vec3 room,vec3 port,vec3 axis,vec3 gel,float power,bool hanging){
+ float unit=${fixtureScale}*(iCue.x==9.?clamp(.42*aspect,.39,1.):1.);
+ vec3 hub=port-.38*unit*axis;
+ float t=(hub.z-eyePos.z)/viewRay.z;
+ vec2 delta=eyePos.xy+t*viewRay.xy-hub.xy;
+ if(t<=0.||abs(delta.x)>.78*(1.+abs(viewRay.x/viewRay.z)))return;
+ float accent=max(iStrobe.x,max(iStrobe.y,iStrobe.z));
+ vec3 steel=vec3(.007,.009,.013)+iWash*.009+vec3(.042)*iView.w+vec3(.28)*accent;
+ float glow=min(1.,power);
+ vec3 edge=steel+gel*(.025*glow);
+ // The upright and its pivot collar do not tilt with the head.
+ vec3 offset=(eyePos-hub)/unit;
+ vec3 inv=1./(viewRay+vec3(1e-7));
+ float mountDir=hanging?-1.:1.;
+ float span=(hanging?9.-hub.y:hub.y)/unit;
+ if(delta.y*mountDir<.32&&abs(delta.x)<.36+.3*abs(viewRay.x/viewRay.z)&&span>.2){
+  float shaft=blockHit(offset,inv,vec3(0.,(-.5*span-.10)*mountDir,0.),vec3(.105,.5*span-.10,.105));
+  float collar=blockHit(offset,inv,vec3(0.,-.37*mountDir,0.),vec3(.30,.043,.249));
+  float foot=blockHit(offset,inv,vec3(0.,(.038-span)*mountDir,0.),vec3(.30,.038,.26));
+  float mount=min(foot,min(shaft,collar));
+  if(mount*unit<farHit){
+   vec3 v=offset+mount*viewRay;
+   float strip=1.-smoothstep(.005,.022,abs(abs(v.x)-.082));
+   if(mount==foot)room=steel*(.14+.36*smoothstep(.05,.075,v.y*mountDir+span));
+   else room=shaft<collar?steel*(.19+.55*strip):edge*(.19+.63*smoothstep(-.358,-.33,v.y*mountDir));
+   farHit=mount*unit;onRig=true;
   }
-  image/=9.;
-  image.rg*=1.+.86*(1.-smoothstep(108.,360.,iResolution.y));
  }
+ if(abs(delta.y)>.72*(1.+abs(viewRay.y/viewRay.z)))return;
+ vec3 right=normalize(vec3(axis.z,0.,-axis.x)),up=cross(axis,right);
+ mat3 local=transpose(mat3(right,up,axis));
+ vec3 origin=local*offset,ray=local*viewRay;
+ vec3 size=vec3(.325,.223,.38);
+ // Yoke spins in azimuth with the head, but stays vertical during tilt.
+ vec3 level=vec3(-right.z,0.,right.x);
+ vec3 ro=vec3(origin.x,offset.y*mountDir,dot(level,offset));
+ vec3 rd=1./(vec3(ray.x,viewRay.y*mountDir,dot(level,viewRay))+vec3(1e-7));
+ float fork=blockHit(ro,rd,vec3(0.,-.312,0.),vec3(.369,.026,.076));
+ for(int i=0;i<2;i++){
+  fork=min(fork,blockHit(ro,rd,vec3(i==0?-.345:.345,-.119,0.),vec3(.025,.19,.069)));
+ }
+ if(fork*unit<farHit){
+  vec3 q=ro+fork/rd;
+  float bolt=length(vec2(q.y,q.z));
+  room=steel*(.32+.62*smoothstep(.05,.07,abs(q.z))+.92*(1.-smoothstep(.023,.045,bolt)));
+  farHit=fork*unit;onRig=true;
+ }
+ float entry=blockHit(origin,1./(ray+vec3(1e-7)),vec3(0.),size);
+ if(entry*unit>=farHit)return;
+ vec3 q=origin+entry*ray;
+ vec3 gap=size-abs(q);
+ bool face=gap.z<.0001,side=gap.x<.0001;
+ vec2 uv=face?q.xy:side?q.zy:q.xz;
+ vec2 border=face?gap.xy:side?gap.zy:gap.xz;
+ float bevel=1.-smoothstep(.002,max(.023,.84*px*t),min(border.x,border.y));
+ vec3 c=steel*(face?.29:side?.51:q.y>0.?.89:.2);
+ c+=edge*(.26+.43*glow)*smoothstep(.03,.38,q.z);
+ float screw=1.-smoothstep(.009,.018,length(border-vec2(.032)));
+ if(face&&q.z>0.){
+  float r=length(uv);
+  c*=.23+.77*smoothstep(.137,.154,r);
+  c+=steel*(1.-smoothstep(.002,.012,abs(r-.122)));
+  c+=gel*(.002+.14*glow)*(1.-smoothstep(.0,.021,abs(r-.082)));
+  c+=gel*glow*exp(-r*r*290.)*1.32;
+ }else{
+  // Fin stack, recessed fan grille and a single shutter indicator.
+  float vent=(1.-smoothstep(.009,.022,repeatBar(uv.x,.049)))*smoothstep(.042,.06,border.x);
+  vent*=1.-smoothstep(.16,.34,px*t*5.);
+  c*=1.-.85*vent*(1.-smoothstep(.091,.118,abs(uv.y)));
+  if(face){
+   float r=length(uv-vec2(.217,-.156));
+   c+=gel*.09*glow*(1.-smoothstep(.008,.021,r));
+   c+=edge*.47*(1.-smoothstep(.002,.014,abs(uv.y-.145)));
+   float panel=1.-smoothstep(.0,.009,max(abs(uv.x+.14)-.108,abs(uv.y+.152)-.026));
+   c=mix(c,vec3(.002,.006,.011)+edge*.24*strip(uv.x*4.+1.),panel);
+  }else{
+   c+=gel*glow*(.009+.02*bevel)*smoothstep(-.2,.37,q.z);
+  }
+ }
+ if(side){
+  float axle=length(uv);
+  c=mix(c,steel*(.18+.75*seam(axle-.057,.003)),1.-smoothstep(.071,.085,axle));
+ }
+ room=c+edge*(.76*bevel+.96*screw);
+ farHit=entry*unit;onRig=true;
+}
+void rig(inout vec3 room){
+ // Nothing in the floor or stage racks reaches above this sightline.
+ if(viewRay.y>.14*viewRay.z)return;
+ for(int i=0;i<4;i++){
+  vec4 port=iBank[i*3],gel=iBank[i*3+2];
+  vec3 axis=normalize(vec3(0.,4.61,i<2?0.:16.)-port.xyz);
+  fixture(room,port.xyz,axis,gel.rgb,port.w,false);
+ }
+}
+// The dedicated presets specify apertures in a rotating stage plane.
+// Recover each camera ray before mounting that projector in the room.
+void stageRig(inout vec3 room,int cue){
+ int count=cue==9?8:cue==1||cue==6||cue==7?2:cue==4?3:1;
+ for(int i=0;i<8;i++){
+  if(i>=count)break;
+  float side=i==0?-1.:1.;
+  vec2 src=vec2(0.),dir=vec2(0.);
+  float power=1.;
+  vec3 gel=aqua;
+  if(cue==0){
+   src=vec2(-.055*min(1.,aspect),.25);
+   dir=turn(vec2(0.,iMotor.x),-iMotor.y);
+   gel=mix(green,aqua,iMotor.w);
+  }else if(cue==1||cue==5||cue==6){
+   vec4 motor=i==0?iLeft:iRight;
+   if(cue==1){
+    src=turn(vec2(side*min(aspect*.42,.73),-.48),-iSwing.y);
+    gel=mix(aqua,green,iMotor.x);
+    if(i==1)gel=mix(gel,orchid,iMotor.y);
+   }else if(cue==6){
+    src=i==0?iMotor.xy:iMotor.zw;
+    gel=i==0?aqua:orchid;
+   }else{
+    src=turn(vec2(0.,-.69),-iSwing.y);gel=blue;
+   }
+   dir=turn(vec2(0.,.57),-motor.x);power=motor.w;
+  }else if(cue==2){
+   // Both halves of the hourglass share a single hub.
+   gel=red;
+   dir=turn(vec2(.19*iMotor.w,0.),-iMotor.x);
+  }else if(cue==3||cue==4){
+   src=vec2((float(i)-1.)*iMotor.z*min(1.,aspect*1.14)*iMotor.x,.75);
+   dir=vec2(.17*iSwing.x,-.81);gel=ice;
+   if(i>0&&iMotor.x<.22)continue;
+  }else if(cue==7){
+   vec2 mark=vec2(side*min(aspect*.42,.46)*abs(iMotor.w),-.48);
+   vec3 port=vec3(mark.x*6.8/1.27,2.65+(mark.y+.22)*6.8/1.27,6.8);
+   float level=max(iLeft.w,side==sign(iMotor.w)?iRight.w:0.);
+   vec3 aim=vec3(mark.x/1.27,1.45,1.);
+   fixture(room,port,normalize(aim),aqua,level,false);
+   continue;
+  }else if(cue==8){
+   src=iLeft.xy;gel=mix(aqua,ember,iLeft.z);
+  }else{
+   float u=(float(i)-3.5)/3.5;
+   src=vec2(min(1.45,.83*aspect)*u,-.62+.14*u*u);
+   float sweep=mix(sign(u)*sin(iMotor.x+abs(u)*3.8),cos(iMotor.x*.72+u*1.8),iLeft.x);
+   dir=turn(vec2(0.,.61),-iMotor.y*u-iMotor.z*sweep);
+   gel=i%4<2?mix(aqua,vec3(.27,1.,.034),iLeft.z):mix(orchid,vec3(1.,.27,.016),iLeft.z);
+  }
+  vec2 uv=toRoom(src);
+  vec3 ray=vec3(uv.x,uv.y+iView.z,iFocal);
+  ray.xz=turn(ray.xz,iView.y);
+  float depth=min(9.8,ray.y>0.?5.54/max(.001,ray.y):1.97/max(.001,-ray.y));
+  depth=min(depth,min(8.55/max(.001,abs(ray.x)),7.35/max(.001,ray.z)));
+  vec3 port=eyePos+ray*depth;
+  vec3 axis=-ray+vec3(toRoom(dir)-iRig.xy,0.);
+  fixture(room,port,normalize(axis),gel,power,cue==0||cue==3||cue==4||cue==6||cue==8);
+ }
+}
+// Two pairs on the truss and a pair on the stage lip. Intersect the
+// fixtures in room space, respecting the posts in front of them.
+vec3 flashBar(vec3 base,vec2 q,float hit,float level,float scale){
+ vec2 size=vec2(.42*scale,.092);
+ vec2 outside=abs(q)-size;
+ if(abs(outside.x)>1.65*scale||outside.y>2.55)return base;
+ float aa=max(.008,px*hit*.65);
+ float face=1.-smoothstep(-aa,aa,max(outside.x,outside.y));
+ float tube=1.-smoothstep(-aa,aa,max(outside.x+.042,outside.y+.046));
+ vec3 lamp=mix(base,vec3(.004,.006,.009),face);
+ lamp+=vec3(.021,.026,.032)*tube;
+ if(level>.001){
+  float dist=length(max(outside,vec2(0.)));
+  float halo=(exp(-dist*4.1)+.24*exp(-dist*1.5))*
+             (1.-smoothstep(.63*scale,1.1*scale,outside.x));
+  float leds=.8+.2*smoothstep(.0,.024,repeatBar(q.x,.096));
+  // Feed the lens a hot core in linear scene units, before tone mapping.
+  lamp+=vec3(.95,.98,1.)*level*(tube*leds*54.+halo*5.2);
+ }
+ return lamp;
+}
+vec3 strobes(vec3 base,vec3 h,float material,vec2 p){
+ float scale=iStrobe.w;
+ float power=max(max(iStrobe.x,iStrobe.y),iStrobe.z);
+ vec3 light=base;
+ if(power>.001){
+  // Direct flash, diffuse return from the room and a broad white veil
+  // in the air. The pulse lights the entire hall, but structures still
+  // read in silhouette and each bank has its own footprint.
+  float x=abs(h.x);
+  float truss=exp(-.18*abs(h.z-11.76)-.12*abs(h.y-7.23));
+  float deck=exp(-.17*abs(h.z-12.94)-.18*abs(h.y-.94));
+  float direct=truss*(iStrobe.x*exp(-.26*abs(x-5.*scale))+
+                      iStrobe.y*exp(-.26*abs(x-1.9*scale)))+
+               deck*iStrobe.z*exp(-.24*abs(x-4.58*scale));
+  float energy=.81*power+.23*dot(iStrobe.xyz,vec3(1.));
+  float dye=textureLod(iAir,.5+.5*p/vec2(aspect,1.),0.).z;
+  float mist=dye*(iMist.y+.66*abs(iMist.w))*iFogTuning.x;
+  float veil=energy*(.38+mist*.71);
+  float bounce=material*(energy*1.18+direct*2.4);
+  if(h.y<.001){
+   // The low pair is reflected below the stage on the wet floor.
+   float spread=abs(abs(h.x-eyePos.x*(1.-h.z/12.94))-4.58*scale*h.z/12.94);
+   float streak=exp(-3.6*spread-.27*abs(h.z-9.55));
+   bounce+=energy*.57+iStrobe.z*streak*(2.8+3.5*dye);
+  }
+  light+=vec3(.93,.968,1.)*(bounce+veil);
+ }
+ float t=(11.76-eyePos.z)/viewRay.z;
+ vec2 q=eyePos.xy+t*viewRay.xy;
+ if(t>0.&&t<farHit&&abs(q.y-7.23)<(power>.001?3.5:.19)){
+  bool outer=abs(q.x)>3.45*scale;
+  float offset=abs(q.x)-(outer?5.0:1.9)*scale;
+  light=flashBar(light,vec2(offset,q.y-7.23),t,outer?iStrobe.x:iStrobe.y,scale);
+ }
+ t=(12.94-eyePos.z)/viewRay.z;
+ q=eyePos.xy+t*viewRay.xy;
+ if(t>0.&&t<farHit&&abs(q.y-.94)<(iStrobe.z>.001?3.5:.19))
+  light=flashBar(light,vec2(abs(q.x)-4.58*scale,q.y-.94),t,iStrobe.z,scale);
+ return light;
+}
+vec3 hall(vec2 p){
+ eyePos=vec3(iView.x,2.65,0.);
+ viewRay=vec3(p.x,p.y+iView.z,iFocal);
+ viewRay.xz=turn(viewRay.xz,iView.y);
+ farHit=sight(eyePos,viewRay);
+ vec3 h=eyePos+farHit*viewRay;
+ surfaceHit=h;
+ if(iBlack)return vec3(0.);
+ vec3 stain=iWash;
+ float x=abs(h.x),z=h.z,y=h.y;
+ float material=.72,spill=0.,rim=0.;
+ // Low light at the back of the stage and bounced light from the wings.
+ float wings=exp(-.39*abs(x-4.1)-.22*abs(y-3.)-.23*abs(z-12.));
+ float ceiling=exp(-.29*abs(z-10.)-.13*x);
+ float textureGrain=flow(vec2(h.x+.7*z,y+.34*z)*.53).a;
+ if(y>8.999){
+  // Acoustic panels between suspended rails.
+  float rail=repeatBar(z-.38,3.1);
+  float joist=repeatBar(h.x,2.8);
+  material=.80-.47*seam(rail,.105)-.22*seam(joist,.047);
+  rim=.31*seam(rail-.165,.012)+.11*seam(joist-.095,.009);
+  spill=.72*ceiling;
+ }else if(y<.001){
+  float v=textureGrain-.5;
+  material=.26+.15*v-.055*seam(repeatBar(h.x,2.2),.017);
+  float smear=abs(x-3.35+.36*v);
+  spill=(.34+.42*textureGrain)*exp(-smear*1.26)*smoothstep(1.,12.,z);
+  spill+=.055*seam(repeatBar(z,1.8),.01);
+ }else if(abs(z-11.9)<.001){
+  material=.11;
+  rim=.31*seam(abs(y-7.24)-.30,.02);
+ }else if(z>=12.999&&y<=1.121){
+  material=.19;
+  rim=.29*seam(y-1.1,.014);
+ }else if(z>=13.739&&x<3.601&&y<1.841){
+  material=.11;
+  rim=.42*seam(y-1.8,.012)+.06*seam(repeatBar(h.x,2.6),.02);
+ }else if(z>=13.179&&z<14.701&&abs(x-6.4)<.801&&y<3.301){
+  material=.12;
+  float r=length(vec2(x-6.4,repeatBar(y-1.66,1.1)));
+  rim=.14*seam(r-.45,.024);
+ }else if(z>15.999||z>14.699&&x>=4.799&&x<9.999){
+  float panel=repeatBar(h.x,2.6);
+  material=z>15.999?1.:x<4.801?.41:.72;
+  material-=.14*seam(panel,.012)+.06*seam(repeatBar(y,2.),.01);
+  rim=.38*seam(x-4.8,.022);
+  spill=.92*wings+.37*exp(-.95*abs(y-1.16));
+ }else if(x>9.999){
+  float recess=repeatBar(z-.38,3.1);
+  material=.61-.38*seam(recess,.16);
+  rim=.28*seam(recess-.24,.012)+.12*seam(y-1.08,.018);
+  spill=.6*exp(-.4*abs(y-3.6));
+ }else{
+  material=.11;
+  rim=.48*seam(abs(x-6.5)-.215,.015)+.14*seam(repeatBar(y,1.6),.035);
+ }
+ float rough=.86+.23*textureGrain;
+ vec3 bounced=(vec3(.009,.015,.027)+stain*(.035+.105*wings+.054*ceiling));
+ vec3 room=bounced*max(.025,material)*rough+stain*(.096*spill+.085*rim);
+ // The wet floor reflects the actual location and colour of each aperture.
+ if(iCue.x>=13.&&y<.001){
+  for(int i=0;i<4;i++){
+   vec4 src=iBank[i*3];
+   vec3 q=src.xyz-eyePos;
+   float zRef=src.z*eyePos.y/(eyePos.y+src.y);
+   float dx=abs(h.x-eyePos.x-z*q.x/src.z+.19*(textureGrain-.5));
+   float dz=abs(z-zRef);
+   float streak=exp(-dx*9.-dz*.65)*(.2+.8*textureGrain);
+   room+=src.w*iBank[i*3+2].rgb*(option(2)?2.4:1.)*(.32*streak+.05*exp(-dx*1.6-dz*.61));
+  }
+ }
+ // The optional white instruments reveal geometry, including the dark posts.
+ float pool=exp(-.18*abs(x-4.9)-.09*abs(z-12.));
+ room+=vec3(.86,.93,1.)*iView.w*(.045+.29*pool)*max(0.,material+.65*rim)*rough;
+ room=strobes(room,h,max(0.,material+.65*rim)*rough,p);
+ if(iCue.x>=10.)rig(room);
+ else stageRig(room,int(iCue.x));
+ if(onRig){
+  surfaceHit=eyePos+farHit*viewRay;
+  // The nearby hardware also sits behind the veil of scattered light.
+  room+=vec3(.93,.97,1.)*(.66*max(iStrobe.x,max(iStrobe.y,iStrobe.z)));
+ }
+ return room;
+}
+// A scanner sweeps S + depth * (aim + lane * tangent). The camera
+// intersects that finite sheet once. Its edges and strokes therefore
+// converge on the physical aperture even when viewed nearly edge-on.
+vec3 sheet(vec2 p,int index){
+ vec4 emitter=iBank[3*index],motor=iBank[3*index+1],color=iBank[3*index+2];
+ if(emitter.w<.002)return vec3(0.);
+ vec3 s=emitter.xyz,tint=color.rgb;
+ vec2 src=cameraPoint(s),tangent=vec2(cos(motor.z),sin(motor.z));
+ vec2 normal=vec2(-tangent.y,tangent.x);
+ float dir=index<2?-1.:1.,slope=dot(normal,motor.xy);
+ vec3 plane=vec3(normal,-dir*slope);
+ float den=dot(viewRay,plane);
+ float t=dot(s-eyePos,plane)/(den+.000001);
+ vec3 delta=eyePos+t*viewRay-s;
+ float depth=dir*delta.z;
+ float spread=motor.w;
+ vec3 light=vec3(0.);
+ if((index<2||iBlack)&&s.z/viewRay.z<farHit+.01)light=lens(p-src,tint)*.94;
+ vec4 blank=index%2==0?iBlankL:iBlankR;
+ // The illuminated line ends on the same surface as the volume.
+ vec3 hit=surfaceHit-s;
+ float reach=dir*hit.z;
+ if(reach>.08){
+  vec2 offset=hit.xy-motor.xy*reach;
+  float across=dot(tangent,offset),lane=across/(spread*reach);
+  float d=abs(dot(normal,offset));
+  if(d<1.6&&abs(lane)<1.09&&sight(s,hit)>.999){
+   float pass=transmission(lane,reach,blank);
+   float tooth=repeatBar((lane+1.)*color.w*.5,1.);
+   float mask=color.w<1.?1.:.17+.83*exp(-tooth*tooth*105.);
+   float w=max(.016,px*farHit);
+   float mark=1.-smoothstep(.0,w*1.7,d);
+   float bounce=.24*exp(-d*3.)+.46*exp(-d*17.);
+   float amp=(1.-smoothstep(.99,1.075,abs(lane)))*pass;
+   light+=amp*(tint*bounce+mask*mark*(tint+.27)*1.24);
+  }
+ }
+ if(t<=0.||depth<.001||t>farHit+.02)return light*emitter.w;
+ float along=dot(tangent,delta.xy-depth*motor.xy);
+ float width=spread*depth,lane=along/max(.0001,width);
+ float edge=width-abs(along);
+ if(edge<-.09||sight(s,delta)<.999)return light*emitter.w;
+ vec3 pos=s+delta;
+ // Front light remains visible in light haze. The wall footprint above
+ // has already been computed independently of the smoke in the room.
+ float density=.045+.83*roomMist(pos,.36);
+ float scatter=.56+1.05*exp(-depth*.27)+.36*exp(-abs(den)*2.2);
+ float pass=transmission(lane,width,blank);
+ float energy=mistGain()*pass*density*scatter*(.83+.17*strip(lane*.5+.5));
+ if(option(32))energy*=.51+1.46*exp(-sq(6.*(lane-.74*sin(clock*.68))));
+ float footprint=max(.009,px*t*1.18);
+ float rim=1.-smoothstep(0.,footprint*1.6,abs(edge));
+ float band=(lane+1.)*max(color.w,1.)*.5;
+
+ // Use projected distance to the ray, especially at grazing angles.
+ vec2 slopeRay=motor.xy+tangent*(clamp(floor(band+.5)*2./max(1.,color.w)-1.,-1.,1.)*spread);
+ vec2 toothAxis=cameraPoint(s+vec3(slopeRay,dir)*3.)-src;
+ vec2 w=p-src;
+ float dist=abs(w.x*toothAxis.y-w.y*toothAxis.x)/max(.0001,length(toothAxis));
+ float tooth=1.-smoothstep(.0,max(.0026,px*1.43),dist);
+ float glow=exp(-dist*139.);
+ float threads=.92+.16*flow(vec2(lane*1.63,.11)).a;
+ float lit=smoothstep(-footprint,footprint,edge);
+ float mixRays=smoothstep(0.,1.,color.w);
+ float pulse=.82+.18*sin(floor(band+.5)*1.47+iDrive.x*.79)*iDrive.w;
+ float body=mix((.19+.28*smoothstep(.37,1.,aspect))*threads,.042+(.44*glow+2.7*tooth)*pulse,mixRays);
+ float border=.7*rim+.18*exp(-abs(edge)*18.);
+ light+=energy*(tint*(body*lit+border)+.18*vec3(1.)*(rim+mixRays*tooth*lit));
+ return light*emitter.w;
+}
+// Rear scanners sometimes draw circles into the air. Solve the two
+// intersections of the view ray with a cone, so the near and far curtains
+// separate as the bank tilts. The minor axis changes with the music.
+vec3 tunnel(vec2 p,int index){
+ vec4 emitter=iBank[3*index],motor=iBank[3*index+1];
+ vec3 s=emitter.xyz,tint=iBank[3*index+2].rgb;
+ vec2 angle=motor.xy;
+ float k=motor.w;
+ vec2 ratio=vec2(1.,1.28+.26*cos(motor.z*2.));
+ vec3 o=eyePos-s;
+ vec2 u=turn(o.xy-angle*o.z,motor.z)*ratio;
+ vec2 v=turn(viewRay.xy-angle*viewRay.z,motor.z)*ratio;
+ float a=dot(v,v)-sq(k*viewRay.z);
+ float b=dot(u,v)-k*k*o.z*viewRay.z;
+ float c=dot(u,u)-sq(k*o.z);
+ float disc=b*b-a*c;
+ vec3 light=iBlack?lens(p-cameraPoint(s),tint)*.85:vec3(0.);
+ vec3 wall=surfaceHit-s;
+ if(wall.z>.0&&sight(s,wall)>.999){
+  float r=length(turn(wall.xy-angle*wall.z,motor.z)*ratio);
+  float dist=abs(r-k*wall.z);
+  float edge=1.-smoothstep(.0,max(.028,px*farHit*1.47),dist);
+  light+=tint*(.41*exp(-dist*6.)+1.53*edge)+.33*edge;
+ }
+ if(disc<=0.)return light*emitter.w;
+ for(int j=0;j<2;j++){
+  float t=(-b+(j==0?1.:-1.)*sqrt(disc))/(a+.000001);
+  if(t<0.||t>farHit)continue;
+  vec3 h=eyePos+t*viewRay,q=h-s;
+  if(q.z<.0||sight(s,q)<.999)continue;
+  vec2 orbit=turn(q.xy-angle*q.z,motor.z)*ratio;
+  float w=atan(orbit.y,orbit.x);
+  float vein=pow(max(.0,cos(w*12.+motor.z*3.)),28.);
+  float beam=(.17+.7*vein)*(.045+.83*roomMist(h,.36));
+  float gate=transmission(w*.3183,q.z,iBlankL);
+  light+=tint*mistGain()*gate*beam*(.63+.32*exp(-disc*.32));
+ }
+ return light*emitter.w;
+}
+vec3 cameraGlare(vec2 p){
+ if(iGlass.x<=.00001)return vec3(0.);
+ // The lens reacts only to the front-facing source crossing its aperture.
+ vec2 q=p-iGlass.yz;
+ float d=length(q);
+ vec3 veil=vec3(.47,.8,1.)*(.19+exp(-d*1.9)+1.7*exp(-d*8.));
+ veil+=vec3(1.)*(exp(-abs(q.y)*97.-abs(q.x)*1.8)+3.*exp(-d*27.));
+ float ghost=length(p+.54*iGlass.yz);
+ return veil*iGlass.x+vec3(.05,.34,.52)*iGlass.w*exp(-abs(ghost-.13)*65.);
+}
+vec3 concert(vec2 p){
+ vec3 sum=cameraGlare(p);
+ for(int k=0;k<4;k++)sum+=iBank[3*k+2].w<0.?tunnel(p,k):sheet(p,k);
+ return sum;
+}
+// At the first visible surface, trace backwards to the projector. This
+// resolves each side of a corner separately, even within a single stroke.
+vec4 wallInk(vec3 h,vec3 src){
+ vec3 ray=h-src;
+ float denom=ray.z-dot(tilt,ray.xy);
+ if(denom<=.0001)return vec4(0.);
+ float k=(16.-src.z-dot(tilt,slide.xy-src.xy))/denom;
+ vec2 uv=(src.xy+k*ray.xy-slide.xy)/slide.z+vec2(0.,.09);
+ vec2 coord=uv/vec2(3.,2.)+.5;
+ if(any(greaterThan(abs(coord-.5),vec2(.5)))||sight(src,ray)<.9999)return vec4(0.);
+ // Limit minification on surfaces at a grazing angle. The depth test
+ // above must always be per pixel, never filtered across an occluder.
+ vec2 stepUV=vec2(.19,.28)*px*max(.65,h.z/(slide.z*iFocal));
+ vec4 ink=textureLod(iDrawing,coord,0.);
+ if(iResolution.y<860.){
+  ink+=textureLod(iDrawing,coord+stepUV,0.)+textureLod(iDrawing,coord-stepUV,0.);
+  stepUV.x=-stepUV.x;
+  ink+=textureLod(iDrawing,coord+stepUV,0.)+textureLod(iDrawing,coord-stepUV,0.);
+  ink*=.2;
+  ink.rg*=1.+.83*(1.-smoothstep(108.,390.,iResolution.y));
+ }
+ return ink;
+}
+vec3 scanShow(vec2 p,int cue){
+ vec3 wings=sheet(p,0)+sheet(p,1)+cameraGlare(p);
+ if(onRig)return wings;
+ vec3 h=surfaceHit;
+ float side=cue==10&&h.x<0.?-1.:1.;
+ h.x*=side;
+ vec4 image=wallInk(h,projector);
+ if(partner.w>0.)image=mix(image,wallInk(h,partner.xyz),partner.w);
+ vec3 origin=projector;
+ origin.x*=side;
+ vec3 ray=scanDirection(iMotor.zw);
+ ray.x*=side;
+ vec3 end=origin+ray*sight(origin,ray);
+ vec2 src=cameraPoint(origin),tip=cameraPoint(end);
  vec3 first=iLeft.rgb,second=iRight.rgb;
- vec3 light=lens(p-src,first)*.92;
+ vec3 light=wings;
+ if(iBlack){
+  light+=lens(p-src,first)*(.92*(1.-partner.w));
+  if(partner.w>0.)light+=lens(p-cameraPoint(partner.xyz),first)*(.92*partner.w);
+ }
  vec2 v=tip-src;
  float k=clamp(dot(p-src,v)/max(.000001,dot(v,v)),0.,1.);
  float d=length(p-src-v*k);
- float fog=smoke(vec3(p*.81,length(p-src)*.7),p);
- float guide=iLeft.w*(line(d,.0023)+.22*exp(-d*96.));
- light+=first*(.29+.89*fog)*mistGain()*(guide+image.b);
+ float beamZ=1./mix(1./max(.01,(origin.z/viewRay.z)),1./max(.01,end.z/viewRay.z),k);
+ float guide=beamZ<=farHit+.005?iLeft.w*(line(d,.0023)+.22*exp(-d*96.)):0.;
+ vec2 airUV=p/vec2(3.,2.)+.5;
+ float air=textureLod(iDrawing,airUV,0.).b;
+ if(guide>.0001)guide*=scanScatter(eyePos+beamZ*viewRay,origin,eyePos);
+ // B already contains the sum of the light scattered by each scanned
+ // triangle at its own depth, including both apertures during a relay.
+ light+=first*mistGain()*(guide+air*.5);
  vec3 ink=(first+.19)*image.r+(second+.2)*image.g;
- light=intercept(light,p,src,first)+ink*2.35+mix(first,second,.35)*image.a;
- light+=lens(p-tip,mix(first,ice,.38))*iLeft.w;
+ // Bounce is anchored to the illuminated object, so a jog in a line
+ // reads as a change of surface even when the rest of the wall is dim.
+ float bounce=.89+.19*flow(vec2(h.x+.38*h.z,h.y+.47*h.z)*.7).a;
+ if(!iBlack){
+  vec3 centre=vec3(slide.xy,16.);
+  vec3 wash=mix(first,second,.3);
+  float pool=exp(-length(h-centre)*.31);
+  float edge=max(seam(abs(h.x)-4.8,.03),seam(h.y-1.84,.018));
+  float surface=h.z>15.999?1.:h.z>14.699?.53:.25;
+  light+=wash*pool*(surface*.113+edge*.09);
+ }
+ light+=ink*2.65*bounce+mix(first,second,.35)*image.a;
+ if(iLeft.w>0.&&sight(eyePos,end-eyePos)>.9999){
+  float pool=exp(-length(surfaceHit-end)*.62);
+  if(!iBlack)light+=mix(first,second,.35)*.13*iLeft.w*pool;
+ }
  if(cue==10&&iRight.w>.001){
-  vec2 r=vec2(abs(p.x),p.y)-vec2(iAccent.y,iAccent.y*.36);
+  vec3 eyeRay=scanDirection(vec2(iAccent.y,iAccent.y*.36));
+  eyeRay.x*=side;
+  vec2 r=p-cameraPoint(origin+eyeRay*sight(origin,eyeRay));
+  r.x*=side;
   vec2 beam=turn(r,-.84-.37*sin(iDrive.x*.14)*iDrive.w);
   float edge=abs(beam.x)-max(0.,beam.y)*(.055+.12*iAccent.x);
   float rim=exp(-abs(edge)*87.)*.28+line(edge,.0028);
   float fill=mistGain()*(1.-smoothstep(-px,px,edge))*.53;
-  float flare=(.31+.82*fog)*exp(-.81*length(r));
+  float flare=(.31+.82*roomMist(end,0.))*exp(-.81*length(r));
   light+=iRight.w*(lens(r,second)+second*flare*(rim+fill)*smoothstep(.0,.055,beam.y));
  }
  return light;
@@ -822,8 +1429,9 @@ void main(){
  vec2 p=(2.*gl_FragCoord.xy-iResolution.xy)/iResolution.y;
  px=2./iResolution.y;aspect=iResolution.x/iResolution.y;clock=iCue.z;
  int cue=int(iCue.x);
- vec3 c=project(p,cue)+facets(p);
- if(option(2)&&p.y<-.5){
+ vec3 ambient=hall(p);
+ vec3 c=ambient+(cue>=13?concert(p):cue>=10?scanShow(p,cue):cue==7?writing(p):project(p,cue)+(iBlack?vec3(0.):facets(p)));
+ if(!iBlack&&option(2)&&p.y<-.5&&cue<10&&cue!=7){
   vec2 m=vec2(p.x+.012*sin(70.*p.y+clock),-.99-p.y);
   c+=project(m,cue)*.19*exp(4.*(p.y+.5));
  }
@@ -831,6 +1439,11 @@ void main(){
  c*=1.+grainLight*(iQuality>0?.155:.07);
  c*=iCue.w*(1.-.19*smoothstep(.65,1.85,length(p)));
  c=max(c,vec3(0.));
+ if(iDecay>0.){
+  vec3 tail=textureLod(iTrace,gl_FragCoord.xy/iResolution.xy,0.).rgb;
+  float bright=max(tail.r,max(tail.g,tail.b));
+  c=max(c,tail*iDecay*smoothstep(.055,.31,bright));
+ }
  outputColor=vec4(iCue.y*(iLensHDR?c*iFogTuning.y:1.-exp(-c*iFogTuning.y)),1.);
 }`;
 
@@ -910,43 +1523,78 @@ function createAir(gl,program){
 // A stroke and its illuminated triangle share their endpoints. Accumulate
 // the two ink colors, air and fringe separately, before the room's HDR pass.
 const scanVertex=`#version 300 es
+${slideGeometry}
 layout(location=0)in vec4 ends;
 layout(location=1)in vec4 style;
-uniform vec2 source;
+uniform vec4 camera; // dolly, yaw, pitch, focal length
 out vec2 local;
+out vec3 world;
 flat out vec4 pen;
+flat out vec3 aperture;
 void main(){
  vec2 a=ends.xy,b=ends.zw,v=b-a;
  float len=max(.000001,length(v));
  vec2 dir=v/len;
  int id=gl_VertexID;
- vec2 pos;
+ bool relay=id>=9&&partner.w>0.;
+ float side=id>=9&&!relay?-1.:1.;
+ aperture=relay?partner.xyz:projector*vec3(side,1.,1.);
  if(id<6){
+  // RG and A hold the stroke and its fringe in the slide's own basis.
   int i=id<3?id:6-id;
   local=vec2(i==1||i==3?len+.035:-.035,i>=2?.035:-.035);
-  pos=a+dir*local.x+vec2(-dir.y,dir.x)*local.y;
+  vec2 pos=a+dir*local.x+vec2(-dir.y,dir.x)*local.y;
   pen=vec4(len,style.xyz);
+  world=vec3(0.);
+  gl_Position=vec4(pos/vec2(1.5,1.),0.,1.);
  }else{
-  pos=id==6?source:id==7?a:b;
+  // Extend past the room, then clip each fragment along BOTH sightlines.
+  // Interpolating two pre-clipped endpoints would bridge a depth step.
+  int corner=id%3;
+  world=aperture;
+  if(corner>0){
+   vec3 target=projector+scanDirection(corner==1?a:b);
+   target.x*=side;
+   world+=2.5*(target-aperture);
+  }
+  vec3 q=world-vec3(camera.x,2.65,0.);
+  float c=cos(camera.y),s=sin(camera.y);
+  q.xz=vec2(q.x*c-q.z*s,q.x*s+q.z*c);
+  vec2 p=camera.w*q.xy-vec2(0.,camera.z*q.z);
+  gl_Position=vec4(p/vec2(1.5,1.),0.,q.z);
   local=vec2(0.);
-  pen=vec4(-1.,0.,0.,style.w);
+  pen=vec4(-1.,0.,0.,style.w*(relay?partner.w:1.-partner.w));
  }
- gl_Position=vec4(pos/vec2(1.5,1.),0.,1.);
-}`;
+}
+`;
 const scanFragment=`#version 300 es
 precision highp float;
+precision highp sampler2D;
+${roomGeometry}
+${mistSource}
+uniform vec4 camera;
+in vec3 world;
+flat in vec3 aperture;
 in vec2 local;
 flat in vec4 pen;
 out vec4 data;
 void main(){
- if(pen.x<0.){data=vec4(0.,0.,pen.w,0.);return;}
+ if(pen.x<0.){
+  vec3 src=aperture;
+  vec3 eye=vec3(camera.x,2.65,0.);
+  if(sight(src,world-src)<.9999||sight(eye,world-eye)<.9999)discard;
+  // Double the blue channel before RGBA8 accumulation to preserve the
+  // weak contribution of short strokes. Red, green and alpha are wall ink.
+  data=vec4(0.,0.,2.*pen.w*scanScatter(world,src,eye),0.);
+  return;
+ }
  float d=length(vec2(local.x-clamp(local.x,0.,pen.x),local.y));
  float core=(1.-smoothstep(.0005,pen.w,d));
  data=vec4(pen.yz*core,0.,.18*exp(-d*105.)*(pen.y+pen.z));
 }`;
 function createScanner(gl,link){
  const program=link(scanFragment,scanVertex);
- const source=gl.getUniformLocation(program,'source');
+ const uniforms=Object.fromEntries(['projector','partner','slide','tilt','camera','iAir','iFlow','iMist'].map(k=>[k,gl.getUniformLocation(program,k)]));
  const buffer=gl.createBuffer(),vao=gl.createVertexArray();
  const tex=gl.createTexture(),fbo=gl.createFramebuffer();
  gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
@@ -964,7 +1612,8 @@ function createScanner(gl,link){
  gl.texStorage2D(gl.TEXTURE_2D,1,gl.RGBA8,1920,1280);
  gl.activeTexture(gl.TEXTURE0);
  let data=new Float32Array(8192);
- return {draw(paths,progress,head,x,y,width,height,blend){
+ let scanPhase=0;
+ return {draw(paths,progress,head,optics,camera,mask,width,height,blend,frameTime){
   let total=0,count=0;
   // Arc-length timing, shuttered travel and a short dwell proportional
   // to the change in tangent. Smooth curves get almost no dwell.
@@ -982,6 +1631,14 @@ function createScanner(gl,link){
    total+=.045;
   }
   if(data.length<count*8)data=new Float32Array(count*12);
+  // Integrate a moving shutter over the most recent part of the scan.
+  // Age is measured around the revisitable arc, including pen-up travel.
+  const period=clamp(.047+total*.0027,.053,.118);
+  // Integrate changes of scan speed instead of remapping elapsed time
+  // whenever a moving shape changes perimeter.
+  scanPhase=(scanPhase+frameTime/period)%1;
+  const cursor=head<0?-1:progress<1?progress:scanPhase;
+  const exposure=clamp(frameTime/period,.08,.76);
   let n=0,tipX=0,tipY=0,shine=0;
   for(const {points,times,hue,width:stroke,air} of paths){
    for(let j=2;j<points.length;j+=2){
@@ -990,30 +1647,43 @@ function createScanner(gl,link){
     const t=Math.min(1,(progress*total-start)/length);
     const ax=points[j-2],ay=points[j-1],dx=points[j]-ax,dy=points[j+1]-ay;
     // Stay lit on the corner during dwell. Only pen lifts are dark.
-    const k=(head*total-start)/length;
+    const k=(cursor*total-start)/length;
     const end=times[j]??(start+length);
-    if(k>=0&&head*total<end){
+    if(k>=0&&cursor*total<end){
      tipX=ax+Math.min(k,t)*dx;tipY=ay+Math.min(k,t)*dy;shine=1;
     }
     data[n++]=ax;data[n++]=ay;data[n++]=ax+t*dx;data[n++]=ay+t*dy;
-    data[n++]=1-hue;data[n++]=hue;data[n++]=stroke;data[n++]=air;
+    const age=(cursor+1-(start+.5*length*t)/total)%1;
+    const decay=Math.pow(.5,Math.max(0,age-exposure)*period/.037);
+    const dwell=1+.18*clamp((end-start-length)*64);
+    const power=cursor<0?1:clamp((.07+.98*decay)*dwell);
+    data[n++]=(1-hue)*power;data[n++]=hue*power;data[n++]=stroke;
+    data[n++]=air*power*power*1.65;
    }
   }
   const target=gl.getParameter(gl.FRAMEBUFFER_BINDING);
   gl.bindFramebuffer(gl.FRAMEBUFFER,fbo);
   gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,tex,0);
   gl.viewport(0,0,1920,1280);gl.clearBufferfv(gl.COLOR,0,new Float32Array(4));
-  gl.useProgram(program);gl.uniform2f(source,x,y);
+  gl.useProgram(program);
+  gl.uniform1i(uniforms.iAir,4);gl.uniform1i(uniforms.iFlow,5);
+  if(optics.mist)gl.uniform4fv(uniforms.iMist,optics.mist);
+  gl.uniform3fv(uniforms.projector,optics.projector);
+  if(optics.partner)gl.uniform4fv(uniforms.partner,optics.partner);
+  else gl.uniform4f(uniforms.partner,0,0,0,0);
+  gl.uniform3fv(uniforms.slide,optics.slide);
+  gl.uniform2fv(uniforms.tilt,optics.tilt);
+  gl.uniform4fv(uniforms.camera,camera);
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);
   gl.bindVertexArray(vao);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
   gl.bufferData(gl.ARRAY_BUFFER,data,gl.DYNAMIC_DRAW,0,n);
-  gl.drawArraysInstanced(gl.TRIANGLES,0,9,n/8);
+  gl.drawArraysInstanced(gl.TRIANGLES,0,mask||optics.partner?.[3]>0?12:9,n/8);
   gl.bindVertexArray(null);gl.bindBuffer(gl.ARRAY_BUFFER,null);
   if(blend)gl.blendFuncSeparate(gl.ONE,gl.ONE,gl.ZERO,gl.ONE);
   else{gl.disable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ZERO);}
   gl.bindFramebuffer(gl.FRAMEBUFFER,target);gl.viewport(0,0,width,height);
   gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,tex);gl.activeTexture(gl.TEXTURE0);
-  return [tipX,tipY,shine];
+  return [tipX,tipY,.54*shine];
  },dispose(){
   gl.deleteVertexArray(vao);gl.deleteBuffer(buffer);gl.deleteProgram(program);
   gl.deleteFramebuffer(fbo);gl.deleteTexture(tex);
@@ -1057,16 +1727,19 @@ function setup(){
   gl.uniform1i(uniform('iFlow'),5);gl.uniform1i(uniform('iAir'),4);
   gl.uniform1i(uniform('iScript'),2);
   gl.activeTexture(gl.TEXTURE2);gl.bindTexture(gl.TEXTURE_2D,flow);
-  gl.uniform1i(uniform('iDrawing'),3);
+  gl.uniform1i(uniform('iDrawing'),3);gl.uniform1i(uniform('iTrace'),6);
   gl.activeTexture(gl.TEXTURE3);gl.bindTexture(gl.TEXTURE_2D,flow);gl.activeTexture(gl.TEXTURE0);
   s.surface={canvas,gl,program,flow,air,link,body:uniform('iBody[0]'),hull:uniform('iHull[0]'),
    drive:uniform('iDrive'),strip:uniform('iStrip[0]'),bands:uniform('iBands'),resolution:uniform('iResolution'),
    stroke:uniform('iStroke[0]'),interval:uniform('iInterval[0]'),
+   projector:uniform('projector'),partner:uniform('partner'),slide:uniform('slide'),tilt:uniform('tilt'),black:uniform('iBlack'),
+   mist:uniform('iMist'),focal:uniform('iFocal'),view:uniform('iView'),bank:uniform('iBank[0]'),glass:uniform('iGlass'),strobe:uniform('iStrobe'),wash:uniform('iWash'),decay:uniform('iDecay'),
    blankL:uniform('iBlankL'),blankR:uniform('iBlankR'),
    swing:uniform('iSwing'),rig:uniform('iRig'),quality:uniform('iQuality'),cue:uniform('iCue'),motor:uniform('iMotor'),
    left:uniform('iLeft'),right:uniform('iRight'),accent:uniform('iAccent')};
   s.dispose=()=>{
    if(s.surface.scriptTex)gl.deleteTexture(s.surface.scriptTex);
+   if(s.surface.trace){gl.deleteTexture(s.surface.trace.tex);gl.deleteFramebuffer(s.surface.trace.fbo);}
    s.surface.scanner?.dispose();canvas.remove();air.dispose();gl.deleteTexture(flow);gl.deleteProgram(program);
    gl.getExtension('WEBGL_lose_context')?.loseContext();
   };
@@ -1102,13 +1775,61 @@ const reduced=!!a.reducedMotion,model=a.presetParams?.model??0;
 // below the original bank select drawings and equations. Bit 23 runs a set.
 const button=(model>>>6)&127;
 const selected=(model&8388608)?8:(model&8)?11:(model&16)?12:(model&4194304)?7:button?31-Math.clz32(button):-1;
-const inferno=selected===8,sequence=selected<0||inferno;
+// The director schedules in playing seconds, independently of the beat clock.
+// Reserve the entire exposure, including both fades. A reservation stays
+// charged until its *end* leaves the window, even across a change of tempo.
+function programCue(show,energy,trend){
+ const random=()=>{
+  show.random=(Math.imul(1664525,show.random)+1013904223)>>>0;
+  return show.random/4294967296;
+ };
+ const now=show.seconds,writing=show.selected===7;
+ show.book=show.book.filter(row=>row.end>now-600);
+ const available=(kind,limit)=>limit-show.book.reduce((n,row)=>n+(row.kind===kind?row.span:0),0);
+ const ready=now>=show.clearAfter;
+ const text=writing&&!show.count||ready&&now>=show.nextText&&available('text',15)>=7.25;
+ const figure=!text&&ready&&now>=show.nextFigure&&available('art',40)>=9.75;
+ if(text||figure){
+  const kind=text?'text':'art',span=text?7.25:9.75;
+  show.book.push({kind,start:now,end:now+span,span});
+  show.clearAfter=now+span+75;
+  if(text)show.nextText=Math.max(show.nextText,now+(writing?125:190)+random()*95);
+  else show.nextFigure=now+95+random()*55;
+  // The last 0.8 seconds are the outgoing fade. Leave two frames of slack.
+  show.exposure=span-.95;
+  show.length=16;
+  show.scene=figure?11:(writing||(show.visits[7]??0)<=(show.visits[12]??0))?7:12;
+  return;
+ }
+ show.exposure=0;
+ // Choose a family with memory. Change aperture, bank, palette and phrasing
+ // independently, so quieter bars can keep a formation alive for longer.
+ const quiet=energy<.24||trend<-.12;
+ const deck=quiet?[13,14,15,17,20,21,22,23,26,28]:
+  [13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29];
+ const options=deck.filter(n=>!show.recent.includes(n));
+ show.scene=options[Math.floor(random()*options.length)];
+ show.recent=[show.scene,...show.recent.slice(0,3)];
+ show.palette=(show.palette+1+Math.floor(random()*4))%5;
+ show.style=random();
+ show.mirror=random()<.5?-1:1;
+ show.length=(quiet?[64,96,64,48]:[32,48,64,64])[Math.floor(random()*4)];
+ show.encounter=now>=show.nextContact&&energy>.25;
+ if(show.encounter)show.nextContact=now+145+random()*130;
+}
+// End of director
+const inferno=selected===8,directed=selected<0||selected===7,sequence=directed||inferno;
 if(!s.show||time<s.show.last||selected!==s.show.selected){
  const previous=s.show&&time>=s.show.last?s.show:null;
- s.show={last:time,scene:Math.max(0,selected),selected,beat:0,length:16,pending:[6,1,7,8,12,11,2,3,4,9,5],count:0,verse:0,variant:0,visits:{},
-  random:(Number(a.seed)>>>0)||1337,mirror:1,clock:previous?.clock??0,kick:0,spark:0,lock:previous?.lock??0};
+ const seed=(Number(a.seed)>>>0)||1337;
+ s.show={last:time,scene:Math.max(0,selected),selected,beat:0,length:16,count:0,verse:0,variant:0,visits:{},
+  seconds:0,book:[],recent:[],nextText:180+seed%73,nextFigure:60+seed%34,nextContact:42+seed%60,
+  clearAfter:0,exposure:0,style:0,palette:seed%5,random:Math.imul(seed,2654435761)>>>0,
+  mirror:1,clock:previous?.clock??0,kick:0,spark:0,lock:previous?.lock??0};
+ if(directed)programCue(s.show,rhythm.energy??.4,rhythm.energyTrend??0);
 }
 const show=s.show;
+show.seconds+=dt;
 const visualDt=clamp(a.dt??time-show.last,0,.3);
 show.clock+=visualDt;
 show.last=time;
@@ -1122,43 +1843,35 @@ show.spark+=(high-show.spark)*(-Math.expm1(-dt/(high>show.spark?.025:.14)));
 show.lock+=((locked?1:0)-show.lock)*(-Math.expm1(-dt/.55));
 const free=visualDt*(2.35+.46*strength+.22*trend);
 const beatDt=dt*clamp((rhythm.bpm??120)/60,1,3.5);
-const difference=(rhythm.beatPhase??0)-show.beat-beatDt;
-const correction=locked?clamp(difference-Math.round(difference),-.25,.25)*dt*3:0;
-const advance=reduced?visualDt*1.75:free*(1-show.lock)+(beatDt+correction)*show.lock;
-show.beat+=advance;
-// A strong transient can take the last fraction of a free-running phrase.
-if(!locked&&!reduced&&low>.65&&show.beat>show.length-.42)show.beat=show.length;
-if(show.beat>=show.length){
- show.beat-=show.length;
- show.random=(Math.imul(1664525,show.random)+1013904223)>>>0;
- const pick=show.random/4294967296;
- // Alternate the paired motifs with quiet solos. Deal the whole bag before
- // repeating a scene. Let the first floor drawing close into the cylinder.
- if(!show.pending.length)show.pending=[0,1,2,3,4,5,6,7,8,9,11,12];
- if(show.count===3&&trend<-.12)show.pending=[12,11,3,4,8,2,9,5];
- let next=show.pending[0];
- if(show.count>=11){
-  const quiet=strength<.22||trend<-.13;
-  const candidates=show.pending.filter(id=>id!==show.scene&&(quiet?id===3||id===4:id!==3&&id!==4));
-  const valid=candidates.length?candidates:show.pending.filter(id=>id!==show.scene);
-  next=valid[Math.floor(pick*valid.length)]??next;
- }
- if(inferno)next=[10,9,8][show.count%3];
- else if(selected>=0)next=selected;
- else show.pending.splice(show.pending.indexOf(next),1);
- // The closed ribbon is already the bottom ring of the cylinder. Let
- // that pair unfold continuously; all other automatic handoffs overlap.
- const joined=show.scene===3&&next===4;
- show.outgoing=sequence&&!joined?{scene:show.scene,length:show.length,mirror:show.mirror,count:show.count,verse:show.verse,variant:show.variant}:null;
- if(show.scene===7)show.verse++;
- show.visits[show.scene]=(show.visits[show.scene]??0)+1;
- show.variant=show.visits[next]??0;
- show.scene=next;show.count++;
- show.mirror=show.count<11||pick<.5?1:-1;
- show.length=locked&&strength<.26&&(next===3||next===4)?32:16;
+// A cue can start between beats or run on a fixed exposure. Apply phase
+// correction to each clock independently so it cannot shift the house lights.
+function advanceFor(beat){
+ const difference=(rhythm.beatPhase??0)-beat-beatDt;
+ const correction=locked?clamp(difference-Math.round(difference),-.25,.25)*dt*3:0;
+ return reduced?visualDt*1.75:free*(1-show.lock)+(beatDt+correction)*show.lock;
 }
-const overlap=4;
-if(show.beat>=overlap)show.outgoing=null;
+const advance=advanceFor(s.room&&time>=s.room.last?s.room.pulse:0);
+show.beat+=show.exposure?16*dt/show.exposure:advanceFor(show.beat);
+if(!show.exposure&&!locked&&!reduced&&low>.65&&show.beat>show.length-.42)show.beat=show.length;
+if(show.beat>=show.length){
+ const prev=show.scene,art=show.exposure>0,rest=show.beat-show.length;
+ show.outgoing=sequence?{scene:prev,length:show.length,mirror:show.mirror,count:show.count,
+  verse:show.verse,variant:show.variant,palette:show.palette,style:show.style,encounter:false,
+  exposure:show.exposure,at:show.seconds}:null;
+ if(prev===7)show.verse++;
+ show.visits[prev]=(show.visits[prev]??0)+1;
+ show.count++;
+ if(directed)programCue(show,strength,trend);
+ else{
+  if(inferno)show.scene=[8,10,9][show.count%3];
+  show.length=locked&&strength<.26&&(show.scene===3||show.scene===4)?32:16;
+ }
+ show.beat=art||show.exposure?0:rest;
+ show.variant=show.visits[show.scene]??0;
+}
+const overlap=directed?(show.outgoing?.exposure ? .8 : show.exposure ? .9:.62+1.26*show.style):4;
+const transitionTime=directed?show.seconds-(show.outgoing?.at??0):show.beat;
+if(transitionTime>=overlap)show.outgoing=null;
 const kick=reduced?0:show.kick,glint=reduced?0:show.spark;
 // Keep a continuous musical pendulum across cues, even when tempo lock changes.
 const live=reduced?0:(model&65536)?.33:(model&131072)?1.65:1;
@@ -1309,7 +2022,32 @@ function updateRoom(){
  gl.uniform4f(surface.drive,room.drive,reduced?0:room.flux,room.pitch,reduced?0:1);
  return room;
 }
+// Short releases separated by irregular clear intervals. Use the room
+// clock so a new cue, a scanner relay or a BPM change cannot restart a jet.
+function updateMist(room){
+ const t=room.mistTime=(room.mistTime??0)+visualDt*(reduced?.26:1);
+ const mist=room.mist??=new Float32Array(4);
+ const seed=(Number(a.seed)>>>0)||1337;
+ const jet=room.jet??={start:3,index:0};
+ const phase=seed*.017+jet.index*2.39996;
+ const span=17+3.5*Math.sin(phase);
+ const age=clamp((t-jet.start)/span);
+ const release=fade(0,.29,age)*(1-fade(.49,1,age));
+ const strength=.92+.22*Math.sin(phase*3.61);
+ const side=jet.index%2?1:-1;
+ mist[0]=t;
+ mist[1]=.205+.046*Math.sin(.137*t+seed)+.04*Math.sin(.33*t)+.29*release;
+ mist[2]=age;mist[3]=side*strength*release;
+ if(age>=1){
+  jet.start+=span+4.5+3.3*Math.cos(phase*2.21);
+  jet.index++;
+ }
+ return mist;
+}
 const room=updateRoom();
+gl.uniform4fv(surface.mist,updateMist(room));
+const black=!!a.presetParams?.laserBlackout;
+gl.uniform1i(surface.black,black?1:0);
 // Independent world axes: adding roll never rotates a horizontal sweep into
 // a vertical one. Fade in each excursion without resetting the musical phase.
 const axes=a.presetParams;
@@ -1356,6 +2094,438 @@ const wave=run*Math.sin(drive+.63*Math.sin(drive*.47));
 const sweep=run*Math.sin(drive*.58+pitch*2.6);
 const flick=run*Math.sin(drive*1.94+Math.sin(drive*.69));
 const clock=room.time;
+// Frame the selected mode once. A graphic entering or leaving a show
+// must not change the focal length of the room or the outgoing cue.
+const fixedStage=selected===11||selected===12;
+const narrow=Math.min(1,width/height);
+const dolly=reduced||fixedStage?0:Math.sin(show.seconds*.063)*fade(0,1,Math.sin(show.seconds*.071-.86));
+const artPhase=show.beat/show.length;
+const settle=show.scene===7?fade(0,.09,artPhase)*(1-fade(.83,1,artPhase)):0;
+const dollyScale=dolly*narrow*(1-settle);
+const eyeX=dollyScale*2.05,yaw=-dollyScale*.33;
+const viewPitch=fixedStage?.29:.22+.055*Math.abs(dolly);
+const focal=fixedStage?1.86:1.27;
+gl.uniform1f(surface.focal,focal);
+function projectPoint(x,y,z){
+ const dx=x-eyeX,c=Math.cos(yaw),sn=Math.sin(yaw);
+ const k=focal/(z*c+dx*sn);
+ return [(dx*c-z*sn)*k,(y-2.65)*k-viewPitch];
+}
+// A single lighting desk samples the shared music analysis once per frame.
+// Its faders do not reset at a change of shape, pan or drawing.
+function directLights(dj,dt,beat,level,bass,attack,trend,silent,enabled){
+ const follow=(value,target,tau)=>value+(target-value)*(-Math.expm1(-dt/tau));
+ dj.mix=follow(dj.mix,enabled?1:0,.32);
+ dj.fast=follow(dj.fast,level,.39);
+ dj.bed=follow(dj.bed,level,9);
+ dj.bass=follow(dj.bass,bass,.42);
+ dj.hits=follow(dj.hits,attack,.68);
+ dj.silence=silent?dj.silence+dt:0;
+ const rise=dj.fast-dj.bed;
+ const quiet=dj.silence>.34||dj.fast<.085;
+ const dropping=quiet||trend<-.2||rise<-.12;
+ const strong=dj.fast>.42||dj.fast>.25&&rise>.058;
+ const dancing=strong&&!dropping&&dj.hits>.047;
+ dj.hot=dancing?Math.min(2.4,dj.hot+dt):Math.max(0,dj.hot-2*dt);
+ dj.falling=dropping?dj.falling+dt:0;
+ const bar=Math.floor(beat/4);
+ if(quiet||dj.falling>.35){dj.mode='break';dj.hot=0;}
+ else if(bar!==dj.bar){
+  // Hold a phrase through small changes of level; a real break may
+  // release it immediately. Build first, then open the whole rig.
+  if(dj.hot>1.15||dj.mode==='peak'&&dj.fast>.32&&dj.hits>.035)dj.mode='peak';
+  else if(trend>.07||rise>.05)dj.mode='build';
+  else dj.mode=dj.fast<.16?'break':'groove';
+ }
+ if(bar!==dj.bar){
+  dj.bar=bar;
+  // The dominant band picks a pair. Alternate the lead every two bars.
+  const side=(Math.floor(bar/2)+dj.seed)&1;
+  const heavy=dj.bass>dj.fast;
+  const lead=side+(heavy?2:0);
+  if(dj.mode==='break')dj.mask=1<<lead;
+  else if(dj.mode==='groove')dj.mask=bar%3===0?(heavy?12:3):(side?6:9);
+  else if(dj.mode==='build')dj.mask=15^(1<<(lead^1));
+  else dj.mask=15;
+ }
+ if(dj.mode==='break'&&(dj.mask&(dj.mask-1)))dj.mask&=-dj.mask;
+ const accent=(Math.floor(beat/2)+dj.seed)&3;
+ for(let i=0;i<4;i++){
+  let target=0;
+  if(dj.mask&(1<<i)){
+   target=dj.mode==='peak'?(i===accent||i===(accent^3)?1:.56):
+    dj.mode==='build'?.92:.79;
+  }
+  // New apertures open before the last beam fades out.
+  dj.faders[i]=follow(dj.faders[i],target,target>dj.faders[i]?.14:.32);
+  if(dj.faders[i]<.003)dj.faders[i]=0;
+ }
+}
+// End of lighting desk
+const djEnabled=!!(a.presetParams?.laserDJ??1)&&!reduced;
+const dj=show.dj??={mix:0,bar:-1,mask:1,mode:'break',fast:strength,bed:strength,
+ bass:0,hits:0,hot:0,falling:0,silence:0,seed:(Number(a.seed)>>>0)||1337,
+ faders:new Float32Array(4),nextRun:6,runs:0};
+const inputPeak=Math.max(audio.previous[0],audio.previous[1],audio.previous[2]);
+const silent=inputPeak<.012&&((a.bass!=null||a.groups!=null)||(rhythm.energy??0)<.025);
+const level=silent?0:.56*strength+.27*audio.body[0]+.17*Math.max(audio.body[1],audio.body[2]);
+dj.unlocked=locked?0:(dj.unlocked??0)+dt;
+const attack=Math.max(audio.attack[0],audio.attack[2]*.42,rhythm.activity??0,rhythm.onset??0);
+directLights(dj,dt,room.pulse,level,audio.body[0],attack,trend,silent,djEnabled);
+// Start on a downbeat. For sustained runs follow the live beat, but
+// never squeeze missed pulses together. The recovery clock, the lens
+// pass and the white fixtures all use unscaled playback seconds.
+function stageLights(){
+ show.lastFlash??=-10;
+ show.flashAt??=-10;
+ show.lastBeat??=0;
+ show.nextBurst??=6+dj.seed%4;
+ const now=show.seconds,beat=Math.floor(room.pulse);
+ const downbeat=beat!==show.lastBeat&&beat%4===0;
+ show.lastBeat=beat;
+ const enabled=(a.presetParams?.laserStrobe??1)&&!reduced&&!black;
+ const crossing=(show.encounter&&Math.abs(show.beat-show.length*.58)<5.5)||
+  (selected===11&&Math.abs(show.nextContact-now)<2.55);
+ const rest=djEnabled&&(dj.silence>.34||dj.falling>.35);
+ const graphic=show.exposure>0||show.scene===12;
+ const stop=!enabled||crossing||rest;
+ if(show.burst&&(stop||show.burst.long&&(!djEnabled||graphic||dj.unlocked>.64||dj.hits<.023))){
+  show.burst=null;
+  show.lastFlash=now;
+ }
+ if(downbeat&&!reduced&&!black&&!crossing&&!rest&&!show.burst&&now-show.lastFlash>1.35){
+  const run=djEnabled&&locked&&!graphic&&dj.mode==='peak'&&dj.hot>.85&&now>=dj.nextRun;
+  const regular=now>=show.nextBurst&&(djEnabled?dj.mode==='groove'||dj.mode==='peak':
+   strength>.18||kick>.25||now-show.nextBurst>5);
+  if(enabled&&run){
+   // Double time at low tempo, half time at very high tempo. A passage
+   // lasts two or four bars, capped in real seconds even if BPM falls.
+   const stride=rhythm.bpm<80?.5:rhythm.bpm>162?2:1;
+   const bars=(dj.fast>.53||dj.runs%2===1)&&rhythm.bpm>=112?4:2;
+   const count=4*bars/stride;
+   // Anchor to the beat itself, not the first rendered frame after it.
+   show.burst={long:true,start:now,beat,stride,count,index:0,at:now,pattern:dj.runs%3};
+   dj.runs++;
+   dj.nextRun=now+35+6*Math.sin(dj.seed+dj.runs*2.4);
+   show.nextBurst=now+19;
+   show.lastFlash=now;
+  }else if(enabled&&regular){
+   const id=show.burstCount??0;
+   const gap=locked?clamp(45/rhythm.bpm,.36,.43):.39;
+   const count=id%3===1?2:3;
+   show.burst={start:now,gap,count,pattern:id%3};
+   show.burstCount=id+1;
+   show.lastFlash=now+gap*(count-1);
+   show.nextBurst=now+23+7*Math.sin(id*2.4+dj.seed);
+  }else if(blink===2&&strength>.18)show.lastFlash=show.flashAt=now;
+ }
+ let outer=0,inner=0,deck=0;
+ const burst=show.burst;
+ if(burst){
+  const age=now-burst.start;
+  const n=burst.long?Math.floor((room.pulse-burst.beat)/burst.stride):Math.floor(age/burst.gap);
+  if(n>=burst.count||age>=8.6)show.burst=null;
+  else{
+   if(burst.long&&n>burst.index&&now-burst.at>=.36){
+    burst.index=n;
+    show.lastFlash=burst.at=now;
+   }
+   const tail=burst.long?now-burst.at:age-n*burst.gap;
+   const light=1-fade(.025,.127,tail);
+   const lane=burst.long?(burst.index%4===3?2:(burst.index+burst.pattern)%3):(burst.pattern+n)%3;
+   outer=light*(lane===0||lane===2?1:0);
+   inner=light*(lane===1||lane===2?.86:0);
+   deck=light*(lane===2?1:lane===1?.62:0);
+  }
+ }
+ const wash=blink===2&&!reduced&&!black?.93*Math.exp(-Math.max(0,now-show.flashAt)*10):0;
+ gl.uniform4f(surface.view,eyeX,yaw,viewPitch,wash);
+ gl.uniform4f(surface.strobe,outer,inner,deck,Math.min(1,width/height*1.03));
+ return Math.max(outer,inner,deck)>.001;
+}
+const strobing=stageLights();
+const gels=s.gels??=[
+ [[.015,.64,1.],[.7,.024,1.]],[[.025,1.,.51],[.04,.49,1.]],
+ [[.98,.066,.16],[1.,.44,.028]],[[.015,.65,1.],[1.,.018,.5]],
+ [[.36,.15,1.],[.085,.91,1.]]
+];
+// Coordinate convention shared by the room, the galvos and the camera.
+// Store the actual exit pupil, not the centre of the pan/tilt bearing.
+const planes=surface.planes??=new Float32Array(48);
+const stageX=Math.min(6.18,5.65*width/height);
+const rackX=fixedStage?Math.min(3.25,1.83*width/height):3.25*narrow;
+function aimHeads(){
+ for(let i=0;i<4;i++){
+  const k=i*12,x=planes[k],y=planes[k+1],z=planes[k+2];
+  // Bolt the cabinet to its rack, facing the centre of its working field.
+  // Only the two galvos steer. Preserve the optical target on the wall
+  // (or the camera plane) when moving the ray origin out to the exit pupil.
+  const reach=i<2?z:16-z;
+  const d=.38*fixtureScale/Math.hypot(x,4.61-y,reach);
+  const dx=-x*d,dy=(4.61-y)*d;
+  planes[k]+=dx;planes[k+1]+=dy;planes[k+2]+=(i<2?-reach:reach)*d;
+  planes[k+4]=(planes[k+4]*reach-dx)/(reach*(1-d));
+  planes[k+5]=(planes[k+5]*reach-dy)/(reach*(1-d));
+ }
+ gl.uniform4fv(surface.bank,planes);
+}
+// Only a shaft actually crossing the pupil can cause a camera hit. Both
+// the free show and the wall projection use the same pass and recovery.
+function cameraPass(bank,at,offset,id){
+ const track=1-fade(1.1,4.6,Math.abs(offset));
+ if(!track||reduced)return;
+ const x=bank[at],y=bank[at+1],z=bank[at+2];
+ const u=(eyeX-x)/z,v=(2.65-y)/z;
+ const set=(k,value)=>{bank[at+k]+=(value-bank[at+k])*track;};
+ set(3,1);set(4,u);set(5,v+.22*offset);set(6,0);set(7,.045);set(11,0);
+ if(Math.abs(offset)>.56)return;
+ const miss=Math.hypot(bank[at+4]-u,bank[at+5]-v);
+ const pass=Math.exp(-((miss/.048)**2));
+ if(pass>.003&&show.seconds-show.lastFlash>1.35){
+  show.lastFlash=show.seconds;
+  show.crossing=id;
+ }
+ if(show.crossing===id){
+  const [gx,gy]=projectPoint(x,y,z);
+  gl.uniform4f(surface.glass,pass,gx,gy,pass);
+ }
+}
+// One floor unit traces the image. The upstage pair take turns opening
+// soft wings into the haze. Their envelopes run across artwork changes.
+function graphicBank(sx,cx,cy,mask,formula,first,second,share){
+ const lead=sx<0?2:3;
+ const t=room.pulse*(reduced?.16:1);
+ // Change the fan only while the shutter is closed. Give the artwork
+ // occasional whole phrases to itself and let the wing pair answer in canon.
+ const styles=[0,1,2,3,4,5,2,1,4,0,3,5];
+ const top=n=>n===2||n===3?1:0;
+ for(let i=0;i<4;i++){
+  const side=i%2?1:-1,front=i<2,at=12*i;
+  const x=front?side*stageX:side*Math.abs(sx);
+  const y=front?3.72:1.32,z=front?13.64:5.4;
+  const local=t+(i?13:0),moving=local%32;
+  const slot=(2*Math.floor(local/32)+i)%styles.length;
+  const style=styles[slot],last=styles[(slot+styles.length-2)%styles.length];
+  const envelope=fade(2,6,moving)*(1-fade(13,18,moving));
+  // The floor pair owns the trace and its relay. Only the upstage
+  // accents are free to follow the DJ during a wall drawing.
+  const original=style===5?0:.42*envelope;
+  const backing=.47*dj.faders[i]*fade(.08,.23,dj.fast);
+  const power=front&&!mask&&!formula&&!reduced?original+(backing-original)*dj.mix:0;
+  const sweep=Math.sin(.25*t+side);
+  const high=top(last)+(top(style)-top(last))*fade(0,2,moving);
+  planes[at]=x;planes[at+1]=y;planes[at+2]=z;
+  planes[at+3]=front?power:mask?1:i===lead?1-share:share;
+  planes[at+4]=front?side*(-.24+.19*sweep):(cx-x)/(16-z);
+  planes[at+5]=front?.32+.34*high+.16*Math.sin(.36*t+i):(cy-y)/(16-z);
+  planes[at+6]=side*(1.17-.99*high+.34*Math.sin(.21*t));
+  planes[at+7]=.28+.11*Math.cos(.38*t);
+  planes.set(front&&i?second:first,at+8);
+  planes[at+11]=style===1?5:style===2?8:style===4?2:0;
+ }
+ gl.uniform4f(surface.glass,0,0,0,0);
+ if(fixedStage&&!formula&&!reduced){
+  const at=show.nextContact,offset=(show.seconds-at)*2;
+  if(offset>4.6)show.nextContact=at+177+47*Math.sin(at);
+  else if(offset>=-4.6&&strength>.25)show.artPass=at;
+  if(show.artPass===at)cameraPass(planes,Math.sin(at)>0?0:12,offset,-at);
+ }
+ aimHeads();
+ const peer=(5-lead)*12;
+ return {projector:planes.subarray(lead*12,lead*12+3),partner:[planes[peer],planes[peer+1],planes[peer+2],share]};
+}
+function bank(cue,beat,phase,planes){
+ const colors=gels[cue.palette],style=cue.style,sign=cue.mirror;
+ const t=beat*(reduced?.18:1),sine=Math.sin;
+ const slow=sine(t*.19635+style*3.),bend=sine(t*.3927+style);
+ const accent=run*fade(.0,.28,t%8)*(1-fade(.33,1.22,t%8));
+ const answer=fade(.29,.37,phase)*(1-fade(.56,.68,phase));
+ const finale=fade(.67,.79,phase)*(1-fade(.92,1,phase));
+ const sweepBeat=sine(t*.7854+.35*sign)+.13*room.aim;
+ const scale=Math.min(1,.51+width/height*.47);
+ const angle=room.roll+orbit+((model&4)&&!reduced?show.clock*.48:0);
+ const impulse=.06*kick+.034*glint+.034*room.flux;
+ gl.uniform4f(surface.glass,0,0,0,0);
+ for(let i=0;i<4;i++){
+  const side=i%2?1:-1,front=i<2;
+  const left=side===sign;
+  const echo=t-(left?0:.63);
+  const breath=sine(echo*.37+style*3.21);
+  const x=side*(front?stageX:rackX), y=front?3.72:1.32,z=front?13.64:5.4;
+  let power=front?1:0,aim=-side*(.19+.18*slow),lift=.48+.31*breath;
+  let roll=side*(.18+.13*bend),spread=.73+.13*slow,teeth=0;
+  const reply=fade(.09,.23,phase);
+  const arch=fade(.23,.47,phase)*(1-fade(.68,.87,phase));
+  const comb=6+Math.floor(style*6);
+  switch(cue.scene){
+   case 13: // A held solo. The answer arrives as a comb and retreats.
+    power=front?(left?1:reply*(1-fade(.68,.85,phase))):0;
+    roll=side*(.13+.29*breath);lift=.36+.25*slow+.1*breath;
+    if(!left){teeth=comb;spread=.39+.18*bend;}
+    break;
+   case 14: // Two blades pivot in opposite directions about the back rail.
+    lift=.32+.14*breath+.17*slow;
+    roll=-side*(.62*slow+.36+.08*sweepBeat);spread=.96-.5*accent;
+    aim=-side*(.36+.42*bend);
+    break;
+   case 15: // Rippling canopy, stacked high and low.
+    power=front?.84:.68*arch;
+    lift=front?.28+.16*breath:.54+.18*bend;
+    roll=side*.15*slow+(front?.12:-.23);
+    spread=.95-.29*slow;aim=-side*.07;
+    break;
+   case 16: // Scissor lattice. One sheet stays open as the other splits.
+    roll=-side*(.15+.29*slow+.92*answer-.72*finale);
+    lift=.57+.27*breath-.42*answer;
+    aim=-side*(.31+.31*bend+.13*answer);
+    spread=(.67+.23*breath)*(1-.76*accent);
+    teeth=left?comb*(1-fade(.32,.38,phase)*(1-fade(.50,.54,phase))):comb*fade(.12,.31,phase);
+    if(!front){
+     lift=.26+.22*bend;roll=side*(.46+.36*slow);teeth=left?0:5;
+    }
+    power=front?(left?1-.82*finale:.16+.84*fade(.02,.13,phase)):.72*arch;
+    break;
+   case 17: // Grazing sweep. The luminous footprint passes onto the floor.
+    lift=.09+.37*slow+.035*sweepBeat;roll=.28*breath;
+    power=front?(left?1:.25+.55*arch):.36*(1-arch);
+    if(!front){lift=.23+.24*slow;teeth=5;}
+    break;
+   case 18: // Downstage banks rake the rear wall and close in canon.
+    power=front?.42*(1-arch):1;
+    aim=-side*(.4+.5*breath);lift=front?.66:.35+.24*slow;
+    roll=-side*(.6+.58*bend);spread=.38+.22*breath;
+    teeth=front?0:comb;
+    break;
+   case 19: // Fast chase with a long release.
+    power=.24+.76*fade(-.72,.35,sine(echo*.7854+(front?0:Math.PI)));
+    lift=(front?.43:.23)+.19*breath+.1*sweepBeat;
+    aim=-side*(.3+.48*slow);roll=side*.62*breath;
+    spread=.44+.26*bend;teeth=front?5:9;
+    break;
+   case 20: // A corridor opens one side at a time.
+    aim=side*(.13+.46*slow);lift=.44+.24*sweepBeat;
+    spread=.32+.21*breath;teeth=left?6:9;
+    roll=side*(.37+.6*bend);
+    power=front?1-.65*arch:.88*arch;
+    if(!front){
+     aim=-side*(.28+.15*slow);lift=.29+.08*breath;
+     roll=t*.15*side;spread=.20+.15*arch+.12*breath;teeth=-1;
+    }
+    break;
+   case 21: // Alternating sheets fold almost edge-on.
+    power=front?(left?.98:.21+.79*fade(-.26,.28,slow)):.44*arch;
+    lift=.41+.23*slow;roll=sign*(.52*breath+.78*bend);
+    spread=.71+.32*slow;aim=-side*(.43+.18*breath);
+    break;
+   case 22: // A high vault opens along its ridge; two thin ribs answer below.
+    power=front?.9:.58*arch;
+    roll=side*(front?-.71-.35*slow:.83+.31*bend);
+    lift=front?.6+.19*slow:.29+.07*breath;
+    aim=-side*(front?.43:.23);spread=front?.86:.62;teeth=front?0:3;
+    break;
+   case 23: // One rotating ellipse with a second, offset orbit.
+    power=front?0:left?1:.84*reply;
+    aim=-side*(.29+.19*bend);lift=.3+.122*sine(t*.39+side);
+    spread=(left?.21:.34)+.078*slow;roll=t*.22*side;teeth=-1;
+    break;
+   case 24: // Two opposing combs slide through the same vanishing point.
+    power=front?.93:.56*answer;
+    aim=-side*(.47+.07*sweepBeat);lift=front?.18+.22*slow:.36;
+    roll=side*(1.52+.41*bend);spread=.51+.18*breath;teeth=left?4:7;
+    break;
+   case 25: // A four-corner chase, with a soft overlap on each transfer.
+    power=fade(-.28,.75,sine(t*.39+i*Math.PI*.5));
+    lift=.29+.23*sine(t*.39+i*1.57);aim=-side*(.41+.16*slow);
+    roll=.24*t+side*.74;spread=.39+.24*breath;teeth=left?0:3;
+    break;
+   case 26: // Suspended parallel sheets form a staircase in the fog.
+    power=front?.75:.52*reply;roll=.09*slow;
+    aim=-side*(front?.31:.21);
+    lift=(front?.24:.38)+side*.095+.115*bend+.045*sweepBeat;
+    spread=front?.84:.42;
+    break;
+   case 27: // A sharp pencil divides, then sweeps back to the first shaft.
+    power=front?(left?1:arch):0;
+    roll=side*t*.21;aim=-side*(.37+.32*slow);
+    lift=.35+.31*sine(echo*.19635+1.57);
+    spread=.043+.47*fade(-.58,.68,bend);teeth=2;
+    break;
+   case 28: // The two rear faces draw a folding kite on the wall.
+    power=front?.31*finale:.94;aim=-side*.31;
+    lift=front?.51:.34+side*.132*slow;roll=side*(.78+.48*bend);
+    spread=.38+.16*breath;teeth=front?6:0;
+    break;
+   case 29: // A tunnel cut laterally by a single comb.
+    power=front?(left?.74*reply:0):left?0:1;
+    roll=front?.22*slow:t*.34;teeth=front?6:-1;
+    aim=-side*(front?.44:.31);lift=front?.25+.23*bend:.37+.09*slow;
+    spread=front?.69:.28+.12*breath;
+    break;
+  }
+  // A short catch, a held direction and a slower release. Delay the
+  // opposing bank and leave holes rather than moving all four in unison.
+  const bar=(echo+16)%16;
+  const catchUp=run*fade(7.49,7.90,bar)*(1-fade(8.28,10.12,bar));
+  const urgency=clamp(.14+.78*strength+.28*trend+.17*glint);
+  const flickAngle=catchUp*urgency*(front?1:-.64);
+  roll+=side*.78*flickAngle;
+  aim-=side*.53*flickAngle;
+  lift+=.19*flickAngle;
+  power*=1-(left?.16:.74)*catchUp;
+  spread=Math.max(.036,spread*scale*(1+impulse-.14*snap-.37*catchUp));
+  lift+=.024*wave+.04*room.aim+.06*pitch+shiftY;
+  roll+=angle+.054*sweep+.056*room.aim;
+  aim+=shiftX+.052*sweep+.11*snap*side;
+  // Retain the formation's own articulation under the desk faders.
+  // Even a previously idle head has a complete, continuously aimed path.
+  const mixed=dj.faders[i]*(.34+.82*power+.45*(1-fade(.11,.32,dj.fast))*(1-power));
+  power+=(mixed-power)*dj.mix;
+  if(!front&&!reduced)power*=.91+.09*sweepBeat;
+  const gel=colors[Number(!left)];
+  const blend=left?.13*answer:.37*finale;
+  const next=gels[(cue.palette+2)%5][Number(left)];
+  const at=i*12;
+  planes[at]=x;planes[at+1]=y;planes[at+2]=z;
+  planes[at+3]=power*(.82+.22*strength+.19*kick)*Math.min(1.62,.86/Math.sqrt(spread));
+  planes[at+4]=aim;planes[at+5]=lift;planes[at+6]=roll;planes[at+7]=spread;
+  for(let j=0;j<3;j++)planes[at+8+j]=gel[j]+(next[j]-gel[j])*blend;
+  planes[at+11]=teeth;
+  if(cue.encounter&&front&&left)cameraPass(planes,at,beat-cue.length*.58,cue.count);
+ }
+}
+// A formation change steers each physical scanner. Stagger the banks
+// slightly so one leads while the other finishes its previous gesture.
+function steerBank(cue,beat,phase,gel){
+ const old=show.outgoing;
+ const from=surface.previousPlanes??=new Float32Array(48);
+ const steering=old?.scene>=13&&cue===show;
+ if(steering)bank(old,old.length+beat,1,from);
+ bank(cue,beat,phase,planes);
+ if(steering){
+  const t=transitionTime/overlap;
+  const wash=gels[old.palette][0],k=fade(0,1,t);
+  gl.uniform3f(surface.wash,...gel.map((c,i)=>wash[i]+(c-wash[i])*k));
+  for(let i=0;i<4;i++){
+   const at=12*i,delay=reduced?0:.055*i;
+   const fraction=fade(delay,.835+delay,t);
+   for(let j=3;j<12;j++){
+    const id=at+j;
+    // Cone and sheet use different scan paths. Switch topology on the
+    // unlit bank while the other sources stay live.
+    if(j===11&&(from[id]<0)!==(planes[id]<0)){
+     if(fraction<.5)planes[id]=from[id];
+     planes[at+3]*=fade(.0,.38,Math.abs(fraction-.5));
+     continue;
+    }
+    const delta=planes[id]-from[id];
+    const change=j===6?Math.atan2(Math.sin(delta),Math.cos(delta)):delta;
+    planes[id]=from[id]+change*fraction;
+   }
+  }
+ }
+ aimHeads();
+ gl.uniform4f(surface.motor,planes[4],planes[5],planes[6],planes[7]);
+}
 // Vector artwork and notation use the same optical path as the scanner.
 // Letter coordinates run from (0,0) to (8,10); the pen lifts between paths.
 const alphabet=s.alphabet??={
@@ -1380,20 +2550,116 @@ const alphabet=s.alphabet??={
  i:['4047','494A'],e:['04848717011080'],s:['8717061473817000'],
  '!':['4A43','4041'],'.':['4041'],v:['074087'],'ω':['070110304250708187','4542'],c:['8717011080'],m:['0017','175750','578780']
 };
-function drawing(scene,cue,phase){
+// Build correspondence once per handoff. Keep each pen lift separate:
+// split the longest strokes until both drawings have the same number of
+// runs, and pair nearby ends in the direction that travels least.
+function planMorph(from,to){
+ const count=Math.max(from.length,to.length);
+ function runs(paths){
+  const parts=paths.map(({points},id)=>{
+   const arc=[0];
+   for(let j=2;j<points.length;j+=2)
+    arc.push(arc.at(-1)+Math.hypot(points[j]-points[j-2],points[j+1]-points[j-1]));
+   return {id,arc,length:arc.at(-1),cuts:1};
+  });
+  for(let n=paths.length;n<count;n++){
+   const longest=parts.reduce((a,b)=>a.length/a.cuts>b.length/b.cuts?a:b);
+   longest.cuts++;
+  }
+  const out=[];
+  for(const {id,arc,length,cuts} of parts){
+   const points=paths[id].points;
+   for(let k=0;k<cuts;k++){
+    const knots=[0];
+    for(let j=1;j<arc.length-1;j++){
+     const u=arc[j]*cuts/(length||1)-k;
+     if(u>0&&u<1)knots.push(u);
+    }
+    knots.push(1);
+    // Save fractional vertex indices, not coordinates. Both drawings
+    // continue animating under the same correspondence until the seam.
+    function index(u){
+     const d=(k+u)*length/cuts;
+     let lo=0,hi=arc.length-1;
+     while(hi-lo>1){
+      const mid=(lo+hi)>>1;
+      if(arc[mid]<d)lo=mid;else hi=mid;
+     }
+     return lo+clamp((d-arc[lo])/(arc[hi]-arc[lo]||1));
+    }
+    const sample=u=>[coord(points,index(u),0),coord(points,index(u),1)];
+    out.push({id,knots,index,start:sample(0),mid:sample(.5),end:sample(1)});
+   }
+  }
+  return out;
+ }
+ function distance(a,b){return (a[0]-b[0])**2+(a[1]-b[1])**2;}
+ const a=runs(from),b=runs(to),chosen=[];
+ const costs=a.map((u,row)=>b.map((v,col)=>{
+  const direct=distance(u.start,v.start)+distance(u.end,v.end);
+  const reverse=distance(u.start,v.end)+distance(u.end,v.start);
+  return {u,v,row,col,flip:reverse<direct,cost:Math.min(direct,reverse)+distance(u.mid,v.mid)};
+ }));
+ for(const match of costs.flat().sort((a,b)=>a.cost-b.cost)){
+  const {u,v}=match;
+  if(u.used||v.used)continue;
+  u.used=v.used=true;chosen.push(match);
+ }
+ // Greedy nearest ends can leave the final long stroke crossing the whole
+ // image. Trade destinations when it shortens the two paths together.
+ for(let pass=0;pass<3;pass++){
+  let changed=false;
+  for(let i=0;i<count;i++)for(let j=i+1;j<count;j++){
+   const m=chosen[i],n=chosen[j];
+   const x=costs[m.row][n.col],y=costs[n.row][m.col];
+   if(x.cost+y.cost>=m.cost+n.cost)continue;
+   chosen[i]=x;chosen[j]=y;changed=true;
+  }
+  if(!changed)break;
+ }
+ const pairs=[];
+ for(const {u,v,flip} of chosen){
+  const knots=[...u.knots,...v.knots.map(t=>flip?1-t:t)].sort((a,b)=>a-b);
+  const indices=[];
+  for(let i=0;i<knots.length;i++){
+   const k=knots[i];
+   if(i&&k-knots[i-1]<1e-6)continue;
+   indices.push(u.index(k),v.index(flip?1-k:k));
+  }
+  pairs.push({from:u.id,to:v.id,indices});
+ }
+ return pairs.sort((a,b)=>a.from-b.from);
+}
+function coord(points,index,axis){
+ const i=Math.min(Math.floor(index),points.length/2-2),j=2*i+axis;
+ return points[j]+(points[j+2]-points[j])*(index-i);
+}
+function morphDrawing(a,b,k){
+ const key=[show.scene,show.variant,width,height].join('/');
+ if(show.morph?.key!==key)show.morph={key,pairs:planMorph(a.paths,b.paths)};
+ const mix=(x,y)=>x+(y-x)*k;
+ const paths=show.morph.pairs.map(pair=>{
+  const u=a.paths[pair.from],v=b.paths[pair.to],pts=pair.indices;
+  const points=new Array(pts.length);
+  for(let i=0;i<pts.length;i+=2){
+   for(let j=0;j<2;j++)points[i+j]=mix(coord(u.points,pts[i],j),coord(v.points,pts[i+1],j));
+  }
+  return {points,hue:mix(u.hue,v.hue),width:mix(u.width,v.width),air:mix(u.air,v.air)};
+ });
+ return {paths,first:a.first.map((x,j)=>mix(x,b.first[j])),second:a.second.map((x,j)=>mix(x,b.second[j]))};
+}
+function strokes(scene,variant,phase){
  const paths=[],aspect=width/height;
- const art=Math.min(1,aspect*1.08),fit=Math.min(1.34,aspect*.88);
+ const art=Math.min(1,aspect*1.14),fit=Math.min(1.34,aspect*.84);
  const pen=(points,hue=0,width=.006,air=.043)=>paths.push({points,hue,width,air});
  const tau=Math.PI*2,sin=Math.sin,cos=Math.cos;
  const t=room.pulse*(reduced?.16:1),pulse=kick*.05;
- const variant=cue.variant;
  const curve=(n,fn,hue=0,width=.005,air=.026)=>{
   const pts=[];
   for(let j=0;j<=n;j++)pts.push(...fn(j/n));
   pen(pts,hue,width,air);
  };
  let first=[.018,.69,1],second=[1,.043,.49],eye=0,flare=0;
- let progress=fade(0,.37,phase),head=progress;
  if(scene===10){
   first=[1,.026,.054];second=[1,.49,.038];
   const z=art*(.93+pulse),jaw=.04*run*(.5+.5*sin(t*2))+.06*kick;
@@ -1412,7 +2678,9 @@ function drawing(scene,cue,phase){
   half([0,-.24,.067,-.40-jaw,.12,-.22,.17,-.38-jaw,.235,-.185,.246,-.302],.84,.0045);
   half([0,-.54,.108,-.517,.19,-.45],.1);
  }else if(scene===11){
-  const mode=variant%4;
+  const playlist=[0,23,8,20,5,14,28,9,4,27,12,21,1,10,26,17,
+                  6,24,11,29,7,16,22,18,2,25,13,30,3,15,31,19];
+  const mode=playlist[variant%playlist.length];
   const flap=.84+.15*sin(t*2.25)+pulse;
   const y=.075+run*.045*sin(t*.89);
   if(mode===0){
@@ -1460,13 +2728,570 @@ function drawing(scene,cue,phase){
     const a=k*tau,r=art*(.043+.003*sin(t*2)-j*.006+kick*.003);
     return [16*r*sin(a)**3,.18+r*(13*cos(a)-5*cos(2*a)-2*cos(3*a)-cos(4*a))];
    },j*.46,.006,.025);
-  }else{
+  }else if(mode===3){
    // A rolling circle with a pen offset traces a closed hypotrochoid.
    for(let j=0;j<2;j++)curve(432,k=>{
     const a=3*tau*k,b=8*a/3+t*.23+j*.42;
     const r=art*(.265+.045*sin(t*.51)+pulse);
     return [art*.49*cos(a)+r*cos(b),.08+art*.49*sin(a)-r*sin(b)];
    },j,.005,.015);
+  }else if(mode===4){
+   // A pulsing bell pushes water into eight trailing filaments. Delay the
+   // contraction down each filament so the roots stay fixed to the rim.
+   first=[.04,.94,1];second=[.79,.06,1];
+   const beat=t*1.47,swim=sin(beat);
+   const cx=.16*art*sin(t*.38),cy=.29+.085*swim*art;
+   const w=art*(.52+.065*swim+pulse),h=art*(.45-.062*swim);
+   const rim=u=>[cx+w*u,cy-art*(.056*cos(4*Math.PI*u)+.044*(1-u*u))];
+   curve(90,k=>[cx-w*cos(k*Math.PI),cy+h*sin(k*Math.PI)-art*.056],.03,.008);
+   curve(100,k=>rim(k*2-1),.62,.006);
+   for(let j=0;j<8;j++){
+    const u=(j-3.5)/4,[x0,y0]=rim(u);
+    curve(24,k=>[cx+w*u*sin(k*Math.PI*.62)/sin(Math.PI*.62),
+     y0+(cy+h-art*.056-y0)*cos(k*Math.PI*.5)],.14+.5*Math.abs(u),.004,.012);
+    const len=art*(.68+.17*cos(j*2.74)-.094*Math.abs(u));
+    curve(55,k=>{
+     const wave=beat-5.3*k;
+     const sway=.145*sin(wave+j*.7)+.066*sin(2*wave+j*.41);
+     return [x0+art*k*(sway-.14*u-.14*cos(t*.38)),y0-k*len*(.96+.055*sin(wave))];
+    },.38+.59*j/7,.005,.017);
+   }
+  }else if(mode===5){
+   // Rotate a tesseract in two independent planes, then project 4D to
+   // 3D and 3D to the screen. Each edge changes exactly one coordinate.
+   first=[.18,1,.54];second=[.34,.22,1];
+   const a=t*.29,b=t*.43,c=t*.19,points=[];
+   for(let j=0;j<16;j++){
+    const x=j&1?1:-1,y=j&2?1:-1,z=j&4?1:-1,w=j&8?1:-1;
+    const u=x*cos(a)-w*sin(a),v=y*cos(b)-z*sin(b);
+    const depth=y*sin(b)+z*cos(b),fourth=x*sin(a)+w*cos(a);
+    const scale=art*(.36+pulse)/(1.19-.2*fourth-.16*depth);
+    points.push([(u*cos(c)-v*sin(c))*scale,.09+(u*sin(c)+v*cos(c))*scale]);
+   }
+   for(const bit of [1,2,4,8])for(let j=0;j<16;j++)if(!(j&bit)){
+    pen([...points[j],...points[j|bit]],bit===8?.47:(j&8?1:0),bit===8?.004:.006,.022);
+   }
+  }else if(mode===6){
+   // An iris tracks the music. Clip the entire moving pupil to the lids.
+   first=[1,.18,.018];second=[.98,.016,.46];
+   const blink=run*fade(0,.044,Math.abs(phase-.61));
+   const opening=.012+.447*(reduced?1:blink);
+   const width=Math.min(fit*.88,1.03),height=art*opening;
+   const iris=art*(.335+.032*sin(t*.8)+pulse),cx=.26*width*sin(t*.72);
+   const eyeY=.095;
+   const lid=x=>height*(1-(x/width)**2);
+   for(const side of [-1,1]){
+    curve(72,k=>{
+     const x=(2*k-1)*width;
+     return [x,eyeY+side*lid(x)];
+    },.86,.008);
+   }
+   const polar=(a,r)=>{
+    const x=cx+r*cos(a),limit=lid(x);
+    return [x,eyeY+clamp(r*sin(a),-limit,limit)];
+   };
+   const pupil=iris*(.38-.14*kick);
+   curve(96,k=>polar(tau*k,iris),.18,.006);
+   curve(72,k=>polar(tau*k,pupil),.07,.007);
+   for(let i=0;i<32;i++){
+    const a=i*tau/32+t*.32,r=iris*(.69+.24*room.strip[i%16]+.11*sin(7*a));
+    pen([...polar(a,pupil),...polar(a+.15,r)],.28+.22*cos(3*a),.0035,.009);
+   }
+  }else if(mode===7){
+   // Trefoil in perspective, with a pair of threads winding around it.
+   first=[.045,.55,1];second=[1,.24,.045];
+   const tilt=.91*sin(t*.41),spin=t*.33;
+   for(const side of [-1,1])curve(420,k=>{
+    const a=tau*k,b=3*a+t*.24;
+    const r=.48+.216*cos(b)+side*.036*cos(12*a+t);
+    const x=r*sin(2*a),y=r*cos(2*a),z=.27*sin(b)+side*.036*sin(12*a+t);
+    const v=y*cos(tilt)-z*sin(tilt),depth=y*sin(tilt)+z*cos(tilt);
+    const zoom=art*(.98+pulse)/(1-.29*depth);
+    return [(x*cos(spin)-v*sin(spin))*zoom,.085+(x*sin(spin)+v*cos(spin))*zoom];
+   },side>0?1:0,.006,.022);
+  }else if(mode===8){
+   // The ray's leading edge moves first; the trailing membrane follows.
+   first=[.018,.84,1];second=[.54,.07,1];
+   const swim=t*1.76, bob=.04*sin(swim);
+   const wing=(s,u,v)=>{
+    const fold=sin(swim-v*3.2)*u*u;
+    return [s*art*u*(1-.12*fold*fold),.09+art*(bob+v+.19*fold)];
+   };
+   const edge=k=>{
+    const a=Math.PI*k,r=sin(a);
+    return [.79*r**1.25,.23*cos(a)-.13+.31*r+.045*sin(2*a)];
+   };
+   for(const s of [-1,1]){
+    curve(56,k=>wing(s,...edge(k)),.15,.007);
+    for(let j=0;j<4;j++){
+     const [u,v]=edge(.31+.118*j);
+     curve(19,k=>wing(s,.044+(u-.044)*k,.105+(v-.105)*k-.105*sin(Math.PI*k)),.42+.13*j,.0037,.011);
+    }
+    curve(32,k=>wing(s,.036+.125*sin(Math.PI*k),.12-.255*k),.23,.0045,.014);
+    curve(16,k=>wing(s,.07+.017*cos(tau*k),.086+.011*sin(tau*k)),1,.005);
+   }
+   curve(55,k=>[art*(.115*k*sin(swim-6*k)+.038*k*k),.09+art*(bob-.35-.254*k)],.68,.0048,.013);
+   curve(24,k=>[art*.044*cos(Math.PI*k),.09+art*(bob+.10+.033*sin(Math.PI*k))],.53,.004);
+  }else if(mode===9){
+   // A still head holds position while wrist and primary feathers oscillate.
+   first=[.025,1,.56];second=[1,.025,.56];
+   const beat=t*5.2,y=.09+art*.034*sin(t*.83),x=.041*sin(t*.71);
+   const p=(u,v)=>[art*(x+u),y+art*v];
+   const wire=(pts,h,w)=>pen(pts.flatMap(([u,v])=>p(u,v)),h,w,.021);
+   wire([[-.67,-.12],[-.39,-.035],[-.31,.038],[-.115,.12],[.026,.267],[.141,.305],[.259,.238],[.72,.295],[.275,.209],[.231,.099],[.124,.005],[-.013,-.124],[-.211,-.183],[-.464,-.252],[-.39,-.143],[-.67,-.12]],.15,.007);
+   wire([[-.464,-.252],[-.325,-.146],[-.38,-.087],[-.209,-.097],[-.013,-.124]],.45,.0048);
+   curve(20,k=>p(.155+.018*cos(tau*k),.238+.016*sin(tau*k)),1,.0053);
+   curve(24,k=>p(.21-.21*k,.143-.22*k+.053*sin(Math.PI*k)),.95,.006);
+   const feather=(u,v,s)=>{
+    const a=s*.61+.62*sin(beat-u*1.1+s*.5);
+    return p(-.112-u*cos(a)+v*sin(a),.052+u*sin(a)+v*cos(a));
+   };
+   for(const s of [-1,1]){
+    const rim=[[0,0],[.21,.13],[.43,.234],[.519,.203],[.54,.125],[.438,.133],[.492,.071],[.378,.084],[.402,.025],[.296,.048],[.30,-.009],[.194,.025],[.052,-.035],[0,0]];
+    pen(rim.flatMap(([u,v])=>feather(u,v,s)),s===1?.26:.61,s===1?.006:.0043,.019);
+    for(const [u,v] of rim.slice(4,10)){
+     curve(12,k=>feather(u*k,v*k+.046*sin(Math.PI*k),s),.34+.48*u,.0031,.009);
+    }
+   }
+  }else if(mode===10){
+   // Dorsoventral fluke motion travels down the whale's spine.
+   first=[.045,.53,1];second=[.13,1,.83];
+   const beat=t*1.43;
+   const p=(u,v)=>[art*u,.09+art*(v+.074*sin(beat-2.7*u)*(1+.86*u))];
+   const wire=(pts,h,w)=>pen(pts.flatMap(([u,v])=>p(u,v)),h,w,.025);
+   const back=k=>p(-.69+1.245*k,.08+.254*sin(Math.PI*k)**.85-.139*k);
+   const belly=k=>p(-.69+1.245*k,.08-.305*sin(Math.PI*k)**.74-.18*k);
+   curve(64,back,.12,.0075);
+   curve(64,belly,.34,.0075);
+   wire([[.555,-.059],[.632,-.032],[.695,.063],[.76,.251],[.716,.084],[.722,.028],[.809,-.016],[.793,-.085],[.70,-.153],[.555,-.10]],.1,.007);
+   wire([[.225,.151],[.281,.203],[.315,.2],[.297,.138]],.48,.0055);
+   curve(40,k=>p(-.137+.371*k,.006-.416*sin(Math.PI*k)**1.1-.118*k+.074*sin(beat-.6)*sin(Math.PI*k)),.95,.0065);
+   for(let j=0;j<4;j++)curve(27,k=>p(-.661+.571*k,.041-.04*j-(.134+.012*j)*sin(Math.PI*k*.8)-.055*k),.53+.1*j,.0034,.01);
+   curve(21,k=>p(-.45+.017*cos(tau*k),.081+.014*sin(tau*k)),.98,.0053);
+   for(let j=-1;j<=1;j++)curve(22,k=>p(-.321+k*(j*.117+.042*sin(t*1.8)),.31+.265*k-.097*k*k+.025*sin(beat+j)*k),.71+.07*j,.0036,.011);
+  }else if(mode===11){
+   // Four transparent wings hinge from two thorax joints.
+   first=[.14,1,.65];second=[.36,.22,1];
+   const beat=t*3.76,bob=.038*sin(t*.99),lean=.12*sin(t*.77);
+   const body=(u,v)=>[art*(u+v*lean),.09+art*(v+bob)];
+   for(const side of [-1,1])for(const rear of [-1,1]){
+    const w=(u,v)=>{
+     const f=.77+.22*cos(beat+.68*rear);
+     return body(side*u*f,v+.12*u*sin(beat+.48*side-.56*rear));
+    };
+    const rim=k=>{
+     const a=Math.PI*k,s=sin(a);
+     return w(.8*s**1.15,.127+.03*rear+rear*.27*s+.074*sin(2*a));
+    };
+    curve(54,rim,rear===1?.14:.51,.006);
+    for(let j=0;j<2;j++){
+     const [u,v]=rim(.28+j*.27),[x0,y0]=w(0,.127+.03*rear);
+     curve(14,k=>[x0+(u-x0)*k,y0+(v-y0)*k+rear*art*.062*sin(Math.PI*k)],.25+j*.126,.0035,.009);
+    }
+   }
+   curve(36,k=>body(.068*cos(tau*k),.15+.139*sin(tau*k)),.18,.0064);
+   for(const s of [-1,1]){
+    curve(44,k=>body(s*(.033-.022*k)+.044*k*k*sin(beat*.36),.11-.627*k),.43,.0053);
+    curve(20,k=>body(s*(.044+.038*cos(tau*k)),.307+.038*sin(tau*k)),.94,.006);
+   }
+   for(let j=0;j<6;j++){
+    const k=(j+1)/7,u=.044*k*k*sin(beat*.36),v=.11-.627*k,d=.033-.022*k;
+    pen([...body(u-d,v),...body(u+d,v+.008)],.74,.0036,.011);
+   }
+  }else if(mode===12){
+   // Overlapping lotus petals unfold from the same crown.
+   first=[1,.035,.44];second=[1,.49,.048];
+   const bloom=.88+.09*sin(t*.71)+pulse,drift=.048*sin(t*.83);
+   const p=(u,v)=>[art*(u+v*drift),.09+art*v];
+   for(const [tipX,tipY,width,h] of [[-.75,.13,.126,.59],[.75,.13,.126,.59],[-.57,.36,.14,.39],[.57,.36,.14,.39],[-.34,.53,.135,.22],[.34,.53,.135,.22],[0,.6,.164,.13]]){
+    const petal=(k,s)=>{
+     const v=sin(Math.PI*k*.5),d=sin(Math.PI*k)**.85*width*s;
+     return p(.17*tipX+tipX*.83*v*bloom+d, -.22+(tipY+.22)*v-d*tipX*.39);
+    };
+    curve(52,k=>petal(1-Math.abs(2*k-1),k<.5?1:-1),h,.0062);
+    curve(21,k=>petal(.73*k,0),.61+h*.32,.0037,.01);
+   }
+   curve(33,k=>p(.13*cos(tau*k),-.215+.047*sin(tau*k)),.97,.0051);
+   for(let j=-2;j<=2;j++)curve(11,k=>p(j*.027+j*.008*k,-.205+.073*k-.006*Math.abs(j)),.93,.0033,.009);
+   for(let j=0;j<3;j++)curve(60,k=>{
+    const a=tau*k;
+    return p((.31+j*.19)*cos(a),-.31-j*.081+(.045+j*.007)*sin(a)+.018*cos(3*a-t*1.24-j));
+   },.73+j*.1,.0045,.012);
+  }else if(mode===13){
+   // A crane reaches with the neck while wing feathers spread on the upstroke.
+   first=[.14,.81,1];second=[1,.18,.065];
+   const beat=t*2.46,bob=.033*sin(beat),reach=.038*sin(beat-.4);
+   const p=(u,v)=>[art*u,.09+art*(v+bob)];
+   const wire=(pts,h,w)=>pen(pts.flatMap(([u,v])=>p(u,v)),h,w,.018);
+   wire([[-.427,-.087],[-.274,-.036],[-.128,.035],[.057,.08],[.22,.211],[.367+reach,.302],[.479+reach,.307],[.536+reach,.262],[.767+reach,.218],[.514+reach,.227],[.465+reach,.202],[.39+reach,.226],[.254,.124],[.153,-.025],[.004,-.117],[-.197,-.157],[-.427,-.087]],.18,.0074);
+   curve(20,k=>p(.491+reach+.013*cos(tau*k),.273+.012*sin(tau*k)),1,.0055);
+   curve(18,k=>p(.367+reach+.089*k,.303+.016*sin(Math.PI*k)),.96,.0079);
+   for(const s of [-1,1]){
+    const fold=(u,v)=>p(-.10-u*.4+v*.18,.004+v*(.54+.22*sin(beat+s*.58))+s*u*(.47+.13*cos(beat)));
+    const edge=[[0,0],[.25,.18],[.52,.325],[.75,.267],[.65,.208],[.73,.174],[.59,.14],[.65,.108],[.53,.076],[.57,.045],[.41,.019],[.45,-.014],[.30,-.026],[.12,-.059],[0,0]];
+    pen(edge.flatMap(([u,v])=>fold(u,v)),s===1?.08:.53,s===1?.0061:.0044,.019);
+    for(const [u,v] of edge.slice(4,12))curve(12,k=>fold(u*k,v*k+.039*sin(Math.PI*k)),.34+.41*u,.0035,.009);
+    const step=.033*sin(beat+s);
+    wire([[-.174,-.113],[-.296,-.248+step],[-.65,-.363+step],[-.777,-.357+step]],.76,.0046);
+   }
+  }else if(mode===14){
+   // The alert fox turns slightly, with ears articulating independently.
+   first=[1,.14,.027];second=[1,.72,.13];
+   const look=.058*sin(t*.84),nod=.044*sin(t*1.22);
+   const mask=(s,u,v)=>[art*(s*u*(1+s*look*1.7)+look*(.55+v)),.09+art*(v+nod)];
+   for(const s of [-1,1]){
+    const ear=.051*sin(t*1.31+s*1.49);
+    const wire=(pts,h,w)=>pen(pts.flatMap(([u,v])=>mask(s,u,v)),h,w,.019);
+    wire([[0,.278],[.128,.324],[.234,.317],[.353+ear,.593],[.515+ear,.357],[.475,.14],[.647,-.017],[.556,-.062],[.703,-.172],[.477,-.146],[.395,-.252],[.229,-.285],[.11,-.397],[0,-.442]],.12,.0076);
+    wire([[.268,.313],[.361+ear,.52],[.448+ear,.354],[.413,.184],[.268,.313]],.56,.0051);
+    wire([[.532,-.029],[.358,-.125],[.144,-.238],[.045,-.34],[.229,-.285],[.375,-.171],[.532,-.029]],.86,.0052);
+    wire([[.097,.179],[.252,.182],[.426,.072],[.306,.033],[.175,.077],[.097,.179]],.35,.0047);
+    wire([[.119,.121],[.24,.075],[.347,.082],[.306,.026],[.221,.021],[.119,.121]],.99,.0057);
+    const blink=.04-.036*(.5+.5*sin(t*1.4+s*.1))**18;
+    pen([...mask(s,.23,.074+blink*.5),...mask(s,.23,.074-blink)],.14,.0066,.009);
+    wire([[0,-.323],[.079,-.309],[.098,-.347],[0,-.39],[0,-.43]],.62,.0062);
+   }
+  }else if(mode===15){
+   // Chamber walls follow the logarithmic nautilus spiral.
+   first=[1,.35,.044];second=[.48,.125,1];
+   const rotation=-.81+.17*sin(t*.57),breathe=1+.033*sin(t*1.14)+pulse*.4;
+   const shell=(a,r)=>{
+    const v=a+rotation;
+    return [art*(.08+r*cos(v)*breathe),.09+art*(.015+r*sin(v)*breathe)];
+   };
+   const radius=a=>.034*Math.exp(a*.235);
+   const span=12.55;
+   curve(160,k=>shell(k*span,radius(k*span)),.22,.008);
+   curve(96,k=>{
+    const a=span+(tau-.26)*k;
+    return shell(a,radius(span)*(.99-.62*k+.039*sin(Math.PI*k)));
+   },.69,.0073);
+   for(let j=0;j<13;j++){
+    const a=5.64+.51*j;
+    curve(22,k=>{
+     const angle=a+.49*sin(Math.PI*k)-.115*k;
+     const r=radius(a)*(.24+.76*k);
+     return shell(angle,r);
+    },.32+.59*j/12,.004,.012);
+   }
+   for(let j=0;j<6;j++)curve(29,k=>{
+    const a=span-.135-j*.065-.71*k+.16*sin(t*1.96-j*.21-6*k)*k;
+    return shell(a,radius(span)*(.48+(j*.024+.17)*k));
+   },.82+j*.029,.0041,.009);
+   curve(20,k=>shell(span-.25+.034*cos(tau*k),radius(span)*(.47+.025*sin(tau*k))),.99,.006);
+  }else if(mode===16){
+   // The upright seahorse balances a curling tail and a fluttering dorsal fin.
+   first=[1,.29,.048];second=[.048,.94,.67];
+   const beat=t*1.66,bob=.04*sin(beat),lean=.09*sin(beat*.57);
+   const p=(u,v)=>[art*(u+v*lean),.09+art*(v+bob)];
+   const wire=(pts,h,w)=>pen(pts.flatMap(([u,v])=>p(u,v)),h,w,.023);
+   wire([[.087,.294],[.028,.41],[-.099,.458],[-.229,.422],[-.288,.34],[-.426,.293],[-.452,.225],[-.403,.195],[-.269,.235],[-.212,.188],[-.242,.106],[-.323,.016],[-.284,-.092],[-.176,-.156],[-.029,-.167],[.071,-.112],[.146,-.008],[.159,.127],[.087,.294]],.19,.0074);
+   wire([[-.157,.442],[-.118,.528],[-.054,.472],[-.014,.527],[.026,.427],[.071,.463],[.084,.324]],.59,.0058);
+   wire([[-.453,.225],[-.277,.269],[-.238,.305]],.74,.0042);
+   curve(22,k=>p(-.169+.033*cos(tau*k),.351+.029*sin(tau*k)),.99,.0055);
+   const tail=k=>{
+    const a=.73+(5.68+.27*sin(beat))*k,r=.243*(1-k)**.91+.036;
+    return [.15-r*cos(a),-.339+r*sin(a)];
+   };
+   for(const s of [-1,1])curve(56,k=>{
+    const [u,v]=tail(k),d=s*(.042-.033*k);
+    return p(u+d,v+d*sin(5.6*k));
+   },s===1?.26:.57,.0057);
+   for(let j=0;j<5;j++)curve(20,k=>p(-.259+.362*k,.09-.045*j-.038*sin(Math.PI*k)+.065*k),.56+j*.08,.0037,.009);
+   const fin=(k,h)=>p(.145+k*.238,.056-.206*k+.068*h*sin(Math.PI*k)+.041*k*sin(t*5.8-k*8));
+   for(const h of [-1,1])curve(28,k=>fin(k,h),.89,.0051);
+   for(let j=0;j<4;j++)curve(17,k=>fin(.84*k,-.72+.48*j),.72+j*.065,.0032,.009);
+  }else if(mode===17){
+   // A chameleon's turret eye searches above a moving perch.
+   first=[.25,1,.055];second=[.043,.78,1];
+   const breath=.025*sin(t*1.55),scan=t*.91;
+   const p=(u,v)=>[art*u,.09+art*(v+breath*(v+.27))];
+   const wire=(pts,h,w)=>pen(pts.flatMap(([u,v])=>p(u,v)),h,w,.024);
+   wire([[-.539,.021],[-.455,.136],[-.356,.173],[-.254,.267],[-.108,.29],[.142,.226],[.284,.17],[.393,.221],[.473,.455],[.589,.332],[.605,.211],[.762,.072],[.688,-.003],[.514,-.037],[.349,.003],[.219,-.071],[.011,-.115],[-.209,-.09],[-.473,-.031],[-.539,.021]],.17,.0075);
+   const tail=k=>{
+    const a=-1.64-(6.8+.19*sin(t*1.39))*k,r=.211*(1-k)+.024;
+    return p(-.525+r*cos(a),.25+r*sin(a));
+   };
+   curve(79,tail,.26,.0065);
+   curve(37,k=>p(.51+.076*cos(tau*k),.19+.077*sin(tau*k)),.53,.0056);
+   curve(25,k=>p(.51+.041*cos(scan)+.022*cos(tau*k),.19+.036*sin(scan)+.022*sin(tau*k)),.98,.0062);
+   wire([[.418,.022],[.541,.033],[.681,.012],[.745,.063]],.67,.0049);
+   for(const [u,knee,d] of [[-.218,-.123,-.39],[.26,.403,.24]]){
+    const grip=.037*sin(scan+4*u);
+    wire([[u,-.038],[knee,-.19],[d,-.302+grip],[d+.093,-.338],[d+.123,-.32]],.4,.0058);
+    wire([[d,-.302+grip],[d-.065,-.345],[d-.028,-.367]],.79,.0045);
+   }
+   for(let j=0;j<5;j++)curve(23,k=>p(-.34+j*.132+.08*k,.103+.08*sin(Math.PI*k)-.139*k-.032*j),.4+j*.11,.0035,.009);
+   curve(57,k=>p(-.79+1.56*k,-.344+.022*sin(tau*k)-.024*k),.73,.0049,.014);
+  }else if(mode===18){
+   // The owl banks toward the viewer, spreading its primary feathers.
+   first=[.53,.31,1];second=[1,.62,.085];
+   const beat=t*1.94,bank=.11*sin(t*.72),bob=.04*sin(beat);
+   const p=(u,v)=>[art*(u*cos(bank)-v*sin(bank)),.09+art*(v*cos(bank)+u*sin(bank)+bob)];
+   const wire=(pts,h,w)=>pen(pts.flatMap(([u,v])=>p(u,v)),h,w,.022);
+   for(const s of [-1,1]){
+    const wing=(u,v)=>p(s*u,v+(.18*sin(beat-.44*u)+s*.04)*u);
+    const edge=[[.163,.131],[.305,.217],[.476,.271],[.729,.219],[.766,.172],[.617,.115],[.784,.046],[.603,.047],[.721,-.074],[.543,-.011],[.606,-.165],[.453,-.066],[.453,-.231],[.347,-.124],[.319,-.271],[.225,-.159],[.152,-.136]];
+    pen(edge.flatMap(([u,v])=>wing(u,v)),.22,.0064,.019);
+    for(const [u,v] of [edge[4],edge[7],edge[10],edge[13]])curve(11,k=>wing(.205+(u-.205)*k,.077+(v-.077)*k+.065*sin(Math.PI*k)),.42+.43*u,.0036,.009);
+    curve(50,k=>{
+     const a=tau*k;
+     return p(s*(.104+.098*cos(a)),.279+.136*sin(a)-.029*cos(a));
+    },.72,.0062);
+    curve(23,k=>p(s*.103+.038*cos(tau*k),.263+.039*sin(tau*k)),.94,.0068);
+    curve(26,k=>p(s*(.175+.041*sin(Math.PI*k)),.244-.542*k),.29,.0059);
+    for(let j=0;j<2;j++)wire([[s*(.048+j*.05),-.276],[s*(.062+j*.052),-.344],[s*(.044+j*.051),-.39]],.82,.0043);
+   }
+   wire([[-.21,.261],[-.203,.46],[-.104,.411],[0,.445],[.104,.411],[.203,.46],[.21,.261]],.15,.0065);
+   wire([[0,.246],[.038,.179],[0,.112],[-.038,.179],[0,.246]],.9,.007);
+   wire([[-.178,-.289],[-.196,-.425],[-.083,-.487],[0,-.468],[.083,-.487],[.196,-.425],[.178,-.289]],.52,.0064);
+  }else if(mode===19){
+   // Wind bends the rachis, then reaches leaflets higher on the frond.
+   first=[.11,1,.22];second=[.065,.78,1];
+   const wind=t*1.18;
+   const stem=k=>[-.328+.73*k-.125*sin(Math.PI*k)+.123*k*k*sin(wind-2*k),-.57+1.045*k];
+   const p=(u,v)=>[art*u,.09+art*v];
+   curve(74,k=>p(...stem(k)),.16,.0068);
+   for(const s of [-1,1]){
+    for(let j=0;j<9;j++){
+     const k=.14+j*.094,[u,v]=stem(k+s*.018);
+     const len=(.54-.37*k)*sin(Math.PI*(k+.06))**.46;
+     const rise=.292-.13*k+.069*sin(wind-k*3+s*.34);
+     const leaf=(q,h)=>{
+      const rib=sin(Math.PI*q),serration=1+.12*sin(11*Math.PI*q);
+      return p(u+s*len*q,v+rise*q+.07*rib+h*.053*rib*serration*(1-.36*k));
+     };
+     curve(32,q=>leaf(1-Math.abs(1-2*q),q<.5?1:-1),.15+.077*j,.0048,.012);
+    }
+    curve(18,q=>{
+     const [u,v]=stem(.924+.076*q);
+     return p(u+s*.034*sin(Math.PI*q),v+.018*sin(Math.PI*q));
+    },.83,.0048,.013);
+   }
+  }else if(mode===20){
+   // Turntable with a spinning label and an articulated tonearm.
+   first=[.05,.86,1];second=[1,.31,.08];
+   const deck=(x,y)=>[art*x,.09+art*y];
+   const disc=(a,r)=>deck(-.18+r*cos(a),r*.84*sin(a));
+   curve(88,k=>disc(tau*k,.615),.08,.007);
+   for(let j=0;j<5;j++)curve(76,k=>disc(tau*k,.565-.059*j),.24+j*.048,.0036,.011);
+   curve(56,k=>disc(tau*k,.222),.81,.0055);
+   curve(28,k=>disc(tau*k,.035),.94,.006);
+   for(let j=0;j<3;j++){
+    const a=t*1.5+j*tau/3;
+    curve(14,k=>disc(a+.60*k,.273),.86,.005,.012);
+    curve(14,k=>disc(a+.58+.42*k,.506),.28,.004,.012);
+   }
+   const a=1.17+.27*sin(t*.27),tip=disc(a,.44-.065*sin(t*.27));
+   const pivot=[.65,.38],elbow=[.64,.15],head=deck(.09+tip[0]/art,.046+((tip[1]-.09)/art));
+   const arm=(x,y)=>deck(x+pivot[0],y+pivot[1]);
+   curve(32,k=>arm(.083*cos(tau*k),.083*sin(tau*k)),.91,.006);
+   pen([...deck(...pivot),...deck(...elbow),...head,...tip],.73,.008,.03);
+   pen([...deck(.105+tip[0]/art,.022+(tip[1]-.09)/art),...tip],.98,.0042,.015);
+  }else if(mode===21){
+   // The two reels turn against a taut tape path.
+   first=[.82,.11,1];second=[.06,1,.66];
+   const box=(x,y)=>[art*x,.09+art*y];
+   const path=(pairs,hue,width=.006)=>pen(pairs.flatMap(([x,y])=>box(x,y)),hue,width,.021);
+   path([[-.69,.45],[.69,.45],[.79,.34],[.79,-.37],[.69,-.45],[-.69,-.45],[-.79,-.37],[-.79,.34],[-.69,.45]],.12,.007);
+   path([[-.56,-.09],[.56,-.09],[.62,.03],[.62,.29],[-.62,.29],[-.62,.03],[-.56,-.09]],.3);
+   path([[-.53,-.45],[-.45,-.24],[.45,-.24],[.53,-.45]],.71);
+   path([[-.36,-.375],[-.27,-.375],[-.27,-.318],[.27,-.318],[.27,-.375],[.36,-.375]],.92,.004);
+   for(const side of [-1,1]){
+    const hub=(a,r)=>box(side*.32+r*cos(a),.103+r*sin(a));
+    const spool=.132+side*.035*sin(t*.59);
+    for(const [r,hue] of [[.16,.64],[spool,.89],[.059,.44]])curve(42,k=>hub(tau*k,r),hue,.0045,.016);
+    for(let j=0;j<6;j++){
+     const a=side*t*(1.12+side*.18)+j*tau/6;
+     pen([...hub(a,.041),...hub(a,.075)],.96,.004,.01);
+    }
+    curve(24,k=>box(side*.678+.021*cos(tau*k),-.323+.021*sin(tau*k)),.59,.004,.014);
+   }
+   path([[-.362,-.048],[-.395,-.193],[-.332,-.211],[.332,-.211],[.395,-.193],[.362,-.048]],.81,.0045);
+  }else if(mode===22){
+   // A spectrum analyzer stands on a receding floor grid.
+   first=[.06,.62,1];second=[.62,1,.05];
+   const grid=(x,z,y=0)=>{
+    const scale=1/(1+z*.88);
+    return [art*(x+.29*z)*scale,.09+art*(-.49+(y+.39*z)*scale)];
+   };
+   for(let j=0;j<5;j++){
+    pen([...grid(-.81,j*.25),...grid(.77,j*.25)],.12,.0032,.009);
+    const x=-.81+j*.395;
+    pen([...grid(x,0),...grid(x,1)],.18,.0032,.009);
+   }
+   for(let j=0;j<16;j++){
+    const x=-.75+j*.091,z=.46+.047*sin(t*.83+j*.41);
+    const level=.15+.79*room.strip[j]+.245*(.5+.5*sin(t*2.3-j*.57))+pulse;
+    pen([...grid(x,0),...grid(x,z),...grid(x,z,level),...grid(x+.048,z,level),...grid(x+.048,z)],.31+.67*j/15,.0049,.02);
+   }
+  }else if(mode===23){
+   // The back half of the ring is hidden by the planet.
+   first=[.37,.29,1];second=[1,.56,.14];
+   const roll=-.28+.14*sin(t*.41),flatten=.31+.10*sin(t*.63),r=.36+pulse*.34;
+   const planet=(x,y)=>[art*(x*cos(roll)-y*sin(roll)),.09+art*(x*sin(roll)+y*cos(roll))];
+   const ring=(a,radius)=>planet(radius*cos(a),radius*flatten*sin(a));
+   for(let j=0;j<4;j++){
+    const radius=.52+j*.091;
+    const cut=Math.acos(Math.sqrt(((r/radius)**2-flatten**2)/(1-flatten**2)));
+    curve(36,k=>ring(cut*k,radius),.15+j*.12,.0044,.013);
+    curve(36,k=>ring(Math.PI-cut+cut*k,radius),.15+j*.12,.0044,.013);
+    curve(64,k=>ring(Math.PI+Math.PI*k,radius),.68+j*.085,.0051,.021);
+   }
+   curve(92,k=>planet(r*cos(tau*k),r*sin(tau*k)),.37,.007);
+   for(const y of [.106,.20,-.20])curve(50,k=>{
+    const a=Math.PI*k,w=Math.sqrt(r*r-y*y);
+    return planet(w*cos(a),y+.045*sin(a));
+   },.51+.68*y,.0035,.012);
+   const moon=t*.68;
+   curve(32,k=>planet(.705*cos(moon)+.041*cos(tau*k),.455*sin(moon)+.041*sin(tau*k)),.93,.0055,.022);
+  }else if(mode===24){
+   // A delta-wing ship rolls through a pair of animated exhaust trails.
+   first=[.09,1,.94];second=[.19,.26,1];
+   const roll=.24*sin(t*.74),pitch=.051*sin(t*1.23);
+   const ship=(x,y)=>[art*(x*cos(roll)-y*sin(roll)+.05*sin(t*.58)),.09+art*(x*sin(roll)+y*cos(roll)+pitch)];
+   const edge=(pairs,hue,w=.005)=>pen(pairs.flatMap(([x,y])=>ship(x,y)),hue,w,.022);
+   edge([[0,.57],[.14,.24],[.64,-.23],[.65,-.32],[.23,-.21],[.15,-.33],[-.15,-.33],[-.23,-.21],[-.65,-.32],[-.64,-.23],[-.14,.24],[0,.57]],.06,.007);
+   edge([[0,.37],[.082,.15],[.059,-.021],[0,-.07],[-.059,-.021],[-.082,.15],[0,.37]],.44);
+   for(const side of [-1,1]){
+    edge([[side*.11,.18],[side*.20,-.10],[side*.5,-.244],[side*.245,-.15],[side*.157,-.24]],.27);
+    edge([[side*.28,-.077],[side*.415,-.183],[side*.357,-.176]],.77,.004);
+    for(let j=0;j<3;j++)curve(30,k=>{
+     const flame=.145+.083*kick+.031*sin(t*4.3+j);
+     return ship(side*(.095+j*.023+(j-1)*.029*k+.013*k*sin(t*6-9*k+j)),-.33-flame*k);
+    },.78+j*.096,.0045,.018);
+   }
+  }else if(mode===25){
+   // Three spiral arms, each with a bright edge and orbiting stars.
+   first=[.38,.35,1];second=[1,.19,.61];
+   const spin=t*.34,tilt=.66+.082*sin(t*.47);
+   const spiral=(a,r,offset=0)=>{
+    const x=r*cos(a),y=tilt*r*sin(a);
+    return [art*(x*.965-y*.262),.09+art*(x*.262+y*.965+offset)];
+   };
+   for(let j=0;j<3;j++){
+    const phase=spin+j*tau/3;
+    for(let rib=0;rib<2;rib++)curve(95,k=>{
+     const r=.059+k*(.714-.073*rib)+.032*sin(Math.PI*k)*sin(8*k+t*.64+j);
+     return spiral(phase+4.65*k+.39*rib,r);
+    },.16+.265*j+.12*rib,rib?.004:.0066,rib?.011:.023);
+    for(let s=0;s<3;s++){
+     const k=.16+s*.32+.035*sin(t*.89+s+j);
+     const a=phase+4.65*k+.46,r=.068+.702*k+.024*sin(t*1.2+s);
+     const p=spiral(a,r),size=art*(.013+.01*(.5+.5*sin(t*2.4+s+j)));
+     pen([p[0]-size,p[1],p[0],p[1]-size,p[0]+size,p[1],p[0],p[1]+size,p[0]-size,p[1]],.97,.004,.015);
+    }
+   }
+   for(let j=0;j<2;j++)curve(53,k=>spiral(tau*k+spin,.043+j*.05),.82+j*.13,.006,.024);
+  }else if(mode===26){
+   // Project a wire-frame torus with a slightly elliptical cross section.
+   first=[.06,1,.54];second=[.11,.23,1];
+   const tilt=.62+.29*sin(t*.47),turn=.18+t*.23,roll=.32*sin(t*.35);
+   const torus=(a,b)=>{
+    const radius=.46+(.158+pulse*.3)*cos(b),x=radius*cos(a),y=radius*sin(a),z=.145*sin(b);
+    const v=y*cos(tilt)-z*sin(tilt),depth=y*sin(tilt)+z*cos(tilt);
+    const s=art/(1-.21*depth);
+    return [s*(x*cos(roll)-v*sin(roll)),.09+s*(x*sin(roll)+v*cos(roll))];
+   };
+   for(let j=0;j<5;j++)curve(104,k=>torus(tau*k,turn+j*tau/5),.16+j*.15,.005,.019);
+   for(let j=0;j<10;j++)curve(28,k=>torus(turn+j*tau/10,tau*k),.24+.61*(.5+.5*sin(turn+j*tau/10)),.004,.014);
+  }else if(mode===27){
+   // An octahedral prism splits into eight lit triangular facets.
+   first=[1,.14,.44];second=[.27,.64,1];
+   const a=t*.71,b=t*.43,c=.2*sin(t*.63);
+   const point=([x,y,z])=>{
+    const xx=x*cos(a)-z*sin(a),zz=x*sin(a)+z*cos(a);
+    const yy=y*cos(b)-zz*sin(b),depth=y*sin(b)+zz*cos(b);
+    const s=art*(.544+pulse*.55)/(1-.17*depth);
+    return [s*(xx*cos(c)-yy*sin(c)),.09+s*(xx*sin(c)+yy*cos(c))];
+   };
+   for(const sx of [-1,1])for(const sy of [-1,1])for(const sz of [-1,1]){
+    const scale=.61+pulse*.83;
+    const face=[[sx,0,0],[0,sy,0],[0,0,sz],[sx,0,0]];
+    const inset=face.map(([x,y,z])=>[x*scale+sx*(1-scale)/3,y*scale+sy*(1-scale)/3,z*scale+sz*(1-scale)/3]);
+    const hue=(.5+.5*sin(a+sx+2*sy+3*sz))*.83+.08;
+    if(sz===1)pen([...point(face[0]),...point(face[1])],.2,.0055,.02);
+    if(sx===1)pen([...point(face[1]),...point(face[2])],.45,.0055,.02);
+    if(sy===1)pen([...point(face[2]),...point(face[3])],.66,.0055,.02);
+    pen(inset.flatMap(point),hue,.0041,.012);
+   }
+  }else if(mode===28){
+   // A translating helix with rotating rungs and a tilted central axis.
+   first=[.12,.63,1];second=[1,.15,.39];
+   const roll=.39+.18*sin(t*.61),twist=t*1.12;
+   const rung=(k,side)=>{
+    const theta=twist+tau*2.4*k,rad=.232+.041*sin(Math.PI*k)+pulse*.31;
+    const x=(k-.5)*1.38,y=side*rad*cos(theta),depth=side*rad*sin(theta);
+    const s=art/(1-.18*depth);
+    return [s*(x*cos(roll)-y*sin(roll)),.09+s*(x*sin(roll)+y*cos(roll))];
+   };
+   for(const side of [-1,1])curve(153,k=>rung(k,side),side===1?.05:.94,.0068,.026);
+   for(let j=0;j<20;j++){
+    const k=j/19;
+    pen([...rung(k,-1),...rung(k,1)],.48+.19*sin(twist+tau*2.4*k),.0036,.012);
+   }
+  }else if(mode===29){
+   // A rotating hourglass carries a stream of falling sparks.
+   first=[.98,.22,.11];second=[1,.91,.24];
+   const roll=.23*sin(t*.67),spin=t*.94;
+   const glass=(x,y,z=0)=>{
+    const v=.93*y+.22*z;
+    return [art*(x*cos(roll)-v*sin(roll)),.09+art*(x*sin(roll)+v*cos(roll))];
+   };
+   const lip=(y,a)=>glass(.348*cos(a),y,.348*sin(a));
+   for(const y of [-.50,.50]){
+    curve(52,k=>lip(y,tau*k),.72,.0068,.019);
+    curve(52,k=>lip(y*1.10,tau*k),.94,.0043,.013);
+    for(let j=0;j<8;j++){
+     const a=spin+j*tau/8;
+     curve(34,k=>{
+      const r=.034+.314*Math.pow(k,1.58),v=y*k;
+      return glass(r*cos(a),v,r*sin(a));
+     },.13+.48*(.5+.5*sin(a)),.0034,.011);
+    }
+   }
+   for(let j=0;j<7;j++){
+    const k=((.84*t+j/7)%1+1)%1;
+    const x=(.02+.091*k*k)*sin(spin+j*2.42),y=-.417*k;
+    pen([...glass(x,y),...glass(x-.009*sin(spin+j),y-.014)],.74+.25*(1-k),.0045,.012);
+   }
+   curve(52,k=>{
+    const x=.286*(2*k-1),height=.091+.022*sin(t*.77);
+    return glass(x,-.49+height*(1-Math.abs(2*k-1)));
+   },.87,.0043,.013);
+  }else if(mode===30){
+   // Light threads sweep around a portal with a folded rim.
+   first=[.17,.12,1];second=[.09,1,.67];
+   const spin=t*.72,fold=.12+.054*sin(t*.77)+pulse*.35;
+   const rim=(a,r,h)=>{
+    const x=r*cos(a),y=r*.74*sin(a);
+    return [art*(x*.97-y*.244),.09+art*(x*.244+y*.97+h)];
+   };
+   for(let j=0;j<5;j++)curve(96,k=>{
+    const a=tau*k,turn=a*3+spin+j*.51;
+    return rim(a,.603-.054*j+fold*.48*cos(turn),fold*sin(turn));
+   },.1+.19*j,.006,.021);
+   for(let j=0;j<6;j++)curve(32,k=>{
+    const a=spin+j*tau/6+k*.78;
+    return rim(a,.091+.291*k*k,.09*sin(3*a+spin)*k);
+   },.45+j*.086,.004,.012);
+  }else if(mode===31){
+   // A paper crane folds its wings and nods its head in flight.
+   first=[.04,.83,1];second=[1,.16,.61];
+   const tilt=.11*sin(t*.69),rise=.041*sin(t*1.35),flap=sin(t*1.95),nod=.042*sin(t*1.95-.33);
+   const fold=([x,y])=>[art*(x*cos(tilt)-y*sin(tilt)),.09+art*(x*sin(tilt)+y*cos(tilt)+rise)];
+   const line=(pairs,hue,w=.006)=>pen(pairs.flatMap(fold),hue,w,.021);
+   const shoulder=[-.09,.008],back=[.125,-.032],belly=[.046,-.24];
+   const left=[-.785+.059*flap,.257+.209*flap],right=[.718-.074*flap,.234+.192*flap];
+   const elbow=[-.26,.23+.061*flap],elbow2=[.27,.237+.077*flap];
+   const neck=[-.26,.20+nod],head=[-.306,.347+nod],beak=[-.465,.28+nod];
+   line([shoulder,elbow,left,belly,back,elbow2,right,belly,shoulder],.14,.007);
+   line([left,shoulder,back,right],.46,.0047);
+   line([elbow,back,elbow2],.66,.0042);
+   line([shoulder,neck,head,beak,[-.329,.258+nod],[-.183,-.111],belly],.88,.0066);
+   line([head,[-.329,.258+nod],neck],.92,.004);
+   line([back,[.458,-.169],[.487,-.244],belly],.35,.006);
+   line([[.458,-.169],[.275,-.172],belly],.68,.004);
   }
  }else{
   first=[.02,.78,1];second=[.62,1,.08];
@@ -1535,20 +3360,52 @@ function drawing(scene,cue,phase){
    },1,.004,.008);
   }
  }
- if(progress>=1)head=((phase-.37)*2.9)%1;
- if(reduced){progress=1;head=-1;}
- const srcX=(scene===10?1:-cue.mirror)*fit*.72,srcY=-.79;
+ return {paths,first,second,eye,flare};
+}
+function drawing(scene,cue,phase){
+ const aspect=width/height;
+ const frame=strokes(scene,cue.variant,phase);
+ // The opening is written once. By the last beat of every subsequent
+ // phrase the same scanner has already become the next complete figure.
+ const blend=fixedStage?fade(.75,1,phase):0;
+ const {paths,first,second}=blend>0?
+  morphDrawing(frame,strokes(scene,cue.variant+1,0),blend):frame;
+ const {eye,flare}=frame;
+ const progress=reduced||(fixedStage&&cue.count>0) ? 1 : fade(0,directed ? .14 : .37,phase);
+ const head=reduced?-1:progress;
+ // Send the original vectors to the scanner. The projected image is
+ // resolved per surface sample, with separate sightlines for light and air.
+ const travel=run*Math.sin(fixedStage?room.pulse*.29-1.35:(phase-.24)*Math.PI*1.8+cue.variant*.52);
+ const mask=scene===10,formula=scene===12;
+ // Keep the slide stationary in world space as the other scanner takes
+ // over. The two fans overlap for the final beats of every second figure.
+ const swap=fixedStage&&cue.variant%4>=2;
+ const handoff=fixedStage&&cue.variant%2===1;
+ const share=handoff?fade(.68,1,phase):0;
+ const sx=(mask||swap?1:-cue.mirror)*rackX;
+ const radius=mask?4.4:formula?5.65:5.95;
+ const pitch=mask?0:.27+.26*travel;
+ const pan=mask?0:cue.mirror*(formula?.08:.29)*travel;
+ const cx=mask?0:(.38+(formula?1.25:2.05)*fade(.54,1.5,aspect))*travel*narrow;
+ const cy=mask?4.61:4.61+(formula?.48:.93)*travel;
+ const optics={mist:room.mist,...graphicBank(sx,cx,cy,mask,formula,first,second,share),slide:[cx,cy,radius],tilt:[pan,pitch]};
+ const camera=[eyeX,yaw,viewPitch,focal];
+ for(const path of paths)path.width*=1.24;
  const scanner=surface.scanner??=createScanner(gl,surface.link);
- const [x,y,shine]=scanner.draw(paths,progress,head,srcX,srcY,width,height,gl.isEnabled(gl.BLEND));
+ const [x,y,shine]=scanner.draw(paths,progress,head,optics,camera,mask,width,height,gl.isEnabled(gl.BLEND),dt);
  gl.useProgram(program);
- gl.uniform4f(surface.motor,srcX,srcY,x,y);
+ gl.uniform3fv(surface.projector,optics.projector);
+ gl.uniform4fv(surface.partner,optics.partner);
+ gl.uniform3fv(surface.slide,optics.slide);
+ gl.uniform2fv(surface.tilt,optics.tilt);
+ gl.uniform4f(surface.motor,0,0,x,y);
  gl.uniform4f(surface.left,...first,shine);
  gl.uniform4f(surface.right,...second,flare);
  return eye;
 }
 // Let the browser shape an entire run before sampling it. The texture is
 // updated only at word changes. R is ink, G the light still travelling up
-// each column, B the first contact, A the glow around the stroke.
+// each column, A the glow around the stroke.
 function loadScript(word,lang){
  if(surface.word===word&&surface.scriptLang===lang)return surface.scriptRatio;
  const ctx=surface.typesetter??=document.createElement('canvas').getContext('2d',{willReadFrequently:true});
@@ -1571,13 +3428,12 @@ function loadScript(word,lang){
  ctx.drawImage(ctx.canvas,0,0);
  const glow=ctx.getImageData(0,0,w,h).data;
  for(let x=0;x<w;x++){
-  let light=0,hit=0;
+  let light=0;
   for(let y=0,i=x*4;y<h;y++,i+=4*w){
    const ink=data[i+3];
    light+=ink;
-   if(!hit&&ink>80)hit=255*(y+.5)/h;
    data[i]=ink;data[i+1]=Math.min(255,light*2.5/h);
-   data[i+2]=hit;data[i+3]=glow[i+3];
+   data[i+3]=glow[i+3];
   }
  }
  gl.activeTexture(gl.TEXTURE2);
@@ -1629,12 +3485,21 @@ function loadWord(word){
 }
 function drawCue(cue,beat,weight){
  const scene=cue.scene,tilt=cue.mirror;
- const phase=clamp(beat/(cue.length+(sequence?overlap:0)));
+ // Dedicated beam patterns turn around on the same trajectory instead of
+ // slamming their shutters closed to hide a phase reset.
+ const loop=!sequence&&scene<6;
+ const phase=loop ? .5-.5*Math.cos(Math.PI*(cue.count%2+beat/cue.length)) :
+  clamp(beat/(cue.length+(inferno?4:0)));
  const up=(lo,hi)=>fade(lo,hi,phase);
  const hold=(start,full,release,end)=>up(start,full)*(1-up(release,end));
  let power=.99+.18*audio.body[0]+.35*kick+.09*audio.body[1]+.12*snap;
  let wall=1,cold=1;
- if(scene===0){
+ const gel=gels[cue.palette??0];
+ const illumination=scene===7?[.035,.66,1.]:scene>=10&&scene<13?[.12,.36,.62]:gel[0];
+ gl.uniform3f(surface.wash,...illumination);
+ if(scene>=13){
+  steerBank(cue,beat,phase,illumination);
+ }else if(scene===0){
   const lift=up(.23,.68),close=up(.84,1.);
   const angle=(-.40+.86*lift-.46*close)*(1+.17*wave+.16*kick+.13*glint);
   const wobble=.067*sweep+.027*wave+.061*pitch+.026*snap;
@@ -1644,7 +3509,7 @@ function drawCue(cue,beat,weight){
  }else if(scene===1){
   const lines=up(.37,.43),cross=hold(.60,.71,.825,.93);
   const wings=hold(.08,.15,.205,.29);
-  const shut=1-up(.87,.97);
+  const shut=1-.68*up(.87,.97);
   const separate=hold(.12,.31,.40,.45);
   const opening=hold(.01,.15,.17,.28);
   const aim=.27+.29*opening-.53*separate+.39*cross+.14*wave+.23*pitch;
@@ -1698,10 +3563,11 @@ function drawCue(cue,beat,weight){
   const longest=pair.some(line=>/[^A-ZÁÉÓ ]/.test(line))?7:Math.max(pair[0].length,pair[1].length);
   const spacing=1-.46*(1-fade(.6,1.2,aspect))*fade(4,7,longest)*hold(.02,.09,.79,.92);
   const side=(reply?-1:1)*tilt*spacing;
-  const base=Math.min(aspect*.42,.73)*spacing;
-  const depth=.83+.016*run*Math.sin(phase*Math.PI*4);
+  const base=Math.min(aspect*.42,.46)*spacing;
+  const depth=.92+.016*run*Math.sin(phase*Math.PI*4);
   // Reserve space for the far corners of the tilted ceiling in portrait.
-  const margin=Math.min(aspect*.08,.13);
+  // Stay between the posts and aim beyond the suspended truss.
+  const margin=Math.max(aspect-.855,Math.min(aspect*.08,.13));
   const pitch=Math.min(.45,(aspect-base-margin)*1.52/word.length);
   const cap=Math.min(.255,pitch*.94);
   if(shaped){
@@ -1710,13 +3576,11 @@ function drawCue(cue,beat,weight){
    gl.uniform4f(surface.motor,s.wordLanguage==='ar'?-span:span,depth,span/ratio,side);
   }else gl.uniform4f(surface.motor,pitch,depth,cap,side);
   gl.uniform4f(surface.right,shaped?0:word.length,progress,head,writing);
-  // Return to the opening fan across the solo loop, without a blackout.
-  const reset=selected===7?up(.936,1):0;
-  const violet=up(.825,.91)*(1-reset);
+  const violet=up(.825,.91);
   const relay=hold(.416,.453,.465,.505);
   const open=1-up(.07,.145)+up(.77,.85)+.24*relay;
-  const aim=.56-.93*up(.8,.922)*(1-reset)+.08*wave;
-  const bars=1-up(.79,.87)*(1-reset);
+  const aim=.56-.93*up(.8,.922)+.08*wave;
+  const bars=1-up(.79,.87);
   gl.uniform4f(surface.left,aim,.41+.55*violet+.10*kick,bars,open);
   wall=violet;
  }else if(scene===2){
@@ -1750,7 +3614,7 @@ function drawCue(cue,beat,weight){
  }else if(scene===5){
   const aim=tilt*(.30*hold(.17,.32,.35,.47)-.30*hold(.47,.61,.64,.8));
   const narrow=hold(.19,.33,.58,.78);
-  const aperture=(.65-.48*narrow+.1*kick)*(1-.95*up(.82,.985));
+  const aperture=(.65-.48*narrow+.1*kick)*(1-.79*up(.82,.985));
   gl.uniform4f(surface.left,spin+orbit+aim+.19*sweep+.23*pitch,aperture*(1+.24*wave+.23*kick),clamp(.32*glint+.88*hold(.56,.66,.75,.82)+.41*snap),1);
  }else{
   const cone=scene===3;
@@ -1759,23 +3623,68 @@ function drawCue(cue,beat,weight){
   const radius=cone?.86-.24*open:.62-.086*up(.45,.9);
   const fold=tilt*(.42+1.3*up(.12,.58)+.86*Math.sin(clock*1.74)+.94*sweep+pitch)+spin;
   gl.uniform4f(surface.motor,top,open,radius*(1+.067*kick+.092*sweep+.067*pitch+.024*flick),fold);
-  wall=cone?1:1-up(.78,.94);
+  wall=cone?1:1-.54*up(.78,.94);
  }
- if(!sequence&&scene!==6&&scene!==7&&!reduced){
-  power*=(1-up(.94,.99))*(cue.count?up(0,.035):1);
- }
- if(blink&&!reduced)power*=blink===1?.56+1.23*flash:.33+1.8*flash;
+ if(blink===1&&!reduced)power*=.74+.68*flash;
  gl.uniform4f(surface.cue,scene,weight,clock,power);
  gl.uniform4f(surface.accent,kick,wall,glint,cold);
  gl.drawArrays(gl.TRIANGLES,0,3);
 }
 // Blend the two live projections into the same target before the shared
 // bloom pass. Both sample the same simulation, stepped just once per frame.
+// A small screen-space exposure buffer holds only short-lived highlights.
+// Capture the scene before the shared lens pass. Never feed bloom back in.
+function exposureBuffer(){
+ const w=Math.max(1,width>>1),h=Math.max(1,height>>1);
+ let trace=surface.trace;
+ // Exclude a full-power strobe from the scanner persistence buffer.
+ // Otherwise its white afterimage masks the dark gap between pulses.
+ const enabled=!strobing&&!reduced&&(a.shaderTier??3)>0;
+ if(enabled&&!trace){
+  const tex=gl.createTexture(),fbo=gl.createFramebuffer();
+  trace=surface.trace={tex,fbo};
+  gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_2D,tex);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+  gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+ }
+ const changed=trace&&(trace.w!==w||trace.h!==h);
+ if(enabled&&changed){
+  const target=gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING);
+  gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_2D,trace.tex);
+  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+  gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,trace.fbo);
+  gl.framebufferTexture2D(gl.DRAW_FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,trace.tex,0);
+  gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,target);
+  trace.w=w;trace.h=h;
+ }
+ const reuse=enabled&&!changed&&trace.black===black&&trace.show===show&&trace.quality===a.shaderTier&&
+  time>=trace.time&&time-trace.time<.18;
+ if(trace){
+  trace.black=black;trace.show=enabled?show:null;trace.quality=a.shaderTier;trace.time=time;
+ }
+ gl.activeTexture(gl.TEXTURE6);
+ gl.bindTexture(gl.TEXTURE_2D,enabled?trace.tex:surface.flow);
+ gl.activeTexture(gl.TEXTURE0);
+ gl.uniform1f(surface.decay,reuse?Math.pow(.5,dt/.042):0);
+ return enabled?trace:null;
+}
 surface.renderScene=()=>{
+ const trace=exposureBuffer();
+ renderPair();
+ if(trace&&dt>0){
+  const target=gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING);
+  gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,trace.fbo);
+  gl.blitFramebuffer(0,0,width,height,0,0,trace.w,trace.h,gl.COLOR_BUFFER_BIT,gl.LINEAR);
+  gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,target);
+ }
+};
+function renderPair(){
  const old=show.outgoing;
- if(!old){drawCue(show,show.beat,1);return;}
- const mix=fade(0,overlap,show.beat);
- drawCue(old,old.length+show.beat,1-mix);
+ if(!old||old.scene>=13&&show.scene>=13){drawCue(show,show.beat,1);return;}
+ const mix=fade(0,overlap,transitionTime);
+ drawCue(old,old.length+(old.exposure?0:show.beat),1-mix);
  gl.enable(gl.BLEND);
  gl.blendFuncSeparate(gl.ONE,gl.ONE,gl.ZERO,gl.ONE);
  drawCue(show,show.beat,mix);

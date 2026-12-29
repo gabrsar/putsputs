@@ -5,12 +5,6 @@ uniform float enamelTiltSpeed; // @slider -8 8 0.1 0.51
 uniform float enamelSpinBase; // @slider -4 4 0.01 0.34
 uniform float enamelSpinSpread; // @slider -2 2 0.01 0.17
 uniform float enamelPhaseSpeed; // @slider -4 4 0.01 0.18
-uniform float motionVortexAmp; // @slider -6 6 0.01 0.84
-uniform float motionVortexFreq; // @slider -12 20 0.1 2.6
-uniform float motionVortexRate; // @slider -8 8 0.1 0.75
-uniform float motionRosetteRate; // @slider -2 2 0.01 0.12
-uniform float motionRosetteSway; // @slider -2.25 3.75 0.01 0.6
-uniform float motionRosetteSwayRate; // @slider -4 4 0.01 0.34
 // @element-color 171
 precision highp int;
 uniform vec3 iResolution;
@@ -19,8 +13,6 @@ uniform vec4 iSceneSeed;
 uniform float iBandAdvance[18];
 uniform float espessura; // @slider 0.45 2 0.01 1
 uniform float audioAmount; // @slider 0 1 0.01 0.72
-// @choices Arranjo Original | Vórtice | Rosácea
-uniform float Arranjo; // @slider 0 2 1 0
 uniform float sceneZoom; // @slider 0.65 1.8 0.01 1
 uniform float tableTilt; // @slider -180 180 1 0
 out vec4 color;
@@ -168,18 +160,10 @@ void main(){
   p /= sceneZoom;
   float radius=length(p);
   float turn=radians(tableTilt);
-  if(Arranjo>.5 && Arranjo<1.5)turn+=motionVortexAmp*sin(motionVortexFreq*radius-motionVortexRate*iTime);
-  else if(Arranjo>1.5){
-    float sector=abs(mod(atan(p.y,p.x+1e-6)+motionRosetteRate*iTime,1.047198)-.523599);
-    p=radius*vec2(cos(sector),sin(sector));
-    turn+=motionRosetteSway*sin(motionRosetteSwayRate*iTime);
-  }
   p=mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*p;
  color=vec4(clamp(scene02(p),0.,1.),1.);
   if(dynamicColors())return;
   vec3 lit=max(color.rgb,vec3(0.));
   float gleam=max(lit.r,max(lit.g,lit.b));
-  if(Arranjo>.5 && Arranjo<1.5)lit=.23*lit+.77*gleam*mix(vec3(.08,.49,.72),vec3(.95,1.,1.),gleam);
-  else if(Arranjo>1.5)lit=.32*lit+.68*gleam*mix(vec3(.72,.08,.43),vec3(1.,.76,.42),gleam);
   color.rgb=lit;
 }

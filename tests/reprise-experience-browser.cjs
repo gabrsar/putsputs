@@ -27,8 +27,12 @@ const url='http://localhost:7777/?preset=reprise&visual-speed=1&visual-brightnes
   await wait(()=>state.reprise?.profile?.complete&&!visualTransition.active);
   assert(await p.evaluate(()=>avsPlayer.currentTrack===PutsTracks['visual-huricane'] &&
     state.reprise.url===new URL(PutsTracks['visual-huricane'].file,location.href).href));
-  await wait(()=>state.reprise.lesson?.rows.length>0);
-  assert(await p.evaluate(()=>state.reprise.lesson.rows.at(-1).bands.filter(x=>x>0).length===3));
+  await wait(()=>state.reprise.doc?.frame?.rows.length>0);
+  assert(await p.evaluate(()=>{
+   const {profile,doc}=state.reprise,row=doc.frame.rows.at(-1);
+   return profile.rows.includes(row)&&row.wave.length===128&&row.wave.some(x=>x!==0)&&
+     row.peakHz>0&&row.bands.filter(x=>x>0).length>3;
+  }),'the waveform and FFT use the same analyzed PCM frame');
   assert.equal(await p.locator('.reprise-access a[data-action="fftWiki"]').getAttribute('href'),'https://en.wikipedia.org/wiki/Fast_Fourier_transform');
   await click('skipIntro');
   await wait(()=>state.reprise.page==='anatomy'&&state.reprise.actions.some(o=>o.id==='probe'));
@@ -73,16 +77,20 @@ const url='http://localhost:7777/?preset=reprise&visual-speed=1&visual-brightnes
   await p.keyboard.press('Escape');await wait(()=>!state.reprise.help);
 
   await click('info');await wait(()=>state.reprise.prepared);
-  await hover('quality1');
+  assert(await p.evaluate(()=>!state.reprise.actions.some(a=>a.id==='sweepLevels')&&state.reprise.trackShape.peak>0));
+  await click('qualityDetail');
+  await wait(()=>state.reprise.qualityDetail&&state.reprise.actions.some(a=>a.id==='bits1'));
+  assert(await p.evaluate(()=>!state.reprise.preview&&!state.reprise.insert.rack.settings.bits));
+  await hover('rate1');
   await wait(()=>state.reprise.insert.rack.settings.rate===24000&&state.reprise.fx.rate===0);
-  await click('quality1');
+  await click('rate1');
   await wait(()=>state.reprise.fx.rate===24000);
-  await hover('quality5');
-  await wait(()=>state.reprise.preview==='quality5'&&state.reprise.insert.rack.settings.bits===16);
+  await hover('bits1');
+  await wait(()=>state.reprise.preview==='bits1'&&state.reprise.insert.rack.settings.bits===16);
   await p.mouse.move(9,100);
   await wait(()=>!state.reprise.preview&&state.reprise.insert.rack.settings.rate===24000);
   assert(await p.evaluate(()=>state.reprise.insert.rack.settings.echo&&state.reprise.insert.rack.settings.eq[0]===4));
-  await capture('map');
+  await capture('quality-detail');
   const sweep = async (id, u) => {
    const [x,y] = await point(id);
    const w = await p.evaluate(id => {

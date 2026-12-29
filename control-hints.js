@@ -14,16 +14,19 @@
     ['#party','Modo festa','open',{detail:'Luzes piscantes e movimento rápido'}],
     ['#about-toggle', 'Abrir informações e atalhos', 'open'],
     ['#track-picker,#fullscreen-track-picker', 'Escolher a fonte de áudio', 'sound', {
-      detail: 'Use música do aparelho, rádios, microfone ou áudio do computador.'
+      detail: () => touchControls.matches ? 'Escolha uma música, uma rádio ou o microfone.' : 'Use música do aparelho, rádios, microfone ou áudio do computador.'
     }],
     ['#music-mute', el => el.dataset.icon==='play' ? 'Reproduzir' : 'Silenciar ou ligar o som', 'sound', {
-      detail: 'Arraste no celular ou role a roda do mouse aqui para mudar o volume.'
+      detail: () => touchControls.matches ? 'Arraste para mudar o volume.' : 'Arraste no celular ou role a roda do mouse aqui para mudar o volume.'
     }],
     ['#music-volume', 'Ajustar o volume', 'range'],
     ['#local-progress', 'Avançar ou voltar na faixa', 'range'],
     ['#share,#pick-tab,#capture-start', 'Compartilhar o áudio do computador', 'sound'],
     ['#mic,#capture-guide-mic', 'Usar o microfone', 'sound'],
     ['#capture-guide-file', 'Abrir opções de música local', 'open'],
+    ['.radio-station[data-no-track]', el => el.querySelector('.radio-name').textContent, 'sound', {
+      detail: 'Esta rádio não informa o artista nem o título da música no momento.'
+    }],
     ['#radio-random', 'Sintonizar uma rádio aleatória', 'sound'],
     ['#radio-star', el => el.getAttribute('aria-pressed') === 'true' ? 'Remover dos favoritos' : 'Favoritar rádio', null],
     ['#relaxation-list button', el => el.getAttribute('aria-label'), 'sound'],
@@ -53,7 +56,9 @@
       keys: ['Shift','Espaço']
     }],
     ['#settings-toggle', el => el.getAttribute('aria-label'), null, {
-      detail: el => ['As variantes são sorteadas ao trocar de visual. Clique para escolher variantes e cores.', 'Clique para abrir todos os controles do visual e do som.', 'Clique para fechar os ajustes e voltar ao palco livre.'][el.dataset.settingsLevel]
+      detail: el => touchControls.matches
+        ? ['Toque para escolher variantes e cores.', 'Toque para abrir todos os ajustes.', 'Toque para voltar ao palco.'][el.dataset.settingsLevel]
+        : ['As variantes são sorteadas ao trocar de visual. Clique para escolher variantes e cores.', 'Clique para abrir todos os controles do visual e do som.', 'Clique para fechar os ajustes e voltar ao palco livre.'][el.dataset.settingsLevel]
     }],
     ['#pin-ui', el => el.getAttribute('aria-label'), null, {
       detail: el => pressed(el) ? 'Os controles voltam a sumir quando você para de interagir.' : 'Mantém os controles na tela enquanto você assiste.'
@@ -191,6 +196,7 @@
     extraDetail.hidden = true;
     preview.hidden = true;
     popup.dataset.effect = drawing === 'mix' || drawing === 'prism' ? drawing : '';
+    if (touchControls.matches) keys = [];
     shortcut.replaceChildren();
     shortcut.hidden = !keys.length;
     for (const key of keys) {

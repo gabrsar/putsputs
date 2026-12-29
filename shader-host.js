@@ -1,6 +1,6 @@
 // Small canvas host for GLSL and explicitly opted-in WebGL presets.
 function createShaderHost(stage) {
-  const canvas=document.createElement('canvas'),ctx=canvas.getContext('2d');
+  const canvas=globalThis.StageColor?.canvas2D()??document.createElement('canvas'),ctx=canvas.getContext('2d');
   let density=1,target=1000,last=performance.now(),request=0;
   const start=last;
   let due=last;

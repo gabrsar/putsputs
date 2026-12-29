@@ -3,12 +3,15 @@
   const description=document.getElementById('preset-description');
   // Retired visuals keep their catalog positions but cannot be opened by link either.
   const retiredPresets=new Set([
+    'file:presets/see-sound.js',
     'file:presets/couch-velvet-waves.js','file:presets/prism-tunnel.js','file:presets/shader-ruin-flight.js',
-    'file:presets/mograph.js','file:presets/arrays.js'
+    'file:presets/mograph.js','file:presets/arrays.js',
+    'file:presets/black-box.js','file:presets/crossfire.js','file:presets/overload.js',
+    ...['01','02','03','07','09','16','17','18','20','23'].map(id=>'file:presets/motion-study-'+id+'.frag')
   ]);
   const hiddenPresets=new Set([
     ...retiredPresets,
-    'file:presets/motion-study-03.frag', 'file:presets/motion-study-25.frag',
+    'file:presets/motion-study-25.frag',
     'file:visual.js', // Keep shared links and the external editor available.
     'file:presets/fft-playground.js',
     'file:presets/scope-bench.js','file:presets/scope-phase.js',
@@ -50,7 +53,7 @@
     {name:'Zen · Ondas harmônicas',path:'presets/zen-harmonics.frag',text:'Ondas suaves em camadas. Escolha Banho de cor para uma transição lenta de tons com luzes sincronizadas à tela.'},
     {name:'Zen · Arte com fios',path:'presets/zen-string-spiral.frag',text:'Desenhe espirais, leques e curvas ao ritmo da música.'},
     {name:'Zen · Atlas de linhas',path:'presets/zen-line-atlas.frag',text:'Explore 23 desenhos de luz, tinta e movimento ao ritmo da música.'},
-    {name:'Estudos de movimento',path:'presets/motion-studies.frag',text:'Escolha entre 23 cenas de luz, matéria e movimento que reagem à música.'},
+    {name:'Estudos de movimento',path:'presets/motion-studies.frag',text:'Escolha entre 11 cenas de luz, matéria e movimento que reagem à música.'},
     {"name": "Farol de Plasma", "path": "presets/motion-study-01.frag", "text": "Farol de Plasma · luz e movimento que reagem à música."},
     {"name": "Bilhar Orbital", "path": "presets/motion-study-02.frag", "text": "Bilhar Orbital · luz e movimento que reagem à música."},
     {"name": "Recife Estelar", "path": "presets/motion-study-03.frag", "text": "Recife Estelar · luz e movimento que reagem à música."},
@@ -61,15 +64,13 @@
     {"name": "Escrita de Vento", "path": "presets/motion-study-08.frag", "text": "Escrita de Vento · luz e movimento que reagem à música."},
     {"name": "Monção de Glifos", "path": "presets/motion-study-09.frag", "text": "Monção de Glifos · luz e movimento que reagem à música."},
     {"name": "Rente ao Mar", "path": "presets/motion-study-11.frag", "text": "Rente ao Mar · luz e movimento que reagem à música."},
-    {"name": "Fios de Aurora", "path": "presets/motion-study-12.frag", "text": "Escolha entre três cascatas. Os graves abrem os fios, os médios aceleram a queda e os agudos acendem as pontas."},
     {"name": "Ninho de Néon", "path": "presets/motion-study-13.frag", "text": "Ninho de Néon · luz e movimento que reagem à música."},
     {"name": "Seda ao Luar", "path": "presets/motion-study-14.frag", "text": "Seda ao Luar · luz e movimento que reagem à música."},
-    {"name": "Pontes de Fótons", "path": "presets/motion-study-15.frag", "text": "Cada rastro desenha a onda de um canal. Em Picos L/R, acompanhe os picos dos últimos dois segundos."},
+    {"name": "Pontes de Fótons", "path": "presets/motion-study-15.frag", "text": "A ponta registra os pulsos da música. O traço se apaga aos poucos. Com giros diferentes, uma ponta ultrapassa a outra."},
     {"name": "Vitral Submerso", "path": "presets/motion-study-16.frag", "text": "Vitral Submerso · luz e movimento que reagem à música."},
     {"name": "Pétalas de Nanquim", "path": "presets/motion-study-17.frag", "text": "Pétalas de Nanquim · luz e movimento que reagem à música."},
     {"name": "Pista de Saturno", "path": "presets/motion-study-18.frag", "text": "Pista de Saturno · luz e movimento que reagem à música."},
     {"name": "Eco Pirata", "path": "presets/motion-study-20.frag", "text": "Eco Pirata · luz e movimento que reagem à música."},
-    {"name": "Asas de Cobalto", "path": "presets/motion-study-21.frag", "text": "Asas de Cobalto · luz e movimento que reagem à música."},
     {"name": "Cristais Errantes", "path": "presets/motion-study-22.frag", "text": "Cristais Errantes · luz e movimento que reagem à música."},
     {"name": "Nó de Gravidade", "path": "presets/motion-study-23.frag", "text": "Nó de Gravidade · luz e movimento que reagem à música."},
     {"name": "Chuva de Âmbar", "path": "presets/motion-study-25.frag", "text": "Chuva de Âmbar · luz e movimento que reagem à música."},
@@ -78,10 +79,9 @@
     {name:'Zen · Jardim japonês',path:'presets/zen-pond-garden.frag',text:'Nuvens passam sobre um lago tranquilo. Pétalas e folhas caem perto da margem, entre reflexos e ondulações.'},
     {name:'Veja o som · primeira escuta',path:'presets/see-sound.js',text:'Uma linha de luz revela a música: graves à esquerda, agudos à direita; a altura acompanha a intensidade.'},
     {name:'★ Histórico 3D · visual.js',path:'visual.js',text:'Histórico de 30 segundos com bandas agrupadas e órbita automática no eixo Z.'},
-    {name:'Caleidoscópio · pintura sonora',path:'presets/kaleido-pintura.js',text:'O espectro desenha os traços, e a música alterna pinceladas e efeitos nos espelhos. S muda os eixos e C limpa a tinta.'},
+    {name:'Caleidoscópio · pintura sonora',path:'presets/kaleido-pintura.js',text:'A música conduz a caneta, o pincel e a areia. S muda os eixos e C limpa a folha.'},
     {"name": "Caleidoscópio · mandala líquida", "path": "presets/kaleido-liquid.js", "text": "A mandala se transforma suavemente entre oito espelhos líquidos e doze pétalas, acompanhando a música."},
     {name:'Substrate · tinta mineral',path:'presets/perlin-current.js',text:'Adaptação musical inspirada no Substrate de Jared Tarbell e baseada no código original. A música move as fissuras, que renascem ao encontrar outra fissura ou atingir uma borda. Clique para recomeçar.'},
-    {name:'Mandala · tinta e luz',path:'presets/ink-mandala.js',text:'Anéis de tinta branca se abrem e fecham em simetrias harmônicas sobre fundo preto.'},
     {name:'Tapeçaria · emissão estéreo',path:'presets/spectral-stereo.js',text:'O corte de frequências é vertical. O histórico de cada canal flui do centro para seu lado. Em mono, os canais se espelham.'},
     {name:'Tapestry 2 · Wow!',path:'presets/spectral-wow.js',text:'Traços brancos empilhados sobre fundo preto, com picos que respondem às frequências da música.'},
     {"name": "Violão · madeira e ressonância", "path": "presets/guitar-resonance.js", "text": "Violão deitado, seis cordas excitadas pelo áudio. Passe o mouse pressionado sobre as cordas para dedilhar."},
@@ -258,7 +258,9 @@
    {name:'Black Box',path:'presets/black-box.js',text:'O som perfura uma fita. A luz atravessa os furos que coincidem em duas passagens da música.'},
    {name:'Crossfire',path:'presets/crossfire.js',text:'Graves e caixas lançam peças em sentidos opostos. O intervalo entre os golpes decide onde as cruzes aparecem.'}
   ];
-  const additions=[factory,shock,wings,matter,...tides,osc,reator,...pista,antese,reprise,...instruments].filter(available);
+  const lissajous={name:'MilkDrop · Harmonic Lissajous Attractor',path:'presets/milkdrop-harmonic-lissajous-attractor.js',text:'Três fitas de luz se entrelaçam em oito formas. Os graves aceleram o movimento e os agudos acendem as faíscas.'};
+  const equilibrio={name:'MilkDrop · Harmonic Lissajous II · Equilíbrio',path:'presets/milkdrop-lissajous-equilibrio.js',text:'O nó passa de três para cinco e sete lóbulos. A música afasta as fitas, que aos poucos retomam a forma em movimento.'};
+  const additions=[factory,shock,wings,matter,...tides,osc,reator,...pista,antese,reprise,...instruments,lissajous,equilibrio].filter(entry=>available(entry)&&!retiredPresets.has('file:'+entry.path));
   library.push(...additions);
   select.replaceChildren(group,classicsGroup,labGroup,...additions.map(entry=>new Option(entry.name,'file:'+entry.path)));
   const initial=library.find(entry=>'file:'+entry.path===window.PutsOnboarding?.homeVisual)??library[0];
@@ -280,9 +282,9 @@
     zen:[
       'analog-rhythm','antese','arrays','asas-de-luz','aurora','aurum-vivo','avs-dot-plane','black-box',
       'cloud-creatures','couch-jacquard','couch-velvet-waves','dog-friendly','embroidery-hoop',
-      'fft-playground','guitar-resonance','handdrawn-garden','infinity-ribbon','ink-mandala',
+      'fft-playground','guitar-resonance','handdrawn-garden','infinity-ribbon',
       'kaleido-liquid','mograph','moire-fluid','motion-study-01','motion-study-03','motion-study-08',
-      'motion-study-09','motion-study-11','motion-study-15','motion-study-21','motion-study-23',
+      'motion-study-09','motion-study-11','motion-study-15','motion-study-23',
       'negroni-amber','organic-mycelium','osc-afterimage','perlin-current','permanent-points','pipes',
       'pista-limiar','polar-loom','reprise','retro-scope','retro-spectrum','science-chladni',
       'science-cochlea','scope-bench','scope-phase','see-sound','shader-bulb-atlas','shader-chromatic-tide',
@@ -296,7 +298,7 @@
       'cosmic-pop','crossfire','fabrica','fractal-julia','frente-de-choque','frequencia-materia',
       'hyperdrive','kaleido-glass','kaleido-pintura','kaleido-silk','mandelbrot-dive','milkdrop-glass-eddy',
       'motion-studies','motion-study-02','motion-study-05','motion-study-06','motion-study-07',
-      'motion-study-12','motion-study-13','motion-study-14','motion-study-16','motion-study-17',
+      'motion-study-13','motion-study-14','motion-study-16','motion-study-17',
       'motion-study-18','motion-study-20','motion-study-22','motion-study-25','motion-study-26',
       'motion-study-27','overload','pista-avesso','pista-dizima','pista-febre','pista-nadir',
       'pista-paralaxe','pista-polifase','pista-pressagio','pista-quorum','polar-rose','prism-tunnel',
@@ -321,6 +323,12 @@
   }
   const isIntense=value=>allows(value,'intense');
   const included=value=>allows(value)&&!disabled.has(value)&&!hiddenPresets.has(value);
+  // Keep each engine's original link, settings and rendering host behind one catalog slot.
+  const mandalas=new Map(['liquid','silk','glass','pintura'].map((id,i)=>
+    ['file:presets/kaleido-'+id+'.js',['Mandala líquida','Seda','Vitral','Pintura sonora'][i]]));
+  const mandalaSlot=()=>[...mandalas.keys()].find(included);
+  const slot=value=>mandalas.has(value)?mandalaSlot():value;
+  const inDeck=value=>included(value)&&value===slot(value);
   const gardenValue='file:presets/zen-pond-garden.frag';
   function setMode(next){
     if(!modes.includes(next))return;
@@ -422,7 +430,7 @@
     document.dispatchEvent(new CustomEvent('avs-sequence-changed',{detail:{shuffle}}));
   }
   let sequenceFilter=null,warmCandidate=null;
-  const inSequence=value=>included(value)&&(!sequenceFilter||sequenceFilter.has(value));
+  const inSequence=value=>sequenceFilter?included(value)&&sequenceFilter.has(value):inDeck(value);
   function stopShuffle(){
     sequenceFilter=null;
     shuffle=false;
@@ -453,9 +461,10 @@
     document.getElementById(id).addEventListener(event,stopShuffle,true);
   }
   function nextCandidate(){
-    bag=bag.filter(value=>value!==select.value&&inSequence(value));
+    const current=sequenceFilter?select.value:slot(select.value);
+    bag=bag.filter(value=>value!==current&&inSequence(value));
     if(!bag.length){
-      bag=library.map(entryValue).filter(value=>value!==select.value&&inSequence(value));
+      bag=library.map(entryValue).filter(value=>value!==current&&inSequence(value));
       for(let i=bag.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1));[bag[i],bag[j]]=[bag[j],bag[i]];}
     }
     return bag[bag.length-1];
@@ -594,7 +603,7 @@
       // A catalog step after exhausting history must not bounce back to
       // the same visual the next time the user presses Previous.
       if(backTo===previousVisuals.at(-1)&&value===backTo.value)previousVisuals.pop();
-    }else if(displayed){
+    }else if(displayed&&!(mandalas.has(displayed.value)&&mandalas.has(value))){
       previousVisuals.push(displayed);
       if(previousVisuals.length>100)previousVisuals.shift();
     }
@@ -772,7 +781,7 @@
         behind.delete(value);
         lastSource=entry.path?{value,code}:null;
         if(event.detail?.step){
-          const ordered=library.map(entryValue).filter(included),index=ordered.indexOf(value);
+          const ordered=library.map(entryValue).filter(inDeck),index=ordered.indexOf(slot(value));
           const direction=event.detail.step<0?-1:1;
           plan([1,2,3].map(n=>ordered[wrapIndex(index+direction*n,ordered.length)]));
         }else if(origin!=='sequence')ahead.clear();
@@ -824,17 +833,17 @@
         previousVisuals.pop(); // Local preset removed since it was shown.
       }
     }
-    const eligible=library.map(entryValue).filter(included);
+    const eligible=library.map(entryValue).filter(inDeck);
     if(!eligible.length)return;
-    const index=eligible.indexOf(select.value);
+    const index=eligible.indexOf(slot(select.value));
     const start=index<0&&direction<0?0:index;
     const value=eligible[wrapIndex(start+direction,eligible.length)];
-    if(value===select.value)return;
+    if(value===slot(select.value))return;
     load(value,{selectionKind:'manual',step:direction,firstVariant,backTo:direction<0?{value}:undefined});
   }
   let localGroup;
   window.presetLibrary={
-    development,isPublished,
+    development,isPublished,mandalas,
     matchesSource:(value,code)=>sourcePreset===value&&sourceCode===code,
     setLocals(records){
       const selected=select.value;
@@ -853,13 +862,15 @@
       await window.PresetDependencies?.load(code);
       return code;
     },allows,isIntense,setMode,get mode(){return mode;},
-    entries({includeMerged=false}={}){
+    entries({includeMerged=false,expandMandalas=includeMerged}={}){
       const excluded=includeMerged?retiredPresets:hiddenPresets;
       const bundled=library.filter(entry=>!excluded.has(entryValue(entry))).map(entry=>({value:entryValue(entry),name:entry.name,text:entry.text,
         milkdrop:entry.milkdrop||entry.path?.startsWith('presets/milkdrop-')||typeof entry.code==='string'&&MilkDrop.isPreset(entry.code),enabled:included(entryValue(entry)),blocked:!allows(entryValue(entry)),
         originalName:entry.originalName,
         staticPreview:[gardenValue,...instruments.map(entryValue),'file:presets/reprise.js','file:presets/relativistic-odyssey.js','file:presets/frente-de-choque.js'].includes(entryValue(entry))}));
-      return selectedArchive&&select.value===selectedArchive.value?[...bundled,selectedArchive]:bundled;
+      const representative=mandalaSlot()??[...mandalas.keys()].find(value=>allows(value));
+      const visible=expandMandalas?bundled:bundled.filter(e=>!mandalas.has(e.value)||e.value===representative);
+      return selectedArchive&&select.value===selectedArchive.value?[...visible,selectedArchive]:visible;
     },
     loadArchive(entry){
       if(!development)return;
@@ -873,7 +884,7 @@
     prepareSequence:values=>plan(values,true),
     navigationStats:()=>({ahead:[...ahead.keys()],behind:[...behind.keys()],pending:reading.size,queued:queue.length}),
     random(){
-      const eligible=library.filter(entry=>included(entryValue(entry))&&entryValue(entry)!==select.value);
+      const eligible=library.filter(entry=>inDeck(entryValue(entry))&&entryValue(entry)!==slot(select.value));
       if(!eligible.length)return;
       load(entryValue(eligible[Math.floor(Math.random()*eligible.length)]),{selectionKind:'manual'});
     },

@@ -5,14 +5,21 @@ const {width:w,height:h,drawingContext:c}=p;
 const random=()=>a.rand?a.rand(0,1):Math.random();
 const scale=Math.max(1,Math.min(w,h)/500);
 const screenW=w/scale,screenH=h/scale,cols=Math.ceil(screenW),rows=Math.ceil(screenH);
-const {growth=2,wash=1,darkPaper:paper=0,model=0}=a.presetParams??{};
-const darkPaper=paper||(model&1)!==0;
-const bandCount=18,maxCracks=150;
+const {growth=.75,branchRate=.4,wash=1,darkPaper=1,inkPalette=0,model=0}=a.presetParams??{};
+const variant=model&240;
+const mixed=variant===128;
+let shape=mixed?s.mixedShape:variant;
+const bandCount=18,maxCracks=Math.min(150,3+Math.round(24*branchRate));
 function place(q){
  // Random occupied cells reproduce the original's search along existing cracks.
  const cell=s.occupied[Math.floor(random()*s.occupied.length)];
  const jitter=Math.trunc(random()*4.1-2)*Math.PI/180;
- const angle=s.grid[cell]+(random()<.5?-1:1)*(Math.PI/2+jitter);
+ const side=random()<.5?-1:1;
+ const step=Math.PI/3;
+ const angle=shape===32 ? (Math.round(s.grid[cell]/step)+side)*step
+  : s.grid[cell]+side*(Math.PI/2+jitter);
+ q.bend=side*(.0035+.00045*q.band);
+ q.travel=0;
  const u=Math.cos(angle),v=Math.sin(angle);
  const x=s.pointX[cell]+.61*u,y=s.pointY[cell]+.61*v;
  Object.assign(q,{originCell:cell,x,y,u,v,angle});
@@ -22,9 +29,13 @@ function branch(band){
  return place({band,credit:0,gain:.03+random()*.07,
   pigment:s.palette[Math.floor(random()*s.palette.length)]});
 }
-if(!s.layer||s.w!==w||s.h!==h||s.darkPaper!==darkPaper||a.mouse?.clicked||s.freshPaper){
+if(!s.layer||s.w!==w||s.h!==h||s.darkPaper!==darkPaper||s.inkPalette!==inkPalette||s.shape!==variant||a.mouse?.clicked||s.freshPaper){
  s.freshPaper=false;
  s.clearDrawing=()=>{s.freshPaper=true;};
+ s.inkPalette=inkPalette;s.shape=variant;
+ s.branchCredit=0;
+ s.mixedShape=0;s.modeAge=0;s.accent=false;
+ if(mixed)shape=0;
  s.w=w;s.h=h;s.darkPaper=darkPaper;s.amplitude=0;
  // First 512 unique pixels of Substrate/Data/pollock.jpg, sampled column by column as in takecolor().
  const palette=[
@@ -93,10 +104,22 @@ if(!s.layer||s.w!==w||s.h!==h||s.darkPaper!==darkPaper||a.mouse?.clicked||s.fres
   "#160c00","#332b28","#0a0702","#36382b","#969380","#8c7a64","#936a4a","#ad6733",
   "#aa5715","#bd6a26","#d27a33","#c7621e","#be5c1f","#a85428","#733619","#4c2f1d"
  ];
- s.palette=darkPaper?palette.map(color=>{
+ // Pair luminous inks with deeper pigments for light paper.
+ const inks=darkPaper?[
+  ['#12efff','#ff35bc','#a07aff','#40ff99','#ffcf25','#ff5853'],
+  ['#ffaecb','#a6e5ff','#c7afff','#9bffda','#ffe29e','#ffb399'],
+  ['#00e6b0','#73ffa9','#38caff','#6285ff','#c27cff'],
+  ['#ff5436','#ff9826','#ffe278','#ff365e','#f36b99']
+ ]:[
+  ['#005675','#a40063','#4b19af','#006344','#894500','#bc2419'],
+  ['#a94e74','#45749a','#78569e','#307a6a','#996025','#af533f'],
+  ['#006654','#16753e','#035e8a','#2841a0','#782d94'],
+  ['#a72e14','#a34e04','#845011','#ab1039','#982459']
+ ];
+ s.palette=inks[inkPalette]??(darkPaper?palette.map(color=>{
   const channels=[1,3,5].map(offset=>parseInt(color.slice(offset,offset+2),16));
   return 'rgb('+channels.map(channel=>Math.round(channel*.72+255*.28)).join(',')+')';
- }):palette;
+ }):palette);
  s.layer??=document.createElement('canvas');
  s.layer.width=c.canvas.width;s.layer.height=c.canvas.height;
  s.ink=s.layer.getContext('2d',{alpha:false});
@@ -146,6 +169,14 @@ function bandLevel(band){
 }
 const washReach=(a.presetParams?.washReach??1);
 function advance(q,energy){
+ // Bend only new growth, keeping the deposited pigment fixed.
+ if(shape===16||shape===64){
+  q.travel++;
+  // A closed arc meets its own tangent and can pass the angle collision test.
+  if(shape===16&&q.travel*Math.abs(q.bend)>=2*Math.PI)return false;
+  q.angle+=shape===16?q.bend:energy*.035*Math.sin(q.travel*.04+q.band);
+  q.u=Math.cos(q.angle);q.v=Math.sin(q.angle);
+ }
  const x=q.x+.42*q.u,y=q.y+.42*q.v;
  if(x<0||y<0||x>=screenW||y>=screenH)return false;
  const cell=Math.floor(y)*cols+Math.floor(x),other=s.grid[cell];
@@ -181,14 +212,45 @@ function advance(q,energy){
    ink.fillRect(x+distance*q.v,y-distance*q.u,.48,.48);
   }
  }
+ if(inkPalette!==4)ink.strokeStyle=q.pigment;
  ink.globalAlpha=.72;
  ink.beginPath();ink.moveTo(q.x,q.y);ink.lineTo(x,y);ink.stroke();
  q.x=x;q.y=y;
  return true;
 }
-// Audio changes how the fissures advance. Collisions and exits decide when they branch.
+// Switch on accents, leaving enough time to read each shape at high tempos.
+if(mixed){
+ const accent=(a.rhythm?.beatPulse??0)>.32||(a.rhythm?.onset??0)>.16;
+ if(amplitude>0){
+  s.modeAge+=analysisDt;
+  if(accent&&!s.accent&&s.modeAge>=2){
+   s.modeAge=0;
+   shape=s.mixedShape=({0:16,16:32,32:64,64:0})[shape];
+   for(const q of s.cracks){
+    q.travel=0;
+    if(shape===32){
+     q.angle=Math.round(q.angle*3/Math.PI)*Math.PI/3;
+     q.u=Math.cos(q.angle);q.v=Math.sin(q.angle);
+     // Allow the turn to leave its own cell without colliding with the old tangent.
+     q.originCell=Math.floor(q.y)*cols+Math.floor(q.x);
+    }
+   }
+  }
+ }
+ s.accent=accent;
+}
 for(let band=0;band<bandCount;band++)bandLevel(band);
 if(amplitude>0){
+ // Stop excess tips immediately without touching the painted layer.
+ if(s.cracks.length>maxCracks)s.cracks.length=maxCracks;
+ // A shared clock prevents cascades when many tips collide at once.
+ if(s.cracks.length<maxCracks){
+  s.branchCredit+=dt*branchRate;
+  while(s.branchCredit>=1&&s.cracks.length<maxCracks){
+   s.branchCredit--;
+   s.cracks.push(branch(Math.floor(random()*bandCount)));
+  }
+ }else s.branchCredit=0;
  const count=s.cracks.length;
  for(let j=0;j<count;j++){
   const q=s.cracks[j],bandEnergy=s.levels[q.band];
@@ -198,7 +260,6 @@ if(amplitude>0){
    q.credit--;
    if(advance(q,energy))continue;
    place(q);
-   if(s.cracks.length<maxCracks)s.cracks.push(branch(Math.floor(random()*bandCount)));
   }
  }
 }

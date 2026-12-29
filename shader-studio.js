@@ -101,7 +101,7 @@ void main() {
   function deviceForStage(){
     if(stageDevice&&!stageDevice.gl.isContextLost())return stageDevice;
     const canvas=createCanvas();
-    const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false});
+    const gl=canvas.getContext('webgl2',{alpha:!!globalThis.StageColor,antialias:false,depth:false});
     if(!gl)return null;
     const idle=new Map();
     let chars=0,users=0,timer,hits=0,misses=0,evictions=0;
@@ -390,8 +390,41 @@ void main() {
   }
   // A short oscilloscope trace and two seconds of absolute sample peaks.
   // One instance per surface so previews and crossfades keep independent histories.
-  function createStereoTrace(){
-    const count=32,trace=new Float32Array((count+1)*4);
+  // Fixed visual-time samples. Only the leading point changes between
+  // ticks, so recorded bends survive new attacks and uneven frame rates.
+  function createFlightHistory(){
+    const row=new Float32Array(33*4);
+    const smooth=new Float64Array(3);
+    let tick,previous;
+    return (time,levels)=>{
+      const now=Math.floor(time*20);
+      if(previous==null||time<previous||now-tick>=32){
+        for(let i=0;i<3;i++)smooth[i]=levels?.[i+1]??0;
+        for(let j=0;j<=32;j++)row.set(smooth,4*j);
+        tick=now;
+      }else if(time>previous){
+        const steps=now-tick;
+        if(steps)row.copyWithin(4+steps*4,4);
+        for(let i=0;i<3;i++){
+          const target=levels?.[i+1]??0,from=smooth[i];
+          const rate=i===0?6:4.5;
+          for(let j=0;j<steps;j++){
+            const dt=(now-j)/20-previous;
+            row[4*(j+1)+i]=target+(from-target)*Math.exp(-rate*dt);
+          }
+          smooth[i]=target+(from-target)*Math.exp(-rate*(time-previous));
+        }
+        row.set(smooth);
+        tick=now;
+      }
+      previous=time;
+      for(let j=1;j<=32;j++)row[4*j+3]=time-(tick+1-j)/20;
+      return row;
+    };
+  }
+
+  function createStereoTrace(count=32){
+    const trace=new Float32Array((count+1)*4);
     const peaks=[new Float32Array(count+1),new Float32Array(count+1)];
     let fraction=0,started=false;
     return (a,elapsed=a.analysisDt??a.dt??1/60)=>{
@@ -437,13 +470,148 @@ void main() {
     };
   }
 
+  // Fixed-time seismograph. Entry zero follows the live tip. All older
+  // entries retain their position and intensity until they leave the tail.
+  function createBridgeFlow(){
+    const count=96,hz=10,line=new Float32Array(2*(count+1)*4);
+    const drops=new Float32Array(48),motion=new Float32Array(48);
+    const channels=[{},{}];
+    let last,model,epoch,slot,serial,next;
+    return (a,settings)=>{
+      const time=a.steadyTime??a.time,mode=a.presetParams?.model??0;
+      const dual=mode===1,coil=settings.trackCoil>.5;
+      const reset=last==null||time<last||mode!==model||time-last>1;
+      if(reset){
+        epoch=time;model=mode;slot=serial=0;next=time;
+        drops.fill(0);motion.fill(0);
+      }
+      const dt=reset?0:time-last;
+      last=time;
+      const clock=(time-epoch)*hz;
+      for(let ch=0;ch<(dual?2:1);ch++){
+        const s=channels[ch],base=ch*(count+1)*4;
+        // Integrate changes in period without rotating the recorded tail.
+        const rate=2*Math.PI/Math.max(1,(ch?settings.trackPeriod2:settings.trackPeriod)??28);
+        if(reset)s.angle=Math.PI*ch;
+        s.angle+=rate*dt;
+        const phase=settings.trackHeadOffset+s.angle-rate*(time-epoch);
+        const point=(index,t,y,heat)=>{
+          const angle=phase+rate*t+settings.trackHeadWobble*Math.sin(settings.trackHeadRate*t);
+          const z=1/(1-.602*Math.cos(angle));
+          line[index]=.974*Math.sin(angle)*z;
+          line[index+1]=.15+(y-.15)*z;
+          line[index+2]=z;line[index+3]=heat;
+        };
+        if(reset){
+          s.tick=0;s.fast=s.slow=s.y=s.speed=s.heat=0;
+          for(let j=1;j<=count;j++)point(base+j*4,(1-j)/hz,0,0);
+        }
+        const side=dual&&a.stereo?.available?(ch?a.stereo.right:a.stereo.left):null;
+        const level=side?.rms??a.level??0;
+        const drive=Math.min(1,1.15*level+.48*(a.bass||0)+.32*(a.mid||0)+.18*(a.treble||0));
+        const oldY=s.y,oldHeat=s.heat;
+        // A damped needle responds to changes in energy. Constant levels
+        // settle to the centre instead of flattening against the limit.
+        const steps=Math.ceil(dt*120);
+        for(let k=0;k<steps;k++){
+          const h=dt/steps;
+          s.fast+=(drive-s.fast)*-Math.expm1(-h/.035);
+          s.slow+=(drive-s.slow)*-Math.expm1(-h/.30);
+          const target=.108*Math.tanh(3.1*(s.fast-s.slow))*settings.audioAmount/.72;
+          s.speed+=h*(370*(target-s.y)-22*s.speed);
+          s.y+=h*s.speed;
+          s.heat+=(drive-s.heat)*-Math.expm1(-h/.09);
+        }
+        while(s.tick<Math.floor(clock)){
+          const stamp=++s.tick/hz;
+          const u=Math.max(0,Math.min(1,1-(time-epoch-stamp)/dt));
+          line.copyWithin(base+8,base+4,base+count*4);
+          point(base+4,stamp,oldY+(s.y-oldY)*u,oldHeat+(s.heat-oldHeat)*u);
+        }
+        point(base,time-epoch,s.y,s.heat);
+      }
+      // Release from a recorded hot segment. Its velocity and origin stay
+      // independent of subsequent needle motion.
+      if(time>=next&&settings.audioAmount>.05&&(settings.trackParticles||settings.trackSparks)){
+        const ch=dual?serial%2:0,base=ch*(count+1)*4;
+        let pick=0,best=.64;
+        for(let j=1;j<48;j++){
+          const i=base+4*j;
+          const weight=line[i+3]*(.78+.22*((j*.618+serial*.414)%1));
+          if(weight>best){best=weight;pick=i;}
+        }
+        if(pick){
+          const angle=Math.atan2(line[pick+5]-line[pick-3],line[pick+4]-line[pick-4])+
+            (serial%4<2?1:-1)*Math.PI/2+((serial*.41421)%1-.5)*1.25;
+          const speed=.32+.29*((serial*.75488)%1);
+          drops.set([line[pick],line[pick+1],time,(ch?-1:1)*(pick-base)/4/count*2.54],slot);
+          motion.set([speed*Math.cos(angle),speed*Math.sin(angle),.47+.31*((serial*.618)%1),Math.min(1,(best-.64)*5)],slot);
+          slot=(slot+4)%drops.length;
+          next=time+.12;
+        }else next=time+.04;
+        serial++;
+      }
+      return {line,drops,motion,dual,coil,offset:clock%1};
+    };
+  }
+
+  // Each instance covers just one short span, never the whole screen.
+  function bridgeRenderer(gl,location,sliders){
+    const flow=createBridgeFlow(),settings={};
+    const points=location('iBridge[0]'),releases=location('iReleases[0]'),motion=location('iReleaseMotion[0]');
+    const pass=location('iBridgePass'),phase=location('iBridgePhase');
+    const output=location('ppOutputMode');
+    return a=>{
+      for(const slider of sliders)settings[slider.name]=slider.applied;
+      const data=flow(a,settings),n=data.dual?2:1;
+      gl.uniform4fv(points,data.line);
+      gl.uniform4fv(releases,data.drops);
+      gl.uniform4fv(motion,data.motion);
+      gl.uniform2f(phase,data.offset,data.coil?1:0);
+      const draw=(layer,count)=>{
+        gl.uniform1i(pass,layer);
+        gl.drawArraysInstanced(gl.TRIANGLE_STRIP,0,4,count);
+      };
+      draw(0,1);
+      // Apply display dithering once, never once per overlapping glow.
+      if(output!=null)gl.uniform1i(output,0);
+      gl.enable(gl.BLEND);
+      // Screen the light over an opaque stage. Additive alpha exceeds 1 on
+      // RGBA16F, exposing the rectangular bounds of every overlapping quad.
+      gl.blendFuncSeparate(gl.ONE,gl.ONE_MINUS_SRC_COLOR,gl.ZERO,gl.ONE);
+      try{
+        gl.blendEquation(gl.MAX);
+        if(settings.trackFloor)draw(1,48*n);
+        if(settings.trackCeiling)draw(2,48*n);
+        gl.blendEquation(gl.FUNC_ADD);
+        draw(3,16*n);
+        gl.blendEquation(gl.MAX);
+        draw(4,96*n);
+        draw(5,96*n*(data.coil?10:3));
+        gl.blendEquation(gl.FUNC_ADD);
+        draw(6,n);
+        if(settings.trackParticles||settings.trackSparks)draw(7,12);
+      }finally{
+        gl.disable(gl.BLEND);
+        gl.blendEquation(gl.FUNC_ADD);
+        gl.blendFunc(gl.ONE,gl.ZERO);
+      }
+    };
+  }
+
   function compile(source,{isCurrent,background=false,stage=false,measure=false} = {}) {
     const sliders = parameters(source);
     const spatialSand=/^\/\/ @geometry chladni$/m.test(source);
+    const bridges=/^\/\/ @geometry bridges$/m.test(source);
     let sandStage;
-    const device=stage?deviceForStage():null;
+    const fragment=elementShader(source.trimStart());
+    const output=globalThis.StageColor?.fragment(fragment)??fragment;
+    // Preserve opaque WebGL semantics for custom programs outside the
+    // standard single-output contract, including multiple render targets.
+    const managed=output!==fragment;
+    const device=stage&&(managed||!globalThis.StageColor)?deviceForStage():null;
     const canvas=device?.canvas??createCanvas();
-    const gl=device?.gl??canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false});
+    const gl=device?.gl??canvas.getContext('webgl2',{alpha:managed,antialias:false,depth:false});
     if (!gl) throw Error('WebGL 2 indisponível.');
     let program=device?.acquire(source),ready=false,disposed=false,sceneFramebuffer,tileFramebuffer,surface;
     let timer;
@@ -481,9 +649,9 @@ void main() {
       const parallel = (background || isCurrent) && gl.getExtension('KHR_parallel_shader_compile');
       if (background && !parallel) {dispose();return null;}
       program = gl.createProgram();
-      const vertex = spatialSand?source.trimStart().replace('#version 300 es','#version 300 es\n#define CHLADNI_VERTEX 1'):'#version 300 es\nvoid main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0.,1.);}';
+      const vertex = bridges?fragment.replace('#version 300 es','#version 300 es\n#define BRIDGE_VERTEX 1'):spatialSand?source.trimStart().replace('#version 300 es','#version 300 es\n#define CHLADNI_VERTEX 1'):'#version 300 es\nvoid main(){vec2 p=vec2((gl_VertexID<<1)&2,gl_VertexID&2);gl_Position=vec4(p*2.-1.,0.,1.);}';
       const shaders = [];
-      for (const [type,code] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,elementShader(source.trimStart())]]) {
+      for (const [type,code] of [[gl.VERTEX_SHADER,vertex],[gl.FRAGMENT_SHADER,output]]) {
         const shader = gl.createShader(type);
         gl.shaderSource(shader,code);gl.compileShader(shader);
         gl.attachShader(program,shader);
@@ -533,6 +701,8 @@ void main() {
       // Integrate FFT speed per band. Changing audioAmount affects only future motion.
       const advanceLocation=location('iBandAdvance[0]');
       const bases=elementBases(source);
+      const paletteModeLocation=location('iPaletteMode'),paletteMixLocation=location('iPaletteMix');
+      let paletteMix;
       const elementLocation=elementMarker.test(source)?location('iElementHue'):null;
       const advance=advanceLocation==null?null:new Float32Array(18);
       const amount=advance&&sliders.find(slider=>slider.name==='audioAmount');
@@ -592,8 +762,12 @@ void main() {
         updateRain=createSymbolRain(gl,atlas,location('iRain[0]'),slots);
         gl.activeTexture(gl.TEXTURE0);
       }
+      const flightLocation=location('iFlightHistory[0]');
+      const flightHistory=flightLocation==null?null:createFlightHistory();
       const stereoTraceLocation=location('iTraceLR[0]');
-      const updateTrace=stereoTraceLocation==null?null:createStereoTrace();
+      const updateTrace=stereoTraceLocation==null?null:createStereoTrace(location('iTraceLR[64]')==null?32:64);
+      const steadyTime=location('iSteadyTime');
+      const renderBridges=bridges?bridgeRenderer(gl,location,sliders):null;
       let traceElapsed=0;
       const uploadWave=signalTexture('iWaveLR',5,512,2,gl.R8);
       // Travelling stereo envelopes, newest sample first. Four seconds at 48 Hz.
@@ -745,7 +919,8 @@ void main() {
       if(palette)gl.uniform2fv(paletteLocation,palette);
       let energy=0, hue=0, lastCell=-1;
       const envelopes=new Float32Array(3);
-      surface={gl,program};
+      const outputMode=managed?location('ppOutputMode'):null;
+      surface={gl,program,outputMode};
       const optics=source.match(/^\/\/ @optics (shader-(?:opal|menger|space-grid|space-planes|space-ring|symbol-rain))\s*$/m)?.[1];
       if(device&&optics){
         surface.pool=device.post;
@@ -793,6 +968,12 @@ void main() {
         const w=Math.max(1,Math.round(p.width*scale)),h=Math.max(1,Math.round(p.height*scale));
         if(canvas.width!==w)canvas.width=w;
         if(canvas.height!==h)canvas.height=h;
+        if(outputMode!=null){
+          surface.output=StageColor.configure(gl,a,w,h);
+          canvas.colorInternal='fragment';
+          canvas.colorCurve='display';
+          if(sceneTexture||optics||sandStage)gl.uniform1i(outputMode,0);
+        }
         gl.viewport(0,0,w,h);
         if(resolution!=null&&(resolutionWidth!==w||resolutionHeight!==h||resolutionScale!==scale)){
           gl.uniform3f(resolution,w,h,scale);
@@ -801,6 +982,14 @@ void main() {
         // Slow the glyphs and focus pull together. Audio attacks still use analysisDt.
         const shaderTime=updateRain?a.time/3:a.time;
         gl.uniform1f(time,shaderTime);
+        if(steadyTime!=null)gl.uniform1f(steadyTime,a.steadyTime??a.time);
+        if(paletteModeLocation!=null)gl.uniform1i(paletteModeLocation,a.presetParams?.paletteMode??0);
+        if(paletteMixLocation!=null){
+          const target=a.presetParams?.paletteMode?1:0;
+          if(paletteMix==null||a.reducedMotion)paletteMix=target;
+          else paletteMix+=Math.sign(target-paletteMix)*Math.min(Math.abs(target-paletteMix),Math.max(0,a.analysisDt??a.dt??0)/.65);
+          gl.uniform1f(paletteMixLocation,paletteMix);
+        }
         if(elementLocation!=null){
           const base=bases[a.presetParams?.model]??bases[0];
           gl.uniform1f(elementLocation,a.presetParams?.dynamicColor ? elementHue(a.seed,0,base)/360 : -1);
@@ -811,6 +1000,7 @@ void main() {
           gl.uniform1i(reduction,Math.max(0,2-(lastTier??3)));
         }
         if(typeof window!=='undefined')window.avsShaderLook?.(a,surface);
+        if(flightHistory)gl.uniform4fv(flightLocation,flightHistory(shaderTime,surface.look?.levels));
         updateRain?.(a,shaderTime);
         if(fallTime!=null){
           // Integrate the already tempo-scaled clock so changes in energy never jump the strands.
@@ -1111,11 +1301,15 @@ void main() {
           gl.viewport(0,0,w,h);
           gl.uniform1f(scenePass,sceneReady ? 2 : 0);
         }
-        if(sandStage)sandStage.draw(w,h,sand,sandOptions);
+        if(sandStage)sandStage.draw(w,h,sand,sandOptions,surface);
         else if(optics&&a.drawFinishedShader){
           a.drawFinishedShader(surface,w,h,a,optics);
           gl.useProgram(program);
-        }else gl.drawArrays(gl.TRIANGLES,0,3);
+        }else{
+          if(outputMode!=null)gl.uniform1i(outputMode,surface.output);
+          if(renderBridges)renderBridges(a);
+          else gl.drawArrays(gl.TRIANGLES,0,3);
+        }
         if(a.directWebGL)a.presentWebGL(canvas);
         else p.drawingContext.drawImage(canvas,0,0,p.width,p.height);
       }
@@ -1156,5 +1350,5 @@ void main() {
       };
     }
   }
-  return {template,isShader,createStereoTrace,isDoodleModel,compile,parameters,controls,supportsElementColors,elementHue,elementShader,createElementPalette,stageStats:()=>stageDevice?.stats()??null};
+  return {template,isShader,createBridgeFlow,createStereoTrace,createFlightHistory,isDoodleModel,compile,parameters,controls,supportsElementColors,elementHue,elementShader,createElementPalette,stageStats:()=>stageDevice?.stats()??null};
 })();

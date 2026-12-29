@@ -59,6 +59,17 @@ Name searches filter locally and, after 400 ms with at least three characters,
 send the query and selected country to Radio Browser for matches in batches of 50.
 The count reflects matching entries. Playback depends on stream availability,
 browser codec support and CORS permission for Web Audio.
+
+Station buttons load HTTPS logos as they approach the visible list. Each
+background is blurred once at 16 × 8 pixels. Missing images leave the
+button plain and the Now playing card uses a radio icon. While the card is
+open and the radio is playing, it checks the public KEXP, FIP or AzuraCast
+metadata feed every 20 seconds for supported stream URLs. Artist and title
+appear below the selected station button when available. If both are missing, hover over
+the button or focus it with the keyboard for details.
+Switching stations, pausing or hiding the panel stops the checks.
+Metadata is independent of audio playback.
+
 With the dev server running, `node tests/radio-catalogue-browser.cjs` checks the
 integration in headless Chrome using local fixtures. `node tests/choices-browser.cjs`
 checks the shared pickers in the visualizer, MilkDrop Lab and Instrumentos.
@@ -137,16 +148,25 @@ Reloading the main window preserves this connection; closing/reloading capture e
 Microphone and local audio-file playback are also available. Choose **Synthetic signal**
 in the audio selector to animate the current visual without playback or capture.
 
-On localhost:7777 the visualizer starts with **Synthetic signal** and skips the
-intro and saved playback. Use [`?audio=auto`](http://localhost:7777/?audio=auto)
-to test the public site's startup behavior. Explicit track and tutorial links still work.
+On localhost:7777 the visualizer skips the intro and restores the last audio
+source. The first visit uses **Synthetic signal** when there is no saved source.
+A `?track=` link requests that track. Opening a second preview leaves the first
+playing until a click, tap, key press or scroll in the new preview. Focus and
+hover alone do nothing. An intentional pause persists until you resume playback.
+
+Tabs in one Chrome profile can follow the same playhead. Separate profiles keep
+their own history. The development server coordinates playback between them
+using temporary page IDs and receives no music, file names or station URLs.
+Run `node tests/local-playback-browser.cjs` to check both cases.
+Use [`?audio=auto`](http://localhost:7777/?audio=auto) to test the public site's
+startup behavior. Explicit tutorial links still work.
 
 The player remembers the last track, station, ambient mix or synthetic signal in this browser,
 along with the playback position, volume, mute and pause settings. Stations
 reconnect live. Only files saved with “Guardar neste navegador” survive closing
 the player. Temporary files can follow playback to another open tab.
 
-When another tab on the same origin opens, the first keeps playing until
+On the public site, when another tab opens, the first keeps playing until
 the new one can start. The audio fades across for 450 ms. If autoplay is
 blocked, click the play button in the new tab to complete the switch.
 Run `node tests/playback-session-browser.cjs` with the development server

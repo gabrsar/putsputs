@@ -118,7 +118,9 @@
     canvas.addEventListener('pointerdown',e=>{position(e);
       mouse.releaseNX=mouse.releaseNY=undefined;
       mouse.pressNX=mouse.x/Math.max(1,canvas.clientWidth);mouse.pressNY=mouse.y/Math.max(1,canvas.clientHeight);
-      if(e.isPrimary&&e.button===0&&document.getElementById('preset')?.value==='file:presets/antese.js'&&e.isTrusted)target.setPointerCapture(e.pointerId);
+      if(e.isPrimary&&e.button===0&&e.isTrusted&&
+         (document.getElementById('preset')?.value==='file:presets/antese.js'||target.parentElement?.querySelector?.('.fenolite-board')))
+        target.setPointerCapture(e.pointerId);
       mouse.pressed=true;click=true;if(!typing(e))canvas.focus({preventScroll:true});});
 
     canvas.addEventListener('wheel',e=>{

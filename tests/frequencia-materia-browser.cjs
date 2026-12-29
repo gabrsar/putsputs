@@ -16,7 +16,7 @@ const base='http://localhost:7777/';
   await page.goto(base+'?preset=frequencia-materia');
   await ready();
   assert.equal(await page.locator('#error').textContent(),'');
-  await page.evaluate(()=>presetLibrary.load('file:presets/see-sound.js'));
+  await page.evaluate(()=>presetLibrary.load('file:presets/fft-playground.js'));
   await page.waitForFunction(()=>typeof state!=='undefined'&&!state.matter);
   await page.evaluate(()=>document.getElementById('library-toggle').click());
   await page.fill('#preset-search','frequencia a materia');

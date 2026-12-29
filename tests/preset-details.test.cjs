@@ -9,7 +9,7 @@ const milk=vm.runInNewContext(read('milkdrop.js')+'\nMilkDrop');
 const settings=read('preset-settings.js');
 const part=(start,end)=>settings.slice(settings.indexOf(start),settings.indexOf(end,settings.indexOf(start)));
 const bindWith=new Function('saved','stageLook','MilkDrop','location','save=()=>{}','storageKey="avs-preset-looks-v1"',
- 'const document={documentElement:{dataset:{}}},reducedMotion={matches:false};'+part(' const gardenChoices=', ' const gardenOptionHints=')+
+ read('preset-modes.js')+'const document={documentElement:{dataset:{}}},reducedMotion={matches:false},mix=(a,b,t)=>a+(b-a)*t;'+part(' const gardenChoices=', ' const gardenOptionHints=')+
  part(' const slider=',' function refreshFilter')+part(' const worlds=',' // Named choices are variants by default.')+
  part(' const uniformNames=',' function renderControls(')+
  part(' function bind(',' const defaultTint=')+';return bind;');

@@ -2126,6 +2126,7 @@ if(!s.draw){
   gl.framebufferTexture2D(F,gl.COLOR_ATTACHMENT0,T,target.tex,0);
   if(gl.checkFramebufferStatus(F)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Incomplete visor buffer');
  }
+ const touch=globalThis.matchMedia?.('(pointer: coarse)');
  const reducedMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false;
  let hud,clearTime=0,alertAge=0,alarmPhase=0;
  // The navigation projector draws into a transparent, resolution-independent
@@ -2354,6 +2355,10 @@ if(!s.draw){
    cam.lens=rectilinear*(cam.lens/rectilinear)**style;
    cam.projection*=style;
   }
+  // The horizontal field shrinks in portrait. Keep the ring in frame
+  // during lateral passes, leaving the scripted dives and HUD optics alone.
+  if(touch?.matches&&p.height>p.width&&!falling&&!skimFlight&&!cockpit)
+   cam.lens*=min(1.45,sqrt(p.height/p.width));
   cam.lens*=o.fov??1;
   if(falling&&old&&cam.phase<old.phase){
    old=null;previousEye=null;steering=null;

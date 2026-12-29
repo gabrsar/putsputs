@@ -18,8 +18,6 @@ uniform vec3 iBands;
 uniform float iBandAdvance[18];
 uniform float espessura; // @slider 0.45 2 0.01 1
 uniform float audioAmount; // @slider 0 1 0.01 0.72
-// @choices Arranjo Original | Vórtice | Rosácea
-uniform float Arranjo; // @slider 0 2 1 0
 uniform float sceneZoom; // @slider 0.65 1.8 0.01 1
 uniform float bassScale; // @slider 0 3 0.05 1
 uniform float midSwing; // @slider -3 3 0.05 1
@@ -76,11 +74,6 @@ vec3 scene23(vec2 p) {
   float air=(iBandAdvance[14]+iBandAdvance[15]+iBandAdvance[16]+iBandAdvance[17])/4.;
   float phase=fieldAxisRate*t+.08*sin(.47*t)+.14*bass;
   float twist=fieldTwistRate*t+fieldTwistMid*body;
-  bool vortex=Arranjo>.5 && Arranjo<1.5;
-  if(Arranjo>1.5){
-    float sector=abs(mod(atan(p.y,p.x+1e-6)+.12*t,TAU/6.)-TAU/12.);
-    p=length(p)*rot(.6*sin(.34*t))*vec2(cos(sector),sin(sector));
-  }
   vec2 uv=p/vec2(scale,.69+.31*scale);
   vec2 axis=normalize(vec2(1.,.37));
   vec2 q=uv+vec2(1.78,.817);
@@ -91,8 +84,8 @@ vec3 scene23(vec2 p) {
   vec3 bg=vec3(fieldBackdropR,fieldBackdropG,fieldBackdropB)+vec3(fieldGradientR,fieldGradientG,fieldGradientB)*smoothstep(-2.,1.,p.x);
   bg+=s23Dust(x,y,phase+.12*air,bands.z,pixel);
   if(x<.03 || abs(y)>.426*x+.057) return bg;
-  float d=vortex?.49:.46;
-  float braid=vortex?.82:.39;
+  float d=.46;
+  float braid=.39;
   vec3 light=vec3(0.);
   float size=.00163*espessura;
   float width2=size*size+.28*pixel*pixel;
@@ -116,8 +109,8 @@ vec3 scene23(vec2 p) {
     vec2 s=(x+d*vec2(root,-root))/g;
     vec2 radius=s*r;
     // The strands orbit the original diagonal spine. Group their phases
-    // loosely into two intertwined strands, tighter in the vortex arrangement.
-    k=mix(k,vortex?7.45:5.5,braid);
+    // loosely into two intertwined strands.
+    k=mix(k,5.5,braid);
     float start=(h-.5)*(6.28-.40*a);
     start=mix(start,sign(start)*TAU*.25,braid);
     float sway=(fieldTwistAmp+.16*midSwing*bands.y)*sin(twist+TAU*c);

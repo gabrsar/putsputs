@@ -25,7 +25,9 @@
    const radial=.48+.24*Math.sin(time*.22+stripe*1.89+noise*.82);
    const curlWidth=.23+p.noise(drift+.6,stripe*.69+3)*.19;
    const cluster=p.noise(drift*.79,stripe*.81+48);
-   const activity=wrap((cluster-.34)*2.9,0,1);
+   const modulation=wrap((cluster-.34)*2.9,0,1);
+   // Keep liquid reflections legible through quiet passages and noise troughs.
+   const activity=silk?modulation:.45+.55*modulation;
    // Neighbouring folds pick up the same displacement progressively.
    const center=front-stripe*(silk?.047:.018);
    const curve=(u,level)=>{
@@ -107,8 +109,9 @@
    const tension=pressure*Math.max(0,1-Math.abs(center-radial)*5);
    const visibility=silk?.019+strength*.145:.085+strength*.42;
    ink(main,hue,45+strength*24+tension*12,visibility,silk?(1.05+strength*1.35)*(1-.36*tension):.57+strength*1.03);
-   ink(children,hue+14,52+strength*19,visibility*activity*(silk?.58:.52),.54+strength*.76);
-   ink(tips,hue+31,61+strength*22,visibility*activity*(silk?.49:.45),.55+strength*.72);
+   const detail=(silk?visibility:.16+strength*.345)*activity;
+   ink(children,hue+14,52+strength*19,detail*(silk?.58:.52),silk?.54+strength*.76:.78+strength*.52);
+   ink(tips,hue+31,61+strength*22,detail*(silk?.49:.45),silk?.55+strength*.72:.75+strength*.52);
   }
   ctx.restore();
  };

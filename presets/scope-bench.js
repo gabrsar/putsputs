@@ -5,13 +5,14 @@ const c = p.drawingContext, w = p.width, h = p.height;
 const unit = Math.min(w, h);
 const x = w * .065, y = h * .10, width = w - 2*x, height = h - 2*y;
 const mid = h/2;
+const amber=a.presetParams?.paletteMode===1;
 const model=a.presetParams?.model??0;
 c.save();
 
 const glass = c.createRadialGradient(w*.44, h*.38, 0, w*.5, mid, Math.hypot(w,h)*.53);
-glass.addColorStop(0, '#030906');
-glass.addColorStop(.74, '#020503');
-glass.addColorStop(1, '#000201');
+glass.addColorStop(0, amber?'#0d0702':'#030906');
+glass.addColorStop(.74, amber?'#070401':'#020503');
+glass.addColorStop(1, amber?'#020100':'#000201');
 c.fillStyle=glass;c.fillRect(0,0,w,h);
 const bend=x=>1-(a.presetParams?.glassBend??0.09)*(2*x/w-1)**2;
 c.beginPath();
@@ -27,7 +28,7 @@ for (let i=0; i<=40; i++) {
    c.quadraticCurveTo(w/2,mid+(yy-mid)*(2-bend(x)),w-x,mid+(yy-mid)*bend(x));
   }else{c.moveTo(w/2-unit*.005,yy);c.lineTo(w/2+unit*.005,yy);}
 }
-c.strokeStyle = '#11221b';
+c.strokeStyle = amber?'#2a190b':'#11221b';
 c.lineWidth = Math.max(.7, unit*(a.presetParams?.scopeGridThickness??.0011));
 c.stroke();
 if(((model&1)!==0)){
@@ -35,7 +36,7 @@ if(((model&1)!==0)){
  for(const offset of [-.24,.24]){
   c.moveTo(x,mid+height*offset);c.lineTo(w-x,mid+height*offset);
  }
- c.strokeStyle='#254238';c.stroke();
+ c.strokeStyle=amber?'#57311c':'#254238';c.stroke();
 }
 
 const left=a.stereo?.left?.waveform,right=a.stereo?.right?.waveform;
@@ -67,5 +68,5 @@ for(const [channel,curve] of curves.entries()){
   lastY=yy;
  }
 }
-window.avsScopeTrace(p,a,s,trace,peak,'#26efac','#e5fff7','bench/'+model,travel/h);
+window.avsScopeTrace(p,a,s,trace,peak,amber?'#ff9b28':'#26efac',amber?'#fff1c7':'#e5fff7','bench/'+model+(amber?'/amber':''),travel/h);
 c.restore();

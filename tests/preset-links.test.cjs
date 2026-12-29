@@ -11,6 +11,7 @@ function setup(href='http://127.0.0.1:8791/?other=kept#stage',navigator={},Prese
  entries.push({value:'file:presets/relativistic-odyssey.js',name:'Relativistic Odyssey'});
  entries.push({value:'file:presets/mograph.js',name:'Procedural MoGraph'});
  entries.push({value:'file:presets/cosmic-pop.frag',name:'Cosmic Pop'});
+ entries.push({value:'file:presets/motion-study-15.frag',name:'Pontes de Fótons'});
  entries.push({value:'file:presets/motion-studies.frag',name:'Motion Studies'});
  entries.push({value:'file:presets/zen-harmonics.frag',name:'Zen · Ondas harmônicas'});
  entries.push({value:'file:presets/shader-club-fog.js',name:'Laser na fumaça'});
@@ -30,6 +31,21 @@ function setup(href='http://127.0.0.1:8791/?other=kept#stage',navigator={},Prese
  const announce=value=>document.dispatchEvent(new CustomEvent('avs-preset-loaded',{detail:{value}}));
  return {window,document,elements,location,history,events,loaded,copied,prompts,replaced,announce};
 }
+test('photon bridge links map old combinations to one or two trails',()=>{
+ const href='http://localhost:7777/?preset=motion-study-15';
+ for(const [id,count] of [0,1,1,0,1,1].entries()){
+  assert.equal(setup(href+'&bridge-model='+id).window.PresetLinks.initialModel,count);
+ }
+ for(const model of [0,1]){
+  const f=setup(href,{},{modelFor:()=>model,factoryOptions:()=>({})});
+  f.announce('file:presets/motion-study-15.frag');
+  assert.equal(setup(f.location.href).window.PresetLinks.initialModel,model);
+  f.announce('file:presets/arrays.js');
+  assert(!new URL(f.location.href).searchParams.has('bridge-model'));
+ }
+ assert.equal(setup(href+'&bridge-model=6').window.PresetLinks.initialModel,0);
+});
+
 test('Laser links keep one scene and independent settings',()=>{
  const key='file:presets/shader-club-fog.js',href='http://localhost:7777/?preset=shader-club-fog';
  const read=url=>setup(url).window.PresetLinks.initialModel;
@@ -161,12 +177,13 @@ test('Factory links preserve zero settings and clear them when leaving for Trave
 test('Study links match one-based recording numbers and reject out-of-range values',()=>{
  const read=id=>setup('http://localhost:7777/?preset=motion-studies&study='+id).window.PresetLinks;
  assert.equal(read('01').initialPreset,'file:presets/motion-studies.frag');
- for(let i=1;i<=28;i++)if(i!==4&&i!==10&&i!==19&&i!==24)for(const id of [String(i),String(i).padStart(2,'0')])assert.equal(read(id).initialModel,i-1);
+ for(const i of [5,6,8,11,13,14,15,22,25,26,27])for(const id of [String(i),String(i).padStart(2,'0')])assert.equal(read(id).initialModel,i-1);
  for(const link of [read('4'),read('04'),setup('http://localhost:7777/?preset=motion-study-04').window.PresetLinks]){
   assert.equal(link.initialPreset,'file:presets/cosmic-pop.frag');
   assert.equal(link.initialModel,undefined);
  }
- for(const invalid of ['0','00','10','19','24','29','001','-1','2.0',''])assert.equal(read(invalid).initialModel,undefined);
+ for(const retired of ['01','02','03','07','09','12','16','17','18','20','21','23'])assert.equal(read(retired).initialModel,4);
+ for(const invalid of ['0','00','10','19','24','28','29','001','-1','2.0',''])assert.equal(read(invalid).initialModel,undefined);
 });
 test('Both brazier links open the unified fire and round-trip the simulation and temperature',()=>{
  const key='file:presets/shader-fire.js';

@@ -6,9 +6,11 @@ import json
 import math
 import os
 import re
+import select
 import sys
 from tempfile import NamedTemporaryFile
-from threading import Lock
+from threading import Condition, Lock
+from time import monotonic
 
 ROOT = Path(__file__).resolve().parent
 PORT = 7777
@@ -180,6 +182,58 @@ def stage_lab_snapshot(record):
                 temporary.unlink(missing_ok=True)
 
 
+# Separate Codex browser profiles cannot see one another's BroadcastChannel.
+# Only arbitrate output here. Files, URLs and playback history stay in Chrome.
+AUDIO_CHANGED = Condition()
+AUDIO_PLAYERS = {}
+
+
+def local_audio(request, connection):
+    if not isinstance(request, dict):
+        raise ValueError
+    player = request.get("id")
+    action = request.get("action")
+    if not isinstance(player, str) or not re.fullmatch("[a-z0-9]{1,32}", player):
+        raise ValueError
+    if action not in ("free", "auto", "claim", "watch", "release"):
+        raise ValueError
+    # Muted regression runs must never interrupt a real listening session.
+    group = request.get("automated") is True
+    with AUDIO_CHANGED:
+        owner, expires, listener = AUDIO_PLAYERS.get(group, (None, 0, None))
+        if action in ("free", "auto"):
+            # Recheck at playback time. A user may have claimed the music
+            # in another profile while this one was still buffering.
+            free = owner == player or expires <= monotonic()
+            if not free and listener is not None:
+                # Reload can cancel the pending request and pagehide's release.
+                # A readable HTTP/1.0 socket after the POST body indicates EOF.
+                free = bool(select.select([listener], [], [], 0)[0])
+            if action == "free" or not free:
+                return free
+        if action == "release":
+            if owner == player:
+                del AUDIO_PLAYERS[group]
+                AUDIO_CHANGED.notify_all()
+            return True
+        if action == "watch" and owner != player:
+            return False
+        # Renew only the current player's lease. A disconnected page expires
+        # without relying on pagehide or timers in a background tab.
+        lease = (player, monotonic() + 25, connection)
+        AUDIO_PLAYERS[group] = lease
+        if action != "watch":
+            AUDIO_CHANGED.notify_all()
+        if AUDIO_CHANGED.wait_for(lambda: AUDIO_PLAYERS.get(group) is not lease, timeout=20):
+            return False
+        if select.select([connection], [], [], 0)[0]:
+            del AUDIO_PLAYERS[group]
+            return False
+        # Allow a short gap between successive long polls.
+        AUDIO_PLAYERS[group] = (player, monotonic() + 5, None)
+        return True
+
+
 class Handler(SimpleHTTPRequestHandler):
     def __init__(self, *args, **kwargs):
         super().__init__(*args, directory=str(ROOT), **kwargs)
@@ -188,7 +242,7 @@ class Handler(SimpleHTTPRequestHandler):
         self.send_header("Cache-Control", "no-store, max-age=0")
         super().end_headers()
 
-    def send_asas_json(self, status, value):
+    def send_json(self, status, value):
         data = json.dumps(value, allow_nan=False).encode("utf-8")
         self.send_response(status)
         self.send_header("Content-Type", "application/json")
@@ -198,7 +252,7 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         path = urlsplit(self.path).path
-        if path not in ("/__lab__/publish", "/__putsputs__/clear-cache", "/__putsputs__/asas-defaults"):
+        if path not in ("/__lab__/publish", "/__putsputs__/clear-cache", "/__putsputs__/asas-defaults", "/__putsputs__/audio"):
             self.send_error(404)
             return
         if (self.headers.get("Origin") != LAB_ORIGIN
@@ -208,7 +262,7 @@ class Handler(SimpleHTTPRequestHandler):
         if self.headers.get_content_type() != "application/json":
             self.send_error(415)
             return
-        if path == "/__putsputs__/asas-defaults":
+        if path in ("/__putsputs__/asas-defaults", "/__putsputs__/audio"):
             try:
                 size = int(self.headers.get("Content-Length", "0"))
             except ValueError:
@@ -219,17 +273,20 @@ class Handler(SimpleHTTPRequestHandler):
                 return
             try:
                 request = json.loads(self.rfile.read(size))
-                state = write_asas_action(request)
+                state = local_audio(request, self.connection) if path.endswith("/audio") else write_asas_action(request)
             except (ValueError, OverflowError):
                 self.send_error(400)
                 return
             except RuntimeError:
-                self.send_asas_json(409, {"error": "revision conflict"})
+                self.send_json(409, {"error": "revision conflict"})
                 return
             except OSError:
                 self.send_error(500)
                 return
-            self.send_asas_json(200, state)
+            try:
+                self.send_json(200, state)
+            except (BrokenPipeError, ConnectionResetError):
+                pass  # A long poll may outlive its tab.
             return
         if path == "/__putsputs__/clear-cache":
             # Only the requesting browser clears its HTTP cache. Cookies on
@@ -271,7 +328,7 @@ class Handler(SimpleHTTPRequestHandler):
             try:
                 with ASAS_LOCK:
                     state = read_asas_state()
-                self.send_asas_json(200, state)
+                self.send_json(200, state)
             except (ValueError, OSError):
                 self.send_error(500)
             return

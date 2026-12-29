@@ -221,9 +221,16 @@ function createStage(){
  const clamp=x=>min(1,max(0,x)),mix=(x,y,t)=>x+(y-x)*t;
  const smooth=(a,b,t)=>{if(a===b)return t>=b?1:0;const v=clamp((t-a)/(b-a));return v*v*(3-2*v)};
  const motion=matchMedia('(prefers-reduced-motion: reduce)');
+ const touch=matchMedia('(pointer: coarse)');
  const canvas=document.createElement('canvas');
  const gl=canvas.getContext('webgl2',{alpha:false,antialias:false,depth:false,stencil:false});
- const {sideCols,span,rows}=grid,cols=span+1+2*sideCols,count=cols*rows,stride=4*count;
+ // Pick the spatial sampling once. A narrower mesh still captures every
+ // row of music and all 32 electrodes, even when the display rotates.
+ const compactMesh=touch.matches&&a.renderBudgetBytes!=null&&min(p.width,p.height)<=550&&
+  grid.span>=64&&grid.span%4===0&&grid.sideCols%2===0;
+ const stepX=compactMesh?2:1;
+ const span=grid.span/stepX,sideCols=grid.sideCols/stepX,rows=grid.rows;
+ const cols=span+1+2*sideCols,count=cols*rows,stride=4*count;
  const {seam,unweave,airborne}=timeline;
  let rate,prelude,firstBirth,bandCount,packetSize,edges,samples,envelope,bands,raw,past;
  // Chronological rows, oldest first. Freeze the window as the front breaks up.
@@ -232,7 +239,10 @@ function createStage(){
  const recorded=new Float32Array(stride);
  const crests=new Float32Array(count),waves=new Float32Array(count);
  const center=(cols-1)/2;
- const bead=i=>abs(i-center)<=2*grid.beadSpacing&&(i-center)%grid.beadSpacing===0?1-grid.beadFade*abs(i-center):0;
+ const bead=i=>{
+  const distance=abs(i-center)*stepX;
+  return distance<=2*grid.beadSpacing&&distance%grid.beadSpacing===0?1-grid.beadFade*distance:0;
+ };
  const history=new Float32Array(64*3);
  // Stable per-particle velocities, curl and glint phases. No frame noise.
  const directions=new Float32Array(stride);
@@ -277,6 +287,7 @@ function createStage(){
  const diffusion=`
  uniform sampler2D lightMap,previousLight;
  uniform vec4 optics;
+ uniform int streakPairs;
  uniform vec2 axis;
  uniform float persistence;
  out vec4 result;
@@ -300,11 +311,13 @@ function createStage(){
    vec3 fringe=vec3(textureLod(lightMap,q+prism,.65).r,nearLight.g,
                     textureLod(lightMap,q-prism,.65).b);
    vec3 streak=vec3(0.);
-   for(int j=1;j<=5;j++){
-    float x=float(j)/5.;
+   for(int j=1;j<=streakPairs;j++){
+    float x=float(j)/float(streakPairs);
     vec2 d=ray*x*x;
     streak+=(textureLod(lightMap,q+d,x*1.6).rgb+textureLod(lightMap,q-d,x*1.6).rgb)*(.15-.10*x);
    }
+   // Normalize the integrated light (.1*N - .05 per side) at every tier.
+   streak*=.45/(.10*float(streakPairs)-.05);
    halo+=optics.x*(optics.y*(air*lens_airNeon+farLight*lens_farNeon)+fringe*optics.z*lens_fringe+
           optics.w*streak*lens_streak);
   }
@@ -445,7 +458,7 @@ function createStage(){
   if(len<.002)return;
   vec2 normal=vec2(-tangent.y,tangent.x)/len;
   float power=mix(weight(ij).x,weight(ij+dir).x,t);
-  if(!crosswise)power*=ij.x%${terrain.minorEvery}==0?lens_warpMain:lens_warpMinor;
+  if(!crosswise)power*=(ij.x*${stepX})%${terrain.minorEvery}==0?lens_warpMain:lens_warpMinor;
   thickness=mix(lens_wireMin,lens_wireMax,smoothstep(.32,.97,power))*(crosswise?1.:lens_warpWidth);
   float extent=thickness+1.25/max(.6,scale);
   across=(corner.y*2.-1.)*extent;
@@ -539,7 +552,7 @@ function createStage(){
     const log=gl.getAttachedShaders(id).map(sh=>gl.getShaderInfoLog(sh)).join(' ');
     throw Error(log.trim()||gl.getProgramInfoLog(id));
    }
-   for(const key of ['size','scale','warmth','primitive','steps','optics','axis','persistence','previousLight','atmosphere','exposure','echo','horizon','opacity'])
+   for(const key of ['size','scale','warmth','primitive','steps','streakPairs','optics','axis','persistence','previousLight','atmosphere','exposure','echo','horizon','opacity'])
     spec[key]=gl.getUniformLocation(id,key);
   }
   const depth=gl.createRenderbuffer();
@@ -609,7 +622,8 @@ function createStage(){
    if(canvas.width!==w)canvas.width=w;
    if(canvas.height!==h)canvas.height=h;
    const scale=max(.78,min(w/722,h/406));
-   const steps=p.width<520||a.shaderTier===0?2:4;
+   const compact=touch.matches&&a.renderBudgetBytes!=null&&a.shaderTier<3;
+   const steps=p.width<520||a.shaderTier===0||compact?2:4;
    function use(program){
     gl.useProgram(program.id);gl.uniform2f(program.size,w,h);
     gl.uniform1f(program.scale,scale);gl.uniform1f(program.warmth,warmth);
@@ -671,6 +685,7 @@ function createStage(){
    if(resized||dt===Infinity)previousAura.bind(sw,sh);
    aura.bind(sw,sh);gl.activeTexture(gl.TEXTURE3);gl.generateMipmap(gl.TEXTURE_2D);
    use(blur);
+   gl.uniform1i(blur.streakPairs,compact?3:5);
    gl.uniform4f(blur.optics,wings,config.wingNeon,config.wingSplit,config.wingStreak);
    gl.uniform2f(blur.axis,cos(angle)*config.wingRadius,sin(angle)*config.wingRadius);
    gl.uniform1i(blur.previousLight,previousAura.unit);
@@ -984,7 +999,7 @@ function createStage(){
     const edge=1-smooth(terrain.edgeStart,terrain.edgeEnd,abs(wide));
     const height=recorded[4*src]*config.terrainHeight,strong=recorded[4*src+1];
     const memory=recorded[4*src+2],tone=recorded[4*src+3];
-    const marker=i%terrain.majorEvery===0?1:i%terrain.minorEvery===0?terrain.minor:terrain.base;
+    const marker=i*stepX%terrain.majorEvery===0?1:i*stepX%terrain.minorEvery===0?terrain.minor:terrain.base;
     // Packet identity follows the captured sample as its row moves back.
     // Two detuned groups of free points converge on the same generation line.
     const noise=directions[4*((tick+rows)%rows*cols+i)];
@@ -1117,7 +1132,7 @@ function createStage(){
     const id=j*cols+i,k=4*id,c=k+stride,w=c+stride;
     const u=i/(cols-1),q=2*u-1,d=abs(q);
     const height=recorded[k]*config.terrainHeight,strong=recorded[k+1],memory=recorded[k+2],tone=recorded[k+3];
-    const marker=i%terrain.majorEvery===0?1:i%terrain.minorEvery===0?terrain.minor:terrain.base;
+    const marker=i*stepX%terrain.majorEvery===0?1:i*stepX%terrain.minorEvery===0?terrain.minor:terrain.base;
     const beacon=crests[id],edge=1-d*d;
     const x=mesh[k],y=mesh[k+1],z=mesh[k+2],across=mesh[k+3];
     const r=mesh[c],g=mesh[c+1],b=mesh[c+2],wire=mesh[w],size=mesh[w+1],shine=mesh[w+2];
@@ -1227,7 +1242,7 @@ function createStage(){
    for(let i=0;i<cols;i++){
     const k=4*(j*cols+i);
     if(i)link(k,k-4,min(mesh[k+3],mesh[k-1]));
-    if(j&&i%terrain.minorEvery===0)link(k,k-4*cols,mesh[stride+k+3]);
+    if(j&&i*stepX%terrain.minorEvery===0)link(k,k-4*cols,mesh[stride+k+3]);
    }
    ctx.stroke();
   }
@@ -1312,8 +1327,12 @@ function createStage(){
   if(!repaint||rebuild)capture(time,analysis,a,rebuild);
   previous=time;
   const speed=media?.visualSpeed??1;
+  // Fill the narrower portrait field without cropping either edge. The
+  // fallback below must project the exact same plate after a rotation.
+  const portrait=touch.matches&&p.width<p.height;
+  meterParams.tubeZoom=portrait?0:8;
   instrument(p,speed===1?a:{...a,dt:dt*speed,analysisDt:dt*speed},time,opacity,returning,welcome);
-  // Observatory uses a fixed front lens at 85% zoom, seven units above
+  // Observatory uses a fixed front lens seven units above
   // the plate. Retain its registration even after the glass disappears.
   const screen=meter.renderer;
   if(screen&&opacity){
@@ -1322,7 +1341,7 @@ function createStage(){
   }else if(!screen||screen.canvas.width!==Math.round(p.width*(a.shaderScale??1))||
    screen.canvas.height!==Math.round(p.height*(a.shaderScale??1))){
    // Canvas fallback, a seek past the glass or a resize during the stack.
-   const lens=.85*min(p.width/(1156*1.09),p.height/(474*1.09));
+   const lens=(portrait?1:.85)*min(p.width/(1156*1.09),p.height/(474*1.09));
    displayWidth=1050*lens/p.width;displayHeight=303*lens/p.height;displayBase=.5+194*lens/p.height;
   }
   if(wings<1&&filled&&(!gl||opacity<1)){

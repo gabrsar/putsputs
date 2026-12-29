@@ -5,6 +5,59 @@ const PresetSettings=(()=>{
  const read=(key,fallback)=>{try{return JSON.parse(localStorage.getItem(key))??fallback;}catch{return fallback;}};
  const save=(key,value)=>{try{localStorage.setItem(key,JSON.stringify(value));}catch{}};
  const saved=read(storageKey,{});
+ const fieldParam=name=>name.startsWith('uniform:')?'uniform-'+name.slice(8):'adjust-'+name;
+ function bridgeEffects(id){
+  const coil=Number([2,3,5].includes(id));
+  return {'uniform:trackCoil':coil,'uniform:trackWarm':coil,'uniform:trackPeriod':28,
+   'uniform:trackPeriod2':id>=4?21:28,'uniform:trackGap':id>=4?1:0};
+ }
+ function restoreLink(key,params,legacyModel){
+  incoming={key,params,legacyModel};
+  const style=params.get('stage-style');
+  if(/^[0-4]$/.test(style)){
+   stageLook.style=Number(style);
+   const level=variations[stageLook.style].level,amount=params.get('stage-intensity');
+   if(level&&/^([0-9]{1,2}|100)$/.test(amount))(stageLook.levels??={})[level]=Number(amount);
+  }
+  const color=params.get('stage-palette'),hex=params.get('stage-tint');
+  if(PresetModes.palettes.includes(color))stageLook.palette=palette.value=color;
+  if(/^#[a-f0-9]{6}$/i.test(hex))stageLook.tint=tint.value=hex;
+  if(color==='dither'){
+   const pattern=params.get('dither-pattern'),count=Number(params.get('dither-count'));
+   if(ditherPatterns.some(([id])=>id===pattern))stageLook.ditherPattern=ditherSelect.value=pattern;
+   if(inks[count]){
+    stageLook.ditherCount=count;
+    for(const [name] of inks[count]){
+     const ink=params.get('dither-'+name);
+     if(/^#[a-f0-9]{6}$/i.test(ink))stageLook[name]=ink;
+    }
+   }
+  }
+  const light=params.get('stage-lighting');
+  if(['normal','dark','night'].includes(light))stage.dataset.lighting=stageLook.lighting=lighting.value=light;
+  const speed=params.get('stage-tempo');
+  if(speed&&Number.isFinite(Number(speed)))stageLook.tempo=tempo.value=String(clamp(Number(speed),Number(tempo.min),Number(tempo.max)));
+ }
+ function writeLink(key,params){
+  if(!key||active?.key!==key)return;
+  if(active.options.rows.some(row=>row.length>1)||active.options.effects.length)
+   params.set('variant',active.options.value);
+  const style=active.variations[active.selectedStyle];
+  params.set('stage-style',style.local?style.id:active.selectedStyle);
+  const level=style.level;
+  if(level)params.set('stage-intensity',stageLook.levels?.[level]??100);
+  if(palette.value&&!(stageLook.palette==='dynamic'&&!active.elementColors&&palette.value==='original'))params.set('stage-palette',palette.value);
+  if(palette.value==='custom')params.set('stage-tint',tint.value);
+  if(palette.value==='dither'){
+   const count=stageLook.ditherCount??2;
+   params.set('dither-pattern',ditherSelect.value);
+   params.set('dither-count',count);
+   for(const [name,fallback] of inks[count]??inks[2])params.set('dither-'+name,stageLook[name]??fallback);
+  }
+  params.set('stage-lighting',lighting.value);
+  params.set('stage-tempo',tempo.value);
+  active.writeFields(params);
+ }
  // Carry the two braziers' own sliders into the shared fire preset once.
  for(const [slug,names] of [['doom-fire',['flameTurbulence','heatLoss','emberRate']],['fire-pilot',['emberFuel','emberBass']]]){
   const legacy=saved['file:presets/'+slug+'.js'];
@@ -50,6 +103,8 @@ const PresetSettings=(()=>{
  const ease=progress=>progress*progress*(3-2*progress);
  const mix=(from,to,weight)=>from+(to-from)*weight;
  const colorMatrix=document.querySelector('#stage-colorize feColorMatrix');
+ const paletteTransfer=[...document.querySelector('#stage-colorize feComponentTransfer').children];
+ const linearTable=Array(3).fill([0,.25,.5,.75,1]).flat();
  const bayer=[0,8,2,10,12,4,14,6,3,11,1,9,15,7,13,5];
  const ditherPatterns=[['bayer','Bayer 4×4'],['fine','Bayer fino'],['dots','Pontos'],['lines','Linhas'],['diagonal','Diagonal'],['cross','Trama cruzada'],['noise','Ruído fixo'],['drift','Diagonal em movimento'],['rain','Chuva de pontos'],['grain','Grão animado']];
  const ditherSelect=document.createElement('select');
@@ -183,6 +238,7 @@ const PresetSettings=(()=>{
  }
  ditherSelect.addEventListener('change',()=>{
   stageLook.ditherPattern=ditherSelect.value;save(stageKey,stageLook);paintDither();
+  document.dispatchEvent(new Event('avs-look-change'));
  });
  document.addEventListener('visibilitychange',paintDither);
  window.StageDither={createPicker(trigger){
@@ -239,7 +295,7 @@ const PresetSettings=(()=>{
     if(palette.value!=='dither')apply();
     else syncDither();
    };
-   input.onchange=()=>save(stageKey,stageLook);
+   input.onchange=()=>{save(stageKey,stageLook);document.dispatchEvent(new Event('avs-look-change'));};
    controls.append(input);
   }
   const reset=document.createElement('button');reset.type='button';reset.textContent='↺';
@@ -284,7 +340,7 @@ const PresetSettings=(()=>{
   gray:[.2126,.7152,.0722,.2126,.7152,.0722,.2126,.7152,.0722],
   sepia:[.393,.769,.189,.349,.686,.168,.272,.534,.131]
  };
- let paletteFrame=0,presentedPalette=paletteMatrices.original,paletteDestination,palettePreview,modelFrame;
+ let paletteFrame=0,presentedPalette=[...paletteMatrices.original,0,...linearTable],paletteDestination,palettePreview,modelFrame;
 
  function showIntroColors(){
   return active?.introColors&&!active.previewingStyle&&palettePreview===undefined;
@@ -294,7 +350,14 @@ const PresetSettings=(()=>{
   return showIntroColors()?'original':palettePreview??palette.value;
  }
 
+ // Interpolate both the mixing matrix and the three tone curves. Identity
+ // curves keep the old matrix-only filters exact during interrupted previews.
  function targetPalette(){
+  const mode=active?.modes.colors.get(visiblePalette());
+  const base=mode?.native?paletteMatrices.original:mode?.table?paletteMatrices.gray:baseMatrix();
+  return [...base.slice(0,9),base[9]??0,...(mode?.table??linearTable)];
+ }
+ function baseMatrix(){
   const color=visiblePalette();
   if(color==='night'){
    const paper=paperLevel(active?.key,active?.values);
@@ -308,6 +371,7 @@ const PresetSettings=(()=>{
 
  function updatePalette(animate){
   updateButtonTheme(visiblePalette());
+  if(active?.values.paletteMode)animate=false;
   const target=targetPalette(),from=presentedPalette;
   if(animate&&paletteFrame&&!reducedMotion.matches&&target.every((value,index)=>value===paletteDestination[index]))return;
   cancelAnimationFrame(paletteFrame);
@@ -322,7 +386,14 @@ const PresetSettings=(()=>{
   function tick(now){
    const progress=clamp((now-start)/colorDuration,0,1);
    const weight=ease(progress);
-   presentedPalette=Array.from({length:10},(_,i)=>mix(from[i]??0,target[i]??0,weight));
+   // Positive and negative prints cross neutral gray at mid-fade. Stagger
+   // the channels so the drawing stays legible while the paper changes.
+   const reverse=(from[10]-from[14])*(target[10]-target[14])<0;
+   presentedPalette=target.map((v,i)=>{
+    if(!reverse||i<10)return mix(from[i],v,weight);
+    const phase=Math.floor((i-10)/5)*.16;
+    return mix(from[i],v,ease(clamp((progress-phase)/.68,0,1)));
+   });
    paletteFrame=progress<1?requestAnimationFrame(tick):0;
    refreshFilter();
   }
@@ -396,6 +467,8 @@ const PresetSettings=(()=>{
  const contextualFocus=new Set(['tubeFocus','focalPlane']);
  const vuMask=tubeChoice('vuMask','Máscara do VU',['Máscara original','Meia-lua','Degraus','Janela','Arco duplo']);
  const ledFields=[
+   {...tubeChoice('ledDark','Iluminação da placa',['Luzes acesas','Escuro']),fixedDefault:true,
+    hint:'Apaga a luz do ambiente e mantém os LEDs acesos conforme a música.'},
    {...slider('ledGain','Sensibilidade',.1,4,.05,1.4),unit:'×',bounded:true,fixedDefault:true,
     hint:'Ajusta a resposta dos LEDs ao volume do áudio.'},
    {...tubeChoice('ledMode','Leitura',['Barra de pico','Ponto · média']),fixedDefault:true,
@@ -407,7 +480,7 @@ const PresetSettings=(()=>{
    {...slider('ledZoom','Ampliação',.65,3,.05,1),unit:'×',bounded:true,fixedDefault:true,
     hint:'Aproxima ou afasta a placa.'},
    {...slider('ledAngle','Paralaxe',0,1,.05,.65),bounded:true,fixedDefault:true,
-    hint:'Regula quanto a placa se inclina ao mover o ponteiro.'},
+    hint:'Regula a inclinação ao mover o ponteiro. Arraste a placa para girar e clique para voltar.'},
    {...slider('ledGlow','Halo',0,2,.05,1),unit:'×',bounded:true,fixedDefault:true,
     hint:'Ajusta a luz difusa em torno dos LEDs acesos.'}
   ];
@@ -655,7 +728,13 @@ const PresetSettings=(()=>{
   'file:presets/shader-club-fog.js':[
    {...tubeChoice('laserVertical','Vertical',['Não','Sim']),effectSwitch:true,hint:'Sobe e desce a projeção. Combine com os outros eixos se quiser.'},
    {...tubeChoice('laserHorizontal','Horizontal',['Não','Sim']),effectSwitch:true,hint:'Desloca a projeção de um lado para o outro.'},
-   {...tubeChoice('laserSpin','Spin',['Não','Sim']),effectSwitch:true,hint:'Gira a projeção inteira em torno do próprio centro.'}
+   {...tubeChoice('laserSpin','Spin',['Não','Sim']),effectSwitch:true,hint:'Gira a projeção inteira em torno do próprio centro.'},
+   {...tubeChoice('laserBlackout','Fundo preto',['Não','Sim']),effectSwitch:true,fixedDefault:true,shortcut:false,
+    hint:'Oculta a sala e mantém os feixes de laser visíveis.'},
+   {...tubeChoice('laserStrobe','Estrobos de palco',['Não','Sim'],1),effectSwitch:true,fixedDefault:true,shortcut:false,
+    hint:'Emite flashes brancos intensos. O DJ automático pode prolongar as sequências. Os estrobos ficam inativos com Fundo preto ou movimento reduzido.'},
+   {...tubeChoice('laserDJ','DJ automático',['Não','Sim'],1),effectSwitch:true,fixedDefault:true,shortcut:false,
+    hint:'Coordena os canhões de laser e as luzes com a música. Pode prolongar o estrobo nos picos.'}
   ],
   'file:presets/shader-storm.js':[
    slider('drift','Movimento da paisagem',0,3,.1,1),
@@ -698,9 +777,11 @@ const PresetSettings=(()=>{
    slider('glow','Halo',0,1.5,.05,1)
   ],
   'file:presets/perlin-current.js':[
-   slider('growth','Velocidade das fissuras',.35,5,.05,2),
+   slider('growth','Velocidade das fissuras',.1,5,.05,.75),
+   {...slider('branchRate','Taxa de ramificação',0,6,.05,.4),unit:'/s',group:'motion'},
    slider('wash','Intensidade da tinta',.25,1.75,.05,1),
-   {name:'darkPaper',label:'Papel',options:['Claro','Escuro'],min:0,max:1,step:1,value:0}
+   {name:'darkPaper',label:'Papel',options:['Claro','Escuro'],min:0,max:1,step:1,value:1},
+   {name:'inkPalette',label:'Paleta de tinta',options:['Neon','Pastel','Aurora','Brasa','Mineral'],min:0,max:4,step:1,value:0,group:'color'}
   ],
   'file:presets/cais-de-uma-lasca.js':[
    slider('passage','Velocidade da queda',0,1.35,.05,1),
@@ -717,7 +798,7 @@ const PresetSettings=(()=>{
   'file:presets/terrain-history.js':[slider('lineGain','Brilho da linha musical',.25,2.5,.05,1.25)]
  };
  const meters=['meterMode','Barras','Linha','Espelhado'];
- let pendingUniform;
+ let pendingUniform,incoming;
  const models={
   'file:presets/pipes.js':['model','Clássico','Neon','Cromado'],
   'file:presets/permanent-points.js':['model','Original','Livre'],
@@ -731,15 +812,14 @@ const PresetSettings=(()=>{
   'file:presets/science-cochlea.frag':['model','Espiral','Náutilo','Dália',null,'Pérolas','Eco invertido'],
   'file:presets/zen-harmonics.frag':['model','Original','Banho de cor','Ondas cruzadas','Anéis','Ondas espelhadas','Seda diagonal','Anéis de interferência',null,null,'Vinheta',
     'Dunas de seda','Véus de aurora','Laço de maré','Flor de água','Espiral de névoa','Horizonte lunar'],
-  'file:presets/motion-study-15.frag':['model','Forma de onda','Picos L/R'],
-  'file:presets/motion-study-12.frag':['model','Fios de Aurora','Cascata elétrica','Chuva de Âmbar'],
+  'file:presets/motion-study-15.frag':['model','Uma minhoca','Duas minhocas'],
   'file:presets/motion-studies.frag':['model',
-    '01 · Farol de Plasma', '02 · Bilhar Orbital', '03 · Recife Estelar', null,
-    '05 · Areia Suspensa', '06 · Maré de Latão', '07 · Véu de Ametista', '08 · Escrita de Vento',
-    '09 · Monção de Glifos', null, '11 · Rente ao Mar', '12 · Fios de Aurora',
-    '13 · Ninho de Néon', '14 · Seda ao Luar', '15 · Pontes de Fótons', '16 · Vitral Submerso',
-    '17 · Pétalas de Nanquim', '18 · Pista de Saturno', null, '20 · Eco Pirata',
-    '21 · Asas de Cobalto', '22 · Cristais Errantes', '23 · Nó de Gravidade', null,
+    null, null, null, null,
+    '05 · Areia Suspensa', '06 · Maré de Latão', null, '08 · Escrita de Vento',
+    null, null, '11 · Rente ao Mar', null,
+    '13 · Ninho de Néon', '14 · Seda ao Luar', '15 · Pontes de Fótons', null,
+    null, null, null, null,
+    null, '22 · Cristais Errantes', null, null,
     '25 · Chuva de Âmbar', '26 · Rastros de Mercúrio', '27 · Catedral Infinita'
   ],
   'file:presets/zen-line-atlas.frag':['model', 'Seda âmbar', 'Cidade vertical', 'Órbitas de opala', 'Maré estelar', null, 'Meridianos', 'Fitas solares', 'Ponte de pérolas', 'Pincel de vento', 'Chuva de vidro', null, 'Mar de cobre', 'Cascata elétrica', 'Jardim de circuitos', 'Lâminas de seda', 'Dueto no lago', 'Vitrais de som', null, null, null, null, 'Nó de luz', 'Prisma aberto', 'Caligrafia do ar', 'Rios de néon', 'Chuva de ouro', 'Corte de luar', 'Arcos de maré', null, 'Cascata suspensa'],
@@ -759,7 +839,7 @@ const PresetSettings=(()=>{
   'file:presets/shader-fractal-halo.js':['model','Original','Halo gravado','Nuvem suave','Eclipse','Bungee Jump'],
   'file:presets/shader-nebular-afterglow.js':['model','Original','Nuvem filamentar','Núcleo suave','Torção'],
   'file:presets/kaleido-liquid.js':['model','Original','Espelhos fixos','Pétalas fixas','Contrarrotação',null],
-  'file:presets/perlin-current.js':['model','Original','Papel escuro','Veios finos','Lavagem forte','Fissuras largas'],
+  'file:presets/perlin-current.js':['model','Ramos retos',null,'Veios finos','Lavagem forte','Fissuras largas','Ramos curvos','Ramos geométricos','Ramos responsivos','Mixed'],
   'file:presets/terrain-history.js':['terrainMode','Original','Aurora','Tempestade','Espiral','Espelhado'],
   'file:presets/vfd.js':['model','Observatório','Matriz','Monitor','Fita','Catedral','Fase','Horizonte','Iso','Órbita','Aquário','Campo','Túnel','Relevo','Pontos','Proto 07','Torre','VU Studio','VU Nocturne','Torre 10',null,'Fan 78','Dual 88','Silver 80',null,'Mini 5','RX 90','UX 46','Quartz 50','DSP 90','Prism 70','DIN 80','Red X','Blue 14','Scope 76','Trilogy 19','Fenolite','Macro','Cobre','Estéreo'],
   'file:presets/kaleido-silk.js':['silkMode','Original','9×','5×','12×','Simetria fluida'],
@@ -767,7 +847,7 @@ const PresetSettings=(()=>{
   'file:presets/guitar-resonance.js':['model','Original','Câmera lenta','Aliasing estroboscópico',null],
   'file:presets/handdrawn-garden.js':['model','Papel claro','Papel escuro'],
   'file:presets/shader-aperture-run.js':['model','3×',null,'6×',null,'12×','Inimigos','Aliados','Explosões','HUD','Parede musical',null,null,'Túnel sólido'],
-  'file:presets/kaleido-pintura.js':['model','Original','Reflexo interno','Prisma torcido','Rosácea de seis eixos','Vitral de doze eixos','Leque de cinco eixos',null],
+  'file:presets/kaleido-pintura.js':['model','Original',null,null,'Rosácea de seis eixos','Vitral de doze eixos','Leque de cinco eixos',null,'Mandala caligráfica','Rosácea botânica','Renda infinita','Espirógrafo espectral','Mandala de memória','Vitral orgânico','Geometria sagrada viva','Mandala de seda','Gravura pontilhada','Metamorfose','Nanquim','Henna','Palácio','Mosaico','Areia','Zentangle','Kolam','Fractal','Desenho livre'],
   'file:presets/shader-bulb-atlas.js':['model','Original','Mergulho','Jardim curvo',null,null,'Bungee Jump'],
   'file:presets/shader-chromatic-tide.frag':['model','Original','Arco','Espiral','Cascata vertical','Quatro espelhos',null],
   'file:presets/shader-club-fog.js':['model','Automático','Névoa densa','Reflexo fosco','Canhões giratórios','Figuras a laser','Som em fórmulas','Varredura na fumaça','Mar de laser','Leques','Ampulheta','Cortina de luz','Cilindro de luz','Leque azul','Lasers móveis','Vai e vem','Passos no grave','Órbita','Sutil','Intenso','Giro suave','Dança livre','Pulso no grave','Pisca no tempo','Escrita a laser','Inferno²'],
@@ -796,7 +876,6 @@ const PresetSettings=(()=>{
   'file:presets/arrays.js':['model','Coroa torcida','Espiral','Nó de trevo','Túnel infinito','Onda','Rosácea','Dupla hélice','Triângulo','Hexágono','Círculo','Metal escovado','Porcelana','Neon','Câmera fixa','Contrarrotação','Giro musical','Impacto','Profundidade','Cor'],
   'file:presets/fractal-julia.js':['model','Julia','Contornos','Bungee Jump','Mandelbrot','Estrela · Pentaflake','Neve · Koch','Árvore binária','Hilbert','Dragão de Heighway','Curva de Lévy','Gosper','Fórmula','Cor','Profundidade','Sem áudio','Giro musical','Impacto','Distância','Torção','Orientação','Variação'],
   'file:presets/infinity-ribbon.js':['model','Original',null,'Trança'],
-  'file:presets/ink-mandala.js':['model','Original','Gravura','Dois giros','Flor de lótus','Estrela de oito pontas','Rosácea de doze eixos',null,'Filigrana','Pulso radial','Pétalas alternadas'],
   'file:presets/moire-fluid.js':['model','Original','Anéis de interferência','Leques'],
   'file:presets/retro-spectrum.js':['model','Original','Espelho CRT','Apenas picos','Projeção cilíndrica','Projeção esférica',null,'Fósforo neon','Fósforo âmbar','Barras contínuas'],
   'file:presets/scope-bench.js':['model','Original','Dois canais','Janela longa'],
@@ -816,7 +895,7 @@ const PresetSettings=(()=>{
    null,null,null,null,'Triangulação',null,'Fase estéreo','Frequências em fuga',null,'Colisor de partículas','Espectrômetro de massa'],
   'file:presets/sound-wave-field.js':['model','Original','Fonte única','Ondas estacionárias'],
   'file:presets/spectral-weave.js':['model','Original','Perspectiva','Ataques','Neon ultravioleta','Neon ácido','Neon magenta','Blocos laterais'],
-  'file:presets/spectral-wow.js':['model','Original','Fitas translúcidas'],
+  'file:presets/spectral-wow.js':['model','Original','Fitas translúcidas','Fio de grafite'],
   'file:presets/milkdrop-infused-with-the-spiral.js':['model','Original','Núcleo hexagonal','Cisalhamento radial','Mel espesso','Corrente fluida','Núcleo triangular','Estrela de oito pontas','Losango cortante','Sem refração','Sem colar','Contornos luminosos'],
   'file:presets/milkdrop-thumb-drum.js':['model','Original','Cor por densidade','Cor por velocidade','Zoom respirado','Multigiro','Dois rotores','Rotores livres','Gotas de tinta','Convecção nas bordas'],
   'file:presets/milkdrop-tokamak-witchery.js':['model','Original','Graves dominantes','Médios dominantes','Agudos dominantes','Convolução larga','Convolução cerrada','Mais riscos','Menos riscos','Mistura fria','Mistura quente'],
@@ -840,7 +919,7 @@ const PresetSettings=(()=>{
   'visual':[], 'avs-dot-plane':[[2,3]], 'avs-roto-feedback':[[1,2]],
   'avs-scope-star':[], 'avs-bass-spin':[[1,2]],
   'retro-vortex':[], 'spectral-stereo':[],
-  'wireframe-orbital':[[1,2,3,4,5,6,7,8],[10,11,12,21],[13,14],[22,23]], 'wireframe-peaks':[[5],[3,9],[10,11]], 'terrain-history':[], 'kaleido-pintura':[[3,4,5]], 'kaleido-liquid':[[1,2]], 'perlin-current':[[1,2]],
+  'wireframe-orbital':[[1,2,3,4,5,6,7,8],[10,11,12,21],[13,14],[22,23]], 'wireframe-peaks':[[5],[3,9],[10,11]], 'terrain-history':[], 'kaleido-pintura':[[3,4,5,7,8,9,10,11,12,13,14,15,16,17,18,19,20,21,22,23,24,25]], 'kaleido-liquid':[[1,2]], 'perlin-current':[[5,6,7,8]],
   'shader-bulb-atlas':[], 'shader-chromatic-tide':[],
   'shader-club-fog':[[7,8,9,10,11,12,13,23,4,5,24],[14,15,16],[17,18],[19,20],[21,22]], 'shader-electric-estuary':[],
   'shader-fire':[[1,2,7,8],[3,4]], 'shader-laser':[[2]],
@@ -852,7 +931,7 @@ const PresetSettings=(()=>{
   'shader-space-planes':[[2],[4,5]], 'shader-space-ring':[],
   'kaleido-glass':[], 'polar-loom':[[2,3,4]], 'polar-rose':[],
   'color-additive':[], 'hyperdrive':[], 'shader-arrays':[], 'arrays':[[1,2,3,4,5,6],[7,8,9],[10,11,12]], 'fractal-julia':[[3,4,5,6,7,8,9,10]],
-  'ink-mandala':[[3,4,5]], 'retro-spectrum':[[3,4],[6,7]], 'scope-bench':[], 'spectral-weave':[[1,6],[3,4,5]], 'spectral-wow':[],
+  'retro-spectrum':[[3,4],[6,7]], 'scope-bench':[], 'spectral-weave':[[1,6],[3,4,5]], 'spectral-wow':[[1,2]],
   'milkdrop-infused-with-the-spiral':[[1,5,6,7],[3,4]],
   'milkdrop-thumb-drum':[[1,2],[4,5,6]], 'milkdrop-tokamak-witchery':[[1,2,3],[4,5],[6,7],[8,9]],
   'milkdrop-ghost-city':[[1,2]], 'negroni-amber':[[2,5,6]], 'wine-velvet':[],
@@ -873,6 +952,11 @@ const PresetSettings=(()=>{
  const initialModel=labels=>Math.max(firstModel(labels),rhythmIndex(labels));
  function restoreModel(key,labels,record){
   if(record.model==null&&record.mods==null)record.model=initialModel(labels);
+  if(key==='file:presets/motion-study-15.frag'&&record.model>=2&&record.model<=5){
+   const id=record.model;
+   record.model=id===3?0:1;
+   if(record.edits)record.edits[stageLook.style]={...bridgeEffects(id),...record.edits[stageLook.style]};
+  }
   // Soft graphite and angular strokes are the two ends of one gesture.
   // Restore old links and saved drawings without touching the paper effects.
   if(key==='file:presets/zen-string-spiral.frag'){
@@ -973,8 +1057,8 @@ const PresetSettings=(()=>{
   }
   record.localEdits=true;
  }
- function intensity(index){
-  const level=variations[index]?.level;
+ function intensity(index,styles=variations){
+  const level=styles[index]?.level;
   return level?clamp(stageLook.levels?.[level]??100,0,100)/100:1;
  }
 
@@ -996,7 +1080,8 @@ const PresetSettings=(()=>{
     if(model&270)return .74;
     return model&1?0:.68;
    }
-   case 'file:presets/perlin-current.js':return values.darkPaper||(values.model&1)?0:.63;
+   case 'file:presets/motion-study-08.frag':return .96;
+   case 'file:presets/perlin-current.js':return values.darkPaper?0:.63;
    case 'file:presets/handdrawn-garden.js':
    case 'file:presets/handdrawn-rhythm.js':return values.model&1?0:.56;
    case 'file:presets/embroidery-bloom.js':
@@ -1027,21 +1112,33 @@ const PresetSettings=(()=>{
   const saturation=osc?.value('saturation')??look?.saturation,hue=osc?.value('hue')??look?.hue;
   if(!intro&&look&&saturation!==1)filters.push('saturate('+saturation+')');
   if(!intro&&look&&hue!==0)filters.push('hue-rotate('+hue+'deg)');
-  if(!paletteFrame&&color==='gray')filters.push('grayscale(1)');
-  else if(!paletteFrame&&color==='sepia')filters.push('sepia(1)');
-  else if(paletteFrame||color==='custom'||color==='night'){
+  const mode=active?.modes.colors.get(color);
+  const globalFilter=!mode?.native&&!mode?.table;
+  if(!paletteFrame&&globalFilter&&color==='gray')filters.push('grayscale(1)');
+  else if(!paletteFrame&&globalFilter&&color==='sepia')filters.push('sepia(1)');
+  else if(paletteFrame||mode?.table||globalFilter&&(color==='custom'||color==='night')){
+   paletteTransfer.forEach((channel,i)=>{
+    const table=presentedPalette.slice(10+5*i,15+5*i).join(' ');
+    if(channel.getAttribute('tableValues')!==table){
+     channel.setAttribute('type','table');
+     channel.setAttribute('tableValues',table);
+    }
+   });
    const matrix=[];
    for(let row=0;row<3;row++)matrix.push(...presentedPalette.slice(row*3,row*3+3),0,presentedPalette[9]??0);
-   colorMatrix.setAttribute('values',[...matrix,0,0,0,1,0].join(' '));
+   const coefficients=[...matrix,0,0,0,1,0].join(' ');
+   if(colorMatrix.getAttribute('values')!==coefficients)colorMatrix.setAttribute('values',coefficients);
    filters.push('url("#stage-colorize")');
   }
   if(color==='night'&&light!==1)filters.push('brightness('+light+')');
   // Give neutral strokes chroma for the animated hue rotation.
   if(prism)filters.push('brightness(.76)','sepia(.72)','saturate(4)');
   if(pale)filters.push('invert(1)');
-  if(nightMix)filters.push('contrast('+(1+.65*night)+')','brightness('+mix(1,Math.min(1-.86*night,brightness),nightMix)+')');
+  const calibrated=active?.variations[3]?.calibrated;
+  if(nightMix&&!calibrated)filters.push('contrast('+(1+.65*night)+')','brightness('+mix(1,Math.min(1-.86*night,brightness),nightMix)+')');
   if(prismOffset)filters.push('hue-rotate('+prismOffset+'deg)');
-  if(color==='dither')filters.push('url("#stage-dither")');
+  if(color==='dither'&&globalFilter)filters.push('url("#stage-dither")');
+  if(nightMix&&calibrated)filters.push('brightness('+mix(1,brightness,nightMix)+')');
   paintDither();
   stage.style.setProperty('--stage-filter',filters.join(' '));
  }
@@ -1282,6 +1379,8 @@ const PresetSettings=(()=>{
  symbol('Hachura diagonal','M3 10 10 3M3 16 16 3M4 21 21 4M10 21 21 10M16 21 21 16');
  symbol('Grão de tinta','M4 5h1M10 3v1M17 6h2M7 10v2M14 10h.1M20 13v1M3 16h.1M11 15h2M7 20h1M16 19v2M21 18h.1');
  // Keep plate silhouettes scoped to VFD, even for shared model names.
+ symbol('VFD:Luzes acesas','M17 12a5 5 0 1 1-10 0 5 5 0 1 1 10 0ZM12 1v3m0 16v3M1 12h3m16 0h3M4 4l2 2m12 12 2 2M4 20l2-2M18 6l2-2');
+ symbol('VFD:Escuro','M20.7 14.3A9 9 0 0 1 9.7 3.3a9 9 0 1 0 11 11Z');
  symbol('VFD:Fenolite|VFD:Placa','M2 5h20v14H2Z M5 10h.4m3 0h.4m3 0h.4m3 0h.4m3 0h.4 M5 14h.4m3 0h.4m3 0h.4m3 0h.4m3 0h.4');
  symbol('VFD:Macro','M16 16l6 6M17 10a7 7 0 1 1-14 0 7 7 0 1 1 14 0M13 10a3 3 0 1 1-6 0 3 3 0 1 1 6 0');
  symbol('VFD:Cobre','M3 4h18v16H3ZM6 8h6l4 4h2M6 12h4l4 4h4M6 16h3M16 8h2');
@@ -1430,6 +1529,9 @@ const PresetSettings=(()=>{
  symbol('laserVertical','M12 2v20M7 7l5-5 5 5M7 17l5 5 5-5M2 12h4m12 0h4');
  symbol('laserHorizontal','M2 12h20M7 7l-5 5 5 5M17 7l5 5-5 5M12 2v4m0 12v4');
  symbol('laserSpin','M20 9a8.5 8.5 0 1 0 .2 6M20 3v6h-6'+core,'spin');
+ symbol('laserBlackout|Fundo preto','M3 3h18v18H3ZM14 7a5.5 5.5 0 1 0 3 8 5.5 5.5 0 0 1-3-8Z');
+ symbol('laserStrobe','M3 14h18v5H3ZM6 11 4 8m8 3V6m6 5 2-3M8 16.5h.1m3.9 0h.1m3.9 0h.1');
+ symbol('laserDJ','M4 5h16v14H4ZM7 9v6m5-8v10m5-8v6M6 11h2m3 3h2m3-3h2');
  symbol('Mar de laser','M2 8l20 8M2 12l20 4M2 16h20M2 20l20-4M2 4l20 12');
  symbol('Leques','M2 6l5 15 5-15ZM7 6v15M12 6l5 15 5-15ZM17 6v15');
  symbol('Ampulheta','M4 3h16L4 21h16ZM12 3v18');
@@ -1498,6 +1600,7 @@ const PresetSettings=(()=>{
  symbol('Banho de cor|Super vivo','M12 2C10 7 4 11 4 15a8 8 0 1 0 16 0C20 11 14 7 12 2ZM8 15q0 4 4 4');
  symbol('Ondas cruzadas|Ondas estacionárias|Dueto|Dois canais','M2 12q5-15 10 0t10 0M2 12q5 15 10 0t10 0');
  symbol('Ondas espelhadas','M2 8q5-8 10 0t10 0M2 16q5 8 10 0t10 0');
+ symbol('Fio de grafite','M1 12h3c4 0 4-12 8 0s4 0 8 0h3M4 12c4 0 5 8 8 0s5 0 8 0M4 12c5 0 5-4 8 0s6 0 8 0');
  symbol('Seda diagonal|Fitas translúcidas','M2 18C5 6 19 18 22 6M2 13C5 1 19 13 22 1M2 23C5 11 19 23 22 11');
  symbol('Espelhos fixos|Reflexo interno','M12 2v20M3 4l6 8-6 8ZM21 4l-6 8 6 8Z');
  symbol('Prisma torcido','M12 2 2 17l20 4ZM2 17l11-3-1-12m1 12 9 7M5 12l13-1');
@@ -1763,12 +1866,9 @@ const PresetSettings=(()=>{
   active?.finishStyle();
   clearModelFrame();
   active=look;
-  const dynamic=palette.querySelector('[value=dynamic]');
-  dynamic.hidden=dynamic.disabled=!look.elementColors;
-  colors.querySelector('[data-palette=dynamic]').hidden=!look.elementColors;
+  syncPaletteChoices(look);
   const color=stageLook;
-  palette.value=color.palette??'original';
-  if(!palette.value||palette.selectedOptions[0]?.disabled)palette.value='original';
+  restorePalette(look);
   tint.value=color.tint??defaultTint;
   updateStage();
   renderControls(look);
@@ -1782,7 +1882,7 @@ const PresetSettings=(()=>{
   }
   window.ControlStudio?.attach(look);
   // A worker or a lazy dependency may finish after the preset-loaded event.
-  if(stageLook.palette==='dynamic')document.dispatchEvent(new Event('avs-palette-ready'));
+  document.dispatchEvent(new Event('avs-palette-ready'));
   if(look.key==='file:presets/antese.js')document.dispatchEvent(new Event('avs-antese-palette-change'));
   if(look.key==='file:presets/vfd.js'||look.key==='file:presets/mograph.js'||look.key==='file:presets/science-chladni.frag')document.dispatchEvent(new Event('avs-preset-model-change'));
  }
@@ -1825,11 +1925,6 @@ const PresetSettings=(()=>{
   next?.focus();
  },true);
  window.addEventListener('blur',()=>closeModels());
- $('quick-filters').addEventListener('toggle',event=>{
-  if(event.newState==='open')document.body.dataset.choiceFocus='quick-filters';
-  else if(document.body.dataset.choiceFocus==='quick-filters')delete document.body.dataset.choiceFocus;
- });
-
  // Travel options describe the route, independently of the color variation.
  const worlds={bruma:'Floresta na neblina',bosque:'Floresta bioluminescente',forja:'Complexo industrial',
   dunas:'Deserto monumental',jade:'Montanhas chinesas',frente:'Ruínas de guerra',orbita:'Mundo glacial',
@@ -1908,7 +2003,7 @@ const PresetSettings=(()=>{
    }else{
     const keys=Object.keys(options);
     addRow(title,keys.map((_,i)=>i),false,0,{
-     min:0,options:Object.values(options),read:()=>keys.indexOf(trip[name]),choose:id=>change(keys[id])
+     usageKey:'journey_'+name,min:0,options:Object.values(options),read:()=>keys.indexOf(trip[name]),choose:id=>change(keys[id])
     });
    }
   }
@@ -1960,9 +2055,20 @@ const PresetSettings=(()=>{
   };
   group.append(routeBox);
   panel.append(group);list();
+  // The selector changes before the cut. Attribute the new landscape
+  // only when the renderer actually switches chapters halfway through it.
+  let lastWorld,lastUsage;
+  look.journeyUsage=world=>{
+   if(lastWorld===world&&lastUsage===look.usage)return lastUsage;
+   if(lastWorld===world&&lastUsage&&look.usage?.variant!=='journey_world_'+world)return lastUsage;
+   lastWorld=world;
+   return lastUsage=look.usage;
+  };
   look.values.onWorld=world=>{
    if(active!==look)return;
+   look.autoWorld=trip.world!==world;
    trip.world=world;update(false);
+   look.autoWorld=false;
   };
   look.syncJourney=()=>{list();update(false);};
   look.resetJourney=()=>{Object.assign(trip,journeyOptions());list();update(true);};
@@ -2018,7 +2124,7 @@ const PresetSettings=(()=>{
   'zen-harmonics':'waveDepth colorDrift',
   'zen-pond-garden':'Peixes Intensidade',
   'zen-line-atlas':'espessura colorDrift',
-  'motion-study-15':'trackFloor trackCeiling trackShake trackParticles',
+  'motion-study-15':'trackCoil trackWarm trackPeriod trackPeriod2 trackRadius trackGap sceneZoom trackFloor trackCeiling trackShake trackParticles trackSparks',
   'motion-studies':'espessura',
   'zen-string-spiral':'grafite'
  };
@@ -2028,7 +2134,8 @@ const PresetSettings=(()=>{
   ganho:'Ganho',frequencia:'Frequência',voltas:'Voltas',Memoria:'Memória',Optica:'Óptica'
  };
  const filterLabels={
-  trackFloor:'Chão',trackCeiling:'Teto',trackShake:'Tremer a tela',trackParticles:'Partículas',
+  trackCoil:'Estilo do traço',trackWarm:'Paleta do traço',trackPeriod:'Tempo por volta',trackPeriod2:'Tempo por volta da segunda',trackRadius:'Raio da órbita',trackGap:'Distância entre órbitas',
+  trackFloor:'Chão',trackCeiling:'Teto',trackShake:'Tremer a tela',trackParticles:'Partículas',trackSparks:'Centelhas',
   escala:'Escala',prisma:'Prisma',torcao:'Torção',refracao:'Refração',distancia:'Distância',
   pigment:'Pigmento',relief:'Relevo',causticas:'Cáusticas',desfoque:'Desfoque',polimento:'Polimento',
   cintilancia:'Cintilação',iridescencia:'Iridescência',depth:'Profundidade',relevo:'Relevo',
@@ -2039,7 +2146,8 @@ const PresetSettings=(()=>{
   const filters=$('preset-filters');
   filters.replaceChildren();
   const slug=look.key.replace(/^file:presets\//,'').replace(/\.(js|frag)$/,'');
-  const entryStage=structuredClone(stageLook),entryPalette=palette.value;
+  const entryStage=structuredClone(stageLook),entryPalette=palette.value,entryStyle=look.selectedStyle;
+  const {localStyle,localPalette}=look.record;
   const quickFields=new Set(filterFields[slug]?.split(' '));
   const isFilter=field=>quickFields.has(field.name.replace(/^uniform:/,''))||['light','hue','saturation'].includes(field.name);
   const shaderPanel=$('shader-parameters');
@@ -2049,7 +2157,7 @@ const PresetSettings=(()=>{
   levelBar.hidden=true;
   look.showLevel=showLevel;
   function showLevel(open){
-   const index=stageLook.style,style=look.variations[index];
+   const index=look.selectedStyle,style=look.variations[index];
    levelBar.hidden=!open||!style.level;
    for(const button of quick.children){
     if(button.hasAttribute('aria-controls'))button.setAttribute('aria-expanded',String(!levelBar.hidden&&button===quick.children[index]));
@@ -2057,7 +2165,7 @@ const PresetSettings=(()=>{
    if(levelBar.hidden)return;
    levelBar.dataset.level=style.level;
    levelBar.querySelector('span').textContent=style.label;
-   range.value=Math.round(intensity(index)*100);
+   range.value=Math.round(intensity(index,look.variations)*100);
    paintLevel();
   }
   function paintLevel(){
@@ -2067,23 +2175,24 @@ const PresetSettings=(()=>{
   }
   range.oninput=()=>{
    clearQuickPreview();
-   const style=look.variations[stageLook.style];
+   const style=look.variations[look.selectedStyle];
    (stageLook.levels??={})[style.level]=range.valueAsNumber;
    look.introColors=false;
    look.load();
    paintLevel();
    syncFields();
   };
-  range.onchange=()=>save(stageKey,stageLook);
+  range.onchange=()=>{save(stageKey,stageLook);document.dispatchEvent(new Event('avs-look-change'));};
   range.onkeydown=event=>{
    if(event.key==='Escape'){
     showLevel(false);
-    quick.children[stageLook.style].focus({preventScroll:true});
+    quick.children[look.selectedStyle].focus({preventScroll:true});
    }
   };
   const focusedStyle=[...quick.children].indexOf(document.activeElement);
   quick.replaceChildren(...look.variations.map(({label,icon,prismatic,level},index)=>{
    const button=quickButton(label);
+   button.hidden=button.disabled=!!look.variations[index].hidden;
    button.setAttribute('aria-keyshortcuts','Shift+'+(index+1));
    if(level){
     button.setAttribute('aria-controls',levelBar.id);
@@ -2108,16 +2217,22 @@ const PresetSettings=(()=>{
   }
   look.enableCalm=()=>{
    const index=look.variations.findIndex(style=>style.level==='calm');
-   if(index>=0&&stageLook.style!==index)applyVariation(index,false);
+   if(index>=0&&look.selectedStyle!==index)applyVariation(index,false);
   };
   function applyVariation(index,open=true){
-   if(index===stageLook.style){
+   if(!look.variations[index]||look.variations[index].hidden)return;
+   if(index===look.selectedStyle){
     previewStyle();
     showLevel(levelBar.hidden);
     return;
    }
    look.introColors=false;
-   stageLook.style=index;
+   const style=look.variations[index];
+   if(style.local)look.record.localStyle=style.id;
+   else{
+    delete look.record.localStyle;
+    stageLook.style=index;
+   }
    save(stageKey,stageLook);
    look.previewStyle(undefined,true);
    look.persist();
@@ -2137,6 +2252,11 @@ const PresetSettings=(()=>{
   const visibleFields=slug==='relativistic-odyssey'
    ?look.fields.filter(f=>common.includes(f)||['diskPalette','visor','vignette','bloom','blur','grain','exposure','astigmatism','retention','flight','diskMusic'].includes(f.name))
    :look.fields.filter(field=>!field.detail);
+  if(slug==='motion-study-15'){
+   const order=[...quickFields].map(name=>'uniform:'+name);
+   const rank=field=>order.includes(field.name)?order.indexOf(field.name):order.length;
+   visibleFields.sort((a,b)=>rank(a)-rank(b));
+  }
   const switches=visibleFields.filter(field=>field.effectSwitch||
    ['jets','syncEcho','still','alertPulse','gForce','diskMusic','explosions'].includes(field.name))
    .map(field=>({...field,effectSwitch:true}));
@@ -2153,6 +2273,7 @@ const PresetSettings=(()=>{
   modelPicker.querySelectorAll('.shader-choice-bank').forEach(node=>node.remove());
   host.hidden=false;
   host.querySelector('.model-summary')?.remove();
+  document.getElementById('board-light-toggle')?.remove();
   modelPicker.querySelectorAll('.model-extra').forEach(node=>node.remove());
   const options=look.options;
   const {rows,effects,selected,choose,bench}=options;
@@ -2186,6 +2307,7 @@ const PresetSettings=(()=>{
    const fieldValue=()=>field.read?field.read():look.fieldValue(field.name);
    row.firstElementChild.textContent=title;
    group.dataset.field=field?.name||'';
+   group.dataset.choiceKey=field?.name||field?.usageKey||(toggles?'':'model:'+ids.find(id=>id!==0));
    group.className='model-options';
    group.id ||= 'model-options-'+summaries.length;
    // Field switches use the existing per-style edits, leaving camera IDs intact.
@@ -2234,7 +2356,7 @@ const PresetSettings=(()=>{
     return hasModelIcon(key)?key:name;
    }
    const illustrated=field?.name?.startsWith('uniform:')&&ids.every(id=>hasModelIcon(drawingName(optionLabel(id))));
-   const compact=vfd?!field:fractal||!field&&(!toggles||zenEffects)&&ids.every(id=>hasModelIcon(drawingName(optionLabel(id))));
+   const compact=vfd?(!field||field.name==='ledDark'):fractal||!field&&(!toggles||zenEffects)&&ids.every(id=>hasModelIcon(drawingName(optionLabel(id))));
    group.classList.toggle('geometry-options',title==='Geometria');
    if(compact||antesePalette){
     if(compact)summary.classList.add('icon-summary');
@@ -2258,7 +2380,7 @@ const PresetSettings=(()=>{
     const count=toggles?ids.filter((id,i)=>!group.children[i].hidden&&enabled(id)).length:0;
     value.textContent=field?optionLabel(fieldValue()):
      toggles?String(count):optionLabel(current());
-    if(field===vuMask||vfd&&field&&field.name!=='tubeZoom'){
+    if(field===vuMask||vfd&&field&&!compact&&field.name!=='tubeZoom'){
      summary.querySelector('svg')?.remove();
      const icon=palette?paletteIcon(fieldValue()):modelIcon((field===vuMask?'VU:':'VFD:')+value.textContent);
      if(icon)summary.prepend(icon);
@@ -2278,6 +2400,7 @@ const PresetSettings=(()=>{
    group.replaceChildren(...ids.map(id=>{
     const button=quickButton(optionLabel(id));
     if(id.name)button.dataset.field=id.name;
+    if(toggles)button.dataset.choiceKey=id.name||'effect:'+id;
     if(id.effectSwitch&&id.hint)button.dataset.choiceHint=id.hint;
     button.className=toggles?'effect-switch':'variant-choice';
     const name=optionLabel(id);
@@ -2321,7 +2444,7 @@ const PresetSettings=(()=>{
      }
      if(id.patch){
       const edits=look.record.edits;
-      const style=edits[stageLook.style]??={};
+      const style=edits[look.selectedStyle]??={};
       if(id.memory&&active())style[id.memory]=look.values[id.name];
       for(const [name,value] of Object.entries(id.patch()))editField({name},value);
       look.persist();
@@ -2330,7 +2453,7 @@ const PresetSettings=(()=>{
      }
      if(id.effectSwitch){
       editField(id,active()?0:1);
-      if(sharedFields.has(id.name))save(stageKey,stageLook);
+      if(sharedFields.has(id.name)){save(stageKey,stageLook);document.dispatchEvent(new Event('avs-look-change'));}
       else look.persist();
       syncFields();
       if(instrument&&id.name==='comic')closeModels(true);
@@ -2339,10 +2462,10 @@ const PresetSettings=(()=>{
      }
      if(field){
       editField(field,id);
-      if(sharedFields.has(field.name))save(stageKey,stageLook);
+      if(sharedFields.has(field.name)){save(stageKey,stageLook);document.dispatchEvent(new Event('avs-look-change'));}
       else look.persist();
       syncFields();
-      if(['hudMode','tubeCamera','tubeRoute','uniform:Camera','uniform:Palco'].includes(field.name))document.dispatchEvent(new Event('avs-preset-model-change'));
+      if(['hudMode','tubeCamera','tubeRoute','ledDark','uniform:Camera','uniform:Palco'].includes(field.name))document.dispatchEvent(new Event('avs-preset-model-change'));
       return;
      }
      options.value=next();
@@ -2353,7 +2476,14 @@ const PresetSettings=(()=>{
      sync();
      document.dispatchEvent(new Event('avs-preset-model-change'));
     };
-    controlsById.push({button,active,row,toggles});
+    // Stable catalog slots, independent of translated labels and effect masks.
+    const fieldKey=field?.name??field?.usageKey;
+    const slot=fieldKey ? fieldKey.replace(/^uniform:/,'u_')+'_'+id : 'm'+id;
+    const label=typeof id==='number'&&!field?String(look.models[id]||'').normalize('NFD')
+     .replace(/[\u0300-\u036f]/g,'').toLowerCase().replace(/[^a-z0-9]+/g,'_').slice(0,38):'';
+    const effect=toggles ? id.name||'fx'+id+'_'+label : null;
+    if(effect)button.addEventListener('click',()=>{look.manualEffect=effect;},{capture:true});
+    controlsById.push({button,active,row,toggles,effect,id,ids,family,slot:label?slot+'_'+label:slot,primary:group===modelGroup,field:fieldKey,shortcut:id.shortcut});
     // The studio uses stills. On stage, prefer symbols for shapes and effects.
     let preview;
     if(field?.name?.startsWith('uniform:')&&field.labels)preview='u-'+field.name.slice(8)+'-'+id;
@@ -2378,7 +2508,7 @@ const PresetSettings=(()=>{
      }
     }
     // Do not restart a journey or a running camera on accidental pointer entry.
-    if(scenes||antesePalette||instrument&&id.name==='comic'||field?.choose||['saturnTrip','cassiniScene','route','tubeCamera','tubeRoute'].includes(field?.name))return button;
+    if(scenes||antesePalette||instrument&&id.name==='comic'||field?.choose||['saturnTrip','cassiniScene','route','tubeCamera','tubeRoute','ledDark'].includes(field?.name))return button;
     let show,restore;
     const commit=button.onclick;
     if(field||id.effectSwitch){
@@ -2401,7 +2531,7 @@ const PresetSettings=(()=>{
     }
     const bindHover=target=>quickHover.bind(target,show,restore);
     bindHover(button);
-    if(toggles)effectPreviews.set(button,bindHover);
+    effectPreviews.set(button,bindHover);
     return button;
    }));
   }
@@ -2443,9 +2573,9 @@ const PresetSettings=(()=>{
    // R, F and C have their own actions. Digits retain their original positions.
    const letters='QWETASDGZXVB',digits='1234567890';
    let index=0;
-   for(const {button,active,row,toggles} of controlsById){
+   for(const {button,active,row,toggles,shortcut} of controlsById){
     button.setAttribute('aria-pressed',active());
-    if(!toggles)continue;
+    if(!toggles||shortcut===false)continue;
     if(row.hidden||button.hidden||!letters[index]){
      button.removeAttribute('aria-keyshortcuts');
      continue;
@@ -2453,6 +2583,23 @@ const PresetSettings=(()=>{
     button.setAttribute('aria-keyshortcuts',letters[index]+(digits[index]?' '+digits[index]:''));
     index++;
    }
+   // Snapshot only committed choices. Hover, translation and animation ticks
+   // must never open a usage interval or require reading DOM in the draw loop.
+   const effects={},choices={};
+   let variant='default';
+   for(const c of controlsById){
+    if(c.button.hidden||c.row.hidden&&!c.row.hasAttribute('data-saturn-detail'))continue;
+    const on=c.button.getAttribute('aria-pressed')==='true';
+    if(c.effect)effects[c.effect]=on;
+    else if(on&&c.primary)variant=c.slot;
+    else if(on&&c.field)choices[c.field]=c.slot;
+   }
+   const model=look.models.length&&options.rows.length?'m'+options.rows.map(row=>selected(options.value,row)).join('.'):'default';
+   const usage={variant,model,style:look.selectedStyle,effects,choices,random:look.randomized,automatic:look.autoWorld,manual:look.manualEffect};
+   // afterDraw commits the requested model after the outgoing frame.
+   look.pendingUsage=look.modelChanged()?usage:null;
+   if(!look.pendingUsage)look.usage=usage;
+   look.manualEffect=undefined;
   }
   // The compact deck has one itinerary selector. The remaining model
   // rows still back the detailed studio controls and shared links.
@@ -2488,8 +2635,9 @@ const PresetSettings=(()=>{
    }else if(slug==='shader-club-fog'){
     // Keep the existing effect shortcuts and scene IDs. Axes are opt-in,
     // including when the library chooses a random scene.
-    addRow('Efeitos',effects,true);
-    addRow('Eixos do laser',switches,true);
+    const roomEffects=['laserBlackout','laserStrobe','laserDJ'];
+    addRow('Efeitos',[...effects,...switches.filter(field=>roomEffects.includes(field.name))],true);
+    addRow('Eixos do laser',switches.filter(field=>!roomEffects.includes(field.name)),true);
    }else if(look.key==='file:presets/wireframe-orbital.js'){
     addRow('Destaques',[15,16],true);
     addRow('Efeitos ópticos',[17,18,19,20],true);
@@ -2507,7 +2655,7 @@ const PresetSettings=(()=>{
     switches.unshift(...effects);
     if(look.key==='file:presets/vfd.js'){
      // Switch the actual controls so the panel, hover and saved style agree.
-     const remembered=key=>look.record.edits[stageLook.style]?.[key];
+     const remembered=key=>look.record.edits[look.selectedStyle]?.[key];
      const hdrOn=()=>look.fieldValue('tubeSDR')===0;
      switches.unshift({effectSwitch:true,name:'tubeSDR',label:'HDR',isOn:hdrOn,
       patch:()=>({tubeSDR:Number(hdrOn())})});
@@ -2556,13 +2704,54 @@ const PresetSettings=(()=>{
   for(const field of shaderChoices){
    if(slug==='shader-saturn'&&field.name==='saturnTrip')continue;
    addRow(field.label,field.options.map((_,index)=>field.min+index),false,0,field);
-   if(field===vuMask||field.name==='scopeWaveform'){
+   if(field.name==='ledDark'){
+    // The compact deck hides the picker. Reuse its choice handler and saved value.
+    const group=last.querySelector('.model-options');
+    const light=document.createElement('button');
+    light.id='board-light-toggle';light.type='button';light.className='icon-button';
+    light.setAttribute('aria-label',field.label);
+    light.onclick=()=>group.children[1-look.fieldValue(field.name)].click();
+    document.getElementById('advanced-flag').parentElement.before(light);
+    summaries.push(()=>{
+     const dark=look.fieldValue(field.name);
+     light.hidden=!ledViews.includes(options.value);
+     light.setAttribute('aria-pressed',String(!!dark));
+     light.title=field.options[1-dark];
+     light.replaceChildren(modelIcon('VFD:'+field.options[dark]));
+    });
+   }
+   if(field===vuMask||field.name==='scopeWaveform'||field.name==='ledDark'){
     const choiceRow=last;
     summaries.push(()=>{choiceRow.hidden=!PresetDetails.visible(slug,field.name,{...look.values,model:options.value})});
    }
   }
   if(!look.models.length&&switches.length)addRow('Efeitos',switches,true);
   host.hidden=first;
+  const library=window.presetLibrary;
+  if(library?.mandalas?.has(look.key)){
+   const choices=[...library.mandalas].filter(([key])=>key===look.key||library.allows(key));
+   if(choices.length>1){
+    const row=document.createElement('div'),group=document.createElement('div'),label=document.createElement('span');
+    row.className='look-row model-extra';
+    label.textContent='Mandala';
+    group.id='mandala-models';group.dataset.choiceKey='mandala';
+    group.className='model-options';
+    group.setAttribute('role','group');
+    group.setAttribute('aria-label','Mandala');
+    for(const [key,name] of choices){
+     const button=document.createElement('button');
+     button.type='button';
+     button.textContent=window.PutsI18n?.t(name)||name;
+     button.setAttribute('aria-pressed',String(key===look.key));
+     button.onclick=()=>{
+      if(key!==$('preset').value)library.load(key,{selectionKind:'manual',randomizeLook:false});
+     };
+     group.append(button);
+    }
+    row.append(label,group);
+    modelPicker.prepend(row);
+   }
+  }
   // Keep typical rows of shortcuts inline. A long bank or four or more
   // groups use the disclosures even with detailed settings turned off.
   const deckItems=controlsById.filter(item=>!item.row.hidden);
@@ -2599,8 +2788,8 @@ const PresetSettings=(()=>{
     look.record[field.name]=look.values[field.name]=value;
     return;
    }
-   const store=sharedFields.has(field.name)?(stageLook.edits??={}):look.record.edits;
-   const overrides=store[stageLook.style]??={};
+   const store=sharedFields.has(field.name)&&!look.variations[look.selectedStyle].local?(stageLook.edits??={}):look.record.edits;
+   const overrides=store[look.selectedStyle]??={};
    if(garden&&field.name==='uniform:Cenario'&&value===1)look.randomizeGarden();
    delete look.linked[field.name];
    look.values[field.name]=overrides[field.name]=value;
@@ -2703,7 +2892,7 @@ const PresetSettings=(()=>{
     refreshFilter();
    };
    input.onchange=()=>{
-    if(sharedFields.has(field.name))save(stageKey,stageLook);
+    if(sharedFields.has(field.name)){save(stageKey,stageLook);document.dispatchEvent(new Event('avs-look-change'));}
     else look.persist();
    };
    controls.push({field,input,output});
@@ -2725,7 +2914,7 @@ const PresetSettings=(()=>{
   function refreshVariation(open=$('settings-toggle').dataset.settingsLevel==='2'||!levelBar.hidden){
    showLevel(open);
    for(const [index,button] of [...quick.children].entries()){
-    button.setAttribute('aria-pressed',index===stageLook.style);
+    button.setAttribute('aria-pressed',index===look.selectedStyle);
    }
    syncFields();
   }
@@ -2740,7 +2929,7 @@ const PresetSettings=(()=>{
    refreshFilter();
   }
   function restoreStage(){
-   palette.value=stageLook.palette||'original';tint.value=stageLook.tint||defaultTint;
+   restorePalette(look);tint.value=stageLook.tint||defaultTint;
    lighting.value=stage.dataset.lighting=stageLook.lighting||'normal';
    tempo.value=stageLook.tempo??1;
    ditherSelect.value=stageLook.ditherPattern||'bayer';
@@ -2750,17 +2939,17 @@ const PresetSettings=(()=>{
   // Compare committed controls only. Hover previews mutate the live renderer
   // temporarily and must never reveal a reset action or change its baseline.
   function modified(){
-   if(options.value!==look.defaultModel||stageLook.style!==entryStage.style||
+   if(options.value!==look.defaultModel||look.selectedStyle!==entryStyle||
       palette.value!==entryPalette||lighting.value!==(entryStage.lighting??'normal')||
       +tempo.value!==+(entryStage.tempo??1)||tint.value!==entryStage.tint)return true;
-   if(intensity(stageLook.style)!==((entryStage.levels?.[look.variations[stageLook.style].level]??100)/100))return true;
+   if(intensity(look.selectedStyle,look.variations)!==((entryStage.levels?.[look.variations[look.selectedStyle].level]??100)/100))return true;
    if(palette.value==='dither'&&['ditherCount','ditherPattern',...inks[inkCount()].map(([name])=>name)]
     .some(name=>stageLook[name]!==entryStage[name]))return true;
    const journey=look.values.journey;
    if(journey&&Object.entries(journeyOptions(undefined,undefined,!!look.values.factory))
     .some(([key,value])=>journey[key]!==value))return true;
    if(look.modulator&&!look.modulator.matches(look.modulator.defaults()))return true;
-   const edits=look.record.edits[stageLook.style];
+   const edits=look.record.edits[look.selectedStyle];
    return look.fields.some(({name,factory})=>{
     if(sharedFields.has(name))return false;
     const value=factory?look.values.factory[name]:look.linked[name]??(instrument&&anteseAppearance(name)?look.record[name]:edits?.[name]);
@@ -2770,6 +2959,9 @@ const PresetSettings=(()=>{
   // Keep the compact deck and the editor on the same preset and style record.
   look.controls={
    slug,controls,sharedFields,applyVariation,refreshVariation,limitPartner,modelIcon,
+   choices:controlsById,
+   journeyDefaults:journeyOptions(undefined,undefined,!!look.values.factory),
+   clearPreview:clearQuickPreview,
    bindEffectPreview(source,target){effectPreviews.get(source)?.(target);},
    resumeOnMove:quickHover.resumeOnMove,
    modified,
@@ -2780,6 +2972,7 @@ const PresetSettings=(()=>{
      for(const name of sharedFields)delete edits[name];
     }
     for(const key of ['levels','ditherPattern','ditherCount',...Object.values(inks).flat().map(([key])=>key)])delete stageLook[key];
+    delete look.record.localStyle;delete look.record.localPalette;
     Object.assign(stageLook,{style:0,lighting:'normal',palette:'original',tint:defaultTint,tempo:1});
     look.introColors=false;
     look.previewStyle();
@@ -2792,6 +2985,7 @@ const PresetSettings=(()=>{
      const edits=stageLook.edits;
      for(const key of Object.keys(stageLook))delete stageLook[key];
      Object.assign(stageLook,structuredClone(entryStage));
+     Object.assign(look.record,{localStyle,localPalette});
      if(edits)stageLook.edits=edits;
      restoreStage();
     }
@@ -2896,7 +3090,8 @@ const PresetSettings=(()=>{
   pendingUniform={key,name:'uniform:'+name};
   const record=saved[key]??={model:0,edits:{}};
   const edits=record.edits??={};
-  (edits[stageLook.style]??={})['uniform:'+name]=id;
+  const style=PresetModes.resolve(key,variations).styleIndex(record.localStyle??stageLook.style);
+  (edits[style]??={})['uniform:'+name]=id;
   save(storageKey,saved);
  }
  function cardVariants(key,catalog=false,{includeEffects=true}={}){
@@ -2955,6 +3150,12 @@ const PresetSettings=(()=>{
  }
  function bind(key,shader,randomizeLook=false){
   const stored=saved[key]??{selected:0,edits:{}};
+  // The old mirrored arrangement (2) has no successor.
+  if(key.startsWith('file:presets/motion-study-')){
+   for(const edits of Object.values(stored.edits??{})){
+    if(edits?.['uniform:Arranjo']===2)delete edits['uniform:Arranjo'];
+   }
+  }
   if(!saved[key] && key==='file:presets/wireframe-peaks.js')stored.mods=32;
   const record=randomizeLook?structuredClone(stored):(saved[key]=stored);
   if(key==='file:presets/antese.js'&&migrateAnteseAppearance(record)&&!randomizeLook)save(storageKey,saved);
@@ -2973,6 +3174,14 @@ const PresetSettings=(()=>{
    hint:uniformLabels[field.name]?.[1],options:field.labels,
    ...globalThis.PresetDetails?.describe(key,field.name)
   }));
+  if(key==='file:presets/motion-study-15.frag'){
+   for(const field of uniformFields){
+    if(field.name==='uniform:sceneZoom')field.label='Enquadramento';
+    if(field.name==='uniform:trackCoil')field.options=['Traço luminoso','Espiral'];
+    if(field.name==='uniform:trackWarm')field.options=['Neon','Incandescente'];
+    if(field.name.startsWith('uniform:trackPeriod'))field.unit=' s';
+   }
+  }
   for(const field of uniformFields){
    if(!field.options)continue;
    const index=rhythmIndex(field.options);
@@ -2998,11 +3207,39 @@ const PresetSettings=(()=>{
    values.journey=journeyOptions(record.journey,own,factory);
    if(factory)values.factory=factoryOptions(record.factory,own);
   }
-  const choices=variations;
+  const modes=PresetModes.resolve(key,variations),choices=modes.styles;
   const defaults={model:initialModel(labels)};
   if(key==='file:presets/wireframe-peaks.js')defaults.mods=32;
   const defaultModel=modelOptions(key,labels,defaults,false,milkdrop).value;
   const options=modelOptions(key,labels,record,randomizeLook,milkdrop);
+  const initialModelValue=options.value;
+  // Consume link state once. Later gallery selections own their own settings.
+  const link=incoming?.key===key&&!randomizeLook?incoming:null;
+  if(link)incoming=null;
+  // Resolve local IDs only against the incoming scene, never the outgoing DOM.
+  if(link?.params.has('stage-style')){
+   const style=choices[modes.styleIndex(link.params.get('stage-style'))];
+   if(style.local){
+    record.localStyle=style.id;
+    const level=style.level,amount=link.params.get('stage-intensity');
+    if(level&&/^([0-9]{1,2}|100)$/.test(amount))(stageLook.levels??={})[level]=Number(amount);
+   }else delete record.localStyle;
+  }
+  if(link?.params.has('stage-palette')){
+   const id=link.params.get('stage-palette');
+   if(modes.colors.has(id)&&!PresetModes.palettes.includes(id))record.localPalette=id;
+   else delete record.localPalette;
+  }
+  const selectedStyle=()=>modes.styleIndex(record.localStyle??stageLook.style);
+  const variant=link?.params.get('variant');
+  if(link?.legacyModel==null&&/^(0|[1-9]\d{0,9})$/.test(variant)){
+   // Two retired paint effects occupied the low bits of shared links.
+   const id=key==='file:presets/kaleido-pintura.js'&&Number(variant)<2**25?Number(variant)&~3:Number(variant);
+   if(options.packed){
+    const normalized=modelOptions(key,labels,{...record,mods:id},false,milkdrop);
+    if(normalized.value===id)options.value=id;
+   }else if(options.rows[0].includes(id))options.value=id;
+  }
   // Override the displayed model only. Keep the user's saved variations intact.
   const intro=globalThis.PutsOnboarding;
   if(intro?.active){
@@ -3012,9 +3249,13 @@ const PresetSettings=(()=>{
   // A shared link belongs to this scene, independent of look previews. Keep
   // its fields out of saved styles until the user actually edits a control.
   const linked={};
+  if(link&&key==='file:presets/motion-study-15.frag'){
+   const old=Number(link.params.get('bridge-model')??variant);
+   if(old>=2&&old<=5)Object.assign(linked,bridgeEffects(old));
+  }
   let renderedModel=options.value,modelPreview,stylePreview;
   let styleFrame=0,styleTarget,night=0,nightMix=0,prismOffset=0;
-  const visibleStyle=()=>stylePreview??stageLook.style;
+  const visibleStyle=()=>stylePreview??selectedStyle();
   const visibleModel=()=>modelPreview??options.value;
   function finishStyle(){
    if(!styleFrame)return;
@@ -3024,18 +3265,26 @@ const PresetSettings=(()=>{
    ({night,nightMix}=styleTarget);
    prismOffset=0;
   }
-  function resolveFields(values,record,renderedModel,selected){
+  function resolveFields(values,record,renderedModel,selected,withoutEdits=false){
    const variation=choices[selected]??choices[0];
-   const amount=intensity(selected);
+   const amount=intensity(selected,choices);
    fields.forEach((field,index)=>{
     if(key==='file:presets/antese.js'&&anteseAppearance(field.name)){
      const value=record[field.name];
      values[field.name]=Number.isInteger(value)&&value>=field.min&&value<=field.max?value:field.value;
      return;
     }
+    // Explicit baselines can also drive detail fields and fixed defaults.
+    const native=variation.native?.[field.name];
+    if(native!=null&&record.edits?.[selected]?.[field.name]==null){
+     const original=record.edits?.[0]?.[field.name]??field.value;
+     values[field.name]=clamp(mix(original,native,amount),field.min,field.max);
+     return;
+    }
     // Additional inspector fields have no legacy style offsets. Keep all five
     // starting looks unchanged and restore typed precision within hard limits.
-    if(field.detail||field.section&&(selected===0||record.edits?.[selected]?.[field.name]!=null)){
+    if(field.detail||(key==='file:presets/motion-study-15.frag'&&field.name.startsWith('uniform:'))||
+       field.section&&(selected===0||record.edits?.[selected]?.[field.name]!=null)){
      const edit=record.edits?.[selected]?.[field.name];
      values[field.name]=Number.isFinite(edit)?ControlScale.constrain(field,edit)??field.value:field.value;
      return;
@@ -3045,8 +3294,8 @@ const PresetSettings=(()=>{
      values[field.name]=clamp(record.edits?.[selected]?.[field.name]??fallback,field.min,field.max);
      return;
     }
-    const baseline=field.fixedDefault||['tubeRim','tubeBacklight','uniform:Sintonia','uniform:Duracao','uniform:Ampliacao'].includes(field.name)?field.value:variation.common[index]??variation.native?.[field.name]??(field.options?field.value:field.value+variation.shape*(field.max-field.min));
-    const edits=sharedFields.has(field.name)?stageLook.edits:record.edits;
+    const baseline=field.fixedDefault||['tubeRim','tubeBacklight','uniform:Sintonia','uniform:Duracao','uniform:Ampliacao'].includes(field.name)?field.value:variation.common[index]??(field.options?field.value:field.value+variation.shape*(field.max-field.min));
+    const edits=!withoutEdits&&sharedFields.has(field.name)&&!variation.local?stageLook.edits:record.edits;
     const original=edits?.[0]?.[field.name]??field.value;
     // Manual field edits take precedence over the style mix.
     // Zoom IDs preserve saved slots and are not ordered by magnification.
@@ -3071,7 +3320,17 @@ const PresetSettings=(()=>{
   }
   // Use exactly the same quantization and per-style defaults as reset.
   const defaultValues={};
-  resolveFields(defaultValues,defaults,defaultModel,stageLook.style);
+  resolveFields(defaultValues,defaults,defaultModel,selectedStyle(),true);
+  // Resolve the same style, intensity and variant with manual edits removed.
+  function fieldDefaults(){
+   const base={};
+   resolveFields(base,defaults,options.value,selectedStyle(),true);
+   if(values.factory)Object.assign(base,factoryOptions());
+   if(key==='file:presets/vfd.js'){
+    base.tubeRoute=base.tubeCamera=Number([16,17].includes(options.value)&&!values.tubeInspect);
+   }
+   return base;
+  }
   function defaultMeterCamera(){
    if(key!=='file:presets/vfd.js'||linked.tubeCamera!=null)return;
    // Keep the VU in frame on first visit. A saved camera, shared route or
@@ -3085,7 +3344,7 @@ const PresetSettings=(()=>{
    const selected=visibleStyle();
    const variation=choices[selected]??choices[0];
    if(modelKey)values[modelKey]=renderedModel;
-   night=variation.level==='night'?intensity(selected):0;
+   night=variation.level==='night'?intensity(selected,choices):0;
    nightMix=Number(night>0);
    resolveFields(values,record,renderedModel,selected);
    Object.assign(values,linked);
@@ -3198,14 +3457,24 @@ const PresetSettings=(()=>{
   if(key==='file:presets/vfd.js'){
    // Read legacy style-specific choices without saving a shared link.
    for(const name of ['tubeCamera','tubeRoute']){
-    const choice=record[name]??record.edits?.[stageLook.style]?.[name]??record.edits?.[0]?.[name];
+    const choice=record[name]??record.edits?.[selectedStyle()]?.[name]??record.edits?.[0]?.[name];
     if(choice===0||choice===1)linked[name]=choice;
    }
+   const room=new URLSearchParams(location.search).get('led-light');
+   if(room==='dark'||room==='on')linked.ledDark=Number(room==='dark');
    const camera=new URLSearchParams(location.search).get('vfd-camera');
    if(camera==='rithym'||camera==='macro'){
     linked.tubeCamera=1;
     linked.tubeRoute=Number(camera==='macro'||new URLSearchParams(location.search).get('vfd-route')==='single');
    }
+  }
+  if(link)for(const field of fields){
+   const raw=link.params.get(fieldParam(field.name));
+   if(!raw?.trim()||raw.length>32)continue;
+   const value=Number(raw);
+   if(!Number.isFinite(value)||ControlScale.constrain(field,value)!==value)continue;
+   if(field.options&&!field.options[value-field.min])continue;
+   linked[field.name]=value;
   }
   // A gallery pick supersedes the outgoing link for that field only.
   const pickedField=pendingUniform?.key===key?pendingUniform.name:null;
@@ -3216,7 +3485,7 @@ const PresetSettings=(()=>{
   if(intro?.active&&key==='file:presets/vfd.js'&&intro.plate){
    Object.assign(values,{tubeCamera:0,tubeColor:0,tubeBars:0,tubeInfo:0});
   }
-  const introColors=!randomizeLook&&stageLook.style===0&&(stageLook.palette??'original')==='original'&&key==='file:presets/terrain-history.js'&&document.documentElement.dataset.intro==='welcome';
+  const introColors=!randomizeLook&&selectedStyle()===0&&(stageLook.palette??'original')==='original'&&key==='file:presets/terrain-history.js'&&document.documentElement.dataset.intro==='welcome';
   const inspectorFields=values.factory?[...fields,...factoryFields]:fields;
   const targets=key==='file:presets/asas-de-luz.js'?[]:globalThis.PutsPerformance?.motionFields(fields,key)??[];
   const holds=globalThis.PutsPerformance?.holdFields(inspectorFields,key)??[];
@@ -3231,7 +3500,20 @@ const PresetSettings=(()=>{
    }
    return frame;
   }
-  return {key,introColors,record,linked,modulator,sampleMotion:modulator?sampleMotion:null,defaults:defaultValues,fields:inspectorFields,values,defaultModel,models:labels,options,drawingReset:key==='file:presets/organic-mycelium.js',applyModel(){this.previewModel();defaultMeterCamera();},variations:choices,load,
+  return {key,modes,get selectedStyle(){return selectedStyle();},randomized:randomizeLook,introColors,record,linked,modulator,sampleMotion:modulator?sampleMotion:null,fieldDefaults,defaults:defaultValues,fields:inspectorFields,values,initialModelValue,defaultModel,models:labels,options,drawingReset:key==='file:presets/organic-mycelium.js',applyModel(){this.previewModel();defaultMeterCamera();},variations:choices,load,
+  writeFields(params){
+   // Read committed settings, never a hover preview or a modulated frame.
+   const selected=selectedStyle(),committed={};
+   resolveFields(committed,record,options.value,selected);
+   Object.assign(committed,linked);
+   for(const field of fields){
+    const {name}=field,value=committed[name];
+    const edits=sharedFields.has(name)&&!choices[selected].local?stageLook.edits:record.edits;
+    if(!Number.isFinite(value))continue;
+    if(field.labels||linked[name]!=null||edits?.[selected]?.[name]!=null||
+       (selected&&edits?.[0]?.[name]!=null))params.set(fieldParam(name),value);
+   }
+  },
   get galleryVariant(){
    if(galleryField)return 'u-'+galleryField.slice(8)+'-'+this.fieldValue(galleryField);
    return options.packed?options.withEffects(options.value,defaultModel):options.value;
@@ -3265,6 +3547,10 @@ const PresetSettings=(()=>{
   modelChanged(){return !!modelKey&&renderedModel!==visibleModel();},
   commitModel(){
    values[modelKey]=renderedModel=visibleModel();
+   if(this.pendingUsage&&renderedModel===options.value){
+    this.usage=this.pendingUsage;
+    this.pendingUsage=null;
+   }
    if(key==='file:presets/zen-string-spiral.frag')values.inkPreview=renderedModel^options.value;
    if(key==='file:presets/relativistic-odyssey.js'){
     const spin=record.edits?.[visibleStyle()]?.spin??(renderedModel===5?.84:0);
@@ -3279,6 +3565,7 @@ const PresetSettings=(()=>{
     saved[key]=record;
    }
    save(storageKey,saved);
+   if(active===this)document.dispatchEvent(new Event('avs-look-change'));
    if(active===this&&key==='file:presets/antese.js')document.dispatchEvent(new Event('avs-antese-palette-change'));
    if(active===this&&values.factory)document.dispatchEvent(new Event('avs-factory-change'));
   },updateShader(frame=values){
@@ -3304,7 +3591,27 @@ const PresetSettings=(()=>{
   ()=>tint.dispatchEvent(new Event('change',{bubbles:true})),
   shuffleColors.flatMap(color=>color.tint?[color.tint]:[])
  );
- for(const option of palette.options){
+ function restorePalette(look){
+  palette.value=look.record.localPalette??stageLook.palette??'original';
+  if(!palette.value||palette.selectedOptions[0]?.disabled)palette.value='original';
+ }
+ function syncPaletteChoices(look){
+  for(const el of [...palette.querySelectorAll('[data-local]'),...colors.querySelectorAll('[data-local]')])el.remove();
+  for(const [id,mode] of look.modes.colors){
+   let option=[...palette.options].find(o=>o.value===id);
+   if(!option){
+    option=new Option(mode.label,id);
+    option.dataset.local='';
+    palette.add(option);
+    addColorButton(option).dataset.local='';
+   }
+   const button=colors.querySelector('[data-palette="'+id+'"]');
+   button.hidden=option.hidden=option.disabled=!!mode.hidden||(id==='dynamic'&&!look.elementColors&&!mode.native&&!mode.table);
+   button.style.setProperty('--palette-gradient',mode.gradient??'');
+   button.toggleAttribute('data-gradient',!!mode.gradient);
+  }
+ }
+ function addColorButton(option){
   const button=quickButton(option.textContent);
   button.dataset.palette=option.value;
   if(option.value==='custom'){
@@ -3319,7 +3626,7 @@ const PresetSettings=(()=>{
   };
   quickAction(button,()=>{
    // Persisted drawings must never deposit a new pigment just from hovering.
-   if(option.value==='dynamic')return;
+   if(option.value==='dynamic'||active?.modes.colors.get(option.value)?.native||active?.values.paletteMode)return;
    palettePreview=option.value;
    updatePalette(true);
   },()=>{
@@ -3331,7 +3638,9 @@ const PresetSettings=(()=>{
    if(option.value==='custom')picker.open(button,tint.value);
   });
   colors.append(button);
+  return button;
  }
+ for(const option of palette.options)addColorButton(option);
  colors.append(StageDither.createPicker(colors.querySelector('[data-palette=dither]')));
  function updateStage(event){
   const colorInput=event?.target===palette||event?.target===tint;
@@ -3340,8 +3649,10 @@ const PresetSettings=(()=>{
    if(active)active.introColors=false;
   }
   if(active){
-   if(!active.elementColors&&palette.value==='dynamic')palette.value='original';
-   const dynamic=palette.value==='dynamic';
+   if(!palette.value||palette.selectedOptions[0]?.disabled)palette.value='original';
+   const mode=active.modes.colors.get(palette.value);
+   active.values.paletteMode=mode?.native??0;
+   const dynamic=palette.value==='dynamic'&&!mode?.native&&!mode?.table;
    const changed=dynamic!==active.values.dynamicColor;
    active.values.dynamicColor=dynamic;
    if(changed&&colorInput)active.syncFields?.();
@@ -3356,26 +3667,31 @@ const PresetSettings=(()=>{
   field.addEventListener('input',updateStage);
   field.addEventListener('change',()=>{
    if(field===tempo)stageLook.tempo=tempo.value;
-   else Object.assign(stageLook,{palette:palette.value,tint:tint.value});
+   else{
+    stageLook.tint=tint.value;
+    if(PresetModes.palettes.includes(palette.value)){
+     if(active)delete active.record.localPalette;
+     stageLook.palette=palette.value;
+    }else if(active)active.record.localPalette=palette.value;
+    active?.persist();
+   }
    save(stageKey,stageLook);
   });
  }
  updateStage();
- const directModel=key=>key?.startsWith('file:presets/pista-')||key==='file:presets/pipes.js'||key==='file:presets/osc-afterimage.js'||key==='file:presets/reator.js'||key==='file:presets/antese.js'||key==='file:presets/motion-study-12.frag'||key==='file:presets/motion-study-15.frag'||key==='file:presets/shader-nebula-family.js'||key==='file:presets/relativistic-odyssey.js'||key==='file:presets/vfd.js'||key==='file:presets/zen-line-atlas.frag'||key==='file:presets/motion-studies.frag';
+ const directModel=key=>key?.startsWith('file:presets/pista-')||key==='file:presets/pipes.js'||key==='file:presets/osc-afterimage.js'||key==='file:presets/reator.js'||key==='file:presets/antese.js'||key==='file:presets/motion-study-15.frag'||key==='file:presets/shader-nebula-family.js'||key==='file:presets/relativistic-odyssey.js'||key==='file:presets/vfd.js'||key==='file:presets/zen-line-atlas.frag'||key==='file:presets/motion-studies.frag';
  function requestModel(key,mods){
   const record=saved[key]??={model:0,edits:{}};
   if(directModel(key))record.model=mods;
   else record.mods=mods;
   save(storageKey,saved);
  }
- return {bind,activate,variantButtons,compositeModel,pausedParams:()=>active?.sampleMotion?.(0),restorePalette(value){
-  if(value==='dynamic')stageLook.palette=palette.value=value;
- },factoryOptions,get factory(){return active?.values.factory;},closeChoices(restoreModel=false){
+ return {bind,activate,restoreLink,writeLink,variantButtons,compositeModel,pausedParams:()=>active?.sampleMotion?.(0),factoryOptions,get factory(){return active?.values.factory;},closeChoices(restoreModel=false){
   clearQuickPreview();closeModels();
   if(restoreModel)active?.previewModel(undefined,true);
-  if($('quick-filters').matches(':popover-open'))$('quick-filters').hidePopover();
+  window.ControlStudio?.closeQuick?.();
  },
-  showIntensity:open=>active?.showLevel?.(open),get journey(){return active?.values.journey;},get tubeCamera(){return active?.values.tubeCamera;},get tubeRoute(){return active?.values.tubeRoute;},get styleIndex(){return active?.visibleStyle;},
+  showIntensity:open=>active?.showLevel?.(open),get journey(){return active?.values.journey;},get ledDark(){return active?.values.ledDark;},get tubeCamera(){return active?.values.tubeCamera;},get tubeRoute(){return active?.values.tubeRoute;},get styleIndex(){return active?.visibleStyle;},
   get galleryVariant(){return active?.galleryVariant;},
  get anteseComic(){return active?.key==='file:presets/antese.js'?active.fieldValue('comic'):undefined;},
  get antesePalette(){return active?.key==='file:presets/antese.js'?active.fieldValue('palette'):undefined;},

@@ -206,7 +206,7 @@ const ChladniStage=(()=>{
    gl.generateMipmap(gl.TEXTURE_2D);
   }
   let width=0,height=0;
-  function draw(w,h,sand,options){
+  function draw(w,h,sand,options,surface){
    gl.uniform4fv(optics,sand.camera.optics);
    gl.uniform3fv(vibration,sand.vibration);
    gl.uniform3fv(cone,sand.cone);
@@ -259,6 +259,7 @@ const ChladniStage=(()=>{
    gl.disable(gl.DEPTH_TEST);
    gl.bindFramebuffer(gl.FRAMEBUFFER,null);
    gl.bindTexture(gl.TEXTURE_2D,scene);gl.activeTexture(gl.TEXTURE0);
+   if(surface?.outputMode!=null)gl.uniform1i(surface.outputMode,surface.output);
    gl.uniform1i(pass,5);gl.drawArrays(gl.TRIANGLES,0,3);
   }
   function dispose(){

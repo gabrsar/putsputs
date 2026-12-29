@@ -14,11 +14,32 @@ Use a.analysisDt e a.analysisTime para o tempo de apresentação sem escala. O m
 
 ## Qualidade e interpretação
 
+Durante a abertura em Auto, `render-probe.js` aquece um shader fora da tela e mede três desenhos de 256 × 144 em um worker. A compilação inicial fica fora da amostra. Sem temporizador de GPU, o tempo de conclusão só sinaliza casos claramente lentos. A página continua carregando em paralelo e encerra o teste ao ocultar a aba ou quando o temporizador de 600 ms dispara.
+
+`renderQuality.baseline` guarda na memória da página uma faixa de pixels para shaders e outra para óptica com múltiplas passagens. A primeira escala respeita os limites do preset, da tela e da memória. Se a medição ainda não chegou ou falhou, o Auto usa uma estimativa pelo aparelho. Se a própria execução do temporizador atrasar mais de 250 ms, o Auto reduz o orçamento das cenas iniciadas nos cinco segundos seguintes. Uma resposta tardia só afeta a próxima inicialização. Uma configuração estável da mesma variante e tela tem prioridade.
+
+Quando esse orçamento reduz a escala inicial, `a.qualityReason` indica `calibrated` ou `estimate`. Uma estimativa por aparelho ou um limite inicial do preset não dispara o aviso de sobrecarga. Se a medição da GPU ou um travamento da interface exigir Q0 ou Q1, o app primeiro observa o visual em execução. A qualidade manual e as telas 2D continuam independentes da medição.
+
 No Auto, render-quality.js observa intervalos completos em janelas de pelo menos 550 ms. O controlador ignora transições, biblioteca aberta, troca de modelo, aba oculta e intervalos inválidos. Uma cadência regular de 50 Hz recebe tolerância específica. O alvo usual é 60 FPS. No Wireframe, o controlador usa o custo de desenho para testar uma malha menor. Nos visuais com óptica adaptativa ele pode retirar primeiro um efeito caro. Sob pressão persistente reduz a escala interna, com piso usual de 25% por dimensão. Se o piso não bastar, testa 30 ou 24 FPS. A recuperação ocorre em etapas, com espera maior após sondagens malsucedidas.
 
 Em GLSL, o Auto acompanha quantos quadros o worker realmente entregou em cada janela. Isso impede que um RAF rápido esconda um worker sobrecarregado. A leitura de FPS do worker acompanha imagens recebidas pelo navegador, sem medir a varredura do monitor.
 
 O painel de diagnóstico exibe a escala relativa às dimensões CSS e o nível Q0 a Q3. Cada preset decide quais efeitos acompanha o nível. No console local, a.qualityReason identifica a última decisão e a.presentationLimit identifica o limite de emergência. Um valor zero indica que o controlador não pediu limite adicional. O custo em a.renderFrameMs cobre a submissão do desenho. a.gpuFrameMs só existe quando o renderer fornece uma medição. O Odyssey tem ainda uma escala interna de integração.
+
+### Celulares e tablets
+
+No Auto, o palco com ponteiro principal de toque e lado menor de até 900 px CSS começa em até 1,35× e 720 mil pixels. O limite após a recuperação é de 2× e 1,6 milhão de pixels, respeitando o DPR. Se o navegador informar até 4 GB de memória ou até 4 processadores lógicos, os limites iniciais passam a 1× e 450 mil pixels e os finais a 1,5× e 900 mil pixels. O piso é 0,5× para os visuais e 1× para telas com texto marcado como legível, dentro do orçamento de memória.
+
+No Asas de Luz, o Auto em telas de toque com lado menor de até 550 px CSS usa 65 colunas em vez de 129. A malha é escolhida na criação da cena e mantém as 160 linhas e os 32 canais do mostrador durante a rotação.
+
+Uma janela estável permite testar os efeitos completos antes de aumentar a resolução. Um host que ultrapassa 75 Hz recebe um alvo de 60 FPS. O Auto aceita a cadência regular de 30 Hz quando o renderer acompanha cada quadro e os tempos de CPU e GPU têm folga. Os controles manuais continuam independentes desse perfil.
+
+Com o servidor oficial ativo, rode os testes separadamente. A emulação de toque e DPR usa a GPU do computador. Registre à parte medições em celulares reais.
+
+```sh
+node tests/mobile-browser.cjs
+MOBILE=1 DPR=3 SIZE=390x844 MS=20000 WARM=1500 TRACE_QUALITY=1 node tests/performance-browser.cjs asas-de-luz terrain-history vfd shader-menger relativistic-odyssey
+```
 
 ## Regressão
 
@@ -320,7 +341,7 @@ Após encerrar o ensaio longo, o Farol de Plasma em tela cheia entregou 59,9 FPS
 
 Use a cadência de quadros concluídos pelo worker para avaliar a entrega. O navegador pode chamar o desenho 60 vezes por segundo mesmo com um visual atrasado. Em 50 Hz regulares, o motor e a Odisseia mantêm o detalhe. Nos modos manuais a resolução escolhida permanece fixa e o motor só reduz os efeitos após uma janela de quadros completos.
 
-O indicador no canto e o diagnóstico do painel consultam `renderQuality.reduction`. Há uma diferença entre o último ajuste registrado em `a.qualityReason` e um corte ainda ativo em resolução, efeitos, brilho ou cadência. A cena pode informar uma redução interna em `state.internalResolutionCut`. Deixe o sinal na instância do visual para evitar que uma transição afete o próximo. O aviso exige 1,5 s de redução e aguarda 3 s de recuperação. Pausa e aba oculta interrompem a contagem. Desmarcar **Mostrar aviso de qualidade reduzida** em Filtros só oculta o indicador. A preferência é local.
+O indicador no canto e o diagnóstico do painel consultam `renderQuality.reduction`. Há uma diferença entre o último ajuste registrado em `a.qualityReason` e um corte ainda ativo em resolução, efeitos, brilho ou cadência. A cena pode informar uma redução interna em `state.internalResolutionCut`. Deixe o sinal na instância do visual para evitar que uma transição afete o próximo. O aviso exige 1,5 s de redução e aguarda 3 s de recuperação. Pausa e aba oculta interrompem a contagem. Na primeira redução importante da página, o indicador explica por até 12 s por que o visual está mais leve. Isso inclui um limite de quadros, uma queda de pelo menos 25% em relação à escala anterior ou às dimensões CSS da tela, uma redução interna do visual, efeitos reduzidos a Q0 ou Q1 ou uma redução inicial para Q0 ou Q1 que persiste em execução. O aviso aguarda o fim do tutorial e da dica sobre telas grandes. Um toque fecha a mensagem e o indicador permite revê-la. Desmarcar **Mostrar aviso de qualidade reduzida** em Filtros oculta o indicador e a mensagem sem alterar o ajuste de qualidade. A preferência é local.
 
 ### Como medir
 

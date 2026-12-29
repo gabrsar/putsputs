@@ -27,13 +27,13 @@ function run(origin='https://putsputs.com', choice=null, active=false, referrer=
     window.PutsOnboarding.active = false;
     events.dispatchEvent(new Event('puts-intro-finished'));
   };
-  const frame=(value,ms=100,audible=true,completed)=>{
+  const frame=(value,ms=100,audible=true,completed,...detail)=>{
     now+=ms;
-    window.putsMetrics?.frame(value,audible,1920,completed);
+    window.putsMetrics?.frame(value,audible,1920,completed,...detail);
   };
   const hide=hidden=>{document.hidden=hidden;events.dispatchEvent(new Event('visibilitychange'));};
   const collect=name=>Array.from(window.dataLayer).filter(a=>a[1]===name).map(a=>a[2]);
-  return {frame,hide,collect,nodes,scripts,notice,buttons,window,settings,finishIntro,cookie,expireCookie:()=>expireCookie()};
+  return {frame,advance:ms=>{now+=ms;},hide,collect,nodes,scripts,notice,buttons,window,settings,finishIntro,cookie,expireCookie:()=>expireCookie()};
 }
 test('intro starts cookieless and refusal stops collection',()=>{
   const {buttons,scripts,notice,window,finishIntro}=run(undefined,null,true);
@@ -206,6 +206,109 @@ test('organic attribution keeps only a known search origin and fixed page metada
   assert.equal(config.page_title,'PutsPuts');
   assert.ok(!JSON.stringify(window.dataLayer).includes('private'));
  }
+});
+
+const look=(variant='m1',effects={},style=0)=>({model:variant,variant,style,effects});
+const sum=(rows,field='duration_seconds')=>rows.reduce((s,r)=>s+r[field],0);
+
+test('60 s: exclusive shader, variants and audio, independent overlapping effects',()=>{
+ const {window,frame,hide,collect}=run(undefined,'yes');
+ window.putsMetrics.select(A,'link');
+ const first=look('m1',{X:true,Y:false}),both={...look('m1',{X:true,Y:true}),manual:'Y'};
+ const second=look('m2',{X:true,Y:false}),off=look('m2',{X:false,Y:false});
+ for(let t=0;t<=60;t++){
+  const chosen=t<10?first:t<30?both:t<40?second:off;
+  frame(A,t?1000:0,true,undefined,chosen,t<45?'radio':'mic','manual');
+ }
+ hide(true);
+ const slices=collect('usage_slice'),fx=collect('effect_slice'),ends=collect('usage_end');
+ assert.equal(collect('visual_ready').length,1);
+ assert.deepEqual(collect('visual_end').map(e=>[e.visible_seconds,e.active_seconds,e.duration_band]),[[60,60,'d_60_119']]);
+ assert.deepEqual(slices.map(e=>[e.variant_id,e.audio_kind,e.duration_seconds]),[['m1','radio',30],['m2','radio',15],['m2','mic',15]]);
+ assert.equal(sum(slices,'signal_seconds'),60);
+ for(const [id,total] of [['X',40],['Y',20]]){
+  const rows=fx.filter(e=>e.effect_id===id);
+  assert.equal(sum(rows),60);
+  assert.equal(sum(rows.filter(e=>e.effect_state==='on')),total);
+  assert.equal(sum(rows.filter(e=>e.effect_state==='on'),'signal_seconds'),total);
+ }
+ const runs=type=>ends.filter(e=>e.use_kind===type);
+ assert.deepEqual(runs('audio').map(e=>[e.audio_kind,e.duration_seconds]),[['radio',45],['mic',15]]);
+ assert.deepEqual(runs('variant').map(e=>e.duration_seconds),[30,30]);
+ assert.deepEqual(runs('effect').map(e=>[e.effect_id,e.duration_seconds,e.use_origin]),[['Y',20,'manual'],['X',40,'link']]);
+ assert.equal(runs('style').length,1);
+ assert.ok([...slices,...fx,...ends].every(e=>Object.keys(e).length<=25));
+});
+
+test('checkpoints, changing styles, secondary choices and shader switches keep one audio run',()=>{
+ const {window,frame,collect,hide}=run(undefined,'yes');
+ let chosen={...look('m1',{X:true}),choices:{camera:'camera_1'}};
+ for(let t=0;t<=601;t++){
+  if(t===122)chosen={...chosen,style:2,choices:{camera:'camera_2'}};
+  frame(t<305?A:B,t?1000:0,true,undefined,chosen,'example','auto');
+ }
+ hide(true);
+ window.dispatchEvent(new Event('pagehide'));
+ const ends=collect('usage_end'),slices=collect('usage_slice');
+ assert.equal(sum(slices),601);
+ assert.equal(sum(slices,'signal_seconds'),sum(collect('visual_end'),'active_seconds'));
+ assert.deepEqual(ends.filter(e=>e.use_kind==='audio').map(e=>[e.visual_id,e.duration_seconds,e.audio_start_kind,e.duration_band]),
+  [['all',601,'auto','g_600_plus']]);
+ assert.deepEqual(ends.filter(e=>e.use_kind==='effect').map(e=>e.duration_seconds),[305,296]);
+ assert.deepEqual(ends.filter(e=>e.use_kind==='choice').map(e=>e.duration_seconds),[122,183,296]);
+ assert.equal(slices.filter(e=>e.end_reason==='checkpoint').length,4);
+ assert.deepEqual(collect('effect_slice').map(e=>e.duration_seconds),[120,2,120,63,120,120,56]);
+});
+
+test('paused, disconnected, failed request, hidden, revoked and restored playback',()=>{
+ const {buttons,frame,window,advance,hide,collect}=run(undefined,'yes');
+ const m=window.putsMetrics,chosen=look();
+ frame(A,0,true,0,chosen,'local','restore');
+ m.request('mic');m.failure('capture',A);
+ frame(A,500,true,1,chosen,'local','restore');
+ advance(500);m.paused('local','restore');
+ advance(1000);m.paused('none');
+ frame(A,500,false,1,chosen,'none');
+ hide(true);advance(30000);hide(false);
+ frame(A,0,true,2,chosen,'system');
+ frame(A,100,true,2,chosen,'system');
+ buttons[0].onclick();advance(9000);buttons[1].onclick();
+ frame(A,0,false,3,chosen,'ambient');
+ frame(A,700,false,4,chosen,'ambient');
+ hide(true);
+ assert.deepEqual(collect('usage_slice').map(e=>[e.audio_kind,e.duration_seconds,e.signal_seconds]),
+  [['local',2,.5],['none',.5,0],['ambient',.7,0]]);
+ assert.equal(collect('usage_end').filter(e=>e.use_kind==='audio').length,3);
+ assert.deepEqual(collect('usage_slice').map(e=>e.quiet_seconds),[1.5,.5,.7]);
+});
+
+test('a first loud sample belongs to the new connection and a manual switch does not replay on return',()=>{
+ const {frame,hide,collect}=run(undefined,'yes');
+ const chosen={...look('m1',{X:true}),manual:'X'};
+ frame(A,0,false,1,look('m1',{X:false}),'none');
+ frame(A,500,true,2,chosen,'mic');
+ frame(A,500,true,3,chosen,'mic');
+ hide(true);hide(false);
+ frame(A,0,true,4,chosen,'mic');frame(A,500,true,5,chosen,'mic');
+ hide(true);
+ assert.deepEqual(collect('usage_slice').map(e=>[e.audio_kind,e.signal_seconds]),[['none',0],['mic',.5],['mic',.5]]);
+ assert.deepEqual(collect('usage_end').filter(e=>e.use_kind==='effect').map(e=>e.use_origin),['manual','resume']);
+});
+
+test('custom edits, tutorial and never presented changes cannot leak into usage',()=>{
+ const {frame,collect,finishIntro,hide}=run(undefined,'yes',true);
+ const privateLook=look('private',{secret:true});
+ frame(A,0,true,1,privateLook,'mic');
+ frame(A,100,true,2,privateLook,'mic');
+ finishIntro();
+ frame('',100,false,3,privateLook,'private.wav');
+ frame('',100,false,4,privateLook,'private.wav');
+ frame(A,100,true,5,look('m2',{X:false}),'system');
+ frame(A,10,true,6,look('m3',{X:true}),'system');
+ frame(A,10,true,7,look('m2',{X:false}),'system');
+ hide(true);
+ assert.doesNotMatch(JSON.stringify([collect('usage_slice'),collect('effect_slice'),collect('usage_end')]),/private|secret|mic/);
+ assert.deepEqual(collect('usage_end').filter(e=>e.use_kind==='effect').map(e=>e.duration_seconds),[.01]);
 });
 
 const reprise='file:presets/reprise.js';

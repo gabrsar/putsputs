@@ -14,11 +14,18 @@ const base='http://localhost:7777/';
   page.setDefaultTimeout(10000);
   const ready=()=>page.waitForFunction(()=>typeof state!=='undefined'&&state.hud&&!visualTransition.active&&
    document.querySelectorAll('#stage .direct-webgl-stage').length===1);
+  // Archived instrument sources are still exercised in this isolated test page.
+  const fixture=name=>page.evaluate(name=>presetLibrary.loadArchive({
+   name,value:'fixture:'+name,path:'presets/'+name+'.js',text:name
+  }),name);
   for(const name of ['overload','black-box','crossfire']){
    await page.goto(base+'?preset='+name+'&visual-speed=1&visual-brightness=1&render-quality=detail&preset-seed=1337',{waitUntil:'domcontentloaded'});
+   await page.waitForFunction(()=>window.PresetLinks&&window.presetLibrary);
+   assert.equal(await page.evaluate(()=>PresetLinks.initialPreset),null);
+   assert.equal(await page.locator('#preset option[value="file:presets/'+name+'.js"]').count(),0);
+   await fixture(name);
    await ready();
-   assert.equal(await page.inputValue('#preset'),'file:presets/'+name+'.js');
-   assert.equal(await page.evaluate(()=>a.presetParams.hudGain),1);
+   assert.equal(await page.inputValue('#preset'),'fixture:'+name);
    const sizes=[[390,844],[1720,640],[1280,720]];
    if(process.argv.includes('--measure'))sizes.push([1920,1080],[3840,2160]);
    for(const [width,height] of sizes){
@@ -43,7 +50,7 @@ const base='http://localhost:7777/';
    assert.equal(await page.textContent('#error'),'');
    assert.equal(await page.evaluate(()=>state.hud.gl.getError()),0);
   }
-  await page.selectOption('#preset','file:presets/overload.js',{force:true});
+  await fixture('overload');
   await page.waitForFunction(()=>state.instrument?.loads&&!visualTransition.active);
   await ready();
   assert.deepEqual(errors,[]);console.log('HUD instruments OK');

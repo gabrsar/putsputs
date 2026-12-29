@@ -12,7 +12,7 @@ const url='http://localhost:7777/';
   await page.addInitScript(()=>{
    performance.setResourceTimingBufferSize(5000);
    const start=()=>{
-    if(typeof drawCode==='function'&&drawCode.analyticsPreset?.includes('motion-study-01')&&state.stageShader?.completed)
+    if(typeof drawCode==='function'&&drawCode.analyticsPreset?.includes('motion-study-05')&&state.stageShader?.completed)
      window.firstDelivery=performance.now();
     else requestAnimationFrame(start);
    };
@@ -20,7 +20,7 @@ const url='http://localhost:7777/';
   });
   for(const cache of ['cold','warm']){
    workers.length=0;
-   await page.goto(url+'?preset=motion-study-01');
+   await page.goto(url+'?preset=motion-study-05');
    await page.waitForFunction(()=>window.firstDelivery);
    const stats=await page.evaluate(()=>{
     $('watch-script').checked=false;

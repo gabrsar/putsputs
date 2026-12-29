@@ -8,13 +8,20 @@
   let silentSince;
   const text = (source) => window.PutsI18n?.t(source) ?? source;
 
+  // An OS interruption may pause the element independently of Web Audio.
+  // Never override a user pause, a fading pause or a handoff to another tab.
+  function interruptedMedia() {
+    return mode === 'live' && media?.paused && !media.ended &&
+      !window.avsPlayer?.visualPaused && !window.avsPlayer?.pausing;
+  }
   function report() {
     const remote = mode === 'remote';
     const local = mode === 'live';
-    const needsResume = (remote && window.remoteAudio?.needsResume) ||
+    const needsResume = interruptedMedia() || (remote && window.remoteAudio?.needsResume) ||
       (local && context && ['suspended', 'interrupted'].includes(context.state));
     const track = stream?.getAudioTracks()[0];
-    reconnect = remote && !window.remoteAudio.connected ? () => window.remoteAudio.open()
+    reconnect = mode === 'silence' && interruptedCapture ? () => capture(interruptedCapture)
+      : remote && !window.remoteAudio.connected ? () => window.remoteAudio.open()
       : local && stream && (!track || track.readyState === 'ended') ? () => capture(a.captureKind) : null;
     const connected = remote ? window.remoteAudio.connected : local && Boolean(stream);
     const quiet = connected && a.level < .0001;
@@ -62,10 +69,16 @@
   }
 
   resumeButton.onclick = async () => {
+    // The source can change between two status polls.
+    report();
     if (reconnect) {
-      reconnect();
+      resumeButton.disabled = true;
+      try { await reconnect(); }
+      finally { resumeButton.disabled = false; }
     } else if (mode === 'remote') {
       window.remoteAudio.resume();
+    } else if (interruptedMedia()) {
+      await window.avsPlayer.toggle();
     } else if (mode === 'live' && context && context.state !== 'closed') {
       try {
         await context.resume();
@@ -75,12 +88,14 @@
     }
     report();
   };
-  document.addEventListener('visibilitychange', () => {
+  function recover() {
     if (!document.hidden && mode === 'live' && context && ['suspended', 'interrupted'].includes(context.state)) {
       context.resume().then(report, report);
     }
     report();
-  });
+  }
+  document.addEventListener('visibilitychange', recover);
+  window.addEventListener('pageshow', recover);
   document.addEventListener('puts-language-change', report);
   setInterval(report, 500);
   report();

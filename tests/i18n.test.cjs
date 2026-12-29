@@ -43,9 +43,9 @@ for (const lang of ['pt-BR','en','zh-CN','hi','es','ar']) test('UI, capture and 
   assert.ok(before && emphasis);
   assert.equal(label,before+emphasis+after);
   assert.match(label,/[.。।?？؟]$/);
-  if (lang==='pt-BR') assert.deepEqual([before,emphasis,after,label],['Olha o ','som.','','Olha o som.']);
+  if (lang==='pt-BR') assert.deepEqual([before,emphasis,after,label],['Veja sua ', 'música.','','Veja sua música.']);
   if (lang==='en') {
-    assert.deepEqual([before,emphasis,after,label],['See what you ','hear.','','See what you hear.']);
+    assert.deepEqual([before,emphasis,after,label],['See your ','music.','','See your music.']);
     assert.equal(t('Começar'),'Start');
     assert.equal(t('Asas de luz'),'Wings of light');
   }

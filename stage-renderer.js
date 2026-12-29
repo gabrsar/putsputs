@@ -65,7 +65,7 @@ const StageRenderer=(()=>{
    shader.presentedSequence=receivedSequence;
    shader.audioToImageMs=Number.isFinite(receivedSample)?Math.max(0,now-receivedSample):undefined;
   }
-  const channel=side=>side&&{waveform:wave?side.waveform:null,spectrum:stereoAudio?side.spectrum:null};
+  const channel=side=>side&&{rms:side.rms,waveform:wave?side.waveform:null,spectrum:stereoAudio?side.spectrum:null};
   function dispose(){
    if(disposed)return;
    disposed=true;
@@ -85,6 +85,7 @@ const StageRenderer=(()=>{
    for(const [name,value] of uniforms)localShader.setUniform(name,value);
    shader.lastWorkerCpuMs=shader.workerCpuMs=shader.workerFps=undefined;
   }
+  let pendingLook;
   const shader={
    source:code,sliders,dispose,
    get offscreen(){return !disabled&&!localShader;},
@@ -116,10 +117,10 @@ const StageRenderer=(()=>{
      const reuseAudio=cacheAudio&&Number.isFinite(a.analysisSequence)&&pendingSequence===a.analysisSequence&&
       lastSpectrum===signal&&lastWave===a.waveform&&lastLeft===stereo?.left?.spectrum&&
       lastRight===stereo?.right?.spectrum&&lastLeftWave===stereo?.left?.waveform&&lastRightWave===stereo?.right?.waveform;
-     const frame={dt:Math.min(dt,.3),analysisDt:Math.min(elapsed,.1),time:a.time,
-      analysisSequence:a.analysisSequence,compactBloom:a.compactBloom,renderBudgetBytes:a.renderBudgetBytes,temporalBloom:a.temporalBloom,shaderScale:a.shaderScale,shaderTier:a.shaderTier,
+     const frame={dt:Math.min(dt,.3),analysisDt:Math.min(elapsed,.1),time:a.time,steadyTime:a.steadyTime,
+      colorOutput:a.directWebGL?a.colorOutput:1,analysisSequence:a.analysisSequence,compactBloom:a.compactBloom,renderBudgetBytes:a.renderBudgetBytes,temporalBloom:a.temporalBloom,shaderScale:a.shaderScale,shaderTier:a.shaderTier,
       seed:a.seed,bass:a.bass,mid:a.mid,treble:a.treble,level:a.level,reducedMotion:a.reducedMotion,
-      input:{crestDb:a.input?.crestDb},rhythm:{onset,beatPulse:beat},presetParams:{model:a.presetParams?.model,dynamicColor:a.presetParams?.dynamicColor},
+      input:{crestDb:a.input?.crestDb},rhythm:{onset,beatPulse:beat},presetParams:{model:a.presetParams?.model,dynamicColor:a.presetParams?.dynamicColor,paletteMode:a.presetParams?.paletteMode},
       rainLimit:a.rainLimit,binHz:a.binHz,sampleRate:a.sampleRate,spectrum:!reuseAudio&&spectrum?signal:null,waveform:!reuseAudio&&wave?a.waveform:null,
       stereo:stereo&&{available:stereo.available,width:stereo.width,balance:stereo.balance,
        left:reuseAudio?null:channel(stereo.left),right:reuseAudio?null:channel(stereo.right)}};
@@ -135,6 +136,7 @@ const StageRenderer=(()=>{
      lastSpectrum=signal;lastWave=a.waveform;
      lastLeft=stereo?.left?.spectrum;lastRight=stereo?.right?.spectrum;
      lastLeftWave=stereo?.left?.waveform;lastRightWave=stereo?.right?.waveform;
+     pendingLook=shader.usageLook?.usage;
      submitted=performance.now();
      worker.postMessage({id,op:'draw',cacheAudio,reuseAudio,width:p.width,height:p.height,frame,
       values:dirty?sliders.map(s=>s.applied):null,uniforms:dirtyUniforms?uniforms:null});
@@ -177,8 +179,13 @@ const StageRenderer=(()=>{
      if(canvas.width!==bitmap.width)canvas.width=bitmap.width;
      if(canvas.height!==bitmap.height)canvas.height=bitmap.height;
      context.transferFromImageBitmap(bitmap);
+     canvas.colorOutput=data.colorOutput;
+     canvas.colorInternal=data.colorInternal;
+     canvas.colorCurve=data.colorCurve;
+     canvas.colorSequence=frames+1;
      if(canvas.style.filter!==filter)canvas.style.filter=filter;
      geometry?.receive(data);
+     shader.presentedLook=pendingLook;
      busy=false;
      const now=performance.now();
      shader.lastWorkerCpuMs=cpu;

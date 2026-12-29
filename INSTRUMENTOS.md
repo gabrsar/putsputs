@@ -77,7 +77,7 @@ Hoje [o PutsPuts](vfd-core.js#L163) usa RMS relativo a **0,35** após os ganhos 
 
 Na biblioteca, abra **VFD** e escolha a variante **Fenolite**. Use **Vista** para alternar entre Placa, Macro, Cobre e Estéreo. Mova o ponteiro para inclinar. Em Macro, a câmera acompanha o ponteiro. Mantenha pressionado e arraste para mudar o ângulo mantendo o ponto de inspeção. Ampliação e Paralaxe controlam a distância e o ângulo. Em Fonte, selecione Teste manual e percorra os níveis de −21 a +5 dB. Volte a Áudio para acompanhar o player ou a captura do PutsPuts. Na frente, L fica à esquerda e R à direita. O vermelho fica no alto em qualquer formato de tela. Ao virar a placa sobre o eixo vertical para ver o cobre, os canais trocam de lado e o topo permanece no alto.
 
-O [manual Velleman K4305, págs. 1 e 7](https://cdn.velleman.eu/downloads/0/manual_k4305.pdf#page=7) inspirou o formato de duas réguas. O [LM3916](https://media.digikey.com/pdf/Data%20Sheets/Texas%20Instruments%20PDFs/LM3916.pdf#page=4) tem dez saídas. Cada régua de **doze** é comandada por um microcontrolador na placa. Mantive os dez primeiros limiares e acrescentei +4 e +5 dB. Reservei os últimos dois para vermelho. A escala de doze posições é uma escolha deste preset.
+O [manual Velleman K4305, págs. 1 e 7](https://cdn.velleman.eu/downloads/0/manual_k4305.pdf#page=7) inspirou o formato de duas réguas. O [LM3916](https://media.digikey.com/pdf/Data%20Sheets/Texas%20Instruments%20PDFs/LM3916.pdf#page=4) tem dez saídas. Cada régua de **doze** é comandada por três comparadores quádruplos na placa. Mantive os dez primeiros limiares e acrescentei +4 e +5 dB. Reservei os últimos dois para vermelho. A escala de doze posições é uma escolha deste preset.
 
 | Posições por canal | Cor | Limiar em dB | Pico típico | Frequência óptica | Faixa de comprimento dominante |
 |---|---|---|---:|---:|---:|
@@ -87,26 +87,17 @@ O [manual Velleman K4305, págs. 1 e 7](https://cdn.velleman.eu/downloads/0/manu
 
 As referências [Vishay TLHG5400, TLHY5400 e TLHR5400](https://www.vishay.com/docs/83012/tlhg540.pdf#page=2) dão os valores ópticos típicos a 10 mA e 25 °C. As frequências usam c/λ. As cores em tela aproximam a emissão. O encapsulamento virtual é mais translúcido que o componente difuso da folha de dados. As texturas geradas de resina e fenolite são aplicadas sobre geometria em milímetros. A reflexão, a paralaxe e o halo dependem da câmera. O deslocamento interno da fonte é uma aproximação óptica.
 
-### Revisão adversarial do circuito
+### Circuito analógico
 
-A [definição do circuito](fenolite-circuit.js) fornece os pontos de solda, trilhas, posições dos componentes e portas de saída ao [renderizador](fenolite.js) e aos [testes](tests/fenolite.test.cjs). A placa de face simples mede 108 mm de largura, 106 mm de altura e 1,6 mm de espessura. São duas colunas de LEDs de 5 mm, com passo vertical de 7,62 mm e 8,4 mm entre colunas. O chanfro do LED identifica o cátodo. O barramento central alimenta os ânodos.
+A [definição do circuito](fenolite-circuit.js) descreve as conexões e posições dos componentes da placa de fenolite de face simples para o [renderizador](fenolite.js). A placa mede 157,48 mm de largura, 152,4 mm de altura e 1,6 mm de espessura. Os LEDs de 5 mm têm passo vertical de 7,62 mm e as duas colunas ficam a 8,4 mm entre si. O chanfro identifica o cátodo.
 
-Cada canal tem um [ATmega328P-PU em PDIP de 28 pinos](https://docs.arduino.cc/resources/datasheets/Atmel-42735-8-bit-AVR-Microcontroller-ATmega328-328P_Datasheet.pdf#page=14) com oscilador RC interno, sem cristal nem temporizador assíncrono nos pinos PB6 e PB7. O segundo CI gira 180° no plano. O programa inverte a ordem das saídas dele para que o nível cresça de baixo para cima nas duas colunas.
+Cada canal usa um LM324N alimentado em ±9 V para retificar a entrada de linha em onda completa e gerar dois envelopes. O detector de pico carrega um capacitor por um diodo na realimentação e o descarrega com constante de 240 ms. O outro envelope filtra a média do sinal retificado com constante de cerca de 30 ms e aplica ganho de 1,562 para aproximar o pico de uma senoide. Sinais com formas de onda diferentes podem ter o mesmo pico e médias retificadas diferentes. [LM324N](https://www.ti.com/lit/ds/symlink/lm324.pdf)
 
-| Ligação | U1 e U2 |
-|---|---|
-| Alimentação de 5 V e terra | VCC no pino 7, GND em 8 e 22, 100 nF sob o CI entre 7 e 8 e reserva de 47 µF por canal |
-| Alimentação analógica | AVCC no pino 20, com indutor de 10 µH em série e 100 nF para o terra |
-| Referência | AVCC como referência do conversor e 100 nF de AREF (21) ao terra |
-| Reset | 10 kΩ do pino 1 a +5 V |
-| Entrada de linha | IN L ou IN R → 10 µF com positivo voltado ao ADC → ADC0 (23), polarizado a 2,5 V por dois resistores de 10 kΩ |
-| Saídas, do verde inferior ao vermelho superior | U1 usa 2, 3, 4, 5, 6, 9, 10, 11, 12, 13, 14, 15. U2 usa essa ordem ao contrário |
+Um seletor por canal conecta um dos envelopes às entradas inversoras dos comparadores LM339N. Uma escada resistiva entre 0 e +9 V fornece os doze limiares, com 0 dB nominal em 2,5 V no envelope. Ao superar um limiar, a saída de coletor aberto drena a corrente do LED correspondente, alimentado por +9 V através de 4,7 kΩ. No modo barra, somam-se todos os LEDs cujos limiares foram alcançados. Para o modo ponto, pontes habilitam diodos 1N4148 que desviam a corrente de cada LED inferior pela saída do comparador seguinte, deixando aceso apenas o mais alto atingido. Com +9 V e resistores nominais, o limite ideal antes de descontar as quedas de tensão é cerca de 1,9 mA por ramo e 3,8 mA por saída que drene dois ramos. [LM339N](https://www.ti.com/lit/ds/symlink/lm339.pdf) · [1N4148](https://www.vishay.com/docs/81857/1n4148.pdf)
 
-O detector converte o nível do PutsPuts em bits para PORTD e PORTB. Cada pino em nível baixo fecha um ramo de +5 V → LED → 470 Ω → saída. As faixas do resistor são amarelo, violeta, marrom e dourado. O teste varre todos os 4.096 padrões de cada canal e confere separadamente quais bits de porta acendem cada LED. A reconstrução geométrica une somente os contatos que se tocam, depois compara os resultados às redes esperadas. São 190 pontos soldados e 78 redes, contando os terminais sem uso individualmente.
+A simulação visual idealizada usa o áudio digital já amostrado para calcular os envelopes, comparar os limiares e determinar quais LEDs acendem. A opção **Leitura** combina pico com barra e média retificada com ponto. O modelo usa constantes próprias para a resposta ao áudio e ainda carece de validação elétrica de bancada e de fabricação.
 
-A revisão independente apontou o corte em 31,8 Hz com 1 µF e a alimentação analógica compartilhada diretamente com os LEDs. Com 10 µF e 5 kΩ equivalentes, o corte passa a aproximadamente 3,18 Hz para uma fonte de baixa impedância. O filtro LC fica no ramo de AVCC. Sob 5,25 V, com resistores de 470 Ω a −5% e quedas de tensão desprezadas, o limite calculado é 11,76 mA por LED e 82,4 mA para o grupo de sete saídas mais carregado. Consulte a [seção 32 de características elétricas, notas de corrente por grupo](https://docs.arduino.cc/resources/datasheets/Atmel-42735-8-bit-AVR-Microcontroller-ATmega328-328P_Datasheet.pdf#page=367).
-
-A simulação cobre topologia, portas e resposta ao áudio. O sinal digital do PutsPuts já chega amostrado. O modelo não simula a resposta analógica dos capacitores e do indutor, ruído, saturação, quantização ou tempo de conversão do ADC. O projeto não inclui firmware gravável, filtro antialiasing para uma entrada física nem validação de bancada ou fabricação.
+Os 589 pontos de solda incluem os 144 terminais dos 72 jumpers. Dois barramentos de fio nu aproveitam os terminais dos resistores de 4,7 kΩ. Para refazer as trilhas após mudar as posições, execute `node scripts/route-fenolite.cjs --write` e depois `node --test tests/fenolite.test.cjs`. O gerador trabalha fora do navegador e só reescreve o trecho de roteamento depois de verificar as folgas e a continuidade das 123 redes.
 
 ### Resposta do áudio
 

@@ -13,11 +13,6 @@ uniform float lightCueWhiteB; // @slider -1.5 2.5 0.01 1
 uniform float lightCueRedR; // @slider -1.5 2.5 0.01 1
 uniform float lightCueRedG; // @slider -1.5 2.5 0.01 0.22
 uniform float lightCueRedB; // @slider -1.5 2.5 0.01 0.235
-uniform float motionVortexAmp; // @slider -6 6 0.01 0.84
-uniform float motionVortexFreq; // @slider -12 20 0.1 2.6
-uniform float motionVortexRate; // @slider -8 8 0.1 0.75
-uniform float motionRosetteRate; // @slider -2 2 0.01 0.12
-uniform float motionRosetteSwayRate; // @slider -4 4 0.01 0.34
 precision highp int;
 // @element-color 18
 uniform vec3 iResolution;
@@ -27,8 +22,6 @@ uniform vec4 iLook;
 uniform vec4 iPulseTint; // dominant frequency RGB + attack envelope
 uniform float espessura; // @slider 0.45 2 0.01 1
 uniform float audioAmount; // @slider 0 1 0.01 0.72
-// @choices Arranjo Original | Vórtice | Rosácea
-uniform float Arranjo; // @slider 0 2 1 0
 uniform float sceneZoom; // @slider 0.65 1.8 0.01 1
 uniform float pulseColor; // @slider 0 1 0.01 1
 uniform float bassScale; // @slider 0 3 0.05 1
@@ -188,19 +181,10 @@ void main(){
   float radius=length(p);
   p*=1.-.078*bassScale*sound.x;
   float turn=.055*midSwing*sound.y;
-  if(Arranjo>.5 && Arranjo<1.5)turn+=motionVortexAmp*sin(motionVortexFreq*radius-motionVortexRate*iTime);
-  else if(Arranjo>1.5){
-    float sector=abs(mod(atan(p.y,p.x+1e-6)+motionRosetteRate*iTime,1.047198)-.523599);
-    p=radius*(1.-.078*bassScale*sound.x)*vec2(cos(sector),sin(sector));
-    turn+=.38+.16*sin(motionRosetteSwayRate*iTime);
-  }
   p=mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*p;
-  if(Arranjo>1.5)p.y-=.733333;
  color=vec4(clamp(scene18(p),0.,1.),1.);
   vec3 lit=max(color.rgb,vec3(0.));
   float gleam=max(lit.r,max(lit.g,lit.b));
-  if(!dynamicColors() && Arranjo>.5 && Arranjo<1.5)lit=.23*lit+.77*gleam*mix(vec3(.08,.49,.72),vec3(.95,1.,1.),gleam);
-  else if(!dynamicColors() && Arranjo>1.5)lit=.32*lit+.68*gleam*mix(vec3(.72,.08,.43),vec3(1.,.76,.42),gleam);
   color.rgb=lit+sound.z*gleam*(1.-lit)*.36;
   float pulseLight=gleam;
   float tintWeight=pulseColor*audioAmount*iPulseTint.a*smoothstep(.025,.52,pulseLight);

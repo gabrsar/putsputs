@@ -198,7 +198,9 @@
   const specific = {
     'perlin-current': {
       growth: 'Acelera ou desacelera a expansão das fissuras.',
+      branchRate: 'Define quantas pontas novas surgem por segundo e limita o total ativo. Zero mantém só as três iniciais.',
       wash: 'Intensifica a tinta espalhada ao redor das fissuras.',
+      inkPalette: 'Escolhe as cores dos ramos e da lavagem. A troca reinicia o desenho.',
       darkPaper: 'Alterna entre papel claro e escuro.'
     },
     'vfd': {

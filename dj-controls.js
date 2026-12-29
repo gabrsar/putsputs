@@ -13,7 +13,6 @@ globalThis.PutsPerformance=(()=>{
   if(slug==='shader-opal'&&/^uniform:(ring|opalSpectralGain)/.test(name))return {mask:2};
   if(slug==='shader-nebula-family'&&/^gasOrbit[XY]$/.test(name))return {model:2};
   const rule=profiles.get(slug)?.when?.[name]??globalThis.ControlVariants?.[slug]?.[name];
-  if(slug==='motion-studies'&&/^uniform:motion(Vortex|Rosette)/.test(name))return {...rule,exceptModel:22};
   return rule;
  }
  function visible(slug,name,values){

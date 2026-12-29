@@ -55,9 +55,8 @@ test('conditional fields follow variant and effect selection',()=>{
  const check=PutsPerformance.visible;
  assert.ok(check('shader-opal','uniform:ringSpeed',{model:2}));
  assert.ok(!check('shader-opal','uniform:ringSpeed',{model:1}));
- const values={'uniform:Arranjo':2,model:0};
- assert.ok(check('motion-studies','uniform:motionRosetteRate',values));
- assert.ok(!check('motion-studies','uniform:motionRosetteRate',{...values,model:22}));
+ assert.ok(check('motion-studies','uniform:steelFineTwistAmp',{model:4}));
+ assert.ok(!check('motion-studies','uniform:steelFineTwistAmp',{model:5}));
 });
 test('MilkDrop multiplies or offsets the current equation and restores movement',()=>{
  const module=vm.runInNewContext(fs.readFileSync(require.resolve('../milkdrop.js'),'utf8')+'\nMilkDrop');

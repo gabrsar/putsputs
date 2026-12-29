@@ -41,7 +41,7 @@
   };
  }
 
- window.renderPreview=async (value,params)=>{
+ window.renderPreview=async (value,params,audit)=>{
   const p=await renderer(),state={};
   const code=await presetLibrary.getCode(value);
   if(MilkDrop.isPreset(code))await MilkDrop.preload(code);
@@ -56,11 +56,13 @@
   const shader=ShaderStudio.isShader(code)?ShaderStudio.compile(code,{stage:true}):null;
   if(shader)state.dispose=shader.dispose;
   try{
+   if(shader&&audit?.configure)audit.configure(shader);
    if(params?.uniform)shader.set(shader.sliders.find(s=>s.name===params.uniform),params.value);
    const draw=shader?.draw??new Function('p','a','s',code);
    p.resetMatrix();p.colorMode(p.RGB,255);p.background(3,6,12);
    // Let feedback scenes develop. Never export a cut to black between beats.
-   const frames=MilkDrop.isPreset(code)?32:12;
+   // The pen needs enough time to reach the outer border of the page.
+   const frames=value==='file:presets/kaleido-pintura.js'&&params?.model>=64?64:MilkDrop.isPreset(code)?32:12;
    let limit=frames;
    for(let i=0;i<limit;i++){
     p.push();
@@ -68,7 +70,9 @@
      p.resetMatrix();
      const frame=sample(i);
      frame.presetParams=params;
+     audit?.input(frame,i,p);
      draw(p,frame,state);
+     audit?.sample(p,i,state);
     }finally{p.pop();}
     if(i===limit-1&&limit<96){
      const pixels=p.drawingContext.getImageData(0,0,p.canvas.width,p.canvas.height).data;
@@ -78,6 +82,7 @@
     }
     if(i===0||i%4===3)await new Promise(resolve=>requestAnimationFrame(resolve));
    }
+   if(audit)return;
    return p.canvas.toDataURL('image/webp',.79);
   }finally{state.dispose?.();}
  };

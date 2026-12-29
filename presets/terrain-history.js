@@ -72,15 +72,25 @@ function sampleStrip(a){
   const spatial=a.stereo?.available?a.stereo.width??0:0;
   s.stereoWidth=(s.stereoWidth??0)+(spatial-(s.stereoWidth??0))*(-Math.expm1(-audioDt/.25));
   const brightness=a.timbre?clamp(Math.log2(a.timbre.centroidHz/80)/7):mean;
-  const palette=[154,183,205,231,258,286,321];
+  // New samples only. Old slices keep the hue recorded at their birth.
+  const dawn=a.presetParams?.paletteMode===1;
+  const palette=dawn?[268,292,318,341,365,383,401]:[154,183,205,231,258,286,321];
   const colorIndex=clamp((mean+.18*(brightness-mean)-.10)/.76+(spread-.23)*.28)*(palette.length-1);
   const paletteStart=Math.floor(colorIndex),paletteEnd=Math.min(palette.length-1,paletteStart+1);
   const timbreHue=palette[paletteStart]+(palette[paletteEnd]-palette[paletteStart])*(colorIndex-paletteStart);
   const hueDelta=(from,to)=>((to-from+540)%360)-180;
   const warmth=clamp((average-.18)/.55);
-  const targetHue=(timbreHue+hueDelta(timbreHue,338)*warmth*.72+360)%360;
+  const targetHue=(timbreHue+hueDelta(timbreHue,dawn?36:338)*warmth*.72+360)%360;
   s.hue??=targetHue;
-  if(total>.001)s.hue=(s.hue+hueDelta(s.hue,targetHue)*(1-Math.exp(-audioDt/5.2))+360)%360;
+  // A deliberate palette change should reach the next ridge promptly, even
+  // in silence. Keep the slow timbre response at all other times.
+  if(s.dawn!=null&&s.dawn!==dawn)s.paletteFade=.95;
+  s.dawn=dawn;
+  if(total>.001||s.paletteFade>0){
+    const response=s.paletteFade>0?.22:5.2;
+    s.hue=(s.hue+hueDelta(s.hue,targetHue)*(1-Math.exp(-audioDt/response))+360)%360;
+    if(s.paletteFade>0)s.paletteFade-=audioDt;
+  }
   // Only new rows take the pointer color. Recorded rows retain their own hue.
   // The tutorial terrain travels from green through cyan to blue.
   if(a.introActivated)s.introAge=(s.introAge??0)+audioDt;

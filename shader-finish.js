@@ -4,8 +4,13 @@
    vec2 corner=vec2(float((gl_VertexID << 1) & 2),float(gl_VertexID & 2));
    gl_Position=vec4(corner*2.-1.,0.,1.);
  }`;
+ const outputGLSL=window.StageColor?.glsl??`
+ uniform int ppOutputMode;
+ vec3 ppOutputColor(vec3 rgb){return clamp(rgb,0.,1.);}`;
  const fragment = `#version 300 es
  precision highp float;
+ precision highp sampler2D;
+ ${outputGLSL}
  uniform sampler2D scene;
  uniform int quality;
  uniform vec3 grade;
@@ -17,20 +22,20 @@
    float peak=max(c.r,max(c.g,c.b));
    return c*(smoothstep(.43,.91,peak)+1.15*smoothstep(.76,1.,peak));
  }
- float dither(vec2 pixel){
-   float noise=fract(52.9829189*fract(dot(pixel,vec2(.06711056,.00583715))));
-   return (noise-.5)/255.;
- }
+ // Legacy grades expect normalized display RGB. Preserve excess light
+ // separately so it cannot invert contrast or feed back into the bloom.
+ vec3 sampleScene(vec2 uv){return clamp(texture(scene,uv).rgb,0.,1.);}
  void main() {
    vec2 pixel=1./vec2(textureSize(scene,0));
    vec2 uv=gl_FragCoord.xy*pixel;
-   vec3 center=texture(scene,uv).rgb;
+   vec3 source=texture(scene,uv).rgb;
+   vec3 center=clamp(source,0.,1.);
    vec3 base=center,glow=vec3(0.);
    if(quality>=2){
-     vec3 left=texture(scene,uv-vec2(pixel.x,0.)).rgb;
-     vec3 right=texture(scene,uv+vec2(pixel.x,0.)).rgb;
-     vec3 up=texture(scene,uv+vec2(0.,pixel.y)).rgb;
-     vec3 down=texture(scene,uv-vec2(0.,pixel.y)).rgb;
+     vec3 left=sampleScene(uv-vec2(pixel.x,0.));
+     vec3 right=sampleScene(uv+vec2(pixel.x,0.));
+     vec3 up=sampleScene(uv+vec2(0.,pixel.y));
+     vec3 down=sampleScene(uv-vec2(0.,pixel.y));
      float horizontal=abs(luma(left)-luma(right));
      float vertical=abs(luma(up)-luma(down));
      vec3 across=horizontal>vertical?(left+right)*.5:(up+down)*.5;
@@ -39,17 +44,17 @@
      glow+=(highlight(left)+highlight(right)+highlight(up)+highlight(down))*.11;
      if(quality>=3){
        vec2 radius=max(vec2(1.),min(1./pixel.x,1./pixel.y)*.004)*pixel;
-       glow+=(highlight(texture(scene,uv+radius).rgb)+highlight(texture(scene,uv-radius).rgb)
-            +highlight(texture(scene,uv+radius*vec2(-1.,1.)).rgb)
-            +highlight(texture(scene,uv+radius*vec2(1.,-1.)).rgb))*.10;
+       glow+=(highlight(sampleScene(uv+radius))+highlight(sampleScene(uv-radius))
+            +highlight(sampleScene(uv+radius*vec2(-1.,1.)))
+            +highlight(sampleScene(uv+radius*vec2(1.,-1.))))*.10;
      }
    }
    base*=grade;
    float light=luma(base);
    base+=base*(light-.35)*contrast*(1.-light);
    vec3 finished=base+(1.-base)*glow*bloom;
-   finished+=vec3(dither(gl_FragCoord.xy))*smoothstep(.005,.06,light);
-   outputColor=vec4(clamp(finished,0.,1.),1.);
+   if(ppOutputMode==3)finished+=max(source-1.,vec3(0.))*grade;
+   outputColor=vec4(ppOutputColor(finished),1.);
  }`;
 
  // Exposure, temperature, bloom and contrast are bounded per material.
@@ -109,7 +114,7 @@
   'shader-space-planes':  [2,0,.32,.45,.27,.008,0,.39],
   'shader-space-ring':    [2,0,.56,.32,.24,.03,.16,.42],
   'shader-bulb-atlas':    [2,.003,.88,.42,.26,.04,.08,.34],
-  'shader-club-fog':      [2,.006,1.12,.75,.42,.018,.46,.23],
+  'shader-club-fog':      [2,.006,1.12,.75,.42,.018,0,.23],
   'shader-octogram':      [2,.008,.95,.64,.28,.014,.28,.28],
   'shader-menger':        [3,.002,.55,.6,.085,.012,0,.72],
   'shader-opal':          [0,.001,1.6,.65,.21,.025,.19,.60],
@@ -157,6 +162,7 @@
  const compositeHDR=`#version 300 es
  precision highp float;
  precision highp sampler2D;
+ ${outputGLSL}
  uniform sampler2D scene,nearGlow,mediumGlow,farGlow,haze;
  uniform vec4 lens;
  uniform vec2 scatter;
@@ -207,9 +213,13 @@
   vec3 wide=texture(farGlow,uv).rgb*.56+texture(haze,uv).rgb*.44;
   vec3 glow=texture(nearGlow,uv).rgb*.28+texture(mediumGlow,uv).rgb*.34+wide*.38;
   vec3 bleed=vec3(1.,.20,.045)*dot(wide,vec3(.42,.46,.12))*scatter.y;
-  vec3 color=displayColor(c+glow*scatter.x+bleed);
-  float noise=fract(52.9829189*fract(dot(gl_FragCoord.xy,vec2(.06711056,.00583715))))-.5;
-  result=vec4(color+noise/255.,1.);
+  vec3 radiance=c+glow*scatter.x+bleed;
+  vec3 color=displayColor(radiance);
+  if(ppOutputMode==3){
+   float peak=max(radiance.r,max(radiance.g,radiance.b));
+   color*=1.+.55*max(peak-1.,0.)/(1.+peak);
+  }
+  result=vec4(ppOutputColor(color),1.);
  }`;
 
  function makeLens(surface){
@@ -223,7 +233,7 @@
   }
   const uniforms=(program,keys)=>Object.fromEntries(keys.map(k=>[k,gl.getUniformLocation(program,k)]));
   const down=uniforms(reduce,['src','size','threshold','diffraction','streak']);
-  const up=uniforms(compose,['scene','nearGlow','mediumGlow','farGlow','haze','lens','scatter','useDepth']);
+  const up=uniforms(compose,['scene','nearGlow','mediumGlow','farGlow','haze','lens','scatter','useDepth','ppOutputMode']);
   const layers=['scene','nearGlow','mediumGlow','farGlow','haze'].map(key=>{
    const texture=gl.createTexture();
    gl.bindTexture(gl.TEXTURE_2D,texture);
@@ -293,7 +303,7 @@
   gl.useProgram(fx.reduce);
   gl.activeTexture(gl.TEXTURE0+7);
   if(!fx.samplersReady)gl.uniform1i(down.src,7);
-  const flare=name==='shader-club-fog'||name==='shader-laser';
+  const flare=name==='shader-laser';
   gl.uniform1f(down.streak,flare?1.6+clamp(a.stereo?.width??0):0);
   // Only the two broadest glow layers are eligible for one frame of reuse.
   // Never borrow another model's light, even on the shared transition device.
@@ -324,6 +334,8 @@
    gl.activeTexture(gl.TEXTURE0+7+i);
    gl.bindTexture(gl.TEXTURE_2D,layers[i].texture);
   }
+  gl.uniform1i(up.ppOutputMode,surface.output);
+  if(gl.canvas){gl.canvas.colorInternal='RGBA16F';gl.canvas.colorCurve='optical';}
   gl.uniform1i(up.useDepth,curve===0||curve===3?1:0);
   gl.uniform4f(up.lens,curve,warp,color*(1+.23*fx.pulse),blur);
   gl.uniform2f(up.scatter,bloom*(1+.18*fx.pulse),red);
@@ -357,7 +369,7 @@
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
-  const uniforms=Object.fromEntries(['scene','quality','grade','bloom','contrast']
+  const uniforms=Object.fromEntries(['scene','quality','grade','bloom','contrast','ppOutputMode']
    .map(name=>[name,gl.getUniformLocation(program,name)]));
   return {program,texture,framebuffer,uniforms,width:0,height:0};
  }
@@ -386,7 +398,13 @@
  };
  window.drawFinishedShader=(surface,width,height,a,name)=>{
   const {gl}=surface;
-  const drawScene=()=>surface.renderScene?surface.renderScene():gl.drawArrays(gl.TRIANGLES,0,3);
+  if(surface.outputMode==null)surface.output=window.StageColor?.configure(gl,a,width,height)??1;
+  if(gl.canvas){gl.canvas.colorInternal='fragment';gl.canvas.colorCurve='display';}
+  const drawScene=(direct=false)=>{
+   if(direct&&surface.outputMode!=null)gl.uniform1i(surface.outputMode,surface.output);
+   else if(direct&&gl.canvas)gl.canvas.colorCurve='native';
+   if(surface.renderScene)surface.renderScene();else gl.drawArrays(gl.TRIANGLES,0,3);
+  };
   const quality=a?.shaderTier??3;
   const pool=surface.pool??surface,profile=lenses[name];
   const useLens=profile&&quality>=3;
@@ -399,14 +417,14 @@
     lens.idle=useLens?0:(lens.idle||0)+1;
     if(lens.idle>60)releaseLens(gl,pool);
    }
-   if(finish&&finish.width*finish.height*(finish.depth?6:4)>threshold){
+   if(finish&&finish.width*finish.height*((finish.float?8:4)+(finish.depth?2:0))>threshold){
     finish.idle=useFinish?0:(finish.idle||0)+1;
     if(finish.idle>60)releaseFinish(gl,pool);
    }
   }
-  if(quality===0){drawScene();return;}
+  if(quality===0){drawScene(true);return;}
   if(profile&&quality>=3&&drawLens(surface,width,height,a,name,profile,drawScene))return;
-  if(profile&&(profile[0]!==2||name.startsWith('shader-space-'))){drawScene();return;}
+  if(profile&&(profile[0]!==2||name.startsWith('shader-space-'))){drawScene(true);return;}
   const finishUnit=gl.TEXTURE0+7;
   if(pool.finish===undefined){
    gl.activeTexture(finishUnit);
@@ -414,13 +432,17 @@
    gl.activeTexture(gl.TEXTURE0);
   }
   const finish=pool.finish;
-  if(!finish){drawScene();return;}
+  if(!finish){drawScene(true);return;}
   const {program,texture,framebuffer}=finish;
   gl.bindFramebuffer(gl.FRAMEBUFFER,framebuffer);
-  if(width!==finish.width||height!==finish.height){
+  const wantFloat=quality>=2&&surface.output!==4&&!finish.rejected&&
+   (!a?.renderBudgetBytes||width*height*32<=a.renderBudgetBytes)&&
+   (finish.supported??=!!gl.getExtension('EXT_color_buffer_float'));
+  if(width!==finish.width||height!==finish.height||wantFloat!==finish.float){
    gl.activeTexture(finishUnit);
    gl.bindTexture(gl.TEXTURE_2D,texture);
-   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,width,height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+   finish.float=wantFloat;
+   gl.texImage2D(gl.TEXTURE_2D,0,wantFloat?gl.RGBA16F:gl.RGBA8,width,height,0,gl.RGBA,wantFloat?gl.HALF_FLOAT:gl.UNSIGNED_BYTE,null);
    gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,texture,0);
    if(surface.needsDepth){
     finish.depth??=gl.createRenderbuffer();
@@ -428,13 +450,17 @@
     gl.renderbufferStorage(gl.RENDERBUFFER,surface.depthFormat??gl.DEPTH_COMPONENT16,width,height);
     gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,finish.depth);
    }
+   if(wantFloat&&gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE){
+    finish.rejected=true;finish.float=false;
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,width,height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+   }
    gl.activeTexture(gl.TEXTURE0);
    if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE){
     gl.bindFramebuffer(gl.FRAMEBUFFER,null);
     if(finish.depth)gl.deleteRenderbuffer(finish.depth);
     gl.deleteFramebuffer(framebuffer);gl.deleteTexture(texture);gl.deleteProgram(program);
     pool.finish=null;
-    drawScene();
+    drawScene(true);
     return;
    }
    finish.width=width;finish.height=height;
@@ -446,6 +472,8 @@
    gl.uniform1i(finish.uniforms.scene,7);
    finish.samplerReady=true;
   }
+  gl.uniform1i(finish.uniforms.ppOutputMode,surface.output);
+  if(gl.canvas){gl.canvas.colorInternal=finish.float?'RGBA16F':'RGBA8';gl.canvas.colorCurve='grade';}
   setLook(gl,finish,a,name,quality,surface.pool?surface:finish);
   gl.activeTexture(finishUnit);
   gl.bindTexture(gl.TEXTURE_2D,texture);

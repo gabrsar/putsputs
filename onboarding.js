@@ -7,11 +7,11 @@ const labVisit=labId.test(params.get('lab')||'')||labId.test((params.get('preset
 const sharedJourney=(params.has('preset')&&['1','quick'].includes(params.get('controls')))||params.get('preset')==='reprise'||params.get('preset')==='aurum-vivo'||params.get('preset')==='travessia'||params.get('preset')==='shader-saturn'||
  (params.get('preset')==='vfd'&&(params.has('vfd-model')||params.has('vfd-camera')))||
  (params.get('preset')==='relativistic-odyssey'&&/^(?:[0-9]|1[0-5])$/.test(params.get('odyssey-model')));
-const syntheticDefault=location.origin==='http://localhost:7777'&&params.get('audio')!=='auto';
+const localPreview=location.origin==='http://localhost:7777'&&params.get('audio')!=='auto';
 const api=window.PutsOnboarding={
- track:'pulso-v11',offset:0,firstVisit:!seen,syntheticDefault,
+ track:'pulso-v11',offset:0,firstVisit:!seen,localPreview,
  openingVisual:'file:presets/asas-de-luz.js',
- active:params.get('intro')==='1'||(!syntheticDefault&&!seen&&!labVisit&&!sharedJourney)
+ active:params.get('intro')==='1'||(!localPreview&&!seen&&!labVisit&&!sharedJourney)
 };
 const terrain='file:presets/terrain-history.js',vfd='file:presets/vfd.js';
 api.homeVisual=terrain;
@@ -180,6 +180,7 @@ if(!api.active)return;
 presetLibrary.hold();
 const t=(source,values)=>PutsI18n.t(source,values);
 const alternate='neon-128';
+const touch=matchMedia('(pointer: coarse)').matches;
 const panel=document.createElement('section');
 panel.id='intro-panel';
 panel.setAttribute('data-i18n-ignore','');
@@ -210,12 +211,16 @@ panel.innerHTML=`
  </svg>
  <div id="intro-guide" aria-live="polite">
   <h2></h2>
+  <img id="intro-big-screen" width="768" height="432" decoding="async" fetchpriority="low" alt="">
   <span id="intro-done"></span>
+  <span id="intro-mobile-note"></span>
   <button id="intro-more">${t('Como o som vira imagem?')}</button>
  </div>
  <button id="intro-skip">${t('Pular')}</button>`;
 document.body.append(panel);
 const start=$('intro-start'),guide=$('intro-guide'),done=$('intro-done'),more=$('intro-more');
+const bigScreen=$('intro-big-screen');
+bigScreen.onerror=()=>{bigScreen.hidden=true;};
 const song=document.querySelector('[data-sample-key="'+alternate+'"]');
 song.classList.add('intro-sample');
 const arrow=$('intro-arrow'),shade=$('intro-shade');
@@ -268,7 +273,7 @@ const welcome=$('intro-welcome'),cta=start.querySelector('small'),label=cta.quer
 const sparks=$('intro-sparks'),ink=sparks.getContext('2d');
 let sparkTime=0,halfWidth=0,halfHeight=0;
 const sizeSparks=new ResizeObserver(()=>{
- const scale=Math.min(2,devicePixelRatio);
+ const scale=Math.min(touch?1.25:2,devicePixelRatio);
  halfWidth=cta.offsetWidth/2;
  halfHeight=cta.offsetHeight/2;
  // Leave room for the longer label so expansion doesn't reset the canvas every frame.
@@ -285,7 +290,7 @@ function attract(dt,heat){
  ink.clearRect(-halfWidth-180,-halfHeight-74,2*halfWidth+360,2*halfHeight+148);
  ink.lineCap='round';
  const pulse=.5+.5*Math.sin(sparkTime*8);
- for(let i=0;i<96;i++){
+ for(let i=0;i<(touch?48:96);i++){
   const t=(i*.618034+sparkTime*(.72+(i%9)*.068))%1;
   const a=i*2.39996+(i%2?1:-1)*(.86*t+.2*t*t);
   const x=Math.cos(a),y=Math.sin(a);
@@ -502,21 +507,27 @@ function playDemo(){
 const titles={visual:'Troca de visual com as setas',music:'Escolhe a música aqui'};
 let retry=false,attempts=0;
 function renderIntro(){
+ if(stage==='done'){
+  bigScreen.alt=t('No sofá, dois amigos conversam e uma amiga olha para as ondas de luz do PutsPuts na TV à frente.');
+  done.textContent=t('Agora é só curtir.');
+  $('intro-mobile-note').textContent=t('Isso é só um gostinho. O PutsPuts brilha mesmo no computador, em tela grande ou num projetor.');
+  more.textContent=t('Como o som vira imagem?');
+  return;
+ }
  const headline=PutsI18n.introHeadline(),emphasis=document.createElement('strong');
  emphasis.textContent=headline.emphasis;
  $('intro-question').replaceChildren(headline.before,emphasis,headline.after);
- const action=t(retry?'Tentar de novo':attempts===2?'Sim… é só clicar aqui.':'Começar');
+ const hint=touch?'Sim… é só tocar aqui.':'Sim… é só clicar aqui.';
+ const action=t(retry?'Tentar de novo':attempts===2?hint:'Começar');
  label.textContent=action;
  start.setAttribute('aria-label',headline.label+' '+action);
  sound.querySelector('span').textContent=t('Ligar som');
  $('intro-skip').textContent=t('Pular');
- more.textContent=t('Como o som vira imagem?');
  guide.querySelector('h2').textContent=t(titles[stage]||'');
  if(stage==='choose')for(const [id,label] of sourceNotes){
   const note=$('intro-note-'+id);
   if(note)note.firstElementChild.textContent=t(label);
  }
- if(stage==='done')done.textContent=t('Agora é só curtir.');
  if(targets.length)point();
 }
 renderIntro();
@@ -631,7 +642,8 @@ function point(){
  guide.style.left=center+'px';
  const down=top>innerHeight-bottom,sign=down?1:-1;
  const y=down?top-6:bottom+6;
- const gap=Math.max(10,Math.min(88,(down?y:innerHeight-y)-guide.offsetHeight-10));
+ const reach=touch?Math.min(88,Math.max(56,innerHeight*.1)):88;
+ const gap=Math.max(10,Math.min(reach,(down?y:innerHeight-y)-guide.offsetHeight-10));
  const guideTop=down?y-gap-guide.offsetHeight:y+gap;
  guide.style.top=guideTop+'px';
  shade.style.setProperty('--guide-center',center+'px '+(guideTop+guide.offsetHeight/2)+'px');
@@ -739,6 +751,8 @@ function show(step){
   shade.animate([{opacity:0},{opacity:1}],{duration:650,easing:'ease-in-out'});
  }
  if(step==='choose'){
+  // Fetch only on small touchscreens, while the listener picks the music.
+  if(touch&&Math.min(innerWidth,innerHeight)<=900&&!bigScreen.src)bigScreen.src='assets/intro-big-screen.webp';
   presetLibrary.prepareCue(finalVisual);
   if(previous!=='choose')mountSourceNotes();
   sourceLayout.scrollTop=0;
@@ -804,7 +818,7 @@ function finish(skipped=false){
  }else{
   shade.hidden=true;
   panel.replaceChildren(guide);
-  done.textContent=t('Agora é só curtir.');
+  renderIntro();
   const hidden=reducedMotion.matches?{opacity:0}:{opacity:0,filter:'blur(8px)',scale:'.96'};
   const visible={opacity:1,filter:'blur(0px)',scale:'1'};
   const notice=guide.animate([
@@ -902,6 +916,6 @@ setTimeout(()=>{
  if(stage!=='welcome'||!api.active)return;
  start.hidden=sparks.hidden=false;
  if(document.activeElement===document.body)start.focus({preventScroll:true});
-},1000);
+},touch?350:1000);
 });
 })();
