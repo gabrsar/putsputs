@@ -13,7 +13,7 @@ const zen='?preset=zen-string-spiral&visual-speed=1&visual-brightness=1&render-q
   const errors=[];
   page.on('pageerror',err=>errors.push(err.message));
   await page.context().addCookies([{name:'putsputs-intro-v1',value:'done',url}]);
-  await page.addInitScript(()=>localStorage.setItem('putsputs-analytics','no'));
+  await page.addInitScript(()=>{localStorage.setItem('putsputs-short-links','off');localStorage.setItem('putsputs-analytics','no')});
   const ready=key=>page.waitForFunction(key=>typeof drawCode==='function'&&drawCode.analyticsPreset===key&&
     a.presetParams&&(!state.stageShader?.offscreen||state.stageShader.completed>=2),key);
   const sheet='file:presets/zen-string-spiral.frag';

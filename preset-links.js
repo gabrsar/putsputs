@@ -28,21 +28,37 @@
  const settings=['visual-speed','visual-brightness','render-quality','preset-seed'];
  const buttons=[$('share-current'),$('share-visual')].filter(Boolean);
  let current=null,resetTimer;
+ const codec=window.PutsLinkCode;
+ const readAddress=()=>codec?.read()??new URL(location.href);
+ const toggle=$('short-links'),preference='putsputs-short-links';
+ let shorten=true;
+ try{shorten=localStorage.getItem(preference)!=='off';}catch{}
+ const display=url=>shorten&&codec?codec.compact(url):url;
+ if(toggle){
+  toggle.checked=shorten;
+  toggle.addEventListener('change',()=>{
+   shorten=toggle.checked;
+   try{localStorage.setItem(preference,shorten?'on':'off');}catch{}
+   // Only change the representation. Keep the playing scene and pending edits.
+   if(current&&!window.PutsOnboarding?.active)sync();
+   else updateAddress(readAddress());
+  });
+ }
  // Keep the incoming sample while the player checks for a saved session.
- let sampleKey=new URL(location.href).searchParams.get('track');
- const readKey=()=>{
-  const params=new URL(location.href).searchParams,key=params.get('preset');
+ let sampleKey=readAddress().searchParams.get('track');
+ const readKey=(params=readAddress().searchParams)=>{
+  const key=params.get('preset');
   if(key==='motion-study-04'||(key==='motion-studies'&&/^0?4$/.test(params.get('study'))))return 'cosmic-pop';
   return key;
  };
  const read=()=>byKey.get(readKey())||null;
  const legacyLook=()=>{
-  const key=readKey(),model=new URL(location.href).searchParams.get('fractal-model');
-  const plate=key==='vfd'?new URL(location.href).searchParams.get('vfd-model'):key?.startsWith('vfd-')?key.slice(4):null;
+  const params=readAddress().searchParams,key=readKey(params),model=params.get('fractal-model');
+  const plate=key==='vfd'?params.get('vfd-model'):key?.startsWith('vfd-')?key.slice(4):null;
   const tube=plate?tubes.indexOf(window.PutsVFD?.canonicalModel(plate)):-1;
   if(tube>=0)return tube;
   if(key==='shader-club-fog'){
-   const raw=new URL(location.href).searchParams.get('laser-model'),value=Number(raw);
+   const raw=params.get('laser-model'),value=Number(raw);
    if(/^(0|[1-9]\d{0,7})$/.test(raw)&&value<2**24){
     const exclusive=[24|8128|4194304|8388608,57344,196608,786432,3145728];
     if(exclusive.every(mask=>{const bits=value&mask;return !(bits&(bits-1));}))return value;
@@ -50,38 +66,38 @@
    return undefined;
   }
   if(key==='pipes'){
-   const finish=new URL(location.href).searchParams.get('pipes-model');
+   const finish=params.get('pipes-model');
    return /^[0-2]$/.test(finish)?Number(finish):null;
   }
   if(key==='osc-afterimage'){
-   const mode=new URL(location.href).searchParams.get('osc-model');
+   const mode=params.get('osc-model');
    return /^[0-2]$/.test(mode)?Number(mode):null;
   }
   if(key==='fenolite'){
-   const model=new URL(location.href).searchParams.get('led-model');
+   const model=params.get('led-model');
    return tubes.indexOf(window.PutsVFD.ledModels[/^[0-3]$/.test(model)?Number(model):0]);
   }
   if(key==='antese'){
-   const mode=new URL(location.href).searchParams.get('antese-model');
+   const mode=params.get('antese-model');
    return /^(?:[0-9]|1[0-5])$/.test(mode)?Number(mode):0;
   }
   if(key?.startsWith('pista-')){
-   const mode=new URL(location.href).searchParams.get('pista-model');
+   const mode=params.get('pista-model');
    return /^[0-3]$/.test(mode)||(key==='pista-febre'&&mode==='4')?Number(mode):0;
   }
   if(key==='reator'){
-   const mode=new URL(location.href).searchParams.get('reator-model');
+   const mode=params.get('reator-model');
    if(mode===null)return 0;
    return /^(?:[01349]|1[1245])$/.test(mode)?Number(mode):1;
   }
-  if(key==='permanent-points')return new URL(location.href).searchParams.get('points-model')==='1'?1:0;
+  if(key==='permanent-points')return params.get('points-model')==='1'?1:0;
   if(key==='spectral-weave-lateral')return 32;
   if(key==='spectral-weave'){
-   const raw=new URL(location.href).searchParams.get('weave-model'),value=Number(raw);
+   const raw=params.get('weave-model'),value=Number(raw);
    if(/^(0|[1-9]\d?)$/.test(raw)&&value<64&&((value&33)!==33)&&[0,4,8,16].includes(value&28))return value;
   }
   if(key==='relativistic-odyssey'){
-   const journey=new URL(location.href).searchParams.get('odyssey-model');
+   const journey=params.get('odyssey-model');
    if(/^(?:[0-9]|1[0-5])$/.test(journey))return Number(journey);
   }
   if(oldMoGraph.includes(key)){
@@ -89,7 +105,7 @@
    return index===0?0:1<<(index+4);
   }
   if(key==='mograph'){
-   const raw=new URL(location.href).searchParams.get('mog-model'),value=Number(raw);
+   const raw=params.get('mog-model'),value=Number(raw);
    if(/^(0|[1-9]\d{0,5})$/.test(raw)&&value<524288&&[4064|262144,14,12288,49152].every(mask=>{
     const group=value&mask;return !(group&(group-1));
    }))return value;
@@ -98,16 +114,16 @@
   if(key==='shader-nebula-mandala')return 1;
   if(key==='shader-fractal-halo')return 2;
   if(key==='shader-nebula-family'){
-   const model=new URL(location.href).searchParams.get('nebula-model');
+   const model=params.get('nebula-model');
    if(/^[0-2]$/.test(model))return Number(model);
   }
   if(key==='zen-line-studies')return 2;
   if(key==='mandelbrot-dive'){
-   const dive=new URL(location.href).searchParams.get('dive-model');
+   const dive=params.get('dive-model');
    if(dive==='0'||dive==='1'||dive==='2')return Number(dive);
   }
   if(key==='arrays'){
-   const flags=new URL(location.href).searchParams.get('array-model');
+   const flags=params.get('array-model');
    const value=Number(flags);
    if(/^(0|[1-9]\d{0,5})$/.test(flags)&&value<262144&&[63,448,3584].every(mask=>{
     const group=value&mask;return !(group&(group-1));
@@ -115,39 +131,38 @@
   }
   if(key==='motion-study-03')return 4;
   if(key==='shader-nebula-drift'){
-   const drift=new URL(location.href).searchParams.get('drift-model');
+   const drift=params.get('drift-model');
    if(/^[0246]$/.test(drift))return Number(drift);
   }
   if(key==='doom-fire')return 64;
   if(key==='fire-pilot')return 128;
   if(key==='shader-fire'){
-   const raw=new URL(location.href).searchParams.get('fire-model'),value=Number(raw);
+   const raw=params.get('fire-model'),value=Number(raw);
    const simulation=value&~(4|8);
    if(/^(0|[1-9]\d{0,2})$/.test(raw)&&[0,1,2,64,128].includes(simulation)&&(value&12)!==12)return value;
   }
   if(key==='motion-study-15'){
-   const params=new URL(location.href).searchParams;
    const model=params.get('bridge-model')??params.get('variant');
    return /^[1245]$/.test(model)?1:0;
   }
   if(key==='motion-studies'){
-   const study=new URL(location.href).searchParams.get('study');
+   const study=params.get('study');
    if(/^(?:0?[12379]|1[2678]|20|21|23)$/.test(study))return 4; // Retired links open study 05.
    if(/^(?:0?[568]|1[1345]|2[125-7])$/.test(study))return Number(study)-1;
   }
   if(key==='zen-line-atlas'){
-   const drawing=new URL(location.href).searchParams.get('line-model');
+   const drawing=params.get('line-model');
    if(/^(?:[0-35-9]|1[1-6]|2[1-79])$/.test(drawing))return Number(drawing);
   }
   if(key==='zen-harmonics'){
-   const raw=new URL(location.href).searchParams.get('harmonics-model');
+   const raw=params.get('harmonics-model');
    // One silk pattern, optionally combined with the vignette (bit 8).
    if(/^(0|[1-9]\d{0,4})$/.test(raw)){
     const value=Number(raw),pattern=value&~256;
     if([0,1,2,4,8,16,32,512,1024,2048,4096,8192,16384].includes(pattern))return value;
    }
   }
-  const variant=new URL(location.href).searchParams.get('zen-model');
+  const variant=params.get('zen-model');
   if(key==='zen-string-spiral'&&/^[0-9]{1,7}$/.test(variant)&&Number(variant)<2**23){
    const drawing=Number(variant)&131071;
    if(drawing<=65535||(drawing&~240)===65536)return Number(variant);
@@ -159,7 +174,7 @@
   return ({'fractal-mandelbrot':4,'shader-tunnel':2048|240,'handdrawn-rhythm':1,'wireframe-sphere':0,'wireframe-torus':4,'wireframe-cube':8})[key];
  };
  function restoreSettings(){
-  const params=new URL(location.href).searchParams;
+  const params=readAddress().searchParams;
   if(typeof PresetSettings!=='undefined')PresetSettings.restoreLink?.(read(),params,legacyLook());
   for(const id of settings){
    const field=$(id),value=params.get(id);
@@ -170,7 +185,7 @@
   }
  }
  function sampleAddress(){
-  const url=new URL(location.href);
+  const url=readAddress();
   if(sampleKey&&Object.hasOwn(window.PutsTracks||{},sampleKey))url.searchParams.set('track',sampleKey);
   else url.searchParams.delete('track');
   return url;
@@ -270,7 +285,7 @@
   if(key==='fractal-julia'&&Number.isInteger(model))url.searchParams.set('fractal-model',model);
   else url.searchParams.delete('fractal-model');
   for(const name of [...url.searchParams.keys()]){
-   if(name.startsWith('uniform-')||name.startsWith('adjust-')||name.startsWith('dither-')||
+   if((key!=='reprise'&&name.startsWith('reprise-'))||name.startsWith('uniform-')||name.startsWith('adjust-')||name.startsWith('dither-')||
       ['variant','stage-style','stage-intensity','stage-palette','stage-tint','stage-tempo','stage-lighting'].includes(name))
     url.searchParams.delete(name);
   }
@@ -289,17 +304,29 @@
   if(window.PutsOnboarding?.active)return;
   // Wait for the renderer to resolve Antese's link or saved palette.
   if(byValue.get(current)==='antese'&&typeof PresetSettings!=='undefined'&&PresetSettings.antesePalette===undefined)return;
-  updateAddress(address());
+  return updateAddress(address());
+ }
+ function updateReprise(state){
+  if(byValue.get(current)!=='reprise'||window.PutsOnboarding?.active)return false;
+  const url=readAddress(),params=url.searchParams,prefix='reprise-';
+  for(const name of [...params.keys()]){
+   if(name.startsWith(prefix)&&name!=='reprise-exit'&&state[name.slice(prefix.length)]==null)params.delete(name);
+  }
+  for(const [key,value] of Object.entries(state))if(value!=null)params.set(prefix+key,value);
+  updateAddress(url);
+  return true;
  }
  function updateAddress(url){
   // Shuffle and arrows update in place without flooding browser Back history.
-  if(url.href!==location.href)history.replaceState(history.state,'',url.href);
+  const shown=display(url);
+  if(shown.href!==location.href)history.replaceState(history.state,'',shown.href);
   const label=url.searchParams.has('track')?'Compartilhar visual e música de amostra':'Compartilhar visual';
   for(const button of buttons){
    button.disabled=!byValue.has(current);
    button.title=button.disabled?'Escolha um visual integrado para compartilhar.':label;
    button.ariaLabel=label;
   }
+  return shown.href;
  }
  function status(text){
   if($('share-status'))$('share-status').textContent=text;
@@ -309,8 +336,7 @@
  }
  async function share(){
   if(!byValue.has(current))return;
-  sync();
-  const url=address().href,sharedVisual=current;
+  const url=sync()??display(address()).href,sharedVisual=current;
   const entry=window.presetLibrary.entries({includeMerged:true}).find(item=>item.value===current);
   if(navigator.share){
    try{await navigator.share({title:entry?.name||'putsputs',url});window.putsMetrics?.share(sharedVisual,'shared');return;}
@@ -341,10 +367,11 @@
  $('new-seed')?.addEventListener('click',()=>{if(current)sync();});
  window.addEventListener('popstate',()=>{
   const value=read();if(!value)return;
+  sampleKey=readAddress().searchParams.get('track');
   restoreSettings();
   $('visual-speed').oninput?.();$('visual-brightness').oninput?.();
   window.presetLibrary.hold();window.presetLibrary.load(value,{selectionKind:'link',requestedModel:legacyLook()});
  });
  const initialPreset=read();
- window.PresetLinks={initialPreset,initialModel:initialPreset?legacyLook():undefined,restoreSettings,share};
+ window.PresetLinks={initialPreset,initialModel:initialPreset?legacyLook():undefined,restoreSettings,share,updateReprise};
 })();

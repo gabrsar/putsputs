@@ -3,7 +3,7 @@
   const trackKeys = Object.keys(tracks);
   const layers = new Map();
   const lastStarts = new Map();
-  const params = new URLSearchParams(location.search);
+  const params = window.PutsLinkCode?.read().searchParams??new URLSearchParams(location.search);
   const localPreview = window.PutsOnboarding?.localPreview && !window.PutsOnboarding.active;
   const openingTrack = window.PutsOnboarding?.track;
   const repriseTrack = 'visual-huricane'; // See Your Music - Demo

@@ -74,7 +74,8 @@
   }
 
   // Only fixed categories and public preset paths cross this boundary.
-  const entry = /[?&]lab=/.test(location.search) ? 'lab' : /[?&]preset=/.test(location.search) ? 'preset' : 'home';
+  const directRoute=window.PutsLinkCode?.read().searchParams??new URL(location.href).searchParams;
+  const entry = directRoute.has('lab') ? 'lab' : directRoute.has('preset') ? 'preset' : 'home';
   const errors = new Map();
   let requested,startedAt;
   let errorCount=0, visual='custom', exposure, ready=false, live=false;
@@ -242,7 +243,7 @@
       let disposed=false;
       return {
         frame(v,a){if(!disposed&&reprise)try{reprise.frame(v,a);}catch{}},
-        action(id,v){if(!disposed&&reprise)try{reprise.action(id,v);}catch{}},
+        action(id,v,start){if(!disposed&&reprise)try{reprise.action(id,v,start);}catch{}},
         dispose(){disposed=true;}
       };
     },
@@ -261,14 +262,136 @@
   const regionOf=probe=>probe?.lo>0&&probe.hi>=probe.lo?
     regions[probe.lo*probe.hi<250**2?0:probe.lo*probe.hi<2048**2?1:2]:'other';
 
+  const pulseLink=Object.entries({preset:'reprise','visual-speed':'1','visual-brightness':'1','render-quality':'auto',
+    'preset-seed':'1337',track:'pulso-v11','reprise-tab':'pista','reprise-view':'full','stage-style':'0',
+    'stage-palette':'original','stage-lighting':'normal','stage-tempo':'1'})
+    .every(([key,value])=>directRoute.get(key)===value);
+  function performanceBands(ms,count,reduced,manual){
+    return {fps_band:ms<2000?'short':count*1000<30*ms?'low':count*1000<55*ms?'medium':'high',
+      quality_band:manual>count/2?'manual':reduced>count/2?'reduced':reduced?'mixed':'stable'};
+  }
   function openReprise(origin){
+    const entryView=origin==='link'&&!seenReprise&&pulseLink?'pulse_full':'other';
     const visited=new Set(),features=new Set(),issues=new Map();
     let last,chapter,chapterStart=0,activeMs=0,frames=0,adapted=0,manual=0;
     let voluntary=false,term,hover,hoverAt,lane,probe,pending;
     let effect=false,compared=false,fault;
-    const send=(event,fields)=>emit('reprise_'+event,{visual_id:'reprise',chapter_id:chapter||'loading',...fields});
+    const send=(event,fields)=>emit('reprise_'+event,{visual_id:'reprise',chapter_id:chapter||'loading',entry_view:entryView,...(mode?{route_mode:mode}:{}),...fields});
     const available=()=>!document.hidden&&focused&&!library?.open&&!window.PutsOnboarding?.active;
-    const closeChapter=()=>{if(chapter)send('chapter_end',{active_seconds:seconds(activeMs-chapterStart)});};
+    // Only categorical state leaves this visit. Local media times are used to
+    // confirm progress and seeks, never as event parameters.
+    const opened=performance.now(),milestones=new Set(),unresolved=new Set();
+    let mode,modeOrigin,modeStart,modeFrames,modeReduced,modeManual,routeTime,routePin;
+    let transport,track,position,audioKind,request,readyProfile,readyChapter;
+    let step=0,explored=false,firstManual=false,chapterUsed=false;
+    function milestone(result,fields={}){
+      if(milestones.has(result))return;
+      milestones.add(result);
+      send('milestone',{result,wait_ms:Math.round(activeMs),...fields});
+    }
+    // A closed, ordered funnel. Count at most once per visit, even across
+    // multiple route entries. A new exposure starts a separate funnel.
+    const steps=['motion','graph','pin','played','other_chapter'];
+    function advance(result){
+      if(steps[step]===result){
+        step++;
+        send('step',{result,wait_ms:Math.round(activeMs)});
+      }
+    }
+    function closeMode(){
+      if(!mode)return;
+      const ms=activeMs-modeStart;
+      send('mode_end',{active_seconds:seconds(ms),...performanceBands(ms,modeFrames,modeReduced,modeManual)});
+      mode=routeTime=routePin=undefined;
+    }
+    function observeMode(v){
+      const r=v.route;
+      if(!r?.model?.runs?.length){closeMode();return;}
+      if(r.full!==!!v.routeFull)return;
+      const next=r.full?'full':r.split?'split':'graph';
+      if(next!==mode){
+        flush();closeMode();
+        mode=next;
+        modeStart=activeMs;
+        modeFrames=modeReduced=modeManual=0;
+        send('mode',{action_kind:modeOrigin||'automatic'});
+        if(mode!=='full'&&modeOrigin==='manual')advance('graph');
+        modeOrigin=undefined;
+      }
+      if(routeTime!=null&&r.time>routeTime&&r.time-routeTime<.5&&
+         (!v.url||window.avsPlayer?.isPlaying)&&!window.avsPlayer?.visualPaused){
+        milestone('route_motion');
+        if(mode==='full')advance('motion');
+      }
+      routeTime=r.time;
+      routePin=r.pin;
+    }
+    function recovered(code){
+      if(unresolved.delete(code))send('recovery',{error_code:code});
+    }
+    function finishRequest(result){
+      if(!request)return;
+      const {feature,at,from,selected,view}=request;
+      request=undefined;
+      send('playback',{feature_id:feature,chapter_id:from,route_mode:view,result,wait_ms:Math.round(performance.now()-at)});
+      if(result==='seeked'||result==='started'){
+        recovered('playback');
+        if(selected)advance('played');
+      }else if(result==='failed'||result==='timeout')issue('playback');
+    }
+    function observePlayback(now){
+      const player=window.avsPlayer;
+      if(!player)return;
+      const media=player.sequenceTrack,t=media?.currentTime;
+      const kind=kinds.has(player.audioKind)?player.audioKind:player.audioKind==='preview'?'preview':'unknown';
+      const state=player.isPlaying?'playing':player.isPaused?'paused':player.isMuted?'muted':'idle';
+      const change=audioKind!==kind||track!==media;
+      if(change||transport!==state){
+        const result=change&&audioKind?'source':state==='playing'&&transport==='paused'?'resume':state;
+        send('transport',{audio_kind:kind,result,play_state:state});
+      }else if(media?.loop&&state==='playing'&&!request&&!media.seeking&&
+               position>media.duration-.5&&t<.5&&position>t){
+        send('transport',{audio_kind:kind,result:'loop',play_state:state});
+      }
+      audioKind=kind;transport=state;position=t;track=media;
+      if(!request)return;
+      if(request.track&&media&&request.track!==media)return finishRequest('interrupted');
+      if(media)request.track=media;
+      if(now-request.at>8000)return finishRequest('timeout');
+      if(request.media&&media!==request.media)return finishRequest('interrupted');
+      if(state!=='playing'||!media||media.seeking||media.paused)return;
+      const elapsed=(now-request.at)/1000;
+      if(t>=request.start-.08&&t<=request.start+elapsed+.25){
+        if(request.last!=null&&t>request.last)return finishRequest(request.media?'seeked':'started');
+        request.last=t;
+      }
+    }
+    function pause(){
+      if(!available())return;
+      last=routeTime=undefined;
+      if(transport==='playing'&&window.avsPlayer?.isPaused){
+        finishRequest('interrupted');
+        observePlayback(performance.now());
+      }
+    }
+    function observeContent(v,now){
+      const q=v.profile;
+      if(chapter==='route')observeMode(v);
+      const usable=chapter==='route'?v.route?.model?.runs?.length:q?.rows?.length;
+      if(usable&&chapter&&(readyProfile!==q||readyChapter!==chapter)){
+        readyProfile=q;readyChapter=chapter;
+        send('ready',{wait_ms:Math.round(now-opened)});
+        recovered('analysis');recovered('pcm');
+      }
+      observePlayback(now);
+    }
+    function closeChapter(){
+      closeMode();
+      if(chapter)send('chapter_end',{active_seconds:seconds(activeMs-chapterStart),
+        chapter_use:chapterUsed?'explored':readyChapter?'viewed':'waiting'});
+      chapterUsed=false;
+      readyChapter=modeOrigin=undefined;
+    }
     const flush=()=>{
       if(!pending)return;
       send('action',pending.fields);
@@ -286,6 +409,17 @@
         flush();
       }
       const fields={feature_id:feature,result,action_kind:kind,first_use:features.has(feature)?0:1};
+      if(kind==='manual'&&!firstManual){
+        firstManual=true;
+        milestone('manual',{feature_id:feature});
+      }
+      if(kind==='manual'&&!['controls','escape','chapter','intro','studio','info','stats','route_mode'].includes(feature)){
+        if(readyChapter===chapter&&chapter)chapterUsed=true;
+        if(!explored){
+          explored=true;
+          milestone('explore',{feature_id:feature});
+        }
+      }
       if(!features.size)fields.wait_ms=Math.round(activeMs);
       features.add(feature);
       if(continuous)pending={fields,at:now};
@@ -294,10 +428,10 @@
     function issue(code){
       const now=performance.now();
       if(!available()||now-issues.get(code)<60000)return;
-      issues.set(code,now);
+      issues.set(code,now);unresolved.add(code);
       send('error',{error_code:code});
     }
-    function action(id,v){
+    function action(id,v,start){
       if(!available()||typeof id!=='string')return;
       if(/^error:(analysis|pcm|playback|ineffective)$/.test(id))return issue(id.slice(6));
       if(id.startsWith('term:')){
@@ -307,6 +441,61 @@
       }
       const fx=v.fx||{};
       if(/^(chapter[0134]|intro|stats|studio|info|explain|guide[0-3]|listenMono|listenStereo|escape)$/.test(id))voluntary=true;
+      if(id==='route'){
+        voluntary=true;
+        return use('chapter','route');
+      }
+      if(id==='routeFull'||id==='routeRide'||id==='routeBack'){
+        modeOrigin='manual';
+        return use('route_mode',id==='routeRide'?v.routeDual?'split':'graph':
+          id==='routeBack'?'escape':v.routeFull?'full':'back');
+      }
+      if(id==='routePlot'){
+        const pin=v.route?.pin;
+        if(pin===routePin)return;
+        use('route_part',pin==null?'release':routePin==null?'pin':'change');
+        if(pin!=null)advance('pin');
+        routePin=pin;
+        return;
+      }
+      if(id==='introMove')return use('intro_band','inspect','manual',true);
+      if(id==='lensMove')return use('lens','inspect','manual',true);
+      if(id==='routeMove')return use('route_part','inspect','manual',true);
+      if(id==='routeFollow'||id==='routeDismiss')return use('route_part',id==='routeFollow'?'follow':'dismiss');
+      if(id==='routeLegend')return use('route_legend',['width','attacks','slope'][v.route?.legend]);
+      if(id==='routeUnavailable')return finishRequest('failed');
+      if(id==='routeExample'||id==='routeListen'){
+        if(!Number.isFinite(start)||start<0)return;
+        finishRequest('interrupted');
+        const feature=id==='routeExample'?'route_example':'route_listen';
+        const selected=id==='routeListen'&&v.route?.pin!=null;
+        use(feature,selected?'selected':'request');
+        request={feature,selected,start,view:mode,at:performance.now(),from:'route',
+          media:id==='routeListen'&&v.media===window.avsPlayer?.sequenceTrack?v.media:null};
+        return;
+      }
+      if(/^introBand[0-2]$/.test(id)||id==='introRidge'||id==='introClear')
+        return use('intro_band',!v.introPin?'release':id==='introRidge'?'ridge':regions[+id.at(-1)]);
+      if(/^range[0-2]$/.test(id))return use('region',regions[+id.at(-1)]);
+      if(/^speaker[0-2]$/.test(id))return use('speaker',regions[v.speaker]||'restore');
+      if(/^tempoScale[01]$/.test(id))return use('tempo_scale',v.tempoScale?'linear':'log');
+      if(/^measures[0-2]$/.test(id))return use('metric_group',['levels','energy','stereo'][+id.at(-1)]);
+      if(/^exampleHz[0-3]$/.test(id))return use('tone',['track','1khz','2khz','3khz'][+id.at(-1)]);
+      if(/^preset[0-5]$/.test(id)){
+        if(fx.eq?.some(Boolean))effect=true;
+        return use('eq_profile',id);
+      }
+      if(/^ioBand[0-9]$/.test(id))return use('io_band','eq_'+eqCenters[+id.at(-1)]);
+      switch(id){
+        case 'studioEq':case 'studioPane':case 'studioProfiles':
+          return use('studio_view',({studioEq:'equalizer',studioPane:'effects',studioProfiles:'profiles'})[id]);
+        case 'studioUndo':return use('effects','undo');
+        case 'preventClip':return use('prevent_clip',fx.preventClip?'on':'off');
+        case 'measureIO':return use('measure_io',v.measureIO?'on':'off');
+        case 'qualityDetail':case 'qualityBack':return use('quality_detail',v.qualityDetail?'open':'close');
+        case 'releaseLens':case 'toneLens':return use('lens',v.toneLens?.locked?'lock':'release');
+        case 'sweepSamples':case 'sweepLevels':return use('sweep',id==='sweepSamples'?'samples':'levels','manual',true);
+      }
       if(/^chapter[0134]$/.test(id))return use('chapter',chapters[+id.at(-1)]);
       if(/^guide[0-3]$/.test(id))return use('region',regions[+id.at(-1)+3]);
       if(/^stat([0-9]|1[0-2])$/.test(id))return use('metric',measures[+id.slice(4)]);
@@ -315,7 +504,7 @@
       if(/^axis[0-2]$/.test(id)||id==='scaleExample'||id==='compareAxis')
         return use(id.startsWith('axis')?'scale':'scale_demo',['octaves','linear','bass'][Number(v.axis)]);
       if(/^floor[01]$/.test(id))return use('contrast',v.floor===48?'contrast':'detail');
-      if(/^lane[01][0-3]$/.test(id)||id==='listenMono'||id==='listenStereo'){
+      if(/^lane[01][0-3]$/.test(id)||id==='speakerLeft'||id==='speakerRight'||id==='listenMono'||id==='listenStereo'){
         const selectedLane=v.hoverLane||v.monitor;
         lane=null;
         if(!selectedLane&&!v.pendingStereo&&id.startsWith('lane1')&&v.stereoPoint)
@@ -359,18 +548,23 @@
       }
     }
     function frame(v,a){
-      if(!available()){last=undefined;return;}
+      if(!available()){last=routeTime=hover=undefined;return;}
       const now=performance.now(),dt=now-last;
       last=now;
       if(dt>0&&dt<=1000&&!a.pausedRedraw&&!a.qualitySuspended&&!window.avsPlayer?.visualPaused){
         activeMs+=dt;
         frames++;
+        if(mode){
+          modeFrames++;
+          if(a.qualityReason==='manual')modeManual++;
+          else if(a.renderScale<.9||mode!=='graph'&&v.route?.ride?.quality<2)modeReduced++;
+        }
         if(a.qualityReason==='manual')manual++;
         else if(a.renderScale<.9)adapted++;
       }
       if(pending&&now-pending.at>=400)flush();
       const doc=v.doc;
-      const next=v.page==='anatomy'?chapters[Number(doc?.scene)]:['intro','stats','studio','info'].includes(v.page)?v.page:null;
+      const next=v.page==='anatomy'?chapters[Number(doc?.scene??v.initialScene)]:['intro','stats','studio','info','route'].includes(v.page)?v.page:null;
       const kind=voluntary?'manual':'automatic';
       if(next!==chapter){
         flush();
@@ -380,12 +574,15 @@
         if(chapter){
           send('chapter',{result:visited.has(chapter)?'revisit':'first',action_kind:kind});
           visited.add(chapter);
+          if(chapter!=='route'&&kind==='manual')advance('other_chapter');
         }
       }
       voluntary=false;
+      observeContent(v,now);
       const failure=v.failed?'conversion':
         (v.page==='studio'||v.page==='info')&&!v.url&&!window.avsPlayer?.canAudition?'unavailable':null;
       if(failure&&failure!==fault)issue(failure);
+      if(fault&&!failure&&(v.page==='studio'||v.page==='info'))recovered(fault);
       fault=failure;
       const concept=v.guide?.box?.id;
       if(concept!==term){
@@ -396,7 +593,10 @@
       // in one broad region or channel, never coordinates or measurements.
       const band=v.probe&&!v.probe.locked?regionOf(v.probe):null;
       const channel=lanes.includes(v.hoverLane)?v.hoverLane:null;
-      const target=channel||band;
+      const part=chapter==='route'&&v.route?.preview!=null&&v.route.keyTime==null;
+      const speaker=chapter==='attacks'||chapter==='intro'?regions[v.speakerHover]:null;
+      const intro=chapter==='intro'&&v.hoverBin?'ridge':null;
+      const target=channel||band||(part?'route':speaker||intro);
       if(target!==hover){hover=target;hoverAt=now;}
       if(!channel&&lane){
         if(lane.audible)use('stereo',lanes.includes(v.monitor)?v.monitor:'restore','hover');
@@ -410,22 +610,25 @@
           use(audible?'stereo':'stereo_probe',channel,'hover');
         }
         else if(band&&band!==probe)use('probe',probe=band,'hover');
+        else if(part||speaker||intro){
+          use(part?'route_part':speaker?'speaker':'intro_band',part?'preview':target,'hover');
+          hoverAt=Infinity;
+        }
       }
     }
     function suspend(){
       flush();
-      last=hover=undefined;
+      last=hover=routeTime=undefined;
     }
     function end(result){
-      suspend();closeChapter();
+      suspend();finishRequest('interrupted');closeChapter();
       send('end',{result,active_seconds:seconds(activeMs),
-        fps_band:activeMs<2000?'short':frames*1000<30*activeMs?'low':frames*1000<55*activeMs?'medium':'high',
-        quality_band:manual>frames/2?'manual':adapted>frames/2?'reduced':adapted?'mixed':'stable',
+        ...performanceBands(activeMs,frames,adapted,manual),last_step:steps[step-1]||'none',
         effect_use:compared?'compared':effect?'tried':'none'});
     }
     send('open',{selection_kind:origin,result:seenReprise?'return':'first'});
     seenReprise=true;
-    return {action,frame,use,suspend,end};
+    return {action,frame,use,suspend,end,pause,failed:()=>finishRequest('failed')};
   }
 
   let nextOrigin='initial';
@@ -434,7 +637,10 @@
     event(name,result) {
       if(Object.hasOwn(categories,name)&&categories[name].includes(result))emit(name,{result});
     },
-    failure,
+    failure(code,...args){
+      if(code==='example')reprise?.failed();
+      failure(code,...args);
+    },
     stopped(){endReprise('stopped');endExposure();},
     select(value,origin) {
       if(value===lastSelection && exposure?.value===value)return;
@@ -465,6 +671,7 @@
     paused(kind,start){
       if(document.hidden||!exposure||window.putsMetrics!==metrics)return;
       const now=performance.now();
+      reprise?.pause();
       if(!exposure.tutorial&&!library?.open)quietClock+=now-exposure.last;
       exposure.last=now;
       exposure.lastAudible=false;
@@ -552,6 +759,11 @@
   window.addEventListener?.('unhandledrejection',e=>window.putsMetrics?.failure('promise',undefined,e.reason));
   document.addEventListener('webglcontextlost',()=>window.putsMetrics?.failure('context_lost'),true);
   document.addEventListener('puts-source-panel',e=>{if(e.detail.open)emit('audio_picker_open');});
+  // The player signals a toggle just before finishing a synchronous pause.
+  // Observe its committed state even if playback resumes before another draw.
+  document.addEventListener('puts-playback-toggle',()=>{
+    if(reprise)queueMicrotask(()=>reprise?.pause());
+  });
   document.addEventListener('fullscreenchange',()=>emit('fullscreen_change',{result:document.fullscreenElement?'enter':'exit'}));
   document.addEventListener('puts-mix-changed',()=>emit('mix_change'));
   // Mobile browsers can discard a hidden document without firing pagehide.

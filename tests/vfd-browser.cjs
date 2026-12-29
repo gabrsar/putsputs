@@ -4,6 +4,7 @@ const fs=require('node:fs');
  const browser=await chromium.launch({channel:'chrome',args:['--mute-audio','--enable-gpu','--no-first-run']});
  try{
  const page=await browser.newPage({viewport:{width:1240,height:580}});
+ await page.addInitScript(()=>localStorage.setItem('putsputs-short-links','off'));
  page.on('pageerror',e=>{console.error(e);process.exitCode=1;});
  await page.goto('http://localhost:7777/tests/vfd.html');
  fs.mkdirSync('.dev/vfd',{recursive:true});

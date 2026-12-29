@@ -5,6 +5,7 @@ const assert=require('node:assert/strict');
  const browser=await chromium.launch({channel:'chrome',args:['--mute-audio','--enable-gpu']});
  try{
   const page=await browser.newPage({locale:'pt-BR',viewport:{width:1280,height:720}});
+  await page.addInitScript(()=>localStorage.setItem('putsputs-short-links','off'));
   const url='http://localhost:7777/';
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));

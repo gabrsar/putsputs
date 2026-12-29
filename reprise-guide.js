@@ -480,7 +480,7 @@ altavoz de rango completo,subwoofer,tweeter|¿Qué altavoz reproduce cada banda?
   const x=spectrum?axis('Frequência','Por bandas'):type==='nyquist'?axis('Hz'):axis('Tempo');
   return axes('→ '+x,'↑ '+axis('Amplitude'));
  }
- function diagram(g,type,t,w,h,labels){
+ function diagram(g,type,t,w,h,labels,captionSize){
   const {frequencyColors:bands,frequencyIndex}=RepriseInterface;
   const [L,R,peakName,low,high,logName,linearName,direct,tail,attacks,time]=labels;
   const tau=Math.PI*2,phase=t*tau;
@@ -491,10 +491,10 @@ altavoz de rango completo,subwoofer,tweeter|¿Qué altavoz reproduce cada banda?
    g.fillStyle=color;g.textAlign='center';g.fillText(s,w*x,h*y);
   };
   const dot=(x,y,r,col)=>{g.beginPath();g.arc(w*x,h*y,r,0,tau);g.fillStyle=col;g.fill();};
-  function wave(from,to,centre,fn,color){
+  function wave(from,to,centre,fn,color,steps=120){
    stroke(from,centre,to,centre);
    g.beginPath();
-   for(let i=0;i<=120;i++)g.lineTo((from+(to-from)*i/120)*w,h*(centre+fn(i/120)));
+   for(let i=0;i<=steps;i++)g.lineTo((from+(to-from)*i/steps)*w,h*(centre+fn(i/steps)));
    g.strokeStyle=color;g.lineWidth=1.7;g.stroke();
   }
   if(['left','right','stereo','mono','side','correlation','phase','cancel'].includes(type)){
@@ -518,14 +518,39 @@ altavoz de rango completo,subwoofer,tweeter|¿Qué altavoz reproduce cada banda?
     wave(.65,.99,.5,l,leftInk);wave(.65,.99,.5,r,rightInk);
    }
   }else if(type==='fft'){
-   // One Hann window spans four analysis hops.
-   const base=.03+.38*t,dx=.56/4;
-   wave(.03,.97,.54,u=>.23*Math.sin(10*tau*u)+.09*Math.sin(24*tau*u),dim);
-   const shape=x=>.5-.5*Math.cos(tau*x);
-   wave(base,base+.56,.54,u=>-.35*shape(u),mint);
-   wave(base,base+.56,.54,u=>.35*shape(u),mint);
-   stroke(base,.54,base+dx,.54,copper,3);label('1024',base+dx*.5,.9,copper);
-   label('4096',base+.28,.1);
+   // The same 1.5 periods of a 220 Hz tone and its 3rd and 10th harmonics
+   // travel together. At full separation their pointwise sum is the top trace.
+   const split=Math.max(0,Math.min(1,(Math.min(t,1-t)-.055)/.235));
+   const open=split*split*(3-2*split);
+   const bass=x=>-.105*Math.sin(x),mid=x=>-.066*Math.sin(3*x+.7),treble=x=>-.043*Math.sin(10*x);
+   const sum=x=>bass(x)+mid(x)+treble(x);
+   const angle=u=>tau*1.5*u-phase;
+   const centre=.5-.285*open,gain=1.9-.9*open;
+   // Keep the curves readable if there's too little height for four labels.
+   const captions=h*.195>=captionSize;
+   const start=captions?.02+.17*open:.02;
+   g.save();g.lineJoin='round';g.textAlign='right';
+   const alpha=g.globalAlpha;
+   function caption(text,row,color){
+    if(!captions||open<=.7)return;
+    g.globalAlpha=alpha*(open-.7)/.3;g.fillStyle=color;
+    g.fillText(text,.155*w,row*h,.15*w);
+   }
+   if(open>0){
+    for(const [hz,y,signal] of [[220,.54,bass],[660,.735,mid],[2200,.93,treble]]){
+     const color=bands[frequencyIndex(hz)],row=centre+(y-centre)*open;
+     g.globalAlpha=alpha*open;
+     wave(start,.99,row,u=>{
+      const x=angle(u);
+      return gain*((1-open)*sum(x)+open*signal(x));
+     },color,300);
+     caption(hz+' Hz',row,color);
+    }
+    caption(RepriseInterface.t('Onda'),centre,ice);
+   }
+   g.globalAlpha=alpha;
+   wave(start,.99,centre,u=>gain*sum(angle(u)),ice,300);
+   g.restore();
   }else if(type==='filter'||type==='nyquist'){
    const edge=type==='nyquist'?.5:.72;
    const fn=x=>1/(1+Math.exp(45*(x-edge+.037)))*(type==='nyquist'?1:1/(1+Math.exp(45*(.27-x))));
@@ -830,7 +855,7 @@ altavoz de rango completo,subwoofer,tweeter|¿Qué altavoz reproduce cada banda?
    const bodyFont='500 '+font+'px DM, sans-serif';
    const titleFont='600 '+18*u+'px Space, DM, sans-serif';
    const linkFont='600 '+Math.max(12,13*u)+'px DM, sans-serif';
-   const captionFont='500 '+Math.max(10.5,11*u)+'px DM,sans-serif';
+   const captionSize=Math.max(10.5,11*u),captionFont='500 '+captionSize+'px DM,sans-serif';
    const side=rtl?w-padding:padding;
    g.save();g.textBaseline='middle';g.textAlign=rtl?'right':'left';g.direction=rtl?'rtl':'ltr';
    let layout=this.layout;
@@ -847,12 +872,16 @@ altavoz de rango completo,subwoofer,tweeter|¿Qué altavoz reproduce cada banda?
    const {heads,lines,example,links,scales}=layout;
    const bodyY=46*u+(heads.length-1)*22*u;
    const textEnd=bodyY+(lines.length-.5)*spacing+10*u;
-   const half=protect&&!beside?Math.max(avoid.top-top,bottom-avoid.bottom)-gap:
-    Math.max(target.y-top,bottom-target.y)-target.h*.7-10*u;
+   const besideLabel=Math.max(target.y-top,bottom-target.y)-target.h*.7-10*u;
+   const outsidePlot=protect&&!beside?Math.max(avoid.top-top,bottom-avoid.bottom)-gap:besideLabel;
    const linkH=links.length?buttonH+(links.length-1)*spacing:0;
    const body=textEnd+linkH;
    const scaleH=scales?17*u:0;
-   const art=type?Math.min(80*u+scaleH,half-body):0;
+   // A pinned example can cover the plot on a small screen. Leave the
+   // live bands accessible on hover and whenever the diagram fits outside.
+   const compactFFT=type==='fft'&&this.pin&&outsidePlot-body<105*u;
+   const half=compactFFT?Math.max(besideLabel,outsidePlot):outsidePlot;
+   const art=type?Math.min((type==='fft'?130:80)*u+scaleH,half-body):0;
    const showArt=art>=58*u,h=body+(showArt?art:0);
    const X=beside?avoid.left-w-gap:Math.max(left,Math.min(right-w,target.x+target.w/2-w/2));
    const above=target.y-top>bottom-target.y;
@@ -894,7 +923,9 @@ altavoz de rango completo,subwoofer,tweeter|¿Qué altavoz reproduce cada banda?
      g.fillText(labels[11],rtl?inset:w-inset,21*u);
     }
     g.translate(padding,textEnd-2*u);g.direction='ltr';
-    diagram(g,type,quiet?.74:(age%2600)/2600,inner,art-11*u-scaleH,labels);
+    const period=type==='fft'?5600:2600;
+    const still=type==='fft'?.5:.74;
+    diagram(g,type,quiet?still:(age%period)/period,inner,art-11*u-scaleH,labels,captionSize);
     if(scales){
      g.fillStyle='#a5c2cd';g.textAlign='center';g.direction=rtl?'rtl':'ltr';
      g.fillText(scales,inner/2,art-12*u,inner);

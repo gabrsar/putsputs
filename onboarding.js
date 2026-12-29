@@ -1,5 +1,5 @@
 (() => {
-const root=document.documentElement,params=new URLSearchParams(location.search),cookie='putsputs-intro-v1';
+const root=document.documentElement,params=window.PutsLinkCode?.read().searchParams??new URLSearchParams(location.search),cookie='putsputs-intro-v1';
 const seen=document.cookie.split(';').some(p=>p.trim()===cookie+'=done');
 const labId=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const labVisit=labId.test(params.get('lab')||'')||labId.test((params.get('preset')||'').replace(/^lab-/,''))&&params.get('preset')?.startsWith('lab-');

@@ -11,7 +11,7 @@ const ids=['nadir','polifase','quorum','avesso','dizima','limiar','paralaxe','pr
   page.on('pageerror',e=>errors.push(e.message));
   page.on('response',r=>{if(r.status()>=400&&r.url().includes('pista'))errors.push(r.url());});
   await page.context().addCookies([{name:'putsputs-intro-v1',value:'done',url:base}]);
-  await page.addInitScript(()=>localStorage.setItem('putsputs-analytics','no'));
+  await page.addInitScript(()=>{localStorage.setItem('putsputs-short-links','off');localStorage.setItem('putsputs-analytics','no')});
   page.setDefaultTimeout(12000);
   async function ready(id,model){
    await page.waitForFunction(([id,m])=>typeof state!=='undefined'&&state.pista?.id===id&&

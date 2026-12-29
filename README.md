@@ -187,6 +187,11 @@ The current built-in visual and its seed, speed, brightness and quality stay in
 the URL, including after automatic transitions. The URL and share button also
 include the selected sample's catalog ID as `track`. Hover previews leave it
 unchanged. Switching to a different kind of audio removes it.
+The address bar and Share use a self-contained `?p=A…` code by default.
+Turn off **Use short links** in About to see and share the full parameters.
+This preference stays on the device. Both formats work without a redirect
+service. The dictionaries and default groups in `link-code.js` are part of
+the link format. Append new IDs without changing existing ones.
 Shared links open that visual with the sequence held. The share button uses
 the native share sheet, with clipboard and selectable-link fallbacks. Local
 presets and edited code are not embedded or executed from URLs; export those

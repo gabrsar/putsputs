@@ -6,7 +6,7 @@ const assert=require('node:assert/strict');
  try{
   const p=await b.newPage({viewport:{width:1280,height:720}});
   await p.context().addCookies([{name:'putsputs-intro-v1',value:'done',url:'http://localhost:7777/'}]);
-  await p.addInitScript(()=>localStorage.setItem('putsputs-analytics','no'));
+  await p.addInitScript(()=>{localStorage.setItem('putsputs-short-links','off');localStorage.setItem('putsputs-analytics','no')});
   const errors=[];
   p.on('pageerror',e=>errors.push(e.message.slice(0,130)));
   p.on('response',r=>{if(r.status()>=400&&/fabrica|travessia/.test(r.url()))errors.push(r.url())});

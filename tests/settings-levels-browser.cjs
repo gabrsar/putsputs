@@ -11,7 +11,7 @@ const url='http://localhost:7777/';
   page.on('pageerror',error=>errors.push(error.message));
   page.setDefaultTimeout(7000);
   await page.context().addCookies([{name:'putsputs-intro-v1',value:'done',url}]);
-  await page.addInitScript(()=>localStorage.setItem('putsputs-analytics','no'));
+  await page.addInitScript(()=>{localStorage.setItem('putsputs-short-links','off');localStorage.setItem('putsputs-analytics','no')});
   const click=selector=>page.locator(selector).first().click();
   const visible=selector=>page.locator(selector).first().isVisible();
   const cycle=()=>click('#settings-toggle');

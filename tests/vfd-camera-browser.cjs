@@ -5,11 +5,12 @@ const assert=require('node:assert/strict');
  const browser=await chromium.launch({channel:'chrome',args:['--mute-audio','--enable-gpu']});
  try{
   const page=await browser.newPage({locale:'pt-BR',viewport:{width:1120,height:630}});
+  await page.addInitScript(()=>localStorage.setItem('putsputs-short-links','off'));
   const url='http://localhost:7777/';
   // Start with a fresh profile. A shared camera must survive both hover and
   // commit, while an intentional change to Fixed must override the link.
   const linked=await browser.newPage({locale:'pt-BR',viewport:{width:1280,height:720},reducedMotion:'no-preference'});
-  await linked.addInitScript(()=>localStorage.setItem('putsputs-analytics','no'));
+  await linked.addInitScript(()=>{localStorage.setItem('putsputs-analytics','no');localStorage.setItem('putsputs-short-links','off')});
   const rithym=model=>url+'?preset=vfd&visual-speed=1&visual-brightness=1&render-quality=auto&preset-seed=1337&vfd-model='+model+'&vfd-camera=rithym';
   await linked.goto(rithym('azure'));
   await linked.waitForFunction(()=>typeof state!=='undefined'&&state.camera?.origin==='azure');
@@ -71,6 +72,7 @@ const assert=require('node:assert/strict');
   // director and the optical projection stayed frozen on the first view.
   const saved=await browser.newPage({locale:'en-US',viewport:{width:1100,height:620},reducedMotion:'no-preference'});
   await saved.addInitScript(()=>{
+   localStorage.setItem('putsputs-short-links','off');
    localStorage.setItem('putsputs-analytics','no');
    localStorage.setItem('putsputs-stage-motion','reduced');
    localStorage.setItem('avs-preset-looks-v1',JSON.stringify({'file:presets/vfd.js':{edits:{0:{tubeMagnify:1.9,tubeFace:6}}}}));

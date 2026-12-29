@@ -25,6 +25,78 @@ test('the map and ride pulse at recorded attacks, not during silence or reduced 
   assert.equal(attackPulse(ticks,1.18,true,false),0);
   assert.equal(attackPulse(ticks,1.18,false,true),0);
 });
+test('attack lights settle before the beat on climbs and drops and use a short measured preview live',()=>{
+  const {padArrival}=require('../reprise-route');
+  for(const speed of [.42,1.25,2.82]){
+    const at=lead=>padArrival(speed*lead,lead,false);
+    assert.equal(at(1.5),0);
+    assert.equal(at(2/speed),0);
+    const midway=at(Math.min(.75,1/speed));
+    assert.ok(midway>0&&midway<1);
+    assert.equal(at(.09),1);
+    assert.equal(at(0),1);
+    assert.equal(at(-.1),1);
+    assert.equal(at(Math.min(.75,1/speed)),midway);
+  }
+  assert.equal(padArrival(.2,.15,true),0);
+  assert.equal(padArrival(.1,.06,true),.5);
+  assert.equal(padArrival(0,0,true),1);
+});
+test('mist clears with the musical preview and stays on the unresolved road',()=>{
+  const {roadMist}=require('../reprise-route');
+  for(const speed of [.42,1.25,2.82]){
+    for(const live of [true,false]){
+      const opacity=lead=>roadMist(speed*lead,lead,live,-5);
+      assert.equal(opacity(-.2),0);
+      assert.equal(opacity(0),0);
+      assert.equal(opacity(1.5),1);
+      let previous=0;
+      for(let i=1;i<=90;i++){
+        const value=opacity(i/60);
+        assert.ok(value>=previous&&value<=1);
+        previous=value;
+      }
+    }
+  }
+  assert.equal(roadMist(.25,.1,false,-2),0,'measured rest');
+  assert.ok(roadMist(.25,.1,false,.24)>.7,'past the last sample');
+  assert.equal(roadMist(.4,.2,true,-1),1,'outside the live preview');
+});
+test('three independent lanes keep isolated and simultaneous spectral peaks at their original times',()=>{
+  const rate=48000;
+  const samples=Float32Array.from({length:rate*3},(_,i)=>{
+    const t=i/rate,pulse=x=>Math.max(0,1-Math.abs(t-x)/.14)**2;
+    return [94,750,6000].reduce((v,hz,j)=>
+      v+(.35*pulse(.4+j*.55)+.16*pulse(2.22))*Math.sin(2*Math.PI*hz*t),0);
+  });
+  const rows=new Analyzer(rate,hannFFT).push({samples,start:0},true);
+  // A separate attack must remain visible even if no band peaks at that hop.
+  rows[84].events=1;
+  const q=new Profile(rate,'pcm',3);
+  q.append(rows);
+  const {lights,marks}=analyze(q).runs[0];
+  const peaks=lights.filter(p=>p.band>=0);
+  assert.deepEqual(peaks.map(p=>p.band),[0,1,2,0,1,2]);
+  assert.deepEqual(lights.filter(p=>p.band<0).map(p=>p.t),marks);
+  assert.ok(marks.includes((rows[84].start+rows[84].end)/2));
+  for(let i=0;i<6;i++){
+    assert.ok(Math.abs(peaks[i].t-(i<3?.4+i*.55:2.22))<.022);
+    if(i<3)assert.ok(peaks[i].strength>peaks[i+3].strength);
+  }
+  const live=new Profile(rate,'live');
+  for(let i=0;i<rows.length;i+=5){
+    live.append(rows.slice(i,i+5));
+    analyze(live);
+  }
+  assert.deepEqual(analyze(live).runs[0].lights,lights);
+});
+test('a sustained middle tone does not paint other lanes or keep retriggering',()=>{
+  const rate=48000,q=new Profile(rate,'pcm',2);
+  const samples=Float32Array.from({length:rate*2},(_,i)=>.35*Math.sin(2*Math.PI*750*i/rate));
+  q.append(new Analyzer(rate,hannFFT).push({samples,start:0},true));
+  const peaks=analyze(q).runs[0].lights.filter(p=>p.band>=0);
+  assert.deepEqual(peaks.map(p=>p.band),[1]);
+});
 test('the same decoded profile always produces the same climbs, descents and sections',()=>{
   const q=profile([-12,-36,-12]);
   const road=analyze(q), {cells}=road.runs[0];

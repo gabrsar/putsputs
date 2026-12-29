@@ -17,6 +17,7 @@ async function visit(browser,{favorites,lastPreset,seen=false,query='',reducedMo
   await context.route(/\.(?:mp3|ogg|m4a|wav|flac|aac)(?:[?#]|$)/i,route=>route.abort());
   if(seen)await context.addCookies([{name:'putsputs-intro-v1',value:'done',url}]);
   await context.addInitScript(({favorites,lastPreset})=>{
+    localStorage.setItem('putsputs-short-links','off');
    if(favorites)localStorage.setItem('putsputs-visual-favorites',JSON.stringify(favorites));
    if(lastPreset)localStorage.setItem('avs-last-preset',lastPreset);
    window.loadedHomeVisuals=[];

@@ -10,7 +10,7 @@ const base='http://localhost:7777/',key='file:presets/osc-afterimage.js';
   page.on('pageerror',e=>errors.push(e.message));
   page.on('response',r=>{if(r.status()>=400&&r.url().includes('osc-afterimage'))errors.push(r.url());});
   await page.context().addCookies([{name:'putsputs-intro-v1',value:'done',url:base}]);
-  await page.addInitScript(()=>localStorage.setItem('putsputs-analytics','no'));
+  await page.addInitScript(()=>{localStorage.setItem('putsputs-short-links','off');localStorage.setItem('putsputs-analytics','no')});
   page.setDefaultTimeout(8500);
   async function ready(id){
    await page.waitForFunction(i=>typeof state!=='undefined'&&state.osc?.model===i&&

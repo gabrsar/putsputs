@@ -14,7 +14,7 @@ const out=process.env.FRACTAL_SHOTS;
   page.on('console',e=>{if(e.type()==='error')errors.push(e.text());});
   await page.route('**/*',r=>r.request().url().startsWith('http://localhost:7777/')?r.continue():
    r.fulfill({status:200,contentType:'application/json',body:'[]'}));
-  await page.addInitScript(()=>localStorage.setItem('putsputs-analytics','no'));
+  await page.addInitScript(()=>{localStorage.setItem('putsputs-short-links','off');localStorage.setItem('putsputs-analytics','no')});
   page.setDefaultTimeout(12000);
   async function ready(model){
    await page.waitForFunction(m=>typeof state!=='undefined'&&state.shape===(m&1020)&&PresetSettings.model===m&&

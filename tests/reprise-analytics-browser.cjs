@@ -7,8 +7,8 @@ const root='http://localhost:7777/';
 const reprise='file:presets/reprise.js';
 const locales=['pt-BR','en','zh-CN','hi','es','ar'];
 
-async function check(browser,locale){
- const page=await browser.newPage({locale,viewport:{width:1280,height:800},reducedMotion:'reduce',serviceWorkers:'block'});
+async function isolated(browser,locale,reducedMotion='reduce'){
+ const page=await browser.newPage({locale,viewport:{width:1280,height:800},reducedMotion,hasTouch:reducedMotion==='no-preference',serviceWorkers:'block'});
  page.setDefaultTimeout(15000);
  const errors=[],external=[];
  page.on('pageerror',e=>errors.push(e.message));
@@ -28,10 +28,118 @@ async function check(browser,locale){
   }
   return route.continue();
  });
- await page.addInitScript(()=>{
+ await page.addInitScript(()=>{localStorage.setItem('putsputs-short-links','off');
   localStorage.setItem('putsputs-analytics','yes');
   localStorage.setItem('putsputs-quality-notices','off');
  });
+ return {page,errors,external};
+}
+const direct=root+'?preset=reprise&visual-speed=1&visual-brightness=1&render-quality=auto&preset-seed=1337&track=pulso-v11&reprise-tab=pista&reprise-view=full&stage-style=0&stage-palette=original&stage-lighting=normal&stage-tempo=1';
+async function checkRoute(browser){
+ const {page,errors,external}=await isolated(browser,'pt-BR','no-preference');
+ const wait=fn=>page.waitForFunction(fn);
+ const read=()=>page.evaluate(()=>dataLayer.filter(x=>x[1]?.startsWith?.('reprise_')).map(x=>({name:x[1].slice(8),...x[2]})));
+ const control=id=>page.locator('.reprise-access [data-action="'+id+'"]');
+ const press=id=>control(id).press('Enter');
+ const tap=async fraction=>{
+  const xy=await page.evaluate(fraction=>{
+   const v=state.reprise,r=shaderHost.canvas.getBoundingClientRect(),o=v.actions.find(x=>x.id==='routePlot');
+   return [r.left+(o.x+o.w*fraction)*r.width/v.width,r.top+(o.y+o.h*.88)*r.height/v.height];
+  },fraction);
+  await page.touchscreen.tap(...xy);
+ };
+ try{
+  await page.goto(direct,{waitUntil:'domcontentloaded'});
+  await wait(()=>state.reprise?.route?.full&&!visualTransition.active);
+  await wait(()=>dataLayer.some(x=>x[1]==='reprise_ready'));
+  let log=await read();
+  assert.deepEqual(log.filter(e=>e.name==='chapter').map(e=>e.chapter_id),['route']);
+  assert.deepEqual(log.filter(e=>e.name==='mode').map(e=>[e.route_mode,e.action_kind]),[['full','automatic']]);
+  assert(!log.some(e=>e.name==='action'||e.name==='step'));
+  await press('routePlay');
+  await wait(()=>dataLayer.some(x=>x[1]==='reprise_playback'&&x[2].result==='started'));
+  await wait(()=>dataLayer.some(x=>x[1]==='reprise_step'&&x[2].result==='motion'));
+  await press('routeFull');
+  await wait(()=>state.reprise.route.split);
+  await tap(.304);
+  await wait(()=>state.reprise.route.pin!=null);
+  await press('routePlay');
+  await wait(()=>dataLayer.some(x=>x[1]==='reprise_playback'&&x[2].result==='seeked'));
+  await wait(()=>state.reprise.route.pin==null);
+  await tap(.65);
+  await wait(()=>state.reprise.route.pin!=null);
+  await press('routeFollow');
+  await wait(()=>state.reprise.route.pin==null);
+  await control('routePlot').press('ArrowRight');
+  await wait(()=>state.reprise.route.keyTime!=null);
+  await press('routeRide');
+  await wait(()=>!state.reprise.route.split);
+  await press('routeFull');
+  await wait(()=>state.reprise.route.full);
+  await control('routeFull').press('Escape');
+  await wait(()=>!state.reprise.route.full);
+  await page.evaluate(()=>avsPlayer.toggle());
+  await wait(()=>avsPlayer.visualPaused&&dataLayer.some(x=>x[1]==='reprise_transport'&&x[2].result==='paused'));
+  await page.evaluate(()=>avsPlayer.toggle());
+  await wait(()=>avsPlayer.isPlaying);
+  await press('chapter1');
+  await wait(()=>dataLayer.some(x=>x[1]==='reprise_chapter'&&x[2].chapter_id==='attacks'));
+  await press('route');
+  await wait(()=>state.reprise.route?.art&&dataLayer.some(x=>x[1]==='reprise_chapter'&&x[2].result==='revisit'));
+  await page.evaluate(()=>presetLibrary.load('file:presets/terrain-history.js',{selectionKind:'manual',randomizeLook:false}));
+  await wait(()=>dataLayer.some(x=>x[1]==='reprise_end'));
+  log=await read();
+  const rows=name=>log.filter(e=>e.name===name);
+  assert.equal(rows('open').length,1);
+  assert.equal(rows('end').length,1);
+  assert.equal(rows('chapter_end').length,3);
+  assert.equal(rows('mode_end').length,rows('mode').length);
+  assert.deepEqual(rows('chapter').map(x=>[x.chapter_id,x.result]),[['route','first'],['attacks','first'],['route','revisit']]);
+  assert.deepEqual(rows('step').map(x=>x.result),['motion','graph','pin','played','other_chapter']);
+  assert.deepEqual(rows('playback').map(x=>x.result),['started','seeked']);
+  assert.deepEqual(rows('action').filter(x=>x.feature_id==='route_mode').map(x=>x.result),['back','graph','full','escape']);
+  assert(rows('action').every(x=>x.chapter_id!=='loading'));
+  assert(log.every(x=>x.entry_view==='pulse_full'));
+  assert(rows('transport').some(x=>x.result==='paused'));
+  assert(rows('transport').some(x=>x.result==='resume'));
+  assert(!/pulso-v11|\.flac|localhost|currentTime/.test(JSON.stringify(log)));
+  assert.deepEqual(errors,[]);
+  assert(!external.some(host=>host.endsWith('google-analytics.com')));
+  console.log('OK route',log.length,'events',rows('step').map(x=>x.result).join(' > '));
+ }catch(error){
+  console.error((await read()).map(e=>[e.name,e.chapter_id,e.route_mode,e.feature_id,e.result].filter(Boolean).join('/')).slice(-48),errors.slice(0,2));
+  throw error;
+ }finally{await page.close();}
+}
+
+async function blockedRoute(browser){
+ const {page,errors,external}=await isolated(browser,'pt-BR');
+ try{
+  await page.goto(direct,{waitUntil:'domcontentloaded'});
+  await page.waitForFunction(()=>state.reprise?.route?.full&&!visualTransition.active);
+  await page.waitForFunction(()=>dataLayer.some(x=>x[1]==='reprise_ready'));
+  await page.evaluate(()=>{
+   // The first gesture can also trigger the player's automatic invitation.
+   // Block every attempt for this track, including the explicit route action.
+   const original=HTMLMediaElement.prototype.play;
+   HTMLMediaElement.prototype.play=function(){
+    if(!this.src.includes('pulso-v11'))return original.call(this);
+    return Promise.reject(new DOMException('Test playback policy','NotAllowedError'));
+   };
+  });
+  await page.locator('.reprise-access [data-action="routePlay"]').press('Enter');
+  await page.waitForFunction(()=>dataLayer.some(x=>x[1]==='reprise_playback'&&x[2].result==='failed'));
+  const log=await page.evaluate(()=>dataLayer.filter(x=>x[1]?.startsWith?.('reprise_')).map(x=>[x[1],x[2].result]));
+  assert.equal(log.filter(([name])=>name==='reprise_playback').length,1);
+  assert(!log.some(([name])=>name==='reprise_step'));
+  assert.deepEqual(errors,[]);
+  assert(!external.some(host=>host.endsWith('google-analytics.com')));
+  console.log('OK blocked playback does not advance the funnel');
+ }finally{await page.close();}
+}
+
+async function check(browser,locale){
+ const {page,errors,external}=await isolated(browser,locale);
  const phase=step=>page.waitForFunction(s=>document.documentElement.dataset.intro===s,step);
  const events=name=>page.evaluate(name=>dataLayer.filter(a=>a[1]===name).map(a=>a[2]),name);
  const open=()=>page.waitForFunction(()=>state.reprise?.doc&&!visualTransition.active&&document.body.dataset.repriseControls==='hidden');
@@ -84,8 +192,11 @@ async function check(browser,locale){
   const count=async feature=>(await events('reprise_action')).filter(e=>e.feature_id===feature).length;
   const click=async(id,feature=id)=>{
    const before=await count(feature);
-   await page.mouse.click(...await point(id));
+   const destination=({chapter0:'spectrum',chapter3:'stereo',chapter4:'tempo',stats:'stats',studio:'studio',info:'info'})[id];
+   if(locale==='pt-BR'&&!destination)await page.mouse.click(...await point(id));
+   else await page.locator('.reprise-access [data-action="'+id+'"]').press('Enter');
    await page.waitForFunction(([key,n])=>dataLayer.filter(e=>e[1]==='reprise_action'&&e[2].feature_id===key).length>n,[feature,before]);
+   if(destination)await page.waitForFunction(ch=>dataLayer.some(x=>x[1]==='reprise_chapter'&&x[2].chapter_id===ch&&x[2].action_kind==='manual'),destination);
   };
   assert.equal(await page.evaluate(()=>state.reprise.page),'intro');
   await click('chapter0','chapter');
@@ -99,6 +210,8 @@ async function check(browser,locale){
    await page.waitForFunction(()=>!state.reprise.help&&!state.reprise.guide.box);
    assert((await count('term'))>0);
   }
+  await click('chapter3','chapter');
+  await click('chapter4','chapter');
   await click('stats');
   if(locale==='pt-BR'){
    await click('stat2','metric');await click('window30','window');await click('windowTotal','window');
@@ -120,7 +233,8 @@ async function check(browser,locale){
    assert.deepEqual((await events('reprise_action')).filter(e=>e.feature_id==='isolate').map(e=>e.result),['isolate','restore']);
   }
   await page.click('#reprise-toggle');
-  await page.click('#reprise-exit');
+  await page.waitForFunction(()=>document.body.dataset.repriseControls==='shown');
+  await page.locator('#reprise-exit').press('Enter');
   await page.waitForFunction(()=>$('preset').value===originalVisual&&!document.body.dataset.repriseControls&&!visualTransition.active);
   assert(await page.evaluate(()=>avsPlayer.sequenceTrack===originalTrack&&avsPlayer.isPlaying));
   assert.deepEqual((await events('reprise_action')).filter(e=>e.feature_id==='controls').map(e=>e.result),['show','hide','show']);
@@ -135,7 +249,7 @@ async function check(browser,locale){
  }catch(error){
   console.error(locale,await page.evaluate(()=>({step:document.documentElement.dataset.intro,focus:document.activeElement?.id,
    visual:$('preset').value,error:$('error').textContent.slice(0,160),notice:PutsOnboarding.notice?.playState,
-   page:state.reprise?.page,pointer:state.reprise?.pointer?.nx,analytics:window.dataLayer?.filter(e=>e[1]?.startsWith?.('reprise_')).map(e=>e[1]+'/'+(e[2].feature_id||e[2].result)).slice(-10)})),errors.slice(0,2));
+   failure:window.dataLayer?.filter(x=>x[1]==='app_error').map(x=>x[2].error_code),page:state.reprise?.page,pointer:state.reprise?.pointer?.nx,analytics:window.dataLayer?.filter(e=>e[1]?.startsWith?.('reprise_')).map(e=>e[1]+'/'+(e[2].feature_id||e[2].result)).slice(-10)})),errors.slice(0,2));
   throw error;
  }finally{await page.close();}
 }
@@ -143,6 +257,9 @@ async function check(browser,locale){
 (async()=>{
  const browser=await chromium.launch({channel:'chrome',headless:true,args:['--enable-gpu','--mute-audio']});
  try{
+  await checkRoute(browser);
+  await blockedRoute(browser);
+  if(process.argv.includes('--route'))return;
   for(const locale of locales){
    await check(browser,locale);
    console.log('OK',locale,'keyboard tutorial, preserved player, controls, actions, return');

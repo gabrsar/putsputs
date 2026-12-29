@@ -44,7 +44,7 @@ function measureRenderBudget(url,mode){
 }
 function startupBudget(script){
  if(!script?.src)return;
- const params=new URLSearchParams(location.search);
+ const params=window.PutsLinkCode?.read().searchParams??new URLSearchParams(location.search);
  // Only preset links restore the render-quality selector during startup.
  return measureRenderBudget('./render-probe.js'+new URL(script.src).search,params.has('preset')&&params.get('render-quality'));
 }

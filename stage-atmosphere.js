@@ -5,7 +5,8 @@
  const previewDistance=24,revealDistance=110,gesturePause=750;
  let manuallyHidden=false,gestureTimer,gesturePoint,gestureDistance=0,hiddenSurfaces=[];
  const repriseTools=document.getElementById('reprise-tools'),toggle=document.getElementById('reprise-toggle');
- const tutorialLink=new URLSearchParams(location.search).get('reprise-exit')==='tutorial';
+ const linkParams=()=>window.PutsLinkCode?.read().searchParams??new URLSearchParams(location.search);
+ const tutorialLink=linkParams().get('reprise-exit')==='tutorial';
  if(tutorialLink){
   repriseTools.classList.add('tutorial-link');
   toggle.replaceChildren('putsputs');
@@ -165,7 +166,7 @@
   repriseTools.hidden=!active;
   if(!active)delete body.dataset.repriseControls;
   wake(true);
-  if(active&&!window.PutsOnboarding?.active)hideControls();
+  if(active&&!window.PutsOnboarding?.active&&linkParams().get('reprise-controls')!=='shown')hideControls();
  });
  for(const id of ['full']){
   const button=document.getElementById(id),key='putsputs-hint-used-'+id;

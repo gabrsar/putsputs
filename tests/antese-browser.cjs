@@ -37,7 +37,7 @@ function fixture() {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.context().addCookies([{ name: 'putsputs-intro-v1', value: 'done', url: base }]);
-  await page.addInitScript(() => {localStorage.setItem('putsputs-analytics', 'no');localStorage.setItem('putsputs-controls-intro','1');});
+  await page.addInitScript(() => {localStorage.setItem('putsputs-short-links','off');localStorage.setItem('putsputs-analytics', 'no');localStorage.setItem('putsputs-controls-intro','1');});
   await page.goto(base + '?preset=antese&antese-model=7', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => state.antese?.scene === 7 && !visualTransition.active);
   assert.equal(await page.inputValue('#preset'), key);

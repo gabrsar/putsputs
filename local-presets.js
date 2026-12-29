@@ -172,7 +172,15 @@ if(a.keyboard.pressed('Space'))s.phase=0;
     const url=URL.createObjectURL(blob),link=document.createElement('a');link.href=url;link.download='meus-presets-avs.json';link.click();setTimeout(()=>URL.revokeObjectURL(url),1000);
     status.textContent='Biblioteca exportada como JSON. Use Carregar presets para restaurar.';
   };
-  $('preset-seed').onchange=()=>{pause();apply();status.textContent='Seed aplicada. Salve o preset para guardá-la.';};
+  $('preset-seed').onchange=()=>{
+    // Changing a bundled visual's seed does not turn its source into a draft.
+    const value=$('preset').value;
+    if((value.startsWith('file:')||value.startsWith('lab-published:'))&&
+       window.presetLibrary.matchesSource(value,codeEditor.getValue()))window.presetLibrary.hold();
+    else pause();
+    apply();
+    status.textContent='Seed aplicada. Salve o preset para guardá-la.';
+  };
   $('new-seed').onclick=()=>{$('preset-seed').value=String(crypto.getRandomValues(new Uint32Array(1))[0]);$('preset-seed').onchange();};
   window.localPresets={importMilkDrop,count:()=>records.length};
 })();

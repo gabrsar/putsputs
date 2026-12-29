@@ -10,7 +10,7 @@ const url='http://localhost:7777/';
   page.on('pageerror',e=>errors.push(e.message));
   page.setDefaultTimeout(12000);
   await page.context().addCookies([{name:'putsputs-intro-v1',value:'done',url}]);
-  await page.addInitScript(()=>{localStorage.setItem('putsputs-controls-intro','true');localStorage.setItem('putsputs-analytics','no');});
+  await page.addInitScript(()=>{localStorage.setItem('putsputs-short-links','off');localStorage.setItem('putsputs-controls-intro','true');localStorage.setItem('putsputs-analytics','no');});
   const ready=key=>page.waitForFunction(key=>typeof drawCode==='function'&&drawCode.analyticsPreset===key&&a.presetParams&&!visualTransition.active,key);
   const load=async key=>{await page.evaluate(k=>presetLibrary.load(k),key);await ready(key);};
   const color=id=>page.evaluate(id=>document.querySelector('#quick-colors [data-palette="'+id+'"]').click(),id);

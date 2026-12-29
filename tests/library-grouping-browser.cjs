@@ -10,7 +10,7 @@ const url='http://localhost:7777/';
   page.on('pageerror',e=>errors.push(e.message));
   page.setDefaultTimeout(15000);
   await page.context().addCookies([{name:'putsputs-intro-v1',value:'done',url}]);
-  await page.addInitScript(()=>localStorage.setItem('putsputs-analytics','no'));
+  await page.addInitScript(()=>{localStorage.setItem('putsputs-short-links','off');localStorage.setItem('putsputs-analytics','no')});
   await page.goto(url+'?preset=terrain-history');
   await page.waitForFunction(()=>typeof drawCode==='function'&&!!window.presetLibrary);
   const open=async()=>{await page.locator('#library-toggle').click();await page.locator('#library-dialog').waitFor({state:'visible'});};

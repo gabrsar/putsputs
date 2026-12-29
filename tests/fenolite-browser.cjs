@@ -10,7 +10,7 @@ const assert=require('node:assert/strict');
   page.on('pageerror',e=>errors.push(e.message));
   page.on('response',r=>{if(r.status()>=400&&r.url().includes('fenolite'))errors.push(r.url())});
   await page.context().addCookies([{name:'putsputs-intro-v1',value:'done',url:base}]);
-  await page.addInitScript(()=>{localStorage.setItem('putsputs-analytics','no');localStorage.setItem('putsputs-controls-intro','1')});
+  await page.addInitScript(()=>{localStorage.setItem('putsputs-short-links','off');localStorage.setItem('putsputs-analytics','no');localStorage.setItem('putsputs-controls-intro','1')});
   const choose=async name=>page.locator('#model-picker button:is(.variant-choice,.instrument-style)[aria-label="'+name+'"]').evaluate(el=>el.click());
   const ready=async m=>{
    await page.waitForFunction(m=>typeof state!=='undefined'&&state.fenolite?.model===m&&state.fenolite.gl.canvas.isConnected&&!visualTransition.active,m);

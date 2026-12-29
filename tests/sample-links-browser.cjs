@@ -17,6 +17,7 @@ const output = process.argv[2];
     await page.route('**/__putsputs__/audio', route => route.abort());
     // Capture the link without writing to the system clipboard or opening the share sheet.
     await page.addInitScript(mobile => {
+      localStorage.setItem('putsputs-short-links','off');
       localStorage.setItem('putsputs-analytics','no');
       Object.defineProperty(navigator,'share',{value:mobile ? async ({url})=>{window.link=url;} : undefined});
       Object.defineProperty(navigator,'clipboard',{value:{writeText:async url=>{window.link=url;}}});

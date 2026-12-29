@@ -27,6 +27,38 @@
   for(;i<j;i++)add(s,cells[i],cells[i].seconds,cells[i].hits);
   return finish(s);
  }
+ // Same power ranges as Rhythm. Confirm a local maximum on the next
+ // measured hop and keep its original timestamp, even across live batches.
+ function trackLights(run,row,t){
+  if(row.bands){
+   const detectors=run.detectors??=Array.from({length:3},()=>({power:0,mean:0,last:-Infinity}));
+   let high=0;
+   for(let j=48;j<row.bands.length;j++)high+=row.bands[j];
+   const powers=[row.bass,max(0,row.spectral-row.bass-high),high];
+   const blend=1-Math.exp(-(row.end-row.start)/.36);
+   for(let band=0;band<3;band++){
+    const d=detectors[band],p=powers[band];
+    if(d.candidate&&p<=d.power){
+     run.lights.push(d.candidate);
+     d.last=d.candidate.t;
+    }
+    d.candidate=null;
+    // Compare with each band's own background. Reject spectral leakage
+    // and avoid trains of tiny adjacent peaks on a sustained note.
+    if(t-d.last>=.14&&p>d.power&&p>max(1e-6,row.spectral*.002,d.mean*1.6)){
+     const contrast=clamp((1-d.mean/p)*1.45-.49);
+     const strength=clamp((db(p)+60)/45)*(.52+.48*contrast);
+     d.candidate={t,band,strength};
+    }
+    d.mean+=(p-d.mean)*blend;
+    d.power=p;
+   }
+  }
+  if(row.events){
+   run.marks.push(t);
+   run.lights.push({t,band:-1,strength:clamp((row.flux||0)*3)});
+  }
+ }
  // Do not double-count attacks when a hop straddles a cell boundary.
  function collect(rows,from){
   const runs=[];
@@ -36,9 +68,9 @@
    const row=rows[i],t=(row.start+row.end)/2;
    let a=max(from,row.start);
    if(!r||a>r.end+1e-7){
-    r={start:a,end:a,cells:[],marks:[]};runs.push(r);c=null;
+    r={start:a,end:a,cells:[],marks:[],lights:[]};runs.push(r);c=null;
    }
-   if(row.events&&t>=a)r.marks.push(t);
+   if(t>=a)trackLights(r,row,t);
    while(a<row.end-1e-9){
     if(!c||a>=c.start+hop-1e-9){
      c=empty(a);r.cells.push(c);
@@ -49,7 +81,7 @@
    }
    r.end=row.end;
   }
-  for(const r of runs)r.cells.forEach(finish);
+  for(const r of runs){r.cells.forEach(finish);delete r.detectors;}
   return runs;
  }
  function difference(l,r){
@@ -108,7 +140,7 @@
  // redefines the coefficients, origin or coordinates of a completed cell.
  const streams=new WeakMap(),reserve=.250;
  function newRun(start){
-  return {start,end:start,cells:[],marks:[],parts:[],pending:empty(start),height:0};
+  return {start,end:start,cells:[],marks:[],lights:[],parts:[],pending:empty(start),height:0};
  }
  function liveCell(r){
   const c=finish(r.pending),v=r.cells;
@@ -135,6 +167,7 @@
   // Keep a guard interval for the delayed clock, scrolling and drawing.
   while(v[0].end<r.end-history-2)v.shift();
   while(r.marks[0]<v[0].start)r.marks.shift();
+  while(r.lights[0]?.t<v[0].start)r.lights.shift();
   while(r.parts[0].end<v[0].start)r.parts.shift();
  }
  function liveSection(r){
@@ -186,10 +219,10 @@
     if(r?.pending.seconds>1e-9)liveCell(r);
     r=newRun(row.start);stream.runs.push(r);
    }
+   trackLights(r,row,t);
    for(let a=row.start;a<row.end-1e-9;){
     const c=r.pending,b=min(row.end,c.start+hop);
     const hit=t>=a&&t<b?row.events:0;
-    if(hit)r.marks.push(t);
     add(c,row,b-a,hit);a=b;
     if(c.seconds>=hop-1e-9)liveCell(r);
    }
@@ -202,7 +235,8 @@
    const cells=r.cells.filter(c=>c.end>start+1e-8);
    if(!cells.length)continue;
    const first=cells[0].start;
-   runs.push({start:first,end:r.end,cells,spins:r.spins.slice(),marks:r.marks.filter(t=>t>=first&&t<=r.end)});
+   runs.push({start:first,end:r.end,cells,spins:r.spins.slice(),marks:r.marks.filter(t=>t>=first&&t<=r.end),
+    lights:r.lights.filter(p=>p.t>=first&&p.t<=r.end)});
    for(const s of r.parts)if(s.end>first)parts.push({...s,start:max(first,s.start)});
   }
   return {runs,parts,start,end:q.end,available:q.end,live:true};
@@ -396,7 +430,7 @@
   let lo=0,hi=marks.length;
   while(lo<hi){
    const mid=(lo+hi)>>>1;
-   if(marks[mid]<=t)lo=mid+1;else hi=mid;
+   if((marks[mid].t??marks[mid])<=t)lo=mid+1;else hi=mid;
   }
   return lo;
  }
@@ -404,6 +438,32 @@
   if(reduced||quiet)return 0;
   const i=afterMark(marks,t);
   return i?Math.exp(-12*(t-marks[i-1])):0;
+ }
+ // Limit the approach in both track distance (fast drops) and media time
+ // (slow climbs). Live preview uses only attacks in the measured buffer.
+ const laneCenter=band=>(band-1)*.61;
+ const liveLead=.12;
+ function padArrival(ahead,lead,live){
+  return live?smooth(liveLead,0,lead):min(smooth(1.65,.28,ahead),smooth(1.26,.26,lead));
+ }
+ // The floor resolves with the notes, including on a measured rest.
+ // Beyond the last sample there is no resolved road to show.
+ function roadMist(ahead,lead,live,beyond){
+  const unknown=max(1-padArrival(ahead,lead,live),smooth(0,.30,beyond));
+  return smooth(.015,.32,ahead)*smooth(0,.76,unknown);
+ }
+ function mistField(){
+  const haze=document.createElement('canvas');
+  haze.width=haze.height=64;
+  const g=haze.getContext('2d'),light=g.createRadialGradient(32,32,0,32,32,32);
+  light.addColorStop(0,'#b5edff');light.addColorStop(.37,'#818aff88');light.addColorStop(1,'#6746ff00');
+  g.fillStyle=light;g.fillRect(0,0,64,64);
+  let seed=937;
+  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  const grains=Array.from({length:4096},()=>({
+   x:rand()*1.76-.88,height:rand()**2,phase:rand()*6.28,size:.0009+.0026*rand()**3
+  }));
+  return {haze,grains};
  }
  function playhead(g,x,y,z,heat,quiet,pulse){
   function circle(radius,fill){
@@ -838,7 +898,7 @@
   const axes=basis(yaw,pitch,bank*(1-.82*Math.sin(spin*.5)**2)+spin);
   return {axes,offset:axes[1].map((v,i)=>.1*(v-base[1][i]))};
  }
- function firstPerson(g,ride,run,t,x,y,w,h,live,q,rings,build,reduced,full){
+ function firstPerson(g,ride,run,t,x,y,w,h,live,q,rings,build,reduced,full,hues){
   const detail=ride.quality;
   if(!ride.sky||ride.w!==w||ride.h!==h){
    ride.sky=panorama(w,h);ride.w=w;ride.h=h;
@@ -920,7 +980,7 @@
    const heat=p.quiet?.08:p.heat;
    const ink=p.quiet?'#8ba6be':color(heat);
    const alpha=d<.20?1:smooth(depth,depth-1.8,d)*smooth(.08,.34,cz/d);
-   return {d,index,k,point,b:p.width,wave,meter,ink,heat,alpha,ring,twirl:abs(Math.sin(twistAngle*.5))};
+   return {d,index,k,point,b:p.width,wave,meter,ink,heat,alpha,ring,mist:0,twirl:abs(Math.sin(twistAngle*.5))};
   }
   const poses=[project(near,null)];
   // Quantize the regular sleepers in *distance*, keeping the special
@@ -961,21 +1021,40 @@
     trail.lineTo(...next);prev=next;
    }
   }
-  // Attack ticks must cross the playhead, not the camera, on their beat.
+  // Evaluate the reveal at the same distance from the playhead as the
+  // panels. The extrapolated live road has no future tempo information.
+  if(cursor){
+   ride.mist??=mistField();
+   const end=travelAt(run,run.end)-distance;
+   for(const p of poses){
+    const ahead=p.d-cursor.d;
+    const lead=live?ahead/eye.speed:railAt(run,distance+ahead).t-t;
+    p.mist=roadMist(ahead,lead,live,ahead-end);
+   }
+  }
+  // Line up both the white attack bars and the three peak lanes with the playhead.
   // Clip each light panel to the same slices as the track underneath it.
-  if(cursor&&run.marks.length){
-   const offset=distance-cursor.d,half=.031,marks=run.marks;
-   const limit=live?afterMark(marks,t):marks.length;
-   const first=afterMark(marks,railAt(run,offset+near-half).t);
+  const strikes=[0,0,0];
+  if(cursor&&run.lights.length){
+   const offset=distance-cursor.d,half=.031,lights=run.lights;
+   const limit=afterMark(lights,t+(live?liveLead:1.26));
+   const first=afterMark(lights,min(t-.32,railAt(run,offset+near-half).t));
    let i=0;
    for(let n=first;n<limit;n++){
-    const at=travelAt(run,marks[n])-offset;
+    const {t:time,band,strength}=lights[n],lead=time-t;
+    if(!reduced&&band>=0&&lead<=0&&lead>-.32)
+     strikes[band]=max(strikes[band],(.36+.64*strength)*Math.exp(lead*15));
+    const at=travelAt(run,time)-offset;
     if(at-half>2.8)break;
+    if(at+half<near)continue;
+    const arrival=padArrival(at-cursor.d,lead,live);
+    if(!arrival)continue;
+    const phase=time*137+t*21+band*13;
     while(i+1<poses.length&&poses[i+1].d<=at-half)i++;
-    // Several attacks may share a slice on a slow climb.
+    // Several bands can peak together, including between two ties.
     for(let j=i;j+1<poses.length&&poses[j].d<at+half;j++){
      const p=poses[j],span=poses[j+1].d-p.d;
-     if(span>1e-6)(p.pads??=[]).push({lane:live?0:(n%3-1)*.62,u:(at-p.d)/span,r:half/span});
+     if(span>1e-6)(p.pads??=[]).push({band,strength,u:(at-p.d)/span,r:half/span,arrival,phase});
     }
    }
   }
@@ -1040,9 +1119,10 @@
    // Keep a fixed spacing across quality levels. Ease the lights out
    // before they sweep across the near corners of the viewport.
    if(gate||post){
-    const light=gate?1:smooth(2.44,1.72,p.d)*(.89-.13*rush);
+    const rise=smooth(2.44,1.18,p.d);
+    const light=gate?1:rise*(.89-.13*rush);
     g.globalAlpha*=light;
-    const level=.068*meter;
+    const level=.068*meter*(.42+.58*rise);
     for(const s of [-1,1]){
      beam(P(s*b*1.11,0),P(s*reach,0),ink,k*.004);
      if(gate||light===0||level<.001)continue;
@@ -1057,6 +1137,43 @@
    g.restore();
    if(gate&&arches>0)portal(p);
    else if(p.twirl>.025&&arches>0&&index%6===0)helix(p);
+  }
+  // Sample in track distance so portals, pauses and detail changes cannot
+  // reshuffle the particles. Project through the same bank and roll as the ties.
+  function mistSlice(b,a){
+   const {haze,grains}=ride.mist,span=a.d-b.d,base=distance+b.d;
+   if(span<1e-8)return;
+   const density=960,clock=reduced?0:t;
+   const stride=detail===2?1:2;
+   const start=Math.ceil(base*density/stride)*stride,stop=(base+span)*density;
+   const opacity=frame*b.alpha;
+   g.fillStyle='#d8f6ff';
+   for(let id=start;id<stop;id+=stride){
+    const u=(id/density-base)/span,amount=b.mist+(a.mist-b.mist)*u;
+    if(amount<.004)continue;
+    const p=grains[id&4095],phase=p.phase+clock*2.2;
+    const x=p.x+.072*Math.sin(phase),s=id/density;
+    const swell=.54+.26*Math.sin(16*s+4*x-clock*1.7)+.20*Math.sin(31*s-8*x+clock);
+    // Keep the luminous cores above the surface. Otherwise the next
+    // section of floor cuts a sharp edge through each soft halo.
+    const halo=(id&15)===0?(.027+.034*swell)*(.42+.58*amount):0;
+    const lift=amount*(.002+p.height*(.016+.065*swell)*(.83+.17*Math.cos(phase)));
+    const y=-max(.71*halo,lift);
+    const l=b.point(x*b.b,y),r=a.point(x*a.b,y);
+    const px=l[0]+(r[0]-l[0])*u,py=l[1]+(r[1]-l[1])*u;
+    const k=b.k+(a.k-b.k)*u;
+    if(halo){
+     const radius=k*halo;
+     g.globalAlpha=opacity*amount*.33;
+     g.drawImage(haze,px-radius,py-radius,2*radius,2*radius);
+    }
+    const size=max(.7,p.size*k*(stride===1?1:1.2));
+    g.globalAlpha=opacity*amount*(.42+.49*swell);
+    if(size<2.4)g.fillRect(px-size*.5,py-size*.5,size,size);
+    else{
+     g.beginPath();g.arc(px,py,size*.55,0,2*Math.PI);g.fill();
+    }
+   }
   }
   g.lineCap='round';g.lineJoin='round';
   const signalHead=near+(depth-near)*(.58-.58*smooth(0,.90,build));
@@ -1088,29 +1205,75 @@
      }
     }
     strip(-1,1,index%2?'#0d1935':'#0d172e');
+    if(a.mist>.002||b.mist>.002){
+     mistSlice(b,a);
+     g.globalAlpha=b.alpha*frame*(1-.82*b.mist);
+    }
     if(d<2.8){
      const flash=pulse*smooth(.95,.08,d);
      strip(-.96,.96,color(b.heat,.10+.13*flash));
-     strip(-.005,.005,color(b.heat,.36+.48*flash));
+     for(let band=0;band<3;band++){
+      const lane=laneCenter(band),lit=strikes[band]*smooth(.92,.25,d);
+      if(lit>.01){
+       g.globalAlpha=b.alpha*frame*lit*.22;
+       strip(lane-.26,lane+.26,hues[band]);
+      }
+      g.globalAlpha=b.alpha*frame*(1-b.mist)*smooth(2.8,1.65,d)*(.23+.64*lit);
+      strip(lane-.007,lane+.007,hues[band]);
+     }
+     g.globalAlpha=b.alpha*frame*(1-.88*b.mist);
      for(const s of [-1,1]){
-      strip(.318*s,.34*s,'#93caee6b');
-      strip(.66*s,.67*s,color(b.heat,.42));
-      strip(.74*s,.96*s,color(b.heat,.13));
+      strip(.298*s,.313*s,'#93caee6b');
       strip(.86*s,.96*s,color(b.heat,.23));
      }
      beam(B(-b.b),B(b.b),'#6f97be66',k*.0016);
-     if(b.pads)for(const {lane,u,r} of b.pads){
-      const from=clamp(u-r),to=clamp(u+r);
-      const spot=(s,f)=>{
-       const l=B(s*b.b),h=A(s*a.b);
+     if(b.pads)for(const {band,strength,u,r,arrival,phase} of b.pads){
+      const attack=band<0,lane=attack?0:laneCenter(band);
+      const tint=attack?'#fff3d5':hues[band];
+      const radius=r*(.48+.42*strength);
+      const from=clamp(u-radius),to=clamp(u+radius);
+      const spot=(s,f,lift=0)=>{
+       const l=B(s*b.b,-lift),h=A(s*a.b,-lift);
        return [l[0]+(h[0]-l[0])*f,l[1]+(h[1]-l[1])*f];
       };
-      const pad=(w,opacity)=>quad(spot(lane-w,from),spot(lane+w,from),
-       spot(lane+w,to),spot(lane-w,to),color(b.heat,opacity));
-      pad(.245,.25);pad(.19,.48);
+      const alpha=b.alpha*frame;
+      if(!attack){
+       const pad=(w,opacity)=>{
+        g.globalAlpha=alpha*opacity*smooth(.08,.92,arrival);
+        quad(spot(lane-w,from),spot(lane+w,from),spot(lane+w,to),spot(lane-w,to),tint);
+       };
+       pad(.26,.09+.13*strength);
+       pad(.10+.12*strength,.20+.39*strength);
+      }
+      // Each shard has the same media-time phase on both sides of a tie.
+      // Scatter collapses onto the tick without shifting the beat itself.
+      if(!reduced&&arrival<1){
+       const scatter=1-arrival,glow=alpha*4*arrival*scatter;
+       for(let j=-4;j<=4;j++){
+        const a=phase+j*17.23;
+        const f=u+r*scatter*Math.sin(a);
+        if(f<0||f>=1)continue;
+        const x=lane+j*(attack?.19:.042)+(attack?.10:.28)*scatter*Math.sin(a*.73);
+        const lift=(live?.016:.060)*scatter*(.55+.45*Math.cos(a*.61));
+        g.globalAlpha=glow*(.74+.25*Math.sin(a*1.37));
+        beam(spot(x-.028,f,lift),spot(x+.028,f,lift),j%3?tint:'#fff9db',k*.0045);
+       }
+      }
       if(u>=0&&u<1){
-       beam(spot(lane-.19,u),spot(lane+.19,u),ink,k*.004);
-       for(const s of [-1,1])beam(spot(s*.70,u),spot(s*.87,u),'#fff9db',k*.003);
+       const lit=alpha*smooth(.34,.97,arrival);
+       if(attack){
+        const l=spot(-.85,u),h=spot(.85,u);
+        g.globalAlpha=lit*.23;
+        beam(l,h,tint,k*(.010+.006*strength));
+        g.globalAlpha=lit*.86;
+        beam(l,h,tint,k*(.0018+.0015*strength));
+        for(const s of [-1,1])beam(spot(s*.72,u),spot(s*.88,u),'#ffffff',k*.006);
+       }else{
+        const w=.11+.11*strength,l=spot(lane-w,u),h=spot(lane+w,u);
+        g.globalAlpha=lit;
+        beam(l,h,tint,k*(.004+.004*strength));
+        beam(l,h,'#ffffffcc',k*.0016);
+       }
       }
      }
     }
@@ -1126,7 +1289,11 @@
      }
      strip(rail-.076,rail+.076,ink,-.004);
      strip(rail-.025,rail+.025,'#f0fcff',-.005);
-     if(ties>0&&d<2.45&&index%4===0)strip(.70*s,.78*s,ink);
+     if(ties>0&&d<2.45&&index%4===0){
+      g.globalAlpha*=ties*smooth(2.45,1.56,d);
+      strip(.86*s,.90*s,ink);
+      g.globalAlpha=b.alpha*fade;
+     }
     }
    }
   }
@@ -1157,7 +1324,8 @@
    text(v.readout,(left+right)/2,(sky+base)/2,18,mint,'center',right-left,headingFont);
   };
   if(!live&&!q.complete)return waiting();
-  const state=v.route?.source===q?v.route:(v.route={source:q,...finished.get(q)});
+  const state=v.route?.source===q?v.route:(v.route={source:q,...finished.get(q),...v.linkRoute});
+  v.linkRoute=null;
   const prev=state.model;
   if(!prev||q.end<prev.available||(!live&&state.rev!==q.revision)||
      (live&&q.end>=(prev.runs.at(-1)?.end??0)+hop-1e-9)){
@@ -1185,7 +1353,8 @@
   const room=h>(stacked||phone?365:246)*z&&w>260*z;
   const ride=state.ride??={quality:2};
   if(reduced!==v.routeReduced){
-   v.routeReduced=reduced;v.routeDual=undefined;
+   if(v.routeReduced!=null)v.routeDual=undefined;
+   v.routeReduced=reduced;
   }
   const split=!full&&room&&(v.routeDual??!reduced);
   if(split||full)rideQuality(ride,now,t);
@@ -1197,20 +1366,24 @@
   const playExample=start=>{
    const key=Object.keys(window.PutsTracks).find(k=>new URL(window.PutsTracks[k].file||'./assets/audio/'+k+'.mp3',location.href).href===v.url);
    if(key)player.selectExample(key,start);
+   else v.analytics?.action('routeUnavailable',v);
    return !!key;
   };
   if(full){
    const section=parts[indexAt(parts,t)];
    state.preview=state.hoverTime=state.keyTime=null;
    state.index=indexAt(parts,state.pin??t);
-   if(run)firstPerson(g,ride,run,t,0,0,v.width,v.height,live,q,state.rings??[],build,reduced,true);
+   if(run)firstPerson(g,ride,run,t,0,0,v.width,v.height,live,q,state.rings??[],build,reduced,true,ui.frequencyColors);
    else{
     rect(0,0,v.width,v.height,'#060c14');
     text('Sem áudio neste intervalo',v.width/2,v.height/2,18,mint,'center',w,headingFont);
    }
    leaveRide();
    if(!live&&!activeSource){
-    button('routePlay','▶ Tocar exemplo',right-bw,base,bw,()=>playExample(0));
+    button('routePlay','▶ Tocar exemplo',right-bw,base,bw,()=>{
+     v.analytics?.action('routeExample',v,0);
+     playExample(0);
+    });
     actions.at(-1).active=undefined;
    }
    v.readout=[ui.t('Montanha-russa em tela cheia'),section&&ui.t(section.title)].filter(Boolean).join('. ');
@@ -1273,7 +1446,7 @@
   const expired=state.expired>now;
   const period=selected?stamp(selected.start)+' – '+stamp(selected.end):'';
   const accent=previewing||pinned?ice:'#b9c9d4';
-  if(run)firstPerson(g,ride,run,t,right-rideW,top,rideW,rideH,live,q,state.rings??[],build,reduced);
+  if(run)firstPerson(g,ride,run,t,right-rideW,top,rideW,rideH,live,q,state.rings??[],build,reduced,false,ui.frequencyColors);
 
   const toggleW=room?min(w*.39,146*z):0;
   const iconOnly=w<575*z,fullW=iconOnly?max(34,38*z):111*z;
@@ -1408,6 +1581,7 @@
   const listenPart=parts[pinned?pinIndex:currentIndex];
   const listen=()=>{
    if(!listenPart||live)return;
+   v.analytics?.action(!activeSource&&!pinned?'routeExample':'routeListen',v,listenPart.start);
    if(v.media&&v.media===player.sequenceTrack&&activeSource){
     v.media.currentTime=listenPart.start;
     if(player.isPaused||player.isMuted)player.unmute();
@@ -1425,6 +1599,6 @@
    keyText,degraded&&ui.t('Detalhes distantes reduzidos')].filter(Boolean).join('. ');
   v.caption={key:['route',index,status,expired,degraded,state.legend].join('/'),lines:[story]};
  }
- globalThis.RepriseRoute={analyze,draw,move,escape,hoverAt,liveTime,cameraStart,attackPulse,rideQuality,ridePoint,ridePitch,rideCamera,travelAt,railAt,constructionTime,supports};
+ globalThis.RepriseRoute={analyze,draw,move,escape,hoverAt,liveTime,cameraStart,attackPulse,padArrival,roadMist,rideQuality,ridePoint,ridePitch,rideCamera,travelAt,railAt,constructionTime,supports};
  if(typeof module!=='undefined')module.exports=globalThis.RepriseRoute;
 })();

@@ -101,7 +101,7 @@ const assert=require('node:assert/strict');
   // Check the actual quick filter, not just the URL parser in isolation.
   const url='http://localhost:7777/?preset=travessia&world=abissal&travel=hold';
   await page.context().addCookies([{name:'putsputs-intro-v1',value:'done',url:'http://localhost:7777/'}]);
-  await page.addInitScript(()=>localStorage.setItem('putsputs-analytics','no'));
+  await page.addInitScript(()=>{localStorage.setItem('putsputs-analytics','no');localStorage.setItem('putsputs-short-links','off')});
   await page.goto(url);
   const pace=page.locator('#preset-filters #journey-pace');
   await pace.waitFor({state:'attached'});

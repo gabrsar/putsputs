@@ -9,7 +9,7 @@ const url='http://localhost:7777/?preset=shader-club-fog&controls=1&visual-speed
   page.setDefaultTimeout(8000);
   const errors=[];
   page.on('pageerror',error=>errors.push(error.message));
-  await page.addInitScript(()=>localStorage.setItem('putsputs-analytics','no'));
+  await page.addInitScript(()=>{localStorage.setItem('putsputs-short-links','off');localStorage.setItem('putsputs-analytics','no')});
   await page.goto(url);
   await page.waitForFunction(()=>typeof state!=='undefined'&&state.surface?.gl&&state.show);
   const click=name=>page.locator('#control-studio').getByRole('button',{name,exact:true}).click();

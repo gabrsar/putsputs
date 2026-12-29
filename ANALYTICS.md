@@ -176,3 +176,78 @@ Execute `node tests/sentry-browser.cjs` com o servidor local ativo para validar 
 O projeto privado putsputs-web tem a remoção de endereços IP e os filtros padrão do Sentry habilitados. O transporte omite referenciador e credenciais. A classificação não envia mensagens brutas do driver, nomes de símbolos GLSL, conteúdo do editor nem identificadores de hardware. A conexão HTTPS continua necessária para entregar o relatório.
 
 Execute também `node tests/sentry-stage.cjs`. Ele compara intervalos de animação, provoca falha de compilação em um perfil isolado, verifica a continuidade do visual anterior e intercepta os relatórios localmente. A comparação é uma amostra curta, sujeita à taxa de atualização do monitor.
+
+## Por Dentro do Som · Reprise
+
+### Unidade e entrada
+
+Cada `reprise_open` conta uma apresentação do preset original fora do tutorial. Uma sessão do GA4 pode conter várias visitas. Miniaturas, cópias editadas e prévias do tutorial ficam de fora. Use `visual_select` para trocas solicitadas e `visual_ready` para apresentações globais. A primeira abertura direta pode não ter uma seleção anterior. Os eventos globais `audio_request`, `audio_live`, `audio_picker_open`, `fullscreen_change` e `tutorial_*` continuam independentes. Não some as duas famílias.
+
+Filtre `visual_id=reprise`, versão instrumentada, mesmo período e mesmo modo de consentimento. `entry_view=pulse_full` marca a primeira entrada por link com os 12 parâmetros públicos do cenário [Pulso em tela cheia](http://localhost:7777/?preset=reprise&visual-speed=1&visual-brightness=1&render-quality=auto&preset-seed=1337&track=pulso-v11&reprise-tab=pista&reprise-view=full&stage-style=0&stage-palette=original&stage-lighting=normal&stage-tempo=1). A ordem e parâmetros adicionais não interferem. As demais entradas recebem `other`. O código compara localmente os parâmetros da carga inicial. Não identifica quem compartilhou o link nem a origem da divulgação.
+
+### Contrato do coletor
+
+Todos os eventos abaixo têm prefixo `reprise_`. Um gesto pertence à aba de origem. A exibição seguinte pertence ao destino. O estado transitório `loading` é permitido na abertura. Antes desta mudança a Pista em tela cheia parava em `open/loading`. Agora a prévia silenciosa chega a `chapter/route`, `mode/full` automático e `ready`, sem clique ou movimento fictício.
+
+| Evento | Quando contar | Parâmetros e interpretação |
+|---|---|---|
+| `open` | Uma vez por exposição | `selection_kind` registra a origem conhecida. `result=first/return` vale dentro do documento desde a última recusa. |
+| `chapter` | Primeira aba e mudança apresentada | `chapter_id`, `result=first/revisit` na visita, `action_kind=manual/automatic`. |
+| `ready` | Dados disponíveis na aba ou novo perfil utilizável | `wait_ms` desde a abertura em tempo corrido. Na Pista exige percurso calculado. Não indica som ou fim de toda análise. |
+| `mode`, `mode_end` | Início e fim de `route_mode=full/split/graph` | Entrada ou layout automático e gestos manuais separados. O encerramento informa `active_seconds`, `fps_band`, `quality_band`, incluindo redução de detalhes da Montanha-russa. |
+| `action` | Gesto reconhecido | `feature_id`, `result`, `action_kind`, `first_use` por recurso na visita. Somente a primeira ação leva `wait_ms`, inclusive se for hover. |
+| `milestone` | Uma vez por valor na visita | `manual` inclui controles. `explore` exclui navegação, controles gerais e mudança de modo. `route_motion` exige avanço do tempo da Pista. `wait_ms` usa tempo ativo. |
+| `step` | Primeira conclusão de cada etapa em ordem | `result` e `wait_ms` ativos. O progresso pertence à visita e sobrevive à troca de abas. |
+| `transport` | Estado inicial, troca de fonte, mudança de estado ou volta observada | `audio_kind`, `play_state` e `result`. `source` inclui troca de elemento. `resume` exige pausa observada. `loop` estima passagem do último meio segundo para o primeiro em mídia cíclica. Uma busca manual nessa fronteira pode se parecer com um loop. |
+| `playback` | Desfecho de um pedido da Pista | `route_example` ou `route_listen`, `wait_ms` corridos. `started` para início e `seeked` para reposicionamento na mídia atual. Exigem player ativo e avanço perto do destino após a busca. `failed`, `timeout` após 8 s observados ou `interrupted` se substituído ou encerrado. Não comprova que alguém ouviu. |
+| `error`, `recovery` | Falha e recuperação observável | `error_code` categórico, no máximo um erro por código a cada 60 s na visita. Só há recuperação com falha registrada. Uma ação ineficaz isolada não tem recuperação inferida. |
+| `chapter_end` | Saída da aba ou fim da visita | `active_seconds`, `chapter_use=waiting/viewed/explored`. Exploração requer uma ação de conteúdo após prontidão. |
+| `end` | Troca, parada ou saída observada | `result=switch/stopped/pagehide`, `last_step`, `active_seconds`, `effect_use=none/tried/compared`, `fps_band` e `quality_band`. |
+
+O tempo ativo soma intervalos de desenho de até 1 s com foco, sem biblioteca, tutorial, pausa visual, redesenho congelado ou suspensão de qualidade. Uma prévia silenciosa em execução pode acumular tempo. A leitura em pausa mantém os gestos e interrompe o relógio ativo. Ocultar a página suspende a visita. O descarte sem `pagehide` pode perder o fim. A duração da aba inclui preparação. Os modos começam quando o percurso aparece. Nunca some modo, aba e visita entre si.
+
+A faixa de FPS é `short` abaixo de 2 s, `low` abaixo de 30 FPS, `medium` abaixo de 55 e `high` a partir de 55. A qualidade fica `manual` ou `reduced` quando a condição predomina, `mixed` com redução ocasional e `stable` no restante.
+
+### Matriz de interações
+
+As linhas indicam o estado ou gesto observado e o resultado de `reprise_action`. A ação registra a escolha. Quando houver confirmação separada, use o evento de confirmação. Botões nativos e canvas compartilham o despachante. Ações discretas são preservadas. Sondas, teclas repetidas da Pista e EQ contínuo agrupam alterações do mesmo recurso durante 400 ms. A passagem pelo gráfico precisa ficar 500 ms na região para contar como exploração por hover. A troca de aba descarrega o gesto pendente.
+
+| Área | Gesto e resultado | Verificação |
+|---|---|---|
+| Navegação | Abrir aba → `chapter`, `intro`, `stats`, `studio`, `info`. Confirmar em `reprise_chapter`. | Chrome, nove abas |
+| Pista cheia | Voltar pelo botão ou Esc → `route_mode=back/escape`. Abrir → `full`. | Chrome, link direto |
+| Pista no gráfico | Alternar Montanha-russa → `route_mode=split/graph`. Layout automático só gera modo. | Chrome e Node |
+| Pista em inspeção | Apontar ou usar setas → `route_part=preview/inspect`. Fixar, trocar e soltar → `pin/change/release`. Acompanhar ou Esc → `follow/dismiss`. | Chrome, toque, teclado e Node |
+| Legenda | Alternar → `route_legend=width/attacks/slope`. | Despachante da Pista |
+| Reprodução | Prévia → `route_example=request`. Trecho atual ou fixado → `route_listen=request/selected`. Conferir `reprise_playback`. Captura ao vivo não oferece busca. | Chrome e Node, falha e recuperação |
+| Do som ao shader · `intro` | Faixa, crista e restauração → `intro_band`. Tocar ou ativar som → `example/sound`. | Node e Chrome |
+| Espectro · `spectrum` | Região, sonda, zoom, isolamento e contraste → `region/probe/zoom/isolate/contrast`. | Chrome e Node |
+| Ritmo · `attacks` | Selecionar ou soltar alto-falante → `speaker`. | Node |
+| Estéreo · `stereo` | Canal, mono, retorno ou inspeção sem escuta → `stereo/stereo_probe`. | Node |
+| BPM · `tempo` | Log ou linear → `tempo_scale`. | Node |
+| Qualidade digital · `info` | Abrir detalhes, lupa, tons e varredura → `quality_detail/lens/tone/sweep`. Alterar taxa ou bits → `rate/bits`. | Chrome e Node |
+| Estúdio · `studio` | Painel, perfil, EQ, medidores e proteção → `studio_view/eq_profile/eq_*/io_band/measure_io/prevent_clip`. | Chrome e Node |
+| Efeitos | Ambiente, filtros, original e restauração → `room/echo/lowpass/muffle/phone/bypass/effects`. Uma comparação requer efeito experimentado e bypass. | Chrome e Node |
+| Estatísticas · `stats` | Grupo, medida, intervalo e explicação → `metric_group/metric/window/explain`. | Chrome e Node |
+| Ajuda e controles | Mostrar e ocultar, ajuda, termo e saída contextual → `controls/help/term/escape`. | Chrome, seis idiomas e Node |
+
+### Relatórios reproduzíveis
+
+Em Explorar, use contagem de eventos com filtro de nome e linhas por `result`, aba ou modo. Compare janelas de sete dias com a mesma versão. Marque a fronteira do período, pois uma visita pode atravessá-la. Segmente por consentimento e evite tratar eventos sem cookies como pessoas identificadas.
+
+| Pergunta | Cálculo |
+|---|---|
+| De 100 entradas diretas, quantas avançam? | Filtre `entry_view=pulse_full`. Para cada etapa, multiplique por 100 a contagem de `step` dividida por `open`. Ordem fechada de `motion` em tela cheia, `graph` por retorno manual, `pin`, `played` do trecho selecionado e `other_chapter` manual. A diferença entre etapas é perda observada. Use `end.last_step` somente para saídas conhecidas. |
+| Quanto demora a exploração? | Soma de `wait_ms` em `milestone/explore` dividida pela contagem desses eventos. Informe também a fração de aberturas que chegaram lá. |
+| Qual aba gera ação? | Por aba, `chapter_end/explored` dividido por encerramentos `viewed + explored`, filtrando `chapter_use`. Conte intervalos de aba, incluindo revisitas. Exiba `waiting` à parte. |
+| Quantos comparam efeitos? | Em `end`, `compared / (tried + compared)` por visita encerrada. |
+| A reprodução funciona? | Sucessos `started + seeked` sobre desfechos de `playback` por recurso. Separe interrupções e indisponibilidade. Para recuperação, divida `recovery` por `error` do mesmo código, com a ressalva da limitação de frequência. |
+| Há associação entre desempenho e saída? | Por `fps_band` e `quality_band`, conte `end` por `last_step` sobre todos os encerramentos da faixa. Separe `short`. A distribuição não demonstra causalidade. |
+
+Exemplo simulado com três entradas diretas em três documentos. A primeira e a segunda pertencem à mesma sessão. A primeira completa o percurso, a segunda para após voltar ao gráfico e a terceira chega à seleção sem encerramento observado. Os totais em ordem são 3, 3, 2, 1 e 1 para três aberturas, ou 100%, 100%, 66,7%, 33,3% e 33,3%. Há dois encerramentos conhecidos e uma visita sem desfecho. O coletor valida a ordem localmente antes de emitir cada etapa. Somar cliques independentes não permite refazer esse cálculo.
+
+### Validação e publicação
+
+Rode `node scripts/project.cjs test` e, com `./dev.sh`, `node tests/reprise-analytics-browser.cjs --route`. Omitir `--route` acrescenta o tutorial e seis idiomas. Confira também `tests/analytics-browser.cjs` e `tests/reprise-route-browser.cjs`. No teste instrumentado, o navegador simula a origem, substitui o GTM por uma resposta vazia e intercepta destinos externos. O resultado local comprova os comandos na `dataLayer`. Localhost normal continua sem envio. Não há nova tag ou identificador persistente.
+
+Após autorização para publicar, valide no GTM Preview e no GA4 DebugView uma cópia única de cada evento, inclusive recusa e revogação. Confira as dimensões de evento disponíveis antes de cadastrar `entry_view`, `chapter_id`, `route_mode`, `feature_id`, `action_kind`, `first_use`, `chapter_use`, `play_state`, `last_step`, `effect_use` e `quality_band`. Reutilize as métricas e dimensões existentes. Só os relatórios processados confirmam a disponibilidade final dos campos.

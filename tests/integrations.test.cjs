@@ -425,3 +425,72 @@ test('Reprise separates silent stereo inspections and audible returns',()=>{
  assert.deepEqual(collect('reprise_action').map(e=>[e.feature_id,e.result,e.action_kind]),[
   ['stereo_probe','side','hover'],['stereo','side','hover'],['stereo','restore','hover']]);
 });
+
+test('Pista separates presentation, responsive modes, hover, intentional selection and confirmed playback',()=>{
+ const {v,window,tick,act,hooks,collect,hide}=visit('yes','link','route');
+ const media={currentTime:0,loop:true,duration:60};
+ const player=window.avsPlayer={sequenceTrack:media,isPlaying:false,audioKind:'local'};
+ v.media=media;v.routeFull=true;
+ const r=v.route={full:true,time:0,model:{runs:[{}]},ride:{quality:2}};
+ tick();tick();
+ assert.deepEqual(collect('reprise_step'),[]);
+ assert.deepEqual(collect('reprise_action'),[]);
+ player.isPlaying=true;r.time=.03;tick(30);
+ r.full=v.routeFull=false;r.split=true;act('routeFull');tick();
+ r.split=false;tick();
+ r.preview=17.12345;tick(20);tick(490);
+ assert.equal(collect('reprise_action').length,1);
+ tick(30);tick(800);r.preview=null;
+ r.pin=17.12345;act('routePlot');tick();
+ r.pin=42.98765;act('routePlot');tick();
+ hooks.action('routeListen',v,42.98765);
+ r.pin=null;media.currentTime=2;tick();tick();
+ assert.deepEqual(collect('reprise_playback'),[]);
+ media.seeking=true;media.currentTime=43;tick();media.seeking=false;tick();
+ media.currentTime+=.05;tick();
+ hide(true);tick(6000);hide(false);tick(0);
+ v.page='stats';act('stats');tick();v.page='route';act('route');tick();
+ media.currentTime=59.9;tick();media.currentTime=.1;tick();
+ window.putsMetrics.stopped();
+ assert.deepEqual(collect('reprise_step').map(x=>x.result),['motion','graph','pin','played','other_chapter']);
+ assert.deepEqual(collect('reprise_mode').map(x=>[x.route_mode,x.action_kind]),
+  [['full','automatic'],['split','manual'],['graph','automatic'],['graph','automatic']]);
+ assert.deepEqual(collect('reprise_action').filter(x=>x.feature_id==='route_part').map(x=>x.result),['preview','pin','change']);
+ assert.equal(collect('reprise_transport').filter(x=>x.result==='loop').length,1);
+ assert.deepEqual(collect('reprise_playback').map(x=>x.result),['seeked']);
+ assert.equal(collect('reprise_chapter').length,3);
+ const seconds=list=>list.reduce((sum,x)=>sum+x.active_seconds,0);
+ // The chapter includes the first 100 ms of preparation before a mode is visible.
+ const routeChapters=collect('reprise_chapter_end').filter(x=>x.chapter_id==='route');
+ assert.ok(Math.abs(seconds(routeChapters)-seconds(collect('reprise_mode_end'))-.1)<.002);
+ assert.deepEqual(routeChapters.map(x=>x.chapter_use),['explored','viewed']);
+ assert.doesNotMatch(JSON.stringify(window.dataLayer),/17\.12345|42\.98765|private-name/);
+});
+
+test('Pista rejects failed or interrupted requests, records recovery and discards pending work on refusal',()=>{
+ const {window,v,hooks,tick,buttons,collect}=visit(null,'link','route');
+ const player=window.avsPlayer={audioKind:'preview',isPlaying:false};
+ const play=()=>hooks.action('routeExample',v,0);
+ play();window.putsMetrics.failure('example');tick();
+ play();tick(8100);
+ play();play();
+ player.isPlaying=true;player.sequenceTrack={currentTime:0};tick();player.sequenceTrack.currentTime=.1;tick();
+ assert.deepEqual(collect('reprise_playback').map(x=>x.result),['failed','timeout','interrupted','started']);
+ assert.deepEqual(collect('reprise_error').map(x=>x.error_code),['playback']);
+ assert.deepEqual(collect('reprise_recovery').map(x=>x.error_code),['playback']);
+ assert.equal(collect('reprise_milestone').filter(x=>x.result==='manual').length,1);
+ play();buttons[0].onclick();tick(9000);buttons[1].onclick();tick();
+ assert.equal(collect('reprise_playback').length,4);
+ assert.equal(collect('reprise_open').length,2);
+ assert.equal(collect('reprise_open')[0].entry_view,'other');
+});
+
+test('Reprise records only known control ids across chapters',()=>{
+ const {v,act,collect}=visit();
+ v.speaker=1;v.tempoScale=1;v.introPin={speaker:2};v.qualityDetail=true;
+ for(const key of ['introBand2','range1','speaker1','speakerRight','tempoScale1','measures2',
+  'exampleHz1','qualityDetail','sweepSamples','studioEq','preset2','measureIO','studioUndo',
+  'preset999','exampleHz99','introBand-secret'])act(key);
+ assert.deepEqual(collect('reprise_action').map(x=>x.feature_id),['intro_band','region','speaker','stereo',
+  'tempo_scale','metric_group','tone','quality_detail','sweep','studio_view','eq_profile','measure_io','effects']);
+});

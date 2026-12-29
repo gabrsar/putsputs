@@ -6,6 +6,7 @@ const {chromium} = require('../lab-src/node_modules/playwright');
   const browser = await chromium.launch({channel:'chrome',args:['--enable-gpu']});
   try {
     const page = await browser.newPage({locale:'en-US'});
+  await page.addInitScript(()=>localStorage.setItem('putsputs-short-links','off'));
     const base = 'http://localhost:7777/?preset=zen-line-atlas&controls=1&line-model=';
     const errors = [];
     page.on('pageerror',error => errors.push(error.message));

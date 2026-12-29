@@ -10,7 +10,7 @@ const url='http://localhost:7777/?preset=permanent-points&visual-speed=1&visual-
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.context().addCookies([{name:'putsputs-intro-v1',value:'done',url}]);
-  await page.addInitScript(()=>localStorage.setItem('putsputs-analytics','no'));
+  await page.addInitScript(()=>{localStorage.setItem('putsputs-short-links','off');localStorage.setItem('putsputs-analytics','no')});
   await page.route('**/*',r=>{
    const request=r.request();
    return request.resourceType()==='media'||new URL(request.url()).origin!=='http://localhost:7777'?r.abort():r.continue();

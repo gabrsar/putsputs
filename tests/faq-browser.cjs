@@ -12,6 +12,7 @@ const url = 'http://localhost:7777/';
   try {
     await context.addCookies([{name:'putsputs-intro-v1',value:'done',url}]);
     await context.addInitScript(() => {
+      localStorage.setItem('putsputs-short-links', 'off');
       localStorage.setItem('putsputs-analytics', 'no');
       // Drive the one-use browser offer deterministically, without installing.
       window.addEventListener('beforeinstallprompt', event => {

@@ -9,7 +9,7 @@ const {chromium} = require('../lab-src/node_modules/playwright');
     const base = 'http://localhost:7777/?preset=motion-studies&controls=1&study=';
     const errors = [];
     page.on('pageerror',error=>errors.push(error.message));
-    await page.addInitScript(()=>localStorage.setItem('putsputs-analytics','no'));
+    await page.addInitScript(()=>{localStorage.setItem('putsputs-short-links','off');localStorage.setItem('putsputs-analytics','no')});
     await page.goto('http://localhost:7777/?preset=motion-study-24&visual-speed=1&visual-brightness=1&render-quality=auto&preset-seed=1337&stage-palette=dynamic');
     await page.waitForFunction(()=>window.PresetLinks&&window.presetLibrary);
     assert.equal(await page.evaluate(()=>PresetLinks.initialPreset),null);

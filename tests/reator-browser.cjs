@@ -11,7 +11,7 @@ const base='http://localhost:7777/',key='file:presets/reator.js';
   page.on('pageerror',error=>errors.push(error.message));
   page.on('response',r=>{if(r.status()>=400&&r.url().includes('reator'))errors.push(r.url());});
   await page.context().addCookies([{name:'putsputs-intro-v1',value:'done',url:base}]);
-  await page.addInitScript(()=>localStorage.setItem('putsputs-analytics','no'));
+  await page.addInitScript(()=>{localStorage.setItem('putsputs-short-links','off');localStorage.setItem('putsputs-analytics','no')});
   async function ready(model){
    await page.waitForFunction(m=>typeof state!=='undefined'&&state.unit?.model===m&&
     PresetSettings.model===m&&!visualTransition.active,model);

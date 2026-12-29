@@ -739,6 +739,8 @@ Tela inteira|Entire Screen|整个屏幕|पूरी स्क्रीन|Panta
 Sua música tocando|Your music playing|正在播放你的音乐|आपका संगीत चल रहा है|Tu música sonando|موسيقاك قيد التشغيل
 Compartilhar|Share|共享|साझा करें|Compartir|مشاركة
 Compartilhar visual e música de amostra|Share visual and sample track|分享视觉效果和示例音乐|दृश्य और सैंपल ट्रैक साझा करें|Compartir visual y pista de muestra|مشاركة المشهد والمقطع التجريبي
+Usar links curtos|Use short links|使用短链接|छोटे लिंक इस्तेमाल करें|Usar enlaces cortos|استخدام روابط قصيرة
+Desative para ver e compartilhar a URL completa.|Turn off to see and share the full URL.|关闭后即可查看和分享完整网址。|पूरा URL देखने और साझा करने के लिए इसे बंद करें।|Desactiva esta opción para ver y compartir la URL completa.|عطّل هذا الخيار لعرض الرابط الكامل ومشاركته.
 Compartilhar visual|Share visual|分享视觉效果|दृश्य साझा करें|Compartir visual|مشاركة المشهد
 Gravar visual com áudio|Record visual with audio|录制视觉效果和音频|दृश्य को ऑडियो के साथ रिकॉर्ड करें|Grabar visual con audio|تسجيل المشهد مع الصوت
 Parar e baixar|Stop and download|停止并下载|रोकें और डाउनलोड करें|Detener y descargar|إيقاف التسجيل والتنزيل

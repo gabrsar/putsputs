@@ -10,7 +10,7 @@ const url='http://localhost:7777/';
   page.on('pageerror',e=>errors.push(e.message));
   page.setDefaultTimeout(10000);
   await page.context().addCookies([{name:'putsputs-intro-v1',value:'done',url}]);
-  await page.addInitScript(()=>localStorage.setItem('putsputs-analytics','no'));
+  await page.addInitScript(()=>{localStorage.setItem('putsputs-short-links','off');localStorage.setItem('putsputs-analytics','no')});
   const key=k=>page.keyboard.press(k);
   const attr=(id,name)=>page.getAttribute('#'+id,name);
   const model=()=>page.evaluate(()=>PresetSettings.model);

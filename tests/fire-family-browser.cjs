@@ -12,7 +12,7 @@ const key='file:presets/shader-fire.js';
   const errors=[];
   page.on('pageerror',e=>errors.push(e.message));
   await page.context().addCookies([{name:'putsputs-intro-v1',value:'done',url}]);
-  await page.addInitScript(()=>{
+  await page.addInitScript(()=>{localStorage.setItem('putsputs-short-links','off');
    localStorage.setItem('putsputs-analytics','no');
    if(!localStorage.getItem('avs-preset-looks-v1')){
     localStorage.setItem('avs-preset-looks-v1',JSON.stringify({

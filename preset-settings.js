@@ -3194,15 +3194,15 @@ const PresetSettings=(()=>{
   const sourceFields=[...baseFields,...(builtIn[key]??[]),...uniformFields,...details];
   const fields=globalThis.PutsPerformance?.fieldsFor(key,sourceFields)??sourceFields;
   const values={};
+  const params=globalThis.PutsLinkCode?.read().searchParams??new URLSearchParams(typeof location==='undefined'?'':location.search);
   if(key==='file:presets/quinta-fundicao.js'){
    // Shuffle each visit. A link with its own seed can replay the same itinerary.
-   const params=new URLSearchParams(globalThis.location?.search);
    if(randomizeLook||params.get('preset')!=='quinta-fundicao'||!params.get('preset-seed')){
     values.shuffleSeed=Math.floor(Math.random()*0x100000000);
    }
   }
   if(key==='file:presets/travessia.js'||key==='file:presets/fabrica.js'){
-   const factory=key==='file:presets/fabrica.js',params=new URLSearchParams(location.search);
+   const factory=key==='file:presets/fabrica.js';
    // During preset switches the address still belongs to the outgoing scene.
    const own=params.get('preset')===(factory?'fabrica':'travessia')?params:undefined;
    values.journey=journeyOptions(record.journey,own,factory);
@@ -3389,7 +3389,6 @@ const PresetSettings=(()=>{
    tick(start);
   }
   if(key==='file:presets/motion-study-22.frag'&&typeof location!=='undefined'){
-   const params=new URLSearchParams(location.search);
    for(const field of shader?.sliders??[]){
     const raw=params.get('crystal-'+field.name.toLowerCase());
     if(raw && /^\d+$/.test(raw) && field.labels && Number(raw)>=field.min && Number(raw)<=field.max){
@@ -3398,14 +3397,12 @@ const PresetSettings=(()=>{
    }
   }
   if(key==='file:presets/relativistic-odyssey.js'&&typeof location!=='undefined'){
-   const params=new URLSearchParams(location.search);
    const cabin=params.get('odyssey-cabin'),hud=params.get('odyssey-hud');
    if(cabin==='on'||cabin==='off')linked.cockpit=cabin==='on'?2:1;
    if(/^[0-4]$/.test(hud)){linked.visor=1;linked.hudMode=Number(hud);}
    if(hud==='off')linked.visor=0;
   }
   if(key==='file:presets/shader-saturn.js'){
-   const params=new URLSearchParams(location.search);
    const speed=params.get('saturn-speed');
    if(speed?.trim()&&Number.isFinite(Number(speed)))linked.ringSpeed=Math.min(26,Math.max(1,Math.round(Number(speed)*2)/2));
    const travel=params.get('saturn-trip');
@@ -3440,14 +3437,12 @@ const PresetSettings=(()=>{
    }
   }
   if(key==='file:presets/science-chladni.frag'){
-   const params=new URLSearchParams(location.search);
    const stage=['solo','ensemble','lab'].indexOf(params.get('sand-stage'));
    const camera=['fixed','cinematic','macro'].indexOf(params.get('sand-camera'));
    if(stage>=0)linked['uniform:Palco']=stage;
    if(camera>=0)linked['uniform:Camera']=camera;
   }
   if(key==='file:presets/antese.js'){
-   const params=new URLSearchParams(location.search);
    if(params.get('preset')==='antese'){
     const palette=params.get('antese-palette');
     linked.palette=/^[0-6]$/.test(palette)?Number(palette):0;
@@ -3461,12 +3456,12 @@ const PresetSettings=(()=>{
     const choice=record[name]??record.edits?.[selectedStyle()]?.[name]??record.edits?.[0]?.[name];
     if(choice===0||choice===1)linked[name]=choice;
    }
-   const room=new URLSearchParams(location.search).get('led-light');
+   const room=params.get('led-light');
    if(room==='dark'||room==='on')linked.ledDark=Number(room==='dark');
-   const camera=new URLSearchParams(location.search).get('vfd-camera');
+   const camera=params.get('vfd-camera');
    if(camera==='rithym'||camera==='macro'){
     linked.tubeCamera=1;
-    linked.tubeRoute=Number(camera==='macro'||new URLSearchParams(location.search).get('vfd-route')==='single');
+    linked.tubeRoute=Number(camera==='macro'||params.get('vfd-route')==='single');
    }
   }
   if(link)for(const field of fields){

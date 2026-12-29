@@ -680,13 +680,13 @@ Deslize para comparar|Slide to compare|滑动以比较|तुलना के �
    if(id==='closeTerm'||id==='relatedTerm'||id.startsWith('term-')){
     const guide=v.guide;
     guide.pin=id==='closeTerm'?null:id==='relatedTerm'?guide.related():guide.targets.find(o=>o.id===id.slice(5));
-    guide.keyboard=!!guide.pin;v.dirty=true;
+    guide.keyboard=!!guide.pin;v.dirty=true;syncLink(v);
     if(!guide.pin)nodes.get('help')?.focus({preventScroll:true});
     return;
    }
    focus(id);
    const item=v.actions.find(o=>o.id===id);
-   if(item&&!item.href){item.run();v.dirty=true;}
+   if(item&&!item.href){item.run();v.dirty=true;syncLink(v);}
   });
   root.addEventListener('keydown',e=>{
    // Native buttons already synthesize one click. Do not send the same
@@ -786,5 +786,131 @@ Deslize para comparar|Slide to compare|滑动以比较|तुलना के �
  // Channel indicators and player controls have their own colors.
  const frequencyColors=Object.freeze(['#ff4399','#26ccff','#ceff36']);
  const frequencyIndex=hz=>hz<250?0:hz<2048?1:2;
- window.RepriseInterface={frequencyColors,frequencyIndex,languages,rows,locale,t,concepts,axis,axes,label,isolateNumbers,direction,lines,access};
+ // Only committed selections belong in a link. Keep the names independent of
+ // locale, canvas coordinates, the playback clock and the current audio source.
+ const chapters=['espectro','ritmo',null,'estereo','bpm'];
+ const pages={intro:'intro',route:'pista',info:'qualidade',studio:'estudio',stats:'estatisticas'};
+ const effects=['echo','lowpass','muffle','phone','bypass'];
+ function restoreLink(v,params){
+  const get=k=>params.get('reprise-'+k);
+  const one=(k,values)=>values.find(value=>String(value)===get(k));
+  function number(k,max,integer=true){
+   const raw=get(k);
+   if(!/^\d{1,9}(?:\.\d{1,9})?$/.test(raw))return;
+   const n=Number(raw);
+   if(n<=max&&(!integer||Number.isInteger(n)))return n;
+  }
+  const tab=get('tab')||'intro',scene=chapters.indexOf(tab);
+  v.page=scene>=0?'anatomy':Object.keys(pages).find(key=>pages[key]===tab)||'intro';
+  v.initialScene=scene>=0?scene:0;
+  v.help=get('help')==='1';
+  const term=v.guide.words.ids.get(get('term'));
+  if(term)v.linkTerm={term,anchor:v.guide.words.ids.get(get('anchor'))||term};
+  const bin=number('bin',RepriseProfile.B-1);
+  if(v.page==='intro'){
+   const speaker=number('speaker',2);
+   if(speaker!=null)v.introPin={id:'introBand'+speaker,speaker};
+   else if(bin!=null)v.linkBin={bin,age:number('age',1,false)};
+  }else if(scene===0){
+   v.floor=one('floor',[48,78])??78;
+   if(bin!=null)v.linkBin={bin};
+   else v.band=number('band',6);
+   v.linkZoom=get('zoom')==='1';
+   v.linkSolo=get('solo')==='1';
+  }else if(scene===1)v.speaker=number('speaker',2);
+  else if(scene===3){
+   v.monitor=one('monitor',['left','right','side','mono']);
+   const channel=number('channel',2);
+   if(bin!=null&&channel!=null)v.stereoPoint={index:bin,channel};
+  }else if(scene===4)v.tempoScale=get('scale')==='linear'?1:0;
+  else if(v.page==='route'){
+   v.routeFull=get('view')==='full';
+   const ride=one('ride',[0,1]);
+   if(ride!=null)v.routeDual=!!ride;
+   v.linkRoute={pin:number('pin',1e8,false),legend:number('legend',2)};
+  }else if(v.page==='stats'){
+   v.stat=number('stat',12)??0;
+   v.windowMode=one('window',['5','30','total'])??'5';
+  }else if(v.page==='info'){
+   v.qualityDetail=get('view')==='samples';
+   if(v.qualityDetail){
+    v.exampleKhz=number('tone',3)??0;
+    v.linkLens=number('lens',1e8,false);
+   }
+  }else if(v.page==='studio'){
+   v.studioView=one('view',['equalizer','effects'])||'profiles';
+   v.measureIO=get('io')==='1';
+   if(v.studioView==='equalizer')v.eqIndex=number('eq-band',v.fx.eq.length-1);
+  }
+  // The rack continues to affect other tabs. Accept only settings the
+  // controls can produce, never a file name, source URL or arbitrary patch.
+  const fx=v.fx,eq=get('eq');
+  if(eq&&eq.length<=40){
+   const gains=eq.split(',');
+   if(gains.length===fx.eq.length&&gains.every(n=>/^-?\d{1,2}$/.test(n)&&Math.abs(+n)<=12))fx.eq=gains.map(Number);
+  }
+  for(const key of effects)fx[key]=get(key)==='1';
+  fx.room=number('room',RepriseAudio.rooms.length-1)??0;
+  fx.preventClip=get('protect')!=='0';
+  const rate=one('rate',[8000,24000])||0,bits=one('bits',[8,16])||0;
+  if(rate||bits)v.linkPCM={rate,bits};
+ }
+ function syncLink(v){
+  const {page,fx,guide}=v,scene=page==='anatomy'?v.doc?.scene??v.initialScene:null;
+  const state={tab:pages[page]||chapters[scene]};
+  if(v.controls==='shown')state.controls='shown';
+  if(v.help)state.help=1;
+  if(guide.pin){
+   state.term=guide.pin.id;
+   if(guide.pin.anchor)state.anchor=guide.words.entries.get(guide.pin.anchor)?.id;
+  }else if(v.linkTerm){
+   state.term=v.linkTerm.term.id;
+   if(v.linkTerm.anchor!==v.linkTerm.term)state.anchor=v.linkTerm.anchor.id;
+  }
+  if(page==='intro'){
+   state.speaker=v.introPin?.speaker;
+   state.bin=v.introPin?.from??v.linkBin?.bin;
+   const age=v.introPin?.age??v.linkBin?.age;
+   if(age!=null)state.age=+age.toFixed(6);
+  }else if(scene===0){
+   if(v.floor!==78)state.floor=v.floor;
+   state.band=v.band;
+   state.bin=v.probe?.locked?v.probe.from:v.linkBin?.bin;
+   if(v.zoom||v.linkZoom)state.zoom=1;
+   if(fx.band||v.linkSolo)state.solo=1;
+  }else if(scene===1)state.speaker=v.speaker;
+  else if(scene===3){
+   state.monitor=v.monitor;
+   state.bin=v.stereoPoint?.index;
+   state.channel=v.stereoPoint?.channel;
+  }else if(scene===4&&v.tempoScale)state.scale='linear';
+  else if(page==='route'){
+   if(v.routeFull)state.view='full';
+   if(v.routeDual!=null)state.ride=+v.routeDual;
+   const route=v.route||v.linkRoute;
+   if(route?.pin!=null)state.pin=+route.pin.toFixed(6);
+   if(route?.legend)state.legend=route.legend;
+  }else if(page==='stats'){
+   if(v.stat)state.stat=v.stat;
+   if(v.windowMode!=='5')state.window=v.windowMode;
+  }else if(page==='info'&&v.qualityDetail){
+   state.view='samples';
+   if(v.exampleKhz)state.tone=v.exampleKhz;
+   state.lens=v.toneLens?.locked?+(v.toneLens.origin+v.toneLens.seconds).toFixed(6):v.linkLens;
+  }else if(page==='studio'){
+   if(v.studioView!=='profiles')state.view=v.studioView;
+   if(v.measureIO)state.io=1;
+   state['eq-band']=v.eqIndex;
+  }
+  if(fx.eq.some(Boolean))state.eq=fx.eq.join(',');
+  for(const key of effects)if(fx[key])state[key]=1;
+  if(!fx.preventClip)state.protect=0;
+  if(fx.room)state.room=fx.room;
+  const {rate,bits}=v.linkPCM||fx;
+  if(rate)state.rate=rate;
+  if(bits)state.bits=bits;
+  const key=JSON.stringify(state);
+  if(key!==v.lastLink&&window.PresetLinks?.updateReprise(state))v.lastLink=key;
+ }
+ window.RepriseInterface={restoreLink,syncLink,frequencyColors,frequencyIndex,languages,rows,locale,t,concepts,axis,axes,label,isolateNumbers,direction,lines,access};
 })();
