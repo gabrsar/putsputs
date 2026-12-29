@@ -157,7 +157,9 @@ in the audio selector to animate the current visual without playback or capture.
 
 On localhost:7777 the visualizer skips the intro and restores the last audio
 source. The first visit uses **Synthetic signal** when there is no saved source.
-A `?track=` link requests that track. Opening a second preview leaves the first
+A [sample link](http://localhost:7777/?preset=fft-playground&track=sem-chao)
+opens with that catalog track selected, even on a first visit. The browser may
+require a tap to enable sound. Opening a second preview leaves the first
 playing until a click, tap, key press or scroll in the new preview. Focus and
 hover alone do nothing. An intentional pause persists until you resume playback.
 
@@ -182,8 +184,10 @@ running to check this behavior in a separate, muted Chrome profile.
 ## Privacy and local presets
 
 The current built-in visual and its seed, speed, brightness and quality stay in
-the URL, including after automatic transitions. Shared links open that visual
-with the sequence held. Share from the stage or library: supported browsers use
+the URL, including after automatic transitions. The URL and share button also
+include the selected sample's catalog ID as `track`. Hover previews leave it
+unchanged. Switching to a different kind of audio removes it.
+Shared links open that visual with the sequence held. The share button uses
 the native share sheet, with clipboard and selectable-link fallbacks. Local
 presets and edited code are not embedded or executed from URLs; export those
 through the existing preset tools.

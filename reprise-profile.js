@@ -1,7 +1,7 @@
 // Shared, renderer-independent timeline. The same file is the dedicated DSP worker.
 (() => {
  'use strict';
- const N=4096,H=1024,B=72,low=32,high=16384;
+ const N=4096,H=1024,B=72,spectrumRows=288,low=32,high=16384;
  // Frequency landmarks are measured on the original DFT bins. Splitting
  // a coarse display band proportionally would bias narrow ranges.
  const landmarks=[[48,112],[144,320],[1000,4100],[5500,12200]];
@@ -16,7 +16,10 @@
  function add(out,row,seconds){
   if(!(seconds>0))return;
   out.seconds+=seconds;
-  for(const key of fields)out[key]+=row[key]*seconds;
+  out.power+=row.power*seconds;
+  out.ll+=row.ll*seconds;out.lr+=row.lr*seconds;out.rr+=row.rr*seconds;
+  out.bass+=row.bass*seconds;out.spectral+=row.spectral*seconds;
+  out.weighted+=row.weighted*seconds;out.flux+=row.flux*seconds;
   for(let i=0;i<B;i++)out.bands[i]+=row.bands[i]*seconds;
   out.stereo&&=row.stereo;
   out.peak=Math.max(out.peak,row.peak);
@@ -77,9 +80,33 @@
   }
  }
 
+ // Interpolate below one FFT bin. Above it, integrate fractional bin
+ // coverage. Display gain and the floor are shared by both resolutions.
+ function spectrumPower(sum,lo,hi){
+  if(hi<=lo)return 0;
+  if(hi-lo<1){
+   const center=Math.min(sum.length-1,(lo+hi-1)/2),i=Math.floor(center);
+   return sum[i]+((sum[i+1]??0)-sum[i])*(center-i);
+  }
+  let power=0;
+  for(let i=Math.floor(lo);i<hi;i++)
+   power+=sum[i]*(Math.min(i+1,hi)-Math.max(i,lo));
+  return power;
+ }
+ function spectrumAlpha(power){
+  const level=Math.max(0,Math.min(1,(db(power)+82)/68));
+  return 198*level*level;
+ }
+
+
  // Whole-hop RMS and sample peaks. Spectra use a longer window centred
  // on the same hop. A gap flushes overlap and resets all onset history.
  class Analyzer {
+  spectrogram(edges){
+   const alpha=new Uint8ClampedArray(spectrumRows);
+   for(let j=0;j<spectrumRows;j++)alpha[j]=spectrumAlpha(spectrumPower(this.sum,edges[j],edges[j+1]));
+   return alpha;
+  }
   constructor(rate,fft){
    this.rate=rate;this.long=fft(N);this.short=fft(H);
    this.re=new Float64Array(N/2);this.im=this.re.slice();this.fft=new Float64Array(N/2+1);
@@ -88,6 +115,11 @@
     const hz=i*rate/N;
     this.bin[i]=hz>=low&&hz<high?Math.floor(8*Math.log2(hz/low)):-1;
    }
+   // Frequency edges in FFT-bin coordinates, with bin i centered at i+.5.
+   this.edges=Float64Array.from({length:spectrumRows+1},(_,j)=>
+    Math.min(N/2+1,low*(high/low)**(j/spectrumRows)*N/rate+.5));
+   this.linearEdges=Float64Array.from({length:spectrumRows+1},(_,j)=>
+    Math.min(N/2+1,(low+(high-low)*j/spectrumRows)*N/rate+.5));
    this.bounds=landmarks.map(pair=>pair.map(hz=>Math.min(N/2+1,Math.ceil(hz*N/rate))));
    this.rings=[new Float32Array(N),new Float32Array(N)];
    this.sum=new Float64Array(N/2+1);
@@ -145,7 +177,10 @@
    if(this.rate/2<high)row.nyquist=this.rate/2;
    const [L,R]=this.rings;
    // Keep the signed peak per eight PCM samples for the oscilloscope.
-   // Reuse the level pass, retain neither raw PCM nor extra FFT frames.
+   // The lens inspects the first 0.5 ms of a hop at native resolution.
+   // One extra sample bounds interpolation at the right edge.
+   row.lens=new Float32Array(Math.min(length,Math.ceil(this.rate/2000)+1));
+   for(let j=0;j<row.lens.length;j++)row.lens[j]=L[(at+j)&(N-1)];
    row.wave=new Int8Array(Math.ceil(length/8));
    let sample=0;
    for(let i=at;i<at+length;i++){
@@ -160,14 +195,20 @@
    }
    row.ll/=length;row.rr/=length;row.lr/=length;row.power=(row.ll+row.rr)/2;
    this.spectrum(N,this.center-N/2);
+   row.spectrogram=this.spectrogram(this.edges);
+   row.linearSpectrogram=this.spectrogram(this.linearEdges);
    // E, Side, D and Mid. Combine the complex FFTs before taking power,
    // so the last two derived spectra retain interference between channels.
    if(row.stereo)row.spatial=new Float32Array(4*B);
    let strongest=spectralFloor;
    row.peakHz=null;
+   const peaks=[spectralFloor,spectralFloor,spectralFloor];
+   row.driverHz=[0,0,0];
    for(let i=0;i<this.sum.length;i++){
     const band=this.bin[i];if(band<0)continue;
     const v=this.sum[i],hz=i*this.rate/N;
+    const driver=hz<250?0:hz<2048?1:2;
+    if(v>peaks[driver]){peaks[driver]=v;row.driverHz[driver]=hz;}
     if(v>strongest){strongest=v;row.peakHz=hz;}
     if(row.stereo){
      const k=i*2,l=this.complex[0],r=this.complex[1];
@@ -236,6 +277,17 @@
 
 
  // A centred FFT and onset confirmation require context after the hop.
+ // Rebase only the history visible across a file loop. Keep PCM-derived
+ // arrays shared and leave the canonical rows and cumulative totals alone.
+ function loopWindow(profile,span=30){
+  const {rows,rate,end}=profile;
+  if(!profile.complete||!profile.duration||!rows.length)return null;
+  let i=rows.length,j=0;
+  while(i&&rows[i-1].end>=end-span-H/rate)i--;
+  while(j<rows.length&&rows[j].start<=span+H/rate)j++;
+  const tail=rows.slice(i).map(row=>({...row,start:row.start-end,end:row.end-end}));
+  return {rate,rows:tail.concat(rows.slice(0,j))};
+ }
  // The live tail already includes this delay. Hold decoded files back too.
  function observedTime(profile,time){
   return profile.duration==null?time:time-(N+H)/2/profile.rate;
@@ -354,18 +406,102 @@
    quiet:mix.power<1e-10};
  }
 
+ // The BPM view resamples only the visible time span. The analysis hops,
+ // onset detector and shared rhythm clock remain independent of this grid.
+ class SpectrumDetail {
+  constructor(rate,fft,file){
+   this.rate=rate;this.fft=fft;this.file=file;
+   this.start=this.end=0;
+  }
+  append({start,samples,left,right}){
+   const channels=right?[left,right]:[samples],size=this.rate*7;
+   if(this.ring?.length!==channels.length||this.end!==start){
+    this.start=start;
+    this.ring=channels.map(()=>new Float32Array(size));
+   }
+   this.end=start+channels[0].length;
+   this.start=Math.max(this.start,this.end-size);
+   const from=Math.max(start,this.start),offset=from%size;
+   for(let c=0;c<channels.length;c++){
+    const input=channels[c].subarray(from-start),n=Math.min(size-offset,input.length);
+    this.ring[c].set(input.subarray(0,n),offset);
+    if(n<input.length)this.ring[c].set(input.subarray(n));
+   }
+  }
+  // Read an exact, centred window. Never stitch across a live discontinuity.
+  window(size){
+   const fft=this.fft(size),half=size/2;
+   const pcm=new Float32Array(size),re=new Float64Array(half),im=re.slice();
+   const power=new Float64Array(half+1),sum=power.slice();
+   return center=>{
+    const channels=this.file||this.ring;
+    const start=center-half,end=center+half;
+    for(let c=0;c<channels.length;c++){
+     const src=channels[c],lo=Math.max(start,this.start),hi=Math.min(end,this.file?src.length:this.end);
+     if(lo>start||hi<end)pcm.fill(0);
+     if(hi>lo){
+      const at=lo%src.length,n=Math.min(hi-lo,src.length-at);
+      pcm.set(src.subarray(at,at+n),lo-start);
+      if(lo+n<hi)pcm.set(src.subarray(0,hi-lo-n),lo-start+n);
+     }
+     fft(pcm,0,re,im,power);
+     for(let i=0;i<=half;i++)sum[i]=(c?sum[i]:0)+power[i]/channels.length;
+    }
+    return sum;
+   };
+  }
+  // Long windows separate bass partials. Short windows keep attacks legible.
+  // In live mode the 4096-point window fits the existing PCM lookahead.
+  configure(height,linear){
+   this.height=height;this.linear=linear;
+   const long=this.file?8192:4096,short=linear?4096:2048;
+   this.bass=this.window(long);
+   this.high=long===short?null:this.window(short);
+   const hz=j=>linear?low+(high-low)*j/height:low*(high/low)**(j/height);
+   const edge=(j,n)=>Math.min(n/2+1,hz(j)*n/this.rate+.5);
+   this.cells=Array.from({length:height},(_,j)=>{
+    const t=Math.min(1,Math.max(0,Math.log2(hz(j+.5)/365)*.5));
+    return {a:edge(j,long),b:edge(j+1,long),c:edge(j,short),d:edge(j+1,short),mix:t*t*(3-2*t)};
+   });
+  }
+  render({first,count,step,height,linear}){
+   if(this.height!==height||this.linear!==linear)this.configure(height,linear);
+   const pixels=new Uint8ClampedArray(count*height);
+   for(let i=0;i<count;i++){
+    let center=Math.round((first+i+.5)*step);
+    if(center<0&&this.file)center+=this.file[0].length;
+    const bass=this.bass(center),high=this.high?this.high(center):bass;
+    for(let j=0;j<height;j++){
+     const {a,b,c,d,mix}=this.cells[j];
+     const lo=mix===1?0:spectrumPower(bass,a,b);
+     const hi=mix===0?0:spectrumPower(high,c,d);
+     pixels[i*height+j]=spectrumAlpha(lo+(hi-lo)*mix);
+    }
+   }
+   return pixels;
+  }
+ }
+
+
  if(worker){
-  let analyzer,pending=[];
+  let analyzer,detail,pending=[];
   onmessage=({data})=>{
    if(data.fftURL)importScripts(data.fftURL);
+   if(data.detail){
+    const start=performance.now(),alpha=detail.render(data.detail);
+    const {first,count}=data.detail;
+    postMessage({detail:{first,count,ms:performance.now()-start},alpha},[alpha.buffer]);
+    return;
+   }
    if(data.rate){
+    detail=new SpectrumDetail(data.rate,AnteseAnalysis.hannFFT,data.file);
     analyzer=new Analyzer(data.rate,AnteseAnalysis.hannFFT);
     pending=[];
    }
    function process(chunk,final){
     const rows=analyzer.push(chunk,final);
     pending.push(...rows);
-    if(final||pending.length>=(data.file?512:3)){
+    if(final||pending.length>=512){
      postMessage({rows:pending,final});
      pending=[];
     }
@@ -376,10 +512,32 @@
      const end=Math.min(left.length,at+65536);
      process({samples:left.subarray(at,end),left:left.subarray(at,end),right:right?.subarray(at,end),start:at},end===left.length);
     }
-   }else if(data.chunk){process(data.chunk,false);postMessage({ack:true});}
+   }else if(data.chunk){
+    detail.append(data.chunk);
+    // Deliver every completed live hop with its acknowledgement. Batching
+    // three hops made the visible spectrum wait up to 64 ms at 48 kHz.
+    postMessage({ack:true,start:detail.start,rows:analyzer.push(data.chunk,false)});
+   }
   };
  }
- globalThis.RepriseProfile={Profile,Analyzer,landmarks,stereoBands,stereoSpectrum,stereoTrace,statistics,describe,anatomy,observedTime,db,freq,B,H,N,
+ // Match only nearby detected attacks. Each texture column represents a hop
+ // centered halfway between its start and end, on both frequency scales.
+ function beatColumn(rows,beat,radius){
+  let lo=0,hi=rows.length;
+  while(lo<hi){
+   const mid=(lo+hi)>>>1;
+   if(rows[mid].end<beat-radius)lo=mid+1;else hi=mid;
+  }
+  let best=beat,distance=radius;
+  for(let i=lo;i<rows.length&&rows[i].start<=beat+radius;i++){
+   const row=rows[i];
+   if(!row.events||!row.spectrogram)continue;
+   const center=(row.start+row.end)/2,delta=Math.abs(center-beat);
+   if(delta<=distance){best=center;distance=delta;}
+  }
+  return best;
+ }
+ globalThis.RepriseProfile={SpectrumDetail,beatColumn,Profile,Analyzer,landmarks,stereoBands,stereoSpectrum,stereoTrace,statistics,describe,anatomy,loopWindow,observedTime,db,freq,B,H,N,spectrumRows,
   createWorker(){
    const w=new Worker(script);
    w.postMessage({fftURL:new URL(document.querySelector('[data-preset-src^="antese-analysis.js"]').dataset.presetSrc,location.href).href});

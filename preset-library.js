@@ -21,6 +21,7 @@
   // Only explicitly approved bundled visuals are offered outside development.
   const development=['localhost','127.0.0.1','[::1]'].includes(location.hostname);
   const approved=new Set([
+    'audio-only',
     'shader-nebula-drift','shader-club-fog','shader-luminous-corridor','shader-warp-stars',
     'kaleido-silk','kaleido-glass','polar-loom','polar-rose','color-additive','hyperdrive','fractal-julia',
     'permanent-points','terrain-history','avs-bass-spin','wireframe-orbital','wireframe-peaks',
@@ -252,7 +253,8 @@
    {name:'Pista · 05h47 · Febre',path:'presets/pista-febre.js',text:'Uma estrela se comprime até virar um fio. Siga o ponto azul. Segure D e solte no grave para abrir a órbita.'}
   ];
   const antese={name:'Antese',path:'presets/antese.js',text:'Um atlas da distribuição espectral e da memória da música. Explore o mesmo som em quinze leituras ou deixe o modo Rhythm alternar entre elas.'};
-  const reprise={name:'Reprise',path:'presets/reprise.js',text:'Ouça as frequências em destaque e explore o timbre, o pulso e o estéreo. Consulte as medidas da faixa ou experimente equalização e reverberação.'};
+  const audioOnly={name:'Só áudio',path:'presets/audio-only.js',text:'Ouça música ou rádio sem animação. Escolha a cor de fundo ao lado do título.'};
+  const reprise={name:'Por Dentro do Som',path:'presets/reprise.js',text:'Ouça só o grave, descubra o que muda entre os ouvidos e viaje pela sua música.'};
   const instruments=[
    {name:'Overload',path:'presets/overload.js',text:'O grave carrega a rede. Siga o contato branco até o circuito falhar e a corrente encontrar outro caminho.'},
    {name:'Black Box',path:'presets/black-box.js',text:'O som perfura uma fita. A luz atravessa os furos que coincidem em duas passagens da música.'},
@@ -260,7 +262,7 @@
   ];
   const lissajous={name:'MilkDrop · Harmonic Lissajous Attractor',path:'presets/milkdrop-harmonic-lissajous-attractor.js',text:'Três fitas de luz se entrelaçam em oito formas. Os graves aceleram o movimento e os agudos acendem as faíscas.'};
   const equilibrio={name:'MilkDrop · Harmonic Lissajous II · Equilíbrio',path:'presets/milkdrop-lissajous-equilibrio.js',text:'O nó passa de três para cinco e sete lóbulos. A música afasta as fitas, que aos poucos retomam a forma em movimento.'};
-  const additions=[factory,shock,wings,matter,...tides,osc,reator,...pista,antese,reprise,...instruments,lissajous,equilibrio].filter(entry=>available(entry)&&!retiredPresets.has('file:'+entry.path));
+  const additions=[factory,shock,wings,matter,...tides,osc,reator,...pista,antese,reprise,audioOnly,...instruments,lissajous,equilibrio].filter(entry=>available(entry)&&!retiredPresets.has('file:'+entry.path));
   library.push(...additions);
   select.replaceChildren(group,classicsGroup,labGroup,...additions.map(entry=>new Option(entry.name,'file:'+entry.path)));
   const initial=library.find(entry=>'file:'+entry.path===window.PutsOnboarding?.homeVisual)??library[0];
@@ -280,7 +282,7 @@
   const visualSlug=value=>value.replace(/^file:(?:presets\/)?/,'').replace(/\.(js|frag)$/,'');
   const visualModes={
     zen:[
-      'analog-rhythm','antese','arrays','asas-de-luz','aurora','aurum-vivo','avs-dot-plane','black-box',
+      'analog-rhythm','antese','audio-only','arrays','asas-de-luz','aurora','aurum-vivo','avs-dot-plane','black-box',
       'cloud-creatures','couch-jacquard','couch-velvet-waves','dog-friendly','embroidery-hoop',
       'fft-playground','guitar-resonance','handdrawn-garden','infinity-ribbon',
       'kaleido-liquid','mograph','moire-fluid','motion-study-01','motion-study-03','motion-study-08',
@@ -430,7 +432,7 @@
     document.dispatchEvent(new CustomEvent('avs-sequence-changed',{detail:{shuffle}}));
   }
   let sequenceFilter=null,warmCandidate=null;
-  const inSequence=value=>sequenceFilter?included(value)&&sequenceFilter.has(value):inDeck(value);
+  const inSequence=value=>sequenceFilter?included(value)&&sequenceFilter.has(value):value!=='file:presets/audio-only.js'&&inDeck(value);
   function stopShuffle(){
     sequenceFilter=null;
     shuffle=false;
@@ -747,6 +749,7 @@
     // Invalidate pending compiles before waiting for the new source.
     const loadRevision=beginVisualLoad();
     const origin=event.isTrusted?'manual':event.detail?.selectionKind;
+    if(shuffle&&origin!=='sequence'&&[entryValue(reprise),entryValue(audioOnly)].includes(select.value))stopShuffle();
     const freePlay=document.getElementById('settings-toggle')?.dataset?.settingsLevel==='0';
     const firstVariant=event.detail?.firstVariant;
     const randomizeLook=freePlay&&!firstVariant&&(event.detail?.randomizeLook??origin==='manual')&&
@@ -867,7 +870,7 @@
       const bundled=library.filter(entry=>!excluded.has(entryValue(entry))).map(entry=>({value:entryValue(entry),name:entry.name,text:entry.text,
         milkdrop:entry.milkdrop||entry.path?.startsWith('presets/milkdrop-')||typeof entry.code==='string'&&MilkDrop.isPreset(entry.code),enabled:included(entryValue(entry)),blocked:!allows(entryValue(entry)),
         originalName:entry.originalName,
-        staticPreview:[gardenValue,...instruments.map(entryValue),'file:presets/reprise.js','file:presets/relativistic-odyssey.js','file:presets/frente-de-choque.js'].includes(entryValue(entry))}));
+        staticPreview:[entryValue(audioOnly),gardenValue,...instruments.map(entryValue),'file:presets/reprise.js','file:presets/relativistic-odyssey.js','file:presets/frente-de-choque.js'].includes(entryValue(entry))}));
       const representative=mandalaSlot()??[...mandalas.keys()].find(value=>allows(value));
       const visible=expandMandalas?bundled:bundled.filter(e=>!mandalas.has(e.value)||e.value===representative);
       return selectedArchive&&select.value===selectedArchive.value?[...visible,selectedArchive]:visible;

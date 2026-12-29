@@ -2,8 +2,8 @@
 // @putsputs-native-host-v1
 // @putsputs-readable-canvas
 // REPRISE  ·  anatomy of a sound
-/* global p,a,s,RepriseProfile,RepriseAudio,RepriseFormat,RepriseGuide,RepriseInterface */
-const ui=RepriseInterface,{t:tr}=ui,language=ui.locale(),rtl=language==='ar';
+/* global p,a,s,RepriseRoute,RepriseProfile,RepriseAudio,RepriseFormat,RepriseGuide,RepriseInterface */
+const ui=RepriseInterface,{t:tr,frequencyColors:hues,frequencyIndex}=ui,language=ui.locale(),rtl=language==='ar';
 const decimal=language==='pt-BR'||language==='es'?',':rtl?'٫':'.';
 const {Profile,createWorker,db,B,freq}=RepriseProfile;
 const {max,min,round,abs,log2,PI}=Math;
@@ -11,13 +11,28 @@ const clamp=(x,l=0,h=1)=>max(l,min(h,x));
 const now=performance.now(),player=window.avsPlayer,thumb=!a.presentWebGL;
 const ctx=p.drawingContext,W=p.width,H=p.height,portrait=W/H<1,unit=max(.63,min(W/1024,H/680));
 const scale=portrait?max(.76,min(1,W/430)):unit;
-const paper='#060c14',ice='#e5f9ed',mint='#71e5cb',steel='#8aa9b4',copper='#ffae73',dim='#4e707d';
-const number=(n,d=1)=>Number.isFinite(n)?n.toFixed(d).replace('.',decimal):n===-Infinity?'−∞':'—';
+const paper='#060c14',ice='#f3f8fc',mint='#71e5cb',steel='#adbbc9',copper='#ffae73',lime='#c1f673',dim='#4e707d';
+function number(n,d=1,sign=false){
+ if(!Number.isFinite(n))return n===-Infinity?'−∞':'—';
+ const fixed=n.toFixed(d);
+ // Do not suggest a direction when a small difference rounds to zero.
+ const value=+fixed===0?fixed.replace('-',''):sign&&n>0?'+'+fixed:fixed;
+ return value.replace('.',decimal);
+}
 // Figure spaces reserve real glyph cells. No zero padding on quantities.
-const num=(n,d=1,cells=5,sign=false)=>{
- const value=Number.isFinite(n)?(sign&&n>=0?'+':'')+number(n,d):n===-Infinity?'−∞':'—';
- return value.padStart(cells,' ');
-};
+const num=(n,d=1,cells=5,sign=false)=>number(n,d,sign).padStart(cells,' ');
+// Nominal rates are known in Hz. Preserve e.g. 22.05 kHz and 11025 Hz.
+function khz(rate){
+ if(!Number.isFinite(rate))return '—';
+ if(rate%10)return number(rate,0)+' Hz';
+ return String(rate/1000).replace('.',decimal)+' kHz';
+}
+const micros=us=>number(us,Number.isInteger(us)?0:1)+' µs';
+// A 48 kHz profile has 11.7 Hz bins and one attack decision every 21.3 ms.
+// Use tens for estimates, leaving the actual band edges and PCM untouched.
+const estimate=n=>Number.isFinite(n)?'≈'+number(round(n/10)*10,0):'—';
+const peakLabel=hz=>hz?estimate(hz)+' Hz':'—';
+const attackLabel=seconds=>estimate(seconds==null?null:seconds*1000);
 const speakerModes=['bass','mid','treble'];
 const speakerFade=.165;
 const headingFont='Space, DM, sans-serif';
@@ -48,13 +63,23 @@ function source(){
  }
  return {id:a.audioMode,label:'AO VIVO'};
 }
+function dropSpectrum(view){
+ if(view.spectrum)view.spectrum.canvas.width=0;
+ view.spectrum=view.tempoImage=null;
+}
 function clear(v){
- v.qualityDetail=false;v.trackShape=v.envelopes=v.stereoBins=v.tempoRow=null;
- v.sweep=v.keySweep=v.preview=v.tempoLock=v.beatTrace=v.soundHint=v.hoverBand=null;
- v.speaker=v.speakerHover=v.speakerMotion=null;
+ dropSpectrum(v);
+ v.panel=v.fade=v.highlights=null;
+ v.spectrumPending=v.tempoBase=v.tempoColors=v.tempoPixels=null;
+ v.spectrumLimit=undefined;
+ v.route=null;
+ v.studioView='profiles';v.studioHistory=[];v.measureIO=false;v.activeMedia=v.eqIndex=null;v.qualityDetail=false;v.toneLens=v.trackShape=v.envelopes=v.stereoBins=v.tempoRow=null;
+ v.sweep=v.keySweep=v.preview=v.tempoLock=v.beatTrace=v.hoverBand=v.hoverBin=null;
+ v.speaker=v.speakerHover=v.speakerMotion=v.waveComparison=null;
  v.zoom=v.zoomMove=null;v.monitor=v.hoverLane=v.guide.pin=v.probe=v.stereoPoint=v.touchTarget=null;v.help=v.guide.keyboard=false;
  v.insert?.close();v.insert=null;v.fx=RepriseAudio.fresh();v.meter=v.linear=v.preparing=v.format=v.spatial=v.spatialEnd=v.spatialBars=null;v.summary=null;v.drag=null;v.abort?.abort();v.worker?.terminate();v.unsubscribe?.();
  v.worker=v.abort=v.unsubscribe=v.profile=v.token=null;
+ v.introLight=v.introTrace=v.listenTouch=v.loopView=v.introPin=v.introKey=v.introDemo=null;v.introCued=false;v.introStart=null;
  v.doc=v.caption=v.traceFrame=v.trace=v.reveal=null;v.focus=-1;v.busy=0;v.band=null;v.offset=0;
 }
 function start(v,src){
@@ -73,11 +98,18 @@ function start(v,src){
   w.onerror=()=>{v.analytics?.action('error:analysis',v);v.status='Análise indisponível';v.dirty=true;};
   w.onmessage=({data})=>{
    if(w!==v.worker)return;
-   if(data.ack){v.busy--;return;}
+   if(data.detail){acceptSpectrum(v,data.detail,data.alpha);return;}
+   if(data.ack){
+    v.busy--;
+    // A gap can flush the preceding hops after their PCM has expired.
+    // Keep the overview for those rows, never replace them with silence.
+    v.spectrumStart=data.start;
+    if(!data.rows?.length)return;
+   }
    const q=v.profile;
    q.append(data.rows);
    if(!v.firstAt&&q.end)v.firstAt=performance.now()-v.started;
-   if(data.final){v.status='Perfil completo';q.complete=true;v.doneAt=performance.now()-v.started;w.terminate();v.worker=null;}
+   if(data.final){v.status='Perfil completo';q.complete=true;v.doneAt=performance.now()-v.started;}
    v.dirty=true;
   };
   return w;
@@ -88,6 +120,7 @@ function start(v,src){
    if(v.token!==chunk.source||v.profile?.rate!==chunk.sampleRate){
     const resume=v.token!=null&&v.token===chunk.resumeOf&&v.profile.rate===chunk.sampleRate;
     if(!resume){
+     dropSpectrum(v);v.spectrumPending=null;v.spectrumLimit=undefined;
      v.tempoLock=v.beatTrace=null;
      v.worker?.terminate();v.busy=0;v.offset=0;v.doc=v.summary=null;
      v.profile=new Profile(chunk.sampleRate,'live');
@@ -136,7 +169,14 @@ uniform float fraction;
 uniform int firstRow;
 uniform vec2 projection;
 uniform float offsetX;
-out float age, dist, heightPx, along, hit;
+uniform vec3 focusInk;
+uniform vec3 frequencyColors[3];
+uniform vec4 highlights[${B}];
+uniform float isolate;
+out float emphasis;
+out float dist, heightPx, along;
+flat out vec3 sea, light, accent;
+flat out float edgeGain, opacity;
 void main(){
  int row=gl_InstanceID+firstRow;
  float t=(float(63-row)+fraction)/64.;
@@ -156,12 +196,40 @@ void main(){
  float margin=5./viewport.y;
  float dy=mix(-margin,peak+margin,y);
  gl_Position=vec4(u*2.-1.,(base+dy)*2.-1.,0.,1.);
- age=t; dist=(peak-dy)*viewport.y; heightPx=peak*viewport.y; along=band; hit=d.y;
+ dist=(peak-dy)*viewport.y; heightPx=peak*viewport.y; along=band;
+ // Every vertex of a slice shares the same age and attack. Compute the
+ // palette here instead of repeating it for every overlapping fragment.
+ float near=max(0.,1.-t);
+ float mainRow=row==63?1.:0.;
+ // 'band' stays in pitch space across perspective, zoom and scale
+ // changes. Only feather the two transitions, as in the BPM view.
+ vec3 tone=mix(frequencyColors[0],frequencyColors[1],smoothstep(.29,.37,band));
+ tone=mix(tone,frequencyColors[2],smoothstep(.625,.708,band));
+ float strength=fftView?1.:.61;
+ sea=mix(vec3(.075,.045,.10),tone*.38,near)*strength;
+ light=mix(tone*.43+vec3(.02,.015,.065),tone,near);
+ light=mix(light,vec3(1.),d.y*.24);
+ light=mix(light,vec3(1.),.44*mainRow)*strength;
+ accent=mix(focusInk,vec3(1.),.22*mainRow);
+ emphasis=0.;
+ if(fftView&&isolate>0.){
+  float pos=clamp(band*float(highlights.length())-.5,0.,float(highlights.length()-1));
+  int i=int(pos);
+  vec4 lit=mix(highlights[i],highlights[min(i+1,highlights.length()-1)],smoothstep(.05,.95,fract(pos)));
+  emphasis=lit.a;
+  accent=mix(lit.rgb/max(.001,lit.a),vec3(1.),.18*mainRow);
+ }
+ edgeGain=.53+.32*near+.31*mainRow;
+ opacity=.34+.66*sqrt(near);
 }`;
 const ridgeFragment=`#version 300 es
 precision highp float;
-in float age,dist,heightPx,along,hit;
+in float dist,heightPx,along;
+flat in vec3 sea, light, accent;
+flat in float edgeGain, opacity;
 uniform vec2 focus;
+uniform float isolate;
+in float emphasis;
 out vec4 pixel;
 void main(){
  float width=max(1.,length(vec2(dFdx(dist),dFdy(dist))));
@@ -170,83 +238,114 @@ void main(){
  float edge=1.-smoothstep(.15,1.45,abs(d));
  float grid=1.-smoothstep(.0,.016,abs(fract(along*9.+.5)-.5));
  float climb=clamp(1.-dist/max(1.,heightPx),0.,1.);
- float near=1.-age;
- float mainRow=1.-step(.015625,age);
- vec3 sea=mix(vec3(.033,.088,.155),vec3(.025,.35,.35),near);
  vec3 ink=mix(vec3(.014,.04,.069),sea,climb*climb*.67);
- vec3 light=mix(vec3(.17,.5,.62),vec3(.36,1.,.77),near);
- light=mix(light,vec3(.74,.84,1.),hit*.62);
- light=mix(light,vec3(.91,1.,.87),mainRow);
- float activeBand=step(focus.x,along)*step(along,focus.y);
- ink=mix(ink,vec3(.26,.108,.044)*(.43+.6*climb),activeBand);
- light=mix(light,mix(vec3(1.,.54,.22),vec3(1.,.89,.58),mainRow),activeBand);
- vec3 color=ink+light*(.15*exp(-abs(d)*.33)+edge*(.53+.32*near+.31*mainRow)+grid*.14);
+ float activeBand=fftView?emphasis:step(focus.x,along)*step(along,focus.y);
+ ink=mix(ink,accent*(.068+.175*climb),activeBand);
+ vec3 color=ink+mix(light,accent,activeBand)*(.15*exp(-abs(d)*.33)+edge*edgeGain+grid*.14);
+ if(fftView&&isolate>0.){
+  color*=1.-.69*isolate*(1.-emphasis);
+  // Preserve individual crests where a shallow viewport packs the
+  // slices close together.
+  color=mix(color,min(color,accent)*.91+accent*.038,emphasis);
+ }
  float alpha=(1.-smoothstep(heightPx,heightPx+1.,dist))*smoothstep(-2.,-.3,d);
- alpha*=mix(.25,.99,energy)*(.34+.66*sqrt(near));
+ alpha*=mix(.25,.99,energy)*opacity;
  pixel=vec4(color*alpha,alpha);
 }`;
 
 function engraver(){
  const canvas=document.createElement('canvas'),gl=canvas.getContext('webgl2',{alpha:true,antialias:false,preserveDrawingBuffer:true});
- if(!gl)throw Error(tr('Reprise precisa de WebGL 2'));
+ if(!gl)throw Error(tr('Este visual precisa de WebGL 2'));
  const tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
+ gl.texStorage2D(gl.TEXTURE_2D,1,gl.RG8,B,64);
  for(const key of [gl.TEXTURE_MIN_FILTER,gl.TEXTURE_MAG_FILTER])gl.texParameteri(gl.TEXTURE_2D,key,gl.LINEAR);
  for(const key of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,key,gl.CLAMP_TO_EDGE);
 
- const mountain=gl.createProgram();
- for(const [type,source] of [[gl.VERTEX_SHADER,ridgeVertex],[gl.FRAGMENT_SHADER,ridgeFragment]]){
-  const shader=gl.createShader(type);gl.shaderSource(shader,source);gl.compileShader(shader);
-  if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
-  gl.attachShader(mountain,shader);gl.deleteShader(shader);
+ // Specialize the fragment path once per view. The full-size spectrum
+ // needn't shade overlapping ridges with the opening's animated mask.
+ const programs=[];
+ function program(fft){
+  const mountain=gl.createProgram();
+  for(const [type,source] of [[gl.VERTEX_SHADER,ridgeVertex],[gl.FRAGMENT_SHADER,ridgeFragment]]){
+   const shader=gl.createShader(type);
+   gl.shaderSource(shader,source.replace('#version 300 es','#version 300 es\n#define fftView '+fft));
+   gl.compileShader(shader);
+   if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
+   gl.attachShader(mountain,shader);gl.deleteShader(shader);
+  }
+  gl.linkProgram(mountain);
+  if(!gl.getProgramParameter(mountain,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(mountain));
+  const uniform=id=>gl.getUniformLocation(mountain,id);
+  gl.useProgram(mountain);
+  gl.uniform3fv(uniform('frequencyColors[0]'),hues.flatMap(color=>
+   [1,3,5].map(i=>parseInt(color.slice(i,i+2),16)/255)));
+  return {mountain,offsetX:uniform('offsetX'),projection:uniform('projection'),firstRow:uniform('firstRow'),
+   viewport:uniform('viewport'),frac:uniform('fraction'),focusInk:uniform('focusInk'),range:uniform('focus'),
+   isolate:uniform('isolate'),highlights:uniform('highlights[0]')};
  }
- gl.linkProgram(mountain);
- if(!gl.getProgramParameter(mountain,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(mountain));
- const offsetX=gl.getUniformLocation(mountain,'offsetX');
- const range=gl.getUniformLocation(mountain,"focus"),projection=gl.getUniformLocation(mountain,"projection");
- const firstRow=gl.getUniformLocation(mountain,'firstRow'),viewport=gl.getUniformLocation(mountain,'viewport'),frac=gl.getUniformLocation(mountain,'fraction');
- const pixels=new Uint8Array(72*64*2),sums=new Float32Array(B*64),counts=new Uint8Array(64);
-
- let previous=null,measuredRows=0,lastFloor=0,lastKey='';
- function mountains(snap,w,h,axis,floor,band,limits){
-  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;previous=null;}
-  const key=[axis.octaves,axis.linear,axis.offset,floor,band.lo,band.hi].join('/');
-  if(previous===snap.rows.at(-1)&&lastKey===key)return canvas;
-  lastKey=key;
-  gl.viewport(0,0,w,h);gl.useProgram(mountain);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
-  const rows=snap.rows,dt=5/64;
-  // Fixed time bins retain their original shapes while moving into depth.
-  const bin=Math.floor(snap.end/dt),fraction=snap.end/dt-bin;
-  if(previous!==rows.at(-1)||lastFloor!==floor){
-   lastFloor=floor;
-   pixels.fill(0);
-   sums.fill(0);counts.fill(0);
-   for(const r of rows){
-    const y=63-bin+Math.floor(r.end/dt);
-    if(y<0||y>=64)continue;
-    counts[y]++;
-    for(let b=0;b<B;b++)sums[y*B+b]+=r.bands[b];
-    if(r.events)pixels[2*y*B+1]=255;
-   }
-   measuredRows=64-counts.findIndex(n=>n>0);
-   for(let y=0;y<64;y++){
-    if(!counts[y])continue;
-    const attack=pixels[2*y*B+1];
-    // Cells in a displayed band share the same accumulated power.
+ const pixels=new Uint8Array(B*64*2),counts=new Uint8Array(64),sums=new Float32Array(B);
+ const slices=Array.from({length:64},()=>({data:new Uint8Array(2*B)}));
+ const dt=5/64;
+ let previous=null,measuredRows=0,lastFloor=0,lastKey='',fraction=0;
+ // Store by absolute time bin, not by position on screen. Only the two
+ // ends of the window change on a normal hop. Seeks can replace either end.
+ function upload(rows,bin,floor,limits){
+  pixels.fill(0);counts.fill(0);
+  for(let end=rows.length;end>0;){
+   const last=rows[end-1],id=Math.floor(last.end/dt),y=63-bin+id;
+   if(y<0)break;
+   let start=end-1;
+   while(start>0&&rows[start-1].end>=id*dt)start--;
+   counts[y]=end-start;
+   const slice=slices[id&63],data=slice.data;
+   if(slice.first!==rows[start]||slice.last!==last||slice.floor!==floor||slice.limits!==limits){
+    slice.first=rows[start];slice.last=last;slice.floor=floor;slice.limits=limits;
+    sums.fill(0);
+    let attack=0;
+    for(let i=start;i<end;i++){
+     const r=rows[i];
+     if(r.events)attack=255;
+     for(let b=0;b<B;b++)sums[b]+=r.bands[b];
+    }
     for(let b=0;b<B;){
      const [from,to]=limits[b];
      let power=0;
-     for(let j=from;j<to;j++)power+=sums[y*B+j];
+     for(let j=from;j<to;j++)power+=sums[j];
      const level=round(255*clamp((db(power/counts[y])+floor)/(floor-6)));
-     for(;b<to;b++){
-      const k=2*(y*B+b);
-      pixels[k]=level;pixels[k+1]=attack;
-     }
+     for(;b<to;b++){data[2*b]=level;data[2*b+1]=attack;}
     }
    }
-   gl.texImage2D(gl.TEXTURE_2D,0,gl.RG8,B,64,0,gl.RG,gl.UNSIGNED_BYTE,pixels);
-   previous=rows.at(-1);
+   pixels.set(data,2*y*B);
+   end=start;
   }
-  gl.uniform1f(offsetX,axis.offset||0);gl.uniform2f(projection,axis.octaves,axis.linear);gl.uniform2f(range,log2(band.lo/32)/9,log2(band.hi/32)/9);
+  measuredRows=64-counts.findIndex(n=>n>0);
+  gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,B,64,gl.RG,gl.UNSIGNED_BYTE,pixels);
+ }
+ function mountains(snap,w,h,axis,floor,band,limits,time,light){
+  if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;lastKey='';}
+  const rows=snap.rows,last=rows.at(-1),bin=Math.floor(snap.end/dt);
+  // Keep moving between completed FFT hops. A fraction just over one
+  // is valid until the first measurement of the next slice arrives.
+  const phase=time/dt-bin;
+  const key=[axis.octaves,axis.linear,axis.offset,floor,band.lo,band.hi,light?.revision].join('/');
+  if(previous===last&&fraction===phase&&lastKey===key)return canvas;
+  lastKey=key;fraction=phase;
+  const {mountain,offsetX,projection,firstRow,viewport,frac,range,focusInk,isolate,highlights}=
+   programs[light?1:0]??=program(!!light);
+  gl.viewport(0,0,w,h);gl.useProgram(mountain);gl.clearColor(0,0,0,0);gl.clear(gl.COLOR_BUFFER_BIT);
+  if(previous!==last||lastFloor!==floor){
+   upload(rows,bin,floor,limits);
+   previous=last;lastFloor=floor;
+  }
+  if(light){
+   gl.uniform1f(isolate,light.amount);
+   if(light.amount)gl.uniform4fv(highlights,light.mask);
+  }else{
+   const ink=bandInk(band);
+   gl.uniform3f(focusInk,parseInt(ink.slice(1,3),16)/255,parseInt(ink.slice(3,5),16)/255,parseInt(ink.slice(5),16)/255);
+   gl.uniform2f(range,log2(band.lo/32)/9,log2(band.hi/32)/9);
+  }
+  gl.uniform1f(offsetX,axis.offset||0);gl.uniform2f(projection,axis.octaves,axis.linear);
   gl.uniform2f(viewport,w,h);gl.uniform1f(frac,fraction);
   gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE_MINUS_SRC_ALPHA);
   gl.uniform1i(firstRow,64-measuredRows);
@@ -255,8 +354,7 @@ function engraver(){
  }
  // Find the frontmost visible slice at the pointer. Sample the CPU
  // texture shadow, never gl.readPixels, using the same relief projection.
- function pick(u,y,{octaves=1,linear=0,offset=0}={}){
-  const frac=previous?previous.end*64/5%1:0;
+ function pick(u,y,{octaves=1,linear=0,offset=0}={},miss=0){
   // Mirror ridgeVertex at the two ends of the triangle strip segment.
   const project=k=>Math.max(0,Math.min(1,octaves*k/360+linear*(2**(k/40)-1)/511-offset));
   function sample(row,band){
@@ -269,7 +367,7 @@ function engraver(){
   }
   for(let row=63;row>=64-measuredRows;row--){
    if(!counts[row])continue;
-   const age=(63-row+frac)/64,scale=1-.16*age,base=.935-.47*age;
+   const age=(63-row+fraction)/64,scale=1-.16*age,base=.935-.47*age;
    if(y>base)break;
    if(y<base-.425*scale)continue;
    const x=(u-.028-.212*age)/(.83*scale);
@@ -285,27 +383,33 @@ function engraver(){
    const height=a+(b-a)*(x-left)/(right-left);
    if(y>=base-.425*height*scale-1e-10)return age;
   }
-  return 0;
+  return miss;
  }
- return {mountains,pick,dispose(){gl.deleteProgram(mountain);gl.deleteTexture(tex);gl.getExtension('WEBGL_lose_context')?.loseContext();}};
+ return {mountains,pick,dispose(){programs.forEach(p=>gl.deleteProgram(p.mountain));gl.deleteTexture(tex);gl.getExtension('WEBGL_lose_context')?.loseContext();}};
 }
 if(!s.reprise){
- const v=s.reprise={gl:engraver(),analytics:thumb?null:window.PutsRepriseAnalytics?.create(),guide:new RepriseGuide(),actions:[],dirty:true,focus:-1,page:thumb?'anatomy':'intro',stat:0,windowMode:'5',axis:0,floor:78,fx:RepriseAudio.fresh()};
+ const query=!thumb&&new URL(location.href).searchParams;
+ const tab=query&&query.get('reprise-tab');
+ const v=s.reprise={gl:engraver(),analytics:thumb?null:window.PutsRepriseAnalytics?.create(),guide:new RepriseGuide(),actions:[],dirty:true,focus:-1,page:thumb||tab==='bpm'?'anatomy':tab==='pista'?'route':'intro',initialScene:tab==='bpm'?4:0,stat:0,windowMode:'5',axis:0,floor:78,fx:RepriseAudio.fresh()};
+ v.routeFull=tab==='pista'&&query.get('reprise-view')==='full';
  s.needsPausedRedraw=()=>{
   v.input=window.avsInputs?.takePausedInput?.();
   // A seek can finish after the transport has stopped drawing frames.
   const seek=v.media?.paused&&v.media.currentTime!==v.renderedTime;
-  return !!(seek||v.controls!==document.body.dataset.repriseControls||v.language!==ui.locale()||v.input||v.dirty||v.animateUntil>performance.now());
+  const resized=v.width!==p.width||v.height!==p.height;
+  return !!(seek||resized||v.controls!==document.body.dataset.repriseControls||v.language!==ui.locale()||v.input||v.dirty||v.animateUntil>performance.now());
  };
  // A backgrounded tab can stop drawing before the next pointerleave frame.
  const release=()=>{
+  v.access?.hover(null);
   if(v.preview&&v.insert?.connected)v.insert.rack.apply(v.fx);
   v.insert?.rack.sweep();v.sweep=v.keySweep=null;
-  v.preview=v.hoverBand=v.hoverLane=v.speakerHover=v.touchTarget=v.drag=null;v.ignoreHover=true;v.dirty=true;if(!v.probe?.locked)v.probe=null;
+  v.preview=v.hoverBand=v.hoverBin=v.hoverLane=v.speakerHover=v.touchTarget=v.listenTouch=v.drag=null;v.ignoreHover=true;v.dirty=true;if(!v.probe?.locked)v.probe=null;
   v.insert?.rack.monitor(speakerModes[v.speaker]??v.monitor??null,!!v.insert?.rack.comparing,speakerFade);
  };
  const events=new AbortController(),opts={signal:events.signal};
  if(!thumb)v.access=ui.access(v,p.canvas);
+ document.fonts?.addEventListener('loadingdone',()=>{v.paragraphs=null;v.dirty=true;},opts);
  document.addEventListener('puts-language-change',()=>{v.dirty=true;v.caption=null;},opts);
  p.canvas?.addEventListener?.('pointercancel',release,opts);
  window.addEventListener('blur',release,opts);
@@ -320,7 +424,7 @@ if(!s.reprise){
  s.dispose=()=>{if(!thumb&&p.canvas)p.canvas.style.cursor='';events.abort();v.access?.dispose();v.analytics?.dispose();clear(v);v.gl.dispose();s.reprise=s.needsPausedRedraw=s.handlesStageTap=null;};
 }
 const v=s.reprise;
-v.width=W;v.height=H;v.dirty=false;v.language=language;v.readout=null;
+v.width=W;v.height=H;v.dirty=false;v.language=language;v.readout=null;v.scaleLabels=[];
 if(!thumb&&(!player?.visualPaused||!v.id)){
  const src=source();
  if(v.id!==src.id||v.url!==src.url)start(v,src);
@@ -341,11 +445,12 @@ if(q&&v.rangeRate!==q.rate){
   const g=groups.find(g=>i>=g.from&&i<g.to);return g?[g.from,g.to]:[i,i+1];
  });
 }
-const input=a.pausedRedraw?v.input:a,accessKey=v.accessKey,pressed=k=>accessKey===k||input?.keyboard?.pressed(k);
+const input=a.pausedRedraw?v.input:a,accessKey=v.accessKey,pressed=k=>accessKey===k||!!input?.keyboard?.pressed(k);
 v.accessKey=null;
 if(input?.mouse)v.pointer={...input.mouse,clicked:false,released:false,moved:false};
 const mouse=input?.mouse||v.pointer||{},touch=mouse.pointerType==='touch';
-if(mouse.moved&&mouse.inside){v.ignoreHover=false;v.keySweep=null;}
+if(mouse.moved&&mouse.inside){v.ignoreHover=false;v.keySweep=v.introKey=null;}
+if(v.introKey&&v.introKey.id!==v.focusId)v.introKey=null;
 if(v.keySweep&&v.keySweep.id!==v.focusId)v.keySweep=null;
 v.guide.begin(ctx,v.help);
 let helpNote;
@@ -358,6 +463,7 @@ function action(id,x,y,w,h,run,hit=(u,t)=>u>=x&&u<=x+w&&t>=y&&t<=y+h){
   run(...args);
   if(!v.drag)v.analytics?.action(id,v);
  }});
+ return actions.at(-1);
 }
 function text(str,x,y,size=12,color=steel,align='left',width=W,font='DM, sans-serif',weight=500,explain=true,semanticId){
  const source=str;
@@ -368,15 +474,41 @@ function text(str,x,y,size=12,color=steel,align='left',width=W,font='DM, sans-se
  ctx.textAlign=align;ctx.textBaseline='middle';ctx.fillText(str,x,y,max(1,width));
  if(explain&&!thumb)v.guide.mark(ctx,str,x,y,max(9,size*scale),align,max(1,width),source,semanticId||ui.concepts.get(source));
 }
+// Describe the mapping from the original quantity. Equal steps in dB
+// represent equal ratios of signal power, not a second log of the dB value.
+const {axis:axisLabel,axes}=ui;
+const timeScale=axisLabel('Tempo'),levelScale=axisLabel('dBFS','Log'),hzScale=axisLabel('Hz','Log');
+const waveScales=axes('→ '+timeScale,'↑ '+axisLabel('Amplitude'));
+function describeScale(label){
+ if(!v.scaleLabels.includes(label))v.scaleLabels.push(label);
+}
+function scaleNote(label,x,y,w,align='left',size=11.5,color='#a5c2cd',term){
+ describeScale(label);
+ const scene=v.doc?.scene;
+ if(!v.help&&!term&&(v.page==='stats'||v.page==='studio'||v.page==='info')){
+  const u=align==='center'?x-w*.5:align==='right'?x-w:x;
+  const near=mouse.inside&&!touch&&mx>=u-10*scale&&mx<=u+w+10*scale&&abs(my-y)<max(38*scale,viewH*.33);
+  const focused=v.focusId||v.drag||v.toneLens?.locked||v.keySweep;
+  if(!near&&!focused)return;
+ }
+ // Keep the spoken mapping available when a graph's local key recedes.
+ if(v.page==='anatomy'&&!v.help&&!term){
+  const focused=scene===0?v.hoverBin||v.probe||v.zoom:scene===1?v.speakerHover!=null||v.speaker!=null:
+   scene===3?v.hoverLane||v.monitor||v.stereoPoint:null;
+  if(!focused&&!v.focusId&&!(mouse.inside&&!touch&&my>=sky&&abs(my-y)<max(18,22*scale)))return;
+ }
+ text(label,x,y,size,color,align,w,undefined,500,!!term,term);
+}
 function line(x,y,u,t,color,width=1){
  ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,t);ctx.lineWidth=width;ctx.strokeStyle=color;ctx.stroke();
 }
 function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(x,y,w,h);}
 function button(id,title,x,y,w,run,active=false){
- const h=max(27,30*scale),hot=mouse.inside&&mx>=x&&mx<x+w&&abs(my-y)<h/2;
- ctx.beginPath();ctx.roundRect(x,y-h/2,w,h,h/2);ctx.fillStyle=active?'#173d3c':hot?'#1b333e':'#0d1c26';ctx.fill();
- ctx.strokeStyle=active?mint:hot?ice:'#304854';ctx.lineWidth=1;ctx.stroke();
- text(title,x+w/2,y,12.5,active?mint:ice,'center',w-9,'DM, sans-serif',600);
+ const primary=id==='playExample'&&v.page==='intro';
+ const h=max(27,(primary?35:30)*scale),hot=!touch&&mouse.inside&&mx>=x&&mx<x+w&&abs(my-y)<h/2;
+ ctx.beginPath();ctx.roundRect(x,y-h/2,w,h,h/2);ctx.fillStyle=primary?hot?'#ffffff':'#dcecf5':active?'#30465b':hot?'#203646':'#10212e';ctx.fill();
+ ctx.strokeStyle=active?ice:hot?'#bdd2df':'#435c6d';ctx.lineWidth=active?1.45:1;ctx.stroke();
+ text(title,x+w/2,y,primary?14:12.5,primary?paper:active||hot?ice:'#d5e4ed','center',w-9,'DM, sans-serif',600,id!=='routeFull');
  action(id,x,y-h/2,w,h,run);
  const momentary=['playExample','listen','unmute','restore'].includes(id);
  Object.assign(actions.at(-1),{label:title,active:momentary?undefined:active});
@@ -394,22 +526,35 @@ if(!thumb&&!compact){
  top=clamp(((head?.bottom||0)-(r?.top||0))*ratio,0,H*.26);
  bottom-=clamp(((r?.bottom||H)-edge)*ratio,0,H*.46);
 }
-if(tools)bottom=min(bottom,H-tools.offsetHeight*ratio);
+// With the player closed the eye shares the navigation row.
+if(tools&&!compact)bottom=min(bottom,H-tools.offsetHeight*ratio);
+const eyeRect=compact&&document.getElementById('reprise-toggle')?.getBoundingClientRect();
+const eye=eyeRect&&eyeRect.top>r.top+r.height*.32?
+ {top:r.top+6,left:r.right-max(10,r.width*.015)-eyeRect.width,height:eyeRect.height}:eyeRect;
 const height=bottom-top,short=height<330;
-const left=W*(portrait?.04:.034),right=W-left,width=right-left;
-const header=top+min(height*.083,39*scale),base=bottom-min(33*scale,height*.09);
-const navH=max(27,min(36*scale,height*.085)),navRows=portrait?2:1;
-const navY=header+max(29,min(38*scale,height*.092));
-const sky=navY+navH*(navRows-.5)+min(26*scale,height*.059);
+const left=max(10*ratio,min(W*.025,22*scale)),right=W-left,width=right-left;
+const logo=eye&&document.getElementById('reprise-tools').classList.contains('tutorial-link');
+const titleLeft=logo?(eyeRect.right-r.left+12)*ratio:left;
+const headerEnd=eye&&!logo?(eye.left-r.left-8)*ratio:right;
+const shortSummary=!portrait&&height<315;
+const inline=!portrait&&headerEnd-titleLeft>=max(855,996*scale);
+const navH=max(28,min(35*scale,height*.09)),navRows=portrait?2:1;
+const rowH=max(28,30*scale,inline?navH:0);
+const header=eye?max((eye.top-r.top+eye.height/2)*ratio,rowH/2+6*ratio):top+rowH/2+6*scale;
+const base=bottom-max(18*ratio,24*scale);
+const navY=inline?header:header+max(rowH,eye?eye.height*ratio:0)/2+navH/2+5*scale;
+const sky=navY+navH*(navRows-.5)+min(20*scale,height*.055);
 const at=v.id==='demo'&&q?.duration?(a.analysisTime||0)%q.duration:q?.duration?player.playbackTime:q?.end||0;
 const loaded=q?.rows.length>0;
 const tabs=[
- ['intro','Do som ao shader'],['chapter0','Espectro',0],['chapter1','Ritmo',1],
+ ['intro','Do som ao shader'],['chapter0','Espectro',0],['chapter1','Ritmo',1],['route','Pista'],
  ['chapter3','Estéreo',3],['chapter4','BPM',4],['info','Qualidade digital'],
  ['studio','Estúdio'],['stats','Estatísticas']
 ];
-const hues=[mint,'#9dc7ff',copper];
-const pct=x=>x==null?'—':num(100*x,1,5)+'%';
+const bandInk=band=>hues[frequencyIndex(Math.sqrt(band.lo*band.hi))];
+// A small nonzero contribution must not look like silence or a perfect sum.
+const percentValue=n=>n>0&&n<.1?'<'+number(.1):n>99.9&&n<100?'>'+number(99.9):number(n);
+const pct=x=>x==null?'—':percentValue(100*x).padStart(5,' ')+'%';
 const strongest=xs=>xs.indexOf(max(...xs));
 function dot(x,y,r,color){
  ctx.beginPath();ctx.arc(x,y,r,0,2*PI);ctx.fillStyle=color;ctx.fill();
@@ -429,10 +574,9 @@ const regions=[
  {name:'Voz',lo:RepriseProfile.landmarks[2][0],hi:RepriseProfile.landmarks[2][1]},
  {name:'Brilho',lo:RepriseProfile.landmarks[3][0],hi:RepriseProfile.landmarks[3][1]}
 ];
-const axes=['Oitavas','Linear','Graves'];
 if(v.insert&&!v.insert.connected){
  v.insert=v.meter=v.linear=v.preparing=null;
- v.fx=RepriseAudio.fresh();
+ v.fx=RepriseAudio.fresh();v.studioHistory=[];
 }
 const fx=v.fx;
 const canHear=!!player?.canAudition;
@@ -454,14 +598,14 @@ function setFx(update){
  v.dirty=true;
 }
 function resetFx(){
- v.soundHint=null;
+ v.eqIndex=v.meter=null;
  if(v.insert?.connected)setFx(RepriseAudio.fresh());
  else v.fx=RepriseAudio.fresh();
 }
 function enableSound(){
  const track=player?.currentTrack||player?.analysisTrack;
  const key=v.id==='demo'?player.repriseTrack:Object.keys(window.PutsTracks||{}).find(k=>window.PutsTracks[k]===track);
- if(player?.isMuted&&canHear)player.unmute();
+ if(player?.audioKind==='preview'||player?.isMuted&&canHear)player.unmute();
  else if(!canHear&&v.url&&key)player.selectExample(key,at);
 }
 function stopMonitor(){
@@ -481,21 +625,28 @@ function listen(mode){
  v.monitor=mode;
 }
 function page(id){
+ if(id!=='route')v.route=null;
+ v.introLight=v.introTrace=v.listenTouch=v.introPin=v.introKey=v.waveComparison=v.introDemo=null;
+ if(v.toneLens?.locked)releaseLens();
  v.qualityDetail=false;
- audition=v.hoverBand=null;
+ audition=v.hoverBand=v.hoverBin=null;
  stopMonitor();v.guide.pin=null;v.guide.keyboard=false;
  if(fx.pitch!=null||fx.band)setFx({pitch:null,band:null,bypass:fx.bypass});
  v.zoom=v.zoomMove=null;v.probe=v.band=null;
+ if(id==='studio'){
+  if(v.page!=='studio')v.studioHistory=[];
+  studioView('profiles');
+ }
  v.page=id;v.caption=v.reveal=null;v.focus=-1;v.drag=null;v.dirty=true;
  if(v.doc)v.doc.since=at;
 }
 function choose(scene){
- const doc=v.doc??={scene,since:at,axisUntil:0};
+ v.initialScene=scene;
+ const doc=v.doc??={scene,since:at};
  if(scene!==3)stopMonitor();
  if(scene!==0)releaseProbe();
  if(scene!==doc.scene){
-  doc.outgoingFocus=v.band??doc.focus;
-  doc.outgoing=doc.scene;doc.changed=performance.now();v.animateUntil=doc.changed+480;
+  doc.outgoing=doc.scene;
   doc.scene=scene;doc.subject=null;
  }
  doc.since=at;v.focus=-1;v.dirty=true;
@@ -511,6 +662,28 @@ function activateTab(id,scene){
 }
 // x(f) is shared by the relief, its ticks, the summary and the example.
 const easeScale=t=>t*t*(3-2*t);
+function progressSince(start,duration){
+ const t=a.reducedMotion?1:clamp((now-start)/duration);
+ if(t<1)v.animateUntil=max(v.animateUntil||0,start+duration+34);
+ return easeScale(t);
+}
+// Retarget from the visible weights, including midway through a rapid switch.
+// Numerical readings and input targets always use the actual selection.
+function highlight(id,index,count){
+ const states=v.highlights??={};
+ let m=states[id];
+ if(!m||m.value.length!==count){
+  m=states[id]={index,value:Array.from({length:count},(_,i)=>+(i===index))};
+ }else if(m.index!==index){
+  m.from=m.value.slice();m.index=index;m.start=now;
+ }
+ if(m.from){
+  const u=progressSince(m.start,210);
+  for(let i=0;i<count;i++)m.value[i]=m.from[i]*(1-u)+(i===index?u:0);
+  if(u===1)m.from=null;
+ }
+ return m.value;
+}
 const axisGoal=[{octaves:1,linear:0},{octaves:0,linear:1},{octaves:9/4,linear:0}][v.axis];
 const move=v.axisMove,phase=move&&!a.reducedMotion?clamp((now-move.start)/720):1;
 const blend=easeScale(phase);
@@ -519,6 +692,7 @@ const axisMap=v.axisMap=phase===1?axisGoal:{
  linear:move.from.linear*(1-blend)+axisGoal.linear*blend
 };
 if(phase===1)v.axisMove=null;
+const frequencyScale=axisMap.linear?(axisMap.octaves?'Mista':'Linear'):'Log';
 const projectHz=hz=>axisMap.octaves*log2(hz/32)/9+axisMap.linear*(hz-32)/16352;
 const spanOf=b=>clamp((projectHz(b.hi)-projectHz(b.lo))*2.65,.29,.74);
 const span=v.zoom?spanOf(v.zoom):1;
@@ -536,58 +710,36 @@ function magnify(b){
  v.animateUntil=max(v.animateUntil||0,now+460);v.dirty=true;
  v.analytics?.action('zoom',v);
 }
-function changeAxis(id,teach=true){
- if(v.zoom){
-  const region=v.band;releaseProbe();v.band=region;
- }
+function selectRange(i){
  choose(0);
- if(v.axis!==id){
-  v.axisMove={start:performance.now(),from:axisMap,old:v.axis};
-  if(!a.reducedMotion)v.animateUntil=max(v.animateUntil||0,v.axisMove.start+760);
-  v.axis=id;
+ magnify(null);
+ v.probe=v.hoverBand=null;v.band=i;v.ignoreHover=true;
+ if(fx.band){
+  const {lo,hi}=regions[i];
+  setFx({band:{lo,hi}});
  }
- if(id===2){
-  if(v.probe?.hi>512||fx.band?.hi>512)releaseProbe();
-  if(regions[v.band??v.doc.focus??0].hi>512)v.band=0;
- }
- v.doc.axisUntil=teach?at+9:0;
-}
-function octaveExample(x,y,w){
- // A magnified excerpt. The markers are reference pitches, not detected notes.
- const start=x+w*.27,end=x+w*.926;
- const middle=start+(end-start)*(projectHz(220)-projectHz(110))/(projectHz(440)-projectHz(110));
- const ink=v.axis===1?blue:mint;
- text('Três Lás',x,y,12,ice,'left',w*.205);
- const half=min(16*scale,w*.054);
- for(const [u,n] of [[start,110],[middle,220],[end,440]]){
-  text(n+(n===440?' Hz':''),u,y,12.5,u===middle?copper:ice,'center',n===440?w*.145:2*half,mono);
- }
- for(const [lo,hi,delta] of [[start,middle,110],[middle,end,220]]){
-  const gap=hi-lo-2*half-(hi===end?half*.55:0);
-  const cx=lo+half+gap/2;
-  const room=min(gap,scale*(v.axis===1?34:23));
-  line(lo+half,y,cx-room/2,y,dim);
-  line(cx+room/2,y,lo+half+gap,y,dim);
-  if(phase>.45)text(v.axis===1?'+'+delta:'×2',cx,y,11.5,ink,'center',room-2,mono);
- }
- const dh=max(14,18*scale);
- action('scaleExample',x,y-max(dh,26)/2,w,max(dh,26),()=>changeAxis(v.axis===1?0:1));
 }
 function bandSelect(i){
  if(v.zoom){releaseProbe();return;}
- choose(0);v.band=i;v.probe=null;v.doc.axisUntil=0;
+ choose(0);v.band=i;v.probe=null;
  if(fx.band)setFx({band:null,bypass:fx.bypass});
  magnify(regions[i]);v.ignoreHover=true;
 }
-function strip(items,x,y,w,selected,fn,id,ht=max(28,32*scale)){
- const step=w/items.length;
+function strip(items,x,y,w,selected,fn,id,ht=max(28,32*scale),accent=ice){
+ const step=w/items.length,amount=highlight(id,selected,items.length);
  for(let i=0;i<items.length;i++){
   const px=x+step*i,active=Array.isArray(selected)?selected[i]:i===selected;
-  const hover=mouse.inside&&mx>=px&&mx<=px+step&&abs(my-y)<16*scale;
-  text(items[i],px+step/2,y,12.5,active?copper:hover?ice:steel,'center',step-4,'DM, sans-serif',600);
-  line(px+3,y+13*scale,px+step-3,y+13*scale,active?copper:'#24404c',active?2:1);
+  const hover=!touch&&mouse.inside&&mx>=px&&mx<=px+step&&abs(my-y)<ht/2;
+  const color=active?(id==='range'?hues[i]:accent):hover?ice:steel,ruleY=y+13*scale;
+  text(items[i],px+step/2,y,12.5,color,'center',step-4,'DM, sans-serif',600);
+  line(px+3,ruleY,px+step-3,ruleY,'#24404c');
+  if(amount[i]>0){
+   const half=(step/2-3)*amount[i];
+   line(px+step/2-half,ruleY,px+step/2+half,ruleY,id==='range'?hues[i]:accent,2);
+  }
   action(Array.isArray(id)?id[i]:id+i,px,y-ht/2,step,ht,()=>fn(i));
-  Object.assign(actions.at(-1),{label:items[i],active});
+  Object.assign(actions.at(-1),{label:items[i],active,cue:'rule',ink:id==='range'?hues[i]:mint,
+   mark:{x:px+2,y:y-12*scale,w:step-4,h:26*scale}});
  }
 }
 // Invert the same blended axis used by the shader. Each input range
@@ -602,40 +754,65 @@ function readPower(row,band){
  for(let j=band.from;j<band.to;j++)power+=row.bands[j];
  return power;
 }
-function probeBin(i,locked){
- const [from,to]=binRange(clamp(i,0,v.axis===2?31:B-1));
- if(locked){
-  choose(0);v.doc.axisUntil=0;
-  if(fx.band)setFx({band:null,bypass:fx.bypass});
+function displayBand(i){
+ const [from,to]=binRange(clamp(i,0,B-1));
+ return {from,to,lo:freq(from),hi:freq(to)};
+}
+const bandLabel=b=>round(b.lo)+'–'+round(b.hi)+' Hz';
+// Hold the picked ridge still under a resting pointer. The music and
+// relief keep moving, but the filter changes only when the pointer does.
+const previousBin=v.hoverBin;
+v.hoverBin=null;
+function hoverBin(id,pick){
+ let b=previousBin;
+ if(mouse.moved||b?.id!==id){
+  const i=pick();
+  if(i==null)return null;
+  b={...displayBand(i),id,locked:false,when:now};
  }
- v.probe={from,to,lo:freq(from),hi:freq(to),locked,when:now};
- if(locked){v.band=null;magnify(v.probe);}
+ v.hoverBin=b;
+ if(player?.isPlaying)preview('bin'+b.from,{band:b,pitch:null});
+ return b;
+}
+function lockProbe(i){
+ choose(0);
+ if(fx.band)setFx({band:null,bypass:fx.bypass});
+ v.probe={...displayBand(v.axis===2?min(i,31):i),locked:true,when:now};
+ v.band=null;v.ignoreHover=true;magnify(v.probe);
  v.dirty=true;
 }
+const visibleProbe=()=>v.hoverBand==null?(v.hoverBin||v.probe):null;
+const ridgePosition=(u,age)=>clamp((u-.028-.212*age)/(.83*(1-.16*age)));
 function probeAt(x,y,w,h,summary=false){
  const id=summary?'summaryProbe':'probe';
- const front=x+w*.028,span=w*.83;
+ const front=x+w*.028;
  const hit=summary?(u,t)=>u>=x&&u<=x+w&&t>=y&&t<=y+h:
   (u,t)=>u>=front&&u<=x+w*.94&&t>=y&&t<=y+h;
- function index(u,t){
+ function index(u,t,hover=false){
   if(u==null)return v.probe?.from??min(30,binAt(.45));
   if(summary)return binAt(clamp((u-x)/w)*(v.lens?.span??1)+(v.lens?.start??0));
-  const age=v.gl.pick((u-x)/w,(t-y)/h,viewAxis);
-  return binAt(lens.start+lens.span*clamp(((u-x)/w-.028-.212*age)/(.83*(1-.16*age))));
+  const px=(u-x)/w,py=(t-y)/h;
+  const onScale=py>=.925&&px<=.858;
+  const age=v.gl.pick(px,py,viewAxis,hover&&!onScale?null:0);
+  return age==null?null:binAt(lens.start+lens.span*ridgePosition(px,age));
  }
 
- if(v.hoverBand==null&&!v.zoom&&travel===1&&!overGuide&&!v.help&&!v.guide.pin&&!fx.band&&!v.probe?.locked&&!v.drag&&!touch&&mouse.inside&&hit(mx,my)&&
-    mouse.moved&&!v.ignoreHover&&phase===1&&v.doc.outgoing==null){
-  probeBin(index(mx,my),false);
+ if(v.hoverBand==null&&travel===1&&!overGuide&&!v.help&&!v.guide.pin&&!v.drag&&!touch&&mouse.inside&&hit(mx,my)&&
+    !v.ignoreHover&&phase===1&&v.doc.outgoing==null){
+  const b=hoverBin(id,()=>index(mx,my,true));
+  // A temporary comparison must not replace a zoom or a latched solo.
+  if(!v.zoom&&!v.probe?.locked&&!fx.band)v.probe=b;
  }
- action(id,x,y,w,h,(u,t)=>v.zoom?releaseProbe():probeBin(index(u,t),true),hit);
+ const plot=action(id,x,y,w,h,(u,t)=>v.zoom?releaseProbe():lockProbe(index(u,t)),hit);
+ plot.cue='point';
+ if(v.hoverBin?.id===id)plot.ink=bandInk(v.hoverBin);
 }
 function isolate(){
  if(fx.band){setFx({band:null,bypass:fx.bypass});return;}
  if(!canHear){enableSound();return;}
  if(player.isMuted)player.unmute();
  const b=v.probe||regions[v.band??(v.axis===2?0:v.doc.focus??0)];
- choose(0);v.doc.axisUntil=0;
+ choose(0);
  if(v.probe)v.probe.locked=true;
  else v.band=regions.indexOf(b);
  setFx({pitch:null,band:{lo:b.lo,hi:b.hi}});
@@ -656,32 +833,44 @@ function spectrumPlot(f,x,y,w,h){
  if(active){
   v.hoverBand=null;
   const tw=min(90*scale,w*.206),th=min(30*scale,max(16,h*.105),h*.22);
-  // A point halfway down each frequency rail, with a short leader to its label.
+  // Anchor each label to the same frequency as the ridges move.
   for(let i=3;i<7;i++){
    const region=regions[i],u=localHz(Math.sqrt(region.lo*region.hi));
    if(u<0||u>1)continue;
    const age=.46+(axisMap.linear*(i===3?-.12:i===4?.12:0)),px=x+w*(.028+.83*u*(1-.16*age)+.212*age);
    const py=y+h*(.935-.47*age-.12);
-   const tx=clamp(px,x+tw*.5,x+w-tw*.5);
-   let ty=y+h*.599-max(i%2?h*.31:h*.16,i%2?th*2.2:th);
-   if(markers.some(m=>abs(tx-m.tx)<tw&&abs(ty-m.ty)<th+3))ty=y+h*.599-max(h*.46,th*3.35);
-   ty=max(y+th/2,ty);
+   markers.push({px,py,tw,th,i});
+  }
+  // Keep one opaque row above the ridges. Reserve room for neighbours
+  // on narrow screens and when a scale change brings markers together.
+  const step=tw+min(10*scale,w*.025),ty=y+max(th/2,h*.062);
+  let limit=x+w-tw/2;
+  for(let j=markers.length-1;j>=0;j--){
+   const m=markers[j];
+   m.tx=clamp(m.px,x+tw/2+j*step,limit);
+   m.ty=ty;
+   limit=m.tx-step;
+  }
+  for(const {px,py,tx,i} of markers){
+   const region=regions[i];
    const hit=(u,t)=>abs(u-tx)<=tw*.5&&abs(t-ty)<=th*.55||Math.hypot(u-px,t-py)<10*scale;
-   if(!v.zoom&&travel===1&&phase===1&&!overGuide&&!v.help&&!v.ignoreHover&&!touch&&mouse.inside&&hit(mx,my)){
-    v.hoverBand=i;v.probe=null;preview('band'+i,{band:region,pitch:null});
+   if(travel===1&&phase===1&&!overGuide&&!v.help&&!v.guide.pin&&!v.ignoreHover&&!touch&&mouse.inside&&hit(mx,my)){
+    v.hoverBand=i;preview('band'+i,{band:region,pitch:null});
    }
    action('guide'+(i-3),tx-tw/2,ty-th/2,tw,th,()=>bandSelect(i),hit);
-   Object.assign(actions.at(-1),{label:region.name,active:v.band===i&&!v.probe});
-   markers.push({px,py,tx,ty,tw,th,i});
+   Object.assign(actions.at(-1),{label:region.name,active:v.band===i&&!v.probe,ink:bandInk(region)});
   }
   probeAt(x,y,w,h);
   const box=guideLayout();
   probeAt(box.x,box.y+box.h*.228,box.w,box.h*.21,true);
  }
- const selected=active?v.hoverBand??v.band??(v.axis===2?0:v.doc.focus):v.doc.outgoingFocus;
- const guide=active&&(v.explained||v.probe)||regions[selected??0];
+ const selected=v.hoverBand??v.band??(v.axis===2?0:v.doc.focus);
+ if(active&&(v.hoverBin||v.hoverBand!=null))v.explained=null;
+ const probe=active&&visibleProbe();
+ const guide=active&&(v.explained||probe)||regions[selected??0];
+ const accent=bandInk(guide);
  const raster=min(p.pixelDensity?.()||1,1190/w,610/h);
- const plate=v.gl.mountains(f,max(2,round(w*raster)),max(2,round(h*raster)),viewAxis,v.floor,guide,v.ranges);
+ const plate=v.gl.mountains(f,max(2,round(w*raster)),max(2,round(h*raster)),viewAxis,v.floor,guide,v.ranges,v.doc.motionTime);
  ctx.drawImage(plate,x,y,w,h);
  const axis=y+h*.949;
  const pos=hz=>x+w*(.028+.83*clamp(localHz(hz)));
@@ -697,36 +886,50 @@ function spectrumPlot(f,x,y,w,h){
   const active=hz>=guide.lo&&hz<guide.hi;
   const px=pos(hz);
   if(px-last<max(28,32*scale))continue;
-  line(px,axis-4,px,axis+1,active?copper:dim);
-  text(hz,px,axis+12*scale,11,active?copper:steel,'center');
+  line(px,axis-4,px,axis+1,active?accent:dim);
+  text(hz,px,axis+12*scale,11,active?accent:steel,'center');
   last=px;
  }
  ctx.restore();
  const start=pos(guide.lo),stop=pos(guide.hi);
- line(start,axis-2,stop,axis-2,copper,3);
- dot(start,axis-2,2.2,copper);dot(stop,axis-2,2.2,copper);
- if(guide===v.probe){
+ if(v.probe?.locked||v.band!=null){
+  const locked=v.probe?.locked?v.probe:regions[v.band];
+  const a=pos(locked.lo),b=pos(locked.hi);
+  for(const px of [a,b])line(px,axis-12*scale,px,axis,ice,1.5*scale);
+  dot((a+b)/2,axis-7*scale,3.3*scale,ice);
+ }
+ line(start,axis-2,stop,axis-2,accent,3);
+ dot(start,axis-2,2.2,accent);dot(stop,axis-2,2.2,accent);
+ if(guide===probe){
   const center=pos(Math.sqrt(guide.lo*guide.hi));
-  line(center,axis-3,center,axis-h*.47,'#ffc78b72',1.2);
-  glowPoint(center,axis-3,copper,2.8*scale);
+  line(center,axis-3,center,axis-h*.47,accent+'72',1.2);
+  glowPoint(center,axis-3,accent,2.8*scale);
  }
  for(const {px,py,tx,ty,tw,th,i} of markers){
-  const hot=selected===i&&!v.probe,ink=hot?copper:ice;
-  line(tx,ty,px,py,hot?copper:'#90cbceaa',1.25*scale);
+  const hot=selected===i&&!probe,ink=hot?accent:ice;
+  line(tx,ty+th/2,px,py,hot?accent:'#90cbce80',(hot?1.4:1)*scale);
   dot(px,py,6*scale,paper);dot(px,py,3.2*scale,ink);
   ctx.beginPath();ctx.roundRect(tx-tw/2,ty-th/2,tw,th,th/2);
-  ctx.fillStyle=hot?'#49291c':'#091c26ef';ctx.fill();ctx.strokeStyle=hot?copper:'#68989e';ctx.stroke();
+  ctx.fillStyle=hot?paper:'#091c26';ctx.fill();
+  ctx.strokeStyle=hot?accent:'#68989e';ctx.lineWidth=(hot?1.65:1)*scale;ctx.stroke();
   text(regions[i].name,tx,ty,13,ink,'center',tw-9,undefined,600);
  }
  const ax=x+w*.006,ay=y+h*.9;
  arrow(ax,ay,ax,y+h*.49);
  ctx.save();ctx.translate(ax-8*scale,y+h*.70);ctx.rotate(-PI/2);
- text('Amplitude',0,0,11.5,ice,'center',h*.39);ctx.restore();
+ scaleNote(h>245*scale?axisLabel('Potência','Log')+' · dBFS':levelScale,0,0,h*.43,'center',11.5,ice,'power');ctx.restore();
  arrow(x+w*.88,ay,x+w*.951,y+h*.47);
- text('Tempo',x+w*.95,y+h*.36,12,ice,'center',w*.10,undefined,500,true,'seconds');
- arrow(x+w*.61,y+max(h*1.058,h*.949+26*scale),x+w*.86,y+max(h*1.058,h*.949+26*scale));
- text(tr('Frequência')+' · Hz',x+w*.59,y+max(h*1.058,h*.949+26*scale),11.5,ice,'right',w*.4);
- text('agora',x+w*.98,axis,11,steel,'right',w*.114);
+ // Keep the depth label beside its arrow, clear of the moving ridges.
+ ctx.save();ctx.translate(x+w*.9155,y+h*.685);ctx.rotate(Math.atan2(-.43*h,.071*w));
+ const depth=Math.hypot(.43*h,.071*w);
+ scaleNote(timeScale,max(0,(54-depth)/2),max(9,11*scale),max(54,depth),'center',11.5,ice,'seconds');
+ ctx.restore();
+ const labelY=y+max(h*1.058,h*.949+26*scale);
+ arrow(x+w*.61,labelY,x+w*.86,labelY);
+ scaleNote(tr('Frequência')+' · '+axisLabel('Hz',frequencyScale),x+w*.59,labelY,w*.55,'right',11.5,ice,'hz');
+ // Move the present marker toward the tick row when the depth axis is short.
+ const offset=clamp((70-depth)/20);
+ text('agora',x+w*(.98+.018*offset),axis+offset*9*scale,11,steel,'right',w*.1);
 }
 // Small cones in the stereo listener diagram.
 function cone(cx,cy,r,ink,power){
@@ -773,7 +976,16 @@ function darkenSignal(x,y,w,h,mute){
  ctx.save();ctx.globalAlpha*=.53*mute;
  rect(x,y,w,h,'#01050a');ctx.restore();
 }
-const canHoverSpeaker=!v.help&&!v.guide.pin&&!v.ignoreHover&&!touch&&mouse.inside&&!v.guide.contains(mx,my);
+// A short tap commits on release. A drag starting inside a listening
+// surface auditions only while held and restores the previous selection.
+if(!touch||!mouse.pressed||v.help||v.guide.pin)v.listenTouch=null;
+else if(mouse.clicked){
+ const x=(mouse.pressNX??mouse.nx)*W,y=(mouse.pressNY??mouse.ny)*H;
+ const hit=v.actions?.find(o=>o.hit(x,y));
+ v.listenTouch=/^(?:introBand\d|introRidge|speaker(?:\d|Left|Right)|lane\d\d)$/.test(hit?.id)?{x,y}:null;
+}
+const draggingListen=v.listenTouch&&Math.hypot(mx-v.listenTouch.x,my-v.listenTouch.y)>12*ratio;
+const canHoverSpeaker=!v.help&&!v.guide.pin&&!v.ignoreHover&&(!touch||draggingListen)&&mouse.inside&&!v.guide.contains(mx,my);
 const drivers=['Subwoofer','Banda larga','Tweeter'];
 const speakerTips=[
  'O cone grande desloca mais ar para reproduzir os sons mais graves, como o peso do bumbo.',
@@ -783,113 +995,197 @@ const speakerTips=[
 // The three drivers share a baffle. Keep their mounts fixed while
 // the diaphragms move with the energy in their respective lanes.
 function cabinet(cx,top,w,h){
- const x=cx-w/2,edge=w*.045;
- const panel=(x,y,width,height,r,fill,stroke)=>{
-  ctx.beginPath();ctx.roundRect(x,y,width,height,r);
-  ctx.fillStyle=fill;ctx.fill();
-  if(stroke){ctx.strokeStyle=stroke;ctx.lineWidth=max(.7,w*.008);ctx.stroke();}
- };
- const bevel=ctx.createLinearGradient(x,top,x+w,top);
- for(const [t,c] of [[0,'#334756'],[.045,'#758792'],[.09,'#344651'],[.88,'#22333f'],[.96,'#3d515e'],[1,'#192934']])bevel.addColorStop(t,c);
- const face=ctx.createLinearGradient(x,top,x+w,top+h);
- face.addColorStop(0,'#273944');face.addColorStop(.46,'#162733');face.addColorStop(1,'#101c26');
- panel(x+edge,top+edge,w,h,edge*2,'#040b12');
- panel(x,top,w,h,edge*2,bevel,'#526674');
- panel(x+edge,top+edge,w-2*edge,h-2*edge,edge*1.15,face,'#07111a');
- for(const u of [x+edge*2.2,x+w-edge*2.2])for(const t of [top+edge*2.2,top+h-edge*2.2]){
-  dot(u,t,w*.021,'#070f15');dot(u,t,w*.013,'#61737c');
-  line(u-w*.007,t+w*.007,u+w*.007,t-w*.007,paper,max(.6,w*.008));
+ const x=cx-w/2,r=w*.155,edge=w*.027;
+ // A small, staggered perforation tile keeps the surface still as the
+ // cones move. Align its pitch with device pixels to avoid moire.
+ const density=ctx.getTransform().a||1;
+ const pitch=max(3,round(clamp(w/43,2.5*ratio,4*ratio)*density));
+ if(v.grille?.pitch!==pitch){
+  const tile=document.createElement('canvas');
+  tile.width=tile.height=2*pitch;
+  const g=tile.getContext('2d');
+  g.fillStyle='#03090f88';
+  for(const [u,t] of [[.25,.5],[1.25,.5],[.75,1.5],[1.75,1.5]]){
+   g.beginPath();g.arc(u*pitch,t*pitch,pitch*.22,0,2*PI);g.fill();
+  }
+  v.grille={pitch,pattern:ctx.createPattern(tile,'repeat')};
+ }
+ ctx.save();
+ ctx.translate(x,top);
+ const face=ctx.createLinearGradient(0,0,w*.6,h);
+ face.addColorStop(0,'#24333f');face.addColorStop(1,'#15232d');
+ ctx.beginPath();ctx.roundRect(0,edge,w,h,r);
+ ctx.fillStyle='#050b11';ctx.fill();
+ ctx.beginPath();ctx.roundRect(0,0,w,h,r);
+ ctx.fillStyle=face;ctx.fill();
+ ctx.strokeStyle='#42535e';ctx.lineWidth=max(.7,w*.006);ctx.stroke();
+ ctx.beginPath();ctx.roundRect(edge,edge,w-2*edge,h-2*edge,r-edge);
+ ctx.clip();
+ ctx.scale(1/density,1/density);
+ ctx.fillStyle=v.grille.pattern;
+ ctx.fillRect(0,0,w*density,h*density);
+ ctx.restore();
+}
+// Map nine octaves to visible cycles. Keep emitted fronts travelling at a
+// common speed, even when the next note changes pitch or the player pauses.
+function driveBand(s,f,power,j){
+ const time=v.doc.motionTime,dt=time-s.time;
+ const reset=!(dt>=0&&dt<.25);
+ if(reset||a.reducedMotion){
+  s.fronts=[];s.phase=0;s.level=0;
+ }
+ s.time=time;
+ if(a.reducedMotion||dt===0)return;
+ const hz=f.rows.at(-1).driverHz?.[j]||0;
+ const level=hz?clamp((db(power)+58)/56)**1.5:0;
+ const step=reset?0:dt;
+ const attack=max(0,level-s.level);
+ s.level=attack>0||reset?level:level+(s.level-level)*Math.exp(-step/.085);
+ const cycles=hz?1.9+.65*Math.log2(hz/32):0;
+ const advance=cycles*step;
+ while(s.fronts.length&&time-s.fronts[0].at>=.64)s.fronts.shift();
+ if(level>.08&&(reset||attack>.20&&time-(s.fronts.at(-1)?.at??-1)>.09)){
+  s.phase=0;s.fronts.push({at:time,level});
+ }else if(advance>0){
+  s.phase+=advance;
+  while(s.phase>=1){
+   s.phase--;
+   if(level>.08)s.fronts.push({at:time-s.phase/cycles,level});
+  }
  }
 }
-function driver(cx,cy,r,ink,power,focus){
- const pulse=a.reducedMotion?0:clamp(1+db(power)/60)**2;
- const reach=a.reducedMotion?0:.055*focus+.075*pulse;
+function wavefronts(s,cx,cy,r,ink,span,lane){
+ ctx.save();
+ ctx.globalAlpha*=1-s.mute;
+ ctx.lineCap='round';
+ for(const wave of s.fronts){
+  const u=(s.time-wave.at)/.64,radius=r+span*u;
+  const arc=Math.asin(min(.86,lane*.39/radius));
+  ctx.save();ctx.globalAlpha*=wave.level**.65*(1-u*u)*(.52+.22*s.focus);
+  ctx.strokeStyle=ink;ctx.lineWidth=max(1,scale*(1+.55*wave.level));
+  ctx.beginPath();ctx.arc(cx,cy,radius,-arc,arc);ctx.stroke();
+  // Leave a clear corridor for the driver label and its arrow.
+  const gap=Math.asin(min(1,23*scale/radius));
+  if(arc>gap){
+   ctx.beginPath();ctx.arc(cx,cy,radius,PI-arc,PI-gap);ctx.stroke();
+   ctx.beginPath();ctx.arc(cx,cy,radius,PI+gap,PI+arc);ctx.stroke();
+  }
+  ctx.restore();
+ }
+ ctx.restore();
+}
+function driver(cx,cy,r,ink,s){
+ const {focus,mute}=s;
+ const pulse=s.level*(1-mute)*(.54+.46*Math.cos(2*PI*s.phase));
+ const travel=a.reducedMotion?0:pulse*.085;
  ctx.save();ctx.translate(cx,cy);ctx.scale(r,r);
  const ring=(size,shade,weight)=>{
   ctx.beginPath();ctx.arc(0,0,size,0,2*PI);
   ctx.strokeStyle=shade;ctx.lineWidth=weight;ctx.stroke();
  };
- const halo=ctx.createRadialGradient(0,0,.8,0,0,1.28);
- halo.addColorStop(0,ink);halo.addColorStop(1,ink+'00');
- ctx.save();ctx.globalAlpha*=.12+.44*focus+.2*pulse;dot(0,0,1.28,halo);ctx.restore();
- dot(0,0,1.03,'#050b11');ring(1,'#506472',.028);
- ring(.9,ink,.034+.03*focus);
- const rubber=ctx.createLinearGradient(0,-.8,0,.8);
- rubber.addColorStop(0,'#62737f');rubber.addColorStop(.55,'#14212b');rubber.addColorStop(1,'#3b4c59');
- ring(.765,rubber,.123);
- const cone=ctx.createRadialGradient(0,-.15,.16,0,0,.73);
- cone.addColorStop(0,'#070d15');cone.addColorStop(.58,'#192936');cone.addColorStop(.9,'#394d5a');cone.addColorStop(1,'#07111b');
- dot(0,0,.71,cone);
- ring(.67+reach*.38,ink+'88',.023);
- const cap=.29+reach;
- const dome=ctx.createRadialGradient(-cap*.32,-cap*.45,0,0,0,cap);
- dome.addColorStop(0,ice);dome.addColorStop(.52,ink);dome.addColorStop(1,ink+'55');
- dot(0,0,cap+.04,paper);dot(0,0,cap,dome);
+ // Fixed mounting lip and rubber surround. Only the diaphragm moves.
+ dot(0,0,1.035,'#070d13');
+ ring(1.025,'#374752',.014);
+ ring(.935,ink,max(.029,.94*ratio/r)+.019*focus);
+ const surround=ctx.createLinearGradient(0,-.87,0,.87);
+ surround.addColorStop(0,'#36444f');surround.addColorStop(.68,'#16212b');surround.addColorStop(1,'#202c36');
+ dot(0,0,.865,surround);
+ const rim=.695+.36*travel;
+ dot(0,0,rim+.035,'#080e15');
+ dot(0,0,rim,ink);
+ const cone=ctx.createRadialGradient(0,0,.29,0,0,rim);
+ cone.addColorStop(0,'#0a111bc7');cone.addColorStop(.86,'#10172060');cone.addColorStop(1,'#0a111ba6');
+ dot(0,0,rim,cone);
+ if(r>28*ratio)for(let i=1;i<=4;i++)ring(rim-i*.06,'#10192345',.012);
+ const cap=.29+travel;
+ dot(0,0,cap+.041,'#0b1018');
+ dot(0,0,cap,'#1b242c');
+ ring(cap-.012,'#36424a',.018);
  ctx.restore();
 }
 function rhythmPlot(f,x,y,w,h){
+ const legendH=max(13,15*scale);
+ scaleNote(axes('→ '+timeScale,'↑ '+levelScale),x,y+legendH*.32,w*.67);
+ y+=legendH;h-=legendH;
  const lane=h*.275;
- const boxW=min(h*.30,w*.19),cx=x+w-boxW*.56;
+ const boxW=min(h*.30,w*.19);
+ const margin=tall?w*.105:0;
+ const cx=x+w-margin-boxW*.56;
  const gap=min(83*scale,w*.165);
- w-=boxW*1.06+gap;
+ const travel=min(boxW*.16+gap,(tall?W:guideLayout().x)-cx-boxW*.4-3*scale);
+ w-=boxW*1.06+gap+margin;
  const floorY=j=>y+h*.32+lane*(2-j);
  const centerY=j=>floorY(j)-lane*[.52,.56,.43][j];
  const labelX=x+w+gap/2;
  cabinet(cx,y+h*.065,boxW,h*.833);
  v.speakerHover=null;
- const start=f.end-5,tx=t=>x+w*(t-start)/5;
+ const start=v.doc.motionTime-5,tx=t=>x+w*(t-start)/5;
  const names=['Graves','Médios','Agudos'],values=['32–250 Hz','250–2048 Hz','2048–16384 Hz'];
  if(v.doc.scene===1)for(let j=2;j>=0;j--){
-  const hit=(u,t)=>abs(u-cx)<=boxW/2&&t>=floorY(j)-lane&&t<floorY(j);
+  const hit=(u,t)=>u>=x&&u<=cx+boxW/2&&t>=floorY(j)-lane&&t<floorY(j);
   if(canHoverSpeaker&&hit(mx,my))v.speakerHover=j;
-  action('speaker'+j,cx-boxW/2,floorY(j)-lane,boxW,lane,u=>{
-   if(touch||u==null){
-    v.speaker=v.speaker===j?null:j;
-    v.speakerHover=null;v.ignoreHover=true;
-   }
+  action('speaker'+j,cx-boxW/2,floorY(j)-lane,boxW,lane,()=>{
+   v.speaker=v.speaker===j?null:j;
+   v.speakerHover=null;v.ignoreHover=true;
    if(!canHear||player.isMuted)enableSound();
    v.dirty=true;
   },hit);
-  Object.assign(actions.at(-1),{label:drivers[j],active:v.speaker===j});
+  Object.assign(actions.at(-1),{label:drivers[j],active:v.speaker===j,cue:'point',ink:hues[j]});
  }
  const selected=v.speakerHover??v.speaker;
  for(let i=0;i<=5;i++){
   const px=x+w*i/5;
   line(px,y+h*.085,px,y+h*.93,'#35535f66');
-  text(i===5?'agora':'−'+(5-i)+' s',px,y+h*.97,11,steel,'center');
+  text(i===5?'agora':'−'+(5-i)+' s',px,y+h*.97,11,steel,i===0?'left':'center',w*.155);
  }
  // The three envelopes sum to the same band-limited power as the relief.
+ // Each completed hop keeps its height while the time axis scrolls.
+ const levels=v.rhythmLevels??=new WeakMap();
  const bands=f.rows.map(r=>{
-  let top=0;
-  for(let b=48;b<B;b++)top+=r.bands[b];
-  return [r.bass,max(0,r.spectral-r.bass-top),top];
+  let sample=levels.get(r);
+  if(!sample){
+   let top=0;
+   for(let b=48;b<B;b++)top+=r.bands[b];
+   const power=[r.bass,max(0,r.spectral-r.bass-top),top];
+   sample={power,height:power.map(p=>clamp(1+db(p)/72))};
+   levels.set(r,sample);
+  }
+  return sample;
  });
+ const positions=f.rows.map(r=>tx(r.end));
  const motion=hues.map((_,j)=>speakerMotion('band'+j,selected==null?0:selected===j?1:-1));
  for(let j=0;j<3;j++){
   const floor=floorY(j),co=hues[j];
   const {focus,mute}=motion[j];
   ctx.save();ctx.globalAlpha*=1-.76*mute;
   line(x,floor,x+w,floor,'#5c889777');
-  const points=f.rows.map((r,k)=>[tx(r.end),floor-lane*.72*clamp(1+db(bands[k][j])/72)]);
+  const trace=gain=>{
+   const height=lane*.72*gain;
+   for(let i=0;i<bands.length;i++)ctx.lineTo(positions[i],floor-height*bands[i].height[j]);
+   ctx.lineTo(x+w,floor-height*bands.at(-1).height[j]);
+  };
   const fade=ctx.createLinearGradient(0,floor-lane*.8,0,floor);
   fade.addColorStop(0,co+'77');fade.addColorStop(1,co+'04');
-  ctx.beginPath();ctx.moveTo(points[0][0],floor);
-  for(const [px,py] of points)ctx.lineTo(px,py);
+  ctx.beginPath();ctx.moveTo(positions[0],floor);trace(1);
   ctx.lineTo(x+w,floor);ctx.fillStyle=fade;ctx.fill();
   for(let i=1;i<=5;i++){
-   ctx.beginPath();
-   for(const [px,py] of points)ctx.lineTo(px,floor+(py-floor)*i/5);
+   ctx.beginPath();trace(i/5);
    ctx.strokeStyle=i===5?co:co+'3c';ctx.lineWidth=i===5?1.6*scale:1;ctx.stroke();
   }
   ctx.restore();
   text(names[j],x+5*scale,floor-lane*.866,12,co,'left',w*.34,headingFont,600);
-  text(values[j],x+w-4*scale,floor-lane*.866,11,co,'right');
-  const cy=centerY(j),r=boxW*[.389,.294,.206][j];
-  const power=bands.slice(-4).reduce((sum,row)=>sum+row[j],0)/min(4,bands.length);
+  if(v.help||selected===j)text(values[j],x+w-4*scale,floor-lane*.866,11,co,'right');
+  const cy=centerY(j),r=boxW*[.39,.305,.225][j];
+  driveBand(motion[j],f,bands.at(-1).power[j],j);
   ctx.save();
-  driver(cx,cy,r,co,power*(1-mute),focus);
+  wavefronts(motion[j],cx,cy,r,co,travel,lane);
+  driver(cx,cy,r,co,motion[j]);
+  if(v.speaker===j){
+   ctx.strokeStyle=ice;ctx.lineWidth=1.6*scale;
+   ctx.beginPath();ctx.arc(cx,cy,r+3*scale,0,2*PI);ctx.stroke();
+  }
   if(mute){
-   ctx.save();ctx.globalAlpha*=.82*mute;
+   ctx.save();ctx.globalAlpha*=.74*mute;
    dot(cx,cy,r*1.05,'#02070d');ctx.restore();
   }
   ctx.globalAlpha*=1-.84*mute;
@@ -907,7 +1203,7 @@ function rhythmPlot(f,x,y,w,h){
   const px=tx(time);line(px,y+h*.083,px,y+h*.92,'#ffe2b35a');
   dot(px,y+h*.92,max(1.5,2.4*scale),copper);
  }
- const last=f.attacks.at(-1),age=f.end-last;
+ const last=f.attacks.at(-1),age=v.doc.motionTime-last;
  if(!a.reducedMotion&&age<.23){
   ctx.save();ctx.globalAlpha*=1-age/.23;
   line(tx(last),y+h*.08,tx(last),y+h*.92,ice,2*scale);
@@ -915,7 +1211,7 @@ function rhythmPlot(f,x,y,w,h){
  }
  for(let j=0;j<3;j++)darkenSignal(x,floorY(j)-lane,w,lane,motion[j].mute);
 }
-const blue='#9dc7ff';
+const blue='#9dc7ff',earL='#7dd8ff',earR='#e2b5ff',differenceInk='#f7d36f';
 function path(points,shade,weight=1,fill){
  ctx.beginPath();
  for(const [x,y] of points)ctx.lineTo(x,y);
@@ -942,7 +1238,7 @@ function listener(f,cx,cy,size,mode,motion){
   ctx.save();ctx.scale(dir,1);
   const {focus,mute}=motion[dir<0?'left':'right'];
   const power=(dir<0?l:r)/count*(1-mute);
-  const ink=mode==='side'?copper:mode==='mono'?ice:dir<0?mint:blue;
+  const ink=mode==='side'?differenceInk:mode==='mono'?ice:dir<0?earL:earR;
   const level=clamp(1+db(power)/58);
   if(focus>0){
    const glow=ctx.createRadialGradient(29,0,0,29,0,38);
@@ -983,7 +1279,7 @@ function listener(f,cx,cy,size,mode,motion){
  for(const dir of [-1,1]){
   const focus=dir<0?left.focus:right.focus;
   if(!focus)continue;
-  const ink=dir<0?mint:blue;
+  const ink=dir<0?earL:earR;
   const light=ctx.createRadialGradient(dir*31,-4,0,dir*31,-4,42);
   light.addColorStop(0,ink+'cc');light.addColorStop(.55,ink+'51');light.addColorStop(1,ink+'00');
   ctx.save();ctx.globalAlpha*=focus;
@@ -1016,8 +1312,11 @@ function spatialPlot(f,x,y,w,h){
   });
  }
  const lanes=['left','side','right','mono'];
- const ww=w*(tall?.475:.38),top=y+h*(tall?.265:.115),bottom=y+h*(h<255?.777:.835),span=bottom-top;
- const labelY=top-min(19*scale,h*.05);
+ const ww=w*(tall?.475:.38),rowH=max(13,17*scale);
+ const top=y+max(h*(tall?.265:.115),tall?h*.19+2*rowH:2.2*rowH);
+ const cy=y+h*(h<255?.921:.946),axisGap=max(10,min(h*.038,17*scale));
+ const bottom=min(y+h*.835,cy-axisGap-(tall?rowH:0)-max(22,23*scale)),span=bottom-top;
+ const labelY=top-rowH*1.85;
  const size=tall?min(w*.64,h*.403):min(w*.21,h*.89);
  const cx=x+w*.5,cyHead=y+h*(tall?.085:.389);
  if(active)v.hoverLane=null;
@@ -1028,58 +1327,72 @@ function spatialPlot(f,x,y,w,h){
   const zones=[[0,.39],[.39,.61],[.61,1],[.63,1]];
   for(let k=0;k<3+j;k++){
    const [a,b]=zones[k],mode=lanes[k];
-   const x0=u+a*ww,y0=k===3?2*labelY-top:top,bh=k===3?top-y0:span;
+   const x0=u+a*ww,y0=k===3?labelY-rowH*.7:top,bh=k===3?1.4*rowH:span;
    const hit=(px,py)=>px>=x0&&px<u+b*ww&&py>=y0&&py<y0+bh;
-   if(armed&&!overGuide&&!touch&&mouse.inside&&!v.ignoreHover&&!v.help&&!mouse.pressed&&hit(mx,my)){
-    v.hoverLane=mode;v.stereoPoint=null;
+   if((draggingListen||armed&&!mouse.pressed)&&!overGuide&&canHoverSpeaker&&hit(mx,my)){
+    v.hoverLane=mode;
     if(j&&k!==3)probe={index:pick(my),channel:k};
    }
    action('lane'+j+k,x0,y0,(b-a)*ww,bh,(px,py)=>{
     v.stereoPoint=j&&k!==3?{index:py==null?v.stereoPoint?.index??28:pick(py),channel:k}:null;
     if(!canHear&&!v.url)return;
-    if(touch||px==null){
-     if(v.monitor===mode){v.stereoPoint=null;listen(null);}
-     else listen(mode);
-    }else if(!canHear||player.isMuted)listen(null);
+    if(v.monitor===mode){v.stereoPoint=null;listen(null);}
+    else listen(mode);
+    v.hoverLane=null;v.ignoreHover=true;
    },hit);
-   Object.assign(actions.at(-1),{label:['Esquerda','Diferença','Direita','Mono'][k],active:v.monitor===mode});
+   Object.assign(actions.at(-1),{label:['Esquerda','Diferença','Direita','Mono'][k],active:v.monitor===mode,
+    cue:k===3?'rule':'point',ink:[earL,differenceInk,earR,mint][k]});
   }
  }
  if(active)for(const mode of ['left','right']){
   const side=mode==='left'?-1:1;
-  const u=cx+side*size*.4025,bw=min(size*.35,max(36*ratio,size*.223)),bh=max(32*ratio,size*.37);
-  const hit=(px,py)=>abs(px-u)<=bw/2&&abs(py-cyHead)<=bh/2;
-  if(canHoverSpeaker&&hit(mx,my)){v.hoverLane=mode;v.stereoPoint=null;}
+  const u=cx+side*size*.4025,bw=min(size*.42,max(42*ratio,size*.29)),bh=max(38*ratio,size*.43);
+  const hit=(px,py)=>abs(px-u)<=bw/2&&py>=cyHead-bh/2&&py<=cyHead+size*.29+max(9*scale,size*.07);
+  if(canHoverSpeaker&&hit(mx,my))v.hoverLane=mode;
   action(side<0?'speakerLeft':'speakerRight',u-bw/2,cyHead-bh/2,bw,bh,px=>{
-   if(touch||px==null)listen(v.monitor===mode?null:mode);
-   else if(!canHear||player.isMuted)enableSound();
+   if(!canHear&&!v.url)return;
+   listen(v.monitor===mode?null:mode);
+   v.hoverLane=null;v.ignoreHover=true;
   },hit);
-  Object.assign(actions.at(-1),{label:side<0?'Esquerda':'Direita',active:v.monitor===mode});
+  Object.assign(actions.at(-1),{label:side<0?'Esquerda':'Direita',active:v.monitor===mode,cue:'point',ink:side<0?earL:earR});
  }
  const selected=active&&(v.hoverLane||v.monitor);
  const solo=selected==='left'||selected==='right';
  const motion={};
  for(const side of ['left','right'])motion[side]=speakerMotion(side,!solo?0:selected===side?1:-1);
  listener(f,cx,cyHead,size,selected,motion);
+ if(stereo){
+  for(const [k,mode] of ['left','right'].entries()){
+   const side=k?1:-1,px=cx+side*size*.4025,py=cyHead+size*.29;
+   const active=selected===mode,pin=v.monitor===mode,ink=k?earR:earL;
+   const r=clamp(size*.067,8*scale,13*scale);
+   dot(px,py,r,pin?ink:'#102433');
+   ctx.strokeStyle=active?ice:ink;ctx.lineWidth=active?2*scale:scale;
+   ctx.beginPath();ctx.arc(px,py,r,0,PI*2);ctx.stroke();
+   text(k?'D':'E',px,py,11,pin?paper:ink,'center',r*1.5,mono,700,false);
+   if(active||pin)line(px-r*.5,py+r+3*scale,px+r*.5,py+r+3*scale,ice,1.8*scale);
+  }
+ }
  const monoView=!stereo||selected==='mono';
  const level=p=>clamp((db(p)+66)/66);
- const cursor=probe||v.stereoPoint;
+ const cursor=probe||(!v.hoverLane&&v.stereoPoint);
  for(let j=0;j<2;j++){
   const u=j?x+w-ww:x,mid=u+ww*.5,radius=ww*.488;
-  text(j?'FFT · '+(stereo?'250 ms':'5 s'):'Intensidade',u,labelY,14,ice,'left',ww*.6,undefined,600,true,j?'fft':'rms');
-  if(j&&stereo)text('▶ Mono',u+ww,labelY,13,monoView?copper:ice,'right',ww*.365);
-  else text(j?'Hz':'5 s',u+ww,labelY,12,steel,'right',ww*.32,mono);
+  scaleNote(axes('↔ '+levelScale,j?'↑ '+hzScale:'↓ '+timeScale),u,labelY+rowH,ww);
+  text(j?cursor||v.help?'FFT · '+(stereo?'250 ms':'5 s'):'FFT':'Intensidade',u,labelY,14,ice,'left',ww*.6,undefined,600,true,j?'fft':'rms');
+  if(j&&stereo)text('▶ Mono',u+ww,labelY,13,monoView?differenceInk:ice,'right',ww*.365);
+  else if(v.help||selected)text(j?'Hz':'5 s',u+ww,labelY,12,steel,'right',ww*.32,mono);
   rect(u,top,ww,span,'#07131e99');
   for(let i=0;i<=5;i++)line(u,top+i*span/5,u+ww,top+i*span/5,'#32536199');
   const grad=(dir,c)=>{
    const g=ctx.createLinearGradient(mid,0,mid+dir*radius,0);
    g.addColorStop(0,c+'26');g.addColorStop(1,c+'c4');return g;
   };
-  const fills=monoView?[grad(-1,ice),grad(1,ice)]:[grad(-1,mint),grad(1,blue)];
+  const fills=monoView?[grad(-1,ice),grad(1,ice)]:[grad(-1,earL),grad(1,earR)];
   const series=j?v.stereoBins:f.rows;
-  const py=i=>j?bottom-span*(v.groups[i].from+v.groups[i].to)/(2*B):bottom-span*(f.end-series[i].end)/5;
+  const py=i=>j?bottom-span*(v.groups[i].from+v.groups[i].to)/(2*B):bottom-span*(v.doc.motionTime-series[i].end)/5;
   for(let k=0;k<2;k++){
-   const sign=k?1:-1,color=monoView?ice:k?blue:mint;
+   const sign=k?1:-1,color=monoView?ice:k?earR:earL;
    ctx.save();ctx.globalAlpha*=monoView?1:selected==='side'?.34:1-.79*motion[k?'right':'left'].mute;
    ctx.fillStyle=fills[k];ctx.beginPath();
    for(let i=0;i<series.length;i++){
@@ -1089,7 +1402,10 @@ function spatialPlot(f,x,y,w,h){
      const b=v.groups[i],bh=span*(b.to-b.from)/B;
      rect(mid,py(i)-bh*.431,length,bh*.862,fills[k]);
      if(length)rect(mid+length,py(i)-bh*.431,-sign*1.4*scale,bh*.862,color);
-    }else ctx.lineTo(mid+length,py(i));
+    }else{
+     ctx.lineTo(mid+length,py(i));
+     if(i===series.length-1)ctx.lineTo(mid+length,bottom);
+    }
    }
    if(!j){
     ctx.strokeStyle=color;ctx.lineWidth=1.5*scale;ctx.stroke();
@@ -1112,12 +1428,13 @@ function spatialPlot(f,x,y,w,h){
     const delta=Math.sqrt(clamp(2*side/total))*radius*(selected==='side'?.29:.125);
     if(delta>.1){
      const bh=j?span*(v.groups[i].to-v.groups[i].from)/B:span*a.seconds/5;
-     rect(px-delta,t-(j?bh*.5:0),2*delta,bh,copper+'66');
+     rect(px-delta,t-(j?bh*.5:0),2*delta,bh,differenceInk+'66');
     }
     ctx.lineTo(px,t);
+    if(!j&&i===series.length-1)ctx.lineTo(px,bottom);
    }
    ctx.strokeStyle='#07131e';ctx.lineWidth=3.2*scale;ctx.stroke();
-   ctx.strokeStyle=copper;ctx.lineWidth=1.45*scale;ctx.stroke();ctx.restore();
+   ctx.strokeStyle=differenceInk;ctx.lineWidth=1.45*scale;ctx.stroke();ctx.restore();
   }
   for(const edge of [0,1]){
    const label=j?(edge?'32 Hz':'16 kHz'):(edge?'agora':'−5 s');
@@ -1125,7 +1442,7 @@ function spatialPlot(f,x,y,w,h){
    rect(u,t-10*scale,min(56*scale,ww*.34),20*scale,'#07131ec9');
    text(label,u+3*scale,t,10,steel,'left',min(50*scale,ww*.31),mono);
   }
-  const axis=bottom+min(h*.038,17*scale);
+  const axis=bottom+axisGap;
   if(j&&cursor){
    const i=v.groups.findIndex(b=>cursor.index>=b.from&&cursor.index<b.to);
    if(i>=0){
@@ -1138,31 +1455,40 @@ function spatialPlot(f,x,y,w,h){
   }
   if(monoView)text('Mono',mid,axis,13,ice,'center',ww,undefined,600);
   else{
-   text('E',u,axis,13,mint,'left',ww*.2,mono,600);
-   text('Diferença',mid,axis,12,copper,'center',ww*.59,undefined,600);
-   text('D',u+ww,axis,13,blue,'right',ww*.2,mono,600);
+   text('E',u,axis,13,earL,'left',ww*.2,mono,600);
+   text('Diferença',mid,axis,12,differenceInk,'center',ww*.59,undefined,600);
+   text('D',u+ww,axis,13,earR,'right',ww*.2,mono,600);
+  }
+ }
+ if(!monoView){
+  const balance=axisLabel('Balanço'),diff=tr('Largura')+' · '+axisLabel('Diferença','Raiz quadrada');
+  if(tall)scaleNote(axes(balance,diff),cx,bottom+axisGap+rowH,w,'center',11,differenceInk);
+  else{
+   const keyY=cyHead+size*.39+rowH*.6;
+   scaleNote(balance,cx,keyY,w-2*ww,'center',11,differenceInk);
+   scaleNote(diff,cx,keyY+rowH,w-2*ww,'center',11,differenceInk);
   }
  }
  const p=f.side;
  if(!stereo){text('Mono  ·  1 canal',cx,y+h*.946,15,ice,'center');return;}
- const cy=y+h*(h<255?.921:.946);
  const playerReady=canHear&&!player.isMuted;
  if(!canHear&&!v.url){
-  text('Mono '+pct(p==null?null:1-p),x,cy,13,mint);
+  text(tr('Mono')+' '+pct(p==null?null:1-p),x,cy,13,earL);
   text('Captura  ·  sem retorno',x+w*.5,cy,12,steel,'center',w*.37);
  }else if(active){
   const bw=min(91*scale,w*.219),gap=5*scale;
   button('listenStereo',playerReady?(changed()&&!fx.bypass?'Original':'Estéreo'):'▶ Estéreo',x,cy,bw,()=>listen(null),!selected&&playerReady);
   button('listenMono',playerReady?'Mono':'▶ Mono',x+bw+gap,cy,bw,()=>listen('mono'),selected==='mono');
  }
- const kept='Mono '+pct(p==null?null:1-p);
+ const kept=tr('Mono')+' '+pct(p==null?null:1-p);
  if((canHear||v.url)&&w>480*scale){
-  text(kept+'   '+num(f.monoDb,1,6,true)+' dB',x+w*.595,cy,12,mint,'center',w*.325);
-  text(tr('Diferença')+' '+pct(p),x+w,cy,13,copper,'right',w*.235);
+  text(kept+'   '+num(f.monoDb,1,6,true)+' dB',x+w*.595,cy,12,earL,'center',w*.325);
+  text(tr('Diferença')+' '+pct(p),x+w,cy,13,differenceInk,'right',w*.235);
  }else if(canHear||v.url){
-  text('M '+pct(p==null?null:1-p),x+w*.736,cy,12,mint,'right',w*.235);
-  text('Diff '+pct(p),x+w,cy,12,copper,'right',w*.23,undefined,500,true,'side');
- }else text('Diff '+pct(p),x+w,cy,12,copper,'right',w*.24);
+  const separation=min(8.5*scale,h*.035);
+  text(kept,x+w,cy-separation,12,earL,'right',w*.5);
+  text(tr('Diferença')+' '+pct(p),x+w,cy+separation,12,differenceInk,'right',w*.5,undefined,500,true,'side');
+ }else text(tr('Diferença')+' '+pct(p),x+w,cy,12,differenceInk,'right',w*.29,undefined,500,true,'side');
 }
 // Display hysteresis only. The shared rhythm detector remains the sole
 // source of BPM, phase and confidence. Count only fresh audio observations.
@@ -1199,71 +1525,207 @@ function offerExample(x,y,w,id='playExample'){
 }
 // Record the wrap of the same phase that drives the dial. Keep each beat
 // at its original time even when the tempo estimate changes later.
+function wrapped(previous,time){
+ return q?.complete&&q.duration&&(v.media?.loop||v.id==='demo')&&
+  previous>q.duration-.65&&time<min(.65,q.duration/2)&&time<previous;
+}
 function observeBeatTrace(time){
  if(thumb||!Number.isFinite(time)||a.pausedRedraw)return;
  let trace=v.beatTrace;
+ if(trace&&wrapped(trace.playhead,time)){
+  // Carry measured history across the wrap, never infer a beat at zero.
+  const shifted=new Map();
+  for(const [beat,mark] of trace.markers)if(mark.time!=null)
+   shifted.set(beat-q.duration,{...mark,time:mark.time-q.duration});
+  trace.markers=shifted;trace.beats=[...shifted.keys()];
+  trace.phase=null;trace.playhead=time;
+ }
  if(!trace||time<trace.playhead-.04||time-trace.playhead>.6){
-  trace=v.beatTrace={beats:[],phase:null,playhead:time};
+  trace=v.beatTrace={beats:[],markers:new Map(),phase:null,playhead:time};
  }
  const {phase}=tempo();
  if(phase!=null&&(trace.phase==null?phase<.12:phase<trace.phase)){
   const period=60/a.rhythm.bpm;
   const beat=time-phase*period;
-  if(beat>=0&&beat-(trace.beats.at(-1)??-Infinity)>period*.55)trace.beats.push(beat);
+  if(beat>=0&&beat-(trace.beats.at(-1)??-Infinity)>period*.55){
+   trace.beats.push(beat);
+   trace.markers.set(beat,{radius:min(.055,period*.17)});
+  }
  }
  trace.phase=phase;trace.playhead=time;
- while(trace.beats[0]<time-5)trace.beats.shift();
+ // Wait for live PCM to cover both sides before fixing a marker once.
+ for(const [beat,mark] of trace.markers){
+  if(mark.time==null&&(q.end>=beat+mark.radius||time>=beat+mark.radius+.04||q.complete))
+   mark.time=RepriseProfile.beatColumn(q.rows,beat,mark.radius);
+ }
+ while(trace.beats[0]<time-5.055)trace.markers.delete(trace.beats.shift());
 }
 observeBeatTrace(at);
-function tempoHistory(f,x,y,w,h){
- const end=q.duration?at:f.end,tx=t=>x+w*(1-(end-t)/5);
- const top=y+h*.126,base=y+h*.89,height=base-top;
- const legend=top-min(h*.075,22*scale);
- text('Espectrograma',x,legend,12,mint,'left',w*.35,undefined,600,true,'spectrogram');
- text('Batidas',x+w,legend,12,ice,'right',w*.41,undefined,600,true,'tempo');
- const rows=f.rows,n=rows.length,ny=B/2;
- // Two adjacent eighth-octave bins per pixel, low to high from bottom to top.
- // Build a small time-frequency texture once per analysis hop.
- const image=v.tempoImage??=document.createElement('canvas');
- if(v.tempoRow!==rows.at(-1)){
-  v.tempoRow=rows.at(-1);
-  if(image.width<n||image.height!==ny){image.width=max(320,n);image.height=ny;v.tempoPixels=null;}
-  const g=image.getContext('2d'),pixels=v.tempoPixels??=g.createImageData(image.width,ny);
-  const cache=v.tempoColors??=new WeakMap();
-  const dst=new Uint32Array(pixels.data.buffer);
-  for(let i=0;i<n;i++){
-   const row=rows[i];
-   let column=cache.get(row);
-   if(!column){
-    column=new Uint32Array(ny);
-    const rgba=new Uint8ClampedArray(column.buffer);
-    for(let j=0;j<ny;j++){
-     const level=clamp((db(row.bands[j*2]+row.bands[j*2+1])+78)/64);
-     const k=(ny-1-j)*4;
-     rgba[k]=36+90*level;rgba[k+1]=142+105*level;rgba[k+2]=211-24*level;
-     rgba[k+3]=round(198*level*level);
-    }
-    cache.set(row,column);
-   }
-   for(let j=0;j<ny;j++)dst[j*image.width+i]=column[j];
+// A mirrored ring keeps the five-second crop contiguous even across a
+// wrap. Only new strips cross the worker boundary or touch the canvas.
+function spectrumPalette(height,cuts){
+ return Array.from({length:height},(_,j)=>{
+  const u=(j+.5)/height,i=u<(cuts[1]+cuts[2])/2?1:2;
+  const width=min(cuts[i]-cuts[i-1],cuts[i+1]-cuts[i])*.25;
+  const t=clamp(.5+(u-cuts[i])/width),mix=t*t*(3-2*t);
+  return [1,3,5].map(offset=>{
+   const lo=parseInt(hues[i-1].slice(offset,offset+2),16);
+   const hi=parseInt(hues[i].slice(offset,offset+2),16);
+   return round(lo+(hi-lo)*mix);
+  });
+ });
+}
+function acceptSpectrum(view,{first,count,ms},alpha){
+ const pending=view.spectrumPending;
+ view.spectrumPending=null;view.dirty=true;
+ if(!pending||view.spectrum!==pending||first!==pending.end)return;
+ const {height,capacity,palette,g,columns}=pending;
+ const strip=g.createImageData(count,height),rgba=strip.data;
+ for(let j=0;j<height;j++){
+  const [red,green,blue]=palette[j];
+  let k=(height-1-j)*count*4;
+  for(let i=0;i<count;i++){
+   rgba[k++]=red;rgba[k++]=green;rgba[k++]=blue;rgba[k++]=alpha[i*height+j];
   }
-  g.putImageData(pixels,0,0,0,0,n,ny);
  }
+ const offset=((first%capacity)+capacity)%capacity;
+ g.putImageData(strip,offset,0);
+ g.putImageData(strip,offset+capacity,0);
+ if(offset+count>capacity)g.putImageData(strip,offset-capacity,0);
+ pending.end+=count;
+ pending.start=max(pending.start,pending.end-capacity);
+ // A slow worker must not accumulate PCM behind the visual queue.
+ pending.slow=ms>count*650/columns?pending.slow+count:0;
+ if(pending.slow>columns*.75)view.spectrumLimit=pending.level-1;
+}
+function detailedSpectrum(rows,linear,cuts,w,h){
+ if(!v.worker||v.spectrumLimit<0){
+  if(v.spectrum)dropSpectrum(v);
+  return null;
+ }
+ if(!q.duration&&round(rows[0].start*q.rate)<v.spectrumStart)return null;
+ const density=max(1,window.devicePixelRatio||1);
+ const large=max(w*density,h*density*1.4);
+ const target=large>=1280?3:large>=800?2:large>=420?1:0;
+ const level=min(target,v.spectrumLimit??3);
+ let surface=v.spectrum;
+ if(!surface||surface.linear!==linear||surface.level!==level){
+  // At 48 kHz: 2, 4, 8 or 16 analyses per 1024-sample measurement.
+  const step=max(1,round(q.rate/(93.75*2**level)));
+  const columns=q.rate/step,height=[432,768,1152,1536][level];
+  const capacity=Math.ceil(columns*6);
+  // Reuse the backing store on axis changes. No old pixel is drawn
+  // until the new buffer covers the requested time range.
+  const canvas=surface?.canvas??document.createElement('canvas');
+  if(canvas.width!==2*capacity)canvas.width=2*capacity;
+  if(canvas.height!==height)canvas.height=height;
+  surface=v.spectrum={canvas,g:canvas.getContext('2d'),linear,level,height,step,columns,capacity,
+   palette:spectrumPalette(height,cuts),start:0,end:0,slow:0,frames:0,elapsed:0};
+ }
+ const {columns,step,height,capacity}=surface;
+ const from=rows[0].start*columns,to=rows.at(-1).end*columns;
+ const first=Math.floor(from+1e-7),last=Math.ceil(to-1e-7);
+ if(first<surface.start||first>surface.end+(v.spectrumPending?columns*.5:0)){
+  surface.start=surface.end=first;
+ }
+ // Prefetch a short distance for files. Never predict a live column.
+ const targetEnd=q.duration?min(Math.ceil(q.duration*columns),last+Math.ceil(columns*.48)):last;
+ if(!v.spectrumPending&&targetEnd>surface.end){
+  const count=min(targetEnd-surface.end,Math.ceil(columns*(q.duration ? .32 : .08)));
+  v.spectrumPending=surface;
+  v.worker.postMessage({detail:{first:surface.end,count,step,height,linear}});
+ }
+ if(surface.start>first||surface.end<=first||surface.end<last-(q.duration?0:columns*.12))return null;
+ const dt=now-surface.last;
+ surface.last=now;
+ if(!player.visualPaused&&!document.hidden&&dt>0&&dt<150){
+  surface.frames++;surface.elapsed+=dt;
+  if(surface.elapsed>=2000){
+   if(surface.elapsed/surface.frames>21)v.spectrumLimit=level-1;
+   surface.elapsed=surface.frames=0;
+  }
+ }
+ return {image:surface.canvas,offset:((from%capacity)+capacity)%capacity,
+  width:min(to,surface.end)-from,until:min(to,surface.end)/columns};
+}
+
+function tempoHistory(f,x,y,w,h){
+ const linear=v.tempoScale===1;
+ const legend=y+h*.05,hintY=legend+max(23*scale,h*.071);
+ const keyY=hintY+max(14,17*scale),top=keyY+max(17,21*scale,h*.055),base=y+h*.89,height=base-top;
+ const size=min(6*scale,w*.016),control=min(w*.36,154*scale);
+ function marker(px,py){
+  ctx.beginPath();ctx.moveTo(px-size,py-size*.8);ctx.lineTo(px+size,py-size*.8);
+  ctx.lineTo(px,py+size*.9);ctx.closePath();ctx.fillStyle=ice;ctx.fill();
+ }
+ text('Espectrograma',x,legend,12,ice,'left',w*.31,undefined,600,true,'spectrogram');
+ strip(['Log','Linear'],x+(w-control)/2,legend,control,linear?1:0,i=>{v.tempoScale=i;},'tempoScale',max(24,28*scale),ice);
+ const hints=['Cada oitava ocupa o mesmo espaço. Os graves ganham detalhe.','Cada hertz ocupa o mesmo espaço. Os agudos ganham detalhe.'];
+ text(hints[linear?1:0],x,hintY,11.5,steel,'left',w,undefined,500,false);
+ scaleNote(axes('→ '+timeScale,'↑ '+(linear?axisLabel('Hz'):hzScale),tr('Opacidade quadrática em dB')),x,keyY,w);
+ text('Batidas',x+w,legend,12,ice,'right',w*.22,undefined,600,true,'tempo');
+ marker(x+w-min(w*.22,ctx.measureText(tr('Batidas')).width)-2*size,legend);
+ actions.slice(-2).forEach((item,i)=>{item.label=tr(item.label)+' · '+tr(hints[i]);});
+ const gutter=min(w*.18,max(48,62*scale));
+ x+=gutter;w-=gutter;
+ const end=q.duration&&f!==v.doc.still?at:f.end,tx=t=>x+w*(1-(end-t)/5);
+ const cuts=linear?[0,(250-32)/16352,(2048-32)/16352,1]:[0,1/3,2/3,1];
+ for(let i=0;i<3;i++){
+  const center=base-height*(cuts[i]+cuts[i+1])/2;
+  const gap=min(height/4,max(14,17*scale));
+  const labelY=min(center,base-(i+.35)*gap);
+  text(regions[i].name,x-6*scale,labelY,11.5,hues[i],'right',gutter-8*scale);
+ }
+ for(const mark of v.beatTrace?.markers.values()||[]){
+  if(mark.time>=end-5&&mark.time<=end)marker(tx(mark.time),top-size*1.35);
+ }
+ const rows=f.rows,n=rows.length,ny=RepriseProfile.spectrumRows;
+ const detail=detailedSpectrum(rows,linear,cuts,w,height);
  ctx.save();ctx.beginPath();ctx.rect(x,top,w,height);ctx.clip();
  rect(x,top,w,height,'#06111a99');
- const start=tx(rows[0].start);
- ctx.drawImage(image,0,0,n,ny,start,top,tx(f.end)-start,height);
+ ctx.imageSmoothingEnabled=true;
+ const start=tx(rows[0].start),right=tx(f.end);
+ // The original measurement is immediately available during a seek, on
+ // slower hardware and at the live edge while the next strip is computing.
+ if(v.tempoLinear!==linear){
+  v.tempoLinear=linear;v.tempoRow=null;v.tempoPalette=null;v.tempoColors=null;
+ }
+ if(!detail||detail.until<f.end-1e-7){
+  const image=v.tempoBase??=document.createElement('canvas');
+  if(v.tempoRow!==rows.at(-1)){
+   v.tempoRow=rows.at(-1);
+   if(image.width<n||image.height!==ny){image.width=max(320,n);image.height=ny;v.tempoPixels=null;}
+   const g=image.getContext('2d'),pixels=v.tempoPixels??=g.createImageData(image.width,ny);
+   const palette=v.tempoPalette??=spectrumPalette(ny,cuts);
+   const cache=v.tempoColors??=new WeakMap();
+   const dst=new Uint32Array(pixels.data.buffer);
+   for(let i=0;i<n;i++){
+    const row=rows[i];
+    let column=cache.get(row);
+    if(!column){
+     column=new Uint32Array(ny);
+     const rgba=new Uint8ClampedArray(column.buffer);
+     const alpha=linear?row.linearSpectrogram:row.spectrogram;
+     for(let j=0;j<ny;j++){
+      const k=(ny-1-j)*4;
+      rgba[k]=palette[j][0];rgba[k+1]=palette[j][1];rgba[k+2]=palette[j][2];
+      rgba[k+3]=alpha[j];
+     }
+     cache.set(row,column);
+    }
+    for(let j=0;j<ny;j++)dst[j*image.width+i]=column[j];
+   }
+   g.putImageData(pixels,0,0,0,0,n,ny);
+  }
+  v.tempoImage=image;
+  const cut=detail?(detail.until-rows[0].start)/(f.end-rows[0].start):0;
+  ctx.drawImage(image,n*cut,0,n*(1-cut),ny,start+(right-start)*cut,top,(right-start)*(1-cut),height);
+ }
+ if(detail){
+  v.tempoImage=detail.image;
+  ctx.drawImage(detail.image,detail.offset,0,detail.width,detail.image.height,start,top,tx(detail.until)-start,height);
+ }
  if(end>f.end)rect(tx(f.end),top,x+w-tx(f.end),height,'#7495a21a');
- for(const beat of v.beatTrace?.beats||[]){
-  const px=tx(beat);
-  line(px,top,px,base,'#e5f9edbb',max(1,1.35*scale));
- }
- for(let i=0;i<3;i++){
-  const t=top+height*(2-i)/3;
-  if(i<2)line(x,t,x+w,t,'#809fad46');
-  rect(x,t,min(w*.235,90*scale),min(height*.15,21*scale),'#06111ace');
-  text(regions[i].name,x+5*scale,t+min(height*.075,10.5*scale),tall?max(12,10.5/scale):11.5,hues[i],'left',min(w*.20,80*scale));
- }
  ctx.restore();
  line(x,base,x+w,base,dim);
  for(let i=Math.ceil((end-5)*10);i<=end*10;i++){
@@ -1276,13 +1738,15 @@ function tempoHistory(f,x,y,w,h){
 function tempoPlot(f,x,y,w,h){
 
  const {bpm,phase}=tempo();
+ const showCandidate=pulse.candidate&&round(pulse.live)!==round(bpm);
  if(v.doc.scene===4){
   v.pulseState=bpm?'measured':'waiting';
-  v.readout=bpm?num(bpm,1,5)+' BPM':tr('Analisando…');
-  if(pulse.candidate&&bpm)v.readout+=' → '+number(pulse.live);
+  v.readout=bpm?num(bpm,0,3)+' BPM':tr('Analisando…');
+  if(showCandidate&&bpm)v.readout+=' → '+number(pulse.live,0);
  }
- const cx=x+w*(tall?.228:.183),cy=y+h*(tall?.18:.301);
- const radius=tall?min(w*.214,h*.165):min(w*.16,h*.261);
+ // Leave room for the phase label between the dial and the spectrogram.
+ const radius=tall?min(w*.214,h*.165,h*.202-max(13,16*scale)):min(w*.16,h*.261,max(h*.17,h*.348-max(24,24*scale)));
+ const cx=x+w*(tall?.228:.183),cy=y+(tall?min(h*.18,radius+5*scale):h*.301);
  const col=tall?x+w*.536:x,span=tall?w*.464:w*.366;
  const idle=(canHear||v.url)&&(!canHear||player.isMuted);
  const entering=bpm&&!a.reducedMotion?easeScale(clamp((pulse.time-pulse.first)/.52)):1;
@@ -1309,14 +1773,15 @@ function tempoPlot(f,x,y,w,h){
   text('Analisando…',cx,cy,min(21,radius*.24/scale),mint,'center',radius*1.57,undefined,600,true,'tempo');
  }else{
   // Apply a confirmed candidate in place. Both baselines stay fixed.
-  text(number(bpm),cx,cy+radius*.035,radius*.48/scale,ice,'center',radius*1.55,mono,600,true,'tempo');
-  text('BPM',cx,cy-radius*.48,min(19,radius*.165/scale),mint,'center',radius*1.28,undefined,600,true,'tempo');
-  if(pulse.candidate){
-   text(number(pulse.live),cx,cy+radius*.525,radius*.18/scale,copper,'center',radius*.84,mono,600,true,'tempo');
+  text(number(bpm,0),cx,cy+radius*.035,radius*.48/scale,ice,'center',radius*1.55,mono,600,true,'tempo');
+  text('BPM',cx,cy-radius*.48,min(19,radius*.165/scale),ice,'center',radius*1.28,undefined,600,true,'tempo');
+  if(showCandidate){
+   text(number(pulse.live,0),cx,cy+radius*.525,radius*.18/scale,copper,'center',radius*.84,mono,600,true,'tempo');
    const candidate=v.guide.targets.at(-1);
    if(candidate?.id==='tempo')candidate.progress=clamp(pulse.dwell/2.15);
   }
  }
+ scaleNote('↻ '+axisLabel('Fase'),cx,cy+radius+max(8,12*scale),w*(tall?.43:.36),'center',11);
  const dir=bpm&&pulse.live&&a.rhythm?.trendReady?a.rhythm.direction:'unknown';
  const [glyph,label,ink]=({accelerating:['↗','Acelerando',mint],decelerating:['↘','Desacelerando',copper],
   steady:['→','Estável',ice]})[dir]||['·','Tendência incerta',steel];
@@ -1325,7 +1790,9 @@ function tempoPlot(f,x,y,w,h){
  if(idle&&v.doc.scene===4)offerExample(col,ty,span);
  else text(trend,col+span*.5,ty,tall?14:16,ink,'center',span,undefined,600,true,'trend');
  if(v.doc.scene===4){v.tempoDirection=dir;v.readout+=' · '+tr(label);}
- const items=[[num(bpm?bpm/60:null,2,4),'batidas/s'],[num(bpm?60000/bpm:null,0,4),'ms / batida']];
+ // These are conversions of the BPM on the dial, not separate measurements.
+ const shown=round(bpm);
+ const items=[[num(shown?shown/60:null,1,4),'batidas/s'],[num(shown?60000/shown:null,0,4),'ms / batida']];
  for(let j=0;j<2;j++){
   const py=y+h*(tall?.178+j*.104:.787+j*.138);
   line(col,py-h*(tall?.052:.067),col+span,py-h*(tall?.052:.067),dim);
@@ -1336,14 +1803,33 @@ function tempoPlot(f,x,y,w,h){
  else tempoHistory(f,x+w*.42,y,w*.58,h);
 }
 function currentFrame(){
- const doc=v.doc??={scene:0,since:at,axisUntil:0};
- const t=RepriseProfile.observedTime(q,at);
- if(doc.time!=null&&(t<doc.time-.001||t-doc.time>.8)){
-  doc.since=at;doc.frame=doc.measurement=doc.subject=doc.outgoing=null;doc.changed=0;
+ const doc=v.doc??={scene:v.initialScene,since:at};
+ const clockTime=RepriseProfile.observedTime(q,at);
+ const hop=RepriseProfile.H/q.rate;
+ const loop=wrapped(doc.playhead,at);
+ const jump=doc.playhead!=null&&(at<doc.playhead-.001||at-doc.playhead>.8);
+ doc.playhead=at;
+ if(loop){
+  v.loopView??=RepriseProfile.loopWindow(q);
+  doc.acrossLoop=!!v.loopView;
+  doc.frame=doc.measurement=null;
+  if(doc.subject)doc.subject.end-=q.duration;
+  doc.since-=q.duration;
+ }else if(jump){
+  doc.acrossLoop=false;
+  doc.since=at;doc.frame=doc.measurement=doc.subject=doc.outgoing=null;
  }
+ if(clockTime>=30)doc.acrossLoop=false;
+ // At a paused seek to zero allow inspecting the first real file hop.
+ const t=q.duration&&!doc.acrossLoop?max(clockTime,q.rows[0]?.end||0):clockTime;
+ // Files have a continuous transport. Live PCM arrives in blocks, so only
+ // advance the drawing between deliveries, at most one hop if input stops.
+ doc.motionTime=q.duration?t:clamp((doc.motionTime??t)+(a.analysisDt||0),t,t+hop);
  doc.time=t;
- if(doc.frame&&t>=doc.frame.end&&t-doc.frame.end<RepriseProfile.H/q.rate)return doc.frame;
- doc.frame=RepriseProfile.anatomy(q,t);
+ // Use the same endpoint tolerance as anatomy. In live mode the next
+ // timestamp lands exactly one hop later, modulo floating-point error.
+ if(doc.frame&&t>=doc.frame.end-1e-9&&t-doc.frame.end<hop-1e-9)return doc.frame;
+ doc.frame=RepriseProfile.anatomy(doc.acrossLoop&&t<5?v.loopView:q,t,5,doc.acrossLoop?-5.1:0);
  return doc.frame;
 }
 function guideLayout(){
@@ -1358,29 +1844,30 @@ function guide(f,scene){
  }
  if(scene>2)return;
  const {x,y,w,h}=guideLayout();
- const listenX=shortSummary?right-min(86*scale,width*.18)-min(96,w*.47)-6*scale:x+w*.47,listenY=shortSummary?header:y;
  const listenW=shortSummary?min(96,w*.47):w*.394;
+ const listenX=shortSummary?headerEnd-listenW:x+w*.47,listenY=shortSummary?header:y;
  const atY=t=>y+h*t;
- text(clock(f.start,true)+' – '+clock(f.end,true),x,y,11.5,steel,'left',w*.456,mono);
+ if(v.help||v.hoverBin||v.hoverBand!=null)text(clock(f.start<0?q.duration+f.start:f.start,true)+' – '+clock(f.end<0?q.duration+f.end:f.end,true),x,y,11.5,steel,'left',w*.456,mono);
  if(scene!==0||h>260)line(x,atY(.069),right,atY(.069),'#47697599');
- function pair(name,value){
+ const probe=visibleProbe();
+ function pair(name,value,ink){
   v.readout=tr(name)+' · '+value;
-  text(name,x,atY(.16),tall?16:20,ice,'left',w*(v.probe&&!v.explained?.405:.65),headingFont,600);
-  text(value,right,atY(.16),v.probe?16:tall?19:23,copper,'right',w*(v.probe?.43:.34),mono);
+  text(name,x,atY(.16),tall?16:20,ice,'left',w*(probe&&!v.explained?.405:.65),headingFont,600);
+  text(value,right,atY(.16),probe?16:tall?19:23,ink,'right',w*(probe?.43:.34),mono);
  }
  if(scene===0){
   const i=v.hoverBand??v.band??(v.axis===2?0:doc.focus??0);
-  const region=v.explained||v.probe||regions[i];
-  if(v.probe&&!v.explained){
-   const measured=v.probe.db=db(readPower(f.mix,region));
-   const label=round(region.lo)+'–'+round(region.hi)+' Hz';
-   pair(label,num(measured,1,5)+' dBFS');
+  const region=v.explained||probe||regions[i];
+  if(probe&&!v.explained){
+   const measured=probe.db=db(readPower(f.mix,region));
+   const label=bandLabel(region);
+   pair(label,num(measured,1,5)+' dBFS',bandInk(region));
    v.readout=label+' · '+num(measured,1,5)+' dBFS';
   }else{
    const label=tr(region.name)+'  ·  '+region.lo+'–'+region.hi+' Hz';
    const active=regions.indexOf(region);
    const share=pct(active<=2?f.shares?.[active]:f.portions?.[active-3]);
-   pair(label,share);
+   pair(label,share,bandInk(region));
   }
   if(canHear||v.url){
    const play=!canHear||player.isMuted;
@@ -1395,21 +1882,27 @@ function guide(f,scene){
    const length=clamp((db(power)+v.floor)/(v.floor-6))*h*.18;
    if(b!==from)continue;
    const u=px(freq(from)),bw=px(freq(to))-u;
-   if(bw>0)rect(u,base-length,bw*.79,length,freq(from)<region.hi&&freq(to)>region.lo?copper:'#497a84');
+   if(bw>0)rect(u,base-length,bw*.79,length,freq(from)<region.hi&&freq(to)>region.lo?bandInk(region):hues[frequencyIndex(freq((from+to)/2))]+'63');
   }
-  line(px(region.lo),base+2,px(region.hi),base+2,copper,2.5);
-  if(lens.span<.99&&h>195){
+  line(px(region.lo),base+2,px(region.hi),base+2,bandInk(region),2.5);
+  const edges=lens.span<.99&&h>195,keyY=base+max(9,min(h*.066,19*scale));
+  scaleNote(axes('→ '+axisLabel('Hz',frequencyScale),'↑ '+levelScale),x+w/2,keyY,w*(edges?.56:1),'center');
+  if(edges){
    const edge=pos=>{
     let l=32,r=16384;
     for(let n=0;n<16;n++){const m=(l+r)/2;if(projectHz(m)<pos)l=m;else r=m;}
     return round((l+r)/2);
    };
-   text(edge(lens.start),x,base+10*scale,10,ice);
-   text(edge(lens.start+lens.span)+' Hz',right,base+10*scale,10,ice,'right');
+   text(edge(lens.start),x,keyY,10,ice);
+   text(edge(lens.start+lens.span)+' Hz',right,keyY,10,ice,'right');
   }
-  strip(axes,x,atY(.55),w,v.axis,changeAxis,'axis');
-  octaveExample(x,atY(tall?.731:.739),w);
-  strip(['Detalhe  −78 dB','Contraste  −48 dB'],x,atY(tall?.88:.9),w,v.floor===78?0:1,id=>{choose(0);v.floor=id?48:78;},'floor');
+  const selected=regions.indexOf(region);
+  const gap=min(h*.15,30*scale),rangeY=max(atY(.59),keyY+max(12,14*scale));
+  strip(['Graves','Médios','Agudos'],x,rangeY,w,selected,selectRange,'range',max(28,2*gap+12*scale));
+  ['Peso do bumbo','Som da voz','Brilho dos pratos'].forEach((hint,j)=>{
+   text(hint,x+w*(j+.5)/3,rangeY+gap,11.5,selected===j?ice:steel,'center',w/3-6,'DM, sans-serif',500,false);
+  });
+  strip(['Mostrar sons fracos','Só sons fortes'],x,atY(tall?.88:.9),w,v.floor===78?0:1,id=>{choose(0);v.floor=id?48:78;},'floor');
  }else if(scene===1){
   offerExample(listenX,listenY,listenW);
   const i=f.shares?strongest(f.shares):-1;
@@ -1424,9 +1917,12 @@ function envelopes(f,w,energy=false){
  const stride=max(1,Math.ceil(f.rows.length/max(1,round(w/(scale*(energy?4:2))))));
  const cached=v.envelopes;
  if(cached?.f===f&&cached.stride===stride&&cached.energy===energy)return cached.out;
- const out=[];
- for(let i=0;i<f.rows.length;i+=stride){
-  const end=min(i+stride,f.rows.length);
+ // Anchor groups to the audio clock. A rolling window should move existing
+ // peaks to the left, not regroup the entire history on every new hop.
+ const out=[],hop=round(f.rows[0].start*q.rate/RepriseProfile.H);
+ const offset=((hop%stride)+stride)%stride;
+ for(let i=0;i<f.rows.length;){
+  const end=min(i+stride-(i?0:offset),f.rows.length);
   let power=0,peak=0,dt=0,bass=0,top=0,total=0;
   for(let j=i;j<end;j++){
    const r=f.rows[j];
@@ -1437,43 +1933,58 @@ function envelopes(f,w,energy=false){
    }
   }
   out.push({time:(f.rows[i].start+f.rows[end-1].end)/2,power:power/dt,peak,bass,top,total,dt});
+  i=end;
  }
  v.envelopes={f,stride,energy,out};
  return out;
 }
-function energyPie(f,x,y,w,h,seconds,focus){
- const shares=f.shares,leader=shares?strongest(shares):-1;
- const cx=x+w*.214,cy=y+h*.347,r=min(w*.182,h*.34);
+function energyPie(f,x,y,w,h,seconds,focus,light){
+ const fills=hues,labels=hues;
+ const shares=f.shares,selected=shares?focus:-1;
+ const keyH=min(max(14,17*scale),h*.25),body=min(h*.69,h*.776-keyH);
+ const cx=x+w*.214,cy=y+body/2,r=min(w*.182,body*.49);
  let angle=-PI/2;
  for(let i=0;i<3;i++){
-  const c=hues[i],end=angle+(shares?.[i]??0)*PI*2;
+  const c=fills[i],end=angle+(shares?.[i]??0)*PI*2;
+  const amount=light?.[i+5]??+(focus===i);
   if(end>angle||!shares&&i===0){
    ctx.beginPath();ctx.arc(cx,cy,r*.848,angle,shares?end:angle+PI*2);
-   ctx.strokeStyle=shares?c:dim;ctx.lineWidth=r*(focus===i?.307:.237);ctx.stroke();
+   ctx.strokeStyle=shares?c:dim;ctx.lineWidth=r*(.237+.07*amount);ctx.stroke();
   }
   angle=end;
-  const ty=cy+(i-1)*min(h*.209,44*scale);
-  dot(x+w*.464,ty,3.7*scale,c);
-  text(regions[i].name,x+w*.50,ty,14,c,'left',w*.255,undefined,600);
-  text(pct(shares?.[i]),x+w,ty,15,ice,'right',w*.245,mono,600);
+  const row=min(max(10,body*.31),44*scale),ty=cy+(1-i)*row;
+  if(light&&amount>0){
+   ctx.save();ctx.globalAlpha*=amount;
+   dot(x+w*.464,ty,8*scale,c+'32');ctx.restore();
+  }
+  dot(x+w*.464,ty,(3.2+amount)*scale,c);
+  text(regions[i].name,x+w*.50,ty,min(14,row*.88/scale),labels[i],'left',w*.255,undefined,600);
+  text(pct(shares?.[i]),x+w,ty,min(15,row*.91/scale),ice,'right',w*.245,mono,600);
  }
- text(leader<0?'Sem sinal':regions[leader].name,cx,cy-r*.19,13,leader<0?steel:hues[leader],'center',r*1.21,undefined,600,false);
- if(shares)text(pct(shares[leader]),cx,cy+r*.189,17,ice,'center',r*1.25,mono,600,false);
+ // On tiny rings the adjacent legend already gives all three percentages.
+ if(r>=max(27,34*scale)){
+  text(selected<0?'Sem sinal':regions[selected].name,cx,cy-r*.19,13,selected<0?steel:labels[selected],'center',r*1.21,undefined,600,false);
+  if(shares)text(pct(shares[selected]),cx,cy+r*.189,17,ice,'center',r*1.25,mono,600,false);
+ }
  const data=envelopes(f,w,true),bottom=y+h,ht=h*.224;
+ const keyY=bottom-ht-keyH*.5;
+ scaleNote(tr('Anel')+' · '+axisLabel('%'),cx,keyY,w*.415,'center',11);
+ scaleNote(axes('→ '+timeScale,'↑ '+axisLabel('%')),x+w,keyY,w*.56,'right',11);
  rect(x,bottom-ht,w,ht,'#142733');
- let u=x+w*max(0,1-f.seconds/seconds);
+ // Snap shared edges so the middle fill cannot bleed between adjacent bars.
+ let u=round(x+w*max(0,1-f.seconds/seconds));
  for(let i=0;i<data.length;i++){
-  const a=data[i],next=i+1<data.length?x+w*(1-((f.end-a.time)+(f.end-data[i+1].time))*.5/seconds):x+w;
+  const a=data[i],next=round(x+w*(1-(f.end-a.time-a.dt/2)/seconds));
   if(shares&&a.total>1e-10*a.dt){
    const low=ht*a.bass/a.total,high=ht*a.top/a.total;
-   rect(u,bottom-ht,next-u+.3,ht,blue);
-   rect(u,bottom-low,next-u+.3,low,mint);
-   rect(u,bottom-ht,next-u+.3,high,copper);
+   rect(u,bottom-ht,next-u,ht,fills[1]);
+   rect(u,bottom-low,next-u,low,fills[0]);
+   rect(u,bottom-ht,next-u,high,fills[2]);
   }
   u=next;
  }
 }
-function attackDiagram(f,x,y,w,h){
+function attackDiagram(f,x,y,w,h,attack,interval){
  const times=f.attacks.slice(-8);
  const span=max(.25,(times.at(-1)-times[0])||1);
  const px=t=>x+w*.04+w*.92*(t-times[0])/span;
@@ -1494,17 +2005,19 @@ function attackDiagram(f,x,y,w,h){
  line(x,y+h*.62,x+w,y+h*.62,dim);
  for(let i=0;i<times.length;i++){
   const u=px(times[i]);
-  line(u,y+.18*h,u,y+.62*h,copper,2*scale);
-  dot(u,y+h*.62,3*scale,copper);
+  // Leave the upper row of interval labels clear even for fast attacks.
+  line(u,y+.27*h,u,y+.62*h,copper,(1.3+attack)*scale);
+  dot(u,y+h*.62,(2.8+attack)*scale,copper);
   if(i){
    const prev=px(times[i-1]);
-   const by=y+h*(i%2?.37:.81),ty=by+(i%2?-13:12)*scale;
-   bracket(prev,u,by,'',mint);
+   const by=y+h*(i%2?.27:.81),ty=by+(i%2?-min(13*scale,h*.27-11):min(12*scale,h*.19));
+   ctx.save();ctx.globalAlpha*=.58+.42*interval;
+   bracket(prev,u,by,'',mint);ctx.restore();
    if(abs(labels[i]-(prev+u)/2)>2)line((prev+u)/2,by,labels[i],(by+ty)/2,dim);
-   text(num((times[i]-times[i-1])*1000,0,3),labels[i],ty,11,mint,'center',min(w/4,32*scale),mono);
+   text(attackLabel(times[i]-times[i-1]),labels[i],ty,11,mint,'center',min(w/4,32*scale),mono);
   }
  }
- text('ms',x,y,11,steel);
+ scaleNote('→ '+timeScale+' · ms',x,y,w*.53);
  if(f.attacks.length>times.length)text('Últimos 8 ataques',x+w,y,11,steel,'right');
 }
 function anatomy(f){
@@ -1513,28 +2026,14 @@ function anatomy(f){
  v.explained=doc.scene===0&&!v.probe?.locked&&!fx.band&&hint&&(v.axis!==2||hint.hi<=512)?hint:null;
  if(v.probe&&!v.probe.locked&&(!mouse.inside||mouse.moved))v.probe=null;
  const scene=doc.scene;
- const k=a.reducedMotion||doc.outgoing==null?1:clamp((now-doc.changed)/340);
- const plot=(i,alpha)=>{
-  if(alpha<=0)return;
-  ctx.save();ctx.globalAlpha*=alpha;
-  const pad=0;
-  // Leave a full line between axis labels and the preview button, even
-  // with the global player and both decks expanded on a short phone.
-  const plotBottom=tall&&i===0?min(viewH*.49,viewH*.545-16-9*scale):viewH*.49;
-  const h=(i>=3?viewH:tall?plotBottom:viewH*.96)*(i===0?.91:1)-pad;
-  ({0:spectrumPlot,1:rhythmPlot,3:spatialPlot,4:tempoPlot})[i](f,left,sky+pad,i>=3?width:cols,h);
-  ctx.restore();
- };
- // Extinguish the old axes before drawing an incompatible scale. The
- // destination owns hit testing from the first frame, including fast taps.
- const incoming=1-(1-clamp((k-.32)/.68))**2;
- if(k<.32){
-  const marks=v.guide.targets.length,controls=actions.length;
-  plot(doc.outgoing,1-k/.32);
-  v.guide.targets.length=marks;actions.length=controls;
- }else if(k===1)doc.outgoing=null;
- ctx.save();ctx.globalAlpha*=incoming;
- plot(scene,1);guide(f,scene);ctx.restore();
+ // Only the destination runs. Redrawing an old chapter here used to change
+ // hover previews and leave the stage almost empty between chapters.
+ const plotBottom=tall&&scene===0?min(viewH*.49,viewH*.545-16-9*scale):viewH*.49;
+ const h=(scene>=3?viewH:tall?plotBottom:viewH*.96)*(scene===0?.91:1);
+ ctx.save();
+ ({0:spectrumPlot,1:rhythmPlot,3:spatialPlot,4:tempoPlot})[scene](f,left,sky,scene>=3?width:cols,h);
+ ctx.restore();
+ guide(f,scene);
  sceneNote(f,scene);
 }
 // Read the measured relationship, never infer an instrument or a production technique.
@@ -1604,25 +2103,14 @@ function metricStory(f,i,all){
  if(f.median==null)return ['Ainda sem intervalo','Dois ataques formam o primeiro intervalo.'];
  return ['O espaço entre ataques','A mediana mostra a distância típica. Várias notas podem caber em uma batida.'];
 }
-function teachingScale(scene){
- if(v.help||v.explained||v.probe?.locked||fx.band)return false;
- // Compare in the same time domain as changeAxis, including the exact paused frame.
- return scene===0&&at+9>=v.doc.axisUntil&&at<v.doc.axisUntil;
-}
 function chapterStory(f,scene){
  if(v.help)return ['Toque nas palavras sublinhadas','Os controles agora mostram explicações. Feche a ajuda com × ou Esc para voltar a explorar.'];
- if(teachingScale(scene))return [
-  ['Por que a escala é logarítmica?', 'De 110 a 220 Hz e de 220 a 440 Hz, o Lá sobe uma oitava. A régua dá o mesmo espaço a cada dobra da frequência.'],
-  ['Por que os graves se apertam?', 'Na escala linear, somar 220 Hz ocupa o dobro do espaço de somar 110 Hz. Nos dois saltos, o Lá sobe uma oitava.'],
-  ['Uma lupa nos graves', 'Aqui cabem quatro oitavas, de 32 a 512 Hz. Os graves ganham espaço. O som acima de 512 Hz continua tocando fora do gráfico.']
- ][v.axis];
  if(f.quiet)return ['Silêncio neste trecho','As leituras voltam quando houver sinal.'];
  if(scene===0&&!v.explained&&v.hoverBand==null){
   if(fx.band)return ['O que sobrou no filtro?','As bordas do filtro são graduais. O gráfico continua medindo a entrada.'];
   if(v.zoom)return [v.band!=null?regions[v.band].name:'Onde está esse som?','Clique novamente ou fora do gráfico para voltar.'];
   if(v.probe||!v.url&&!canHear)return ['Onde está esse som?','Cada crista é um instante. Escolha um ponto e compare o nível com as barras vizinhas.'];
   if(!canHear&&v.url)return ['Prévia sem som','Toque em ▶ Tocar exemplo. Escolha Voz ou Bumbo e use Isolar banda para ouvir a diferença.'];
-  if(at-v.doc.since<5&&v.band==null)return ['Qual som ocupa essa faixa?',touch?'Aponte para uma região ou clique para aproximar.':'Aponte para Bumbo ou Voz para ouvir a faixa. Clique para aproximar.'];
  }
  if(scene===0){
   const i=v.explained?regions.indexOf(v.explained):v.hoverBand??v.band??(v.axis===2?0:v.doc.focus??0);
@@ -1649,12 +2137,15 @@ function chapterStory(f,scene){
     side:['diferença','Você ouve metade da diferença nos dois lados. O que é igual nos dois canais desaparece.'],
     mono:['mono','Na soma mono, os dois lados tocam o mesmo sinal.']
    }[mode];
+   if(mode==='side'&&f.side!=null&&f.side<.0001)return ['Canais quase idênticos','O traço central quase some. A média preserva praticamente todo o som.'];
+   if(mode==='mono'&&f.side>.9999)return ['Quase tudo se cancela','Os sinais têm sentidos opostos. Em mono, sobra muito pouco som.'];
+   if((mode==='left'&&!f.mix.ll)||(mode==='right'&&!f.mix.rr))return [tr(name),tr('Sem sinal')];
    return [tr(hint)+'  ·  '+tr(name),why];
   }
   if(canHear&&!player.isMuted&&changed()&&!fx.bypass)return ['Original  ·  efeitos suspensos','Compare os canais sem efeitos. Eles voltam quando você sair de Estéreo.'];
-  return ['Estéreo tem dois canais','Os canais ocupam lados opostos. No centro, ouça o que muda entre eles.'];
+  return ['Esquerda e direita','Compare os lados nas orelhas ou nos gráficos. O centro revela a diferença.'];
  }
- return tempo().bpm?['Pulso da música','Cada linha vertical marca uma batida. Quanto mais próximas as linhas, mais rápido o pulso.']:
+ return tempo().bpm?['Pulso da música','Cada triângulo marca uma batida estimada. Quanto mais próximos os triângulos, mais rápido o pulso.']:
   ['À procura do pulso','O andamento depende de uma repetição estável. Um ataque isolado não basta.'];
 }
 function caption(lines,key,x,y,w,h,compact=false){
@@ -1667,13 +2158,12 @@ function caption(lines,key,x,y,w,h,compact=false){
   if(now-s0.since>440&&now-s0.born>2100)v.caption={key,id,lines,born:now};
  }else s0.pending=null;
  const state=v.caption;state.at=at;
- const t=a.reducedMotion?1:clamp((now-state.born)/480);
- if(t<1)v.animateUntil=max(v.animateUntil||0,state.born+520);
+ const t=progressSince(state.born,compact?260:320);
  const ease=1-(1-t)**3;
  const [title,why]=state.lines.map(tr);
  ctx.save();
- ctx.globalAlpha*=1-(1-t)**2;
- ctx.translate(0,(1-ease)*6*scale);
+ ctx.globalAlpha*=.42+.58*ease;
+ ctx.translate(0,(1-ease)*4*scale);
  const titleSize=min(compact?16:18,max(12,h*.29/scale));
  const px=max(10.5,min((compact?13:14)*scale,h*.226));
  const font=language==='hi'||rtl?'system-ui, sans-serif':'DM, sans-serif';
@@ -1703,29 +2193,22 @@ function glowPoint(x,y,co,r){
  dot(x,y,r*4,light);dot(x,y,r,co);dot(x,y,r*.43,ice);
 }
 function sceneNote(f,scene){
- const h=noteH,y=sky+viewH+4*scale;
- const target=scene===0&&v.probe?null:scene===0?[5,6,7][v.band??(v.axis===2?0:v.doc.focus??0)]:scene===1?5+(v.speakerHover??v.speaker??(f.shares?strongest(f.shares):0)):scene===3?11:scene===4?9:null;
+ const h=noteH,y=sky+viewH+4*scale,probe=visibleProbe();
+ const target=scene===0&&probe?null:scene===0?[5,6,7][v.band??(v.axis===2?0:v.doc.focus??0)]:scene===1?5+(v.speakerHover??v.speaker??(f.shares?strongest(f.shares):0)):scene===3?11:scene===4?9:null;
  const key=v.help?'help':scene===0&&v.hoverBand!=null?'hover'+v.hoverBand:scene===0&&v.zoom?'zoom'+v.band:scene===0&&v.explained?'hint'+regions.indexOf(v.explained):
   scene===4?'scene4/'+v.pulseState:scene===1?'driver'+(v.speakerHover??v.speaker)+canHear+player?.isMuted:scene===0&&fx.band?'isolate':scene===0&&v.probe?'probe'+v.probe.locked:
-  scene===0&&!canHear&&v.url&&!teachingScale(scene)?'preview':teachingScale(scene)?'scale'+v.axis:'scene'+scene+'/'+(scene===3?(v.hoverLane||v.monitor||'stereo')+canHear+player?.isMuted:scene===0?v.band??(v.axis===2?0:v.doc.focus):null);
- const w=tall?0:min(width*.133,126*scale),end=left+w;
- if(w&&teachingScale(scene)){
-  // Three ideal tones over equal time spans (one cycle at 110 Hz).
-  const mid=y+h*.46;
-  for(let j=0;j<3;j++){
-   const start=left+w*(j+.02)/3,span=w*.306;
-   line(start,mid,start+span,mid,dim);
-   const wave=[];
-   for(let i=0;i<=64;i++){
-    const angle=2*PI*(i/64*2**j-(a.reducedMotion?0:(now%2400)/2400));
-    wave.push([start+span*i/64,mid-h*.205*Math.sin(angle)]);
-   }
-   path(wave,j===1?copper:mint,1.35*scale);
-  }
- }else if(w&&scene===3){
+  scene===0&&!canHear&&v.url?'preview':'scene'+scene+'/'+(scene===3?(v.hoverLane||v.monitor||'stereo')+canHear+player?.isMuted:scene===0?v.band??(v.axis===2?0:v.doc.focus):null);
+ const showTrail=!tall&&(scene===0||scene===3);
+ const w=showTrail?min(width*.19,max(121,143*scale)):0,end=left+w;
+ const miniH=h-max(12,14*scale);
+ if(w){
+  const label=scene===3?'↔ '+axisLabel('Balanço'):axes('→ '+axisLabel('s'),'↑ '+levelScale);
+  scaleNote(label,left+w/2,y+miniH+6*scale,w,'center',10.5);
+ }
+ if(w&&scene===3){
   // A horizontal power balance trail, independent of the Side percentage.
-  const mid=y+h*.46,cx=left+w/2,limit=w*.375;
-  text('E',left,mid,11,mint);text('D',end,mid,11,blue,'right');
+  const mid=y+miniH*.5,cx=left+w/2,limit=w*.375;
+  text('E',left,mid,11,earL);text('D',end,mid,11,earR,'right');
   line(cx-limit,mid,cx+limit,mid,dim);
   line(cx,mid-h*.21,cx,mid+h*.21,steel,scale);
   const {points}=stereoReading(f);
@@ -1733,70 +2216,72 @@ function sceneNote(f,scene){
    const p=points[j],age=f.end-p.time;
    if(age>.94||p.balance==null)break;
    const u=cx+limit*p.balance;
-   if(j===points.length-1)glowPoint(u,mid,copper,4*scale);
+   if(j===points.length-1)glowPoint(u,mid,differenceInk,4*scale);
    else if(!a.reducedMotion){
     ctx.save();ctx.globalAlpha*=.46*(1-age/.94);
-    dot(u,mid,3.1*scale*(1-age/.94),p.balance<0?mint:blue);ctx.restore();
+    dot(u,mid,3.1*scale*(1-age/.94),p.balance<0?earL:earR);ctx.restore();
    }
   }
  }else if(w){
-  const mid=y+h*.46;
-  const points=[];
+  const mid=y+miniH*.5;
+  const region=v.explained||regions[v.hoverBand??v.band??(v.axis===2?0:v.doc.focus??0)];
+  const j=regions.indexOf(region),points=[];
   for(let i=0;i<f.rows.length;i+=3){
    const r=f.rows[i];
-   let power=r.power;
-   if(scene===0){
-    const j=v.explained?regions.indexOf(v.explained):v.hoverBand??v.band??(v.axis===2?0:v.doc.focus??0);
-    power=j>2?r.landmarks?.[j-3]:j===0?r.bass:0;
-    if(j===1||j===2){
-     let top=0;
-     for(let b=48;b<B;b++)top+=r.bands[b];
-     power=j===2?top:max(0,r.spectral-r.bass-top);
-    }
-    if(!v.explained&&v.probe)power=readPower(r,v.probe);
+   let power=j>2?r.landmarks?.[j-3]:r.bass;
+   if(!v.explained&&probe)power=readPower(r,probe);
+   else if(j===1||j===2){
+    let top=0;
+    for(let b=48;b<B;b++)top+=r.bands[b];
+    power=j===2?top:max(0,r.spectral-r.bass-top);
    }
-   const value=scene===1||scene===4?clamp(r.flux*2):clamp(1+db(power)/66);
-   points.push([end-w*(f.end-r.end)/5,mid-h*.32*value]);
+   const value=clamp(1+db(power)/66);
+   points.push([end-w*(f.end-r.end)/5,mid-miniH*.38*value]);
   }
   line(left,mid,end,mid,dim);
   const reflected=points.map(([x,py])=>[x,2*mid-py]);
   const ink=ctx.createLinearGradient(left,0,end,0);
-  ink.addColorStop(0,copper+'05');ink.addColorStop(1,copper+'55');
-  path(points.concat(reflected.reverse()),copper,scale,ink);
-  if(points.length)glowPoint(...points.at(-1),copper,2.7*scale);
+  const co=bandInk(probe||region);
+  ink.addColorStop(0,co+'05');ink.addColorStop(1,co+'55');
+  path(points.concat(reflected.reverse()),co,scale,ink);
+  if(points.length)glowPoint(...points.at(-1),co,2.7*scale);
  }
  const x=w?end+19*scale:left;
- const compare=teachingScale(scene),canRelease=scene===0&&!!(v.zoom||v.probe?.locked);
- const arrow=compare&&!tall?118*scale:target==null&&!canRelease?0:max(26,26*scale);
+ const canRelease=scene===0&&!!(v.zoom||v.probe?.locked);
+ const arrow=target==null&&!canRelease?0:max(26,26*scale);
  if(v.help){
   helpNote=()=>caption(chapterStory(f,scene),key,x,y,right-x-arrow,h);
   return;
  }
- caption(chapterStory(f,scene),key,x,y,right-x-arrow,h);
- if(compare){
-  const label=tall?'⇄':v.axis===1?'⇄  Ver oitavas':'⇄  Ver linear';
-  text(label,right-2,y+h*.42,tall?19:13,mint,'right',arrow-4,undefined,600);
-  action('compareAxis',left,y,width,h,()=>changeAxis(v.axis===1?0:1));
- }else if(canRelease){
-  text('×',right-4,y+h*.42,21,copper,'right');
-  action('releaseProbe',right-arrow,y,arrow,h,releaseProbe);
+ const active=scene===0?probe||v.hoverBand!=null||v.band!=null||v.explained||fx.band:
+  scene===1?v.speakerHover!=null||v.speaker!=null:
+  scene===3||!tempo().bpm||!!v.beatTrace?.beats?.length;
+ const details=active||v.focusId==='explain'||f.quiet;
+ if(details)caption(chapterStory(f,scene),key,x,y,right-x-arrow,h);
+ else v.caption=null;
+ if(canRelease){
+  text('×',right-4,y+h*.42,21,ice,'right');
+  action('releaseProbe',right-arrow,y,arrow,h,releaseProbe).mark={x:right-arrow,y:y+h*.42-arrow/2,w:arrow,h:arrow};
  }else if(target!=null){
-  text('↗',right-2,y+h*.42,18,copper,'right');
-  action('explain',left,y,width,h,()=>{v.stat=target;page('stats');});
+  const linkW=min(width*.59,174*scale),linkX=details?right-arrow:x;
+  const label=details?'↗':tr('Abrir medida')+'  ↗';
+  text(label,linkX+(details?arrow-2:0),y+h*.42,details?18:13,ice,details?'right':'left',linkW,undefined,600,false);
+  action('explain',left,y,details?width:x-left+linkW,h,()=>{v.stat=target;page('stats');}).cue='row';
  }
 }
 // A measured, scrolling trail. Each point integrates about 250 ms, so a
 // transient changes the contour without turning the caption into a ticker.
-function stereoTrail(f,idx,x,y,w,h,seconds){
- const {points}=stereoReading(f);
- if(!f.mix.stereo||f.quiet){
-  text(!f.mix.stereo?'1 canal':'Silêncio',x+w*.5,y+h*.5,17,steel,'center');return;
- }
+function stereoTrail(f,idx,x,y,w,h,seconds,legend){
  const cor=idx===10,retained=idx===12;
  const main=retained?mint:copper;
  const field=cor?'Menor correlação':retained?'Menor retenção':'Maior diferença';
  const leftX=x+33*scale,rightX=x+w-5*scale,span=rightX-leftX;
- const top=y+h*.24,bottom=y+h*.818;
+ const top=y+h*.24,bottom=min(y+h*.818,y+h-13*scale);
+ legend(axes('→ '+timeScale,'↑ '+axisLabel(cor?'Correlação':'%')),leftX+span*.5,bottom+13*scale,span*.58,'center',11);
+ if(!f.mix.stereo||f.quiet){
+  text(!f.mix.stereo?'1 canal':'Silêncio',x+w*.5,y+h*.5,17,steel,'center');return;
+ }
+ const {points}=stereoReading(f);
  const yy=n=>bottom-n*(bottom-top),px=time=>rightX-span*(f.end-time)/seconds;
  const val=p=>cor?(1+p.correlation)/2:retained?1-p.side:p.side;
  const nowVal=cor?f.correlation:retained&&f.side!=null?1-f.side:f.side;
@@ -1860,16 +2345,9 @@ function stereoTrail(f,idx,x,y,w,h,seconds){
  }
  ctx.restore();
 }
-function revealGraph(x,y,w,h,progress){
- if(progress>=1)return;
- const edge=x+w*progress;
- const fade=ctx.createLinearGradient(edge-w*.13,0,edge,0);
- fade.addColorStop(0,'#97ffe600');fade.addColorStop(1,'#97ffe634');
- rect(edge-w*.13,y,w*.13,h,fade);
- line(edge,y,edge,y+h,'#93f7d977',scale);
-}
 const intervals=['5','30','total'];
 function selectWindow(mode){
+ if(mode===v.windowMode)return;
  v.windowMode=mode;
  v.doc.measurement=v.caption=null;
  v.dirty=true;
@@ -1887,7 +2365,14 @@ function measurementControls(){
 function measure(recent){
  const doc=v.doc;
  const limit=v.windowMode==='total'?Infinity:+v.windowMode;
- const end=recent?.end??0,span=min(limit,end);
+ const end=recent?.end??0,span=limit===Infinity?end:min(limit,recent.seconds);
+ if(doc.acrossLoop&&limit!==Infinity&&end<limit){
+  if(limit===5)doc.measurement=recent;
+  else if(!doc.measurement||end<doc.measurement.end||end-doc.measurement.end>.08||player?.visualPaused)
+   doc.measurement=RepriseProfile.anatomy(v.loopView,end,limit,-limit-.1);
+  return {frame:doc.measurement,limit};
+ }
+ if(doc.acrossLoop&&end<=0)return {frame:v.summary,limit};
  const last=doc.measurement;
  // Keep the long-window reductions off the animation clock.
  const interval=span<=5?0:min(.4,.05+span*.001);
@@ -1909,12 +2394,22 @@ function statisticsPanel(recent){
   ['Nível RMS','rmsDb','dBFS',1],['Pico','peakDb','dBFS',1],['Fator de crista','crest','dB',1],
   ['Centroide','centroid','Hz',0],['Limite de 85%','rolloff85','Hz',0],
   ...regions.slice(0,3).map((r,i)=>[r.name,s=>s.shares?.[i]*100,'%',1]),
-  ['Ataques','rate','/s',1],['Intervalo',s=>s.median==null?null:s.median*1000,'ms',0],
+  ['Ataques','rate','/s',1],['Intervalo','median','ms',0],
   ['Correlação','correlation','',2],['Diferença',s=>s.side==null?null:s.side*100,'%',1],
   ['Soma mono','monoDb','dB',1]
  ];
  const idx=v.stat,small=tall||height/scale<445||viewH<260,span=small?5:metrics.length;
  const start=Math.floor(idx/span)*span;
+ // Move the focus within a chart. Only a new scale or time window
+ // brings in a new chart. Keep the exact values visible throughout.
+ const weights=highlight('metrics',idx,metrics.length);
+ const light=weights.map((n,i)=>i===idx?.62+.38*n:.38*n);
+ const family=idx<3?0:idx<5?3:idx<8?5:idx<10?8:idx;
+ if(v.reveal?.family!==family||v.reveal.mode!==v.windowMode){
+  v.reveal={family,mode:v.windowMode,born:now};
+ }
+ v.reveal.index=idx;
+ const arrival=progressSince(v.reveal.born,245);
  const w=tall?width:width*.52;
  const tableTop=sky+viewH*(tall?.569:small?.159:0);
  const row=viewH*(tall?.425:small?.81:.91)/(min(span,metrics.length-start)+1);
@@ -1925,43 +2420,46 @@ function statisticsPanel(recent){
   strip(['Níveis','Energia','Estéreo'],left,tableTop-tabH*.6,w,start/span,i=>{v.stat=i*span;},'measures',tabH);
  }
  text('Medida',left,tableTop+row*.5,13,steel);
- text(accumulated?(q.duration?'Acumulado':'Histórico'):tr('Últimos')+' '+limit+' s',x1,tableTop+row*.5,13,mint,'right',w*.29);
+ text(accumulated?(q.duration?'Acumulado':'Histórico'):tr('Últimos')+' '+limit+' s',x1,tableTop+row*.5,13,'#bed6ec','right',w*.29);
  text(q.duration?q.complete?'Faixa':'Lendo…':'Até 60 s',x2,tableTop+row*.5,13,ice,'right');
  for(let i=start;i<min(start+span,metrics.length);i++){
   const [title,key,unit,d]=metrics[i],y=tableTop+(i-start+1)*row,cy=y+row/2;
   function val(s){
    const n=s&&(typeof key==='string'?s[key]:key(s));
-   return num(n,d,6,key==='correlation')+' '+unit;
+   const value=key==='median'?attackLabel(n):key==='centroid'?estimate(n):
+    unit==='%'?percentValue(n):number(n,d,key==='correlation');
+   return value.padStart(6,' ')+' '+unit;
   }
   if(idx===i){
    const spanLabel=accumulated?tr(q.duration?'Acumulado':'Histórico'):limit===1?tr('Último segundo'):tr('Últimos')+' '+limit+' s';
    const whole=tr(q.duration?q.complete?'Faixa':'Lendo…':'Até 60 s');
    v.readout=[tr(title),spanLabel,val(f),whole,val(all)].join(' · ');
   }
-  if(idx===i){rect(left-4,y,w+8,row,'#372720');rect(left-4,y,2,row,copper);}
+  if(light[i]>0||idx===i){
+   const amount=light[i],ink=i>=5&&i<=7?hues[i-5]:ice;
+   ctx.save();ctx.globalAlpha*=amount;
+   rect(left-4,y,w+8,row,'#233647');ctx.restore();
+   if(idx===i)rect(left-4,cy-row*amount/2,2*scale,row*amount,ink);
+  }
   line(left,y,x2,y,'#28434a');
-  text(title,left+4,cy,fontSize,idx===i?copper:ice,'left',w*.34);
-  text(val(f),x1,cy,fontSize,mint,'right',w*.285);
+  text(title,left+4,cy,fontSize,i>=5&&i<=7?hues[i-5]:idx===i?ice:'#c9d8e1','left',w*.34);
+  text(val(f),x1,cy,fontSize,i>=5&&i<=7?hues[i-5]:'#bed6ec','right',w*.285);
   text(val(all),x2,cy,fontSize,ice,'right',w*.32);
-  action('stat'+i,left,y,w,row,()=>{v.stat=i;});Object.assign(actions.at(-1),{label:title,active:idx===i});
+  action('stat'+i,left,y,w,row,()=>{v.stat=i;});
+  Object.assign(actions.at(-1),{label:title,active:idx===i,cue:'row',ink:i>=5&&i<=7?hues[i-5]:mint});
  }
  const x=tall?left:left+width*.575,y=sky+viewH*(tall?.032:.056),dw=right-x;
- const capH=min((tall?70:85)*scale,viewH*(tall?.19:.34));
+ const capH=min((tall?70:85)*scale,viewH*(tall?.17:.34));
  const chartBottom=sky+viewH*(tall?.475:1);
  const h=chartBottom-y-capH-8*scale;
- if(v.reveal?.index!==idx){
-  v.reveal={index:idx,born:now};
-  if(!a.reducedMotion)v.animateUntil=now+740;
- }
- const t=a.reducedMotion?1:clamp((now-v.reveal.born)/700),progress=1-(1-t)**3;
-
- text(metrics[idx][0],x,y,18,copper,'left',dw*.56,headingFont,600);
+ text(metrics[idx][0],x,y,18,idx>=5&&idx<=7?hues[idx-5]:ice,'left',dw*.56,headingFont,600);
  const elapsed=f?.seconds||0;
- const timerW=min(dw*.43,154*scale);
- text('Analisado',right-timerW,y,12,steel,'left',timerW*.49);
- text(num(elapsed,1,5)+' s',right,y,12,mint,'right',timerW*.5,mono);
+ const timerW=min(dw*.43,184*scale);
+ text('Analisado',right-timerW,y,12,steel,'left',timerW*.42);
+ text(number(elapsed,1)+' '+(accumulated?'s':axisLabel('s')),right,y,12,mint,'right',timerW*.58,mono,500,false);
  if(!accumulated){
-  const barY=y+12*scale;
+  v.scaleLabels.push(tr('Analisado')+' · '+axisLabel('s'));
+  const barY=y+min(h*.11,12*scale);
   line(right-timerW,barY,right,barY,'#2d4953',2*scale);
   if(elapsed>0)line(right-timerW,barY,right-timerW+timerW*(limit-elapsed<RepriseProfile.H/q.rate?1:elapsed/limit),barY,mint,2*scale);
  }
@@ -1970,14 +2468,13 @@ function statisticsPanel(recent){
    text(player?.visualPaused?'Em pausa':'Aguardando áudio',x+dw/2,y+h*.58,16,steel,'center');
   return;
  }
- ctx.save();
- const startY=y+h*.112;
- if(t<1){
-  ctx.beginPath();ctx.rect(x-5*scale,startY-6*scale,(dw+10*scale)*progress,h*.92+14*scale);ctx.clip();
- }
+ const legend=scaleNote;
+ const keyY=y+max(15,18*scale,h*.136),plotTop=max(y+h*.20,keyY+max(8,9*scale));
+ ctx.save();ctx.globalAlpha*=.56+.44*arrival;
  if(idx<=2){
-  const px=t=>x+dw*(1-(f.end-t)/seconds),py=p=>y+h*(.83-.61*clamp(1+db(p)/48));
   const data=envelopes(f,dw),base=y+.83*h;
+  const range=base-max(plotTop,y+h*.22);
+  const px=t=>x+dw*(1-(f.end-t)/seconds),py=p=>base-range*clamp(1+db(p)/48);
   const rms=[],peaks=[];
   for(const item of data){
    const u=px(item.time);rms.push([u,py(item.power)]);peaks.push([u,py(item.peak**2)]);
@@ -1986,69 +2483,91 @@ function statisticsPanel(recent){
    const t=py(10**(d/10));
    line(x,t,right,t,'#36525c88');
   }
-  for(const [points,c] of [[peaks,copper],[rms,mint]]){
+  const peakLight=light[1]+light[2],rmsLight=light[0]+light[2];
+  for(const [points,c,amount] of [[peaks,copper,peakLight],[rms,mint,rmsLight]]){
+   ctx.save();ctx.globalAlpha*=.65+.35*amount;
    const fill=ctx.createLinearGradient(0,y+h*.2,0,base);
    fill.addColorStop(0,c+'80');fill.addColorStop(1,c+'04');
    path([[points[0][0],base],...points,[points.at(-1)[0],base]],'transparent',0,fill);
-   path(points,c,1.65*scale);
+   path(points,c,(1.35+.65*amount)*scale);ctx.restore();
   }
   if(!f.quiet){
    const level=py(f.mix.power),peak=py(f.mix.peak**2);
    ctx.save();ctx.setLineDash([4*scale,5*scale]);
-   if(idx!==1)line(x,level,right,level,ice);
-   if(idx!==0)line(x,peak,right,peak,copper);
-   ctx.restore();
-   if(idx!==0){
+   const opacity=ctx.globalAlpha;
+   ctx.globalAlpha=opacity*rmsLight;
+   line(x,level,right,level,ice);
+   ctx.globalAlpha=opacity*peakLight;
+   line(x,peak,right,peak,copper);
+   ctx.setLineDash([]);
+   if(peakLight){
     const i=data.findIndex(r=>r.peak===f.mix.peak);
     if(i>=0)glowPoint(...peaks[i],copper,3.5*scale);
    }
-   if(idx===2)line(x+dw*.925,peak,x+dw*.925,level,ice,2*scale);
+   if(light[2]){
+    ctx.globalAlpha=opacity*light[2];
+    line(x+dw*.925,peak,x+dw*.925,level,ice,2*scale);
+   }
+   ctx.restore();
   }
+  legend(axes('→ '+timeScale,'↑ '+levelScale),x,keyY,dw*(idx===2?.72:1));
   text('RMS '+num(f.rmsDb,1,6),x,y+h*.99,12,mint,'left',dw*.39);
   text(tr('Pico')+' '+num(f.peakDb,1,6)+' dBFS',right,y+h*.99,12,copper,'right',dw*.57);
-  if(idx===2)text('+'+num(f.crest,1,4)+' dB',right,y+h*.136,12,ice,'right');
+  if(idx===2)text('+'+num(f.crest,1,4)+' dB',right,keyY,12,ice,'right');
  }else if(idx<=4){
   const hi=idx===3?f.centroid:f.rolloff85;
   const px=n=>x+clamp(log2(n/32)/9)*dw,cy=y+h*.83;
-  const curve=[],cumulative=[[x,cy]];let sum=0;
+  const curve=[],cumulative=[[x,cy]],range=cy-plotTop,powerRange=cy-max(plotTop,y+h*.24);let sum=0;
   for(let i=0;i<B;i++){
    const power=f.mix.bands[i];
-   curve.push([x+dw*(i+.5)/B,cy-h*.59*clamp(1+db(power)/78)]);
+   curve.push([x+dw*(i+.5)/B,cy-powerRange*clamp(1+db(power)/78)]);
    sum+=power;
-   cumulative.push([px(freq(i+1)),cy-h*.63*sum/max(1e-15,f.mix.spectral)]);
+   cumulative.push([px(freq(i+1)),cy-range*sum/max(1e-15,f.mix.spectral)]);
   }
   path([[x,cy],...curve,[right,cy]],'transparent',0,blue+'36');
   path(curve,blue,1.7*scale);
-  if(idx===4&&hi){
+  if(light[4]&&f.rolloff85){
+   ctx.save();ctx.globalAlpha*=light[4];
    path(cumulative,mint,1.7*scale);
-   const u=px(hi),level=cy-h*.63*.85;
+   const u=px(f.rolloff85),level=cy-range*.85;
    ctx.save();ctx.setLineDash([3*scale,3*scale]);
    line(x,level,u,level,mint+'bb');ctx.restore();
-   glowPoint(u,level,copper,3.3*scale);
+   glowPoint(u,level,copper,3.3*scale);ctx.restore();
   }
   if(hi){
-   line(px(hi),y+h*.19,px(hi),cy,copper);
-   text(num(hi,0,5)+' Hz',right,y+h*.136,12,ice,'right',dw*.64,mono);
+   line(px(hi),plotTop,px(hi),cy,copper,(2-light[idx])*scale);
+   text((idx===3?estimate(hi):num(hi,0,5))+' Hz',right,keyY,12,ice,'right',dw*.64,mono);
   }
+  legend('↑ '+levelScale,x,keyY,dw*.31,'left',11,blue);
+  if(idx===4)legend('↑ '+axisLabel('%'),x+dw*.35,keyY,dw*.30,'left',11,mint);
+  legend('→ '+hzScale,x+dw/2,y+h*.98,dw*.48,'center',11);
   text('32 Hz',x,y+h*.98,11,steel);text('16 384 Hz',right,y+h*.98,11,steel,'right');
  }else if(idx<=7){
-  energyPie(f,x,y+h*.165,dw,h*.81,seconds,idx-5);
- }else if(idx<10)attackDiagram(f,x,y+h*.16,dw,h*.72);
- else stereoTrail(f,idx,x,y+h*.14,dw,h*.875,seconds);
+  energyPie(f,x,y+h*.165,dw,h*.81,seconds,idx-5,light);
+ }else if(idx<10)attackDiagram(f,x,keyY,dw,min(h*.72,y+h-keyY),light[8],light[9]);
+ else stereoTrail(f,idx,x,keyY,dw,y+h-keyY,seconds,legend);
  ctx.restore();
- if(t<1){ctx.save();ctx.beginPath();ctx.rect(x,startY,dw,h*.88);ctx.clip();revealGraph(x,startY,dw,h*.88,progress);ctx.restore();}
  const noteY=chartBottom-capH+7*scale;
  line(x,noteY-5*scale,right,noteY-5*scale,'#345362');
  caption(metricStory(f,idx,all),'stat'+idx,x,noteY,dw,capH,true);
 }
 const bands=RepriseAudio.centers;
 function editSound(patch){
- if(canHear)setFx(patch);
- else if(v.url){Object.assign(fx,patch,{bypass:false});v.dirty=true;}
+ rememberSound();
+ if(canHear)setFx({...patch,bypass:fx.bypass});
+ else if(v.url){Object.assign(fx,patch);v.dirty=true;}
+ v.meter=null;
 }
-function paragraph(str,x,y,w,px=13,shade=steel,maxLines=2){
- ctx.font='500 '+max(9,px*scale)+'px DM, sans-serif';
- const lines=ui.lines(ctx,tr(str),w);
+function paragraph(str,x,y,w,px=13,shade=steel,maxLines=2,cacheIndex=3){
+ const font='500 '+max(9,px*scale)+'px DM, sans-serif',content=tr(str);
+ // Reuse layouts across frames for intro, studio and quality captions.
+ const cache=v.paragraphs??=[];
+ let layout=cache[cacheIndex];
+ if(!layout||layout.font!==font||layout.w!==w||layout.content!==content||layout.language!==language){
+  ctx.font=font;
+  layout=cache[cacheIndex]={font,w,content,language,lines:ui.lines(ctx,content,w)};
+ }
+ const lines=layout.lines;
  for(let i=0;i<min(lines.length,maxLines);i++){
   const row=i===maxLines-1?lines.slice(i).join(' '):lines[i];
   text(row,rtl?x+w:x,y+i*(px+3)*scale,px,shade,rtl?'right':'left',w,undefined,500,false);
@@ -2058,14 +2577,383 @@ function soundActions(){
  const bw=min(width*.308,158*scale);
  button('bypass',fx.bypass?'Aplicar de novo':'Ouvir original',left,base,bw,()=>canHear?setFx({bypass:!fx.bypass}):enableSound(),fx.bypass);
  button('reset','Zerar tudo',left+bw+6*scale,base,bw,resetFx);
- if(!canHear&&v.url||player.isMuted&&canHear)offerExample(right-bw,base,bw,'listen');
+ const listen=!canHear&&v.url||player.isMuted&&canHear;
+ if(listen)offerExample(right-bw,base,bw,'listen');
  else if(!canHear)text('Captura  ·  sem retorno',right,base,12,steel,'right',bw);
- else text(tr('Player')+' · '+number(v.insert?.rack.rate/1000,1)+' kHz',right,base,12,steel,'right',bw);
+ else text(tr('Player')+' · '+khz(v.insert?.rack.rate),right,base,12,steel,'right',bw);
 }
 function changeEq(i,gain){
  v.eqIndex=i;
  if(fx.eq[i]===gain)return;
  const eq=fx.eq.slice();eq[i]=gain;editSound({eq});
+}
+// Stroked 24-unit icons keep the mode names readable without relying on emoji fonts.
+function studioIcons(){
+ return v.studioIcons??=Object.fromEntries(Object.entries({
+  Neutro:'M3 6h7m4 0h7M3 12h7m4 0h7M3 18h7m4 0h7M10 4h4v4h-4zM10 10h4v4h-4zM10 16h4v4h-4z',
+  Rock:'M14 2 4 14h7l-1 8 10-12h-7z',
+  Bass:'M5 2.5h14v19H5z M12 10a4.5 4.5 0 1 0 .01 0z M11 6h2',
+  Pop:'m12 2 3 6.6 7 .9-5.2 5 1.3 7-6.1-3.4-6.1 3.4 1.3-7L2 9.5l7-.9z',
+  Voz:'M8.5 6a3.5 3.5 0 0 1 7 0v5a3.5 3.5 0 0 1-7 0z M5 10v1a7 7 0 0 0 14 0v-1M12 18v4m-4 0h8',
+  Jazz:'M9 18V5l11-2v13M9 9l11-2 M9 18a3.5 2.8 0 1 1-7 0 3.5 2.8 0 1 1 7 0 M20 16a3.5 2.8 0 1 1-7 0 3.5 2.8 0 1 1 7 0',
+  Seco:'M3 12h4l3-9 4 18 3-9h4',
+  Sala:'m3 7 9-5 9 5v10l-9 5-9-5z M3 7l9 5 9-5M12 12v10',
+  Arena:'M2 9a10 5 0 1 0 20 0 10 5 0 1 0-20 0 M2 9l2 7q8 7 16 0l2-7 M7 12.5l1 6M17 12.5l-1 6',
+  Estádio:'M3 11q9 4 18 0l-2 8q-7 4-14 0z M6 12V3l5 2-5 2M15 12V3l5 2-5 2 M10 21v-4h4v4',
+  Eco:'M3 9q3 3 0 6M8 6q6 6 0 12M14 3q9 9 0 18',
+  'Passa-baixas':'M2 6h8q4 0 6 6l3 7h3 M3 19h2m4 0h2',
+  Abafado:'M3 9h4l6-5v16l-6-5H3z M17 10v4m4-3v2',
+  Telefone:'M3 4q-1 7 6 14 5 4 10 3l2-5-5-2-2 2q-4-2-6-6l2-2-2-5z'
+ }).map(([name,d])=>[name,new Path2D(d)]));
+}
+function studioIcon(icon,x,y,d,color){
+ ctx.save();ctx.translate(x,y);ctx.scale(d/24,d/24);ctx.translate(-12,-12);
+ ctx.strokeStyle=color;ctx.lineWidth=1.9;ctx.lineJoin=ctx.lineCap='round';ctx.stroke(icon);ctx.restore();
+}
+function studioSwitch(item,x,y,d,on,hot,ink=mint){
+ item.mark={x:x-d-2*scale,y:y-d/2-2*scale,w:2*d+4*scale,h:d+4*scale};
+ item.ink=ink;
+ ctx.beginPath();ctx.roundRect(x-d,y-d/2,d*2,d,d/2);
+ ctx.fillStyle=on?ink:hot?'#537585':'#304955';ctx.fill();
+ dot(x+(on?1:-1)*d*.5,y,d*.36,on?'#092e29':ice);
+}
+// A filled choice is exclusive within its row. Independent effects use switches.
+function studioChoices(items,id,selected,choose,x,y,w,h){
+ const step=w/items.length,gap=min(6*scale,step*.06),icons=studioIcons();
+ const stack=h>=45*scale,px=max(10,13*scale),icon=min((stack?21:17)*scale,step*.33);
+ for(let j=0;j<items.length;j++){
+  const title=items[j],u=x+j*step+gap/2,cx=u+(step-gap)/2,cy=y+h/2;
+  action(id+j,u,y,step-gap,h,()=>choose(j));
+  const item=actions.at(-1),active=j===selected,hot=mouse.inside&&!touch&&item.hit(mx,my);
+  Object.assign(item,{label:title,active,radius:7*scale});
+  const ink=active||hot?ice:'#b1cbd2';
+  ctx.beginPath();ctx.roundRect(u,y,step-gap,h,7*scale);
+  ctx.fillStyle=active?'#30465b':hot?'#1e3945':'#122630';ctx.fill();
+  if(active){ctx.strokeStyle=ice;ctx.lineWidth=scale;ctx.stroke();}
+  const show=stack||step>max(70,84*scale),offset=show&&!stack?icon+5*scale:0;
+  const limit=step-gap-offset-6*scale;
+  if(show){
+   ctx.font='600 '+px+'px DM, sans-serif';
+   const move=stack?0:(min(limit,ctx.measureText(ui.label(title)).width)+5*scale)/2;
+   studioIcon(icons[title],cx+(rtl?move:-move),cy-(stack?9*scale:0),icon,ink);
+  }
+  text(title,cx+(rtl?-1:1)*offset/2,cy+(stack?12*scale:0),px/scale,ink,'center',limit,undefined,600,v.help);
+ }
+}
+function eqHint(index,selected,preset,brief){
+ const lo=min(...fx.eq),hi=max(...fx.eq);
+ if(fx.bypass)return tr('Você ouve o original. Os ajustes estão guardados.');
+ if(!fx.preventClip)return tr('Arraste para cima para reforçar ou para baixo para reduzir.');
+ if(lo===12)return tr('Tudo no máximo. A compensação reduz o nível geral e a música pode até soar mais baixa.');
+ if(hi===-12)return tr('Tudo no mínimo. A música fica bem mais baixa, mas continua audível.');
+ if(lo>0)return tr('Com todos os pontos acima de zero, a compensação reduz o nível geral. O timbre também muda.');
+ if(hi<0)return tr('Com todos os pontos abaixo de zero, a música perde volume e o timbre muda.');
+ if(!selected&&preset>=0)return tr([
+  brief?'Arraste para cima para reforçar ou para baixo para reduzir.':
+   'Em 0 dB, este ponto não altera a faixa.',
+  'Graves e agudos em destaque, com os médios mais recuados.',
+  'Mais peso no bumbo e nas notas graves do baixo.',
+  'Vozes e melodias ganham destaque sobre os graves.',
+  'Menos graves e mais clareza nas palavras.',
+  'O contrabaixo ganha corpo e os pratos ganham brilho.'
+ ][preset]);
+ const gain=fx.eq[index];
+ if(v.measureIO&&index===9&&gain>0)return tr('Em 16 kHz, o filtro aplica metade do ganho em dB. A compensação reduz o nível de todas as frequências.');
+ if(!gain)return tr(['Peso do bumbo e do baixo.','Calor da caixa, do piano e das guitarras.','Definição das vozes e dos instrumentos.',
+  'Ataque das cordas e clareza das palavras.','Ar dos pratos e das consoantes.'][index>>1])+' '+tr('Em 0 dB, este ponto não altera a faixa.');
+ const descriptions=[
+  ['O grave mais profundo ganha força.','O grave mais profundo fica mais discreto.'],
+  ['O bumbo e o baixo ganham impacto.','O bumbo e o baixo perdem impacto.'],
+  ['As notas graves ficam mais encorpadas.','As notas graves ficam mais leves.'],
+  ['O piano e as guitarras soam mais cheios.','O piano e as guitarras perdem um pouco de corpo.'],
+  ['Vozes e violões ganham corpo.','Vozes e violões soam mais finos.'],
+  ['A voz se destaca entre os instrumentos.','A voz recua na mistura.'],
+  ['As palavras ficam mais nítidas.','As palavras podem ficar menos nítidas.'],
+  ['A palhetada e a batida da caixa ficam mais marcadas.','A palhetada e a batida da caixa ficam mais suaves.'],
+  ['Os pratos e os sons de “s” se destacam.','Os pratos e os sons de “s” ficam mais suaves.'],
+  ['Os agudos ganham brilho e sensação de espaço.','Os agudos perdem um pouco de brilho.']
+ ];
+ return tr(descriptions[index][gain>0?0:1]);
+}
+function studioHeading(title,id,x,y,w,limit=w){
+ text(title,rtl?x+w:x,y,max(15/scale,19),ice,rtl?'right':'left',limit,headingFont,600,v.help,id);
+}
+// Studio views share the same rack. Changing the view never changes the sound.
+function studioView(view){
+ v.studioView=view;v.eqIndex=null;v.drag=null;
+ v.focus=-1;v.focusId=null;v.ignoreHover=true;v.dirty=true;
+}
+function rememberSound(){
+ if(v.drag?.edited)return;
+ if(v.drag)v.drag.edited=true;
+ // EQ arrays are replaced, never modified in place.
+ const history=v.studioHistory;
+ if(history.length===24)history.shift();
+ history.push({...fx});
+}
+function undoSound(){
+ const prior=v.studioHistory.pop();
+ if(!prior)return;
+ v.eqIndex=v.meter=null;
+ if(canHear)setFx({...prior,bypass:fx.bypass});
+ else Object.assign(fx,prior,{bypass:fx.bypass});
+ v.dirty=true;
+}
+function studioCompare(x,y,w,h){
+ const labels=['Original','Ajustado'],half=(w-4)/2;
+ ctx.beginPath();ctx.roundRect(x,y,w,h,h/2);ctx.fillStyle='#07141e';ctx.fill();
+ ctx.strokeStyle='#34505b';ctx.stroke();
+ for(let i=0;i<2;i++){
+  const original=i===0,on=fx.bypass===original,u=x+2+(rtl?1-i:i)*half;
+  action(original?'bypass':'applyStudio',u,y,half,h,()=>{
+   if(!on){
+    setFx({bypass:original});
+    if(!original)v.analytics?.action('bypass',v);
+   }
+   v.meter=null;
+  });
+  const item=actions.at(-1),hot=!touch&&mouse.inside&&item.hit(mx,my);
+  Object.assign(item,{label:labels[i],active:on,mark:{x:u,y:y+2,w:half,h:h-4}});
+  if(on||hot){
+   ctx.beginPath();ctx.roundRect(u,y+2,half,h-4,h/2);ctx.fillStyle=on?ice:'#233945';ctx.fill();
+  }
+  text(labels[i],u+half/2,y+h*.5,max(11/scale,13),on?'#0a1c29':ice,'center',half-6,undefined,600,false);
+ }
+}
+function studioProfiles(profiles,preset,x,y,w,h,z){
+ const cols=w<540*z?2:3,rows=6/cols,gap=min(14*z,h*.045,w*.027);
+ const cw=(w-gap*(cols-1))/cols,ch=(h-gap*(rows-1))/rows;
+ const icons=studioIcons(),order=[0,2,4,1,3,5];
+ const spacious=ch>100*z,stack=ch>76*z,described=ch>60*z;
+ for(const [i,j] of order.entries()){
+  const [icon,gains,name,desc]=profiles[j],on=j===preset;
+  const u=x+(rtl?cols-1-i%cols:i%cols)*(cw+gap),top=y+Math.floor(i/cols)*(ch+gap);
+  action('preset'+j,u,top,cw,ch,()=>{
+   if(on)return;
+   editSound({eq:gains.slice()});v.eqIndex=null;
+  });
+  const item=actions.at(-1),hot=!touch&&mouse.inside&&item.hit(mx,my);
+  Object.assign(item,{label:tr(name)+' · '+tr(desc),active:on,radius:min(14*z,ch*.18)});
+  ctx.beginPath();ctx.roundRect(u,top,cw,ch,min(14*z,ch*.18));
+  ctx.fillStyle=on?'#263c50':hot?'#193541':'#11232e';ctx.fill();
+  ctx.strokeStyle=on?ice:hot?'#57828a':'#213844';ctx.lineWidth=(on?1.65:1)*z;ctx.stroke();
+  const cx=u+cw/2,cy=top+ch/2,ink=on?ice:ice;
+  const iconSize=min(32*z,ch*.24);
+  if(stack)studioIcon(icons[icon],cx,top+ch*.245,iconSize,on?ice:'#adccd6');
+  const titleY=stack?top+ch*.53:described?top+ch*.30:cy;
+  text(name,cx,titleY,max(12/scale,spacious?19:15),ink,'center',cw-(stack?14:32)*z,headingFont,600,false);
+  if(described){
+   const pad=min(12*z,cw*.05),px=max(10/scale,spacious?13.5:12);
+   const cap=tr(desc);
+   ctx.font='500 '+max(9,px*scale)+'px DM, sans-serif';
+   const multiline=ctx.measureText(cap).width>cw-2*pad&&ch>98*z;
+   const lines=multiline?ui.lines(ctx,cap,cw-2*pad):[cap];
+   const dy=(px+2)*scale,baseY=top+ch*(stack?.765:.69);
+   text(lines[0],cx,baseY-(lines.length>1?dy/2:0),px,'#b1cbd2','center',cw-2*pad,undefined,500,false);
+   if(lines.length>1)text(lines.slice(1).join(language==='zh-CN'?'':' '),cx,baseY+dy/2,px,'#b1cbd2','center',cw-2*pad,undefined,500,false);
+  }
+  if(on){
+   const d=min(10*z,ch*.14),a=rtl?u+1.85*d:u+cw-1.85*d,b=stack?top+1.85*d:described?titleY:cy;
+   dot(a,b,d,ice);
+   path([[a-d*.5,b],[a-d*.15,b+d*.36],[a+d*.52,b-d*.38]],'#092e29',1.7*z);
+  }
+ }
+}
+function studioEffects(x,y,w,h,z){
+ const rooms=['Som direto, sem reverberação.','Reflexos curtos de uma sala pequena.',
+  'O som se espalha e dura mais 1,9 s.','O som parece distante e reverbera por 3,1 s.'];
+ const effects=[
+  ['echo','Eco','Repete o som três vezes, cada vez mais baixo.'],
+  ['lowpass','Passa-baixas','Suaviza os agudos acima de 1,8 kHz.'],
+  ['muffle','Abafado','Parece que o som vem de trás da parede.'],
+  ['phone','Telefone','Simula o som de uma ligação.']
+ ];
+ const compact=h<218*z,head=min(34*z,h*.14),roomH=min(92*z,h*.29);
+ studioHeading('Ambiente','room',x,y+head*.4,w,w*.33);
+ text(rooms[fx.room],rtl?x:x+w,y+head*.4,max(10/scale,13),'#b7d2d9',rtl?'left':'right',w*.65,undefined,500,false);
+ studioChoices(RepriseAudio.rooms.map(r=>r.name),'room',fx.room,j=>{
+  if(fx.room!==j)editSound({room:j});
+ },x,y+head,w,roomH);
+ const ey=y+head+roomH+min(30*z,h*.07);
+ studioHeading('Efeitos','io',x,ey+head*.4,w,w*.33);
+ text('Combine os efeitos que quiser.',rtl?x:x+w,ey+head*.4,max(10/scale,13),'#b7d2d9',rtl?'left':'right',w*.65,undefined,500,false);
+ const cols=w>620*z||compact?2:1,gap=cols===1?0:28*z;
+ const row=(y+h-ey-head)*cols/4,sw=(w-gap)/cols,d=min(16*z,row*.4),icons=studioIcons();
+ const described=row>44*z;
+ for(const [i,[key,title,help]] of effects.entries()){
+  const on=fx[key],u=x+(rtl?cols-1-i%cols:i%cols)*(sw+gap),top=ey+head+Math.floor(i/cols)*row;
+  const cy=top+row/2,pad=4*z;
+  action(key,u,top,sw,row,()=>editSound({[key]:!on}));
+  const item=actions.at(-1),hot=!touch&&mouse.inside&&item.hit(mx,my);
+  Object.assign(item,{label:tr(title)+' · '+tr(help),active:on});
+  if(hot)rect(u,top,sw,row,'#9dc7ff0b');
+  if(i>=cols)line(u+pad,top,u+sw-pad,top,'#263d47');
+  const icon=sw>186*z,indent=pad+(icon?35*z:0),span=sw-indent-pad-2*d-8*z;
+  const ink=on?ice:hot?ice:'#d3e6e9',tx=rtl?u+sw-indent:u+indent;
+  if(icon)studioIcon(icons[title],rtl?u+sw-pad-12*z:u+pad+12*z,cy,min(row*.58,23*z),on?ice:steel);
+  studioSwitch(item,rtl?u+pad+d:u+sw-pad-d,cy,d,on,hot);
+  text(title,tx,cy-(described?10*z:0),max(11/scale,16),ink,rtl?'right':'left',span,undefined,600,v.help,'io');
+  if(described)text(help,tx,cy+11*z,max(10/scale,13),'#a4bfc9',rtl?'right':'left',span,undefined,500,false);
+ }
+ return [rooms[fx.room],...effects.filter(([key])=>fx[key]).map(e=>e[1])].map(tr).join(' · ');
+}
+// Shared frequency columns. The EQ uses the left dB axis and the two
+// measured signals use the right dBFS axis, before player volume.
+function studioMeter(rack,cx,top,bottom,index){
+ if(!v.meter||now-v.lastMeter>41){v.meter=rack.measure();v.lastMeter=now;}
+ const signals=v.meter.map(bins=>bands.map((_,i)=>{
+  let power=0;
+  for(let k=max(0,i*8-4);k<min(B,i*8+4);k++)power+=bins[k];
+  return db(power);
+ }));
+ const [input,output]=signals.map(row=>row.map((d,i)=>[cx[i],top+(bottom-top)*clamp(-d/72)]));
+ const values=signals.map(row=>row[index]);
+ const delta=values.every(d=>d>-90)?values[1]-values[0]:null;
+ const hz=bands[index]<1000?bands[index]+' Hz':bands[index]/1000+' kHz';
+ const diff=tr('Diferença')+' · '+hz+'  '+num(delta,1,4,true)+' dB';
+ return {input,output,diff,delta};
+}
+function studioPlot(x,y,w,h,gains,preset,rack){
+ const z=max(.76,scale),show=rack&&v.measureIO;
+ const cyan='#54dcff',violet='#d29aff',shade=fx.bypass?steel:ice;
+ const margin=min(38*z,w*.089),start=x+margin,end=x+w-(show?margin:5*z);
+ const step=(end-start)/bands.length,cx=bands.map((_,j)=>start+step*(j+.5));
+ const size=max(10/scale,11.5),compact=step<59*z;
+ const trimDb=rack?.settings.trimDb||0,lowered=trimDb<-.05;
+ const trim=fx.bypass?tr('Original'):!fx.preventClip?tr('Pode saturar'):
+  tr('Compensação geral')+' '+number(trimDb,1)+' dB';
+ const keyH=max(14,18*z);
+ const split=show&&w<643*z,brief=show&&h-keyH<140*z;
+ const legendH=show?(brief?16:split?44:24)*z:0;
+ const keyY=y+keyH*.42,topTrim=lowered&&(!show||brief);
+ if(show&&!brief){
+  scaleNote('↑ '+axisLabel('dB','Log'),x,keyY,w*.3,'left',11.5,shade);
+  scaleNote('→ '+hzScale,x+w*.5,keyY,w*.37,'center');
+  scaleNote('↑ '+levelScale,x+w,keyY,w*.3,'right',11.5,'#b7c8f3');
+ }else scaleNote(axes('→ '+hzScale,'↑ '+axisLabel('dB','Log'),show?'↑ '+levelScale:''),x,keyY,topTrim?w*.54:w);
+ const trimLabel=lowered?'↓ '+trim:'';
+ if(topTrim)text(trimLabel,x+w,keyY,size,lime,'right',w*.45,undefined,600,v.help,'eq');
+ y+=keyH;h-=keyH;
+ const area=h-legendH,groups=area>146*z&&step>30*z;
+ const sy=y+legendH+(groups?34*z:min(11*z,area*.14)),floor=y+h-min(31*z,area*.32);
+ // Overlapping boosts can require more than 12 dB of headroom. Keep
+ // the pointer's scale fixed until release, then extend only the lower axis.
+ const depth=v.drag?.depth??(trimDb< -12.05?24:12);
+ const span=floor-sy,gainSpan=span*24/(12+depth),mid=sy+gainSpan/2,dy=g=>mid-gainSpan*g/24;
+ const labelY=floor+min(18*z,area*.21);
+ const over=!touch&&!v.ignoreHover&&mouse.inside&&my>=y+legendH&&my<=y+h&&mx>=start&&mx<end;
+ const focused=v.focus>=0&&/^(eq|ioBand)\d$/.test(v.focusId)?+v.focusId.at(-1):null;
+ const selected=v.drag?.j??focused??(over?Math.floor((mx-start)/step):v.eqIndex);
+ const index=selected??5,meter=show&&studioMeter(rack,cx,sy,floor,index);
+ const levels=meter?meter.diff+' · '+trim:rack?trim:null;
+ const checking=v.focus>=0&&v.focusId?.startsWith('ioBand');
+ const hint=show&&lowered&&checking?
+  tr('A compensação reduz o nível geral. A diferença medida já inclui essa redução.'):
+  eqHint(index,selected!=null,preset,w<600*z);
+ if(meter){
+  const slot=min(87*z,w*.28),keyY=y+(brief?6:10)*z;
+  for(const [i,[name,ink]] of [['Ganho',shade],['Entrada',cyan],[fx.bypass?'Original':'Saída',violet]].entries()){
+   const u=x+i*slot;
+   ctx.save();
+   if(i===1)ctx.setLineDash([5*z,6*z]);
+   line(u,keyY,u+18*z,keyY,ink,(i===2?2.8:2)*z);
+   if(!i)dot(u+9*z,keyY,3.5*z,ice);
+   ctx.restore();
+   text(name,u+23*z,keyY,size,ink,'left',slot-26*z,undefined,600,v.help,i?'io':'eq');
+  }
+  if(brief&&span<=68*z&&selected!=null){
+   // On a very shallow plot, keep the gain away from the moving traces.
+   const g=round(gains[index]);
+   text((g>0?'+':'')+g+' dB',x+w,keyY,size,shade,'right',w-3*slot,mono,600,false);
+  }
+  if(!brief){
+   const readY=keyY+(split?20*z:0),u=split?x:x+3*slot,space=x+w-u;
+   text(meter.diff,u,readY,size,ice,'left',space*.51,undefined,500,false);
+   if(lowered)text(trimLabel,x+w,readY,size,lime,'right',space*.47,undefined,600,true,'eq');
+  }
+ }
+ if(groups)for(const [j,category] of ['Graves','Corpo','Médios','Presença','Brilho'].entries()){
+  text(category,start+(j*2+1)*step,y+legendH+10*z,12.5,selected!=null&&j===(selected>>1)?shade:'#adc8d1','center',step*2-5*z,undefined,600,true,['bass','mid','mid','voice','brightness'][j]);
+ }
+ if(selected!=null)rect(cx[index]-step/2,sy,step,span,shade+'0d');
+ const ticks=span>145*z?[12,6,0,-6,-12]:[12,0,-12];
+ if(depth>12){
+  if(span>145*z)ticks.push(-18);
+  ticks.push(-depth);
+ }
+ for(const g of ticks){
+  const py=dy(g);
+  line(start,py,end,py,g?'#36536270':'#658890');
+  text((g>0?'+':'')+g+(g?'':' dB'),start-5*z,py,size,show?shade:g?steel:ice,'right',margin-6*z,mono,500,!g||v.help,'eq');
+  if(show)text((g-12)*72/(12+depth),end+5*z,py,size,'#b7c8f3','left',margin-6*z,mono,500,false);
+ }
+ if(show&&brief)text('dBFS',x+w,labelY,size,'#b7c8f3','right',margin,mono,500,v.help,'dbfs');
+ for(const [j,u] of cx.entries())line(u,sy,u,floor,j===selected?shade+'88':'#58788353',z);
+ if(lowered){
+  // One uniform gain offset on the dB axis, independent of the dBFS spectra.
+  const level=min(floor,dy(trimDb)),drop=level-mid;
+  const tint=ctx.createLinearGradient(0,mid,0,level);
+  tint.addColorStop(0,lime+'04');tint.addColorStop(1,lime+'23');
+  rect(start,mid,end-start,drop,tint);
+  line(start,level,end,level,lime,2*z);
+  for(const col of [2,5,8]){
+   const u=start+col*step,tip=min(5*z,drop*.32);
+   if(tip<1.5*z)continue;
+   line(u,mid+2*z,u,level-2*z,lime+'a8',1.35*z);
+   path([[u-tip,level-tip-2*z],[u,level-2*z],[u+tip,level-tip-2*z]],lime,2*z);
+  }
+ }
+ if(meter){
+  const {input,output,delta}=meter;
+  ctx.save();ctx.lineJoin='round';
+  // The dashed input also exposes the solid output when the signals coincide.
+  path(output,violet,2.8*z);
+  ctx.setLineDash([5*z,6*z]);
+  path(input,paper,3.7*z);path(input,cyan,2.2*z);ctx.restore();
+  if(delta!=null){
+   const u=cx[index];
+   line(u,input[index][1],u,output[index][1],'#b7c8f3aa',z);
+   dot(u,output[index][1],4*z,violet);dot(u,input[index][1],3*z,cyan);
+  }
+ }
+ const curve=cx.map((u,i)=>[u,dy(gains[i])]);
+ if(show)path(curve,paper,4.8*z);
+ else path([[cx[0],mid],...curve,[cx.at(-1),mid]],'transparent',1,shade+'25');
+ path(curve,shade,2.2*z);
+ for(const [j,[u,py]] of curve.entries()){
+  const active=j===selected,g=round(gains[j]),radius=min((active?7:5.7)*z,step*.28);
+  const hue=fx.bypass?steel:hues[frequencyIndex(bands[j])];
+  if(active)dot(u,py,radius+5*z,hue+'44');
+  dot(u,py,radius+2*z,active?ice:paper);dot(u,py,radius,hue);
+  if((g||active)&&span>(brief?68:51)*z){
+   const label=py+(py<sy+20*z?18:-18)*z,value=(g>0?'+':'')+g;
+   if(show||lowered){
+    const half=min(step/2-1,(value.length*3.7+3)*z);
+    ctx.beginPath();ctx.roundRect(u-half,label-7*z,2*half,14*z,3*z);ctx.fillStyle=paper;ctx.fill();
+   }
+   text(value,u,label,size,active?hue:ice,'center',step-2,mono,600,false);
+  }
+  const nearHandle=pos=>abs(pos-py)<=max(15*ratio,12*z);
+  action('eq'+j,u-step/2,sy-5*z,step,span+10*z,(_,pos)=>{
+   v.eqIndex=j;
+   if(pos!=null)v.drag={j,start:pos,gain:fx.eq[j],h:gainSpan,depth,near:nearHandle(pos)};
+  });
+  const halo=radius+5*z;
+  Object.assign(actions.at(-1),{nearHandle,cue:'handle',ink:hue,mark:{x:u-halo,y:py-halo,w:halo*2,h:halo*2}});
+ }
+ // Tapping any point or label inspects the band without writing a gain.
+ if(compact)text('Hz',start-5*z,labelY,size,steel,'right',margin-6*z,mono,500,v.help);
+ for(const [j,u] of cx.entries()){
+  const n=bands[j],unit=compact?n<1000?n:n/1000+'k':n<1000?n+' Hz':n/1000+' kHz';
+  if(show){
+   const top=floor+5*z;
+   action('ioBand'+j,u-step/2,top,step,y+h-top,()=>{v.eqIndex=j;v.dirty=true;});
+   Object.assign(actions.at(-1),{label:tr('Diferença')+' · '+n+' Hz',cue:'rule',ink:hues[frequencyIndex(n)]});
+   if(j===index)rect(u-step*.43,top,step*.86,y+h-top,'#a1caff18');
+  }
+  text(unit,u,labelY,size,j===selected?shade:show?'#c6d8fb':'#a5c2ce','center',step-2,mono,500,false);
+ }
+ return {hint,levels,note:brief?meter.diff:hint,brief};
 }
 function studio(){
  if(!canHear&&!v.url){
@@ -2073,211 +2961,355 @@ function studio(){
   text('O som capturado fica fora dos alto-falantes.',W/2,sky+viewH*.54,14,steel,'center',width);
   return;
  }
- if(canHear&&!v.insert?.connected)setFx({});
+ if(canHear&&!v.insert?.connected)setFx({bypass:fx.bypass});
  const rack=v.insert?.rack;
- if(rack&&(!v.meter||now-v.lastMeter>41)){v.meter=rack.measure();v.lastMeter=now;}
  const profiles=[
-  ['Neutro',bands.map(()=>0)],
-  ['Rock',[4,5,3,1,-1,-2,1,3,4,3]],
-  ['Bass',[7,8,6,4,2,0,-1,-1,0,0]],
-  ['Pop',[-2,-1,1,2,3,4,4,3,1,0]],
-  ['Voz',[-6,-5,-4,-2,1,3,5,4,1,-2]],
-  ['Jazz',[3,3,2,1,0,-1,0,2,3,4]]
+  ['Neutro',bands.map(()=>0),'Neutro','Sem reforços nem cortes.'],
+  ['Rock',[4,5,3,1,-1,-2,1,3,4,3],'Rock','Guitarras e bateria em destaque.'],
+  ['Bass',[7,8,6,4,2,0,-1,-1,0,0],'Mais graves','Mais peso na batida e no baixo.'],
+  ['Pop',[-2,-1,1,2,3,4,4,3,1,0],'Pop','Destaca a voz e a melodia.'],
+  ['Voz',[-6,-5,-4,-2,1,3,5,4,1,-2],'Realçar a voz','Deixa as palavras mais claras.'],
+  ['Jazz',[3,3,2,1,0,-1,0,2,3,4],'Jazz','Baixo encorpado e pratos nítidos.']
  ];
  const preset=profiles.findIndex(([,g])=>g.every((n,i)=>fx.eq[i]===n));
- const categories=['Graves','Corpo','Médios','Presença','Brilho'];
- const hints=['Peso do bumbo e do baixo.','Calor da caixa, do piano e das guitarras.','Definição das vozes e dos instrumentos.',
-  'Ataque das cordas e clareza das palavras.','Ar dos pratos e das consoantes.'];
- const rooms=['Sem reflexões. A fonte parece mais próxima.','Reflexões curtas por convolução aproximam o som de uma sala pequena.',
-  'A convolução espalha reflexões por 1,9 s para dar sensação de espaço.','Reflexões tardias com cauda de 3,1 s simulam a distância de um estádio.'];
- const effects=['Três repetições a cada 260 ms ficam mais fracas e criam distância.',
-  'Um filtro atenua os agudos acima de 1,8 kHz. O som fica abafado.',
-  'O filtro corta os agudos a partir de 650 Hz, como se a música viesse do outro lado da parede.',
-  'Só a faixa de 350 Hz a 3,4 kHz se destaca. A voz soa como numa chamada telefônica.'];
- const hh=viewH,atY=t=>sky+hh*t;
- const shallow=hh<230*scale||hh<205;
- strip(profiles.map(p=>p[0]),left,atY(.025),width,preset,j=>{
-  v.eqMove={from:fx.eq.slice(),at:now};v.animateUntil=now+380;
-  editSound({eq:profiles[j][1].slice()});v.soundHint=null;
- },'preset');
- // Shared octave columns. Signal levels have their own absolute scale,
- // separate from the +/-12 dB controls, which show the requested gains.
- const x=left+min(30*scale,width*.074),plotW=right-x,step=plotW/bands.length;
- const cx=bands.map((_,i)=>x+(i+.5)*step);
- const sy=atY(.425),h=hh*(tall?.198:.225),mid=sy+h/2,dy=g=>mid-h*g/24;
- const over=mouse.inside&&my>=atY(.137)&&my<=sy+h+24*scale&&mx>=x&&mx<right;
- const index=v.drag?.j??(over?clamp(Math.floor((mx-x)/step),0,bands.length-1):v.eqIndex??5);
- const shade=fx.bypass?steel:copper;
- const move=v.eqMove&&!a.reducedMotion?easeScale(clamp((now-v.eqMove.at)/320)):1;
- const gains=fx.eq.map((g,i)=>move===1?g:g*move+v.eqMove.from[i]*(1-move));
- const chartY=atY(shallow?.166:.14),chartH=hh*(shallow?.133:.154);
- const unitHz=n=>n<1000?String(n):n/1000+'k';
- const activeX=cx[index];
- const data=v.meter&&rack?v.meter:null;
- const bandLevel=(bins,i)=>{
-  let power=0;
-  for(let k=max(0,i*8-4);k<min(B,i*8+4);k++)power+=bins[k];
-  return db(power);
- };
- const signals=data?.map(bins=>bands.map((_,i)=>bandLevel(bins,i)));
- const levels=signals?.map(row=>row[index]);
- const delta=levels&&levels.every(d=>d>-90)?levels[1]-levels[0]:null;
- text('Entrada',left,atY(shallow?.126:.104),12,mint,'left',width*.135);
- text(fx.bypass?'Original':'Saída',left+width*.156,atY(shallow?.126:.104),12,copper,'left',width*.135);
- const selectedHz=bands[index]<1000?bands[index]+' Hz':bands[index]/1000+' kHz';
- text(tr('Diferença')+' · '+selectedHz+'  '+num(delta,1,4,true)+' dB',left+width*.505,atY(shallow?.126:.104),12,ice,'center',width*.39,mono,500,false);
- if(rack)text(tr('Compensação')+' '+num(fx.bypass?0:rack.settings.trimDb,1,4,true)+' dB',right,atY(shallow?.126:.104),11,steel,'right',width*.29);
- rect(x,chartY,plotW,chartH,'#07151ec9');
- rect(activeX-step/2,chartY,step,chartH,'#e5f9ed12');
- for(const g of [0,-36,-72]){
-  const py=chartY-chartH*g/72;
-  line(x,py,right,py,'#42687960');text(g,x-4*scale,py,10,steel,'right',x-left-4,mono);
+ const view=v.studioView,home=view==='profiles',eq=view==='equalizer';
+ const z=max(.76,scale),w=min(width,(eq?974:886)*z),x=(W-w)/2;
+ const compact=w<560*z,space=bottom-sky;
+ if(v.controls==='shown'&&space<(compact?278:198)*z){
+  const bw=min(width,290*z);
+  button('expandStudio','Ocultar o player e ampliar o Estúdio',(W-bw)/2,sky+space/2,bw,()=>document.getElementById('reprise-toggle').click(),true);
+  v.readout=tr('Ocultar o player e ampliar o Estúdio');
+  return;
  }
- if(signals){
-  const curves=signals.map(row=>row.map((d,i)=>[cx[i],chartY+chartH*clamp(-d/72)]));
-  // Shade each interval separately so a crossing cannot invert the whole area.
-  for(let i=1;i<curves[0].length;i++){
-   const [a,b]=curves;
-   const higher=a[i][1]>b[i][1];
-   path([a[i-1],a[i],b[i],b[i-1]],'transparent',1,higher?'#ffae738f':'#71e5cb82');
+ const h=min(space-12*z,(eq||portrait?720:488)*z),y=sky+(space-h)*.40;
+ const small=h<323*z,stack=compact&&!small;
+ const head=min((stack?76:78)*z,h*.215),bar=min((stack?97:57)*z,h*.21);
+ const bodyY=y+head,bodyH=h-head-bar;
+ const tiny=bodyH<170*z,profile=tr(profiles[preset]?.[2]||'Personalizado');
+ const effects=+(fx.room!==0)+[fx.lowpass,fx.muffle,fx.phone,fx.echo].filter(Boolean).length;
+ const active=changed(),dirty=active||!fx.preventClip||fx.bypass;
+ const listen=!canHear||player.isMuted;
+ const title=home?'Perfis de som':eq?'Equalizador':'Ambiente e efeitos';
+ const titleY=y+head*.295,selectH=min(head*.63,max(30,34*z));
+ const compareW=listen?min(156*z,w*.41):min(202*z,w*.47);
+ const titleW=w-(listen||active||fx.bypass?compareW+9*z:0);
+ text(title,rtl?x+w:x,titleY,max(16/scale,compact?21:26),ice,rtl?'right':'left',titleW,headingFont,600,false);
+ const compareX=rtl?x:x+w-compareW;
+ if(listen)offerExample(compareX,titleY,compareW,'listen');
+ else if(active||fx.bypass)studioCompare(compareX,titleY-selectH/2,compareW,selectH);
+ const status=fx.bypass?'Você ouve o original. Selecione Ajustado para ouvir as mudanças.':
+  !fx.preventClip?'Sem proteção, os picos acima de 0 dBFS são cortados e o som pode distorcer.':
+  home&&preset<0?'Equalizador personalizado. Escolher um perfil troca seus ajustes.':
+  home&&rack?.settings.trimDb<-.05?'O volume geral baixou para evitar distorção.':
+  home?'Escolha uma opção e ouça a diferença.':
+  eq?'Arraste os pontos para ajustar. Toque para consultar.':'';
+ if(!tiny&&status)text(status,rtl?x+w:x,y+head*.696,max(11/scale,13.5),fx.bypass?mint:!fx.preventClip?'#ffa6a6':home&&preset>=0&&rack?.settings.trimDb<-.05?lime:'#adc7d0',rtl?'right':'left',w,undefined,500,false);
+ let detail='';
+ if(home){
+  studioProfiles(profiles,preset,x,bodyY,w,bodyH,z);
+ }else if(eq){
+  const row=rack?min(max(30,39*z),bodyH*.21):0;
+  if(rack){
+   function toggle(id,title,offset,on,ink,term,run){
+    const tw=min(w*.49,220*z),u=rtl?x+w-offset-tw:x+offset,cy=bodyY+row*.43,d=min(15*z,row*.44);
+    action(id,u,bodyY,tw,row,run);
+    const item=actions.at(-1),hot=!touch&&mouse.inside&&item.hit(mx,my);
+    Object.assign(item,{label:title,active:on});
+    studioSwitch(item,rtl?u+tw-d:u+d,cy,d,on,hot,ink);
+    text(title,rtl?u+tw-2*d-9*z:u+2*d+9*z,cy,max(11/scale,13.5),on?ink:hot?ice:'#b1cbd2',rtl?'right':'left',tw-2*d-12*z,undefined,600,v.help,term);
+   }
+   toggle('preventClip','Evitar saturação',0,fx.preventClip,lime,'eq',()=>editSound({preventClip:!fx.preventClip}));
+   toggle('measureIO',compact?'Entrada e saída':'Mostrar entrada e saída',min(w*.51,220*z),!!v.measureIO,ice,'io',()=>{
+    v.measureIO=!v.measureIO;v.meter=null;v.dirty=true;
+   });
   }
-  path(curves[0],mint,max(2,2.6*scale));
-  path(curves[1],copper,max(1.4,1.65*scale));
-  if(delta!=null){
-   const ys=curves.map(c=>c[index][1]);
-   line(activeX,ys[0],activeX,ys[1],ice,2*scale);
-   ys.forEach((py,i)=>dot(activeX,py,3.3*scale,i?copper:mint));
+  const caption=tiny?0:min(44*z,bodyH*.14);
+  const {hint,levels,note,brief}=studioPlot(x,bodyY+row,w,bodyH-row-caption,fx.eq,preset,rack);
+  if(caption&&(!fx.bypass||brief))paragraph(note,x,bodyY+bodyH-caption*.59,w,max(11/scale,brief?12:13.5),'#c4dbe0',caption<30*z?1:2,4);
+  detail=[hint,...fx.eq.map((g,j)=>bands[j]+' Hz '+g+' dB'),levels].filter(Boolean).join(' · ');
+ }else detail=studioEffects(x,bodyY,w,bodyH,z);
+ const undo=!!v.studioHistory.length;
+ const bh=min(max(32,36*z),bar*(stack?.41:.76)),bottomY=y+h-bh/2;
+ const navY=stack?bottomY-bar*.48:bottomY;
+ const navW=stack?w:min(w*.59,410*z);
+ function tool(id,title,offset,bw,cy,run,subtle=false){
+  const u=rtl?x+w-offset-bw:x+offset;
+  action(id,u,cy-bh/2,bw,bh,run);
+  const item=actions.at(-1),hot=!touch&&mouse.inside&&item.hit(mx,my);
+  item.label=title;
+  const ink=hot?ice:subtle?'#b4ccd3':ice;
+  ctx.beginPath();ctx.roundRect(u,cy-bh/2,bw,bh,bh/2);
+  ctx.fillStyle=hot?'#1e3c45':subtle?'#0c1a24':'#19313c';ctx.fill();
+  const pad=subtle?0:min(16*z,bw*.10),sign=rtl?-1:1;
+  text(title,u+bw/2-sign*pad*.42,cy,max(10.5/scale,13.5),ink,'center',bw-pad*2-8*z,undefined,600,false);
+  if(!subtle){
+   const a=rtl?u+pad:u+bw-pad,d=min(4*z,bh*.16);
+   path([[a-sign*d,cy-d],[a,cy],[a-sign*d,cy+d]],ink,1.6*z);
   }
- }else text('Ative o player para ouvir os efeitos',x+plotW/2,chartY+chartH/2,13,steel,'center',plotW);
- if(!shallow)for(let j=0;j<categories.length;j++){
-  const u=x+j*step*2;
-  text(categories[j],u+step,atY(.342),12.5,j===(index>>1)?copper:ice,'center',step*2-5,undefined,600,true,['bass','mid','mid','voice','brightness'][j]);
  }
- rect(activeX-step/2,sy,step,h,'#ffae7314');
- for(const g of [-12,0,12]){
-  line(x,dy(g),right,dy(g),g?'#42687970':'#7ba6aa');
-  text(g>0?'+'+g:g,x-4*scale,dy(g),10,steel,'right',x-left-4,mono);
- }
- text('Hz',x-4*scale,atY(shallow?.352:.383),10,steel,'right',x-left-4,mono);
- text('dB',x-4*scale,sy+h+hh*.045,10,steel,'right',x-left-4,mono);
- path(cx.map((u,i)=>[u,dy(gains[i])]),shade,2*scale);
- for(let j=0;j<bands.length;j++){
-  const u=cx[j],g=gains[j],color=j===index?copper:ice;
-  text(unitHz(bands[j]),u,atY(shallow?.352:.383),11,steel,'center',step-2,mono);
-  line(u,sy,u,sy+h,'#9faebb59',1.5*scale);
-  const bw=min(step*.38,18*scale);
-  rect(u-bw/2,mid,bw,dy(g)-mid,shade+'88');
-  dot(u,dy(g),7*scale,paper);dot(u,dy(g),5*scale,color);
-  text(num(round(g),0,2,true),u,sy+h+hh*.045,13,color,'center',step-2,mono,600);
-  action('eq'+j,u-step/2,sy-4*scale,step,h+8*scale,(_,pos)=>{
-   v.eqIndex=j;v.eqMove=null;
-   if(pos!=null){v.drag={j,sy,h};dragEq(pos);}
-  });
- }
- const hint=v.drag||v.eqIndex!=null||over?hints[index>>1]:'Arraste no gráfico para cortar ou reforçar cada faixa.';
- text(hint,left,atY(tall?.717:.748),13,ice,'left',width,undefined,500,false);
- const keys=['echo','lowpass','muffle','phone'];
- const ry=atY(tall?.776:.823),ey=tall?ry+max(29,hh*.074):ry;
- if(!tall)line(left+width*.458,ry-10*scale,left+width*.458,ry+12*scale,dim,1.4*scale);
- strip(RepriseAudio.rooms.map(r=>r.name),left,ry,tall?width:width*.45,fx.room,j=>{
-  editSound({room:j});v.soundHint=rooms[j];
- },'room');
- strip(['Eco','Passa-baixas','Abafado','Telefone'],tall?left:left+width*.466,ey,tall?width:width*.534,keys.map(key=>fx[key]),i=>{
-  const key=keys[i];
-  editSound({[key]:!fx[key]});v.soundHint=effects[i];
- },keys);
- const hot=mouse.inside?actions.find(o=>o.hit(mx,my)&&(o.id.startsWith('room')||keys.includes(o.id)))?.id:null;
- const detail=hot?.startsWith('room')?rooms[+hot.at(-1)]:hot?effects[keys.indexOf(hot)]:v.soundHint||rooms[fx.room];
- paragraph(fx.bypass?'Original  ·  efeitos suspensos':detail,left,max(ey+21*scale,atY(.923)),width,12.5,'#adcbdf');
- v.readout=[tr(profiles[preset]?.[0]||'Personalizado'),...fx.eq.map((g,j)=>bands[j]+' Hz '+g+' dB'),tr(hint),tr(detail)].join(' · ');
- soundActions();
+ const gap=min(10*z,w*.018),first=(navW-gap)*.432;
+ tool(home?'studioEq':'studioProfiles',home?'Equalizador':'Perfis',0,first,navY,()=>studioView(home?'equalizer':'profiles'));
+ const more=home||eq;
+ const label=more?tr('Ambiente e efeitos')+(effects?' ('+effects+')':''):'Equalizador';
+ tool(more?'studioPane':'studioEq',label,first+gap,navW-first-gap,navY,()=>studioView(more?'effects':'equalizer'));
+ const tw=stack?(w-gap)/2:min((w-navW-2*gap)/2,122*z);
+ if(undo)tool('studioUndo','Desfazer',w-2*tw-gap,tw,bottomY,undoSound,true);
+ if(dirty)tool('reset','Zerar tudo',w-tw,tw,bottomY,()=>{rememberSound();resetFx();},true);
+ v.readout=[tr(title),profile,tr(status),detail].filter(Boolean).join(' · ');
 }
 function finishDrag(){
  if(!v.drag)return;
- v.analytics?.action('eq'+v.drag.j,v);
+ if(v.drag.edited)v.analytics?.action('eq'+v.drag.j,v);
  v.drag=null;
 }
 function dragEq(pos){
- const {j,sy,h}=v.drag;
- changeEq(j,round(clamp(12-24*(pos-sy)/h,-12,12)));
+ const {j,start,gain,h,near,edited}=v.drag;
+ if(!near||!edited&&abs(pos-start)<4*ratio)return;
+ changeEq(j,round(clamp(gain+24*(start-pos)/h,-12,12)));
 }
 // Both diagrams sonify the point under the cursor. The short idle
 // release lets the music return even if the pointer stays on the plot.
 let sweepPoint=null;
-function qualityPlots(x,w,yy,rate,bits,limit,khz){
- const gap=w*.07,pw=(w-gap)/2,rx=x+pw+gap;
- const compact=yy(1)-yy(0)<190*scale;
- const y=yy(compact?.267:.245),bottom=yy(compact?.626:.693),h=bottom-y;
+// Both quality screens use the same 30-second ruler, even for a short clip.
+function releaseLens(){
+ if(v.toneLens)v.toneLens.locked=false;
+ v.dirty=true;
+}
+function toneLens(x,w,yy,ref,overview=false,compactBand=null){
+ const rows=q?.rows||[],end=q?.end||0;
+ if(v.toneLens?.profile!==q)v.toneLens={profile:q,locked:false};
+ const lens=v.toneLens;
+ // Follow the transport even when paused, seeking or using reduced motion.
+ // Only an explicit selection holds a different page of the ruler.
+ const playhead=clamp(at,0,end);
+ const origin=lens.locked?lens.origin:q?.duration?
+  30*Math.floor(min(playhead,max(0,end-.001))/30):max(0,end-30);
+ const extent=clamp(end-origin,0,30);
+ lens.origin=origin;lens.extent=extent;
+ lens.seconds=clamp(lens.locked?lens.seconds:playhead-origin,0,extent);
+ const keyY=overview?yy(.047):max(yy(.053),yy(.012)+max(12,15*scale));
+ const bottom=compactBand?.bottom??yy(.275);
+ const top=compactBand?.top??min(bottom-10,max(yy(.084),keyY+max(8,10*scale)));
+ const mid=(top+bottom)/2,r=min(43*scale,(bottom-top)*.49);
+ if(compactBand||keyY>top-7)describeScale(waveScales);
+ else scaleNote(waveScales,x,keyY,w);
+ const position=u=>clamp((u-x)/w*30,0,extent);
+ action('toneLens',x,top,w*extent/30,bottom-top,u=>{
+  // Clicking the offset lens inspects the selected time, not empty space.
+  if(u>x+w*extent/30)u=undefined;
+  const same=u==null||abs(position(u)-lens.seconds)*w/30<8*scale;
+  lens.locked=overview||!lens.locked||!same;
+  if(u!=null)lens.seconds=position(u);
+  if(overview){v.exampleKhz=0;v.qualityDetail=true;v.focus=-1;v.ignoreHover=true;}
+  v.dirty=true;
+ });
+ Object.assign(actions.at(-1),{label:tr('Lupa do sinal'),active:lens.locked,cue:'point'});
+ if(lens.locked&&!overview&&!v.help&&!v.guide.pin&&!overGuide&&mouse.pressed&&mouse.moved&&
+    actions.at(-1).hit(mouse.pressNX*W,mouse.pressNY*H))lens.seconds=position(mx);
+ const count=max(1,Math.ceil(w/(2*scale)));
+ let shape=v.trackShape;
+ if(!shape||shape.last!==rows.at(-1)||shape.count!==count||shape.width!==w||shape.origin!==origin){
+  const peaks=new Float32Array(count),powers=new Float32Array(count);
+  let peak=0;
+  for(const row of rows){
+   if(row.end<=origin||row.start>=origin+30)continue;
+   const i=max(0,Math.floor((row.start-origin)*count/30));
+   peak=max(peak,row.peak);peaks[i]=max(peaks[i],row.peak);powers[i]=max(powers[i],row.power);
+  }
+  shape=v.trackShape={last:rows.at(-1),count,width:w,origin,peaks,powers,peak,extent};
+ }
+ const px=x+w*extent/30;
+ rect(x,top,px-x,bottom-top,'#17394866');
+ ctx.save();ctx.beginPath();ctx.rect(x,top,px-x,bottom-top);ctx.clip();
+ for(const [values,color] of [[shape.peaks,'#397895'],[shape.powers,ref]]){
+  ctx.beginPath();
+  for(let i=0;i<count;i++){
+   if(!values[i])continue;
+   const u=x+w*(i+.5)/count,h=(bottom-top)*.47*(values===shape.peaks?values[i]:Math.sqrt(values[i]))/max(.001,shape.peak);
+   ctx.moveTo(u,mid-h);ctx.lineTo(u,mid+h);
+  }
+  ctx.strokeStyle=color;ctx.lineWidth=w/count*.83;ctx.stroke();
+ }
+ ctx.restore();
+ for(let i=0;i<=6;i++){
+  const u=x+w*i/6;
+  line(u,top,u,bottom,dim+'66');
+  if(!compactBand&&(!portrait||i%2===0))text(number(origin+i*5,0)+' s',u,yy(.314),11,steel,i===0?'left':i===6?'right':'center',w/7,mono,500,false);
+ }
+ if(!extent)return {wave:()=>.5,t:null,hz:null,scan:0};
+ const targetTime=origin+lens.seconds;
+ let lo=0,hi=rows.length;
+ while(lo<hi){const m=(lo+hi)>>1;if(rows[m].end<=targetTime)lo=m+1;else hi=m;}
+ // Across a live gap, the next block does not describe the selected point.
+ const next=rows[min(lo,rows.length-1)];
+ const row=targetTime>=next?.start?next:null,pcm=row?.lens;
+ const wave=u=>{
+  if(!pcm?.length)return .5;
+  const index=u*q.rate/2000,i=Math.floor(index),f=index-i;
+  const value=(pcm[i]||0)*(1-f)+(pcm[i+1]||0)*f;
+  return clamp(.5+.47*value/max(.001,row.peak));
+ };
+ const cursor=x+w*lens.seconds/30;
+ // On short clips the glass would hide the entire waveform.
+ const offset=extent<10?px-x+r+12*scale:0;
+ const cx=clamp(cursor+offset,x+r+3*scale,x+w-r*1.12-3*scale);
+ if(offset){
+  const control=actions.at(-1),onTrack=control.hit;
+  control.hit=(u,t)=>onTrack(u,t)||Math.hypot(u-cx,t-mid)<=r+2*scale;
+ }
+ if(lens.locked&&playhead>=origin&&playhead<=origin+extent){
+  const pos=x+w*(playhead-origin)/30;
+  line(pos,top,pos,bottom,copper,1.6*scale);
+ }
+ // Illustrate samples and levels inside the glass without moving the lens.
+ const scan=(targetTime%3)/3;
+ const levels=overview&&!a.reducedMotion&&Math.floor(targetTime/3)%2===1;
+ const color=lens.locked?ice:levels?copper:mint;
+ line(cursor,top,cursor,bottom,paper,4*scale);
+ line(cursor,top,cursor,bottom,color,2*scale);
+ line(cursor,bottom,cx,mid,color,2*scale);
+ dot(cursor,bottom,3*scale,color);
+ dot(cx,mid,r+2*scale,color);dot(cx,mid,r,paper);
+ line(cx+r*.7,mid+r*.7,cx+r*1.07,mid+r*1.07,color,4*scale);
+ // Magnify quiet detail inside the glass only. The plots keep their true scale.
+ const values=Array.from({length:65},(_,i)=>wave(i/64));
+ const low=min(...values),high=max(...values);
+ const gain=min(16,1/max(.001,high-low));
+ const detail=value=>(value-(low+high)/2)*gain;
+ const gx=u=>cx+r*1.6*(u-.5),gy=value=>mid-r*value;
+ path(values.map((value,i)=>[gx(i/64),gy(detail(value))]),levels?ref+'ad':ref,(levels?1.35:1.8)*scale);
+ const scanning=scan>0&&!lens.locked&&!a.reducedMotion;
+ const focus=scanning?min(7,Math.floor(scan*8)):-1;
+ if(levels){
+  const steps=[];
+  for(let i=0;i<8;i++){
+   const sy=gy(round(detail(values[i*8])*6)/6);
+   steps.push([gx(i/8),sy],[gx((i+1)/8),sy]);
+  }
+  path(steps,copper,2.2*scale);
+  if(scanning)dot(gx(scan),steps[2*focus][1],3*scale,copper);
+ }else if(overview){
+  for(let i=0;i<8;i++)dot(gx(i/8),gy(detail(values[i*8])),min(i===focus?4*scale:2.6*scale,r*.09),mint);
+ }
+ return {wave,t:overview?targetTime:row?.start,hz:row?.peakHz,scan,levels};
+}
+function qualityPlots(x,w,pw,yy,rate,bits){
+ const rx=x+w-pw,compact=yy(1)-yy(0)<270*scale;
+ const keyY=max(yy(.507),yy(.469)+max(12,14*scale));
+ // A landscape phone with the player open can have under 100 px
+ // between the tabs and controls. Reserve space for the actual signal.
+ const band=viewH<175?{top:sky+22,bottom:sky+22+max(12,(viewH-48)*.38)}:null;
+ const y=band?band.bottom+(viewH<108?6:20):max(yy(compact?.55:.535),keyY+max(9,11*scale));
+ const bottom=band?sky+viewH*.925-14:yy(.84),h=max(4,bottom-y);
  const playable=canHear&&player.isPlaying;
- const wave=t=>.5+.43*Math.sin(PI*(3*t-.25));
- // A 1 ms window with samples at n / rate. Quantization is magnified:
- // display a few representative levels, keeping the true count above.
- const perMs=rate/1000,samples=Math.ceil(perMs);
- const steps=bits===32?12:bits===24?10:bits===16?8:bits===12?6:4;
+ // t spans the same half millisecond in both magnified views.
+ const frequency=v.exampleKhz||0;
+ const ref='#a6cfff';
+ const {wave:signal,t:instant,hz:peakHz,scan}=toneLens(x,w,yy,ref,false,band);
+ // The example tones replace only the two diagrams below the recording.
+ const wave=frequency?u=>.5-.5*Math.cos(PI*frequency*u):signal;
+ const intervals=rate/2000,samples=Math.ceil(intervals);
+ // Magnify the vertical spacing only. The audio uses the actual bit depth.
+ const steps=bits===32?16:bits===16?8:4;
+ const quantize=t=>round(wave(t)*(steps-1));
  const point=(id,start,count,label,position)=>{
   action(id,start,y,pw,h,u=>{
    if(canHear&&player.isPaused)player.toggle();
    else if(!canHear||player.isMuted)enableSound();
    if(u==null)v.keySweep={id,index:0};
   });
-  Object.assign(actions.at(-1),{label,count});
+  Object.assign(actions.at(-1),{label,count,cue:'point',ink:start===x?ref:copper});
   if(v.help||v.guide.pin||overGuide)return -1;
   if(v.keySweep?.id===id&&v.focusId===id)return min(count-1,v.keySweep.index);
   if(!mouse.inside||(touch?!mouse.pressed:v.ignoreHover)||!actions.at(-1).hit(mx,my))return -1;
   return clamp(position((mx-start)/pw),0,count-1);
  };
- const sample=point('sweepSamples',x,samples,'Ouvir amostras',u=>round(u*perMs));
- const step=point('sweepLevels',rx,steps,'Ouvir níveis de volume',u=>Math.floor(u*steps));
+ const sample=point('sweepSamples',x,samples,'Ouvir amostras',u=>round(u*intervals));
+ const step=point('sweepLevels',rx,steps,'Ouvir níveis de volume',quantize);
  const active=sample>=0||step>=0;
- const level=i=>(i+1)/steps;
- const value=sample>=0?wave(sample/perMs):level(step);
+ const level=i=>i/(steps-1);
+ const value=sample>=0?wave(sample/intervals):level(step);
  const hz=round(220+220*value);
  if(active&&playable){
-  const key=sample>=0?'sample'+rate+'/'+sample:'level'+bits+'/'+step;
-  sweepPoint=v.sweep?.key===key&&!mouse.clicked?v.sweep:{key,hz,gain:sample>=0?.07:.12*value,until:now+1100,playing:true};
+  const key=(sample>=0?'sample'+rate+'/'+sample:'level'+bits+'/'+step)+'/'+frequency;
+  sweepPoint=v.sweep?.key===key&&!mouse.clicked?v.sweep:{key,hz,gain:sample>=0?.07:.12*(step+1)/steps,until:now+1100,playing:true};
  }
  const hint=active&&!playable?(touch?'Ative o som':'Clique para ouvir'):'Deslize para ouvir';
- if(canHear||v.url)text(active&&playable?tr('Tom')+' · '+hz+' Hz':(active?'':'↔ ')+tr(hint),x+w/2,yy(.012),12,active?ice:steel,'center',w*.35,undefined,500,false);
- text(tr('Amostragem')+' · '+khz(rate),x,yy(.113),14,mint,'left',pw,undefined,600,true,'rate');
- text(tr('Resolução')+' · '+bits+' bit',rx,yy(.113),14,copper,'left',pw,undefined,600,true,'bits');
- const metaY=yy(compact?.195:.18);
- const time=sample>=0?number(sample*1e6/rate,1)+' µs':'1 ms';
- text(rate>limit&&sample<0?tr('Limite do player')+' '+khz(limit):time,x,metaY,11.5,sample>=0?ice:steel,'left',pw,mono,500,false);
- const levels=bits===32?'Float32':(2**bits).toLocaleString(language)+' '+tr('níveis');
- text(step>=0?round(value*100)+'% · '+levels:levels,rx,metaY,11.5,step>=0?ice:steel,'left',pw,mono,500,false);
- const py=t=>bottom-h*t;
+ const top=band?sky+viewH*.046:yy(.012),titleY=band?y-10:yy(.397),metaY=yy(.469);
+ const period=frequency?'T = '+micros(1000/frequency):peakLabel(peakHz);
+ const extent=v.toneLens.extent;
+ const elapsed=extent>0&&extent<.1?'<'+number(.1):number(extent);
+ if(!band)text(tr('Faixa')+' · '+(round(extent*10)<300?elapsed+' / ':'')+'30 s',x,top,14,ref,'left',w*.31,undefined,600);
+ const slice=number(.5)+' ms';
+ if(!band||!v.toneLens.locked||active)text(instant==null?slice:number(instant,2)+' s → '+slice,x+w/2,top,12,ice,'center',w*.34,mono,500,false);
+ const tip=active&&playable?tr('Tom')+' · '+hz+' Hz':active?tr(hint):tr('Fixar lupa');
+ if(v.toneLens.locked&&!active){
+  const bw=min(w*.29,121*scale);
+  button('releaseLens','Soltar lupa',band?x+(w-bw)/2:x+w-bw,top,bw,releaseLens);
+ }else if(!band)text(tip,x+w,top,12,active?ice:steel,'right',w*.31,undefined,500,false);
+ if(!band||viewH>=108){
+  text(tr('Amostragem')+' · '+khz(rate),x,titleY,16,mint,'left',pw,undefined,600,true,'rate');
+  text(tr('Resolução')+' · '+bits+' bit',rx,titleY,16,copper,'left',pw,undefined,600,true,'bits');
+ }
+ const time=sample>=0?'t = '+micros(sample*1e6/rate):samples+' '+tr('Amostras').toLocaleLowerCase(language)+' · Δt = '+micros(1e6/rate);
+ if(!band)text(time,x,metaY,12,sample>=0?ice:steel,'left',pw,mono,500,false);
+ const levels=bits===32?'Float32':'2'+(bits===8?'⁸':'¹⁶')+' = '+(2**bits).toLocaleString(language)+' '+tr('níveis');
+ if(!band){
+  text(step>=0?round(value*100)+'% · '+levels:levels,rx,metaY,12,step>=0?ice:steel,'left',pw,mono,500,false);
+  scaleNote(waveScales,x,keyY,pw,'left',11);
+  scaleNote(waveScales,rx,keyY,pw,'left',11);
+ }
+ const py=t=>bottom-h*(.04+.92*t);
  const mark=(u,t,c)=>{
   line(u,y,u,bottom,c+'99',1.2*scale);
   dot(u,t,9*scale,c+'44');dot(u,t,5*scale,c);dot(u,t,2.5*scale,paper);
  };
- for(let i=0;i<=4;i++)line(x,py(i/4),x+pw,py(i/4),i===2?dim:'#42687950');
- const curve=[];
- for(let i=0;i<=100;i++)curve.push([x+pw*i/100,py(wave(i/100))]);
- path(curve,mint+'90',1.25*scale);
- for(let i=0;i<samples;i++){
-  const u=x+pw*i/perMs,t=py(wave(i/perMs));
-  line(u,py(.5),u,t,mint+'85',1.3*scale);
-  dot(u,t,min(3*scale,pw/perMs*.35),mint);
- }
- if(sample>=0)mark(x+pw*sample/perMs,py(value),mint);
- line(rx,bottom,rx+pw,bottom,'#ffae7360');
- const stairs=[],dx=pw/steps;
+ const curve=[],stairs=[];
  for(let i=0;i<steps;i++){
-  const u=rx+dx*i,t=py(level(i));
-  line(rx,t,u,t,'#ffae7338');
-  rect(u,t,dx,bottom-t,'#ffae731d');
-  stairs.push([u,t],[u+dx,t]);
+  const t=py(level(i));
+  line(rx,t,rx+pw,t,i===step?copper+'bb':copper+'32',i===step?2*scale:1);
  }
- path(stairs,copper,max(2,2.4*scale));
- if(step>=0){
-  const u=rx+step*dx;
-  rect(u,y,dx,h,'#ffae7333');
-  line(u,py(value),u+dx,py(value),ice,3.5*scale);
-  mark(u+dx/2,py(value),copper);
+ for(let i=0;i<=4;i++)line(x,py(i/4),x+pw,py(i/4),i===2?dim:'#42687950');
+ let prev;
+ const count=Math.ceil(pw);
+ for(let i=0;i<=count;i++){
+  const t=i/count,u=pw*t,k=quantize(t);
+  curve.push([x+u,py(wave(t))]);
+  if(k!==prev){
+   if(i)stairs.push([rx+u,py(level(prev))]);
+   stairs.push([rx+u,py(level(k))]);prev=k;
+  }
  }
- const captionY=yy(compact?.697:.756);
- paragraph('Cada ponto é uma medição da onda no tempo.',x,captionY,pw,12,steel,2);
- paragraph('Cada degrau amplia o salto entre níveis de volume gravados.',rx,captionY,pw,12,steel,2);
+ stairs.push([rx+pw,py(level(prev))]);
+ path(curve,ref,2*scale);
+ ctx.save();ctx.translate(rx-x,0);path(curve,ref,2*scale);ctx.restore();
+ for(let i=0;i<samples;i++){
+  const u=x+pw*i/intervals,t=py(wave(i/intervals));
+  line(u,y,u,bottom,mint+'33');
+  line(u,py(.5),u,t,mint+'bb',2*scale);
+  const r=min(4.6*scale,pw/intervals*.34);
+  dot(u,t,r+scale,paper);dot(u,t,r,mint);
+ }
+ if(sample>=0)mark(x+pw*sample/intervals,py(value),mint);
+ path(stairs,copper,3*scale);
+ if(step>=0&&!v.keySweep)mark(clamp(mx,rx,rx+pw),py(value),copper);
+ const captionY=yy(portrait?.896:.93);
+ const legend=(frequency?tr('Exemplo')+' · '+frequency+' kHz':tr('Sinal estimado'))+' · '+period;
+ const legendWidth=min(w*.33,265*scale);
+ if(!portrait&&!band){
+  line(x+w/2-legendWidth/2,yy(-.125),x+w/2-legendWidth/2+18*scale,yy(-.125),ref,2*scale);
+  text(legend,x+w/2+10*scale,yy(-.125),12,ref,'center',legendWidth-22*scale,mono,500,false);
+ }
+ if(frequency&&!active&&!v.toneLens.locked&&!a.reducedMotion){
+  const i=min(samples-1,Math.floor(scan*samples)),u=i/intervals;
+  mark(x+pw*u,py(wave(u)),mint);
+  const tx=rx+pw*u;
+  line(tx,py(wave(u)),tx,py(level(quantize(u))),ice,2*scale);
+  mark(tx,py(level(quantize(u))),copper);
+ }
+ if(band)return;
+ paragraph('Cada ponto é uma medição da onda no tempo.',x,captionY,pw,12,mint,2,4);
+ paragraph('Cada degrau amplia o salto entre níveis de volume gravados.',rx,captionY,pw,12,copper,2,5);
 }
 function info(){
  if(canHear&&!v.insert?.connected)setFx({});
@@ -2287,7 +3319,6 @@ function info(){
   rack.prepare().then(()=>{if(v.insert?.rack===rack)v.prepared=v.dirty=true;},
    ()=>{if(v.insert?.rack===rack)v.failed=v.dirty=true;});
  }
- const khz=n=>number(n/1000,n%1000?1:0)+' kHz';
  const yy=t=>sky+viewH*t;
  const bw=min(width*.48,203*scale);
  if(!v.qualityDetail){
@@ -2298,43 +3329,12 @@ function info(){
   const label=file?meta.format||tr('Sinal da faixa'):tr('Sinal recebido');
   text(name,left,yy(.045),tall?18:23,ice,'left',width*.69,headingFont,600,false);
   text(label,right,yy(.045),16,mint,'right',width*.29,mono,600,false);
-  const mid=yy(.267),amp=viewH*.14;
-  line(left,mid,right,mid,dim);
   if(rows.length){
-   const origin=file?0:rows[0].start,span=file?duration:q.end-origin;
-   const count=min(rows.length,max(1,round(width/(2*scale))));
-   let shape=v.trackShape;
-   if(shape?.last!==rows.at(-1)||shape.count!==count||shape.width!==width||shape.amp!==amp||shape.mid!==mid){
-    const peaks=new Float32Array(count),powers=new Float32Array(count);
-    let peak=0;
-    for(const row of rows){
-     const i=clamp(Math.floor((row.start-origin)/span*count),0,count-1);
-     peak=max(peak,row.peak);
-     peaks[i]=max(peaks[i],row.peak);powers[i]=max(powers[i],row.power);
-    }
-    const paths=[peaks,powers].map((values,k)=>{
-     const path=new Path2D();
-     for(let i=0;i<count;i++){
-      const u=left+width*(i+.5)/count,h=amp*(k?Math.sqrt(values[i]):values[i])/max(1,peak);
-      path.moveTo(u,mid-h);path.lineTo(u,mid+h);
-     }
-     return path;
-    });
-    shape=v.trackShape={last:rows.at(-1),count,width,amp,mid,paths,peak};
-   }
-   const px=left+width*clamp((at-origin)/span);
-   ctx.save();ctx.lineWidth=width/count*.78;
-   for(const past of [false,true]){
-    if(past){ctx.beginPath();ctx.rect(left,mid-amp,px-left,2*amp);ctx.clip();}
-    ctx.strokeStyle=past?'#3d988e':'#345367';ctx.stroke(shape.paths[0]);
-    ctx.strokeStyle=past?mint:blue;ctx.stroke(shape.paths[1]);
-   }
-   ctx.restore();
-   line(px,mid-amp,px,mid+amp,copper,1.7*scale);dot(px,mid-amp,3*scale,copper);
-   text(clock(at,true),left,yy(.46),13,copper,'left',width*.24,mono);
-   text(file?clock(duration,true):tr('agora'),right,yy(.46),13,steel,'right',width*.24,mono);
-   const peak=shape.peak?num(db(shape.peak**2),1,6)+' dBFS':'—';
-   text(tr(file&&q.complete?'Pico da faixa':'Pico')+'  '+peak,W/2,yy(.46),13,ice,'center',width*.5);
+   const lens=toneLens(left,width,t=>yy(.039+t*1.19),blue,true);
+   text(clock(lens.t,true)+' · '+peakLabel(lens.hz),left,yy(.477),13,mint,'left',width*.42,mono);
+   const levels=lens.levels;
+   text(levels?'Os degraus mostram os níveis disponíveis.':'Os pontos marcam as capturas do sinal.',right,yy(.477),13,levels?copper:mint,'right',width*.57,undefined,550,false);
+   if(!portrait)text(tr('Pico')+' · '+(v.trackShape.peak?num(db(v.trackShape.peak**2),1,6)+' dBFS':'—'),left+width*.37,yy(.477),12,steel,'center',width*.2,mono);
   }else text(v.status||'Aguardando áudio',W/2,yy(.23),16,steel,'center',width);
   const fields=[
    [meta.rate?'Amostragem':'Sinal recebido',meta.rate?khz(meta.rate):q?khz(q.rate):'—','rate'],
@@ -2352,7 +3352,7 @@ function info(){
   const hint=!fx.bypass&&(fx.rate||fx.bits)?[fx.rate?khz(fx.rate):'',fx.bits?fx.bits+' bit':''].filter(Boolean).join(' · '):
    !meta.rate&&file?tr('Dados da fonte indisponíveis'):meta.channels?tr(meta.channels===1?'Um canal':'Dois canais'):'';
   text(hint,left,yy(.92),13,steel,'left',width-bw-6*scale);
-  button('qualityDetail','Amostras e bits',right-bw,yy(.92),bw,()=>{v.qualityDetail=true;v.ignoreHover=true;v.focus=-1;v.dirty=true;},true);
+  button('qualityDetail','Amostras e bits',right-bw,yy(.92),bw,()=>{v.exampleKhz=0;v.qualityDetail=true;v.ignoreHover=true;v.focus=-1;v.dirty=true;},true);
   v.readout=[name,label,...fields.map(([key,val])=>tr(key)+' '+val)].join(' · ');
   if(changed())soundActions();
   else offerExample(left,base,bw);
@@ -2360,16 +3360,26 @@ function info(){
  }
  const playerRate=rack?.rate||q?.rate||48000;
  const selections=[['rate',[0,24000,8000].filter(n=>n<playerRate)],['bits',[0,16,8]]];
- const controlGap=min(48*scale,viewH*.087);
- button('qualityBack','← '+tr('Voltar à faixa'),left,yy(.046),bw,()=>{v.qualityDetail=false;v.focus=-1;v.dirty=true;});
+ const plotWidth=width*(portrait?.475:.467);
+ button('qualityBack','← '+tr('Voltar à faixa'),left,yy(.046),bw,()=>{v.qualityDetail=false;v.focus=-1;releaseLens();});
+ const frequencies=[0,1,2,3];
+ const selectorWidth=min(plotWidth,300*scale),tonesW=selectorWidth*.75;
+ const labelY=yy(.046)-min(21*scale,viewH*.046+8*scale),labelX=right-tonesW/2;
+ const gap=min(tonesW*.31,34*scale);
+ text('Exemplos',labelX,labelY,11,'#a6cfff','center',gap*2-6*scale,undefined,600,false);
+ for(const dir of [-1,1])line(labelX+dir*gap,labelY,labelX+dir*(tonesW/2-4*scale),labelY,'#456373');
+ strip(frequencies.map(k=>k?k+' kHz':tr('Faixa')),right-selectorWidth,yy(.046),selectorWidth,frequencies.indexOf(v.exampleKhz||0),i=>{
+  v.exampleKhz=frequencies[i];v.keySweep=null;v.dirty=true;
+ },'exampleHz',min(44*scale,viewH*.17),'#a6cfff');
+ for(let i=1;i<=3;i++)actions.at(i-4).label=tr('Exemplo')+' · '+i+' kHz';
  const active={...fx};
  if(v.prepared&&rack){
   for(let j=0;j<2;j++){
    const [key,values]=selections[j];
-   const y=yy(.935)-(1-j)*controlGap;
-   strip(values.map(n=>n?j?n+' bit':khz(n):j?'Float32':tr('Player')),left,y,width,values.indexOf(fx[key]),i=>{
+   const start=j?right-plotWidth:left;
+   strip(values.map(n=>n?j?n+' bit':khz(n):j?'Float32':tr('Player')),start,yy(.925),plotWidth,values.indexOf(fx[key]),i=>{
     setFx({[key]:values[i]});v.ignoreHover=true;
-   },key,controlGap);
+   },key,min(44*scale,viewH*.16),j?copper:mint);
    for(let i=0;i<values.length;i++){
     const target=actions[actions.length-values.length+i];
     if(!overGuide&&target.hit(mx,my)){
@@ -2380,8 +3390,8 @@ function info(){
   }
  }else if(rack)text(v.failed?'Conversão indisponível':'Preparando áudio…',left,yy(.91),13,steel);
  const rate=active.rate||playerRate,bits=active.bits||32;
- qualityPlots(left,width,t=>yy(.122+t*.782),rate,bits,playerRate,khz);
- v.readout=[tr('Amostras e bits'),khz(rate),bits+' bit'].join(' · ');
+ qualityPlots(left,width,plotWidth,t=>yy(.14+t*.75),rate,bits);
+ v.readout=[tr('Amostras e bits'),v.exampleKhz?tr('Exemplo')+' · '+v.exampleKhz+' kHz':tr('Faixa'),khz(rate),bits+' bit'].join(' · ');
  soundActions();
 }
 if(v.pendingStereo){
@@ -2391,108 +3401,459 @@ if(v.pendingStereo){
   v.pendingStereo=null;currentFrame();listen(pending.mode);
  }
 }
-ctx.save();rect(0,0,W,H,paper);
-const grad=ctx.createRadialGradient(W*.48,H*.48,0,W*.48,H*.48,W*.61);
-grad.addColorStop(0,'#112632');grad.addColorStop(1,paper);rect(0,0,W,H,grad);
-const helpW=max(27,30*scale),helpX=left+min((portrait?106:116)*scale,width*.255);
-text(v.help?'Ajuda':'Reprise',left,header,portrait?22:28,ice,'left',helpX-left-5*scale,headingFont,600);
-button('help',v.help?'×':'?',helpX,header,helpW,()=>{
- v.help=!v.help;v.guide.pin=null;v.guide.keyboard=false;
- if(v.help){v.hoverLane=v.speakerHover=null;v.insert?.rack.monitor(speakerModes[v.speaker]??v.monitor??null,!!v.insert?.rack.comparing);}
-},v.help);
-const sourceLeft=helpX+helpW+13*scale,shortSummary=!portrait&&height<315;
-const name=(q?.origin==='live'?tr(v.label):player?.currentTrack?.name||v.label?.split(' · ').map(tr).join(' · ')||'PCM').toLocaleUpperCase(language);
-if(!portrait&&!shortSummary)text(name,sourceLeft,header,11,steel,'left',right-sourceLeft-140*scale,mono,600,false);
-const opening=v.page==='intro';
-v.introStart??=now;
-if(!shortSummary&&changed()&&(v.page==='anatomy'||opening))
- button('restore','Zerar áudio',right-102*scale,header,102*scale,resetFx);
-const currentTab=()=>tabs.findIndex(([id,,scene])=>v.page==='anatomy'?scene===(v.doc?.scene??0):v.page===id);
-const navIndex=currentTab(),weights=[1.56,1.04,.91,.99,.7,1.55,.86,1.04];
-for(let j=0;j<tabs.length;j++){
- const [id,title,scene]=tabs[j],selected=j===navIndex;
- const start=portrait&&j>=4?4:0;
- const sum=end=>weights.slice(start,end).reduce((s,n)=>s+n,0);
- const dx=width/sum(portrait?start+4:8),x=left+dx*sum(j),w=weights[j]*dx;
- const y=navY+(start?navH:0),hot=mouse.inside&&mx>=x&&mx<x+w&&abs(my-y)<navH/2;
- rect(x,y-navH/2,w,navH-1,selected?'#17433f':hot?'#1d3740':'#10232e');
- if(selected)rect(x,y+navH/2-3*scale,w,2.5*scale,mint);
- text(title,x+w*.5,y,portrait?12:14,selected?mint:hot?ice:'#b4cbd2','center',w-8,undefined,650,true,({intro:'shader',info:'rate'})[id]);
- action(id,x,y-navH/2,w,navH,()=>activateTab(id,scene));
- Object.assign(actions.at(-1),{label:title,active:selected});
+ctx.save();
+// Snapshot only on a change of view. An interruption starts from the
+// visible composite, without running two sets of audio or canvas controls.
+const panel=v.page==='anatomy'?'chapter'+(v.doc?.scene??v.initialScene):
+ v.page==='info'&&v.qualityDetail?'samples':v.page==='studio'?'studio/'+v.studioView:v.page;
+const layout=[W,H,sky,bottom,language,ctx.canvas.width,ctx.canvas.height].join('/');
+if(thumb||a.reducedMotion||v.layout!==layout||v.help||window.visualTransition?.active){
+ v.fade=null;
+}else if(v.panel&&v.panel!==panel){
+ const y=navY+navH*(navRows-.5)+1,h=bottom-y;
+ if(h>0){
+  const src=ctx.canvas,d=min(src.width/W,1920/W,1080/h);
+  const image=document.createElement('canvas');
+  image.width=max(1,round(W*d));image.height=max(1,round(h*d));
+  image.getContext('2d').drawImage(src,0,y*src.height/H,src.width,h*src.height/H,0,0,image.width,image.height);
+  v.fade={image,y,h,start:now};
+ }
 }
-// All three views follow the same measured hop, including after a seek.
-function introduction(f){
- const h=base-sky,stack=tall&&h>244,small=h<256;
- const row=f?.rows?.at(-1);
- const titles=['Onda','FFT','Shader'];
- const stories=['A onda mostra o sinal da música neste instante.','A FFT mede a energia de cada frequência da música.',
-  'O relevo guarda os últimos cinco segundos do espectro.'];
- const w=stack?width:width*.284,step=width*.358;
- const ph=h*(stack?(h<460?.141:.159):small?.35:.46);
- const x=i=>left+(stack?0:step*i),y=i=>sky+h*(stack?.136+i*.298:small?.23:.217);
- const heading=stack?name:'Do som ao shader';
- text(heading,left,sky+h*.026,stack?13:small?17:24,ice,'left',width*.71,headingFont,600,!stack,'shader');
- text(row?clock(row.end,true):'—',right,sky+h*.026,13,mint,'right',width*.26,mono,600,false);
- for(let i=0;i<3;i++){
-  const u=x(i),top=y(i),labelY=top-h*(stack?.043:.078),color=hues[i];
-  const label=i===1?'FFT · '+tr('Transformada rápida de Fourier'):titles[i];
-  text(label,u,labelY,stack?14:small?13:16,color,'left',w*(i===1?.72:.56),headingFont,600,true,['wave','fft','shader'][i]);
-  const tag=i===0&&row?number(row.seconds*1000,1)+' ms':i===1&&row?.peakHz?round(row.peakHz)+' Hz':i===2?'5 s':'';
-  if(tag)text(tag,u+w,labelY,11.5,steel,'right',w*.265,mono,500,false);
-  if(!stack&&i<2)arrow(u+w+width*.014,top+ph*.5,x(i+1)-width*.014,top+ph*.5,steel);
-  if(row&&i===0){
-   const wave=row.wave,mid=top+ph/2;
-   line(u,mid,u+w,mid,'#345160');
-   if(wave){
-    ctx.beginPath();
-    for(let j=0;j<wave.length;j++)ctx.lineTo(u+j*w/(wave.length-1||1),mid-wave[j]*ph/265);
-    ctx.strokeStyle=mint;ctx.lineWidth=max(1,1.5*scale);ctx.stroke();
-    ctx.lineTo(u+w,mid);ctx.lineTo(u,mid);ctx.closePath();ctx.fillStyle=mint+'26';ctx.fill();
+v.panel=panel;v.layout=layout;
+if(v.fade&&now-v.fade.start>=220)v.fade=null;
+if(!v.fade&&v.doc)v.doc.outgoing=null;
+const rideOnly=v.page==='route'&&loaded&&v.routeFull;
+const helpW=max(27,30*scale),helpX=titleLeft+min((portrait?194:202)*scale,(right-titleLeft)*(inline?.216:.61));
+const grad=ctx.createRadialGradient(W*.48,H*.48,0,W*.48,H*.48,W*.61);
+grad.addColorStop(0,'#112632');grad.addColorStop(1,paper);
+if(!rideOnly){
+ rect(0,0,W,H,grad);
+ const brand=window.PutsI18n?.t('Por Dentro do Som')||'Por Dentro do Som';
+ text(v.help?'Ajuda':brand,titleLeft,header,portrait?19:20,ice,'left',helpX-titleLeft-9*scale,headingFont,600,false);
+ button('help',v.help?'×':'?',helpX,header,helpW,()=>{
+  v.help=!v.help;v.guide.pin=null;v.guide.keyboard=false;v.ignoreHover=true;v.introKey=null;
+  if(v.help){v.hoverLane=v.speakerHover=null;v.insert?.rack.monitor(speakerModes[v.speaker]??v.monitor??null,!!v.insert?.rack.comparing);}
+ },v.help);
+}
+const sourceLeft=helpX+helpW+10*scale;
+const name=(q?.origin==='live'?tr(v.label):player?.currentTrack?.name||v.label?.split(' · ').map(tr).join(' · ')||'PCM').toLocaleUpperCase(language);
+
+const opening=v.page==='intro';
+let introFFT;
+if(opening){v.speakerHover=null;v.waveComparison=null;}
+v.introStart??=now;
+const restore=!shortSummary&&changed()&&(v.page==='anatomy'||opening);
+// Keep the tab targets stationary when switching between short landscape views.
+const actionSpace=shortSummary?min(96,width*.333*.47)+6*scale:restore?112*scale:0;
+const navLeft=inline?sourceLeft:left,navRight=inline?headerEnd-actionSpace:right;
+if(restore)button('restore','Zerar áudio',headerEnd-102*scale,header,102*scale,resetFx);
+if(!rideOnly&&!inline&&!portrait&&!shortSummary&&(v.url||loaded))
+ text(name,sourceLeft,header,11,steel,'left',headerEnd-sourceLeft-(restore?112*scale:0),mono,600,false);
+const currentTab=()=>tabs.findIndex(([id,,scene])=>v.page==='anatomy'?scene===(v.doc?.scene??0):v.page===id);
+const navIndex=currentTab(),weights=[1.56,1.04,.85,.72,.99,.65,1.55,.86,1.04];
+const tabLight=highlight('tabs',navIndex,tabs.length);
+if(!rideOnly)for(let j=0;j<tabs.length;j++){
+ const [id,title,scene]=tabs[j],selected=j===navIndex;
+ const start=portrait&&j>=5?5:0;
+ const sum=end=>weights.slice(start,end).reduce((s,n)=>s+n,0);
+ const dx=(navRight-navLeft)/sum(portrait&&!start?5:tabs.length),x=navLeft+dx*sum(j),w=weights[j]*dx;
+ const y=navY+(start?navH:0),hot=!touch&&mouse.inside&&mx>=x&&mx<x+w&&abs(my-y)<navH/2;
+ if(selected||tabLight[j]||hot){
+  const strength=(selected?.62:0)+.38*tabLight[j];
+  ctx.save();ctx.globalAlpha*=hot?1:strength;
+  ctx.beginPath();ctx.roundRect(x+1,y-navH/2,w-2,navH-2,min(7*scale,navH*.22));
+  ctx.fillStyle=selected||!hot?'#233647':'#152c3a';ctx.fill();
+  const half=w*.34*strength;
+  rect(x+w*.5-half,y+navH*.5-2.5*scale,half*2,2*scale,ice);
+  ctx.restore();
+ }
+ text(title,x+w*.5,y,portrait?12:13,selected||hot?ice:'#b4cbd2','center',w-8,undefined,selected?650:500,v.help||hot,({intro:'shader',info:'rate',route:'route'})[id]);
+ action(id,x,y-navH/2,w,navH,()=>activateTab(id,scene));
+ Object.assign(actions.at(-1),{label:title,active:selected,radius:min(7*scale,navH*.22),
+  mark:{x:x+1,y:y-navH/2,w:w-2,h:navH-2}});
+}
+// A single selection drives all three panels. A hover never overwrites
+// a pinned choice, and the automatic cue never enters the audio path.
+function listenMark(x,y,r,ink,on){
+ ctx.save();ctx.translate(x,y);ctx.scale(r,r);ctx.strokeStyle=ctx.fillStyle=ink;
+ ctx.lineCap='round';ctx.lineJoin='round';ctx.lineWidth=.15;
+ ctx.beginPath();ctx.moveTo(-.86,-.29);ctx.lineTo(-.49,-.29);ctx.lineTo(-.02,-.7);ctx.lineTo(-.02,.7);
+ ctx.lineTo(-.49,.29);ctx.lineTo(-.86,.29);ctx.closePath();if(on)ctx.fill();else ctx.stroke();
+ for(const d of [.52,.89]){ctx.beginPath();ctx.arc(-.03,0,d,-.73,.73);ctx.stroke();}
+ ctx.restore();
+}
+// A new focus starts at the currently visible blend, including when
+// someone moves across several bands before the previous fade finishes.
+function introLight(band){
+ const light=v.introLight??={mask:new Float32Array(B*4),from:new Float32Array(B*4),
+  target:new Float32Array(B*4),amount:0,revision:0,at:-Infinity};
+ if(band?.lo!==light.lo||band?.hi!==light.hi){
+  light.previous=light.marker;
+  light.marker=band?{position:clamp(log2(Math.sqrt(band.lo*band.hi)/32)/9),ink:bandInk(band)}:null;
+  light.lo=band?.lo;light.hi=band?.hi;
+  light.from.set(light.mask);light.target.fill(0);
+  light.start=light.amount;light.at=now;
+  if(band){
+   const color=bandInk(band);
+   const rgb=[1,3,5].map(i=>parseInt(color.slice(i,i+2),16)/255);
+   for(let i=0;i<B;i++)if(freq(i+.5)>=band.lo&&freq(i+.5)<band.hi){
+    light.target.set(rgb,4*i);light.target[4*i+3]=1;
    }
-  }else if(row&&i===1){
-   const dx=w/B;
-   for(const {from,to} of v.groups){
-    let power=0;
-    for(let j=from;j<to;j++)power+=row.bands[j];
-    const bar=ph*clamp((db(power)+78)/72);
-    rect(u+from*dx,top+ph-bar,max(1,dx*(to-from)*.86),bar,hues[freq(from)<250?0:from<48?1:2]);
-   }
-   line(u,top+ph,u+w,top+ph,dim);
-  }else if(row){
-   const plate=v.gl.mountains(f,round(w*1.25),round(ph*1.25),{octaves:1,linear:0},78,{lo:0.1,hi:1},v.ranges);
-   ctx.drawImage(plate,u,top,w,ph);
-  }else line(u,top+ph/2,u+w,top+ph/2,dim);
-  const captionY=top+ph+h*(stack?.031:.077);
-  const beside=stack&&i===1;
-  paragraph(stories[i],u,captionY,w*(beside?.745:1),stack?max(13,11/scale):13,'#b4cdd4',h<320?1:2);
-  if(i===1){
-   const wiki=language==='pt-BR'?'https://pt.wikipedia.org/wiki/Transformada_r%C3%A1pida_de_Fourier':
-    'https://en.wikipedia.org/wiki/Fast_Fourier_transform';
-   const ww=min(110*scale,w*(beside?.235:.6)),wx=beside?right-ww:u;
-   const wy=beside?captionY:sky+h*.913,hitH=min(32*scale,h*.10);
-   text('Wikipédia ↗',beside?right:wx,wy,12,mint,beside?'right':'left',ww,undefined,600,false);
-   action('fftWiki',wx,wy-hitH/2,ww,hitH,()=>window.open(wiki,'_blank','noopener,noreferrer'));
-   Object.assign(actions.at(-1),{label:'Wikipédia ↗',href:wiki});
   }
  }
- const bw=min(width*.42,164*scale),showPlay=(!canHear&&v.url)||(canHear&&player.isMuted);
- const gap=8*scale;
- if(showPlay)offerExample(W/2-gap/2-bw,base,bw);
- button('skipIntro','Explorar →',showPlay?W/2+gap/2:W/2-bw/2,base,bw,()=>activateTab('chapter0',0),true);
- v.readout=[tr('Transformada rápida de Fourier'),...stories.map(tr)].join(' ');
-}
-if(v.page==='info')info();
-else if(v.page==='studio')studio();
-else{
- const f=loaded&&currentFrame();
- if(loaded&&v.page==='stats')statisticsPanel(f);
- else if(opening)introduction(f);
- else if(f)anatomy(f);
- else{
-  line(left,H*.5,right,H*.5,'#28434a');
-  text(v.status||'Aguardando áudio',W/2,H*.5-28*scale,16,mint,'center');
+ if(light.at!==-Infinity){
+  const duration=band?205:265;
+  const t=light.blend=a.reducedMotion?1:easeScale(clamp((now-light.at)/duration));
+  light.amount=light.start+((band?1:0)-light.start)*t;
+  for(let i=0;i<light.mask.length;i++)light.mask[i]=light.from[i]+(light.target[i]-light.from[i])*t;
+  light.revision++;
+  if(t<1)v.animateUntil=max(v.animateUntil||0,light.at+duration+20);
+  else{light.at=-Infinity;light.previous=null;}
  }
+ return light;
+}
+// Same signed peak reduction as the idle waveform. Opposite channels
+// stay visible and the player keeps its original channel routing.
+function tracePeaks(channels,out){
+ const [left,right]=channels;
+ for(let i=0;i<out.length;i++){
+  let peak=0;
+  for(let j=8*i;j<8*i+8;j++){
+   const s=abs(left[j])>=abs(right[j])?left[j]:right[j];
+   if(abs(s)>abs(peak))peak=s;
+  }
+  out[i]=peak;
+ }
+}
+function introWave(row,x,y,w,h,band,mode,ink,ready){
+ const samples=ready&&band&&v.insert?.rack?.readWave();
+ const matched=samples&&(mode?samples.mode===mode:!samples.mode&&samples.band?.lo===band.lo&&samples.band.hi===band.hi);
+ v.waveComparison=matched?samples:null;
+ const trace=v.introTrace??={source:new Float32Array(128),filtered:new Float32Array(128),tail:new Float32Array(128)};
+ if(matched){
+  // Fade the previous trace separately. Blending the samples themselves
+  // would draw a signal that was never present at either tap.
+  if(trace.ink&&trace.ink!==ink&&trace.visible&&!a.reducedMotion){
+   trace.tail.set(trace.filtered);trace.prior=trace.ink;trace.at=now;
+  }
+  tracePeaks(samples.source,trace.source);
+  tracePeaks(samples.filtered,trace.filtered);
+  trace.ink=ink;
+ }
+ const mix=speakerMotion('introTrace',matched?1:0).focus;
+ const mid=y+h/2,amp=h*.455;
+ function curve(values,gain){
+  ctx.beginPath();
+  for(let k=0;k<values.length;k++)ctx.lineTo(x+w*k/(values.length-1),mid-clamp(values[k]*gain,-.46*h,.46*h));
+ }
+ line(x,mid,x+w,mid,'#3e5667',1);
+ ctx.save();ctx.lineJoin='round';ctx.lineCap='round';
+ if(row.wave){
+  const g=ctx.createLinearGradient(x,y,x,y+h);
+  g.addColorStop(0,'#def4fc44');g.addColorStop(.5,'#8dbacc12');g.addColorStop(1,'#def4fc44');
+  curve(matched?trace.source:row.wave,matched?amp:amp/127);
+  ctx.globalAlpha*=1-.71*mix;ctx.strokeStyle='#d4ebf5';ctx.lineWidth=max(1,(1.55-.53*mix)*scale);ctx.stroke();
+  ctx.lineTo(x+w,mid);ctx.lineTo(x,mid);ctx.closePath();ctx.fillStyle=g;ctx.fill();
+ }
+ ctx.restore();
+ function filtered(values,tone,alpha){
+  ctx.save();ctx.globalAlpha*=alpha;ctx.lineJoin='round';ctx.lineCap='round';
+  curve(values,amp);
+  ctx.strokeStyle=tone+'24';ctx.lineWidth=7*scale;ctx.stroke();
+  ctx.strokeStyle=tone;ctx.lineWidth=max(1.4,2.15*scale);ctx.stroke();
+  ctx.lineTo(x+w,mid);ctx.lineTo(x,mid);ctx.closePath();ctx.fillStyle=tone+'25';ctx.fill();
+  ctx.restore();
+ }
+ trace.visible=mix>0&&!!trace.ink;
+ if(trace.visible){
+  const t=trace.prior&&!a.reducedMotion?easeScale(clamp((now-trace.at)/145)):1;
+  if(t<1)filtered(trace.tail,trace.prior,(1-t)*mix);
+  else trace.prior=null;
+  filtered(trace.filtered,trace.ink,t*mix);
+ }
+ return trace.visible?mix:0;
+}
+// Cubic links split the input into frequency regions. A short moving
+// highlight follows the selected path; no change to timing or playback.
+function fftLink(x,y,xx,yy,co,focus,mute,phase){
+ const dx=xx-x,dy=yy-y;
+ ctx.save();ctx.lineCap='round';
+ ctx.globalAlpha*=(.45+.43*focus)*(1-.76*mute);
+ ctx.beginPath();ctx.moveTo(x,y);
+ ctx.bezierCurveTo(x+.53*dx,y,xx-.53*dx,yy,xx,yy);
+ ctx.strokeStyle=co;ctx.lineWidth=(1+1.15*focus)*scale;ctx.stroke();
+ if(focus&&!a.reducedMotion){
+  const t=phase,r=1-t;
+  const px=x+dx*(3*r*r*t*.53+3*r*t*t*.47+t*t*t),py=y+dy*easeScale(t);
+  ctx.globalAlpha*=focus*Math.sin(PI*t);
+  glowPoint(px,py,co,2.3*scale);
+ }
+ ctx.restore();
+}
+function introduction(f){
+ const row=f.rows.at(-1),ready=canHear&&!player.isMuted&&player.isPlaying;
+ const showPlay=(!canHear&&v.url)||(canHear&&player.isMuted);
+ const stack=portrait&&height>=340;
+ const avail=base-sky,short=avail<217*scale;
+ const playRoom=showPlay?min(45*scale,avail*.18):0;
+ const compact=!stack&&width<700*ratio;
+ const body=avail-playRoom,w=stack?width:width*(compact?.374:.336);
+ const outer=stack?width:width*(compact?.25:.257);
+ const x=i=>i===0?left:i===1?(W-w)/2:right-outer;
+ const pad=stack?min(12*scale,body*.028):body*(short?.128:.155);
+ const titleGap=stack?min(23*scale,body*.042):min(39*scale,body*.104);
+ const dy=stack?(body-pad)/3:0;
+ const ph=max(8,stack?dy-titleGap-min(39*scale,dy*.255):body-2*pad-titleGap);
+ const top=i=>sky+pad+i*dy+titleGap;
+ const labelY=i=>top(i)-titleGap;
+ const u=x(1),fy=top(1),rx=x(2),ry=top(2),lane=ph/3,baseY=fy+ph;
+ const over=(x,y,w,h)=>mouse.inside&&mx>=x&&mx<x+w&&my>=y&&my<y+h;
+ const canPick=canHoverSpeaker&&!overGuide;
+ const binAtRidge=(px,py)=>{
+  const col=(px-rx)/outer;
+  // The front edge of the relief doubles as a continuous frequency
+  // ruler. Even silent groups have a target, also on touch screens.
+  const front=ry+ph*.935;
+  if(col>=.028&&col<=.858&&abs(py-front)<=min(.18*ph,max(.067*ph,16*ratio)))
+   return {...displayBand(Math.floor(B*(col-.028)/.83)),age:0};
+  const age=v.gl.pick(col,(py-ry)/ph,{},null);
+  if(age==null)return null;
+  return {...displayBand(Math.floor(B*ridgePosition(col,age))),age};
+ };
+ const pin=(choice,id)=>{
+  const old=v.introPin;
+  v.introPin=old&&old.speaker===choice.speaker&&old.from===choice.from?null:{...choice,id};
+  v.ignoreHover=true;v.introKey=null;v.dirty=true;
+  if(!canHear||player.isMuted)enableSound();
+ };
+ introFFT={left:u,right:u+w,top:labelY(1)-10*scale,bottom:baseY};
+ let hover=null;
+ if(canPick&&over(u,fy,w,3*lane))hover={speaker:Math.floor((my-fy)/lane)};
+ else if(canPick&&over(rx,ry,outer,ph)){
+  const ridge=!mouse.moved&&previousBin?.id==='introRidge'?previousBin:binAtRidge(mx,my);
+  if(ridge)hover={...ridge,id:'introRidge'};
+ }
+ if(hover?.from!=null){
+  v.hoverBin=previousBin?.id===hover.id&&previousBin.from===hover.from&&!mouse.moved?previousBin:hover;
+  hover=v.hoverBin;
+ }
+ const choice=hover||v.introKey||v.introPin;
+ const idx=choice?.speaker,band=idx!=null?regions[idx]:choice;
+ const selected=band?frequencyIndex(Math.sqrt(band.lo*band.hi)):null,ink=hues[selected]||ice;
+ const mode=idx==null?null:speakerModes[idx];
+ const audible=ready&&!!band;
+ if(audible){
+  if(mode)v.speakerHover=idx;
+  else audition={key:'bin'+band.from,patch:{band,pitch:null},fixed:choice!==hover};
+ }
+ const powers=[0,0,0];
+ for(let i=0;i<B;i++)powers[frequencyIndex(freq(i+.5))]+=row.bands[i];
+ // Only the first measured attack can demonstrate a relationship.
+ if(choice||v.help||a.reducedMotion){v.introCued=true;v.introDemo=null;}
+ if(ready&&!v.introCued&&now-v.introStart>1000&&row.events&&row.peakHz){
+  v.introCued=true;
+  v.introDemo={at:now,band:displayBand(Math.floor(log2(row.peakHz/32)*8))};
+ }
+ const cue=v.introDemo;
+ const cueTime=cue?(now-cue.at)/820:2;
+ const demo=ready&&!choice&&!v.help&&!a.reducedMotion&&cueTime<1?cue.band:null;
+ const highlight=band||demo,light=introLight(highlight);
+ const lit=demo?frequencyIndex(Math.sqrt(demo.lo*demo.hi)):selected;
+ const phase=(v.doc.motionTime*.78%1+1)%1;
+ describeScale(waveScales);describeScale(axes('→ '+hzScale,'↑ '+levelScale,'↗ '+timeScale));
+ describeScale(axes('→ '+axisLabel('Fase'),'↑ '+levelScale));
+ for(let i=0;i<3;i++){
+  const title=['Onda','FFT','Shader'][i],xx=x(i),yy=labelY(i);
+  text(title,xx,yy,i===1?(stack?18:21):stack?15:17,ice,'left',(i===1?w:outer)*.45,headingFont,600,true,['wave','fft','shader'][i]);
+ }
+ const waveX=x(0),waveY=top(0);
+ const compared=introWave(row,waveX,waveY,outer,ph,band,mode,ink,ready);
+ const foot=i=>top(i)+ph+min(16*scale,stack?dy*.078:body*.075);
+ if(compared){
+  ctx.save();ctx.globalAlpha*=compared;
+  const tone=v.introTrace.ink;
+  line(waveX,foot(0),waveX+outer*.063,foot(0),'#aec5d4',1.1*scale);
+  text('Entrada',waveX+outer*.085,foot(0),11,steel,'left',outer*.33,undefined,500,false);
+  line(waveX+outer*.49,foot(0),waveX+outer*.55,foot(0),tone,1.9*scale);
+  text('Sinal filtrado',waveX+outer*.57,foot(0),11,tone,'left',outer*.43,undefined,600,false);
+  ctx.restore();
+ }else if(over(waveX,waveY,outer,ph)&&!touch||v.help){
+  const t=clamp((mx-waveX)/outer),sx=waveX+outer*t;
+  if(!v.help){
+   const point=row.wave?.[round((row.wave.length-1)*t)]??0;
+   const sy=waveY+ph*(.5-.455*point/127);
+   line(sx,waveY,sx,waveY+ph,'#cee7f45e');line(waveX,sy,sx,sy,'#cee7f45e');
+   dot(sx,sy,3.2*scale,ice);
+   text(number(row.seconds*1000*t,1)+' ms',clamp(sx,waveX+outer*.14,waveX+outer*.86),foot(0),11,ice,'center',outer*.28,mono,600,false);
+  }else text(waveScales,waveX,foot(0),11,steel,'left',outer,undefined,500,false);
+  text('Amplitude',waveX+outer,labelY(0),11.5,steel,'right',outer*.48,undefined,500,false);
+ }else if(band&&!ready){
+  text(tr('Energia')+' · '+num(db(idx==null?readPower(row,band):powers[idx]),1,5)+' dBFS',waveX+outer,labelY(0),11,ink,'right',outer*.68,mono,500,false);
+ }
+ const start=u+w*(compact?.345:.30),span=u+w-start,junction=fy+ph/2;
+ const exit=u+w+(rx-u-w)*.86;
+ const split=waveX+outer+(u-waveX-outer)*.13;
+ if(!stack)line(waveX+outer,junction,split,junction,steel,1.1*scale);
+ for(let k=0;k<3;k++){
+  const y=fy+k*lane,mid=y+lane*.5,cycles=2<<k;
+  const hot=k===lit,pinned=v.introPin?.speaker===k,co=hues[k];
+  const {focus,mute}=speakerMotion('intro'+k,lit==null?0:hot?1:-1);
+  if(!stack){
+   fftLink(split,junction,u-7*scale,mid,co,focus,mute,phase);
+   fftLink(u+w,mid,exit,junction,co,focus,mute,phase);
+  }
+  ctx.save();
+  if(focus){
+   ctx.save();ctx.globalAlpha*=focus;
+   ctx.translate(u+w*.52,mid);ctx.scale(w*.64,lane*.59);
+   const glow=ctx.createRadialGradient(0,0,0,0,0,1);
+   glow.addColorStop(0,co+'2b');glow.addColorStop(.58,co+'13');glow.addColorStop(1,co+'00');
+   rect(-1,-1,2,2,glow);ctx.restore();
+  }
+  if(pinned){
+   ctx.save();ctx.globalAlpha*=.4+.6*focus;
+   line(u-4*scale,mid-lane*.16,u-4*scale,mid+lane*.16,co,2.2*scale);ctx.restore();
+  }
+  const amplitude=lane*.405*clamp((db(powers[k])+78)/72);
+  const steps=max(16,Math.ceil(2*PI*cycles*Math.sqrt(max(1,amplitude*(p.pixelDensity?.()||1)))));
+  const labelColor=speakerLabel(co,mute*.76);
+  text(regions[k].name,u,mid,min(max(14,11*ratio/scale),lane*.54/scale),labelColor,'left',w*(compact?.225:.19),undefined,650,true,speakerModes[k]);
+  if(ready||v.url)listenMark(u+w*(compact?.28:.245),mid,min(max(8.5*scale,7*ratio),w*.04,lane*.24),labelColor,hot&&audible);
+  ctx.globalAlpha*=1-.76*mute;
+  ctx.lineJoin='round';ctx.lineCap='round';
+  ctx.beginPath();
+  for(let j=0;j<=steps;j++){
+   const t=j/steps;
+   const taper=easeScale(clamp(min(t,1-t)*9));
+   ctx.lineTo(start+span*t,mid-amplitude*taper*Math.sin(2*PI*cycles*(t-v.doc.motionTime*.22)));
+  }
+  if(focus>0){
+   ctx.save();ctx.globalAlpha*=focus;
+   ctx.strokeStyle=co+'12';ctx.lineWidth=12*scale;ctx.stroke();
+   ctx.strokeStyle=co+'26';ctx.lineWidth=6*scale;ctx.stroke();
+   ctx.restore();
+  }
+  ctx.strokeStyle=co;ctx.lineWidth=max(1.4,(1.94+focus)*scale);ctx.stroke();
+  ctx.restore();
+  const id='introBand'+k;
+  action(id,u,y,w,lane,()=>pin({speaker:k},id));
+  Object.assign(actions.at(-1),{label:regions[k].name,active:pinned,cue:'point',ink:co});
+ }
+ if(!stack){
+  dot(split,junction,2.45*scale,ice);
+  arrow(exit,junction,rx+outer*.01,junction,'#89a4b1');
+ }
+ const ridgeBand=highlight||{lo:.1,hi:1};
+ const raster=min(1.35,max(1,1250/outer));
+ const plate=v.gl.mountains(f,round(outer*raster),round(ph*raster),{octaves:1,linear:0},78,ridgeBand,v.ranges,v.doc.motionTime,light);
+ ctx.drawImage(plate,rx,ry,outer,ph);
+ const baseline=ry+ph*.935,lo=rx+.028*outer,axis=outer*.83;
+ line(lo,baseline,lo+axis,baseline,'#88a7ba57',scale);
+ if(light.amount){
+  if(light.painted!==light.revision||light.axis!==axis||light.x!==lo){
+   const gradient=ctx.createLinearGradient(lo,0,lo+axis,0);
+   for(let i=0;i<B;i++){
+    const o=4*i,a=light.mask[o+3],s=a>0?255/a:0;
+    gradient.addColorStop((i+.5)/B,'rgba('+round(light.mask[o]*s)+','+round(light.mask[o+1]*s)+','+round(light.mask[o+2]*s)+','+a+')');
+   }
+   light.gradient=gradient;light.axis=axis;light.x=lo;light.painted=light.revision;
+  }
+  line(lo,baseline,lo+axis,baseline,light.gradient,2.8*scale);
+  const mark=(m,alpha)=>{
+   if(!m||!alpha)return;
+   ctx.save();ctx.globalAlpha*=alpha;
+   glowPoint(lo+axis*m.position,baseline,m.ink,3.5*scale);
+   ctx.restore();
+  };
+  mark(light.previous,(1-light.blend)*light.start);
+  mark(light.marker,light.blend);
+ }
+ if(band){
+  const pos=light.marker.position;
+  const age=choice.age??0;
+  const px=rx+outer*(.028+.83*pos*(1-.16*age)+.212*age),py=ry+ph*(.935-.47*age);
+  const fx=rx+outer*(.028+.83*pos),front=ry+ph*.935;
+  line(px,py,fx,front,ink,1.2*scale);
+  if(age>.025){
+   line(rx+outer*.028,py,px,py,ink+'99');
+   text('−'+number(age*5,1)+' s',rx+outer,labelY(2),12,ink,'right',outer*.5,mono,600,false);
+  }
+  if(idx!=null)text(bandLabel(band),clamp(fx,rx+outer*.24,rx+outer*.76),foot(2),11.5,ink,'center',outer*.47,mono,600,false);
+  else{
+   // Read the power of this group at the pointed time, independently of
+   // the present-day solo. No seeking when inspecting an older ridge.
+   const target=f.end-age*5;
+   let j=f.rows.length-1;
+   while(j>0&&f.rows[j].start>target)j--;
+   const dbLabel=number(db(readPower(f.rows[j],band)),1)+' dBFS';
+   text(dbLabel,clamp(fx,rx+outer*.24,rx+outer*.76),foot(2),11.5,ink,'center',outer*.47,mono,600,false);
+  }
+  const label=audible?tr('Ouvindo agora'):tr('Energia');
+  const size=v.introPin?min(w*.32,max(78*ratio,95*scale)):0;
+  text(label+' · '+(idx!=null?tr(regions[idx].name):bandLabel(band)),u,foot(1),11.5,ink,'left',w-size-6*scale,undefined,600,false);
+  if(v.introPin){
+   const xx=u+w-size,yy=foot(1),hh=min(24*scale,1.65*(yy-baseY));
+   const hot=over(xx,baseY,size,2*(yy-baseY));
+   ctx.beginPath();ctx.roundRect(xx,yy-hh/2,size,hh,hh*.45);
+   ctx.fillStyle=hot?'#395268':'#223749';ctx.fill();ctx.strokeStyle=hot?ice:'#607e93';ctx.lineWidth=scale;ctx.stroke();
+   text('× '+tr(audible?'Ouvir tudo':'Soltar seleção'),xx+size/2,yy,11.5,ice,'center',size-9*scale,undefined,600,false);
+   action('introClear',xx,baseY,size,max(34*ratio,yy-baseY+hh*.5),()=>{v.introPin=v.introKey=null;v.ignoreHover=true;});
+   Object.assign(actions.at(-1),{label:'Soltar seleção',mark:{x:xx,y:yy-hh/2,w:size,h:hh}});
+  }
+ }else{
+  text('agora',rx+outer*.87,ry+ph*.97,11,steel,'right',outer*.25,undefined,500,false);
+  if(v.help){
+   text(axes('→ '+axisLabel('Fase'),'↑ '+levelScale),u,foot(1),11,steel,'left',w,undefined,500,false);
+   text(axes('→ '+hzScale,'↑ '+levelScale,'↗ '+timeScale),rx,foot(2),11,steel,'left',outer,undefined,500,false);
+  }
+ }
+ action('introRidge',rx,ry,outer,ph,(px,py)=>{
+  const b=px==null?v.introKey||(v.introPin?.from!=null?v.introPin:displayBand(28)):binAtRidge(px,py);
+  if(b)pin(b,'introRidge');
+ },(px,py)=>px>=rx&&px<=rx+outer&&py>=ry&&py<=ry+ph&&!!binAtRidge(px,py));
+ Object.assign(actions.at(-1),{label:tr('Shader')+' · '+tr('Explorar frequências'),active:v.introPin?.id==='introRidge',cue:'point',ink});
+ if(showPlay){
+  const bw=min(width*.68,182*scale);
+  const playY=stack||short?base:min(base,baseY+max(41*scale,body*.086));
+  offerExample((W-bw)/2,playY,bw);
+ }
+ v.readout=band?bandLabel(band)+' · '+tr(audible?'Ouvindo agora':'Energia'):
+  [tr('A onda mostra o sinal da música neste instante.'),tr('Transformada rápida de Fourier'),tr('O relevo guarda os últimos cinco segundos do espectro.')].join(' ');
+}
+// A decoded preview can precede playback. Live captures have no player
+// element, so their first measured frame is the readiness signal.
+if(v.spectrum&&(v.page!=='anatomy'||v.doc?.scene!==4))dropSpectrum(v);
+const routeReady=loaded&&v.page==='route';
+const frame=loaded&&!routeReady&&currentFrame();
+const activeSource=!v.url||v.media&&canHear&&(player.isPlaying||player.isPaused||v.media===v.activeMedia);
+if(routeReady){
+ RepriseRoute.draw({v,q,at,player,activeSource,reduced:a.reducedMotion,ctx,ui,text,scaleNote,button,action,actions,clock,line,rect,
+   left,right,sky,base,header,titleLeft,scale,headingFont,mono,ice,mint,copper,steel,rtl,mx,my,mouse,touch,overGuide,keyboardFocus:v.focusId});
+}else if(!thumb&&(opening||v.page==='anatomy')&&loaded&&!activeSource&&q.duration){
+ // A stable still of the actual file gives the first gesture a target.
+ const doc=v.doc??={scene:v.initialScene,since:at};
+ if(!doc.still||doc.still.end<min(4.9,q.duration-.05)&&!doc.stillComplete){
+  doc.still=RepriseProfile.anatomy(q,min(5,q.end));
+  doc.stillComplete=q.complete;
+ }
+ if(doc.still){
+  doc.motionTime=doc.still.end;
+  if(opening)introduction(doc.still);
+  else anatomy(doc.still);
+ }else offerExample(left,base,160*scale);
+}else if(!thumb&&(!frame||!activeSource)){
+ const failed=v.status==='Análise indisponível'||v.status==='PCM indisponível';
+ v.readout=failed?v.status:!activeSource&&loaded?tr('Prévia sem som'):tr('Preparando o áudio…');
+ text(v.readout,W/2,(sky+base)/2,21,mint,'center',width,headingFont,600,false);
+ const bw=min(width*.42,164*scale);
+ if(!v.media||canHear)offerExample((W-bw)/2,base,bw);
+}else{
+ v.activeMedia=v.media;
+ if(v.page==='info')info();
+ else if(v.page==='studio')studio();
+ else if(v.page==='stats')statisticsPanel(frame);
+ else if(opening)introduction(frame);
+ else if(frame)anatomy(frame);
 }
 if(v.help&&!thumb){
  // The exit and instructions stay at full contrast. The guide paints its
@@ -2506,11 +3867,12 @@ if(v.focus>=0&&v.focusId)v.focus=actions.findIndex(o=>o.id===v.focusId);
 v.actions=actions;
 const stereoVisible=v.page==='anatomy'&&v.doc?.scene===3&&v.doc.frame?.mix.stereo;
 const rhythmVisible=v.page==='anatomy'&&v.doc?.scene===1;
-if(rhythmVisible){
- const mode=speakerModes[v.speakerHover??v.speaker]??null;
+if(opening||rhythmVisible){
+ const mode=speakerModes[v.speakerHover??(opening?null:v.speaker)]??null;
  if(mode&&canHear&&!player.isMuted&&!v.insert?.connected)setFx({bypass:fx.bypass});
- v.insert?.rack.monitor(mode,false,speakerFade);
-}else if(!stereoVisible&&!v.pendingStereo&&(v.monitor||v.hoverLane||v.insert?.rack.monitorMode||v.insert?.rack.comparing))stopMonitor();
+ const switchingBin=opening&&(v.hoverBin||previousBin);
+ v.insert?.rack.monitor(mode,false,switchingBin ? .025 : speakerFade);
+}else if(!(v.page==='anatomy'&&v.doc?.scene===3&&!v.doc.frame)&&!stereoVisible&&!v.pendingStereo&&(v.monitor||v.hoverLane||v.insert?.rack.monitorMode||v.insert?.rack.comparing))stopMonitor();
 if(stereoVisible){
  const mode=v.hoverLane||v.monitor||null;
  if(mode&&canHear&&!player.isMuted&&!v.insert?.connected)setFx({bypass:fx.bypass});
@@ -2518,39 +3880,54 @@ if(stereoVisible){
 }
 const tapX=(mouse.pressNX??mouse.nx)*W,tapY=(mouse.pressNY??mouse.ny)*H;
 const target=mouse.clicked&&actions.find(o=>o.hit(tapX,tapY));
-if(!thumb&&p.canvas){
- const hover=mouse.inside&&!touch&&actions.find(o=>o.hit(mx,my));
- const hint=mouse.inside&&!touch&&(hover?.id==='help'||v.guide.hit(mx,my)||v.guide.contains(mx,my));
- p.canvas.style.cursor=v.help?(hint?'pointer':'default'):v.drag?.j!=null||/^eq\d$/.test(hover?.id)?'ns-resize':hover||hint?'pointer':'';
-}
 const pinned=v.guide.pin;
 if(mouse.clicked)v.guide.keyboard=false;
-const explainTap=mouse.clicked&&(!touch&&v.guide.contains(tapX,tapY)||target?.id!=='help'&&(pinned||v.help||!target&&touch));
+const insideCard=mouse.clicked&&(!touch||pinned)&&v.guide.contains(tapX,tapY);
+const explainTap=mouse.clicked&&(insideCard||target?.id!=='help'&&(pinned||v.help||!target&&touch));
 if(mouse.clicked&&!explainTap)v.guide.pin=null;
 if(mouse.clicked&&!explainTap)v.guide.dismiss={x:tapX,y:tapY};
 // A chapter label may be much narrower than its touch target.
-const card=v.guide.box;
-const insideCard=pinned&&card&&tapX>=card.x&&tapX<=card.x+card.w&&tapY>=card.y&&tapY<=card.y+card.h;
-const helpStrip=explainTap&&v.help&&!insideCard&&/^(chapter|guide|axis)\d$/.test(target?.id);
+const wideTerm=o=>/^(chapter|guide|range)\d$/.test(o?.id);
+const helpStrip=explainTap&&v.help&&!insideCard&&wideTerm(target);
 const previousHint=v.guide.box?.band;
 if(!thumb&&v.guide.draw(ctx,{
  pointer:!v.drag&&(v.help||v.hoverBand==null)&&(mouse.inside||mouse.clicked),touch,clicked:explainTap,
  x:helpStrip?target.x+target.w/2:mouse.clicked?tapX:mx,y:helpStrip?target.y+target.h/2:mouse.clicked?tapY:my,scale,top:top+4,bottom:bottom-4,left,right,now,
- quiet:a.reducedMotion,help:v.help
+ quiet:a.reducedMotion,help:v.help,avoid:introFFT
 }))v.animateUntil=max(v.animateUntil||0,now+70);
 if(previousHint!==v.guide.box?.band)v.dirty=true;
+if(!thumb&&p.canvas){
+ const inside=mouse.inside&&!touch;
+ const inCard=inside&&v.guide.contains(mx,my);
+ let hover=inside&&actions.find(o=>o.hit(mx,my));
+ if(inCard)hover=v.guide.cardControl(my);
+ else if(inside&&v.help&&hover?.id!=='help'){
+  const term=wideTerm(hover)?v.guide.hit(hover.x+hover.w/2,hover.y+hover.h/2):v.guide.hit(mx,my);
+  hover=term&&v.guide.termControl(term,copper);
+ }else if(v.guide.pin&&hover?.id!=='help')hover=null;
+ else if(hover?.cue==='point'){
+  const term=v.guide.hit(mx,my);
+  if(term)hover=v.guide.termControl(term,hover.ink,hover.id);
+ }
+ const canDragGain=v.drag?v.drag.near:hover?.nearHandle?.(my);
+ const hint=inside&&!inCard&&!v.help&&!hover&&v.guide.hit(mx,my);
+ p.canvas.style.cursor=canDragGain?'ns-resize':hover?'pointer':hint?'help':v.help||inCard?'default':'';
+ v.access?.hover(hover,r,W,H,mouse.pressed||mouse.clicked);
+}
 if(v.focus>=0&&actions[v.focus]&&(!v.help||actions[v.focus].id==='help')){
- const o=actions[v.focus];ctx.strokeStyle=ice;ctx.lineWidth=1.5;ctx.strokeRect(o.x-3,o.y-3,o.w+6,o.h+6);
+ const o=actions[v.focus];
+ ctx.strokeStyle=paper;ctx.lineWidth=3;ctx.strokeRect(o.x-2,o.y-2,o.w+4,o.h+4);
+ ctx.strokeStyle=ice;ctx.lineWidth=1.5;ctx.strokeRect(o.x-3,o.y-3,o.w+6,o.h+6);
 }
 if(mouse.clicked){
- if(v.zoom&&!explainTap&&target&&!/^(guide\d|probe|summaryProbe|releaseProbe|isolate|playExample|axis\d|scaleExample|compareAxis)/.test(target.id))releaseProbe();
+ if(v.zoom&&!explainTap&&target&&!/^(help$|guide\d|probe|summaryProbe|releaseProbe|isolate|playExample|range\d)/.test(target.id))releaseProbe();
  // A new press may share the frame with the previous release.
  finishDrag();
  if(v.guide.follow)v.dirty=true;
  else if(pinned&&target?.id!=='help'){v.dirty=true;}
  else if(target&&!explainTap){
   v.focus=-1;v.focusId=null;
-  if(touch&&!/^eq|^sweep|^probe$|^summaryProbe$/.test(target.id))
+  if(touch&&!/^eq|^sweep|^toneLens$|^probe$|^summaryProbe$/.test(target.id))
    v.touchTarget={id:target.id,x:tapX,y:tapY};
   else target.run(tapX,tapY);
   v.dirty=true;
@@ -2592,6 +3969,15 @@ if(input?.keyboard||accessKey){
   if(delta&&focus&&tabs.some(([id])=>id===focus)){
    const tab=tabs[(navIndex+delta+tabs.length)%tabs.length];
    activateTab(tab[0],tab[2]);v.analytics?.action(tab[0],v);
+  }else if(delta&&opening&&focus==='introRidge'){
+   const b=v.introKey||v.introPin;
+   const i=b?.from==null?28:delta>0?b.to:b.from-1;
+   v.introKey={...displayBand(i),id:focus};v.ignoreHover=true;
+  }else if(delta&&v.page==='route'&&focus==='routePlot'&&v.route?.model.parts.length){
+   RepriseRoute.move(v.route,delta);
+  }else if(delta&&focus==='toneLens'){
+   v.toneLens.locked=true;
+   v.toneLens.seconds=clamp(v.toneLens.seconds+delta*.1,0,v.toneLens.extent);
   }else if(delta&&focus?.startsWith('sweep')){
    const last=actions[v.focus].count-1;
    const index=v.keySweep?.id===focus?v.keySweep.index:delta>0?-1:last+1;
@@ -2600,13 +3986,17 @@ if(input?.keyboard||accessKey){
    const mode=intervals[clamp(intervals.indexOf(v.windowMode)+delta,0,2)];
    selectWindow(mode);v.analytics?.action(mode==='total'?'windowTotal':'window'+mode,v);
   }
-  else if(delta&&v.page==='studio'&&canHear){
+  else if(delta&&v.page==='studio'&&focus?.startsWith('ioBand')){
+   v.eqIndex=clamp(+focus.at(-1)+delta,0,bands.length-1);
+   v.focusId='ioBand'+v.eqIndex;v.focus=actions.findIndex(o=>o.id===v.focusId);
+   v.dirty=true;
+  }else if(delta&&v.page==='studio'&&canHear&&actions.some(o=>o.id==='eq0')&&(!focus||/^eq\d$/.test(focus))){
    const j=focus?.startsWith('eq')?+focus.slice(2):v.eqIndex??5;
    changeEq(j,clamp(fx.eq[j]+delta,-12,12));v.analytics?.action('eq'+j,v);
   }else if(delta&&(opening||v.page==='anatomy')&&v.doc){
    if(!opening&&v.doc.scene===0&&(focus==='probe'||focus==='summaryProbe'||v.probe?.locked&&!focus?.startsWith('chapter'))){
     const probe=v.probe;
-    probeBin(probe?(delta>0?probe.to:probe.from-1):28,true);
+    lockProbe(probe?(delta>0?probe.to:probe.from-1):28);
     v.analytics?.action('probe',v);
    }else if(v.doc.scene===3&&focus?.startsWith('lane1')){
     const ix=v.stereoPoint?.index??28;
@@ -2620,10 +4010,18 @@ if(input?.keyboard||accessKey){
   }
  }
  if(esc){
-  if(v.guide.pin||v.help){v.guide.pin=null;v.guide.keyboard=v.help=false;v.guide.dismiss={x:mx,y:my};}
+  if(v.guide.pin||v.help){v.guide.pin=null;v.guide.keyboard=v.help=false;v.ignoreHover=true;v.guide.dismiss={x:mx,y:my};}
+  else if(opening&&(v.introKey||v.introPin||v.hoverBin||v.speakerHover!=null)){
+   v.introKey=v.introPin=v.hoverBin=v.speakerHover=audition=null;v.ignoreHover=true;
+  }
+  else if(v.hoverBin){audition=v.hoverBin=null;v.ignoreHover=true;if(!v.probe?.locked)v.probe=null;}
   else if(v.monitor||v.hoverLane||v.stereoPoint||v.speaker!=null||v.speakerHover!=null){stopMonitor();v.ignoreHover=true;}
   else if(v.zoom||v.probe||fx.band)releaseProbe();
+  else if(v.page==='studio'&&v.studioView!=='profiles')studioView('profiles');
+  else if(v.page==='info'&&v.toneLens?.locked)releaseLens();
   else if(v.page==='info'&&v.qualityDetail){v.qualityDetail=false;v.focus=-1;}
+  else if(rideOnly){v.routeFull=false;v.ignoreHover=true;}
+  else if(v.page==='route'&&v.route&&RepriseRoute.escape?.(v.route,mx,my))v.dirty=true;
   else if(opening)activateTab('chapter0',0);
   else if(v.page!=='anatomy')page('anatomy');
   else if(changed())resetFx();
@@ -2631,10 +4029,12 @@ if(input?.keyboard||accessKey){
  }
  if(up||down||delta||pressed('Enter')||pressed('Escape'))v.dirty=true;
 }
-if(!v.help&&!mouse.clicked&&audition&&canHear){
+if(audition&&canHear&&(!v.help&&!mouse.clicked&&!v.ignoreHover||audition.fixed&&v.page==='intro')){
  if(!v.insert?.connected)setFx({});
  if(v.insert&&v.preview!==audition.key){
-  v.insert.rack.apply({...fx,bypass:false,...audition.patch});v.preview=audition.key;
+  // Echo tails and Studio filters must not obscure a temporary band.
+  const base=audition.patch.band?RepriseAudio.fresh():fx;
+  v.insert.rack.apply({...base,bypass:false,...audition.patch});v.preview=audition.key;
  }
 }else if(v.preview){
  if(v.insert?.connected)v.insert.rack.apply(fx);
@@ -2647,6 +4047,17 @@ if(sweepPoint!==v.sweep){
  else v.insert?.rack.sweep();
 }
 if(v.sweep?.playing&&v.sweep.until<=now){v.insert?.rack.sweep();v.sweep.playing=false;}
+// Separate the two sets of lettering, retaining light through the handoff.
+// The destination already handles input, even during a fast second tap.
+if(v.fade){
+ const {image,y,h,start}=v.fade,elapsed=now-start;
+ const outgoing=elapsed<65;
+ ctx.save();
+ if(outgoing)ctx.drawImage(image,0,y,W,h);
+ ctx.globalAlpha*=.71*(outgoing?easeScale(elapsed/65):1-easeScale((elapsed-65)/155));
+ rect(0,y,W,h,grad);ctx.restore();
+ v.animateUntil=max(v.animateUntil||0,start+255);
+}
 v.access?.sync(now);
 v.analytics?.frame(v,a);
 ctx.restore();

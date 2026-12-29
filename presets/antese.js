@@ -17,7 +17,7 @@ if(s.anteseNumbers?.lang!==lang){
  s.anteseNumbers={lang,format,grouped:new Intl.NumberFormat(lang)};
 }
 const {format,grouped}=s.anteseNumbers;
-const fmt=(n,d=1)=>Number.isFinite(n)?format[d].format(n).replace(/[\u061c\u200e\u200f]/g,'').replace('-','−'):n===-Infinity?'−∞':'—';
+const fmt=(n,d=1)=>Number.isFinite(n)?format[d].format(n<=0&&n>-.5*10**-d?0:n).replace(/[\u061c\u200e\u200f]/g,'').replace('-','−'):n===-Infinity?'−∞':'—';
 const indexText=n=>n<10?fmt(0,0)+fmt(n,0):fmt(n,0);
 const binText=j=>j===0?'< '+fmt(-90,0):j===31?'≥ '+fmt(0,0):'['+fmt(3*j-93,0)+', '+fmt(3*j-90,0)+')';
 const dbScale=()=>['≤ '+fmt(-90,0),fmt(-60,0),fmt(-30,0),'≥ '+fmt(0,0)];
@@ -247,6 +247,8 @@ v.playhead=newest?.center;
 if(v.turn&&(v.clock-v.turn.start>=foldSeconds||calm))v.turn=null;
 const view=v.held??live,frames=view.frames,N=frames.length,last=frames.at(-1);
 const e=view.edges??[],K=max(0,e.length-1),fs=view.sampleRate||48000,hop=512/fs;
+// Keep neighbouring FFT hops distinguishable, including high-rate PCM.
+const frameTime=t=>fmt(t,hop<.01?3:2);
 const center=view.latestCenterSample??last?.center??0,now=center/fs;
 const current=!!last&&last.center===center;
 const span=view.seconds??seconds,origin=now+hop-span,duration=N*hop,range=N?now-frames[0].t+hop:0;
@@ -526,14 +528,14 @@ function sessionRows(d){
  return [
   ['Tempo analisado',d.seconds,'s',2,'Soma das durações de PCM válido, inclusive silêncio.'],
   ['Amplitude máxima',d.peak,'',3,'Maior módulo de uma amostra, em qualquer canal. 1 = escala plena.'],
-  ['Pico digital',d.peakDb,'dBFS',2,'Amplitude máxima em dBFS. Não estima picos entre amostras.'],
-  ['Nível RMS',d.rmsDb,'dB re 1',2,'Média quadrática no tempo e entre canais, em dB relativos a 1 RMS.'],
-  ['Fator de crista',d.crest,'dB',2,'Razão entre o pico digital e o nível RMS da sessão.'],
+  ['Pico digital',d.peakDb,'dBFS',1,'Amplitude máxima em dBFS. Não estima picos entre amostras.'],
+  ['Nível RMS',d.rmsDb,'dB re 1',1,'Média quadrática no tempo e entre canais, em dB relativos a 1 RMS.'],
+  ['Fator de crista',d.crest,'dB',1,'Razão entre o pico digital e o nível RMS da sessão.'],
   ['Picos de nível',d.events,'',0,'Conta ao atingir −6 dBFS. Rearma abaixo de −12 dBFS. Usa o maior módulo entre canais.'],
   ['Tempo em escala plena',d.fullScale,'s',3,'Tempo com pelo menos um canal em módulo ≥ 1. Não comprova distorção.'],
   ['Janelas FFT',d.windows,'',0,'Janelas mono válidas de 4096 amostras, passo de 512. Estéreo usa (L + R) / 2.'],
   ['Picos espectrais',d.peaks,'',0,'Soma dos picos por janela, piso −75 dB e destaque ≥ 9 dB. Um tom sustentado pode contar várias vezes.'],
-  ['Centroide espectral',d.centroid,'Hz',1,'Frequência média ponderada pela energia e pelo tempo, entre 20 Hz e o menor de 20 kHz e Nyquist.'],
+  ['Centroide espectral',d.centroid,'Hz',0,'Frequência média ponderada pela energia e pelo tempo, entre 20 Hz e o menor de 20 kHz e Nyquist.'],
   ['Pulsos observados',d.pulses,'',0,'Viradas de fase com confiança suficiente no ritmo estimado. Pode haver pulsos não detectados.'],
   ['Tempo estéreo',d.stereo,'s',2,'Duração com dois canais disponíveis.'],
   ['Tempo estéreo classificado',d.classified,'s',2,'Blocos completos de 50 ms. Intervalos incompletos são descartados a cada interrupção.'],
@@ -545,7 +547,7 @@ function sessionRows(d){
   ['Pico L',d.peakL,'',3,'Maior módulo de amostra do canal durante o tempo estéreo.'],
   ['Pico R',d.peakR,'',3,'Maior módulo de amostra do canal durante o tempo estéreo.'],
   ['Ataques estimados',d.attacks,'',0,'Fluxo espectral mono positivo. Hann de 1024, passo 256, limiar adaptativo e intervalo mínimo de 60 ms.'],
-  ['Ataques por segundo',d.attackRate,'s⁻¹',2,'Contagem de ataques dividida pelo tempo analisado, inclusive silêncio.']
+  ['Ataques por segundo',d.attackRate,'s⁻¹',1,'Contagem de ataques dividida pelo tempo analisado, inclusive silêncio.']
  ];
 }
 function exportReport(){
@@ -612,7 +614,7 @@ function sessionReport(){
  const row=(i,l,t,b,rh)=>{
   const [key,n,u,places]=rows[i],hi=i===focus;
   const precise=n>0&&n<10**(-places)?'< '+fmt(10**(-places),places):fmt(n,places);
-  const value=n==null?'—':(u==='%'?percent(n/100):places===0?grouped.format(n):precise+(u?' '+u:''));
+  const value=n==null?'—':(u==='%'?percent(n/100):places===0&&!u?grouped.format(n):precise+(u?' '+u:''));
   if(hi)block(l,t,b,rh,office?navy95:mint);
   else{
    if(u==='%'&&n!=null)block(l,t,b*.57*(n/100),rh,office?'#d6d6f4':trackFill);
@@ -756,7 +758,7 @@ function method(){
    tr('Bandas de {lo} a {hi} Hz  ·  soma de potências por centro de bin',{lo:fmt(e[0],0),hi:fmt(e[K],0)}),
   scene===15?tr('Potência por bin em dB re 1². A fase só é definida com amplitude acima de zero.'):
    tr('Nível por banda em dB re 1 RMS  ·  10 log₁₀ da potência digital'),
-  tr('Centros de {start} a {end} s  ·  {missed} janelas ausentes',{start:fmt(frames[0].t,3),end:fmt(last.t,3),missed:fmt(missed,0)}),
+  tr('Centros de {start} a {end} s  ·  {missed} janelas ausentes',{start:frameTime(frames[0].t),end:frameTime(last.t),missed:fmt(missed,0)}),
   tr('Silêncio é PCM válido  ·  janelas com lacunas ficam de fora'),
   tr(guide[scene]),
   scene===12&&tr('Fluxo espectral mono positivo. Hann de 1024, passo 256, limiar adaptativo e intervalo mínimo de 60 ms.'),
@@ -1249,7 +1251,7 @@ function probe(w,cache){
   v.cursorBand=repeat?null:rowKey;
   v.cursor=repeat?null:t;v.cursorHz=repeat?null:peakHz;
  };
- return {frame,x,read,time:'t₁ = '+fmt(sample/fs,3)+' s'};
+ return {frame,x,read,time:'t₁ = '+frameTime(sample/fs)+' s'};
 }
 function series(){
  const peaks=scene===4,prof=peaks?0:min(B*.18,155),w=B-prof;
@@ -1302,13 +1304,13 @@ function series(){
   const point=cursor?.read(x,y,false,true),f=peaks?point?.frame:frameAt(x,w);
   const b=point?.peakHz?bandOf(point.peakHz):row(y);
   const peak=f?.peaks.find(p=>p[0]===point?.peakHz);
-  const label=peak?registerName(peak[0])+'  ·  '+fmt(peak[0])+' Hz':bandName(b);
+  const label=peak?registerName(peak[0])+'  ·  '+fmt(peak[0],0)+' Hz':bandName(b);
   if(f&&!peaks&&x<X+w){
    const k=floor(f.center/(cache.group*512)),bin=cache.bins[(k%n+n)%n];
-   const time=fmt(bin.first.t,3)+(bin.count>1?' – '+fmt(bin.last.t,3):'')+' s';
+   const time=frameTime(bin.first.t)+(bin.count>1?' – '+frameTime(bin.last.t):'')+' s';
    return {b,head:label,value:fmt(db(bin.sums[b]/bin.count))+' dB  ·  '+time,locator:[x,cy(sqrt(e[b]*e[b+1]))]};
   }
-  const value=f&&(!peaks||peak)?fmt(peak?peak[1]:f.db[b])+' dB   ·   t = '+fmt(f.t,3)+' s':tr('Sem observações');
+  const value=f&&(!peaks||peak)?fmt(peak?peak[1]:f.db[b])+' dB   ·   t = '+frameTime(f.t)+' s':tr('Sem observações');
   return {b,head:label,value,locator:peak?[X+w*(f.t+hop*.5-origin)/span,cy(peak[0])]:null};
  });
  keybar(peaks?tr('NÍVEL DO BIN  /  dB'):tr('NÍVEL DA BANDA  /  dB'),dbScale(),tint,null,peaks?[]:levelModes());
@@ -1325,7 +1327,7 @@ function series(){
  if(v.cursor!=null&&v.cursorHz!=null)arc(cursor.x,cy(v.cursorHz),7,iv,1.8);
  strongest.forEach(([f,d],i)=>{
   const y=r.y+43+i*38;
-  tag(fmt(f,1),r.x,y,font,bandOf(f)===band?red:iv);
+  tag(fmt(f,0),r.x,y,font,bandOf(f)===band?red:iv);
   tag(fmt(d),r.x+r.w,y,font,mint,'right');
  });
 }
@@ -1394,7 +1396,7 @@ function stellar(){
  if(choice){const [i,j]=choice;plus(X+(i+.5)*B/cols,F-(j+.5)*D/rows,amber);}
  const selected=choice&&actions.find(z=>z.id==='star').inspect(X+(choice[0]+.5)*B/cols,F-(choice[1]+.5)*D/rows);
  const r=selected?rail(tr('CÉLULA SELECIONADA'),selected.value,selected.head):
-  rail(tr('CENTROIDE DE POTÊNCIA'),current&&last.centroid?fmt(last.centroid)+' Hz':'—',tr('NÍVEL  {db} dB',{db:current?fmt(db(last.total)):'—'}));
+  rail(tr('CENTROIDE DE POTÊNCIA'),current&&last.centroid?fmt(last.centroid,0)+' Hz':'—',tr('NÍVEL  {db} dB',{db:current?fmt(db(last.total)):'—'}));
  const rowsText=[tr('{n} janelas com centroide',{n:fmt(n,0)}),tr('{n} sem potência',{n:fmt(N-n,0)}),
   tr('Malha  84 × 54'),tr('Hz em escala log'),tr('Extremos em ≤ −90 e ≥ 0'),tr('Anel  /  janela atual')];
  rowsText.forEach((l,i)=>tag(l,r.x,r.y+13+i*min(41,r.h/6),small,i===0?iv:dim,'left',r.w));
@@ -1455,13 +1457,13 @@ function revolutions(){
  };
  action('trace',CX-rad,CY-rad,2*rad,2*rad,(x,y)=>v.cyclePoint=nearest(x,y)?.center,(x,y)=>{
   const f=nearest(x,y);
-  return f?{sample:f.center,head:bandName(band),value:fmt(f.db[band])+' dB  ·  t = '+fmt(f.t,3)+' s'}:null;
+  return f?{sample:f.center,head:bandName(band),value:fmt(f.db[band])+' dB  ·  t = '+frameTime(f.t)+' s'}:null;
  });
  const choice=v.hover?.sample??v.cyclePoint;
  const active=choice!=null&&tracePoints.find(([,f])=>f.center===choice);
  if(active)arc(...active[0],7,iv,2.2);
  tag('dB',CX,CY,font,iv,'center');
- const r=rail(region(band)+'  ·  '+tr('BANDA {n}',{n:indexText(band+1)}),railLabel,active?fmt(active[1].t,3)+' s  ·  '+fmt(active[1].db[band])+' dB':locked?tr('4 pulsos estimados'):tr('4 segundos por volta'));
+ const r=rail(region(band)+'  ·  '+tr('BANDA {n}',{n:indexText(band+1)}),railLabel,active?frameTime(active[1].t)+' s  ·  '+fmt(active[1].db[band])+' dB':locked?tr('4 pulsos estimados'):tr('4 segundos por volta'));
  ranges.reverse().forEach(([i,t],j)=>{
   const y=r.y+18+j*min(49,r.h/4);
   g.setLineDash([[],[12,5],[5,4],[2,5]][i]);line(r.x,y,r.x+46,y,hues[i],3);g.setLineDash([]);
@@ -1695,7 +1697,7 @@ function balance(){
   action('time',X,Y,B,D,cursor.read,x=>{
    const f=frameAt(x);
    return {locator:f?[X+B*(f.t+hop*.5-origin)/span,F-.19*D*clamp((db(f.total)+90)/90)]:null,
-    head:f?'t = '+fmt(f.t,3)+' s  ·  '+fmt(db(f.total))+' dB':tr('Janela selecionada'),
+    head:f?'t = '+frameTime(f.t)+' s  ·  '+fmt(db(f.total))+' dB':tr('Janela selecionada'),
     value:f?.total?f.parts.map(q=>percent(q/f.total)).join('  /  '):tr('Sem observações')};
   });
   tag(cursor.time,CX,Y-26,small,iv,'center',B*.36);
@@ -1742,7 +1744,7 @@ function beatGrid(){
   a.sort((p,q)=>p-q);return (a[floor((a.length-1)/2)]+a[floor(a.length/2)])*.5;
  };
  const med=median(intervals),mad=intervals.length>1?median(intervals.map(d=>abs(d-med))):NaN;
- const ms=d=>Number.isFinite(d)?fmt(d)+' ms':'—';
+ const ms=d=>Number.isFinite(d)?fmt(d,0)+' ms':'—';
  const xAt=t=>X+B*(t-origin)/span;
  const low=Y+.64*D,strip=Y+.79*D;
  const cy=d=>low-(low-Y)*clamp((d+90)/90);
@@ -1798,16 +1800,16 @@ function beatGrid(){
  const onset=(x,y)=>y<=Y+25?attacks.find(z=>abs(xAt(z.t)-x)<6):null;
  action('pulse',X,Y,B,D,(x,y)=>v.mark=onset(x,y)?.t??pick(x),(x,y)=>{
   const peak=onset(x,y);
-  if(peak)return {mark:peak.t,head:tr('Ataques estimados')+'  ·  '+fmt(peak.t,3)+' s',value:tr(registers[peak.group])+'  '+groupRange(peak.group),note:tr('Grupo com maior aumento espectral no ataque. Cada ataque conta uma vez.')};
+  if(peak)return {mark:peak.t,head:tr('Ataques estimados')+'  ·  '+fmt(peak.t,2)+' s',value:tr(registers[peak.group])+'  '+groupRange(peak.group),note:tr('Grupo com maior aumento espectral no ataque. Cada ataque conta uma vez.')};
   const i=nearest(x),f=frameAt(x);
-  if(i===-1)return {mark:f?.t,head:tr('Nível total'),value:f?'t = '+fmt(f.t,3)+' s  ·  '+fmt(db(f.total))+' dB':tr('Sem observações')};
-  return {mark:beats[i],head:tr('Pulso estimado')+' '+fmt(i+1,0)+'  ·  '+fmt(beats[i],3)+' s',
-   value:ibi[i]?ms(ibi[i])+'  ·  '+fmt(60000/ibi[i])+' BPM':tr('Sem intervalo completo')};
+  if(i===-1)return {mark:f?.t,head:tr('Nível total'),value:f?'t = '+frameTime(f.t)+' s  ·  '+fmt(db(f.total))+' dB':tr('Sem observações')};
+  return {mark:beats[i],head:tr('Pulso estimado')+' '+fmt(i+1,0)+'  ·  '+fmt(beats[i],2)+' s',
+   value:ibi[i]?ms(ibi[i])+'  ·  '+fmt(60000/ibi[i],0)+' BPM':tr('Sem intervalo completo')};
  });
  const reference=view.hasPhase??(v.input.phase!=null);
- const value=choice!=null?'t = '+fmt(choice,3)+' s   ·   Δt = '+ms(ibi[beats.indexOf(choice)]):
+ const value=choice!=null?'t = '+fmt(choice,2)+' s   ·   Δt = '+ms(ibi[beats.indexOf(choice)]):
   !beats.length||!reference?tr('Sem referência de pulso'):!intervals.length?tr('Sem intervalo completo'):tr('Intervalo mediano')+'  '+ms(med);
- const r=rail(tr('PULSOS ESTIMADOS'),intervals.length?fmt(60000/med)+' BPM':'—',value);
+ const r=rail(tr('PULSOS ESTIMADOS'),intervals.length?fmt(60000/med,0)+' BPM':'—',value);
  metrics(r,[['Ataques no trecho',fmt(attacks.length,0)],['Pulsos no trecho',fmt(beats.length,0)],['Pulsos desde a conexão',fmt(view.beatTotal??v.input.beatTotal??0,0)],
   ['Variação entre pulsos',ms(mad)],['Menor intervalo',ms(intervals[0])],['Maior intervalo',ms(intervals.at(-1))]]);
  tag(tr('GRADE  /  pulsos estimados     CURVA  /  nível total'),pad,ribbon,small,iv,'left',(bar-pad)*.65);
@@ -1855,7 +1857,7 @@ function musicalMap(){
   const data=chroma?{pitch:i,head:notes[i]}:{b:i,head:bandName(i)};
   if(!f)return {...data,value:tr('Sem observações')};
   const step=cache.group*512,k=floor(f.center/step),bin=cache.bins[(k%n+n)%n];
-  const time=fmt(bin.first.t,3)+(bin.count>1?' – '+fmt(bin.last.t,3):'')+' s';
+  const time=frameTime(bin.first.t)+(bin.count>1?' – '+frameTime(bin.last.t):'')+' s';
   const q=chroma?bin.total?bin.sums[i]/bin.total:null:bin.sums[i]/bin.count;
   return {...data,head:data.head+'   ·   '+time,locator:[x,(yAt(i)+yAt(i+1))*.5],value:q==null?tr('SEM TOTAL'):
    chroma?tr('POTÊNCIA')+'  '+percent(q):percent(q)+'   ·   '+fmt(bin.sums[i],0)+' / '+fmt(bin.count,0)+'   ≥ '+fmt(cutoff,0)+' dB'};
@@ -1883,8 +1885,8 @@ function musicalMap(){
  }else{
   const st=AnteseAnalysis.sustain(frames,band,cutoff,fs);
   const r=rail(region(band)+'  ·  '+tr('BANDA {n}',{n:indexText(band+1)}),railLabel,tr('Limiar')+'  ≥ '+fmt(cutoff,0)+' dB');
-  metrics(r,[['Tempo ativo',fmt(st.total,3)+' s'],['Maior sequência',fmt(st.longest,3)+' s'],
-   ['Sequência atual',current?fmt(st.current,3)+' s':'—'],['Trechos ativos',fmt(st.runs,0)],['Ocupação',percent(st.total/duration)]]);
+  metrics(r,[['Tempo ativo',frameTime(st.total)+' s'],['Maior sequência',frameTime(st.longest)+' s'],
+   ['Sequência atual',current?frameTime(st.current)+' s':'—'],['Trechos ativos',fmt(st.runs,0)],['Ocupação',percent(st.total/duration)]]);
   keybar(tr('Ocupação')+'  ≥ '+fmt(cutoff,0)+' dB',[0,25,50,75,100].map(t=>fmt(t,0)+'%'),tint);
  }
 }

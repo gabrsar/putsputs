@@ -14,6 +14,7 @@ async function check(browser,locale){
  page.on('pageerror',e=>errors.push(e.message));
  await page.context().route('**/*',route=>{
   const u=new URL(route.request().url());
+  if(u.pathname==='/__putsputs__/audio')return route.abort();
   if(u.origin!==new URL(root).origin){
    external.push(u.hostname);
    if(u.hostname==='www.googletagmanager.com'&&u.pathname==='/gtm.js')return route.fulfill({contentType:'application/javascript',body:''});
@@ -27,7 +28,10 @@ async function check(browser,locale){
   }
   return route.continue();
  });
- await page.addInitScript(()=>{localStorage.setItem('putsputs-analytics','yes');});
+ await page.addInitScript(()=>{
+  localStorage.setItem('putsputs-analytics','yes');
+  localStorage.setItem('putsputs-quality-notices','off');
+ });
  const phase=step=>page.waitForFunction(s=>document.documentElement.dataset.intro===s,step);
  const events=name=>page.evaluate(name=>dataLayer.filter(a=>a[1]===name).map(a=>a[2]),name);
  const open=()=>page.waitForFunction(()=>state.reprise?.doc&&!visualTransition.active&&document.body.dataset.repriseControls==='hidden');
@@ -84,7 +88,7 @@ async function check(browser,locale){
    await page.waitForFunction(([key,n])=>dataLayer.filter(e=>e[1]==='reprise_action'&&e[2].feature_id===key).length>n,[feature,before]);
   };
   assert.equal(await page.evaluate(()=>state.reprise.page),'intro');
-  await click('skipIntro','intro');
+  await click('chapter0','chapter');
   if(locale==='pt-BR'){
    await click('probe','zoom');await click('probe','zoom');
    assert.deepEqual((await events('reprise_action')).filter(e=>e.feature_id==='zoom').map(e=>e.result),['focus','context']);
@@ -101,10 +105,14 @@ async function check(browser,locale){
   }
   await click('studio');
   if(locale==='pt-BR'){
+   await page.mouse.click(...await point('studioEq'));
    const [x,y]=await point('eq5');
    await page.mouse.move(x,y);await page.mouse.down();
    await page.mouse.move(x,y-52,{steps:12});await page.mouse.up();
-   await click('echo');await click('bypass');await click('bypass');
+   await page.waitForFunction(()=>!state.reprise.drag&&state.reprise.fx.eq[5]>0);
+   await page.mouse.click(...await point('studioPane'));
+   await click('echo');await click('bypass');
+   await click('applyStudio','bypass');
    assert.equal(await count('eq_1000'),1,'one event per EQ gesture');
    await click('reset','effects');await click('info');
    await page.mouse.click(...await point('qualityDetail'));

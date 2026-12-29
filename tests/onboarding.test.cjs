@@ -4,7 +4,7 @@ const fs=require('node:fs'),vm=require('node:vm');
 const source=fs.readFileSync(require.resolve('../onboarding.js'),'utf8');
 function setup(cookie='',search=''){
  const document={cookie,documentElement:{dataset:{}},addEventListener(){}};
- const window={};
+ const window={PutsTracks:{'sem-chao':{},funkorama:{preview:false}}};
  vm.runInNewContext(source,{document,window,location:{search},URLSearchParams});
  assert.equal(window.PutsOnboarding.track,'pulso-v11');
  return {api:window.PutsOnboarding,step:document.documentElement.dataset.intro};
@@ -36,6 +36,18 @@ test('completion persists, and explicit replay overrides the cookie',()=>{
  assert.deepEqual(boot('other=value; putsputs-intro-v1=done'),{active:false,step:undefined});
  assert.deepEqual(boot('putsputs-intro-v1=done','?intro=1'),{active:true,step:'welcome'});
  assert.equal(boot('putsputs-intro-v1=done','?preset=see-sound').active,false);
+});
+
+test('sample links skip the welcome on a first visit only for catalog tracks',()=>{
+ for(const key of ['sem-chao','funkorama']){
+  const query='?track='+key;
+  assert.equal(boot('',query).active,false);
+  assert.equal(boot('',query+'&preset=fft-playground').active,false);
+  assert.equal(boot('',query+'&intro=1').active,true);
+ }
+ for(const invalid of ['','unknown','constructor','__proto__','https://example.test/song.mp3']){
+  assert.equal(boot('','?track='+invalid).active,true);
+ }
 });
 
 test('Reprise links reach the visual on a first visit and still allow replay',()=>{

@@ -253,7 +253,7 @@ function createStage(){
  }
  let filled=0,previous=-1,lastTick=-Infinity,firstTick=0,sourceAnalysis=null;
  let displayWidth,displayBase,displayHeight;
- let wingClock=0,clock=0,started=false,delayOrigin=0,trackStart=0,trackOffset=0;
+ let wingClock=0,clock=0,started=false,delayOrigin=0,trackStart=0,trackOffset=0,openingRate=1;
  let quietFor=0,gate=1,still=0;
  // Emit the static optical tuning as GLSL constants once per stage.
  const lightConstants=Object.entries(optics).map(([key,value])=>Array.isArray(value)
@@ -740,7 +740,7 @@ function createStage(){
  // Sample Pulso at the transport position. All rows of a ridge use the same
  // analysis, including the rows rebuilt after a seek or a suspended tab.
  function readTrack(analysis,time,dest,at){
-  const atTrack=trackOffset+trackStart+time;
+  const atTrack=trackOffset+(trackStart+time)/openingRate;
   const packet=analysis.read(analysis.duration?atTrack%analysis.duration:atTrack);
   spectrum(dest,at,packet.bins,packet.sampleRate/analysis.fft,config.terrainGain/audio.fftGain);
   dest[at]=clamp(packet.rms*response.rms+response.sub*dest[at+3]);
@@ -1284,12 +1284,14 @@ function createStage(){
     delayOrigin=Number.isFinite(lastTick)?lastTick/audio.traceHz:0;
     quietFor=0;gate=1;clock=0;
    }
-   clock=media.visualTime??media.currentTime;
+   // Keep the entire choreography while sampling Pulso in song seconds.
+   openingRate=intro.openingRate??1;
+   clock=(media.visualTime??media.currentTime)*openingRate;
    trackOffset=media.analysisOffset??0;
   }else if(!repaint&&started){
    // The tutorial releases its transport before the next shader is ready.
    // Advance the same phrase through compilation and the outgoing fade.
-   clock+=dt;
+   clock+=dt*openingRate;
   }else if(!repaint){
    const step=welcome?dt/config.animationSpan:(a.presetParams?.animationStep??a.dt/config.animationSpan);
    wingClock+=step;
@@ -1298,7 +1300,7 @@ function createStage(){
    if(!welcome&&(clock>0||level>audio.gateLow))clock+=step;
   }
   // Only the visual loops. Pulso keeps playing through successive phrases.
-  const loop=started?(intro?.openingDuration??timeline.loop):timeline.loop;
+  const loop=started&&intro?.openingDuration?intro.openingDuration*openingRate:timeline.loop;
   const origin=loop*floor(clock/loop),time=clock-origin;
   if(origin!==trackStart){
    trackStart=origin;previous=Infinity;lastTick=-Infinity;
@@ -1326,7 +1328,7 @@ function createStage(){
   columnCount=0;
   if(!repaint||rebuild)capture(time,analysis,a,rebuild);
   previous=time;
-  const speed=media?.visualSpeed??1;
+  const speed=(media?.visualSpeed??1)*openingRate;
   // Fill the narrower portrait field without cropping either edge. The
   // fallback below must project the exact same plate after a rotation.
   const portrait=touch.matches&&p.width<p.height;

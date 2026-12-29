@@ -15,6 +15,8 @@ const captures=process.env.REPRISE_GUIDE_CAPTURES;
   page.on('pageerror',e=>errors.push(e.message));
   await page.context().addCookies([{name:'putsputs-intro-v1',value:'done',url:origin}]);
   await page.addInitScript(()=>localStorage.setItem('putsputs-analytics','no'));
+  // A competing local player's pause overlay can cover a guide target.
+  await page.route('**/__putsputs__/audio',route=>route.abort());
   await page.goto(origin+'?preset=reprise&visual-speed=1&visual-brightness=1&render-quality=auto&preset-seed=1337',{waitUntil:'domcontentloaded'});
   await page.waitForFunction(()=>state.reprise?.profile?.complete&&!visualTransition.active,null,{timeout:20000});
   await page.evaluate(()=>{
@@ -33,10 +35,14 @@ const captures=process.env.REPRISE_GUIDE_CAPTURES;
   const click=async id=>page.mouse.click(...await point(id));
   const chapter=async index=>{
    await click('chapter'+index);
-   await page.waitForFunction(i=>state.reprise.doc.scene===i&&state.reprise.doc.outgoing==null,index);
+   await page.waitForFunction(i=>state.reprise?.doc?.scene===i&&state.reprise.doc.outgoing==null,index);
   };
   const expect=async key=>page.waitForFunction(key=>state.reprise.guide.box?.key===key,key);
-  const hover=async key=>{await page.waitForFunction(key=>state.reprise.guide.targets.some(o=>o.key===key),key);await page.mouse.move(...await point(key,false));await expect(key);};
+  const hover=async (key,control)=>{
+   await page.waitForFunction(key=>state.reprise.guide.targets.some(o=>o.key===key),key);
+   await page.mouse.move(...await point(control||key,!!control));
+   await expect(key);
+  };
   async function capture(name,clip=true){
    if(!captures)return;
    await page.waitForTimeout(220);
@@ -52,7 +58,7 @@ const captures=process.env.REPRISE_GUIDE_CAPTURES;
     const select=document.getElementById('language-select');
     select.value=lang;select.dispatchEvent(new Event('change'));
    },lang);
-   await page.waitForFunction(lang=>PutsI18n.language===lang&&state.reprise.guide.words.lang===lang,lang);
+   await page.waitForFunction(lang=>PutsI18n.language===lang&&state.reprise?.guide.words.lang===lang&&state.reprise.profile?.complete&&!visualTransition.active,lang);
    const result=await page.evaluate(()=>{
     const all=new Map([...RepriseGuide.entries.values()].map(o=>[o.id,o]));
     const c=document.createElement('canvas');c.width=1440;c.height=900;
@@ -77,16 +83,20 @@ const captures=process.env.REPRISE_GUIDE_CAPTURES;
       if(!b||b.id!==entry.id||b.x<12||b.y<4||b.y+b.h>height-3.999||b.x+b.w>width-11.999||
        guide.related()?.id!==entry.related)fail.push([entry.id,width,b?.h]);
       if(width===1344&&entry.diagram&&!b.diagram)fail.push('no diagram '+entry.id);
+      // The octave comparison names both scales inside the rulers.
+      if(b.diagram&&b.diagram!=='scales'&&!b.scales)fail.push('missing scale '+entry.id);
+      if(b.diagram==='hz'&&!b.scales.includes(RepriseInterface.axis('Tempo')))fail.push('time axis '+entry.id);
       checks++;
      }
     }
     return {fail,checks,count:all.size,description:all.get('fft').description};
    });
    assert.deepEqual(result.fail,[],lang+' '+JSON.stringify(result.fail));
-   assert.equal(result.count,59);assert.equal(result.checks,177);
+   assert.equal(result.count,60);assert.equal(result.checks,180);
    seen.add(result.description);
    await chapter(0);
-   await hover('oitavas');
+   // The live readout repeats the dominant band's name and can change under the pointer.
+   await hover('graves','range0');
    // Cross the gap into the explanation and move across its illustration.
    // No part of the trip should close the card or activate controls behind it.
    const card=await page.evaluate(()=>{
@@ -97,16 +107,16 @@ const captures=process.env.REPRISE_GUIDE_CAPTURES;
    await page.mouse.move(card[2],card[3],{steps:9});
    await page.mouse.click(card[2],card[3]);
    await page.waitForTimeout(300);
-   assert.deepEqual(await page.evaluate(()=>[state.reprise.guide.box?.key,state.reprise.axis,state.reprise.doc.scene]),['oitavas',0,0]);
+   assert.deepEqual(await page.evaluate(()=>[state.reprise.guide.box?.key,state.reprise.axis,state.reprise.doc.scene]),['graves',0,0]);
    if(lang==='pt-BR'){
     // The hardware mouse can stay within the canvas across a touch.
     // Moving to a new term must work without crossing the canvas edge.
     await page.touchscreen.tap(2,175);
     await page.waitForFunction(()=>!state.reprise.pointer.inside);
-    await hover('linear');
-    await hover('oitavas');
+    await hover('médios','range1');
+    await hover('graves','range0');
    }
-   if(lang==='en')for(let i=0;i<6;i++){await capture(lang+'-octaves-'+i);if(captures)await page.waitForTimeout(300);}
+   if(lang==='en')for(let i=0;i<6;i++){await capture(lang+'-bass-'+i);if(captures)await page.waitForTimeout(300);}
    await chapter(1);await page.mouse.move(2,2);await hover('graves');await capture(lang+'-energy');
    await chapter(3);await hover('fft');await capture(lang+'-fft');
    await page.mouse.move(2,2);
@@ -114,12 +124,14 @@ const captures=process.env.REPRISE_GUIDE_CAPTURES;
    await page.setViewportSize({width:360,height:752});
    await page.waitForFunction(()=>state.reprise.width===360);
    await page.touchscreen.tap(...await point('help'));
-   await page.waitForFunction(()=>state.reprise.help);
+   await page.waitForFunction(()=>state.reprise.help&&state.reprise.guide.help);
    await page.waitForFunction(()=>getComputedStyle(document.querySelector('#reprise-tools')).opacity<.4);
    assert(await page.evaluate(()=>{
     const g=state.reprise.guide;
     const axis=g.targets.find(o=>o.id==='power'&&o.h>o.w);
-    return axis&&axis.x>0&&g.hit(axis.x+axis.w/2,axis.y)===axis&&g.targets.every(o=>!!o.ink)&&
+    const time=g.targets.find(o=>o.id==='seconds'&&o.h>o.w);
+    return axis&&axis.x>0&&g.hit(axis.x+axis.w/2,axis.y)===axis&&
+     time&&g.hit(time.x+time.w/2,time.y)===time&&g.targets.every(o=>!!o.ink)&&
      getComputedStyle(document.querySelector('#playback-pulse')).opacity==='0';
    }),lang+' Help highlights tip targets, including the rotated axis, without revealing the pause icon');
    await page.touchscreen.tap(...await point('voz',false));
@@ -179,6 +191,6 @@ const captures=process.env.REPRISE_GUIDE_CAPTURES;
   }
   assert.equal(seen.size,6);
   assert.deepEqual(errors,[]);
-  console.log('Reprise guide passed 6 languages × 59 definitions × 3 sizes, with live hover, touch, related terms and keyboard.');
+  console.log('Reprise guide passed 6 languages × 60 definitions × 3 sizes, with live hover, touch, related terms and keyboard.');
  }finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

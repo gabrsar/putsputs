@@ -24,6 +24,14 @@ function read(sampleRate, left, right) {
   return profile;
 }
 
+test('drivers resolve simultaneous FFT peaks independently and rest in silence', () => {
+  const bins = [6, 84, 720];
+  const signals = bins.map((bin, i) => tone(12 * H, bin, .4 / (i + 1)));
+  const mix = signals[0].map((x, i) => x + signals[1][i] + signals[2][i]);
+  assert.deepEqual(read(rate, mix).rows[5].driverHz, bins.map(bin => bin * rate / N));
+  assert.deepEqual(read(rate, new Float32Array(mix.length)).rows[5].driverHz, [0, 0, 0]);
+});
+
 function sum(values) {
   return values.reduce((total, value) => total + value, 0);
 }
@@ -673,6 +681,8 @@ test('Reprise retains PCM peaks and the dominant FFT bin for the same analysis r
   assert.equal(row.wave.length, H/8);
   assert.equal(row.peakHz, 50*rate/N);
   const start = Math.round(row.start*rate);
+  // Half a millisecond of PCM plus the interpolation endpoint.
+  assert.deepEqual(row.lens, samples.slice(start, start + Math.ceil(rate/2000) + 1));
   for (let i = 0; i < H; i += 8) {
     const loudest = samples.subarray(start+i, start+i+8).reduce((a,b) => Math.abs(a) >= Math.abs(b) ? a : b);
     assert.equal(row.wave[i/8], Math.round(127*loudest));
@@ -680,4 +690,43 @@ test('Reprise retains PCM peaks and the dominant FFT bin for the same analysis r
   const quiet = read(rate, new Float32Array(4*N)).rows[5];
   assert.equal(quiet.peakHz, null);
   assert.ok(quiet.wave.every(x => x === 0));
+});
+
+test('BPM spectrogram maps the same FFT peak to octave and linear frequency axes', () => {
+  for (const bin of [10, 85, 700]) {
+    const row = read(rate, tone(4*N, bin, .05)).rows[5];
+    const hz = bin*rate/N;
+    for (const [pixels, fraction] of [[row.spectrogram, Math.log2(hz/32)/9],
+                                     [row.linearSpectrogram, (hz-32)/16352]]) {
+      assert.equal(pixels.length, 288);
+      const peak = pixels.indexOf(Math.max(...pixels));
+      close(peak+.5, fraction*pixels.length, 1, 'frequency row');
+    }
+  }
+});
+
+test('BPM triangles follow nearby attack columns and preserve unmatched pulses', () => {
+  const {beatColumn} = require('../reprise-profile.js');
+  const rows = Array.from({length:20}, (_,i) => ({
+    start:i/50, end:(i+1)/50, events:Number(i===5||i===9), spectrogram:new Uint8Array(288)
+  }));
+  close(beatColumn(rows,.14,.055),.11,1e-9,'earlier attack');
+  close(beatColumn(rows,.16,.055),.19,1e-9,'later attack');
+  assert.equal(beatColumn(rows,.26,.055),.26);
+  assert.equal(beatColumn(rows,.14,.02),.14);
+});
+
+test('a loop bridges the measured tail without changing the file or counting it twice',()=>{
+  const profile=read(rate,tone(rate*7,32,.3));
+  const {loopWindow,anatomy,observedTime}=require('../reprise-profile');
+  const joined=loopWindow(profile), original=profile.rows.length;
+  for(const t of [0,.018,.06,.08,1.5,4.99]){
+    const frame=anatomy(joined,observedTime(profile,t),5,-5.1);
+    assert.ok(frame?.seconds>4.9 && frame.seconds<=5.001);
+    assert.ok(frame.rows.every((row,i)=>!i||row.start===frame.rows[i-1].end));
+    assert.equal(frame.rows.at(-1).wave,profile.rows.find(r=>r.wave===frame.rows.at(-1).wave).wave);
+  }
+  assert.equal(profile.rows[0].start,0);
+  assert.equal(profile.rows.length,original);
+  assert.equal(loopWindow(new Profile(rate,'live')),null);
 });

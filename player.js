@@ -44,8 +44,10 @@
   const localPlayer = $('local-player');
   const localPlay = $('local-play');
   const localProgress = $('local-progress');
-  let sampleSession=null;
+  let sampleSession=null, displayedTrackKey;
   const fadeSeconds = .45;
+  const entryFade = 2.5;
+  const repriseActive = () => $('preset').value === 'file:presets/reprise.js';
   const transition = createPauseTransition();
   // Only the controlled player output may be auditioned. Mic and remote
   // capture never use this insert. Leave analysers and volume untouched.
@@ -74,7 +76,7 @@
   }
   let pausedBySpace = false, showAudioInvite = true;
   // Once a source is chosen, keep the track name in the picker, even for a sample.
-  let pickedAudio = false;
+  let pickedAudio = !window.PutsOnboarding?.active && Object.hasOwn(tracks, params.get('track'));
   document.addEventListener('puts-audio-selected', () => {
     pickedAudio = true;
     trackPicker.removeAttribute('data-demo-playing');
@@ -247,9 +249,10 @@
   const isMuted = () => kind === 'synthetic' || muted || volume === 0;
   const hasPlayerAudio = () => kind !== 'none' && kind !== 'synthetic';
 
-  function gain(immediate = false) {
+  function gain(immediate = false, entering = false) {
     if (!outputGain) return;
     const target = standby || (starting && resumeState) || isMuted() || sampleSession?.playing ? 0 : volume;
+    if (entering && target && repriseActive()) return fadeTo(target, entryFade);
     const now = context.currentTime;
     outputGain.gain.cancelScheduledValues(now);
     if (immediate) outputGain.gain.setValueAtTime(target, now);
@@ -364,6 +367,17 @@
       : external ? text('O som continua na fonte original')
         : kind === 'file' ? text('Arquivo do seu computador') : ''));
     setText('source-label', playerLabel);
+    const radio = pendingStation || station;
+    const totalDuration = !radio && (sample || kind === 'file') ? duration() : 0;
+    const length = Number.isFinite(totalDuration) && totalDuration > 0 ? formatTime(totalDuration) : '';
+    const infoSource = radio ? text('Rádio ao vivo') : playerLabel;
+    const infoTitle = radio?.name || title;
+    setText('audio-info-source', infoTitle === infoSource ? '' : infoSource);
+    setText('audio-info-title', infoTitle);
+    setText('audio-info-details', [
+      radio?.countryCode, radio && String(radio.tags || '').split(',').filter(Boolean).slice(0,3).join(' · '),
+      !radio && track?.author, length, playbackLabel
+    ].filter(Boolean).join(' · '));
     a.sourceName=sourceIcon==='i-mute'?'UNKNOWN':title;
     a.sourceKind=sourceIcon==='i-mute'?'':playerLabel;
 
@@ -394,6 +408,12 @@
             : hasPlayerAudio() ? text('Tocando')
               : radioUnavailable ? text('Rádio indisponível') : text('Nenhum áudio conectado'));
     setText('radio-status', text(radioNotice));
+    // Hover auditions use a separate player. Only the main source belongs in a link.
+    if (displayedTrackKey !== trackKey) {
+      displayedTrackKey = trackKey;
+      const selected = kind === 'example' || kind === 'preview' ? trackKey : null;
+      document.dispatchEvent(new CustomEvent('puts-sample-change', {detail:selected}));
+    }
     const liveStation = mode === 'live' && station ? station : null;
     if (displayedStation !== liveStation || displayedPendingStation !== pendingStation ||
         displayedRadioLabel !== radioLabel) {
@@ -799,7 +819,7 @@
     return reveal;
   }
 
-  async function liveExample(key, seek = 0, keepMuted = false, attempts = 1, fadeSeconds = 0, introMedia = null, autoplay = null, sequence = false) {
+  async function liveExample(key, seek = 0, keepMuted = false, attempts = 1, fadeSeconds = repriseActive() ? entryFade : 0, introMedia = null, autoplay = null, sequence = false) {
     if (!Object.hasOwn(tracks, key)) return;
     window.putsMetrics?.request(autoplay?'auto':'example');
     const intro = window.PutsOnboarding;
@@ -977,12 +997,12 @@
     media?.pause();
   }
 
-  function fadeTo(value) {
+  function fadeTo(value, seconds = fadeSeconds) {
     const param = outputGain.gain, now = context.currentTime;
     const level = param.value;
     param.cancelScheduledValues(now);
     param.setValueAtTime(level, now);
-    param.linearRampToValueAtTime(value, now + fadeSeconds);
+    param.linearRampToValueAtTime(value, now + seconds);
   }
 
   function yieldPlayback() {
@@ -1122,7 +1142,7 @@
       if (smooth) {
         transition.run(true);
         gain(true);
-      } else fadeTo(isMuted() ? 0 : volume);
+      } else fadeTo(isMuted() ? 0 : volume, repriseActive() ? entryFade : fadeSeconds);
       if (manual) flashPlayback('play');
       message('');
     } catch (error) {
@@ -1172,7 +1192,7 @@
     if (ticket !== generation || kind !== 'preview' || paused || silentVisual() ||
         window.remoteAudio?.waitingForHost) return;
     const at = tracks[initialKey].preview === false ? 0 : time();
-    return liveExample(initialKey, at, false, 1, 2.5, null, {preserveRemote});
+    return liveExample(initialKey, at, false, 1, entryFade, null, {preserveRemote});
   }
 
   function resumeMedia() {
@@ -1191,12 +1211,12 @@
     if (kind === 'preview') {
       const at=time(),bed=stagePreview?.release();
       if(!volumeChosen&&!window.PutsOnboarding?.active)volume=lastVolume=1;
-      await liveExample(trackKey,at,false,1,2.5,bed);
+      await liveExample(trackKey,at,false,1,entryFade,bed);
     } else if (media) {
       const ticket = generation;
       media.muted = false;
       muted = false;
-      gain();
+      gain(false, true);
       try {
         await Promise.all([init(), media.paused ? resumeMedia() : undefined]);
         if (ticket !== generation) return;
@@ -1486,7 +1506,7 @@
       muted = false;
       visualPaused = false;
       session?.take();
-      gain();
+      gain(false, true);
       updateUI();
     },
     read() {

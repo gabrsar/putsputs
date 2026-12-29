@@ -83,8 +83,10 @@ const delay=ms=>new Promise(r=>setTimeout(r,ms));
    const dest=path.join(dir,file);
    const key=createHash('sha256').update(source+JSON.stringify(params)).digest('hex').slice(0,16);
    const exists=fs.existsSync(dest)&&fs.statSync(dest).size>0;
-   if(!variant&&staticPreview&&!exists)throw Error('Missing curated image: '+file);
-   const keepBase=!variant&&(staticPreview||adopt);
+   // Audio-only variants are DOM scenes with no canvas draw pass.
+   const curated=staticPreview&&(!variant||value==='file:presets/audio-only.js');
+   if(curated&&!exists)throw Error('Missing curated image: '+file);
+   const keepBase=curated||(!variant&&adopt);
    if(!exists||(!keepBase&&key!==previous[file])){
     try{
      const data=await evaluate('renderPreview('+JSON.stringify(value)+','+JSON.stringify(params)+')');

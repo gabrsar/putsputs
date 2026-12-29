@@ -12,6 +12,8 @@ const base = 'http://localhost:7777/';
       viewport: { width: 1440, height: 900 }, locale: 'pt-BR', serviceWorkers: 'block', hasTouch: true,
     });
     page.setDefaultTimeout(12000);
+    // Keep other local preview sessions from pausing these gestures.
+    await page.route('**/__putsputs__/audio', route => route.abort());
     const errors = [];
     page.on('pageerror', error => errors.push(error.message));
     page.on('response', response => {
@@ -20,6 +22,7 @@ const base = 'http://localhost:7777/';
     await page.context().addCookies([{ name: 'putsputs-intro-v1', value: 'done', url: base }]);
     await page.addInitScript(() => {
       localStorage.setItem('putsputs-analytics', 'no');
+      localStorage.setItem('putsputs-quality-notices', 'off');
       const graph = new WeakMap();
       const { connect, disconnect } = AudioNode.prototype;
       AudioNode.prototype.connect = function (target, ...ports) {
@@ -108,11 +111,13 @@ const base = 'http://localhost:7777/';
     await page.mouse.move(1100, 520);
     for (const key of ['h','i','k','o']) await page.keyboard.press(key);
     assert.ok(await page.evaluate(() => {
-      const pin = $('pin-ui').getBoundingClientRect(), eye = $('reprise-toggle').getBoundingClientRect();
+      const eye = $('reprise-toggle').getBoundingClientRect(), v = state.reprise;
+      const last = v.actions.find(o => o.id === 'stats'), canvas = shaderHost.canvas.getBoundingClientRect();
       return $('source-panel').hidden && $('play-panel').hidden && document.querySelector('.preset-deck').inert &&
-        Math.abs(pin.x + pin.width/2 - eye.x - eye.width/2) < 1 &&
-        Math.abs(pin.y + pin.height/2 - eye.y - eye.height/2) < 1;
-    }), 'only the eye at the pin position unlocks Reprise');
+        eye.top >= 0 && eye.right <= innerWidth &&
+        canvas.left + (last.x + last.w) * canvas.width / v.width <= eye.left &&
+        Math.abs(canvas.top + (last.y + last.h/2) * canvas.height / v.height - eye.y - eye.height/2) < 4;
+    }), 'the eye shares the navigation row without covering the last tab');
     assert.ok(await page.isHidden('#reprise-source') && await page.isHidden('#reprise-exit'));
     await page.keyboard.press('l');
     await page.waitForSelector('#library-dialog[open]');
@@ -156,14 +161,13 @@ const base = 'http://localhost:7777/';
         return guide.key === key && b && b.x >= 0 && b.x+b.w <= width && b.y>=0 && b.y+b.h<=height;
       }, key);
     }
-    await guideTerm('oitavas');
+    await guideTerm('graves');
     await page.mouse.move(...await point('guide3'));
     await page.waitForFunction(() => state.reprise.hoverBand === 6 && shaderHost.canvas.style.cursor === 'pointer');
     await click('guide2');
     await page.waitForFunction(() => state.reprise?.band === 5);
-    await click('axis1');
-    await page.waitForFunction(() => state.reprise?.axis === 1 && state.reprise.axisMap.linear === 1);
-    await guideTerm('três lás');
+    await click('range1');
+    await page.waitForFunction(() => state.reprise.band === 1 && !state.reprise.zoom);
     await page.evaluate(() => avsPlayer.toggle());
     await page.waitForFunction(() => avsPlayer.visualPaused);
     await page.click('#reprise-toggle');
@@ -171,24 +175,13 @@ const base = 'http://localhost:7777/';
     await page.keyboard.press('h');
     await waitControls('hidden');
     await page.evaluate(() => { window.scaleBefore = state.reprise.doc.frame; });
-    await click('scaleExample');
-    await page.waitForFunction(() => {
-      const v = state.reprise;
-      return v.axisMap.linear > 0 && v.axisMap.linear < 1 && v.caption?.key === 'scale0';
-    });
-    await page.waitForFunction(() => state.reprise.axisMap.octaves === 1);
-    assert.ok(await page.evaluate(() => state.reprise.doc.frame === scaleBefore && state.reprise.band === 5),
-      'changing axes preserves the selected region and paused PCM frame');
-    await click('compareAxis');
-    await page.waitForFunction(() => state.reprise.axisMap.linear > 0);
+    await click('range2');
+    await page.waitForFunction(() => state.reprise.band === 2);
+    assert.ok(await page.evaluate(() => state.reprise.doc.frame === window.scaleBefore));
     await page.evaluate(() => avsPlayer.toggle());
     await page.waitForFunction(() => !avsPlayer.visualPaused);
-    await click('axis2');
-    await page.waitForFunction(() => state.reprise?.axis === 2 && state.reprise.band === 0);
-    await page.waitForFunction(() => state.reprise.axisMap.octaves === 2.25);
-    assert.ok(await page.evaluate(() => !state.reprise.actions.some(a => a.id === 'guide3')), 'out of range targets are hidden');
-    await click('axis0');
-    await page.waitForFunction(() => state.reprise.axisMap.octaves === 1);
+    await click('range0');
+    await page.waitForFunction(() => state.reprise.band === 0);
     await click('guide3');
     await page.waitForFunction(() => state.reprise?.axis === 0 && state.reprise.band === 6);
     await click('floor1');
@@ -312,23 +305,113 @@ const base = 'http://localhost:7777/';
     await page.waitForFunction(() => !avsPlayer.visualPaused);
     await click('studio');
     await waitPage('studio');
+    await waitAction('preset2');
+    assert.ok(await page.evaluate(() => {
+      const ids = state.reprise.actions.map(o => o.id);
+      return ids.filter(id => /^preset[0-5]$/.test(id)).length === 6 &&
+        !ids.includes('room0') && !ids.includes('eq9') && !ids.includes('measureIO');
+    }), 'first use offers profiles without exposing the technical controls');
+    await click('preset2');
+    await page.waitForFunction(() => state.reprise.fx.eq[1] === 8);
+    await click('bypass');
+    await page.waitForFunction(() => state.reprise.fx.bypass);
+    await click('preset4');
+    await page.waitForFunction(() => state.reprise.fx.eq[0] === -6);
+    assert.ok(await page.evaluate(() => state.reprise.fx.bypass && !state.reprise.insert.rack.settings.active),
+      'choosing a profile while comparing keeps the original audible');
+    await click('applyStudio');
+    await page.waitForFunction(() => state.reprise.insert.rack.settings.active);
+    await click('studioUndo');
+    await page.waitForFunction(() => state.reprise.fx.eq[1] === 8 && !state.reprise.fx.bypass);
+    await click('reset');
+    await page.waitForFunction(() => state.reprise.fx.eq.every(g => g === 0));
+    await click('studioUndo');
+    await page.waitForFunction(() => state.reprise.fx.eq[1] === 8);
+    await click('reset');
+    await page.waitForFunction(() => state.reprise.fx.eq.every(g => g === 0));
+    await click('studioEq');
+    await waitAction('eq5');
+    assert.ok(await page.evaluate(() => !state.reprise.actions.some(a => a.id === 'ioBand1')),
+      'opening the equalizer starts with just the gain curve');
+    const protection = page.locator('.reprise-access [data-action="preventClip"]');
+    assert.equal(await protection.getAttribute('aria-pressed'), 'true');
+    await click('measureIO');
+    await waitAction('ioBand5');
+    assert.ok(await page.evaluate(() => {
+      const find = id => state.reprise.actions.find(o => o.id === id);
+      const eq = find('eq5'), label = find('ioBand5');
+      return !find('preset0') && eq.h > state.reprise.height * .35 &&
+        label.x === eq.x && label.y >= eq.y + eq.h && label.h < eq.h / 4;
+    }), 'the overlay keeps the equalizer full height and reserves the frequency labels for inspection');
+    await click('ioBand1', { touch: true });
+    await page.waitForFunction(() => state.reprise.readout.includes('64 Hz') && state.reprise.eqIndex === 1);
+    const meterBand = page.locator('.reprise-access [data-action="ioBand1"]');
+    await meterBand.focus();
+    await meterBand.press('ArrowRight');
+    await page.waitForFunction(() => state.reprise.focusId === 'ioBand2' && state.reprise.readout.includes('Diferença · 125 Hz'));
+    assert.ok(await page.evaluate(() => state.reprise.fx.eq.every(g => g === 0)), 'inspecting a level leaves all gains untouched');
+    await page.touchscreen.tap(...await point('eq9', .5, .01));
+    await page.waitForFunction(() => state.reprise.eqIndex === 9 && !state.reprise.drag);
+    assert.equal(await page.evaluate(() => state.reprise.fx.eq[9]), 0, 'tapping high in a column only selects it');
+    async function dragBand(i, target) {
+      const gain = await page.evaluate(i => state.reprise.fx.eq[i], i);
+      const depth = await page.evaluate(() => state.reprise.insert.rack.settings.trimDb < -12.05 ? 24 : 12);
+      // Avoid the hit box boundary, which may round outside on pointerdown.
+      const grip = .015 + .97 * (12 - gain) / (12 + depth);
+      const [x, y] = await point('eq' + i, .5, grip);
+      const [, endY] = await point('eq' + i, .5, target > 0 ? 0 : 1);
+      await page.mouse.move(x, y);
+      await page.mouse.down();
+      await page.waitForFunction(i => state.reprise.drag?.j === i && state.reprise.drag.near, i);
+      await page.mouse.move(x, endY, { steps: 5 });
+      await page.mouse.up();
+      await page.waitForFunction(([i, target]) => !state.reprise.drag && state.reprise.fx.eq[i] === target, [i, target]);
+    }
+    await dragBand(9, 12);
+    await click('studioUndo');
+    await page.waitForFunction(() => state.reprise.fx.eq[9] === 0);
+    await dragBand(9, 12);
+    await page.waitForFunction(() => state.reprise.fx.eq[9] === 12 && state.reprise.readout.includes('Compensação geral'));
+    await click('ioBand9', { touch: true });
+    await page.waitForFunction(() => state.reprise.readout.includes('Diferença · 16 kHz'));
+    assert.equal(await page.evaluate(() => state.reprise.fx.eq[9]), 12, 'reading 16 kHz leaves the full boost in place');
+    await click('preventClip', { touch: true });
+    await page.waitForFunction(() => {
+      const v = state.reprise;
+      return !v.fx.preventClip && v.insert.rack.settings.trimDb === 0 &&
+        v.fx.eq[9] === 12 && v.readout.includes('Pode saturar');
+    });
+    assert.equal(await protection.getAttribute('aria-pressed'), 'false');
+    await protection.press('Enter');
+    await page.waitForFunction(() => {
+      const v = state.reprise;
+      return v.fx.preventClip && v.insert.rack.settings.trimDb < -11.9 &&
+        v.fx.eq[9] === 12 && v.readout.includes('Compensação geral');
+    });
+    await click('preventClip');
+    await page.waitForFunction(() => !state.reprise.fx.preventClip);
+    await click('reset');
+    await page.waitForFunction(() => state.reprise.fx.eq[9] === 0 && state.reprise.fx.preventClip);
+    await click('measureIO');
+    await page.waitForFunction(() => !state.reprise.actions.some(o => o.id === 'ioBand5'));
+    assert.equal(await protection.getAttribute('aria-pressed'), 'true', 'reset restores protection with IO hidden');
     const [eqX, eqStartY] = await point('eq5', .5, .5);
     const [, eqEndY] = await point('eq5', .5, .2);
-    const roomPoint = await point('room2');
     await page.mouse.move(eqX, eqStartY);
     await page.mouse.down();
     await page.mouse.move(eqX, eqEndY, { steps: 8 });
     await page.waitForFunction(() => state.reprise?.fx.eq[5] >= 6);
     const eqGain = await page.evaluate(() => state.reprise.fx.eq[5]);
     await page.mouse.up();
-    await page.mouse.click(...roomPoint);
-    await page.waitForFunction(() => state.reprise?.insert?.rack.settings.room === 2);
-    assert.equal(await page.evaluate(() => state.reprise.fx.eq[5]), eqGain, 'a quick room tap after EQ release does not reapply the drag');
     assert.ok(await page.evaluate(() => state.reprise.insert.rack.settings.trimDb < -5));
     await page.keyboard.press('ArrowLeft');
     await page.waitForFunction(gain => state.reprise?.fx.eq[5] === gain - 1, eqGain);
     await page.keyboard.press('ArrowRight');
     await page.waitForFunction(gain => state.reprise?.fx.eq[5] === gain, eqGain);
+    await click('studioPane');
+    await click('room2');
+    await page.waitForFunction(() => state.reprise?.insert?.rack.settings.room === 2);
+    assert.equal(await page.evaluate(() => state.reprise.fx.eq[5]), eqGain, 'opening effects preserves the EQ');
     await click('room3');
     await page.waitForFunction(() => state.reprise?.insert?.rack.settings.room === 3);
     await click('bypass');
@@ -336,7 +419,7 @@ const base = 'http://localhost:7777/';
       const settings = state.reprise?.insert?.rack.settings;
       return settings?.bypass && !settings.active && settings.room === 3 && settings.eq[5] === gain;
     }, eqGain);
-    await click('bypass');
+    await click('applyStudio');
     await page.waitForFunction(() => state.reprise?.insert?.rack.settings.active);
     await click('reset');
     await page.waitForFunction(() => {
@@ -344,8 +427,30 @@ const base = 'http://localhost:7777/';
       return settings && !settings.active && !settings.bypass && settings.room === 0 &&
         settings.pitch == null && settings.eq.every(gain => gain === 0);
     });
+    await click('studioEq');
+    const studioHint = text => page.waitForFunction(text =>
+      state.reprise.readout?.includes(text) &&
+      document.querySelector('.reprise-access [role="status"]')?.textContent.includes(text), text);
+    await studioHint('Em 0 dB');
+    await page.mouse.move(...await point('eq1'));
+    const cymbals = page.locator('.reprise-access [data-action="eq8"]');
+    await cymbals.focus();
+    await page.waitForFunction(() => state.reprise.focusId === 'eq8' && state.reprise.readout.includes('Ar dos pratos'));
+    await page.keyboard.press('ArrowLeft');
+    await studioHint('ficam mais suaves');
+    assert.equal(await page.evaluate(() => state.reprise.fx.eq[8]), -1, 'keyboard focus wins over a parked pointer');
+    await cymbals.evaluate(node => node.blur());
+    for (const [gain, hint] of [[12, 'Tudo no máximo'], [-12, 'Tudo no mínimo']]) {
+      for (let i = 0; i < 10; i++) await dragBand(i, gain);
+      await studioHint(hint);
+      const trim = await page.evaluate(() => state.reprise.insert.rack.settings.trimDb);
+      assert.ok(gain > 0 ? trim < -12 : trim === 0, 'overlapping boosts are compensated, cuts are not');
+    }
+    await click('reset');
+    await studioHint('Em 0 dB');
+    await click('studioPane');
     await click('room2');
-    await page.waitForFunction(() => state.reprise?.insert?.rack.settings.active);
+    await page.waitForFunction(() => state.reprise.insert.rack.settings.room === 2);
     await chapter(0);
 
     await page.mouse.move(20, 20);
@@ -443,6 +548,10 @@ const base = 'http://localhost:7777/';
     }), 'replacing the track closes the previous insert and loads actual file PCM');
     await click('studio', { touch: true });
     await waitPage('studio');
+    await click('studioPane', { touch: true });
+    await waitAction('room2');
+    assert.ok(await page.evaluate(() => !state.reprise.actions.some(a => a.id === 'eq9')),
+      'on a phone, room choices have their own view');
     await click('room2', { touch: true });
     await page.waitForFunction(() => state.reprise?.insert?.rack.settings.active);
 

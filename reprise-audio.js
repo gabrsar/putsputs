@@ -21,7 +21,7 @@
   phone:[['highpass',350],['lowpass',3400]]
  };
  const fresh=()=>({eq:centers.map(()=>0),room:0,rate:0,bits:0,pitch:null,band:null,
-  echo:false,lowpass:false,muffle:false,phone:false,bypass:false});
+  echo:false,lowpass:false,muffle:false,phone:false,preventClip:true,bypass:false});
  function impulse(ctx,room){
   const rate=ctx.sampleRate,pre=Math.round(rate*room.pre/1000);
   const buffer=ctx.createBuffer(2,pre+Math.ceil(rate*room.tail),rate);
@@ -121,11 +121,11 @@
     down:ratio===1?null:table(a,.90/ratio),up:ratio===1?null:table(b,.94)}});
   return node;
  }
- // A memoryless soft knee on the processed bus only. A quarter-scale
- // input lets WaveShaper distinguish overshoots above full scale. No
- // look-ahead, no change to the dry path or the channel comparison.
- const safetyCurve=Float32Array.from({length:32769},(_,i)=>{
-  const x=i/4096-4;
+ // The soft knee sees the unattenuated signal while trim is ramping.
+ // Leave room for overlapping +12 dB filters and effect returns.
+ const guardRange=32;
+ const safetyCurve=Float32Array.from({length:65537},(_,i)=>{
+  const x=(i/32768-1)*guardRange;
   return Math.abs(x)<.94?0:Math.sign(x)*(.94+.055*Math.tanh((Math.abs(x)-.94)/.055))-x;
  });
  function create(ctx){
@@ -177,14 +177,19 @@
   });
   toneMix.connect(wetPath);
   const headroom=ctx.createGain(),guard=ctx.createWaveShaper();
-  // Sum only the excess correction. Quiet samples remain bit-exact,
-  // and the pure quantization demo must retain uniform PCM steps.
+  // Add only the soft knee's excess correction. Quiet samples and
+  // integer PCM steps stay bit-exact on the protected path.
   headroom.gain.value=0;guard.curve=safetyCurve;
+  toneMix.connect(headroom).connect(guard).connect(wetPath);
   wetPath.connect(output);
-  wetPath.connect(headroom).connect(guard).connect(output);
+  // Allow clipping at full scale before metering and player volume.
+  // Crossfade after the clipper so switching modes stays continuous.
+  const clip=ctx.createWaveShaper(),clippedPath=ctx.createGain();
+  clip.curve=Float32Array.of(-1,0,1);clippedPath.gain.value=0;
+  toneMix.connect(clip).connect(clippedPath).connect(output);
   let conversion=[];
   let solo=[],roomNodes=[],current=fresh(),meter,disposed=false;
-  let monitorMode=null,monitorGraph,compareOriginal=false;
+  let monitorMode=null,monitorGraph,compareOriginal=false,wave;
   const speakers=new Map();
   function makeSpeaker(mode){
    // A fourth-order Butterworth crossover at each edge. Use the original
@@ -259,7 +264,8 @@
    const listening=monitorMode!==null||!!tone;
    const processed=current.active&&!compareOriginal;
    crossfade(original.gain,!listening&&!processed?1:0,seconds);
-   crossfade(wetPath.gain,!listening&&processed?1:0,seconds);
+   crossfade(wetPath.gain,!listening&&processed&&current.preventClip?1:0,seconds);
+   crossfade(clippedPath.gain,!listening&&processed&&!current.preventClip?1:0,seconds);
   }
   function monitor(mode,compare=false,seconds){
    if(disposed||mode===monitorMode&&compare===compareOriginal)return;
@@ -303,9 +309,23 @@
    node.connect(to);ramp(gate.gain,gain);
    return {from,nodes,gate};
   }
+  function boostTrim(eq){
+   // Compensate boosts by the largest combined response, not the loudness
+   // of the music. Never raise the global volume.
+   // Include DC and the top of the range to cover the two shelf plateaus.
+   const hz=Float32Array.from({length:256},(_,i)=>i===0?0:20*(ctx.sampleRate*.499/20)**((i-1)/254));
+   const mag=new Float32Array(256),phase=new Float32Array(256),combined=new Float32Array(256).fill(1);
+   for(let i=0;i<filters.length;i++){
+    if(!eq[i])continue;
+    const model=ctx.createBiquadFilter();model.type=filters[i].type;model.frequency.value=filters[i].frequency.value;
+    model.Q.value=.94;model.gain.value=eq[i];model.getFrequencyResponse(hz,mag,phase);
+    for(let j=0;j<hz.length;j++)combined[j]*=mag[j];
+   }
+   return 1/Math.max(1,...combined);
+  }
   function apply(settings){
    if(disposed)return;
-   const {eq:gains,pitch,band=null,room,bypass,rate=0,bits=0,echo=false,lowpass=false,muffle=false,phone=false}=settings;
+   const {eq:gains,pitch,band=null,room,bypass,preventClip=true,rate=0,bits=0,echo=false,lowpass=false,muffle=false,phone=false}=settings;
    const eq=centers.map((_,i)=>Math.max(-12,Math.min(12,Number(gains[i])||0)));
    if(rate!==current.rate||bits!==current.bits){
     const next=rate||bits?sampled(ctx,rate,bits):null;
@@ -314,6 +334,7 @@
     ramp(through.gain,next?0:1);
    }
    if(pitch!==current.pitch||band!==current.band){
+    if(wave?.from&&wave.from===solo[0]?.nodes.at(-2))disconnectWave();
     retire(solo);solo=[];
     if(band){
      // Listening aid with gentle skirts, never a brick-wall measurement.
@@ -364,18 +385,7 @@
     ramp(dry.gain,1-space.wet);
    }
    filters.forEach((f,i)=>ramp(f.gain,eq[i]));
-   // Compensate boosts by the largest combined response, not the loudness
-   // of the music. Never raise the global volume.
-   // Include DC and the top of the range to cover the two shelf plateaus.
-   const hz=Float32Array.from({length:256},(_,i)=>i===0?0:20*(ctx.sampleRate*.499/20)**((i-1)/254));
-   const mag=new Float32Array(256),phase=new Float32Array(256),combined=new Float32Array(256).fill(1);
-   for(let i=0;i<filters.length;i++){
-    if(!eq[i])continue;
-    const model=ctx.createBiquadFilter();model.type=filters[i].type;model.frequency.value=filters[i].frequency.value;
-    model.Q.value=.94;model.gain.value=eq[i];model.getFrequencyResponse(hz,mag,phase);
-    for(let j=0;j<hz.length;j++)combined[j]*=mag[j];
-   }
-   const attenuation=1/Math.max(1,...combined);
+   const attenuation=preventClip&&eq.some(g=>g>0)?boostTrim(eq):1;
    ramp(trim.gain,attenuation);
    crossfade(echoReturn.gain,echo?1:0);
    const tones={lowpass,muffle,phone};
@@ -383,12 +393,75 @@
     crossfade(dry.gain,tones[key]?0:1);
     crossfade(filtered.gain,tones[key]?1:0);
    }
-   const protect=room!==0||pitch!=null||band!=null||eq.some(x=>x!==0)||rate!==0||echo||lowpass||muffle||phone;
-   crossfade(headroom.gain,protect?.25:0);
-   const active=!bypass&&(protect||bits!==0);
-   current={...settings,band,rate,bits,echo,...tones,eq,active,trimDb:20*Math.log10(attenuation)};
+   const processed=room!==0||pitch!=null||band!=null||eq.some(x=>x!==0)||rate!==0||echo||lowpass||muffle||phone;
+   crossfade(headroom.gain,processed?1/guardRange:0);
+   const active=!bypass&&(processed||bits!==0);
+   current={...settings,band,rate,bits,echo,...tones,eq,preventClip,active,trimDb:bypass?0:20*Math.log10(attenuation)};
    routeOutput();
    return current;
+  }
+  const waveSize=1024,waveIdle=250;
+  function waveTap(){
+   const stereo=ctx.createGain();
+   stereo.channelCount=2;stereo.channelCountMode='explicit';
+   const split=ctx.createChannelSplitter(2);stereo.connect(split);
+   const channels=[0,1].map(i=>{
+    const node=ctx.createAnalyser();node.fftSize=waveSize;
+    split.connect(node,i);return node;
+   });
+   return {stereo,channels};
+  }
+  function disconnectWave(){
+   if(!wave?.from)return;
+   clearTimeout(wave.timer);
+   input.disconnect(wave.input.stereo);
+   wave.from.disconnect(wave.filtered.stereo);
+   wave.from=null;
+  }
+  function releaseIdleWave(){
+   const remaining=waveIdle-(performance.now()-wave.lastRead);
+   if(remaining>0)wave.timer=setTimeout(releaseIdleWave,remaining);
+   else disconnectWave();
+  }
+  function readWave(){
+   if(disposed)return null;
+   const speaker=speakers.get(monitorMode);
+   const band=!monitorMode&&!compareOriginal&&current.active?current.band:null;
+   const from=tone?null:speaker?.nodes.at(-1)??(band&&solo[0]?.nodes.at(-2));
+   if(!from){disconnectWave();return null;}
+   if(!wave){
+    const channels=()=>[new Float32Array(waveSize),new Float32Array(waveSize)];
+    wave={input:waveTap(),filtered:waveTap(),result:{source:channels(),filtered:channels()}};
+   }
+   wave.lastRead=performance.now();
+   if(from!==wave.from){
+    disconnectWave();
+    // Tap the same filter used for listening, before its fade and any
+    // downstream Studio effects. The analysers have no output connections.
+    input.connect(wave.input.stereo);from.connect(wave.filtered.stereo);
+    wave.from=from;wave.started=ctx.currentTime;
+    wave.timer=setTimeout(releaseIdleWave,waveIdle);
+    return null;
+   }
+   let time=ctx.currentTime;
+   // Both analysers need a whole window after the graph connection starts,
+   // allowing a render quantum for the connection to take effect.
+   if((time-wave.started)*ctx.sampleRate<waveSize+128)return null;
+   const {result}=wave;
+   // If the render quantum changed between channels, sample both again
+   // together. Never compare inputs measured at different instants.
+   for(let attempt=0;attempt<2;attempt++){
+    time=ctx.currentTime;
+    for(let ch=0;ch<2;ch++){
+     wave.input.channels[ch].getFloatTimeDomainData(result.source[ch]);
+     wave.filtered.channels[ch].getFloatTimeDomainData(result.filtered[ch]);
+    }
+    if(ctx.currentTime===time)break;
+    if(attempt)return null;
+   }
+   result.endSample=Math.round(time*ctx.sampleRate);
+   result.mode=monitorMode;result.band=band;
+   return result;
   }
   let binMap;
   function measure(linear=false){
@@ -424,6 +497,7 @@
   function dispose(){
    if(disposed)return;
    disposed=true;
+   disconnectWave();wave=null;
    if(tone){tone.osc.stop();tone.osc.disconnect();tone.gain.disconnect();tone=null;}
    monitorMode=null;
    if(monitorGraph)for(const node of monitorGraph.nodes)node.disconnect();
@@ -437,10 +511,10 @@
    for(const drop of retired)drop();
    if(meter)for(const {stereo,split,channels} of meter){stereo.disconnect();split.disconnect();for(const {node} of channels)node.disconnect();}
    for(const {nodes} of toneStages)for(const node of nodes)node.disconnect();
-   for(const node of [input,original,wetPath,headroom,guard,through,effectsInput,echoMix,echoReturn,...echoNodes,
+   for(const node of [input,original,wetPath,headroom,guard,clip,clippedPath,through,effectsInput,echoMix,echoReturn,...echoNodes,
     stem,direct,soloBus,mix,trim,dry,send,...filters,output])node.disconnect();
   }
-  return {input,output,apply,monitor,sweep,measure,dispose,rate:ctx.sampleRate,prepare:()=>prepare(ctx),
+  return {input,output,apply,monitor,sweep,measure,readWave,dispose,rate:ctx.sampleRate,prepare:()=>prepare(ctx),
    get settings(){return current;},get monitorMode(){return monitorMode;},get comparing(){return compareOriginal;}};
 
  }

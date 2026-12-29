@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="30" height="32" viewBox="0 0 30 32" stroke-linecap="round" stroke-linejoin="round">
+ <defs>
+  <!-- Same fingertip as hand.svg at (11,3), with room for three short rays. -->
+  <path id="hand" d="M12 20v-8a2 2 0 0 1 4 0v4l7 2v5l-3 5h-8l-6-7q0-3 3-2l3 2Z"/>
+  <path id="tap" d="M14 2v3M5 5l3 2m15-2-3 2"/>
+ </defs>
+ <g fill="none" stroke="#101319" stroke-width="4"><use href="#hand"/><use href="#tap"/></g>
+ <use href="#hand" fill="#267266" stroke="#d7fffb" stroke-width="2"/>
+ <use href="#tap" stroke="#71ffdb" stroke-width="2"/>
+</svg>

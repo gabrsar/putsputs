@@ -1254,7 +1254,7 @@ body[data-playback-paused=true] :is(#track-picker,#fullscreen-track-picker)>.aud
  50%,94%{opacity:0}
 }
 
-.visual-heading[data-settings-level="0"]>:not(.preset-title-row,#model-picker),
+.visual-heading[data-settings-level="0"]>:not(.preset-title-row,#model-picker,#audio-text-controls),
 .visual-heading[data-settings-level="2"]>:not(.preset-title-row){display:none!important}
 .cycle-button{flex-direction:column;gap:2px;padding:0}
 .cycle-dots{display:inline-grid;grid-auto-flow:column;grid-auto-columns:8px;place-items:center;color:var(--ink)}
@@ -1529,7 +1529,7 @@ html:not([data-intro]) body>#play-panel.side-panel{
 .brand-menu{position:relative;flex:none;pointer-events:auto}
 body.chrome-idle .brand-menu{pointer-events:none}
 .capture-wordmark{--wordmark-size:clamp(12px,4vw,16px)}
-html .app-header #about-toggle.brand,#about-dialog #about-title,.fullscreen-wordmark,.capture-wordmark{
+html .app-header #about-toggle.brand,#about-dialog #about-title,.fullscreen-wordmark,.capture-wordmark,#reprise-tools.tutorial-link #reprise-toggle{
  direction:ltr;
  font:italic 700 var(--wordmark-size,clamp(26px,4vw,46px))/1 Space,sans-serif;
  letter-spacing:-.07em;text-shadow:0 1px 3px #000,0 2px 12px #000c;color:white;
@@ -1629,7 +1629,7 @@ body[data-theme=day] .radio-backdrop{opacity:.44}
 #source-panel .radio-backdrop~small{color:inherit;opacity:.95}
 #source-panel .radio-station:has(.radio-backdrop):is(:hover,:focus-visible,[aria-current=true]){border-color:var(--accent)}
 .radio-station :is(.radio-name,small){overflow:hidden;text-overflow:ellipsis}
-html:not([data-intro=choose]) .radio-station .radio-name{display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:2;white-space:normal}
+.radio-station .radio-name{white-space:nowrap}
 .radio-station small{font-size:11px;font-weight:400}
 #source-panel #radio-stations .radio-station[aria-busy=true]{position:relative;padding-inline-end:27px}
 #source-panel #radio-stations .radio-station[data-logo]:not([data-logo-failed])[aria-busy=true]{padding-inline-end:9px}
@@ -3528,6 +3528,11 @@ body[data-reprise-controls] :is(.app-header,.preset-deck,.side-panel,.visual-hea
  transition:opacity .14s ease!important;filter:none!important
 }
 body[data-reprise-controls=hidden] :is(.app-header,.preset-deck,.side-panel,.fullscreen-audio,.fullscreen-wordmark,.unmute-stage){visibility:hidden;transition:none!important}
+/* Reprise uses the full stage below its navigation when the player is closed. */
+body[data-reprise-controls=hidden] #visual-screen #reprise-tools:not([hidden]){
+ inset:max(6px,env(safe-area-inset-top),calc(6px + min(1.71vw,2.57vh) - var(--eye-size)/2)) max(1.5vw,10px,env(safe-area-inset-right)) auto auto;
+ height:var(--eye-size);width:var(--eye-size);padding:0
+}
 /* Match the canvas shade, scoped to the active Reprise help toggle. */
 body[data-reprise-controls]:has(#reprise-tools [data-action="help"][aria-pressed="true"])
  :is(#reprise-tools,.app-header,.preset-deck,.fullscreen-audio,.fullscreen-wordmark,.unmute-stage,#quality-indicator){
@@ -3551,20 +3556,81 @@ body[data-reprise-controls=hidden] :is(#reprise-source,#reprise-exit,.eye-slash)
 #reprise-tools>button .icon{flex:none;width:19px;height:19px;stroke-width:2}
 #reprise-tools #reprise-source .icon{color:#a5d2ff}
 #reprise-tools #reprise-toggle{
- flex:none;width:var(--eye-size);height:var(--eye-size);min-height:0;padding:0;background:#143d40;color:#a9ffed;border-color:#4eaa9a
+ flex:none;width:var(--eye-size);height:var(--eye-size);min-height:0;padding:0;background:#203646;color:#f3f8fc;border-color:#8096a7
 }
 #reprise-tools #reprise-toggle .icon{width:22px;height:22px}
 body[data-reprise-controls=hidden] #reprise-tools #reprise-toggle:not(:hover,:focus-visible){
- background:#113239;color:#90f1db;border-color:#508e89;
+ background:#10212e;color:#d5e4ed;border-color:#435c6d;
  box-shadow:0 0 0 3px #71e5cb0d,0 3px 10px #01080e44
 }
-#reprise-tools #reprise-exit{background:#71e5cb;color:#052420;border-color:#a0f4df}
+#reprise-tools #reprise-exit{background:#e3edf4;color:#10212e;border-color:#f3f8fc}
 #reprise-tools:dir(rtl) #reprise-exit .icon{transform:scaleX(-1)}
 #reprise-tools #reprise-source:is(:hover,:focus-visible){background:#24495c;border-color:#a5d2ff}
-#reprise-tools #reprise-toggle:is(:hover,:focus-visible){background:#205654;border-color:#86eeda}
-#reprise-tools #reprise-exit:is(:hover,:focus-visible){background:#a0f6e1;border-color:#ddfff6}
+#reprise-tools #reprise-toggle:is(:hover,:focus-visible){background:#324d63;border-color:#bdd2df}
+#reprise-tools #reprise-exit:is(:hover,:focus-visible){background:#fff;border-color:#fff}
 #reprise-tools>button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 #reprise-tools>button:active{filter:brightness(.87)}
+/* A brief invitation, followed by a steady, quieter hover state. */
+.reprise-hover{
+ position:absolute;left:0;top:0;z-index:2;pointer-events:none;border-radius:999px;
+ background:color-mix(in srgb,currentColor 8%,transparent);
+ box-shadow:0 0 0 1px color-mix(in srgb,currentColor 75%,transparent)
+}
+.reprise-hover::after{
+ content:"";position:absolute;inset:-1px;border-radius:inherit;opacity:.22;
+ box-shadow:0 0 0 1px currentColor,0 0 14px 2px color-mix(in srgb,currentColor 58%,transparent),inset 0 0 10px color-mix(in srgb,currentColor 30%,transparent)
+}
+.reprise-hover[data-cue=row]{
+ border-radius:5px;box-shadow:inset 3px 0 currentColor;
+ background:linear-gradient(90deg,color-mix(in srgb,currentColor 20%,transparent),color-mix(in srgb,currentColor 5%,transparent))
+}
+.reprise-hover[data-cue=row]::after{
+ inset:1px auto 1px 0;width:3px;background:currentColor;box-shadow:0 0 12px 2px currentColor
+}
+.reprise-hover[data-cue=rule]{
+ background:linear-gradient(transparent,color-mix(in srgb,currentColor 17%,transparent));
+ box-shadow:none;border-radius:6px 6px 0 0
+}
+.reprise-hover[data-cue=rule]::after{
+ inset:auto 4% 0;height:3px;border-radius:3px;background:currentColor;box-shadow:0 0 10px currentColor
+}
+.reprise-hover[data-cue=term]{
+ transform-origin:0 0;background:currentColor;box-shadow:none
+}
+.reprise-hover[data-cue=term]::after{box-shadow:0 0 8px 1px currentColor}
+.reprise-hover[data-cue=handle]{
+ border-radius:50%;background:none;box-shadow:none
+}
+.reprise-hover[data-cue=handle]::after{
+ inset:0 -3px;box-shadow:none;border:3px solid currentColor;border-block-color:transparent;
+ filter:drop-shadow(0 0 3px currentColor)
+}
+.reprise-hover:is([data-cue=handle],[data-cue=rule])::after{opacity:.6}
+@keyframes reprise-light{30%{opacity:1}}
+/* Keep the fingertip on the exact sample. The extra 3 × 8 pixels in
+   the tap frame are padding for the rays, not a change in position. */
+@keyframes reprise-tap{
+ 0%,100%{cursor:url("assets/hand.svg") 11 3,pointer}
+ 40%{cursor:url("assets/reprise-tap.svg") 14 11,pointer}
+}
+@keyframes reprise-tool{
+ 30%{box-shadow:0 0 0 2px #71e5cb,0 0 14px 2px #71e5cb80}
+}
+@media(prefers-reduced-motion:no-preference){
+ body[data-reprise-controls]:not(:has(#reduce-stage-motion:checked)){
+  --reprise-tool-motion:reprise-tool .56s ease-out;
+  & .reprise-hover::after{animation:reprise-light .56s ease-out}
+  & #stage>canvas[data-reprise-point]{animation:reprise-tap .38s step-end both}
+  & #stage>canvas[data-reprise-point=still]{animation-duration:0s}
+ }
+}
+@media(hover:hover){
+ body[data-reprise-controls] :is(#reprise-tools,.app-header,.visual-heading,.preset-deck,.fullscreen-audio)
+ :is(button:enabled,select:enabled,input[type=range]:enabled,a[href]):hover:not(:active,[aria-disabled=true]){
+  box-shadow:0 0 0 1px #71e5cbba,0 0 5px #71e5cb4d;
+  animation:var(--reprise-tool-motion,none)
+ }
+}
 @media(min-width:611px){#reprise-tools:not([hidden]){justify-content:flex-end}}
 @media(min-width:980px) and (min-height:501px){
  body[data-reprise-controls=shown] #visual-screen .visual-overlays{inset-inline-end:calc(3.4vw + 390px);bottom:max(2px,env(safe-area-inset-bottom))}
@@ -3575,7 +3641,7 @@ body[data-reprise-controls=hidden] #reprise-tools #reprise-toggle:not(:hover,:fo
  body[data-reprise-controls] #visual-screen .preset-deck:not([data-compact]) :is(#pin-ui,#hide-ui){
   display:inline-flex!important;visibility:hidden
  }
- body[data-reprise-controls] #visual-screen:has(.preset-deck:not([data-compact])) #reprise-tools:not([hidden]){
+ body[data-reprise-controls=shown] #visual-screen:has(.preset-deck:not([data-compact])) #reprise-tools:not([hidden]){
   position-anchor:--reprise-pin;position-visibility:always;inset:auto;
   inset-block-start:calc(anchor(center) + var(--reprise-offset,0px));
   inset-inline-end:calc(anchor(center) - var(--eye-size)/2);
@@ -3993,3 +4059,30 @@ body.chrome-idle :is(#quick-slots,#quick-light,#advanced-flag){pointer-events:no
  #quick-slots .quick-pair:has(button+button){flex-basis:auto}
 }
 @media(prefers-reduced-motion:reduce){#quick-editor,#advanced-preview{transition:none}}
+
+body>#stage[data-audio-only]{background:var(--audio-background,#000)!important}
+#stage[data-audio-only]>canvas,#stage[data-audio-only]::after,
+body:has(#stage[data-audio-only]) :is(#quick-look,#quick-slots,#style-level){display:none!important}
+#audio-background,#audio-text-color{width:36px;height:32px;padding:2px;border:1px solid var(--edge);border-radius:8px;cursor:pointer}
+
+#audio-info{position:absolute;top:46%;left:50%;transform:translate(-50%,-50%);width:min(82vw,960px);text-align:center;pointer-events:none;overflow-wrap:anywhere;text-wrap:balance}
+/* Leave the linked track's title and credits readable before the first tap. */
+#audio-info{anchor-name:--audio-info}
+body:not([data-mode=studio]):has(#audio-info:not([hidden])) #unmute-stage{
+ top:64%;top:calc(anchor(--audio-info bottom,60%) + 20px);translate:-50% 0;
+}
+#audio-info-source{font-size:clamp(11px,1.1vw,16px);font-weight:600;text-transform:uppercase;letter-spacing:.16em}
+#audio-info-title{display:-webkit-box;-webkit-line-clamp:3;-webkit-box-orient:vertical;overflow:hidden;margin:.32em 0;font-size:clamp(26px,min(5vw,7vh),76px);letter-spacing:-.035em;line-height:1.12}
+#audio-info-details{font-size:clamp(14px,1.4vw,22px);line-height:1.45}
+
+#audio-text-controls:not([hidden]){display:flex;align-items:center;gap:12px;width:fit-content;padding:4px 10px;border-radius:12px;background:rgb(16 18 24 / 82%);color:white;font-size:13px}
+#audio-text-controls label{display:flex;align-items:center;gap:6px;cursor:pointer}
+#audio-text-auto{margin:0;accent-color:var(--accent,#91ffee)}
+
+body[data-reprise-controls=hidden] #visual-screen #reprise-tools.tutorial-link:not([hidden]){
+ left:max(1.5vw,10px,env(safe-area-inset-left));right:auto;width:max-content;
+ --wordmark-size:clamp(18px,3vw,26px)
+}
+body[data-reprise-controls=hidden] #visual-screen #reprise-tools.tutorial-link #reprise-toggle{
+ width:auto;background:transparent;border:0;box-shadow:none;color:white;animation:none
+}

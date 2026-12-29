@@ -11,6 +11,14 @@
   const copy=rows.trim().split('\n').map(row=>row.split('|'));
   catalog.push({id,diagram,related,key:copy[0][0].split(',')[0].toLowerCase(),copy});
  }
+ add('route','','attack',`
+pista|Pista|A pista sobe nos trechos calmos e desce nos intensos. A largura acompanha os graves e cada traço marca um novo som.
+road|Road|The road climbs in calm sections and descends in intense ones. Its width follows the bass, and each mark signals a new sound.
+pista|Pista|La pista sube en los tramos tranquilos y baja en los intensos. El ancho sigue los graves y cada marca señala un sonido nuevo.
+रास्ता|रास्ता|शांत हिस्सों में रास्ता ऊपर चढ़ता है और ज़ोरदार हिस्सों में नीचे उतरता है। चौड़ाई बास के साथ बदलती है और हर निशान नई आवाज़ की शुरुआत दिखाता है।
+المسار|المسار|يصعد المسار في المقاطع الهادئة ويهبط في المقاطع القوية. يتغيّر عرضه مع قوة الجهير، وتشير كل علامة إلى صوت جديد.
+道路|道路|道路在平静的段落上升，在强烈的段落下降。路宽随低音强弱变化，每条短线都标记一个新声音。
+`);
  add('help','','spectrum',`
 ajuda|Explore as palavras|Passe o ponteiro pelos termos. Com ? ativo, toque nas palavras sublinhadas ou use as setas e Enter. Use o botão do olho para mostrar os controles.
 help|Explore the words|Point to a term. With ? on, tap an underlined word or use the arrows and Enter. Use the eye button to show the controls.
@@ -133,12 +141,12 @@ espectro,espectral,banda de frecuencias|Espectro|De graves a agudos, cada elevac
 الطيف,طيف,نطاق الترددات|الطيف|من الغليظ إلى الحادّ، يمثّل كل نتوء نطاقًا من الترددات. تتبّع قمة نحو الخلف لترى كيف كانت من قبل.
 频谱,频段|频谱|从低频到高频，每个隆起都代表一段频率。沿着一个峰往远处看，就能看到它刚才的样子。`);
  add('bass','bass','kick',`
-graves,grave|Graves|De 32 a 250 Hz, procure o peso do bumbo. A lupa mostra até 512 Hz. O que sai da tela continua tocando.
-bass,lows,low end|Bass|Listen for the weight of a kick drum between 32 and 250 Hz. The bass view goes up to 512 Hz. Higher sounds still play off the chart.
-graves,grave|Graves|Entre 32 y 250 Hz, busca el peso del bombo. La lupa muestra hasta 512 Hz. Lo que queda fuera del gráfico sigue sonando.
-बास,बेस,मंद्र,निचले सुर|बास|32 से 250 Hz के बीच बड़े ड्रम की धमक सुनें। बास वाले दृश्य में 512 Hz तक दिखता है। इससे ऊपर की आवाज़ें बजती रहती हैं।
-الجهير,المنخفضات,المنخفضة,الغليظة|الترددات المنخفضة|ابحث عن وقع الطبل الكبير بين 32 و250 هرتز. يعرض التكبير حتى 512 هرتز. تظل الترددات الأعلى مسموعة خارج الرسم.
-低频,低音,低频段|低频|在 32 到 250 Hz 之间寻找底鼓的厚重感。低频视图放大到 512 Hz，图外更高的声音仍然能听到。`);
+graves,grave|Graves|De 32 a 250 Hz, procure o peso do bumbo.
+bass,lows,low end|Bass|Listen for the weight of a kick drum between 32 and 250 Hz.
+graves,grave|Graves|Entre 32 y 250 Hz, busca el peso del bombo.
+बास,बेस,मंद्र,निचले सुर|बास|32 से 250 Hz के बीच बड़े ड्रम की धमक सुनें।
+الجهير,المنخفضات,المنخفضة,الغليظة|الترددات المنخفضة|ابحث عن وقع الطبل الكبير بين 32 و250 هرتز.
+低频,低音,低频段|低频|在 32 到 250 Hz 之间寻找底鼓的厚重感。`);
  add('mid','mid','voice',`
 médios,médio|Médios|Entre 250 e 2.048 Hz, vozes e instrumentos dividem espaço. Ao isolar essa região, quais sons ainda são fáceis de reconhecer?
 mids,midrange,mid-range|Midrange|Voices and instruments share the space between 250 and 2,048 Hz. When you isolate this range, which sounds can you still recognise?
@@ -203,12 +211,12 @@ balance,posición lateral,panorama|¿De qué lado?|Si el sonido llega más fuert
 التوازن,الاتجاه|من أيّ جهة؟|إذا وصل الصوت إلى أذن قبل الأخرى أو بشدة أكبر، فقد يبدو آتيًا من تلك الجهة. قارن القناتين بسماعات الرأس.
 平衡,声像,方位|从哪边传来？|如果声音更早或更响地到达一只耳朵，你可能会觉得它来自那一侧。戴上耳机比较两个声道。`);
  add('stereo','stereo','side',`
-estéreo,canais,canal,ch,lados|Estéreo · Dois canais|Há um sinal para cada lado. Pequenas diferenças ajudam a localizar sons. Compare E e D. Depois ouça em Diff o que eles têm de diferente.
-stereo,channels,channel,ch|Stereo · Two channels|Each side gets its own signal. Small differences help you locate sounds. Compare L and R, then listen to Diff for what differs.
-estéreo,canales,canal,ch,lados|Estéreo · Dos canales|Cada lado tiene su señal. Pequeñas diferencias permiten localizar sonidos. Compara L y R y escucha en Diff lo que cambia.
-स्टीरियो,चैनल,ch|स्टीरियो · दो चैनल|दोनों तरफ़ अलग संकेत मिलते हैं। उनके छोटे फ़र्क से दिशा का पता चलता है। L और R की तुलना करें, फिर Diff में उनका अंतर सुनें।
-ستيريو,الستيريو,القناتين,قناة,ch|ستيريو · قناتان|لكل جانب إشارة خاصة به. تساعد الفروق الصغيرة على تحديد موقع الصوت. قارن L وR ثم استمع إلى الفرق عند Diff.
-立体声,声道,ch|立体声 · 两个声道|左右声道各有一路信号。细微的差别能帮你判断声音的位置。比较 L 和 R，再听 Diff 中的差异。`);
+estéreo,canais,canal,ch,lados|Estéreo · Dois canais|Há um sinal para cada lado. Pequenas diferenças ajudam a localizar sons. Compare E e D. No centro do gráfico, ouça a diferença entre os canais.
+stereo,channels,channel,ch|Stereo · Two channels|Each side gets its own signal. Small differences help you locate sounds. Compare L and R. Listen to the difference in the middle of the chart.
+estéreo,canales,canal,ch,lados|Estéreo · Dos canales|Cada lado tiene su señal. Pequeñas diferencias permiten localizar sonidos. Compara L y R. Escucha la diferencia en el centro del gráfico.
+स्टीरियो,चैनल,ch|स्टीरियो · दो चैनल|दोनों तरफ़ अलग संकेत मिलते हैं। उनके छोटे फ़र्क से दिशा का पता चलता है। L और R की तुलना करें, फिर ग्राफ़ के बीच में उनका अंतर सुनें।
+ستيريو,الستيريو,القناتين,قناة,ch|ستيريو · قناتان|لكل جانب إشارة خاصة به. تساعد الفروق الصغيرة على تحديد موقع الصوت. قارن L وR ثم استمع إلى الفرق في وسط الرسم.
+立体声,声道,ch|立体声 · 两个声道|左右声道各有一路信号。细微的差别能帮你判断声音的位置。比较 L 和 R，再听图表中央的差分信号。`);
  add('wave','hz','fft',`
 onda,ondas|Onda sonora|O som varia a pressão do ar. Quando ondas se encontram, suas variações de pressão podem se somar.
 wave,waves|Sound wave|Sound varies the pressure of the air. When waves meet, their pressure changes can add together.
@@ -259,12 +267,12 @@ mono,suma mono,retención|Mono · Una señal|Los dos lados reproducen la media d
 أحادي,أحادي الصوت,مونو|أحادي · إشارة واحدة|يشغّل الجانبان متوسط القناتين. تبقى الإشارات المتطابقة وقد تلغي الموجات المتعاكسة بعضها. تبيّن النسبة مقدار القدرة المتبقية.
 单声道,单声道求和|单声道 · 一路信号|两侧都播放左右声道的平均值。相同的信号会保留，相反的波形可能相互抵消。百分比表示保留的功率占比。`);
  add('side','side','mono',`
-diferença,Diff,diferenças,perda|Diff · Diferença entre canais|Subtraia D de E e divida por dois. Sons iguais somem. O cobre mostra a parcela da potência estéreo que some ao fazer a média em mono.
-difference,Diff,differences,loss,side|Diff · Channel difference|Subtract R from L and halve the result. Identical sounds vanish. Copper marks the share of stereo power lost when the channels are averaged to mono.
-diferencia,Diff,diferencias,pérdida|Diff · Diferencia entre canales|Resta R de L y divide entre dos. Los sonidos iguales desaparecen. El cobre muestra la parte de la potencia que se pierde al pasar a mono.
-अंतर,Diff,फ़र्क,अंतर संकेत|Diff · चैनलों का अंतर|L में से R घटाकर आधा करें। समान ध्वनियाँ गायब हो जाती हैं। ताँबे का रंग मोनो बनाने पर खोई हुई शक्ति का हिस्सा दिखाता है।
-الفرق,Diff,فرق,الفقد|Diff · الفرق بين القناتين|اطرح R من L واقسم الناتج على اثنين. تختفي الأصوات المتطابقة. يبيّن اللون النحاسي نسبة القدرة التي تضيع عند المزج الأحادي.
-差值,Diff,差异,差分,损失|Diff · 声道之差|从 L 减去 R，再除以二。相同的声音就会消失。铜色部分表示左右声道取平均后损失的立体声功率占比。`);
+diferença,Diff,diferenças,perda|Diferença entre canais|Subtraia D de E e divida por dois. Sons iguais somem. O amarelo mostra a parcela da potência estéreo que some ao fazer a média em mono.
+difference,Diff,differences,loss,side|Channel difference|Subtract R from L and halve the result. Identical sounds vanish. Yellow marks the share of stereo power lost when the channels are averaged to mono.
+diferencia,Diff,diferencias,pérdida|Diferencia entre canales|Resta R de L y divide entre dos. Los sonidos iguales desaparecen. El amarillo muestra la parte de la potencia que se pierde al pasar a mono.
+अंतर,Diff,फ़र्क,अंतर संकेत|चैनलों का अंतर|L में से R घटाकर आधा करें। समान ध्वनियाँ गायब हो जाती हैं। पीला रंग मोनो बनाने पर खोई हुई शक्ति का हिस्सा दिखाता है।
+الفرق,Diff,فرق,الفقد|الفرق بين القناتين|اطرح R من L واقسم الناتج على اثنين. تختفي الأصوات المتطابقة. يبيّن اللون الأصفر نسبة القدرة التي تضيع عند المزج الأحادي.
+差值,Diff,差异,差分,损失|声道之差|从 L 减去 R，再除以二。相同的声音就会消失。黄色部分表示左右声道取平均后损失的立体声功率占比。`);
  add('mean','mono','mono',`
 média|Média|Some os valores e divida pela quantidade. Para ouvir a média dos canais, somamos os dois valores de cada instante e dividimos por dois.
 average,mean|Average|Add the values and divide by how many there are. To hear the channel average, add the two signals at each instant and divide by two.
@@ -395,20 +403,19 @@ cancelación,cancelar,anular,opuestas|Cancelación|Suma dos ondas. Si en cada in
 الإلغاء,التلاشي,متعاكسة|الإلغاء|اجمع موجتين. إذا تساوت قيمتاهما في المقدار وتعاكستا في الإشارة في كل لحظة، فالنتيجة صمت.
 抵消,相消,反相|抵消|把两路波形相加。如果每一刻的数值大小相同、正负相反，相加的结果就是静音。`);
  add('eq','filter','io',`
-estúdio,eq,equalizador,compensação|Equalizador|Cada controle reforça ou reduz uma região. Quando você reforça, o Estúdio abaixa o nível geral para criar margem. A compensação mostra quanto.
-studio,EQ,equalizer,equaliser,compensation|Equalizer|Each control boosts or cuts a region. When you boost one, the studio lowers the overall level to leave room. Compensation shows how much.
-estudio,EQ,ecualizador,compensación|Ecualizador|Cada control realza o atenúa una zona. Cuando realzas, el estudio baja el nivel general para dejar margen. La compensación indica cuánto.
-स्टूडियो,EQ,इक्वलाइज़र,भरपाई|इक्वलाइज़र|हर कंट्रोल एक हिस्से को बढ़ाता या घटाता है। कोई हिस्सा बढ़ाने पर स्टूडियो गुंजाइश रखने के लिए कुल स्तर घटाता है। भरपाई में वह कमी दिखती है।
-الاستوديو,EQ,المعادل,التعويض|معادل الترددات|كل أداة ترفع نطاقًا أو تخفضه. عند الرفع يقلّل الاستوديو المستوى العام لترك هامش. يبيّن التعويض مقدار ذلك الخفض.
-工作室,EQ,均衡器,补偿|均衡器|每个控件可提升或衰减一个频段。提升时，工作室会降低整体电平来留出余量，补偿值表示降低的幅度。`);
+estúdio,eq,equalizador,compensação|Equalizador|Cada ponto ajusta uma faixa. Com Evitar saturação, a linha verde mostra quanto o volume de todas as faixas desce para compensar os reforços.
+studio,EQ,equalizer,equaliser,compensation|Equalizer|Each point adjusts one band. With Prevent clipping on, the green line shows how much all bands are turned down to offset boosts.
+estudio,EQ,ecualizador,compensación|Ecualizador|Cada punto ajusta una banda. Con Evitar saturación, la línea verde indica cuánto baja el volumen de todas las bandas para compensar los realces.
+स्टूडियो,EQ,इक्वलाइज़र,भरपाई|इक्वलाइज़र|हर बिंदु एक बैंड बदलता है। क्लिपिंग रोकने पर हरी रेखा दिखाती है कि बढ़े हुए गेन की भरपाई के लिए सभी बैंड कितने घटे हैं।
+الاستوديو,EQ,المعادل,التعويض|معادل الترددات|تضبط كل نقطة نطاقًا. عند تفعيل منع القصّ يوضّح الخط الأخضر مقدار خفض جميع النطاقات لتعويض الزيادة.
+工作室,EQ,均衡器,补偿|均衡器|每个点调节一个频段。开启防止削波后，绿线表示为抵消增益而对所有频段统一降低的电平。`);
  add('io','peak','dbfs',`
-entrada,saída,original,efeitos,retorno,captura|Entrada e saída|Compare entrada e saída antes do volume do player. Com efeitos como EQ ou reverberação, os picos acima de 94% da escala são suavizados. O microfone fica só na análise.
-input,output,original,effects,capture|Input and output|Compare input and output before player volume. With effects like EQ or reverb, peaks above 94% of full scale are rounded off. The mic is for analysis only.
-entrada,salida,original,efectos,captura|Entrada y salida|Compara la entrada y la salida antes del volumen del reproductor. Con EQ o reverberación, se suavizan los picos por encima del 94 % de la escala. El micro solo analiza.
-इनपुट,आउटपुट,मूल,इफ़ेक्ट|इनपुट और आउटपुट|प्लेयर के वॉल्यूम से पहले इनपुट और आउटपुट की तुलना करें। EQ या रीवर्ब जैसे असर में पूरे पैमाने के 94% से ऊपर के शिखर नरम होते हैं। माइक सिर्फ़ विश्लेषण के लिए है।
-الدخل,الخرج,الإدخال,الإخراج,المؤثرات|الدخل والخرج|قارن الدخل والخرج قبل ضبط مستوى المشغّل. مع مؤثّرات مثل المعادل أو الصدى، تُلطَّف القمم فوق 94٪ من السعة الكاملة. الميكروفون للتحليل فقط.
-输入,输出,原声,效果,采集|输入与输出|在播放器调节音量之前比较输入与输出。使用均衡或混响等效果时，超过满刻度 94% 的峰值会被柔化。麦克风只用于分析。
-`);
+entrada,saída,original,efeitos,retorno,captura|Entrada e saída|Compare os sinais antes do volume do player. A proteção suaviza picos acima de 94% da escala. Sem ela, os picos que passam de 0 dBFS são cortados. O microfone fica só na análise.
+input,output,original,effects,capture|Input and output|Compare signals before player volume. Protection softens peaks above 94% of full scale. Without it, peaks over 0 dBFS are clipped. The mic is for analysis only.
+entrada,salida,original,efectos,captura|Entrada y salida|Compara las señales antes del volumen del reproductor. La protección suaviza los picos por encima del 94 % de la escala. Sin ella, los que superan 0 dBFS se recortan. El micro solo analiza.
+इनपुट,आउटपुट,मूल,इफ़ेक्ट|इनपुट और आउटपुट|प्लेयर के वॉल्यूम से पहले संकेतों की तुलना करें। सुरक्षा 94% से ऊँचे शिखर नरम करती है। इसके बिना 0 dBFS के ऊपर शिखर कटते हैं। माइक केवल विश्लेषण के लिए है।
+الدخل,الخرج,الإدخال,الإخراج,المؤثرات|الدخل والخرج|قارن الإشارتين قبل ضبط مستوى المشغّل. تلطّف الحماية القمم فوق 94٪ من السعة، وبدونها تُقصّ القمم فوق 0 dBFS. الميكروفون للتحليل فقط.
+输入,输出,原声,效果,采集|输入与输出|在播放器调节音量前比较信号。保护功能会柔化超过满刻度 94% 的峰值。关闭时，超过 0 dBFS 的峰值会被削平。麦克风仅用于分析。`);
  add('room','room','eq',`
 reverberação,seco,sala,arena,estádio,reflexo,reflexões,cauda,corte|O som de um espaço|Ouça o intervalo até o primeiro reflexo. A cauda mostra como os ecos vão sumindo. O corte suaviza os agudos. Seco remove o espaço simulado.
 reverb,reverberation,dry,room,arena,stadium,reflection,tail,cutoff|The sound of a space|Listen for the delay before the first reflection. The tail shows echoes dying away. The cutoff softens high frequencies. Dry removes the simulated space.
@@ -417,12 +424,12 @@ reverberación,seco,sala,arena,estadio,reflejo,cola,corte|El sonido de un espaci
 الصدى,جاف,قاعة,غرفة,ملعب,الانعكاس,الذيل|صوت المكان|استمع إلى التأخير قبل أول انعكاس. يبيّن الذيل تلاشي الصدى. يخفّف القطع الترددات العالية، ويزيل الوضع الجاف محاكاة المكان.
 混响,干声,房间,场馆,体育场,反射,尾音,截止|空间的声音|听听第一次反射要等多久。尾音展示回声如何消退，截止频率控制高频衰减。切回干声就能去掉模拟的空间感。`);
  add('history','time','seconds',`
-estatísticas,medida,medidas,acumulado,total,histórico,analisado,faixa|Tempo analisado|A coluna verde mostra os últimos 5 ou 30 segundos, ou o tempo acumulado desde o início da faixa. Ao vivo, usa o histórico disponível.
-statistics,metric,metrics,cumulative,total,history|Time analysed|The green column shows the last 5 or 30 seconds, or the time since the track began. Live sources use the available history.
-estadísticas,medida,medidas,acumulado,total,historial|Tiempo analizado|La columna verde muestra los últimos 5 o 30 segundos o el tiempo acumulado desde el inicio. En directo usa el historial disponible.
-आँकड़े,माप,कुल,इतिहास|विश्लेषण की अवधि|हरे कॉलम में पिछले 5 या 30 सेकंड या गाने की शुरुआत से अब तक का समय दिखता है। लाइव में उपलब्ध इतिहास का उपयोग होता है।
-إحصاءات,القياسات,القياس,المجموع,السجل|مدة التحليل|يعرض العمود الأخضر آخر 5 أو 30 ثانية أو المدة منذ بداية المقطع. يستخدم البث المباشر السجل المتاح.
-统计数据,指标,统计,累计,历史|分析时长|绿色一列显示最近 5 秒、30 秒或从乐曲开始至今的累计数据。直播使用可用的历史记录。`);
+estatísticas,medida,medidas,acumulado,total,histórico,analisado,faixa|Tempo analisado|A coluna do meio mostra os últimos 5 ou 30 segundos, ou o tempo acumulado desde o início da faixa. Ao vivo, usa o histórico disponível.
+statistics,metric,metrics,cumulative,total,history|Time analysed|The middle column shows the last 5 or 30 seconds, or the time since the track began. Live sources use the available history.
+estadísticas,medida,medidas,acumulado,total,historial|Tiempo analizado|La columna central muestra los últimos 5 o 30 segundos o el tiempo acumulado desde el inicio. En directo usa el historial disponible.
+आँकड़े,माप,कुल,इतिहास|विश्लेषण की अवधि|बीच के कॉलम में पिछले 5 या 30 सेकंड या गाने की शुरुआत से अब तक का समय दिखता है। लाइव में उपलब्ध इतिहास का उपयोग होता है।
+إحصاءات,القياسات,القياس,المجموع,السجل|مدة التحليل|يعرض العمود الأوسط آخر 5 أو 30 ثانية أو المدة منذ بداية المقطع. يستخدم البث المباشر السجل المتاح.
+统计数据,指标,统计,累计,历史|分析时长|中间一列显示最近 5 秒、30 秒或从乐曲开始至今的累计数据。直播使用可用的历史记录。`);
  add('drivers','bass','bass',`
 banda larga,subwoofer,tweeter|Qual alto-falante toca cada faixa?|O sub reforça os graves profundos e o tweeter, os agudos. Um falante comum de banda larga cobre boa parte dos três, com menos força nos extremos.
 full range,subwoofer,tweeter|Which speaker plays each band?|A subwoofer adds deep bass and a tweeter handles highs. A full-range speaker covers much of all three bands, with less power at the extremes.
@@ -432,12 +439,12 @@ altavoz de rango completo,subwoofer,tweeter|¿Qué altavoz reproduce cada banda?
 全频扬声器,超低音扬声器,高音扬声器|各频段分别由哪种扬声器播放？|超低音扬声器增强低频下端，高音扬声器负责高频。全频扬声器能覆盖三个频段的大部分，但在两端表现较弱。`);
 
  const diagrams=[
-  ['E','D','Pico','Grave','Agudo','Oitavas','Linear','direto','cauda','ataques','tempo','Exemplo'],
-  ['L','R','Peak','Low','High','Octaves','Linear','direct','tail','attacks','time','Example'],
-  ['L','R','Pico','Grave','Agudo','Octavas','Lineal','directo','cola','ataques','tiempo','Ejemplo'],
-  ['L','R','शिखर','नीचे','ऊपर','सप्तक','रैखिक','सीधा','गूँज','अटैक','समय','उदाहरण'],
-  ['L','R','الذروة','غليظ','حادّ','أوكتاف','خطّي','مباشر','ذيل','بدايات','زمن','مثال'],
-  ['L','R','峰值','低频','高频','八度','线性','直达声','尾音','起音','时间','示例']
+  ['E','D','Pico','Grave','Agudo','Log','Linear','direto','cauda','ataques','tempo','Exemplo'],
+  ['L','R','Peak','Low','High','Log','Linear','direct','tail','attacks','time','Example'],
+  ['L','R','Pico','Grave','Agudo','Log','Lineal','directo','cola','ataques','tiempo','Ejemplo'],
+  ['L','R','शिखर','नीचे','ऊपर','लॉग','रैखिक','सीधा','गूँज','अटैक','समय','उदाहरण'],
+  ['L','R','الذروة','غليظ','حادّ','لوغاريتمي','خطّي','مباشر','ذيل','بدايات','زمن','مثال'],
+  ['L','R','峰值','低频','高频','对数','线性','直达声','尾音','起音','时间','示例']
  ];
  const bands=['bass','mid','treble','kick','snare','voice','brightness'];
  const locales=new Map();
@@ -463,8 +470,19 @@ altavoz de rango completo,subwoofer,tweeter|¿Qué altavoz reproduce cada banda?
   locales.set(lang,result);return result;
  }
  const mint='#71e5cb',ice='#e5f9ed',copper='#ffae73',dim='#416170',blue='#9dc7ff';
+ // These examples use synthetic amplitudes. The spectral sketches have
+ // ordered bands, without calibrated Hz positions between the endpoints.
+ function diagramScales(type){
+  const {axis,axes}=RepriseInterface;
+  if(!type||type==='scales')return '';
+  if(type==='median')return axis('Posição','Ordinal');
+  const spectrum=['spectrum','bass','mid','treble','air','kick','snare','voice','center','roll','filter'].includes(type);
+  const x=spectrum?axis('Frequência','Por bandas'):type==='nyquist'?axis('Hz'):axis('Tempo');
+  return axes('→ '+x,'↑ '+axis('Amplitude'));
+ }
  function diagram(g,type,t,w,h,labels){
-  const [L,R,peakName,low,high,octaves,linearName,direct,tail,attacks,time]=labels;
+  const {frequencyColors:bands,frequencyIndex}=RepriseInterface;
+  const [L,R,peakName,low,high,logName,linearName,direct,tail,attacks,time]=labels;
   const tau=Math.PI*2,phase=t*tau;
   const stroke=(a,b,c,d,color=dim,width=1)=>{
    g.beginPath();g.moveTo(a*w,b*h);g.lineTo(c*w,d*h);g.strokeStyle=color;g.lineWidth=width;g.stroke();
@@ -484,19 +502,20 @@ altavoz de rango completo,subwoofer,tweeter|¿Qué altavoz reproduce cada banda?
    const l=x=>.17*Math.sin(3*tau*x-phase);
    const r=x=>['correlation','cancel','phase'].includes(type)
     ?.17*Math.sin(3*tau*x-phase+offset):.14*Math.sin(4*tau*x-phase);
-   label(L,.03,.24,mint);label(R,.03,.76,blue);
-   wave(.08,.43,.24,l,mint);wave(.08,.43,.76,r,blue);
+   const leftInk='#7dd8ff',rightInk='#e2b5ff',result=type==='side'?'#f7d36f':ice;
+   label(L,.03,.24,leftInk);label(R,.03,.76,rightInk);
+   wave(.08,.43,.24,l,leftInk);wave(.08,.43,.76,r,rightInk);
    if(type==='mono'||type==='side'||type==='cancel'){
     const sign=type==='side'?-1:1;
     label(sign>0?'+':'−',.5,.5);
-    wave(.59,.99,.5,x=>(l(x)+sign*r(x))*.5,copper);
-    label('('+L+(sign>0?' + ':' − ')+R+') / 2',.79,.13,copper);
+    wave(.59,.99,.5,x=>(l(x)+sign*r(x))*.5,result);
+    label('('+L+(sign>0?' + ':' − ')+R+') / 2',.79,.13,result);
    }else if(type==='left'||type==='right'){
     const left=type==='left';
-    label(left?L:R,.54,.5,copper);wave(.65,.99,.5,left?l:r,left?mint:blue);
+    label(left?L:R,.54,.5,result);wave(.65,.99,.5,left?l:r,left?leftInk:rightInk);
    }else{
-    label(type==='correlation'?'−1':type==='phase'?Math.round(offset*180/Math.PI)+'°':L+' ≠ '+R,.54,.5,copper);
-    wave(.65,.99,.5,l,mint);wave(.65,.99,.5,r,blue);
+    label(type==='correlation'?'−1':type==='phase'?Math.round(offset*180/Math.PI)+'°':L+' ≠ '+R,.54,.5,result);
+    wave(.65,.99,.5,l,leftInk);wave(.65,.99,.5,r,rightInk);
    }
   }else if(type==='fft'){
    // One Hann window spans four analysis hops.
@@ -549,11 +568,11 @@ altavoz de rango completo,subwoofer,tweeter|¿Qué altavoz reproduce cada banda?
    const left=.31,right=.91,span=right-left;
    const middle=left+span/2,linear=left+span/3;
    stroke(middle,.34,linear,.66,dim);
-   for(const [y,x,caption] of [[.34,middle,octaves],[.66,linear,linearName]]){
-    label(caption,.115,y,ice);
+   for(const [y,x,caption] of [[.34,middle,logName],[.66,linear,linearName]]){
+    g.fillStyle=ice;g.textAlign='center';g.fillText(caption,w*.115,h*y,w*.22);
     stroke(left,y,right,y,dim);
     for(const [u,hz] of [[left,110],[x,220],[right,440]]){
-     const shade=hz===220?copper:mint;
+     const shade=bands[frequencyIndex(hz)];
      dot(u,y,2.6,shade);
      label(hz,u,y<.5?.11:.9,shade);
     }
@@ -564,8 +583,9 @@ altavoz de rango completo,subwoofer,tweeter|¿Qué altavoz reproduce cada banda?
    const times=type==='partials'?[1,2,3]:[1,2,4];
    for(let i=0;i<times.length;i++){
     const x=i/times.length,step=1/times.length;
-    wave(x+.012,x+step-.012,.39,u=>.25*Math.sin(tau*times[i]*u-phase*times[i]),i===1?copper:mint);
-    label(Math.round((type==='partials'?440:220)*times[i])+' Hz',x+step/2,.88);
+    const hz=(type==='partials'?440:220)*times[i];
+    wave(x+.012,x+step-.012,.39,u=>.25*Math.sin(tau*times[i]*u-phase*times[i]),bands[frequencyIndex(hz)]);
+    label(hz+' Hz',x+step/2,.88);
    }
   }else if(['rms','peak','crest','sample','steps'].includes(type)){
    const signal=x=>.34*Math.sin(tau*3*x-phase)*(.75+.25*Math.cos(x*2*tau));
@@ -590,7 +610,7 @@ altavoz de rango completo,subwoofer,tweeter|¿Qué altavoz reproduce cada banda?
    vals.forEach((a,i)=>{
     sum+=a;avg+=a*(i+.5)/24;
     if(!end&&sum>=total*.85)end=(i+1)/24;
-    stroke((i+.5)/24,.7,(i+.5)/24,.7-a,i<lo||i>hi?dim:ranges[type]?copper:mint,w/34);
+    stroke((i+.5)/24,.7,(i+.5)/24,.7-a,i<lo||i>hi?dim:bands[Math.floor(i/8)],w/34);
    });
    if(type==='roll'||type==='center'){
     const x=type==='roll'?end:avg/total;stroke(x,.02,x,.78,copper,2);dot(x,.7,3,copper);
@@ -640,7 +660,7 @@ altavoz de rango completo,subwoofer,tweeter|¿Qué altavoz reproduce cada banda?
    pattern.lastIndex=0;
    const metrics=g.measureText(value),full=metrics.width,ratio=Math.min(1,width/Math.max(1,full));
    const left=x-(align==='left'?0:align==='right'?1:.5)*full*ratio;
-   // Hit boxes live in stage coordinates, including the rotated amplitude axis.
+   // Hit boxes live in stage coordinates, including the slanted time axis.
    // Keep the shaped line for Help so mixed-direction text retains its spacing.
    const transform=g.getTransform(),m=this.toStage?.multiply(transform);
    const line=this.help&&{value,x,y,size,align,width,font:g.font,dir:g.direction,transform};
@@ -654,7 +674,7 @@ altavoz de rango completo,subwoofer,tweeter|¿Qué altavoz reproduce cada banda?
      o.y=m.b*mid+m.d*y+m.f;
     }
     if(line)o.ink={line,start,w,whole:!!exact};
-    else if(m?.b)o.vertical=true;
+    else if(m?.b)o.underline={transform,start,y:y+size*.6,w};
     this.targets.push(o);
    };
    if(exact){push(exact);return;}
@@ -694,6 +714,27 @@ altavoz de rango completo,subwoofer,tweeter|¿Qué altavoz reproduce cada banda?
    const b=this.box;
    return !!b&&x>=b.x&&x<=b.x+b.w&&y>=b.y&&y<=b.y+b.h;
   }
+  // The pinned card owns the pointer. Its body dismisses it and its
+  // last row follows a related concept. An unpinned preview is read-only.
+  cardControl(y){
+   const b=this.box;
+   if(!this.pin||!b)return null;
+   if(b.linkY&&y>=b.linkY)return {id:'relatedTerm',cue:'row',x:b.x+6,y:b.linkY,w:b.w-12,h:b.y+b.h-b.linkY-2};
+   return b.close;
+  }
+  // Follow the word's actual baseline, including rotated plot axes.
+  termControl(term,ink,id='term-'+term.id){
+   const mark=term.ink||term.underline;
+   let x=term.x,y=term.y+term.h*.6,w=term.w,angle=0;
+   if(mark){
+    const m=this.toStage.multiply(mark.line?.transform||mark.transform);
+    const baseline=mark.line?mark.line.y+mark.line.size*.6:mark.y;
+    x=m.a*mark.start+m.c*baseline+m.e;
+    y=m.b*mark.start+m.d*baseline+m.f;
+    w=mark.w;angle=Math.atan2(m.b,m.a);
+   }
+   return {id,cue:'term',ink,x,y,w,h:2,angle};
+  }
   covers(x,y){
    if(this.contains(x,y))return true;
    // Bridge the small gap between the hovered label and the definition.
@@ -716,8 +757,12 @@ altavoz de rango completo,subwoofer,tweeter|¿Qué altavoz reproduce cada banda?
    const entry=this.words.ids.get(this.box?.related);
    if(this.pin&&entry)return {...this.pin,key:entry.key,id:entry.id,anchor:this.pin.anchor||this.pin.key};
   }
-  draw(g,{pointer,touch,clicked,x,y,scale,top,bottom,left,right,now,quiet,help}){
-   const held=pointer&&!touch&&!this.pin&&this.covers(x,y)&&this.targets.find(o=>
+  draw(g,{pointer,touch,clicked,x,y,scale,top,bottom,left,right,now,quiet,help,avoid}){
+   // Keep the path into a preview open, but let a click on the original
+   // word pin it, even if the pointer already brought up its definition.
+   const inPlot=(x,y)=>avoid&&x>=avoid.left&&x<=avoid.right&&y>=avoid.top&&y<=avoid.bottom;
+   const bridge=!inPlot(x,y)&&!(clicked&&help);
+   const held=pointer&&!touch&&!this.pin&&(bridge||this.contains(x,y))&&this.covers(x,y)&&this.targets.find(o=>
     o.key===this.anchor?.key&&Math.abs(o.y-this.anchor.y)<2&&Math.abs(o.x-this.anchor.x)<2);
    const over=held||pointer&&this.hit(x,y);
    this.follow=false;
@@ -755,11 +800,15 @@ altavoz de rango completo,subwoofer,tweeter|¿Qué altavoz reproduce cada banda?
    for(const o of this.targets){
     const active=this.pin?o.x===this.pin.x&&o.y===this.pin.y:o===over;
     if(help&&o.ink){this.highlight(g,o,active,scale);continue;}
-    // A fine, low-contrast rule advertises every definition at rest.
-    g.fillStyle=active?copper:help?'#71e5cb99':'#a6cac65e';
-    const thickness=Math.max(.8,scale*(active?1.4:.8));
-    if(o.vertical)g.fillRect(o.x+o.w*1.1,o.y-o.h/2,thickness,o.h);
-    else g.fillRect(o.x,o.y+o.h*.6,o.w,thickness);
+    // A definition is a dotted underline. Solid lines indicate selection.
+    g.save();
+    g.strokeStyle=active?'#f3f8fc':help?'#cedae5ba':'#adc2cd88';
+    g.lineWidth=Math.max(.85,scale*(active?1.4:.85));
+    if(!active)g.setLineDash([1.4*scale,2.4*scale]);
+    const mark=o.underline;
+    if(mark)g.setTransform(mark.transform);
+    const x=mark?.start??o.x,y=mark?.y??o.y+o.h*.6;
+    g.beginPath();g.moveTo(x,y);g.lineTo(x+(mark?.w??o.w),y);g.stroke();g.restore();
     if(o.progress!=null){
      g.fillStyle=copper;g.fillRect(o.x,o.y+o.h*.6,o.w*o.progress,Math.max(1.2,scale*1.55));
     }
@@ -772,7 +821,10 @@ altavoz de rango completo,subwoofer,tweeter|¿Qué altavoz reproduce cada banda?
    const {id,title,description,diagram:type}=entry;
    const pair=this.pin&&ids.get(entry.related),rtl=lang==='ar',height=bottom-top;
    const u=Math.max(.9,Math.min(scale,Math.max(1,height/350)));
-   const w=Math.min(right-left,(height<240?534:height<330?436:348)*u);
+   const protect=inPlot(target.x+target.w/2,target.y),gap=9*u;
+   const room=protect?avoid.left-left-gap:0;
+   const beside=room>=200*u&&height>=240;
+   const w=Math.min(beside?room:right-left,(height<240?534:height<330?436:348)*u);
    const padding=14*u,font=Math.max(13,14*u),spacing=font*(lang==='hi'||rtl?1.53:1.37);
    const inner=w-2*padding,buttonH=Math.max(34,33*u);
    const bodyFont='500 '+font+'px DM, sans-serif';
@@ -790,21 +842,27 @@ altavoz de rango completo,subwoofer,tweeter|¿Qué altavoz reproduce cada banda?
     const example=type&&titleWidth+g.measureText(labels[11]).width+(this.pin?44:14)*u<inner;
     g.font=linkFont;
     const links=pair?wrap(g,pair.title,inner-28*u,lang):[];
-    layout=this.layout={entry,u,w,pinned:!!this.pin,lines,heads,example,links};
+    layout=this.layout={entry,u,w,pinned:!!this.pin,lines,heads,example,links,scales:diagramScales(type)};
    }
-   const {heads,lines,example,links}=layout;
+   const {heads,lines,example,links,scales}=layout;
    const bodyY=46*u+(heads.length-1)*22*u;
    const textEnd=bodyY+(lines.length-.5)*spacing+10*u;
-   const half=Math.max(target.y-top,bottom-target.y)-target.h*.7-10*u;
+   const half=protect&&!beside?Math.max(avoid.top-top,bottom-avoid.bottom)-gap:
+    Math.max(target.y-top,bottom-target.y)-target.h*.7-10*u;
    const linkH=links.length?buttonH+(links.length-1)*spacing:0;
    const body=textEnd+linkH;
-   const art=type?Math.min(80*u,half-body):0;
+   const scaleH=scales?17*u:0;
+   const art=type?Math.min(80*u+scaleH,half-body):0;
    const showArt=art>=58*u,h=body+(showArt?art:0);
-   const X=Math.max(left,Math.min(right-w,target.x+target.w/2-w/2));
+   const X=beside?avoid.left-w-gap:Math.max(left,Math.min(right-w,target.x+target.w/2-w/2));
    const above=target.y-top>bottom-target.y;
-   const Y=Math.max(top,Math.min(bottom-h,target.y+(above?-1:1)*(target.h*.7+9*u)-(above?h:0)));
+   let Y=Math.max(top,Math.min(bottom-h,target.y+(above?-1:1)*(target.h*.7+9*u)-(above?h:0)));
+   if(protect&&!beside){
+    if(bottom-avoid.bottom>=h+gap)Y=avoid.bottom+gap;
+    else if(avoid.top-top>=h+gap)Y=avoid.top-h-gap;
+   }
    const progress=quiet?1:Math.min(1,age/175);
-   this.box={id,band:entry.band,key:entry.key,x:X,y:Y,w,h,title,description,diagram:showArt?type:null,
+   this.box={id,band:entry.band,key:entry.key,x:X,y:Y,w,h,title,description,diagram:showArt?type:null,scales:showArt?scales:'',
     related:pair?.id,linkY:linkH?Y+h-linkH:null};
    g.globalAlpha=1-(1-progress)**3;
    g.translate(X,Y+(above?1:-1)*(1-progress)**2*7*u);
@@ -816,7 +874,11 @@ altavoz de rango completo,subwoofer,tweeter|¿Qué altavoz reproduce cada banda?
    g.font=titleFont;g.fillStyle=mint;
    heads.forEach((line,i)=>g.fillText(line,side,(21+i*22)*u));
    g.textAlign=rtl?'left':'right';
-   if(this.pin){g.fillStyle=ice;g.fillText('×',rtl?padding:w-padding,20*u);}
+   if(this.pin){
+    const cx=rtl?padding+6*u:w-padding-6*u;
+    this.box.close={id:'closeTerm',x:X+cx-11*u,y:Y+9*u,w:22*u,h:22*u};
+    g.fillStyle=ice;g.fillText('×',rtl?padding:w-padding,20*u);
+   }
    if(linkH){
     g.fillStyle=dim;g.fillRect(padding,h-linkH,inner,1);
     g.fillStyle=mint;g.font=linkFont;
@@ -832,7 +894,11 @@ altavoz de rango completo,subwoofer,tweeter|¿Qué altavoz reproduce cada banda?
      g.fillText(labels[11],rtl?inset:w-inset,21*u);
     }
     g.translate(padding,textEnd-2*u);g.direction='ltr';
-    diagram(g,type,quiet?.74:(age%2600)/2600,inner,art-11*u,labels);
+    diagram(g,type,quiet?.74:(age%2600)/2600,inner,art-11*u-scaleH,labels);
+    if(scales){
+     g.fillStyle='#a5c2cd';g.textAlign='center';g.direction=rtl?'rtl':'ltr';
+     g.fillText(scales,inner/2,art-12*u,inner);
+    }
    }
    g.restore();
    return age<175||(!quiet&&showArt);

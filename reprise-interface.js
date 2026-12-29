@@ -3,21 +3,96 @@
  'use strict';
  const languages=['pt-BR','en','zh-CN','hi','es','ar'];
  const rows=new Map(`
+Trecho em prévia|Previewing section|预览片段|अंश का पूर्वावलोकन|Vista previa del tramo|معاينة المقطع
+Toque ou use as setas para explorar|Tap or use arrow keys to explore|轻触或使用方向键探索|खोजने के लिए टैप करें या तीर कुंजियाँ दबाएँ|Toca o usa las flechas para explorar|المس أو استخدم الأسهم للاستكشاف
+O trecho saiu da janela ao vivo|Section left the live window|片段已离开实时窗口|अंश लाइव विंडो से बाहर है|El tramo salió de la ventana en vivo|خرج المقطع من النافذة المباشرة
+Mais largo · mais graves|Wider · more bass|较宽 · 低音更多|ज़्यादा चौड़ा · ज़्यादा बास|Más ancho · más graves|أعرض · جهير أكثر
+Mais estreito · menos graves|Narrower · less bass|较窄 · 低音更少|कम चौड़ा · कम बास|Más estrecho · menos graves|أضيق · جهير أقل
+Suave|Soft|轻柔|हल्का|Suave|هادئ
+Forte|Loud|强劲|तेज़|Fuerte|قوي
+Detalhes distantes reduzidos|Reduced distant detail|已减少远处细节|दूर के विवरण कम किए गए|Menos detalle a distancia|تفاصيل بعيدة أقل
+Esquerda e direita|Left and right|左右声道|बायाँ और दायाँ|Izquierda y derecha|اليسار واليمين
+Compare os lados nas orelhas ou nos gráficos. O centro revela a diferença.|Compare sides on the ears or charts. The center reveals the difference.|通过耳朵或图表比较左右声道。中间显示差异。|कानों या ग्राफ़ पर दोनों ओर की तुलना करें। बीच में अंतर दिखता है।|Compara los lados en las orejas o los gráficos. El centro revela la diferencia.|قارن الجانبين عبر الأذنين أو الرسمين. يكشف الوسط الفرق.
+Sinal filtrado|Filtered signal|滤波信号|फ़िल्टर किया संकेत|Señal filtrada|إشارة مرشحة
+Ouvindo agora|Listening now|正在收听|अभी सुन रहे हैं|Escuchando ahora|تستمع الآن
+Frequências|Frequencies|频率|आवृत्तियाँ|Frecuencias|الترددات
+Soltar seleção|Clear selection|取消选择|चयन हटाएँ|Soltar selección|إلغاء التحديد
+Preparando o áudio…|Preparing audio…|正在准备音频…|ऑडियो तैयार हो रहा है…|Preparando audio…|جارٍ تجهيز الصوت…
+Graves em destaque|Bass up front|低音突出|बास उभरता है|Graves en primer plano|الجهير في المقدمة
+Som marcado|Distinct pulses|节奏鲜明|स्पष्ट ताल|Pulsos marcados|نبضات واضحة
+Ouvir trecho|Listen to section|试听该段|हिस्सा सुनें|Escuchar tramo|استمع إلى المقطع
+Montanha-russa|Roller coaster|过山车|रोलर कोस्टर|Montaña rusa|قطار الملاهي
+Tela cheia|Full screen|全屏|पूरी स्क्रीन|Pantalla completa|ملء الشاشة
+Montanha-russa em tela cheia|Full-screen roller coaster|全屏过山车|पूरी स्क्रीन पर रोलर कोस्टर|Montaña rusa a pantalla completa|قطار الملاهي بملء الشاشة
+Voltar à Pista|Back to road|返回道路|रास्ते पर लौटें|Volver a la pista|العودة إلى المسار
+Pista|Road|道路|रास्ता|Pista|المسار
+Em cruzeiro|Cruising|平稳前行|सहज सफ़र|En marcha estable|سير هادئ
+Pausa no som|Break in the sound|声音停顿|आवाज़ में ठहराव|Pausa en el sonido|توقّف الصوت
+Mais peso|More weight|更厚重|ज़्यादा दम|Más peso|ثقل أكبر
+Menos peso|Less weight|没那么厚重|कम दम|Menos peso|ثقل أقل
+De volta com força|Back in full force|强势回归|दमदार वापसी|Vuelve con fuerza|عودة قوية
+Som mais leve|Lighter sound|声音更轻盈|हल्की आवाज़|Sonido más ligero|صوت أخفّ
+Mais movimento|More movement|动感更强|ज़्यादा हलचल|Más movimiento|حركة أكثر
+Mais espaço|More space|间隔更大|ज़्यादा फ़ासला|Más espacio|مساحة أوسع
+Mais brilho|Brighter sound|声音更明亮|ज़्यादा चमक|Más brillo|صوت أكثر إشراقًا
+Som aveludado|Velvety sound|声音更柔润|मखमली आवाज़|Sonido aterciopelado|صوت مخملي
+Som contínuo|Sustained sound|声音持续|लगातार आवाज़|Sonido continuo|صوت مستمر
+Os graves quase somem. Repare nos sons curtos que continuam.|The bass nearly disappears. Notice the short sounds that carry on.|低音几乎消失了。留意还在响的短音。|बास लगभग ग़ायब हो जाता है। उन छोटी आवाज़ों पर ध्यान दें जो अब भी सुनाई देती हैं।|Los graves casi desaparecen. Fíjate en los sonidos breves que siguen.|يكاد الجهير يختفي. لاحظ الأصوات القصيرة التي ما زالت تُسمع.
+Os graves recuam. Ouça como o som fica mais leve.|The bass fades. Hear how the sound gets lighter.|低音减弱了。听听声音怎么变得更轻盈。|बास कम हो जाता है। सुनें, आवाज़ कैसे हल्की हो जाती है।|Los graves bajan. Escucha cómo se aligera el sonido.|يخفّ الجهير. استمع كيف يصبح الصوت أخفّ.
+Os graves voltam com força e a pista se alarga.|The bass comes back strong and the road widens.|低音强劲回归，道路随之变宽。|बास ज़ोर से लौटता है और रास्ता चौड़ा हो जाता है।|Los graves vuelven con fuerza y la pista se ensancha.|يعود الجهير بقوة ويتّسع المسار.
+O som volta mais forte. Repare como os toques vêm mais juntos.|The sound gets stronger and the hits come closer together.|声音变强，敲击声也更密集。|आवाज़ ज़ोर पकड़ती है और थापों के बीच का फ़ासला घटता है।|El sonido cobra fuerza y los golpes se acercan.|يقوى الصوت وتتقارب الضربات.
+A música ganha força. Ouça como o som enche o espaço.|The music builds. Hear how the sound fills the space.|音乐渐强。听听声音怎样充满整个空间。|संगीत ज़ोर पकड़ता है। सुनें, आवाज़ कैसे पूरी जगह भर देती है।|La música gana fuerza. Escucha cómo el sonido llena el espacio.|تقوى الموسيقى. استمع كيف يملأ الصوت المكان.
+A música fica mais suave. Repare no que ainda dá para ouvir.|The music softens. Notice what you can still hear.|音乐变柔和了。留意还能听见什么。|संगीत नरम पड़ता है। ध्यान दें कि अब भी क्या सुनाई देता है।|La música se suaviza. Fíjate en lo que todavía se oye.|تهدأ الموسيقى. لاحظ ما لا يزال مسموعًا.
+Entram mais sons curtos. Siga os traços na pista.|More short sounds come in. Follow the marks on the road.|短促的声音变多了。留意道路上的短线。|छोटी आवाज़ें बढ़ती हैं। रास्ते के निशानों को देखें।|Entran más sonidos breves. Sigue las marcas de la pista.|تزداد الأصوات القصيرة. اتبع علامات المسار.
+Os toques se afastam. Ouça o espaço entre eles.|The hits spread out. Listen to the gaps between them.|敲击声变稀疏了。听听它们之间的空隙。|थापों के बीच फ़ासला बढ़ता है। उनके बीच के अंतराल पर ध्यान दें।|Los golpes se separan. Escucha el espacio entre ellos.|تتباعد الضربات. أصغِ إلى الفراغ بينها.
+Os sons agudos se destacam mais neste trecho.|Higher sounds stand out more here.|这一段的高音更突出。|इस हिस्से में ऊँचे सुर ज़्यादा उभरते हैं।|Los agudos destacan más en este tramo.|تبرز الأصوات الحادّة أكثر في هذا المقطع.
+Os sons agudos recuam e o som fica mais macio.|The highs fade and the sound gets softer.|高音减弱，声音更柔和了。|ऊँचे सुर कम हो जाते हैं और आवाज़ मुलायम हो जाती है।|Los agudos bajan y el sonido se vuelve más suave.|تخفّ الأصوات الحادّة ويصبح الصوت أنعم.
+Os graves dão peso a este trecho. Veja como a pista fica larga.|The bass gives this section weight. Follow the wider stretch of road.|低音让这一段更厚重。沿着较宽的路段走。|बास इस हिस्से को दम देता है। रास्ते के चौड़े हिस्से पर ध्यान दें।|Los graves dan peso a este tramo. Sigue la parte más ancha de la pista.|يمنح الجهير هذا المقطع ثقلًا. اتبع الجزء الأعرض من المسار.
+Repare na sequência de sons curtos marcados na pista.|Notice the string of short sounds marked on the road.|留意道路上标出的一串短音。|रास्ते पर निशानों से दिखाए गए छोटे-छोटे स्वरों पर ध्यान दें।|Fíjate en la serie de sonidos breves marcados en la pista.|لاحظ تتابع الأصوات القصيرة المعلّمة على المسار.
+Ouça como o som se mantém, quase sem interrupções.|Hear how the sound holds, with hardly any new hits.|听听声音怎样持续，几乎没有新的敲击声。|सुनें, आवाज़ कैसे बनी रहती है और नई थापें लगभग सुनाई नहीं देतीं।|Escucha cómo se mantiene el sonido, casi sin nuevos golpes.|استمع كيف يستمرّ الصوت مع ضربات جديدة قليلة جدًا.
+A música segue com intensidade parecida.|The music carries on at about the same intensity.|音乐的强度大致不变。|संगीत लगभग उसी ज़ोर से चलता रहता है।|La música sigue con una intensidad similar.|تستمرّ الموسيقى بالشدّة نفسها تقريبًا.
+O som quase desaparece. A pista fica plana.|The sound nearly disappears. The road flattens out.|声音几乎消失，道路变平了。|आवाज़ लगभग ग़ायब हो जाती है। रास्ता समतल हो जाता है।|El sonido casi desaparece. La pista se aplana.|يكاد الصوت يختفي. يصبح المسار مستويًا.
+Subida calma|Calm climb|平缓上坡|शांत चढ़ाई|Subida tranquila|صعود هادئ
+Descida forte|Steep descent|陡坡下行|खड़ी ढलान|Descenso pronunciado|انحدار حاد
+Largura · graves|Width · bass|宽度 · 低音|चौड़ाई · बास|Ancho · graves|العرض · الجهير
+Traços · ataques|Marks · sound onsets|短线 · 声音起点|निशान · आवाज़ की शुरुआत|Marcas · inicio de sonidos|العلامات · بدايات الأصوات
+Trecho anterior|Previous section|上一段|पिछला हिस्सा|Tramo anterior|المقطع السابق
+Próximo trecho|Next section|下一段|अगला हिस्सा|Tramo siguiente|المقطع التالي
+Acompanhar|Follow playback|跟随播放|प्लेबैक के साथ चलें|Seguir reproducción|تابع التشغيل
+Trecho atual|Current section|当前段落|मौजूदा हिस्सा|Tramo actual|المقطع الحالي
+Explorando|Exploring|浏览中|देख रहे हैं|Explorando|جارٍ الاستكشاف
+Analisando a faixa…|Analyzing track…|正在分析曲目…|ट्रैक का विश्लेषण हो रहा है…|Analizando la pista de audio…|جارٍ تحليل المقطوعة…
+Sem áudio neste intervalo|No audio in this interval|这段没有声音|इस हिस्से में आवाज़ नहीं है|Sin audio en este intervalo|لا صوت في هذه الفترة
+Toque na pista para explorar|Tap the road to explore|轻触道路进行探索|देखने के लिए रास्ते पर टैप करें|Toca la pista para explorar|اضغط على المسار للاستكشاف
 Acelerando|Accelerating|加速中|गति बढ़ रही है|Acelerando|تزداد السرعة
 Desacelerando|Slowing down|减速中|गति घट रही है|Desacelerando|تتباطأ السرعة
 Estável|Stable|稳定|स्थिर|Estable|مستقر
 Tendência incerta|Uncertain trend|趋势不明|रुझान अस्पष्ट|Tendencia incierta|اتجاه غير واضح
 Espectrograma|Spectrogram|频谱图|स्पेक्ट्रोग्राम|Espectrograma|مخطط الطيف
+Log|Log|对数|लॉग|Log|لوغاريتمي
+Mista|Mixed|混合|मिश्रित|Mixta|مختلط
+Fase|Phase|相位|चरण|Fase|الطور
+Anel|Ring|圆环|वलय|Anillo|الحلقة
+Posição|Position|位置|स्थान|Posición|الموضع
+Ordinal|Ordinal|顺序尺度|क्रमसूचक|Ordinal|ترتيبي
+Relevo acumulado|Cumulative height|累积高度|संचयी ऊँचाई|Altura acumulada|ارتفاع تراكمي
+Cor relativa|Relative color|相对颜色|सापेक्ष रंग|Color relativo|لون نسبي
+Largura|Width|宽度|चौड़ाई|Ancho|العرض
+Potência|Power|功率|शक्ति|Potencia|القدرة
+Por bandas|By band|按频带|बैंड के अनुसार|Por bandas|حسب النطاق
+Raiz quadrada|Square root|平方根|वर्गमूल|Raíz cuadrada|جذر تربيعي
+Opacidade quadrática em dB|Opacity quadratic in dB|透明度随分贝值呈二次变化|dB के साथ द्विघात अपारदर्शिता|Opacidad cuadrática en dB|العتامة تربيعية بالديسيبل
+Cada oitava ocupa o mesmo espaço. Os graves ganham detalhe.|Each octave gets equal space, revealing more bass detail.|每个八度占相同空间，更容易看清低频细节。|हर सप्तक को बराबर जगह मिलती है। बास का विवरण साफ़ दिखता है।|Cada octava ocupa el mismo espacio. Los graves ganan detalle.|لكل أوكتاف مساحة متساوية فتظهر تفاصيل الترددات المنخفضة.
+Cada hertz ocupa o mesmo espaço. Os agudos ganham detalhe.|Each hertz gets equal space, revealing more treble detail.|每赫兹占相同空间，更容易看清高频细节。|हर हर्ट्ज़ को बराबर जगह मिलती है। ऊँचे सुरों का विवरण साफ़ दिखता है।|Cada hercio ocupa el mismo espacio. Los agudos ganan detalle.|لكل هرتز مساحة متساوية فتظهر تفاصيل الترددات العالية.
 Batidas|Beats|节拍|बीट्स|Pulsos|النبضات
-Cada linha vertical marca uma batida. Quanto mais próximas as linhas, mais rápido o pulso.|Each vertical line marks a beat. Closer lines mean a faster pulse.|每条竖线代表一拍。线越密，节奏越快。|हर खड़ी रेखा एक बीट दर्शाती है। रेखाएँ जितनी पास होंगी, ताल उतनी तेज़ होगी।|Cada línea vertical marca un pulso. Cuanto más juntas están las líneas, más rápido es el ritmo.|يمثّل كل خط عمودي نبضة. كلما تقاربت الخطوط زادت سرعة النبض.
+Cada triângulo marca uma batida estimada. Quanto mais próximos os triângulos, mais rápido o pulso.|Each triangle marks an estimated beat. Closer triangles mean a faster pulse.|每个三角形代表一个估计的节拍。三角形越密，节奏越快。|हर त्रिकोण एक अनुमानित बीट दिखाता है। त्रिकोण जितने पास होंगे, ताल उतनी तेज़ होगी।|Cada triángulo marca un pulso estimado. Cuanto más juntos están los triángulos, más rápido es el ritmo.|يمثّل كل مثلث نبضة تقديرية. كلما تقاربت المثلثات زادت سرعة النبض.
 Transformada rápida de Fourier|Fast Fourier transform|快速傅里叶变换|फ़ास्ट फ़ूरियर ट्रांसफ़ॉर्म|Transformada rápida de Fourier|تحويل فورييه السريع
 A FFT separa a onda e mede a força de cada frequência.|The FFT separates the wave into frequencies and measures the strength of each.|FFT 将波分解为不同频率并测量各频率的强度。|FFT तरंग को आवृत्तियों में बाँटकर हर आवृत्ति की ताकत मापता है।|La FFT separa la onda y mide la intensidad de cada frecuencia.|يفصل FFT الموجة إلى ترددات ويقيس قوة كل منها.
 Neste exemplo, três frequências formam uma onda.|In this example, three frequencies form a wave.|本例中，三个频率组成一个波。|इस उदाहरण में तीन आवृत्तियाँ मिलकर एक तरंग बनाती हैं।|En este ejemplo, tres frecuencias forman una onda.|في هذا المثال، تشكل ثلاثة ترددات موجة واحدة.
 Cada frequência cria um pico. As linhas anteriores recuam com o tempo.|Each frequency creates a peak. Earlier lines recede over time.|每个频率产生一个峰。先前的线条随时间向后移去。|हर आवृत्ति एक शिखर बनाती है। समय के साथ पिछली रेखाएँ पीछे जाती हैं।|Cada frecuencia crea un pico. Las líneas anteriores retroceden con el tiempo.|ينشئ كل تردد قمة. تتراجع الخطوط السابقة مع مرور الوقت.
-Wikipédia ↗|Wikipedia ↗|维基百科 ↗|विकिपीडिया ↗|Wikipedia ↗|ويكيبيديا ↗
 Estatísticas|Statistics|统计数据|आँकड़े|Estadísticas|إحصاءات
 Analisando…|Analyzing…|正在分析…|विश्लेषण हो रहा है…|Analizando…|جارٍ التحليل…
-Abafado|Muffled|闷声|दबी आवाज़|Apagado|صوت مكتوم
+Abafado|Muffled|闷声|दबी आवाज़|Amortiguado|صوت مكتوم
 Telefone|Telephone|电话|टेलीफ़ोन|Teléfono|هاتف
 O filtro corta os agudos a partir de 650 Hz, como se a música viesse do outro lado da parede.|A 650 Hz low pass softens the sound as if it came through a wall.|650 Hz 的低通滤波器削弱高频，让音乐听起来像是隔墙传来的。|650 Hz का लो-पास फ़िल्टर ऊँची आवृत्तियाँ घटाता है, जिससे संगीत दीवार के पार से आता हुआ लगता है।|Un filtro de paso bajo a 650 Hz atenúa los agudos y hace que la música parezca llegar desde el otro lado de una pared.|يخفّف مرشّح تمرير منخفض عند 650 هرتز الترددات العالية، فتبدو الموسيقى كأنها تأتي من وراء جدار.
 Só a faixa de 350 Hz a 3,4 kHz se destaca. A voz soa como numa chamada telefônica.|Filtering to 350 Hz–3.4 kHz gives voices the narrow sound of a phone call.|只突出 350 Hz 至 3.4 kHz 的频段，让人声听起来像电话通话。|350 Hz से 3.4 kHz तक की आवृत्तियाँ उभरती हैं, जिससे आवाज़ फ़ोन कॉल जैसी लगती है।|Al limitar la señal a la banda de 350 Hz a 3,4 kHz, la voz suena como en una llamada telefónica.|يبرز نطاق الترددات من 350 هرتز إلى 3.4 كيلوهرتز، فيبدو الصوت البشري كما في مكالمة هاتفية.
@@ -34,13 +109,11 @@ Onda|Wave|波形|तरंग|Onda|موجة
 O som faz o ar vibrar.|Sound makes the air vibrate.|声音使空气振动。|ध्वनि हवा में कंपन पैदा करती है।|El sonido hace vibrar el aire.|يجعل الصوت الهواء يهتز.
 A FFT separa a onda em frequências.|The FFT splits the wave into frequencies.|FFT 将波形分解为不同频率。|FFT तरंग को अलग-अलग आवृत्तियों में बाँटता है।|La FFT descompone la onda en frecuencias.|يفكّك تحويل فورييه السريع الموجة إلى تردداتها.
 O shader dá altura a cada faixa e empurra o histórico para trás.|The shader raises each band and moves older peaks back.|着色器抬高各频段，并将较早的峰值推向后方。|शेडर हर बैंड को ऊँचाई देता है और पुरानी चोटियों को पीछे खिसकाता है।|El shader eleva cada banda y desplaza hacia atrás los picos anteriores.|يرفع المُظلِّل كل نطاق ويدفع القمم السابقة إلى الخلف.
-Explorar →|Explore →|探索 →|देखें →|Explorar →|استكشف ←
 Tempo|Time|时间|समय|Tiempo|الزمن
 Amplitude|Amplitude|振幅|आयाम|Amplitud|السعة
 Clique novamente ou fora do gráfico para voltar.|Click again or outside the plot to zoom out.|再次点击或点击图表外部可缩小。|ज़ूम घटाने के लिए दोबारा या ग्राफ़ के बाहर क्लिक करें।|Vuelve a hacer clic o haz clic fuera del gráfico para alejarte.|انقر مرة أخرى أو خارج الرسم للتصغير.
 Aponte para Bumbo ou Voz para ouvir a faixa. Clique para aproximar.|Hover over Kick or Voice to hear that band. Click to zoom in.|将鼠标悬停在底鼓或人声上试听该频段。点击可放大。|वह बैंड सुनने के लिए किक या आवाज़ पर कर्सर रखें। ज़ूम करने के लिए क्लिक करें।|Pasa el cursor sobre Bombo o Voz para oír esa banda. Haz clic para ampliar.|مرّر المؤشر فوق الطبل الكبير أو الصوت البشري لسماع النطاق. انقر للتكبير.
 Aponte para uma região ou clique para aproximar.|Hover over a region or click to zoom in.|将鼠标悬停在某个区域上，或点击放大。|किसी हिस्से पर कर्सर रखें या ज़ूम करने के लिए क्लिक करें।|Pasa el cursor por una zona o haz clic para ampliar.|مرّر المؤشر فوق منطقة أو انقر للتكبير.
-Ative ▶ Estéreo. Passe por cima, pelo centro ou por baixo para comparar os canais.|Play in stereo. Hover above, across the middle or below to compare channels.|开启 ▶ 立体声。将鼠标移到上方、中间或下方来比较声道。|▶ स्टीरियो चलाएँ। चैनलों की तुलना के लिए कर्सर ऊपर, बीच में या नीचे रखें।|Activa ▶ Estéreo. Pasa el cursor por arriba, por el centro o por abajo para comparar los canales.|شغّل ▶ الاستريو. مرّر المؤشر في الأعلى أو الوسط أو الأسفل لمقارنة القنوات.
 A régua se inclina para o lado mais forte. O cobre mostra o que some em mono.|The ruler leans toward the louder side. Copper shows what disappears in mono.|标尺向声音较响的一侧倾斜。铜色表示转为单声道时消失的成分。|स्केल तेज़ आवाज़ वाली तरफ़ झुकता है। तांबे का रंग दिखाता है कि मोनो में क्या गायब होता है।|La regla se inclina hacia el lado más fuerte. El color cobre indica lo que desaparece en mono.|يميل المقياس نحو الجانب الأعلى صوتًا. ويبيّن اللون النحاسي ما يختفي في الوضع الأحادي.
 Qualidade digital|Digital Quality|数字音质|डिजिटल ऑडियो की गुणवत्ता|Calidad digital|جودة الصوت الرقمي
 Amostragem|Sampling|采样率|सैंपल दर|Frecuencia de muestreo|معدل أخذ العينات
@@ -67,8 +140,62 @@ Passe para ouvir. Clique para manter.|Hover to listen. Click to keep.|悬停试�
 Toque para ouvir e fixar.|Tap to listen and select.|轻触试听并选定。|सुनने और चुनने के लिए टैप करें।|Toca para escuchar y seleccionar.|اضغط للاستماع وتثبيت الاختيار.
 Tamanho em 3 min|Size for 3 min|3 分钟的文件大小|3 मिनट का फ़ाइल आकार|Tamaño para 3 min|الحجم لمدة 3 دقائق
 Limite do player|Player limit|播放器上限|प्लेयर की सीमा|Límite del reproductor|حدّ المشغّل
+Precisão variável|Variable precision|可变精度|परिवर्ती परिशुद्धता|Precisión variable|دقة متغيرة
+Degraus ampliados|Magnified steps|放大的阶梯|बढ़ाए गए चरण|Escalones ampliados|درجات مكبّرة
+Capturas|Samples|采样点|नमूने|Muestras|عيّنات
+Tom constante|Steady tone|恒定音调|स्थिर स्वर|Tono constante|نغمة ثابتة
+Os pontos marcam as capturas do sinal.|Dots mark the sampled values.|圆点表示信号采样值。|बिंदु सिग्नल के नमूने दिखाते हैं।|Los puntos marcan las muestras de la señal.|تحدد النقاط عينات الإشارة.
+Os degraus mostram os níveis disponíveis.|Steps show the available levels.|阶梯显示可用的电平。|सीढ़ियाँ उपलब्ध स्तर दिखाती हैं।|Los escalones muestran los niveles disponibles.|تُظهر الدرجات المستويات المتاحة.
+Lupa do sinal|Signal magnifier|信号放大镜|सिग्नल आवर्धक|Lupa de señal|عدسة الإشارة
+Fixar lupa|Pin lens|固定放大镜|लेंस स्थिर करें|Fijar lupa|ثبّت العدسة
+Exemplo|Example|示例|उदाहरण|Ejemplo|مثال
+Exemplos|Examples|示例|उदाहरण|Ejemplos|أمثلة
+Soltar lupa|Release lens|释放放大镜|लेंस छोड़ें|Soltar lupa|حرّر العدسة
+Sinal estimado|Estimated signal|估计信号|अनुमानित संकेत|Señal estimada|إشارة تقديرية
 níveis|levels|级|स्तर|niveles|مستويات
 Níveis|Levels|电平|स्तर|Niveles|المستويات
+Perfis|Profiles|音效预设|प्रोफ़ाइल|Perfiles|الأنماط
+Perfis de som|Sound profiles|音效预设|साउंड प्रोफ़ाइल|Perfiles de sonido|أنماط الصوت
+Escolha uma opção e ouça a diferença.|Pick a profile to hear the difference.|选择预设，听听区别。|फ़र्क सुनने के लिए कोई विकल्प चुनें।|Elige una opción y escucha la diferencia.|اختر نمطًا لتسمع الفرق.
+Ajustado|Adjusted|调整后|बदला हुआ|Ajustado|المعدّل
+Desfazer|Undo|撤销|पूर्ववत करें|Deshacer|تراجع
+Mais graves|More bass|增强低音|ज़्यादा बास|Más graves|جهير أقوى
+Realçar a voz|Clear vocals|突出人声|आवाज़ उभारें|Resaltar la voz|إبراز الصوت
+Sem reforços nem cortes.|No boosts or cuts.|不增强或削减频段。|कोई बढ़त या कटौती नहीं।|Sin realces ni recortes.|بلا تعزيز أو خفض.
+Mais peso na batida e no baixo.|Give the beat and bass more punch.|让节拍和低音更有力。|बीट और बास में दम भरें।|Más fuerza en el ritmo y el bajo.|يقوّي الإيقاع والجهير.
+Deixa as palavras mais claras.|Make words easier to hear.|让歌词更清晰。|शब्द साफ़ सुनें।|Las palabras se oyen más claras.|يجعل الكلمات أوضح.
+Guitarras e bateria em destaque.|Bring out guitars and drums.|突出吉他和鼓声。|गिटार और ड्रम उभारें।|Destaca guitarras y batería.|يبرز الغيتار والطبول.
+Destaca a voz e a melodia.|Bring out vocals and melody.|突出人声与旋律。|आवाज़ और धुन उभारें।|Destaca la voz y la melodía.|يبرز الغناء واللحن.
+Baixo encorpado e pratos nítidos.|Full bass and crisp cymbals.|低音浑厚，镲声清晰。|भरपूर बास और साफ़ झाँझ।|Bajo con cuerpo y platos nítidos.|جهير غني وصنوج واضحة.
+Você ouve o original. Selecione Ajustado para ouvir as mudanças.|You’re hearing the original. Select Adjusted to hear your changes.|正在播放原声。选择“调整后”来听取改动。|अभी मूल आवाज़ चल रही है। बदलाव सुनने के लिए “बदला हुआ” चुनें।|Estás oyendo el original. Elige Ajustado para oír los cambios.|تسمع الصوت الأصلي. اختر المعدّل لسماع التغييرات.
+Equalizador personalizado. Escolher um perfil troca seus ajustes.|Custom EQ. Choosing a profile replaces your EQ settings.|已自定义均衡器。选择预设会替换当前均衡设置。|अपना ईक्यू लगा है। प्रोफ़ाइल चुनने पर ये सेटिंग बदल जाएँगी।|Ecualizador personalizado. Al elegir un perfil se reemplazan tus ajustes.|المعادل مخصّص. اختيار نمط يستبدل إعداداتك.
+O volume geral baixou para evitar distorção.|Overall volume was lowered to prevent distortion.|已降低整体音量以防失真。|विकृति रोकने के लिए कुल आवाज़ घटाई गई।|El volumen general bajó para evitar distorsión.|انخفض مستوى الصوت العام لتفادي التشويه.
+Arraste os pontos para ajustar. Toque para consultar.|Drag a point to adjust it. Tap to inspect.|拖动圆点调整，轻触查看。|बदलने के लिए बिंदु खींचें। देखने के लिए टैप करें।|Arrastra los puntos para ajustar. Toca para consultar.|اسحب النقاط للتعديل واضغط للاستعلام.
+Equalizador|Equalizer|均衡器|इक्वलाइज़र|Ecualizador|معادل الترددات
+Ambiente|Space|空间|जगह|Ambiente|المكان
+Efeitos|Effects|音效|इफ़ेक्ट|Efectos|المؤثرات
+Arraste os pontos para ajustar o ganho. Selecione uma frequência na base para comparar os níveis.|Drag the dots to adjust gain. Select a frequency along the bottom to compare levels.|拖动圆点调节增益。选择底部的频率来比较电平。|गेन बदलने के लिए बिंदु खींचें। स्तरों की तुलना के लिए नीचे कोई आवृत्ति चुनें।|Arrastra los puntos para ajustar la ganancia. Elige una frecuencia en la parte inferior para comparar los niveles.|اسحب النقاط لضبط الكسب. اختر ترددًا في الأسفل لمقارنة المستويات.
+Evitar saturação|Prevent clipping|防止削波|क्लिपिंग रोकें|Evitar saturación|منع القصّ
+Entrada e saída|Input and output|输入与输出|इनपुट और आउटपुट|Entrada y salida|الدخل والخرج
+Pode saturar|Clipping possible|可能削波|क्लिपिंग संभव है|Puede saturar|قد يحدث قصّ
+Sem proteção, os picos acima de 0 dBFS são cortados e o som pode distorcer.|Without protection, peaks above 0 dBFS are clipped and the sound can distort.|关闭保护时，超过 0 dBFS 的峰值会被削平，声音可能失真。|सुरक्षा बंद होने पर 0 dBFS से ऊपर के शिखर कट जाते हैं और आवाज़ बिगड़ सकती है।|Sin protección, los picos que superan 0 dBFS se recortan y el sonido puede distorsionarse.|من دون حماية تُقصّ القمم التي تتجاوز 0 dBFS وقد يتشوّه الصوت.
+Compensação geral|Overall trim|整体增益补偿|कुल भरपाई|Compensación global|التعويض العام
+Em 16 kHz, o filtro aplica metade do ganho em dB. A compensação reduz o nível de todas as frequências.|At 16 kHz, the filter applies half the gain in dB. Overall trim lowers every frequency.|在 16 kHz 处，滤波器施加设定分贝增益的一半。整体增益补偿会降低所有频率的电平。|16 kHz पर फ़िल्टर तय गेन का आधा dB लागू करता है। भरपाई से सभी आवृत्तियों का स्तर घटता है।|A 16 kHz, el filtro aplica la mitad de la ganancia en dB. La compensación reduce el nivel de todas las frecuencias.|عند 16 kHz يطبّق المرشّح نصف الكسب بالديسيبل. ويخفّض التعويض مستوى جميع الترددات.
+Mostrar entrada e saída|Show input and output|显示输入与输出|इनपुट और आउटपुट दिखाएँ|Mostrar entrada y salida|عرض الدخل والخرج
+Ocultar o player e ampliar o Estúdio|Hide player and expand Studio|隐藏播放器，展开工作室|प्लेयर छिपाकर स्टूडियो बड़ा करें|Ocultar el reproductor y ampliar el estudio|إخفاء المشغّل وتوسيع الاستوديو
+Ambiente e efeitos|Space and effects|空间与音效|जगह और इफ़ेक्ट|Ambiente y efectos|المكان والمؤثرات
+Voltar ao equalizador|Back to equalizer|返回均衡器|इक्वलाइज़र पर लौटें|Volver al ecualizador|العودة إلى معادل الترددات
+Escolha um perfil ou arraste os pontos. Suba para reforçar, desça para reduzir. Em 0 dB, o som não muda.|Pick a preset or drag the dots. Move up to boost or down to cut. At 0 dB the sound stays the same.|选择预设或拖动圆点。上移增强，下移减弱。0 dB 表示不变。|कोई प्रीसेट चुनें या बिंदु खींचें। ऊपर से आवाज़ बढ़ती है और नीचे से घटती है। 0 dB पर कोई बदलाव नहीं होता।|Elige un perfil o arrastra los puntos. Sube para realzar y baja para atenuar. A 0 dB el sonido no cambia.|اختر إعدادًا أو اسحب النقاط لأعلى لزيادة الصوت أو لأسفل لتخفيفه. عند 0 dB يبقى الصوت كما هو.
+Arraste para cima para reforçar ou para baixo para reduzir.|Drag up to boost or down to cut.|向上拖动增强，向下拖动减弱。|बढ़ाने के लिए ऊपर या घटाने के लिए नीचे खींचें।|Arrastra hacia arriba para realzar o hacia abajo para atenuar.|اسحب لأعلى لزيادة الصوت أو لأسفل لتخفيفه.
+Som direto, sem reverberação.|Direct sound with no reverb.|直达声，无混响。|बिना गूँज के सीधी आवाज़।|Sonido directo, sin reverberación.|صوت مباشر بلا صدى.
+Reflexos curtos de uma sala pequena.|Short reflections in a small room.|小房间里的短促反射声。|छोटे कमरे की हल्की गूँज।|Reflejos breves de una sala pequeña.|انعكاسات قصيرة في غرفة صغيرة.
+O som se espalha e dura mais 1,9 s.|Sound spreads out and trails off over 1.9 s.|声音扩散，余响持续 1.9 秒。|आवाज़ फैलती है और 1.9 सेकंड तक गूँजती है।|El sonido se expande y se prolonga 1,9 s.|ينتشر الصوت ويتلاشى خلال 1.9 ثانية.
+O som parece distante e reverbera por 3,1 s.|Sound feels distant and rings out for 3.1 s.|声音仿佛来自远处，混响持续 3.1 秒。|आवाज़ दूर से आती लगती है और 3.1 सेकंड तक गूँजती है।|El sonido parece lejano y reverbera durante 3,1 s.|يبدو الصوت بعيدًا ويتردّد لمدة 3.1 ثانية.
+Combine os efeitos que quiser.|Mix and match effects.|可叠加多种音效。|कई इफ़ेक्ट एक साथ आज़माएँ।|Combina los efectos que quieras.|يمكنك الجمع بين عدة مؤثرات.
+Repete o som três vezes, cada vez mais baixo.|Adds three echoes that fade away.|重复三次，声音逐渐减弱。|आवाज़ तीन बार दोहरती है और हर बार धीमी होती जाती है।|Repite el sonido tres veces, cada vez más bajo.|يكرّر الصوت ثلاث مرات ويخفت في كل مرة.
+Suaviza os agudos acima de 1,8 kHz.|Softens highs above 1.8 kHz.|减弱 1.8 kHz 以上的高音。|1.8 kHz से ऊपर के सुर धीमे करता है।|Atenúa los agudos por encima de 1,8 kHz.|يخفّف الترددات الأعلى من 1.8 kHz.
+Parece que o som vem de trás da parede.|Makes sound seem to come through a wall.|声音听起来像是隔墙传来的。|आवाज़ दीवार के पार से आती लगती है।|El sonido parece venir de detrás de una pared.|كأن الصوت يأتي من خلف جدار.
+Simula o som de uma ligação.|Makes it sound like a phone call.|模拟电话通话的声音。|फ़ोन कॉल जैसी आवाज़।|Simula el sonido de una llamada.|يحاكي صوت مكالمة هاتفية.
 Personalizado|Custom|自定义|कस्टम|Personalizado|مخصّص
 Neutro|Flat|平直|फ़्लैट|Plano|مسطّح
 Balanço|Balance|平衡|संतुलन|Balance|التوازن
@@ -76,7 +203,39 @@ Corpo|Body|厚度|भराव|Cuerpo|الامتلاء
 Presença|Presence|临场感|उपस्थिति|Presencia|الحضور
 Eco|Echo|回声|गूँज|Eco|صدى
 Passa-baixas|Low pass|低通|लो-पास|Paso bajo|تمرير منخفض
-Arraste no gráfico para cortar ou reforçar cada faixa.|Drag on the graph to cut or boost each band.|拖动图表上的点可衰减或增强各频段。|हर बैंड को घटाने या बढ़ाने के लिए ग्राफ़ पर खींचें।|Arrastra en el gráfico para atenuar o realzar cada banda.|اسحب على الرسم لخفض كل نطاق أو تعزيزه.
+Arraste um ponto para cima para destacar uma faixa ou para baixo para suavizá-la. Em 0 dB, o ajuste é neutro.|Drag a point up to boost a band or down to soften it. At 0 dB, the adjustment is neutral.|向上拖动控制点可增强频段，向下可减弱。0 dB 时调整为中性。|बैंड को उभारने के लिए बिंदु ऊपर खींचें या नरम करने के लिए नीचे। 0 dB पर बदलाव नहीं होता।|Arrastra un punto hacia arriba para realzar una banda o hacia abajo para suavizarla. A 0 dB, el ajuste es neutro.|اسحب نقطة لأعلى لتعزيز نطاق أو لأسفل لتخفيفه. عند 0 ديسيبل يكون الضبط محايدًا.
+Em 0 dB, este ponto não altera a faixa.|At 0 dB, this slider leaves the band unchanged.|在 0 dB 时，此滑块不会改变频段。|0 dB पर यह स्लाइडर बैंड को नहीं बदलता।|A 0 dB, este control no altera la banda.|عند 0 ديسيبل لا يغير هذا المنزلق النطاق.
+O grave mais profundo ganha força.|The deepest bass gains strength.|最深的低频更有力。|सबसे गहरा बास मजबूत होता है।|Los graves más profundos ganan fuerza.|تزداد قوة أعمق الترددات المنخفضة.
+O grave mais profundo fica mais discreto.|The deepest bass becomes more subdued.|最深的低频更柔和。|सबसे गहरा बास हल्का होता है।|Los graves más profundos se suavizan.|تصبح أعمق الترددات المنخفضة أهدأ.
+O bumbo e o baixo ganham impacto.|The kick and bass gain punch.|底鼓和贝斯更有冲击力。|किक और बास का असर बढ़ता है।|El bombo y el bajo ganan impacto.|تزداد قوة ركلة الطبل والباس.
+O bumbo e o baixo perdem impacto.|The kick and bass lose punch.|底鼓和贝斯的冲击力减弱。|किक और बास का असर घटता है।|El bombo y el bajo pierden impacto.|تضعف قوة ركلة الطبل والباس.
+As notas graves ficam mais encorpadas.|Low notes sound fuller.|低音音符更饱满。|नीचे के सुर भरपूर लगते हैं।|Las notas graves suenan más llenas.|تبدو النغمات المنخفضة أكثر امتلاءً.
+As notas graves ficam mais leves.|Low notes sound lighter.|低音音符更轻。|नीचे के सुर हल्के लगते हैं।|Las notas graves suenan más ligeras.|تبدو النغمات المنخفضة أخف.
+O piano e as guitarras soam mais cheios.|Piano and guitars sound fuller.|钢琴和吉他听起来更饱满。|पियानो और गिटार अधिक भरे हुए लगते हैं।|El piano y las guitarras suenan más llenos.|يبدو البيانو والغيتار أكثر امتلاءً.
+O piano e as guitarras perdem um pouco de corpo.|Piano and guitars lose a little body.|钢琴和吉他的厚实感略减。|पियानो और गिटार का भराव थोड़ा घटता है।|El piano y las guitarras pierden algo de cuerpo.|يفقد البيانو والغيتار قليلًا من الامتلاء.
+Vozes e violões ganham corpo.|Vocals and acoustic guitars gain body.|人声和原声吉他更饱满。|आवाज़ों और अकूस्टिक गिटार में भराव बढ़ता है।|Las voces y las guitarras acústicas ganan cuerpo.|تزداد الأصوات البشرية والغيتارات الصوتية امتلاءً.
+Vozes e violões soam mais finos.|Vocals and acoustic guitars sound thinner.|人声和原声吉他听起来更单薄。|आवाज़ें और अकूस्टिक गिटार पतले लगते हैं।|Las voces y las guitarras acústicas suenan más delgadas.|تبدو الأصوات البشرية والغيتارات الصوتية أنحف.
+A voz se destaca entre os instrumentos.|The vocal stands out among the instruments.|人声在乐器中更突出。|वाद्यों के बीच गायक की आवाज़ उभरती है।|La voz destaca entre los instrumentos.|يبرز الصوت بين الآلات.
+A voz recua na mistura.|The vocal recedes in the mix.|人声在混音中退后。|मिक्स में आवाज़ पीछे जाती है।|La voz se retrasa en la mezcla.|يتراجع الصوت في المزيج.
+As palavras ficam mais nítidas.|Words become clearer.|歌词更清晰。|शब्द अधिक साफ़ होते हैं।|Las palabras se entienden mejor.|تصبح الكلمات أوضح.
+As palavras podem ficar menos nítidas.|Words may become less clear.|歌词可能变得不够清晰。|शब्द कम साफ़ हो सकते हैं।|Las palabras pueden perder claridad.|قد تصبح الكلمات أقل وضوحًا.
+A palhetada e a batida da caixa ficam mais marcadas.|Picking and snare hits stand out more.|拨弦和军鼓敲击更突出。|तार छेड़ने और स्नेयर की चोटें उभरती हैं।|El punteo y los golpes de caja destacan más.|تبرز نقرات الأوتار وضربات الطبل الجانبي أكثر.
+A palhetada e a batida da caixa ficam mais suaves.|Picking and snare hits soften.|拨弦和军鼓敲击更柔和。|तार छेड़ने और स्नेयर की चोटें नरम पड़ती हैं।|El punteo y los golpes de caja se suavizan.|تلين نقرات الأوتار وضربات الطبل الجانبي.
+Os pratos e os sons de “s” se destacam.|Cymbals and s sounds stand out.|镲声和“s”音更突出。|झाँझ और “s” की ध्वनियाँ उभरती हैं।|Los platillos y los sonidos de “s” destacan.|تبرز الصنوج وأصوات «س».
+Os pratos e os sons de “s” ficam mais suaves.|Cymbals and s sounds soften.|镲声和“s”音更柔和。|झाँझ और “s” की ध्वनियाँ नरम पड़ती हैं।|Los platillos y los sonidos de “s” se suavizan.|تلين الصنوج وأصوات «س».
+Os agudos ganham brilho e sensação de espaço.|Highs gain sparkle and space.|高频更明亮，空间感更强。|ऊँचे सुरों में चमक और खुलापन बढ़ता है।|Los agudos ganan brillo y sensación de espacio.|تكتسب الترددات العالية بريقًا وإحساسًا بالفضاء.
+Os agudos perdem um pouco de brilho.|Highs lose a little sparkle.|高频的亮度略减。|ऊँचे सुरों की चमक थोड़ी घटती है।|Los agudos pierden algo de brillo.|تفقد الترددات العالية قليلًا من بريقها.
+Tudo no máximo. A compensação reduz o nível geral e a música pode até soar mais baixa.|Everything at maximum. Trim lowers the overall level and the music may even sound quieter.|全部调到最大。增益补偿会降低整体电平，音乐甚至可能听起来更轻。|सब अधिकतम पर हैं। भरपाई कुल स्तर घटाती है और संगीत धीमा भी लग सकता है।|Todo al máximo. La compensación baja el nivel general y la música puede sonar más baja.|كل شيء عند الحد الأقصى. يخفض التعويض المستوى العام وقد تبدو الموسيقى أخفض.
+Tudo no mínimo. A música fica bem mais baixa, mas continua audível.|Everything at minimum. The music gets much quieter but remains audible.|全部调到最小。音乐明显变轻，但仍能听见。|सब न्यूनतम पर हैं। संगीत बहुत धीमा हो जाता है, पर सुनाई देता है।|Todo al mínimo. La música baja mucho, pero sigue siendo audible.|كل شيء عند الحد الأدنى. تصبح الموسيقى أخفض بكثير لكنها تظل مسموعة.
+Com todos os pontos acima de zero, a compensação reduz o nível geral. O timbre também muda.|With all sliders above zero, Trim lowers the overall level. The tone also changes.|所有滑块高于零时，增益补偿会降低整体电平。音色也会改变。|सभी स्लाइडर शून्य से ऊपर हों तो भरपाई कुल स्तर घटाती है। स्वर भी बदलता है।|Con todos los controles sobre cero, la compensación baja el nivel general. El timbre también cambia.|عندما تكون كل المنزلقات فوق الصفر، يخفض التعويض المستوى العام. وتتغير النبرة أيضًا.
+Com todos os pontos abaixo de zero, a música perde volume e o timbre muda.|With all sliders below zero, the music gets quieter and the tone changes.|所有滑块低于零时，音乐变轻，音色也会改变。|सभी स्लाइडर शून्य से नीचे हों तो संगीत धीमा होता है और स्वर बदलता है।|Con todos los controles bajo cero, la música baja y el timbre cambia.|عندما تكون كل المنزلقات تحت الصفر، تنخفض شدة الموسيقى وتتغير النبرة.
+A compensação reduz o nível geral. A diferença medida já inclui essa redução.|Trim lowers the overall level. The measured difference already includes that reduction.|增益补偿会降低整体电平，测得的差值已包含这部分衰减。|भरपाई कुल स्तर घटाती है। मापे गए अंतर में यह कमी शामिल है।|La compensación baja el nivel general. La diferencia medida ya incluye esa reducción.|يخفض التعويض المستوى العام. يشمل الفرق المقاس هذا الخفض.
+Graves e agudos em destaque, com os médios mais recuados.|Lows and highs stand out, with mids pulled back.|低频和高频突出，中频较弱。|नीचे और ऊँचे सुर उभरते हैं, बीच के सुर पीछे रहते हैं।|Graves y agudos destacan, con los medios más bajos.|تبرز الترددات المنخفضة والعالية وتتراجع المتوسطة.
+Mais peso no bumbo e nas notas graves do baixo.|More weight in the kick and low bass notes.|底鼓和贝斯低音更有分量。|किक और बास के निचले सुरों में वजन बढ़ता है।|Más peso en el bombo y las notas graves del bajo.|ثقل أكبر لركلة الطبل ونغمات الباس المنخفضة.
+Vozes e melodias ganham destaque sobre os graves.|Vocals and melodies stand out over the bass.|人声和旋律比低频更突出。|आवाज़ें और धुनें बास से ऊपर उभरती हैं।|Las voces y melodías destacan sobre los graves.|تبرز الأصوات والألحان فوق الترددات المنخفضة.
+Menos graves e mais clareza nas palavras.|Less bass and clearer words.|低频更少，歌词更清晰。|बास कम और शब्द अधिक साफ़।|Menos graves y más claridad en las palabras.|ترددات منخفضة أقل وكلمات أوضح.
+O contrabaixo ganha corpo e os pratos ganham brilho.|The bass gains body and cymbals gain sparkle.|贝斯更饱满，镲声更明亮。|बास में भराव और झाँझ में चमक बढ़ती है।|El bajo gana cuerpo y los platillos ganan brillo.|يصبح الباس أكثر امتلاءً والصنوج أكثر بريقًا.
+Você ouve o original. Os ajustes estão guardados.|You hear the original. Your adjustments are saved.|你听到的是原声。调整已保存。|आप मूल संगीत सुन रहे हैं। बदलाव सहेजे गए हैं।|Escuchas el original. Los ajustes están guardados.|تسمع الصوت الأصلي. حُفظت تعديلاتك.
 Peso do bumbo e do baixo.|Weight of the kick and bass.|底鼓和贝斯的厚重感。|किक और बास का वज़न।|Peso del bombo y el bajo.|ثقل الطبل الكبير والباس.
 Calor da caixa, do piano e das guitarras.|Warmth of the snare, piano and guitars.|军鼓、钢琴和吉他的温暖感。|स्नेयर, पियानो और गिटार की गर्माहट।|Calidez de la caja, el piano y las guitarras.|دفء الطبل الصغير والبيانو والغيتارات.
 Definição das vozes e dos instrumentos.|Definition of voices and instruments.|人声和乐器的清晰度。|आवाज़ों और वाद्ययंत्रों की स्पष्टता।|Definición de las voces y los instrumentos.|وضوح الأصوات البشرية والآلات.
@@ -88,7 +247,7 @@ Reflexões curtas por convolução aproximam o som de uma sala pequena.|Short re
 A convolução espalha reflexões por 1,9 s para dar sensação de espaço.|Convolution spreads reflections over 1.9 s for a spacious feel.|卷积将反射分布在 1.9 秒内，营造宽阔的空间感。|कन्वोल्यूशन ध्वनि परावर्तनों को 1.9 सेकंड में फैलाकर खुली जगह का एहसास देता है।|La convolución extiende las reflexiones a lo largo de 1,9 s para dar sensación de amplitud.|توزّع عملية الالتفاف الانعكاسات على مدى 1.9 ثانية لتمنح إحساسًا بالاتساع.
 Reflexões tardias com cauda de 3,1 s simulam a distância de um estádio.|Late reflections with a 3.1 s tail suggest a distant stadium.|延迟反射带有 3.1 秒的余响，模拟体育场中的远距离听感。|3.1 सेकंड तक गूँजने वाले देर से लौटते परावर्तन स्टेडियम में दूर से आती आवाज़ का एहसास देते हैं।|Las reflexiones tardías con una cola de 3,1 s evocan la distancia de un estadio.|توحي الانعكاسات المتأخرة التي يتلاشى صداها خلال 3.1 ثانية بالمسافة في ملعب.
 Sem reflexões. A fonte parece mais próxima.|No added reflections. The source feels closer.|不添加反射，声源听起来更近。|कोई परावर्तन नहीं जोड़ा गया। ध्वनि स्रोत ज़्यादा पास लगता है।|Sin reflexiones añadidas. La fuente parece más cercana.|دون انعكاسات مضافة. يبدو مصدر الصوت أقرب.
-Reprise precisa de WebGL 2|Reprise requires WebGL 2|Reprise 需要 WebGL 2|Reprise के लिए WebGL 2 ज़रूरी है|Reprise requiere WebGL 2|يتطلب Reprise دعم WebGL 2
+Este visual precisa de WebGL 2|This visual needs WebGL 2|此视觉效果需要 WebGL 2|इस दृश्य के लिए WebGL 2 चाहिए|Este visual necesita WebGL 2|يتطلب هذا المؤثر المرئي WebGL 2
 Float 32|32-bit float|32 位浮点|32-बिट फ़्लोट|Flotante de 32 bits|فاصلة عائمة 32 بت
 ARQUIVO|FILE|文件|फ़ाइल|ARCHIVO|ملف
 EXEMPLO|EXAMPLE|示例|उदाहरण|EJEMPLO|مثال
@@ -108,6 +267,9 @@ Estéreo|Stereo|立体声|स्टीरियो|Estéreo|ستيريو
 Graves|Bass|低频|बास|Graves|الجهير
 Médios|Mids|中频|मध्य|Medios|الوسطى
 Agudos|Treble|高频|ऊँचे|Agudos|الحادة
+Peso do bumbo|Kick drum thump|底鼓的重击|किक की धमक|Golpe del bombo|وقع الطبل الكبير
+Som da voz|Singing voice|人声|गायन|Sonido de la voz|صوت الغناء
+Brilho dos pratos|Cymbal shimmer|镲片的亮音|झांझ की झंकार|Brillo de platos|رنين الصنج
 Bumbo|Kick|底鼓|किक ड्रम|Bombo|الطبل الكبير
 Caixa|Snare|军鼓|स्नेयर|Caja|الطبل الصغير
 Voz|Voice|人声|आवाज़|Voz|الصوت البشري
@@ -128,6 +290,8 @@ batidas/s|beats/s|拍/秒|बीट/सेकंड|pulsos/s|نبضة/ث
 ms / batida|ms / beat|毫秒/拍|ms / बीट|ms / pulso|ms لكل نبضة
 confiança|confidence|置信度|भरोसा|confianza|الثقة
 Ataques|Onsets|起音|शुरुआत|Ataques|البدايات
+Mostrar sons fracos|Show quiet sounds|显示弱音|धीमी आवाज़ें दिखाएँ|Mostrar sonidos suaves|إظهار الأصوات الخافتة
+Só sons fortes|Loud sounds only|只显示强音|सिर्फ़ तेज़ आवाज़ें|Solo sonidos fuertes|الأصوات العالية فقط
 Detalhe  −78 dB|Detail  −78 dB|细节  −78 dB|बारीकी  −78 dB|Detalle  −78 dB|تفاصيل  −78 dB
 Contraste  −48 dB|Contrast  −48 dB|对比  −48 dB|कंट्रास्ट  −48 dB|Contraste  −48 dB|تباين  −48 dB
 Mediana|Median|中位数|माध्यिका|Mediana|الوسيط
@@ -408,7 +572,15 @@ Deslize para comparar|Slide to compare|滑动以比较|तुलना के �
  const locale=()=>window.PutsI18n?.language||'pt-BR';
  const t=source=>rows.get(source)?.[languages.indexOf(locale())]??source;
  const concepts=new Map('Bumbo|Caixa|Voz|Brilho|Graves|Médios|Agudos|Oitavas|Linear|Três Lás|BPM|Mediana|Ataques|Espectro|Ritmo|Estéreo|Diferença|Correlação|Intervalo|Pico|Nível RMS|Centroide|Fator de crista|Limite de 85%|Soma mono|Entrada|Saída|Análise|Estúdio|Estatísticas|Nyquist|Original|Estádio|Seco|Sala|Arena|Player|Esquerda|Direita|Frequência|Intensidade|confiança|batidas/s|Pulso incerto|Acumulado|Histórico|Amostras'.split('|').map(s=>[s,s.toLowerCase()]));
+ concepts.set('Log','octaves');
  concepts.set('Pulso incerto','incerto');concepts.set('E','esquerda');concepts.set('D','direita');concepts.set('Amostras','amostras');
+ // Arrow directions describe the plotted data, including in RTL locales.
+ function axis(quantity,kind='Linear'){
+  return t(quantity)+' ('+t(kind).toLocaleLowerCase(locale())+')';
+ }
+ function axes(...items){
+  return items.filter(Boolean).map(item=>locale()==='ar'?'\u2066'+item+'\u2069':item).join('    ');
+ }
  function label(value){
   if(typeof value!=='string')return value;
   if(value==='E'||value==='D')return locale()==='pt-BR'?value:value==='E'?'L':'R';
@@ -440,13 +612,55 @@ Deslize para comparar|Slide to compare|滑动以比较|तुलना के �
   if(item.label!=null)return label(item.label);
   if(id.startsWith('lane'))return t(id[4]==='1'?'Frequência':'Intensidade')+' '+t(['Esquerda','Diferença','Direita','mono'][+id[5]]);
   if(id.startsWith('eq'))return RepriseAudio.centers[n]+' Hz · '+v.fx.eq[n]+' dB';
-  return t(({nextStats:v.stat>=7?'← Níveis':'Mais medidas →',explain:'Abrir medida',compareAxis:'Comparar escalas',scaleExample:'Três Lás',probe:'Explorar frequências',summaryProbe:'Medir',releaseProbe:'Desfazer seleção'})[id]||id);
+  return t(({nextStats:v.stat>=7?'← Níveis':'Mais medidas →',explain:'Abrir medida',probe:'Explorar frequências',summaryProbe:'Medir',releaseProbe:'Desfazer seleção'})[id]||id);
+ }
+ // Mark the control, never the mouse position. On a plot the browser's
+ // cursor gives one hint, even when the visualizer is paused.
+ function hoverLight(canvas){
+  const light=document.createElement('span');
+  light.className='reprise-hover';
+  light.setAttribute('aria-hidden','true');light.hidden=true;
+  canvas.after(light);
+  let lastBox,lastPosition,onPlot=false,nextTap=0;
+  function show(item,bounds,width,height,pressed){
+   const point=item?.cue==='point';
+   if(point!==onPlot){
+    onPlot=point;
+    // Gliding through adjacent lanes or skimming a label is one visit.
+    if(point)canvas.dataset.reprisePoint=!pressed&&performance.now()>=nextTap?'tap':'still';
+    else{
+     delete canvas.dataset.reprisePoint;
+     nextTap=performance.now()+800;
+    }
+   }
+   if(pressed&&point&&canvas.dataset.reprisePoint==='tap')canvas.dataset.reprisePoint='still';
+   if(!item||point||pressed){
+    if(!light.hidden)light.hidden=true;
+    return;
+   }
+   const {cue='button',ink='#71e5cb'}=item;
+   const sx=bounds.width/width,sy=bounds.height/height;
+   const box=item.mark||item;
+   const x=box.x*sx,y=box.y*sy,w=box.w*sx,h=box.h*sy;
+   const size=[item.id,cue,ink,w,h,item.radius].join('/');
+   if(size!==lastBox){
+    light.dataset.target=item.id;light.dataset.cue=cue;
+    light.style.color=ink;light.style.width=w+'px';light.style.height=h+'px';
+    light.style.borderRadius=item.radius==null?'':item.radius*sy+'px';
+    lastBox=size;
+   }
+   const position='translate('+x+'px,'+y+'px)'+(item.angle?' rotate('+item.angle+'rad)':'');
+   if(position!==lastPosition)light.style.transform=lastPosition=position;
+   if(light.hidden)light.hidden=false;
+  }
+  return {show,dispose(){delete canvas.dataset.reprisePoint;light.remove();}};
  }
  // A parallel native control list for assistive technology. It does not
  // cover the plot or intercept pointer input. Reuse nodes to preserve focus.
  function access(v,canvas){
   const host=document.getElementById('reprise-tools');
   if(!host||!canvas)return;
+  const light=hoverLight(canvas);
   const root=document.createElement('div'),live=document.createElement('span');
   root.dataset.i18nIgnore='';root.className='reprise-access';root.setAttribute('role','group');
   live.setAttribute('role','status');live.setAttribute('aria-atomic','true');root.append(live);host.prepend(root);
@@ -482,6 +696,10 @@ Deslize para comparar|Slide to compare|滑动以比较|तुलना के �
    e.preventDefault();e.stopPropagation();
    // Keep the native tab stop. Moving focus to the canvas restarts Tab
    // at the page's skip link and loses the user's place in the panel.
+   if(!v.help&&e.target.dataset.action?.startsWith('ioBand')&&['ArrowLeft','ArrowRight'].includes(e.key)){
+    const index=+e.target.dataset.action.at(-1)+(e.key==='ArrowRight'?1:-1);
+    nodes.get('ioBand'+index)?.focus({preventScroll:true});return;
+   }
    if(!v.help&&(e.key==='ArrowUp'||e.key==='ArrowDown')){
     const buttons=[...root.querySelectorAll('button,a')],i=buttons.indexOf(e.target);
     buttons[(i+buttons.length+(e.key==='ArrowUp'?-1:1))%buttons.length]?.focus({preventScroll:true});
@@ -491,14 +709,15 @@ Deslize para comparar|Slide to compare|滑动以比较|तुलना के �
    v.accessKey=e.key;v.dirty=true;
   });
   function sync(now){
-   const k=[locale(),v.focusId,v.focus<0,v.pulseState,v.caption?.key,v.page,v.doc?.scene,v.help,v.actions.length,v.stat,v.monitor,v.fx.pitch,!!v.fx.band,v.fx.bypass,v.windowMode,v.floor,v.axis,v.band,v.fx.rate,v.fx.bits,v.fx.room,v.fx.echo,v.fx.lowpass,v.fx.muffle,v.fx.phone,v.speaker,v.quality,v.eqIndex,v.fx.eq.join(','),v.guide.box?.id,v.caption?.id,v.probe?.locked&&v.probe.from,v.zoom].join('/');
+   const k=[locale(),v.focusId,v.focus<0,v.pulseState,v.caption?.key,v.page,v.doc?.scene,v.help,v.actions.length,v.stat,v.monitor,v.fx.pitch,!!v.fx.band,v.fx.bypass,v.fx.preventClip,v.measureIO,v.studioView,v.studioHistory?.length,v.windowMode,v.floor,v.tempoScale,v.axis,v.band,v.toneLens?.locked,v.exampleKhz,v.fx.rate,v.fx.bits,v.fx.room,v.fx.echo,v.fx.lowpass,v.fx.muffle,v.fx.phone,v.speaker,v.introPin?.id,v.introPin?.from,v.introKey?.from,v.quality,v.eqIndex,v.fx.eq.join(','),v.guide.box?.id,v.caption?.id,v.probe?.locked&&v.probe.from,v.zoom].join('/');
    if(k===lastKey&&now-lastUpdate<650)return;
    // A pointer action can change state after this frame's controls were drawn.
    lastKey=v.dirty?null:k;lastUpdate=now;
    const active=document.activeElement;
    const focused=root.contains(active)?active.dataset.action:null;
    const desc=t('Ajuda · setas e Enter');
-   if(canvas.getAttribute('aria-label')!=='Reprise · '+desc)canvas.setAttribute('aria-label','Reprise · '+desc);
+   const name=(window.PutsI18n?.t('Por Dentro do Som')||'Por Dentro do Som')+' · '+desc;
+   if(canvas.getAttribute('aria-label')!==name)canvas.setAttribute('aria-label',name);
    if(root.getAttribute('aria-label')!==desc)root.setAttribute('aria-label',desc);
    const keep=new Set();
    let previous=live;
@@ -543,22 +762,29 @@ Deslize para comparar|Slide to compare|滑动以比较|तुलना के �
     const chapter=nodes.get(v.page==='anatomy'?'chapter'+v.doc?.scene:v.page);
     const fromHelp=focused==='relatedTerm'||focused==='closeTerm'||focused.startsWith('term-');
     const next=(focused==='help'&&guide.keyboard&&guide.pin&&nodes.get('relatedTerm'))||
-     (focused.startsWith('chapter')&&v.focus<0&&chapter)||nodes.get(focused)||
+     ((focused.startsWith('chapter')||focused==='route')&&v.focus<0&&chapter)||nodes.get(focused)||
      (fromHelp&&nodes.get('help'))||nodes.get(replacement[focused])||chapter||nodes.get('help');
     if(next&&document.activeElement!==next)next.focus({preventScroll:true});
     if(next&&v.focus<0)focus(next.dataset.action);
    }
    const box=v.guide.box,entry=box&&RepriseGuide.entries?.get(v.guide.key);
    const caption=(v.page==='anatomy'||v.page==='stats')&&v.caption?.lines?.map(t).join(' · ')||'';
-   const info=box?[box.title,box.description||entry?.description].filter(Boolean).join(' · '):[v.readout,caption].filter(Boolean).join('. ');
-   const marker=[v.page,v.doc?.scene,v.caption?.key,v.caption?.id,v.insert?.connected,v.id==='demo',v.focusId,box?.id,v.help,v.band,v.axis,v.floor,v.zoom,v.pulseState,v.probe?.locked&&v.probe.from,v.stat,v.monitor,v.stereoPoint?.index,v.fx.pitch,v.fx.band?.lo,v.fx.bypass,v.fx.eq.join(','),v.fx.room,v.fx.echo,v.fx.lowpass,v.fx.muffle,v.fx.phone,v.speaker,v.quality,v.fx.rate,v.fx.bits,v.windowMode,locale()].join('/');
-   if(status!==marker){
+   const scales=v.scaleLabels.join('. ');
+   const info=box?[box.title,box.description||entry?.description,box.scales].filter(Boolean).join(' · '):[v.readout,scales,caption].filter(Boolean).join('. ');
+   const marker=[v.page,v.readout===t('Preparando o áudio…'),scales,v.doc?.scene,v.caption?.key,v.caption?.id,v.insert?.connected,v.id==='demo',v.focusId,box?.id,v.help,v.band,v.tempoScale,v.axis,v.floor,v.zoom,v.pulseState,v.probe?.locked&&v.probe.from,v.stat,v.monitor,v.stereoPoint?.index,v.fx.pitch,v.fx.band?.lo,v.fx.bypass,v.fx.preventClip,v.measureIO,v.studioView,v.studioHistory?.length,v.eqIndex,v.fx.eq.join(','),v.fx.room,v.fx.echo,v.fx.lowpass,v.fx.muffle,v.fx.phone,v.speaker,v.introPin?.id,v.introPin?.from,v.introKey?.from,v.quality,v.toneLens?.locked,v.exampleKhz,v.fx.rate,v.fx.bits,v.windowMode,locale()].join('/');
+   // Studio actions update the EQ after drawing. Announce the next frame's
+   // description instead of pairing new gains with the previous explanation.
+   if(status!==marker&&!(v.page==='studio'&&v.dirty)){
     status=marker;
     const spoken=document.activeElement===canvas&&nodes.get(v.focusId)?.textContent;
     live.textContent=[spoken,info].filter(Boolean).join('. ');
    }
   }
-  return {sync,dispose(){root.remove();if(prior===null)canvas.removeAttribute('aria-label');else canvas.setAttribute('aria-label',prior);}};
+  return {sync,hover:light.show,dispose(){light.dispose();root.remove();if(prior===null)canvas.removeAttribute('aria-label');else canvas.setAttribute('aria-label',prior);}};
  }
- window.RepriseInterface={languages,rows,locale,t,concepts,label,isolateNumbers,direction,lines,access};
+ // Distinct hues with increasing luminance from bass to treble.
+ // Channel indicators and player controls have their own colors.
+ const frequencyColors=Object.freeze(['#ff4399','#26ccff','#ceff36']);
+ const frequencyIndex=hz=>hz<250?0:hz<2048?1:2;
+ window.RepriseInterface={frequencyColors,frequencyIndex,languages,rows,locale,t,concepts,axis,axes,label,isolateNumbers,direction,lines,access};
 })();

@@ -246,6 +246,54 @@ test('setting changes and seed variations are reflected in the copied URL',async
  await f.elements['share-current'].onclick();
  const url=new URL(f.copied[0]);assert.equal(url.searchParams.get('visual-speed'),'.65');assert.equal(url.searchParams.get('preset-seed'),'âmbar & cobre');assert.equal(f.copied[0],f.location.href);assert.equal(f.elements['share-status'].textContent,'Link copiado');
 });
+test('sharing follows the selected catalog sample and clears it for other sources',async()=>{
+ const f=setup('https://putsputs.com/?track=cipher&track=older&preset=arrays#stage');
+ f.window.PutsTracks={cipher:{},'sem-chao':{}};
+ const select=detail=>f.document.dispatchEvent(new CustomEvent('puts-sample-change',{detail}));
+ const track=()=>new URL(f.location.href).searchParams.getAll('track');
+ f.announce('file:presets/arrays.js');
+ assert.deepEqual(track(),['cipher']);
+ select('sem-chao');
+ assert.deepEqual(track(),['sem-chao']);
+ f.announce('file:presets/negroni-amber.js');
+ await f.elements['share-current'].onclick();
+ const url=new URL(f.copied[0]);
+ assert.equal(url.searchParams.get('track'),'sem-chao');
+ assert.equal(url.searchParams.get('preset'),'negroni-amber');
+ assert.equal(url.searchParams.get('preset-seed'),'1337');
+ assert.equal(url.hash,'#stage');
+ assert.equal(url.href,f.location.href);
+ select(null);
+ assert.deepEqual(track(),[]);
+ await f.window.PresetLinks.share();
+ assert(!new URL(f.copied[1]).searchParams.has('track'));
+ for(const invalid of ['constructor','rain','personal.wav','https://example.test/song.mp3']){
+  select(invalid);
+  assert.deepEqual(track(),[]);
+ }
+});
+test('changing audio preserves pending visual settings and clears stale tracks on drafts',()=>{
+ const f=setup('https://putsputs.com/?preset=arrays&variant=4&track=cipher#stage');
+ f.window.PutsTracks={cipher:{},'sem-chao':{}};
+ const select=detail=>f.document.dispatchEvent(new CustomEvent('puts-sample-change',{detail}));
+ select('sem-chao');
+ assert.equal(f.location.href,'https://putsputs.com/?preset=arrays&variant=4&track=sem-chao#stage');
+ f.announce('file:presets/arrays.js');
+ f.document.dispatchEvent(new Event('avs-editor-user-edit'));
+ select(null);
+ assert(!new URL(f.location.href).searchParams.has('track'));
+ assert(f.elements['share-current'].disabled);
+});
+test('native share never repeats an unrecognized incoming track',async()=>{
+ const calls=[],f=setup('https://putsputs.com/?track=unknown',{share:async payload=>calls.push(payload)});
+ f.window.PutsTracks={cipher:{}};
+ f.announce('file:presets/arrays.js');
+ await f.window.PresetLinks.share();
+ assert(!new URL(calls[0].url).searchParams.has('track'));
+ f.document.dispatchEvent(new CustomEvent('puts-sample-change',{detail:'cipher'}));
+ await f.window.PresetLinks.share();
+ assert.equal(new URL(calls[1].url).searchParams.get('track'),'cipher');
+});
 test('local and edited presets clear stale public identity instead of sharing another shader',()=>{
  const f=setup();f.announce('file:presets/negroni-amber.js');f.announce('local:private');assert.equal(new URL(f.location.href).searchParams.has('preset'),false);assert.equal(f.elements['share-current'].disabled,true);
  f.announce('file:presets/shader-warp-stars.js');f.document.dispatchEvent(new Event('avs-editor-user-edit'));assert.equal(new URL(f.location.href).searchParams.has('preset'),false);

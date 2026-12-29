@@ -5,10 +5,23 @@
  const previewDistance=24,revealDistance=110,gesturePause=750;
  let manuallyHidden=false,gestureTimer,gesturePoint,gestureDistance=0,hiddenSurfaces=[];
  const repriseTools=document.getElementById('reprise-tools'),toggle=document.getElementById('reprise-toggle');
+ const tutorialLink=new URLSearchParams(location.search).get('reprise-exit')==='tutorial';
+ if(tutorialLink){
+  repriseTools.classList.add('tutorial-link');
+  toggle.replaceChildren('putsputs');
+  toggle.removeAttribute('aria-controls');
+ }
  let reprise=false;
  function renderControls(){
   const mode=manuallyHidden?'hidden':'shown';
   body.dataset.repriseControls=mode;
+  if(tutorialLink){
+   const label=window.PutsI18n?.t('Começar tutorial')??'Começar tutorial';
+   toggle.removeAttribute('aria-expanded');
+   toggle.title=label;
+   toggle.setAttribute('aria-label','putsputs — '+label);
+   return;
+  }
   toggle.setAttribute('aria-expanded',String(!manuallyHidden));
   const label=manuallyHidden?'Mostrar controles':'Ocultar controles';
   toggle.title=document.getElementById('reprise-toggle-label').textContent=window.PutsI18n?.t(label)??label;
@@ -130,7 +143,7 @@
   if(reprise)window.PutsRepriseAnalytics?.controls(manuallyHidden);
  }
  hideButton.addEventListener('click',toggleControls);
- toggle?.addEventListener('click',toggleControls);
+ toggle?.addEventListener('click',tutorialLink?()=>location.assign('?intro=1'):toggleControls);
  document.getElementById('reprise-source')?.addEventListener('click',()=>{
   // Reuse the player's picker, including its focus return and fullscreen anchor.
   if(manuallyHidden)return;

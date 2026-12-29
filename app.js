@@ -494,6 +494,50 @@ function releaseHost(host){
  host.resizeCanvas(1,1,true);
  host.pixelDensity(1);
 }
+const audioBackground=$('audio-background');
+try{audioBackground.value=localStorage.getItem('avs-audio-background')||'#000000';}catch{}
+const audioText=$('audio-text-color'),audioAuto=$('audio-text-auto');
+try{
+ audioText.value=localStorage.getItem('avs-audio-text')||'#ffffff';
+ audioAuto.checked=localStorage.getItem('avs-audio-text-auto')!=='false';
+}catch{}
+function saveAudioText(){
+ try{
+  localStorage.setItem('avs-audio-text',audioText.value);
+  localStorage.setItem('avs-audio-text-auto',String(audioAuto.checked));
+ }catch{}
+}
+audioText.addEventListener('input',()=>{
+ audioAuto.checked=false;
+ syncAudioInfo();
+});
+audioText.addEventListener('change',saveAudioText);
+audioAuto.addEventListener('change',()=>{
+ syncAudioInfo();
+ saveAudioText();
+});
+function syncAudioInfo(){
+ const look=drawCode?.usageLook;
+ const info=$('audio-info');
+ info.hidden=!renderMode.audioOnly||look?.options.value!==1;
+ $('audio-text-controls').hidden=info.hidden;
+ if(!renderMode.audioOnly)return;
+ // Static scenes have no draw pass to commit a variant change.
+ if(look.modelChanged())look.commitModel();
+ const channels=audioBackground.value.slice(1).match(/../g).map(hex=>{
+  const c=parseInt(hex,16)/255;
+  return c<=.04045?c/12.92:((c+.055)/1.055)**2.4;
+ });
+ info.style.color=!audioAuto.checked?audioText.value:channels[0]*.2126+channels[1]*.7152+channels[2]*.0722>.179?'black':'white';
+}
+document.addEventListener('avs-preset-model-change',syncAudioInfo);
+audioBackground.addEventListener('input',()=>{
+ syncAudioInfo();
+ $('stage').style.setProperty('--audio-background',audioBackground.value);
+});
+audioBackground.addEventListener('change',()=>{
+ try{localStorage.setItem('avs-audio-background',audioBackground.value);}catch{}
+});
 function activateHost(host,keepOutgoing=false){
  if(sketch===host)return;
  if(sketch){
@@ -504,7 +548,7 @@ function activateHost(host,keepOutgoing=false){
  sketch=host;sketch.canvas.hidden=false;resizeStage();
  // p5.loop() can draw synchronously. Wait until apply has installed the
  // incoming state, or the outgoing WebGL canvas gets mounted again.
- queueMicrotask(()=>{if(sketch===host)host.loop();});
+ queueMicrotask(()=>{if(sketch===host&&!renderMode.audioOnly)host.loop();});
 }
 // A selection owns the indicator from the source request through its first
 // presented frame. The previous scene may keep drawing during that whole time.
@@ -658,7 +702,9 @@ function apply({randomizeLook=false,firstVariant=false,compiledShader=null,frame
   const usesWebGL=shaderSource||/^\/\/ @putsputs-(?:direct|canvas)-webgl/.test(code);
   const blendable=!!shader||directBitmap||!direct||/^\/\/ @putsputs-(?:direct|canvas)-webgl\r?\n\/\/ @putsputs-blendable/.test(code);
   const transition=window.visualTransition;
-  const canTransition=blendable&&sketch?.canvas&&drawCode&&transition&&!state?.stageShader?.contextLost;
+  const audioOnly=code.trim()==='// @putsputs-native-host-v1\n// @putsputs-audio-only';
+  const wasAudioOnly=renderMode.audioOnly;
+  const canTransition=!audioOnly&&!wasAudioOnly&&blendable&&sketch?.canvas&&drawCode&&transition&&!state?.stageShader?.contextLost;
   // Capture the outgoing MilkDrop buffer after its normal draw as well.
   // Avoid running two feedback simulations while the new context initializes.
   const milkSwap=milkdrop&&renderMode.milkdrop;
@@ -716,7 +762,7 @@ function apply({randomizeLook=false,firstVariant=false,compiledShader=null,frame
   const syncQuality=renderQuality.scene($('preset').value,code,look,shader??prepared?.geometry,
    shader?.initialPixels,bytes,geometryKind,{nativeShader:shaderSource,adaptiveBloom});
   renderMode={
-   directWebGL:direct,canBlend:blendable,nativeShader:shaderSource,usesWebGL,milkdrop,
+   audioOnly,directWebGL:direct,canBlend:blendable,nativeShader:shaderSource,usesWebGL,milkdrop,
    syncQuality,adaptiveGeometry:!!geometryKind,adaptiveBloom,
    adaptiveEffects:code.includes('drawFinishedShader')||code.includes('// @optics ')||code.includes('// @adaptive-blur'),
    sharpCanvas:code.startsWith('// @putsputs-sharp-canvas'),
@@ -745,6 +791,18 @@ function apply({randomizeLook=false,firstVariant=false,compiledShader=null,frame
   // Keep the last displayed composite until the incoming renderer has drawn.
   if(!previous)sketch.background(0);
   $('error').textContent='';
+  if(audioOnly||wasAudioOnly){
+   audioBackground.hidden=!audioOnly;
+   syncAudioInfo();
+   $('stage').toggleAttribute('data-audio-only',audioOnly);
+   $('stage').style.setProperty('--audio-background',audioBackground.value);
+   if(audioOnly){
+    sketch.noLoop();
+    finishVisualLoad(revision);
+    markPresented(fn.usagePreset);
+   }else if(oldHost===nextHost)sketch.loop();
+   pumpAnalysis();
+  }
   try{localStorage.setItem('avs-code',codeEditor.getValue());}catch{}
   return true;
  }catch(error){
@@ -826,7 +884,7 @@ document.addEventListener('fullscreenchange',syncFullscreen);
 let lastSignal=-Infinity;
 setInterval(()=>{
  const dot=$('audio-signal');
- dot.hidden=mode!=='live'&&mode!=='remote';
+ dot.hidden=renderMode.audioOnly||mode!=='live'&&mode!=='remote';
  if(dot.hidden){lastSignal=-Infinity;return;}
  if(a.sequenceLevel>=.001&&(mode==='remote'||audioAvailable()))lastSignal=performance.now();
  const receiving=performance.now()-lastSignal<1800;
@@ -1091,7 +1149,7 @@ const analysisClock=createAnalysisClock(a,(now,dt)=>analyseAudio(now,dt,ControlS
 let analysisTimer;
 function pumpAnalysis(){
  clearTimeout(analysisTimer);
- if(document.hidden){liveAnalysis.stop();return;}
+ if(renderMode.audioOnly||document.hidden){liveAnalysis.stop();return;}
  if(window.avsPlayer?.visualPaused){
   liveAnalysis.stop();
   analysisTimer=setTimeout(pumpAnalysis,100);

@@ -740,7 +740,14 @@
  const favoriteKey='putsputs-radio-favorites-v1';
  const favorites=new Map();
  try{
-  for(const entry of JSON.parse(localStorage.getItem(favoriteKey)||'[]')){
+  const saved=localStorage.getItem(favoriteKey);
+  const entries=saved===null?[{
+   name:'Sunset Chillout Lounge',countryCode:'US',genres:['electronic'],
+   site:'https://sunsetchilloutlounge.com/',
+   logo:'https://sunsetchilloutlounge.com/wp-content/uploads/2023/04/sunrise_sunset_captions_puns_quotes_instagram-7-300x225.jpg',
+   url:'https://listen.radioking.com/radio/571682/stream/631712'
+  },picks.find(item=>item.countryCode==='BR'&&item.name==='Antena 1')]:JSON.parse(saved);
+  for(const entry of entries){
    if(!webAddress(entry?.url)||typeof entry.name!=='string'||!entry.name.trim())continue;
    const station=picks.find(item=>item.url===entry.url)??{...entry,site:webAddress(entry.site)?.href};
    favorites.set(station.url,station);
@@ -1584,23 +1591,41 @@
   partyButton.setAttribute('aria-haspopup',partySession?'false':'dialog');
   body.classList.toggle('party-active',!!partySession);
  }
+ const browserFullscreen=matchMedia('(display-mode: fullscreen)');
+ let screenLock=null,requestingLock=false,retryLock;
+ function needsScreen(){
+  return !document.hidden&&(partySession||browserFullscreen.matches||$('full').getAttribute('aria-pressed')==='true');
+ }
  async function keepAwake(){
-  const session=partySession;
-  if(!session||session.pending||session.lock||document.hidden||!navigator.wakeLock)return;
-  session.pending=true;
+  clearTimeout(retryLock);
+  if(!needsScreen()){
+   const previous=screenLock;
+   screenLock=null;
+   previous?.release().catch(()=>{});
+   return;
+  }
+  if(requestingLock||screenLock||!navigator.wakeLock)return;
+  requestingLock=true;
   try{
    const lock=await navigator.wakeLock.request('screen');
-   if(partySession!==session){await lock.release();return;}
-   session.lock=lock;
-   lock.addEventListener('release',()=>{session.lock=null;},{once:true});
-  }catch{}finally{session.pending=false;}
+   if(!needsScreen()){lock.release().catch(()=>{});return;}
+   if(lock.released){retryLock=setTimeout(keepAwake,10000);return;}
+   screenLock=lock;
+   lock.addEventListener('release',()=>{
+    if(screenLock!==lock)return;
+    screenLock=null;
+    if(needsScreen())retryLock=setTimeout(keepAwake,5000);
+   },{once:true});
+  }catch{
+   if(needsScreen())retryLock=setTimeout(keepAwake,30000);
+  }finally{requestingLock=false;}
  }
  function endParty(){
   const session=partySession;
   if(!session)return;
   partySession=null;
   syncParty();
-  session.lock?.release().catch(()=>{});
+  keepAwake();
   if(library.shuffling)library.hold();
   if(session.entered&&$('full').getAttribute('aria-pressed')==='true')$('full').click();
   if(session.settingsLevel&&settingsLevel===0)setSettingsLevel(session.settingsLevel);
@@ -1622,11 +1647,14 @@
   keepAwake();
   library.startSequence($('party-stars').checked?values:null);
  };
+ browserFullscreen.addEventListener('change',keepAwake);
  document.addEventListener('visibilitychange',keepAwake);
+ keepAwake();
  document.addEventListener('puts-language-change',syncParty);
  document.addEventListener('avs-sequence-changed',()=>{if(!library.shuffling)endParty();});
  new MutationObserver(()=>{
   if($('full').getAttribute('aria-pressed')==='false')endParty();
+  keepAwake();
  }).observe($('full'),{attributes:true,attributeFilter:['aria-pressed']});
  const sequenceToggle=$('shuffle-mode'),durationPicker=$('shuffle-interval');
  sequenceToggle.onclick=()=>window.presetLibrary.toggleSequence();
@@ -2239,7 +2267,7 @@
     :filter==='all'||family===filter;
    if(!inCollection)continue;
    const {label:caption,kind}=galleryLabel(entry);
-   const matches=!query||entry.archive||searchText([library.development?':'+releaseKey(entry.value)+':':'',caption,kind,entry.name,entry.text,authoredEntry(entry)?caption:translateAction(caption),displayName(entry),displayDescription(entry),galleryKind(kind),translateAction(categories[family])].join(' ')).includes(query);
+   const matches=!query||entry.archive||searchText([library.development?':'+releaseKey(entry.value)+':':'',caption,kind,entry.name,entry.value==='file:presets/reprise.js'?'Reprise':'',entry.text,authoredEntry(entry)?caption:translateAction(caption),displayName(entry),displayDescription(entry),galleryKind(kind),translateAction(categories[family])].join(' ')).includes(query);
    // A search for the board should open it, even with variants grouped.
    const boardSearch=entry.value==='file:presets/vfd.js'&&['fenolite','led','leds'].includes(query);
    let variants=grouped&&matches&&!boardSearch?[]:window.AvsPreviews?.variantsFor(entry.value)??[];

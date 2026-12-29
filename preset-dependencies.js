@@ -10,6 +10,7 @@ window.PresetDependencies=(()=>{
   const names=[];
   if(/\bRepriseFormat\b/.test(code))names.push('reprise-format.js');
   if(/\bRepriseAudio\b/.test(code))names.push('reprise-audio.js');
+  if(/\bRepriseRoute\b/.test(code))names.push('reprise-route.js');
   if(/\bRepriseProfile\b/.test(code))names.push('reprise-profile.js');
   if(/\bRepriseInterface\b/.test(code))names.push('reprise-interface.js');
   if(/\bRepriseGuide\b/.test(code))names.push('reprise-guide.js');

@@ -95,6 +95,11 @@ const { chromium } = require('../lab-src/node_modules/playwright');
         ]),
         render({ echo: true }, () => .9),
       ]);
+      // Cross the threshold both ways, including a reversal during the fade.
+      const full = { eq: fresh().eq.fill(12) }, allow = { ...full, preventClip: false };
+      const switching = await render(full, i => .8 * Math.sin(2 * Math.PI * 1000 * i / rate), [
+        [.2, apply(allow)], [.4, apply(full)], [.41, apply(allow)], [.6, apply(full)],
+      ]);
       const reference = await render(allToneEffects, tones);
       let jump = 0;
       for (let i = toFrame(.315); i < toFrame(.66); i++) {
@@ -134,6 +139,8 @@ const { chromium } = require('../lab-src/node_modules/playwright');
         rapidRestoredDifference: difference(rapid.output[0], rapid.input[0], .66, 1.1),
         jump,
         limitedPeak: peak(limited.output[0], .9, 1.1),
+        switchingPeak: peak(switching.output[0], .15, 1.1),
+        protectedAgain: difference(switching.output[0], switching.output[0].subarray(toFrame(.7)), .1, .16),
       };
     });
 
@@ -176,6 +183,8 @@ const { chromium } = require('../lab-src/node_modules/playwright');
     assert.equal(metrics.rapidRestoredDifference, 0);
     assert.ok(metrics.jump < .001, `largest jump while switching effects: ${metrics.jump}`);
     assert.ok(metrics.limitedPeak > .94 && metrics.limitedPeak < 1, `guarded echo peak: ${metrics.limitedPeak}`);
+    close(metrics.switchingPeak, 1, 1e-6, 'crossfading protection never adds the two peak levels');
+    close(metrics.protectedAgain, 0, 1e-5, 're-enabling protection restores the compensated signal');
     assert.deepEqual(errors, []);
     console.log('Reprise echo and tone effects checks passed for timing, frequency response, routing, transitions and disposal.');
   } finally {

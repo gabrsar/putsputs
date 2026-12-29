@@ -254,7 +254,7 @@
   const measures=['rms','peak','crest','centroid','rolloff','bass','mid','treble','attacks','interval','correlation','side','mono'];
   const regions=['bass','mid','treble','kick','snare','voice','brightness'];
   const lanes=['left','side','right','mono'];
-  const concepts=new Set(('help left right pitchPower ring rate attack rhythm tempo confidence median perSecond ms seconds hz '+
+  const concepts=new Set(('help shader wave route spectrogram left right pitchPower ring rate attack rhythm tempo confidence median perSecond ms seconds hz '+
     'octaves linear threeA spectrum bass mid treble brightness kick snare voice pitch harmonics solo band balance stereo '+
     'fft sum mono side mean correlation phase rms power peak crest dbfs db centroid rolloff khz nyquist bits float bitrate '+
     'format cancel eq io room history').split(' '));
@@ -306,7 +306,7 @@
         return;
       }
       const fx=v.fx||{};
-      if(/^(chapter[0134]|intro|skipIntro|stats|studio|info|explain|guide[0-3]|listenMono|listenStereo|escape)$/.test(id))voluntary=true;
+      if(/^(chapter[0134]|intro|stats|studio|info|explain|guide[0-3]|listenMono|listenStereo|escape)$/.test(id))voluntary=true;
       if(/^chapter[0134]$/.test(id))return use('chapter',chapters[+id.at(-1)]);
       if(/^guide[0-3]$/.test(id))return use('region',regions[+id.at(-1)+3]);
       if(/^stat([0-9]|1[0-2])$/.test(id))return use('metric',measures[+id.slice(4)]);
@@ -340,7 +340,6 @@
       }
       switch(id){
         case 'intro':return use('intro','open');
-        case 'skipIntro':return use('intro','skip');
         case 'help':return use('help',v.help?'open':'close');
         case 'stats':case 'studio':case 'info':return use(id,v.page===id?'open':'close');
         case 'explain':return use('explain',measures[Number(v.stat)]);

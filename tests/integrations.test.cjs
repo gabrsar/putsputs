@@ -351,7 +351,7 @@ test('Reprise counts only actual presentations and distinguishes origin, return 
 
 test('Reprise tracks the intro and four visible chapters, including a manual return to the intro',()=>{
  const {v,tick,act,collect}=visit('yes','link','intro');
- v.page='anatomy';act('skipIntro');tick();
+ v.page='anatomy';v.doc.scene=0;act('chapter0');tick();
  for(const scene of [1,3,4]){v.doc.scene=scene;act('chapter'+scene);tick();}
  act('chapter2');act('auto');act('pitch0');act('key0');
  v.page='intro';act('intro');tick();
@@ -359,7 +359,7 @@ test('Reprise tracks the intro and four visible chapters, including a manual ret
   ['intro','first','automatic'],['spectrum','first','manual'],
   ['attacks','first','manual'],['stereo','first','manual'],['tempo','first','manual'],['intro','revisit','manual']]);
  assert.deepEqual(collect('reprise_action').map(e=>[e.feature_id,e.result]),[
-  ['intro','skip'],['chapter','attacks'],['chapter','stereo'],['chapter','tempo'],['intro','open']]);
+  ['chapter','spectrum'],['chapter','attacks'],['chapter','stereo'],['chapter','tempo'],['intro','open']]);
  assert.deepEqual(collect('reprise_tour'),[]);
 });
 

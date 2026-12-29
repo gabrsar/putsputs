@@ -6,6 +6,9 @@ const url='http://localhost:7777/';
 // Inspect the next rendered frame before WebGL discards its drawing buffer.
 // Sampling a small copy avoids snapshots tied to one GPU or screen size.
 async function sample(page,time){
+ // The welcome may already have passed the first phases. Inspect a full loop
+ // after the reveal so every seek uses the steady audio-to-visual mapping.
+ time=await page.evaluate(t=>PutsOnboarding.openingDuration+t/PutsOnboarding.openingRate,time);
  await page.evaluate(at=>{avsPlayer.sequenceTrack.currentTime=at+PutsOnboarding.openingMedia.analysisOffset-.28},time);
  await page.waitForFunction(at=>PutsOnboarding.openingMedia.visualTime>=at,time);
  return page.evaluate(()=>new Promise((resolve,reject)=>{
@@ -51,6 +54,7 @@ async function welcome(browser){
  await page.waitForFunction(()=>PutsOnboarding.analysis&&typeof state!=='undefined'&&state.stage?.time>.15);
  assert.equal(await page.textContent('#intro-question'),'See your music.');
  assert.equal(await page.textContent('#intro-start small'),'Start');
+ await page.touchscreen.tap(120,300);
  await page.waitForFunction(()=>{
   const c=document.querySelector('#intro-sparks');
   return c.getContext('2d').getImageData(0,0,c.width,c.height).data.some(v=>v>0);
@@ -67,8 +71,9 @@ async function welcome(browser){
  await page.waitForFunction(()=>window.displayCaption!==undefined&&state.stage.time>.25);
  assert.deepEqual(await page.evaluate(()=>[displayDigits,displayCaption]),['',''],'only the spectrum lights up before Start');
  assert.equal(await page.getAttribute('html','data-intro'),'welcome');
+ await page.locator('#intro-start').evaluate(el=>Promise.all(el.getAnimations().map(a=>a.finished)));
  const before=await page.evaluate(()=>[state.stage.time,PutsOnboarding.openingMedia.currentTime]);
- assert.ok(Math.abs(before[0]-.4*before[1])<.03,'welcome moves at 40% of playback speed');
+ assert.ok(Math.abs(before[0]-.8*before[1])<.03,'welcome moves at 80% of playback speed');
  const clickedAt=await page.evaluate(()=>performance.now());
  await page.tap('#intro-start small');
  await page.waitForFunction(()=>PutsOnboarding.demoMedia&&document.documentElement.dataset.intro==='listening');
@@ -191,6 +196,7 @@ async function pausedEdits(browser){
   assert.equal(analysisRequests,1,'an immediate tap should load the demo analysis exactly once');
   assert.equal(await page.evaluate(()=>mode),'live','the analysis must not replace live playback');
   await page.waitForFunction(()=>PutsOnboarding.openingMedia.visualSpeed===1);
+  assert.equal(await page.evaluate(()=>PutsOnboarding.openingDuration),25*(60/126));
   const pure=await sample(page,.6);
   const gradient=await sample(page,1.65);
   const slices=await sample(page,3.85);
@@ -199,7 +205,7 @@ async function pausedEdits(browser){
   const wings=await sample(page,13.4);
   const flight=await sample(page,16.2);
   const school=await sample(page,17.8);
-  const loop=await page.evaluate(()=>PutsOnboarding.openingDuration);
+  const loop=await page.evaluate(()=>PutsOnboarding.openingDuration*PutsOnboarding.openingRate);
   const forming=await sample(page,loop-1.25);
   const rebuilt=await sample(page,loop-.15);
   for(const frame of [pure,gradient,slices,opening,peaks,wings,flight,school,forming,rebuilt]){
@@ -212,7 +218,7 @@ async function pausedEdits(browser){
   assert.ok(opening.horizon>200&&opening.foreground>200,'the terrain spans foreground and horizon');
   assert.ok(peaks.outer>100&&wings.outer>100&&flight.outer>100,'keep the contours visible through release');
   assert.ok(school.warm>wings.warm+50,'particles turn warm after leaving the wings');
-  assert.equal(await page.getAttribute('html','data-intro'),'listening');
+  assert.equal(await page.getAttribute('html','data-intro'),'visual');
   assert.ok(forming.mint>150&&forming.warm<school.warm*.2,'sparks form mint bars before the glass returns');
   assert.ok(rebuilt.mint>100&&rebuilt.violet<10,'the original instrument returns before the guide');
   await page.waitForFunction(()=>document.documentElement.dataset.intro==='visual');

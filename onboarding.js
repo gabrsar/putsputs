@@ -4,6 +4,7 @@ const seen=document.cookie.split(';').some(p=>p.trim()===cookie+'=done');
 const labId=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const labVisit=labId.test(params.get('lab')||'')||labId.test((params.get('preset')||'').replace(/^lab-/,''))&&params.get('preset')?.startsWith('lab-');
 // Shared journeys open directly even on a first visit.
+const sharedTrack=Object.hasOwn(window.PutsTracks||{},params.get('track'));
 const sharedJourney=(params.has('preset')&&['1','quick'].includes(params.get('controls')))||params.get('preset')==='reprise'||params.get('preset')==='aurum-vivo'||params.get('preset')==='travessia'||params.get('preset')==='shader-saturn'||
  (params.get('preset')==='vfd'&&(params.has('vfd-model')||params.has('vfd-camera')))||
  (params.get('preset')==='relativistic-odyssey'&&/^(?:[0-9]|1[0-5])$/.test(params.get('odyssey-model')));
@@ -11,7 +12,7 @@ const localPreview=location.origin==='http://localhost:7777'&&params.get('audio'
 const api=window.PutsOnboarding={
  track:'pulso-v11',offset:0,firstVisit:!seen,localPreview,
  openingVisual:'file:presets/asas-de-luz.js',
- active:params.get('intro')==='1'||(!localPreview&&!seen&&!labVisit&&!sharedJourney)
+ active:params.get('intro')==='1'||(!localPreview&&!seen&&!labVisit&&!sharedJourney&&!sharedTrack)
 };
 const terrain='file:presets/terrain-history.js',vfd='file:presets/vfd.js';
 api.homeVisual=terrain;
@@ -216,7 +217,7 @@ panel.innerHTML=`
   <span id="intro-mobile-note"></span>
   <button id="intro-more">${t('Como o som vira imagem?')}</button>
  </div>
- <button id="intro-skip">${t('Pular')}</button>`;
+ <button id="intro-skip" hidden>${t('Pular')}</button>`;
 document.body.append(panel);
 const start=$('intro-start'),guide=$('intro-guide'),done=$('intro-done'),more=$('intro-more');
 const bigScreen=$('intro-big-screen');
@@ -243,7 +244,7 @@ function mountSourceNotes(){
   const group=$(id),note=document.createElement('div');
   note.className='intro-note';
   note.id='intro-note-'+id;
-  note.style.setProperty('--delay',index*320+'ms');
+  note.style.setProperty('--delay',(120+index*1170)+'ms');
   note.innerHTML=`<span></span>
    <svg viewBox="0 0 164 112" aria-hidden="true">
     <path d="${line}" pathLength="1"/>
@@ -380,10 +381,12 @@ function approach(event){
 function away(){pointer=null;excitation=0;}
 function energize(now){
  const delta=Math.max(0,now-lastTime);
- const smoothing=1-Math.exp(-delta/180);
+
  lastTime=now;
  const origin=start.hidden?null:cta.getBoundingClientRect();
- const nearness=pointer&&origin?api.proximity(cta,pointer,origin):0;
+ const linear=pointer&&origin?api.proximity(cta,pointer,origin):0;
+ const nearness=linear*(2-linear);
+ const smoothing=1-Math.exp(-delta/(nearness>approachAmount?85:180));
  const exploring=pointer&&now-pointer.moved<1000?pointer:null;
  if(pointer)excitation=nearness===1?1:Math.min(.8,.08+1.08*nearness);
  const target=previewLevel+.12*excitation;
@@ -440,7 +443,8 @@ function releaseBed(){
 }
 // Let the sparks finish rebuilding the analyzer before the guide appears.
 const beatSeconds=60/126;
-api.openingDuration=50*beatSeconds;
+api.openingRate=2;
+api.openingDuration=50*beatSeconds/api.openingRate;
 // Follow the quiet bed or, when autoplay is blocked, the player's silent
 // analysis. Carry the same clock across the gesture and the audio loop.
 const duration=window.PutsTracks[api.track].duration;
@@ -689,8 +693,8 @@ async function advanceTo(step){
  if(leaving)return;
  leaving=true;
  if(!reducedMotion.matches){
-  const frames=[{opacity:1,scale:'1'},{opacity:0,scale:'.84',filter:'blur(9px)'}];
-  await Promise.all([guide,arrow].map(el=>el.animate(frames,{duration:360,easing:'ease-in'}).finished));
+  const frames=[{opacity:1,scale:'1'},{opacity:0,scale:'.84',filter:'blur(9px)',offset:.75},{opacity:0}];
+  await Promise.all([guide,arrow].map(el=>el.animate(frames,{duration:480,easing:'linear'}).finished));
  }
  leaving=false;
  if(api.active)show(step);
@@ -719,7 +723,7 @@ function show(step){
  if(step==='listening'){
   guideReadyAt=performance.now()+minimumPreviewMs;
   welcome.inert=true;
-  const duration=reducedMotion.matches?0:350;
+  const duration=reducedMotion.matches?0:390;
   const fade=welcome.animate([{opacity:1},{opacity:0}],{duration,easing:'ease-out',fill:'forwards'});
   fade.onfinish=()=>{welcome.hidden=true;};
   window.addEventListener('keydown',beginVisual);
@@ -742,13 +746,17 @@ function show(step){
    for(const part of [arrowLine,arrowTip.firstElementChild]){
     part.getAnimations().forEach(animation=>animation.cancel());
    }
-   const ink=[{strokeDashoffset:1},{strokeDashoffset:0}];
-   arrowLine.animate(ink,{duration:510,easing:'cubic-bezier(.3,.05,.35,1)'});
-   arrowTip.firstElementChild.animate(ink,{delay:340,duration:270,easing:'ease-out',fill:'backwards'});
+   const title=guide.querySelector('h2');
+   title.animate([{opacity:0,translate:'0 18px'},{opacity:1,translate:'0 0'}],
+    {delay:100,duration:680,easing:'cubic-bezier(.32,0,.2,1)',fill:'backwards'});
+   // Round caps can paint dots even when the dash is fully offset.
+   const ink=[{strokeDashoffset:1,opacity:0},{opacity:1,offset:.1},{strokeDashoffset:0,opacity:1}];
+   arrowLine.animate(ink,{delay:870,duration:510,fill:'backwards',easing:'cubic-bezier(.3,.05,.35,1)'});
+   arrowTip.firstElementChild.animate([{opacity:0},{opacity:1}],{delay:1380,duration:260,easing:'ease-out',fill:'backwards'});
   }
  }
  if(previous==='listening'&&step==='visual'&&!reducedMotion.matches){
-  shade.animate([{opacity:0},{opacity:1}],{duration:650,easing:'ease-in-out'});
+  shade.animate([{opacity:0},{opacity:1}],{duration:630,easing:'ease-in-out'});
  }
  if(step==='choose'){
   // Fetch only on small touchscreens, while the listener picks the music.
@@ -800,6 +808,7 @@ function sourceChanged(event){
 document.addEventListener('puts-audio-selected',audioSelected);
 document.addEventListener('puts-source-panel',sourceChanged);
 function finish(skipped=false){
+ cancelWelcomeWait();
  const restoreScene=skipped&&(stage!=='welcome'||$('preset').value!==finalVisual||finalVisual===api.openingVisual);
  avsPlayer.releaseIntroMedia();
  document.removeEventListener('puts-audio-selected',audioSelected);
@@ -832,6 +841,7 @@ function finish(skipped=false){
   // users a chance to activate it before the ten-second invitation fades.
   more.onfocus=()=>{
    if(!more.matches(':focus-visible'))return;
+   more.getAnimations().find(a=>a.animationName==="tutorial-text-enter")?.finish();
    notice.currentTime=Math.max(350,Math.min(9650,notice.currentTime));
    notice.pause();
   };
@@ -912,10 +922,62 @@ api.stepVisual=step=>{
 };
 guide.hidden=shade.hidden=true;
 arrow.style.display='none';
-setTimeout(()=>{
+const welcomeEvents=new AbortController();
+const startReadyAt=performance.now()+1500;
+let welcomeTimer=setTimeout(revealWelcome,6000),cueTimer,interacted=false,directInput=false;
+function nearMiddle(){
+ return !reducedMotion.matches&&pointer&&hoverDevice.matches&&Math.abs(pointer.clientX/innerWidth-.5)<.15;
+}
+function cueCorner(){
+ if(!start.hidden||!hoverDevice.matches||reducedMotion.matches)return;
+ const right=(pointer?.clientX??0)<innerWidth/2;
+ const x=innerWidth*(right ? .87 : .13),y=innerHeight*((pointer?.clientY??0)<innerHeight/2 ? .81 : .19);
+ for(let i=0;i<16;i++){
+  const dot=document.createElement('i'),angle=i*2.4;
+  field.append(dot);
+  const dx=Math.cos(angle)*(28+i*2),dy=Math.sin(angle)*(20+i);
+  dot.animate([
+   {opacity:0,transform:'translate('+x+'px,'+y+'px) scale(.3)'},
+   {opacity:.95,offset:.24},
+   {opacity:0,transform:'translate('+(x+dx)+'px,'+(y+dy)+'px) scale(1.3)'}
+  ],{duration:1400+i*25,delay:i*48,easing:'ease-out',fill:'both'}).onfinish=()=>dot.remove();
+ }
+ if(nearMiddle())cueTimer=setTimeout(cueCorner,5000);
+}
+function cancelWelcomeWait(){
+ clearTimeout(welcomeTimer);
+ clearTimeout(cueTimer);
+ welcomeEvents.abort();
+}
+function onWelcomeInput(event){
+ if(event.pointerType==='mouse')approach(event);
+ interacted=true;
+ if(event.type==='keydown'||event.type==='touchstart'||event.pointerType==='touch')directInput=true;
+ clearTimeout(cueTimer);
+ if(nearMiddle()&&!directInput)cueTimer=setTimeout(cueCorner,3000);
+ revealWelcome();
+}
+function revealWelcome(){
+ clearTimeout(welcomeTimer);
  if(stage!=='welcome'||!api.active)return;
+ $('intro-skip').hidden=false;
+ const remaining=startReadyAt-performance.now();
+ if(remaining>0){
+  welcomeTimer=setTimeout(revealWelcome,Math.ceil(remaining));
+  return;
+ }
+ if(!directInput&&nearMiddle())return;
+ cancelWelcomeWait();
+ // Choose a side once so the button stays put as the mouse approaches.
+ if(pointer&&hoverDevice.matches){
+  welcome.style.setProperty('--start-x',pointer.clientX<innerWidth/2?'75%':'25%');
+ }
  start.hidden=sparks.hidden=false;
- if(document.activeElement===document.body)start.focus({preventScroll:true});
-},touch?350:1000);
+ if(!interacted&&document.activeElement===document.body)start.focus({preventScroll:true});
+}
+cueTimer=setTimeout(cueCorner,3000);
+for(const type of ['pointermove','pointerdown','touchstart','wheel','keydown','click']){
+ window.addEventListener(type,onWelcomeInput,{capture:true,passive:true,signal:welcomeEvents.signal});
+}
 });
 })();

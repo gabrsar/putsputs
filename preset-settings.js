@@ -800,6 +800,7 @@ const PresetSettings=(()=>{
  const meters=['meterMode','Barras','Linha','Espelhado'];
  let pendingUniform,incoming;
  const models={
+  'file:presets/audio-only.js':['model','Só cor','Informações'],
   'file:presets/pipes.js':['model','Clássico','Neon','Cromado'],
   'file:presets/permanent-points.js':['model','Original','Livre'],
   'file:presets/shader-saturn.js':['model','Expedição','Observação'],

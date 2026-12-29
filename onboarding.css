@@ -147,13 +147,18 @@ html[data-intro] .intro-highlight{visibility:visible!important;pointer-events:au
 #intro-welcome .intro-mark b,#intro-welcome strong{font-weight:900;color:var(--mint)}
 #intro-welcome strong{font-style:italic}
 #intro-question{
- position:absolute;top:65%;left:3%;width:94%;text-wrap:balance;
+ position:absolute;top:31%;left:3%;width:94%;text-wrap:balance;
  text-shadow:0 0 .045em #000,0 .025em .095em #000,0 0 .2em #000,0 0 .4em #000;
 }
 html[lang="en"] #intro-welcome{font-size:clamp(22px,min(8.5vw,9dvh),96px)}
 html:is([lang="zh-CN"],[lang="hi"],[lang="ar"]) #intro-welcome{letter-spacing:normal;line-height:1.24;font-size:clamp(22px,min(8.5vw,7.6dvh),88px)}
 html:is([lang="zh-CN"],[lang="hi"],[lang="ar"]) #intro-welcome strong{font-style:normal}
-:is(#intro-start,#intro-sparks){position:absolute;top:81%;left:50%;translate:-50% -50%}
+:is(#intro-start,#intro-sparks){
+ position:absolute;top:81%;translate:-50% -50%;
+ /* Reserve space for the longer hint label on narrow windows. */
+ --edge:min(180px,50%);
+ left:clamp(var(--edge),var(--start-x,50%),100% - var(--edge))
+}
 #intro-hint{
  display:none;position:absolute;top:calc(100% + 7px);right:50%;translate:16% 0;height:min(10dvh,88px);pointer-events:none;
  fill:none;stroke:var(--mint);stroke-width:6;stroke-linecap:round;stroke-linejoin:round;
@@ -165,18 +170,23 @@ html:is([lang="zh-CN"],[lang="hi"],[lang="ar"]) #intro-welcome strong{font-style
 .intro-outgoing{position:absolute;inset-inline-start:0;top:0}
 .intro-outgoing span::before{content:attr(data-letter)}
 @media(prefers-reduced-motion:no-preference){
+ #intro-question{animation:question-enter 1.1s .18s cubic-bezier(.32,0,.2,1) backwards}
+ @keyframes question-enter{
+  from{opacity:0;transform:translateY(clamp(14px,3dvh,32px))}
+ }
  .intro-outgoing span{animation:letter-away .17s ease-in both}
  @keyframes letter-away{
   30%{transform:translateY(.12em) scale(1.1,.85)}
   to{opacity:0;transform:translateY(-.9em) rotate(-22deg) scale(.55)}
  }
- :is(#intro-start,#intro-sparks){animation:start-enter .46s cubic-bezier(.22,1,.36,1) both}
+ :is(#intro-start,#intro-sparks){animation:start-enter .84s cubic-bezier(.33,0,.25,1) both}
+ #intro-skip{animation:note-appear .58s ease-out backwards}
  @keyframes start-enter{
   from{opacity:0;transform:translateY(18px) scale(.92)}
   65%{opacity:1;transform:translateY(-2px) scale(1.015)}
   to{opacity:1;transform:none}
  }
- #intro-hint{animation:hint-enter .25s ease-out,hint-point 1.4s .25s ease-in-out 3}
+ #intro-hint{animation:hint-enter .48s ease-out,hint-point 1.6s .62s ease-in-out 3}
  @keyframes hint-enter{from{opacity:0;transform:translate(-6px,7px)}}
  @keyframes hint-point{50%{transform:translate(-3px,5px)}}
 }
@@ -202,15 +212,14 @@ html:is([lang="zh-CN"],[lang="hi"],[lang="ar"]) #intro-welcome strong{font-style
  html[lang="es"] #intro-welcome{font-size:9.5vw}
  html[lang="zh-CN"] #intro-welcome{font-size:10.5vw}
  html:is([lang="hi"],[lang="ar"]) #intro-welcome{font-size:min(9vw,7.4dvh)}
- #intro-question{top:65%}
  :is(#intro-start,#intro-sparks){top:78%}
 }
 @media(max-height:520px) and (orientation:portrait){
- #intro-question{top:61%}
+ #intro-question{top:27%}
  :is(#intro-start,#intro-sparks){top:80%}
 }
 @media(max-height:480px) and (orientation:landscape){
- #intro-question{top:62%}
+ #intro-question{top:28%}
  :is(#intro-start,#intro-sparks){top:83%}
  #intro-start small{min-height:40px;padding:.65em 1.35em}
 }
@@ -247,7 +256,7 @@ html:is([lang="zh-CN"],[lang="hi"],[lang="ar"]) #intro-welcome strong{font-style
  #intro-start small{min-height:46px}
 }
 @media(pointer:coarse) and (orientation:landscape) and (max-height:620px){
- #intro-question{top:61%;translate:none}
+ #intro-question{top:27%;translate:none}
  :is(#intro-start,#intro-sparks){top:82%}
 }
 #intro-shade{position:absolute;inset:0;pointer-events:auto}
@@ -260,11 +269,11 @@ html:is([data-intro=visual],[data-intro=music]) #intro-shade{
  position:absolute;inset:0;width:100%;height:100%;pointer-events:none;color:#abffe2;
  filter:drop-shadow(0 1px 3px #071b18) drop-shadow(0 0 8px #64ffd8b0);
 }
-#intro-arrow path{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1}
+#intro-arrow path{fill:none;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 2}
 .intro-arrow-line{stroke:url(#intro-arrow-gradient);stroke-width:7px}
 .intro-arrow-tip path{stroke:currentColor;stroke-width:6.5px}
 @media(prefers-reduced-motion:no-preference){
- #intro-arrow{animation:intro-arrow-nudge 1.6s .6s ease-in-out infinite}
+ #intro-arrow{animation:intro-arrow-nudge 1.9s 1.73s ease-in-out infinite}
  @keyframes intro-arrow-nudge{
   0%,60%,100%{translate:0 0}
   24%{translate:0 var(--arrow-nudge,4px)}
@@ -405,7 +414,7 @@ body[data-theme=day] #intro-sources #source-panel{--accent:#006555}
 }
 .intro-note svg:last-child{display:none}
 .intro-note:dir(rtl) svg{scale:-1 1}
-.intro-note path{fill:none;stroke:currentColor;stroke-width:6.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1}
+.intro-note path{fill:none;stroke:currentColor;stroke-width:6.5;stroke-linecap:round;stroke-linejoin:round;stroke-dasharray:1 2}
 #intro-sources #source-panel .intro-reveal{width:calc(100% - 20px)}
 #intro-sources .intro-reveal span{padding-inline-end:55%;overflow:hidden;text-overflow:ellipsis}
 @media(max-width:720px) and (min-height:521px),(max-width:539px){
@@ -494,13 +503,19 @@ body[data-theme=day] #intro-sources #source-panel{--accent:#006555}
  #intro-sources,#intro-sources *{transition-duration:0s!important}
 }
 @media(prefers-reduced-motion:no-preference){
- #intro-sources{transition:opacity .24s}
- #intro-sources #source-panel{transition:display .24s allow-discrete}
- .intro-note span{animation:note-appear .26s var(--delay) ease-out backwards}
- .intro-note path{animation:note-draw .46s calc(var(--delay) + 90ms) ease-out backwards}
- .intro-note path+path{animation-delay:calc(var(--delay) + 430ms);animation-duration:.21s}
+ #intro-sources{transition:opacity .46s}
+ #intro-sources #source-panel{transition:display .46s allow-discrete}
+ .intro-note span,#intro-done,#intro-done:not([hidden]) + #intro-mobile-note,#intro-more{
+  animation:tutorial-text-enter .58s var(--delay,0s) cubic-bezier(.32,0,.2,1) backwards
+ }
+ #intro-mobile-note{--delay:.32s}
+ #intro-more{--delay:.51s}
+ @keyframes tutorial-text-enter{from{opacity:0;transform:translateY(14px)}}
+ .intro-note path{animation:note-draw .4s calc(var(--delay) + 660ms) ease-out backwards}
+ .intro-note path+path{animation:note-tip .19s calc(var(--delay) + 1060ms) ease-out backwards}
  @keyframes note-appear{from{opacity:0;transform:translateY(5px)}}
- @keyframes note-draw{from{stroke-dashoffset:1}to{stroke-dashoffset:0}}
+ @keyframes note-draw{from{stroke-dashoffset:1;opacity:0}10%{opacity:1}to{stroke-dashoffset:0;opacity:1}}
+ @keyframes note-tip{from{opacity:0}to{opacity:1}}
 }
 #source-panel [data-peek] :is(.audio-sample:not(.intro-sample),#radio-more,#radio-empty){display:none!important}
 html[data-intro=choose] #source-panel :is(.intro-sample,[data-peek] .radio-station){

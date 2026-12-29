@@ -9,7 +9,7 @@ const source = readFileSync(require.resolve('../presets/reprise.js'), 'utf8');
 const start = source.indexOf('function pick(');
 const end = source.indexOf(' return {mountains,pick', start);
 assert.ok(start >= 0 && end > start);
-const picker = new Function('pixels', 'counts', 'previous', 'measuredRows', 'B',
+const picker = new Function('pixels', 'counts', 'fraction', 'measuredRows', 'B',
   'return ' + source.slice(start, end));
 
 function relief(points, fraction = 0) {
@@ -19,7 +19,7 @@ function relief(points, fraction = 0) {
     pixels[2 * (B * row + bin)] = amplitude;
     counts[row] = 1;
   }
-  return picker(pixels, counts, { end: 5 + fraction * 5 / 64 }, 64, B);
+  return picker(pixels, counts, fraction, 64, B);
 }
 
 test('a smoothed foreground peak leaves the 235–256 Hz ridge visible behind it', () => {
@@ -52,6 +52,11 @@ for (const [name, octaves, linear, offset = 0] of [
     checkEdge(pick, { octaves, linear, offset }, x, .63 * .4516 + .37 * .5196, 32.375 / 64);
   });
 }
+
+test('picking follows the displayed phase until the next measured slice arrives', () => {
+  const pick = relief([[31, 30, 255]], 1.125);
+  checkEdge(pick, { octaves: 1, linear: 0 }, 150 / 360, .4516, 33.125 / 64);
+});
 
 test('texture taps clamp to the first and last bins and bass stops at 512 Hz', () => {
   const pick = relief([[31, 0, 255], [31, 71, 255], [31, 31, 255]]);

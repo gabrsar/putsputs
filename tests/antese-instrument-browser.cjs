@@ -90,7 +90,7 @@ async function verify(code) {
   pick.fn(timeX, pick.y + .5 * pick.h);
   const attack = trace(10);
   check(v.cursor === live.frames[790].center, 'time cursor selected window 790');
-  check(attack.labels.includes('t₁ = 8,427 s') && attack.labels.includes('94,1%') &&
+  check(attack.labels.includes('t₁ = 8,43 s') && attack.labels.includes('94,1%') &&
     attack.labels.filter(t => t === '50,0%').length >= 2, 'instant power beside integrated energy');
   v.actions.find(a => a.id === 'time').fn(timeX, pick.y + .5 * pick.h);
   check(v.cursor == null, 'second touch releases the time cursor');
@@ -100,7 +100,7 @@ async function verify(code) {
   peaks.fn(peaks.x + peaks.w * 790.5 / 1500, highY);
   const dots = trace(4);
   const at = live.frames.find(f => f.center === v.cursor);
-  check(at && at.peaks.some(([hz]) => hz === 3000) && dots.labels.includes('3000,0'), 'selected peak from the addressed group');
+  check(at && at.peaks.some(([hz]) => hz === 3000) && dots.labels.includes('3000'), 'selected peak from the addressed group');
   const selected = v.cursor;
   const column = v.strip.bins.find(b => b.count && b.first.center <= selected && b.last.center >= selected);
   const dB = f => f.peaks.find(p => p[0] === 3000)?.[1] ?? -Infinity;
@@ -114,7 +114,7 @@ async function verify(code) {
   // A lost phase between beats 3 and 4 must not enter the period or MAD.
   Object.assign(v.input, { beatLog: [.4,.9,1.42,2.25,2.73], beatLinks: [false,true,true,false,true], beatTotal: 11 });
   const beatLabels = trace(12).labels;
-  for (const value of ['120,0 BPM','5','11','20,0 ms','480,0 ms','520,0 ms']) {
+  for (const value of ['120 BPM','5','11','20 ms','480 ms','520 ms']) {
     check(beatLabels.includes(value), 'expected beat statistic ' + value);
   }
   const pulse = v.actions.find(z => z.id === 'pulse');

@@ -28,6 +28,8 @@
  const settings=['visual-speed','visual-brightness','render-quality','preset-seed'];
  const buttons=[$('share-current'),$('share-visual')].filter(Boolean);
  let current=null,resetTimer;
+ // Keep the incoming sample while the player checks for a saved session.
+ let sampleKey=new URL(location.href).searchParams.get('track');
  const readKey=()=>{
   const params=new URL(location.href).searchParams,key=params.get('preset');
   if(key==='motion-study-04'||(key==='motion-studies'&&/^0?4$/.test(params.get('study'))))return 'cosmic-pop';
@@ -167,8 +169,14 @@
    if(!field.value)field.value=previous;
   }
  }
+ function sampleAddress(){
+  const url=new URL(location.href);
+  if(sampleKey&&Object.hasOwn(window.PutsTracks||{},sampleKey))url.searchParams.set('track',sampleKey);
+  else url.searchParams.delete('track');
+  return url;
+ }
  function address(){
-  const url=new URL(location.href),key=byValue.get(current);
+  const url=sampleAddress(),key=byValue.get(current);
   const journey=typeof PresetSettings!=='undefined'&&PresetSettings.journey;
   const actorFields=['traveler','pace','character','action'];
   for(const name of ['world','travel','stay','journey-route',...actorFields]){
@@ -281,12 +289,16 @@
   if(window.PutsOnboarding?.active)return;
   // Wait for the renderer to resolve Antese's link or saved palette.
   if(byValue.get(current)==='antese'&&typeof PresetSettings!=='undefined'&&PresetSettings.antesePalette===undefined)return;
-  const url=address();
+  updateAddress(address());
+ }
+ function updateAddress(url){
   // Shuffle and arrows update in place without flooding browser Back history.
   if(url.href!==location.href)history.replaceState(history.state,'',url.href);
+  const label=url.searchParams.has('track')?'Compartilhar visual e música de amostra':'Compartilhar visual';
   for(const button of buttons){
    button.disabled=!byValue.has(current);
-   button.title=button.disabled?'Escolha um visual integrado para compartilhar.':'Compartilhar visual';
+   button.title=button.disabled?'Escolha um visual integrado para compartilhar.':label;
+   button.ariaLabel=label;
   }
  }
  function status(text){
@@ -308,6 +320,11 @@
   catch{window.putsMetrics?.share(sharedVisual,'manual');window.prompt('Copie o link do visual:',url);}
  }
  for(const button of buttons){button.disabled=true;button.onclick=share;}
+ document.addEventListener('puts-sample-change',event=>{
+  sampleKey=event.detail;
+  // Playback can change before the visual loads or while it is being edited.
+  if(!window.PutsOnboarding?.active)updateAddress(sampleAddress());
+ });
  document.addEventListener('avs-preset-loaded',event=>{current=event.detail.value;sync();});
  document.addEventListener('puts-intro-finished',()=>{
   if(current===window.PutsOnboarding.homeVisual)sync();
