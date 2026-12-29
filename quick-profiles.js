@@ -45,7 +45,7 @@ globalThis.QuickProfiles=Object.freeze({
  'fft-playground':'traceGain traceWidth',
  'shader-phosphor-current':'model:2 uniform:depth effect:1',
  'shader-arrays':'twist copies effect:5',
- 'shader-storm':'model:1 rainLevel/effect:5 effect:6 flash/effect:7',
+ 'shader-storm':'model:1 effect:5/rainLevel effect:6 effect:7/flash',
  'shader-electric-estuary':'effect:3 uniform:relief uniform:causticas effect:1',
  'shader-chromatic-tide':'effect:2 uniform:pigment effect:4 effect:3',
  'milkdrop-glass-eddy':'model:1 milk:rot milk:decay milkInput',

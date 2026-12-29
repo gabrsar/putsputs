@@ -499,6 +499,7 @@ globalThis.ControlStudio=(()=>{
   if(look){drawVersions();build(true);}
  }
  function sync(){
+  if(!open)return;
   back.disabled=!undo.length;next.disabled=!redo.length;
   for(const update of updaters)update();
   vary.disabled=!randoms.some(canVary);
@@ -1091,7 +1092,7 @@ globalThis.ControlStudio=(()=>{
    }
    if(!rows.length)continue;
    const block=choices(title,rows,null,i=>rows.find(r=>r.value===i).source.click(),null,key==='saturnTrip'?'cs-gallery cs-saturn-trips':key==='route'||rows.some(r=>r.image)?'cs-gallery':'');
-   block.dataset.group=key;
+   block.dataset.group=key||group.dataset.choiceKey||'';
    if(key==='saturnTrip')block.append(node('small','cs-trip-tip',rows.find(r=>r.isOn())?.tip));
   }
  }
@@ -1764,6 +1765,7 @@ globalThis.ControlStudio=(()=>{
    changesButton.hidden=!count&&!showingChanges;
    changesButton.title=tr(showingChanges?'Voltar aos ajustes':'Mostrar alterações');
    changesButton.setAttribute('aria-label',changesButton.title);
+   changesButton.setAttribute('aria-expanded',String(showingChanges));
    changesButton.replaceChildren(icon(showingChanges?'basic':'filter'),document.createTextNode(String(count)));
    if(showingChanges&&open)renderChanges();
   }
@@ -1773,6 +1775,7 @@ globalThis.ControlStudio=(()=>{
   head.tabIndex=-1;list.append(head);
   const items=node('div','cs-difference-items');quick.list(items,Infinity,goToChange);
   list.append(items,button('Voltar aos ajustes','',()=>navigate(tab)));
+  if(body.querySelector('.cs-differences')?.isEqualNode(list))return;
   body.replaceChildren(list);body.scrollTop=0;
  }
  function showChanges(key){
@@ -1783,9 +1786,12 @@ globalThis.ControlStudio=(()=>{
  }
  function goToChange({key,tab:target,view,index}){
   if(index!=null)bandIndex=index;
-  navigate(target,view);
   const id=CSS.escape(key);
-  const el=body.querySelector('[data-param="'+id+'"],[data-group="'+id+'"],[data-choice-key="'+id+'"]');
+  const find=()=>body.querySelector('[data-param="'+id+'"],[data-group="'+id+'"],[data-choice-key="'+id+'"]');
+  const destination=target==='shader'?category(key):target;
+  navigate(destination,view);
+  if(destination!==target&&!find()?.getClientRects().length)navigate(target,view);
+  const el=find();
   if(!el)return;
   for(let p=el.parentElement;p&&p!==root;p=p.parentElement)if(p.tagName==='DETAILS')p.open=true;
   const control=el.matches('button')?el:el.querySelector('.cs-input')||el.querySelector('[aria-pressed=true]')||el.querySelector('input,button');

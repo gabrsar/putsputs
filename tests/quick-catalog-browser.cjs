@@ -14,13 +14,15 @@ const url='http://localhost:7777/';
   await page.waitForFunction(()=>typeof drawCode==='function'&&a.presetParams);
   const report=await page.evaluate(async()=>{
    const issues=[],entries=presetLibrary.entries({includeMerged:true});
-   let variants=0,fields=0,buttons=0;
+   let variants=0,advanced=0,fields=0,buttons=0;
    sketch.noLoop();$('watch-script').checked=false;
    for(const {value:key} of entries){
     const id=PutsPerformance.slugOf(key),spec=QuickProfiles[id];
     if(spec==null){issues.push(id+' missing profile');continue;}
     const code=await presetLibrary.getCode(key);
-    const look=PresetSettings.bind(key,{sliders:ShaderStudio.isShader(code)?ShaderStudio.parameters(code):[]});
+    // The garden writes a new seed on scene selection. Do not write to the
+    // unrelated WebGL canvas while inspecting the entire catalog in memory.
+    const look=PresetSettings.bind(key,{setUniform(){},sliders:ShaderStudio.isShader(code)?ShaderStudio.parameters(code):[]});
     look.milkdrop=MilkDrop.isPreset(code);
     look.elementColors=ShaderStudio.supportsElementColors(code);
     PresetSettings.activate(look);
@@ -56,9 +58,14 @@ const url='http://localhost:7777/';
     for(const c of look.controls.choices){
      if(c.button.hidden||c.row.hidden||c.field?.startsWith('journey_'))continue;
      const k=c.toggles?c.button.dataset.choiceKey:c.button.parentElement.dataset.choiceKey;
-     if(!keys.includes(k))continue;
-     c.button.click();await Promise.resolve();variants++;
-     clean('basic '+k+' '+c.id);
+     if(keys.includes(k)){
+      c.button.click();await Promise.resolve();variants++;
+      clean('basic '+k+' '+c.id);
+     }else{
+      if(c.family||!c.toggles&&c.button.ariaPressed==='true'||!PresetDetails.visible(id,k,look.values))continue;
+      c.button.click();await Promise.resolve();advanced++;
+      check(!flag.hidden,'unmarked advanced option '+k+' '+c.id);
+     }
      look.controls.restore(original,false);await Promise.resolve();
     }
     for(const [i,style] of look.variations.entries()){
@@ -68,7 +75,7 @@ const url='http://localhost:7777/';
     }
     look.controls.restore(original,false);await Promise.resolve();
    }
-   return {presets:entries.length,profiles:Object.keys(QuickProfiles).length,fields,variants,buttons,issues};
+   return {presets:entries.length,profiles:Object.keys(QuickProfiles).length,fields,variants,advanced,buttons,issues};
   });
   console.log(JSON.stringify(report));
   assert.equal(report.profiles,report.presets);

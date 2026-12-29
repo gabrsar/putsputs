@@ -42,12 +42,20 @@ const assert=require('node:assert/strict');
    assert.equal(await linked.evaluate(()=>PresetSettings.tubeCamera),1);
    assert.match(linked.url(),/vfd-camera=rithym/);
   }
-  await linked.locator('button[title="Fixa"]').click();
+  const cameraChoice=async name=>{
+   await linked.locator('#quick-slots [data-quick="tubeCamera"]').click();
+   await linked.locator('#quick-editor').getByRole('button',{name,exact:true}).click();
+  };
+  await cameraChoice('Fixa');
   await linked.waitForFunction(()=>!state.camera);
   assert.doesNotMatch(linked.url(),/vfd-camera=/);
-  await linked.locator('button[title="VFD Rithym"]').click();
+  await cameraChoice('VFD Rithym');
   await linked.waitForFunction(()=>state.camera?.age>0);
-  await linked.getByRole('button',{name:'Manter componente',exact:true}).click({timeout:5000});
+  while(!await linked.locator('#control-studio').isVisible())await linked.locator('#settings-toggle').click();
+  await linked.locator('[data-tab=shader]').click();
+  await linked.locator('#control-studio [data-group="tubeRoute"]')
+   .getByRole('button',{name:'Manter componente',exact:true}).click();
+  await linked.locator('#studio-basic').click();
   await linked.waitForFunction(()=>state.camera?.single);
   await styles.nth(1).click();
   await linked.waitForFunction(()=>state.camera?.age>0);
@@ -114,26 +122,25 @@ const assert=require('node:assert/strict');
    await page.keyboard.press('Escape');
   }
   await click('#settings-toggle');
-  await click('.model-summary:has(+ [data-vfd-zoom])');
-  const zoom=picker.locator('[data-vfd-zoom] button');
+  while(!await page.locator('#control-studio').isVisible())await click('#settings-toggle');
+  await click('[data-tab=shader]');
+  const zoom=page.locator('#control-studio [data-group="tubeZoom"] button[data-option]');
   assert.equal(await zoom.count(),10);
   const selectedZoom=()=>zoom.evaluateAll(items=>items.find(item=>item.ariaPressed==='true').textContent);
   let previous=await selectedZoom();
   assert.equal(previous,'85%');
+  const shuffle=page.locator('#control-studio [data-group="tubeZoom"] button[data-option="9"]');
   for(let i=0;i<4;i++){
-   await click('[data-vfd-zoom] [aria-label="Zoom aleatório"]');
+   await shuffle.click();
    const value=await selectedZoom();
    assert.ok(['65%','75%','85%'].includes(value)&&value!==previous);
    previous=value;
-   await click('.model-summary:has(+ [data-vfd-zoom])');
   }
   assert.equal(await zoom.locator('svg').count(),0);
-  await click('[data-vfd-zoom] [title="150%"]');
-  assert.equal(await page.getAttribute('[data-vfd-zoom] [title="150%"]','aria-pressed'),'true');
+  await zoom.filter({hasText:/^150%$/}).click();
+  assert.equal(await zoom.filter({hasText:/^150%$/}).getAttribute('aria-pressed'),'true');
   const hdr=await page.evaluate(()=>matchMedia('(dynamic-range: high)').matches&&!!navigator.gpu);
   assert.equal(await page.locator('.effect-switch[aria-label="HDR"]').evaluate(el=>!el.hidden),hdr);
-  while(!await page.locator('#control-studio').isVisible())await click('#settings-toggle');
-  await click('[data-tab=shader]');
   const lens=page.locator('#control-studio button[aria-label="Astigmatismo"]');
   await lens.hover();
   await page.waitForFunction(()=>a.presetParams?.tubeAstigmatism===1);
@@ -142,9 +149,18 @@ const assert=require('node:assert/strict');
   await lens.click();
   await page.waitForFunction(()=>a.presetParams.tubeAstigmatism===1);
   await click('#studio-basic');
+  const modelSummary=page.locator('[aria-controls="quick-model"].model-summary');
+  assert.ok(await modelSummary.isVisible());
+  await modelSummary.click();
   assert.ok(await page.locator('#quick-model').isVisible());
-  for(const id of ['quick-variation','quick-colors']){
-   assert.ok(await page.locator('#'+id+' button').first().isVisible());
+  await page.keyboard.press('Escape');
+  for(const key of ['tubeCamera','tubeColor','tubeCalm']){
+   const slot=page.locator('#quick-slots [data-quick="'+key+'"]');
+   assert.ok(await slot.isVisible());
+   await slot.click();
+   assert.ok(await page.locator('#quick-editor').isVisible());
+   assert.ok(await page.locator('#quick-editor button').first().isVisible());
+   await page.keyboard.press('Escape');
   }
   await page.keyboard.press('Escape');
   await click('#deck-more');

@@ -71,6 +71,18 @@ const url='http://localhost:7777/';
    const labels=await page.locator('#model-picker .model-summary').allTextContents();
    assert(labels.some(label=>label.endsWith(mood===1?'Zen':'Fritar')));
   }
+  for(const memory of [9,10]){
+   await open(16777216,'&adjust-mandalaMemory='+memory+'&adjust-mandalaLayers=3&adjust-paintFinish=9');
+   await page.waitForFunction(()=>state.paint.score?.trail instanceof HTMLCanvasElement);
+   assert.equal(await page.evaluate(()=>a.presetParams.mandalaMemory),memory);
+   const trail=await page.evaluateHandle(()=>state.paint.score.trail);
+   await page.waitForFunction(()=>state.paint.score.serial>=7);
+   assert(await page.evaluate(sheet=>state.paint.score.trail===sheet&&
+    state.paint.score.records.every(r=>!r.previous),trail));
+   await page.keyboard.press('c');
+   await page.waitForFunction(()=>!state.paint.score?.trail);
+   await trail.dispose();
+  }
   await open(65536,'&adjust-mandalaMemory=6&adjust-mandalaDuration=180&adjust-paintGround=1');
   await page.waitForFunction(()=>state.paint.score.records[0]?.progress>0);
   assert.equal(await page.evaluate(()=>a.presetParams.mandalaDuration),180);

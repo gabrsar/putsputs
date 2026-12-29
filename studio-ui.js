@@ -483,7 +483,7 @@
  resetButton.id='reset-site';
  resetButton.type='button';
  resetButton.textContent='Resetar tudo';
- $('intro-replay').after(resetButton);
+ $('analytics-settings').after(resetButton);
  const resetDialog=document.createElement('dialog');
  resetDialog.id='reset-site-dialog';
  resetDialog.setAttribute('aria-labelledby','reset-site-title');
@@ -774,31 +774,71 @@
   select.replaceChildren(...rows);
   window.PutsChoices?.sync(select);
  }
- // Downsample and blur once. The small canvas can display cross-origin artwork
- // without reading pixels or retaining a full-size image for each station.
- function paintStationLogo(button){
-  const url=button.dataset.logo;
-  if(!url)return;
+ // Share the in-flight decode, then retain only the two small bitmaps.
+ // Drawing a cross-origin canvas is allowed without reading its pixels.
+ const stationArt=new Map();
+ async function loadStationArt(url){
   const image=new Image();
   image.referrerPolicy='no-referrer';
   image.decoding='async';
   image.fetchPriority='low';
-  image.onload=()=>{
-   if(!button.isConnected||button.dataset.logo!==url||button.querySelector('.radio-backdrop'))return;
-   const canvas=document.createElement('canvas');
-   canvas.className='radio-backdrop';
-   canvas.setAttribute('aria-hidden','true');
-   canvas.width=16;
-   canvas.height=8;
-   const context=canvas.getContext('2d');
-   if(!context)return;
-   context.imageSmoothingQuality='high';
-   if('filter' in context)context.filter='blur(1.8px) saturate(190%)';
-   else canvas.style.filter='blur(12px) saturate(190%)';
-   context.drawImage(image,-2,-4,20,16);
-   button.prepend(canvas);
-  };
   image.src=url;
+  await image.decode();
+  const backdrop=document.createElement('canvas'),badge=document.createElement('canvas');
+  backdrop.width=16;
+  backdrop.height=8;
+  const context=backdrop.getContext('2d');
+  context.imageSmoothingQuality='high';
+  if('filter' in context)context.filter='blur(1.8px) saturate(190%)';
+  else backdrop.style.filter='blur(12px) saturate(190%)';
+  context.drawImage(image,-2,-4,20,16);
+  badge.width=badge.height=96;
+  const ink=badge.getContext('2d');
+  const scale=badge.width/Math.max(image.naturalWidth,image.naturalHeight);
+  const width=image.naturalWidth*scale,height=image.naturalHeight*scale;
+  ink.imageSmoothingQuality='high';
+  ink.drawImage(image,(badge.width-width)/2,(badge.height-height)/2,width,height);
+  return {badge,backdrop};
+ }
+ function getStationArt(url){
+  let art=stationArt.get(url);
+  if(art)stationArt.delete(url);
+  else art=loadStationArt(url).catch(()=>{
+   if(stationArt.get(url)===art)stationArt.delete(url);
+   return null;
+  });
+  stationArt.set(url,art);
+  if(stationArt.size>96)stationArt.delete(stationArt.keys().next().value);
+  return art;
+ }
+ function copyStationArt(source,className){
+  const layer=source.cloneNode();
+  layer.className=className;
+  layer.setAttribute('aria-hidden','true');
+  layer.getContext('2d').drawImage(source,0,0);
+  return layer;
+ }
+ async function paintStationLogo(button){
+  const url=button.dataset.logo;
+  if(!url)return;
+  const art=await getStationArt(url);
+  if(!button.isConnected||button.dataset.logo!==url||button.querySelector('.radio-backdrop'))return;
+  if(!art){button.dataset.logoFailed='';return;}
+  button.prepend(copyStationArt(art.backdrop,'radio-backdrop'),copyStationArt(art.badge,'radio-badge'));
+  if(button.matches(':hover'))prepareRadioSpin(button);
+ }
+ // Reuse the tiny blurred bitmap. Only a hovered station needs a rotating layer.
+ function prepareRadioSpin(button){
+  if(motionPreference.matches||stageMotion.checked||!matchMedia('(hover:hover)').matches||
+     button.querySelector('.radio-spin'))return;
+  const backdrop=button.querySelector('.radio-backdrop');
+  if(!backdrop)return;
+  const spin=copyStationArt(backdrop,'radio-spin');
+  spin.onanimationcancel=()=>spin.remove();
+  spin.ontransitionend=()=>{
+   if(!button.matches(':hover'))spin.remove();
+  };
+  backdrop.after(spin);
  }
  const logoObserver=window.IntersectionObserver&&new IntersectionObserver(entries=>{
   for(const {target,isIntersecting} of entries){
@@ -810,7 +850,8 @@
  function queueStationLogo(button,logo){
   if(button.dataset.logo===logo)return;
   logoObserver?.unobserve(button);
-  button.querySelector('.radio-backdrop')?.remove();
+  button.querySelectorAll('.radio-backdrop,.radio-spin,.radio-badge').forEach(layer=>layer.remove());
+  delete button.dataset.logoFailed;
   const url=logo&&webAddress(logo);
   if(!url){delete button.dataset.logo;return;}
   button.dataset.logo=url.href;
@@ -953,14 +994,13 @@
   if(logo!==logoUrl){
    logoUrl=logo;
    const badge=$('radio-logo');
-   badge.querySelector('img')?.remove();
-   if(logo){
-    const image=new Image();
-    image.alt='';
-    image.referrerPolicy='no-referrer';
-    image.onload=()=>{if(logoUrl===logo&&!badge.querySelector('img'))badge.append(image);};
-    image.src=logo;
-   }
+   badge.querySelector('canvas')?.remove();
+   if(logo)getStationArt(logo).then(art=>{
+    if(!art||logoUrl!==logo||badge.querySelector('canvas'))return;
+    const icon=copyStationArt(art.badge,'radio-current-logo');
+    icon.dataset.logo=logo;
+    badge.append(icon);
+   });
   }
   const stream=visible&&directory&&!avsPlayer.isPaused&&!avsPlayer.pendingStation?station.url:null;
   if(stream===trackStream)return;
@@ -1026,6 +1066,9 @@
   button.dataset.i18nIgnore='';
   // Scrolling new cards underneath a stationary pointer must not start audio.
   let hovering=false;
+  button.addEventListener('pointerenter',event=>{
+   if(event.pointerType==='mouse')prepareRadioSpin(button);
+  });
   button.addEventListener('pointermove',event=>{
    if(event.pointerType!=='mouse'||hovering)return;
    hovering=true;
@@ -1774,7 +1817,7 @@
    if(modal&&!settingsPanel.contains(target))return;
    if((step||variant||code==='Space')&&target.closest('input,[role=slider]'))return;
    if((step&&target.closest('#control-studio'))||(variant&&target.closest('#music-mute')))return;
-   if(code==='Space'&&(target.closest('a,summary,#control-studio')||
+   if(code==='Space'&&(target.closest('a,summary,#control-studio,#advanced-flag,#quick-editor,#quick-slots,#quick-light')||
       (target.closest('button')&&target!==pointerButton)))return;
    const visual=$('preset').value;
    if(visual==='file:presets/reprise.js'&&target.closest('.reprise-access')&&(step||variant||code==='Escape'))return;

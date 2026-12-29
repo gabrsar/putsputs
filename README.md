@@ -60,8 +60,15 @@ send the query and selected country to Radio Browser for matches in batches of 5
 The count reflects matching entries. Playback depends on stream availability,
 browser codec support and CORS permission for Web Audio.
 
-Station buttons load HTTPS logos as they approach the visible list. Each
-background is blurred once at 16 × 8 pixels. Missing images leave the
+The browser stores up to 32 directory responses in Cache Storage for 24
+hours. On a network failure it can reuse a copy less than seven days old.
+The tab keeps up to 32 name searches for 15 minutes and the 96 most recently
+used pairs of logo and background bitmaps. Across page loads, HTTP caching
+of the original images depends on the station's server.
+
+Station buttons load HTTPS logos as they approach the visible list. One
+image supplies the sharp badge next to the name and a blurred 16 × 8
+pixel background. Missing images leave the
 button plain and the Now playing card uses a radio icon. While the card is
 open and the radio is playing, it checks the public KEXP, FIP or AzuraCast
 metadata feed every 20 seconds for supported stream URLs. Artist and title

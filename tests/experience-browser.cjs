@@ -43,7 +43,7 @@ const url='http://localhost:7777/';
   assert.equal(await notice.isVisible(),false);
   assert.equal(await page.evaluate(()=>localStorage.getItem('putsputs-analytics')),'yes');
   await click('#about-toggle');
-  await click('[data-about-tab=stats]');
+  assert.equal(await page.locator('[data-about-tab=stats]').count(),0);
   await click('#analytics-settings');
   await click('#analytics-notice [value=no]');
   assert.equal(await page.evaluate(()=>localStorage.getItem('putsputs-analytics')),'no');

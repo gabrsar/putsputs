@@ -317,7 +317,7 @@ globalThis.PresetDetails=(()=>{
   ["mandalaTool","Instrumento",0,10,1,0,"Escolha como a ponta deposita pigmento em cada gesto.","shader"],
   ["mandalaOrder","Construção",0,9,1,0,"Define a ordem em que os gestos aparecem.","shader"],
   ["mandalaSymmetry","Simetria",0,9,1,0,"Distribui os gestos pela folha. Fixa mantém a orientação da obra.","shader"],
-  ["mandalaMemory","Memória",0,8,1,0,"Permanente conserva as marcas até C. Renovação substitui uma parte por vez.","motion"],
+  ["mandalaMemory","Memória",0,10,1,0,"Long History e Super Long History sobrepõem voltas com secagem gradual. Permanente conserva as marcas até C.","motion"],
   ["mandalaDuration","Duração da obra",0,900,5,0,"Em Permanente, distribui os gestos pelo tempo escolhido. O silêncio pausa a contagem. Zero segue a música.","motion","s"],
   ["mandalaPressure","Pressão",0.1,2,0.05,1,"Controla a carga de tinta e a largura da ponta.","shader"],
   ["mandalaTipDrift","Variação do ponto de desenho",0,2,0.05,1,"Desloca suavemente o início de cada novo traço. Zero mantém a ponta fixa.","motion"],
@@ -354,7 +354,7 @@ globalThis.PresetDetails=(()=>{
   mandalaTool:['Do modelo','Caneta técnica','Esferográfica','Nanquim','Caligrafia','Pincel seco','Aquarela','Marcador','Pontilhismo','Areia','Luz'],
   mandalaOrder:['Do centro','De fora para dentro','Por setores','Por instrumentos','Por camadas','Simultânea','Espiral','Orgânica','Musical','Livre'],
   mandalaSymmetry:['Do modelo','Fixa','Espelhada','Bilateral','Quadrangular','Hexagonal','Octogonal','Espiral','Assimétrica','Livre'],
-  mandalaMemory:['Renovar camadas','Instantânea','Rastro curto','Rastro longo','Secagem','Acumular','Permanente','Renovar regiões','Desconstruir'],
+  mandalaMemory:['Renovar camadas','Instantânea','Rastro curto','Rastro longo','Secagem','Acumular','Permanente','Renovar regiões','Desconstruir','Long History','Super Long History'],
   mandalaArchive:['Desligada','Até limpar']
  }))paintFields.find(f=>f.name===name).options=options;
  paintFields.find(f=>f.name==='mandalaPalette').options=['Do modelo','Ouro antigo','Porcelana','Aurora','Jardim noturno','Fogo ritual','Bioluminescência','Monocromática','Espectral','Opala'];

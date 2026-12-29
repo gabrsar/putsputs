@@ -20,7 +20,7 @@ const rows=JSON.parse(fs.readFileSync(file,'utf8')).rows;
    const begin=visualTransition.begin;
    visualTransition.begin=function(...args){begin.apply(this,args);this.cancel();};
   });
-  for(const {id:slug,key,fields} of rows){
+  for(const {id:slug,key,fields,variants,labels} of rows){
    if(only.length&&!only.includes(slug))continue;
    const cases=new Map();
    for(const f of fields){
@@ -44,9 +44,17 @@ const rows=JSON.parse(fs.readFileSync(file,'utf8')).rows;
       await presetLibrary.load(key);
      },{key,model});
      await page.waitForFunction(key=>window.testLook?.key===key&&drawCode?.analyticsPreset===key,key,{timeout:7000});
-     const result=await page.evaluate(({names,rule})=>{
+     // Archived studies keep their uniform definitions for old links.
+     // The public selector must fall back and leave those controls hidden.
+     const retired=slug==='motion-studies'&&[2,6,15,16,17,19,22].includes(rule.model)&&
+      labels[rule.model]==null&&!variants.includes(rule.model);
+     const result=await page.evaluate(({names,rule,retired})=>{
       const root=$('control-studio'),look=window.testLook;
       root.querySelector('[data-tab="shader"]').click();
+      if(retired){
+       const absent=look.models[rule.model]==null&&look.options.value!==rule.model;
+       return Object.fromEntries(names.map(name=>[name,absent&&!root.querySelector('[data-param="'+name+'"]')?.getClientRects().length?'retired':'retired control exposed']));
+      }
       if(rule.model!=null&&look.options.value!==rule.model){
        const label=look.models[rule.model];
        const button=[...root.querySelectorAll('.cs-body button[data-option]')].find(b=>b.getAttribute('aria-label')===label);
@@ -74,9 +82,9 @@ const rows=JSON.parse(fs.readFileSync(file,'utf8')).rows;
        results[name]??='ok';
       }
       return results;
-     },{names,rule});
+     },{names,rule,retired});
      Object.assign(tests,result);
-     for(const [name,v] of Object.entries(result))if(v!=='ok')fail.push(name+' '+v);
+     for(const [name,v] of Object.entries(result))if(v!==(retired?'retired':'ok'))fail.push(name+' '+v);
     }
    }catch(e){fail.push(e.message.slice(0,180));}
    if(fail.length||errors.length)process.exitCode=1;

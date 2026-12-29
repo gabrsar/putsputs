@@ -1591,7 +1591,7 @@ Agora é com você|Now it’s your turn|现在轮到你了|अब आपकी �
   let preferredLanguage;
   try { preferredLanguage=resolveLanguage(localStorage.getItem(languageKey)); } catch {}
   if(languageSelect){
-    const names={'pt-BR':'Português (Brasil)',en:'English',es:'Español','zh-CN':'简体中文',hi:'हिन्दी',ar:'العربية'};
+    const names={'pt-BR':'Português',en:'English',es:'Español','zh-CN':'简体中文',hi:'हिन्दी',ar:'العربية'};
     for(const [code,name] of Object.entries(names)){
       const option=new Option(name,code);
       option.lang=code;
@@ -6770,6 +6770,31 @@ Ajuste avançado|Advanced adjustment|高级调整|उन्नत बदला�
 Editar no painel avançado|Edit in advanced panel|在高级面板中编辑|उन्नत पैनल में संपादित करें|Editar en el panel avanzado|التعديل في اللوحة المتقدمة
 Ativado|Enabled|已启用|चालू|Activado|مفعّل
 Desativado|Disabled|已禁用|बंद|Desactivado|معطّل
+Preenchimento|Fill|填充|भराव|Relleno|التعبئة
+Sólida|Solid|纯色填充|ठोस|Sólida|مصمتة
+Contorno|Outline|轮廓|रूपरेखा|Contorno|الحدود
+Alternada|Alternating|交替|बारी-बारी से|Alternada|متناوبة
+Parcial|Partial|局部填充|आंशिक|Parcial|جزئية
+Hachura|Hatching|排线|रेखांकन|Rayado|تهشير
+Aquarela|Watercolor|水彩|जलरंग|Acuarela|ألوان مائية
+Gradiente|Gradient|渐变|ग्रेडिएंट|Degradado|تدرّج لوني
+Musical|Musical|跟随音乐|संगीतमय|Musical|موسيقية
+Mandala caligráfica|Calligraphic mandala|书法曼陀罗|सुलेख मंडल|Mandala caligráfico|ماندالا الخط
+Rosácea botânica|Botanical rosette|植物花饰|पुष्प चक्र|Roseta botánica|زخرفة نباتية دائرية
+Renda infinita|Infinite lace|无限蕾丝|अनंत लेस|Encaje infinito|دانتيل لا نهائي
+Espirógrafo espectral|Spectral spirograph|频谱旋轮线|स्पेक्ट्रल स्पाइरोग्राफ़|Espirógrafo espectral|رسم لولبي طيفي
+Mandala de memória|Memory mandala|记忆曼陀罗|स्मृति मंडल|Mandala de memoria|ماندالا الذاكرة
+Vitral orgânico|Organic stained glass|有机彩绘玻璃|जैविक रंगीन काँच|Vitral orgánico|زجاج ملوّن عضوي
+Geometria sagrada viva|Living sacred geometry|灵动神圣几何|जीवंत पवित्र ज्यामिति|Geometría sagrada viva|هندسة مقدسة حيّة
+Mandala de seda|Silk mandala|丝绸曼陀罗|रेशमी मंडल|Mandala de seda|ماندالا الحرير
+Gravura pontilhada|Stipple engraving|点刻版画|बिंदु नक्काशी|Grabado punteado|نقش منقّط
+Henna|Henna|海娜彩绘|मेहंदी|Henna|حنّاء
+Palácio|Palace|宫殿|महल|Palacio|قصر
+Mosaico|Mosaic|马赛克|मोज़ेक|Mosaico|فسيفساء
+Areia|Sand|沙粒|रेत|Arena|رمل
+Zentangle|Zentangle|禅绕画|ज़ेनटैंगल|Zentangle|زينتانغل
+Kolam|Kolam|科拉姆地画|कोलम|Kolam|كولام
+Desenho livre|Free drawing|自由绘画|मुक्त चित्रकारी|Dibujo libre|رسم حر
 `.trim().split('\n')) {
     const [source, ...translations] = row.split('|');
     messages.set(source, translations);

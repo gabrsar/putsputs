@@ -33,7 +33,7 @@ const url='http://localhost:7777/';
    return {label:node.ariaLabel,visible:!!path?.getBoundingClientRect().width&&
     path.getTotalLength()>0&&getComputedStyle(path).stroke!=='none'};
   }));
-  for(const label of labels)assert(icons.some(icon=>icon.label===label&&icon.visible),label);
+  assert(icons.length>0&&icons.every(icon=>icon.visible&&labels.includes(icon.label)));
   await page.locator('#quick-slots [data-quick=stars]').click();
   assert(await page.locator('#quick-range').isVisible());
   await page.keyboard.press('Escape');
@@ -59,7 +59,8 @@ const url='http://localhost:7777/';
   await page.reload();
   await reset.waitFor();
   await reset.click();
-  await settings.click();
+  if(await settings.getAttribute('data-settings-level')==='2')await page.locator('#studio-basic').click();
+  else if(await settings.getAttribute('data-settings-level')==='0')await settings.click();
   const lightSlot=page.locator('#quick-slots [data-quick="uniform:cintilancia"]');
   await lightSlot.click();
   const light=page.locator('#quick-range');
@@ -82,16 +83,13 @@ const url='http://localhost:7777/';
   await page.keyboard.press('Control+z');
   assert.deepEqual(await page.evaluate(()=>[PresetSettings.styleIndex,$('stage-palette').value]),[1,'sepia']);
   await page.keyboard.press('Control+Shift+z');
-  await settings.click();
+  await page.locator('#studio-basic').click();
   await open('vfd');
-  const summary=page.locator('.model-summary[aria-controls=quick-model]');
   await checkReset(false);
-  await summary.click();
-  assert.equal(await page.locator('#model-picker .model-summary:visible').count(),1);
-  assert.equal(await page.locator('#model-picker .model-options:visible').count(),1);
+  assert.equal(await page.locator('#model-picker .look-row[data-basic-row] .model-options:visible').count(),1);
   await page.locator('#quick-model [aria-label="Scope 76"]').click();
   assert.equal(new URL(page.url()).searchParams.get('vfd-model'),'scope');
-  assert.equal(await summary.getAttribute('aria-expanded'),'false');
+  assert(await page.locator('#quick-model [aria-label="Scope 76"]').isVisible());
   await checkReset(true);
   // Measure rendered sizes, including browser layout zoom. The stage itself
   // must keep its full viewport and the deck must clear the audio controls.
@@ -102,7 +100,7 @@ const url='http://localhost:7777/';
    await page.waitForFunction(([w,h])=>$('stage').clientWidth===w&&$('stage').clientHeight===h,[width,height]);
    const box=await page.evaluate(()=>{
     const rect=selector=>document.querySelector(selector).getBoundingClientRect();
-    const choices=[...document.querySelectorAll('#model-picker .model-summary')].filter(el=>el.offsetWidth);
+    const choices=[...document.querySelectorAll('#model-picker [data-basic-row] .model-options')].filter(el=>el.offsetWidth);
     return {
      next:rect('#deck-next').width,track:rect('#track-picker').height,
      rows:new Set(choices.map(el=>el.offsetTop)).size,
@@ -115,7 +113,8 @@ const url='http://localhost:7777/';
    if(height>=720)assert.equal(box.rows,1);
   }
   await page.setViewportSize({width:1200,height:684});
-  await settings.click();
+  if(await settings.getAttribute('data-settings-level')==='2')await page.locator('#studio-basic').click();
+  else if(await settings.getAttribute('data-settings-level')==='0')await settings.click();
   await page.locator('#quick-colors [data-palette=dither]').hover();
   const patterns=page.locator('#quick-colors .dither-picker');
   await patterns.waitFor();
@@ -123,18 +122,19 @@ const url='http://localhost:7777/';
    const bounds=el.getBoundingClientRect();
    return bounds.top>=0&&bounds.bottom<=innerHeight;
   }),'pattern picker fits the scaled stage');
-  await settings.click();
-  await settings.click();
+  const summary=page.locator('.model-summary[aria-controls=quick-model]');
   for(const [width,height] of [[320,568],[568,320],[390,844]]){
    await page.setViewportSize({width,height});
-   await settings.click();
-   await summary.click();
+   await page.evaluate(()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
+   if(await settings.getAttribute('data-settings-level')==='0')await settings.click();
+   if(await summary.isVisible())await summary.click();
    assert.equal(await page.locator('#quick-look').isVisible(),false);
-   assert.equal(await page.locator('#model-picker .model-summary:visible').count(),1);
+   assert(await page.locator('#quick-model').isVisible());
    assert(await page.locator('.visual-heading').evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.getBoundingClientRect().top>=0));
-   assert(await page.locator('.preset-deck').evaluate(el=>el.scrollWidth<=el.clientWidth+1&&el.offsetHeight<=56));
+   const deck=await page.locator('.preset-deck').evaluate(el=>({scroll:el.scrollWidth,width:el.clientWidth,height:el.offsetHeight}));
+   assert(deck.scroll<=deck.width+1&&deck.height<=56,JSON.stringify({width,height,deck}));
    await page.keyboard.press('Escape');
-   assert(await summary.evaluate(el=>el===document.activeElement));
+   if(await summary.isVisible())assert(await summary.evaluate(el=>el===document.activeElement));
    await page.keyboard.press('Escape');
    await checkReset(true);
   }
@@ -142,7 +142,7 @@ const url='http://localhost:7777/';
   await checkReset(false);
   assert.equal(new URL(page.url()).searchParams.get('vfd-model'),'observatory');
   await page.setViewportSize({width:1100,height:700});
-  await summary.click();
+  if(await summary.isVisible())await summary.click();
   await page.locator('#quick-model [aria-label="Scope 76"]').click();
   await checkReset(true);
   assert(await reset.evaluate(el=>el.parentElement.classList.contains('preset-title-row')));

@@ -37,7 +37,7 @@ function fixture() {
   const errors = [];
   page.on('pageerror', error => errors.push(error.message));
   await page.context().addCookies([{ name: 'putsputs-intro-v1', value: 'done', url: base }]);
-  await page.addInitScript(() => localStorage.setItem('putsputs-analytics', 'no'));
+  await page.addInitScript(() => {localStorage.setItem('putsputs-analytics', 'no');localStorage.setItem('putsputs-controls-intro','1');});
   await page.goto(base + '?preset=antese&antese-model=7', { waitUntil: 'domcontentloaded' });
   await page.waitForFunction(() => state.antese?.scene === 7 && !visualTransition.active);
   assert.equal(await page.inputValue('#preset'), key);
@@ -210,6 +210,7 @@ function fixture() {
   await page.waitForFunction(() => !state.antese.info);
   await touch('hold');
   await page.waitForFunction(() => !state.antese.held);
+  await page.locator('#settings-toggle').click();
   await choose(9);
   await page.waitForFunction(() => state.antese.scene === 9 &&
    ['export', 'reset'].every(id => state.antese.actions.some(action => action.id === id)));
@@ -297,7 +298,6 @@ function fixture() {
   assert(await historyIntact());
 
   await choose(7);
-  await page.locator('#settings-toggle').click();
   await page.locator('#settings-toggle').click();
   await page.locator('[data-tab=shader]').click();
   assert.equal(await cycles.locator('[data-option="1"]').getAttribute('aria-pressed'), 'true');
@@ -389,7 +389,7 @@ function fixture() {
   }
   await page.locator('#settings-toggle').click();
   const paletteSummary = page.locator('#quick-slots [data-quick=palette]');
-  const paletteOptions = page.getByRole('group', { name: 'Esquema de cores' });
+  const paletteOptions = page.locator('#quick-editor');
   async function choosePalette(index, name) {
    await page.mouse.move(90, 70);
    await page.mouse.move(110, 85);

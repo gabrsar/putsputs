@@ -190,6 +190,7 @@ if(style){
   const seed=a.seed??1337, layers=round(params.mandalaLayers??6);
   const order=params.mandalaOrder??0,sym=params.mandalaSymmetry??0;
   const memory=permanent?6:params.mandalaMemory??0;
+  const accumulating=memory===9||memory===10;
   const fixed=memory===6||sym===1||a.reducedMotion;
   const baseTool=params.mandalaTool||[0,4,6,1,1,2,1,1,10,8,10,3,3,1,7,9,1,1,1,5][style];
   const axes=params.mandalaAxes||[0,7,8,12,9,12,10,6,9,12,8,12,8,4,8,8,10,4,6,5][style];
@@ -214,6 +215,7 @@ if(style){
     };
   }
   const m=state.score;
+  if(!accumulating){m.trail=null;m.trailAge=0;}
   const rand=i=>{const v=sin(seed*1.37+i*78.233)*43758.5453;return v-floor(v);};
   const attack=max(0,energy-m.last);
   m.attack=max(m.attack*Math.exp(-dt*6),min(1,attack*6));m.last=energy;
@@ -449,8 +451,11 @@ if(style){
         break;
       }
     }
+    // Interleave successive passes even with steady input or fixed symmetry.
+    const pass=accumulating?floor(serial/layers):0;
+    const shift=pass&&!a.reducedMotion?(pass*.381966%1-.5)*tau/n:0;
     return {paths,layer,serial,base,w,h,n,gain,hue,width,tool,progress:0,born:m.dry,
-      offset:(style===8||style===19?u*1.65:0)+(order===6?layer*.46:0),
+      offset:shift+(style===8||style===19?u*1.65:0)+(order===6?layer*.46:0),
       tilt:(layer%2)*PI/n+lean*(params.mandalaDrift??.65),turn:m.turn};
   }
   // Render each local stamp once per change, then repeat it around the page.
@@ -632,6 +637,7 @@ if(style){
       }
     }
   }
+  const retired=[];
   if(playing){
     let active=0,youngest=1;
     for(const rec of m.records)if(rec&&rec.progress<1){
@@ -648,7 +654,9 @@ if(style){
       advance(rec);
       rec.erase=memory===8&&m.erasing;
       if(prev&&!prev.erase&&memory!==1){
-        prev.previous=null;rec.previous=prev;
+        prev.previous=null;
+        if(accumulating)retired.push(prev);
+        else rec.previous=prev;
       }
       m.records[layer]=rec;active++;
       if(stagger)break;
@@ -658,7 +666,7 @@ if(style){
   if(state.plate)pen.drawImage(state.plate,0,0,1024,1024);
   const zoom=params.mandalaScale??1;
   const center=paper.width/2,unit=paper.width/1024*zoom;
-  const render=(rec,opacity)=>{
+  const render=(rec,opacity,ctx=pen,origin=center,scale=unit)=>{
     const {layer,progress,base,n}=rec;
     const sectors=order===2||memory===7;
     const part=sectors?progress*n:progress;
@@ -682,8 +690,8 @@ if(style){
     const rot=rec.offset+(grid?0:rec.tilt)+(sym===7?layer*.32:0)+(fixed||grid?0:delta*m.turn*drift*(fry?1.6:.32));
     const shrink=grid?1:min(1.4,n*((1-blend)/from+blend/to));
     const paintTile=(record,alpha)=>{
-      pen.globalAlpha=clamp(alpha);
-      pen.drawImage(record.tile,record.x,record.y,record.tile.width/record.scale,record.tile.height/record.scale);
+      ctx.globalAlpha=clamp(alpha);
+      ctx.drawImage(record.tile,record.x,record.y,record.tile.width/record.scale,record.tile.height/record.scale);
     };
     for(let i=0;i<total;i++){
 
@@ -697,15 +705,48 @@ if(style){
       const newSlot=to===total?i:anchor;
       const start=oldSlot/from,end=newSlot/to;
       const theta=tau*(start+blend*(end-start-round(end-start)))+rot+(sym===8?.14*(rand(i+layer)-.5):0);
-      const angle=theta-PI+(fixed?0:m.turn),x=cos(angle),y=sin(angle);
+      const angle=theta-PI+(fixed||ctx!==pen?0:m.turn),x=cos(angle),y=sin(angle);
       const sx=(sym===2&&i%2?-1:1)*grow*shrink;
-      pen.setTransform(unit*x*sx,unit*y*sx,-unit*y*grow,unit*x*grow,
-        center-unit*y*base,center+unit*x*base);
+      ctx.setTransform(scale*x*sx,scale*y*sx,-scale*y*grow,scale*x*grow,
+        origin-scale*y*base,origin+scale*x*base);
       if(sectors&&rec.previous&&part<i+1)paintTile(rec.previous,opacity*(1-clamp(part-i)));
       if(!sectors||part>i)paintTile(rec,opacity*(sectors?clamp(part-i):1));
     }
     if(sectors&&progress===1)rec.previous=null;
   };
+  // Flatten retiring rings once in page coordinates. The archive rotates and
+  // scales with the page, without resampling its pixels back into itself.
+  if(retired.length){
+    if(!m.trail){
+      m.trail=document.createElement('canvas');
+      m.trail.width=m.trail.height=paper.width;
+    }
+    const ctx=m.trail.getContext('2d'),size=m.trail.width;
+    ctx.save();
+    // Half-life in complete passes, independent of FPS, pen count and pauses.
+    const halfLife=memory===9?3:12;
+    // Batch tiny fades so 8-bit alpha rounding cannot leave a permanent haze.
+    m.trailAge=(m.trailAge??0)+retired.length*(params.dryingRate??1)/(layers*halfLife);
+    if(m.trailAge>=.06){
+      ctx.globalCompositeOperation='destination-out';
+      ctx.globalAlpha=1-Math.pow(.5,m.trailAge);
+      ctx.fillRect(0,0,size,size);
+      ctx.globalCompositeOperation='source-over';
+      m.trailAge=0;
+    }
+    for(const rec of retired)render(rec,1,ctx,size/2,size/1024);
+    ctx.restore();
+  }
+  if(m.trail){
+    pen.save();
+    pen.setTransform(unit,0,0,unit,center,center);
+    if(!fixed)pen.rotate(m.turn);
+    // Leave paper visible between fresh opaque shapes, even after many passes.
+    const finish=params.paintFinish??0;
+    if(solid||(!finish&&[6,13,14].includes(style)))pen.globalAlpha=.64;
+    pen.drawImage(m.trail,-512,-512,1024,1024);
+    pen.restore();
+  }
   for(let j=layers-1;j>=0;j--)if(m.records[j])render(m.records[j],1);
   if(m.records.some(r=>r&&!r.erase)&&style!==19&&style!==14&&style!==7){
     pen.save();pen.setTransform(unit,0,0,unit,center,center);pen.rotate(-PI+(fixed?0:m.turn));

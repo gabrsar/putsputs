@@ -19,7 +19,7 @@ globalThis.createQuickDeck=({begin,finish,cancel,change,dispatch,tr,fmt,icon,ope
  const visible=el=>el&&!el.hidden&&!el.closest('.look-row[hidden]:not([data-saturn-detail])');
  const active=el=>el.getAttribute('aria-pressed')==='true';
  const pressed=(b,on)=>b.setAttribute('aria-pressed',String(on));
- const describe=(f,v)=>f.options?.[v-f.min]!=null?tr(f.options[v-f.min]):fmt(v)+(f.unit?tr(f.unit):f.name==='hue'?'°':['saturation','reactivity','light','motion','uniform:cintilancia','iceDust','iceFog','lensZoom'].includes(f.name)?'×':'');
+ const describe=(f,v)=>sources?.has(f.name)&&f.min===0&&f.max===1?tr(v?'Ativado':'Desativado'):f.options?.[v-f.min]!=null?tr(f.options[v-f.min]):fmt(v)+(f.unit?tr(f.unit):f.name==='hue'?'°':['saturation','reactivity','light','motion','uniform:cintilancia','iceDust','iceFog','lensZoom'].includes(f.name)?'×':'');
  const lightingName=()=>tr(lighting.selectedOptions[0].text);
  function syncLighting(){
   light.replaceChildren(icon(lighting.value),node('span',lightingName()));
@@ -30,6 +30,7 @@ globalThis.createQuickDeck=({begin,finish,cancel,change,dispatch,tr,fmt,icon,ope
  light.onclick=()=>change(()=>dispatch(lighting,lighting.options[(lighting.selectedIndex+1)%lighting.length].value),false);
  function close(restore=false){
   if(dragging){dragging=false;finish();}
+  if(anchor)api.clearPreview();
   if(popup.matches(':popover-open'))popup.hidePopover();
   anchor?.setAttribute('aria-expanded','false');
   if(restore&&anchor?.isConnected)anchor.focus({preventScroll:true});
@@ -234,7 +235,31 @@ globalThis.createQuickDeck=({begin,finish,cancel,change,dispatch,tr,fmt,icon,ope
    if(anchor&&!anchor.isConnected)close();
   }
   slots.hidden=!children.length;
+  queueFit();
  }
+ // Keep the normal profile stable for the change indicator. Only the visible
+ // shortcuts depend on space, including font, zoom and contextual row changes.
+ const heading=slots.closest('.visual-heading'),header=document.querySelector('.app-header');
+ let fitting;
+ function queueFit(){
+  if(fitting)return;
+  fitting=requestAnimationFrame(()=>{
+   fitting=0;
+   if(slots.hidden||heading.dataset.settingsLevel!=='1'||picker.hasAttribute('data-expanded'))return;
+   const pairs=[...slots.children];
+   for(const p of pairs)p.hidden=false;
+   const top=Math.max(0,header.getBoundingClientRect().bottom);
+   while(pairs.length){
+    const r=heading.getBoundingClientRect(),s=slots.getBoundingClientRect();
+    if((!r.width||r.top>=top-1&&heading.scrollHeight<=heading.clientHeight+2)&&s.top>=top-1&&s.bottom<=innerHeight+1&&slots.scrollWidth<=slots.clientWidth+2)break;
+    pairs.pop().hidden=true;
+   }
+   if(anchor&&!anchor.offsetWidth)close();
+   if(anchor)position(popup,anchor);
+  });
+ }
+ const sizeObserver=new ResizeObserver(queueFit);
+ for(const el of [header,heading,picker,slots])sizeObserver.observe(el);
 
  const globals={
   'visual-brightness':['Brilho do palco','palette'],'visual-speed':['Velocidade geral','mode'],
@@ -349,7 +374,7 @@ globalThis.createQuickDeck=({begin,finish,cancel,change,dispatch,tr,fmt,icon,ope
  tip.onpointerenter=()=>clearTimeout(timer);tip.onpointerleave=delayHide;
  flag.onclick=()=>{hideTip();openEditor();};
  function sync(){
-  if(!look||busy())return;
+  if(!look||busy()||look.previewingStyle)return;
   const snapshot=api.capture(),values={...look.values,...snapshot.values,model:snapshot.model},base=look.fieldDefaults();
   syncLighting();paintSlots(values,base);
   rows=slug==='reprise'?[]:differences(values,base);
@@ -365,7 +390,7 @@ globalThis.createQuickDeck=({begin,finish,cancel,change,dispatch,tr,fmt,icon,ope
  }
  for(const e of ['avs-look-change','avs-preset-model-change','puts-language-change','avs-preset-presented'])document.addEventListener(e,schedule);
  for(const id of [...Object.keys(globals),'reduce-stage-motion','stage-lighting'])$(id).addEventListener('change',schedule);
- window.addEventListener('resize',()=>{if(anchor)position(popup,anchor);if(!tip.hidden)position(tip,flag);});
+ window.addEventListener('resize',()=>{queueFit();if(!tip.hidden)position(tip,flag);});
  return {attach,close,sync,schedule,list,get count(){return rows.length;}};
 };
 

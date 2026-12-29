@@ -52,8 +52,14 @@
   svg.append(path);
   return svg;
  }
+ const languageRegions={'pt-BR':'BR',en:'US',es:'ES','zh-CN':'CN',hi:'IN',ar:'SA'};
+ document.addEventListener('puts-language-change',({detail})=>{
+  const select=document.getElementById('language-select');
+  if(select)document.getElementById('language-flag').replaceChildren(symbol(select,detail.language));
+ });
  function symbol(select,value){
-  if(select.id==='radio-country'){
+  if(select.id==='language-select')value=languageRegions[value];
+  if(select.id==='radio-country'||select.id==='language-select'){
    if(!/^[A-Z]{2}$/.test(value))return icon('globe');
    const flag=el('span','pp-flag',String.fromCodePoint(...[...value].map(c=>127397+c.charCodeAt(0))));
    flag.setAttribute('aria-hidden','true');
@@ -185,7 +191,7 @@
    const room=Math.min(h-20,402,Math.max(170,up?above:below));
    panel.style.width=width+'px';
    panel.style.maxHeight=room+'px';
-   const alignEnd=multiple?(select.id==='radio-country')!==rtl:rtl;
+   const alignEnd=select.id==='language-select'?!rtl:multiple?(select.id==='radio-country')!==rtl:rtl;
    panel.style.left=Math.max(x+10,Math.min(x+w-10-width,alignEnd?rect.right-width:rect.left))+'px';
    panel.style.top=Math.max(y+10,Math.min(y+h-10-panel.offsetHeight,up?rect.top-panel.offsetHeight-6:rect.bottom+6))+'px';
    panel.style.transformOrigin=up?'bottom':'top';

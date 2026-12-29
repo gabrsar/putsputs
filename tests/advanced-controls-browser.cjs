@@ -24,6 +24,9 @@ const cabin=args.includes('--cabin');
    const visible=new Set(presetLibrary.entries().map(x=>x.value));
    return presetLibrary.entries({includeMerged:true}).map(({name,value})=>({name,key:value,visible:visible.has(value)}));
   });
+  // Reprise intentionally closes the inspector. Exercise it last, so that
+  // subsequent MilkDrop checks never inspect the locked deck.
+  entries.sort((a,b)=>Number(a.key.endsWith('/reprise.js'))-Number(b.key.endsWith('/reprise.js')));
   for(const entry of entries){
    const {key}=entry;
    const slug=key.replace(/^file:(presets\/)?/,'').replace(/\.(frag|js)$/,'');
@@ -46,6 +49,12 @@ const cabin=args.includes('--cabin');
      const worker=state.geometry??state.stageShader;
      return worker?.completed==null||worker.completed>0;
     },key,{timeout:18000});
+    if(slug==='reprise'){
+     const locked=await page.evaluate(()=>$('control-studio').hidden&&$('advanced-flag').hidden&&$('settings-toggle').dataset.settingsLevel==='0');
+     if(!locked||errors.length)process.exitCode=1;
+     console.log(JSON.stringify({...entry,slug,locked,fail:locked?[]:['Reprise not locked'],errors:errors.splice(0)}));
+     continue;
+    }
     const performance=await page.evaluate(async()=>{
      const look=window.testLook,root=$('control-studio');
      root.querySelector('[data-tab="shader"]').click();
@@ -58,7 +67,18 @@ const cabin=args.includes('--cabin');
      const cues=[...group?.querySelectorAll('.cs-cue:not([hidden])')??[]];
      report.cues=[];
      const profile=PutsPerformance.profileFor(look.key);
-     if(profile&&report.keys.some(k=>!cues.some(b=>b.dataset.cue===k)))report.error='missing pad';
+     // A profile with only a playing tip can include non-modulatable fields.
+     if(report.keys.some(k=>(profile?.lead?.includes(k)||look.modulator?.canHold(k)||k.startsWith('milk:'))&&!cues.some(b=>b.dataset.cue===k)))report.error='missing pad';
+     if(look.controls.slug.startsWith('pista-')){
+      const scenes=root.querySelectorAll('.cs-body [data-choice-key="model:1"]');
+      if(scenes.length<2||![...scenes].some(b=>b.ariaPressed==='true'))report.error='missing scene selector';
+      report.scenes=scenes.length;
+     }
+     if(!profile&&look.milkdrop){
+      const live=MilkDrop.liveControls.get(look.values);
+      report.fallback=!!live&&keys.includes('milk:zoom')&&keys.includes('milk:rot')&&report.missing.every(k=>
+       k==='milk:decay'&&(live.customWarp&&!/\bdecay\b/.test(live.warpSource||'')||!PresetDetails.milkVisible(look.controls.slug,'decay',{})));
+     }
      for(const cue of cues){
       const name=cue.dataset.cue,milk=name.startsWith('milk:'),key=name.slice(5);
       const info=milk&&MilkDrop.liveControls.get(look.values);
@@ -94,6 +114,8 @@ const cabin=args.includes('--cabin');
      const hidden=odyssey.filter(f=>!PresetDetails.odysseyVisible(f.name,look.values));
      for(const f of hidden)tests[f.name]='conditional';
      const selectors=new Set(odyssey.filter(f=>!hidden.includes(f)&&(f.options||['adaptive','syncEcho','jets'].includes(f.name))).map(f=>f.name));
+     // Detail fields with named options use the same choice grid as native selectors.
+     for(const field of det)if(field.options&&PresetDetails.visible(look.controls.slug,field.name,look.values))selectors.add(field.name);
      const all=look.fields.map(f=>f.name);
      if(new Set(all).size!==all.length)fail.push('duplicate registered key');
      const get=f=>f.key?look.values.milkAdjustments[f.key]:look.fieldValue(f.name);
@@ -145,7 +167,7 @@ const cabin=args.includes('--cabin');
        nativeTests[name]='ok';
       }
       const local=odyssey.filter(f=>!selectors.has(f.name)&&tabs[tab].includes(f.name));
-      for(const field of [...fields.filter(f=>f.group===tab),...local]){
+      for(const field of [...fields.filter(f=>f.group===tab&&!f.options),...local]){
        const {name,min,max}=field;
        const group=mounted().filter(box=>box.dataset.param===name);
        if(!group.length){
@@ -199,7 +221,7 @@ const cabin=args.includes('--cabin');
       choices:look.fields.filter(f=>f.options).map(f=>[f.name,f.options]),worker:!!(state.geometry??state.stageShader)};
     });
     if(performance.error)report.fail.push(performance.error);
-    if(!performance.keys.length||!performance.tip||performance.missing.length)report.fail.push('missing live panel');
+    if(!performance.scenes&&!performance.fallback&&(!performance.keys.length||!performance.tip||performance.missing.length))report.fail.push('missing live panel');
     report.performance=performance;
     if(report.fail.length||errors.length)process.exitCode=1;
     console.log(JSON.stringify({...entry,slug,...report,errors:errors.splice(0)}));

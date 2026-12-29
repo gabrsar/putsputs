@@ -147,5 +147,51 @@ export default function createRadioCatalogue({webAddress,normalize,pageSize}){
  function report(id){
   fetch(mirrors[0]+'url/'+encodeURIComponent(id),{signal:AbortSignal.timeout(4000)}).catch(()=>{});
  }
- return {countries,publicCountries,search,playlist,merge,report,watchTrack};
+ // Keep only parsed directory data on disk. Never persist name searches,
+ // play reports, stream responses or now-playing metadata.
+ const day=86400000,queries=new Map();
+ async function cached(key,load){
+  let cache,saved;
+  const request=new URL('./radio-directory/'+key,import.meta.url).href;
+  try{
+   cache=await caches.open('putsputs-radio-directory-v1');
+   const response=await cache.match(request);
+   if(response){
+    const {time,value}=await response.json(),age=Date.now()-time;
+    if(age>=0&&age<day)return value;
+    if(age>=day&&age<7*day)saved=value;
+   }
+  }catch{} // Storage can be disabled or full.
+  let value;
+  try{value=await load();}
+  catch(error){
+   if(saved!==undefined)return saved;
+   throw error;
+  }
+  if(cache)try{
+   await cache.put(request,Response.json({time:Date.now(),value}));
+   const keys=await cache.keys();
+   await Promise.all(keys.slice(0,Math.max(0,keys.length-32)).map(key=>cache.delete(key)));
+  }catch{}
+  return value;
+ }
+ async function find(country,name,signal,offset=0){
+  const load=()=>search(country,name,signal,offset);
+  const key=[country||'all',pageSize,offset].join('-');
+  if(!name)return cached('stations/'+key,load);
+  const id=key+':'+name.toLowerCase(),hit=queries.get(id);
+  if(hit&&Date.now()-hit.time<15*60000)return hit.value;
+  const value=await load();
+  if(!signal?.aborted){
+   queries.set(id,{time:Date.now(),value});
+   if(queries.size>32)queries.delete(queries.keys().next().value);
+  }
+  return value;
+ }
+ return {
+  countries:()=>cached('countries',countries),
+  publicCountries:()=>cached('iprd',publicCountries),
+  playlist:country=>cached('playlist/'+country,()=>playlist(country)),
+  search:find,merge,report,watchTrack
+ };
 }
