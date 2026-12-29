@@ -117,7 +117,7 @@ globalThis.createQuickDeck=({begin,finish,cancel,change,dispatch,tr,fmt,icon,ope
   });
  }
  function attach(next){
-  close();hideTip();look=next;api=look.controls;slug=api.slug;
+  close();hideTip();look=next;api=look.controls;slug=PutsPerformance.slugOf(look.key);
   fields=new Map(look.fields.map(f=>[f.name,f]));
   groups=new Map([...picker.querySelectorAll('.model-options')].filter(g=>g.children.length&&g.dataset.choiceKey).map(g=>[g.dataset.choiceKey,g]));
   sources=new Map(api.choices.filter(c=>c.toggles).map(c=>[c.button.dataset.choiceKey,c.button]));
