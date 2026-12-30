@@ -477,6 +477,8 @@ body.chrome-idle .music-volume-popover,#visual-screen.ui-idle .music-volume-popo
 .fullscreen-wordmark{display:none}
 :is(html:fullscreen #visual-screen,#visual-screen:is(:fullscreen,.immersive)) .fullscreen-wordmark{
  display:block;
+ /* Anchor opposite the audio controls in both LTR and RTL. */
+ direction:inherit;
  position:absolute;
  inset-block-start:clamp(12px,2.2vw,24px);
  inset-inline-start:clamp(12px,2.2vw,24px);
@@ -1348,12 +1350,10 @@ html .app-header button.brand{
 .capture-node{display:grid;justify-items:center;gap:4px;text-align:center;font-size:12px;color:var(--dim);line-height:1.25}
 .capture-node-icon{width:36px;height:36px;display:grid;place-items:center;color:var(--ink);background:var(--surface);border:1px solid var(--edge);border-radius:10px}
 .capture-node-icon .icon{width:23px;height:23px}
-.capture-brand{position:relative;font:900 24px/1 Arial,sans-serif;color:#ecfffa}.capture-brand-meter{color:#81ffe0}
-.capture-brand-meter{position:absolute;inset:auto 4px 4px auto;display:flex;align-items:end;gap:1px;height:10px;opacity:0}
-.capture-brand-meter i{width:2px;height:100%;background:currentColor;border-radius:2px;transform-origin:bottom;transform:scaleY(calc(.15 + var(--signal)*var(--bar-gain,.65)));transition:transform 85ms ease-out}
-.capture-brand-meter i:nth-child(2){--bar-gain:.85;transition-delay:25ms}
-.capture-brand-meter i:nth-child(3){--bar-gain:.45;transition-delay:50ms}
-.capture-route[data-live=true] .capture-brand-meter{opacity:clamp(0,calc(var(--signal)*4),1)}
+.capture-brand-meter{display:flex;align-items:center;gap:3px;height:22px;color:#81ffe0}
+.capture-brand-meter i{width:4px;height:100%;background:currentColor;border-radius:2px;transform:scaleY(calc(.3 + var(--signal)*.7));transition:transform 85ms ease-out}
+.capture-brand-meter i:nth-child(2){transform:scaleY(calc(.6 + var(--signal)*.4));transition-delay:25ms}
+.capture-brand-meter i:nth-child(3){transition-delay:50ms}
 .capture-link{position:relative;display:flex;align-items:center;justify-content:space-evenly;height:1px;margin-top:18px;background:var(--edge);gap:2px}
 .capture-route[data-live=true] .capture-link{background:color-mix(in srgb,var(--accent) 40%,transparent)}
 .capture-link i{width:3px;height:12px;border-radius:100%;border-inline-start:2px solid var(--accent);opacity:var(--signal);transform:scaleY(calc(.35 + var(--signal)*1.1));transition:opacity 90ms,transform 90ms}
@@ -1387,7 +1387,7 @@ html .app-header button.brand{
 @media(prefers-reduced-motion:reduce){
  .capture-link i{transform:none;transition:none}
  .capture-app-link i{transform:rotate(45deg)}
- .capture-brand-meter i{transform:none;transition:none}
+ .capture-brand-meter{--signal:0}.capture-brand-meter i{transition:none}
 }
 
 .preset-deck #full[aria-pressed=true]{animation:fullscreen-cooldown 2.6s ease-out!important}
@@ -1538,17 +1538,16 @@ body.chrome-idle .brand-menu{pointer-events:none}
 .capture-wordmark{--wordmark-size:clamp(12px,4vw,16px)}
 html .app-header #about-toggle.brand,#about-dialog #about-title,.fullscreen-wordmark,.capture-wordmark,#reprise-tools #reprise-brand{
  direction:ltr;
- font:900 var(--wordmark-size,clamp(26px,4vw,46px))/1 Arial,sans-serif;
+ font:900 var(--wordmark-size,clamp(26px,4vw,46px))/.9 Arial,sans-serif;
  letter-spacing:-.075em;text-shadow:0 1px 3px #000,0 2px 12px #000c;color:#ecfffa;
 }
+html .app-header #about-toggle.brand{--wordmark-size:clamp(22px,3vw,38px);height:auto}
 :is(#about-toggle,#reprise-brand) .brand-wordmark,:is(#about-toggle,#reprise-brand) .brand-word{
- display:inline-block;margin:0;color:inherit;font-weight:inherit;letter-spacing:inherit;
+ display:block;margin:0;color:inherit;font-weight:inherit;letter-spacing:inherit;line-height:.9
 }
-:is(#about-toggle,#reprise-brand) .brand-word:last-child,#about-dialog #about-title b,.fullscreen-wordmark b,.capture-wordmark b{color:#81ffe0;font-weight:900}
-:is(#about-toggle,#reprise-brand) .brand-word{display:block}
-:is(#about-toggle,#reprise-brand) .brand-wordmark,#about-dialog #about-title,.fullscreen-wordmark,.capture-wordmark{line-height:.9}
-#about-dialog #about-title b,.fullscreen-wordmark b,.capture-wordmark b{display:block}
-html .app-header #about-toggle.brand{--wordmark-size:clamp(22px,3vw,38px)}
+:is(#about-toggle,#reprise-brand) .brand-word:last-child,#about-dialog #about-title b,.fullscreen-wordmark b,.capture-wordmark b{
+ display:block;color:#81ffe0;font-weight:inherit
+}
 @media(prefers-reduced-motion:no-preference){
  :is(#about-toggle,#reprise-brand){isolation:isolate}
  :is(#about-toggle,#reprise-brand)::before{
@@ -1562,9 +1561,9 @@ html .app-header #about-toggle.brand{--wordmark-size:clamp(22px,3vw,38px)}
  :is(#about-toggle,#reprise-brand) .brand-word{animation:brand-pulse 10s 2s infinite}
  /* Start the second word as the first reaches the end of its pulse (7% of 10s). */
  :is(#about-toggle,#reprise-brand) .brand-word+.brand-word{animation-delay:2.7s}
- /* The smaller mark pulses outward so its two words never collide. */
- #reprise-brand .brand-word:first-child{transform-origin:right center}
- #reprise-brand .brand-word:last-child{transform-origin:left center}
+ /* Each line pulses away from the other. */
+ :is(#about-toggle,#reprise-brand) .brand-word:first-child{transform-origin:center bottom}
+ :is(#about-toggle,#reprise-brand) .brand-word:last-child{transform-origin:center top}
  body:has(#reduce-stage-motion:checked) #reprise-brand :is(.brand-wordmark,.brand-word){animation:none}
  body:has(#reduce-stage-motion:checked) #reprise-brand::before{display:none}
  body.chrome-idle #about-toggle::before{opacity:0}
@@ -2429,6 +2428,7 @@ body[data-theme=day] #mode-warning{--caution:#914505}
 .tour-panel{display:grid;grid-template-columns:1fr 1fr;gap:9px;background:#353639;padding:10px;border-radius:0 0 7px 7px}
 .tour-list{background:#202124;border-radius:6px;padding:4px}
 .tour-list div{padding:9px;border-radius:4px}
+.tour-list img{vertical-align:middle;border-radius:3px}
 .tour-preview{display:flex;align-items:center;justify-content:center;gap:4px;background:#27292d;border-radius:6px;color:#717680}
 .tour-preview i{height:30px;width:5px;background:currentColor;border-radius:4px;transform:scaleY(.16)}
 .tab-tour{--album:#c93b58}
@@ -3315,8 +3315,6 @@ body.chrome-idle #visual-screen .preset-deck:has(#model-picker[data-instrument])
  .library-navigation{margin:0 0 4px}
 }
 #live-quality{font:600 13px/1.4 system-ui;font-variant-numeric:tabular-nums;color:var(--accent);padding:0 14px 8px}
-#about-toggle{opacity:calc(.55 + .45 * var(--brand-proximity,0));transition:opacity .22s;mix-blend-mode:luminosity}
-#about-toggle:is(:focus-visible,:hover){opacity:1;mix-blend-mode:normal}
 .preset-title-row .stage-action{width:36px;height:36px;min-width:36px;padding:0;border-radius:50%}
 .preset-deck :is(button,select),#library-dialog .library-actions>*{min-height:38px;min-width:38px}
 #mode-options button,#library-toggle,#settings-toggle{background-color:color-mix(in srgb,var(--surface) 72%,transparent);backdrop-filter:blur(12px)}
@@ -3555,7 +3553,7 @@ body[data-reprise-controls] :is(.app-header,.preset-deck,.side-panel,.visual-hea
 body[data-reprise-controls=hidden] :is(.app-header,.preset-deck,.side-panel,.fullscreen-audio,.fullscreen-wordmark,.unmute-stage){visibility:hidden;transition:none!important}
 /* Leave the center of the toolbar to the title and Help painted on the canvas. */
 body[data-reprise-controls=hidden] #visual-screen #reprise-tools:not([hidden]){
- --wordmark-size:clamp(19px,2.35vw,32px);
+ --wordmark-size:clamp(19px,2.35vw,calc(var(--eye-size) * .5));
  inset:max(6px,env(safe-area-inset-top)) max(1.8vw,10px,env(safe-area-inset-right)) auto max(1.8vw,10px,env(safe-area-inset-left));
  height:var(--eye-size);padding:0;direction:ltr
 }

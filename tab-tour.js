@@ -25,7 +25,7 @@
     <div class="tour-picker" aria-hidden="true" inert>
       <div class="tour-tabs"><span></span><span></span><span></span></div>
       <div class="tour-panel">
-        <div class="tour-list"><div>◉　putsputs</div><div class="tour-song"></div></div>
+        <div class="tour-list"><div><img width="16" height="16" src="assets/putsputs-tutorial-192.png" alt=""> putsputs</div><div class="tour-song"></div></div>
         <div class="tour-preview"><i></i><i></i><i></i><i></i><i></i></div>
         <div class="tour-native"></div>
         <div class="tour-audio">

@@ -41,6 +41,8 @@ hr{border:0;border-top:1px solid var(--line);margin:0}
 .save-note.pending svg{color:#c7b98b}
 .top-actions{margin-inline-start:auto;display:flex;align-items:center;gap:8px}
 .top-actions .top-divider{margin:0 2px 0 5px}
+.top-actions .control.putsputs{flex-direction:column;gap:0;font:900 14px/.9 Arial,sans-serif;letter-spacing:-.075em;color:#ecfffa}
+.top-actions .putsputs b{color:#81ffe0;font-weight:inherit}
 .icon-button{display:inline-flex;align-items:center;justify-content:center;width:29px;height:29px;color:#a4b0a1;border-radius:5px;flex:none}
 .icon-button:hover,.icon-button.active{color:var(--accent);background:#293223}
 .icon-button.active{background:#293721}

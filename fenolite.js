@@ -58,8 +58,8 @@ window.PutsFenolite=(()=>{
  function engrave(c){
   c.save();c.transform(0,-1,-1,0,0,0);
   c.lineJoin=c.lineCap='round';c.textAlign='center';c.textBaseline='middle';
-  function text(t,u,v,h=1.6,font='monospace'){
-   c.font='bold '+h+'px '+font;c.fillText(t,u,v);
+  function text(t,u,v,h=1.6){
+   c.font='bold '+h+'px monospace';c.fillText(t,u,v);
   }
   function rule(u,v,x,y){
    c.beginPath();c.moveTo(u,v);c.lineTo(x,y);c.stroke();
@@ -87,9 +87,12 @@ window.PutsFenolite=(()=>{
    c.save();if(lip)c.translate(.04,.08);
    c.fillStyle=c.strokeStyle=lip?'#ffcc8759':'#2c170ce6';
    c.lineWidth=.36;
-   for(const [j,h] of [.65,1.6,2.4,1.15,1.96,.68].entries())
-    rule(-52+j*1.4,-62-h*1.15,-52+j*1.4,-62+h*1.15);
-   text('PutsPuts',-27.9,-62,6.85,'Arial');
+   // Two-colour silkscreen centred above the stereo VU legend.
+   c.save();
+   c.font='900 6.4px Arial, sans-serif';c.letterSpacing='-.48px';
+   c.fillStyle=lip?'#2c170ce6':'#ecfffa';c.fillText('puts',-32,-67.2);
+   c.fillStyle=lip?'#2c170ce6':'#81ffe0';c.fillText('puts',-32,-67.2+6.4*.9);
+   c.restore();
    text('VU  ESTÉREO    ·    12 + 12',-32,-55.7,2.14);
    text('BARRA   /   PONTO',32,56.8,2.12);
    rule(16,60,48,60);

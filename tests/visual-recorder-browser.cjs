@@ -241,19 +241,23 @@ function assertProgressiveMp4(bytes,expectedSeconds){
     const ctx=canvas.getContext('2d');
     ctx.drawImage(video,0,0);
     const pixels=ctx.getImageData(0,0,w,h).data;
-    let logo=0,other=0;
+    // Allow for video compression and antialiasing around both lines.
+    let white=0,mint=0,whiteY=0,mintY=0,other=0;
     for(let y=0;y<h;y++)for(let x=0;x<w;x++){
-     if(pixels[4*(y*w+x)]<135)continue;
-     if(x>w*.8&&y>h*.9)logo++;
-     else other++;
+     const i=4*(y*w+x),r=pixels[i],g=pixels[i+1],b=pixels[i+2];
+     if(x<=w*.8||y<=h*.9){if(r>=135)other++;continue;}
+     if(g<180||b<150)continue;
+     if(r>180&&Math.abs(g-r)<45){white++;whiteY+=y;}
+     if(g-r>65){mint++;mintY+=y;}
     }
+    const lineGap=mintY/mint-whiteY/white;
     const center=4*((h>>1)*w+(w>>1));
-    return {logo,other,w,h,mediaTime,red:pixels[center],blue:pixels[center+2]};
+    return {white,mint,lineGap,other,w,h,mediaTime,red:pixels[center],blue:pixels[center+2]};
    },expectedSeconds===5);
    if(expectedSeconds===5)assert(frame.mediaTime>4,'Could not decode a frame near the end of the MP4');
    assert.equal(frame.w,width-width%2);
    assert.equal(frame.h,height-height%2);
-   assert(frame.logo>20,JSON.stringify(frame));
+   assert(frame.white>10&&frame.mint>10&&frame.lineGap>Math.min(width,height)*.02,JSON.stringify(frame));
    assert.equal(frame.other,0,'UI leaked into the video');
    if(renderer==='canvas')assert(frame.red>25&&Math.abs(frame.red-frame.blue)<6,JSON.stringify(frame));
    else assert(frame.blue>90&&frame.red<30,JSON.stringify(frame));

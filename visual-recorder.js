@@ -253,16 +253,20 @@ window.VisualRecorder=(()=>{
   const {width,height}=ctx.canvas;
   const size=Math.max(12,Math.round(Math.min(width,height)*.032)),margin=Math.round(size*.85);
   ctx.save();
-  ctx.font='italic 700 '+size+'px Space, sans-serif';
-  ctx.letterSpacing=(-.07*size)+'px';
+  ctx.font='900 '+size+'px Arial, sans-serif';
+  ctx.letterSpacing=(-.075*size)+'px';
   ctx.textAlign='right';
   ctx.textBaseline='bottom';
   ctx.lineJoin='round';
   ctx.lineWidth=size*.10;
   ctx.strokeStyle='rgba(0,0,0,.36)';
-  ctx.fillStyle='rgba(255,255,255,.78)';
-  ctx.strokeText('putsputs',width-margin,height-margin);
-  ctx.fillText('putsputs',width-margin,height-margin);
+  const x=width-margin,y=height-margin;
+  ctx.strokeText('puts',x,y-size*.9);
+  ctx.strokeText('puts',x,y);
+  ctx.fillStyle='#ecfffa';
+  ctx.fillText('puts',x,y-size*.9);
+  ctx.fillStyle='#81ffe0';
+  ctx.fillText('puts',x,y);
   ctx.restore();
  }
  function paint(s,host,direct){

@@ -10,7 +10,8 @@ function legacyPanel(){
 }
 legacyPanel();addEventListener('hashchange',legacyPanel);
 </script>
-<link rel="icon" href="data:,">
+<link rel="icon" type="image/png" href="../assets/putsputs-tutorial-192.png">
+<link rel="apple-touch-icon" href="../assets/putsputs-tutorial-192.png">
 <style>
 *{box-sizing:border-box}
 :root{color-scheme:dark;--fg:#eeeae0;--low:#a5a5a8;--line:#343437;--hot:#ffb663}
@@ -21,6 +22,8 @@ header,footer,.bar{justify-content:space-between}
 h1{font-size:clamp(23px,3vw,36px);letter-spacing:-.045em;font-weight:560;margin:7px 0}
 small,.legend,output{font:12px ui-monospace,monospace;letter-spacing:.07em}
 small{color:var(--hot)}
+.wordmark{display:inline-block;vertical-align:middle;font:900 18px/.9 Arial,sans-serif;letter-spacing:-.075em;color:#ecfffa}
+.wordmark b{display:block;font-weight:inherit;color:#81ffe0}
 a,button,select{font:inherit;color:inherit}
 nav{gap:20px}nav a{text-decoration:none;color:var(--low);padding:12px 0;border-bottom:2px solid transparent}
 nav a[aria-current]{border-color:var(--hot);color:var(--fg)}
@@ -43,7 +46,7 @@ footer a{color:#d6d6d8;text-underline-offset:4px}
 
 <main>
 <header>
-<div><small>PUTSPUTS &nbsp; / &nbsp; LAB 01</small><h1>Bancada de áudio</h1></div>
+<div><small><span class="wordmark">puts<b>puts</b></span> &nbsp; / &nbsp; LAB 01</small><h1>Bancada de áudio</h1></div>
 <nav aria-label="Instrumentos">
 <a href="/?preset=vfd&vfd-model=fenolite">Fenolite ↗</a><a href="#vu" aria-current="page">Comparar VUs</a>
 </nav>
