@@ -10,19 +10,31 @@ const latestFavorite=preset('perlin-current');
 const retired=preset('couch-velvet-waves');
 const stale=preset('permanent-points');
 const opening=preset('asas-de-luz');
+const savedStage={palette:'dither',ditherPattern:'dots',style:3,lighting:'night',tempo:'0.55'};
 
-async function visit(browser,{favorites,lastPreset,seen=false,query='',reducedMotion='no-preference'}={},check){
+async function expectOriginalStage(page){
+ const stage=await page.evaluate(()=>({
+  palette:$('stage-palette').value,style:PresetSettings.styleIndex,
+  lighting:$('stage-lighting').value,tempo:$('stage-tempo').value,
+  dither:$('stage').style.getPropertyValue('--stage-filter').includes('stage-dither')
+ }));
+ assert.deepEqual(stage,{palette:'original',style:0,lighting:'normal',tempo:'1',dither:false});
+ assert.deepEqual(await page.evaluate(()=>JSON.parse(localStorage.getItem('avs-stage-look-v1'))),savedStage);
+}
+
+async function visit(browser,{favorites,lastPreset,stage,seen=false,query='',reducedMotion='no-preference'}={},check){
  const context=await browser.newContext({viewport:{width:1000,height:700},locale:'pt-BR',reducedMotion});
  try{
   await context.route(/\.(?:mp3|ogg|m4a|wav|flac|aac)(?:[?#]|$)/i,route=>route.abort());
   if(seen)await context.addCookies([{name:'putsputs-intro-v1',value:'done',url}]);
-  await context.addInitScript(({favorites,lastPreset})=>{
+  await context.addInitScript(({favorites,lastPreset,stage})=>{
+   if(stage)localStorage.setItem('avs-stage-look-v1',JSON.stringify(stage));
     localStorage.setItem('putsputs-short-links','off');
    if(favorites)localStorage.setItem('putsputs-visual-favorites',JSON.stringify(favorites));
    if(lastPreset)localStorage.setItem('avs-last-preset',lastPreset);
    window.loadedHomeVisuals=[];
    document.addEventListener('avs-preset-loaded',event=>window.loadedHomeVisuals.push(event.detail.value));
-  },{favorites,lastPreset});
+  },{favorites,lastPreset,stage});
   const page=await context.newPage();
   page.setDefaultTimeout(12000);
   await page.goto(url+query,{waitUntil:'domcontentloaded'});
@@ -84,12 +96,14 @@ async function skipToHome(page,expected){
    assert.equal(await page.inputValue('#music-volume'),'23');
    assert.ok(await page.evaluate(()=>!context&&!media));
   });
-  await visit(browser,{query:'?audio=auto'},async page=>{
+  await visit(browser,{query:'?audio=auto',stage:savedStage},async page=>{
    await expectWelcome(page);
+   await expectOriginalStage(page);
    const home=await page.evaluate(()=>window.PutsOnboarding.homeVisual);
    assert.ok(defaults.includes(home));
    await skipToHome(page,home);
    await expectStableVisual(page,home);
+   await expectOriginalStage(page);
   });
   await visit(browser,{query:'?intro=1',reducedMotion:'reduce'},async page=>{
    await expectWelcome(page);
@@ -110,9 +124,14 @@ async function skipToHome(page,expected){
    await page.waitForFunction(()=>!new URL(location.href).searchParams.has('asas-model'));
    assert.equal(new URL(page.url()).searchParams.get('preset'),'asas-de-luz');
   });
-  await visit(browser,{seen:true,favorites:[firstFavorite,latestFavorite,retired],lastPreset:stale},async page=>{
+  await visit(browser,{seen:true,favorites:[firstFavorite,latestFavorite,retired],lastPreset:stale,stage:savedStage},async page=>{
    assert.equal(await intro(page),undefined);
    assert.equal((await loaded(page))[0],latestFavorite);
+   await expectOriginalStage(page);
+   const params=new URL(page.url()).searchParams;
+   assert.equal(params.get('stage-palette'),'original');
+   assert.equal(params.get('stage-style'),'0');
+   assert(!params.has('dither-pattern'));
   });
   await visit(browser,{seen:true,lastPreset:stale},async page=>{
    assert.equal(await intro(page),undefined);

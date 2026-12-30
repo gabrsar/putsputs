@@ -80,6 +80,12 @@ const PresetSettings=(()=>{
   }
  }
  const stageLook=read(stageKey,{});
+ // The home page and its tutorial start with the original stage. Leave stored
+ // settings intact for preset links, including the compact ?p= form.
+ const entryParams=window.PutsLinkCode?.read().searchParams??new URLSearchParams(location.search);
+ if(!entryParams.get('preset')){
+  for(const key of ['palette','style','lighting','tempo'])delete stageLook[key];
+ }
  for(const style of Object.values(stageLook.edits||{})){
   if(style?.tubeCamera===2){style.tubeCamera=1;style.tubeRoute=1}
  }
@@ -3572,8 +3578,9 @@ const PresetSettings=(()=>{
  }
 
  const defaultTint=tint.value;
- palette.value=stageLook.palette||'original';
- if(!palette.value)palette.value='original';
+ // activate() resolves the palette after the link and preset are known.
+ // Applying the last palette here can flash dithering during a clean reload.
+ palette.value='original';
  stageLook.tint=/^#[0-9a-f]{6}$/i.test(stageLook.tint)?stageLook.tint.toLowerCase():defaultTint;
  tint.value=stageLook.tint;
  if(stageLook.tempo)tempo.value=stageLook.tempo;
