@@ -608,6 +608,9 @@ if(!s.draw){
  let previousEye;
  function populate(o,m,eye,step=1/60){
   grid.fill(0);
+  // Grid IDs are the only way the shader can reach the object table.
+  // Keep stable IDs, but skip the unused tail of the 64×64 upload.
+  let highestId=0;
   const rockScale=m===colossal?.026:.055;
   // Limit apparent size on fast flybys. A slow neighbour can fill more of the view.
   const observer=previousEye??eye;
@@ -615,7 +618,8 @@ if(!s.draw){
   previousEye=eye.slice();
   function put(id,x,y,z,size){
    if(size<.001)return;
-   let index=id*4;
+   highestId=max(highestId,id);
+   const index=id*4;
    bodies[index]=x;bodies[index+1]=y;bodies[index+2]=z;bodies[index+3]=size;
    const pad=(size*1.15+.58)*.5;
    x=x*.5+16;y=y*.5+5;z=z*.5+16;
@@ -650,14 +654,18 @@ if(!s.draw){
   }
   const railHeight=eye[1];
   const diskTime=o.opticalFilter===1?coordinateTime:flow;
-  for(let i=0;i<belt.length;i++){
+  const rockCount=min(800,Math.ceil((m===3?400:220)*(o.rocks??1)));
+  const dustEnd=min(belt.length,800+Math.ceil((m===colossal?240:1500)*(o.dust??1)));
+  for(let i=0;i<dustEnd;i++){
+   if(i===rockCount){
+    i=800;
+    if(i>=dustEnd)break;
+   }
    const fine=i>=800;
-   if(fine&&i-800>=(m===colossal?240:1500)*(o.dust??1))break;
-   if(!fine&&i>=min(800,(m===3?400:220)*(o.rocks??1)))continue;
    const {r,h,y,size,speed}=belt[i];
    // The belt uses (sin q, cos q), the reverse of the plasma angle.
    const q=fine?h-speed*diskTime:h+speed*(o.opticalFilter===1?diskTime:time);
-   const x=r*sin(q),z=r*cos(q),alt=y+.42*sin(q*2)+.7*sin(q);
+   const sine=sin(q),x=r*sine,z=r*cos(q),alt=y+.42*sin(q*2)+.7*sine;
    if(fine){put(i+1,x,alt,z,size*.12);continue;}
    const separation=Math.hypot(x-eye[0],alt-eye[1],z-eye[2]);
    const vertical=speed*(.84*cos(q*2)+.7*cos(q));
@@ -685,6 +693,7 @@ if(!s.draw){
   steering.lead+=k*(correction-steering.lead);
   steering.lift+=k*(steering.lead-steering.lift);
   eye[1]=railHeight+steering.lift;
+  return highestId?(highestId>>6)+1:0;
  }
  let steering;
  // Smooth the observer boost separately from position. Dividing raw position
@@ -2378,7 +2387,7 @@ if(!s.draw){
   }
   const gain=beatGain(cam.eye);
   if(o.flightPath)burst[3]=0;else updateBurst(cam,o,gain);
-  populate(o,path,cam.eye,step);
+  const bodyRows=populate(o,path,cam.eye,step);
   const effects=interference(cam.eye,prior.eye,cinema?{...o,thickness:(o.thickness??1)*1.24}:o,metric);
   if(skimFlight&&!physical){
    const stress=1-smooth(1.055,1.52,Math.hypot(...cam.eye));
@@ -2456,13 +2465,28 @@ if(!s.draw){
     target.width=meter?1:i>=5?Math.ceil(W/8):W;
     target.height=meter?1:i>=5?Math.ceil(H/8):H;
     gl.bindTexture(T,tex);gl.texImage2D(T,0,gl.RGBA16F,target.width,target.height,0,gl.RGBA,gl.HALF_FLOAT,null);
-    if(i===1||i===2)gl.generateMipmap(T);
-    gl.bindFramebuffer(F,fbo);gl.framebufferTexture2D(F,gl.COLOR_ATTACHMENT0,T,tex,0);
-    if(gl.checkFramebufferStatus(F)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Incomplete HDR buffer');
+    // Both history buffers are blank after resize. The first resolve
+    // only reads LOD 0. Build each pyramid once it contains real light.
+    if(i===1||i===2){
+     gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+     target.mipmapped=false;
+    }
+    // The attachment is always level zero of the same RGBA16F texture.
+    // Revalidate a growing extent, without a GPU round trip on every
+    // return to a previously supported budget.
+    if(!target.checkedWidth||target.width>target.checkedWidth||target.height>target.checkedHeight){
+     gl.bindFramebuffer(F,fbo);
+     if(!target.checkedWidth)gl.framebufferTexture2D(F,gl.COLOR_ATTACHMENT0,T,tex,0);
+     if(gl.checkFramebufferStatus(F)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Incomplete HDR buffer');
+     target.checkedWidth=target.width;target.checkedHeight=target.height;
+    }
    });
   }
   gl.bindTexture(V,cells);gl.texSubImage3D(V,0,0,0,0,32,10,32,gl.RGBA_INTEGER,gl.UNSIGNED_SHORT,grid);
-  gl.bindTexture(T,objects);gl.texSubImage2D(T,0,0,0,64,64,gl.RGBA,gl.FLOAT,bodies);
+  if(bodyRows){
+   gl.bindTexture(T,objects);
+   gl.texSubImage2D(T,0,0,0,64,bodyRows,gl.RGBA,gl.FLOAT,bodies);
+  }
   const [raw,A,B,C,D,glowA,glowB]=targets,even=count%2===0,current=even?A:B,history=even?B:A,exposure=even?C:D;
   const music=(physical||o.diskMusic===0)?0:(o.plasmaResponse??1)*(cinema?.46:gain*(.12+.88*calm)),taa=o.history??.65;
   const {spin,Q2,horizon,magnetism,orbit}=metric;
@@ -2505,7 +2529,12 @@ if(!s.draw){
   const destination=throughVisor||landscape?visorTarget:null;
   if(destination)allocateView(destination,w,h);
   if(!physical){
-   gl.bindTexture(T,current.tex);gl.generateMipmap(T);
+   gl.bindTexture(T,current.tex);
+   if(!current.mipmapped){
+    gl.texParameteri(T,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
+    current.mipmapped=true;
+   }
+   gl.generateMipmap(T);
    pass(2,exposure,{dt:dt/(o.adaptation??2)},{frame:current.tex,previous:(even?D:C).tex});
    const bloom=even?glowA:glowB,retention=o.retention??.55;
    const decay=continuous&&retention>0?exp(-dt/(.24*retention)):0;

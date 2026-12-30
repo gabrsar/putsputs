@@ -86,6 +86,7 @@ const output = process.argv[2];
     for (const [width,height] of [[1280,720],[390,844],[740,360]]) {
       await audio.setViewportSize({width,height});
       await shot(audio,'audio-only-'+width);
+      assert.deepEqual(await audio.evaluate(()=>[sketch.canvas.width,sketch.canvas.height]),[1,1]);
       const info = await audio.locator('#audio-info').boundingBox();
       const invite = await audio.locator('#unmute-stage').boundingBox();
       assert(invite.y > info.y+info.height && invite.y+invite.height<=height, JSON.stringify({width,info,invite}));
@@ -94,6 +95,19 @@ const output = process.argv[2];
     await audio.click('#music-mute');
     // Audio-only intentionally stops the FFT loop. Check the media clock and gain instead.
     await audio.waitForFunction(()=>avsPlayer.isPlaying && media.currentTime>.2 && outputGain.gain.value>0);
+    // Keep the normal reveal and the player alive while hidden decorations rest.
+    await audio.mouse.move(600,400);
+    const start = await audio.evaluate(()=>[media.currentTime,sketch.frameCount,a.analysisSequence]);
+    await audio.waitForFunction(()=>document.body.classList.contains('chrome-idle'),null,{timeout:7500});
+    const rest = await audio.evaluate(()=>({
+      at:media.currentTime, frame:sketch.frameCount, seq:a.analysisSequence,
+      moving:document.getAnimations().filter(anim=>anim.playState==='running'&&
+        ['party-glow','cta-beacon','discovery-pulse'].includes(anim.animationName)).length
+    }));
+    assert.ok(rest.at>start[0]);
+    assert.deepEqual([rest.frame,rest.seq,rest.moving],[start[1],start[2],0]);
+    await audio.mouse.move(650,420,{steps:4});
+    await audio.waitForFunction(()=>!document.body.classList.contains('chrome-idle'));
     await audio.goto(base+'?preset=fft-playground&track=funkorama',{waitUntil:'domcontentloaded'});
     await selected(audio,'funkorama');
     await audio.waitForFunction(()=>media?.src.endsWith('/funkorama.mp3'));

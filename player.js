@@ -318,7 +318,8 @@
       setButton(reprisePlay, resume ? 'play' : 'pause', label);
       if (reprisePlay.title !== label) reprisePlay.title = label;
     }
-    localPlayer.hidden = kind !== 'file' || !media;
+    const hideLocal = kind !== 'file' || !media;
+    if (localPlayer.hidden !== hideLocal) localPlayer.hidden = hideLocal;
     if (!localPlayer.hidden) {
       const at = time();
       const total = duration();
@@ -339,8 +340,9 @@
     // Keep the normal audio button for the interactive atlas. A second
     // invitation over its plot would also start hover audio during inspection.
     const inspecting = (repriseActive() || $('preset').value === 'file:presets/antese.js') && kind === 'preview';
-    stageMute.hidden = !showAudioInvite || isPaused || silentVisual() || inspecting ||
+    const hideInvite = !showAudioInvite || isPaused || silentVisual() || inspecting ||
       !(offerExample || (kind === 'preview' && canUnmute));
+    if (stageMute.hidden !== hideInvite) stageMute.hidden = hideInvite;
     if(stagePreview&&(stageMute.hidden||paused))stagePreview.release().pause();
     const externalSource = mode === 'remote' ? window.remoteAudio?.connected : Boolean(stream);
     const mic = mode === 'remote' ? window.remoteAudio?.sourceType === 'mic'

@@ -35,7 +35,10 @@ const assert=require('node:assert/strict');
   const trips=page.locator('.cs-saturn-trips button');
   await trips.first().waitFor({timeout:5000});
   assert.deepEqual(await trips.allTextContents(),['Ring chase','Ring calm trip','Amaze trip','Cassini trip']);
-  assert.equal(await page.locator('.cs-saturn-details').evaluate(d=>d.open),false);
+  const details=page.locator('.cs-saturn-details');
+  assert.equal(await details.evaluate(d=>d.open),true);
+  await details.locator('summary').click();
+  assert.equal(await details.evaluate(d=>d.open),false);
   for(const [i,id] of [1,3,5,2].entries()){
    await trips.nth(i).click({timeout:3000});
    await page.waitForFunction(value=>a.presetParams.saturnTrip===value,id,{timeout:3000});

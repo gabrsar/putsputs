@@ -19,7 +19,14 @@ const zen='file:presets/zen-string-spiral.frag';
 
   const action=page.locator('#turn-ink-page');
   assert(await action.isVisible());
-  assert.equal((await action.boundingBox()).width,44);
+  // Seven actions plus the status marker share this narrow row.
+  const row=await action.evaluate(b=>[...b.parentElement.querySelectorAll(':scope > button:not([hidden])')]
+    .map(el=>el.getBoundingClientRect()).filter(r=>r.width).sort((a,b)=>a.left-b.left));
+  assert.equal(row.length,7);
+  assert.ok(row.every((r,i)=>r.width>=42&&r.height>=44&&r.left>=0&&r.right<=360&&(!i||r.left>=row[i-1].right)));
+  await page.setViewportSize({width:400,height:640});
+  await page.waitForFunction(()=>$('turn-ink-page').getBoundingClientRect().width===44);
+  await page.setViewportSize({width:360,height:640});
   for(const [lang,label] of Object.entries({'pt-BR':'Virar a folha',en:'Turn the page','zh-CN':'翻页',hi:'पन्ना पलटें',es:'Pasar la página',ar:'اقلب الصفحة'})){
    await page.evaluate(lang=>{
     Object.defineProperty(navigator,'languages',{configurable:true,value:[lang]});

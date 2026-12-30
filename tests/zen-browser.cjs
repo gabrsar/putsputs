@@ -33,7 +33,19 @@ const url='http://localhost:7777/';
     assert.equal(await page.locator('.preset-card .mode-icon[data-intensity=zen]').count(),catalog.filter(e=>e.zen).length);
     assert.equal(await page.locator('.preset-card .mode-icon[data-intensity=intense]').count(),catalog.filter(e=>e.bright).length);
     await page.selectOption('#preset-category','intense');
-    assert.equal(await page.locator('.preset-card').count(),catalog.filter(e=>e.bright).length);
+    // The grouped Mandala card can be calm in All yet represent an intense
+    // variant in this collection. Match full membership, grouping it once.
+    const intense=await page.evaluate(()=>{
+     const values=presetLibrary.entries({expandMandalas:true}).filter(e=>!e.archive&&!e.blocked&&presetLibrary.isIntense(e.value));
+     const group=k=>presetLibrary.mandalas.has(k)?'mandala':k;
+     const cards=[...document.querySelectorAll('.preset-card')].map(e=>e.dataset.preset);
+     return {
+      allIntense:cards.every(k=>presetLibrary.isIntense(k)),
+      expected:[...new Set(values.map(e=>group(e.value)))].sort(),shown:cards.map(group).sort()
+     };
+    });
+    assert.ok(intense.allIntense);
+    assert.deepEqual(intense.shown,intense.expected);
    }
    await click(zen);
    await warning.waitFor();

@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const source=fs.readFileSync(require.resolve('../presets/relativistic-odyssey.js'),'utf8');
 const simulation=()=>new Function('s',source.slice(0,source.indexOf(' const common='))+
-  'return {nextPass,get closest(){return closest},get captured(){return captured},samplePolicy,dustWake,advanceFronts,waveRadii,wavePower,landmarks,cinemaPose,signalAt,spacetime,particleVelocity,sceneScale,pose,flightFrame,warningOpacity,rangeScale,ergoBand,advanceClearTime,annunciator,listen,audio,paths,routes,populate,stabilize,interference,receive,occasionalLoss,fallingRock,fallTime,beginFall(cam){model=6;updateBurst(cam,{},1)},advance(dt){time+=dt},get travel(){return travel}}}')({});
+  'return {nextPass,get closest(){return closest},get captured(){return captured},samplePolicy,dustWake,advanceFronts,waveRadii,wavePower,landmarks,cinemaPose,signalAt,spacetime,particleVelocity,sceneScale,pose,flightFrame,warningOpacity,rangeScale,ergoBand,advanceClearTime,annunciator,listen,audio,paths,routes,populate,grid,bodies,stabilize,interference,receive,occasionalLoss,fallingRock,fallTime,beginFall(cam){model=6;updateBurst(cam,{},1)},advance(dt){time+=dt},get travel(){return travel}}}')({});
 
 test('Observer aberration stays smooth across uneven frames, kicks and belt crossings',()=>{
  const sim=simulation();
@@ -650,4 +650,18 @@ test('Bear alternates safe and close passes and holds a captured flight at its e
  assert.equal(sim.captured,true);
  for(let i=0;i<1000;i++)sim.listen({energy:()=>0,rhythm:{}},.1,.1,9,{});
  assert.equal(sim.travel,.999999);
+});
+
+test('Odyssey uploads every addressable rock, including isolated high IDs',()=>{
+ const sim=simulation();
+ for(const [mode,rocks,dust] of [[0,0,0],[3,.1,0],[0,1,1],[0,2,2],[6,1,0],[3,0,0]]){
+  const rows=sim.populate({rocks,dust},mode,[4,2,1]);
+  assert.ok(rows>=0&&rows<=64);
+  if(!rocks&&!dust)assert.equal(rows,0);
+  else assert.ok(rows>0&&rows<64);
+  for(const id of sim.grid)if(id){
+   assert.ok(id<rows*64,'referenced body outside uploaded rows');
+   assert.ok(sim.bodies[4*id+3]>0);
+  }
+ }
 });

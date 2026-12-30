@@ -76,7 +76,7 @@ function clear(v){
  dropSpectrum(v);
  v.panel=v.fade=v.highlights=null;
  v.spectrumPending=v.tempoBase=v.tempoColors=v.tempoPixels=null;
- v.spectrumLimit=undefined;
+ v.spectrumLimit=v.spectrumRecovery=undefined;
  v.route=v.linkRoute=v.linkTerm=v.linkBin=v.linkLens=v.linkPCM=null;
  v.linkZoom=v.linkSolo=false;
  v.studioView='profiles';v.studioHistory=[];v.measureIO=false;v.activeMedia=v.eqIndex=null;v.qualityDetail=false;v.toneLens=v.trackShape=v.envelopes=v.stereoBins=v.tempoRow=null;
@@ -126,7 +126,7 @@ function start(v,src){
    if(v.token!==chunk.source||v.profile?.rate!==chunk.sampleRate){
     const resume=v.token!=null&&v.token===chunk.resumeOf&&v.profile.rate===chunk.sampleRate;
     if(!resume){
-     dropSpectrum(v);v.spectrumPending=null;v.spectrumLimit=undefined;
+     dropSpectrum(v);v.spectrumPending=null;v.spectrumLimit=v.spectrumRecovery=undefined;
      v.tempoLock=v.beatTrace=null;
      v.worker?.terminate();v.busy=0;v.offset=0;v.doc=v.summary=null;
      v.profile=new Profile(chunk.sampleRate,'live');
@@ -1662,7 +1662,7 @@ function acceptSpectrum(view,{first,count,ms},alpha){
  if(pending.slow>columns*.75)view.spectrumLimit=pending.level-1;
 }
 function detailedSpectrum(rows,linear,cuts,w,h){
- if(!v.worker||v.spectrumLimit<0){
+ if(!v.worker){
   if(v.spectrum)dropSpectrum(v);
   return null;
  }
@@ -1670,6 +1670,33 @@ function detailedSpectrum(rows,linear,cuts,w,h){
  const density=max(1,window.devicePixelRatio||1);
  const large=max(w*density,h*density*1.4);
  const target=large>=1280?3:large>=800?2:large>=420?1:0;
+ // A host cap is not evidence that FFT detail is expensive. A stalled
+ // worker can still independently lower the limit in acceptSpectrum.
+ const sampling=!player.visualPaused&&!document.hidden&&!a.qualitySuspended&&!a.presentationLimit;
+ if(v.spectrumLimit!=null){
+  const r=v.spectrumRecovery??={limit:v.spectrumLimit,last:now,wait:4000,elapsed:0,frames:0};
+  const dt=now-r.last;r.last=now;
+  if(r.limit!==v.spectrumLimit){
+   if(r.limit>v.spectrumLimit&&r.probe!=null&&now-r.probe<4500)r.wait=min(32000,r.wait*2);
+   r.limit=v.spectrumLimit;r.elapsed=r.frames=0;r.probe=undefined;
+  }
+  if(!sampling||dt>=150||v.spectrumLimit>=target){
+   r.elapsed=r.frames=0;
+  }else if(dt>0){
+   r.elapsed+=dt;r.frames++;
+   if(r.elapsed>=r.wait){
+    if(r.elapsed/r.frames<=20.4){
+     r.probe=now;r.limit=++v.spectrumLimit;
+    }
+    r.elapsed=r.frames=0;
+   }
+  }
+  // Keep observing cadence even at the native hop resolution.
+  if(v.spectrumLimit<0){
+   if(v.spectrum)dropSpectrum(v);
+   return null;
+  }
+ }
  const level=min(target,v.spectrumLimit??3);
  let surface=v.spectrum;
  if(!surface||surface.linear!==linear||surface.level!==level){
@@ -1701,7 +1728,8 @@ function detailedSpectrum(rows,linear,cuts,w,h){
  if(surface.start>first||surface.end<=first||surface.end<last-(q.duration?0:columns*.12))return null;
  const dt=now-surface.last;
  surface.last=now;
- if(!player.visualPaused&&!document.hidden&&dt>0&&dt<150){
+ if(!sampling||dt>=150)surface.elapsed=surface.frames=0;
+ else if(dt>0){
   surface.frames++;surface.elapsed+=dt;
   if(surface.elapsed>=2000){
    if(surface.elapsed/surface.frames>21)v.spectrumLimit=level-1;

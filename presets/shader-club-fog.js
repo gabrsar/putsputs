@@ -3634,7 +3634,7 @@ function drawCue(cue,beat,weight){
 // bloom pass. Both sample the same simulation, stepped just once per frame.
 // A small screen-space exposure buffer holds only short-lived highlights.
 // Capture the scene before the shared lens pass. Never feed bloom back in.
-function exposureBuffer(){
+function exposureBuffer(target){
  const w=Math.max(1,width>>1),h=Math.max(1,height>>1);
  let trace=surface.trace;
  // Exclude a full-power strobe from the scanner persistence buffer.
@@ -3651,7 +3651,6 @@ function exposureBuffer(){
  }
  const changed=trace&&(trace.w!==w||trace.h!==h);
  if(enabled&&changed){
-  const target=gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING);
   gl.activeTexture(gl.TEXTURE6);gl.bindTexture(gl.TEXTURE_2D,trace.tex);
   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA8,w,h,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
   gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,trace.fbo);
@@ -3670,11 +3669,11 @@ function exposureBuffer(){
  gl.uniform1f(surface.decay,reuse?Math.pow(.5,dt/.042):0);
  return enabled?trace:null;
 }
-surface.renderScene=()=>{
- const trace=exposureBuffer();
+// The finish pass already knows its draw target. Only older hosts need a query.
+surface.renderScene=(target=gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING))=>{
+ const trace=exposureBuffer(target);
  renderPair();
  if(trace&&dt>0){
-  const target=gl.getParameter(gl.DRAW_FRAMEBUFFER_BINDING);
   gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,trace.fbo);
   gl.blitFramebuffer(0,0,width,height,0,0,trace.w,trace.h,gl.COLOR_BUFFER_BIT,gl.LINEAR);
   gl.bindFramebuffer(gl.DRAW_FRAMEBUFFER,target);
@@ -3692,6 +3691,6 @@ function renderPair(){
  gl.blendFunc(gl.ONE,gl.ZERO);
 };
 if(a.drawFinishedShader)a.drawFinishedShader(surface,width,height,a,'shader-club-fog');
-else surface.renderScene();
+else surface.renderScene(null);
 if(a.directWebGL&&a.presentWebGL)a.presentWebGL(canvas);
 else p.drawingContext.drawImage(canvas,0,0,p.width,p.height);

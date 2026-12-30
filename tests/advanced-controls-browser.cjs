@@ -43,12 +43,37 @@ const cabin=args.includes('--cabin');
     },{key,model,cabin});
     await page.waitForFunction(key=>{
      if($('error').textContent)throw Error($('error').textContent);
+     // Só áudio owns a static look. It never publishes a.presetParams
+     // via draw, so verify the model and actual controls on the host.
+     if(key==='file:presets/audio-only.js')
+      return renderMode.audioOnly&&drawCode?.analyticsPreset===key&&drawCode.usageLook?.key===key;
      const look=window.testLook;
      if(look?.key!==key||drawCode?.analyticsPreset!==key||a.presetParams!==look.values)return false;
      if(look.milkdrop&&!MilkDrop.liveControls.get(look.values)?.frame)return false;
      const worker=state.geometry??state.stageShader;
      return worker?.completed==null||worker.completed>0;
     },key,{timeout:18000});
+    if(slug==='audio-only'){
+     const fail=await page.evaluate(async ()=>{
+      const fail=[],host=sketch,frame=host.frameCount,sequence=a.analysisSequence;
+      for(const model of [1,0]){
+       const choices=PresetSettings.variantButtons();
+       if(choices.length!==2){fail.push('missing static color and info models');break}
+       choices[model].click();
+       await new Promise(requestAnimationFrame);
+       if(drawCode.usageLook.options.value!==model||!renderMode.audioOnly||
+         !$('stage').hasAttribute('data-audio-only')||$('audio-background').hidden||
+         $('audio-info').hidden!==!model||$('audio-text-controls').hidden!==!model)
+        fail.push('static controls for model '+model);
+       if(host!==sketch||frame!==host.frameCount||sequence!==a.analysisSequence)
+        fail.push('static model resumed rendering');
+      }
+      return fail;
+     });
+     if(fail.length||errors.length)process.exitCode=1;
+     console.log(JSON.stringify({...entry,slug,staticModels:2,fail,errors:errors.splice(0)}));
+     continue;
+    }
     if(slug==='reprise'){
      const locked=await page.evaluate(()=>$('control-studio').hidden&&$('advanced-flag').hidden&&$('settings-toggle').dataset.settingsLevel==='0');
      if(!locked||errors.length)process.exitCode=1;

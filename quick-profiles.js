@@ -157,6 +157,7 @@ globalThis.QuickProfiles=Object.freeze({
  'pista-pressagio':'model:1',
  'pista-febre':'model:1',
  'antese':'model:1 historySec palette halo',
+ 'audio-only':'model:1',
  'reprise':'',
  'milkdrop-harmonic-lissajous-attractor':'milk:rot milk:decay',
  'milkdrop-lissajous-equilibrio':'milk:zoom milk:rot',

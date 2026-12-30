@@ -23,7 +23,9 @@ const url='http://localhost:7777/';
     await page.waitForFunction(key=>drawCode!==window.lastDraw&&drawCode?.analyticsPreset===key&&!visualTransition.active,key,{timeout:12000});
     const result=await page.evaluate(async()=>{
      delete window.lastDraw;
-     const buttons=[...document.querySelectorAll('.model-options button')];
+     // Mandala slots swap the entire preset. Only in-place models should
+     // keep this renderer. Exercise each slot as its own catalog entry.
+     const buttons=[...document.querySelectorAll('.model-options:not(#mandala-models) button')];
      const first=drawCode;
      const painted=()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>requestAnimationFrame(resolve))));
      const clicks=[];

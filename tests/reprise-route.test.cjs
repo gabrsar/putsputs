@@ -320,6 +320,43 @@ test('live camera uses only the recorded past and ignores future changes in grad
   assert.deepEqual(rideCamera(run,7.9375,false,true),rideCamera(prefix,7.9375,false,true));
 });
 
+test('coaster probes one level at a time after sustained headroom and backs off a failed probe',()=>{
+  const {rideQuality}=require('../reprise-route');
+  let now=0,t=0;
+  const ride={quality:2};
+  const run=(ms,n,step=ms/1000)=>{
+    for(let i=0;i<n;i++)rideQuality(ride,now+=ms,t+=step);
+    return ride.quality;
+  };
+  run(16,1);
+  assert.equal(run(40,80),0);
+  assert.equal(run(16,200),0);
+  run(16,1,0); // A pause or seek interrupts the recovery window.
+  assert.equal(run(16,200),0);
+  assert.equal(run(16,100),1);
+  assert.equal(run(40,40),0);
+  assert.equal(run(16,300),0);
+  assert.equal(run(16,300),1);
+  assert.equal(run(16,300),2);
+  assert.equal(run(20,160),2);
+  assert.equal(run(40,1,14),2);
+  assert.equal(run(40,60,0),2);
+});
+test('coaster holds the cheaper level near the threshold, then recovers in both 50 and 60 Hz',()=>{
+  const {rideQuality}=require('../reprise-route');
+  for(const hz of [50,60]){
+    let now=0,t=0;
+    const ride={quality:2};
+    const run=(ms,n)=>{for(let i=0;i<n;i++)rideQuality(ride,now+=ms,t+=ms/1000);};
+    run(1000/30,150);
+    assert.equal(ride.quality,0);
+    run(20.8,640);
+    assert.equal(ride.quality,0);
+    run(1000/hz,hz*16);
+    assert.equal(ride.quality,2);
+  }
+});
+
 test('coaster budget tolerates pauses and seeks and caps its detail reduction',()=>{
   const {rideQuality}=require('../reprise-route');
   let now=0,t=0;

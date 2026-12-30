@@ -149,6 +149,18 @@ function readPrevious(file) {
         }, null, {timeout:opt.timeout, polling:100});
         const stats = await page.evaluate(async ({key, count, timeout}) => {
           const host = sketch, original = host.draw;
+          // The audio-only host intentionally stops the draw and FFT loops.
+          // Check the quiescent stage here, and playback in sample-links-browser.
+          if (key === 'file:presets/audio-only.js') {
+            const frames = host.frameCount, sequence = a.analysisSequence;
+            await new Promise(resolve => setTimeout(resolve, Math.max(250, count * 1000 / 60)));
+            if (!renderMode.audioOnly || !$('stage').hasAttribute('data-audio-only') ||
+                sketch !== host || drawCode.analyticsPreset !== key ||
+                frames !== host.frameCount || sequence !== a.analysisSequence)
+              throw Error('Audio-only stage did not stay idle');
+            return {frames:0, fps:null, idle:true, stageSize:[$('stage').clientWidth,$('stage').clientHeight],
+              hostSize:[host.width,host.height], error:$('error').textContent || null};
+          }
           if (typeof original !== 'function') throw Error('Missing application draw');
           // Time the complete host draw, including analysis and presentation.
           const cpu = [], intervals = [], workerCpu = [], gpu = [], workerGpu = [];

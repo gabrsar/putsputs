@@ -706,23 +706,27 @@ void main() {
       const elementLocation=elementMarker.test(source)?location('iElementHue'):null;
       const advance=advanceLocation==null?null:new Float32Array(18);
       const amount=advance&&sliders.find(slider=>slider.name==='audioAmount');
-      let previousTime;
+      const advanceIndices=advance&&new Uint32Array(advance.length*8);
+      let previousTime,advanceBins;
       function updateBandAdvance(a){
         const dt=Math.max(0,a.time-(previousTime??a.time));
         previousTime=a.time;
         const bins=a.spectrum?.length||0;
         if(dt>0&&bins>=20){
           const step=dt*6*Math.max(0,amount?.applied??1);
-          let start=Math.max(1,Math.round(bins/512));
-          for(let band=0;band<18;band++){
-            const end=Math.max(band+2,Math.round(bins/512*(512*.55)**((band+1)/18)));
-            let power=0;
-            for(let j=0;j<8;j++){
-              const bin=start+Math.floor((2*j+1)*(end-start)/16);
-              power+=a.spectrum[bin]**2;
+          if(advanceBins!==bins){
+            advanceBins=bins;
+            let start=Math.max(1,Math.round(bins/512));
+            for(let band=0;band<18;band++){
+              const end=Math.max(band+2,Math.round(bins/512*(512*.55)**((band+1)/18)));
+              for(let j=0;j<8;j++)advanceIndices[band*8+j]=start+Math.floor((2*j+1)*(end-start)/16);
+              start=end;
             }
+          }
+          for(let band=0;band<18;band++){
+            let power=0;
+            for(let j=0;j<8;j++)power+=a.spectrum[advanceIndices[band*8+j]]**2;
             advance[band]+=step*Math.min(1,Math.sqrt(power/8)*(1.4+.085*band));
-            start=end;
           }
         }
         gl.uniform1fv(advanceLocation,advance);
@@ -778,7 +782,8 @@ void main() {
       const uploadHistory=signalTexture('iSpectrumHistory',6,256,128,gl.R8);
       const waveRow=uploadWave&&new Uint8Array(512),historyRow=uploadHistory&&new Uint8Array(256);
       const historyHead=location('iHistoryHead');
-      let head=0,elapsed=1;
+      const historyIndices=uploadHistory&&new Uint32Array(historyRow.length);
+      let head=0,elapsed=1,historyBins;
       const stereoAudio=location('iStereoAudio'), stereoAvailable=location('iStereoAvailable');
       const stereoTexture=stereoAudio==null?null:texture(1);
       if(stereoTexture){
@@ -1207,12 +1212,15 @@ void main() {
         }
         if(uploadHistory){
           elapsed+=Math.max(0,Math.min(.1,a.analysisDt??a.dt??1/60))*24;
+          if(elapsed>=1&&historyBins!==a.spectrum.length){
+            historyBins=a.spectrum.length;
+            for(let i=0;i<256;i++)historyIndices[i]=Math.floor((.006+.96*(i/255)**2)*historyBins);
+          }
           while(elapsed>=1){
             elapsed--;
             head=(head+1)%128;
             for(let i=0;i<256;i++){
-              const bin=Math.floor((.006+.96*(i/255)**2)*a.spectrum.length);
-              historyRow[i]=Math.round(255*Math.min(1,Math.max(0,a.spectrum[bin]||0)));
+              historyRow[i]=Math.round(255*Math.min(1,Math.max(0,a.spectrum[historyIndices[i]]||0)));
             }
             uploadHistory(head,historyRow);
           }

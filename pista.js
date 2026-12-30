@@ -187,7 +187,7 @@ window.PutsPista=(()=>{
    }
    gl.linkProgram(p);if(!gl.getProgramParameter(p,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(p));
    const names={};
-   for(const name of ['t','res','a','f','tex','dens','modes','sound','u1','u2','u3','u4','u5'])names[name]=gl.getUniformLocation(p,name);
+   for(const name of ['t','res','a','f','dens','modes','sound','u1','u2','u3','u4','u5'])names[name]=gl.getUniformLocation(p,name);
    return {p,...names};
   }
   const full=body=>program(base,`in vec2 v;out vec4 col;
@@ -236,11 +236,16 @@ window.PutsPista=(()=>{
   }`);
   let tex,fb,dep,W=0,H=0;
   function resize(w,h){
-   if(w===W&&h===H)return;
+   if(w===W&&h===H)return false;
    W=canvas.width=w;H=canvas.height=h;
    if(tex)release();
    tex=gl.createTexture();gl.bindTexture(gl.TEXTURE_2D,tex);
-   gl.texStorage2D(gl.TEXTURE_2D,1+Math.floor(Math.log2(Math.max(w,h))),hdr?gl.RGBA16F:gl.RGBA8,w,h);
+   // The widest veil reads 5.98 + lv. Include the upper trilinear tap
+   // (with .02 headroom), but never generate levels beyond that sample.
+   const lv=Math.log2(Math.max(.46,Math.min(h,w*1.25)/540));
+   const last=Math.min(Math.floor(Math.log2(Math.max(w,h))),Math.ceil(6+lv));
+   gl.texStorage2D(gl.TEXTURE_2D,last+1,hdr?gl.RGBA16F:gl.RGBA8,w,h);
+   gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAX_LEVEL,last);
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
    gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
@@ -251,6 +256,7 @@ window.PutsPista=(()=>{
     gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,dep);
    }
    if(gl.checkFramebufferStatus(gl.FRAMEBUFFER)!==gl.FRAMEBUFFER_COMPLETE)throw Error('A placa não conseguiu criar o palco.');
+   return true;
   }
   function release(){
    gl.deleteTexture(tex);gl.deleteFramebuffer(fb);
@@ -262,16 +268,26 @@ window.PutsPista=(()=>{
    gl.getExtension('WEBGL_lose_context')?.loseContext();
   }
   function paint(v,width,height){
-   resize(width,height);gl.viewport(0,0,W,H);
+   const changed=resize(width,height);gl.viewport(0,0,W,H);
    function use(o,scale){
     gl.useProgram(o.p);
-    gl.uniform4f(o.a,v.low,v.mid,v.high,v.hit);
-    gl.uniform4f(o.f,o===post?v.lens:0,0,v.energy,v.presence);
-    gl.uniform4f(o.sound,v.center,v.pan,v.width,+v.calm);
-    gl.uniform4fv(o.modes,v.weights);
-    gl.uniform4fv(o.u1,v.u1);gl.uniform4fv(o.u2,v.u2);
-    gl.uniform4fv(o.u3,v.u3);gl.uniform4fv(o.u4,v.u4);gl.uniform4fv(o.u5,v.u5);
-    gl.uniform2f(o.res,W,H);gl.uniform1f(o.t,v.t);gl.uniform1f(o.dens,scale);
+    // Each program owns its uniforms. Resolution and density are fixed
+    // until resize. A linked sampler already reads texture unit zero.
+    if(changed){
+     if(o.res)gl.uniform2f(o.res,W,H);
+     if(o.dens)gl.uniform1f(o.dens,scale);
+    }
+    if(o.t)gl.uniform1f(o.t,v.t);
+    if(o.f)gl.uniform4f(o.f,o===post?v.lens:0,0,v.energy,v.presence);
+    if(o===post)return;
+    if(o.a)gl.uniform4f(o.a,v.low,v.mid,v.high,v.hit);
+    if(o.sound)gl.uniform4f(o.sound,v.center,v.pan,v.width,+v.calm);
+    if(o.modes)gl.uniform4fv(o.modes,v.weights);
+    if(o.u1)gl.uniform4fv(o.u1,v.u1);
+    if(o.u2)gl.uniform4fv(o.u2,v.u2);
+    if(o.u3)gl.uniform4fv(o.u3,v.u3);
+    if(o.u4)gl.uniform4fv(o.u4,v.u4);
+    if(o.u5)gl.uniform4fv(o.u5,v.u5);
    }
    gl.bindFramebuffer(gl.FRAMEBUFFER,fb);gl.clearColor(0,0,0,1);gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
    gl.bindTexture(gl.TEXTURE_2D,null);
@@ -283,7 +299,7 @@ window.PutsPista=(()=>{
     gl.enable(gl.BLEND);gl.blendFunc(gl.ONE,gl.ONE);gl.drawArrays(gl.POINTS,0,Math.floor(total*q));gl.disable(gl.BLEND);
    }else{use(obj,1);gl.drawArrays(gl.TRIANGLES,0,3)}
    gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.bindTexture(gl.TEXTURE_2D,tex);gl.generateMipmap(gl.TEXTURE_2D);
-   use(post,bloom);gl.uniform1i(post.tex,0);gl.drawArrays(gl.TRIANGLES,0,3);
+   use(post,bloom);gl.drawArrays(gl.TRIANGLES,0,3);
    return canvas;
   }
   return {paint,dispose};

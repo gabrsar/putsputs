@@ -62,3 +62,50 @@ test('the BPM trace retains the dominant frequency of the pooled onset and gates
  assert.equal(tracker.state.trendReady,false);
  assert.equal(drive(tracker,20,120,60,.8,1).trendReady,true);
 });
+
+test('region weights follow live edges, toggles and reordered inputs without a revision',()=>{
+ const tracker=new Tracker();
+ const low={low:25,high:500,level:.4,enabled:true},high={low:260,high:20000,level:.9,enabled:true};
+ const groups={low,high};
+ const edits=[()=>{},()=>{low.high=900;},()=>{high.enabled=false;},()=>{low.level=.7;},
+  ()=>{high.low=120;high.enabled=true;},()=>{delete groups.low;groups.low=low;},
+  ()=>{low.high=20;},()=>{delete groups.high;},()=>{delete groups.low;}];
+ for(const [i,edit] of edits.entries()){
+  edit();
+  const input={time:i/60,dt:1/60,features:{revision:9},groups,spectrum:new Float32Array(1024).fill(.2)};
+  tracker.update(input);
+  const fresh=new Tracker();
+  fresh.update(input);
+  assert.deepEqual(tracker.previous,fresh.previous);
+ }
+});
+
+test('a delayed analyser tick advances the pulse by wall time without speeding the envelopes',()=>{
+ for(const bpm of [90,120,150]){
+  const tracker=new Tracker();
+  drive(tracker,20,bpm);
+  const {beatPhase,speed}=tracker.state;
+  // A 200 ms stall between attacks, with the same 100 ms cap as app.js.
+  const next=tracker.update(frame(tracker.lastTime+.2,.03,.1));
+  const advanced=(next.beatPhase-beatPhase+1)%1*60/next.bpm;
+  assert.ok(Math.abs(advanced-.2)<1e-9);
+  assert.ok(Math.abs(next.speed-speed)<.05);
+  const phase=next.beatPhase;
+  const resumed=tracker.update(frame(tracker.lastTime+.65,.03,1/60));
+  const step=(resumed.beatPhase-phase+1)%1*60/resumed.bpm;
+  assert.ok(Math.abs(step-.1)<1e-9,'a restarted sample clock must not integrate the pause');
+ }
+});
+
+test('alternating attack widths preserve the pulse without doubling quiet offbeats',()=>{
+ for(const [strength,expected] of [[1,150],[.35,75]]){
+  const tracker=new Tracker();
+  // Equal-width FFT windows can straddle a bucket boundary on alternate beats.
+  for(let i=0;i<192;i++){
+   const offset=i%24;
+   tracker.rows.push({time:i/30,flux:offset===0?1:offset===12||offset===13?strength:0});
+  }
+  tracker.estimate(191/30);
+  assert.ok(Math.abs(tracker.targetBpm-expected)<2,tracker.targetBpm);
+ }
+});

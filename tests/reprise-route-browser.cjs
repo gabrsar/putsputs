@@ -249,6 +249,13 @@ const url='http://localhost:7777/?preset=reprise&visual-speed=1&visual-brightnes
     await p.evaluate(t=>{avsPlayer.sequenceTrack.currentTime=t;},peak);
     await p.waitForFunction(t=>Math.abs(state.reprise.route.time-t)<.02,peak);
     await shot('route-spin');
+    // No hover and no keyboard focus on the plot after a deep link.
+    await p.mouse.move(0,0);
+    await p.evaluate(()=>document.activeElement?.blur());
+    await p.keyboard.press('Escape');
+    await wait(()=>!state.reprise.route.full);
+    assert.ok(await p.evaluate(t=>avsPlayer.visualPaused&&Math.abs(state.reprise.route.time-t)<.02,peak));
+    await full.press('Enter');await inRide();
     await p.setViewportSize({width:844,height:390});
     await wait(()=>state.reprise.width===844);await inRide();
     assert.ok(await p.evaluate(t=>Math.abs(state.reprise.route.time-t)<.02,peak));

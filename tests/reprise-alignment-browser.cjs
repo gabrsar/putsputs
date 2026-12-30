@@ -28,13 +28,18 @@ const signals=require('./reprise-signals.cjs')(dir);
        if(tips.length>80)tips.shift();
       }
      }
-     if(key==='drawImage'&&args.length===9&&args[0]===state.reprise?.tempoImage&&args[0].height>288){
+     if(key==='drawImage'&&args.length===9&&args[0]===state.reprise?.tempoImage){
+      // Under sustained load the chart can display the original FFT rows
+      // instead of the denser worker image. A partial strip is followed by
+      // the detailed image and must not consume its marker coordinates.
+      if(args[0]===state.reprise.tempoBase&&args[1]!==0)return result;
       const v=state.reprise,rows=v.doc.frame.rows;
       const [, , ,columns, ,left,top,width]=args;
       // Markers use the attack detector's native hop, independent of the denser display.
-      const dt=RepriseProfile.H/v.profile.rate,duration=columns/v.spectrum.columns;
+      const dt=RepriseProfile.H/v.profile.rate,duration=args[0]===v.tempoBase?
+       v.doc.frame.end-rows[0].start:columns/v.spectrum.columns;
       const times=tips.splice(0).filter(([,y])=>top-y>0&&top-y<10).map(([x])=>rows[0].start+(x-left)*duration/width);
-      window.lastChart={times,dt,end:v.beatTrace.playhead,bpm:v.tempoLock.fixed,linear:v.tempoLinear};
+      window.lastChart={times,dt,height:args[0].height,end:v.beatTrace.playhead,bpm:v.tempoLock.fixed,linear:v.tempoLinear};
      }
      return result;
     };
@@ -52,9 +57,17 @@ const signals=require('./reprise-signals.cjs')(dir);
    await page.waitForFunction(()=>state.reprise.doc?.scene===4&&avsPlayer.isPlaying&&avsPlayer.playbackTime>.8);
    for(const linear of [false,true]){
     await press('tempoScale'+Number(linear));
-    await page.waitForFunction(l=>state.reprise.tempoLinear===l&&state.reprise.tempoImage?.height>288,linear);
-    await page.waitForFunction(l=>window.lastChart?.linear===l&&lastChart.end>(l?15:13)&&lastChart.end<17&&Math.abs(lastChart.end-avsPlayer.playbackTime)<.2,linear);
-    const chart=await page.evaluate(()=>window.lastChart);
+    await page.waitForFunction(l=>state.reprise.tempoLinear===l&&state.reprise.tempoImage?.height>=RepriseProfile.spectrumRows,linear);
+    // An onset and its rounded FFT column must be on the same side of
+    // the five-second crop. Wait for a frame with both edges between beats.
+    const sample=await page.waitForFunction(({linear,onsets})=>{
+     const c=window.lastChart;
+     return c?.linear===linear&&c.end>(linear?15:13)&&c.end<17&&Math.abs(c.end-avsPlayer.playbackTime)<.2&&
+      onsets.every(t=>Math.min(Math.abs(c.end-4.95-t),Math.abs(c.end-.12-t))>c.dt/2+1e-6)&&c;
+    },{linear,onsets:signal.onsets});
+    // Keep this exact frame even if the next one crosses the crop edge.
+    const chart=await sample.jsonValue();
+    await sample.dispose();
     const {end,times,dt,bpm}=chart;
     const visible=t=>t>end-4.95&&t<end-.12;
     const expected=signal.onsets.filter(visible),actual=times.filter(visible);
@@ -63,7 +76,7 @@ const signals=require('./reprise-signals.cjs')(dir);
     const offsets=actual.map(a=>1000*(a-signal.onsets.reduce((x,y)=>Math.abs(a-x)<Math.abs(a-y)?x:y)));
     const maxMs=offsets.length?Math.max(...offsets.map(Math.abs)):null;
     const pass=expected.length===actual.length&&!missing.length&&Math.abs(bpm-signal.bpm)<2;
-    const result={file:signal.file,linear,bpm,expected:expected.length,actual:actual.length,maxMs,toleranceMs:tolerance*1000,pass};
+    const result={file:signal.file,linear,height:chart.height,bpm,expected:expected.length,actual:actual.length,maxMs,toleranceMs:tolerance*1000,pass};
     reports.push({...result,expectedTimes:expected,triangleTimes:actual,offsetsMs:offsets});
     console.log(JSON.stringify(result));
     // Let Chrome encode the canvas off the display path. A synchronous

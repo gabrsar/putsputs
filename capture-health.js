@@ -30,11 +30,14 @@
     const caption = reconnect ? text('Captura interrompida.') : needsResume ? '' : quietLongEnough
       ? text('Áudio conectado. Aguardando som na fonte.') : '';
     if (notice.textContent !== caption) notice.textContent = caption;
-    notice.hidden = !caption;
+    const hideNotice = !caption;
+    if (notice.hidden !== hideNotice) notice.hidden = hideNotice;
     const action = text(reconnect ? 'Reconectar' : 'Retomar áudio');
     if (resumeButton.textContent !== action) resumeButton.textContent = action;
-    resumeButton.hidden = !needsResume && !reconnect;
-    recovery.hidden = notice.hidden && resumeButton.hidden;
+    const hideResume = !needsResume && !reconnect;
+    if (resumeButton.hidden !== hideResume) resumeButton.hidden = hideResume;
+    const hideRecovery = notice.hidden && resumeButton.hidden;
+    if (recovery.hidden !== hideRecovery) recovery.hidden = hideRecovery;
     recovery.classList.toggle('needs-action', !resumeButton.hidden);
     const parts = [];
     if (remote) {

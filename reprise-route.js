@@ -314,9 +314,14 @@
 
  // The ribbon and its contour lines are cached separately from the playhead.
  const ramp=[[89,161,255],[69,212,246],[78,234,200],[252,204,110],[255,136,91],[255,93,114]];
- function color(t,alpha=1){
+ function pigment(t){
   const f=clamp(t)*(ramp.length-1),i=min(ramp.length-2,Math.floor(f));
-  return 'rgba('+ramp[i].map((v,j)=>Math.round(v+(ramp[i+1][j]-v)*(f-i))).join(',')+','+alpha+')';
+  const a=ramp[i],b=ramp[i+1],u=f-i;
+  return 'rgba('+Math.round(a[0]+(b[0]-a[0])*u)+','+
+   Math.round(a[1]+(b[1]-a[1])*u)+','+Math.round(a[2]+(b[2]-a[2])*u)+',';
+ }
+ function color(t,alpha=1){
+  return pigment(t)+alpha+')';
  }
  function sample(points,t){
   const j=clamp(Math.floor((t-points[0].t)/hop),0,points.length-1);
@@ -684,11 +689,29 @@
   ride.tick=now;ride.time=t;
   // A slower device keeps the view and the near structure.
   if(!(step>0&&step<.25&&dt>0&&dt<250)){
-   ride.frames=ride.elapsed=0;
+   ride.frames=ride.elapsed=ride.fastWindows=0;
   }else{
    ride.elapsed+=dt;ride.frames++;
    if(ride.elapsed>=1600){
-    if(ride.elapsed/ride.frames>21)ride.quality=max(0,ride.quality-1);
+    // This local budget controls only the distant rails and mist. Allow a
+    // steady 50 Hz host to recover too, with a dead band near the cut.
+    const mean=ride.elapsed/ride.frames;
+    if(mean>21){
+     if(ride.probing)ride.waitWindows=min(18,2*(ride.waitWindows||3));
+     ride.quality=max(0,ride.quality-1);
+     ride.fastWindows=ride.probing=0;
+    }else{
+     if(ride.probing){
+      ride.probing--;
+      if(!ride.probing)ride.waitWindows=3;
+     }
+     ride.fastWindows=mean<=20.4&&ride.quality<2?(ride.fastWindows||0)+1:0;
+     if(ride.fastWindows>=(ride.waitWindows||3)){
+      ride.quality++;
+      ride.fastWindows=0;
+      ride.probing=2;
+     }
+    }
     ride.frames=ride.elapsed=0;
    }
   }
@@ -978,9 +1001,10 @@
    const wave=waveAlpha>0&&!p.quiet&&signalAt>=run.start&&signalAt<=run.end?rowSignal(q,signalAt):0;
    const meter=live||p.t<=run.end?p.meter:0;
    const heat=p.quiet?.08:p.heat;
-   const ink=p.quiet?'#8ba6be':color(heat);
+   // Every edge and sleeper at this distance shares the same RGB.
+   const rgb=pigment(heat),ink=p.quiet?'#8ba6be':rgb+'1)';
    const alpha=d<.20?1:smooth(depth,depth-1.8,d)*smooth(.08,.34,cz/d);
-   return {d,index,k,point,b:p.width,wave,meter,ink,heat,alpha,ring,mist:0,twirl:abs(Math.sin(twistAngle*.5))};
+   return {d,index,k,point,b:p.width,wave,meter,ink,rgb,alpha,ring,mist:0,twirl:abs(Math.sin(twistAngle*.5))};
   }
   const poses=[project(near,null)];
   // Quantize the regular sleepers in *distance*, keeping the special
@@ -1067,8 +1091,8 @@
    }
    g.save();g.globalAlpha*=arches*smooth(.015,.16,p.d);
    if(detail&&p.d<2.4){
-    stroke(arch,color(p.heat,.075),k*.070);
-    stroke(arch,color(p.heat,.14),k*.048);
+    stroke(arch,p.rgb+'0.075)',k*.070);
+    stroke(arch,p.rgb+'0.14)',k*.048);
    }
    stroke(arch,'#080e24',k*.029);
    stroke(arch,'#465385',k*.021);
@@ -1201,7 +1225,7 @@
      // Echo the map contours down both sides of the suspended ribbon.
      if(d<1.85)for(let j=1;j<=(detail?5:2);j++){
       const drop=.011*j,spread=.009*j;
-      beam(A(s*(a.b+spread),drop),B(s*(b.b+spread),drop),color(b.heat,.48-.08*j),k*.0016);
+      beam(A(s*(a.b+spread),drop),B(s*(b.b+spread),drop),b.rgb+(.48-.08*j)+')',k*.0016);
      }
     }
     strip(-1,1,index%2?'#0d1935':'#0d172e');
@@ -1211,7 +1235,7 @@
     }
     if(d<2.8){
      const flash=pulse*smooth(.95,.08,d);
-     strip(-.96,.96,color(b.heat,.10+.13*flash));
+     strip(-.96,.96,b.rgb+(.10+.13*flash)+')');
      for(let band=0;band<3;band++){
       const lane=laneCenter(band),lit=strikes[band]*smooth(.92,.25,d);
       if(lit>.01){
@@ -1224,7 +1248,7 @@
      g.globalAlpha=b.alpha*frame*(1-.88*b.mist);
      for(const s of [-1,1]){
       strip(.298*s,.313*s,'#93caee6b');
-      strip(.86*s,.96*s,color(b.heat,.23));
+      strip(.86*s,.96*s,b.rgb+'0.23)');
      }
      beam(B(-b.b),B(b.b),'#6f97be66',k*.0016);
      if(b.pads)for(const {band,strength,u,r,arrival,phase} of b.pads){
@@ -1284,8 +1308,8 @@
      const rail=s*open;
      strip(rail-.105,rail+.105,'#142240',-.001);
      if(detail&&d<2.45){
-      strip(rail-.25,rail+.25,color(b.heat,.075),-.003);
-      strip(rail-.16,rail+.16,color(b.heat,.15),-.003);
+      strip(rail-.25,rail+.25,b.rgb+'0.075)',-.003);
+      strip(rail-.16,rail+.16,b.rgb+'0.15)',-.003);
      }
      strip(rail-.076,rail+.076,ink,-.004);
      strip(rail-.025,rail+.025,'#f0fcff',-.005);
@@ -1455,7 +1479,7 @@
   const fullX=rtl?left:right-fullW;
   if(room)button('routeRide','Montanha-russa',rtl?left+fullW+gap:right-controls+gap,labelY,toggleW,()=>{
    v.routeDual=!split;
-   if(!split)Object.assign(ride,{quality:2,frames:0,elapsed:0});
+   if(!split)Object.assign(ride,{quality:2,frames:0,elapsed:0,fastWindows:0,probing:0,waitWindows:3});
    state.interacted=true;
   },split);
   button('routeFull',iconOnly?'':'Tela cheia',fullX,labelY,fullW,()=>{

@@ -61,6 +61,31 @@ const ids=['nadir','polifase','quorum','avesso','dizima','limiar','paralaxe','pr
    assert.equal(await page.textContent('#error'),'');
   }
   // Use the bundled drawing and deterministic band envelopes. No tracks or microphone.
+  // The widest bloom sample needs both adjacent mip levels. Check the
+  // actual bound texture after resizing across landscape and portrait.
+  const levels=await page.evaluate(async()=>{
+   const run=new Function('p','a','s',await presetLibrary.getCode('file:presets/pista-febre.js'));
+   const state={},result=[];
+   const a={seed:123,level:.4,bass:.7,mid:.2,treble:.12,dt:1/60,shaderScale:1,
+    directWebGL:true,presetParams:{model:1},presentWebGL(canvas){
+     const gl=canvas.getContext('webgl2'),T=gl.TEXTURE_2D;
+     result.push([canvas.width,canvas.height,gl.getTexParameter(T,gl.TEXTURE_IMMUTABLE_LEVELS),
+      gl.getTexParameter(T,gl.TEXTURE_MAX_LEVEL),gl.getError()]);
+    }};
+   try{
+    for(const [width,height] of [[1920,1080],[390,844],[240,100],[1,1],[1280,720]])run({width,height},a,state);
+   }finally{state.dispose?.();}
+   return result;
+  });
+  assert.equal(levels.length,5);
+  for(const [w,h,n,last,error] of levels){
+   const top=Math.floor(Math.log2(Math.max(w,h)));
+   const tap=5.98+Math.log2(Math.max(.46,Math.min(h,w*1.25)/540));
+   assert.ok(last>=Math.min(top,Math.ceil(tap))&&last<=top);
+   assert.equal(n,last+1);
+   assert.equal(error,0);
+   if(w===1920)assert.equal(n,8);
+  }
   const result=await page.evaluate(async()=>{
    const fn=new Function('p','a','s',await presetLibrary.getCode('file:presets/pista-febre.js'));
    const s={},p={width:272,height:153};

@@ -714,7 +714,7 @@ function apply({randomizeLook=false,firstVariant=false,compiledShader=null,frame
   const transition=window.visualTransition;
   const audioOnly=code.trim()==='// @putsputs-native-host-v1\n// @putsputs-audio-only';
   const wasAudioOnly=renderMode.audioOnly;
-  const canTransition=!audioOnly&&!wasAudioOnly&&blendable&&sketch?.canvas&&drawCode&&transition&&!state?.stageShader?.contextLost;
+  const canTransition=!window.avsPlayer?.visualPaused&&!audioOnly&&!wasAudioOnly&&blendable&&sketch?.canvas&&drawCode&&transition&&!state?.stageShader?.contextLost;
   // Capture the outgoing MilkDrop buffer after its normal draw as well.
   // Avoid running two feedback simulations while the new context initializes.
   const milkSwap=milkdrop&&renderMode.milkdrop;
@@ -727,7 +727,7 @@ function apply({randomizeLook=false,firstVariant=false,compiledShader=null,frame
     commit:()=>{
      if(!isCurrent()){shader?.dispose();prepared?.dispose();return;}
      const layers=[...$('stage').querySelectorAll('.direct-webgl-stage')];
-     resume({compiledShader:shader,prepared,skipGeometry,frame:transition.capture(sketch.canvas,layers)});
+     resume({compiledShader:shader,prepared,skipGeometry,frame:window.avsPlayer?.visualPaused?null:transition.capture(sketch.canvas,layers)});
     }
    };
    return true;
@@ -758,6 +758,7 @@ function apply({randomizeLook=false,firstVariant=false,compiledShader=null,frame
   }else{
    transition?.cancel();
    disposeCurrentState();
+   if(audioOnly)shaderHost.setStaticMode(true);
    activateHost(nextHost);
   }
   look.milkdrop=milkdrop;
@@ -794,12 +795,13 @@ function apply({randomizeLook=false,firstVariant=false,compiledShader=null,frame
   renderTotal=renderIndex=renderCount=0;
   a.workerCpuMs=a.workerFps=a.renderFrameMs=a.gpuFrameMs=undefined;
   a.deliveredAnalysisSequence=a.audioToImageMs=a.workerDeliveryMs=undefined;
+  if(wasAudioOnly&&!audioOnly)shaderHost.setStaticMode(false);
   syncQuality(sketch,true);
   window.avsInputs?.reset(sketch);
   window.avsInputs?.setOrbit?.(code.includes('// @putsputs-orbit-drag')?sketch.canvas:null);
   sketch.canvas.setAttribute('aria-label','Animação que reage ao áudio. Clique para usar mouse e teclado.');
   // Keep the last displayed composite until the incoming renderer has drawn.
-  if(!previous)sketch.background(0);
+  if(!previous&&!audioOnly)sketch.background(0);
   $('error').textContent='';
   if(audioOnly||wasAudioOnly){
    audioBackground.hidden=!audioOnly;
@@ -809,7 +811,11 @@ function apply({randomizeLook=false,firstVariant=false,compiledShader=null,frame
    if(audioOnly){
     sketch.noLoop();
     finishVisualLoad(revision);
-    markPresented(fn.usagePreset);
+    // The library announces the selection when apply returns. Even with
+    // no draw loop, observers must see loaded before presented.
+    queueMicrotask(()=>{
+     if(drawCode===fn&&revision===applyRevision)markPresented(fn.usagePreset);
+    });
    }else if(oldHost===nextHost)sketch.loop();
    pumpAnalysis();
   }
@@ -894,7 +900,8 @@ document.addEventListener('fullscreenchange',syncFullscreen);
 let lastSignal=-Infinity;
 setInterval(()=>{
  const dot=$('audio-signal');
- dot.hidden=renderMode.audioOnly||mode!=='live'&&mode!=='remote';
+ const hideSignal = renderMode.audioOnly||mode!=='live'&&mode!=='remote';
+ if (dot.hidden !== hideSignal) dot.hidden = hideSignal;
  if(dot.hidden){lastSignal=-Infinity;return;}
  if(a.sequenceLevel>=.001&&(mode==='remote'||audioAvailable()))lastSignal=performance.now();
  const receiving=performance.now()-lastSignal<1800;
@@ -1095,7 +1102,7 @@ function resizeStage(){
  if(!p||!w||!h||(p.width===w&&p.height===h))return;
  // Keep a paused visual visible when rotating a phone or opening a side panel.
  let frozen;
- if(window.avsPlayer?.visualPaused){
+ if(!renderMode.audioOnly&&window.avsPlayer?.visualPaused){
   frozen=document.createElement('canvas');
   frozen.width=p.canvas.width;frozen.height=p.canvas.height;
   frozen.getContext('2d').drawImage(p.canvas,0,0);
@@ -1194,6 +1201,14 @@ function configureHost(p){
    apply();
    return;
   }
+  // A pause may land between scheduling a capture and the next draw.
+  // There is no outgoing animation to sample while the player is frozen.
+  if(pendingPresentation&&window.avsPlayer?.visualPaused){
+   const pending=pendingPresentation;
+   pendingPresentation=null;
+   pending.commit();
+   return;
+  }
   const renderer=state.stageShader??state.geometry;
   if(!PresetSettings.switchingModel)renderMode.syncQuality?.(p);
   const limitShader=p===shaderHost&&['balanced','performance'].includes(qualityControl?.value);
@@ -1218,16 +1233,20 @@ function configureHost(p){
   if(stage.hasAttribute('data-audio-muted')!==muted)stage.toggleAttribute('data-audio-muted',muted);
   // Opt-in renderers can reproject a frozen frame on an inspector edit.
   // Leave the FFT, input history, media and both clocks untouched.
-  const repaint=visualPaused&&state.needsPausedRedraw?.(PresetSettings.pausedParams()??a.presetParams);
+  // Present a newly selected scene once, including a worker's first
+  // completed image. The normal presentation path retires awaitingFrame.
+  const firstStill=visualPaused&&drawCode&&awaitingFrame===drawCode;
+  const repaint=firstStill||(visualPaused&&
+   state.needsPausedRedraw?.(PresetSettings.pausedParams()??a.presetParams));
   if(visualPaused){
-   if(awaitingFrame===drawCode)finishVisualLoad(applyRevision);
+   if(firstStill)renderQuality.apply(p,renderMode);
    window.putsMetrics?.paused(usageAudio(player),player?.audioStart);
    window.VisualRecorder?.pause();renderQuality.warmUp();
    if(!repaint&&(!canTurnInkPage()||!renderer?.manualPageTurning))return;
   }
   // Manual page turns remain interactive while the rest of the scene is frozen.
   const analysisDt=repaint?0:Math.min(.1,p.deltaTime/1000)*(visualPaused?1:motion);
-  const sampleDt=a.dt,analysisTime=repaint?a.analysisTime:frameTime-pausedSeconds,speed=Number($('visual-speed')?.value)||1;
+  const sampleDt=a.dt,analysisTime=repaint&&a.analysisTime!=null?a.analysisTime:frameTime-pausedSeconds,speed=Number($('visual-speed')?.value)||1;
   a.analysisTime=analysisTime;a.analysisDt=analysisDt;
   a.dt=analysisDt;
   try{

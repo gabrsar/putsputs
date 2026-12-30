@@ -402,3 +402,56 @@ test('Cada limiar acende o LED correspondente nos dois canais', () => {
   }
  }
 });
+
+test('Fenolite preserva a malha ao ultrapassar a capacidade inicial dos dois buffers',()=>{
+ const code=require('node:fs').readFileSync(require.resolve('../fenolite.js'),'utf8');
+ const build=new Function('window','FenoliteCircuit',code.replace('return {create};','return {hardware};')+
+  '\nreturn window.PutsFenolite.hardware();');
+ const ref=build({},circuit);
+ // Extra solder pads force growth partway through the board. They cannot
+ // change the geometry of the final LED array or leak spare capacity to GL.
+ const more=build({},{...circuit,pads:circuit.pads.concat(circuit.pads)});
+ const extra=ref.solderEnd-ref.solderStart;
+ assert.ok(extra>0);
+ assert.equal(more.solderEnd-ref.solderEnd,extra);
+ assert.equal(more.indices.length-ref.indices.length,extra);
+ assert.equal(more.base-ref.base,extra);
+ const stride=10,added=(more.vertices.length-ref.vertices.length)/stride;
+ assert.ok(Number.isInteger(added)&&added>0);
+ assert.deepEqual(more.vertices.subarray(-stride*64),ref.vertices.subarray(-stride*64));
+ assert.deepEqual(more.indices.subarray(more.base),ref.indices.subarray(ref.base).map(i=>i+added));
+ for(const mesh of [ref,more]){
+  assert.ok(mesh.vertices instanceof Float32Array&&mesh.indices instanceof Uint32Array);
+  assert.equal(mesh.indices.length%3,0);
+  assert.ok(mesh.vertices.every(Number.isFinite));
+  const count=mesh.vertices.length/stride;
+  assert.ok(mesh.indices.every(i=>i<count));
+ }
+});
+
+test('Fenolite libera uma preparação cancelada mesmo se a aba suspender os quadros',async()=>{
+ const code=require('node:fs').readFileSync(require.resolve('../fenolite.js'),'utf8');
+ const doc=new EventTarget(),win={},frames=new Set();
+ let current=true,uploads=0,disposed=0;
+ const gl=new Proxy({
+  getProgramParameter:()=>true,
+  getExtension:key=>key==='WEBGL_lose_context'?{loseContext(){disposed++}}:null,
+  texImage2D(){uploads++}
+ },{get:(target,k)=>target[k]??(()=>{})});
+ doc.createElement=()=>({getContext:()=>gl,remove(){}});
+ let requested;
+ const waiting=new Promise(r=>requested=r);
+ const request=fn=>{frames.add(fn);requested();return fn};
+ const load=new Function('window','document','FenoliteCircuit','Image','requestAnimationFrame','cancelAnimationFrame',code);
+ load(win,doc,circuit,class {decode(){return Promise.resolve()}},request,fn=>frames.delete(fn));
+ const view=win.PutsFenolite.create(()=>current);
+ const finished=view.ready.then(()=>{if(!current)view.dispose()});
+ await waiting;
+ current=false;doc.hidden=true;
+ doc.dispatchEvent(new Event('visibilitychange'));
+ await new Promise(resolve=>setImmediate(resolve));
+ assert.equal(disposed,1);
+ assert.equal(frames.size,0);
+ assert.equal(uploads,0);
+ await finished;
+});

@@ -688,6 +688,16 @@ Deslize para comparar|Slide to compare|滑动以比较|तुलना के �
    const item=v.actions.find(o=>o.id===id);
    if(item&&!item.href){item.run();v.dirty=true;syncLink(v);}
   });
+  // A direct link can leave focus on the document, outside the canvas
+  // and its native buttons. Reuse the normal dismissal order while paused.
+  function leaveRide(e){
+   if(e.key!=='Escape'||e.defaultPrevented||e.target!==document.body||
+      v.page!=='route'||!v.routeFull||!canvas.isConnected||document.fullscreenElement||
+      document.querySelector('dialog[open],#visual-screen.immersive,:popover-open'))return;
+   e.preventDefault();
+   v.accessKey=e.key;v.dirty=true;
+  }
+  window.addEventListener('keydown',leaveRide);
   root.addEventListener('keydown',e=>{
    // Native buttons already synthesize one click. Do not send the same
    // keystroke to the canvas while a mouse is still over the plot.
@@ -780,7 +790,7 @@ Deslize para comparar|Slide to compare|滑动以比较|तुलना के �
     live.textContent=[spoken,info].filter(Boolean).join('. ');
    }
   }
-  return {sync,hover:light.show,dispose(){light.dispose();root.remove();if(prior===null)canvas.removeAttribute('aria-label');else canvas.setAttribute('aria-label',prior);}};
+  return {sync,hover:light.show,dispose(){window.removeEventListener('keydown',leaveRide);light.dispose();root.remove();if(prior===null)canvas.removeAttribute('aria-label');else canvas.setAttribute('aria-label',prior);}};
  }
  // Distinct hues with increasing luminance from bass to treble.
  // Channel indicators and player controls have their own colors.

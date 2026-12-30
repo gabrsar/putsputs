@@ -3,6 +3,28 @@ const assert=require('node:assert/strict');
 const {chromium}=require('../lab-src/node_modules/playwright');
 const url='http://localhost:7777/';
 const key='putsputs-discovery-v1';
+async function staticVisit(browser){
+ const page=await browser.newPage({locale:'pt-BR',viewport:{width:1000,height:640}});
+ try{
+  await page.context().addCookies([{name:'putsputs-intro-v1',value:'done',url}]);
+  await page.addInitScript(k=>{
+   localStorage.setItem('putsputs-analytics','no');
+   localStorage.setItem('avs-library-mode-v1','zen');
+   localStorage.setItem(k,JSON.stringify({count:19,answered:true}));
+   window.audioEvents=[];
+   for(const type of ['loaded','presented'])document.addEventListener('avs-preset-'+type,e=>{
+    if(e.detail.value==='file:presets/audio-only.js')audioEvents.push(type);
+   });
+  },key);
+  await page.goto(url+'?preset=terrain-history');
+  await page.waitForFunction(()=>typeof displayedPreset!=='undefined'&&displayedPreset==='file:presets/terrain-history.js');
+  await page.evaluate(()=>presetLibrary.load('file:presets/audio-only.js',{selectionKind:'manual'}));
+  await page.waitForFunction(()=>displayedPreset==='file:presets/audio-only.js');
+  assert.deepEqual(await page.evaluate(()=>audioEvents),['loaded','presented']);
+  assert.equal(await page.evaluate(k=>JSON.parse(localStorage.getItem(k)).count,key),20);
+  assert.ok(await page.isVisible('#settings-discovery'));
+ }finally{await page.close()}
+}
 async function check(browser,accept){
  const page=await browser.newPage({locale:accept?'en-US':'pt-BR',viewport:accept?{width:1000,height:640}:{width:390,height:780}});
  const errors=[];
@@ -92,5 +114,5 @@ async function alreadyExplored(browser){
 }
 (async()=>{
  const browser=await chromium.launch({channel:'chrome',headless:true,args:['--mute-audio','--enable-gpu']});
- try{await check(browser,false);await check(browser,true);await alreadyExplored(browser);}finally{await browser.close();}
+ try{await staticVisit(browser);await check(browser,false);await check(browser,true);await alreadyExplored(browser);}finally{await browser.close();}
 })().catch(error=>{console.error(error);process.exitCode=1;});

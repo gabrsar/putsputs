@@ -100,10 +100,16 @@
   const warmth=tint*(valueNoise(time*.047,seed+47)*.70+(state.center-.5)*.6);
   const light=1+exposure*(valueNoise(time*.083,seed)*.5+state.energy*.65+tempo*.12);
   const u=finish.uniforms;
-  gl.uniform1i(u.quality,quality);
+  if(finish.quality!==quality){
+   gl.uniform1i(u.quality,quality);
+   finish.quality=quality;
+  }
   gl.uniform3f(u.grade,light*(1+warmth),light,light*(1-warmth));
   gl.uniform1f(u.bloom,glow*(.83+state.energy*.34));
-  gl.uniform1f(u.contrast,contrast);
+  if(finish.contrast!==contrast){
+   gl.uniform1f(u.contrast,contrast);
+   finish.contrast=contrast;
+  }
  }
 
  // HDR profiles: transfer curve, barrel, lateral color (px at 2160p), sagittal blur,
@@ -291,7 +297,7 @@
   gl.activeTexture(gl.TEXTURE0);
   gl.bindFramebuffer(gl.FRAMEBUFFER,layers[0].framebuffer);
   gl.uniform1i(fx.hdr,1);
-  drawScene();
+  drawScene(false,layers[0].framebuffer);
   gl.useProgram(surface.program);
   gl.uniform1i(fx.hdr,0);
   const [curve,warp,color,blur,bloom,red,rays]=profile;
@@ -303,8 +309,11 @@
   gl.useProgram(fx.reduce);
   gl.activeTexture(gl.TEXTURE0+7);
   if(!fx.samplersReady)gl.uniform1i(down.src,7);
-  const flare=name==='shader-laser';
-  gl.uniform1f(down.streak,flare?1.6+clamp(a.stereo?.width??0):0);
+  const streak=name==='shader-laser'?1.6+clamp(a.stereo?.width??0):0;
+  if(fx.streak!==streak){
+   gl.uniform1f(down.streak,streak);
+   fx.streak=streak;
+  }
   // Only the two broadest glow layers are eligible for one frame of reuse.
   // Never borrow another model's light, even on the shared transition device.
   const model=a.presetParams?.model??0;
@@ -334,9 +343,16 @@
    gl.activeTexture(gl.TEXTURE0+7+i);
    gl.bindTexture(gl.TEXTURE_2D,layers[i].texture);
   }
-  gl.uniform1i(up.ppOutputMode,surface.output);
+  if(fx.output!==surface.output){
+   gl.uniform1i(up.ppOutputMode,surface.output);
+   fx.output=surface.output;
+  }
   if(gl.canvas){gl.canvas.colorInternal='RGBA16F';gl.canvas.colorCurve='optical';}
-  gl.uniform1i(up.useDepth,curve===0||curve===3?1:0);
+  const useDepth=curve===0||curve===3?1:0;
+  if(fx.useDepth!==useDepth){
+   gl.uniform1i(up.useDepth,useDepth);
+   fx.useDepth=useDepth;
+  }
   gl.uniform4f(up.lens,curve,warp,color*(1+.23*fx.pulse),blur);
   gl.uniform2f(up.scatter,bloom*(1+.18*fx.pulse),red);
   gl.drawArrays(gl.TRIANGLES,0,3);
@@ -400,10 +416,10 @@
   const {gl}=surface;
   if(surface.outputMode==null)surface.output=window.StageColor?.configure(gl,a,width,height)??1;
   if(gl.canvas){gl.canvas.colorInternal='fragment';gl.canvas.colorCurve='display';}
-  const drawScene=(direct=false)=>{
+  const drawScene=(direct=false,target=null)=>{
    if(direct&&surface.outputMode!=null)gl.uniform1i(surface.outputMode,surface.output);
    else if(direct&&gl.canvas)gl.canvas.colorCurve='native';
-   if(surface.renderScene)surface.renderScene();else gl.drawArrays(gl.TRIANGLES,0,3);
+   if(surface.renderScene)surface.renderScene(target);else gl.drawArrays(gl.TRIANGLES,0,3);
   };
   const quality=a?.shaderTier??3;
   const pool=surface.pool??surface,profile=lenses[name];
@@ -465,14 +481,17 @@
    }
    finish.width=width;finish.height=height;
   }
-  drawScene();
+  drawScene(false,framebuffer);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);
   gl.useProgram(program);
   if(!finish.samplerReady){
    gl.uniform1i(finish.uniforms.scene,7);
    finish.samplerReady=true;
   }
-  gl.uniform1i(finish.uniforms.ppOutputMode,surface.output);
+  if(finish.output!==surface.output){
+   gl.uniform1i(finish.uniforms.ppOutputMode,surface.output);
+   finish.output=surface.output;
+  }
   if(gl.canvas){gl.canvas.colorInternal=finish.float?'RGBA16F':'RGBA8';gl.canvas.colorCurve='grade';}
   setLook(gl,finish,a,name,quality,surface.pool?surface:finish);
   gl.activeTexture(finishUnit);

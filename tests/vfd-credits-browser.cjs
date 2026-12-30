@@ -50,7 +50,7 @@ const video = 'https://www.youtube.com/watch?v=PkPSDOjhxwM';
 
     await page.goto(app + '?preset=vfd&vfd-model=trilogy&vfd-camera=rithym');
     await trigger.waitFor({ state: 'visible' });
-    assert.match(await page.textContent('#preset-description'), /^33 variantes/);
+    assert.match(await page.textContent('#preset-description'), /^33 mostradores fluorescentes e a placa Fenolite com duas barras de 12 LEDs/);
     await trigger.press('Enter');
     assert.equal(await dialog.getByRole('heading').textContent(), 'VFD · PutsPuts');
     assert.match(await vfdCredit.innerText(), /Gabriel Saraiva.*Posy/);

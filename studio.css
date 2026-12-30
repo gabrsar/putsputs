@@ -3318,6 +3318,13 @@ body.chrome-idle #visual-screen .preset-deck:has(#model-picker[data-instrument])
 .preset-title-row .stage-action{width:36px;height:36px;min-width:36px;padding:0;border-radius:50%}
 .preset-deck :is(button,select),#library-dialog .library-actions>*{min-height:38px;min-width:38px}
 #mode-options button,#library-toggle,#settings-toggle{background-color:color-mix(in srgb,var(--surface) 72%,transparent);backdrop-filter:blur(12px)}
+/* Hidden controls keep their animation phase without repainting the stage. */
+body.chrome-idle:not(.chrome-preview) #party[aria-pressed=false],
+body.chrome-idle:not(.chrome-preview) .preset-deck #full.discovery-glow,
+body.chrome-idle:not(.chrome-preview) .app-header .music-player #source-toggle.discovery-glow,
+body.chrome-idle:not(.chrome-preview) #quick-variation button[data-prismatic][aria-pressed=true] svg{
+ animation-play-state:paused;
+}
 @keyframes party-glow{50%{box-shadow:0 0 12px color-mix(in srgb,var(--accent) 45%,transparent);filter:brightness(1.16)}}
 @keyframes preview-enter{from{opacity:.18;transform:scale(1.035)}}
 @media(prefers-reduced-motion:no-preference){

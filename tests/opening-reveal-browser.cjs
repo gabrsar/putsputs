@@ -36,20 +36,26 @@ async function check(autoplay){
   assert.match(before[3],/radial-gradient/);
   await page.waitForFunction(()=>typeof state!=='undefined'&&state.stage?.time>.12);
   const checkSpeed=()=>page.evaluate(()=>({
-   visual:state.stage.time,audio:PutsOnboarding.openingMedia.currentTime,rate:originalBed.playbackRate
+   visual:state.stage.time/PutsOnboarding.openingRate,audio:PutsOnboarding.openingMedia.currentTime,rate:originalBed.playbackRate
   }));
+  // Asas now plays two choreography seconds per second of its transport.
+  assert.equal(await page.evaluate(()=>PutsOnboarding.openingRate),2);
   const slow=await checkSpeed();
   assert.ok(Math.abs(slow.visual-.4*slow.audio)<.025,'the welcome shader runs at 40% speed');
   assert.equal(slow.rate,1);
   assert.equal(await page.isVisible('#intro-start'),false,'spectrum appears before Start');
   assert.equal(await page.isVisible('#intro-sparks'),false);
+  // With no pointer the welcome waits six seconds. An early interaction
+  // reveals the button after the 1.5 s spectrum preview.
+  await page.mouse.move(10,120);
   await page.waitForSelector('#intro-start');
+  await page.waitForFunction(()=>$('intro-start').getAnimations().some(a=>a.animationName==='start-enter'&&a.startTime!=null));
   const entrance=await page.evaluate(()=>{
    const animation=$('intro-start').getAnimations().find(a=>a.animationName==='start-enter');
    const loaded=performance.getEntriesByType('navigation')[0].domContentLoadedEventEnd;
    return {elapsed:animation.startTime-loaded,frames:animation.effect.getKeyframes().map(f=>f.opacity)};
   });
-  assert.ok(entrance.elapsed>=950&&entrance.elapsed<1400,'show Start after one second');
+  assert.ok(entrance.elapsed>=1400&&entrance.elapsed<1900,'show Start after the initial preview');
   assert.deepEqual(entrance.frames,['0','1','1']);
   if(autoplay){
    await page.evaluate(()=>Promise.all($('intro-start').getAnimations().map(a=>a.finished)));
@@ -86,7 +92,8 @@ async function check(autoplay){
     });
     return home&&Math.abs(welcomePanner.pan.value)<.01&&Math.abs(welcomeFilter.frequency.value-300)<2;
    },{x,y},{timeout:3000});
-   await checkApproach(x,box.y-120,.6,.218);
+   // At half the interaction radius, the eased approach is 0.5*(2-0.5).
+   await checkApproach(x,box.y-120,.7,.109);
    await checkApproach(x,y,.8,0);
    const near=await checkSpeed();
    await checkApproach(5,5,.4,.436);

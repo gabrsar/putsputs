@@ -278,6 +278,16 @@ function assertProgressiveMp4(bytes,expectedSeconds){
    assert.equal(await unavailable.getAttribute('aria-pressed'),'false');
    const slash=page.locator('#record-visual path').first();
    assert(await slash.isVisible(),'Unavailable icon must show a visible path');
+   // The header reflows during startup.
+   // Hold the pointer over the disabled control only once it has settled.
+   await page.waitForFunction(()=>{
+    const button=document.querySelector('#record-visual');
+    const x=button.getBoundingClientRect().left;
+    if(button.testLeft!==x){
+     button.testLeft=x;button.testSince=performance.now();
+    }
+    return performance.now()-button.testSince>=350;
+   });
    await unavailable.hover();
    const hint=page.locator('#puts-control-hint');
    await hint.waitFor({state:'visible'});

@@ -94,6 +94,14 @@ class AudioGroups {
   }
   update(spectrum,binHz,dt,time,magnitudes) {
     dt=Math.max(.001,Math.min(.1,dt));
+    // The envelopes share this frame's elapsed time across frequency bands.
+    const riseEase=1-Math.exp(-dt/.012);
+    const magnitudeEase=1-Math.exp(-dt/.10);
+    const peakDecay=Math.exp(-dt/6),fluxPeakDecay=Math.exp(-dt/3);
+    const fluxEase=1-Math.exp(-dt/1.3);
+    const attackDecay=Math.exp(-dt/.12),levelEase=1-attackDecay;
+    const sustainEase=1-Math.exp(-dt/.16),tailDecay=Math.exp(-dt/.6);
+    const fluxScale=Math.min(2,(1/60)/dt);
     if(!this.previous || this.previous.length!==spectrum.length){
       this.previous=new Float32Array(spectrum.length);
     }
@@ -111,27 +119,27 @@ class AudioGroups {
       const raw=Math.sqrt(sum/Math.max(1,count));
       // Fixed spectral amplitude reference; deliberately no automatic gain.
       const magnitude=g.enabled?Math.sqrt(power)*g.gain:0;
-      g.magnitude+=(magnitude-g.magnitude)*(1-Math.exp(-dt/(magnitude>g.magnitude?.012:.10)));
+      g.magnitude+=(magnitude-g.magnitude)*(magnitude>g.magnitude?riseEase:magnitudeEase);
       g.db=20*Math.log10(Math.max(1e-6,g.magnitude));
-      flux=Math.sqrt(flux/Math.max(1,count))*Math.min(2,(1/60)/dt);
-      g.peak=Math.max(.04,raw,g.peak*Math.exp(-dt/6));
-      g.fluxPeak=Math.max(.005,flux,g.fluxPeak*Math.exp(-dt/3));
+      flux=Math.sqrt(flux/Math.max(1,count))*fluxScale;
+      g.peak=Math.max(.04,raw,g.peak*peakDecay);
+      g.fluxPeak=Math.max(.005,flux,g.fluxPeak*fluxPeakDecay);
       const energy=Math.min(1,raw/g.peak)*Math.min(1,raw/.035);
       g.hit=g.enabled && flux>Math.max(.002,g.fluxMean*1.8)
         && raw>.015 && time-g.lastHit>(g.type==='attack'?.10:.16);
-      g.fluxMean+=(flux-g.fluxMean)*(1-Math.exp(-dt/1.3));
+      g.fluxMean+=(flux-g.fluxMean)*fluxEase;
       if(g.hit)g.lastHit=time;
       const attack=Math.min(1,flux/g.fluxPeak)*Math.min(1,raw/.035);
-      g.attack=Math.max(attack,g.attack*Math.exp(-dt/.12));
+      g.attack=Math.max(attack,g.attack*attackDecay);
       g.energy=energy;
-      g.sustain+=(energy-g.sustain)*(1-Math.exp(-dt/.16));
-      g.tail=Math.max(g.hit?energy:0,g.tail*Math.exp(-dt/.6));
+      g.sustain+=(energy-g.sustain)*sustainEase;
+      g.tail=Math.max(g.hit?energy:0,g.tail*tailDecay);
       let target=energy;
       if(g.type==='attack')target=g.attack;
       if(g.type==='sustain')target=g.sustain*(1-.45*g.attack);
       if(g.type==='pluck')target=g.tail*.7+g.attack*.3;
       target=g.enabled?Math.min(1,target*g.gain):0;
-      g.level+=(target-g.level)*(1-Math.exp(-dt/(target>g.level?.012:.12)));
+      g.level+=(target-g.level)*(target>g.level?riseEase:levelEase);
       if(!g.enabled){g.attack=0;g.hit=false}
       if(paintMeters&&g.meter.value!==g.level)g.meter.value=g.level;
     }

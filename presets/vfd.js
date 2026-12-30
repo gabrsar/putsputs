@@ -9,7 +9,7 @@ const view=engine.ledModels.indexOf(id);
 if(view>=0){
  if(!s.fenolite){
   const release=s.dispose;
-  s.fenolite=window.PutsFenolite.create();
+  s.fenolite=window.PutsFenolite.create(s.isCurrent);
   s.dispose=()=>{s.fenolite.dispose();s.fenolite=null;release?.()};
  }
  if(s.preparing)return s.fenolite.ready;

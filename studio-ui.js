@@ -2564,7 +2564,8 @@
    const reading=readings.join(' · ');
    if(fpsReadout.textContent!==reading)fpsReadout.textContent=reading;
   }else fps=undefined;
-  $('visual-error').hidden=!$('error').textContent.trim();
+  const hideError = !$('error').textContent.trim();
+  if ($('visual-error').hidden !== hideError) $('visual-error').hidden = hideError;
  },400);
  let initial;try{initial=localStorage.getItem('avs-palco-mode');}catch{}
  const requestedControls=new URLSearchParams(location.search).get('controls');

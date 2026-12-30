@@ -238,11 +238,28 @@ window.PutsFenolite=(()=>{
  // Indexed surfaces of revolution. Material 0 board, 1 tinned wire, 2 resistor,
  // 3 insulated lead, 4 LED package, 5 solder, 6 edge, 7 instrument face.
  function hardware(){
-  const vertices=[],indices=[];
+  // Write directly in the GPU layout. These capacities fit today's circuit,
+  // but a new part or a finer profile must never truncate a triangle.
+  let vertices=new Float32Array(220000*10),indices=new Uint32Array(1120000);
+  let countV=0,countI=0,lean=0,bendY=0,bendD=1;
   const vertex=(p,n,mat,id=0,u=0,v=0)=>{
-   vertices.push(...p,...n,mat,id,u,v);return vertices.length/10-1;
+   const i=countV*10;
+   if(i===vertices.length){
+    const next=new Float32Array(i*2);next.set(vertices);vertices=next;
+   }
+   vertices[i]=lean?p[0]+lean*sin(PI*(p[1]-bendY)/bendD):p[0];
+   vertices[i+1]=p[1];vertices[i+2]=p[2];
+   vertices[i+3]=n[0];vertices[i+4]=n[1];vertices[i+5]=n[2];
+   vertices[i+6]=mat;vertices[i+7]=id;vertices[i+8]=u;vertices[i+9]=v;
+   return countV++;
   };
-  const quad=(a,b,c,d)=>indices.push(a,b,c,c,d,a);
+  const triangle=(a,b,c)=>{
+   if(countI+3>indices.length){
+    const next=new Uint32Array(indices.length*2);next.set(indices);indices=next;
+   }
+   indices[countI++]=a;indices[countI++]=b;indices[countI++]=c;
+  };
+  const quad=(a,b,c,d)=>{triangle(a,b,c);triangle(c,d,a)};
   function box(x,y,z,w,h,d,mat,id=0){
    for(let axis=0;axis<3;axis++)for(const sign of [-1,1]){
     const idx=[],n=[0,0,0];n[axis]=sign;
@@ -253,27 +270,41 @@ window.PutsFenolite=(()=>{
     quad(...idx);
    }
   }
+  // Tubes and turned parts append complete, adjacent rings in winding order.
+  const circles=[];
+  function circle(n){
+   return circles[n]??=Array.from({length:n},(_,i)=>{
+    const a=i*2*PI/n;
+    return {a,c:cos(a),s:sin(a)};
+   });
+  }
+  function joinRings(n){
+   const start=countV-2*n;
+   for(let i=0;i<n;i++){
+    const u=start+i,v=start+(i+1)%n;
+    quad(u,v,v+n,u+n);
+   }
+  }
   function turn(x,y,z,profile,mat,id,axis=2,N=24){
-   let last;
+   const points=circle(N);
    for(let j=0;j<profile.length;j++){
     const [v,r]=profile[j],prev=profile[max(0,j-1)],next=profile[min(profile.length-1,j+1)];
-    const dr=next[1]-prev[1],dv=next[0]-prev[0],ring=[];
+    const dr=next[1]-prev[1],dv=next[0]-prev[0];
     for(let i=0;i<N;i++){
-     const a=i*2*PI/N,cs=cos(a),sn=sin(a);
+     const {a,c,s}=points[i];
      const rad=mat===5?r*(1+.075*sin(a*3+x)+.04*cos(5*a+y)):r;
-     const local=[cs*rad,sn*rad,v],normal=[cs*dv,sn*dv,-dr];
-    if(mat===4){
-     // Flat on the flange faces the cathode, away from the centre rail.
-     const sign=id<12?1:-1;
-     if(v<1.85&&local[1]*sign>2.49)local[1]=sign*2.49;
-     local[0]+=.011*sin(id*5.21)*v;local[1]+=.012*cos(id*2.53)*v;
+     let dx=c*rad,dy=s*rad;
+     if(mat===4){
+      // Flat on the flange faces the cathode, away from the centre rail.
+      const sign=id<12?1:-1;
+      if(v<1.85&&dy*sign>2.49)dy=sign*2.49;
+      dx+=.011*sin(id*5.21)*v;dy+=.012*cos(id*2.53)*v;
+     }
+     if(axis===0)vertex([x+v,y+dy,z+dx],[-dr,s*dv,c*dv],mat,id,v,r);
+     else if(axis===1)vertex([x+dy,y+v,z+dx],[s*dv,-dr,c*dv],mat,id,v,r);
+     else vertex([x+dx,y+dy,z+v],[c*dv,s*dv,-dr],mat,id,v,r);
     }
-     if(axis===0){local.reverse();normal.reverse()}
-     if(axis===1){local.reverse();normal.reverse();[local[0],local[1]]=[local[1],local[0]];[normal[0],normal[1]]=[normal[1],normal[0]]}
-     ring.push(vertex([x+local[0],y+local[1],z+local[2]],normal,mat,id,v,r));
-    }
-    if(last)for(let i=0;i<N;i++){const k=(i+1)%N;quad(last[i],last[k],ring[k],ring[i])}
-    last=ring;
+    if(j)joinRings(N);
    }
   }
   // Loft a round rim into a pressed recess. Each sector follows one arm of
@@ -316,7 +347,7 @@ window.PutsFenolite=(()=>{
     const u=unit(b,a),v=unit(c,b);
     return [u[0]+v[0],u[1]+v[1],u[2]+v[2]];
    };
-   const base=vertices.length/10,count=rings[0].length;
+   const base=countV,count=rings[0].length;
    rings.forEach((ring,j)=>ring.forEach((p,i)=>{
     const [a,b,c]=tangent(ring[(i+count-1)%count],p,ring[(i+1)%count]);
     const [d,e,f]=tangent(rings[j-1]?.[i]??p,p,rings[j+1]?.[i]??p);
@@ -327,9 +358,9 @@ window.PutsFenolite=(()=>{
     const next=base+j*count+(i+1)%count;
     if(j)quad(k-count,next-count,next,k);
    }));
-   const floor=rings.at(-1)[0],start=vertices.length/10-count;
+   const floor=rings.at(-1)[0],start=countV-count;
    const center=vertex([x,y,floor[2]],[0,0,1],mat,id,floor[3]);
-   for(let i=0;i<count;i++)indices.push(start+i,start+(i+1)%count,center);
+   for(let i=0;i<count;i++)triangle(start+i,start+(i+1)%count,center);
   }
   function capacitorLid(x,y,z,r,id){
    const big=id<2,w=big ? .115:.089,l=r*.77;
@@ -342,22 +373,21 @@ window.PutsFenolite=(()=>{
    ]);
   }
   function tube(path,r,mat=1,id=0,N=10){
-   let last;
+   const points=circle(N);
    const side=abs(path.at(-1)[0]-path[0][0])>abs(path.at(-1)[1]-path[0][1])?[0,1,0]:[1,0,0];
    for(let j=0;j<path.length;j++){
     const p=path[j],q=path[min(path.length-1,j+1)],b=path[max(0,j-1)];
     let [x,y,z]=q.map((v,k)=>v-b[k]);
     const l=Math.hypot(x,y,z);x/=l;y/=l;z/=l;
     const radius=mat===3&&j===0?r*.68:r;
-    const ring=[];
     const cross=([i,h,k])=>[y*k-z*h,z*i-x*k,x*h-y*i];
     let e=cross(side);const len=Math.hypot(...e);e=e.map(v=>v/len);const f=cross(e);
     for(let i=0;i<N;i++){
-     const a=2*PI*i/N,n=e.map((v,k)=>v*cos(a)+f[k]*sin(a));
-     ring.push(vertex(p.map((v,k)=>v+n[k]*radius),n,mat,id));
+     const {c,s}=points[i];
+     const nx=e[0]*c+f[0]*s,ny=e[1]*c+f[1]*s,nz=e[2]*c+f[2]*s;
+     vertex([p[0]+nx*radius,p[1]+ny*radius,p[2]+nz*radius],[nx,ny,nz],mat,id);
     }
-    if(last)for(let i=0;i<N;i++){const k=(i+1)%N;quad(last[i],last[k],ring[k],ring[i])}
-    last=ring;
+    if(j)joinRings(N);
    }
   }
   function joint(p,n){
@@ -382,7 +412,7 @@ window.PutsFenolite=(()=>{
     prev=next;
    }
    const lid=prev.map(v=>vertex(v,[0,0,1],9,id));
-   for(let i=1;i<7;i++)indices.push(lid[0],lid[i],lid[i+1]);
+   for(let i=1;i<7;i++)triangle(lid[0],lid[i],lid[i+1]);
   }
   const resistor=[[-3.13,.21],[-3.08,.79],[-2.91,1.03],[-2.6,1.15],[-2.15,1.16],[-1.4,1.04],[1.4,1.04],[2.15,1.16],[2.6,1.15],[2.91,1.03],[3.08,.79],[3.13,.21]];
   box(0,0,-.8,W,H,1.6,0);
@@ -390,9 +420,9 @@ window.PutsFenolite=(()=>{
   for(const [x,y] of holes){
    turn(x,y,0,[[-1.6,1.88],[-1.43,1.6],[-.17,1.6],[0,1.88]],6,0,2,32);
   }
-  const solderStart=indices.length;
+  const solderStart=countI;
   pads.forEach(joint);
-  const solderEnd=indices.length;
+  const solderEnd=countI;
   function cable(p,dx,dy,id){
    const {x,y}=p;
    // Expose the tinned bend where insulation ends at each input.
@@ -443,7 +473,8 @@ window.PutsFenolite=(()=>{
    if(kind==='resistor'||kind==='diode'){
     const diode=kind==='diode',z=(diode?1.18:1.43)+.104*sin(j*5.1);
     const d=abs(a.y-b.y)/2,off=.14*sin(j*11.71);
-    const bodyStart=vertices.length;
+    // Bend in double precision, before the one and only conversion to float.
+    bendY=y;bendD=d;lean=.16*sin(j*2.38);
     tube([[x,y-d,-2.28],[x,y-d,z-.5],[x,y-d+.14,z-.14],[x,y-d+.52,z],
      [x,y+d-.52,z],[x,y+d-.14,z-.14],[x,y+d,z-.5],[x,y+d,-2.28]],.234,1,0,10);
     if(diode){
@@ -453,10 +484,7 @@ window.PutsFenolite=(()=>{
      const exp=Math.floor(Math.log10(value))-2;
      turn(x,y+off,z,resistor,2,Math.round(value/10**exp)*10+exp,1,20);
     }
-    // A small bend in each lead, tapering to zero at the drilled pads.
-    const lean=.16*sin(j*2.38);
-    for(let t=bodyStart;t<vertices.length;t+=10)
-     vertices[t]+=lean*sin(PI*(vertices[t+1]-y)/d);
+    lean=0;
     continue;
    }
    for(const p of [a,b])box(x,p.y,-.32,.44,.44,3.98,1);
@@ -483,7 +511,7 @@ window.PutsFenolite=(()=>{
   }
   for(const row of buses)tube(row.map(p=>[p.x,p.y,.47]),.31,1,0,12);
   // Draw the entire mounting assembly separately, after all opaque parts.
-  const sleeves=indices.length;
+  const sleeves=countI;
   for(const [x,y] of holes)
    turn(x,y,0,[[-7.8,0],[-7.8,2.45],[-1.68,2.45],[-1.68,1.46]],15,1,2,40);
   for(const [x,y] of holes){
@@ -501,13 +529,13 @@ window.PutsFenolite=(()=>{
     [.99,.85,.31,.175],[.91,.74,.24,.15],[.89,.68,.21,.135]
    ]);
   }
-  const backdrop=indices.length;
+  const backdrop=countI;
   for(const [x,y] of [[-750,-750],[750,-750],[750,750],[-750,750]])vertex([x,y,0],[0,0,1],14);
-  const end=vertices.length/10;
+  const end=countV;
   quad(end-4,end-3,end-2,end-1);
-  const base=indices.length;
+  const base=countI;
   box(0,0,1.72,106,48,.42,7);
-  const face=indices.length-base;
+  const face=countI-base;
   for(const {x,y,id} of branches){
    const profile=[[.84,.01],[.84,2.86],[.93,2.9],[1.7,2.9],[1.77,2.53],[1.86,2.5],[6.65,2.5]];
    for(let i=1;i<=18;i++){
@@ -515,7 +543,8 @@ window.PutsFenolite=(()=>{
    }
    turn(x,y,0,profile,4,id,2,64);
   }
-  return {vertices:new Float32Array(vertices),indices:new Uint32Array(indices),base,face,sleeves,backdrop,solderStart,solderEnd};
+  return {vertices:vertices.subarray(0,countV*10),indices:indices.subarray(0,countI),
+   base,face,sleeves,backdrop,solderStart,solderEnd};
  }
  const vs=`#version 300 es
  precision highp float;
@@ -965,43 +994,66 @@ window.PutsFenolite=(()=>{
   }
   frag=vec4(max(rgb,vec3(0.)),(mat==15||mat==16)?wallOpacity():1.);
  }`;
- function create(){
+ // A hidden tab can suspend RAF indefinitely. Let an obsolete preparation
+ // see the new revision and release its GL context even without a frame.
+ function nextUpload(resume){
+  const frame=requestAnimationFrame(advance);
+  document.addEventListener('visibilitychange',advance);
+  function advance(){
+   cancelAnimationFrame(frame);
+   document.removeEventListener('visibilitychange',advance);
+   resume();
+  }
+ }
+ function create(isCurrent){
   const canvas=document.createElement('canvas');
   const gl=canvas.getContext('webgl2',{antialias:true,alpha:false,depth:true});
   if(!gl)throw Error('Fenolite requer WebGL 2');
+  // Resolve this limit before uploads so the query never has to wait on a mip chain.
+  const ext=gl.getExtension('EXT_texture_filter_anisotropic');
+  const anisotropy=ext&&Math.min(4,gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT));
   const program=gl.createProgram();
   for(const [type,source] of [[gl.VERTEX_SHADER,vs],[gl.FRAGMENT_SHADER,fs]]){
    const shader=gl.createShader(type);gl.shaderSource(shader,source);gl.compileShader(shader);
-   if(!gl.getShaderParameter(shader,gl.COMPILE_STATUS))throw Error(gl.getShaderInfoLog(shader));
    gl.attachShader(program,shader);gl.deleteShader(shader);
   }
-  gl.linkProgram(program);
-  if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
+  // Let the GPU process compilation while the CPU builds the circuit.
+  gl.linkProgram(program);gl.flush();
+  const {vertices,indices,...mesh}=hardware(),indexCount=indices.length;
+  if(!gl.getProgramParameter(program,gl.LINK_STATUS)){
+   const errors=gl.getAttachedShaders(program).map(shader=>gl.getShaderInfoLog(shader)).filter(Boolean);
+   throw Error(errors.join('\n')||gl.getProgramInfoLog(program));
+  }
   gl.useProgram(program);
   const loc=Object.fromEntries('right up forward eye focal dotMode mask bloom dark spill glass front rear face'.split(' ').map(k=>[k,gl.getUniformLocation(program,k)]));
-  const mesh=hardware(),ports=new Uint16Array(2),read=detector(ports);
+  const ports=new Uint16Array(2),read=detector(ports);
   gl.bindBuffer(gl.ARRAY_BUFFER,gl.createBuffer());
-  gl.bufferData(gl.ARRAY_BUFFER,mesh.vertices,gl.STATIC_DRAW);
+  gl.bufferData(gl.ARRAY_BUFFER,vertices,gl.STATIC_DRAW);
   gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,gl.createBuffer());
-  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,mesh.indices,gl.STATIC_DRAW);
+  gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,indices,gl.STATIC_DRAW);
   for(const [i,size,at] of [[0,3,0],[1,3,3],[2,4,6]]){
    gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,size,gl.FLOAT,false,40,at*4);
   }
   gl.enable(gl.DEPTH_TEST);
   let disposed=false,uploaded=false;
   assets??=Promise.all([load('led-5mm'),load('fenolite')]).catch(error=>{assets=null;throw error});
-  const ready=assets.then(([atlas,raw])=>{
+  const ready=assets.then(async ([atlas,raw])=>{
    if(disposed)return;
-   const ext=gl.getExtension('EXT_texture_filter_anisotropic');
-   ['glass','front','rear','face'].forEach((name,i)=>{
+   // Give the previous scene a frame before the atlas and each large board.
+   // The smaller stereo face fits beside the back panel.
+   const names=['glass','front','rear','face'];
+   for(let i=0;i<names.length;i++){
+    if(i<3&&!document.hidden)await new Promise(nextUpload);
+    if(disposed||(isCurrent&&!isCurrent()))return;
+    if(gl.isContextLost())throw Error('Fenolite perdeu o contexto WebGL.');
     const t=gl.TEXTURE_2D;
     gl.activeTexture(gl.TEXTURE0+i);gl.bindTexture(t,gl.createTexture());
     gl.texImage2D(t,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,i?art(raw,i-1):atlas);
     gl.texParameteri(t,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);gl.texParameteri(t,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
     gl.texParameteri(t,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);gl.generateMipmap(t);
-    if(ext&&i)gl.texParameterf(t,ext.TEXTURE_MAX_ANISOTROPY_EXT,Math.min(4,gl.getParameter(ext.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
-    gl.uniform1i(loc[name],i);
-   });
+    if(ext&&i)gl.texParameterf(t,ext.TEXTURE_MAX_ANISOTROPY_EXT,anisotropy);
+    gl.uniform1i(loc[names[i]],i);
+   }
    uploaded=true;
   });
   let last='',nx=0,ny=0,travel=0,panX=0,panY=0,model=-1;
@@ -1094,7 +1146,7 @@ window.PutsFenolite=(()=>{
     gl.uniform3fv(loc.right,right);gl.uniform3fv(loc.up,up);gl.uniform3fv(loc.forward,forward);
     gl.uniform3fv(loc.eye,eye);gl.uniform2f(loc.focal,fx,fy);
     gl.uniform1i(loc.dotMode,o.ledMode?1:0);gl.uniform1i(loc.mask,bits);gl.uniform1f(loc.bloom,o.ledGlow??1);
-    if(m===3)gl.drawElements(gl.TRIANGLES,mesh.indices.length-mesh.base,gl.UNSIGNED_INT,mesh.base*4);
+    if(m===3)gl.drawElements(gl.TRIANGLES,indexCount-mesh.base,gl.UNSIGNED_INT,mesh.base*4);
     else{
      // At front angles the laminate occludes all rear joints. Avoid submitting
      // those triangles until the camera approaches an edge of the board.
@@ -1112,7 +1164,7 @@ window.PutsFenolite=(()=>{
      }
      if(abs(forward[2])>.12)gl.drawElements(gl.TRIANGLES,mesh.base-mesh.backdrop,gl.UNSIGNED_INT,mesh.backdrop*4);
      const start=mesh.base+mesh.face;
-     gl.drawElements(gl.TRIANGLES,mesh.indices.length-start,gl.UNSIGNED_INT,start*4);
+     gl.drawElements(gl.TRIANGLES,indexCount-start,gl.UNSIGNED_INT,start*4);
      if(forward[2]>.12){
       gl.enable(gl.CULL_FACE);
       gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ONE,gl.ONE_MINUS_SRC_ALPHA);

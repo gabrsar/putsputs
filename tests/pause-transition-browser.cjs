@@ -92,6 +92,26 @@ const url = 'http://localhost:7777/';
     assert(await page.evaluate(()=>mode==='demo' && avsPlayer.motionSpeed===1 && !avsPlayer.isPaused));
     await space();
     await page.waitForFunction(()=>avsPlayer.visualPaused);
+    // A direct WebGL frame normally waits for the outgoing draw before
+    // switching. In a pause that draw never arrives. Show the new image
+    // once (including async renderers), then hold the clocks again.
+    const clocks=()=>page.evaluate(()=>[avsPlayer.playbackTime,a.analysisSequence,visualTime,steadyTime]);
+    const pausedClocks=await clocks();
+    for (const key of ['vfd.js','reator.js','shader-opal.frag','terrain-history.js','pista-febre.js']) {
+      const id='file:presets/'+key;
+      await page.evaluate(id=>presetLibrary.load(id,{requestedModel:id.endsWith('/vfd.js')?37:0}),id);
+      await page.waitForFunction(id=>displayedPreset===id&&drawCode?.analyticsPreset===id&&
+        !pendingPresentation&&!visualTransition.active&&$('visual-loading').hidden,id);
+      if (key==='vfd.js') assert.equal(await page.evaluate(()=>state.fenolite?.model),2);
+      const completed=()=>page.evaluate(()=>state.stageShader?.completed??state.geometry?.completed);
+      await page.waitForTimeout(250);
+      const count=await completed();
+      if (count!=null) assert(count>0,key);
+      await page.waitForTimeout(250);
+      assert.equal(await completed(),count,key);
+      assert.deepEqual(await clocks(),pausedClocks,key);
+      assert.equal(await page.textContent('#error'),'',key);
+    }
     await space();
     await page.waitForFunction(()=>avsPlayer.motionSpeed===1);
     assert.equal(await page.textContent('#error'),'');

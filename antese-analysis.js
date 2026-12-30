@@ -175,7 +175,9 @@
       const first = Math.ceil(20 * 1024 / rate), end = Math.min(512, Math.floor(20000 * 1024 / rate));
       this.group.fill(0);
       const full = this.prior.length >= Math.ceil(rate * .04 / 256);
-      const current = full ? this.prior.shift() : new Float64Array(513);
+      const prior = this.prior;
+      const current = full ? prior.shift() : new Float64Array(513);
+      const priorCount = prior.length;
       let delta = 0, power = 0;
       for (let k = first; k <= end; k++) {
         power += this.powers[k];
@@ -183,13 +185,13 @@
         // A short peak hold rejects amplitude ripple from bass cycles that
         // span more than the Hann window. A lower value can re-arm a bin.
         let ref = current[k];
-        for (const spectrum of this.prior) ref = Math.max(ref, spectrum[k]);
+        for (let i = 0; i < priorCount; i++) ref = Math.max(ref, prior[i][k]);
         const rise = Math.max(0, amplitude - ref);
         current[k] = amplitude;
         this.group[register(k * rate / 1024)] += rise * rise;
         delta += rise * rise;
       }
-      this.prior.push(current);
+      prior.push(current);
       if (!full) {
         this.power = power;
         return;
@@ -404,7 +406,7 @@
       let peakHz = null;
       let peakPower = 0;
       let fullPower = 0;
-      for (const value of powers) fullPower += value;
+      for (let bin = 0; bin < powers.length; bin++) fullPower += powers[bin];
       for (let bin = firstBin; bin <= lastBin; bin++) {
         const hz = bin * binHz;
         const value = powers[bin];

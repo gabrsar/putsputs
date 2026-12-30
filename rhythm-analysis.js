@@ -1,6 +1,31 @@
 // Causal rhythm analysis: no future audio, network, packages or instrument separation.
 (() => {
  const clamp=(v,lo=0,hi=1)=>Math.max(lo,Math.min(hi,Number.isFinite(v)?v:0));
+ const regionEdges=Array.from({length:25},(_,i)=>25*Math.pow(800,i/24));
+ // Most of the 24 regions intersect only one or two input bands. Keep the
+ // original summation order, including disabled bands in the denominator.
+ function regionMap(groups,previous){
+  if(previous?.bounds.length===groups.length*2){
+   let i=0;
+   while(i<groups.length&&groups[i].low===previous.bounds[i*2]&&
+         groups[i].high===previous.bounds[i*2+1])i++;
+   if(i===groups.length)return previous;
+  }
+  // Sliders and pasted presets can edit edges without a layout revision.
+  const bounds=groups.flatMap(g=>[g.low,g.high]);
+  const regions=[];
+  for(let i=0;i<24;i++){
+   const lo=regionEdges[i],hi=regionEdges[i+1],indices=[],weights=[];
+   let total=0;
+   for(let j=0;j<groups.length;j++){
+    const w=Math.max(0,Math.min(hi,groups[j].high)-Math.max(lo,groups[j].low));
+    total+=w;
+    if(w>0){indices.push(j);weights.push(w);}
+   }
+   regions.push({indices,weights,total});
+  }
+  return {bounds,regions};
+ }
  class RollingRhythm {
   constructor(){this.reset();}
   reset(){
@@ -22,8 +47,28 @@
    }
    const best=Math.max(...correlations.map(v=>v.score));
    // Prefer the shortest genuine periodicity over its half-tempo harmonic.
-   const candidate=correlations.find(v=>v.score>=Math.max(.24,best-.035));
+   let candidate=correlations.find(v=>v.score>=Math.max(.24,best-.035));
    if(!candidate)return;
+   // Identical short attacks can occupy alternating one and two buckets,
+   // giving their double period a higher correlation. Only choose the
+   // faster pulse if its own correlation and isolated accents agree.
+   if(candidate.lag>=20){
+    const pulse=correlations[Math.round(candidate.lag/2)-10];
+    if(pulse.score>=.5){
+     let prev=-1,peaks=0,strongest=0,weakest=Infinity;
+     for(let i=0;i<n;i++){
+      if(values[i]<=.08)continue;
+      const start=i;
+      let peak=values[i];
+      while(i+1<n&&values[i+1]>.08)peak=Math.max(peak,values[++i]);
+      if(!start||i===n-1)continue;
+      if(i-start>2||prev>=0&&Math.abs(start-prev-candidate.lag/2)>1.1){peaks=0;break;}
+      strongest=Math.max(strongest,peak);weakest=Math.min(weakest,peak);
+      prev=start;peaks++;
+     }
+     if(peaks>=6&&weakest>=.8*strongest)candidate=pulse;
+    }
+   }
    const index=candidate.lag-10,prev=correlations[index-1]?.score??candidate.score,next=correlations[index+1]?.score??candidate.score;
    const denominator=prev-2*candidate.score+next;
    const offset=denominator<-.0001?clamp(.5*(prev-next)/denominator,-.5,.5):0;
@@ -39,19 +84,29 @@
    const time=Number(a.time)||0,revision=a.features?.revision;
    if(this.lastTime!==null&&(time<this.lastTime||time-this.lastTime>1||revision!==this.revision))this.reset();
    this.revision=revision;
-   const dt=this.lastTime===null?Math.min(.1,Math.max(0,a.dt||0)):clamp(time-this.lastTime,0,.1);
+   const elapsed=this.lastTime===null?0:time-this.lastTime;
+   const dt=this.lastTime===null?Math.min(.1,Math.max(0,a.dt||0)):clamp(elapsed,0,.1);
+   // The analyser caps dt at 100 ms for smoothing. When a frame stalls,
+   // the playing source keeps time. A restarted clock uses a nominal dt.
+   const phaseDt=dt===.1&&a.dt===.1&&elapsed<=.5?elapsed:dt;
    if(this.lastTime===time)return this.state;
    this.lastTime=time;
    const groups=Object.values(a.groups||{});
+   if(groups.length)this.mix=regionMap(groups,this.mix);
    // Reuse both sides of the spectral difference. The previous vector stays
    // intact until every region in the new sample has been measured.
    const vector=this.spare??new Float64Array(24);
    let power=0;
    for(let region=0;region<24;region++){
-    const lo=25*Math.pow(800,region/24),hi=25*Math.pow(800,(region+1)/24);
+    const lo=regionEdges[region],hi=regionEdges[region+1];
     let sum=0,weight=0;
     if(groups.length){
-     for(const g of groups){const w=Math.max(0,Math.min(hi,g.high)-Math.max(lo,g.low));weight+=w;if(g.enabled)sum+=clamp(g.level??g.energy)*w;}
+     const {indices,weights,total}=this.mix.regions[region];
+     weight=total;
+     for(let i=0;i<indices.length;i++){
+      const g=groups[indices[i]];
+      if(g.enabled)sum+=clamp(g.level??g.energy)*weights[i];
+     }
     }else{
      const fft=a.spectrum||[],binHz=a.binHz||23.4375;
      for(let bin=Math.ceil(lo/binHz);bin<Math.min(fft.length,Math.ceil(hi/binHz));bin++){sum+=clamp(fft[bin]);weight++;}
@@ -96,7 +151,7 @@
    // Phase lock follows measured attacks on the unscaled clock. Reject offbeats.
    if(state.bpm>0&&state.confidence>.4){
     const period=60/state.bpm;
-    let phase=(state.beatPhase+dt/period)%1;
+    let phase=(state.beatPhase+phaseDt/period)%1;
     if(flux>.08&&time-this.lastAccent>period*.55){
      const error=phase>.5?phase-1:phase;
      if(time-this.lastAccent>period*2.5){
