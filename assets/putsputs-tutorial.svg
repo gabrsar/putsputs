@@ -1,0 +1,69 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg
+   width="192"
+   height="192"
+   viewBox="0 0 192 192"
+   version="1.1"
+   id="svg1"
+   sodipodi:docname="putsputs-tutorial.svg"
+   inkscape:export-filename="putsputs-tutorial-512.png"
+   inkscape:export-xdpi="256"
+   inkscape:export-ydpi="256"
+   inkscape:version="1.4.4 (dcaf3e7, 2026-05-05)"
+   xmlns:inkscape="http://www.inkscape.org/namespaces/inkscape"
+   xmlns:sodipodi="http://sodipodi.sourceforge.net/DTD/sodipodi-0.dtd"
+   xmlns="http://www.w3.org/2000/svg"
+   xmlns:svg="http://www.w3.org/2000/svg">
+  <defs
+     id="defs1" />
+  <sodipodi:namedview
+     id="namedview1"
+     pagecolor="#ffffff"
+     bordercolor="#000000"
+     borderopacity="0.25"
+     inkscape:showpageshadow="2"
+     inkscape:pageopacity="0.0"
+     inkscape:pagecheckerboard="0"
+     inkscape:deskcolor="#d1d1d1"
+     inkscape:zoom="3.546875"
+     inkscape:cx="95.859031"
+     inkscape:cy="96"
+     inkscape:window-width="1102"
+     inkscape:window-height="856"
+     inkscape:window-x="0"
+     inkscape:window-y="39"
+     inkscape:window-maximized="0"
+     inkscape:current-layer="svg1" />
+  <rect
+     width="192"
+     height="192"
+     fill="#10131d"
+     id="rect1" />
+  <text
+     x="94.169556"
+     y="83.299706"
+     text-anchor="middle"
+     font-family="Arial, sans-serif"
+     font-size="64.1902px"
+     font-weight="900"
+     letter-spacing="-0.075em"
+     fill="#ecfffa"
+     id="text1"
+     style="line-height:0.9;letter-spacing:-4.81427px;stroke-width:1.2838"><tspan
+       sodipodi:role="line"
+       id="tspan2"
+       x="94.169556"
+       y="83.299706"
+       style="stroke-width:1.2838">puts<tspan
+   fill="#81ffe0"
+   id="tspan1"
+   style="line-height:0.9;letter-spacing:-4.81427px;stroke-width:1.2838"></tspan></tspan><tspan
+       sodipodi:role="line"
+       id="tspan3"
+       x="91.762421"
+       y="141.07088"
+       style="stroke-width:1.2838"><tspan
+         fill="#81ffe0"
+         id="tspan4"
+         style="line-height:0.9;letter-spacing:-4.81427px;stroke-width:1.2838">puts</tspan></tspan></text>
+</svg>

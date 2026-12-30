@@ -144,6 +144,8 @@ html[data-intro] .intro-highlight{visibility:visible!important;pointer-events:au
  position:absolute;inset-inline-start:4.2%;top:max(5.8%,env(safe-area-inset-top));
  font:900 clamp(22px,3vw,38px)/1 Arial,sans-serif;letter-spacing:-.075em;color:#ecfffa
 }
+#intro-welcome .intro-mark{line-height:.9}
+#intro-welcome .intro-mark b{display:block}
 #intro-welcome .intro-mark b,#intro-welcome strong{font-weight:900;color:var(--mint)}
 #intro-welcome strong{font-style:italic}
 #intro-question{
