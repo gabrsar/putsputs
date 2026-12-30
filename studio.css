@@ -685,7 +685,13 @@ body[data-theme=day] #library-dialog{
 }
 #library-dialog .dialog-header h2{grid-area:title;font-size:clamp(16px,2.5vw,21px);text-wrap:balance;color:var(--accent)}
 .library-actions{grid-area:close;display:flex;align-items:center;gap:4px}
-.library-actions a{color:var(--accent)}
+.library-actions a,#library-reprise{color:var(--accent)}
+#library-reprise[aria-current=true]{border-color:var(--accent)}
+#library-reprise span{display:none}
+@media(min-width:1100px){
+ #library-reprise{width:auto;font-size:13px;white-space:nowrap}
+ #library-reprise span{display:inline}
+}
 .library-actions .icon-button:hover{background:var(--control-hover)}
 #group-by-style{display:inline-flex;align-items:center;justify-content:center;gap:7px;padding:8px 11px;font-size:13px;white-space:nowrap}
 #group-by-style[aria-pressed=true]{color:var(--well);border-color:var(--accent);background:var(--accent)}
@@ -696,7 +702,7 @@ body[data-theme=day] #library-dialog{
 #panel-explore>.panel-heading,#panel-explore>.preset-navigation,#panel-explore>.shuffle-card{display:none}
 #library-dialog .library-filters{grid-area:filters;grid-template-columns:minmax(0,1fr) minmax(0,208px);gap:8px;justify-content:end}
 #library-dialog .library-filters input,#library-dialog .library-filters select{min-width:0;padding:7px;font-size:12px}
-#library-dialog .search-field{position:relative;color:var(--accent);min-width:0;font-size:22px}
+#library-dialog .search-field{container:library-search / inline-size;position:relative;color:var(--accent);min-width:0;font-size:22px}
 #library-dialog .search-field svg{position:absolute;inset-inline-end:12px;top:50%;transform:translateY(-50%);width:18px;height:18px;pointer-events:none}
 #library-dialog .search-field #preset-search{padding-inline-end:40px}
 #library-dialog .search-field input{padding:10px 12px;font-size:16px}
@@ -903,7 +909,8 @@ body[data-mode=studio]:has(#visual-screen.immersive) .preset-deck {display:none}
 #stage[data-night-paper]::after{
  background:radial-gradient(ellipse at center,transparent 28%,rgb(255 255 255 / 48%) 100%) rgb(255 255 255 / 18%);
 }
-html:not([data-intro]) #stage[data-audio-muted]::after{opacity:1}
+/* Reprise paints interactive text and the play action into the canvas. */
+html:not([data-intro]) body:not([data-reprise-controls]) #stage[data-audio-muted]::after{opacity:1}
 @media(prefers-reduced-motion:no-preference){
  #stage::after{transition:opacity .85s ease-in-out}
 }
@@ -1529,27 +1536,32 @@ html:not([data-intro]) body>#play-panel.side-panel{
 .brand-menu{position:relative;flex:none;pointer-events:auto}
 body.chrome-idle .brand-menu{pointer-events:none}
 .capture-wordmark{--wordmark-size:clamp(12px,4vw,16px)}
-html .app-header #about-toggle.brand,#about-dialog #about-title,.fullscreen-wordmark,.capture-wordmark,#reprise-tools.tutorial-link #reprise-toggle{
+html .app-header #about-toggle.brand,#about-dialog #about-title,.fullscreen-wordmark,.capture-wordmark,#reprise-tools #reprise-brand{
  direction:ltr;
  font:italic 700 var(--wordmark-size,clamp(26px,4vw,46px))/1 Space,sans-serif;
  letter-spacing:-.07em;text-shadow:0 1px 3px #000,0 2px 12px #000c;color:white;
 }
-#about-toggle .brand-wordmark,#about-toggle .brand-word{
+:is(#about-toggle,#reprise-brand) .brand-wordmark,:is(#about-toggle,#reprise-brand) .brand-word{
  display:inline-block;margin:0;color:inherit;font-weight:inherit;letter-spacing:inherit;
 }
 @media(prefers-reduced-motion:no-preference){
- #about-toggle{isolation:isolate}
- #about-toggle::before{
+ :is(#about-toggle,#reprise-brand){isolation:isolate}
+ :is(#about-toggle,#reprise-brand)::before{
   content:'';position:absolute;inset:-35% -22%;z-index:-1;pointer-events:none;
   background:radial-gradient(ellipse,#9dffe2b8 0%,#5cdbff70 34%,transparent 70%);
   opacity:var(--brand-proximity,0);
   transform:scale(calc(.55 + var(--brand-proximity,0) * .95));
   transition:opacity .2s ease-out,transform .25s ease-out;
  }
- #about-toggle[data-near] .brand-wordmark{animation:brand-shiver .23s linear infinite}
- #about-toggle .brand-word{animation:brand-pulse 10s 2s infinite}
+ :is(#about-toggle,#reprise-brand)[data-near] .brand-wordmark{animation:brand-shiver .23s linear infinite}
+ :is(#about-toggle,#reprise-brand) .brand-word{animation:brand-pulse 10s 2s infinite}
  /* Start the second word as the first reaches the end of its pulse (7% of 10s). */
- #about-toggle .brand-word+.brand-word{animation-delay:2.7s}
+ :is(#about-toggle,#reprise-brand) .brand-word+.brand-word{animation-delay:2.7s}
+ /* The smaller mark pulses outward so its two words never collide. */
+ #reprise-brand .brand-word:first-child{transform-origin:right center}
+ #reprise-brand .brand-word:last-child{transform-origin:left center}
+ body:has(#reduce-stage-motion:checked) #reprise-brand :is(.brand-wordmark,.brand-word){animation:none}
+ body:has(#reduce-stage-motion:checked) #reprise-brand::before{display:none}
  body.chrome-idle #about-toggle::before{opacity:0}
  body.chrome-idle #about-toggle :is(.brand-wordmark,.brand-word){animation-play-state:paused}
 
@@ -1705,12 +1717,17 @@ body[data-theme=day] .radio-backdrop{opacity:.44}
  pointer-events:none;filter:drop-shadow(0 4px 8px var(--shadow));
 }
 body:has(#source-panel:not([hidden]),#play-panel[aria-modal=true],.music-volume-popover:not([hidden]),
- .deck-popup:not([hidden]),.model-summary[aria-expanded=true],#quick-editor:popover-open) #analytics-notice{display:none}
+ .deck-popup:not([hidden]),.model-summary[aria-expanded=true],#quick-editor:popover-open){
+ &:not([data-reprise-controls]) #analytics-notice{display:none}
+ /* Keep the idle timer running behind a popover so closing it cannot
+    bring a faded prompt back over the analyzer. */
+ &[data-reprise-controls] #analytics-notice{visibility:hidden!important}
+}
 @media(min-width:760px){
  body:has(#play-panel:not([hidden])) #analytics-notice{inset-inline:16px auto}
 }
 /* Leave the stage clear while idle, without recording a choice. */
-body.chrome-idle #analytics-notice:not(:hover,:focus-within,:has(details[open])){
+body:is(.chrome-idle,[data-reprise-controls]) #analytics-notice:not(:hover,:focus-within,:has(details[open])){
  animation:notice-idle 3s var(--notice-easing,ease-in) forwards;
 }
 @keyframes notice-idle{
@@ -3323,10 +3340,11 @@ body.chrome-idle #visual-screen .preset-deck:has(#model-picker[data-instrument])
 
 #live-quality{padding:8px var(--settings-padding) 4px}
 @media(max-width:670px){
- #library-dialog .dialog-header{grid-template-areas:'filters filters filters close' 'category group shuffle lab';grid-template-columns:minmax(0,1fr) repeat(3,38px);padding:7px;gap:4px}
+ #library-dialog .dialog-header{grid-template-areas:'filters filters group close' 'category shuffle reprise lab';grid-template-columns:minmax(0,1fr) repeat(3,38px);padding:7px;gap:4px}
  #library-dialog .library-actions{display:contents}
  #group-by-style{grid-area:group}
  #session-toggle{grid-area:shuffle}
+ #library-reprise{grid-area:reprise}
  .library-actions a{grid-area:lab}
  #library-close{grid-area:close}
  #library-dialog .library-filters{display:contents}
@@ -3530,10 +3548,11 @@ body[data-reprise-controls] :is(.app-header,.preset-deck,.side-panel,.visual-hea
  transition:opacity .14s ease!important;filter:none!important
 }
 body[data-reprise-controls=hidden] :is(.app-header,.preset-deck,.side-panel,.fullscreen-audio,.fullscreen-wordmark,.unmute-stage){visibility:hidden;transition:none!important}
-/* Reprise uses the full stage below its navigation when the player is closed. */
+/* Leave the center of the toolbar to the title and Help painted on the canvas. */
 body[data-reprise-controls=hidden] #visual-screen #reprise-tools:not([hidden]){
- inset:max(6px,env(safe-area-inset-top),calc(6px + min(1.71vw,2.57vh) - var(--eye-size)/2)) max(1.5vw,10px,env(safe-area-inset-right)) auto auto;
- height:var(--eye-size);width:var(--eye-size);padding:0
+ --wordmark-size:clamp(19px,2.35vw,32px);
+ inset:max(6px,env(safe-area-inset-top)) max(1.8vw,10px,env(safe-area-inset-right)) auto max(1.8vw,10px,env(safe-area-inset-left));
+ height:var(--eye-size);padding:0;direction:ltr
 }
 /* Match the canvas shade, scoped to the active Reprise help toggle. */
 body[data-reprise-controls]:has(#reprise-tools [data-action="help"][aria-pressed="true"])
@@ -3541,14 +3560,15 @@ body[data-reprise-controls]:has(#reprise-tools [data-action="help"][aria-pressed
  opacity:.23!important
 }
 #reprise-tools:not([hidden]){
+ /* Never animate the dock's coordinates. The canvas reads them on the very
+    first frame after toggling, including under the global reduced-motion rule. */
+ transition-property:none;
  position:fixed;inset:auto 0 0;z-index:11;height:var(--reprise-dock);
  padding:0 3.4vw env(safe-area-inset-bottom);display:flex;align-items:center;justify-content:center;gap:10px;
  color:#abc2ca;font-size:13px;pointer-events:none
 }
-body[data-reprise-controls=hidden] #reprise-tools:not([hidden]){
- justify-content:flex-end;align-items:center;padding:0 max(12px,env(safe-area-inset-right)) env(safe-area-inset-bottom) max(12px,env(safe-area-inset-left))
-}
-body[data-reprise-controls=hidden] :is(#reprise-source,#reprise-exit,.eye-slash){display:none}
+body[data-reprise-controls=shown] :is(#reprise-brand,#reprise-play),
+body[data-reprise-controls=hidden] .eye-slash,#reprise-tools #reprise-play[hidden]{display:none}
 #reprise-tools>button{
  display:inline-flex;align-items:center;justify-content:center;gap:8px;min-height:44px;height:auto;
  padding:7px 16px;border:1px solid #537487;border-radius:12px;background:#183141;color:#e8f5fc;
@@ -3556,20 +3576,47 @@ body[data-reprise-controls=hidden] :is(#reprise-source,#reprise-exit,.eye-slash)
  box-shadow:inset 0 1px #ffffff12,0 3px 9px #01080e40
 }
 #reprise-tools>button .icon{flex:none;width:19px;height:19px;stroke-width:2}
-#reprise-tools #reprise-source .icon{color:#a5d2ff}
 #reprise-tools #reprise-toggle{
  flex:none;width:var(--eye-size);height:var(--eye-size);min-height:0;padding:0;background:#203646;color:#f3f8fc;border-color:#8096a7
 }
 #reprise-tools #reprise-toggle .icon{width:22px;height:22px}
-body[data-reprise-controls=hidden] #reprise-tools #reprise-toggle:not(:hover,:focus-visible){
- background:#10212e;color:#d5e4ed;border-color:#435c6d;
- box-shadow:0 0 0 3px #71e5cb0d,0 3px 10px #01080e44
+#reprise-tools #reprise-brand{
+ position:relative;margin-right:auto;flex:none;overflow:visible;min-height:var(--eye-size);padding:0 3px;
+ background:transparent;border:none;box-shadow:none;animation:none
 }
-#reprise-tools #reprise-exit{background:#e3edf4;color:#10212e;border-color:#f3f8fc}
+#reprise-tools #reprise-play{
+ flex:none;width:var(--eye-size);height:var(--eye-size);min-height:0;padding:0;border-radius:50%
+}
+#reprise-tools #reprise-source{color:#a2f5df;background:#10332f;border-color:#417f74}
+#reprise-tools #reprise-source .icon{color:inherit}
+#reprise-tools #reprise-exit{background:transparent;color:#c4d5df;border-color:transparent;box-shadow:none}
 #reprise-tools:dir(rtl) #reprise-exit .icon{transform:scaleX(-1)}
-#reprise-tools #reprise-source:is(:hover,:focus-visible){background:#24495c;border-color:#a5d2ff}
-#reprise-tools #reprise-toggle:is(:hover,:focus-visible){background:#324d63;border-color:#bdd2df}
-#reprise-tools #reprise-exit:is(:hover,:focus-visible){background:#fff;border-color:#fff}
+#reprise-tools #reprise-source:is(:hover,:focus-visible){background:#194b42;border-color:#71e5cb;color:#dcfff7}
+#reprise-tools :is(#reprise-play,#reprise-toggle,#reprise-exit):is(:hover,:focus-visible){background:#243b4a;border-color:#89a6b7;color:white}
+body[data-reprise-controls=hidden] #reprise-tools :is(#reprise-toggle,#reprise-play):not(:hover,:focus-visible){
+ background:#10212e;color:#d5e4ed;border-color:#435c6d;box-shadow:none
+}
+#reprise-tools .reprise-long{display:none}
+@media(min-width:1000px){
+ body[data-reprise-controls=hidden] #reprise-tools .reprise-short{display:none}
+ body[data-reprise-controls=hidden] #reprise-tools .reprise-long{display:inline}
+ body[data-reprise-controls=hidden] #reprise-tools #reprise-toggle{width:auto;padding-inline:12px}
+ body[data-reprise-controls=hidden] #reprise-toggle-label{
+  position:static;clip-path:none;clip:auto;width:auto;height:auto;margin:0;overflow:visible
+ }
+}
+body[data-reprise-controls=shown] #reprise-tools #reprise-toggle{order:1}
+body[data-reprise-controls=hidden] #reprise-tools #reprise-exit{padding-inline:8px}
+@media(max-width:480px){
+ body[data-reprise-controls=hidden] #visual-screen #reprise-tools:not([hidden]){gap:4px}
+ body[data-reprise-controls=hidden] #reprise-tools #reprise-exit{padding-inline:5px}
+}
+@media(max-width:375px){
+ body[data-reprise-controls=hidden] #reprise-tools #reprise-exit .icon{display:none}
+ body[data-reprise-controls=hidden] #reprise-tools #reprise-source .icon{display:none}
+ body[data-reprise-controls=hidden] #reprise-tools #reprise-exit{min-width:40px}
+ body[data-reprise-controls=hidden] #visual-screen #reprise-tools:not([hidden]){--wordmark-size:17px}
+}
 #reprise-tools>button:focus-visible{outline:2px solid #fff;outline-offset:3px}
 #reprise-tools>button:active{filter:brightness(.87)}
 /* A brief invitation, followed by a steady, quieter hover state. */
@@ -3628,7 +3675,7 @@ body[data-reprise-controls=hidden] #reprise-tools #reprise-toggle:not(:hover,:fo
 }
 @media(hover:hover){
  body[data-reprise-controls] :is(#reprise-tools,.app-header,.visual-heading,.preset-deck,.fullscreen-audio)
- :is(button:enabled,select:enabled,input[type=range]:enabled,a[href]):hover:not(:active,[aria-disabled=true]){
+ :is(button:enabled,select:enabled,input[type=range]:enabled,a[href]):hover:not(:active,[aria-disabled=true],#reprise-brand){
   box-shadow:0 0 0 1px #71e5cbba,0 0 5px #71e5cb4d;
   animation:var(--reprise-tool-motion,none)
  }
@@ -3715,14 +3762,25 @@ body[data-reprise-controls=hidden] #reprise-tools #reprise-toggle:not(:hover,:fo
   & #reprise-tools #reprise-toggle{height:42px}
  }
 }
-/* Keep the consent choice and the audio action reachable on the first visit.
-   The plot stays on the physical left in every writing direction. */
-body[data-reprise-controls] #analytics-notice{
- inset-inline:auto;left:max(12px,calc(32vw - 168px));
- top:calc(clamp(74px,16vh,154px) + env(safe-area-inset-top));bottom:auto
+/* Reserve this strip below the analyzer. A visitor can try the demo or a file
+   without the consent prompt covering a chart, in either writing direction. */
+body[data-reprise-controls=hidden] #analytics-notice{
+ inset:auto auto max(6px,env(safe-area-inset-bottom)) 50%;translate:-50% 0;
+ width:min(800px,100% - 20px);grid-template-columns:1fr auto auto;gap:4px 14px;
+ padding:5px 10px 5px 16px;background:#10212ef5;color:#d5e4ed;
+ --ink:#f3f8fc;--edge:#435c6d;--accent:#71e5cb;--well:#07141f;
+ border-color:var(--edge);font-size:13px
 }
-@media(orientation:portrait){
- body[data-reprise-controls] #analytics-notice{left:max(12px,calc(50vw - 168px))}
+body[data-reprise-controls=hidden] #analytics-title{grid-column:auto}
+body[data-reprise-controls=hidden] .analytics-actions button{padding-inline:14px;background:#203646;color:#f3f8fc;border-color:var(--edge)}
+body[data-reprise-controls=hidden] .analytics-actions button:hover{border-color:var(--accent)}
+@media(max-width:519px){
+ body[data-reprise-controls=hidden] #analytics-notice{grid-template-columns:auto 1fr;gap:0 12px;padding:6px 10px}
+ body[data-reprise-controls=hidden] #analytics-title{grid-column:1/-1;text-align:center;margin-bottom:4px}
+}
+@media(min-width:520px) and (max-height:500px){
+ body[data-reprise-controls=hidden] #analytics-notice{font-size:12px;gap:4px 8px;padding:3px 8px}
+ body[data-reprise-controls=hidden] .analytics-actions button{padding-inline:8px;min-height:38px}
 }
 @media(max-width:700px){
  body[data-reprise-controls] #analytics-cookie{top:calc(90px + env(safe-area-inset-top));bottom:auto}
@@ -3836,10 +3894,6 @@ body[data-reprise-controls] #analytics-notice{
  #library-dialog #resume-visual{min-height:44px;font-size:12px}
 }
 @media(max-width:529px){
- #library-dialog .dialog-header{
-  grid-template-areas:'filters group close' 'category shuffle lab';
-  grid-template-columns:minmax(0,1fr) 44px 44px;
- }
  #library-dialog #preset-category{padding-inline-start:6px}
  /* In development the publication filters share a row with the file picker. */
  #library-dialog #panel-explore:has(#release-filter){
@@ -3856,8 +3910,7 @@ body[data-reprise-controls] #analytics-notice{
  }
 }
 @media(max-width:369px){
- #library-dialog .search-field svg,#library-dialog #release-filter svg,#library-dialog #mode-options small{display:none}
- #library-dialog .search-field #preset-search{padding-inline-end:6px}
+ #library-dialog #release-filter svg,#library-dialog #mode-options small{display:none}
  #library-dialog #mode-options b{font-size:12px}
 }
 
@@ -3886,22 +3939,25 @@ body[data-reprise-controls] #analytics-notice{
  #library-dialog #panel-explore .milkdrop-upload:has(#milkdrop-status:not([hidden])){grid-column:1/-1;margin-bottom:5px}
  #library-dialog #release-filter button{padding-inline:3px}
  #library-dialog .dialog-header{
-  grid-template-areas:"search category group shuffle lab close";
-  grid-template-columns:minmax(0,1fr) clamp(160px,35%,202px) repeat(4,44px);
+  grid-template-areas:"search category group shuffle reprise lab close";
+  grid-template-columns:minmax(0,1fr) clamp(106px,100% - 398px,202px) repeat(5,44px);
  }
  #library-dialog .library-filters,#library-dialog .library-actions{display:contents}
  #library-dialog .library-filters .search-field{grid-area:search}
  #library-dialog #preset-category{grid-area:category;width:100%;padding:6px}
  #library-dialog #group-by-style{grid-area:group;padding:0}
  #library-dialog #session-toggle{grid-area:shuffle}
+ #library-dialog #library-reprise{grid-area:reprise}
  #library-dialog .library-actions a{grid-area:lab}
  #library-dialog #library-close{grid-area:close}
 }
 
-@media(pointer:coarse) and (min-width:530px) and (max-width:600px) and (max-height:500px){
+@container library-search (max-width:250px){
+ #library-dialog .search-field #preset-search::placeholder{font-size:clamp(12px,8.3cqi,16px)}
+}
+@container library-search (max-width:220px){
  #library-dialog .search-field svg{display:none}
- #library-dialog .search-field #preset-search{padding-inline-end:6px}
- #library-dialog .search-field #preset-search::placeholder{font-size:13px}
+ #library-dialog .search-field #preset-search{padding-inline:4cqi}
 }
 
 @media(pointer:coarse) and (min-width:530px) and (max-width:1000px) and (max-height:350px){
@@ -4080,11 +4136,3 @@ body:not([data-mode=studio]):has(#audio-info:not([hidden])) #unmute-stage{
 #audio-text-controls:not([hidden]){display:flex;align-items:center;gap:12px;width:fit-content;padding:4px 10px;border-radius:12px;background:rgb(16 18 24 / 82%);color:white;font-size:13px}
 #audio-text-controls label{display:flex;align-items:center;gap:6px;cursor:pointer}
 #audio-text-auto{margin:0;accent-color:var(--accent,#91ffee)}
-
-body[data-reprise-controls=hidden] #visual-screen #reprise-tools.tutorial-link:not([hidden]){
- left:max(1.5vw,10px,env(safe-area-inset-left));right:auto;width:max-content;
- --wordmark-size:clamp(18px,3vw,26px)
-}
-body[data-reprise-controls=hidden] #visual-screen #reprise-tools.tutorial-link #reprise-toggle{
- width:auto;background:transparent;border:0;box-shadow:none;color:white;animation:none
-}

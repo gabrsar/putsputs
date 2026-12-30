@@ -43,10 +43,12 @@
   let displayedPendingStation = null, displayedRadioLabel = '';
   const localPlayer = $('local-player');
   const localPlay = $('local-play');
+  const reprisePlay = $('reprise-play');
   const localProgress = $('local-progress');
   let sampleSession=null, displayedTrackKey;
   const fadeSeconds = .45;
-  const entryFade = 2.5;
+  const repriseLink = preset === 'reprise' && (params.get('reprise-exit') === 'tutorial' || requestedTrack === 'pulso-v11');
+  const entryFade = repriseLink ? .12 : 2.5;
   const repriseActive = () => $('preset').value === 'file:presets/reprise.js';
   const transition = createPauseTransition();
   // Only the controlled player output may be auditioned. Mic and remote
@@ -309,6 +311,13 @@
     const showPause = isPaused && !starting;
     if (document.body.dataset.playbackPaused !== String(showPause)) document.body.dataset.playbackPaused = String(showPause);
 
+    reprisePlay.hidden = !media || (kind !== 'file' && kind !== 'example');
+    if (!reprisePlay.hidden) {
+      const resume = isPaused || isMuted();
+      const label = text(resume ? 'Reproduzir' : 'Pausar');
+      setButton(reprisePlay, resume ? 'play' : 'pause', label);
+      if (reprisePlay.title !== label) reprisePlay.title = label;
+    }
     localPlayer.hidden = kind !== 'file' || !media;
     if (!localPlayer.hidden) {
       const at = time();
@@ -329,7 +338,7 @@
     // sessions, including restored tabs, resume from the stage or audio controls.
     // Keep the normal audio button for the interactive atlas. A second
     // invitation over its plot would also start hover audio during inspection.
-    const inspecting = $('preset').value === 'file:presets/antese.js' && kind === 'preview';
+    const inspecting = (repriseActive() || $('preset').value === 'file:presets/antese.js') && kind === 'preview';
     stageMute.hidden = !showAudioInvite || isPaused || silentVisual() || inspecting ||
       !(offerExample || (kind === 'preview' && canUnmute));
     if(stagePreview&&(stageMute.hidden||paused))stagePreview.release().pause();
@@ -550,6 +559,7 @@
     }
     stagePreview?.release().pause();
     localPlayer.hidden = true;
+    reprisePlay.hidden = true;
     stopSample();
     radioRequest?.abort();
     radioRequest = null;
@@ -804,6 +814,26 @@
     }
   }
 
+  // Reuse the bytes Reprise already fetched for the spectrum. Keep the
+  // element silent until a gesture, and release unused previews on exit.
+  let repriseSample;
+  function prepareReprise(track, bytes, type, signal) {
+    if (!repriseLink || !track?.file || track !== tracks[trackKey] ||
+        kind !== 'preview' || starting || signal.aborted) return;
+    const element = new Audio();
+    element.preload = 'auto';
+    element.src = URL.createObjectURL(new Blob([bytes], {type}));
+    repriseSample = {key:trackKey, element};
+    signal.addEventListener('abort', () => {
+      if (repriseSample?.element !== element) return;
+      repriseSample = null;
+      URL.revokeObjectURL(element.src);
+      element.removeAttribute('src');
+      element.load();
+    }, {once:true});
+    element.load();
+  }
+
   function prepareExample(element, key, ticket, introMedia) {
     element.muted = muted;
     element.preload = 'auto';
@@ -846,6 +876,11 @@
       if(introSample?.key===key){
         if(!introSample.element.error)introMedia=introSample.element;
         introSample=null;
+      }
+      if (!introMedia && repriseSample?.key === key && !repriseSample.element.error) {
+        introMedia = repriseSample.element;
+        repriseSample = null;
+        url = introMedia.src; // disconnect() now owns the object URL.
       }
       const element = introMedia || new Audio();
       const initialGain = introMedia && !element.paused ? welcomeBed?.level.gain.value??element.volume : 0;
@@ -1203,19 +1238,27 @@
   async function unmute() {
     if (window.PutsOnboarding?.active && document.documentElement.dataset.intro === 'welcome') return;
     if (starting) return;
-    if (pausedNow()) return toggle();
+    // Listening in Reprise is one action even when a saved session is
+    // both paused and muted. Resume the existing element at its playhead.
+    const listen = repriseActive() && (kind === 'preview' || kind === 'example' || kind === 'file');
+    if (pausedNow() && !listen) return toggle();
     if (!hasPlayerAudio()) return;
-    if (!isMuted()) return;
+    if (!isMuted() && !pausedNow()) return;
     const fromStage = document.activeElement === stageMute;
     if (volume === 0) volume = lastVolume;
     if (kind === 'preview') {
-      const at=time(),bed=stagePreview?.release();
+      const at=repriseLink && repriseActive() ? 0 : time(),bed=stagePreview?.release();
       if(!volumeChosen&&!window.PutsOnboarding?.active)volume=lastVolume=1;
       await liveExample(trackKey,at,false,1,entryFade,bed);
     } else if (media) {
       const ticket = generation;
       media.muted = false;
       muted = false;
+      if (pausedNow()) {
+        transition.clear();
+        pausedBySpace = false;
+        return playPrepared(true);
+      }
       gain(false, true);
       try {
         await Promise.all([init(), media.paused ? resumeMedia() : undefined]);
@@ -1322,6 +1365,7 @@
   }
 
   localPlay.onclick = toggle;
+  reprisePlay.onclick = () => isMuted() || pausedNow() ? unmute() : toggle();
   $('local-stop').onclick = () => stopLocalPlayback(text('Áudio parado.'));
   localProgress.oninput = () => {
     if (kind !== 'file' || !media || localProgress.disabled) return;
@@ -1427,7 +1471,7 @@
     if (event.type === 'keydown' && (event.repeat || event.ctrlKey || event.metaKey || event.altKey ||
         ['Alt','Control','Meta','Shift'].includes(event.key) || ['Space','KeyM'].includes(event.code))) return;
     if (event.type === 'pointerdown' && (!event.isPrimary || event.button !== 0)) return;
-    if (event.target.closest?.('#music-mute,#local-player,#source-panel,#unmute-stage,#music-prev,#music-next')) return;
+    if (event.target.closest?.('#reprise-tools>button,#music-mute,#local-player,#source-panel,#unmute-stage,#music-prev,#music-next')) return;
     if (standby && !linkedTrack) return followPlayer(false);
     if (standby || resumeState) return playPrepared(true);
     if (kind === 'preview' && !paused && !event.target.closest?.('#track-picker,#fullscreen-track-picker')) unmute();
@@ -1457,7 +1501,7 @@
   });
   stage.addEventListener('pointercancel', () => { pointer = null; });
   window.avsPlayer = {
-    audition, repriseTrack,
+    audition, repriseTrack:requestedTrack==='pulso-v11'?requestedTrack:repriseTrack, prepareReprise,
     get canAudition(){ return mode==='live' && !!transition.input && !!outputGain; },
     onDisconnect, connectSource, toggle, unmute, startPreview: startOpeningPreview, previewSample, previewRadio, stopSample,
     toggleSound, hasSound:key=>layers.has(key),

@@ -111,14 +111,13 @@ const base = 'http://localhost:7777/';
     await page.mouse.move(1100, 520);
     for (const key of ['h','i','k','o']) await page.keyboard.press(key);
     assert.ok(await page.evaluate(() => {
-      const eye = $('reprise-toggle').getBoundingClientRect(), v = state.reprise;
-      const last = v.actions.find(o => o.id === 'stats'), canvas = shaderHost.canvas.getBoundingClientRect();
+      const v = state.reprise, canvas = shaderHost.canvas.getBoundingClientRect();
+      const nav = v.actions.find(o => o.id === 'stats');
+      const controls = ['brand','source','exit','toggle'].map(id => $('reprise-'+id).getBoundingClientRect());
       return $('source-panel').hidden && $('play-panel').hidden && document.querySelector('.preset-deck').inert &&
-        eye.top >= 0 && eye.right <= innerWidth &&
-        canvas.left + (last.x + last.w) * canvas.width / v.width <= eye.left &&
-        Math.abs(canvas.top + (last.y + last.h/2) * canvas.height / v.height - eye.y - eye.height/2) < 4;
-    }), 'the eye shares the navigation row without covering the last tab');
-    assert.ok(await page.isHidden('#reprise-source') && await page.isHidden('#reprise-exit'));
+        controls.every(r => r.width && r.left >= 0 && r.right <= innerWidth && r.top >= 0 &&
+          r.bottom <= canvas.top + nav.y * canvas.height / v.height);
+    }), 'music and exit stay visible above the tabs without opening the full player');
     await page.keyboard.press('l');
     await page.waitForSelector('#library-dialog[open]');
     await page.keyboard.press('Escape');

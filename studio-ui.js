@@ -371,24 +371,28 @@
   placeSource();
  });
  document.addEventListener('puts-language-change',()=>requestAnimationFrame(placeSource));
- const brandButton=$('about-toggle');
+ const brandButton=$('about-toggle'),repriseBrand=$('reprise-brand');
+ repriseBrand.append(brandButton.querySelector('.brand-wordmark').cloneNode(true));
  const reduceBrandMotion=matchMedia('(prefers-reduced-motion: reduce)');
- let brandPointer,brandFrame=0;
+ let brandPointer,brandFrame=0,litBrand;
  function updateBrandProximity(){
   brandFrame=0;
-  if(!brandPointer||reduceBrandMotion.matches||header.inert){
-   brandButton.removeAttribute('data-near');
-   brandButton.style.removeProperty('--brand-proximity');
-   return;
+  const active=document.body.dataset.repriseControls==='hidden'?repriseBrand:!header.inert&&brandButton;
+  const target=brandPointer&&!reduceBrandMotion.matches&&active;
+  if(litBrand&&litBrand!==target){
+   litBrand.removeAttribute('data-near');
+   litBrand.style.removeProperty('--brand-proximity');
   }
+  litBrand=target;
+  if(!target)return;
   const {clientX,clientY}=brandPointer;
-  const {left,right,top,bottom}=brandButton.getBoundingClientRect();
+  const {left,right,top,bottom}=target.getBoundingClientRect();
   const dx=Math.max(left-clientX,clientX-right,0);
   const dy=Math.max(top-clientY,clientY-bottom,0);
   const proximity=Math.max(0,1-Math.hypot(dx,dy)/128);
   const intensity=proximity*proximity*(3-2*proximity);
-  brandButton.style.setProperty('--brand-proximity',intensity);
-  brandButton.toggleAttribute('data-near',intensity>0);
+  target.style.setProperty('--brand-proximity',intensity);
+  target.toggleAttribute('data-near',intensity>0);
  }
  function queueBrandProximity(){
   if(!brandFrame)brandFrame=requestAnimationFrame(updateBrandProximity);
@@ -1447,6 +1451,15 @@
   $('session-toggle').setAttribute('aria-expanded',String(!panel.hidden));
   focusSearch();
  };
+ const reprisePreset='file:presets/reprise.js';
+ $('library-reprise').onclick=()=>{
+  if($('preset').value!==reprisePreset){
+   // Match a recent visual selected from outside the current collection.
+   if(!library.allows(reprisePreset))changeMode('all');
+   library.load(reprisePreset,{selectionKind:'manual',randomizeLook:false});
+  }
+  $('library-dialog').close('selected');
+ };
  $('library-close').onclick=()=>$('library-dialog').close();
  $('library-dialog').addEventListener('close',()=>{
   if($('library-dialog').open)return;
@@ -2425,6 +2438,7 @@
   if($('library-dialog').open)syncLibrarySelection(selected.value);
  }
  function syncLibrarySelection(value){
+  $('library-reprise').setAttribute('aria-current',String(value===reprisePreset));
   const model=groupByStyle.ariaPressed==='false'?PresetSettings.galleryVariant:null;
   for(const card of $('preset-cards').children){
    const sameMandala=groupByStyle.ariaPressed==='true'&&library.mandalas.has(value)&&library.mandalas.has(card.dataset.preset);

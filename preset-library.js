@@ -826,7 +826,7 @@
     select.value=value;
     select.dispatchEvent(new CustomEvent('change',{bubbles:true,detail}));
   }
-  function step(direction,firstVariant=false){
+  function step(direction,firstVariant=false,fallback){
     if(direction<0){
       while(previousVisuals.length){
         const backTo=previousVisuals.at(-1);
@@ -835,6 +835,8 @@
         if(findEntry(backTo.value))return load(backTo.value,{backTo,selectionKind:'manual'});
         previousVisuals.pop(); // Local preset removed since it was shown.
       }
+      // A direct link has no previous visual. Stay in this player so local audio survives.
+      if(fallback&&fallback!==select.value&&inDeck(fallback))return load(fallback,{selectionKind:'manual',randomizeLook:false});
     }
     const eligible=library.map(entryValue).filter(inDeck);
     if(!eligible.length)return;

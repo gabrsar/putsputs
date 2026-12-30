@@ -356,7 +356,12 @@ async function saveLocalFiles(files,tracks){
 }
 function importLocalFiles(files,save){
  const selected=Array.from(files).filter(isAudioFile).sort((a,b)=>(a.webkitRelativePath||a.name).localeCompare(b.webkitRelativePath||b.name,undefined,{numeric:true}));
- if(!selected.length){$('audio-list-status').textContent='Nenhum arquivo de áudio encontrado.';return;}
+ if(!selected.length){
+  const error='Nenhum arquivo de áudio encontrado.';
+  $('audio-list-status').textContent=error;
+  if(files.length&&document.body.dataset.repriseControls==='hidden')message(error,'error');
+  return;
+ }
  const tracks=selected.map(file=>({file,name:file.name,path:file.webkitRelativePath}));
  localMusic=temporaryMusic=tracks;
  renderLocalMusic($('local-track-list'),tracks);
@@ -365,7 +370,12 @@ function importLocalFiles(files,save){
  if(save)saveLocalFiles(selected,tracks);
 }
 $('file').onclick=()=>$('upload').click();$('folder').onclick=()=>$('upload-folder').click();
-for(const id of ['upload','upload-folder'])$(id).onchange=e=>{importLocalFiles(e.target.files,$('save-local-music').checked);e.target.value='';};
+for(const id of ['upload','upload-folder'])$(id).onchange=e=>{
+ // The compact analyzer offers temporary playback, with no storage checkbox.
+ const save=document.body.dataset.repriseControls!=='hidden'&&$('save-local-music').checked;
+ importLocalFiles(e.target.files,save);
+ e.target.value='';
+};
 // The stage accepts music and presets. The gallery also accepts MilkDrop files.
 const dropHint=document.createElement('div');
 dropHint.id='music-drop';dropHint.hidden=true;

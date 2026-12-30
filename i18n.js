@@ -18,6 +18,9 @@ Navegação de Por Dentro do Som|Inside Sound navigation|声音内部导航|ध�
 Abra os controles para pausar, ajustar o volume ou trocar de visual.|Show the controls to pause, adjust the volume or switch visuals.|展开控件可暂停、调节音量或切换画面。|रोकने, आवाज़ घटाने-बढ़ाने या दृश्य बदलने के लिए कंट्रोल खोलें।|Abre los controles para pausar, ajustar el volumen o cambiar de visual.|أظهر أدوات التحكم للإيقاف المؤقت أو ضبط الصوت أو تغيير المشهد.
 Mostrar controles|Show controls|显示控件|कंट्रोल दिखाएँ|Ver controles|إظهار الأدوات
 Ocultar controles|Hide controls|隐藏控件|कंट्रोल छिपाएँ|Ocultar controles|إخفاء الأدوات
+Sair para o visualizador|Exit to visualizer|退出并打开可视化工具|विज़ुअलाइज़र पर लौटें|Salir al visualizador|خروج إلى عارض المؤثرات
+Sair|Exit|退出|बाहर जाएँ|Salir|خروج
+Ir para o visualizador|Go to the visualizer|前往可视化工具|विज़ुअलाइज़र पर जाएँ|Ir al visualizador|انتقل إلى عارض المؤثرات
 Sair de Por Dentro do Som|Exit Inside Sound|退出声音内部|ध्वनि के भीतर से बाहर|Salir de Dentro del sonido|مغادرة داخل الصوت
 Voltar ao visual anterior ou escolher outro|Return to the previous visual or choose another|返回上一个画面或另选画面|पिछले दृश्य पर लौटें या दूसरा चुनें|Volver al visual anterior o elegir otro|ارجع للمشهد السابق أو اختر غيره
 Mostrar ou ocultar os controles de Por Dentro do Som|Show or hide Inside Sound controls|显示或隐藏声音内部控件|ध्वनि के भीतर के कंट्रोल दिखाएँ या छिपाएँ|Mostrar u ocultar los controles de Dentro del sonido|إظهار أدوات داخل الصوت أو إخفاؤها

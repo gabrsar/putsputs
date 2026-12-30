@@ -7,25 +7,27 @@
  const repriseTools=document.getElementById('reprise-tools'),toggle=document.getElementById('reprise-toggle');
  const linkParams=()=>window.PutsLinkCode?.read().searchParams??new URLSearchParams(location.search);
  const tutorialLink=linkParams().get('reprise-exit')==='tutorial';
- if(tutorialLink){
-  repriseTools.classList.add('tutorial-link');
-  toggle.replaceChildren('putsputs');
-  toggle.removeAttribute('aria-controls');
- }
+ const brand=document.getElementById('reprise-brand'),source=document.getElementById('reprise-source');
+ if(tutorialLink)repriseTools.classList.add('tutorial-link');
+ brand.addEventListener('click',()=>{
+  if(tutorialLink)location.assign('?intro=1');
+  else document.getElementById('about-toggle').click();
+ });
  let reprise=false;
  function renderControls(){
   const mode=manuallyHidden?'hidden':'shown';
   body.dataset.repriseControls=mode;
+  const t=key=>window.PutsI18n?.t(key)??key;
   if(tutorialLink){
-   const label=window.PutsI18n?.t('Começar tutorial')??'Começar tutorial';
-   toggle.removeAttribute('aria-expanded');
-   toggle.title=label;
-   toggle.setAttribute('aria-label','putsputs — '+label);
-   return;
+   brand.title=t('Começar tutorial');
+   brand.setAttribute('aria-label','putsputs — '+brand.title);
   }
+  document.getElementById('reprise-source-label').textContent=t(manuallyHidden?'Sua música':'Fontes');
+  source.title=t(manuallyHidden?'Escolher arquivos de música':'Escolher fonte de áudio');
+  source.setAttribute('aria-controls',manuallyHidden?'upload':'source-panel');
   toggle.setAttribute('aria-expanded',String(!manuallyHidden));
   const label=manuallyHidden?'Mostrar controles':'Ocultar controles';
-  toggle.title=document.getElementById('reprise-toggle-label').textContent=window.PutsI18n?.t(label)??label;
+  toggle.title=document.getElementById('reprise-toggle-label').textContent=t(label);
  }
  document.addEventListener('puts-language-change',()=>{if(reprise)renderControls();});
  const pin=document.getElementById('pin-ui');let pinned=false;
@@ -144,17 +146,17 @@
   if(reprise)window.PutsRepriseAnalytics?.controls(manuallyHidden);
  }
  hideButton.addEventListener('click',toggleControls);
- toggle?.addEventListener('click',tutorialLink?()=>location.assign('?intro=1'):toggleControls);
- document.getElementById('reprise-source')?.addEventListener('click',()=>{
-  // Reuse the player's picker, including its focus return and fullscreen anchor.
-  if(manuallyHidden)return;
+ toggle?.addEventListener('click',toggleControls);
+ source.addEventListener('click',()=>{
+  if(manuallyHidden)return document.getElementById('upload').click();
+  // Expanded mode also offers the other sources and saved tracks.
   const full=document.getElementById('fullscreen-track-picker');
   const trigger=full?.getClientRects().length?full:document.getElementById('track-picker');
   trigger?.click();
  });
  document.getElementById('reprise-exit')?.addEventListener('click',()=>{
   const preset=document.getElementById('preset'),current=preset.value;
-  window.presetLibrary.step(-1);
+  window.presetLibrary.step(-1,false,'file:presets/terrain-history.js');
   if(preset.value===current)document.getElementById('library-toggle').click();
  });
  // This interactive visual uses the whole stage as a control surface.

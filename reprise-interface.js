@@ -663,7 +663,7 @@ Deslize para comparar|Slide to compare|滑动以比较|तुलना के �
   const light=hoverLight(canvas);
   const root=document.createElement('div'),live=document.createElement('span');
   root.dataset.i18nIgnore='';root.className='reprise-access';root.setAttribute('role','group');
-  live.setAttribute('role','status');live.setAttribute('aria-atomic','true');root.append(live);host.prepend(root);
+  live.setAttribute('role','status');live.setAttribute('aria-atomic','true');root.append(live);host.append(root);
   const nodes=new Map(),prior=canvas.getAttribute('aria-label');
   let status='',lastKey='',lastUpdate=0;
   function focus(id){

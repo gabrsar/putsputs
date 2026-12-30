@@ -44,11 +44,16 @@ function clock(t,decimal=false){
 function source(){
  const media=player?.sequenceTrack;
  if(media){
-  const url=new URL(media.currentSrc||media.src,location.href);
+  const file=player.audioKind==='example'&&player.currentTrack?.file;
+  const url=new URL(file||media.currentSrc||media.src,location.href);
   if(url.protocol==='blob:'||url.origin===location.origin&&url.pathname.startsWith('/assets/audio/'))
    return {id:media,url:url.href,media,label:'ARQUIVO'};
  }
- if((a.audioMode==='demo'||a.audioMode==='preview')&&!player?.currentTrack){
+ // A rejected file or a completed queue leaves no live PCM to wait for.
+ // Only recover after a source was actually present. Initial silence belongs
+ // to the opening player, which also prepares the buffered example.
+ const stopped=v.url&&a.audioMode==='silence'&&player?.audioKind==='none'&&!window.remoteAudio?.waitingForHost;
+ if((stopped||a.audioMode==='demo'||a.audioMode==='preview')&&!player?.currentTrack){
   // Opening Reprise from the silent visualizer uses the same example
   // as a direct link, without switching the player's current source.
   const track=window.PutsTracks[player.repriseTrack];
@@ -86,7 +91,7 @@ function clear(v){
 function start(v,src){
  // Preview and playback share decoded samples. An identity change alone
  // must not blank the stage or lose the selected point when sound starts.
- if(v.url&&src.url===v.url&&v.profile?.duration&&!v.unsubscribe){
+ if(v.url&&src.url===v.url&&v.abort&&!v.unsubscribe){
   Object.assign(v,src,{media:src.media});
   v.dirty=true;
   return;
@@ -143,6 +148,7 @@ function start(v,src){
    if(!res.ok||+res.headers.get('Content-Length')>100e6)throw Error('Unavailable');
    const bytes=await res.arrayBuffer();
    if(abort.signal.aborted)return;
+   if(!src.media)player.prepareReprise?.(src.id,bytes,res.headers.get('Content-Type')||'',abort.signal);
    v.format=RepriseFormat.read(bytes);
    const audio=await new OfflineAudioContext(1,1,48000).decodeAudioData(bytes);
    if(abort.signal.aborted)return;
@@ -411,6 +417,12 @@ if(!s.reprise){
  if(!thumb)v.access=ui.access(v,p.canvas);
  document.fonts?.addEventListener('loadingdone',()=>{v.paragraphs=null;v.dirty=true;},opts);
  document.addEventListener('puts-language-change',()=>{v.dirty=true;v.caption=null;},opts);
+ // Closing the library can fire pointerenter over a chapter without a
+ // mouse move. Wait for the user before showing a hint or auditioning a band.
+ if(!thumb&&p.canvas?.addEventListener){
+  v.waitForPointer=true;
+  p.canvas.addEventListener('pointermove',()=>{v.waitForPointer=false;},{...opts,once:true});
+ }
  p.canvas?.addEventListener?.('pointercancel',release,opts);
  window.addEventListener('blur',release,opts);
  document.addEventListener('puts-playback-toggle',()=>{
@@ -455,7 +467,9 @@ if(q&&v.rangeRate!==q.rate){
 const input=a.pausedRedraw?v.input:a,accessKey=v.accessKey,pressed=k=>accessKey===k||!!input?.keyboard?.pressed(k);
 v.accessKey=null;
 if(input?.mouse)v.pointer={...input.mouse,clicked:false,released:false,moved:false};
-const mouse=input?.mouse||v.pointer||{},touch=mouse.pointerType==='touch';
+const pointer=input?.mouse||v.pointer||{},touch=pointer.pointerType==='touch';
+if(pointer.clicked||pointer.pressed||pointer.wheel)v.waitForPointer=false;
+const mouse=v.waitForPointer&&pointer.inside?{...pointer,inside:false}:pointer;
 if(mouse.moved&&mouse.inside){v.ignoreHover=false;v.keySweep=v.introKey=null;}
 if(v.introKey&&v.introKey.id!==v.focusId)v.introKey=null;
 if(v.keySweep&&v.keySweep.id!==v.focusId)v.keySweep=null;
@@ -512,15 +526,22 @@ function line(x,y,u,t,color,width=1){
 function rect(x,y,w,h,color){ctx.fillStyle=color;ctx.fillRect(x,y,w,h);}
 function button(id,title,x,y,w,run,active=false){
  const primary=id==='playExample'&&v.page==='intro';
- const h=max(27,(primary?35:30)*scale),hot=!touch&&mouse.inside&&mx>=x&&mx<x+w&&abs(my-y)<h/2;
- ctx.beginPath();ctx.roundRect(x,y-h/2,w,h,h/2);ctx.fillStyle=primary?hot?'#ffffff':'#dcecf5':active?'#30465b':hot?'#203646':'#10212e';ctx.fill();
+ const h=primary?playHeight:max(27,30*scale);
+ if(primary){
+  w=min(width,max(224*ratio,244*scale));
+  x=(W-w)/2;
+  y=min(y,bottom-h/2-12*ratio);
+ }
+ const hot=!touch&&mouse.inside&&mx>=x&&mx<x+w&&abs(my-y)<h/2;
+ ctx.beginPath();ctx.roundRect(x,y-h/2,w,h,h/2);ctx.fillStyle=primary?hot?'#abffeb':mint:active?'#30465b':hot?'#203646':'#10212e';ctx.fill();
  ctx.strokeStyle=active?ice:hot?'#bdd2df':'#435c6d';ctx.lineWidth=active?1.45:1;ctx.stroke();
- text(title,x+w/2,y,primary?14:12.5,primary?paper:active||hot?ice:'#d5e4ed','center',w-9,'DM, sans-serif',600,id!=='routeFull');
+ text(title,x+w/2,y,primary?max(17,16*ratio/scale):12.5,primary?paper:active||hot?ice:'#d5e4ed','center',w-9,'DM, sans-serif',600,id!=='routeFull');
  action(id,x,y-h/2,w,h,run);
  const momentary=['playExample','listen','unmute','restore'].includes(id);
  Object.assign(actions.at(-1),{label:title,active:momentary?undefined:active});
 }
 const r=p.canvas?.getBoundingClientRect(),ratio=H/max(1,r?.height||H);
+const playHeight=max(52*ratio,54*scale);
 v.controls=thumb?undefined:document.body.dataset.repriseControls;
 const compact=v.controls==='hidden';
 const tools=v.controls&&document.getElementById('reprise-tools');
@@ -533,23 +554,34 @@ if(!thumb&&!compact){
  top=clamp(((head?.bottom||0)-(r?.top||0))*ratio,0,H*.26);
  bottom-=clamp(((r?.bottom||H)-edge)*ratio,0,H*.46);
 }
-// With the player closed the eye shares the navigation row.
+// The compact row stays available throughout the analysis. Use the actual
+// localized button bounds and wrap the canvas heading on narrow screens.
 if(tools&&!compact)bottom=min(bottom,H-tools.offsetHeight*ratio);
-const eyeRect=compact&&document.getElementById('reprise-toggle')?.getBoundingClientRect();
-const eye=eyeRect&&eyeRect.top>r.top+r.height*.32?
- {top:r.top+6,left:r.right-max(10,r.width*.015)-eyeRect.width,height:eyeRect.height}:eyeRect;
+const logo=compact&&document.getElementById('reprise-brand').getBoundingClientRect();
+const sourceButton=compact&&document.getElementById('reprise-source').getBoundingClientRect();
+if(compact){
+ const notice=document.getElementById('analytics-notice');
+ // The first play target must not move out from under a finger when the notice fades.
+ const firstPlay=v.page==='intro'&&!player?.sequenceTrack&&v.url;
+ if(notice&&!notice.hidden&&(firstPlay||getComputedStyle(notice).visibility==='visible'))
+  bottom-=min(H*.28,(notice.offsetHeight+8)*ratio);
+}
 const height=bottom-top,short=height<330;
 const left=max(10*ratio,min(W*.025,22*scale)),right=W-left,width=right-left;
-const logo=eye&&document.getElementById('reprise-tools').classList.contains('tutorial-link');
-const titleLeft=logo?(eyeRect.right-r.left+12)*ratio:left;
-const headerEnd=eye&&!logo?(eye.left-r.left-8)*ratio:right;
+const startTitle=logo&&(logo.right-r.left+18)*ratio;
+// Keep the space for pause even before playback to avoid moving the tabs.
+const endTitle=sourceButton&&(sourceButton.left-r.left-logo.height-20)*ratio;
+const wrap=compact&&endTitle-startTitle<max(268*scale,178*ratio);
+const titleLeft=compact&&!wrap?startTitle:left;
+const headerEnd=compact&&!wrap?endTitle:right;
 const shortSummary=!portrait&&height<315;
-const inline=!portrait&&headerEnd-titleLeft>=max(855,996*scale);
-const navH=max(28,min(35*scale,height*.09)),navRows=portrait?2:1;
+const inline=!compact&&!portrait&&headerEnd-titleLeft>=max(855,996*scale);
+const navH=max(compact&&portrait?min(38*ratio,H*.059):0,28,min(35*scale,height*.09)),navRows=portrait?2:1;
 const rowH=max(28,30*scale,inline?navH:0);
-const header=eye?max((eye.top-r.top+eye.height/2)*ratio,rowH/2+6*ratio):top+rowH/2+6*scale;
+const header=compact?wrap?(logo.bottom-r.top+3)*ratio+rowH/2:
+ (logo.top-r.top+logo.height/2)*ratio:top+rowH/2+6*scale;
 const base=bottom-max(18*ratio,24*scale);
-const navY=inline?header:header+max(rowH,eye?eye.height*ratio:0)/2+navH/2+5*scale;
+const navY=inline?header:header+max(rowH,compact&&!wrap?logo.height*ratio:0)/2+navH/2+5*scale;
 const sky=navY+navH*(navRows-.5)+min(20*scale,height*.055);
 const at=v.id==='demo'&&q?.duration?(a.analysisTime||0)%q.duration:q?.duration?player.playbackTime:q?.end||0;
 const loaded=q?.rows.length>0;
@@ -587,6 +619,8 @@ if(v.insert&&!v.insert.connected){
 }
 const fx=v.fx;
 const canHear=!!player?.canAudition;
+const introPaused=v.page==='intro'&&!!player?.sequenceTrack&&player.isPaused;
+const offerPlay=(!canHear&&v.url)||(canHear&&(player.isMuted||introPaused));
 const changed=()=>fx.echo||fx.lowpass||fx.muffle||fx.phone||!!fx.band||!!fx.rate||!!fx.bits||fx.pitch!=null||fx.room!==0||fx.eq.some(g=>g!==0);
 // Hover is temporary. Keep committed settings independent of the rack
 // so leaving the canvas, changing pages and bypass all restore exactly.
@@ -618,8 +652,10 @@ function resetFx(){
 function enableSound(){
  const track=player?.currentTrack||player?.analysisTrack;
  const key=v.id==='demo'?player.repriseTrack:Object.keys(window.PutsTracks||{}).find(k=>window.PutsTracks[k]===track);
- if(player?.audioKind==='preview'||player?.isMuted&&canHear)player.unmute();
- else if(!canHear&&v.url&&key)player.selectExample(key,at);
+ if(player?.audioKind==='preview'||canHear&&(player.isMuted||introPaused))player.unmute();
+ // A local pointerdown may already have started this track before the
+ // canvas handles the same gesture. Never replace a pending media element.
+ else if(!canHear&&v.url&&key&&!player.sequenceTrack)player.selectExample(key,v.id==='demo'?0:at);
 }
 function stopMonitor(){
  v.speaker=v.speakerHover=v.monitor=v.hoverLane=v.pendingStereo=v.stereoPoint=null;
@@ -1544,8 +1580,8 @@ function tempo(){
  return {bpm:pulse.fixed,phase:pulse.fixed&&pulse.live&&Number.isFinite(r?.beatPhase)?r.beatPhase:null};
 }
 function offerExample(x,y,w,id='playExample'){
- if((canHear||v.url)&&(!canHear||player.isMuted)){
-  const title=!canHear?'▶ Tocar exemplo':'▶ Ativar som';
+ if(offerPlay){
+  const title=introPaused?'▶ Tocar':!canHear?'▶ Tocar exemplo':'▶ Ativar som';
   button(id,!canHear&&w<92*scale?'▶ Tocar':title,x,y,w,enableSound,true);
   actions.at(-1).label=title;
  }
@@ -1913,7 +1949,7 @@ function guide(f,scene){
   }
   line(px(region.lo),base+2,px(region.hi),base+2,bandInk(region),2.5);
   const edges=lens.span<.99&&h>195,keyY=base+max(9,min(h*.066,19*scale));
-  scaleNote(axes('→ '+axisLabel('Hz',frequencyScale),'↑ '+levelScale),x+w/2,keyY,w*(edges?.56:1),'center');
+  if(h>126*ratio)scaleNote(axes('→ '+axisLabel('Hz',frequencyScale),'↑ '+levelScale),x+w/2,keyY,w*(edges?.56:1),'center');
   if(edges){
    const edge=pos=>{
     let l=32,r=16384;
@@ -1924,12 +1960,16 @@ function guide(f,scene){
    text(edge(lens.start+lens.span)+' Hz',right,keyY,10,ice,'right');
   }
   const selected=regions.indexOf(region);
-  const gap=min(h*.15,30*scale),rangeY=max(atY(.59),keyY+max(12,14*scale));
-  strip(['Graves','Médios','Agudos'],x,rangeY,w,selected,selectRange,'range',max(28,2*gap+12*scale));
-  ['Peso do bumbo','Som da voz','Brilho dos pratos'].forEach((hint,j)=>{
+  const gap=min(h*.15,30*scale),floorY=atY(tall?.88:.9);
+  const rangeY=min(max(atY(.59),keyY+max(12,14*scale)),floorY-26*ratio);
+  // On short screens the two control rows take priority over the instrument hints.
+  const hints=gap>18*scale&&floorY-rangeY>gap+max(15*ratio,16*scale);
+  const hitH=min(floorY-rangeY,max(28,32*scale));
+  strip(['Graves','Médios','Agudos'],x,rangeY,w,selected,selectRange,'range',hints?max(28,2*gap+12*scale):hitH);
+  if(hints)['Peso do bumbo','Som da voz','Brilho dos pratos'].forEach((hint,j)=>{
    text(hint,x+w*(j+.5)/3,rangeY+gap,11.5,selected===j?ice:steel,'center',w/3-6,'DM, sans-serif',500,false);
   });
-  strip(['Mostrar sons fracos','Só sons fortes'],x,atY(tall?.88:.9),w,v.floor===78?0:1,id=>{choose(0);v.floor=id?48:78;},'floor');
+  strip(['Mostrar sons fracos','Só sons fortes'],x,floorY,w,v.floor===78?0:1,id=>{choose(0);v.floor=id?48:78;},'floor',hitH);
  }else if(scene===1){
   offerExample(listenX,listenY,listenW);
   const i=f.shares?strongest(f.shares):-1;
@@ -3467,12 +3507,15 @@ v.panel=panel;v.layout=layout;
 if(v.fade&&now-v.fade.start>=220)v.fade=null;
 if(!v.fade&&v.doc)v.doc.outgoing=null;
 const rideOnly=v.page==='route'&&loaded&&v.routeFull;
-const helpW=max(27,30*scale),helpX=titleLeft+min((portrait?194:202)*scale,(right-titleLeft)*(inline?.216:.61));
+const brand=window.PutsI18n?.t('Por Dentro do Som')||'Por Dentro do Som';
+const helpW=max(27,30*scale);
+ctx.font='600 '+max(9,(portrait?19:20)*scale)+'px '+headingFont;
+const headingWidth=ctx.measureText(brand).width+14*scale;
+const helpX=titleLeft+min(compact?headingWidth:(portrait?194:202)*scale,(headerEnd-titleLeft)*(inline?.216:.61));
 const grad=ctx.createRadialGradient(W*.48,H*.48,0,W*.48,H*.48,W*.61);
 grad.addColorStop(0,'#112632');grad.addColorStop(1,paper);
 if(!rideOnly){
  rect(0,0,W,H,grad);
- const brand=window.PutsI18n?.t('Por Dentro do Som')||'Por Dentro do Som';
  text(v.help?'Ajuda':brand,titleLeft,header,portrait?19:20,ice,'left',helpX-titleLeft-9*scale,headingFont,600,false);
  button('help',v.help?'×':'?',helpX,header,helpW,()=>{
   v.help=!v.help;v.guide.pin=null;v.guide.keyboard=false;v.ignoreHover=true;v.introKey=null;
@@ -3491,8 +3534,15 @@ const restore=!shortSummary&&changed()&&(v.page==='anatomy'||opening);
 const actionSpace=shortSummary?min(96,width*.333*.47)+6*scale:restore?112*scale:0;
 const navLeft=inline?sourceLeft:left,navRight=inline?headerEnd-actionSpace:right;
 if(restore)button('restore','Zerar áudio',headerEnd-102*scale,header,102*scale,resetFx);
-if(!rideOnly&&!inline&&!portrait&&!shortSummary&&(v.url||loaded))
- text(name,sourceLeft,header,11,steel,'left',headerEnd-sourceLeft-(restore?112*scale:0),mono,600,false);
+if(!rideOnly&&!inline&&(!portrait||compact)&&!shortSummary&&(v.url||loaded)){
+ const space=headerEnd-sourceLeft-(restore?112*scale:0);
+ if(space>48*scale){
+  const file=player?.audioKind==='local'&&document.getElementById('track-title').textContent;
+  const limit=Math.floor(space/(max(10*ratio,11*scale)*.62));
+  const label=file&&file.length>limit?file.slice(0,limit-1)+'…':file||name;
+  text(label,sourceLeft,header,max(10*ratio/scale,11),steel,'left',space,mono,600,false);
+ }
+}
 const currentTab=()=>tabs.findIndex(([id,,scene])=>v.page==='anatomy'?scene===(v.doc?.scene??v.initialScene):v.page===id);
 const navIndex=currentTab(),weights=[1.56,1.04,.85,.72,.99,.65,1.55,.86,1.04];
 const tabLight=highlight('tabs',navIndex,tabs.length);
@@ -3511,7 +3561,7 @@ if(!rideOnly)for(let j=0;j<tabs.length;j++){
   rect(x+w*.5-half,y+navH*.5-2.5*scale,half*2,2*scale,ice);
   ctx.restore();
  }
- text(title,x+w*.5,y,portrait?12:13,selected||hot?ice:'#b4cbd2','center',w-8,undefined,selected?650:500,v.help||hot,({intro:'shader',info:'rate',route:'route'})[id]);
+ text(title,x+w*.5,y,compact?max(portrait?12:13,12*ratio/scale):portrait?12:13,selected||hot?ice:'#b4cbd2','center',w-8,undefined,selected?650:500,v.help||hot,({intro:'shader',info:'rate',route:'route'})[id]);
  action(id,x,y-navH/2,w,navH,()=>activateTab(id,scene));
  Object.assign(actions.at(-1),{label:title,active:selected,radius:min(7*scale,navH*.22),
   mark:{x:x+1,y:y-navH/2,w:w-2,h:navH-2}});
@@ -3635,11 +3685,10 @@ function fftLink(x,y,xx,yy,co,focus,mute,phase){
  ctx.restore();
 }
 function introduction(f){
- const row=f.rows.at(-1),ready=canHear&&!player.isMuted&&player.isPlaying;
- const showPlay=(!canHear&&v.url)||(canHear&&player.isMuted);
+ // Compute the same play target before and after the first PCM frame.
  const stack=portrait&&height>=340;
  const avail=base-sky,short=avail<217*scale;
- const playRoom=showPlay?min(45*scale,avail*.18):0;
+ const playRoom=offerPlay?playHeight+10*ratio:0;
  const compact=!stack&&width<700*ratio;
  const body=avail-playRoom,w=stack?width:width*(compact?.374:.336);
  const outer=stack?width:width*(compact?.25:.257);
@@ -3651,6 +3700,9 @@ function introduction(f){
  const top=i=>sky+pad+i*dy+titleGap;
  const labelY=i=>top(i)-titleGap;
  const u=x(1),fy=top(1),rx=x(2),ry=top(2),lane=ph/3,baseY=fy+ph;
+ const playY=stack||short?base:min(base,baseY+playHeight/2+max(24*scale,body*.055));
+ if(!f)return offerExample(left,playY,width);
+ const row=f.rows.at(-1),ready=canHear&&!player.isMuted&&player.isPlaying;
  const over=(x,y,w,h)=>mouse.inside&&mx>=x&&mx<x+w&&my>=y&&my<y+h;
  const canPick=canHoverSpeaker&&!overGuide;
  const binAtRidge=(px,py)=>{
@@ -3856,11 +3908,7 @@ function introduction(f){
   if(b)pin(b,'introRidge');
  },(px,py)=>px>=rx&&px<=rx+outer&&py>=ry&&py<=ry+ph&&!!binAtRidge(px,py));
  Object.assign(actions.at(-1),{label:tr('Shader')+' · '+tr('Explorar frequências'),active:v.introPin?.id==='introRidge',cue:'point',ink});
- if(showPlay){
-  const bw=min(width*.68,182*scale);
-  const playY=stack||short?base:min(base,baseY+max(41*scale,body*.086));
-  offerExample((W-bw)/2,playY,bw);
- }
+ if(offerPlay)offerExample(left,playY,width);
  v.readout=band?bandLabel(band)+' · '+tr(audible?'Ouvindo agora':'Energia'):
   [tr('A onda mostra o sinal da música neste instante.'),tr('Transformada rápida de Fourier'),tr('O relevo guarda os últimos cinco segundos do espectro.')].join(' ');
 }
@@ -3884,7 +3932,8 @@ if(routeReady){
   doc.motionTime=doc.still.end;
   if(opening)introduction(doc.still);
   else anatomy(doc.still);
- }else offerExample(left,base,160*scale);
+ }else if(opening)introduction();
+ else offerExample(left,base,160*scale);
 }else if(!thumb&&!frame){
  // Once a decoded frame exists, linked statistics, quality and studio
  // views can render even while the player waits for a playback gesture.
@@ -3892,7 +3941,10 @@ if(routeReady){
  v.readout=failed?v.status:!activeSource&&loaded?tr('Prévia sem som'):tr('Preparando o áudio…');
  text(v.readout,W/2,(sky+base)/2,21,mint,'center',width,headingFont,600,false);
  const bw=min(width*.42,164*scale);
- if(!v.media||canHear)offerExample((W-bw)/2,base,bw);
+ if(!v.media||canHear){
+  if(opening)introduction();
+  else offerExample((W-bw)/2,base,bw);
+ }
 }else{
  if(activeSource)v.activeMedia=v.media;
  if(v.page==='info')info();
