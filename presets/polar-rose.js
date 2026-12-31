@@ -41,7 +41,7 @@ const sampleBand=u=>{
  const at=u*bands.length,left=Math.floor(at),f=at-left;
  return value(left)*(1-f)+value(left+1)*f;
 };
-if(s.roseModel!==model){s.roseModel=model;s.rings=[];s.sparks=[];s.lastRing=-1;}
+if(s.roseModel!==model||t<s.lastRing){s.roseModel=model;s.rings=[];s.sparks=[];s.lastRing=-1;}
 s.roseSerial??=0;
 if(!clean&&!spiral&&t-s.lastRing>(short?.115:.16)){
  s.lastRing=t;
@@ -68,17 +68,35 @@ for(const ring of s.rings){
  }
  g.endShape(p.CLOSE);
 }
+// Closed flowers share the same angular relief across all live rings.
+// Preserve the original order of strokes, including the waveform at the seam.
+const samples=model===0?720:384;
+if(!spiral){
+ const profile=s.liveProfile??=new Float64Array(721*4);
+ for(let j=0;j<=samples;j++){
+  const u=j/samples,angle=u*TAU,k=j*4;
+  profile[k]=Math.cos(angle);profile[k+1]=Math.sin(angle);
+  profile[k+2]=1+Math.cos(angle*5+t*.20)*(.12+low*.20)+Math.sin(angle*9-t*.12)*high*.10+sampleBand(u)*.18;
+  profile[k+3]=closedWave(u)*R*(clean?.019:.06);
+ }
+}
 for(let layerIndex=0;layerIndex<(clean?7:spiral?3:short?10:18);layerIndex++){
  const v=value(layerIndex*3),radius=R*(.035+layerIndex*(clean?.106:.056)),hue=a.elementHue?.(-1-layerIndex)??(175+layerIndex*10+t*.7)%360;
  const pigment=.87+.26*Math.sin(layerIndex*.58+t*.8)*s.saturation;
  g.stroke(hue,55,65+v*35,44+v*140);g.strokeWeight((layerIndex%4===0?1.5:.6)*pigment);g.beginShape();
- const samples=model===0?720:384;
- for(let j=0;j<=samples;j++){
-  const u=j/samples,angle=u*TAU*(spiral?3.5:1)+layerIndex*(spiral?TAU/3:0),frequency=sampleBand(u);
-  const center=spiral?R*(.026+u*.91):radius;
-  const r=center*(1+Math.cos(angle*5+t*.20)*(.12+low*.20)+Math.sin(angle*9-t*.12)*high*.10+frequency*.18)
-    +(spiral?wave(u):closedWave(u))*R*(clean?.019:.06);
-  g.vertex(Math.cos(angle)*r,Math.sin(angle)*r*.86);
+ if(spiral){
+  for(let j=0;j<=samples;j++){
+   const u=j/samples,angle=u*TAU*3.5+layerIndex*TAU/3;
+   const r=R*(.026+u*.91)*(1+Math.cos(angle*5+t*.20)*(.12+low*.20)+Math.sin(angle*9-t*.12)*high*.10+sampleBand(u)*.18)
+     +wave(u)*R*(clean?.019:.06);
+   g.vertex(Math.cos(angle)*r,Math.sin(angle)*r*.86);
+  }
+ }else{
+  const profile=s.liveProfile;
+  for(let j=0;j<=samples;j++){
+   const k=j*4,r=radius*profile[k+2]+profile[k+3];
+   g.vertex(profile[k]*r,profile[k+1]*r*.86);
+  }
  }
  if(spiral)g.endShape();else g.endShape(p.CLOSE);
 }

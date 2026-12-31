@@ -33,20 +33,24 @@ window.PutsPista.draw(p, a, s, {
         const profile = Array.from(v.tone);
         const norm = Math.hypot(...profile) || 1;
         for (let i = 0; i < profile.length; i++) profile[i] /= norm;
-        let nearest, difference = Infinity;
-        for (const family of m.families) {
+        let nearestIndex = -1, difference = Infinity;
+        for (const [index, family] of m.families.entries()) {
           let distance = 0;
           for (let i = 0; i < profile.length; i++) distance += (family.profile[i] - profile[i]) ** 2;
-          if (distance < difference) { nearest = family; difference = distance; }
+          if (distance < difference) {
+            nearestIndex = index;
+            difference = distance;
+          }
         }
-        if (difference > .12) {
-          nearest = { profile, shape: Math.min(1, Math.max(0, v.center * .75 + .25 * v.random())) };
-          if (m.families.length === 6) m.families.shift();
-          m.families.push(nearest);
-        }
+        const known = difference <= .12;
+        // Keep the identity of families that reappear between new timbres.
+        const nearest = known ? m.families.splice(nearestIndex, 1)[0] :
+          { profile, shape: Math.min(1, Math.max(0, v.center * .75 + .25 * v.random())) };
+        if (m.families.length === 6) m.families.shift();
+        m.families.push(nearest);
         m.target = nearest.shape;
         m.amplitude = Math.max(m.amplitude, v.hit, v.energy * .8);
-        const rare = difference > .12 && m.families.length > 1;
+        const rare = !known && m.families.length > 1;
         m.pressure += .19 + .15 * v.energy;
         if (m.hold === 0 && (m.pressure > 1.91 || (rare && m.pressure > 1.36))) {
           m.hold = 2.5;

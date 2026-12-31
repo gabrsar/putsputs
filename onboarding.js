@@ -4,7 +4,7 @@ const seen=document.cookie.split(';').some(p=>p.trim()===cookie+'=done');
 const labId=/^[0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12}$/;
 const labVisit=labId.test(params.get('lab')||'')||labId.test((params.get('preset')||'').replace(/^lab-/,''))&&params.get('preset')?.startsWith('lab-');
 // Shared journeys open directly even on a first visit.
-const sharedTrack=Object.hasOwn(window.PutsTracks||{},params.get('track'));
+const sharedTrack=params.get('track')==='suggested'||Object.hasOwn(window.PutsTracks||{},params.get('track'));
 const sharedJourney=(params.has('preset')&&['1','quick'].includes(params.get('controls')))||params.get('preset')==='reprise'||params.get('preset')==='aurum-vivo'||params.get('preset')==='travessia'||params.get('preset')==='shader-saturn'||
  (params.get('preset')==='vfd'&&(params.has('vfd-model')||params.has('vfd-camera')))||
  (params.get('preset')==='relativistic-odyssey'&&/^(?:[0-9]|1[0-5])$/.test(params.get('odyssey-model')));
@@ -215,11 +215,11 @@ panel.innerHTML=`
   <img id="intro-big-screen" width="768" height="432" decoding="async" fetchpriority="low" alt="">
   <span id="intro-done"></span>
   <span id="intro-mobile-note"></span>
-  <button id="intro-more">${t('Como o som vira imagem?')}</button>
+
  </div>
  <button id="intro-skip" hidden>${t('Pular')}</button>`;
 document.body.append(panel);
-const start=$('intro-start'),guide=$('intro-guide'),done=$('intro-done'),more=$('intro-more');
+const start=$('intro-start'),guide=$('intro-guide'),done=$('intro-done');
 const bigScreen=$('intro-big-screen');
 bigScreen.onerror=()=>{bigScreen.hidden=true;};
 const song=document.querySelector('[data-sample-key="'+alternate+'"]');
@@ -515,7 +515,7 @@ function renderIntro(){
   bigScreen.alt=t('No sofá, dois amigos conversam e uma amiga olha para as ondas de luz do PutsPuts na TV à frente.');
   done.textContent=t('Agora é só curtir.');
   $('intro-mobile-note').textContent=t('Isso é só um gostinho. O PutsPuts brilha mesmo no computador, em tela grande ou num projetor.');
-  more.textContent=t('Como o som vira imagem?');
+
   return;
  }
  const headline=PutsI18n.introHeadline(),emphasis=document.createElement('strong');
@@ -714,7 +714,7 @@ function show(step){
   unmountSourceNotes();
   api.resetSources();
  }
- done.hidden=more.hidden=step!=='done';
+ done.hidden=step!=='done';
  guide.hidden=shade.hidden=step==='listening'||step==='choose';
  $('intro-skip').hidden=step==='listening'||step==='done';
  guide.removeAttribute('style');
@@ -778,9 +778,7 @@ const finalVisual=api.homeVisual;
 function returnHome(){
  presetLibrary.load(finalVisual,{selectionKind:'auto',requestedModel:window.PresetLinks.initialModel});
 }
-let selectedAudio=false,keyboardChoice=false;
-sourceLayout.addEventListener('keydown',()=>{keyboardChoice=true;},true);
-sourceLayout.addEventListener('pointerdown',()=>{keyboardChoice=false;},true);
+let selectedAudio=false;
 // Shared audio feeds the analyser directly, without a playing media element.
 function audioReady(){
  return avsPlayer.isPlaying||(mode==='live'&&stream?.active)||(mode==='remote'&&window.remoteAudio?.connected);
@@ -837,16 +835,6 @@ function finish(skipped=false){
   const dismiss=event=>{if(!guide.contains(event.target))notice.finish()};
   document.addEventListener('click',dismiss,true);
   api.notice=notice;
-  // The final button lives after the main app in tab order. Give keyboard
-  // users a chance to activate it before the ten-second invitation fades.
-  more.onfocus=()=>{
-   if(!more.matches(':focus-visible'))return;
-   more.getAnimations().find(a=>a.animationName==="tutorial-text-enter")?.finish();
-   notice.currentTime=Math.max(350,Math.min(9650,notice.currentTime));
-   notice.pause();
-  };
-  more.onblur=()=>{if(notice.playState==='paused')notice.play();};
-  if(keyboardChoice)more.focus({preventScroll:true});
   notice.onfinish=()=>{
    document.removeEventListener('click',dismiss,true);
    document.removeEventListener('puts-language-change',renderIntro);
@@ -867,12 +855,6 @@ function finish(skipped=false){
 window.addEventListener('resize',point);
 panel.addEventListener('pointerdown',e=>e.stopPropagation());
 $('intro-skip').onclick=()=>finish(true);
-more.onclick=()=>{
- api.notice?.finish();
- panel.remove();
- $('about-toggle').click();
- document.querySelector('[data-about-tab="sound"]').click();
-};
 start.onclick=async()=>{
  start.disabled=true;
  const clickedAt=performance.now();

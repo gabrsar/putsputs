@@ -151,15 +151,16 @@ async function check(browser,locale){
   await page.keyboard.press('Tab');await phase('visual');await press();await phase('music');await press();await phase('choose');
   await page.waitForFunction(()=>document.activeElement?.classList.contains('intro-sample'));
   await press();await phase(undefined);
-  await page.waitForFunction(()=>document.activeElement?.id==='intro-more'&&PutsOnboarding.notice?.playState==='paused');
+  await page.waitForSelector('#intro-done');
   assert.equal(await page.getAttribute('html','lang'),locale);
-  assert.equal(await page.textContent('#intro-more'),await page.evaluate(()=>PutsI18n.t('Como o som vira imagem?')));
+  assert.equal(await page.locator('#intro-more').count(),0);
   await page.evaluate(()=>{
    window.originalTrack=avsPlayer.sequenceTrack;
    window.originalTime=originalTrack.currentTime;
    window.originalVisual=$('preset').value;
   });
-  await press();
+  await page.focus('#about-toggle');await press();
+  await page.focus('[data-about-tab=sound]');await press();
   await page.waitForSelector('#about-dialog[open] [data-about-panel=sound]');
   assert.equal(await page.inputValue('#preset'),await page.evaluate(()=>originalVisual));
   assert.equal((await events('reprise_open')).length,0);

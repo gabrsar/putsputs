@@ -98,13 +98,15 @@ void spiral() {
     // Follow the perimeter from corner to corner. Keep the thread ID
     // independent of camera wrapping so the pen never skips a square.
     float thread = level - (travel - phase);
-    float along = side.x > side.y
-      ? (q.x > 0. ? q.y : -q.y)
-      : (q.y > 0. ? -q.x : q.x);
-    float u = clamp(.5 + .5 * along / scale, 0., 1.);
+    bool vertical = side.x > side.y;
+    float along = vertical ? (q.x > 0. ? q.y : -q.y) : (q.y > 0. ? -q.x : q.x);
+    float edge = vertical ? (q.x > 0. ? 1. : 3.) : (q.y > 0. ? 2. : 0.);
+    float local = clamp(.5 + .5 * along / scale, 0., 1.);
+    // One tip runs around the perimeter. The graphite still bends per side.
+    float u = .25 * (edge + local);
     float age = mod(iThreadTime * 1.48 - thread + 3., 13.);
     vec4 note = inkAt((age-u)/1.48);
-    float ripple = sin(3.14159*u)*sin(6.28318*u*(2.+7.*note.y));
+    float ripple = sin(3.14159*local)*sin(6.28318*local*(2.+7.*note.y));
     float relief = note.x * (pencilSpiralRipple + .012*note.w) * ripple;
     float distance = abs(max(side.x, side.y) - scale*(1.+relief));
     float drawn = smoothstep(-.008, .008, age - u);
@@ -120,7 +122,7 @@ void spiral() {
     line = max(line, coverage);
     float pigment = stroke * drawn * (1. - smoothstep(.0, .64, age - u));
     vec3 tint = mix(vec3(.62,.16,.075), vec3(.04,.32,.33),
-                    mix(.5 + .5 * sin(thread * .47 + clock * .1),note.y,note.x));
+                    mix(.5 + .5 * sin(thread * .47),note.y,note.x));
     if (dynamicColors() && pigment > 0.) tint = .75 * elementColor(thread);
     fresh += pigment * tint;
     wet += pigment;

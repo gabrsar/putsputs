@@ -8,6 +8,8 @@ window.PresetDependencies=(()=>{
  }
  function files(code){
   const names=[];
+  if(/\bPutsAtelier\b/.test(code))names.push('atelier-studio.js','atelier-material.js','atelier-museum.js');
+  if(/\bPutsVoos\b/.test(code))names.push('voos-3d.js');
   if(/\bRepriseFormat\b/.test(code))names.push('reprise-format.js');
   if(/\bRepriseAudio\b/.test(code))names.push('reprise-audio.js');
   if(/\bRepriseRoute\b/.test(code))names.push('reprise-route.js');

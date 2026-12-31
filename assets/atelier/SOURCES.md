@@ -1,0 +1,10 @@
+- 0.webp — https://commons.wikimedia.org/wiki/File:VanGogh-starry_night_ballance1.jpg
+- 1.webp — https://commons.wikimedia.org/wiki/File:Mona_Lisa%2C_by_Leonardo_da_Vinci%2C_from_C2RMF_retouched.jpg
+- 2.webp — https://commons.wikimedia.org/wiki/File:Tsunami_by_hokusai_19th_century.jpg
+- 3.webp — https://commons.wikimedia.org/wiki/File:Edvard_Munch%2C_1893%2C_The_Scream%2C_oil%2C_tempera_and_pastel_on_cardboard%2C_91_x_73_cm%2C_National_Gallery_of_Norway.jpg
+- 4.webp — https://commons.wikimedia.org/wiki/File:Sandro_Botticelli_-_La_nascita_di_Venere_-_Google_Art_Project_-_edited.jpg
+- 5.webp — https://commons.wikimedia.org/wiki/File:1665_Girl_with_a_Pearl_Earring.jpg
+- 6.webp — [Abaporu, Tarsila do Amaral, 1928, Coleção MALBA, 2003.33](https://coleccion.malba.org.ar/Detail/objects/201)
+- 7.webp — https://commons.wikimedia.org/wiki/File:The_Kiss_-_Gustav_Klimt_-_Google_Cultural_Institute.jpg
+- 8.webp — https://commons.wikimedia.org/wiki/File:Michelangelo_-_Creation_of_Adam_%28cropped%29.jpg
+- 9.webp — https://commons.wikimedia.org/wiki/File:Grant_Wood_-_American_Gothic_%281930%29.jpg

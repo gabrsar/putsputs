@@ -60,7 +60,9 @@ vec3 scene06(vec2 p) {
   float a=TAU*(t-.96)/5.19;
   float k=.5-.5*cos(a);
   float swell=smoothstep(.02,.94,k);
-  float sweep=.5-.5*cos(a+.076*mid);
+  // The reflection can arrive ahead of or behind the crest.
+  float lightLead=.37*sin(.38*t)+.23*sin(.83*t+.5);
+  float sweep=.5-.5*cos(a+lightLead+.22*mid);
   float b=sin(a);
   // Project the top and lower edge of a moving sheet. The logarithmic
   // spacing packs grooves into the foreshortened radius along the top.
@@ -105,7 +107,8 @@ vec3 scene06(vec2 p) {
   warm+=vec3(.151,.088,.042)*exp(-sq((v+.18)/.142));
   front=mix(front,warm,lightBox);
   if(dynamicColors())front=elementColor(floor(u+.5))*max(front.r,max(front.g,front.b));
-  front+=vec3(.61,.691,.76)*lobe*spec*(1.+.27*high);
+  float highlight=lobe*spec*(.76+.35*high);
+  front=mix(front,vec3(1.,.92,.69),highlight/(1.+highlight));
   front+=vec3(.095,.038,.012)*exp(-sq((d-.014)/.20));
   front*=1.+low*.25*lightBox;
   front+=vec3(.18,.234,.296)*exp(-sq((z-.014)/.024))*(.8+.33*xr-.45*swell);

@@ -95,6 +95,8 @@ Mau contato — mau-contato.mp3
 Ferrugem elétrica — ferrugem-eletrica.mp3
 Primeiro contato — primeiro-contato.mp3
 O último degrau — o-ultimo-degrau.mp3
+Réquiem em Lã menor — requiem-em-la-menor.mp3
+Fissão em Lã menor — fissao-em-la-menor.mp3
 
 Edvard Grieg — In the Hall of the Mountain King
 Peer Gynt, Suíte nº 1, Op. 46, IV — grieg-mountain-king.mp3
@@ -104,3 +106,6 @@ Redução e execução virtual próprias para o PutsPuts, com andamento e dinâm
 Instrumentos isolados da Versilian Studios Chamber Orchestra 2 Community Edition
 (VSCO 2 CE), CC0. https://versilian-studios.com/vsco-community/
 Nenhum fonograma de terceiros da peça foi utilizado.
+
+Música sugerida · PutsPuts
+As 24 peças instrumentais em assets/audio/score-*.mp3 foram criadas para os respectivos visuais com o Sound da OpenAI. Gravadas em MP3 a partir de originais WAV com ajuste de nível e acabamento das bordas. Os títulos e as correspondências estão em suggested-music.js.

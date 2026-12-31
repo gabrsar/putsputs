@@ -64,6 +64,14 @@
    name:'O último degrau',genre:'Música de câmara',duration:74.99,
    author:'PutsPuts · Sound',file:'./assets/audio/o-ultimo-degrau.mp3'
   },
+  'requiem-em-la-menor':{
+   name:'Réquiem em Lã menor',genre:'Orquestral · eletrônica',duration:90,
+   author:'PutsPuts · Sound',file:'./assets/audio/requiem-em-la-menor.mp3'
+  },
+  'fissao-em-la-menor':{
+   name:'Fissão em Lã menor',genre:'Orquestral · cordas',duration:90,
+   author:'PutsPuts · Sound',file:'./assets/audio/fissao-em-la-menor.mp3'
+  },
   'grieg-mountain-king':{
    name:'Grieg · In the Hall of the Mountain King',genre:'Peer Gynt · Op. 46, IV',duration:144.768979,
    author:'Edvard Grieg · Redução do PutsPuts',

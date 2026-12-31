@@ -262,10 +262,17 @@ function juliaView(c,fit,detail){
  if(model&2)lens.time+=visualDt*(.94+.16*detail);
  const cycle=lens.time/15,index=Math.floor(cycle)%4,t=cycle%1;
  const smooth=value=>{const w=Math.min(1,Math.max(0,value));return w*w*(3-2*w);};
- const fall=smooth((t-.06)/.48)*(1-smooth((t-.6)/.38));
- // When Bungee is switched off mid-dive, pull back before leaving the target.
- const pan=smooth(t/.29)*(1-smooth((t-.75)/.25))*smooth(lens.weight/.3)*(index<2?1:-1);
- return [(index%2?u:x)*pan,(index%2?v:y)*pan,Math.log(fit)+fall*lens.weight*3.14];
+ // Alternate a close inspection and a deeper descent. Give both views
+ // time at the target before returning to the whole Julia set.
+ const deep=index%2===1;
+ const arrival=deep?.58:.46;
+ const fall=smooth((t-.06)/(arrival-.06))*(1-smooth((t-.70)/.28));
+ const depth=deep?3.2:2.8;
+ const progress=fall*lens.weight;
+ // Hold the moving preimage at the centre until the full set is back in view.
+ // The same release applies when Bungee is switched off mid-dive.
+ const pan=smooth(t/.29)*(1-smooth((t-.87)/.13))*smooth(progress/.34)*(index<2?1:-1);
+ return [(deep?u:x)*pan,(deep?v:y)*pan,Math.log(fit)+progress*depth];
 }
 function juliaOrbit(){
  const duet=s.juliaDuet;

@@ -518,7 +518,8 @@ if (!s.shock) {
   if(w!==canvas.width||h!==canvas.height){canvas.width=w;canvas.height=h;}
   gl.viewport(0,0,w,h);
   clock+=dt;
-  listen(a,o);
+  // A redraw of the paused stage is not a new attack.
+  if(dt>0)listen(a,o);
   const flash=advance(a.analysisTime??a.time,dt,a.analysisDt??dt,w/h,a.reducedMotion);
   function use({pr,u}){
    gl.useProgram(pr);

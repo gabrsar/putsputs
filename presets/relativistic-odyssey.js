@@ -2136,7 +2136,7 @@ if(!s.draw){
   if(gl.checkFramebufferStatus(F)!==gl.FRAMEBUFFER_COMPLETE)throw Error('Incomplete visor buffer');
  }
  const touch=globalThis.matchMedia?.('(pointer: coarse)');
- const reducedMotion=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)').matches??false;
+ const reducedPreference=globalThis.matchMedia?.('(prefers-reduced-motion: reduce)');
  let hud,clearTime=0,alertAge=0,alarmPhase=0;
  // The navigation projector draws into a transparent, resolution-independent
  // optical layer. Glass and structural occlusion are applied in the final pass.
@@ -2321,6 +2321,7 @@ if(!s.draw){
   programs??=links.map(program);
   const o=a.presetParams||{},m=o.model??0,tier=Math.round(o.quality??2),q=[.59,.8,1,1.25,1.55][tier];
   const bear=m===plunge&&!o.flightPath;
+  const reducedMotion=!!(a.reducedMotion||reducedPreference?.matches);
   const dt=min(.1,a.analysisDt??a.dt??.016),step=min(.25,a.dt??.016);
   if(model!==m||previousPath!==o.flightPath||restartFall!==(o.restartFall??0)){
    previousPath=o.flightPath;
@@ -2335,8 +2336,12 @@ if(!s.draw){
    passNumber=0;captured=false;closest=1.18;
    for(const front of fronts){front.start=-2;front.level=0;}
    sides.fill(0);travel=0;}
-  if(bear&&!captured&&travel>=1.65+PI+passNumber*tau){
-   nextPass(Math.random());
+  if(step>0&&bear&&!captured&&travel>=1.65+PI+passNumber*tau){
+   // Decide once at apoapsis. Texture generation and frame count
+   // must not change the sequence of skims for a shared seed.
+   let draw=(a.seed??1337)^Math.imul(passNumber+1,0x9e3779b1);
+   draw=Math.imul(draw^(draw>>>16),0x45d9f3b);
+   nextPass(((draw^(draw>>>16))>>>0)/4294967296);
    if(captured){
     travel=0;old=null;previousEye=null;steering=null;
     clearTime=alertAge=0;

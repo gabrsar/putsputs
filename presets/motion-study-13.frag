@@ -18,6 +18,7 @@ uniform vec3 iResolution;
 uniform float iTime;
 uniform sampler2D iAudio;
 uniform vec4 iLook;
+uniform vec4 iStrikes[2]; // age, strength, position, dominant band
 uniform float espessura; // @slider 0.45 2 0.01 1
 uniform float audioAmount; // @slider 0 1 0.01 0.72
 // @choices Arranjo Original | Mercúrio
@@ -124,12 +125,16 @@ vec3 scene13(vec2 p){
     s13Edge(grid,v,s13Point(k+1)-v,float(k),phase,len,nearD,age);
   }
   vec3 result=vec3(beamBackdropR,beamBackdropG,beamBackdropB);
-  float audio=.13*low+.09*mid+.085*band(.36);
+  vec4 strike=iStrikes[0];
+  float attack=audioAmount*strike.y*exp(-6.2*strike.x);
   for(int i=0;i<3;i++){
     vec3 ink=elementColor(float(i),i==1?vec3(beamCoolR,beamCoolG,beamCoolB):vec3(beamWarmR,beamWarmG,beamWarmB),i==1);
     vec3 core=dynamicColors()?mix(ink,vec3(1.),.35):(i==1?vec3(.64,.94,1.):vec3(.8,1.,.49));
     float h=phase[i], f=age[i]/len[i], dist=sqrt(nearD[i]);
     float hot=pow(max(0.,1.-f),1.01);
+    // An attack rides the tip whose register is strongest.
+    float focus=attack*bell(1.27*(strike.w-float(i)));
+    float audio=.13*low+.09*mid+.085*band(.23+.28*float(i));
     float w=espessura*(.012+.044*hot)*(1.+.12*low);
     float fiber=sat(.5+(w-dist)/aa)*min(1.,2.*w/aa);
     float beam=bell(dist/(w*1.95+.035));
@@ -145,11 +150,11 @@ vec3 scene13(vec2 p){
       hazy+=power*exp2(-r2*.097);
       soft+=power*exp2(-r2*1.22);
     }
-    result+=ink*(.104*hazy+.29*soft)*(1.+audio);
+    result+=ink*(.083*hazy+.27*soft)*(1.+.45*audio);
     result+=ink*((beam*.45*hot+.23*hot*exp2(-dist*3.9))*(1.-smoothstep(.28,.50,dist)))*(1.+audio);
     result+=mix(ink*.39,core,hot)*fiber*(.76+audio);
     result+=(dynamicColors()?ink*.51:vec3(.04,.32,.51))*exp2(-dh*1.06);
-    result+=(dynamicColors()?core*1.45:vec3(.64,.98,1.45))*(1.+burst*.42+high*.3)*
+    result+=(dynamicColors()?core*1.45:vec3(.64,.98,1.45))*(1.+burst*.25+.56*focus+high*.18)*
         (.48*exp2(-dh*27.)+.22*exp2(-dh*5.7)+.3*exp2(-dh*129.));
     vec2 food=s13Pose(h-since[i]+18.)-grid;
     float r=length(food);

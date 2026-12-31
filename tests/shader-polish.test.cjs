@@ -331,3 +331,19 @@ test('drift allows frequent small pulses but only one large automatic flare per 
   a.reducedMotion=true;
   assert.ok(hit(74).pulse<=.31);
 });
+
+test('drift eases the camera control, freezes with the clock and forgets it on rewind',()=>{
+  const {a,draw,state,uniforms}=fixture('nebula-drift');
+  a.presetParams={camera:1};
+  draw();
+  a.presetParams.camera=0;
+  draw();
+  const gain=state.cameraGain;
+  assert.ok(gain>0 && gain<1);
+  a.analysisDt=0;
+  draw();
+  assert.equal(state.cameraGain,gain);
+  a.time=0;
+  draw();
+  assert.deepEqual(uniforms.iLens,[0,1]);
+});

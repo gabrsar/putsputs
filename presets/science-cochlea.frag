@@ -50,10 +50,13 @@ void main(){
     for(int i=-1;i<=1;i++){
         float u=floor(level-turn+.5)+turn+float(i);
         float x=clamp(u/voltas,0.,1.);
-        float energy=textureLod(iAudio,vec2(.006+.96*x*x,.5),0.).r;
-        float past=textureLod(iSpectrumHistory,vec2(x,iHistoryHead-.94*x),0.).r;
-        if((m&16)!=0)past=textureLod(iSpectrumHistory,vec2(x,iHistoryHead-.94*(1.-x)),0.).r;
-        if(Memoria>1.5)energy=past;
+        bool echo=Memoria>.5;
+        float past=0.;
+        if(echo){
+            float age=(m&16)!=0?1.-x:x;
+            past=textureLod(iSpectrumHistory,vec2(x,iHistoryHead-.94*age),0.).r;
+        }
+        float energy=Memoria>1.5?past:textureLod(iAudio,vec2(.006+.96*x*x,.5),0.).r;
         // A shear passes along the same ribbon as the spectral history.
         float shear=sin(cochleaShearFreq*u-cochleaShearSpeed*iTime);
         float y=level-u-cochleaShearAmp*shear;
@@ -63,7 +66,7 @@ void main(){
         float aa=clamp(12./(r*shortSide),.02,.45);
         float tooth=mix(1.-smoothstep(.17-aa,.17+aa,rib),.34,smoothstep(.16,.4,aa));
         vec3 hue=.52+.48*cos(vec3(.1,2.,3.8)+4.9*x+prisma*(2.5+sin(.23*iTime)));
-        if(Memoria>.5){
+        if(echo){
             float trail=abs(y+cochleaTrailOffset+.14*past);
             c+=mask*hue.zxy*past*(.17*exp(-cochleaTrailSpread*trail)+.65*exp(-74.*trail));
         }

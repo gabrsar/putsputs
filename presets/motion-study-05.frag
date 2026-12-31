@@ -58,9 +58,9 @@ vec3 scene05(vec2 p) {
   float lens=clamp(1.76/aspect,.63,3.5);
   // Twist the waist more than the edges, then send ripples along the trails.
   vec2 q=vec2(p.x*lens,p.y+.034);
-  float drive=.82+.46*low+.24*mid;
+  float drive=.82+(.13+.23*bassScale)*low+.24*mid;
   float twist=steelTwistAmp*sin(steelTwistSpeed*t+steelTwistPhase)+steelFineTwistAmp*sin(1.63*t);
-  q=rot(drive*twist/(1.+2.65*dot(q,q)))*q;
+  q=rot(drive*(twist+.23*midSwing*mid)/(1.+2.65*dot(q,q)))*q;
   float wave=sin(steelWaveFreq*q.x-steelWaveSpeed*t+.72*sin(t*.72));
   q.y-=drive*(.102*wave+.048*sin(6.2*q.x+2.7*t)*pulse(t*1.4));
   q.x-=.19*sin(2.5*q.y+1.24*t)*drive;
@@ -77,7 +77,7 @@ vec3 scene05(vec2 p) {
   float center=floor(track+.5);
   vec3 light=vec3(steelBackdropR,steelBackdropG,steelBackdropB);
   float warmDrift=.5+.5*cos((t-4.)*1.1+(1.-side)*1.5-x*1.3);
-  float grain=hash(floor(p/px)+floor(t*19.))-.5;
+  float grain=hash(gl_FragCoord.xy)-.5;
   for(int j=-1;j<=1;j++) {
     float i=center+float(j);
     if(i<0.||i>13.) continue;
@@ -106,7 +106,9 @@ vec3 scene05(vec2 p) {
     vec3 ember=mix(vec3(1.,.26,.12),vec3(1.,.65,.31),b);
     vec3 tint=elementColor(i,mix(steel,ember,copper),copper>.5);
     float energy=mix(1.32+.64*high-.64*warmDrift,.55+.79*low+1.08*warmDrift,copper);
-    energy*= (.68+.56*b)*(.28+.59*wake+.39*glint+1.08*flash);
+    // Each groove listens to a different bin. Preserve the quiet wake.
+    float registerGain=band(.06+.91*i/13.);
+    energy*=(.68+.56*b)*(.28+.59*wake+.39*glint+(1.08+.62*registerGain)*flash);
     float w=(.00116+.00162*b*b+.00084*wake)*espessura;
     float spill=(.68+.56*b)*(.4+1.1*scatter+.23*glint);
     float grit=hash(vec2(floor(arc*140.),i))-.5;
@@ -127,11 +129,6 @@ void main(){
  low=iLook.y*audioAmount;mid=iLook.z*audioAmount;high=iLook.w*audioAmount;
  vec2 p=(gl_FragCoord.xy-.5*iResolution.xy)*px;
   p /= sceneZoom;
-  vec3 sound=iLook.yzw*audioAmount;
-  float radius=length(p);
-  p*=1.-.078*bassScale*sound.x;
-  float turn=.055*midSwing*sound.y;
-  p=mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*p;
  color=vec4(clamp(scene05(p),0.,1.),1.);
   vec3 lit=max(color.rgb,vec3(0.));
   float gleam=max(lit.r,max(lit.g,lit.b));

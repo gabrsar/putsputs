@@ -75,7 +75,7 @@ def valid_asas_values(values):
     return True
 
 
-def atomic_asas_write(path, content):
+def atomic_write(path, content):
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = None
     try:
@@ -118,16 +118,16 @@ def write_asas_action(request):
             raise RuntimeError("Revisão em conflito.")
         if action == "save":
             if state["gabriel"] is not None:
-                atomic_asas_write(ASAS_BACKUP, json.dumps(state["gabriel"], allow_nan=False) + "\n")
+                atomic_write(ASAS_BACKUP, json.dumps(state["gabriel"], allow_nan=False) + "\n")
             state["gabriel"] = request["values"]
         else:
             if action == "promote" and not valid_asas_values(state["gabriel"]):
                 raise ValueError("Nenhum valor Gabriel salvo.")
             state["putsputs"] = state["gabriel"] if action == "promote" else None
-            atomic_asas_write(ASAS_DEFAULTS, "globalThis.PutsAsasDefaults = "
+            atomic_write(ASAS_DEFAULTS, "globalThis.PutsAsasDefaults = "
                               + json.dumps(state["putsputs"], allow_nan=False, ensure_ascii=True) + ";\n")
         state["revision"] += 1
-        atomic_asas_write(ASAS_STATE, json.dumps(state, allow_nan=False) + "\n")
+        atomic_write(ASAS_STATE, json.dumps(state, allow_nan=False) + "\n")
         return state
 
 
@@ -182,8 +182,82 @@ def stage_lab_snapshot(record):
                 temporary.unlink(missing_ok=True)
 
 
+# Share the source choice between profiles. Playback history and audio stay in Chrome.
+AUDIO_SELECTION = ROOT / ".dev" / "last-audio.json"
+SELECTION_LOCK = Lock()
+AUTOMATED_SELECTION = None
+
+
+def audio_selection(request):
+    global AUTOMATED_SELECTION
+    if not isinstance(request, dict) or set(request) - {"automated", "source"}:
+        raise ValueError
+    automated = request.get("automated") is True
+    with SELECTION_LOCK:
+        if "source" not in request:
+            if automated:
+                return AUTOMATED_SELECTION
+            try:
+                return json.loads(AUDIO_SELECTION.read_text(encoding="utf-8"))
+            except (FileNotFoundError, ValueError):
+                return None
+        source = request["source"]
+        if source is not None:
+            source = normalize_audio_selection(source)
+        if automated:
+            AUTOMATED_SELECTION = source
+        elif source is None:
+            AUDIO_SELECTION.unlink(missing_ok=True)
+        else:
+            atomic_write(AUDIO_SELECTION, json.dumps(source, ensure_ascii=True) + "\n")
+        return source
+
+
+def normalize_audio_selection(source):
+    if not isinstance(source, dict):
+        raise ValueError
+    kind = source.get("kind")
+    choice = {"kind": kind}
+    if kind in ("mic", "system", "synthetic", "suggested"):
+        return choice
+    if kind == "example":
+        key = source.get("key")
+        if isinstance(key, str) and re.fullmatch(r"[\w-]{1,120}", key):
+            return {**choice, "key": key}
+    if kind == "ambient":
+        layers = source.get("layers")
+        if (isinstance(layers, list) and 0 < len(layers) <= 32
+                and all(isinstance(key, str) and re.fullmatch(r"[\w-]{1,120}", key) for key in layers)):
+            return {**choice, "layers": list(dict.fromkeys(layers))}
+    if kind == "file":
+        name = source.get("name")
+        if isinstance(name, str) and 0 < len(name) <= 255 and "/" not in name:
+            return {**choice, "name": name}
+    if kind == "radio" and isinstance(source.get("station"), dict):
+        station = source["station"]
+        name = station.get("name")
+        if isinstance(name, str) and 0 < len(name) <= 300:
+            info = {"name": name}
+            for key in ("url", "site", "logo"):
+                value = station.get(key)
+                if isinstance(value, str) and 0 < len(value) <= 2048:
+                    url = urlsplit(value)
+                    if url.scheme == "https" and url.hostname and not (url.username or url.password):
+                        info[key] = value
+            for key in ("countryCode", "credit", "tags"):
+                value = station.get(key)
+                if isinstance(value, str) and len(value) <= 300:
+                    info[key] = value
+            genres = station.get("genres")
+            if isinstance(genres, list):
+                info["genres"] = [tag for tag in genres[:32]
+                                  if isinstance(tag, str) and 0 < len(tag) <= 60]
+            if "url" in info:
+                return {**choice, "station": info}
+    raise ValueError
+
+
 # Separate Codex browser profiles cannot see one another's BroadcastChannel.
-# Only arbitrate output here. Files, URLs and playback history stay in Chrome.
 AUDIO_CHANGED = Condition()
 AUDIO_PLAYERS = {}
 
@@ -252,7 +326,8 @@ class Handler(SimpleHTTPRequestHandler):
 
     def do_POST(self):
         path = urlsplit(self.path).path
-        if path not in ("/__lab__/publish", "/__putsputs__/clear-cache", "/__putsputs__/asas-defaults", "/__putsputs__/audio"):
+        if path not in ("/__lab__/publish", "/__putsputs__/clear-cache", "/__putsputs__/asas-defaults",
+                        "/__putsputs__/audio", "/__putsputs__/audio-selection"):
             self.send_error(404)
             return
         if (self.headers.get("Origin") != LAB_ORIGIN
@@ -262,7 +337,7 @@ class Handler(SimpleHTTPRequestHandler):
         if self.headers.get_content_type() != "application/json":
             self.send_error(415)
             return
-        if path in ("/__putsputs__/asas-defaults", "/__putsputs__/audio"):
+        if path in ("/__putsputs__/asas-defaults", "/__putsputs__/audio", "/__putsputs__/audio-selection"):
             try:
                 size = int(self.headers.get("Content-Length", "0"))
             except ValueError:
@@ -273,7 +348,12 @@ class Handler(SimpleHTTPRequestHandler):
                 return
             try:
                 request = json.loads(self.rfile.read(size))
-                state = local_audio(request, self.connection) if path.endswith("/audio") else write_asas_action(request)
+                if path.endswith("/audio"):
+                    state = local_audio(request, self.connection)
+                elif path.endswith("/audio-selection"):
+                    state = audio_selection(request)
+                else:
+                    state = write_asas_action(request)
             except (ValueError, OverflowError):
                 self.send_error(400)
                 return

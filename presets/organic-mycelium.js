@@ -65,7 +65,7 @@ if(!s.gl){
    vec2 delta=(endpoint.xy-point.xy)*resolution*.5;
    float len=length(delta);
    vec2 direction=len>.0001?delta/len:vec2(1.,0.);
-   float radius=max(.86,view.z*.00125)*point.z*(.78+.5*tint.y);
+   float radius=max(.46,view.z*.00125)*point.z*(.78+.5*tint.y);
    // Width is baked into the fractional part of the band at each segment's birth.
    radius*=1.+fract(tint.x)*3.5;
    float side=(gl_VertexID&1)==0?-1.:1.;
@@ -251,6 +251,8 @@ for(const root of s.roots){
   const accent=Math.max(0,v-band.slow);
   distance*=.57+.58*clamp(.5+current)+1.5*accent;
  }
+ // Keep the same fraction of the stage in small previews and portrait views.
+ distance*=Math.min(1,size/720);
  root.z=clamp(root.z+Math.sin(root.pitch)*distance/size,-.34,.34);
  const speed=distance*Math.cos(root.pitch);
  root.x+=Math.cos(root.angle)*speed/w;root.y+=Math.sin(root.angle)*speed/h;

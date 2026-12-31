@@ -36,7 +36,7 @@ if(!s.layer||s.w!==w||s.h!==h||s.darkPaper!==darkPaper||s.inkPalette!==inkPalett
  s.branchCredit=0;
  s.mixedShape=0;s.modeAge=0;s.accent=false;
  if(mixed)shape=0;
- s.w=w;s.h=h;s.darkPaper=darkPaper;s.amplitude=0;
+ s.w=w;s.h=h;s.darkPaper=darkPaper;s.amplitude=0;s.opening=0;
  // First 512 unique pixels of Substrate/Data/pollock.jpg, sampled column by column as in takecolor().
  const palette=[
   "#19160d","#323024","#b1b09e","#9e9d89","#1d1c0a","#110f00","#615e55","#0e0b04",
@@ -251,11 +251,16 @@ if(amplitude>0){
    s.cracks.push(branch(Math.floor(random()*bandCount)));
   }
  }else s.branchCredit=0;
+ // Give the first veins enough travel to read against the bare sheet.
+ // Fade back to the ordinary growth rate as the network starts to branch.
+ const openingAge=s.opening??2.6;
+ const opening=1+1.30*(1-openingAge/2.6)**2;
+ s.opening=Math.min(2.6,openingAge+dt);
  const count=s.cracks.length;
  for(let j=0;j<count;j++){
   const q=s.cracks[j],bandEnergy=s.levels[q.band];
   const energy=s.amplitude*(.25+.75*bandEnergy);
-  q.credit+=dt*100*energy*growth;
+  q.credit+=dt*100*energy*growth*opening;
   while(q.credit>=1){
    q.credit--;
    if(advance(q,energy))continue;

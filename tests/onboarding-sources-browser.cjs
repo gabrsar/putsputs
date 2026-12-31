@@ -122,7 +122,7 @@ const fixture='assets/audio/brown-noise.mp3';
    await page.evaluate(()=>{
     window.beforeAbout={mode,media:avsPlayer.sequenceTrack,stream,playing:avsPlayer.isPlaying,track:avsPlayer.currentTrack};
    });
-   await tap('#intro-more');
+   await tap('#about-toggle');await tap('[data-about-tab=sound]');
    await page.waitForSelector('#about-dialog[open] [data-about-panel=sound]');
    assert(await page.evaluate(()=>mode===beforeAbout.mode&&avsPlayer.sequenceTrack===beforeAbout.media&&
     stream===beforeAbout.stream&&avsPlayer.isPlaying===beforeAbout.playing&&avsPlayer.currentTrack===beforeAbout.track),

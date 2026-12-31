@@ -13,7 +13,7 @@ const dt = Math.min(.1, Math.max(0, a.analysisDt ?? 1/60));
 const rotation = Math.min(.1, Math.max(0, t - (s.lastTime ?? t)));
 s.lastTime = t;
 s.yaw ??= .13;
-if (!(model & 4)) s.yaw += rotation * (a.presetParams?.terrainOrbit??0.09);
+if (!(model & 4) && !a.reducedMotion) s.yaw += rotation * (a.presetParams?.terrainOrbit??0.09);
 
 const bass = Math.max(levels[0],levels[1]*.78);
 const attack = Math.max(a.rhythm?.onset ?? 0, (bass-(s.lastBass ?? 0))*3);
@@ -27,7 +27,7 @@ const targetEye = model&1024 ? 2.9 : model&512 ? 4.6 : 7;
 s.eye ??= targetEye;
 s.eye += (targetEye+s.mouseHeight*1.5-s.eye)*-Math.expm1(-dt/.32);
 s.swing = (s.swing ?? 0) + rotation*(1.2+energy);
-const pitch = model&256 ? (.026+.052*bass)*Math.sin(s.swing)+.03*s.kick : 0;
+const pitch = !a.reducedMotion && (model&256) ? (.026+.052*bass)*Math.sin(s.swing)+.03*s.kick : 0;
 s.pitch = (s.pitch ?? 0)+(pitch-(s.pitch ?? 0))*-Math.expm1(-dt/.18);
 const focal = Math.min(h*1.1,w*.88)*(a.presetParams?.terrainFieldOfView??1), center = w/2;
 const horizon = h*(.49+s.pitch)-focal*s.eye/27;

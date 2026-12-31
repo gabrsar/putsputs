@@ -1,8 +1,30 @@
 // Run with ./dev.sh on localhost:7777. Use isolated, muted Chrome profiles.
 const {chromium}=require('../lab-src/node_modules/playwright');
 const assert=require('node:assert/strict');
+const path=require('node:path');
 const url='http://localhost:7777/?preset=fft-playground';
 const key='putsputs-playback-v1';
+const endpoint='http://localhost:7777/__putsputs__/audio-selection';
+
+async function selection(source){
+  const response=await fetch(endpoint,{
+    method:'POST',
+    headers:{'Origin':new URL(url).origin,'Content-Type':'application/json'},
+    body:JSON.stringify({automated:true,source})
+  });
+  assert.equal(response.status,200);
+  return response.json();
+}
+
+async function select(page,source){
+  const saved=page.waitForResponse(r=>r.url()===endpoint&&r.request().postDataJSON().source!==undefined);
+  await page.evaluate(()=>document.querySelector('#source-panel').hidden&&document.querySelector('#track-picker').click());
+  if(source.startsWith('[data-sample-key')&&!await page.locator('#sample-audio').evaluate(node=>node.open)){
+    await page.locator('#sample-audio summary').click();
+  }
+  await page.locator(source).click();
+  assert.ok((await saved).ok());
+}
 
 (async()=>{
   const browser=await chromium.launch({channel:'chrome',args:['--mute-audio','--autoplay-policy=no-user-gesture-required']});
@@ -25,6 +47,7 @@ const key='putsputs-playback-v1';
   };
   const reload=p=>p.reload({waitUntil:'domcontentloaded'});
   try {
+    await selection(null);
     const shared=await profile();
     const first=await open(shared);
     await first.waitForFunction(()=>window.avsPlayer?.audioKind==='synthetic');
@@ -60,7 +83,9 @@ const key='putsputs-playback-v1';
     const linked=await open(shared,'&track=funkorama');
     await silent(linked);
     assert.ok(await second.evaluate(()=>avsPlayer.isPlaying));
+    const linkedSaved=linked.waitForResponse(r=>r.url()===endpoint&&r.request().postDataJSON().source?.key==='funkorama');
     await linked.click('#music-mute');
+    assert.ok((await linkedSaved).ok());
     await playing(linked);
     await silent(second);
     assert.equal((await read(linked)).key,'funkorama');
@@ -78,21 +103,21 @@ const key='putsputs-playback-v1';
 
     const isolated=await profile();
     const other=await open(isolated);
-    await other.waitForFunction(()=>window.avsPlayer?.audioKind==='synthetic');
-    assert.equal(await read(other),null);
-    await other.evaluate(k=>localStorage.setItem(k,JSON.stringify({kind:'example',key:'cipher',volume:.22,time:12})),key);
-    await reload(other);
     await silent(other);
+    assert.ok(await other.evaluate(()=>avsPlayer.currentTrack===PutsTracks.funkorama));
+    assert.equal(await read(other),null);
     assert.ok(await first.evaluate(()=>avsPlayer.isPlaying));
-    await other.keyboard.press('n');
+    await select(other,'[data-sample-key="cipher"]');
     await playing(other);
     await silent(first);
     await first.mouse.click(350,246);
     await playing(first);
     await silent(other);
-    assert.equal((await read(first)).key,'funkorama');
+    assert.equal((await read(first)).key,'cipher');
     assert.equal((await read(other)).key,'cipher');
-    console.log('Isolated browser profiles yield in both directions and retain private history');
+    assert.equal((await read(first)).volume,.28);
+    assert.equal((await read(other)).volume,.4);
+    console.log('Fresh profiles share the latest choice, retain separate volume, and yield in both directions');
     await shared.close();
     await isolated.close();
 
@@ -129,7 +154,35 @@ const key='putsputs-playback-v1';
     await winner.keyboard.press('n');
     await playing(winner);
     assert.ok(await current(winner)>=35);
-    assert.deepEqual(errors,[]);
     console.log('Concurrent startup and autoplay recovery passed');
-  }finally{await browser.close();}
+
+    await winner.evaluate(()=>avsPlayer.toggleSound('rain'));
+    const mixSaved=winner.waitForResponse(r=>r.url()===endpoint&&r.request().postDataJSON().source?.layers?.length===2);
+    await winner.evaluate(()=>avsPlayer.toggleSound('sea'));
+    assert.ok((await mixSaved).ok());
+    await winner.waitForFunction(()=>avsPlayer.hasSound('rain')&&avsPlayer.hasSound('sea'));
+    const ambient=await open(await profile());
+    await ambient.waitForFunction(()=>avsPlayer.hasSound('rain')&&avsPlayer.hasSound('sea'));
+
+    await select(ambient,'#synthetic');
+    assert.deepEqual(await selection(),{kind:'synthetic'});
+    await reload(winner);
+    await winner.waitForFunction(()=>avsPlayer.audioKind==='synthetic');
+
+    await winner.keyboard.press('n');
+    const fileSaved=winner.waitForResponse(r=>r.url()===endpoint&&r.request().postDataJSON().source?.kind==='file');
+    await winner.locator('#upload').setInputFiles(path.join(__dirname,'../assets/audio/neon-128.wav'));
+    assert.ok((await fileSaved).ok());
+    const returning=await open(await profile());
+    await returning.locator('#resume-audio').waitFor({state:'visible'});
+    assert.equal(await returning.locator('#capture-notice').textContent(),'neon-128.wav');
+    await returning.locator('#resume-audio').click();
+    await returning.locator('#personal-audio').waitFor({state:'visible'});
+    assert.deepEqual(await returning.evaluate(()=>PutsLocalMusic.list()),[]);
+    console.log('Ambient mix, intentional silence and file reselection cross profiles');
+    assert.deepEqual(errors,[]);
+  }finally{
+    await browser.close();
+    await selection(null);
+  }
 })().catch(e=>{console.error(e);process.exitCode=1;});

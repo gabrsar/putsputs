@@ -159,17 +159,12 @@ void main(){
  const float unit=52.;
  pixel=540./(zoom*iResolution.y*unit);
  vec2 p=(gl_FragCoord.xy-.5*iResolution.xy)*pixel*unit;
-  vec3 sound=iLook.yzw*audioAmount;
-  float radius=length(p);
-  p*=1.-.078*bassScale*sound.x;
-  float turn=.055*midSwing*sound.y;
-  p=mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*p;
  float row=floor((-p.y+42.)/109.);
  p.x+=mix(-8.,60.,mod(row,2.));
  vec2 id=vec2(floor(p.x/141.+.5),row);
  vec2 q=(p-vec2(id.x*141.,-row*109.-12.))/unit;
  float beat=t*comicPaperSpeed;
- vec3 bg=mix(paper(floor(beat)),paper(floor(beat)+1.),smoothstep(.62,1.,fract(beat)));
+ vec3 bg=mix(paper(floor(beat)),paper(floor(beat)+1.),smoothstep(.38,1.,fract(beat)));
  float phase=TAU*hash(id+17.);
  float kind=figura>.5?round(figura)-1.:mod(id.x+2.*id.y,5.);
  vec2 star=abs(q-vec2(.87,.82));
@@ -178,8 +173,8 @@ void main(){
  vec3 col=mix(bg,cream,1.-smoothstep(sqrt(max(0.,sparkle)),sqrt(max(0.,sparkle))+pixel*2.,crossShape));
  q.y+=comicFloatAmp*sin(comicFloatRate*t+phase);
  // Scale about the toy's center, keeping grid spacing and paper fixed.
- float drive=mix(audio.x,audio.y,.35*hash(id+9.));
- float size=comicSizeBase+.036*sin(3.2*t+phase)+comicPulseSize*drive*(2.-drive);
+ float drive=mix(audio.x,audio.y,.28+.58*hash(id+9.));
+ float size=comicSizeBase+.036*sin(3.2*t+phase)+(comicPulseSize+.052*bassScale)*drive*(2.-drive);
  q/=max(.001,size);
  pixel/=max(.001,size);
  if(dot(q,q)<1.01){
@@ -188,9 +183,9 @@ void main(){
   q+=.005*sin(q.yx*17.+q*4.)+.003*sin(q*31.+q.yx*13.)+.006*(grit-.5);
   float elapsed=max(0.,t-1.6*hash(id+31.));
   float spin=giro*(elapsed-.8*(1.-exp(-elapsed/.8)));
-  float turn=spin*(.68+.36*hash(id+8.))+.93*sin(phase)+.12*audio.x;
+  float turn=spin*(.68+.36*hash(id+8.))+.93*sin(phase);
   float yaw=turn;
-  float tilt=.21*sin(phase+.93*spin);
+  float tilt=(.21+.14*midSwing*audio.y)*sin(phase+.93*spin);
   float roll=.16*cos(spin+phase);
   float wave=.5-.5*cos(.92*t+id.x*.63+id.y*.91);
   vec3 candy=mix(lime,gold,.18+.71*wave);
@@ -198,8 +193,8 @@ void main(){
   // Spin round objects about a transverse axis so their rotation
   // reveals the underside, even when their silhouette is symmetric.
   if(kind<.5)roll+=.32*spin;
-  else if(kind<1.5){tilt=turn; yaw=.86*spin+phase; roll+=.32; accent=candy;}
-  else if(kind>3.5){tilt=turn; yaw=.63*spin; roll-=.49;}
+  else if(kind<1.5){tilt=turn+.14*midSwing*audio.y*sin(phase+.93*spin); yaw=.86*spin+phase; roll+=.32; accent=candy;}
+  else if(kind>3.5){tilt=turn+.14*midSwing*audio.y*sin(phase+.93*spin); yaw=.63*spin; roll-=.49;}
   else if(kind>2.5)accent=candy;
   origin=vec3(rot(roll)*q,0.);axis=vec3(0.,0.,1.);
   origin.yz=rot(tilt)*origin.yz;axis.yz=rot(tilt)*axis.yz;
@@ -231,8 +226,5 @@ void main(){
   if(edge>=0.)col=mix(col,ink,1.-smoothstep(.006,.006+pixel,edge));
  }
  color=vec4(col+comicGrain*(hash(gl_FragCoord.xy)-.5),1.);
-  if(dynamicColors())return;
-  vec3 lit=max(color.rgb,vec3(0.));
-  float gleam=max(lit.r,max(lit.g,lit.b));
-  color.rgb=lit;
+  color.rgb=max(color.rgb,vec3(0.));
 }

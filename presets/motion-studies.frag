@@ -540,9 +540,9 @@ vec3 scene05(vec2 p) {
   float lens=clamp(1.76/aspect,.63,3.5);
   // Twist the waist more than the edges, then send ripples along the trails.
   vec2 q=vec2(p.x*lens,p.y+.034);
-  float drive=.82+.46*low+.24*mid;
+  float drive=.82+(.13+.23*bassScale)*low+.24*mid;
   float twist=1.04*sin(.91*t+.7)+steelFineTwistAmp*sin(1.63*t);
-  q=rot(drive*twist/(1.+2.65*dot(q,q)))*q;
+  q=rot(drive*(twist+.23*midSwing*mid)/(1.+2.65*dot(q,q)))*q;
   float wave=sin(steelWaveFreq*q.x-2.2*t+.72*sin(t*.72));
   q.y-=drive*(.102*wave+.048*sin(6.2*q.x+2.7*t)*pulse(t*1.4));
   q.x-=.19*sin(2.5*q.y+1.24*t)*drive;
@@ -559,7 +559,7 @@ vec3 scene05(vec2 p) {
   float center=floor(track+.5);
   vec3 light=vec3(.002,.001,.003);
   float warmDrift=.5+.5*cos((t-4.)*1.1+(1.-side)*1.5-x*1.3);
-  float grain=hash(floor(p/px)+floor(t*19.))-.5;
+  float grain=hash(gl_FragCoord.xy)-.5;
   for(int j=-1;j<=1;j++) {
     float i=center+float(j);
     if(i<0.||i>13.) continue;
@@ -588,7 +588,9 @@ vec3 scene05(vec2 p) {
     vec3 ember=mix(vec3(1.,.26,.12),vec3(1.,.65,.31),b);
     vec3 tint=elementColor(i,mix(steel,ember,copper),copper>.5);
     float energy=mix(1.32+.64*high-.64*warmDrift,.55+.79*low+1.08*warmDrift,copper);
-    energy*= (.68+.56*b)*(.28+.59*wake+.39*glint+1.08*flash);
+    // Each groove listens to a different bin. Preserve the quiet wake.
+    float registerGain=band(.06+.91*i/13.);
+    energy*=(.68+.56*b)*(.28+.59*wake+.39*glint+(1.08+.62*registerGain)*flash);
     float w=(.00116+.00162*b*b+.00084*wake)*espessura;
     float spill=(.68+.56*b)*(.4+1.1*scatter+.23*glint);
     float grit=hash(vec2(floor(arc*140.),i))-.5;
@@ -612,7 +614,9 @@ vec3 scene06(vec2 p) {
   float a=TAU*(t-.96)/5.19;
   float k=.5-.5*cos(a);
   float swell=smoothstep(.02,.94,k);
-  float sweep=.5-.5*cos(a+.076*mid);
+  // The reflection can arrive ahead of or behind the crest.
+  float lightLead=.37*sin(.38*t)+.23*sin(.83*t+.5);
+  float sweep=.5-.5*cos(a+lightLead+.22*mid);
   float b=sin(a);
   // Project the top and lower edge of a moving sheet. The logarithmic
   // spacing packs grooves into the foreshortened radius along the top.
@@ -657,7 +661,8 @@ vec3 scene06(vec2 p) {
   warm+=vec3(.151,.088,.042)*exp(-sq((v+.18)/.142));
   front=mix(front,warm,lightBox);
   if(dynamicColors())front=elementColor(floor(u+.5))*max(front.r,max(front.g,front.b));
-  front+=vec3(.61,.691,.76)*lobe*spec*(1.+.27*high);
+  float highlight=lobe*spec*(.76+.35*high);
+  front=mix(front,vec3(1.,.92,.69),highlight/(1.+highlight));
   front+=vec3(.095,.038,.012)*exp(-sq((d-.014)/.20));
   front*=1.+low*.25*lightBox;
   front+=vec3(.18,.234,.296)*exp(-sq((z-.014)/.024))*(.8+.33*xr-.45*swell);
@@ -896,8 +901,8 @@ vec3 scene08(vec2 p) {
       float pixel=320./max(iResolution.x,iResolution.y)*abs(scale);
       vec2 q=vec2(160.,86.)+scale*gate;
       float time=fine?clock*1.17+.83:clock;
-      float width=pow(espessura,.72)*(fine?paperFineWidth+paperFineTreble*high:.84+.52*low);
-      float trail=(fine?.72+.67*high:1.+.85*mid);
+      float width=pow(espessura,.72)*(fine?paperFineWidth+paperFineTreble*high:.84+(.26+.26*bassScale)*low);
+      float trail=(fine?.72+.67*high:1.+.48*mid+.37*midSwing*mid);
       float hue=.021*clock+(fine?.47:0.);
       vec4 mark;
       vec3 nib;
@@ -919,7 +924,7 @@ vec3 scene08(vec2 p) {
       // Leave enough time after each curve for its longest tail to clear.
 
       // Left hook
-      h=-.18+mod(time+.49+.045*low,1.96);
+      h=-.18+mod(time+.49,1.96);
       mark=vec4(0.);
       nib=vec3(h-.31*trail,h,(3.75)*width);
       s08Segment(-.18,.08, 34,63, 43,78, 57,135, 97,120);
@@ -930,7 +935,7 @@ vec3 scene08(vec2 p) {
       s08Deposit(0,.49)
 
       // Central S
-      h=.46+mod(time+.74+.045*mid,2.21);
+      h=.46+mod(time+.74,2.21);
       mark=vec4(0.);
       nib=vec3(h-.18*trail,h,(2.8)*width);
       s08Segment(.46,.95, 350,158, 314,70, 326,39, 268,19);
@@ -943,7 +948,7 @@ vec3 scene08(vec2 p) {
       s08Deposit(1,.94)
 
       // Dive
-      h=1.43+mod(time+.10+.045*high,1.37);
+      h=1.43+mod(time+.10,1.37);
       mark=vec4(0.);
       nib=vec3(h-.13*trail,h,(4.6)*width);
       s08Segment(1.43,1.77, 316,39, 302,15, 259,-14, 211,33);
@@ -951,7 +956,7 @@ vec3 scene08(vec2 p) {
       s08Deposit(2,.09)
 
       // Underline
-      h=2.12+mod(time+.62+.045*low,1.93);
+      h=2.12+mod(time+.62,1.93);
       mark=vec4(0.);
       nib=vec3(h-.37*trail,h,(4.04)*width);
       s08Segment(2.12,2.66, -12,244, -7,175, 22,113, 102,141);
@@ -960,7 +965,7 @@ vec3 scene08(vec2 p) {
       s08Deposit(3,.61)
 
       // Crown
-      h=3.28+mod(time+.92+.045*mid,2.38);
+      h=3.28+mod(time+.92,2.38);
       mark=vec4(0.);
       nib=vec3(h-.42*trail,h,(3.+4.*smoothstep(3.44,3.97,h)*(1.-smoothstep(4.05,4.41,h)))*width);
       s08Segment(3.28,3.63, 72,96, 74,74, 86,39, 129,26);
@@ -971,7 +976,7 @@ vec3 scene08(vec2 p) {
       s08Deposit(4,.79)
 
       // Left descent
-      h=4.30+mod(time+.17+.045*high,1.66);
+      h=4.30+mod(time+.17,1.66);
       mark=vec4(0.);
       nib=vec3(h-.22*trail,h,(2.53)*width);
       s08Segment(4.30,4.75, 155,-1, 91,7, 33,36, 67,88);
@@ -980,7 +985,7 @@ vec3 scene08(vec2 p) {
       s08Deposit(5,.38)
 
       // Pickup
-      h=5.08+mod(time+.28+.045*high,.97);
+      h=5.08+mod(time+.28,.97);
       mark=vec4(0.);
       nib=vec3(h-.16*trail,h,(4.2)*width);
       s08Segment(5.08,5.37, 134,-25, 179,-56, 221,-37, 202,7);
@@ -1107,7 +1112,7 @@ vec3 scene09(vec2 p){
 
 // ── 11 · Low Tide ──
 // Elevation of a sheet of fibres, with its two world-space partials.
-vec3 s11Wave(vec2 v, vec4 phase, float bow, float swell) {
+vec3 s11Wave(vec2 v, vec4 phase, float bow, float swell, vec2 crestCenter) {
   vec4 a = vec4(2.5,-3.1,5.2,-6.6);
   vec4 b = vec4(8.1,12.7,4.3,16.4);
   vec4 theta = a*v.x + b*v.y + phase;
@@ -1115,7 +1120,7 @@ vec3 s11Wave(vec2 v, vec4 phase, float bow, float swell) {
   vec4 slope = amp*cos(theta);
   float crown = bow*exp(-.86*v.x*v.x);
   vec2 axis=vec2(-3.45,10.7);
-  vec2 r=v-vec2(-.70,1.);
+  vec2 r=v-crestCenter;
   float phase2=dot(axis,r)+3.14+.65*sin(1.365*t-1.24);
   float wave=swell*exp(-dot(r*r,vec2(2.35,4.2)));
   float value=wave*sin(phase2);
@@ -1130,7 +1135,8 @@ vec3 scene11(vec2 p) {
   float u = t*1.365;
   vec4 phase=vec4(u-2.2,-u+3.0,u+1.1,-2.*u+1.);
   float bow=.035+.101*pulse(u-2.95);
-  float swell=.093*sq(pulse(u-.87));
+  float swell=.084*sq(pulse(u-.87))+.032*low;
+  vec2 crestCenter=vec2(-.52+.84*sin(.29*t),1.+.20*sin(.47*t+.4));
   float relief=1.+.12*low;
   float pitch=.069;
   float depth=1./d;
@@ -1146,7 +1152,7 @@ vec3 scene11(vec2 p) {
   for(int i=0;i<25;i++) {
     float z=depth*start+(float(i)+.5)*dz;
     float x=p.x*z;
-    vec3 h=s11Wave(vec2(x,z),phase,bow,swell)*relief;
+    vec3 h=s11Wave(vec2(x,z),phase,bow,swell,crestCenter)*relief;
     float f=d*z-1.+h.x;
     if(abs(f)>.110+2.*dz)continue;
     float dx=(fract(x/pitch)-.5)*pitch;
@@ -1170,7 +1176,7 @@ vec3 scene11(vec2 p) {
     float glow = bell(dist/(.008+1.24*radius))*(1.-smoothstep(.034,.076,dist));
     light+=elementColor(floor(x/pitch),vec3(.124,.61,.425))*(power*(beam+.10*glow)*(.64+mid*.4));
     aura+=power*glow*(1.+1.4*crest*focus);
-    aura+=2.9*mask*glow*focus*crest*exp(-5.8*sq(x+.55))*swell/.093;
+    aura+=2.9*mask*glow*focus*crest*exp(-5.8*sq(x-crestCenter.x))*swell/.093;
   }
   float fog=smoothstep(.146,.52,d)*exp(-laserFogFade*max(d-.73,0.));
   vec3 floorColor = mix(vec3(.033,.099,.159),vec3(.109,.049,.135),lateral);
@@ -1249,12 +1255,16 @@ vec3 scene13(vec2 p){
     s13Edge(grid,v,s13Point(k+1)-v,float(k),phase,len,nearD,age);
   }
   vec3 result=vec3(.001,.009,.014);
-  float audio=.13*low+.09*mid+.085*band(.36);
+  vec4 strike=iStrikes[0];
+  float attack=audioAmount*strike.y*exp(-6.2*strike.x);
   for(int i=0;i<3;i++){
     vec3 ink=elementColor(float(i),i==1?vec3(.119,.389,.97):vec3(.288,.99,.083),i==1);
     vec3 core=dynamicColors()?mix(ink,vec3(1.),.35):(i==1?vec3(.64,.94,1.):vec3(.8,1.,.49));
     float h=phase[i], f=age[i]/len[i], dist=sqrt(nearD[i]);
     float hot=pow(max(0.,1.-f),1.01);
+    // An attack rides the tip whose register is strongest.
+    float focus=attack*bell(1.27*(strike.w-float(i)));
+    float audio=.13*low+.09*mid+.085*band(.23+.28*float(i));
     float w=espessura*(.012+.044*hot)*(1.+.12*low);
     float fiber=sat(.5+(w-dist)/aa)*min(1.,2.*w/aa);
     float beam=bell(dist/(w*1.95+.035));
@@ -1270,11 +1280,11 @@ vec3 scene13(vec2 p){
       hazy+=power*exp2(-r2*.097);
       soft+=power*exp2(-r2*1.22);
     }
-    result+=ink*(.104*hazy+.29*soft)*(1.+audio);
+    result+=ink*(.083*hazy+.27*soft)*(1.+.45*audio);
     result+=ink*((beam*.45*hot+.23*hot*exp2(-dist*3.9))*(1.-smoothstep(.28,.50,dist)))*(1.+audio);
     result+=mix(ink*.39,core,hot)*fiber*(.76+audio);
     result+=(dynamicColors()?ink*.51:vec3(.04,.32,.51))*exp2(-dh*1.06);
-    result+=(dynamicColors()?core*1.45:vec3(.64,.98,1.45))*(1.+burst*.42+high*.3)*
+    result+=(dynamicColors()?core*1.45:vec3(.64,.98,1.45))*(1.+burst*.25+.56*focus+high*.18)*
         (.48*exp2(-dh*27.)+.22*exp2(-dh*5.7)+.3*exp2(-dh*129.));
     vec2 food=s13Pose(h-since[i]+18.)-grid;
     float r=length(food);
@@ -2404,7 +2414,7 @@ vec3 scene27(vec2 p){
     float filament=w/width*bell(d/width);
     float narrow=bell(u/1.03);
     float glow=bell(u/3.85);
-    float veil=bell(u/10.8)*(1.-smoothstep(9.,32.,u));
+    float veil=.71*bell(u/9.9)*(1.-smoothstep(9.,30.,u));
     vec3 col=white*filament+tube*narrow+(haze*glow+air*veil)*(1.+.31*low);
     if(foot<0.) col*=.48+.52*bell(foot/(.06*r));
     // Broad grazing spill on dry ground, in world space.
@@ -2449,13 +2459,12 @@ void main(){
   vec2 p=(gl_FragCoord.xy-.5*iResolution.xy)*px;
   p /= sceneZoom;
   int model=int(iLook.x+.5);
-  vec3 sound=iLook.yzw*audioAmount;
-  float radius=length(p);
-  p*=1.-.078*bassScale*sound.x;
-  float turn=.055*midSwing*sound.y;
-  p=mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*p;
-  color=vec4(clamp(study(model,p),0.,1.),1.);
-  vec3 lit=max(color.rgb,vec3(0.));
-  float gleam=max(lit.r,max(lit.g,lit.b));
-  color.rgb=lit;
+  // Areia and Escrita shape the material locally with these controls.
+  if(model!=4 && model!=7)p*=1.-.078*bassScale*low;
+  vec3 scene=study(model,p);
+  if(model==21){
+    float peak=max(scene.r,max(scene.g,scene.b));
+    scene/=1.+.54*max(0.,peak-.60);
+  }
+  color=vec4(clamp(scene,0.,1.),1.);
 }

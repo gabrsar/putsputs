@@ -34,9 +34,8 @@ vec3 pigmentOnPaper(vec3 mark){
   return mix(paper+mark*(1.-paper),subtractive,smoothstep(.24,.68,luminance));
 }
 uniform float axes, nextAxes, symmetryMix, rotation, model, pigmentRings;
-vec3 mirror(vec2 p, float radius, float count) {
+vec3 mirror(float azimuth, float radius, float count) {
   float sector=6.2831853/count;
-  float azimuth=atan(p.y,p.x+1e-7)-rotation;
 
   float angle=abs(mod(azimuth+sector*.5,sector)-sector*.5)*count*.25;
   vec2 axis=vec2(cos(angle),sin(angle));
@@ -76,8 +75,9 @@ void main() {
   if(surge.x>0.)p*=1.+surge.x*.055*sin(24.*r-surge.y);
   p*=1.+pigmentRings*sin(r*55.);
   r=length(p);
-  vec3 trace=mirror(p,r,axes);
-  if(symmetryMix>0.&&axes!=nextAxes)trace=mix(trace,mirror(p,r,nextAxes),symmetryMix);
+  float azimuth=atan(p.y,p.x+1e-7)-rotation;
+  vec3 trace=mirror(azimuth,r,axes);
+  if(symmetryMix>0.&&axes!=nextAxes)trace=mix(trace,mirror(azimuth,r,nextAxes),symmetryMix);
   float peak=max(trace.r,max(trace.g,trace.b));
   float coverage=smoothstep(.040,.16,peak);
   vec3 pigment=trace/max(peak,.001);
@@ -791,13 +791,13 @@ if(state.paintDt>=1/60&&(state.ink>.002||energy>.01)){
   pen.globalCompositeOperation='source-over';
   for(let index=0;index<bands.length;index++){
     const level=state.levels[index];
+    if(level<.022)continue;
     const hue=zen?[169,185,38,155,194,42][index]:fry?index*64+state.time*21:a.elementHue?.(index)??(360+18+index*58+colorShift+perlin(state.timbreClock*.71,index*.83+42)*68)%360;
     const color='hsl('+hue+','+(67+upper*22)+'%,'+(61+dye*15+level*13)+'%)';
     const shape=perlin(state.timbreClock+index*.36,12.7+upper*.43);
     const localCurl=perlin(state.timbreClock*.88,index*.61+31.4+low*.39);
     const curlTravel=Math.sin(state.timbreClock*(.91+index*.076)+index*1.43);
     const anchor=index*.19+state.timbreClock*.38;
-    if(level<.022)continue;
     const angle=wedge*(.49+.27*Math.sin(state.time*(.83+index*.074)+index)+shape*.27);
     const radius=8+index*63+level*23+(10+index*9)*(curlTravel*.8+perlin(anchor,62.1)*.68);
     const r=Math.max(3,radius);
@@ -867,7 +867,10 @@ const w=Math.max(1,Math.round(p.width*(a.shaderScale??1))),h=Math.max(1,Math.rou
 if(canvas.width!==w)canvas.width=w;
 if(canvas.height!==h)canvas.height=h;
 if(state.dirty){
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,paper);
+  if(state.uploadSize!==paper.width){
+    gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,paper);
+    state.uploadSize=paper.width;
+  }else gl.texSubImage2D(gl.TEXTURE_2D,0,0,0,gl.RGBA,gl.UNSIGNED_BYTE,paper);
   state.dirty=false;
 }
 gl.viewport(0,0,w,h);

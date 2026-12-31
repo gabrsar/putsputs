@@ -10,6 +10,7 @@
   byKey.set(key,entry.value);byValue.set(entry.value,key);
  }
  for(const key of ['shader-nebular-afterglow','shader-nebula-mandala','shader-fractal-halo'])byKey.set(key,byKey.get('shader-nebula-family'));
+ byKey.set('bortle-9',byKey.get('bortle-2'));
  byKey.set('motion-study-03',byKey.get('shader-nebula-drift'));
  for(const key of ['doom-fire','fire-pilot'])byKey.set(key,byKey.get('shader-fire'));
  byKey.set('zen-line-studies',byKey.get('zen-string-spiral'));
@@ -80,6 +81,15 @@
   if(key==='antese'){
    const mode=params.get('antese-model');
    return /^(?:[0-9]|1[0-5])$/.test(mode)?Number(mode):0;
+  }
+  if(key==='voos-dragon'){
+   const mode=params.get('voos-model');
+   if(mode==='7'||mode==='8')return Number(mode);
+   if(/^[0-6]$/.test(mode))return mode==='1'?1:0;
+  }
+  if(key==='voos-chase'||key==='voos-road'){
+   const mode=params.get('voos-model');
+   if(/^[0-5]$/.test(mode)||(key==='voos-chase'&&mode==='6'))return Number(mode);
   }
   if(key?.startsWith('pista-')){
    const mode=params.get('pista-model');
@@ -186,7 +196,7 @@
  }
  function sampleAddress(){
   const url=readAddress();
-  if(sampleKey&&Object.hasOwn(window.PutsTracks||{},sampleKey))url.searchParams.set('track',sampleKey);
+  if(sampleKey==='suggested'||sampleKey&&Object.hasOwn(window.PutsTracks||{},sampleKey))url.searchParams.set('track',sampleKey);
   else url.searchParams.delete('track');
   return url;
  }
@@ -224,6 +234,8 @@
   else url.searchParams.delete('reator-model');
   if(key?.startsWith('pista-')&&typeof PresetSettings!=='undefined')url.searchParams.set('pista-model',PresetSettings.modelFor(current)??0);
   else url.searchParams.delete('pista-model');
+  if(['voos-dragon','voos-chase','voos-road'].includes(key)&&typeof PresetSettings!=='undefined')url.searchParams.set('voos-model',PresetSettings.modelFor(current)??0);
+  else url.searchParams.delete('voos-model');
   url.searchParams.delete('asas-model');
   url.searchParams.delete('mundo');
   if(key==='permanent-points'&&typeof PresetSettings!=='undefined'&&PresetSettings.modelFor(current)===1)url.searchParams.set('points-model','1');

@@ -24,9 +24,10 @@ const paletteAt=(index,original)=>{
 const cellH=historyHeight/(duration*rate);
 const stripHeight=Math.max(2,Math.ceil(cellH)+1);
 const layout=bands.map(g=>`${g.low}:${g.high}`).join('|');
-if(s.layout!==layout||t<s.sample){
- s.rows=[];s.layout=layout;s.sample=-Infinity;s.pending=[];s.serial=0;
+if(s.layout!==layout||t<s.lastTime){
+ s.rows=[];s.layout=layout;s.tick=-1;s.origin=t;s.pending=[];s.serial=0;
 }
+s.lastTime=t;
 if(!s.atlas){
  s.atlas=document.createElement('canvas');
  s.atlasContext=s.atlas.getContext('2d');
@@ -81,9 +82,12 @@ if(s.width!==w||s.height!==h||s.columns!==columns||s.model!==model||s.tileHeight
 }
 for(let k=0;k<bands.length;k++)s.pending[k]=s.pending[k]||Boolean(bands[k].hit&&bands[k].enabled);
 while(s.rows.length&&t-s.rows[0].born>=duration)s.rows.shift();
-if(t-s.sample>=1/rate){
- const row={born:t,values:strengths,colors:bands.map(g=>g.color),hits:s.pending,serial:s.serial++};
- s.rows.push(row);s.pending=[];s.sample=t;renderStrip(row);
+// Pin stitches to the analysis clock. Rounding each interval up to the
+// next display frame left gaps in the fabric, even at a steady 60 Hz.
+const tick=Math.floor((t-s.origin)*rate+1e-7);
+if(tick>s.tick){
+ const row={born:Math.min(t,s.origin+tick/rate),values:strengths,colors:bands.map(g=>g.color),hits:s.pending,serial:s.serial++};
+ s.rows.push(row);s.pending=[];s.tick=tick;renderStrip(row);
 }
 
 const ageFade=(a.presetParams?.ageFade??.65);
@@ -121,6 +125,8 @@ if(lateral){
  ctx.restore();
  return;
 }
+// Keep even a tall strip out of the live meter at the bottom edge.
+ctx.save();ctx.beginPath();ctx.rect(0,0,w,historyHeight);ctx.clip();
 if(!perspective){ctx.strokeStyle='rgba(100,130,165,.063)';ctx.lineWidth=.6;ctx.stroke(s.grid);}
 for(const row of s.rows){
  const age=(t-row.born)/duration;
@@ -128,8 +134,9 @@ for(const row of s.rows){
  const width=perspective?w*(.17+.83*depth):w;
  const thickness=perspective?Math.max(.65,stripHeight*(.52+.75*depth)):stripHeight;
  ctx.globalAlpha=Math.pow(1-age,ageFade);
- ctx.drawImage(s.atlas,0,(row.serial%slots)*stripHeight,w,stripHeight,(w-width)/2,depth*historyHeight,width,thickness);
+ ctx.drawImage(s.atlas,0,(row.serial%slots)*stripHeight,w,stripHeight,(w-width)/2,depth*(historyHeight-cellH),width,thickness);
 }
+ctx.restore();
 for(let k=0;k<bands.length;k++){
  ctx.fillStyle=paletteAt(k,bands[k].color);
  ctx.globalAlpha=strengths[k];

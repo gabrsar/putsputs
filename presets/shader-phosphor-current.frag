@@ -70,9 +70,11 @@ void main() {
   float dotRadius = phosphorDotRadius;
   // Convert the squared-distance derivative to distance at the dot edge.
   float edge = clamp(fwidth(dotDistanceSq) * (.72 / (2. * dotRadius)), .02, .34);
-  vec2 edgeRadii = vec2(dotRadius - edge, dotRadius + edge);
+  vec2 edgeRadii = vec2(max(0., dotRadius - edge), dotRadius + edge);
   vec2 edgeLimits = edgeRadii * edgeRadii;
-  float core = 1. - smoothstep(edgeLimits.x, edgeLimits.y, dotDistanceSq);
+  // An unresolved spot contributes its coverage, including at very small radii.
+  float coverageRatio = min(1., dotRadius / edge);
+  float core = (1. - smoothstep(edgeLimits.x, edgeLimits.y, dotDistanceSq)) * coverageRatio * coverageRatio;
   float halo = exp(-dotDistanceSq * phosphorHalo);
   float crestWave = .5 + .5 * cos(a * 3. + r * phosphorCrestFreq - t * phosphorCrestSpeed);
   float crest = crestWave * crestWave * crestWave;

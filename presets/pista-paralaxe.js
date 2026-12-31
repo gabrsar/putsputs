@@ -16,6 +16,7 @@ window.PutsPista.draw(p, a, s, {
       m.accent = 0;
       m.band = 3;
       m.sector = 0;
+      m.sectorTarget = 0;
     }
     if (v.dt > 0) {
       const trend = v.rhythm.energyTrend || 0;
@@ -24,10 +25,13 @@ window.PutsPista.draw(p, a, s, {
       const nearAxis = pass && Math.abs(Math.cos(phase)) < .21;
       if (v.attack) {
         m.accent = .55 + .45 * v.hit;
-        m.band = Math.floor(v.random() * 9);
-        m.sector = v.random() * Math.PI * 2;
+        m.band = (m.band + 1 + Math.floor(v.random() * 8)) % 9;
+        // Rotate to a different blade without skipping across the sculpture.
+        const direction = Math.abs(v.pan) > .16 ? Math.sign(v.pan) : (v.random() < .5 ? -1 : 1);
+        m.sectorTarget = m.sector + direction * (1.05 + 1.65 * v.random());
         if (nearAxis && (v.rhythm.phaseConfidence || 0) > .38) m.hold = .45;
       }
+      m.sector += (m.sectorTarget - m.sector) * -Math.expm1(-12 * v.dt);
       m.hold = Math.max(0, m.hold - v.dt);
       m.accent *= Math.exp(-3.7 * v.dt);
       const rate = (.43 + .25 * v.energy + .15 * trend) * (m.hold > 0 ? .2 : 1);

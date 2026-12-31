@@ -96,12 +96,15 @@ void main(){
   float layer=id<${farStars}?0.:id<${farStars + middleStars}?1.:2.;
   vec4 range=layer==0.?vec4(.018,9.39,.060,.075):
              layer==1.?vec4(.018,6.59,.085,.15):vec4(.018,4.53,.14,.23);
+  // Keep the lane speed fixed. Assign a new position and spectrum
+  // only once the previous star has passed behind the lens.
+  float speed=range.z*mix(.86,1.15,hash(seed+3u));
+  float journey=hash(seed+4u)-iTravel*speed;
+  if(!eventStar)seed+=uint(-floor(journey))*0x9e3779b9u;
   float angle=hash(seed+1u)*6.2831853;
   float radius=(.15+1.94*pow(hash(seed+2u),.69))*(range.x+range.y)*.66;
   float aspect=iResolution.x/iResolution.y;
   vec2 star=vec2(cos(angle)*max(1.,aspect*.73),sin(angle))*radius;
-  float speed=range.z*mix(.86,1.15,hash(seed+3u));
-  float journey=hash(seed+4u)-iTravel*speed;
   float phase=fract(journey);
   float depth=range.x+range.y*phase;
   float fade=1.-smoothstep(.88,1.,phase);

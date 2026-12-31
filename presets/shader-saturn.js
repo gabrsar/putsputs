@@ -3008,7 +3008,7 @@ const brightStars = [
    const mode=o.saturnNotes??1,id=cam.study;
    const first=min(cam.len*.37,id===1?24:id===13?21:id===14?9:6);
    const opacity=mode===2?1:smooth(first,first+1.6,u)*(1-smooth(first+8,first+10,u));
-   if(!mode||opacity<=0||o.model===1)return;
+   if(!mode||opacity<=0||o.model===1)return false;
    const facts=[
     null,
     ['DÁFNIS','O gelo da borda interna ultrapassa Dáfnis.','PIA17212  /  KEELER   42 km'],
@@ -3065,7 +3065,7 @@ const brightStars = [
    }
    return;
   }
-  if(cam.journey===2&&cam.camera===0&&o.visor!==2)return;
+  if(cam.journey===2&&cam.camera===0&&o.visor!==2)return false;
   // Bright stars use catalog coordinates. The much fainter Milky Way is procedural.
   for(const star of brightStars){
    const d=turn(star, -cam.angle),p=screen(cam,d,W,H);
@@ -3403,12 +3403,14 @@ const brightStars = [
   }
   if(lastShot==null)clock=0;
   else if(now<previousTime)clock=max(0,now);
-  else clock+=(now-previousTime)*([.58,.82,1][o.flightStyle??2]||1);
+  // Hold this view, including the integrated ring trajectory. A
+  // quieter camera must not seek back to the opening photograph.
+  else if(!a.reducedMotion)clock+=(now-previousTime)*([.58,.82,1][o.flightStyle??2]||1);
   previousTime=now;
-  const t=a.reducedMotion?0:clock;
+  const t=clock;
   const shotNow=itinerary(t,journey,o.route||0,a.seed||1337,scene);
   const target=cruiseTarget(o,journey,!clean&&!a.reducedMotion?a.rhythm?.energy||0:0);
-  const motion=drive.update(shotNow,target,lastShot==null||a.reducedMotion);
+  const motion=drive.update(shotNow,target,lastShot==null);
   const cam=pose(t,o.route||0,a.seed||1337,camera,journey,scene,motion);
   const audio=window.avsShaderAudio(a,s),drag=a.orbitDrag;
   const solo=cam.kind==='aurora',score=solo?0:music;
@@ -3444,7 +3446,7 @@ const brightStars = [
   cam.lights=lights;
   const warp=!clean&&o.warp!==0&&isArrival(cam.kind)&&!journey&&!a.reducedMotion?smooth(len-3.8,len-.6,u):0;
   const cut=journey===5?.45:journey===2?.72:1.05;
-  const fade=(cam.id===0?1:smooth(0,cut,u))*(1-smooth(len-cut,len,u));
+  const fade=a.reducedMotion?1:(cam.id===0?1:smooth(0,cut,u))*(1-smooth(len-cut,len,u));
   const remote=journey===2||!!cam.study;
   if(remote||journey===5)shapeData();
   const framing=composition(cam);
@@ -3644,10 +3646,14 @@ const brightStars = [
     gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
    }
   }
-  instrument(cam,o,w,h,!clean&&(![3,5].includes(journey)||o.visor===2)&&o.visor!==0&&(a.showHUD!==false||a.presetParams!=null),warp);
-  gl.activeTexture(gl.TEXTURE2);
-  gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,panel);
-  gl.uniform1i(loc.mode,5);gl.drawArrays(gl.TRIANGLES,0,3);
+  // A blank Cassini plate needs neither a texture upload nor a
+  // fullscreen blend. Other trips can have stars even with no HUD.
+  const visor=!clean&&(![3,5].includes(journey)||o.visor===2)&&o.visor!==0&&(a.showHUD!==false||a.presetParams!=null);
+  if(instrument(cam,o,w,h,visor,warp)!==false){
+   gl.activeTexture(gl.TEXTURE2);
+   gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,panel);
+   gl.uniform1i(loc.mode,5);gl.drawArrays(gl.TRIANGLES,0,3);
+  }
   gl.disable(gl.BLEND);
   if(a.directWebGL&&a.presentWebGL)a.presentWebGL(canvas);
   else p.drawingContext.drawImage(canvas,0,0,p.width,p.height);

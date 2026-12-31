@@ -56,7 +56,7 @@ float stroke(float d,float halfWidth){
   return sat((w-abs(d))/px+.5)*min(1.,2.*w/px);
 }
 // Elevation of a sheet of fibres, with its two world-space partials.
-vec3 s11Wave(vec2 v, vec4 phase, float bow, float swell) {
+vec3 s11Wave(vec2 v, vec4 phase, float bow, float swell, vec2 crestCenter) {
   vec4 a = vec4(2.5,-3.1,5.2,-6.6);
   vec4 b = vec4(8.1,12.7,4.3,16.4);
   vec4 theta = a*v.x + b*v.y + phase;
@@ -64,12 +64,12 @@ vec3 s11Wave(vec2 v, vec4 phase, float bow, float swell) {
   vec4 slope = amp*cos(theta);
   float crown = bow*exp(-laserBowFalloff*v.x*v.x);
   vec2 axis=vec2(-3.45,10.7);
-  vec2 r=v-vec2(-.70,1.);
+  vec2 r=v-crestCenter;
   float phase2=dot(axis,r)+3.14+.65*sin(1.365*t-1.24);
   float wave=swell*exp(-dot(r*r,vec2(2.35,4.2)));
   float value=wave*sin(phase2);
   vec2 gradient=axis*wave*cos(phase2)-vec2(4.7,8.4)*r*value;
-  return vec3(dot(amp,sin(theta))+crown,dot(slope,a)-1.72*v.x*crown,dot(slope,b))+vec3(value,gradient);
+  return vec3(dot(amp,sin(theta))+crown,dot(slope,a)-2.*laserBowFalloff*v.x*crown,dot(slope,b))+vec3(value,gradient);
 }
 vec3 scene11(vec2 p) {
   float lateral = smoothstep(-1.9,1.9,p.x);
@@ -79,7 +79,8 @@ vec3 scene11(vec2 p) {
   float u = t*1.365;
   vec4 phase=vec4(u-2.2,-u+3.0,u+1.1,-2.*u+1.);
   float bow=.035+.101*pulse(u-2.95);
-  float swell=.093*sq(pulse(u-.87));
+  float swell=.084*sq(pulse(u-.87))+.032*low;
+  vec2 crestCenter=vec2(-.52+.84*sin(.29*t),1.+.20*sin(.47*t+.4));
   float relief=1.+.12*low;
   float pitch=.069;
   float depth=1./d;
@@ -95,7 +96,7 @@ vec3 scene11(vec2 p) {
   for(int i=0;i<25;i++) {
     float z=depth*start+(float(i)+.5)*dz;
     float x=p.x*z;
-    vec3 h=s11Wave(vec2(x,z),phase,bow,swell)*relief;
+    vec3 h=s11Wave(vec2(x,z),phase,bow,swell,crestCenter)*relief;
     float f=d*z-1.+h.x;
     if(abs(f)>.110+2.*dz)continue;
     float dx=(fract(x/pitch)-.5)*pitch;
@@ -119,7 +120,7 @@ vec3 scene11(vec2 p) {
     float glow = bell(dist/(.008+1.24*radius))*(1.-smoothstep(.034,.076,dist));
     light+=elementColor(floor(x/pitch),vec3(.124,.61,.425))*(power*(beam+.10*glow)*(.64+mid*.4));
     aura+=power*glow*(1.+1.4*crest*focus);
-    aura+=2.9*mask*glow*focus*crest*exp(-5.8*sq(x+.55))*swell/.093;
+    aura+=2.9*mask*glow*focus*crest*exp(-5.8*sq(x-crestCenter.x))*swell/.093;
   }
   float fog=smoothstep(.146,.52,d)*exp(-laserFogFade*max(d-.73,0.));
   vec3 floorColor = mix(vec3(.033,.099,.159),vec3(.109,.049,.135),lateral);

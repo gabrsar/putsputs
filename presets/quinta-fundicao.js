@@ -635,7 +635,10 @@ if(m.dt&&s.t-s.last>2.3&&(m.hit||m.sustain&&s.store>1.24)){
  if(s.t-s.gate>9&&(s.count===2||s.store>.8||m.hit&&m.fire>.58))s.gate=s.t;
  s.store=0;s.last=s.t;
 }
-s.events=s.events.filter(e=>s.t-e.start<14.5);
+// At most seven hops, six delay offsets and the kiln's final glow.
+// Retire a cold wave before visiting every visible descendant.
+const lifetime=(limit-1)*.62+6*.13+1.57;
+while(s.events.length&&s.t-s.events[0].start>=lifetime)s.events.shift();
 const bell=(x,a,b)=>smooth((x-a)/.34)*smooth((b-x)/.45);
 const aspect=p.width/p.height;
 const focal=(a.presetParams?.foundryFocal??2.62)*Math.min(1,aspect*1.19);

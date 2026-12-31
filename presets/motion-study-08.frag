@@ -165,8 +165,8 @@ vec3 scene08(vec2 p) {
       float pixel=320./max(iResolution.x,iResolution.y)*abs(scale);
       vec2 q=vec2(160.,86.)+scale*gate;
       float time=fine?clock*1.17+.83:clock;
-      float width=pow(espessura,.72)*(fine?paperFineWidth+paperFineTreble*high:paperBoldWidth+.52*low);
-      float trail=(fine?.72+.67*high:1.+.85*mid);
+      float width=pow(espessura,.72)*(fine?paperFineWidth+paperFineTreble*high:paperBoldWidth+(.26+.26*bassScale)*low);
+      float trail=(fine?.72+.67*high:1.+.48*mid+.37*midSwing*mid);
       float hue=.021*clock+(fine?.47:0.);
       vec4 mark;
       vec3 nib;
@@ -188,7 +188,7 @@ vec3 scene08(vec2 p) {
       // Leave enough time after each curve for its longest tail to clear.
 
       // Left hook
-      h=-.18+mod(time+.49+.045*low,1.96);
+      h=-.18+mod(time+.49,1.96);
       mark=vec4(0.);
       nib=vec3(h-.31*trail,h,(3.75)*width);
       s08Segment(-.18,.08, 34,63, 43,78, 57,135, 97,120);
@@ -199,7 +199,7 @@ vec3 scene08(vec2 p) {
       s08Deposit(0,.49)
 
       // Central S
-      h=.46+mod(time+.74+.045*mid,2.21);
+      h=.46+mod(time+.74,2.21);
       mark=vec4(0.);
       nib=vec3(h-.18*trail,h,(2.8)*width);
       s08Segment(.46,.95, 350,158, 314,70, 326,39, 268,19);
@@ -212,7 +212,7 @@ vec3 scene08(vec2 p) {
       s08Deposit(1,.94)
 
       // Dive
-      h=1.43+mod(time+.10+.045*high,1.37);
+      h=1.43+mod(time+.10,1.37);
       mark=vec4(0.);
       nib=vec3(h-.13*trail,h,(4.6)*width);
       s08Segment(1.43,1.77, 316,39, 302,15, 259,-14, 211,33);
@@ -220,7 +220,7 @@ vec3 scene08(vec2 p) {
       s08Deposit(2,.09)
 
       // Underline
-      h=2.12+mod(time+.62+.045*low,1.93);
+      h=2.12+mod(time+.62,1.93);
       mark=vec4(0.);
       nib=vec3(h-.37*trail,h,(4.04)*width);
       s08Segment(2.12,2.66, -12,244, -7,175, 22,113, 102,141);
@@ -229,7 +229,7 @@ vec3 scene08(vec2 p) {
       s08Deposit(3,.61)
 
       // Crown
-      h=3.28+mod(time+.92+.045*mid,2.38);
+      h=3.28+mod(time+.92,2.38);
       mark=vec4(0.);
       nib=vec3(h-.42*trail,h,(3.+4.*smoothstep(3.44,3.97,h)*(1.-smoothstep(4.05,4.41,h)))*width);
       s08Segment(3.28,3.63, 72,96, 74,74, 86,39, 129,26);
@@ -240,7 +240,7 @@ vec3 scene08(vec2 p) {
       s08Deposit(4,.79)
 
       // Left descent
-      h=4.30+mod(time+.17+.045*high,1.66);
+      h=4.30+mod(time+.17,1.66);
       mark=vec4(0.);
       nib=vec3(h-.22*trail,h,(2.53)*width);
       s08Segment(4.30,4.75, 155,-1, 91,7, 33,36, 67,88);
@@ -249,7 +249,7 @@ vec3 scene08(vec2 p) {
       s08Deposit(5,.38)
 
       // Pickup
-      h=5.08+mod(time+.28+.045*high,.97);
+      h=5.08+mod(time+.28,.97);
       mark=vec4(0.);
       nib=vec3(h-.16*trail,h,(4.2)*width);
       s08Segment(5.08,5.37, 134,-25, 179,-56, 221,-37, 202,7);
@@ -270,9 +270,6 @@ void main(){
  low=iLook.y*audioAmount;mid=iLook.z*audioAmount;high=iLook.w*audioAmount;
  vec2 p=(gl_FragCoord.xy-.5*iResolution.xy)*px;
   p /= sceneZoom;
-  vec3 sound=iLook.yzw*audioAmount;
-  p.y*=1.-.054*bassScale*sound.x;
-  p.y+=.039*midSwing*sound.y*sin(3.2*p.x-.8*iTime);
   if(Arranjo>.5 && Arranjo<1.5){
     p.y+=.16*sin(3.7*p.x-iTime+.65*sin(p.y*3.+iTime));
     p.x+=.11*cos(4.*p.y+.7*iTime);

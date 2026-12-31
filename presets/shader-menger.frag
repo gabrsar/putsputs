@@ -133,7 +133,8 @@ void main(){
     float roll = giro*(.22*sin(.55*iTravel.y)+.29*sin(6.2831853*phase));
     uv = mat2(cos(roll),sin(roll),-sin(roll),cos(roll))*uv;
     bool tidal=hasOption(3), diagram=hasOption(4);
-    float lens = (diagram?.68:.78)-.105*iBands.x-.06*iLook.y;
+    // Keep the opening framed through a bass accent. The material reacts below.
+    float lens = diagram?.66:.75;
     vec3 dir = normalize(right*uv.x+up*uv.y+forward*lens);
     float z = .04;
     float epsilon = .0002;

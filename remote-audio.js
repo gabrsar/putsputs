@@ -149,6 +149,10 @@
     });
     channel.onmessage = ({ data }) => {
       if(active && data?.type==='capture-result'){
+        if(data.result==='connected'){
+          if(popup)window.avsPlayer?.rememberCapture(data.mic?'mic':'system');
+          return;
+        }
         if(data.result==='requested')window.putsMetrics?.request(data.mic?'mic':'system');
         else window.putsMetrics?.event('capture_result',data.result);
         // The capture window owns its retry dialog and the next user gesture.

@@ -423,6 +423,20 @@ void main() {
     };
   }
 
+  // Each birth has the same four orbit components over the whole frame.
+  // Leave projection, palette, band response and controls in the editable shader.
+  function flightOrbit(time,history,orbit){
+    for(let i=0;i<history.length;i+=4){
+      const birth=time-history[i+3];
+      const angle=1.56*birth+.17*Math.sin(1.37*birth);
+      orbit[i]=Math.sin(angle);
+      orbit[i+1]=Math.cos(angle);
+      orbit[i+2]=Math.sin(3.68*birth+.69*Math.sin(1.23*birth));
+      orbit[i+3]=Math.sin(7.25*birth+.65*Math.sin(1.77*birth));
+    }
+    return orbit;
+  }
+
   function createStereoTrace(count=32){
     const trace=new Float32Array((count+1)*4);
     const peaks=[new Float32Array(count+1),new Float32Array(count+1)];
@@ -768,6 +782,8 @@ void main() {
       }
       const flightLocation=location('iFlightHistory[0]');
       const flightHistory=flightLocation==null?null:createFlightHistory();
+      const orbitLocation=flightHistory?location('iFlightOrbit[0]'):null;
+      const orbit=orbitLocation==null?null:new Float32Array(33*4);
       const stereoTraceLocation=location('iTraceLR[0]');
       const updateTrace=stereoTraceLocation==null?null:createStereoTrace(location('iTraceLR[64]')==null?32:64);
       const steadyTime=location('iSteadyTime');
@@ -1005,7 +1021,11 @@ void main() {
           gl.uniform1i(reduction,Math.max(0,2-(lastTier??3)));
         }
         if(typeof window!=='undefined')window.avsShaderLook?.(a,surface);
-        if(flightHistory)gl.uniform4fv(flightLocation,flightHistory(shaderTime,surface.look?.levels));
+        if(flightHistory){
+          const history=flightHistory(shaderTime,surface.look?.levels);
+          gl.uniform4fv(flightLocation,history);
+          if(orbit)gl.uniform4fv(orbitLocation,flightOrbit(shaderTime,history,orbit));
+        }
         updateRain?.(a,shaderTime);
         if(fallTime!=null){
           // Integrate the already tempo-scaled clock so changes in energy never jump the strands.
@@ -1358,5 +1378,5 @@ void main() {
       };
     }
   }
-  return {template,isShader,createBridgeFlow,createStereoTrace,createFlightHistory,isDoodleModel,compile,parameters,controls,supportsElementColors,elementHue,elementShader,createElementPalette,stageStats:()=>stageDevice?.stats()??null};
+  return {template,isShader,createBridgeFlow,createStereoTrace,createFlightHistory,flightOrbit,isDoodleModel,compile,parameters,controls,supportsElementColors,elementHue,elementShader,createElementPalette,stageStats:()=>stageDevice?.stats()??null};
 })();

@@ -20,19 +20,20 @@
     const needsResume = interruptedMedia() || (remote && window.remoteAudio?.needsResume) ||
       (local && context && ['suspended', 'interrupted'].includes(context.state));
     const track = stream?.getAudioTracks()[0];
-    reconnect = mode === 'silence' && interruptedCapture ? () => capture(interruptedCapture)
+    const previous = window.avsPlayer?.reconnectSource;
+    reconnect = previous?.connect ?? (mode === 'silence' && interruptedCapture ? () => capture(interruptedCapture)
       : remote && !window.remoteAudio.connected ? () => window.remoteAudio.open()
-      : local && stream && (!track || track.readyState === 'ended') ? () => capture(a.captureKind) : null;
+      : local && stream && (!track || track.readyState === 'ended') ? () => capture(a.captureKind) : null);
     const connected = remote ? window.remoteAudio.connected : local && Boolean(stream);
     const quiet = connected && a.level < .0001;
     silentSince = quiet ? silentSince ?? performance.now() : undefined;
     const quietLongEnough = silentSince !== undefined && performance.now() - silentSince > 1500;
-    const caption = reconnect ? text('Captura interrompida.') : needsResume ? '' : quietLongEnough
+    const caption = previous ? previous.label() : reconnect ? text('Captura interrompida.') : needsResume ? '' : quietLongEnough
       ? text('Áudio conectado. Aguardando som na fonte.') : '';
     if (notice.textContent !== caption) notice.textContent = caption;
     const hideNotice = !caption;
     if (notice.hidden !== hideNotice) notice.hidden = hideNotice;
-    const action = text(reconnect ? 'Reconectar' : 'Retomar áudio');
+    const action = text(previous?.file ? 'Arquivo de áudio' : reconnect ? 'Reconectar' : 'Retomar áudio');
     if (resumeButton.textContent !== action) resumeButton.textContent = action;
     const hideResume = !needsResume && !reconnect;
     if (resumeButton.hidden !== hideResume) resumeButton.hidden = hideResume;

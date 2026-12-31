@@ -26,7 +26,7 @@ const base='http://localhost:7777/';
        const select=document.getElementById('language-select');
        select.value=language;select.dispatchEvent(new Event('change'));
        const failures=[];
-       const parts=finished?['#intro-done','#intro-big-screen','#intro-mobile-note','#intro-more']:
+       const parts=finished?['#intro-done','#intro-big-screen','#intro-mobile-note']:
         ['.intro-mark','#intro-sound','#intro-start','#intro-question','#intro-skip'];
        const note=document.getElementById('intro-mobile-note');
        if(!finished&&note.getClientRects().length)failures.push('early notice');

@@ -465,6 +465,7 @@
     method:'POST',headers:{'Content-Type':'application/json'},cache:'no-store'
    });
    if(!response.ok)throw new Error('HTTP cache reset failed');
+   await window.avsPlayer?.resetAudioSelection();
   }else{
    await fetch('./',{cache:'reload'});
   }
@@ -1345,6 +1346,7 @@
  });
  const spectrumEdges=Array.from({length:21},(_,i)=>35*Math.pow(14000/35,i/20));
  for(const [key,track] of Object.entries(window.PutsTracks||{}).sort(([a],[b])=>Number(b===openingTrack)-Number(a===openingTrack))){
+  if(track.score)continue; // Original scores follow the visual in their own source.
   const button=document.createElement('button');button.className='audio-choice audio-sample';
   button.dataset.sampleKey=key;
   const name=document.createElement('strong'),detail=document.createElement('small');

@@ -88,6 +88,16 @@ vec3 satin(vec2 p,bool solar){
   p=rot(-.21+.13*sin(.32*t))*p;
   float x=p.x,y=p.y;
   float f=y+.21*sin(x*2.+t*.57+y*1.3)+(.13+.045*mid)*sin(3.1*x-1.65*y-t*.45);
+  // An oblique traveling pinch gathers the folds and lets them open again.
+  // Fade to rest before moving the pinch back to the edge of the cloth.
+  float phrase=floor(t/29.),u0=fract(t/29.);
+  float act=smoothstep(.20,.35,u0)*(1.-smoothstep(.54,.77,u0));
+  if(act>0.){
+    float direction=mod(phrase,2.)==0.?1.:-1.;
+    float across=x+direction*.57*f-direction*mix(-2.25,2.25,smoothstep(.20,.77,u0));
+    float crease=f-.26*sin(.9*phrase+.3);
+    f+=act*(.53+.47*low)*(.50*crease)*bell(across*2.4)*bell(crease*3.4);
+  }
   float n=(solar?6.:13.)*f+.25*sin(f*6.-t);
   float id=floor(n),u=fract(n),v=x+.078*id;
   float gleam=pulse(v*2.3-f*1.2-t*1.14+.44*sin(3.*f+t*.6));

@@ -86,23 +86,43 @@ function deposit(x,y,r,hue,accent=false,spine=false){
 
 // One narrow brush travels through the crossing. Its bristles fold and fan out locally.
 function originalPath(t){
- const bend=(a.presetParams?.pigmentMajorBend??.097)*sin(t*.247+s.tilt)+.062*sin(t*.51)+s.bend;
+ const major=a.presetParams?.pigmentMajorBend??.097;
+ const bend=major*sin(t*.247+s.tilt)+.062*sin(t*.51)+s.bend;
  const angle=3*t+1.45+bend+.32*s.voice;
  const reach=293+18*cos(t*.47)+49*s.bend-80*Math.abs(s.voice);
  // Blend seeded headings over several strokes. Rotate only the incoming ink.
  const turn=t/3.4,k=Math.floor(turn),u=turn-k;
- const heading=i=>sin((i+s.direction)*78.233+4.7*sin(i*11.3+s.direction));
- const roll=(heading(k)*(1-u*u*(3-2*u))+heading(k+1)*u*u*(3-2*u))*(a.reducedMotion?.045:.15);
+ if(s.headingIndex!==k){
+  const heading=i=>sin((i+s.direction)*78.233+4.7*sin(i*11.3+s.direction));
+  s.headingIndex=k;
+  s.heading=heading(k);
+  s.headingDelta=heading(k+1)-s.heading;
+ }
+ // After the first pass, let the crossing drift across the sheet.
+ const entry=clamp((t-3.4)/7);
+ const driftScale=a.reducedMotion?.32:1;
+ const drift=entry*entry*(3-2*entry)*driftScale;
+ const driftRate=6*entry*(1-entry)/7*driftScale;
+ const driftX=.113*t+4*s.tilt,driftY=.151*t-3*s.tilt;
+ const offsetX=57*sin(driftX),offsetY=41*sin(driftY);
+ const tilt=a.reducedMotion?.045:.15;
+ const roll=(s.heading+s.headingDelta*u*u*(3-2*u))*tilt;
+ const rollRate=s.headingDelta*6*u*(1-u)*tilt/3.4;
  const c=cos(roll),d=sin(roll),stretch=W/1600;
  const width=578-46*s.voice;
  const px=width*sin(2*t)+122*sin(t-.2)+24*sin(t*.26);
  const py=112*s.voice+reach*sin(angle)+96*sin(t+.6);
- const vertical=d*px+c*py;
+ const horizontal=c*px-d*py,vertical=d*px+c*py+drift*offsetY;
  // Ease into the margin, leaving room for the outer bristles.
- const y=500+(Math.abs(vertical)<348?vertical:Math.sign(vertical)*(348+68*Math.tanh((Math.abs(vertical)-348)/68)));
- const x=W/2+stretch*(c*px-d*py);
- const vx=2*width*cos(2*t)+122*cos(t-.2),vy=3*reach*cos(angle)+96*cos(t+.6);
- const dx=stretch*(c*vx-d*vy),dy=d*vx+c*vy;
+ const edge=Math.tanh(Math.max(0,Math.abs(vertical)-348)/68);
+ const y=500+(edge?Math.sign(vertical)*(348+68*edge):vertical);
+ const x=W/2+stretch*(horizontal+drift*offsetX);
+ // Differentiate the heading and the margin so the nib follows its curve.
+ const vx=2*width*cos(2*t)+122*cos(t-.2)+6.24*cos(t*.26);
+ const angleRate=3+.247*major*cos(t*.247+s.tilt)+.03162*cos(t*.51);
+ const vy=reach*angleRate*cos(angle)-8.46*sin(t*.47)*sin(angle)+96*cos(t+.6);
+ const dx=stretch*(c*vx-d*vy-rollRate*(d*px+c*py)+driftRate*offsetX+57*.113*drift*cos(driftX));
+ const dy=(d*vx+c*vy+rollRate*horizontal+driftRate*offsetY+41*.151*drift*cos(driftY))*(1-edge*edge);
  return {x,y,dx,dy};
 }
 

@@ -54,6 +54,37 @@
     }
   }
 
+  function sharedState(source, history) {
+    if (!source) return history;
+    const defaults = {
+      volume:history?.volume ?? .4, lastVolume:history?.lastVolume ?? .4, muted:history?.muted ?? false
+    };
+    switch (source.kind) {
+      case 'example':
+        if (history?.kind === 'example' && !history.suggested && history.key === source.key) return history;
+        return valid({...defaults, ...source}) ?? history;
+      case 'suggested':
+        if (history?.kind === 'example' && history.suggested) return history;
+        return valid({...defaults, kind:'example', key:window.PutsScores?.forVisual(document.getElementById('preset').value), suggested:true}) ?? history;
+      case 'ambient':
+        if (history?.kind === 'ambient' && history.layers.map(item => item.key).join() === source.layers.join()) return history;
+        return valid({...defaults, kind:'ambient', layers:source.layers.map(key => ({key}))}) ?? history;
+      case 'radio':
+        if (history?.kind === 'radio' && history.station.url === source.station.url) return history;
+        return valid({...defaults, ...source}) ?? history;
+      case 'synthetic':
+        return history?.kind === 'synthetic' ? history : valid({...defaults, kind:'synthetic'});
+      case 'file':
+        if (history?.kind === 'file' && history.name === source.name) return history;
+        return {...defaults, ...source, reconnect:true};
+      case 'mic':
+      case 'system':
+        return {...defaults, ...source, reconnect:true};
+      default:
+        return history;
+    }
+  }
+
   window.PutsPlaybackSession = function(snapshot, yieldPlayer) {
     const id = Math.random().toString(36).slice(2);
     const opened = performance.timeOrigin;
@@ -61,7 +92,16 @@
     const pending = new Map();
     const local = window.PutsOnboarding?.localPreview && !window.PutsOnboarding.active;
     let watching;
-    // The dev server only sees a random page ID. One outstanding request
+    let pendingSelection = Promise.resolve();
+    async function selection(source) {
+      const response = await fetch('/__putsputs__/audio-selection', {
+        method:'POST', headers:{'Content-Type':'application/json'},
+        body:JSON.stringify({automated:navigator.webdriver, source}),
+        keepalive:source !== undefined, signal:AbortSignal.timeout(2500)
+      });
+      if (response.ok) return response.json();
+    }
+    // The playback lock uses a random page ID. One outstanding request
     // wakes up on a claim from another profile, even in a background tab.
     async function audio(action) {
       const response = await fetch('/__putsputs__/audio', {
@@ -146,8 +186,30 @@
       if (active) receive(active);
       else if (wasOwner) session.take(false);
     });
+    async function browserHistory() {
+      // Ask for an up-to-date playhead. Never extrapolate a closed tab's
+      // checkpoint by the time spent away from the site.
+      if (channel) {
+        const ask = id + ':' + performance.now();
+        const reply = await new Promise(resolve => {
+          const timer = setTimeout(resolve, 180);
+          pending.set(ask, data => { clearTimeout(timer); resolve(data); });
+          channel.postMessage({ask});
+        });
+        pending.delete(ask);
+        const state = valid(reply?.state);
+        if (state) return {...state, liveAt:reply.at};
+      }
+      return valid(read(historyKey));
+    }
+
     const session = {
       save,
+      remember(source) {
+        if (!local || window.putsResetting) return;
+        pendingSelection = pendingSelection.then(() => selection(source)).catch(() => {});
+        return pendingSelection;
+      },
       async otherPlayer() {
         const active = read(ownerKey);
         if (active && active.id !== id) return true;
@@ -173,20 +235,11 @@
         }
       },
       async latest() {
-        // Ask for an up-to-date playhead. Never extrapolate a closed tab's
-        // checkpoint by the time spent away from the site.
-        if (channel) {
-          const ask = id + ':' + performance.now();
-          const reply = await new Promise(resolve => {
-            const timer = setTimeout(resolve, 180);
-            pending.set(ask, data => { clearTimeout(timer); resolve(data); });
-            channel.postMessage({ask});
-          });
-          pending.delete(ask);
-          const state = valid(reply?.state);
-          if (state) return {...state, liveAt:reply.at};
-        }
-        return valid(read(historyKey));
+        if (!local) return browserHistory();
+        const [history, shared] = await Promise.all([
+          browserHistory(), pendingSelection.then(() => selection()).catch(() => null)
+        ]);
+        return sharedState(shared, history);
       }
     };
     return session;

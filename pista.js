@@ -128,12 +128,8 @@ window.PutsPista=(()=>{
    s.pista.stage=stage;
    s.dispose=stage.dispose;
   }
-  const v=s.pista;
-  v.dt=Math.max(0,Math.min(.1,a.analysisDt??a.dt??0));
+  const v=listen(a,s.pista,first);
   if(first||v.dt>0){
-   v.time+=v.dt;
-   v.calm=!!a.reducedMotion;
-   signal(v,a,first);
    v.step=v.dt>0?(a.dt??v.dt)*(v.presence<.003?0:v.presence):0;
    v.t+=v.step;
    const model=a.presetParams?.model|0;
@@ -304,5 +300,17 @@ window.PutsPista=(()=>{
   }
   return {paint,dispose};
  }
- return {draw};
+ // Allow other renderers to use Pista's transient and band envelopes
+ // without allocating a second WebGL stage.
+ function listen(a,previous,first=!previous){
+  const v=previous||create(a,{});
+  v.dt=Math.max(0,Math.min(.1,a.analysisDt??a.dt??0));
+  if(first||v.dt>0){
+   v.time+=v.dt;
+   v.calm=!!a.reducedMotion;
+   signal(v,a,first);
+  }
+  return v;
+ }
+ return {draw,listen};
 })();

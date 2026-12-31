@@ -56,6 +56,10 @@ s.phase+=dt*(a.presetParams?.loomSpin??.049);
 p.translate(w*.5,h*(sunset?.53:.5));p.rotate(sunset?Math.sin(s.phase)*.14:s.phase);
 p.colorMode(p.HSB,360,100,100,255);p.noStroke();
 const R=Math.hypot(w,h)*(a.presetParams?.loomScale??.58),TAU=Math.PI*2,segments=96;
+// Screen-space rejection must follow the rotation, density and migration
+// of the old rows. Allow an extra pixel around strokes at the viewport edge.
+const matrix=ctx.getTransform(),edgeX=ctx.canvas.width+2,edgeY=ctx.canvas.height+2;
+const aspect=a.presetParams?.loomRingAspect??.78;
 const historySpread=a.presetParams?.loomHistorySpread??1.24;
 // Perspectiva elíptica e torção por idade dão profundidade sem círculos pulsantes.
 for(const row of s.rows){
@@ -71,16 +75,25 @@ for(const row of s.rows){
     const power=v**(superLive?.43:.69);
     const raised=(power*(superLive?.087:.043)+crown)*R,r1=radius+raised,r2=r1+radialStep*(.4+power*1.35);
     const hue=row.hue??(sunset?12+reflected(u)*38+age*35:(cold?182+reflected(u)*87+row.high*18:(168+reflected(u)*184+age*57+row.born*.9+row.high*39)%360));
-    const point=(r,theta)=>{const f=facets?1-.26*Math.abs(Math.cos(4*theta)):1;return [Math.cos(theta)*r*f,Math.sin(theta)*r*(a.presetParams?.loomRingAspect??.78)*f-age*R*.08];};
+    const f0=facets?1-.26*Math.abs(Math.cos(4*angle)):1;
+    const f1=facets?1-.26*Math.abs(Math.cos(4*(angle+span))):1;
+    const x0=Math.cos(angle)*f0,y0=Math.sin(angle)*aspect*f0;
+    const x1=Math.cos(angle+span)*f1,y1=Math.sin(angle+span)*aspect*f1;
+    const shift=age*R*.08;
+    const X0=matrix.a*x0+matrix.c*y0,X1=matrix.a*x1+matrix.c*y1;
+    const Y0=matrix.b*x0+matrix.d*y0,Y1=matrix.b*x1+matrix.d*y1;
+    const tx=matrix.e-matrix.c*shift,ty=matrix.f-matrix.d*shift;
+    if(tx+Math.max(X0*r1,X0*r2,X1*r1,X1*r2)<-2||tx+Math.min(X0*r1,X0*r2,X1*r1,X1*r2)>edgeX||
+       ty+Math.max(Y0*r1,Y0*r2,Y1*r1,Y1*r2)<-2||ty+Math.min(Y0*r1,Y0*r2,Y1*r1,Y1*r2)>edgeY)continue;
     p.fill(hue,superLive?96:88,55+power*(42+sheen*16),power*fade*(superLive?216+row.energy*39:190+row.energy*47));
-    p.quad(...point(r1,angle),...point(r1,angle+span),...point(r2,angle+span),...point(r2,angle));
-    if(j%3===0&&v>.55){p.stroke(hue,45,100,fade*(v-.55)*79);p.strokeWeight(.6);p.line(...point(r2,angle),...point(r2,angle+span));p.noStroke();}
+    p.quad(x0*r1,y0*r1-shift,x1*r1,y1*r1-shift,x1*r2,y1*r2-shift,x0*r2,y0*r2-shift);
+    if(j%3===0&&v>.55){p.stroke(hue,45,100,fade*(v-.55)*79);p.strokeWeight(.6);p.line(x0*r2,y0*r2-shift,x1*r2,y1*r2-shift);p.noStroke();}
   }
 }
 // O núcleo mostra o espectro atual, espelhado e interpolado.
 p.noFill();p.blendMode(p.ADD);
 for(let filament=0;filament<4;filament++){
-  p.stroke(a.elementHue?.(filament,true)??(sunset?18+filament*11:(190+filament*55)%360),70,100,energy*70);p.strokeWeight(filament? .7:1.4);p.beginShape();
+  p.stroke(a.elementHue?.(filament,true)??(sunset?18+filament*11:(190+filament*55)%360),70,100,Math.min(100,energy*70+32*s.sheen));p.strokeWeight(filament? .7:1.4);p.beginShape();
   for(let j=0;j<=192;j++){
     const u=j/192,theta=u*TAU;
     const r=R*(.085+sample(s.smoothed,u)*.036+filament*.011+Math.sin(theta*6-t*.38+filament*.6)*(.003+ s.low*.008));
@@ -89,27 +102,39 @@ for(let filament=0;filament<4;filament++){
   p.endShape(p.CLOSE);
 }
 p.blendMode(p.BLEND);p.colorMode(p.RGB,255);
+if(!sunset&&s.water)s.dispose();
 if(sunset){
  p.resetMatrix();
  const horizon=h*.53,bottom=h-horizon,source=ctx.canvas;
  const pixelY=source.height/h;
- ctx.save();
- try{
-  ctx.fillStyle='#09071b';
-  ctx.fillRect(0,horizon,w,bottom);
-  ctx.globalAlpha=.57;
-  ctx.filter='blur(1.5px)';
-  ctx.translate(0,horizon);
-  ctx.scale(1,-1);
-  for(let y=0;y<bottom;y+=6){
+ // Assemble the ripples before diffusing them. Reading and blurring the
+ // destination once per strip repeatedly copied the entire stage.
+ if(!s.water){
+  s.water=document.createElement('canvas');
+  s.waterContext=s.water.getContext('2d');
+  s.dispose=()=>{if(s.water)s.water.width=s.water.height=0;s.water=s.waterContext=null;};
+ }
+ const water=s.water,ink=s.waterContext;
+ const rows=Math.ceil(bottom*pixelY);
+ if(water.width!==source.width)water.width=source.width;
+ if(water.height!==rows)water.height=rows;
+ ink.setTransform(water.width/w,0,0,-rows/bottom,0,0);
+ ink.fillStyle='#09071b';ink.fillRect(0,-bottom,w,bottom);
+ for(let y=0;y<bottom;y+=6){
    const slice=Math.min(6,bottom-y);
    // Each ripple carries the bass recorded when it left the horizon.
    const row=s.rows[s.rows.length-1-Math.floor(y/bottom*32)];
    const swell=row?.low??0,depth=y/bottom;
    const shift=Math.sin(depth*32-t*1.7+swell*.86)*Math.min(12,2+y*.05)
      *(a.reducedMotion?.25:.56+swell*.84);
-   ctx.drawImage(source,0,(horizon-y-slice)*pixelY,source.width,slice*pixelY,shift-Math.abs(shift),-y-slice,w+2*Math.abs(shift),slice);
-  }
+   ink.drawImage(source,0,(horizon-y-slice)*pixelY,source.width,slice*pixelY,shift-Math.abs(shift),-y-slice,w+2*Math.abs(shift),slice);
+ }
+ ctx.save();
+ try{
+  ctx.beginPath();ctx.rect(0,horizon,w,bottom);ctx.clip();
+  ctx.fillStyle='#09071b';ctx.fillRect(0,horizon,w,bottom);
+  ctx.filter='blur(1.5px)';ctx.globalAlpha=.57;
+  ctx.drawImage(water,0,horizon,w,bottom);
  }finally{ctx.restore();}
  const dusk=ctx.createLinearGradient(0,horizon,0,h);
  dusk.addColorStop(0,'rgba(86,38,66,.09)');

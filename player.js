@@ -1,6 +1,6 @@
 (() => {
   const tracks = window.PutsTracks || {};
-  const trackKeys = Object.keys(tracks);
+  const trackKeys = Object.keys(tracks).filter(key => !tracks[key].score);
   const layers = new Map();
   const lastStarts = new Map();
   const params = window.PutsLinkCode?.read().searchParams??new URLSearchParams(location.search);
@@ -8,8 +8,11 @@
   const openingTrack = window.PutsOnboarding?.track;
   const repriseTrack = 'visual-huricane'; // See Your Music - Demo
   const preset = params.get('preset');
+  const suggestedLink = !window.PutsOnboarding?.active && params.get('track') === 'suggested';
+  let scoreVisual = preset, suggested = false, scoreTimer;
+  const scoreKey = () => window.PutsScores?.forVisual(scoreVisual || $('preset').value);
   const defaultTrack = preset === 'reprise' ? repriseTrack : null;
-  const requestedTrack = window.PutsOnboarding?.active ? openingTrack : params.get('track') || defaultTrack;
+  const requestedTrack = window.PutsOnboarding?.active ? openingTrack : suggestedLink ? scoreKey() : params.get('track') || defaultTrack;
   function randomSample(){
     let previous;
     try { previous = localStorage.getItem('puts-last-sample'); } catch {}
@@ -39,6 +42,7 @@
   let audioStart = 'manual';
   let volume = .4, lastVolume = volume, kind = 'none', trackKey, fileName = '';
   let station, displayedStation = null, radioUnavailable = false;
+  let reconnectSource;
   let radioRequest, pendingStation = null, radioNotice = '';
   let displayedPendingStation = null, displayedRadioLabel = '';
   const localPlayer = $('local-player');
@@ -78,7 +82,7 @@
   }
   let pausedBySpace = false, showAudioInvite = true;
   // Once a source is chosen, keep the track name in the picker, even for a sample.
-  let pickedAudio = !window.PutsOnboarding?.active && Object.hasOwn(tracks, params.get('track'));
+  let pickedAudio = suggestedLink || (!window.PutsOnboarding?.active && Object.hasOwn(tracks, params.get('track')));
   document.addEventListener('puts-audio-selected', () => {
     pickedAudio = true;
     trackPicker.removeAttribute('data-demo-playing');
@@ -211,7 +215,7 @@
   window.addEventListener('blur',stopSample);
 
   if (initialKey) {
-    picker.replaceChildren(...trackKeys.map(key => new Option(tracks[key].name, key)));
+    picker.replaceChildren(...Object.keys(tracks).map(key => new Option(tracks[key].name, key)));
   }
 
   function setText(id, value) {
@@ -280,13 +284,60 @@
     updateUI();
   }
 
+  // The normal player owns the media, FFT, volume and session. A score is
+  // selected on its visual's first frame, never while browsing cards.
+  function scoreState(key, keep = false) {
+    return {kind:'example', key, suggested:true, time:0, volume, lastVolume,
+      muted:keep && muted, paused:keep && (visualPaused || transition.pausing)};
+  }
+
+  function followVisual() {
+    clearTimeout(scoreTimer);
+    if (!suggested || radioRequest || handoff || (standby && !linkedTrack)) return;
+    const key = scoreKey();
+    if (!key || key === trackKey) {
+      if (media && !visualPaused && !starting) gain();
+      return;
+    }
+    // A linked tab may prepare its new score but must not take the other tab's audio.
+    if (standby) return restoreMusic(scoreState(key, true), true, {wait:true, linked:true});
+    const change = () => {
+      if (suggested && !standby && !radioRequest && !handoff && key === scoreKey())
+        restoreMusic(scoreState(key, true), false);
+    };
+    if (media && !starting && !pausedNow() && !isMuted()) {
+      fadeTo(0, .08);
+      scoreTimer = setTimeout(change, 90);
+    } else change();
+  }
+
+  $('suggested-music').onclick = () => {
+    if (suggested) {
+      clearTimeout(scoreTimer);
+      suggested = false;
+      if (media && !pausedNow()) gain();
+      session?.save();
+      if (trackKey) session?.remember({kind:'example', key:trackKey});
+      updateUI();
+    } else {
+      if (!volume) volume = lastVolume;
+      const key = scoreKey();
+      if (key) session?.remember({kind:'suggested'});
+      restoreMusic(scoreState(key), false, {manual:true});
+    }
+    $('source-close').click();
+    document.dispatchEvent(new Event('puts-audio-selected'));
+  };
+
   function updateSourcePanel(title, external, pausedNow) {
     if ($('source-panel').hidden) return;
     const preview = sampleSession?.playing ? sampleSession : null;
-    const group = preview?.group || (layers.size ? 'relaxation-options' : station ? 'radio-options'
-      : trackKey ? 'sample-audio' : external || kind === 'file' ? 'personal-options'
+    setText('suggested-hint', text(suggested ? 'Desative para manter esta faixa' : 'A música muda com o visual'));
+    const group = preview?.group || (reconnectSource ? 'personal-options' : layers.size ? 'relaxation-options' : station ? 'radio-options'
+      : suggested ? 'suggested-source' : trackKey ? 'sample-audio' : external || kind === 'file' ? 'personal-options'
       : kind === 'synthetic' ? 'synthetic-source' : '');
     const state = preview ? 'Ouvindo prévia' : !group ? '' : starting ? 'Carregando…'
+      : reconnectSource ? 'Reconectar'
       : external ? ($('audio-signal').classList.contains('receiving') ? 'Recebendo áudio da fonte.' : 'sem sinal audível')
       : pausedNow ? 'Pausado' : kind === 'synthetic' ? 'Animação sem som'
       : isMuted() || kind === 'preview' ? 'Sem som' : 'Tocando agora';
@@ -295,13 +346,14 @@
     setText('source-state', state ? text(state) : '');
     setText('source-name', preview?.name || title);
     const playing = !!preview || state === 'Tocando agora' || state === 'Recebendo áudio da fonte.';
-    for (const id of ['sample-audio','personal-options','radio-options','relaxation-options','synthetic-source']) {
+    for (const id of ['suggested-source','sample-audio','personal-options','radio-options','relaxation-options','synthetic-source']) {
       $(id).toggleAttribute('data-current', group === id);
       $(id).toggleAttribute('data-playing', group === id && playing);
     }
   }
 
   function updateUI() {
+    if ($('suggested-music').ariaPressed !== String(suggested)) $('suggested-music').ariaPressed = String(suggested);
     const external = mode === 'remote' || Boolean(stream);
     const synthetic = kind === 'synthetic';
     const sample = Boolean(trackKey);
@@ -347,9 +399,9 @@
     const externalSource = mode === 'remote' ? window.remoteAudio?.connected : Boolean(stream);
     const mic = mode === 'remote' ? window.remoteAudio?.sourceType === 'mic'
       : Boolean(stream) && a.captureKind === 'mic';
-    const sourceIcon = layers.size ? 'i-moon' : sample ? 'i-audio-music' : station ? 'i-audio-radio'
+    const sourceIcon = reconnectSource?.icon ?? (layers.size ? 'i-moon' : sample ? 'i-audio-music' : station ? 'i-audio-radio'
       : kind === 'file' ? 'i-audio-file' : mic ? 'i-audio-mic' : externalSource ? 'i-audio-computer'
-        : synthetic ? 'i-audio-signal' : 'i-mute';
+        : synthetic ? 'i-audio-signal' : 'i-mute');
     const pickerIcon = showPause ? '#i-pause' : '#' + sourceIcon;
     for (const id of ['track-source-icon', 'fullscreen-source-icon']) {
       const icon = $(id);
@@ -358,20 +410,22 @@
     const sourceTitle = mic ? text('Microfone') : mode === 'remote' && externalSource ? text('Áudio compartilhado')
       : stream ? text('Áudio do computador')
         : synthetic ? text('Sinal sintético') : text('Nenhum áudio conectado');
-    $('track-title').toggleAttribute('data-i18n-ignore', Boolean(track || fileName || station || pendingStation));
-    $('fullscreen-source-title').toggleAttribute('data-i18n-ignore', Boolean(track || fileName || station || pendingStation));
-    const title = layers.size > 1 ? [...layers.values()].map(layer=>text(layer.name)).join(' + ') : (track ? text(track.name) : undefined) || station?.name || fileName || sourceTitle;
+    for (const id of ['track-title', 'fullscreen-source-title']) {
+      $(id).toggleAttribute('data-i18n-ignore', Boolean(track || fileName || station || pendingStation || reconnectSource?.file));
+    }
+    const title = reconnectSource?.label() ?? (layers.size > 1 ? [...layers.values()].map(layer=>text(layer.name)).join(' + ')
+      : (track ? text(track.name) : undefined) || station?.name || fileName || sourceTitle);
     updateSourcePanel(title, externalSource, isPaused);
     setText('track-title', pendingStation?.name || title);
     setText('fullscreen-source-title', pendingStation?.name || title);
-    const playerLabel = layers.size ? text('Sons para relaxar') : sample ? text('Música de exemplo')
+    const playerLabel = layers.size ? text('Sons para relaxar') : suggested ? text('Música sugerida') : sample ? text('Música de exemplo')
       : kind === 'file' ? text('Arquivo do seu computador') : station ? text('Rádio ao vivo')
         : externalSource && !mic ? text('Áudio do computador')
-        : synthetic ? text('Animação sem som') : sourceTitle;
+        : reconnectSource ? title : synthetic ? text('Animação sem som') : sourceTitle;
     const radioLabel = station ? text(isPaused ? 'Pausado' : 'Tocando agora') : '';
     const playbackLabel = showPause ? text('Pausado') : radioRequest ? text('Sintonizando…')
       : starting ? '' : hasPlayerAudio() && isMuted() ? text('Sem som')
-      : radioLabel || (media ? text('Tocando') : '');
+      : suggested ? playerLabel : radioLabel || (media ? text('Tocando') : '');
     $('track-credit').toggleAttribute('data-playback-status', Boolean(playbackLabel));
     setText('fullscreen-source-kind', playbackLabel || playerLabel);
     setText('track-credit', playbackLabel || (track ? [track.author,track.license].filter(Boolean).map(value=>text(value)).join(' · ')
@@ -413,16 +467,17 @@
     else setButton(mute, quiet ? 'mute' : 'sound', quiet ? text('Ligar som') : text('Silenciar'));
     setText('playback-status', starting || previewLoad ? text('Carregando…')
       : isPaused ? text('Pausado')
-        : synthetic ? playerLabel
+        : reconnectSource ? text('Reconectar') : synthetic ? playerLabel
         : quiet && hasPlayerAudio() && !offerExample ? text('Sem som')
           : externalSource || station ? text('Ao vivo')
             : hasPlayerAudio() ? text('Tocando')
               : radioUnavailable ? text('Rádio indisponível') : text('Nenhum áudio conectado'));
     setText('radio-status', text(radioNotice));
     // Hover auditions use a separate player. Only the main source belongs in a link.
-    if (displayedTrackKey !== trackKey) {
-      displayedTrackKey = trackKey;
-      const selected = kind === 'example' || kind === 'preview' ? trackKey : null;
+    const linkKey = suggested ? 'suggested' : trackKey;
+    if (displayedTrackKey !== linkKey) {
+      displayedTrackKey = linkKey;
+      const selected = kind === 'example' || kind === 'preview' ? linkKey : null;
       document.dispatchEvent(new CustomEvent('puts-sample-change', {detail:selected}));
     }
     const liveStation = mode === 'live' && station ? station : null;
@@ -462,7 +517,11 @@
     updateUI();
   }
 
-  function removeLayer(key) {
+  function rememberMix() {
+    session?.remember(layers.size ? {kind:'ambient', layers:[...layers.keys()]} : {kind:'synthetic'});
+  }
+
+  function removeLayer(key, chosen = false) {
     const layer = layers.get(key);
     if (!layer) return;
     layers.delete(key);
@@ -477,11 +536,12 @@
     }
     syncLayers();
     session?.save();
+    if (chosen) rememberMix();
   }
 
   async function toggleSound(key) {
     if (standby) disconnect();
-    if (layers.has(key)) return removeLayer(key);
+    if (layers.has(key)) return removeLayer(key, true);
     const first = !layers.size;
     if (first) {
       disconnect();
@@ -503,6 +563,7 @@
       if(started)window.putsMetrics?.connected('ambient');
       mode = 'live';
       session?.take();
+      rememberMix();
       message('');
       updateUI();
       return started;
@@ -544,6 +605,8 @@
   }
 
   function onDisconnect() {
+    clearTimeout(scoreTimer);
+    suggested = false;
     handoff = null;
     linkedTrack = false;
     removeInsert();
@@ -577,6 +640,7 @@
     fileName = '';
     station = null;
     radioUnavailable = false;
+    reconnectSource = null;
     preview = null;
     position = 0;
     paused = false;
@@ -780,6 +844,7 @@
     pendingStation = null;
     if (!element) {
       window.putsMetrics?.failure('radio',undefined,radioError);
+      if (suggested) followVisual();
       radioNotice = '';
       message(text(discovering ? 'Nenhuma rádio do sorteio respondeu. Tente de novo.'
         : 'Esta rádio está indisponível. Tente outra estação.'), 'error');
@@ -807,6 +872,7 @@
       window.putsMetrics?.connected('radio');
       mode = 'live';
       session?.take();
+      session?.remember({kind:'radio', station:selected});
       message('');
       updateUI();
       return selected;
@@ -917,6 +983,7 @@
       window.putsMetrics?.connected(autoplay?'auto':'example');
       starting = false;
       session?.take(!autoplay);
+      if (!autoplay && !sequence) session?.remember({kind:'example', key});
       message('');
       updateUI();
       element.onerror = () => {
@@ -1008,6 +1075,7 @@
     disconnect();
     startSynthetic();
     session?.take(true);
+    session?.remember({kind:'synthetic'});
     if (!$('source-panel').hidden) $('source-close').click();
     document.dispatchEvent(new Event('puts-audio-selected'));
   };
@@ -1017,7 +1085,7 @@
     if (kind === 'synthetic') return {kind, volume, lastVolume, muted, paused:pausedNow()};
     if (mode !== 'live' || !media) return;
     const state = {kind, volume, lastVolume, muted, paused:pausedNow(), time:time()};
-    if (kind === 'example') return {...state, key:trackKey};
+    if (kind === 'example') return {...state, key:trackKey, suggested};
     if (kind === 'radio') return {...state, station};
     if (kind === 'ambient') {
       const mix = Array.from(layers, ([key, layer]) => ({key, time:layer.audio.currentTime}));
@@ -1025,7 +1093,7 @@
     }
     if (kind === 'file') {
       const file = localMusicState(live);
-      if (file) return {...state, ...file};
+      if (file) return {...state, ...file, name:fileName};
     }
   }
 
@@ -1087,9 +1155,25 @@
     }
   }
 
+  function reconnectAudio(state) {
+    const file = state.kind === 'file';
+    const mic = state.kind === 'mic';
+    reconnectSource = {
+      file,
+      icon: file ? 'i-audio-file' : mic ? 'i-audio-mic' : 'i-audio-computer',
+      label: () => file ? state.name : text(mic ? 'Microfone' : 'Áudio do computador'),
+      connect: file ? () => window.captureGuide.openFiles() : () => capture(state.kind)
+    };
+    return startSynthetic();
+  }
+
   async function restoreMusic(state, preserveRemote, {manual = false, wait = false, linked = false} = {}) {
     disconnect({preserveRemote});
+    if (state.reconnect) return reconnectAudio(state);
+    linkedTrack = linked;
     const ticket = generation;
+    suggested = state.kind === 'example' && state.suggested === true && !!tracks[state.key]?.score;
+    if (suggested && state.key !== scoreKey()) state = {...state, key:scoreKey(), time:0, liveAt:0};
     volume = state.volume;
     lastVolume = state.lastVolume;
     volumeChosen = true;
@@ -1143,7 +1227,6 @@
         starting = false;
         visualPaused = true;
         standby = wait;
-        linkedTrack = wait && linked;
         resumeState = null;
         if (!standby) session.take(manual);
         updateUI();
@@ -1154,6 +1237,7 @@
     } catch {
       if (ticket !== generation) return;
       disconnect({preserveRemote});
+      if (localPreview && state.kind === 'file' && state.name) return reconnectAudio(state);
       message(text('Não foi possível retomar a reprodução. Selecione uma música para tentar novamente.'), 'error');
       updateUI();
     }
@@ -1162,7 +1246,8 @@
   async function playPrepared(manual, ready = init(), smooth = false) {
     const ticket = generation;
     clearTimeout(pauseTimer);
-    standby = linkedTrack = false;
+    const rememberLink = manual && linkedTrack;
+    standby = false;
     starting = true;
     outputGain.gain.cancelScheduledValues(context.currentTime);
     outputGain.gain.setValueAtTime(0,context.currentTime);
@@ -1176,11 +1261,13 @@
       starting = visualPaused = false;
       resumeState = null;
       session?.take(manual);
+      if (rememberLink && trackKey) session?.remember(suggested ? {kind:'suggested'} : {kind:'example', key:trackKey});
+      linkedTrack = false;
       if (smooth) {
         transition.run(true);
         gain(true);
       } else fadeTo(isMuted() ? 0 : volume, repriseActive() ? entryFade : fadeSeconds);
-      if (manual) flashPlayback('play');
+      if (manual && !suggested) flashPlayback('play');
       message('');
     } catch (error) {
       if (ticket !== generation) return;
@@ -1212,8 +1299,12 @@
         preserveRemote ||= discovering;
         const wait = localPreview && (document.hidden || Boolean(state.liveAt) || await session.otherPlayer());
         if (ticket !== generation || standby || radioRequest) return;
-        if (hasTrack && (!localPreview || params.has('track')) && (state.kind !== 'example' || requestedTrack !== state.key)) {
-          return restoreMusic({...state, kind:'example', key:requestedTrack, time:0, liveAt:0, paused:false}, preserveRemote, {wait, linked:true});
+        pickedAudio = true;
+        if (hasTrack && (!localPreview || params.has('track')) &&
+            (state.kind !== 'example' || requestedTrack !== state.key || suggestedLink !== !!state.suggested)) {
+          const linked = {kind:'example', key:requestedTrack, suggested:suggestedLink, time:0,
+            volume:state.volume, lastVolume:state.lastVolume, muted:state.muted, paused:false};
+          return restoreMusic(linked, preserveRemote, {wait, linked:true});
         }
         return restoreMusic(state, preserveRemote, {wait});
       }
@@ -1222,6 +1313,7 @@
     // The welcome spectrum can play while the capture host is still replying.
     // Keep discovery alive so a late host can take over the preview.
     if (discovering && !onboarding?.active) return;
+    if (suggestedLink) return restoreMusic(scoreState(scoreKey()), preserveRemote, {linked:true});
     const openingPreview = startPreview(seek, preserveRemote || discovering);
     if (!initialKey || !onboarding || onboarding.firstVisit || onboarding.active || localPreview) return openingPreview;
     const ticket = generation;
@@ -1465,6 +1557,11 @@
     return unmute();
   };
   document.addEventListener('avs-preset-loaded', updateUI);
+  document.addEventListener('avs-preset-presented', event => {
+    if (!event.detail.value) return;
+    scoreVisual = event.detail.value;
+    followVisual();
+  });
 
   // Focus, reloads, hover and programmatic events must not steal playback.
   // Audio controls and shortcuts already handle their own explicit gestures.
@@ -1473,7 +1570,7 @@
     if (event.type === 'keydown' && (event.repeat || event.ctrlKey || event.metaKey || event.altKey ||
         ['Alt','Control','Meta','Shift'].includes(event.key) || ['Space','KeyM'].includes(event.code))) return;
     if (event.type === 'pointerdown' && (!event.isPrimary || event.button !== 0)) return;
-    if (event.target.closest?.('#reprise-tools>button,#music-mute,#local-player,#source-panel,#unmute-stage,#music-prev,#music-next')) return;
+    if (event.target.closest?.('#reprise-tools>button,#music-mute,#local-player,#source-panel,#unmute-stage,#music-prev,#music-next,#resume-audio')) return;
     if (standby && !linkedTrack) return followPlayer(false);
     if (standby || resumeState) return playPrepared(true);
     if (kind === 'preview' && !paused && !event.target.closest?.('#track-picker,#fullscreen-track-picker')) unmute();
@@ -1514,6 +1611,7 @@
     selectRadio: liveRadio, prepareIntroMedia, releaseIntroMedia,
     get audioKind() { return kind === 'file' ? 'local' : kind; },
     get audioStart() { return audioStart; },
+    get suggestedMusic() { return suggested; },
     get currentStation() { return station; },
     get pendingStation() { return pendingStation; },
     get analysisTrack() { return preview && tracks[kind === 'synthetic' ? openingTrack : trackKey]; },
@@ -1542,8 +1640,12 @@
     get isPaused() { return pausedNow(); },
     saveMusic: () => session?.save(),
     forgetMusic: () => session?.clear(),
+    resetAudioSelection: () => session?.remember(null),
+    get reconnectSource() { return reconnectSource; },
+    rememberCapture: kind => session?.remember({kind}),
     externalStarted(manual = true) {
       session?.take(manual);
+      if (manual && stream) session?.remember({kind:a.captureKind});
       updateUI();
     },
     fileStarted(name) {
@@ -1552,6 +1654,7 @@
       muted = false;
       visualPaused = false;
       session?.take();
+      session?.remember({kind:'file', name});
       gain(false, true);
       updateUI();
     },

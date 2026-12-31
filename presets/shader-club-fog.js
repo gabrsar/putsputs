@@ -1802,12 +1802,25 @@ function programCue(show,energy,trend){
   return;
  }
  show.exposure=0;
+ // Let the audience find the floor and the emitter before the first handoff.
+ if(!show.count&&show.selected<0){
+  show.scene=17;
+  show.recent=[17];
+  show.palette=1;
+  show.style=.18;
+  show.mirror=random()<.5?-1:1;
+  return;
+ }
  // Choose a family with memory. Change aperture, bank, palette and phrasing
  // independently, so quieter bars can keep a formation alive for longer.
  const quiet=energy<.24||trend<-.12;
  const deck=quiet?[13,14,15,17,20,21,22,23,26,28]:
   [13,14,15,16,17,18,19,20,21,22,23,24,25,26,27,28,29];
- const options=deck.filter(n=>!show.recent.includes(n));
+ const family=n=>[13,14,15,17,21,22,26].includes(n)?0:[20,23,29].includes(n)?1:2;
+ const previousFamily=family(show.recent[0]);
+ const candidates=deck.filter(n=>!show.recent.includes(n));
+ const contrast=candidates.filter(n=>family(n)!==previousFamily);
+ const options=contrast.length?contrast:candidates;
  show.scene=options[Math.floor(random()*options.length)];
  show.recent=[show.scene,...show.recent.slice(0,3)];
  show.palette=(show.palette+1+Math.floor(random()*4))%5;
@@ -2389,6 +2402,12 @@ function bank(cue,beat,phase,planes){
     lift=.09+.37*slow+.035*sweepBeat;roll=.28*breath;
     power=front?(left?1:.25+.55*arch):.36*(1-arch);
     if(!front){lift=.23+.24*slow;teeth=5;}
+    if(!cue.count&&directed){
+     const rise=fade(.16,.54,phase)*(1-fade(.69,1,phase));
+     lift=-.074+.23*rise+.016*slow;
+     roll=side*(.014+.23*rise)+.026*breath;
+     power=front?(left?1:.68*reply):.28*finale;
+    }
     break;
    case 18: // Downstage banks rake the rear wall and close in canon.
     power=front?.42*(1-arch):1;

@@ -135,6 +135,7 @@ async function start(mic,preferredSurface){
     window.AntesePCM?.setLocal(context,source,{tracks:audioTracks});
     const surface=captured.getVideoTracks()[0]?.getSettings().displaySurface;
     sourceType=mic?'mic':Object.hasOwn(sourceDetails,surface)?surface:'shared';
+    report('connected');
     const current=stream;
     for(const track of current.getTracks()){track.onended=()=>{if(stream===current)stop()};track.onmute=announce;track.onunmute=announce;}
     announce();

@@ -891,7 +891,12 @@ const cruise = .27;
 const complexScale = 72;
 const clock = a.analysisTime ?? timeNow;
 const inputDt = Math.max(0, Math.min(.1, a.analysisDt ?? a.dt ?? 1 / 60));
-const motion = a.reducedMotion ? 0 : options.camera ?? 1;
+// Ease manual changes in parallax. Reduced motion must cancel the lens
+// immediately, and a new route must never inherit the previous camera.
+const cameraTarget = a.reducedMotion ? 0 : options.camera ?? 1;
+if (a.reducedMotion || s.starAudio !== audio || timeNow < s.heatTime) s.cameraGain = cameraTarget;
+s.cameraGain += (cameraTarget - s.cameraGain) * -Math.expm1(-inputDt / .48);
+const motion = s.cameraGain;
 gl.uniform4f(s.surface.scene, options.stars ?? 1, options.dust ?? 1,
   options.emission ?? 1, a.reducedMotion ? 0 : options.echo ?? 1);
 gl.uniform1i(s.surface.palette, options.gasPalette ?? 0);

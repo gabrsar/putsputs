@@ -32,6 +32,8 @@
   shader-space-grid shader-space-planes shader-space-ring shader-storm shader-tunnel shader-warp-stars
   sound-wave-field spectral-stereo spectral-weave spectral-wow terrain-history travessia vfd visual wine-velvet
   wireframe-orbital wireframe-peaks zen-harmonics zen-line-atlas zen-pond-garden zen-string-spiral
+  voos-chase voos-road voos-dragon voos-spark
+  atelier bortle-2
  `);
  const fields=list(`
   visual-speed visual-brightness render-quality preset-seed stage-style stage-palette stage-lighting stage-tempo
@@ -51,6 +53,7 @@
   adjust-palette adjust-comic uniform-Placa uniform-Escuta uniform-Palco uniform-Camera uniform-Arranjo
   saturn-speed saturn-trip saturn-scene saturn-route saturn-drive saturn-camera-shield saturn-music saturn-notes
   saturn-raw saturn-headlight saturn-hud saturn-camera
+  voos-model
  `);
  const words=list(`
   auto original normal dynamic custom gray sepia night dark dither performance balanced detail ultra

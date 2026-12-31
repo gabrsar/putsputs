@@ -545,7 +545,9 @@ if (!s.aurum) {
    const since=now-lastNote[i>>1];
    if(v>.026&&since>(i<2?.19:.15)){
     if(goal-bands[i]>.21)onsets.push([i,goal-bands[i]]);
-    else if(goal>.39&&since>1.12)onsets.push([i,goal*.47]);
+    // A sustained chord keeps flowing without relaunching every
+    // conductor in unison. Real attacks above still travel together.
+    else if(goal>.39&&since>1.12+.19*(i>>1))onsets.push([i,goal*.47]);
    }
    bands[i]+=(goal-bands[i])*(1-exp(-dt*(goal>bands[i]?22+i*5:[3,6,4,3,9,16][i])));
   }
@@ -742,6 +744,15 @@ if (!s.aurum) {
    }
   }
  }
+ // All five programs live as long as this scene. Cache even inactive
+ // uniforms, which WebGL represents with a null location.
+ const locations=new Map();
+ function uniform(pr,key){
+  let table=locations.get(pr);
+  if(!table)locations.set(pr,table=new Map());
+  if(!table.has(key))table.set(key,gl.getUniformLocation(pr,key));
+  return table.get(key);
+ }
  function frame(p,a){
   const dt=min(.1,a.analysisDt??.016),now=a.analysisTime??a.time,o=a.presetParams||{};
   music(a,dt,now,o,z.eye);
@@ -752,7 +763,7 @@ if (!s.aurum) {
   const sides=18;
   function use(pr){
    gl.useProgram(pr);
-   const loc=k=>gl.getUniformLocation(pr,k);
+   const loc=k=>uniform(pr,k);
    for(const [k,v] of Object.entries({eye:z.eye,F,X,Y,low:bands.slice(0,3),high:bands.slice(3)}))gl.uniform3fv(loc(k),v);
    for(const [k,v] of Object.entries({sides,aspect:w/h,t:a.time,light:o.radiance??1,density:o.groves??1,mistLevel:o.goldenMist??1,pan:a.stereo?.available?a.stereo.balance||0:0}))gl.uniform1f(loc(k),v);
    gl.uniform4fv(loc('front'),front);
@@ -761,7 +772,7 @@ if (!s.aurum) {
    gl.uniform1i(loc('shade'),3);gl.uniform1i(loc('crown'),1);gl.uniform1i(loc('events'),2);
   }
   scene.bind(w,h);gl.clear(gl.DEPTH_BUFFER_BIT);gl.enable(gl.DEPTH_TEST);
-  use(bark);timber((sides+1)*2);gl.uniform1f(gl.getUniformLocation(bark,"sides"),5);distant(12);
+  use(bark);timber((sides+1)*2);gl.uniform1f(uniform(bark,"sides"),5);distant(12);
   use(leaf);crowns(4);gl.bindVertexArray(null);
   gl.depthFunc(gl.LEQUAL);use(sky);gl.drawArrays(gl.TRIANGLES,0,3);gl.depthFunc(gl.LESS);
   gl.useProgram(leaf);gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
@@ -770,19 +781,19 @@ if (!s.aurum) {
   const bw=max(1,Math.ceil(w/5)),bh=max(1,Math.ceil(h/5));
   gl.useProgram(glow);
   projectMist(now,F,X,Y,w/h);
-  gl.uniform4fv(gl.getUniformLocation(glow,'eddies[0]'),eddies);
-  gl.uniform1f(gl.getUniformLocation(glow,'aspect'),w/h);
+  gl.uniform4fv(uniform(glow,'eddies[0]'),eddies);
+  gl.uniform1f(uniform(glow,'aspect'),w/h);
   function blur(to,from,x,y,extract){
-   to.bind(bw,bh);gl.uniform1i(gl.getUniformLocation(glow,'source'),from.unit);
-   gl.uniform2f(gl.getUniformLocation(glow,'axis'),x,y);gl.uniform1i(gl.getUniformLocation(glow,'extract'),extract);
+   to.bind(bw,bh);gl.uniform1i(uniform(glow,'source'),from.unit);
+   gl.uniform2f(uniform(glow,'axis'),x,y);gl.uniform1i(uniform(glow,'extract'),extract);
    gl.drawArrays(gl.TRIANGLES,0,3);
   }
   blur(horizontal,scene,1/bw,0,1);blur(halo,horizontal,0,1/bh,0);
   gl.bindFramebuffer(gl.FRAMEBUFFER,null);gl.viewport(0,0,w,h);
   gl.useProgram(finish);
-  gl.uniform1i(gl.getUniformLocation(finish,'scene'),scene.unit);gl.uniform1i(gl.getUniformLocation(finish,'halo'),halo.unit);
-  gl.uniform1i(gl.getUniformLocation(finish,'grain'),0);gl.uniform1f(gl.getUniformLocation(finish,'t'),a.time);
-  gl.uniform1f(gl.getUniformLocation(finish,'mistLevel'),o.goldenMist??1);
+  gl.uniform1i(uniform(finish,'scene'),scene.unit);gl.uniform1i(uniform(finish,'halo'),halo.unit);
+  gl.uniform1i(uniform(finish,'grain'),0);gl.uniform1f(uniform(finish,'t'),a.time);
+  gl.uniform1f(uniform(finish,'mistLevel'),o.goldenMist??1);
   gl.drawArrays(gl.TRIANGLES,0,3);gl.activeTexture(gl.TEXTURE2);
   if(a.directWebGL&&a.presentWebGL)a.presentWebGL(canvas);else p.drawingContext.drawImage(canvas,0,0,p.width,p.height);
  }

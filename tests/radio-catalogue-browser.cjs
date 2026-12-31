@@ -33,7 +33,7 @@ const assert=require('node:assert/strict');
    if(request.resourceType()==='image'){
     images.push(url.pathname);
     if(url.pathname==='/a,b.png')return route.abort();
-    return route.fulfill({path:'assets/putsputs-192.png',contentType:'image/png'});
+    return route.fulfill({path:'assets/putsputs-tutorial-192.png',contentType:'image/png'});
    }
    if(url.pathname==='/api/nowplaying/jose')return json({is_online:true,station:{shortcode:'jose'},
     now_playing:{song}});

@@ -8,14 +8,34 @@ s.model=model;
 // Hold each painted frame while audio analysis continues at the host rate.
 const phosphor=Boolean(model&32),amber=Boolean(model&64),continuous=Boolean(model&128);
 const frameInterval = 1 / 30;
-s.frameElapsed = (s.frameElapsed ?? 0) + (a.analysisDt || a.dt || 1/60);
+const columns = 40, rows = 28;
+const analysisDt = Math.max(0, a.analysisDt ?? a.dt ?? 1/60);
+s.frameElapsed = (s.frameElapsed ?? 0) + analysisDt;
 const resized = s.width !== p.canvas.width || s.height !== p.canvas.height;
+
+// Keep a transient that falls between two phosphor refreshes.
+const fft = a.spectrum ?? [];
+const binHz = a.binHz || 23.4375;
+if (!s.pending || s.binHz !== binHz || s.fftLength !== fft.length) {
+  s.binHz = binHz;
+  s.fftLength = fft.length;
+  s.pending = new Float32Array(columns);
+  s.binEdges = Array.from({length: columns + 1}, (_, i) => 34 * 440 ** (i / columns) / binHz);
+}
+if (analysisDt > 0 || resized || modelChanged) {
+  for (let column = 0; column < columns; column++) {
+    const start = Math.min(fft.length - 1, Math.floor(s.binEdges[column]));
+    const end = Math.min(fft.length, Math.max(start + 1, Math.ceil(s.binEdges[column + 1])));
+    let peak = s.pending[column];
+    for (let bin = start; bin < end; bin++) peak = Math.max(peak, fft[bin] || 0);
+    s.pending[column] = peak;
+  }
+}
 if (!resized && !modelChanged && s.frameElapsed < frameInterval - 1e-6) return;
 const dt = Math.min(s.frameElapsed, .08);
 s.frameElapsed = 0;
 s.width = p.canvas.width;
 s.height = p.canvas.height;
-const columns = 40, rows = 28;
 const stepX = w * .93 / columns, stepY = h * (mirror?.40:.83) / rows;
 const bottom = h * (mirror?.50:.92), left = w * .035;
 s.levels ??= new Float32Array(columns);
@@ -57,11 +77,8 @@ color.addColorStop(.57, amber?'#ffc14b':phosphor?'#6064ff':'#aafa47');
 color.addColorStop(.79, amber?'#ffdb77':phosphor?'#ec44ff':'#ffda4b');
 color.addColorStop(1, amber?'#fff7ad':phosphor?'#f7baff':'#ff5056');
 for (let column = 0; column < columns; column++) {
-  const start = Math.min(a.spectrum.length - 1, Math.floor(34 * 440 ** (column / columns) / a.binHz));
-  const end = Math.min(a.spectrum.length, Math.max(start + 1, Math.ceil(34 * 440 ** ((column + 1) / columns) / a.binHz)));
-  let value = 0;
-  for (let bin = start; bin < end; bin++) value = Math.max(value, a.spectrum[bin] || 0);
-  const response = Math.min(1, value * (a.presetParams?.spectrumGain??1.24));
+  const response = Math.min(1, s.pending[column] * (a.presetParams?.spectrumGain??1.24));
+  s.pending[column] = 0;
   const level = s.levels[column] = Math.max(response, s.levels[column] - dt * (a.presetParams?.barRelease??2.5));
   const afterglow = s.afterglow[column] = Math.max(level, s.afterglow[column] - dt * (a.presetParams?.phosphorFade??0.88));
   if (level >= s.peaks[column]) {

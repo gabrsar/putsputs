@@ -67,6 +67,18 @@ if(a.presetParams?.model===2){
   const span=fieldWidth*.695,x0=(w-span)*.5;
   const amplitude=Math.min(h*.164,span*.21)*(a.reducedMotion ? .58 : 1)*(params.traceRelief??1);
   const steps=Math.max(90,Math.min(360,Math.ceil(span/4)));
+  // Fixed spatial harmonics shared by every strand. Only phase and
+  // pressure vary along the delayed fan. Rebuild when the sample count changes.
+  if(g.steps!==steps){
+    g.steps=steps;
+    g.basis=Array.from({length:steps+1},(_,k)=>{
+      const u=k/steps,x=u*Math.PI;
+      return {u,edge:smooth(Math.min(u,1-u)*5.6),fringe:.28*Math.abs(Math.cos(x))**3,
+        s1:Math.sin(5.1*x),c1:Math.cos(5.1*x),s2:Math.sin(7.4*x),c2:Math.cos(7.4*x),
+        s3:Math.sin(8*x),c3:Math.cos(8*x),s4:Math.sin(5*x),c4:Math.cos(5*x),
+        s5:Math.sin(3*x),c5:Math.cos(3*x),s6:Math.sin(11*x),c6:Math.cos(11*x)};
+    });
+  }
   const density=c.getTransform().d||1;
   const pen=Math.max(.68,Math.min(2.5,Math.min(w/1.3,h)/620));
   // Align the resting trace to physical pixels. Half-pixel coverage would
@@ -123,23 +135,27 @@ if(a.presetParams?.model===2){
     // Let coincident echoes fade into the lead line without a flash at rest.
     if(line&&activity<.001)continue;
     c.globalAlpha=line===0 ? .84 : (.14+.56*(1-depth)**1.65)*smooth(activity*20);
+    const s1=Math.sin(phase*1.42),c1=Math.cos(phase*1.42);
+    const s2=Math.sin(phase*.78),c2=Math.cos(phase*.78);
+    const s3=Math.sin(phase*2.4),c3=Math.cos(phase*2.4);
+    const s4=Math.sin(phase*.72),c4=Math.cos(phase*.72);
+    const s5=Math.sin(phase*.46),c5=Math.cos(phase*.46);
+    const s6=Math.sin(phase*3.5),c6=Math.cos(phase*3.5);
     c.beginPath();
     for(let k=0;k<=steps;k++){
-      const u=k/steps;
-      const edge=smooth(Math.min(u,1-u)*5.6);
-      const x=u*Math.PI;
-      // Opposing travelling modes exchange their order at the crossings.
-      const body=b*(.40*Math.sin(5.1*x-phase*1.42)+.27*Math.sin(7.4*x+phase*.78));
+      const q=g.basis[k],u=q.u;
+      // sin(x + phase) from the cached spatial basis and this strand's phase.
+      const body=b*(.40*(q.s1*c1-q.c1*s1)+.27*(q.s2*c2+q.c2*s2));
       const d=(u-center)*4.4;
-      const fold=m*(.67*Math.exp(-d*d)*Math.sin(8*x+phase*2.4)+.28*Math.cos(5*x-phase*.72));
-      const twist=tension*(.37+.76*u)*Math.sin(6.2*x+.84*Math.sin(3*x-phase*.46)+phase*.57);
-      const fringe=high*.28*Math.sin(11*x+phase*3.5)*Math.abs(Math.cos(x))**3;
+      const fold=m*(.67*Math.exp(-d*d)*(q.s3*c3+q.c3*s3)+.28*(q.c4*c4+q.s4*s4));
+      const twist=tension*(.37+.76*u)*Math.sin(6.2*u*Math.PI+.84*(q.s5*c5-q.c5*s5)+phase*.57);
+      const fringe=high*q.fringe*(q.s6*c6+q.c6*s6);
       let pressure=0;
       for(let i=0;i<waves.length;i++){
         const z=(u-waves[i].pos)*8;
         if(Math.abs(z)<3)pressure+=waves[i].power*Math.exp(-z*z)*Math.cos(z*1.9);
       }
-      const y=midY+amplitude*edge*Math.tanh(body+fold+twist+fringe+1.34*pressure);
+      const y=midY+amplitude*q.edge*Math.tanh(body+fold+twist+fringe+1.34*pressure);
       if(k)c.lineTo(x0+u*span,y);else c.moveTo(x0,y);
     }
     c.stroke();

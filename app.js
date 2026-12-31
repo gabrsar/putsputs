@@ -738,7 +738,9 @@ function apply({randomizeLook=false,firstVariant=false,compiledShader=null,frame
   const elementPalette=look.elementColors&&!shader?ShaderStudio.createElementPalette(code):null;
   const fn=(p,a,s)=>{
    a.playRadarBleep=drawCode===fn?playRadarBleep:undefined;
-   a.presetParams=look.sampleMotion?.(a.dt,a.analysisDt)??look.values;
+   // A completed painting also holds the oscillators applied to the stage.
+   const still=s.holdAppearance;
+   a.presetParams=look.sampleMotion?.(still?0:a.dt,still?0:a.analysisDt)??look.values;
    a.elementHue=elementPalette?.(a);
    look.updateShader(a.presetParams);
    render(p,a,s);

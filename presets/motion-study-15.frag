@@ -129,7 +129,7 @@ void main(){
     }
   }
   tint=elementColor(float(ch),dye(2.54*lag),ch==1)*(1.-smoothstep(.45,1.,lag));
-  if(trackPeriod2!=trackPeriod && ch==1 && !dynamicColors()){
+  if(ch==1 && !dynamicColors()){
     tint=mix(tint,trackWarm>.5?vec3(1.,.29,.05):vec3(.12,1.,.56),1.-smoothstep(0.,.21,lag));
   }
   // Apply framing to the recorded path, including reflections and sparks.
@@ -183,7 +183,7 @@ void main(){
       light=(tint*(.82*core+1.25*focus)+white*max(tint.r,max(tint.g,tint.b))*(.60*focus+.69*core))*(1.-smoothstep(.028,.045,r));
     }
   }else if(layer==6){
-    light=(tint+.24)*(.8+.20*iLook.w)*(bell(r/.014)+.36*bell(r/.048))*(1.-smoothstep(.07,.15,r));
+    light=mix(tint,vec3(1.),.21)*(.88+.20*iLook.w)*(bell(r/.014)+.30*bell(r/.048))*(1.-smoothstep(.07,.15,r));
   }else{
     float life=info.z,u=dot(d,info.xy),v=dot(d,vec2(-info.y,info.x));
     float width=max(.68*aa,.0036*(1.-.6*life));

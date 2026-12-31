@@ -217,3 +217,20 @@ test('flight history keeps recorded bends fixed through attacks, pauses and skip
     for(let j=0;j<=32;j++)assert.deepEqual(Array.from(reset.slice(4*j,4*j+3)),[0,0,0]);
   }
 });
+
+test('the flight orbit follows the recorded birth times across pauses, jumps and rewinds',()=>{
+  const sample=studio.createFlightHistory(), orbit=new Float32Array(33*4);
+  for(const time of [0,.174,.273,.273,3.5,30.42,1.17]){
+    const history=sample(time,[0,.8,.4,.5]);
+    const original=history.slice();
+    assert.equal(studio.flightOrbit(time,history,orbit),orbit);
+    assert.deepEqual(history,original);
+    for(let i=0;i<orbit.length;i+=4){
+      const birth=time-history[i+3],angle=1.56*birth+.17*Math.sin(1.37*birth);
+      assert.ok(Math.abs(orbit[i]-Math.sin(angle))<1e-6);
+      assert.ok(Math.abs(orbit[i+1]-Math.cos(angle))<1e-6);
+      assert.ok(Math.abs(orbit[i+2]-Math.sin(3.68*birth+.69*Math.sin(1.23*birth)))<1e-6);
+      assert.ok(Math.abs(orbit[i+3]-Math.sin(7.25*birth+.65*Math.sin(1.77*birth)))<1e-6);
+    }
+  }
+});

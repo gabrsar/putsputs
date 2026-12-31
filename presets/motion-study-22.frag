@@ -275,7 +275,8 @@ void main(){
   if(mode==3.)p*=1.+strength*(.23+.07*sin(t))*(radius*radius-1.)/(1.+radius*radius);
   float turn=.055*midSwing*sound.y;
   p=mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*p;
- color=vec4(clamp(scene22(p),0.,1.),1.);
+ vec3 edges=scene22(p);
+ color=vec4(clamp(edges/(1.+.54*max(0.,max(max(edges.r,edges.g),edges.b)-.60)),0.,1.),1.);
   if(dynamicColors())return;
   vec3 lit=max(color.rgb,vec3(0.));
   float gleam=max(lit.r,max(lit.g,lit.b));

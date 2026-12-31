@@ -2903,6 +2903,14 @@ body[data-theme=day] #mode-warning{--caution:#914505}
  content:"";width:7px;height:7px;flex:none;order:1;border-radius:50%;background:var(--accent)
 }
 #source-panel .audio-disclosure>.audio-section-heading .audio-disclosure-chevron{order:2;flex:none}
+html[data-intro] #suggested-source{display:none}
+#source-panel #suggested-source{grid-column:1/-1}
+#source-panel #suggested-music>span{display:grid;gap:3px;text-align:start}
+#suggested-music i{flex:none;width:32px;padding:3px;background:var(--edge);border-radius:14px;box-sizing:border-box}
+#suggested-music i::before{content:"";display:block;width:12px;height:12px;border-radius:50%;background:var(--ink)}
+#suggested-music[aria-pressed=true] i{background:var(--accent)}
+#suggested-music[aria-pressed=true] i::before{margin-inline-start:auto;background:var(--surface)}
+#source-panel #suggested-source>.audio-section-heading::after{display:none}
 /* Party follows the volume control into fullscreen. */
 #party{
  display:inline-flex;align-items:center;justify-content:center;flex:none;gap:7px;
@@ -3345,7 +3353,6 @@ body.chrome-idle:not(.chrome-preview) #quick-variation button[data-prismatic][ar
 @media(max-width:359px){
  #about-dialog .about-tabs{grid-template-columns:repeat(2,minmax(0,1fr))}
 }
-#intro-panel #intro-more{pointer-events:auto}
 
 
 #live-quality{padding:8px var(--settings-padding) 4px}
@@ -4047,6 +4054,7 @@ body[data-reprise-controls=hidden] .analytics-actions button:hover{border-color:
 #quick-slots .quick-pair:has(button+button) button:last-child small{font-size:12px}
 #quick-slots button>span,#quick-slots small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #quick-slots small{color:var(--accent);font:600 11px/1.25 DM,sans-serif;font-variant-numeric:tabular-nums;max-width:13em}
+#quick-slots [data-quick="atelierPainting"] small{max-width:100%}
 #quick-slots small:empty{display:none}
 #quick-slots button[aria-pressed]::before{
  content:"";width:6px;height:6px;border:1px solid currentColor;opacity:.6;border-radius:50%;flex:none

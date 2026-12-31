@@ -149,6 +149,7 @@ if(!s.route){
  s.route=[];s.lastDrop=-10;s.rest=0;s.hold=0;s.shadow=0;s.next=0;
 }
 const span=n=>11.7*n+2.1*Math.sin(n*1.86);
+const routeKey=(a.seed??1337)%997;
 const floor=n=>({x:n?2.38*Math.sin(n*1.9):0,y:n?1.45*Math.cos(n*1.41):0,z:span(n),r:6+.95*Math.sin(n*2.6),n});
 const at=(node,side)=>[node.x+side*node.r*1.24,node.y+.07*node.r,node.z+node.r*.18];
 const addFloor=()=>{const f=floor(s.next++);f.side=0;f.goal=[f.x,f.y,f.z];s.route.push(f);};
@@ -197,22 +198,27 @@ const pitch=1.26-.46*initial+.19*Math.cos(z*.39)*(.91-.56*initial)
 if(s.hold<.24)s.shadow=m.now-s.flash;
 const transit=s.shadow;
 if((s.fall.length===0&&s.lastDrop<0||m.hit&&m.now-s.lastDrop>2.05||s.hold===1.48||m.sustain&&m.weight>.035&&m.now-s.lastDrop>5.6)&&dt>0){
- const alt=s.lastDrop>0?-s.lastHand:1;
+ const toss=noise(routeKey+17*(s.drops??0));
+ s.drops=(s.drops??0)+1;
+ const alt=s.drops===1?1:-s.lastHand;
  s.lastHand=alt;s.lastDrop=m.now;
  // On the arrest, send the witness through the light just above
  // the selected mouth, even when the eye is looking past vertical.
  const stopped=s.hold===1.48;
  const ahead=stopped?1.48*Math.cos(pitch)+.86:1.98;
- s.fall.push({x:x+.55*alt,y:y+ahead,z:z+(stopped?1.46:1.02),
-  life:0,alt,pace:(alt>0?.99:.74)+.32*m.tone,stopped});
+ // Freeze the launch conditions. Each fragment carries its own
+ // spin and rebound, including through a musical stop.
+ s.fall.push({x:x+(.39+.32*toss)*alt,y:y+ahead,z:z+(stopped?1.46:1.02),
+  life:0,alt,pace:.78+.21*toss+.32*m.tone,stopped,
+  spin:alt*(.82+1.04*toss),bounce:.99+.43*noise(routeKey+s.drops*31)});
 }
 for(const rock of s.fall){
  rock.life+=dt*rock.pace;
  const q=rock.life;
  const bounce=Math.max(0,q-.67);
- const h=.68*q*q-1.02*bounce+.67*bounce*bounce;
+ const h=.68*q*q-rock.bounce*bounce+.67*bounce*bounce;
  const r=.126+.078*sat(q)+(rock.stopped?.036:0);
- far.add(rock.x+rock.alt*(.32*q-.55*bounce),rock.y+q*(rock.stopped?-.22:.45),rock.z+h-z,r,-1.14,5.37,q*1.37,1,1,.87*Math.sin(2.34*q),0);
+ far.add(rock.x+rock.alt*(.32*q-.55*bounce),rock.y+q*(rock.stopped?-.22:.45),rock.z+h-z,r,-1.14,5.37,q*rock.spin,1,1,.87*Math.sin(2.34*q),0);
 }
 s.fall=s.fall.filter(r=>r.life<7.5&&r.z-z>-5);
 function spur(cx,cy,cz,r,rot,level,heat,hand=0){

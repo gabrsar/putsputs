@@ -22,6 +22,7 @@ uniform float iTime;
 uniform sampler2D iAudio;
 uniform vec4 iLook;
 uniform vec4 iFlightHistory[33]; // filtered bass, mids, highs and visual age
+uniform vec4 iFlightOrbit[33]; // sine, cosine, lift and bank at each recorded birth
 uniform vec4 iTraceLR[33]; // zw = left/right peak history, newest first
 uniform float espessura; // @slider 0.45 2 0.01 1
 uniform float audioAmount; // @slider 0 1 0.01 0.72
@@ -67,18 +68,16 @@ vec3 trailColor(float age){
 vec3 flightPoint(int j){
   vec4 sampleData=iFlightHistory[j];
   vec3 bands=sampleData.xyz*audioAmount;
-  float birth=t-sampleData.w;
-  float angle=1.56*birth+.17*sin(1.37*birth);
-  float lift=sin(3.68*birth+.69*sin(1.23*birth));
-  float bank=sin(7.25*birth+.65*sin(1.77*birth));
+  vec4 orbit=iFlightOrbit[j];
+  float lift=orbit.z,bank=orbit.w;
   float sway=(.17+.55*bands.y)*lift+.62*bands.x+(.025+.36*bands.z)*bank;
   float height=eyeHeight*mix(.2,2.08,smoothstep(-.56,.72,sway));
   // Inset the orbit from the inner edge of the same ellipse as the arches.
   float archY=(height+.046*2.05)/.978;
   float limit=sqrt(max(0.,sq(1.94)-sq(archY)));
-  float x=(1.36+.32*bands.y)*sin(angle)+.18*bands.z*bank;
+  float x=(1.36+.32*bands.y)*orbit.x+.18*bands.z*bank;
   x*=min(1.,limit/max(.001,abs(x)));
-  float z=flightDistance-(.45+.23*bands.x)*cos(angle)-greenTubeTravel*sampleData.w;
+  float z=flightDistance-(.45+.23*bands.x)*orbit.y-greenTubeTravel*sampleData.w;
   return vec3(x,height-eyeHeight,orbitScale)/max(.32,z);
 }
 
@@ -90,19 +89,24 @@ vec3 flight(vec2 p,float aa){
   vec3 q=flightPoint(0),a=q;
   float tip=length(p-q.xy);
   float accent=audioAmount*max(iLook.y,iLook.w);
-  vec3 headGlow=trailColor(0.)*(.48+.74*accent)
-            *(bell(tip/(.015+.009*accent))+.32*bell(tip/(.043+.038*accent)))*(1.-smoothstep(.1,.15,tip));
+  vec3 headGlow=vec3(0.);
+  if(tip<.15){
+    headGlow=trailColor(0.)*(.48+.74*accent)
+             *(bell(tip/(.015+.009*accent))+.32*bell(tip/(.043+.038*accent)))*(1.-smoothstep(.1,.15,tip));
+  }
   vec3 wire=vec3(0.),spill=vec3(0.);
   // Project the light onto the same ground plane as the arch feet.
   vec2 ground=vec2(p.x,1.)*eyeHeight/max(.001,-p.y);
+  // Below the far edge of the spill, skip the floor shading.
+  float floorWindow=p.y<0. && floorSpill>0. ? 1.-smoothstep(3.4,4.6,abs(ground.x)) : 0.;
   vec2 lastFloor=vec2(q.x,1.)*orbitScale/q.z;
   for(int j=0;j<=32;j++){
-    vec3 next=j==32?q:flightPoint(min(32,j+1));
     float age=iFlightHistory[j].w/life;
-    if(age>1.+ageStep)break;
+    if(age>=1.+ageStep)break;
+    vec3 next=j==32?q:flightPoint(j+1);
     float visible=smoothstep(.39,.83,orbitScale/q.z);
     vec3 b=.5*(q+next);
-    if(p.y<0. && floorSpill>0.){
+    if(floorWindow>0.){
       float range=orbitScale/q.z;
       vec2 foot=vec2(q.x,1.)*range;
       vec2 span=foot-lastFloor;
@@ -116,7 +120,7 @@ vec3 flight(vec2 p,float aa){
       lastFloor=foot;
     }
     vec2 extent=max(abs(a.xy-q.xy),abs(b.xy-q.xy));
-    if(all(lessThan(abs(p-q.xy),extent+.15))){
+    if(visible>0. && all(lessThan(abs(p-q.xy),extent+.15))){
       // Round the corners without breaking the line at orbit reversals.
       vec2 start=a.xy;
       float best=1.,along=0.;
@@ -146,7 +150,7 @@ vec3 flight(vec2 p,float aa){
     q=next;
   }
 
-  return (wire+headGlow+.33*floorSpill*spill)*.87;
+  return (wire+headGlow+.33*floorSpill*floorWindow*spill)*.87;
 }
 
 // A procession of standing arcs. All radii and ground contacts are projected
@@ -196,7 +200,7 @@ vec3 scene27(vec2 p){
     float filament=w/width*bell(d/width);
     float narrow=bell(u/1.03);
     float glow=bell(u/3.85);
-    float veil=bell(u/10.8)*(1.-smoothstep(9.,32.,u));
+    float veil=.71*bell(u/9.9)*(1.-smoothstep(9.,30.,u));
     vec3 col=white*filament+tube*narrow+(haze*glow+air*veil)*(1.+.31*low);
     if(foot<0.) col*=.48+.52*bell(foot/(.06*r));
     // Broad grazing spill on dry ground, in world space.
@@ -226,8 +230,7 @@ void main(){
   vec2 p=(gl_FragCoord.xy-.5*iResolution.xy)*px/sceneZoom;
   if(tunnelBeat>1.5){
     p*=1.-.078*bassScale*low;
-    float turn=.055*midSwing*mid;
-    p=mat2(cos(turn),sin(turn),-sin(turn),cos(turn))*p;
+    p.x-=.055*midSwing*mid;
   }
   color=vec4(clamp(scene27(p),0.,1.),1.);
 }

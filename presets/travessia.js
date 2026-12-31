@@ -69,13 +69,27 @@ if(!s.cut){
  const manual=s.pending!=null&&s.pending!==s.world;
  if(manual||(!plant&&a.mouse?.clicked)||(!hold&&automatic)){
   let target=(s.world+1)%chapters.length;
-  if(trip.travel==='shuffle'){
+  if(trip.travel==='shuffle'&&!manual){
+   // Give each landscape a turn. Count the opening world in the first
+   // tour and keep the last world away from the next opening.
    const seed=(a.seed??1337)+Math.imul((s.edits||0)+1,198721);
-   target=(s.world+1+floor(generator(seed)()*(chapters.length-1)))%chapters.length;
+   if(!s.places?.length){
+    const random=generator(seed);
+    const places=chapters.map((_,i)=>i);
+    if(!s.places)places.splice(s.world,1);
+    for(let i=places.length-1;i>0;i--){
+     const j=floor(random()*(i+1));
+     [places[i],places[j]]=[places[j],places[i]];
+    }
+    if(places.at(-1)===s.world)[places[0],places[places.length-1]]=[places.at(-1),places[0]];
+    s.places=places;
+   }
+   target=s.places.pop();
   }else if(trip.travel==='custom'){
    const list=(trip['journey-route']||'').split(',').map(selectWorld).filter(i=>i>=0);
    if(list.length>1)target=list[(list.indexOf(s.world)+1)%list.length];
   }
+  if(manual||trip.travel!=='shuffle')s.places=null;
   if(manual)target=s.pending;
   const durations=[1.18,1.64,1.12,1.36,1.8,1.45,.9,1.2,1.92,1.56,1.73,1.48];
   let mode=(s.world+5*(s.lap||0)+2*floor((s.edits||0)/chapters.length))%durations.length;
@@ -130,7 +144,11 @@ const job=action==='pull'||action==='push'?action:
  action==='carry'?(packet?'parcel':'pack'):worldJob;
 const pack=+(job==='pack'),pull=+(job==='pull'),push=+(job==='push'),free=+(job==='free');
 const effort=pack*.56+pull*.84+push+packet*.67;
-const beatTime=wrap(s.age,54);
+// On a long stay, vary the spacing between glances and exertions
+// without changing footfall, chapter duration or the order of a lift.
+const phraseTime=wrap(s.age,54),repeat=floor(s.age/54)+(s.edits||0);
+const beatTime=repeat&&!factory?phraseTime+
+ 2.1*sin(repeat*2.4+s.world)*sin(tau*phraseTime/54):phraseTime;
 const phrase=(at,hold)=>ramp(beatTime,at,at+.85)*(1-ramp(beatTime,at+hold,at+hold+1.1));
 const strain=follow('strain',effort*(phrase(7,2.4)+phrase(22,2.8)+phrase(38,2.1)),.31,.45);
 const heave=follow('heave',effort*(phrase(8.1,1.2)+phrase(23.5,1.35)+phrase(39.2,1.1)),.23,.54);

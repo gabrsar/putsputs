@@ -483,6 +483,9 @@ Compartilhamento sem áudio|Sharing without audio|未共享音频|बिना �
 Compartilhar novamente|Share again|重新共享|फिर से साझा करें|Volver a compartir|مشاركة مجددًا
 Meu som|My audio|我的音频|मेरा ऑडियो|Mi audio|صوتي
 Rádios|Online radio|电台|रेडियो|Radios|إذاعات
+Música sugerida|Suggested music|推荐音乐|सुझाया गया संगीत|Música sugerida|الموسيقى المقترحة
+A música muda com o visual|Music follows the visual|音乐随画面切换|दृश्य के साथ संगीत बदलता है|La música cambia con el visual|تتغير الموسيقى مع المشهد
+Desative para manter esta faixa|Turn off to keep this track|关闭以保留此曲目|इसी ट्रैक को रखने के लिए बंद करें|Desactiva para mantener esta pista|أوقف الخيار للاحتفاظ بهذا المقطع
 Músicas de amostra|Sample tracks|示例音乐|उदाहरण संगीत|Música de ejemplo|موسيقى تجريبية
 Mostrar todas as músicas de amostra|Show all sample tracks|显示所有示例曲目|सभी उदाहरण गीत दिखाएँ|Mostrar todas las canciones de ejemplo|عرض كل المقاطع التجريبية
 Rádio ao vivo|Live radio|电台直播|लाइव रेडियो|Radio en directo|إذاعة مباشرة
@@ -1582,7 +1585,6 @@ Toque para voltar ao palco.|Tap to return to the stage.|轻点返回舞台。|�
 Toque no nome da faixa|Tap the track name|点按曲名|गाने के नाम पर टैप करें|Toca el nombre de la pista|اضغط على اسم المقطع
 Experimente com seu som|Try your own audio|试试自己的音频|अपना ऑडियो आज़माएँ|Prueba tu propio audio|جرّب صوتك الخاص
 Agora é só curtir.|Enjoy the show.|慢慢听，慢慢看。|बस, हो गया!|¡A disfrutar!|استمتع بالموسيقى!
-Como o som vira imagem?|How does sound turn into visuals?|声音是怎么变成画面的？|आवाज़ से तस्वीर कैसे बनती है?|¿Cómo se convierte el sonido en imágenes?|كيف يتحوّل الصوت إلى صورة؟
 Agora é com você|Now it’s your turn|现在轮到你了|अब आपकी बारी है|Ahora te toca a ti|والآن دورك
 `.trim().split('\n')) {
     const [source, ...translations] = row.split('|');
@@ -2155,6 +2157,48 @@ Explorer|Explorer|探索者|एक्सप्लोरर|Explorer|إكسبلو
 Racing|Racing|竞速|रेसिंग|Racing|سباق
 Livre|Free|自由|मुक्त|Libre|حرّة
 Perseguição|Chase|追逐|पीछा|Persecución|مطاردة
+Comportamento|Behavior|行为|व्यवहार|Comportamiento|السلوك
+Caçada|Hunt|追猎|शिकार|Caza|المطاردة
+Guardião|Guardian|守护者|रक्षक|Guardián|الحارس
+Vertigem|Vertigo|眩晕|चक्कर|Vértigo|دوار
+O dragão dourado entre anéis de gelo.|The golden dragon among ice rings.|冰环间的金龙。|बर्फ़ के छल्लों के बीच सुनहरा ड्रैगन।|El dragón dorado entre anillos de hielo.|التنين الذهبي بين حلقات الجليد.
+Ryū voa ao redor do trilho original.|Ryū flies around the original rail.|琉绕着初版轨道飞翔。|र्यू मूल पटरी के चारों ओर उड़ता है।|Ryū vuela alrededor del raíl original.|يحلّق ريو حول السكة الأصلية.
+Ryū persegue uma pérola luminosa.|Ryū chases a glowing pearl.|琉追逐一颗发光的珍珠。|र्यू एक चमकते मोती का पीछा करता है।|Ryū persigue una perla luminosa.|يطارد ريو لؤلؤة متوهجة.
+Ryū protege uma pérola luminosa.|Ryū protects a glowing pearl.|琉守护一颗发光的珍珠。|र्यू एक चमकते मोती की रक्षा करता है।|Ryū protege una perla luminosa.|يحمي ريو لؤلؤة متوهجة.
+O tempo indicado é para pintar. Depois, são 8 s para apreciar a obra e 2 s para virar a folha.|The time shown is for painting. Allow another 8 s to view the work and 2 s for the page turn.|显示的时间为绘画用时。另有 8 秒欣赏作品，2 秒翻页。|दिखाया गया समय पेंटिंग बनाने के लिए है। फिर चित्र देखने के लिए 8 सेकंड और पन्ना पलटने के लिए 2 सेकंड मिलते हैं।|El tiempo indicado es para pintar. Después hay 8 s para contemplar la obra y 2 s para pasar la página.|الوقت المعروض للرسم. تليه 8 ثوانٍ لتأمل العمل وثانيتان لقلب الصفحة.
+0,5× · 20 min|0.5× · 20 min|0.5× · 20 分钟|0.5× · 20 मिनट|0,5× · 20 min|0.5× · 20 دقيقة
+0,1× · 100 min|0.1× · 100 min|0.1× · 100 分钟|0.1× · 100 मिनट|0,1× · 100 min|0.1× · 100 دقيقة
+Média {speed}|Average {speed}|平均 {speed}|औसत {speed}|Media {speed}|المتوسط {speed}
+Bem devagar|Very Slowly|非常慢|बहुत धीरे|Muy despacio|ببطء شديد
+Sem pressa|Unhurried|不慌不忙|बिना जल्दबाज़ी|Sin prisa|بلا عجلة
+Às pressas|in a Rush|匆匆完成|जल्दबाज़ी में|Con prisa|على عجل
+Muito rápido|Very Fast|飞快完成|बहुत तेज़|Muy rápido|بسرعة كبيرة
+A toda velocidade|at Full Speed|全速完成|पूरी रफ़्तार से|A toda velocidad|بأقصى سرعة
+Sequência automática|Automatic sequence|自动轮播|स्वचालित क्रम|Secuencia automática|تسلسل تلقائي
+A Noite Estrelada|The Starry Night|星月夜|तारों भरी रात|La noche estrellada|ليلة النجوم
+Mona Lisa|Mona Lisa|蒙娜丽莎|मोना लिसा|La Gioconda|الموناليزا
+A Grande Onda de Kanagawa|The Great Wave off Kanagawa|神奈川冲浪里|कानागावा की विशाल लहर|La gran ola de Kanagawa|موجة كاناغاوا العظيمة
+O Grito|The Scream|呐喊|चीख|El grito|الصرخة
+O Nascimento de Vênus|The Birth of Venus|维纳斯的诞生|वीनस का जन्म|El nacimiento de Venus|ولادة فينوس
+Moça com Brinco de Pérola|Girl with a Pearl Earring|戴珍珠耳环的少女|मोती की बाली वाली लड़की|La joven de la perla|الفتاة ذات القرط اللؤلؤي
+Abaporu|Abaporu|阿巴波鲁|अबापोरू|Abaporu|أبابورو
+O Beijo|The Kiss|吻|चुंबन|El beso|القبلة
+A Criação de Adão|The Creation of Adam|创造亚当|आदम की रचना|La creación de Adán|خلق آدم
+American Gothic|American Gothic|美国哥特式|अमेरिकन गॉथिक|Gótico estadounidense|القوطية الأمريكية
+Não foi possível carregar a pintura.|Could not load the painting.|无法加载这幅画。|पेंटिंग लोड नहीं हो सकी।|No se pudo cargar la pintura.|تعذّر تحميل اللوحة.
+Ateliê · Grandes mestres|Studio · Old Masters|画室 · 大师名作|स्टूडियो · महान चित्रकार|Taller · Grandes maestros|المرسم · كبار الفنانين
+Dez clássicos se sobrepõem em pinceladas. Os graves espalham tinta e os agudos trazem os retoques.|Ten masterpieces overlap brushstroke by brushstroke. Bass spreads the paint and high notes add the finishing touches.|十幅经典画作一笔笔叠加。低音铺开颜料，高音勾勒细节。|दस कालजयी चित्र एक-एक कूची के साथ एक-दूसरे पर उभरते हैं। बास रंग फैलाता है और ऊँचे सुर बारीकियाँ जोड़ते हैं।|Diez clásicos se superponen pincelada a pincelada. Los graves extienden la pintura y los agudos dan los últimos retoques.|تتداخل عشر لوحات كلاسيكية بضربات الفرشاة. تنشر النغمات المنخفضة الألوان وتضيف النغمات العالية اللمسات الأخيرة.
+1833|1833|1833|1833|1833|1833
+Princeton, 13 de novembro de 1833. As batidas acendem as Leônidas entre o brilho zodiacal e a Via Láctea.|Princeton, November 13, 1833. Each beat lights up the Leonids between the zodiacal light and the Milky Way.|1833 年 11 月 13 日，普林斯顿。节拍点亮了黄道光与银河之间的狮子座流星雨。|प्रिंसटन, 13 नवंबर 1833। हर ताल के साथ राशिचक्रीय प्रकाश और आकाशगंगा के बीच लियोनिड उल्काएँ चमकती हैं।|Princeton, 13 de noviembre de 1833. El ritmo enciende las Leónidas entre la luz zodiacal y la Vía Láctea.|برينستون، 13 نوفمبر 1833. تضيء الإيقاعات شهب الأسديات بين ضوء البروج ودرب التبانة.
+Cerco de Véspera|Siege of Vesper|暮星围攻|वेस्पर की घेराबंदी|Asedio de Véspera|حصار فيسبر
+Voos · Periapsis|Flights · Periapsis|飞行 · 近拱点|उड़ानें · पेरिएप्सिस|Vuelos · Periapsis|رحلات جوية · الحضيض المداري
+Cinco pilotos disputam o cinturão, as ilhas flutuantes ou o estaleiro orbital. Os ataques musicais marcam disparos e cortes de câmera.|Five pilots battle in the belt, among floating islands or at the orbital shipyard. Musical attacks cue shots and camera cuts.|五名飞行员在小行星带、浮空岛或轨道船坞间交战。音符的起音触发射击和镜头切换。|पाँच पायलट क्षुद्रग्रहों की पट्टी, तैरते द्वीपों या कक्षीय शिपयार्ड में भिड़ते हैं। सुरों की शुरुआत पर गोलियाँ चलती हैं और कैमरा बदलता है।|Cinco pilotos compiten en el cinturón, entre islas flotantes o en el astillero orbital. Los ataques musicales marcan los disparos y los cambios de cámara.|يتنافس خمسة طيارين في الحزام أو بين الجزر العائمة أو في حوض بناء السفن المداري. تحدد بدايات النغمات توقيت إطلاق النار وتبديل الكاميرا.
+Voos · Faísca|Flights · Spark|飞行 · 火花|उड़ानें · चिंगारी|Vuelos · Chispa|رحلات جوية · شرارة
+Uma centelha dança entre estrelas e deixa fios de luz.|A spark dances among the stars, trailing threads of light.|一点火花在群星间起舞，留下缕缕光丝。|एक चिंगारी तारों के बीच नाचती हुई रोशनी के धागे छोड़ जाती है।|Una chispa baila entre las estrellas y deja hilos de luz.|ترقص شرارة بين النجوم وتترك خلفها خيوطًا من الضوء.
+Voos · Overdrive|Flights · Overdrive|飞行 · 超速|उड़ानें · ओवरड्राइव|Vuelos · Overdrive|رحلات جوية · السرعة القصوى
+Curvas, ultrapassagens e saltos em rampas. A energia da música carrega o nitro.|Take corners, overtake rivals and jump off ramps. Musical energy charges the nitro.|转弯、超车、飞跃跳台。音乐能量为氮气加速充能。|मोड़, ओवरटेक और रैंप से छलाँगें। संगीत की ऊर्जा से नाइट्रो भरता है।|Curvas, adelantamientos y saltos en rampas. La energía de la música carga el nitro.|منعطفات وتجاوزات وقفزات من المنحدرات. تشحن طاقة الموسيقى معزز النيترو.
+Voos · Ryū|Flights · Ryū|飞行 · 琉|उड़ानें · र्यू|Vuelos · Ryū|رحلات جوية · ريو
+Voe entre pontes e ilhas flutuantes. Na Caçada, Ryū persegue a pérola. Como Guardião, ele protege a pérola.|Fly between bridges and floating islands. In Hunt, Ryū chases the pearl. As Guardian, he protects it.|穿行于桥梁与浮岛之间。在追猎模式中，琉追逐珍珠。在守护者模式中，他保护珍珠。|पुलों और तैरते द्वीपों के बीच उड़ें। शिकार में र्यू मोती का पीछा करता है। रक्षक के रूप में वह उसकी रक्षा करता है।|Vuela entre puentes e islas flotantes. En Caza, Ryū persigue la perla. Como Guardián, la protege.|حلّق بين الجسور والجزر العائمة. في وضع المطاردة، يطارد ريو اللؤلؤة. وفي وضع الحارس، يحميها.
 Embarcada|Onboard|机载|यान पर|A bordo|على متن المركبة
 Minimalista|Minimal|极简|न्यूनतम|Minimalista|مبسّط
 Unidades|Units|单位|इकाइयाँ|Unidades|الوحدات
@@ -2680,14 +2724,14 @@ Pincel|Brush|画笔|कूची|Pincel|فرشاة
 Desenho sem fim|Endless Drawing|无尽绘卷|अंतहीन चित्र|Dibujo sin fin|رسم بلا نهاية
 Voronoi|Voronoi|沃罗诺伊图|वोरोनोई|Voronoi|فورونوي
 Zen · Ondas harmônicas|Zen · Harmonic Waves|禅意 · 谐波|ज़ेन · हार्मोनिक तरंगें|Zen · Ondas armónicas|زن · موجات توافقية
-Ondas suaves em camadas. Escolha Banho de cor para uma transição lenta de tons com luzes sincronizadas à tela.|Soft waves in layers. Choose Color Wash for a slow shift in hues with screen-synced lights.|柔和的波浪层层起伏。选择色彩晕染，让与屏幕同步的灯光缓慢变色。|परतों में उठती कोमल तरंगें। स्क्रीन से सिंक की गई रोशनी में धीरे-धीरे बदलते रंगों के लिए रंगों की धुंध चुनें।|Ondas suaves en capas. Elige Baño de color para que los tonos cambien lentamente con luces sincronizadas con la pantalla.|موجات ناعمة في طبقات. اختر تدرج الألوان لتتبدل الدرجات ببطء مع الأضواء المتزامنة مع الشاشة.
+Ondas em camadas. Na Seda diagonal, os graves fazem pequenas ondulações percorrerem as dobras.|Layered waves. In Diagonal Silk, bass sends ripples along the folds.|层叠的波浪。在斜纹丝绸中，低音让细小的波纹沿着褶皱流动。|लहरों की परतें। तिरछे रेशम में बास से सिलवटों पर छोटी लहरें दौड़ती हैं।|Ondas en capas. En Seda diagonal, los graves hacen que pequeñas ondas recorran los pliegues.|موجات متراكبة. في الحرير المائل، تُرسل النغمات الجهيرة تموجات صغيرة عبر الطيات.
 Zen · Espiral de fios|Zen · String Spiral|禅意 · 丝线螺旋|ज़ेन · धागों का सर्पिल|Zen · Espiral de hilos|زن · دوامة الخيوط
 Quadrados girados desenham uma espiral de fios separados. O olhar avança devagar para o centro.|Rotated squares form a spiral of separated threads. The view glides slowly toward the center.|旋转的方形构成丝线彼此分离的螺旋，视角缓慢移向中心。|घूमे हुए वर्ग अलग-अलग धागों का सर्पिल बनाते हैं। दृश्य धीरे-धीरे केंद्र की ओर बढ़ता है।|Cuadrados girados forman una espiral de hilos separados. La vista avanza lentamente hacia el centro.|مربعات مدوّرة ترسم دوامة من خيوط متباعدة. تتحرك الرؤية ببطء نحو المركز.
 Zen · Linhas e curvas|Zen · Lines and Curves|禅意 · 直线与曲线|ज़ेन · रेखाएँ और वक्र|Zen · Líneas y curvas|زن · خطوط ومنحنيات
 Linhas retas se abrem em leques e arcos. Traços precisos alternam com tramas suaves.|Straight lines unfurl into fans and arcs. Precise strokes alternate with soft meshes.|直线展开成扇形和弧线，精细线条与柔和网纹交替出现。|सीधी रेखाएँ पंखों और चापों में खुलती हैं। सधे हुए स्ट्रोक और मुलायम जालियाँ बारी-बारी से उभरते हैं।|Las líneas rectas se abren en abanicos y arcos. Los trazos precisos alternan con mallas suaves.|تتفتح الخطوط المستقيمة إلى مراوح وأقواس. تتناوب الخطوط الدقيقة مع شبكات ناعمة.
 Zen · Jardim japonês|Zen · Japanese Garden|禅意 · 日式庭园|ज़ेन · जापानी बगीचा|Zen · Jardín japonés|زن · حديقة يابانية
 Nuvens passam sobre um lago tranquilo. Pétalas e folhas caem perto da margem, entre reflexos e ondulações.|Clouds drift over a quiet pond. Petals and leaves fall by the shore among reflections and ripples.|云朵飘过平静的池塘，花瓣和叶片飘落在岸边的倒影与涟漪之间。|शांत तालाब पर बादल तैरते हैं। किनारे के पास पंखुड़ियाँ और पत्तियाँ प्रतिबिंबों और लहरों के बीच गिरती हैं।|Las nubes pasan sobre un estanque tranquilo. Los pétalos y las hojas caen junto a la orilla, entre reflejos y ondas.|تمر الغيوم فوق بركة هادئة. تتساقط البتلات والأوراق قرب الضفة بين الانعكاسات والتموجات.
-Banho de cor|Color Wash|色彩晕染|रंगों की धुंध|Baño de color|تدرج الألوان
+Leque de seda|Silk fan|丝扇|रेशमी पंखा|Abanico de seda|مروحة حريرية
 Ondas espelhadas|Mirrored waves|镜像波纹|दर्पण तरंगें|Ondas reflejadas|موجات متناظرة
 Seda diagonal|Diagonal silk|斜纹丝绸|तिरछा रेशम|Seda diagonal|حرير مائل
 Dunas de seda|Silk dunes|丝绸沙丘|रेशमी टीले|Dunas de seda|كثبان حريرية

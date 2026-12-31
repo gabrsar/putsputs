@@ -51,7 +51,14 @@
   const isPublished=value=>value.startsWith('file:presets/')&&approved.has(value.slice('file:presets/'.length).replace(/\.(js|frag)$/,''));
   const available=entry=>development||isPublished('file:'+entry.path);
   const library=[
-    {name:'Zen · Ondas harmônicas',path:'presets/zen-harmonics.frag',text:'Ondas suaves em camadas. Escolha Banho de cor para uma transição lenta de tons com luzes sincronizadas à tela.'},
+    {name:'Zen · Ondas harmônicas',path:'presets/zen-harmonics.frag',text:'Ondas em camadas. Na Seda diagonal, os graves fazem pequenas ondulações percorrerem as dobras.'},
+
+    {name:'Ateliê · Grandes mestres',path:'presets/atelier.js',text:'Dez clássicos se sobrepõem em pinceladas. Os graves espalham tinta e os agudos trazem os retoques.'},
+    {name:'1833',path:'presets/bortle-2.js',text:'Princeton, 13 de novembro de 1833. As batidas acendem as Leônidas entre o brilho zodiacal e a Via Láctea.'},
+    {name:'Voos · Periapsis',path:'presets/voos-chase.js',text:'Cinco pilotos disputam o cinturão, as ilhas flutuantes ou o estaleiro orbital. Os ataques musicais marcam disparos e cortes de câmera.'},
+    {name:'Voos · Faísca',path:'presets/voos-spark.js',text:'Uma centelha dança entre estrelas e deixa fios de luz.'},
+    {name:'Voos · Overdrive',path:'presets/voos-road.js',text:'Curvas, ultrapassagens e saltos em rampas. A energia da música carrega o nitro.'},
+    {name:'Voos · Ryū',path:'presets/voos-dragon.js',text:'Voe entre pontes e ilhas flutuantes. Na Caçada, Ryū persegue a pérola. Como Guardião, ele protege a pérola.'},
     {name:'Zen · Arte com fios',path:'presets/zen-string-spiral.frag',text:'Desenhe espirais, leques e curvas ao ritmo da música.'},
     {name:'Zen · Atlas de linhas',path:'presets/zen-line-atlas.frag',text:'Explore 23 desenhos de luz, tinta e movimento ao ritmo da música.'},
     {name:'Estudos de movimento',path:'presets/motion-studies.frag',text:'Escolha entre 11 cenas de luz, matéria e movimento que reagem à música.'},
@@ -282,6 +289,7 @@
   const visualSlug=value=>value.replace(/^file:(?:presets\/)?/,'').replace(/\.(js|frag)$/,'');
   const visualModes={
     zen:[
+      'atelier','bortle-2',
       'analog-rhythm','antese','audio-only','arrays','asas-de-luz','aurora','aurum-vivo','avs-dot-plane','black-box',
       'cloud-creatures','couch-jacquard','couch-velvet-waves','dog-friendly','embroidery-hoop',
       'fft-playground','guitar-resonance','handdrawn-garden','infinity-ribbon',
@@ -296,6 +304,7 @@
       'zen-string-spiral',
     ],
     intense:[
+      'voos-chase','voos-spark','voos-road','voos-dragon',
       'avs-bass-spin','avs-roto-feedback','avs-scope-star','cais-de-uma-lasca','color-additive',
       'cosmic-pop','crossfire','fabrica','fractal-julia','frente-de-choque','frequencia-materia',
       'hyperdrive','kaleido-glass','kaleido-pintura','kaleido-silk','mandelbrot-dive','milkdrop-glass-eddy',
@@ -354,8 +363,10 @@
   const interval=document.getElementById('shuffle-interval');
   let lastInterval='60',songTrack=null,lastAudible=null,sawSignal=false,switchedInSilence=false;
   const SILENCE_MS=6000;
+  let songPosition=0;
   function resetSong(now){
     songTrack=window.avsPlayer?.sequenceTrack??null;
+    songPosition=songTrack?.currentTime??0;
     lastAudible=now;
     sawSignal=false;
     switchedInSilence=false;
@@ -363,6 +374,14 @@
   function songBoundary(now){
     const track=window.avsPlayer?.sequenceTrack??null;
     if(track){
+      // A score is installed by the visual itself. Only a completed loop
+      // should request another visual in the per-song sequence.
+      if(window.avsPlayer?.suggestedMusic){
+        if(track!==songTrack){resetSong(now);return false;}
+        const looped=songPosition>track.duration*.8&&track.currentTime<track.duration*.2;
+        songPosition=track.currentTime;
+        return looped;
+      }
       if(track===songTrack)return false;
       resetSong(now);
       return true;

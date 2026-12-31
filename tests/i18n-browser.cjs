@@ -72,8 +72,8 @@ async function check(browser, locale, mobile) {
       await page.evaluate(()=>{window.testTrack=avsPlayer.sequenceTrack;});
       assert.equal(await page.getAttribute('#track-picker','data-demo-playing'),null);
       assert.equal(await page.textContent('#intro-done'),await page.evaluate(()=>PutsI18n.t('Agora é só curtir.')));
-      assert.equal(await page.textContent('#intro-more'),await page.evaluate(()=>PutsI18n.t('Como o som vira imagem?')));
-      await click('#intro-more');
+      assert.equal(await page.locator('#intro-more').count(),0);
+      await click('#about-toggle');await click('[data-about-tab=sound]');
       assert(await page.evaluate(()=>avsPlayer.sequenceTrack===testTrack && avsPlayer.isPlaying && $('about-dialog').open));
       await page.waitForSelector('[data-about-panel=sound]');
       assert(await page.evaluate(()=>{

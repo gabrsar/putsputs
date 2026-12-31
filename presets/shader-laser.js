@@ -109,7 +109,9 @@ void mainImage(out vec4 color,in vec2 pixel){
     float lobeSquared=lobe*lobe;
     float aperture=.18+.82*lobeSquared*lobeSquared*lobe;
     float detailWeight=(head==0?2.20:.24)/(1.+j*.8);
-    c+=elementColor(3.+k*2.+j,spectrum(k*1.7+j*.8+clock*.24))*(point+halo*.08)*iLaserTuning.y*opening*aperture*detailWeight*(.40+note*.70+noteHere*1.10);
+    // The higher order answers a treble strike only inside the aperture.
+    float diffraction=1.+(head==0?j*.62*iAttack.z:0.);
+    c+=elementColor(3.+k*2.+j,spectrum(k*1.7+j*.8+clock*.24))*(point+halo*.08)*iLaserTuning.y*opening*aperture*detailWeight*diffraction*(.40+note*.70+noteHere*1.10);
    }
   }
   // A transient writes one thin arc of the actual rosette, never a full ring.
