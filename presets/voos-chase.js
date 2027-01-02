@@ -1,7 +1,7 @@
 // @putsputs-direct-webgl
 // @putsputs-blendable
 // @putsputs-native-host-v1
-window.PutsVoos.draw(p,a,s,({pyroModel,add,sub,mul,dot,len,norm,mix,cross,rand,tri,quad,shade,softQuad,box,ball,rod,rigid,stationary,asteroid,glow,spotlight,camera,sky,atmosphere,t,dt,bass,mid,hi,hit,energy,wide,phase,reduced,variant,mem,rhythm})=>{
+window.PutsVoos.draw(p,a,s,({pyroModel,hullTrace,add,sub,mul,dot,len,norm,mix,cross,rand,tri,quad,shade,softQuad,box,ball,rod,rigid,stationary,asteroid,glow,spotlight,camera,sky,atmosphere,t,dt,bass,mid,hi,hit,energy,wide,phase,reduced,variant,mem,rhythm})=>{
 // Periapsis • Pyro-GX and autonomous drones. Coordinates relative to the lead ship's longitudinal station.
 const {PI,sin,cos,abs,floor,sqrt,max,min,exp}=Math;
 const tau=2*PI, air=variant===1, siege=variant===6, Y=[0,1,0], sat=x=>min(1,max(0,x));
@@ -14,7 +14,7 @@ let dock;
 function route(z){
  if(siege)return dock.path(station+z,z);
  const q=z+station;
- return [21*sin(q*.014)+6*sin(q*.039+.36),9*cos(q*.022+.6)+6*sin(q*.031),z];
+ return [21*sin(q*.013)+5*sin(q*.021+.36),9*cos(q*.017+.6)+5*sin(q*.019),z];
 }
 const frame=(forward,roll=0)=>{
  const r=norm(cross(Y,forward)),u=cross(forward,r);
@@ -40,6 +40,10 @@ const clock=mem.clock,speed=siege?55:air?45:59,station=clock*speed;
 const siteIndex=floor((clock+4)/14),distance=(siteIndex*14+6-clock)*speed;
 const sideSign=siteIndex%2?-1:1;
 const pad=belt&&add(route(distance),[sideSign*26,-3,0]);
+// A fixed outcrop divides the pursuit. The outside pair swings wide
+// while the Pyro rounds the inner face, breaking line of sight.
+const coverZ=(14*Math.round((clock-3.2)/14)+3.2-clock)*speed;
+const cover=belt&&add(route(coverZ),[-10,0,0]);
 const rescue=belt?beat(-distance,-155,-65,2,43):0;
 const sector=floor(station/span),along=station-sector*span,story=siege&&sector%3===0;
 const ambush=story?beat(along,1700,1780,1850,1920):0;
@@ -66,7 +70,7 @@ if(dt>0&&!reduced&&t>=mem.nextPass){
  mem.nextPass=end+5.2+6.1*rand(94+index*47);
 }
 const breaks=mem.breaks??=[];
-while(breaks.length&&t-breaks[0].at>1.65)breaks.shift();
+while(breaks.length&&t-breaks[0].at>3.2)breaks.shift();
 const duel=mem.pass;
 const weight=age=>duel?smooth((age-duel.begin)/2.46)*smooth((duel.end-age)/2.69):0;
 const focus=weight(t);
@@ -82,8 +86,7 @@ function course(j,u,age){
  }else{
   // Two staggered pairs trail the pilot. Leave the center open for the camera.
   const wing=j===1||j===4?-1:1,outer=j>2;
-  const sprint=sat((age-(k.burn??-20))/3.45);
-  z=-(outer?29:16)+3.2*sweep+3.6*sin(tau*sprint)*sin(PI*sprint)**2;
+  z=-(outer?29:16)+3.2*sweep;
   x=wing*((outer?13:7)+3.2*echo+2*evade);
   y=(j%2?4:-4)+3.3*sin(.73*u+j)+2*evade;
   if(j===duel?.pilot){
@@ -96,19 +99,13 @@ function course(j,u,age){
   }
  }
  if(!j&&!reduced){
-  // Let each break finish instead of resetting the previous displacement
-  // when a new gun opens fire. Keep a safe envelope in the gantries.
-  let dx=0,dy=0;
   for(const move of breaks){
-   const u=age-move.at;
-   const lean=beat(u,0,move.rise,move.rise+.12,1.48);
-   dx+=move.x*lean;
-   dy+=move.y*lean+move.lift*sin(PI*sat(u/1.34))**2;
+   const bend=sin(PI*sat((age-move.at)/3.2))**4;
+   x+=move.x*bend*(siege?.32:1);
+   y+=move.y*bend*(siege?.32:1);
   }
-  x+=(siege?2.8:8.6)*Math.tanh(dx);
-  y+=(siege?1.5:5.1)*Math.tanh(dy);
  }
- const transverse=add([x,y,0],k.pursuit||[0,0,0]);
+ const transverse=add([x,y,0],j&&k.pursuit||[0,0,0]);
  if(belt){
   // Reserve wing clearance through the whole approach, including the
   // predicted positions used for banking. Only bend toward the open side.
@@ -127,7 +124,20 @@ function course(j,u,age){
   const rise=(climb?36:-6)*bridge;
   return add(pos,[transverse[0]*(j?.91:1)+diverge*12,transverse[1]*(1-.78*bridge)+rise+diverge*6,0]);
  }
- return add(route(z+(u-clock)*speed),transverse);
+ const result=add(route(z+(u-clock)*speed),transverse);
+ if(belt){
+  const dz=result[2]-coverZ;
+  if(abs(dz)<125){
+   const blend=cos(PI*.5*dz/125)**4;
+   const outside=j===4||j===1;
+   const lane=outside?-15:j===2?24:j===3?20:17;
+   const tangent=sub(route(coverZ+12),route(coverZ-12));
+   const edge=add(cover,[lane,(j===4?-3:j===1?3:y*.46),dz]);
+   edge[0]+=tangent[0]*dz/24;edge[1]+=tangent[1]*dz/24;
+   return mix(result,edge,blend);
+  }
+ }
+ return result;
 }
 // Avoid hull contact even at crossing points. Use the same correction for
 // previous and projected positions so pilots bank into their detours.
@@ -145,34 +155,29 @@ function deconflict(offset){
 }
 // Close on the target's flight line, then peel off when threatened.
 // Low-pass lateral guidance independently from aiming to avoid snaps on lock changes.
-for(let j=0;j<crew.length;j++){
+for(let j=1;j<crew.length;j++){
  const k=crew[j],d=k.error||[0,0,0];
  const sign=t-k.dodge<1.25?-1:1;
- const desired=mul(norm([d[0],d[1],.001]),sign*min(len(d)*.145,j?2.6:1.35));
+ const desired=mul(norm([d[0],d[1],.001]),sign*min(len(d)*.145,2.6));
  desired[2]=0;
- k.pursuit=mix(k.pursuit||[0,0,0],desired,1-exp(-dt*(reduced?.34:1.24)));
+ k.pursuit=mix(j&&k.pursuit||[0,0,0],desired,1-exp(-dt*(reduced?.34:1.24)));
 }
 const now=deconflict(0),next=deconflict(.106),lastFrame=deconflict(-.106);
-// Anticipate the bend before the steering filter catches up. Aim and
-// projectile prediction still use the instantaneous flight direction.
-const look=deconflict(.38);
 const fleet=crew.map((k,j)=>{
  const p=now[j],ahead=next[j],behind=lastFrame[j];
  const travel=sub(ahead,behind),accel=sub(add(ahead,behind),mul(p,2));
  // Braking during a pass can nearly cancel the forward component. Keep
  // a stable flight tangent even when two pilots are trading places.
  const vel=norm([travel[0],travel[1],max(travel[2],speed*.092)]);
- const path=sub(look[j],p);
- const courseAhead=norm([path[0],path[1],max(path[2],speed*.16)]);
  const lateral=dot(accel,norm(cross(Y,vel)));
  const bank=-(reduced?.16:.51)*Math.tanh(1.85*lateral);
- return {p,vel,courseAhead,bank,velocity:mul(travel,rate/.212)};
+ return {p,vel,bank,velocity:mul(travel,rate/.212)};
 });
 const hostile=j=>j>0;
 const sparks=mem.sparks??=[],fireballs=mem.fireballs??=[];
 if(mem.time!=null&&(t<mem.time||t-mem.time>.25)){
  sparks.length=fireballs.length=0;
- crew.forEach((k,j)=>{k.start=null;k.beam=k.contact=null;k.f=k.guide=null;k.bank=0;k.dodge=t-15;k.flare=false;k.throttle=undefined});
+ crew.forEach((k,j)=>{k.start=null;k.beam=k.contact=null;k.f=k.pose=null;k.bank=0;k.dodge=t-15;k.flare=false;k.throttle=undefined});
  mem.since=t;
 }
 mem.time=t;
@@ -193,19 +198,26 @@ if(dt>0){
 function evadePyro(origin,missile,draw){
  const pilot=crew[0];
  if(missile&&!reduced)pilot.flare=true;
- if(reduced||t-pilot.dodge<.73)return;
+ if(reduced||t-pilot.dodge<2.4)return;
  const incoming=sub(origin,fleet[0].p);
  const side=incoming[0]>0?-1:1,high=incoming[1]>0?-1:1;
  pilot.dodge=t;pilot.breakSide=side;pilot.breakHigh=high;
- const dive=draw<.34;
- breaks.push({at:t,x:side*(dive?.48:1.12),y:high*(dive?1.23:.56),
-  lift:draw>.72?-high*.96:0,rise:missile?.47:.29+.11*draw});
+ breaks.push({at:t,x:side*(3+draw*2),y:high*(3-draw)});
 }
 // Read the firing lane before committing. An escort crossing in front
 // of the guns briefly protects the Pyro, including outside Véspera.
+function stoneHit(a,b,center,r){
+ const ray=sub(b,a),off=sub(center,a),d=dot(ray,ray);
+ if(d<1e-10)return null;
+ const h=dot(off,ray)/d,near=sub(off,mul(ray,h)),span=r*r-dot(near,near);
+ if(span<0)return null;
+ const u=h-sqrt(span/d);
+ return u>=0&&u<=1?mix(a,b,u):null;
+}
 function clearLane(j){
  const origin=fleet[j].p,line=sub(fleet[0].p,origin);
  if(origin[2]>-9)return false;
+ if(belt&&stoneHit(origin,fleet[0].p,cover,6.1))return false;
  if(siege&&dock.trace(origin,fleet[0].p))return false;
  for(let i=1;i<fleet.length;i++)if(i!==j){
   const rel=sub(fleet[i].p,origin),u=dot(rel,line)/max(1,dot(line,line));
@@ -261,25 +273,22 @@ for(let j=0;j<crew.length;j++){
  }
  if(siege&&j===0&&ambush>.2)best=-1;
  k.lock=best;k.error=best<0?null:sub(fleet[best].p,ship.p);
- // Steer primarily along the path. The guns can lead a crossing target
- // without taking the whole fuselage through the same angle.
- let desired=ship.courseAhead;
- if(k.error){
-  const aim=norm(k.error),pull=(reduced?.13:.38)*smooth((dot(aim,ship.vel)-.38)/.38);
-  desired=norm(mix(desired,aim,pull));
- }
- if(siege&&j===0&&ambush>0)desired=norm(mix(desired,norm(sub(dock.relay,ship.p)),ambush));
- // Filter the steering command before following it. Limit the total
- // rotation on the unit sphere rather than yaw and pitch independently.
- k.guide=norm(mix(k.guide||ship.vel,desired,1-exp(-dt*(reduced?2.4:4.8))));
- const prev=k.f||ship.vel;
- const angle=Math.acos(max(-1,min(1,dot(prev,k.guide))));
- const step=min((reduced?.42:j?.98:.83)*dt,angle*(1-exp(-dt*6)));
- k.f=step===0||angle<1e-6?prev:norm(add(mul(prev,sin(angle-step)),mul(k.guide,sin(step))));
+ // Derive thrust from actual displacement. The gimballed guns aim
+ // separately, so acquiring a target never rotates a sliding hull.
+ const previous=k.pose;
+ const motion=previous&&dt>0?sub(world(ship.p),previous.center):ship.velocity;
+ const desired=norm(motion);
+ const prev=k.f||desired;
+ const angle=Math.acos(max(-1,min(1,dot(prev,desired))));
+ const step=min((reduced?.42:.99)*dt,angle);
+ k.f=step===0||angle<1e-6?prev:step===angle?desired:
+  norm(add(mul(prev,sin(angle-step)),mul(desired,sin(step))));
  // Bank into curvature, then level out as the break turn ends.
  const limit=dt*(reduced?.36:1.02);
  k.bank+=max(-limit,min(limit,(ship.bank-k.bank)*(1-exp(-dt*3.6))));
  ship.axes=frame(k.f,k.bank);
+ ship.previous=dt>0?previous:null;
+ k.pose={center:world(ship.p),axes:ship.axes};
  ship.scale=[1,.86,.72,.76,.82][j];
  ship.tint=['#44f5ff','#ff6036','#ffb242','#ff467e','#b480ff'][j];
  ship.P=(x,y,z)=>comb(ship.p,...ship.axes,x*ship.scale,y*ship.scale,z*ship.scale);
@@ -577,13 +586,20 @@ function island(c,r,id,detail){
   }
  }
 }
+const stones=[];
 // Stable rings of debris indexed by absolute longitudinal sector, in both directions.
 // A body has the same mesh and spin whether seen on approach or through the rear camera.
 if(siege){
  dock.draw();
 }else if(!air){
+ if(abs(coverZ)<400){
+  const radius=6.6*(1-smooth((abs(coverZ)-280)/120));
+  stones.push([cover,radius*.93]);
+  asteroid(cover,radius,6.28,.09,.42,.16,radius/max(1,len(sub(cover,cameraEye))));
+ }
  // Cull against the actual lens before submitting instances to the GPU.
  function drawBody(p,r,id){
+  if(abs(p[2])<300+r)stones.push([p,r*.87]);
   const d=sub(p,cameraEye),depth=dot(d,view);
   if(depth< -1.35*r||abs(dot(d,vertical))>depth/lens+1.6*r||
      abs(dot(d,right))>depth*aspect/lens+2*r)return;
@@ -663,6 +679,7 @@ for(let i=-16;i<=16;i++){
 if(belt&&distance>-165&&distance<570){
  const L=(x,y,z)=>add(pad,[sideSign*x,y,z]);
  const rock=L(0,-10,0);
+ stones.push([rock,9.8]);
  asteroid(rock,10.8,1.48,0,.42,.17,10.8/max(1,len(sub(rock,cameraEye))));
  const metal='#525967',black='#181c26',amber='#ff9e26';
  box(L(0,-1.4,0),[10,2.6,6],metal,.09,.41);
@@ -748,6 +765,7 @@ if(!siege)for(let n=-45;n<47;n++){
   if(!visible(b,3))continue;
   if(j===0&&!air&&rho>34){
    const r=(.76+rand(id+93)*2.65)*falloff;
+   stones.push([b,r*.85]);
    asteroid(b,r,rand(id)*97,clock*.19+id%17,rand(id+23),.2,r/max(1,len(sub(b,cameraEye))));
   }
   else{
@@ -956,6 +974,7 @@ function pyroGX(){
   }
  }
 }
+primary.key=mk4?null:"pyro-gx";
 if(!mk4)rigid('pyro-gx',p0,primary.axes,pyroGX);
 headlamp(primary.P,primary.axes[2],mk4?-.056:-.14,mk4?5.84+offset:4.16,mk4?.166:.225,78);
 // Project each hit onto the nearest exposed armor in ship coordinates.
@@ -990,7 +1009,7 @@ for(let i=0;i<4;i++){
  rod(tip,primary.P(side*x,y,z+.015),.115,0,'#1b1010',.38,0,12);
  glow(tip,.46+.46*heat,'#ff6a19',heat);
 }
-const boost=sin(PI*sat((t-(crew[0].burn??-20))/1.06))**2;
+const boost=abs(crew[0].bank);
 const heat=sat(.56+.16*abs(crew[0].bank)+.34*boost+.045*sin(2.7*clock));
 function spool(pilot,demand){
  const last=pilot.throttle??demand;
@@ -1037,7 +1056,8 @@ function drone(j){
  const sh=fleet[j],{P,tint}=sh,{name,paint,gun}=model(j);
  const black='#171c27',rim='#8791a3',shell='#454f63';
  // Local machinery stays rigid; flight, muzzle position and thrust are live.
- rigid(name+tint,sh.p,sh.axes.map(v=>mul(v,sh.scale)),()=>{
+ sh.key=name+tint;
+ rigid(sh.key,sh.p,sh.axes.map(v=>mul(v,sh.scale)),()=>{
   const block=(p,d,c)=>box(p,d,c,.14,.63);
   const pipe=(a,b,r,s,c,e=.13)=>rod(a,b,r,s,c,e,.68,12);
   const orb=(p,d,c,e=.12)=>ball(p,d,c,e,.73,12);
@@ -1121,20 +1141,41 @@ function drone(j){
 for(let j=1;j<crew.length;j++)drone(j);
 // Salvoes use separate clocks. Missile exhaust and foil remain in sector space.
 const burst=(p,c,id,kind)=>sparks.push({origin:world(p),c,id,kind,start:t});
-// A hit belongs to a hull. The flash turns with that hull, while
-// fragments keep travelling independently in sector coordinates.
-function impact(j,outward,tint,id,heavy){
- const ship=fleet[j],k=crew[j];
- if(k.contact&&t-k.contact.at<.098&&!heavy)return;
- const axes=ship.axes.map(axis=>dot(outward,axis));
- k.contact={at:t,axes,tint,heavy};
+// Render units are four metres. Sweep in the moving hull's own frame
+// so a fast round cannot tunnel through an engine between two frames.
+function traceHull(ship,a,b,moving){
+ const project=(p,pose)=>pose.axes.map(axis=>dot(sub(world(p),pose.center),axis)/ship.scale);
+ const pose={axes:ship.axes,center:world(ship.p)};
+ const start=project(a,moving&&ship.previous||pose),end=project(b,pose);
+ const shift=ship.key===null?offset:0;
+ start[2]-=shift;end[2]-=shift;
+ const dir=sub(end,start),near=add(start,mul(dir,sat(-dot(start,dir)/max(1e-9,dot(dir,dir)))));
+ if(dot(near,near)>49)return null;
+ const hit=hullTrace(ship.key,start,end,.05/ship.scale);
+ if(!hit)return null;
+ const point=[hit.p[0],hit.p[1],hit.p[2]+shift];
+ return {u:hit.u,point,normal:hit.normal,at:ship.P(...point)};
+}
+function obstruction(a,b){
+ if(siege)return dock.trace(a,b);
+ if(!belt)return null;
+ let first=null;
+ for(const [center,r] of stones){
+  const hit=stoneHit(a,b,center,r);
+  if(hit&&(!first||len(sub(hit,a))<len(sub(first,a))))first=hit;
+ }
+ return first;
+}
+function impact(j,hit,tint,id,heavy){
+ const k=crew[j],axes=hit.normal;
+ k.contact={at:t,axes,point:hit.point,tint,heavy};
  if(!j){
   const marks=k.marks??=[];
-  marks.push({at:t,side:axes[0]<0?-1:1,u:.23+.52*abs(axes[0]),v:.45+.22*axes[2],
+  marks.push({at:t,point:sub(hit.point,[0,0,offset]),side:axes[0]<0?-1:1,u:.23+.52*abs(axes[0]),v:.45+.22*axes[2],
    surface:abs(axes[0])>.57?'wing':axes[2]<0?'engine':'nose',angle:axes[0]});
   if(marks.length>7)marks.shift();
  }
- burst(add(ship.p,mul(outward,j?1.8:2.43)),tint,id,heavy?1:0);
+ burst(hit.at,tint,id,heavy?1:0);
 }
 for(let j=0;j<crew.length;j++){
  const k=crew[j],sh=fleet[j],tint=sh.tint;
@@ -1152,22 +1193,17 @@ for(let j=0;j<crew.length;j++){
   continue;
  }
  if(laser){
-  if(!k.beam){
-   const dir=norm(sub(local(k.prediction),gun));
-   const ray=sub(target.p,gun),depth=dot(ray,dir),offset=sub(mul(dir,depth),ray);
-   const radius=k.target?2.04:2.83,inside=radius**2-dot(offset,offset);
-   const strike=depth>0&&inside>0&&(!siege||!dock.trace(gun,target.p));
-   const normal=strike?norm(sub(offset,mul(dir,sqrt(inside)))):null;
-   const range=max(1,depth+52);
-   const wall=siege&&!normal&&dock.trace(gun,add(gun,mul(dir,range)));
-   if(wall)burst(wall,tint,k.salvo,0);
-   k.beam={dir,normal,range};
-   if(strike)impact(k.target,normal,tint,j*83+k.salvo,false);
-  }
   if(age<.19){
-   const f=sin(PI*age/.19),{normal,dir,range}=k.beam;
-   const endpoint=normal?add(target.p,mul(normal,k.target?2.04:2.83)):add(gun,mul(dir,range));
-   const end=(siege&&dock.trace(gun,endpoint))||endpoint;
+   const dir=k.beam?.dir||norm(sub(local(k.prediction),gun));
+   const far=add(gun,mul(dir,700));
+   const strike=traceHull(target,gun,far,false);
+   const wall=obstruction(gun,strike?.at||far);
+   const end=wall||strike?.at||far;
+   const normal=!wall&&strike?.normal;
+   if(wall&&!k.beam?.wall)burst(wall,tint,k.salvo,0);
+   if(normal&&!k.beam?.normal)impact(k.target,strike,tint,j*83+k.salvo,false);
+   k.beam={dir,normal,wall};
+   const f=sin(PI*age/.19);
    // A hot axial stripe rides the camera-facing side of the beam.
    const axis=norm(sub(end,gun)),view=sub(mem.eye,gun);
    const lift=mul(norm(sub(view,mul(axis,dot(axis,view)))),.088*f);
@@ -1194,6 +1230,14 @@ for(let j=0;j<crew.length;j++){
    // Tracers keep their launch solution in world space. Only missiles steer.
    const aim=missile?null:j?add(k.prediction,mul(k.aimVelocity,age+duration)):
     world(add(target.p,mul(target.velocity,duration)));
+   if(j&&aim){
+    // Adjacent rounds share a small tracking error. The next pair
+    // walks across the target instead of drilling the exact same point.
+    const phase=k.salvo*71+j*19+floor(k.round/2);
+    const spread=min(3.8,len(sub(target.p,launch))*.118)*sqrt(rand(phase));
+    const angle=tau*rand(phase+17);
+    aim[0]+=spread*cos(angle);aim[1]+=spread*sin(angle);
+   }
    fireballs.push({source:world(launch),aim,target:k.target,start:t,life:duration,tint,missile,omega,decoy:missile&&rand(j*51+k.salvo)>.38,seed:k.salvo*7+j,trail:[]});
    if(!j&&!missile)k.hot[+(omega>0)+2*Number(!!(k.round&2))]=t;
    glow(launch,1.3,tint,1.3);k.round++;
@@ -1202,19 +1246,27 @@ for(let j=0;j<crew.length;j++){
  }
 }
 for(let i=fireballs.length-1;i>=0;i--){
- const f=fireballs[i],u=sat((t-f.start)/f.life),start=local(f.source),dest=f.missile?fleet[f.target].p:local(f.aim);
+ const f=fireballs[i],u=(t-f.start)/f.life,start=local(f.source);
+ const dest=f.missile?fleet[f.target].p:local(f.aim);
  const arc=r=>!f.missile?mix(start,dest,r):add(mix(start,dest,r),[f.omega*6*sin(r*PI)+(f.decoy?f.omega*7*smooth((r-.52)*2.1):0),3.8*sin(r*PI*2),0]);
- const p=arc(u),dir=norm(sub(p,arc(u-.016)));
- if(siege){
-  const wall=dock.trace(f.previous?local(f.previous):start,p);
-  if(wall){burst(wall,f.tint,f.seed,0);fireballs.splice(i,1);continue}
-  f.previous=world(p);
+ // A decoy or a miss releases guidance. Keep the last inertial velocity.
+ if(f.missile&&u>=1&&!f.coast){
+  f.coast={origin:world(arc(1)),slope:mul(sub(arc(1),arc(.98)),50)};
  }
- if(u===1){
-  const miss=sub(p,fleet[f.target].p);
-  if(len(miss)<(f.target?2.1:2.87)){
-   impact(f.target,mul(dir,-1),f.tint,f.seed,f.missile);
-  }else if(f.missile)burst(p,'#ffb666',f.seed,2);
+ const p=f.coast?add(local(f.coast.origin),mul(f.coast.slope,u-1)):arc(u);
+ const before=f.previous?local(f.previous):start;
+ const dir=norm(f.coast?f.coast.slope:sub(p,arc(u-.016)));
+ const hit=t>f.start&&dt>0?traceHull(fleet[f.target],before,p,true):null;
+ const wall=obstruction(before,hit?mix(before,p,hit.u):p);
+ if(wall||hit){
+  if(wall)burst(wall,f.tint,f.seed,0);
+  else impact(f.target,hit,f.tint,f.seed,f.missile);
+  fireballs.splice(i,1);continue;
+ }
+ f.previous=world(p);
+ const ray=sub(p,cameraEye),depth=dot(ray,view);
+ const outside=depth< -6||abs(dot(ray,right))>depth*aspect/lens+6||abs(dot(ray,vertical))>depth/lens+6;
+ if(u>1&&(outside||depth>1200)){
   fireballs.splice(i,1);continue;
  }
  if(f.missile){
@@ -1236,27 +1288,27 @@ for(let i=fireballs.length-1;i>=0;i--){
   }
  }else{
   // Keep the projectile compact even across a long engagement.
+  const fade=1-smooth((depth-680)/520);
   const tail=arc(max(0,u-min(.19,4.8/max(.01,len(sub(dest,start))))));
   const neck=mix(p,tail,.18);
-  rod(tail,neck,.009,.109,f.tint,1.42,0,6);
-  rod(neck,p,.107,.055,'#fff6ce',1.78,0,6);
-  glow(p,.85,f.tint,1.06);
+  rod(tail,neck,.009*fade,.109*fade,f.tint,1.42*fade,0,6);
+  rod(neck,p,.107*fade,.055*fade,'#fff6ce',1.78*fade,0,6);
+  glow(p,.85,f.tint,1.06*fade);
  }
 }
-// The pressure front spreads from the contact over a spherical cap.
-// Break it into fading arcs, leaving the cockpit visible through the gaps.
+// Anchor a compact shield ripple to the actual contact, including wings.
 for(let j=0;j<crew.length;j++){
  const k=crew[j],fx=k.contact;
  if(!fx)continue;
- const age=(t-fx.at)/(fx.heavy?.74:.47);
+ const age=(t-fx.at)/(fx.heavy?.56:.34);
  if(age>=1){k.contact=null;continue}
  const sh=fleet[j],normal=norm(comb([0,0,0],...sh.axes,...fx.axes));
  const r=norm(cross(abs(normal[1])>.93?[1,0,0]:Y,normal)),v=cross(normal,r);
- const radius=j?2.42*sh.scale:3.15,angle=.15+1.37*(1-(1-age)**2);
- const origin=add(sh.p,mul(normal,radius*cos(angle))),size=radius*sin(angle);
+ const origin=sh.P(...fx.point),size=.12+(fx.heavy?2.6:1.68)*(1-(1-age)**2);
  const spot=q=>add(origin,add(mul(r,size*cos(q)),mul(v,size*sin(q))));
  const power=(1-age)**1.5*(reduced?.42:1);
- glow(add(sh.p,mul(normal,radius)),radius*1.51,fx.tint,.55*power);
+ glow(origin,3.4,fx.tint,1.45*power);
+ glow(origin,1.36,'#fffbea',1.86*power);
  const color=mul(hostile(j)?[1,.49,.21]:[.18,.81,1],power);
  for(let i=0;i<24;i++){
   const q=i*tau/24;

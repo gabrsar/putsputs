@@ -306,3 +306,52 @@ test('Only the overtaking pursuer crosses the nose and draws return fire, with r
  assert.ok(behind>16*24);
  assert.equal(replies.size,2);
 });
+
+test('A 20 cm shield follows faces, edges and gaps even across a long frame',()=>{
+ let trace;
+ const build=makeWorld(ctx=>{
+  trace=ctx.hullTrace;
+  ctx.camera([0,0,-1],[0,0,0]);
+  ctx.sky('#000','#000','#000',[0,1,0],'#fff',100);
+ });
+ const vertices=new Float32Array([-1,-1,0,0,0,0,0,0,1,-1,0,0,0,0,0,0,0,1,0,0,0,0,0,0]);
+ build({modelHull:{vertices,indices:[0,1,2]}});
+ const cast=(x,y)=>trace(null,[x,y,-25],[x,y,25],.2/4);
+ assert.ok(Math.abs(cast(0,0).p[2]+.05)<1e-6);
+ assert.ok(cast(0,-1.049));
+ assert.equal(cast(0,-1.051),null);
+ assert.equal(cast(.9,.9),null);
+});
+
+test('Pyro follows thrust, breaks sight behind cover and misses cross the target plane',()=>{
+ const {mem,tick}=flight(1280,720);
+ let previous,blocked=0,passed=0,contacts=0;
+ for(let i=0;i<16*16;i++){
+  const {rocks}=tick(),pilot=mem.crew[0],{center,axes}=pilot.pose;
+  if(previous){
+   const delta=center.map((v,k)=>v-previous[k]);
+   const forward=delta.reduce((n,v,k)=>n+v*axes[2][k],0);
+   assert.ok(forward/Math.hypot(...delta)>.9999);
+  }
+  previous=center;
+  if(pilot.contact?.at===mem.time){
+   assert.ok(pilot.contact.point.every(Number.isFinite));
+   contacts++;
+  }
+  for(const f of mem.fireballs)if(!f.missile&&mem.time>f.start+f.life+.1){
+   assert.ok(f.previous[2]>f.aim[2]);
+   passed++;
+  }
+  for(const batch of rocks)for(let k=0;k<batch.length;k+=8){
+   const z=batch[k+2];
+   if(z>=0||z< -40)continue;
+   for(const enemy of mem.crew.slice(1)){
+    const d=enemy.pose.center.map((v,i)=>v-center[i]),u=z/d[2];
+    if(u<=0||u>=1)continue;
+    const r=Math.hypot(center[0]+u*d[0]-batch[k],center[1]+u*d[1]-batch[k+1]);
+    if(r<batch[k+3]*.85)blocked++;
+   }
+  }
+ }
+ assert.ok(blocked&&passed&&contacts,JSON.stringify({blocked,passed,contacts}));
+});

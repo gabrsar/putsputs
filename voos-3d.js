@@ -75,15 +75,16 @@ function uploadMk4(gl,program,{bin,doc,maps}){
  gl.bindVertexArray(null);
  const scars=new Float32Array(28);
  return {
+  hull:{vertices,indices},
   draw({origin,axes,marks,hot,t}){
    gl.bindVertexArray(vao);
    gl.uniformMatrix3fv(loc[0],false,axes.flat());gl.uniform3fv(loc[1],origin);
    scars.fill(0);
-   marks.forEach(({side,u,v,surface,at},i)=>{
+   marks.forEach(({side,u,v,surface,at,point:hit},i)=>{
     const point=surface==='engine'?[side*.88,.75,-2.35+v]:
      surface==='nose'?[side*(.18+.53*u),.38,4.1+v]:
      [side*(2.12+2*u),-.23-1.52*u,-.85+1.1*u+v];
-    scars.set([...point,1+Math.exp(-3*(t-at))],4*i);
+    scars.set([...(hit||point),1+Math.exp(-3*(t-at))],4*i);
    });
    gl.uniform4fv(loc[5],scars);
    gl.uniform4fv(loc[6],hot.map(at=>Math.exp(-2.4*Math.max(0,t-at))));
@@ -104,6 +105,78 @@ function makeWorld(scene){
  const add=(a,b)=>[a[0]+b[0],a[1]+b[1],a[2]+b[2]],sub=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]],mul=(a,k)=>[a[0]*k,a[1]*k,a[2]*k];
  const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2],len=a=>Math.sqrt(dot(a,a)),norm=a=>mul(a,1/(len(a)||1)),mix=(a,b,k)=>add(mul(a,1-k),mul(b,k));
  const cross=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]];
+ // Cache spatial batches in model space. Indexed GLB and procedural
+ // hulls both store xyz in the first three of eight floats per vertex.
+ const hulls=new WeakMap();
+ function batches(mesh){
+  if(hulls.has(mesh))return hulls.get(mesh);
+  const cells=new Map(),v=mesh.vertices||mesh,indices=mesh.indices;
+  const count=indices?indices.length:v.length/8;
+  for(let i=0;i<count;i+=3){
+   const a=8*(indices?indices[i]:i),b=8*(indices?indices[i+1]:i+1),c=8*(indices?indices[i+2]:i+2);
+   const cell=k=>Math.floor((v[a+k]+v[b+k]+v[c+k])*.67);
+   const key=cell(0)*65536+cell(1)*256+cell(2);
+   let group=cells.get(key);
+   if(!group){
+    group={lo:[Infinity,Infinity,Infinity],hi:[-Infinity,-Infinity,-Infinity],faces:[]};
+    cells.set(key,group);
+   }
+   group.faces.push(a,b,c);
+   for(let k=0;k<3;k++){
+    group.lo[k]=Math.min(group.lo[k],v[a+k],v[b+k],v[c+k]);
+    group.hi[k]=Math.max(group.hi[k],v[a+k],v[b+k],v[c+k]);
+   }
+  }
+  const groups=Array.from(cells.values());
+  hulls.set(mesh,groups);return groups;
+ }
+ function closest(p,a,b,c){
+  const ab=sub(b,a),ac=sub(c,a),ap=sub(p,a),d1=dot(ab,ap),d2=dot(ac,ap);
+  if(d1<=0&&d2<=0)return a;
+  const bp=sub(p,b),d3=dot(ab,bp),d4=dot(ac,bp);
+  if(d3>=0&&d4<=d3)return b;
+  const vc=d1*d4-d3*d2;
+  if(vc<=0&&d1>=0&&d3<=0&&d1>d3)return mix(a,b,d1/(d1-d3));
+  const cp=sub(p,c),d5=dot(ab,cp),d6=dot(ac,cp);
+  if(d6>=0&&d5<=d6)return c;
+  const vb=d5*d2-d1*d6;
+  if(vb<=0&&d2>=0&&d6<=0&&d2>d6)return mix(a,c,d2/(d2-d6));
+  const va=d3*d6-d5*d4,x=d4-d3,y=d5-d6;
+  if(va<=0&&x>=0&&y>=0&&x+y>0)return mix(b,c,x/(x+y));
+  const sum=va+vb+vc;
+  return sum>0?add(a,mul(add(mul(ab,vb),mul(ac,vc)),1/sum)):a;
+ }
+ function traceMesh(mesh,start,end,radius){
+  if(!mesh)return null;
+  const d=sub(end,start),v=mesh.vertices||mesh,point=i=>[v[i],v[i+1],v[i+2]];
+  let hit=null,best=1;
+  for(const {lo,hi,faces} of batches(mesh)){
+   let enter=0,exit=best;
+   for(let k=0;k<3;k++){
+    const l=lo[k]-radius-start[k],h=hi[k]+radius-start[k];
+    if(!d[k]){if(l>0||h<0)exit=-1;continue}
+    enter=Math.max(enter,(d[k]>0?l:h)/d[k]);
+    exit=Math.min(exit,(d[k]>0?h:l)/d[k]);
+   }
+   if(enter>exit)continue;
+   for(let i=0;i<faces.length;i+=3){
+    const a=point(faces[i]),b=point(faces[i+1]),c=point(faces[i+2]);
+    // Advance to the supporting plane of the rounded triangle. This
+    // also tests grazing contacts along edges and at individual vertices.
+    let u=enter;
+    for(let n=0;n<14&&u<=Math.min(best,exit)+1e-8;n++){
+     const p=add(start,mul(d,u)),delta=sub(p,closest(p,a,b,c)),dist=len(delta);
+     if(dist<=radius+1e-6){
+      best=u;hit={u,p,normal:dist?norm(delta):norm(mul(d,-1))};break;
+     }
+     const closing=-dot(delta,d);
+     if(closing<=0)break;
+     u+=(dist-radius)*dist/closing;
+    }
+   }
+  }
+  return hit;
+ }
  const rand=i=>{const v=Math.sin(i*127.1+311.7)*43758.5453;return v-Math.floor(v)};
  const identity=[[1,0,0],[0,1,0],[0,0,1]],colors=new Map();
  function rgb(c){
@@ -281,13 +354,13 @@ function makeWorld(scene){
   skyEffect=[effect,time,ascent,altitude];
   skyData=[...rgb(top),...rgb(horizon),...rgb(bottom),...norm(sun),...rgb(color),distance,stars,r]
  }
- return function frame({t,dt,T,bass,mid,hi,hit,energy,wide,phase,reduced,variant,mem,rhythm,mk4Ready=false}){
+ return function frame({t,dt,T,bass,mid,hi,hit,energy,wide,phase,reduced,variant,mem,rhythm,mk4Ready=false,modelHull}){
   let mk4;
   const pyroModel=pose=>{mk4=pose;return mk4Ready};
   generation++;chunks.length=0;lampCount=0;
   at=0;silhouette=false;air=null;gemTime=0;flares.length=0;for(const batch of rocks)batch.length=0;
   {
-   scene({pyroModel,add,sub,mul,dot,len,norm,mix,cross,rand,tri,quad,shade,softQuad,box,ball,gem,rod,rigid,stationary,asteroid,glow,spotlight,camera,sky,atmosphere,solarSilhouette,t,dt,T,bass,mid,hi,hit,energy,wide,phase,reduced,variant,mem,rhythm});
+   scene({pyroModel,hullTrace:(key,a,b,r)=>traceMesh(key===null?modelHull:solids.get(key),a,b,r),add,sub,mul,dot,len,norm,mix,cross,rand,tri,quad,shade,softQuad,box,ball,gem,rod,rigid,stationary,asteroid,glow,spotlight,camera,sky,atmosphere,solarSilhouette,t,dt,T,bass,mid,hi,hit,energy,wide,phase,reduced,variant,mem,rhythm});
   }
   for(const [key,item] of features)if(item.seen!==generation)features.delete(key);
   return {mk4,chunks,rocks,lamps,lampCount,air,skyEffect,gemTime,params:[...cam,...skyData],mesh:data.subarray(0,at),flares:new Float32Array(flares)}
@@ -1223,6 +1296,7 @@ void main(){
  }
  return {
   get mk4Ready(){return !!model},
+  get modelHull(){return model?.hull},
   dispose(){
    loading?.abort();model?.dispose();
    for(const lod of lods)if(lod){
@@ -1332,7 +1406,7 @@ function draw(p,a,s,scene,scale,steadyFlight=false){
  const w=Math.max(1,Math.round(p.width*ratio)),h=Math.max(1,Math.round(p.height*ratio));
  if(f.canvas.width!==w)f.canvas.width=w;
  if(f.canvas.height!==h)f.canvas.height=h;
- const packet=f.build({rhythm:a.rhythm,mk4Ready:f.engine.mk4Ready,t:f.t,dt,T:f.T,bass,mid,hi,hit:f.hit,energy:f.energy,wide:f.wide,phase:f.phase,reduced,variant,mem:f.mem});
+ const packet=f.build({rhythm:a.rhythm,mk4Ready:f.engine.mk4Ready,modelHull:f.engine.modelHull,t:f.t,dt,T:f.T,bass,mid,hi,hit:f.hit,energy:f.energy,wide:f.wide,phase:f.phase,reduced,variant,mem:f.mem});
  f.engine.render(packet);
  if(a.directWebGL&&a.presentWebGL)a.presentWebGL(f.canvas);
  else p.drawingContext.drawImage(f.canvas,0,0,p.width,p.height);
