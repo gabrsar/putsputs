@@ -21,7 +21,7 @@
   // Only explicitly approved bundled visuals are offered outside development.
   const development=['localhost','127.0.0.1','[::1]'].includes(location.hostname);
   const approved=new Set([
-    'audio-only',
+    'audio-only','voos-chase',
     'shader-nebula-drift','shader-club-fog','shader-luminous-corridor','shader-warp-stars',
     'kaleido-silk','kaleido-glass','polar-loom','polar-rose','color-additive','hyperdrive','fractal-julia',
     'permanent-points','terrain-history','avs-bass-spin','wireframe-orbital','wireframe-peaks',

@@ -5,7 +5,7 @@ const local='http://localhost:7777/';
 (async()=>{
  const browser=await chromium.launch({channel:'chrome',headless:true,args:['--mute-audio']});
  try{
-  let approved;
+  let approved,approvedOptions;
   for(const development of [true,false]){
    const base=development?local:'https://publication.test/';
    const page=await browser.newPage({locale:'pt-BR',viewport:{width:1100,height:720}});
@@ -23,7 +23,10 @@ const local='http://localhost:7777/';
    const values=await page.evaluate(()=>presetLibrary.entries().map(e=>e.value));
    if(development){
     approved=await page.evaluate(()=>presetLibrary.entries().filter(e=>presetLibrary.isPublished(e.value)).map(e=>e.value));
-    assert.equal(approved.length,119);
+    // The select retains hidden legacy options for stable catalog positions.
+    approvedOptions=await page.evaluate(()=>Array.from(document.querySelectorAll('#preset option'),o=>o.value).filter(v=>presetLibrary.isPublished(v)));
+    assert.equal(approved.length,115);
+    assert(approved.includes('file:presets/voos-chase.js'));
     assert(approved.includes('file:presets/motion-study-15.frag'));
     assert(approved.includes('file:presets/pista-febre.js'));
     assert(approved.includes('file:presets/pista-nadir.js'));
@@ -34,7 +37,7 @@ const local='http://localhost:7777/';
    }else{
     assert.deepEqual(values,approved);
     assert(approved.includes(await page.inputValue('#preset')));
-    assert.deepEqual(await page.evaluate(()=>Array.from(document.querySelectorAll('#preset option'),o=>o.value)),approved);
+    assert.deepEqual(await page.evaluate(()=>Array.from(document.querySelectorAll('#preset option'),o=>o.value)),approvedOptions);
     await page.evaluate(()=>presetLibrary.load('file:presets/zen-line-atlas.frag'));
     assert(approved.includes(await page.inputValue('#preset')));
    }
@@ -64,6 +67,10 @@ const local='http://localhost:7777/';
     assert.equal(await page.locator('#release-filter,.preset-release').count(),0);
     const cards=await page.locator('.preset-card').evaluateAll(cards=>cards.map(card=>card.dataset.preset));
     assert.deepEqual(new Set(cards),new Set(approved));
+    await page.goto(base+'?intro=0&preset=voos-chase&voos-model=0');
+    await page.waitForFunction(()=>typeof state!=='undefined'&&state.flight?.engine?.mk4Ready&&state.flight.mem.time>1);
+    assert.equal(await page.inputValue('#preset'),'file:presets/voos-chase.js');
+    assert.equal(await page.textContent('#error'),'');
     await page.goto(base+'?preset=pista-nadir&visual-speed=1&visual-brightness=1&render-quality=auto&preset-seed=1337&pista-model=2');
     await page.waitForFunction(()=>typeof state!=='undefined'&&state.pista?.id==='nadir'&&state.pista.model===2);
     assert.equal(await page.inputValue('#preset'),'file:presets/pista-nadir.js');
